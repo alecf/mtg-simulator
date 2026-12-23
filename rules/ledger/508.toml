@@ -305,7 +305,7 @@ hash = "a12a40a1a50c"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
-  "crates/engine/src/card.rs::expands",
+  "crates/engine/src/card.rs::zero",
   "crates/engine/src/combat.rs::join_combat",
   "crates/engine/src/combat.rs::settle_join",
   "crates/engine/src/event.rs",

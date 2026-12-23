@@ -7,6 +7,7 @@ use crate::{
     card::{
         Ability, Activated, Body, CardDef, Cost, Effect, Filter, Keyword, Target, Triggered, Value,
     },
+    keywords,
     state::PlayerSet,
     types::{
         CardType, CardTypes, Color, ColorSet, Designations, ManaCost, ObjId, Subtype, Supertypes,
@@ -82,7 +83,7 @@ pub struct Chars {
 impl Chars {
     /// [CR 107.13]
     pub fn printed(def: &CardDef) -> Self {
-        let mut abilities = def.abilities.clone();
+        let mut abilities = keywords::spelled_out(&def.abilities);
         // A land with a basic land type has a mana ability for it. [CR 305.6]
         if def.types.contains(CardType::Land) {
             let colors = def.subtypes.iter().filter_map(|s| s.basic_land_color());
@@ -157,8 +158,8 @@ impl Chars {
     }
 
     /// Of an emblem. [CR 114.3]
-    pub fn emblem(abilities: Vec<Ability>) -> Self {
-        Chars { abilities, ..Self::none() }
+    pub fn emblem(abilities: &[Ability]) -> Self {
+        Chars { abilities: keywords::spelled_out(abilities), ..Self::none() }
     }
 
     pub(crate) fn ability_id(&self, i: usize) -> AbilityId {
@@ -174,18 +175,32 @@ impl Chars {
     }
     /// Unless it can't have it. [CR 113.11]
     pub(crate) fn gain(&mut self, a: Ability, id: AbilityId) {
-        if matches!(&a, Ability::Keyword(k) if self.cant_have.contains(k)) {
+        if self.cant_have.iter().any(|k| a.is(*k)) {
             return;
         }
-        self.ids_mut().push(id);
-        self.abilities.push(a);
+        let means = a.means().to_vec();
+        for (n, a) in (id.n..).zip(std::iter::once(a).chain(means)) {
+            self.ids_mut().push(AbilityId { n, ..id });
+            self.abilities.push(a);
+        }
     }
+    /// A keyword ability and what it means are lost together.
     pub(crate) fn lose(&mut self, which: impl Fn(AbilityId, &Ability) -> bool) {
         let ids = std::mem::take(self.ids_mut());
-        let all = std::mem::take(&mut self.abilities).into_iter().zip(ids);
-        let left = all.filter(|(a, id)| !which(*id, a));
-        let (abilities, ids) = left.unzip();
-        (self.abilities, self.ids) = (abilities, Some(ids));
+        let all = std::mem::take(&mut self.abilities);
+        let (mut abilities, mut left) = (vec![], vec![]);
+        for i in keywords::places(&all) {
+            if !i.clone().any(|i| which(ids[i], &all[i])) {
+                abilities.extend_from_slice(&all[i.clone()]);
+                left.extend_from_slice(&ids[i]);
+            }
+        }
+        (self.abilities, self.ids) = (abilities, Some(left));
+    }
+    /// The keyword ability that the one here is what is meant by. [CR 702.29f]
+    pub(crate) fn keyword_of(&self, i: usize) -> Option<Keyword> {
+        let place = keywords::places(&self.abilities).find(|p| p.contains(&i))?;
+        self.abilities[place.start].word()
     }
 
     /// Whether it has continuous effects on what is on the battlefield.
@@ -195,6 +210,10 @@ impl Chars {
 
     pub fn has(&self, k: Keyword) -> bool {
         self.abilities.contains(&Ability::Keyword(k))
+    }
+    /// "With [keyword]": that or a variant of it. [CR 702.1d]
+    pub fn with(&self, k: Keyword) -> bool {
+        self.abilities.iter().any(|a| a.is(k))
     }
 
     /// [CR 202.3]
@@ -232,9 +251,13 @@ impl Chars {
     pub fn is_aura(&self) -> bool {
         self.types.contains(CardType::Enchantment) && self.subtypes.iter().any(|s| s.is_aura())
     }
+    /// Whether it has this subtype.
+    pub(crate) fn is_a(&self, subtype: &str) -> bool {
+        self.subtypes.iter().any(|s| s.name() == subtype)
+    }
     /// [CR 310.12]
     pub fn is_siege(&self) -> bool {
-        self.is(CardType::Battle) && self.subtypes.iter().any(|s| s.name() == "Siege")
+        self.is(CardType::Battle) && self.is_a("Siege")
     }
     /// All that its enchant abilities ask for. [CR 702.5c]
     pub(crate) fn enchants(&self) -> Vec<Filter> {

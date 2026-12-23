@@ -3,6 +3,7 @@
 //! These types *are* the card file format (see docs/CARD_FORMAT.md). Everything
 //! here is immutable data; nothing refers to a running game.
 
+pub use crate::keywords::{Keyword, Named};
 use crate::{
     actions::Act,
     state::{Step, Zone},
@@ -15,10 +16,7 @@ use crate::{
     words::{Word, WordKind},
 };
 use serde::{Deserialize, Serialize};
-use std::{
-    collections::BTreeMap,
-    sync::{Arc, LazyLock},
-};
+use std::sync::Arc;
 
 /// One card as printed. Fields that are absent on the card are left out.
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
@@ -269,6 +267,8 @@ pub enum Ability {
     Triggered(Arc<Triggered>),
     /// An ability named by a word. [CR 702.1]
     Keyword(Keyword),
+    /// One with a cost, a number, or a quality: "cycling {2}". [CR 702.1a]
+    Named(Arc<Named>),
 }
 
 /// A replacement or prevention effect. In everything but `would`, `Triggering` is the object
@@ -592,6 +592,9 @@ pub enum Affected {
         /// Only loyalty abilities.
         #[serde(default)]
         loyalty: bool,
+        /// "Cycling abilities", "equip costs". [CR 702.29f]
+        #[serde(default)]
+        word: Option<Keyword>,
     },
 }
 impl Affected {
@@ -720,6 +723,12 @@ pub enum Modify {
     },
     /// It has or gains these abilities. [CR 113.10]
     Gain(Vec<Ability>),
+    /// "It has flying if [one of from] has flying. The same is true for" these keywords: all
+    /// that any of those have, with their costs and qualities. [CR 702.1c]
+    GainLike {
+        words: Vec<Keyword>,
+        from: Ref,
+    },
     LoseAbilities,
     /// "Loses this ability": the one that says so.
     LoseThis,
@@ -954,112 +963,6 @@ pub enum Adjust {
     AtLeast(u32),
 }
 
-/// Keyword abilities that change what the rules themselves do. Having one twice
-/// is the same as having it once.
-#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Debug, Serialize, Deserialize)]
-pub enum Keyword {
-    /// [CR 702.2]
-    Deathtouch,
-    /// [CR 702.3]
-    Defender,
-    /// [CR 702.4]
-    DoubleStrike,
-    /// [CR 702.36]
-    Fear,
-    /// [CR 702.7]
-    FirstStrike,
-    /// [CR 702.8]
-    Flash,
-    /// [CR 702.9]
-    Flying,
-    /// [CR 702.10]
-    Haste,
-    /// [CR 702.31]
-    Horsemanship,
-    /// [CR 702.13]
-    Intimidate,
-    /// [CR 702.111]
-    Menace,
-    /// [CR 702.17]
-    Reach,
-    /// [CR 702.28]
-    Shadow,
-    /// [CR 702.118]
-    Skulk,
-    /// [CR 702.19]
-    Trample,
-    /// [CR 702.19c]
-    TrampleOverPlaneswalkers,
-    /// [CR 702.20]
-    Vigilance,
-}
-
-impl Keyword {
-    /// The keyword that a counter of this kind gives. [CR 122.1b]
-    pub fn from_counter(kind: &CounterKind) -> Option<Self> {
-        Some(match kind.name() {
-            "deathtouch" => Keyword::Deathtouch,
-            "double strike" => Keyword::DoubleStrike,
-            "first strike" => Keyword::FirstStrike,
-            "menace" => Keyword::Menace,
-            "trample" => Keyword::Trample,
-            "flying" => Keyword::Flying,
-            "haste" => Keyword::Haste,
-            "reach" => Keyword::Reach,
-            "vigilance" => Keyword::Vigilance,
-            _ => return None,
-        })
-    }
-
-    /// What a keyword that is about who can attack or block means. `Filter::This` is the
-    /// creature that has it.
-    pub(crate) fn expands(self) -> &'static [Ability] {
-        static ALL: LazyLock<BTreeMap<Keyword, Vec<Ability>>> = LazyLock::new(|| {
-            let this = || vec![Filter::This];
-            let has = Filter::Has;
-            let not = |f| Filter::Not(Box::new(f));
-            let except = |v| vec![not(Filter::OneOf(v))];
-            let artifact = || Filter::Type(CardType::Artifact);
-            // "This can't be blocked by ..."
-            let by = |what| Cant::Block { what, whom: this() };
-            let power = Box::new(Filter::Power(Cmp::Le, Value::Power(Ref::This)));
-            let all = [
-                // [CR 702.3b, 702.3c]
-                (Keyword::Defender, vec![Cant::Attack { what: this(), whom: None }]),
-                // [CR 702.9b, 702.9c, 702.17b]
-                (
-                    Keyword::Flying,
-                    vec![by(except(vec![has(Keyword::Flying), has(Keyword::Reach)]))],
-                ),
-                // [CR 702.36b, 702.36c]
-                (Keyword::Fear, vec![by(except(vec![artifact(), Filter::Color(Color::Black)]))]),
-                // [CR 702.13b, 702.13c]
-                (
-                    Keyword::Intimidate,
-                    vec![by(except(vec![artifact(), Filter::SharesColor(Ref::This)]))],
-                ),
-                // [CR 702.31b, 702.31c]
-                (Keyword::Horsemanship, vec![by(vec![not(has(Keyword::Horsemanship))])]),
-                // [CR 702.28b, 702.28c]
-                (
-                    Keyword::Shadow,
-                    vec![
-                        by(vec![not(has(Keyword::Shadow))]),
-                        Cant::Block { what: this(), whom: vec![not(has(Keyword::Shadow))] },
-                    ],
-                ),
-                // [CR 702.118b, 702.118c]
-                (Keyword::Skulk, vec![by(vec![Filter::Not(power)])]),
-                // [CR 702.111b, 702.111c]
-                (Keyword::Menace, vec![Cant::BeBlockedByFewerThan { n: 2, what: this() }]),
-            ];
-            let cant = |what| Ability::Cant { what, only_if: None, unless_paid: None };
-            all.map(|(k, v)| (k, v.into_iter().map(cant).collect())).into()
-        });
-        ALL.get(&self).map_or(&[], |v| v)
-    }
-}
-
 /// Phases and steps that effects add to a turn.
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
 pub enum Extra {
@@ -1242,6 +1145,14 @@ pub enum When {
     },
     /// "Whenever [who] casts [what]". [CR 601.2i]
     Casts {
+        who: Ref,
+        #[serde(default)]
+        what: Vec<Filter>,
+    },
+    /// "Whenever [who] discards [what]", which is where it was put by then. Cycling one is
+    /// discarding it. [CR 701.9, 702.29d]
+    Discards {
+        #[serde(default = "players")]
         who: Ref,
         #[serde(default)]
         what: Vec<Filter>,
@@ -1429,6 +1340,8 @@ pub enum Cost {
         #[serde(default)]
         less: u32,
     },
+    /// "{X}, where X is" this. Only for `Effect::MayPay`. [CR 702.1b]
+    Generic(Value),
     /// `{T}` [CR 107.5]
     Tap,
     /// `{Q}` [CR 107.6]
@@ -1495,6 +1408,8 @@ pub enum Cost {
     /// It is only asked whether it was paid, not what the card or permanent is later.
     /// [CR 701.4b]
     Behold(Pick),
+    /// Only in `keywords.ron`: the cost that a card gives.
+    Given,
 }
 
 impl Cost {
@@ -1936,6 +1851,9 @@ pub enum Effect {
         #[serde(default = "this")]
         what: Ref,
         to: Ref,
+        /// "As though that were a creature". [CR 702.6e]
+        #[serde(default)]
+        as_creature: bool,
     },
     /// [CR 701.6]
     Counter(Ref),
@@ -2393,8 +2311,12 @@ pub enum Value {
     HandSize(Ref),
     /// How many counters of this kind they have, together.
     Counters(CounterKind, Ref),
+    /// How many counters of all kinds.
+    AllCounters(Ref),
     /// A number remembered earlier while resolving.
     Stored(Slot),
+    /// Only in `keywords.ron`: the number that a card gives.
+    Given,
     /// How many times an optional cost was paid for this. [CR 118.8b]
     TimesPaid(Slot),
     /// How many cards are in their graveyards, libraries, and so on.
@@ -2581,6 +2503,11 @@ pub enum Filter {
     AttackedWhom(Ref),
     /// The same in this combat phase, and it had to. [CR 506.7]
     HadToAttack,
+    /// It came under its controller's control since the beginning of their last upkeep, asked in
+    /// their upkeep. [CR 702.30a]
+    NewSinceUpkeep,
+    /// Only in `keywords.ron`: the filters that a card gives.
+    Given,
     Blocking,
     Power(Cmp, Value),
     Toughness(Cmp, Value),
@@ -2660,6 +2587,7 @@ impl Value {
             | Value::HandSize(r)
             | Value::CardsIn(_, r)
             | Value::Counters(_, r)
+            | Value::AllCounters(r)
             | Value::XOf(r)
             | Value::Unspent(_, r)
             | Value::ColorCount(r)

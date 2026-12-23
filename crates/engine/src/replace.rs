@@ -1282,7 +1282,7 @@ fn about_entering(a: &Ability) -> bool {
             Modify::Gain(v) | Modify::Text(v) => v.iter().any(about_entering),
             _ => false,
         }),
-        _ => false,
+        a => a.means().iter().any(about_entering),
     }
 }
 fn entry_of(e: &mut Event) -> Option<&mut Entry> {

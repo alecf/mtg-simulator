@@ -2,42 +2,72 @@
 
 ["702.1"]
 hash = "2aa16ca53bef"
-status = "todo"
+status = "definitional"
+note = "The heading of 702. What keywords stand for is in 702.1a to 702.1d and in the rule of each keyword."
 code = [
   "crates/engine/src/card.rs",
+]
+tests = [
+  "crates/sim/tests/properties.rs::games_with_keyword_costs_keep_every_promise",
 ]
 
 ["702.1a"]
 hash = "0db4b16a9c54"
 status = "todo"
+code = [
+  "crates/engine/src/card.rs",
+  "crates/engine/src/keywords.rs",
+]
+tests = [
+  "crates/cards/tests/rules/keyword_costs.rs::equip_costs",
+  "crates/engine/src/keywords.rs::what_a_card_says_is_filled_in",
+]
 examples = [
   { hash = "2cc94a6cfaed", tests = [] },
 ]
 
 ["702.1b"]
 hash = "abd6982b20b6"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/keywords.rs",
+]
+tests = [
+  "crates/cards/tests/rules/keyword_costs.rs::ward_with_a_variable_cost",
+]
 examples = [
-  { hash = "3cd531b60671", tests = [] },
+  { hash = "3cd531b60671", tests = ["crates/cards/tests/rules/keyword_costs.rs::echo_with_a_variable_cost"] },
   { hash = "9249bcb6a409", tests = [] },
 ]
 
 ["702.1c"]
 hash = "12c7f6468f94"
 status = "todo"
+code = [
+  "crates/engine/src/card.rs::itself",
+  "crates/engine/src/keywords.rs::is",
+  "crates/engine/src/layers.rs::settle",
+]
 examples = [
   { hash = "205e03b21cb3", tests = [] },
 ]
 
 ["702.1d"]
 hash = "b46ae85b4f69"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/view.rs::with",
+]
+tests = [
+  "crates/cards/tests/rules/keyword_costs.rs::typecycling_is_cycling",
+]
 
 ["702.2"]
 hash = "344d4bec5f40"
 status = "todo"
 code = [
-  "crates/engine/src/card.rs::zero",
+  "crates/engine/src/keywords.rs::written",
 ]
 
 ["702.2a"]
@@ -108,7 +138,7 @@ tests = [
 hash = "157ddc59b5e4"
 status = "todo"
 code = [
-  "crates/engine/src/card.rs::zero",
+  "crates/engine/src/keywords.rs::written",
 ]
 
 ["702.3a"]
@@ -123,7 +153,7 @@ tests = [
 hash = "a7a508f6c1a0"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs::expands",
+  "crates/engine/src/keywords.rs::expands",
 ]
 tests = [
   "crates/cards/tests/rules/conditional_combat.rs::one_defender_can_attack",
@@ -135,7 +165,7 @@ tests = [
 hash = "ca7eb89e4e09"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs::expands",
+  "crates/engine/src/keywords.rs::expands",
 ]
 tests = [
   "crates/cards/tests/rules/damage.rs::two_instances_are_redundant",
@@ -145,7 +175,7 @@ tests = [
 hash = "f6148c61d5e8"
 status = "todo"
 code = [
-  "crates/engine/src/card.rs::zero",
+  "crates/engine/src/keywords.rs::written",
 ]
 
 ["702.4a"]
@@ -199,6 +229,9 @@ tests = [
 ["702.5"]
 hash = "148895a41b43"
 status = "todo"
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.5a"]
 hash = "b53a610a75c0"
@@ -235,33 +268,70 @@ tests = [
 
 ["702.6"]
 hash = "885fd3041d12"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for equip, 702.6a to 702.6e."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.6a"]
 hash = "8ae451fc9848"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/keyword_costs.rs::equip",
+  "crates/cards/tests/rules/keyword_costs.rs::equip_costs",
+]
 
 ["702.6b"]
 hash = "79659c95008a"
-status = "todo"
+status = "definitional"
+note = "Refers to 301, where Equipment has its rules."
+tests = [
+  "crates/cards/tests/rules/keyword_costs.rs::equip",
+]
 
 ["702.6c"]
 hash = "6571a3f71cd6"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/keyword_costs.rs::equip_with_a_quality",
+]
 
 ["702.6d"]
 hash = "8c7087efe799"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/keyword_costs.rs::equip_with_a_quality",
+]
 
 ["702.6e"]
 hash = "28759a7420a7"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/keywords.ron",
+  "crates/engine/src/keywords.rs::variant_of",
+  "crates/engine/src/keywords.rs::written",
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/keyword_costs.rs::equip_planeswalker",
+]
 
 ["702.7"]
 hash = "41acea51a292"
 status = "todo"
 code = [
-  "crates/engine/src/card.rs::zero",
+  "crates/engine/src/keywords.rs::written",
 ]
 
 ["702.7a"]
@@ -306,7 +376,7 @@ tests = [
 hash = "f3577cb543db"
 status = "todo"
 code = [
-  "crates/engine/src/card.rs::zero",
+  "crates/engine/src/keywords.rs::written",
 ]
 
 ["702.8a"]
@@ -329,7 +399,7 @@ status = "todo"
 hash = "75a4c2fe3b9e"
 status = "todo"
 code = [
-  "crates/engine/src/card.rs::zero",
+  "crates/engine/src/keywords.rs::written",
 ]
 
 ["702.9a"]
@@ -344,7 +414,7 @@ tests = [
 hash = "66ccdad4a1af"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs::expands",
+  "crates/engine/src/keywords.rs::expands",
 ]
 tests = [
   "crates/cards/tests/rules/keywords.rs::flying_and_reach",
@@ -354,7 +424,7 @@ tests = [
 hash = "9f62f07fdf83"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs::expands",
+  "crates/engine/src/keywords.rs::expands",
 ]
 tests = [
   "crates/cards/tests/rules/declaring.rs::evasion_twice_is_redundant",
@@ -365,7 +435,7 @@ tests = [
 hash = "de3b46da4da8"
 status = "todo"
 code = [
-  "crates/engine/src/card.rs::zero",
+  "crates/engine/src/keywords.rs::written",
 ]
 
 ["702.10a"]
@@ -455,7 +525,7 @@ status = "todo"
 hash = "7879eb29f5ce"
 status = "todo"
 code = [
-  "crates/engine/src/card.rs::zero",
+  "crates/engine/src/keywords.rs::written",
 ]
 
 ["702.13a"]
@@ -470,7 +540,7 @@ tests = [
 hash = "de94327e2ee4"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs::expands",
+  "crates/engine/src/keywords.rs::expands",
 ]
 tests = [
   "crates/cards/tests/rules/declaring.rs::fear_and_intimidate",
@@ -480,7 +550,7 @@ tests = [
 hash = "e1af75dfeec1"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs::expands",
+  "crates/engine/src/keywords.rs::expands",
 ]
 tests = [
   "crates/cards/tests/rules/declaring.rs::evasion_twice_is_redundant",
@@ -489,6 +559,9 @@ tests = [
 ["702.14"]
 hash = "cbe4a154269e"
 status = "todo"
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.14a"]
 hash = "a3ebc80d3c58"
@@ -638,7 +711,7 @@ status = "todo"
 hash = "2068b81b75d4"
 status = "todo"
 code = [
-  "crates/engine/src/card.rs::zero",
+  "crates/engine/src/keywords.rs::written",
 ]
 
 ["702.17a"]
@@ -652,7 +725,7 @@ tests = [
 hash = "235ade45b159"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs::expands",
+  "crates/engine/src/keywords.rs::expands",
 ]
 tests = [
   "crates/cards/tests/rules/keywords.rs::flying_and_reach",
@@ -678,7 +751,7 @@ status = "todo"
 hash = "06d375c77047"
 status = "todo"
 code = [
-  "crates/engine/src/card.rs::zero",
+  "crates/engine/src/keywords.rs::written",
 ]
 
 ["702.19a"]
@@ -723,10 +796,11 @@ examples = [
 hash = "edbd73031035"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs::zero",
   "crates/engine/src/combat.rs::needs",
   "crates/engine/src/combat.rs::recipients",
   "crates/engine/src/decision.rs",
+  "crates/engine/src/keywords.rs::variant_of",
+  "crates/engine/src/keywords.rs::written",
 ]
 tests = [
   "crates/cards/tests/rules/combat_corners.rs::deathtouch_and_a_planeswalker",
@@ -786,7 +860,7 @@ tests = [
 hash = "7b186aaf8154"
 status = "todo"
 code = [
-  "crates/engine/src/card.rs::zero",
+  "crates/engine/src/keywords.rs::written",
 ]
 
 ["702.20a"]
@@ -812,15 +886,31 @@ status = "todo"
 
 ["702.21"]
 hash = "b311172dd9a4"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for ward, 702.21a and 702.21b."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.21a"]
 hash = "1dfde9033cbe"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/keyword_costs.rs::ward",
+]
 
 ["702.21b"]
 hash = "b7d7fa11e44b"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/keyword_costs.rs::ward_with_a_variable_cost",
+]
 
 ["702.22"]
 hash = "b1723b14f3a0"
@@ -914,15 +1004,32 @@ examples = [
 
 ["702.25"]
 hash = "f99ffd4a0790"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for flanking, 702.25a and 702.25b."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.25a"]
 hash = "983064dbfce5"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/keyword_costs.rs::flanking",
+]
 
 ["702.25b"]
 hash = "ae6f9be37136"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/keyword_costs.rs::flanking",
+  "crates/cards/tests/rules/keyword_costs.rs::flanking_twice",
+]
 
 ["702.26"]
 hash = "cb6cc594a6ad"
@@ -1000,7 +1107,7 @@ status = "todo"
 hash = "4c764cb6248e"
 status = "todo"
 code = [
-  "crates/engine/src/card.rs::zero",
+  "crates/engine/src/keywords.rs::written",
 ]
 
 ["702.28a"]
@@ -1015,7 +1122,7 @@ tests = [
 hash = "118f46bffd55"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs::expands",
+  "crates/engine/src/keywords.rs::expands",
 ]
 tests = [
   "crates/cards/tests/rules/declaring.rs::shadow",
@@ -1025,7 +1132,7 @@ tests = [
 hash = "30b30e17b2b1"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs::expands",
+  "crates/engine/src/keywords.rs::expands",
 ]
 tests = [
   "crates/cards/tests/rules/declaring.rs::evasion_twice_is_redundant",
@@ -1033,49 +1140,114 @@ tests = [
 
 ["702.29"]
 hash = "5343ac102378"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for cycling, 702.29a to 702.29f."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.29a"]
 hash = "0661ec92fc6b"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/keyword_costs.rs::cycling",
+]
 
 ["702.29b"]
 hash = "168f37395c39"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/keyword_costs.rs::cycling",
+]
 
 ["702.29c"]
 hash = "2c412a2fa1ff"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/actions.rs",
+  "crates/engine/src/trigger.rs::causes",
+  "crates/engine/src/trigger.rs::is_discarded",
+]
+tests = [
+  "crates/cards/tests/rules/keyword_costs.rs::decree_of_justice",
+  "crates/cards/tests/rules/keyword_costs.rs::when_you_cycle_this_card",
+]
 
 ["702.29d"]
 hash = "a0cf6db8bc6c"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::battlefield",
+]
+tests = [
+  "crates/cards/tests/rules/keyword_costs.rs::cycles_or_discards",
+]
 
 ["702.29e"]
 hash = "24feb5085e78"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+  "crates/engine/src/keywords.rs::written",
+]
+tests = [
+  "crates/cards/tests/rules/keyword_costs.rs::homing_sliver",
+  "crates/cards/tests/rules/keyword_costs.rs::swampcycling",
+  "crates/cards/tests/rules/keyword_costs.rs::typecycling",
+]
 
 ["702.29f"]
 hash = "91d3352a0abd"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::within",
+  "crates/engine/src/keywords.rs::variant_of",
+  "crates/engine/src/view.rs::keyword_of",
+]
+tests = [
+  "crates/cards/tests/rules/keyword_costs.rs::typecycling_is_cycling",
+]
 
 ["702.30"]
 hash = "8335e4c92c40"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for echo, 702.30a and 702.30b."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.30a"]
 hash = "8a07c622c556"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::holds",
+  "crates/engine/src/keywords.ron",
+  "crates/engine/src/state.rs::retain",
+]
+tests = [
+  "crates/cards/tests/rules/keyword_costs.rs::echo",
+  "crates/cards/tests/rules/keyword_costs.rs::echo_after_a_change_of_control",
+]
 
 ["702.30b"]
 hash = "0d7578028cec"
-status = "todo"
+status = "definitional"
+note = "About errata: older cards are written with the echo cost that their Oracle text has."
+tests = [
+  "crates/cards/tests/rules/keyword_costs.rs::echo",
+]
 
 ["702.31"]
 hash = "1d6f4bb9181c"
 status = "todo"
 code = [
-  "crates/engine/src/card.rs::zero",
+  "crates/engine/src/keywords.rs::written",
 ]
 
 ["702.31a"]
@@ -1090,7 +1262,7 @@ tests = [
 hash = "0f83121232cc"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs::expands",
+  "crates/engine/src/keywords.rs::expands",
 ]
 tests = [
   "crates/cards/tests/rules/declaring.rs::horsemanship_and_skulk",
@@ -1100,7 +1272,7 @@ tests = [
 hash = "1d6406041d38"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs::expands",
+  "crates/engine/src/keywords.rs::expands",
 ]
 tests = [
   "crates/cards/tests/rules/declaring.rs::evasion_twice_is_redundant",
@@ -1178,7 +1350,7 @@ status = "todo"
 hash = "140262b32b0c"
 status = "todo"
 code = [
-  "crates/engine/src/card.rs::zero",
+  "crates/engine/src/keywords.rs::written",
 ]
 
 ["702.36a"]
@@ -1193,7 +1365,7 @@ tests = [
 hash = "fe67de5cdf6c"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs::expands",
+  "crates/engine/src/keywords.rs::expands",
 ]
 tests = [
   "crates/cards/tests/rules/declaring.rs::fear_and_intimidate",
@@ -1203,7 +1375,7 @@ tests = [
 hash = "d7f667956b5d"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs::expands",
+  "crates/engine/src/keywords.rs::expands",
 ]
 tests = [
   "crates/cards/tests/rules/declaring.rs::evasion_twice_is_redundant",
@@ -1212,6 +1384,9 @@ tests = [
 ["702.37"]
 hash = "61ce25d9ba80"
 status = "todo"
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.37a"]
 hash = "bed1ffb8b995"
@@ -1232,6 +1407,8 @@ status = "implemented"
 code = [
   "crates/engine/src/card.rs",
   "crates/engine/src/frame.rs::step_priority",
+  "crates/engine/src/keywords.rs::variant_of",
+  "crates/engine/src/keywords.rs::written",
 ]
 tests = [
   "crates/cards/tests/rules/face_down.rs::megamorph",
@@ -2351,7 +2528,7 @@ status = "todo"
 hash = "ec6cf5ad71d5"
 status = "todo"
 code = [
-  "crates/engine/src/card.rs::zero",
+  "crates/engine/src/keywords.rs::written",
 ]
 
 ["702.111a"]
@@ -2366,7 +2543,7 @@ tests = [
 hash = "02b0510988cc"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs::expands",
+  "crates/engine/src/keywords.rs::expands",
 ]
 tests = [
   "crates/cards/tests/rules/declaring.rs::menace",
@@ -2376,7 +2553,7 @@ tests = [
 hash = "53f92d2f5683"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs::expands",
+  "crates/engine/src/keywords.rs::expands",
 ]
 tests = [
   "crates/cards/tests/rules/declaring.rs::evasion_twice_is_redundant",
@@ -2454,7 +2631,7 @@ status = "todo"
 hash = "a1406b3cbad7"
 status = "todo"
 code = [
-  "crates/engine/src/card.rs::zero",
+  "crates/engine/src/keywords.rs::written",
 ]
 
 ["702.118a"]
@@ -2469,7 +2646,7 @@ tests = [
 hash = "3edac0d81bec"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs::expands",
+  "crates/engine/src/keywords.rs::expands",
 ]
 tests = [
   "crates/cards/tests/rules/declaring.rs::horsemanship_and_skulk",
@@ -2479,7 +2656,7 @@ tests = [
 hash = "02caab5778c6"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs::expands",
+  "crates/engine/src/keywords.rs::expands",
 ]
 tests = [
   "crates/cards/tests/rules/declaring.rs::evasion_twice_is_redundant",

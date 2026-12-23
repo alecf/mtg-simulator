@@ -166,6 +166,8 @@ impl GameBuilder {
                     lands_played: 0,
                     mulligans: 0,
                     turn_began: if self.position.is_some() { began } else { 0 },
+                    upkeep_began: if self.position.is_some() { began } else { 0 },
+                    last_upkeep_began: 0,
                     drew_from_empty: false,
                     drawn: 0,
                     drawn_in_step: 0,

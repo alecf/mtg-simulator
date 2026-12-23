@@ -50,6 +50,7 @@ code = [
   "crates/engine/src/layers.rs::applies_to",
 ]
 tests = [
+  "crates/cards/tests/rules/keyword_costs.rs::homing_sliver",
   "crates/cards/tests/rules/layers.rs::a_land_gets_its_abilities_back",
   "crates/cards/tests/rules/layers.rs::rune_of_flight_on_a_hammer",
 ]

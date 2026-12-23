@@ -12,6 +12,7 @@ use crate::{
     },
     eval::Scope,
     event::Event,
+    keywords::{self, spelled_out, written},
     state::{Game, Object, Step, Zone},
     types::{
         CardType, CardTypes, Color, DEFENSE, Entity, LOYALTY, ObjId, PlayerId, Subtype, SubtypeKind,
@@ -80,6 +81,7 @@ impl Modify {
             | Modify::Supertypes { .. } => Layer::Type,
             Modify::Colors { .. } | Modify::ChosenColor { .. } => Layer::Color,
             Modify::Gain(_)
+            | Modify::GainLike { .. }
             | Modify::LoseAbilities
             | Modify::LoseThis
             | Modify::LoseAbility(_)
@@ -326,7 +328,7 @@ impl Game {
                 }
                 Except::ThisAbility => {
                     if let Some(a) = this {
-                        c.abilities.push(a.clone());
+                        c.abilities.extend(spelled_out(std::slice::from_ref(a)));
                         c.ids = None;
                     }
                 }
@@ -704,7 +706,7 @@ impl Game {
                 }
                 // Not even once it could have it again. [CR 113.11]
                 if let Modify::Gain(v) = m {
-                    v.retain(|a| !matches!(a, Ability::Keyword(k) if cant.contains(k)));
+                    v.retain(|a| !cant.iter().any(|k| a.is(*k)));
                 }
             }
             match out.iter_mut().find(|e| e.does == does) {
@@ -767,6 +769,21 @@ impl Game {
                 }
                 _ => Modify::Colors { colors: vec![], keep: true },
             },
+            // [CR 702.1c]
+            Modify::GainLike { words, from } => {
+                let from: Vec<_> =
+                    self.refs(from, s).into_iter().filter_map(Entity::object).collect();
+                let mut all: Vec<Ability> = vec![];
+                for k in words {
+                    let theirs = from.iter().flat_map(|o| &self.chars(*o).abilities);
+                    for a in theirs.filter(|a| a.is(*k)) {
+                        if !all.contains(a) {
+                            all.push(a.clone());
+                        }
+                    }
+                }
+                Modify::Gain(all)
+            }
             Modify::LoseThis => s.this.map_or(Modify::LoseThis, Modify::LoseAbility),
             m => m.clone(),
         }
@@ -977,7 +994,9 @@ impl Chars {
         match m {
             Modify::Control(_) => unreachable!("isn't a characteristic"),
             Modify::FullText { .. } => unreachable!("needs another object"),
-            Modify::ChosenType { .. } | Modify::ChosenColor { .. } => unreachable!("worked out"),
+            Modify::ChosenType { .. } | Modify::ChosenColor { .. } | Modify::GainLike { .. } => {
+                unreachable!("worked out")
+            }
             Modify::Name(name) => self.name = name.clone(), // [CR 612.8]
             Modify::Reword { from, to } => self.reword(*from, *to),
             Modify::Text(text) => self.set_text(text),
@@ -1012,8 +1031,10 @@ impl Chars {
             }
             // With its instructions and its own X. [CR 107.3j, 113.10a, 113.12]
             Modify::Gain(v) => {
-                for (i, a) in v.iter().enumerate() {
-                    self.gain(a.clone(), AbilityId { n: from.n + i as u16, ..from });
+                let mut n = from.n;
+                for a in v {
+                    self.gain(a.clone(), AbilityId { n, ..from });
+                    n += 1 + a.means().len() as u16;
                 }
             }
             Modify::LoseAbilities => self.lose(|_, _| true),
@@ -1023,7 +1044,7 @@ impl Chars {
             Modify::LoseAbility(this) => self.lose(|id, _| id == *this),
             // [CR 113.10b]
             Modify::Lose(v) | Modify::CantHave(v) => {
-                self.lose(|_, a| matches!(a, Ability::Keyword(k) if v.contains(k)));
+                self.lose(|_, a| v.iter().any(|k| a.is(*k)));
                 if matches!(m, Modify::CantHave(_)) {
                     self.cant_have.extend(v);
                 }
@@ -1065,8 +1086,17 @@ impl Chars {
                 self.subtypes[i] = new;
             }
         }
-        for i in self.own_text().collect::<Vec<_>>() {
-            self.abilities[i] = words::replace(&self.abilities[i], from, to);
+        let own: Vec<_> = self.own_text().collect();
+        for place in keywords::places(&self.abilities).collect::<Vec<_>>() {
+            if !own.contains(&place.start) {
+                continue;
+            }
+            let new = words::replace(&self.abilities[place.start], from, to);
+            // What a keyword means says the same as before, except for what the card gives.
+            let means = new.means().to_vec();
+            for (i, a) in place.zip(std::iter::once(new).chain(means)) {
+                self.abilities[i] = a;
+            }
         }
     }
     /// Which abilities are its own, as printed or as copied.
@@ -1083,7 +1113,8 @@ impl Chars {
     /// What is in its text box.
     fn text_box(&self) -> Vec<Ability> {
         let not = self.intrinsic();
-        self.own_text().filter(|i| !not.contains(i)).map(|i| self.abilities[i].clone()).collect()
+        let own = self.own_text().filter(|i| !not.contains(i));
+        written(&own.map(|i| self.abilities[i].clone()).collect::<Vec<_>>())
     }
     /// [CR 612.5]
     fn set_text(&mut self, text: &[Ability]) {
@@ -1092,7 +1123,7 @@ impl Chars {
         left.retain(|i| !own.contains(i) || not.contains(i));
         let of = |i: usize| (self.abilities[i].clone(), self.ability_id(i));
         let new = (AbilityId::TEXT..).map(|n| AbilityId::new(self.since, n));
-        let all = text.iter().cloned().zip(new).chain(left.into_iter().map(of));
+        let all = spelled_out(text).into_iter().zip(new).chain(left.into_iter().map(of));
         let (abilities, ids) = all.unzip();
         (self.abilities, self.ids) = (abilities, Some(ids));
     }
@@ -1108,7 +1139,7 @@ impl Chars {
         self.toughness = card.toughness.or(self.toughness);
         self.loyalty = card.loyalty.or(self.loyalty);
         self.defense = card.defense.or(self.defense);
-        self.set_text(&[&card.abilities, more].concat());
+        self.set_text(&[&written(&card.abilities), more].concat());
     }
     /// Don't copy the parts of characteristic-defining abilities that say what this does.
     /// [CR 707.9d]

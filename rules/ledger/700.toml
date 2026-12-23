@@ -12,7 +12,7 @@ hash = "5782a855b79d"
 status = "implemented"
 code = [
   "crates/engine/src/announce.rs::step_announce",
-  "crates/engine/src/card.rs::expands",
+  "crates/engine/src/card.rs::zero",
   "crates/engine/src/decision.rs",
 ]
 tests = [
@@ -52,7 +52,7 @@ hash = "f6ea53418c55"
 status = "implemented"
 code = [
   "crates/engine/src/announce.rs::step_announce",
-  "crates/engine/src/card.rs::expands",
+  "crates/engine/src/card.rs::zero",
 ]
 tests = [
   "crates/cards/tests/rules/spells.rs::choosing_two_modes",

@@ -36,8 +36,30 @@ Basic lands need no ability: a basic land type brings its own (305.6).
 | "Enchant [quality]" | `Enchant(filters)` |
 | "Morph [cost]" | `Morph(cost)` |
 | A keyword | `Keyword(Flying)` |
+| "Cycling {2}", "equip legendary creature {3}" | `Named(word: Cycling, cost: [..])`, see below |
 
 Paragraphs are abilities; one paragraph can hold several.
+
+### Keyword abilities
+
+A keyword without anything after it is `Keyword(Flanking)`. One with a cost, a number, or a quality
+is `Named(word, cost, n, what, name)`, with only the parts that the card has:
+
+| Oracle text | |
+|---|---|
+| "Ward {2}", "Ward—Pay 3 life" | `Named(word: Ward, cost: [Mana("{2}")])`, `cost: [Life(N(3))]` |
+| "Echo {X}, where X is your life total" | `Named(word: Echo, cost: [Generic(Life(You))])` |
+| "Basic landcycling {1}" | `Named(word: Typecycling, what: [Type(Land), Supertype(Basic)], cost: [Mana("{1}")])` |
+| "Equip legendary creature {3}" | `Named(word: Equip, what: [Supertype(Legendary)], cost: [Mana("{3}")])` |
+
+What most of them mean is written in this same language in `crates/engine/src/keywords.ron`, where
+`Given` stands for the card's cost, number, or filters. The engine puts those abilities next to the
+keyword and removes them with it, so nothing about a keyword is written on a card besides its line.
+Enchant, landwalk, and morph have forms of their own (`Enchant(..)`, `Landwalk(..)`, `Morph(..)`).
+`Has(Cycling)` finds variants such as typecycling too, and so do `Lose([Cycling])` and
+`Abilities(word: Some(Cycling))` in costs and prohibitions. "The same is true for ..." is
+`GainLike(words, from)`. "When you cycle this card" is `Does(act: Cycle, what: [This])`, and
+"whenever you cycle or discard a card" just `Discards(who: You)`.
 
 ## Bodies: targets and effects
 

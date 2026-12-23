@@ -540,6 +540,10 @@ pub struct Player {
     pub mulligans: u32,
     /// When this player's most recent turn began; 0 before the first. [CR 302.6]
     pub(crate) turn_began: u64,
+    /// When their most recent upkeep began, and the one before that; 0 if there was none.
+    /// [CR 702.30a]
+    pub(crate) upkeep_began: u64,
+    pub(crate) last_upkeep_began: u64,
     /// Tried to draw from an empty library since the last SBA check. [CR 704.5b]
     pub(crate) drew_from_empty: bool,
     pub lost: Option<LossReason>,

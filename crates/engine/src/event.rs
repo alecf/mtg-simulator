@@ -699,7 +699,7 @@ impl Game {
         if c.is_aura() {
             self.matches(host, &c.enchants(), &scope)
         } else {
-            let is = |name| c.subtypes.iter().any(|s| s.name() == name);
+            let is = |name| c.is_a(name);
             is("Equipment") && on(CardType::Creature) || is("Fortification") && on(CardType::Land)
         }
     }
@@ -1051,6 +1051,10 @@ impl Game {
             }
             Event::PhaseBegins { phase, .. } => self.turn.entered = Some(*phase),
             Event::StepBegins { step, phase } => {
+                if *step == Step::Upkeep {
+                    let p = &mut self.players[self.turn.active.index()];
+                    p.last_upkeep_began = std::mem::replace(&mut p.upkeep_began, self.clock);
+                }
                 if self.turn.step == Step::Untap {
                     let over = Lasts::AfterUntapOf(self.turn.active);
                     self.lasting.retain(|e| e.lasts != over);

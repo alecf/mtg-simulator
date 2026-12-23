@@ -1,9 +1,10 @@
 //! Noticing that abilities trigger (CR 603.2–603.8, 603.10).
 
 use crate::{
-    card::{Ability, Triggered, When},
+    actions::Act,
+    card::{Ability, Filter, Triggered, When},
     eval::Scope,
-    event::{Event, Joins, Move},
+    event::{Event, Joins, Move, MoveCause},
     frame::Frame,
     limits::Working,
     resolve::Run,
@@ -23,6 +24,12 @@ impl When {
     /// The trigger conditions it consists of.
     fn parts(&self) -> &[When] {
         if let When::AnyOf(v) = self { v } else { std::slice::from_ref(self) }
+    }
+    /// "When you cycle this card", "when you discard this card": that works wherever the card is
+    /// then. [CR 702.29c]
+    fn is_discarded(&self) -> bool {
+        matches!(self, When::Does { act: Act::Cycle, what, .. } | When::Discards { what, .. }
+            if what[..] == [Filter::This])
     }
     /// Whether the ability is looked for as things were before the event.
     /// [CR 603.10, 603.10a, 603.10c, 603.10e]
@@ -62,7 +69,8 @@ impl Game {
                     there.contains(&source)
                 };
                 let when: Vec<_> = a.when.parts().iter().filter(there).collect();
-                if !o.works_in(a.zone) || when.is_empty() {
+                let works = o.works_in(a.zone) || when.iter().any(|w| w.is_discarded());
+                if !works || when.is_empty() {
                     continue;
                 }
                 // [CR 603.3a, 109.4b, 113.8]
@@ -285,9 +293,16 @@ impl Game {
                     }
                 }
             }
-            (When::Sacrifices { who, what }, Event::Move(m))
-                if m.cause == crate::event::MoveCause::Sacrifice =>
+            // [CR 701.9a]
+            (When::Discards { who, what }, Event::Move(Move { obj, became, cause, .. }))
+                if *cause == MoveCause::Discard =>
             {
+                let (by, now) = (self.obj(*obj).owner, became.unwrap_or(*obj));
+                if self.ref_players(who, s).contains(&by) && is(now, what) {
+                    out.push(Cause { player: Some(by), ..object(now) });
+                }
+            }
+            (When::Sacrifices { who, what }, Event::Move(m)) if m.cause == MoveCause::Sacrifice => {
                 let by = self.obj(m.obj).controller;
                 if by.is_some_and(|p| self.ref_players(who, s).contains(&p)) && is(m.obj, what) {
                     out.push(Cause { player: by, ..object(m.obj) });
@@ -313,6 +328,19 @@ impl Game {
                 }
             }
             // [CR 701.22d, 701.44b, 701.44c]
+            // The card is where it was discarded to by now. [CR 702.29c]
+            (
+                When::Does { act: Act::Cycle, who, what },
+                Event::Did { act: Act::Cycle, player, what: it, .. },
+            ) if self.ref_players(who, s).contains(player) => {
+                let now = it
+                    .iter()
+                    .map(|o| self.obj(*o).departed.as_ref().and_then(|d| d.became).unwrap_or(*o));
+                let objects: Vec<_> = now.collect();
+                if what.is_empty() || objects.iter().any(|o| is(*o, what)) {
+                    out.push(Cause { objects, player: Some(*player), ..Cause::default() });
+                }
+            }
             (When::Does { act, who, what }, Event::Did { act: done, player, what: it, amount })
                 if act == done
                     && self.ref_players(who, s).contains(player)

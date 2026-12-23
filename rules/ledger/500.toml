@@ -141,7 +141,7 @@ tests = [
 hash = "1167bff4b816"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs::expands",
+  "crates/engine/src/card.rs::zero",
   "crates/engine/src/event.rs",
   "crates/engine/src/resolve.rs::carry_out",
 ]

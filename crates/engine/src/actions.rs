@@ -30,6 +30,8 @@ pub enum Act {
     Clash,
     /// "[This] connives N". [CR 701.50]
     Connive,
+    /// Discard a card for its cycling ability. [CR 702.29c]
+    Cycle,
     /// Only as a cost. [CR 701.67]
     Waterbend,
     /// Only as a cost. [CR 701.59]

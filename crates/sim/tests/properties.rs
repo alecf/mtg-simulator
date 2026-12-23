@@ -1181,6 +1181,45 @@ fn games_with_waterbending_keep_every_promise() {
     check_many(&matchup(WATERBENDING, WATERBENDING), 49, games(100), 12, None).unwrap();
 }
 
+const KEYWORDS_WHITE_RED: &[(usize, &str)] = &[
+    (9, "Plains"),
+    (9, "Mountain"),
+    (2, "Ash Barrens"),
+    (2, "Bonesplitter"),
+    (2, "Luxior, Giada's Gift"),
+    (3, "Puresteel Paladin"),
+    (3, "Auriok Steelshaper"),
+    (2, "Decree of Justice"),
+    (3, "Drannith Stinger"),
+    (2, "Fluctuator"),
+    (3, "Eternal Dragon"),
+    (3, "Benalish Cavalry"),
+    (3, "Cavalry Master"),
+    (3, "Avalanche Riders"),
+    (3, "Homing Sliver"),
+    (2, "Chandra Nalaar"),
+];
+const KEYWORDS_BLUE_BLACK_GREEN: &[(usize, &str)] = &[
+    (8, "Forest"),
+    (6, "Swamp"),
+    (6, "Island"),
+    (3, "Blackblade Reforged"),
+    (4, "Street Wraith"),
+    (4, "Krosan Tusker"),
+    (3, "Faith of the Devoted"),
+    (1, "Stabilizer"),
+    (4, "Waterfall Aerialist"),
+    (4, "Pouncing Jaguar"),
+    (4, "Typhoid Rats"),
+    (3, "Homing Sliver"),
+];
+// Keyword abilities that stand for others. [CR 702.1]
+#[test]
+fn games_with_keyword_costs_keep_every_promise() {
+    let m = matchup(KEYWORDS_WHITE_RED, KEYWORDS_BLUE_BLACK_GREEN);
+    check_many(&m, 50, games(100), 12, None).unwrap();
+}
+
 /// So that the tests above really cover every card.
 #[test]
 fn every_card_with_an_ability_is_played() {
@@ -1197,6 +1236,8 @@ fn every_card_with_an_ability_is_played() {
         NEWER_WHITE_BLUE_BLACK,
         WISHES,
         WATERBENDING,
+        KEYWORDS_WHITE_RED,
+        KEYWORDS_BLUE_BLACK_GREEN,
         WHITE_BLACK_GREEN,
         COUNTERS,
         MANA,

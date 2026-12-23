@@ -115,11 +115,12 @@ impl Game {
                 None => from.you == s.you && like(what),
             },
             (
-                Affected::Abilities { activated_by, of, mana, loyalty },
-                Paying::Activate { mana: m, loyalty: l },
+                Affected::Abilities { activated_by, of, mana, loyalty, word },
+                Paying::Activate { mana: m, loyalty: l, word: w },
             ) => {
                 (*mana || !m)
                     && (l || !loyalty)
+                    && word.is_none_or(|k| w.is_some_and(|w| w.is(k)))
                     && by(activated_by)
                     && (of.is_empty() || self.matches(s.source.into(), of, &scope))
             }

@@ -368,7 +368,15 @@ macro_rules! structs {
                 name: &'static str,
                 v: &T,
             ) -> Result<(), Never> {
-                if matches!(name, "timestamp" | "at" | "controlled_since" | "turn_began") {
+                if matches!(
+                    name,
+                    "timestamp"
+                        | "at"
+                        | "controlled_since"
+                        | "turn_began"
+                        | "upkeep_began"
+                        | "last_upkeep_began"
+                ) {
                     self.next = Number::Time;
                 }
                 v.serialize(&mut **self)

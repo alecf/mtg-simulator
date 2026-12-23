@@ -1,7 +1,7 @@
 //! Reading the game through the effect language: references, values, conditions,
 //! and filters. Nothing here changes anything.
 
-use crate::view::AbilityId;
+use crate::view::{AbilityId, Chars};
 use crate::{
     card::{
         Ability, Activated, Chosen, Condition, Effect, Filter, Keyword, Palette, Ref, Slot,
@@ -77,14 +77,18 @@ pub enum Paying {
     /// Casting the scope's source.
     Cast,
     /// Activating an ability of it, and whether that is a mana ability or a loyalty ability.
-    Activate { mana: bool, loyalty: bool },
+    /// And which keyword ability, if it is one.
+    Activate { mana: bool, loyalty: bool, word: Option<Keyword> },
     #[default]
     Else,
 }
 
 impl Paying {
-    pub(crate) fn activating(a: &Activated) -> Self {
-        Paying::Activate { mana: a.is_mana_ability(), loyalty: a.is_loyalty() }
+    pub(crate) const MANA: Self = Paying::Activate { mana: true, loyalty: false, word: None };
+    /// The ability at `i` of something that is like this.
+    pub(crate) fn activating(a: &Activated, c: &Chars, i: Option<usize>) -> Self {
+        let word = i.and_then(|i| c.keyword_of(i));
+        Paying::Activate { mana: a.is_mana_ability(), loyalty: a.is_loyalty(), word }
     }
 }
 
@@ -138,6 +142,7 @@ impl Scope {
             | Value::ColorsAmong(r)
             | Value::TypesAmong(r)
             | Value::Counters(_, r)
+            | Value::AllCounters(r)
             | Value::XOf(r)
             | Value::Life(r)
             | Value::HandSize(r)
@@ -318,6 +323,7 @@ impl Game {
         };
         match v {
             Value::N(n) => *n,
+            Value::Given => unreachable!("only in templates"),
             // One value for the whole object. [CR 107.3i, 107.3k]
             Value::X => s.x,
             Value::CardsIn(zone, r) => {
@@ -366,6 +372,14 @@ impl Game {
             Value::Counters(kind, r) => {
                 let all = self.refs(r, s).into_iter();
                 all.map(|e| self.counters_on(e, kind) as i32).sum()
+            }
+            Value::AllCounters(r) => {
+                let all = self.refs(r, s).into_iter();
+                let of = |e| match e {
+                    Entity::Object(o) => &self.obj(o).counters,
+                    Entity::Player(p) => &self.player(p).counters,
+                };
+                all.map(|e| of(e).values().sum::<u32>() as i32).sum()
             }
             Value::Stored(name) => {
                 let linked = || self.links(s)?.numbers.get(name);
@@ -722,7 +736,7 @@ impl Game {
             }
             Filter::Has(k) => {
                 let though = s.as_though.iter().find(|(o, x, _)| (o, x) == (&id, k));
-                though.map_or_else(|| c.has(*k), |t| t.2)
+                though.map_or_else(|| c.with(*k), |t| t.2)
             }
             Filter::Multicolored => c.colors.len() > 1,
             // An object without a name shares it with nothing. [CR 201.2a]
@@ -795,6 +809,10 @@ impl Game {
                 });
                 last == Some(&id)
             }
+            Filter::NewSinceUpkeep => {
+                o.controller.is_some_and(|p| o.controlled_since > self.player(p).last_upkeep_began)
+            }
+            Filter::Given => unreachable!("only in templates"),
             Filter::HadToAttack => {
                 let phase = self.turn.phase;
                 self.turn.attacked.iter().any(|a| a.obj == id && a.had_to && a.phase == phase)

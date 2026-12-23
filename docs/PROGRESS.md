@@ -68,6 +68,8 @@
   graveyard (`in_graveyard`, for dredge too), "if you cast it" (`WasCast`).
   Then (`paying_instead.rs`): waterbend; tapping or exiling things rather than paying mana
   (`Helper` in `announce.rs`, `Ability::PayInstead`: for convoke, improvise, delve too).
+  Then keyword abilities (`keywords.rs`, `keywords.ron`, tests in `keyword_costs.rs`): templates with
+  the card's cost, number, or quality; cycling, equip, flanking, ward, echo.
 
 ## Next step
 All rules of M5 are done, and what an independent review found is tested (`interactions.rs`).

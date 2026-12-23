@@ -994,7 +994,7 @@ impl Game {
                 self.go_on(f, events);
             }
             // [CR 303.4j, 701.3a, 701.3b]
-            Effect::Attach { what, to } => {
+            Effect::Attach { what, to, as_creature } => {
                 let hosts = self.refs(to, s);
                 let one = self.ref_objects(what, s).first().copied();
                 let mut host = hosts.first().copied();
@@ -1019,7 +1019,12 @@ impl Game {
                     let you = o.controller.unwrap_or(o.owner);
                     o.zone == Zone::Battlefield
                         && o.attached != host
-                        && host.is_some_and(|h| self.can_attach(*obj, h, you))
+                        && host.is_some_and(|h| {
+                            // [CR 702.6e]
+                            let c = self.chars(*obj);
+                            let equips = c.is_a("Equipment") && !c.is(CardType::Creature);
+                            self.can_attach(*obj, h, you) || *as_creature && equips
+                        })
                 };
                 let v = self.ref_objects(what, s).into_iter().filter(can);
                 let events =
@@ -1700,7 +1705,7 @@ impl Game {
             }
             // [CR 114.2]
             Effect::Emblem { who, abilities } => {
-                let emblem = Arc::new(Chars::emblem(abilities.clone()));
+                let emblem = Arc::new(Chars::emblem(abilities));
                 let who = self.ref_players(who, s).into_iter();
                 let event = |player| Event::CreateEmblem { emblem: emblem.clone(), player };
                 let events = who.map(event).collect();

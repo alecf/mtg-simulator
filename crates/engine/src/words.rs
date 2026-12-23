@@ -5,6 +5,7 @@
 //! `Node`, in which each word is recognizable, and back.
 
 use crate::types::{Color, Flag, Subtype, SubtypeKind};
+use crate::{card::Ability, keywords::Written};
 use serde::{
     Deserialize, Serialize,
     de::{self, DeserializeOwned, DeserializeSeed, IntoDeserializer, Visitor, value::Error},
@@ -52,6 +53,37 @@ pub(crate) fn replace<T: Serialize + DeserializeOwned>(t: &T, from: Word, to: Wo
     T::deserialize(all).expect("it was one before")
 }
 
+/// `t`, from the definition of a keyword, with what a card says in the place of each `Given`.
+pub(crate) fn fill(t: &Ability, with: &Written) -> Result<Ability, String> {
+    let nodes = |r: Result<Node, Error>| match r {
+        Ok(Node::List(v)) => v,
+        _ => unreachable!("it is a list"),
+    };
+    let name = with.name.clone().unwrap_or_else(|| format!("{:?}", with.word).into());
+    let given = Given {
+        cost: nodes(with.cost.serialize(Writer)),
+        what: nodes(with.what.serialize(Writer)),
+        n: with.n.as_ref().map(|n| n.serialize(Writer).expect("a number can be written")),
+        name: Node::Text(name.to_string()),
+    };
+    let mut all = t.serialize(Writer).map_err(|e| e.to_string())?;
+    let missing = |what| format!("{:?} needs {what}", with.word);
+    if all.any(&|n| n.is_given("Cost")) && given.cost.is_empty() {
+        return Err(missing("a cost"));
+    }
+    if all.any(&|n| n.is_given("Value")) && given.n.is_none() {
+        return Err(missing("a number"));
+    }
+    all.fill(&given);
+    Ability::deserialize(all).map_err(|e| format!("{:?}: {e}", with.word))
+}
+struct Given {
+    cost: Vec<Node>,
+    what: Vec<Node>,
+    n: Option<Node>,
+    name: Node,
+}
+
 /// Anything that can be written with serde. Enums and their variants keep their names, so a
 /// color can't be mistaken for a type of mana. What is written as text by `collect_str`,
 /// which subtypes are, is kept apart from names and other strings.
@@ -71,6 +103,43 @@ enum Node {
 }
 
 impl Node {
+    fn is_given(&self, what: &str) -> bool {
+        matches!(self, Node::Variant { of, name: "Given", .. } if *of == what)
+    }
+    fn any(&self, is: &dyn Fn(&Node) -> bool) -> bool {
+        is(self)
+            || match self {
+                Node::Some(n) | Node::Newtype(n) | Node::Variant { with: Some(n), .. } => n.any(is),
+                Node::List(v) => v.iter().any(|n| n.any(is)),
+                Node::Fields(v) => v.iter().any(|(_, n)| n.any(is)),
+                _ => false,
+            }
+    }
+    /// Costs and filters take their place among others in a list.
+    fn fill(&mut self, given: &Given) {
+        if self.is_given("Value") {
+            *self = given.n.clone().expect("it has been checked");
+            return;
+        }
+        match self {
+            Node::Text(s) if s == "#name" => *self = given.name.clone(),
+            Node::Some(n) | Node::Newtype(n) | Node::Variant { with: Some(n), .. } => n.fill(given),
+            Node::List(v) => {
+                for mut n in std::mem::take(v) {
+                    if n.is_given("Cost") {
+                        v.extend(given.cost.iter().cloned());
+                    } else if n.is_given("Filter") {
+                        v.extend(given.what.iter().cloned());
+                    } else {
+                        n.fill(given);
+                        v.push(n);
+                    }
+                }
+            }
+            Node::Fields(v) => v.iter_mut().for_each(|(_, n)| n.fill(given)),
+            _ => {}
+        }
+    }
     fn replace(&mut self, from: &Node, to: &Node) {
         if self == from {
             *self = to.clone();

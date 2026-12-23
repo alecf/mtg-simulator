@@ -93,3 +93,12 @@ only so that cards there can be found and moved like others. Nothing looks there
 A player's cards outside the game are always their sideboard, never a larger collection, as in
 tournaments. `Game::sample` treats the split between deck and sideboard as known (as it does the
 decklist) until a card has been brought in without being shown.
+
+## Keyword abilities (702)
+
+- **Variants count as the keyword itself** wherever something looks for it, takes it away, or changes
+  its costs: typecycling for cycling (702.29f says so), megamorph for morph (702.37b), equip
+  planeswalker for equip, and trample over planeswalkers for trample. For the last two the rules only
+  say "variant".
+- **Changing a word in the text of a card** (612.2) changes what stands after a keyword, not the words
+  in the rule that defines it: fear still says "black".

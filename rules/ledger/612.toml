@@ -30,6 +30,7 @@ code = [
   "crates/engine/src/words.rs::replace",
 ]
 tests = [
+  "crates/cards/tests/rules/keyword_costs.rs::swampcycling",
   "crates/cards/tests/rules/text.rs::artificial_evolution",
   "crates/cards/tests/rules/text.rs::changing_a_spell",
   "crates/cards/tests/rules/text.rs::changing_a_token",

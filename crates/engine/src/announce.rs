@@ -359,7 +359,11 @@ impl Game {
         for obj in self.usable_by(p) {
             for (i, a) in self.chars(obj).activated() {
                 let which = self.chars(obj).ability_id(i);
-                let mut scope = Scope::new(obj, p).given(which).paying(Paying::activating(a));
+                let mut scope = Scope::new(obj, p).given(which).paying(Paying::activating(
+                    a,
+                    self.chars(obj),
+                    Some(i),
+                ));
                 if let Some(x) = &a.x {
                     scope.x = self.count(x, &scope) as i32;
                 }
@@ -383,8 +387,7 @@ impl Game {
         let mut out = vec![];
         for obj in self.usable_by(p) {
             for (i, a) in self.chars(obj).activated().filter(|(_, a)| a.as_instant) {
-                let scope =
-                    Scope::new(obj, p).paying(Paying::Activate { mana: true, loyalty: false });
+                let scope = Scope::new(obj, p).paying(Paying::MANA);
                 if a.is_mana_ability()
                     && self.may_use(&scope, i, a)
                     && !self.is_forbidden(&self.cants(), &scope, true)
@@ -512,7 +515,10 @@ impl Game {
         let Some(obj) = f.obj else { return self.propose_object(f) };
         let paying = match &f.what {
             What::Cast { .. } => Paying::Cast,
-            What::Activate { ability, .. } => Paying::activating(ability),
+            What::Activate { source, which, ability } => {
+                let c = self.chars(*source);
+                Paying::activating(ability, c, c.position(*which))
+            }
             What::Trigger(_) => Paying::Else,
         };
         let scope = self.stack_scope(obj, &f.announced).paying(paying);
@@ -782,6 +788,10 @@ impl Game {
     /// [CR 107.3h, 118.6]
     pub(crate) fn concrete(&self, cost: &[Cost], s: &Scope) -> Option<Vec<Cost>> {
         let one = |c: &Cost| {
+            if let Cost::Generic(n) = c {
+                let n = self.count(n, s) as u32;
+                return Some(Cost::Mana(ManaCost(vec![ManaSymbol::Generic(n)])));
+            }
             let Cost::ManaCostOf { of, less } = c else { return Some(c.clone()) };
             let of = *self.ref_objects(of, s).first()?;
             let mut cost = self.chars(of).mana_cost.clone()?;
@@ -1208,7 +1218,11 @@ impl Game {
                     return; // An earlier payment used it up.
                 }
                 let events = match &cost {
-                    Cost::Mana(_) | Cost::Waterbend(_) | Cost::ManaCostOf { .. } => {
+                    Cost::Mana(_)
+                    | Cost::Waterbend(_)
+                    | Cost::ManaCostOf { .. }
+                    | Cost::Generic(_)
+                    | Cost::Given => {
                         unreachable!("split off")
                     }
                     Cost::Tap => vec![Event::Tap { obj: f.scope.source }],
@@ -1364,7 +1378,12 @@ impl Game {
                             }
                             _ => chosen.iter().map(|obj| Event::Tap { obj: *obj }).collect(),
                         };
-                        let did = |act| Event::Did { act, player, what: vec![], amount: n as u32 };
+                        let did = |act| Event::Did {
+                            act,
+                            player,
+                            what: chosen.clone(),
+                            amount: n as u32,
+                        };
                         events.extend(act.map(did));
                         events
                     }
@@ -1481,7 +1500,7 @@ impl Game {
         };
         match cost {
             Cost::Mana(_) | Cost::Waterbend(_) => true,
-            Cost::ManaCostOf { .. } => false, // It should have been made concrete.
+            Cost::ManaCostOf { .. } | Cost::Generic(_) | Cost::Given => false, // It should have been made concrete.
             // [CR 107.5, 107.6, 118.3]
             Cost::Tap => source().is_some_and(|o| !o.tapped && self.may_tap_or_untap(o.id)),
             Cost::Untap => source().is_some_and(|o| o.tapped && self.may_tap_or_untap(o.id)),
@@ -1729,7 +1748,8 @@ impl Game {
                 let this = (obj, i as u32);
                 // Not again before it has resolved. [CR 605.3c]
                 let busy = |f: &Frame| matches!(f, Frame::ManaAbility(m) if (m.obj, m.which) == (this.0, self.chars(this.0).ability_id(this.1 as usize)));
-                let scope = Scope::new(obj, p).paying(Paying::activating(a));
+                let scope =
+                    Scope::new(obj, p).paying(Paying::activating(a, self.chars(obj), Some(i)));
                 // Everything but the mana has to be payable already.
                 let rest = |c: &Cost| self.can_pay_one(p, c, &scope);
                 if a.is_mana_ability()
@@ -1856,9 +1876,7 @@ impl Game {
 
     // [CR 605.3b, 405.6c]
     pub(crate) fn step_mana_ability(&mut self, mut f: ManaAbility) {
-        let scope = Scope::new(f.obj, f.player)
-            .given(f.which)
-            .paying(Paying::Activate { mana: true, loyalty: false });
+        let scope = Scope::new(f.obj, f.player).given(f.which).paying(Paying::MANA);
         // The ability exists independently of its source. [CR 113.7a]
         let a = f.ability.clone();
         if !f.paying {
@@ -1989,7 +2007,7 @@ pub(crate) fn uses_x(c: &Cost) -> bool {
     }
     match c {
         Cost::Mana(m) | Cost::Waterbend(m) => m.0.contains(&ManaSymbol::X),
-        Cost::ManaCostOf { .. } => false,
+        Cost::ManaCostOf { .. } | Cost::Generic(_) | Cost::Given => false,
         Cost::Life(v) | Cost::Energy(v) | Cost::Loyalty(v) | Cost::Mill(v) => x(v),
         Cost::OneOf(v) => v.iter().flatten().any(uses_x),
         Cost::CollectEvidence(v) => x(v),

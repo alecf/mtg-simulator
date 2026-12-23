@@ -234,12 +234,16 @@ tests = [
 hash = "eb1a70e39274"
 status = "definitional"
 note = "The heading; 701.9a-c hold the rules about discarding."
+code = [
+  "crates/engine/src/card.rs::battlefield",
+]
 
 ["701.9a"]
 hash = "a98dd8f7a885"
 status = "implemented"
 code = [
   "crates/engine/src/event.rs::move_object",
+  "crates/engine/src/trigger.rs::causes",
 ]
 tests = [
   "crates/cards/tests/rules/costs.rs::discarding_to_cast",

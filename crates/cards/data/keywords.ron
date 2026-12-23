@@ -1,0 +1,153 @@
+// Cards for keyword abilities (CR 702).
+[
+    // ---- Equip ----
+    (name: "Bonesplitter", mana_cost: "{1}", types: [Artifact], subtypes: ["Equipment"], abilities: [
+        Static(what: [Among(Host(This))], does: [Boost(power: N(2))]),
+        Named(word: Equip, cost: [Mana("{1}")]),
+    ]),
+    (name: "Blackblade Reforged", mana_cost: "{2}", supertypes: [Legendary], types: [Artifact],
+     subtypes: ["Equipment"], abilities: [
+        Static(what: [Among(Host(This))], does: [Boost(
+            power: Count(All([Type(Land), ControlledBy(You)])),
+            toughness: Count(All([Type(Land), ControlledBy(You)])),
+        )]),
+        Named(word: Equip, what: [Supertype(Legendary)], cost: [Mana("{3}")]),
+        Named(word: Equip, cost: [Mana("{7}")]),
+    ]),
+    (name: "Luxior, Giada's Gift", mana_cost: "{1}", supertypes: [Legendary], types: [Artifact],
+     subtypes: ["Equipment"], abilities: [
+        Static(what: [Among(Host(This))], does: [Boost(
+            power: AllCounters(Host(This)), toughness: AllCounters(Host(This)),
+        )]),
+        Static(what: [Among(Host(This))], does: [
+            LoseCardTypes([Planeswalker]), CardTypes(types: [Creature], keep: true),
+        ]),
+        Named(word: EquipPlaneswalker, cost: [Mana("{1}")]),
+        Named(word: Equip, cost: [Mana("{3}")]),
+    ]),
+    (name: "Puresteel Paladin", mana_cost: "{W}{W}", types: [Creature], subtypes: ["Human", "Knight"],
+     power: 2, toughness: 2, abilities: [
+        Triggered(
+            when: Moves(what: [Subtype("Equipment"), ControlledBy(You)], to: Battlefield),
+            body: (effects: [May(who: You, then: [Draw(who: You)])]),
+        ),
+        Static(
+            what: [Subtype("Equipment"), ControlledBy(You)],
+            does: [Gain([Named(word: Equip, cost: [Mana("{0}")])])],
+            only_if: Compare(Count(All([Type(Artifact), ControlledBy(You)])), Ge, N(3)),
+        ),
+    ]),
+    (name: "Auriok Steelshaper", mana_cost: "{1}{W}", types: [Creature],
+     subtypes: ["Human", "Soldier"], power: 1, toughness: 1, abilities: [
+        CostChange(of: Abilities(activated_by: Some(You), word: Equip), by: Less(mana: "{1}")),
+        Static(
+            what: [Type(Creature), ControlledBy(You), OneOf([Subtype("Soldier"), Subtype("Knight")])],
+            does: [Boost(power: N(1), toughness: N(1))],
+            only_if: Exists([Subtype("Equipment"), AttachedTo([This])]),
+        ),
+    ]),
+
+    // ---- Cycling ----
+    (name: "Street Wraith", mana_cost: "{3}{B}{B}", types: [Creature], subtypes: ["Wraith"],
+     power: 3, toughness: 4, abilities: [
+        Landwalk([Subtype("Swamp")]),
+        Named(word: Cycling, cost: [Life(N(2))]),
+    ]),
+    (name: "Krosan Tusker", mana_cost: "{5}{G}{G}", types: [Creature], subtypes: ["Boar", "Beast"],
+     power: 6, toughness: 5, abilities: [
+        Named(word: Cycling, cost: [Mana("{2}{G}")]),
+        Triggered(when: Does(act: Cycle, what: [This]), body: (effects: [May(who: You, then: [
+            Search(what: [Type(Land), Supertype(Basic)], reveal: true, slot: "it"),
+            Move(what: Slot("it"), to: Hand),
+            Shuffle(),
+        ])])),
+    ]),
+    (name: "Decree of Justice", mana_cost: "{X}{X}{2}{W}{W}", types: [Sorcery], abilities: [
+        Spell(effects: [Create(count: X, token: New(
+            colors: [White], types: [Creature], subtypes: ["Angel"], power: N(4), toughness: N(4),
+            abilities: [Keyword(Flying)],
+        ))]),
+        Named(word: Cycling, cost: [Mana("{2}{W}")]),
+        Triggered(when: Does(act: Cycle, what: [This]), body: (effects: [MayPay(
+            cost: [Mana("{X}")], choose_x: true,
+            then: [Create(count: X, token: New(
+                colors: [White], types: [Creature], subtypes: ["Soldier"],
+                power: N(1), toughness: N(1),
+            ))],
+        )])),
+    ]),
+    (name: "Drannith Stinger", mana_cost: "{1}{R}", types: [Creature], subtypes: ["Human", "Wizard"],
+     power: 2, toughness: 2, abilities: [
+        Triggered(
+            when: Does(act: Cycle, who: You, what: [Other]),
+            body: (effects: [Damage(to: Opponents, amount: N(1))]),
+        ),
+        Named(word: Cycling, cost: [Mana("{1}")]),
+    ]),
+    (name: "Faith of the Devoted", mana_cost: "{2}{B}", types: [Enchantment], abilities: [
+        // Cycling a card discards it.
+        Triggered(when: Discards(who: You), body: (effects: [MayPay(
+            cost: [Mana("{1}")],
+            then: [LoseLife(who: Opponents, amount: N(2)), GainLife(who: You, amount: N(2))],
+        )])),
+    ]),
+    (name: "Fluctuator", mana_cost: "{2}", types: [Artifact], abilities: [
+        CostChange(of: Abilities(activated_by: Some(You), word: Cycling), by: Less(mana: "{2}")),
+    ]),
+    (name: "Stabilizer", mana_cost: "{2}", types: [Artifact], abilities: [
+        Cant(what: Use(Abilities(word: Cycling))),
+    ]),
+    (name: "Eternal Dragon", mana_cost: "{5}{W}{W}", types: [Creature],
+     subtypes: ["Dragon", "Spirit"], power: 5, toughness: 5, abilities: [
+        Keyword(Flying),
+        Activated(
+            cost: [Mana("{3}{W}{W}")], zone: Graveyard,
+            only_if: AllOf([TurnOf(You), During(Upkeep)]),
+            body: (effects: [Move(what: This, to: Hand)]),
+        ),
+        Named(word: Typecycling, what: [Subtype("Plains")], cost: [Mana("{2}")]),
+    ]),
+    (name: "Ash Barrens", types: [Land], abilities: [
+        Activated(cost: [Tap], body: (effects: [AddMana([Colorless])])),
+        Named(word: Typecycling, what: [Type(Land), Supertype(Basic)], cost: [Mana("{1}")]),
+    ]),
+    (name: "Homing Sliver", mana_cost: "{2}{R}", types: [Creature], subtypes: ["Sliver"],
+     power: 2, toughness: 2, abilities: [
+        Static(what: [In(Hand), Subtype("Sliver")], does: [Gain([
+            Named(word: Typecycling, what: [Subtype("Sliver")], cost: [Mana("{3}")]),
+        ])]),
+        Named(word: Typecycling, what: [Subtype("Sliver")], cost: [Mana("{3}")]),
+    ]),
+
+    // ---- Flanking ----
+    (name: "Benalish Cavalry", mana_cost: "{1}{W}", types: [Creature], subtypes: ["Human", "Knight"],
+     power: 2, toughness: 2, abilities: [Keyword(Flanking)]),
+    (name: "Cavalry Master", mana_cost: "{2}{W}{W}", types: [Creature],
+     subtypes: ["Human", "Knight"], power: 3, toughness: 3, abilities: [
+        Keyword(Flanking),
+        Static(
+            what: [Type(Creature), ControlledBy(You), Other, Has(Flanking)],
+            does: [Gain([Keyword(Flanking)])],
+        ),
+    ]),
+
+    // ---- Ward ----
+    (name: "Waterfall Aerialist", mana_cost: "{3}{U}", types: [Creature],
+     subtypes: ["Djinn", "Wizard"], power: 3, toughness: 1, abilities: [
+        Keyword(Flying),
+        Named(word: Ward, cost: [Mana("{2}")]),
+    ]),
+
+    // ---- Echo ----
+    (name: "Pouncing Jaguar", mana_cost: "{G}", types: [Creature], subtypes: ["Cat"],
+     power: 2, toughness: 2, abilities: [Named(word: Echo, cost: [Mana("{G}")])]),
+    (name: "Avalanche Riders", mana_cost: "{3}{R}", types: [Creature], subtypes: ["Human", "Nomad"],
+     power: 2, toughness: 2, abilities: [
+        Keyword(Haste),
+        Named(word: Echo, cost: [Mana("{3}{R}")]),
+        Triggered(when: Moves(what: [This], to: Battlefield), body: (
+            targets: [(what: [Type(Land)])],
+            effects: [Destroy(Target(0))],
+        )),
+    ]),
+]

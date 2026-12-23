@@ -1,0 +1,61 @@
+// What keyword abilities mean (CR 702), in the language of `card.rs`. See `keywords.rs`.
+{
+    // It has it everywhere. [CR 702.29a, 702.29b]
+    Cycling: [Activated(
+        cost: [Given, Discard(what: [This], act: Cycle)], zone: Hand,
+        body: (effects: [Draw(who: You)]),
+    )],
+
+    // [CR 702.29e]
+    Typecycling: [Activated(
+        cost: [Given, Discard(what: [This], act: Cycle)], zone: Hand,
+        body: (effects: [
+            Search(what: [Given], reveal: true, slot: "it"),
+            Move(what: Slot("it"), to: Hand),
+            Shuffle(),
+        ]),
+    )],
+
+    // [CR 702.30a]
+    Echo: [Triggered(
+        when: Step(step: Upkeep, whose: You),
+        only_if: Is(This, [NewSinceUpkeep]),
+        body: (effects: [
+            MayPay(who: You, cost: [Given], or_else: [Sacrifice(who: You, what: [This])]),
+        ]),
+    )],
+
+    // [CR 702.6a, 702.6c, 702.6d]
+    Equip: [Activated(
+        cost: [Given], sorcery_speed: true,
+        body: (
+            targets: [(what: [Type(Creature), ControlledBy(You), Given])],
+            effects: [Attach(what: This, to: Target(0))],
+        ),
+    )],
+
+    // [CR 702.6e]
+    EquipPlaneswalker: [Activated(
+        cost: [Given], sorcery_speed: true,
+        body: (
+            targets: [(what: [Type(Planeswalker), ControlledBy(You), Given])],
+            effects: [Attach(what: This, to: Target(0), as_creature: true)],
+        ),
+    )],
+
+    // [CR 702.25a, 702.25b]
+    Flanking: [Triggered(
+        when: BecomesBlocked(what: [This], by: [Not(Has(Flanking))], each: true),
+        body: (effects: [Lasting(
+            what: TriggeringOther, does: [Boost(power: N(-1), toughness: N(-1))],
+        )]),
+    )],
+
+    // [CR 702.21a, 702.21b]
+    Ward: [Triggered(
+        when: Targeted(what: [This], by: [ControlledBy(Opponents)]),
+        body: (effects: [MayPay(
+            who: Controller(TriggeringOther), cost: [Given], or_else: [Counter(TriggeringOther)],
+        )]),
+    )],
+}

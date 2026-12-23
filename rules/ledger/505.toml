@@ -14,7 +14,7 @@ tests = [
 hash = "fb6947183d36"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs::expands",
+  "crates/engine/src/card.rs::zero",
 ]
 tests = [
   "crates/cards/tests/rules/entering_combat.rs::another_combat_and_main_phase",

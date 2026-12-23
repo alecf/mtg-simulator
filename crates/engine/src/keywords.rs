@@ -1,0 +1,312 @@
+//! Keyword abilities (CR 702). Some change what the rules themselves do, and the engine asks
+//! for them where that is. The others stand for abilities that could be written out. What they
+//! mean is data, in `keywords.ron`.
+//!
+//! An object has both the keyword ability and, directly after it, the abilities that it
+//! means, which is where everything else finds them. They come and go together.
+
+use crate::{
+    card::{Ability, Cant, Cmp, Cost, Filter, Ref, Slot, Value},
+    types::{CardType, Color, CounterKind},
+    words,
+};
+use serde::{Deserialize, Serialize};
+use std::{
+    collections::BTreeMap,
+    ops::Range,
+    sync::{Arc, LazyLock},
+};
+
+/// A keyword ability with something that differs from card to card, such as "cycling {2}" or
+/// "protection from red". [CR 702.1a]
+#[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+#[serde(try_from = "Written", into = "Written")]
+pub struct Named {
+    written: Written,
+    means: Arc<[Ability]>,
+}
+
+/// What a card says about it.
+#[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Written {
+    pub word: Keyword,
+    /// The [keyword] cost, without the other costs that the rules add. [CR 702.1a]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub cost: Vec<Cost>,
+    /// The number after it. It is worked out again whenever it matters. [CR 702.1b]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub n: Option<Value>,
+    /// "From red", "[this] landwalk", "for artifacts".
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub what: Vec<Filter>,
+    /// Tells it apart from others with the same word on this object, for `Condition::Paid`
+    /// and the like. The word itself if it isn't there.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name: Option<Slot>,
+}
+
+impl From<Named> for Written {
+    fn from(n: Named) -> Self {
+        n.written
+    }
+}
+impl TryFrom<Written> for Named {
+    type Error = String;
+    fn try_from(written: Written) -> Result<Self, String> {
+        let template = written.word.means();
+        let means = template.iter().map(|a| words::fill(a, &written)).collect::<Result<_, _>>()?;
+        Ok(Named { means, written })
+    }
+}
+impl std::ops::Deref for Named {
+    type Target = Written;
+    fn deref(&self) -> &Written {
+        &self.written
+    }
+}
+
+/// What the keywords stand for. `Given` in the place of a cost, a number, or a filter is what
+/// the card says there, and the name "#name" is the ability's own.
+static MEANINGS: LazyLock<BTreeMap<Keyword, Vec<Ability>>> = LazyLock::new(|| {
+    let read = ron::Options::default()
+        .with_default_extension(ron::extensions::Extensions::IMPLICIT_SOME)
+        .with_default_extension(ron::extensions::Extensions::UNWRAP_VARIANT_NEWTYPES)
+        .from_str(include_str!("keywords.ron"));
+    read.unwrap_or_else(|e| panic!("keywords.ron: {e}"))
+});
+
+impl Ability {
+    /// Which keyword ability it is, if it is one.
+    pub fn word(&self) -> Option<Keyword> {
+        match self {
+            Ability::Keyword(k) => Some(*k),
+            Ability::Named(n) => Some(n.word),
+            Ability::Landwalk(_) => Some(Keyword::Landwalk),
+            Ability::Enchant(_) => Some(Keyword::Enchant),
+            Ability::Morph { mega: false, .. } => Some(Keyword::Morph),
+            Ability::Morph { mega: true, .. } => Some(Keyword::Megamorph),
+            _ => None,
+        }
+    }
+    /// Whether it is this keyword ability, or a variant of it. [CR 702.1c]
+    pub fn is(&self, k: Keyword) -> bool {
+        self.word().is_some_and(|w| w.is(k))
+    }
+    /// The abilities that it stands for.
+    pub(crate) fn means(&self) -> &[Ability] {
+        match self {
+            Ability::Keyword(k) => k.means(),
+            Ability::Named(n) => &n.means,
+            _ => &[],
+        }
+    }
+}
+
+/// How many of the abilities after the one at `i` are what that means.
+pub(crate) fn meant(all: &[Ability], i: usize) -> usize {
+    let rest = &all[i + 1..];
+    let mut n = 0;
+    for a in all[i].means() {
+        if rest.get(n) == Some(a) {
+            n += 1;
+        }
+    }
+    n
+}
+/// With what the keyword abilities mean after each of them.
+pub(crate) fn spelled_out(all: &[Ability]) -> Vec<Ability> {
+    all.iter().flat_map(|a| std::iter::once(a).chain(a.means()).cloned()).collect()
+}
+/// Where each ability is together with what it means.
+pub(crate) fn places(all: &[Ability]) -> impl Iterator<Item = Range<usize>> {
+    let mut next = 0;
+    std::iter::from_fn(move || {
+        let start = next;
+        (start < all.len()).then(|| {
+            next = start + 1 + meant(all, start);
+            start..next
+        })
+    })
+}
+/// Only what is written: the opposite.
+pub(crate) fn written(all: &[Ability]) -> Vec<Ability> {
+    places(all).map(|p| all[p.start].clone()).collect()
+}
+
+/// The word for a keyword ability.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Debug, Serialize, Deserialize)]
+pub enum Keyword {
+    /// [CR 702.2]
+    Deathtouch,
+    /// [CR 702.3]
+    Defender,
+    /// [CR 702.4]
+    DoubleStrike,
+    /// "Cycling [cost]". [CR 702.29]
+    Cycling,
+    /// "[Type]cycling [cost]", a variant of cycling. [CR 702.29e]
+    Typecycling,
+    /// "Echo [cost]". [CR 702.30]
+    Echo,
+    /// Written as `Ability::Enchant`. [CR 702.5]
+    Enchant,
+    /// "Equip [cost]", or "equip [quality] [cost]". [CR 702.6]
+    Equip,
+    /// "Equip planeswalker [cost]". [CR 702.6e]
+    EquipPlaneswalker,
+    /// [CR 702.25]
+    Flanking,
+    /// Written as `Ability::Landwalk`. [CR 702.14]
+    Landwalk,
+    /// Written as `Ability::Morph`. [CR 702.37]
+    Morph,
+    /// A variant of morph. [CR 702.37b]
+    Megamorph,
+    /// "Ward [cost]". [CR 702.21]
+    Ward,
+    /// [CR 702.36]
+    Fear,
+    /// [CR 702.7]
+    FirstStrike,
+    /// [CR 702.8]
+    Flash,
+    /// [CR 702.9]
+    Flying,
+    /// [CR 702.10]
+    Haste,
+    /// [CR 702.31]
+    Horsemanship,
+    /// [CR 702.13]
+    Intimidate,
+    /// [CR 702.111]
+    Menace,
+    /// [CR 702.17]
+    Reach,
+    /// [CR 702.28]
+    Shadow,
+    /// [CR 702.118]
+    Skulk,
+    /// [CR 702.19]
+    Trample,
+    /// [CR 702.19c]
+    TrampleOverPlaneswalkers,
+    /// [CR 702.20]
+    Vigilance,
+}
+
+impl Keyword {
+    /// The keyword ability that this is a variant of, which is found where that is looked
+    /// for. [CR 702.6e, 702.19c, 702.29f, 702.37b]
+    pub fn variant_of(self) -> Option<Self> {
+        Some(match self {
+            Keyword::Typecycling => Keyword::Cycling,
+            Keyword::Megamorph => Keyword::Morph,
+            Keyword::EquipPlaneswalker => Keyword::Equip,
+            Keyword::TrampleOverPlaneswalkers => Keyword::Trample,
+            _ => return None,
+        })
+    }
+    pub(crate) fn is(self, k: Keyword) -> bool {
+        self == k || self.variant_of() == Some(k)
+    }
+    pub(crate) fn means(self) -> &'static [Ability] {
+        MEANINGS.get(&self).map_or(&[], |v| v)
+    }
+
+    /// The keyword that a counter of this kind gives. [CR 122.1b]
+    pub fn from_counter(kind: &CounterKind) -> Option<Self> {
+        Some(match kind.name() {
+            "deathtouch" => Keyword::Deathtouch,
+            "double strike" => Keyword::DoubleStrike,
+            "first strike" => Keyword::FirstStrike,
+            "menace" => Keyword::Menace,
+            "trample" => Keyword::Trample,
+            "flying" => Keyword::Flying,
+            "haste" => Keyword::Haste,
+            "reach" => Keyword::Reach,
+            "vigilance" => Keyword::Vigilance,
+            _ => return None,
+        })
+    }
+
+    /// What a keyword that is about who can attack or block means. `Filter::This` is the
+    /// creature that has it.
+    pub(crate) fn expands(self) -> &'static [Ability] {
+        static ALL: LazyLock<BTreeMap<Keyword, Vec<Ability>>> = LazyLock::new(|| {
+            let this = || vec![Filter::This];
+            let has = Filter::Has;
+            let not = |f| Filter::Not(Box::new(f));
+            let except = |v| vec![not(Filter::OneOf(v))];
+            let artifact = || Filter::Type(CardType::Artifact);
+            // "This can't be blocked by ..."
+            let by = |what| Cant::Block { what, whom: this() };
+            let power = Box::new(Filter::Power(Cmp::Le, Value::Power(Ref::This)));
+            let all = [
+                // [CR 702.3b, 702.3c]
+                (Keyword::Defender, vec![Cant::Attack { what: this(), whom: None }]),
+                // [CR 702.9b, 702.9c, 702.17b]
+                (
+                    Keyword::Flying,
+                    vec![by(except(vec![has(Keyword::Flying), has(Keyword::Reach)]))],
+                ),
+                // [CR 702.36b, 702.36c]
+                (Keyword::Fear, vec![by(except(vec![artifact(), Filter::Color(Color::Black)]))]),
+                // [CR 702.13b, 702.13c]
+                (
+                    Keyword::Intimidate,
+                    vec![by(except(vec![artifact(), Filter::SharesColor(Ref::This)]))],
+                ),
+                // [CR 702.31b, 702.31c]
+                (Keyword::Horsemanship, vec![by(vec![not(has(Keyword::Horsemanship))])]),
+                // [CR 702.28b, 702.28c]
+                (
+                    Keyword::Shadow,
+                    vec![
+                        by(vec![not(has(Keyword::Shadow))]),
+                        Cant::Block { what: this(), whom: vec![not(has(Keyword::Shadow))] },
+                    ],
+                ),
+                // [CR 702.118b, 702.118c]
+                (Keyword::Skulk, vec![by(vec![Filter::Not(power)])]),
+                // [CR 702.111b, 702.111c]
+                (Keyword::Menace, vec![Cant::BeBlockedByFewerThan { n: 2, what: this() }]),
+            ];
+            let cant = |what| Ability::Cant { what, only_if: None, unless_paid: None };
+            all.map(|(k, v)| (k, v.into_iter().map(cant).collect())).into()
+        });
+        ALL.get(&self).map_or(&[], |v| v)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn cycling(cost: &str) -> Result<Named, String> {
+        let cost = vec![Cost::Mana(cost.parse().unwrap())];
+        Written { word: Keyword::Cycling, cost, n: None, what: vec![], name: None }.try_into()
+    }
+
+    // [CR 702.1a]
+    #[test]
+    fn what_a_card_says_is_filled_in() {
+        assert!(MEANINGS.len() > 5);
+        let two = cycling("{2}").unwrap();
+        let [Ability::Activated(a)] = &two.means[..] else { panic!("{:?}", two.means) };
+        assert_eq!(a.cost[0], two.cost[0]);
+        assert!(matches!(&a.cost[1..], [Cost::Discard(_)]));
+        let none = Written { cost: vec![], ..two.written.clone() };
+        assert_eq!(Named::try_from(none).unwrap_err(), "Cycling needs a cost");
+    }
+
+    #[test]
+    fn written_and_spelled_out() {
+        let named = Ability::Named(Arc::new(cycling("{2}").unwrap()));
+        let all = [Ability::Keyword(Keyword::Flying), named, Ability::Keyword(Keyword::Flanking)];
+        let out = spelled_out(&all);
+        assert_eq!(out.len(), 5);
+        assert_eq!(places(&out).collect::<Vec<_>>(), [0..1, 1..3, 3..5]);
+        assert_eq!(written(&out), all);
+    }
+}

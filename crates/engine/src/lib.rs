@@ -20,6 +20,7 @@ pub mod event;
 mod face_down;
 mod frame;
 mod game;
+pub mod keywords;
 pub mod layers;
 mod limits;
 pub mod observe;

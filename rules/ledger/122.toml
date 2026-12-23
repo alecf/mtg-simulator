@@ -39,7 +39,7 @@ hash = "a611b40804b8"
 status = "todo"
 note = "M6: keyword counters."
 code = [
-  "crates/engine/src/card.rs::from_counter",
+  "crates/engine/src/keywords.rs::from_counter",
   "crates/engine/src/layers.rs::keyword_counters",
 ]
 tests = [
