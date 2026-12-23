@@ -1335,6 +1335,55 @@ fn banding_games_keep_every_promise() {
     check_many(&m, 53, games(100), 12, None).unwrap();
 }
 
+const FIGHTING_WHITE_BLUE_BLACK: &[(usize, &str)] = &[
+    (9, "Plains"),
+    (7, "Island"),
+    (7, "Swamp"),
+    (2, "Devoted Retainer"),
+    (3, "Aven Squire"),
+    (3, "Wings of the Guard"),
+    (2, "Marchesa's Emissary"),
+    (2, "Khenra Eternal"),
+    (3, "Falcon Abomination"),
+    (3, "Gryff Rider"),
+    (2, "Topan Freeblade"),
+    (3, "Culling Drone"),
+    (2, "Hundred-Talon Kami"),
+    (3, "Imperious Oligarch"),
+    (2, "Ainok Bond-Kin"),
+    (2, "Weaponcraft Enthusiast"),
+    (3, "Syndic of Tithes"),
+    (2, "Silumgar Butcher"),
+];
+const FIGHTING_RED_GREEN: &[(usize, &str)] = &[
+    (7, "Mountain"),
+    (8, "Forest"),
+    (3, "Plains"),
+    (3, "Swamp"),
+    (2, "Island"),
+    (3, "Wolverine Pack"),
+    (3, "Goblin Grappler"),
+    (2, "Fumiko the Lowblood"),
+    (2, "Frenzy Sliver"),
+    (2, "Ulamog's Crusher"),
+    (3, "Goblin Wardriver"),
+    (3, "Monastery Swiftspear"),
+    (2, "Hammer Dropper"),
+    (3, "Aegis of the Legion"),
+    (3, "Virulent Sliver"),
+    (3, "Valeron Wardens"),
+    (3, "Safehold Elite"),
+    (3, "Strangleroot Geist"),
+    (2, "Cloudfin Raptor"),
+    (3, "Renegade Krasis"),
+];
+// Keywords about combat, dying, and growing. [CR 702.23, 702.45, 702.79, 702.100]
+#[test]
+fn fighting_games_keep_every_promise() {
+    let m = matchup(FIGHTING_WHITE_BLUE_BLACK, FIGHTING_RED_GREEN);
+    check_many(&m, 54, games(100), 12, None).unwrap();
+}
+
 /// So that the tests above really cover every card.
 #[test]
 fn every_card_with_an_ability_is_played() {
@@ -1357,6 +1406,8 @@ fn every_card_with_an_ability_is_played() {
         PHASING_WHITE_BLACK,
         BANDING_WHITE,
         BANDING_GREEN,
+        FIGHTING_WHITE_BLUE_BLACK,
+        FIGHTING_RED_GREEN,
         KEYWORDS_WHITE_RED,
         KEYWORDS_BLUE_BLACK_GREEN,
         WHITE_BLACK_GREEN,

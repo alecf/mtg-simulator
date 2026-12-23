@@ -36,13 +36,14 @@ tests = [
 
 ["122.1b"]
 hash = "a611b40804b8"
-status = "todo"
-note = "M6: keyword counters."
+status = "implemented"
 code = [
   "crates/engine/src/keywords.rs::from_counter",
   "crates/engine/src/layers.rs::keyword_counters",
 ]
 tests = [
+  "crates/cards/tests/rules/combat_keywords.rs::decayed",
+  "crates/cards/tests/rules/combat_keywords.rs::decayed_and_exalted_counters",
   "crates/cards/tests/rules/counters.rs::keyword_counters",
   "crates/cards/tests/rules/damage.rs::changes_between_the_steps",
   "crates/cards/tests/rules/keywords.rs::deathtouch_of_a_source_that_is_gone",

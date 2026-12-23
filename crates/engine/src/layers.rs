@@ -974,6 +974,7 @@ fn is_fixed(v: &Value, layer: Layer) -> bool {
         Value::TypesAmong(r) => layer > Layer::Type && same(r),
         Value::Sum(v) => v.iter().all(|v| is_fixed(v, layer)),
         Value::Times(_, v) | Value::Half { of: v, .. } => is_fixed(v, layer),
+        Value::Product(all) => all.iter().all(|v| is_fixed(v, layer)),
         _ => false,
     }
 }

@@ -1230,6 +1230,9 @@ pub enum When {
         /// "For the first time each turn".
         #[serde(default)]
         first: bool,
+        /// "[It] and at least one other [with] attack".
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        with: Vec<Filter>,
     },
     /// "Whenever [who] attacks [with n or more [what]]", or with `whom`, "[who] attacks
     /// [whom]" and "[whom] is attacked", once for each of those. The player this is about
@@ -1626,6 +1629,9 @@ pub enum Effect {
     LoseLife {
         who: Ref,
         amount: Value,
+        /// How much life is lost this way in all.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        slot: Option<Slot>,
     },
     /// "[who]'s life total becomes [to]." [CR 119.5]
     SetLife {
@@ -1776,6 +1782,9 @@ pub enum Effect {
         count: Value,
         #[serde(default)]
         slot: Option<Slot>,
+        /// "Exploits": what this is, done by the source of the ability.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        act: Option<Act>,
     },
     /// Move objects. New objects are stored in `slot`.
     Move {
@@ -1928,6 +1937,9 @@ pub enum Effect {
         #[serde(default = "value_one")]
         count: Value,
         on: Ref,
+        /// How many are put this way in all.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        slot: Option<Slot>,
     },
     /// All of them if there is no count, and of every kind if none is named.
     RemoveCounters {
@@ -2017,6 +2029,9 @@ pub enum Effect {
         what: Option<Ref>,
         #[serde(default = "value_one")]
         count: Value,
+        /// The other object it is about: what it was done to by `what`.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        to: Option<Ref>,
     },
     /// "Give each one additional counter of each kind already there." [CR 701.34a]
     OneMoreOfEach(Ref),
@@ -2419,6 +2434,7 @@ pub enum Value {
     Divided,
     Sum(Vec<Value>),
     Times(i32, Box<Value>),
+    Product(Vec<Value>),
 }
 
 /// A number that can be exchanged with another. [CR 701.12g]
@@ -2575,6 +2591,8 @@ pub enum Filter {
     Attacked,
     /// The same, as attacking one of these, whatever it attacks now. [CR 508.6, 508.7a]
     AttackedWhom(Ref),
+    /// A player whom this player attacked with a creature this combat.
+    AttackedBy(Ref),
     /// The same in this combat phase, and it had to. [CR 506.7]
     HadToAttack,
     /// It came under its controller's control since the beginning of their last upkeep, asked in
@@ -2677,6 +2695,7 @@ impl Value {
             | Value::ColorsAmong(r) => r.about_targets(),
             Value::Sum(v) => v.iter().any(Value::about_targets),
             Value::Times(_, v) | Value::Half { of: v, .. } => v.about_targets(),
+            Value::Product(all) => all.iter().any(Value::about_targets),
             _ => false,
         }
     }

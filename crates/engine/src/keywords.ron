@@ -82,4 +82,227 @@
             who: Controller(TriggeringOther), cost: [Given], or_else: [Counter(TriggeringOther)],
         )]),
     )],
+
+    // ---- Attacking and blocking ----
+
+    // Counted once, when it resolves. [CR 702.23a, 702.23b, 702.23c]
+    Rampage: [Triggered(when: BecomesBlocked(what: [This]), body: (effects: [
+        Lasting(what: This, does: [Boost(
+            power: Product([Given, Sum([Count(All([BlockingWhat(This)])), N(-1)])]),
+            toughness: Product([Given, Sum([Count(All([BlockingWhat(This)])), N(-1)])]),
+        )]),
+    ]))],
+
+    // [CR 702.39a, 702.39b]
+    Provoke: [Triggered(when: Attacks(what: [This]), body: (
+        targets: [(what: [Type(Creature), ControlledBy(Defender)])],
+        effects: [May(then: [
+            Rules(
+                rules: [Must(what: Block(what: [Among(Target(0))], whom: [This]))],
+                until: EndOfCombat,
+            ),
+            Untap(Target(0)),
+        ])],
+    ))],
+
+    // [CR 702.45a, 702.45b]
+    Bushido: [Triggered(when: AnyOf([Blocks(what: [This]), BecomesBlocked(what: [This])]), body: (
+        effects: [Lasting(what: This, does: [Boost(power: Given, toughness: Given)])],
+    ))],
+
+    // [CR 702.68a, 702.68b]
+    Frenzy: [Triggered(when: Unblocked(what: [This]), body: (effects: [
+        Lasting(what: This, does: [Boost(power: Given, toughness: N(0))]),
+    ]))],
+
+    // [CR 702.83a, 702.83b]
+    Exalted: [Triggered(
+        when: Attacks(what: [Type(Creature), ControlledBy(You)], alone: true),
+        body: (effects: [
+            Lasting(what: Triggering, does: [Boost(power: N(1), toughness: N(1))]),
+        ]),
+    )],
+
+    // [CR 702.86a, 702.86b]
+    Annihilator: [Triggered(when: Attacks(what: [This]), body: (effects: [
+        Sacrifice(who: Defender, what: [], count: Given),
+    ]))],
+
+    // [CR 702.91a, 702.91b]
+    BattleCry: [Triggered(when: Attacks(what: [This]), body: (effects: [
+        Lasting(
+            what: All([Type(Creature), Attacking, Not(This)]),
+            does: [Boost(power: N(1), toughness: N(0))],
+        ),
+    ]))],
+
+    // [CR 702.105a, 702.105b]
+    Dethrone: [Triggered(
+        when: Attacks(what: [This], whom: [Life(Ge, Highest(Life, Players))]),
+        body: (effects: [PutCounters(kind: "+1/+1", on: This)]),
+    )],
+
+    // [CR 702.121a, 702.121b]
+    Melee: [Triggered(when: Attacks(what: [This]), body: (effects: [
+        Lasting(what: This, does: [Boost(
+            power: Count(Those(Opponents, [AttackedBy(You)])),
+            toughness: Count(Those(Opponents, [AttackedBy(You)])),
+        )]),
+    ]))],
+
+    // [CR 702.130a, 702.130b]
+    Afflict: [Triggered(when: BecomesBlocked(what: [This]), body: (effects: [
+        LoseLife(who: Defender, amount: Given),
+    ]))],
+
+    // [CR 702.134a, 702.134b, 702.134c]
+    Mentor: [Triggered(when: Attacks(what: [This]), body: (
+        targets: [(what: [Type(Creature), Attacking, Not(Power(Ge, Power(This)))])],
+        effects: [
+            PutCounters(kind: "+1/+1", on: Target(0)),
+            Did(act: Mentor, who: You, what: This, to: Target(0)),
+        ],
+    ))],
+
+    // [CR 702.147a]
+    Decayed: [
+        Cant(what: Block(what: [This], whom: [])),
+        Triggered(when: Attacks(what: [This]), body: (effects: [
+            Delayed(ability: (
+                when: Step(step: EndCombat, whose: Players),
+                body: (effects: [Sacrifice(who: You, what: [This])]),
+            )),
+        ])),
+    ],
+
+    // [CR 702.149a, 702.149b, 702.149c]
+    Training: [Triggered(
+        when: Attacks(what: [This], with: [Type(Creature), Not(Power(Le, Power(This)))]),
+        body: (effects: [
+            PutCounters(kind: "+1/+1", on: This, slot: "#n"),
+            If(cond: Compare(Stored("#n"), Ge, N(1)), then: [
+                Did(act: Train, who: You, what: This),
+            ]),
+        ]),
+    )],
+
+    // ---- Dealing combat damage ----
+
+    // [CR 702.70a, 702.70b]
+    Poisonous: [Triggered(when: Damage(source: [This], to: [Player], combat_only: true), body: (
+        effects: [PutCounters(kind: "poison", count: Given, on: TriggeringPlayer)],
+    ))],
+
+    // [CR 702.112a, 702.112b, 702.112c]
+    Renown: [Triggered(
+        when: Damage(source: [This], to: [Player], combat_only: true),
+        only_if: Is(This, [Not(Designated(Renowned))]),
+        body: (effects: [If(cond: Exists([This]), then: [
+            PutCounters(kind: "+1/+1", count: Given, on: This),
+            Lasting(what: This, does: [Become(Renowned)], until: Forever),
+            Did(act: Renown, who: You, what: This),
+        ])]),
+    )],
+
+    // [CR 702.115a, 702.115b]
+    Ingest: [Triggered(when: Damage(source: [This], to: [Player], combat_only: true), body: (
+        effects: [Move(what: Top(of: TriggeringPlayer), to: Exile)],
+    ))],
+
+    // ---- Dying ----
+
+    // [CR 702.46a, 702.46b]
+    Soulshift: [Triggered(when: Moves(what: [This], from: Battlefield, to: Graveyard), body: (
+        targets: [(what: [
+            In(Graveyard), OwnedBy(You), Subtype("Spirit"), ManaValue(Le, Given),
+        ])],
+        effects: [May(then: [Move(what: Target(0), to: Hand)])],
+    ))],
+
+    // [CR 702.79a]
+    Persist: [Triggered(
+        when: Moves(what: [This], from: Battlefield, to: Graveyard),
+        only_if: Is(Triggering, [Not(HasCounter("-1/-1"))]),
+        body: (effects: [Move(
+            what: Now(Triggering), to: Battlefield, under: Owner, counters: [("-1/-1", N(1))],
+        )]),
+    )],
+
+    // [CR 702.93a]
+    Undying: [Triggered(
+        when: Moves(what: [This], from: Battlefield, to: Graveyard),
+        only_if: Is(Triggering, [Not(HasCounter("+1/+1"))]),
+        body: (effects: [Move(
+            what: Now(Triggering), to: Battlefield, under: Owner, counters: [("+1/+1", N(1))],
+        )]),
+    )],
+
+    // [CR 702.135a, 702.135b]
+    Afterlife: [Triggered(when: Moves(what: [This], from: Battlefield, to: Graveyard), body: (
+        effects: [Create(count: Given, token: New(
+            colors: [White, Black], types: [Creature], subtypes: ["Spirit"],
+            abilities: [Keyword(Flying)], power: N(1), toughness: N(1),
+        ))],
+    ))],
+
+    // ---- Growing ----
+
+    // Only a creature has power and toughness to compare. [CR 702.100a, 702.100b, 702.100c]
+    // [CR 702.100d]
+    Evolve: [Triggered(
+        when: Moves(what: [Type(Creature), ControlledBy(You)], to: Battlefield),
+        only_if: AllOf([
+            Is(This, [Type(Creature)]),
+            AnyOf([
+                Is(Triggering, [Not(Power(Le, Power(This)))]),
+                Is(Triggering, [Not(Toughness(Le, Toughness(This)))]),
+            ]),
+        ]),
+        body: (effects: [
+            PutCounters(kind: "+1/+1", on: This, slot: "#n"),
+            If(cond: Compare(Stored("#n"), Ge, N(1)), then: [
+                Did(act: Evolve, who: You, what: This),
+            ]),
+        ]),
+    )],
+
+    // [CR 702.107a]
+    Outlast: [Activated(cost: [Given, Tap], sorcery_speed: true, body: (
+        effects: [PutCounters(kind: "+1/+1", on: This)],
+    ))],
+
+    // [CR 702.108a, 702.108b]
+    Prowess: [Triggered(when: Casts(who: You, what: [Not(Type(Creature))]), body: (effects: [
+        Lasting(what: This, does: [Boost(power: N(1), toughness: N(1))]),
+    ]))],
+
+    // Tokens also if no counters could be put on it. [CR 702.123a, 702.123b]
+    Fabricate: [Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [
+        Remember(slot: "#n", value: N(0)),
+        If(cond: Exists([This]), then: [May(then: [
+            PutCounters(kind: "+1/+1", count: Given, on: This, slot: "#n"),
+        ])]),
+        If(cond: Compare(Stored("#n"), Eq, N(0)), then: [Create(count: Given, token: New(
+            colors: [], types: [Artifact, Creature], subtypes: ["Servo"],
+            power: N(1), toughness: N(1),
+        ))]),
+    ]))],
+
+    // ---- Others ----
+
+    // [CR 702.101a, 702.101b]
+    Extort: [Triggered(when: Casts(who: You), body: (effects: [
+        MayPay(who: You, cost: [Mana("{W/B}")], then: [
+            LoseLife(who: Opponents, amount: N(1), slot: "#n"),
+            GainLife(who: You, amount: Stored("#n")),
+        ]),
+    ]))],
+
+    // [CR 702.110a, 702.110b]
+    Exploit: [Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [
+        May(then: [Sacrifice(who: You, what: [Type(Creature)], act: Exploit)]),
+    ]))],
+
+    // [CR 702.114a]
+    Devoid: [Defines([Colors(colors: [], keep: false)])],
 }

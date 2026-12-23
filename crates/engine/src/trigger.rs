@@ -40,7 +40,9 @@ impl When {
             | When::Countered { .. }
             | When::Unattached { .. }
             | When::PhasesOut { .. }
-            | When::LosesControl { .. } => true,
+            | When::LosesControl { .. }
+            // What sacrifices itself has exploited itself. [CR 702.110b]
+            | When::Does { act: Act::Exploit, .. } => true,
             // Of something everybody could see.
             When::Moves { from: Some(from), to: Some(Zone::Hand | Zone::Library), .. } => {
                 !from.is_hidden()
@@ -342,14 +344,17 @@ impl Game {
                     out.push(Cause { objects, player: Some(*player), ..Cause::default() });
                 }
             }
-            (When::Does { act, who, what }, Event::Did { act: done, player, what: it, amount })
-                if act == done
-                    && self.ref_players(who, s).contains(player)
-                    && (what.is_empty() || it.iter().any(|o| is(*o, what))) =>
+            (
+                When::Does { act, who, what },
+                Event::Did { act: done, player, what: it, amount, to },
+            ) if act == done
+                && self.ref_players(who, s).contains(player)
+                && (what.is_empty() || it.iter().any(|o| is(*o, what))) =>
             {
                 let objects = it.clone();
                 let (player, amount) = (Some(*player), *amount as i32);
-                out.push(Cause { objects, player, amount, ..Cause::default() });
+                let other = to.map(Entity::Object);
+                out.push(Cause { objects, player, amount, other, ..Cause::default() });
             }
             // A token enters without having been anywhere. [CR 111.1, 603.6a]
             (
@@ -448,13 +453,18 @@ impl Game {
                 out.push(Cause { player: Some(*player), mana, ..object(*obj) });
             }
             // [CR 506.5, 506.6, 508.1m, 508.2a, 508.3, 508.3a, 508.3c]
-            (When::Attacks { what, whom, alone, first }, Event::Attack { attackers, .. }) => {
+            (
+                When::Attacks { what, whom, alone, first, with: others },
+                Event::Attack { attackers, .. },
+            ) => {
                 for (o, target) in attackers.iter().filter(|(o, _)| is(*o, what)) {
                     let with = |(_, t): &&(ObjId, Entity)| whom.is_empty() || t == target;
                     let times = self.turn.attacked.iter().filter(|a| a.obj == *o).count();
                     if (whom.is_empty() || self.has_qualities(*target, whom, s))
                         && (!alone || attackers.iter().filter(with).count() == 1)
                         && (!first || times == 1)
+                        && (others.is_empty()
+                            || attackers.iter().any(|(x, _)| x != o && is(*x, others)))
                     {
                         let (player, other) = (self.defended_by(*target), Some(*target));
                         out.push(Cause { player, other, ..object(*o) });

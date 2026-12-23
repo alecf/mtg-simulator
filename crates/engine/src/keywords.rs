@@ -170,6 +170,60 @@ pub enum Keyword {
     Infect,
     /// [CR 702.15]
     Lifelink,
+    /// "Rampage N". [CR 702.23]
+    Rampage,
+    /// "Bushido N". [CR 702.45]
+    Bushido,
+    /// "Frenzy N". [CR 702.68]
+    Frenzy,
+    /// [CR 702.83]
+    Exalted,
+    /// "Annihilator N". [CR 702.86]
+    Annihilator,
+    /// [CR 702.91]
+    BattleCry,
+    /// [CR 702.93]
+    Undying,
+    /// [CR 702.100]
+    Evolve,
+    /// [CR 702.101]
+    Extort,
+    /// [CR 702.105]
+    Dethrone,
+    /// "Outlast [cost]". [CR 702.107]
+    Outlast,
+    /// [CR 702.108]
+    Prowess,
+    /// [CR 702.110]
+    Exploit,
+    /// "Renown N". [CR 702.112]
+    Renown,
+    /// [CR 702.114]
+    Devoid,
+    /// [CR 702.115]
+    Ingest,
+    /// [CR 702.121]
+    Melee,
+    /// "Fabricate N". [CR 702.123]
+    Fabricate,
+    /// "Afflict N". [CR 702.130]
+    Afflict,
+    /// [CR 702.134]
+    Mentor,
+    /// "Afterlife N". [CR 702.135]
+    Afterlife,
+    /// [CR 702.147]
+    Decayed,
+    /// [CR 702.149]
+    Training,
+    /// [CR 702.39]
+    Provoke,
+    /// "Soulshift N". [CR 702.46]
+    Soulshift,
+    /// "Poisonous N". [CR 702.70]
+    Poisonous,
+    /// [CR 702.79]
+    Persist,
     /// [CR 702.26]
     Phasing,
     /// [CR 702.22]
@@ -259,6 +313,8 @@ impl Keyword {
             "indestructible" => Keyword::Indestructible,
             "lifelink" => Keyword::Lifelink,
             "shadow" => Keyword::Shadow,
+            "decayed" => Keyword::Decayed,
+            "exalted" => Keyword::Exalted,
             _ => return None,
         })
     }

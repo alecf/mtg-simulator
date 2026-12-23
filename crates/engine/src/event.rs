@@ -266,6 +266,8 @@ pub enum Event {
         /// What did it, or what it was done to.
         what: Vec<ObjId>,
         amount: u32,
+        /// What it was done to, if `what` did it.
+        to: Option<ObjId>,
     },
     /// Contains what happens to the spell or ability. [CR 701.6a]
     Counter {

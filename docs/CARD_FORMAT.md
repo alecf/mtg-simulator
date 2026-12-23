@@ -64,6 +64,11 @@ Enchant, landwalk, and morph have forms of their own (`Enchant(..)`, `Landwalk(.
 `GainLike(words, from)`. "When you cycle this card" is `Does(act: Cycle, what: [This])`, and
 "whenever you cycle or discard a card" just `Discards(who: You)`.
 
+A keyword with a number is `Named(word: Bushido, n: N(1))`. What a keyword's ability has done can
+be a trigger: `Does(act: Exploit, what: [This])`, and `Evolve`, `Mentor`, `Renown`, and `Train` in
+the same way. "Gain life equal to the life lost this way" and "if counters were put on it this
+way" use the `slot` of `LoseLife` and `PutCounters`.
+
 Banding is `Keyword(Banding)`, and "bands with other legendary creatures" is
 `Named(word: BandsWithOther, what: [Supertype(Legendary), Type(Creature)])`. "Creatures banded with
 this" is `BandedWith(This)`.

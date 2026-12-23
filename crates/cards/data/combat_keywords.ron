@@ -1,0 +1,125 @@
+// Keyword abilities about combat, dying, and growing. CR 702.
+[
+    // ---- Attacking and blocking ----
+    (name: "Wolverine Pack", mana_cost: "{2}{G}{G}", types: [Creature], subtypes: ["Wolverine"],
+     power: 2, toughness: 4, abilities: [Named(word: Rampage, n: N(2))]),
+    (name: "Goblin Grappler", mana_cost: "{R}", types: [Creature], subtypes: ["Goblin"],
+     power: 1, toughness: 1, abilities: [Keyword(Provoke)]),
+    (name: "Devoted Retainer", mana_cost: "{W}", types: [Creature], subtypes: ["Human", "Samurai"],
+     power: 1, toughness: 1, abilities: [Named(word: Bushido, n: N(1))]),
+    (name: "Fumiko the Lowblood", mana_cost: "{2}{R}{R}", supertypes: [Legendary], types: [Creature],
+     subtypes: ["Human", "Samurai"], power: 3, toughness: 2, abilities: [
+        Named(word: Bushido, n: Count(All([Type(Creature), Attacking]))),
+        Must(what: Attack(what: [Type(Creature), ControlledBy(Opponents)])),
+    ]),
+    (name: "Frenzy Sliver", mana_cost: "{1}{B}", types: [Creature], subtypes: ["Sliver"],
+     power: 1, toughness: 1, abilities: [
+        Static(what: [Type(Creature), Subtype("Sliver")], does: [Gain([Named(word: Frenzy, n: N(1))])]),
+    ]),
+    (name: "Aven Squire", mana_cost: "{1}{W}", types: [Creature], subtypes: ["Bird", "Soldier"],
+     power: 1, toughness: 1, abilities: [Keyword(Flying), Keyword(Exalted)]),
+    (name: "Ulamog's Crusher", mana_cost: "{8}", types: [Creature], subtypes: ["Eldrazi"],
+     power: 8, toughness: 8, abilities: [
+        Named(word: Annihilator, n: N(2)),
+        Must(what: Attack(what: [This])),
+    ]),
+    (name: "Goblin Wardriver", mana_cost: "{R}{R}", types: [Creature], subtypes: ["Goblin", "Warrior"],
+     power: 2, toughness: 2, abilities: [Keyword(BattleCry)]),
+    (name: "Wings of the Guard", mana_cost: "{1}{W}", types: [Creature], subtypes: ["Bird"],
+     power: 1, toughness: 1, abilities: [Keyword(Flying), Keyword(Melee)]),
+    (name: "Marchesa's Emissary", mana_cost: "{3}{U}", types: [Creature], subtypes: ["Human", "Rogue"],
+     power: 2, toughness: 2, abilities: [Keyword(Hexproof), Keyword(Dethrone)]),
+    (name: "Khenra Eternal", mana_cost: "{1}{B}", types: [Creature],
+     subtypes: ["Zombie", "Jackal", "Warrior"],
+     power: 2, toughness: 2, abilities: [Named(word: Afflict, n: N(1))]),
+    (name: "Hammer Dropper", mana_cost: "{2}{R}{W}", types: [Creature], subtypes: ["Giant", "Soldier"],
+     power: 5, toughness: 2, abilities: [Keyword(Mentor)]),
+    (name: "Aegis of the Legion", mana_cost: "{R}{W}", types: [Artifact], subtypes: ["Equipment"],
+     abilities: [
+        Static(what: [Among(Host(This))], does: [
+            Boost(power: N(1), toughness: N(1)), Gain([Keyword(Mentor)]),
+        ]),
+        Triggered(when: Does(act: Mentor, what: [Among(Host(This))]), body: (
+            effects: [PutCounters(kind: "shield", on: TriggeringOther)],
+        )),
+        Named(word: Equip, cost: [Mana("{3}")]),
+    ]),
+    (name: "Falcon Abomination", mana_cost: "{2}{U}", types: [Creature], subtypes: ["Zombie", "Bird"],
+     power: 2, toughness: 2, abilities: [
+        Keyword(Flying),
+        Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [Create(token: New(
+            colors: [Black], types: [Creature], subtypes: ["Zombie"],
+            abilities: [Keyword(Decayed)], power: N(2), toughness: N(2),
+        ))])),
+    ]),
+    (name: "Gryff Rider", mana_cost: "{2}{W}", types: [Creature], subtypes: ["Human", "Knight"],
+     power: 2, toughness: 1, abilities: [Keyword(Flying), Keyword(Training)]),
+
+    // ---- Dealing combat damage ----
+    (name: "Virulent Sliver", mana_cost: "{G}", types: [Creature], subtypes: ["Sliver"],
+     power: 1, toughness: 1, abilities: [
+        Static(
+            what: [Type(Creature), Subtype("Sliver")],
+            does: [Gain([Named(word: Poisonous, n: N(1))])],
+        ),
+    ]),
+    (name: "Topan Freeblade", mana_cost: "{1}{W}", types: [Creature], subtypes: ["Human", "Soldier"],
+     power: 2, toughness: 2, abilities: [Keyword(Vigilance), Named(word: Renown, n: N(1))]),
+    (name: "Valeron Wardens", mana_cost: "{2}{G}", types: [Creature], subtypes: ["Human", "Monk"],
+     power: 1, toughness: 3, abilities: [
+        Named(word: Renown, n: N(2)),
+        Triggered(when: Does(act: Renown, who: Players, what: [Type(Creature), ControlledBy(You)]), body: (
+            effects: [Draw(who: You)],
+        )),
+    ]),
+    (name: "Culling Drone", mana_cost: "{1}{B}", types: [Creature], subtypes: ["Eldrazi", "Drone"],
+     power: 2, toughness: 2, abilities: [Keyword(Devoid), Keyword(Ingest)]),
+
+    // ---- Dying ----
+    (name: "Hundred-Talon Kami", mana_cost: "{4}{W}", types: [Creature], subtypes: ["Spirit"],
+     power: 2, toughness: 3, abilities: [Keyword(Flying), Named(word: Soulshift, n: N(4))]),
+    (name: "Safehold Elite", mana_cost: "{1}{G/W}", types: [Creature], subtypes: ["Elf", "Scout"],
+     power: 2, toughness: 2, abilities: [Keyword(Persist)]),
+    (name: "Strangleroot Geist", mana_cost: "{G}{G}", types: [Creature], subtypes: ["Spirit"],
+     power: 2, toughness: 1, abilities: [Keyword(Haste), Keyword(Undying)]),
+    (name: "Imperious Oligarch", mana_cost: "{W}{B}", types: [Creature], subtypes: ["Human", "Cleric"],
+     power: 2, toughness: 1, abilities: [Keyword(Vigilance), Named(word: Afterlife, n: N(1))]),
+
+    // ---- Growing ----
+    (name: "Cloudfin Raptor", mana_cost: "{U}", types: [Creature], subtypes: ["Bird", "Mutant"],
+     power: 0, toughness: 1, abilities: [Keyword(Flying), Keyword(Evolve)]),
+    (name: "Renegade Krasis", mana_cost: "{1}{G}{G}", types: [Creature], subtypes: ["Beast", "Mutant"],
+     power: 3, toughness: 2, abilities: [
+        Keyword(Evolve),
+        Triggered(when: Does(act: Evolve, what: [This]), body: (effects: [
+            PutCounters(kind: "+1/+1", on: All([
+                Type(Creature), ControlledBy(You), Not(This), HasCounter("+1/+1"),
+            ])),
+        ])),
+    ]),
+    (name: "Ainok Bond-Kin", mana_cost: "{1}{W}", types: [Creature], subtypes: ["Dog", "Soldier"],
+     power: 2, toughness: 1, abilities: [
+        Named(word: Outlast, cost: [Mana("{1}{W}")]),
+        Static(
+            what: [Type(Creature), ControlledBy(You), HasCounter("+1/+1")],
+            does: [Gain([Keyword(FirstStrike)])],
+        ),
+    ]),
+    (name: "Monastery Swiftspear", mana_cost: "{R}", types: [Creature], subtypes: ["Human", "Monk"],
+     power: 1, toughness: 2, abilities: [Keyword(Haste), Keyword(Prowess)]),
+    (name: "Weaponcraft Enthusiast", mana_cost: "{2}{B}", types: [Creature],
+     subtypes: ["Aetherborn", "Artificer"],
+     power: 0, toughness: 1, abilities: [Named(word: Fabricate, n: N(2))]),
+
+    // ---- Others ----
+    (name: "Syndic of Tithes", mana_cost: "{1}{W}", types: [Creature], subtypes: ["Human", "Cleric"],
+     power: 2, toughness: 2, abilities: [Keyword(Extort)]),
+    (name: "Silumgar Butcher", mana_cost: "{4}{B}", types: [Creature], subtypes: ["Zombie", "Djinn"],
+     power: 3, toughness: 3, abilities: [
+        Keyword(Exploit),
+        Triggered(when: Does(act: Exploit, what: [This]), body: (
+            targets: [(what: [Type(Creature)])],
+            effects: [Lasting(what: Target(0), does: [Boost(power: N(-3), toughness: N(-3))])],
+        )),
+    ]),
+]

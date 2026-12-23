@@ -414,6 +414,7 @@ impl Game {
             Value::Divided => it.map_or(0, |it| s.share(it)),
             Value::Sum(v) => v.iter().map(|v| self.value(v, s, it)).sum(),
             Value::Times(n, v) => n * self.value(v, s, it),
+            Value::Product(all) => all.iter().map(|v| self.value(v, s, it)).product(),
         }
     }
     /// Something about how the source was cast. [CR 607.2p, 400.7d]
@@ -689,6 +690,7 @@ impl Game {
                 | Filter::This
                 | Filter::Among(..)
                 | Filter::Life(..)
+                | Filter::AttackedBy(..)
                 | Filter::SpellsCast(..) => true,
                 Filter::OneOf(v) => v.iter().any(about_players),
                 _ => false,
@@ -719,6 +721,15 @@ impl Game {
                     Filter::SpellsCast(cmp, n) => cmp.holds(self.spells_cast(p) as i32, *n),
                     // [CR 102.2]
                     Filter::Opponent => p != s.you,
+                    // [CR 702.121a]
+                    Filter::AttackedBy(r) => {
+                        let by = self.ref_players(r, s);
+                        self.turn.attacked.iter().any(|a| {
+                            a.phase == self.turn.phase
+                                && a.target == Entity::Player(p)
+                                && by.contains(&a.by)
+                        })
+                    }
                     _ => false,
                 };
             }
@@ -734,6 +745,7 @@ impl Game {
             | Filter::Opponent
             | Filter::Life(..)
             | Filter::SpellsCast(..)
+            | Filter::AttackedBy(..)
             | Filter::Spared => false,
             // [CR 115.4]
             Filter::AnyTarget => {

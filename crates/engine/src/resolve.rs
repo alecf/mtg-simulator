@@ -98,6 +98,7 @@ enum Doing {
     /// Add the excess damage that was just dealt to this number. [CR 120.10]
     CountExcess(Slot),
     /// Remember what was just dealt damage.
+    Total(Slot),
     Dealt(Slot),
     /// Something was just exiled until this leaves the battlefield. [CR 610.3]
     PhasedUntil(ObjId, bool),
@@ -367,6 +368,14 @@ impl Game {
             Doing::CountExcess(slot) => {
                 let all = self.committed.iter().map(|e| match e {
                     Event::Excess { amount, .. } => *amount as i32,
+                    _ => 0,
+                });
+                f.scope.numbers.insert(slot, all.sum());
+            }
+            Doing::Total(slot) => {
+                let all = self.committed.iter().map(|e| match e {
+                    Event::LoseLife { amount, .. } => *amount as i32,
+                    Event::PutCounters { count, .. } => *count as i32,
                     _ => 0,
                 });
                 f.scope.numbers.insert(slot, all.sum());
@@ -674,7 +683,7 @@ impl Game {
                 self.go_on(f, events);
             }
             // Gaining 0 life is not an event. [CR 119.3, 119.9]
-            Effect::GainLife { who, amount } | Effect::LoseLife { who, amount } => {
+            Effect::GainLife { who, amount } | Effect::LoseLife { who, amount, .. } => {
                 let gain = matches!(effect, Effect::GainLife { .. });
                 let mut events = vec![];
                 for player in self.ref_players(who, s) {
@@ -686,6 +695,9 @@ impl Game {
                             Event::LoseLife { player, amount, damage: false }
                         });
                     }
+                }
+                if let Effect::LoseLife { slot: Some(slot), .. } = effect {
+                    f.doing = Doing::Total(slot.clone());
                 }
                 self.go_on(f, events);
             }
@@ -726,7 +738,7 @@ impl Game {
                     };
                     let fights = |o: ObjId| {
                         let player = self.obj(o).controller.unwrap_or(you);
-                        Event::Did { act: Act::Fight, player, what: vec![o], amount: 1 }
+                        Event::Did { act: Act::Fight, player, what: vec![o], amount: 1, to: None }
                     };
                     events.extend(if a == b {
                         vec![hit(a, a, 2), fights(a)]
@@ -916,8 +928,17 @@ impl Game {
                     f.scope.slots.remove(slot);
                     f.doing = Doing::Discarded(slot.clone());
                 }
-                let events =
+                let mut events: Vec<_> =
                     chosen.iter().map(|o| simple_move(*o, Zone::Graveyard, cause)).collect();
+                // The source does it only while it is there. [CR 702.110b]
+                if let Effect::Sacrifice { act: Some(act), .. } = effect
+                    && let Some(to) = chosen.first().copied()
+                    && self.present(f.scope.source).is_some()
+                {
+                    let (what, amount) = (vec![f.scope.source], chosen.len() as u32);
+                    let did = Event::Did { act: *act, player: you, what, amount, to: Some(to) };
+                    events.push(did);
+                }
                 self.go_on(f, events);
             }
             Effect::Destroy(what) | Effect::DestroyForGood(what) => {
@@ -1075,13 +1096,15 @@ impl Game {
                 let events = v.into_iter().map(|obj| Event::NoLonger { obj, is: *is }).collect();
                 self.go_on(f, events);
             }
-            Effect::Did { act, who, what, count } => {
+            Effect::Did { act, who, what, count, to } => {
+                let to = to.as_ref().and_then(|r| self.refs(r, s).first()?.object());
                 // Even if it has left since. [CR 701.44b, 701.50b]
                 let what = what.as_ref().map(|r| self.refs(r, s)).unwrap_or_default();
                 let what: Vec<_> = what.into_iter().filter_map(Entity::object).collect();
                 let amount = self.value(count, s, None).max(0) as u32;
                 let players = self.ref_players(who, s).into_iter();
-                let event = |player| Event::Did { act: *act, player, what: what.clone(), amount };
+                let event =
+                    |player| Event::Did { act: *act, player, what: what.clone(), amount, to };
                 let events = players.map(event).collect();
                 self.go_on(f, events);
             }
@@ -1549,11 +1572,15 @@ impl Game {
                 self.go_on(f, events);
             }
             // [CR 122.1, 122.6]
-            Effect::PutCounters { kind, count, on } => {
+            Effect::PutCounters { kind, count, on, slot } => {
+                let slot = slot.clone();
                 let mut events = vec![];
                 for on in self.refs(on, s).into_iter().filter(|e| self.can_have_counters(*e)) {
                     let count = self.value(count, s, Some(on)).max(0) as u32;
                     events.extend(put_counters(on, kind, count, you));
+                }
+                if let Some(slot) = slot {
+                    f.doing = Doing::Total(slot);
                 }
                 self.go_on(f, events);
             }

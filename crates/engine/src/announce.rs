@@ -1298,6 +1298,7 @@ impl Game {
                         }
                         // [CR 701.68d]
                         let did = matches!(cost, Cost::Blight { .. }).then(|| Event::Did {
+                            to: None,
                             act: Act::Blight,
                             player,
                             what: on.object().into_iter().collect(),
@@ -1388,6 +1389,7 @@ impl Game {
                             _ => chosen.iter().map(|obj| Event::Tap { obj: *obj }).collect(),
                         };
                         let did = |act| Event::Did {
+                            to: None,
                             act,
                             player,
                             what: chosen.clone(),
@@ -1715,7 +1717,7 @@ impl Game {
         }
         // Whichever way it was paid. [CR 701.67c]
         let times = f.cost.iter().filter(|c| matches!(c, Cost::Waterbend(_))).count();
-        let did = Event::Did { act: Act::Waterbend, player, what: vec![], amount: 1 };
+        let did = Event::Did { act: Act::Waterbend, player, what: vec![], amount: 1, to: None };
         events.extend(std::iter::repeat_n(did, times));
         events
     }
@@ -2010,6 +2012,7 @@ pub(crate) fn uses_x(c: &Cost) -> bool {
         match v {
             Value::X => true,
             Value::Times(_, v) | Value::Half { of: v, .. } => x(v),
+            Value::Product(all) => all.iter().any(x),
             Value::Sum(v) => v.iter().any(x),
             _ => false,
         }

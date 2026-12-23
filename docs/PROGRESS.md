@@ -75,6 +75,8 @@
   toxic in `Game::lower`; `GainLike` ("the same is true for").
   Then phasing (`phasing.rs`), also "until this leaves" (610.4); banding (`Declare::Band`, `band`,
   and `divided_by_other` in `combat.rs`).
+  Then 27 keywords about combat, dying, and growing (`combat_keywords.rs`), all templates; myriad
+  waits for M8 (it does nothing with one opponent).
 
 ## Next step
 All rules of M5 are done, and what an independent review found is tested (`interactions.rs`).

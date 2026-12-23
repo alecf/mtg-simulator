@@ -112,7 +112,7 @@ impl TokenDef {
             supertypes: self.supertypes,
             types: self.types,
             subtypes: self.subtypes.clone(),
-            abilities: self.abilities.clone(),
+            abilities: crate::keywords::spelled_out(&self.abilities),
             ids: None,
             cant_have: vec![],
             power: self.power.as_ref().map(&value),
@@ -166,8 +166,13 @@ impl Predefined {
         };
         let draw = || Effect::Draw { who: Ref::You, count: Value::N(1), slot: None };
         let scry = || act(Act::Scry, Ref::This);
-        let attacks =
-            || When::Attacks { what: vec![Filter::This], whom: vec![], alone: false, first: false };
+        let attacks = || When::Attacks {
+            what: vec![Filter::This],
+            whom: vec![],
+            alone: false,
+            first: false,
+            with: vec![],
+        };
         let one = || Some(Value::N(1));
         let boost = |n: Value| Modify::Boost { power: n.clone(), toughness: n };
         let triggered = |when, only_if, body| {
@@ -279,7 +284,8 @@ impl Predefined {
                     from: Some(Zone::Battlefield),
                     to: Some(Zone::Graveyard),
                 };
-                let lose = Effect::LoseLife { who: Ref::Opponents, amount: Value::N(1) };
+                let lose =
+                    Effect::LoseLife { who: Ref::Opponents, amount: Value::N(1), slot: None };
                 let dies = triggered(when, None, does(lose));
                 role("Wicked", vec![boost(Value::N(1))], vec![dies])
             }
@@ -291,6 +297,7 @@ impl Predefined {
             Predefined::YoungHeroRole => {
                 let small = Condition::Compare(Value::Toughness(Ref::This), Cmp::Le, Value::N(3));
                 let grow = Effect::PutCounters {
+                    slot: None,
                     kind: CounterKind::new("+1/+1"),
                     count: Value::N(1),
                     on: Ref::This,
@@ -354,6 +361,7 @@ impl Predefined {
             }
             Predefined::Mutagen => {
                 let put = Effect::PutCounters {
+                    slot: None,
                     kind: CounterKind::new("+1/+1"),
                     count: Value::N(1),
                     on: Ref::Target(0),

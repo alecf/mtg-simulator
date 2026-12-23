@@ -80,6 +80,16 @@ pub enum Act {
     Suspect,
     /// Begun by `Effect::VillainousChoice`, so that it can be replaced. [CR 701.55c]
     VillainousChoice,
+    /// "Evolves", when counters are put on it that way. [CR 702.100b]
+    Evolve,
+    /// "Exploits a creature". [CR 702.110b]
+    Exploit,
+    /// "Mentors a creature". [CR 702.134c]
+    Mentor,
+    /// "Becomes renowned". [CR 702.112b]
+    Renown,
+    /// "Trains". [CR 702.149c]
+    Train,
 }
 
 /// In the instructions, `Slot("#who")` is who does it, in turn order, `Slot("#it")` what does it
