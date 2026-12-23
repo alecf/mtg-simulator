@@ -540,6 +540,7 @@ code = [
   "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [
+  "crates/cards/tests/rules/libraries.rs::casting_a_card_while_searching",
   "crates/cards/tests/rules/libraries.rs::searching_an_opponents_library",
   "crates/cards/tests/rules/libraries.rs::searching_for_a_basic_land",
 ]

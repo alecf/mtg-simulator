@@ -381,3 +381,41 @@ fn casting_the_top_card() {
     s.cast_and_resolve(A, "Memnite");
     assert_eq!(s.names(A, Zone::Library).len(), 0);
 }
+
+// ---- Casting a card while searching ----
+
+// Like Panglacial Wurm. It is cast with the usual steps and goes on the stack above the
+// spell that is still resolving, which then goes on. [CR 608.2g, 113.6e, 701.23a]
+#[test]
+fn casting_a_card_while_searching() {
+    let start = |lands: &str| {
+        let mut s = Scenario::new()
+            .define(
+                r#"[(name: "Wurm", mana_cost: "{2}{G}", types: [Creature], power: 5, toughness: 5,
+                    abilities: [CastWhileSearching])]"#,
+            )
+            .hand(A, "Rampant Growth")
+            .library(A, "Forest; Wurm; Swamp")
+            .battlefield(A, lands)
+            .start(A, PrecombatMain);
+        assert!(!s.offers("Wurm"), "it isn't being searched yet");
+        s.cast(A, "Rampant Growth").pass().pass();
+        s
+    };
+    let mut s = start("5 Forest");
+    s.expects(A, Reason::CastNow);
+    assert_eq!(s.candidates(), ["Wurm"]);
+    s.select(&["Wurm"]).pay().expects(A, Reason::Search);
+    assert_eq!(s.stack(), ["Rampant Growth", "Wurm"]);
+    assert_eq!(s.candidates().len(), 2);
+    s.select(&["Swamp"]).expects(A, Reason::Priority);
+    assert_eq!(s.stack(), ["Wurm"]);
+    s.resolve();
+    assert!(s.names(A, Zone::Battlefield).contains(&"Wurm".into()));
+    assert_eq!(s.names(A, Zone::Library), ["Forest"]);
+    // They needn't cast it, and can't without the mana.
+    let mut s = start("5 Forest");
+    s.select(&[]).expects(A, Reason::Search);
+    let mut s = start("3 Forest");
+    s.expects(A, Reason::Search);
+}
