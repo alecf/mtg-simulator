@@ -87,7 +87,7 @@ fn blocking_for_a_battle() {
 
 // Its protector can't attack it. A battle without a battle type is protected by its
 // controller. With no defense left it is put into the graveyard.
-// [CR 310.8, 310.9a, 310.9b, 508.1b, 704.5w]
+// [CR 122.1g, 310.8, 310.9a, 310.9b, 508.1b, 704.5w]
 #[test]
 fn who_can_attack_a_battle() {
     let mut s = scene()
@@ -138,7 +138,7 @@ fn burning_a_battle() {
     assert_eq!(s.names(A, Zone::Graveyard).len(), 3);
 }
 
-// A Siege waits until a triggered ability of it has left the stack. [CR 310.7, 704.5v]
+// A Siege waits until a triggered ability of it has left the stack. [CR 122.1g, 310.7, 704.5v]
 #[test]
 fn a_siege_waits_for_its_trigger() {
     let mut s =

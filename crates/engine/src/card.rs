@@ -1540,7 +1540,7 @@ pub enum Effect {
         #[serde(default = "you")]
         who: Ref,
         what: Ref,
-        /// "Any number of" them, one after the other in the order they choose.
+        /// "Any number of" them, one after the other in the order they choose. [CR 707.12a]
         #[serde(default)]
         any_number: bool,
     },

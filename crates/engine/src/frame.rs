@@ -871,7 +871,7 @@ impl Game {
                 continue;
             }
             if c.is(CardType::Battle) {
-                // [CR 310.7, 310.8, 704.5v, 704.5w]
+                // [CR 122.1g, 310.7, 310.8, 704.5v, 704.5w]
                 let siege = c.is_siege();
                 if c.defense == Some(0) && !(siege && self.has_triggered(obj)) {
                     out.push(to_graveyard(MoveCause::StateBased));

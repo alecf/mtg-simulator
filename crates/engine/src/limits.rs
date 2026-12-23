@@ -252,7 +252,9 @@ impl Game {
                 _ => None,
             })
             .collect();
-        all.sort_by_key(|(w, ..)| w.lasting.map_or(self.obj(w.source).timestamp, |e| e.timestamp));
+        // [CR 613.7a]
+        let own = |w: &Working| (self.obj(w.source).timestamp.max(w.this.at), w.source);
+        all.sort_by_key(|(w, ..)| w.lasting.map_or_else(|| own(w), |e| (e.timestamp, w.source)));
         let mut limit = Some(7);
         for (w, who, to) in all {
             let s = w.scope();
@@ -273,7 +275,7 @@ impl Game {
         only_if.as_ref().is_none_or(|c| self.holds(c, &s)).then_some((s, what))
     }
 
-    /// The scope of an object's own abilities.
+    /// The scope of an object's own abilities, whoever gave it them. [CR 109.5, 303.4e]
     pub(crate) fn own_scope(&self, o: ObjId) -> Scope {
         let it = self.obj(o);
         Scope::new(o, it.controller.unwrap_or(it.owner))

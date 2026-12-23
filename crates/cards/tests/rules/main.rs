@@ -36,4 +36,5 @@ mod tokens;
 mod totals;
 mod triggers;
 mod turns;
+mod upheaval;
 mod x;

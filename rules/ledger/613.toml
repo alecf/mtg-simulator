@@ -35,6 +35,7 @@ tests = [
   "crates/cards/tests/rules/layers.rs::control_changes_during_combat",
   "crates/cards/tests/rules/layers.rs::control_magic",
   "crates/cards/tests/rules/text.rs::new_blood",
+  "crates/cards/tests/rules/upheaval.rs::everybody_goes_home",
 ]
 
 ["613.1c"]
@@ -249,6 +250,7 @@ tests = [
   "crates/cards/tests/rules/layers.rs::humility_and_opalescence",
   "crates/cards/tests/rules/layers.rs::noncreature_artifacts_become_creatures",
   "crates/cards/tests/rules/layers.rs::svogthos",
+  "crates/cards/tests/rules/upheaval.rs::a_stolen_thief",
 ]
 examples = [
   { hash = "7acf409039ae", tests = [] },
@@ -261,6 +263,7 @@ examples = [
 hash = "1486e2cd8f1b"
 status = "implemented"
 code = [
+  "crates/engine/src/event.rs::apply",
   "crates/engine/src/layers.rs::first_to_apply",
 ]
 tests = [
@@ -273,12 +276,14 @@ status = "implemented"
 code = [
   "crates/engine/src/layers.rs::active",
   "crates/engine/src/layers.rs::all",
+  "crates/engine/src/limits.rs::hand_limit",
   "crates/engine/src/view.rs",
   "crates/engine/src/view.rs::tap_for",
 ]
 tests = [
   "crates/cards/tests/rules/layers.rs::humility_and_opalescence",
   "crates/cards/tests/rules/layers.rs::rune_of_flight_on_a_hammer",
+  "crates/cards/tests/rules/upheaval.rs::a_granted_hand_size",
 ]
 examples = [
   { hash = "e7aca6c7af2c", tests = [] },
@@ -311,6 +316,7 @@ tests = [
 hash = "d2d04ce819d9"
 status = "implemented"
 code = [
+  "crates/engine/src/event.rs::arrival",
   "crates/engine/src/layers.rs",
   "crates/engine/src/state.rs::new",
 ]
@@ -323,10 +329,12 @@ hash = "142bf624dafc"
 status = "implemented"
 code = [
   "crates/engine/src/event.rs::apply",
+  "crates/engine/src/event.rs::arrival",
 ]
 tests = [
   "crates/cards/tests/rules/layers.rs::an_aura_that_moves_is_the_latest",
   "crates/cards/tests/rules/layers.rs::rune_of_flight_on_a_hammer",
+  "crates/cards/tests/rules/upheaval.rs::attached_at_the_same_time",
 ]
 
 ["613.7f"]
@@ -342,22 +350,27 @@ tests = [
 ["613.7g"]
 hash = "e6ec5a901c68"
 status = "todo"
+note = "M7: transforming."
 
 ["613.7h"]
 hash = "e7cc0dfb9a09"
 status = "todo"
+note = "M8: planes and schemes."
 
 ["613.7i"]
 hash = "01477fe0a6da"
 status = "todo"
+note = "M8: vanguard cards."
 
 ["613.7j"]
 hash = "d825a3f5cc13"
 status = "todo"
+note = "M8: conspiracies."
 
 ["613.7k"]
 hash = "37f63bc20109"
 status = "todo"
+note = "M7: stickers."
 
 ["613.7m"]
 hash = "8bb5cb700c99"
@@ -365,12 +378,15 @@ status = "implemented"
 code = [
   "crates/engine/src/decision.rs",
   "crates/engine/src/event.rs",
+  "crates/engine/src/event.rs::apply",
   "crates/engine/src/event.rs::order_matters",
-  "crates/engine/src/layers.rs::active",
+  "crates/engine/src/event.rs::sort_arrivals",
   "crates/engine/src/state.rs::plan",
 ]
 tests = [
   "crates/cards/tests/rules/keeping.rs::entering_at_the_same_time",
+  "crates/cards/tests/rules/upheaval.rs::attached_at_the_same_time",
+  "crates/cards/tests/rules/upheaval.rs::the_order_stays_the_same",
 ]
 
 ["613.7n"]
@@ -400,11 +416,15 @@ status = "implemented"
 code = [
   "crates/engine/src/layers.rs::could_depend",
   "crates/engine/src/layers.rs::footprint",
-  "crates/engine/src/layers.rs::parts",
+  "crates/engine/src/layers.rs::scope",
 ]
 tests = [
   "crates/cards/tests/rules/layers.rs::blood_moon_and_conversion",
   "crates/cards/tests/rules/layers.rs::blood_moon_and_urborg",
+  "crates/cards/tests/rules/upheaval.rs::a_creature_is_no_forest",
+  "crates/cards/tests/rules/upheaval.rs::a_land_is_no_vampire",
+  "crates/cards/tests/rules/upheaval.rs::a_stolen_thief",
+  "crates/cards/tests/rules/upheaval.rs::control_magic_under_new_control",
 ]
 
 ["613.8b"]
@@ -417,6 +437,7 @@ tests = [
   "crates/cards/tests/rules/layers.rs::a_dependency_loop",
   "crates/cards/tests/rules/layers.rs::blood_moon_and_conversion",
   "crates/cards/tests/rules/layers.rs::blood_moon_and_urborg",
+  "crates/cards/tests/rules/upheaval.rs::control_magic_under_new_control",
 ]
 
 ["613.8c"]
@@ -449,6 +470,7 @@ examples = [
 ["613.10"]
 hash = "433fe512a1c0"
 status = "todo"
+note = "M6: effects on players, such as protection."
 
 ["613.11"]
 hash = "dd3cc6f2aa13"
@@ -465,4 +487,5 @@ tests = [
   "crates/cards/tests/rules/for_a_time.rs::hand_sizes",
   "crates/cards/tests/rules/for_a_time.rs::kaza",
   "crates/cards/tests/rules/for_a_time.rs::silence",
+  "crates/cards/tests/rules/upheaval.rs::a_granted_hand_size",
 ]

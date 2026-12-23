@@ -2,11 +2,13 @@
 
 ["208.1"]
 hash = "dc0aa6c02641"
-status = "todo"
+status = "definitional"
+note = "Says what the printed numbers are. Combat damage is 510.1a, lethal damage 704.5g, and changing them 613.4."
 
 ["208.2"]
 hash = "775829a822e0"
-status = "todo"
+status = "definitional"
+note = "Introduces 208.2a and 208.2b, which say what gives the star its value."
 
 ["208.2a"]
 hash = "7384e03dd1a4"
@@ -25,6 +27,7 @@ examples = [
 ["208.2b"]
 hash = "7c8e3415e627"
 status = "todo"
+note = "M5: replacement effects that set power and toughness."
 
 ["208.3"]
 hash = "ef7d77862610"
@@ -51,7 +54,8 @@ examples = [
 
 ["208.4"]
 hash = "f2592bab2906"
-status = "todo"
+status = "definitional"
+note = "Introduces 208.4a and 208.4b."
 
 ["208.4a"]
 hash = "db83e00cd811"
@@ -77,8 +81,11 @@ tests = [
 
 ["208.5"]
 hash = "b04ac87d8864"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/frame.rs::state_based_actions",
   "crates/engine/src/layers.rs::finish",
+]
+tests = [
+  "crates/cards/tests/rules/characteristics.rs::a_creature_without_power_and_toughness",
 ]

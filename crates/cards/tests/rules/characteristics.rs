@@ -353,3 +353,78 @@ fn an_effect_that_comes_to_depend_on_another() {
     let c = s.game.chars(s.permanent("Plot"));
     assert_eq!(c.subtypes.iter().map(|t| t.name()).collect::<Vec<_>>(), ["Mountain"]);
 }
+
+// [CR 208.5, 704.5f]
+#[test]
+fn a_creature_without_power_and_toughness() {
+    let mut s = Scenario::new()
+        .define(
+            r#"[
+            (name: "Wake", mana_cost: "{0}", types: [Instant], abilities: [
+                Spell(targets: [(what: [Not(Player)])], effects: [
+                    Lasting(what: Target(0), does: [CardTypes(types: [Creature], keep: true)]),
+                ]),
+            ]),
+            (name: "Anthem", types: [Enchantment], abilities: [
+                Static(what: [Type(Creature)], does: [Boost(power: N(1), toughness: N(1))]),
+            ]),
+        ]"#,
+        )
+        .battlefield(A, "Anthem; Forest")
+        .hand(A, "2 Wake; Shock")
+        .battlefield(A, "Mountain")
+        .hand(B, "Disenchant")
+        .battlefield(B, "2 Plains")
+        .start(A, PrecombatMain);
+    s.cast_at(A, "Wake", "Forest").resolve();
+    assert_eq!(pt(&s, "Forest"), (1, 1));
+    s.cast_at(B, "Disenchant", "Anthem").resolve();
+    assert_eq!(s.names(A, Zone::Graveyard), ["Wake", "Anthem", "Forest"]);
+}
+
+// It attacked as a creature, which is what counts. [CR 608.2i, 608.2i#1]
+#[test]
+fn it_was_a_creature_when_it_attacked() {
+    let mut s = Scenario::new()
+        .define(
+            r#"[(name: "Petrify", mana_cost: "{0}", types: [Instant], abilities: [
+                Spell(targets: [(what: [Type(Creature)])], effects: [Lasting(what: Target(0), does: [
+                    CardTypes(types: [Artifact]),
+                ])]),
+            ])]"#,
+        )
+        .hand(A, "Search Party Captain; Petrify")
+        .library(A, "9 Island")
+        .battlefield(A, "Hill Giant; Memnite; 2 Plains")
+        .start(A, PrecombatMain);
+    assert!(!s.offers("Search Party Captain")); // It costs {3}{W}.
+    s.attack(&["Hill Giant", "Memnite"]).cast_at(A, "Petrify", "Hill Giant").resolve();
+    s.to(PostcombatMain);
+    assert!(!s.game.chars(s.permanent("Hill Giant")).is(CardType::Creature));
+    s.cast(A, "Search Party Captain").resolve().resolve();
+}
+
+// Each copy is a choice of its own. [CR 707.12, 707.12a]
+#[test]
+fn casting_some_of_the_copies() {
+    let mut s = Scenario::new()
+        .define(
+            r#"[(name: "Masterwork", mana_cost: "{0}", types: [Sorcery], abilities: [
+                Spell(effects: [
+                    CopyCard(what: All([In(Graveyard), OwnedBy(You)]), slot: "copies"),
+                    CastFree(what: Slot("copies"), any_number: true),
+                ]),
+            ])]"#,
+        )
+        .graveyard(A, "Shock; Giant Growth; Lightning Bolt")
+        .hand(A, "Masterwork")
+        .battlefield(A, "Gray Ogre")
+        .start(A, PrecombatMain);
+    s.cast(A, "Masterwork").pass().pass();
+    // Those cast first resolve last.
+    s.select(&["Shock"]).target(&["B"]).select(&["Lightning Bolt"]).target(&["B"]).select(&[]);
+    assert_eq!(s.stack(), ["Shock", "Lightning Bolt"]);
+    s.resolve().resolve();
+    assert_eq!(s.life(B), 15);
+    assert_eq!(s.names(A, Zone::Graveyard).len(), 4);
+}

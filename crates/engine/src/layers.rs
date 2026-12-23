@@ -13,7 +13,9 @@ use crate::{
     eval::Scope,
     event::Event,
     state::{Game, Object, Zone},
-    types::{CardType, CardTypes, DEFENSE, Entity, LOYALTY, ObjId, PlayerId, Subtype, SubtypeKind},
+    types::{
+        CardType, CardTypes, Color, DEFENSE, Entity, LOYALTY, ObjId, PlayerId, Subtype, SubtypeKind,
+    },
     view::{AbilityId, Chars, tap_for},
     words::{self, Word},
 };
@@ -157,9 +159,10 @@ impl Source {
 #[derive(Clone)]
 struct Active {
     key: Key,
-    /// The timestamp, and then the order within the object that has the ability.
+    /// The timestamp, whether it is from an effect that began with the object it applies to,
+    /// and then the order within the object that has the ability.
     /// [CR 613.7a]
-    order: (u64, usize, ObjId, u64, u16),
+    order: (u64, bool, ObjId, u64, u16),
     scope: Scope,
     source: Source,
     /// What it applies to, once it has begun to. [CR 613.6]
@@ -170,14 +173,26 @@ impl Active {
     fn defining(&self) -> bool {
         matches!(self.source, Source::Defines(_))
     }
+    /// Card types first, since the subtypes it gives have to fit them. [CR 205.3d]
     fn parts(&self, layer: Layer) -> impl Iterator<Item = &Modify> {
         let defining = self.defining();
-        self.source.all().iter().filter(move |m| m.layer(defining) == layer)
+        let all = || self.source.all().iter().filter(move |m| m.layer(defining) == layer);
+        all().filter(|m| sets_types(m)).chain(all().filter(|m| !sets_types(m)))
+    }
+    /// The scope now that its source may have another controller. [CR 109.5]
+    fn scope(&self, g: &Game) -> Scope {
+        let mut s = self.scope.clone();
+        if let Key::Static(id, _) = self.key {
+            let o = g.obj(id);
+            s.you = o.controller.unwrap_or(o.owner);
+        }
+        s
     }
 }
 
-/// What an effect would do now: to which objects, and with which numbers. [CR 613.8a]
-type Footprint = Option<Vec<(ObjId, Vec<Modify>)>>;
+/// What an effect would do now: to which objects, who would control them, and what else, with
+/// its numbers. [CR 613.8a]
+type Footprint = Option<Vec<(ObjId, Option<PlayerId>, Vec<Modify>)>>;
 
 /// Characteristics and controller, to go back to.
 type Before = Vec<(ObjId, Option<Arc<Chars>>, Option<PlayerId>)>;
@@ -356,7 +371,7 @@ impl Game {
             if out.iter().all(|x| x.key != key) {
                 out.push(Arc::new(Active {
                     key,
-                    order: (e.timestamp, usize::MAX, ObjId(0), 0, 0),
+                    order: (e.timestamp, true, ObjId(0), 0, 0),
                     scope: e.scope.clone(),
                     source: Source::Stored(Arc::new(e.does.clone())),
                     on: Some(e.on.clone()),
@@ -384,9 +399,8 @@ impl Game {
                 {
                     continue;
                 }
-                // Among simultaneous ones, in APNAP order. [CR 613.7a, 613.7m]
-                let seat = self.apnap().position(|p| p == you).unwrap_or(0);
-                let order = (o.timestamp.max(which.at), seat, id, which.at, which.n);
+                // [CR 613.7a]
+                let order = (o.timestamp.max(which.at), false, id, which.at, which.n);
                 out.push(Arc::new(Active { key, order, scope, source, on: None }));
             }
         }
@@ -395,7 +409,7 @@ impl Game {
                 for (k, at) in keyword_counters(o) {
                     out.push(Arc::new(Active {
                         key: Key::Counter(o.id, k),
-                        order: (at, 0, o.id, 0, 0),
+                        order: (at, false, o.id, 0, 0),
                         scope: Scope::new(o.id, o.controller.unwrap_or(o.owner)),
                         source: Source::Stored(Arc::new(vec![Modify::Gain(vec![
                             Ability::Keyword(k),
@@ -417,7 +431,7 @@ impl Game {
         }
         match &e.source {
             Source::Static(s) => {
-                self.find(&s.what, &e.scope).into_iter().filter_map(Entity::object).collect()
+                self.find(&s.what, &e.scope(self)).into_iter().filter_map(Entity::object).collect()
             }
             _ => vec![e.scope.source],
         }
@@ -427,15 +441,19 @@ impl Game {
     /// [CR 613.7, 613.7n, 613.8, 613.8c]
     fn first_to_apply(&mut self, layer: Layer, left: &[Arc<Active>]) -> usize {
         let n = left.len();
-        // What a resolved spell or ability does is settled, so it depends on nothing.
-        let settled = |e: &Arc<Active>| matches!(e.source, Source::Stored(_));
+        // What a resolved spell or ability does is settled, so it depends on nothing, except
+        // that the subtypes it gives have to fit the card types. [CR 205.3d]
+        let types = left.iter().any(|e| e.parts(layer).any(sets_types));
+        let fits = |e: &Active| types && e.parts(layer).any(gives_subtypes);
+        let settled = |e: &Arc<Active>| matches!(e.source, Source::Stored(_)) && !fits(e);
         if n == 1 || left.iter().all(settled) {
             return 0;
         }
         // Most effects can't depend on another in this layer, whatever that one does.
         let taken = left.iter().any(|e| e.parts(layer).any(takes_abilities));
-        let could =
-            |e: &Arc<Active>| !settled(e) && (taken && e.on.is_none() || could_depend(e, layer));
+        let could = |e: &Arc<Active>| {
+            !settled(e) && (taken && e.on.is_none() || fits(e) || could_depend(e, layer))
+        };
         let free: Vec<_> = left.iter().map(|e| !could(e)).collect();
         if free.iter().all(|f| *f) {
             return 0;
@@ -477,12 +495,13 @@ impl Game {
         (0..n).find(|&a| on[a].iter().all(|&b| reaches(b, a))).unwrap_or(0)
     }
     fn footprint(&self, layer: Layer, e: &Active) -> Footprint {
+        let scope = e.scope(self);
         // Whether it exists at all. [CR 613.8a]
         if let (Key::Static(id, which), None) = (&e.key, &e.on) {
             let c = self.chars(*id);
             let i = (0..c.abilities.len()).find(|i| c.ability_id(*i) == *which)?;
             let holds = match &c.abilities[i] {
-                Ability::Static(s) => s.only_if.as_ref().is_none_or(|c| self.holds(c, &e.scope)),
+                Ability::Static(s) => s.only_if.as_ref().is_none_or(|c| self.holds(c, &scope)),
                 Ability::Defines(_) => true,
                 _ => false,
             };
@@ -491,10 +510,29 @@ impl Game {
             }
         }
         let does = |o: &ObjId| {
-            let v = e.parts(layer).map(|m| self.settle(m, &e.scope, *o)).collect();
-            (*o, v)
+            let mut types = self.chars(*o).types;
+            let (mut to, mut v) = (None, vec![]);
+            for m in e.parts(layer) {
+                match m {
+                    Modify::Control(r) => to = self.new_controller(r, &scope, *o),
+                    // [CR 205.3d]
+                    Modify::Subtypes { types: new, keep } => {
+                        let new = new.iter().copied().filter(|t| t.kind().fits(types)).collect();
+                        v.push(Modify::Subtypes { types: new, keep: *keep });
+                    }
+                    Modify::EverySubtype(kind) if !kind.fits(types) => {}
+                    m => {
+                        types = types_after(types, m);
+                        v.push(self.settle(m, &scope, *o));
+                    }
+                }
+            }
+            (*o, to, v)
         };
         Some(self.applies_to(e).iter().map(does).collect())
+    }
+    fn new_controller(&self, r: &Ref, s: &Scope, of: ObjId) -> Option<PlayerId> {
+        self.ref_players(r, &s.about(of)).first().copied()
     }
     fn keep(&self, objects: &[ObjId]) -> Before {
         let one = |id: &ObjId| {
@@ -610,20 +648,20 @@ impl Game {
     ) -> Vec<Event> {
         let Some(lasts) = self.how_long(until, s) else { return vec![] };
         // Who gets control is settled too.
-        let mut scope = s.clone();
-        let mut does = does.to_vec();
-        for (i, m) in does.iter_mut().enumerate() {
-            if let Modify::Control(r) = m {
-                let slot: Slot = format!("control {i}").into();
-                scope.slots.insert(slot.clone(), self.refs(r, s));
-                *r = Ref::Slot(slot);
-            }
-        }
         let mut out: Vec<Lasting> = vec![];
         for id in on {
             let cant = &self.chars(id).cant_have;
             let mut does: Vec<_> = does.iter().map(|m| self.settle(m, s, id)).collect();
+            let mut scope = s.clone();
             for m in &mut does {
+                // Who that is doesn't change later, and can differ between objects.
+                if let Modify::Control(r) = m
+                    && let Some(p) = self.new_controller(r, s, id)
+                {
+                    let slot: Slot = format!("player {}", p.0).into();
+                    scope.slots.insert(slot.clone(), vec![p.into()]);
+                    *r = Ref::Slot(slot);
+                }
                 // Not even once it could have it again. [CR 113.11]
                 if let Modify::Gain(v) = m {
                     v.retain(|a| !matches!(a, Ability::Keyword(k) if cant.contains(k)));
@@ -633,7 +671,7 @@ impl Game {
                 Some(e) => e.on.push(id),
                 None => out.push(Lasting {
                     timestamp: 0,
-                    scope: scope.clone(),
+                    scope,
                     on: vec![id],
                     does,
                     rules: vec![],
@@ -651,11 +689,7 @@ impl Game {
     pub(crate) fn settle(&self, m: &Modify, s: &Scope, on: ObjId) -> Modify {
         let n = |v: &Value| match v {
             Value::N(_) => v.clone(),
-            _ => {
-                let mut s = s.clone();
-                s.slots.insert(IT.into(), vec![on.into()]);
-                Value::N(self.value(v, &s, None))
-            }
+            _ => Value::N(self.value(v, &s.about(on), None)),
         };
         match m {
             Modify::Base { power, toughness } => {
@@ -680,17 +714,24 @@ impl Game {
     /// Apply what it does in this layer. Returns objects that now have an ability with a
     /// continuous effect.
     fn apply_effect(&mut self, layer: Layer, e: &Active, on: &[ObjId]) -> Vec<ObjId> {
-        // The numbers are those from before any of this is applied.
+        let scope = e.scope(self);
+        // The numbers and players are those from before any of this is applied.
         let each = |g: &Game, o: &ObjId| {
-            let v = e.parts(layer).map(|m| g.settle(m, &e.scope, *o)).collect::<Vec<_>>();
-            (*o, v)
+            let one = |m: &Modify| {
+                let to = match m {
+                    Modify::Control(r) => g.new_controller(r, &scope, *o),
+                    _ => None,
+                };
+                (g.settle(m, &scope, *o), to)
+            };
+            (*o, e.parts(layer).map(one).collect::<Vec<_>>())
         };
         let all: Vec<_> = on.iter().map(|o| each(self, o)).collect();
         let mut gained = vec![];
         for (id, does) in all {
-            for (i, m) in does.iter().enumerate() {
-                if let Modify::Control(r) = m {
-                    let to = self.ref_players(r, &e.scope).first().copied();
+            for (i, (m, to)) in does.iter().enumerate() {
+                if let Modify::Control(_) = m {
+                    let to = *to;
                     let o = self.objects.get_mut(id);
                     if o.controller.is_some() && to.is_some() {
                         o.controller = to;
@@ -775,6 +816,29 @@ fn takes_abilities(m: &Modify) -> bool {
         _ => false,
     }
 }
+fn sets_types(m: &Modify) -> bool {
+    matches!(m, Modify::CardTypes { .. } | Modify::LoseCardTypes(_))
+}
+fn gives_subtypes(m: &Modify) -> bool {
+    matches!(m, Modify::Subtypes { .. } | Modify::EverySubtype(_))
+}
+/// [CR 205.1a, 205.1b]
+fn types_after(now: CardTypes, m: &Modify) -> CardTypes {
+    match m {
+        Modify::CardTypes { types, keep } => {
+            let types: CardTypes = types.iter().copied().collect();
+            let spell = [CardType::Instant, CardType::Sorcery].into_iter();
+            let kept = if *keep { now } else { spell.filter(|t| now.contains(*t)).collect() };
+            types.union(kept)
+        }
+        Modify::LoseCardTypes(types) => {
+            let mut now = now;
+            types.iter().for_each(|t| now.remove(*t));
+            now
+        }
+        _ => now,
+    }
+}
 /// Whether what this effect applies to or does, or the condition for it, could be changed by
 /// something applied in this layer. It may say yes for no reason. [CR 613.8a]
 fn could_depend(e: &Active, layer: Layer) -> bool {
@@ -783,10 +847,13 @@ fn could_depend(e: &Active, layer: Layer) -> bool {
             power.iter().chain(toughness).all(|v| is_fixed(v, layer))
         }
         Modify::Boost { power, toughness } => is_fixed(power, layer) && is_fixed(toughness, layer),
-        Modify::Control(r) => *r == Ref::You,
         Modify::Name(_) | Modify::Reword { .. } | Modify::Text(_) => true,
         _ => true,
     };
+    // Who "you" are can change. [CR 109.5]
+    if layer == Layer::Control {
+        return true;
+    }
     let Source::Static(s) = &e.source else { return !e.parts(layer).all(plain) };
     s.only_if.is_some()
         || !e.parts(layer).all(plain)
@@ -842,31 +909,26 @@ impl Chars {
             Modify::Name(name) => self.name = name.clone(), // [CR 612.8]
             Modify::Reword { from, to } => self.reword(*from, *to),
             Modify::Text(text) => self.set_text(text),
-            // [CR 205.1a, 205.1b]
-            Modify::CardTypes { types, keep } => {
-                let types: CardTypes = types.iter().copied().collect();
-                if *keep {
-                    self.types = self.types.union(types);
-                } else {
-                    let spell = [CardType::Instant, CardType::Sorcery].into_iter();
-                    let kept: CardTypes = spell.filter(|t| self.types.contains(*t)).collect();
-                    self.types = types.union(kept);
-                    self.drop_subtypes();
-                }
-            }
             // Even without any it stays where it is. [CR 110.4c]
-            Modify::LoseCardTypes(types) => {
-                types.iter().for_each(|t| self.types.remove(*t));
-                self.drop_subtypes();
+            Modify::CardTypes { .. } | Modify::LoseCardTypes(_) => self.change_types(|c| {
+                c.types = types_after(c.types, m);
+                let types = c.types;
+                c.subtypes.retain(|s| s.kind().fits(types)); // [CR 205.1a]
+            }),
+            Modify::Subtypes { types, keep } => {
+                self.change_types(|c| c.set_subtypes(types, *keep));
             }
-            Modify::Subtypes { types, keep } => self.set_subtypes(types, *keep),
             Modify::EverySubtype(kind) => {
                 // It would take long to look for each of them.
                 debug_assert!(*kind != SubtypeKind::Land, "they come with abilities");
-                self.subtypes.retain(|s| s.kind() != *kind);
-                self.subtypes.extend(Subtype::all(*kind));
+                if kind.fits(self.types) {
+                    self.subtypes.retain(|s| s.kind() != *kind);
+                    self.subtypes.extend(Subtype::all(*kind));
+                }
             }
-            Modify::LoseSubtypes(kind) => self.subtypes.retain(|s| s.kind() != *kind),
+            Modify::LoseSubtypes(kind) => {
+                self.change_types(|c| c.subtypes.retain(|s| s.kind() != *kind));
+            }
             Modify::Supertypes { add, lose } => {
                 add.iter().for_each(|t| self.supertypes.insert(*t));
                 lose.iter().for_each(|t| self.supertypes.remove(*t));
@@ -996,46 +1058,50 @@ impl Chars {
         self.abilities.retain(|a| !matches!(a, Ability::Defines(v) if v.is_empty()));
         self.ids = None;
     }
-    /// Subtypes go with the card types they belong to. [CR 205.1a]
-    fn drop_subtypes(&mut self) {
-        let types = self.types;
-        self.subtypes.retain(|s| match s.kind() {
-            SubtypeKind::Artifact => types.contains(CardType::Artifact),
-            SubtypeKind::Enchantment => types.contains(CardType::Enchantment),
-            SubtypeKind::Land => types.contains(CardType::Land),
-            SubtypeKind::Planeswalker => types.contains(CardType::Planeswalker),
-            SubtypeKind::Battle => types.contains(CardType::Battle),
-            SubtypeKind::Spell => {
-                types.contains(CardType::Instant) || types.contains(CardType::Sorcery)
+    /// Change types, and with them the mana abilities that come with basic land types.
+    /// [CR 305.6]
+    fn change_types(&mut self, change: impl FnOnce(&mut Self)) {
+        let mana = |c: &Self| -> Vec<Color> {
+            let types = c.subtypes.iter().filter(|_| c.is(CardType::Land));
+            types.filter_map(|s| s.basic_land_color()).collect()
+        };
+        let of = |c: &Self, color| {
+            let ability = tap_for(color);
+            let i = c.own_text().rfind(|i| c.abilities[*i] == ability);
+            i.map(|i| c.ability_id(i))
+        };
+        let before: Vec<_> = mana(self).into_iter().map(|color| (color, of(self, color))).collect();
+        change(self);
+        let now = mana(self);
+        for (color, id) in &before {
+            if !now.contains(color) {
+                self.lose(|x, _| Some(x) == *id);
             }
-            SubtypeKind::Creature => {
-                types.contains(CardType::Creature) || types.contains(CardType::Kindred)
+        }
+        for color in now {
+            let had = before.iter().any(|(c, _)| *c == color);
+            if !had || of(self, color).is_none() {
+                let n = AbilityId::INTRINSIC + color as u16;
+                self.gain(tap_for(color), AbilityId::new(self.since, n));
             }
-            _ => true,
-        });
+        }
     }
-    /// New subtypes replace those of the same set, unless they are "in addition".
-    /// [CR 205.1a, 205.1b]
+    /// New subtypes replace those of the same set, unless they are "in addition". Those that
+    /// don't fit its card types do nothing. [CR 205.1a, 205.1b, 205.3d]
     fn set_subtypes(&mut self, types: &[Subtype], keep: bool) {
-        let basic = |s: &Subtype| s.basic_land_color();
+        let fitting: Vec<_> = types.iter().filter(|t| t.kind().fits(self.types)).collect();
         if !keep {
             // A land that becomes a basic land type loses the abilities it has by itself.
             // [CR 305.7]
-            if types.iter().any(|s| basic(s).is_some()) {
+            if fitting.iter().any(|s| s.basic_land_color().is_some()) {
                 let own = self.since;
                 self.lose(|id, _| id.at == own);
             }
-            self.subtypes.retain(|s| types.iter().all(|t| t.kind() != s.kind()));
+            self.subtypes.retain(|s| fitting.iter().all(|t| t.kind() != s.kind()));
         }
-        for t in types {
+        for t in fitting {
             if !self.subtypes.contains(t) {
                 self.subtypes.push(*t);
-                if let Some(color) = basic(t).filter(|_| self.is(CardType::Land)) {
-                    // [CR 305.6]
-                    let n = AbilityId::INTRINSIC + color as u16;
-                    let id = AbilityId::new(self.since, n);
-                    self.gain(tap_for(color), id);
-                }
             }
         }
     }

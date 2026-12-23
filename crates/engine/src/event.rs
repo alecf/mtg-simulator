@@ -330,10 +330,10 @@ impl Game {
         self.frames.push(Frame::Events(EventsFrame::new(events)));
     }
 
-    /// Whether several different objects with continuous effects enter under this player's
-    /// control at the same time, so that their order can matter. [CR 613.7m]
+    /// Whether several different objects with continuous effects enter or become attached under
+    /// this player's control at the same time, so that their order can matter. [CR 613.7m]
     fn order_matters(&self, events: &[Event], p: PlayerId) -> bool {
-        let all = entering_with_effects(self, events, p);
+        let all = arriving_with_effects(self, events, p);
         let own = |o: &ObjId| self.own_chars(self.obj(*o));
         all.iter().any(|o| own(o).abilities != own(&all[0]).abilities)
     }
@@ -366,7 +366,7 @@ impl Game {
             f.entering = Some(v);
         }
         if let Some(&p) = f.entering.as_ref().unwrap().last() {
-            let together = entering_with_effects(self, &f.events, p);
+            let together = arriving_with_effects(self, &f.events, p);
             let Some(chosen) = self.take_objects() else {
                 self.frames.push(Frame::Events(f));
                 self.ask_order(p, Reason::TimestampOrder, &together);
@@ -601,6 +601,7 @@ impl Game {
         // Whoever would both win and lose loses. [CR 104.3f]
         events.sort_by_key(|e| matches!(e, Event::WinGame { .. }));
         events.extend(self.excess(&events));
+        self.sort_arrivals(&mut events);
         for e in &mut events {
             self.apply(e);
         }
@@ -698,7 +699,28 @@ impl Game {
         }
     }
 
+    /// Objects that get a timestamp together get them in APNAP order. Their controllers
+    /// have already put their own in order. [CR 613.7m]
+    fn sort_arrivals(&self, events: &mut [Event]) {
+        let seat = |e: &Event| {
+            let p = arrival(self, e)?.1;
+            self.apnap().position(|q| q == p)
+        };
+        let seats: Vec<_> = events.iter().filter_map(seat).collect();
+        if seats.is_sorted() {
+            return;
+        }
+        let mut sorted: Vec<Event> = events.iter().filter(|e| seat(e).is_some()).cloned().collect();
+        sorted.sort_by_key(seat);
+        let mut sorted = sorted.into_iter();
+        for e in events.iter_mut().filter(|e| seat(e).is_some()) {
+            *e = sorted.next().unwrap();
+        }
+    }
+
     fn apply(&mut self, e: &mut Event) {
+        // No two timestamps are the same. [CR 613.7, 613.7m]
+        self.clock += 1;
         let now = self.clock;
         match e {
             Event::TurnBegins { player } => {
@@ -1033,6 +1055,9 @@ impl Game {
             kind => kind.clone(),
         };
         let announced = old.announced.clone();
+        // [CR 110.2b]
+        let first_controller =
+            old.first_controller.filter(|_| from == Zone::Stack && controller == old.controller);
         // The permanent a face-down spell becomes is face down as well. [CR 708.4]
         let carried = (from, to) == (Zone::Stack, Zone::Battlefield);
         let face_down = old.face_down.clone().filter(|_| carried).or_else(|| m.face_down.clone());
@@ -1100,6 +1125,7 @@ impl Game {
         }
         self.objects.insert(Object {
             controller,
+            first_controller: first_controller.filter(|_| to == Zone::Battlefield),
             // [CR 708.5]
             known_by: controller.map_or(known_by, |p| known_by.and(p)),
             face_down: face_down.map(|f| {
@@ -1342,7 +1368,9 @@ impl Move {
 /// Moves are carried out in list order, so these are put in the order chosen.
 fn sort_moves(events: &mut [Event], chosen: &[ObjId]) {
     let rank = |e: &Event| match e {
-        Event::Move(m) => chosen.iter().position(|c| *c == m.obj),
+        Event::Move(Move { obj, .. }) | Event::Attach { obj, .. } => {
+            chosen.iter().position(|c| c == obj)
+        }
         _ => None,
     };
     let mut sorted: Vec<Event> = events.iter().filter(|e| rank(e).is_some()).cloned().collect();
@@ -1353,18 +1381,28 @@ fn sort_moves(events: &mut [Event], chosen: &[ObjId]) {
     }
 }
 
-/// Objects with continuous effects that enter the battlefield under this player's control.
-fn entering_with_effects(g: &Game, events: &[Event], p: PlayerId) -> Vec<ObjId> {
-    let one = |e: &Event| match e {
-        Event::Move(m)
-            if m.to == Zone::Battlefield
-                && m.controller == Some(p)
-                && m.face_down.is_none()
-                && g.own_chars(g.obj(m.obj)).has_statics() =>
-        {
-            Some(m.obj)
-        }
+/// What gets a new timestamp by entering the battlefield or becoming attached, if it exists
+/// already, and who controls it then. [CR 613.7d, 613.7e]
+fn arrival(g: &Game, e: &Event) -> Option<(Option<ObjId>, PlayerId)> {
+    match e {
+        Event::Move(m) if m.to == Zone::Battlefield => Some((Some(m.obj), m.controller?)),
+        Event::CreateToken { by, .. } => Some((None, *by)),
+        Event::Attach { obj, .. } => Some((Some(*obj), g.present(*obj)?.controller?)),
         _ => None,
+    }
+}
+
+/// Objects with continuous effects that enter the battlefield or become attached under this
+/// player's control.
+fn arriving_with_effects(g: &Game, events: &[Event], p: PlayerId) -> Vec<ObjId> {
+    let one = |e: &Event| {
+        let (obj, by) = arrival(g, e)?;
+        let c = match e {
+            Event::Move(m) if m.face_down.is_some() => return None,
+            Event::Move(m) => g.own_chars(g.obj(m.obj)),
+            _ => g.chars(obj?),
+        };
+        obj.filter(|_| by == p && c.has_statics())
     };
     events.iter().filter_map(one).collect()
 }

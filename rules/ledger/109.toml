@@ -108,7 +108,11 @@ hash = "428e0aeca2cf"
 status = "implemented"
 code = [
   "crates/engine/src/eval.rs",
+  "crates/engine/src/layers.rs::could_depend",
+  "crates/engine/src/layers.rs::scope",
+  "crates/engine/src/limits.rs::own_scope",
 ]
 tests = [
   "crates/cards/tests/rules/casting.rs::a_new_object_in_every_zone",
+  "crates/cards/tests/rules/upheaval.rs::control_magic_under_new_control",
 ]

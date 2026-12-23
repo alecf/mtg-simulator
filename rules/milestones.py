@@ -60,6 +60,10 @@ def criteria(n: int) -> list[tuple[str, list[str]]]:
                                       "--games", "10000", "--check"])],
         2: [("sections 1 and 6 done or for later", [*me, "later", "2", "1", "60", "610"])],
         3: [("sections 5 and 310 done or for later", [*me, "later", "3", "50", "51", "310"])],
+        4: [("continuous effects, copying, and face-down objects done or for later",
+             [*me, "later", "4", "604", "611", "612", "613", "707", "708", "701.12", "208"]),
+            ("sections 1, 5, and 6 and battles done or for later",
+             [*me, "later", "4", "1", "5", "60", "310"])],
     }.get(n, [("criteria not written yet", ["false"])])
 
 

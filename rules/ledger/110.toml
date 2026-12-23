@@ -38,6 +38,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/copies.rs::aethersnatch",
+  "crates/cards/tests/rules/upheaval.rs::a_borrowed_spell",
 ]
 
 ["110.3"]
@@ -48,6 +49,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/characteristics.rs::power_below_zero",
+  "crates/cards/tests/rules/upheaval.rs::printed_and_then_modified",
 ]
 
 ["110.4"]

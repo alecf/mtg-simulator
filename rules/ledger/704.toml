@@ -100,6 +100,7 @@ code = [
   "crates/engine/src/frame.rs::state_based_actions",
 ]
 tests = [
+  "crates/cards/tests/rules/characteristics.rs::a_creature_without_power_and_toughness",
   "crates/cards/tests/rules/counters.rs::toughness_zero",
 ]
 

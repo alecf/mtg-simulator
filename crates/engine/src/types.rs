@@ -220,6 +220,24 @@ pub enum SubtypeKind {
     Battle,
 }
 
+impl SubtypeKind {
+    /// Whether an object with these card types can have such subtypes. [CR 205.1a, 205.3d]
+    pub(crate) fn fits(self, types: CardTypes) -> bool {
+        let one = |t| types.contains(t);
+        match self {
+            SubtypeKind::Artifact => one(CardType::Artifact),
+            SubtypeKind::Enchantment => one(CardType::Enchantment),
+            SubtypeKind::Land => one(CardType::Land),
+            SubtypeKind::Planeswalker => one(CardType::Planeswalker),
+            SubtypeKind::Battle => one(CardType::Battle),
+            SubtypeKind::Spell => one(CardType::Instant) || one(CardType::Sorcery),
+            SubtypeKind::Creature => one(CardType::Creature) || one(CardType::Kindred),
+            SubtypeKind::Plane => one(CardType::Plane),
+            SubtypeKind::Dungeon => one(CardType::Dungeon),
+        }
+    }
+}
+
 /// An entry in the CR's subtype lists. Written as its name.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Subtype(u16);

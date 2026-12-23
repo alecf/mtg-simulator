@@ -81,8 +81,14 @@ tests = [
 
 ["122.1g"]
 hash = "01aa70f3f126"
-status = "todo"
-note = "M3: defense counters."
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::state_based_actions",
+]
+tests = [
+  "crates/cards/tests/rules/battles.rs::a_siege_waits_for_its_trigger",
+  "crates/cards/tests/rules/battles.rs::who_can_attack_a_battle",
+]
 
 ["122.1h"]
 hash = "5c8dae2ed633"

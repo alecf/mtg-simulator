@@ -92,9 +92,13 @@ tests = [
 
 ["303.4e"]
 hash = "f4d4a6e52e90"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/limits.rs::own_scope",
+]
 tests = [
   "crates/cards/tests/rules/layers.rs::control_magic",
+  "crates/cards/tests/rules/upheaval.rs::whose_ability_it_is",
 ]
 
 ["303.4f"]

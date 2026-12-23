@@ -9,9 +9,10 @@ hash = "2e4d3d8f1333"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::itself",
-  "crates/engine/src/layers.rs::drop_subtypes",
   "crates/engine/src/layers.rs::modify",
   "crates/engine/src/layers.rs::set_subtypes",
+  "crates/engine/src/layers.rs::types_after",
+  "crates/engine/src/types.rs::fits",
 ]
 tests = [
   "crates/cards/tests/rules/layers.rs::a_creature_becomes_a_forest",
@@ -19,6 +20,7 @@ tests = [
   "crates/cards/tests/rules/layers.rs::a_spell_gets_another_type",
   "crates/cards/tests/rules/layers.rs::imprisoned_in_the_moon",
   "crates/cards/tests/rules/text.rs::witness_protection",
+  "crates/cards/tests/rules/upheaval.rs::no_longer_a_forest",
 ]
 
 ["205.1b"]
@@ -26,8 +28,8 @@ hash = "95a3c6a8d470"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::itself",
-  "crates/engine/src/layers.rs::modify",
   "crates/engine/src/layers.rs::set_subtypes",
+  "crates/engine/src/layers.rs::types_after",
 ]
 tests = [
   "crates/cards/tests/rules/layers.rs::a_land_creature_becomes_a_mountain",
@@ -83,7 +85,18 @@ examples = [
 
 ["205.3d"]
 hash = "59baebfbe36b"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/layers.rs::first_to_apply",
+  "crates/engine/src/layers.rs::footprint",
+  "crates/engine/src/layers.rs::parts",
+  "crates/engine/src/layers.rs::set_subtypes",
+  "crates/engine/src/types.rs::fits",
+]
+tests = [
+  "crates/cards/tests/rules/upheaval.rs::a_creature_is_no_forest",
+  "crates/cards/tests/rules/upheaval.rs::a_land_is_no_vampire",
+]
 
 ["205.3e"]
 hash = "6f73f7a32a8a"

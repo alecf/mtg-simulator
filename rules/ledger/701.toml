@@ -269,18 +269,22 @@ tests = [
 ["701.12d"]
 hash = "0caa571e143a"
 status = "todo"
+note = "M6: exchanging cards between zones."
 
 ["701.12e"]
 hash = "e984f890d950"
 status = "todo"
+note = "M6: exchanging a card that is attached."
 
 ["701.12f"]
 hash = "546c429bb112"
 status = "todo"
+note = "M6: exchanging two zones."
 
 ["701.12g"]
 hash = "35a5a550fdaf"
 status = "todo"
+note = "M6: exchanging numbers other than life totals."
 
 ["701.12h"]
 hash = "67d4ab1140f3"

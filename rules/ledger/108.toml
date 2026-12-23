@@ -28,6 +28,7 @@ code = [
   "crates/engine/src/state.rs::contains",
 ]
 tests = [
+  "crates/cards/tests/rules/upheaval.rs::everybody_goes_home",
   "crates/cards/tests/rules/x.rs::a_trigger_in_the_graveyard",
 ]
 

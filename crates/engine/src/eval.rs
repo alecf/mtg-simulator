@@ -108,6 +108,12 @@ impl Scope {
     pub(crate) fn paying(self, paying: Paying) -> Self {
         Scope { paying, ..self }
     }
+    /// In which "it" is this object.
+    pub(crate) fn about(&self, it: ObjId) -> Self {
+        let mut s = self.clone();
+        s.slots.insert(crate::layers::IT.into(), vec![it.into()]);
+        s
+    }
     pub(crate) fn of_static(self) -> Self {
         Scope { of_static: true, ..self }
     }
