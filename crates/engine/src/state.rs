@@ -421,6 +421,8 @@ pub struct Turn {
     /// Steps still to come this turn. Effects that add or skip steps edit this.
     pub(crate) queue: VecDeque<Step>,
     pub attackers: Vec<Attacker>,
+    /// The spells cast this turn, in order, and by whom.
+    pub(crate) cast: Vec<(PlayerId, ObjId)>,
 }
 
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]

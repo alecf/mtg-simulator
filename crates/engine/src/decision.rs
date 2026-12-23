@@ -50,6 +50,8 @@ pub enum Reason {
     LegendRule,
     /// A number, such as "any number of" counters. [CR 107.1c]
     Amount,
+    /// Which cost reduction to apply next. [CR 601.2f]
+    ReductionOrder,
     /// Which part of a cost to pay next. [CR 601.2h]
     PaymentOrder,
     /// Whether to undo a mana ability as well when something turned out to be
@@ -117,6 +119,11 @@ pub enum Choice {
     Counter {
         on: ObjId,
         kind: usize,
+    },
+    /// Apply this cost reduction next: an ability of `source`.
+    Reduce {
+        source: ObjId,
+        ability: usize,
     },
     /// Undo a mana ability of this object, or keep what it did.
     Undo(ObjId),

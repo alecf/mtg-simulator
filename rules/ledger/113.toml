@@ -108,7 +108,14 @@ status = "todo"
 
 ["113.6d"]
 hash = "3f92493516d6"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs",
+  "crates/engine/src/total.rs::changes_for",
+]
+tests = [
+  "crates/cards/tests/rules/totals.rs::less_for_each_card",
+]
 
 ["113.6e"]
 hash = "7bd7e0b478ce"

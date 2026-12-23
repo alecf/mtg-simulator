@@ -125,6 +125,7 @@ tests = [
   "crates/cards/tests/rules/mana.rs::food_chain",
   "crates/cards/tests/rules/spells.rs::last_known_information",
   "crates/cards/tests/rules/tokens.rs::tokens_of_variable_size",
+  "crates/cards/tests/rules/totals.rs::terror_of_the_peaks",
   "crates/cards/tests/rules/triggers.rs::gaining_life",
 ]
 

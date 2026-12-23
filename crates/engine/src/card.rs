@@ -63,10 +63,71 @@ pub enum Ability {
         #[serde(default)]
         only_if: Option<Condition>,
     },
+    /// "[Those] cost {1} less to cast." [CR 601.2f]
+    CostChange(Arc<CostChange>),
     Activated(Arc<Activated>),
     Triggered(Arc<Triggered>),
     /// An ability named by a word. [CR 702.1]
     Keyword(Keyword),
+}
+
+/// "[If only_if,] [of] cost [by] [for each of `times`]." [CR 118.7, 601.2f]
+#[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CostChange {
+    pub of: Priced,
+    pub by: Adjust,
+    #[serde(default = "value_one")]
+    pub times: Value,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub only_if: Option<Condition>,
+}
+
+/// What something changes the cost of.
+#[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+pub enum Priced {
+    /// "This spell". [CR 113.6d]
+    This,
+    /// "[what] spells [cast_by] casts", or anybody. Targets are asked about with
+    /// `Filter::Targets`.
+    Spells {
+        #[serde(default)]
+        cast_by: Option<Ref>,
+        #[serde(default)]
+        what: Vec<Filter>,
+    },
+    /// "Activated abilities of [of] that [activated_by] activates", of anything if `of`
+    /// is empty.
+    Abilities {
+        #[serde(default)]
+        activated_by: Option<Ref>,
+        #[serde(default)]
+        of: Vec<Filter>,
+        /// False if it says "unless they're mana abilities".
+        #[serde(default = "yes")]
+        mana: bool,
+    },
+}
+fn yes() -> bool {
+    true
+}
+
+#[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+pub enum Adjust {
+    /// "Cost {1} more", or "cost an additional ...".
+    More(Vec<Cost>),
+    /// "Cost {1} less". [CR 118.7a, 118.7b, 118.7c, 118.7d]
+    Less {
+        mana: ManaCost,
+        /// "This effect reduces only the amount of colored mana you pay."
+        #[serde(default)]
+        colored_only: bool,
+        /// "This effect can't reduce the mana in that cost to less than one mana."
+        #[serde(default)]
+        leaves_one: bool,
+    },
+    /// "Each spell that would cost less than N mana to cast costs N mana to cast."
+    AtLeast(u32),
 }
 
 /// Keyword abilities that change what the rules themselves do. Having one twice
@@ -168,7 +229,7 @@ impl Target {
 pub struct Activated {
     pub cost: Vec<Cost>,
     pub body: Arc<Body>,
-    /// "Activate only as a sorcery." [CR 602.5d]
+    /// "Activate only as a sorcery." [CR 602.1b, 602.5d]
     #[serde(default)]
     pub sorcery_speed: bool,
     /// "Activate only once each turn" and the like. [CR 602.5b]
@@ -702,6 +763,8 @@ pub enum Value {
     Stored(Slot),
     /// How many times an optional cost was paid for this. [CR 118.8b]
     TimesPaid(Slot),
+    /// How many targets this spell has, as chosen.
+    Targets,
     /// How many colors it is, added up. [CR 105.2]
     ColorCount(Ref),
     /// How much of this mana was spent to cast this. [CR 601.2h]
@@ -756,6 +819,8 @@ pub enum Filter {
     Opponent,
     /// "Any target": a creature, player, planeswalker, or battle. [CR 115.4]
     AnyTarget,
+    /// A player who has cast that many spells this turn.
+    SpellsCast(Cmp, i32),
     In(Zone),
     Type(CardType),
     Supertype(Supertype),

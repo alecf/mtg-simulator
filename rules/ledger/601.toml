@@ -2,7 +2,8 @@
 
 ["601.1"]
 hash = "7056f83b4685"
-status = "todo"
+status = "definitional"
+note = "About older wordings; Oracle texts say \"cast\"."
 
 ["601.1a"]
 hash = "547606ed595c"
@@ -10,7 +11,10 @@ status = "todo"
 
 ["601.2"]
 hash = "746d1e372602"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::step_announce",
+]
 tests = [
   "crates/cards/tests/rules/abilities.rs::a_mana_ability_reversed",
   "crates/cards/tests/rules/casting.rs::an_unpaid_spell_is_taken_back",
@@ -20,7 +24,7 @@ tests = [
 
 ["601.2a"]
 hash = "465cda6dbfda"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/announce.rs::propose_object",
 ]
@@ -31,7 +35,7 @@ tests = [
 
 ["601.2b"]
 hash = "2a8fe533cb20"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/announce.rs",
   "crates/engine/src/announce.rs::step_announce",
@@ -51,7 +55,7 @@ tests = [
 
 ["601.2c"]
 hash = "2b2a2e2c4306"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/announce.rs::can_announce",
   "crates/engine/src/announce.rs::step_announce",
@@ -69,6 +73,8 @@ tests = [
   "crates/cards/tests/rules/spells.rs::exactly_six_different_targets",
   "crates/cards/tests/rules/spells.rs::no_target_no_spell",
   "crates/cards/tests/rules/spells.rs::one_of_two_targets_is_gone",
+  "crates/cards/tests/rules/totals.rs::cheaper_for_some_targets",
+  "crates/cards/tests/rules/totals.rs::more_for_each_target",
   "crates/cards/tests/rules/triggers.rs::a_trigger_with_a_target",
 ]
 examples = [
@@ -94,19 +100,41 @@ tests = [
 ["601.2e"]
 hash = "fd84adbc1004"
 status = "todo"
+note = "Needs effects that forbid casting."
 tests = [
   "crates/cards/tests/rules/spells.rs::no_target_no_spell",
 ]
 
 ["601.2f"]
 hash = "3f2ad311eb0e"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/announce.rs",
   "crates/engine/src/announce.rs::step_announce",
+  "crates/engine/src/announce.rs::step_pay",
+  "crates/engine/src/card.rs",
+  "crates/engine/src/decision.rs",
+  "crates/engine/src/total.rs",
+  "crates/engine/src/total.rs::increases",
+  "crates/engine/src/total.rs::least_mana",
+  "crates/engine/src/total.rs::order_matters",
+  "crates/engine/src/total.rs::reductions",
 ]
 tests = [
   "crates/cards/tests/rules/costs.rs::sacrificing_a_creature_to_cast",
+  "crates/cards/tests/rules/totals.rs::abilities_costing_less",
+  "crates/cards/tests/rules/totals.rs::an_alternative_cost_increased",
+  "crates/cards/tests/rules/totals.rs::at_least_three_mana",
+  "crates/cards/tests/rules/totals.rs::cheaper_after_two_spells",
+  "crates/cards/tests/rules/totals.rs::cheaper_for_some_targets",
+  "crates/cards/tests/rules/totals.rs::costing_life",
+  "crates/cards/tests/rules/totals.rs::costing_more",
+  "crates/cards/tests/rules/totals.rs::costing_more_colored_mana",
+  "crates/cards/tests/rules/totals.rs::less_colored_mana_only",
+  "crates/cards/tests/rules/totals.rs::less_for_each_card",
+  "crates/cards/tests/rules/totals.rs::more_for_each_target",
+  "crates/cards/tests/rules/totals.rs::the_total_is_locked_in",
+  "crates/engine/src/total.rs::the_order_of_reductions",
 ]
 
 ["601.2g"]
@@ -142,6 +170,8 @@ tests = [
   "crates/cards/tests/rules/costs.rs::sacrificing_a_creature_to_cast",
   "crates/cards/tests/rules/costs.rs::the_order_of_payments",
   "crates/cards/tests/rules/counters.rs::removing_a_counter_as_a_cost",
+  "crates/cards/tests/rules/totals.rs::costing_life",
+  "crates/cards/tests/rules/totals.rs::the_total_is_locked_in",
 ]
 examples = [
   { hash = "72ddd9dae2a6", tests = [] },
@@ -149,13 +179,14 @@ examples = [
 
 ["601.2i"]
 hash = "c37bc46ba9c4"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/announce.rs::step_announce",
   "crates/engine/src/card.rs::battlefield",
 ]
 tests = [
   "crates/cards/tests/rules/casting.rs::casting_a_creature",
+  "crates/cards/tests/rules/totals.rs::cheaper_after_two_spells",
   "crates/cards/tests/rules/triggers.rs::becoming_a_target",
   "crates/cards/tests/rules/triggers.rs::casting_a_spell",
 ]
@@ -207,11 +238,18 @@ examples = [
 
 ["601.5"]
 hash = "f267c1413d83"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::can_target",
+]
+tests = [
+  "crates/cards/tests/rules/totals.rs::cheaper_for_some_targets",
+]
 
 ["601.6"]
 hash = "c39c6e1cdf16"
 status = "todo"
+note = "Needs effects that forbid casting."
 
 ["601.6a"]
 hash = "5b62f063126b"
@@ -231,4 +269,10 @@ status = "todo"
 
 ["601.8"]
 hash = "9b9d3f4be0ee"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::step_pay",
+]
+tests = [
+  "crates/cards/tests/rules/totals.rs::too_late_to_cost_more",
+]

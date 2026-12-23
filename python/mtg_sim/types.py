@@ -148,6 +148,14 @@ class PayPart:
 
 
 @dataclass(frozen=True, slots=True)
+class ReduceCost:
+    """Apply this cost reduction next: the ability of `source` at that position."""
+
+    source: int
+    ability: int
+
+
+@dataclass(frozen=True, slots=True)
 class UndoMana:
     """Undo a mana ability of this object along with an illegal action."""
 
@@ -202,6 +210,7 @@ Choice = (
     | PaySymbolWithLife
     | CounterOn
     | PayPart
+    | ReduceCost
     | UndoMana
     | KeepMana
     | PutTrigger
@@ -246,6 +255,8 @@ def _choice(j: Json) -> Choice:
             return CounterOn(o, k)
         case {"PayPart": i}:
             return PayPart(i)
+        case {"Reduce": {"source": s, "ability": i}}:
+            return ReduceCost(s, i)
         case {"Undo": o}:
             return UndoMana(o)
         case {"Keep": o}:
@@ -354,6 +365,7 @@ Reason = Literal[
     "TriggerOrder",
     "LegendRule",
     "Amount",
+    "ReductionOrder",
     "PaymentOrder",
     "UndoMana",
     "PayCost",

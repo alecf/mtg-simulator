@@ -2,7 +2,7 @@
 
 ["118.1"]
 hash = "2866097d901f"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/card.rs::battlefield",
 ]
@@ -12,7 +12,13 @@ tests = [
 
 ["118.2"]
 hash = "89253260e2db"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::step_pay",
+]
+tests = [
+  "crates/cards/tests/rules/totals.rs::costing_less",
+]
 
 ["118.3"]
 hash = "cb075b38eabc"
@@ -31,6 +37,7 @@ tests = [
   "crates/cards/tests/rules/counters.rs::energy",
   "crates/cards/tests/rules/counters.rs::no_counter_to_remove",
   "crates/cards/tests/rules/counters.rs::removing_a_counter_as_a_cost",
+  "crates/cards/tests/rules/totals.rs::costing_life",
 ]
 
 ["118.3a"]
@@ -71,19 +78,27 @@ tests = [
 
 ["118.4"]
 hash = "0d984dc2a8c3"
-status = "todo"
+status = "definitional"
+note = "A cross-reference to 107.3."
 
 ["118.5"]
 hash = "aa7bdb5f846d"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::step_pay",
+]
 tests = [
   "crates/cards/tests/rules/costs.rs::a_cost_of_zero",
   "crates/cards/tests/rules/costs.rs::saving_after_choosing_to_pay_life",
+  "crates/cards/tests/rules/totals.rs::costing_less",
 ]
 
 ["118.5a"]
 hash = "f9a631a5ac33"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::step_pay",
+]
 tests = [
   "crates/cards/tests/rules/costs.rs::a_cost_of_zero",
 ]
@@ -102,35 +117,76 @@ status = "todo"
 
 ["118.7"]
 hash = "d5406e0ecd93"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::step_pay",
+  "crates/engine/src/card.rs",
+  "crates/engine/src/total.rs::reductions",
+]
+tests = [
+  "crates/cards/tests/rules/totals.rs::abilities_costing_more",
+  "crates/cards/tests/rules/totals.rs::cheaper_after_two_spells",
+  "crates/cards/tests/rules/totals.rs::costing_less",
+  "crates/cards/tests/rules/totals.rs::costing_more",
+  "crates/cards/tests/rules/totals.rs::less_colored_mana_only",
+]
 
 ["118.7a"]
 hash = "16b322a71f1a"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::yes",
+]
+tests = [
+  "crates/cards/tests/rules/totals.rs::costing_less",
+  "crates/cards/tests/rules/totals.rs::paying_less_than_x",
+  "crates/engine/src/announce.rs::reducing_a_cost",
+]
 
 ["118.7b"]
 hash = "80f4013c88c7"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::yes",
+]
+tests = [
+  "crates/engine/src/announce.rs::reducing_a_cost",
+]
 
 ["118.7c"]
 hash = "d6fd47eb2286"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::yes",
+]
+tests = [
+  "crates/engine/src/announce.rs::reducing_a_cost",
+]
 
 ["118.7d"]
 hash = "f86e875333de"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::yes",
+]
+tests = [
+  "crates/engine/src/announce.rs::reducing_a_cost",
+]
 
 ["118.7e"]
 hash = "1da6912a40ae"
 status = "todo"
+note = "No effect reduces by hybrid mana until offering (702.48)."
 
 ["118.7f"]
 hash = "dc87030b7d45"
 status = "todo"
+note = "No effect reduces by Phyrexian mana until offering (702.48)."
 
 ["118.7g"]
 hash = "9bed436b3bb5"
 status = "todo"
+note = "No effect reduces by snow mana until offering (702.48)."
 
 ["118.8"]
 hash = "ce12fadcb6af"
@@ -178,9 +234,13 @@ status = "todo"
 
 ["118.8d"]
 hash = "c2e1cdb5cae4"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::casting_costs",
+]
 tests = [
   "crates/cards/tests/rules/costs.rs::sacrificing_a_creature_to_cast",
+  "crates/cards/tests/rules/totals.rs::costing_more",
 ]
 
 ["118.9"]
@@ -196,6 +256,7 @@ tests = [
   "crates/cards/tests/rules/costs.rs::an_alternative_cost",
   "crates/cards/tests/rules/costs.rs::exiling_a_blue_card",
   "crates/cards/tests/rules/mana.rs::casting_a_spell_with_x_for_free",
+  "crates/cards/tests/rules/totals.rs::a_free_spell_costing_more",
 ]
 
 ["118.9a"]
@@ -222,22 +283,32 @@ tests = [
 
 ["118.9c"]
 hash = "8172f1cdbcde"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::casting_costs",
+]
 tests = [
   "crates/cards/tests/rules/costs.rs::an_alternative_cost",
 ]
 
 ["118.9d"]
 hash = "a1a6d593a332"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/announce.rs::additional_costs",
   "crates/engine/src/announce.rs::could_cast_free",
 ]
+tests = [
+  "crates/cards/tests/rules/totals.rs::a_free_spell_costing_more",
+  "crates/cards/tests/rules/totals.rs::an_alternative_cost_increased",
+]
 
 ["118.10"]
 hash = "33785d4af41e"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::step_pay",
+]
 tests = [
   "crates/cards/tests/rules/costs.rs::one_payment_one_ability",
 ]
@@ -251,7 +322,7 @@ examples = [
 
 ["118.12"]
 hash = "6a0f0858b0e2"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/decision.rs",
   "crates/engine/src/resolve.rs::carry_out",
@@ -268,7 +339,10 @@ examples = [
 
 ["118.12a"]
 hash = "25f4a65f5b88"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/resolve.rs::carry_out",
+]
 tests = [
   "crates/cards/tests/rules/spells.rs::counter_unless_they_pay",
   "crates/cards/tests/rules/spells.rs::counter_unless_they_pay_x",

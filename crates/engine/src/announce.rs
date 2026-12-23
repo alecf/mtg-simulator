@@ -2,13 +2,14 @@
 //! (CR 601.2, 602.2, 603.3c–d, 118, 605.3).
 
 use crate::{
-    card::{Ability, Activated, Body, Cost, Effect, Filter, Pick, Target, Value},
+    card::{Ability, Activated, Adjust, Body, Cost, Effect, Filter, Pick, Target, Value},
     decision::{Choice, Kind, Reason},
     eval::{Paying, Producers, Scope},
     event::{Event, Move, MoveCause, simple_move},
     frame::Frame,
     resolve::{Run, put_counters},
     state::*,
+    total::{Changer, Reduction, cheapest, order_matters, pad},
     types::{
         CardType, Color, CounterKind, ENERGY, Entity, LOYALTY, ManaCost, ManaSymbol, ManaType,
         ObjId, PlayerId,
@@ -90,6 +91,8 @@ pub struct Pay {
     /// The parts any mana can pay come last.
     mana: Vec<Need>,
     others: Vec<Cost>,
+    /// No less mana than this. [CR 601.2f]
+    least: usize,
     receipt: Receipt,
     stage: PayStage,
 }
@@ -98,6 +101,8 @@ pub struct Pay {
 enum PayStage {
     /// [CR 118.13b]
     Symbols,
+    /// Reductions still to be applied. [CR 601.2f]
+    Reduce(Vec<Reduction>),
     /// Mana abilities may be activated. [CR 601.2g]
     Window,
     /// Parts still to pay: 0 is the mana, and n the nth other cost.
@@ -127,12 +132,8 @@ pub(crate) struct Means {
     /// Mana abilities that can be activated. [CR 605.3a]
     pub abilities: Vec<Choice>,
     sources: Sources,
-}
-
-impl Means {
-    fn none() -> Self {
-        Means { abilities: vec![], sources: Sources::Exact(vec![]) }
-    }
+    /// What changes costs.
+    changers: Vec<Changer>,
 }
 
 /// A mana ability someone could use.
@@ -148,7 +149,7 @@ struct Maker<'a> {
 
 /// What one mana of a cost has to be. [CR 107.4]
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Debug, Serialize, Deserialize)]
-enum Need {
+pub(crate) enum Need {
     Type(ManaType),
     Snow,
     Any,
@@ -194,7 +195,8 @@ impl Game {
     }
 
     /// The ways to pay for casting a card from what is printed on it: its mana cost
-    /// if it has one, and alternative costs. [CR 118.6, 118.9]
+    /// if it has one, and alternative costs. The mana cost itself stays as it is.
+    /// [CR 118.6, 118.8d, 118.9, 118.9c]
     fn casting_costs(&self, card: ObjId, scope: &Scope) -> Vec<(Choice, Vec<Cost>)> {
         let c = self.chars(card);
         let normal = c.mana_cost.clone().map(|m| (Choice::NormalCost, vec![Cost::Mana(m)]));
@@ -248,7 +250,8 @@ impl Game {
         let mut out = vec![];
         for obj in self.usable_by(p) {
             for (i, a) in self.chars(obj).activated() {
-                let scope = Scope::new(obj, p).paying(Paying::Activate);
+                let scope =
+                    Scope::new(obj, p).paying(Paying::Activate { mana: a.is_mana_ability() });
                 if !a.is_mana_ability()
                     && (sorcery_time || !a.sorcery_speed)
                     && (!a.is_loyalty() || sorcery_time && self.times_used(obj, ANY_LOYALTY) == 0)
@@ -290,6 +293,7 @@ impl Game {
     /// Whether these can be chosen, after the ones already in the scope.
     fn can_target(&self, specs: &[Target], s: &Scope, not: Option<ObjId>) -> bool {
         let Some((t, rest)) = specs.split_first() else { return true };
+        // Whether a choice leaves enough for later ones. [CR 601.5]
         let from = self.legal_targets(t, s, not);
         let min = self.count(&t.min, s);
         if min > from.len() {
@@ -358,11 +362,12 @@ impl Game {
         }
     }
 
+    /// The steps in order. [CR 601.2, 602.1a, 602.2b]
     pub(crate) fn step_announce(&mut self, mut f: Box<Announce>) {
         let Some(obj) = f.obj else { return self.propose_object(f) };
         let paying = match f.what {
             What::Cast { .. } => Paying::Cast,
-            What::Activate { .. } => Paying::Activate,
+            What::Activate { .. } => Paying::Activate { mana: false },
             What::Trigger(_) => Paying::Else,
         };
         let scope = self.stack_scope(obj, &f.announced).paying(paying);
@@ -614,23 +619,25 @@ impl Game {
 
     /// The highest X worth offering: more can't be paid for.
     fn x_limit(&self, p: PlayerId, cost: &[Cost], s: &Scope) -> u32 {
-        let fixed: u32 =
-            cost.iter().map(|c| if let Cost::Mana(m) = c { m.mana_value(0) } else { 0 }).sum();
-        let mana = match self.means(p).sources {
-            Sources::Exact(v) => self.usable(&v, s).len(),
-            Sources::AtMost(n) => n,
-        } as u32;
-        let symbols = |c: &Cost| match c {
-            Cost::Mana(m) => m.0.iter().filter(|s| **s == ManaSymbol::X).count() as u32,
-            _ => 0,
+        let means = self.means(p);
+        let with_x = |c: &Cost| matches!(c, Cost::Mana(m) if m.0.contains(&ManaSymbol::X));
+        let limit = match &means.sources {
+            _ if !cost.iter().any(with_x) => MANY,
+            // Reductions may take care of the rest.
+            Sources::Exact(v) => v.len().saturating_add(MANY),
+            Sources::AtMost(n) => n.saturating_add(MANY),
         };
-        let symbols: u32 = cost.iter().map(symbols).sum();
-        let limit = mana.saturating_sub(fixed).checked_div(symbols).unwrap_or(99);
-        let can = |x: &u32| {
-            let s = Scope { x: *x as i32, ..s.clone() };
-            cost.iter().all(|c| self.can_pay_one(p, c, &s))
+        // Paying for less is never harder.
+        let can = |x: usize| {
+            let s = Scope { x: x as i32, ..s.clone() };
+            self.could_pay_with(p, cost, &s, &means)
         };
-        (1..=limit).take_while(can).last().unwrap_or(0)
+        let (mut yes, mut no) = (0, limit.min(9999) + 1);
+        while yes + 1 < no {
+            let x = yes.midpoint(no);
+            *(if can(x) { &mut yes } else { &mut no }) = x;
+        }
+        yes as u32
     }
 
     /// Settle how to pay for symbols that can be paid in several ways, one at a
@@ -807,6 +814,7 @@ impl Game {
             cost: cost.to_vec(),
             mana: vec![],
             others: vec![],
+            least: 0,
             receipt: Receipt::default(),
             stage: PayStage::Symbols,
         })));
@@ -819,15 +827,45 @@ impl Game {
             // [CR 118.13b]
             PayStage::Symbols => {
                 if self.settle_symbols(player, &mut f.cost, &f.scope) {
+                    // From here on the total is fixed, whatever happens to the things
+                    // that change it. [CR 601.2f, 601.8, 602.4]
+                    let mut left = vec![];
+                    if f.scope.paying != Paying::Else {
+                        let all = self.cost_changers();
+                        f.cost.extend(self.increases(&all, &f.scope, false));
+                        left = self.reductions(&all, &f.scope, false);
+                        f.least = self.least_mana(&all, &f.scope, false);
+                    }
                     (f.mana, f.others) = split_cost(&f.cost, f.scope.x as usize);
-                    f.stage = PayStage::Window;
+                    f.stage = PayStage::Reduce(left);
                 }
                 self.frames.push(Frame::Pay(f));
             }
+            // [CR 601.2f, 118.7]
+            PayStage::Reduce(left) => {
+                if order_matters(&f.mana, left) {
+                    let Some(i) = self.take_choice() else {
+                        let choice =
+                            |r: &Reduction| Choice::Reduce { source: r.source, ability: r.ability };
+                        let options = left.iter().map(choice).collect();
+                        self.frames.push(Frame::Pay(f));
+                        let kind = Kind::Choose { options, reverses: None };
+                        return self.ask(player, Reason::ReductionOrder, kind);
+                    };
+                    left.remove(i).apply(&mut f.mana);
+                    return self.frames.push(Frame::Pay(f));
+                }
+                cheapest(&mut f.mana, std::mem::take(left));
+                pad(&mut f.mana, f.least);
+                f.stage = PayStage::Window;
+                self.frames.push(Frame::Pay(f));
+            }
+            // [CR 118.2]
             PayStage::Window => {
                 let payable = |g: &Game| g.can_pay_others(player, &f.others, &f.scope);
                 if f.mana.is_empty() {
-                    // Nothing to activate mana abilities for.
+                    // Nothing to activate mana abilities for. A cost of {0} is paid by
+                    // having chosen to cast or activate. [CR 118.5, 118.5a]
                     if payable(self) {
                         f.stage = f.all_parts();
                         self.frames.push(Frame::Pay(f));
@@ -857,7 +895,7 @@ impl Game {
                     Some(_) => {} // Not paid.
                 }
             }
-            // [CR 601.2h]
+            // Each part is an action of its own, for this only. [CR 118.10, 601.2h]
             PayStage::Parts(left) => {
                 let mut left = std::mem::take(left);
                 if left.is_empty() {
@@ -1097,8 +1135,14 @@ impl Game {
     /// Whether the player could pay with what they have and the mana they can make.
     /// Used to decide what to offer, so it must never wrongly say no.
     pub(crate) fn could_pay(&self, p: PlayerId, cost: &[Cost], s: &Scope) -> bool {
-        let needs_mana = cost.iter().any(|c| matches!(c, Cost::Mana(_)));
-        self.could_pay_with(p, cost, s, &if needs_mana { self.means(p) } else { Means::none() })
+        let changers = self.cost_changers();
+        let free = changers.is_empty() && !cost.iter().any(|c| matches!(c, Cost::Mana(_)));
+        let means = if free && s.paying != Paying::Cast {
+            Means { abilities: vec![], sources: Sources::Exact(vec![]), changers }
+        } else {
+            self.means(p)
+        };
+        self.could_pay_with(p, cost, s, &means)
     }
     fn could_pay_with(&self, p: PlayerId, cost: &[Cost], s: &Scope, means: &Means) -> bool {
         // Try every way to pay for symbols that have several.
@@ -1113,7 +1157,7 @@ impl Game {
                 self.could_pay_with(p, &cost, s, means)
             });
         }
-        let (mana, others) = split_cost(cost, 0);
+        let (mana, others) = self.total_cost(cost, &means.changers, s);
         self.can_pay_others(p, &others, s)
             && (mana.is_empty()
                 || match &means.sources {
@@ -1146,6 +1190,8 @@ impl Game {
             .map(|(_, a)| a.body.mana_added().unwrap_or(MANY))
             .fold(0, usize::saturating_add);
         let mut makers = vec![];
+        let changers = self.cost_changers();
+        let cheaper = changers.iter().any(|(_, _, c)| matches!(c.by, Adjust::Less { .. }));
         let mut known = Producers::new();
         for obj in self.usable_by(p) {
             for (i, a) in self.chars(obj).activated() {
@@ -1153,7 +1199,8 @@ impl Game {
                 // Not again before it has resolved. [CR 605.3c]
                 let busy =
                     |f: &Frame| matches!(f, Frame::ManaAbility(m) if (m.obj, m.ability) == this);
-                let scope = Scope::new(obj, p).paying(Paying::Activate);
+                let scope =
+                    Scope::new(obj, p).paying(Paying::Activate { mana: a.is_mana_ability() });
                 // Everything but the mana has to be payable already.
                 let rest = |c: &Cost| self.can_pay_one(p, c, &scope);
                 if a.is_mana_ability()
@@ -1168,7 +1215,7 @@ impl Game {
                         exact: (extra == 0 && a.cost == [Cost::Tap])
                             .then(|| self.mana_made(obj, p, a, &mut known))
                             .flatten(),
-                        most: most_made(a, extra),
+                        most: most_made(a, extra, cheaper),
                     });
                 }
             }
@@ -1182,6 +1229,7 @@ impl Game {
             let means = Means {
                 abilities: these.clone().map(choice).collect(),
                 sources: self.sources(p, these),
+                changers: changers.clone(),
             };
             let mut more = false;
             for (m, found) in makers.iter().zip(&mut found).filter(|(_, f)| !**f) {
@@ -1268,12 +1316,12 @@ impl Game {
 
     // [CR 605.3b, 405.6c]
     pub(crate) fn step_mana_ability(&mut self, mut f: ManaAbility) {
-        let scope = Scope::new(f.obj, f.player).paying(Paying::Activate);
+        let scope = Scope::new(f.obj, f.player).paying(Paying::Activate { mana: true });
         // The ability exists independently of its source. [CR 113.7a]
         let a = self.activated(f.obj, f.ability as usize).clone();
         if !f.paying {
             f.paying = true;
-            if a.cost.len() > 1 {
+            if a.cost.len() > 1 || !self.cost_changers().is_empty() {
                 f.before = Some(self.snapshot());
             }
             let player = f.player;
@@ -1303,16 +1351,17 @@ impl Pay {
 }
 
 /// The most mana an ability could add, after what it takes. `extra` more is made
-/// whenever something is tapped for mana.
-fn most_made(a: &Activated, extra: usize) -> usize {
+/// whenever something is tapped for mana. It might take less if it is `cheaper`.
+fn most_made(a: &Activated, extra: usize, cheaper: bool) -> usize {
     let (needs, _) = split_cost(&settled_cheaply(&a.cost), 0);
+    let needs = if cheaper { 0 } else { needs.len() };
     let taps = a.cost.contains(&Cost::Tap);
     let made = a.body.mana_added().unwrap_or(MANY);
     let made = made.saturating_add(if taps { extra } else { 0 });
     let goes = |c: &Cost| matches!(c, Cost::Sacrifice(p) if p.what == [Filter::This]);
     let times =
         if taps || a.cost.iter().any(goes) { 1 } else { a.per_turn.map_or(MANY, |n| n as usize) };
-    made.saturating_sub(needs.len()).saturating_mul(times)
+    made.saturating_sub(needs).saturating_mul(times)
 }
 
 fn take_counters(from: Entity, kind: &CounterKind, count: u32) -> Vec<Event> {
@@ -1420,7 +1469,7 @@ fn settled_cheaply(cost: &[Cost]) -> Vec<Cost> {
 }
 
 /// Separate the mana from the rest, with the most particular needs first.
-fn split_cost(cost: &[Cost], x: usize) -> (Vec<Need>, Vec<Cost>) {
+pub(crate) fn split_cost(cost: &[Cost], x: usize) -> (Vec<Need>, Vec<Cost>) {
     let (mut mana, mut others) = (vec![], vec![]);
     for c in cost {
         match c {
@@ -1430,6 +1479,20 @@ fn split_cost(cost: &[Cost], x: usize) -> (Vec<Need>, Vec<Cost>) {
     }
     mana.sort();
     (mana, others)
+}
+
+/// Take these symbols off, but leave at least that many mana. [CR 118.7a, 118.7b, 118.7c,
+/// 118.7d]
+pub(crate) fn reduce(mana: &mut Vec<Need>, by: &ManaCost, colored_only: bool, least: usize) {
+    for n in needs(by, 0) {
+        let same = mana.iter().position(|m| *m == n);
+        let generic = || mana.iter().position(|m| *m == Need::Any).filter(|_| !colored_only);
+        if let Some(i) = same.or_else(generic)
+            && mana.len() > least
+        {
+            mana.remove(i);
+        }
+    }
 }
 
 fn needs(cost: &ManaCost, x: usize) -> impl Iterator<Item = Need> + '_ {
@@ -1480,6 +1543,26 @@ fn covers(cost: &[Need], sources: &[Vec<Mana>]) -> bool {
 mod tests {
     use super::*;
     use ManaType::*;
+
+    // Colored mana that isn't asked for reduces the generic part instead.
+    // [CR 118.7a, 118.7b, 118.7c, 118.7d]
+    #[test]
+    fn reducing_a_cost() {
+        let cost = |s: &str| split_cost(&[Cost::Mana(s.parse().unwrap())], 0).0;
+        let after = |from: &str, by: &str, colored_only, least| {
+            let mut mana = cost(from);
+            reduce(&mut mana, &by.parse().unwrap(), colored_only, least);
+            mana
+        };
+        assert_eq!(after("{2}{U}{U}", "{3}", false, 0), cost("{U}{U}"));
+        assert_eq!(after("{3}{R}", "{U}", false, 0), cost("{2}{R}"));
+        assert_eq!(after("{3}{U}", "{U}{U}{U}", false, 0), cost("{1}"));
+        assert_eq!(after("{1}{U}", "{U}{U}{U}", false, 0), cost("{0}"));
+        assert_eq!(after("{2}{C}{G}", "{C}{C}", false, 0), cost("{1}{G}"));
+        assert_eq!(after("{1}{G}", "{C}{C}", false, 0), cost("{G}"));
+        assert_eq!(after("{3}{U}", "{U}{U}", true, 0), cost("{3}"));
+        assert_eq!(after("{3}", "{4}", false, 1), cost("{1}"));
+    }
 
     // [CR 107.4a, 107.4b, 107.4h]
     #[test]

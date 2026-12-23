@@ -353,6 +353,7 @@ impl Game {
                     self.objects.get_mut(o).used.clear();
                 }
                 self.turn.number += 1;
+                self.turn.cast.clear();
                 self.turn.active = *player;
                 let p = &mut self.players[player.index()];
                 p.turn_began = now;
@@ -507,7 +508,10 @@ impl Game {
                 }
             }
             Event::CombatEnds => self.turn.attackers.clear(),
-            Event::SpellCast { .. } => {}
+            Event::SpellCast { spell } => {
+                let by = self.obj(*spell).controller;
+                self.turn.cast.extend(by.map(|p| (p, *spell)));
+            }
         }
     }
 

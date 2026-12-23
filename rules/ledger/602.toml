@@ -2,7 +2,8 @@
 
 ["602.1"]
 hash = "53658e3c62fe"
-status = "todo"
+status = "definitional"
+note = "Describes how activated abilities are written: a cost and an effect (Activated in card.rs)."
 code = [
   "crates/engine/src/card.rs::one",
 ]
@@ -13,7 +14,10 @@ tests = [
 
 ["602.1a"]
 hash = "018933941e07"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::step_announce",
+]
 tests = [
   "crates/cards/tests/rules/abilities.rs::exiling_cards_from_the_graveyard",
 ]
@@ -23,19 +27,30 @@ examples = [
 
 ["602.1b"]
 hash = "cdf6f1e073e2"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::one",
+]
+tests = [
+  "crates/cards/tests/rules/abilities.rs::only_as_a_sorcery",
+]
 
 ["602.1c"]
 hash = "ba3f9e2da3d0"
-status = "todo"
+status = "definitional"
+note = "Only activated abilities are ever offered for activation; see 602.2."
 
 ["602.1d"]
 hash = "ff4845803f73"
-status = "todo"
+status = "definitional"
+note = "About older wordings; Oracle texts say \"activate\"."
 
 ["602.1e"]
 hash = "9240f0712623"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/totals.rs::abilities_costing_more",
+]
 
 ["602.2"]
 hash = "2a2b69a414ff"
@@ -64,7 +79,10 @@ tests = [
 
 ["602.2b"]
 hash = "c74546fdc240"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::step_announce",
+]
 tests = [
   "crates/cards/tests/rules/abilities.rs::a_mana_ability_inside_another",
   "crates/cards/tests/rules/abilities.rs::activating_an_ability",
@@ -72,6 +90,8 @@ tests = [
   "crates/cards/tests/rules/abilities.rs::paying_life",
   "crates/cards/tests/rules/counters.rs::removing_a_counter_as_a_cost",
   "crates/cards/tests/rules/mana.rs::food_chain",
+  "crates/cards/tests/rules/totals.rs::abilities_costing_less",
+  "crates/cards/tests/rules/totals.rs::abilities_costing_more",
   "crates/cards/tests/rules/triggers.rs::becoming_a_target",
 ]
 
@@ -90,17 +110,21 @@ status = "todo"
 ["602.4"]
 hash = "2f37bb996880"
 status = "todo"
+code = [
+  "crates/engine/src/announce.rs::step_pay",
+]
 
 ["602.5"]
 hash = "89c43fa42328"
 status = "todo"
+note = "Needs effects that forbid activating."
 code = [
   "crates/engine/src/announce.rs::activations",
 ]
 
 ["602.5a"]
 hash = "ee89d3417330"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/announce.rs::may_tap_or_untap",
 ]

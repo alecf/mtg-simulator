@@ -133,7 +133,7 @@ fn an_ability_with_x() {
     assert_eq!(s.life(B), 17);
 }
 
-// [CR 602.5d, 307.5]
+// [CR 602.1b, 602.5d, 307.5]
 #[test]
 fn only_as_a_sorcery() {
     let mut s = Scenario::new()

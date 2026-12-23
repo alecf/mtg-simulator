@@ -654,6 +654,7 @@ impl Game {
                 }
             }
             // [CR 118.12, 608.2g]
+            // "Unless" is written with `or_else`. [CR 118.12, 118.12a]
             Effect::MayPay { who, cost, then, or_else } => {
                 let p = self.ref_players(who, s).first().copied();
                 let able = p.filter(|p| self.could_pay(*p, cost, s));

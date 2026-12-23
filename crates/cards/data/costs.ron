@@ -1,0 +1,102 @@
+// Things that change what spells and abilities cost. CR 118.7, 601.2f.
+[
+    // ---- More ----
+    (name: "Thorn of Amethyst", mana_cost: "{2}", types: [Artifact], abilities: [
+        CostChange(of: Spells(what: [Not(Type(Creature))]), by: More([Mana("{1}")])),
+    ]),
+    (name: "Alabaster Leech", mana_cost: "{W}", types: [Creature], subtypes: ["Leech"],
+     power: 1, toughness: 3, abilities: [
+        CostChange(of: Spells(cast_by: You, what: [Color(White)]), by: More([Mana("{W}")])),
+    ]),
+    (name: "Suppression Field", mana_cost: "{1}{W}", types: [Enchantment], abilities: [
+        CostChange(of: Abilities(mana: false), by: More([Mana("{2}")])),
+    ]),
+    (name: "Trinisphere", mana_cost: "{3}", types: [Artifact], abilities: [
+        CostChange(of: Spells(), by: AtLeast(3), only_if: Is(This, [Untapped])),
+    ]),
+    (name: "Terror of the Peaks", mana_cost: "{3}{R}{R}", types: [Creature], subtypes: ["Dragon"],
+     power: 5, toughness: 4, abilities: [
+        Keyword(Flying),
+        CostChange(
+            of: Spells(cast_by: Opponents, what: [Targets([This])]),
+            by: More([Life(N(3))]),
+        ),
+        Triggered(
+            when: Moves(
+                what: [Other, Type(Creature), ControlledBy(You)],
+                to: Battlefield,
+            ),
+            body: (
+                targets: [(what: [AnyTarget])],
+                effects: [Damage(to: Target(0), amount: Power(TriggeringNow))],
+            ),
+        ),
+    ]),
+    (name: "Dragon's Prey", mana_cost: "{2}{B}", types: [Instant], abilities: [
+        CostChange(
+            of: This,
+            by: More([Mana("{2}")]),
+            only_if: Is(This, [Targets([Subtype("Dragon")])]),
+        ),
+        Spell(targets: [(what: [Type(Creature)])], effects: [Destroy(Target(0))]),
+    ]),
+    // Strive.
+    (name: "Nature's Panoply", mana_cost: "{G}", types: [Instant], abilities: [
+        CostChange(of: This, by: More([Mana("{2}{G}")]), times: Sum([Targets, N(-1)])),
+        Spell(
+            targets: [(what: [Type(Creature)], min: N(0), max: N(99))],
+            effects: [PutCounters(kind: "+1/+1", on: Target(0))],
+        ),
+    ]),
+
+    // ---- Less ----
+    (name: "Helm of Awakening", mana_cost: "{2}", types: [Artifact], abilities: [
+        CostChange(of: Spells(), by: Less(mana: "{1}")),
+    ]),
+    (name: "Goblin Electromancer", mana_cost: "{U}{R}", types: [Creature],
+     subtypes: ["Goblin", "Wizard"], power: 2, toughness: 2, abilities: [
+        CostChange(
+            of: Spells(cast_by: You, what: [OneOf([Type(Instant), Type(Sorcery)])]),
+            by: Less(mana: "{1}"),
+        ),
+    ]),
+    (name: "Edgewalker", mana_cost: "{1}{W}{B}", types: [Creature], subtypes: ["Human", "Cleric"],
+     power: 2, toughness: 2, abilities: [
+        CostChange(
+            of: Spells(cast_by: You, what: [Subtype("Cleric")]),
+            by: Less(mana: "{W}{B}", colored_only: true),
+        ),
+    ]),
+    (name: "Training Grounds", mana_cost: "{U}", types: [Enchantment], abilities: [
+        CostChange(
+            of: Abilities(of: [Type(Creature), ControlledBy(You)]),
+            by: Less(mana: "{2}", leaves_one: true),
+        ),
+    ]),
+    (name: "Cryptic Serpent", mana_cost: "{5}{U}{U}", types: [Creature], subtypes: ["Serpent"],
+     power: 6, toughness: 5, abilities: [
+        CostChange(
+            of: This,
+            by: Less(mana: "{1}"),
+            times: Count(All([
+                In(Graveyard), OwnedBy(You), OneOf([Type(Instant), Type(Sorcery)]),
+            ])),
+        ),
+    ]),
+    (name: "Luminous Rebuke", mana_cost: "{4}{W}", types: [Instant], abilities: [
+        CostChange(
+            of: This,
+            by: Less(mana: "{3}"),
+            only_if: Is(This, [Targets([Type(Creature), Tapped])]),
+        ),
+        Spell(targets: [(what: [Type(Creature)])], effects: [Destroy(Target(0))]),
+    ]),
+    (name: "Ertai's Scorn", mana_cost: "{1}{U}{U}", types: [Instant], abilities: [
+        CostChange(
+            of: This,
+            by: Less(mana: "{U}"),
+            only_if: Exists([Opponent, SpellsCast(Ge, 2)]),
+        ),
+        Spell(targets: [(what: [In(Stack), Spell])], effects: [Counter(Target(0))]),
+    ]),
+]

@@ -22,6 +22,7 @@ tests = [
   "crates/cards/tests/rules/casting.rs::an_unpaid_spell_is_taken_back",
   "crates/cards/tests/rules/costs.rs::backing_out",
   "crates/cards/tests/rules/interface.rs::reversal_in_a_sampled_game",
+  "crates/cards/tests/rules/totals.rs::cheaper_for_some_targets",
 ]
 
 ["734.2"]

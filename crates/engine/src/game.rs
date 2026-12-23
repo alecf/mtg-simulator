@@ -143,6 +143,7 @@ impl GameBuilder {
                 step: Step::Untap,
                 queue: VecDeque::new(),
                 attackers: vec![],
+                cast: vec![],
             },
             next_obj: 0,
             clock: recent,

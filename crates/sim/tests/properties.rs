@@ -205,6 +205,34 @@ const MANA: &[(usize, &str)] = &[
     (2, "Pili-Pala"),
 ];
 
+const COSTS: &[(usize, &str)] = &[
+    (4, "Plains"),
+    (6, "Island"),
+    (4, "Swamp"),
+    (5, "Mountain"),
+    (4, "Forest"),
+    (2, "Thorn of Amethyst"),
+    (2, "Alabaster Leech"),
+    (2, "Suppression Field"),
+    (1, "Trinisphere"),
+    (2, "Terror of the Peaks"),
+    (2, "Dragon's Prey"),
+    (2, "Nature's Panoply"),
+    (2, "Helm of Awakening"),
+    (2, "Goblin Electromancer"),
+    (3, "Edgewalker"),
+    (2, "Training Grounds"),
+    (2, "Cryptic Serpent"),
+    (2, "Luminous Rebuke"),
+    (2, "Ertai's Scorn"),
+    (2, "Fireblast"),
+    (2, "Fling"),
+    (1, "Omnispell Adept"),
+    (2, "Pili-Pala"),
+    (2, "Salvaged Manaworker"),
+    (2, "Prodigal Sorcerer"),
+];
+
 fn games(n: u64) -> u64 {
     if std::env::var("MTG_QUICK").is_ok() { n / 10 } else { n }
 }
@@ -255,7 +283,7 @@ fn games_with_unusual_mana_keep_every_promise() {
 #[test]
 fn every_card_with_an_ability_is_played() {
     let db = CardDb::fixtures();
-    let decks = [BLUE_RED, WHITE_BLACK_GREEN, COUNTERS, MANA];
+    let decks = [BLUE_RED, WHITE_BLACK_GREEN, COUNTERS, MANA, COSTS];
     let played = |name: &str| decks.iter().any(|d| d.iter().any(|(_, n)| *n == name));
     let missing: Vec<_> = db
         .iter()
@@ -263,6 +291,12 @@ fn every_card_with_an_ability_is_played() {
         .map(|c| c.name.to_string())
         .collect();
     assert!(missing.is_empty(), "{missing:?}");
+}
+
+#[test]
+fn games_with_changing_costs_keep_every_promise() {
+    check_many(&matchup(COSTS, COSTS), 11, games(60), 15, None).unwrap();
+    check_many(&matchup(COSTS, MANA), 12, games(30), 15, None).unwrap();
 }
 
 #[test]

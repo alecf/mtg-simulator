@@ -13,5 +13,6 @@ mod planeswalkers;
 mod setup;
 mod spells;
 mod tokens;
+mod totals;
 mod triggers;
 mod turns;

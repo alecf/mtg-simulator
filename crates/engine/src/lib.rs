@@ -24,6 +24,7 @@ pub mod rng;
 pub mod state;
 mod subtypes;
 pub mod token;
+mod total;
 mod trigger;
 pub mod types;
 pub mod view;

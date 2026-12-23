@@ -52,8 +52,8 @@ fn could_be(from: &[ObjId], colors_only: bool, known: &Producers) -> EnumSet<Man
 pub enum Paying {
     /// Casting the scope's source.
     Cast,
-    /// Activating an ability of it.
-    Activate,
+    /// Activating an ability of it, and whether that is a mana ability.
+    Activate { mana: bool },
     #[default]
     Else,
 }
@@ -168,6 +168,7 @@ impl Game {
         match v {
             Value::N(n) => *n,
             Value::X => s.x,
+            Value::Targets => self.object(s.source).map_or(0, |o| targets_of(o).count() as i32),
             Value::XOf(r) => objects(r, &|o| self.x_of(o)),
             Value::Half { of, up } => {
                 let n = self.value(of, s, it);
@@ -240,7 +241,8 @@ impl Game {
     /// Whether this is what mana from `source` is about. [CR 106.6]
     pub(crate) fn is_spent_on(&self, on: &Spending, m: &Mana, s: &Scope) -> bool {
         let filters = match (on, s.paying) {
-            (Spending::Cast(f), Paying::Cast) | (Spending::Activate(f), Paying::Activate) => f,
+            (Spending::Cast(f), Paying::Cast)
+            | (Spending::Activate(f), Paying::Activate { .. }) => f,
             _ => return false,
         };
         self.has_qualities(s.source.into(), filters, &Scope::new(m.source, s.you))
@@ -398,7 +400,9 @@ impl Game {
         // A player matches only filters that speak of players.
         fn about_players(f: &Filter) -> bool {
             match f {
-                Filter::Player | Filter::Opponent | Filter::AnyTarget => true,
+                Filter::Player | Filter::Opponent | Filter::AnyTarget | Filter::SpellsCast(..) => {
+                    true
+                }
                 Filter::OneOf(v) => v.iter().any(about_players),
                 _ => false,
             }
@@ -420,6 +424,7 @@ impl Game {
             Entity::Player(p) => {
                 return match f {
                     Filter::Player | Filter::AnyTarget => true,
+                    Filter::SpellsCast(cmp, n) => cmp.holds(self.spells_cast(p) as i32, *n),
                     // [CR 102.2]
                     Filter::Opponent => p != s.you,
                     _ => false,
@@ -434,7 +439,8 @@ impl Game {
             | Filter::Not(_)
             | Filter::Among(_)
             | Filter::Player
-            | Filter::Opponent => false,
+            | Filter::Opponent
+            | Filter::SpellsCast(..) => false,
             // [CR 115.4]
             Filter::AnyTarget => {
                 o.zone == Zone::Battlefield

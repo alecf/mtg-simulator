@@ -35,6 +35,9 @@ code = [
   "crates/engine/src/card.rs::any",
   "crates/engine/src/resolve.rs::carry_out",
 ]
+tests = [
+  "crates/cards/tests/rules/totals.rs::costing_life",
+]
 
 ["120.3"]
 hash = "e6f734fb603a"

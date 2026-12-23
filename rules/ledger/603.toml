@@ -358,6 +358,7 @@ status = "todo"
 hash = "7569473024de"
 status = "todo"
 tests = [
+  "crates/cards/tests/rules/totals.rs::terror_of_the_peaks",
   "crates/cards/tests/rules/triggers.rs::dying_together",
 ]
 
