@@ -78,6 +78,14 @@ pub enum Ability {
         #[serde(default)]
         only_if: Option<Condition>,
     },
+    /// "Morph [cost]", or if `mega`, "megamorph [cost]": you may cast this card face down
+    /// as a 2/2 creature for {3}, and turn it face up for its morph cost.
+    /// [CR 702.37a, 702.37b]
+    Morph {
+        cost: Vec<Cost>,
+        #[serde(default)]
+        mega: bool,
+    },
     /// "[Those] cost {1} less to cast." [CR 601.2f]
     CostChange(Arc<CostChange>),
     /// "[If only_if,] [something] can't [happen]." [CR 101.2, 614.17]
@@ -924,6 +932,10 @@ pub enum When {
         #[serde(default)]
         by: Vec<Filter>,
     },
+    /// "Whenever [what] is turned face up". [CR 708.8]
+    TurnedFaceUp {
+        what: Vec<Filter>,
+    },
     /// "Whenever [what] is tapped for mana". [CR 106.12a]
     TappedForMana {
         what: Vec<Filter>,
@@ -1228,6 +1240,10 @@ pub enum Effect {
         /// after this one. [CR 611.2e]
         #[serde(default)]
         being: Vec<Modify>,
+        /// They enter the battlefield face down, or are exiled face down.
+        /// [CR 406.3, 708.3]
+        #[serde(default)]
+        face_down: Option<PutFaceDown>,
         /// What an Aura enters the battlefield attached to. If that is missing or
         /// can't be enchanted, the Aura stays where it is. [CR 303.4i]
         #[serde(default)]
@@ -1244,6 +1260,9 @@ pub enum Effect {
         #[serde(default)]
         until: Until,
     },
+    /// Turn permanents face down, or face up. [CR 708.2a, 708.8]
+    TurnFaceDown(Ref),
+    TurnFaceUp(Ref),
     /// "Creatures can't block this turn", "your opponents can't cast spells this turn",
     /// "you may play an additional land this turn": for that time, it is as though an
     /// ability of yours said so, about anything it applies to by then. [CR 611.2c, 613.11]
@@ -1748,6 +1767,19 @@ pub enum Condition {
     AnyOf(Vec<Condition>),
 }
 
+/// How something is put somewhere face down.
+#[derive(Clone, PartialEq, Eq, Hash, Debug, Default, Serialize, Deserialize)]
+pub struct PutFaceDown {
+    /// All characteristics it has on the battlefield, such as "it's a Forest land". A 2/2
+    /// creature if there are none. [CR 708.2, 708.2a]
+    #[serde(default)]
+    pub being: Vec<Modify>,
+    /// "Manifest": it can be turned face up for its mana cost if it is a creature card.
+    /// [CR 701.40a]
+    #[serde(default)]
+    pub manifest: bool,
+}
+
 /// A quality an object or player may have. A list means all of them.
 ///
 /// Objects are looked for on the battlefield unless `In` names another zone.
@@ -1791,6 +1823,12 @@ pub enum Filter {
     NoAbilities,
     Tapped,
     Untapped,
+    FaceDown,
+    /// "With a morph ability".
+    HasMorph,
+    /// The card itself is like this, whatever effects say and even if it is face down.
+    /// [CR 708.12]
+    Printed(Vec<Filter>),
     Attacking,
     /// Attacking one of these: "attacking you".
     AttackingWhom(Ref),

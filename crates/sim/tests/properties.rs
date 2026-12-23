@@ -1,8 +1,8 @@
 //! Random games with every promise checked, and statistics against exact values.
 
 use mtg_cards::CardDb;
-use mtg_engine::{state::*, types::PlayerId};
-use mtg_sim::{AgentKind, Matchup, check::check_many};
+use mtg_engine::{event::Event, state::*, types::PlayerId};
+use mtg_sim::{AgentKind, Matchup, check::check_many, run::play};
 use rayon::prelude::*;
 
 const BEARS: &[(usize, &str)] =
@@ -547,6 +547,36 @@ const TEXT: &[(usize, &str)] = &[
     (1, "Olivia Voldaren"),
     (1, "Tarmogoyf"),
 ];
+const FACE_DOWN: &[(usize, &str)] = &[
+    (8, "City of Brass"),
+    (8, "Forest"),
+    (8, "Plains"),
+    (4, "Swamp"),
+    (2, "Zoetic Cavern"),
+    (2, "Grinning Demon"),
+    (2, "Branchsnap Lorian"),
+    (1, "Wandering Ones"),
+    (2, "Exalted Angel"),
+    (2, "Warbreak Trumpeter"),
+    (2, "Master of the Veil"),
+    (1, "Lumithread Field"),
+    (2, "Dermoplasm"),
+    (2, "Ainok Survivalist"),
+    (2, "Salt Road Ambushers"),
+    (1, "Secret Plans"),
+    (1, "Dream Chisel"),
+    (2, "Break Open"),
+    (1, "Aven Soulgazer"),
+    (3, "Soul Summons"),
+    (2, "Reality Shift"),
+    (2, "Hauntwoods Shrieker"),
+    (1, "Yedora, Grave Gardener"),
+    (2, "Bane Alley Broker"),
+    (1, "Control Magic"),
+    (1, "Vizier of the Menagerie"),
+    (1, "Cytoshape"),
+    (1, "Mirrorweave"),
+];
 const COPIES: &[(usize, &str)] = &[
     (3, "Forest"),
     (3, "City of Brass"),
@@ -723,6 +753,7 @@ fn every_card_with_an_ability_is_played() {
         COPIES,
         FOR_A_TIME,
         TEXT,
+        FACE_DOWN,
     ];
     let played = |name: &str| decks.iter().any(|d| d.iter().any(|(_, n)| *n == name));
     let missing: Vec<_> = db
@@ -741,6 +772,30 @@ fn games_with_rules_for_a_time_keep_every_promise() {
 #[test]
 fn games_with_changing_texts_keep_every_promise() {
     check_many(&matchup(TEXT, TEXT), 29, games(60), 15, None).unwrap();
+}
+
+#[test]
+fn games_with_face_down_cards_keep_every_promise() {
+    let mut m = matchup(FACE_DOWN, FACE_DOWN);
+    check_many(&m, 30, games(60), 15, None).unwrap();
+    // They do come up.
+    m.config.record_log = true;
+    let (mut cast, mut up) = (0, 0);
+    for i in 0..20 {
+        let (mut game, mut agents) = m.game(30, i).unwrap();
+        play(&mut game, &mut agents);
+        for e in game.log() {
+            let LogEntry::Events(events) = e else { continue };
+            for e in events {
+                match e {
+                    Event::Move(m) if m.to == Zone::Stack && m.face_down.is_some() => cast += 1,
+                    Event::TurnFaceUp { .. } => up += 1,
+                    _ => {}
+                }
+            }
+        }
+    }
+    assert!(cast > 20 && up > 20, "{cast} cast, {up} turned face up");
 }
 
 #[test]

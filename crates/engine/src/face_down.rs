@@ -1,0 +1,141 @@
+//! Face-down spells and permanents (CR 708), and turning them over.
+
+use crate::{
+    announce::Means,
+    card::{Ability, Cost, Filter, PutFaceDown},
+    decision::Choice,
+    eval::Scope,
+    event::Event,
+    state::*,
+    types::{CardType, ManaCost, ObjId, PlayerId},
+    view::{AbilityId, Chars},
+};
+use std::sync::{Arc, LazyLock};
+
+/// What casting something face down costs. [CR 702.37a]
+pub(crate) static MORPH: LazyLock<ManaCost> = LazyLock::new(|| "{3}".parse().expect("valid"));
+
+/// How a card is face down while it is cast with a morph ability. [CR 702.37c]
+pub(crate) fn as_morph() -> FaceDown {
+    FaceDown { chars: Arc::new(Chars::face_down()), cast: true, manifested: false }
+}
+
+pub(crate) fn has_morph(c: &Chars) -> bool {
+    c.abilities.iter().any(|a| matches!(a, Ability::Morph { .. }))
+}
+
+impl Game {
+    /// This game if that card were face down where it is. Casting it that way is judged by
+    /// what it would be then. [CR 702.37c, 708.4]
+    pub(crate) fn with_face_down(&self, card: ObjId) -> Game {
+        let mut g = self.clone();
+        g.objects.get_mut(card).face_down = Some(as_morph());
+        g.apply_layers();
+        g
+    }
+    /// The cards `p`, who has priority, could cast face down. [CR 702.37a, 702.37c, 702.37d]
+    pub(crate) fn face_down_casts(&self, p: PlayerId) -> Vec<ObjId> {
+        let own = self.player(p);
+        let places = own.hand.iter().chain(&own.graveyard).chain(&self.exile);
+        let known = |o: &&ObjId| self.obj(**o).known_by.contains(p) && has_morph(self.chars(**o));
+        let castable = |card: &ObjId| {
+            let g = self.with_face_down(*card);
+            g.playable(p).contains(card)
+                && g.could_cast(p, *card, g.is_sorcery_time(p), &g.means(p), &g.cants_for(p))
+        };
+        let all = places.chain(own.library.last()).filter(known);
+        all.copied().filter(castable).collect()
+    }
+
+    /// What can be paid to turn this permanent face up, and whether that is a megamorph
+    /// cost: the morph costs it would have face up, and its mana cost if it is a manifested
+    /// creature card.
+    /// [CR 701.40b, 701.40c, 702.37e, 708.7]
+    pub(crate) fn ways_up(&self, obj: ObjId) -> Vec<(Vec<Cost>, bool)> {
+        let Some(f) = &self.obj(obj).face_down else { return vec![] };
+        let mut g = self.clone();
+        g.objects.get_mut(obj).face_down = None;
+        g.apply_layers();
+        let morphs = g.chars(obj).abilities.iter().filter_map(|a| match a {
+            Ability::Morph { cost, mega } => Some((cost.clone(), *mega)),
+            _ => None,
+        });
+        // That goes by the card, without any effects.
+        let card = self.printed(obj);
+        let printed =
+            card.mana_cost.clone().filter(|_| f.manifested && card.is(CardType::Creature));
+        morphs.chain(printed.map(|m| (vec![Cost::Mana(m)], false))).collect()
+    }
+    /// The special actions of `p` that turn something face up. [CR 116.2b]
+    pub(crate) fn turnable(&self, p: PlayerId, means: &Means) -> Vec<Choice> {
+        let mut out = vec![];
+        for &obj in &self.battlefield {
+            let o = self.obj(obj);
+            if o.face_down.is_none() || o.controller != Some(p) {
+                continue;
+            }
+            for (way, (cost, _)) in self.ways_up(obj).iter().enumerate() {
+                if self.could_pay_with(p, cost, &Scope::new(obj, p), means) {
+                    out.push(Choice::TurnFaceUp { obj, way });
+                }
+            }
+        }
+        out
+    }
+
+    /// Nothing happens to one that is face down already. [CR 708.2b]
+    pub(crate) fn can_turn_down(&self, obj: ObjId) -> bool {
+        let o = self.obj(obj);
+        o.departed.is_none() && o.zone == Zone::Battlefield && o.face_down.is_none()
+    }
+    /// What happens if an effect turns this face up. An instant or sorcery card is only
+    /// shown. [CR 701.40g]
+    pub(crate) fn turning_up(&self, obj: ObjId) -> Option<Event> {
+        let o = self.present(obj).filter(|o| o.zone == Zone::Battlefield)?;
+        o.face_down.as_ref()?;
+        Some(if self.printed(obj).types.is_permanent() {
+            Event::TurnFaceUp { obj, x: None }
+        } else {
+            Event::Reveal { cards: vec![obj], to: PlayerSet::ALL }
+        })
+    }
+
+    /// A card exiled face down has no characteristics. [CR 406.3a, 708.2, 708.2a]
+    pub(crate) fn put_face_down(&self, how: &PutFaceDown, to: Zone, s: &Scope) -> FaceDown {
+        let mut chars = match to {
+            Zone::Battlefield if how.being.is_empty() => Chars::face_down(),
+            _ => Chars::none(),
+        };
+        if to == Zone::Battlefield {
+            for m in &how.being {
+                chars.modify(&self.settle(m, s, s.source), AbilityId { at: 0, n: 0 });
+            }
+            chars.ids = None;
+        }
+        let manifested = how.manifest;
+        FaceDown { chars: Arc::new(chars), cast: false, manifested }
+    }
+
+    /// Whether the card is like this without any effects. [CR 708.12]
+    pub(crate) fn printed_like(&self, id: ObjId, like: &[Filter], s: &Scope) -> bool {
+        let mut g = self.clone();
+        let printed = self.own_chars(self.obj(id)).clone();
+        let o = g.objects.get_mut(id);
+        if let Some(d) = &mut o.departed {
+            d.chars = printed;
+        } else {
+            o.current = Some(printed);
+        }
+        g.has_qualities(id.into(), like, s)
+    }
+
+    /// At the end of the game, everything face down is shown. [CR 708.9]
+    pub(crate) fn show_face_down(&mut self) {
+        for id in [&self.battlefield[..], &self.stack].concat() {
+            let o = self.objects.get_mut(id);
+            if o.face_down.is_some() {
+                o.known_by = PlayerSet::ALL;
+            }
+        }
+    }
+}

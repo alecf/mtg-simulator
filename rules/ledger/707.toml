@@ -28,7 +28,7 @@ tests = [
 ]
 examples = [
   { hash = "991ead18b62a", tests = [] },
-  { hash = "b669c3cc7109", tests = [] },
+  { hash = "b669c3cc7109", tests = ["crates/cards/tests/rules/face_down.rs::a_copy_of_a_face_down_creature"] },
 ]
 
 ["707.2a"]
@@ -59,17 +59,19 @@ status = "todo"
 ["707.3"]
 hash = "63f448f007dd"
 status = "todo"
+note = "M7: flip cards (example 2); M5: entering as a copy (example 1). Face-down copies are done."
 code = [
   "crates/engine/src/layers.rs::copiable",
 ]
 tests = [
   "crates/cards/tests/rules/copies.rs::mirage_mirror",
+  "crates/cards/tests/rules/face_down.rs::a_face_down_demon_becomes_a_lorian",
 ]
 examples = [
   { hash = "9f842ae291e3", tests = [] },
   { hash = "e8a144a2d368", tests = [] },
-  { hash = "e4f0df3315eb", tests = [] },
-  { hash = "ae915174b2be", tests = [] },
+  { hash = "e4f0df3315eb", tests = ["crates/cards/tests/rules/face_down.rs::a_face_down_demon_becomes_a_lorian"] },
+  { hash = "ae915174b2be", tests = ["crates/cards/tests/rules/face_down.rs::a_face_down_demon_becomes_wandering_ones"] },
 ]
 
 ["707.4"]

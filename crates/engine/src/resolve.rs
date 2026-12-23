@@ -2,10 +2,10 @@
 //! (CR 608), whose state is data like everything else.
 
 use crate::{
-    announce::{What, ways},
+    announce::{What, uses_x, ways},
     card::{
-        Ability, After, Body, Change, Effect, Effects, Extra, InCombat, Keyword, Modify, Ref, Slot,
-        Under, Until, Value,
+        Ability, After, Body, Change, Cost, Effect, Effects, Extra, InCombat, Keyword, Modify, Ref,
+        Slot, Under, Until, Value,
     },
     decision::{Choice, Kind, Reason},
     eval::Scope,
@@ -61,7 +61,15 @@ enum Doing {
     Store(Option<Slot>),
     /// A special action is being paid for, which does this. [CR 116.1]
     /// If that fails, the game goes back to before it.
-    Special(Box<Event>, Option<Arc<Game>>),
+    Special(Vec<Event>, Option<Arc<Game>>),
+    /// The same before X has been chosen, if the cost has any, and before paying.
+    /// [CR 107.3a]
+    BeginSpecial {
+        player: PlayerId,
+        cost: Vec<Cost>,
+        does: Vec<Event>,
+        before: Option<Arc<Game>>,
+    },
     /// A payment was made or not. If it failed halfway, the game goes back to before it
     /// was begun, as if they had said no. [CR 118.3]
     Paying {
@@ -113,10 +121,6 @@ impl Run {
         let made = vec![];
         Run { obj: None, tapped: false, made, serial: None, scope, parts, blocks: vec![], doing }
     }
-    pub fn special(scope: Scope, does: Event, before: Arc<Game>) -> Self {
-        let doing = Doing::Special(Box::new(does), Some(before));
-        Run { doing, parts: vec![], ..Self::unstacked(scope, Arc::default()) }
-    }
     /// [CR 106.12]
     pub fn activated(self, serial: u64, tapped: bool) -> Self {
         Run { serial: Some(serial), tapped, ..self }
@@ -132,6 +136,21 @@ impl Run {
 }
 
 impl Game {
+    /// Take a special action that has a cost. If that can't be paid after all, the game
+    /// goes back to `before`. [CR 116.1]
+    pub(crate) fn special(
+        &mut self,
+        player: PlayerId,
+        cost: Vec<Cost>,
+        scope: Scope,
+        does: Vec<Event>,
+        before: Arc<Game>,
+    ) {
+        let doing = Doing::BeginSpecial { player, cost, does, before: Some(before) };
+        let run = Run { doing, parts: vec![], ..Run::unstacked(scope, Arc::default()) };
+        self.frames.push(Frame::Run(Box::new(run)));
+    }
+
     /// Start resolving the top object of the stack. [CR 608.1]
     pub(crate) fn begin_resolving(&mut self, obj: ObjId) {
         let o = self.obj(obj);
@@ -248,10 +267,30 @@ impl Game {
             }
             Doing::Special(does, before) => {
                 return match (self.paid.take(), before) {
-                    (Some(_), _) => self.propose(vec![*does]),
+                    (Some(_), _) => self.propose(does),
                     (None, Some(before)) => self.go_back_to(before),
                     (None, None) => {}
                 };
+            }
+            Doing::BeginSpecial { player, cost, mut does, before } => {
+                if cost.iter().any(uses_x) {
+                    let Some(x) = self.take_number() else {
+                        let max = self.x_limit(player, &cost, &f.scope);
+                        f.doing = Doing::BeginSpecial { player, cost, does, before };
+                        self.frames.push(Frame::Run(f));
+                        return self.ask(player, Reason::X, Kind::Number { min: 0, max });
+                    };
+                    f.scope.x = x as i32;
+                    for e in &mut does {
+                        if let Event::TurnFaceUp { x, .. } = e {
+                            *x = Some(f.scope.x);
+                        }
+                    }
+                }
+                let scope = f.scope.clone();
+                f.doing = Doing::Special(does, before);
+                self.frames.push(Frame::Run(f));
+                return self.pay(player, &cost, scope);
             }
             Doing::CountExcess(slot) => {
                 let all = self.committed.iter().map(|e| match e {
@@ -612,6 +651,7 @@ impl Game {
                 attached,
                 combat,
                 being,
+                face_down,
                 slot,
             } => {
                 let joins = self.joins(combat.as_ref(), s);
@@ -628,7 +668,12 @@ impl Game {
                     // An ability can't go anywhere. Neither can an instant or sorcery
                     // enter the battlefield. [CR 400.4a]
                     .filter(|o| !matches!(self.obj(*o).kind, ObjKind::Ability(_)))
-                    .filter(|o| *to != Zone::Battlefield || self.chars(*o).types.is_permanent())
+                    // Face down, it is something else. [CR 708.3]
+                    .filter(|o| {
+                        *to != Zone::Battlefield
+                            || face_down.is_some()
+                            || self.chars(*o).types.is_permanent()
+                    })
                     .map(|obj| {
                         // [CR 110.2a]
                         let controller = match under {
@@ -650,6 +695,7 @@ impl Game {
                             joins: joins.filter(|_| *to == Zone::Battlefield),
                             controller: (*to == Zone::Battlefield).then_some(controller),
                             by: Some(you),
+                            face_down: face_down.as_ref().map(|f| self.put_face_down(f, *to, s)),
                             shown: s.shown.contains(&obj),
                             ..Move::new(obj, *to, MoveCause::Effect)
                         })
@@ -662,6 +708,17 @@ impl Game {
                     return self.frames.push(Frame::Run(f));
                 }
                 f.doing = Doing::Store(slot.clone());
+                self.go_on(f, events);
+            }
+            Effect::TurnFaceDown(what) => {
+                let v = self.ref_objects(what, s).into_iter();
+                let events = v.filter(|o| self.can_turn_down(*o));
+                let events = events.map(|obj| Event::TurnFaceDown { obj }).collect();
+                self.go_on(f, events);
+            }
+            Effect::TurnFaceUp(what) => {
+                let v = self.ref_objects(what, s).into_iter();
+                let events = v.filter_map(|o| self.turning_up(o)).collect();
                 self.go_on(f, events);
             }
             // [CR 303.4j, 701.3a, 701.3b]
@@ -1347,7 +1404,11 @@ impl Game {
                         }
                         if let [card] = chosen[..] {
                             let timing = Timing::Normal;
-                            self.announce(p, What::Cast { card, free: true, timing }, Some(before));
+                            self.announce(
+                                p,
+                                What::Cast { card, free: true, face_down: false, timing },
+                                Some(before),
+                            );
                         }
                     }
                 }
@@ -1443,7 +1504,12 @@ impl Game {
                 run.doing = Doing::Searching(now);
                 self.frames.push(Frame::Run(run));
                 let before = self.snapshot();
-                let what = What::Cast { card: chosen[0], free: false, timing: Timing::Normal };
+                let what = What::Cast {
+                    card: chosen[0],
+                    free: false,
+                    face_down: false,
+                    timing: Timing::Normal,
+                };
                 self.announce(p, what, Some(before));
             }
         }

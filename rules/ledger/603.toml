@@ -232,6 +232,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/costs.rs::an_optional_cost",
+  "crates/cards/tests/rules/face_down.rs::salt_road_ambushers",
   "crates/cards/tests/rules/limits.rs::an_effect_says_someone_wins",
   "crates/cards/tests/rules/limits.rs::no_mana_was_spent",
   "crates/cards/tests/rules/triggers.rs::an_intervening_if",

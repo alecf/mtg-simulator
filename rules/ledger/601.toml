@@ -303,6 +303,9 @@ tests = [
 hash = "ee06597aed55"
 status = "todo"
 note = "M7: alternative sets of characteristics."
+tests = [
+  "crates/cards/tests/rules/face_down.rs::from_the_library",
+]
 examples = [
   { hash = "2d49d0af8d4d", tests = [] },
   { hash = "0c714270836a", tests = [] },

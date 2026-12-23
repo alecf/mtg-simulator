@@ -187,6 +187,7 @@ impl Predefined {
                 let put = Effect::Move {
                     combat: None,
                     being: vec![],
+                    face_down: None,
                     random: false,
                     attached: None,
                     what: Ref::Slot("it".into()),

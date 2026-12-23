@@ -79,11 +79,13 @@ code = [
   "crates/engine/src/announce.rs::uses_x",
   "crates/engine/src/card.rs::you",
   "crates/engine/src/decision.rs",
+  "crates/engine/src/resolve.rs",
 ]
 tests = [
   "crates/cards/tests/rules/abilities.rs::an_ability_with_x",
   "crates/cards/tests/rules/details.rs::paying_the_x_of_the_spell",
   "crates/cards/tests/rules/details.rs::when_you_do_remembers",
+  "crates/cards/tests/rules/face_down.rs::warbreak_trumpeter",
   "crates/cards/tests/rules/layers.rs::numbers_are_settled_on_resolution",
   "crates/cards/tests/rules/planeswalkers.rs::negative_costs",
   "crates/cards/tests/rules/spells.rs::choosing_x",

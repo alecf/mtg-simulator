@@ -58,6 +58,9 @@ pub struct ObjectView {
     pub owner: PlayerId,
     pub controller: Option<PlayerId>,
     pub chars: Arc<Chars>,
+    pub face_down: bool,
+    /// What it would be face up, if it is face down and the viewer may know. [CR 708.5]
+    pub face: Option<Arc<Chars>>,
     pub tapped: bool,
     /// What it is attached to. [CR 303.4b]
     pub attached: Option<Entity>,
@@ -98,6 +101,9 @@ impl Game {
                 owner: o.owner,
                 controller: o.controller,
                 chars: self.chars_arc(*id),
+                face_down: o.face_down.is_some(),
+                face: (o.face_down.is_some() && o.known_by.contains(viewer))
+                    .then(|| self.face_up_chars(o).clone()),
                 tapped: o.tapped,
                 attached: o.attached,
                 protector: o.protector,

@@ -6,6 +6,7 @@ status = "implemented"
 code = [
   "crates/engine/src/frame.rs::step_priority",
   "crates/engine/src/resolve.rs",
+  "crates/engine/src/resolve.rs::special",
 ]
 tests = [
   "crates/cards/tests/rules/battles.rs::circling_vultures",
@@ -30,8 +31,15 @@ tests = [
 
 ["116.2b"]
 hash = "406802420cb7"
-status = "todo"
-note = "M4: turning a creature face up."
+status = "implemented"
+code = [
+  "crates/engine/src/decision.rs",
+  "crates/engine/src/face_down.rs::turnable",
+  "crates/engine/src/frame.rs::step_priority",
+]
+tests = [
+  "crates/cards/tests/rules/face_down.rs::morph",
+]
 
 ["116.2c"]
 hash = "65437e6761a0"

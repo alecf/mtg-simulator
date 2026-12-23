@@ -109,7 +109,13 @@ tests = [
 
 ["613.2b"]
 hash = "2045d5da8a7a"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/state.rs::base_chars",
+]
+tests = [
+  "crates/cards/tests/rules/face_down.rs::a_copy_of_a_face_down_creature",
+]
 
 ["613.2c"]
 hash = "66404ba8231f"
@@ -313,7 +319,13 @@ tests = [
 
 ["613.7f"]
 hash = "d429f468988a"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::apply",
+]
+tests = [
+  "crates/cards/tests/rules/face_down.rs::a_new_timestamp",
+]
 
 ["613.7g"]
 hash = "e6ec5a901c68"

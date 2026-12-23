@@ -280,7 +280,7 @@ impl Game {
                 Except::KeepsColor => {
                     c.undefine(&Modify::Colors { colors: vec![], keep: false });
                     if let Some(id) = onto {
-                        c.colors = self.base_chars(self.obj(id)).colors;
+                        c.colors = self.face_up_chars(self.obj(id)).colors;
                     }
                 }
             }
@@ -805,7 +805,7 @@ impl Chars {
         self.abilities.iter().any(|a| matches!(a, Ability::Static(_) | Ability::Defines(_)))
     }
     /// Apply one part of an effect, with its numbers worked out.
-    fn modify(&mut self, m: &Modify, from: AbilityId) {
+    pub(crate) fn modify(&mut self, m: &Modify, from: AbilityId) {
         let n = |v: &Value| if let Value::N(n) = v { *n } else { unreachable!("worked out") };
         match m {
             Modify::Control(_) => unreachable!("isn't a characteristic"),

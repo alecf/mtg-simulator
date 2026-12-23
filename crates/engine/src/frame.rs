@@ -528,7 +528,14 @@ impl Game {
             Choice::Cast(card) => {
                 let s = Scope::new(card, player).paying(Paying::Cast);
                 let timing = self.casting_time(&s, self.is_sorcery_time(player));
-                Some(What::Cast { card, free: false, timing: timing.unwrap_or_default() })
+                let timing = timing.unwrap_or_default();
+                Some(What::Cast { card, free: false, face_down: false, timing })
+            }
+            Choice::CastFaceDown(card) => {
+                let g = self.with_face_down(card);
+                let s = Scope::new(card, player).paying(Paying::Cast);
+                let timing = g.casting_time(&s, g.is_sorcery_time(player)).unwrap_or_default();
+                Some(What::Cast { card, free: false, face_down: true, timing })
             }
             Choice::Activate { obj, ability } if !self.is_mana_ability(obj, ability) => {
                 let i = ability as usize;
@@ -540,7 +547,8 @@ impl Game {
             }
             _ => None,
         };
-        let special = matches!(chosen, Choice::Ignore { .. }).then(|| self.snapshot());
+        let special = matches!(chosen, Choice::Ignore { .. } | Choice::TurnFaceUp { .. })
+            .then(|| self.snapshot());
         let announce = what.map(|w| (w, self.snapshot()));
         // The same player gets priority again. [CR 117.3c]
         *self.frames.last_mut().unwrap() = Frame::Priority(Priority {
@@ -570,12 +578,25 @@ impl Game {
                 let (cost, scope) = (cost.clone(), Scope::new(obj, player));
                 let ability = self.chars(obj).ability_id(ability);
                 let event = Event::Ignore { player, obj, ability };
-                self.frames.push(Frame::Run(Box::new(Run::special(
-                    scope.clone(),
-                    event,
+                self.special(player, cost, scope, vec![event], special.expect("just made"));
+            }
+            // [CR 116.2b, 701.40b, 702.37e]
+            Choice::TurnFaceUp { obj, way } => {
+                let (cost, mega) = self.ways_up(obj).swap_remove(way);
+                let mut events = vec![Event::TurnFaceUp { obj, x: None }];
+                // As it is turned face up. [CR 702.37b, 708.11]
+                if mega {
+                    let kind = CounterKind::new("+1/+1");
+                    let on = obj.into();
+                    events.push(Event::PutCounters { on, kind, count: 1, by: player, had: 0 });
+                }
+                self.special(
+                    player,
+                    cost,
+                    Scope::new(obj, player),
+                    events,
                     special.expect("just made"),
-                ))));
-                self.pay(player, &cost, scope);
+                );
             }
             Choice::Activate { obj, ability } if announce.is_none() => {
                 self.frames.push(Frame::ManaAbility(self.mana_ability(player, obj, ability)));
@@ -660,7 +681,7 @@ impl Game {
 
     /// Whether a player with priority could cast a sorcery. [CR 307.1]
     // [CR 505.6a, 505.6b]
-    fn is_sorcery_time(&self, p: PlayerId) -> bool {
+    pub(crate) fn is_sorcery_time(&self, p: PlayerId) -> bool {
         self.turn.step.is_main() && self.turn.active == p && self.stack.is_empty()
     }
 
@@ -683,8 +704,10 @@ impl Game {
                 out.push(Choice::Cast(o));
             }
         }
+        out.extend(self.face_down_casts(p).into_iter().map(Choice::CastFaceDown));
         out.extend(self.activations(p, sorcery_time, &means, &cants));
         out.extend(self.ignorable(p));
+        out.extend(self.turnable(p, &means));
         let any_time = |o: &&ObjId| self.chars(**o).abilities.contains(&Ability::DiscardAnyTime);
         out.extend(self.player(p).hand.iter().filter(any_time).map(|o| Choice::Discard(*o)));
         out.extend(self.instant_mana(p, &means));

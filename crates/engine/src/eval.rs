@@ -3,7 +3,9 @@
 
 use crate::view::AbilityId;
 use crate::{
-    card::{Activated, Condition, Effect, Filter, Keyword, Palette, Ref, Slot, Spending, Value},
+    card::{
+        Ability, Activated, Condition, Effect, Filter, Keyword, Palette, Ref, Slot, Spending, Value,
+    },
     state::*,
     types::{
         CardType, CardTypes, Color, CounterKind, Counters, Entity, EnumSet, Flag, ManaSymbol,
@@ -629,6 +631,9 @@ impl Game {
             Filter::OwnedBy(r) => self.ref_players(r, s).contains(&o.owner),
             Filter::Tapped => o.tapped,
             Filter::Untapped => !o.tapped,
+            Filter::FaceDown => o.face_down.is_some(),
+            Filter::HasMorph => c.abilities.iter().any(|a| matches!(a, Ability::Morph { .. })),
+            Filter::Printed(like) => self.printed_like(id, like, s),
             Filter::Attacking => self.turn.attackers.iter().any(|a| a.obj == id),
             Filter::Blocking => self.turn.blockers.contains(&id),
             Filter::AttackingWhom(r) => {

@@ -8,6 +8,7 @@ use crate::{
     decision::{Choice, Kind, Reason},
     eval::{Paying, Producers, Scope},
     event::{Event, Move, MoveCause, simple_move},
+    face_down::{MORPH, as_morph},
     frame::Frame,
     limits::Timing,
     resolve::{Run, put_counters},
@@ -56,6 +57,8 @@ pub enum What {
         card: ObjId,
         /// "Without paying its mana cost". [CR 118.9]
         free: bool,
+        /// With its morph ability. [CR 702.37c]
+        face_down: bool,
         timing: Timing,
     },
     Activate {
@@ -218,6 +221,11 @@ impl Game {
     /// [CR 118.6, 118.8d, 118.9, 118.9c]
     // A card without a mana cost has only the alternatives. [CR 118.6, 118.6a]
     fn casting_costs(&self, card: ObjId, scope: &Scope) -> Vec<(Choice, Vec<Cost>)> {
+        // {3} rather than its mana cost, which is another alternative cost.
+        // [CR 118.9a, 702.37c]
+        if self.obj(card).face_down.is_some() {
+            return vec![(Choice::NormalCost, vec![Cost::Mana(MORPH.clone())])];
+        }
         let c = self.chars(card);
         let normal = c.mana_cost.clone().map(|m| (Choice::NormalCost, vec![Cost::Mana(m)]));
         let alternatives = c.abilities.iter().enumerate().filter_map(|(i, a)| match a {
@@ -781,9 +789,11 @@ impl Game {
                 became,
             };
             let event = match &f.what {
-                What::Cast { card, .. } => {
-                    Event::Move(Move::new(*card, Zone::Stack, MoveCause::Cast).controlled(f.player))
-                }
+                // Turned face down before it is put there. [CR 708.4]
+                What::Cast { card, face_down, .. } => Event::Move(Move {
+                    face_down: face_down.then(as_morph),
+                    ..Move::new(*card, Zone::Stack, MoveCause::Cast).controlled(f.player)
+                }),
                 What::Activate { source, which, ability } => {
                     let a = StackAbility {
                         triggered: false,
@@ -1302,7 +1312,13 @@ impl Game {
         };
         self.could_pay_with(p, cost, s, &means)
     }
-    fn could_pay_with(&self, p: PlayerId, cost: &[Cost], s: &Scope, means: &Means) -> bool {
+    pub(crate) fn could_pay_with(
+        &self,
+        p: PlayerId,
+        cost: &[Cost],
+        s: &Scope,
+        means: &Means,
+    ) -> bool {
         // Try every way to pay for symbols that have several.
         let open = cost.iter().enumerate().find_map(|(c, x)| match x {
             Cost::Mana(m) => m.0.iter().position(|s| !ways(*s).is_empty()).map(|i| (c, i, m.0[i])),
@@ -1606,7 +1622,7 @@ fn part(body: Arc<Body>) -> Part {
 }
 
 /// Whether X has to be chosen for it. [CR 107.3a]
-fn uses_x(c: &Cost) -> bool {
+pub(crate) fn uses_x(c: &Cost) -> bool {
     fn x(v: &Value) -> bool {
         match v {
             Value::X => true,

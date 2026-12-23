@@ -2,56 +2,177 @@
 
 ["708.1"]
 hash = "fe5f489f6624"
-status = "todo"
+status = "definitional"
+note = "Says only that there are such cards; the behavior is in 708.2 to 708.12."
+tests = [
+  "crates/cards/tests/rules/face_down.rs::morph",
+]
 
 ["708.2"]
 hash = "eb62233df909"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::holds",
+  "crates/engine/src/face_down.rs::put_face_down",
+  "crates/engine/src/game.rs",
+  "crates/engine/src/state.rs::base_chars",
+  "crates/engine/src/state.rs::new",
+]
+tests = [
+  "crates/cards/tests/rules/face_down.rs::a_copy_of_a_face_down_creature",
+  "crates/cards/tests/rules/face_down.rs::morph",
+  "crates/cards/tests/rules/face_down.rs::yedora",
+]
 
 ["708.2a"]
 hash = "09b025690ed3"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/card.rs::holds",
+  "crates/engine/src/event.rs",
+  "crates/engine/src/face_down.rs::put_face_down",
+  "crates/engine/src/view.rs::face_down",
+]
+tests = [
+  "crates/cards/tests/rules/face_down.rs::morph",
+  "crates/cards/tests/rules/face_down.rs::turning_down",
+]
 
 ["708.2b"]
 hash = "fcd778dc14c2"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/face_down.rs::can_turn_down",
+]
+tests = [
+  "crates/cards/tests/rules/face_down.rs::turning_down",
+]
 
 ["708.3"]
 hash = "e17560b6aab6"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/event.rs::simple_move",
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/face_down.rs::no_enters_abilities",
+]
 
 ["708.4"]
 hash = "77851770162e"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::propose_object",
+  "crates/engine/src/event.rs::move_object",
+  "crates/engine/src/event.rs::simple_move",
+  "crates/engine/src/face_down.rs::with_face_down",
+]
+tests = [
+  "crates/cards/tests/rules/face_down.rs::morph",
+  "crates/cards/tests/rules/face_down.rs::what_applies_to_a_face_down_spell",
+]
 
 ["708.5"]
 hash = "92d962d5612f"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::move_object",
+  "crates/engine/src/event.rs::refresh",
+  "crates/engine/src/observe.rs",
+]
+tests = [
+  "crates/cards/tests/rules/face_down.rs::aven_soulgazer",
+  "crates/cards/tests/rules/face_down.rs::who_may_look",
+]
 
 ["708.6"]
 hash = "71e5a1c15eb4"
-status = "todo"
+status = "not_applicable"
+note = "About telling physical cards apart; every object has an id that players see."
+code = [
+  "crates/engine/src/game.rs::sample",
+]
+tests = [
+  "crates/cards/tests/rules/face_down.rs::sampling",
+]
 
 ["708.7"]
 hash = "8742444a0864"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/face_down.rs::ways_up",
+]
+tests = [
+  "crates/cards/tests/rules/face_down.rs::morph",
+  "crates/cards/tests/rules/face_down.rs::yedora",
+]
 
 ["708.8"]
 hash = "df4c9f9821cd"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/event.rs",
+  "crates/engine/src/event.rs::apply",
+  "crates/engine/src/state.rs::face_up_chars",
+  "crates/engine/src/trigger.rs::causes",
+]
+tests = [
+  "crates/cards/tests/rules/face_down.rs::dermoplasm_and_break_open",
+  "crates/cards/tests/rules/face_down.rs::morph",
+  "crates/cards/tests/rules/face_down.rs::no_enters_abilities",
+  "crates/cards/tests/rules/face_down.rs::salt_road_ambushers",
+  "crates/cards/tests/rules/face_down.rs::turning_down",
+  "crates/cards/tests/rules/face_down.rs::what_stays",
+  "crates/cards/tests/rules/face_down.rs::zoetic_cavern",
+]
 
 ["708.9"]
 hash = "fdb4fc89649d"
 status = "todo"
+note = "M8: a player who leaves a multiplayer game (M7: components of merged permanents). The rest is done."
+code = [
+  "crates/engine/src/event.rs::move_object",
+  "crates/engine/src/face_down.rs::show_face_down",
+]
+tests = [
+  "crates/cards/tests/rules/face_down.rs::revealed_when_it_leaves",
+  "crates/cards/tests/rules/face_down.rs::who_may_look",
+]
 
 ["708.10"]
 hash = "e6d64667af1e"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/state.rs::base_chars",
+]
+tests = [
+  "crates/cards/tests/rules/face_down.rs::a_face_down_demon_becomes_a_lorian",
+  "crates/cards/tests/rules/face_down.rs::a_face_down_demon_becomes_wandering_ones",
+]
 
 ["708.11"]
 hash = "68950f5559b7"
 status = "todo"
+note = "M5: \"as this is turned face up\" abilities other than megamorph."
+code = [
+  "crates/engine/src/frame.rs::step_priority",
+]
+tests = [
+  "crates/cards/tests/rules/face_down.rs::megamorph",
+]
 
 ["708.12"]
 hash = "a83fcc4167e1"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::holds",
+  "crates/engine/src/face_down.rs::printed_like",
+]
+tests = [
+  "crates/cards/tests/rules/face_down.rs::hauntwoods_shrieker",
+]

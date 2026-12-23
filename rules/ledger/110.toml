@@ -26,6 +26,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/casting.rs::a_new_object_in_every_zone",
+  "crates/cards/tests/rules/face_down.rs::reality_shift",
   "crates/cards/tests/rules/libraries.rs::searching_an_opponents_library",
 ]
 
@@ -74,8 +75,13 @@ note = "M4: flipped, face-down, and phased statuses."
 
 ["110.5a"]
 hash = "5e862f8522fc"
-status = "todo"
-note = "M4: status and characteristics."
+status = "implemented"
+code = [
+  "crates/engine/src/state.rs::new",
+]
+tests = [
+  "crates/cards/tests/rules/face_down.rs::morph",
+]
 
 ["110.5b"]
 hash = "32aafc08b0d0"
@@ -92,11 +98,19 @@ tests = [
 hash = "71eba2e501f4"
 status = "todo"
 note = "M4: keeping a status."
+tests = [
+  "crates/cards/tests/rules/face_down.rs::what_stays",
+]
 examples = [
   { hash = "4611898295c6", tests = [] },
 ]
 
 ["110.5d"]
 hash = "1ffdecaceca7"
-status = "todo"
-note = "M4: status off the battlefield."
+status = "implemented"
+code = [
+  "crates/engine/src/state.rs::new",
+]
+tests = [
+  "crates/cards/tests/rules/face_down.rs::bane_alley_broker",
+]

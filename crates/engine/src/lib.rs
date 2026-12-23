@@ -16,6 +16,7 @@ mod combat;
 pub mod decision;
 pub mod eval;
 pub mod event;
+mod face_down;
 mod frame;
 mod game;
 pub mod layers;
@@ -34,5 +35,5 @@ pub mod types;
 pub mod view;
 pub mod words;
 
-pub use game::{GameBuilder, PlacedOn, Placement};
+pub use game::{GameBuilder, PlacedFaceDown, PlacedOn, Placement};
 pub use state::Game;

@@ -112,6 +112,13 @@ impl Chars {
         }
     }
 
+    /// Of something face down for which nothing else is listed: a 2/2 creature with no
+    /// text, no name, no subtypes, and no mana cost. [CR 708.2a]
+    pub fn face_down() -> Self {
+        let types = [CardType::Creature].into_iter().collect();
+        Chars { types, power: Some(2), toughness: Some(2), ..Self::none() }
+    }
+
     /// Of an emblem. [CR 114.3]
     pub fn emblem(abilities: Vec<Ability>) -> Self {
         Chars { abilities, ..Self::none() }

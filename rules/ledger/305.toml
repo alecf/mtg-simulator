@@ -79,6 +79,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/casting.rs::basic_lands_tap_for_mana",
+  "crates/cards/tests/rules/face_down.rs::yedora",
   "crates/cards/tests/rules/layers.rs::a_creature_becomes_a_forest",
   "crates/cards/tests/rules/text.rs::exchanging_with_a_land",
   "crates/cards/tests/rules/text.rs::magical_hack_on_a_land",

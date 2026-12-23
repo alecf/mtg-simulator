@@ -1215,31 +1215,88 @@ status = "todo"
 
 ["702.37a"]
 hash = "bed1ffb8b995"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs",
+  "crates/engine/src/face_down.rs",
+  "crates/engine/src/face_down.rs::face_down_casts",
+]
+tests = [
+  "crates/cards/tests/rules/face_down.rs::morph",
+  "crates/cards/tests/rules/face_down.rs::when_and_for_how_much",
+]
 
 ["702.37b"]
 hash = "4bab4718df2b"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs",
+  "crates/engine/src/frame.rs::step_priority",
+]
+tests = [
+  "crates/cards/tests/rules/face_down.rs::megamorph",
+]
 
 ["702.37c"]
 hash = "2d75975239b4"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs",
+  "crates/engine/src/announce.rs::casting_costs",
+  "crates/engine/src/decision.rs",
+  "crates/engine/src/face_down.rs::as_morph",
+  "crates/engine/src/face_down.rs::face_down_casts",
+  "crates/engine/src/face_down.rs::with_face_down",
+  "crates/engine/src/game.rs::sample",
+  "crates/engine/src/state.rs::new",
+]
+tests = [
+  "crates/cards/tests/rules/face_down.rs::from_the_library",
+  "crates/cards/tests/rules/face_down.rs::morph",
+  "crates/cards/tests/rules/face_down.rs::what_applies_to_a_face_down_spell",
+]
 
 ["702.37d"]
 hash = "0493ee580401"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/face_down.rs::face_down_casts",
+  "crates/engine/src/game.rs::sample",
+]
+tests = [
+  "crates/cards/tests/rules/face_down.rs::sampling",
+  "crates/cards/tests/rules/face_down.rs::when_and_for_how_much",
+]
 
 ["702.37e"]
 hash = "16496e943eb1"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/face_down.rs::ways_up",
+  "crates/engine/src/frame.rs::step_priority",
+]
+tests = [
+  "crates/cards/tests/rules/face_down.rs::a_face_down_demon_becomes_wandering_ones",
+  "crates/cards/tests/rules/face_down.rs::morph",
+  "crates/cards/tests/rules/face_down.rs::when_and_for_how_much",
+  "crates/cards/tests/rules/face_down.rs::without_a_morph_cost",
+]
 
 ["702.37f"]
 hash = "f6e7a7203147"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs",
+  "crates/engine/src/trigger.rs::notice_triggers",
+]
+tests = [
+  "crates/cards/tests/rules/face_down.rs::warbreak_trumpeter",
+]
 
 ["702.37g"]
 hash = "995896583122"
-status = "todo"
+status = "definitional"
+note = "A cross-reference to 708."
 
 ["702.38"]
 hash = "68ca5164ba06"

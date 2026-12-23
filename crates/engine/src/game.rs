@@ -4,10 +4,12 @@ use crate::{
     card::CardDef,
     decision::{Answer, Decision},
     event::Event,
+    face_down::has_morph,
     frame::{Frame, Setup},
     rng::Rng,
     state::*,
     types::{CardId, Counters, DEFENSE, Entity, LOYALTY, ObjId, PlayerId},
+    view::Chars,
 };
 use std::{collections::VecDeque, sync::Arc};
 
@@ -29,8 +31,17 @@ pub struct Placement {
     /// On the battlefield. A planeswalker or battle has its printed loyalty or defense
     /// unless this says otherwise.
     pub counters: Counters,
+    /// On the battlefield, as if cast face down, or manifested. [CR 708.2]
+    pub face_down: Option<PlacedFaceDown>,
     /// What an Aura on the battlefield is attached to. [CR 303.4]
     pub on: Option<PlacedOn>,
+}
+
+/// How something was put face down.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum PlacedFaceDown {
+    Cast,
+    Manifested,
 }
 
 /// What a placed Aura enchants.
@@ -51,6 +62,7 @@ impl Placement {
             sick: false,
             damage: 0,
             counters: Counters::new(),
+            face_down: None,
             on: None,
         }
     }
@@ -189,7 +201,7 @@ impl GameBuilder {
         let mut placed: Vec<ObjId> = vec![];
         let mut add = |g: &mut Game, p: Placement, placed: &[ObjId]| {
             let types = p.card.types;
-            if p.zone == Zone::Battlefield && !types.is_permanent() {
+            if p.zone == Zone::Battlefield && p.face_down.is_none() && !types.is_permanent() {
                 return Err(format!("{} can't be on the battlefield", p.card.name));
             }
             if matches!(p.zone, Zone::Stack | Zone::Command) {
@@ -215,6 +227,11 @@ impl GameBuilder {
                     Some(Entity::Object(*placed.get(i).ok_or("attached to something not placed")?))
                 }
             };
+            let face_down = p.face_down.filter(|_| on_battlefield).map(|how| FaceDown {
+                chars: Arc::new(Chars::face_down()),
+                cast: how == PlacedFaceDown::Cast,
+                manifested: how == PlacedFaceDown::Manifested,
+            });
             let since = if p.sick { recent } else { settled };
 
             g.objects.insert(Object {
@@ -224,10 +241,12 @@ impl GameBuilder {
                 damage: if on_battlefield { p.damage } else { 0 },
                 counters,
                 known_by: match p.zone {
+                    Zone::Battlefield if face_down.is_some() => PlayerSet::one(p.player),
                     Zone::Library => PlayerSet::NONE,
                     Zone::Hand => PlayerSet::one(p.player),
                     _ => PlayerSet::ALL,
                 },
+                face_down,
                 ..Object::new(id, ObjKind::Card(card), p.zone, p.player, since)
             });
             g.zone_mut(p.zone, p.player).push(id);
@@ -317,8 +336,8 @@ impl Game {
     }
 
     /// A possible true state of the game, as far as `viewer` can tell: cards whose
-    /// identity they don't know are exchanged at random, separately for each
-    /// owner, and future randomness is reseeded. Work in progress stays, but a
+    /// identity they don't know, face-down ones included, are exchanged at random,
+    /// separately for each owner, and future randomness is reseeded. Work in progress stays, but a
     /// question for someone else is withdrawn, since its options depend on what
     /// they hold; `run` asks it afresh.
     pub fn sample(&self, viewer: PlayerId, seed: u64) -> Game {
@@ -329,17 +348,28 @@ impl Game {
         let mut rng = Rng::new(seed, STREAM_GAME);
         for (i, p) in self.players.iter().enumerate() {
             let unknown = |id: &&ObjId| !self.obj(**id).known_by.contains(viewer);
-            let ids = p.library.iter().chain(&p.hand).filter(unknown);
-            let cards: Vec<CardId> = ids
-                .filter_map(|id| match self.obj(*id).kind {
-                    ObjKind::Card(c) => Some(c),
+            let owned = |id: &&ObjId| {
+                let o = self.obj(**id);
+                o.owner.index() == i && o.face_down.is_some()
+            };
+            let public = self.battlefield.iter().chain(&self.stack).chain(&self.exile);
+            let ids = public.filter(owned).chain(&p.library).chain(&p.hand).filter(unknown);
+            let mut cards: Vec<(CardId, bool)> = ids
+                .filter_map(|id| match self.obj(*id) {
+                    Object { kind: ObjKind::Card(c), face_down, .. } => {
+                        Some((*c, face_down.as_ref().is_some_and(|f| f.cast)))
+                    }
                     _ => None,
                 })
                 .collect();
-            let mut shuffled = cards.clone();
-            rng.shuffle(&mut shuffled);
-            for (to, from) in cards.into_iter().zip(shuffled) {
-                table[to.index()] = self.card(from).clone();
+            let mut rest: Vec<CardId> = cards.iter().map(|c| c.0).collect();
+            rng.shuffle(&mut rest);
+            // What was cast face down has a morph ability. [CR 702.37c, 702.37d, 708.6]
+            cards.sort_by_key(|(_, morph)| !morph);
+            for (to, morph) in cards {
+                let fits = |c: &CardId| !morph || has_morph(&self.card(*c).printed);
+                let from = rest.iter().position(fits).unwrap_or(0);
+                table[to.index()] = self.card(rest.remove(from)).clone();
             }
             g.shufflers[i] = Rng::new(rng.next_u64(), STREAM_SHUFFLE + i as u64);
         }

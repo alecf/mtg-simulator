@@ -71,6 +71,16 @@ pub enum Event {
         cards: Vec<ObjId>,
         to: PlayerSet,
     },
+    /// Something face down on the battlefield is turned face up. [CR 708.8]
+    TurnFaceUp {
+        obj: ObjId,
+        /// The value of X in the cost paid for that. [CR 702.37f]
+        x: Option<i32>,
+    },
+    /// It becomes a 2/2 creature with no other characteristics. [CR 708.2a]
+    TurnFaceDown {
+        obj: ObjId,
+    },
     /// Ignore the effect of a static ability this turn. [CR 116.2d]
     Ignore {
         player: PlayerId,
@@ -554,6 +564,9 @@ impl Game {
         self.committed = events;
         self.show_what_is_open();
         self.check_game_over();
+        if self.result.is_some() {
+            self.show_face_down();
+        }
     }
 
     /// Work out the characteristics of everything again, before anything sees what has
@@ -584,7 +597,9 @@ impl Game {
         }
         for (id, controller) in before {
             if self.obj(id).controller != controller {
-                self.objects.get_mut(id).controlled_since = self.clock;
+                let o = self.objects.get_mut(id);
+                o.controlled_since = self.clock;
+                o.known_by = o.controller.map_or(o.known_by, |p| o.known_by.and(p)); // [CR 708.5]
                 self.remove_from_combat(id); // [CR 506.4]
             }
         }
@@ -708,6 +723,18 @@ impl Game {
                 self.show(&all.collect::<Vec<_>>(), PlayerSet::one(*player));
             }
             Event::Draw { player } => self.players[player.index()].drawn += 1,
+            // Its own values and those it has copied are there again, and effects still
+            // apply. [CR 613.7f, 708.8]
+            Event::TurnFaceUp { obj, .. } => {
+                let o = self.objects.get_mut(*obj);
+                (o.face_down, o.known_by, o.timestamp) = (None, PlayerSet::ALL, now);
+            }
+            Event::TurnFaceDown { obj } => {
+                let chars = Arc::new(Chars { since: now, ..Chars::face_down() });
+                let o = self.objects.get_mut(*obj);
+                o.face_down = Some(FaceDown { chars, cast: false, manifested: false });
+                o.timestamp = now;
+            }
             Event::Ignore { player, obj, ability } => {
                 self.turn.ignored.push((*player, *obj, *ability));
             }
@@ -934,16 +961,30 @@ impl Game {
             kind => kind.clone(),
         };
         let announced = old.announced.clone();
+        // The permanent a face-down spell becomes is face down as well. [CR 708.4]
+        let carried = (from, to) == (Zone::Stack, Zone::Battlefield);
+        let face_down = old.face_down.clone().filter(|_| carried).or_else(|| m.face_down.clone());
+        // Shown to everybody as it leaves. [CR 708.9]
+        let turned_over =
+            old.face_down.is_some() && matches!(from, Zone::Battlefield | Zone::Stack) && !carried;
+        let unseen_before = !turned_over && (from.is_hidden() || old.face_down.is_some());
+        let unseen_after = to.is_hidden() || face_down.is_some();
+        // Everyone sees that it is the top card.
+        let is_top = self.player(owner).library.last() == Some(&id);
+        let from_top =
+            cause == MoveCause::Draw || is_top && face_down.as_ref().is_some_and(|f| f.manifested);
         // Who can tell which card it is that moves from one hidden zone to another.
         let followed_by = by.map_or(PlayerSet::NONE, PlayerSet::one).and(owner);
         let known_by = if random && to == Zone::Library {
             PlayerSet::NONE
-        } else if !to.is_hidden() || !from.is_hidden() {
+        } else if carried {
+            old.known_by
+        } else if !unseen_after || !unseen_before {
             PlayerSet::ALL
         } else if cause == MoveCause::Mulligan && to == Zone::Library && !bottom {
             PlayerSet::NONE // About to be shuffled.
-        } else if cause == MoveCause::Draw {
-            old.known_by.and(owner) // Everyone sees that it is the top card.
+        } else if from_top {
+            if to == Zone::Hand { old.known_by.and(owner) } else { old.known_by }
         } else if shown {
             PlayerSet::ALL
         } else {
@@ -951,7 +992,7 @@ impl Game {
             if to == Zone::Hand { known.and(owner) } else { known }
         };
         // Others no longer know which cards are left if one goes unseen.
-        if from.is_hidden() && to.is_hidden() && cause != MoveCause::Draw && !shown {
+        if from.is_hidden() && unseen_after && !from_top && !shown {
             for o in self.zone(from, owner).to_vec() {
                 let o = self.objects.get_mut(o);
                 o.known_by = o.known_by.both(followed_by);
@@ -960,7 +1001,11 @@ impl Game {
         let chars = self.chars_arc(id);
         // The new object has no counters but these. [CR 122.2, 306.5b, 310.4b]
         let starting = (to == Zone::Battlefield).then_some(&chars).map(|c| {
-            let own = if let ObjKind::Card(c) = kind { &self.card(c).printed } else { c };
+            let own = match (&face_down, &kind) {
+                (Some(f), _) => &f.chars,
+                (_, ObjKind::Card(c)) => &self.card(*c).printed,
+                _ => c,
+            };
             let of = |t, kind: &CounterKind, n: Option<i32>| {
                 n.filter(|n| own.is(t) && *n > 0).map(|n| (kind.clone(), n as u32))
             };
@@ -983,7 +1028,12 @@ impl Game {
         }
         self.objects.insert(Object {
             controller,
-            known_by,
+            // [CR 708.5]
+            known_by: controller.map_or(known_by, |p| known_by.and(p)),
+            face_down: face_down.map(|f| {
+                let chars = Arc::new(Chars { since: self.clock, ..(*f.chars).clone() });
+                FaceDown { chars, ..f }
+            }),
             announced: match (from, to) {
                 (_, Zone::Stack) => Some(Arc::default()),
                 (Zone::Stack, Zone::Battlefield) => announced,
@@ -1180,6 +1230,9 @@ pub struct Move {
     /// The effect that says what it is from the start. [CR 611.2e]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub being: Option<Box<Lasting>>,
+    /// It is face down in its new zone. [CR 406.3, 708.3, 708.4]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub face_down: Option<FaceDown>,
     pub cause: MoveCause,
     /// Who picked it, if somebody did.
     pub by: Option<PlayerId>,
@@ -1202,6 +1255,7 @@ impl Move {
             random: false,
             joins: None,
             being: None,
+            face_down: None,
             cause,
             by: None,
             shown: false,

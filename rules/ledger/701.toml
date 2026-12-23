@@ -498,6 +498,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/battles.rs::a_random_order_on_the_bottom",
+  "crates/cards/tests/rules/face_down.rs::aven_soulgazer",
   "crates/cards/tests/rules/libraries.rs::looking_at_a_hand",
 ]
 
@@ -1020,35 +1021,70 @@ status = "todo"
 
 ["701.40a"]
 hash = "91c65a015e10"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::holds",
+  "crates/engine/src/state.rs::new",
+]
+tests = [
+  "crates/cards/tests/rules/face_down.rs::hauntwoods_shrieker_attacks",
+  "crates/cards/tests/rules/face_down.rs::manifesting_an_instant",
+  "crates/cards/tests/rules/face_down.rs::reality_shift",
+  "crates/cards/tests/rules/face_down.rs::soul_summons",
+]
 
 ["701.40b"]
 hash = "2b96a1c63a4b"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/face_down.rs::ways_up",
+  "crates/engine/src/frame.rs::step_priority",
+  "crates/engine/src/state.rs::new",
+]
+tests = [
+  "crates/cards/tests/rules/face_down.rs::manifesting_an_instant",
+  "crates/cards/tests/rules/face_down.rs::soul_summons",
+]
 
 ["701.40c"]
 hash = "f1f4263e4b9e"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/face_down.rs::ways_up",
+]
+tests = [
+  "crates/cards/tests/rules/face_down.rs::soul_summons",
+]
 
 ["701.40d"]
 hash = "3456e289ab9f"
 status = "todo"
+note = "M6: disguise."
 
 ["701.40e"]
 hash = "e13bd01fa0a2"
 status = "todo"
+note = "M6: several cards one at a time."
 
 ["701.40f"]
 hash = "b716056e2c2f"
 status = "todo"
+note = "M5: prohibitions on entering the battlefield."
 
 ["701.40g"]
 hash = "7820f9ff2c5e"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/face_down.rs::turning_up",
+]
+tests = [
+  "crates/cards/tests/rules/face_down.rs::manifesting_an_instant",
+]
 
 ["701.40h"]
 hash = "a3e40439d255"
-status = "todo"
+status = "definitional"
+note = "A cross-reference to 708."
 
 ["701.41"]
 hash = "be91940b79f4"

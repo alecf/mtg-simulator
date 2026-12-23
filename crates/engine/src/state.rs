@@ -256,6 +256,18 @@ pub struct Return {
 }
 
 /// [CR 109.1]
+/// How an object is face down.
+#[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+pub struct FaceDown {
+    /// The characteristics listed by what allowed it: its copiable values. [CR 708.2]
+    pub(crate) chars: Arc<Chars>,
+    /// It was cast with a morph ability, so there is one on the card. [CR 702.37c]
+    pub cast: bool,
+    /// It may be turned face up for its mana cost if it is a creature card.
+    /// [CR 701.40a, 701.40b]
+    pub manifested: bool,
+}
+
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
 pub struct Object {
     pub id: ObjId,
@@ -290,6 +302,10 @@ pub struct Object {
     /// Its copiable values if they differ from its own, because of copy effects. Kept
     /// when it leaves. [CR 613.2c, 707.2]
     pub(crate) copiable: Option<Arc<Chars>>,
+    /// Set while it is face down, a status and not a characteristic; `copiable` and what is
+    /// printed wait underneath. In exile, it only means that the card is hidden.
+    /// [CR 110.5a, 110.5d, 708.2]
+    pub(crate) face_down: Option<FaceDown>,
     /// Who knows which card this is, apart from what its zone reveals.
     pub known_by: PlayerSet,
     /// Uses this turn of abilities that count them. [CR 602.5b]
@@ -304,6 +320,9 @@ pub struct Object {
 }
 
 impl Object {
+    pub fn is_face_down(&self) -> bool {
+        self.face_down.is_some()
+    }
     pub(crate) fn new(id: ObjId, kind: ObjKind, zone: Zone, owner: PlayerId, now: u64) -> Self {
         Object {
             id,
@@ -323,6 +342,7 @@ impl Object {
             stamps: vec![],
             current: None,
             copiable: None,
+            face_down: None,
             known_by: PlayerSet::NONE,
             used: vec![],
             announced: None,
@@ -862,8 +882,13 @@ impl Game {
         let now = || o.current.as_ref().unwrap_or_else(|| self.base_chars(o)).clone();
         o.departed.as_ref().map_or_else(now, |d| d.chars.clone())
     }
-    /// Its copiable values, where the layers after the first one begin. [CR 613.2c]
+    /// Its copiable values, where the layers after the first one begin.
+    /// [CR 613.2b, 613.2c, 708.2, 708.10]
     pub(crate) fn base_chars<'a>(&'a self, o: &'a Object) -> &'a Arc<Chars> {
+        o.face_down.as_ref().map_or_else(|| self.face_up_chars(o), |f| &f.chars)
+    }
+    /// The same if it were face up. [CR 708.8]
+    pub(crate) fn face_up_chars<'a>(&'a self, o: &'a Object) -> &'a Arc<Chars> {
         o.copiable.as_ref().unwrap_or_else(|| self.own_chars(o))
     }
     /// Without any effects or counters.
@@ -879,6 +904,10 @@ impl Game {
         self.objects.get(id).filter(|o| o.departed.is_none())
     }
 
+    /// What is printed on an object, whatever happens to it now.
+    pub fn printed(&self, id: ObjId) -> &Chars {
+        self.own_chars(self.obj(id))
+    }
     pub fn card(&self, id: CardId) -> &Card {
         &self.cards[id.index()]
     }

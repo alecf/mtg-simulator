@@ -21,12 +21,15 @@
 //! object is referred to by name; `#2` picks the second with that name, and
 //! `"B's Hill Giant"` the one belonging to B.
 //!
+//! A face-down permanent is noted as "face down" or "manifested", and goes by the name on
+//! the card.
+//!
 //! While moving forward, players pass priority and decline to attack or block
 //! unless the test says otherwise. Any other choice that comes up unscripted is
 //! a test failure, so nothing is decided silently.
 
 pub use mtg_engine::{
-    Game, GameBuilder, PlacedOn, Placement,
+    Game, GameBuilder, PlacedFaceDown, PlacedOn, Placement,
     decision::{Answer, Choice, Decision, Kind, Next, Reason},
     event::Event,
     state::{Config, First, GameResult, LogEntry, LossReason, ObjKind, Step, Zone},
@@ -108,6 +111,10 @@ impl Scenario {
             for note in notes {
                 match note.split_once(' ') {
                     None if note == "tapped" => p.tapped = true,
+                    Some(("face", "down")) => p.face_down = Some(PlacedFaceDown::Cast),
+                    None if note == "manifested" => {
+                        p.face_down = Some(PlacedFaceDown::Manifested);
+                    }
                     None if note == "sick" => p.sick = true,
                     Some(("on", host)) => p.on = Some(self.host(host)),
                     Some(("damage", n)) => p.damage = n.parse().unwrap(),
@@ -255,9 +262,29 @@ impl Play {
     }
 
     /// Answer a yes/no question asked for this reason of this player.
+    /// Cast a card from the hand face down, up to where it has to be paid for.
     #[track_caller]
+    pub fn cast_face_down(&mut self, p: PlayerId, card: &str) -> &mut Self {
+        self.priority(p);
+        let card = self.find(Zone::Hand, p, card);
+        self.choose(Choice::CastFaceDown(card))
+    }
+    /// Turn a permanent of whoever has priority face up, up to where that has to be paid.
+    #[track_caller]
+    pub fn turn_up(&mut self, permanent: &str) -> &mut Self {
+        let obj = self.permanent(permanent);
+        self.choose(Choice::TurnFaceUp { obj, way: 0 })
+    }
+    /// Whether the player with priority may turn it face up.
+    #[track_caller]
+    pub fn can_turn_up(&self, permanent: &str) -> bool {
+        let this = self.permanent(permanent);
+        self.options().iter().any(|c| matches!(c, Choice::TurnFaceUp { obj, .. } if *obj == this))
+    }
+
     /// Choose the word to replace in a text, and the one to replace it with: colors, or
     /// land or creature types.
+    #[track_caller]
     pub fn words(&mut self, from: &str, to: &str) -> &mut Self {
         let word = |s: &str| match s.parse() {
             Ok(t) => Word::Subtype(t),
@@ -708,8 +735,7 @@ impl Play {
         ids.sort();
         ids.retain(|o| {
             let x = self.game.object(*o).unwrap();
-            &*self.game.chars(*o).name == name
-                && who.is_none_or(|w| x.controller.unwrap_or(x.owner) == w)
+            self.card_name(*o) == name && who.is_none_or(|w| x.controller.unwrap_or(x.owner) == w)
         });
         ids.get(nth.checked_sub(1).unwrap()).copied()
     }
@@ -731,8 +757,14 @@ impl Play {
     pub fn name(&self, id: ObjId) -> String {
         match self.game.object(id).map(|o| &o.kind) {
             Some(ObjKind::Ability(a)) => format!("{} ability", self.name(a.source)),
-            _ => self.game.chars(id).name.to_string(),
+            _ => self.card_name(id).to_string(),
         }
+    }
+    /// What is face down goes by the name on the card.
+    fn card_name(&self, id: ObjId) -> &str {
+        let face_down = self.game.object(id).is_some_and(|o| o.is_face_down());
+        let chars = if face_down { self.game.printed(id) } else { self.game.chars(id) };
+        &chars.name
     }
     /// Names on the stack, bottom first.
     pub fn stack(&self) -> Vec<String> {

@@ -70,7 +70,15 @@ impl Game {
                 // [CR 107.3m]
                 let to_field = |w| matches!(w, &&When::Moves { to: Some(Zone::Battlefield), .. });
                 let enters = when.iter().any(to_field);
+                // [CR 702.37f]
+                let turned = events.iter().find_map(|e| match e {
+                    Event::TurnFaceUp { obj, x } if *obj == source => *x,
+                    _ => None,
+                });
                 let x = |c: &Cause| {
+                    if turned.is_some() && c.objects == [source] {
+                        return turned;
+                    }
                     let this = o.zone == Zone::Stack || enters && c.objects == [source];
                     o.announced.as_ref().filter(|_| this).and_then(|a| a.x)
                 };
@@ -333,6 +341,10 @@ impl Game {
                         });
                     }
                 }
+            }
+            // [CR 708.8]
+            (When::TurnedFaceUp { what }, Event::TurnFaceUp { obj, .. }) if is(*obj, what) => {
+                out.push(object(*obj));
             }
             // Once, however many instructions added mana. [CR 106.12a, 603.2c]
             (When::TappedForMana { what, kind }, Event::TappedForMana { player, obj, kinds })

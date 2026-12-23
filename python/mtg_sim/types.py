@@ -92,6 +92,25 @@ class ChooseMode:
 
 
 @dataclass(frozen=True, slots=True)
+class CastFaceDown:
+    """Cast this card face down with its morph ability."""
+
+    card: int
+
+
+@dataclass(frozen=True, slots=True)
+class TurnFaceUp:
+    """Turn a face-down permanent face up.
+
+    `way` tells apart the costs that allow it: first those of its morph abilities, then
+    its mana cost if it is manifested.
+    """
+
+    permanent: int
+    way: int
+
+
+@dataclass(frozen=True, slots=True)
 class DiscardCard:
     """Discard this card, which its own text allows at any time."""
 
@@ -235,6 +254,8 @@ Choice = (
     | ChoosePlayer
     | ChooseMode
     | IgnoreEffect
+    | CastFaceDown
+    | TurnFaceUp
     | DiscardCard
     | UseOpeningHand
     | DoneChoosing
@@ -294,6 +315,10 @@ def _choice(j: Json) -> Choice:
             return PayPart(i)
         case {"Discard": card}:
             return DiscardCard(card)
+        case {"CastFaceDown": card}:
+            return CastFaceDown(card)
+        case {"TurnFaceUp": {"obj": o, "way": i}}:
+            return TurnFaceUp(o, i)
         case {"Ignore": {"obj": s, "ability": i}}:
             return IgnoreEffect(s, i)
         case {"OpeningHand": {"obj": s, "ability": i}}:
@@ -642,6 +667,18 @@ class Announced:
 
 
 @dataclass(frozen=True, slots=True)
+class Face:
+    """The other side of something face down."""
+
+    name: str
+    mana_cost: str | None
+    types: frozenset[str]
+    subtypes: tuple[str, ...]
+    power: int | None
+    toughness: int | None
+
+
+@dataclass(frozen=True, slots=True)
 class Card:
     """An object the viewer can see, with its current characteristics."""
 
@@ -669,6 +706,9 @@ class Card:
     #: Whether it is a token rather than a card.
     token: bool
     summoning_sick: bool
+    face_down: bool
+    #: What it would be face up, if it is face down and the viewer may look at it.
+    face: Face | None
     #: Only for spells and abilities on the stack.
     announced: Announced | None
 
@@ -761,7 +801,20 @@ def _card(j: Json) -> Card:
         counters=j["counters"],
         token=j["token"],
         summoning_sick=j["summoning_sick"],
+        face_down=j["face_down"],
+        face=j["face"] and _face(j["face"]),
         announced=j["announced"] and _announced(j["announced"]),
+    )
+
+
+def _face(c: Json) -> Face:
+    return Face(
+        name=c["name"],
+        mana_cost=c["mana_cost"],
+        types=frozenset(c["types"]),
+        subtypes=tuple(c["subtypes"]),
+        power=c["power"],
+        toughness=c["toughness"],
     )
 
 
