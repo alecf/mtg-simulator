@@ -73,6 +73,8 @@ pub enum Ability {
 /// is the same as having it once.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
 pub enum Keyword {
+    /// [CR 702.2]
+    Deathtouch,
     /// [CR 702.3]
     Defender,
     /// [CR 702.8]
@@ -91,6 +93,7 @@ impl Keyword {
     /// The keyword that a counter of this kind gives. [CR 122.1b]
     pub fn from_counter(kind: &CounterKind) -> Option<Self> {
         Some(match kind.name() {
+            "deathtouch" => Keyword::Deathtouch,
             "flying" => Keyword::Flying,
             "haste" => Keyword::Haste,
             "reach" => Keyword::Reach,
@@ -352,11 +355,33 @@ pub enum Effect {
         who: Ref,
         mana: Vec<ManaType>,
     },
-    /// "Add [n] mana of any one color" or in any combination of these.
+    /// "Add [count] mana" of types to choose among, in any combination, or all of one
+    /// type if `same`.
     AddManaOf {
-        choices: Vec<ManaType>,
+        choices: Palette,
         #[serde(default = "value_one")]
         count: Value,
+        #[serde(default)]
+        same: bool,
+        /// "Spend this mana only to". Anything goes if there is nothing here.
+        /// [CR 106.6]
+        #[serde(default)]
+        only: Vec<Spending>,
+        /// "When that mana is spent to". [CR 106.6]
+        #[serde(default)]
+        when_spent: Option<Arc<WhenSpent>>,
+    },
+    /// "[who] activates a mana ability of each [what] they control."
+    ActivateMana {
+        who: Ref,
+        what: Vec<Filter>,
+    },
+    /// "[from] loses all unspent mana and [to] adds the mana lost this way."
+    /// [CR 106.13]
+    TakeMana {
+        from: Ref,
+        #[serde(default = "you")]
+        to: Ref,
     },
     /// The source deals damage. [CR 120.2b]
     Damage {
@@ -541,8 +566,8 @@ pub enum Effect {
         #[serde(default)]
         this_turn: bool,
     },
-    /// "[who] may cast [what] without paying its mana cost" while this resolves.
-    /// [CR 608.2g]
+    /// "[who] may cast one of [what] without paying its mana cost" while this
+    /// resolves. [CR 608.2g]
     CastFree {
         #[serde(default = "you")]
         who: Ref,
@@ -556,6 +581,39 @@ pub enum Effect {
     Reflexive {
         body: Arc<Body>,
     },
+}
+
+/// Types of mana to choose among. If there are none, no mana is made. [CR 106.5]
+#[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+pub enum Palette {
+    These(Vec<ManaType>),
+    AnyColor,
+    /// "A color of a permanent you control".
+    ColorsOf(Ref),
+    /// "Any type that a land you control could produce", or only "any color".
+    /// [CR 106.7]
+    CouldProduce {
+        what: Ref,
+        #[serde(default)]
+        colors_only: bool,
+    },
+}
+
+/// What mana is spent on. [CR 106.6]
+#[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+pub enum Spending {
+    /// "To cast [filters] spells".
+    Cast(Vec<Filter>),
+    /// "To activate abilities of [filters]".
+    Activate(Vec<Filter>),
+}
+
+/// "When that mana is spent to [on], [body]." The spell, or the source of the
+/// ability, is `Ref::Triggering`. [CR 106.6]
+#[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+pub struct WhenSpent {
+    pub on: Spending,
+    pub body: Arc<Body>,
 }
 
 /// Whose control permanents enter under. [CR 110.2a]
@@ -620,6 +678,16 @@ pub enum Value {
     N(i32),
     /// The announced value of X. [CR 107.3a]
     X,
+    /// The value of X of another spell or ability. [CR 107.3e]
+    XOf(Ref),
+    /// Half of it, rounded down unless `up`. [CR 107.1a]
+    Half {
+        of: Box<Value>,
+        #[serde(default)]
+        up: bool,
+    },
+    /// How much unspent mana of this type they have.
+    Unspent(ManaType, Ref),
     /// How many objects or players there are.
     Count(Ref),
     /// Added up, if there are several objects.
@@ -694,6 +762,8 @@ pub enum Filter {
     Subtype(Subtype),
     Color(Color),
     Colorless,
+    /// [CR 105.2b]
+    Multicolored,
     /// A spell, as opposed to an ability on the stack. [CR 113.9]
     Spell,
     /// An ability on the stack.
@@ -707,6 +777,8 @@ pub enum Filter {
     Blocking,
     Power(Cmp, Value),
     ManaValue(Cmp, Value),
+    /// "With {X} in its mana cost".
+    HasX,
     /// "With a [kind] counter on it", or with any counter.
     HasCounter(Option<CounterKind>),
     Token,
@@ -747,9 +819,11 @@ impl Value {
             | Value::Life(r)
             | Value::HandSize(r)
             | Value::Counters(_, r)
+            | Value::XOf(r)
+            | Value::Unspent(_, r)
             | Value::ColorCount(r) => r.about_targets(),
             Value::Sum(v) => v.iter().any(Value::about_targets),
-            Value::Times(_, v) => v.about_targets(),
+            Value::Times(_, v) | Value::Half { of: v, .. } => v.about_targets(),
             _ => false,
         }
     }
@@ -777,7 +851,7 @@ impl Target {
 }
 
 impl Body {
-    fn all_effects(&self) -> impl Iterator<Item = &Effect> {
+    pub(crate) fn all_effects(&self) -> impl Iterator<Item = &Effect> {
         let modes = self.modes.iter().flat_map(|m| &m.options);
         self.effects.iter().chain(modes.flat_map(|b| b.effects.iter()))
     }
@@ -818,15 +892,17 @@ impl Body {
 impl Effect {
     /// Whether `f` holds for this instruction or one nested in it.
     fn any(&self, f: &impl Fn(&Effect) -> bool) -> bool {
-        f(self)
-            || match self {
-                Effect::If { then, or_else, .. }
-                | Effect::May { then, or_else, .. }
-                | Effect::MayPay { then, or_else, .. } => {
-                    then.iter().chain(or_else.iter()).any(|e| e.any(f))
-                }
-                _ => false,
-            }
+        f(self) || self.nested().any(|e| e.any(f))
+    }
+    /// Instructions that may be carried out as part of this one.
+    pub(crate) fn nested(&self) -> impl Iterator<Item = &Effect> {
+        let (a, b): (&[Effect], &[Effect]) = match self {
+            Effect::If { then, or_else, .. }
+            | Effect::May { then, or_else, .. }
+            | Effect::MayPay { then, or_else, .. } => (then, or_else),
+            _ => (&[], &[]),
+        };
+        a.iter().chain(b)
     }
     fn is_mana(&self) -> bool {
         matches!(self, Effect::AddMana(_) | Effect::AddManaTo { .. } | Effect::AddManaOf { .. })

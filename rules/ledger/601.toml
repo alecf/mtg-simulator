@@ -119,6 +119,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/casting.rs::casting_a_creature",
+  "crates/cards/tests/rules/mana.rs::restricted_mana_is_not_offered",
 ]
 
 ["601.2h"]

@@ -41,6 +41,7 @@ pub struct PlayerView {
     /// Known cards in the library, with their distance from the top (0 is the top).
     pub library: Vec<(usize, ObjectView)>,
     pub graveyard: Vec<ObjectView>,
+    /// Unspent mana, which everybody knows. [CR 106.4a, 106.4b]
     pub mana: Vec<ManaType>,
     pub lands_played: u32,
     pub mulligans: u32,

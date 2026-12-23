@@ -1,36 +1,46 @@
 # Progress
 
-**Milestone:** M2 (spells and abilities), just begun. M0 and M1 are tagged.
+**Milestone:** M2 (spells and abilities), well under way. M0 and M1 are tagged.
 
 ## Done
 - M0: CR pinned and parsed (3,183 rules, 278 examples), ledger with generated
   code and test links, `./verify`, architecture with the hard cases.
-- M1: two-player games with lands and creatures without abilities: setup and
-  mulligans, turns, priority, mana, casting with reversal, combat, state-based
-  actions 704.5a/b/f/g, conceding.
-  - `crates/cards/src/scenario.rs`: the scenario language for rules tests.
-  - `crates/sim`: agents, batch runner, `check.rs` (the property checks).
-  - `python/mtg_sim`: typed package; `simulate`, `Game`, `play`.
-  - Exit criterion met: 10,000 checked random games from Python, no violations.
-  - Mutation testing done (472 mutants). Survivors left on purpose: equivalent
-    ones (zero damage or empty batches, clearing damage of 0), stream numbers of
-    the generators, multiplayer mulligans, `known_by` after leaving a public
-    zone and damage to something that has left (reachable from M2 on).
+- M1: two-player games with lands and vanilla creatures, from Rust and Python;
+  10,000 checked random games; mutation testing.
+- M2 so far:
+  - The effect language (`engine/src/card.rs`) and its interpreter (`resolve.rs`).
+  - Casting and activating step by step, with undoing (`announce.rs`): modes,
+    targets, X, alternative/additional/optional costs, hybrid, Phyrexian and snow
+    mana, payment order, keeping mana abilities when an action is undone (734.1).
+  - Triggers of every kind (`trigger.rs`), linked abilities, last-known
+    information, copies on the stack, changing targets.
+  - Mandatory loops (`repeat.rs`, 104.4b).
+  - Counters, tokens, emblems, loyalty, the legend rule, deathtouch.
+  - Mana: riders (106.6), "could produce" (106.7), Drain Power (106.13).
+  - 172 fixture cards, all checked by `cards/check_oracle.py`.
 
 ## Next step
-M2, starting with the effect language in `crates/engine/src/card.rs`: instants
-and sorceries with targets, resolved by an interpreter frame.
+Finish M2: the remaining `todo` rules of CR 1xx and 6xx (`rules/ledger.py list
+todo 1`), reading each one. In particular:
+- 107.1b–107.3p (X rules), 103.6 opening-hand actions, 104.3e/f, 104.4c;
+- 106.8–106.11 (Elemental Resonance), with Auras (608.3b, 303.4);
+- 608.2g: casting while searching (Panglacial Wurm needs Search, maybe M6);
+- 707.10 example 1 (Fork), 707.10d/e;
+- 109–122 leftovers, 603.2f, 603.3c, 609, 610, 606.5;
+- list the exceptions left to later milestones in `rules/milestones.py`.
 
-## Notes for M2
-- Objects are cards only so far; abilities on the stack and copies need a kind.
-- Last-known information is dropped at each new turn (`Event::TurnBegins`); that
-  must go once anything refers to objects across turns.
+Then the end of the milestone: fresh reviewer, mutation testing of the core
+modules, `./verify --milestone 2`, tag `m2`.
+
+## Notes for later
+- 106.6 is still `todo`: "if this mana is spent on ..., that spell can't be
+  countered / gains haste" needs continuous effects (M4). 106.6a and 106.12b need
+  replacement effects (M5).
+- "Enters with counters" works only for loyalty; the ability is M5.
 - A known card moving from one hidden zone to another unrevealed makes other
-  players uncertain which card moved; `known_by` can't express that yet.
-- X, hybrid, Phyrexian, and snow costs parse but such cards are never offered.
-- Mandatory loops (104.4b) are not detected yet; only the decision limit exists.
+  players uncertain which card moved; `known_by` handles only hand to hidden.
+- `Game::means` is the hot spot of random games: what a player could pay with.
 
 ## Known problems
 - Only two-player games (multiplayer is M8).
 - The cleanup maximum hand size is the constant 7 (effects come in M4).
-- 704.5f (zero toughness) is written but has no test: no fixture can reach it yet.

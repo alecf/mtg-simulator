@@ -1,7 +1,7 @@
 //! Tokens and emblems: objects no card stands for (CR 111, 114).
 
 use crate::{
-    card::{Ability, Activated, Body, Cost, Effect, Pick, Value},
+    card::{Ability, Activated, Body, Cost, Effect, Palette, Pick, Value},
     types::{CardType, CardTypes, Color, ColorSet, CounterKind, ManaType, Subtype, Supertypes},
     view::Chars,
 };
@@ -107,7 +107,10 @@ impl Predefined {
         let this = || Cost::Sacrifice(Pick::this());
         let any = [Color::White, Color::Blue, Color::Black, Color::Red, Color::Green];
         let add = |of: &[Color]| Effect::AddManaOf {
-            choices: of.iter().map(|c| ManaType::from(*c)).collect(),
+            same: false,
+            only: vec![],
+            when_spent: None,
+            choices: Palette::These(of.iter().map(|c| ManaType::from(*c)).collect()),
             count: Value::N(1),
         };
         let draw = || Effect::Draw { who: crate::card::Ref::You, count: Value::N(1) };

@@ -13,7 +13,8 @@ tests = [
 
 ["104.2"]
 hash = "6f85669474df"
-status = "todo"
+status = "definitional"
+note = "The ways to win are 104.2a to 104.2d."
 
 ["104.2a"]
 hash = "22309ff7e5b8"
@@ -49,7 +50,8 @@ status = "todo"
 
 ["104.3"]
 hash = "af139fb430a3"
-status = "todo"
+status = "definitional"
+note = "The ways to lose are 104.3a to 104.3k."
 
 ["104.3a"]
 hash = "0288b7513abc"
@@ -126,11 +128,13 @@ status = "todo"
 
 ["104.3k"]
 hash = "b838716954fa"
-status = "todo"
+status = "not_applicable"
+note = "A judge's penalty in a tournament."
 
 ["104.4"]
 hash = "8d68057858a0"
-status = "todo"
+status = "definitional"
+note = "The ways to draw are 104.4a to 104.4i."
 
 ["104.4a"]
 hash = "1d3766ff3fda"
@@ -183,7 +187,8 @@ status = "todo"
 
 ["104.4i"]
 hash = "e7d78f89041e"
-status = "todo"
+status = "not_applicable"
+note = "An agreement between players in a tournament."
 
 ["104.5"]
 hash = "a24fd6993d82"

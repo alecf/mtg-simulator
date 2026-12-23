@@ -126,6 +126,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/abilities.rs::a_trigger_that_makes_no_mana",
+  "crates/cards/tests/rules/mana.rs::a_trigger_on_spending_mana",
   "crates/cards/tests/rules/triggers.rs::at_the_beginning_of_upkeep",
   "crates/cards/tests/rules/triggers.rs::casting_a_spell",
   "crates/cards/tests/rules/triggers.rs::enters_the_battlefield",
@@ -272,6 +273,7 @@ code = [
   "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [
+  "crates/cards/tests/rules/mana.rs::a_trigger_on_spending_mana",
   "crates/cards/tests/rules/triggers.rs::a_delayed_trigger",
 ]
 examples = [
@@ -309,6 +311,7 @@ hash = "1b82ab59a096"
 status = "implemented"
 code = [
   "crates/engine/src/resolve.rs::carry_out",
+  "crates/engine/src/state.rs::retain",
 ]
 tests = [
   "crates/cards/tests/rules/triggers.rs::a_delayed_trigger",

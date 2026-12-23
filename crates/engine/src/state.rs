@@ -1,7 +1,7 @@
 //! The game state. Read it freely; only `event::commit` changes it.
 
 use crate::{
-    card::{Body, CardDef, Condition, Keyword, Slot, Triggered},
+    card::{Body, CardDef, Condition, Keyword, Slot, Spending, Triggered, WhenSpent},
     decision::{Answer, Decision, Reason},
     event::Event,
     frame::Frame,
@@ -228,6 +228,9 @@ pub struct Object {
     pub tapped: bool,
     /// [CR 120.6]
     pub damage: u32,
+    /// A source with deathtouch has dealt damage to it since the last check of
+    /// state-based actions. [CR 702.2b]
+    pub(crate) touched: bool,
     /// [CR 122.1]
     pub counters: Counters,
     /// Its characteristics if they differ from its own, worked out after each
@@ -258,6 +261,7 @@ impl Object {
             controlled_since: now,
             tapped: false,
             damage: 0,
+            touched: false,
             counters: Counters::new(),
             current: None,
             known_by: PlayerSet::NONE,
@@ -314,13 +318,25 @@ impl Objects {
 }
 
 /// One mana in a pool. [CR 106.4]
-#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Debug, Serialize, Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
 pub struct Mana {
     pub kind: ManaType,
     /// [CR 106.3]
     pub source: ObjId,
     /// Its source was snow. [CR 107.4h]
     pub snow: bool,
+    /// [CR 106.6]
+    pub rider: Option<Arc<Rider>>,
+}
+
+/// What comes with mana. [CR 106.6]
+#[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+pub struct Rider {
+    /// Who controlled the ability that made it. [CR 603.7d]
+    pub controller: PlayerId,
+    /// What it can be spent on, if there is anything here.
+    pub only: Vec<Spending>,
+    pub when_spent: Option<Arc<WhenSpent>>,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]

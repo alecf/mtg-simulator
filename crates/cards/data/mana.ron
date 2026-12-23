@@ -1,0 +1,122 @@
+// Mana that comes with conditions, depends on other things, or is taken away.
+[
+    (name: "Meteor Crater", types: [Land], abilities: [
+        Activated(cost: [Tap], body: (effects: [
+            AddManaOf(choices: ColorsOf(All([ControlledBy(You)]))),
+        ])),
+    ]),
+    (name: "Exotic Orchard", types: [Land], abilities: [
+        Activated(cost: [Tap], body: (effects: [
+            AddManaOf(choices: CouldProduce(
+                what: All([Type(Land), ControlledBy(Opponents)]),
+                colors_only: true,
+            )),
+        ])),
+    ]),
+    (name: "Reflecting Pool", types: [Land], abilities: [
+        Activated(cost: [Tap], body: (effects: [
+            AddManaOf(choices: CouldProduce(what: All([Type(Land), ControlledBy(You)]))),
+        ])),
+    ]),
+    (name: "Gwenna, Eyes of Gaea", mana_cost: "{2}{G}", supertypes: [Legendary], types: [Creature],
+     subtypes: ["Elf", "Druid", "Scout"], power: 2, toughness: 3, abilities: [
+        Activated(cost: [Tap], body: (effects: [
+            AddManaOf(
+                choices: AnyColor,
+                count: N(2),
+                only: [Cast([Type(Creature)]), Activate([Type(Creature)])],
+            ),
+        ])),
+        Triggered(
+            when: Casts(who: You, what: [Type(Creature), Power(Ge, N(5))]),
+            body: (effects: [PutCounters(kind: "+1/+1", on: This), Untap(This)]),
+        ),
+    ]),
+    (name: "Food Chain", mana_cost: "{2}{G}", types: [Enchantment], abilities: [
+        Activated(cost: [Exile(what: [Type(Creature), ControlledBy(You)], slot: "exiled")], body: (effects: [
+            AddManaOf(
+                choices: AnyColor,
+                count: Sum([N(1), ManaValue(Slot("exiled"))]),
+                same: true,
+                only: [Cast([Type(Creature)])],
+            ),
+        ])),
+    ]),
+    (name: "Pyromancer's Goggles", mana_cost: "{5}", supertypes: [Legendary], types: [Artifact], abilities: [
+        Activated(cost: [Tap], body: (effects: [
+            AddManaOf(choices: These([Red]), when_spent: (
+                on: Cast([Color(Red), OneOf([Type(Instant), Type(Sorcery)])]),
+                body: (effects: [Copy(what: Triggering, new_targets: true)]),
+            )),
+        ])),
+    ]),
+    (name: "Doubling Cube", mana_cost: "{2}", types: [Artifact], abilities: [
+        Activated(cost: [Mana("{3}"), Tap], body: (effects: [
+            AddManaOf(choices: These([White]), count: Unspent(White, You)),
+            AddManaOf(choices: These([Blue]), count: Unspent(Blue, You)),
+            AddManaOf(choices: These([Black]), count: Unspent(Black, You)),
+            AddManaOf(choices: These([Red]), count: Unspent(Red, You)),
+            AddManaOf(choices: These([Green]), count: Unspent(Green, You)),
+            AddManaOf(choices: These([Colorless]), count: Unspent(Colorless, You)),
+        ])),
+    ]),
+    (name: "Viridian Joiner", mana_cost: "{2}{G}", types: [Creature], subtypes: ["Elf", "Druid"],
+     power: 1, toughness: 2, abilities: [
+        Activated(cost: [Tap], body: (effects: [
+            AddManaOf(choices: These([Green]), count: Power(This)),
+        ])),
+    ]),
+    (name: "Gilded Lotus", mana_cost: "{5}", types: [Artifact], abilities: [
+        Activated(cost: [Tap], body: (effects: [
+            AddManaOf(choices: AnyColor, count: N(3), same: true),
+        ])),
+    ]),
+    (name: "Drain Power", mana_cost: "{U}{U}", types: [Sorcery], abilities: [
+        Spell(targets: [(what: [Player])], effects: [
+            ActivateMana(who: Target(0), what: [Type(Land)]),
+            TakeMana(from: Target(0)),
+        ]),
+    ]),
+    (name: "Null Elemental Blast", mana_cost: "{C}", types: [Instant], abilities: [
+        Spell(modes: (options: [
+            (
+                targets: [(what: [Spell, In(Stack), Multicolored])],
+                effects: [Counter(Target(0))],
+            ),
+            (
+                targets: [(what: [Multicolored])],
+                effects: [Destroy(Target(0))],
+            ),
+        ])),
+    ]),
+    (name: "Infernal Contract", mana_cost: "{B}{B}{B}", types: [Sorcery], abilities: [
+        Spell(effects: [
+            Draw(who: You, count: N(4)),
+            LoseLife(who: You, amount: Half(of: Life(You), up: true)),
+        ]),
+    ]),
+    (name: "Zaxara, the Exemplary", mana_cost: "{1}{B}{G}{U}", supertypes: [Legendary],
+     types: [Creature], subtypes: ["Nightmare", "Hydra"], power: 2, toughness: 3, abilities: [
+        Keyword(Deathtouch),
+        Activated(cost: [Tap], body: (effects: [
+            AddManaOf(choices: AnyColor, count: N(2), same: true),
+        ])),
+        Triggered(
+            when: Casts(who: You, what: [HasX]),
+            body: (effects: [
+                Create(slot: "hydra", token: New(
+                    colors: [Green], types: [Creature], subtypes: ["Hydra"], power: N(0), toughness: N(0),
+                )),
+                PutCounters(kind: "+1/+1", count: XOf(Triggering), on: Slot("hydra")),
+            ]),
+        ),
+    ]),
+    (name: "Omnispell Adept", mana_cost: "{4}{U}", types: [Creature], subtypes: ["Human", "Wizard"],
+     power: 3, toughness: 4, abilities: [
+        Activated(cost: [Mana("{2}{U}"), Tap], body: (effects: [
+            CastFree(what: All([
+                In(Hand), OwnedBy(You), OneOf([Type(Instant), Type(Sorcery)]),
+            ])),
+        ])),
+    ]),
+]

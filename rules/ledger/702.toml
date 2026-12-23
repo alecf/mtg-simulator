@@ -36,14 +36,27 @@ status = "todo"
 ["702.2"]
 hash = "344d4bec5f40"
 status = "todo"
+code = [
+  "crates/engine/src/card.rs",
+]
 
 ["702.2a"]
 hash = "a65ac7d0ff5c"
-status = "todo"
+status = "definitional"
+note = "Deathtouch has its effect in 702.2b and 702.2c."
 
 ["702.2b"]
 hash = "82fa0617476c"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs",
+  "crates/engine/src/frame.rs::state_based_actions",
+  "crates/engine/src/state.rs::new",
+]
+tests = [
+  "crates/cards/tests/rules/keywords.rs::deathtouch",
+  "crates/cards/tests/rules/keywords.rs::deathtouch_matters_only_to_creatures",
+]
 
 ["702.2c"]
 hash = "3660c5fd73b7"
@@ -51,11 +64,23 @@ status = "todo"
 
 ["702.2d"]
 hash = "8bd794d86577"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::lower",
+]
+tests = [
+  "crates/cards/tests/rules/keywords.rs::deathtouch_of_a_source_that_is_gone",
+]
 
 ["702.2e"]
 hash = "546d22286182"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::lower",
+]
+tests = [
+  "crates/cards/tests/rules/keywords.rs::deathtouch_of_a_source_that_is_gone",
+]
 
 ["702.2f"]
 hash = "ad8df825803b"

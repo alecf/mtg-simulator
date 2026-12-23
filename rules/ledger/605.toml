@@ -44,12 +44,14 @@ status = "todo"
 hash = "bf0a9c292820"
 status = "implemented"
 code = [
+  "crates/engine/src/announce.rs",
   "crates/engine/src/announce.rs::mana_abilities",
 ]
 tests = [
   "crates/cards/tests/rules/abilities.rs::a_mana_ability_inside_another",
   "crates/cards/tests/rules/abilities.rs::mana_abilities_resolve_at_once",
   "crates/cards/tests/rules/costs.rs::mana_abilities_during_resolution",
+  "crates/cards/tests/rules/mana.rs::drain_power",
   "crates/cards/tests/rules/turns.rs::both_mana_pools_empty",
 ]
 
@@ -69,7 +71,7 @@ tests = [
 hash = "100dd12af4df"
 status = "implemented"
 code = [
-  "crates/engine/src/announce.rs::mana_abilities_except",
+  "crates/engine/src/announce.rs::means",
 ]
 tests = [
   "crates/cards/tests/rules/abilities.rs::a_mana_ability_inside_another",

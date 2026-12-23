@@ -1,17 +1,15 @@
 //! Events: the only way the game state changes. See docs/ARCHITECTURE.md §4.
 
 use crate::{
-    card::Slot,
+    card::{Keyword, Slot},
     decision::Reason,
     frame::Frame,
     state::*,
-    types::{CardType, CounterKind, Entity, LOYALTY, ObjId, PlayerId},
+    types::{CardType, CounterKind, Counters, Entity, LOYALTY, ObjId, PlayerId},
     view::Chars,
 };
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
-
-use crate::types::Counters;
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
 pub enum MoveCause {
@@ -161,6 +159,8 @@ pub enum Event {
     MarkDamage {
         obj: ObjId,
         amount: u32,
+        /// Its source has deathtouch. [CR 702.2b]
+        deathtouch: bool,
     },
     /// Contains the move to the graveyard. [CR 701.8]
     Destroy {
@@ -261,11 +261,13 @@ impl Game {
                 vec![e, Event::LoseLife { player, amount }]
             }
             // [CR 120.1a, 120.3c, 120.3e, 306.8]
-            Event::Damage { target: Entity::Object(obj), amount, .. } => {
+            Event::Damage { source, target: Entity::Object(obj), amount, .. } => {
                 let is = |t| self.present(obj).is_some() && self.chars(obj).is(t);
                 let mut results = vec![];
                 if is(CardType::Creature) {
-                    results.push(Event::MarkDamage { obj, amount });
+                    // With last-known information. [CR 702.2d, 702.2e]
+                    let deathtouch = self.chars(source).has(Keyword::Deathtouch);
+                    results.push(Event::MarkDamage { obj, amount, deathtouch });
                 }
                 if is(CardType::Planeswalker) {
                     let (from, kind) = (Entity::Object(obj), LOYALTY.clone());
@@ -454,7 +456,7 @@ impl Game {
             Event::Tap { obj } => self.objects.get_mut(*obj).tapped = true,
             Event::Untap { obj } => self.objects.get_mut(*obj).tapped = false,
             Event::AddMana { player, mana, .. } => {
-                self.players[player.index()].mana.extend(mana.iter().copied());
+                self.players[player.index()].mana.extend(mana.iter().cloned());
             }
             Event::SpendMana { player, mana } => {
                 let pool = &mut self.players[player.index()].mana;
@@ -470,7 +472,11 @@ impl Game {
             Event::GainLife { player, amount } => {
                 self.players[player.index()].life += *amount as i32;
             }
-            Event::MarkDamage { obj, amount } => self.objects.get_mut(*obj).damage += *amount,
+            Event::MarkDamage { obj, amount, deathtouch } => {
+                let o = self.objects.get_mut(*obj);
+                o.damage += *amount;
+                o.touched |= *deathtouch;
+            }
             Event::CleanupEffects => {
                 self.delayed.retain(|d| !d.this_turn);
                 let hurt: Vec<_> =

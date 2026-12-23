@@ -108,7 +108,10 @@ fn choosing_which_mana_to_spend() {
     }
     s.begin_cast(A, "Runeclaw Bear").choose(Choice::Pay);
     let spend = |s: &mut Play, kind| {
-        let i = s.options().iter().position(|c| matches!(c, Choice::Spend(m) if m.kind == kind));
+        let i = s
+            .options()
+            .iter()
+            .position(|c| matches!(c, Choice::Spend { kind: k, .. } if *k == kind));
         s.answer(Answer::Choose(i.expect("offered")));
     };
     // {G} first: only green will do.

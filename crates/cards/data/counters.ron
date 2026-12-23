@@ -119,7 +119,7 @@
         Activated(cost: [Tap], body: (effects: [AddMana([Colorless])])),
         Activated(
             cost: [Tap, Energy(N(1))],
-            body: (effects: [AddManaOf(choices: [White, Blue, Black, Red, Green])]),
+            body: (effects: [AddManaOf(choices: AnyColor)]),
         ),
     ]),
 
@@ -129,7 +129,7 @@
         Keyword(Flying),
         Activated(
             cost: [Mana("{2}"), Untap],
-            body: (effects: [AddManaOf(choices: [White, Blue, Black, Red, Green])]),
+            body: (effects: [AddManaOf(choices: AnyColor)]),
         ),
     ]),
 

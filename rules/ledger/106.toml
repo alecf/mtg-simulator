@@ -2,14 +2,22 @@
 
 ["106.1"]
 hash = "1584a97b2ee6"
-status = "todo"
+status = "definitional"
+note = "What mana is; it is paid with under 601.2g-h and 605."
 code = [
   "crates/engine/src/decision.rs",
 ]
 
 ["106.1a"]
 hash = "3030a317623b"
-status = "todo"
+status = "definitional"
+note = "The five colors of mana are those of ManaType, whose six types are 106.1b."
+code = [
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/mana.rs::three_mana_of_one_color",
+]
 
 ["106.1b"]
 hash = "5f9751ece376"
@@ -23,18 +31,20 @@ tests = [
 
 ["106.2"]
 hash = "3fa30a8815d7"
-status = "todo"
+status = "definitional"
+note = "Mana symbols are defined in 107.4."
 
 ["106.3"]
 hash = "6adf732e06f4"
 status = "implemented"
 code = [
-  "crates/engine/src/resolve.rs::mana_from",
+  "crates/engine/src/eval.rs::mana_from",
   "crates/engine/src/state.rs::retain",
 ]
 tests = [
   "crates/cards/tests/rules/casting.rs::basic_lands_tap_for_mana",
   "crates/cards/tests/rules/costs.rs::snow_mana",
+  "crates/cards/tests/rules/mana.rs::an_amount_of_mana",
 ]
 
 ["106.4"]
@@ -54,24 +64,62 @@ tests = [
 
 ["106.4a"]
 hash = "ecff19bb12c2"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/observe.rs",
+]
+tests = [
+  "crates/cards/tests/rules/mana.rs::three_mana_of_one_color",
+]
 
 ["106.4b"]
 hash = "2c17f1c76c6b"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/observe.rs",
+]
+tests = [
+  "crates/cards/tests/rules/mana.rs::three_mana_of_one_color",
+]
 
 ["106.5"]
 hash = "893d99f19474"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/eval.rs::palette",
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/mana.rs::mana_of_an_undefined_type",
+]
 examples = [
-  { hash = "de2b08998e0f", tests = [] },
+  { hash = "de2b08998e0f", tests = ["crates/cards/tests/rules/mana.rs::mana_of_an_undefined_type"] },
 ]
 
 ["106.6"]
 hash = "f2a8121abaee"
 status = "todo"
+code = [
+  "crates/engine/src/announce.rs::trigger_on_spending",
+  "crates/engine/src/announce.rs::usable",
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/decision.rs",
+  "crates/engine/src/eval.rs::could_be",
+  "crates/engine/src/eval.rs::is_spent_on",
+  "crates/engine/src/eval.rs::may_spend",
+  "crates/engine/src/resolve.rs::carry_out",
+  "crates/engine/src/state.rs::retain",
+]
+tests = [
+  "crates/cards/tests/rules/mana.rs::a_trigger_on_spending_mana",
+  "crates/cards/tests/rules/mana.rs::doubling_restricted_mana",
+  "crates/cards/tests/rules/mana.rs::food_chain",
+  "crates/cards/tests/rules/mana.rs::mana_that_can_be_spent_only_on_some_things",
+  "crates/cards/tests/rules/mana.rs::restricted_mana_is_not_offered",
+]
 examples = [
-  { hash = "0154fa1c4c79", tests = [] },
+  { hash = "0154fa1c4c79", tests = ["crates/cards/tests/rules/mana.rs::doubling_restricted_mana"] },
 ]
 
 ["106.6a"]
@@ -80,9 +128,18 @@ status = "todo"
 
 ["106.7"]
 hash = "678cff70650e"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/eval.rs",
+  "crates/engine/src/eval.rs::find_producers",
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/mana.rs::what_a_land_could_produce",
+]
 examples = [
-  { hash = "c5f65070386c", tests = [] },
+  { hash = "c5f65070386c", tests = ["crates/cards/tests/rules/mana.rs::what_a_land_could_produce"] },
 ]
 
 ["106.8"]
@@ -129,4 +186,12 @@ status = "todo"
 
 ["106.13"]
 hash = "a0ca669d1f5f"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/mana.rs::drain_power",
+  "crates/cards/tests/rules/mana.rs::drain_your_own_power",
+]

@@ -51,6 +51,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/combat.rs::unblocked_attackers_damage_the_player",
+  "crates/cards/tests/rules/keywords.rs::deathtouch_matters_only_to_creatures",
   "crates/cards/tests/rules/spells.rs::any_target",
 ]
 

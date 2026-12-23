@@ -21,3 +21,17 @@ Interpretations of the CR and significant engineering choices, newest last.
   when nothing else is possible.
 - **Casting is offered only if the player's mana could pay.** The estimate errs
   towards offering.
+- **A draw by 104.4b** is declared when the same state comes back three times
+  after 50 checks for priority in which nobody could do anything but pass. A
+  mandatory loop in which something grows never repeats a state, so it ends at
+  the decision limit, as `aborted`.
+- **Undoing an action** (734.1): a player decides for each mana ability whether to
+  undo it. One stays if the mana it made was spent on another that stays, or if
+  it moved cards to or from a library.
+- **Payment order isn't asked** unless `ask_payment_order` is on. It hardly ever
+  matters, and would add a question to many spells.
+- **Counters are chosen by position**: the kinds on a permanent are in alphabetical
+  order, so a choice is a small number instead of a string.
+- **Mana remembers what comes with it**, not the ability that made it. Who controls
+  a "when that mana is spent" trigger is whoever controlled that ability, even if
+  the mana has moved to another player (106.13, 603.7d).

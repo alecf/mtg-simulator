@@ -41,7 +41,7 @@ impl Chars {
         Chars {
             name: def.name.clone(),
             mana_cost: def.mana_cost.clone(),
-            // [CR 105.2, 202.2]
+            // [CR 105.2, 105.2a, 105.2c, 202.2]
             colors: def
                 .mana_cost
                 .as_ref()

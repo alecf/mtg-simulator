@@ -2,9 +2,12 @@
 //! and filters. Nothing here changes anything.
 
 use crate::{
-    card::{Condition, Filter, Ref, Slot, Value},
+    card::{Condition, Effect, Filter, Palette, Ref, Slot, Spending, Value},
     state::*,
-    types::{CardType, CounterKind, Counters, Entity, ObjId, PlayerId},
+    types::{
+        CardType, Color, CounterKind, Counters, Entity, EnumSet, Flag, ManaSymbol, ManaType, ObjId,
+        PlayerId, Supertype,
+    },
 };
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -22,6 +25,37 @@ pub struct Scope {
     pub numbers: BTreeMap<Slot, i32>,
     pub targets: Vec<Vec<Entity>>,
     pub divided: Vec<Vec<u32>>,
+    pub paying: Paying,
+}
+
+/// What is known about the mana that permanents could produce. [CR 106.7]
+pub(crate) type Producers = BTreeMap<ObjId, Producer>;
+
+pub(crate) struct Producer {
+    makes: EnumSet<ManaType>,
+    /// As much as any of these could, or only the colors.
+    from: Vec<(Vec<ObjId>, bool)>,
+}
+
+/// What any of these could produce, as far as it is known.
+fn could_be(from: &[ObjId], colors_only: bool, known: &Producers) -> EnumSet<ManaType> {
+    let mut out = EnumSet::EMPTY;
+    out.extend(from.iter().flat_map(|o| known[o].makes.iter()));
+    if colors_only {
+        out.remove(ManaType::Colorless);
+    }
+    out
+}
+
+/// What a cost is paid for. [CR 106.6]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Default, Serialize, Deserialize)]
+pub enum Paying {
+    /// Casting the scope's source.
+    Cast,
+    /// Activating an ability of it.
+    Activate,
+    #[default]
+    Else,
 }
 
 impl Scope {
@@ -35,7 +69,11 @@ impl Scope {
             numbers: BTreeMap::new(),
             targets: vec![],
             divided: vec![],
+            paying: Paying::Else,
         }
+    }
+    pub(crate) fn paying(self, paying: Paying) -> Self {
+        Scope { paying, ..self }
     }
     /// This recipient's share of a divided amount.
     fn share(&self, of: Entity) -> i32 {
@@ -130,6 +168,14 @@ impl Game {
         match v {
             Value::N(n) => *n,
             Value::X => s.x,
+            Value::XOf(r) => objects(r, &|o| self.x_of(o)),
+            Value::Half { of, up } => {
+                let n = self.value(of, s, it);
+                (n + i32::from(*up)).div_euclid(2)
+            }
+            Value::Unspent(kind, r) => {
+                players(r, &|p| p.mana.iter().filter(|m| m.kind == *kind).count() as i32)
+            }
             Value::Count(r) => self.refs(r, s).len() as i32,
             Value::Power(r) => objects(r, &|o| self.chars(o).power.unwrap_or(0)),
             Value::Toughness(r) => objects(r, &|o| self.chars(o).toughness.unwrap_or(0)),
@@ -171,12 +217,125 @@ impl Game {
         self.counters(on).get(kind).copied().unwrap_or(0)
     }
 
-    /// X counts only on the stack. [CR 202.3e, 107.3g]
-    pub(crate) fn mana_value(&self, id: ObjId) -> i32 {
+    /// The value of X of something on the stack. Anywhere else it is 0.
+    /// [CR 107.3e, 107.3g]
+    fn x_of(&self, id: ObjId) -> i32 {
         let on_stack = |o: &&Object| o.zone == Zone::Stack;
         let announced = Some(self.obj(id)).filter(on_stack).and_then(|o| o.announced.as_ref());
-        let x = announced.and_then(|a| a.x).unwrap_or(0);
-        self.chars(id).mana_value(x as u32) as i32
+        announced.and_then(|a| a.x).unwrap_or(0)
+    }
+    /// [CR 202.3e, 107.3g]
+    pub(crate) fn mana_value(&self, id: ObjId) -> i32 {
+        self.chars(id).mana_value(self.x_of(id) as u32) as i32
+    }
+
+    // ---- Mana ----
+
+    // [CR 106.3, 107.4h]
+    pub(crate) fn mana_from(&self, kind: ManaType, source: ObjId) -> Mana {
+        let snow = self.chars(source).supertypes.contains(Supertype::Snow);
+        Mana { kind, source, snow, rider: None }
+    }
+
+    /// Whether this is what mana from `source` is about. [CR 106.6]
+    pub(crate) fn is_spent_on(&self, on: &Spending, m: &Mana, s: &Scope) -> bool {
+        let filters = match (on, s.paying) {
+            (Spending::Cast(f), Paying::Cast) | (Spending::Activate(f), Paying::Activate) => f,
+            _ => return false,
+        };
+        self.has_qualities(s.source.into(), filters, &Scope::new(m.source, s.you))
+    }
+    /// Whether it may be spent on this. [CR 106.6]
+    pub(crate) fn may_spend(&self, m: &Mana, s: &Scope) -> bool {
+        m.rider
+            .as_ref()
+            .is_none_or(|r| r.only.is_empty() || r.only.iter().any(|on| self.is_spent_on(on, m, s)))
+    }
+
+    /// The types there are to choose among. [CR 106.5]
+    pub(crate) fn palette(&self, p: &Palette, s: &Scope) -> Vec<ManaType> {
+        self.palette_with(p, s, &mut Producers::new())
+    }
+    /// The same, going on from what has been worked out before in this state.
+    pub(crate) fn palette_with(
+        &self,
+        p: &Palette,
+        s: &Scope,
+        known: &mut Producers,
+    ) -> Vec<ManaType> {
+        let colors = || <Color as Flag>::ALL.iter().copied();
+        match p {
+            Palette::These(v) => v.clone(),
+            Palette::AnyColor => colors().map(ManaType::from).collect(),
+            Palette::ColorsOf(r) => {
+                let objects: Vec<_> =
+                    self.refs(r, s).into_iter().filter_map(Entity::object).collect();
+                let some = |c: &Color| objects.iter().any(|o| self.chars(*o).colors.contains(*c));
+                colors().filter(some).map(ManaType::from).collect()
+            }
+            Palette::CouldProduce { what, colors_only } => {
+                let from: Vec<_> =
+                    self.refs(what, s).into_iter().filter_map(Entity::object).collect();
+                self.find_producers(&from, known);
+                could_be(&from, *colors_only, known).iter().collect()
+            }
+        }
+    }
+
+    /// Work out what these permanents could produce, and those they depend on. Begin
+    /// with what each makes by itself, and go on until nothing changes, so that those
+    /// that depend only on each other make nothing. [CR 106.7]
+    fn find_producers(&self, ids: &[ObjId], known: &mut Producers) {
+        let mut todo = ids.to_vec();
+        let mut changed = false;
+        while let Some(id) = todo.pop() {
+            if !known.contains_key(&id) {
+                let p = self.producer(id, known);
+                todo.extend(p.from.iter().flat_map(|(from, _)| from));
+                known.insert(id, p);
+                changed = true;
+            }
+        }
+        while changed {
+            changed = false;
+            for id in known.keys().copied().collect::<Vec<_>>() {
+                let mut makes = known[&id].makes;
+                for (from, colors_only) in &known[&id].from {
+                    makes.extend(could_be(from, *colors_only, known).iter());
+                }
+                changed |= makes != known[&id].makes;
+                known.get_mut(&id).expect("it is there").makes = makes;
+            }
+        }
+    }
+    /// The abilities of a permanent, whatever they cost.
+    fn producer(&self, id: ObjId, known: &mut Producers) -> Producer {
+        let c = self.chars(id);
+        let o = self.obj(id);
+        let s = Scope::new(id, o.controller.unwrap_or(o.owner));
+        let bodies = c.activated().map(|(_, a)| &a.body).chain(c.triggered().map(|(_, a)| &a.body));
+        let mut todo: Vec<&Effect> = bodies.flat_map(|b| b.all_effects()).collect();
+        let mut out = Producer { makes: EnumSet::EMPTY, from: vec![] };
+        while let Some(e) = todo.pop() {
+            match e {
+                Effect::AddMana(v) | Effect::AddManaTo { mana: v, .. } => {
+                    out.makes.extend(v.iter().copied());
+                }
+                Effect::AddManaOf { choices, count, .. } if self.count(count, &s) > 0 => {
+                    if let Palette::CouldProduce { what, colors_only } = choices {
+                        let from = self.refs(what, &s).into_iter().filter_map(Entity::object);
+                        out.from.push((from.collect(), *colors_only));
+                    } else {
+                        out.makes.extend(self.palette_with(choices, &s, known));
+                    }
+                }
+                Effect::If { cond, then, or_else } => {
+                    todo.extend(if self.holds(cond, &s) { &**then } else { &**or_else });
+                }
+                _ => todo.extend(e.nested()),
+            }
+        }
+        out
     }
 
     pub(crate) fn holds(&self, c: &Condition, s: &Scope) -> bool {
@@ -261,6 +420,7 @@ impl Game {
             Entity::Player(p) => {
                 return match f {
                     Filter::Player | Filter::AnyTarget => true,
+                    // [CR 102.2]
                     Filter::Opponent => p != s.you,
                     _ => false,
                 };
@@ -288,6 +448,7 @@ impl Game {
             Filter::Subtype(t) => c.subtypes.contains(t),
             Filter::Color(x) => c.colors.contains(*x),
             Filter::Colorless => c.colors.is_empty(),
+            Filter::Multicolored => c.colors.len() > 1,
             Filter::Spell => o.zone == Zone::Stack && !is_ability,
             Filter::TriggeredAbility => matches!(&o.kind, ObjKind::Ability(a) if a.triggered),
             Filter::ActivatedAbility => matches!(&o.kind, ObjKind::Ability(a) if !a.triggered),
@@ -301,6 +462,7 @@ impl Game {
             Filter::Blocking => self.turn.attackers.iter().any(|a| a.blockers.contains(&id)),
             Filter::Power(cmp, v) => c.power.is_some_and(|p| cmp.holds(p, self.value(v, s, None))),
             Filter::ManaValue(cmp, v) => cmp.holds(self.mana_value(id), self.value(v, s, None)),
+            Filter::HasX => c.mana_cost.as_ref().is_some_and(|m| m.0.contains(&ManaSymbol::X)),
             Filter::HasCounter(None) => !o.counters.is_empty(),
             Filter::HasCounter(Some(kind)) => o.counters.contains_key(kind),
             Filter::Token => matches!(o.kind, ObjKind::Token(_)),

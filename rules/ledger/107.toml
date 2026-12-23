@@ -3,10 +3,19 @@
 ["107.1"]
 hash = "4355624f206c"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/mana.rs::half_rounded_up",
+]
 
 ["107.1a"]
 hash = "26669f20f0c8"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::you",
+]
+tests = [
+  "crates/cards/tests/rules/mana.rs::half_rounded_up",
+]
 
 ["107.1b"]
 hash = "e158c7342fe0"
@@ -65,9 +74,12 @@ tests = [
 
 ["107.3b"]
 hash = "e361da1cfcea"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/announce.rs::step_announce",
+]
+tests = [
+  "crates/cards/tests/rules/mana.rs::casting_a_spell_with_x_for_free",
 ]
 
 ["107.3c"]
@@ -80,7 +92,14 @@ status = "todo"
 
 ["107.3e"]
 hash = "8580322d22b6"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::you",
+  "crates/engine/src/eval.rs::x_of",
+]
+tests = [
+  "crates/cards/tests/rules/mana.rs::the_x_of_another_object",
+]
 
 ["107.3f"]
 hash = "c4c333971b6b"
@@ -91,6 +110,7 @@ hash = "d2cca3e24bd3"
 status = "implemented"
 code = [
   "crates/engine/src/eval.rs::mana_value",
+  "crates/engine/src/eval.rs::x_of",
 ]
 tests = [
   "crates/cards/tests/rules/spells.rs::choosing_x",
@@ -138,7 +158,7 @@ status = "todo"
 hash = "db0403aee6bc"
 status = "todo"
 code = [
-  "crates/engine/src/announce.rs",
+  "crates/engine/src/announce.rs::none",
   "crates/engine/src/types.rs::power_toughness",
 ]
 
@@ -168,7 +188,13 @@ tests = [
 
 ["107.4c"]
 hash = "64d7cf00825e"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::needs",
+]
+tests = [
+  "crates/cards/tests/rules/mana.rs::colorless_mana_in_a_cost",
+]
 
 ["107.4d"]
 hash = "07e99294f7bb"
@@ -219,7 +245,7 @@ hash = "496ab8bd2137"
 status = "implemented"
 code = [
   "crates/engine/src/announce.rs::covers",
-  "crates/engine/src/resolve.rs::mana_from",
+  "crates/engine/src/eval.rs::mana_from",
   "crates/engine/src/state.rs::retain",
 ]
 tests = [
@@ -277,11 +303,13 @@ status = "todo"
 
 ["107.9"]
 hash = "6d6cebb553a3"
-status = "todo"
+status = "not_applicable"
+note = "The rule says that the icon has no effect on game play."
 
 ["107.10"]
 hash = "2184ad5f06cf"
-status = "todo"
+status = "not_applicable"
+note = "The rule says that the icon has no effect on game play."
 
 ["107.11"]
 hash = "718bc1b34c37"

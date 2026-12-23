@@ -18,7 +18,7 @@
     (name: "City of Brass", types: [Land], abilities: [
         Triggered(when: Tapped(what: [This]), body: (effects: [Damage(to: You, amount: N(1))])),
         Activated(cost: [Tap], body: (effects: [
-            AddManaOf(choices: [White, Blue, Black, Red, Green]),
+            AddManaOf(choices: AnyColor),
         ])),
     ]),
     (name: "Llanowar Elves", mana_cost: "{G}", types: [Creature], subtypes: ["Elf", "Druid"],
@@ -30,7 +30,7 @@
     ]),
     (name: "Manalith", mana_cost: "{3}", types: [Artifact], abilities: [
         Activated(cost: [Tap], body: (effects: [
-            AddManaOf(choices: [White, Blue, Black, Red, Green]),
+            AddManaOf(choices: AnyColor),
         ])),
     ]),
     (name: "Blood Pet", mana_cost: "{B}", types: [Creature], subtypes: ["Thrull"],
@@ -40,7 +40,7 @@
     (name: "Springleaf Drum", mana_cost: "{1}", types: [Artifact], abilities: [
         Activated(
             cost: [Tap, TapUntapped(what: [Type(Creature)])],
-            body: (effects: [AddManaOf(choices: [White, Blue, Black, Red, Green])]),
+            body: (effects: [AddManaOf(choices: AnyColor)]),
         ),
     ]),
     // Not a mana ability, because it could draw a card.
@@ -48,7 +48,7 @@
         Activated(
             cost: [Mana("{1}"), Tap, Sacrifice(what: [This])],
             body: (effects: [
-                AddManaOf(choices: [White, Blue, Black, Red, Green]),
+                AddManaOf(choices: AnyColor),
                 Draw(who: You),
             ]),
         ),
@@ -58,7 +58,7 @@
         Activated(
             cost: [Mana("{1}")],
             per_turn: 1,
-            body: (effects: [AddManaOf(choices: [White, Blue, Black, Red, Green])]),
+            body: (effects: [AddManaOf(choices: AnyColor)]),
         ),
     ]),
     (name: "Vernal Bloom", mana_cost: "{3}{G}", types: [Enchantment], abilities: [
@@ -366,7 +366,7 @@
             ]),
         ),
         Activated(cost: [Tap], body: (effects: [
-            AddManaOf(choices: [White, Blue, Black, Red, Green]),
+            AddManaOf(choices: AnyColor),
         ])),
     ]),
     (name: "Spellskite", mana_cost: "{2}", types: [Artifact, Creature],
@@ -378,5 +378,14 @@
                 effects: [ChangeTargets(what: Target(0), how: One, to: This)],
             ),
         ),
+    ]),
+    (name: "Typhoid Rats", mana_cost: "{B}", types: [Creature], subtypes: ["Rat"],
+     power: 1, toughness: 1, abilities: [Keyword(Deathtouch)]),
+    (name: "Prodigal Sorcerer", mana_cost: "{2}{U}", types: [Creature], subtypes: ["Human", "Wizard", "Sorcerer"],
+     power: 1, toughness: 1, abilities: [
+        Activated(cost: [Tap], body: (
+            targets: [(what: [AnyTarget])],
+            effects: [Damage(to: Target(0), amount: N(1))],
+        )),
     ]),
 ]

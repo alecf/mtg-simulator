@@ -174,6 +174,37 @@ const COUNTERS: &[(usize, &str)] = &[
     (2, "Professor Dellian Fel"),
 ];
 
+const MANA: &[(usize, &str)] = &[
+    (3, "Plains"),
+    (3, "Island"),
+    (3, "Swamp"),
+    (3, "Mountain"),
+    (4, "Forest"),
+    (2, "Snow-Covered Forest"),
+    (2, "Wastes"),
+    (2, "Meteor Crater"),
+    (2, "Exotic Orchard"),
+    (2, "Reflecting Pool"),
+    (2, "Gwenna, Eyes of Gaea"),
+    (2, "Food Chain"),
+    (2, "Pyromancer's Goggles"),
+    (2, "Doubling Cube"),
+    (2, "Viridian Joiner"),
+    (1, "Gilded Lotus"),
+    (3, "Drain Power"),
+    (2, "Null Elemental Blast"),
+    (1, "Infernal Contract"),
+    (2, "Typhoid Rats"),
+    (2, "Prodigal Sorcerer"),
+    (2, "Zaxara, the Exemplary"),
+    (2, "Omnispell Adept"),
+    (3, "Shock"),
+    (3, "Gelatinous Genesis"),
+    (3, "Memnite"),
+    (2, "Raging Goblin"),
+    (2, "Pili-Pala"),
+];
+
 fn games(n: u64) -> u64 {
     if std::env::var("MTG_QUICK").is_ok() { n / 10 } else { n }
 }
@@ -214,11 +245,17 @@ fn games_with_counters_and_tokens_keep_every_promise() {
     check_many(&matchup(COUNTERS, WHITE_BLACK_GREEN), 8, games(60), 15, None).unwrap();
 }
 
+#[test]
+fn games_with_unusual_mana_keep_every_promise() {
+    check_many(&matchup(MANA, MANA), 9, games(30), 15, None).unwrap();
+    check_many(&matchup(MANA, COUNTERS), 10, games(30), 15, None).unwrap();
+}
+
 /// So that the tests above really cover every card.
 #[test]
 fn every_card_with_an_ability_is_played() {
     let db = CardDb::fixtures();
-    let decks = [BLUE_RED, WHITE_BLACK_GREEN, COUNTERS];
+    let decks = [BLUE_RED, WHITE_BLACK_GREEN, COUNTERS, MANA];
     let played = |name: &str| decks.iter().any(|d| d.iter().any(|(_, n)| *n == name));
     let missing: Vec<_> = db
         .iter()

@@ -2,7 +2,8 @@
 
 ["108.1"]
 hash = "7b6d327c9401"
-status = "todo"
+status = "not_applicable"
+note = "About looking up a card's wording; definitions here follow the Oracle text (check_oracle.py)."
 
 ["108.2"]
 hash = "a3f0cadb3b05"
@@ -45,4 +46,5 @@ status = "todo"
 
 ["108.6"]
 hash = "70d1e25ff54a"
-status = "todo"
+status = "definitional"
+note = "A cross-reference to section 2."

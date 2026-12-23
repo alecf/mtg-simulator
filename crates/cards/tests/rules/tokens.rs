@@ -42,10 +42,12 @@ fn tokens_of_variable_size() {
     assert_eq!((c.power, c.toughness), (Some(2), Some(2)));
 }
 
-// "Whoever creates a token is its owner", here the opponent. [CR 111.2, 111.10d]
+// "Whoever creates a token is its owner", here the opponent: the other
+// player. [CR 102.2, 111.2, 111.10d]
 #[test]
 fn an_opponent_creates_tokens() {
     let mut s = Scenario::new().battlefield(A, "Hansk, Slayer Zealot").start(A, Upkeep);
+    assert_eq!(s.candidates(), ["B"]);
     s.target(&["B"]).resolve();
     assert_eq!(tokens(&s, B), ["Walker"; 3]);
     let o = s.game.object(s.permanent("Walker")).unwrap();

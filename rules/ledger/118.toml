@@ -195,6 +195,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/costs.rs::an_alternative_cost",
   "crates/cards/tests/rules/costs.rs::exiling_a_blue_card",
+  "crates/cards/tests/rules/mana.rs::casting_a_spell_with_x_for_free",
 ]
 
 ["118.9a"]

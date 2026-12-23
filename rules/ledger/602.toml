@@ -71,6 +71,7 @@ tests = [
   "crates/cards/tests/rules/abilities.rs::an_ability_with_x",
   "crates/cards/tests/rules/abilities.rs::paying_life",
   "crates/cards/tests/rules/counters.rs::removing_a_counter_as_a_cost",
+  "crates/cards/tests/rules/mana.rs::food_chain",
   "crates/cards/tests/rules/triggers.rs::becoming_a_target",
 ]
 

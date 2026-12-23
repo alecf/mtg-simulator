@@ -70,6 +70,11 @@ class Spend:
 
     mana: str
     source: int
+    #: Whether its source was snow.
+    snow: bool = False
+    #: Whether it can be spent only on some things, or something happens when it is
+    #: spent.
+    special: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -217,8 +222,8 @@ def _choice(j: Json) -> Choice:
             return Cast(o)
         case {"Activate": {"obj": o, "ability": a}}:
             return Activate(o, a)
-        case {"Spend": {"kind": k, "source": s}}:
-            return Spend(k, s)
+        case {"Spend": {"kind": k, "source": s, "snow": snow, "special": special}}:
+            return Spend(k, s, snow, special)
         case {"Player": p}:
             return ChoosePlayer(p)
         case {"Mode": i}:
@@ -357,6 +362,7 @@ Reason = Literal[
     "MayPay",
     "Discard",
     "Sacrifice",
+    "CastFree",
     "ChooseObjects",
     "NewTargets",
     "WhichTarget",

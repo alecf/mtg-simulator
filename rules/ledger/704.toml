@@ -114,7 +114,13 @@ tests = [
 
 ["704.5h"]
 hash = "adcb9cf8f4b6"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::state_based_actions",
+]
+tests = [
+  "crates/cards/tests/rules/keywords.rs::deathtouch",
+]
 
 ["704.5i"]
 hash = "db566091b944"

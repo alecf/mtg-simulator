@@ -2,7 +2,8 @@
 
 ["105.1"]
 hash = "d9ce3cf4097d"
-status = "todo"
+status = "definitional"
+note = "The five colors are the enum Color."
 code = [
   "crates/engine/src/types.rs::bit",
 ]
@@ -23,22 +24,32 @@ tests = [
 
 ["105.2a"]
 hash = "5ba2767ad215"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/view.rs::printed",
+]
 tests = [
   "crates/cards/tests/rules/casting.rs::colors_come_from_the_mana_cost",
 ]
 
 ["105.2b"]
 hash = "703da612fca1"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::holds",
+]
 tests = [
   "crates/cards/tests/rules/casting.rs::colors_come_from_the_mana_cost",
+  "crates/cards/tests/rules/mana.rs::colorless_mana_in_a_cost",
   "crates/cards/tests/rules/triggers.rs::counting_colors",
 ]
 
 ["105.2c"]
 hash = "af07dd25f224"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/view.rs::printed",
+]
 tests = [
   "crates/cards/tests/rules/casting.rs::colors_come_from_the_mana_cost",
   "crates/cards/tests/rules/triggers.rs::counting_colors",
@@ -54,4 +65,5 @@ status = "todo"
 
 ["105.5"]
 hash = "d218788f234c"
-status = "todo"
+status = "definitional"
+note = "Defines \"color pair\"."

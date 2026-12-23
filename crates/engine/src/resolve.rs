@@ -2,7 +2,7 @@
 //! (CR 608), whose state is data like everything else.
 
 use crate::{
-    announce::What,
+    announce::{ManaAbility, What},
     card::{Body, Change, Effect, Effects, Slot, Under, Value},
     decision::{Choice, Kind, Reason},
     eval::Scope,
@@ -10,7 +10,7 @@ use crate::{
     frame::Frame,
     state::*,
     token::Token,
-    types::{CounterKind, Entity, ManaType, ObjId, PlayerId, Supertype},
+    types::{CounterKind, Entity, ManaType, ObjId, PlayerId},
     view::Chars,
 };
 use serde::{Deserialize, Serialize};
@@ -217,23 +217,91 @@ impl Game {
                 let events = events.collect();
                 self.go_on(f, events);
             }
-            Effect::AddManaOf { choices, count } => {
+            // [CR 106.1a, 106.5, 106.6, 106.7]
+            Effect::AddManaOf { choices, count, same, only, when_spent } => {
                 let n = self.count(count, s);
+                let choices = self.palette(choices, s);
                 let mut picked = match std::mem::replace(&mut f.doing, Doing::Nothing) {
                     Doing::Mana(v) => v,
                     _ => vec![],
                 };
                 picked.extend(self.take_choice().map(|i| choices[i]));
-                if picked.len() < n {
+                if let [one] = choices[..] {
+                    picked = vec![one; n];
+                } else if *same && picked.len() == 1 {
+                    picked = vec![picked[0]; n];
+                }
+                if picked.len() < n && !choices.is_empty() {
                     let options = choices.iter().map(|m| Choice::Mana(*m)).collect();
                     self.frames.push(again(f, Doing::Mana(picked)));
                     let kind = Kind::Choose { options, reverses: None };
                     return self.ask(you, Reason::ManaColor, kind);
                 }
                 let source = f.scope.source;
-                let mana = picked.into_iter().map(|k| self.mana_from(k, source)).collect();
+                let rider = (!only.is_empty() || when_spent.is_some()).then(|| {
+                    let (only, when_spent) = (only.clone(), when_spent.clone());
+                    Arc::new(Rider { controller: you, only, when_spent })
+                });
+                let one = |k| Mana { rider: rider.clone(), ..self.mana_from(k, source) };
+                let mana: Vec<_> = picked.into_iter().map(one).collect();
                 let tapped = f.tapped_for_mana();
-                self.go_on(f, vec![Event::AddMana { player: you, mana, tapped }]);
+                let add = Event::AddMana { player: you, mana, tapped };
+                let some = !matches!(&add, Event::AddMana { mana, .. } if mana.is_empty());
+                self.go_on(f, some.then_some(add).into_iter().collect());
+            }
+            // One at a time, in the order they like.
+            Effect::ActivateMana { who, what } => {
+                let mut done = match &f.doing {
+                    Doing::Choosing { chosen, .. } => chosen.clone(),
+                    _ => vec![],
+                };
+                f.doing = Doing::Nothing;
+                let s = &f.scope;
+                let Some(p) = self.ref_players(who, s).first().copied() else {
+                    return self.frames.push(Frame::Run(f));
+                };
+                let mut options = self.mana_abilities(p);
+                options.retain(|c| match c {
+                    Choice::Activate { obj, .. } => {
+                        !done.contains(obj) && self.matches((*obj).into(), what, s)
+                    }
+                    _ => false,
+                });
+                if options.is_empty() {
+                    return self.frames.push(Frame::Run(f));
+                }
+                let answer = self.take_choice().map(|i| options[i]);
+                if let Some(Choice::Activate { obj, .. }) = answer {
+                    done.push(obj);
+                }
+                self.frames.push(again(f, Doing::Choosing { left: vec![], chosen: done }));
+                match answer {
+                    Some(Choice::Activate { obj, ability }) => {
+                        let a = ManaAbility::new(p, obj, ability, self.decisions);
+                        self.frames.push(Frame::ManaAbility(a));
+                    }
+                    _ => {
+                        let kind = Kind::Choose { options, reverses: None };
+                        self.ask(p, Reason::ManaAbilities, kind);
+                    }
+                }
+            }
+            // [CR 106.13]
+            Effect::TakeMana { from, to } => {
+                let mut events = vec![];
+                let to = self.ref_players(to, s).first().copied();
+                for player in self.ref_players(from, s) {
+                    let mana = self.player(player).mana.clone();
+                    if !mana.is_empty() {
+                        events.push(Event::EmptyMana { player });
+                        events.extend(to.map(|to| Event::AddMana {
+                            player: to,
+                            mana,
+                            tapped: None,
+                        }));
+                    }
+                }
+                self.go_on(f, events);
             }
             // [CR 120.2b, 609.7]
             Effect::Damage { source, to, amount } => {
@@ -657,24 +725,27 @@ impl Game {
             }
             // [CR 608.2g, 118.9]
             Effect::CastFree { who, what } => {
-                let p = self.ref_players(who, s).first().copied();
-                let card = self.ref_objects(what, s).into_iter().next();
-                let able = |(p, c): &(PlayerId, ObjId)| self.could_cast_free(*p, *c);
-                let Some((p, card)) = p.zip(card).filter(able) else {
+                let Some(p) = self.ref_players(who, s).first().copied() else {
                     return self.frames.push(Frame::Run(f));
                 };
-                match self.take_yes() {
-                    None => {
-                        self.frames.push(again(f, Doing::Nothing));
-                        self.ask(p, Reason::May, Kind::YesNo);
-                    }
-                    Some(yes) => {
-                        self.frames.push(Frame::Run(f));
-                        if yes {
-                            let before = self.snapshot();
-                            self.announce(p, What::Cast { card, free: true }, Some(before));
-                        }
-                    }
+                let mut cards = self.ref_objects(what, s);
+                cards.retain(|c| self.could_cast_free(p, *c));
+                if cards.is_empty() {
+                    return self.frames.push(Frame::Run(f));
+                }
+                let Some(chosen) = self.take_objects() else {
+                    self.frames.push(again(f, Doing::Nothing));
+                    let from = cards.into_iter().map(Entity::Object).collect();
+                    let kind = Kind::Select { from, min: 0, max: 1, ordered: false };
+                    return self.ask(p, Reason::CastFree, kind);
+                };
+                // If it proves illegal, they may choose again. [CR 734.1]
+                self.frames.push(again(f.clone(), Doing::Nothing));
+                let before = self.snapshot();
+                self.frames.pop();
+                self.frames.push(Frame::Run(f));
+                if let [card] = chosen[..] {
+                    self.announce(p, What::Cast { card, free: true }, Some(before));
                 }
             }
             // It has triggered already, so it only has to be put on the stack.
@@ -720,12 +791,6 @@ impl Game {
         let these = all.filter(|(k, _)| kind.as_ref().is_none_or(|kind| kind == *k));
         let these = these.map(|(k, n)| (k.clone(), limit.min(*n))).filter(|x| x.1 > 0);
         these.collect::<Vec<_>>().into_iter()
-    }
-
-    // [CR 106.3, 107.4h]
-    pub(crate) fn mana_from(&self, kind: ManaType, source: ObjId) -> Mana {
-        let snow = self.chars(source).supertypes.contains(Supertype::Snow);
-        Mana { kind, source, snow }
     }
 
     /// Continue with the next instruction after these events.

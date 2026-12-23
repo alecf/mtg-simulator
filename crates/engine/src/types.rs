@@ -128,6 +128,11 @@ impl<T: Flag> FromIterator<T> for EnumSet<T> {
         s
     }
 }
+impl<T: Flag> Extend<T> for EnumSet<T> {
+    fn extend<I: IntoIterator<Item = T>>(&mut self, it: I) {
+        it.into_iter().for_each(|t| self.insert(t));
+    }
+}
 impl<T: Flag + fmt::Debug> fmt::Debug for EnumSet<T> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_set().entries(self.iter()).finish()

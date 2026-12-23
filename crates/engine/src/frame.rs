@@ -389,6 +389,12 @@ impl Game {
             };
             f.kept.clear();
             self.players.iter_mut().for_each(|p| p.drew_from_empty = false);
+            for i in 0..self.battlefield.len() {
+                let id = self.battlefield[i];
+                if self.obj(id).touched {
+                    self.objects.get_mut(id).touched = false;
+                }
+            }
             f.ask = events.is_empty() && self.triggered.is_empty();
             self.frames.push(Frame::Priority(f));
             if !events.is_empty() {
@@ -528,6 +534,7 @@ impl Game {
     /// What a player with priority may do. [CR 117.1]
     fn actions(&self, p: PlayerId) -> Vec<Choice> {
         let mut out = vec![Choice::Pass];
+        let means = self.means(p);
         // [CR 117.1a, 302.1, 306.1, 307.1, 702.8a]
         let sorcery_time =
             self.turn.step.is_main() && self.turn.active == p && self.stack.is_empty();
@@ -539,13 +546,13 @@ impl Game {
                     out.push(Choice::PlayLand(o));
                 }
             } else if (sorcery_time || c.is(CardType::Instant) || c.has(Keyword::Flash))
-                && self.could_cast(p, o)
+                && self.could_cast(p, o, &means)
             {
                 out.push(Choice::Cast(o));
             }
         }
-        out.extend(self.activations(p, sorcery_time));
-        out.extend(self.mana_abilities(p));
+        out.extend(self.activations(p, sorcery_time, &means));
+        out.extend(means.abilities);
         out
     }
 
@@ -588,10 +595,11 @@ impl Game {
                 continue;
             }
             let toughness = c.toughness.unwrap_or(0); // [CR 208.5]
-            let damage = self.obj(obj).damage;
+            let Object { damage, touched, .. } = *self.obj(obj);
             if toughness <= 0 {
                 out.push(to_graveyard(MoveCause::ZeroToughness));
-            } else if damage >= toughness as u32 {
+            } else if touched || damage >= toughness as u32 {
+                // [CR 702.2b, 704.5g, 704.5h]
                 out.push(Event::Destroy { obj });
             }
         }

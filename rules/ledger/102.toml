@@ -9,7 +9,13 @@ tests = [
 
 ["102.2"]
 hash = "92f0dd1affa7"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/eval.rs::quality",
+]
+tests = [
+  "crates/cards/tests/rules/tokens.rs::an_opponent_creates_tokens",
+]
 
 ["102.3"]
 hash = "e503f889f82a"

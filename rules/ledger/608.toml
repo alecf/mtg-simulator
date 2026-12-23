@@ -101,10 +101,12 @@ status = "todo"
 code = [
   "crates/engine/src/announce.rs::could_cast_free",
   "crates/engine/src/card.rs::any",
+  "crates/engine/src/decision.rs",
   "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [
   "crates/cards/tests/rules/costs.rs::mana_abilities_during_resolution",
+  "crates/cards/tests/rules/mana.rs::casting_a_spell_with_x_for_free",
   "crates/cards/tests/rules/spells.rs::counter_unless_they_pay",
 ]
 
@@ -119,6 +121,8 @@ tests = [
   "crates/cards/tests/rules/abilities.rs::an_ability_whose_source_is_gone",
   "crates/cards/tests/rules/costs.rs::sacrificing_a_creature_to_cast",
   "crates/cards/tests/rules/counters.rs::losing_poison_counters",
+  "crates/cards/tests/rules/mana.rs::an_amount_of_mana",
+  "crates/cards/tests/rules/mana.rs::food_chain",
   "crates/cards/tests/rules/spells.rs::last_known_information",
   "crates/cards/tests/rules/tokens.rs::tokens_of_variable_size",
   "crates/cards/tests/rules/triggers.rs::gaining_life",

@@ -1,7 +1,7 @@
 //! Choices the engine needs from players, as data.
 
 use crate::{
-    state::{AbortReason, Game, GameResult, LogEntry, Mana},
+    state::{AbortReason, Game, GameResult, LogEntry},
     types::{Entity, ManaType, ObjId, PlayerId},
 };
 use serde::{Deserialize, Serialize};
@@ -65,6 +65,8 @@ pub enum Reason {
     MayPay,
     Discard,
     Sacrifice,
+    /// Which spell to cast without paying its mana cost, if any. [CR 608.2g]
+    CastFree,
     /// Choose without targeting. [CR 608.2d]
     ChooseObjects,
     /// Whether to choose new targets for a copy. [CR 707.10c]
@@ -86,7 +88,16 @@ pub enum Choice {
     },
     /// Stop activating mana abilities and pay.
     Pay,
-    Spend(Mana),
+    /// Spend one mana like this. Mana made by different sources but alike otherwise
+    /// is offered only once.
+    Spend {
+        kind: ManaType,
+        source: ObjId,
+        snow: bool,
+        /// There are limits to what it can be spent on, or something happens when it
+        /// is. [CR 106.6]
+        special: bool,
+    },
     Player(PlayerId),
     Mode(usize),
     /// No more modes or costs.

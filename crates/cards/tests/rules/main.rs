@@ -8,6 +8,7 @@ mod counters;
 mod ending;
 mod interface;
 mod keywords;
+mod mana;
 mod planeswalkers;
 mod setup;
 mod spells;
