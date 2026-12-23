@@ -1673,11 +1673,22 @@ tests = [
 
 ["702.27"]
 hash = "12c0f879c4a8"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for buyback, 702.27a."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.27a"]
 hash = "113eb5891c58"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/casting_keywords.rs::buyback",
+  "crates/cards/tests/rules/casting_keywords.rs::no_buyback_without_resolving",
+]
 
 ["702.28"]
 hash = "4c764cb6248e"
@@ -1879,35 +1890,88 @@ tests = [
 
 ["702.33"]
 hash = "129001dfc968"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for kicker, 702.33a to 702.33h."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.33a"]
 hash = "e7b32f4e9f63"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/casting_keywords.rs::kicker",
+]
 
 ["702.33b"]
 hash = "7fd2fba29acb"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/casting_keywords.rs::two_kickers",
+]
 
 ["702.33c"]
 hash = "3b57f7562a3a"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+  "crates/engine/src/keywords.rs::variant_of",
+  "crates/engine/src/keywords.rs::written",
+]
+tests = [
+  "crates/cards/tests/rules/casting_keywords.rs::a_target_for_each_kick",
+  "crates/cards/tests/rules/casting_keywords.rs::multikicker",
+]
 
 ["702.33d"]
 hash = "3ce678692b96"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/casting_keywords.rs::kicker",
+  "crates/cards/tests/rules/casting_keywords.rs::multikicker",
+]
 
 ["702.33e"]
 hash = "eb9e726c86e4"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/casting_keywords.rs::kicker",
+]
 
 ["702.33f"]
 hash = "520979c815ae"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/casting_keywords.rs::two_kickers",
+]
 
 ["702.33g"]
 hash = "5d5d9e952ff0"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::step_announce",
+  "crates/engine/src/announce.rs::targets_exist",
+  "crates/engine/src/eval.rs",
+]
+tests = [
+  "crates/cards/tests/rules/casting_keywords.rs::a_target_for_each_kick",
+  "crates/cards/tests/rules/casting_keywords.rs::targets_of_a_kicked_spell",
+]
 
 ["702.33h"]
 hash = "28c13ee13f0d"
@@ -1915,11 +1979,24 @@ status = "todo"
 
 ["702.34"]
 hash = "99ccd44c96cc"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for flashback, 702.34a."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.34a"]
 hash = "4682fa0c2c91"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/casting_keywords.rs::flashback",
+  "crates/cards/tests/rules/casting_keywords.rs::flashback_only_for_instants_and_sorceries",
+  "crates/cards/tests/rules/casting_keywords.rs::flashback_when_countered",
+  "crates/cards/tests/rules/casting_keywords.rs::gained_flashback",
+]
 
 ["702.35"]
 hash = "1eb2dced2651"
@@ -2851,11 +2928,21 @@ tests = [
 
 ["702.74"]
 hash = "54a71433392a"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for evoke, 702.74a."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.74a"]
 hash = "69fe99333164"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/casting_keywords.rs::evoke",
+]
 
 ["702.75"]
 hash = "3390e0957d10"
@@ -2975,11 +3062,21 @@ tests = [
 
 ["702.81"]
 hash = "79e5f5e25229"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for retrace, 702.81a."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.81a"]
 hash = "98ba68cfdef8"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/casting_keywords.rs::retrace",
+]
 
 ["702.82"]
 hash = "4c1e80409c4f"
@@ -3124,19 +3221,42 @@ status = "todo"
 
 ["702.88"]
 hash = "1cf887c6e6bb"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for rebound, 702.88a to 702.88c."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.88a"]
 hash = "450685a6d53a"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/casting_keywords.rs::no_rebound",
+  "crates/cards/tests/rules/casting_keywords.rs::rebound",
+]
 
 ["702.88b"]
 hash = "e9d881eb202e"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/casting_keywords.rs::rebound",
+]
 
 ["702.88c"]
 hash = "00a1a797b15d"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/casting_keywords.rs::rebound_twice",
+]
 
 ["702.89"]
 hash = "4d0c3b801bf8"
@@ -3633,11 +3753,22 @@ tests = [
 
 ["702.109"]
 hash = "8c3ea2ea786a"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for dash, 702.109a."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.109a"]
 hash = "7e781d29120b"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/casting_keywords.rs::dash",
+  "crates/cards/tests/rules/casting_keywords.rs::dash_and_dying_or_copying",
+]
 
 ["702.110"]
 hash = "572fdb537b5a"
@@ -3819,11 +3950,21 @@ status = "todo"
 
 ["702.117"]
 hash = "4082237fd31a"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for surge, 702.117a."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.117a"]
 hash = "8ea317b1b4e9"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/casting_keywords.rs::surge",
+]
 
 ["702.118"]
 hash = "a1406b3cbad7"
@@ -4148,11 +4289,22 @@ status = "todo"
 
 ["702.133"]
 hash = "1a36576de72d"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for jump-start, 702.133a."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.133a"]
 hash = "eabb2544a608"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/casting_keywords.rs::jump_start",
+  "crates/cards/tests/rules/casting_keywords.rs::jump_start_for_an_alternative_cost",
+]
 
 ["702.134"]
 hash = "e067bc30342c"
@@ -4251,31 +4403,72 @@ tests = [
 
 ["702.137"]
 hash = "052cc708c349"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for spectacle, 702.137a."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.137a"]
 hash = "b75df8927d01"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::you",
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/casting_keywords.rs::spectacle",
+  "crates/cards/tests/rules/casting_keywords.rs::spectacle_after_damage",
+]
 
 ["702.138"]
 hash = "037c968467aa"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for escape, 702.138a to 702.138d."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.138a"]
 hash = "5db2b67f05d9"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/casting_keywords.rs::escape",
+  "crates/cards/tests/rules/casting_keywords.rs::underworld_breach",
+]
 
 ["702.138b"]
 hash = "d0fc2f8901c1"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/casting_keywords.rs::escape",
+]
 
 ["702.138c"]
 hash = "8316ebcc5919"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/casting_keywords.rs::escape",
+]
 
 ["702.138d"]
 hash = "5c652295834e"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/casting_keywords.rs::escaping_with_an_ability",
+]
 
 ["702.139"]
 hash = "1dadb3284b8b"
@@ -4518,15 +4711,31 @@ status = "todo"
 
 ["702.152"]
 hash = "ca6744f733d5"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for blitz, 702.152a and 702.152b."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.152a"]
 hash = "a09bfadb3cbf"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/casting_keywords.rs::blitz",
+]
 
 ["702.152b"]
 hash = "ee13234b84ea"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/casting_keywords.rs::blitz_twice",
+]
 
 ["702.153"]
 hash = "234baa015b61"

@@ -1431,6 +1431,42 @@ fn arriving_games_keep_every_promise() {
     check_many(&m, 55, games(100), 12, None).unwrap();
 }
 
+const CASTING_BLUE_RED: &[(usize, &str)] = &[
+    (11, "Island"),
+    (12, "Mountain"),
+    (2, "Whispers of the Muse"),
+    (2, "Shattering Pulse"),
+    (3, "Burst Lightning"),
+    (3, "Jilt"),
+    (3, "Everflowing Chalice"),
+    (3, "Comet Storm"),
+    (3, "Think Twice"),
+    (2, "Past in Flames"),
+    (3, "Snapcaster Mage"),
+    (3, "Radical Idea"),
+    (3, "Mulldrifter"),
+    (3, "Mardu Scout"),
+    (2, "Skewer the Critics"),
+    (2, "Comparative Analysis"),
+    (3, "Staggershock"),
+    (2, "Underworld Breach"),
+];
+const CASTING_BLACK_GREEN: &[(usize, &str)] = &[
+    (12, "Forest"),
+    (12, "Swamp"),
+    (4, "Gnarlid Pack"),
+    (4, "Raven's Crime"),
+    (4, "Loathsome Chimera"),
+    (4, "Mogis's Favor"),
+    (4, "Riveteers Decoy"),
+    (4, "Everflowing Chalice"),
+];
+#[test]
+fn casting_games_break_no_rule_of_the_game() {
+    let m = matchup(CASTING_BLUE_RED, CASTING_BLACK_GREEN);
+    check_many(&m, 56, games(100), 12, None).unwrap();
+}
+
 /// So that the tests above really cover every card.
 #[test]
 fn every_card_with_an_ability_is_played() {
@@ -1457,6 +1493,8 @@ fn every_card_with_an_ability_is_played() {
         FIGHTING_RED_GREEN,
         ARRIVING_ARTIFACTS_BLUE_WHITE,
         ARRIVING_GREEN_RED_BLACK,
+        CASTING_BLUE_RED,
+        CASTING_BLACK_GREEN,
         KEYWORDS_WHITE_RED,
         KEYWORDS_BLUE_BLACK_GREEN,
         WHITE_BLACK_GREEN,

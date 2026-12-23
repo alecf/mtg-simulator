@@ -67,10 +67,9 @@
 
     // ---- Tokens that are copies ----
     (name: "Rite of Replication", mana_cost: "{2}{U}{U}", types: [Sorcery], abilities: [
-        // Kicker {5}
-        OptionalCost(name: "kicker", cost: [Mana("{5}")]),
+        Named(word: Kicker, cost: [Mana("{5}")]),
         Spell(targets: [(what: [Type(Creature)])], effects: [If(
-            cond: Paid("kicker"),
+            cond: Paid("Kicker"),
             then: [Create(count: N(5), token: CopyOf(of: Target(0)))],
             or_else: [Create(token: CopyOf(of: Target(0)))],
         )]),

@@ -217,7 +217,7 @@ impl Game {
             }
         }
         if targeted && !legal {
-            return self.leave_stack(obj);
+            return self.leave_stack(obj, MoveCause::NoTargets);
         }
         // [CR 303.2, 306.2, 310.2, 608.3, 608.3a]
         if self.chars(obj).types.is_permanent() {
@@ -262,13 +262,13 @@ impl Game {
     }
 
     /// The last step of resolving, or all there is if it doesn't. [CR 608.2n, 608.2b]
-    fn leave_stack(&mut self, obj: ObjId) {
+    fn leave_stack(&mut self, obj: ObjId, cause: MoveCause) {
         if self.present(obj).is_none() {
             return; // It has already left. [CR 608.2m]
         }
         self.propose(vec![match self.obj(obj).kind {
             ObjKind::Ability(_) => Event::Cease { obj },
-            _ => simple_move(obj, Zone::Graveyard, MoveCause::Done),
+            _ => simple_move(obj, Zone::Graveyard, cause),
         }]);
     }
 
@@ -441,7 +441,7 @@ impl Game {
                 }
                 None => {
                     if let Some(obj) = f.obj {
-                        self.leave_stack(obj);
+                        self.leave_stack(obj, MoveCause::Done);
                     }
                 }
             };

@@ -45,6 +45,7 @@ hash = "2a8fe533cb20"
 status = "implemented"
 code = [
   "crates/engine/src/announce.rs",
+  "crates/engine/src/announce.rs::pays_for",
   "crates/engine/src/announce.rs::step_announce",
   "crates/engine/src/card.rs::battlefield",
   "crates/engine/src/decision.rs",
@@ -68,6 +69,7 @@ status = "implemented"
 code = [
   "crates/engine/src/announce.rs::can_announce",
   "crates/engine/src/announce.rs::step_announce",
+  "crates/engine/src/announce.rs::targets_exist",
   "crates/engine/src/card.rs::battlefield",
   "crates/engine/src/card.rs::one",
   "crates/engine/src/decision.rs",
@@ -79,6 +81,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/auras.rs::an_aura_without_a_target",
   "crates/cards/tests/rules/auras.rs::casting_an_aura",
+  "crates/cards/tests/rules/casting_keywords.rs::targets_of_a_kicked_spell",
   "crates/cards/tests/rules/corners.rs::a_target_that_depends_on_another",
   "crates/cards/tests/rules/corners.rs::answers_that_are_not_options",
   "crates/cards/tests/rules/corners.rs::the_same_target_twice",

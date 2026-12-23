@@ -479,6 +479,113 @@
         ])),
     ],
 
+    // ---- Casting for more, for something else, or from elsewhere ----
+
+    // Whether a cost was paid is asked with `Paid("Kicker")`: the name of the ability, or else its
+    // word. That links them. Targets that are only chosen if it was are written with
+    // `min: TimesPaid("Kicker"), max: TimesPaid("Kicker")`.
+    // [CR 702.33a, 702.33b, 702.33d, 702.33e, 702.33f]
+    Kicker: [OptionalCost(name: "#name", cost: [Given])],
+    // [CR 702.33c]
+    Multikicker: [OptionalCost(name: "#name", cost: [Given], repeat: true)],
+
+    // [CR 702.27a]
+    Buyback: [
+        OptionalCost(name: "#name", cost: [Given]),
+        Replace(
+            would: Move(what: [This], from: Stack, to: Graveyard, resolving: true), zone: Stack,
+            only_if: Paid("#name"), does: [To(zone: Hand)],
+        ),
+    ],
+
+    // [CR 702.34a]
+    Flashback: [
+        MayCastFrom(
+            zones: [Graveyard], paying: [Given], name: "#name",
+            only_if: Is(This, [OneOf([Type(Instant), Type(Sorcery)])]),
+        ),
+        Replace(
+            would: Move(what: [This], from: Stack), zone: Stack,
+            only_if: Paid("#name"), does: [To(zone: Exile)],
+        ),
+    ],
+
+    // [CR 702.133a]
+    JumpStart: [
+        MayCastFrom(
+            zones: [Graveyard], plus: [Discard(what: [In(Hand), OwnedBy(You)])], name: "#name",
+            only_if: Is(This, [OneOf([Type(Instant), Type(Sorcery)])]),
+        ),
+        Replace(
+            would: Move(what: [This], from: Stack), zone: Stack,
+            only_if: Paid("#name"), does: [To(zone: Exile)],
+        ),
+    ],
+
+    // [CR 702.81a]
+    Retrace: [MayCastFrom(
+        zones: [Graveyard], name: "#name",
+        plus: [Discard(what: [In(Hand), OwnedBy(You), Type(Land)])],
+    )],
+
+    // It has "escaped" if `Paid("Escape")`. [CR 702.138a, 702.138b, 702.138c, 702.138d]
+    Escape: [MayCastFrom(zones: [Graveyard], paying: [Given], name: "#name")],
+
+    // [CR 702.74a]
+    Evoke: [
+        AlternativeCost(cost: [Given], name: "#name"),
+        Triggered(
+            when: Moves(what: [This], to: Battlefield), only_if: Paid("#name"),
+            body: (effects: [Sacrifice(who: You, what: [This])]),
+        ),
+    ],
+
+    // The delayed ability is there as soon as the permanent is. [CR 702.109a]
+    Dash: [
+        AlternativeCost(cost: [Given], name: "#name"),
+        Replace(would: Enter(what: [This]), only_if: Paid("#name"), does: [Also([Delayed(ability: (
+            when: Step(step: End, whose: Players),
+            body: (effects: [Move(what: This, to: Hand)]),
+        ))])]),
+        Static(what: [This], only_if: Paid("#name"), does: [Gain([Keyword(Haste)])]),
+    ],
+
+    // [CR 702.152a, 702.152b]
+    Blitz: [
+        AlternativeCost(cost: [Given], name: "#name"),
+        Replace(would: Enter(what: [This]), only_if: Paid("#name"), does: [Also([Delayed(ability: (
+            when: Step(step: End, whose: Players),
+            body: (effects: [Sacrifice(who: You, what: [This])]),
+        ))])]),
+        Static(what: [This], only_if: Paid("#name"), does: [Gain([
+            Keyword(Haste),
+            Triggered(
+                when: Moves(what: [This], from: Battlefield, to: Graveyard),
+                body: (effects: [Draw(who: You)]),
+            ),
+        ])]),
+    ],
+
+    // [CR 702.137a]
+    Spectacle: [AlternativeCost(
+        cost: [Given], name: "#name", only_if: Compare(LifeLost(Opponents), Ge, N(1)),
+    )],
+
+    // There are no teammates yet. [CR 702.117a]
+    Surge: [AlternativeCost(
+        cost: [Given], name: "#name", only_if: Exists([Player, Among(You), SpellsCast(Ge, 1)]),
+    )],
+
+    // [CR 702.88a, 702.88b, 702.88c]
+    Rebound: [Replace(
+        would: Move(what: [This], from: Stack, to: Graveyard, resolving: true), zone: Stack,
+        only_if: AllOf([WasCastFrom(Hand), Is(This, [OwnedBy(You)])]),
+        does: [To(zone: Exile), Also([Delayed(ability: (
+            when: Step(step: Upkeep, whose: You),
+            body: (effects: [CastFree(what: Now(This))]),
+        ))])],
+    )],
+
     // [CR 702.73a]
     Changeling: [Defines([EverySubtype(Creature)])],
 }

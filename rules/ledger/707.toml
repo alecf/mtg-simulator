@@ -105,6 +105,7 @@ hash = "6cea7f393b67"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs",
+  "crates/engine/src/event.rs::arriving_with_effects",
   "crates/engine/src/event.rs::begin_as",
   "crates/engine/src/replace.rs::enter_as",
 ]
@@ -112,6 +113,7 @@ tests = [
   "crates/cards/tests/rules/entering.rs::clone_of_nothing",
   "crates/cards/tests/rules/entering.rs::clone_of_something_that_enters_tapped",
   "crates/cards/tests/rules/entering.rs::clone_of_wall_of_omens",
+  "crates/cards/tests/rules/fine_points.rs::the_order_of_a_copy",
 ]
 examples = [
   { hash = "e30dc0b7724d", tests = ["crates/cards/tests/rules/entering_keywords.rs::a_clone_that_fades"] },
@@ -289,6 +291,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/abilities.rs::copying_an_ability",
+  "crates/cards/tests/rules/casting_keywords.rs::kicker",
   "crates/cards/tests/rules/copies.rs::fork",
   "crates/cards/tests/rules/details.rs::copying_an_opponents_ability",
   "crates/cards/tests/rules/fine_points.rs::the_copy_was_not_cast",

@@ -44,6 +44,15 @@ const CARDS: &str = r#"[
       body: (effects: [GainLife(who: You, amount: N(1))]))]),
   (name: "Twin", mana_cost: "{0}", types: [Instant], abilities: [
     Spell(targets: [(what: [In(Stack), Type(Creature)])], effects: [Copy(what: Target(0))])]),
+  (name: "Fours", mana_cost: "{4}", types: [Creature], power: 1, toughness: 1, abilities: [
+    Static(what: [Type(Creature)], does: [Base(power: N(4), toughness: N(4))])]),
+  (name: "Sixes", mana_cost: "{6}", types: [Creature], power: 1, toughness: 1, abilities: [
+    Static(what: [Type(Creature)], does: [Base(power: N(6), toughness: N(6))])]),
+  (name: "Return All", mana_cost: "{0}", types: [Sorcery], abilities: [
+    Spell(effects: [Move(what: All([In(Graveyard), OwnedBy(You), Type(Creature)]), to: Battlefield)])]),
+  (name: "Bury Alive", mana_cost: "{0}", types: [Sorcery], abilities: [
+    Spell(effects: [Move(what: All([In(Graveyard), OwnedBy(You), Type(Creature)]), to: Battlefield,
+      face_down: (manifest: true))])]),
 ]"#;
 
 fn scene() -> Scenario {
@@ -197,4 +206,29 @@ fn the_copy_was_not_cast() {
     assert_eq!(s.stack().len(), 1);
     s.resolve();
     assert_eq!(s.life(A), 21);
+}
+
+// What enters face down has no abilities, so it doesn't matter in which order they get their
+// timestamps. [CR 613.7m, 708.2a]
+#[test]
+fn the_order_of_face_down_cards() {
+    let s = scene().graveyard(A, "Fours; Sixes").hand(A, "Bury Alive; Return All");
+    let s = s.start(A, PrecombatMain);
+    let mut t = s.clone();
+    t.cast(A, "Return All").pass().pass().expects(A, Reason::TimestampOrder);
+    let mut s = s;
+    s.cast(A, "Bury Alive").resolve();
+    assert_eq!(s.game.zone(Zone::Battlefield, A).len(), 2);
+}
+// One that enters as a copy has the abilities of what it copies. [CR 613.7m, 614.12, 707.5]
+#[test]
+fn the_order_of_a_copy() {
+    let s = scene().graveyard(A, "Clone; Sixes").battlefield(B, "Fours").hand(A, "Return All");
+    let s = s.start(A, PrecombatMain);
+    for (first, second, power_then) in [("Clone", "Sixes", 6), ("Sixes", "Clone", 4)] {
+        let mut s = s.clone();
+        s.cast(A, "Return All").pass().pass().select(&["Fours"]);
+        s.expects(A, Reason::TimestampOrder).select(&[first, second]);
+        assert_eq!(power(&s, "Sixes"), power_then);
+    }
 }

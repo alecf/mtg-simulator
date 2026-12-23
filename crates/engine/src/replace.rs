@@ -142,7 +142,7 @@ fn effect(would: Would, does: Vec<Instead>) -> Arc<Replace> {
         may: false,
         next,
         anywhere: false,
-        in_graveyard: false,
+        zone: Zone::Battlefield,
     })
 }
 fn itself() -> Vec<Filter> {
@@ -166,8 +166,12 @@ static COUNTERS: LazyLock<Vec<(CounterKind, Arc<Replace>)>> = LazyLock::new(|| {
     };
     let destroyed = Would::Destroy { what: itself(), by_effect: true };
     let damaged = Would::Damage { by: vec![], to: itself(), combat: None, whole: true };
-    let died =
-        Would::Move { what: itself(), from: Some(Zone::Battlefield), to: Some(Zone::Graveyard) };
+    let died = Would::Move {
+        what: itself(),
+        from: Some(Zone::Battlefield),
+        to: Some(Zone::Graveyard),
+        resolving: false,
+    };
     let exile = Instead::To { zone: Zone::Exile, reveal: false, bottom: false, shuffle: false };
     vec![
         (SHIELD.clone(), effect(destroyed, vec![Instead::Do(remove(&SHIELD))])),
@@ -260,7 +264,7 @@ impl Game {
     fn shields(&self) -> Vec<Shield> {
         let one = |w: Working| {
             let Ability::Replace(what) = w.ability else { return None };
-            if what.in_graveyard {
+            if what.zone != Zone::Battlefield {
                 return None;
             }
             Some(Shield {
@@ -271,11 +275,13 @@ impl Game {
             })
         };
         let mut out: Vec<Shield> = self.working().filter_map(one).collect();
-        for &obj in self.players.iter().flat_map(|p| &p.graveyard) {
+        // Abilities on the stack have none.
+        let elsewhere = self.players.iter().flat_map(|p| &p.graveyard).chain(&self.stack);
+        for &obj in elsewhere {
             let c = self.chars(obj);
             for (i, a) in c.abilities.iter().enumerate() {
                 if let Ability::Replace(what) = a
-                    && what.in_graveyard
+                    && what.zone == self.obj(obj).zone
                 {
                     let ability = c.ability_id(i);
                     out.push(Shield {
@@ -426,9 +432,11 @@ impl Game {
             self.ref_players(who, s).contains(&p).then_some(cause)
         };
         match (w, e) {
-            (Would::Move { what, from, to }, Event::Move(m)) => {
+            (Would::Move { what, from, to, resolving }, Event::Move(m)) => {
                 let now = self.present(m.obj)?.zone;
-                let fits = from.is_none_or(|z| z == now) && to.is_none_or(|z| z == m.to);
+                let fits = from.is_none_or(|z| z == now)
+                    && to.is_none_or(|z| z == m.to)
+                    && (!resolving || m.cause == MoveCause::Done);
                 (fits && now != m.to && is(m.obj, what)).then(|| object(m.obj))
             }
             (Would::Destroy { what, by_effect }, Event::Destroy { obj, by }) => {

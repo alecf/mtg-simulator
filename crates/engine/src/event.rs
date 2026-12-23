@@ -37,8 +37,10 @@ pub enum MoveCause {
     Countered,
     /// A state-based action, such as the "legend rule". [CR 704.5i, 704.5j]
     StateBased,
-    /// An instant or sorcery is done, or had no legal targets. [CR 608.2n, 608.2b]
+    /// An instant or sorcery is done. [CR 608.2n]
     Done,
+    /// It had no legal targets, so it didn't resolve. [CR 608.2b]
+    NoTargets,
     Effect,
     Mulligan,
 }
@@ -503,8 +505,7 @@ impl Game {
     /// this player's control at the same time, so that their order can matter. [CR 613.7m]
     fn order_matters(&self, events: &[Event], p: PlayerId) -> bool {
         let all = arriving_with_effects(self, events, p);
-        let own = |o: &ObjId| self.own_chars(self.obj(*o));
-        all.iter().any(|o| own(o).abilities != own(&all[0]).abilities)
+        all.iter().any(|(_, c)| c.abilities != all[0].1.abilities)
     }
 
     pub(crate) fn step_events(&mut self, mut f: EventsFrame) {
@@ -536,7 +537,8 @@ impl Game {
             f.entering = Some(v);
         }
         if let Some(&p) = f.entering.as_ref().unwrap().last() {
-            let together = arriving_with_effects(self, &f.events, p);
+            let all = arriving_with_effects(self, &f.events, p).into_iter();
+            let together: Vec<_> = all.map(|(o, _)| o).collect();
             let Some(chosen) = self.take_objects() else {
                 self.frames.push(Frame::Events(f));
                 self.ask_order(p, Reason::TimestampOrder, &together);
@@ -1129,6 +1131,7 @@ impl Game {
                     p.lands_played = 0;
                     p.drawn = 0;
                     p.hurt = 0;
+                    p.life_lost = 0;
                     p.discarded = false;
                 }
                 for step in skips {
@@ -1355,7 +1358,11 @@ impl Game {
                 self.objects.insert(Object {
                     owner: *controller,
                     controller: Some(*controller),
-                    announced: Some(Arc::new(Announced { cast_by: None, ..(**announced).clone() })),
+                    announced: Some(Arc::new(Announced {
+                        cast_by: None,
+                        cast_from: None,
+                        ..(**announced).clone()
+                    })),
                     known_by: PlayerSet::ALL,
                     ..Object::new(id, kind.clone(), Zone::Stack, *controller, now)
                 });
@@ -1410,7 +1417,9 @@ impl Game {
             }
             Event::EmptyMana { player } => self.players[player.index()].mana.clear(),
             Event::LoseLife { player, amount, .. } => {
-                self.players[player.index()].life -= *amount as i32;
+                let p = &mut self.players[player.index()];
+                p.life -= *amount as i32;
+                p.life_lost += *amount;
             }
             Event::GainLife { player, amount, .. } => {
                 self.players[player.index()].life += *amount as i32;
@@ -1914,16 +1923,20 @@ fn arrival(g: &Game, e: &Event) -> Option<(Option<ObjId>, PlayerId)> {
 }
 
 /// Objects with continuous effects that enter the battlefield or become attached under this
-/// player's control.
-fn arriving_with_effects(g: &Game, events: &[Event], p: PlayerId) -> Vec<ObjId> {
+/// player's control, and what they are there, perhaps a copy of something. [CR 613.7m, 707.5]
+fn arriving_with_effects<'a>(
+    g: &'a Game,
+    events: &[Event],
+    p: PlayerId,
+) -> Vec<(ObjId, &'a Chars)> {
     let one = |e: &Event| {
         let (obj, by) = arrival(g, e)?;
-        let c = match e {
+        let c: &Chars = match e {
             Event::Move(m) if m.face_down.is_some() => return None,
-            Event::Move(m) => g.own_chars(g.obj(m.entry.as_ref().map_or(m.obj, |x| x.id))),
+            Event::Move(m) => g.face_up_chars(g.obj(m.entry.as_ref().map_or(m.obj, |x| x.id))),
             _ => g.chars(obj?),
         };
-        obj.filter(|_| by == p && c.has_statics())
+        obj.filter(|_| by == p && c.has_statics()).map(|o| (o, c))
     };
     events.iter().filter_map(one).collect()
 }

@@ -38,6 +38,7 @@ tests = [
   "crates/cards/tests/rules/face_down.rs::morph",
   "crates/cards/tests/rules/face_down.rs::turning_down",
   "crates/cards/tests/rules/fine_points.rs::a_token_turned_face_down",
+  "crates/cards/tests/rules/fine_points.rs::the_order_of_face_down_cards",
 ]
 
 ["708.2b"]

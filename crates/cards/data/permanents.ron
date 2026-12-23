@@ -92,11 +92,10 @@
      subtypes: ["Insect"], power: 5, toughness: 4),
     (name: "Kor Sanctifiers", mana_cost: "{2}{W}", types: [Creature], subtypes: ["Kor", "Cleric"],
      power: 2, toughness: 3, abilities: [
-        // Kicker {W}
-        OptionalCost(name: "kicker", cost: [Mana("{W}")]),
+        Named(word: Kicker, cost: [Mana("{W}")]),
         Triggered(
             when: Moves(what: [This], to: Battlefield),
-            only_if: Paid("kicker"),
+            only_if: Paid("Kicker"),
             body: (
                 targets: [(what: [OneOf([Type(Artifact), Type(Enchantment)])])],
                 effects: [Destroy(Target(0))],
@@ -645,8 +644,8 @@
     (name: "Thunderscape Battlemage", mana_cost: "{2}{R}", types: [Creature],
      subtypes: ["Human", "Wizard"], power: 2, toughness: 2, abilities: [
         // Kicker {1}{B} and/or {G}
-        OptionalCost(name: "{1}{B} kicker", cost: [Mana("{1}{B}")]),
-        OptionalCost(name: "{G} kicker", cost: [Mana("{G}")]),
+        Named(word: Kicker, cost: [Mana("{1}{B}")], name: "{1}{B} kicker"),
+        Named(word: Kicker, cost: [Mana("{G}")], name: "{G} kicker"),
         Triggered(
             when: Moves(what: [This], to: Battlefield),
             only_if: Paid("{1}{B} kicker"),

@@ -65,6 +65,7 @@ tests = [
   "crates/cards/tests/rules/abilities.rs::the_card_is_no_longer_there",
   "crates/cards/tests/rules/auras.rs::the_aura_card_is_gone_too",
   "crates/cards/tests/rules/casting.rs::a_new_object_in_every_zone",
+  "crates/cards/tests/rules/casting_keywords.rs::dash_and_dying_or_copying",
   "crates/cards/tests/rules/counters.rs::counters_are_lost_with_a_change_of_zones",
   "crates/cards/tests/rules/details.rs::counters_on_something_that_is_gone",
   "crates/cards/tests/rules/details.rs::the_card_that_was_drawn",
@@ -130,7 +131,14 @@ tests = [
 
 ["400.7g"]
 hash = "6a1de1899598"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::step_announce",
+]
+tests = [
+  "crates/cards/tests/rules/casting_keywords.rs::gained_flashback",
+  "crates/cards/tests/rules/casting_keywords.rs::underworld_breach",
+]
 
 ["400.7h"]
 hash = "1448738aab9d"

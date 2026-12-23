@@ -752,13 +752,13 @@ fn two_kicker_costs() {
         s
     };
     let mut s = start();
-    s.choose(Choice::OptionalCost(1)).choose(Choice::Done).pay().pass().pass();
+    s.choose(Choice::OptionalCost(3)).choose(Choice::Done).pay().pass().pass();
     s.target(&["Phyrexian Arena"]).priority(A);
     assert_eq!(s.stack().len(), 1);
     s.resolve();
     assert_eq!((s.names(B, Zone::Hand).len(), s.names(B, Zone::Graveyard).len()), (3, 1));
     let mut s = start();
-    s.choose(Choice::OptionalCost(0)).choose(Choice::Done).pay().pass().pass();
+    s.choose(Choice::OptionalCost(1)).choose(Choice::Done).pay().pass().pass();
     s.target(&["B"]).priority(A);
     assert_eq!(s.stack().len(), 1);
     s.pass().pass().select(&["Forest#1", "Forest#2"]).select(&["Forest#1", "Forest#2"]);

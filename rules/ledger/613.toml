@@ -390,11 +390,14 @@ code = [
   "crates/engine/src/decision.rs",
   "crates/engine/src/event.rs",
   "crates/engine/src/event.rs::apply",
+  "crates/engine/src/event.rs::arriving_with_effects",
   "crates/engine/src/event.rs::order_matters",
   "crates/engine/src/event.rs::sort_arrivals",
   "crates/engine/src/state.rs::plan",
 ]
 tests = [
+  "crates/cards/tests/rules/fine_points.rs::the_order_of_a_copy",
+  "crates/cards/tests/rules/fine_points.rs::the_order_of_face_down_cards",
   "crates/cards/tests/rules/keeping.rs::entering_at_the_same_time",
   "crates/cards/tests/rules/upheaval.rs::attached_at_the_same_time",
   "crates/cards/tests/rules/upheaval.rs::the_order_stays_the_same",

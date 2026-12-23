@@ -277,6 +277,7 @@ status = "implemented"
 code = [
   "crates/engine/src/announce.rs",
   "crates/engine/src/announce.rs::casting_costs",
+  "crates/engine/src/announce.rs::pays_for",
   "crates/engine/src/card.rs",
   "crates/engine/src/limits.rs::permit",
   "crates/engine/src/resolve.rs::carry_out",
@@ -332,10 +333,13 @@ hash = "a1a6d593a332"
 status = "implemented"
 code = [
   "crates/engine/src/announce.rs::additional_costs",
+  "crates/engine/src/announce.rs::casting_costs",
   "crates/engine/src/announce.rs::could_cast_free",
 ]
 tests = [
   "crates/cards/tests/rules/basics.rs::an_unpayable_cost_increased",
+  "crates/cards/tests/rules/casting_keywords.rs::gained_flashback",
+  "crates/cards/tests/rules/casting_keywords.rs::jump_start_for_an_alternative_cost",
   "crates/cards/tests/rules/totals.rs::a_free_spell_costing_more",
   "crates/cards/tests/rules/totals.rs::an_alternative_cost_increased",
 ]

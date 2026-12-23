@@ -1,0 +1,157 @@
+// Keyword abilities about what a spell is cast for and where it is cast from. CR 702.
+[
+    // ---- Buyback ----
+    (name: "Whispers of the Muse", mana_cost: "{U}", types: [Instant], abilities: [
+        Named(word: Buyback, cost: [Mana("{5}")]),
+        Spell(effects: [Draw(who: You)]),
+    ]),
+    (name: "Shattering Pulse", mana_cost: "{1}{R}", types: [Instant], abilities: [
+        Named(word: Buyback, cost: [Mana("{3}")]),
+        Spell(targets: [(what: [Type(Artifact)])], effects: [Destroy(Target(0))]),
+    ]),
+
+    // ---- Kicker, multikicker ----
+    (name: "Burst Lightning", mana_cost: "{R}", types: [Instant], abilities: [
+        Named(word: Kicker, cost: [Mana("{4}")]),
+        Spell(targets: [(what: [AnyTarget])], effects: [If(
+            cond: Paid("Kicker"),
+            then: [Damage(to: Target(0), amount: N(4))],
+            or_else: [Damage(to: Target(0), amount: N(2))],
+        )]),
+    ]),
+    (name: "Jilt", mana_cost: "{1}{U}", types: [Instant], abilities: [
+        Named(word: Kicker, cost: [Mana("{1}{R}")]),
+        Spell(
+            targets: [
+                (what: [Type(Creature)]),
+                (
+                    what: [Type(Creature), Not(Among(Target(0)))],
+                    min: TimesPaid("Kicker"), max: TimesPaid("Kicker"),
+                ),
+            ],
+            effects: [
+                Move(what: Target(0), to: Hand),
+                If(cond: Paid("Kicker"), then: [Damage(to: Target(1), amount: N(2))]),
+            ],
+        ),
+    ]),
+    (name: "Gnarlid Pack", mana_cost: "{1}{G}", types: [Creature], subtypes: ["Beast"],
+     power: 2, toughness: 2, abilities: [
+        Named(word: Multikicker, cost: [Mana("{1}{G}")]),
+        Replace(
+            would: Enter(),
+            does: [Counters(kind: "+1/+1", count: TimesPaid("Multikicker"))],
+        ),
+    ]),
+    (name: "Everflowing Chalice", mana_cost: "{0}", types: [Artifact], abilities: [
+        Named(word: Multikicker, cost: [Mana("{2}")]),
+        Replace(
+            would: Enter(),
+            does: [Counters(kind: "charge", count: TimesPaid("Multikicker"))],
+        ),
+        Activated(cost: [Tap], body: (
+            effects: [AddManaOf(choices: These([Colorless]), count: Counters("charge", This))],
+        )),
+    ]),
+    (name: "Comet Storm", mana_cost: "{X}{R}{R}", types: [Instant], abilities: [
+        Named(word: Multikicker, cost: [Mana("{1}")]),
+        Spell(
+            targets: [(
+                what: [AnyTarget],
+                min: Sum([N(1), TimesPaid("Multikicker")]),
+                max: Sum([N(1), TimesPaid("Multikicker")]),
+            )],
+            effects: [Damage(to: Target(0), amount: X)],
+        ),
+    ]),
+
+    // ---- Flashback, jump-start, retrace, escape ----
+    (name: "Think Twice", mana_cost: "{1}{U}", types: [Instant], abilities: [
+        Spell(effects: [Draw(who: You)]),
+        Named(word: Flashback, cost: [Mana("{2}{U}")]),
+    ]),
+    (name: "Past in Flames", mana_cost: "{3}{R}", types: [Sorcery], abilities: [
+        Spell(effects: [Lasting(
+            what: All([In(Graveyard), OwnedBy(You), OneOf([Type(Instant), Type(Sorcery)])]),
+            does: [Gain([Named(word: Flashback, cost: [ManaCostOf(of: This)])])],
+        )]),
+        Named(word: Flashback, cost: [Mana("{4}{R}")]),
+    ]),
+    (name: "Snapcaster Mage", mana_cost: "{1}{U}", types: [Creature],
+     subtypes: ["Human", "Wizard"], power: 2, toughness: 1, abilities: [
+        Keyword(Flash),
+        Triggered(when: Moves(what: [This], to: Battlefield), body: (
+            targets: [(what: [
+                In(Graveyard), OwnedBy(You), OneOf([Type(Instant), Type(Sorcery)]),
+            ])],
+            effects: [Lasting(
+                what: Target(0),
+                does: [Gain([Named(word: Flashback, cost: [ManaCostOf(of: This)])])],
+            )],
+        )),
+    ]),
+    (name: "Radical Idea", mana_cost: "{1}{U}", types: [Instant], abilities: [
+        Spell(effects: [Draw(who: You)]),
+        Keyword(JumpStart),
+    ]),
+    (name: "Raven's Crime", mana_cost: "{B}", types: [Sorcery], abilities: [
+        Spell(targets: [(what: [Player])], effects: [Discard(who: Target(0))]),
+        Keyword(Retrace),
+    ]),
+    (name: "Loathsome Chimera", mana_cost: "{2}{G}", types: [Creature], subtypes: ["Chimera"],
+     power: 4, toughness: 1, abilities: [
+        Named(word: Escape, cost: [
+            Mana("{4}{G}"), Exile(what: [In(Graveyard), OwnedBy(You), Other], count: N(3)),
+        ]),
+        Replace(would: Enter(), only_if: Paid("Escape"), does: [Counters(kind: "+1/+1")]),
+    ]),
+    (name: "Mogis's Favor", mana_cost: "{B}", types: [Enchantment], subtypes: ["Aura"], abilities: [
+        Enchant([Type(Creature)]),
+        Static(what: [Among(Host(This))], does: [Boost(power: N(2), toughness: N(-1))]),
+        Named(word: Escape, cost: [
+            Mana("{2}{B}"), Exile(what: [In(Graveyard), OwnedBy(You), Other], count: N(2)),
+        ]),
+    ]),
+    (name: "Underworld Breach", mana_cost: "{1}{R}", types: [Enchantment], abilities: [
+        Static(what: [In(Graveyard), OwnedBy(You), Not(Type(Land))], does: [Gain([
+            Named(word: Escape, cost: [
+                ManaCostOf(of: This),
+                Exile(what: [In(Graveyard), OwnedBy(You), Other], count: N(3)),
+            ]),
+        ])]),
+        Triggered(when: Step(step: End, whose: Players), body: (
+            effects: [Sacrifice(who: You, what: [This])],
+        )),
+    ]),
+
+    // ---- Evoke, dash, blitz ----
+    (name: "Mulldrifter", mana_cost: "{4}{U}", types: [Creature], subtypes: ["Elemental"],
+     power: 2, toughness: 2, abilities: [
+        Keyword(Flying),
+        Triggered(when: Moves(what: [This], to: Battlefield), body: (
+            effects: [Draw(who: You, count: N(2))],
+        )),
+        Named(word: Evoke, cost: [Mana("{2}{U}")]),
+    ]),
+    (name: "Mardu Scout", mana_cost: "{R}{R}", types: [Creature], subtypes: ["Goblin", "Scout"],
+     power: 3, toughness: 1, abilities: [Named(word: Dash, cost: [Mana("{1}{R}")])]),
+    (name: "Riveteers Decoy", mana_cost: "{1}{G}", types: [Creature],
+     subtypes: ["Human", "Warrior"], power: 3, toughness: 1, abilities: [
+        Must(what: BeBlocked(what: [This])),
+        Named(word: Blitz, cost: [Mana("{3}{G}")]),
+    ]),
+
+    // ---- Spectacle, surge, rebound ----
+    (name: "Skewer the Critics", mana_cost: "{2}{R}", types: [Sorcery], abilities: [
+        Named(word: Spectacle, cost: [Mana("{R}")]),
+        Spell(targets: [(what: [AnyTarget])], effects: [Damage(to: Target(0), amount: N(3))]),
+    ]),
+    (name: "Comparative Analysis", mana_cost: "{3}{U}", types: [Instant], abilities: [
+        Named(word: Surge, cost: [Mana("{2}{U}")]),
+        Spell(targets: [(what: [Player])], effects: [Draw(who: Target(0), count: N(2))]),
+    ]),
+    (name: "Staggershock", mana_cost: "{2}{R}", types: [Instant], abilities: [
+        Spell(targets: [(what: [AnyTarget])], effects: [Damage(to: Target(0), amount: N(2))]),
+        Keyword(Rebound),
+    ]),
+]

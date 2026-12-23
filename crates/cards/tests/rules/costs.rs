@@ -146,8 +146,8 @@ fn an_optional_cost() {
     };
     let mut s = start("4 Plains");
     s.begin_cast(A, "Kor Sanctifiers").expects(A, Reason::OptionalCosts);
-    assert_eq!(s.options(), [Choice::OptionalCost(0), Choice::Done]);
-    s.choose(Choice::OptionalCost(0)).pay();
+    assert_eq!(s.options(), [Choice::OptionalCost(1), Choice::Done]);
+    s.choose(Choice::OptionalCost(1)).pay();
     assert_eq!(tapped(&s, A), 4);
     // When the creature enters, its ability triggers and targets.
     s.pass().pass().expects(A, Reason::Targets);

@@ -2,7 +2,7 @@
 //! 614.17).
 
 use crate::{
-    announce::Permit,
+    announce::{OwnPermit, Permit},
     card::{
         Ability, Affected, AsThoughFlash, Cant, Condition, Cost, Effect, Filter, HandSize, Keyword,
         Ref, Value,
@@ -17,6 +17,7 @@ use crate::{
     view::AbilityId,
 };
 use serde::{Deserialize, Serialize};
+use std::ops::Range;
 
 /// What can't be a target, and whatever is treated as though it lacked the ability that says so.
 /// [CR 702.11e]
@@ -262,29 +263,38 @@ impl Game {
     /// Whether `p` can cast this from where it is for its usual costs, and which other costs
     /// something allows instead. [CR 118.9, 601.3]
     pub(crate) fn permit(&self, p: PlayerId, card: ObjId) -> Permit {
-        let instead = self.own_permits(p, card);
-        let usual = instead.is_empty()
-            || instead.iter().any(|(_, c)| c.is_none())
+        let own = self.own_permits(p, card);
+        let special = |o: &OwnPermit| o.paying.is_some() || !o.plus.is_empty() || o.name.is_some();
+        let usual = own.is_empty()
+            || !own.iter().all(special)
             || self.obj(card).zone == Zone::Hand
             || self.allowed(p).contains(&card);
-        let instead = instead.into_iter().filter_map(|(i, c)| Some((i, c?.clone()))).collect();
-        Permit { usual, instead }
+        Permit { usual, own: own.into_iter().filter(special).collect() }
     }
     /// The abilities of a card in a graveyard or in exile that let its owner cast it, and what
     /// for. [CR 113.6f, 604.6]
-    fn own_permits(&self, p: PlayerId, card: ObjId) -> Vec<(usize, Option<&Vec<Cost>>)> {
+    fn own_permits(&self, p: PlayerId, card: ObjId) -> Vec<OwnPermit> {
         let there = self.obj(card);
         if there.owner != p || ![Zone::Graveyard, Zone::Exile].contains(&there.zone) {
             return vec![];
         }
         let s = Scope::new(card, p);
-        let all = self.chars(card).abilities.iter().enumerate();
+        let abilities = &self.chars(card).abilities;
+        let all = abilities.iter().enumerate();
         all.filter_map(|(i, a)| match a {
-            Ability::MayCastFrom { zones, only_if, paying }
+            Ability::MayCastFrom { zones, only_if, paying, plus, name }
                 if zones.contains(&there.zone)
                     && only_if.as_ref().is_none_or(|i| self.holds(i, &s)) =>
             {
-                Some((i, paying.as_ref()))
+                let within = |p: &Range<usize>| p.contains(&i);
+                let place = keywords::places(abilities).find(within).expect("each is somewhere");
+                Some(OwnPermit {
+                    ability: i,
+                    written: abilities[place.start].clone(),
+                    paying: paying.clone(),
+                    plus: plus.clone(),
+                    name: name.clone(),
+                })
             }
             _ => None,
         })

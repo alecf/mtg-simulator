@@ -175,6 +175,11 @@ pub enum Choice {
     NormalCost,
     /// The alternative or optional cost that is this ability of the card.
     AlternativeCost(usize),
+    /// The alternative cost `cost`, for casting it as the ability `by` allows.
+    CastWith {
+        by: usize,
+        cost: usize,
+    },
     OptionalCost(usize),
     /// Ways to pay for one symbol; `PayLife` is 2 life.
     PayMana(ManaType),

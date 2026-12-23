@@ -57,7 +57,7 @@ impl From<Named> for Written {
 impl TryFrom<Written> for Named {
     type Error = String;
     fn try_from(written: Written) -> Result<Self, String> {
-        let template = written.word.means();
+        let template = MEANINGS.get(&written.word).map_or(&[][..], |v| v);
         let means = template.iter().map(|a| words::fill(a, &written)).collect::<Result<_, _>>()?;
         Ok(Named { means, written })
     }
@@ -77,6 +77,16 @@ static MEANINGS: LazyLock<BTreeMap<Keyword, Vec<Ability>>> = LazyLock::new(|| {
         .with_default_extension(ron::extensions::Extensions::UNWRAP_VARIANT_NEWTYPES)
         .from_str(include_str!("keywords.ron"));
     read.unwrap_or_else(|e| panic!("keywords.ron: {e}"))
+});
+/// The same for the words that need nothing from the card.
+static PLAIN: LazyLock<BTreeMap<Keyword, Vec<Ability>>> = LazyLock::new(|| {
+    let fill = |(k, v): (&Keyword, &Vec<Ability>)| {
+        let none =
+            Written { word: *k, cost: vec![], n: None, what: vec![], spares: vec![], name: None };
+        let v: Result<_, _> = v.iter().map(|a| words::fill(a, &none)).collect();
+        Some((*k, v.ok()?))
+    };
+    MEANINGS.iter().filter_map(fill).collect()
 });
 
 impl Ability {
@@ -256,6 +266,32 @@ pub enum Keyword {
     Riot,
     /// [CR 702.156]
     Ravenous,
+    /// "Buyback [cost]". [CR 702.27]
+    Buyback,
+    /// "Kicker [cost]". [CR 702.33]
+    Kicker,
+    /// "Multikicker [cost]", a variant of kicker. [CR 702.33c]
+    Multikicker,
+    /// "Flashback [cost]". [CR 702.34]
+    Flashback,
+    /// [CR 702.133]
+    JumpStart,
+    /// [CR 702.81]
+    Retrace,
+    /// "Escape [cost]". [CR 702.138]
+    Escape,
+    /// "Evoke [cost]". [CR 702.74]
+    Evoke,
+    /// "Dash [cost]". [CR 702.109]
+    Dash,
+    /// "Blitz [cost]". [CR 702.152]
+    Blitz,
+    /// "Spectacle [cost]". [CR 702.137]
+    Spectacle,
+    /// "Surge [cost]". [CR 702.117]
+    Surge,
+    /// [CR 702.88]
+    Rebound,
     /// [CR 702.26]
     Phasing,
     /// [CR 702.22]
@@ -310,10 +346,11 @@ pub enum Keyword {
 
 impl Keyword {
     /// The keyword ability that this is a variant of, which is found where that is looked
-    /// for. [CR 702.6e, 702.11e, 702.19c, 702.29f, 702.37b]
+    /// for. [CR 702.6e, 702.11e, 702.19c, 702.29f, 702.33c, 702.37b]
     pub fn variant_of(self) -> Option<Self> {
         Some(match self {
             Keyword::Typecycling => Keyword::Cycling,
+            Keyword::Multikicker => Keyword::Kicker,
             Keyword::BandsWithOther => Keyword::Banding,
             Keyword::HexproofFrom => Keyword::Hexproof,
             Keyword::Megamorph => Keyword::Morph,
@@ -326,7 +363,7 @@ impl Keyword {
         self == k || self.variant_of() == Some(k)
     }
     pub(crate) fn means(self) -> &'static [Ability] {
-        MEANINGS.get(&self).map_or(&[], |v| v)
+        PLAIN.get(&self).map_or(&[], |v| v)
     }
 
     /// The keyword that a counter of this kind gives. [CR 122.1b]

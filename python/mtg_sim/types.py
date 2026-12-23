@@ -158,6 +158,15 @@ class PayAlternativeCost:
 
 
 @dataclass(frozen=True, slots=True)
+class CastWith:
+    """Pay the alternative cost of the ability at `cost`, casting the card as the ability at
+    `by` allows, such as retrace."""
+
+    by: int
+    cost: int
+
+
+@dataclass(frozen=True, slots=True)
 class PayOptionalCost:
     """Also pay the optional cost given by the card's ability at this position."""
 
@@ -301,6 +310,7 @@ Choice = (
     | DoneChoosing
     | PayNormalCost
     | PayAlternativeCost
+    | CastWith
     | PayOptionalCost
     | PaySymbolWithMana
     | PaySymbolWithGeneric
@@ -345,6 +355,8 @@ def _choice(j: Json) -> Choice:
             return PayNormalCost()
         case {"AlternativeCost": i}:
             return PayAlternativeCost(i)
+        case {"CastWith": {"by": by, "cost": cost}}:
+            return CastWith(by, cost)
         case {"OptionalCost": i}:
             return PayOptionalCost(i)
         case {"PayMana": m}:

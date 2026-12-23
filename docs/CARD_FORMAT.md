@@ -115,6 +115,26 @@ An effect can put what it did into a named `slot` for later ones (`Slot("name")`
 ])
 ```
 
+### What a spell is cast for, and from where
+
+Kicker, buyback, flashback, escape, evoke, dash, blitz, spectacle, surge, and the like are
+`Named(word: Kicker, cost: [..])`; jump-start, retrace, and rebound are plain keywords. Whether
+that cost was paid is `Paid("Kicker")`, and how often is `TimesPaid("Multikicker")`: the word, or
+the `name` that the card gives if it has several ("kicker {1}{B} and/or {G}").
+
+| Oracle text | Card data |
+|---|---|
+| "If this spell was kicked, it deals 4 damage instead" | `If(cond: Paid("Kicker"), then: [..], or_else: [..])` |
+| "If kicked, ... another target creature" | a target with `min: TimesPaid("Kicker"), max: TimesPaid("Kicker")`; it can't be kicked if there is none |
+| "Enters with a +1/+1 counter for each time it was kicked" | `Replace(would: Enter(), does: [Counters(kind: "+1/+1", count: TimesPaid("Multikicker"))])` |
+| "Escape—{4}{G}, Exile three other cards from your graveyard" | `Named(word: Escape, cost: [Mana("{4}{G}"), Exile(what: [In(Graveyard), OwnedBy(You), Other], count: N(3))])` |
+| "Escapes with a +1/+1 counter" | `Replace(would: Enter(), only_if: Paid("Escape"), does: [..])` |
+| "Gains flashback. The flashback cost is equal to its mana cost" | `Gain([Named(word: Flashback, cost: [ManaCostOf(of: This)])])` |
+
+They are built from `AlternativeCost(cost, name, only_if)`, `OptionalCost(name, cost, repeat)`,
+`MayCastFrom(zones, paying, plus, name)`, where `plus` is an additional cost, and `Replace` with
+`zone: Stack`, which works while the spell is there (`resolving: true`: only as it resolves).
+
 ### Keyword actions
 
 `Act(act: Scry, count: N(2))` is "scry 2". `who` does it ("you" if it is left out), or `what`
@@ -143,7 +163,7 @@ Some have code of their own:
 | "Learn" | `Act(act: Learn)` |
 | "You may reveal a creature card you own from outside the game and put it into your hand" | `Choose(from: [In(Outside), OwnedBy(You), Type(Creature)], min: N(0), slot: "it")`, `Reveal(what: Slot("it"))`, `Move(what: Slot("it"), to: Hand)` |
 | "If you cast it" | `only_if: Some(WasCast(You))` |
-| "As long as this card is in your graveyard, if you would ..., you may instead ..." | `Replace(..., may: true, in_graveyard: true)` |
+| "As long as this card is in your graveyard, if you would ..., you may instead ..." | `Replace(..., may: true, zone: Graveyard)` |
 | "Discover 3"; "discover again for the same value" | `Act(act: Discover, count: N(3))`; `count: TriggeringAmount` |
 | "Exile cards from the top of your library until you exile a [card]" | `ExileUntil(until: [...], slot: "it", all: "rest")` |
 | "Reveal cards from the top of your library until you reveal a [card]" | `Reveal(what: TopUntil(what: [...]))` |

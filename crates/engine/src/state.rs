@@ -172,6 +172,8 @@ pub struct Announced {
     pub x: Option<i32>,
     /// Who has cast it, if it was cast. A copy wasn't. [CR 707.10]
     pub cast_by: Option<PlayerId>,
+    /// The zone it was cast from.
+    pub cast_from: Option<Zone>,
     /// Optional costs paid, and how often. [CR 118.8b]
     pub paid: std::collections::BTreeMap<Slot, u32>,
     /// Mana spent on it.
@@ -544,6 +546,8 @@ pub struct Player {
     pub(crate) drawn: u32,
     /// How much damage has been dealt to them this turn.
     pub(crate) hurt: u32,
+    /// Life they have lost this turn.
+    pub(crate) life_lost: u32,
     /// Cards drawn since the current step began.
     pub(crate) drawn_in_step: u32,
     pub mulligans: u32,

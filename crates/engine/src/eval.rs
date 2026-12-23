@@ -53,6 +53,9 @@ pub struct Scope {
     pub defender: Option<PlayerId>,
     /// Objects that are treated as though they had a keyword, or didn't. [CR 609.4]
     pub as_though: Vec<(ObjId, Keyword, bool)>,
+    /// Costs of the source that are treated as paid, to find out whether there would be
+    /// targets then. [CR 702.33g]
+    pub assumed: Vec<Slot>,
 }
 
 /// What is known about the mana that permanents could produce. [CR 106.7]
@@ -116,6 +119,7 @@ impl Scope {
             shown: vec![],
             defender: None,
             as_though: vec![],
+            assumed: vec![],
         }
     }
     pub(crate) fn paying(self, paying: Paying) -> Self {
@@ -405,7 +409,7 @@ impl Game {
                 let linked = || self.links(s)?.numbers.get(name);
                 s.numbers.get(name).or_else(linked).copied().unwrap_or(0)
             }
-            Value::TimesPaid(name) => self.paid_costs(s, |a| a.paid.get(name).copied()),
+            Value::TimesPaid(name) => self.times_paid(name, s),
             Value::ManaSpent(kind) => self
                 .paid_costs(s, |a| Some(a.spent.iter().filter(|m| m.kind == *kind).count() as u32)),
             Value::ColorsSpent => self.paid_costs(s, |a| {
@@ -415,6 +419,9 @@ impl Game {
             Value::DamageTaken(who) => {
                 self.ref_players(who, s).iter().map(|p| self.player(*p).hurt as i32).sum()
             }
+            Value::LifeLost(who) => {
+                self.ref_players(who, s).iter().map(|p| self.player(*p).life_lost as i32).sum()
+            }
             Value::TurnNumber => self.turn.number as i32,
             Value::TriggeringAmount => s.cause.amount,
             Value::LifeOtherwise => s.cause.life,
@@ -423,6 +430,10 @@ impl Game {
             Value::Times(n, v) => n * self.value(v, s, it),
             Value::Product(all) => all.iter().map(|v| self.value(v, s, it)).product(),
         }
+    }
+    fn times_paid(&self, name: &Slot, s: &Scope) -> i32 {
+        let more = s.assumed.iter().filter(|n| *n == name).count() as i32;
+        self.paid_costs(s, |a| a.paid.get(name).copied()) + more
     }
     /// Something about how the source was cast. [CR 607.2p, 400.7d]
     fn paid_costs(&self, s: &Scope, f: impl Fn(&Announced) -> Option<u32>) -> i32 {
@@ -607,11 +618,14 @@ impl Game {
                 self.ref_players(r, s).into_iter().any(|p| self.player(p).discarded)
             }
             // [CR 607.2i, 607.4]
-            Condition::Paid(name) => self.paid_costs(s, |a| a.paid.get(name).copied()) > 0,
+            Condition::Paid(name) => self.times_paid(name, s) > 0,
             Condition::WasCast(by) => {
                 let by = self.ref_players(by, s);
                 let of = self.obj(s.source).announced.as_deref().and_then(|a| a.cast_by);
                 of.is_some_and(|p| by.contains(&p))
+            }
+            Condition::WasCastFrom(z) => {
+                self.obj(s.source).announced.as_deref().and_then(|a| a.cast_from) == Some(*z)
             }
             Condition::Chose(slot, word) => {
                 matches!(self.chosen(slot, s), Some(Chosen::Named(w)) if w == word)

@@ -310,6 +310,7 @@ tests = [
   "crates/cards/tests/rules/entering.rs::two_tokens_choose_for_themselves",
   "crates/cards/tests/rules/entering.rs::yixlid_jailer_and_scarwood_treefolk",
   "crates/cards/tests/rules/fine_points.rs::entering_with_counters_and_so_tapped",
+  "crates/cards/tests/rules/fine_points.rs::the_order_of_a_copy",
   "crates/cards/tests/rules/interactions.rs::entering_under_humility",
 ]
 examples = [

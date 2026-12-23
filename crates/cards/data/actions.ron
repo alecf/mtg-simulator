@@ -764,7 +764,7 @@
             body: (effects: [Act(act: Learn)]),
         ),
         Replace(
-            would: Act(act: Learn, who: You), may: true, in_graveyard: true,
+            would: Act(act: Learn, who: You), may: true, zone: Graveyard,
             does: [Do([Move(what: This, to: Battlefield)])],
         ),
     ]),

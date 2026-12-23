@@ -95,6 +95,9 @@ pub enum Ability {
     /// empty cost is "without paying its mana cost". [CR 118.9]
     AlternativeCost {
         cost: Vec<Cost>,
+        /// Whether it was paid is asked with `Condition::Paid(name)`.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        name: Option<Slot>,
         #[serde(default)]
         only_if: Option<Condition>,
     },
@@ -264,6 +267,12 @@ pub enum Ability {
         /// "By paying [cost] rather than its mana cost": only this way. [CR 118.9, 118.9a]
         #[serde(default, skip_serializing_if = "Option::is_none")]
         paying: Option<Vec<Cost>>,
+        /// "By [cost] in addition to paying its other costs". [CR 118.8]
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        plus: Vec<Cost>,
+        /// Whether it was cast like this is asked with `Condition::Paid(name)`.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        name: Option<Slot>,
     },
     /// "While you're searching your library, you may cast this card from your library."
     /// [CR 608.2g, 113.6e]
@@ -313,9 +322,9 @@ pub struct Replace {
     /// anywhere". [CR 113.6]
     #[serde(default)]
     pub anywhere: bool,
-    /// It works while the card is in a graveyard, and only then. [CR 113.6b]
-    #[serde(default)]
-    pub in_graveyard: bool,
+    /// Where it works: also in a graveyard or on the stack, and then only there. [CR 113.6b]
+    #[serde(default = "battlefield")]
+    pub zone: Zone,
 }
 
 /// [CR 500.1]
@@ -348,6 +357,9 @@ pub enum Would {
         from: Option<Zone>,
         #[serde(default)]
         to: Option<Zone>,
+        /// "As it resolves", of an instant or sorcery. [CR 608.2n]
+        #[serde(default)]
+        resolving: bool,
     },
     /// [what] would be destroyed. [CR 701.8]
     Destroy {
@@ -2431,6 +2443,8 @@ pub enum Value {
     ColorsSpent,
     /// How much damage these players have been dealt this turn, all together. [CR 702.54b]
     DamageTaken(Ref),
+    /// How much life they have lost this turn, all together. [CR 702.137a]
+    LifeLost(Ref),
     /// "The greatest power among them", or the least. 0 if there are none.
     Highest(Stat, Ref),
     Lowest(Stat, Ref),
@@ -2495,6 +2509,8 @@ pub enum Condition {
     Paid(Slot),
     /// "If you cast it", of this object or the spell it was: it was cast, by them. [CR 400.7d]
     WasCast(Ref),
+    /// This was cast from this zone.
+    WasCastFrom(Zone),
     /// This word was chosen. [CR 607.2m, 614.12c]
     Chose(Slot, Arc<str>),
     /// It is this player's turn.

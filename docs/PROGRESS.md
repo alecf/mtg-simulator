@@ -65,7 +65,7 @@
   heal, assimilate; `Kind::Gather` (enough in total, for crew too); casting for another cost only
   (`MayCastFrom.paying`, for flashback too).
   Then (`outside.rs`): sideboards (`Zone::Outside`, `Deck`), learn, replacement effects that work in a
-  graveyard (`in_graveyard`, for dredge too), "if you cast it" (`WasCast`).
+  graveyard (`Replace.zone`, for dredge too), "if you cast it" (`WasCast`).
   Then (`paying_instead.rs`): waterbend; tapping or exiling things rather than paying mana
   (`Helper` in `announce.rs`, `Ability::PayInstead`: for convoke, improvise, delve too).
   Then keyword abilities (`keywords.rs`, `keywords.ron`, tests in `keyword_costs.rs`): templates with
@@ -78,6 +78,8 @@
   Then 27 keywords about combat, dying, and growing (`combat_keywords.rs`), all templates; myriad
   waits for M8 (it does nothing with one opponent).
   Then 15 about entering, counters, and staying (`entering_keywords.rs`).
+  Then 13 about what a spell is cast for and from where (`casting_keywords.rs`): named costs,
+  `Way` and `OwnPermit` in `announce.rs`.
 
 ## Next step
 All rules of M5 are done, and what an independent review found is tested (`interactions.rs`).
