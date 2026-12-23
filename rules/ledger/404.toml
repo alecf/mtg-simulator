@@ -8,6 +8,7 @@ status = "todo"
 hash = "a77c444addca"
 status = "todo"
 tests = [
+  "crates/cards/tests/rules/battles.rs::the_top_creature_card_of_a_graveyard",
   "crates/cards/tests/rules/setup.rs::public_zones_are_public",
 ]
 

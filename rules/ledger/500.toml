@@ -36,10 +36,12 @@ tests = [
 ["500.4"]
 hash = "c886180d4804"
 status = "todo"
+note = "M4: durations."
 
 ["500.5"]
 hash = "e1388cba361b"
 status = "todo"
+note = "M4: durations; mana empties already."
 code = [
   "crates/engine/src/frame.rs::step_step",
 ]
@@ -52,10 +54,12 @@ tests = [
 ["500.5a"]
 hash = "af26a391171c"
 status = "todo"
+note = "M4: until end of combat."
 
 ["500.5b"]
 hash = "67217f13a845"
-status = "todo"
+status = "definitional"
+note = "A cross-reference to 514.2."
 
 ["500.6"]
 hash = "b50236229372"
@@ -140,6 +144,7 @@ tests = [
 ["500.11"]
 hash = "d363cf8a625e"
 status = "todo"
+note = "M5: skipping (614.10)."
 tests = [
   "crates/cards/tests/rules/entering_combat.rs::obeka",
   "crates/cards/tests/rules/setup.rs::first_player_skips_their_first_draw_step",

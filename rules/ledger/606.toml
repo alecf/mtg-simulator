@@ -39,10 +39,15 @@ tests = [
 
 ["606.5"]
 hash = "4e27e6b803f9"
-status = "todo"
-note = "M3: loyalty costs with an additional cost."
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::split_cost",
+]
+tests = [
+  "crates/cards/tests/rules/battles.rs::carth_the_lion",
+]
 examples = [
-  { hash = "1d15d59c1bb2", tests = [] },
+  { hash = "1d15d59c1bb2", tests = ["crates/cards/tests/rules/battles.rs::carth_the_lion"] },
 ]
 
 ["606.6"]

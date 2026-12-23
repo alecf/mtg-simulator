@@ -3,6 +3,7 @@
 mod abilities;
 mod auras;
 mod basics;
+mod battles;
 mod casting;
 mod combat;
 mod corners;

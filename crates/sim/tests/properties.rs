@@ -471,6 +471,12 @@ const ATTACKS: &[(usize, &str)] = &[
     (2, "Trap Runner"),
     (1, "Time Walk"),
     (1, "Time Warp"),
+    (2, "Flame Spill"),
+    (2, "Ram Through"),
+    (2, "Razor Rings"),
+    (2, "Carth the Lion"),
+    (1, "Chandra Nalaar"),
+    (2, "Circling Vultures"),
 ];
 const REQUIREMENTS: &[(usize, &str)] = &[
     (7, "Plains"),

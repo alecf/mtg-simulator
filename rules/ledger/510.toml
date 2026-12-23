@@ -24,7 +24,7 @@ tests = [
 
 ["510.1b"]
 hash = "81d9279ec4a3"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/combat.rs::recipients",
 ]

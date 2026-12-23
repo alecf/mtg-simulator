@@ -249,6 +249,8 @@ pub struct Object {
     pub tapped: bool,
     /// What it is attached to, even if that has left. [CR 303.4b, 701.3a]
     pub attached: Option<Entity>,
+    /// The player who protects a battle. [CR 310.9]
+    pub protector: Option<PlayerId>,
     /// [CR 120.6]
     pub damage: u32,
     /// A source with deathtouch has dealt damage to it since the last check of
@@ -284,6 +286,7 @@ impl Object {
             controlled_since: now,
             tapped: false,
             attached: None,
+            protector: None,
             damage: 0,
             touched: false,
             counters: Counters::new(),
@@ -434,6 +437,7 @@ pub enum Step {
 }
 
 impl Step {
+    /// [CR 500.1, 501.1, 506.1, 512.1]
     pub const TURN: [Step; 12] = [
         Step::Untap,
         Step::Upkeep,

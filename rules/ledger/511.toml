@@ -13,6 +13,7 @@ tests = [
 ["511.2"]
 hash = "db02f1352723"
 status = "todo"
+note = "M4: effects that last until end of combat."
 code = [
   "crates/engine/src/trigger.rs::causes",
 ]

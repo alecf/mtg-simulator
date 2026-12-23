@@ -9,7 +9,9 @@ use crate::{
         Ability, Activated, Body, CardDef, Cost, Effect, Filter, Keyword, Target, Triggered, Value,
     },
     state::Zone,
-    types::{CardType, CardTypes, ColorSet, Counters, LOYALTY, ManaCost, Subtype, Supertypes},
+    types::{
+        CardType, CardTypes, ColorSet, Counters, DEFENSE, LOYALTY, ManaCost, Subtype, Supertypes,
+    },
 };
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
@@ -27,6 +29,7 @@ pub struct Chars {
     pub toughness: Option<i32>,
     /// [CR 306.5]
     pub loyalty: Option<i32>,
+    pub defense: Option<i32>,
 }
 
 impl Chars {
@@ -57,6 +60,7 @@ impl Chars {
             power: def.power,
             toughness: def.toughness,
             loyalty: def.loyalty,
+            defense: def.defense,
         }
     }
 
@@ -77,6 +81,7 @@ impl Chars {
             power: None,
             toughness: None,
             loyalty: None,
+            defense: None,
         }
     }
 
@@ -89,7 +94,9 @@ impl Chars {
     pub(crate) fn with_counters(&self, counters: &Counters, zone: Zone) -> Option<Self> {
         // [CR 306.5c]
         let walker = zone == Zone::Battlefield && self.is(CardType::Planeswalker);
-        if counters.is_empty() && !walker {
+        // [CR 310.4c]
+        let battle = zone == Zone::Battlefield && self.is(CardType::Battle);
+        if counters.is_empty() && !walker && !battle {
             return None;
         }
         let mut c = self.clone();
@@ -105,6 +112,9 @@ impl Chars {
         }
         if walker {
             c.loyalty = Some(counters.get(&*LOYALTY).map_or(0, |n| *n as i32));
+        }
+        if battle {
+            c.defense = Some(counters.get(&*DEFENSE).map_or(0, |n| *n as i32));
         }
         Some(c)
     }
@@ -147,6 +157,10 @@ impl Chars {
     }
     pub fn is_aura(&self) -> bool {
         self.types.contains(CardType::Enchantment) && self.subtypes.iter().any(|s| s.is_aura())
+    }
+    /// [CR 310.12]
+    pub fn is_siege(&self) -> bool {
+        self.is(CardType::Battle) && self.subtypes.iter().any(|s| s.name() == "Siege")
     }
     /// All that its enchant abilities ask for. [CR 702.5c]
     pub(crate) fn enchants(&self) -> Vec<Filter> {

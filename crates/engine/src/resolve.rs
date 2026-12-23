@@ -4,7 +4,8 @@
 use crate::{
     announce::{ManaAbility, What, ways},
     card::{
-        Ability, After, Body, Change, Effect, Effects, Extra, InCombat, Ref, Slot, Under, Value,
+        Ability, After, Body, Change, Effect, Effects, Extra, InCombat, Keyword, Ref, Slot, Under,
+        Value,
     },
     decision::{Choice, Kind, Reason},
     eval::Scope,
@@ -65,6 +66,8 @@ enum Doing {
         or_else: Effects,
         before: Option<Arc<Game>>,
     },
+    /// Add the excess damage that was just dealt to this number. [CR 120.10]
+    CountExcess(Slot),
     /// Something was just exiled until this leaves the battlefield. [CR 610.3]
     ExiledUntil(ObjId),
     /// They will pay and are about to choose X. [CR 107.3f]
@@ -162,7 +165,7 @@ impl Game {
         if targeted && !legal {
             return self.leave_stack(obj);
         }
-        // [CR 303.2, 306.2, 608.3, 608.3a]
+        // [CR 303.2, 306.2, 310.2, 608.3, 608.3a]
         if self.chars(obj).types.is_permanent() {
             let controller = self.obj(obj).controller;
             let m = Move::new(obj, Zone::Battlefield, MoveCause::Resolve);
@@ -227,6 +230,13 @@ impl Game {
                     (None, Some(before)) => self.go_back_to(before),
                     (None, None) => {}
                 };
+            }
+            Doing::CountExcess(slot) => {
+                let all = self.committed.iter().map(|e| match e {
+                    Event::Excess { amount, .. } => *amount as i32,
+                    _ => 0,
+                });
+                f.scope.numbers.insert(slot, all.sum());
             }
             // If that has left as well, they return at once.
             Doing::ExiledUntil(host) => {
@@ -431,13 +441,33 @@ impl Game {
                 self.go_on(f, events);
             }
             // [CR 120.2b, 609.7]
-            Effect::Damage { source, to, amount } => {
+            Effect::Damage { source, to, amount, excess_to, excess } => {
                 let mut events = vec![];
+                let mut deal = |source, target, amount| {
+                    events.push(Event::Damage { source, target, amount, combat: false });
+                };
+                let elsewhere = excess_to.as_ref().map(|r| self.refs(r, s));
+                let mut dealt: Vec<(ObjId, u32)> = vec![];
                 for source in self.refs(source, s).into_iter().filter_map(Entity::object) {
+                    let deathtouch = self.chars(source).has(Keyword::Deathtouch);
                     for target in self.refs(to, s) {
-                        let amount = self.value(amount, s, Some(target)).max(0) as u32;
-                        events.push(Event::Damage { source, target, amount, combat: false });
+                        let mut amount = self.value(amount, s, Some(target)).max(0) as u32;
+                        // [CR 120.4a]
+                        if let (Some(others), Some(o)) = (&elsewhere, target.object())
+                            && let Some(most) = self.can_take(o, deathtouch)
+                        {
+                            let so_far = dealt.iter().filter(|d| d.0 == o).map(|d| d.1).sum();
+                            let kept = amount.min(most.saturating_sub(so_far));
+                            others.iter().for_each(|e| deal(source, *e, amount - kept));
+                            amount = kept;
+                            dealt.push((o, kept));
+                        }
+                        deal(source, target, amount);
                     }
+                }
+                if let Some(slot) = excess {
+                    f.scope.numbers.insert(slot.clone(), 0);
+                    f.doing = Doing::CountExcess(slot.clone());
                 }
                 self.go_on(f, events);
             }
@@ -550,12 +580,15 @@ impl Game {
                 let events = v.map(|obj| Event::Destroy { obj }).collect();
                 self.go_on(f, events);
             }
-            Effect::Move { what, to, bottom, under, tapped, attached, combat, slot } => {
+            Effect::Move { what, to, bottom, random, under, tapped, attached, combat, slot } => {
                 let joins = self.joins(combat.as_ref(), s);
                 let mut v = self.ref_objects(what, s);
                 let host = attached.as_ref().map(|r| self.refs(r, s).first().copied());
                 if host == Some(None) {
                     v.retain(|o| !self.chars(*o).is_aura()); // [CR 303.4i]
+                }
+                if *random {
+                    self.shufflers[you.index()].shuffle(&mut v);
                 }
                 let events: Vec<_> = v
                     .into_iter()
@@ -571,6 +604,7 @@ impl Game {
                         };
                         Event::Move(Move {
                             bottom: *bottom,
+                            random: *random,
                             tapped: *tapped,
                             attached: host.flatten(),
                             joins: joins.filter(|_| *to == Zone::Battlefield),

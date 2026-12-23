@@ -14,6 +14,7 @@ tests = [
 ["514.2"]
 hash = "91680059f1c9"
 status = "todo"
+note = "M4: until end of turn; damage wears off already."
 code = [
   "crates/engine/src/event.rs",
   "crates/engine/src/frame.rs::step_step",
@@ -24,7 +25,7 @@ tests = [
 
 ["514.3"]
 hash = "75c95abac30f"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/frame.rs::step_step",
 ]
@@ -35,7 +36,7 @@ tests = [
 
 ["514.3a"]
 hash = "c9ab2d501b64"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/frame.rs",
   "crates/engine/src/frame.rs::step_step",

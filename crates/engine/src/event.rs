@@ -6,7 +6,7 @@ use crate::{
     eval::Scope,
     frame::Frame,
     state::*,
-    types::{CardType, CounterKind, Counters, Entity, LOYALTY, ManaType, ObjId, PlayerId},
+    types::{CardType, CounterKind, Counters, DEFENSE, Entity, LOYALTY, ManaType, ObjId, PlayerId},
     view::Chars,
 };
 use serde::{Deserialize, Serialize};
@@ -237,6 +237,18 @@ pub enum Event {
         blocks: Vec<(ObjId, ObjId)>,
     },
     CombatEnds,
+    /// A battle has another protector. [CR 310.9f]
+    Protect {
+        battle: ObjId,
+        by: PlayerId,
+    },
+    /// Damage beyond what is lethal, or all of a planeswalker's loyalty or a battle's
+    /// defense. This only says that it was dealt. [CR 120.10]
+    Excess {
+        obj: ObjId,
+        amount: u32,
+        combat: bool,
+    },
     /// An effect says that a permanent is attacking or blocking. [CR 508.4, 509.1g]
     Join {
         obj: ObjId,
@@ -370,6 +382,20 @@ impl Game {
                 continue;
             }
             let (obj, controller) = (m.obj, m.controller.expect("it will have one"));
+            // Its controller chooses its protector. [CR 310.9a, 310.12a]
+            if m.protector.is_none() && self.chars(obj).is(CardType::Battle) {
+                let from = self.protectors(self.chars(obj), controller);
+                if let [one] = from[..] {
+                    m.protector = Some(one);
+                } else if let Some(v) = self.take_entities() {
+                    m.protector = v[0].player();
+                } else if !from.is_empty() {
+                    let from = from.into_iter().map(Entity::Player).collect();
+                    let kind = Kind::Select { from, min: 1, max: 1, ordered: false };
+                    self.ask_about(controller, Reason::Protector, kind, Some(obj));
+                    return false;
+                }
+            }
             if !self.chars(obj).is_aura() {
                 m.attached = None;
                 continue;
@@ -443,6 +469,11 @@ impl Game {
                     let (from, kind) = (Entity::Object(obj), LOYALTY.clone());
                     results.push(Event::RemoveCounters { from, kind, count: amount });
                 }
+                // [CR 120.3h, 310.6]
+                if is(CardType::Battle) {
+                    let (from, kind) = (Entity::Object(obj), DEFENSE.clone());
+                    results.push(Event::RemoveCounters { from, kind, count: amount });
+                }
                 if !results.is_empty() {
                     results.insert(0, e);
                 }
@@ -473,6 +504,7 @@ impl Game {
         let before = self.trigger_sources();
         // Whoever would both win and lose loses. [CR 104.3f]
         events.sort_by_key(|e| matches!(e, Event::WinGame { .. }));
+        events.extend(self.excess(&events));
         for e in &mut events {
             self.apply(e);
         }
@@ -601,7 +633,13 @@ impl Game {
             Event::Ignore { player, obj, ability } => {
                 self.turn.ignored.push((*player, *obj, *ability));
             }
-            Event::Damage { .. } | Event::Destroy { .. } | Event::Counter { .. } => {}
+            Event::Damage { .. }
+            | Event::Destroy { .. }
+            | Event::Counter { .. }
+            | Event::Excess { .. } => {}
+            Event::Protect { battle, by } => {
+                self.objects.get_mut(*battle).protector = Some(*by);
+            }
             Event::PutCounters { on, kind, count, had, .. } => {
                 let n = self.counters_mut(*on).entry(kind.clone()).or_default();
                 *had = *n;
@@ -766,7 +804,20 @@ impl Game {
 
     /// [CR 400.7]
     fn move_object(&mut self, m: &Move) -> Option<ObjId> {
-        let Move { obj: id, to, bottom, controller, tapped, attached, cause, by, shown, .. } = *m;
+        let Move {
+            obj: id,
+            to,
+            bottom,
+            controller,
+            tapped,
+            random,
+            protector,
+            attached,
+            cause,
+            by,
+            shown,
+            ..
+        } = *m;
         let old = self.obj(id);
         if old.departed.is_some() {
             return None; // Already moved by another part of the same batch.
@@ -782,7 +833,9 @@ impl Game {
         let announced = old.announced.clone();
         // Who can tell which card it is that moves from one hidden zone to another.
         let followed_by = by.map_or(PlayerSet::NONE, PlayerSet::one).and(owner);
-        let known_by = if !to.is_hidden() || !from.is_hidden() {
+        let known_by = if random && to == Zone::Library {
+            PlayerSet::NONE
+        } else if !to.is_hidden() || !from.is_hidden() {
             PlayerSet::ALL
         } else if cause == MoveCause::Mulligan && to == Zone::Library && !bottom {
             PlayerSet::NONE // About to be shuffled.
@@ -802,12 +855,16 @@ impl Game {
             }
         }
         let chars = self.chars_arc(id);
-        // The new object has no counters but these. [CR 122.2, 306.5b]
-        let starting = (to == Zone::Battlefield).then_some(&chars).and_then(|c| {
+        // The new object has no counters but these. [CR 122.2, 306.5b, 310.4b]
+        let starting = (to == Zone::Battlefield).then_some(&chars).map(|c| {
             let own = if let ObjKind::Card(c) = kind { &self.card(c).printed } else { c };
-            own.loyalty.filter(|n| own.is(CardType::Planeswalker) && *n > 0)
+            let of = |t, kind: &CounterKind, n: Option<i32>| {
+                n.filter(|n| own.is(t) && *n > 0).map(|n| (kind.clone(), n as u32))
+            };
+            let loyalty = of(CardType::Planeswalker, &LOYALTY, own.loyalty);
+            loyalty.into_iter().chain(of(CardType::Battle, &DEFENSE, own.defense)).collect()
         });
-        let counters = starting.map(|n| (LOYALTY.clone(), n as u32)).into_iter().collect();
+        let counters = starting.unwrap_or_default();
         let new = m.became.unwrap_or_else(|| self.new_id());
         self.next_obj = self.next_obj.max(new.0);
         self.zone_mut(from, owner).retain(|x| *x != id);
@@ -825,6 +882,7 @@ impl Game {
             },
             tapped: tapped && to == Zone::Battlefield,
             attached: attached.filter(|_| to == Zone::Battlefield),
+            protector: protector.filter(|_| to == Zone::Battlefield),
             counters,
             ..Object::new(new, kind, to, owner, self.clock)
         });
@@ -897,6 +955,44 @@ impl Game {
         }
     }
 
+    /// Who can protect a battle that `you` control. [CR 310.9a, 310.12a]
+    pub(crate) fn protectors(&self, battle: &Chars, you: PlayerId) -> Vec<PlayerId> {
+        if battle.is_siege() { self.apnap().filter(|p| *p != you).collect() } else { vec![you] }
+    }
+
+    /// The damage beyond what these permanents could take, before it is dealt.
+    // [CR 120.10, 702.2c]
+    fn excess(&self, events: &[Event]) -> Vec<Event> {
+        let mut dealt: Vec<(ObjId, u32, bool, bool)> = vec![];
+        for e in events {
+            let Event::Damage { source, target: Entity::Object(o), amount, combat } = e else {
+                continue;
+            };
+            let deathtouch = self.chars(*source).has(Keyword::Deathtouch);
+            match dealt.iter_mut().find(|d| d.0 == *o) {
+                Some(d) => (d.1, d.2) = (d.1 + amount, d.2 || deathtouch),
+                None => dealt.push((*o, *amount, deathtouch, *combat)),
+            }
+        }
+        let beyond = |(obj, dealt, deathtouch, combat): (ObjId, u32, bool, bool)| {
+            let amount = dealt.saturating_sub(self.can_take(obj, deathtouch)?);
+            (amount > 0).then_some(Event::Excess { obj, amount, combat })
+        };
+        dealt.into_iter().filter_map(beyond).collect()
+    }
+    /// The most damage that isn't excess damage. The least of these for something with
+    /// several of the types. [CR 120.4a, 120.10]
+    pub(crate) fn can_take(&self, obj: ObjId, deathtouch: bool) -> Option<u32> {
+        let c = self.chars(obj);
+        let of = |t, n: Option<i32>| c.is(t).then_some(n.unwrap_or(0).max(0) as u32);
+        let toughness = of(CardType::Creature, c.toughness).map(|n| {
+            let left = n.saturating_sub(self.obj(obj).damage);
+            if deathtouch { left.min(1) } else { left }
+        });
+        let others = [of(CardType::Planeswalker, c.loyalty), of(CardType::Battle, c.defense)];
+        toughness.into_iter().chain(others.into_iter().flatten()).min()
+    }
+
     /// A creature becomes an attacker. [CR 508.1k, 508.4]
     pub(crate) fn now_attacks(&mut self, obj: ObjId, target: Entity, blocked: Option<bool>) {
         let Some(defender) = self.defended_by(target) else { return };
@@ -956,12 +1052,16 @@ pub struct Move {
     pub to: Zone,
     /// To the bottom of the library instead of the top.
     pub bottom: bool,
+    /// Among others in a random order, so nobody knows which card is which.
+    pub random: bool,
     /// Who will control it, on the battlefield or the stack.
     pub controller: Option<PlayerId>,
     /// It enters the battlefield tapped. [CR 110.5b]
     pub tapped: bool,
     /// What it enters the battlefield attached to. [CR 303.4]
     pub attached: Option<Entity>,
+    /// Who will protect a battle. [CR 310.9a]
+    pub protector: Option<PlayerId>,
     /// It enters the battlefield attacking or blocking.
     pub joins: Option<Joins>,
     pub cause: MoveCause,
@@ -982,6 +1082,8 @@ impl Move {
             controller: None,
             tapped: false,
             attached: None,
+            protector: None,
+            random: false,
             joins: None,
             cause,
             by: None,

@@ -18,6 +18,10 @@ fn reaches(least: u32, now: usize, new: usize, before: bool) -> bool {
 }
 
 impl When {
+    /// The trigger conditions it consists of.
+    fn parts(&self) -> &[When] {
+        if let When::AnyOf(v) = self { v } else { std::slice::from_ref(self) }
+    }
     /// Whether the ability is looked for as things were before the event.
     /// [CR 603.10, 603.10a, 603.10e]
     fn looks_back(&self) -> bool {
@@ -48,16 +52,21 @@ impl Game {
         for &source in sources {
             let o = self.obj(source);
             for (index, a) in self.chars(source).triggered() {
-                let there = if a.when.looks_back() { before } else { &now };
-                if !o.works_in(a.zone) || !there.contains(&source) {
+                let there = |w: &&When| {
+                    let there = if w.looks_back() { before } else { &now };
+                    there.contains(&source)
+                };
+                let when: Vec<_> = a.when.parts().iter().filter(there).collect();
+                if !o.works_in(a.zone) || when.is_empty() {
                     continue;
                 }
                 // [CR 603.3a, 109.4b, 113.8]
                 let controller = o.controller.unwrap_or(o.owner);
                 let scope = Scope::new(source, controller);
-                let causes = self.all_causes(a, events, &scope);
+                let causes = self.all_causes(a, &when, events, &scope);
                 // [CR 107.3m]
-                let enters = matches!(&a.when, When::Moves { to: Some(Zone::Battlefield), .. });
+                let to_field = |w| matches!(w, &&When::Moves { to: Some(Zone::Battlefield), .. });
+                let enters = when.iter().any(to_field);
                 let x = |c: &Cause| {
                     let this = o.zone == Zone::Stack || enters && c.objects == [source];
                     o.announced.as_ref().filter(|_| this).and_then(|a| a.x)
@@ -74,7 +83,8 @@ impl Game {
         while i < self.delayed.len() {
             let d = &self.delayed[i];
             let scope = Scope { slots: d.slots.clone(), ..Scope::new(d.source, d.controller) };
-            let mut causes = self.all_causes(&d.ability, events, &scope);
+            let when: Vec<_> = d.ability.when.parts().iter().collect();
+            let mut causes = self.all_causes(&d.ability, &when, events, &scope);
             let pending = |cause, or| {
                 let ability = StackAbility::triggered(d.source, &d.ability, None);
                 Pending {
@@ -195,15 +205,19 @@ impl Game {
 
     /// What makes an ability trigger, each with the positions of its events. One for
     /// each occurrence, or a single one for "one or more". [CR 603.2c, 603.4]
-    fn all_causes(&self, a: &Triggered, events: &[Event], s: &Scope) -> Vec<(Vec<usize>, Cause)> {
+    fn all_causes(
+        &self,
+        a: &Triggered,
+        when: &[&When],
+        events: &[Event],
+        s: &Scope,
+    ) -> Vec<(Vec<usize>, Cause)> {
         let holds = |cause: &Cause| {
             let scope = Scope { cause: cause.clone(), ..s.clone() };
             a.only_if.as_ref().is_none_or(|c| self.holds(c, &scope))
         };
-        let each = events
-            .iter()
-            .enumerate()
-            .flat_map(|(i, e)| self.causes(&a.when, e, s).into_iter().map(move |c| (vec![i], c)));
+        let of = |e| when.iter().flat_map(move |w| self.causes(w, e, s));
+        let each = events.iter().enumerate().flat_map(|(i, e)| of(e).map(move |c| (vec![i], c)));
         let mut all: Vec<_> = each.filter(|(_, c)| holds(c)).collect();
         if a.together && all.len() > 1 {
             let (mut from, mut merged) = all.remove(0);
@@ -443,6 +457,11 @@ impl Game {
                         amount: *amount as i32,
                         ..object(*by)
                     });
+                }
+            }
+            (When::Excess { what, combat }, Event::Excess { obj, amount, combat: now }) => {
+                if is(*obj, what) && combat.is_none_or(|c| c == *now) {
+                    out.push(Cause { amount: *amount as i32, ..object(*obj) });
                 }
             }
             (When::GainsLife { who }, Event::GainLife { player, amount })

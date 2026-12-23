@@ -431,4 +431,84 @@
     (name: "Time Warp", mana_cost: "{3}{U}{U}", types: [Sorcery], abilities: [
         Spell(targets: [(what: [Player])], effects: [ExtraTurn(who: Target(0))]),
     ]),
+
+    // ---- Excess damage, loyalty costs, and a special action ----
+    (name: "Flame Spill", mana_cost: "{2}{R}", types: [Instant], abilities: [
+        Spell(
+            targets: [(what: [Type(Creature)])],
+            effects: [Damage(
+                to: Target(0),
+                amount: N(4),
+                excess_to: Some(Controller(Target(0))),
+            )],
+        ),
+    ]),
+    (name: "Ram Through", mana_cost: "{1}{G}", types: [Instant], abilities: [
+        Spell(
+            targets: [
+                (what: [Type(Creature), ControlledBy(You)]),
+                (what: [Type(Creature), Not(ControlledBy(You))]),
+            ],
+            effects: [If(
+                cond: Is(Target(0), [Has(Trample)]),
+                then: [Damage(
+                    source: Target(0),
+                    to: Target(1),
+                    amount: Power(Target(0)),
+                    excess_to: Some(Controller(Target(1))),
+                )],
+                or_else: [Damage(source: Target(0), to: Target(1), amount: Power(Target(0)))],
+            )],
+        ),
+    ]),
+    (name: "Razor Rings", mana_cost: "{1}{W}", types: [Instant], abilities: [
+        Spell(
+            targets: [(what: [Type(Creature), OneOf([Attacking, Blocking])])],
+            effects: [
+                Damage(to: Target(0), amount: N(4), excess: Some("excess")),
+                GainLife(who: You, amount: Stored("excess")),
+            ],
+        ),
+    ]),
+    (name: "Carth the Lion", mana_cost: "{2}{B}{G}", supertypes: [Legendary], types: [Creature],
+     subtypes: ["Human", "Warrior"], power: 3, toughness: 5, abilities: [
+        Triggered(
+            when: AnyOf([
+                Moves(what: [This], to: Some(Battlefield)),
+                Moves(
+                    what: [Type(Planeswalker), ControlledBy(You)],
+                    from: Some(Battlefield),
+                    to: Some(Graveyard),
+                ),
+            ]),
+            body: (effects: [
+                Note(what: Top(count: N(7)), slot: "them"),
+                Reveal(what: Slot("them"), to: You),
+                Choose(
+                    from: [In(Library), Among(Slot("them")), Type(Planeswalker)],
+                    min: N(0),
+                    slot: "it",
+                ),
+                Reveal(what: Slot("it")),
+                Move(what: Slot("it"), to: Hand),
+                Move(what: Slot("them"), to: Library, bottom: true, random: true),
+            ]),
+        ),
+        CostChange(
+            of: Abilities(activated_by: Some(You), of: [Type(Planeswalker)], loyalty: true),
+            by: More([Loyalty(N(1))]),
+        ),
+    ]),
+    (name: "Circling Vultures", mana_cost: "{B}", types: [Creature], subtypes: ["Bird"],
+     power: 3, toughness: 2, abilities: [
+        Keyword(Flying),
+        DiscardAnyTime,
+        Triggered(
+            when: Step(step: Upkeep, whose: You),
+            body: (effects: [MayPay(
+                cost: [Exile(what: [In(Graveyard), OwnedBy(You), Topmost([Type(Creature)])])],
+                or_else: [Sacrifice(who: You, what: [This])],
+            )]),
+        ),
+    ]),
 ]

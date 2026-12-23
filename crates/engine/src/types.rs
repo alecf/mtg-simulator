@@ -302,6 +302,7 @@ impl CounterKind {
 
 /// The kinds the rules themselves use.
 pub(crate) static LOYALTY: LazyLock<CounterKind> = LazyLock::new(|| CounterKind::new("loyalty"));
+pub(crate) static DEFENSE: LazyLock<CounterKind> = LazyLock::new(|| CounterKind::new("defense"));
 pub(crate) static POISON: LazyLock<CounterKind> = LazyLock::new(|| CounterKind::new("poison"));
 pub(crate) static ENERGY: LazyLock<CounterKind> = LazyLock::new(|| CounterKind::new("energy"));
 

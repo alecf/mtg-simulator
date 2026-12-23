@@ -23,6 +23,7 @@ tests = [
 ["505.1b"]
 hash = "f83b24f10886"
 status = "todo"
+note = "M7: a card that counts main phases."
 
 ["505.2"]
 hash = "48c21cac5fd3"
@@ -37,14 +38,17 @@ tests = [
 ["505.3"]
 hash = "99f8e8dda13b"
 status = "todo"
+note = "M8: Archenemy."
 
 ["505.4"]
 hash = "ab14cbdb7e68"
 status = "todo"
+note = "M7: Sagas."
 
 ["505.5"]
 hash = "700453bbb7db"
 status = "todo"
+note = "M7: Attractions."
 
 ["505.6"]
 hash = "9f1762f6da5f"

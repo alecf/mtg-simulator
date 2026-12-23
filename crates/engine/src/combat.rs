@@ -89,7 +89,12 @@ impl Game {
             Entity::Player(p) => Some(p),
             Entity::Object(o) => {
                 let there = self.present(o).filter(|o| o.zone == Zone::Battlefield)?;
-                self.chars(o).is(CardType::Planeswalker).then_some(there.controller?)
+                let c = self.chars(o);
+                // [CR 310.5, 310.9b, 310.9c, 310.9d]
+                if c.is(CardType::Battle) {
+                    return there.protector;
+                }
+                c.is(CardType::Planeswalker).then_some(there.controller?)
             }
         }
     }
@@ -341,6 +346,11 @@ impl Game {
         let (obj, controller, joins) = match e {
             Event::Move(m) => (Some(m.obj), m.controller, &mut m.joins),
             Event::CreateToken { by, joins, .. } => (None, Some(*by), joins),
+            // Nothing to ask then.
+            Event::Join { obj, joins } if !self.can_join(*obj) => {
+                *joins = None;
+                return true;
+            }
             Event::Join { obj, joins } => (Some(*obj), self.obj(*obj).controller, joins),
             _ => return true,
         };
@@ -374,18 +384,22 @@ impl Game {
         });
         true
     }
+    /// Whether it is a creature and not a battle as well. [CR 506.3a, 506.3f, 506.3g]
+    fn can_join(&self, obj: ObjId) -> bool {
+        let c = self.chars(obj);
+        c.is(CardType::Creature) && !c.is(CardType::Battle)
+    }
     /// It becomes an attacking or blocking creature if it can; `joins` is removed if not.
     // [CR 506.3a, 506.3b, 506.3c, 506.3d, 506.3e, 508.4, 508.4a, 508.4b, 508.4c, 508.4d]
     // [CR 509.4, 509.4a, 509.4b]
     pub(crate) fn join_combat(&mut self, obj: ObjId, joins: &mut Option<Joins>) {
         let Some(join) = joins else { return };
         let you = self.present(obj).and_then(|o| o.controller);
-        let creature = self.chars(obj).is(CardType::Creature);
         let active = you == Some(self.turn.active);
         let step = self.turn.step;
         let there = |g: &Game| g.turn.attackers.iter().any(|a| a.obj == obj);
         let done = match join {
-            _ if !creature || !step.is_combat() => false,
+            _ if !self.can_join(obj) || !step.is_combat() => false,
             Joins::Attack(target) => {
                 let target =
                     target.filter(|t| self.defended_by(*t).is_some_and(|p| Some(p) != you));

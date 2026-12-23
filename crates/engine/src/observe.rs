@@ -61,6 +61,8 @@ pub struct ObjectView {
     pub tapped: bool,
     /// What it is attached to. [CR 303.4b]
     pub attached: Option<Entity>,
+    /// Of a battle.
+    pub protector: Option<PlayerId>,
     pub damage: u32,
     pub counters: Counters,
     /// It is a token rather than a card. [CR 111.1]
@@ -98,6 +100,7 @@ impl Game {
                 chars: self.chars_arc(*id),
                 tapped: o.tapped,
                 attached: o.attached,
+                protector: o.protector,
                 damage: o.damage,
                 counters: o.counters.clone(),
                 token: matches!(o.kind, ObjKind::Token(_)),

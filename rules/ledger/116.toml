@@ -8,6 +8,7 @@ code = [
   "crates/engine/src/resolve.rs",
 ]
 tests = [
+  "crates/cards/tests/rules/battles.rs::circling_vultures",
   "crates/cards/tests/rules/permissions.rs::paying_to_ignore_an_effect",
 ]
 
@@ -56,8 +57,15 @@ tests = [
 
 ["116.2e"]
 hash = "91c426ca9fb9"
-status = "todo"
-note = "M3: Circling Vultures has flying."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs",
+  "crates/engine/src/decision.rs",
+  "crates/engine/src/frame.rs::step_priority",
+]
+tests = [
+  "crates/cards/tests/rules/battles.rs::circling_vultures",
+]
 
 ["116.2f"]
 hash = "2fd091c72544"
@@ -101,5 +109,6 @@ code = [
   "crates/engine/src/frame.rs::step_priority",
 ]
 tests = [
+  "crates/cards/tests/rules/battles.rs::circling_vultures",
   "crates/cards/tests/rules/permissions.rs::paying_to_ignore_an_effect",
 ]

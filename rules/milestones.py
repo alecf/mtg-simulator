@@ -59,6 +59,7 @@ def criteria(n: int) -> list[tuple[str, list[str]]]:
         1: [("10,000 random games", ["uv", "run", "--quiet", "python", "python/examples/random_games.py",
                                       "--games", "10000", "--check"])],
         2: [("sections 1 and 6 done or for later", [*me, "later", "2", "1", "60", "610"])],
+        3: [("sections 5 and 310 done or for later", [*me, "later", "3", "50", "51", "310"])],
     }.get(n, [("criteria not written yet", ["false"])])
 
 

@@ -267,8 +267,7 @@ impl Game {
         let mut out = vec![];
         for obj in self.usable_by(p) {
             for (i, a) in self.chars(obj).activated() {
-                let mut scope =
-                    Scope::new(obj, p).paying(Paying::Activate { mana: a.is_mana_ability() });
+                let mut scope = Scope::new(obj, p).paying(Paying::activating(a));
                 if let Some(x) = &a.x {
                     scope.x = self.count(x, &scope) as i32;
                 }
@@ -292,7 +291,8 @@ impl Game {
         let mut out = vec![];
         for obj in self.usable_by(p) {
             for (i, a) in self.chars(obj).activated().filter(|(_, a)| a.as_instant) {
-                let scope = Scope::new(obj, p).paying(Paying::Activate { mana: true });
+                let scope =
+                    Scope::new(obj, p).paying(Paying::Activate { mana: true, loyalty: false });
                 if a.is_mana_ability()
                     && self.may_use(&scope, i, a)
                     && !self.is_forbidden(&self.cants(), &scope, true)
@@ -414,7 +414,9 @@ impl Game {
         let Some(obj) = f.obj else { return self.propose_object(f) };
         let paying = match f.what {
             What::Cast { .. } => Paying::Cast,
-            What::Activate { .. } => Paying::Activate { mana: false },
+            What::Activate { source, ability } => {
+                Paying::activating(self.activated(source, ability))
+            }
             What::Trigger(_) => Paying::Else,
         };
         let scope = self.stack_scope(obj, &f.announced).paying(paying);
@@ -1349,8 +1351,7 @@ impl Game {
                 // Not again before it has resolved. [CR 605.3c]
                 let busy =
                     |f: &Frame| matches!(f, Frame::ManaAbility(m) if (m.obj, m.ability) == this);
-                let scope =
-                    Scope::new(obj, p).paying(Paying::Activate { mana: a.is_mana_ability() });
+                let scope = Scope::new(obj, p).paying(Paying::activating(a));
                 // Everything but the mana has to be payable already.
                 let rest = |c: &Cost| self.can_pay_one(p, c, &scope);
                 if a.is_mana_ability()
@@ -1468,7 +1469,8 @@ impl Game {
 
     // [CR 605.3b, 405.6c]
     pub(crate) fn step_mana_ability(&mut self, mut f: ManaAbility) {
-        let scope = Scope::new(f.obj, f.player).paying(Paying::Activate { mana: true });
+        let scope =
+            Scope::new(f.obj, f.player).paying(Paying::Activate { mana: true, loyalty: false });
         // The ability exists independently of its source. [CR 113.7a]
         let a = self.activated(f.obj, f.ability as usize).clone();
         if !f.paying {
@@ -1667,9 +1669,13 @@ fn settled_cheaply(cost: &[Cost]) -> Vec<Cost> {
 pub(crate) fn split_cost(cost: &[Cost], x: usize) -> (Vec<Need>, Vec<Cost>) {
     let (mut mana, mut others) = (vec![], vec![]);
     for c in cost {
-        match c {
-            Cost::Mana(m) => mana.extend(needs(m, x)),
-            other => others.push(other.clone()),
+        match (c, others.iter_mut().find(|c| matches!(c, Cost::Loyalty(_)))) {
+            (Cost::Mana(m), _) => mana.extend(needs(m, x)),
+            // They are combined into one. [CR 606.5]
+            (Cost::Loyalty(n), Some(Cost::Loyalty(all))) => {
+                *all = Value::Sum(vec![all.clone(), n.clone()]);
+            }
+            (other, _) => others.push(other.clone()),
         }
     }
     mana.sort();

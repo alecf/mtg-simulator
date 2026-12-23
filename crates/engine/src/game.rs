@@ -7,7 +7,7 @@ use crate::{
     frame::{Frame, Setup},
     rng::Rng,
     state::*,
-    types::{CardId, Counters, Entity, LOYALTY, ObjId, PlayerId},
+    types::{CardId, Counters, DEFENSE, Entity, LOYALTY, ObjId, PlayerId},
 };
 use std::{collections::VecDeque, sync::Arc};
 
@@ -26,8 +26,8 @@ pub struct Placement {
     /// Came under its controller's control this turn. [CR 302.6]
     pub sick: bool,
     pub damage: u32,
-    /// On the battlefield. A planeswalker has its printed loyalty unless this
-    /// says otherwise.
+    /// On the battlefield. A planeswalker or battle has its printed loyalty or defense
+    /// unless this says otherwise.
     pub counters: Counters,
     /// What an Aura on the battlefield is attached to. [CR 303.4]
     pub on: Option<PlacedOn>,
@@ -195,15 +195,17 @@ impl GameBuilder {
                 return Err(format!("can't start a card in {:?}", p.zone));
             }
             let on_battlefield = p.zone == Zone::Battlefield;
-            let printed_loyalty = p.card.loyalty;
+            let printed = [(&LOYALTY, p.card.loyalty), (&DEFENSE, p.card.defense)];
             let card = CardId(cards.len() as u32);
             cards.push(Card::new(p.card, p.player));
             g.next_obj += 1;
             let id = ObjId(g.next_obj);
             let mut counters = if on_battlefield { p.counters } else { Counters::new() };
-            // [CR 306.5b]
-            if let Some(n) = printed_loyalty.filter(|_| on_battlefield) {
-                counters.entry(LOYALTY.clone()).or_insert(n as u32);
+            // [CR 306.5b, 310.4b]
+            for (kind, n) in printed {
+                if let Some(n) = n.filter(|_| on_battlefield) {
+                    counters.entry((*kind).clone()).or_insert(n as u32);
+                }
             }
             let attached = match p.on.filter(|_| on_battlefield) {
                 None => None,

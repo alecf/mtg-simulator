@@ -95,6 +95,14 @@ pub enum StepStage {
     CleanupCheck,
 }
 
+/// A choice that has to be made before state-based actions can be performed: which
+/// legendary permanent to keep, or who will protect a battle.
+struct Unsettled {
+    player: PlayerId,
+    battle: Option<ObjId>,
+    from: Vec<Entity>,
+}
+
 #[derive(Clone, Hash, Debug, Serialize, Deserialize)]
 pub struct Priority {
     holder: PlayerId,
@@ -103,6 +111,8 @@ pub struct Priority {
     ask: bool,
     /// Chosen to stay under the "legend rule". [CR 704.5j]
     kept: Vec<ObjId>,
+    /// New protectors of battles that have been chosen. [CR 704.5x, 704.5y]
+    protect: Vec<(ObjId, PlayerId)>,
 }
 
 impl Game {
@@ -347,6 +357,7 @@ impl Game {
         match stage {
             StepStage::Actions => {
                 self.frames.push(Frame::Step(match step {
+                    // Nobody gets priority. [CR 502.4, 514.3]
                     Step::Untap => StepStage::End,
                     Step::Cleanup => StepStage::CleanupDiscard,
                     _ => StepStage::Priority,
@@ -358,7 +369,7 @@ impl Game {
                         let events = tapped.map(|obj| Event::Untap { obj }).collect();
                         self.propose(events);
                     }
-                    // [CR 504.1]
+                    // Then the active player gets priority. [CR 504.1, 504.2]
                     Step::Draw => self.propose(vec![Event::Draw { player: active }]),
                     Step::DeclareAttackers => self.frames.push(Frame::Attack(Declare::Choose)),
                     Step::DeclareBlockers => self.frames.push(Frame::Block(Declare::Choose)),
@@ -420,7 +431,7 @@ impl Game {
             // [CR 514.3, 514.3a]
             StepStage::CleanupCheck => {
                 self.frames.push(Frame::Step(StepStage::End));
-                let due = self.state_based_actions(&[]).map_or(true, |v| !v.is_empty());
+                let due = self.state_based_actions(&[], &[]).map_or(true, |v| !v.is_empty());
                 if due || !self.triggered.is_empty() {
                     self.turn.queue.push_front(Planned { step, phase: self.turn.phase });
                     self.push_priority();
@@ -434,7 +445,13 @@ impl Game {
     /// After turn-based actions. [CR 117.2c, 117.3a]
     fn push_priority(&mut self) {
         let holder = self.turn.active;
-        self.frames.push(Frame::Priority(Priority { holder, passes: 0, ask: false, kept: vec![] }));
+        self.frames.push(Frame::Priority(Priority {
+            holder,
+            passes: 0,
+            ask: false,
+            kept: vec![],
+            protect: vec![],
+        }));
     }
 
     // Spells and abilities resolve, and are announced, in frames above this one, so nobody
@@ -443,17 +460,27 @@ impl Game {
     // [CR 117.3, 117.4, 117.5]
     fn step_priority(&mut self, mut f: Priority) {
         if !f.ask {
-            f.kept.extend(self.take_objects().unwrap_or_default());
-            let events = match self.state_based_actions(&f.kept) {
+            let mut events = self.state_based_actions(&f.kept, &f.protect);
+            // The answer is to the question that comes up again.
+            if let (Err(q), Some(v)) = (&events, self.take_entities()) {
+                match (q.battle, v[0]) {
+                    (Some(battle), Entity::Player(p)) => f.protect.push((battle, p)),
+                    (_, e) => f.kept.extend(e.object()),
+                }
+                events = self.state_based_actions(&f.kept, &f.protect);
+            }
+            let events = match events {
                 Ok(v) => v,
-                Err((p, same)) => {
+                Err(Unsettled { player, battle, from }) => {
                     self.frames.push(Frame::Priority(f));
-                    let from = same.into_iter().map(Entity::Object).collect();
                     let kind = Kind::Select { from, min: 1, max: 1, ordered: false };
-                    return self.ask(p, Reason::LegendRule, kind);
+                    let reason =
+                        if battle.is_some() { Reason::Protector } else { Reason::LegendRule };
+                    return self.ask_about(player, reason, kind, battle);
                 }
             };
             f.kept.clear();
+            f.protect.clear();
             self.players.iter_mut().for_each(|p| p.drew_from_empty = false);
             for i in 0..self.battlefield.len() {
                 let id = self.battlefield[i];
@@ -510,13 +537,22 @@ impl Game {
         let special = matches!(chosen, Choice::Ignore { .. }).then(|| self.snapshot());
         let announce = what.map(|w| (w, self.snapshot()));
         // The same player gets priority again. [CR 117.3c]
-        *self.frames.last_mut().unwrap() =
-            Frame::Priority(Priority { holder: player, passes: 0, ask: false, kept: vec![] });
+        *self.frames.last_mut().unwrap() = Frame::Priority(Priority {
+            holder: player,
+            passes: 0,
+            ask: false,
+            kept: vec![],
+            protect: vec![],
+        });
         match chosen {
             // [CR 116.2a, 305.1]
             Choice::PlayLand(obj) => {
                 let m = Move::new(obj, Zone::Battlefield, MoveCause::PlayLand);
                 self.propose(vec![Event::Move(m.controlled(player))]);
+            }
+            // [CR 116.2e]
+            Choice::Discard(card) => {
+                self.propose(vec![simple_move(card, Zone::Graveyard, MoveCause::Discard)]);
             }
             // The same player has priority afterward. [CR 116.1, 116.2d, 116.3]
             Choice::Ignore { obj, ability } => {
@@ -632,7 +668,7 @@ impl Game {
         let mut out = vec![Choice::Pass];
         let means = self.means(p);
         let cants = self.cants_for(p);
-        // [CR 117.1a, 302.1, 306.1, 307.1, 702.8a]
+        // [CR 117.1a, 302.1, 306.1, 307.1, 310.1, 702.8a]
         let sorcery_time = self.is_sorcery_time(p);
         for o in self.playable(p) {
             let c = self.chars(o);
@@ -647,16 +683,30 @@ impl Game {
         }
         out.extend(self.activations(p, sorcery_time, &means, &cants));
         out.extend(self.ignorable(p));
+        let any_time = |o: &&ObjId| self.chars(**o).abilities.contains(&Ability::DiscardAnyTime);
+        out.extend(self.player(p).hand.iter().filter(any_time).map(|o| Choice::Discard(*o)));
         out.extend(self.instant_mana(p, &means));
         out.extend(means.abilities);
         out
+    }
+
+    /// Whether it is the source of a triggered ability that hasn't left the stack yet.
+    fn has_triggered(&self, obj: ObjId) -> bool {
+        let on_stack = self.stack.iter().any(
+            |o| matches!(&self.obj(*o).kind, ObjKind::Ability(a) if a.source == obj && a.triggered),
+        );
+        on_stack || self.triggered.iter().any(|t| t.ability.source == obj)
     }
 
     /// What has to happen now, or first a choice which of several legendary
     /// permanents to keep, unless one is in `kept`.
     // Before anyone receives priority. [CR 117.2d]
     // [CR 119.6, 121.4, 704.3, 704.5a, 704.5b, 704.5c, 704.5f, 704.5g, 704.5i]
-    fn state_based_actions(&self, kept: &[ObjId]) -> Result<Vec<Event>, (PlayerId, Vec<ObjId>)> {
+    fn state_based_actions(
+        &self,
+        kept: &[ObjId],
+        protect: &[(ObjId, PlayerId)],
+    ) -> Result<Vec<Event>, Unsettled> {
         let mut out = vec![];
         for player in self.apnap() {
             let p = self.player(player);
@@ -689,6 +739,38 @@ impl Game {
             if c.is(CardType::Planeswalker) && c.loyalty == Some(0) {
                 out.push(to_graveyard(MoveCause::StateBased));
                 continue;
+            }
+            if c.is(CardType::Battle) {
+                // [CR 310.7, 310.8, 704.5v, 704.5w]
+                let siege = c.is_siege();
+                if c.defense == Some(0) && !(siege && self.has_triggered(obj)) {
+                    out.push(to_graveyard(MoveCause::StateBased));
+                    continue;
+                }
+                // [CR 310.11, 704.5x, 704.5y]
+                let o = self.obj(obj);
+                let you = o.controller.expect("it is a permanent");
+                let can = self.protectors(c, you);
+                let attacked = self.turn.attackers.iter().any(|a| a.target == Some(obj.into()));
+                let settled = match o.protector.filter(|p| self.player(*p).lost.is_none()) {
+                    Some(p) => can.contains(&p),
+                    None => attacked,
+                };
+                let chosen = protect.iter().find(|(o, _)| *o == obj).map(|(_, p)| *p);
+                match (settled, chosen, &can[..]) {
+                    (true, ..) => {}
+                    (_, _, []) => {
+                        out.push(to_graveyard(MoveCause::StateBased));
+                        continue;
+                    }
+                    (_, Some(by), _) | (_, _, &[by]) => {
+                        out.push(Event::Protect { battle: obj, by });
+                    }
+                    _ => {
+                        let from = can.into_iter().map(Entity::Player).collect();
+                        return Err(Unsettled { player: you, battle: Some(obj), from });
+                    }
+                }
             }
             // [CR 303.4c, 303.4d, 704.5m]
             if c.is_aura() {
@@ -724,7 +806,8 @@ impl Game {
         for p in self.apnap() {
             for ((_, _), same) in legends.iter().filter(|(k, _)| k.0 == p) {
                 let Some(keep) = same.iter().find(|o| kept.contains(o)) else {
-                    return Err((p, same.clone()));
+                    let from = same.iter().map(|o| Entity::Object(*o)).collect();
+                    return Err(Unsettled { player: p, battle: None, from });
                 };
                 for &obj in same.iter().filter(|o| *o != keep) {
                     let leaving = |e: &Event| match e {

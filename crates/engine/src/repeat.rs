@@ -53,6 +53,7 @@ fn is_forced(r: Reason) -> bool {
             | Sacrifice
             | HandSize
             | LegendRule
+            | Protector
             | Enchant
             | ManaColor
     )

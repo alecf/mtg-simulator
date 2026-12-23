@@ -12,7 +12,8 @@ tests = [
 
 ["513.1a"]
 hash = "717cd19f193a"
-status = "todo"
+status = "definitional"
+note = "About old printed wording; the triggers are in 513.1."
 tests = [
   "crates/cards/tests/rules/triggers.rs::a_delayed_trigger",
 ]

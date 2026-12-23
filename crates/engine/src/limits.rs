@@ -62,8 +62,12 @@ impl Game {
                 let what: Vec<_> = what.iter().filter(known).cloned().collect();
                 by(cast_by) && self.has_qualities(s.source.into(), &what, &scope)
             }
-            (Affected::Abilities { activated_by, of, mana }, Paying::Activate { mana: m }) => {
+            (
+                Affected::Abilities { activated_by, of, mana, loyalty },
+                Paying::Activate { mana: m, loyalty: l },
+            ) => {
                 (*mana || !m)
+                    && (l || !loyalty)
                     && by(activated_by)
                     && (of.is_empty() || self.matches(s.source.into(), of, &scope))
             }

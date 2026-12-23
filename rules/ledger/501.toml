@@ -2,7 +2,10 @@
 
 ["501.1"]
 hash = "75c12eb7db6d"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/state.rs::retain",
+]
 tests = [
   "crates/cards/tests/rules/turns.rs::a_whole_turn",
 ]

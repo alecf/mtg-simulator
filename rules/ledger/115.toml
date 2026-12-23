@@ -96,6 +96,7 @@ code = [
   "crates/engine/src/eval.rs::quality",
 ]
 tests = [
+  "crates/cards/tests/rules/battles.rs::burning_a_battle",
   "crates/cards/tests/rules/spells.rs::any_target",
 ]
 

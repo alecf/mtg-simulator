@@ -42,6 +42,7 @@ code = [
   "crates/engine/src/event.rs",
 ]
 tests = [
+  "crates/cards/tests/rules/battles.rs::a_random_order_on_the_bottom",
   "crates/cards/tests/rules/spells.rs::putting_cards_back",
   "crates/cards/tests/rules/x.rs::two_activations_with_different_x",
 ]

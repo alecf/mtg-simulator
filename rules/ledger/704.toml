@@ -200,19 +200,44 @@ status = "todo"
 
 ["704.5v"]
 hash = "74eb2a0214d2"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::state_based_actions",
+]
+tests = [
+  "crates/cards/tests/rules/battles.rs::a_siege_waits_for_its_trigger",
+]
 
 ["704.5w"]
 hash = "4c1252e85ad0"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::state_based_actions",
+]
+tests = [
+  "crates/cards/tests/rules/battles.rs::who_can_attack_a_battle",
+]
 
 ["704.5x"]
 hash = "100d4adfee32"
 status = "todo"
+note = "M8: a protector who has left the game."
+code = [
+  "crates/engine/src/frame.rs",
+  "crates/engine/src/frame.rs::state_based_actions",
+]
+tests = [
+  "crates/cards/tests/rules/battles.rs::a_battle_without_a_protector",
+]
 
 ["704.5y"]
 hash = "907a042585a6"
 status = "todo"
+note = "M4: a Siege whose protector gains control of it."
+code = [
+  "crates/engine/src/frame.rs",
+  "crates/engine/src/frame.rs::state_based_actions",
+]
 
 ["704.5z"]
 hash = "e9405e22f5ec"

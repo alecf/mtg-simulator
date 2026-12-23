@@ -41,6 +41,9 @@ pub struct CardDef {
     /// [CR 306.5a]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub loyalty: Option<i32>,
+    /// [CR 310.4a]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub defense: Option<i32>,
 }
 
 /// The general categories of abilities. [CR 113.3]
@@ -186,6 +189,8 @@ pub enum Ability {
     },
     /// "If this card is in your opening hand, you may ..." [CR 103.6, 113.6b]
     OpeningHand(Arc<Body>),
+    /// "You may discard this card any time you could cast an instant." [CR 116.2e]
+    DiscardAnyTime,
     /// "Cast this spell only [if ...]." [CR 601.3]
     CastOnlyIf(Condition),
     /// "[You] may cast [something] as though it had flash." [CR 601.3b]
@@ -232,6 +237,9 @@ pub enum Affected {
         /// False if it says "unless they're mana abilities".
         #[serde(default = "yes")]
         mana: bool,
+        /// Only loyalty abilities.
+        #[serde(default)]
+        loyalty: bool,
     },
 }
 fn yes() -> bool {
@@ -645,6 +653,9 @@ pub struct Triggered {
 /// A trigger event. Filters are matched with the ability's controller as "you".
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
 pub enum When {
+    /// "Whenever [this] or [that]": a single ability that any of these triggers. Not for
+    /// state triggers, mana abilities, and those that trigger on other abilities.
+    AnyOf(Vec<When>),
     /// An object changes zones: enters, dies, leaves. [CR 603.6]
     Moves {
         #[serde(default)]
@@ -757,6 +768,13 @@ pub enum When {
         to: Vec<Filter>,
         #[serde(default)]
         combat_only: bool,
+    },
+    /// "Whenever [what] is dealt excess [combat] damage". The amount is the excess.
+    /// [CR 120.10]
+    Excess {
+        what: Vec<Filter>,
+        #[serde(default)]
+        combat: Option<bool>,
     },
     GainsLife {
         who: Ref,
@@ -926,6 +944,12 @@ pub enum Effect {
         source: Ref,
         to: Ref,
         amount: Value,
+        /// "Excess damage is dealt to [that] instead." [CR 120.4a]
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        excess_to: Option<Ref>,
+        /// Remember "the excess damage dealt this way" as a number. [CR 120.10]
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        excess: Option<Slot>,
     },
     GainLife {
         who: Ref,
@@ -1016,6 +1040,9 @@ pub enum Effect {
         to: Zone,
         #[serde(default)]
         bottom: bool,
+        /// In a random order.
+        #[serde(default)]
+        random: bool,
         /// Whose control they enter the battlefield under.
         #[serde(default)]
         under: Under,
@@ -1497,7 +1524,12 @@ pub enum Filter {
     TriggeredAbility,
     ActivatedAbility,
     ControlledBy(Ref),
+    /// A battle that one of these players protects. [CR 310.9e]
+    ProtectedBy(Ref),
     OwnedBy(Ref),
+    /// The top one of its zone that is like this, such as "the top creature card of your
+    /// graveyard".
+    Topmost(Vec<Filter>),
     Tapped,
     Untapped,
     Attacking,

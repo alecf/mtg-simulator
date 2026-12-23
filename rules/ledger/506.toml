@@ -5,6 +5,7 @@ hash = "658bf7344e7d"
 status = "implemented"
 code = [
   "crates/engine/src/frame.rs::step_step",
+  "crates/engine/src/state.rs::retain",
 ]
 tests = [
   "crates/cards/tests/rules/damage.rs::first_strike",
@@ -15,7 +16,7 @@ tests = [
 
 ["506.2"]
 hash = "6570c9c147af"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/combat.rs::attackable",
 ]
@@ -27,14 +28,16 @@ tests = [
 ["506.2a"]
 hash = "40f5f7890799"
 status = "todo"
+note = "M8: several opponents."
 
 ["506.2b"]
 hash = "892115c08f2e"
 status = "todo"
+note = "M8: shared team turns."
 
 ["506.3"]
 hash = "35f4eaff9223"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/combat.rs::defended_by",
 ]
@@ -47,6 +50,7 @@ tests = [
 hash = "10b25f1e96a2"
 status = "implemented"
 code = [
+  "crates/engine/src/combat.rs::can_join",
   "crates/engine/src/combat.rs::join_combat",
 ]
 tests = [
@@ -66,7 +70,7 @@ tests = [
 
 ["506.3c"]
 hash = "46cae7c503fe"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/combat.rs::join_combat",
 ]
@@ -87,7 +91,7 @@ tests = [
 
 ["506.3e"]
 hash = "a6f1beddc7a7"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/combat.rs::join_combat",
 ]
@@ -97,15 +101,29 @@ tests = [
 
 ["506.3f"]
 hash = "9c6ee696fd07"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/combat.rs::can_join",
+]
+tests = [
+  "crates/cards/tests/rules/battles.rs::a_battle_put_onto_the_battlefield_attacking",
+  "crates/cards/tests/rules/battles.rs::a_battle_put_onto_the_battlefield_blocking",
+]
 
 ["506.3g"]
 hash = "63e9a5ca199f"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/combat.rs::can_join",
+]
+tests = [
+  "crates/cards/tests/rules/battles.rs::a_battle_cant_become_an_attacker_or_blocker",
+]
 
 ["506.4"]
 hash = "b1c310349eb0"
 status = "todo"
+note = "M4: a change of controller, protector, or card type, and phasing out, while in combat."
 code = [
   "crates/engine/src/card.rs::any",
   "crates/engine/src/event.rs::remove_from_combat",
@@ -150,10 +168,12 @@ tests = [
 ["506.4d"]
 hash = "c7372ea6cb55"
 status = "todo"
+note = "M4: a permanent that stops being a creature or planeswalker."
 
 ["506.4e"]
 hash = "4fd176fdc5fc"
 status = "todo"
+note = "M4: a permanent that stops being a planeswalker or battle."
 
 ["506.5"]
 hash = "6dd9f53f1407"

@@ -177,6 +177,7 @@ impl Predefined {
                 };
                 let put = Effect::Move {
                     combat: None,
+                    random: false,
                     attached: None,
                     what: Ref::Slot("it".into()),
                     to: Zone::Battlefield,

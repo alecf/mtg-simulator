@@ -2,7 +2,7 @@
 //! and filters. Nothing here changes anything.
 
 use crate::{
-    card::{Condition, Effect, Filter, Keyword, Palette, Ref, Slot, Spending, Value},
+    card::{Activated, Condition, Effect, Filter, Keyword, Palette, Ref, Slot, Spending, Value},
     state::*,
     types::{
         CardType, Color, CounterKind, Counters, Entity, EnumSet, Flag, ManaSymbol, ManaType, ObjId,
@@ -62,10 +62,16 @@ fn could_be(from: &[ObjId], colors_only: bool, known: &Producers) -> EnumSet<Man
 pub enum Paying {
     /// Casting the scope's source.
     Cast,
-    /// Activating an ability of it, and whether that is a mana ability.
-    Activate { mana: bool },
+    /// Activating an ability of it, and whether that is a mana ability or a loyalty ability.
+    Activate { mana: bool, loyalty: bool },
     #[default]
     Else,
+}
+
+impl Paying {
+    pub(crate) fn activating(a: &Activated) -> Self {
+        Paying::Activate { mana: a.is_mana_ability(), loyalty: a.is_loyalty() }
+    }
 }
 
 impl Scope {
@@ -626,6 +632,19 @@ impl Game {
             Filter::AttackedWhom(r) => {
                 let whom = self.refs(r, s);
                 self.turn.attacked.iter().any(|a| a.obj == id && whom.contains(&a.target))
+            }
+            Filter::ProtectedBy(r) => {
+                o.protector.is_some_and(|p| self.ref_players(r, s).contains(&p))
+            }
+            Filter::Topmost(like) => {
+                let last = self.zone(o.zone, o.owner).iter().rev().find(|x| {
+                    self.matches(
+                        Entity::Object(**x),
+                        &[&[Filter::In(o.zone)][..], like].concat(),
+                        s,
+                    )
+                });
+                last == Some(&id)
             }
             Filter::HadToAttack => {
                 let phase = self.turn.phase;

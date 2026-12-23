@@ -92,6 +92,13 @@ class ChooseMode:
 
 
 @dataclass(frozen=True, slots=True)
+class DiscardCard:
+    """Discard this card, which its own text allows at any time."""
+
+    card: int
+
+
+@dataclass(frozen=True, slots=True)
 class IgnoreEffect:
     """Pay to ignore the effect of this static ability this turn."""
 
@@ -220,6 +227,7 @@ Choice = (
     | ChoosePlayer
     | ChooseMode
     | IgnoreEffect
+    | DiscardCard
     | UseOpeningHand
     | DoneChoosing
     | PayNormalCost
@@ -275,6 +283,8 @@ def _choice(j: Json) -> Choice:
             return CounterOn(o, k)
         case {"PayPart": i}:
             return PayPart(i)
+        case {"Discard": card}:
+            return DiscardCard(card)
         case {"Ignore": {"obj": s, "ability": i}}:
             return IgnoreEffect(s, i)
         case {"OpeningHand": {"obj": s, "ability": i}}:
@@ -425,6 +435,7 @@ Reason = Literal[
     "TriggerOrder",
     "Enchant",
     "LegendRule",
+    "Protector",
     "Amount",
     "ReductionOrder",
     "PaymentOrder",
@@ -632,9 +643,12 @@ class Card:
     power: int | None
     toughness: int | None
     loyalty: int | None
+    defense: int | None
     tapped: bool
     #: What it is attached to, for Auras.
     attached: Entity | None
+    #: The player who protects a battle.
+    protector: int | None
     damage: int
     #: Numbers by kind, such as `{"+1/+1": 2}`.
     counters: Mapping[str, int] = field(hash=False)
@@ -725,8 +739,10 @@ def _card(j: Json) -> Card:
         power=c["power"],
         toughness=c["toughness"],
         loyalty=c["loyalty"],
+        defense=c["defense"],
         tapped=j["tapped"],
         attached=j["attached"] and _entity(j["attached"]),
+        protector=j["protector"],
         damage=j["damage"],
         counters=j["counters"],
         token=j["token"],

@@ -63,8 +63,10 @@ hash = "3660c5fd73b7"
 status = "implemented"
 code = [
   "crates/engine/src/combat.rs::needs",
+  "crates/engine/src/event.rs::excess",
 ]
 tests = [
+  "crates/cards/tests/rules/battles.rs::excess_damage",
   "crates/cards/tests/rules/damage.rs::trample_and_deathtouch",
   "crates/cards/tests/rules/entering_combat.rs::deathtouch_twice",
 ]
@@ -694,6 +696,7 @@ code = [
   "crates/engine/src/decision.rs",
 ]
 tests = [
+  "crates/cards/tests/rules/battles.rs::trampling_over_a_blocker_to_a_battle",
   "crates/cards/tests/rules/damage.rs::lethal_damage_from_several",
   "crates/cards/tests/rules/damage.rs::lethal_damage_shared_by_two_with_trample",
   "crates/cards/tests/rules/damage.rs::trample",

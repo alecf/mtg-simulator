@@ -2,99 +2,224 @@
 
 ["310.1"]
 hash = "dc793ebaf7f7"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::actions",
+]
+tests = [
+  "crates/cards/tests/rules/battles.rs::casting_a_siege",
+  "crates/cards/tests/rules/battles.rs::when_a_battle_can_be_cast",
+]
 
 ["310.2"]
 hash = "b410c2f5c103"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/resolve.rs::begin_resolving",
+]
+tests = [
+  "crates/cards/tests/rules/battles.rs::casting_a_siege",
+]
 
 ["310.3"]
 hash = "54fa79e70135"
-status = "todo"
+status = "definitional"
+note = "The list of battle types is in 205.3q; Siege is handled by 310.12a."
 
 ["310.4"]
 hash = "e2b8185531d2"
-status = "todo"
+status = "definitional"
+note = "Defined by 310.4a-c."
 
 ["310.4a"]
 hash = "923e28d49811"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs",
+]
+tests = [
+  "crates/cards/tests/rules/battles.rs::casting_a_siege",
+]
 
 ["310.4b"]
 hash = "c0a823d9668a"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::move_object",
+  "crates/engine/src/game.rs::build",
+]
+tests = [
+  "crates/cards/tests/rules/battles.rs::casting_a_siege",
+]
 
 ["310.4c"]
 hash = "60b884df7323"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/view.rs::with_counters",
+]
+tests = [
+  "crates/cards/tests/rules/battles.rs::casting_a_siege",
+]
 
 ["310.5"]
 hash = "9fa50219f94b"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/combat.rs::attackable",
+  "crates/engine/src/combat.rs::defended_by",
+]
+tests = [
+  "crates/cards/tests/rules/battles.rs::casting_a_siege",
 ]
 
 ["310.6"]
 hash = "231849ee285a"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::lower",
+]
+tests = [
+  "crates/cards/tests/rules/battles.rs::a_battle_that_is_a_creature",
+  "crates/cards/tests/rules/battles.rs::burning_a_battle",
+  "crates/cards/tests/rules/battles.rs::trampling_over_a_blocker_to_a_battle",
+]
 
 ["310.7"]
 hash = "aca6ca5a24bb"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::state_based_actions",
+]
+tests = [
+  "crates/cards/tests/rules/battles.rs::a_siege_waits_for_its_trigger",
+]
 
 ["310.8"]
 hash = "9604a65f3dc7"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::state_based_actions",
+]
+tests = [
+  "crates/cards/tests/rules/battles.rs::who_can_attack_a_battle",
+]
 
 ["310.9"]
 hash = "3bd393ab381e"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/state.rs::new",
+]
+tests = [
+  "crates/cards/tests/rules/battles.rs::casting_a_siege",
+]
 
 ["310.9a"]
 hash = "8916ff8db3bd"
 status = "todo"
+note = "M8: choosing among several opponents."
+code = [
+  "crates/engine/src/decision.rs",
+  "crates/engine/src/event.rs::protectors",
+  "crates/engine/src/event.rs::settle_hosts",
+  "crates/engine/src/event.rs::simple_move",
+]
+tests = [
+  "crates/cards/tests/rules/battles.rs::casting_a_siege",
+  "crates/cards/tests/rules/battles.rs::who_can_attack_a_battle",
+]
 
 ["310.9b"]
 hash = "6adaa38c2161"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/combat.rs::defended_by",
+]
+tests = [
+  "crates/cards/tests/rules/battles.rs::casting_a_siege",
+  "crates/cards/tests/rules/battles.rs::who_can_attack_a_battle",
+]
 
 ["310.9c"]
 hash = "f5e78b8af339"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/combat.rs::defended_by",
+]
+tests = [
+  "crates/cards/tests/rules/battles.rs::blocking_for_a_battle",
+]
 
 ["310.9d"]
 hash = "698befcb1774"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/combat.rs::defended_by",
+]
+tests = [
+  "crates/cards/tests/rules/battles.rs::blocking_for_a_battle",
+]
 
 ["310.9e"]
 hash = "6d0597dda645"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::holds",
+]
+tests = [
+  "crates/cards/tests/rules/battles.rs::a_battle_that_you_protect",
+]
 
 ["310.9f"]
 hash = "4523f3deb9d4"
 status = "todo"
+note = "M4: the protector is a single field; changing it needs an effect that does so."
+code = [
+  "crates/engine/src/event.rs",
+]
 
 ["310.9g"]
 hash = "76cec5acddee"
 status = "todo"
+note = "M4: a permanent that stops being a battle or becomes a copy."
 
 ["310.10"]
 hash = "c6aa07d374b1"
 status = "todo"
+note = "M7: a battle that is also an Aura or Equipment."
 
 ["310.11"]
 hash = "bf2eb3ddfcaa"
 status = "todo"
+note = "M8: choosing among several opponents, and one who has left. M4: another controller."
+code = [
+  "crates/engine/src/frame.rs::state_based_actions",
+]
+tests = [
+  "crates/cards/tests/rules/battles.rs::a_battle_without_a_protector",
+]
 
 ["310.12"]
 hash = "03434ac522b3"
-status = "todo"
+status = "definitional"
+note = "Introduces 310.12a and 310.12b."
+code = [
+  "crates/engine/src/view.rs::is_siege",
+]
 
 ["310.12a"]
 hash = "a07451daeb5a"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::protectors",
+  "crates/engine/src/event.rs::settle_hosts",
+]
+tests = [
+  "crates/cards/tests/rules/battles.rs::casting_a_siege",
+]
 
 ["310.12b"]
 hash = "5bc5c41d1f2f"
 status = "todo"
+note = "M7: casting the back face of a Siege."

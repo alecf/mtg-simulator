@@ -58,6 +58,8 @@ pub enum Reason {
     Enchant,
     /// Which of several legendary permanents to keep. [CR 704.5j]
     LegendRule,
+    /// Which player protects a battle. [CR 310.9a]
+    Protector,
     /// A number, such as "any number of" counters. [CR 107.1c]
     Amount,
     /// Which cost reduction to apply next. [CR 601.2f]
@@ -119,6 +121,8 @@ pub enum Choice {
         obj: ObjId,
         ability: usize,
     },
+    /// Discard this card as a special action. [CR 116.2e]
+    Discard(ObjId),
     /// Take the action that this ability of a card in the opening hand allows.
     /// [CR 103.6]
     OpeningHand {

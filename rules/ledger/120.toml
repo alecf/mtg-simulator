@@ -121,8 +121,13 @@ note = "M6: toxic."
 
 ["120.3h"]
 hash = "94107e232fa5"
-status = "todo"
-note = "M3: battles."
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::lower",
+]
+tests = [
+  "crates/cards/tests/rules/battles.rs::burning_a_battle",
+]
 
 ["120.4"]
 hash = "bf45b07de2b5"
@@ -131,8 +136,15 @@ note = "Introduces 120.4a-d."
 
 ["120.4a"]
 hash = "3d07857231c0"
-status = "todo"
-note = "M5: excess damage dealt elsewhere."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/event.rs::can_take",
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/battles.rs::excess_damage_dealt_to_someone_else",
+]
 
 ["120.4b"]
 hash = "b3ca09aa216a"
@@ -210,5 +222,18 @@ tests = [
 
 ["120.10"]
 hash = "887855ae6bd0"
-status = "todo"
-note = "M3: excess damage."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/event.rs",
+  "crates/engine/src/event.rs::can_take",
+  "crates/engine/src/event.rs::excess",
+  "crates/engine/src/resolve.rs",
+]
+tests = [
+  "crates/cards/tests/rules/battles.rs::excess_combat_damage",
+  "crates/cards/tests/rules/battles.rs::excess_damage",
+  "crates/cards/tests/rules/battles.rs::excess_damage_to_a_creature_planeswalker",
+  "crates/cards/tests/rules/battles.rs::razor_rings",
+]

@@ -25,23 +25,24 @@
     (603.2d); targets an opponent chooses (601.7); "activate only as an instant".
   - Casting while searching (608.2g), several spells during one resolution, cards
     castable from other zones (113.6f).
-  - 355 fixture cards; compare with Oracle text by `cards/check_oracle.py`.
+  - 360 fixture cards; compare with Oracle text by `cards/check_oracle.py`.
 
 - M3 so far:
   - Declaring attackers and blockers with the maximum of requirements
     (`pairing.rs`, `combat.rs`), costs to attack and block, evasion, "as though".
   - First and double strike, trample (also over planeswalkers).
+  - Extra phases, steps, and turns; entering and leaving combat; all triggers of
+    508.3 and 509.3.
+  - Battles with defense and protectors (tested with invented single-faced cards;
+    the Siege trigger 310.12b is M7), excess damage, combined loyalty costs.
 
 ## Next step
 M3, in this order (CR 506-511, and `grep '"M3:' rules/ledger/*.toml`):
-1. (done) extra phases, steps, and turns; timing around combat (506.8); entering
-   attacking or blocking, removal from combat, all triggers of 508.3 and 509.3;
-2. excess damage (120.10), battles (310, without the Siege trigger), loyalty costs
-   with an additional cost (606.5), Circling Vultures (116.2e);
-3. removal from combat when type or controller changes (506.4) can only be tested
-   with M4;
-4. end of milestone: criteria in `rules/milestones.py`, fresh reviewer, mutants of
-   `combat.rs`, `pairing.rs`, `event.rs`.
+1. a careful look at what M3 has left: `python3 rules/milestones.py later 3 50 51 310`
+   (removal from combat when type or controller changes, 506.4, waits for M4);
+2. end of milestone: fresh reviewer, mutants of `combat.rs`, `pairing.rs`,
+   `event.rs`, `./verify --milestone 3`, tag `m3`.
+Then M4.
 
 ## Notes for later
 - 106.6 is still `todo`: "if this mana is spent on ..., that spell can't be
@@ -53,5 +54,7 @@ M3, in this order (CR 506-511, and `grep '"M3:' rules/ledger/*.toml`):
 - `Game::means` is the hot spot of random games: what a player could pay with.
 
 ## Known problems
+- Choosing a protector among several opponents (310.9a, 704.5x) is written but can't
+  be tested before M8.
 - Only two-player games (multiplayer is M8).
 - The cleanup maximum hand size is the constant 7 (effects come in M4).

@@ -12,12 +12,13 @@ tests = [
 
 ["509.1a"]
 hash = "66ce9109114e"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/card.rs",
   "crates/engine/src/combat.rs::blocks",
 ]
 tests = [
+  "crates/cards/tests/rules/battles.rs::a_battle_that_is_a_creature",
   "crates/cards/tests/rules/combat.rs::a_new_creature_can_block",
   "crates/cards/tests/rules/combat.rs::illegal_declarations_are_refused",
   "crates/cards/tests/rules/declaring.rs::blocking_several",

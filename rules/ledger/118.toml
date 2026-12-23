@@ -358,6 +358,7 @@ code = [
   "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [
+  "crates/cards/tests/rules/battles.rs::the_top_creature_card_of_a_graveyard",
   "crates/cards/tests/rules/corners.rs::a_payment_that_is_not_completed",
   "crates/cards/tests/rules/corners.rs::not_being_able_to_do_it",
   "crates/cards/tests/rules/corners.rs::parts_that_can_be_paid_only_separately",
