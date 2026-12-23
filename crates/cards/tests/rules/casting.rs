@@ -135,6 +135,9 @@ fn an_unpaid_spell_is_taken_back() {
     let in_play = s.permanent("Mountain#2");
     s.begin_cast(A, "Gray Ogre").activate("Mountain#2");
     assert_eq!(s.mana(A), [Red, Red]);
+    // The player is told which option takes the spell back.
+    let Kind::Choose { options, reverses } = &s.decision().kind else { panic!() };
+    assert_eq!(options[reverses.unwrap()], Choice::Pay);
     s.choose(Choice::Pay);
     s.expects(A, Reason::Priority);
     assert_eq!(s.game.observe(A), before);

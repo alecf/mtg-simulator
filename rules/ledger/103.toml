@@ -3,6 +3,7 @@
 ["103.1"]
 hash = "025bde04aa03"
 status = "implemented"
+note = "Who picks in later games of a match is up to the caller, which passes First::Chooser; the engine plays single games."
 code = [
   "crates/engine/src/decision.rs",
   "crates/engine/src/frame.rs::step_setup",

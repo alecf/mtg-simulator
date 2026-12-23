@@ -67,6 +67,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/casting.rs::a_new_land_can_be_tapped_at_once",
   "crates/cards/tests/rules/casting.rs::dryad_arbor",
+  "crates/cards/tests/rules/combat.rs::a_creature_cast_this_turn_cannot_attack",
   "crates/cards/tests/rules/combat.rs::a_new_creature_can_block",
   "crates/cards/tests/rules/combat.rs::summoning_sickness_ends_on_your_next_turn",
   "crates/cards/tests/rules/combat.rs::who_can_attack",

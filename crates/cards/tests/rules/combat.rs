@@ -181,6 +181,19 @@ fn zero_power_attackers() {
     assert_eq!((s.damage("Phyrexian Walker"), hits(&s)), (2, 2));
 }
 
+// [CR 302.6, 508.1a]
+#[test]
+fn a_creature_cast_this_turn_cannot_attack() {
+    let mut s = Scenario::new()
+        .hand(A, "Memnite")
+        .battlefield(A, "Runeclaw Bear")
+        .library(A, "9 Forest")
+        .library(B, "9 Forest")
+        .start(A, End);
+    s.to_turn(A, PrecombatMain).cast_and_resolve(A, "Memnite");
+    assert_eq!(s.can_attack(), ["Runeclaw Bear"]);
+}
+
 // [CR 511.3, 506.4, 508.1k]
 #[test]
 fn combat_ends() {

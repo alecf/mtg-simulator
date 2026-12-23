@@ -166,6 +166,10 @@ fn hidden_zones_are_hidden() {
     let hand: Vec<_> = o.players[0].hand.iter().map(|c| c.chars.name.to_string()).collect();
     assert_eq!(hand, s.names(A, Zone::Hand));
     assert_eq!((o.players[1].hand_size, o.players[1].library_size), (7, 33));
+    let b = s.game.observe(B);
+    let hand: Vec<_> = b.players[1].hand.iter().map(|c| c.chars.name.to_string()).collect();
+    assert_eq!(hand, s.names(B, Zone::Hand));
+    assert!(b.players[0].hand.is_empty());
     assert!(o.players[1].hand.is_empty());
     assert!(o.players.iter().all(|p| p.library.is_empty()));
 }

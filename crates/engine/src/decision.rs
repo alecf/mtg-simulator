@@ -332,3 +332,105 @@ impl Game {
         })
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::collections::HashSet;
+
+    fn decision(kind: Kind) -> Decision {
+        let p = PlayerId(0);
+        Decision { player: p, decider: p, reason: Reason::Priority, kind }
+    }
+    /// All answers that can be built from picks. Each path must end in a different one.
+    fn reachable(d: &Decision) -> HashSet<Answer> {
+        let (mut out, mut todo) = (HashSet::new(), vec![vec![]]);
+        while let Some(picks) = todo.pop() {
+            match d.next(&picks) {
+                Next::Done(a) => {
+                    assert_eq!(d.check(&a), Ok(()));
+                    assert!(out.insert(a.clone()), "{a:?} reached twice");
+                }
+                Next::Pick(options) => {
+                    assert!(options.len() >= 2);
+                    todo.extend((0..options.len()).map(|i| [&picks[..], &[i]].concat()));
+                }
+            }
+        }
+        out
+    }
+    fn ids(n: u32) -> Vec<ObjId> {
+        (1..=n).map(ObjId).collect()
+    }
+
+    #[test]
+    fn picks_reach_every_selection() {
+        for n in 0..=4 {
+            for max in 0..=n {
+                for min in 0..=max {
+                    let kind = |ordered| Kind::Select {
+                        from: ids(n),
+                        min: min as usize,
+                        max: max as usize,
+                        ordered,
+                    };
+                    // As sets: every subset of an allowed size.
+                    let sizes = |s: &u32| (min..=max).contains(&s.count_ones());
+                    let subsets = (0..1u32 << n).filter(sizes).count();
+                    let found = reachable_sets(&decision(kind(false)));
+                    assert_eq!(found, subsets, "{min}..={max} of {n}");
+                    if min == max {
+                        let orders: u32 = (0..max).map(|i| n - i).product();
+                        assert_eq!(reachable(&decision(kind(true))).len(), orders as usize);
+                    }
+                }
+            }
+        }
+    }
+    /// Number of distinct sets among reachable selections.
+    fn reachable_sets(d: &Decision) -> usize {
+        let sorted = |a| {
+            let Answer::Select(mut v) = a else { panic!() };
+            v.sort();
+            v
+        };
+        reachable(d).into_iter().map(sorted).collect::<HashSet<_>>().len()
+    }
+
+    #[test]
+    fn picks_reach_every_attack_and_block() {
+        let [a, b, x, y] = [1, 2, 3, 4].map(ObjId);
+        let [p, q] = [1, 2].map(PlayerId);
+        let d = decision(Kind::Attack { attackers: vec![a, b], defenders: vec![p, q] });
+        assert_eq!(reachable(&d).len(), 9);
+        assert!(reachable(&d).contains(&Answer::Attack(vec![(b, q)])));
+        let blockers = vec![(a, vec![x, y]), (b, vec![y]), (ObjId(5), vec![])];
+        let d = decision(Kind::Block { blockers });
+        let found = reachable(&d);
+        assert_eq!(found.len(), 6);
+        assert!(found.contains(&Answer::Block(vec![(a, x), (b, y)])));
+        assert!(found.contains(&Answer::Block(vec![])));
+    }
+
+    #[test]
+    fn picks_reach_every_division() {
+        // Ways to split 4 among 3: C(6, 2).
+        let d = decision(Kind::Divide { total: 4, among: ids(3) });
+        assert_eq!(reachable(&d).len(), 15);
+        assert!(reachable(&d).contains(&Answer::Divide(vec![1, 0, 3])));
+    }
+
+    #[test]
+    fn a_reversing_option_is_hidden_unless_it_is_the_only_one() {
+        let choose = |options: Vec<Choice>| {
+            let reverses = Some(options.len() - 1);
+            decision(Kind::Choose { options, reverses })
+        };
+        let (act, pay) = (Choice::PlayLand(ObjId(1)), Choice::Pay);
+        let answers = |v: &[usize]| v.iter().map(|i| Answer::Choose(*i)).collect::<HashSet<_>>();
+        assert_eq!(reachable(&choose(vec![act, Choice::Pass, pay])), answers(&[0, 1]));
+        assert_eq!(reachable(&choose(vec![pay])), answers(&[0]));
+        let d = decision(Kind::YesNo);
+        assert_eq!(reachable(&d), [true, false].map(Answer::YesNo).into());
+    }
+}

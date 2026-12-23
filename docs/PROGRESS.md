@@ -1,6 +1,6 @@
 # Progress
 
-**Milestone:** M1 (a playable slice), in final review. M0 is tagged `m0`.
+**Milestone:** M2 (spells and abilities), just begun. M0 and M1 are tagged.
 
 ## Done
 - M0: CR pinned and parsed (3,183 rules, 278 examples), ledger with generated
@@ -12,11 +12,14 @@
   - `crates/sim`: agents, batch runner, `check.rs` (the property checks).
   - `python/mtg_sim`: typed package; `simulate`, `Game`, `play`.
   - Exit criterion met: 10,000 checked random games from Python, no violations.
+  - Mutation testing done (472 mutants). Survivors left on purpose: equivalent
+    ones (zero damage or empty batches, clearing damage of 0), stream numbers of
+    the generators, multiplayer mulligans, `known_by` after leaving a public
+    zone and damage to something that has left (reachable from M2 on).
 
 ## Next step
-Finish the M1 review (mutation testing, fresh reviewer), tag `m1`. Then M2,
-starting with the effect language in `crates/engine/src/card.rs`: instants and
-sorceries with targets, resolved by an interpreter frame.
+M2, starting with the effect language in `crates/engine/src/card.rs`: instants
+and sorceries with targets, resolved by an interpreter frame.
 
 ## Notes for M2
 - Objects are cards only so far; abilities on the stack and copies need a kind.

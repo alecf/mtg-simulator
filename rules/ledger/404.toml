@@ -19,3 +19,6 @@ code = [
   "crates/engine/src/event.rs",
   "crates/engine/src/state.rs::is_main",
 ]
+tests = [
+  "crates/cards/tests/rules/interface.rs::no_order_for_a_single_card",
+]

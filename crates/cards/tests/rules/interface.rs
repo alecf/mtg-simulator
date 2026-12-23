@@ -1,0 +1,150 @@
+//! What the engine promises its callers, beyond the rules.
+
+use mtg_cards::scenario::*;
+
+fn field(g: &Game, name: &str) -> serde_json::Value {
+    serde_json::to_value(g).unwrap()[name].clone()
+}
+
+#[test]
+fn summoning_sickness_is_visible() {
+    let s = Scenario::new()
+        .battlefield(A, "Forest (sick); Memnite; Hill Giant (sick)")
+        .hand(A, "Gray Ogre")
+        .start(A, Step::PrecombatMain);
+    let o = s.game.observe(A);
+    let sick = |v: &[mtg_engine::observe::ObjectView]| -> Vec<_> {
+        v.iter().filter(|x| x.summoning_sick).map(|x| x.chars.name.to_string()).collect()
+    };
+    assert_eq!(sick(&o.battlefield), ["Hill Giant"]);
+    assert!(sick(&o.players[0].hand).is_empty());
+}
+
+/// Taking back a spell must not reveal the truth to a search in a sampled game,
+/// nor give decisions back.
+// [CR 734.1]
+#[test]
+fn reversal_in_a_sampled_game() {
+    let mut s = Scenario::new()
+        .hand(A, "Gray Ogre")
+        .library(A, "Memnite; Hill Giant; Coral Eel; Watchwolf; Craw Wurm; Forest; Swamp")
+        .library(B, "Memnite; Hill Giant; Coral Eel; Watchwolf; Craw Wurm; Forest; Swamp")
+        .battlefield(A, "3 Mountain")
+        .start(A, Step::PrecombatMain);
+    s.begin_cast(A, "Gray Ogre");
+    let mut g = s.game.sample(B, 5);
+    assert_ne!(field(&g, "cards"), field(&s.game, "cards"));
+    let kept = ["cards", "rng", "shufflers"];
+    let sampled = kept.map(|f| field(&g, f));
+    let truth = kept.map(|f| field(&s.game, f));
+    assert!(sampled.iter().zip(&truth).all(|(a, b)| a != b));
+
+    let decisions = |g: &Game| field(g, "decisions").as_u64().unwrap();
+    let Some(Decision { kind: Kind::Choose { options, .. }, .. }) = g.run().cloned() else {
+        panic!("mana should be asked for")
+    };
+    let (count, log) = (decisions(&g), g.log().len());
+    let pay = options.iter().position(|c| *c == Choice::Pay).unwrap();
+    g.submit(Answer::Choose(pay)).unwrap();
+    assert_eq!(g.run().unwrap().reason, Reason::Priority, "it was taken back");
+    assert_eq!(kept.map(|f| field(&g, f)), sampled);
+    assert_eq!(decisions(&g), count + 1, "the one it asks now");
+    assert!(g.log().len() > log);
+}
+
+#[test]
+fn equal_hashes_only_for_equal_states() {
+    let start = || Scenario::new().battlefield(A, "Forest").start(A, Step::PrecombatMain);
+    let (mut a, mut b) = (start(), start());
+    assert_eq!(a.game.state_hash(), b.game.state_hash());
+    a.activate("Forest");
+    assert_ne!(a.game.state_hash(), b.game.state_hash());
+    b.activate("Forest");
+    assert_eq!(a.game.state_hash(), b.game.state_hash());
+}
+
+#[test]
+fn the_log_can_be_turned_off() {
+    let run = |record_log| {
+        let mut s = Scenario::with(|c| c.record_log = record_log)
+            .battlefield(A, "Forest")
+            .start(A, Step::PrecombatMain);
+        assert_eq!(s.game.config().record_log, record_log);
+        s.activate("Forest");
+        s.game.log().to_vec()
+    };
+    assert!(run(false).is_empty());
+    let log = run(true);
+    assert!(!log.is_empty());
+    let nothing = |e: &LogEntry| matches!(e, LogEntry::Events(v) if v.is_empty());
+    assert!(!log.iter().any(nothing), "empty batches are not worth recording");
+}
+
+/// Library order is only what the caller says if they ask for that.
+#[test]
+fn placed_libraries_are_shuffled_unless_kept() {
+    let db = mtg_cards::CardDb::fixtures();
+    let names = ["Memnite", "Hill Giant", "Coral Eel", "Watchwolf", "Craw Wurm", "Forest"];
+    let top_first = |keep: bool| -> Vec<String> {
+        let mut b = GameBuilder::new(Config::default(), 2).start_at(A, Step::PrecombatMain, 1);
+        if keep {
+            b = b.keep_library_order();
+        }
+        b = b.deck(A, names.map(|n| db.get(n).unwrap().clone()));
+        let mut g = b.build().unwrap();
+        g.run();
+        let ids = g.zone(Zone::Library, A).iter().rev();
+        ids.map(|o| g.chars(*o).name.to_string()).collect()
+    };
+    assert_eq!(top_first(true), names);
+    let mut shuffled = top_first(false);
+    assert_ne!(shuffled, names);
+    shuffled.sort();
+    let mut sorted = names;
+    sorted.sort_unstable();
+    assert_eq!(shuffled, sorted);
+}
+
+/// A single card gives nothing to order, so there is not even an automatic choice.
+// [CR 404.3]
+#[test]
+fn no_order_for_a_single_card() {
+    let mut s = Scenario::new()
+        .battlefield(A, "Memnite")
+        .battlefield(B, "Hill Giant")
+        .start(A, Step::BeginCombat);
+    s.attack(&["Memnite"]).block(&[("Hill Giant", "Memnite")]).to(Step::EndCombat);
+    assert_eq!(s.names(A, Zone::Graveyard), ["Memnite"]);
+    let ordering =
+        |e: &LogEntry| matches!(e, LogEntry::Decision { reason: Reason::GraveyardOrder, .. });
+    assert!(!s.game.log().iter().any(ordering));
+}
+
+/// The property tests are only worth something if the checker notices damage.
+#[test]
+fn broken_states_are_noticed() {
+    let s = Scenario::new()
+        .battlefield(A, "Forest; Memnite")
+        .hand(A, "Hill Giant")
+        .start(A, Step::PrecombatMain);
+    assert_eq!(s.game.battlefield().len(), 2);
+    assert!(s.game.exile().is_empty());
+    assert!(s.game.decisions() > 0);
+    assert_eq!(s.game.check_invariants(), Ok(()));
+    let whole = serde_json::to_value(&s.game).unwrap();
+    let broken = |change: &dyn Fn(&mut serde_json::Value)| {
+        let mut v = whole.clone();
+        change(&mut v);
+        serde_json::from_value::<Game>(v).unwrap().check_invariants().is_err()
+    };
+    assert!(!broken(&|_| {}));
+    assert!(broken(&|v| v["battlefield"].as_array_mut().unwrap().truncate(1)), "a lost card");
+    assert!(broken(&|v| {
+        let twice = v["battlefield"][0].clone();
+        v["battlefield"].as_array_mut().unwrap().push(twice);
+    }));
+    assert!(broken(&|v| {
+        let moved = v["battlefield"].as_array_mut().unwrap().pop().unwrap();
+        v["exile"].as_array_mut().unwrap().push(moved);
+    }));
+}

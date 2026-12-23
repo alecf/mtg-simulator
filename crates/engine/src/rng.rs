@@ -73,6 +73,36 @@ mod tests {
         assert_ne!(take(1, 2), take(2, 2));
     }
 
+    /// The published test vectors of the two algorithms, so that seeds keep their
+    /// meaning whatever happens to this file.
+    #[test]
+    fn reference_vectors() {
+        let mut s = 0;
+        assert_eq!(splitmix(&mut s), 0xe220_a839_7b1d_cdaf);
+        assert_eq!(splitmix(&mut s), 0x6e78_9e6a_a1b9_65f4);
+        let mut r = Rng([1, 2, 3, 4]);
+        let out: Vec<_> = (0..6).map(|_| r.next_u64()).collect();
+        let expected = [
+            41_943_041,
+            58_720_359,
+            3_588_806_011_781_223,
+            3_591_011_842_654_386,
+            9_228_616_714_210_784_205,
+            9_973_669_472_204_895_162,
+        ];
+        assert_eq!(out, expected);
+    }
+
+    /// Without rejecting some products, multiples of 3 would come up half of the
+    /// time with this bound.
+    #[test]
+    fn large_bounds_are_unbiased() {
+        let mut r = Rng::new(3, 0);
+        let hits = (0..9000).filter(|_| r.below(3 << 62).is_multiple_of(3)).count();
+        // Expected 3000; the standard deviation is about 45.
+        assert!((2800..=3200).contains(&hits), "{hits}");
+    }
+
     /// Every permutation of four items should be equally likely.
     #[test]
     fn shuffle_is_uniform() {

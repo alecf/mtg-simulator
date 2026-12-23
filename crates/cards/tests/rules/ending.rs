@@ -83,10 +83,12 @@ fn decision_limit_aborts() {
         .library(A, "9 Forest")
         .library(B, "9 Forest")
         .start(A, Upkeep);
-    s.game.run();
+    let mut answered = 0;
     while s.result().is_none() {
         s.pass_or_decline();
+        answered += 1;
     }
+    assert_eq!(answered, 10);
     assert!(matches!(s.result(), Some(GameResult::Aborted(_))));
 }
 

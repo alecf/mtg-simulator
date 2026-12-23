@@ -14,6 +14,7 @@ code = [
   "crates/engine/src/frame.rs::step_attack",
 ]
 tests = [
+  "crates/cards/tests/rules/combat.rs::a_creature_cast_this_turn_cannot_attack",
   "crates/cards/tests/rules/combat.rs::summoning_sickness_ends_on_your_next_turn",
   "crates/cards/tests/rules/combat.rs::unblocked_attackers_damage_the_player",
   "crates/cards/tests/rules/combat.rs::who_can_attack",

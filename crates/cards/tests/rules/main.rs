@@ -3,5 +3,6 @@
 mod casting;
 mod combat;
 mod ending;
+mod interface;
 mod setup;
 mod turns;
