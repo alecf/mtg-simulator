@@ -120,3 +120,8 @@ decklist) until a card has been brought in without being shown.
   if there is one, instead of asking. The other half never takes off more.
 - **A card discarded with madness** that isn't cast is found by effects that refer to it (400.7k),
   also when a replacement effect puts it somewhere else than the graveyard, if that is public.
+- **"Remains revealed"** (702.49b, 702.57b): once revealed, a card in a hand stays known to everybody
+  until it leaves the hand, even after the time those rules name. The players have seen it, and the
+  observation never forgets what a player knew.
+- **A card with recover that dies as a creature** isn't in the graveyard before the event. Its own
+  ability functions only there and doesn't look back, so the reminder text's "another" is left out.

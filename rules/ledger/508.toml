@@ -329,6 +329,7 @@ tests = [
   "crates/cards/tests/rules/entering_combat.rs::a_token_that_isnt_blocked",
   "crates/cards/tests/rules/entering_combat.rs::choosing_what_it_attacks",
   "crates/cards/tests/rules/entering_combat.rs::joining_combat",
+  "crates/cards/tests/rules/hidden_keywords.rs::ninjutsu_and_a_planeswalker",
   "crates/cards/tests/rules/replaced_events.rs::attacking_because_of_two_effects",
   "crates/cards/tests/rules/replaced_events.rs::kira_nerys",
 ]
@@ -343,6 +344,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/conditional_combat.rs::entering_attacking_outside_combat",
   "crates/cards/tests/rules/entering_combat.rs::attacking_something_that_cant_be",
+  "crates/cards/tests/rules/hidden_keywords.rs::ninjutsu_and_a_planeswalker",
 ]
 
 ["508.4b"]

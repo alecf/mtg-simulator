@@ -15,7 +15,8 @@ use crate::{
     keywords::{self, spelled_out, written},
     state::{Game, Object, Step, Zone},
     types::{
-        CardType, CardTypes, Color, DEFENSE, Entity, LOYALTY, ObjId, PlayerId, Subtype, SubtypeKind,
+        CardType, CardTypes, Color, DEFENSE, Designations, Entity, LOYALTY, ObjId, PlayerId,
+        Subtype, SubtypeKind,
     },
     view::{AbilityId, Chars, tap_for},
     words::{self, Word},
@@ -308,7 +309,8 @@ impl Game {
     }
     /// What copies of this would have. [CR 613.2c, 707.2, 707.3]
     pub(crate) fn copiable(&self, id: ObjId) -> Chars {
-        Chars { since: 0, ..(**self.base_chars(self.obj(id))).clone() }
+        let base = (**self.base_chars(self.obj(id))).clone();
+        Chars { since: 0, designations: Designations::EMPTY, ..base }
     }
     /// The copiable values of a copy of `of`, which `onto` becomes if it exists already,
     /// by means of the ability `this`.
@@ -321,6 +323,10 @@ impl Game {
         (onto, this): (Option<ObjId>, Option<&Ability>),
     ) -> Chars {
         let mut c = self.copiable(of);
+        // An embalmed token stays that, whatever it copies. [CR 702.128b]
+        if let Some(id) = onto {
+            c.designations = self.base_chars(self.obj(id)).designations;
+        }
         for e in except {
             match e {
                 Except::Is(does) => {
@@ -336,6 +342,7 @@ impl Game {
                         c.ids = None;
                     }
                 }
+                Except::NoManaCost => c.mana_cost = None,
                 Except::KeepsColor => {
                     c.undefine(&Modify::Colors { colors: vec![], keep: false });
                     if let Some(id) = onto {
@@ -1064,7 +1071,9 @@ impl Chars {
             }
             Modify::LoseAbilities => self.lose(|_, _| true),
             // Settled or applied elsewhere.
-            Modify::Multiply { .. } | Modify::Goaded | Modify::Become(_) => {}
+            Modify::Multiply { .. } | Modify::Goaded => {}
+            // Of a token as it is created. [CR 702.128b]
+            Modify::Become(d) => self.designations.insert(*d),
             Modify::LoseThis => {} // Nothing said which.
             Modify::LoseAbility(this) => self.lose(|id, _| id == *this),
             // [CR 113.10b]

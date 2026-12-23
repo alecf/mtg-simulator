@@ -279,7 +279,7 @@ impl Game {
         Permit { usual, own: own.into_iter().filter(special).collect() }
     }
     /// The abilities of a card in a graveyard or in exile that let its owner cast it, and what
-    /// for. [CR 113.6f, 604.6]
+    /// for. Casting isn't playing a land. [CR 113.6f, 604.6, 701.18b]
     fn own_permits(&self, p: PlayerId, card: ObjId) -> Vec<OwnPermit> {
         let there = self.obj(card);
         if there.owner != p || ![Zone::Graveyard, Zone::Exile].contains(&there.zone) {
@@ -289,8 +289,9 @@ impl Game {
         let abilities = &self.chars(card).abilities;
         let all = abilities.iter().enumerate();
         all.filter_map(|(i, a)| match a {
-            Ability::MayCastFrom { zones, only_if, paying, plus, name }
+            Ability::MayCastFrom { zones, play, only_if, paying, plus, name }
                 if zones.contains(&there.zone)
+                    && (*play || !self.chars(card).is(CardType::Land))
                     && only_if.as_ref().is_none_or(|i| self.holds(i, &s)) =>
             {
                 let within = |p: &Range<usize>| p.contains(&i);
@@ -311,13 +312,9 @@ impl Game {
     pub(crate) fn playable(&self, p: PlayerId) -> Vec<ObjId> {
         let mut out = self.player(p).hand.clone();
         out.extend(self.allowed(p));
-        // Casting, not playing a land. [CR 701.18b]
         let own = self.player(p).graveyard.iter().chain(&self.exile);
         for c in own {
-            if !out.contains(c)
-                && !self.own_permits(p, *c).is_empty()
-                && !self.chars(*c).is(CardType::Land)
-            {
+            if !out.contains(c) && !self.own_permits(p, *c).is_empty() {
                 out.push(*c);
             }
         }

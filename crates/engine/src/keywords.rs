@@ -6,7 +6,7 @@
 //! means, which is where everything else finds them. They come and go together.
 
 use crate::{
-    card::{Ability, Cant, Cmp, Cost, Filter, Ref, Slot, Value},
+    card::{Ability, Activated, Cant, Cmp, Condition, Cost, Filter, Ref, Slot, Value},
     state::Zone,
     types::{CardType, Color, CounterKind},
     words,
@@ -44,6 +44,9 @@ pub struct Written {
     /// What "this effect doesn't remove" from what has protection. [CR 702.16n, 702.16p]
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub spares: Vec<Filter>,
+    /// "Forecast — [ability]": what the keyword is a part of. [CR 702.57a]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ability: Option<Arc<Ability>>,
     /// Tells it apart from others with the same word on this object, for `Condition::Paid`
     /// and the like. The word itself if it isn't there.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -59,7 +62,8 @@ impl TryFrom<Written> for Named {
     type Error = String;
     fn try_from(written: Written) -> Result<Self, String> {
         let template = MEANINGS.get(&written.word).map_or(&[][..], |v| v);
-        let means = template.iter().map(|a| words::fill(a, &written)).collect::<Result<_, _>>()?;
+        let fill = |a| Ok(together(words::fill(a, &written)?, written.ability.as_deref()));
+        let means = template.iter().map(fill).collect::<Result<_, String>>()?;
         Ok(Named { means, written })
     }
 }
@@ -68,6 +72,24 @@ impl std::ops::Deref for Named {
     fn deref(&self) -> &Written {
         &self.written
     }
+}
+
+/// An activated ability with what its keyword adds to it.
+fn together(keyword: Ability, own: Option<&Ability>) -> Ability {
+    let (Ability::Activated(k), Some(Ability::Activated(own))) = (&keyword, own) else {
+        return keyword;
+    };
+    let conditions: Vec<_> = k.only_if.iter().chain(&own.only_if).cloned().collect();
+    Ability::Activated(Arc::new(Activated {
+        cost: [&k.cost[..], &own.cost[..]].concat(),
+        body: own.body.clone(),
+        sorcery_speed: k.sorcery_speed || own.sorcery_speed,
+        as_instant: k.as_instant || own.as_instant,
+        per_turn: k.per_turn.or(own.per_turn),
+        only_if: (!conditions.is_empty()).then_some(Condition::AllOf(conditions)),
+        zone: k.zone,
+        x: own.x.clone(),
+    }))
 }
 
 /// What the keywords stand for. `Given` in the place of a cost, a number, or a filter is what
@@ -82,8 +104,15 @@ static MEANINGS: LazyLock<BTreeMap<Keyword, Vec<Ability>>> = LazyLock::new(|| {
 /// The same for the words that need nothing from the card.
 static PLAIN: LazyLock<BTreeMap<Keyword, Vec<Ability>>> = LazyLock::new(|| {
     let fill = |(k, v): (&Keyword, &Vec<Ability>)| {
-        let none =
-            Written { word: *k, cost: vec![], n: None, what: vec![], spares: vec![], name: None };
+        let none = Written {
+            word: *k,
+            cost: vec![],
+            n: None,
+            what: vec![],
+            spares: vec![],
+            ability: None,
+            name: None,
+        };
         let v: Result<_, _> = v.iter().map(|a| words::fill(a, &none)).collect();
         Some((*k, v.ok()?))
     };
@@ -347,6 +376,36 @@ pub enum Keyword {
     Offering,
     /// "Madness [cost]". [CR 702.35]
     Madness,
+    /// "Ninjutsu [cost]". [CR 702.49]
+    Ninjutsu,
+    /// "Dredge N". [CR 702.52]
+    Dredge,
+    /// "Transmute [cost]". [CR 702.53]
+    Transmute,
+    /// "Forecast — [activated ability]". [CR 702.57]
+    Forecast,
+    /// "Recover [cost]". [CR 702.59]
+    Recover,
+    /// "Transfigure [cost]". [CR 702.71]
+    Transfigure,
+    /// "Reinforce N—[cost]". [CR 702.77]
+    Reinforce,
+    /// "Unearth [cost]". [CR 702.84]
+    Unearth,
+    /// "Scavenge [cost]". [CR 702.97]
+    Scavenge,
+    /// "Embalm [cost]". [CR 702.128]
+    Embalm,
+    /// "Eternalize [cost]". [CR 702.129]
+    Eternalize,
+    /// "Harmonize [cost]". [CR 702.180]
+    Harmonize,
+    /// "Mayhem [cost]". [CR 702.187b]
+    Mayhem,
+    /// "Mayhem" without a cost. [CR 702.187c]
+    MayhemFree,
+    /// "Web-slinging [cost]". [CR 702.188]
+    WebSlinging,
     /// [CR 702.26]
     Phasing,
     /// [CR 702.22]
@@ -407,6 +466,7 @@ impl Keyword {
             Keyword::Typecycling => Keyword::Cycling,
             Keyword::Multikicker => Keyword::Kicker,
             Keyword::EmergeFrom => Keyword::Emerge,
+            Keyword::MayhemFree => Keyword::Mayhem,
             Keyword::BandsWithOther => Keyword::Banding,
             Keyword::HexproofFrom => Keyword::Hexproof,
             Keyword::Megamorph => Keyword::Morph,
@@ -504,8 +564,16 @@ mod tests {
 
     fn cycling(cost: &str) -> Result<Named, String> {
         let cost = vec![Cost::Mana(cost.parse().unwrap())];
-        Written { word: Keyword::Cycling, cost, n: None, what: vec![], spares: vec![], name: None }
-            .try_into()
+        Written {
+            word: Keyword::Cycling,
+            cost,
+            n: None,
+            what: vec![],
+            spares: vec![],
+            ability: None,
+            name: None,
+        }
+        .try_into()
     }
 
     // [CR 702.1a]

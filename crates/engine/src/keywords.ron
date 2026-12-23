@@ -761,6 +761,139 @@
         ]))])],
     )],
 
+    // ---- Used from a hand or a graveyard ----
+
+    // [CR 702.49a, 702.49b, 702.49c]
+    Ninjutsu: [Activated(
+        cost: [
+            Given, Reveal(what: [This]),
+            Return(what: [Type(Creature), Unblocked, ControlledBy(You)], slot: "#name"),
+        ],
+        zone: Hand,
+        body: (effects: [Move(
+            what: This, to: Battlefield, tapped: true,
+            combat: Attacking(whom: WhomAttacked(Slot("#name"))),
+        )]),
+    )],
+    // [CR 702.52a, 702.52b]
+    Dredge: [Replace(
+        would: Draw(who: You), may: true, zone: Graveyard,
+        only_if: Compare(CardsIn(Library, You), Ge, Given),
+        does: [Do([Mill(who: You, count: Given), Move(what: This, to: Hand)])],
+    )],
+    // [CR 702.53a, 702.53b]
+    Transmute: [Activated(
+        cost: [Given, Discard(what: [This])], zone: Hand, sorcery_speed: true,
+        body: (effects: [
+            Search(what: [ManaValue(Eq, ManaValue(This))], reveal: true, slot: "it"),
+            Move(what: Slot("it"), to: Hand),
+            Shuffle(),
+        ]),
+    )],
+    // [CR 702.71a]
+    Transfigure: [Activated(
+        cost: [Given, Sacrifice(what: [This])], sorcery_speed: true,
+        body: (effects: [
+            Search(what: [Type(Creature), ManaValue(Eq, ManaValue(This))], slot: "it"),
+            Move(what: Slot("it"), to: Battlefield),
+            Shuffle(),
+        ]),
+    )],
+    // The rest of it is what the card says. [CR 702.57a, 702.57b]
+    Forecast: [Activated(
+        cost: [Reveal(what: [This])], zone: Hand, per_turn: 1,
+        only_if: AllOf([During(Upkeep), TurnOf(You)]),
+        body: (),
+    )],
+    // [CR 702.59a]
+    Recover: [Triggered(
+        when: Moves(what: [Type(Creature), OwnedBy(You)], from: Battlefield, to: Graveyard),
+        zone: Graveyard,
+        body: (effects: [MayPay(
+            who: You, cost: [Given],
+            then: [Move(what: This, to: Hand)], or_else: [Move(what: This, to: Exile)],
+        )]),
+    )],
+    // [CR 702.77a, 702.77b]
+    Reinforce: [Activated(
+        cost: [Given, Discard(what: [This])], zone: Hand,
+        body: (
+            targets: [(what: [Type(Creature)])],
+            effects: [PutCounters(kind: "+1/+1", count: Given, on: Target(0))],
+        ),
+    )],
+    // The creature gets none of these abilities but haste. [CR 702.84a]
+    Unearth: [Activated(
+        cost: [Given], zone: Graveyard, sorcery_speed: true,
+        body: (effects: [
+            Move(what: This, to: Battlefield, slot: "it"),
+            Lasting(what: Slot("it"), does: [Gain([Keyword(Haste)])], until: Forever),
+            Delayed(ability: (
+                when: Step(step: End, whose: Players),
+                body: (effects: [Move(what: Slot("it"), to: Exile)]),
+            )),
+            Rules(
+                rules: [Replace(
+                    would: Move(what: [Among(Slot("it"))], from: Battlefield),
+                    does: [To(zone: Exile)],
+                )],
+                until: Forever,
+            ),
+        ]),
+    )],
+    // [CR 702.97a]
+    Scavenge: [Activated(
+        cost: [Given, Exile(what: [This, In(Graveyard)])], zone: Graveyard, sorcery_speed: true,
+        body: (
+            targets: [(what: [Type(Creature)])],
+            effects: [PutCounters(kind: "+1/+1", count: Power(This), on: Target(0))],
+        ),
+    )],
+    // [CR 702.128a, 702.128b]
+    Embalm: [Activated(
+        cost: [Given, Exile(what: [This, In(Graveyard)])], zone: Graveyard, sorcery_speed: true,
+        body: (effects: [Create(token: CopyOf(of: This, except: [
+            NoManaCost, Is([
+                Become(Embalmed), Colors(colors: [White]),
+                Subtypes(types: ["Zombie"], keep: true),
+            ]),
+        ]))]),
+    )],
+    // [CR 702.129a]
+    Eternalize: [Activated(
+        cost: [Given, Exile(what: [This, In(Graveyard)])], zone: Graveyard, sorcery_speed: true,
+        body: (effects: [Create(token: CopyOf(of: This, except: [
+            NoManaCost,
+            Is([
+                Colors(colors: [Black]), Base(power: N(4), toughness: N(4)),
+                Subtypes(types: ["Zombie"], keep: true),
+            ]),
+        ]))]),
+    )],
+    // [CR 702.180a, 702.180b]
+    Harmonize: [
+        MayCastFrom(zones: [Graveyard], name: "#name", paying: [Given, TapUntapped(
+            what: [Type(Creature), ControlledBy(You)], early: true, optional: true, slot: "#name",
+        )]),
+        CostChange(of: This, by: Less(mana: "{1}"), times: Power(PaidWith("#name"))),
+        Replace(
+            would: Move(what: [This], from: Stack), zone: Stack,
+            only_if: Paid("#name"), does: [To(zone: Exile)],
+        ),
+    ],
+    // [CR 702.187a, 702.187b]
+    Mayhem: [MayCastFrom(
+        zones: [Graveyard], paying: [Given], name: "#name", only_if: Is(This, [DiscardedNow]),
+    )],
+    // [CR 702.187a, 702.187c]
+    MayhemFree: [MayCastFrom(
+        zones: [Graveyard], play: true, only_if: Is(This, [DiscardedNow]),
+    )],
+    // [CR 702.188a]
+    WebSlinging: [AlternativeCost(name: "#name", cost: [
+        Given, Return(what: [Type(Creature), Tapped, ControlledBy(You)]),
+    ])],
+
     // [CR 702.73a]
     Changeling: [Defines([EverySubtype(Creature)])],
 }

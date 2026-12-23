@@ -179,7 +179,7 @@ flags! {
 
     /// Something a permanent can be that isn't a characteristic, and that isn't copied.
     /// [CR 701.37b, 701.60b, 701.64b, 702.112b]
-    Designation { Monstrous, Suspected, Harnessed, Renowned }
+    Designation { Monstrous, Suspected, Harnessed, Renowned, Embalmed }
 }
 
 pub type ColorSet = EnumSet<Color>;

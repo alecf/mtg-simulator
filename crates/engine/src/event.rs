@@ -1119,6 +1119,7 @@ impl Game {
                 self.turn.cast.clear();
                 self.turn.buried = 0;
                 self.turn.hits.clear();
+                self.turn.discarded.clear();
                 self.turn.defenders.clear();
                 self.turn.attacked.clear();
                 self.turn.begun.clear();
@@ -1215,7 +1216,7 @@ impl Game {
                     for a in self.turn.attackers.iter_mut().filter(|a| a.obj == *obj) {
                         (a.target, a.defender) = (Some(*target), defender);
                     }
-                    self.turn.defenders.push((*obj, defender));
+                    self.turn.defenders.push((*obj, defender, *target));
                 }
             }
             // It gets a new timestamp. [CR 701.3c]
@@ -1663,6 +1664,7 @@ impl Game {
         // [CR 701.9a]
         if cause == MoveCause::Discard {
             self.players[owner.index()].discarded = true;
+            self.turn.discarded.push(new);
         }
         if cause == MoveCause::PlayLand
             && let Some(p) = controller
@@ -1778,7 +1780,7 @@ impl Game {
             blockers: vec![],
             band: None,
         });
-        self.turn.defenders.push((obj, defender));
+        self.turn.defenders.extend(target.map(|t| (obj, defender, t)));
     }
     /// [CR 506.4, 506.4c]
     pub(crate) fn remove_from_combat(&mut self, id: ObjId) {

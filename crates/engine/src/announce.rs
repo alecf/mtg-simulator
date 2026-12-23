@@ -540,7 +540,9 @@ impl Game {
                     && (!a.is_loyalty() || sorcery_time && self.times_used(obj, ANY_LOYALTY) == 0)
                     && self.may_use(&scope, i, a)
                     && !self.is_forbidden(cants, &scope, true)
-                    && self.could_pay_with(p, &a.cost, &scope, means)
+                    && self
+                        .activation_cost(a, &scope)
+                        .is_some_and(|cost| self.could_pay_with(p, &cost, &scope, means))
                     && self.can_announce(&a.body, &scope, None)
                 {
                     out.push(Choice::Activate { obj, ability: i as u32 });
@@ -548,6 +550,14 @@ impl Game {
             }
         }
         out
+    }
+
+    /// With "its mana cost" as mana. It can't be paid if there is none. [CR 118.6, 702.1a]
+    fn activation_cost<'a>(&self, a: &'a Activated, s: &Scope) -> Option<Cow<'a, [Cost]>> {
+        if a.cost.iter().any(|c| matches!(c, Cost::ManaCostOf { .. })) {
+            return self.concrete(&a.cost, s).map(Cow::Owned);
+        }
+        Some(Cow::Borrowed(&a.cost))
     }
 
     /// Mana abilities that can be activated only with priority. [CR 602.5e]
@@ -797,7 +807,10 @@ impl Game {
                 let mut events = vec![];
                 match &f.what {
                     What::Trigger(_) | What::Cast { free: true, .. } => {}
-                    What::Activate { ability, .. } => f.cost.clone_from(&ability.cost),
+                    What::Activate { ability, .. } => match self.activation_cost(ability, &scope) {
+                        Some(cost) => f.cost = cost.into_owned(),
+                        None => return self.fail(*f),
+                    },
                     What::Cast { timing, .. } => {
                         let more = self.additional_costs(obj, &f.announced.modes, &scope);
                         let mut ways = self.casting_costs(obj, &scope, &f.permit);
@@ -889,11 +902,13 @@ impl Game {
                     [] => return self.fail(*f),
                     [one] => one,
                     _ => match self.take_objects() {
-                        Some(v) => v[0],
+                        Some(v) => v.first().copied(),
                         None => {
                             self.frames.push(Frame::Announce(f));
-                            let from = from.into_iter().map(Entity::Object).collect();
-                            let kind = Kind::Select { from, min: 1, max: 1, ordered: false };
+                            // Without any, if that is possible.
+                            let min = usize::from(from.iter().all(Option::is_some));
+                            let from = from.into_iter().flatten().map(Entity::Object).collect();
+                            let kind = Kind::Select { from, min, max: 1, ordered: false };
                             return self.ask(player, Reason::PayCost, kind);
                         }
                     },
@@ -1073,10 +1088,18 @@ impl Game {
         !offered.iter().any(|(_, _, c)| c.iter().any(is_early))
             || self.could_pay(f.player, &more(), s)
     }
-    /// What could be chosen for the `i`th part of a cost, which is chosen early.
-    fn early_candidates(&self, p: PlayerId, cost: &[Cost], i: usize, s: &Scope) -> Vec<ObjId> {
+    /// What could be chosen for the `i`th part of a cost, which is chosen early. Nothing is one
+    /// of these if it says "up to".
+    fn early_candidates(
+        &self,
+        p: PlayerId,
+        cost: &[Cost],
+        i: usize,
+        s: &Scope,
+    ) -> Vec<Option<ObjId>> {
         let pick = cost[i].pick().expect("it is early");
-        self.payment_candidates(p, &cost[i], pick, s)
+        let all = self.payment_candidates(p, &cost[i], pick, s).into_iter().map(Some);
+        all.chain(pick.optional.then_some(None)).collect()
     }
 
     /// Optional costs that can still be added.
@@ -1144,7 +1167,9 @@ impl Game {
                     | Cost::Discard(p)
                     | Cost::Exile(p)
                     | Cost::PutInGraveyard(p)
-                    | Cost::TapUntapped(p) => {
+                    | Cost::TapUntapped(p)
+                    | Cost::Return(p)
+                    | Cost::Reveal(p) => {
                         p.count = Value::Times(times, Box::new(p.count.clone()));
                         out.push(c);
                     }
@@ -1720,12 +1745,18 @@ impl Game {
                     | Cost::Exile(pick)
                     | Cost::PutInGraveyard(pick)
                     | Cost::TapUntapped(pick)
+                    | Cost::Return(pick)
+                    | Cost::Reveal(pick)
                     | Cost::Behold(pick) => {
                         let n = self.count(&pick.count, &f.scope);
                         let from = self.payment_candidates(player, &cost, pick, &f.scope);
                         let total = pick.total.as_ref();
                         let total = total.map(|(stat, n)| (*stat, self.count(n, &f.scope) as u32));
-                        let chosen = if from.len() == n && total.is_none() {
+                        let (n, least) = match pick.optional {
+                            true => (n.min(from.len()), 0),
+                            false => (n, n),
+                        };
+                        let chosen = if from.len() == n && total.is_none() && least == n {
                             from
                         } else if let Some(v) = self.take_objects() {
                             v
@@ -1738,7 +1769,7 @@ impl Game {
                                 (Some((_, total)), Some(worth)) => {
                                     Kind::Gather { from, worth, total }
                                 }
-                                _ => Kind::Select { from, min: n, max: n, ordered: false },
+                                _ => Kind::Select { from, min: least, max: n, ordered: false },
                             };
                             return self.ask(player, Reason::PayCost, kind);
                         };
@@ -1755,8 +1786,9 @@ impl Game {
                             Cost::Discard(_) => to(Zone::Graveyard, MoveCause::Discard),
                             Cost::Exile(_) => to(Zone::Exile, MoveCause::Effect),
                             Cost::PutInGraveyard(_) => to(Zone::Graveyard, MoveCause::Effect),
+                            Cost::Return(_) => to(Zone::Hand, MoveCause::Effect),
                             // One already revealed can be again. [CR 701.20c]
-                            Cost::Behold(_) => {
+                            Cost::Behold(_) | Cost::Reveal(_) => {
                                 let mut cards = chosen.clone();
                                 cards.retain(|o| self.obj(*o).zone == Zone::Hand);
                                 let reveal = Event::Reveal { cards, to: PlayerSet::ALL };
@@ -1799,7 +1831,9 @@ impl Game {
                 && !self.is_moving(*o)
         };
         match cost {
-            Cost::Discard(_) => self.player(p).hand.iter().copied().filter(ok).collect(),
+            Cost::Discard(_) | Cost::Reveal(_) => {
+                self.player(p).hand.iter().copied().filter(ok).collect()
+            }
             // [CR 701.4a]
             Cost::Behold(_) => {
                 let hand = self.player(p).hand.iter().copied();
@@ -1936,13 +1970,16 @@ impl Game {
             | Cost::Exile(pick)
             | Cost::PutInGraveyard(pick)
             | Cost::TapUntapped(pick)
+            | Cost::Return(pick)
+            | Cost::Reveal(pick)
             | Cost::Behold(pick) => {
                 let from = self.payment_candidates(p, cost, pick, s);
                 let enough = |(stat, n): &(Stat, Value)| {
                     let worth = self.worth(&from, *stat).into_iter().map(|w| w as usize);
                     worth.sum::<usize>() >= self.count(n, s)
                 };
-                from.len() >= self.count(&pick.count, s) && pick.total.as_ref().is_none_or(enough)
+                (pick.optional || from.len() >= self.count(&pick.count, s))
+                    && pick.total.as_ref().is_none_or(enough)
             }
         }
     }
@@ -1964,8 +2001,9 @@ impl Game {
                 | Cost::Discard(pick)
                 | Cost::Exile(pick)
                 | Cost::PutInGraveyard(pick)
+                | Cost::Return(pick)
                 | Cost::TapUntapped(pick) => {
-                    let n = self.count(&pick.count, s);
+                    let n = if pick.optional { 0 } else { self.count(&pick.count, s) };
                     let from = self.payment_candidates(p, c, pick, s);
                     let taps = matches!(c, Cost::TapUntapped(_));
                     let to = if taps { &mut tapped } else { &mut used_up };
@@ -2421,6 +2459,8 @@ pub(crate) fn uses_x(c: &Cost) -> bool {
         | Cost::Exile(p)
         | Cost::PutInGraveyard(p)
         | Cost::TapUntapped(p)
+        | Cost::Return(p)
+        | Cost::Reveal(p)
         | Cost::Behold(p) => x(&p.count),
         Cost::Tap | Cost::Untap | Cost::Exert | Cost::Forage => false,
     }
@@ -2453,13 +2493,14 @@ fn is_early(c: &Cost) -> bool {
     c.pick().is_some_and(|p| p.early)
 }
 /// The cost, and the scope for paying it, once `with` is chosen for its `i`th part.
-fn chosen_early(cost: &[Cost], i: usize, with: ObjId, s: &Scope) -> (Vec<Cost>, Scope) {
+fn chosen_early(cost: &[Cost], i: usize, with: Option<ObjId>, s: &Scope) -> (Vec<Cost>, Scope) {
     let (mut cost, mut s) = (cost.to_vec(), s.clone());
     let pick = cost[i].pick_mut().expect("it is early");
     let slot = pick.slot.clone().unwrap_or_else(|| "early".into());
-    pick.early = false;
+    (pick.early, pick.optional) = (false, false);
+    pick.count = Value::N(with.is_some().into());
     pick.what = vec![Filter::Among(Ref::PaidWith(slot.clone()))];
-    s.slots.insert(slot, vec![with.into()]);
+    s.slots.insert(slot, with.map(Entity::Object).into_iter().collect());
     (cost, s)
 }
 

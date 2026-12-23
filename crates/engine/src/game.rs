@@ -208,6 +208,7 @@ impl GameBuilder {
                 cast: vec![],
                 buried: 0,
                 hits: vec![],
+                discarded: vec![],
             },
             lasting: vec![],
             unseen: vec![],

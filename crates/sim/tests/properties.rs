@@ -1553,6 +1553,56 @@ fn games_with_modes_and_tricks_break_no_rule_of_the_game() {
     check_many(&m, 58, games(100), 12, None).unwrap();
 }
 
+const HIDDEN_WHITE_BLUE_BLACK: &[(usize, &str)] = &[
+    (12, "Island"),
+    (9, "Plains"),
+    (4, "Swamp"),
+    (3, "Tolaria West"),
+    (4, "Ninja of the Deep Hours"),
+    (3, "Moonsnare Specialist"),
+    (3, "Dimir Infiltrator"),
+    (3, "Dizzy Spell"),
+    (3, "Skyscribing"),
+    (3, "Sky Hussar"),
+    (3, "Vizier of Many Faces"),
+    (3, "Proven Combatant"),
+    (3, "Sunscourge Champion"),
+    (4, "Sacred Cat"),
+    (4, "Mosquito Guard"),
+    (2, "Swell of Courage"),
+    (3, "Sun's Bounty"),
+    (3, "Unending Whisper"),
+    (3, "Spider-Man, Web-Slinger"),
+];
+const HIDDEN_BLACK_RED_GREEN: &[(usize, &str)] = &[
+    (9, "Swamp"),
+    (7, "Mountain"),
+    (8, "Forest"),
+    (3, "Dakmor Salvage"),
+    (3, "Oscorp Industries"),
+    (3, "Fleshwrither"),
+    (3, "Hunting Triad"),
+    (3, "Shambling Shell"),
+    (3, "Darkblast"),
+    (3, "Krovikan Rot"),
+    (2, "Garza's Assassin"),
+    (4, "Dregscape Zombie"),
+    (3, "Vithian Stinger"),
+    (4, "Slitherhead"),
+    (3, "Drudge Beetle"),
+    (3, "Varolz, the Scar-Striped"),
+    (3, "Channeled Dragonfire"),
+    (3, "Spider-Islanders"),
+    (3, "Sadistic Slash"),
+    (3, "Spiders-Man, Heroic Horde"),
+    (4, "Anje's Ravager"),
+];
+#[test]
+fn games_from_hands_and_graveyards_break_no_rule_of_the_game() {
+    let m = matchup(HIDDEN_WHITE_BLUE_BLACK, HIDDEN_BLACK_RED_GREEN);
+    check_many(&m, 59, games(100), 12, None).unwrap();
+}
+
 /// So that the tests above really cover every card.
 #[test]
 fn every_card_with_an_ability_is_played() {
@@ -1585,6 +1635,8 @@ fn every_card_with_an_ability_is_played() {
         CASCADING_ALL_COLORS,
         MODES_RED_WHITE_BLACK,
         TRICKS_BLUE_BLACK_GREEN,
+        HIDDEN_WHITE_BLUE_BLACK,
+        HIDDEN_BLACK_RED_GREEN,
         KEYWORDS_WHITE_RED,
         KEYWORDS_BLUE_BLACK_GREEN,
         WHITE_BLACK_GREEN,

@@ -31,6 +31,7 @@ tests = [
   "crates/cards/tests/rules/details.rs::becoming_a_target_by_a_change",
   "crates/cards/tests/rules/details.rs::the_objects_involved",
   "crates/cards/tests/rules/details.rs::the_player_and_the_amount",
+  "crates/cards/tests/rules/hidden_keywords.rs::what_recover_is_about",
   "crates/cards/tests/rules/skipping.rs::eon_hub",
   "crates/cards/tests/rules/triggers.rs::a_trigger_with_another_cause",
   "crates/cards/tests/rules/triggers.rs::another_creature_enters",
@@ -282,6 +283,7 @@ hash = "f35af5f055e7"
 status = "implemented"
 code = [
   "crates/engine/src/trigger.rs::causes",
+  "crates/engine/src/trigger.rs::looks_back",
 ]
 tests = [
   "crates/cards/tests/rules/corners.rs::what_triggers_an_additional_time",
@@ -491,6 +493,7 @@ tests = [
   "crates/cards/tests/rules/counters.rs::counters_of_something_that_died",
   "crates/cards/tests/rules/details.rs::a_spell_returned_to_its_owners_hand",
   "crates/cards/tests/rules/details.rs::the_card_that_was_drawn",
+  "crates/cards/tests/rules/hidden_keywords.rs::recover_on_what_dies",
   "crates/cards/tests/rules/triggers.rs::dying_together",
   "crates/cards/tests/rules/triggers.rs::one_or_more",
   "crates/cards/tests/rules/triggers.rs::returned_to_the_hand",

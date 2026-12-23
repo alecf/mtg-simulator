@@ -699,6 +699,8 @@ tests = [
 hash = "fdf9a4a854f5"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs",
+  "crates/engine/src/limits.rs::own_permits",
   "crates/engine/src/limits.rs::playable",
 ]
 tests = [
@@ -785,6 +787,7 @@ tests = [
 hash = "b07bf0d1d19e"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::battlefield",
   "crates/engine/src/event.rs",
   "crates/engine/src/resolve.rs::carry_out",
 ]

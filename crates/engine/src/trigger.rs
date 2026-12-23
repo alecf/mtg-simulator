@@ -35,6 +35,8 @@ impl When {
     /// [CR 603.10, 603.10a, 603.10b, 603.10c, 603.10e]
     fn looks_back(&self) -> bool {
         match self {
+            // "When this enters from a graveyard" is about what is there now. [CR 603.6a]
+            When::Moves { from: Some(Zone::Graveyard), to: Some(Zone::Battlefield), .. } => false,
             When::Moves { from: Some(Zone::Battlefield | Zone::Graveyard), .. }
             | When::Sacrifices { .. }
             | When::Countered { .. }

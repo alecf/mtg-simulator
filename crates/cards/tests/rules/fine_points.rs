@@ -3,7 +3,7 @@
 
 use Step::*;
 use mtg_cards::scenario::*;
-use mtg_engine::card::Keyword;
+use mtg_engine::card::{Keyword, Phase};
 
 const CARDS: &str = r#"[
   (name: "Open Book", types: [Enchantment], abilities: [Shows(what: Top(of: Players))]),
@@ -111,6 +111,12 @@ const CARDS: &str = r#"[
       does: [Prevent(None), Also([GainLife(who: You, amount: TriggeringAmount)])])])])]),
   (name: "Rumble", mana_cost: "{0}", types: [Sorcery], abilities: [
     Spell(effects: [Damage(to: All([Type(Creature)]), amount: N(2))])]),
+  (name: "Instead of Drawing", types: [Enchantment], abilities: [
+    Replace(would: Step(step: Draw, whose: You), does: [Do([GainLife(who: You, amount: N(1))])])]),
+  (name: "Instead of Fighting", types: [Enchantment], abilities: [
+    Replace(would: Phase(phase: Combat, whose: You), does: [Do([GainLife(who: You, amount: N(1))])])]),
+  (name: "Drowsy Field", types: [Enchantment], abilities: [
+    Static(what: [Type(Creature)], does: [Gain([Replace(would: Enter(), does: [Tapped])])])]),
   (name: "Relief", types: [Enchantment], abilities: [
     Triggered(when: Prevented(to: [Among(You)]), body: (effects: [Draw(who: You)]))]),
   (name: "Toss", mana_cost: "{0}", types: [Instant], abilities: [
@@ -486,4 +492,36 @@ fn seeing_what_is_put_into_a_library_instead() {
         let players = s.game.observe(B).players;
         assert_eq!(players.iter().map(|p| p.library.len()).sum::<usize>(), seen, "{with}");
     }
+}
+// What is done instead of a step or a phase is the first thing in the next one. [CR 614.10b]
+#[test]
+fn what_is_done_instead_of_a_step_or_phase() {
+    for (with, step) in [("Drawing", PrecombatMain), ("Fighting", PostcombatMain)] {
+        let s = scene().battlefield(A, &format!("Instead of {with}")).start(A, Upkeep);
+        let mut s = s;
+        s.to(End);
+        assert_eq!(s.life(A), 21);
+        let all: Vec<_> = s.batches().flatten().cloned().collect();
+        let gain = all.iter().position(|e| matches!(e, Event::GainLife { .. })).unwrap();
+        let begins = |e: &&Event| matches!(e, Event::StepBegins { .. } | Event::PhaseBegins { .. });
+        let before = all[..gain].iter().rfind(begins).unwrap();
+        let begun = match before {
+            Event::StepBegins { step, .. } => *step,
+            // The whole phase was skipped, so it comes before the first step of the next.
+            e => {
+                assert_eq!(with, "Fighting", "{e:?}");
+                assert!(matches!(e, Event::PhaseBegins { kind: Phase::Main, .. }));
+                PostcombatMain
+            }
+        };
+        assert_eq!(begun, step);
+    }
+}
+// An ability that something would be given on the battlefield, about how it enters. [CR 614.12]
+#[test]
+fn entering_with_an_ability_from_something_else() {
+    let s = scene().battlefield(A, "Drowsy Field").hand(A, "Memnite").start(A, PrecombatMain);
+    let mut s = s;
+    s.cast(A, "Memnite").resolve();
+    assert!(s.tapped("Memnite"));
 }

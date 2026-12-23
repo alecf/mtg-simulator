@@ -209,18 +209,25 @@ impl Game {
     pub(crate) fn refs(&self, r: &Ref, s: &Scope) -> Vec<Entity> {
         let mut out = self.all_refs(r, s);
         for e in &mut out {
-            while let Entity::Object(o) = *e
-                && let Some(d) = self.obj(o).departed.as_ref().filter(|d| d.followed)
-                && let Some(now) = d.became
-            {
-                *e = now.into();
+            if let Entity::Object(o) = e {
+                *o = self.follow(*o);
             }
         }
-        // [CR 604.7]
+        // [CR 604.7] What it is an ability of may still be entering. [CR 614.12]
         if s.of_static {
-            out.retain(|e| e.object().is_none_or(|o| self.present(o).is_some()));
+            let there = |o| o == s.source || self.present(o).is_some();
+            out.retain(|e| e.object().is_none_or(there));
         }
         out
+    }
+    /// Where effects that refer to this find it. [CR 400.7k]
+    fn follow(&self, mut o: ObjId) -> ObjId {
+        while let Some(d) = self.obj(o).departed.as_ref().filter(|d| d.followed)
+            && let Some(now) = d.became
+        {
+            o = now;
+        }
+        o
     }
     fn all_refs(&self, r: &Ref, s: &Scope) -> Vec<Entity> {
         let players = |v: Vec<Entity>, f: &dyn Fn(&Object) -> Option<PlayerId>| {
@@ -301,6 +308,15 @@ impl Game {
             Ref::Host(r) => {
                 let objects = self.refs(r, s).into_iter().filter_map(Entity::object);
                 objects.filter_map(|o| self.obj(o).attached).collect()
+            }
+            Ref::WhomAttacked(r) => {
+                let by = |o: &ObjId| self.turn.defenders.iter().rev().find(|x| x.0 == *o);
+                self.refs(r, s)
+                    .iter()
+                    .filter_map(|e| e.object())
+                    .filter_map(|o| by(&o))
+                    .map(|x| x.2)
+                    .collect()
             }
             Ref::TriggeringOther => s.cause.other.into_iter().collect(),
             Ref::Giver => {
@@ -915,6 +931,10 @@ impl Game {
                 o.controller.is_some_and(|p| o.controlled_since > self.player(p).last_upkeep_began)
             }
             Filter::Given => unreachable!("only in templates"),
+            Filter::DiscardedNow => {
+                let mut all = self.turn.discarded.iter();
+                all.any(|d| self.follow(*d) == id)
+            }
             Filter::HadToAttack => {
                 let phase = self.turn.phase;
                 self.turn.attacked.iter().any(|a| a.obj == id && a.had_to && a.phase == phase)

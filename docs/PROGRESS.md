@@ -83,6 +83,7 @@
   Then 15 that copy the spell, cast others, or change its cost (`spell_keywords.rs`).
   Then 12 about modes and their costs, changed text, sacrifices chosen early, combat damage dealt
   before, and madness (`mode_keywords.rs`); also pawprints (700.2i).
+  Then 14 used from a hand or a graveyard (`hidden_keywords.rs`): ninjutsu to web-slinging.
 
 ## Next step
 All rules of M5 are done, and what an independent review found is tested (`interactions.rs`).

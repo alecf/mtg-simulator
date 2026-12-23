@@ -13,17 +13,19 @@ tests = [
 
 ["702.1a"]
 hash = "0db4b16a9c54"
-status = "todo"
+status = "implemented"
 code = [
+  "crates/engine/src/announce.rs::activation_cost",
   "crates/engine/src/card.rs",
   "crates/engine/src/keywords.rs",
 ]
 tests = [
+  "crates/cards/tests/rules/hidden_keywords.rs::varolz",
   "crates/cards/tests/rules/keyword_costs.rs::equip_costs",
   "crates/engine/src/keywords.rs::what_a_card_says_is_filled_in",
 ]
 examples = [
-  { hash = "2cc94a6cfaed", tests = [] },
+  { hash = "2cc94a6cfaed", tests = ["crates/cards/tests/rules/hidden_keywords.rs::varolz"] },
 ]
 
 ["702.1b"]
@@ -2536,19 +2538,45 @@ tests = [
 
 ["702.49"]
 hash = "338f89bb9f48"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for ninjutsu, 702.49a to 702.49d."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.49a"]
 hash = "59c9fe88a328"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/hidden_keywords.rs::ninjutsu",
+  "crates/cards/tests/rules/hidden_keywords.rs::ninjutsu_without_the_card",
+]
 
 ["702.49b"]
 hash = "0deb845b7896"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/hidden_keywords.rs::ninjutsu",
+]
 
 ["702.49c"]
 hash = "38cb4ed2ba2e"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::you",
+  "crates/engine/src/keywords.ron",
+  "crates/engine/src/state.rs::plan",
+]
+tests = [
+  "crates/cards/tests/rules/hidden_keywords.rs::ninjutsu",
+  "crates/cards/tests/rules/hidden_keywords.rs::ninjutsu_and_a_planeswalker",
+]
 
 ["702.49d"]
 hash = "fefe9cf57114"
@@ -2625,27 +2653,62 @@ tests = [
 
 ["702.52"]
 hash = "77490a3a728a"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for dredge, 702.52a and 702.52b."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.52a"]
 hash = "8080ee0fbf4e"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/hidden_keywords.rs::dredge",
+  "crates/cards/tests/rules/hidden_keywords.rs::dredge_elsewhere",
+  "crates/cards/tests/rules/hidden_keywords.rs::dredging_twice",
+]
 
 ["702.52b"]
 hash = "ac7b65c91adf"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/hidden_keywords.rs::dredge_with_a_small_library",
+]
 
 ["702.53"]
 hash = "0e85b7684a53"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for transmute, 702.53a and 702.53b."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.53a"]
 hash = "9eac5aa6df5f"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/hidden_keywords.rs::transmute",
+  "crates/cards/tests/rules/hidden_keywords.rs::transmuting_a_land",
+]
 
 ["702.53b"]
 hash = "b19841e3e9c9"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/hidden_keywords.rs::they_have_it_on_the_battlefield_too",
+]
 
 ["702.54"]
 hash = "17701dc653fe"
@@ -2733,15 +2796,33 @@ tests = [
 
 ["702.57"]
 hash = "75205de8b342"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for forecast, 702.57a and 702.57b."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.57a"]
 hash = "469b32fb50bf"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+  "crates/engine/src/keywords.rs",
+]
+tests = [
+  "crates/cards/tests/rules/hidden_keywords.rs::forecast",
+  "crates/cards/tests/rules/hidden_keywords.rs::forecast_with_creatures",
+]
 
 ["702.57b"]
 hash = "36e2cb984d34"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/hidden_keywords.rs::forecast",
+]
 
 ["702.58"]
 hash = "a6e579f73baa"
@@ -2773,11 +2854,24 @@ tests = [
 
 ["702.59"]
 hash = "0c5327fd45c7"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for recover, 702.59a."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.59a"]
 hash = "94a2186773dd"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/hidden_keywords.rs::garzas_assassin",
+  "crates/cards/tests/rules/hidden_keywords.rs::recover",
+  "crates/cards/tests/rules/hidden_keywords.rs::recover_on_what_dies",
+  "crates/cards/tests/rules/hidden_keywords.rs::what_recover_is_about",
+]
 
 ["702.60"]
 hash = "f0e9810e9100"
@@ -3083,11 +3177,21 @@ tests = [
 
 ["702.71"]
 hash = "1891b1b9b621"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for transfigure, 702.71a."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.71a"]
 hash = "946f2ff01681"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/hidden_keywords.rs::transfigure",
+]
 
 ["702.72"]
 hash = "d0dc8a2a8303"
@@ -3205,15 +3309,31 @@ tests = [
 
 ["702.77"]
 hash = "c2c17a54e193"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for reinforce, 702.77a and 702.77b."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.77a"]
 hash = "f57b4293e0d8"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/hidden_keywords.rs::reinforce",
+]
 
 ["702.77b"]
 hash = "318da3027da2"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/hidden_keywords.rs::they_have_it_on_the_battlefield_too",
+]
 
 ["702.78"]
 hash = "d74ffdfcc913"
@@ -3408,11 +3528,22 @@ tests = [
 
 ["702.84"]
 hash = "910430a6e65b"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for unearth, 702.84a."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.84a"]
 hash = "84129bec676b"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/hidden_keywords.rs::unearth",
+  "crates/cards/tests/rules/hidden_keywords.rs::unearthing_nothing",
+]
 
 ["702.85"]
 hash = "9527fb2b3d5c"
@@ -3758,11 +3889,22 @@ tests = [
 
 ["702.97"]
 hash = "9c8bc29988c0"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for scavenge, 702.97a."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.97a"]
 hash = "53a6cc1f890e"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/hidden_keywords.rs::scavenge",
+  "crates/cards/tests/rules/hidden_keywords.rs::varolz",
+]
 
 ["702.98"]
 hash = "a8ffc6cae4d2"
@@ -4618,23 +4760,51 @@ status = "todo"
 
 ["702.128"]
 hash = "d899fdf302a8"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for embalm, 702.128a and 702.128b."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.128a"]
 hash = "2d85a4d784e6"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/hidden_keywords.rs::embalm",
+]
 
 ["702.128b"]
 hash = "6d5f28f9ba51"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+  "crates/engine/src/layers.rs::copy_of",
+  "crates/engine/src/layers.rs::modify",
+]
+tests = [
+  "crates/cards/tests/rules/hidden_keywords.rs::embalmed",
+]
 
 ["702.129"]
 hash = "76c19b4a8055"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for eternalize, 702.129a."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.129a"]
 hash = "c43d7c932eea"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/hidden_keywords.rs::eternalize",
+]
 
 ["702.130"]
 hash = "7fa37f7917dc"
@@ -5706,15 +5876,31 @@ status = "todo"
 
 ["702.180"]
 hash = "5d815169fcad"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for harmonize, 702.180a and 702.180b."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.180a"]
 hash = "0f76974e6adc"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/hidden_keywords.rs::harmonize",
+]
 
 ["702.180b"]
 hash = "0d41dea3de51"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/hidden_keywords.rs::harmonize",
+]
 
 ["702.181"]
 hash = "8b937ea127c7"
@@ -5799,27 +5985,61 @@ status = "todo"
 
 ["702.187"]
 hash = "f3612c197849"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for mayhem, 702.187a to 702.187c."
 
 ["702.187a"]
 hash = "8ab01619049c"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/hidden_keywords.rs::mayhem",
+]
 
 ["702.187b"]
 hash = "45ac765b21d1"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::holds",
+  "crates/engine/src/keywords.ron",
+  "crates/engine/src/keywords.rs::written",
+]
+tests = [
+  "crates/cards/tests/rules/hidden_keywords.rs::mayhem",
+  "crates/cards/tests/rules/hidden_keywords.rs::mayhem_at_another_time",
+]
 
 ["702.187c"]
 hash = "105f435af5c1"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+  "crates/engine/src/keywords.rs::written",
+]
+tests = [
+  "crates/cards/tests/rules/hidden_keywords.rs::mayhem_on_a_land",
+]
 
 ["702.188"]
 hash = "9765171a5a69"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for web-slinging, 702.188a."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.188a"]
 hash = "123d13d2a181"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/hidden_keywords.rs::spiders_man",
+  "crates/cards/tests/rules/hidden_keywords.rs::web_slinging",
+]
 
 ["702.189"]
 hash = "e5620c4e8b56"

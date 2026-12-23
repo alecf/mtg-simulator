@@ -19,6 +19,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/fine_points.rs::the_first_draw_of_the_draw_step",
+  "crates/cards/tests/rules/hidden_keywords.rs::dredging_twice",
   "crates/cards/tests/rules/spells.rs::everyone_draws",
   "crates/cards/tests/rules/triggers.rs::drawing_cards",
 ]

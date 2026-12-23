@@ -1,0 +1,225 @@
+// Keyword abilities that work while the card is in a hand or a graveyard. CR 702.
+[
+    // ---- From a hand ----
+    (name: "Ninja of the Deep Hours", mana_cost: "{3}{U}", types: [Creature],
+     subtypes: ["Human", "Ninja"], power: 2, toughness: 2, abilities: [
+        Named(word: Ninjutsu, cost: [Mana("{1}{U}")]),
+        Triggered(
+            when: Damage(source: [This], to: [Player], combat_only: true),
+            body: (effects: [May(then: [Draw(who: You)])]),
+        ),
+    ]),
+    (name: "Moonsnare Specialist", mana_cost: "{3}{U}", types: [Creature],
+     subtypes: ["Human", "Ninja"], power: 2, toughness: 2, abilities: [
+        Named(word: Ninjutsu, cost: [Mana("{2}{U}")]),
+        Triggered(when: Moves(what: [This], to: Battlefield), body: (
+            targets: [(what: [Type(Creature)], min: N(0))],
+            effects: [Move(what: Target(0), to: Hand)],
+        )),
+    ]),
+    (name: "Dimir Infiltrator", mana_cost: "{U}{B}", types: [Creature], subtypes: ["Spirit"],
+     power: 1, toughness: 3, abilities: [
+        Cant(what: Block(whom: [This])),
+        Named(word: Transmute, cost: [Mana("{1}{U}{B}")]),
+    ]),
+    (name: "Tolaria West", types: [Land], abilities: [
+        Replace(would: Enter(), does: [Tapped]),
+        Activated(cost: [Tap], body: (effects: [AddMana([Blue])])),
+        Named(word: Transmute, cost: [Mana("{1}{U}{U}")]),
+    ]),
+    (name: "Dizzy Spell", mana_cost: "{U}", types: [Instant], abilities: [
+        Spell(targets: [(what: [Type(Creature)])], effects: [
+            Lasting(what: Target(0), does: [Boost(power: N(-3))]),
+        ]),
+        Named(word: Transmute, cost: [Mana("{1}{U}{U}")]),
+    ]),
+    (name: "Fleshwrither", mana_cost: "{2}{B}{B}", types: [Creature], subtypes: ["Horror"],
+     power: 3, toughness: 3, abilities: [
+        Named(word: Transfigure, cost: [Mana("{1}{B}{B}")]),
+    ]),
+    (name: "Skyscribing", mana_cost: "{X}{U}{U}", types: [Sorcery], abilities: [
+        Spell(effects: [Draw(who: Players, count: X)]),
+        Named(word: Forecast, ability: Activated(
+            cost: [Mana("{2}{U}")], body: (effects: [Draw(who: Players)]),
+        )),
+    ]),
+    (name: "Sky Hussar", mana_cost: "{3}{W}{U}", types: [Creature], subtypes: ["Human", "Knight"],
+     power: 4, toughness: 3, abilities: [
+        Keyword(Flying),
+        Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [
+            Untap(All([Type(Creature), ControlledBy(You)])),
+        ])),
+        Named(word: Forecast, ability: Activated(
+            cost: [TapUntapped(
+                what: [Type(Creature), OneOf([Color(White), Color(Blue)]), ControlledBy(You)],
+                count: N(2),
+            )],
+            body: (effects: [Draw(who: You)]),
+        )),
+    ]),
+    (name: "Mosquito Guard", mana_cost: "{W}", types: [Creature], subtypes: ["Kithkin", "Soldier"],
+     power: 1, toughness: 1, abilities: [
+        Keyword(FirstStrike),
+        Named(word: Reinforce, n: N(1), cost: [Mana("{1}{W}")]),
+    ]),
+    (name: "Hunting Triad", mana_cost: "{3}{G}", types: [Kindred, Sorcery], subtypes: ["Elf"],
+     abilities: [
+        Spell(effects: [Create(count: N(3), token: New(
+            colors: [Green], types: [Creature], subtypes: ["Elf", "Warrior"],
+            power: N(1), toughness: N(1),
+        ))]),
+        Named(word: Reinforce, n: N(3), cost: [Mana("{3}{G}")]),
+    ]),
+    (name: "Swell of Courage", mana_cost: "{3}{W}{W}", types: [Instant], abilities: [
+        Spell(effects: [Lasting(
+            what: All([Type(Creature), ControlledBy(You)]),
+            does: [Boost(power: N(2), toughness: N(2))],
+        )]),
+        Named(word: Reinforce, n: X, cost: [Mana("{X}{W}{W}")]),
+    ]),
+
+    // ---- From a graveyard ----
+    (name: "Shambling Shell", mana_cost: "{1}{B}{G}", types: [Creature],
+     subtypes: ["Plant", "Zombie"], power: 3, toughness: 1, abilities: [
+        Activated(cost: [Sacrifice(what: [This])], body: (
+            targets: [(what: [Type(Creature)])],
+            effects: [PutCounters(kind: "+1/+1", on: Target(0))],
+        )),
+        Named(word: Dredge, n: N(3)),
+    ]),
+    (name: "Darkblast", mana_cost: "{B}", types: [Instant], abilities: [
+        Spell(targets: [(what: [Type(Creature)])], effects: [
+            Lasting(what: Target(0), does: [Boost(power: N(-1), toughness: N(-1))]),
+        ]),
+        Named(word: Dredge, n: N(3)),
+    ]),
+    (name: "Dakmor Salvage", types: [Land], abilities: [
+        Replace(would: Enter(), does: [Tapped]),
+        Activated(cost: [Tap], body: (effects: [AddMana([Black])])),
+        Named(word: Dredge, n: N(2)),
+    ]),
+    (name: "Sun's Bounty", mana_cost: "{1}{W}", types: [Instant], abilities: [
+        Spell(effects: [GainLife(who: You, amount: N(4))]),
+        Named(word: Recover, cost: [Mana("{1}{W}")]),
+    ]),
+    (name: "Krovikan Rot", mana_cost: "{2}{B}", types: [Instant], abilities: [
+        Spell(targets: [(what: [Type(Creature), Power(Le, N(2))])], effects: [Destroy(Target(0))]),
+        Named(word: Recover, cost: [Mana("{1}{B}{B}")]),
+    ]),
+    (name: "Garza's Assassin", mana_cost: "{B}{B}{B}", types: [Creature],
+     subtypes: ["Human", "Assassin"], power: 2, toughness: 2, abilities: [
+        Activated(cost: [Sacrifice(what: [This])], body: (
+            targets: [(what: [Type(Creature), Not(Color(Black))])],
+            effects: [Destroy(Target(0))],
+        )),
+        Named(word: Recover, cost: [Life(Half(of: Life(You), up: true))]),
+    ]),
+    (name: "Dregscape Zombie", mana_cost: "{1}{B}", types: [Creature], subtypes: ["Zombie"],
+     power: 2, toughness: 1, abilities: [
+        Named(word: Unearth, cost: [Mana("{B}")]),
+    ]),
+    (name: "Vithian Stinger", mana_cost: "{2}{R}", types: [Creature],
+     subtypes: ["Human", "Shaman"], power: 0, toughness: 1, abilities: [
+        Activated(cost: [Tap], body: (
+            targets: [(what: [AnyTarget])], effects: [Damage(to: Target(0), amount: N(1))],
+        )),
+        Named(word: Unearth, cost: [Mana("{1}{R}")]),
+    ]),
+    (name: "Slitherhead", mana_cost: "{B/G}", types: [Creature], subtypes: ["Plant", "Zombie"],
+     power: 1, toughness: 1, abilities: [
+        Named(word: Scavenge, cost: [Mana("{0}")]),
+    ]),
+    (name: "Drudge Beetle", mana_cost: "{1}{G}", types: [Creature], subtypes: ["Insect"],
+     power: 2, toughness: 2, abilities: [
+        Named(word: Scavenge, cost: [Mana("{5}{G}")]),
+    ]),
+    (name: "Varolz, the Scar-Striped", mana_cost: "{1}{B}{G}", supertypes: [Legendary],
+     types: [Creature], subtypes: ["Troll", "Warrior"], power: 2, toughness: 2, abilities: [
+        Static(what: [In(Graveyard), Type(Creature), OwnedBy(You)], does: [Gain([
+            Named(word: Scavenge, cost: [ManaCostOf(of: This)]),
+        ])]),
+        Activated(cost: [Sacrifice(what: [Type(Creature), Other])], body: (effects: [
+            Regenerate(This),
+        ])),
+    ]),
+    (name: "Sacred Cat", mana_cost: "{W}", types: [Creature], subtypes: ["Cat"],
+     power: 1, toughness: 1, abilities: [
+        Keyword(Lifelink),
+        Named(word: Embalm, cost: [Mana("{W}")]),
+    ]),
+    (name: "Vizier of Many Faces", mana_cost: "{2}{U}{U}", types: [Creature],
+     subtypes: ["Shapeshifter", "Cleric"], power: 0, toughness: 0, abilities: [
+        Replace(would: Enter(), only_if: Not(Is(This, [Designated(Embalmed)])), does: [First([
+            Choose(from: [Type(Creature)], min: N(0), slot: "it"),
+            Change([CopyOf(of: Slot("it"))]),
+        ])]),
+        Replace(would: Enter(), only_if: Is(This, [Designated(Embalmed)]), does: [First([
+            Choose(from: [Type(Creature)], min: N(0), slot: "it"),
+            Change([CopyOf(of: Slot("it"), except: [
+                NoManaCost, Is([Colors(colors: [White]), Subtypes(types: ["Zombie"], keep: true)]),
+            ])]),
+        ])]),
+        Named(word: Embalm, cost: [Mana("{3}{U}{U}")]),
+    ]),
+    (name: "Proven Combatant", mana_cost: "{U}", types: [Creature], subtypes: ["Human", "Warrior"],
+     power: 1, toughness: 1, abilities: [
+        Named(word: Eternalize, cost: [Mana("{4}{U}{U}")]),
+    ]),
+    (name: "Sunscourge Champion", mana_cost: "{2}{W}", types: [Creature],
+     subtypes: ["Human", "Wizard"], power: 2, toughness: 3, abilities: [
+        Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [
+            GainLife(who: You, amount: Power(This)),
+        ])),
+        Named(word: Eternalize, cost: [
+            Mana("{2}{W}{W}"), Discard(what: [In(Hand), OwnedBy(You)]),
+        ]),
+    ]),
+
+    // ---- Casting from a graveyard, or with a creature ----
+    (name: "Channeled Dragonfire", mana_cost: "{R}", types: [Sorcery], abilities: [
+        Spell(targets: [(what: [AnyTarget])], effects: [Damage(to: Target(0), amount: N(2))]),
+        Named(word: Harmonize, cost: [Mana("{5}{R}{R}")]),
+    ]),
+    (name: "Unending Whisper", mana_cost: "{U}", types: [Sorcery], abilities: [
+        Spell(effects: [Draw(who: You)]),
+        Named(word: Harmonize, cost: [Mana("{5}{U}")]),
+    ]),
+    (name: "Spider-Islanders", mana_cost: "{3}{R}", types: [Creature],
+     subtypes: ["Spider", "Horror", "Citizen"], power: 4, toughness: 3, abilities: [
+        Named(word: Mayhem, cost: [Mana("{1}{R}")]),
+    ]),
+    (name: "Sadistic Slash", mana_cost: "{3}{B}", types: [Instant], abilities: [
+        Spell(targets: [(what: [Type(Creature)])], effects: [
+            Lasting(what: Target(0), does: [Boost(power: N(-5), toughness: N(-5))]),
+        ]),
+        Named(word: Mayhem, cost: [Mana("{1}{B}")]),
+    ]),
+    (name: "Oscorp Industries", types: [Land], abilities: [
+        Replace(would: Enter(), does: [Tapped]),
+        Triggered(when: Moves(what: [This], from: Graveyard, to: Battlefield), body: (effects: [
+            LoseLife(who: You, amount: N(2)),
+        ])),
+        Activated(cost: [Tap], body: (effects: [
+            AddManaOf(choices: These([Blue, Black, Red])),
+        ])),
+        Keyword(MayhemFree),
+    ]),
+    (name: "Spider-Man, Web-Slinger", mana_cost: "{2}{W}", supertypes: [Legendary],
+     types: [Creature], subtypes: ["Spider", "Human", "Hero"], power: 3, toughness: 3, abilities: [
+        Named(word: WebSlinging, cost: [Mana("{W}")]),
+    ]),
+    (name: "Spiders-Man, Heroic Horde", mana_cost: "{1}{G}", supertypes: [Legendary],
+     types: [Creature], subtypes: ["Spider", "Hero"], power: 2, toughness: 3, abilities: [
+        Named(word: WebSlinging, cost: [Mana("{4}{G}{G}")]),
+        Triggered(
+            when: Moves(what: [This], to: Battlefield), only_if: Paid("WebSlinging"),
+            body: (effects: [
+                GainLife(who: You, amount: N(3)),
+                Create(count: N(2), token: New(
+                    colors: [Green], types: [Creature], subtypes: ["Spider"],
+                    power: N(2), toughness: N(1), abilities: [Keyword(Reach)],
+                )),
+            ]),
+        ),
+    ]),
+]

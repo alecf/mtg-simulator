@@ -108,7 +108,7 @@ impl Rule<'_> {
 impl Game {
     /// "Defending player" for what this scope is about. [CR 508.5]
     pub(crate) fn defender_of(&self, s: &Scope) -> Option<PlayerId> {
-        let of = |o: &ObjId| self.turn.defenders.iter().rev().find(|(x, _)| x == o).map(|x| x.1);
+        let of = |o: &ObjId| self.turn.defenders.iter().rev().find(|x| x.0 == *o).map(|x| x.1);
         s.defender.or_else(|| s.cause.objects.iter().chain([&s.source]).find_map(of))
     }
 

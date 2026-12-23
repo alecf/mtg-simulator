@@ -662,8 +662,8 @@ pub struct Turn {
     /// The attacks declared this turn. [CR 508.6, 608.2i]
     pub(crate) attacked: Vec<Attacked>,
     /// Who is, or last was, the defending player for creatures that attack or attacked
-    /// this turn. [CR 508.5]
-    pub(crate) defenders: Vec<(ObjId, PlayerId)>,
+    /// this turn, and what they attack. [CR 508.5, 702.49c]
+    pub(crate) defenders: Vec<(ObjId, PlayerId, Entity)>,
     /// Whether any creature has attacked in this combat phase. [CR 508.8]
     pub(crate) fought: bool,
     /// Between the two combat damage steps of a phase: the creatures that had first or
@@ -671,6 +671,8 @@ pub struct Turn {
     pub(crate) struck: Option<Vec<ObjId>>,
     /// The spells cast this turn, in order, and by whom.
     pub(crate) cast: Vec<(PlayerId, ObjId)>,
+    /// The cards discarded this turn, as what they became.
+    pub(crate) discarded: Vec<ObjId>,
     /// How many permanents have been put into a graveyard this turn.
     pub(crate) buried: u32,
     /// The sources that dealt combat damage to players this turn, as they were then, and who

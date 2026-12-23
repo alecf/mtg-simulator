@@ -120,11 +120,13 @@ hash = "5f2f2f85ac40"
 status = "implemented"
 note = "Casting is not offered when only the unpayable cost is available, since it would always be reversed."
 code = [
+  "crates/engine/src/announce.rs::activation_cost",
   "crates/engine/src/announce.rs::casting_costs",
   "crates/engine/src/announce.rs::concrete",
   "crates/engine/src/card.rs",
 ]
 tests = [
+  "crates/cards/tests/rules/hidden_keywords.rs::varolz",
   "crates/cards/tests/rules/permissions.rs::a_card_without_a_mana_cost",
   "crates/cards/tests/rules/x.rs::paying_another_objects_mana_cost",
 ]

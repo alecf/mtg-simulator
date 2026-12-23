@@ -52,6 +52,9 @@ note = "M6: abilities linked across two objects."
 hash = "95d7ba72681f"
 status = "definitional"
 note = "Introduces the kinds of linked abilities listed in 607.2a and following."
+tests = [
+  "crates/cards/tests/rules/hidden_keywords.rs::spiders_man",
+]
 
 ["607.2a"]
 hash = "f4fc1e08b7c4"

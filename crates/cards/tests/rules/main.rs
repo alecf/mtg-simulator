@@ -28,6 +28,7 @@ mod entering_keywords;
 mod face_down;
 mod fine_points;
 mod for_a_time;
+mod hidden_keywords;
 mod interactions;
 mod interface;
 mod keeping;

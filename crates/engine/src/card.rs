@@ -270,6 +270,9 @@ pub enum Ability {
     /// [CR 113.6f, 604.6]
     MayCastFrom {
         zones: Vec<Zone>,
+        /// "You may play this card": it can be a land. [CR 701.18b]
+        #[serde(default, skip_serializing_if = "is_false")]
+        play: bool,
         #[serde(default)]
         only_if: Option<Condition>,
         /// "By paying [cost] rather than its mana cost": only this way. [CR 118.9, 118.9a]
@@ -684,6 +687,8 @@ pub enum Except {
     Is(Vec<Modify>),
     /// "It has this ability": the one that is resolving. [CR 707.9a]
     ThisAbility,
+    /// "It has no mana cost". [CR 707.9b]
+    NoManaCost,
     /// "It doesn't copy that creature's color", but keeps its own. [CR 707.9c]
     KeepsColor,
     /// "It enters with [count] additional [kind] counters on it." Only for something that
@@ -1501,6 +1506,10 @@ pub enum Cost {
     /// "Put a card exiled with this into its owner's graveyard".
     PutInGraveyard(Pick),
     TapUntapped(Pick),
+    /// "Return [what] to its owner's hand".
+    Return(Pick),
+    /// "Reveal this card from your hand". [CR 701.20a]
+    Reveal(Pick),
     /// "Behold a [quality]": choose a permanent they control or reveal a card from their hand.
     /// [CR 701.4a]
     /// It is only asked whether it was paid, not what the card or permanent is later.
@@ -1525,6 +1534,8 @@ impl Cost {
             | Cost::Exile(p)
             | Cost::PutInGraveyard(p)
             | Cost::TapUntapped(p)
+            | Cost::Return(p)
+            | Cost::Reveal(p)
             | Cost::Behold(p) => Some(p),
             _ => None,
         }
@@ -1536,6 +1547,8 @@ impl Cost {
             | Cost::Exile(p)
             | Cost::PutInGraveyard(p)
             | Cost::TapUntapped(p)
+            | Cost::Return(p)
+            | Cost::Reveal(p)
             | Cost::Behold(p) => Some(p),
             _ => None,
         }
@@ -1598,6 +1611,9 @@ pub struct Pick {
     /// spell costs can depend on it: it is `PaidWith(slot)`. [CR 702.48b, 702.119c]
     #[serde(default, skip_serializing_if = "is_false")]
     pub early: bool,
+    /// "Up to" that many.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub optional: bool,
 }
 
 impl Pick {
@@ -1607,7 +1623,15 @@ impl Pick {
     }
     /// One, no matter which.
     pub fn any() -> Self {
-        Pick { what: vec![], count: value_one(), total: None, act: None, slot: None, early: false }
+        Pick {
+            what: vec![],
+            count: value_one(),
+            total: None,
+            act: None,
+            slot: None,
+            early: false,
+            optional: false,
+        }
     }
 }
 
@@ -2462,6 +2486,8 @@ pub enum Ref {
     /// The other party to the trigger event: what was dealt damage, or the spell
     /// or ability doing the targeting.
     TriggeringOther,
+    /// What this attacks, or attacked last this turn. [CR 702.49c]
+    WhomAttacked(Box<Ref>),
     /// What gave its source this ability: "enchanted creature has "... [this Aura]"".
     /// [CR 201.5a]
     Giver,
@@ -2718,6 +2744,8 @@ pub enum Filter {
     /// It came under its controller's control since the beginning of their last upkeep, asked in
     /// their upkeep. [CR 702.30a]
     NewSinceUpkeep,
+    /// A card that its owner discarded this turn. [CR 702.187b]
+    DiscardedNow,
     /// Only in `keywords.ron`: the filters that a card gives.
     Given,
     /// Only in `keywords.ron`: what the card says the ability doesn't remove. [CR 702.16n]

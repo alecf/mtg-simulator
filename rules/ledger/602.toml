@@ -198,6 +198,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/abilities.rs::only_as_a_sorcery",
+  "crates/cards/tests/rules/hidden_keywords.rs::unearthing_nothing",
   "crates/cards/tests/rules/tokens.rs::mutagen",
 ]
 

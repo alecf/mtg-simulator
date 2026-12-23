@@ -142,6 +142,11 @@ the `name` that the card gives if it has several ("kicker {1}{B} and/or {G}").
 | "Emerge {5}{U}", "Emerge from artifact", "Goblin offering" | `Named(word: Emerge, ..)`, `Named(word: EmergeFrom, what: [Type(Artifact)], ..)`, `Named(word: Offering, what: [Subtype("Goblin")])` |
 | "If its prowl cost was paid" | `Paid("Prowl")` |
 | "Madness {R}" | `Named(word: Madness, cost: [Mana("{R}")])`; whether it was cast for that is `Paid("Madness")` |
+| "Ninjutsu {1}{U}", "Transmute {1}{U}{U}", "Unearth {B}", "Embalm {W}" | `Named(word: Ninjutsu, cost: [Mana("{1}{U}")])`, and so on; "Eternalize—{2}{W}{W}, Discard a card" has both in `cost` |
+| "Dredge 3", "Reinforce X—{X}{W}{W}" | `Named(word: Dredge, n: N(3))`, `Named(word: Reinforce, n: X, cost: [Mana("{X}{W}{W}")])` |
+| "Forecast — {2}{U}, Reveal this card from your hand: Each player draws a card" | `Named(word: Forecast, ability: Activated(cost: [Mana("{2}{U}")], body: (..)))`: the keyword adds the rest |
+| "Harmonize {5}{U}", "Mayhem {1}{R}", "Web-slinging {W}" | `Named(word: Harmonize, cost: [..])`, `Mayhem`, `WebSlinging`; "mayhem" without a cost is `Keyword(MayhemFree)`; `Paid("WebSlinging")` |
+| "If it was embalmed" | `Is(This, [Designated(Embalmed)])` |
 
 A permanent that is chosen with the cost and changes what the rest costs is
 `Sacrifice(what: [..], early: true, slot: "it")`, and `PaidWith("it")` from then on. A card with

@@ -254,6 +254,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/corners.rs::a_known_card_below_the_top",
+  "crates/cards/tests/rules/hidden_keywords.rs::mayhem_at_another_time",
   "crates/cards/tests/rules/libraries.rs::lands_from_the_graveyard",
   "crates/cards/tests/rules/limits.rs::a_free_spell_forbidden",
   "crates/cards/tests/rules/limits.rs::one_spell_each_turn",

@@ -14,6 +14,7 @@ tests = [
   "crates/cards/tests/rules/fine_points.rs::entering_with_counters_and_so_tapped",
   "crates/cards/tests/rules/fine_points.rs::who_chooses_among_replacement_effects",
   "crates/cards/tests/rules/fine_points.rs::who_chooses_first_among_replacement_effects",
+  "crates/cards/tests/rules/hidden_keywords.rs::dredging_twice",
   "crates/cards/tests/rules/interactions.rs::each_player_chooses",
   "crates/cards/tests/rules/interactions.rs::the_controller_chooses",
   "crates/cards/tests/rules/making.rs::alms_collector",
