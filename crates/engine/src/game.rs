@@ -125,6 +125,7 @@ impl GameBuilder {
                     turn_began: if self.position.is_some() { began } else { 0 },
                     drew_from_empty: false,
                     drawn: 0,
+                    discarded: false,
                     lost: None,
                 })
                 .collect(),
@@ -138,6 +139,7 @@ impl GameBuilder {
             exile: vec![],
             command: vec![],
             turn: Turn {
+                ignored: vec![],
                 number: 0,
                 active: PlayerId(0),
                 starting: PlayerId(0),

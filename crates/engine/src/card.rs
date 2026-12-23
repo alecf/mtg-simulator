@@ -70,6 +70,20 @@ pub enum Ability {
         what: Cant,
         #[serde(default)]
         only_if: Option<Condition>,
+        /// "Any player may pay [cost] for that player to ignore this effect until end
+        /// of turn." [CR 116.2d]
+        #[serde(default)]
+        unless_paid: Option<Vec<Cost>>,
+    },
+    /// "You may play an additional land on each of your turns." [CR 305.2]
+    MoreLands(u32),
+    /// "You may spend mana as though it were mana of any color to [of]", or of any type
+    /// unless `colors_only`. For anything if `of` is absent. [CR 609.4b]
+    AnyMana {
+        #[serde(default)]
+        of: Option<Affected>,
+        #[serde(default)]
+        colors_only: bool,
     },
     /// "You may play lands from your graveyard", "You may cast creature spells from the
     /// top of your library": cards like this from this zone of yours. From a library,
@@ -169,6 +183,8 @@ pub enum Cant {
     WinGame(Ref),
     /// Spells or abilities like this can't be countered.
     BeCountered(Vec<Filter>),
+    /// "[They] can't search libraries."
+    Search(Ref),
 }
 
 /// "You may cast [of] as though it had flash [if only_if / if you pay {2} more]."
@@ -919,6 +935,8 @@ pub enum Value {
     Targets,
     /// How many colors it is, added up. [CR 105.2]
     ColorCount(Ref),
+    /// How many different colors there are among them.
+    ColorsAmong(Ref),
     /// How much of this mana was spent to cast this. [CR 601.2h]
     ManaSpent(ManaType),
     /// The amount of the trigger event: damage dealt, life gained.
@@ -957,6 +975,8 @@ pub enum Condition {
     Paid(Slot),
     /// It is this player's turn.
     TurnOf(Ref),
+    /// They have discarded a card this turn.
+    Discarded(Ref),
     /// It is this step.
     During(Step),
     Not(Box<Condition>),
@@ -1000,6 +1020,8 @@ pub enum Filter {
     ManaValue(Cmp, Value),
     /// A spell that this much mana was spent to cast.
     ManaSpent(Cmp, i32),
+    /// "Named [name]".
+    Named(Arc<str>),
     /// With the same name as this. [CR 201.2]
     NameOf(Ref),
     /// "With {X} in its mana cost".
@@ -1011,6 +1033,8 @@ pub enum Filter {
     TargetCount(Cmp, i32),
     /// Something on the stack that targets one of these. [CR 115.9b]
     Targets(Vec<Filter>),
+    /// Targets only one object or player, which is this. [CR 115.9c]
+    TargetsOnly(Vec<Filter>),
     /// The source itself.
     This,
     /// "Another": anything but the source.
@@ -1054,7 +1078,8 @@ impl Value {
             | Value::Counters(_, r)
             | Value::XOf(r)
             | Value::Unspent(_, r)
-            | Value::ColorCount(r) => r.about_targets(),
+            | Value::ColorCount(r)
+            | Value::ColorsAmong(r) => r.about_targets(),
             Value::Sum(v) => v.iter().any(Value::about_targets),
             Value::Times(_, v) | Value::Half { of: v, .. } => v.about_targets(),
             _ => false,
@@ -1070,7 +1095,9 @@ impl Filter {
             }
             Filter::Power(_, v) | Filter::ManaValue(_, v) => v.about_targets(),
             Filter::Not(f) => f.about_targets(),
-            Filter::OneOf(v) | Filter::Targets(v) => v.iter().any(Filter::about_targets),
+            Filter::OneOf(v) | Filter::Targets(v) | Filter::TargetsOnly(v) => {
+                v.iter().any(Filter::about_targets)
+            }
             _ => false,
         }
     }

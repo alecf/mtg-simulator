@@ -98,6 +98,61 @@
         ),
     ]),
 
+    (name: "Path to Exile", mana_cost: "{W}", types: [Instant], abilities: [
+        Spell(targets: [(what: [Type(Creature)])], effects: [
+            Move(what: Target(0), to: Exile),
+            Search(
+                who: Controller(Target(0)),
+                optional: "searched",
+                what: [Type(Land), Supertype(Basic)],
+                slot: "it",
+            ),
+            Move(what: Slot("it"), to: Battlefield, tapped: true, under: Owner),
+            Shuffle(who: Slot("searched")),
+        ]),
+    ]),
+    (name: "Asmoranomardicadaistinaculdacar", color_indicator: [Black, Red], supertypes: [Legendary], types: [Creature],
+     subtypes: ["Human", "Wizard"], power: 3, toughness: 3, abilities: [
+        AlternativeCost(cost: [Mana("{B/R}")], only_if: Discarded(You)),
+        Triggered(
+            when: Moves(what: [This], to: Battlefield),
+            body: (effects: [
+                Search(
+                    optional: "searched",
+                    what: [Named("The Underworld Cookbook")],
+                    reveal: true,
+                    slot: "it",
+                ),
+                Move(what: Slot("it"), to: Hand),
+                Shuffle(who: Slot("searched")),
+            ]),
+        ),
+        Activated(
+            cost: [Sacrifice(what: [Subtype("Food")], count: N(2))],
+            body: (
+                targets: [(what: [Type(Creature)])],
+                effects: [Damage(source: Target(0), to: Target(0), amount: N(6))],
+            ),
+        ),
+    ]),
+    (name: "The Underworld Cookbook", mana_cost: "{1}", types: [Artifact], subtypes: ["Book"], abilities: [
+        Activated(
+            cost: [Tap, Discard(what: [])],
+            body: (effects: [Create(token: Named(Food))]),
+        ),
+        Activated(
+            cost: [Mana("{4}"), Tap, Sacrifice(what: [This])],
+            body: (
+                targets: [(what: [In(Graveyard), OwnedBy(You), Type(Creature)])],
+                effects: [Move(what: Target(0), to: Hand)],
+            ),
+        ),
+    ]),
+    (name: "Leonin Arbiter", mana_cost: "{1}{W}", types: [Creature], subtypes: ["Cat", "Cleric"],
+     power: 2, toughness: 2, abilities: [
+        Cant(what: Search(Players), unless_paid: [Mana("{2}")]),
+    ]),
+
     // ---- Shuffling ----
     (name: "Loaming Shaman", mana_cost: "{2}{G}", types: [Creature],
      subtypes: ["Centaur", "Shaman"], power: 3, toughness: 2, abilities: [
@@ -175,6 +230,14 @@
         Shows(what: Top()),
         MayPlayFrom(from: Library, what: []),
     ]),
+
+    (name: "Vizier of the Menagerie", mana_cost: "{3}{G}", types: [Creature],
+     subtypes: ["Snake", "Cleric"], power: 3, toughness: 4, abilities: [
+        Shows(what: Top(), to: You),
+        MayPlayFrom(from: Library, what: [Type(Creature)]),
+        AnyMana(of: Spells(what: [Type(Creature)])),
+    ]),
+    (name: "Exploration", mana_cost: "{G}", types: [Enchantment], abilities: [MoreLands(1)]),
 
     // ---- Before the game begins ----
     (name: "Leyline of Anticipation", mana_cost: "{2}{U}{U}", types: [Enchantment], abilities: [

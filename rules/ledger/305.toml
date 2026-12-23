@@ -17,15 +17,24 @@ tests = [
 hash = "aec2bb6d8dee"
 status = "todo"
 code = [
+  "crates/engine/src/card.rs",
   "crates/engine/src/frame.rs::actions",
+  "crates/engine/src/limits.rs::land_limit",
 ]
 tests = [
+  "crates/cards/tests/rules/permissions.rs::more_than_one_land",
   "crates/cards/tests/rules/turns.rs::one_land_per_turn",
 ]
 
 ["305.2a"]
 hash = "2db5e1909338"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/limits.rs::land_limit",
+]
+tests = [
+  "crates/cards/tests/rules/permissions.rs::more_than_one_land",
+]
 
 ["305.2b"]
 hash = "d1130b9aeb0a"

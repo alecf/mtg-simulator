@@ -218,6 +218,29 @@
             effects: [Copy(what: Target(0), new_targets: true)],
         ),
     ]),
+    (name: "Rebound", mana_cost: "{1}{U}", types: [Instant], abilities: [
+        Spell(
+            targets: [(what: [In(Stack), Spell, TargetsOnly([Player])])],
+            effects: [ChangeTargets(what: Target(0), how: All, to: Players)],
+        ),
+    ]),
+    (name: "Turn Aside", mana_cost: "{U}", types: [Instant], abilities: [
+        Spell(
+            targets: [(what: [In(Stack), Spell, Targets([In(Battlefield), ControlledBy(You)])])],
+            effects: [Counter(Target(0))],
+        ),
+    ]),
+    (name: "Reflective Golem", mana_cost: "{3}", types: [Artifact, Creature], subtypes: ["Golem"],
+     power: 2, toughness: 3, abilities: [
+        Triggered(
+            when: Casts(who: You, what: [
+                OneOf([Type(Instant), Type(Sorcery)]), TargetsOnly([This]),
+            ]),
+            body: (effects: [
+                MayPay(cost: [Mana("{2}")], then: [Copy(what: Triggering, new_targets: true)]),
+            ]),
+        ),
+    ]),
     (name: "Redirect", mana_cost: "{U}{U}", types: [Instant], abilities: [
         Spell(
             targets: [(what: [In(Stack), Spell])],

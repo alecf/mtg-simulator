@@ -244,6 +244,29 @@ const LIBRARIES: &[(usize, &str)] = &[
     (1, "Shock"),
 ];
 
+const PERMISSIONS: &[(usize, &str)] = &[
+    (6, "Forest"),
+    (6, "Plains"),
+    (6, "Island"),
+    (4, "Swamp"),
+    (4, "Mountain"),
+    (2, "Leonin Arbiter"),
+    (3, "Path to Exile"),
+    (2, "Rampant Growth"),
+    (3, "Asmoranomardicadaistinaculdacar"),
+    (3, "The Underworld Cookbook"),
+    (2, "Vizier of the Menagerie"),
+    (2, "Exploration"),
+    (2, "Chromatic Orrery"),
+    (2, "Emiel the Blessed"),
+    (3, "Rebound"),
+    (3, "Turn Aside"),
+    (2, "Reflective Golem"),
+    (3, "Shock"),
+    (2, "Millstone"),
+    (2, "Memnite"),
+];
+
 const LIMITS: &[(usize, &str)] = &[
     (6, "Plains"),
     (8, "Island"),
@@ -352,7 +375,8 @@ fn games_with_unusual_mana_keep_every_promise() {
 #[test]
 fn every_card_with_an_ability_is_played() {
     let db = CardDb::fixtures();
-    let decks = [BLUE_RED, WHITE_BLACK_GREEN, COUNTERS, MANA, COSTS, LIMITS, LIBRARIES];
+    let decks =
+        [BLUE_RED, WHITE_BLACK_GREEN, COUNTERS, MANA, COSTS, LIMITS, LIBRARIES, PERMISSIONS];
     let played = |name: &str| decks.iter().any(|d| d.iter().any(|(_, n)| *n == name));
     let missing: Vec<_> = db
         .iter()
@@ -360,6 +384,11 @@ fn every_card_with_an_ability_is_played() {
         .map(|c| c.name.to_string())
         .collect();
     assert!(missing.is_empty(), "{missing:?}");
+}
+
+#[test]
+fn games_with_permissions_keep_every_promise() {
+    check_many(&matchup(PERMISSIONS, PERMISSIONS), 15, games(60), 15, None).unwrap();
 }
 
 #[test]

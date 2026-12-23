@@ -575,6 +575,9 @@ examples = [
 ["701.23g"]
 hash = "39b70c2fd213"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/permissions.rs::choosing_to_search",
+]
 
 ["701.23h"]
 hash = "222eb67819b5"

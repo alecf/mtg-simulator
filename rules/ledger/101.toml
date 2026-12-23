@@ -19,6 +19,8 @@ code = [
   "crates/engine/src/card.rs",
   "crates/engine/src/limits.rs::cant_happen",
   "crates/engine/src/limits.rs::cants",
+  "crates/engine/src/limits.rs::searchable",
+  "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [
   "crates/cards/tests/rules/limits.rs::a_life_total_that_cant_change",
@@ -27,6 +29,7 @@ tests = [
   "crates/cards/tests/rules/limits.rs::abilities_that_cant_be_activated",
   "crates/cards/tests/rules/limits.rs::one_card_each_turn",
   "crates/cards/tests/rules/limits.rs::one_spell_each_turn",
+  "crates/cards/tests/rules/permissions.rs::paying_to_ignore_an_effect",
 ]
 examples = [
   { hash = "22df2d0ec4ae", tests = [] },
@@ -45,6 +48,8 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/limits.rs::a_life_total_that_cant_change",
+  "crates/cards/tests/rules/permissions.rs::choosing_to_search",
+  "crates/cards/tests/rules/permissions.rs::paying_to_ignore_an_effect",
   "crates/cards/tests/rules/spells.rs::discarding",
   "crates/cards/tests/rules/spells.rs::each_player_sacrifices",
 ]

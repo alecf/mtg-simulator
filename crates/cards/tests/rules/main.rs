@@ -11,6 +11,7 @@ mod keywords;
 mod libraries;
 mod limits;
 mod mana;
+mod permissions;
 mod planeswalkers;
 mod setup;
 mod spells;

@@ -217,6 +217,7 @@ tests = [
   "crates/cards/tests/rules/limits.rs::a_free_spell_forbidden",
   "crates/cards/tests/rules/limits.rs::one_spell_each_turn",
   "crates/cards/tests/rules/limits.rs::only_at_some_time",
+  "crates/cards/tests/rules/permissions.rs::a_card_without_a_mana_cost",
 ]
 
 ["601.3a"]

@@ -245,7 +245,7 @@ impl Game {
     pub(crate) fn could_cast_free(&self, p: PlayerId, card: ObjId) -> bool {
         let scope = Scope::new(card, p).paying(Paying::Cast);
         !self.chars(card).is(CardType::Land)
-            && self.may_begin(&scope, &self.cants())
+            && self.may_begin(&scope, &self.cants_for(p))
             && self.has_targets_to_cast(card, &scope)
             && self.could_pay(p, &self.additional_costs(card), &scope)
     }
@@ -879,6 +879,7 @@ impl Game {
                 }
                 cheapest(&mut f.mana, std::mem::take(left));
                 pad(&mut f.mana, f.least);
+                self.loosen(&mut f.mana, &f.scope);
                 f.stage = PayStage::Window;
                 self.frames.push(Frame::Pay(f));
             }

@@ -21,6 +21,9 @@ examples = [
 ["609.4"]
 hash = "7ec931ce8d60"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/permissions.rs::mana_of_any_color",
+]
 
 ["609.4a"]
 hash = "660c27836920"
@@ -31,7 +34,16 @@ examples = [
 
 ["609.4b"]
 hash = "38a7e8738a98"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs",
+  "crates/engine/src/total.rs::loosen",
+]
+tests = [
+  "crates/cards/tests/rules/permissions.rs::mana_of_any_color",
+  "crates/cards/tests/rules/permissions.rs::mana_of_any_color_is_not_colorless",
+  "crates/cards/tests/rules/permissions.rs::mana_of_any_type_for_creature_spells",
+]
 
 ["609.5"]
 hash = "60ebd70747fb"

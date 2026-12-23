@@ -49,6 +49,8 @@ enum Doing {
     Searching(Search),
     /// Store the new objects of the batch just committed.
     Store(Option<Slot>),
+    /// A special action is being paid for, which does this. [CR 116.1]
+    Special(Box<Event>),
     /// A payment was made or not.
     Paying {
         then: Effects,
@@ -90,6 +92,10 @@ impl Run {
         let parts = vec![Part { body, targets: vec![], divided: vec![] }];
         let doing = Doing::Nothing;
         Run { obj: None, tapped: false, serial: None, scope, parts, blocks: vec![], doing }
+    }
+    pub fn special(scope: Scope, does: Event) -> Self {
+        let doing = Doing::Special(Box::new(does));
+        Run { doing, parts: vec![], ..Self::unstacked(scope, Arc::default()) }
     }
     /// [CR 106.12]
     pub fn activated(self, serial: u64, tapped: bool) -> Self {
@@ -195,6 +201,12 @@ impl Game {
                     None => or_else,
                 };
                 f.blocks.push((block, 0));
+            }
+            Doing::Special(does) => {
+                let paid = self.paid.take().is_some();
+                return if paid {
+                    self.propose(vec![*does])
+                };
             }
             other => f.doing = other,
         }
@@ -521,7 +533,7 @@ impl Game {
             }
             // Everyone who does it looks first, then they choose in turn.
             // [CR 701.23a, 701.23i, 101.4]
-            Effect::Search { who, of, optional, .. } => {
+            Effect::Search { who, of, optional, zones, .. } => {
                 let mut now = match std::mem::replace(&mut f.doing, Doing::Nothing) {
                     Doing::Searching(now) => now,
                     _ => {
@@ -534,6 +546,14 @@ impl Game {
                     None => now.left.first().copied(),
                 };
                 match (now.stage, now.left.first().copied(), whose) {
+                    // Nor can they choose to. [CR 101.2, 101.3]
+                    // [CR 118.12b]
+                    (SearchStage::Who, Some(p), Some(_))
+                        if self.searchable(p, zones).is_empty() =>
+                    {
+                        now.left.remove(0);
+                        self.frames.push(again(f, Doing::Searching(now)));
+                    }
                     (SearchStage::Who, Some(p), Some(_)) => {
                         let yes = match (optional, self.take_yes()) {
                             (None, _) => true,
@@ -932,7 +952,7 @@ impl Game {
         let of = of.as_ref().map(|r| self.ref_players(r, s).first().copied());
         let one = |player: &PlayerId| {
             let whose = of.unwrap_or(Some(*player))?;
-            Some(Event::Search { player: *player, whose, zones: zones.clone() })
+            Some(Event::Search { player: *player, whose, zones: self.searchable(*player, zones) })
         };
         who.iter().filter_map(one).collect()
     }
@@ -943,13 +963,14 @@ impl Game {
     fn look(&mut self, p: PlayerId, whose: PlayerId, effect: &Effect, now: Search, run: Frame) {
         let Frame::Run(mut run) = run else { unreachable!() };
         let mut cards = vec![];
-        if matches!(effect, Effect::Search { zones, .. } if zones.contains(&Zone::Library))
+        if matches!(effect, Effect::Search { zones, .. }
+            if self.searchable(p, zones).contains(&Zone::Library))
             && p == whose
         {
             let able = |c: &ObjId| self.chars(*c).abilities.contains(&Ability::CastWhileSearching);
             cards.extend(self.player(p).library.iter().copied().filter(able));
             if !cards.is_empty() {
-                let (means, cants) = (self.means(p), self.cants());
+                let (means, cants) = (self.means(p), self.cants_for(p));
                 cards.retain(|c| self.could_cast(p, *c, true, &means, &cants));
             }
         }
@@ -987,6 +1008,7 @@ impl Game {
         s: &Scope,
     ) -> Option<Vec<ObjId>> {
         let Effect::Search { zones, what, max, .. } = effect else { return Some(vec![]) };
+        let zones = self.searchable(p, zones);
         let all = zones.iter().flat_map(|z| self.zone(*z, whose)).copied();
         let fits = |o: &ObjId| {
             let o = self.obj(*o);
@@ -1249,6 +1271,7 @@ impl Game {
         let t = new.len();
         let (spec, old) = (&part.body.targets[t], &r.old[p]);
         let mut from = self.legal_targets(spec, &r.scope_with(new.to_vec()), r.not);
+        from.retain(|c| r.to.as_ref().is_none_or(|to| to.contains(c)));
         match r.how {
             Change::All => from.retain(|c| !old[t].contains(c)),
             // An unchanged target may already be illegal, but not become so.

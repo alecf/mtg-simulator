@@ -374,6 +374,8 @@ pub struct Player {
     pub graveyard: Vec<ObjId>,
     pub mana: Vec<Mana>,
     pub lands_played: u32,
+    /// Whether they discarded a card this turn.
+    pub(crate) discarded: bool,
     /// Cards drawn this turn.
     pub(crate) drawn: u32,
     pub mulligans: u32,
@@ -435,6 +437,8 @@ pub struct Turn {
     pub attackers: Vec<Attacker>,
     /// The spells cast this turn, in order, and by whom.
     pub(crate) cast: Vec<(PlayerId, ObjId)>,
+    /// Effects of static abilities that players ignore this turn. [CR 116.2d]
+    pub(crate) ignored: Vec<(PlayerId, ObjId, usize)>,
 }
 
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]

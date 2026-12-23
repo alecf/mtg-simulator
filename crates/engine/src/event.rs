@@ -55,6 +55,12 @@ pub enum Event {
         cards: Vec<ObjId>,
         to: PlayerSet,
     },
+    /// Ignore the effect of a static ability this turn. [CR 116.2d]
+    Ignore {
+        player: PlayerId,
+        obj: ObjId,
+        ability: usize,
+    },
     /// Look through zones of `whose`. [CR 701.23a]
     Search {
         player: PlayerId,
@@ -374,12 +380,14 @@ impl Game {
                 }
                 self.turn.number += 1;
                 self.turn.cast.clear();
+                self.turn.ignored.clear();
                 self.turn.active = *player;
                 let p = &mut self.players[player.index()];
                 p.turn_began = now;
                 for p in &mut self.players {
                     p.lands_played = 0;
                     p.drawn = 0;
+                    p.discarded = false;
                 }
             }
             Event::StepBegins { step } => self.turn.step = *step,
@@ -391,6 +399,9 @@ impl Game {
                 self.show(&all.collect::<Vec<_>>(), PlayerSet::one(*player));
             }
             Event::Draw { player } => self.players[player.index()].drawn += 1,
+            Event::Ignore { player, obj, ability } => {
+                self.turn.ignored.push((*player, *obj, *ability));
+            }
             Event::Damage { .. } | Event::Destroy { .. } | Event::Counter { .. } => {}
             Event::PutCounters { on, kind, count, had, .. } => {
                 let n = self.counters_mut(*on).entry(kind.clone()).or_default();
@@ -612,6 +623,9 @@ impl Game {
             list.insert(0, new);
         } else {
             list.push(new);
+        }
+        if cause == MoveCause::Discard {
+            self.players[owner.index()].discarded = true;
         }
         if cause == MoveCause::PlayLand
             && let Some(p) = controller

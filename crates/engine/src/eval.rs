@@ -198,6 +198,12 @@ impl Game {
             Value::Power(r) => objects(r, &|o| self.chars(o).power.unwrap_or(0)),
             Value::Toughness(r) => objects(r, &|o| self.chars(o).toughness.unwrap_or(0)),
             Value::ManaValue(r) => objects(r, &|o| self.mana_value(o)),
+            Value::ColorsAmong(r) => {
+                let all = self.refs(r, s).into_iter().filter_map(Entity::object);
+                let mut colors = crate::types::ColorSet::EMPTY;
+                colors.extend(all.flat_map(|o| self.chars(o).colors.iter()));
+                colors.len() as i32
+            }
             Value::ColorCount(r) => objects(r, &|o| self.chars(o).colors.len() as i32),
             Value::Life(r) => players(r, &|p| p.life),
             Value::HandSize(r) => players(r, &|p| p.hand.len() as i32),
@@ -368,6 +374,9 @@ impl Game {
                 let v = self.refs(r, s);
                 !v.is_empty() && v.iter().all(|e| self.has_qualities(*e, f, s))
             }
+            Condition::Discarded(r) => {
+                self.ref_players(r, s).into_iter().any(|p| self.player(p).discarded)
+            }
             Condition::Paid(name) => self.paid_costs(s, |a| a.paid.get(name).copied()) > 0,
             Condition::TurnOf(r) => self.ref_players(r, s).contains(&self.turn.active),
             Condition::During(step) => self.turn.step == *step,
@@ -479,6 +488,7 @@ impl Game {
             Filter::Colorless => c.colors.is_empty(),
             Filter::Multicolored => c.colors.len() > 1,
             // An object without a name shares it with nothing. [CR 201.2a]
+            Filter::Named(name) => c.name == *name,
             Filter::NameOf(r) => {
                 let names = self.refs(r, s).into_iter().filter_map(Entity::object);
                 !c.name.is_empty() && names.into_iter().any(|o| self.chars(o).name == c.name)
@@ -511,6 +521,15 @@ impl Game {
                 let there = |e: &Entity| e.object().is_none_or(|o| self.present(o).is_some());
                 o.zone == Zone::Stack
                     && targets_of(o).any(|t| there(&t) && self.has_qualities(t, f, s))
+            }
+            // [CR 115.9c]
+            Filter::TargetsOnly(f) => {
+                let mut all: Vec<_> = targets_of(o).collect();
+                all.sort();
+                all.dedup();
+                let there = |e: Entity| e.object().is_none_or(|o| self.present(o).is_some());
+                o.zone == Zone::Stack
+                    && matches!(all[..], [t] if there(t) && self.has_qualities(t, f, s))
             }
             Filter::This => id == s.source,
             Filter::Other => id != s.source,

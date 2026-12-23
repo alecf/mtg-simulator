@@ -90,6 +90,14 @@ class ChooseMode:
 
 
 @dataclass(frozen=True, slots=True)
+class IgnoreEffect:
+    """Pay to ignore the effect of this static ability this turn."""
+
+    source: int
+    ability: int
+
+
+@dataclass(frozen=True, slots=True)
 class UseOpeningHand:
     """Take the action that this ability of a card in the opening hand allows."""
 
@@ -209,6 +217,7 @@ Choice = (
     | Spend
     | ChoosePlayer
     | ChooseMode
+    | IgnoreEffect
     | UseOpeningHand
     | DoneChoosing
     | PayNormalCost
@@ -264,6 +273,8 @@ def _choice(j: Json) -> Choice:
             return CounterOn(o, k)
         case {"PayPart": i}:
             return PayPart(i)
+        case {"Ignore": {"obj": s, "ability": i}}:
+            return IgnoreEffect(s, i)
         case {"OpeningHand": {"obj": s, "ability": i}}:
             return UseOpeningHand(s, i)
         case {"Reduce": {"source": s, "ability": i}}:

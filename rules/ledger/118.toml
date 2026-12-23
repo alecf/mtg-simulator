@@ -107,15 +107,22 @@ tests = [
 
 ["118.6"]
 hash = "5f2f2f85ac40"
-status = "todo"
+status = "implemented"
+note = "Casting is not offered when only the unpayable cost is available, since it would always be reversed."
 code = [
   "crates/engine/src/announce.rs::casting_costs",
   "crates/engine/src/card.rs",
+]
+tests = [
+  "crates/cards/tests/rules/permissions.rs::a_card_without_a_mana_cost",
 ]
 
 ["118.6a"]
 hash = "5c9c79881687"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/permissions.rs::a_card_without_a_mana_cost",
+]
 
 ["118.7"]
 hash = "d5406e0ecd93"
@@ -333,6 +340,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/costs.rs::mana_abilities_during_resolution",
+  "crates/cards/tests/rules/permissions.rs::a_hybrid_symbol_during_resolution",
   "crates/cards/tests/rules/spells.rs::counter_unless_they_pay",
   "crates/cards/tests/rules/triggers.rs::a_reflexive_trigger",
 ]
@@ -355,8 +363,12 @@ tests = [
 
 ["118.12b"]
 hash = "6f1943880ad4"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/resolve.rs::carry_out",
+]
 tests = [
+  "crates/cards/tests/rules/permissions.rs::choosing_to_search",
   "crates/cards/tests/rules/spells.rs::counter_unless_they_pay",
 ]
 
@@ -385,10 +397,13 @@ tests = [
 
 ["118.13b"]
 hash = "132c464770a2"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/announce.rs",
   "crates/engine/src/announce.rs::step_pay",
+]
+tests = [
+  "crates/cards/tests/rules/permissions.rs::a_hybrid_symbol_during_resolution",
 ]
 
 ["118.13c"]
@@ -397,4 +412,11 @@ status = "todo"
 
 ["118.14"]
 hash = "85c09043e230"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/total.rs::loosen",
+]
+tests = [
+  "crates/cards/tests/rules/permissions.rs::mana_of_any_color",
+  "crates/cards/tests/rules/permissions.rs::mana_of_any_type_for_creature_spells",
+]

@@ -106,6 +106,11 @@ pub enum Choice {
     },
     Player(PlayerId),
     Mode(usize),
+    /// Pay to ignore the effect of this static ability this turn. [CR 116.2d]
+    Ignore {
+        obj: ObjId,
+        ability: usize,
+    },
     /// Take the action that this ability of a card in the opening hand allows.
     /// [CR 103.6]
     OpeningHand {

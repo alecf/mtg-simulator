@@ -6,6 +6,7 @@ use crate::{
         Ability, Affected, AsThoughFlash, Cant, Condition, Cost, Effect, Filter, Keyword, Ref,
         Value,
     },
+    decision::Choice,
     eval::{Paying, Scope},
     event::Event,
     state::{Cause, Game, LossReason, ObjKind, PlayerSet, Zone},
@@ -74,7 +75,7 @@ impl Game {
     /// Whether a quality of a spell being cast depends on choices still to be made.
     fn is_open(&self, f: &Filter, spell: ObjId) -> bool {
         match f {
-            Filter::Targets(_) | Filter::TargetCount(..) => true,
+            Filter::Targets(_) | Filter::TargetsOnly(_) | Filter::TargetCount(..) => true,
             Filter::ManaValue(..) => {
                 self.has_qualities(spell.into(), &[Filter::HasX], &Scope::new(spell, PlayerId(0)))
             }
@@ -137,8 +138,35 @@ impl Game {
     pub(crate) fn cants(&self) -> Vec<(Scope, &Cant)> {
         self.working().filter_map(|(o, _, a)| self.cant(o, a)).collect()
     }
+    /// Without those that `p` ignores. [CR 116.2d]
+    pub(crate) fn cants_for(&self, p: PlayerId) -> Vec<(Scope, &Cant)> {
+        let ignored = |o, i| self.turn.ignored.contains(&(p, o, i));
+        let all = self.working().filter(|(o, i, _)| !ignored(*o, *i));
+        all.filter_map(|(o, _, a)| self.cant(o, a)).collect()
+    }
+    /// The effects `p` could pay to ignore. [CR 116.2d]
+    pub(crate) fn ignorable(&self, p: PlayerId) -> Vec<Choice> {
+        let mut out = vec![];
+        for (obj, ability, a) in self.working() {
+            if let Ability::Cant { unless_paid: Some(cost), .. } = a
+                && !self.turn.ignored.contains(&(p, obj, ability))
+                && self.could_pay(p, cost, &Scope::new(obj, p))
+            {
+                out.push(Choice::Ignore { obj, ability });
+            }
+        }
+        out
+    }
+    /// How many lands a player can play in a turn of theirs. [CR 305.2, 305.2a]
+    pub(crate) fn land_limit(&self, p: PlayerId) -> u32 {
+        let more = self.working().map(|(o, _, a)| match a {
+            Ability::MoreLands(n) if self.obj(o).controller == Some(p) => *n,
+            _ => 0,
+        });
+        1 + more.sum::<u32>()
+    }
     fn cant<'a>(&self, o: ObjId, a: &'a Ability) -> Option<(Scope, &'a Cant)> {
-        let Ability::Cant { what, only_if } = a else { return None };
+        let Ability::Cant { what, only_if, .. } = a else { return None };
         let it = self.obj(o);
         let s = Scope::new(o, it.controller.unwrap_or(it.owner));
         only_if.as_ref().is_none_or(|c| self.holds(c, &s)).then_some((s, what))
@@ -173,7 +201,7 @@ impl Game {
     /// Whether some effect stops this for that player.
     fn stops(&self, p: PlayerId, of: impl Fn(&Cant) -> Option<&Ref>) -> bool {
         let of = &of;
-        self.cants()
+        self.cants_for(p)
             .into_iter()
             .any(|(s, c)| of(c).is_some_and(|who| self.ref_players(who, &s).contains(&p)))
     }
@@ -189,6 +217,11 @@ impl Game {
     fn cant_win(&self, p: PlayerId) -> bool {
         self.stops(p, |c| if let Cant::WinGame(who) = c { Some(who) } else { None })
     }
+    /// Which of these zones a player can search. [CR 101.2]
+    pub(crate) fn searchable(&self, p: PlayerId, zones: &[Zone]) -> Vec<Zone> {
+        let library = !self.stops(p, |c| if let Cant::Search(who) = c { Some(who) } else { None });
+        zones.iter().copied().filter(|z| library || *z != Zone::Library).collect()
+    }
     /// How many cards a player can still draw this turn. [CR 121.2b]
     fn draws_left(&self, p: PlayerId) -> u32 {
         let limit = |(s, c): (Scope, &Cant)| match c {
@@ -197,7 +230,7 @@ impl Game {
             }
             _ => None,
         };
-        let limit = self.cants().into_iter().filter_map(limit).min();
+        let limit = self.cants_for(p).into_iter().filter_map(limit).min();
         limit.map_or(u32::MAX, |n| n.saturating_sub(self.player(p).drawn))
     }
 
@@ -314,7 +347,7 @@ impl Game {
     /// The check once everything but the costs has been announced. [CR 601.2e, 601.6]
     pub(crate) fn is_legal_spell(&self, s: &Scope, t: Timing) -> bool {
         self.may_be_cast_now(s)
-            && !self.is_forbidden(&self.cants(), s, false)
+            && !self.is_forbidden(&self.cants_for(s.you), s, false)
             && (t != Timing::MaybeAsThoughFlash || !self.flash_permissions(s, false).is_empty())
     }
 }

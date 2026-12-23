@@ -42,6 +42,42 @@
             ),
         ])),
     ]),
+    (name: "Chromatic Orrery", mana_cost: "{7}", supertypes: [Legendary], types: [Artifact], abilities: [
+        AnyMana(colors_only: true),
+        Activated(
+            cost: [Tap],
+            body: (effects: [AddMana([Colorless, Colorless, Colorless, Colorless, Colorless])]),
+        ),
+        Activated(
+            cost: [Mana("{5}"), Tap],
+            body: (effects: [Draw(who: You, count: ColorsAmong(All([ControlledBy(You)])))]),
+        ),
+    ]),
+    (name: "Emiel the Blessed", mana_cost: "{2}{W}{W}", supertypes: [Legendary], types: [Creature],
+     subtypes: ["Unicorn"], power: 4, toughness: 4, abilities: [
+        Activated(
+            cost: [Mana("{3}")],
+            body: (
+                targets: [(what: [Other, Type(Creature), ControlledBy(You)])],
+                effects: [
+                    Move(what: Target(0), to: Exile, slot: "it"),
+                    Move(what: Slot("it"), to: Battlefield, under: Owner),
+                ],
+            ),
+        ),
+        Triggered(
+            when: Moves(what: [Other, Type(Creature), ControlledBy(You)], to: Battlefield),
+            body: (effects: [
+                MayPay(cost: [Mana("{G/W}")], then: [
+                    If(
+                        cond: Is(Triggering, [Subtype("Unicorn")]),
+                        then: [PutCounters(kind: "+1/+1", count: N(2), on: Triggering)],
+                        or_else: [PutCounters(kind: "+1/+1", on: Triggering)],
+                    ),
+                ]),
+            ]),
+        ),
+    ]),
     (name: "Pyromancer's Goggles", mana_cost: "{5}", supertypes: [Legendary], types: [Artifact], abilities: [
         Activated(cost: [Tap], body: (effects: [
             AddManaOf(choices: These([Red]), when_spent: (

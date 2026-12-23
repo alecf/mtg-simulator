@@ -509,6 +509,18 @@ impl Game {
                 let m = Move::new(obj, Zone::Battlefield, MoveCause::PlayLand);
                 self.propose(vec![Event::Move(m.controlled(player))]);
             }
+            // The same player has priority afterward. [CR 116.1, 116.2d, 116.3]
+            Choice::Ignore { obj, ability } => {
+                let Ability::Cant { unless_paid: Some(cost), .. } =
+                    &self.chars(obj).abilities[ability]
+                else {
+                    unreachable!("it was offered")
+                };
+                let (cost, scope) = (cost.clone(), Scope::new(obj, player));
+                let event = Event::Ignore { player, obj, ability };
+                self.frames.push(Frame::Run(Box::new(Run::special(scope.clone(), event))));
+                self.pay(player, &cost, scope);
+            }
             Choice::Activate { obj, ability } if announce.is_none() => {
                 self.frames.push(Frame::ManaAbility(ManaAbility::new(
                     player,
@@ -604,14 +616,14 @@ impl Game {
     fn actions(&self, p: PlayerId) -> Vec<Choice> {
         let mut out = vec![Choice::Pass];
         let means = self.means(p);
-        let cants = self.cants();
+        let cants = self.cants_for(p);
         // [CR 117.1a, 302.1, 306.1, 307.1, 702.8a]
         let sorcery_time = self.is_sorcery_time(p);
         for o in self.playable(p) {
             let c = self.chars(o);
             if c.is(CardType::Land) {
                 // [CR 305.1, 305.2, 305.2b, 305.9]
-                if sorcery_time && self.player(p).lands_played < 1 {
+                if sorcery_time && self.player(p).lands_played < self.land_limit(p) {
                     out.push(Choice::PlayLand(o));
                 }
             } else if self.could_cast(p, o, sorcery_time, &means, &cants) {
@@ -619,6 +631,7 @@ impl Game {
             }
         }
         out.extend(self.activations(p, sorcery_time, &means, &cants));
+        out.extend(self.ignorable(p));
         out.extend(means.abilities);
         out
     }

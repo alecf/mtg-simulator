@@ -18,6 +18,9 @@ code = [
   "crates/engine/src/card.rs",
   "crates/engine/src/types.rs::from",
 ]
+tests = [
+  "crates/cards/tests/rules/permissions.rs::a_card_without_a_mana_cost",
+]
 
 ["202.2"]
 hash = "a50a5352fed7"
@@ -87,6 +90,9 @@ examples = [
 ["202.3a"]
 hash = "501d72d5c581"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/permissions.rs::a_card_without_a_mana_cost_for_free",
+]
 
 ["202.3b"]
 hash = "e74110efd09a"

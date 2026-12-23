@@ -5,7 +5,7 @@ use crate::{
     card::{Ability, Adjust, Affected, Condition, Cost, CostChange, Value},
     eval::{Paying, Scope},
     state::Game,
-    types::{ManaCost, ObjId, PlayerId},
+    types::{ManaCost, ManaType, ObjId, PlayerId},
 };
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
@@ -122,13 +122,32 @@ impl Game {
         s: &Scope,
     ) -> (Vec<Need>, Vec<Cost>) {
         if s.paying == Paying::Else {
-            return split_cost(cost, s.x as usize);
+            let (mut mana, others) = split_cost(cost, s.x as usize);
+            self.loosen(&mut mana, s);
+            return (mana, others);
         }
         let more = self.increases(all, s, true);
         let (mut mana, others) = split_cost(&[cost, &more].concat(), s.x as usize);
         cheapest(&mut mana, self.reductions(all, s, true));
         pad(&mut mana, self.least_mana(all, s, true));
+        self.loosen(&mut mana, s);
         (mana, others)
+    }
+
+    /// Mana spent as though it were of any color or type. This changes only what can be
+    /// spent, so what was spent remains what it was. [CR 609.4b, 118.14]
+    pub(crate) fn loosen(&self, mana: &mut [Need], s: &Scope) {
+        for (o, _, a) in self.working() {
+            let Ability::AnyMana { of, colors_only } = a else { continue };
+            let applies = self.obj(o).controller == Some(s.you)
+                && of.as_ref().is_none_or(|of| self.affects(of, o, s, false).is_some());
+            for need in mana.iter_mut().filter(|_| applies) {
+                let color = |t: &ManaType| *t != ManaType::Colorless || !colors_only;
+                if matches!(need, Need::Type(t) if color(t)) {
+                    *need = Need::Any;
+                }
+            }
+        }
     }
 
     /// Whether this player has cast that many spells this turn.
