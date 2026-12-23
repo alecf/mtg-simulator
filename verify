@@ -67,18 +67,25 @@ def main():
 
     # Cargo commands run one after another because they would only wait for each
     # other's lock. Python uses the engine as built for the tests, so that it is
-    # compiled once. Then everything that doesn't compile runs at the same time.
+    # compiled once. The tests don't compile anything, so they run beside its build.
     def build():
         cargo = ["cargo", "clippy", "-q", "--workspace", "--all-targets", "--", "-D", "warnings"]
         ok = [
             run("rust lints", cargo),
             run("rust build", ["cargo", "test", "-q", "--workspace", "--no-run"]),
-            run("python build", ["uvx", "--quiet", "maturin@1.17", "develop", "--uv", "--quiet"]),
         ]
         if not all(ok):
             return ok
         return ok + together(
             lambda: [run("rust tests", ["cargo", "test", "-q", "--workspace", "--no-fail-fast"], **env)],
+            python,
+        )
+
+    def python():
+        maturin = ["uvx", "--quiet", "maturin@1.17", "develop", "--uv", "--quiet"]
+        if not run("python build", maturin):
+            return [False]
+        return [True] + together(
             lambda: [run("python types", [*uv, "mypy"])],
             lambda: [run("python tests", [*uv, "pytest", "-q", "python/tests"], **env)],
         )
