@@ -791,6 +791,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/corners.rs::activating_from_the_hand_reveals_the_card",
   "crates/cards/tests/rules/corners.rs::following_the_cards_of_a_hand",
+  "crates/cards/tests/rules/fine_points.rs::seeing_what_is_put_into_a_library_instead",
   "crates/cards/tests/rules/libraries.rs::a_found_card_revealed",
   "crates/cards/tests/rules/libraries.rs::revealing_cards_from_a_library",
 ]

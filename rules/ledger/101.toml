@@ -70,6 +70,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/corners.rs::two_actions_of_each_player",
+  "crates/cards/tests/rules/fine_points.rs::who_chooses_first_among_replacement_effects",
   "crates/cards/tests/rules/interactions.rs::each_player_chooses",
   "crates/cards/tests/rules/libraries.rs::everybody_searches",
   "crates/cards/tests/rules/spells.rs::each_player_sacrifices",

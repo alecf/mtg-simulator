@@ -142,9 +142,13 @@ code = [
   "crates/engine/src/replace.rs::settle_items",
 ]
 tests = [
+  "crates/cards/tests/rules/fine_points.rs::nothing_else_is_replaced_either",
+  "crates/cards/tests/rules/fine_points.rs::seeing_what_is_put_into_a_library_instead",
   "crates/cards/tests/rules/fine_points.rs::the_first_draw_of_the_draw_step",
   "crates/cards/tests/rules/fine_points.rs::what_a_replacement_effect_is_about",
   "crates/cards/tests/rules/fine_points.rs::what_does_not_happen_is_not_replaced",
+  "crates/cards/tests/rules/fine_points.rs::who_would_get_counters",
+  "crates/cards/tests/rules/fine_points.rs::worship_at_one_life",
   "crates/cards/tests/rules/interactions.rs::replaced_with_something_impossible",
   "crates/cards/tests/rules/preventing.rs::counters_instead_of_damage",
   "crates/cards/tests/rules/replacing.rs::into_the_library",
@@ -311,6 +315,7 @@ tests = [
   "crates/cards/tests/rules/entering.rs::orb_of_dreams",
   "crates/cards/tests/rules/entering.rs::two_tokens_choose_for_themselves",
   "crates/cards/tests/rules/entering.rs::yixlid_jailer_and_scarwood_treefolk",
+  "crates/cards/tests/rules/fine_points.rs::a_token_with_loyalty",
   "crates/cards/tests/rules/fine_points.rs::entering_with_counters_and_so_tapped",
   "crates/cards/tests/rules/fine_points.rs::the_order_of_a_copy",
   "crates/cards/tests/rules/interactions.rs::entering_under_humility",
@@ -333,6 +338,7 @@ tests = [
   "crates/cards/tests/rules/entering.rs::clone_of_nothing",
   "crates/cards/tests/rules/entering.rs::hall_of_triumph",
   "crates/cards/tests/rules/entering.rs::watery_grave",
+  "crates/cards/tests/rules/fine_points.rs::what_is_copied_is_chosen_at_once",
   "crates/cards/tests/rules/making.rs::mana_of_another_type",
 ]
 

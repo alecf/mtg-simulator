@@ -182,6 +182,7 @@ code = [
   "crates/engine/src/replace.rs::foresee_life",
 ]
 tests = [
+  "crates/cards/tests/rules/fine_points.rs::worship_and_shadowbane",
   "crates/cards/tests/rules/interactions.rs::excess_damage_before_doubling",
   "crates/cards/tests/rules/replaced_events.rs::worship_and_awe_strike",
 ]
@@ -207,11 +208,12 @@ code = [
   "crates/engine/src/replace.rs::foresee_life",
 ]
 tests = [
+  "crates/cards/tests/rules/fine_points.rs::worship_and_shadowbane",
   "crates/cards/tests/rules/replaced_events.rs::worship_and_awe_strike",
 ]
 examples = [
   { hash = "f36ec06ca1cd", tests = ["crates/cards/tests/rules/protecting.rs::boon_reflection_wither_and_lifelink"] },
-  { hash = "406ff9fee370", tests = ["crates/cards/tests/rules/replaced_events.rs::worship_and_awe_strike"] },
+  { hash = "406ff9fee370", tests = ["crates/cards/tests/rules/fine_points.rs::worship_and_shadowbane", "crates/cards/tests/rules/replaced_events.rs::worship_and_awe_strike"] },
 ]
 
 ["120.5"]

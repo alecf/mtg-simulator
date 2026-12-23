@@ -13,6 +13,7 @@ tests = [
   "crates/cards/tests/rules/actions.rs::enhanced_surveillance",
   "crates/cards/tests/rules/fine_points.rs::entering_with_counters_and_so_tapped",
   "crates/cards/tests/rules/fine_points.rs::who_chooses_among_replacement_effects",
+  "crates/cards/tests/rules/fine_points.rs::who_chooses_first_among_replacement_effects",
   "crates/cards/tests/rules/interactions.rs::each_player_chooses",
   "crates/cards/tests/rules/interactions.rs::the_controller_chooses",
   "crates/cards/tests/rules/making.rs::alms_collector",
@@ -86,6 +87,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/entering.rs::essence_of_the_wild",
+  "crates/cards/tests/rules/fine_points.rs::what_is_copied_is_chosen_at_once",
   "crates/cards/tests/rules/making.rs::twice_as_much_mana",
   "crates/cards/tests/rules/preventing.rs::doubling_and_preventing",
   "crates/cards/tests/rules/preventing.rs::two_giants",

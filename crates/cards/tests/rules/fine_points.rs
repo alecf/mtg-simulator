@@ -82,6 +82,54 @@ const CARDS: &str = r#"[
       PutCounters(kind: "+1/+1", count: TriggeringAmount, on: TriggeringOther)])])]),
   (name: "Marked Lands", types: [Enchantment], abilities: [
     Replace(would: Mana(from: [Type(Land)]), does: [Also([PutCounters(kind: "charge", on: Triggering)])])]),
+  (name: "Less Than Nothing", mana_cost: "{0}", types: [Instant], abilities: [
+    Spell(effects: [LoseLife(who: You, amount: N(0)), PutCounters(kind: "charge", count: N(0), on: All([Type(Enchantment)])),
+      Create(count: N(0), token: New(colors: [White], types: [Creature], subtypes: ["Bird"], power: N(1), toughness: N(1)))])]),
+  (name: "More Than Nothing", mana_cost: "{0}", types: [Instant], abilities: [
+    Spell(effects: [LoseLife(who: You, amount: N(1)), PutCounters(kind: "charge", count: N(1), on: All([Type(Enchantment)])),
+      Create(count: N(1), token: New(colors: [White], types: [Creature], subtypes: ["Bird"], power: N(1), toughness: N(1)))])]),
+  (name: "Other Taxes", types: [Enchantment], abilities: [
+    Replace(would: LoseLife(who: You), does: [Do([LoseLife(who: Opponents, amount: N(1))])]),
+    Replace(would: PutCounters(on: [Type(Enchantment)]), does: [Do([LoseLife(who: Opponents, amount: N(2))])]),
+    Replace(would: CreateTokens(who: You), does: [Do([LoseLife(who: Opponents, amount: N(4))])])]),
+  (name: "Venom", types: [Enchantment], abilities: [
+    Replace(would: PutCounters(on: [Player], kind: Some("poison")), does: [Do([LoseLife(who: TriggeringPlayer, amount: N(3))])]),
+    Replace(would: PutCounters(on: [Type(Creature)], kind: Some("charge")), does: [Do([Destroy(Triggering)])])]),
+  (name: "Poison All", mana_cost: "{0}", types: [Instant], abilities: [
+    Spell(effects: [PutCounters(kind: "poison", on: Opponents)])]),
+  (name: "Charge Up", mana_cost: "{0}", types: [Instant], abilities: [
+    Spell(targets: [(what: [Type(Creature)])], effects: [PutCounters(kind: "charge", on: Target(0))])]),
+  (name: "Sharp Stick", types: [Artifact], abilities: [
+    Cant(what: PreventDamage(by: [This])),
+    Activated(cost: [Tap], body: (targets: [(what: [AnyTarget])],
+      effects: [Damage(to: Target(0), amount: N(3))]))]),
+  (name: "Not Now", mana_cost: "{0}", types: [Instant], abilities: [
+    Spell(effects: [Rules(rules: [Replace(would: Damage(to: [Among(You)]), next: Time,
+      does: [Prevent(None), Also([GainLife(who: You, amount: Stored("prevented"))])])])])]),
+  (name: "Sponge", mana_cost: "{0}", types: [Instant], abilities: [
+    Spell(effects: [Rules(rules: [Replace(would: Damage(by: [Type(Sorcery)]), next: Time,
+      does: [Prevent(None), Also([GainLife(who: You, amount: TriggeringAmount)])])])])]),
+  (name: "Rumble", mana_cost: "{0}", types: [Sorcery], abilities: [
+    Spell(effects: [Damage(to: All([Type(Creature)]), amount: N(2))])]),
+  (name: "Relief", types: [Enchantment], abilities: [
+    Triggered(when: Prevented(to: [Among(You)]), body: (effects: [Draw(who: You)]))]),
+  (name: "Toss", mana_cost: "{0}", types: [Instant], abilities: [
+    Spell(effects: [Discard(who: You)])]),
+  (name: "Tuck Openly", types: [Enchantment], abilities: [
+    Replace(would: Move(what: [], from: Hand, to: Graveyard), does: [To(zone: Library, bottom: true, reveal: true)])]),
+  (name: "Tuck Away", types: [Enchantment], abilities: [
+    Replace(would: Move(what: [], from: Hand, to: Graveyard), does: [To(zone: Library, bottom: true)])]),
+  (name: "Glad", types: [Enchantment], abilities: [
+    Triggered(when: GainsLife(who: You), body: (effects: [Draw(who: You)]))]),
+  (name: "Sad", types: [Enchantment], abilities: [
+    Triggered(when: LosesLife(who: You), body: (effects: [Draw(who: You)]))]),
+  (name: "Everybody Up", mana_cost: "{0}", types: [Sorcery], abilities: [
+    Spell(effects: [Move(what: All([In(Graveyard), Type(Creature)]), to: Battlefield, under: Owner)])]),
+  (name: "Twin Token", mana_cost: "{0}", types: [Sorcery], abilities: [
+    Spell(targets: [(what: [])], effects: [Create(token: CopyOf(of: Target(0)))])]),
+  (name: "Sage", types: [Planeswalker], subtypes: ["Chandra"], loyalty: 4),
+  (name: "Black Ox", mana_cost: "{1}{B}", types: [Creature], power: 2, toughness: 2),
+  (name: "Red Ox", mana_cost: "{1}{R}", types: [Creature], power: 3, toughness: 3),
 ]"#;
 
 fn scene() -> Scenario {
@@ -298,5 +346,144 @@ fn what_a_replacement_effect_is_about() {
     for land in ["Mountain#1", "Mountain#2"] {
         let it = s.game.object(s.permanent(land)).unwrap();
         assert_eq!(it.counters.values().sum::<u32>(), 1);
+    }
+}
+// The same for losing no life, putting no counters, and creating no tokens. [CR 614.6, 119.10]
+#[test]
+fn nothing_else_is_replaced_either() {
+    for (spell, lost) in [("Less Than Nothing", 0), ("More Than Nothing", 7)] {
+        let s = scene().battlefield(A, "Other Taxes").hand(A, spell).start(A, PrecombatMain);
+        let mut s = s;
+        s.cast(A, spell).pass().pass();
+        assert_eq!((s.life(A), s.life(B)), (20, 20 - lost), "{spell}");
+    }
+}
+// What would get the counters. [CR 614.6]
+#[test]
+fn who_would_get_counters() {
+    let s = scene().battlefield(A, "Venom; Memnite; Gray Ogre").hand(A, "Poison All; Charge Up");
+    let mut s = s.start(A, PrecombatMain);
+    s.cast(A, "Poison All").resolve();
+    assert_eq!((s.life(A), s.life(B)), (20, 17));
+    s.cast_at(A, "Charge Up", "Memnite").resolve();
+    let mine = s.names(A, Zone::Battlefield);
+    assert!(!mine.contains(&"Memnite".into()) && mine.contains(&"Gray Ogre".into()));
+}
+// Damage that can't be prevented doesn't use up an effect about the next time, and no life is
+// gained for it. [CR 615.8, 615.12, 119.10]
+#[test]
+fn the_next_time_it_can_be_prevented() {
+    let s = scene().battlefield(A, "Glad; Relief").battlefield(B, "Sharp Stick; Mountain");
+    let mut s = s.hand(A, "Not Now").hand(B, "Shock").start(A, PrecombatMain);
+    s.cast(A, "Not Now").resolve();
+    s.priority(B).activate("Sharp Stick").target(&["A"]).resolve();
+    assert_eq!((s.life(A), s.stack().len()), (17, 0));
+    s.cast_at(B, "Shock", "A").resolve();
+    while s.decision().reason == Reason::TriggerOrder {
+        s.answer(Answer::Choose(0));
+    }
+    assert_eq!((s.life(A), s.stack().len()), (19, 2));
+}
+// All damage from one source at one time counts together. [CR 615.8, 615.13]
+#[test]
+fn all_that_one_source_would_deal() {
+    let s = scene().battlefield(A, "Memnite; Gray Ogre; Hill Giant").hand(A, "Sponge; Rumble");
+    let mut s = s.start(A, PrecombatMain);
+    s.cast(A, "Sponge").resolve().cast(A, "Rumble").resolve();
+    assert_eq!((s.life(A), s.damage("Hill Giant")), (26, 0));
+}
+// Life gained only if the source has some quality is a part of the damage event as well: at 2
+// life, 2 damage is prevented for 2 life and 3 is dealt, so Worship isn't needed.
+// [CR 120.4b, 120.4d, 120.4d#2]
+#[test]
+fn worship_and_shadowbane() {
+    let s = scene().battlefield(A, "Black Ox; Red Ox").battlefield(B, "Worship; Memnite; 2 Plains");
+    let mut s = s.hand(B, "Shadowbane").life(B, 2).start(A, BeginCombat);
+    s.attack(&["Black Ox", "Red Ox"]);
+    s.cast(B, "Shadowbane").pay().pass().pass().select(&["Black Ox"]);
+    s.block(&[]).to(CombatDamage);
+    assert_eq!(s.life(B), 1);
+}
+// Losing no life because of Worship isn't losing life. [CR 119.10, 614.6]
+#[test]
+fn worship_at_one_life() {
+    for (life, triggers) in [(1, 0), (2, 1)] {
+        let s = scene().battlefield(A, "Worship; Memnite; Sad").battlefield(B, "Mountain");
+        let mut s = s.hand(B, "Shock").life(A, life).start(A, PrecombatMain);
+        s.cast_at(B, "Shock", "A").resolve();
+        assert_eq!((s.life(A), s.stack().len()), (1, triggers));
+    }
+}
+// A shield that can take exactly all of it leaves nothing to choose. [CR 615.7]
+#[test]
+fn a_shield_that_is_just_enough() {
+    let s = scene().battlefield(A, "Gray Ogre; Runeclaw Bear").battlefield(B, "Plains");
+    let mut s = s.hand(B, "Mending Hands").start(A, BeginCombat);
+    s.attack(&["Gray Ogre", "Runeclaw Bear"]);
+    s.cast_at(B, "Mending Hands", "B").resolve();
+    s.block(&[]).to(PostcombatMain);
+    assert_eq!(s.life(B), 20);
+}
+// The active player chooses first, whatever the order of the events; which object a choice is
+// about is said only if there are several. [CR 101.4, 616.1]
+#[test]
+fn who_chooses_first_among_replacement_effects() {
+    let shown = |s: &Play| {
+        let on = |c: &Choice| matches!(c, Choice::Replace { on: Some(_), .. });
+        s.options().iter().filter(|c| on(c)).count()
+    };
+    for (active, other) in [(A, B), (B, A)] {
+        let s = scene().battlefield(A, "Slow; Slower").graveyard(A, "Memnite");
+        let s = s.graveyard(B, "Memnite").hand(active, "Everybody Up");
+        let mut s = s.start(active, PrecombatMain);
+        s.cast(active, "Everybody Up").pass().pass().expects(active, Reason::Replacement);
+        assert_eq!((s.options().len(), shown(&s)), (2, 0));
+        s.answer(Answer::Choose(0)).expects(other, Reason::Replacement);
+    }
+    // With two that ask something, the player chooses where to begin. [CR 101.4c, 101.4d]
+    let s = scene().battlefield(A, "Memnite").graveyard(A, "2 Clone");
+    let mut s = s.hand(A, "Everybody Up").start(A, PrecombatMain);
+    s.cast(A, "Everybody Up").pass().pass().expects(A, Reason::Replacement);
+    assert_eq!((s.options().len(), shown(&s)), (2, 2));
+}
+// Once a player has decided to have it enter as a copy, they choose of what before anything else
+// is done about how it enters. [CR 614.12a, 616.1f]
+#[test]
+fn what_is_copied_is_chosen_at_once() {
+    let s = scene().battlefield(A, "5 Island; Slow; Slower").battlefield(B, "Grower");
+    let mut s = s.hand(A, "Clone").start(A, PrecombatMain);
+    s.cast(A, "Clone").pay().pass().pass();
+    while s.decision().reason == Reason::Replacement {
+        s.replace(A, "Clone");
+    }
+    if s.decision().reason == Reason::May {
+        s.yes_no(A, Reason::May, true);
+    }
+    s.expects(A, Reason::ChooseObjects).select(&["Grower"]);
+    // Its own counters come with the other two effects now.
+    s.expects(A, Reason::Replacement);
+    assert_eq!(s.options().len(), 3);
+}
+// A token that is a copy of a planeswalker enters with loyalty counters. [CR 306.5b, 614.12]
+#[test]
+fn a_token_with_loyalty() {
+    let s = scene().battlefield(A, "Sage").hand(A, "Twin Token").start(A, PrecombatMain);
+    let mut s = s;
+    s.cast_at(A, "Twin Token", "Sage").resolve();
+    let all = s.game.zone(Zone::Battlefield, A).to_vec();
+    let sages = all.iter().map(|o| s.game.object(*o).unwrap().counters.values().sum::<u32>());
+    assert_eq!(sages.collect::<Vec<_>>(), [4, 4]);
+}
+// Whether everybody sees what goes to a library instead depends on whether the effect says so.
+// [CR 614.6, 701.20a]
+#[test]
+fn seeing_what_is_put_into_a_library_instead() {
+    for (with, seen) in [("Tuck Openly", 1), ("Tuck Away", 0)] {
+        let s = scene().battlefield(A, with).hand(A, "Toss; Memnite").start(A, PrecombatMain);
+        let mut s = s;
+        s.cast(A, "Toss").resolve();
+        assert_eq!(s.game.zone(Zone::Library, A).len(), 10);
+        let players = s.game.observe(B).players;
+        assert_eq!(players.iter().map(|p| p.library.len()).sum::<usize>(), seen, "{with}");
     }
 }

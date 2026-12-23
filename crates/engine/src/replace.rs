@@ -6,8 +6,8 @@
 
 use crate::{
     card::{
-        Ability, Cant, Effect, Effects, Except, Filter, Instead, Keyword, Modify, Next, Ref,
-        Replace, Until, Value, Would,
+        Ability, Cant, Effect, Effects, Except, Filter, Instead, Modify, Next, Ref, Replace, Until,
+        Value, Would,
     },
     decision::{Choice, Kind, Reason},
     eval::Scope,
@@ -771,13 +771,7 @@ impl Game {
         let change = |x: &Item| match x.event {
             Event::GainLife { player, amount, .. } => Some((player, amount as i32)),
             Event::LoseLife { player, amount, .. } => Some((player, -(amount as i32))),
-            Event::Damage { target: Entity::Player(p), amount, source, .. }
-                if !x.done
-                    && !self.chars(source).has(Keyword::Infect)
-                    && !self.damages_as_though(source, Keyword::Infect) =>
-            {
-                Some((p, -(amount as i32)))
-            }
+            // Of damage, the loss of life is a separate event by now.
             _ => None,
         };
         if !f.items.iter().any(|x| matches!(x.event, Event::LoseLife { .. }) && !x.done) {
@@ -980,7 +974,6 @@ impl Game {
                     let Event::Move(m) = &mut item.event else { continue };
                     used = 1;
                     *m = Move {
-                        cause: m.cause,
                         by: m.by,
                         shown: m.shown || *reveal,
                         bottom: *bottom,
