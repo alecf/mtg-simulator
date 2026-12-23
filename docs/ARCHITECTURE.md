@@ -130,9 +130,10 @@ leaving only self-replacement effects able to act on it.
 
 ## 5. Characteristics
 
-`View` is a pure function of the state: for each object, its characteristics
-after 613. It is rebuilt after a commit that could affect it. In debug mode, and
-in the property tests, a from-scratch rebuild is compared with the cached one.
+`layers.rs` works out the characteristics and controller of every object after 613
+and keeps them in the object (`Object::current`, absent if they are the base ones).
+It does so from scratch after every commit, before triggers look at anything. The
+property tests do it once more after every step and compare.
 
 For each layer and sublayer in order:
 
@@ -150,7 +151,18 @@ applying B changes whether A exists, what it applies to, or what it does
 (613.8a). A cheap test of what each effect reads and writes skips pairs that
 cannot interact.
 
-Copy effects store the copiable values captured when they began (707.2b–c).
+"Settled" effects, from resolutions, depend on nothing, with one exception: a
+subtype does nothing unless it fits the card types (205.3d), so an effect that gives
+one depends on those that change card types.
+
+**Timestamps.** `Game::clock` goes up with every event, so no two objects get the same
+timestamp. Objects that arrive together are sorted before they do, in APNAP order and
+as their controllers choose (613.7m). An `AbilityId` says which effect gave an ability
+and when, which keeps abilities and their links apart (607.5, 613.7a).
+
+**What an object is without effects** is one of: its face-down values, the values it
+copies, or its printed ones, in that order (613.2, 708.2). Copy effects store the
+copiable values captured when they began (707.2b–c).
 Player and rule-modifying effects (613.10–11) are applied after objects.
 
 ## 6. The effect language

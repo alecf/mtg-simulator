@@ -104,6 +104,8 @@ class Game:
         - `auto_forced=True`: take choices with one legal answer without asking
         - `ask_graveyard_order=True`: let owners order cards that go to a
           graveyard together
+        - `ask_timestamp_order=True`: let players order permanents with continuous
+          effects that enter or become attached together
         - `ask_payment_order=False`: ask in which order to pay the parts of a
           cost; otherwise mana goes first and the rest as written.
         - `decision_limit=50000`: abort the game after so many decisions

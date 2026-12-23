@@ -38,3 +38,20 @@ mod triggers;
 mod turns;
 mod upheaval;
 mod x;
+
+/// The examples in the documentation are the fixture cards of the same names.
+#[test]
+fn documented_cards() {
+    let text = include_str!("../../../../docs/CARD_FORMAT.md");
+    let mut n = 0;
+    for part in text.split("```ron\n").skip(1) {
+        let card = part.split("```").next().unwrap();
+        let mut db = mtg_cards::CardDb::default();
+        db.add_ron(&format!("[{card}]")).unwrap_or_else(|e| panic!("{e} in {card}"));
+        for c in db.iter() {
+            assert_eq!(Some(c), mtg_cards::CardDb::fixtures().get(&c.name));
+            n += 1;
+        }
+    }
+    assert_eq!(n, 8);
+}

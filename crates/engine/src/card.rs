@@ -321,9 +321,6 @@ fn itself() -> Vec<Filter> {
     vec![Filter::This]
 }
 
-/// One thing that a continuous effect does. Each kind has its place in the layers, so an
-/// effect that does several things is a list of these. In the numbers, `Slot("it")` is the
-/// object being changed. [CR 613.1, 613.6]
 /// What comes after "except" when something is copied. It becomes part of what copies of
 /// the copy will have. [CR 707.9]
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
@@ -337,6 +334,9 @@ pub enum Except {
     KeepsColor,
 }
 
+/// One thing that a continuous effect does. Each kind has its place in the layers, so an
+/// effect that does several things is a list of these. In the numbers, and in
+/// `Control`, `Slot("it")` is the object being changed. [CR 613.1, 613.6]
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
 pub enum Modify {
     /// This player controls it. [CR 613.1b]

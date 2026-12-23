@@ -47,9 +47,10 @@
     (116.2c), base power (208.4b), Roles and Junk (111.10), limits on counters (122.4).
 
 ## Next step
-End of M4: fresh reviewer, mutants of `layers.rs`, `words.rs`, `face_down.rs`, and
-`limits.rs`, criteria for M4 in `rules/milestones.py`, speed check, document the new
-parts of the language, tag `m4`. Then M5 (614, 615, 616; `grep '"M5' rules/ledger/*.toml`).
+End of M4: add tests for what the mutants of `layers.rs`, `words.rs`, `face_down.rs`, and
+`limits.rs` show is untested, then tag `m4`. The fresh review is done and its findings are
+fixed (`tests/rules/upheaval.rs`). Then M5: replacement and prevention (614, 615, 616;
+`grep '"M5' rules/ledger/*.toml` lists what else waits for it).
 
 ## Notes for later
 - 106.6 is still `todo`: "if this mana is spent on ..., that spell can't be

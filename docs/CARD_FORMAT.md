@@ -1,0 +1,178 @@
+# The card format
+
+For whoever writes cards by hand or generates them from Oracle text. It covers what the
+engine knows so far (milestones 1 to 4); replacement and prevention effects, most
+keywords, and unusual card shapes follow, and M10 turns this into a full specification.
+
+The types in [`card.rs`](../crates/engine/src/card.rs) *are* the format, with a comment on
+each part. This document says how to choose among them. Files are lists of cards in
+[RON](https://github.com/ron-rs/ron); as JSON the structure is the same. Every example
+here is a fixture card, and a test checks that it still means the same.
+
+## A card
+
+What isn't printed is left out. A card without `mana_cost` has none, which isn't `{0}`.
+Basic lands need no ability: a basic land type brings its own (305.6).
+
+```ron
+(name: "Llanowar Elves", mana_cost: "{G}", types: [Creature], subtypes: ["Elf", "Druid"],
+ power: 1, toughness: 1, abilities: [
+    Activated(cost: [Tap], body: (effects: [AddMana([Green])])),
+])
+```
+
+## Abilities
+
+| Text | Ability |
+|---|---|
+| What an instant or sorcery does | `Spell(body)` |
+| "[Cost]: [effect]" | `Activated(cost, body, ...)` |
+| "When/Whenever/At ..." | `Triggered(when, only_if, body, ...)`; `only_if` is an intervening "if" |
+| "[These] get/have/are/lose ..." | `Static(what, does, only_if)` |
+| "[This]'s power is equal to ...", changeling | `Defines(does)` (characteristic-defining, 604.3) |
+| "[Something] can't ..." | `Cant(what, only_if)` |
+| "attacks if able" | `Must` |
+| "cost {1} less" | `CostChange` |
+| "Enchant [quality]" | `Enchant(filters)` |
+| "Morph [cost]" | `Morph(cost)` |
+| A keyword | `Keyword(Flying)` |
+
+Paragraphs are abilities; one paragraph can hold several.
+
+## Bodies: targets and effects
+
+A body has `targets`, `effects` that are carried out in order, and perhaps `modes`.
+`Target(0)` in an effect is the first entry of `targets`. Each entry is one use of the
+word "target", with `min` and `max` for "up to two".
+
+```ron
+(name: "Lightning Bolt", mana_cost: "{R}", types: [Instant], abilities: [
+    Spell(targets: [(what: [AnyTarget])], effects: [Damage(to: Target(0), amount: N(3))]),
+])
+```
+
+An effect can put what it did into a named `slot` for later ones (`Slot("name")`).
+`Link("name")` keeps it for the other ability it is linked with, which calls it
+`Linked("name")` (607):
+
+```ron
+(name: "Oblivion Ring", mana_cost: "{2}{W}", types: [Enchantment], abilities: [
+    Triggered(
+        when: Moves(what: [This], to: Battlefield),
+        body: (
+            targets: [(what: [Not(Type(Land)), Other])],
+            effects: [Move(what: Target(0), to: Exile, slot: "exiled"), Link("exiled")],
+        ),
+    ),
+    Triggered(
+        when: Moves(what: [This], from: Battlefield),
+        body: (effects: [Move(what: Linked("exiled"), to: Battlefield, under: Owner)]),
+    ),
+])
+```
+
+## Filters, references, values, conditions
+
+- A **filter** list is a description: `[Type(Creature), ControlledBy(You)]` is "creature
+  you control". All of them must hold; use `OneOf` and `Not` for the rest. It is about
+  the battlefield unless it says `In(zone)`; for spells write `In(Stack), Spell`.
+- A **reference** (`Ref`) is a set of particular objects or players: `This`, `You`,
+  `Target(0)`, `Controller(Target(0))`, `All(filters)`, `Host(This)` ("enchanted
+  creature"), `Triggering`. `Among(ref)` makes a filter of one.
+- A **value** is a number: `N(2)`, `X`, `Count(All(filters))`, `Power(This)`.
+- A **condition** is a question: `Exists(filters)`, `Is(ref, filters)`, `Compare`.
+
+"You" is whoever controls the ability, as in the rules.
+
+## Continuous effects
+
+`Static(what, does)` lasts as long as the object has the ability, and applies to whatever
+matches at any moment. `what` is the object itself if it is left out.
+
+```ron
+(name: "Honor of the Pure", mana_cost: "{1}{W}", types: [Enchantment], abilities: [
+    Static(
+        what: [Type(Creature), Color(White), ControlledBy(You)],
+        does: [Boost(power: N(1), toughness: N(1))],
+    ),
+])
+```
+
+A spell or ability does the same with the effect `Lasting(what, does, until)`. It is
+settled then which objects that is about (611.2c). `until` is the end of the turn if it
+is left out; text that names no duration needs `until: Forever`.
+
+```ron
+(name: "Master Thief", mana_cost: "{2}{U}{U}", types: [Creature], subtypes: ["Human", "Rogue"],
+ power: 2, toughness: 2, abilities: [
+    Triggered(
+        when: Moves(what: [This], to: Battlefield),
+        body: (targets: [(what: [Type(Artifact)])], effects: [Lasting(
+            what: Target(0),
+            does: [Control(You)],
+            until: While(Exists([This, ControlledBy(You)])),
+        )]),
+    ),
+])
+```
+
+What it `does` is a list. Never split one effect into several abilities: the parts share
+what they apply to, even over several layers (613.6). The engine puts each part in its
+layer, so the order in the list doesn't matter for that.
+
+| Text | `Modify` |
+|---|---|
+| "gains control of" | `Control(You)`; "their owners control them" is `Control(Owner(Slot("it")))` |
+| "gets +2/+2" | `Boost(power: N(2), toughness: N(2))` |
+| "has base power and toughness 1/1" | `Base(power: N(1), toughness: N(1))` |
+| "is 4/4 and has ..." as a definition of `*/*` | `Defines([Base(...)])` |
+| "has/gains flying" | `Gain([Keyword(Flying)])`; any ability can be there |
+| "loses all abilities", "loses flying" | `LoseAbilities`, `Lose([Flying])` |
+| "can't have or gain flying" | `CantHave([Flying])` |
+| "is a Mountain" | `Subtypes(types: ["Mountain"])` |
+| "is a Zombie in addition to its other types" | `Subtypes(types: ["Zombie"], keep: true)` |
+| "becomes a 3/3 creature that's still a land" | `CardTypes(types: [Creature], keep: true), Base(...)` |
+| "becomes an artifact creature" | also `keep: true` (205.1b) |
+| "is every creature type" | `EverySubtype(Creature)` |
+| "is black", "is colorless" | `Colors(colors: [Black])`, `Colors(colors: [])` |
+| "switch its power and toughness" | `Switch` |
+| "Replace all instances of one color word with another" | the effect `ChangeText` |
+
+A subtype has no effect on something without a matching card type, so an effect that makes
+a creature must say so with `CardTypes` as well.
+
+```ron
+(name: "Humility", mana_cost: "{2}{W}{W}", types: [Enchantment], abilities: [
+    Static(what: [Type(Creature)], does: [LoseAbilities, Base(power: N(1), toughness: N(1))]),
+])
+```
+
+```ron
+(name: "Tarmogoyf", mana_cost: "{1}{G}", types: [Creature], subtypes: ["Lhurgoyf"], power: 0, toughness: 1, abilities: [
+    Defines([Base(
+        power: TypesAmong(All([In(Graveyard)])),
+        toughness: Sum([TypesAmong(All([In(Graveyard)])), N(1)]),
+    )]),
+])
+```
+
+Rules that change for a time, such as "creatures can't block this turn", are abilities in
+`Rules`; "the next spell you cast this turn" is `NextSpell`. Copying is `BecomeCopy`, with the
+list `Except` for what comes after "except" (707.9).
+
+## Face down
+
+`Morph(cost)` covers casting face down and turning up. An effect that puts cards onto the
+battlefield face down has `face_down`, with `manifest: true` for "manifest", or `being`
+if it says what the card is.
+
+```ron
+(name: "Exalted Angel", mana_cost: "{4}{W}{W}", types: [Creature], subtypes: ["Angel"],
+ power: 4, toughness: 5, abilities: [
+    Keyword(Flying),
+    Triggered(when: Damage(source: [This]), body: (effects: [
+        GainLife(who: You, amount: TriggeringAmount),
+    ])),
+    Morph(cost: [Mana("{2}{W}{W}")]),
+])
+```
