@@ -36,12 +36,18 @@ hash = "a26c350f155f"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::you",
+  "crates/engine/src/eval.rs",
+  "crates/engine/src/eval.rs::unknown",
   "crates/engine/src/event.rs",
   "crates/engine/src/resolve.rs::begin_resolving",
   "crates/engine/src/resolve.rs::leave_stack",
+  "crates/engine/src/resolve.rs::step_run",
+  "crates/engine/src/state.rs::triggered",
 ]
 tests = [
   "crates/cards/tests/rules/auras.rs::an_aura_without_a_target",
+  "crates/cards/tests/rules/corners.rs::a_number_from_an_illegal_target",
+  "crates/cards/tests/rules/corners.rs::one_permanent_as_two_targets",
   "crates/cards/tests/rules/counters.rs::counters_with_nowhere_to_go",
   "crates/cards/tests/rules/spells.rs::a_returned_creature_is_not_the_target",
   "crates/cards/tests/rules/spells.rs::divided_damage",
@@ -51,7 +57,7 @@ tests = [
 ]
 examples = [
   { hash = "81124384adb4", tests = [] },
-  { hash = "390e820de8ea", tests = [] },
+  { hash = "390e820de8ea", tests = ["crates/cards/tests/rules/corners.rs::one_permanent_as_two_targets"] },
 ]
 
 ["608.2c"]
@@ -76,6 +82,7 @@ status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
   "crates/engine/src/decision.rs",
+  "crates/engine/src/limits.rs::may_choose",
   "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [
@@ -95,6 +102,7 @@ code = [
   "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [
+  "crates/cards/tests/rules/corners.rs::two_actions_of_each_player",
   "crates/cards/tests/rules/spells.rs::each_player_sacrifices",
 ]
 

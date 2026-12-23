@@ -45,6 +45,7 @@ code = [
   "crates/engine/src/card.rs::you",
 ]
 tests = [
+  "crates/cards/tests/rules/corners.rs::asking_about_several_linked_cards",
   "crates/cards/tests/rules/triggers.rs::exiled_until_it_leaves",
   "crates/cards/tests/rules/triggers.rs::leaving_before_the_first_ability_resolves",
 ]
@@ -138,6 +139,7 @@ code = [
   "crates/engine/src/eval.rs::refs",
 ]
 tests = [
+  "crates/cards/tests/rules/corners.rs::asking_about_several_linked_cards",
   "crates/cards/tests/rules/triggers.rs::a_copied_linked_ability",
 ]
 

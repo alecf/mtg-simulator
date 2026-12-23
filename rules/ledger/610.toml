@@ -17,9 +17,11 @@ code = [
   "crates/engine/src/card.rs::any",
   "crates/engine/src/event.rs",
   "crates/engine/src/event.rs::take_returning",
+  "crates/engine/src/resolve.rs",
   "crates/engine/src/state.rs::new",
 ]
 tests = [
+  "crates/cards/tests/rules/corners.rs::exiling_itself_until_it_leaves",
   "crates/cards/tests/rules/triggers.rs::back_to_the_hand",
   "crates/cards/tests/rules/triggers.rs::exiled_until_it_leaves",
   "crates/cards/tests/rules/triggers.rs::two_banisher_priests",
@@ -31,6 +33,9 @@ status = "todo"
 note = "M5: a spell or activated ability that exiles until an event."
 code = [
   "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/corners.rs::exiling_itself_until_it_leaves",
 ]
 
 ["610.3b"]

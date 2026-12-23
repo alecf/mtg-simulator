@@ -12,6 +12,7 @@ code = [
   "crates/engine/src/types.rs::from_str",
 ]
 tests = [
+  "crates/cards/tests/rules/corners.rs::counters_to_remove",
   "crates/cards/tests/rules/counters.rs::a_counter_as_a_cost",
   "crates/cards/tests/rules/counters.rs::energy",
   "crates/cards/tests/rules/counters.rs::losing_poison_counters",

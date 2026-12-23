@@ -24,6 +24,8 @@ pub struct Run {
     obj: Option<ObjId>,
     /// It is a mana ability with {T} in its cost. [CR 106.12]
     tapped: bool,
+    /// The mana such an ability has made so far, and for whom.
+    made: Vec<(PlayerId, ManaType)>,
     /// Which activation of a mana ability it is.
     serial: Option<u64>,
     scope: Scope,
@@ -52,12 +54,17 @@ enum Doing {
     /// Store the new objects of the batch just committed.
     Store(Option<Slot>),
     /// A special action is being paid for, which does this. [CR 116.1]
-    Special(Box<Event>),
-    /// A payment was made or not.
+    /// If that fails, the game goes back to before it.
+    Special(Box<Event>, Option<Arc<Game>>),
+    /// A payment was made or not. If it failed halfway, the game goes back to before it
+    /// was begun, as if they had said no. [CR 118.3]
     Paying {
         then: Effects,
         or_else: Effects,
+        before: Option<Arc<Game>>,
     },
+    /// Something was just exiled until this leaves the battlefield. [CR 610.3]
+    ExiledUntil(ObjId),
     /// They will pay and are about to choose X. [CR 107.3f]
     ChoosingX,
     /// New targets are being chosen, for copies about to be made (with what they
@@ -93,12 +100,13 @@ enum SearchStage {
 impl Run {
     /// What happens without using the stack, such as a mana ability.
     pub fn unstacked(scope: Scope, body: Arc<Body>) -> Self {
-        let parts = vec![Part { body, targets: vec![], divided: vec![] }];
+        let parts = vec![Part { body, targets: vec![], divided: vec![], lost: vec![] }];
         let doing = Doing::Nothing;
-        Run { obj: None, tapped: false, serial: None, scope, parts, blocks: vec![], doing }
+        let made = vec![];
+        Run { obj: None, tapped: false, made, serial: None, scope, parts, blocks: vec![], doing }
     }
-    pub fn special(scope: Scope, does: Event) -> Self {
-        let doing = Doing::Special(Box::new(does));
+    pub fn special(scope: Scope, does: Event, before: Arc<Game>) -> Self {
+        let doing = Doing::Special(Box::new(does), Some(before));
         Run { doing, parts: vec![], ..Self::unstacked(scope, Arc::default()) }
     }
     /// [CR 106.12]
@@ -112,9 +120,6 @@ impl Run {
     /// What is resolving, unless it is a mana ability.
     pub fn resolving(&self) -> Option<ObjId> {
         self.obj
-    }
-    fn tapped_for_mana(&self) -> Option<ObjId> {
-        self.tapped.then_some(self.scope.source)
     }
 }
 
@@ -135,11 +140,15 @@ impl Game {
         let (mut targeted, mut legal) = (false, false);
         for part in &mut parts {
             scope.targets = part.targets.clone();
+            part.lost.clear();
             for (i, spec) in part.body.targets.iter().enumerate() {
                 let keep: Vec<bool> =
                     part.targets[i].iter().map(|t| self.matches(*t, &spec.what, &scope)).collect();
                 targeted |= !keep.is_empty();
                 legal |= keep.contains(&true);
+                if keep.contains(&false) {
+                    part.lost.push(i);
+                }
                 let mut k = keep.iter();
                 part.targets[i].retain(|_| *k.next().unwrap());
                 if !part.divided[i].is_empty() {
@@ -165,6 +174,7 @@ impl Game {
         self.frames.push(Frame::Run(Box::new(Run {
             obj: Some(obj),
             tapped: false,
+            made: vec![],
             serial: None,
             scope,
             parts,
@@ -198,21 +208,32 @@ impl Game {
                     f.scope.slots.insert(slot, new.collect::<Vec<_>>());
                 }
             }
-            Doing::Paying { then, or_else } => {
-                let block = match self.paid.take() {
-                    Some(receipt) => {
+            Doing::Paying { then, or_else, before } => {
+                let block = match (self.paid.take(), before) {
+                    (Some(receipt), _) => {
                         f.scope.slots.extend(receipt.slots);
                         then
                     }
-                    None => or_else,
+                    (None, Some(before)) => return self.go_back_to(before),
+                    (None, None) => or_else,
                 };
                 f.blocks.push((block, 0));
             }
-            Doing::Special(does) => {
-                let paid = self.paid.take().is_some();
-                return if paid {
-                    self.propose(vec![*does])
+            Doing::Special(does, before) => {
+                return match (self.paid.take(), before) {
+                    (Some(_), _) => self.propose(vec![*does]),
+                    (None, Some(before)) => self.go_back_to(before),
+                    (None, None) => {}
                 };
+            }
+            // If that has left as well, they return at once.
+            Doing::ExiledUntil(host) => {
+                let moved = self.committed.iter().filter_map(|e| match e {
+                    Event::Move(m) => m.became.map(|new| (new, self.obj(m.obj).zone)),
+                    _ => None,
+                });
+                let objects = moved.collect();
+                return self.go_on(f, vec![Event::CreateReturn(Return { host, objects })]);
             }
             other => f.doing = other,
         }
@@ -222,8 +243,21 @@ impl Game {
                 Some(part) => {
                     f.scope.targets = part.targets;
                     f.scope.divided = part.divided;
+                    f.scope.lost = part.lost;
                     f.blocks.push((part.body.effects.clone(), 0));
                     self.frames.push(Frame::Run(f));
+                }
+                // Its trigger event is over once the whole ability has resolved.
+                // [CR 106.12a, 605.4a]
+                None if !f.made.is_empty() => {
+                    let (obj, made) = (f.scope.source, std::mem::take(&mut f.made));
+                    let who = self.apnap().filter(|p| made.iter().any(|(q, _)| p == q));
+                    let event = |player| {
+                        let kinds = made.iter().filter(|(p, _)| *p == player).map(|(_, k)| *k);
+                        Event::TappedForMana { player, obj, kinds: kinds.collect() }
+                    };
+                    let events = who.map(event).collect();
+                    self.go_on(f, events);
                 }
                 None => {
                     if let Some(obj) = f.obj {
@@ -238,6 +272,10 @@ impl Game {
             return self.frames.push(Frame::Run(f));
         };
         *pc += 1;
+        // [CR 608.2b]
+        if effect.numbers().into_iter().any(|v| f.scope.unknown(v)) {
+            return self.frames.push(Frame::Run(f));
+        }
         self.carry_out(f, effect);
     }
 
@@ -256,18 +294,16 @@ impl Game {
             Effect::AddMana(kinds) => {
                 let source = s.source;
                 let mana = kinds.iter().map(|k| self.mana_from(*k, source)).collect();
-                let tapped = f.tapped_for_mana();
-                self.go_on(f, vec![Event::AddMana { player: you, mana, tapped }]);
+                self.add_mana(f, vec![Event::AddMana { player: you, mana }]);
             }
             Effect::AddManaTo { who, mana } => {
                 let source = s.source;
                 let events = self.ref_players(who, s).into_iter().map(|player| Event::AddMana {
                     player,
                     mana: mana.iter().map(|k| self.mana_from(*k, source)).collect(),
-                    tapped: f.tapped_for_mana(),
                 });
                 let events = events.collect();
-                self.go_on(f, events);
+                self.add_mana(f, events);
             }
             // Symbol by symbol. {X} is 0. [CR 106.8, 106.9, 106.10, 106.11, 107.3g]
             Effect::AddManaCost { of } => {
@@ -308,13 +344,13 @@ impl Game {
                 }
                 let source = f.scope.source;
                 let mana: Vec<_> = picked.into_iter().map(|k| self.mana_from(k, source)).collect();
-                let tapped = f.tapped_for_mana();
-                let add = Event::AddMana { player: you, mana, tapped };
-                let some = !matches!(&add, Event::AddMana { mana, .. } if mana.is_empty());
-                self.go_on(f, some.then_some(add).into_iter().collect());
+                self.add_mana(f, vec![Event::AddMana { player: you, mana }]);
             }
             // [CR 106.1a, 106.5, 106.6, 106.7]
-            Effect::AddManaOf { choices, count, same, only, when_spent } => {
+            Effect::AddManaOf { who, choices, count, same, only, when_spent } => {
+                let Some(player) = self.ref_players(who, s).first().copied() else {
+                    return self.frames.push(Frame::Run(f));
+                };
                 let n = self.count(count, s);
                 let choices = self.palette(choices, s);
                 let mut picked = match std::mem::replace(&mut f.doing, Doing::Nothing) {
@@ -331,19 +367,16 @@ impl Game {
                     let options = choices.iter().map(|m| Choice::Mana(*m)).collect();
                     self.frames.push(again(f, Doing::Mana(picked)));
                     let kind = Kind::Choose { options, reverses: None };
-                    return self.ask(you, Reason::ManaColor, kind);
+                    return self.ask(player, Reason::ManaColor, kind);
                 }
                 let source = f.scope.source;
                 let rider = (!only.is_empty() || when_spent.is_some()).then(|| {
                     let (only, when_spent) = (only.clone(), when_spent.clone());
-                    Arc::new(Rider { controller: you, only, when_spent })
+                    Arc::new(Rider { controller: player, only, when_spent })
                 });
                 let one = |k| Mana { rider: rider.clone(), ..self.mana_from(k, source) };
                 let mana: Vec<_> = picked.into_iter().map(one).collect();
-                let tapped = f.tapped_for_mana();
-                let add = Event::AddMana { player: you, mana, tapped };
-                let some = !matches!(&add, Event::AddMana { mana, .. } if mana.is_empty());
-                self.go_on(f, some.then_some(add).into_iter().collect());
+                self.add_mana(f, vec![Event::AddMana { player, mana }]);
             }
             // One at a time, in the order they like.
             Effect::ActivateMana { who, what } => {
@@ -390,11 +423,7 @@ impl Game {
                     let mana = self.player(player).mana.clone();
                     if !mana.is_empty() {
                         events.push(Event::EmptyMana { player });
-                        events.extend(to.map(|to| Event::AddMana {
-                            player: to,
-                            mana,
-                            tapped: None,
-                        }));
+                        events.extend(to.map(|to| Event::AddMana { player: to, mana }));
                     }
                 }
                 self.go_on(f, events);
@@ -866,6 +895,8 @@ impl Game {
                 let able = !done && self.may_choose(then, &f.scope);
                 let Some(p) = self.ref_players(who, &f.scope).first().copied().filter(|_| able)
                 else {
+                    // They can't, so they don't. [CR 118.12]
+                    f.blocks.push((or_else.clone(), 0));
                     return self.frames.push(Frame::Run(f));
                 };
                 match self.take_yes() {
@@ -883,7 +914,7 @@ impl Game {
             }
             // [CR 118.12, 608.2g]
             // "Unless" is written with `or_else`. [CR 118.12, 118.12a]
-            Effect::MayPay { who, cost, choose_x, max_x, then, or_else } => {
+            Effect::MayPay { must, who, cost, choose_x, max_x, then, or_else } => {
                 let p = self.ref_players(who, s).first().copied();
                 let concrete = self.concrete(cost, s);
                 let cost = concrete.as_deref().unwrap_or_default();
@@ -893,7 +924,7 @@ impl Game {
                 let chosen = matches!(f.doing, Doing::ChoosingX);
                 let yes = match able {
                     None => false,
-                    Some(_) if chosen => true,
+                    Some(_) if chosen || *must => true,
                     Some(p) => match self.take_yes() {
                         Some(yes) => yes,
                         None => {
@@ -913,11 +944,16 @@ impl Game {
                     f.scope.x = x as i32;
                 }
                 let scope = f.scope.clone();
-                f.doing = Doing::Paying { then: then.clone(), or_else: or_else.clone() };
-                self.frames.push(Frame::Run(f));
-                match able {
-                    Some(p) if yes => self.pay(p, cost, scope),
-                    _ => self.paid = None,
+                let paying =
+                    |before| Doing::Paying { then: then.clone(), or_else: or_else.clone(), before };
+                self.paid = None;
+                f.doing = paying(None);
+                self.frames.push(Frame::Run(f.clone()));
+                if let Some(p) = able.filter(|_| yes) {
+                    let before = self.snapshot();
+                    f.doing = paying(Some(before));
+                    *self.frames.last_mut().expect("just pushed") = Frame::Run(f);
+                    self.pay(p, cost, scope);
                 }
             }
             // [CR 608.2d]
@@ -942,33 +978,14 @@ impl Game {
             Effect::ExileUntilLeaves { what, host } => {
                 let on_field =
                     |o: &ObjId| self.present(*o).is_some_and(|o| o.zone == Zone::Battlefield);
-                let from = self.ref_objects(what, s).first().map(|o| self.obj(*o).zone);
-                if let Some(from) = from.filter(|_| self.ref_objects(host, s).iter().any(on_field))
-                {
-                    let slot: crate::card::Slot = "until it leaves".into();
-                    let exile = Effect::Move {
-                        what: what.clone(),
-                        to: Zone::Exile,
-                        bottom: false,
-                        under: Under::You,
-                        tapped: false,
-                        attached: None,
-                        slot: Some(slot.clone()),
-                    };
-                    let back = Effect::ReturnOnceGone {
-                        what: crate::card::Ref::Slot(slot),
-                        host: host.clone(),
-                        to: from,
-                    };
-                    f.blocks.push(([exile, back].into(), 0));
+                let host = self.ref_objects(host, s).into_iter().find(on_field);
+                let moves = |o| simple_move(o, Zone::Exile, MoveCause::Effect);
+                let events: Vec<_> = self.ref_objects(what, s).into_iter().map(moves).collect();
+                if let Some(host) = host.filter(|_| !events.is_empty()) {
+                    f.doing = Doing::ExiledUntil(host);
+                    return self.go_on(f, events);
                 }
                 self.frames.push(Frame::Run(f));
-            }
-            Effect::ReturnOnceGone { what, host, to } => {
-                let objects = self.ref_objects(what, s);
-                let host = self.ref_objects(host, s).first().copied();
-                let event = host.map(|host| Event::CreateReturn(Return { host, objects, to: *to }));
-                self.go_on(f, event.into_iter().collect());
             }
             Effect::Arrange(what) => {
                 let cards = self.ref_objects(what, s);
@@ -1228,6 +1245,20 @@ impl Game {
         let these = all.filter(|(k, _)| kind.as_ref().is_none_or(|kind| kind == *k));
         let these = these.map(|(k, n)| (k.clone(), limit.min(*n))).filter(|x| x.1 > 0);
         these.collect::<Vec<_>>().into_iter()
+    }
+
+    /// Add some mana, unless it is none, and go on.
+    fn add_mana(&mut self, mut f: Box<Run>, mut events: Vec<Event>) {
+        events.retain(|e| !matches!(e, Event::AddMana { mana, .. } if mana.is_empty()));
+        if f.tapped {
+            f.made.extend(events.iter().flat_map(|e| match e {
+                Event::AddMana { player, mana } => {
+                    mana.iter().map(|m| (*player, m.kind)).collect::<Vec<_>>()
+                }
+                _ => vec![],
+            }));
+        }
+        self.go_on(f, events);
     }
 
     /// Continue with the next instruction after these events.

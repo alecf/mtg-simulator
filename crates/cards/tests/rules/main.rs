@@ -5,6 +5,7 @@ mod auras;
 mod basics;
 mod casting;
 mod combat;
+mod corners;
 mod costs;
 mod counters;
 mod ending;

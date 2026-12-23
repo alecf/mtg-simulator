@@ -6,7 +6,7 @@ use crate::{
     eval::Scope,
     frame::Frame,
     state::*,
-    types::{CardType, CounterKind, Counters, Entity, LOYALTY, ObjId, PlayerId},
+    types::{CardType, CounterKind, Counters, Entity, LOYALTY, ManaType, ObjId, PlayerId},
     view::Chars,
 };
 use serde::{Deserialize, Serialize};
@@ -84,8 +84,12 @@ pub enum Event {
     AddMana {
         player: PlayerId,
         mana: Vec<Mana>,
-        /// The permanent this was tapped for mana. [CR 106.12a]
-        tapped: Option<ObjId>,
+    },
+    /// A mana ability with {T} in its cost has resolved and made this. [CR 106.12a]
+    TappedForMana {
+        player: PlayerId,
+        obj: ObjId,
+        kinds: Vec<ManaType>,
     },
     SpendMana {
         player: PlayerId,
@@ -303,9 +307,10 @@ impl Game {
         self.returns = stay;
         let mut out = vec![];
         for r in done {
-            for o in r.objects.iter().filter_map(|o| self.present(*o)) {
-                let m = Move::new(o.id, r.to, MoveCause::Effect);
-                out.push(Event::Move(if r.to == Zone::Battlefield {
+            let back = r.objects.iter().filter_map(|(o, to)| Some((self.present(*o)?, *to)));
+            for (o, to) in back {
+                let m = Move::new(o.id, to, MoveCause::Effect);
+                out.push(Event::Move(if to == Zone::Battlefield {
                     m.controlled(o.owner)
                 } else {
                     m
@@ -597,6 +602,7 @@ impl Game {
                 self.result.get_or_insert(GameResult::Draw);
             }
             Event::CreateDelayed(d) => self.delayed.push(*d.clone()),
+            Event::TappedForMana { .. } => {}
             Event::CreateReturn(r) => self.returns.push(r.clone()),
             Event::DrawFromEmpty { player } => {
                 self.players[player.index()].drew_from_empty = true;

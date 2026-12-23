@@ -270,6 +270,19 @@
         AdditionalCost([Discard(what: [], count: N(2))]),
         Spell(effects: [Draw(who: You, count: N(3))]),
     ]),
+    (name: "High Tide", mana_cost: "{U}", types: [Instant], abilities: [
+        Spell(effects: [Delayed(this_turn: true, ability: (
+            when: TappedForMana(what: [Subtype("Island")]),
+            body: (effects: [AddManaTo(who: TriggeringPlayer, mana: [Blue])]),
+        ))]),
+    ]),
+    (name: "Reverent Silence", mana_cost: "{3}{G}", types: [Sorcery], abilities: [
+        AlternativeCost(
+            cost: [GainLife(who: OpponentsOf(You), amount: N(6))],
+            only_if: Exists([Subtype("Forest"), ControlledBy(You)]),
+        ),
+        Spell(effects: [Destroy(All([Type(Enchantment)]))]),
+    ]),
     (name: "Fireblast", mana_cost: "{4}{R}{R}", types: [Instant], abilities: [
         AlternativeCost(cost: [Sacrifice(what: [Subtype("Mountain")], count: N(2))]),
         Spell(targets: [(what: [AnyTarget])], effects: [Damage(to: Target(0), amount: N(4))]),

@@ -431,6 +431,9 @@ pub enum When {
     /// "Whenever [what] is tapped for mana". [CR 106.12a]
     TappedForMana {
         what: Vec<Filter>,
+        /// "For {U}", if it says so.
+        #[serde(default)]
+        kind: Option<ManaType>,
     },
     /// "Whenever [source] deals [combat] damage to [to]", or to anything if it is empty.
     /// The amount is `Value::TriggeringAmount`. [CR 120.9]
@@ -520,6 +523,11 @@ pub enum Cost {
     Mill(Value),
     /// Pay life. [CR 118.3b]
     Life(Value),
+    /// "Have each other player gain 6 life". [CR 119.7]
+    GainLife {
+        who: Ref,
+        amount: Value,
+    },
     Sacrifice(Pick),
     Discard(Pick),
     Exile(Pick),
@@ -571,6 +579,8 @@ pub enum Effect {
     /// "Add [count] mana" of types to choose among, in any combination, or all of one
     /// type if `same`.
     AddManaOf {
+        #[serde(default = "you")]
+        who: Ref,
         choices: Palette,
         #[serde(default = "value_one")]
         count: Value,
@@ -816,7 +826,10 @@ pub enum Effect {
     },
     /// "[who] may pay [cost]. If they do, [then]. If they don't, [or_else]."
     /// "Counter it unless its controller pays" is `or_else: [Counter(...)]`.
+    /// With `must`, "[pay]. If they do, [then]": they pay if they can. [CR 118.12]
     MayPay {
+        #[serde(default)]
+        must: bool,
         #[serde(default = "you")]
         who: Ref,
         cost: Vec<Cost>,
@@ -856,13 +869,6 @@ pub enum Effect {
         #[serde(default = "this")]
         host: Ref,
     },
-    /// The second part of that: these go back to that zone once the host has left. Card
-    /// definitions have no use for it. [CR 610.3]
-    ReturnOnceGone {
-        what: Ref,
-        host: Ref,
-        to: Zone,
-    },
     /// Create a delayed triggered ability. [CR 603.7]
     Delayed {
         ability: Arc<Triggered>,
@@ -899,6 +905,8 @@ pub enum Palette {
     These(Vec<ManaType>),
     /// One of the five. [CR 105.4]
     AnyColor,
+    /// "Any type that land produced", in an ability that triggers on that.
+    Triggering,
     /// "A color of a permanent you control".
     ColorsOf(Ref),
     /// "Any type that a land you control could produce", or only "any color".
@@ -963,6 +971,8 @@ pub enum Ref {
     #[default]
     You,
     Opponents,
+    /// "That player's opponents".
+    OpponentsOf(Box<Ref>),
     Players,
     /// Those that are still legal. [CR 608.2b]
     Target(usize),
@@ -1158,7 +1168,11 @@ impl Ref {
     fn about_targets(&self) -> bool {
         match self {
             Ref::Target(_) => true,
-            Ref::Controller(r) | Ref::Owner(r) | Ref::Now(r) | Ref::Host(r) => r.about_targets(),
+            Ref::Controller(r)
+            | Ref::Owner(r)
+            | Ref::OpponentsOf(r)
+            | Ref::Now(r)
+            | Ref::Host(r) => r.about_targets(),
             Ref::All(f) => f.iter().any(Filter::about_targets),
             Ref::Top { of, count } => of.about_targets() || count.about_targets(),
             Ref::Each(v) => v.iter().any(Ref::about_targets),
@@ -1240,7 +1254,7 @@ impl Body {
         self.modes.is_none().then_some(n)
     }
     /// [CR 605.1, 605.1a, 605.2, 605.5, 605.5a, 605.5b]
-    fn adds_mana(&self) -> bool {
+    pub(crate) fn adds_mana(&self) -> bool {
         self.all_effects().any(|e| e.any(&Effect::is_mana))
     }
     /// Whether an instruction could move a card to or from a library. [CR 605.1a]
@@ -1252,6 +1266,9 @@ impl Body {
             | Effect::Shuffle { .. }
             | Effect::Arrange(_)
             | Effect::Move { to: Zone::Library, .. } => true,
+            Effect::Move { what, .. } | Effect::ExileUntilLeaves { what, .. } => {
+                what.is_in_library()
+            }
             Effect::Choose { from, .. } => from.contains(&Filter::In(Zone::Library)),
             _ => false,
         };
@@ -1259,7 +1276,45 @@ impl Body {
     }
 }
 
+impl Ref {
+    /// Whether it can be about cards in a library.
+    fn is_in_library(&self) -> bool {
+        match self {
+            Ref::Top { .. } => true,
+            Ref::All(what) => what.contains(&Filter::In(Zone::Library)),
+            Ref::Each(v) => v.iter().any(Ref::is_in_library),
+            Ref::Now(r) => r.is_in_library(),
+            _ => false,
+        }
+    }
+}
+
 impl Effect {
+    /// The numbers this instruction itself needs, before anything nested in it.
+    pub(crate) fn numbers(&self) -> Vec<&Value> {
+        match self {
+            Effect::Damage { amount, .. }
+            | Effect::GainLife { amount, .. }
+            | Effect::LoseLife { amount, .. }
+            | Effect::SetLife { to: amount, .. } => vec![amount],
+            Effect::Draw { count, .. }
+            | Effect::Mill { count, .. }
+            | Effect::Discard { count, .. }
+            | Effect::Sacrifice { count, .. }
+            | Effect::PutCounters { count, .. }
+            | Effect::RemoveCounters { count: Some(count), .. }
+            | Effect::MoveCounters { count: Some(count), .. }
+            | Effect::Create { count, .. }
+            | Effect::Copy { count, .. }
+            | Effect::AddManaOf { count, .. }
+            | Effect::Remember { value: count, .. }
+            | Effect::ChooseNumber { max: count, .. }
+            | Effect::Search { max: count, .. } => vec![count],
+            Effect::Choose { min, max, .. } => vec![min, max],
+            Effect::If { cond: Condition::Compare(a, _, b), .. } => vec![a, b],
+            _ => vec![],
+        }
+    }
     /// Whether `f` holds for this instruction or one nested in it.
     fn any(&self, f: &impl Fn(&Effect) -> bool) -> bool {
         f(self) || self.nested().any(|e| e.any(f))
@@ -1323,5 +1378,45 @@ impl Triggered {
         matches!(self.when, When::TappedForMana { .. })
             && !self.body.requires_target()
             && self.body.adds_mana()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // [CR 601.2c, 601.5]
+    #[test]
+    fn targets_that_depend_on_other_targets() {
+        let target = || Ref::Target(0);
+        let of = |v: Value| Filter::Power(Cmp::Le, v);
+        let depends = |f: Filter| Target::one(vec![f]).depends();
+        let refs = [
+            target(),
+            Ref::Controller(Box::new(target())),
+            Ref::All(vec![Filter::Among(target())]),
+            Ref::Top { of: Box::new(target()), count: Box::new(Value::N(1)) },
+            Ref::Top { of: Box::new(Ref::You), count: Box::new(Value::Power(target())) },
+            Ref::Each(vec![Ref::You, target()]),
+        ];
+        for r in refs {
+            assert!(depends(Filter::ControlledBy(r.clone())), "{r:?}");
+        }
+        let power = || Value::Power(target());
+        for v in [
+            power(),
+            Value::Sum(vec![Value::X, power()]),
+            Value::Times(2, Box::new(power())),
+            Value::Half { of: Box::new(power()), up: true },
+        ] {
+            assert!(depends(of(v.clone())), "{v:?}");
+        }
+        assert!(depends(Filter::Not(Box::new(Filter::Among(target())))));
+        assert!(depends(Filter::OneOf(vec![Filter::Player, Filter::Among(target())])));
+        for f in [Filter::Player, Filter::ControlledBy(Ref::You), of(Value::X), Filter::This] {
+            assert!(!depends(f.clone()), "{f:?}");
+        }
+        let count = Target { max: power(), ..Target::one(vec![]) };
+        assert!(count.depends());
     }
 }

@@ -67,8 +67,10 @@ status = "implemented"
 code = [
   "crates/engine/src/card.rs::battlefield",
   "crates/engine/src/trigger.rs::all_causes",
+  "crates/engine/src/trigger.rs::causes",
 ]
 tests = [
+  "crates/cards/tests/rules/corners.rs::the_same_target_twice",
   "crates/cards/tests/rules/counters.rs::counters_being_put",
   "crates/cards/tests/rules/triggers.rs::another_creature_enters",
   "crates/cards/tests/rules/triggers.rs::drawing_cards",
@@ -88,6 +90,7 @@ code = [
   "crates/engine/src/trigger.rs::notice_triggers",
 ]
 tests = [
+  "crates/cards/tests/rules/corners.rs::what_triggers_an_additional_time",
   "crates/cards/tests/rules/triggers.rs::attacking_twice_as_hard",
   "crates/cards/tests/rules/triggers.rs::triggering_an_additional_time",
 ]
@@ -100,10 +103,11 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/abilities.rs::a_trigger_that_makes_no_mana",
+  "crates/cards/tests/rules/corners.rs::already_tapped",
   "crates/cards/tests/rules/triggers.rs::becoming_tapped",
 ]
 examples = [
-  { hash = "e48887bd9e07", tests = ["crates/cards/tests/rules/triggers.rs::becoming_tapped"] },
+  { hash = "e48887bd9e07", tests = ["crates/cards/tests/rules/corners.rs::already_tapped", "crates/cards/tests/rules/triggers.rs::becoming_tapped"] },
 ]
 
 ["603.2f"]
@@ -261,6 +265,7 @@ code = [
   "crates/engine/src/trigger.rs::causes",
 ]
 tests = [
+  "crates/cards/tests/rules/corners.rs::what_triggers_an_additional_time",
   "crates/cards/tests/rules/tokens.rs::tokens_entering",
   "crates/cards/tests/rules/triggers.rs::another_creature_enters",
   "crates/cards/tests/rules/triggers.rs::enters_the_battlefield",
@@ -345,6 +350,7 @@ code = [
   "crates/engine/src/trigger.rs::notice_triggers",
 ]
 tests = [
+  "crates/cards/tests/rules/corners.rs::a_delayed_mana_ability",
   "crates/cards/tests/rules/triggers.rs::a_delayed_trigger",
   "crates/cards/tests/rules/triggers.rs::one_of_several_simultaneous_events",
   "crates/cards/tests/rules/x.rs::a_delayed_trigger_that_never_triggers",
@@ -409,10 +415,11 @@ code = [
   "crates/engine/src/trigger.rs::notice_states",
 ]
 tests = [
+  "crates/cards/tests/rules/corners.rs::a_momentary_state",
   "crates/cards/tests/rules/triggers.rs::a_state_trigger",
 ]
 examples = [
-  { hash = "f19a39632a19", tests = ["crates/cards/tests/rules/triggers.rs::a_state_trigger"] },
+  { hash = "f19a39632a19", tests = ["crates/cards/tests/rules/corners.rs::a_momentary_state", "crates/cards/tests/rules/triggers.rs::a_state_trigger"] },
 ]
 
 ["603.9"]

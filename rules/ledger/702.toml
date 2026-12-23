@@ -300,6 +300,9 @@ status = "todo"
 code = [
   "crates/engine/src/state.rs::is_summoning_sick",
 ]
+tests = [
+  "crates/cards/tests/rules/corners.rs::tapping_right_away",
+]
 
 ["702.10d"]
 hash = "f5e45e473e21"

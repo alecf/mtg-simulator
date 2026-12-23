@@ -25,13 +25,21 @@ hash = "cb075b38eabc"
 status = "implemented"
 code = [
   "crates/engine/src/announce.rs::can_pay_one",
+  "crates/engine/src/announce.rs::can_pay_together",
   "crates/engine/src/announce.rs::step_pay",
   "crates/engine/src/decision.rs",
+  "crates/engine/src/resolve.rs",
 ]
 tests = [
   "crates/cards/tests/rules/abilities.rs::exiling_cards_from_the_graveyard",
   "crates/cards/tests/rules/casting.rs::an_unpaid_spell_is_taken_back",
   "crates/cards/tests/rules/casting.rs::cards_that_cannot_be_paid_for_are_not_offered",
+  "crates/cards/tests/rules/corners.rs::a_payment_that_is_not_completed",
+  "crates/cards/tests/rules/corners.rs::counters_to_remove",
+  "crates/cards/tests/rules/corners.rs::instant_mana_that_cannot_be_used",
+  "crates/cards/tests/rules/corners.rs::nothing_to_tap",
+  "crates/cards/tests/rules/corners.rs::parts_that_can_be_paid_only_separately",
+  "crates/cards/tests/rules/corners.rs::parts_that_need_different_objects",
   "crates/cards/tests/rules/costs.rs::exiling_a_blue_card",
   "crates/cards/tests/rules/costs.rs::nothing_to_sacrifice",
   "crates/cards/tests/rules/counters.rs::energy",
@@ -270,6 +278,7 @@ code = [
   "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [
+  "crates/cards/tests/rules/corners.rs::a_cost_of_gaining_life",
   "crates/cards/tests/rules/costs.rs::an_alternative_cost",
   "crates/cards/tests/rules/costs.rs::exiling_a_blue_card",
   "crates/cards/tests/rules/mana.rs::casting_a_spell_with_x_for_free",
@@ -344,10 +353,15 @@ examples = [
 hash = "6a0f0858b0e2"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::any",
   "crates/engine/src/decision.rs",
   "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [
+  "crates/cards/tests/rules/corners.rs::a_payment_that_is_not_completed",
+  "crates/cards/tests/rules/corners.rs::not_being_able_to_do_it",
+  "crates/cards/tests/rules/corners.rs::parts_that_can_be_paid_only_separately",
+  "crates/cards/tests/rules/corners.rs::standstill",
   "crates/cards/tests/rules/costs.rs::mana_abilities_during_resolution",
   "crates/cards/tests/rules/permissions.rs::a_hybrid_symbol_during_resolution",
   "crates/cards/tests/rules/spells.rs::counter_unless_they_pay",
@@ -356,7 +370,7 @@ tests = [
   "crates/cards/tests/rules/x.rs::x_chosen_on_resolution",
 ]
 examples = [
-  { hash = "d802b11d0a90", tests = [] },
+  { hash = "d802b11d0a90", tests = ["crates/cards/tests/rules/corners.rs::standstill"] },
   { hash = "5d86aa14d7ce", tests = [] },
 ]
 
@@ -380,7 +394,6 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/permissions.rs::choosing_to_search",
-  "crates/cards/tests/rules/spells.rs::counter_unless_they_pay",
 ]
 
 ["118.13"]
@@ -390,6 +403,7 @@ code = [
   "crates/engine/src/decision.rs",
 ]
 tests = [
+  "crates/cards/tests/rules/corners.rs::rarer_hybrid_symbols",
   "crates/cards/tests/rules/costs.rs::hybrid_mana",
   "crates/cards/tests/rules/spells.rs::changing_one_of_several_targets",
 ]

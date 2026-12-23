@@ -435,6 +435,8 @@ code = [
   "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [
+  "crates/cards/tests/rules/corners.rs::activating_from_the_hand_reveals_the_card",
+  "crates/cards/tests/rules/corners.rs::following_the_cards_of_a_hand",
   "crates/cards/tests/rules/libraries.rs::a_found_card_revealed",
   "crates/cards/tests/rules/libraries.rs::revealing_cards_from_a_library",
 ]
@@ -660,10 +662,11 @@ code = [
   "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [
+  "crates/cards/tests/rules/corners.rs::shuffled_although_the_cards_are_gone",
   "crates/cards/tests/rules/libraries.rs::shuffled_with_nothing",
 ]
 examples = [
-  { hash = "40c6d143b7d2", tests = [] },
+  { hash = "40c6d143b7d2", tests = ["crates/cards/tests/rules/corners.rs::shuffled_although_the_cards_are_gone"] },
   { hash = "b31d70a3227c", tests = [] },
 ]
 

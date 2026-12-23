@@ -30,9 +30,12 @@ code = [
   "crates/engine/src/eval.rs::value",
   "crates/engine/src/resolve.rs::carry_out",
 ]
+tests = [
+  "crates/cards/tests/rules/corners.rs::a_negative_power",
+]
 examples = [
-  { hash = "c9989180805a", tests = [] },
-  { hash = "057c102e42b9", tests = [] },
+  { hash = "c9989180805a", tests = ["crates/cards/tests/rules/corners.rs::a_negative_power"] },
+  { hash = "057c102e42b9", tests = ["crates/cards/tests/rules/corners.rs::a_negative_power"] },
   { hash = "2028495b4fbf", tests = [] },
 ]
 
@@ -278,6 +281,7 @@ code = [
   "crates/engine/src/types.rs::colors",
 ]
 tests = [
+  "crates/cards/tests/rules/corners.rs::rarer_hybrid_symbols",
   "crates/cards/tests/rules/costs.rs::hybrid_mana",
   "crates/cards/tests/rules/costs.rs::monocolored_hybrid_mana",
   "crates/engine/src/types.rs::colors_come_from_mana_symbols",
@@ -296,6 +300,7 @@ code = [
   "crates/engine/src/types.rs::colors",
 ]
 tests = [
+  "crates/cards/tests/rules/corners.rs::rarer_hybrid_symbols",
   "crates/cards/tests/rules/costs.rs::phyrexian_mana",
   "crates/cards/tests/rules/costs.rs::saving_after_choosing_to_pay_life",
   "crates/engine/src/types.rs::colors_come_from_mana_symbols",

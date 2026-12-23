@@ -247,6 +247,24 @@ pub enum Next {
 }
 
 impl Decision {
+    /// All answers that can be built with `next`, unless there are more than
+    /// `limit`.
+    pub(crate) fn all_answers(&self, limit: usize) -> Option<Vec<Answer>> {
+        let (mut out, mut todo) = (vec![], vec![vec![]]);
+        while let Some(picks) = todo.pop() {
+            if out.len() + todo.len() >= limit {
+                return None;
+            }
+            match self.next(&picks) {
+                Next::Done(a) => out.push(a),
+                Next::Pick(options) => {
+                    todo.extend((0..options.len()).map(|i| [&picks[..], &[i]].concat()));
+                }
+            }
+        }
+        Some(out)
+    }
+
     /// Whether an answer is legal.
     pub fn check(&self, answer: &Answer) -> Result<(), String> {
         fn distinct<T: Ord + Clone>(ids: Vec<T>) -> Result<(), String> {

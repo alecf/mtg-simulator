@@ -74,6 +74,9 @@ code = [
 tests = [
   "crates/cards/tests/rules/auras.rs::an_aura_without_a_target",
   "crates/cards/tests/rules/auras.rs::casting_an_aura",
+  "crates/cards/tests/rules/corners.rs::a_target_that_depends_on_another",
+  "crates/cards/tests/rules/corners.rs::answers_that_are_not_options",
+  "crates/cards/tests/rules/corners.rs::the_same_target_twice",
   "crates/cards/tests/rules/spells.rs::any_target",
   "crates/cards/tests/rules/spells.rs::choosing_a_mode",
   "crates/cards/tests/rules/spells.rs::exactly_six_different_targets",
@@ -83,6 +86,7 @@ tests = [
   "crates/cards/tests/rules/totals.rs::more_for_each_target",
   "crates/cards/tests/rules/triggers.rs::a_trigger_with_a_target",
   "crates/cards/tests/rules/x.rs::x_defined_by_the_target",
+  "crates/engine/src/card.rs::targets_that_depend_on_other_targets",
 ]
 examples = [
   { hash = "c0b6c586aecc", tests = [] },
@@ -160,6 +164,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/casting.rs::casting_a_creature",
+  "crates/cards/tests/rules/corners.rs::mana_on_a_condition",
   "crates/cards/tests/rules/mana.rs::restricted_mana_is_not_offered",
 ]
 
@@ -178,6 +183,8 @@ tests = [
   "crates/cards/tests/rules/casting.rs::an_unpaid_spell_is_taken_back",
   "crates/cards/tests/rules/casting.rs::casting_a_creature",
   "crates/cards/tests/rules/casting.rs::choosing_which_mana_to_spend",
+  "crates/cards/tests/rules/corners.rs::parts_that_can_be_paid_only_separately",
+  "crates/cards/tests/rules/corners.rs::the_library_comes_last",
   "crates/cards/tests/rules/costs.rs::exiling_a_blue_card",
   "crates/cards/tests/rules/costs.rs::nothing_to_sacrifice",
   "crates/cards/tests/rules/costs.rs::sacrificing_a_creature_to_cast",
@@ -313,7 +320,9 @@ code = [
   "crates/engine/src/announce.rs::can_target",
 ]
 tests = [
+  "crates/cards/tests/rules/corners.rs::a_target_that_depends_on_another",
   "crates/cards/tests/rules/totals.rs::cheaper_for_some_targets",
+  "crates/engine/src/card.rs::targets_that_depend_on_other_targets",
 ]
 
 ["601.6"]

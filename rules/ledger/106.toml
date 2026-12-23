@@ -207,9 +207,14 @@ status = "implemented"
 code = [
   "crates/engine/src/card.rs::battlefield",
   "crates/engine/src/event.rs",
+  "crates/engine/src/resolve.rs::step_run",
+  "crates/engine/src/trigger.rs::causes",
 ]
 tests = [
   "crates/cards/tests/rules/abilities.rs::a_triggered_mana_ability",
+  "crates/cards/tests/rules/corners.rs::an_ability_that_makes_mana_twice",
+  "crates/cards/tests/rules/corners.rs::mana_flare",
+  "crates/cards/tests/rules/corners.rs::tapped_for_one_type",
 ]
 
 ["106.12b"]

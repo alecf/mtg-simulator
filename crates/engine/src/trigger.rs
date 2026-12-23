@@ -138,17 +138,20 @@ impl Game {
         }
         // Triggered mana abilities don't use the stack. [CR 605.4, 605.4a]
         for (_, p) in found {
-            let mana = match p.ability.index {
-                Some(i) => match &self.chars(p.ability.source).abilities[i] {
-                    Ability::Triggered(a) => a.is_mana_ability(),
-                    _ => false,
-                },
-                None => false,
-            };
+            // Those that trigger on a permanent being tapped for mana, delayed or not.
+            // [CR 605.1b]
+            let mana = !p.cause.mana.is_empty()
+                && !p.ability.body.requires_target()
+                && p.ability.body.adds_mana();
             if mana && again {
                 continue;
             } else if mana {
-                let scope = Scope { cause: p.cause, ..Scope::new(p.ability.source, p.controller) };
+                let scope = Scope {
+                    cause: p.cause,
+                    slots: p.slots,
+                    x: p.x.unwrap_or(0),
+                    ..Scope::new(p.ability.source, p.controller)
+                };
                 let run = Run::unstacked(scope, p.ability.body);
                 self.frames.push(Frame::Run(Box::new(run)));
             } else {
@@ -281,20 +284,26 @@ impl Game {
             // [CR 601.2c, 115.7]
             (When::Targeted { what, by }, Event::Announce { obj, targets, .. }) => {
                 if self.has_qualities(Entity::Object(*obj), by, s) {
-                    for t in targets.iter().filter(|t| self.has_qualities(**t, what, s)) {
+                    // Once each, even if it is several of the targets.
+                    let mut each = targets.clone();
+                    each.sort();
+                    each.dedup();
+                    for t in each.iter().filter(|t| self.has_qualities(**t, what, s)) {
                         out.push(Cause {
                             objects: t.object().into_iter().collect(),
                             player: t.player(),
                             other: Some(Entity::Object(*obj)),
-                            amount: 0,
+                            ..Cause::default()
                         });
                     }
                 }
             }
-            (When::TappedForMana { what }, Event::AddMana { player, tapped: Some(o), .. })
-                if is(*o, what) =>
+            // Once, however many instructions added mana. [CR 106.12a, 603.2c]
+            (When::TappedForMana { what, kind }, Event::TappedForMana { player, obj, kinds })
+                if is(*obj, what) && kind.is_none_or(|k| kinds.contains(&k)) =>
             {
-                out.push(Cause { player: Some(*player), ..object(*o) });
+                let mana = kinds.clone();
+                out.push(Cause { player: Some(*player), mana, ..object(*obj) });
             }
             (When::Attacks { what }, Event::Attack { attackers }) => {
                 for (o, defender) in attackers.iter().filter(|(o, _)| is(*o, what)) {

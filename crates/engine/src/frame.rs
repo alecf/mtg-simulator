@@ -507,6 +507,7 @@ impl Game {
             }
             _ => None,
         };
+        let special = matches!(chosen, Choice::Ignore { .. }).then(|| self.snapshot());
         let announce = what.map(|w| (w, self.snapshot()));
         // The same player gets priority again. [CR 117.3c]
         *self.frames.last_mut().unwrap() =
@@ -526,7 +527,11 @@ impl Game {
                 };
                 let (cost, scope) = (cost.clone(), Scope::new(obj, player));
                 let event = Event::Ignore { player, obj, ability };
-                self.frames.push(Frame::Run(Box::new(Run::special(scope.clone(), event))));
+                self.frames.push(Frame::Run(Box::new(Run::special(
+                    scope.clone(),
+                    event,
+                    special.expect("just made"),
+                ))));
                 self.pay(player, &cost, scope);
             }
             Choice::Activate { obj, ability } if announce.is_none() => {

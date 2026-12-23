@@ -81,6 +81,7 @@ code = [
   "crates/engine/src/announce.rs::can_pay_one",
 ]
 tests = [
+  "crates/cards/tests/rules/corners.rs::paying_no_life",
   "crates/cards/tests/rules/limits.rs::a_life_total_that_cant_change",
 ]
 
@@ -110,11 +111,15 @@ tests = [
 hash = "671190ac3d19"
 status = "implemented"
 code = [
+  "crates/engine/src/announce.rs::can_pay_one",
   "crates/engine/src/card.rs::any",
+  "crates/engine/src/card.rs::battlefield",
   "crates/engine/src/card.rs::everybody",
   "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [
+  "crates/cards/tests/rules/corners.rs::a_cost_of_gaining_life",
+  "crates/cards/tests/rules/corners.rs::gaining_no_life",
   "crates/cards/tests/rules/limits.rs::exchanging_life_totals",
 ]
 
@@ -128,6 +133,7 @@ code = [
   "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [
+  "crates/cards/tests/rules/corners.rs::paying_no_life",
   "crates/cards/tests/rules/limits.rs::a_life_total_that_cant_change",
   "crates/cards/tests/rules/limits.rs::exchanging_life_totals",
 ]

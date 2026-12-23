@@ -61,6 +61,22 @@
             body: (effects: [AddManaOf(choices: AnyColor)]),
         ),
     ]),
+    (name: "Mana Flare", mana_cost: "{2}{R}", types: [Enchantment], abilities: [
+        Triggered(
+            when: TappedForMana(what: [Type(Land)]),
+            body: (effects: [AddManaOf(who: TriggeringPlayer, choices: Triggering)]),
+        ),
+    ]),
+    (name: "Standstill", mana_cost: "{1}{U}", types: [Enchantment], abilities: [
+        Triggered(
+            when: Casts(who: Players),
+            body: (effects: [MayPay(
+                must: true,
+                cost: [Sacrifice(what: [This])],
+                then: [Draw(who: OpponentsOf(TriggeringPlayer), count: N(3))],
+            )]),
+        ),
+    ]),
     (name: "Vernal Bloom", mana_cost: "{3}{G}", types: [Enchantment], abilities: [
         // "Its controller adds": the mana goes to whoever tapped it.
         Triggered(

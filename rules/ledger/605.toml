@@ -23,6 +23,8 @@ tests = [
   "crates/cards/tests/rules/abilities.rs::mana_abilities_resolve_at_once",
   "crates/cards/tests/rules/abilities.rs::not_mana_abilities",
   "crates/cards/tests/rules/casting.rs::basic_lands_tap_for_mana",
+  "crates/cards/tests/rules/corners.rs::mana_and_the_top_card",
+  "crates/cards/tests/rules/corners.rs::mana_from_the_stack",
   "crates/cards/tests/rules/libraries.rs::deranged_assistant",
   "crates/cards/tests/rules/tokens.rs::treasure_food_and_gold",
   "crates/cards/tests/rules/x.rs::an_ability_in_the_hand",
@@ -33,9 +35,13 @@ hash = "ef007d1bf1c9"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::is_mana_ability",
+  "crates/engine/src/trigger.rs::notice_triggers",
 ]
 tests = [
   "crates/cards/tests/rules/abilities.rs::a_triggered_mana_ability",
+  "crates/cards/tests/rules/corners.rs::a_delayed_mana_ability",
+  "crates/cards/tests/rules/corners.rs::mana_from_the_stack",
+  "crates/cards/tests/rules/corners.rs::tapped_for_mana_with_a_target",
 ]
 
 ["605.2"]
@@ -73,6 +79,7 @@ tests = [
   "crates/cards/tests/rules/abilities.rs::a_mana_ability_inside_another",
   "crates/cards/tests/rules/abilities.rs::mana_abilities_resolve_at_once",
   "crates/cards/tests/rules/abilities.rs::only_as_an_instant",
+  "crates/cards/tests/rules/corners.rs::mana_on_a_condition",
   "crates/cards/tests/rules/costs.rs::mana_abilities_during_resolution",
   "crates/cards/tests/rules/limits.rs::abilities_that_cant_be_activated",
   "crates/cards/tests/rules/mana.rs::drain_power",
@@ -89,6 +96,7 @@ tests = [
   "crates/cards/tests/rules/abilities.rs::countering_an_ability",
   "crates/cards/tests/rules/abilities.rs::mana_abilities_resolve_at_once",
   "crates/cards/tests/rules/casting.rs::basic_lands_tap_for_mana",
+  "crates/cards/tests/rules/corners.rs::mana_and_the_top_card",
 ]
 
 ["605.3c"]
@@ -115,11 +123,14 @@ tests = [
 hash = "ddf6cb0fe280"
 status = "implemented"
 code = [
+  "crates/engine/src/resolve.rs::step_run",
   "crates/engine/src/trigger.rs::notice_triggers",
 ]
 tests = [
   "crates/cards/tests/rules/abilities.rs::a_triggered_mana_ability",
   "crates/cards/tests/rules/abilities.rs::keeping_what_a_triggered_mana_ability_added",
+  "crates/cards/tests/rules/corners.rs::a_delayed_mana_ability",
+  "crates/cards/tests/rules/corners.rs::an_ability_that_makes_mana_twice",
 ]
 examples = [
   { hash = "c6ee0a2d016b", tests = ["crates/cards/tests/rules/abilities.rs::a_triggered_mana_ability"] },
@@ -146,6 +157,8 @@ code = [
 tests = [
   "crates/cards/tests/rules/abilities.rs::a_trigger_that_makes_no_mana",
   "crates/cards/tests/rules/abilities.rs::not_mana_abilities",
+  "crates/cards/tests/rules/corners.rs::mana_from_the_stack",
+  "crates/cards/tests/rules/corners.rs::tapped_for_mana_with_a_target",
 ]
 
 ["605.5b"]

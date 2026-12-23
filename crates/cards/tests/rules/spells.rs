@@ -468,7 +468,7 @@ fn one_or_both_modes() {
 
 // ---- "Unless" ----
 
-// [CR 118.12, 118.12a, 608.2g, 118.12b]
+// [CR 118.12, 118.12a, 608.2g]
 #[test]
 fn counter_unless_they_pay() {
     let start = |lands: &str| {

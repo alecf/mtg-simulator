@@ -115,6 +115,7 @@ impl Predefined {
         let this = || Cost::Sacrifice(Pick::this());
         let any = [Color::White, Color::Blue, Color::Black, Color::Red, Color::Green];
         let add = |of: &[Color]| Effect::AddManaOf {
+            who: Ref::You,
             same: false,
             only: vec![],
             when_spent: None,
@@ -153,6 +154,7 @@ impl Predefined {
                 let nonartifact = Filter::Not(Box::new(Filter::Type(CardType::Artifact)));
                 let not = Spending::Except(Box::new(Spending::Cast(vec![nonartifact])));
                 let add = Effect::AddManaOf {
+                    who: Ref::You,
                     same: false,
                     only: vec![not],
                     when_spent: None,

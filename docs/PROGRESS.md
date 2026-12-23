@@ -25,11 +25,11 @@
     (603.2d); targets an opponent chooses (601.7); "activate only as an instant".
   - Casting while searching (608.2g), several spells during one resolution, cards
     castable from other zones (113.6f).
-  - 288 fixture cards; compare with Oracle text by `cards/check_oracle.py`.
+  - 292 fixture cards; compare with Oracle text by `cards/check_oracle.py`.
 
 ## Next step
 Finish the end of M2:
-1. act on the fresh reviewer's findings (regression test first);
+1. (done) the fresh reviewer's findings; their tests are in `rules/corners.rs`;
 2. go through the surviving mutants of `cargo mutants -p mtg-engine
    --test-package mtg-engine --test-package mtg-cards`;
 3. `./verify --milestone 2`, tag `m2`.

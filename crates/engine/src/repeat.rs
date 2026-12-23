@@ -28,14 +28,48 @@ const TIMES: u32 = 3;
 pub(crate) struct Quiet {
     checks: u32,
     seen: BTreeMap<u64, u32>,
+    /// Somebody had to choose something.
+    chose: bool,
+    /// This is a copy of the game, made to find out where choices lead.
+    exploring: bool,
 }
 
+/// Choices that are part of a mandatory action. Whatever else a player decides is, or may
+/// be, an action of their own accord.
+fn is_forced(r: Reason) -> bool {
+    use Reason::*;
+    matches!(
+        r,
+        Targets
+            | TriggerOrder
+            | GraveyardOrder
+            | WhichEvent
+            | Mode
+            | DivideAmongTargets
+            | ChooseObjects
+            | Discard
+            | Sacrifice
+            | HandSize
+            | LegendRule
+            | Enchant
+            | ManaColor
+    )
+}
+
+/// The most states to look at to see whether choices lead out of a loop.
+const HORIZON: usize = 300;
+
 impl Game {
-    /// Someone made a choice. Passing isn't an action, so it doesn't end a loop.
+    /// Someone made a choice. Passing isn't an action, so it doesn't end a loop. Nor does
+    /// a choice that has to be made, unless it can lead out of it.
     pub(crate) fn note_choice(&mut self, d: &Decision, answer: &Answer) {
         let passed = d.reason == Reason::Priority && *answer == Answer::Choose(0);
-        if !passed && !matches!(d.next(&[]), Next::Done(_)) {
-            self.quiet = Quiet::default();
+        if passed || matches!(d.next(&[]), Next::Done(_)) {
+        } else if is_forced(d.reason) {
+            self.quiet.chose = true;
+        } else {
+            let exploring = self.quiet.exploring;
+            self.quiet = Quiet { exploring, ..Quiet::default() };
         }
     }
 
@@ -44,14 +78,54 @@ impl Game {
     /// [CR 104.4b, 733.4]
     pub(crate) fn check_for_loop(&mut self) {
         self.quiet.checks += 1;
-        if self.quiet.checks > PATIENCE {
+        if self.quiet.checks > PATIENCE && !self.quiet.exploring {
             let state = self.shape();
             let n = self.quiet.seen.entry(state).or_default();
             *n += 1;
             if *n == TIMES {
-                self.propose(vec![Event::DrawGame]);
+                if self.quiet.chose && !self.no_way_out() {
+                    self.quiet = Quiet::default();
+                } else {
+                    self.propose(vec![Event::DrawGame]);
+                }
             }
         }
+    }
+
+    /// Whether every way to make the choices that have to be made leads back to states
+    /// already seen, with nobody getting to decide anything else but to pass.
+    fn no_way_out(&self) -> bool {
+        let mut start = self.clone();
+        start.log.clear();
+        std::sync::Arc::make_mut(&mut start.config).record_log = false;
+        start.quiet.exploring = true;
+        start.run();
+        let mut seen = std::collections::BTreeSet::new();
+        let mut todo = vec![start];
+        while let Some(g) = todo.pop() {
+            let Some(d) = g.decision().cloned() else { return false };
+            if !seen.insert(g.shape()) {
+                continue;
+            }
+            let answers = match d.reason {
+                Reason::Priority => vec![Answer::Choose(0)],
+                r if is_forced(r) => match d.all_answers(HORIZON) {
+                    Some(v) => v,
+                    None => return false,
+                },
+                _ => return false,
+            };
+            if seen.len() + todo.len() + answers.len() > HORIZON {
+                return false;
+            }
+            for a in answers {
+                let mut g = g.clone();
+                g.submit(a).expect("it was offered");
+                g.run();
+                todo.push(g);
+            }
+        }
+        true
     }
 
     /// The same for two states that differ only in ids, times, and turn number.

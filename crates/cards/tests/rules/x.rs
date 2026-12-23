@@ -43,10 +43,7 @@ fn x_defined_by_the_target() {
         forests.iter().filter(|f| !s.tapped(f)).count()
     };
     assert_eq!(untapped(&s), 2, "twice its mana value of 1");
-    s.pass().pass();
-    if s.decision().reason == Reason::NewTargets {
-        s.target(&["B"]);
-    }
+    s.pass().pass().target(&["B"]);
     s.resolve();
     assert_eq!((s.life(A), s.life(B)), (20, 17));
 }

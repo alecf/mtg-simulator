@@ -26,6 +26,8 @@ pub struct Scope {
     pub numbers: BTreeMap<Slot, i32>,
     pub targets: Vec<Vec<Entity>>,
     pub divided: Vec<Vec<u32>>,
+    /// Which of the targets include one that has become illegal. [CR 608.2b]
+    pub lost: Vec<usize>,
     pub paying: Paying,
     /// What has been revealed while resolving, so that everybody can follow where it
     /// goes.
@@ -73,12 +75,47 @@ impl Scope {
             numbers: BTreeMap::new(),
             targets: vec![],
             divided: vec![],
+            lost: vec![],
             paying: Paying::Else,
             shown: vec![],
         }
     }
     pub(crate) fn paying(self, paying: Paying) -> Self {
         Scope { paying, ..self }
+    }
+    /// Whether a number depends on information about an illegal target, so that whatever
+    /// needs it won't happen. [CR 608.2b]
+    pub(crate) fn unknown(&self, v: &Value) -> bool {
+        match v {
+            Value::Power(r)
+            | Value::Toughness(r)
+            | Value::ManaValue(r)
+            | Value::ColorCount(r)
+            | Value::ColorsAmong(r)
+            | Value::Counters(_, r)
+            | Value::XOf(r)
+            | Value::Life(r)
+            | Value::HandSize(r)
+            | Value::CardsIn(_, r)
+            | Value::Unspent(_, r) => self.about_lost(r),
+            Value::Half { of, .. } | Value::Times(_, of) => self.unknown(of),
+            Value::Sum(v) => v.iter().any(|v| self.unknown(v)),
+            // It couldn't be worked out before.
+            Value::Stored(slot) => !self.numbers.contains_key(slot) && !self.lost.is_empty(),
+            _ => false,
+        }
+    }
+    fn about_lost(&self, r: &Ref) -> bool {
+        match r {
+            Ref::Target(i) => self.lost.contains(i),
+            Ref::Controller(r)
+            | Ref::Owner(r)
+            | Ref::OpponentsOf(r)
+            | Ref::Now(r)
+            | Ref::Host(r) => self.about_lost(r),
+            Ref::Each(v) => v.iter().any(|r| self.about_lost(r)),
+            _ => false,
+        }
     }
     /// This recipient's share of a divided amount.
     fn share(&self, of: Entity) -> i32 {
@@ -124,6 +161,11 @@ impl Game {
             Ref::This => vec![s.source.into()],
             Ref::You => vec![Entity::Player(s.you)],
             Ref::Opponents => self.apnap().filter(|p| *p != s.you).map(Entity::Player).collect(),
+            Ref::OpponentsOf(r) => {
+                let of = self.ref_players(r, s);
+                let against = |p: &PlayerId| of.iter().any(|q| q != p);
+                self.apnap().filter(against).map(Entity::Player).collect()
+            }
             Ref::Players => self.apnap().map(Entity::Player).collect(),
             Ref::Target(i) => s.targets.get(*i).cloned().unwrap_or_default(),
             // Its owner if it has none. [CR 109.4, 108.4a]
@@ -306,6 +348,10 @@ impl Game {
         match p {
             Palette::These(v) => v.clone(),
             Palette::AnyColor => colors().map(ManaType::from).collect(),
+            Palette::Triggering => {
+                let made = |k: &ManaType| s.cause.mana.contains(k);
+                <ManaType as Flag>::ALL.iter().copied().filter(made).collect()
+            }
             Palette::ColorsOf(r) => {
                 let objects: Vec<_> =
                     self.refs(r, s).into_iter().filter_map(Entity::object).collect();

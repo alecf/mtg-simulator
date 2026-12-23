@@ -20,6 +20,7 @@ tests = [
   "crates/cards/tests/rules/abilities.rs::mana_from_an_earlier_ability_spent_on_one_that_stays",
   "crates/cards/tests/rules/abilities.rs::mana_spent_on_a_mana_ability_that_stays",
   "crates/cards/tests/rules/casting.rs::an_unpaid_spell_is_taken_back",
+  "crates/cards/tests/rules/corners.rs::mana_that_revealed_a_card",
   "crates/cards/tests/rules/costs.rs::backing_out",
   "crates/cards/tests/rules/interface.rs::reversal_in_a_sampled_game",
   "crates/cards/tests/rules/limits.rs::forbidden_for_some_x",

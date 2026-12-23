@@ -52,6 +52,7 @@ code = [
   "crates/engine/src/repeat.rs::check_for_loop",
 ]
 tests = [
+  "crates/cards/tests/rules/corners.rs::a_loop_with_forced_choices",
   "crates/cards/tests/rules/ending.rs::a_loop_of_mandatory_actions_is_a_draw",
   "crates/cards/tests/rules/ending.rs::a_loop_with_a_choice_goes_on",
 ]

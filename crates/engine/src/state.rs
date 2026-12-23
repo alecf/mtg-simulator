@@ -160,6 +160,8 @@ pub struct Part {
     pub targets: Vec<Vec<Entity>>,
     /// For each of those, how much each target gets of a divided amount.
     pub divided: Vec<Vec<u32>>,
+    /// Instances of "target" with a target that has become illegal. [CR 608.2b]
+    pub lost: Vec<usize>,
 }
 
 pub type Slots = std::collections::BTreeMap<Slot, Vec<Entity>>;
@@ -172,6 +174,8 @@ pub struct Cause {
     pub player: Option<PlayerId>,
     pub other: Option<Entity>,
     pub amount: i32,
+    /// The types of mana a permanent was tapped for.
+    pub mana: Vec<ManaType>,
 }
 
 /// An ability that has triggered and waits to go on the stack. [CR 603.3]
@@ -225,9 +229,8 @@ pub struct Delayed {
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
 pub struct Return {
     pub host: ObjId,
-    pub objects: Vec<ObjId>,
-    /// Where they were before.
-    pub to: Zone,
+    /// Each with where it was before.
+    pub objects: Vec<(ObjId, Zone)>,
 }
 
 /// [CR 109.1]

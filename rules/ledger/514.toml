@@ -40,3 +40,6 @@ code = [
   "crates/engine/src/frame.rs",
   "crates/engine/src/frame.rs::step_step",
 ]
+tests = [
+  "crates/cards/tests/rules/corners.rs::a_trigger_during_cleanup",
+]

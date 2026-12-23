@@ -22,12 +22,18 @@ Interpretations of the CR and significant engineering choices, newest last.
 - **Casting is offered only if the player's mana could pay.** The estimate errs
   towards offering.
 - **A draw by 104.4b** is declared when the same state comes back three times
-  after 50 checks for priority in which nobody could do anything but pass. A
+  after 50 checks for priority in which nobody could do anything but pass. Choices
+  that have to be made, such as targets, count as a way out only if they are one:
+  a copy of the game tries them all, up to 300 states, and if that isn't enough the
+  game goes on. A
   mandatory loop in which something grows never repeats a state, so it ends at
   the decision limit, as `aborted`.
 - **Undoing an action** (734.1): a player decides for each mana ability whether to
   undo it. One stays if the mana it made was spent on another that stays, or if
   it moved cards to or from a library.
+- **A payment begun and not completed** while something resolves counts as not paid,
+  and the game goes back to before it, including mana abilities activated for it
+  (118.3, 118.12). It is offered only if all its parts can be paid together.
 - **Payment order isn't asked** unless `ask_payment_order` is on. It hardly ever
   matters, and would add a question to many spells.
 - **Counters are chosen by position**: the kinds on a permanent are in alphabetical

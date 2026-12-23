@@ -275,21 +275,35 @@ impl Game {
     }
 
     /// Whether a player may choose to do this: not if it includes drawing more cards
-    /// than they still can. An empty library doesn't matter.
-    /// [CR 121.2b, 121.3, 121.3a]
+    /// than they still can, though an empty library doesn't matter, or begins with giving
+    /// up what isn't there. [CR 121.2b, 121.3, 121.3a, 608.2d]
     pub(crate) fn may_choose(&self, effects: &[Effect], s: &Scope) -> bool {
-        effects.iter().all(|e| match e {
-            Effect::Draw { who, count } => {
-                let n = self.count(count, s) as u32;
-                self.ref_players(who, s).into_iter().all(|p| n <= self.draws_left(p))
-            }
-            // [CR 701.17b]
-            Effect::Mill { who, count } => {
+        let there = match effects.first() {
+            Some(Effect::Discard { who, count }) => {
                 let n = self.count(count, s);
-                self.ref_players(who, s).into_iter().all(|p| n <= self.player(p).library.len())
+                self.ref_players(who, s).into_iter().all(|p| n <= self.player(p).hand.len())
+            }
+            Some(Effect::Sacrifice { who, what, count, .. }) => {
+                let n = self.count(count, s);
+                let fits = |o: &ObjId| self.has_qualities((*o).into(), what, s);
+                let has = |p| self.controlled_by(p).filter(|o| fits(o)).count();
+                self.ref_players(who, s).into_iter().all(|p| n <= has(p))
             }
             _ => true,
-        })
+        };
+        there
+            && effects.iter().all(|e| match e {
+                Effect::Draw { who, count } => {
+                    let n = self.count(count, s) as u32;
+                    self.ref_players(who, s).into_iter().all(|p| n <= self.draws_left(p))
+                }
+                // [CR 701.17b]
+                Effect::Mill { who, count } => {
+                    let n = self.count(count, s);
+                    self.ref_players(who, s).into_iter().all(|p| n <= self.player(p).library.len())
+                }
+                _ => true,
+            })
     }
 
     // ---- Timing ----

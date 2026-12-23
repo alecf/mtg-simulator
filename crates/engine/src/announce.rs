@@ -2,7 +2,9 @@
 //! (CR 601.2, 602.2, 603.3c–d, 118, 605.3).
 
 use crate::{
-    card::{Ability, Activated, Adjust, Body, Cant, Cost, Effect, Filter, Pick, Target, Value},
+    card::{
+        Ability, Activated, Adjust, Body, Cant, Cost, Effect, Filter, Pick, Ref, Target, Value,
+    },
     decision::{Choice, Kind, Reason},
     eval::{Paying, Producers, Scope},
     event::{Event, Move, MoveCause, simple_move},
@@ -359,7 +361,6 @@ impl Game {
         let announced = match &what {
             What::Trigger(t) => Announced {
                 cause: Some(t.cause.clone()),
-                paid: self.paid_for(t.ability.source),
                 slots: t.slots.clone(),
                 x: t.x,
                 ..Announced::default()
@@ -378,10 +379,6 @@ impl Game {
             journal: vec![],
             settled: BTreeMap::new(),
         })));
-    }
-
-    fn paid_for(&self, source: ObjId) -> BTreeMap<crate::card::Slot, u32> {
-        self.obj(source).announced.as_ref().map(|a| a.paid.clone()).unwrap_or_default()
     }
 
     /// The scope for choices about an object on the stack.
@@ -787,9 +784,13 @@ impl Game {
                 }
                 What::Trigger(t) => on_stack(t.ability.clone(), Some(t.id)),
             };
+            let mut events = vec![event];
+            if let What::Activate { source, .. } = f.what {
+                events.extend(self.reveal_source(source));
+            }
             f.stage = Stage::Modes;
             self.frames.push(Frame::Announce(f));
-            return self.propose(vec![event]);
+            return self.propose(events);
         }
         f.obj = self.committed.iter().find_map(|e| match e {
             Event::Move(Move { became, .. }) | Event::PutOnStack { became, .. } => *became,
@@ -797,6 +798,12 @@ impl Game {
         });
         assert!(f.obj.is_some(), "it was put on the stack");
         self.frames.push(Frame::Announce(f));
+    }
+
+    /// A card with an ability being activated in a hidden zone is revealed. [CR 602.2a]
+    fn reveal_source(&self, source: ObjId) -> Option<Event> {
+        let hidden = self.obj(source).zone.is_hidden();
+        hidden.then(|| Event::Reveal { cards: vec![source], to: PlayerSet::ALL })
     }
 
     fn body_of(&self, obj: ObjId) -> Option<Arc<Body>> {
@@ -884,7 +891,7 @@ impl Game {
 
     /// Everything is undone, except that it took decisions. Random numbers are not
     /// reused, and `sample` may have changed the cards.
-    fn go_back_to(&mut self, before: Arc<Game>) {
+    pub(crate) fn go_back_to(&mut self, before: Arc<Game>) {
         *self = Game {
             log: std::mem::take(&mut self.log),
             decisions: self.decisions,
@@ -1112,6 +1119,12 @@ impl Game {
                         0 => vec![],
                         amount => vec![Event::LoseLife { player, amount }],
                     },
+                    Cost::GainLife { who, amount } => {
+                        let amount = self.count(amount, &f.scope) as u32;
+                        let who = self.ref_players(who, &f.scope).into_iter();
+                        let gains = who.map(|player| Event::GainLife { player, amount });
+                        gains.filter(|_| amount > 0).collect()
+                    }
                     Cost::Sacrifice(pick)
                     | Cost::Discard(pick)
                     | Cost::Exile(pick)
@@ -1218,6 +1231,11 @@ impl Game {
                 let n = self.value(v, s, None);
                 n <= 0 || self.player(p).life >= n && !self.cant_lose_life(p)
             }
+            // [CR 119.7]
+            Cost::GainLife { who, amount } => {
+                let mut who = self.ref_players(who, s).into_iter();
+                self.count(amount, s) == 0 || who.all(|p| !self.cant_gain_life(p))
+            }
             Cost::Sacrifice(pick)
             | Cost::Discard(pick)
             | Cost::Exile(pick)
@@ -1227,7 +1245,36 @@ impl Game {
         }
     }
     fn can_pay_others(&self, p: PlayerId, costs: &[Cost], s: &Scope) -> bool {
-        costs.iter().all(|c| self.can_pay_one(p, c, s))
+        costs.iter().all(|c| self.can_pay_one(p, c, s)) && self.can_pay_together(p, costs, s)
+    }
+    /// Whether there is enough for all parts at once: life, energy, and a different
+    /// object for each one that has to be sacrificed, discarded or exiled, or tapped.
+    /// [CR 118.3]
+    fn can_pay_together(&self, p: PlayerId, costs: &[Cost], s: &Scope) -> bool {
+        let (mut life, mut energy) = (0, 0);
+        let (mut used_up, mut tapped) = (vec![], vec![]);
+        for c in costs {
+            match c {
+                Cost::Life(v) => life += self.count(v, s) as i32,
+                Cost::Energy(v) => energy += self.count(v, s),
+                Cost::Tap => tapped.push(vec![s.source]),
+                Cost::Sacrifice(pick)
+                | Cost::Discard(pick)
+                | Cost::Exile(pick)
+                | Cost::TapUntapped(pick) => {
+                    let n = self.count(&pick.count, s);
+                    let from = self.payment_candidates(p, c, pick, s);
+                    let taps = matches!(c, Cost::TapUntapped(_));
+                    let to = if taps { &mut tapped } else { &mut used_up };
+                    to.extend(vec![from; n]);
+                }
+                _ => {}
+            }
+        }
+        (life == 0 || life <= self.player(p).life)
+            && energy <= self.counters_on(p.into(), &ENERGY) as usize
+            && all_different(&used_up)
+            && all_different(&tapped)
     }
 
     /// Whether the player could pay with what they have and the mana they can make.
@@ -1284,8 +1331,10 @@ impl Game {
         // Mana added by triggered abilities each time a permanent is tapped for mana.
         let on_field = self.battlefield.iter().flat_map(|o| self.chars(*o).triggered());
         let extra: usize = on_field
-            .filter(|(_, a)| a.is_mana_ability())
-            .map(|(_, a)| a.body.mana_added().unwrap_or(MANY))
+            .map(|(_, a)| a)
+            .chain(self.delayed.iter().map(|d| &d.ability))
+            .filter(|a| a.is_mana_ability())
+            .map(|a| a.body.mana_added().unwrap_or(MANY))
             .fold(0, usize::saturating_add);
         let mut makers = vec![];
         let cants = self.cants();
@@ -1353,7 +1402,7 @@ impl Game {
     ) -> Option<Vec<Vec<Mana>>> {
         match &a.body.effects[..] {
             [Effect::AddMana(v)] => Some(v.iter().map(|k| vec![self.mana_from(*k, obj)]).collect()),
-            [Effect::AddManaOf { choices, count: Value::N(n), only, .. }] => {
+            [Effect::AddManaOf { who: Ref::You, choices, count: Value::N(n), only, .. }] => {
                 let rider = Rider { controller: p, only: only.clone(), when_spent: None };
                 let rider = (!only.is_empty()).then(|| Arc::new(rider));
                 let one = |k| Mana { rider: rider.clone(), ..self.mana_from(k, obj) };
@@ -1426,8 +1475,13 @@ impl Game {
                 f.before = Some(self.snapshot());
             }
             let player = f.player;
+            let reveal = self.reveal_source(f.obj);
             self.frames.push(Frame::ManaAbility(f));
-            return self.pay(player, &a.cost, scope);
+            self.pay(player, &a.cost, scope);
+            if let Some(e) = reveal {
+                self.propose(vec![e]); // Happens first.
+            }
+            return;
         }
         if let Some(receipt) = self.paid.take() {
             self.trigger_on_spending(&receipt.spent, &scope);
@@ -1466,6 +1520,34 @@ fn most_made(a: &Activated, extra: usize, cheaper: bool) -> usize {
     let times =
         if taps || a.cost.iter().any(goes) { 1 } else { a.per_turn.map_or(MANY, |n| n as usize) };
     made.saturating_sub(needs).saturating_mul(times)
+}
+
+/// Whether each can have an object of its own from among those that would do.
+fn all_different(each: &[Vec<ObjId>]) -> bool {
+    /// Find one for `i`, making others change theirs if necessary.
+    fn place(
+        i: usize,
+        each: &[Vec<ObjId>],
+        tried: &mut Vec<ObjId>,
+        has: &mut BTreeMap<ObjId, usize>,
+    ) -> bool {
+        each[i].iter().any(|o| {
+            if tried.contains(o) {
+                return false;
+            }
+            tried.push(*o);
+            let free = match has.get(o).copied() {
+                None => true,
+                Some(other) => place(other, each, tried, has),
+            };
+            if free {
+                has.insert(*o, i);
+            }
+            free
+        })
+    }
+    let mut has = BTreeMap::new();
+    each.len() < 2 || (0..each.len()).all(|i| place(i, each, &mut vec![], &mut has))
 }
 
 fn take_counters(from: Entity, kind: &CounterKind, count: u32) -> Vec<Event> {
@@ -1507,7 +1589,7 @@ fn mana_spent_on(journal: &[Entry], p: PlayerId, pool: &[Mana]) -> Vec<(u64, u64
 }
 
 fn part(body: Arc<Body>) -> Part {
-    Part { body, targets: vec![], divided: vec![] }
+    Part { body, targets: vec![], divided: vec![], lost: vec![] }
 }
 
 /// Whether X has to be chosen for it. [CR 107.3a]
@@ -1524,7 +1606,9 @@ fn uses_x(c: &Cost) -> bool {
         Cost::Mana(m) => m.0.contains(&ManaSymbol::X),
         Cost::ManaCostOf { .. } => false,
         Cost::Life(v) | Cost::Energy(v) | Cost::Loyalty(v) | Cost::Mill(v) => x(v),
-        Cost::PutCounters { count, .. } | Cost::RemoveCounters { count, .. } => x(count),
+        Cost::PutCounters { count, .. }
+        | Cost::RemoveCounters { count, .. }
+        | Cost::GainLife { amount: count, .. } => x(count),
         Cost::Sacrifice(p) | Cost::Discard(p) | Cost::Exile(p) | Cost::TapUntapped(p) => {
             x(&p.count)
         }

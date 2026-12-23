@@ -72,12 +72,14 @@ hash = "f92514f311ff"
 status = "implemented"
 code = [
   "crates/engine/src/announce.rs::propose_object",
+  "crates/engine/src/announce.rs::reveal_source",
   "crates/engine/src/event.rs",
   "crates/engine/src/state.rs::new",
   "crates/engine/src/view.rs::none",
 ]
 tests = [
   "crates/cards/tests/rules/abilities.rs::activating_an_ability",
+  "crates/cards/tests/rules/corners.rs::activating_from_the_hand_reveals_the_card",
 ]
 
 ["602.2b"]
@@ -153,6 +155,8 @@ code = [
 tests = [
   "crates/cards/tests/rules/abilities.rs::summoning_sickness",
   "crates/cards/tests/rules/abilities.rs::tapping_another_creature",
+  "crates/cards/tests/rules/corners.rs::nothing_to_tap",
+  "crates/cards/tests/rules/corners.rs::tapping_right_away",
 ]
 
 ["602.5b"]
@@ -165,6 +169,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/abilities.rs::only_once_each_turn",
+  "crates/cards/tests/rules/corners.rs::instant_mana_that_cannot_be_used",
 ]
 
 ["602.5c"]
@@ -192,4 +197,5 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/abilities.rs::only_as_an_instant",
+  "crates/cards/tests/rules/corners.rs::instant_mana_that_cannot_be_used",
 ]
