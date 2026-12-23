@@ -56,6 +56,9 @@ fn is_forced(r: Reason) -> bool {
             | Protector
             | Enchant
             | ManaColor
+            | OldWord
+            | NewWord
+            | CopyOrder
     )
 }
 

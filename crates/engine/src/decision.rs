@@ -4,6 +4,7 @@ use crate::{
     pairing::{Pair, Pairing},
     state::{AbortReason, Game, GameResult, LogEntry},
     types::{Entity, ManaType, ObjId, PlayerId},
+    words::Word,
 };
 use serde::{Deserialize, Serialize};
 
@@ -75,6 +76,9 @@ pub enum Reason {
     PayCost,
     /// Which mana to add. [CR 106.1]
     ManaColor,
+    /// Which word to replace in a text, and by which. [CR 612.1]
+    OldWord,
+    NewWord,
     /// "You may". [CR 603.5, 608.2d]
     May,
     /// "You may pay". [CR 118.12]
@@ -163,6 +167,7 @@ pub enum Choice {
         waiting: usize,
     },
     Mana(ManaType),
+    Word(Word),
     /// Change this target: of which mode, which instance of the word "target", and
     /// which of its targets.
     ChangeTarget {

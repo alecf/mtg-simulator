@@ -32,6 +32,7 @@ mod total;
 mod trigger;
 pub mod types;
 pub mod view;
+pub mod words;
 
 pub use game::{GameBuilder, PlacedOn, Placement};
 pub use state::Game;

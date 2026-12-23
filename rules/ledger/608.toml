@@ -54,6 +54,7 @@ tests = [
   "crates/cards/tests/rules/spells.rs::nothing_else_happens_without_a_legal_target",
   "crates/cards/tests/rules/spells.rs::one_of_two_targets_is_gone",
   "crates/cards/tests/rules/spells.rs::the_only_target_is_gone",
+  "crates/cards/tests/rules/text.rs::changing_a_spell",
 ]
 examples = [
   { hash = "81124384adb4", tests = [] },
@@ -91,6 +92,7 @@ tests = [
   "crates/cards/tests/rules/costs.rs::an_impossible_option_during_resolution",
   "crates/cards/tests/rules/spells.rs::divided_damage",
   "crates/cards/tests/rules/spells.rs::putting_cards_back",
+  "crates/cards/tests/rules/text.rs::which_words",
 ]
 examples = [
   { hash = "95b88256aa83", tests = ["crates/cards/tests/rules/costs.rs::an_impossible_option_during_resolution"] },

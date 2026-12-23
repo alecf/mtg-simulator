@@ -18,6 +18,7 @@ tests = [
   "crates/cards/tests/rules/layers.rs::a_creature_isnt_one_any_more",
   "crates/cards/tests/rules/layers.rs::a_spell_gets_another_type",
   "crates/cards/tests/rules/layers.rs::imprisoned_in_the_moon",
+  "crates/cards/tests/rules/text.rs::witness_protection",
 ]
 
 ["205.1b"]

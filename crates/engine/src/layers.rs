@@ -15,6 +15,7 @@ use crate::{
     state::{Game, Object, Zone},
     types::{CardType, CardTypes, DEFENSE, Entity, LOYALTY, ObjId, PlayerId, Subtype, SubtypeKind},
     view::{AbilityId, Chars, tap_for},
+    words::{self, Word},
 };
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
@@ -64,7 +65,9 @@ impl Modify {
     fn layer(&self, defining: bool) -> Layer {
         match self {
             Modify::Control(_) => Layer::Control,
-            Modify::Name(_) => Layer::Text,
+            Modify::Name(_) | Modify::Reword { .. } | Modify::Text(_) | Modify::FullText { .. } => {
+                Layer::Text
+            }
             Modify::CardTypes { .. }
             | Modify::LoseCardTypes(_)
             | Modify::Subtypes { .. }
@@ -176,6 +179,9 @@ impl Game {
     /// Work out the characteristics and controllers of everything from scratch.
     /// [CR 613.1, 613.5]
     pub(crate) fn apply_layers(&mut self) {
+        self.apply_layers_through(Layer::Switch);
+    }
+    fn apply_layers_through(&mut self, last: Layer) {
         self.apply_first_layer();
         // Those that may have continuous effects.
         let mut sources = vec![];
@@ -209,7 +215,7 @@ impl Game {
         }
         // The effects that have begun, and what they apply to.
         let mut begun: Vec<Arc<Active>> = vec![];
-        for layer in Layer::ALL {
+        for layer in Layer::ALL.into_iter().filter(|l| *l <= last) {
             if layer == Layer::Boost {
                 special.iter().for_each(|id| self.apply_counters(*id));
             }
@@ -574,6 +580,14 @@ impl Game {
         self.apply_layers();
     }
 
+    /// The rules text that these have, whether or not effects have taken their abilities
+    /// away: as it is after the text-changing effects. [CR 612.5, 613.1c]
+    pub(crate) fn texts_of(&self, objects: &[ObjId]) -> Vec<Vec<Ability>> {
+        let mut g = self.clone();
+        g.apply_layers_through(Layer::Text);
+        objects.iter().map(|o| g.chars(*o).text_box()).collect()
+    }
+
     /// The effect that begins now, or none if it wouldn't do anything. With numbers that
     /// differ between objects, it is one for each. [CR 208.3a, 611.2b, 611.2c, 611.2d]
     pub(crate) fn begin_lasting(
@@ -663,6 +677,14 @@ impl Game {
                     continue;
                 }
                 let at = e.order.0;
+                if let Modify::FullText { of, and } = m {
+                    if let Some(of) = self.ref_objects(of, &e.scope).first() {
+                        let text = self.base_chars(self.obj(*of)).clone();
+                        self.working_on(id).set_all_text(&text, and);
+                        gained.push(id);
+                    }
+                    continue;
+                }
                 let c = self.working_on(id);
                 c.modify(m, AbilityId { at, n: (i * 100) as u16 });
                 if c.has_effects() {
@@ -713,7 +735,10 @@ impl Game {
 /// the abilities they come from.
 fn takes_abilities(m: &Modify) -> bool {
     match m {
-        Modify::Name(_) | Modify::LoseAbilities => true,
+        Modify::Reword { .. }
+        | Modify::Text(_)
+        | Modify::FullText { .. }
+        | Modify::LoseAbilities => true,
         // [CR 305.7]
         Modify::Subtypes { types, keep } => {
             !keep && types.iter().any(|t| t.basic_land_color().is_some())
@@ -730,7 +755,7 @@ fn could_depend(e: &Active, layer: Layer) -> bool {
         }
         Modify::Boost { power, toughness } => is_fixed(power, layer) && is_fixed(toughness, layer),
         Modify::Control(r) => *r == Ref::You,
-        Modify::Name(_) => false,
+        Modify::Name(_) | Modify::Reword { .. } | Modify::Text(_) => true,
         _ => true,
     };
     let Source::Static(s) = &e.source else { return !e.parts(layer).all(plain) };
@@ -784,7 +809,10 @@ impl Chars {
         let n = |v: &Value| if let Value::N(n) = v { *n } else { unreachable!("worked out") };
         match m {
             Modify::Control(_) => unreachable!("isn't a characteristic"),
-            Modify::Name(name) => self.name = name.clone(),
+            Modify::FullText { .. } => unreachable!("needs another object"),
+            Modify::Name(name) => self.name = name.clone(), // [CR 612.8]
+            Modify::Reword { from, to } => self.reword(*from, *to),
+            Modify::Text(text) => self.set_text(text),
             // [CR 205.1a, 205.1b]
             Modify::CardTypes { types, keep } => {
                 let types: CardTypes = types.iter().copied().collect();
@@ -841,6 +869,73 @@ impl Chars {
             }
             Modify::Switch => std::mem::swap(&mut self.power, &mut self.toughness),
         }
+    }
+    /// Change the words of its own text: its type line and rules text, but not abilities
+    /// that effects have given it, its name, or mana symbols. [CR 612.1, 612.2, 612.3, 612.4]
+    fn reword(&mut self, from: Word, to: Word) {
+        let changed = |s: &Subtype| Word::Subtype(*s) == from;
+        if let (Word::Subtype(new), Some(i)) = (to, self.subtypes.iter().position(changed)) {
+            // The mana ability of a basic land type comes with it. [CR 305.6]
+            if self.is(CardType::Land)
+                && let Word::Subtype(old) = from
+                && let (Some(old), Some(new)) = (old.basic_land_color(), new.basic_land_color())
+            {
+                let (old, new) = (tap_for(old), tap_for(new));
+                let of = self.own_text().rfind(|i| self.abilities[*i] == old);
+                if let Some(i) = of {
+                    self.abilities[i] = new;
+                }
+            }
+            if self.subtypes.contains(&new) {
+                self.subtypes.remove(i);
+            } else {
+                self.subtypes[i] = new;
+            }
+        }
+        for i in self.own_text().collect::<Vec<_>>() {
+            self.abilities[i] = words::replace(&self.abilities[i], from, to);
+        }
+    }
+    /// Which abilities are its own, as printed or as copied.
+    fn own_text(&self) -> impl DoubleEndedIterator<Item = usize> {
+        (0..self.abilities.len()).filter(|i| self.ability_id(*i).at == self.since)
+    }
+    /// The abilities that come with its basic land types. They aren't in its text box.
+    /// [CR 305.6]
+    fn intrinsic(&self) -> Vec<usize> {
+        let types = self.subtypes.iter().filter(|_| self.is(CardType::Land));
+        let last = |a: Ability| self.own_text().rfind(|i| self.abilities[*i] == a);
+        types.filter_map(|s| s.basic_land_color()).filter_map(|c| last(tap_for(c))).collect()
+    }
+    /// What is in its text box.
+    fn text_box(&self) -> Vec<Ability> {
+        let not = self.intrinsic();
+        self.own_text().filter(|i| !not.contains(i)).map(|i| self.abilities[i].clone()).collect()
+    }
+    /// [CR 612.5]
+    fn set_text(&mut self, text: &[Ability]) {
+        let (own, not) = (self.own_text().collect::<Vec<_>>(), self.intrinsic());
+        let mut left: Vec<_> = (0..self.abilities.len()).collect();
+        left.retain(|i| !own.contains(i) || not.contains(i));
+        let of = |i: usize| (self.abilities[i].clone(), self.ability_id(i));
+        let new = (AbilityId::TEXT..).map(|n| AbilityId { at: self.since, n });
+        let all = text.iter().cloned().zip(new).chain(left.into_iter().map(of));
+        let (abilities, ids) = all.unzip();
+        (self.abilities, self.ids) = (abilities, Some(ids));
+    }
+    /// Everything that is written on `card`, and `more`. What it doesn't have stays as it
+    /// is. [CR 612.6]
+    fn set_all_text(&mut self, card: &Chars, more: &[Ability]) {
+        self.name = card.name.clone();
+        self.mana_cost = card.mana_cost.clone();
+        self.colors = card.colors;
+        (self.supertypes, self.types) = (card.supertypes, card.types);
+        self.subtypes = card.subtypes.clone();
+        self.power = card.power.or(self.power);
+        self.toughness = card.toughness.or(self.toughness);
+        self.loyalty = card.loyalty.or(self.loyalty);
+        self.defense = card.defense.or(self.defense);
+        self.set_text(&[&card.abilities, more].concat());
     }
     /// Don't copy the parts of characteristic-defining abilities that say what this does.
     /// [CR 707.9d]

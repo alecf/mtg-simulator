@@ -24,6 +24,7 @@ tests = [
   "crates/cards/tests/rules/copies.rs::cytoshape",
   "crates/cards/tests/rules/copies.rs::heat_shimmer_and_second_harvest",
   "crates/cards/tests/rules/copies.rs::mirrorweave",
+  "crates/cards/tests/rules/text.rs::copies_are_not_changed",
 ]
 examples = [
   { hash = "991ead18b62a", tests = [] },

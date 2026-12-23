@@ -10,6 +10,7 @@ use crate::{
         CardType, CardTypes, Color, ColorSet, CounterKind, ManaCost, ManaType, Subtype,
         SubtypeKind, Supertype, Supertypes,
     },
+    words::{Word, WordKind},
 };
 use serde::{Deserialize, Serialize};
 use std::{
@@ -324,6 +325,19 @@ pub enum Modify {
     Control(Ref),
     /// It has only this name. [CR 612.8]
     Name(Arc<str>),
+    /// Each `from` in its own text is `to` instead. [CR 612.2]
+    Reword {
+        from: Word,
+        to: Word,
+    },
+    /// Its rules text is this. [CR 612.5]
+    Text(Vec<Ability>),
+    /// "It has the full text of [of] and has the text [and]". [CR 612.6]
+    FullText {
+        of: Ref,
+        #[serde(default)]
+        and: Vec<Ability>,
+    },
     /// Its card types are these, or it has them in addition if `keep`. "It's still a
     /// land" and "becomes an artifact creature" are `keep`. [CR 205.1a, 205.1b]
     CardTypes {
@@ -1248,6 +1262,25 @@ pub enum Effect {
         does: Vec<Modify>,
         #[serde(default)]
         rules: Vec<Ability>,
+        #[serde(default)]
+        until: Until,
+    },
+    /// "Change the text of [what] by replacing all instances of one [kind] with another."
+    /// `You` choose both words now, unless it says which the new one is. [CR 612.1, 612.2]
+    ChangeText {
+        what: Ref,
+        kinds: Vec<WordKind>,
+        #[serde(default)]
+        to: Option<Word>,
+        /// The new word can't be one of these.
+        #[serde(default)]
+        not: Vec<Word>,
+        #[serde(default)]
+        until: Until,
+    },
+    /// "Exchange the text boxes of" two objects. [CR 612.5, 701.12h]
+    ExchangeText {
+        what: Ref,
         #[serde(default)]
         until: Until,
     },

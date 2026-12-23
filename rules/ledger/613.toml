@@ -27,13 +27,21 @@ tests = [
   "crates/cards/tests/rules/layers.rs::act_of_treason",
   "crates/cards/tests/rules/layers.rs::control_changes_during_combat",
   "crates/cards/tests/rules/layers.rs::control_magic",
+  "crates/cards/tests/rules/text.rs::new_blood",
 ]
 
 ["613.1c"]
 hash = "2f25512a326f"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/layers.rs",
+  "crates/engine/src/layers.rs::texts_of",
+]
+tests = [
+  "crates/cards/tests/rules/text.rs::artificial_evolution",
+  "crates/cards/tests/rules/text.rs::new_blood",
+  "crates/cards/tests/rules/text.rs::volraths_shapeshifter",
+  "crates/cards/tests/rules/text.rs::what_effects_have_given",
 ]
 
 ["613.1d"]
@@ -44,6 +52,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/layers.rs::living_lands",
+  "crates/cards/tests/rules/text.rs::what_effects_have_given",
 ]
 
 ["613.1e"]
@@ -112,6 +121,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/copies.rs::a_copy_of_an_animated_staff",
+  "crates/cards/tests/rules/text.rs::copies_are_not_changed",
 ]
 
 ["613.3"]

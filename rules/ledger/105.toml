@@ -67,6 +67,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/layers.rs::a_creature_becomes_white_and_then_red",
   "crates/cards/tests/rules/layers.rs::dralnus_crusade",
+  "crates/cards/tests/rules/text.rs::witness_protection",
 ]
 
 ["105.4"]

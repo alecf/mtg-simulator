@@ -16,6 +16,7 @@ use crate::{
     token::{Token, TokenDef},
     types::{CounterKind, Entity, ManaSymbol, ManaType, ObjId, PlayerId},
     view::{AbilityId, Chars},
+    words::{Word, WordKind},
 };
 use serde::{Deserialize, Serialize};
 use std::{cmp::Ordering, sync::Arc};
@@ -51,6 +52,8 @@ enum Doing {
     },
     /// Colors chosen so far.
     Mana(Vec<ManaType>),
+    /// The word to be replaced in a text.
+    OldWord(Word),
     /// How many symbols of a mana cost are done, and their mana.
     ManaOfCost(usize, Vec<ManaType>),
     Searching(Search),
@@ -141,7 +144,7 @@ impl Game {
             return self.propose(vec![Event::Cease { obj }]);
         }
         // [CR 608.2b]
-        let mut parts = announced.parts.clone();
+        let mut parts = self.with_current_text(obj, &announced).parts;
         let (mut targeted, mut legal) = (false, false);
         for part in &mut parts {
             scope.targets = part.targets.clone();
@@ -186,6 +189,25 @@ impl Game {
             blocks: vec![],
             doing,
         })));
+    }
+
+    /// With the instructions as they are now: a text-changing effect may have changed a
+    /// spell since it was cast. [CR 612.1]
+    fn with_current_text(&self, obj: ObjId, announced: &Announced) -> Announced {
+        let mut out = announced.clone();
+        if !matches!(self.obj(obj).kind, ObjKind::Ability(_))
+            && let Some(body) = self.chars(obj).spell()
+        {
+            let modes = body.modes.as_ref();
+            for (i, part) in out.parts.iter_mut().enumerate() {
+                let body = match (modes, announced.modes.get(i)) {
+                    (Some(m), Some(mode)) => &m.options[*mode],
+                    _ => &body,
+                };
+                part.body = body.clone();
+            }
+        }
+        out
     }
 
     /// The last step of resolving, or all there is if it doesn't. [CR 608.2n, 608.2b]
@@ -691,6 +713,59 @@ impl Game {
                 }
                 self.go_on(f, events);
             }
+            // [CR 612.1, 612.2]
+            Effect::ChangeText { what, kinds, to, not, until } => {
+                let on = self.ref_objects(what, s);
+                if on.is_empty() {
+                    return self.frames.push(Frame::Run(f));
+                }
+                let words = |k: &WordKind| Word::all(*k);
+                let choose = |words: &[Word]| {
+                    let options = words.iter().map(|w| Choice::Word(*w)).collect();
+                    Kind::Choose { options, reverses: None }
+                };
+                let (from, new) = match std::mem::replace(&mut f.doing, Doing::Nothing) {
+                    Doing::OldWord(from) => (from, self.take_choice()),
+                    _ => {
+                        // A word can't be replaced by itself.
+                        let mut all: Vec<_> = kinds.iter().flat_map(words).collect();
+                        all.retain(|w| Some(*w) != *to);
+                        let Some(i) = self.take_choice() else {
+                            self.frames.push(again(f, Doing::Nothing));
+                            return self.ask(you, Reason::OldWord, choose(&all));
+                        };
+                        (all[i], None)
+                    }
+                };
+                let kind = kinds.iter().find(|k| words(k).contains(&from));
+                let mut all: Vec<_> = kind.into_iter().flat_map(words).collect();
+                all.retain(|w| *w != from && !not.contains(w));
+                let Some(to) = to.or(new.map(|i| all[i])) else {
+                    self.frames.push(again(f, Doing::OldWord(from)));
+                    return self.ask(you, Reason::NewWord, choose(&all));
+                };
+                let events = self.begin_lasting(on, &[Modify::Reword { from, to }], until, s);
+                self.go_on(f, events);
+            }
+            // All or nothing. [CR 612.5, 701.12a, 701.12h]
+            Effect::ExchangeText { what, until } => {
+                let mut events = vec![];
+                if let [a, b] = self.ref_objects(what, s)[..]
+                    && a != b
+                    && [a, b].iter().all(|o| self.present(*o).is_some())
+                {
+                    let texts = self.texts_of(&[a, b]);
+                    for (obj, text) in [b, a].into_iter().zip(texts) {
+                        events.extend(self.begin_lasting(
+                            vec![obj],
+                            &[Modify::Text(text)],
+                            until,
+                            s,
+                        ));
+                    }
+                }
+                self.go_on(f, events);
+            }
             // [CR 701.12a, 701.12b]
             Effect::ExchangeControl { what, slot } => {
                 let what = self.ref_objects(what, s);
@@ -1011,7 +1086,7 @@ impl Game {
                     _ => {
                         let copy = |e: Entity| {
                             let o = self.obj(e.object()?);
-                            let announced = o.announced.as_deref()?.clone();
+                            let announced = self.with_current_text(o.id, o.announced.as_deref()?);
                             let kind = match &o.kind {
                                 ObjKind::Ability(a) => ObjKind::Ability(a.clone()),
                                 _ => {
@@ -1078,7 +1153,8 @@ impl Game {
                     _ => {
                         let v = self.ref_objects(what, &f.scope).into_iter();
                         let begin = |id| {
-                            let announced = self.obj(id).announced.as_deref()?.clone();
+                            let announced =
+                                self.with_current_text(id, self.obj(id).announced.as_deref()?);
                             let scope = self.stack_scope(id, &announced);
                             let mut r = Retarget::new(id, Some(id), scope, *how, announced);
                             r.to = to.as_ref().map(|to| self.refs(to, &f.scope));

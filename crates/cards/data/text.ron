@@ -1,0 +1,90 @@
+// Text-changing effects, and cards with words in their text. CR 612.
+[
+    (name: "Magical Hack", mana_cost: "{U}", types: [Instant], abilities: [
+        Spell(targets: [(what: [OneOf([In(Battlefield), In(Stack)]), OneOf([In(Battlefield), Spell])])], effects: [
+            ChangeText(what: Target(0), kinds: [BasicLandType], until: Forever),
+        ]),
+    ]),
+    (name: "Sleight of Mind", mana_cost: "{U}", types: [Instant], abilities: [
+        Spell(targets: [(what: [OneOf([In(Battlefield), In(Stack)]), OneOf([In(Battlefield), Spell])])], effects: [
+            ChangeText(what: Target(0), kinds: [Color], until: Forever),
+        ]),
+    ]),
+    (name: "Artificial Evolution", mana_cost: "{U}", types: [Instant], abilities: [
+        Spell(targets: [(what: [OneOf([In(Battlefield), In(Stack)]), OneOf([In(Battlefield), Spell])])], effects: [
+            ChangeText(
+                what: Target(0), kinds: [CreatureType], not: [Subtype("Wall")], until: Forever,
+            ),
+        ]),
+    ]),
+    (name: "Crystal Spray", mana_cost: "{2}{U}", types: [Instant], abilities: [
+        Spell(targets: [(what: [OneOf([In(Battlefield), In(Stack)]), OneOf([In(Battlefield), Spell])])], effects: [
+            ChangeText(what: Target(0), kinds: [Color, BasicLandType]),
+            Draw(who: You),
+        ]),
+    ]),
+    (name: "New Blood", mana_cost: "{2}{B}{B}", types: [Sorcery], abilities: [
+        AdditionalCost([TapUntapped(what: [Subtype("Vampire")])]),
+        Spell(targets: [(what: [Type(Creature)])], effects: [
+            Lasting(what: Target(0), does: [Control(You)], until: Forever),
+            ChangeText(
+                what: Target(0), kinds: [CreatureType], to: Subtype("Vampire"), until: Forever,
+            ),
+        ]),
+    ]),
+    (name: "Exchange of Words", mana_cost: "{1}{U}{U}", types: [Enchantment], abilities: [
+        Triggered(when: Moves(what: [This], to: Battlefield), body: (
+            targets: [(what: [Type(Creature)], min: N(2), max: N(2))],
+            effects: [ExchangeText(what: Target(0), until: While(Exists([This])))],
+        )),
+    ]),
+    (name: "Volrath's Shapeshifter", mana_cost: "{1}{U}{U}", types: [Creature],
+     subtypes: ["Phyrexian", "Shapeshifter"], power: 0, toughness: 1, abilities: [
+        Static(
+            what: [This],
+            only_if: Exists([In(Graveyard), OwnedBy(You), Topmost([]), Type(Creature)]),
+            does: [FullText(
+                of: All([In(Graveyard), OwnedBy(You), Topmost([])]),
+                and: [Activated(cost: [Mana("{2}")], body: (effects: [Discard(who: You)]))],
+            )],
+        ),
+        Activated(cost: [Mana("{2}")], body: (effects: [Discard(who: You)])),
+    ]),
+    (name: "Witness Protection", mana_cost: "{U}", types: [Enchantment], subtypes: ["Aura"], abilities: [
+        Enchant([Type(Creature)]),
+        Static(what: [Among(Host(This))], does: [
+            LoseAbilities,
+            Colors(colors: [Green, White]),
+            CardTypes(types: [Creature]),
+            Subtypes(types: ["Citizen"]),
+            Base(power: N(1), toughness: N(1)),
+            Name("Legitimate Businessperson"),
+        ]),
+    ]),
+
+    (name: "Karma", mana_cost: "{2}{W}{W}", types: [Enchantment], abilities: [
+        Triggered(when: Step(step: Upkeep, whose: Players), body: (effects: [
+            Damage(
+                to: TriggeringPlayer,
+                amount: Count(All([Subtype("Swamp"), ControlledBy(TriggeringPlayer)])),
+            ),
+        ])),
+    ]),
+    (name: "Deathmark", mana_cost: "{B}", types: [Sorcery], abilities: [
+        Spell(
+            targets: [(what: [Type(Creature), OneOf([Color(Green), Color(White)])])],
+            effects: [Destroy(Target(0))],
+        ),
+    ]),
+    (name: "Goblin King", mana_cost: "{1}{R}{R}", types: [Creature], subtypes: ["Goblin"],
+     power: 2, toughness: 2, abilities: [
+        Static(what: [Other, Subtype("Goblin")], does: [
+            Boost(power: N(1), toughness: N(1)), Gain([Landwalk([Subtype("Mountain")])]),
+        ]),
+    ]),
+    (name: "Krenko's Command", mana_cost: "{1}{R}", types: [Sorcery], abilities: [
+        Spell(effects: [Create(count: N(2), token: New(
+            colors: [Red], types: [Creature], subtypes: ["Goblin"], power: N(1), toughness: N(1),
+        ))]),
+    ]),
+]

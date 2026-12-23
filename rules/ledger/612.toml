@@ -2,47 +2,122 @@
 
 ["612.1"]
 hash = "23559ff3dae6"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/decision.rs",
+  "crates/engine/src/layers.rs::reword",
+  "crates/engine/src/resolve.rs::carry_out",
+  "crates/engine/src/resolve.rs::with_current_text",
+]
+tests = [
+  "crates/cards/tests/rules/text.rs::artificial_evolution",
+  "crates/cards/tests/rules/text.rs::changing_a_permanent_spell",
+  "crates/cards/tests/rules/text.rs::changing_a_spell",
+  "crates/cards/tests/rules/text.rs::new_blood",
+  "crates/cards/tests/rules/text.rs::which_words",
+]
 
 ["612.2"]
 hash = "f6cc51e8c33d"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/card.rs::itself",
+  "crates/engine/src/layers.rs::reword",
+  "crates/engine/src/resolve.rs::carry_out",
+  "crates/engine/src/words.rs",
+  "crates/engine/src/words.rs::replace",
+]
+tests = [
+  "crates/cards/tests/rules/text.rs::artificial_evolution",
+  "crates/cards/tests/rules/text.rs::changing_a_spell",
+  "crates/cards/tests/rules/text.rs::changing_a_token",
+  "crates/cards/tests/rules/text.rs::karma",
+  "crates/cards/tests/rules/text.rs::magical_hack_on_a_land",
+  "crates/engine/src/words.rs::only_words_used_in_the_right_way",
+]
 
 ["612.2a"]
 hash = "addec676a254"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/words.rs",
+]
+tests = [
+  "crates/cards/tests/rules/text.rs::changing_a_spell",
+]
 
 ["612.3"]
 hash = "4ff0683f0ebf"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/layers.rs::reword",
+]
+tests = [
+  "crates/cards/tests/rules/text.rs::exchange_of_words",
+  "crates/cards/tests/rules/text.rs::what_effects_have_given",
+]
 
 ["612.4"]
 hash = "2cddf54156ca"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/layers.rs::reword",
+]
+tests = [
+  "crates/cards/tests/rules/text.rs::changing_a_token",
+]
 
 ["612.5"]
 hash = "4e39efc93edd"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/card.rs::itself",
+  "crates/engine/src/layers.rs::set_text",
+  "crates/engine/src/layers.rs::texts_of",
+  "crates/engine/src/resolve.rs::carry_out",
+  "crates/engine/src/view.rs",
+]
+tests = [
+  "crates/cards/tests/rules/text.rs::exchange_of_words",
+  "crates/cards/tests/rules/text.rs::exchanging_with_a_land",
+]
 
 ["612.6"]
 hash = "926e11cf46cf"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::itself",
+  "crates/engine/src/layers.rs::set_all_text",
+]
+tests = [
+  "crates/cards/tests/rules/text.rs::volraths_shapeshifter",
+]
 
 ["612.7"]
 hash = "5c47841f4390"
 status = "todo"
+note = "M10: Spy Kit needs the names of all nonlegendary creature cards from the card reference, which the engine doesn't have."
 
 ["612.8"]
 hash = "93226cffce13"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/card.rs::itself",
+  "crates/engine/src/layers.rs::modify",
+]
+tests = [
+  "crates/cards/tests/rules/text.rs::witness_protection",
 ]
 
 ["612.9"]
 hash = "a1ee8e74eb4a"
 status = "todo"
+note = "M7: name stickers (123.6)."
 
 ["612.10"]
 hash = "b88ec0ebfe42"
 status = "todo"
+note = "M6: splice (702.47)."

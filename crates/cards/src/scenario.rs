@@ -34,7 +34,7 @@ pub use mtg_engine::{
 };
 
 use crate::CardDb;
-use mtg_engine::card::CardDef;
+use mtg_engine::{card::CardDef, types::Color, words::Word};
 use std::sync::Arc;
 
 pub const A: PlayerId = PlayerId(0);
@@ -256,6 +256,26 @@ impl Play {
 
     /// Answer a yes/no question asked for this reason of this player.
     #[track_caller]
+    /// Choose the word to replace in a text, and the one to replace it with: colors, or
+    /// land or creature types.
+    pub fn words(&mut self, from: &str, to: &str) -> &mut Self {
+        let word = |s: &str| match s.parse() {
+            Ok(t) => Word::Subtype(t),
+            Err(_) => Word::Color(match s {
+                "white" => Color::White,
+                "blue" => Color::Blue,
+                "black" => Color::Black,
+                "red" => Color::Red,
+                "green" => Color::Green,
+                s => panic!("not a word: {s}"),
+            }),
+        };
+        assert_eq!(self.decision().reason, Reason::OldWord);
+        self.choose(Choice::Word(word(from)));
+        assert_eq!(self.decision().reason, Reason::NewWord);
+        self.choose(Choice::Word(word(to)))
+    }
+
     pub fn yes_no(&mut self, p: PlayerId, reason: Reason, yes: bool) -> &mut Self {
         self.expects(p, reason);
         self.answer(Answer::YesNo(yes))

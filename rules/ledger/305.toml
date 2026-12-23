@@ -69,6 +69,8 @@ examples = [
 hash = "4a16dd36704b"
 status = "implemented"
 code = [
+  "crates/engine/src/layers.rs::intrinsic",
+  "crates/engine/src/layers.rs::reword",
   "crates/engine/src/layers.rs::set_subtypes",
   "crates/engine/src/types.rs::basic_land_color",
   "crates/engine/src/view.rs",
@@ -78,6 +80,8 @@ code = [
 tests = [
   "crates/cards/tests/rules/casting.rs::basic_lands_tap_for_mana",
   "crates/cards/tests/rules/layers.rs::a_creature_becomes_a_forest",
+  "crates/cards/tests/rules/text.rs::exchanging_with_a_land",
+  "crates/cards/tests/rules/text.rs::magical_hack_on_a_land",
 ]
 
 ["305.7"]

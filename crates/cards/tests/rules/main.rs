@@ -28,6 +28,7 @@ mod permissions;
 mod planeswalkers;
 mod setup;
 mod spells;
+mod text;
 mod tokens;
 mod totals;
 mod triggers;

@@ -284,7 +284,14 @@ status = "todo"
 
 ["701.12h"]
 hash = "67d4ab1140f3"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/text.rs::exchange_of_words",
+]
 
 ["701.13"]
 hash = "2cfe1eac26d5"

@@ -526,6 +526,27 @@ const FOR_A_TIME: &[(usize, &str)] = &[
     (1, "Counterspell"),
     (2, "Runeclaw Bear"),
 ];
+const TEXT: &[(usize, &str)] = &[
+    (6, "Island"),
+    (2, "Swamp"),
+    (2, "Mountain"),
+    (6, "City of Brass"),
+    (1, "Dryad Arbor"),
+    (2, "Magical Hack"),
+    (2, "Sleight of Mind"),
+    (2, "Artificial Evolution"),
+    (2, "Crystal Spray"),
+    (1, "New Blood"),
+    (2, "Exchange of Words"),
+    (2, "Volrath's Shapeshifter"),
+    (2, "Witness Protection"),
+    (1, "Karma"),
+    (1, "Deathmark"),
+    (2, "Goblin King"),
+    (2, "Krenko's Command"),
+    (1, "Olivia Voldaren"),
+    (1, "Tarmogoyf"),
+];
 const COPIES: &[(usize, &str)] = &[
     (3, "Forest"),
     (3, "City of Brass"),
@@ -701,6 +722,7 @@ fn every_card_with_an_ability_is_played() {
         LAYERS_BLACK_RED_GREEN,
         COPIES,
         FOR_A_TIME,
+        TEXT,
     ];
     let played = |name: &str| decks.iter().any(|d| d.iter().any(|(_, n)| *n == name));
     let missing: Vec<_> = db
@@ -714,6 +736,11 @@ fn every_card_with_an_ability_is_played() {
 #[test]
 fn games_with_rules_for_a_time_keep_every_promise() {
     check_many(&matchup(FOR_A_TIME, FOR_A_TIME), 28, games(60), 15, None).unwrap();
+}
+
+#[test]
+fn games_with_changing_texts_keep_every_promise() {
+    check_many(&matchup(TEXT, TEXT), 29, games(60), 15, None).unwrap();
 }
 
 #[test]

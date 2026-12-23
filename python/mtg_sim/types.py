@@ -208,6 +208,14 @@ class AddMana:
 
 
 @dataclass(frozen=True, slots=True)
+class ChooseWord:
+    """A color, or a land or creature type: the word to replace in a text, or the one to
+    replace it with."""
+
+    word: str
+
+
+@dataclass(frozen=True, slots=True)
 class ChangeTarget:
     """Change this target: of the `part`th mode, for the `target`th instance of
     the word "target", the `nth` one. All count from 0."""
@@ -243,6 +251,7 @@ Choice = (
     | KeepMana
     | PutTrigger
     | AddMana
+    | ChooseWord
     | ChangeTarget
 )
 
@@ -299,6 +308,8 @@ def _choice(j: Json) -> Choice:
             return PutTrigger(s, i)
         case {"Mana": m}:
             return AddMana(m)
+        case {"Word": {"Color": w} | {"Subtype": w}}:
+            return ChooseWord(w)
         case {"ChangeTarget": {"part": p, "target": t, "nth": n}}:
             return ChangeTarget(p, t, n)
     raise ValueError(f"unknown choice {j!r}")
@@ -442,6 +453,8 @@ Reason = Literal[
     "UndoMana",
     "PayCost",
     "ManaColor",
+    "OldWord",
+    "NewWord",
     "May",
     "MayPay",
     "Discard",

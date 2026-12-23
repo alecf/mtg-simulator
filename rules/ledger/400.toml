@@ -82,6 +82,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/copies.rs::aethersnatch",
+  "crates/cards/tests/rules/text.rs::changing_a_permanent_spell",
 ]
 
 ["400.7b"]
