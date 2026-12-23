@@ -107,7 +107,7 @@ status = "implemented"
 code = [
   "crates/engine/src/decision.rs",
   "crates/engine/src/event.rs::hosts",
-  "crates/engine/src/event.rs::settle_hosts",
+  "crates/engine/src/event.rs::settle_host",
 ]
 tests = [
   "crates/cards/tests/rules/auras.rs::an_aura_enters_without_being_cast",
@@ -119,7 +119,7 @@ hash = "824256f5735c"
 status = "implemented"
 note = "Auras already existing or entering as cards; Role tokens come with M6."
 code = [
-  "crates/engine/src/event.rs::settle_hosts",
+  "crates/engine/src/event.rs::settle_host",
 ]
 tests = [
   "crates/cards/tests/rules/auras.rs::an_aura_enters_without_being_cast",
@@ -131,7 +131,7 @@ tests = [
 hash = "b6facc7596ee"
 status = "implemented"
 code = [
-  "crates/engine/src/event.rs::settle_hosts",
+  "crates/engine/src/event.rs::settle_host",
 ]
 tests = [
   "crates/cards/tests/rules/keeping.rs::tokens_that_are_attached",
@@ -142,7 +142,7 @@ hash = "189926e8ebed"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
-  "crates/engine/src/event.rs::settle_hosts",
+  "crates/engine/src/event.rs::settle_host",
   "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [

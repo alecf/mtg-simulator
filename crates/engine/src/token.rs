@@ -271,6 +271,7 @@ impl Predefined {
                     slot: Some("it".into()),
                 };
                 let play = Effect::Rules {
+                    each: None,
                     rules: vec![Ability::MayPlay(Ref::Slot("it".into()))],
                     until: Until::EndOfTurn,
                 };

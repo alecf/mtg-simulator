@@ -131,6 +131,7 @@ status = "todo"
 hash = "ea9bb7ea83fe"
 status = "todo"
 code = [
+  "crates/engine/src/card.rs",
   "crates/engine/src/event.rs",
 ]
 
@@ -426,19 +427,51 @@ status = "todo"
 
 ["701.19"]
 hash = "1651031bf58d"
-status = "todo"
+status = "definitional"
+note = "The heading; 701.19a-c hold the rules."
+code = [
+  "crates/engine/src/card.rs",
+  "crates/engine/src/replace.rs::apply_to",
+]
 
 ["701.19a"]
 hash = "a9eaba726cb9"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/event.rs",
+  "crates/engine/src/replace.rs::apply_to",
+  "crates/engine/src/replace.rs::itself",
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/replacing.rs::regenerating",
+  "crates/cards/tests/rules/replacing.rs::regenerating_in_combat",
+  "crates/cards/tests/rules/replacing.rs::regenerating_others",
+]
 
 ["701.19b"]
 hash = "fe8cd9708496"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/replace.rs::apply_to",
+]
+tests = [
+  "crates/cards/tests/rules/replacing.rs::always_regenerating",
+]
 
 ["701.19c"]
 hash = "dd25926b35fc"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/card.rs::zero",
+  "crates/engine/src/replace.rs::applicable",
+]
+tests = [
+  "crates/cards/tests/rules/replacing.rs::always_regenerating",
+  "crates/cards/tests/rules/replacing.rs::cant_be_regenerated",
+]
 
 ["701.20"]
 hash = "36b830bdb447"

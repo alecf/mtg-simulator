@@ -148,6 +148,7 @@ impl GameBuilder {
                     turn_began: if self.position.is_some() { began } else { 0 },
                     drew_from_empty: false,
                     drawn: 0,
+                    drawn_in_step: 0,
                     discarded: false,
                     lost: None,
                 })

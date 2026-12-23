@@ -81,21 +81,42 @@ note = "M5: replacement and prevention effects."
 
 ["609.7"]
 hash = "7a91b5827cb1"
-status = "todo"
-note = "M5: damage from a source."
+status = "implemented"
 code = [
+  "crates/engine/src/card.rs",
+  "crates/engine/src/replace.rs::would",
   "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/preventing.rs::a_source_of_your_choice",
+  "crates/cards/tests/rules/preventing.rs::damage_from_some_sources",
 ]
 
 ["609.7a"]
 hash = "b3349d717eb1"
-status = "todo"
-note = "M5: choosing a source of damage."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/decision.rs",
+  "crates/engine/src/event.rs::move_object",
+  "crates/engine/src/replace.rs::damage_sources",
+]
+tests = [
+  "crates/cards/tests/rules/preventing.rs::a_chosen_spell_becomes_a_permanent",
+  "crates/cards/tests/rules/preventing.rs::a_source_of_your_choice",
+  "crates/cards/tests/rules/preventing.rs::jade_monolith",
+  "crates/cards/tests/rules/preventing.rs::which_sources_can_be_chosen",
+]
 
 ["609.7b"]
 hash = "07d7b97db58d"
-status = "todo"
-note = "M5: rechecking the source."
+status = "implemented"
+code = [
+  "crates/engine/src/replace.rs::would",
+]
+tests = [
+  "crates/cards/tests/rules/preventing.rs::checked_again",
+]
 
 ["609.7c"]
 hash = "32818bc22b53"

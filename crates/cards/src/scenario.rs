@@ -612,6 +612,16 @@ impl Play {
         self.choose(c)
     }
 
+    /// Apply the replacement or prevention effect of this next, of those that can be.
+    #[track_caller]
+    pub fn replace(&mut self, p: PlayerId, source: &str) -> &mut Self {
+        self.expects(p, Reason::Replacement);
+        let of =
+            |c: &&Choice| matches!(c, Choice::Replace { source: o, .. } if self.name(*o) == source);
+        let c = *self.options().iter().find(of).unwrap_or_else(|| panic!("no {source}"));
+        self.choose(c)
+    }
+
     /// Whether the player with priority is offered this card to cast or play.
     #[track_caller]
     pub fn offers(&self, card: &str) -> bool {

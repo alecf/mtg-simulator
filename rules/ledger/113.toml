@@ -106,11 +106,14 @@ note = "Meaning of \"loyalty ability\"; the behavior is in 606."
 hash = "f5a9040190d5"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs",
   "crates/engine/src/card.rs::one",
   "crates/engine/src/limits.rs::working",
+  "crates/engine/src/replace.rs::shields",
   "crates/engine/src/state.rs::works_in",
 ]
 tests = [
+  "crates/cards/tests/rules/replacing.rs::from_anywhere",
   "crates/cards/tests/rules/triggers.rs::abilities_work_on_the_battlefield",
 ]
 

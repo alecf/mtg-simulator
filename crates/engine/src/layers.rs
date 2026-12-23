@@ -532,7 +532,7 @@ impl Game {
         Some(self.applies_to(e).iter().map(does).collect())
     }
     fn new_controller(&self, r: &Ref, s: &Scope, of: ObjId) -> Option<PlayerId> {
-        self.ref_players(r, &s.about(of)).first().copied()
+        self.ref_players(r, &s.about(of.into())).first().copied()
     }
     fn keep(&self, objects: &[ObjId]) -> Before {
         let one = |id: &ObjId| {
@@ -591,6 +591,11 @@ impl Game {
                     fixed(times)
                 }
                 Ability::HandSize { to: HandSize::Is(n) | HandSize::Change(n), .. } => fixed(n),
+                Ability::Replace(r) => {
+                    if let Some(crate::card::Next::Damage(n)) = &mut Arc::make_mut(r).next {
+                        fixed(n);
+                    }
+                }
                 _ => {}
             }
         }
@@ -689,7 +694,7 @@ impl Game {
     pub(crate) fn settle(&self, m: &Modify, s: &Scope, on: ObjId) -> Modify {
         let n = |v: &Value| match v {
             Value::N(_) => v.clone(),
-            _ => Value::N(self.value(v, &s.about(on), None)),
+            _ => Value::N(self.value(v, &s.about(on.into()), None)),
         };
         match m {
             Modify::Base { power, toughness } => {

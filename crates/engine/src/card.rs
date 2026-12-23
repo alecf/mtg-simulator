@@ -99,6 +99,9 @@ pub enum Ability {
         #[serde(default)]
         unless_paid: Option<Vec<Cost>>,
     },
+    /// "If [something] would [happen], [something else] instead", "prevent all damage that
+    /// would be dealt to". [CR 614.1, 615.1]
+    Replace(Arc<Replace>),
     /// "[Something] attacks or blocks if able [if only_if]." [CR 508.1d, 509.1c]
     Must {
         what: Must,
@@ -229,6 +232,134 @@ pub enum Ability {
     Triggered(Arc<Triggered>),
     /// An ability named by a word. [CR 702.1]
     Keyword(Keyword),
+}
+
+/// A replacement or prevention effect. In everything but `would`, `Triggering` is the object
+/// that the event is about, `TriggeringPlayer` the player, `TriggeringOther` the other party,
+/// and `TriggeringAmount` the amount, as for triggered abilities. [CR 614.1, 615.1]
+#[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Replace {
+    pub would: Would,
+    #[serde(default)]
+    pub only_if: Option<Condition>,
+    /// What happens to the event. Several things are done in this order.
+    pub does: Vec<Instead>,
+    /// "You may".
+    #[serde(default)]
+    pub may: bool,
+    /// It is used up by this. Only if a resolving spell or ability creates it.
+    #[serde(default)]
+    pub next: Option<Next>,
+    /// It works from every zone, not only from the battlefield: "put into a graveyard from
+    /// anywhere". [CR 113.6]
+    #[serde(default)]
+    pub anywhere: bool,
+}
+
+/// How much a shield can take. [CR 614.3, 615.3]
+#[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+pub enum Next {
+    /// "The next time". [CR 615.8]
+    Time,
+    /// "The next [N] damage". [CR 615.7]
+    Damage(Value),
+}
+
+/// An event that would happen.
+#[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+pub enum Would {
+    /// [what] would change zones: "die", "be put into a graveyard from anywhere".
+    Move {
+        #[serde(default)]
+        what: Vec<Filter>,
+        #[serde(default)]
+        from: Option<Zone>,
+        #[serde(default)]
+        to: Option<Zone>,
+    },
+    /// [what] would be destroyed. [CR 701.8]
+    Destroy {
+        what: Vec<Filter>,
+        /// "As the result of an effect": not by a state-based action.
+        #[serde(default)]
+        by_effect: bool,
+    },
+    /// [by], or any source, would deal damage to [to], or to anything. [CR 609.7]
+    Damage {
+        #[serde(default)]
+        by: Vec<Filter>,
+        #[serde(default)]
+        to: Vec<Filter>,
+        /// "Combat damage", or "noncombat damage" if it is false.
+        #[serde(default)]
+        combat: Option<bool>,
+    },
+    /// One card. [CR 614.11]
+    Draw {
+        who: Ref,
+        /// "Except the first one they draw in each of their draw steps".
+        #[serde(default)]
+        but_first: bool,
+    },
+    GainLife {
+        who: Ref,
+    },
+    LoseLife {
+        who: Ref,
+        /// "Damage that would reduce [their] life total". [CR 120.4c]
+        #[serde(default)]
+        from_damage: bool,
+    },
+    /// Counters would be put on [on]. [CR 614.16]
+    PutCounters {
+        on: Vec<Filter>,
+        #[serde(default)]
+        kind: Option<CounterKind>,
+        /// "If an effect would": not to pay a cost.
+        #[serde(default)]
+        by_effect: bool,
+    },
+    /// One or more tokens would be created under the control of [who]. [CR 614.16]
+    CreateTokens {
+        who: Ref,
+    },
+    /// [what] would become untapped.
+    Untap {
+        what: Vec<Filter>,
+    },
+}
+
+/// What happens to an event that would happen.
+#[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+pub enum Instead {
+    /// It doesn't happen. This does, which may be nothing.
+    Do(Effects),
+    /// It happens, and this directly afterwards. In a prevention effect, the damage that was
+    /// prevented is the number "prevented". [CR 615.5]
+    Also(Effects),
+    /// It is this much damage or life, or this many counters or tokens.
+    Amount(Value),
+    /// Prevent the damage, or this much of it. [CR 615.1a]
+    Prevent(Option<Value>),
+    /// The damage is dealt to this instead. [CR 614.9]
+    Redirect(Ref),
+    /// It goes to this zone.
+    To {
+        zone: Zone,
+        /// "Reveal it".
+        #[serde(default)]
+        reveal: bool,
+        /// "On the bottom".
+        #[serde(default)]
+        bottom: bool,
+        /// "Shuffle it into its owner's library".
+        #[serde(default)]
+        shuffle: bool,
+    },
+    /// Remove all damage from it, tap it, and remove it from combat instead of destroying it.
+    /// [CR 614.8, 701.19]
+    Regenerate,
 }
 
 /// "[If only_if,] [of] cost [by] [for each of `times`]." [CR 118.7, 601.2f]
@@ -462,6 +593,15 @@ pub enum Cant {
     WinGame(Ref),
     /// Spells or abilities like this can't be countered.
     BeCountered(Vec<Filter>),
+    /// Damage dealt by [by], or any damage, can't be prevented. [CR 615.12]
+    PreventDamage {
+        #[serde(default)]
+        by: Vec<Filter>,
+        #[serde(default)]
+        combat: Option<bool>,
+    },
+    /// [CR 701.19c]
+    BeRegenerated(Vec<Filter>),
     /// "[what] doesn't untap during its controller's untap step." [CR 502.3]
     UntapInStep(Vec<Filter>),
     /// "Players can't untap more than [n] [what] during their untap steps."
@@ -987,6 +1127,10 @@ pub enum When {
         #[serde(default)]
         combat: Option<bool>,
     },
+    /// "Whenever damage that would be dealt to [to] is prevented". [CR 615.13]
+    Prevented {
+        to: Vec<Filter>,
+    },
     GainsLife {
         who: Ref,
     },
@@ -1161,6 +1305,9 @@ pub enum Effect {
         /// Remember "the excess damage dealt this way" as a number. [CR 120.10]
         #[serde(default, skip_serializing_if = "Option::is_none")]
         excess: Option<Slot>,
+        /// Remember what was "dealt damage this way".
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        dealt: Option<Slot>,
     },
     GainLife {
         who: Ref,
@@ -1235,6 +1382,16 @@ pub enum Effect {
     /// library they are in, the first on top. [CR 401.4]
     Arrange(Ref),
     Destroy(Ref),
+    /// "Destroy [that]. It can't be regenerated." [CR 701.19c]
+    DestroyForGood(Ref),
+    /// [CR 701.19a]
+    Regenerate(Ref),
+    /// "[A source like this] of your choice". [CR 609.7a, 120.7]
+    ChooseSource {
+        #[serde(default)]
+        what: Vec<Filter>,
+        slot: Slot,
+    },
     /// What was sacrificed is stored in `slot`, as it was on the battlefield.
     /// [CR 701.21]
     Sacrifice {
@@ -1302,6 +1459,10 @@ pub enum Effect {
         rules: Vec<Ability>,
         #[serde(default)]
         until: Until,
+        /// A separate effect for each of these, which is `Slot("it")` in the rules: "to each of
+        /// any number of creatures". [CR 615.11]
+        #[serde(default)]
+        each: Option<Ref>,
     },
     /// "The next [what] spell you cast this turn": when you put one on the stack, it gets
     /// a continuous effect. In `rules`, it is `Affected::Next` or `Slot("it")`.
@@ -1801,6 +1962,7 @@ pub enum Condition {
     FirstCombat,
     Not(Box<Condition>),
     AnyOf(Vec<Condition>),
+    AllOf(Vec<Condition>),
 }
 
 /// How something is put somewhere face down.

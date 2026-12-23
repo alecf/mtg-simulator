@@ -108,10 +108,10 @@ impl Scope {
     pub(crate) fn paying(self, paying: Paying) -> Self {
         Scope { paying, ..self }
     }
-    /// In which "it" is this object.
-    pub(crate) fn about(&self, it: ObjId) -> Self {
+    /// In which "it" is this.
+    pub(crate) fn about(&self, it: Entity) -> Self {
         let mut s = self.clone();
-        s.slots.insert(crate::layers::IT.into(), vec![it.into()]);
+        s.slots.insert(crate::layers::IT.into(), vec![it]);
         s
     }
     pub(crate) fn of_static(self) -> Self {
@@ -517,6 +517,7 @@ impl Game {
                 self.turn.step.is_combat() && self.first_combat() == Some(self.turn.phase)
             }
             Condition::AnyOf(v) => v.iter().any(|c| self.holds(c, s)),
+            Condition::AllOf(v) => v.iter().all(|c| self.holds(c, s)),
             Condition::Not(c) => !self.holds(c, s),
         }
     }

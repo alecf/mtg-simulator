@@ -102,6 +102,12 @@ pub enum Reason {
     NewTargets,
     /// Which target to change, if only one may be. [CR 115.7b]
     WhichTarget,
+    /// Which replacement or prevention effect to apply next to an event. [CR 616.1]
+    Replacement,
+    /// How much of each part of simultaneous damage a shield is used for. [CR 615.7]
+    WhichDamage,
+    /// A source of damage. [CR 609.7a]
+    DamageSource,
     /// Order cards put into a graveyard together, lowest first. [CR 404.3]
     GraveyardOrder,
 }
@@ -176,6 +182,12 @@ pub enum Choice {
         source: ObjId,
         ability: usize,
     },
+    /// Apply this replacement or prevention effect of `source` next: the nth of those that
+    /// can be. [CR 616.1]
+    Replace {
+        source: ObjId,
+        nth: usize,
+    },
     /// Undo a mana ability of this object, or keep what it did.
     Undo(ObjId),
     Keep(ObjId),
@@ -227,6 +239,8 @@ pub enum Kind {
         min_each: u32,
         /// With trample, the rank of each of them; empty if it doesn't matter.
         ranks: Vec<Rank>,
+        /// The most that each of them can get; empty if there is no such limit.
+        most: Vec<u32>,
     },
 }
 
@@ -340,7 +354,8 @@ impl Decision {
                 let v: Vec<_> = v.iter().map(|(b, a)| (*b, Entity::Object(*a))).collect();
                 p.check(&v).map_err(str::to_string)
             }
-            (Kind::Divide { total, among, min_each, ranks }, Answer::Divide(v)) => {
+            (Kind::Divide { total, among, min_each, ranks, most }, Answer::Divide(v)) => {
+                ensure(most.iter().zip(v).all(|(m, n)| n <= m), "an amount is too large")?;
                 ensure(v.iter().all(|n| n >= min_each), "an amount is too small")?;
                 ensure(v.len() == among.len(), "one amount per object is needed")?;
                 let sum: u64 = v.iter().map(|x| u64::from(*x)).sum();
@@ -433,7 +448,7 @@ impl Decision {
                 };
                 steps.into_iter().map(pick).collect()
             }
-            Kind::Divide { total, among, min_each, ranks } => {
+            Kind::Divide { total, among, min_each, ranks, most } => {
                 let amount = |p: &Pick| if let Pick::Assign(_, x) = p { *x } else { 0 };
                 let mut given: Vec<u32> = taken.iter().map(amount).collect();
                 if n == among.len() {
@@ -452,7 +467,12 @@ impl Decision {
                             && (x == left || ranks[n + 1..].iter().any(can))
                 };
                 let from = if n + 1 == among.len() { left } else { least(n) };
-                let all = from..=left.saturating_sub(later);
+                // The others can't always take the rest.
+                let theirs = most.get(n + 1..).filter(|_| !most.is_empty());
+                let theirs = theirs.map_or(u32::MAX, |v| v.iter().sum());
+                let from = from.max(left.saturating_sub(theirs));
+                let limit = most.get(n).copied().unwrap_or(u32::MAX);
+                let all = from..=left.saturating_sub(later).min(limit);
                 all.filter(|x| works(*x)).map(|x| Pick::Assign(among[n], x)).collect()
             }
         }
@@ -664,12 +684,38 @@ mod tests {
     #[test]
     fn picks_reach_every_division() {
         // Ways to split 4 among 3: C(6, 2).
-        let d = decision(Kind::Divide { total: 4, among: ids(3), min_each: 1, ranks: vec![] });
+        let d = decision(Kind::Divide {
+            total: 4,
+            among: ids(3),
+            min_each: 1,
+            ranks: vec![],
+            most: vec![],
+        });
         assert_eq!(reachable(&d).len(), 3);
         assert!(d.check(&Answer::Divide(vec![4, 0, 0])).is_err());
-        let d = decision(Kind::Divide { total: 4, among: ids(3), min_each: 0, ranks: vec![] });
+        let d = decision(Kind::Divide {
+            total: 4,
+            among: ids(3),
+            min_each: 0,
+            ranks: vec![],
+            most: vec![],
+        });
         assert_eq!(reachable(&d).len(), 15);
         assert!(reachable(&d).contains(&Answer::Divide(vec![1, 0, 3])));
+    }
+
+    #[test]
+    fn picks_reach_every_division_with_limits() {
+        let kind = Kind::Divide {
+            total: 3,
+            among: ids(3),
+            min_each: 0,
+            ranks: vec![],
+            most: vec![2, 1, 2],
+        };
+        let ways = [[2, 1, 0], [2, 0, 1], [1, 1, 1], [1, 0, 2], [0, 1, 2]];
+        let ways: HashSet<_> = ways.map(|v| Answer::Divide(v.to_vec())).into();
+        assert_eq!(reachable(&decision(kind)), ways);
     }
 
     // Two blockers that need 2 and 1 (the second in any case), then a planeswalker that needs 2, then its
@@ -680,7 +726,13 @@ mod tests {
         let ranks: Vec<_> =
             ranks.iter().map(|&(rank, lethal, least)| Rank { rank, lethal, least }).collect();
         for total in 1..8 {
-            let kind = Kind::Divide { total, among: ids(4), min_each: 0, ranks: ranks.clone() };
+            let kind = Kind::Divide {
+                total,
+                among: ids(4),
+                min_each: 0,
+                ranks: ranks.clone(),
+                most: vec![],
+            };
             let found = reachable(&decision(kind));
             let to = |n: u32| (0..=total).filter(move |x| x + n <= total);
             let mut legal = HashSet::new();

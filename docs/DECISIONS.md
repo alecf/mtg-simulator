@@ -52,3 +52,10 @@ Interpretations of the CR and significant engineering choices, newest last.
   left for the second attacker is worked out blocker by blocker, so in a few such
   cases a legal division of the first one's damage isn't offered (702.19b). An illegal
   one never is.
+- **"The next time" covers all the damage dealt at once** that the effect applies to, by one
+  source or several, to one recipient or several (615.8). What else the effect does counts all
+  of it. A shield for an amount is divided by the affected player in one decision (615.7).
+- **Self-replacement effects** (614.15) are part of how the spell's instruction is worked out,
+  before an event is proposed. They come first, and can act on what can't happen, by themselves.
+- **A shield for "the next time" isn't used up by damage that can't be prevented** (615.12
+  says so of shields in general).

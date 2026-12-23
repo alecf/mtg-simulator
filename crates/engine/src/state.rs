@@ -501,6 +501,8 @@ pub struct Player {
     pub(crate) discarded: bool,
     /// Cards drawn this turn.
     pub(crate) drawn: u32,
+    /// Cards drawn since the current step began.
+    pub(crate) drawn_in_step: u32,
     pub mulligans: u32,
     /// When this player's most recent turn began; 0 before the first. [CR 302.6]
     pub(crate) turn_began: u64,

@@ -797,7 +797,8 @@ impl Game {
                     let among = to.into_iter().map(|(e, _)| e).collect();
                     let plain = ranks.iter().all(|r| r.rank == 0 && r.least == 0);
                     let ranks = if plain { vec![] } else { ranks };
-                    let kind = Kind::Divide { total: amount, among, min_each: 0, ranks };
+                    let kind =
+                        Kind::Divide { total: amount, among, min_each: 0, ranks, most: vec![] };
                     return self.ask_about(player, Reason::CombatDamage, kind, Some(source));
                 }
             },

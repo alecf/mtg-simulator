@@ -9,9 +9,10 @@ use crate::{
     },
     decision::{Choice, Kind, Reason},
     eval::Scope,
-    event::{Event, Joins, Move, MoveCause, simple_move},
+    event::{DestroyedBy, Event, Joins, Move, MoveCause, simple_move},
     frame::Frame,
     limits::Timing,
+    replace::REGENERATE,
     state::*,
     token::{Token, TokenDef},
     types::{CounterKind, Entity, ManaSymbol, ManaType, ObjId, PlayerId},
@@ -79,6 +80,8 @@ enum Doing {
     },
     /// Add the excess damage that was just dealt to this number. [CR 120.10]
     CountExcess(Slot),
+    /// Remember what was just dealt damage.
+    Dealt(Slot),
     /// Something was just exiled until this leaves the battlefield. [CR 610.3]
     ExiledUntil(ObjId),
     /// They will pay and are about to choose X. [CR 107.3f]
@@ -120,6 +123,14 @@ impl Run {
         let doing = Doing::Nothing;
         let made = vec![];
         Run { obj: None, tapped: false, made, serial: None, scope, parts, blocks: vec![], doing }
+    }
+    /// What happens directly after an event because of the effect with this scope.
+    pub fn afterwards(scope: Scope, effects: Effects) -> Self {
+        let body = Arc::new(Body { effects, ..Body::default() });
+        let (targets, divided) = (scope.targets.clone(), scope.divided.clone());
+        let lost = scope.lost.clone();
+        let parts = vec![Part { body, targets, divided, lost }];
+        Run { parts, ..Run::unstacked(scope, Arc::default()) }
     }
     /// [CR 106.12]
     pub fn activated(self, serial: u64, tapped: bool) -> Self {
@@ -298,6 +309,13 @@ impl Game {
                     _ => 0,
                 });
                 f.scope.numbers.insert(slot, all.sum());
+            }
+            Doing::Dealt(slot) => {
+                let all = self.committed.iter().filter_map(|e| match e {
+                    Event::Damage { target, .. } => Some(*target),
+                    _ => None,
+                });
+                f.scope.slots.insert(slot, all.collect::<Vec<_>>());
             }
             // If that has left as well, they return at once.
             Doing::ExiledUntil(host) => {
@@ -502,7 +520,7 @@ impl Game {
                 self.go_on(f, events);
             }
             // [CR 120.2b, 609.7]
-            Effect::Damage { source, to, amount, excess_to, excess } => {
+            Effect::Damage { source, to, amount, excess_to, excess, dealt: whom } => {
                 let mut events = vec![];
                 let mut deal = |source, target, amount| {
                     events.push(Event::Damage { source, target, amount, combat: false });
@@ -526,6 +544,9 @@ impl Game {
                         deal(source, target, amount);
                     }
                 }
+                if let Some(slot) = whom {
+                    f.doing = Doing::Dealt(slot.clone());
+                }
                 if let Some(slot) = excess {
                     f.scope.numbers.insert(slot.clone(), 0);
                     f.doing = Doing::CountExcess(slot.clone());
@@ -542,7 +563,7 @@ impl Game {
                         events.push(if gain {
                             Event::GainLife { player, amount }
                         } else {
-                            Event::LoseLife { player, amount }
+                            Event::LoseLife { player, amount, damage: false }
                         });
                     }
                 }
@@ -635,10 +656,14 @@ impl Game {
                     chosen.iter().map(|o| simple_move(*o, Zone::Graveyard, cause)).collect();
                 self.go_on(f, events);
             }
-            Effect::Destroy(what) => {
+            Effect::Destroy(what) | Effect::DestroyForGood(what) => {
+                let by = match effect {
+                    Effect::Destroy(_) => DestroyedBy::Effect,
+                    _ => DestroyedBy::ForGood,
+                };
                 let on_battlefield = |o: &ObjId| self.obj(*o).zone == Zone::Battlefield;
                 let v = self.ref_objects(what, s).into_iter().filter(on_battlefield);
-                let events = v.map(|obj| Event::Destroy { obj }).collect();
+                let events = v.map(|obj| Event::Destroy { obj, by }).collect();
                 self.go_on(f, events);
             }
             Effect::Move {
@@ -769,9 +794,42 @@ impl Game {
                 }
                 self.go_on(f, events);
             }
-            Effect::Rules { rules, until } => {
-                let events = self.begin_rules(rules, &[], None, until, s);
+            Effect::Rules { rules, until, each } => {
+                let begin = |s: &Scope| self.begin_rules(rules, &[], None, until, s);
+                let events = match each {
+                    None => begin(s),
+                    Some(r) => {
+                        let each = self.refs(r, s).into_iter();
+                        each.flat_map(|e| begin(&s.about(e))).collect()
+                    }
+                };
                 self.go_on(f, events);
+            }
+            // [CR 701.19a]
+            Effect::Regenerate(what) => {
+                let rules = [Ability::Replace(REGENERATE.clone())];
+                let begin = |o: ObjId| {
+                    self.begin_rules(&rules, &[], None, &Until::EndOfTurn, &s.about(o.into()))
+                };
+                let events = self.ref_objects(what, s).into_iter().flat_map(begin).collect();
+                self.go_on(f, events);
+            }
+            Effect::ChooseSource { what, slot } => {
+                let from = self.damage_sources(what, s);
+                match self.take_entities() {
+                    _ if from.is_empty() => {
+                        f.scope.slots.insert(slot.clone(), vec![]);
+                    }
+                    Some(v) => {
+                        f.scope.slots.insert(slot.clone(), v);
+                    }
+                    None => {
+                        self.frames.push(again(f, Doing::Nothing));
+                        let kind = Kind::Select { from, min: 1, max: 1, ordered: false };
+                        return self.ask(you, Reason::DamageSource, kind);
+                    }
+                }
+                self.frames.push(Frame::Run(f));
             }
             Effect::NextSpell { what, does, rules, until } => {
                 let events = self.begin_rules(rules, does, Some(what), until, s);
@@ -1043,24 +1101,26 @@ impl Game {
                 let to = attached.as_ref().map(|r| self.refs(r, s));
                 let mut events = vec![];
                 for by in self.in_turn_order(self.ref_players(who, s)) {
-                    let n = self.value(count, s, Some(by.into())).max(0) as usize;
+                    let count = self.value(count, s, Some(by.into())).max(0) as u32;
+                    if count == 0 {
+                        continue;
+                    }
                     for token in &tokens {
-                        let one = |attached| Event::CreateToken {
+                        let some = |attached| Event::CreateTokens {
                             token: token.clone(),
+                            count,
                             by,
                             tapped: *tapped,
                             attached,
                             joins,
-                            became: None,
                         };
                         match &to {
                             Some(v) if !v.is_empty() => {
-                                let each = v.iter().flat_map(|h| vec![one(Some(*h)); n]);
-                                events.extend(each);
+                                events.extend(v.iter().map(|h| some(Some(*h))));
                             }
                             // [CR 303.4i]
                             Some(_) if token.is_aura() => {}
-                            _ => events.extend(std::iter::repeat_n(one(None), n)),
+                            _ => events.push(some(None)),
                         }
                     }
                 }
@@ -1623,7 +1683,7 @@ impl Game {
         let amount = now.abs_diff(to);
         match to.cmp(&now) {
             Ordering::Greater => Some(Event::GainLife { player, amount }),
-            Ordering::Less => Some(Event::LoseLife { player, amount }),
+            Ordering::Less => Some(Event::LoseLife { player, amount, damage: false }),
             Ordering::Equal => None,
         }
     }
@@ -1697,7 +1757,14 @@ pub(crate) fn put_counters(
     count: u32,
     by: PlayerId,
 ) -> Option<Event> {
-    (count > 0).then(|| Event::PutCounters { on, kind: kind.clone(), count, by, had: 0 })
+    (count > 0).then(|| Event::PutCounters {
+        on,
+        kind: kind.clone(),
+        count,
+        by,
+        effect: true,
+        had: 0,
+    })
 }
 
 /// Changing the targets of one spell or ability, a "target" at a time.

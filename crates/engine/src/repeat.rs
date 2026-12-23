@@ -62,6 +62,9 @@ fn is_forced(r: Reason) -> bool {
             | OldWord
             | NewWord
             | CopyOrder
+            | Replacement
+            | WhichDamage
+            | DamageSource
     )
 }
 

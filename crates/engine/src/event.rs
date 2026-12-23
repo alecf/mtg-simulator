@@ -6,6 +6,7 @@ use crate::{
     eval::Scope,
     frame::Frame,
     layers::{Lasting, Lasts},
+    replace::{Aftermath, Applied, Asked, Item, Settled},
     state::*,
     types::{CardType, CounterKind, Counters, DEFENSE, Entity, LOYALTY, ManaType, ObjId, PlayerId},
     view::{AbilityId, Chars},
@@ -143,6 +144,8 @@ pub enum Event {
     LoseLife {
         player: PlayerId,
         amount: u32,
+        /// It is a result of damage. [CR 120.3a]
+        damage: bool,
     },
     GainLife {
         player: PlayerId,
@@ -154,6 +157,8 @@ pub enum Event {
         kind: CounterKind,
         count: u32,
         by: PlayerId,
+        /// Not as part of a cost. [CR 614.16]
+        effect: bool,
         /// How many there were. Filled in when the event is committed.
         had: u32,
     },
@@ -162,6 +167,15 @@ pub enum Event {
         from: Entity,
         kind: CounterKind,
         count: u32,
+    },
+    /// So many alike. Contains their creation one by one. [CR 616.1g]
+    CreateTokens {
+        token: Arc<Chars>,
+        count: u32,
+        by: PlayerId,
+        tapped: bool,
+        attached: Option<Entity>,
+        joins: Option<Joins>,
     },
     /// [CR 111.1]
     CreateToken {
@@ -250,6 +264,31 @@ pub enum Event {
     /// Contains the move to the graveyard. [CR 701.8]
     Destroy {
         obj: ObjId,
+        by: DestroyedBy,
+    },
+    /// Something was regenerated instead of destroyed. The rest are other events.
+    /// [CR 701.19a]
+    Regenerated {
+        obj: ObjId,
+    },
+    /// Remove all damage marked on it.
+    HealDamage {
+        obj: ObjId,
+    },
+    /// This much damage wasn't dealt. [CR 615.13]
+    Prevented {
+        source: ObjId,
+        target: Entity,
+        amount: u32,
+        /// The effect that prevented it.
+        by: Applied,
+    },
+    /// A rule of a lasting effect has been used, for this much damage if it is a shield for
+    /// some amount. [CR 615.7, 615.8]
+    UseShield {
+        at: u64,
+        rule: usize,
+        amount: u32,
     },
     /// The cleanup step's simultaneous actions. [CR 514.2]
     CleanupEffects,
@@ -307,9 +346,26 @@ pub enum Event {
     },
 }
 
+/// What would destroy a permanent.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+pub enum DestroyedBy {
+    /// Too much damage, or some from a source with deathtouch. [CR 704.5g, 704.5h]
+    Damage,
+    Effect,
+    /// The effect says that it can't be regenerated.
+    ForGood,
+}
+
 /// Simultaneous events on their way to being committed.
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
 pub struct EventsFrame {
+    /// Those that replacement effects may still change, in order.
+    pub(crate) items: Vec<Item>,
+    /// What a player is being asked about them.
+    pub(crate) asked: Option<Asked>,
+    /// What happens directly after them. [CR 615.5]
+    pub(crate) after: Vec<Aftermath>,
+    /// The events once nothing changes them any more.
     events: Vec<Event>,
     /// Owners whose graveyard order is still to be settled. [CR 404.3]
     order: Option<Vec<PlayerId>>,
@@ -318,8 +374,17 @@ pub struct EventsFrame {
 }
 
 impl EventsFrame {
-    pub fn new(events: Vec<Event>) -> Self {
-        EventsFrame { events, order: None, entering: None }
+    /// Events to which these replacement effects have already been applied.
+    pub fn new(events: Vec<Event>, applied: &[Applied]) -> Self {
+        let item = |event| Item { event, applied: applied.to_vec(), done: false };
+        EventsFrame {
+            items: events.into_iter().map(item).collect(),
+            asked: None,
+            after: vec![],
+            events: vec![],
+            order: None,
+            entering: None,
+        }
     }
 }
 
@@ -327,7 +392,15 @@ impl Game {
     /// Queue simultaneous events. They have happened when the caller's frame is
     /// next stepped, and `self.committed` then holds what actually occurred.
     pub(crate) fn propose(&mut self, events: Vec<Event>) {
-        self.frames.push(Frame::Events(EventsFrame::new(events)));
+        // What a replacement effect does instead counts as the event it has changed.
+        // [CR 614.5]
+        let mut applied: Vec<Applied> = vec![];
+        for f in &self.frames {
+            if let Frame::Instead(by) = f {
+                applied.extend(by.iter().cloned());
+            }
+        }
+        self.frames.push(Frame::Events(EventsFrame::new(events, &applied)));
     }
 
     /// Whether several different objects with continuous effects enter or become attached under
@@ -340,14 +413,10 @@ impl Game {
 
     pub(crate) fn step_events(&mut self, mut f: EventsFrame) {
         if f.order.is_none() {
-            if !self.settle_hosts(&mut f.events) {
+            if !self.settle_items(&mut f) {
                 return self.frames.push(Frame::Events(f));
             }
-            let possible = f.events.into_iter().filter(|e| !self.cant_happen(e));
-            let lowered = possible.flat_map(|e| self.lower(e));
-            // Results of an event may be impossible by themselves, such as losing
-            // life from damage. [CR 120.4c, 614.17]
-            f.events = lowered.filter(|e| !self.cant_happen(e)).collect();
+            f.events = std::mem::take(&mut f.items).into_iter().map(|i| i.event).collect();
             let shared = |p: &PlayerId| to_graveyard(self, &f.events, *p).len() > 1;
             f.order = Some(if self.config.ask_graveyard_order {
                 let mut v: Vec<_> = self.apnap().filter(shared).collect();
@@ -391,6 +460,7 @@ impl Game {
             return;
         }
         self.commit(f.events);
+        self.begin_aftermath(f.after);
         let back = self.take_returning();
         if !back.is_empty() {
             // Whoever proposed these events still has to see them.
@@ -421,87 +491,78 @@ impl Game {
         out
     }
 
-    /// Find out what Auras entering the battlefield enchant. False if a question has
-    /// been asked. [CR 303.4f, 303.4g, 303.4h, 303.4i]
-    fn settle_hosts(&mut self, events: &mut Vec<Event>) -> bool {
-        let mut i = 0;
-        while i < events.len() {
-            let e = &mut events[i];
-            i += 1;
-            if !self.settle_join(e) {
-                return false;
+    /// Find out what an Aura entering the battlefield enchants, and who protects a battle.
+    /// [CR 303.4f, 303.4g, 303.4h, 303.4i]
+    pub(crate) fn settle_host(&mut self, e: &mut Event) -> Settled {
+        if !self.settle_join(e) {
+            return Settled::Asked;
+        }
+        if let Event::CreateToken { token, by, attached, .. } = e {
+            let host = *attached;
+            if host.is_some_and(|h| self.could_attach(token, None, h, *by)) {
+                return Settled::Yes;
+            } else if !token.is_aura() {
+                *attached = None; // [CR 301.5e, 303.4h]
+                return Settled::Yes;
             }
-            let e = &mut events[i - 1];
-            if let Event::CreateToken { token, by, attached, .. } = e {
-                let host = *attached;
-                if host.is_some_and(|h| self.could_attach(token, None, h, *by)) {
-                    continue;
-                } else if !token.is_aura() {
-                    *attached = None; // [CR 301.5e, 303.4h]
-                    continue;
-                }
-                let (token, by) = (token.clone(), *by);
-                let from = if host.is_some() { vec![] } else { self.hosts_of(&token, None, by) };
-                if from.is_empty() {
-                    i -= 1;
-                    events.remove(i);
-                } else if let Some(v) = self.take_entities() {
-                    *attached = Some(v[0]);
-                } else {
-                    let kind = Kind::Select { from, min: 1, max: 1, ordered: false };
-                    self.ask_about(by, Reason::Enchant, kind, None);
-                    return false;
-                }
-                continue;
-            }
-            let Event::Move(m) = e else { continue };
-            if m.to != Zone::Battlefield || self.present(m.obj).is_none() {
-                continue;
-            }
-            let (obj, controller) = (m.obj, m.controller.expect("it will have one"));
-            // Its controller chooses its protector. [CR 310.9a, 310.12a]
-            if m.protector.is_none() && self.chars(obj).is(CardType::Battle) {
-                let from = self.protectors(self.chars(obj), controller);
-                if let [one] = from[..] {
-                    m.protector = Some(one);
-                } else if let Some(v) = self.take_entities() {
-                    m.protector = v[0].player();
-                } else if !from.is_empty() {
-                    let from = from.into_iter().map(Entity::Player).collect();
-                    let kind = Kind::Select { from, min: 1, max: 1, ordered: false };
-                    self.ask_about(controller, Reason::Protector, kind, Some(obj));
-                    return false;
-                }
-            }
-            // Others enter unattached if they can't be attached to it. [CR 301.5b, 301.5e]
-            if !self.chars(obj).is_aura() {
-                m.attached = m.attached.filter(|host| self.can_attach(obj, *host, controller));
-                continue;
-            }
-            if m.attached.is_some_and(|host| self.can_attach(obj, host, controller)) {
-                continue;
-            }
-            let from = match m.attached {
-                Some(_) => vec![],
-                None => self.hosts(obj, controller),
-            };
+            let (token, by) = (token.clone(), *by);
+            let from = if host.is_some() { vec![] } else { self.hosts_of(&token, None, by) };
             if from.is_empty() {
-                // It stays where it is, except on the stack. [CR 303.4g, 303.4i]
-                i -= 1;
-                if self.obj(obj).zone == Zone::Stack {
-                    events[i] = simple_move(obj, Zone::Graveyard, MoveCause::Done);
-                } else {
-                    events.remove(i);
-                }
+                return Settled::Impossible;
             } else if let Some(v) = self.take_entities() {
-                m.attached = Some(v[0]);
-            } else {
+                *attached = Some(v[0]);
+                return Settled::Yes;
+            }
+            let kind = Kind::Select { from, min: 1, max: 1, ordered: false };
+            self.ask_about(by, Reason::Enchant, kind, None);
+            return Settled::Asked;
+        }
+        let Event::Move(m) = e else { return Settled::Yes };
+        if m.to != Zone::Battlefield || self.present(m.obj).is_none() {
+            return Settled::Yes;
+        }
+        let (obj, controller) = (m.obj, m.controller.expect("it will have one"));
+        // Its controller chooses its protector. [CR 310.9a, 310.12a]
+        if m.protector.is_none() && self.chars(obj).is(CardType::Battle) {
+            let from = self.protectors(self.chars(obj), controller);
+            if let [one] = from[..] {
+                m.protector = Some(one);
+            } else if let Some(v) = self.take_entities() {
+                m.protector = v[0].player();
+            } else if !from.is_empty() {
+                let from = from.into_iter().map(Entity::Player).collect();
                 let kind = Kind::Select { from, min: 1, max: 1, ordered: false };
-                self.ask_about(controller, Reason::Enchant, kind, Some(obj));
-                return false;
+                self.ask_about(controller, Reason::Protector, kind, Some(obj));
+                return Settled::Asked;
             }
         }
-        true
+        // Others enter unattached if they can't be attached to it. [CR 301.5b, 301.5e]
+        if !self.chars(obj).is_aura() {
+            m.attached = m.attached.filter(|host| self.can_attach(obj, *host, controller));
+            return Settled::Yes;
+        }
+        if m.attached.is_some_and(|host| self.can_attach(obj, host, controller)) {
+            return Settled::Yes;
+        }
+        let from = match m.attached {
+            Some(_) => vec![],
+            None => self.hosts(obj, controller),
+        };
+        if from.is_empty() {
+            // It stays where it is, except on the stack. [CR 303.4g, 303.4i]
+            if self.obj(obj).zone != Zone::Stack {
+                return Settled::Impossible;
+            }
+            *e = simple_move(obj, Zone::Graveyard, MoveCause::Done);
+            Settled::Changed
+        } else if let Some(v) = self.take_entities() {
+            m.attached = Some(v[0]);
+            Settled::Yes
+        } else {
+            let kind = Kind::Select { from, min: 1, max: 1, ordered: false };
+            self.ask_about(controller, Reason::Enchant, kind, Some(obj));
+            Settled::Asked
+        }
     }
     /// What an Aura that `you` control could enchant. [CR 303.4d, 303.4f]
     pub(crate) fn hosts(&self, aura: ObjId, you: PlayerId) -> Vec<Entity> {
@@ -535,30 +596,42 @@ impl Game {
         }
     }
 
-    /// Replace an event by itself and the events it contains.
-    fn lower(&self, e: Event) -> Vec<Event> {
+    /// The events that an event contains, and whether it is still one itself.
+    pub(crate) fn lower(&self, e: &Event) -> (bool, Vec<Event>) {
         match e {
             // Other moves from a library to a hand aren't draws. [CR 121.5]
-            Event::Draw { player } => match self.player(player).library.last() {
-                Some(&obj) => vec![e, simple_move(obj, Zone::Hand, MoveCause::Draw)],
-                None => vec![Event::DrawFromEmpty { player }],
+            Event::Draw { player } => match self.player(*player).library.last() {
+                Some(&obj) => (true, vec![simple_move(obj, Zone::Hand, MoveCause::Draw)]),
+                None => (false, vec![Event::DrawFromEmpty { player: *player }]),
             },
-            Event::Destroy { obj } => {
-                vec![e, simple_move(obj, Zone::Graveyard, MoveCause::Destroy)]
+            Event::Destroy { obj, .. } => {
+                (true, vec![simple_move(*obj, Zone::Graveyard, MoveCause::Destroy)])
+            }
+            Event::CreateTokens { token, count, by, tapped, attached, joins } => {
+                let one = Event::CreateToken {
+                    token: token.clone(),
+                    by: *by,
+                    tapped: *tapped,
+                    attached: *attached,
+                    joins: *joins,
+                    became: None,
+                };
+                (false, vec![one; *count as usize])
             }
             // Destroying is left to state-based actions. [CR 120.5]
             // [CR 119.2, 120.3a, 120.3e, 120.8]
-            Event::Damage { amount: 0, .. } => vec![],
+            Event::Damage { amount: 0, .. } => (false, vec![]),
             Event::Damage { target: Entity::Player(player), amount, .. } => {
-                vec![e, Event::LoseLife { player, amount }]
+                (true, vec![Event::LoseLife { player: *player, amount: *amount, damage: true }])
             }
             // [CR 120.1a, 120.3c, 120.3e, 306.8]
             Event::Damage { source, target: Entity::Object(obj), amount, .. } => {
+                let (obj, amount) = (*obj, *amount);
                 let is = |t| self.present(obj).is_some() && self.chars(obj).is(t);
                 let mut results = vec![];
                 if is(CardType::Creature) {
                     // With last-known information. [CR 702.2d, 702.2e]
-                    let deathtouch = self.chars(source).has(Keyword::Deathtouch);
+                    let deathtouch = self.chars(*source).has(Keyword::Deathtouch);
                     results.push(Event::MarkDamage { obj, amount, deathtouch });
                 }
                 if is(CardType::Planeswalker) {
@@ -570,18 +643,15 @@ impl Game {
                     let (from, kind) = (Entity::Object(obj), DEFENSE.clone());
                     results.push(Event::RemoveCounters { from, kind, count: amount });
                 }
-                if !results.is_empty() {
-                    results.insert(0, e);
-                }
-                results
+                (!results.is_empty(), results)
             }
-            Event::Counter { obj } if matches!(self.obj(obj).kind, ObjKind::Ability(_)) => {
-                vec![e, Event::Cease { obj }]
+            Event::Counter { obj } if matches!(self.obj(*obj).kind, ObjKind::Ability(_)) => {
+                (true, vec![Event::Cease { obj: *obj }])
             }
             Event::Counter { obj } => {
-                vec![e, simple_move(obj, Zone::Graveyard, MoveCause::Countered)]
+                (true, vec![simple_move(*obj, Zone::Graveyard, MoveCause::Countered)])
             }
-            other => vec![other],
+            _ => (true, vec![]),
         }
     }
 
@@ -751,6 +821,7 @@ impl Game {
             }
             Event::StepBegins { step, phase } => {
                 (self.turn.step, self.turn.phase) = (*step, *phase);
+                self.players.iter_mut().for_each(|p| p.drawn_in_step = 0);
                 self.turn.begun.push(Planned { step: *step, phase: *phase });
             }
             // The most recently added ones come first. [CR 500.8]
@@ -811,7 +882,11 @@ impl Game {
                 let all = zones.iter().flat_map(|z| self.zone(*z, *whose)).copied();
                 self.show(&all.collect::<Vec<_>>(), PlayerSet::one(*player));
             }
-            Event::Draw { player } => self.players[player.index()].drawn += 1,
+            Event::Draw { player } => {
+                let p = &mut self.players[player.index()];
+                p.drawn += 1;
+                p.drawn_in_step += 1;
+            }
             // Its own values and those it has copied are there again, and effects still
             // apply. [CR 613.7f, 708.8]
             Event::TurnFaceUp { obj, .. } => {
@@ -833,6 +908,8 @@ impl Game {
             }
             Event::Damage { .. }
             | Event::Destroy { .. }
+            | Event::Regenerated { .. }
+            | Event::Prevented { .. }
             | Event::Counter { .. }
             | Event::Excess { .. } => {}
             Event::Protect { battle, by } => {
@@ -960,7 +1037,7 @@ impl Game {
                 }
             }
             Event::EmptyMana { player } => self.players[player.index()].mana.clear(),
-            Event::LoseLife { player, amount } => {
+            Event::LoseLife { player, amount, .. } => {
                 self.players[player.index()].life -= *amount as i32;
             }
             Event::GainLife { player, amount } => {
@@ -971,6 +1048,12 @@ impl Game {
                 o.damage += *amount;
                 o.touched |= *deathtouch;
             }
+            Event::HealDamage { obj } => {
+                let o = self.objects.get_mut(*obj);
+                (o.damage, o.touched) = (0, false);
+            }
+            Event::CreateTokens { .. } => unreachable!("they are created one by one"),
+            Event::UseShield { at, rule, amount } => self.use_shield(*at, *rule, *amount),
             Event::CleanupEffects => {
                 self.delayed.retain(|d| !d.this_turn);
                 let (active, turn) = (self.turn.active, self.turn.number);
@@ -1119,6 +1202,13 @@ impl Game {
         if (from, to) == (Zone::Stack, Zone::Battlefield) {
             let on = self.lasting.iter_mut().flat_map(|e| &mut e.on);
             on.filter(|o| **o == id).for_each(|o| *o = new);
+            // As is a chosen source of damage. [CR 609.7a]
+            let rules = self.lasting.iter_mut().filter(|e| !e.rules.is_empty());
+            for e in rules.flat_map(|e| e.scope.slots.values_mut().flatten()) {
+                if *e == Entity::Object(id) {
+                    *e = new.into();
+                }
+            }
         }
         if from == Zone::Battlefield {
             self.remove_from_combat(id);

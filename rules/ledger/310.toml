@@ -123,7 +123,7 @@ note = "M8: choosing among several opponents."
 code = [
   "crates/engine/src/decision.rs",
   "crates/engine/src/event.rs::protectors",
-  "crates/engine/src/event.rs::settle_hosts",
+  "crates/engine/src/event.rs::settle_host",
   "crates/engine/src/event.rs::simple_move",
 ]
 tests = [
@@ -223,7 +223,7 @@ hash = "a07451daeb5a"
 status = "implemented"
 code = [
   "crates/engine/src/event.rs::protectors",
-  "crates/engine/src/event.rs::settle_hosts",
+  "crates/engine/src/event.rs::settle_host",
 ]
 tests = [
   "crates/cards/tests/rules/battles.rs::casting_a_siege",

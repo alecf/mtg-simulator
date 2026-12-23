@@ -304,6 +304,7 @@ code = [
   "crates/engine/src/eval.rs::all_refs",
 ]
 tests = [
+  "crates/cards/tests/rules/replacing.rs::rest_in_peace",
   "crates/cards/tests/rules/tokens.rs::a_token_dies",
   "crates/cards/tests/rules/triggers.rs::dying_together",
   "crates/cards/tests/rules/triggers.rs::exiled_until_it_leaves",

@@ -97,18 +97,33 @@ tests = [
 
 ["121.6"]
 hash = "717e0c723ad0"
-status = "todo"
-note = "M5: replacing draws."
+status = "implemented"
+code = [
+  "crates/engine/src/replace.rs::would",
+]
+tests = [
+  "crates/cards/tests/rules/replacing.rs::may_skip_a_draw",
+]
 
 ["121.6a"]
 hash = "52e445c7b32b"
-status = "todo"
-note = "M5: replacing draws."
+status = "implemented"
+code = [
+  "crates/engine/src/replace.rs::would",
+]
+tests = [
+  "crates/cards/tests/rules/replacing.rs::drawing_from_an_empty_library",
+]
 
 ["121.6b"]
 hash = "ac470d985557"
-status = "todo"
-note = "M5: replacing one of several draws."
+status = "implemented"
+code = [
+  "crates/engine/src/replace.rs::begin_aftermath",
+]
+tests = [
+  "crates/cards/tests/rules/replacing.rs::a_draw_in_a_sequence",
+]
 
 ["121.6c"]
 hash = "f933521179a7"

@@ -125,6 +125,11 @@ the permanent *as it would exist* (614.12): clone the game, enter it there, and
 look. Cheap clones make this honest approach affordable, and it only runs when
 some such effect could exist.
 
+**Afterwards.** What an effect does besides changing the event (615.5), or instead of it, is
+a list of effects that runs directly after the batch, before whatever proposed it goes on. A
+`Frame::Instead` marker below it holds what has been applied to the event; `propose` gives that
+to everything proposed above it, so that 614.5 holds across a replaced draw as well.
+
 **"Can't"** effects (614.17) are checked before replacements and block an event,
 leaving only self-replacement effects able to act on it.
 

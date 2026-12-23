@@ -627,7 +627,13 @@ impl Game {
                         None => {
                             let total = self.count(total, &scope) as u32;
                             self.frames.push(Frame::Announce(f));
-                            let kind = Kind::Divide { total, among, min_each: 1, ranks: vec![] };
+                            let kind = Kind::Divide {
+                                total,
+                                among,
+                                min_each: 1,
+                                ranks: vec![],
+                                most: vec![],
+                            };
                             return self.ask(player, Reason::DivideAmongTargets, kind);
                         }
                     },
@@ -1116,7 +1122,11 @@ impl Game {
                     Cost::PutCounters { kind, count } => {
                         let n = self.count(count, &f.scope) as u32;
                         let on = Entity::Object(f.scope.source);
-                        put_counters(on, kind, n, player).into_iter().collect()
+                        let mut put = put_counters(on, kind, n, player);
+                        if let Some(Event::PutCounters { effect, .. }) = &mut put {
+                            *effect = false;
+                        }
+                        put.into_iter().collect()
                     }
                     Cost::RemoveCounters { count, .. } => {
                         let n = self.count(count, &f.scope) as u32;
@@ -1141,7 +1151,7 @@ impl Game {
                     // [CR 118.3b, 119.4]
                     Cost::Life(v) => match self.count(v, &f.scope) as u32 {
                         0 => vec![],
-                        amount => vec![Event::LoseLife { player, amount }],
+                        amount => vec![Event::LoseLife { player, amount, damage: false }],
                     },
                     Cost::GainLife { who, amount } => {
                         let amount = self.count(amount, &f.scope) as u32;

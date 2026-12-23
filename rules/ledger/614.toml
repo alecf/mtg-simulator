@@ -2,15 +2,39 @@
 
 ["614.1"]
 hash = "834fbb40e8e5"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs",
+  "crates/engine/src/replace.rs",
+  "crates/engine/src/replace.rs::settle_items",
+]
+tests = [
+  "crates/cards/tests/rules/replacing.rs::losing_life_instead",
+]
 
 ["614.1a"]
 hash = "f61164c5098b"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/replace.rs::apply_to",
+]
+tests = [
+  "crates/cards/tests/rules/preventing.rs::counters_instead_of_damage",
+  "crates/cards/tests/rules/preventing.rs::doubled_twice",
+  "crates/cards/tests/rules/replacing.rs::from_anywhere",
+  "crates/cards/tests/rules/replacing.rs::if_it_would_die_this_turn",
+  "crates/cards/tests/rules/replacing.rs::leyline_of_the_void",
+  "crates/cards/tests/rules/replacing.rs::losing_life_instead",
+  "crates/cards/tests/rules/replacing.rs::rest_in_peace",
+  "crates/cards/tests/rules/replacing.rs::worship",
+]
 
 ["614.1b"]
 hash = "582fb500d182"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/replacing.rs::may_skip_a_draw",
+]
 
 ["614.1c"]
 hash = "0fba0b53e80a"
@@ -26,49 +50,131 @@ status = "todo"
 
 ["614.2"]
 hash = "40dcfae12478"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/replace.rs::would",
+]
+tests = [
+  "crates/cards/tests/rules/preventing.rs::damage_from_some_sources",
+]
 
 ["614.3"]
 hash = "b4d8f28cf453"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs",
+  "crates/engine/src/replace.rs",
+]
+tests = [
+  "crates/cards/tests/rules/replacing.rs::a_draw_in_a_sequence",
+  "crates/cards/tests/rules/replacing.rs::if_it_would_die_this_turn",
+]
 
 ["614.4"]
 hash = "2bfb5809d60f"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/replace.rs",
+  "crates/engine/src/replace.rs::shields",
+]
+tests = [
+  "crates/cards/tests/rules/replacing.rs::regenerating",
+  "crates/cards/tests/rules/replacing.rs::too_late_to_regenerate",
+]
 examples = [
-  { hash = "e42c256780ae", tests = [] },
+  { hash = "e42c256780ae", tests = ["crates/cards/tests/rules/replacing.rs::too_late_to_regenerate"] },
 ]
 
 ["614.5"]
 hash = "81942ce5cf2a"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::propose",
+  "crates/engine/src/frame.rs",
+  "crates/engine/src/replace.rs",
+]
+tests = [
+  "crates/cards/tests/rules/preventing.rs::doubled_twice",
+  "crates/cards/tests/rules/preventing.rs::two_giants",
+  "crates/cards/tests/rules/replacing.rs::a_thief_each",
+  "crates/cards/tests/rules/replacing.rs::drawing_twice_as_many",
+  "crates/cards/tests/rules/replacing.rs::twice_as_many_tokens",
+]
 examples = [
-  { hash = "6771acb77839", tests = [] },
+  { hash = "6771acb77839", tests = ["crates/cards/tests/rules/preventing.rs::doubled_twice"] },
 ]
 
 ["614.6"]
 hash = "02230f667ab2"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/replace.rs::apply_to",
+  "crates/engine/src/replace.rs::settle_items",
+]
+tests = [
+  "crates/cards/tests/rules/preventing.rs::counters_instead_of_damage",
+  "crates/cards/tests/rules/replacing.rs::into_the_library",
+  "crates/cards/tests/rules/replacing.rs::losing_life_instead",
+  "crates/cards/tests/rules/replacing.rs::regenerating",
+  "crates/cards/tests/rules/replacing.rs::rest_in_peace",
+]
 
 ["614.7"]
 hash = "b692d5c75442"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/replace.rs::would",
+]
+tests = [
+  "crates/cards/tests/rules/preventing.rs::no_damage_at_all",
+  "crates/cards/tests/rules/replacing.rs::exile_or_library",
+]
 
 ["614.7a"]
 hash = "df5197e3b9aa"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/replace.rs::would",
+]
+tests = [
+  "crates/cards/tests/rules/preventing.rs::no_damage_at_all",
+]
 
 ["614.8"]
 hash = "ff8f97cc137a"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs",
+  "crates/engine/src/replace.rs::apply_to",
+]
+tests = [
+  "crates/cards/tests/rules/replacing.rs::regenerating",
+  "crates/cards/tests/rules/replacing.rs::regenerating_in_combat",
+  "crates/cards/tests/rules/replacing.rs::regenerating_others",
+]
 
 ["614.9"]
 hash = "ea7645c24300"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs",
+  "crates/engine/src/replace.rs::apply_to",
+  "crates/engine/src/replace.rs::can_be_dealt_damage",
+]
+tests = [
+  "crates/cards/tests/rules/preventing.rs::jade_monolith",
+  "crates/cards/tests/rules/preventing.rs::nowhere_to_redirect",
+  "crates/cards/tests/rules/preventing.rs::pariah",
+  "crates/cards/tests/rules/preventing.rs::redirecting_an_amount",
+  "crates/cards/tests/rules/preventing.rs::two_giants",
+]
 
 ["614.10"]
 hash = "862da5c7daca"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/replacing.rs::may_skip_a_draw",
+]
 
 ["614.10a"]
 hash = "8be3c770ff97"
@@ -80,11 +186,27 @@ status = "todo"
 
 ["614.11"]
 hash = "1dde906cb33a"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs",
+  "crates/engine/src/replace.rs::would",
+]
+tests = [
+  "crates/cards/tests/rules/replacing.rs::a_draw_in_a_sequence",
+  "crates/cards/tests/rules/replacing.rs::drawing_from_an_empty_library",
+  "crates/cards/tests/rules/replacing.rs::drawing_twice_as_many",
+  "crates/cards/tests/rules/replacing.rs::notion_thief",
+]
 
 ["614.11a"]
 hash = "dcbcaf9d7a4b"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/replace.rs::begin_aftermath",
+]
+tests = [
+  "crates/cards/tests/rules/replacing.rs::a_draw_in_a_sequence",
+]
 
 ["614.11b"]
 hash = "5f4ab8c599b1"
@@ -140,22 +262,36 @@ status = "todo"
 
 ["614.16"]
 hash = "3601a01df06a"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs",
+  "crates/engine/src/event.rs",
+]
+tests = [
+  "crates/cards/tests/rules/replacing.rs::twice_as_many_counters",
+  "crates/cards/tests/rules/replacing.rs::twice_as_many_tokens",
+]
 
 ["614.17"]
 hash = "010c20ba7bfe"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/card.rs",
-  "crates/engine/src/event.rs::step_events",
   "crates/engine/src/limits.rs::cant_happen",
+]
+tests = [
+  "crates/cards/tests/rules/replacing.rs::what_cant_happen",
 ]
 
 ["614.17a"]
 hash = "d68ae637f39d"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/replace.rs",
+]
 tests = [
   "crates/cards/tests/rules/limits.rs::one_card_each_turn",
+  "crates/cards/tests/rules/replacing.rs::what_cant_happen",
 ]
 
 ["614.17b"]
@@ -167,7 +303,13 @@ tests = [
 
 ["614.17c"]
 hash = "8c8827d30158"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/replace.rs::replace_all",
+]
+tests = [
+  "crates/cards/tests/rules/replacing.rs::what_cant_happen",
+]
 
 ["614.17d"]
 hash = "021535cd6148"

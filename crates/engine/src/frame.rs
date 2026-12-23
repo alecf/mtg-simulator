@@ -7,7 +7,8 @@ use crate::{
     combat::{CombatDamage, Declare},
     decision::{Choice, Kind, Reason},
     eval::{Paying, Scope},
-    event::{Event, EventsFrame, Move, MoveCause, simple_move},
+    event::{DestroyedBy, Event, EventsFrame, Move, MoveCause, simple_move},
+    replace::{Aftermath, Applied},
     resolve::Run,
     state::*,
     types::{CardType, CounterKind, Entity, ObjId, POISON, PlayerId, Supertype},
@@ -41,6 +42,11 @@ pub enum Frame {
     CombatDamage(CombatDamage),
     Events(EventsFrame),
     Untap(UntapFrame),
+    /// Below what happens instead of something: these effects have been applied to it.
+    /// [CR 614.5]
+    Instead(Vec<Applied>),
+    /// What replacement and prevention effects do directly after some events. [CR 615.5]
+    Aftermath(Vec<Aftermath>),
     /// Makes these the events most recently committed again.
     Committed(Vec<Event>),
 }
@@ -151,6 +157,8 @@ impl Game {
             Frame::CombatDamage(f) => self.step_combat_damage(f),
             Frame::Events(f) => self.step_events(f),
             Frame::Untap(f) => self.step_untap(f),
+            Frame::Instead(_) => {}
+            Frame::Aftermath(left) => self.step_aftermath(left),
             Frame::Committed(events) => self.committed = events,
         }
     }
@@ -676,7 +684,14 @@ impl Game {
                 if mega {
                     let kind = CounterKind::new("+1/+1");
                     let on = obj.into();
-                    events.push(Event::PutCounters { on, kind, count: 1, by: player, had: 0 });
+                    events.push(Event::PutCounters {
+                        on,
+                        kind,
+                        count: 1,
+                        by: player,
+                        effect: false,
+                        had: 0,
+                    });
                 }
                 self.special(
                     player,
@@ -924,13 +939,13 @@ impl Game {
                 out.push(to_graveyard(MoveCause::ZeroToughness));
             } else if touched || damage >= toughness as u32 {
                 // [CR 702.2b, 704.5g, 704.5h]
-                out.push(Event::Destroy { obj });
+                out.push(Event::Destroy { obj, by: DestroyedBy::Damage });
             }
         }
         let leave = |obj: ObjId, out: &mut Vec<Event>| {
             let leaving = |e: &Event| match e {
                 Event::Move(m) => m.obj == obj,
-                Event::Destroy { obj: o } => *o == obj,
+                Event::Destroy { obj: o, .. } => *o == obj,
                 _ => false,
             };
             if !out.iter().any(leaving) {

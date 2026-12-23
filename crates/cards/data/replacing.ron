@@ -1,0 +1,377 @@
+// Replacement and prevention effects. CR 614-616, 701.19.
+[
+    // ---- Preventing damage ----
+    (name: "Fog", mana_cost: "{G}", types: [Instant], abilities: [
+        Spell(effects: [Rules(rules: [Replace(would: Damage(combat: true), does: [Prevent(None)])])]),
+    ]),
+    (name: "Mending Hands", mana_cost: "{W}", types: [Instant], abilities: [
+        Spell(targets: [(what: [AnyTarget])], effects: [Rules(rules: [Replace(
+            would: Damage(to: [Among(Target(0))]),
+            next: Damage(N(4)),
+            does: [Prevent(None)],
+        )])]),
+    ]),
+    (name: "Healing Salve", mana_cost: "{W}", types: [Instant], abilities: [
+        Spell(modes: (options: [
+            (targets: [(what: [Player])], effects: [GainLife(who: Target(0), amount: N(3))]),
+            (targets: [(what: [AnyTarget])], effects: [Rules(rules: [Replace(
+                would: Damage(to: [Among(Target(0))]),
+                next: Damage(N(3)),
+                does: [Prevent(None)],
+            )])]),
+        ])),
+    ]),
+    (name: "Samite Healer", mana_cost: "{1}{W}", types: [Creature], subtypes: ["Human", "Cleric"],
+     power: 1, toughness: 1, abilities: [
+        Activated(cost: [Tap], body: (targets: [(what: [AnyTarget])], effects: [Rules(rules: [Replace(
+            would: Damage(to: [Among(Target(0))]),
+            next: Damage(N(1)),
+            does: [Prevent(None)],
+        )])])),
+    ]),
+    (name: "Wojek Apothecary", mana_cost: "{2}{W}{W}", types: [Creature],
+     subtypes: ["Human", "Cleric"], power: 1, toughness: 1, abilities: [
+        // Radiance
+        Activated(cost: [Tap], body: (targets: [(what: [Type(Creature)])], effects: [Rules(
+            each: All([Type(Creature), OneOf([Among(Target(0)), SharesColor(Target(0))])]),
+            rules: [Replace(
+                would: Damage(to: [Among(Slot("it"))]),
+                next: Damage(N(1)),
+                does: [Prevent(None)],
+            )],
+        )])),
+    ]),
+    (name: "Test of Faith", mana_cost: "{1}{W}", types: [Instant], abilities: [
+        Spell(targets: [(what: [Type(Creature)])], effects: [Rules(rules: [Replace(
+            would: Damage(to: [Among(Target(0))]),
+            next: Damage(N(3)),
+            does: [
+                Prevent(None),
+                Also([PutCounters(kind: "+1/+1", count: Stored("prevented"), on: Target(0))]),
+            ],
+        )])]),
+    ]),
+    (name: "Awe Strike", mana_cost: "{W}", types: [Instant], abilities: [
+        Spell(targets: [(what: [Type(Creature)])], effects: [Rules(rules: [Replace(
+            would: Damage(by: [Among(Target(0))]),
+            next: Time,
+            does: [Prevent(None), Also([GainLife(who: You, amount: Stored("prevented"))])],
+        )])]),
+    ]),
+    (name: "Shadowbane", mana_cost: "{1}{W}", types: [Instant], abilities: [
+        Spell(effects: [
+            ChooseSource(slot: "source"),
+            Rules(rules: [Replace(
+                would: Damage(
+                    by: [Among(Slot("source"))],
+                    to: [OneOf([Among(You), Among(All([Type(Creature), ControlledBy(You)]))])],
+                ),
+                next: Time,
+                does: [
+                    Prevent(None),
+                    Also([If(
+                        cond: Is(Triggering, [Color(Black)]),
+                        then: [GainLife(who: You, amount: Stored("prevented"))],
+                    )]),
+                ],
+            )]),
+        ]),
+    ]),
+    (name: "Circle of Protection: Red", mana_cost: "{1}{W}", types: [Enchantment], abilities: [
+        Activated(cost: [Mana("{1}")], body: (effects: [
+            ChooseSource(what: [Color(Red)], slot: "source"),
+            Rules(rules: [Replace(
+                // Its color is checked again. [CR 609.7b]
+                would: Damage(by: [Among(Slot("source")), Color(Red)], to: [Among(You)]),
+                next: Time,
+                does: [Prevent(None)],
+            )]),
+        ])),
+    ]),
+    (name: "Urza's Armor", mana_cost: "{6}", types: [Artifact], abilities: [
+        Replace(would: Damage(to: [Among(You)]), does: [Prevent(N(1))]),
+    ]),
+    (name: "Daunting Defender", mana_cost: "{4}{W}", types: [Creature],
+     subtypes: ["Human", "Cleric"], power: 3, toughness: 3, abilities: [
+        Replace(
+            would: Damage(to: [Type(Creature), Subtype("Cleric"), ControlledBy(You)]),
+            does: [Prevent(N(1))],
+        ),
+    ]),
+    (name: "Battletide Alchemist", mana_cost: "{3}{W}{W}", types: [Creature],
+     subtypes: ["Kithkin", "Cleric"], power: 3, toughness: 4, abilities: [
+        Replace(
+            would: Damage(to: [Player]),
+            may: true,
+            does: [Prevent(Count(All([Subtype("Cleric"), ControlledBy(You)])))],
+        ),
+    ]),
+    (name: "Swans of Bryn Argoll", mana_cost: "{2}{W/U}{W/U}", types: [Creature],
+     subtypes: ["Bird", "Spirit"], power: 4, toughness: 3, abilities: [
+        Keyword(Flying),
+        Replace(would: Damage(to: [This]), does: [
+            Prevent(None),
+            Also([Draw(who: Controller(Triggering), count: Stored("prevented"))]),
+        ]),
+    ]),
+    (name: "Stormwild Capridor", mana_cost: "{2}{W}", types: [Creature],
+     subtypes: ["Bird", "Goat"], power: 1, toughness: 3, abilities: [
+        Keyword(Flying),
+        Replace(would: Damage(to: [This], combat: false), does: [
+            Prevent(None),
+            Also([PutCounters(kind: "+1/+1", count: Stored("prevented"), on: This)]),
+        ]),
+    ]),
+    (name: "Selfless Squire", mana_cost: "{3}{W}", types: [Creature],
+     subtypes: ["Human", "Soldier"], power: 1, toughness: 1, abilities: [
+        Keyword(Flash),
+        Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [
+            Rules(rules: [Replace(would: Damage(to: [Among(You)]), does: [Prevent(None)])]),
+        ])),
+        Triggered(when: Prevented(to: [Among(You)]), body: (effects: [
+            PutCounters(kind: "+1/+1", count: TriggeringAmount, on: This),
+        ])),
+    ]),
+    (name: "Skullcrack", mana_cost: "{1}{R}", types: [Instant], abilities: [
+        // "Target player or planeswalker"
+        Spell(targets: [(what: [OneOf([Player, Type(Planeswalker)])])], effects: [
+            Rules(rules: [Cant(what: GainLife(Players)), Cant(what: PreventDamage())]),
+            Damage(to: Target(0), amount: N(3)),
+        ]),
+    ]),
+
+    // ---- Changing damage ----
+    (name: "Furnace of Rath", mana_cost: "{1}{R}{R}{R}", types: [Enchantment], abilities: [
+        Replace(would: Damage(), does: [Amount(Times(2, TriggeringAmount))]),
+    ]),
+    (name: "Gratuitous Violence", mana_cost: "{2}{R}{R}{R}", types: [Enchantment], abilities: [
+        Replace(
+            would: Damage(by: [Type(Creature), ControlledBy(You)]),
+            does: [Amount(Times(2, TriggeringAmount))],
+        ),
+    ]),
+    (name: "Fire Servant", mana_cost: "{3}{R}{R}", types: [Creature], subtypes: ["Elemental"],
+     power: 4, toughness: 3, abilities: [
+        Replace(
+            would: Damage(by: [
+                In(Stack), Spell, Color(Red), ControlledBy(You),
+                OneOf([Type(Instant), Type(Sorcery)]),
+            ]),
+            does: [Amount(Times(2, TriggeringAmount))],
+        ),
+    ]),
+    (name: "Phytohydra", mana_cost: "{2}{G}{W}{W}", types: [Creature],
+     subtypes: ["Plant", "Hydra"], power: 1, toughness: 1, abilities: [
+        Replace(would: Damage(to: [This]), does: [
+            Do([PutCounters(kind: "+1/+1", count: TriggeringAmount, on: This)]),
+        ]),
+    ]),
+    (name: "Pariah", mana_cost: "{2}{W}", types: [Enchantment], subtypes: ["Aura"], abilities: [
+        Enchant([Type(Creature)]),
+        Replace(would: Damage(to: [Among(You)]), does: [Redirect(Host(This))]),
+    ]),
+    (name: "Palisade Giant", mana_cost: "{4}{W}{W}", types: [Creature],
+     subtypes: ["Giant", "Soldier"], power: 2, toughness: 7, abilities: [
+        Replace(
+            would: Damage(to: [OneOf([Among(You), Among(All([Other, ControlledBy(You)]))])]),
+            does: [Redirect(This)],
+        ),
+    ]),
+    (name: "Jade Monolith", mana_cost: "{4}", types: [Artifact], abilities: [
+        Activated(cost: [Mana("{1}")], body: (targets: [(what: [Type(Creature)])], effects: [
+            ChooseSource(slot: "source"),
+            Rules(rules: [Replace(
+                would: Damage(by: [Among(Slot("source"))], to: [Among(Target(0))]),
+                next: Time,
+                does: [Redirect(You)],
+            )]),
+        ])),
+    ]),
+    (name: "Harm's Way", mana_cost: "{W}", types: [Instant], abilities: [
+        Spell(targets: [(what: [AnyTarget])], effects: [
+            ChooseSource(slot: "source"),
+            Rules(rules: [Replace(
+                would: Damage(
+                    by: [Among(Slot("source"))],
+                    to: [OneOf([Among(You), Among(All([ControlledBy(You)]))])],
+                ),
+                next: Damage(N(2)),
+                does: [Redirect(Target(0))],
+            )]),
+        ]),
+    ]),
+
+    // ---- Life and cards ----
+    (name: "Worship", mana_cost: "{3}{W}", types: [Enchantment], abilities: [
+        Replace(
+            would: LoseLife(who: You, from_damage: true),
+            only_if: AllOf([
+                Exists([Type(Creature), ControlledBy(You)]),
+                Compare(Sum([Life(You), Times(-1, TriggeringAmount)]), Le, N(0)),
+            ]),
+            does: [Amount(Sum([Life(You), N(-1)]))],
+        ),
+    ]),
+    (name: "Boon Reflection", mana_cost: "{4}{W}", types: [Enchantment], abilities: [
+        Replace(would: GainLife(who: You), does: [Amount(Times(2, TriggeringAmount))]),
+    ]),
+    (name: "Tainted Remedy", mana_cost: "{2}{B}", types: [Enchantment], abilities: [
+        Replace(would: GainLife(who: Opponents), does: [
+            Do([LoseLife(who: TriggeringPlayer, amount: TriggeringAmount)]),
+        ]),
+    ]),
+    (name: "Thought Reflection", mana_cost: "{4}{U}{U}{U}", types: [Enchantment], abilities: [
+        Replace(would: Draw(who: You), does: [Do([Draw(who: You, count: N(2))])]),
+    ]),
+    (name: "Obstinate Familiar", mana_cost: "{R}", types: [Creature], subtypes: ["Lizard"],
+     power: 1, toughness: 1, abilities: [
+        Replace(would: Draw(who: You), may: true, does: [Do([])]),
+    ]),
+    (name: "Notion Thief", mana_cost: "{2}{U}{B}", types: [Creature], subtypes: ["Human", "Rogue"],
+     power: 3, toughness: 1, abilities: [
+        Keyword(Flash),
+        Replace(would: Draw(who: Opponents, but_first: true), does: [Do([Draw(who: You)])]),
+    ]),
+    (name: "Words of Worship", mana_cost: "{2}{W}", types: [Enchantment], abilities: [
+        Activated(cost: [Mana("{1}")], body: (effects: [Rules(rules: [Replace(
+            would: Draw(who: You),
+            next: Time,
+            does: [Do([GainLife(who: You, amount: N(5))])],
+        )])])),
+    ]),
+    (name: "Words of Wilding", mana_cost: "{2}{G}", types: [Enchantment], abilities: [
+        Activated(cost: [Mana("{1}")], body: (effects: [Rules(rules: [Replace(
+            would: Draw(who: You),
+            next: Time,
+            does: [Do([Create(token: New(
+                colors: [Green], types: [Creature], subtypes: ["Bear"],
+                power: N(2), toughness: N(2),
+            ))])],
+        )])])),
+    ]),
+
+    // ---- Regeneration ----
+    (name: "Drudge Skeletons", mana_cost: "{1}{B}", types: [Creature], subtypes: ["Skeleton"],
+     power: 1, toughness: 1, abilities: [
+        Activated(cost: [Mana("{B}")], body: (effects: [Regenerate(This)])),
+    ]),
+    (name: "Welding Jar", mana_cost: "{0}", types: [Artifact], abilities: [
+        Activated(cost: [Sacrifice(what: [This])], body: (
+            targets: [(what: [Type(Artifact)])],
+            effects: [Regenerate(Target(0))],
+        )),
+    ]),
+    (name: "Debt of Loyalty", mana_cost: "{1}{W}{W}", types: [Instant], abilities: [
+        Spell(targets: [(what: [Type(Creature)])], effects: [Rules(rules: [Replace(
+            would: Destroy(what: [Among(Target(0))]),
+            next: Time,
+            does: [
+                Regenerate,
+                Also([Lasting(what: Target(0), does: [Control(You)], until: Forever)]),
+            ],
+        )])]),
+    ]),
+    (name: "Wrath of God", mana_cost: "{2}{W}{W}", types: [Sorcery], abilities: [
+        Spell(effects: [DestroyForGood(All([Type(Creature)]))]),
+    ]),
+    (name: "Incinerate", mana_cost: "{1}{R}", types: [Instant], abilities: [
+        Spell(targets: [(what: [AnyTarget])], effects: [
+            Damage(to: Target(0), amount: N(3), dealt: "burnt"),
+            Rules(rules: [Cant(what: BeRegenerated([Type(Creature), Among(Slot("burnt"))]))]),
+        ]),
+    ]),
+
+    // ---- Zones ----
+    (name: "Rest in Peace", mana_cost: "{1}{W}", types: [Enchantment], abilities: [
+        Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [
+            Move(what: All([In(Graveyard)]), to: Exile),
+        ])),
+        Replace(would: Move(to: Graveyard), does: [To(zone: Exile)]),
+    ]),
+    (name: "Leyline of the Void", mana_cost: "{2}{B}{B}", types: [Enchantment], abilities: [
+        OpeningHand(effects: [Move(what: This, to: Battlefield)]),
+        Replace(
+            would: Move(what: [Not(Token), OwnedBy(Opponents)], to: Graveyard),
+            does: [To(zone: Exile)],
+        ),
+    ]),
+    (name: "Gravebane Zombie", mana_cost: "{3}{B}", types: [Creature], subtypes: ["Zombie"],
+     power: 3, toughness: 2, abilities: [
+        Replace(
+            would: Move(what: [This], from: Battlefield, to: Graveyard),
+            does: [To(zone: Library)],
+        ),
+    ]),
+    (name: "Nissa's Chosen", mana_cost: "{G}{G}", types: [Creature], subtypes: ["Elf", "Warrior"],
+     power: 2, toughness: 3, abilities: [
+        Replace(
+            would: Move(what: [This], from: Battlefield, to: Graveyard),
+            does: [To(zone: Library, bottom: true)],
+        ),
+    ]),
+    (name: "Legacy Weapon", mana_cost: "{7}", supertypes: [Legendary], types: [Artifact], abilities: [
+        Activated(cost: [Mana("{W}{U}{B}{R}{G}")], body: (
+            targets: [(what: [])],
+            effects: [Move(what: Target(0), to: Exile)],
+        )),
+        Replace(
+            would: Move(what: [This], to: Graveyard),
+            anywhere: true,
+            does: [To(zone: Library, reveal: true, shuffle: true)],
+        ),
+    ]),
+    (name: "Magma Spray", mana_cost: "{R}", types: [Instant], abilities: [
+        Spell(targets: [(what: [Type(Creature)])], effects: [
+            Damage(to: Target(0), amount: N(2)),
+            Rules(rules: [Replace(
+                would: Move(what: [Among(Target(0))], from: Battlefield, to: Graveyard),
+                does: [To(zone: Exile)],
+            )]),
+        ]),
+    ]),
+    (name: "Anger of the Gods", mana_cost: "{1}{R}{R}", types: [Sorcery], abilities: [
+        Spell(effects: [
+            Damage(to: All([Type(Creature)]), amount: N(3), dealt: "burnt"),
+            Rules(rules: [Replace(
+                would: Move(what: [Among(Slot("burnt"))], from: Battlefield, to: Graveyard),
+                does: [To(zone: Exile)],
+            )]),
+        ]),
+    ]),
+
+    // ---- Counters and tokens ----
+    (name: "Doubling Season", mana_cost: "{4}{G}", types: [Enchantment], abilities: [
+        Replace(would: CreateTokens(who: You), does: [Amount(Times(2, TriggeringAmount))]),
+        Replace(
+            would: PutCounters(on: [ControlledBy(You)], by_effect: true),
+            does: [Amount(Times(2, TriggeringAmount))],
+        ),
+    ]),
+    (name: "Hardened Scales", mana_cost: "{G}", types: [Enchantment], abilities: [
+        Replace(
+            would: PutCounters(on: [Type(Creature), ControlledBy(You)], kind: "+1/+1"),
+            does: [Amount(Sum([TriggeringAmount, N(1)]))],
+        ),
+    ]),
+    (name: "Protection Magic", mana_cost: "{1}{W}", types: [Instant], abilities: [
+        Spell(
+            targets: [(what: [Type(Creature)], min: N(0), max: N(3))],
+            effects: [PutCounters(kind: "shield", on: Target(0))],
+        ),
+    ]),
+    (name: "Cryogenic Stasis", mana_cost: "{1}{U}", types: [Instant], abilities: [
+        Spell(targets: [(what: [Type(Creature)])], effects: [
+            Tap(Target(0)),
+            PutCounters(kind: "stun", on: Target(0)),
+            Draw(who: You),
+        ]),
+    ]),
+    (name: "Pyroclasm", mana_cost: "{1}{R}", types: [Sorcery], abilities: [
+        Spell(effects: [Damage(to: All([Type(Creature)]), amount: N(2))]),
+    ]),
+    (name: "Raise the Alarm", mana_cost: "{1}{W}", types: [Instant], abilities: [
+        Spell(effects: [Create(count: N(2), token: New(
+            colors: [White], types: [Creature], subtypes: ["Soldier"], power: N(1), toughness: N(1),
+        ))]),
+    ]),
+]

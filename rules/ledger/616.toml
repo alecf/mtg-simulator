@@ -2,7 +2,18 @@
 
 ["616.1"]
 hash = "3ef08177561d"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/decision.rs",
+  "crates/engine/src/replace.rs::affected",
+  "crates/engine/src/replace.rs::replace_all",
+  "crates/engine/src/replace.rs::settle_items",
+]
+tests = [
+  "crates/cards/tests/rules/preventing.rs::doubling_and_preventing",
+  "crates/cards/tests/rules/replacing.rs::exile_or_library",
+  "crates/cards/tests/rules/replacing.rs::twice_as_much_life",
+]
 
 ["616.1a"]
 hash = "a2d0ac2c6ee3"
@@ -22,26 +33,52 @@ status = "todo"
 
 ["616.1e"]
 hash = "eafade5a4fa3"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/replace.rs::replace_all",
+]
+tests = [
+  "crates/cards/tests/rules/preventing.rs::doubling_and_preventing",
+]
 
 ["616.1f"]
 hash = "bfceeb79484d"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/replace.rs::replace_all",
+]
+tests = [
+  "crates/cards/tests/rules/preventing.rs::doubling_and_preventing",
+  "crates/cards/tests/rules/preventing.rs::two_giants",
+  "crates/cards/tests/rules/replacing.rs::drawing_twice_as_many",
+  "crates/cards/tests/rules/replacing.rs::twice_as_many_counters",
+  "crates/cards/tests/rules/replacing.rs::twice_as_much_life",
+]
 examples = [
-  { hash = "2cb822e6b94d", tests = [] },
+  { hash = "2cb822e6b94d", tests = ["crates/cards/tests/rules/replacing.rs::exile_or_library"] },
   { hash = "d0c18a2699cc", tests = [] },
 ]
 
 ["616.1g"]
 hash = "0e3334504004"
 status = "todo"
+code = [
+  "crates/engine/src/event.rs",
+  "crates/engine/src/replace.rs::settle_items",
+]
 examples = [
   { hash = "22ec0c7950d4", tests = [] },
 ]
 
 ["616.2"]
 hash = "af5caf245f66"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/replace.rs::replace_all",
+]
+tests = [
+  "crates/cards/tests/rules/replacing.rs::one_makes_the_other_apply",
+]
 examples = [
-  { hash = "02ce47c697b6", tests = [] },
+  { hash = "02ce47c697b6", tests = ["crates/cards/tests/rules/replacing.rs::one_makes_the_other_apply"] },
 ]

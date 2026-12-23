@@ -24,6 +24,7 @@ mod limits;
 pub mod observe;
 pub mod pairing;
 mod repeat;
+pub mod replace;
 mod resolve;
 pub mod rng;
 pub mod state;

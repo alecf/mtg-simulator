@@ -46,11 +46,15 @@
   - What doesn't untap (502.3), losing control (603.10d), ending an effect for a cost
     (116.2c), base power (208.4b), Roles and Junk (111.10), limits on counters (122.4).
 
+- M5 so far: `replace.rs`: replacement and prevention effects on damage, draws, life,
+  destruction (regeneration), zone changes, counters, tokens, and untapping; shield, stun,
+  and finality counters; damage that can't be prevented; choosing a source (609.7).
+
 ## Next step
-End of M4: add tests for what the mutants of `layers.rs`, `words.rs`, `face_down.rs`, and
-`limits.rs` show is untested, then tag `m4`. The fresh review is done and its findings are
-fixed (`tests/rules/upheaval.rs`). Then M5: replacement and prevention (614, 615, 616;
-`grep '"M5' rules/ledger/*.toml` lists what else waits for it).
+M5: entering the battlefield (614.1c-d, 614.12, 614.13, 616.1b-d), then skipping steps, phases
+and turns (614.10), turning face up (614.1e), mana (106.12b), and what `grep '"M5'
+rules/ledger/*.toml` still lists. M4 is finished but for tests that the mutants of `layers.rs`,
+`words.rs`, `face_down.rs`, and `limits.rs` show are missing; then tag `m4`.
 
 ## Notes for later
 - 106.6 is still `todo`: "if this mana is spent on ..., that spell can't be

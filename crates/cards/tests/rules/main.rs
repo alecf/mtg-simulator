@@ -29,6 +29,8 @@ mod limits;
 mod mana;
 mod permissions;
 mod planeswalkers;
+mod preventing;
+mod replacing;
 mod setup;
 mod spells;
 mod text;
@@ -53,5 +55,5 @@ fn documented_cards() {
             n += 1;
         }
     }
-    assert_eq!(n, 8);
+    assert_eq!(n, 10);
 }

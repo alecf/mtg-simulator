@@ -151,5 +151,10 @@ tests = [
 
 ["119.10"]
 hash = "834c5d570a1e"
-status = "todo"
-note = "M5: replacing life gain."
+status = "implemented"
+code = [
+  "crates/engine/src/replace.rs::would",
+]
+tests = [
+  "crates/cards/tests/rules/replacing.rs::losing_life_instead",
+]

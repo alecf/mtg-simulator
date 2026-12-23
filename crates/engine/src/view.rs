@@ -36,6 +36,8 @@ impl AbilityId {
     /// Where the mana abilities of basic land types begin. [CR 305.6]
     /// Where rules text given by a text-changing effect begins. [CR 612.5]
     pub(crate) const TEXT: u16 = 0x4000;
+    /// Where the effects of counters begin.
+    pub(crate) const COUNTERS: u16 = 0xc000;
     pub(crate) const INTRINSIC: u16 = 0x8000;
 }
 

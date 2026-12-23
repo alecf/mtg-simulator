@@ -108,6 +108,7 @@ tests = [
 hash = "be0a6e67b4c7"
 status = "implemented"
 code = [
+  "crates/engine/src/event.rs",
   "crates/engine/src/frame.rs::state_based_actions",
 ]
 tests = [
@@ -121,6 +122,7 @@ tests = [
 hash = "adcb9cf8f4b6"
 status = "implemented"
 code = [
+  "crates/engine/src/event.rs",
   "crates/engine/src/frame.rs::state_based_actions",
 ]
 tests = [

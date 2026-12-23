@@ -2,69 +2,189 @@
 
 ["615.1"]
 hash = "f7877396b4bd"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs",
+  "crates/engine/src/replace.rs",
+]
+tests = [
+  "crates/cards/tests/rules/preventing.rs::fog",
+  "crates/cards/tests/rules/preventing.rs::may_prevent",
+  "crates/cards/tests/rules/preventing.rs::the_next_damage",
+]
 
 ["615.1a"]
 hash = "ed679352db5b"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs",
+  "crates/engine/src/replace.rs::apply_to",
+]
+tests = [
+  "crates/cards/tests/rules/preventing.rs::the_next_damage",
+]
 
 ["615.2"]
 hash = "102b82c818f1"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/replace.rs::would",
+]
+tests = [
+  "crates/cards/tests/rules/preventing.rs::a_source_of_your_choice",
+]
 
 ["615.3"]
 hash = "2b5856a57d96"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs",
+  "crates/engine/src/replace.rs",
+]
+tests = [
+  "crates/cards/tests/rules/preventing.rs::the_next_damage",
+]
 
 ["615.4"]
 hash = "798c6611e341"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/replace.rs",
+  "crates/engine/src/replace.rs::shields",
+]
+tests = [
+  "crates/cards/tests/rules/preventing.rs::too_late_to_prevent",
+]
 examples = [
-  { hash = "e115f6edabcc", tests = [] },
+  { hash = "e115f6edabcc", tests = ["crates/cards/tests/rules/preventing.rs::too_late_to_prevent"] },
 ]
 
 ["615.5"]
 hash = "3c6354e741ce"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs",
+  "crates/engine/src/event.rs",
+  "crates/engine/src/frame.rs",
+  "crates/engine/src/replace.rs",
+  "crates/engine/src/replace.rs::apply_to",
+]
+tests = [
+  "crates/cards/tests/rules/preventing.rs::stormwild_capridor",
+  "crates/cards/tests/rules/preventing.rs::swans",
+  "crates/cards/tests/rules/preventing.rs::the_next_time",
+  "crates/cards/tests/rules/preventing.rs::what_else_it_does",
+]
 
 ["615.6"]
 hash = "4ff391d96aeb"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/replace.rs::apply_to",
+]
+tests = [
+  "crates/cards/tests/rules/preventing.rs::swans",
+]
 
 ["615.7"]
 hash = "36b167d808a7"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs",
+  "crates/engine/src/decision.rs",
+  "crates/engine/src/event.rs",
+  "crates/engine/src/replace.rs::left",
+  "crates/engine/src/replace.rs::replace_all",
+  "crates/engine/src/replace.rs::taken_together",
+]
+tests = [
+  "crates/cards/tests/rules/preventing.rs::a_mode_that_prevents",
+  "crates/cards/tests/rules/preventing.rs::a_shield_lasts_for_the_turn",
+  "crates/cards/tests/rules/preventing.rs::dividing_a_shield",
+  "crates/cards/tests/rules/preventing.rs::redirecting_an_amount",
+  "crates/cards/tests/rules/preventing.rs::the_next_damage",
+]
 
 ["615.8"]
 hash = "ccb7aa095faa"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs",
+  "crates/engine/src/event.rs",
+  "crates/engine/src/replace.rs::taken_together",
+]
+tests = [
+  "crates/cards/tests/rules/preventing.rs::only_the_next_time",
+  "crates/cards/tests/rules/preventing.rs::the_next_time",
+]
 
 ["615.9"]
 hash = "e8e5a4366b15"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/replace.rs::would",
+]
+tests = [
+  "crates/cards/tests/rules/preventing.rs::checked_again",
+]
 
 ["615.10"]
 hash = "3839a517d880"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/replace.rs::apply_to",
+]
+tests = [
+  "crates/cards/tests/rules/preventing.rs::an_amount_each_time",
+]
 examples = [
-  { hash = "130dd56f9026", tests = [] },
+  { hash = "130dd56f9026", tests = ["crates/cards/tests/rules/preventing.rs::daunting_defender"] },
 ]
 
 ["615.11"]
 hash = "a755e64e223c"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+]
+tests = [
+  "crates/cards/tests/rules/preventing.rs::a_shield_for_each",
+]
 examples = [
-  { hash = "d146e60efa49", tests = [] },
+  { hash = "d146e60efa49", tests = ["crates/cards/tests/rules/preventing.rs::a_shield_for_each"] },
 ]
 
 ["615.12"]
 hash = "e01c96d8bd94"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::zero",
+  "crates/engine/src/replace.rs::apply_to",
+  "crates/engine/src/replace.rs::unpreventable",
+]
+tests = [
+  "crates/cards/tests/rules/preventing.rs::a_shield_that_isnt_reduced",
+  "crates/cards/tests/rules/preventing.rs::damage_that_cant_be_prevented",
+]
 
 ["615.12a"]
 hash = "ec9cf23b73e4"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/replace.rs::apply_to",
+]
+tests = [
+  "crates/cards/tests/rules/preventing.rs::damage_that_cant_be_prevented",
+]
 
 ["615.13"]
 hash = "3de29fc5b99f"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/event.rs",
+  "crates/engine/src/trigger.rs::causes",
+]
+tests = [
+  "crates/cards/tests/rules/preventing.rs::when_damage_is_prevented",
+]

@@ -34,7 +34,7 @@ status = "todo"
 hash = "4f6b16d3e1c6"
 status = "todo"
 code = [
-  "crates/engine/src/event.rs::settle_hosts",
+  "crates/engine/src/event.rs::settle_host",
 ]
 tests = [
   "crates/cards/tests/rules/layers.rs::equipment_and_what_it_can_equip",
@@ -67,7 +67,7 @@ tests = [
 hash = "97525a4b2422"
 status = "implemented"
 code = [
-  "crates/engine/src/event.rs::settle_hosts",
+  "crates/engine/src/event.rs::settle_host",
 ]
 tests = [
   "crates/cards/tests/rules/keeping.rs::tokens_that_are_attached",

@@ -68,6 +68,7 @@ tests = [
 hash = "929cc49ff0ba"
 status = "implemented"
 code = [
+  "crates/engine/src/event.rs",
   "crates/engine/src/event.rs::lower",
 ]
 tests = [
@@ -153,10 +154,12 @@ note = "M5: replacing and preventing damage."
 
 ["120.4c"]
 hash = "064f3bccd7fe"
-status = "todo"
-note = "M5: replacing the results of damage."
+status = "implemented"
 code = [
-  "crates/engine/src/event.rs::step_events",
+  "crates/engine/src/card.rs",
+]
+tests = [
+  "crates/cards/tests/rules/replacing.rs::worship",
 ]
 
 ["120.4d"]
@@ -195,8 +198,14 @@ tests = [
 
 ["120.7"]
 hash = "4a21093d2791"
-status = "todo"
-note = "M5: choosing a source of damage."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/replace.rs::damage_sources",
+]
+tests = [
+  "crates/cards/tests/rules/preventing.rs::which_sources_can_be_chosen",
+]
 
 ["120.8"]
 hash = "0ab2ba238f12"

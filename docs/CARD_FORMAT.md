@@ -160,6 +160,57 @@ Rules that change for a time, such as "creatures can't block this turn", are abi
 `Rules`; "the next spell you cast this turn" is `NextSpell`. Copying is `BecomeCopy`, with the
 list `Except` for what comes after "except" (707.9).
 
+## Replacement and prevention effects
+
+`Replace` says what `would` happen, optionally `only_if` something, and what it `does` to
+that event:
+
+| Oracle text | `would` | `does` |
+|---|---|---|
+| "If a creature would die, exile it instead" | `Move(from: Battlefield, to: Graveyard)` | `[To(zone: Exile)]` |
+| "It deals double that damage instead" | `Damage(..)` | `[Amount(Times(2, TriggeringAmount))]` |
+| "Prevent that damage" | `Damage(..)` | `[Prevent(None)]` |
+| "Prevent 1 of that damage" | `Damage(..)` | `[Prevent(N(1))]` |
+| "That damage is dealt to you instead" | `Damage(..)` | `[Redirect(You)]` |
+| "If you would draw a card, (something) instead" | `Draw(who: You)` | `[Do([..])]` |
+| "You skip that draw instead" | `Draw(who: You)` | `[Do([])]` |
+| "Regenerate it" | `Destroy(..)` | `[Regenerate]` |
+
+`Do` replaces the event. `Also` adds effects directly after it; there, the damage that was
+prevented is `Stored("prevented")`. In `only_if` and `does`, `Triggering`, `TriggeringPlayer`,
+`TriggeringOther`, and `TriggeringAmount` are about the event, as for triggered abilities: for
+damage they are its source, the player and the player or permanent it would be dealt to, and
+how much it is. `may: true` is "you may", and `anywhere: true` makes an ability work in every
+zone ("from anywhere").
+
+A spell or ability that makes such an effect puts the ability in `Rules`. `next: Time` is "the
+next time", `next: Damage(N(3))` "the next 3 damage"; `each` makes a separate shield for each
+of several objects.
+
+```ron
+(name: "Swans of Bryn Argoll", mana_cost: "{2}{W/U}{W/U}", types: [Creature],
+ subtypes: ["Bird", "Spirit"], power: 4, toughness: 3, abilities: [
+    Keyword(Flying),
+    Replace(would: Damage(to: [This]), does: [
+        Prevent(None),
+        Also([Draw(who: Controller(Triggering), count: Stored("prevented"))]),
+    ]),
+])
+```
+
+```ron
+(name: "Mending Hands", mana_cost: "{W}", types: [Instant], abilities: [
+    Spell(targets: [(what: [AnyTarget])], effects: [Rules(rules: [Replace(
+        would: Damage(to: [Among(Target(0))]),
+        next: Damage(N(4)),
+        does: [Prevent(None)],
+    )])]),
+])
+```
+
+What replaces part of the same spell's effect ("deals 4 damage instead if ...", 614.15) isn't a
+`Replace`: write it as an `If` or as a value in that spell.
+
 ## Face down
 
 `Morph(cost)` covers casting face down and turning up. An effect that puts cards onto the

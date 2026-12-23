@@ -207,6 +207,15 @@ class ReduceCost:
 
 
 @dataclass(frozen=True, slots=True)
+class ApplyReplacement:
+    """Apply this replacement or prevention effect of `source` next: the `nth` of those
+    that can be applied to the event."""
+
+    source: int
+    nth: int
+
+
+@dataclass(frozen=True, slots=True)
 class UndoMana:
     """Undo a mana ability of this object along with an illegal action."""
 
@@ -276,6 +285,7 @@ Choice = (
     | CounterOn
     | PayPart
     | ReduceCost
+    | ApplyReplacement
     | UndoMana
     | KeepMana
     | PutTrigger
@@ -335,6 +345,8 @@ def _choice(j: Json) -> Choice:
             return UseOpeningHand(s, i)
         case {"Reduce": {"source": s, "ability": i}}:
             return ReduceCost(s, i)
+        case {"Replace": {"source": s, "nth": i}}:
+            return ApplyReplacement(s, i)
         case {"Undo": o}:
             return UndoMana(o)
         case {"Keep": o}:
@@ -443,6 +455,8 @@ class DivideAmount:
     #: lower rank are given `lethal` damage, and must be given `least`. Empty if there is
     #: no such rule.
     ranks: tuple[tuple[int, int, int], ...]
+    #: The most that each of them can be given. Empty if there is no such limit.
+    most: tuple[int, ...]
 
 
 Kind = (
@@ -504,6 +518,9 @@ Reason = Literal[
     "CopyOrder",
     "WhichTarget",
     "GraveyardOrder",
+    "Replacement",
+    "WhichDamage",
+    "DamageSource",
 ]
 
 
@@ -568,7 +585,8 @@ def _kind(j: Json) -> Kind:
             return DeclareBlockers(*_pairs(k))
         case {"Divide": k}:
             ranks = tuple((r["rank"], r["lethal"], r["least"]) for r in k["ranks"])
-            return DivideAmount(k["total"], tuple(map(_entity, k["among"])), k["min_each"], ranks)
+            among = tuple(map(_entity, k["among"]))
+            return DivideAmount(k["total"], among, k["min_each"], ranks, tuple(k["most"]))
     raise ValueError(f"unknown decision {j!r}")
 
 

@@ -164,7 +164,7 @@ impl Game {
             let which = |i| self.chars(source).ability_id(i);
             for (index, a) in self.chars(source).triggered() {
                 let When::Triggers(by) = &a.when else { continue };
-                let relevant = |i: &usize| !self.causes(by, &events[*i], &scope).is_empty();
+                let relevant = |i: &usize| !self.causes(by, &events[*i], events, &scope).is_empty();
                 let hit = found.iter().filter(|(from, _)| from.iter().any(relevant));
                 for (_, p) in hit.filter(|_| o.works_in(a.zone)) {
                     let ability = StackAbility::triggered(source, a, Some(which(index)));
@@ -222,7 +222,7 @@ impl Game {
             let Ability::TriggersAgain { when, of } = w.ability else { return false };
             let s = w.scope();
             let causes =
-                |w: &When| from.iter().any(|i| !self.causes(w, &events[*i], &s).is_empty());
+                |w: &When| from.iter().any(|i| !self.causes(w, &events[*i], events, &s).is_empty());
             self.has_qualities(p.ability.source.into(), of, &s) && when.as_ref().is_none_or(causes)
         };
         self.working().filter(again).count()
@@ -241,7 +241,7 @@ impl Game {
             let scope = Scope { cause: cause.clone(), ..s.clone() };
             a.only_if.as_ref().is_none_or(|c| self.holds(c, &scope))
         };
-        let of = |e| when.iter().flat_map(move |w| self.causes(w, e, s));
+        let of = |e| when.iter().flat_map(move |w| self.causes(w, e, events, s));
         let each = events.iter().enumerate().flat_map(|(i, e)| of(e).map(move |c| (vec![i], c)));
         let mut all: Vec<_> = each.filter(|(_, c)| holds(c)).collect();
         if a.together && all.len() > 1 {
@@ -267,7 +267,9 @@ impl Game {
         }
     }
 
-    fn causes(&self, when: &When, e: &Event, s: &Scope) -> Vec<Cause> {
+    /// What in this event is what the ability triggers on. The rest of the batch is there for
+    /// what triggers once for several events.
+    fn causes(&self, when: &When, e: &Event, batch: &[Event], s: &Scope) -> Vec<Cause> {
         let mut out = vec![];
         let object = |o: ObjId| Cause { objects: vec![o], ..Cause::default() };
         let is = |o: ObjId, what: &[_]| self.has_qualities(Entity::Object(o), what, s);
@@ -301,7 +303,7 @@ impl Game {
             // [CR 122.6, 122.7]
             (
                 When::CountersPut { kind, what, by, nth },
-                Event::PutCounters { on, kind: put, count, by: putter, had },
+                Event::PutCounters { on, kind: put, count, by: putter, had, .. },
             ) => {
                 if kind.as_ref().is_none_or(|k| k == put)
                     && by.as_ref().is_none_or(|r| self.ref_players(r, s).contains(putter))
@@ -507,8 +509,27 @@ impl Game {
                     out.push(Cause { amount: *amount as i32, ..object(*obj) });
                 }
             }
+            (When::Prevented { to }, Event::Prevented { target, .. }) => {
+                let Event::Prevented { by, .. } = e else { return out };
+                // Once for what one effect prevents at the same time. [CR 615.13]
+                let same = |x: &&Event| {
+                    matches!(x, Event::Prevented { target: t, by: b, .. }
+                        if t == target && b == by)
+                };
+                let all: Vec<_> = batch.iter().filter(same).collect();
+                if self.has_qualities(*target, to, s) && std::ptr::eq(all[0], e) {
+                    let of = |x: &&Event| match x {
+                        Event::Prevented { source, amount, .. } => (*source, *amount as i32),
+                        _ => unreachable!(),
+                    };
+                    let (objects, amounts): (Vec<_>, Vec<_>) = all.iter().map(of).unzip();
+                    let (player, other) = (target.player(), Some(*target));
+                    let amount = amounts.iter().sum();
+                    out.push(Cause { objects, player, other, amount, ..Cause::default() });
+                }
+            }
             (When::GainsLife { who }, Event::GainLife { player, amount })
-            | (When::LosesLife { who }, Event::LoseLife { player, amount }) => {
+            | (When::LosesLife { who }, Event::LoseLife { player, amount, .. }) => {
                 if self.ref_players(who, s).contains(player) {
                     let amount = *amount as i32;
                     out.push(Cause { player: Some(*player), amount, ..Cause::default() });

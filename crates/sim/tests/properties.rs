@@ -710,6 +710,73 @@ const LAYERS_BLACK_RED_GREEN: &[(usize, &str)] = &[
     (2, "Gray Ogre"),
 ];
 
+const PREVENTING: &[(usize, &str)] = &[
+    (12, "Plains"),
+    (6, "Mountain"),
+    (4, "City of Brass"),
+    (1, "Mending Hands"),
+    (1, "Healing Salve"),
+    (2, "Samite Healer"),
+    (1, "Wojek Apothecary"),
+    (1, "Test of Faith"),
+    (1, "Awe Strike"),
+    (2, "Shadowbane"),
+    (2, "Circle of Protection: Red"),
+    (1, "Urza's Armor"),
+    (1, "Daunting Defender"),
+    (2, "Battletide Alchemist"),
+    (1, "Swans of Bryn Argoll"),
+    (1, "Stormwild Capridor"),
+    (1, "Selfless Squire"),
+    (1, "Skullcrack"),
+    (1, "Furnace of Rath"),
+    (1, "Gratuitous Violence"),
+    (1, "Fire Servant"),
+    (2, "Pariah"),
+    (2, "Palisade Giant"),
+    (1, "Jade Monolith"),
+    (2, "Harm's Way"),
+    (1, "Worship"),
+    (1, "Debt of Loyalty"),
+    (1, "Wrath of God"),
+    (1, "Protection Magic"),
+    (1, "Incinerate"),
+    (2, "Pyroclasm"),
+    (2, "Lightning Bolt"),
+];
+const REPLACING: &[(usize, &str)] = &[
+    (12, "City of Brass"),
+    (6, "Forest"),
+    (4, "Swamp"),
+    (1, "Fog"),
+    (1, "Phytohydra"),
+    (1, "Boon Reflection"),
+    (1, "Tainted Remedy"),
+    (1, "Thought Reflection"),
+    (1, "Obstinate Familiar"),
+    (2, "Notion Thief"),
+    (1, "Words of Worship"),
+    (1, "Words of Wilding"),
+    (3, "Drudge Skeletons"),
+    (1, "Welding Jar"),
+    (1, "Rest in Peace"),
+    (1, "Leyline of the Void"),
+    (2, "Gravebane Zombie"),
+    (2, "Nissa's Chosen"),
+    (1, "Legacy Weapon"),
+    (1, "Magma Spray"),
+    (1, "Anger of the Gods"),
+    (2, "Doubling Season"),
+    (2, "Hardened Scales"),
+    (1, "Cryogenic Stasis"),
+    (2, "Raise the Alarm"),
+    (1, "Divination"),
+    (1, "Ajani's Pridemate"),
+    (1, "Angel's Mercy"),
+    (1, "Murder"),
+    (2, "Memnite"),
+];
+
 fn games(n: u64) -> u64 {
     if std::env::var("MTG_QUICK").is_ok() { n / 10 } else { n }
 }
@@ -778,6 +845,8 @@ fn every_card_with_an_ability_is_played() {
         LAYERS_WHITE_BLUE,
         LAYERS_BLACK_RED_GREEN,
         COPIES,
+        PREVENTING,
+        REPLACING,
         FOR_A_TIME,
         TEXT,
         FACE_DOWN,
@@ -829,6 +898,13 @@ fn games_with_face_down_cards_keep_every_promise() {
 #[test]
 fn games_with_roles_and_stolen_creatures_keep_every_promise() {
     check_many(&matchup(KEEPING, KEEPING), 31, games(60), 15, None).unwrap();
+}
+
+#[test]
+fn games_with_replacement_effects_keep_every_promise() {
+    check_many(&matchup(PREVENTING, PREVENTING), 41, games(60), 15, None).unwrap();
+    check_many(&matchup(REPLACING, REPLACING), 42, games(60), 15, None).unwrap();
+    check_many(&matchup(PREVENTING, REPLACING), 43, games(40), 15, None).unwrap();
 }
 
 #[test]
