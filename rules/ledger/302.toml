@@ -5,6 +5,7 @@ hash = "ee1287c78da7"
 status = "implemented"
 code = [
   "crates/engine/src/frame.rs::actions",
+  "crates/engine/src/limits.rs::casting_time",
 ]
 tests = [
   "crates/cards/tests/rules/casting.rs::casting_a_creature",

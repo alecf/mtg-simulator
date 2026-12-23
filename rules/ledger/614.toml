@@ -145,14 +145,25 @@ status = "todo"
 ["614.17"]
 hash = "010c20ba7bfe"
 status = "todo"
+code = [
+  "crates/engine/src/card.rs",
+  "crates/engine/src/event.rs::step_events",
+  "crates/engine/src/limits.rs::cant_happen",
+]
 
 ["614.17a"]
 hash = "d68ae637f39d"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/limits.rs::one_card_each_turn",
+]
 
 ["614.17b"]
 hash = "18e58bcd3234"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/limits.rs::a_life_total_that_cant_change",
+]
 
 ["614.17c"]
 hash = "8c8827d30158"

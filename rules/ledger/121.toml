@@ -28,7 +28,16 @@ status = "todo"
 
 ["121.2b"]
 hash = "dcc0f31b1411"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::yes",
+  "crates/engine/src/limits.rs::draws_left",
+  "crates/engine/src/limits.rs::may_choose",
+]
+tests = [
+  "crates/cards/tests/rules/limits.rs::choosing_to_draw",
+  "crates/cards/tests/rules/limits.rs::one_card_each_turn",
+]
 
 ["121.2c"]
 hash = "9f25bbbef878"
@@ -46,15 +55,28 @@ status = "todo"
 
 ["121.3"]
 hash = "4fc5d97ab8be"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/limits.rs::may_choose",
+]
+tests = [
+  "crates/cards/tests/rules/limits.rs::choosing_to_draw",
+]
 
 ["121.3a"]
 hash = "a83816b9a509"
 status = "todo"
+note = "Nobody chooses yet whether another player draws."
+code = [
+  "crates/engine/src/limits.rs::may_choose",
+]
 
 ["121.4"]
 hash = "0f7da7160425"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::state_based_actions",
+]
 tests = [
   "crates/cards/tests/rules/ending.rs::drawing_from_an_empty_library_loses",
 ]

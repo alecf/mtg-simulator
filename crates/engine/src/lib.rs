@@ -17,6 +17,7 @@ pub mod eval;
 pub mod event;
 mod frame;
 mod game;
+mod limits;
 pub mod observe;
 mod repeat;
 mod resolve;

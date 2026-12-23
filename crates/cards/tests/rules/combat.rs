@@ -1,7 +1,7 @@
 use Step::*;
 use mtg_cards::scenario::*;
 
-// [CR 508.1a, 508.1f, 508.1k, 510.1b, 510.2, 120.3a, 302.4a, 506.2, 120.2a, 119.3]
+// [CR 119.2, 508.1a, 508.1f, 508.1k, 510.1b, 510.2, 120.3a, 302.4a, 506.2, 120.2a, 119.3]
 #[test]
 fn unblocked_attackers_damage_the_player() {
     let mut s =

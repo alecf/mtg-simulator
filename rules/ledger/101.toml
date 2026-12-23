@@ -5,14 +5,29 @@ hash = "575d08c98bef"
 status = "todo"
 code = [
   "crates/engine/src/game.rs::concede",
+  "crates/engine/src/limits.rs::cant_happen",
 ]
 tests = [
   "crates/cards/tests/rules/ending.rs::conceding",
+  "crates/cards/tests/rules/limits.rs::a_player_who_cant_lose",
 ]
 
 ["101.2"]
 hash = "41cab2cf2f7e"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs",
+  "crates/engine/src/limits.rs::cant_happen",
+  "crates/engine/src/limits.rs::cants",
+]
+tests = [
+  "crates/cards/tests/rules/limits.rs::a_life_total_that_cant_change",
+  "crates/cards/tests/rules/limits.rs::a_player_who_cant_lose",
+  "crates/cards/tests/rules/limits.rs::a_spell_that_cant_be_countered",
+  "crates/cards/tests/rules/limits.rs::abilities_that_cant_be_activated",
+  "crates/cards/tests/rules/limits.rs::one_card_each_turn",
+  "crates/cards/tests/rules/limits.rs::one_spell_each_turn",
+]
 examples = [
   { hash = "22df2d0ec4ae", tests = [] },
 ]
@@ -23,11 +38,12 @@ status = "todo"
 
 ["101.3"]
 hash = "fcd83f5076d8"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [
+  "crates/cards/tests/rules/limits.rs::a_life_total_that_cant_change",
   "crates/cards/tests/rules/spells.rs::discarding",
   "crates/cards/tests/rules/spells.rs::each_player_sacrifices",
 ]

@@ -124,6 +124,7 @@ impl GameBuilder {
                     mulligans: 0,
                     turn_began: if self.position.is_some() { began } else { 0 },
                     drew_from_empty: false,
+                    drawn: 0,
                     lost: None,
                 })
                 .collect(),

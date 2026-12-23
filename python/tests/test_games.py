@@ -30,8 +30,9 @@ def test_types_match_the_engine() -> None:
 
 def test_python_understands_every_card() -> None:
     """Games with all cards never show Python something it can't read."""
-    lands = {"Mountain": 9, "Island": 9, "City of Brass": 12, "Plains": 9, "Swamp": 9}
-    deck = dict.fromkeys(mtg_sim.card_names(), 1) | lands
+    names = mtg_sim.card_names()
+    lands = ["Mountain", "Island", "City of Brass", "Plains", "Swamp"]
+    deck = dict.fromkeys(names, 1) | dict.fromkeys(lands, len(names) // 12)
     seen: set[str] = set()
     choose = random_agent(1)
 

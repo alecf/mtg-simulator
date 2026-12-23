@@ -55,6 +55,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/combat.rs::unblocked_attackers_damage_the_player",
   "crates/cards/tests/rules/keywords.rs::deathtouch_matters_only_to_creatures",
+  "crates/cards/tests/rules/limits.rs::a_life_total_that_cant_change",
   "crates/cards/tests/rules/spells.rs::any_target",
 ]
 
@@ -114,6 +115,9 @@ status = "todo"
 ["120.4c"]
 hash = "064f3bccd7fe"
 status = "todo"
+code = [
+  "crates/engine/src/event.rs::step_events",
+]
 
 ["120.4d"]
 hash = "009235f659c6"

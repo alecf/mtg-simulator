@@ -51,6 +51,7 @@ tests = [
   "crates/cards/tests/rules/abilities.rs::a_mana_ability_inside_another",
   "crates/cards/tests/rules/abilities.rs::mana_abilities_resolve_at_once",
   "crates/cards/tests/rules/costs.rs::mana_abilities_during_resolution",
+  "crates/cards/tests/rules/limits.rs::abilities_that_cant_be_activated",
   "crates/cards/tests/rules/mana.rs::drain_power",
   "crates/cards/tests/rules/turns.rs::both_mana_pools_empty",
 ]

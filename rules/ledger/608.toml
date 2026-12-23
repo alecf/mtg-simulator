@@ -52,6 +52,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/counters.rs::losing_poison_counters",
+  "crates/cards/tests/rules/limits.rs::a_spell_that_cant_be_countered",
   "crates/cards/tests/rules/spells.rs::choosing_two_modes",
   "crates/cards/tests/rules/spells.rs::last_known_information",
   "crates/cards/tests/rules/spells.rs::putting_cards_back",
@@ -106,6 +107,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/costs.rs::mana_abilities_during_resolution",
+  "crates/cards/tests/rules/limits.rs::a_free_spell_forbidden",
   "crates/cards/tests/rules/mana.rs::casting_a_spell_with_x_for_free",
   "crates/cards/tests/rules/spells.rs::counter_unless_they_pay",
 ]

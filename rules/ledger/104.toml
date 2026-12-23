@@ -2,7 +2,7 @@
 
 ["104.1"]
 hash = "05e06e43bc4a"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/event.rs::apply",
 ]
@@ -37,6 +37,7 @@ code = [
   "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [
+  "crates/cards/tests/rules/limits.rs::an_effect_says_someone_wins",
   "crates/cards/tests/rules/triggers.rs::an_intervening_if",
 ]
 
@@ -58,16 +59,19 @@ hash = "0288b7513abc"
 status = "implemented"
 code = [
   "crates/engine/src/game.rs::concede",
+  "crates/engine/src/limits.rs::cant_happen",
   "crates/engine/src/state.rs::retain",
 ]
 tests = [
   "crates/cards/tests/rules/ending.rs::conceding",
+  "crates/cards/tests/rules/limits.rs::a_player_who_cant_lose",
 ]
 
 ["104.3b"]
 hash = "086d10120163"
 status = "implemented"
 code = [
+  "crates/engine/src/frame.rs::state_based_actions",
   "crates/engine/src/state.rs::retain",
 ]
 tests = [
@@ -99,11 +103,14 @@ tests = [
 
 ["104.3e"]
 hash = "c472530dfc5c"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
   "crates/engine/src/resolve.rs::carry_out",
   "crates/engine/src/state.rs::retain",
+]
+tests = [
+  "crates/cards/tests/rules/limits.rs::an_effect_says_someone_loses",
 ]
 
 ["104.3f"]
@@ -145,6 +152,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/ending.rs::losing_together_is_a_draw",
+  "crates/cards/tests/rules/limits.rs::an_effect_says_someone_loses",
 ]
 
 ["104.4b"]

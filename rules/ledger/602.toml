@@ -116,10 +116,13 @@ code = [
 
 ["602.5"]
 hash = "89c43fa42328"
-status = "todo"
-note = "Needs effects that forbid activating."
+status = "implemented"
 code = [
   "crates/engine/src/announce.rs::activations",
+  "crates/engine/src/limits.rs::is_forbidden",
+]
+tests = [
+  "crates/cards/tests/rules/limits.rs::abilities_that_cant_be_activated",
 ]
 
 ["602.5a"]

@@ -352,6 +352,7 @@ impl Game {
             }
             Condition::Paid(name) => self.paid_costs(s, |a| a.paid.get(name).copied()) > 0,
             Condition::TurnOf(r) => self.ref_players(r, s).contains(&self.turn.active),
+            Condition::During(step) => self.turn.step == *step,
             Condition::Not(c) => !self.holds(c, s),
         }
     }
@@ -400,9 +401,11 @@ impl Game {
         // A player matches only filters that speak of players.
         fn about_players(f: &Filter) -> bool {
             match f {
-                Filter::Player | Filter::Opponent | Filter::AnyTarget | Filter::SpellsCast(..) => {
-                    true
-                }
+                Filter::Player
+                | Filter::Opponent
+                | Filter::AnyTarget
+                | Filter::Life(..)
+                | Filter::SpellsCast(..) => true,
                 Filter::OneOf(v) => v.iter().any(about_players),
                 _ => false,
             }
@@ -424,6 +427,7 @@ impl Game {
             Entity::Player(p) => {
                 return match f {
                     Filter::Player | Filter::AnyTarget => true,
+                    Filter::Life(cmp, v) => cmp.holds(self.player(p).life, self.value(v, s, None)),
                     Filter::SpellsCast(cmp, n) => cmp.holds(self.spells_cast(p) as i32, *n),
                     // [CR 102.2]
                     Filter::Opponent => p != s.you,
@@ -440,6 +444,7 @@ impl Game {
             | Filter::Among(_)
             | Filter::Player
             | Filter::Opponent
+            | Filter::Life(..)
             | Filter::SpellsCast(..) => false,
             // [CR 115.4]
             Filter::AnyTarget => {
@@ -455,6 +460,10 @@ impl Game {
             Filter::Color(x) => c.colors.contains(*x),
             Filter::Colorless => c.colors.is_empty(),
             Filter::Multicolored => c.colors.len() > 1,
+            Filter::ManaSpent(cmp, n) => {
+                let spent = o.announced.as_ref().map_or(0, |a| a.spent.len());
+                cmp.holds(spent as i32, *n)
+            }
             Filter::Spell => o.zone == Zone::Stack && !is_ability,
             Filter::TriggeredAbility => matches!(&o.kind, ObjKind::Ability(a) if a.triggered),
             Filter::ActivatedAbility => matches!(&o.kind, ObjKind::Ability(a) if !a.triggered),

@@ -189,6 +189,8 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/costs.rs::an_optional_cost",
+  "crates/cards/tests/rules/limits.rs::an_effect_says_someone_wins",
+  "crates/cards/tests/rules/limits.rs::no_mana_was_spent",
   "crates/cards/tests/rules/triggers.rs::an_intervening_if",
   "crates/cards/tests/rules/triggers.rs::howling_mine",
 ]

@@ -38,6 +38,9 @@ status = "todo"
 code = [
   "crates/engine/src/announce.rs::step_announce",
 ]
+tests = [
+  "crates/cards/tests/rules/limits.rs::an_effect_says_someone_loses",
+]
 
 ["700.2c"]
 hash = "064ef434d94e"

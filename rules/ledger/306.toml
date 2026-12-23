@@ -5,6 +5,7 @@ hash = "097e3701df58"
 status = "implemented"
 code = [
   "crates/engine/src/frame.rs::actions",
+  "crates/engine/src/limits.rs::casting_time",
 ]
 tests = [
   "crates/cards/tests/rules/planeswalkers.rs::starting_loyalty",

@@ -214,9 +214,11 @@ hash = "71b4d874fefb"
 status = "implemented"
 code = [
   "crates/engine/src/frame.rs::actions",
+  "crates/engine/src/limits.rs::casting_time",
 ]
 tests = [
   "crates/cards/tests/rules/keywords.rs::flash",
+  "crates/cards/tests/rules/limits.rs::as_though_they_had_flash",
 ]
 
 ["702.8b"]

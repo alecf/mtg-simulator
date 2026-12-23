@@ -203,7 +203,13 @@ status = "todo"
 
 ["701.12a"]
 hash = "f8263d7f64ee"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/limits.rs::exchanging_life_totals",
+]
 examples = [
   { hash = "be3eea6b5b23", tests = [] },
 ]
@@ -214,7 +220,13 @@ status = "todo"
 
 ["701.12c"]
 hash = "565adedf5d5e"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/limits.rs::exchanging_life_totals",
+]
 
 ["701.12d"]
 hash = "0caa571e143a"

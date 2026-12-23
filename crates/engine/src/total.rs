@@ -2,10 +2,10 @@
 
 use crate::{
     announce::{Need, reduce, split_cost},
-    card::{Ability, Adjust, Condition, Cost, CostChange, Filter, Priced, Value},
+    card::{Ability, Adjust, Affected, Condition, Cost, CostChange, Value},
     eval::{Paying, Scope},
     state::Game,
-    types::{Entity, ManaCost, ObjId, PlayerId},
+    types::{ManaCost, ObjId, PlayerId},
 };
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
@@ -48,56 +48,31 @@ pub(crate) fn order_matters(mana: &[Need], left: &[Reduction]) -> bool {
 }
 
 impl Game {
-    /// The abilities on the battlefield that change costs.
+    /// The abilities that change costs of other things.
     pub(crate) fn cost_changers(&self) -> Vec<Changer> {
-        self.battlefield.iter().flat_map(|o| self.changes_of(*o)).collect()
-    }
-    fn changes_of(&self, o: ObjId) -> impl Iterator<Item = Changer> + '_ {
-        self.chars(o).abilities.iter().enumerate().filter_map(move |(i, a)| match a {
-            Ability::CostChange(c) => Some((o, i, c.clone())),
-            _ => None,
-        })
+        let all = self.working().filter_map(changer);
+        all.filter(|(_, _, c)| c.of != Affected::This).collect()
     }
 
-    /// Those that apply to what is being paid for, and how many times. While the
-    /// targets aren't chosen yet (`guess`), any reduction that depends on them might
-    /// apply.
+    /// Those that apply to what is being paid for, how many times, and the scope for
+    /// their values. While the targets aren't chosen yet (`guess`), any reduction that
+    /// depends on them might apply.
     fn changes_for(&self, all: &[Changer], s: &Scope, guess: bool) -> Vec<(Changer, usize)> {
-        // Those of a spell itself work from wherever it is cast. [CR 113.6d]
-        let own = (s.paying == Paying::Cast).then(|| self.changes_of(s.source));
-        let own = own.into_iter().flatten().filter(|(_, _, c)| c.of == Priced::This);
-        let others = all.iter().filter(|(_, _, c)| c.of != Priced::This).cloned();
+        let own = self.abilities_of(s.source).filter_map(changer);
+        let own = own.filter(|(_, _, c)| c.of == Affected::This);
         let applies = |(source, i, c): Changer| {
-            let it = &self.obj(source);
-            let you = if c.of == Priced::This { s.you } else { it.controller? };
-            let scope = Scope::new(source, you);
-            let maybe = guess && matches!(c.by, Adjust::Less { .. });
-            let by = |r: &Option<_>| {
-                r.as_ref().is_none_or(|r| self.ref_players(r, &scope).contains(&s.you))
+            let open = guess && matches!(c.by, Adjust::Less { .. });
+            let scope = self.affects(&c.of, source, s, open)?;
+            let holds = |c: &Condition| {
+                open && self.is_open_condition(c, s.source) || self.holds(c, &scope)
             };
-            let applies = match (&c.of, s.paying) {
-                (Priced::This, Paying::Cast) => true,
-                (Priced::Spells { cast_by, what }, Paying::Cast) => {
-                    let known = |f: &&Filter| !(maybe && about_its_targets(f));
-                    let what: Vec<_> = what.iter().filter(known).cloned().collect();
-                    by(cast_by) && self.has_qualities(s.source.into(), &what, &scope)
-                }
-                (Priced::Abilities { activated_by, of, mana }, Paying::Activate { mana: m }) => {
-                    let from = Entity::Object(s.source);
-                    (*mana || !m)
-                        && by(activated_by)
-                        && (of.is_empty() || self.matches(from, of, &scope))
-                }
-                _ => false,
-            };
-            let holds = |c: &Condition| maybe && c.about_its_targets() || self.holds(c, &scope);
-            if !applies || !c.only_if.as_ref().is_none_or(holds) {
+            if !c.only_if.as_ref().is_none_or(holds) {
                 return None;
             }
             let n = self.count(&c.times, &scope);
             (n > 0).then_some(((source, i, c), n))
         };
-        own.chain(others).filter_map(applies).collect()
+        own.chain(all.iter().cloned()).filter_map(applies).collect()
     }
 
     /// The increases, as additional parts of the cost. [CR 601.2f]
@@ -166,23 +141,8 @@ pub(crate) fn pad(mana: &mut Vec<Need>, least: usize) {
     mana.resize(mana.len().max(least), Need::Any);
 }
 
-/// Whether it asks what a spell or ability targets.
-fn about_its_targets(f: &Filter) -> bool {
-    match f {
-        Filter::Targets(_) | Filter::TargetCount(..) => true,
-        Filter::Not(f) => about_its_targets(f),
-        Filter::OneOf(v) => v.iter().any(about_its_targets),
-        _ => false,
-    }
-}
-impl Condition {
-    fn about_its_targets(&self) -> bool {
-        match self {
-            Condition::Is(_, f) => f.iter().any(about_its_targets),
-            Condition::Not(c) => c.about_its_targets(),
-            _ => false,
-        }
-    }
+fn changer((o, i, a): (ObjId, usize, &Ability)) -> Option<Changer> {
+    if let Ability::CostChange(c) = a { Some((o, i, c.clone())) } else { None }
 }
 
 #[cfg(test)]

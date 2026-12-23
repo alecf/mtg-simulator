@@ -65,6 +65,16 @@ pub enum Ability {
     },
     /// "[Those] cost {1} less to cast." [CR 601.2f]
     CostChange(Arc<CostChange>),
+    /// "[If only_if,] [something] can't [happen]." [CR 101.2, 614.17]
+    Cant {
+        what: Cant,
+        #[serde(default)]
+        only_if: Option<Condition>,
+    },
+    /// "Cast this spell only [if ...]." [CR 601.3]
+    CastOnlyIf(Condition),
+    /// "[You] may cast [something] as though it had flash." [CR 601.3b]
+    AsThoughFlash(Arc<AsThoughFlash>),
     Activated(Arc<Activated>),
     Triggered(Arc<Triggered>),
     /// An ability named by a word. [CR 702.1]
@@ -75,7 +85,7 @@ pub enum Ability {
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CostChange {
-    pub of: Priced,
+    pub of: Affected,
     pub by: Adjust,
     #[serde(default = "value_one")]
     pub times: Value,
@@ -83,9 +93,10 @@ pub struct CostChange {
     pub only_if: Option<Condition>,
 }
 
-/// What something changes the cost of.
+/// The spells or abilities that something is about. The player casting or activating
+/// them is `Ref::TriggeringPlayer`.
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
-pub enum Priced {
+pub enum Affected {
     /// "This spell". [CR 113.6d]
     This,
     /// "[what] spells [cast_by] casts", or anybody. Targets are asked about with
@@ -110,6 +121,44 @@ pub enum Priced {
 }
 fn yes() -> bool {
     true
+}
+
+/// What can't happen.
+#[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+pub enum Cant {
+    /// These spells can't be cast, or these abilities can't be activated.
+    Use(Affected),
+    /// "[who] can't cast more than one spell each turn."
+    CastMoreThan {
+        who: Ref,
+        each_turn: u32,
+    },
+    /// "[who] can't draw more than one card each turn", or 0 for none. [CR 121.2b]
+    DrawMoreThan {
+        who: Ref,
+        each_turn: u32,
+    },
+    /// [CR 119.7]
+    GainLife(Ref),
+    /// [CR 119.8]
+    LoseLife(Ref),
+    LoseGame(Ref),
+    WinGame(Ref),
+    /// Spells or abilities like this can't be countered.
+    BeCountered(Vec<Filter>),
+}
+
+/// "You may cast [of] as though it had flash [if only_if / if you pay {2} more]."
+#[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AsThoughFlash {
+    pub of: Affected,
+    /// An additional cost, if it is cast when only this allows it. [CR 601.3c]
+    #[serde(default)]
+    pub cost: Vec<Cost>,
+    /// May be about choices, such as X or the targets. [CR 601.3b]
+    #[serde(default)]
+    pub only_if: Option<Condition>,
 }
 
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
@@ -459,6 +508,13 @@ pub enum Effect {
         who: Ref,
         amount: Value,
     },
+    /// "[who]'s life total becomes [to]." [CR 119.5]
+    SetLife {
+        who: Ref,
+        to: Value,
+    },
+    /// Two players exchange life totals. [CR 119.7, 119.8]
+    ExchangeLife(Ref),
     Draw {
         who: Ref,
         #[serde(default = "value_one")]
@@ -805,6 +861,8 @@ pub enum Condition {
     Paid(Slot),
     /// It is this player's turn.
     TurnOf(Ref),
+    /// It is this step.
+    During(Step),
     Not(Box<Condition>),
 }
 
@@ -819,6 +877,8 @@ pub enum Filter {
     Opponent,
     /// "Any target": a creature, player, planeswalker, or battle. [CR 115.4]
     AnyTarget,
+    /// A player with that much life.
+    Life(Cmp, Value),
     /// A player who has cast that many spells this turn.
     SpellsCast(Cmp, i32),
     In(Zone),
@@ -842,6 +902,8 @@ pub enum Filter {
     Blocking,
     Power(Cmp, Value),
     ManaValue(Cmp, Value),
+    /// A spell that this much mana was spent to cast.
+    ManaSpent(Cmp, i32),
     /// "With {X} in its mana cost".
     HasX,
     /// "With a [kind] counter on it", or with any counter.

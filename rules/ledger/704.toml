@@ -45,6 +45,7 @@ tests = [
   "crates/cards/tests/rules/ending.rs::negative_life_loses",
   "crates/cards/tests/rules/ending.rs::one_life_does_not_lose",
   "crates/cards/tests/rules/ending.rs::zero_life_loses",
+  "crates/cards/tests/rules/limits.rs::a_player_who_cant_lose",
 ]
 
 ["704.5b"]
@@ -56,6 +57,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/ending.rs::drawing_from_an_empty_library_loses",
+  "crates/cards/tests/rules/limits.rs::a_player_who_cant_lose",
 ]
 
 ["704.5c"]

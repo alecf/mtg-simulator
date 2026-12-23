@@ -365,6 +365,8 @@ pub struct Player {
     pub graveyard: Vec<ObjId>,
     pub mana: Vec<Mana>,
     pub lands_played: u32,
+    /// Cards drawn this turn.
+    pub(crate) drawn: u32,
     pub mulligans: u32,
     /// When this player's most recent turn began; 0 before the first. [CR 302.6]
     pub(crate) turn_began: u64,
@@ -465,6 +467,7 @@ pub enum First {
 pub struct Config {
     pub seed: u64,
     pub first: First,
+    /// [CR 103.4, 119.1]
     pub starting_life: i32,
     pub hand_size: u32,
     /// Take choices with a single legal answer without asking. They are logged.

@@ -2,11 +2,12 @@
 //! (CR 601.2, 602.2, 603.3c–d, 118, 605.3).
 
 use crate::{
-    card::{Ability, Activated, Adjust, Body, Cost, Effect, Filter, Pick, Target, Value},
+    card::{Ability, Activated, Adjust, Body, Cant, Cost, Effect, Filter, Pick, Target, Value},
     decision::{Choice, Kind, Reason},
     eval::{Paying, Producers, Scope},
     event::{Event, Move, MoveCause, simple_move},
     frame::Frame,
+    limits::Timing,
     resolve::{Run, put_counters},
     state::*,
     total::{Changer, Reduction, cheapest, order_matters, pad},
@@ -52,6 +53,7 @@ pub enum What {
         card: ObjId,
         /// "Without paying its mana cost". [CR 118.9]
         free: bool,
+        timing: Timing,
     },
     Activate {
         source: ObjId,
@@ -220,10 +222,20 @@ impl Game {
         v.cloned().collect()
     }
 
-    pub(crate) fn could_cast(&self, p: PlayerId, card: ObjId, means: &Means) -> bool {
+    /// Whether `p`, who has priority, could cast this. [CR 601.3]
+    pub(crate) fn could_cast(
+        &self,
+        p: PlayerId,
+        card: ObjId,
+        sorcery_time: bool,
+        means: &Means,
+        cants: &[(Scope, &Cant)],
+    ) -> bool {
         let scope = Scope::new(card, p).paying(Paying::Cast);
-        let more = self.additional_costs(card);
-        self.has_targets_to_cast(card, &scope)
+        let Some(timing) = self.casting_time(&scope, sorcery_time) else { return false };
+        let more = [self.additional_costs(card), self.cost_of_timing(&scope, timing)].concat();
+        self.may_begin(&scope, cants)
+            && self.has_targets_to_cast(card, &scope)
             && self.casting_costs(card, &scope).into_iter().any(|(_, mut c)| {
                 c.extend_from_slice(&more);
                 self.could_pay_with(p, &c, &scope, means)
@@ -233,6 +245,7 @@ impl Game {
     pub(crate) fn could_cast_free(&self, p: PlayerId, card: ObjId) -> bool {
         let scope = Scope::new(card, p).paying(Paying::Cast);
         !self.chars(card).is(CardType::Land)
+            && self.may_begin(&scope, &self.cants())
             && self.has_targets_to_cast(card, &scope)
             && self.could_pay(p, &self.additional_costs(card), &scope)
     }
@@ -246,6 +259,7 @@ impl Game {
         p: PlayerId,
         sorcery_time: bool,
         means: &Means,
+        cants: &[(Scope, &Cant)],
     ) -> Vec<Choice> {
         let mut out = vec![];
         for obj in self.usable_by(p) {
@@ -256,6 +270,7 @@ impl Game {
                     && (sorcery_time || !a.sorcery_speed)
                     && (!a.is_loyalty() || sorcery_time && self.times_used(obj, ANY_LOYALTY) == 0)
                     && self.may_use(obj, i, a)
+                    && !self.is_forbidden(cants, &scope, true)
                     && self.could_pay_with(p, &a.cost, &scope, means)
                     && self.can_announce(&a.body, &scope, None)
                 {
@@ -449,7 +464,7 @@ impl Game {
             }
             // [CR 601.2b, 118.8, 118.8a, 118.8b]
             Stage::Optional => {
-                if let What::Cast { .. } = f.what {
+                if let What::Cast { timing, .. } = f.what {
                     let offered = self.optional_costs(obj, player, &f, &scope);
                     if !offered.is_empty() {
                         let mut options: Vec<_> =
@@ -467,6 +482,7 @@ impl Game {
                         }
                     }
                     f.cost.extend(self.additional_costs(obj));
+                    f.cost.extend(self.cost_of_timing(&scope, timing));
                 }
                 f.stage = Stage::X;
                 self.frames.push(Frame::Announce(f));
@@ -562,8 +578,13 @@ impl Game {
             }
             // [CR 601.2f]
             Stage::Cost => {
-                if matches!(f.what, What::Trigger(_)) {
-                    return; // It is on the stack.
+                match f.what {
+                    What::Trigger(_) => return, // It is on the stack.
+                    // [CR 601.2e, 601.6]
+                    What::Cast { timing, .. } if !self.is_legal_spell(&scope, timing) => {
+                        return self.fail(*f);
+                    }
+                    _ => {}
                 }
                 let cost = f.cost.clone();
                 f.stage = Stage::Paid;
@@ -1117,8 +1138,9 @@ impl Game {
                 self.count(count, s) == 0 || !self.removable(p, cost, s).is_empty()
             }
             Cost::Life(v) => {
+                // [CR 119.4, 119.4b, 119.8]
                 let n = self.value(v, s, None);
-                n <= 0 || self.player(p).life >= n
+                n <= 0 || self.player(p).life >= n && !self.cant_lose_life(p)
             }
             Cost::Sacrifice(pick)
             | Cost::Discard(pick)
@@ -1190,6 +1212,7 @@ impl Game {
             .map(|(_, a)| a.body.mana_added().unwrap_or(MANY))
             .fold(0, usize::saturating_add);
         let mut makers = vec![];
+        let cants = self.cants();
         let changers = self.cost_changers();
         let cheaper = changers.iter().any(|(_, _, c)| matches!(c.by, Adjust::Less { .. }));
         let mut known = Producers::new();
@@ -1206,6 +1229,7 @@ impl Game {
                 if a.is_mana_ability()
                     && !self.frames.iter().any(busy)
                     && self.may_use(obj, i, a)
+                    && !self.is_forbidden(&cants, &scope, true)
                     && a.cost.iter().all(rest)
                 {
                     makers.push(Maker {

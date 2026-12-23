@@ -1,0 +1,116 @@
+// What can't be done, and what can be done only or also at some times.
+[
+    // ---- Casting and activating ----
+    (name: "Rule of Law", mana_cost: "{2}{W}", types: [Enchantment], abilities: [
+        Cant(what: CastMoreThan(who: Players, each_turn: 1)),
+    ]),
+    (name: "Null Rod", mana_cost: "{2}", types: [Artifact], abilities: [
+        Cant(what: Use(Abilities(of: [Type(Artifact)]))),
+    ]),
+    (name: "Damping Matrix", mana_cost: "{3}", types: [Artifact], abilities: [
+        Cant(what: Use(Abilities(of: [OneOf([Type(Artifact), Type(Creature)])], mana: false))),
+    ]),
+    (name: "Lavinia, Azorius Renegade", mana_cost: "{W}{U}", supertypes: [Legendary],
+     types: [Creature], subtypes: ["Human", "Soldier"], power: 2, toughness: 2, abilities: [
+        Cant(what: Use(Spells(cast_by: Opponents, what: [
+            Not(Type(Creature)),
+            Not(ManaValue(Le, Count(All([Type(Land), ControlledBy(TriggeringPlayer)])))),
+        ]))),
+        Triggered(
+            when: Casts(who: Opponents),
+            only_if: Is(Triggering, [ManaSpent(Eq, 0)]),
+            body: (effects: [Counter(Triggering)]),
+        ),
+    ]),
+    (name: "Last Word", mana_cost: "{2}{U}{U}", types: [Instant], abilities: [
+        Cant(what: BeCountered([This])),
+        Spell(targets: [(what: [In(Stack), Spell])], effects: [Counter(Target(0))]),
+    ]),
+
+    // ---- Timing ----
+    (name: "Necrologia", mana_cost: "{3}{B}{B}", types: [Instant], abilities: [
+        CastOnlyIf(During(End)),
+        CastOnlyIf(TurnOf(You)),
+        AdditionalCost([Life(X)]),
+        Spell(effects: [Draw(who: You, count: X)]),
+    ]),
+    (name: "Quick Sliver", mana_cost: "{1}{G}", types: [Creature], subtypes: ["Sliver"],
+     power: 1, toughness: 1, abilities: [
+        Keyword(Flash),
+        AsThoughFlash(of: Spells(what: [Subtype("Sliver")])),
+    ]),
+    (name: "Silver Scrutiny", mana_cost: "{X}{U}{U}", types: [Sorcery], abilities: [
+        AsThoughFlash(of: This, only_if: Compare(X, Le, N(3))),
+        Spell(effects: [Draw(who: You, count: X)]),
+    ]),
+    (name: "Ghitu Fire", mana_cost: "{X}{R}", types: [Sorcery], abilities: [
+        AsThoughFlash(of: This, cost: [Mana("{2}")]),
+        Spell(targets: [(what: [AnyTarget])], effects: [Damage(to: Target(0), amount: X)]),
+    ]),
+
+    // ---- Life ----
+    (name: "Platinum Emperion", mana_cost: "{8}", types: [Artifact, Creature],
+     subtypes: ["Golem"], power: 8, toughness: 8, abilities: [
+        Cant(what: GainLife(You)),
+        Cant(what: LoseLife(You)),
+    ]),
+    (name: "Soul Conduit", mana_cost: "{6}", types: [Artifact], abilities: [
+        Activated(
+            cost: [Mana("{6}"), Tap],
+            body: (
+                targets: [(what: [Player], min: N(2), max: N(2))],
+                effects: [ExchangeLife(Target(0))],
+            ),
+        ),
+    ]),
+    (name: "Blessed Wind", mana_cost: "{7}{W}{W}", types: [Sorcery], abilities: [
+        Spell(targets: [(what: [Player])], effects: [SetLife(who: Target(0), to: N(20))]),
+    ]),
+
+    // ---- Drawing ----
+    (name: "Spirit of the Labyrinth", mana_cost: "{1}{W}", types: [Enchantment, Creature],
+     subtypes: ["Spirit"], power: 3, toughness: 1, abilities: [
+        Cant(what: DrawMoreThan(who: Players, each_turn: 1)),
+    ]),
+    (name: "Windrider Wizard", mana_cost: "{2}{U}", types: [Creature],
+     subtypes: ["Human", "Wizard"], power: 2, toughness: 2, abilities: [
+        Keyword(Flying),
+        Triggered(
+            when: Casts(
+                who: You,
+                what: [OneOf([Type(Instant), Type(Sorcery), Subtype("Wizard")])],
+            ),
+            body: (effects: [May(then: [Draw(who: You), Discard(who: You)])]),
+        ),
+    ]),
+
+    // ---- Winning and losing ----
+    (name: "Platinum Angel", mana_cost: "{7}", types: [Artifact, Creature],
+     subtypes: ["Angel"], power: 4, toughness: 4, abilities: [
+        Keyword(Flying),
+        Cant(what: LoseGame(You)),
+        Cant(what: WinGame(Opponents)),
+    ]),
+    (name: "Near-Death Experience", mana_cost: "{2}{W}{W}{W}", types: [Enchantment], abilities: [
+        Triggered(
+            when: Step(step: Upkeep, whose: You),
+            only_if: Compare(Life(You), Eq, N(1)),
+            body: (effects: [WinGame(You)]),
+        ),
+    ]),
+    (name: "Triskaidekaphobia", mana_cost: "{3}{B}", types: [Enchantment], abilities: [
+        Triggered(
+            when: Step(step: Upkeep, whose: You),
+            body: (modes: (options: [
+                (effects: [
+                    LoseGame(All([Player, Life(Eq, N(13))])),
+                    GainLife(who: Players, amount: N(1)),
+                ]),
+                (effects: [
+                    LoseGame(All([Player, Life(Eq, N(13))])),
+                    LoseLife(who: Players, amount: N(1)),
+                ]),
+            ])),
+        ),
+    ]),
+]

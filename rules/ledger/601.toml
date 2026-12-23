@@ -99,9 +99,14 @@ tests = [
 
 ["601.2e"]
 hash = "fd84adbc1004"
-status = "todo"
-note = "Needs effects that forbid casting."
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::step_announce",
+  "crates/engine/src/limits.rs::is_legal_spell",
+]
 tests = [
+  "crates/cards/tests/rules/limits.rs::flash_if_x_is_small",
+  "crates/cards/tests/rules/limits.rs::forbidden_for_some_x",
   "crates/cards/tests/rules/spells.rs::no_target_no_spell",
 ]
 
@@ -170,6 +175,7 @@ tests = [
   "crates/cards/tests/rules/costs.rs::sacrificing_a_creature_to_cast",
   "crates/cards/tests/rules/costs.rs::the_order_of_payments",
   "crates/cards/tests/rules/counters.rs::removing_a_counter_as_a_cost",
+  "crates/cards/tests/rules/limits.rs::no_mana_was_spent",
   "crates/cards/tests/rules/totals.rs::costing_life",
   "crates/cards/tests/rules/totals.rs::the_total_is_locked_in",
 ]
@@ -186,6 +192,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/casting.rs::casting_a_creature",
+  "crates/cards/tests/rules/limits.rs::one_spell_each_turn",
   "crates/cards/tests/rules/totals.rs::cheaper_after_two_spells",
   "crates/cards/tests/rules/triggers.rs::becoming_a_target",
   "crates/cards/tests/rules/triggers.rs::casting_a_spell",
@@ -193,29 +200,72 @@ tests = [
 
 ["601.3"]
 hash = "6563cebc50ca"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::could_cast",
+  "crates/engine/src/card.rs",
+  "crates/engine/src/limits.rs::casting_time",
+  "crates/engine/src/limits.rs::is_forbidden",
+  "crates/engine/src/limits.rs::may_be_cast_now",
+]
+tests = [
+  "crates/cards/tests/rules/limits.rs::a_free_spell_forbidden",
+  "crates/cards/tests/rules/limits.rs::one_spell_each_turn",
+  "crates/cards/tests/rules/limits.rs::only_at_some_time",
+]
 
 ["601.3a"]
 hash = "80dc91c0eed9"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/limits.rs::is_forbidden",
+]
+tests = [
+  "crates/cards/tests/rules/limits.rs::forbidden_for_some_x",
+]
 examples = [
   { hash = "d624fcc3d104", tests = [] },
 ]
 
 ["601.3b"]
 hash = "3ac4d43e1aed"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::yes",
+  "crates/engine/src/limits.rs",
+  "crates/engine/src/limits.rs::flash_permissions",
+]
+tests = [
+  "crates/cards/tests/rules/limits.rs::as_though_they_had_flash",
+  "crates/cards/tests/rules/limits.rs::flash_if_x_is_small",
+]
 examples = [
   { hash = "3d7902ec7457", tests = [] },
 ]
 
 ["601.3c"]
 hash = "d8615d6bedb2"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::yes",
+  "crates/engine/src/limits.rs::cost_of_timing",
+  "crates/engine/src/limits.rs::flash_permissions",
+]
+tests = [
+  "crates/cards/tests/rules/limits.rs::flash_for_two_more",
+]
 
 ["601.3d"]
 hash = "681ef3b763fb"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/limits.rs",
+  "crates/engine/src/limits.rs::flash_permissions",
+]
+tests = [
+  "crates/cards/tests/rules/limits.rs::as_though_they_had_flash",
+]
 
 ["601.3e"]
 hash = "ee06597aed55"
@@ -248,12 +298,23 @@ tests = [
 
 ["601.6"]
 hash = "c39c6e1cdf16"
-status = "todo"
-note = "Needs effects that forbid casting."
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::step_announce",
+  "crates/engine/src/limits.rs::is_legal_spell",
+]
+tests = [
+  "crates/cards/tests/rules/limits.rs::flash_if_x_is_small",
+  "crates/cards/tests/rules/limits.rs::forbidden_for_some_x",
+]
 
 ["601.6a"]
 hash = "5b62f063126b"
 status = "todo"
+note = "Needs a condition that can stop being met during casting."
+code = [
+  "crates/engine/src/limits.rs",
+]
 
 ["601.7"]
 hash = "dba2e2cce037"

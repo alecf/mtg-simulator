@@ -5,6 +5,8 @@ hash = "5dbf2db6eb7c"
 status = "todo"
 code = [
   "crates/engine/src/frame.rs::actions",
+  "crates/engine/src/frame.rs::is_sorcery_time",
+  "crates/engine/src/limits.rs::casting_time",
 ]
 
 ["307.2"]

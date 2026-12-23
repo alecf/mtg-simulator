@@ -90,6 +90,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/costs.rs::a_cost_of_zero",
   "crates/cards/tests/rules/costs.rs::saving_after_choosing_to_pay_life",
+  "crates/cards/tests/rules/limits.rs::no_mana_was_spent",
   "crates/cards/tests/rules/totals.rs::costing_less",
 ]
 
@@ -200,6 +201,7 @@ tests = [
   "crates/cards/tests/rules/costs.rs::discarding_to_cast",
   "crates/cards/tests/rules/costs.rs::nothing_to_sacrifice",
   "crates/cards/tests/rules/costs.rs::sacrificing_a_creature_to_cast",
+  "crates/cards/tests/rules/limits.rs::only_at_some_time",
 ]
 
 ["118.8a"]
@@ -231,6 +233,7 @@ tests = [
 ["118.8c"]
 hash = "b943cbd7457e"
 status = "todo"
+note = "No effect says to cast a spell \"if able\" yet."
 
 ["118.8d"]
 hash = "c2e1cdb5cae4"

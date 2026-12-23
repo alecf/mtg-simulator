@@ -208,7 +208,11 @@ impl Game {
 
     pub(crate) fn step_events(&mut self, mut f: EventsFrame) {
         if f.order.is_none() {
-            f.events = f.events.into_iter().flat_map(|e| self.lower(e)).collect();
+            let possible = f.events.into_iter().filter(|e| !self.cant_happen(e));
+            let lowered = possible.flat_map(|e| self.lower(e));
+            // Results of an event may be impossible by themselves, such as losing
+            // life from damage. [CR 120.4c, 614.17]
+            f.events = lowered.filter(|e| !self.cant_happen(e)).collect();
             let shared = |p: &PlayerId| to_graveyard(self, &f.events, *p).len() > 1;
             f.order = Some(if self.config.ask_graveyard_order {
                 let mut v: Vec<_> = self.apnap().filter(shared).collect();
@@ -255,7 +259,7 @@ impl Game {
             Event::Destroy { obj } => {
                 vec![e, simple_move(obj, Zone::Graveyard, MoveCause::Destroy)]
             }
-            // [CR 120.3a, 120.3e, 120.8]
+            // [CR 119.2, 120.3a, 120.3e, 120.8]
             Event::Damage { amount: 0, .. } => vec![],
             Event::Damage { target: Entity::Player(player), amount, .. } => {
                 vec![e, Event::LoseLife { player, amount }]
@@ -359,15 +363,14 @@ impl Game {
                 p.turn_began = now;
                 for p in &mut self.players {
                     p.lands_played = 0;
+                    p.drawn = 0;
                 }
             }
             Event::StepBegins { step } => self.turn.step = *step,
             Event::Move(m) => m.became = self.move_object(m),
             Event::Shuffle { player } => self.shuffle(*player),
-            Event::Draw { .. }
-            | Event::Damage { .. }
-            | Event::Destroy { .. }
-            | Event::Counter { .. } => {}
+            Event::Draw { player } => self.players[player.index()].drawn += 1,
+            Event::Damage { .. } | Event::Destroy { .. } | Event::Counter { .. } => {}
             Event::PutCounters { on, kind, count, had, .. } => {
                 let n = self.counters_mut(*on).entry(kind.clone()).or_default();
                 *had = *n;

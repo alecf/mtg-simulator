@@ -5,6 +5,7 @@ use crate::{
     announce::{Announce, ManaAbility, Pay, What},
     card::Keyword,
     decision::{Answer, Choice, Kind, Reason},
+    eval::{Paying, Scope},
     event::{Event, EventsFrame, Move, MoveCause, simple_move},
     resolve::Run,
     state::*,
@@ -429,7 +430,11 @@ impl Game {
         // The state to go back to if the action turns out to be illegal.
         self.frames.push(Frame::Priority(f));
         let what = match options[i] {
-            Choice::Cast(card) => Some(What::Cast { card, free: false }),
+            Choice::Cast(card) => {
+                let s = Scope::new(card, player).paying(Paying::Cast);
+                let timing = self.casting_time(&s, self.is_sorcery_time(player));
+                Some(What::Cast { card, free: false, timing: timing.unwrap_or_default() })
+            }
             Choice::Activate { obj, ability } if !self.is_mana_ability(obj, ability) => {
                 Some(What::Activate { source: obj, ability: ability as usize })
             }
@@ -531,13 +536,18 @@ impl Game {
         self.announce(player, What::Trigger(Box::new(t)), None);
     }
 
+    /// Whether a player with priority could cast a sorcery. [CR 307.1]
+    fn is_sorcery_time(&self, p: PlayerId) -> bool {
+        self.turn.step.is_main() && self.turn.active == p && self.stack.is_empty()
+    }
+
     /// What a player with priority may do. [CR 117.1]
     fn actions(&self, p: PlayerId) -> Vec<Choice> {
         let mut out = vec![Choice::Pass];
         let means = self.means(p);
+        let cants = self.cants();
         // [CR 117.1a, 302.1, 306.1, 307.1, 702.8a]
-        let sorcery_time =
-            self.turn.step.is_main() && self.turn.active == p && self.stack.is_empty();
+        let sorcery_time = self.is_sorcery_time(p);
         for &o in &self.player(p).hand {
             let c = self.chars(o);
             if c.is(CardType::Land) {
@@ -545,25 +555,25 @@ impl Game {
                 if sorcery_time && self.player(p).lands_played < 1 {
                     out.push(Choice::PlayLand(o));
                 }
-            } else if (sorcery_time || c.is(CardType::Instant) || c.has(Keyword::Flash))
-                && self.could_cast(p, o, &means)
-            {
+            } else if self.could_cast(p, o, sorcery_time, &means, &cants) {
                 out.push(Choice::Cast(o));
             }
         }
-        out.extend(self.activations(p, sorcery_time, &means));
+        out.extend(self.activations(p, sorcery_time, &means, &cants));
         out.extend(means.abilities);
         out
     }
 
     /// What has to happen now, or first a choice which of several legendary
     /// permanents to keep, unless one is in `kept`.
-    // [CR 704.3, 704.5a, 704.5b, 704.5c, 704.5f, 704.5g, 704.5i]
+    // [CR 119.6, 121.4, 704.3, 704.5a, 704.5b, 704.5c, 704.5f, 704.5g, 704.5i]
     fn state_based_actions(&self, kept: &[ObjId]) -> Result<Vec<Event>, (PlayerId, Vec<ObjId>)> {
         let mut out = vec![];
         for player in self.apnap() {
             let p = self.player(player);
-            if p.life <= 0 {
+            if self.cant_lose(player) {
+                // Nothing happens, so these aren't actions to repeat. [CR 104.3b, 704.3]
+            } else if p.life <= 0 {
                 out.push(Event::LoseGame { player, reason: LossReason::Life });
             } else if p.drew_from_empty {
                 out.push(Event::LoseGame { player, reason: LossReason::EmptyLibrary });

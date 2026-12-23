@@ -8,13 +8,14 @@ use crate::{
     eval::Scope,
     event::{Event, Move, MoveCause, simple_move},
     frame::Frame,
+    limits::Timing,
     state::*,
     token::Token,
     types::{CounterKind, Entity, ManaType, ObjId, PlayerId},
     view::Chars,
 };
 use serde::{Deserialize, Serialize};
-use std::sync::Arc;
+use std::{cmp::Ordering, sync::Arc};
 
 /// Instructions being carried out.
 #[derive(Clone, Hash, Debug, Serialize, Deserialize)]
@@ -330,6 +331,27 @@ impl Game {
                 }
                 self.go_on(f, events);
             }
+            // They gain or lose the difference. [CR 119.5]
+            Effect::SetLife { who, to } => {
+                let set = |p| (p, self.value(to, s, Some(Entity::Player(p))));
+                let totals = self.ref_players(who, s).into_iter().map(set);
+                let events = totals.filter_map(|(p, to)| self.life_becomes(p, to)).collect();
+                self.go_on(f, events);
+            }
+            // All of it or nothing. [CR 119.7, 119.8, 701.12a, 701.12c]
+            Effect::ExchangeLife(who) => {
+                let who = self.ref_players(who, s);
+                let mut events = vec![];
+                if let [a, b] = who[..] {
+                    let [x, y] = [a, b].map(|p| self.player(p).life);
+                    events.extend(self.life_becomes(a, y));
+                    events.extend(self.life_becomes(b, x));
+                }
+                if events.iter().any(|e| self.cant_happen(e)) {
+                    events.clear();
+                }
+                self.go_on(f, events);
+            }
             // The active player draws all of theirs first. [CR 121.2, 121.2c]
             Effect::Draw { who, count } => {
                 let who = self.in_turn_order(self.ref_players(who, s));
@@ -636,7 +658,8 @@ impl Game {
             Effect::May { who, then, or_else } => {
                 let once = self.once_each_turn(&f);
                 let done = once.is_some_and(|(o, i)| self.times_used(o, i) > 0);
-                let Some(p) = self.ref_players(who, &f.scope).first().copied().filter(|_| !done)
+                let able = !done && self.may_choose(then, &f.scope);
+                let Some(p) = self.ref_players(who, &f.scope).first().copied().filter(|_| able)
                 else {
                     return self.frames.push(Frame::Run(f));
                 };
@@ -746,7 +769,11 @@ impl Game {
                 self.frames.pop();
                 self.frames.push(Frame::Run(f));
                 if let [card] = chosen[..] {
-                    self.announce(p, What::Cast { card, free: true }, Some(before));
+                    self.announce(
+                        p,
+                        What::Cast { card, free: true, timing: Timing::Normal },
+                        Some(before),
+                    );
                 }
             }
             // It has triggered already, so it only has to be put on the stack.
@@ -771,6 +798,17 @@ impl Game {
         match &self.obj(f.obj?).kind {
             ObjKind::Ability(a) if a.do_once => a.index.map(|i| (a.source, i)),
             _ => None,
+        }
+    }
+
+    /// Gaining or losing what it takes. [CR 119.5]
+    fn life_becomes(&self, player: PlayerId, to: i32) -> Option<Event> {
+        let now = self.player(player).life;
+        let amount = now.abs_diff(to);
+        match to.cmp(&now) {
+            Ordering::Greater => Some(Event::GainLife { player, amount }),
+            Ordering::Less => Some(Event::LoseLife { player, amount }),
+            Ordering::Equal => None,
         }
     }
 

@@ -91,6 +91,7 @@ hash = "f5a9040190d5"
 status = "todo"
 code = [
   "crates/engine/src/card.rs::one",
+  "crates/engine/src/limits.rs::working",
   "crates/engine/src/state.rs::works_in",
 ]
 
@@ -111,7 +112,7 @@ hash = "3f92493516d6"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs",
-  "crates/engine/src/total.rs::changes_for",
+  "crates/engine/src/limits.rs::affects",
 ]
 tests = [
   "crates/cards/tests/rules/totals.rs::less_for_each_card",
@@ -120,6 +121,9 @@ tests = [
 ["113.6e"]
 hash = "7bd7e0b478ce"
 status = "todo"
+code = [
+  "crates/engine/src/limits.rs::affects",
+]
 
 ["113.6f"]
 hash = "1fd2f3b2c3ee"
@@ -127,7 +131,13 @@ status = "todo"
 
 ["113.6g"]
 hash = "848fdf7a8f85"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/limits.rs::cant_happen",
+]
+tests = [
+  "crates/cards/tests/rules/limits.rs::a_spell_that_cant_be_countered",
+]
 
 ["113.6h"]
 hash = "48e0697a38d4"
@@ -165,6 +175,9 @@ status = "todo"
 ["113.6p"]
 hash = "ae500473246c"
 status = "todo"
+code = [
+  "crates/engine/src/limits.rs::working",
+]
 
 ["113.7"]
 hash = "08dedbe51a4e"
