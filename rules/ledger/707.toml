@@ -195,6 +195,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/copies.rs::keeping_its_color",
   "crates/cards/tests/rules/copies.rs::soul_separator",
+  "crates/cards/tests/rules/layer_corners.rs::copying_all_but_the_types",
 ]
 examples = [
   { hash = "ae98bf394153", tests = [] },

@@ -37,6 +37,7 @@ tests = [
   "crates/cards/tests/rules/characteristics.rs::power_below_zero",
   "crates/cards/tests/rules/corners.rs::a_negative_power",
   "crates/cards/tests/rules/for_a_time.rs::hand_sizes",
+  "crates/cards/tests/rules/layer_corners.rs::twice_a_number",
 ]
 examples = [
   { hash = "c9989180805a", tests = ["crates/cards/tests/rules/characteristics.rs::power_below_zero", "crates/cards/tests/rules/corners.rs::a_negative_power"] },

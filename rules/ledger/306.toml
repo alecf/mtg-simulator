@@ -47,6 +47,7 @@ code = [
   "crates/engine/src/card.rs",
 ]
 tests = [
+  "crates/cards/tests/rules/layer_corners.rs::loyalty_elsewhere",
   "crates/cards/tests/rules/planeswalkers.rs::starting_loyalty",
 ]
 
@@ -68,6 +69,7 @@ code = [
   "crates/engine/src/layers.rs::finish",
 ]
 tests = [
+  "crates/cards/tests/rules/layer_corners.rs::loyalty_elsewhere",
   "crates/cards/tests/rules/planeswalkers.rs::starting_loyalty",
 ]
 

@@ -48,6 +48,9 @@ note = "Such costs are abilities (Ability::AdditionalCost and others); paying th
 hash = "77f88e5ec52f"
 status = "todo"
 note = "M6: several instances of a keyword."
+tests = [
+  "crates/cards/tests/rules/layer_corners.rs::gifts_are_different_abilities",
+]
 
 ["113.2d"]
 hash = "877bd0b5ebc1"

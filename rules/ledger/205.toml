@@ -32,6 +32,7 @@ code = [
   "crates/engine/src/layers.rs::types_after",
 ]
 tests = [
+  "crates/cards/tests/rules/layer_corners.rs::every_creature_type",
   "crates/cards/tests/rules/layers.rs::a_land_creature_becomes_a_mountain",
   "crates/cards/tests/rules/layers.rs::an_artifact_enchantment_creature",
   "crates/cards/tests/rules/layers.rs::dralnus_crusade",
@@ -94,6 +95,7 @@ code = [
   "crates/engine/src/types.rs::fits",
 ]
 tests = [
+  "crates/cards/tests/rules/layer_corners.rs::every_creature_type",
   "crates/cards/tests/rules/upheaval.rs::a_creature_is_no_forest",
   "crates/cards/tests/rules/upheaval.rs::a_land_is_no_vampire",
 ]

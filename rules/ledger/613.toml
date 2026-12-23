@@ -145,6 +145,7 @@ code = [
   "crates/engine/src/layers.rs::apply_layer",
 ]
 tests = [
+  "crates/cards/tests/rules/layer_corners.rs::defined_before_set",
   "crates/cards/tests/rules/layers.rs::abilities_that_define_characteristics",
   "crates/cards/tests/rules/layers.rs::defined_characteristics_come_first",
 ]
@@ -168,6 +169,7 @@ code = [
   "crates/engine/src/layers.rs",
 ]
 tests = [
+  "crates/cards/tests/rules/layer_corners.rs::defined_before_set",
   "crates/cards/tests/rules/layers.rs::a_star_without_its_ability",
   "crates/cards/tests/rules/layers.rs::abilities_that_define_characteristics",
   "crates/cards/tests/rules/layers.rs::defined_characteristics_come_first",
@@ -182,6 +184,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/keeping.rs::base_power_and_toughness",
+  "crates/cards/tests/rules/layer_corners.rs::defined_before_set",
   "crates/cards/tests/rules/layers.rs::defined_characteristics_come_first",
   "crates/cards/tests/rules/layers.rs::humility_and_opalescence",
   "crates/cards/tests/rules/layers.rs::karn_animates_an_artifact",
@@ -419,6 +422,10 @@ code = [
   "crates/engine/src/layers.rs::scope",
 ]
 tests = [
+  "crates/cards/tests/rules/layer_corners.rs::a_chain_of_three",
+  "crates/cards/tests/rules/layer_corners.rs::depending_on_colors",
+  "crates/cards/tests/rules/layer_corners.rs::depending_on_existence",
+  "crates/cards/tests/rules/layer_corners.rs::depending_on_power",
   "crates/cards/tests/rules/layers.rs::blood_moon_and_conversion",
   "crates/cards/tests/rules/layers.rs::blood_moon_and_urborg",
   "crates/cards/tests/rules/upheaval.rs::a_creature_is_no_forest",
@@ -434,6 +441,7 @@ code = [
   "crates/engine/src/layers.rs::first_to_apply",
 ]
 tests = [
+  "crates/cards/tests/rules/layer_corners.rs::a_chain_of_three",
   "crates/cards/tests/rules/layers.rs::a_dependency_loop",
   "crates/cards/tests/rules/layers.rs::blood_moon_and_conversion",
   "crates/cards/tests/rules/layers.rs::blood_moon_and_urborg",
@@ -449,6 +457,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/characteristics.rs::an_effect_that_comes_to_depend_on_another",
+  "crates/cards/tests/rules/layer_corners.rs::a_chain_of_three",
 ]
 
 ["613.9"]

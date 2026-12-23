@@ -177,6 +177,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/abilities.rs::only_once_each_turn",
   "crates/cards/tests/rules/corners.rs::instant_mana_that_cannot_be_used",
+  "crates/cards/tests/rules/layer_corners.rs::gifts_are_different_abilities",
 ]
 
 ["602.5c"]

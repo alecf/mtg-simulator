@@ -104,6 +104,8 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/for_a_time.rs::kaza",
+  "crates/cards/tests/rules/layer_corners.rs::numbers_that_stay",
+  "crates/cards/tests/rules/layer_corners.rs::twice_a_number",
   "crates/cards/tests/rules/layers.rs::karn_animates_an_artifact",
   "crates/cards/tests/rules/layers.rs::numbers_are_settled_on_resolution",
 ]
