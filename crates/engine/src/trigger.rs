@@ -5,6 +5,7 @@ use crate::{
     eval::Scope,
     event::{Event, Joins, Move},
     frame::Frame,
+    limits::Working,
     resolve::Run,
     state::*,
     types::{Entity, ObjId},
@@ -202,15 +203,14 @@ impl Game {
         if p.ability.index.is_none() {
             return 0;
         }
-        let again = |(o, _, a): (ObjId, usize, &Ability)| {
-            let Ability::TriggersAgain { when, of } = a else { return false };
-            let Some(you) = self.obj(o).controller else { return false };
-            let s = Scope::new(o, you);
+        let again = |w: &Working| {
+            let Ability::TriggersAgain { when, of } = w.ability else { return false };
+            let s = w.scope();
             let causes =
                 |w: &When| from.iter().any(|i| !self.causes(w, &events[*i], &s).is_empty());
             self.has_qualities(p.ability.source.into(), of, &s) && when.as_ref().is_none_or(causes)
         };
-        self.working().filter(|a| again(*a)).count()
+        self.working().filter(again).count()
     }
 
     /// What makes an ability trigger, each with the positions of its events. One for

@@ -1,0 +1,73 @@
+// Effects of spells and abilities that change the rules of the game for a time.
+[
+    (name: "Falter", mana_cost: "{1}{R}", types: [Instant], abilities: [
+        Spell(effects: [Rules(rules: [
+            Cant(what: Block(what: [Type(Creature), Not(Has(Flying))])),
+        ])]),
+    ]),
+    (name: "Silence", mana_cost: "{W}", types: [Instant], abilities: [
+        Spell(effects: [Rules(rules: [Cant(what: Use(Spells(cast_by: Opponents)))])]),
+    ]),
+    (name: "Explore", mana_cost: "{1}{G}", types: [Sorcery], abilities: [
+        Spell(effects: [Rules(rules: [MoreLands(1)]), Draw(who: You)]),
+    ]),
+    (name: "Enter the Infinite", mana_cost: "{8}{U}{U}{U}{U}", types: [Sorcery], abilities: [
+        Spell(effects: [
+            Draw(who: You, count: Count(All([In(Library), OwnedBy(You)]))),
+            Choose(from: [In(Hand), OwnedBy(You)], slot: "back"),
+            Move(what: Slot("back"), to: Library),
+            Rules(rules: [HandSize(who: You, to: Unlimited)], until: NextTurn(You)),
+        ]),
+    ]),
+    (name: "Spellbook", mana_cost: "{0}", types: [Artifact], subtypes: ["Book"], abilities: [
+        HandSize(who: You, to: Unlimited),
+    ]),
+    (name: "Thought Devourer", mana_cost: "{2}{U}{U}", types: [Creature], subtypes: ["Beast"],
+     power: 4, toughness: 4, abilities: [
+        Keyword(Flying),
+        HandSize(who: You, to: Change(N(-4))),
+    ]),
+    (name: "Gnat Miser", mana_cost: "{B}", types: [Creature], subtypes: ["Rat", "Shaman"],
+     power: 1, toughness: 1, abilities: [HandSize(who: Opponents, to: Change(N(-1)))]),
+
+    // ---- The next spell ----
+    (name: "Insist", mana_cost: "{G}", types: [Sorcery], abilities: [
+        Spell(effects: [
+            NextSpell(
+                what: [Type(Creature)],
+                rules: [Cant(what: BeCountered([Among(Slot("it"))]))],
+            ),
+            Draw(who: You),
+        ]),
+    ]),
+    (name: "Quicken", mana_cost: "{U}", types: [Instant], abilities: [
+        Spell(effects: [
+            NextSpell(what: [Type(Sorcery)], rules: [AsThoughFlash(of: Next())]),
+            Draw(who: You),
+        ]),
+    ]),
+    (name: "Kaza, Roil Chaser", mana_cost: "{U}{R}", supertypes: [Legendary], types: [Creature],
+     subtypes: ["Human", "Wizard"], power: 1, toughness: 2, abilities: [
+        Keyword(Flying),
+        Keyword(Haste),
+        Activated(cost: [Tap], body: (effects: [NextSpell(
+            what: [OneOf([Type(Instant), Type(Sorcery)])],
+            rules: [CostChange(
+                of: Next(),
+                by: Less(mana: "{1}"),
+                times: Count(All([Subtype("Wizard"), ControlledBy(You)])),
+            )],
+        )])),
+    ]),
+
+    // ---- What a permanent is as it enters ----
+    (name: "Rise from the Grave", mana_cost: "{4}{B}", types: [Sorcery], abilities: [
+        Spell(
+            targets: [(what: [Type(Creature), In(Graveyard)])],
+            effects: [Move(what: Target(0), to: Battlefield, being: [
+                Colors(colors: [Black], keep: true),
+                Subtypes(types: ["Zombie"], keep: true),
+            ])],
+        ),
+    ]),
+]

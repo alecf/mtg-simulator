@@ -157,6 +157,12 @@ pub enum Ability {
         when: Option<When>,
         of: Vec<Filter>,
     },
+    /// "[who] has no maximum hand size", or one that is larger, smaller, or some number.
+    /// [CR 402.2]
+    HandSize {
+        who: Ref,
+        to: HandSize,
+    },
     /// "You may play an additional land on each of your turns." [CR 305.2]
     MoreLands(u32),
     /// "You may spend mana as though it were mana of any color to [of]", or of any type
@@ -218,6 +224,14 @@ pub struct CostChange {
     pub only_if: Option<Condition>,
 }
 
+#[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+pub enum HandSize {
+    Is(Value),
+    /// Increased by this, or reduced if it is negative.
+    Change(Value),
+    Unlimited,
+}
+
 /// The spells or abilities that something is about. The player casting or activating
 /// them is `Ref::TriggeringPlayer`.
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
@@ -231,6 +245,13 @@ pub enum Affected {
         cast_by: Option<Ref>,
         #[serde(default)]
         what: Vec<Filter>,
+    },
+    /// The spell that `Effect::NextSpell` is about: any that it could be, until one has
+    /// been cast. [CR 611.2f]
+    Next {
+        /// The effect's own `what`, filled in when it begins.
+        #[serde(default)]
+        like: Vec<Filter>,
     },
     /// "Activated abilities of [of] that [activated_by] activates", of anything if `of`
     /// is empty.
@@ -246,6 +267,15 @@ pub enum Affected {
         #[serde(default)]
         loyalty: bool,
     },
+}
+impl Affected {
+    /// What spells have to be like.
+    pub(crate) fn like(&self) -> &[Filter] {
+        match self {
+            Affected::Spells { what, .. } | Affected::Next { like: what } => what,
+            _ => &[],
+        }
+    }
 }
 fn yes() -> bool {
     true
@@ -1179,6 +1209,11 @@ pub enum Effect {
         /// They enter the battlefield attacking or blocking.
         #[serde(default)]
         combat: Option<InCombat>,
+        /// "It's a black Zombie in addition to its other colors and types": it enters the
+        /// battlefield that way. Not for "becomes" or "gains", which is another effect
+        /// after this one. [CR 611.2e]
+        #[serde(default)]
+        being: Vec<Modify>,
         /// What an Aura enters the battlefield attached to. If that is missing or
         /// can't be enchanted, the Aura stays where it is. [CR 303.4i]
         #[serde(default)]
@@ -1192,6 +1227,27 @@ pub enum Effect {
         #[serde(default = "this")]
         what: Ref,
         does: Vec<Modify>,
+        #[serde(default)]
+        until: Until,
+    },
+    /// "Creatures can't block this turn", "your opponents can't cast spells this turn",
+    /// "you may play an additional land this turn": for that time, it is as though an
+    /// ability of yours said so, about anything it applies to by then. [CR 611.2c, 613.11]
+    Rules {
+        rules: Vec<Ability>,
+        #[serde(default)]
+        until: Until,
+    },
+    /// "The next [what] spell you cast this turn": when you put one on the stack, it gets
+    /// a continuous effect. In `rules`, it is `Affected::Next` or `Slot("it")`.
+    /// [CR 611.2f]
+    NextSpell {
+        #[serde(default)]
+        what: Vec<Filter>,
+        #[serde(default)]
+        does: Vec<Modify>,
+        #[serde(default)]
+        rules: Vec<Ability>,
         #[serde(default)]
         until: Until,
     },

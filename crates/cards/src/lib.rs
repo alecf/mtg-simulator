@@ -22,6 +22,7 @@ const FILES: &[(&str, &str)] = &[
     ("auras.ron", include_str!("../data/auras.ron")),
     ("layers.ron", include_str!("../data/layers.ron")),
     ("copies.ron", include_str!("../data/copies.ron")),
+    ("for_a_time.ron", include_str!("../data/for_a_time.ron")),
     ("libraries.ron", include_str!("../data/libraries.ron")),
 ];
 

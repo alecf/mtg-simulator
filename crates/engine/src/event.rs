@@ -533,6 +533,17 @@ impl Game {
             self.apply(e);
         }
         self.refresh();
+        for e in &events {
+            if let Event::Move(Move {
+                to: Zone::Stack,
+                cause: MoveCause::Cast,
+                became: Some(id),
+                ..
+            }) = e
+            {
+                self.begin_with(*id);
+            }
+        }
         self.notice_triggers(&events, &before, again);
         if !again {
             self.note_mana_events(&events);
@@ -550,7 +561,10 @@ impl Game {
     fn refresh(&mut self) {
         let objects = &self.objects;
         let there = |o: &ObjId| objects.get(*o).is_some_and(|o| o.departed.is_none());
-        self.lasting.retain(|e| e.on.iter().any(there));
+        // What changes the rules goes on, unless it is about a spell. [CR 611.2c]
+        self.lasting.retain(|e| {
+            e.on.iter().any(there) || e.on.is_empty() && (e.next.is_some() || !e.rules.is_empty())
+        });
         let of = |o: &Object| (o.id, o.controller);
         let before: Vec<_> = self.battlefield.iter().map(|o| of(self.obj(*o))).collect();
         self.apply_layers();
@@ -981,6 +995,10 @@ impl Game {
             counters,
             ..Object::new(new, kind, to, owner, self.clock)
         });
+        if let Some(e) = m.being.as_ref().filter(|_| to == Zone::Battlefield) {
+            let timestamp = self.clock;
+            self.lasting.push(Lasting { on: vec![new], timestamp, ..(**e).clone() });
+        }
         let list = self.zone_mut(to, owner);
         if bottom {
             list.insert(0, new);
@@ -1141,7 +1159,7 @@ pub enum Joins {
 }
 
 /// See [`Event::Move`].
-#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
 pub struct Move {
     pub obj: ObjId,
     pub to: Zone,
@@ -1159,6 +1177,9 @@ pub struct Move {
     pub protector: Option<PlayerId>,
     /// It enters the battlefield attacking or blocking.
     pub joins: Option<Joins>,
+    /// The effect that says what it is from the start. [CR 611.2e]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub being: Option<Box<Lasting>>,
     pub cause: MoveCause,
     /// Who picked it, if somebody did.
     pub by: Option<PlayerId>,
@@ -1180,6 +1201,7 @@ impl Move {
             protector: None,
             random: false,
             joins: None,
+            being: None,
             cause,
             by: None,
             shown: false,

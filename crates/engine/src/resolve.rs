@@ -580,7 +580,18 @@ impl Game {
                 let events = v.map(|obj| Event::Destroy { obj }).collect();
                 self.go_on(f, events);
             }
-            Effect::Move { what, to, bottom, random, under, tapped, attached, combat, slot } => {
+            Effect::Move {
+                what,
+                to,
+                bottom,
+                random,
+                under,
+                tapped,
+                attached,
+                combat,
+                being,
+                slot,
+            } => {
                 let joins = self.joins(combat.as_ref(), s);
                 let mut v = self.ref_objects(what, s);
                 let host = attached.as_ref().map(|r| self.refs(r, s).first().copied());
@@ -607,6 +618,13 @@ impl Game {
                             random: *random,
                             tapped: *tapped,
                             attached: host.flatten(),
+                            being: self
+                                .begin_lasting(vec![obj], being, &Until::Forever, s)
+                                .into_iter()
+                                .find_map(
+                                    |e| if let Event::Lasting(e) = e { Some(e) } else { None },
+                                )
+                                .filter(|_| !being.is_empty()),
                             joins: joins.filter(|_| *to == Zone::Battlefield),
                             controller: (*to == Zone::Battlefield).then_some(controller),
                             by: Some(you),
@@ -647,6 +665,14 @@ impl Game {
             Effect::Lasting { what, does, until } => {
                 let on = self.ref_objects(what, s);
                 let events = self.begin_lasting(on, does, until, s);
+                self.go_on(f, events);
+            }
+            Effect::Rules { rules, until } => {
+                let events = self.begin_rules(rules, &[], None, until, s);
+                self.go_on(f, events);
+            }
+            Effect::NextSpell { what, does, rules, until } => {
+                let events = self.begin_rules(rules, does, Some(what), until, s);
                 self.go_on(f, events);
             }
             Effect::BecomeCopy { what, of, except, until } => {

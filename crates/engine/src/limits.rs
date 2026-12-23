@@ -3,12 +3,13 @@
 
 use crate::{
     card::{
-        Ability, Affected, AsThoughFlash, Cant, Condition, Cost, Effect, Filter, Keyword, Ref,
-        Value,
+        Ability, Affected, AsThoughFlash, Cant, Condition, Cost, Effect, Filter, HandSize, Keyword,
+        Ref, Value,
     },
     decision::Choice,
     eval::{Paying, Scope},
     event::Event,
+    layers::{IT, Lasting},
     state::{Cause, Game, PlayerSet, Zone},
     types::{CardType, ObjId, PlayerId},
 };
@@ -27,41 +28,85 @@ pub enum Timing {
     MaybeAsThoughFlash,
 }
 
+/// An ability that works now, or what a spell or ability said when it resolved that
+/// goes on changing the rules of the game.
+#[derive(Clone, Copy)]
+pub(crate) struct Working<'a> {
+    pub source: ObjId,
+    pub you: PlayerId,
+    /// Which one of the object's abilities, or of what the effect says.
+    pub index: usize,
+    pub ability: &'a Ability,
+    pub lasting: Option<&'a Lasting>,
+}
+
+impl Working<'_> {
+    pub fn scope(&self) -> Scope {
+        self.lasting.map_or_else(|| Scope::new(self.source, self.you), |e| e.scope.clone())
+    }
+}
+
 impl Game {
-    /// Abilities that work all the time, on the battlefield or as emblems.
-    /// [CR 113.6, 113.6p]
-    pub(crate) fn working(&self) -> impl Iterator<Item = (ObjId, usize, &Ability)> {
-        let all = self.battlefield.iter().chain(&self.command).copied();
-        all.flat_map(|o| self.abilities_of(o))
+    /// Abilities that work all the time, on the battlefield or as emblems, and what
+    /// effects have changed about the rules for a time.
+    /// [CR 113.6, 113.6p, 611.2c, 613.11]
+    pub(crate) fn working(&self) -> impl Iterator<Item = Working<'_>> {
+        let all = self.battlefield.iter().chain(&self.command);
+        let all = all.flat_map(|o| {
+            let it = self.obj(*o);
+            let you = it.controller.unwrap_or(it.owner);
+            let all = self.chars(*o).abilities.iter().enumerate();
+            all.map(move |(index, ability)| Working {
+                source: *o,
+                you,
+                index,
+                ability,
+                lasting: None,
+            })
+        });
+        let lasting = self.lasting.iter().flat_map(|e| {
+            e.rules.iter().enumerate().map(|(index, ability)| Working {
+                source: e.scope.source,
+                you: e.scope.you,
+                index,
+                ability,
+                lasting: Some(e),
+            })
+        });
+        all.chain(lasting)
     }
     pub(crate) fn abilities_of(&self, o: ObjId) -> impl Iterator<Item = (ObjId, usize, &Ability)> {
         self.chars(o).abilities.iter().enumerate().map(move |(i, a)| (o, i, a))
     }
 
-    /// Whether an ability of `source` about these spells or abilities is about what
+    /// Whether an ability or effect with the scope `from` about these spells or abilities is about what
     /// `s` is casting or activating. Returns the scope for the rest of the ability, in
     /// which the player doing that is `Ref::TriggeringPlayer`. If `open`, choices that
     /// aren't made yet are taken to go whichever way makes it apply.
     pub(crate) fn affects(
         &self,
         of: &Affected,
-        source: ObjId,
+        from: &Scope,
         s: &Scope,
         open: bool,
     ) -> Option<Scope> {
-        let it = self.obj(source);
         let cause = Cause { player: Some(s.you), ..Cause::default() };
-        let scope = Scope { x: s.x, cause, ..Scope::new(source, it.controller.unwrap_or(s.you)) };
+        let scope = Scope { x: s.x, cause, ..from.clone() };
         let by =
             |r: &Option<_>| r.as_ref().is_none_or(|r| self.ref_players(r, &scope).contains(&s.you));
+        let like = |what: &[Filter]| {
+            let known = |f: &&Filter| !(open && self.is_open(f, s.source));
+            let what: Vec<_> = what.iter().filter(known).cloned().collect();
+            self.has_qualities(s.source.into(), &what, &scope)
+        };
         let affected = match (of, s.paying) {
             // Those of a spell itself work from wherever it is cast. [CR 113.6d, 113.6e]
-            (Affected::This, Paying::Cast) => source == s.source,
-            (Affected::Spells { cast_by, what }, Paying::Cast) => {
-                let known = |f: &&Filter| !(open && self.is_open(f, s.source));
-                let what: Vec<_> = what.iter().filter(known).cloned().collect();
-                by(cast_by) && self.has_qualities(s.source.into(), &what, &scope)
-            }
+            (Affected::This, Paying::Cast) => from.source == s.source,
+            (Affected::Spells { cast_by, what }, Paying::Cast) => by(cast_by) && like(what),
+            (Affected::Next { like: what }, Paying::Cast) => match from.slots.get(IT) {
+                Some(it) => it.contains(&s.source.into()),
+                None => from.you == s.you && like(what),
+            },
             (
                 Affected::Abilities { activated_by, of, mana, loyalty },
                 Paying::Activate { mana: m, loyalty: l },
@@ -102,17 +147,14 @@ impl Game {
     /// The cards `p` might play now, going only by where they are. [CR 601.2a]
     pub(crate) fn playable(&self, p: PlayerId) -> Vec<ObjId> {
         let mut out = self.player(p).hand.clone();
-        for (o, _, a) in self.working() {
-            let Ability::MayPlayFrom { from, what } = a else { continue };
-            if self.obj(o).controller != Some(p) {
-                continue;
-            }
+        for w in self.working().filter(|w| w.you == p) {
+            let Ability::MayPlayFrom { from, what } = w.ability else { continue };
             let cards = self.zone(*from, p);
             let cards = match from {
                 Zone::Library => &cards[cards.len().saturating_sub(1)..],
                 _ => cards,
             };
-            let s = Scope::new(o, p);
+            let s = w.scope();
             let able = |c: &ObjId| {
                 // Of a card nobody has shown them, they can't tell. [CR 601.3f]
                 self.obj(*c).known_by.contains(p) && self.has_qualities((*c).into(), what, &s)
@@ -140,9 +182,9 @@ impl Game {
     }
     /// Cards in hidden zones that some players may see all the time. [CR 401.5]
     pub(crate) fn open_to(&self) -> Vec<(Vec<ObjId>, PlayerSet)> {
-        let shows = |(o, _, a): (ObjId, usize, &Ability)| {
-            let Ability::Shows { what, to } = a else { return None };
-            let s = Scope::new(o, self.obj(o).controller?);
+        let shows = |w: Working| {
+            let Ability::Shows { what, to } = w.ability else { return None };
+            let s = w.scope();
             let to = self.ref_players(to, &s).into_iter();
             Some((self.ref_objects(what, &s), to.fold(PlayerSet::NONE, PlayerSet::and)))
         };
@@ -153,18 +195,24 @@ impl Game {
 
     /// All "can't" effects of abilities that work now. [CR 101.2]
     pub(crate) fn cants(&self) -> Vec<(Scope, &Cant)> {
-        self.working().filter_map(|(o, _, a)| self.cant(o, a)).collect()
+        self.working().filter_map(|w| self.cant(w.ability, || w.scope())).collect()
     }
     /// Without those that `p` ignores. [CR 116.2d]
     pub(crate) fn cants_for(&self, p: PlayerId) -> Vec<(Scope, &Cant)> {
-        let ignored = |o, i| self.turn.ignored.contains(&(p, o, self.chars(o).ability_id(i)));
-        let all = self.working().filter(|(o, i, _)| !ignored(*o, *i));
-        all.filter_map(|(o, _, a)| self.cant(o, a)).collect()
+        let ignored = |w: &Working| {
+            let id = || self.chars(w.source).ability_id(w.index);
+            w.lasting.is_none()
+                && !self.turn.ignored.is_empty()
+                && self.turn.ignored.contains(&(p, w.source, id()))
+        };
+        let all = self.working().filter(|w| !ignored(w));
+        all.filter_map(|w| self.cant(w.ability, || w.scope())).collect()
     }
     /// The effects `p` could pay to ignore. [CR 116.2d]
     pub(crate) fn ignorable(&self, p: PlayerId) -> Vec<Choice> {
         let mut out = vec![];
-        for (obj, ability, a) in self.working() {
+        for w in self.working().filter(|w| w.lasting.is_none()) {
+            let (obj, ability, a) = (w.source, w.index, w.ability);
             if let Ability::Cant { unless_paid: Some(cost), .. } = a
                 && !self.turn.ignored.contains(&(p, obj, self.chars(obj).ability_id(ability)))
                 && self.could_pay(p, cost, &Scope::new(obj, p))
@@ -176,34 +224,60 @@ impl Game {
     }
     /// How many lands a player can play in a turn of theirs. [CR 305.2, 305.2a]
     pub(crate) fn land_limit(&self, p: PlayerId) -> u32 {
-        let more = self.working().map(|(o, _, a)| match a {
-            Ability::MoreLands(n) if self.obj(o).controller == Some(p) => *n,
+        let more = self.working().map(|w| match w.ability {
+            Ability::MoreLands(n) if w.you == p => *n,
             _ => 0,
         });
         1 + more.sum::<u32>()
     }
-    fn cant<'a>(&self, o: ObjId, a: &'a Ability) -> Option<(Scope, &'a Cant)> {
+    /// How many cards a player may keep, or any number of them. [CR 402.2, 613.11]
+    pub(crate) fn hand_limit(&self, p: PlayerId) -> Option<usize> {
+        let mut all: Vec<_> = self
+            .working()
+            .filter_map(|w| match w.ability {
+                Ability::HandSize { who, to } => Some((w, who, to)),
+                _ => None,
+            })
+            .collect();
+        all.sort_by_key(|(w, ..)| w.lasting.map_or(self.obj(w.source).timestamp, |e| e.timestamp));
+        let mut limit = Some(7);
+        for (w, who, to) in all {
+            let s = w.scope();
+            if self.ref_players(who, &s).contains(&p) {
+                limit = match to {
+                    HandSize::Is(n) => Some(self.value(n, &s, None)),
+                    HandSize::Change(n) => limit.map(|x| x + self.value(n, &s, None)),
+                    HandSize::Unlimited => None,
+                };
+            }
+        }
+        limit.map(|n| n.max(0) as usize) // [CR 107.1b]
+    }
+    /// What it says can't happen, and the scope for that.
+    fn cant<'a>(&self, a: &'a Ability, scope: impl FnOnce() -> Scope) -> Option<(Scope, &'a Cant)> {
         let Ability::Cant { what, only_if, .. } = a else { return None };
-        let it = self.obj(o);
-        let s = Scope::new(o, it.controller.unwrap_or(it.owner));
+        let s = scope();
         only_if.as_ref().is_none_or(|c| self.holds(c, &s)).then_some((s, what))
+    }
+
+    /// The scope of an object's own abilities.
+    pub(crate) fn own_scope(&self, o: ObjId) -> Scope {
+        let it = self.obj(o);
+        Scope::new(o, it.controller.unwrap_or(it.owner))
     }
 
     /// Whether casting or activating what is in the scope is forbidden. Before the
     /// choices are made (`open`), only if no choice could change that.
     /// [CR 601.3, 601.3a, 602.5]
     pub(crate) fn is_forbidden(&self, cants: &[(Scope, &Cant)], s: &Scope, open: bool) -> bool {
-        let own = self.abilities_of(s.source).filter_map(|(o, _, a)| self.cant(o, a));
+        let own = self.abilities_of(s.source);
+        let own = own.filter_map(|(o, _, a)| self.cant(a, || self.own_scope(o)));
         let own = own.filter(|(_, c)| matches!(c, Cant::Use(Affected::This)));
         let others = cants.iter().map(|(s, c)| (s.clone(), *c));
         own.chain(others).any(|(from, c)| match c {
             Cant::Use(of) => {
-                let what = match of {
-                    Affected::Spells { what, .. } => &what[..],
-                    _ => &[],
-                };
-                !(open && what.iter().any(|f| self.is_open(f, s.source)))
-                    && self.affects(of, from.source, s, false).is_some()
+                !(open && of.like().iter().any(|f| self.is_open(f, s.source)))
+                    && self.affects(of, &from, s, false).is_some()
             }
             // Spells cast before the effect began count too.
             Cant::CastMoreThan { who, each_turn } => {
@@ -266,7 +340,8 @@ impl Game {
                         if self.has_qualities((*obj).into(), what, &s))
                 };
                 // [CR 113.6g]
-                let mut own = self.abilities_of(*obj).filter_map(|(o, _, a)| self.cant(o, a));
+                let own = self.abilities_of(*obj);
+                let mut own = own.filter_map(|(o, _, a)| self.cant(a, || self.own_scope(o)));
                 own.any(is) || self.cants().into_iter().any(is)
             }
             _ => false,
@@ -310,27 +385,28 @@ impl Game {
     /// What lets a spell be cast as though it had flash. Before the choices are made
     /// (`open`), whatever might. [CR 601.3b, 601.3c, 601.3d]
     fn flash_permissions(&self, s: &Scope, open: bool) -> Vec<&AsThoughFlash> {
-        let own = self.abilities_of(s.source);
-        own.chain(self.working()).filter_map(|a| self.lets_cast(a, s, open)).collect()
+        let own = self.abilities_of(s.source).filter_map(|(o, _, a)| {
+            self.lets_cast(a, || Scope { you: s.you, ..self.own_scope(o) }, s, open)
+        });
+        let others = self.working();
+        let others = others.filter_map(|w| self.lets_cast(w.ability, || w.scope(), s, open));
+        own.chain(others).collect()
     }
     fn lets_cast<'a>(
         &self,
-        (source, _, a): (ObjId, usize, &'a Ability),
+        a: &'a Ability,
+        from: impl FnOnce() -> Scope,
         s: &Scope,
         open: bool,
     ) -> Option<&'a AsThoughFlash> {
         let Ability::AsThoughFlash(f) = a else { return None };
-        let scope = self.affects(&f.of, source, s, open)?;
+        let scope = self.affects(&f.of, &from(), s, open)?;
         let holds =
             |c: &Condition| open && self.is_open_condition(c, s.source) || self.holds(c, &scope);
         f.only_if.as_ref().is_none_or(holds).then_some(f)
     }
     fn permission_is_open(&self, f: &AsThoughFlash, spell: ObjId) -> bool {
-        let what = match &f.of {
-            Affected::Spells { what, .. } => &what[..],
-            _ => &[],
-        };
-        what.iter().any(|f| self.is_open(f, spell))
+        f.of.like().iter().any(|f| self.is_open(f, spell))
             || f.only_if.as_ref().is_some_and(|c| self.is_open_condition(c, spell))
     }
 

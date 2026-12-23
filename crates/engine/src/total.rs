@@ -10,8 +10,8 @@ use crate::{
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 
-/// An ability that changes costs: whose it is and which one.
-pub(crate) type Changer = (ObjId, usize, Arc<CostChange>);
+/// An ability or effect that changes costs: its scope and which one it is.
+pub(crate) type Changer = (Scope, usize, Arc<CostChange>);
 
 /// What changes the costs of other things, collected once for many costs.
 #[derive(Clone, Default)]
@@ -59,9 +59,10 @@ impl Game {
     /// The abilities that change costs of other things.
     pub(crate) fn cost_changers(&self) -> Changers {
         let mut out = Changers::default();
-        for a in self.working() {
-            out.any_mana |= matches!(a.2, Ability::AnyMana { .. });
-            out.costs.extend(changer(a).filter(|(_, _, c)| c.of != Affected::This));
+        for w in self.working() {
+            out.any_mana |= matches!(w.ability, Ability::AnyMana { .. });
+            let c = changer(w.ability, w.index, || w.scope());
+            out.costs.extend(c.filter(|(_, _, c)| c.of != Affected::This));
         }
         out
     }
@@ -70,11 +71,13 @@ impl Game {
     /// their values. While the targets aren't chosen yet (`guess`), any reduction that
     /// depends on them might apply.
     fn changes_for(&self, all: &[Changer], s: &Scope, guess: bool) -> Vec<(Changer, usize)> {
-        let own = self.abilities_of(s.source).filter_map(changer);
+        let own = self.abilities_of(s.source);
+        let own =
+            own.filter_map(|(o, i, a)| changer(a, i, || Scope { you: s.you, ..self.own_scope(o) }));
         let own = own.filter(|(_, _, c)| c.of == Affected::This);
-        let applies = |(source, i, c): Changer| {
+        let applies = |(from, i, c): Changer| {
             let open = guess && matches!(c.by, Adjust::Less { .. });
-            let scope = self.affects(&c.of, source, s, open)?;
+            let scope = self.affects(&c.of, &from, s, open)?;
             let holds = |c: &Condition| {
                 open && self.is_open_condition(c, s.source) || self.holds(c, &scope)
             };
@@ -82,7 +85,7 @@ impl Game {
                 return None;
             }
             let n = self.count(&c.times, &scope);
-            (n > 0).then_some(((source, i, c), n))
+            (n > 0).then_some(((from, i, c), n))
         };
         own.chain(all.iter().cloned()).filter_map(applies).collect()
     }
@@ -90,10 +93,10 @@ impl Game {
     /// The increases, as additional parts of the cost. [CR 601.2f]
     pub(crate) fn increases(&self, all: &[Changer], s: &Scope, guess: bool) -> Vec<Cost> {
         let mut out = vec![];
-        for ((source, _, c), n) in self.changes_for(all, s, guess) {
+        for ((from, _, c), n) in self.changes_for(all, s, guess) {
             if let Adjust::More(more) = &c.by {
                 // Fixed now: "you" in them is the one with the ability.
-                let scope = Scope::new(source, s.you);
+                let scope = Scope { you: s.you, ..from };
                 let fixed = more.iter().map(|c| match c {
                     Cost::Life(v) => Cost::Life(Value::N(self.value(v, &scope, None))),
                     other => other.clone(),
@@ -106,10 +109,11 @@ impl Game {
     }
     /// [CR 118.7, 601.2f]
     pub(crate) fn reductions(&self, all: &[Changer], s: &Scope, guess: bool) -> Vec<Reduction> {
-        let one = |((source, ability, c), n): (Changer, usize)| match &c.by {
+        let one = |((from, ability, c), n): (Changer, usize)| match &c.by {
             Adjust::Less { mana, colored_only, leaves_one } => {
                 let mana = std::iter::repeat_n(&mana.0, n).flatten().copied().collect();
                 let (colored_only, leaves_one) = (*colored_only, *leaves_one);
+                let source = from.source;
                 Some(Reduction { source, ability, mana: ManaCost(mana), colored_only, leaves_one })
             }
             _ => None,
@@ -154,10 +158,10 @@ impl Game {
     /// Mana spent as though it were of any color or type. This changes only what can be
     /// spent, so what was spent remains what it was. [CR 609.4b, 118.14]
     pub(crate) fn loosen(&self, mana: &mut [Need], s: &Scope) {
-        for (o, _, a) in self.working() {
-            let Ability::AnyMana { of, colors_only } = a else { continue };
-            let applies = self.obj(o).controller == Some(s.you)
-                && of.as_ref().is_none_or(|of| self.affects(of, o, s, false).is_some());
+        for w in self.working() {
+            let Ability::AnyMana { of, colors_only } = w.ability else { continue };
+            let applies = w.you == s.you
+                && of.as_ref().is_none_or(|of| self.affects(of, &w.scope(), s, false).is_some());
             for need in mana.iter_mut().filter(|_| applies) {
                 let color = |t: &ManaType| *t != ManaType::Colorless || !colors_only;
                 if matches!(need, Need::Type(t) if color(t)) {
@@ -177,8 +181,8 @@ pub(crate) fn pad(mana: &mut Vec<Need>, least: usize) {
     mana.resize(mana.len().max(least), Need::Any);
 }
 
-fn changer((o, i, a): (ObjId, usize, &Ability)) -> Option<Changer> {
-    if let Ability::CostChange(c) = a { Some((o, i, c.clone())) } else { None }
+fn changer(a: &Ability, i: usize, scope: impl FnOnce() -> Scope) -> Option<Changer> {
+    if let Ability::CostChange(c) = a { Some((scope(), i, c.clone())) } else { None }
 }
 
 #[cfg(test)]

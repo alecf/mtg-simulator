@@ -28,10 +28,12 @@ note = "M4: needs effects that lower power below zero."
 code = [
   "crates/engine/src/eval.rs::count",
   "crates/engine/src/eval.rs::value",
+  "crates/engine/src/limits.rs::hand_limit",
   "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [
   "crates/cards/tests/rules/corners.rs::a_negative_power",
+  "crates/cards/tests/rules/for_a_time.rs::hand_sizes",
 ]
 examples = [
   { hash = "c9989180805a", tests = ["crates/cards/tests/rules/corners.rs::a_negative_power"] },

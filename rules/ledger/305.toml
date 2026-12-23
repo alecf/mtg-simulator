@@ -16,7 +16,7 @@ tests = [
 
 ["305.2"]
 hash = "aec2bb6d8dee"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/card.rs",
   "crates/engine/src/frame.rs::actions",
@@ -24,6 +24,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/corners.rs::more_lands_for_someone_else",
+  "crates/cards/tests/rules/for_a_time.rs::explore",
   "crates/cards/tests/rules/permissions.rs::more_than_one_land",
   "crates/cards/tests/rules/turns.rs::one_land_per_turn",
 ]
@@ -35,14 +36,18 @@ code = [
   "crates/engine/src/limits.rs::land_limit",
 ]
 tests = [
+  "crates/cards/tests/rules/for_a_time.rs::explore",
   "crates/cards/tests/rules/permissions.rs::more_than_one_land",
 ]
 
 ["305.2b"]
 hash = "d1130b9aeb0a"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/frame.rs::actions",
+]
+tests = [
+  "crates/cards/tests/rules/for_a_time.rs::explore",
 ]
 
 ["305.3"]

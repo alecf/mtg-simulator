@@ -6,7 +6,10 @@
 //! effect exists, what it applies to, and what it does.
 
 use crate::{
-    card::{Ability, Condition, Except, Filter, Keyword, Modify, Ref, Slot, Static, Until, Value},
+    card::{
+        Ability, Affected, Cant, Condition, Except, Filter, HandSize, Keyword, Modify, Ref, Slot,
+        Static, Until, Value,
+    },
     eval::Scope,
     event::Event,
     state::{Game, Object, Zone},
@@ -18,7 +21,7 @@ use std::sync::Arc;
 
 /// What the object is called in numbers that differ between those affected: "each has
 /// power equal to its mana value".
-const IT: &str = "it";
+pub(crate) const IT: &str = "it";
 
 /// Layers and sublayers, in order. [CR 613.1, 613.2, 613.4]
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
@@ -105,6 +108,12 @@ pub struct Lasting {
     /// What it affects, settled when it began. [CR 611.2c]
     pub on: Vec<ObjId>,
     pub does: Vec<Modify>,
+    /// What it changes about the rules of the game. [CR 611.2c, 613.11]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub rules: Vec<Ability>,
+    /// It begins when its controller next casts a spell like this. [CR 611.2f]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub next: Option<Vec<Filter>>,
     /// A copy effect: the copiable values they have now. [CR 613.2a, 707.2b]
     pub becomes: Option<Arc<Chars>>,
     pub lasts: Lasts,
@@ -191,7 +200,7 @@ impl Game {
             let o = self.objects.get_mut(*id);
             (o.current, o.controller) = (None, o.first_controller);
         }
-        if sources.is_empty() && self.lasting.is_empty() && !keywords {
+        if sources.is_empty() && self.lasting.iter().all(|e| e.on.is_empty()) && !keywords {
             for id in special {
                 self.apply_counters(id);
                 self.finish(id);
@@ -328,7 +337,7 @@ impl Game {
     fn active(&self, layer: Layer, sources: &[ObjId], begun: &[Arc<Active>]) -> Vec<Arc<Active>> {
         // Those that have begun go on even if the ability is gone. [CR 613.6]
         let mut out: Vec<Arc<Active>> = begun.to_vec();
-        for (i, e) in self.lasting.iter().enumerate() {
+        for (i, e) in self.lasting.iter().enumerate().filter(|(_, e)| !e.does.is_empty()) {
             let key = Key::Stored(i);
             if out.iter().all(|x| x.key != key) {
                 out.push(Arc::new(Active {
@@ -485,6 +494,86 @@ impl Game {
         }
     }
 
+    /// None if it is over already. [CR 611.2a, 611.2b]
+    fn how_long(&self, until: &Until, s: &Scope) -> Option<Lasts> {
+        let who = |r: &Ref| self.ref_players(r, s).first().copied();
+        match until {
+            Until::EndOfTurn => Some(Lasts::ThisTurn),
+            Until::EndOfCombat => Some(Lasts::ThisCombat),
+            Until::NextTurn(r) => who(r).map(Lasts::NextTurnOf),
+            Until::EndOfNextTurn(r) => who(r).map(|p| Lasts::EndOfTurnOf(p, self.turn.number)),
+            Until::While(c) => self.holds(c, s).then(|| Lasts::While(c.clone())),
+            Until::Forever => Some(Lasts::Forever),
+        }
+    }
+    /// Changes to the rules of the game that begin now, or with the next spell like
+    /// `next`. [CR 611.2c, 611.2f]
+    pub(crate) fn begin_rules(
+        &self,
+        rules: &[Ability],
+        does: &[Modify],
+        next: Option<&[Filter]>,
+        until: &Until,
+        s: &Scope,
+    ) -> Vec<Event> {
+        let Some(lasts) = self.how_long(until, s) else { return vec![] };
+        // [CR 611.2d]
+        let fixed = |v: &mut Value| *v = Value::N(self.value(v, s, None));
+        let mut rules = rules.to_vec();
+        for a in &mut rules {
+            let of = match a {
+                Ability::CostChange(c) => Some(&mut Arc::make_mut(c).of),
+                Ability::AsThoughFlash(f) => Some(&mut Arc::make_mut(f).of),
+                Ability::AnyMana { of, .. } => of.as_mut(),
+                Ability::Cant { what: Cant::Use(of), .. } => Some(of),
+                _ => None,
+            };
+            if let (Some(Affected::Next { like }), Some(next)) = (of, next) {
+                *like = next.to_vec();
+            }
+            match a {
+                Ability::CostChange(c) => fixed(&mut Arc::make_mut(c).times),
+                Ability::AttackCost { times, .. } | Ability::BlockCost { times, .. } => {
+                    fixed(times)
+                }
+                Ability::HandSize { to: HandSize::Is(n) | HandSize::Change(n), .. } => fixed(n),
+                _ => {}
+            }
+        }
+        vec![Event::Lasting(Box::new(Lasting {
+            timestamp: 0,
+            scope: s.clone(),
+            on: vec![],
+            does: does.to_vec(),
+            rules,
+            next: next.map(<[_]>::to_vec),
+            becomes: None,
+            lasts,
+        }))]
+    }
+    /// Effects about the next spell of a player begin with this one if it is like that.
+    /// [CR 601.2a, 611.2f]
+    pub(crate) fn begin_with(&mut self, spell: ObjId) {
+        let by = self.obj(spell).controller;
+        let begins = |e: &Lasting| {
+            let like = |what: &Vec<Filter>| self.has_qualities(spell.into(), what, &e.scope);
+            Some(e.scope.you) == by && e.next.as_ref().is_some_and(like)
+        };
+        let now: Vec<_> = (0..self.lasting.len()).filter(|i| begins(&self.lasting[*i])).collect();
+        if now.is_empty() {
+            return;
+        }
+        for i in now {
+            let mut e = self.lasting[i].clone();
+            e.scope.slots.insert(IT.into(), vec![spell.into()]);
+            e.does = e.does.iter().map(|m| self.settle(m, &e.scope, spell)).collect();
+            e.timestamp = self.clock;
+            (e.on, e.next) = (vec![spell], None);
+            self.lasting[i] = e;
+        }
+        self.apply_layers();
+    }
+
     /// The effect that begins now, or none if it wouldn't do anything. With numbers that
     /// differ between objects, it is one for each. [CR 208.3a, 611.2b, 611.2c, 611.2d]
     pub(crate) fn begin_lasting(
@@ -494,16 +583,7 @@ impl Game {
         until: &Until,
         s: &Scope,
     ) -> Vec<Event> {
-        let who = |r: &Ref| self.ref_players(r, s).first().copied();
-        let lasts = match until {
-            Until::EndOfTurn => Some(Lasts::ThisTurn),
-            Until::EndOfCombat => Some(Lasts::ThisCombat),
-            Until::NextTurn(r) => who(r).map(Lasts::NextTurnOf),
-            Until::EndOfNextTurn(r) => who(r).map(|p| Lasts::EndOfTurnOf(p, self.turn.number)),
-            Until::While(c) => self.holds(c, s).then(|| Lasts::While(c.clone())),
-            Until::Forever => Some(Lasts::Forever),
-        };
-        let Some(lasts) = lasts else { return vec![] };
+        let Some(lasts) = self.how_long(until, s) else { return vec![] };
         // Who gets control is settled too.
         let mut scope = s.clone();
         let mut does = does.to_vec();
@@ -531,6 +611,8 @@ impl Game {
                     scope: scope.clone(),
                     on: vec![id],
                     does,
+                    rules: vec![],
+                    next: None,
                     becomes: None,
                     lasts: lasts.clone(),
                 }),

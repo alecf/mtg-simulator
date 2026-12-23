@@ -400,4 +400,17 @@ status = "todo"
 
 ["613.11"]
 hash = "dd3cc6f2aa13"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/layers.rs::layer",
+  "crates/engine/src/limits.rs::hand_limit",
+  "crates/engine/src/limits.rs::working",
+]
+tests = [
+  "crates/cards/tests/rules/for_a_time.rs::explore",
+  "crates/cards/tests/rules/for_a_time.rs::falter",
+  "crates/cards/tests/rules/for_a_time.rs::hand_sizes",
+  "crates/cards/tests/rules/for_a_time.rs::kaza",
+  "crates/cards/tests/rules/for_a_time.rs::silence",
+]

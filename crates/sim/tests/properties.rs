@@ -507,6 +507,25 @@ const REQUIREMENTS: &[(usize, &str)] = &[
     (2, "Memnite"),
 ];
 
+const FOR_A_TIME: &[(usize, &str)] = &[
+    (5, "Island"),
+    (4, "Swamp"),
+    (4, "Forest"),
+    (5, "City of Brass"),
+    (2, "Falter"),
+    (1, "Silence"),
+    (2, "Explore"),
+    (1, "Enter the Infinite"),
+    (1, "Spellbook"),
+    (2, "Thought Devourer"),
+    (2, "Gnat Miser"),
+    (2, "Insist"),
+    (2, "Quicken"),
+    (2, "Kaza, Roil Chaser"),
+    (2, "Rise from the Grave"),
+    (1, "Counterspell"),
+    (2, "Runeclaw Bear"),
+];
 const COPIES: &[(usize, &str)] = &[
     (3, "Forest"),
     (3, "City of Brass"),
@@ -681,6 +700,7 @@ fn every_card_with_an_ability_is_played() {
         LAYERS_WHITE_BLUE,
         LAYERS_BLACK_RED_GREEN,
         COPIES,
+        FOR_A_TIME,
     ];
     let played = |name: &str| decks.iter().any(|d| d.iter().any(|(_, n)| *n == name));
     let missing: Vec<_> = db
@@ -689,6 +709,11 @@ fn every_card_with_an_ability_is_played() {
         .map(|c| c.name.to_string())
         .collect();
     assert!(missing.is_empty(), "{missing:?}");
+}
+
+#[test]
+fn games_with_rules_for_a_time_keep_every_promise() {
+    check_many(&matchup(FOR_A_TIME, FOR_A_TIME), 28, games(60), 15, None).unwrap();
 }
 
 #[test]

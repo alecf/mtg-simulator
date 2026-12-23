@@ -410,7 +410,8 @@ impl Game {
             StepStage::CleanupDiscard => {
                 let from: Vec<_> =
                     self.player(active).hand.iter().map(|o| Entity::Object(*o)).collect();
-                let n = from.len().saturating_sub(7);
+                let limit = self.hand_limit(active);
+                let n = limit.map_or(0, |limit| from.len().saturating_sub(limit));
                 if let Some(cards) = self.take_objects() {
                     self.frames.push(Frame::Step(StepStage::CleanupDamage));
                     let discard = |o| simple_move(o, Zone::Graveyard, MoveCause::Discard);

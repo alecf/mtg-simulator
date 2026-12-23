@@ -17,6 +17,7 @@ mod declaring;
 mod details;
 mod ending;
 mod entering_combat;
+mod for_a_time;
 mod interface;
 mod keywords;
 mod layers;

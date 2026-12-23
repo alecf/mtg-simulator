@@ -29,11 +29,14 @@ hash = "465cda6dbfda"
 status = "implemented"
 code = [
   "crates/engine/src/announce.rs::propose_object",
+  "crates/engine/src/layers.rs::begin_with",
   "crates/engine/src/limits.rs::playable",
 ]
 tests = [
   "crates/cards/tests/rules/casting.rs::casting_a_creature",
   "crates/cards/tests/rules/costs.rs::discarding_to_cast",
+  "crates/cards/tests/rules/for_a_time.rs::insist",
+  "crates/cards/tests/rules/for_a_time.rs::the_next_spell_is_black",
   "crates/cards/tests/rules/libraries.rs::casting_the_top_card",
 ]
 
@@ -141,6 +144,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/costs.rs::sacrificing_a_creature_to_cast",
+  "crates/cards/tests/rules/for_a_time.rs::kaza",
   "crates/cards/tests/rules/totals.rs::abilities_costing_less",
   "crates/cards/tests/rules/totals.rs::an_alternative_cost_increased",
   "crates/cards/tests/rules/totals.rs::at_least_three_mana",
@@ -263,6 +267,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/corners.rs::flash_if_x_is_large",
+  "crates/cards/tests/rules/for_a_time.rs::quicken",
   "crates/cards/tests/rules/limits.rs::as_though_they_had_flash",
   "crates/cards/tests/rules/limits.rs::flash_if_x_is_small",
   "crates/cards/tests/rules/setup.rs::a_leyline",

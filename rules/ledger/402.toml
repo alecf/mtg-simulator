@@ -11,9 +11,13 @@ tests = [
 hash = "487e9db5f072"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs",
   "crates/engine/src/frame.rs::step_step",
+  "crates/engine/src/limits.rs::hand_limit",
 ]
 tests = [
+  "crates/cards/tests/rules/for_a_time.rs::enter_the_infinite",
+  "crates/cards/tests/rules/for_a_time.rs::hand_sizes",
   "crates/cards/tests/rules/turns.rs::discard_down_to_seven",
 ]
 

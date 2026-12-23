@@ -101,9 +101,8 @@ impl Game {
 
     fn rules(&self) -> Vec<Rule<'_>> {
         let mut out = vec![];
-        for (o, _, ability) in self.working() {
-            let it = self.obj(o);
-            let scope = || Scope::new(o, it.controller.unwrap_or(it.owner));
+        for w in self.working() {
+            let (ability, scope) = (w.ability, || w.scope());
             match ability {
                 Ability::Keyword(k) => {
                     let rule = |ability| Rule { scope: scope(), ability, of: Some(*k) };
@@ -755,10 +754,9 @@ impl Game {
     }
     fn may_assign_as_unblocked(&self, o: ObjId) -> bool {
         self.turn.attackers.iter().any(|a| a.obj == o && a.blocked == Some(true))
-            && self.working().any(|(source, _, a)| {
-                let Ability::AssignsAsUnblocked(what) = a else { return false };
-                let you = self.obj(source).controller.unwrap_or(self.obj(source).owner);
-                self.is_like(o, what, &Scope::new(source, you))
+            && self.working().any(|w| {
+                let Ability::AssignsAsUnblocked(what) = w.ability else { return false };
+                self.is_like(o, what, &w.scope())
             })
     }
 

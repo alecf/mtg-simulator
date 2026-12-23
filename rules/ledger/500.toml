@@ -42,6 +42,7 @@ code = [
   "crates/engine/src/layers.rs::layer",
 ]
 tests = [
+  "crates/cards/tests/rules/for_a_time.rs::enter_the_infinite",
   "crates/cards/tests/rules/layers.rs::until_your_next_turn_and_until_its_end",
 ]
 
