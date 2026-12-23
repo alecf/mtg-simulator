@@ -286,8 +286,15 @@ examples = [
 
 ["111.12"]
 hash = "5d4a11013202"
-status = "todo"
-note = "M4: tokens that are copies."
+status = "implemented"
+code = [
+  "crates/engine/src/token.rs",
+]
+tests = [
+  "crates/cards/tests/rules/copies.rs::a_copy_of_nothing",
+  "crates/cards/tests/rules/copies.rs::heat_shimmer_and_second_harvest",
+  "crates/cards/tests/rules/copies.rs::kiki_jiki",
+]
 examples = [
   { hash = "f07475167f12", tests = [] },
 ]

@@ -81,8 +81,10 @@ status = "implemented"
 code = [
   "crates/engine/src/card.rs::itself",
   "crates/engine/src/layers.rs::set_subtypes",
+  "crates/engine/src/layers.rs::takes_abilities",
 ]
 tests = [
+  "crates/cards/tests/rules/copies.rs::a_mirror_under_a_blood_moon",
   "crates/cards/tests/rules/layers.rs::a_creature_becomes_a_forest",
   "crates/cards/tests/rules/layers.rs::a_land_creature_becomes_a_mountain",
   "crates/cards/tests/rules/layers.rs::a_land_gets_its_abilities_back",

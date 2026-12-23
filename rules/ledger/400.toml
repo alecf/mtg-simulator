@@ -80,6 +80,9 @@ status = "todo"
 code = [
   "crates/engine/src/event.rs::move_object",
 ]
+tests = [
+  "crates/cards/tests/rules/copies.rs::aethersnatch",
+]
 
 ["400.7b"]
 hash = "1791c7cb6038"

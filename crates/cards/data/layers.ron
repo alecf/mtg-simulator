@@ -26,6 +26,12 @@
             Lasting(what: Target(0), does: [Boost(power: N(3), toughness: N(3))]),
         ]),
     ]),
+    (name: "Moment of Triumph", mana_cost: "{W}", types: [Instant], abilities: [
+        Spell(targets: [(what: [Type(Creature)])], effects: [
+            Lasting(what: Target(0), does: [Boost(power: N(2), toughness: N(2))]),
+            GainLife(who: You, amount: N(2)),
+        ]),
+    ]),
     (name: "Untamed Might", mana_cost: "{X}{G}", types: [Instant], abilities: [
         Spell(targets: [(what: [Type(Creature)])], effects: [
             Lasting(what: Target(0), does: [Boost(power: X, toughness: X)]),

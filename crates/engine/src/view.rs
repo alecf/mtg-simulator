@@ -43,6 +43,8 @@ pub struct Chars {
     pub abilities: Vec<Ability>,
     /// Which each of the abilities is, if effects have changed them.
     pub(crate) ids: Option<Vec<AbilityId>>,
+    /// When it began to be a copy, or 0. Its own abilities are from then. [CR 613.7a]
+    pub(crate) since: u64,
     /// Abilities that nothing can give it. [CR 113.11]
     pub(crate) cant_have: Vec<Keyword>,
     pub power: Option<i32>,
@@ -75,6 +77,7 @@ impl Chars {
             subtypes: def.subtypes.clone(),
             abilities,
             ids: None,
+            since: 0,
             cant_have: vec![],
             power: def.power,
             toughness: def.toughness,
@@ -98,6 +101,7 @@ impl Chars {
             subtypes: vec![],
             abilities: vec![],
             ids: None,
+            since: 0,
             cant_have: vec![],
             power: None,
             toughness: None,
@@ -112,15 +116,15 @@ impl Chars {
     }
 
     pub(crate) fn ability_id(&self, i: usize) -> AbilityId {
-        self.ids.as_ref().map_or(AbilityId { at: 0, n: i as u16 }, |ids| ids[i])
+        self.ids.as_ref().map_or(AbilityId { at: self.since, n: i as u16 }, |ids| ids[i])
     }
     /// Where the ability is now, if it still has it.
     pub(crate) fn position(&self, id: AbilityId) -> Option<usize> {
         (0..self.abilities.len()).find(|i| self.ability_id(*i) == id)
     }
     fn ids_mut(&mut self) -> &mut Vec<AbilityId> {
-        let n = self.abilities.len() as u16;
-        self.ids.get_or_insert_with(|| (0..n).map(|n| AbilityId { at: 0, n }).collect())
+        let (n, at) = (self.abilities.len() as u16, self.since);
+        self.ids.get_or_insert_with(|| (0..n).map(|n| AbilityId { at, n }).collect())
     }
     /// Unless it can't have it. [CR 113.11]
     pub(crate) fn gain(&mut self, a: Ability, id: AbilityId) {

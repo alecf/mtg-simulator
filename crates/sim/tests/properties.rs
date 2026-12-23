@@ -507,12 +507,42 @@ const REQUIREMENTS: &[(usize, &str)] = &[
     (2, "Memnite"),
 ];
 
+const COPIES: &[(usize, &str)] = &[
+    (3, "Forest"),
+    (3, "City of Brass"),
+    (4, "Island"),
+    (4, "Mountain"),
+    (3, "Mutavault"),
+    (2, "Runeclaw Bear"),
+    (2, "Faceless Butcher"),
+    (2, "Unstable Shapeshifter"),
+    (1, "Dimir Doppelganger"),
+    (1, "Cytoshape"),
+    (1, "Mirrorweave"),
+    (2, "Mirage Mirror"),
+    (1, "Chimeric Staff"),
+    (1, "Olivia Voldaren"),
+    (1, "Rite of Replication"),
+    (1, "Heat Shimmer"),
+    (1, "Kiki-Jiki, Mirror Breaker"),
+    (1, "Second Harvest"),
+    (1, "Soul Separator"),
+    (1, "Fork"),
+    (1, "Emerald Charm"),
+    (1, "Double Major"),
+    (2, "Isochron Scepter"),
+    (1, "Switcheroo"),
+    (1, "Zada, Hedron Grinder"),
+    (1, "Frontline Heroism"),
+    (1, "Aethersnatch"),
+];
 const LAYERS_WHITE_BLUE: &[(usize, &str)] = &[
     (8, "Plains"),
     (9, "Island"),
     (3, "City of Brass"),
     (1, "Glorious Anthem"),
     (1, "Honor of the Pure"),
+    (1, "Moment of Triumph"),
     (1, "Holy Strength"),
     (1, "Humility"),
     (1, "Dress Down"),
@@ -650,6 +680,7 @@ fn every_card_with_an_ability_is_played() {
         ATTACKS,
         LAYERS_WHITE_BLUE,
         LAYERS_BLACK_RED_GREEN,
+        COPIES,
     ];
     let played = |name: &str| decks.iter().any(|d| d.iter().any(|(_, n)| *n == name));
     let missing: Vec<_> = db
@@ -658,6 +689,12 @@ fn every_card_with_an_ability_is_played() {
         .map(|c| c.name.to_string())
         .collect();
     assert!(missing.is_empty(), "{missing:?}");
+}
+
+#[test]
+fn games_with_copies_keep_every_promise() {
+    check_many(&matchup(COPIES, COPIES), 27, games(60), 15, None).unwrap();
+    check_many(&matchup(COPIES, LAYERS_BLACK_RED_GREEN), 28, games(30), 15, None).unwrap();
 }
 
 #[test]
@@ -679,10 +716,16 @@ fn games_with_attack_triggers_keep_every_promise() {
 
 #[test]
 fn games_with_continuous_effects_keep_every_promise() {
+    // A few games go on for very long, with a lot on the battlefield.
+    let short = |a, b| {
+        let mut m = matchup(a, b);
+        m.config.decision_limit = 2000;
+        m
+    };
     let (a, b) = (LAYERS_WHITE_BLUE, LAYERS_BLACK_RED_GREEN);
-    check_many(&matchup(a, b), 24, games(60), 15, None).unwrap();
-    check_many(&matchup(a, a), 25, games(30), 15, None).unwrap();
-    check_many(&matchup(b, b), 26, games(30), 15, None).unwrap();
+    check_many(&short(a, b), 24, games(60), 15, None).unwrap();
+    check_many(&short(a, a), 25, games(30), 15, None).unwrap();
+    check_many(&short(b, b), 26, games(30), 15, None).unwrap();
 }
 
 #[test]

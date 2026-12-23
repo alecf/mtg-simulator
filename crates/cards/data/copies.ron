@@ -1,0 +1,210 @@
+// Copying objects and exchanging control of them (CR 707, 701.12).
+[
+    // ---- Becoming a copy ----
+    (name: "Unstable Shapeshifter", mana_cost: "{3}{U}", types: [Creature], subtypes: ["Shapeshifter"],
+     power: 0, toughness: 1, abilities: [
+        Triggered(
+            when: Moves(what: [Other, Type(Creature)], to: Battlefield),
+            body: (effects: [BecomeCopy(of: Triggering, except: [ThisAbility])]),
+        ),
+    ]),
+    (name: "Dimir Doppelganger", mana_cost: "{1}{U}{B}", types: [Creature], subtypes: ["Shapeshifter"],
+     power: 0, toughness: 2, abilities: [
+        Activated(cost: [Mana("{1}{U}{B}")], body: (
+            targets: [(what: [Type(Creature), In(Graveyard)])],
+            effects: [
+                Move(what: Target(0), to: Exile, slot: "card"),
+                BecomeCopy(of: Slot("card"), except: [ThisAbility]),
+            ],
+        )),
+    ]),
+    (name: "Cytoshape", mana_cost: "{1}{G}{U}", types: [Instant], abilities: [
+        Spell(targets: [(what: [Type(Creature)])], effects: [
+            Choose(from: [Type(Creature), Not(Supertype(Legendary))], slot: "it"),
+            BecomeCopy(what: Target(0), of: Slot("it"), until: EndOfTurn),
+        ]),
+    ]),
+    (name: "Mirrorweave", mana_cost: "{2}{W/U}{W/U}", types: [Instant], abilities: [
+        Spell(targets: [(what: [Type(Creature), Not(Supertype(Legendary))])], effects: [
+            BecomeCopy(
+                what: All([Type(Creature), Not(Among(Target(0)))]),
+                of: Target(0), until: EndOfTurn,
+            ),
+        ]),
+    ]),
+    (name: "Mirage Mirror", mana_cost: "{3}", types: [Artifact], abilities: [
+        Activated(cost: [Mana("{2}")], body: (
+            targets: [(what: [OneOf([Type(Artifact), Type(Creature), Type(Enchantment), Type(Land)])])],
+            effects: [BecomeCopy(of: Target(0), until: EndOfTurn)],
+        )),
+    ]),
+    (name: "Chimeric Staff", mana_cost: "{4}", types: [Artifact], abilities: [
+        Activated(cost: [Mana("{X}")], body: (effects: [Lasting(does: [
+            CardTypes(types: [Artifact, Creature]),
+            Subtypes(types: ["Construct"]),
+            Base(power: X, toughness: X),
+        ])])),
+    ]),
+    (name: "Olivia Voldaren", mana_cost: "{2}{B}{R}", supertypes: [Legendary], types: [Creature],
+     subtypes: ["Vampire"], power: 3, toughness: 3, abilities: [
+        Keyword(Flying),
+        Activated(cost: [Mana("{1}{R}")], body: (
+            targets: [(what: [Type(Creature), Other])],
+            effects: [
+                Damage(to: Target(0), amount: N(1)),
+                Lasting(what: Target(0), does: [Subtypes(types: ["Vampire"], keep: true)], until: Forever),
+                PutCounters(kind: "+1/+1", on: This),
+            ],
+        )),
+        Activated(cost: [Mana("{3}{B}{B}")], body: (
+            targets: [(what: [Subtype("Vampire")])],
+            effects: [Lasting(
+                what: Target(0), does: [Control(You)],
+                until: While(Exists([This, ControlledBy(You)])),
+            )],
+        )),
+    ]),
+
+    // ---- Tokens that are copies ----
+    (name: "Rite of Replication", mana_cost: "{2}{U}{U}", types: [Sorcery], abilities: [
+        // Kicker {5}
+        OptionalCost(name: "kicker", cost: [Mana("{5}")]),
+        Spell(targets: [(what: [Type(Creature)])], effects: [If(
+            cond: Paid("kicker"),
+            then: [Create(count: N(5), token: CopyOf(of: Target(0)))],
+            or_else: [Create(token: CopyOf(of: Target(0)))],
+        )]),
+    ]),
+    (name: "Heat Shimmer", mana_cost: "{2}{R}", types: [Sorcery], abilities: [
+        Spell(targets: [(what: [Type(Creature)])], effects: [
+            Create(token: CopyOf(of: Target(0), except: [Is([Gain([
+                Keyword(Haste),
+                Triggered(
+                    when: Step(step: End, whose: Players),
+                    body: (effects: [Move(what: This, to: Exile)]),
+                ),
+            ])])])),
+        ]),
+    ]),
+    (name: "Kiki-Jiki, Mirror Breaker", mana_cost: "{2}{R}{R}{R}", supertypes: [Legendary],
+     types: [Creature], subtypes: ["Goblin", "Shaman"], power: 2, toughness: 2, abilities: [
+        Keyword(Haste),
+        Activated(cost: [Tap], body: (
+            targets: [(what: [Type(Creature), Not(Supertype(Legendary)), ControlledBy(You)])],
+            effects: [
+                Create(
+                    token: CopyOf(of: Target(0), except: [Is([Gain([Keyword(Haste)])])]),
+                    slot: "it",
+                ),
+                Delayed(ability: (
+                    when: Step(step: End, whose: Players),
+                    body: (effects: [Sacrifice(who: You, what: [Among(Slot("it"))])]),
+                )),
+            ],
+        )),
+    ]),
+    (name: "Second Harvest", mana_cost: "{2}{G}{G}", types: [Instant], abilities: [
+        Spell(effects: [Create(token: CopyOf(of: All([Token, ControlledBy(You)])))]),
+    ]),
+    (name: "Soul Separator", mana_cost: "{3}", types: [Artifact], abilities: [
+        Activated(cost: [Mana("{5}"), Tap, Sacrifice(what: [This])], body: (
+            targets: [(what: [Type(Creature), In(Graveyard), OwnedBy(You)])],
+            effects: [
+                Move(what: Target(0), to: Exile, slot: "card"),
+                Create(token: CopyOf(of: Slot("card"), except: [Is([
+                    Base(power: N(1), toughness: N(1)),
+                    Subtypes(types: ["Spirit"], keep: true),
+                    Gain([Keyword(Flying)]),
+                ])])),
+                Create(token: New(
+                    colors: [Black], types: [Creature], subtypes: ["Zombie"],
+                    power: Power(Slot("card")), toughness: Toughness(Slot("card")),
+                )),
+            ],
+        )),
+    ]),
+
+    // ---- Copies of spells and of cards ----
+    (name: "Fork", mana_cost: "{R}{R}", types: [Instant], abilities: [
+        Spell(
+            targets: [(what: [In(Stack), OneOf([Type(Instant), Type(Sorcery)])])],
+            effects: [Copy(
+                what: Target(0), new_targets: true, except: [Is([Colors(colors: [Red])])],
+            )],
+        ),
+    ]),
+    (name: "Emerald Charm", mana_cost: "{G}", types: [Instant], abilities: [
+        Spell(modes: (options: [
+            (targets: [(what: [])], effects: [Untap(Target(0))]),
+            (targets: [(what: [Type(Enchantment), Not(Subtype("Aura"))])], effects: [Destroy(Target(0))]),
+            (targets: [(what: [Type(Creature)])], effects: [Lasting(what: Target(0), does: [Lose([Flying])])]),
+        ])),
+    ]),
+    (name: "Double Major", mana_cost: "{G}{U}", types: [Instant], abilities: [
+        Spell(
+            targets: [(what: [In(Stack), Type(Creature), ControlledBy(You)])],
+            effects: [Copy(what: Target(0), except: [Is([Supertypes(lose: [Legendary])])])],
+        ),
+    ]),
+    (name: "Zada, Hedron Grinder", mana_cost: "{3}{R}", supertypes: [Legendary], types: [Creature],
+     subtypes: ["Goblin", "Ally"], power: 3, toughness: 3, abilities: [
+        Triggered(
+            when: Casts(who: You, what: [
+                OneOf([Type(Instant), Type(Sorcery)]), TargetsOnly([This]),
+            ]),
+            body: (effects: [Copy(
+                what: Triggering, each: All([Other, Type(Creature), ControlledBy(You)]),
+            )]),
+        ),
+    ]),
+    (name: "Frontline Heroism", mana_cost: "{2}{R}", types: [Enchantment], abilities: [
+        Triggered(
+            when: Moves(what: [This], to: Battlefield),
+            body: (effects: [Create(token: New(
+                colors: [Red], types: [Creature], subtypes: ["Soldier"],
+                power: N(1), toughness: N(1), abilities: [Keyword(Haste)],
+            ))]),
+        ),
+        Triggered(
+            when: Casts(who: You, what: [TargetsOnly([Type(Creature), ControlledBy(You)])]),
+            body: (effects: [
+                Create(
+                    token: New(
+                        colors: [Red], types: [Creature], subtypes: ["Soldier"],
+                        power: N(1), toughness: N(1), abilities: [Keyword(Haste)],
+                    ),
+                    slot: "it",
+                ),
+                Copy(what: Triggering, each: Slot("it")),
+            ]),
+        ),
+    ]),
+    (name: "Isochron Scepter", mana_cost: "{2}", types: [Artifact], abilities: [
+        Triggered(
+            when: Moves(what: [This], to: Battlefield),
+            body: (effects: [May(then: [
+                Choose(from: [In(Hand), OwnedBy(You), Type(Instant), ManaValue(Le, N(2))], slot: "it"),
+                Move(what: Slot("it"), to: Exile, slot: "card"),
+                Link("card"),
+            ])]),
+        ),
+        Activated(cost: [Mana("{2}"), Tap], body: (effects: [May(then: [
+            CopyCard(what: Linked("card"), slot: "copy"),
+            CastFree(what: Slot("copy")),
+        ])])),
+    ]),
+
+    // ---- Exchanging and gaining control ----
+    (name: "Switcheroo", mana_cost: "{4}{U}", types: [Sorcery], abilities: [
+        Spell(
+            targets: [(what: [Type(Creature)], min: N(2), max: N(2))],
+            effects: [ExchangeControl(what: Target(0))],
+        ),
+    ]),
+    (name: "Aethersnatch", mana_cost: "{4}{U}{U}", types: [Instant], abilities: [
+        Spell(targets: [(what: [In(Stack), Spell])], effects: [
+            Lasting(what: Target(0), does: [Control(You)], until: Forever),
+            ChangeTargets(what: Target(0), how: New),
+        ]),
+    ]),
+]

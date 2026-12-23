@@ -1,7 +1,9 @@
 //! The game state. Read it freely; only `event::commit` changes it.
 
 use crate::{
-    card::{Body, CardDef, Condition, Keyword, Slot, Spending, Triggered, Value, WhenSpent},
+    card::{
+        Ability, Body, CardDef, Condition, Keyword, Slot, Spending, Triggered, Value, WhenSpent,
+    },
     decision::{Answer, Choice, Decision, Reason},
     event::Event,
     frame::Frame,
@@ -111,6 +113,10 @@ pub struct StackAbility {
     pub index: Option<AbilityId>,
     /// What X is, if the ability says that. [CR 107.3c]
     pub x: Option<Value>,
+    /// See `Scope::given`.
+    pub(crate) given: u64,
+    /// The ability itself, as the source had it. [CR 707.9a]
+    pub(crate) whole: Option<Ability>,
     pub(crate) chars: Arc<Chars>,
 }
 
@@ -130,13 +136,16 @@ impl StackAbility {
             do_once: false,
             index,
             x: None,
+            given: index.map_or(0, |i| i.at),
+            whole: None,
             chars,
         }
     }
     pub fn triggered(source: ObjId, a: &Triggered, index: Option<AbilityId>) -> Self {
         // A state trigger's condition isn't an intervening "if".
         let ability = Self::new(source, a.body.clone(), a.only_if.clone(), index);
-        StackAbility { do_once: a.do_once, ..ability }
+        let whole = Some(Ability::Triggered(Arc::new(a.clone())));
+        StackAbility { do_once: a.do_once, whole, ..ability }
     }
 }
 
@@ -229,6 +238,7 @@ pub struct Delayed {
     pub source: ObjId,
     pub controller: PlayerId,
     pub ability: Arc<Triggered>,
+    pub given: u64,
     pub slots: Slots,
     pub x: Option<i32>,
     /// Lasts until cleanup, however often it triggers. [CR 603.7b]
@@ -277,6 +287,9 @@ pub struct Object {
     /// Its characteristics if they differ from its own, worked out after each
     /// batch of events.
     pub(crate) current: Option<Arc<Chars>>,
+    /// Its copiable values if they differ from its own, because of copy effects. Kept
+    /// when it leaves. [CR 613.2c, 707.2]
+    pub(crate) copiable: Option<Arc<Chars>>,
     /// Who knows which card this is, apart from what its zone reveals.
     pub known_by: PlayerSet,
     /// Uses this turn of abilities that count them. [CR 602.5b]
@@ -285,7 +298,7 @@ pub struct Object {
     /// [CR 400.7d, 607.2p]
     pub announced: Option<Arc<Announced>>,
     /// What its abilities have put aside for abilities linked to them. [CR 607.1]
-    pub linked: Slots,
+    pub linked: std::collections::BTreeMap<u64, Slots>,
     /// Set once it has left its zone; from then on this is last-known information.
     pub departed: Option<Departed>,
 }
@@ -309,10 +322,11 @@ impl Object {
             counters: Counters::new(),
             stamps: vec![],
             current: None,
+            copiable: None,
             known_by: PlayerSet::NONE,
             used: vec![],
             announced: None,
-            linked: Slots::new(),
+            linked: Default::default(),
             departed: None,
         }
     }
@@ -334,46 +348,83 @@ pub struct Departed {
     pub became: Option<ObjId>,
 }
 
-/// Objects sorted by id, which is kept beside each to make finding them fast. New
-/// ids are nearly always the largest.
-#[derive(Clone, PartialEq, Eq, Hash, Debug, Default, Serialize, Deserialize)]
-pub(crate) struct Objects(Vec<(ObjId, Arc<Object>)>);
+/// Objects sorted by id. New ids are nearly always the largest.
+#[derive(Clone, Default, Serialize, Deserialize)]
+#[serde(from = "Vec<Arc<Object>>", into = "Vec<Arc<Object>>")]
+pub(crate) struct Objects {
+    list: Vec<Arc<Object>>,
+    /// For each id, one more than its place in the list, or 0.
+    index: Vec<u32>,
+}
+
+impl PartialEq for Objects {
+    fn eq(&self, other: &Self) -> bool {
+        self.list == other.list
+    }
+}
+impl Eq for Objects {}
+impl std::hash::Hash for Objects {
+    fn hash<H: Hasher>(&self, state: &mut H) {
+        self.list.hash(state);
+    }
+}
+impl std::fmt::Debug for Objects {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        self.list.fmt(f)
+    }
+}
+impl From<Objects> for Vec<Arc<Object>> {
+    fn from(all: Objects) -> Self {
+        all.list
+    }
+}
+impl From<Vec<Arc<Object>>> for Objects {
+    fn from(list: Vec<Arc<Object>>) -> Self {
+        let mut all = Objects { list, index: vec![] };
+        all.reindex(0);
+        all
+    }
+}
 
 impl Objects {
-    /// Ids are distinct and sorted, so an object is at most as far from either end as its
-    /// id is from the id there. Few are missing in between, which leaves little to search.
+    /// Those from this place on have moved.
+    fn reindex(&mut self, from: usize) {
+        let end = self.list.last().map_or(0, |o| o.id.0 as usize + 1);
+        let first = self.list.get(from).map_or(end, |o| o.id.0 as usize);
+        self.index.truncate(first);
+        self.index.resize(end, 0);
+        for (i, o) in self.list.iter().enumerate().skip(from) {
+            self.index[o.id.0 as usize] = i as u32 + 1;
+        }
+    }
     fn position(&self, id: ObjId) -> Option<usize> {
-        let (first, last) = (self.0.first()?.0.0, self.0.last()?.0.0);
-        if id.0 < first || id.0 > last {
-            return None;
-        }
-        let end = self.0.len() - 1;
-        let high = end.min((id.0 - first) as usize);
-        if self.0[high].0 == id {
-            return Some(high);
-        }
-        let low = end.saturating_sub((last - id.0) as usize);
-        let found = self.0[low..high].binary_search_by_key(&id, |o| o.0);
-        found.ok().map(|i| low + i)
+        (*self.index.get(id.0 as usize)? as usize).checked_sub(1)
     }
     pub fn get(&self, id: ObjId) -> Option<&Object> {
-        self.position(id).map(|i| &*self.0[i].1)
+        self.position(id).map(|i| &*self.list[i])
     }
     pub fn get_mut(&mut self, id: ObjId) -> &mut Object {
         let i = self.position(id).expect("no such object");
-        Arc::make_mut(&mut self.0[i].1)
+        Arc::make_mut(&mut self.list[i])
     }
     pub fn insert(&mut self, mut o: Object) {
         o.first_controller = o.first_controller.or(o.controller);
-        let i = self.0.partition_point(|x| x.0 < o.id);
-        debug_assert!(self.0.get(i).is_none_or(|x| x.0 != o.id));
-        self.0.insert(i, (o.id, Arc::new(o)));
+        let i = self.list.partition_point(|x| x.id < o.id);
+        debug_assert!(self.list.get(i).is_none_or(|x| x.id != o.id));
+        self.list.insert(i, Arc::new(o));
+        self.reindex(i);
     }
     pub fn iter(&self) -> impl Iterator<Item = &Object> {
-        self.0.iter().map(|o| &*o.1)
+        self.list.iter().map(|o| &**o)
     }
     pub fn retain(&mut self, mut f: impl FnMut(&Object) -> bool) {
-        self.0.retain(|o| f(&o.1));
+        let before = self.list.len();
+        self.list.retain(|o| f(o));
+        // Ids of those that are gone have to be cleared too.
+        if self.list.len() < before {
+            self.index.clear();
+            self.reindex(0);
+        }
     }
 }
 
@@ -811,8 +862,12 @@ impl Game {
         let now = || o.current.as_ref().unwrap_or_else(|| self.base_chars(o)).clone();
         o.departed.as_ref().map_or_else(now, |d| d.chars.clone())
     }
-    /// Without counters and continuous effects.
+    /// Its copiable values, where the layers after the first one begin. [CR 613.2c]
     pub(crate) fn base_chars<'a>(&'a self, o: &'a Object) -> &'a Arc<Chars> {
+        o.copiable.as_ref().unwrap_or_else(|| self.own_chars(o))
+    }
+    /// Without any effects or counters.
+    pub(crate) fn own_chars<'a>(&'a self, o: &'a Object) -> &'a Arc<Chars> {
         match &o.kind {
             ObjKind::Card(c) => &self.cards[c.index()].printed,
             ObjKind::Copy(c) | ObjKind::Token(c) | ObjKind::Emblem(c) => c,
@@ -977,14 +1032,19 @@ mod tests {
     #[test]
     fn finding_objects_by_id() {
         let mut all = Objects::default();
-        assert_eq!(all.position(ObjId(1)), None);
-        let ids = [3, 4, 5, 9, 10, 12, 40, 41, 42, 43];
-        for n in ids {
+        let there = |all: &Objects, ids: &[u32]| {
+            for n in 0..50 {
+                let at = ids.iter().position(|i| *i == n);
+                assert_eq!(all.position(ObjId(n)), at, "{n}");
+            }
+        };
+        there(&all, &[]);
+        for n in [3, 4, 5, 9, 40, 41, 43, 42, 12, 10] {
             let kind = ObjKind::Card(CardId(0));
             all.insert(Object::new(ObjId(n), kind, Zone::Hand, PlayerId(0), 0));
         }
-        for n in 0..50 {
-            assert_eq!(all.position(ObjId(n)), ids.iter().position(|i| *i == n), "{n}");
-        }
+        there(&all, &[3, 4, 5, 9, 10, 12, 40, 41, 42, 43]);
+        all.retain(|o| !o.id.0.is_multiple_of(3) && o.id.0 != 43);
+        there(&all, &[4, 5, 10, 40, 41]);
     }
 }

@@ -27,6 +27,10 @@ all = { level = "deny", priority = -1 }
 [profile.dev]
 opt-level = 1
 
+# Most of the time of the tests is spent here.
+[profile.dev.package.mtg-engine]
+opt-level = 3
+
 [profile.release]
 lto = "thin"
 codegen-units = 1

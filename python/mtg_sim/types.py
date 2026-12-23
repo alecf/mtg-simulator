@@ -450,6 +450,7 @@ Reason = Literal[
     "Search",
     "ChooseObjects",
     "NewTargets",
+    "CopyOrder",
     "WhichTarget",
     "GraveyardOrder",
 ]

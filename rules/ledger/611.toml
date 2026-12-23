@@ -26,6 +26,7 @@ code = [
   "crates/engine/src/layers.rs::layer",
 ]
 tests = [
+  "crates/cards/tests/rules/copies.rs::mirage_mirror",
   "crates/cards/tests/rules/layers.rs::act_of_treason",
   "crates/cards/tests/rules/layers.rs::mutavault",
   "crates/cards/tests/rules/layers.rs::switching_power_and_toughness",
@@ -60,6 +61,7 @@ code = [
   "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [
+  "crates/cards/tests/rules/copies.rs::mirrorweave",
   "crates/cards/tests/rules/layers.rs::creatures_that_come_later",
   "crates/cards/tests/rules/layers.rs::noncreature_artifacts_become_creatures",
 ]

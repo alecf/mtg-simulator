@@ -4,8 +4,8 @@
 use crate::{
     announce::{What, ways},
     card::{
-        Ability, After, Body, Change, Effect, Effects, Extra, InCombat, Keyword, Ref, Slot, Under,
-        Value,
+        Ability, After, Body, Change, Effect, Effects, Extra, InCombat, Keyword, Modify, Ref, Slot,
+        Under, Until, Value,
     },
     decision::{Choice, Kind, Reason},
     eval::Scope,
@@ -13,7 +13,7 @@ use crate::{
     frame::Frame,
     limits::Timing,
     state::*,
-    token::Token,
+    token::{Token, TokenDef},
     types::{CounterKind, Entity, ManaSymbol, ManaType, ObjId, PlayerId},
     view::{AbilityId, Chars},
 };
@@ -205,9 +205,9 @@ impl Game {
             Doing::Store(slot) => {
                 if let Some(slot) = slot {
                     let new = self.committed.iter().filter_map(|e| match e {
-                        Event::Move(Move { became, .. }) | Event::CreateToken { became, .. } => {
-                            became.map(Entity::Object)
-                        }
+                        Event::Move(Move { became, .. })
+                        | Event::CopyCard { became, .. }
+                        | Event::CreateToken { became, .. } => became.map(Entity::Object),
                         _ => None,
                     });
                     f.scope.slots.insert(slot, new.collect::<Vec<_>>());
@@ -649,6 +649,52 @@ impl Game {
                 let events = self.begin_lasting(on, does, until, s);
                 self.go_on(f, events);
             }
+            Effect::BecomeCopy { what, of, except, until } => {
+                let this = self.running_ability(&f);
+                let of = self.ref_objects(of, s).first().copied();
+                let mut events = vec![];
+                for id in of.map(|_| self.ref_objects(what, s)).unwrap_or_default() {
+                    let copy =
+                        self.copy_of(of.expect("just asked"), except, s, (Some(id), this.as_ref()));
+                    for mut e in self.begin_lasting(vec![id], &[], until, s) {
+                        if let Event::Lasting(e) = &mut e {
+                            e.becomes = Some(Arc::new(copy.clone()));
+                        }
+                        events.push(e);
+                    }
+                }
+                self.go_on(f, events);
+            }
+            // [CR 701.12a, 701.12b]
+            Effect::ExchangeControl { what, slot } => {
+                let what = self.ref_objects(what, s);
+                let there = |o: &ObjId| self.present(*o).and_then(|o| o.controller);
+                let mut events = vec![];
+                if let [a, b] = what[..]
+                    && let (Some(p), Some(q)) = (there(&a), there(&b))
+                    && p != q
+                {
+                    for (obj, to) in [(a, q), (b, p)] {
+                        let mut s = s.clone();
+                        s.slots.insert("to".into(), vec![to.into()]);
+                        let does = [Modify::Control(Ref::Slot("to".into()))];
+                        events.extend(self.begin_lasting(vec![obj], &does, &Until::Forever, &s));
+                    }
+                }
+                if let Some(slot) = slot {
+                    let done = if events.is_empty() { vec![] } else { what };
+                    let done = done.into_iter().map(Entity::Object).collect();
+                    f.scope.slots.insert(slot.clone(), done);
+                }
+                self.go_on(f, events);
+            }
+            Effect::CopyCard { what, slot } => {
+                let cards = self.ref_objects(what, s).into_iter();
+                let one = |card| Event::CopyCard { card, by: you, became: None };
+                let events = cards.map(one).collect();
+                f.doing = Doing::Store(Some(slot.clone()));
+                self.go_on(f, events);
+            }
             // [CR 701.17a, 701.17b]
             Effect::Mill { who, count } => {
                 let n = self.count(count, s);
@@ -803,26 +849,29 @@ impl Game {
             // [CR 111.1, 111.2, 111.3]
             Effect::Create { who, count, token, tapped, combat, slot } => {
                 let joins = self.joins(combat.as_ref(), s);
-                let named;
-                let def = match token {
-                    Token::New(def) => &**def,
-                    Token::Named(t) => {
-                        named = t.def();
-                        &named
+                let new = |def: &TokenDef| vec![Arc::new(def.chars(|v| self.value(v, s, None)))];
+                let tokens = match token {
+                    Token::New(def) => new(def),
+                    Token::Named(t) => new(&t.def()),
+                    // Also of something that has left. [CR 608.2h, 707.2]
+                    Token::CopyOf { of, except } => {
+                        let of = self.refs(of, s).into_iter().filter_map(Entity::object);
+                        of.map(|o| Arc::new(self.copy_of(o, except, s, (None, None)))).collect()
                     }
                 };
-                let token = Arc::new(def.chars(|v| self.value(v, s, None)));
                 let mut events = vec![];
                 for by in self.in_turn_order(self.ref_players(who, s)) {
                     let n = self.value(count, s, Some(by.into())).max(0) as usize;
-                    let one = Event::CreateToken {
-                        token: token.clone(),
-                        by,
-                        tapped: *tapped,
-                        joins,
-                        became: None,
-                    };
-                    events.extend(std::iter::repeat_n(one, n));
+                    for token in &tokens {
+                        let one = Event::CreateToken {
+                            token: token.clone(),
+                            by,
+                            tapped: *tapped,
+                            joins,
+                            became: None,
+                        };
+                        events.extend(std::iter::repeat_n(one, n));
+                    }
                 }
                 if events.is_empty() {
                     if let Some(slot) = slot {
@@ -930,7 +979,7 @@ impl Game {
                 self.frames.push(Frame::Run(f));
             }
             // [CR 707.10, 707.10b, 707.10c]
-            Effect::Copy { what, count, new_targets } => {
+            Effect::Copy { what, count, new_targets, each, except } => {
                 let (mut left, mut done) = match std::mem::replace(&mut f.doing, Doing::Nothing) {
                     Doing::Retarget { left, done } => (left, done),
                     _ => {
@@ -939,13 +988,43 @@ impl Game {
                             let announced = o.announced.as_deref()?.clone();
                             let kind = match &o.kind {
                                 ObjKind::Ability(a) => ObjKind::Ability(a.clone()),
-                                _ => ObjKind::Copy(self.chars_arc(o.id)),
+                                _ => {
+                                    let copy = self.copy_of(o.id, except, &f.scope, (None, None));
+                                    ObjKind::Copy(Arc::new(copy))
+                                }
                             };
                             let scope = Scope { you, ..self.stack_scope(o.id, &announced) };
                             let change = Change::New;
                             Some((Some(kind), Retarget::new(o.id, None, scope, change, announced)))
                         };
                         let all = self.refs(what, &f.scope).into_iter();
+                        if let Some(each) = each {
+                            let copies: Vec<_> = all.filter_map(copy).collect();
+                            let of = self.refs(each, &f.scope);
+                            let able = |e: &Entity| copies.iter().any(|(_, r)| self.aimed(r, *e));
+                            let mut of: Vec<_> = of.into_iter().filter(able).collect();
+                            if of.len() > 1 {
+                                let Some(v) = self.take_entities() else {
+                                    let n = of.len();
+                                    let kind =
+                                        Kind::Select { from: of, min: n, max: n, ordered: true };
+                                    self.frames.push(again(f, Doing::Nothing));
+                                    return self.ask(you, Reason::CopyOrder, kind);
+                                };
+                                of = v;
+                            }
+                            let mut left = vec![];
+                            for e in of {
+                                for (kind, r) in copies.iter().filter(|(_, r)| self.aimed(r, e)) {
+                                    let mut r = r.clone();
+                                    let lists =
+                                        r.announced.parts.iter_mut().flat_map(|p| &mut p.targets);
+                                    lists.filter(|v| !v.is_empty()).for_each(|v| *v = vec![e]);
+                                    left.push((kind.clone(), r));
+                                }
+                            }
+                            return self.put_copies(f, left);
+                        }
                         let n = self.count(count, &f.scope);
                         (all.flat_map(|e| vec![e; n]).filter_map(copy).collect(), vec![])
                     }
@@ -1112,6 +1191,7 @@ impl Game {
             // [CR 603.7a, 603.7c, 603.7d, 603.7e, 107.3n]
             Effect::Delayed { ability, this_turn, next } => {
                 let d = Delayed {
+                    given: s.given,
                     source: s.source,
                     controller: you,
                     ability: ability.clone(),
@@ -1125,7 +1205,7 @@ impl Game {
             // [CR 607.1]
             Effect::Link(slot) => {
                 let what = s.slots.get(slot).cloned().unwrap_or_default();
-                let e = Event::Link { obj: s.source, slot: slot.clone(), what };
+                let e = Event::Link { obj: s.source, given: s.given, slot: slot.clone(), what };
                 self.go_on(f, vec![e]);
             }
             // [CR 104.2b, 104.3e]
@@ -1196,6 +1276,13 @@ impl Game {
             Some(Doing::Choosing { chosen, .. }) => chosen,
             Some(Doing::Searching(now)) => &now.found,
             _ => &[],
+        }
+    }
+
+    fn running_ability(&self, f: &Run) -> Option<Ability> {
+        match &self.obj(f.obj?).kind {
+            ObjKind::Ability(a) => a.whole.clone(),
+            _ => None,
         }
     }
 
@@ -1491,6 +1578,37 @@ impl Game {
             }
             r.at.1 += 1;
         }
+    }
+
+    /// Whether this could be the only target of a copy, for each time it says "target".
+    /// [CR 707.10d, 707.10e]
+    fn aimed(&self, r: &Retarget, at: Entity) -> bool {
+        let lists = r.announced.parts.iter().flat_map(|p| &p.targets).filter(|v| !v.is_empty());
+        lists.clone().next().is_some()
+            && lists.clone().all(|v| v.len() == 1)
+            && r.announced.parts.iter().all(|part| {
+                let new: Vec<Vec<Entity>> =
+                    part.targets.iter().map(|v| v.iter().map(|_| at).collect()).collect();
+                (0..new.len()).filter(|t| !new[*t].is_empty()).all(|t| {
+                    let before = r.scope_with(new[..t].to_vec());
+                    self.legal_targets(&part.body.targets[t], &before, None).contains(&at)
+                })
+            })
+    }
+    /// Put copies on the stack whose targets are settled. [CR 707.10]
+    fn put_copies(&mut self, f: Box<Run>, copies: Vec<(Option<ObjKind>, Retarget)>) {
+        let you = f.scope.you;
+        let put = |(kind, mut r): (Option<ObjKind>, Retarget)| {
+            r.announced.spent.clear(); // Mana isn't an object. [CR 707.10]
+            Event::PutOnStack {
+                kind: kind.expect("a copy"),
+                controller: you,
+                announced: Arc::new(r.announced),
+                became: None,
+            }
+        };
+        let events = copies.into_iter().map(put).collect();
+        self.go_on(f, events);
     }
 
     /// Change a single target. False if a question has been asked. [CR 115.7b]

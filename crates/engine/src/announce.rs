@@ -282,7 +282,8 @@ impl Game {
         let mut out = vec![];
         for obj in self.usable_by(p) {
             for (i, a) in self.chars(obj).activated() {
-                let mut scope = Scope::new(obj, p).paying(Paying::activating(a));
+                let which = self.chars(obj).ability_id(i);
+                let mut scope = Scope::new(obj, p).given(which).paying(Paying::activating(a));
                 if let Some(x) = &a.x {
                     scope.x = self.count(x, &scope) as i32;
                 }
@@ -401,14 +402,15 @@ impl Game {
     /// The scope for choices about an object on the stack.
     pub(crate) fn stack_scope(&self, obj: ObjId, a: &Announced) -> Scope {
         let o = self.obj(obj);
-        let source = match &o.kind {
-            ObjKind::Ability(x) => x.source,
-            _ => obj,
+        let (source, given) = match &o.kind {
+            ObjKind::Ability(x) => (x.source, x.given),
+            _ => (obj, 0),
         };
         let scope = Scope {
             x: a.x.unwrap_or(0),
             cause: a.cause.clone().unwrap_or_default(),
             slots: a.slots.clone(),
+            given,
             ..Scope::new(source, o.controller.unwrap_or(o.owner))
         };
         // It can change while the ability is on the stack. [CR 107.3c]
@@ -786,6 +788,7 @@ impl Game {
                     let a = StackAbility {
                         triggered: false,
                         x: ability.x.clone(),
+                        whole: Some(Ability::Activated(ability.clone())),
                         ..StackAbility::new(*source, ability.body.clone(), None, Some(*which))
                     };
                     on_stack(a, None)
@@ -1474,8 +1477,9 @@ impl Game {
 
     // [CR 605.3b, 405.6c]
     pub(crate) fn step_mana_ability(&mut self, mut f: ManaAbility) {
-        let scope =
-            Scope::new(f.obj, f.player).paying(Paying::Activate { mana: true, loyalty: false });
+        let scope = Scope::new(f.obj, f.player)
+            .given(f.which)
+            .paying(Paying::Activate { mana: true, loyalty: false });
         // The ability exists independently of its source. [CR 113.7a]
         let a = f.ability.clone();
         if !f.paying {

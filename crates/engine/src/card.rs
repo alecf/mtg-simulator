@@ -275,6 +275,19 @@ fn itself() -> Vec<Filter> {
 /// One thing that a continuous effect does. Each kind has its place in the layers, so an
 /// effect that does several things is a list of these. In the numbers, `Slot("it")` is the
 /// object being changed. [CR 613.1, 613.6]
+/// What comes after "except" when something is copied. It becomes part of what copies of
+/// the copy will have. [CR 707.9]
+#[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+pub enum Except {
+    /// "It's 7/7", "it's an artifact in addition to its other types", "it has haste".
+    /// [CR 707.9a, 707.9b]
+    Is(Vec<Modify>),
+    /// "It has this ability": the one that is resolving. [CR 707.9a]
+    ThisAbility,
+    /// "It doesn't copy that creature's color", but keeps its own. [CR 707.9c]
+    KeepsColor,
+}
+
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
 pub enum Modify {
     /// This player controls it. [CR 613.1b]
@@ -692,6 +705,9 @@ pub struct Target {
 
 fn library() -> Vec<Zone> {
     vec![Zone::Library]
+}
+fn forever() -> Until {
+    Until::Forever
 }
 fn value_one() -> Value {
     Value::N(1)
@@ -1179,6 +1195,30 @@ pub enum Effect {
         #[serde(default)]
         until: Until,
     },
+    /// "[what] becomes a copy of [of]", except for some things. What is copied is settled
+    /// now. [CR 707.2, 707.2a, 707.2b, 707.4]
+    BecomeCopy {
+        #[serde(default = "this")]
+        what: Ref,
+        of: Ref,
+        #[serde(default)]
+        except: Vec<Except>,
+        #[serde(default = "forever")]
+        until: Until,
+    },
+    /// "Exchange control of" two permanents or spells: all of it, or nothing. Those
+    /// exchanged are in `slot`. [CR 701.12a, 701.12b]
+    ExchangeControl {
+        what: Ref,
+        #[serde(default)]
+        slot: Option<Slot>,
+    },
+    /// "Copy [cards]", to cast the copies while this resolves. They are where the cards
+    /// are, and in `slot`. [CR 707.12]
+    CopyCard {
+        what: Ref,
+        slot: Slot,
+    },
     /// "Attach [what] to [to]". [CR 701.3a]
     Attach {
         #[serde(default = "this")]
@@ -1267,6 +1307,12 @@ pub enum Effect {
         count: Value,
         #[serde(default)]
         new_targets: bool,
+        /// "For each [of these] it could target", or "the copy targets [this]": each of
+        /// its targets is that one, or there is no such copy. [CR 707.10d, 707.10e]
+        #[serde(default)]
+        each: Option<Ref>,
+        #[serde(default)]
+        except: Vec<Except>,
     },
     /// "Change the target(s) of" or "choose new targets for". [CR 115.7]
     ChangeTargets {
@@ -1465,7 +1511,7 @@ fn you() -> Ref {
 /// A set of objects and players.
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Default, Serialize, Deserialize)]
 pub enum Ref {
-    /// The spell, or the source of the ability. [CR 113.7]
+    /// The spell, or the source of the ability. [CR 113.7, 707.11]
     This,
     #[default]
     You,

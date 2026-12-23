@@ -373,6 +373,7 @@ code = [
   "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [
+  "crates/cards/tests/rules/copies.rs::kiki_jiki",
   "crates/cards/tests/rules/details.rs::a_delayed_trigger_about_that_creature",
   "crates/cards/tests/rules/triggers.rs::a_delayed_trigger_finds_only_its_object",
   "crates/cards/tests/rules/x.rs::x_of_a_delayed_trigger",

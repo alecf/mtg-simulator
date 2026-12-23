@@ -2,7 +2,8 @@
 
 use crate::{
     card::{
-        Ability, Activated, Body, Cost, Effect, Filter, Palette, Pick, Ref, Spending, Under, Value,
+        Ability, Activated, Body, Cost, Effect, Except, Filter, Palette, Pick, Ref, Spending,
+        Under, Value,
     },
     state::Zone,
     types::{CardType, CardTypes, Color, ColorSet, CounterKind, ManaType, Subtype, Supertypes},
@@ -16,6 +17,12 @@ use std::sync::Arc;
 pub enum Token {
     /// "Create a Treasure token." [CR 111.10]
     Named(Predefined),
+    /// "A token that's a copy of" each of these. [CR 111.12, 707.2]
+    CopyOf {
+        of: Ref,
+        #[serde(default)]
+        except: Vec<Except>,
+    },
     /// The effect describes it. [CR 111.3]
     New(Arc<TokenDef>),
 }

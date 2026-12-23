@@ -88,6 +88,7 @@ code = [
   "crates/engine/src/frame.rs::state_based_actions",
 ]
 tests = [
+  "crates/cards/tests/rules/copies.rs::isochron_scepter",
   "crates/cards/tests/rules/spells.rs::copying_a_spell",
 ]
 
@@ -145,6 +146,7 @@ code = [
   "crates/engine/src/frame.rs::state_based_actions",
 ]
 tests = [
+  "crates/cards/tests/rules/copies.rs::double_major",
   "crates/cards/tests/rules/planeswalkers.rs::keeping_a_dying_legend",
   "crates/cards/tests/rules/planeswalkers.rs::two_legendary_permanents_with_one_name",
   "crates/cards/tests/rules/x.rs::a_legendary_token",

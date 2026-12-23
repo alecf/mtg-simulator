@@ -1,6 +1,7 @@
 //! Reading the game through the effect language: references, values, conditions,
 //! and filters. Nothing here changes anything.
 
+use crate::view::AbilityId;
 use crate::{
     card::{Activated, Condition, Effect, Filter, Keyword, Palette, Ref, Slot, Spending, Value},
     state::*,
@@ -19,6 +20,9 @@ pub struct Scope {
     pub source: ObjId,
     /// [CR 109.5, 109.4a]
     pub you: PlayerId,
+    /// The timestamp of the effect that gave its source the ability, or 0 if it is its
+    /// own. Abilities given by the same effect are linked. [CR 607.5, 707.7]
+    pub given: u64,
     pub x: i32,
     pub cause: Cause,
     pub slots: Slots,
@@ -79,6 +83,7 @@ impl Scope {
         Scope {
             source,
             you,
+            given: 0,
             x: 0,
             cause: Cause::default(),
             slots: Slots::new(),
@@ -94,6 +99,9 @@ impl Scope {
     }
     pub(crate) fn paying(self, paying: Paying) -> Self {
         Scope { paying, ..self }
+    }
+    pub(crate) fn given(self, by: AbilityId) -> Self {
+        Scope { given: by.at, ..self }
     }
     /// Whether a number depends on information about an illegal target, so that whatever
     /// needs it won't happen. [CR 608.2b]
@@ -221,7 +229,10 @@ impl Game {
             }
             Ref::TriggeringOther => s.cause.other.into_iter().collect(),
             // Each of them, if there are several. [CR 607.3]
-            Ref::Linked(name) => self.obj(s.source).linked.get(name).cloned().unwrap_or_default(),
+            Ref::Linked(name) => {
+                let linked = self.obj(s.source).linked.get(&s.given);
+                linked.and_then(|l| l.get(name)).cloned().unwrap_or_default()
+            }
             Ref::Defender => self.defender_of(s).map(Entity::Player).into_iter().collect(),
             Ref::TriggeringPlayer => s.cause.player.map(Entity::Player).into_iter().collect(),
             Ref::Slot(name) => s.slots.get(name).cloned().unwrap_or_default(),

@@ -14,6 +14,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/casting.rs::a_new_object_in_every_zone",
+  "crates/cards/tests/rules/copies.rs::switcheroo",
 ]
 
 ["110.2a"]
@@ -30,8 +31,13 @@ tests = [
 
 ["110.2b"]
 hash = "f4ebd6dd5292"
-status = "todo"
-note = "M4: control of a permanent spell."
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::move_object",
+]
+tests = [
+  "crates/cards/tests/rules/copies.rs::aethersnatch",
+]
 
 ["110.3"]
 hash = "c37aefc0e470"

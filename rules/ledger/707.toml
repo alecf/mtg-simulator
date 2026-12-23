@@ -2,11 +2,29 @@
 
 ["707.1"]
 hash = "5e04c337ab57"
-status = "todo"
+status = "definitional"
+note = "What a copy is; becoming one is 707.4 and 707.5, tokens 111.12, spells 707.10, cards 707.12."
+tests = [
+  "crates/cards/tests/rules/copies.rs::dimir_doppelganger",
+]
 
 ["707.2"]
 hash = "35d0a9e9a17f"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/layers.rs::copiable",
+  "crates/engine/src/resolve.rs::carry_out",
+  "crates/engine/src/state.rs::new",
+  "crates/engine/src/token.rs",
+]
+tests = [
+  "crates/cards/tests/rules/copies.rs::a_copy_of_a_sacrificed_creature",
+  "crates/cards/tests/rules/copies.rs::a_copy_of_an_animated_staff",
+  "crates/cards/tests/rules/copies.rs::cytoshape",
+  "crates/cards/tests/rules/copies.rs::heat_shimmer_and_second_harvest",
+  "crates/cards/tests/rules/copies.rs::mirrorweave",
+]
 examples = [
   { hash = "991ead18b62a", tests = [] },
   { hash = "b669c3cc7109", tests = [] },
@@ -14,11 +32,24 @@ examples = [
 
 ["707.2a"]
 hash = "f957d3301146"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+]
+tests = [
+  "crates/cards/tests/rules/copies.rs::unstable_shapeshifter",
+]
 
 ["707.2b"]
 hash = "4eaea60ac41b"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/layers.rs::layer",
+]
+tests = [
+  "crates/cards/tests/rules/copies.rs::mirage_mirror",
+]
 
 ["707.2c"]
 hash = "fbb7f41d899c"
@@ -27,6 +58,12 @@ status = "todo"
 ["707.3"]
 hash = "63f448f007dd"
 status = "todo"
+code = [
+  "crates/engine/src/layers.rs::copiable",
+]
+tests = [
+  "crates/cards/tests/rules/copies.rs::mirage_mirror",
+]
 examples = [
   { hash = "9f842ae291e3", tests = [] },
   { hash = "e8a144a2d368", tests = [] },
@@ -36,7 +73,13 @@ examples = [
 
 ["707.4"]
 hash = "99c976f8cdbc"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+]
+tests = [
+  "crates/cards/tests/rules/copies.rs::unstable_shapeshifter",
+]
 examples = [
   { hash = "b2a33a39cf4e", tests = [] },
 ]
@@ -58,7 +101,14 @@ examples = [
 
 ["707.7"]
 hash = "5f4eb90abe8f"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/eval.rs",
+]
+tests = [
+  "crates/cards/tests/rules/copies.rs::linked_abilities_of_a_copy",
+  "crates/cards/tests/rules/copies.rs::linked_abilities_of_a_new_copy",
+]
 
 ["707.8"]
 hash = "0ce909aa9ee0"
@@ -74,29 +124,70 @@ examples = [
 
 ["707.9"]
 hash = "f0e4aae4c532"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::itself",
+  "crates/engine/src/layers.rs::copy_of",
+]
+tests = [
+  "crates/cards/tests/rules/copies.rs::fork",
+]
 
 ["707.9a"]
 hash = "f1b27fbd3d11"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::itself",
+  "crates/engine/src/layers.rs::copy_of",
+  "crates/engine/src/state.rs::new",
+]
+tests = [
+  "crates/cards/tests/rules/copies.rs::dimir_doppelganger",
+  "crates/cards/tests/rules/copies.rs::heat_shimmer_and_second_harvest",
+  "crates/cards/tests/rules/copies.rs::unstable_shapeshifter",
+]
 examples = [
   { hash = "77fe0e6b95da", tests = [] },
 ]
 
 ["707.9b"]
 hash = "3cf9248402b2"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::itself",
+  "crates/engine/src/layers.rs::copy_of",
+]
+tests = [
+  "crates/cards/tests/rules/copies.rs::double_major",
+  "crates/cards/tests/rules/copies.rs::fork",
+  "crates/cards/tests/rules/copies.rs::soul_separator",
+]
 examples = [
   { hash = "9b5c5da30335", tests = [] },
 ]
 
 ["707.9c"]
 hash = "8a17a1fe853e"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::itself",
+  "crates/engine/src/layers.rs::copy_of",
+]
+tests = [
+  "crates/cards/tests/rules/copies.rs::keeping_its_color",
+]
 
 ["707.9d"]
 hash = "84d7d781a7b2"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/layers.rs::copy_of",
+  "crates/engine/src/layers.rs::undefine",
+]
+tests = [
+  "crates/cards/tests/rules/copies.rs::keeping_its_color",
+  "crates/cards/tests/rules/copies.rs::soul_separator",
+]
 examples = [
   { hash = "ae98bf394153", tests = [] },
   { hash = "e2037d991d00", tests = [] },
@@ -127,10 +218,12 @@ code = [
   "crates/engine/src/card.rs::any",
   "crates/engine/src/event.rs",
   "crates/engine/src/resolve.rs::carry_out",
+  "crates/engine/src/resolve.rs::put_copies",
   "crates/engine/src/state.rs::new",
 ]
 tests = [
   "crates/cards/tests/rules/abilities.rs::copying_an_ability",
+  "crates/cards/tests/rules/copies.rs::fork",
   "crates/cards/tests/rules/details.rs::copying_an_opponents_ability",
   "crates/cards/tests/rules/spells.rs::a_copy_had_no_mana_spent_on_it",
   "crates/cards/tests/rules/spells.rs::a_copy_keeps_the_division",
@@ -147,8 +240,12 @@ examples = [
 
 ["707.10a"]
 hash = "434714a811e3"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::state_based_actions",
+]
 tests = [
+  "crates/cards/tests/rules/copies.rs::isochron_scepter",
   "crates/cards/tests/rules/spells.rs::copying_a_spell",
 ]
 
@@ -171,17 +268,33 @@ code = [
   "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [
+  "crates/cards/tests/rules/copies.rs::fork",
   "crates/cards/tests/rules/permissions.rs::a_spell_that_targets_only_this",
   "crates/cards/tests/rules/spells.rs::copying_a_spell",
 ]
 
 ["707.10d"]
 hash = "17440962d96a"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/decision.rs",
+  "crates/engine/src/resolve.rs::aimed",
+]
+tests = [
+  "crates/cards/tests/rules/copies.rs::zada",
+]
 
 ["707.10e"]
 hash = "55165052c2c9"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/resolve.rs::aimed",
+]
+tests = [
+  "crates/cards/tests/rules/copies.rs::frontline_heroism",
+]
 examples = [
   { hash = "5ccd540a2392", tests = [] },
 ]
@@ -193,6 +306,7 @@ code = [
   "crates/engine/src/event.rs::move_object",
 ]
 tests = [
+  "crates/cards/tests/rules/copies.rs::double_major",
   "crates/cards/tests/rules/tokens.rs::a_copy_of_a_permanent_spell",
 ]
 
@@ -202,14 +316,28 @@ status = "todo"
 
 ["707.11"]
 hash = "7325de4b5c01"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::you",
+]
+tests = [
+  "crates/cards/tests/rules/copies.rs::a_shapeshifter_as_olivia",
+]
 examples = [
   { hash = "f34b96a46590", tests = [] },
 ]
 
 ["707.12"]
 hash = "3003838998b4"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/event.rs",
+  "crates/engine/src/event.rs::apply",
+]
+tests = [
+  "crates/cards/tests/rules/copies.rs::isochron_scepter",
+]
 
 ["707.12a"]
 hash = "ff970ec43916"

@@ -826,7 +826,7 @@ impl Game {
                 }
             }
         }
-        // [CR 111.7, 704.5d, 704.5e]
+        // [CR 111.7, 704.5d, 704.5e, 707.10a]
         let elsewhere = self.players.iter().flat_map(|p| [&p.library, &p.hand, &p.graveyard]);
         for &obj in elsewhere.chain([&self.exile]).flatten() {
             if matches!(self.obj(obj).kind, ObjKind::Copy(_) | ObjKind::Token(_)) {

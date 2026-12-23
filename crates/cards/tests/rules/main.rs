@@ -8,6 +8,7 @@ mod casting;
 mod combat;
 mod combat_corners;
 mod conditional_combat;
+mod copies;
 mod corners;
 mod costs;
 mod counters;

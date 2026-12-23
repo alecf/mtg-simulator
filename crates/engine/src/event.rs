@@ -152,6 +152,12 @@ pub enum Event {
         joins: Option<Joins>,
         became: Option<ObjId>,
     },
+    /// A copy of a card, where the card is. [CR 707.12]
+    CopyCard {
+        card: ObjId,
+        by: PlayerId,
+        became: Option<ObjId>,
+    },
     /// [CR 114.1]
     CreateEmblem {
         emblem: Arc<Chars>,
@@ -177,9 +183,11 @@ pub enum Event {
         /// What becomes a target of it by this. [CR 601.2c, 115.7]
         targets: Vec<Entity>,
     },
-    /// Put things aside for the linked abilities of an object. [CR 607.1]
+    /// Put things aside for the linked abilities of an object, those that the same effect
+    /// gave it. [CR 607.1, 607.5]
     Link {
         obj: ObjId,
+        given: u64,
         slot: Slot,
         what: Vec<Entity>,
     },
@@ -740,7 +748,15 @@ impl Game {
                     *became = Some(id);
                 }
             }
-            // [CR 114.2]
+            // [CR 112.1b, 112.2a, 707.12]
+            Event::CopyCard { card, by, became } => {
+                let (id, zone) = (self.new_id(), self.obj(*card).zone);
+                let kind = ObjKind::Copy(Arc::new(self.copiable(*card)));
+                let known_by = PlayerSet::ALL;
+                self.objects.insert(Object { known_by, ..Object::new(id, kind, zone, *by, now) });
+                self.zone_mut(zone, *by).push(id);
+                *became = Some(id);
+            }
             // [CR 109.4c, 114.2]
             Event::CreateEmblem { emblem, player } => {
                 let id = self.new_id();
@@ -776,9 +792,10 @@ impl Game {
             Event::Used { obj, ability } => {
                 self.count_use(*obj, *ability);
             }
-            Event::Link { obj, slot, what } => {
+            Event::Link { obj, given, slot, what } => {
                 let o = self.objects.get_mut(*obj);
-                o.linked.entry(slot.clone()).or_default().extend(what.iter().copied());
+                let linked = o.linked.entry(*given).or_default();
+                linked.entry(slot.clone()).or_default().extend(what.iter().copied());
             }
             // [CR 104.1, 104.2b]
             Event::WinGame { player } => {
@@ -941,7 +958,8 @@ impl Game {
         self.next_obj = self.next_obj.max(new.0);
         self.zone_mut(from, owner).retain(|x| *x != id);
         self.objects.get_mut(id).departed = Some(Departed { chars, became: Some(new) });
-        // What changed a permanent spell still applies to the permanent. [CR 400.7a]
+        // What changed a permanent spell still applies to the permanent.
+        // [CR 110.2b, 112.4, 400.7a]
         if (from, to) == (Zone::Stack, Zone::Battlefield) {
             let on = self.lasting.iter_mut().flat_map(|e| &mut e.on);
             on.filter(|o| **o == id).for_each(|o| *o = new);

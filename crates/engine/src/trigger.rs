@@ -64,7 +64,7 @@ impl Game {
                 }
                 // [CR 603.3a, 109.4b, 113.8]
                 let controller = o.controller.unwrap_or(o.owner);
-                let scope = Scope::new(source, controller);
+                let scope = Scope::new(source, controller).given(which(index));
                 let causes = self.all_causes(a, &when, events, &scope);
                 // [CR 107.3m]
                 let to_field = |w| matches!(w, &&When::Moves { to: Some(Zone::Battlefield), .. });
@@ -84,11 +84,16 @@ impl Game {
         let mut i = 0;
         while i < self.delayed.len() {
             let d = &self.delayed[i];
-            let scope = Scope { slots: d.slots.clone(), ..Scope::new(d.source, d.controller) };
+            let scope = Scope {
+                slots: d.slots.clone(),
+                given: d.given,
+                ..Scope::new(d.source, d.controller)
+            };
             let when: Vec<_> = d.ability.when.parts().iter().collect();
             let mut causes = self.all_causes(&d.ability, &when, events, &scope);
             let pending = |cause, or| {
                 let ability = StackAbility::triggered(d.source, &d.ability, None);
+                let ability = StackAbility { given: d.given, ..ability };
                 Pending {
                     or,
                     slots: d.slots.clone(),
@@ -171,6 +176,7 @@ impl Game {
                     cause: p.cause,
                     slots: p.slots,
                     x: p.x.unwrap_or(0),
+                    given: p.ability.given,
                     ..Scope::new(p.ability.source, p.controller)
                 };
                 let run = Run::unstacked(scope, p.ability.body);
@@ -517,7 +523,7 @@ impl Game {
                 if o.works_in(a.zone)
                     && !on_stack
                     && !self.triggered.iter().any(|p| same(&p.ability))
-                    && self.holds(condition, &Scope::new(source, controller))
+                    && self.holds(condition, &Scope::new(source, controller).given(which(index)))
                 {
                     let ability = StackAbility::triggered(source, a, Some(which(index)));
                     let id = self.new_id();
@@ -536,7 +542,7 @@ impl Game {
         };
         self.triggered.iter().for_each(|p| slots(&p.slots));
         self.delayed.iter().for_each(|d| slots(&d.slots));
-        self.objects.iter().for_each(|o| slots(&o.linked));
+        self.objects.iter().flat_map(|o| o.linked.values()).for_each(&mut slots);
         for o in self.objects.iter() {
             o.announced.iter().for_each(|a| slots(&a.slots));
         }

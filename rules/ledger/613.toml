@@ -12,6 +12,9 @@ code = [
 ["613.1a"]
 hash = "558db915f6ae"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/copies.rs::a_mirror_under_a_blood_moon",
+]
 
 ["613.1b"]
 hash = "1cacfecd3e13"
@@ -74,14 +77,26 @@ note = "The heading for the sublayers, see 613.4."
 
 ["613.2"]
 hash = "a1956d3e91c0"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/layers.rs",
+  "crates/engine/src/layers.rs::apply_first_layer",
+]
+tests = [
+  "crates/cards/tests/rules/copies.rs::a_mirror_under_a_blood_moon",
+  "crates/cards/tests/rules/copies.rs::unstable_shapeshifter",
 ]
 
 ["613.2a"]
 hash = "ac8f5ef9749e"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/layers.rs::apply_first_layer",
+  "crates/engine/src/layers.rs::layer",
+]
+tests = [
+  "crates/cards/tests/rules/copies.rs::unstable_shapeshifter",
+]
 
 ["613.2b"]
 hash = "2045d5da8a7a"
@@ -89,7 +104,15 @@ status = "todo"
 
 ["613.2c"]
 hash = "66404ba8231f"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/layers.rs::copiable",
+  "crates/engine/src/state.rs::base_chars",
+  "crates/engine/src/state.rs::new",
+]
+tests = [
+  "crates/cards/tests/rules/copies.rs::a_copy_of_an_animated_staff",
+]
 
 ["613.3"]
 hash = "14d50fcd8aa9"
@@ -223,6 +246,7 @@ code = [
   "crates/engine/src/layers.rs::active",
   "crates/engine/src/layers.rs::all",
   "crates/engine/src/view.rs",
+  "crates/engine/src/view.rs::tap_for",
 ]
 tests = [
   "crates/cards/tests/rules/layers.rs::humility_and_opalescence",

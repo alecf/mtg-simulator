@@ -26,6 +26,8 @@ pub enum Reason {
     SpendMana,
     Attackers,
     Blockers,
+    /// The order in which copies with different targets go on the stack. [CR 707.10d]
+    CopyOrder,
     /// Divide combat damage among blockers. [CR 510.1c]
     CombatDamage,
     /// What something that an effect has attack or block attacks or blocks.

@@ -83,6 +83,9 @@ status = "todo"
 ["201.5"]
 hash = "29f940604484"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/copies.rs::a_shapeshifter_as_olivia",
+]
 
 ["201.5a"]
 hash = "cb88043f9c40"

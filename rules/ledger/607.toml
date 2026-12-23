@@ -158,8 +158,15 @@ examples = [
 
 ["607.5"]
 hash = "f5488483cf65"
-status = "todo"
-note = "M4: pairs of linked abilities acquired."
+status = "implemented"
+code = [
+  "crates/engine/src/eval.rs",
+  "crates/engine/src/event.rs",
+]
+tests = [
+  "crates/cards/tests/rules/copies.rs::linked_abilities_of_a_copy",
+  "crates/cards/tests/rules/copies.rs::linked_abilities_of_a_new_copy",
+]
 examples = [
   { hash = "dcf5e5d32835", tests = [] },
 ]
