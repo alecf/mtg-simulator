@@ -25,7 +25,7 @@
     (603.2d); targets an opponent chooses (601.7); "activate only as an instant".
   - Casting while searching (608.2g), several spells during one resolution, cards
     castable from other zones (113.6f).
-  - 330 fixture cards; compare with Oracle text by `cards/check_oracle.py`.
+  - 355 fixture cards; compare with Oracle text by `cards/check_oracle.py`.
 
 - M3 so far:
   - Declaring attackers and blockers with the maximum of requirements
@@ -34,7 +34,7 @@
 
 ## Next step
 M3, in this order (CR 506-511, and `grep '"M3:' rules/ledger/*.toml`):
-1. extra phases and steps, timing "before blockers are declared" (506.8), entering
+1. (done) extra phases, steps, and turns; timing around combat (506.8); entering
    attacking or blocking, removal from combat, all triggers of 508.3 and 509.3;
 2. excess damage (120.10), battles (310, without the Siege trigger), loyalty costs
    with an additional cost (606.5), Circling Vultures (116.2e);

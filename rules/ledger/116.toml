@@ -47,7 +47,7 @@ code = [
   "crates/engine/src/frame.rs::step_priority",
   "crates/engine/src/limits.rs::cants_for",
   "crates/engine/src/limits.rs::ignorable",
-  "crates/engine/src/state.rs::is_main",
+  "crates/engine/src/state.rs::plan",
 ]
 tests = [
   "crates/cards/tests/rules/permissions.rs::ignoring_ends_with_the_turn",

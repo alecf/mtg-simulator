@@ -162,7 +162,7 @@ hash = "1d3766ff3fda"
 status = "implemented"
 code = [
   "crates/engine/src/event.rs::check_game_over",
-  "crates/engine/src/state.rs::is_main",
+  "crates/engine/src/state.rs::plan",
 ]
 tests = [
   "crates/cards/tests/rules/ending.rs::losing_together_is_a_draw",
@@ -175,7 +175,7 @@ status = "implemented"
 code = [
   "crates/engine/src/event.rs",
   "crates/engine/src/repeat.rs::check_for_loop",
-  "crates/engine/src/state.rs::is_main",
+  "crates/engine/src/state.rs::plan",
 ]
 tests = [
   "crates/cards/tests/rules/corners.rs::a_loop_with_forced_choices",

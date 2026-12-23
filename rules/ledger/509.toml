@@ -101,87 +101,200 @@ tests = [
 hash = "4fa1dd1e2ee4"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::any",
   "crates/engine/src/combat.rs::step_block",
+  "crates/engine/src/event.rs",
+  "crates/engine/src/state.rs::plan",
 ]
 tests = [
   "crates/cards/tests/rules/combat.rs::blocked_creatures_fight",
   "crates/cards/tests/rules/declaring.rs::paying_to_block",
+  "crates/cards/tests/rules/entering_combat.rs::joining_combat",
+  "crates/cards/tests/rules/entering_combat.rs::removed_from_combat",
 ]
 
 ["509.1h"]
 hash = "84b7ad119915"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/card.rs::holds",
   "crates/engine/src/combat.rs::step_block",
-  "crates/engine/src/state.rs::is_main",
+  "crates/engine/src/event.rs",
+  "crates/engine/src/resolve.rs::carry_out",
+  "crates/engine/src/state.rs::plan",
 ]
 tests = [
   "crates/cards/tests/rules/combat.rs::blocked_creatures_fight",
   "crates/cards/tests/rules/damage.rs::the_blocker_is_gone",
   "crates/cards/tests/rules/declaring.rs::too_late_to_stop_them",
+  "crates/cards/tests/rules/entering_combat.rs::curtain_of_light",
+  "crates/cards/tests/rules/entering_combat.rs::removed_from_combat",
 ]
 
 ["509.1i"]
 hash = "384d458e1f3e"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/combat.rs::step_block",
+  "crates/engine/src/trigger.rs::causes",
+]
+tests = [
+  "crates/cards/tests/rules/entering_combat.rs::whenever_a_creature_blocks",
 ]
 
 ["509.2"]
 hash = "dfb29e9864cd"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/frame.rs::step_step",
+]
+tests = [
+  "crates/cards/tests/rules/entering_combat.rs::who_gets_priority_when",
 ]
 
 ["509.2a"]
 hash = "0884d94e20b5"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::step_step",
+]
+tests = [
+  "crates/cards/tests/rules/entering_combat.rs::whenever_a_creature_blocks",
+]
 
 ["509.3"]
 hash = "d24ffcdb400d"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/trigger.rs::causes",
+]
+tests = [
+  "crates/cards/tests/rules/entering_combat.rs::whenever_a_creature_blocks",
+]
 
 ["509.3a"]
 hash = "305fa722e100"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/trigger.rs::causes",
+]
+tests = [
+  "crates/cards/tests/rules/entering_combat.rs::aetherplasm",
+  "crates/cards/tests/rules/entering_combat.rs::cards_that_trigger_on_blocks",
+  "crates/cards/tests/rules/entering_combat.rs::joining_combat",
+  "crates/cards/tests/rules/entering_combat.rs::whenever_a_creature_blocks",
+]
 
 ["509.3b"]
 hash = "e0975e181aee"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/trigger.rs::causes",
+]
+tests = [
+  "crates/cards/tests/rules/entering_combat.rs::aetherplasm",
+  "crates/cards/tests/rules/entering_combat.rs::cards_that_trigger_on_blocks",
+  "crates/cards/tests/rules/entering_combat.rs::joining_combat",
+  "crates/cards/tests/rules/entering_combat.rs::whenever_a_creature_blocks",
+]
 
 ["509.3c"]
 hash = "34933c196ef4"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/trigger.rs::causes",
+]
+tests = [
+  "crates/cards/tests/rules/entering_combat.rs::cards_that_trigger_on_blocks",
+  "crates/cards/tests/rules/entering_combat.rs::curtain_of_light",
+  "crates/cards/tests/rules/entering_combat.rs::flash_foliage",
+]
 
 ["509.3d"]
 hash = "f8ce3e084823"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/trigger.rs::causes",
+]
+tests = [
+  "crates/cards/tests/rules/entering_combat.rs::cards_that_trigger_on_blocks",
+  "crates/cards/tests/rules/entering_combat.rs::curtain_of_light",
+  "crates/cards/tests/rules/entering_combat.rs::flash_foliage",
+]
 
 ["509.3e"]
 hash = "4d9e10beb726"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/trigger.rs::causes",
+  "crates/engine/src/trigger.rs::reaches",
+]
+tests = [
+  "crates/cards/tests/rules/entering_combat.rs::reaching_a_number_of_blockers_later",
+]
 
 ["509.3f"]
 hash = "7f61eea99f62"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/trigger.rs::causes",
+]
+tests = [
+  "crates/cards/tests/rules/entering_combat.rs::as_blockers_are_declared",
+]
 examples = [
-  { hash = "094c39330328", tests = [] },
+  { hash = "094c39330328", tests = ["crates/cards/tests/rules/entering_combat.rs::as_blockers_are_declared"] },
 ]
 
 ["509.3g"]
 hash = "4a7d67b9f382"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/trigger.rs::causes",
+]
+tests = [
+  "crates/cards/tests/rules/entering_combat.rs::a_token_that_isnt_blocked",
+  "crates/cards/tests/rules/entering_combat.rs::cards_that_trigger_on_blocks",
+]
 
 ["509.4"]
 hash = "1a17bf467366"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::expands",
+  "crates/engine/src/combat.rs::join_combat",
+  "crates/engine/src/combat.rs::settle_join",
+  "crates/engine/src/trigger.rs::causes",
+]
+tests = [
+  "crates/cards/tests/rules/entering_combat.rs::aetherplasm",
+  "crates/cards/tests/rules/entering_combat.rs::flash_foliage",
+]
 
 ["509.4a"]
 hash = "1ee989778418"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/combat.rs::join_combat",
+  "crates/engine/src/resolve.rs::joins",
+]
+tests = [
+  "crates/cards/tests/rules/entering_combat.rs::blocking_something_that_isnt_attacking",
+]
 
 ["509.4b"]
 hash = "62a9f970cde4"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/combat.rs::join_combat",
+]
+tests = [
+  "crates/cards/tests/rules/entering_combat.rs::flash_foliage",
+]

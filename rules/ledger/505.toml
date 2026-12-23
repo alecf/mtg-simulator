@@ -2,14 +2,23 @@
 
 ["505.1"]
 hash = "864fec42ed4b"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::step_turn",
+]
 tests = [
   "crates/cards/tests/rules/turns.rs::one_land_per_turn",
 ]
 
 ["505.1a"]
 hash = "fb6947183d36"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::expands",
+]
+tests = [
+  "crates/cards/tests/rules/entering_combat.rs::another_combat_and_main_phase",
+]
 
 ["505.1b"]
 hash = "f83b24f10886"
@@ -17,7 +26,13 @@ status = "todo"
 
 ["505.2"]
 hash = "48c21cac5fd3"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::step_turn",
+]
+tests = [
+  "crates/cards/tests/rules/entering_combat.rs::who_gets_priority_when",
+]
 
 ["505.3"]
 hash = "99f8e8dda13b"
@@ -33,18 +48,30 @@ status = "todo"
 
 ["505.6"]
 hash = "9f1762f6da5f"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::step_step",
+]
+tests = [
+  "crates/cards/tests/rules/entering_combat.rs::who_gets_priority_when",
+]
 
 ["505.6a"]
 hash = "3582611dc4d4"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::is_sorcery_time",
+]
 tests = [
   "crates/cards/tests/rules/casting.rs::creatures_and_lands_need_an_empty_stack_in_your_main_phase",
 ]
 
 ["505.6b"]
 hash = "cd61a43fd740"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::is_sorcery_time",
+]
 tests = [
   "crates/cards/tests/rules/turns.rs::one_land_per_turn",
 ]

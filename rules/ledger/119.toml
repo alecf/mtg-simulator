@@ -4,7 +4,7 @@
 hash = "d174fa031c3e"
 status = "implemented"
 code = [
-  "crates/engine/src/state.rs::is_main",
+  "crates/engine/src/state.rs::plan",
   "crates/engine/src/state.rs::retain",
 ]
 tests = [

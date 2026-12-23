@@ -488,6 +488,37 @@ impl Keyword {
     }
 }
 
+/// Phases and steps that effects add to a turn.
+#[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+pub enum Extra {
+    /// A combat phase.
+    Combat,
+    /// A main phase, which is a postcombat one. [CR 505.1a]
+    Main,
+    /// A step, in a phase without any others if it comes after a phase. [CR 500.10]
+    Step(Step),
+}
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Default, Serialize, Deserialize)]
+pub enum After {
+    #[default]
+    ThisPhase,
+    ThisStep,
+}
+
+/// How something enters combat by an effect. Its controller chooses what it attacks or
+/// blocks if the effect doesn't say. [CR 508.4, 509.4]
+#[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+pub enum InCombat {
+    Attacking {
+        #[serde(default)]
+        whom: Option<Ref>,
+    },
+    Blocking {
+        #[serde(default)]
+        what: Option<Ref>,
+    },
+}
+
 /// The part of a spell or ability that is announced and then carried out.
 /// `Target(n)` in the effects means the `n`th entry of `targets`.
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Default, Serialize, Deserialize)]
@@ -515,6 +546,9 @@ pub struct Modes {
     pub options: Vec<Arc<Body>>,
 }
 
+fn players() -> Ref {
+    Ref::Players
+}
 fn one() -> u32 {
     1
 }
@@ -570,6 +604,9 @@ pub struct Activated {
     /// "Activate only once each turn" and the like. [CR 602.5b]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub per_turn: Option<u32>,
+    /// "Activate only [if ...]." [CR 602.1b, 602.5]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub only_if: Option<Condition>,
     /// Where it can be activated from. [CR 113.6, 113.6b, 113.6j]
     #[serde(default = "battlefield")]
     pub zone: Zone,
@@ -621,6 +658,9 @@ pub enum When {
     Step {
         step: Step,
         whose: Ref,
+        /// "The first [step] each turn".
+        #[serde(default)]
+        first: bool,
     },
     /// "Whenever [who] casts [what]". [CR 601.2i]
     Casts {
@@ -638,7 +678,62 @@ pub enum When {
         what: Vec<Filter>,
     },
     /// "Whenever [what] attacks". [CR 508.3a]
+    ///
+    /// The player this is about is the defending player, the other party what is attacked.
     Attacks {
+        what: Vec<Filter>,
+        /// "Attacks [whom]": players, planeswalkers, or battles.
+        #[serde(default)]
+        whom: Vec<Filter>,
+        /// "Attacks alone", or if it says whom, "attacks [a player] alone".
+        /// [CR 506.5, 506.6]
+        #[serde(default)]
+        alone: bool,
+        /// "For the first time each turn".
+        #[serde(default)]
+        first: bool,
+    },
+    /// "Whenever [who] attacks [with n or more [what]]", or with `whom`, "[who] attacks
+    /// [whom]" and "[whom] is attacked", once for each of those. The player this is about
+    /// is the attacking one, the other party what is attacked, the amount the number of
+    /// creatures. [CR 508.3b, 508.3d, 508.3e]
+    AttacksWith {
+        #[serde(default = "players")]
+        who: Ref,
+        #[serde(default)]
+        what: Vec<Filter>,
+        #[serde(default)]
+        whom: Vec<Filter>,
+        #[serde(default = "one")]
+        least: u32,
+    },
+    /// "Whenever [what] blocks [n or more creatures]", or if `each`, "blocks a [whom]",
+    /// once for each of those, which are the other party. [CR 509.3a, 509.3b, 509.3e]
+    Blocks {
+        what: Vec<Filter>,
+        #[serde(default)]
+        whom: Vec<Filter>,
+        #[serde(default)]
+        each: bool,
+        #[serde(default = "one")]
+        least: u32,
+        /// "Blocks alone": no other creature was declared as a blocker. [CR 506.5]
+        #[serde(default)]
+        alone: bool,
+    },
+    /// "Whenever [what] becomes blocked [by n or more creatures]", or if `each`, "becomes
+    /// blocked by a [by]". [CR 509.3c, 509.3d, 509.3e]
+    BecomesBlocked {
+        what: Vec<Filter>,
+        #[serde(default)]
+        by: Vec<Filter>,
+        #[serde(default)]
+        each: bool,
+        #[serde(default = "one")]
+        least: u32,
+    },
+    /// "Whenever [what] attacks and isn't blocked". [CR 508.3f, 509.3g]
+    Unblocked {
         what: Vec<Filter>,
     },
     /// "Whenever [what] becomes the target of [by]". [CR 601.2c]
@@ -927,6 +1022,9 @@ pub enum Effect {
         /// They enter the battlefield tapped.
         #[serde(default)]
         tapped: bool,
+        /// They enter the battlefield attacking or blocking.
+        #[serde(default)]
+        combat: Option<InCombat>,
         /// What an Aura enters the battlefield attached to. If that is missing or
         /// can't be enchanted, the Aura stays where it is. [CR 303.4i]
         #[serde(default)]
@@ -985,6 +1083,8 @@ pub enum Effect {
         token: Token,
         #[serde(default)]
         tapped: bool,
+        #[serde(default)]
+        combat: Option<InCombat>,
         #[serde(default)]
         slot: Option<Slot>,
     },
@@ -1107,6 +1207,39 @@ pub enum Effect {
         /// "Any number of" them, one after the other in the order they choose.
         #[serde(default)]
         any_number: bool,
+    },
+    /// "After this phase, there is an additional ...". With `who`, "[who] gets", which
+    /// does nothing in the turn of another player. [CR 500.8, 500.9, 500.10a]
+    Extra {
+        what: Vec<Extra>,
+        #[serde(default)]
+        after: After,
+        #[serde(default = "value_one")]
+        count: Value,
+        #[serde(default)]
+        who: Option<Ref>,
+    },
+    /// "[who] takes an extra turn after this one." [CR 500.7]
+    ExtraTurn {
+        #[serde(default = "you")]
+        who: Ref,
+        #[serde(default = "value_one")]
+        count: Value,
+    },
+    /// "[what] is attacking" or "blocks [that creature]". [CR 508.4, 509.1g]
+    Join {
+        what: Ref,
+        combat: InCombat,
+    },
+    /// "Target creature becomes blocked." [CR 509.1h]
+    BecomeBlocked(Ref),
+    /// [CR 506.4]
+    RemoveFromCombat(Ref),
+    /// "[who] reselects which player or permanent [what] is attacking." [CR 508.7]
+    Reselect {
+        #[serde(default = "you")]
+        who: Ref,
+        what: Ref,
     },
     /// [CR 104.2b]
     WinGame(Ref),
@@ -1271,6 +1404,8 @@ pub enum Value {
     ManaSpent(ManaType),
     /// The amount of the trigger event: damage dealt, life gained.
     TriggeringAmount,
+    /// How many creatures they attacked with this turn. [CR 608.2i]
+    AttackedWith(Ref),
     /// This recipient's share of the amount divided on announcement. [CR 601.2d]
     Divided,
     Sum(Vec<Value>),
@@ -1309,7 +1444,24 @@ pub enum Condition {
     Discarded(Ref),
     /// It is this step.
     During(Step),
+    /// "[During combat] [before] [after]" the beginning of these steps: "before attackers
+    /// are declared" is `before: Some(DeclareAttackers)`, "after combat" is
+    /// `after: Some(PostcombatMain)`. [CR 506.8]
+    Combat {
+        #[serde(default)]
+        during: bool,
+        #[serde(default)]
+        before: Option<Step>,
+        #[serde(default)]
+        after: Option<Step>,
+    },
+    /// The first such step of the turn has ended: "after [a player's] upkeep step".
+    /// [CR 503.2]
+    After(Step),
+    /// It is the first combat phase of the turn.
+    FirstCombat,
     Not(Box<Condition>),
+    AnyOf(Vec<Condition>),
 }
 
 /// A quality an object or player may have. A list means all of them.
@@ -1349,6 +1501,19 @@ pub enum Filter {
     Tapped,
     Untapped,
     Attacking,
+    /// Attacking one of these: "attacking you".
+    AttackingWhom(Ref),
+    /// An attacking creature that is, or isn't, blocked. [CR 509.1h]
+    Blocked,
+    Unblocked,
+    /// Blocking one of these.
+    BlockingWhat(Ref),
+    /// It was declared as an attacker this turn.
+    Attacked,
+    /// The same, as attacking one of these, whatever it attacks now. [CR 508.6, 508.7a]
+    AttackedWhom(Ref),
+    /// The same in this combat phase, and it had to. [CR 506.7]
+    HadToAttack,
     Blocking,
     Power(Cmp, Value),
     ManaValue(Cmp, Value),
@@ -1577,6 +1742,7 @@ impl Activated {
             sorcery_speed: false,
             as_instant: false,
             per_turn: None,
+            only_if: None,
             zone,
             x: None,
         }

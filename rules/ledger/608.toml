@@ -165,8 +165,17 @@ tests = [
 hash = "97f65c48fc13"
 status = "todo"
 note = "M3: \"creatures you attacked with this turn\"."
+code = [
+  "crates/engine/src/card.rs::you",
+  "crates/engine/src/eval.rs::value",
+  "crates/engine/src/state.rs::plan",
+]
+tests = [
+  "crates/cards/tests/rules/entering_combat.rs::attacked_twice",
+  "crates/cards/tests/rules/entering_combat.rs::creatures_you_attacked_with",
+]
 examples = [
-  { hash = "f42e50e14e8f", tests = [] },
+  { hash = "f42e50e14e8f", tests = ["crates/cards/tests/rules/entering_combat.rs::creatures_you_attacked_with"] },
 ]
 
 ["608.2j"]

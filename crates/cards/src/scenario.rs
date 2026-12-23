@@ -758,7 +758,8 @@ impl Play {
     }
     /// The steps that have begun so far.
     pub fn steps(&self) -> Vec<Step> {
-        let step = |e: &Event| if let Event::StepBegins { step } = e { Some(*step) } else { None };
+        let step =
+            |e: &Event| if let Event::StepBegins { step, .. } = e { Some(*step) } else { None };
         self.batches().flatten().filter_map(step).collect()
     }
 }

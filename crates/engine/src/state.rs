@@ -451,6 +451,28 @@ impl Step {
     pub fn is_main(self) -> bool {
         matches!(self, Step::PrecombatMain | Step::PostcombatMain)
     }
+    pub const COMBAT: [Step; 5] = [
+        Step::BeginCombat,
+        Step::DeclareAttackers,
+        Step::DeclareBlockers,
+        Step::CombatDamage,
+        Step::EndCombat,
+    ];
+    pub fn is_combat(self) -> bool {
+        Step::COMBAT.contains(&self)
+    }
+    /// The steps of a turn from this one on, in their phases. [CR 500.1]
+    pub(crate) fn plan(self) -> VecDeque<Planned> {
+        let phase = |s: Step| match s {
+            Step::Untap | Step::Upkeep | Step::Draw => 1,
+            Step::PrecombatMain => 2,
+            s if s.is_combat() => 3,
+            Step::PostcombatMain => 4,
+            _ => 5,
+        };
+        let steps = Step::TURN.into_iter().filter(|s| *s >= self);
+        steps.map(|step| Planned { step, phase: phase(step) }).collect()
+    }
 }
 
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
@@ -462,9 +484,21 @@ pub struct Turn {
     /// Who took the first turn of the game.
     pub starting: PlayerId,
     pub step: Step,
+    /// Who took the last turn that wasn't an extra one.
+    pub(crate) regular: PlayerId,
+    /// Extra turns to come, the next one last. [CR 500.7]
+    pub(crate) extra: Vec<PlayerId>,
+    /// Which phase of the turn `step` is in.
+    pub(crate) phase: u32,
     /// Steps still to come this turn. Effects that add or skip steps edit this.
-    pub(crate) queue: VecDeque<Step>,
+    pub(crate) queue: VecDeque<Planned>,
+    /// The steps that have begun this turn, the current one last.
+    pub(crate) begun: Vec<Planned>,
     pub attackers: Vec<Attacker>,
+    /// Blocking creatures, even if they aren't blocking anything any more. [CR 509.1g]
+    pub(crate) blockers: Vec<ObjId>,
+    /// The attacks declared this turn. [CR 508.6, 608.2i]
+    pub(crate) attacked: Vec<Attacked>,
     /// Who is, or last was, the defending player for creatures that attack or attacked
     /// this turn. [CR 508.5]
     pub(crate) defenders: Vec<(ObjId, PlayerId)>,
@@ -477,6 +511,26 @@ pub struct Turn {
     pub(crate) cast: Vec<(PlayerId, ObjId)>,
     /// Effects of static abilities that players ignore this turn. [CR 116.2d]
     pub(crate) ignored: Vec<(PlayerId, ObjId, usize)>,
+}
+
+/// A step to come, or that was, and which phase of the turn it belongs to.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+pub struct Planned {
+    pub step: Step,
+    pub phase: u32,
+}
+
+/// A creature that was declared as an attacker.
+#[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+pub struct Attacked {
+    pub obj: ObjId,
+    pub by: PlayerId,
+    /// What it was declared as attacking. [CR 508.6, 508.7a]
+    pub target: Entity,
+    /// The combat phase in which it did.
+    pub phase: u32,
+    /// Something required it to. [CR 506.7]
+    pub had_to: bool,
 }
 
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]

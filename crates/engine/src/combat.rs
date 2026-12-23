@@ -4,7 +4,7 @@ use crate::{
     card::{Ability, Cant, Condition, Cost, Filter, Keyword, Must, Ref, Value},
     decision::{Answer, Kind, Rank, Reason},
     eval::Scope,
-    event::Event,
+    event::{Event, Joins},
     frame::Frame,
     pairing::{Least, Most, Pair, Pairing},
     state::*,
@@ -20,12 +20,15 @@ pub enum Declare<T> {
     /// These have been chosen. The cost is still to be paid.
     Pay {
         chosen: Vec<(ObjId, T)>,
+        /// Those that had to attack. [CR 506.7]
+        had_to: Vec<ObjId>,
         cost: Vec<Cost>,
         before: Arc<Game>,
     },
     /// If that wasn't possible, go back to `before`.
     Finish {
         chosen: Vec<(ObjId, T)>,
+        had_to: Vec<ObjId>,
         before: Option<Arc<Game>>,
     },
 }
@@ -288,11 +291,13 @@ impl Game {
                 let defender = |e| self.defended_by(e).expect("it can be attacked");
                 let cost = chosen.iter().flat_map(|x| self.attack_cost(&rules, *x, defender(x.1)));
                 let cost: Vec<_> = cost.collect();
+                let had_to = chosen.iter().map(|x| x.0).filter(|o| self.has_to_attack(&rules, *o));
+                let had_to = had_to.collect();
                 let next = if cost.is_empty() {
-                    Declare::Finish { chosen: chosen.clone(), before: None }
+                    Declare::Finish { chosen: chosen.clone(), had_to, before: None }
                 } else {
                     let before = self.snapshot();
-                    Declare::Pay { chosen: chosen.clone(), cost, before }
+                    Declare::Pay { chosen: chosen.clone(), had_to, cost, before }
                 };
                 self.frames.pop();
                 if chosen.is_empty() {
@@ -303,20 +308,118 @@ impl Game {
                 let taps = chosen.iter().filter(|(o, _)| !self.chars(*o).has(Keyword::Vigilance));
                 self.propose(taps.map(|(obj, _)| Event::Tap { obj: *obj }).collect());
             }
-            Declare::Pay { chosen, cost, before } => {
+            Declare::Pay { chosen, had_to, cost, before } => {
                 let scope = Scope::new(chosen[0].0, active);
-                self.frames.push(Frame::Attack(Declare::Finish { chosen, before: Some(before) }));
+                let next = Declare::Finish { chosen, had_to, before: Some(before) };
+                self.frames.push(Frame::Attack(next));
                 self.pay(active, &cost, scope);
             }
-            Declare::Finish { mut chosen, before } => {
+            Declare::Finish { mut chosen, had_to, before } => {
                 if let Some(before) = before
                     && self.paid.take().is_none()
                 {
                     return self.go_back_to(before);
                 }
                 chosen.retain(|(o, _)| self.controls(active, *o));
-                self.propose(vec![Event::Attack { attackers: chosen }]);
+                self.propose(vec![Event::Attack { attackers: chosen, had_to }]);
             }
+        }
+    }
+    /// Whether some effect requires it to attack. [CR 506.7]
+    fn has_to_attack(&self, rules: &[Rule], o: ObjId) -> bool {
+        rules.iter().any(|r| {
+            let Ability::Must { what: Must::Attack { what, .. }, only_if } = r.ability else {
+                return false;
+            };
+            only_if.as_ref().is_none_or(|c| self.holds(c, &r.scope))
+                && self.is_like(o, what, &r.scope)
+        })
+    }
+    /// Find out what something that enters combat by an effect attacks or blocks. False if
+    /// a question has been asked. [CR 508.4, 509.4]
+    pub(crate) fn settle_join(&mut self, e: &mut Event) -> bool {
+        let (obj, controller, joins) = match e {
+            Event::Move(m) => (Some(m.obj), m.controller, &mut m.joins),
+            Event::CreateToken { by, joins, .. } => (None, Some(*by), joins),
+            Event::Join { obj, joins } => (Some(*obj), self.obj(*obj).controller, joins),
+            _ => return true,
+        };
+        let (Some(you), Some(join)) = (controller, joins.as_ref()) else { return true };
+        let (from, reason): (Vec<Entity>, _) = match join {
+            Joins::Attack(None) if you == self.turn.active && self.turn.step.is_combat() => {
+                (self.attackable().into_iter().map(|x| x.0).collect(), Reason::AttackWhat)
+            }
+            Joins::Block { attacker: None, .. } => {
+                let against = self.turn.attackers.iter().filter(|a| a.defender == you);
+                (against.map(|a| a.obj.into()).collect(), Reason::BlockWhat)
+            }
+            _ => return true,
+        };
+        let chosen = match (from.len(), self.take_entities()) {
+            (_, Some(v)) => v[0],
+            (0, None) => {
+                *joins = None;
+                return true;
+            }
+            (1, None) => from[0],
+            _ => {
+                let kind = Kind::Select { from, min: 1, max: 1, ordered: false };
+                self.ask_about(you, reason, kind, obj);
+                return false;
+            }
+        };
+        *joins = Some(match joins {
+            Some(Joins::Attack(_)) => Joins::Attack(Some(chosen)),
+            _ => Joins::Block { attacker: chosen.object(), unblocked: false, fresh: false },
+        });
+        true
+    }
+    /// It becomes an attacking or blocking creature if it can; `joins` is removed if not.
+    // [CR 506.3a, 506.3b, 506.3c, 506.3d, 506.3e, 508.4, 508.4a, 508.4b, 508.4c, 508.4d]
+    // [CR 509.4, 509.4a, 509.4b]
+    pub(crate) fn join_combat(&mut self, obj: ObjId, joins: &mut Option<Joins>) {
+        let Some(join) = joins else { return };
+        let you = self.present(obj).and_then(|o| o.controller);
+        let creature = self.chars(obj).is(CardType::Creature);
+        let active = you == Some(self.turn.active);
+        let step = self.turn.step;
+        let there = |g: &Game| g.turn.attackers.iter().any(|a| a.obj == obj);
+        let done = match join {
+            _ if !creature || !step.is_combat() => false,
+            Joins::Attack(target) => {
+                let target =
+                    target.filter(|t| self.defended_by(*t).is_some_and(|p| Some(p) != you));
+                match target {
+                    Some(target) if active && !there(self) => {
+                        let blocked = (step > Step::DeclareAttackers).then_some(false);
+                        self.now_attacks(obj, target, blocked);
+                        true
+                    }
+                    _ => false,
+                }
+            }
+            Joins::Block { attacker, unblocked, fresh } => {
+                *fresh = !self.turn.blockers.contains(&obj);
+                let found = self.turn.attackers.iter_mut().find(|a| {
+                    Some(a.obj) == *attacker
+                        && Some(a.defender) == you
+                        && !a.blockers.contains(&obj)
+                });
+                if let Some(a) = found {
+                    *unblocked = a.blocked != Some(true);
+                    a.blocked = Some(true);
+                    a.blockers.push(obj);
+                    if *fresh {
+                        self.turn.blockers.push(obj);
+                    }
+                    true
+                } else {
+                    false
+                }
+            }
+        };
+        if !done {
+            *joins = None;
         }
     }
     /// Whether that is still a permanent of theirs.
@@ -482,18 +585,19 @@ impl Game {
                 let cost = each.iter().flat_map(|(b, a)| self.block_cost(&rules, *b, *a, player));
                 let cost: Vec<_> = cost.collect();
                 let next = if cost.is_empty() {
-                    Declare::Finish { chosen, before: None }
+                    Declare::Finish { chosen, had_to: vec![], before: None }
                 } else {
-                    Declare::Pay { chosen, cost, before: self.snapshot() }
+                    Declare::Pay { chosen, had_to: vec![], cost, before: self.snapshot() }
                 };
                 *self.frames.last_mut().expect("just pushed") = Frame::Block(next);
             }
-            Declare::Pay { chosen, cost, before } => {
+            Declare::Pay { chosen, cost, before, .. } => {
                 let scope = Scope::new(chosen[0].0, player);
-                self.frames.push(Frame::Block(Declare::Finish { chosen, before: Some(before) }));
+                let next = Declare::Finish { chosen, had_to: vec![], before: Some(before) };
+                self.frames.push(Frame::Block(next));
                 self.pay(player, &cost, scope);
             }
-            Declare::Finish { mut chosen, before } => {
+            Declare::Finish { mut chosen, before, .. } => {
                 if let Some(before) = before
                     && self.paid.take().is_none()
                 {
@@ -518,18 +622,15 @@ impl Game {
         // since they have to know what the others assign.
         let mut all: Vec<_> = self.turn.attackers.iter().map(|a| a.obj).collect();
         all.sort_by_key(|o| (has(o, Keyword::TrampleOverPlaneswalkers), has(o, Keyword::Trample)));
-        for b in self.turn.attackers.iter().flat_map(|a| &a.blockers) {
-            if !all.contains(b) {
-                all.push(*b);
-            }
-        }
+        all.extend(&self.turn.blockers);
         if let Some(before) = before {
             all.retain(|o| !before.contains(o) || has(o, Keyword::DoubleStrike));
         } else {
             let early = |o: &ObjId| has(o, Keyword::FirstStrike) || has(o, Keyword::DoubleStrike);
             let first: Vec<_> = all.iter().copied().filter(early).collect();
             if !first.is_empty() {
-                self.turn.queue.push_front(Step::CombatDamage);
+                let phase = self.turn.phase;
+                self.turn.queue.push_front(Planned { step: Step::CombatDamage, phase });
                 self.turn.struck = Some(first.clone());
                 all = first;
             }
@@ -580,6 +681,7 @@ impl Game {
         for event in assigned {
             let Event::Damage { source, target, amount, .. } = event else { continue };
             if *target == e {
+                // However often it has it. [CR 702.2c, 702.2f]
                 if rank == 0 && self.chars(*source).has(Keyword::Deathtouch) {
                     return 0;
                 }
@@ -706,5 +808,35 @@ impl Game {
         f.left.pop();
         f.through = None;
         self.frames.push(Frame::CombatDamage(f));
+    }
+
+    // ---- When ----
+
+    /// Which phase of the turn was the first combat phase, if there has been one.
+    pub(crate) fn first_combat(&self) -> Option<u32> {
+        self.turn.begun.iter().find(|s| s.step.is_combat()).map(|s| s.phase)
+    }
+    /// "Before [the beginning of] this step" of this combat phase if it is `during` combat,
+    /// or else of the first one of the turn. If the step is skipped, the time ends with the
+    /// declare attackers step; if the phase is, with the precombat main phase.
+    // [CR 506.8, 506.8a, 506.8b, 506.8c, 506.8d, 506.8e, 506.8g]
+    pub(crate) fn is_before(&self, step: Step, during: bool) -> bool {
+        let (now, phase) = (self.turn.step, self.turn.phase);
+        match self.first_combat() {
+            None => !during && now <= Step::PrecombatMain,
+            Some(first) => now.is_combat() && now < step && (during || first == phase),
+        }
+    }
+    /// "After [the beginning of] this step", in the same way. A step that is skipped has
+    /// no time after it.
+    // [CR 506.8, 506.8a, 506.8b, 506.8c, 506.8d, 506.8f, 506.8g]
+    pub(crate) fn is_after(&self, step: Step, during: bool) -> bool {
+        let phase = if during { Some(self.turn.phase) } else { self.first_combat() };
+        let of = |s: &&Planned| Some(s.phase) == phase;
+        if !step.is_combat() {
+            // "After combat": when the first combat phase has ended.
+            return phase.is_some_and(|p| p != self.turn.phase);
+        }
+        self.turn.begun.iter().filter(of).any(|s| s.step == step)
     }
 }

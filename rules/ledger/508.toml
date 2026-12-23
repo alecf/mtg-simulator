@@ -148,11 +148,13 @@ tests = [
 
 ["508.1m"]
 hash = "866df58da432"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/combat.rs::step_attack",
+  "crates/engine/src/trigger.rs::causes",
 ]
 tests = [
+  "crates/cards/tests/rules/entering_combat.rs::whenever_a_creature_attacks",
   "crates/cards/tests/rules/triggers.rs::attacking",
 ]
 
@@ -168,72 +170,169 @@ tests = [
 
 ["508.2a"]
 hash = "bc7124853a69"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/trigger.rs::causes",
+]
+tests = [
+  "crates/cards/tests/rules/entering_combat.rs::as_it_is_declared",
+]
 examples = [
-  { hash = "8cfd15bd20ac", tests = [] },
+  { hash = "8cfd15bd20ac", tests = ["crates/cards/tests/rules/entering_combat.rs::as_it_is_declared"] },
 ]
 
 ["508.2b"]
 hash = "d072ce5ee9ef"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::step_step",
+]
+tests = [
+  "crates/cards/tests/rules/entering_combat.rs::as_it_is_declared",
+  "crates/cards/tests/rules/entering_combat.rs::whenever_a_creature_attacks",
+]
 
 ["508.3"]
 hash = "7c7d598f9f9b"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/trigger.rs::causes",
+]
+tests = [
+  "crates/cards/tests/rules/entering_combat.rs::whenever_a_creature_attacks",
+]
 
 ["508.3a"]
 hash = "22ebe11be376"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/trigger.rs::causes",
 ]
 tests = [
+  "crates/cards/tests/rules/entering_combat.rs::a_token_that_is_attacking",
+  "crates/cards/tests/rules/entering_combat.rs::aurelia",
+  "crates/cards/tests/rules/entering_combat.rs::whenever_a_creature_attacks",
   "crates/cards/tests/rules/triggers.rs::attacking",
   "crates/cards/tests/rules/triggers.rs::attacking_twice_as_hard",
 ]
 
 ["508.3b"]
 hash = "e8125ebd2db7"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/trigger.rs::causes",
+]
+tests = [
+  "crates/cards/tests/rules/entering_combat.rs::whenever_a_player_attacks",
+]
 
 ["508.3c"]
 hash = "a9cb3bd307b0"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/trigger.rs::causes",
+]
+tests = [
+  "crates/cards/tests/rules/entering_combat.rs::whenever_a_creature_attacks",
+]
 
 ["508.3d"]
 hash = "6ecf6179f49a"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/trigger.rs::causes",
+]
+tests = [
+  "crates/cards/tests/rules/entering_combat.rs::cards_that_trigger_on_attacks",
+  "crates/cards/tests/rules/entering_combat.rs::whenever_a_player_attacks",
+]
 
 ["508.3e"]
 hash = "c8863ec530a5"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/trigger.rs::causes",
+]
+tests = [
+  "crates/cards/tests/rules/entering_combat.rs::cards_that_trigger_on_attacks",
+  "crates/cards/tests/rules/entering_combat.rs::whenever_a_player_attacks",
+]
 
 ["508.3f"]
 hash = "7a8f0a8b615e"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/trigger.rs::causes",
+]
+tests = [
+  "crates/cards/tests/rules/entering_combat.rs::cards_that_trigger_on_blocks",
+]
 
 ["508.4"]
 hash = "a12a40a1a50c"
 status = "todo"
 code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/card.rs::expands",
+  "crates/engine/src/combat.rs::join_combat",
+  "crates/engine/src/combat.rs::settle_join",
+  "crates/engine/src/event.rs",
   "crates/engine/src/event.rs::now_attacks",
+]
+tests = [
+  "crates/cards/tests/rules/entering_combat.rs::a_token_that_is_attacking",
+  "crates/cards/tests/rules/entering_combat.rs::a_token_that_isnt_blocked",
+  "crates/cards/tests/rules/entering_combat.rs::choosing_what_it_attacks",
+  "crates/cards/tests/rules/entering_combat.rs::joining_combat",
 ]
 
 ["508.4a"]
 hash = "5b787e69deb2"
 status = "todo"
+code = [
+  "crates/engine/src/combat.rs::join_combat",
+  "crates/engine/src/resolve.rs::joins",
+]
+tests = [
+  "crates/cards/tests/rules/entering_combat.rs::attacking_something_that_cant_be",
+]
 
 ["508.4b"]
 hash = "258c19f1396d"
 status = "todo"
+code = [
+  "crates/engine/src/combat.rs::join_combat",
+]
+tests = [
+  "crates/cards/tests/rules/entering_combat.rs::attacking_something_that_cant_be",
+  "crates/cards/tests/rules/entering_combat.rs::joining_combat",
+]
 
 ["508.4c"]
 hash = "44eca6c65c08"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/combat.rs::join_combat",
+]
+tests = [
+  "crates/cards/tests/rules/entering_combat.rs::a_token_that_is_attacking",
+]
 
 ["508.4d"]
 hash = "c4adca9e87c1"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/combat.rs::join_combat",
+]
+tests = [
+  "crates/cards/tests/rules/entering_combat.rs::choosing_what_it_attacks",
+  "crates/cards/tests/rules/entering_combat.rs::when_it_can_enter_attacking",
+]
 
 ["508.4e"]
 hash = "1eab12cc2438"
@@ -246,7 +345,7 @@ code = [
   "crates/engine/src/card.rs::you",
   "crates/engine/src/combat.rs::defended_by",
   "crates/engine/src/combat.rs::defender_of",
-  "crates/engine/src/state.rs::is_main",
+  "crates/engine/src/state.rs::plan",
 ]
 tests = [
   "crates/cards/tests/rules/declaring.rs::only_against_someone_with_an_island",
@@ -263,23 +362,62 @@ code = [
 
 ["508.6"]
 hash = "d6ff7ec4dd2d"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::holds",
+  "crates/engine/src/state.rs::plan",
+]
+tests = [
+  "crates/cards/tests/rules/entering_combat.rs::a_token_that_is_attacking",
+  "crates/cards/tests/rules/entering_combat.rs::creatures_you_attacked_with",
+  "crates/cards/tests/rules/entering_combat.rs::whom_a_creature_attacked",
+]
 
 ["508.7"]
 hash = "c208e5c87a23"
 status = "todo"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/event.rs",
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/entering_combat.rs::reselecting",
+]
 
 ["508.7a"]
 hash = "abe3cbcf5ceb"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::holds",
+  "crates/engine/src/event.rs::apply",
+  "crates/engine/src/resolve.rs::carry_out",
+  "crates/engine/src/state.rs::plan",
+]
+tests = [
+  "crates/cards/tests/rules/entering_combat.rs::reselecting",
+  "crates/cards/tests/rules/entering_combat.rs::whom_a_creature_attacked",
+]
 
 ["508.7b"]
 hash = "672a091bb728"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/entering_combat.rs::reselecting",
+]
 
 ["508.7c"]
 hash = "40c6a9b33e09"
 status = "todo"
+code = [
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/entering_combat.rs::reselecting",
+]
 
 ["508.7d"]
 hash = "bf991ecf23b3"
@@ -294,8 +432,10 @@ hash = "d1874fb42eca"
 status = "implemented"
 code = [
   "crates/engine/src/frame.rs::step_step",
-  "crates/engine/src/state.rs::is_main",
+  "crates/engine/src/state.rs::plan",
 ]
 tests = [
+  "crates/cards/tests/rules/entering_combat.rs::another_combat_and_main_phase",
+  "crates/cards/tests/rules/entering_combat.rs::the_added_phases_come_first",
   "crates/cards/tests/rules/turns.rs::no_attack_no_blocks_or_damage",
 ]

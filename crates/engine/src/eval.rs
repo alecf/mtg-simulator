@@ -249,6 +249,15 @@ impl Game {
             }
             Value::Targets => self.object(s.source).map_or(0, |o| targets_of(o).count() as i32),
             Value::XOf(r) => objects(r, &|o| self.x_of(o)),
+            // Whatever has become of them. [CR 608.2i]
+            Value::AttackedWith(r) => {
+                let who = self.ref_players(r, s);
+                let theirs = self.turn.attacked.iter().filter(|a| who.contains(&a.by));
+                let mut all: Vec<_> = theirs.map(|a| a.obj).collect();
+                all.sort();
+                all.dedup();
+                all.len() as i32
+            }
             Value::Half { of, up } => {
                 let n = self.value(of, s, it);
                 (n + i32::from(*up)).div_euclid(2)
@@ -447,6 +456,19 @@ impl Game {
             Condition::Paid(name) => self.paid_costs(s, |a| a.paid.get(name).copied()) > 0,
             Condition::TurnOf(r) => self.ref_players(r, s).contains(&self.turn.active),
             Condition::During(step) => self.turn.step == *step,
+            Condition::Combat { during, before, after } => {
+                before.is_none_or(|step| self.is_before(step, *during))
+                    && after.is_none_or(|step| self.is_after(step, *during))
+                    && (!during || self.turn.step.is_combat())
+            }
+            Condition::After(step) => {
+                let begun = &self.turn.begun;
+                begun.iter().position(|s| s.step == *step).is_some_and(|i| i + 1 < begun.len())
+            }
+            Condition::FirstCombat => {
+                self.turn.step.is_combat() && self.first_combat() == Some(self.turn.phase)
+            }
+            Condition::AnyOf(v) => v.iter().any(|c| self.holds(c, s)),
             Condition::Not(c) => !self.holds(c, s),
         }
     }
@@ -498,6 +520,7 @@ impl Game {
                 Filter::Player
                 | Filter::Opponent
                 | Filter::AnyTarget
+                | Filter::Among(..)
                 | Filter::Life(..)
                 | Filter::SpellsCast(..) => true,
                 Filter::OneOf(v) => v.iter().any(about_players),
@@ -584,7 +607,30 @@ impl Game {
             Filter::Tapped => o.tapped,
             Filter::Untapped => !o.tapped,
             Filter::Attacking => self.turn.attackers.iter().any(|a| a.obj == id),
-            Filter::Blocking => self.turn.attackers.iter().any(|a| a.blockers.contains(&id)),
+            Filter::Blocking => self.turn.blockers.contains(&id),
+            Filter::AttackingWhom(r) => {
+                let whom = self.refs(r, s);
+                let at = |t: Entity| whom.contains(&t);
+                self.turn.attackers.iter().any(|a| a.obj == id && a.target.is_some_and(at))
+            }
+            Filter::Blocked | Filter::Unblocked => {
+                let blocked = Some(*f == Filter::Blocked);
+                self.turn.attackers.iter().any(|a| a.obj == id && a.blocked == blocked)
+            }
+            Filter::BlockingWhat(r) => {
+                let what = self.refs(r, s);
+                let mut all = self.turn.attackers.iter();
+                all.any(|a| a.blockers.contains(&id) && what.contains(&a.obj.into()))
+            }
+            Filter::Attacked => self.turn.attacked.iter().any(|a| a.obj == id),
+            Filter::AttackedWhom(r) => {
+                let whom = self.refs(r, s);
+                self.turn.attacked.iter().any(|a| a.obj == id && whom.contains(&a.target))
+            }
+            Filter::HadToAttack => {
+                let phase = self.turn.phase;
+                self.turn.attacked.iter().any(|a| a.obj == id && a.had_to && a.phase == phase)
+            }
             Filter::Power(cmp, v) => c.power.is_some_and(|p| cmp.holds(p, self.value(v, s, None))),
             Filter::ManaValue(cmp, v) => cmp.holds(self.mana_value(id), self.value(v, s, None)),
             Filter::EvenManaValue => self.mana_value(id) % 2 == 0,

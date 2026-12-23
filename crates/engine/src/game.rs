@@ -155,9 +155,15 @@ impl GameBuilder {
                 active: PlayerId(0),
                 starting: PlayerId(0),
                 step: Step::Untap,
+                regular: PlayerId(0),
+                extra: vec![],
                 queue: VecDeque::new(),
                 attackers: vec![],
                 defenders: vec![],
+                phase: 0,
+                begun: vec![],
+                blockers: vec![],
+                attacked: vec![],
                 fought: false,
                 struck: None,
                 cast: vec![],
@@ -237,9 +243,10 @@ impl GameBuilder {
         g.refresh(g.battlefield.clone());
         if let Some((active, step, number)) = self.position {
             g.turn.active = active;
+            g.turn.regular = active;
             g.turn.number = number;
             g.turn.step = step;
-            g.turn.queue = Step::TURN.into_iter().filter(|s| *s >= step).collect();
+            g.turn.queue = step.plan();
             g.frames = vec![Frame::Turn];
             if !self.keep_library_order {
                 let all = (0..n)

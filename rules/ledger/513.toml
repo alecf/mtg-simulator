@@ -2,7 +2,13 @@
 
 ["513.1"]
 hash = "f575bd89c38a"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::step_step",
+]
+tests = [
+  "crates/cards/tests/rules/entering_combat.rs::who_gets_priority_when",
+]
 
 ["513.1a"]
 hash = "717cd19f193a"
@@ -13,4 +19,10 @@ tests = [
 
 ["513.2"]
 hash = "908ee9092cbf"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/trigger.rs::causes",
+]
+tests = [
+  "crates/cards/tests/rules/entering_combat.rs::entering_during_the_end_step",
+]

@@ -2,15 +2,30 @@
 
 ["503.1"]
 hash = "10330e5006e4"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::step_step",
+]
+tests = [
+  "crates/cards/tests/rules/entering_combat.rs::who_gets_priority_when",
+]
 
 ["503.1a"]
 hash = "5f3979b64fba"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::step_step",
+]
 tests = [
   "crates/cards/tests/rules/triggers.rs::at_the_beginning_of_upkeep",
 ]
 
 ["503.2"]
 hash = "0eaf2c404c6a"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::holds",
+]
+tests = [
+  "crates/cards/tests/rules/entering_combat.rs::after_the_upkeep_step",
+]

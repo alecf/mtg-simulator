@@ -50,6 +50,7 @@ tests = [
   "crates/cards/tests/rules/combat.rs::zero_power_attackers",
   "crates/cards/tests/rules/damage.rs::as_though_it_werent_blocked",
   "crates/cards/tests/rules/damage.rs::the_blocker_is_gone",
+  "crates/cards/tests/rules/entering_combat.rs::curtain_of_light",
 ]
 examples = [
   { hash = "0e88c870231a", tests = [] },
@@ -104,14 +105,20 @@ tests = [
 
 ["510.3a"]
 hash = "834a12f2ca39"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::step_step",
+]
+tests = [
+  "crates/cards/tests/rules/entering_combat.rs::triggers_from_combat_damage",
+]
 
 ["510.4"]
 hash = "fe93db68c492"
 status = "implemented"
 code = [
   "crates/engine/src/combat.rs::begin_combat_damage",
-  "crates/engine/src/state.rs::is_main",
+  "crates/engine/src/state.rs::plan",
 ]
 tests = [
   "crates/cards/tests/rules/damage.rs::double_strike",

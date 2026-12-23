@@ -47,6 +47,8 @@ fn is_forced(r: Reason) -> bool {
             | Mode
             | DivideAmongTargets
             | ChooseObjects
+            | AttackWhat
+            | BlockWhat
             | Discard
             | Sacrifice
             | HandSize
@@ -138,9 +140,14 @@ impl Game {
             times: vec![],
         };
         let t = &self.turn;
+        // Phases are numbered as they are created. Only where one ends matters.
+        let before = std::iter::once(t.phase).chain(t.queue.iter().map(|s| s.phase));
+        let queue = t.queue.iter().zip(before).map(|(s, last)| (s.step, s.phase != last));
+        let queue: Vec<_> = queue.collect();
         (&self.players, &self.battlefield, &self.stack, &self.exile, &self.command, &self.frames)
             .serialize(&mut s)
-            .and_then(|()| (t.active, t.step, &t.queue, &t.attackers, &t.struck).serialize(&mut s))
+            .and_then(|()| (t.active, t.step, queue, &t.attackers, &t.blockers).serialize(&mut s))
+            .and_then(|()| (&t.struck, t.regular, &t.extra).serialize(&mut s))
             .and_then(|()| (&self.triggered, &self.delayed).serialize(&mut s))
             .expect("hashing can't fail");
         while let Some(id) = s.todo.pop() {

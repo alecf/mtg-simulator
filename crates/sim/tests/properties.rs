@@ -441,6 +441,37 @@ const EVASION: &[(usize, &str)] = &[
     (1, "Lure"),
 ];
 
+const ATTACKS: &[(usize, &str)] = &[
+    (8, "Plains"),
+    (4, "Island"),
+    (4, "Swamp"),
+    (6, "Mountain"),
+    (4, "Forest"),
+    (2, "Relentless Assault"),
+    (1, "Aurelia, the Warleader"),
+    (2, "Paradox Haze"),
+    (1, "Obeka, Splitter of Seconds"),
+    (2, "Skyknight Vanguard"),
+    (2, "Preeminent Captain"),
+    (2, "Flash Foliage"),
+    (2, "Aetherplasm"),
+    (2, "Curtain of Light"),
+    (2, "Reconnaissance"),
+    (1, "Labyrinth of Skophos"),
+    (2, "Portal Mage"),
+    (2, "Search Party Captain"),
+    (2, "Military Intelligence"),
+    (2, "Akki Ronin"),
+    (2, "Curse of Shallow Graves"),
+    (2, "Loyal Sentry"),
+    (2, "Pride Guardian"),
+    (2, "Somberwald Vigilante"),
+    (2, "Deepwood Tantiv"),
+    (1, "Guiltfeeder"),
+    (2, "Trap Runner"),
+    (1, "Time Walk"),
+    (1, "Time Warp"),
+];
 const REQUIREMENTS: &[(usize, &str)] = &[
     (7, "Plains"),
     (5, "Island"),
@@ -534,6 +565,7 @@ fn every_card_with_an_ability_is_played() {
         TRIGGERS,
         EVASION,
         REQUIREMENTS,
+        ATTACKS,
     ];
     let played = |name: &str| decks.iter().any(|d| d.iter().any(|(_, n)| *n == name));
     let missing: Vec<_> = db
@@ -553,6 +585,12 @@ fn games_with_evasion_keep_every_promise() {
 fn games_with_combat_requirements_keep_every_promise() {
     check_many(&matchup(REQUIREMENTS, REQUIREMENTS), 20, games(60), 15, None).unwrap();
     check_many(&matchup(EVASION, REQUIREMENTS), 21, games(30), 15, None).unwrap();
+}
+
+#[test]
+fn games_with_attack_triggers_keep_every_promise() {
+    check_many(&matchup(ATTACKS, ATTACKS), 22, games(60), 15, None).unwrap();
+    check_many(&matchup(ATTACKS, REQUIREMENTS), 23, games(30), 15, None).unwrap();
 }
 
 #[test]

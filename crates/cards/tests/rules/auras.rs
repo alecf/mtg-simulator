@@ -227,6 +227,8 @@ fn mana_equal_to_a_mana_cost() {
     s.expects(A, Reason::ManaColor).choose(Choice::PayMana(Black));
     s.choose(Choice::PayMana(Green)).priority(A);
     assert_eq!(sorted(&s), [Black, Green, Colorless, Colorless, Colorless]);
+    let s = resonance("Hill Giant"); // {3}{R}
+    assert_eq!(sorted(&s), [Red, Colorless, Colorless, Colorless]);
     let s = resonance("Icehide Golem"); // {S}
     assert_eq!(s.mana(A), [Colorless]);
     let mut s = resonance("Spined Thopter"); // {2}{U/P}

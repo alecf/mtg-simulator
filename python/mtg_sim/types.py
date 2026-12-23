@@ -411,6 +411,8 @@ Reason = Literal[
     "Blockers",
     "CombatDamage",
     "AsUnblocked",
+    "AttackWhat",
+    "BlockWhat",
     "HandSize",
     "Mode",
     "WhichCost",

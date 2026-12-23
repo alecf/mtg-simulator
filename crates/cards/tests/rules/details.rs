@@ -517,6 +517,9 @@ fn becoming_a_target_by_a_change() {
     let first = s.options()[0];
     s.choose(first).target(&["Craw Wurm"]);
     assert_eq!(s.stack().len(), 2, "one trigger, not two: {:?}", s.stack());
+    assert!(!s.tapped("Craw Wurm"));
+    s.resolve();
+    assert!(s.tapped("Craw Wurm"), "it is the new target that triggered it");
 }
 
 // A player who couldn't be followed by a legal second target can't be chosen.

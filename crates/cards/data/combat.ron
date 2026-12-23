@@ -182,4 +182,253 @@
      power: 2, toughness: 1, abilities: [
         BlockAsThough(what: [This], whom: [Has(Shadow)], keyword: Shadow, has: true),
     ]),
+
+    // ---- More phases and steps ----
+    (name: "Relentless Assault", mana_cost: "{2}{R}{R}", types: [Sorcery], abilities: [
+        Spell(effects: [
+            Untap(All([Type(Creature), Attacked])),
+            // "After this main phase": only if it resolves during one.
+            If(
+                cond: AnyOf([During(PrecombatMain), During(PostcombatMain)]),
+                then: [Extra(what: [Combat, Main])],
+            ),
+        ]),
+    ]),
+    (name: "Aurelia, the Warleader", mana_cost: "{2}{R}{R}{W}{W}", supertypes: [Legendary],
+     types: [Creature], subtypes: ["Angel"], power: 3, toughness: 4, abilities: [
+        Keyword(Flying),
+        Keyword(Vigilance),
+        Keyword(Haste),
+        Triggered(
+            when: Attacks(what: [This], first: true),
+            body: (effects: [
+                Untap(All([Type(Creature), ControlledBy(You)])),
+                Extra(what: [Combat]),
+            ]),
+        ),
+    ]),
+    (name: "Paradox Haze", mana_cost: "{2}{U}", types: [Enchantment], subtypes: ["Aura"], abilities: [
+        Enchant([Player]),
+        Triggered(
+            when: Step(step: Upkeep, whose: Host(This), first: true),
+            body: (effects: [
+                Extra(what: [Step(Upkeep)], after: ThisStep, who: Some(Host(This))),
+            ]),
+        ),
+    ]),
+    (name: "Obeka, Splitter of Seconds", mana_cost: "{1}{U}{B}{R}", supertypes: [Legendary],
+     types: [Creature], subtypes: ["Ogre", "Warlock"], power: 2, toughness: 5, abilities: [
+        Keyword(Menace),
+        Triggered(
+            when: Damage(source: [This], to: [Player], combat_only: true),
+            body: (effects: [
+                Extra(what: [Step(Upkeep)], count: TriggeringAmount, who: Some(You)),
+            ]),
+        ),
+    ]),
+
+    // ---- Entering and leaving combat ----
+    (name: "Skyknight Vanguard", mana_cost: "{R}{W}", types: [Creature],
+     subtypes: ["Human", "Knight"], power: 1, toughness: 2, abilities: [
+        Keyword(Flying),
+        Triggered(
+            when: Attacks(what: [This]),
+            body: (effects: [Create(
+                token: New(
+                    colors: [White], types: [Creature], subtypes: ["Soldier"],
+                    power: N(1), toughness: N(1),
+                ),
+                tapped: true,
+                combat: Some(Attacking()),
+            )]),
+        ),
+    ]),
+    (name: "Preeminent Captain", mana_cost: "{2}{W}", types: [Creature],
+     subtypes: ["Kithkin", "Soldier"], power: 2, toughness: 2, abilities: [
+        Keyword(FirstStrike),
+        Triggered(
+            when: Attacks(what: [This]),
+            body: (effects: [
+                Choose(
+                    from: [In(Hand), OwnedBy(You), Type(Creature), Subtype("Soldier")],
+                    min: N(0),
+                    slot: "it",
+                ),
+                Move(what: Slot("it"), to: Battlefield, tapped: true, combat: Some(Attacking())),
+            ]),
+        ),
+    ]),
+    (name: "Flash Foliage", mana_cost: "{2}{G}", types: [Instant], abilities: [
+        CastOnlyIf(Combat(during: true, after: Some(DeclareBlockers))),
+        Spell(
+            targets: [(what: [Type(Creature), AttackingWhom(You)])],
+            effects: [
+                Create(
+                    token: New(
+                        colors: [Green], types: [Creature], subtypes: ["Saproling"],
+                        power: N(1), toughness: N(1),
+                    ),
+                    combat: Some(Blocking(what: Some(Target(0)))),
+                ),
+                Draw(who: You),
+            ],
+        ),
+    ]),
+    (name: "Aetherplasm", mana_cost: "{2}{U}{U}", types: [Creature], subtypes: ["Illusion"],
+     power: 1, toughness: 1, abilities: [
+        Triggered(
+            when: Blocks(what: [This], each: true),
+            body: (effects: [May(then: [
+                Move(what: This, to: Hand, slot: Some("back")),
+                If(cond: Compare(Count(Slot("back")), Ge, N(1)), then: [
+                    Choose(
+                        from: [In(Hand), OwnedBy(You), Type(Creature)],
+                        min: N(0),
+                        slot: "it",
+                    ),
+                    Move(
+                        what: Slot("it"),
+                        to: Battlefield,
+                        combat: Some(Blocking(what: Some(TriggeringOther))),
+                    ),
+                ]),
+            ])]),
+        ),
+    ]),
+    (name: "Curtain of Light", mana_cost: "{1}{W}", types: [Instant], abilities: [
+        CastOnlyIf(Combat(during: true, after: Some(DeclareBlockers))),
+        Spell(
+            targets: [(what: [Type(Creature), Unblocked])],
+            effects: [BecomeBlocked(Target(0)), Draw(who: You)],
+        ),
+    ]),
+    (name: "Reconnaissance", mana_cost: "{W}", types: [Enchantment], abilities: [
+        Activated(
+            cost: [Mana("{0}")],
+            body: (
+                targets: [(what: [Type(Creature), Attacking, ControlledBy(You)])],
+                effects: [RemoveFromCombat(Target(0)), Untap(Target(0))],
+            ),
+        ),
+    ]),
+    (name: "Labyrinth of Skophos", types: [Land], abilities: [
+        Activated(cost: [Tap], body: (effects: [AddMana([Colorless])])),
+        Activated(
+            cost: [Mana("{4}"), Tap],
+            body: (
+                targets: [(what: [Type(Creature), OneOf([Attacking, Blocking])])],
+                effects: [RemoveFromCombat(Target(0))],
+            ),
+        ),
+    ]),
+    (name: "Portal Mage", mana_cost: "{2}{U}", types: [Creature], subtypes: ["Human", "Wizard"],
+     power: 2, toughness: 2, abilities: [
+        Keyword(Flash),
+        Triggered(
+            when: Moves(what: [This], to: Some(Battlefield)),
+            only_if: Some(During(DeclareAttackers)),
+            body: (
+                targets: [(what: [Type(Creature), Attacking])],
+                effects: [May(then: [Reselect(what: Target(0))])],
+            ),
+        ),
+    ]),
+
+    // ---- Attacking and blocking as events ----
+    (name: "Search Party Captain", mana_cost: "{3}{W}", types: [Creature],
+     subtypes: ["Human", "Soldier"], power: 2, toughness: 2, abilities: [
+        CostChange(of: This, by: Less(mana: "{1}"), times: AttackedWith(You)),
+        Triggered(
+            when: Moves(what: [This], to: Some(Battlefield)),
+            body: (effects: [Draw(who: You)]),
+        ),
+    ]),
+    (name: "Military Intelligence", mana_cost: "{1}{U}", types: [Enchantment], abilities: [
+        Triggered(when: AttacksWith(who: You, least: 2), body: (effects: [Draw(who: You)])),
+    ]),
+    (name: "Akki Ronin", mana_cost: "{1}{R}", types: [Creature], subtypes: ["Goblin", "Samurai"],
+     power: 1, toughness: 3, abilities: [
+        Triggered(
+            when: Attacks(
+                what: [
+                    Type(Creature),
+                    OneOf([Subtype("Samurai"), Subtype("Warrior")]),
+                    ControlledBy(You),
+                ],
+                alone: true,
+            ),
+            body: (effects: [May(then: [Discard(who: You), Draw(who: You)])]),
+        ),
+    ]),
+    (name: "Curse of Shallow Graves", mana_cost: "{2}{B}", types: [Enchantment],
+     subtypes: ["Aura", "Curse"], abilities: [
+        Enchant([Player]),
+        Triggered(
+            when: AttacksWith(whom: [Among(Host(This))]),
+            body: (effects: [May(who: TriggeringPlayer, then: [Create(
+                who: TriggeringPlayer,
+                token: New(
+                    colors: [Black], types: [Creature], subtypes: ["Zombie"],
+                    power: N(2), toughness: N(2),
+                ),
+                tapped: true,
+            )])]),
+        ),
+    ]),
+    (name: "Loyal Sentry", mana_cost: "{W}", types: [Creature], subtypes: ["Human", "Soldier"],
+     power: 1, toughness: 1, abilities: [
+        Triggered(
+            when: Blocks(what: [This], each: true),
+            body: (effects: [Destroy(Each([TriggeringOther, This]))]),
+        ),
+    ]),
+    (name: "Pride Guardian", mana_cost: "{W}", types: [Creature], subtypes: ["Cat", "Monk"],
+     power: 0, toughness: 3, abilities: [
+        Keyword(Defender),
+        Triggered(
+            when: Blocks(what: [This]),
+            body: (effects: [GainLife(who: You, amount: N(3))]),
+        ),
+    ]),
+    (name: "Somberwald Vigilante", mana_cost: "{R}", types: [Creature],
+     subtypes: ["Human", "Warrior"], power: 1, toughness: 1, abilities: [
+        Triggered(
+            when: BecomesBlocked(what: [This], each: true),
+            body: (effects: [Damage(to: TriggeringOther, amount: N(1))]),
+        ),
+    ]),
+    (name: "Deepwood Tantiv", mana_cost: "{4}{G}", types: [Creature], subtypes: ["Beast"],
+     power: 2, toughness: 4, abilities: [
+        Triggered(
+            when: BecomesBlocked(what: [This]),
+            body: (effects: [GainLife(who: You, amount: N(2))]),
+        ),
+    ]),
+    (name: "Guiltfeeder", mana_cost: "{3}{B}{B}", types: [Creature], subtypes: ["Horror"],
+     power: 0, toughness: 4, abilities: [
+        Keyword(Fear),
+        Triggered(
+            when: Unblocked(what: [This]),
+            body: (effects: [
+                LoseLife(who: Defender, amount: CardsIn(Graveyard, Defender)),
+            ]),
+        ),
+    ]),
+    (name: "Trap Runner", mana_cost: "{2}{W}{W}", types: [Creature],
+     subtypes: ["Human", "Soldier"], power: 2, toughness: 3, abilities: [
+        Activated(
+            cost: [Tap],
+            only_if: Some(Combat(during: true, after: Some(DeclareBlockers))),
+            body: (
+                targets: [(what: [Type(Creature), Unblocked])],
+                effects: [BecomeBlocked(Target(0))],
+            ),
+        ),
+    ]),
+    (name: "Time Walk", mana_cost: "{1}{U}", types: [Sorcery], abilities: [
+        Spell(effects: [ExtraTurn()]),
+    ]),
+    (name: "Time Warp", mana_cost: "{3}{U}{U}", types: [Sorcery], abilities: [
+        Spell(targets: [(what: [Player])], effects: [ExtraTurn(who: Target(0))]),
+    ]),
 ]

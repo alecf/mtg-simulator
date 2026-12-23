@@ -60,12 +60,13 @@ tests = [
 
 ["702.2c"]
 hash = "3660c5fd73b7"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/combat.rs::needs",
 ]
 tests = [
   "crates/cards/tests/rules/damage.rs::trample_and_deathtouch",
+  "crates/cards/tests/rules/entering_combat.rs::deathtouch_twice",
 ]
 
 ["702.2d"]
@@ -90,7 +91,13 @@ tests = [
 
 ["702.2f"]
 hash = "ad8df825803b"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/combat.rs::needs",
+]
+tests = [
+  "crates/cards/tests/rules/entering_combat.rs::deathtouch_twice",
+]
 
 ["702.3"]
 hash = "157ddc59b5e4"
@@ -724,6 +731,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/damage.rs::the_blocker_is_gone",
+  "crates/cards/tests/rules/entering_combat.rs::curtain_of_light",
 ]
 
 ["702.19e"]

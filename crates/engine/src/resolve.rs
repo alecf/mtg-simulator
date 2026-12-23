@@ -3,10 +3,12 @@
 
 use crate::{
     announce::{ManaAbility, What, ways},
-    card::{Ability, Body, Change, Effect, Effects, Slot, Under, Value},
+    card::{
+        Ability, After, Body, Change, Effect, Effects, Extra, InCombat, Ref, Slot, Under, Value,
+    },
     decision::{Choice, Kind, Reason},
     eval::Scope,
-    event::{Event, Move, MoveCause, simple_move},
+    event::{Event, Joins, Move, MoveCause, simple_move},
     frame::Frame,
     limits::Timing,
     state::*,
@@ -548,7 +550,8 @@ impl Game {
                 let events = v.map(|obj| Event::Destroy { obj }).collect();
                 self.go_on(f, events);
             }
-            Effect::Move { what, to, bottom, under, tapped, attached, slot } => {
+            Effect::Move { what, to, bottom, under, tapped, attached, combat, slot } => {
+                let joins = self.joins(combat.as_ref(), s);
                 let mut v = self.ref_objects(what, s);
                 let host = attached.as_ref().map(|r| self.refs(r, s).first().copied());
                 if host == Some(None) {
@@ -570,6 +573,7 @@ impl Game {
                             bottom: *bottom,
                             tapped: *tapped,
                             attached: host.flatten(),
+                            joins: joins.filter(|_| *to == Zone::Battlefield),
                             controller: (*to == Zone::Battlefield).then_some(controller),
                             by: Some(you),
                             shown: s.shown.contains(&obj),
@@ -757,7 +761,8 @@ impl Game {
                 self.go_on(f, events);
             }
             // [CR 111.1, 111.2, 111.3]
-            Effect::Create { who, count, token, tapped, slot } => {
+            Effect::Create { who, count, token, tapped, combat, slot } => {
+                let joins = self.joins(combat.as_ref(), s);
                 let named;
                 let def = match token {
                     Token::New(def) => &**def,
@@ -774,6 +779,7 @@ impl Game {
                         token: token.clone(),
                         by,
                         tapped: *tapped,
+                        joins,
                         became: None,
                     };
                     events.extend(std::iter::repeat_n(one, n));
@@ -786,6 +792,73 @@ impl Game {
                     f.doing = Doing::Store(slot.clone());
                 }
                 self.go_on(f, events);
+            }
+            // [CR 500.8, 500.9, 500.10, 500.10a]
+            Effect::Extra { what, after, count, who } => {
+                let active = self.turn.active;
+                let theirs = |r: &Ref| self.ref_players(r, s).contains(&active);
+                let n = if who.as_ref().is_none_or(theirs) { self.count(count, s) } else { 0 };
+                let steps = |e: &Extra| match e {
+                    Extra::Combat => Step::COMBAT.to_vec(),
+                    Extra::Main => vec![Step::PostcombatMain],
+                    Extra::Step(step) => vec![*step],
+                };
+                let all = std::iter::repeat_n(what.iter().map(steps), n).flatten();
+                let event = match after {
+                    After::ThisPhase => Event::AddPhases { phases: all.collect() },
+                    After::ThisStep => Event::AddSteps { steps: all.flatten().collect() },
+                };
+                self.go_on(f, vec![event]);
+            }
+            // One at a time, in turn order. [CR 500.7]
+            Effect::ExtraTurn { who, count } => {
+                let n = self.count(count, s);
+                let who = self.ref_players(who, s);
+                let all = std::iter::repeat_n(who, n).flatten();
+                self.go_on(f, all.map(|player| Event::ExtraTurn { player }).collect());
+            }
+            Effect::Join { what, combat } => {
+                let all = self.ref_objects(what, s).into_iter();
+                let joins = self.joins(Some(combat), s);
+                let events = match joins {
+                    Some(_) => all.map(|obj| Event::Join { obj, joins }).collect(),
+                    None => vec![],
+                };
+                self.go_on(f, events);
+            }
+            // [CR 509.1h]
+            Effect::BecomeBlocked(what) => {
+                let all = self.ref_objects(what, s).into_iter();
+                let free = |o: &ObjId| {
+                    let mut all = self.turn.attackers.iter();
+                    all.any(|a| a.obj == *o && a.blocked != Some(true))
+                };
+                let events = all.filter(free).map(|obj| Event::BecomeBlocked { obj }).collect();
+                self.go_on(f, events);
+            }
+            // [CR 506.4]
+            Effect::RemoveFromCombat(what) => {
+                let all = self.ref_objects(what, s).into_iter();
+                let events = all.map(|obj| Event::RemoveFromCombat { obj }).collect();
+                self.go_on(f, events);
+            }
+            // [CR 508.7, 508.7a, 508.7b, 508.7c]
+            Effect::Reselect { who, what } => {
+                let p = self.ref_players(who, s).first().copied();
+                let what = self.ref_objects(what, s).first().copied();
+                let what = what.filter(|o| self.turn.attackers.iter().any(|a| a.obj == *o));
+                let (Some(p), Some(obj)) = (p, what) else { return self.go_on(f, vec![]) };
+                let from: Vec<_> = self.attackable().into_iter().map(|x| x.0).collect();
+                let target = match self.take_entities() {
+                    Some(v) => v[0],
+                    None if from.len() == 1 => from[0],
+                    None => {
+                        self.frames.push(again(f, Doing::Nothing));
+                        let kind = Kind::Select { from, min: 1, max: 1, ordered: false };
+                        return self.ask_about(p, Reason::AttackWhat, kind, Some(obj));
+                    }
+                };
+                self.go_on(f, vec![Event::Reselect { obj, target }]);
             }
             // [CR 114.2]
             Effect::Emblem { who, abilities } => {
@@ -1225,6 +1298,22 @@ impl Game {
             Ordering::Less => Some(Event::LoseLife { player, amount }),
             Ordering::Equal => None,
         }
+    }
+
+    /// How something enters combat. If it is to attack or block something that isn't
+    /// there, it doesn't. [CR 508.4a, 509.4a]
+    fn joins(&self, how: Option<&InCombat>, s: &Scope) -> Option<Joins> {
+        let given = |r: &Option<Ref>| match r {
+            Some(r) => self.refs(r, s).first().copied().map(Some),
+            None => Some(None),
+        };
+        Some(match how? {
+            InCombat::Attacking { whom } => Joins::Attack(given(whom)?),
+            InCombat::Blocking { what } => {
+                let attacker = given(what)?.and_then(|e| e.object());
+                Joins::Block { attacker, unblocked: false, fresh: false }
+            }
+        })
     }
 
     /// Players do, and objects as long as they are where they were.

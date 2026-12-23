@@ -17,7 +17,7 @@ status = "implemented"
 code = [
   "crates/engine/src/decision.rs",
   "crates/engine/src/event.rs",
-  "crates/engine/src/state.rs::is_main",
+  "crates/engine/src/state.rs::plan",
 ]
 tests = [
   "crates/cards/tests/rules/interface.rs::no_order_for_a_single_card",

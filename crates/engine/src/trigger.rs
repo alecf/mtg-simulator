@@ -3,12 +3,19 @@
 use crate::{
     card::{Ability, Triggered, When},
     eval::Scope,
-    event::{Event, Move},
+    event::{Event, Joins, Move},
     frame::Frame,
     resolve::Run,
     state::*,
     types::{Entity, ObjId},
 };
+
+/// Whether `new` more creatures bring their number to `least` or beyond. For a single one,
+/// it matters whether there were none `before` in this combat. [CR 509.3e]
+fn reaches(least: u32, now: usize, new: usize, before: bool) -> bool {
+    let least = least as usize;
+    new > 0 && now >= least && if least <= 1 { before } else { now - new < least }
+}
 
 impl When {
     /// Whether the ability is looked for as things were before the event.
@@ -270,8 +277,13 @@ impl Game {
                     });
                 }
             }
-            (When::Step { step, whose }, Event::StepBegins { step: now }) if step == now => {
-                if self.ref_players(whose, s).contains(&self.turn.active) {
+            // Not if it has begun already. [CR 511.2, 513.2]
+            (When::Step { step, whose, first }, Event::StepBegins { step: now, .. })
+                if step == now =>
+            {
+                let times = self.turn.begun.iter().filter(|s| s.step == *step).count();
+                if self.ref_players(whose, s).contains(&self.turn.active) && (!first || times == 1)
+                {
                     out.push(Cause { player: Some(self.turn.active), ..Cause::default() });
                 }
             }
@@ -305,10 +317,116 @@ impl Game {
                 let mana = kinds.clone();
                 out.push(Cause { player: Some(*player), mana, ..object(*obj) });
             }
-            (When::Attacks { what }, Event::Attack { attackers }) => {
+            // [CR 506.5, 506.6, 508.1m, 508.2a, 508.3, 508.3a, 508.3c]
+            (When::Attacks { what, whom, alone, first }, Event::Attack { attackers, .. }) => {
                 for (o, target) in attackers.iter().filter(|(o, _)| is(*o, what)) {
-                    let (player, other) = (self.defended_by(*target), Some(*target));
-                    out.push(Cause { player, other, ..object(*o) });
+                    let with = |(_, t): &&(ObjId, Entity)| whom.is_empty() || t == target;
+                    let times = self.turn.attacked.iter().filter(|a| a.obj == *o).count();
+                    if (whom.is_empty() || self.has_qualities(*target, whom, s))
+                        && (!alone || attackers.iter().filter(with).count() == 1)
+                        && (!first || times == 1)
+                    {
+                        let (player, other) = (self.defended_by(*target), Some(*target));
+                        out.push(Cause { player, other, ..object(*o) });
+                    }
+                }
+            }
+            // [CR 508.3b, 508.3d, 508.3e]
+            (When::AttacksWith { who, what, whom, least }, Event::Attack { attackers, .. }) => {
+                let active = self.turn.active;
+                if !self.ref_players(who, s).contains(&active) {
+                    return out;
+                }
+                let all = attackers.iter().filter(|(o, _)| is(*o, what));
+                let mut groups: Vec<(Option<Entity>, Vec<ObjId>)> = vec![];
+                for (o, target) in all {
+                    if !whom.is_empty() && !self.has_qualities(*target, whom, s) {
+                        continue;
+                    }
+                    let key = (!whom.is_empty()).then_some(*target);
+                    match groups.iter_mut().find(|g| g.0 == key) {
+                        Some((_, objects)) => objects.push(*o),
+                        None => groups.push((key, vec![*o])),
+                    }
+                }
+                for (other, objects) in groups {
+                    if objects.len() >= *least as usize {
+                        let (player, amount) = (Some(active), objects.len() as i32);
+                        out.push(Cause { objects, player, other, amount, ..Cause::default() });
+                    }
+                }
+            }
+            (When::Blocks { what, whom, each, least, alone }, _) => {
+                // Those declared, and one that an effect has block. Not what enters the
+                // battlefield blocking. [CR 509.1i, 509.3, 509.3a, 509.3b, 509.3e, 509.3f, 509.4]
+                let (blocks, before): (&[_], _) = match e {
+                    Event::Block { blocks } => (blocks, true),
+                    Event::Join { obj, joins: Some(Joins::Block { attacker, fresh, .. }) } => {
+                        (&[(*obj, attacker.expect("it blocks something"))], *fresh)
+                    }
+                    _ => return out,
+                };
+                let mut blockers: Vec<_> = blocks.iter().map(|x| x.0).collect();
+                blockers.sort();
+                blockers.dedup();
+                if *alone && (blockers.len() != 1 || !matches!(e, Event::Block { .. })) {
+                    return out;
+                }
+                for b in blockers.into_iter().filter(|b| is(*b, what)) {
+                    let new = blocks.iter().filter(|x| x.0 == b).map(|x| x.1);
+                    let new: Vec<_> = new.filter(|a| is(*a, whom)).collect();
+                    if *each {
+                        let one = |a: ObjId| Cause { other: Some(a.into()), ..object(b) };
+                        out.extend(new.into_iter().map(one));
+                        continue;
+                    }
+                    let now = self.turn.attackers.iter().filter(|a| a.blockers.contains(&b));
+                    let now = now.filter(|a| is(a.obj, whom)).count();
+                    if reaches(*least, now, new.len(), before) {
+                        out.push(Cause { amount: now as i32, ..object(b) });
+                    }
+                }
+            }
+            (When::BecomesBlocked { what, by, each, least }, _) => {
+                // [CR 509.3c, 509.3d, 509.3e]
+                let (blocks, before): (Vec<_>, _) = match e {
+                    Event::Block { blocks } => (blocks.clone(), true),
+                    Event::BecomeBlocked { obj } => {
+                        if !each && by.is_empty() && *least == 1 && is(*obj, what) {
+                            out.push(object(*obj));
+                        }
+                        return out;
+                    }
+                    Event::Move(Move { became: Some(b), joins: Some(j), .. })
+                    | Event::CreateToken { became: Some(b), joins: Some(j), .. }
+                    | Event::Join { obj: b, joins: Some(j) } => match j {
+                        Joins::Block { attacker: Some(a), unblocked, .. } => {
+                            (vec![(*b, *a)], *unblocked)
+                        }
+                        _ => return out,
+                    },
+                    _ => return out,
+                };
+                for a in self.turn.attackers.iter().filter(|a| is(a.obj, what)) {
+                    let new = blocks.iter().filter(|x| x.1 == a.obj).map(|x| x.0);
+                    let new: Vec<_> = new.filter(|b| is(*b, by)).collect();
+                    if *each {
+                        let one = |b: ObjId| Cause { other: Some(b.into()), ..object(a.obj) };
+                        out.extend(new.into_iter().map(one));
+                        continue;
+                    }
+                    let now = a.blockers.iter().filter(|b| is(**b, by)).count();
+                    if reaches(*least, now, new.len(), before) {
+                        out.push(Cause { amount: now as i32, ..object(a.obj) });
+                    }
+                }
+            }
+            // [CR 508.3f, 509.3g]
+            (When::Unblocked { what }, Event::Block { .. }) => {
+                let free = self.turn.attackers.iter().filter(|a| a.blocked == Some(false));
+                for a in free.filter(|a| is(a.obj, what)) {
+                    let (player, other) = (Some(a.defender), a.target);
+                    out.push(Cause { player, other, ..object(a.obj) });
                 }
             }
             (

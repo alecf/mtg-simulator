@@ -12,6 +12,7 @@ mod damage;
 mod declaring;
 mod details;
 mod ending;
+mod entering_combat;
 mod interface;
 mod keywords;
 mod libraries;

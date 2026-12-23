@@ -6,7 +6,10 @@ status = "todo"
 
 ["507.2"]
 hash = "dfb29e9864cd"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/frame.rs::step_step",
+]
+tests = [
+  "crates/cards/tests/rules/entering_combat.rs::who_gets_priority_when",
 ]

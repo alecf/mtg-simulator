@@ -43,6 +43,20 @@ pub enum Event {
     },
     StepBegins {
         step: Step,
+        /// Counts the phases of the turn.
+        phase: u32,
+    },
+    /// Add phases to this turn, each with these steps, or steps to the current phase.
+    /// They come directly after the current phase or step. [CR 500.8, 500.9, 500.10]
+    AddPhases {
+        phases: Vec<Vec<Step>>,
+    },
+    AddSteps {
+        steps: Vec<Step>,
+    },
+    /// An extra turn, directly after this one. [CR 500.7]
+    ExtraTurn {
+        player: PlayerId,
     },
     /// An object changes zones and becomes a new one. [CR 400.7]
     Move(Move),
@@ -134,6 +148,7 @@ pub enum Event {
         token: Arc<Chars>,
         by: PlayerId,
         tapped: bool,
+        joins: Option<Joins>,
         became: Option<ObjId>,
     },
     /// [CR 114.1]
@@ -214,12 +229,31 @@ pub enum Event {
     },
     Attack {
         attackers: Vec<(ObjId, Entity)>,
+        /// Those that some effect required to attack. [CR 506.7]
+        had_to: Vec<ObjId>,
     },
     /// Pairs of blocker and attacker; settles which attackers are blocked.
     Block {
         blocks: Vec<(ObjId, ObjId)>,
     },
     CombatEnds,
+    /// An effect says that a permanent is attacking or blocking. [CR 508.4, 509.1g]
+    Join {
+        obj: ObjId,
+        joins: Option<Joins>,
+    },
+    /// An effect says that an attacking creature becomes blocked. [CR 509.1h]
+    BecomeBlocked {
+        obj: ObjId,
+    },
+    RemoveFromCombat {
+        obj: ObjId,
+    },
+    /// Another choice of what a creature is attacking. [CR 508.7]
+    Reselect {
+        obj: ObjId,
+        target: Entity,
+    },
     SpellCast {
         spell: ObjId,
     },
@@ -324,8 +358,13 @@ impl Game {
     /// been asked. [CR 303.4f, 303.4g, 303.4h, 303.4i]
     fn settle_hosts(&mut self, events: &mut Vec<Event>) -> bool {
         let mut i = 0;
-        while let Some(e) = events.get_mut(i) {
+        while i < events.len() {
+            let e = &mut events[i];
             i += 1;
+            if !self.settle_join(e) {
+                return false;
+            }
+            let e = &mut events[i - 1];
             let Event::Move(m) = e else { continue };
             if m.to != Zone::Battlefield || self.present(m.obj).is_none() {
                 continue;
@@ -489,6 +528,8 @@ impl Game {
                 self.turn.number += 1;
                 self.turn.cast.clear();
                 self.turn.defenders.clear();
+                self.turn.attacked.clear();
+                self.turn.begun.clear();
                 self.turn.ignored.clear();
                 self.turn.active = *player;
                 let p = &mut self.players[player.index()];
@@ -499,8 +540,51 @@ impl Game {
                     p.discarded = false;
                 }
             }
-            Event::StepBegins { step } => self.turn.step = *step,
-            Event::Move(m) => m.became = self.move_object(m),
+            Event::StepBegins { step, phase } => {
+                (self.turn.step, self.turn.phase) = (*step, *phase);
+                self.turn.begun.push(Planned { step: *step, phase: *phase });
+            }
+            // The most recently added ones come first. [CR 500.8]
+            Event::AddPhases { phases } => {
+                let t = &mut self.turn;
+                let later = t.queue.iter().position(|s| s.phase != t.phase);
+                let mut at = later.unwrap_or(t.queue.len());
+                let last = t.queue.iter().map(|s| s.phase).fold(t.phase, u32::max);
+                for (phase, steps) in (last + 1..).zip(phases) {
+                    for &step in steps.iter() {
+                        t.queue.insert(at, Planned { step, phase });
+                        at += 1;
+                    }
+                }
+            }
+            Event::ExtraTurn { player } => self.turn.extra.push(*player),
+            Event::AddSteps { steps } => {
+                for &step in steps.iter().rev() {
+                    self.turn.queue.push_front(Planned { step, phase: self.turn.phase });
+                }
+            }
+            Event::Move(m) => {
+                m.became = self.move_object(m);
+                if let Some(new) = m.became {
+                    self.join_combat(new, &mut m.joins);
+                }
+            }
+            Event::Join { obj, joins } => self.join_combat(*obj, joins),
+            Event::BecomeBlocked { obj } => {
+                for a in self.turn.attackers.iter_mut().filter(|a| a.obj == *obj) {
+                    a.blocked = Some(true);
+                }
+            }
+            Event::RemoveFromCombat { obj } => self.remove_from_combat(*obj),
+            // It hasn't attacked again. [CR 508.7a]
+            Event::Reselect { obj, target } => {
+                if let Some(defender) = self.defended_by(*target) {
+                    for a in self.turn.attackers.iter_mut().filter(|a| a.obj == *obj) {
+                        (a.target, a.defender) = (Some(*target), defender);
+                    }
+                    self.turn.defenders.push((*obj, defender));
+                }
+            }
             // It gets a new timestamp. [CR 701.3c]
             Event::Attach { obj, to } => {
                 let o = self.objects.get_mut(*obj);
@@ -534,7 +618,7 @@ impl Game {
                 }
             }
             // [CR 111.2, 111.5]
-            Event::CreateToken { token, by, tapped, became } => {
+            Event::CreateToken { token, by, tapped, joins, became } => {
                 if token.types.is_permanent() {
                     let id = self.new_id();
                     self.objects.insert(Object {
@@ -550,6 +634,7 @@ impl Game {
                         )
                     });
                     self.battlefield.push(id);
+                    self.join_combat(id, joins);
                     *became = Some(id);
                 }
             }
@@ -643,20 +728,27 @@ impl Game {
             Event::LoseGame { player, reason } => {
                 self.players[player.index()].lost.get_or_insert(*reason);
             }
-            Event::Attack { attackers } => {
+            Event::Attack { attackers, had_to } => {
+                let (by, phase) = (self.turn.active, self.turn.phase);
                 for &(obj, target) in attackers.iter() {
+                    let had_to = had_to.contains(&obj);
+                    self.turn.attacked.push(Attacked { obj, by, target, phase, had_to });
                     self.now_attacks(obj, target, None);
                 }
             }
             Event::Block { blocks } => {
                 for a in &mut self.turn.attackers {
-                    a.blockers =
-                        blocks.iter().filter(|(_, x)| *x == a.obj).map(|(b, _)| *b).collect();
-                    a.blocked = Some(!a.blockers.is_empty());
+                    let blockers = blocks.iter().filter(|(_, x)| *x == a.obj).map(|(b, _)| *b);
+                    a.blockers.extend(blockers);
+                    a.blocked = Some(a.blocked == Some(true) || !a.blockers.is_empty());
                 }
+                self.turn.blockers.extend(blocks.iter().map(|(b, _)| *b));
+                self.turn.blockers.sort();
+                self.turn.blockers.dedup();
             }
             Event::CombatEnds => {
                 self.turn.attackers.clear();
+                self.turn.blockers.clear();
                 self.turn.struck = None;
                 self.turn.fought = false;
             }
@@ -806,7 +898,7 @@ impl Game {
     }
 
     /// A creature becomes an attacker. [CR 508.1k, 508.4]
-    fn now_attacks(&mut self, obj: ObjId, target: Entity, blocked: Option<bool>) {
+    pub(crate) fn now_attacks(&mut self, obj: ObjId, target: Entity, blocked: Option<bool>) {
         let Some(defender) = self.defended_by(target) else { return };
         let target = Some(target);
         self.turn.fought = true;
@@ -816,6 +908,7 @@ impl Game {
     /// [CR 506.4, 506.4c]
     fn remove_from_combat(&mut self, id: ObjId) {
         self.turn.attackers.retain(|a| a.obj != id);
+        self.turn.blockers.retain(|b| *b != id);
         for a in &mut self.turn.attackers {
             a.blockers.retain(|b| *b != id);
             a.target.take_if(|t| *t == id.into());
@@ -842,6 +935,20 @@ pub(crate) fn simple_move(obj: ObjId, to: Zone, cause: MoveCause) -> Event {
     Event::Move(Move::new(obj, to, cause))
 }
 
+/// How something enters combat other than by being declared. `None` inside until it has
+/// been chosen.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+pub enum Joins {
+    Attack(Option<Entity>),
+    Block {
+        attacker: Option<ObjId>,
+        /// Whether the attacker wasn't blocked, and the blocker not blocking, before.
+        /// Filled in when the event is committed.
+        unblocked: bool,
+        fresh: bool,
+    },
+}
+
 /// See [`Event::Move`].
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
 pub struct Move {
@@ -855,6 +962,8 @@ pub struct Move {
     pub tapped: bool,
     /// What it enters the battlefield attached to. [CR 303.4]
     pub attached: Option<Entity>,
+    /// It enters the battlefield attacking or blocking.
+    pub joins: Option<Joins>,
     pub cause: MoveCause,
     /// Who picked it, if somebody did.
     pub by: Option<PlayerId>,
@@ -873,6 +982,7 @@ impl Move {
             controller: None,
             tapped: false,
             attached: None,
+            joins: None,
             cause,
             by: None,
             shown: false,

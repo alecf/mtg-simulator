@@ -5,6 +5,7 @@ hash = "6b18ae083a4b"
 status = "implemented"
 code = [
   "crates/engine/src/frame.rs::step_turn",
+  "crates/engine/src/state.rs::plan",
   "crates/engine/src/state.rs::retain",
 ]
 tests = [
@@ -13,14 +14,24 @@ tests = [
 
 ["500.2"]
 hash = "b8d33fb0b2f1"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::step_turn",
+]
 tests = [
+  "crates/cards/tests/rules/entering_combat.rs::who_gets_priority_when",
   "crates/cards/tests/rules/turns.rs::passes_must_be_in_succession",
 ]
 
 ["500.3"]
 hash = "fadb8cea960a"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::step_turn",
+]
+tests = [
+  "crates/cards/tests/rules/entering_combat.rs::who_gets_priority_when",
+]
 
 ["500.4"]
 hash = "c886180d4804"
@@ -48,38 +59,98 @@ status = "todo"
 
 ["500.6"]
 hash = "b50236229372"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::step_step",
+]
+tests = [
+  "crates/cards/tests/rules/entering_combat.rs::at_the_beginning_of_a_step",
+]
 
 ["500.7"]
 hash = "6dc3fe7fb19d"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/event.rs",
+  "crates/engine/src/frame.rs::step_turn",
+  "crates/engine/src/resolve.rs::carry_out",
+  "crates/engine/src/state.rs::plan",
+]
+tests = [
+  "crates/cards/tests/rules/entering_combat.rs::an_extra_turn_for_each_player",
+  "crates/cards/tests/rules/entering_combat.rs::extra_turns",
+]
 
 ["500.8"]
 hash = "22e614da8b0c"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/event.rs",
+  "crates/engine/src/event.rs::apply",
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/entering_combat.rs::another_combat_and_main_phase",
+  "crates/cards/tests/rules/entering_combat.rs::aurelia",
+  "crates/cards/tests/rules/entering_combat.rs::the_added_phases_come_first",
+  "crates/cards/tests/rules/entering_combat.rs::the_most_recent_phase_comes_first",
+]
 
 ["500.9"]
 hash = "af126d8b55ce"
-status = "todo"
+status = "implemented"
+note = "No card adds a step before another one, so the effect language only has \"after\"."
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/event.rs",
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/entering_combat.rs::an_additional_upkeep_step",
+]
 
 ["500.10"]
 hash = "1167bff4b816"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::expands",
+  "crates/engine/src/event.rs",
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/entering_combat.rs::obeka",
+]
 examples = [
-  { hash = "0542be85ba40", tests = [] },
+  { hash = "0542be85ba40", tests = ["crates/cards/tests/rules/entering_combat.rs::obeka"] },
 ]
 
 ["500.10a"]
 hash = "7a95fa95db5d"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/entering_combat.rs::additional_phases_in_an_opponents_turn",
+]
 
 ["500.11"]
 hash = "d363cf8a625e"
 status = "todo"
 tests = [
+  "crates/cards/tests/rules/entering_combat.rs::obeka",
   "crates/cards/tests/rules/setup.rs::first_player_skips_their_first_draw_step",
 ]
 
 ["500.12"]
 hash = "1ca763c388cf"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::step_turn",
+]
+tests = [
+  "crates/cards/tests/rules/entering_combat.rs::who_gets_priority_when",
+]

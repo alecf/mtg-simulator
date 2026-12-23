@@ -28,6 +28,9 @@ pub enum Reason {
     Blockers,
     /// Divide combat damage among blockers. [CR 510.1c]
     CombatDamage,
+    /// What something that an effect has attack or block attacks or blocks.
+    AttackWhat,
+    BlockWhat,
     /// Whether a blocked creature assigns its damage as though it weren't.
     AsUnblocked,
     /// Discard to maximum hand size. [CR 514.1]

@@ -140,9 +140,13 @@ hash = "89c43fa42328"
 status = "implemented"
 code = [
   "crates/engine/src/announce.rs::activations",
+  "crates/engine/src/announce.rs::may_use",
+  "crates/engine/src/card.rs::one",
   "crates/engine/src/limits.rs::is_forbidden",
 ]
 tests = [
+  "crates/cards/tests/rules/entering_combat.rs::a_mana_ability_with_a_condition",
+  "crates/cards/tests/rules/entering_combat.rs::trap_runner",
   "crates/cards/tests/rules/limits.rs::abilities_that_cant_be_activated",
 ]
 
@@ -163,6 +167,7 @@ tests = [
 hash = "ea52f84b61db"
 status = "implemented"
 code = [
+  "crates/engine/src/announce.rs::may_use",
   "crates/engine/src/card.rs::one",
   "crates/engine/src/event.rs",
   "crates/engine/src/state.rs::new",

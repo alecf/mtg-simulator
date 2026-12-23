@@ -316,18 +316,27 @@ impl Game {
 
     // ---- Turns and steps ----
 
-    // [CR 500.1, 103.8a]
+    // [CR 500.1, 500.2, 500.3, 500.7, 500.12, 505.1, 505.2, 103.8a]
     fn step_turn(&mut self) {
         self.frames.push(Frame::Turn);
-        if let Some(step) = self.turn.queue.pop_front() {
+        if let Some(Planned { step, phase }) = self.turn.queue.pop_front() {
             self.frames.push(Frame::Step(StepStage::Actions));
-            return self.propose(vec![Event::StepBegins { step }]);
+            return self.propose(vec![Event::StepBegins { step, phase }]);
         }
         let first = self.turn.number == 0;
-        let player = if first { self.turn.active } else { self.next_player(self.turn.active) };
-        self.turn.queue = Step::TURN.into();
+        // [CR 500.7]
+        let extra = self.turn.extra.pop();
+        let player = match extra {
+            Some(p) => p,
+            None if first => self.turn.active,
+            None => self.next_player(self.turn.regular),
+        };
+        if extra.is_none() {
+            self.turn.regular = player;
+        }
+        self.turn.queue = Step::Untap.plan();
         if first && self.players.len() == 2 {
-            self.turn.queue.retain(|s| *s != Step::Draw);
+            self.turn.queue.retain(|s| s.step != Step::Draw);
         }
         self.propose(vec![Event::TurnBegins { player }]);
     }
@@ -357,7 +366,9 @@ impl Game {
                     _ => {}
                 }
             }
-            // The active player gets priority. [CR 507.2, 508.2, 509.2, 510.3, 511.1]
+            // The active player gets priority, after what has triggered is on the stack.
+            // [CR 500.6, 503.1, 503.1a, 505.6, 507.2, 508.2, 508.2b, 509.2, 509.2a, 510.3, 510.3a]
+            // [CR 511.1, 513.1]
             StepStage::Priority => {
                 self.frames.push(Frame::Step(StepStage::End));
                 self.push_priority();
@@ -366,11 +377,11 @@ impl Game {
             StepStage::End => {
                 // Not those of a later phase. [CR 506.1, 508.8]
                 if step == Step::DeclareAttackers && !self.turn.fought {
-                    let skipped =
-                        |s: &Step| matches!(s, Step::DeclareBlockers | Step::CombatDamage);
-                    while self.turn.queue.front().is_some_and(skipped) {
-                        self.turn.queue.pop_front();
-                    }
+                    let phase = self.turn.phase;
+                    self.turn.queue.retain(|s| {
+                        s.phase != phase
+                            || !matches!(s.step, Step::DeclareBlockers | Step::CombatDamage)
+                    });
                 }
                 let mut events: Vec<_> = self
                     .apnap()
@@ -411,7 +422,7 @@ impl Game {
                 self.frames.push(Frame::Step(StepStage::End));
                 let due = self.state_based_actions(&[]).map_or(true, |v| !v.is_empty());
                 if due || !self.triggered.is_empty() {
-                    self.turn.queue.push_front(Step::Cleanup);
+                    self.turn.queue.push_front(Planned { step, phase: self.turn.phase });
                     self.push_priority();
                 }
             }
@@ -610,6 +621,7 @@ impl Game {
     }
 
     /// Whether a player with priority could cast a sorcery. [CR 307.1]
+    // [CR 505.6a, 505.6b]
     fn is_sorcery_time(&self, p: PlayerId) -> bool {
         self.turn.step.is_main() && self.turn.active == p && self.stack.is_empty()
     }

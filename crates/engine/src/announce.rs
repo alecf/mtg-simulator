@@ -275,7 +275,7 @@ impl Game {
                 if !a.is_mana_ability()
                     && (sorcery_time || !a.sorcery_speed)
                     && (!a.is_loyalty() || sorcery_time && self.times_used(obj, ANY_LOYALTY) == 0)
-                    && self.may_use(obj, i, a)
+                    && self.may_use(&scope, i, a)
                     && !self.is_forbidden(cants, &scope, true)
                     && self.could_pay_with(p, &a.cost, &scope, means)
                     && self.can_announce(&a.body, &scope, None)
@@ -294,7 +294,7 @@ impl Game {
             for (i, a) in self.chars(obj).activated().filter(|(_, a)| a.as_instant) {
                 let scope = Scope::new(obj, p).paying(Paying::Activate { mana: true });
                 if a.is_mana_ability()
-                    && self.may_use(obj, i, a)
+                    && self.may_use(&scope, i, a)
                     && !self.is_forbidden(&self.cants(), &scope, true)
                     && self.could_pay_with(p, &a.cost, &scope, means)
                 {
@@ -312,10 +312,12 @@ impl Game {
         self.controlled_by(p).chain(own.into_iter().flatten().chain(emblems).copied())
     }
 
-    fn may_use(&self, obj: ObjId, index: usize, a: &Activated) -> bool {
-        let o = self.obj(obj);
-        let used = self.times_used(obj, index);
-        o.works_in(a.zone) && a.per_turn.is_none_or(|limit| used < limit)
+    /// Whether its instructions about when and where allow it now. [CR 602.5, 602.5b]
+    fn may_use(&self, s: &Scope, index: usize, a: &Activated) -> bool {
+        let used = self.times_used(s.source, index);
+        self.obj(s.source).works_in(a.zone)
+            && a.per_turn.is_none_or(|limit| used < limit)
+            && a.only_if.as_ref().is_none_or(|c| self.holds(c, s))
     }
 
     /// Whether there are enough legal targets, as far as can be told before X is
@@ -1354,7 +1356,7 @@ impl Game {
                 if a.is_mana_ability()
                     && !a.as_instant
                     && !self.frames.iter().any(busy)
-                    && self.may_use(obj, i, a)
+                    && self.may_use(&scope, i, a)
                     && !self.is_forbidden(&cants, &scope, true)
                     && a.cost.iter().all(rest)
                 {
