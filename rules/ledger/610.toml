@@ -56,6 +56,7 @@ code = [
   "crates/engine/src/event.rs::take_returning",
 ]
 tests = [
+  "crates/cards/tests/rules/interactions.rs::back_to_its_owner",
   "crates/cards/tests/rules/triggers.rs::two_banisher_priests",
 ]
 

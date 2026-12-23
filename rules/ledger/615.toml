@@ -21,6 +21,7 @@ code = [
   "crates/engine/src/replace.rs::apply_to",
 ]
 tests = [
+  "crates/cards/tests/rules/interactions.rs::all_the_damage_or_that_of_each_source",
   "crates/cards/tests/rules/preventing.rs::the_next_damage",
 ]
 
@@ -70,6 +71,7 @@ code = [
   "crates/engine/src/replace.rs::new",
 ]
 tests = [
+  "crates/cards/tests/rules/interactions.rs::all_the_damage_or_that_of_each_source",
   "crates/cards/tests/rules/making.rs::draws_come_after_the_rest_of_the_event",
   "crates/cards/tests/rules/preventing.rs::stormwild_capridor",
   "crates/cards/tests/rules/preventing.rs::swans",
@@ -126,6 +128,7 @@ code = [
   "crates/engine/src/replace.rs::would",
 ]
 tests = [
+  "crates/cards/tests/rules/interactions.rs::a_shield_that_waits",
   "crates/cards/tests/rules/preventing.rs::checked_again",
 ]
 
@@ -149,10 +152,11 @@ code = [
   "crates/engine/src/card.rs::any",
 ]
 tests = [
+  "crates/cards/tests/rules/interactions.rs::colors_after_the_shields",
   "crates/cards/tests/rules/preventing.rs::a_shield_for_each",
 ]
 examples = [
-  { hash = "d146e60efa49", tests = ["crates/cards/tests/rules/preventing.rs::a_shield_for_each"] },
+  { hash = "d146e60efa49", tests = ["crates/cards/tests/rules/interactions.rs::colors_after_the_shields", "crates/cards/tests/rules/preventing.rs::a_shield_for_each"] },
 ]
 
 ["615.12"]
@@ -164,6 +168,7 @@ code = [
   "crates/engine/src/replace.rs::unpreventable",
 ]
 tests = [
+  "crates/cards/tests/rules/interactions.rs::shield_counters_and_lethal_damage",
   "crates/cards/tests/rules/preventing.rs::a_shield_that_isnt_reduced",
   "crates/cards/tests/rules/preventing.rs::damage_that_cant_be_prevented",
 ]
@@ -187,5 +192,6 @@ code = [
   "crates/engine/src/trigger.rs::causes",
 ]
 tests = [
+  "crates/cards/tests/rules/interactions.rs::prevented_by_two_effects",
   "crates/cards/tests/rules/preventing.rs::when_damage_is_prevented",
 ]

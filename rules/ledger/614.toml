@@ -140,6 +140,7 @@ code = [
   "crates/engine/src/replace.rs::settle_items",
 ]
 tests = [
+  "crates/cards/tests/rules/interactions.rs::replaced_with_something_impossible",
   "crates/cards/tests/rules/preventing.rs::counters_instead_of_damage",
   "crates/cards/tests/rules/replacing.rs::into_the_library",
   "crates/cards/tests/rules/replacing.rs::losing_life_instead",
@@ -176,6 +177,7 @@ code = [
   "crates/engine/src/replace.rs::apply_to",
 ]
 tests = [
+  "crates/cards/tests/rules/interactions.rs::damage_to_what_regenerates",
   "crates/cards/tests/rules/replacing.rs::regenerating",
   "crates/cards/tests/rules/replacing.rs::regenerating_in_combat",
   "crates/cards/tests/rules/replacing.rs::regenerating_others",
@@ -190,6 +192,8 @@ code = [
   "crates/engine/src/replace.rs::can_be_dealt_damage",
 ]
 tests = [
+  "crates/cards/tests/rules/interactions.rs::redirecting_to_a_planeswalker",
+  "crates/cards/tests/rules/interactions.rs::redirecting_to_what_was_a_creature",
   "crates/cards/tests/rules/preventing.rs::jade_monolith",
   "crates/cards/tests/rules/preventing.rs::nowhere_to_redirect",
   "crates/cards/tests/rules/preventing.rs::pariah",
@@ -302,6 +306,7 @@ tests = [
   "crates/cards/tests/rules/entering.rs::orb_of_dreams",
   "crates/cards/tests/rules/entering.rs::two_tokens_choose_for_themselves",
   "crates/cards/tests/rules/entering.rs::yixlid_jailer_and_scarwood_treefolk",
+  "crates/cards/tests/rules/interactions.rs::entering_under_humility",
 ]
 examples = [
   { hash = "a3349a53e7f8", tests = [] },
@@ -399,10 +404,14 @@ tests = [
 hash = "0e0fb3adb527"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/event.rs",
   "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [
   "crates/cards/tests/rules/entering.rs::galvanic_blast",
+  "crates/cards/tests/rules/interactions.rs::countered_and_put_somewhere_else",
+  "crates/cards/tests/rules/interactions.rs::not_countered_this_way",
 ]
 
 ["614.16"]
@@ -414,6 +423,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/entering.rs::doubled_counters",
+  "crates/cards/tests/rules/interactions.rs::a_replacement_counts_as_an_effect",
   "crates/cards/tests/rules/replacing.rs::twice_as_many_counters",
   "crates/cards/tests/rules/replacing.rs::twice_as_many_tokens",
 ]
@@ -459,6 +469,7 @@ code = [
   "crates/engine/src/replace.rs::replace_all",
 ]
 tests = [
+  "crates/cards/tests/rules/interactions.rs::replacing_its_own_impossible_effect",
   "crates/cards/tests/rules/replacing.rs::what_cant_happen",
 ]
 

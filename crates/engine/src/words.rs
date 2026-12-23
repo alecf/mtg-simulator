@@ -67,7 +67,6 @@ enum Node {
     Newtype(Box<Node>),
     List(Vec<Node>),
     Fields(Vec<(&'static str, Node)>),
-    Map(Vec<(Node, Node)>),
     Variant { of: &'static str, name: &'static str, with: Option<Box<Node>> },
 }
 
@@ -83,10 +82,6 @@ impl Node {
             }
             Node::List(v) => v.iter_mut().for_each(|n| n.replace(from, to)),
             Node::Fields(v) => v.iter_mut().for_each(|(_, n)| n.replace(from, to)),
-            Node::Map(v) => v.iter_mut().for_each(|(k, n)| {
-                k.replace(from, to);
-                n.replace(from, to);
-            }),
             _ => {}
         }
     }
@@ -99,12 +94,11 @@ struct Parts {
     variant: Option<(&'static str, &'static str)>,
     list: Vec<Node>,
     fields: Vec<(&'static str, Node)>,
-    keys: Vec<Node>,
 }
 
 impl Parts {
     fn new(variant: Option<(&'static str, &'static str)>) -> Self {
-        Parts { variant, list: vec![], fields: vec![], keys: vec![] }
+        Parts { variant, list: vec![], fields: vec![] }
     }
     fn wrap(variant: Option<(&'static str, &'static str)>, n: Node) -> Node {
         match variant {
@@ -135,7 +129,8 @@ impl ser::Serializer for Writer {
     type SerializeTuple = Parts;
     type SerializeTupleStruct = Parts;
     type SerializeTupleVariant = Parts;
-    type SerializeMap = Parts;
+    /// No ability has one in it.
+    type SerializeMap = ser::Impossible<Node, Error>;
     type SerializeStruct = Parts;
     type SerializeStructVariant = Parts;
 
@@ -218,8 +213,8 @@ impl ser::Serializer for Writer {
     ) -> Result<Parts, Error> {
         Ok(Parts::new(Some((of, name))))
     }
-    fn serialize_map(self, _: Option<usize>) -> Result<Parts, Error> {
-        Ok(Parts::new(None))
+    fn serialize_map(self, _: Option<usize>) -> Result<Self::SerializeMap, Error> {
+        Err(ser::Error::custom("no ability has a map in it"))
     }
     fn serialize_struct(self, _: &'static str, _: usize) -> Result<Parts, Error> {
         Ok(Parts::new(None))
@@ -278,22 +273,6 @@ macro_rules! structs {
 }
 structs! { SerializeStruct SerializeStructVariant }
 
-impl ser::SerializeMap for Parts {
-    type Ok = Node;
-    type Error = Error;
-    fn serialize_key<T: ?Sized + Serialize>(&mut self, k: &T) -> Result<(), Error> {
-        self.keys.push(k.serialize(Writer)?);
-        Ok(())
-    }
-    fn serialize_value<T: ?Sized + Serialize>(&mut self, v: &T) -> Result<(), Error> {
-        self.list.push(v.serialize(Writer)?);
-        Ok(())
-    }
-    fn end(self) -> Result<Node, Error> {
-        Ok(Node::Map(self.keys.into_iter().zip(self.list).collect()))
-    }
-}
-
 impl<'de> IntoDeserializer<'de, Error> for Node {
     type Deserializer = Self;
     fn into_deserializer(self) -> Self {
@@ -315,7 +294,6 @@ impl<'de> de::Deserializer<'de> for Node {
             Node::Newtype(n) => visitor.visit_newtype_struct(*n),
             Node::List(v) => visitor.visit_seq(de::value::SeqDeserializer::new(v.into_iter())),
             Node::Fields(v) => visitor.visit_map(de::value::MapDeserializer::new(v.into_iter())),
-            Node::Map(v) => visitor.visit_map(de::value::MapDeserializer::new(v.into_iter())),
             Node::Variant { .. } => visitor.visit_enum(self),
         }
     }

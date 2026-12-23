@@ -64,6 +64,8 @@ def criteria(n: int) -> list[tuple[str, list[str]]]:
              [*me, "later", "4", "604", "611", "612", "613", "707", "708", "701.12", "208"]),
             ("sections 1, 5, and 6 and battles done or for later",
              [*me, "later", "4", "1", "5", "60", "310"])],
+        5: [("replacement and prevention effects done or for later",
+             [*me, "later", "5", "1", "5", "6", "701.19", "701.40", "707", "708"])],
     }.get(n, [("criteria not written yet", ["false"])])
 
 

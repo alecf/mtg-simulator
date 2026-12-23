@@ -109,7 +109,8 @@ tests = [
 
 ["119.7"]
 hash = "671190ac3d19"
-status = "implemented"
+status = "todo"
+note = "M8: redistributing life totals (Reverse the Sands). The rest is done."
 code = [
   "crates/engine/src/announce.rs::can_pay_one",
   "crates/engine/src/card.rs::any",
@@ -120,12 +121,14 @@ code = [
 tests = [
   "crates/cards/tests/rules/corners.rs::a_cost_of_gaining_life",
   "crates/cards/tests/rules/corners.rs::gaining_no_life",
+  "crates/cards/tests/rules/interactions.rs::exchanging_life_one_way",
   "crates/cards/tests/rules/limits.rs::exchanging_life_totals",
 ]
 
 ["119.8"]
 hash = "b46466b76dd7"
-status = "implemented"
+status = "todo"
+note = "M8: redistributing life totals (Reverse the Sands). The rest is done."
 code = [
   "crates/engine/src/announce.rs::can_pay_one",
   "crates/engine/src/card.rs::any",
@@ -134,6 +137,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/corners.rs::paying_no_life",
+  "crates/cards/tests/rules/interactions.rs::exchanging_life_one_way",
   "crates/cards/tests/rules/limits.rs::a_life_total_that_cant_change",
   "crates/cards/tests/rules/limits.rs::exchanging_life_totals",
 ]
@@ -156,5 +160,6 @@ code = [
   "crates/engine/src/replace.rs::would",
 ]
 tests = [
+  "crates/cards/tests/rules/interactions.rs::gaining_no_life",
   "crates/cards/tests/rules/replacing.rs::losing_life_instead",
 ]

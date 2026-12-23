@@ -300,6 +300,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/limits.rs::as_though_they_had_flash",
+  "crates/cards/tests/rules/limits.rs::flash_under_a_condition",
 ]
 
 ["601.3e"]
@@ -363,6 +364,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/limits.rs::flash_that_is_gone_while_casting",
+  "crates/cards/tests/rules/limits.rs::flash_under_a_condition",
 ]
 
 ["601.7"]

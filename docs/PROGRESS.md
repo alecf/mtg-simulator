@@ -1,6 +1,6 @@
 # Progress
 
-**Milestone:** M5 (replacement and prevention). M0 to M3 are tagged; M4 lacks only its last checks.
+**Milestone:** M5 (replacement and prevention). M0 to M3 are tagged; M4 is done as well.
 
 ## Done
 - M0: CR pinned and parsed (3,183 rules, 278 examples), ledger with generated
@@ -36,7 +36,7 @@
   - Battles with defense and protectors (tested with invented single-faced cards;
     the Siege trigger 310.12b is M7), excess damage, combined loyalty costs.
 
-- M4 (all rules done, end-of-milestone steps left):
+- M4:
   - `layers.rs`: copy effects and layers 2 to 7d with dependency and timestamps
     (613), static abilities, abilities that define characteristics (604.3), lasting
     effects and their durations (611), control changes, rules changed for a time.
@@ -55,8 +55,9 @@
   spent on (106.6), life after a whole damage event (120.4d), drawn games (104.4c).
 
 ## Next step
-All rules of M5 are done. M4 is finished but for tests that the mutants of `layers.rs`,
-`words.rs`, `face_down.rs`, and `limits.rs` show are missing; then tag `m4`.
+All rules of M5 are done, and what an independent review found is tested (`interactions.rs`).
+Left: mutation testing of `replace.rs` and `event.rs`, `./verify --milestone 5`, tag `m5`.
+Then M6: keyword actions (701) first, since many keyword abilities use them.
 
 ## Notes for later
 - A known card moving from one hidden zone to another unrevealed makes other
@@ -70,7 +71,8 @@ All rules of M5 are done. M4 is finished but for tests that the mutants of `laye
 ## Known problems
 - Choosing a protector among several opponents (310.9a, 704.5x) is written but can't
   be tested before M8.
-- Only two-player games (multiplayer is M8).
+- Only two-player games (multiplayer is M8). Redistributing life totals (119.7, 119.8) waits
+  for it too.
 - Casting face down isn't offered when an effect lets a player cast a certain card while
   something resolves or while searching.
 - `Boost` counts a computed amount below zero as zero (107.1b). Doubling a negative

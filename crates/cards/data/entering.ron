@@ -54,6 +54,21 @@
             Change([CopyOf(of: Slot("it"))]),
         ])]),
     ]),
+    (name: "Vesuvan Doppelganger", mana_cost: "{3}{U}{U}", types: [Creature],
+     subtypes: ["Shapeshifter"], power: 0, toughness: 0, abilities: [
+        Replace(would: Enter(), does: [First([
+            Choose(from: [Type(Creature)], min: N(0), slot: "it"),
+            Change([CopyOf(of: Slot("it"), except: [
+                KeepsColor,
+                Is([Gain([Triggered(when: Step(step: Upkeep, whose: You), body: (
+                    targets: [(what: [Type(Creature)])],
+                    effects: [May(then: [
+                        BecomeCopy(of: Target(0), except: [KeepsColor, ThisAbility]),
+                    ])],
+                ))])]),
+            ])]),
+        ])]),
+    ]),
     (name: "Sculpting Steel", mana_cost: "{3}", types: [Artifact], abilities: [
         Replace(would: Enter(), does: [First([
             Choose(from: [Type(Artifact)], min: N(0), slot: "it"),

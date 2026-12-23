@@ -144,7 +144,7 @@ static COUNTERS: LazyLock<Vec<(CounterKind, Arc<Replace>)>> = LazyLock::new(|| {
         [Effect::RemoveCounters { kind, count, from: Ref::This }].into()
     };
     let destroyed = Would::Destroy { what: itself(), by_effect: true };
-    let damaged = Would::Damage { by: vec![], to: itself(), combat: None };
+    let damaged = Would::Damage { by: vec![], to: itself(), combat: None, whole: true };
     let died =
         Would::Move { what: itself(), from: Some(Zone::Battlefield), to: Some(Zone::Graveyard) };
     let exile = Instead::To { zone: Zone::Exile, reveal: false, bottom: false, shuffle: false };
@@ -377,7 +377,7 @@ impl Game {
                 (fits && is(*obj, what)).then(|| object(*obj))
             }
             (
-                Would::Damage { by, to, combat },
+                Would::Damage { by, to, combat, .. },
                 Event::Damage { source, target, amount, combat: now },
             ) => {
                 let fits = *amount > 0 && combat.is_none_or(|c| c == *now);
@@ -744,13 +744,19 @@ impl Game {
     /// most damage it can do something about. All the damage dealt at the same time is dealt
     /// "the next time". [CR 615.7, 615.8]
     fn taken_together(&self, f: &EventsFrame, i: usize, by: &Shield) -> Vec<(usize, u32)> {
-        if by.what.next.is_none() || !matches!(f.items[i].event, Event::Damage { .. }) {
+        let Event::Damage { target: to, .. } = f.items[i].event else {
+            return vec![(i, u32::MAX)];
+        };
+        // [CR 122.1c]
+        let whole = matches!(by.what.would, Would::Damage { whole: true, .. });
+        let next = by.what.next.is_some();
+        if !next && !whole {
             return vec![(i, u32::MAX)];
         }
         let own = std::slice::from_ref(by);
         let all = f.items.iter().enumerate();
         let all = all.filter(|(_, x)| {
-            matches!(x.event, Event::Damage { .. })
+            matches!(x.event, Event::Damage { target, .. } if next || target == to)
                 && self.applicable(x, own).iter().any(|s| s.id == by.id)
         });
         all.map(|(i, _)| (i, u32::MAX)).collect()

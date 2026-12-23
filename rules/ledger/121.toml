@@ -32,6 +32,7 @@ code = [
   "crates/engine/src/frame.rs::step",
 ]
 tests = [
+  "crates/cards/tests/rules/interactions.rs::one_card_becomes_two_becomes_one",
   "crates/cards/tests/rules/making.rs::alms_collector",
   "crates/cards/tests/rules/making.rs::drawing_more_cards",
   "crates/cards/tests/rules/making.rs::drawing_more_in_the_draw_step",
@@ -167,6 +168,7 @@ code = [
   "crates/engine/src/state.rs::default",
 ]
 tests = [
+  "crates/cards/tests/rules/interactions.rs::a_card_drawn_while_activating",
   "crates/cards/tests/rules/making.rs::a_card_drawn_while_casting",
 ]
 

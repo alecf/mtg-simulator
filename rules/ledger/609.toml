@@ -107,6 +107,7 @@ code = [
   "crates/engine/src/replace.rs::damage_sources",
 ]
 tests = [
+  "crates/cards/tests/rules/interactions.rs::a_source_that_was_sacrificed",
   "crates/cards/tests/rules/preventing.rs::a_chosen_spell_becomes_a_permanent",
   "crates/cards/tests/rules/preventing.rs::a_source_of_your_choice",
   "crates/cards/tests/rules/preventing.rs::jade_monolith",
@@ -120,6 +121,7 @@ code = [
   "crates/engine/src/replace.rs::would",
 ]
 tests = [
+  "crates/cards/tests/rules/interactions.rs::a_shield_that_waits",
   "crates/cards/tests/rules/preventing.rs::checked_again",
 ]
 

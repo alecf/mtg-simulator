@@ -224,6 +224,9 @@ pub enum Event {
     /// Contains what happens to the spell or ability. [CR 701.6a]
     Counter {
         obj: ObjId,
+        /// Where a spell goes, if the same effect says so. [CR 614.15]
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        instead: Option<Box<Move>>,
     },
     /// Put an ability or a copy on the stack. [CR 602.2a, 603.3, 707.10]
     PutOnStack {
@@ -687,10 +690,12 @@ impl Game {
             // [CR 122.6, 122.6a, 614.1c]
             Event::Move(Move { entry: Some(x), .. })
             | Event::CreateToken { entry: Some(x), .. } => (true, self.entering_counters(x)),
-            Event::Counter { obj } if matches!(self.obj(*obj).kind, ObjKind::Ability(_)) => {
+            Event::Counter { obj, .. } if matches!(self.obj(*obj).kind, ObjKind::Ability(_)) => {
                 (true, vec![Event::Cease { obj: *obj }])
             }
-            Event::Counter { obj } => {
+            // Its own effect has replaced this before any other one can. [CR 616.1a]
+            Event::Counter { instead: Some(to), .. } => (true, vec![Event::Move((**to).clone())]),
+            Event::Counter { obj, .. } => {
                 (true, vec![simple_move(*obj, Zone::Graveyard, MoveCause::Countered)])
             }
             _ => (true, vec![]),

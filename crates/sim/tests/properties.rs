@@ -791,6 +791,7 @@ const ENTERING: &[(usize, &str)] = &[
     (1, "Necrogen Censer"),
     (1, "Hooded Hydra"),
     (3, "Clone"),
+    (2, "Vesuvan Doppelganger"),
     (2, "Sculpting Steel"),
     (1, "Altered Ego"),
     (2, "Wall of Stolen Identity"),
@@ -877,6 +878,10 @@ const MAKING: &[(usize, &str)] = &[
 const TAKING: &[(usize, &str)] = &[
     (10, "Swamp"),
     (10, "Island"),
+    (2, "Dissipate"),
+    (2, "Unbreathing Horde"),
+    (2, "Memory Lapse"),
+    (2, "Remand"),
     (3, "Contamination"),
     (2, "Deep Water"),
     (4, "Sindbad"),

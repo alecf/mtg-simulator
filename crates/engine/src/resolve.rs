@@ -1071,7 +1071,27 @@ impl Game {
             Effect::Counter(what) => {
                 let on_stack = |o: &ObjId| self.obj(*o).zone == Zone::Stack;
                 let v = self.ref_objects(what, s).into_iter().filter(on_stack);
-                let events = v.map(|obj| Event::Counter { obj }).collect();
+                let events = v.map(|obj| Event::Counter { obj, instead: None }).collect();
+                self.go_on(f, events);
+            }
+            // [CR 614.15, 616.1a]
+            Effect::CounterTo { what, to, bottom, under } => {
+                let on_stack = |o: &ObjId| self.obj(*o).zone == Zone::Stack;
+                let v = self.ref_objects(what, s).into_iter().filter(on_stack);
+                let event = |obj| {
+                    let controller = match under {
+                        Under::You => you,
+                        Under::Owner => self.obj(obj).owner,
+                    };
+                    let instead = Some(Box::new(Move {
+                        bottom: *bottom,
+                        controller: (*to == Zone::Battlefield).then_some(controller),
+                        by: Some(you),
+                        ..Move::new(obj, *to, MoveCause::Countered)
+                    }));
+                    Event::Counter { obj, instead }
+                };
+                let events = v.map(event).collect();
                 self.go_on(f, events);
             }
             // [CR 701.26a, 701.26b]

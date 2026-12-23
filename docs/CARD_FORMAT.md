@@ -171,6 +171,7 @@ that event:
 | "It deals double that damage instead" | `Damage(..)` | `[Amount(Times(2, TriggeringAmount))]` |
 | "Prevent that damage" | `Damage(..)` | `[Prevent(None)]` |
 | "Prevent 1 of that damage" | `Damage(..)` | `[Prevent(N(1))]` |
+| "If this creature would be dealt damage, prevent that damage and remove a +1/+1 counter from it" | `Damage(to: [This], whole: true)` | `[Prevent(None), Also([RemoveCounters(..)])]` |
 | "That damage is dealt to you instead" | `Damage(..)` | `[Redirect(You)]` |
 | "If you would draw a card, (something) instead" | `Draw(who: You)` | `[Do([..])]` |
 | "You skip that draw instead" | `Draw(who: You)` | `[Do([])]` |
@@ -264,8 +265,13 @@ words and other words without a meaning are `ChooseWord(from: Named([..]))` and 
 
 "Lands can't enter the battlefield" is `Cant(what: Enter(what: [Type(Land)]))`.
 
+`whole: true` is for "if damage would be dealt to ...": all the damage dealt to it at the same
+time counts once. Leave it out for "if a source would deal damage ...", which is about each source.
+
 What replaces part of the same spell's effect ("deals 4 damage instead if ...", 614.15) isn't a
-`Replace`: write it as an `If` or as a value in that spell.
+`Replace`: write it as an `If` or as a value in that spell. "If that spell is countered this
+way, exile it instead of putting it into its owner's graveyard" is
+`CounterTo(what: Target(0), to: Exile)`.
 
 ## Face down
 

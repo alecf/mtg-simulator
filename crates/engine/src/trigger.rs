@@ -292,7 +292,7 @@ impl Game {
                     out.push(Cause { player: by, ..object(m.obj) });
                 }
             }
-            (When::Countered { what }, Event::Counter { obj }) if is(*obj, what) => {
+            (When::Countered { what }, Event::Counter { obj, .. }) if is(*obj, what) => {
                 out.push(object(*obj));
             }
             // A token enters without having been anywhere. [CR 111.1, 603.6a]

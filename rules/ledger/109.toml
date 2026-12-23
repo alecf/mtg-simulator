@@ -114,5 +114,6 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/casting.rs::a_new_object_in_every_zone",
+  "crates/cards/tests/rules/limits.rs::flash_under_a_condition",
   "crates/cards/tests/rules/upheaval.rs::control_magic_under_new_control",
 ]

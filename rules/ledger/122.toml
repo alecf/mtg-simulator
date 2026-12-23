@@ -53,9 +53,13 @@ tests = [
 hash = "d36e7ef43663"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs",
   "crates/engine/src/replace.rs::itself",
+  "crates/engine/src/replace.rs::taken_together",
 ]
 tests = [
+  "crates/cards/tests/rules/interactions.rs::shield_counters_and_lethal_damage",
+  "crates/cards/tests/rules/interactions.rs::shield_counters_and_two_attackers",
   "crates/cards/tests/rules/replacing.rs::shield_counters",
 ]
 

@@ -10,6 +10,8 @@ code = [
   "crates/engine/src/replace.rs::settle_items",
 ]
 tests = [
+  "crates/cards/tests/rules/interactions.rs::each_player_chooses",
+  "crates/cards/tests/rules/interactions.rs::the_controller_chooses",
   "crates/cards/tests/rules/making.rs::alms_collector",
   "crates/cards/tests/rules/making.rs::contamination_and_mana_reflection",
   "crates/cards/tests/rules/preventing.rs::doubling_and_preventing",
@@ -21,10 +23,12 @@ tests = [
 hash = "a2d0ac2c6ee3"
 status = "implemented"
 code = [
+  "crates/engine/src/event.rs::lower",
   "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [
   "crates/cards/tests/rules/entering.rs::galvanic_blast",
+  "crates/cards/tests/rules/interactions.rs::countered_and_put_somewhere_else",
 ]
 
 ["616.1b"]
@@ -115,6 +119,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/entering.rs::clone_of_something_that_enters_tapped",
   "crates/cards/tests/rules/entering.rs::clone_or_essence",
+  "crates/cards/tests/rules/interactions.rs::one_card_becomes_two_becomes_one",
   "crates/cards/tests/rules/replacing.rs::one_makes_the_other_apply",
 ]
 examples = [

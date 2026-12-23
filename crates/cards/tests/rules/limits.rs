@@ -394,3 +394,32 @@ fn flash_that_is_gone_while_casting() {
     s.spend().resolve();
     assert!(s.names(B, Zone::Battlefield).contains(&"Metallic Sliver".to_string()));
 }
+
+// The condition is about who casts it, not about who owns it. It was met when they began, so it
+// doesn't matter that the card has left their hand since. [CR 601.3d, 601.6a, 109.5]
+#[test]
+fn flash_under_a_condition() {
+    let scene = |hand: &str, field: &str| {
+        Scenario::new()
+            .define(
+                r#"[(name: "Rush", mana_cost: "{0}", types: [Sorcery], abilities: [
+                    AsThoughFlash(of: This, only_if: Compare(HandSize(You), Ge, N(2))),
+                    Spell(effects: [GainLife(who: You, amount: N(1))])]),
+                (name: "Rush On", mana_cost: "{0}", types: [Sorcery], abilities: [
+                    AsThoughFlash(of: This, only_if: Exists([Type(Artifact), ControlledBy(You)])),
+                    Spell(effects: [GainLife(who: You, amount: N(1))])]),
+                (name: "Thief", types: [Enchantment], abilities: [
+                    MayPlay(All([In(Exile)]))])]"#,
+            )
+            .hand(A, hand)
+            .exile(B, "Rush On")
+            .battlefield(A, field)
+            .start(A, Upkeep)
+    };
+    assert!(!scene("Rush", "Island").offers("Rush"));
+    let mut s = scene("Rush; Shock", "Island");
+    s.cast(A, "Rush").resolve();
+    assert_eq!(s.life(A), 21);
+    assert!(!scene("", "Thief").offers("Rush On"));
+    assert!(scene("", "Thief; Millstone").offers("Rush On"));
+}

@@ -792,3 +792,39 @@ fn the_order_starts_again() {
     s.word(A, "red").yes_no(B, Reason::May, false).word(B, "blue");
     assert_eq!((there(&s, A), there(&s, B)), (vec!["Gift".into()], vec!["Gift".into()]));
 }
+
+// The Clone copies what the Doppelganger is, with its color and its ability. That ability lets
+// the Clone become something else, with the same ability. [CR 707.3, 707.3#1, 707.9a, 707.9c]
+#[test]
+fn a_clone_of_vesuvan_doppelganger() {
+    let mut s =
+        scene(["Runeclaw Bear; 9 Island", "Vesuvan Doppelganger; Clone"], ["Hill Giant", ""]);
+    let bear = s.permanent("Runeclaw Bear");
+    s.cast(A, "Vesuvan Doppelganger").pay().pass().pass();
+    s.expects(A, Reason::ChooseObjects).answer(Answer::Select(vec![bear.into()]));
+    let doppelganger = *s.game.battlefield().last().unwrap();
+    s.cast(A, "Clone").pay().pass().pass();
+    s.expects(A, Reason::ChooseObjects).answer(Answer::Select(vec![doppelganger.into()]));
+    let clone = *s.game.battlefield().last().unwrap();
+    assert_ne!(clone, doppelganger);
+    let c = s.game.chars(clone);
+    assert_eq!(
+        (&*c.name, c.power, c.toughness, c.abilities.len()),
+        ("Runeclaw Bear", Some(2), Some(2), 1)
+    );
+    assert_eq!(c.colors.iter().collect::<Vec<_>>(), [Color::Blue]);
+    assert_eq!(c.subtypes.iter().map(ToString::to_string).collect::<Vec<_>>(), ["Bear"]);
+    s.to_turn(A, Upkeep);
+    s.expects(A, Reason::TriggerOrder).answer(Answer::Choose(0));
+    for _ in 0..2 {
+        s.expects(A, Reason::Targets).select(&["Hill Giant"]);
+    }
+    for _ in 0..2 {
+        s.pass().pass().yes_no(A, Reason::May, true);
+    }
+    for id in [clone, doppelganger] {
+        let c = s.game.chars(id);
+        assert_eq!((&*c.name, c.power, c.abilities.len()), ("Hill Giant", Some(3), 1));
+        assert_eq!(c.colors.iter().collect::<Vec<_>>(), [Color::Blue]);
+    }
+}

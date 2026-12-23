@@ -94,6 +94,7 @@ code = [
 hash = "ae1cdb5bfb3a"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::any",
   "crates/engine/src/event.rs",
   "crates/engine/src/resolve.rs::carry_out",
 ]
@@ -445,6 +446,7 @@ code = [
   "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [
+  "crates/cards/tests/rules/interactions.rs::a_regeneration_shield_ends",
   "crates/cards/tests/rules/replacing.rs::regenerating",
   "crates/cards/tests/rules/replacing.rs::regenerating_in_combat",
   "crates/cards/tests/rules/replacing.rs::regenerating_others",
@@ -1054,7 +1056,8 @@ status = "todo"
 
 ["701.40"]
 hash = "3c99f1f33643"
-status = "todo"
+status = "definitional"
+note = "A heading; 701.40a-h say what it does."
 
 ["701.40a"]
 hash = "91c65a015e10"

@@ -151,6 +151,10 @@ impl Scenario {
     pub fn hand(self, p: PlayerId, list: &str) -> Self {
         self.place(p, Zone::Hand, list)
     }
+    /// Face up.
+    pub fn exile(self, p: PlayerId, list: &str) -> Self {
+        self.place(p, Zone::Exile, list)
+    }
     /// Oldest first, so the last card listed is on top.
     pub fn graveyard(self, p: PlayerId, list: &str) -> Self {
         self.place(p, Zone::Graveyard, list)

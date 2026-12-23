@@ -310,6 +310,11 @@ pub enum Would {
         /// "Combat damage", or "noncombat damage" if it is false.
         #[serde(default)]
         combat: Option<bool>,
+        /// "If damage would be dealt to [to]" is about all that is dealt to it at the same
+        /// time, and "if a source would deal damage" about that of each source. It matters if
+        /// what happens doesn't depend on the amount. [CR 122.1c]
+        #[serde(default)]
+        whole: bool,
     },
     /// One card. [CR 614.11]
     Draw {
@@ -1709,6 +1714,16 @@ pub enum Effect {
     },
     /// [CR 701.6]
     Counter(Ref),
+    /// "Counter [what]. If that spell is countered this way, put it [to] instead of into its
+    /// owner's graveyard." [CR 614.15, 701.6a]
+    CounterTo {
+        what: Ref,
+        to: Zone,
+        #[serde(default)]
+        bottom: bool,
+        #[serde(default)]
+        under: Under,
+    },
     Tap(Ref),
     Untap(Ref),
     /// "Put [count] [kind] counters on", or "[on] gets" for players. [CR 122.1]
@@ -2405,6 +2420,7 @@ impl Body {
             | Effect::Search { .. }
             | Effect::Shuffle { .. }
             | Effect::Arrange(_)
+            | Effect::CounterTo { to: Zone::Library, .. }
             | Effect::Move { to: Zone::Library, .. } => true,
             Effect::Move { what, .. } | Effect::ExileUntilLeaves { what, .. } => {
                 what.is_in_library()

@@ -250,6 +250,36 @@
         )])])),
     ]),
 
+    (name: "Unbreathing Horde", mana_cost: "{2}{B}", types: [Creature], subtypes: ["Zombie"],
+     power: 0, toughness: 0, abilities: [
+        Replace(would: Enter(), does: [Counters(kind: "+1/+1", count: Sum([
+            Count(All([Subtype("Zombie"), ControlledBy(You), Other])),
+            Count(All([In(Graveyard), Subtype("Zombie"), OwnedBy(You)])),
+        ]))]),
+        Replace(would: Damage(to: [This], whole: true), does: [
+            Prevent(None),
+            Also([RemoveCounters(kind: "+1/+1", count: N(1), from: This)]),
+        ]),
+    ]),
+
+    // ---- Countering ----
+    (name: "Dissipate", mana_cost: "{1}{U}{U}", types: [Instant], abilities: [
+        Spell(targets: [(what: [In(Stack), Spell])], effects: [
+            CounterTo(what: Target(0), to: Exile),
+        ]),
+    ]),
+    (name: "Memory Lapse", mana_cost: "{1}{U}", types: [Instant], abilities: [
+        Spell(targets: [(what: [In(Stack), Spell])], effects: [
+            CounterTo(what: Target(0), to: Library),
+        ]),
+    ]),
+    (name: "Remand", mana_cost: "{1}{U}", types: [Instant], abilities: [
+        Spell(targets: [(what: [In(Stack), Spell])], effects: [
+            CounterTo(what: Target(0), to: Hand),
+            Draw(who: You),
+        ]),
+    ]),
+
     // ---- Regeneration ----
     (name: "Drudge Skeletons", mana_cost: "{1}{B}", types: [Creature], subtypes: ["Skeleton"],
      power: 1, toughness: 1, abilities: [

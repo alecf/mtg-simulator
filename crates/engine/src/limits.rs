@@ -374,7 +374,7 @@ impl Game {
                 };
                 self.cants().into_iter().any(is)
             }
-            Event::Counter { obj } => {
+            Event::Counter { obj, .. } => {
                 let is = |(s, c): (Scope, &Cant)| {
                     matches!(c, Cant::BeCountered(what)
                         if self.has_qualities((*obj).into(), what, &s))
