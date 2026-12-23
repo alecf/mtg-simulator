@@ -1,0 +1,86 @@
+#!/usr/bin/env python3
+"""Run every check. Exits nonzero if any fails.
+
+    ./verify                 formatting, lints, tests, ledger
+    ./verify --milestone N   also milestone N's exit criteria (and earlier ones)
+    ./verify --quick         skip the slow property tests
+"""
+
+import argparse
+import os
+import re
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+sys.path.insert(0, str(ROOT / "rules"))
+import milestones  # noqa: E402
+
+passed = failed = 0
+
+
+def run(name, cmd, **env):
+    """Run one check, count any tests it reports, and show output on failure."""
+    global passed, failed
+    start = time.time()
+    p = subprocess.run(
+        cmd, cwd=ROOT, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+        env={**os.environ, **env},
+    )
+    out = p.stdout
+    counts = re.findall(r"test result: \w+\. (\d+) passed; (\d+) failed", out)
+    counts += [(m[1], m[0] or 0) for m in re.findall(
+        r"^(?:=+ )?(?:(\d+) failed, )?(\d+) passed\b.* in [\d.]+", out, re.M)]
+    if m := re.search(r"^Ran (\d+) tests?", out, re.M):
+        bad = sum(int(x) for x in re.findall(r"(?:failures|errors)=(\d+)", out))
+        counts.append((int(m[1]) - bad, bad))
+    passed += sum(int(a) for a, _ in counts)
+    failed += sum(int(b) for _, b in counts)
+    ok = p.returncode == 0
+    print(f"{'ok  ' if ok else 'FAIL'} {name} ({time.time() - start:.1f}s)", flush=True)
+    if not ok:
+        print("\n".join(out.splitlines()[-80:]))
+    return ok
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--milestone", type=int)
+    ap.add_argument("--quick", action="store_true")
+    args = ap.parse_args()
+    env = {"MTG_QUICK": "1"} if args.quick else {}
+    py = sys.executable
+
+    results = [
+        run("rust format", ["cargo", "fmt", "--all", "--check"]),
+        run("rust lints", ["cargo", "clippy", "-q", "--workspace", "--all-targets", "--", "-D", "warnings"]),
+        run("rust tests", ["cargo", "test", "-q", "--workspace", "--no-fail-fast"], **env),
+        run("ledger tool tests", [py, "rules/test_ledger.py"]),
+        run("ledger", [py, "rules/ledger.py", "check"]),
+    ]
+    if (ROOT / "pyproject.toml").exists():
+        uv = ["uv", "run", "--quiet"]
+        results += [
+            run("python build", ["uv", "sync", "--quiet", "--reinstall-package", "mtg-sim"]),
+            run("python format", [*uv, "ruff", "format", "--check", "python"]),
+            run("python lints", [*uv, "ruff", "check", "python", "rules"]),
+            run("python types", [*uv, "mypy"]),
+            run("python tests", [*uv, "pytest", "-q", "python/tests"], **env),
+        ]
+    if args.milestone is not None:
+        for n in range(args.milestone + 1):
+            for name, cmd in milestones.criteria(n):
+                results.append(run(f"M{n}: {name}", cmd))
+
+    print()
+    subprocess.run([py, "rules/ledger.py", "report"], cwd=ROOT, check=False)
+    print(f"tests: {passed} passed, {failed} failed")
+    ok = all(results)
+    print("VERIFY PASSED" if ok else f"VERIFY FAILED ({results.count(False)} checks)")
+    return 0 if ok else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

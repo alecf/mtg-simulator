@@ -1,0 +1,30 @@
+[workspace]
+resolver = "3"
+members = ["crates/engine", "crates/cards", "crates/sim"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[workspace.dependencies]
+mtg-engine = { path = "crates/engine" }
+mtg-cards = { path = "crates/cards" }
+mtg-sim = { path = "crates/sim" }
+serde = { version = "1.0.230", features = ["derive", "rc"] }
+serde_json = "1.0.157"
+ron = "0.12.3"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+all = { level = "deny", priority = -1 }
+
+# Tests play many games; unoptimised they are painfully slow.
+[profile.dev]
+opt-level = 1
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
