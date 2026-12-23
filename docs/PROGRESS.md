@@ -61,6 +61,9 @@
   "that many ... instead" for tokens, partial searches, becoming unattached (603.10c).
   Then markers (`markers.rs`): support, monstrosity, amass, blight, empower Jace, suspect, harness,
   detain, exert; optional costs to attack (508.1g); costs with a choice (`Cost::OneOf`).
+  Then (`newer.rs`): discover, collect evidence, forage, vote, villainous choices, airbend, earthbend,
+  heal, assimilate; `Kind::Gather` (enough in total, for crew too); casting for another cost only
+  (`MayCastFrom.paying`, for flashback too).
 
 ## Next step
 All rules of M5 are done, and what an independent review found is tested (`interactions.rs`).
@@ -75,6 +78,9 @@ Then M6: keyword actions (701) first, since many keyword abilities use them.
   decks: about 130 games per second on one thread, with anthems 85.
 - CR examples waiting for keywords (M6): 607.5a, 614.12#1, 616.1g#1 (Voice of All, protection),
   707.5#1 (fading), 614.13a#2 (devour), 120.4d#1 (wither).
+
+- `CastFree` for discover (701.57a) and cascade has to check the resulting spell's mana value once
+  cards have several sets of characteristics (M7).
 
 ## Known problems
 - Choosing a protector among several opponents (310.9a, 704.5x) is written but can't

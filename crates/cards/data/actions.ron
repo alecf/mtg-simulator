@@ -575,4 +575,184 @@
             )),
         ])),
     ]),
+
+    // ---- Discover ----
+    (name: "Etali's Favor", mana_cost: "{2}{R}", types: [Enchantment], subtypes: ["Aura"], abilities: [
+        Enchant([Type(Creature), ControlledBy(You)]),
+        Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [
+            Act(act: Discover, count: N(3)),
+        ])),
+        Static(what: [Among(Host(This))], does: [
+            Boost(power: N(1), toughness: N(1)), Gain([Keyword(Trample)]),
+        ]),
+    ]),
+    (name: "Hidden Nursery", types: [Land], subtypes: ["Cave"], abilities: [
+        Replace(would: Enter(what: [This]), does: [Tapped]),
+        Activated(cost: [Tap], body: (effects: [AddMana([Green])])),
+        Activated(
+            cost: [Mana("{4}{G}"), Tap, Sacrifice(what: [This])], sorcery_speed: true,
+            body: (effects: [Act(act: Discover, count: N(4))]),
+        ),
+    ]),
+    (name: "Curator of Sun's Creation", mana_cost: "{3}{R}", types: [Creature],
+     subtypes: ["Human", "Artificer"], power: 3, toughness: 3, abilities: [
+        Triggered(when: Does(act: Discover, who: You), per_turn: Some(1), body: (effects: [
+            Act(act: Discover, count: TriggeringAmount),
+        ])),
+    ]),
+    (name: "Rohirrim Chargers", mana_cost: "{2}{R}{W}", types: [Creature],
+     subtypes: ["Human", "Knight"], power: 4, toughness: 4, abilities: [
+        MayAsAttacks(cost: [Exert]),
+        Triggered(when: Does(act: Exert, who: You, what: [Type(Creature)]), body: (effects: [
+            Note(what: TopUntil(what: [Subtype("Equipment")]), slot: "all"),
+            Reveal(what: Slot("all")),
+            Move(
+                what: Those(Slot("all"), [Subtype("Equipment")]), to: Battlefield,
+                attached: Some(Triggering),
+            ),
+            Move(what: Slot("all"), to: Library, bottom: true, random: true),
+        ])),
+    ]),
+
+    // ---- Evidence and foraging ----
+    (name: "Vitu-Ghazi Inspector", mana_cost: "{1}{G}", types: [Creature],
+     subtypes: ["Elf", "Detective"], power: 1, toughness: 3, abilities: [
+        OptionalCost(name: "evidence", cost: [CollectEvidence(N(6))]),
+        Keyword(Reach),
+        Triggered(
+            when: Moves(what: [This], to: Battlefield), only_if: Some(Paid("evidence")),
+            body: (targets: [(what: [Type(Creature)])], effects: [
+                PutCounters(kind: "+1/+1", on: Target(0)), GainLife(who: You, amount: N(2)),
+            ]),
+        ),
+    ]),
+    (name: "Forensic Researcher", mana_cost: "{2}{U}", types: [Creature],
+     subtypes: ["Merfolk", "Detective"], power: 1, toughness: 3, abilities: [
+        Activated(cost: [Tap], body: (
+            targets: [(what: [Other, ControlledBy(You)])], effects: [Untap(Target(0))],
+        )),
+        Activated(cost: [Tap, CollectEvidence(N(3))], body: (
+            targets: [(what: [Type(Creature), Not(ControlledBy(You))])], effects: [Tap(Target(0))],
+        )),
+    ]),
+    (name: "Surveillance Monitor", mana_cost: "{3}{U}", types: [Creature],
+     subtypes: ["Vedalken", "Detective"], power: 3, toughness: 3, abilities: [
+        Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [
+            MayPay(who: You, cost: [CollectEvidence(N(4))]),
+        ])),
+        Triggered(when: Does(act: CollectEvidence, who: You), body: (effects: [
+            Create(token: New(
+                colors: [], types: [Artifact, Creature], subtypes: ["Thopter"],
+                abilities: [Keyword(Flying)], power: N(1), toughness: N(1),
+            )),
+        ])),
+    ]),
+    (name: "Feed the Cycle", mana_cost: "{1}{B}", types: [Instant], abilities: [
+        AdditionalCost([OneOf([[Forage], [Mana("{B}")]])]),
+        Spell(
+            targets: [(what: [OneOf([Type(Creature), Type(Planeswalker)])])],
+            effects: [Destroy(Target(0))],
+        ),
+    ]),
+    (name: "Corpseberry Cultivator", mana_cost: "{1}{B/G}{B/G}", types: [Creature],
+     subtypes: ["Squirrel", "Warlock"], power: 2, toughness: 3, abilities: [
+        Triggered(when: Step(step: BeginCombat, whose: You), body: (effects: [
+            MayPay(who: You, cost: [Forage]),
+        ])),
+        Triggered(when: Does(act: Forage, who: You), body: (effects: [
+            PutCounters(kind: "+1/+1", on: This),
+        ])),
+    ]),
+
+    // ---- Voting and villainous choices ----
+    (name: "Plea for Power", mana_cost: "{3}{U}", types: [Sorcery], abilities: [
+        Spell(effects: [
+            Vote(Words(["time", "knowledge"])),
+            If(
+                cond: Compare(Stored("time"), Le, Stored("knowledge")),
+                then: [Draw(who: You, count: N(3))], or_else: [ExtraTurn(who: You)],
+            ),
+        ]),
+    ]),
+    (name: "Council's Judgment", mana_cost: "{1}{W}{W}", types: [Sorcery], abilities: [
+        Spell(effects: [
+            Vote(Objects(what: [Not(Type(Land)), Not(ControlledBy(You))], slot: "most")),
+            Move(what: Slot("most"), to: Exile),
+        ]),
+    ]),
+    (name: "Capital Punishment", mana_cost: "{4}{B}{B}", types: [Sorcery], abilities: [
+        Spell(effects: [
+            Vote(Words(["death", "taxes"])),
+            Sacrifice(who: Opponents, what: [Type(Creature)], count: Stored("death")),
+            Discard(who: Opponents, count: Stored("taxes")),
+        ]),
+    ]),
+    (name: "Brago's Representative", mana_cost: "{2}{W}", types: [Creature],
+     subtypes: ["Human", "Advisor"], power: 1, toughness: 4, abilities: [MoreVotes()]),
+    (name: "The Valeyard", mana_cost: "{2}{U}{B}{R}", supertypes: [Legendary], types: [Creature],
+     subtypes: ["Time Lord", "Noble"], power: 4, toughness: 5, abilities: [
+        Replace(would: Act(act: VillainousChoice, who: Opponents), does: [
+            Amount(Sum([TriggeringAmount, N(1)])),
+        ]),
+        MoreVotes(may: true),
+    ]),
+    (name: "Great Intelligence's Plan", mana_cost: "{4}{U}{B}", types: [Sorcery], abilities: [
+        Spell(targets: [(what: [Opponent])], effects: [
+            Draw(who: You, count: N(3)),
+            VillainousChoice(who: Target(0), slot: "they", options: [
+                [Discard(who: Slot("they"), count: N(3))],
+                [CastFree(who: You, what: All([In(Hand), OwnedBy(You)]))],
+            ]),
+        ]),
+    ]),
+
+    // ---- Bending ----
+    (name: "Whirlwind Technique", mana_cost: "{4}{U}{U}", types: [Instant], subtypes: ["Lesson"],
+     abilities: [
+        Spell(
+            targets: [(what: [Player]), (what: [Type(Creature)], min: N(0), max: N(2))],
+            effects: [
+                Draw(who: Target(0), count: N(2)), Discard(who: Target(0), count: N(1)),
+                Act(act: Airbend, what: Target(1)),
+            ],
+        ),
+    ]),
+    (name: "Earthbending Lesson", mana_cost: "{3}{G}", types: [Sorcery], subtypes: ["Lesson"],
+     abilities: [
+        Spell(targets: [(what: [Type(Land), ControlledBy(You)])], effects: [
+            Act(act: Earthbend, what: Target(0), count: N(4)),
+        ]),
+    ]),
+    (name: "Earth Village Ruffians", mana_cost: "{2}{B/G}", types: [Creature],
+     subtypes: ["Human", "Soldier", "Rogue"], power: 3, toughness: 1, abilities: [
+        Triggered(when: Moves(what: [This], from: Battlefield, to: Graveyard), body: (
+            targets: [(what: [Type(Land), ControlledBy(You)])],
+            effects: [Act(act: Earthbend, what: Target(0), count: N(2))],
+        )),
+    ]),
+
+    // ---- Healing and assimilating ----
+    (name: "Dr. McCoy, Surly Surgeon", mana_cost: "{2}{W}{W}", supertypes: [Legendary],
+     types: [Creature], subtypes: ["Human", "Doctor"], power: 2, toughness: 2, abilities: [
+        Triggered(when: Moves(what: [This], to: Battlefield), body: (
+            targets: [(what: [Type(Creature), Other, ControlledBy(You)])],
+            effects: [PutCounters(kind: "+1/+1", on: Target(0))],
+        )),
+        Replace(
+            would: Destroy(
+                what: [Type(Creature), Other, ControlledBy(You), HasCounter("+1/+1")],
+            ),
+            does: [Do([RemoveCounters(kind: "+1/+1", from: Triggering), Heal(Triggering)])],
+        ),
+    ]),
+    (name: "Borg Queen, Perfection Manifest", mana_cost: "{4}{B}{B}", supertypes: [Legendary],
+     types: [Artifact, Creature], subtypes: ["Borg", "Noble"], power: 1, toughness: 4, abilities: [
+        Static(what: [Type(Artifact), Type(Creature), ControlledBy(You)], does: [
+            Boost(power: N(2), toughness: N(0)),
+        ]),
+        Triggered(when: Moves(what: [This], to: Battlefield), body: (
+            targets: [(what: [In(Graveyard), Type(Creature), OwnedBy(Opponents)])],
+            effects: [Act(act: Assimilate, what: Target(0))],
+        )),
+    ]),
 ]

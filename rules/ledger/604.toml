@@ -69,7 +69,7 @@ hash = "49ebad729310"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs",
-  "crates/engine/src/limits.rs::playable",
+  "crates/engine/src/limits.rs::own_permits",
 ]
 tests = [
   "crates/cards/tests/rules/corners.rs::castable_from_one_zone_on_a_condition",

@@ -61,6 +61,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/corners.rs::asking_about_several_linked_cards",
+  "crates/cards/tests/rules/newer.rs::assimilated_with_this",
   "crates/cards/tests/rules/triggers.rs::exiled_until_it_leaves",
   "crates/cards/tests/rules/triggers.rs::leaving_before_the_first_ability_resolves",
 ]
@@ -148,6 +149,7 @@ code = [
   "crates/engine/src/eval.rs::holds",
 ]
 tests = [
+  "crates/cards/tests/rules/newer.rs::vitu_ghazi_inspector",
   "crates/cards/tests/rules/triggers.rs::two_kicker_costs",
 ]
 examples = [

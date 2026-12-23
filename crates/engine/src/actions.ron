@@ -6,6 +6,17 @@
         then: [PutCounters(kind: "+1/+1", count: Stored("#n"), on: Slot("#it"))],
     )],
 
+    // [CR 701.65a, 701.65b]
+    Airbend: [
+        Move(what: Slot("#it"), to: Exile, slot: "#out"),
+        If(cond: Compare(Count(Slot("#out")), Ge, N(1)), then: [
+            Lasting(what: Slot("#out"), until: Forever, does: [Gain([
+                MayCastFrom(zones: [Exile], paying: [Mana("{2}")]),
+            ])]),
+            Did(act: Airbend, who: Slot("#who"), what: Slot("#out")),
+        ]),
+    ],
+
     // [CR 701.47a, 701.47b, 701.47c]
     Amass: [ForEach(what: Slot("#who"), slot: "#p", do: [
         If(
@@ -25,6 +36,29 @@
             does: [ChosenType(slot: "#kind", keep: true)], until: Forever,
         ),
         Did(act: Amass, who: Slot("#p"), what: Slot("#out"), count: Stored("#n")),
+    ])],
+
+    // It loses only its other creature types. [CR 701.72a, 701.72b]
+    Assimilate: [ForEach(what: Slot("#it"), slot: "#it", do: [
+        If(
+            cond: Exists([Among(Slot("#it"))]),
+            then: [
+                Lasting(what: Slot("#it"), until: Forever, does: [
+                    Control(Slot("#who")), CardTypes(types: [Artifact, Creature], keep: true),
+                    Subtypes(types: ["Borg"], keep: false),
+                ]),
+                PutCounters(kind: "+1/+1", on: Slot("#it")),
+                Note(what: Slot("#it"), slot: "#out"),
+            ],
+            or_else: [Move(
+                what: Slot("#it"), to: Battlefield, counters: [("+1/+1", N(1))], slot: "#out",
+                being: [
+                    CardTypes(types: [Artifact, Creature], keep: true),
+                    Subtypes(types: ["Borg"], keep: false),
+                ],
+            )],
+        ),
+        Did(act: Assimilate, who: Slot("#who"), what: Slot("#out")),
     ])],
 
     // As an instruction. As a cost it is `Blight` too. [CR 701.68a, 701.68c, 701.68d]
@@ -323,4 +357,39 @@
             Did(act: Suspect, who: Slot("#who"), what: Slot("#it")),
         ]),
     ])],
+
+    // The card is cast only if the spell's mana value isn't too high either, which can differ
+    // only for cards with several sets of characteristics. [CR 701.57a, 701.57b, 701.57c]
+    Discover: [ForEach(what: Slot("#who"), slot: "#p", do: [
+        ExileUntil(
+            who: Slot("#p"), until: [Not(Type(Land)), ManaValue(Le, Stored("#n"))],
+            slot: "#out", all: "#all",
+        ),
+        CastFree(who: Slot("#p"), what: Slot("#out")),
+        Move(what: Slot("#out"), to: Hand),
+        Move(what: Slot("#all"), to: Library, bottom: true, random: true),
+        Did(act: Discover, who: Slot("#p"), count: Stored("#n")),
+    ])],
+
+    // [CR 701.66a, 701.66b]
+    Earthbend: [ForEach(what: Slot("#it"), slot: "#it", do: [
+        Lasting(what: Slot("#it"), until: Forever, does: [
+            CardTypes(types: [Creature], keep: true), Base(power: N(0), toughness: N(0)),
+            Gain([Keyword(Haste)]),
+        ]),
+        PutCounters(kind: "+1/+1", count: Stored("#n"), on: Slot("#it")),
+        Delayed(next: true, ability: (
+            when: AnyOf([
+                Moves(what: [Among(Slot("#it"))], from: Battlefield, to: Graveyard),
+                Moves(what: [Among(Slot("#it"))], from: Battlefield, to: Exile),
+            ]),
+            body: (effects: [Move(what: Now(Triggering), to: Battlefield, tapped: true)]),
+        )),
+        Did(act: Earthbend, who: Slot("#who"), what: Slot("#it"), count: Stored("#n")),
+    ])],
+
+    // What they consist of is said where they are used: `Cost::meaning`, `Effect`.
+    CollectEvidence: [],
+    Forage: [],
+    VillainousChoice: [],
 }

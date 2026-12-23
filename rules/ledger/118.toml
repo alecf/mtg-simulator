@@ -265,6 +265,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/costs.rs::sacrificing_a_creature_to_cast",
+  "crates/cards/tests/rules/newer.rs::additional_costs_of_what_was_airbent",
   "crates/cards/tests/rules/totals.rs::costing_more",
 ]
 
@@ -275,6 +276,7 @@ code = [
   "crates/engine/src/announce.rs",
   "crates/engine/src/announce.rs::casting_costs",
   "crates/engine/src/card.rs",
+  "crates/engine/src/limits.rs::permit",
   "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [
@@ -282,6 +284,7 @@ tests = [
   "crates/cards/tests/rules/costs.rs::an_alternative_cost",
   "crates/cards/tests/rules/costs.rs::exiling_a_blue_card",
   "crates/cards/tests/rules/mana.rs::casting_a_spell_with_x_for_free",
+  "crates/cards/tests/rules/newer.rs::whirlwind_technique",
   "crates/cards/tests/rules/permissions.rs::casting_several_spells_during_resolution",
   "crates/cards/tests/rules/totals.rs::a_free_spell_costing_more",
 ]
@@ -293,11 +296,13 @@ code = [
   "crates/engine/src/announce.rs",
   "crates/engine/src/announce.rs::casting_costs",
   "crates/engine/src/announce.rs::step_announce",
+  "crates/engine/src/card.rs",
   "crates/engine/src/decision.rs",
 ]
 tests = [
   "crates/cards/tests/rules/costs.rs::an_alternative_cost",
   "crates/cards/tests/rules/face_down.rs::when_and_for_how_much",
+  "crates/cards/tests/rules/newer.rs::whirlwind_technique",
 ]
 
 ["118.9b"]

@@ -75,6 +75,16 @@ pub fn wrong_answers(d: &Decision) -> Vec<Answer> {
                 v.push(Answer::Select(from[..=*max].to_vec()));
             }
         }
+        Kind::Gather { from, worth, total } => {
+            if *total > 0 {
+                v.push(Answer::Select(vec![]));
+            }
+            v.push(Answer::Select([&from[..], &[no_one]].concat()));
+            // The same one twice.
+            if let Some(i) = worth.iter().position(|w| w * 2 >= *total) {
+                v.push(Answer::Select(vec![from[i]; 2]));
+            }
+        }
         Kind::Attack(p) => {
             v.push(Answer::Attack(vec![(nobody, d.player.into())]));
             v.extend(p.pairs.first().map(|(a, _)| Answer::Attack(vec![(*a, d.player.into())])));

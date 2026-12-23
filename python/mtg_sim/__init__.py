@@ -213,7 +213,12 @@ def random_agent(seed: int) -> Agent:
                 return types.Number(rng.randint(low, high))
             case types.SelectObjects(candidates, low, high, _):
                 return types.Select(tuple(rng.sample(candidates, rng.randint(low, high))))
-            case types.DeclareAttackers() | types.DeclareBlockers() | types.DivideAmount():
+            case (
+                types.DeclareAttackers()
+                | types.DeclareBlockers()
+                | types.DivideAmount()
+                | types.GatherObjects()
+            ):
                 # Not all combinations are legal, so go step by step.
                 picks: list[int] = []
                 while isinstance(step := view.decision.next_picks(picks), list):

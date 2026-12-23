@@ -2,6 +2,7 @@
 //! 614.17).
 
 use crate::{
+    announce::Permit,
     card::{
         Ability, Affected, AsThoughFlash, Cant, Condition, Cost, Effect, Filter, HandSize, Keyword,
         Ref, Value,
@@ -150,9 +151,56 @@ impl Game {
 
     // ---- Zones ----
 
+    /// Whether `p` can cast this from where it is for its usual costs, and which other costs
+    /// something allows instead. [CR 118.9, 601.3]
+    pub(crate) fn permit(&self, p: PlayerId, card: ObjId) -> Permit {
+        let instead = self.own_permits(p, card);
+        let usual = instead.is_empty()
+            || instead.iter().any(|(_, c)| c.is_none())
+            || self.obj(card).zone == Zone::Hand
+            || self.allowed(p).contains(&card);
+        let instead = instead.into_iter().filter_map(|(i, c)| Some((i, c?.clone()))).collect();
+        Permit { usual, instead }
+    }
+    /// The abilities of a card in a graveyard or in exile that let its owner cast it, and what
+    /// for. [CR 113.6f, 604.6]
+    fn own_permits(&self, p: PlayerId, card: ObjId) -> Vec<(usize, Option<&Vec<Cost>>)> {
+        let there = self.obj(card);
+        if there.owner != p || ![Zone::Graveyard, Zone::Exile].contains(&there.zone) {
+            return vec![];
+        }
+        let s = Scope::new(card, p);
+        let all = self.chars(card).abilities.iter().enumerate();
+        all.filter_map(|(i, a)| match a {
+            Ability::MayCastFrom { zones, only_if, paying }
+                if zones.contains(&there.zone)
+                    && only_if.as_ref().is_none_or(|i| self.holds(i, &s)) =>
+            {
+                Some((i, paying.as_ref()))
+            }
+            _ => None,
+        })
+        .collect()
+    }
     /// The cards `p` might play now, going only by where they are. [CR 601.2a, 701.18b]
     pub(crate) fn playable(&self, p: PlayerId) -> Vec<ObjId> {
         let mut out = self.player(p).hand.clone();
+        out.extend(self.allowed(p));
+        // Casting, not playing a land. [CR 701.18b]
+        let own = self.player(p).graveyard.iter().chain(&self.exile);
+        for c in own {
+            if !out.contains(c)
+                && !self.own_permits(p, *c).is_empty()
+                && !self.chars(*c).is(CardType::Land)
+            {
+                out.push(*c);
+            }
+        }
+        out
+    }
+    /// The cards outside their hand that `p` might play because an effect says so.
+    fn allowed(&self, p: PlayerId) -> Vec<ObjId> {
+        let mut out = vec![];
         for w in self.working().filter(|w| w.you == p) {
             let Ability::MayPlayFrom { from, what } = w.ability else { continue };
             let cards = self.zone(*from, p);
@@ -176,19 +224,6 @@ impl Game {
                 let cards = self.ref_objects(what, &w.scope());
                 let there = |c: &ObjId| self.present(*c).is_some_and(|o| o.zone == Zone::Exile);
                 out.extend(cards.into_iter().filter(there));
-            }
-        }
-        // [CR 113.6f, 604.6]
-        let own = self.player(p).graveyard.iter().chain(&self.exile);
-        for &c in own.filter(|c| self.obj(**c).owner == p) {
-            let allows = |a: &Ability| {
-                let Ability::MayCastFrom { zones, only_if } = a else { return false };
-                let s = Scope::new(c, p);
-                zones.contains(&self.obj(c).zone)
-                    && only_if.as_ref().is_none_or(|i| self.holds(i, &s))
-            };
-            if self.chars(c).abilities.iter().any(allows) && !out.contains(&c) {
-                out.push(c);
             }
         }
         out

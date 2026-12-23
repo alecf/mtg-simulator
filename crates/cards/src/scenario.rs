@@ -525,7 +525,9 @@ impl Play {
     #[track_caller]
     pub fn candidates(&self) -> Vec<String> {
         match &self.decision().kind {
-            Kind::Select { from, .. } | Kind::Divide { among: from, .. } => {
+            Kind::Select { from, .. }
+            | Kind::Gather { from, .. }
+            | Kind::Divide { among: from, .. } => {
                 from.iter().map(|e| self.entity_name(*e)).collect()
             }
             k => panic!("not a selection: {k:?}"),
@@ -551,7 +553,9 @@ impl Play {
     /// among the candidates, and `B's` means its controller, or else its owner.
     #[track_caller]
     fn candidate(&self, name: &str) -> Entity {
-        let (Kind::Select { from, .. } | Kind::Divide { among: from, .. }) = &self.decision().kind
+        let (Kind::Select { from, .. }
+        | Kind::Gather { from, .. }
+        | Kind::Divide { among: from, .. }) = &self.decision().kind
         else {
             panic!("not a selection: {:?}", self.decision())
         };

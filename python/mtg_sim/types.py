@@ -184,6 +184,13 @@ class PaySymbolWithLife:
 
 
 @dataclass(frozen=True, slots=True)
+class VoteFor:
+    """Vote for this object."""
+
+    obj: int
+
+
+@dataclass(frozen=True, slots=True)
 class PayWith:
     """Pay this one of several things that a cost allows, by position."""
 
@@ -292,6 +299,7 @@ Choice = (
     | PaySymbolWithGeneric
     | PaySymbolWithLife
     | PayWith
+    | VoteFor
     | CounterOn
     | PayPart
     | ReduceCost
@@ -339,6 +347,8 @@ def _choice(j: Json) -> Choice:
             return PaySymbolWithLife()
         case {"PayWith": i}:
             return PayWith(i)
+        case {"Object": o}:
+            return VoteFor(o)
         case {"Counter": {"on": o, "kind": k}}:
             return CounterOn(o, k)
         case {"PayPart": i}:
@@ -413,6 +423,16 @@ class SelectObjects:
 
 
 @dataclass(frozen=True, slots=True)
+class GatherObjects:
+    """Pick any number of these, worth `total` or more together. Answer with `Select(chosen)`."""
+
+    candidates: tuple[Entity, ...]
+    #: What each candidate is worth.
+    worth: tuple[int, ...]
+    total: int
+
+
+@dataclass(frozen=True, slots=True)
 class Pairs:
     """Which creatures attack or block what, and which of that is legal together.
 
@@ -476,6 +496,7 @@ Kind = (
     | AskYesNo
     | AskNumber
     | SelectObjects
+    | GatherObjects
     | DeclareAttackers
     | DeclareBlockers
     | DivideAmount
@@ -501,6 +522,8 @@ Reason = Literal[
     "OptionalCosts",
     "X",
     "HowToPay",
+    "Vote",
+    "VillainousChoice",
     "Targets",
     "DivideAmongTargets",
     "WhichEvent",
@@ -592,6 +615,8 @@ def _kind(j: Json) -> Kind:
             return AskNumber(k["min"], k["max"])
         case {"Select": k}:
             return SelectObjects(tuple(map(_entity, k["from"])), k["min"], k["max"], k["ordered"])
+        case {"Gather": k}:
+            return GatherObjects(tuple(map(_entity, k["from"])), tuple(k["worth"]), k["total"])
         case {"Attack": k}:
             return DeclareAttackers(*_pairs(k))
         case {"Block": k}:

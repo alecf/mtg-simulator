@@ -1085,6 +1085,52 @@ fn games_with_markers_keep_every_promise() {
     check_many(&matchup(decks[0], decks[1]), 44, games(60), 15, None).unwrap();
 }
 
+const NEWER_BLACK_RED_GREEN: &[(usize, &str)] = &[
+    (9, "Forest"),
+    (8, "Mountain"),
+    (4, "Swamp"),
+    (4, "Hidden Nursery"),
+    (4, "Etali's Favor"),
+    (3, "Curator of Sun's Creation"),
+    (3, "Vitu-Ghazi Inspector"),
+    (3, "Corpseberry Cultivator"),
+    (3, "Earthbending Lesson"),
+    (4, "Earth Village Ruffians"),
+    (3, "Feed the Cycle"),
+    (2, "Rohirrim Chargers"),
+    (2, "Grafted Wargear"),
+    (2, "Plains"),
+    (3, "Shock"),
+    (3, "Hill Giant"),
+];
+const NEWER_WHITE_BLUE_BLACK: &[(usize, &str)] = &[
+    (9, "Island"),
+    (7, "Swamp"),
+    (6, "Plains"),
+    (2, "Mountain"),
+    (3, "Forensic Researcher"),
+    (3, "Surveillance Monitor"),
+    (3, "Plea for Power"),
+    (3, "Council's Judgment"),
+    (3, "Capital Punishment"),
+    (3, "Brago's Representative"),
+    (3, "The Valeyard"),
+    (3, "Great Intelligence's Plan"),
+    (3, "Whirlwind Technique"),
+    (3, "Dr. McCoy, Surly Surgeon"),
+    (3, "Borg Queen, Perfection Manifest"),
+    (3, "Memnite"),
+];
+
+// [CR 701.38, 701.55, 701.57, 701.59, 701.61, 701.65, 701.66, 701.69, 701.72]
+#[test]
+fn games_with_newer_actions_keep_every_promise() {
+    let decks = [NEWER_BLACK_RED_GREEN, NEWER_WHITE_BLUE_BLACK];
+    check_many(&matchup(decks[0], decks[0]), 45, games(60), 15, None).unwrap();
+    check_many(&matchup(decks[1], decks[1]), 46, games(60), 15, None).unwrap();
+    check_many(&matchup(decks[0], decks[1]), 47, games(60), 15, None).unwrap();
+}
+
 /// So that the tests above really cover every card.
 #[test]
 fn every_card_with_an_ability_is_played() {
@@ -1097,6 +1143,8 @@ fn every_card_with_an_ability_is_played() {
         DOING_RED_GREEN,
         MARKERS_WHITE_BLUE,
         MARKERS_THE_REST,
+        NEWER_BLACK_RED_GREEN,
+        NEWER_WHITE_BLUE_BLACK,
         WHITE_BLACK_GREEN,
         COUNTERS,
         MANA,

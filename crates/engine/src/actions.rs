@@ -16,8 +16,12 @@ use std::{collections::BTreeMap, sync::LazyLock};
 pub enum Act {
     /// "Adapt N". [CR 701.46]
     Adapt,
+    /// "Airbend [that]". [CR 701.65]
+    Airbend,
     /// "Amass [subtype] N". [CR 701.47]
     Amass,
+    /// "Assimilate [that]". [CR 701.72]
+    Assimilate,
     /// "Blight N". [CR 701.68]
     Blight,
     /// "Bolster N". [CR 701.39]
@@ -26,8 +30,14 @@ pub enum Act {
     Clash,
     /// "[This] connives N". [CR 701.50]
     Connive,
+    /// Only as a cost. [CR 701.59]
+    CollectEvidence,
     /// "Detain [that]". [CR 701.35]
     Detain,
+    /// "Discover N". [CR 701.57]
+    Discover,
+    /// "Earthbend N", of a target. [CR 701.66]
+    Earthbend,
     /// "Empower Jace N". [CR 701.71]
     EmpowerJace,
     /// "[This] endures N". [CR 701.63]
@@ -40,6 +50,8 @@ pub enum Act {
     Fight,
     /// "Fateseal N". [CR 701.29]
     Fateseal,
+    /// Only as a cost. [CR 701.61]
+    Forage,
     /// "Harness [this]". [CR 701.64]
     Harness,
     /// [CR 701.16]
@@ -60,6 +72,8 @@ pub enum Act {
     Surveil,
     /// "Suspect [that]". [CR 701.60]
     Suspect,
+    /// Begun by `Effect::VillainousChoice`, so that it can be replaced. [CR 701.55c]
+    VillainousChoice,
 }
 
 /// In the instructions, `Slot("#who")` is who does it, in turn order, `Slot("#it")` what does it

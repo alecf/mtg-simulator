@@ -246,6 +246,10 @@ pub enum Event {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         kind: Option<Subtype>,
     },
+    /// All damage marked on it is removed. [CR 701.69a]
+    Heal {
+        obj: ObjId,
+    },
     /// What made it so doesn't any more. [CR 701.60a]
     NoLonger {
         obj: ObjId,
@@ -781,6 +785,10 @@ impl Game {
     }
     /// Give what enters its id, and work out what it would be there. [CR 614.12]
     pub(crate) fn expect(&mut self, e: &mut Event) {
+        let with = match e {
+            Event::Move(m) => m.counters.clone(),
+            _ => Counters::new(),
+        };
         let (became, entry) = match e {
             Event::Move(m) => (&mut m.became, &mut m.entry),
             Event::CreateToken { became, entry, .. } => (became, entry),
@@ -792,7 +800,7 @@ impl Game {
             *entry = Some(Box::new(Entry {
                 id,
                 copy: None,
-                counters: Counters::new(),
+                counters: with,
                 with_copy: Counters::new(),
                 then: None,
                 under: None,
@@ -1156,6 +1164,7 @@ impl Game {
             | Event::Do { .. }
             | Event::Did { .. }
             | Event::Excess { .. } => {}
+            Event::Heal { obj } => self.objects.get_mut(*obj).damage = 0,
             Event::NoLonger { obj, is } => {
                 let made = |e: &Lasting| e.does.contains(&Modify::Become(*is));
                 for e in self.lasting.iter_mut().filter(|e| made(e)) {
@@ -1669,6 +1678,9 @@ pub struct Move {
     pub tapped: bool,
     /// What it enters the battlefield attached to. [CR 303.4]
     pub attached: Option<Entity>,
+    /// "With a +1/+1 counter on it." [CR 122.6]
+    #[serde(default, skip_serializing_if = "Counters::is_empty")]
+    pub counters: Counters,
     /// Who will protect a battle. [CR 310.9a]
     pub protector: Option<PlayerId>,
     /// It enters the battlefield attacking or blocking.
@@ -1719,6 +1731,7 @@ impl Move {
             bottom: false,
             controller: None,
             tapped: false,
+            counters: Counters::new(),
             attached: None,
             protector: None,
             random: false,

@@ -248,6 +248,19 @@ impl Game {
                 let of = self.ref_players(of, s).into_iter();
                 of.flat_map(top).map(|o| Entity::Object(*o)).collect()
             }
+            Ref::TopUntil { of, what } => {
+                let mut out = vec![];
+                for p in self.ref_players(of, s) {
+                    let there = |o: &&ObjId| !self.is_moving(**o);
+                    for o in self.player(p).library.iter().rev().filter(there) {
+                        out.push(Entity::Object(*o));
+                        if self.has_qualities((*o).into(), what, s) {
+                            break;
+                        }
+                    }
+                }
+                out
+            }
             Ref::Triggering => s.cause.objects.iter().map(|o| Entity::Object(*o)).collect(),
             Ref::Now(r) => {
                 let now = |e: Entity| match e {

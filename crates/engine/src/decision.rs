@@ -40,6 +40,10 @@ pub enum Reason {
     HandSize,
     /// Which mode to choose next, or done. [CR 601.2b, 700.2]
     Mode,
+    /// What to vote for. [CR 701.38a]
+    Vote,
+    /// [CR 701.55a]
+    VillainousChoice,
     /// Which of several alternative costs to pay. [CR 118.9a]
     WhichCost,
     /// Additional costs to pay as well, one at a time. [CR 118.8a]
@@ -172,6 +176,8 @@ pub enum Choice {
     PayMana(ManaType),
     PayGeneric(u32),
     PayLife,
+    /// Vote for this.
+    Object(ObjId),
     /// One of several things a cost allows, by position.
     PayWith(usize),
     /// A part of a cost: 0 is the mana, and n the nth other cost.
@@ -233,6 +239,13 @@ pub enum Kind {
         min: usize,
         max: usize,
         ordered: bool,
+    },
+    /// Pick any number of these, as long as what they are worth adds up to `total` or more.
+    /// `worth` has a number for each of them.
+    Gather {
+        from: Vec<Entity>,
+        worth: Vec<u32>,
+        total: u32,
     },
     /// Which creatures attack, and what: players, planeswalkers, or battles.
     Attack(Pairing),
@@ -355,6 +368,13 @@ impl Decision {
                 ensure(ids.iter().all(|i| from.contains(i)), "not one of the candidates")?;
                 distinct(ids.clone())
             }
+            (Kind::Gather { from, worth, total }, Answer::Select(ids)) => {
+                let of = |i: &Entity| from.iter().position(|o| o == i).map(|n| u64::from(worth[n]));
+                let all: Option<Vec<u64>> = ids.iter().map(of).collect();
+                let all = all.ok_or("not one of the candidates")?;
+                ensure(all.iter().sum::<u64>() >= u64::from(*total), "that isn't enough")?;
+                distinct(ids.clone())
+            }
             (Kind::Attack(p), Answer::Attack(v)) => p.check(v).map_err(str::to_string),
             (Kind::Block(p), Answer::Block(v)) => {
                 let v: Vec<_> = v.iter().map(|(b, a)| (*b, Entity::Object(*a))).collect();
@@ -436,6 +456,17 @@ impl Decision {
                 }
                 v
             }
+            // Decide about each candidate in turn.
+            Kind::Gather { from, worth, total } => {
+                let Some(&o) = from.get(n) else { return vec![] };
+                let taken = taken.iter().zip(worth).filter(|(p, _)| matches!(p, Pick::Take(_)));
+                let others = taken.map(|(_, w)| w).chain(&worth[n + 1..]);
+                let mut v = vec![Pick::Take(o)];
+                if others.map(|w| u64::from(*w)).sum::<u64>() >= u64::from(*total) {
+                    v.push(Pick::Skip(o));
+                }
+                v
+            }
             Kind::Attack(p) | Kind::Block(p) => {
                 let pair = |p: &Pick| match p {
                     Pick::Attack(a, d) => Some((*a, *d)),
@@ -496,7 +527,7 @@ impl Decision {
                 Pick::Number(n) => Answer::Number(n),
                 _ => unreachable!("only numbers are offered"),
             },
-            Kind::Select { .. } => Answer::Select(
+            Kind::Select { .. } | Kind::Gather { .. } => Answer::Select(
                 each.filter_map(|p| if let Pick::Take(o) = p { Some(*o) } else { None }).collect(),
             ),
             Kind::Attack(_) => Answer::Attack(
@@ -660,6 +691,16 @@ mod tests {
                     }
                 }
             }
+        }
+    }
+    #[test]
+    fn picks_reach_every_gathering() {
+        let worth = vec![3, 0, 1, 2];
+        for total in 0..=6 {
+            let kind = Kind::Gather { from: ids(4), worth: worth.clone(), total };
+            let sum = |s: u32| (0..4).filter(|i| s >> i & 1 == 1).map(|i| worth[i]).sum::<u32>();
+            let enough = (0..16).filter(|s| sum(*s) >= total).count();
+            assert_eq!(reachable_sets(&decision(kind)), enough, "{total}");
         }
     }
     /// Number of distinct sets among reachable selections.

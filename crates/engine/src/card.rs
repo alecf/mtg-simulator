@@ -194,6 +194,12 @@ pub enum Ability {
     MayStayTapped(Vec<Filter>),
     /// "You may play an additional land on each of your turns." [CR 305.2]
     MoreLands(u32),
+    /// "While voting, you get an additional vote", or "you may vote an additional time".
+    /// [CR 701.38d]
+    MoreVotes {
+        #[serde(default)]
+        may: bool,
+    },
     /// "You may spend mana as though it were mana of any color to [of]", or of any type
     /// unless `colors_only`. For anything if `of` is absent. [CR 609.4b]
     AnyMana {
@@ -222,6 +228,9 @@ pub enum Ability {
         zones: Vec<Zone>,
         #[serde(default)]
         only_if: Option<Condition>,
+        /// "By paying [cost] rather than its mana cost": only this way. [CR 118.9, 118.9a]
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        paying: Option<Vec<Cost>>,
     },
     /// "While you're searching your library, you may cast this card from your library."
     /// [CR 608.2g, 113.6e]
@@ -1429,6 +1438,10 @@ pub enum Cost {
     },
     /// "Exert this creature". [CR 701.43a]
     Exert,
+    /// "Collect evidence N". [CR 701.59a, 701.59b]
+    CollectEvidence(Value),
+    /// "Forage". [CR 701.61a]
+    Forage,
     /// "[This] or [that]". Which one is announced along with how hybrid mana is paid for.
     /// [CR 601.2b]
     OneOf(Vec<Vec<Cost>>),
@@ -1465,6 +1478,25 @@ pub enum Cost {
 }
 
 impl Cost {
+    /// What a cost that is a keyword action consists of. [CR 701.59a, 701.61a]
+    pub(crate) fn meaning(&self) -> Option<Cost> {
+        let graveyard = || vec![Filter::In(Zone::Graveyard), Filter::OwnedBy(Ref::You)];
+        let pick =
+            |what, count, total, act| Pick { what, count, total, act: Some(act), slot: None };
+        match self {
+            Cost::CollectEvidence(n) => {
+                let total = Some((Stat::ManaValue, n.clone()));
+                Some(Cost::Exile(pick(graveyard(), Value::N(0), total, Act::CollectEvidence)))
+            }
+            Cost::Forage => {
+                let food = vec![Filter::Subtype("Food".parse().expect("the CR lists it"))];
+                let three = pick(graveyard(), Value::N(3), None, Act::Forage);
+                let one = pick(food, Value::N(1), None, Act::Forage);
+                Some(Cost::OneOf(vec![vec![Cost::Exile(three)], vec![Cost::Sacrifice(one)]]))
+            }
+            _ => None,
+        }
+    }
     /// Whether paying it moves cards from a library. [CR 601.2h, 605.1a]
     pub(crate) fn moves_library_cards(&self) -> bool {
         match self {
@@ -1476,11 +1508,26 @@ impl Cost {
     }
 }
 
+/// What players vote for. [CR 701.38b]
+#[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+pub enum Ballot {
+    /// `Value::Stored("death")` is the number of death votes, and `Slot("death")` who cast them.
+    Words(Vec<Slot>),
+    /// "Votes for a [what]": those with the most votes, or tied for most, are in `slot`.
+    Objects { what: Vec<Filter>, slot: Slot },
+}
+
 /// "[count] [what]", chosen while paying. They can be referred to as `slot`.
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Pick {
     pub what: Vec<Filter>,
+    /// "Any number of [what] with total [power] N or greater", instead of `count`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub total: Option<(Stat, Value)>,
+    /// The keyword action that this is. [CR 701.59a, 701.61a]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub act: Option<Act>,
     #[serde(default = "value_one")]
     pub count: Value,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -1494,7 +1541,7 @@ impl Pick {
     }
     /// One, no matter which.
     pub fn any() -> Self {
-        Pick { what: vec![], count: value_one(), slot: None }
+        Pick { what: vec![], count: value_one(), total: None, act: None, slot: None }
     }
 }
 
@@ -1688,6 +1735,29 @@ pub enum Effect {
         again: bool,
         slot: Slot,
     },
+    /// "[who] exiles cards from the top of their library until they exile a [until]": one after
+    /// another. The last one is in `slot` if it is like that, and all of them are in `all`.
+    ExileUntil {
+        #[serde(default = "you")]
+        who: Ref,
+        until: Vec<Filter>,
+        slot: Slot,
+        all: Slot,
+    },
+    /// "All damage already dealt to it is healed." [CR 701.69a]
+    Heal(Ref),
+    /// "Starting with you, each player votes for". [CR 701.38a, 701.38b]
+    Vote(Ballot),
+    /// "[who] faces a villainous choice — [this], or [that]". That player is in `slot` then.
+    /// [CR 701.55a]
+    VillainousChoice {
+        who: Ref,
+        slot: Slot,
+        options: Vec<Effects>,
+        /// This one player has begun to face it, and chooses now.
+        #[serde(default, skip_serializing_if = "is_false")]
+        now: bool,
+    },
     /// "[who] shuffles", all of their library but `except`. [CR 701.24a, 701.24b]
     Shuffle {
         #[serde(default = "you")]
@@ -1734,6 +1804,9 @@ pub enum Effect {
         /// They enter the battlefield tapped.
         #[serde(default)]
         tapped: bool,
+        /// They enter the battlefield with these counters. [CR 122.6]
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        counters: Vec<(CounterKind, Value)>,
         /// They enter the battlefield attacking or blocking.
         #[serde(default)]
         combat: Option<InCombat>,
@@ -2060,7 +2133,8 @@ pub enum Effect {
         slot: Slot,
     },
     /// Remember what is in a slot, be it objects, players, a number, or a word, for the
-    /// source's linked abilities. They find it with `Ref::Linked`, `Value::Stored`,
+    /// source's linked abilities: "assimilated with [this]" too. [CR 701.72c]
+    /// They find it with `Ref::Linked`, `Value::Stored`,
     /// `Filter::Chosen`, and so on. [CR 607.1]
     Link(Slot),
     /// Change the event that an `Instead::First` is about.
@@ -2205,6 +2279,12 @@ pub enum Change {
 fn this() -> Ref {
     Ref::This
 }
+fn you_boxed() -> Box<Ref> {
+    Box::new(Ref::You)
+}
+fn is_false(b: &bool) -> bool {
+    !b
+}
 fn you() -> Ref {
     Ref::You
 }
@@ -2232,6 +2312,13 @@ pub enum Ref {
         of: Box<Ref>,
         #[serde(default)]
         count: Box<Value>,
+    },
+    /// The cards from the top of their library down to the first one like this, or all of them:
+    /// "until you reveal a creature card".
+    TopUntil {
+        #[serde(default = "you_boxed")]
+        of: Box<Ref>,
+        what: Vec<Filter>,
     },
     /// All of these together, each once.
     Each(Vec<Ref>),
@@ -2360,7 +2447,7 @@ pub enum Condition {
     Exists(Vec<Filter>),
     /// The object matches; with last-known information if it has left.
     Is(Ref, Vec<Filter>),
-    /// An optional cost was paid for this. [CR 118.8b]
+    /// An optional cost was paid for this, such as collecting evidence. [CR 118.8b, 701.59c]
     Paid(Slot),
     /// This word was chosen. [CR 607.2m, 614.12c]
     Chose(Slot, Arc<str>),

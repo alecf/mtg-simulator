@@ -1561,23 +1561,56 @@ tests = [
 
 ["701.38"]
 hash = "cd5588db6fc6"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for voting, 701.38a to 701.38d."
+code = [
+  "crates/engine/src/resolve.rs",
+]
+tests = [
+  "crates/sim/tests/properties.rs::games_with_newer_actions_keep_every_promise",
+]
 
 ["701.38a"]
 hash = "50f4a0a6fc1f"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/decision.rs",
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/newer.rs::plea_for_power",
+]
 
 ["701.38b"]
 hash = "99d618b853fe"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/card.rs::moves_library_cards",
+]
+tests = [
+  "crates/cards/tests/rules/newer.rs::capital_punishment",
+  "crates/cards/tests/rules/newer.rs::councils_judgment",
+  "crates/cards/tests/rules/newer.rs::plea_for_power",
+]
 
 ["701.38c"]
 hash = "dd44aee66386"
-status = "todo"
+status = "definitional"
+note = "Says which effects \"voting\" refers to: only those with Effect::Vote ask with Reason::Vote and are changed by MoreVotes."
 
 ["701.38d"]
 hash = "19093fc14ee7"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs",
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/newer.rs::an_optional_vote",
+  "crates/cards/tests/rules/newer.rs::capital_punishment",
+]
 
 ["701.39"]
 hash = "d39ab71764c8"
@@ -2078,23 +2111,55 @@ status = "todo"
 
 ["701.55"]
 hash = "6b07ee2baff3"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for villainous choices, 701.55a to 701.55d."
+tests = [
+  "crates/sim/tests/properties.rs::games_with_newer_actions_keep_every_promise",
+]
 
 ["701.55a"]
 hash = "fea0ff6a84a8"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/decision.rs",
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/newer.rs::great_intelligences_plan",
+]
 
 ["701.55b"]
 hash = "10bf6ae060d3"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/newer.rs::great_intelligences_plan",
+]
 
 ["701.55c"]
 hash = "0697817fec87"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/actions.rs",
+  "crates/engine/src/resolve.rs",
+  "crates/engine/src/resolve.rs::step_run",
+]
+tests = [
+  "crates/cards/tests/rules/newer.rs::the_valeyard",
+]
 
 ["701.55d"]
 hash = "224f9929532a"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/newer.rs::everybody_faces_it",
+]
 
 ["701.56"]
 hash = "47db7c254d18"
@@ -2106,19 +2171,48 @@ status = "todo"
 
 ["701.57"]
 hash = "d4a33d5b78bc"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for discovering, 701.57a to 701.57c."
+code = [
+  "crates/engine/src/actions.rs",
+]
+tests = [
+  "crates/sim/tests/properties.rs::games_with_newer_actions_keep_every_promise",
+]
 
 ["701.57a"]
 hash = "8e395cb87d01"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/actions.ron",
+]
+tests = [
+  "crates/cards/tests/rules/newer.rs::curator_of_suns_creation",
+  "crates/cards/tests/rules/newer.rs::discovering_nothing",
+  "crates/cards/tests/rules/newer.rs::etalis_favor",
+  "crates/cards/tests/rules/newer.rs::not_casting_what_was_discovered",
+]
 
 ["701.57b"]
 hash = "8278e18b0e9f"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/actions.ron",
+]
+tests = [
+  "crates/cards/tests/rules/newer.rs::curator_of_suns_creation",
+  "crates/cards/tests/rules/newer.rs::discovering_nothing",
+]
 
 ["701.57c"]
 hash = "c0839aa8d922"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/actions.ron",
+]
+tests = [
+  "crates/cards/tests/rules/newer.rs::the_discovered_card",
+]
 
 ["701.58"]
 hash = "8d77768365dd"
@@ -2158,19 +2252,49 @@ status = "todo"
 
 ["701.59"]
 hash = "51deb0142989"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for collecting evidence, 701.59a to 701.59c."
+code = [
+  "crates/engine/src/actions.rs",
+]
+tests = [
+  "crates/sim/tests/properties.rs::games_with_newer_actions_keep_every_promise",
+]
 
 ["701.59a"]
 hash = "f8b00c2da421"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/card.rs::meaning",
+  "crates/engine/src/card.rs::moves_library_cards",
+]
+tests = [
+  "crates/cards/tests/rules/newer.rs::no_evidence_needed",
+  "crates/cards/tests/rules/newer.rs::surveillance_monitor",
+  "crates/cards/tests/rules/newer.rs::vitu_ghazi_inspector",
+]
 
 ["701.59b"]
 hash = "c00c020c0763"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::can_pay_one",
+  "crates/engine/src/card.rs::battlefield",
+]
+tests = [
+  "crates/cards/tests/rules/newer.rs::too_little_evidence",
+]
 
 ["701.59c"]
 hash = "dc6f8f0fef5b"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::holds",
+]
+tests = [
+  "crates/cards/tests/rules/newer.rs::vitu_ghazi_inspector",
+]
 
 ["701.60"]
 hash = "f5ebb28614eb"
@@ -2230,11 +2354,27 @@ tests = [
 
 ["701.61"]
 hash = "41134e804651"
-status = "todo"
+status = "definitional"
+note = "The heading of 701.61a, which says what foraging is."
+code = [
+  "crates/engine/src/actions.rs",
+]
+tests = [
+  "crates/sim/tests/properties.rs::games_with_newer_actions_keep_every_promise",
+]
 
 ["701.61a"]
 hash = "af5c80324578"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/card.rs::meaning",
+  "crates/engine/src/card.rs::moves_library_cards",
+]
+tests = [
+  "crates/cards/tests/rules/newer.rs::corpseberry_cultivator",
+  "crates/cards/tests/rules/newer.rs::feed_the_cycle",
+]
 
 ["701.62"]
 hash = "9864f6192a60"
@@ -2331,27 +2471,68 @@ tests = [
 
 ["701.65"]
 hash = "2d847994a1e3"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for airbending, 701.65a and 701.65b."
+code = [
+  "crates/engine/src/actions.rs",
+]
+tests = [
+  "crates/sim/tests/properties.rs::games_with_newer_actions_keep_every_promise",
+]
 
 ["701.65a"]
 hash = "9072c866f658"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/actions.ron",
+]
+tests = [
+  "crates/cards/tests/rules/newer.rs::additional_costs_of_what_was_airbent",
+  "crates/cards/tests/rules/newer.rs::airbending_other_things",
+  "crates/cards/tests/rules/newer.rs::whirlwind_technique",
+]
 
 ["701.65b"]
 hash = "d64f15aa85c3"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/actions.ron",
+]
+tests = [
+  "crates/cards/tests/rules/newer.rs::airbending_other_things",
+]
 
 ["701.66"]
 hash = "50f77753a716"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for earthbending, 701.66a and 701.66b."
+code = [
+  "crates/engine/src/actions.rs",
+]
+tests = [
+  "crates/sim/tests/properties.rs::games_with_newer_actions_keep_every_promise",
+]
 
 ["701.66a"]
 hash = "c95364361ef5"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/actions.ron",
+]
+tests = [
+  "crates/cards/tests/rules/newer.rs::earthbending_lesson",
+  "crates/cards/tests/rules/newer.rs::earthbending_twice",
+]
 
 ["701.66b"]
 hash = "af2478ceb77d"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/actions.ron",
+]
+tests = [
+  "crates/cards/tests/rules/newer.rs::earthbending_lesson",
+]
 
 ["701.67"]
 hash = "19d6b836f8f2"
@@ -2431,11 +2612,23 @@ tests = [
 
 ["701.69"]
 hash = "421acf13c1cb"
-status = "todo"
+status = "definitional"
+note = "The heading of 701.69a, which says what healing is."
+tests = [
+  "crates/sim/tests/properties.rs::games_with_newer_actions_keep_every_promise",
+]
 
 ["701.69a"]
 hash = "b815851dc185"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/event.rs",
+]
+tests = [
+  "crates/cards/tests/rules/newer.rs::dr_mccoy",
+  "crates/cards/tests/rules/newer.rs::healing",
+]
 
 ["701.70"]
 hash = "3803d5d84b49"
@@ -2481,16 +2674,42 @@ tests = [
 
 ["701.72"]
 hash = "47680e9a0bbc"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for assimilating, 701.72a to 701.72c."
+code = [
+  "crates/engine/src/actions.rs",
+]
+tests = [
+  "crates/sim/tests/properties.rs::games_with_newer_actions_keep_every_promise",
+]
 
 ["701.72a"]
 hash = "ad3b969f78bf"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/actions.ron",
+]
+tests = [
+  "crates/cards/tests/rules/newer.rs::assimilating_permanents",
+]
 
 ["701.72b"]
 hash = "7423eb183d8b"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/actions.ron",
+]
+tests = [
+  "crates/cards/tests/rules/newer.rs::borg_queen",
+]
 
 ["701.72c"]
 hash = "31e3dbb873f6"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+]
+tests = [
+  "crates/cards/tests/rules/newer.rs::assimilated_with_this",
+  "crates/cards/tests/rules/newer.rs::assimilating_permanents",
+]

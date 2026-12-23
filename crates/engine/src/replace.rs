@@ -567,6 +567,7 @@ impl Game {
                 || c.abilities.iter().any(about_entering)
         };
         match e {
+            Event::Move(m) if !m.counters.is_empty() => true,
             Event::Move(m) if m.face_down.is_some() => false,
             // Whatever it has lost where it is now.
             Event::Move(m) => {

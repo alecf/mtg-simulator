@@ -94,6 +94,19 @@ Some have code of their own:
 
 | Text | In the format |
 |---|---|
+| "Discover 3"; "discover again for the same value" | `Act(act: Discover, count: N(3))`; `count: TriggeringAmount` |
+| "Exile cards from the top of your library until you exile a [card]" | `ExileUntil(until: [...], slot: "it", all: "rest")` |
+| "Reveal cards from the top of your library until you reveal a [card]" | `Reveal(what: TopUntil(what: [...]))` |
+| "You may collect evidence 6" as a cost; "if evidence was collected" | `OptionalCost(name: "evidence", cost: [CollectEvidence(N(6))])`; `Paid("evidence")` |
+| "Any number of [these] with total power 3 or greater" in a cost | `total: (Power, N(3))` in what a cost picks |
+| "Forage or pay {B}" as a cost | `OneOf([[Forage], [Mana("{B}")]])` |
+| "Each player votes for time or knowledge" | `Vote(Words(["time", "knowledge"]))`, then `Stored("time")` or `Slot("time")` |
+| "Each player votes for a creature" | `Vote(Objects(what: [Type(Creature)], slot: "most"))` |
+| "Target opponent faces a villainous choice" | `VillainousChoice(who: Target(0), slot: "they", options: [[...], [...]])` |
+| "Airbend target creature"; "earthbend 2" | `Act(act: Airbend, what: Target(0))`; a target land you control and `Act(act: Earthbend, what: Target(0), count: N(2))` |
+| "Its owner may cast it for {2} rather than its mana cost" | `Lasting(..., does: [Gain([MayCastFrom(zones: [Exile], paying: [Mana("{2}")])])], until: Forever)` |
+| "Return it to the battlefield with a +1/+1 counter on it" | `Move(..., to: Battlefield, counters: [("+1/+1", N(1))])` |
+| "All damage already dealt to it is healed" | `Heal(Target(0))` |
 | "Double target creature's power and toughness" | `Lasting(what: Target(0), does: [Multiply(power: 2, toughness: 2)])` |
 | "Double target player's life total" | `SetLife(who: Target(0), to: Times(2, Life(Target(0))))` |
 | "Double the number of each kind of counter on [that]" | `DoubleCounters(on: Target(0))` |

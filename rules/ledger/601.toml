@@ -231,11 +231,13 @@ tests = [
 hash = "6563cebc50ca"
 status = "implemented"
 code = [
+  "crates/engine/src/announce.rs",
   "crates/engine/src/announce.rs::could_cast",
   "crates/engine/src/card.rs",
   "crates/engine/src/limits.rs::casting_time",
   "crates/engine/src/limits.rs::is_forbidden",
   "crates/engine/src/limits.rs::may_be_cast_now",
+  "crates/engine/src/limits.rs::permit",
 ]
 tests = [
   "crates/cards/tests/rules/corners.rs::a_known_card_below_the_top",
@@ -322,7 +324,7 @@ hash = "49c31509c4e4"
 status = "todo"
 note = "M7: casting from among face-down cards."
 code = [
-  "crates/engine/src/limits.rs::playable",
+  "crates/engine/src/limits.rs::allowed",
 ]
 
 ["601.4"]

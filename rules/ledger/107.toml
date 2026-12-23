@@ -25,6 +25,7 @@ tests = [
 hash = "e158c7342fe0"
 status = "implemented"
 code = [
+  "crates/engine/src/announce.rs::worth",
   "crates/engine/src/eval.rs::count",
   "crates/engine/src/eval.rs::value",
   "crates/engine/src/layers.rs::settle",
