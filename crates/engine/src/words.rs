@@ -26,6 +26,8 @@ pub enum Word {
 pub enum WordKind {
     Color,
     BasicLandType,
+    /// Any land type, basic or not.
+    LandType,
     CreatureType,
 }
 
@@ -38,6 +40,7 @@ impl Word {
                 .filter(|s| s.basic_land_color().is_some())
                 .map(Word::Subtype)
                 .collect(),
+            WordKind::LandType => types(SubtypeKind::Land).map(Word::Subtype).collect(),
             WordKind::CreatureType => types(SubtypeKind::Creature).map(Word::Subtype).collect(),
         }
     }

@@ -130,6 +130,7 @@ code = [
   "crates/engine/src/event.rs::leave_combat",
   "crates/engine/src/event.rs::refresh",
   "crates/engine/src/event.rs::remove_from_combat",
+  "crates/engine/src/phasing.rs::phase_out",
   "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [
@@ -139,6 +140,7 @@ tests = [
   "crates/cards/tests/rules/keeping.rs::an_attacker_becomes_a_battle",
   "crates/cards/tests/rules/keeping.rs::the_protector_takes_the_siege",
   "crates/cards/tests/rules/layers.rs::control_changes_during_combat",
+  "crates/cards/tests/rules/phasing.rs::removed_from_combat",
 ]
 
 ["506.4a"]

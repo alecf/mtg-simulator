@@ -1268,6 +1268,42 @@ fn protected_games_keep_every_promise() {
     check_many(&m, 51, games(100), 12, None).unwrap();
 }
 
+const PHASING_BLUE: &[(usize, &str)] = &[
+    (18, "Island"),
+    (2, "Teferi's Isle"),
+    (4, "Breezekeeper"),
+    (3, "Reality Ripple"),
+    (3, "Vanishing"),
+    (3, "Slip Out the Back"),
+    (2, "Taniwha"),
+    (4, "Ertai's Familiar"),
+    (4, "Shimmering Efreet"),
+    (3, "Time and Tide"),
+    (3, "Cloak of Invisibility"),
+    (3, "Shimmer"),
+    (4, "Bonesplitter"),
+    (4, "Memnite"),
+];
+const PHASING_WHITE_BLACK: &[(usize, &str)] = &[
+    (12, "Plains"),
+    (12, "Swamp"),
+    (4, "Oubliette"),
+    (4, "Teferi's Protection"),
+    (4, "Bonesplitter"),
+    (4, "White Knight"),
+    (4, "Vampire Nighthawk"),
+    (4, "Basilisk Collar"),
+    (4, "Concerted Effort"),
+    (4, "Gray Ogre"),
+    (4, "Memnite"),
+];
+// What is phased out isn't lost. [CR 702.26]
+#[test]
+fn phasing_games_keep_every_promise() {
+    let m = matchup(PHASING_BLUE, PHASING_WHITE_BLACK);
+    check_many(&m, 52, games(100), 12, None).unwrap();
+}
+
 /// So that the tests above really cover every card.
 #[test]
 fn every_card_with_an_ability_is_played() {
@@ -1286,6 +1322,8 @@ fn every_card_with_an_ability_is_played() {
         WATERBENDING,
         PROTECTING_WHITE_GREEN,
         PROTECTING_BLUE_BLACK_RED,
+        PHASING_BLUE,
+        PHASING_WHITE_BLACK,
         KEYWORDS_WHITE_RED,
         KEYWORDS_BLUE_BLACK_GREEN,
         WHITE_BLACK_GREEN,

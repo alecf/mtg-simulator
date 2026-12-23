@@ -218,6 +218,7 @@ impl GameBuilder {
             triggered: vec![],
             delayed: vec![],
             returns: vec![],
+            phased_out: vec![],
             quiet: Default::default(),
             result: None,
             decisions: 0,
@@ -384,7 +385,12 @@ impl Game {
                 let o = self.obj(**id);
                 o.owner.index() == i && o.face_down.is_some()
             };
-            let public = self.battlefield.iter().chain(&self.stack).chain(&self.exile);
+            let public = self
+                .battlefield
+                .iter()
+                .chain(&self.phased_out)
+                .chain(&self.stack)
+                .chain(&self.exile);
             let ids = public.filter(owned).chain(&p.library).chain(&p.hand).filter(unknown);
             let known_card = |id: &ObjId| match self.obj(*id) {
                 Object { kind: ObjKind::Card(c), face_down, .. } => {

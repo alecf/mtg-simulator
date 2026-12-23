@@ -108,6 +108,8 @@ pub enum Lasts {
     NextTurnOf(PlayerId),
     /// Until a step like this begins. [CR 500.4]
     NextStep(Step),
+    /// Until one of this player's begins.
+    NextStepOf(Step, PlayerId),
     /// Until an untap step of this player's has ended. [CR 701.43b]
     AfterUntapOf(PlayerId),
     /// Until the end of this player's turn, the first one after this turn number.
@@ -220,7 +222,7 @@ impl Game {
         let mut special = vec![];
         let mut changed = vec![];
         let mut keywords = false;
-        for o in self.objects.iter().filter(|o| o.departed.is_none()) {
+        for o in self.objects.iter().filter(|o| o.is_there()) {
             let base = self.base_chars(o);
             if base.has_effects() {
                 sources.push(o.id);
@@ -253,7 +255,7 @@ impl Game {
             self.apply_layer(layer, &mut sources, &mut begun);
         }
         // Anything can have changed.
-        let there = self.objects.iter().filter(|o| o.departed.is_none());
+        let there = self.objects.iter().filter(|o| o.is_there());
         let there = there.filter(|o| o.zone == Zone::Battlefield || o.current.is_some());
         for id in there.map(|o| o.id).collect::<Vec<_>>() {
             self.finish(id);
@@ -262,14 +264,14 @@ impl Game {
     /// Copy effects set all copiable values to what was settled when they began, so only
     /// the last one matters, and none of them depends on another. [CR 613.2, 613.2a]
     fn apply_first_layer(&mut self) {
-        let copies: Vec<_> = self.objects.iter().filter(|o| o.departed.is_none()).collect();
+        let copies: Vec<_> = self.objects.iter().filter(|o| o.is_there()).collect();
         let copies: Vec<_> =
             copies.into_iter().filter(|o| o.copiable.is_some()).map(|o| o.id).collect();
         for id in copies {
             self.objects.get_mut(id).copiable = None;
         }
         let copy = |g: &mut Game, id: ObjId, since: u64, c: &Chars| {
-            let o = g.objects.get(id).filter(|o| o.departed.is_none());
+            let o = g.objects.get(id).filter(|o| o.is_there());
             if o.is_some_and(|o| o.copiable.as_ref().is_none_or(|c| c.since <= since)) {
                 g.objects.get_mut(id).copiable = Some(Arc::new(Chars { since, ..c.clone() }));
             }
@@ -440,7 +442,7 @@ impl Game {
             }
         }
         if layer == Layer::Ability {
-            for o in self.objects.iter().filter(|o| o.departed.is_none()) {
+            for o in self.objects.iter().filter(|o| o.is_there()) {
                 for (k, at) in keyword_counters(o) {
                     out.push(Arc::new(Active {
                         key: Key::Counter(o.id, k),
@@ -590,6 +592,7 @@ impl Game {
             Until::EndOfTurn => Some(Lasts::ThisTurn),
             Until::EndOfCombat => Some(Lasts::ThisCombat),
             Until::NextStep(step) => Some(Lasts::NextStep(*step)),
+            Until::NextStepOf(step, r) => who(r).map(|p| Lasts::NextStepOf(*step, p)),
             Until::NextTurn(r) => who(r).map(Lasts::NextTurnOf),
             Until::AfterUntap(r) => who(r).map(Lasts::AfterUntapOf),
             Until::EndOfNextTurn(r) => who(r).map(|p| Lasts::EndOfTurnOf(p, self.turn.number)),

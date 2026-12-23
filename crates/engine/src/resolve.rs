@@ -100,6 +100,7 @@ enum Doing {
     /// Remember what was just dealt damage.
     Dealt(Slot),
     /// Something was just exiled until this leaves the battlefield. [CR 610.3]
+    PhasedUntil(ObjId, bool),
     ExiledUntil(ObjId),
     /// They will pay and are about to choose X. [CR 107.3f]
     ChoosingX,
@@ -377,6 +378,17 @@ impl Game {
                 });
                 f.scope.slots.insert(slot, all.collect::<Vec<_>>());
             }
+            Doing::PhasedUntil(host, tapped) => {
+                let phased = self.committed.iter().filter_map(|e| match e {
+                    Event::PhaseOut { obj, with: None, .. } => {
+                        Some((*obj, self.obj(*obj).phased.as_ref()?.timestamp))
+                    }
+                    _ => None,
+                });
+                let phased = phased.collect();
+                let back = Return { host, objects: vec![], phased, tapped };
+                return self.go_on(f, vec![Event::CreateReturn(back)]);
+            }
             // If that has left as well, they return at once.
             Doing::ExiledUntil(host) => {
                 let moved = self.committed.iter().filter_map(|e| match e {
@@ -384,7 +396,15 @@ impl Game {
                     _ => None,
                 });
                 let objects = moved.collect();
-                return self.go_on(f, vec![Event::CreateReturn(Return { host, objects })]);
+                return self.go_on(
+                    f,
+                    vec![Event::CreateReturn(Return {
+                        host,
+                        objects,
+                        phased: vec![],
+                        tapped: false,
+                    })],
+                );
             }
             other => f.doing = other,
         }
@@ -1682,6 +1702,29 @@ impl Game {
                 self.go_on(f, events);
             }
             // [CR 506.4]
+            // [CR 702.26e]
+            Effect::Phase { out, back } => {
+                let out = out.as_ref().map_or(vec![], |r| self.ref_objects(r, s));
+                let is_back = |o: &&ObjId| {
+                    let direct = self.obj(**o).phased.as_ref().is_some_and(|p| p.with.is_none());
+                    let like = |what: &Vec<_>| self.has_qualities((**o).into(), what, s);
+                    direct && back.as_ref().is_some_and(like)
+                };
+                let back: Vec<_> = self.phased_out.iter().filter(is_back).copied().collect();
+                let events = [self.phasing_in(&back, false), self.phasing_out(&out, false)];
+                self.go_on(f, events.concat());
+            }
+            // Not if that has left already. [CR 610.4b, 610.4c]
+            Effect::PhaseOutUntilLeaves { what, host, tapped } => {
+                let host = self.refs(host, s).into_iter().filter_map(Entity::object);
+                let host = host.into_iter().find(|o| self.is_permanent(*o));
+                let events = self.phasing_out(&self.ref_objects(what, s), true);
+                if let Some(host) = host.filter(|_| !events.is_empty()) {
+                    f.doing = Doing::PhasedUntil(host, *tapped);
+                    return self.go_on(f, events);
+                }
+                self.frames.push(Frame::Run(f));
+            }
             Effect::RemoveFromCombat(what) => {
                 let all = self.ref_objects(what, s).into_iter();
                 let events = all.map(|obj| Event::RemoveFromCombat { obj }).collect();

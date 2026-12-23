@@ -341,6 +341,18 @@ pub enum Event {
         obj: ObjId,
         by: DestroyedBy,
     },
+    /// It phases out, because it is attached to `with` or by itself. [CR 702.26b]
+    PhaseOut {
+        obj: ObjId,
+        with: Option<ObjId>,
+        /// Until something happens. [CR 610.4]
+        held: bool,
+    },
+    /// [CR 702.26c]
+    PhaseIn {
+        obj: ObjId,
+        tapped: bool,
+    },
     /// Something was regenerated instead of destroyed. The rest are other events.
     /// [CR 701.19a]
     Regenerated {
@@ -583,11 +595,21 @@ impl Game {
     /// Moves back of what was exiled until something left that has now left. They are
     /// simultaneous and happen at once. [CR 610.3, 610.3c, 610.3d]
     fn take_returning(&mut self) -> Vec<Event> {
-        let there = |g: &Game, o| g.present(o).is_some_and(|o| o.zone == Zone::Battlefield);
+        // Phasing out isn't leaving. [CR 702.26d]
+        let there = |g: &Game, o| g.is_permanent(o);
         let all = std::mem::take(&mut self.returns);
         let (stay, done): (Vec<_>, _) = all.into_iter().partition(|r| there(self, r.host));
         self.returns = stay;
         let mut out = vec![];
+        // Not one that has phased in since, even if it is phased out again. [CR 610.4a, 610.4d]
+        for r in &done {
+            let waits = |(o, since): &&(ObjId, u64)| {
+                let o = self.object(*o).filter(|o| o.departed.is_none());
+                o.and_then(|o| o.phased.as_ref()).is_some_and(|p| p.timestamp == *since)
+            };
+            let all: Vec<_> = r.phased.iter().filter(waits).map(|(o, _)| *o).collect();
+            out.extend(self.phasing_in(&all, r.tapped));
+        }
         for r in done {
             let back = r.objects.iter().filter_map(|(o, to)| Some((self.present(*o)?, *to)));
             for (o, to) in back {
@@ -998,7 +1020,7 @@ impl Game {
         let of = |o: &Object| (o.id, o.controller);
         let before: Vec<_> = self.battlefield.iter().map(|o| of(self.obj(*o))).collect();
         self.apply_layers();
-        // Effects whose duration is over don't begin again. [CR 611.2b]
+        // Effects whose duration is over don't begin again. [CR 611.2b, 702.26f]
         loop {
             let over = |e: &Lasting| match &e.lasts {
                 Lasts::While(c) => !self.holds(c, &e.scope),
@@ -1134,7 +1156,8 @@ impl Game {
                 (self.turn.step, self.turn.phase) = (*step, *phase);
                 self.players.iter_mut().for_each(|p| p.drawn_in_step = 0);
                 // [CR 500.4]
-                self.lasting.retain(|e| e.lasts != Lasts::NextStep(*step));
+                let theirs = Lasts::NextStepOf(*step, self.turn.active);
+                self.lasting.retain(|e| e.lasts != Lasts::NextStep(*step) && e.lasts != theirs);
                 self.turn.begun.push(Planned { step: *step, phase: *phase });
             }
             // The most recently added ones come first. [CR 500.8]
@@ -1170,6 +1193,8 @@ impl Game {
                     a.blocked = Some(true);
                 }
             }
+            Event::PhaseOut { obj, with, held } => self.phase_out(*obj, *with, *held),
+            Event::PhaseIn { obj, tapped } => self.phase_in(*obj, *tapped),
             Event::RemoveFromCombat { obj } => self.remove_from_combat(*obj),
             // It hasn't attacked again. [CR 508.7a]
             Event::Reselect { obj, target } => {
@@ -1403,8 +1428,13 @@ impl Game {
                     Lasts::EndOfTurnOf(p, after) => p != active || turn <= after,
                     _ => true,
                 });
-                let hurt: Vec<_> =
-                    self.battlefield.iter().copied().filter(|o| self.obj(*o).damage > 0).collect();
+                let hurt: Vec<_> = self
+                    .battlefield
+                    .iter()
+                    .chain(&self.phased_out)
+                    .copied()
+                    .filter(|o| self.obj(*o).damage > 0)
+                    .collect(); // [CR 514.2]
                 for o in hurt {
                     self.objects.get_mut(o).damage = 0;
                 }
@@ -1470,7 +1500,7 @@ impl Game {
             ..
         } = *m;
         let old = self.obj(id);
-        if old.departed.is_some() {
+        if !old.is_there() {
             return None; // Already moved by another part of the same batch.
         }
         let (owner, from) = (old.owner, old.zone);
@@ -1699,7 +1729,7 @@ impl Game {
         self.turn.defenders.push((obj, defender));
     }
     /// [CR 506.4, 506.4c]
-    fn remove_from_combat(&mut self, id: ObjId) {
+    pub(crate) fn remove_from_combat(&mut self, id: ObjId) {
         self.turn.attackers.retain(|a| a.obj != id);
         self.turn.blockers.retain(|b| *b != id);
         for a in &mut self.turn.attackers {

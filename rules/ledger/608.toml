@@ -50,6 +50,7 @@ tests = [
   "crates/cards/tests/rules/corners.rs::a_number_from_an_illegal_target",
   "crates/cards/tests/rules/corners.rs::one_permanent_as_two_targets",
   "crates/cards/tests/rules/counters.rs::counters_with_nowhere_to_go",
+  "crates/cards/tests/rules/phasing.rs::reality_ripple_in_response",
   "crates/cards/tests/rules/protecting.rs::protection_in_response",
   "crates/cards/tests/rules/spells.rs::a_returned_creature_is_not_the_target",
   "crates/cards/tests/rules/spells.rs::divided_damage",

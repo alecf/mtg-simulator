@@ -279,6 +279,10 @@ pub struct Return {
     pub host: ObjId,
     /// Each with where it was before.
     pub objects: Vec<(ObjId, Zone)>,
+    /// Those that phased out instead, with when they did. [CR 610.4]
+    pub phased: Vec<(ObjId, u64)>,
+    /// "Tap it as it phases in this way".
+    pub tapped: bool,
 }
 
 /// [CR 109.1]
@@ -341,6 +345,8 @@ pub struct Object {
     pub announced: Option<Arc<Announced>>,
     /// What its abilities have put aside for abilities linked to them. [CR 607.1]
     pub linked: std::collections::BTreeMap<u64, Links>,
+    /// Set while it is phased out. [CR 110.5, 702.26b]
+    pub phased: Option<crate::phasing::Phased>,
     /// Set once it has left its zone; from then on this is last-known information.
     pub departed: Option<Departed>,
 }
@@ -373,6 +379,7 @@ impl Object {
             used: vec![],
             announced: None,
             linked: Default::default(),
+            phased: None,
             departed: None,
         }
     }
@@ -801,7 +808,9 @@ pub struct Game {
     pub(crate) cards: Arc<Vec<Card>>,
     pub(crate) players: Vec<Player>,
     pub(crate) objects: Objects,
+    /// Without those that are phased out.
     pub(crate) battlefield: Vec<ObjId>,
+    pub(crate) phased_out: Vec<ObjId>,
     /// Bottom first; the last resolves next.
     pub(crate) stack: Vec<ObjId>,
     pub(crate) exile: Vec<ObjId>,
@@ -845,6 +854,7 @@ impl Hash for Game {
             players,
             objects,
             battlefield,
+            phased_out,
             stack,
             exile,
             command,
@@ -870,7 +880,7 @@ impl Hash for Game {
             log: _,
         } = self;
         cards.iter().for_each(|c| (c.digest, c.owner).hash(h));
-        (players, objects, battlefield, stack, exile, command, turn).hash(h);
+        (players, objects, battlefield, phased_out, stack, exile, command, turn).hash(h);
         (next_obj, clock, rng, shufflers, frames, pending, answer, committed, paid, result).hash(h);
         (chosen, triggered, delayed, returns, lasting, unseen, quiet).hash(h);
     }
@@ -976,9 +986,9 @@ impl Game {
             ObjKind::Ability(a) => &a.chars,
         }
     }
-    /// The object, unless it has left its zone.
+    /// The object, unless it has left its zone or is phased out.
     pub(crate) fn present(&self, id: ObjId) -> Option<&Object> {
-        self.objects.get(id).filter(|o| o.departed.is_none())
+        self.objects.get(id).filter(|o| o.is_there())
     }
 
     /// What is printed on an object, whatever happens to it now.
@@ -1105,6 +1115,7 @@ impl Game {
         for z in [Zone::Battlefield, Zone::Stack, Zone::Exile, Zone::Command] {
             listed.extend(self.zone(z, PlayerId(0)).iter().map(|o| (*o, z, None)));
         }
+        listed.extend(self.phased_out.iter().map(|o| (*o, Zone::Battlefield, None)));
         for (i, p) in self.players.iter().enumerate() {
             let owner = Some(PlayerId(i as u8));
             listed.extend(p.library.iter().map(|o| (*o, Zone::Library, owner)));
@@ -1125,7 +1136,7 @@ impl Game {
         }
         for a in &self.turn.attackers {
             for id in std::iter::once(&a.obj).chain(&a.blockers) {
-                if self.object(*id).is_none_or(|o| o.departed.is_some()) {
+                if self.present(*id).is_none() {
                     return Err(format!("{id:?} is in combat but not on the battlefield"));
                 }
             }

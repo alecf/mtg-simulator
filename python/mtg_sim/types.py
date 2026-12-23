@@ -835,6 +835,8 @@ class Observation:
     step: str
     players: tuple[PlayerView, ...]
     battlefield: tuple[Card, ...]
+    #: Permanents that are phased out, so that nothing sees them.
+    phased_out: tuple[Card, ...]
     #: Bottom first; the last resolves next.
     stack: tuple[Card, ...]
     exile: tuple[Card, ...]
@@ -928,6 +930,7 @@ def observation_from_json(j: Json) -> Observation:
         step=j["step"],
         players=tuple(map(_player, j["players"])),
         battlefield=_cards(j["battlefield"]),
+        phased_out=_cards(j["phased_out"]),
         stack=_cards(j["stack"]),
         exile=_cards(j["exile"]),
         command=_cards(j["command"]),

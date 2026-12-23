@@ -492,6 +492,9 @@ impl Game {
             Event::GainLife { player, .. } => self.cant_gain_life(*player),
             Event::LoseLife { player, .. } => self.cant_lose_life(*player),
             Event::Draw { player } => self.draws_left(*player) == 0,
+            Event::PhaseOut { obj, .. } => self.cants().into_iter().any(|(s, c)| {
+                matches!(c, Cant::PhaseOut(what) if self.has_qualities((*obj).into(), what, &s))
+            }),
             // [CR 702.12b]
             Event::Destroy { obj, .. } => self.cants().into_iter().any(|(s, c)| {
                 matches!(c, Cant::BeDestroyed(what) if self.has_qualities((*obj).into(), what, &s))

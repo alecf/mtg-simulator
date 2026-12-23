@@ -25,7 +25,13 @@ status = "todo"
 
 ["703.4a"]
 hash = "a09d0d9f28ac"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/phasing.rs::untap_step_phasing",
+]
+tests = [
+  "crates/cards/tests/rules/phasing.rs::every_other_turn",
+]
 
 ["703.4b"]
 hash = "89fc45607662"

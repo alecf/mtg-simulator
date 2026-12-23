@@ -805,6 +805,8 @@ pub enum Until {
     NextTurn(Ref),
     /// "Until the next end step". [CR 500.4]
     NextStep(Step),
+    /// "Until [their] next upkeep". [CR 500.4]
+    NextStepOf(Step, Ref),
     /// Until [their] next untap step has ended. Together with `Cant::UntapInStep` and
     /// `TurnOf` that is "it doesn't untap during your next untap step". [CR 701.43a]
     AfterUntap(Ref),
@@ -848,6 +850,8 @@ pub enum Cant {
     },
     /// [CR 701.19c]
     BeRegenerated(Vec<Filter>),
+    /// "[what] can't phase out".
+    PhaseOut(Vec<Filter>),
     /// "[what] can't be destroyed". [CR 702.12b]
     BeDestroyed(Vec<Filter>),
     /// "[what] can't be the target of [from] spells or abilities from [from] sources [that [of]
@@ -1329,6 +1333,14 @@ pub enum When {
     /// "Whenever [who] shuffles their library". [CR 701.24e]
     Shuffles {
         who: Ref,
+    },
+    /// "Whenever [what] phases out". [CR 603.10b]
+    PhasesOut {
+        what: Vec<Filter>,
+    },
+    /// "Whenever [what] phases in".
+    PhasesIn {
+        what: Vec<Filter>,
     },
     /// "Whenever [what] becomes tapped". [CR 603.2e]
     Tapped {
@@ -2175,6 +2187,23 @@ pub enum Effect {
     BecomeBlocked(Ref),
     /// [CR 506.4]
     RemoveFromCombat(Ref),
+    /// "[out] phase out", and at the same time all phased-out permanents like `back` phase in.
+    /// [CR 702.26]
+    Phase {
+        #[serde(default)]
+        out: Option<Ref>,
+        #[serde(default)]
+        back: Option<Vec<Filter>>,
+    },
+    /// "[what] phases out until [host] leaves the battlefield". [CR 610.4]
+    PhaseOutUntilLeaves {
+        what: Ref,
+        #[serde(default = "this")]
+        host: Ref,
+        /// "Tap it as it phases in this way".
+        #[serde(default)]
+        tapped: bool,
+    },
     /// "[who] reselects which player or permanent [what] is attacking." [CR 508.7]
     Reselect {
         #[serde(default = "you")]

@@ -2,8 +2,14 @@
 
 ["502.1"]
 hash = "ccc3cbb69fde"
-status = "todo"
-note = "M6: phasing."
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs",
+  "crates/engine/src/phasing.rs::untap_step_phasing",
+]
+tests = [
+  "crates/cards/tests/rules/phasing.rs::every_other_turn",
+]
 
 ["502.2"]
 hash = "885e002a5351"

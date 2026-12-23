@@ -170,6 +170,8 @@ pub enum Keyword {
     Infect,
     /// [CR 702.15]
     Lifelink,
+    /// [CR 702.26]
+    Phasing,
     /// "Protection from [quality]", or from everything without one. [CR 702.16]
     Protection,
     /// [CR 702.18]

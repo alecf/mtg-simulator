@@ -86,7 +86,14 @@ tests = [
 ["110.5"]
 hash = "b806f79c3a3f"
 status = "todo"
-note = "M7: flipped and phased statuses."
+note = "M7: flipped status."
+code = [
+  "crates/engine/src/phasing.rs",
+  "crates/engine/src/state.rs::new",
+]
+tests = [
+  "crates/cards/tests/rules/phasing.rs::a_spell_doesnt_count_it",
+]
 
 ["110.5a"]
 hash = "5e862f8522fc"

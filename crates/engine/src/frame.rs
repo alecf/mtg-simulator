@@ -124,6 +124,8 @@ struct Unsettled {
 /// Determining what untaps. [CR 502.3]
 #[derive(Clone, Hash, Debug, Default, Serialize, Deserialize)]
 pub struct UntapFrame {
+    /// Phasing comes first, and not at all without this step. [CR 502.1, 702.26m]
+    phased: bool,
     /// What the player leaves tapped.
     staying: Option<Vec<Entity>>,
     /// Picked so far, of those that can't all untap.
@@ -419,6 +421,13 @@ impl Game {
     /// they leave tapped, then one permanent after another where only some can untap. All
     /// of them untap at the same time. [CR 502.3]
     fn step_untap(&mut self, mut f: UntapFrame) {
+        if !std::mem::replace(&mut f.phased, true) {
+            let events = self.untap_step_phasing();
+            if !events.is_empty() {
+                self.frames.push(Frame::Untap(f));
+                return self.propose(events);
+            }
+        }
         let active = self.turn.active;
         let cants = self.cants();
         let mut all: Vec<_> = self.controlled_by(active).filter(|o| self.obj(*o).tapped).collect();
@@ -620,8 +629,7 @@ impl Game {
             f.kept.clear();
             f.protect.clear();
             self.players.iter_mut().for_each(|p| p.drew_from_empty = false);
-            for i in 0..self.battlefield.len() {
-                let id = self.battlefield[i];
+            for id in [&self.battlefield[..], &self.phased_out].concat() {
                 if self.obj(id).touched {
                     self.objects.get_mut(id).touched = false;
                 }

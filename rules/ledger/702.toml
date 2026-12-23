@@ -940,6 +940,7 @@ code = [
   "crates/engine/src/keywords.ron",
 ]
 tests = [
+  "crates/cards/tests/rules/phasing.rs::teferis_protection",
   "crates/cards/tests/rules/protecting.rs::protection_from_everything",
   "crates/cards/tests/rules/protecting.rs::the_one_ring",
 ]
@@ -1354,67 +1355,176 @@ tests = [
 
 ["702.26"]
 hash = "cb6cc594a6ad"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for phasing, 702.26a to 702.26p."
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/keywords.rs::written",
+]
+tests = [
+  "crates/sim/tests/properties.rs::phasing_games_keep_every_promise",
+]
 
 ["702.26a"]
 hash = "10d2b230fb8f"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/phasing.rs::untap_step_phasing",
+]
+tests = [
+  "crates/cards/tests/rules/phasing.rs::ertais_familiar",
+  "crates/cards/tests/rules/phasing.rs::every_other_turn",
+  "crates/cards/tests/rules/phasing.rs::shimmer",
+  "crates/cards/tests/rules/phasing.rs::stolen_and_phased_out",
+]
 
 ["702.26b"]
 hash = "1175c7473b13"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs",
+  "crates/engine/src/observe.rs",
+  "crates/engine/src/phasing.rs::is_there",
+  "crates/engine/src/phasing.rs::phased_out",
+  "crates/engine/src/state.rs::new",
+]
+tests = [
+  "crates/cards/tests/rules/phasing.rs::a_spell_doesnt_count_it",
+  "crates/cards/tests/rules/phasing.rs::a_spell_doesnt_destroy_it",
+  "crates/cards/tests/rules/phasing.rs::reality_ripple_in_response",
+  "crates/cards/tests/rules/phasing.rs::removed_from_combat",
+  "crates/cards/tests/rules/phasing.rs::taniwha",
+  "crates/cards/tests/rules/phasing.rs::teferis_protection",
+]
 examples = [
-  { hash = "1ec04a9d6683", tests = [] },
-  { hash = "7072e833ce27", tests = [] },
+  { hash = "1ec04a9d6683", tests = ["crates/cards/tests/rules/phasing.rs::a_spell_doesnt_count_it"] },
+  { hash = "7072e833ce27", tests = ["crates/cards/tests/rules/phasing.rs::a_spell_doesnt_destroy_it"] },
 ]
 
 ["702.26c"]
 hash = "2edc48e64c06"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs",
+  "crates/engine/src/phasing.rs::phasing_in",
+]
+tests = [
+  "crates/cards/tests/rules/phasing.rs::every_other_turn",
+  "crates/cards/tests/rules/phasing.rs::shimmering_efreet",
+]
 
 ["702.26d"]
 hash = "f6503cbd765a"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::take_returning",
+  "crates/engine/src/phasing.rs",
+  "crates/engine/src/phasing.rs::is_permanent",
+]
+tests = [
+  "crates/cards/tests/rules/phasing.rs::oubliette_and_time_and_tide",
+  "crates/cards/tests/rules/phasing.rs::slip_out_the_back",
+]
 
 ["702.26e"]
 hash = "752608b1892e"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/phasing.rs::an_effect_doesnt_include_it",
+  "crates/cards/tests/rules/phasing.rs::effects_on_what_is_phased_out",
+  "crates/cards/tests/rules/phasing.rs::time_and_tide",
+]
 
 ["702.26f"]
 hash = "a85dc2e86931"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::refresh",
+]
+tests = [
+  "crates/cards/tests/rules/phasing.rs::effects_on_what_is_phased_out",
+  "crates/cards/tests/rules/phasing.rs::effects_that_track_it",
+  "crates/cards/tests/rules/phasing.rs::stolen_and_phased_out",
+]
 
 ["702.26g"]
 hash = "a86f99c6ab2b"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/phasing.rs",
+  "crates/engine/src/phasing.rs::phasing_in",
+  "crates/engine/src/phasing.rs::phasing_out",
+]
+tests = [
+  "crates/cards/tests/rules/phasing.rs::directly_and_indirectly",
+  "crates/cards/tests/rules/phasing.rs::slip_out_the_back",
+  "crates/cards/tests/rules/phasing.rs::vanishing",
+]
 
 ["702.26h"]
 hash = "8c8ec4fb6a1d"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/phasing.rs::phasing_out",
+]
+tests = [
+  "crates/cards/tests/rules/phasing.rs::directly_and_indirectly",
+]
 
 ["702.26i"]
 hash = "af1521bbb08c"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/phasing.rs::phase_in",
+]
+tests = [
+  "crates/cards/tests/rules/phasing.rs::aura_that_phased_out_directly",
+  "crates/cards/tests/rules/phasing.rs::equipment_that_phased_out_directly",
+]
 
 ["702.26j"]
 hash = "f342e4759ff2"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/phasing.rs",
+]
+tests = [
+  "crates/cards/tests/rules/phasing.rs::equipment_that_phased_out_directly",
+  "crates/cards/tests/rules/phasing.rs::slip_out_the_back",
+]
 
 ["702.26k"]
 hash = "3a9165b8502d"
 status = "todo"
+note = "M8: players leaving the game."
 
 ["702.26m"]
 hash = "4b234ae97e3d"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs",
+]
+tests = [
+  "crates/cards/tests/rules/phasing.rs::skipping_the_untap_step",
+]
 
 ["702.26n"]
 hash = "7c79f557659b"
 status = "todo"
+note = "M8: phased out under the control of a player who has left."
 
 ["702.26p"]
 hash = "1fa3c372c2e6"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/phasing.rs::untap_step_phasing",
+]
+tests = [
+  "crates/cards/tests/rules/phasing.rs::cloak_of_invisibility",
+]
 
 ["702.27"]
 hash = "12c0f879c4a8"

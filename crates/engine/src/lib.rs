@@ -25,6 +25,7 @@ pub mod layers;
 mod limits;
 pub mod observe;
 pub mod pairing;
+pub mod phasing;
 mod repeat;
 pub mod replace;
 mod resolve;

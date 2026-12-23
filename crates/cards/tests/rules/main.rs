@@ -39,6 +39,7 @@ mod newer;
 mod outside;
 mod paying_instead;
 mod permissions;
+mod phasing;
 mod planeswalkers;
 mod preventing;
 mod protecting;

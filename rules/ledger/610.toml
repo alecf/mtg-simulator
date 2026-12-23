@@ -75,28 +75,57 @@ examples = [
 
 ["610.4"]
 hash = "8ea5935e3664"
-status = "todo"
-note = "M6: phasing out until an event."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/event.rs",
+  "crates/engine/src/state.rs::new",
+]
+tests = [
+  "crates/cards/tests/rules/phasing.rs::oubliette",
+]
 
 ["610.4a"]
 hash = "dd3f80d47529"
-status = "todo"
-note = "M6: phasing out until an event."
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::take_returning",
+  "crates/engine/src/phasing.rs",
+]
+tests = [
+  "crates/cards/tests/rules/phasing.rs::oubliette",
+  "crates/cards/tests/rules/phasing.rs::oubliette_and_time_and_tide",
+]
 
 ["610.4b"]
 hash = "4bf354d0c19d"
-status = "todo"
-note = "M6: phasing out until an event."
+status = "implemented"
+code = [
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/phasing.rs::an_activated_ability_of_something_gone",
+]
 
 ["610.4c"]
 hash = "05930726a7c8"
-status = "todo"
-note = "M6: phasing out until an event."
+status = "implemented"
+code = [
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/phasing.rs::oubliette_is_gone",
+]
 
 ["610.4d"]
 hash = "021f5a7e1dca"
-status = "todo"
-note = "M6: phasing out until an event."
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::take_returning",
+]
+tests = [
+  "crates/cards/tests/rules/phasing.rs::both_return_at_once",
+]
 
 ["610.5"]
 hash = "2a42a5192567"

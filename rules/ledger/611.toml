@@ -62,6 +62,7 @@ tests = [
   "crates/cards/tests/rules/layers.rs::an_island_while_it_has_a_counter",
   "crates/cards/tests/rules/layers.rs::control_changes_during_combat",
   "crates/cards/tests/rules/layers.rs::master_thief",
+  "crates/cards/tests/rules/phasing.rs::effects_that_track_it",
 ]
 examples = [
   { hash = "5191cf4aa6b3", tests = [] },
@@ -86,6 +87,7 @@ tests = [
   "crates/cards/tests/rules/keeping.rs::blatant_thievery",
   "crates/cards/tests/rules/layers.rs::creatures_that_come_later",
   "crates/cards/tests/rules/layers.rs::noncreature_artifacts_become_creatures",
+  "crates/cards/tests/rules/phasing.rs::an_effect_doesnt_include_it",
 ]
 examples = [
   { hash = "de380ecc8242", tests = [] },

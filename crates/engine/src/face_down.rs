@@ -86,7 +86,7 @@ impl Game {
     /// Nothing happens to one that is face down already. [CR 708.2b]
     pub(crate) fn can_turn_down(&self, obj: ObjId) -> bool {
         let o = self.obj(obj);
-        o.departed.is_none() && o.zone == Zone::Battlefield && o.face_down.is_none()
+        o.is_there() && o.zone == Zone::Battlefield && o.face_down.is_none()
     }
     /// What happens if an effect turns this face up. An instant or sorcery card is only
     /// shown. [CR 701.40g]

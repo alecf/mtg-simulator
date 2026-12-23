@@ -1,0 +1,85 @@
+// Phasing. CR 702.26, 610.4.
+[
+    (name: "Breezekeeper", mana_cost: "{3}{U}", types: [Creature], subtypes: ["Djinn"],
+     power: 4, toughness: 4, abilities: [Keyword(Flying), Keyword(Phasing)]),
+    (name: "Teferi's Isle", supertypes: [Legendary], types: [Land], abilities: [
+        Keyword(Phasing),
+        Replace(would: Enter(), does: [Tapped]),
+        Activated(cost: [Tap], body: (effects: [AddMana([Blue, Blue])])),
+    ]),
+    (name: "Shimmer", mana_cost: "{2}{U}{U}", types: [Enchantment], abilities: [
+        Replace(would: Enter(), does: [First([ChooseWord(from: Any(LandType), slot: "type"), Link("type")])]),
+        Static(what: [Type(Land), Chosen("type")], does: [Gain([Keyword(Phasing)])]),
+    ]),
+    (name: "Reality Ripple", mana_cost: "{1}{U}", types: [Instant], abilities: [
+        Spell(
+            targets: [(what: [OneOf([Type(Artifact), Type(Creature), Type(Land)])])],
+            effects: [Phase(out: Target(0))],
+        ),
+    ]),
+    (name: "Vanishing", mana_cost: "{U}", types: [Enchantment], subtypes: ["Aura"], abilities: [
+        Enchant([Type(Creature)]),
+        Activated(cost: [Mana("{U}{U}")], body: (effects: [Phase(out: Host(This))])),
+    ]),
+    (name: "Slip Out the Back", mana_cost: "{U}", types: [Instant], abilities: [
+        Spell(targets: [(what: [Type(Creature)])], effects: [
+            PutCounters(kind: "+1/+1", on: Target(0)),
+            Phase(out: Target(0)),
+        ]),
+    ]),
+    (name: "Oubliette", mana_cost: "{1}{B}{B}", types: [Enchantment], abilities: [
+        Triggered(when: Moves(what: [This], to: Battlefield), body: (
+            targets: [(what: [Type(Creature)])],
+            effects: [PhaseOutUntilLeaves(what: Target(0), tapped: true)],
+        )),
+    ]),
+    (name: "Taniwha", mana_cost: "{3}{U}{U}", supertypes: [Legendary], types: [Creature], subtypes: ["Serpent"],
+     power: 7, toughness: 7, abilities: [
+        Keyword(Trample),
+        Keyword(Phasing),
+        Triggered(when: Step(step: Upkeep, whose: You), body: (effects: [
+            Phase(out: All([Type(Land), ControlledBy(You)])),
+        ])),
+    ]),
+    (name: "Ertai's Familiar", mana_cost: "{1}{U}", types: [Creature], subtypes: ["Illusion"],
+     power: 2, toughness: 2, abilities: [
+        Keyword(Phasing),
+        Triggered(
+            when: AnyOf([PhasesOut(what: [This]), Moves(what: [This], from: Battlefield)]),
+            body: (effects: [Mill(who: You, count: N(3))]),
+        ),
+        Activated(cost: [Mana("{U}")], body: (effects: [
+            Rules(rules: [Cant(what: PhaseOut([This]))], until: NextStepOf(Upkeep, You)),
+        ])),
+    ]),
+    (name: "Shimmering Efreet", mana_cost: "{2}{U}", types: [Creature], subtypes: ["Efreet"],
+     power: 2, toughness: 2, abilities: [
+        Keyword(Flying),
+        Keyword(Phasing),
+        Triggered(when: PhasesIn(what: [This]), body: (
+            targets: [(what: [Type(Creature)])],
+            effects: [Phase(out: Target(0))],
+        )),
+    ]),
+    (name: "Time and Tide", mana_cost: "{U}{U}", types: [Instant], abilities: [
+        Spell(effects: [Phase(out: All([Type(Creature), Has(Phasing)]), back: [Type(Creature)])]),
+    ]),
+    (name: "Cloak of Invisibility", mana_cost: "{U}", types: [Enchantment], subtypes: ["Aura"], abilities: [
+        Enchant([Type(Creature)]),
+        Static(what: [Among(Host(This))], does: [Gain([Keyword(Phasing)])]),
+        Cant(what: Block(what: [Not(Subtype("Wall"))], whom: [Among(Host(This))])),
+    ]),
+    (name: "Teferi's Protection", mana_cost: "{2}{W}", types: [Instant], abilities: [
+        Spell(effects: [
+            Rules(
+                rules: [
+                    Cant(what: GainLife(You)), Cant(what: LoseLife(You)),
+                    PlayersHave(have: [Named(word: Protection)]),
+                ],
+                until: NextTurn(You),
+            ),
+            Phase(out: All([ControlledBy(You)])),
+            Move(what: This, to: Exile),
+        ]),
+    ]),
+]

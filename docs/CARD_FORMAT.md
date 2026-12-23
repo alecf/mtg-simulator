@@ -64,6 +64,10 @@ Enchant, landwalk, and morph have forms of their own (`Enchant(..)`, `Landwalk(.
 `GainLike(words, from)`. "When you cycle this card" is `Does(act: Cycle, what: [This])`, and
 "whenever you cycle or discard a card" just `Discards(who: You)`.
 
+"[It] phases out" is `Phase(out: ..)`, with `back` for "all phased-out creatures phase in" at the
+same time, and `PhaseOutUntilLeaves` for "until this leaves the battlefield". No filter finds a
+permanent that is phased out. For triggers there are `PhasesOut` and `PhasesIn`.
+
 ## Bodies: targets and effects
 
 A body has `targets`, `effects` that are carried out in order, and perhaps `modes`.

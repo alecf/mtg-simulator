@@ -159,6 +159,7 @@ impl Game {
         let queue: Vec<_> = queue.collect();
         (&self.players, &self.battlefield, &self.stack, &self.exile, &self.command, &self.frames)
             .serialize(&mut s)
+            .and_then(|()| self.phased_out.serialize(&mut s))
             .and_then(|()| (t.active, t.step, queue, &t.attackers, &t.blockers).serialize(&mut s))
             .and_then(|()| (&t.struck, t.regular, &t.extra).serialize(&mut s))
             .and_then(|()| (&self.triggered, &self.delayed).serialize(&mut s))

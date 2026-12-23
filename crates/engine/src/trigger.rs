@@ -32,13 +32,14 @@ impl When {
             if what[..] == [Filter::This])
     }
     /// Whether the ability is looked for as things were before the event.
-    /// [CR 603.10, 603.10a, 603.10c, 603.10e]
+    /// [CR 603.10, 603.10a, 603.10b, 603.10c, 603.10e]
     fn looks_back(&self) -> bool {
         match self {
             When::Moves { from: Some(Zone::Battlefield | Zone::Graveyard), .. }
             | When::Sacrifices { .. }
             | When::Countered { .. }
             | When::Unattached { .. }
+            | When::PhasesOut { .. }
             | When::LosesControl { .. } => true,
             // Of something everybody could see.
             When::Moves { from: Some(from), to: Some(Zone::Hand | Zone::Library), .. } => {
@@ -621,6 +622,12 @@ impl Game {
                 if own && self.ref_players(who, s).contains(player) {
                     out.push(Cause { player: Some(*player), ..Cause::default() });
                 }
+            }
+            (When::PhasesOut { what }, Event::PhaseOut { obj, .. })
+            | (When::PhasesIn { what }, Event::PhaseIn { obj, .. })
+                if is(*obj, what) =>
+            {
+                out.push(object(*obj));
             }
             (When::Tapped { what }, Event::Tap { obj }) if is(*obj, what) => {
                 out.push(object(*obj));

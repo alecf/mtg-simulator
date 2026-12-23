@@ -18,6 +18,8 @@ pub struct Observation {
     pub step: Step,
     pub players: Vec<PlayerView>,
     pub battlefield: Vec<ObjectView>,
+    /// Permanents that are phased out. [CR 702.26b]
+    pub phased_out: Vec<ObjectView>,
     /// Bottom first; the last resolves next.
     pub stack: Vec<ObjectView>,
     pub exile: Vec<ObjectView>,
@@ -157,6 +159,7 @@ impl Game {
                 })
                 .collect(),
             battlefield: all(&self.battlefield),
+            phased_out: all(&self.phased_out),
             stack: all(&self.stack),
             exile: all(&self.exile),
             command: all(&self.command),

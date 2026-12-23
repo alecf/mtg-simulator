@@ -298,10 +298,11 @@ Effects that follow the object get every element of `became` (713.8c, 731.3c).
 A replacement applies to the event and so to all components (713.8d); 731.3e
 (token and card components) splits the destination per component.
 
-**Phasing with attachments.** Phased-out permanents stay in the battlefield list
-with `phased: Some { under, indirect_with }`. The normal battlefield iterator skips
-them, and code that means to see them must call a different one. Attachments are
-not cleared, so an indirectly phased Aura returns with its host, while one that
+**Phasing with attachments** (`phasing.rs`). A phased-out permanent keeps its zone and
+everything on it, but is in the list `phased_out` instead of `battlefield`, and
+`Game::present` doesn't find it, so code that means to see it has to ask for it. Its
+characteristics stay as they were. `Object.phased` says what it phased out with, if that
+was "indirectly" (it returns with it), and whether it waits for an event (610.4). One that
 phased out directly rechecks its host (702.26i). No event is a zone change.
 
 **Oblivion Ring leaving early.** The leaves trigger resolves first and reads
