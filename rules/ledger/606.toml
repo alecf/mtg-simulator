@@ -34,6 +34,7 @@ code = [
   "crates/engine/src/announce.rs::step_pay",
 ]
 tests = [
+  "crates/cards/tests/rules/battles.rs::carth_and_a_cost_with_x",
   "crates/cards/tests/rules/planeswalkers.rs::one_loyalty_ability_each_turn",
 ]
 
@@ -44,6 +45,7 @@ code = [
   "crates/engine/src/announce.rs::split_cost",
 ]
 tests = [
+  "crates/cards/tests/rules/battles.rs::carth_and_a_cost_with_x",
   "crates/cards/tests/rules/battles.rs::carth_the_lion",
 ]
 examples = [

@@ -30,6 +30,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/combat.rs::unblocked_attackers_damage_the_player",
+  "crates/cards/tests/rules/combat_corners.rs::gone_between_the_damage_steps",
   "crates/cards/tests/rules/damage.rs::others_wait_for_the_second_step",
   "crates/cards/tests/rules/damage.rs::the_planeswalker_is_gone",
   "crates/cards/tests/rules/damage.rs::trample_and_planeswalkers",
@@ -65,6 +66,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/combat.rs::blocked_creatures_fight",
+  "crates/cards/tests/rules/combat_corners.rs::a_blocker_that_taps_to_pay",
   "crates/cards/tests/rules/declaring.rs::blocking_several",
 ]
 
@@ -121,6 +123,9 @@ code = [
   "crates/engine/src/state.rs::plan",
 ]
 tests = [
+  "crates/cards/tests/rules/combat_corners.rs::double_strike_and_trample",
+  "crates/cards/tests/rules/combat_corners.rs::entering_between_the_damage_steps",
+  "crates/cards/tests/rules/combat_corners.rs::gone_between_the_damage_steps",
   "crates/cards/tests/rules/damage.rs::double_strike",
   "crates/cards/tests/rules/damage.rs::first_strike",
   "crates/cards/tests/rules/damage.rs::one_step_without_first_strike",

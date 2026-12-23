@@ -353,7 +353,9 @@ fn against(abilities: &str, theirs: &str) -> Vec<String> {
 // [CR 702.9c, 702.13c, 702.14e, 702.28c, 702.31c, 702.36c, 702.111c, 702.118c]
 #[test]
 fn evasion_twice_is_redundant() {
-    let theirs = "Giant Spider; Dauthi Slayer; Shu Cavalry; Memnite; Walking Corpse; Forest";
+    let theirs =
+        "Giant Spider; Dauthi Slayer; Shu Cavalry; Memnite; Walking Corpse; Forest; Island";
+    let without = against("", theirs);
     for a in [
         "Keyword(Flying)",
         "Keyword(Intimidate)",
@@ -367,7 +369,7 @@ fn evasion_twice_is_redundant() {
     ] {
         let once = against(a, theirs);
         assert_eq!(once, against(&format!("{a}, {a}"), theirs), "{a}");
-        assert!(once.len() < 32, "{a} does something: {once:?}");
+        assert!(once.len() < without.len(), "{a} does something: {once:?}");
     }
 }
 

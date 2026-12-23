@@ -21,6 +21,7 @@ tests = [
   "crates/cards/tests/rules/battles.rs::a_battle_that_is_a_creature",
   "crates/cards/tests/rules/combat.rs::a_new_creature_can_block",
   "crates/cards/tests/rules/combat.rs::illegal_declarations_are_refused",
+  "crates/cards/tests/rules/combat_corners.rs::a_blocker_that_taps_to_pay",
   "crates/cards/tests/rules/declaring.rs::blocking_several",
 ]
 
@@ -32,6 +33,8 @@ code = [
   "crates/engine/src/combat.rs::blocks",
 ]
 tests = [
+  "crates/cards/tests/rules/combat_corners.rs::flying_after_blocks",
+  "crates/cards/tests/rules/combat_corners.rs::the_most_requirements_for_blockers",
   "crates/cards/tests/rules/declaring.rs::flying_and_shadow",
   "crates/cards/tests/rules/declaring.rs::landwalk",
   "crates/cards/tests/rules/declaring.rs::menace",
@@ -55,6 +58,7 @@ code = [
   "crates/engine/src/combat.rs::blocks",
 ]
 tests = [
+  "crates/cards/tests/rules/combat_corners.rs::the_most_requirements_for_blockers",
   "crates/cards/tests/rules/declaring.rs::all_able_to_block_do",
   "crates/cards/tests/rules/declaring.rs::both_have_to_block",
   "crates/cards/tests/rules/declaring.rs::competing_requirements",
@@ -75,6 +79,7 @@ code = [
   "crates/engine/src/combat.rs::step_block",
 ]
 tests = [
+  "crates/cards/tests/rules/combat_corners.rs::the_cost_is_for_each_blocker",
   "crates/cards/tests/rules/declaring.rs::paying_to_block",
 ]
 
@@ -85,6 +90,7 @@ code = [
   "crates/engine/src/combat.rs::step_block",
 ]
 tests = [
+  "crates/cards/tests/rules/combat_corners.rs::a_blocker_that_taps_to_pay",
   "crates/cards/tests/rules/declaring.rs::paying_to_block",
 ]
 
@@ -127,6 +133,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/combat.rs::blocked_creatures_fight",
+  "crates/cards/tests/rules/combat_corners.rs::flying_after_blocks",
   "crates/cards/tests/rules/damage.rs::the_blocker_is_gone",
   "crates/cards/tests/rules/declaring.rs::too_late_to_stop_them",
   "crates/cards/tests/rules/entering_combat.rs::curtain_of_light",
@@ -182,6 +189,7 @@ code = [
   "crates/engine/src/trigger.rs::causes",
 ]
 tests = [
+  "crates/cards/tests/rules/combat_corners.rs::triggers_when_an_effect_makes_it_block",
   "crates/cards/tests/rules/entering_combat.rs::aetherplasm",
   "crates/cards/tests/rules/entering_combat.rs::cards_that_trigger_on_blocks",
   "crates/cards/tests/rules/entering_combat.rs::joining_combat",
@@ -196,6 +204,8 @@ code = [
   "crates/engine/src/trigger.rs::causes",
 ]
 tests = [
+  "crates/cards/tests/rules/combat_corners.rs::a_sentry_that_enters_blocking",
+  "crates/cards/tests/rules/combat_corners.rs::triggers_when_an_effect_makes_it_block",
   "crates/cards/tests/rules/entering_combat.rs::aetherplasm",
   "crates/cards/tests/rules/entering_combat.rs::cards_that_trigger_on_blocks",
   "crates/cards/tests/rules/entering_combat.rs::joining_combat",
@@ -287,6 +297,7 @@ code = [
   "crates/engine/src/resolve.rs::joins",
 ]
 tests = [
+  "crates/cards/tests/rules/combat_corners.rs::entering_blocking_the_attacker_of_a_battle",
   "crates/cards/tests/rules/entering_combat.rs::blocking_something_that_isnt_attacking",
 ]
 

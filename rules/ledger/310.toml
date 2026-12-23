@@ -39,6 +39,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/battles.rs::casting_a_siege",
+  "crates/cards/tests/rules/battles.rs::defense_off_the_battlefield",
 ]
 
 ["310.4b"]

@@ -6,6 +6,7 @@ mod basics;
 mod battles;
 mod casting;
 mod combat;
+mod combat_corners;
 mod corners;
 mod costs;
 mod counters;

@@ -78,6 +78,23 @@ fn creatures_and_lands_need_an_empty_stack_in_your_main_phase() {
     assert_eq!(s.options(), [Choice::Pass], "end step");
 }
 
+// The other kinds of spells as well, but an instant at any time. [CR 505.6a, 117.1a]
+#[test]
+fn what_needs_a_main_phase() {
+    let slow = ["Millstone", "Propaganda", "Chandra Nalaar", "Relentless Assault"];
+    let mut s = Scenario::new()
+        .hand(A, "Millstone; Propaganda; Chandra Nalaar; Relentless Assault; Shock")
+        .battlefield(A, "5 Mountain; Island")
+        .library(A, "Island")
+        .start(A, Upkeep);
+    for (step, now) in [(Upkeep, false), (PrecombatMain, true), (BeginCombat, false)] {
+        if step != Upkeep {
+            s.to(step);
+        }
+        assert!(slow.iter().all(|c| s.offers(c) == now) && s.offers("Shock"), "{step:?}");
+    }
+}
+
 // [CR 202.1a, 107.4a, 107.4b, 118.3]
 #[test]
 fn cards_that_cannot_be_paid_for_are_not_offered() {

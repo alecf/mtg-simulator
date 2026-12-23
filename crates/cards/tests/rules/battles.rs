@@ -43,6 +43,19 @@ fn casting_a_siege() {
     assert_eq!((defense(&s, "Invasion"), s.life(B)), (Some(1), 20));
 }
 
+// Elsewhere it is the printed number, whatever happened to it before. [CR 310.4a]
+#[test]
+fn defense_off_the_battlefield() {
+    let mut s = scene()
+        .hand(A, "Invasion; Shock; Shock")
+        .battlefield(A, "Invasion; 2 Mountain")
+        .start(A, PrecombatMain);
+    let of = |s: &Play, zone| s.game.chars(s.find(zone, A, "Invasion")).defense;
+    assert_eq!(of(&s, Zone::Hand), Some(4));
+    s.cast_at(A, "Shock", "Invasion").resolve().cast_at(A, "Shock", "Invasion").resolve();
+    assert_eq!(of(&s, Zone::Graveyard), Some(4));
+}
+
 // Only during a main phase with an empty stack. [CR 310.1]
 #[test]
 fn when_a_battle_can_be_cast() {
@@ -337,6 +350,27 @@ fn carth_the_lion() {
     let mut s = start();
     s.activate_nth("Walker", 3);
     assert_eq!(loyalty(&s), Some(3), "it costs nothing more");
+}
+
+// -X and +1 are one cost, so X can be one more than the loyalty. [CR 606.4, 606.5]
+#[test]
+fn carth_and_a_cost_with_x() {
+    for (x, left) in [(0, Some(7)), (2, Some(5)), (7, None)] {
+        let mut s = Scenario::new()
+            .battlefield(A, &format!("Carth the Lion; {CHANDRA}"))
+            .battlefield(B, "Craw Wurm")
+            .library(A, "9 Island")
+            .start(A, PrecombatMain);
+        s.activate_nth("Chandra Nalaar", 1).x(x).target(&["Craw Wurm"]);
+        let there = s.names(A, Zone::Battlefield).contains(&"Chandra Nalaar".to_string());
+        let loyalty = there.then(|| s.game.chars(s.permanent("Chandra Nalaar")).loyalty.unwrap());
+        assert_eq!(loyalty, left, "X = {x}");
+    }
+    let mut s = Scenario::new()
+        .battlefield(A, &format!("Carth the Lion; {CHANDRA}"))
+        .battlefield(B, "Craw Wurm")
+        .start(A, PrecombatMain);
+    s.activate_nth("Chandra Nalaar", 1).refuses(Answer::Number(8));
 }
 
 // The rest go to the bottom in a random order, so nobody knows which is which.
