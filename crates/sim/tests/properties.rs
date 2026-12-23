@@ -205,6 +205,37 @@ const MANA: &[(usize, &str)] = &[
     (2, "Pili-Pala"),
 ];
 
+const LIBRARIES: &[(usize, &str)] = &[
+    (7, "Forest"),
+    (9, "Island"),
+    (5, "Swamp"),
+    (2, "Mountain"),
+    (2, "Evolving Wilds"),
+    (2, "Rampant Growth"),
+    (2, "Lay of the Land"),
+    (2, "Diabolic Tutor"),
+    (2, "Worldly Tutor"),
+    (1, "Vampiric Tutor"),
+    (1, "Selective Memory"),
+    (1, "Bribery"),
+    (2, "Extract"),
+    (2, "Splinter"),
+    (2, "Veteran Explorer"),
+    (2, "Loaming Shaman"),
+    (1, "Timetwister"),
+    (2, "Cosi's Trickster"),
+    (1, "Millstone"),
+    (2, "Deranged Assistant"),
+    (2, "Peek"),
+    (2, "Mulch"),
+    (2, "Telepathy"),
+    (1, "Crucible of Worlds"),
+    (2, "Courser of Kruphix"),
+    (1, "Future Sight"),
+    (1, "Sol Ring"),
+    (1, "Shock"),
+];
+
 const LIMITS: &[(usize, &str)] = &[
     (6, "Plains"),
     (8, "Island"),
@@ -313,7 +344,7 @@ fn games_with_unusual_mana_keep_every_promise() {
 #[test]
 fn every_card_with_an_ability_is_played() {
     let db = CardDb::fixtures();
-    let decks = [BLUE_RED, WHITE_BLACK_GREEN, COUNTERS, MANA, COSTS, LIMITS];
+    let decks = [BLUE_RED, WHITE_BLACK_GREEN, COUNTERS, MANA, COSTS, LIMITS, LIBRARIES];
     let played = |name: &str| decks.iter().any(|d| d.iter().any(|(_, n)| *n == name));
     let missing: Vec<_> = db
         .iter()
@@ -321,6 +352,11 @@ fn every_card_with_an_ability_is_played() {
         .map(|c| c.name.to_string())
         .collect();
     assert!(missing.is_empty(), "{missing:?}");
+}
+
+#[test]
+fn games_with_searches_keep_every_promise() {
+    check_many(&matchup(LIBRARIES, LIBRARIES), 14, games(60), 15, None).unwrap();
 }
 
 #[test]

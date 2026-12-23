@@ -318,7 +318,7 @@ fn a_free_spell_costing_more() {
         s
     };
     let mut s = start(4);
-    s.expects(A, Reason::CastFree).select(&["Shock"]).target(&["B"]).pay();
+    s.expects(A, Reason::CastNow).select(&["Shock"]).target(&["B"]).pay();
     assert_eq!((s.stack(), untapped(&s, A)), (vec!["Shock".to_string()], 0));
     let mut s = start(3);
     s.expects(A, Reason::Priority);

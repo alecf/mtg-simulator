@@ -7,10 +7,16 @@ status = "todo"
 ["201.2"]
 hash = "994c95765932"
 status = "todo"
+code = [
+  "crates/engine/src/card.rs::holds",
+]
 
 ["201.2a"]
 hash = "86644db4cfb8"
 status = "todo"
+code = [
+  "crates/engine/src/eval.rs::quality",
+]
 
 ["201.2b"]
 hash = "a50ba299ff50"

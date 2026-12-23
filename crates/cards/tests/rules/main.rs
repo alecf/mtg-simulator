@@ -8,6 +8,7 @@ mod counters;
 mod ending;
 mod interface;
 mod keywords;
+mod libraries;
 mod limits;
 mod mana;
 mod planeswalkers;

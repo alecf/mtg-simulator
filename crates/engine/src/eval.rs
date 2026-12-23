@@ -26,6 +26,9 @@ pub struct Scope {
     pub targets: Vec<Vec<Entity>>,
     pub divided: Vec<Vec<u32>>,
     pub paying: Paying,
+    /// What has been revealed while resolving, so that everybody can follow where it
+    /// goes.
+    pub shown: Vec<ObjId>,
 }
 
 /// What is known about the mana that permanents could produce. [CR 106.7]
@@ -70,6 +73,7 @@ impl Scope {
             targets: vec![],
             divided: vec![],
             paying: Paying::Else,
+            shown: vec![],
         }
     }
     pub(crate) fn paying(self, paying: Paying) -> Self {
@@ -132,6 +136,12 @@ impl Game {
                 }
                 out
             }
+            Ref::Top { of, count } => {
+                let n = self.count(count, s);
+                let top = |p| self.player(p).library.iter().rev().take(n);
+                let of = self.ref_players(of, s).into_iter();
+                of.flat_map(top).map(|o| Entity::Object(*o)).collect()
+            }
             Ref::Triggering => s.cause.objects.iter().map(|o| Entity::Object(*o)).collect(),
             Ref::TriggeringNow => {
                 let now = |o: &ObjId| match &self.obj(*o).departed {
@@ -168,6 +178,10 @@ impl Game {
         match v {
             Value::N(n) => *n,
             Value::X => s.x,
+            Value::CardsIn(zone, r) => {
+                let owners = self.ref_players(r, s);
+                owners.into_iter().map(|p| self.zone(*zone, p).len() as i32).sum()
+            }
             Value::Targets => self.object(s.source).map_or(0, |o| targets_of(o).count() as i32),
             Value::XOf(r) => objects(r, &|o| self.x_of(o)),
             Value::Half { of, up } => {
@@ -460,6 +474,11 @@ impl Game {
             Filter::Color(x) => c.colors.contains(*x),
             Filter::Colorless => c.colors.is_empty(),
             Filter::Multicolored => c.colors.len() > 1,
+            // An object without a name shares it with nothing. [CR 201.2a]
+            Filter::NameOf(r) => {
+                let names = self.refs(r, s).into_iter().filter_map(Entity::object);
+                !c.name.is_empty() && names.into_iter().any(|o| self.chars(o).name == c.name)
+            }
             Filter::ManaSpent(cmp, n) => {
                 let spent = o.announced.as_ref().map_or(0, |a| a.spent.len());
                 cmp.holds(spent as i32, *n)

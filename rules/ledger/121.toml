@@ -30,7 +30,7 @@ status = "todo"
 hash = "dcc0f31b1411"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs::yes",
+  "crates/engine/src/card.rs::everybody",
   "crates/engine/src/limits.rs::draws_left",
   "crates/engine/src/limits.rs::may_choose",
 ]

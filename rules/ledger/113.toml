@@ -122,6 +122,7 @@ tests = [
 hash = "7bd7e0b478ce"
 status = "todo"
 code = [
+  "crates/engine/src/card.rs",
   "crates/engine/src/limits.rs::affects",
 ]
 

@@ -319,7 +319,7 @@ impl Play {
 
     // ---- Actions ----
 
-    /// Cast a card from hand, paying with whatever works.
+    /// Cast a card, paying with whatever works.
     #[track_caller]
     pub fn cast(&mut self, p: PlayerId, card: &str) -> &mut Self {
         self.begin_cast(p, card);
@@ -377,11 +377,10 @@ impl Play {
     #[track_caller]
     pub fn begin_cast(&mut self, p: PlayerId, card: &str) -> &mut Self {
         self.priority(p);
-        let o = self.find(Zone::Hand, p, card);
-        self.choose(Choice::Cast(o))
+        self.play_card(p, card, |c| if let Choice::Cast(o) = c { Some(o) } else { None })
     }
 
-    /// Cast a card from hand and let it resolve.
+    /// Cast a card and let it resolve.
     #[track_caller]
     pub fn cast_and_resolve(&mut self, p: PlayerId, card: &str) -> &mut Self {
         self.cast(p, card);
@@ -391,8 +390,24 @@ impl Play {
     #[track_caller]
     pub fn play_land(&mut self, p: PlayerId, card: &str) -> &mut Self {
         self.priority(p);
-        let o = self.find(Zone::Hand, p, card);
-        self.choose(Choice::PlayLand(o))
+        self.play_card(p, card, |c| if let Choice::PlayLand(o) = c { Some(o) } else { None })
+    }
+    /// From hand if it is there, or else from wherever it is offered.
+    #[track_caller]
+    fn play_card(
+        &mut self,
+        p: PlayerId,
+        card: &str,
+        which: impl Fn(Choice) -> Option<ObjId>,
+    ) -> &mut Self {
+        let named = |c: &Choice| which(*c).is_some_and(|o| self.name(o) == card);
+        let offered: Vec<_> = self.options().into_iter().filter(named).collect();
+        let hand = self.game.player(p).hand.clone();
+        let from_hand = offered.iter().find(|c| which(**c).is_some_and(|o| hand.contains(&o)));
+        match from_hand.or(offered.first()) {
+            Some(c) => self.choose(*c),
+            None => panic!("{card} is not offered: {:?}", self.options()),
+        }
     }
 
     /// Activate the first ability offered of a permanent, or else of a card

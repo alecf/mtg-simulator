@@ -284,6 +284,18 @@ impl Game {
                     out.push(Cause { player: Some(*player), ..Cause::default() });
                 }
             }
+            // [CR 701.24a, 701.24e]
+            (When::Shuffles { who }, Event::Shuffle { player, .. }) => {
+                if self.ref_players(who, s).contains(player) {
+                    out.push(Cause { player: Some(*player), ..Cause::default() });
+                }
+            }
+            (When::Searches { who }, Event::Search { player, whose, zones }) => {
+                let own = player == whose && zones.contains(&Zone::Library);
+                if own && self.ref_players(who, s).contains(player) {
+                    out.push(Cause { player: Some(*player), ..Cause::default() });
+                }
+            }
             (When::Tapped { what }, Event::Tap { obj }) if is(*obj, what) => {
                 out.push(object(*obj));
             }

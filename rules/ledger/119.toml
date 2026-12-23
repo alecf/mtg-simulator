@@ -104,7 +104,7 @@ hash = "671190ac3d19"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
-  "crates/engine/src/card.rs::yes",
+  "crates/engine/src/card.rs::everybody",
   "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [
@@ -117,7 +117,7 @@ status = "implemented"
 code = [
   "crates/engine/src/announce.rs::can_pay_one",
   "crates/engine/src/card.rs::any",
-  "crates/engine/src/card.rs::yes",
+  "crates/engine/src/card.rs::everybody",
   "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [

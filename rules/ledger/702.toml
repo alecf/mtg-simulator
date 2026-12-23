@@ -37,7 +37,7 @@ status = "todo"
 hash = "344d4bec5f40"
 status = "todo"
 code = [
-  "crates/engine/src/card.rs::yes",
+  "crates/engine/src/card.rs::everybody",
 ]
 
 ["702.2a"]
@@ -90,7 +90,7 @@ status = "todo"
 hash = "157ddc59b5e4"
 status = "todo"
 code = [
-  "crates/engine/src/card.rs::yes",
+  "crates/engine/src/card.rs::everybody",
 ]
 
 ["702.3a"]
@@ -206,7 +206,7 @@ status = "todo"
 hash = "f3577cb543db"
 status = "todo"
 code = [
-  "crates/engine/src/card.rs::yes",
+  "crates/engine/src/card.rs::everybody",
 ]
 
 ["702.8a"]
@@ -229,7 +229,7 @@ status = "todo"
 hash = "75a4c2fe3b9e"
 status = "todo"
 code = [
-  "crates/engine/src/card.rs::yes",
+  "crates/engine/src/card.rs::everybody",
 ]
 
 ["702.9a"]
@@ -257,7 +257,7 @@ status = "todo"
 hash = "de3b46da4da8"
 status = "todo"
 code = [
-  "crates/engine/src/card.rs::yes",
+  "crates/engine/src/card.rs::everybody",
 ]
 
 ["702.10a"]
@@ -478,7 +478,7 @@ status = "todo"
 hash = "2068b81b75d4"
 status = "todo"
 code = [
-  "crates/engine/src/card.rs::yes",
+  "crates/engine/src/card.rs::everybody",
 ]
 
 ["702.17a"]
@@ -557,7 +557,7 @@ status = "todo"
 hash = "7b186aaf8154"
 status = "todo"
 code = [
-  "crates/engine/src/card.rs::yes",
+  "crates/engine/src/card.rs::everybody",
 ]
 
 ["702.20a"]

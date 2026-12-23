@@ -288,7 +288,7 @@ fn casting_a_spell_with_x_for_free() {
         .hand(A, "Gelatinous Genesis; Shock; Runeclaw Bear; Swamp")
         .battlefield(A, "3 Island; Omnispell Adept")
         .start(A, PrecombatMain);
-    s.activate("Omnispell Adept").pay().pass().pass().expects(A, Reason::CastFree);
+    s.activate("Omnispell Adept").pay().pass().pass().expects(A, Reason::CastNow);
     assert_eq!(s.candidates(), ["Gelatinous Genesis", "Shock"]);
     let mut shock = s.clone();
     s.select(&["Gelatinous Genesis"]).expects(A, Reason::Priority);

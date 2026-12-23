@@ -52,6 +52,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/counters.rs::losing_poison_counters",
+  "crates/cards/tests/rules/libraries.rs::revealing_cards_from_a_library",
   "crates/cards/tests/rules/limits.rs::a_spell_that_cant_be_countered",
   "crates/cards/tests/rules/spells.rs::choosing_two_modes",
   "crates/cards/tests/rules/spells.rs::last_known_information",
@@ -101,9 +102,12 @@ hash = "143a6aea05b7"
 status = "todo"
 code = [
   "crates/engine/src/announce.rs::could_cast_free",
+  "crates/engine/src/card.rs",
   "crates/engine/src/card.rs::any",
   "crates/engine/src/decision.rs",
+  "crates/engine/src/resolve.rs::ask_to_cast",
   "crates/engine/src/resolve.rs::carry_out",
+  "crates/engine/src/resolve.rs::look",
 ]
 tests = [
   "crates/cards/tests/rules/costs.rs::mana_abilities_during_resolution",
@@ -170,6 +174,7 @@ code = [
   "crates/engine/src/resolve.rs::leave_stack",
 ]
 tests = [
+  "crates/cards/tests/rules/libraries.rs::timetwister",
   "crates/cards/tests/rules/spells.rs::any_target",
 ]
 

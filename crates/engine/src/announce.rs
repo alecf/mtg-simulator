@@ -787,6 +787,7 @@ impl Game {
     fn irreversible(&self, e: &Event) -> bool {
         match e {
             Event::Shuffle { .. } => true,
+            Event::Reveal { cards, .. } => cards.iter().any(|c| self.obj(*c).zone == Zone::Library),
             Event::Move(m) => {
                 let from_library = self.obj(m.obj).zone == Zone::Library;
                 m.to == Zone::Library || from_library && m.to != Zone::Stack
@@ -994,6 +995,7 @@ impl Game {
                     Cost::Tap => vec![Event::Tap { obj: f.scope.source }],
                     // [CR 107.6]
                     Cost::Untap => vec![Event::Untap { obj: f.scope.source }],
+                    Cost::Mill(v) => self.mill(player, self.count(v, &f.scope)),
                     // [CR 107.7, 606.4]
                     Cost::Loyalty(v) => {
                         let n = self.value(v, &f.scope, None);
@@ -1133,6 +1135,8 @@ impl Game {
                 has + self.value(v, s, None).min(0) >= 0
             }),
             Cost::Energy(v) => self.counters_on(p.into(), &ENERGY) as usize >= self.count(v, s),
+            // [CR 701.17b]
+            Cost::Mill(v) => self.player(p).library.len() >= self.count(v, s),
             Cost::PutCounters { .. } => source().is_some(),
             Cost::RemoveCounters { count, .. } => {
                 self.count(count, s) == 0 || !self.removable(p, cost, s).is_empty()
@@ -1395,7 +1399,11 @@ fn take_counters(from: Entity, kind: &CounterKind, count: u32) -> Vec<Event> {
 
 /// Whether a payment moves cards from a library. [CR 601.2h]
 fn from_library(c: &Cost) -> bool {
-    matches!(c, Cost::Exile(pick) if pick.what.contains(&Filter::In(Zone::Library)))
+    match c {
+        Cost::Exile(pick) => pick.what.contains(&Filter::In(Zone::Library)),
+        Cost::Mill(_) => true,
+        _ => false,
+    }
 }
 
 /// Pairs of mana abilities, where mana from the first was spent on the second.
@@ -1438,7 +1446,7 @@ fn uses_x(c: &Cost) -> bool {
     }
     match c {
         Cost::Mana(m) => m.0.contains(&ManaSymbol::X),
-        Cost::Life(v) | Cost::Energy(v) | Cost::Loyalty(v) => x(v),
+        Cost::Life(v) | Cost::Energy(v) | Cost::Loyalty(v) | Cost::Mill(v) => x(v),
         Cost::PutCounters { count, .. } | Cost::RemoveCounters { count, .. } => x(count),
         Cost::Sacrifice(p) | Cost::Discard(p) | Cost::Exile(p) | Cost::TapUntapped(p) => {
             x(&p.count)

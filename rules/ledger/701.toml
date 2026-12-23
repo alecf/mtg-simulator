@@ -310,14 +310,36 @@ status = "todo"
 ["701.17"]
 hash = "a5feb9527e76"
 status = "todo"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/event.rs",
+]
 
 ["701.17a"]
 hash = "30f2978f1596"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/resolve.rs::carry_out",
+  "crates/engine/src/resolve.rs::mill",
+]
+tests = [
+  "crates/cards/tests/rules/libraries.rs::milling",
+]
 
 ["701.17b"]
 hash = "2f3ab7a370cd"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::can_pay_one",
+  "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/limits.rs::may_choose",
+  "crates/engine/src/resolve.rs::carry_out",
+  "crates/engine/src/resolve.rs::mill",
+]
+tests = [
+  "crates/cards/tests/rules/libraries.rs::deranged_assistant",
+  "crates/cards/tests/rules/libraries.rs::milling",
+]
 
 ["701.17c"]
 hash = "7e57d69b1e0f"
@@ -370,18 +392,42 @@ status = "todo"
 ["701.20"]
 hash = "36b830bdb447"
 status = "todo"
+code = [
+  "crates/engine/src/card.rs::any",
+]
+tests = [
+  "crates/cards/tests/rules/libraries.rs::looking_at_a_hand",
+  "crates/cards/tests/rules/libraries.rs::the_top_card_revealed",
+]
 
 ["701.20a"]
 hash = "b07bf0d1d19e"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs",
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/libraries.rs::a_found_card_revealed",
+  "crates/cards/tests/rules/libraries.rs::revealing_cards_from_a_library",
+]
 
 ["701.20b"]
 hash = "e1362715dbc7"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/libraries.rs::looking_at_a_hand",
+]
 
 ["701.20c"]
 hash = "ee1eb78310eb"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/libraries.rs::hands_played_revealed",
+]
 examples = [
   { hash = "405391d2debf", tests = [] },
 ]
@@ -389,10 +435,20 @@ examples = [
 ["701.20d"]
 hash = "10bb46ed1cc0"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/libraries.rs::shuffled_except_for_one",
+]
 
 ["701.20e"]
 hash = "b2c77556cb53"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs",
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/libraries.rs::looking_at_a_hand",
+]
 
 ["701.21"]
 hash = "33403d8f77f3"
@@ -437,32 +493,72 @@ status = "todo"
 ["701.23"]
 hash = "49c266baaaa7"
 status = "todo"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/resolve.rs",
+]
+tests = [
+  "crates/cards/tests/rules/libraries.rs::searching_for_a_basic_land",
+]
 
 ["701.23a"]
 hash = "bbba7f6559bd"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/decision.rs",
+  "crates/engine/src/event.rs",
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/libraries.rs::searching_an_opponents_library",
+  "crates/cards/tests/rules/libraries.rs::searching_for_a_basic_land",
+]
 
 ["701.23b"]
 hash = "265aa57d5a80"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/resolve.rs::find_cards",
+]
+tests = [
+  "crates/cards/tests/rules/libraries.rs::searching_for_a_basic_land",
+  "crates/cards/tests/rules/libraries.rs::splinter",
+]
 examples = [
-  { hash = "3de26aff0f46", tests = [] },
+  { hash = "3de26aff0f46", tests = ["crates/cards/tests/rules/libraries.rs::splinter"] },
 ]
 
 ["701.23c"]
 hash = "137b53da0db1"
 status = "todo"
+code = [
+  "crates/engine/src/resolve.rs::find_cards",
+]
 examples = [
   { hash = "c750eb00459a", tests = [] },
 ]
 
 ["701.23d"]
 hash = "9c6c3f47dab5"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/resolve.rs::find_cards",
+]
+tests = [
+  "crates/cards/tests/rules/libraries.rs::searching_for_any_card",
+]
 
 ["701.23e"]
 hash = "7c71f1bc5df9"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/resolve.rs::searched",
+]
+tests = [
+  "crates/cards/tests/rules/libraries.rs::a_found_card_revealed",
+  "crates/cards/tests/rules/libraries.rs::searching_for_any_card",
+]
 
 ["701.23f"]
 hash = "a708a110d6e7"
@@ -481,7 +577,13 @@ status = "todo"
 
 ["701.23i"]
 hash = "d969e60668c0"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/libraries.rs::everybody_searches",
+]
 
 ["701.23j"]
 hash = "4e24adfa31f0"
@@ -493,15 +595,37 @@ status = "todo"
 
 ["701.24a"]
 hash = "eae7bb1e3e3f"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/event.rs",
+  "crates/engine/src/trigger.rs::causes",
+]
+tests = [
+  "crates/cards/tests/rules/libraries.rs::searching_for_a_basic_land",
+  "crates/cards/tests/rules/libraries.rs::timetwister",
+]
 
 ["701.24b"]
 hash = "9cba9998d798"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/event.rs",
+]
+tests = [
+  "crates/cards/tests/rules/libraries.rs::shuffled_except_for_one",
+]
 
 ["701.24c"]
 hash = "8a4c92c675ee"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/libraries.rs::shuffled_with_nothing",
+]
 examples = [
   { hash = "40c6d143b7d2", tests = [] },
   { hash = "b31d70a3227c", tests = [] },
@@ -509,14 +633,27 @@ examples = [
 
 ["701.24d"]
 hash = "31d8b373d18f"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/libraries.rs::shuffled_with_nothing",
+]
 examples = [
-  { hash = "795e27ca0f72", tests = [] },
+  { hash = "795e27ca0f72", tests = ["crates/cards/tests/rules/libraries.rs::shuffled_with_nothing"] },
 ]
 
 ["701.24e"]
 hash = "c811be029112"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/trigger.rs::causes",
+]
+tests = [
+  "crates/cards/tests/rules/libraries.rs::shuffled_with_nothing",
+]
 
 ["701.24f"]
 hash = "b8b39062bd49"

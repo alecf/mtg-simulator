@@ -1,0 +1,178 @@
+// Looking through libraries and hands, and playing cards from other places.
+[
+    // ---- Searching ----
+    (name: "Rampant Growth", mana_cost: "{1}{G}", types: [Sorcery], abilities: [
+        Spell(effects: [
+            Search(what: [Type(Land), Supertype(Basic)], slot: "it"),
+            Move(what: Slot("it"), to: Battlefield, tapped: true),
+            Shuffle(),
+        ]),
+    ]),
+    (name: "Evolving Wilds", types: [Land], abilities: [
+        Activated(
+            cost: [Tap, Sacrifice(what: [This])],
+            body: (effects: [
+                Search(what: [Type(Land), Supertype(Basic)], slot: "it"),
+                Move(what: Slot("it"), to: Battlefield, tapped: true),
+                Shuffle(),
+            ]),
+        ),
+    ]),
+    (name: "Lay of the Land", mana_cost: "{G}", types: [Sorcery], abilities: [
+        Spell(effects: [
+            Search(what: [Type(Land), Supertype(Basic)], reveal: true, slot: "it"),
+            Move(what: Slot("it"), to: Hand),
+            Shuffle(),
+        ]),
+    ]),
+    (name: "Diabolic Tutor", mana_cost: "{2}{B}{B}", types: [Sorcery], abilities: [
+        Spell(effects: [
+            Search(slot: "it"),
+            Move(what: Slot("it"), to: Hand),
+            Shuffle(),
+        ]),
+    ]),
+    (name: "Worldly Tutor", mana_cost: "{G}", types: [Instant], abilities: [
+        Spell(effects: [
+            Search(what: [Type(Creature)], reveal: true, slot: "it"),
+            Shuffle(except: Slot("it")),
+        ]),
+    ]),
+    (name: "Vampiric Tutor", mana_cost: "{B}", types: [Instant], abilities: [
+        Spell(effects: [
+            Search(slot: "it"),
+            Shuffle(except: Slot("it")),
+            LoseLife(who: You, amount: N(2)),
+        ]),
+    ]),
+    (name: "Selective Memory", mana_cost: "{3}{U}", types: [Sorcery], abilities: [
+        Spell(effects: [
+            Search(what: [Not(Type(Land))], max: CardsIn(Library, You), slot: "them"),
+            Move(what: Slot("them"), to: Exile),
+            Shuffle(),
+        ]),
+    ]),
+    (name: "Bribery", mana_cost: "{3}{U}{U}", types: [Sorcery], abilities: [
+        Spell(targets: [(what: [OneOf([Opponent])])], effects: [
+            Search(of: Target(0), what: [Type(Creature)], slot: "it"),
+            Move(what: Slot("it"), to: Battlefield),
+            Shuffle(who: Target(0)),
+        ]),
+    ]),
+    (name: "Extract", mana_cost: "{U}", types: [Sorcery], abilities: [
+        Spell(targets: [(what: [Player])], effects: [
+            Search(of: Target(0), slot: "it"),
+            Move(what: Slot("it"), to: Exile),
+            Shuffle(who: Target(0)),
+        ]),
+    ]),
+    (name: "Splinter", mana_cost: "{2}{G}{G}", types: [Sorcery], abilities: [
+        Spell(targets: [(what: [Type(Artifact)])], effects: [
+            Move(what: Target(0), to: Exile),
+            Search(
+                of: Controller(Target(0)),
+                zones: [Graveyard, Hand, Library],
+                what: [NameOf(Target(0))],
+                max: N(999),
+                slot: "them",
+            ),
+            Move(what: Slot("them"), to: Exile),
+            Shuffle(who: Controller(Target(0))),
+        ]),
+    ]),
+    (name: "Veteran Explorer", mana_cost: "{G}", types: [Creature],
+     subtypes: ["Human", "Soldier", "Scout"], power: 1, toughness: 1, abilities: [
+        Triggered(
+            when: Moves(what: [This], from: Battlefield, to: Graveyard),
+            body: (effects: [
+                Search(
+                    who: Players,
+                    optional: "searched",
+                    what: [Type(Land), Supertype(Basic)],
+                    max: N(2),
+                    slot: "them",
+                ),
+                Move(what: Slot("them"), to: Battlefield, under: Owner),
+                Shuffle(who: Slot("searched")),
+            ]),
+        ),
+    ]),
+
+    // ---- Shuffling ----
+    (name: "Loaming Shaman", mana_cost: "{2}{G}", types: [Creature],
+     subtypes: ["Centaur", "Shaman"], power: 3, toughness: 2, abilities: [
+        Triggered(
+            when: Moves(what: [This], to: Battlefield),
+            body: (
+                targets: [
+                    (what: [Player]),
+                    (what: [In(Graveyard), OwnedBy(Target(0))], min: N(0), max: N(999)),
+                ],
+                effects: [Move(what: Target(1), to: Library), Shuffle(who: Target(0))],
+            ),
+        ),
+    ]),
+    (name: "Timetwister", mana_cost: "{2}{U}", types: [Sorcery], abilities: [
+        Spell(effects: [
+            Move(what: Each([All([In(Hand)]), All([In(Graveyard)])]), to: Library),
+            Shuffle(who: Players),
+            Draw(who: Players, count: N(7)),
+        ]),
+    ]),
+    (name: "Cosi's Trickster", mana_cost: "{U}", types: [Creature], subtypes: ["Merfolk", "Wizard"],
+     power: 1, toughness: 1, abilities: [
+        Triggered(
+            when: Shuffles(who: Opponents),
+            body: (effects: [May(then: [PutCounters(kind: "+1/+1", on: This)])]),
+        ),
+    ]),
+
+    // ---- Milling ----
+    (name: "Millstone", mana_cost: "{2}", types: [Artifact], abilities: [
+        Activated(
+            cost: [Mana("{2}"), Tap],
+            body: (targets: [(what: [Player])], effects: [Mill(who: Target(0), count: N(2))]),
+        ),
+    ]),
+    (name: "Deranged Assistant", mana_cost: "{1}{U}", types: [Creature],
+     subtypes: ["Human", "Wizard"], power: 1, toughness: 1, abilities: [
+        Activated(cost: [Tap, Mill(N(1))], body: (effects: [AddMana([Colorless])])),
+    ]),
+
+    // ---- Seeing cards ----
+    (name: "Peek", mana_cost: "{U}", types: [Instant], abilities: [
+        Spell(targets: [(what: [Player])], effects: [
+            Reveal(what: All([In(Hand), OwnedBy(Target(0))]), to: You),
+            Draw(who: You),
+        ]),
+    ]),
+    (name: "Mulch", mana_cost: "{1}{G}", types: [Sorcery], abilities: [
+        Spell(effects: [
+            Note(what: Top(count: N(4)), slot: "them"),
+            Reveal(what: Slot("them")),
+            Move(what: All([In(Library), Among(Slot("them")), Type(Land)]), to: Hand),
+            Move(what: Slot("them"), to: Graveyard),
+        ]),
+    ]),
+    (name: "Telepathy", mana_cost: "{U}", types: [Enchantment], abilities: [
+        Shows(what: All([In(Hand), OwnedBy(Opponents)])),
+    ]),
+
+    // ---- Playing cards from elsewhere ----
+    (name: "Crucible of Worlds", mana_cost: "{3}", types: [Artifact], abilities: [
+        MayPlayFrom(from: Graveyard, what: [Type(Land)]),
+    ]),
+    (name: "Courser of Kruphix", mana_cost: "{1}{G}{G}", types: [Enchantment, Creature],
+     subtypes: ["Centaur"], power: 2, toughness: 4, abilities: [
+        Shows(what: Top()),
+        MayPlayFrom(from: Library, what: [Type(Land)]),
+        Triggered(
+            when: Moves(what: [Type(Land), ControlledBy(You)], to: Battlefield),
+            body: (effects: [GainLife(who: You, amount: N(1))]),
+        ),
+    ]),
+    (name: "Future Sight", mana_cost: "{2}{U}{U}{U}", types: [Enchantment], abilities: [
+        Shows(what: Top()),
+        MayPlayFrom(from: Library, what: []),
+    ]),
+]

@@ -9,6 +9,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/casting.rs::creatures_and_lands_need_an_empty_stack_in_your_main_phase",
+  "crates/cards/tests/rules/libraries.rs::lands_from_the_graveyard",
   "crates/cards/tests/rules/turns.rs::one_land_per_turn",
 ]
 

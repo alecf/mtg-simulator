@@ -35,7 +35,16 @@ tests = [
 
 ["401.5"]
 hash = "b5eb36f522ae"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs",
+  "crates/engine/src/event.rs::show_what_is_open",
+  "crates/engine/src/limits.rs::open_to",
+]
+tests = [
+  "crates/cards/tests/rules/libraries.rs::casting_the_top_card",
+  "crates/cards/tests/rules/libraries.rs::the_top_card_revealed",
+]
 
 ["401.6"]
 hash = "45d7f289e5f4"

@@ -71,6 +71,24 @@ pub enum Ability {
         #[serde(default)]
         only_if: Option<Condition>,
     },
+    /// "You may play lands from your graveyard", "You may cast creature spells from the
+    /// top of your library": cards like this from this zone of yours. From a library,
+    /// that is only the top card. [CR 601.3]
+    MayPlayFrom {
+        from: Zone,
+        what: Vec<Filter>,
+    },
+    /// "While you're searching your library, you may cast this card from your library."
+    /// [CR 608.2g, 113.6e]
+    CastWhileSearching,
+    /// "Play with the top card of your library revealed", "your opponents play with
+    /// their hands revealed", or `to: You` for "you may look at ... any time".
+    /// [CR 401.5]
+    Shows {
+        what: Ref,
+        #[serde(default = "everybody")]
+        to: Ref,
+    },
     /// "Cast this spell only [if ...]." [CR 601.3]
     CastOnlyIf(Condition),
     /// "[You] may cast [something] as though it had flash." [CR 601.3b]
@@ -121,6 +139,9 @@ pub enum Affected {
 }
 fn yes() -> bool {
     true
+}
+fn everybody() -> Ref {
+    Ref::Players
 }
 
 /// What can't happen.
@@ -258,6 +279,9 @@ pub struct Target {
     pub divide: Option<Value>,
 }
 
+fn library() -> Vec<Zone> {
+    vec![Zone::Library]
+}
 fn value_one() -> Value {
     Value::N(1)
 }
@@ -368,6 +392,14 @@ pub enum When {
     Draws {
         who: Ref,
     },
+    /// "Whenever [who] searches their library".
+    Searches {
+        who: Ref,
+    },
+    /// "Whenever [who] shuffles their library". [CR 701.24e]
+    Shuffles {
+        who: Ref,
+    },
     /// "Whenever [what] becomes tapped". [CR 603.2e]
     Tapped {
         what: Vec<Filter>,
@@ -419,6 +451,8 @@ pub enum Cost {
         #[serde(default = "only_this")]
         from: Vec<Filter>,
     },
+    /// "Mill a card". [CR 701.17b]
+    Mill(Value),
     /// Pay life. [CR 118.3b]
     Life(Value),
     Sacrifice(Pick),
@@ -526,6 +560,49 @@ pub enum Effect {
         #[serde(default = "value_one")]
         count: Value,
     },
+    /// Put that many cards from the top of their library into their graveyard.
+    /// [CR 701.17]
+    Mill {
+        who: Ref,
+        #[serde(default = "value_one")]
+        count: Value,
+    },
+    /// Show cards to everybody, or to `to`: "look at". [CR 701.20]
+    Reveal {
+        what: Ref,
+        #[serde(default = "everybody")]
+        to: Ref,
+    },
+    /// "[who] searches [of]'s [zones] for [up to max] [what]". The cards found are
+    /// stored in `slot`. Without a quality in `what`, as many as possible have to be
+    /// found; otherwise those in hidden zones need not be. [CR 701.23]
+    Search {
+        #[serde(default = "you")]
+        who: Ref,
+        /// Their own, unless it says otherwise.
+        #[serde(default)]
+        of: Option<Ref>,
+        /// "May search". Those who do are stored in this slot.
+        #[serde(default)]
+        optional: Option<Slot>,
+        #[serde(default = "library")]
+        zones: Vec<Zone>,
+        #[serde(default)]
+        what: Vec<Filter>,
+        #[serde(default = "value_one")]
+        max: Value,
+        /// "Reveal it". [CR 701.23e]
+        #[serde(default)]
+        reveal: bool,
+        slot: Slot,
+    },
+    /// "[who] shuffles", all of their library but `except`. [CR 701.24a, 701.24b]
+    Shuffle {
+        #[serde(default = "you")]
+        who: Ref,
+        #[serde(default)]
+        except: Option<Ref>,
+    },
     Destroy(Ref),
     /// What was sacrificed is stored in `slot`, as it was on the battlefield.
     /// [CR 701.21]
@@ -605,6 +682,11 @@ pub enum Effect {
         #[serde(default = "you")]
         who: Ref,
         abilities: Vec<Ability>,
+    },
+    /// Refer to what `what` is now as `Ref::Slot(slot)` later: "those cards".
+    Note {
+        what: Ref,
+        slot: Slot,
     },
     /// Work out a number and remember it as `Value::Stored(slot)`: "that much".
     Remember {
@@ -760,10 +842,11 @@ fn you() -> Ref {
 }
 
 /// A set of objects and players.
-#[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, Debug, Default, Serialize, Deserialize)]
 pub enum Ref {
     /// The spell, or the source of the ability. [CR 113.7]
     This,
+    #[default]
     You,
     Opponents,
     Players,
@@ -773,6 +856,13 @@ pub enum Ref {
     Owner(Box<Ref>),
     /// Everything matching.
     All(Vec<Filter>),
+    /// The top cards of their libraries, highest first.
+    Top {
+        #[serde(default)]
+        of: Box<Ref>,
+        #[serde(default)]
+        count: Box<Value>,
+    },
     /// All of these together, each once.
     Each(Vec<Ref>),
     /// The object the trigger event was about, as it was then.
@@ -819,6 +909,8 @@ pub enum Value {
     Stored(Slot),
     /// How many times an optional cost was paid for this. [CR 118.8b]
     TimesPaid(Slot),
+    /// How many cards are in their graveyards, libraries, and so on.
+    CardsIn(Zone, Ref),
     /// How many targets this spell has, as chosen.
     Targets,
     /// How many colors it is, added up. [CR 105.2]
@@ -904,6 +996,8 @@ pub enum Filter {
     ManaValue(Cmp, Value),
     /// A spell that this much mana was spent to cast.
     ManaSpent(Cmp, i32),
+    /// With the same name as this. [CR 201.2]
+    NameOf(Ref),
     /// "With {X} in its mana cost".
     HasX,
     /// "With a [kind] counter on it", or with any counter.
@@ -923,6 +1017,12 @@ pub enum Filter {
     OneOf(Vec<Filter>),
 }
 
+impl Default for Value {
+    fn default() -> Self {
+        Value::N(1)
+    }
+}
+
 impl Ref {
     /// Whether it depends on what the targets are.
     fn about_targets(&self) -> bool {
@@ -930,6 +1030,7 @@ impl Ref {
             Ref::Target(_) => true,
             Ref::Controller(r) | Ref::Owner(r) => r.about_targets(),
             Ref::All(f) => f.iter().any(Filter::about_targets),
+            Ref::Top { of, count } => of.about_targets() || count.about_targets(),
             Ref::Each(v) => v.iter().any(Ref::about_targets),
             _ => false,
         }
@@ -945,6 +1046,7 @@ impl Value {
             | Value::ManaValue(r)
             | Value::Life(r)
             | Value::HandSize(r)
+            | Value::CardsIn(_, r)
             | Value::Counters(_, r)
             | Value::XOf(r)
             | Value::Unspent(_, r)
@@ -959,7 +1061,9 @@ impl Value {
 impl Filter {
     fn about_targets(&self) -> bool {
         match self {
-            Filter::ControlledBy(r) | Filter::OwnedBy(r) | Filter::Among(r) => r.about_targets(),
+            Filter::ControlledBy(r) | Filter::OwnedBy(r) | Filter::NameOf(r) | Filter::Among(r) => {
+                r.about_targets()
+            }
             Filter::Power(_, v) | Filter::ManaValue(_, v) => v.about_targets(),
             Filter::Not(f) => f.about_targets(),
             Filter::OneOf(v) | Filter::Targets(v) => v.iter().any(Filter::about_targets),
@@ -1008,7 +1112,11 @@ impl Body {
     /// Whether an instruction could move a card to or from a library. [CR 605.1a]
     fn moves_library_cards(&self) -> bool {
         let moves = |e: &Effect| match e {
-            Effect::Draw { .. } | Effect::Move { to: Zone::Library, .. } => true,
+            Effect::Draw { .. }
+            | Effect::Mill { .. }
+            | Effect::Search { .. }
+            | Effect::Shuffle { .. }
+            | Effect::Move { to: Zone::Library, .. } => true,
             Effect::Choose { from, .. } => from.contains(&Filter::In(Zone::Library)),
             _ => false,
         };
@@ -1049,6 +1157,7 @@ impl Activated {
     pub fn is_mana_ability(&self) -> bool {
         let library = |c: &Cost| match c {
             Cost::Exile(pick) => pick.what.contains(&Filter::In(Zone::Library)),
+            Cost::Mill(_) => true,
             _ => false,
         };
         !self.body.requires_target()

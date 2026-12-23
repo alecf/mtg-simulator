@@ -157,7 +157,8 @@ impl Game {
             Setup::Shuffle => {
                 self.turn.starting = self.turn.active;
                 next(self, Setup::Draw);
-                let all = self.apnap().map(|player| Event::Shuffle { player }).collect();
+                let all =
+                    self.apnap().map(|player| Event::Shuffle { player, except: vec![] }).collect();
                 self.propose(all);
             }
             Setup::Draw => {
@@ -218,7 +219,11 @@ impl Game {
                 self.propose(moves);
             }
             MulliganStage::Shuffle => {
-                let all = f.taking.iter().map(|p| Event::Shuffle { player: *p }).collect();
+                let all = f
+                    .taking
+                    .iter()
+                    .map(|p| Event::Shuffle { player: *p, except: vec![] })
+                    .collect();
                 f.stage = MulliganStage::Draw;
                 self.frames.push(Frame::Mulligan(f));
                 self.propose(all);
@@ -407,6 +412,7 @@ impl Game {
             }
             return;
         }
+        self.show_what_is_open();
         let options = self.actions(f.holder);
         let Some(i) = self.take_choice() else {
             let holder = f.holder;
@@ -548,7 +554,7 @@ impl Game {
         let cants = self.cants();
         // [CR 117.1a, 302.1, 306.1, 307.1, 702.8a]
         let sorcery_time = self.is_sorcery_time(p);
-        for &o in &self.player(p).hand {
+        for o in self.playable(p) {
             let c = self.chars(o);
             if c.is(CardType::Land) {
                 // [CR 305.1, 305.2, 305.2b, 305.9]

@@ -3,7 +3,7 @@
 
 use crate::{
     announce::{ManaAbility, What},
-    card::{Body, Change, Effect, Effects, Slot, Under, Value},
+    card::{Ability, Body, Change, Effect, Effects, Slot, Under, Value},
     decision::{Choice, Kind, Reason},
     eval::Scope,
     event::{Event, Move, MoveCause, simple_move},
@@ -40,16 +40,48 @@ enum Doing {
     /// About to begin an instruction.
     Nothing,
     /// Players choose in turn; the choices so far. [CR 101.4, 608.2e]
-    Choosing { left: Vec<PlayerId>, chosen: Vec<ObjId> },
+    Choosing {
+        left: Vec<PlayerId>,
+        chosen: Vec<ObjId>,
+    },
     /// Colors chosen so far.
     Mana(Vec<ManaType>),
+    Searching(Search),
     /// Store the new objects of the batch just committed.
     Store(Option<Slot>),
     /// A payment was made or not.
-    Paying { then: Effects, or_else: Effects },
+    Paying {
+        then: Effects,
+        or_else: Effects,
+    },
     /// New targets are being chosen, for copies about to be made (with what they
     /// are copies of) or for objects on the stack. [CR 115.7, 707.10c]
-    Retarget { left: Vec<(Option<ObjKind>, Retarget)>, done: Vec<Event> },
+    Retarget {
+        left: Vec<(Option<ObjKind>, Retarget)>,
+        done: Vec<Event>,
+    },
+}
+
+/// Progress of a search. [CR 701.23]
+#[derive(Clone, Hash, Debug, Default, Serialize, Deserialize)]
+struct Search {
+    stage: SearchStage,
+    /// Players who are still to do what this stage is about.
+    left: Vec<PlayerId>,
+    /// Players who search.
+    who: Vec<PlayerId>,
+    found: Vec<ObjId>,
+}
+
+#[derive(Clone, Copy, Hash, Debug, Default, Serialize, Deserialize)]
+enum SearchStage {
+    /// Finding out who chooses to.
+    #[default]
+    Who,
+    /// The next player is looking and hasn't found anything yet.
+    Look,
+    /// They choose what to find.
+    Find,
 }
 
 impl Run {
@@ -442,6 +474,8 @@ impl Game {
                             bottom: *bottom,
                             tapped: *tapped,
                             controller: (*to == Zone::Battlefield).then_some(controller),
+                            by: Some(you),
+                            shown: s.shown.contains(&obj),
                             ..Move::new(obj, *to, MoveCause::Effect)
                         })
                     })
@@ -454,6 +488,85 @@ impl Game {
                 }
                 f.doing = Doing::Store(slot.clone());
                 self.go_on(f, events);
+            }
+            Effect::Note { what, slot } => {
+                let v = self.refs(what, s);
+                f.scope.slots.insert(slot.clone(), v);
+                self.frames.push(Frame::Run(f));
+            }
+            // [CR 701.17a, 701.17b]
+            Effect::Mill { who, count } => {
+                let n = self.count(count, s);
+                let who = self.ref_players(who, s).into_iter();
+                let events = who.flat_map(|p| self.mill(p, n)).collect();
+                self.go_on(f, events);
+            }
+            // [CR 701.20a, 701.20b, 701.20e]
+            Effect::Reveal { what, to } => {
+                let cards = self.ref_objects(what, s);
+                let to = self.ref_players(to, s).into_iter();
+                let to = to.fold(PlayerSet::NONE, PlayerSet::and);
+                if self.apnap().all(|p| to.contains(p)) {
+                    f.scope.shown.extend(&cards);
+                }
+                self.go_on(f, vec![Event::Reveal { cards, to }]);
+            }
+            // Also if nothing was put into it. [CR 701.24c, 701.24d]
+            Effect::Shuffle { who, except } => {
+                let except = except.as_ref().map(|r| self.ref_objects(r, s)).unwrap_or_default();
+                let one = |player| Event::Shuffle { player, except: except.clone() };
+                let events = self.ref_players(who, s).into_iter().map(one).collect();
+                self.go_on(f, events);
+            }
+            // Everyone who does it looks first, then they choose in turn.
+            // [CR 701.23a, 701.23i, 101.4]
+            Effect::Search { who, of, optional, .. } => {
+                let mut now = match std::mem::replace(&mut f.doing, Doing::Nothing) {
+                    Doing::Searching(now) => now,
+                    _ => {
+                        let left = self.ref_players(who, s);
+                        Search { left, ..Search::default() }
+                    }
+                };
+                let whose = match of {
+                    Some(r) => self.ref_players(r, s).first().copied(),
+                    None => now.left.first().copied(),
+                };
+                match (now.stage, now.left.first().copied(), whose) {
+                    (SearchStage::Who, Some(p), Some(_)) => {
+                        let yes = match (optional, self.take_yes()) {
+                            (None, _) => true,
+                            (Some(_), Some(yes)) => yes,
+                            (Some(_), None) => {
+                                self.frames.push(again(f, Doing::Searching(now)));
+                                return self.ask(p, Reason::May, Kind::YesNo);
+                            }
+                        };
+                        now.left.remove(0);
+                        now.who.extend(yes.then_some(p));
+                        self.frames.push(again(f, Doing::Searching(now)));
+                    }
+                    (SearchStage::Who, ..) => {
+                        now.stage = SearchStage::Look;
+                        now.left = now.who.clone();
+                        let events = self.look_through(effect, &now.who, &f.scope);
+                        self.frames.push(again(f, Doing::Searching(now)));
+                        self.propose(events);
+                    }
+                    (SearchStage::Look, Some(p), Some(whose)) => {
+                        self.look(p, whose, effect, now, again(f, Doing::Nothing));
+                    }
+                    (SearchStage::Find, Some(p), Some(whose)) => {
+                        let Some(found) = self.find_cards(p, whose, effect, &f.scope) else {
+                            return self.frames.push(again(f, Doing::Searching(now)));
+                        };
+                        now.found.extend(found);
+                        now.left.remove(0);
+                        now.stage = SearchStage::Look;
+                        self.frames.push(again(f, Doing::Searching(now)));
+                    }
+                    (_, _, _) => self.searched(f, effect, now),
+                }
             }
             // [CR 701.6a]
             Effect::Counter(what) => {
@@ -757,23 +870,22 @@ impl Game {
                 if cards.is_empty() {
                     return self.frames.push(Frame::Run(f));
                 }
-                let Some(chosen) = self.take_objects() else {
-                    self.frames.push(again(f, Doing::Nothing));
-                    let from = cards.into_iter().map(Entity::Object).collect();
-                    let kind = Kind::Select { from, min: 0, max: 1, ordered: false };
-                    return self.ask(p, Reason::CastFree, kind);
-                };
-                // If it proves illegal, they may choose again. [CR 734.1]
-                self.frames.push(again(f.clone(), Doing::Nothing));
-                let before = self.snapshot();
-                self.frames.pop();
-                self.frames.push(Frame::Run(f));
-                if let [card] = chosen[..] {
-                    self.announce(
-                        p,
-                        What::Cast { card, free: true, timing: Timing::Normal },
-                        Some(before),
-                    );
+                match self.take_objects() {
+                    None => {
+                        self.frames.push(again(f, Doing::Nothing));
+                        self.ask_to_cast(p, cards);
+                    }
+                    // If it proves illegal, they may choose again. [CR 734.1]
+                    Some(chosen) => {
+                        self.frames.push(again(f.clone(), Doing::Nothing));
+                        let before = self.snapshot();
+                        self.frames.pop();
+                        self.frames.push(Frame::Run(f));
+                        if let [card] = chosen[..] {
+                            let timing = Timing::Normal;
+                            self.announce(p, What::Cast { card, free: true, timing }, Some(before));
+                        }
+                    }
                 }
             }
             // It has triggered already, so it only has to be put on the stack.
@@ -799,6 +911,125 @@ impl Game {
             ObjKind::Ability(a) if a.do_once => a.index.map(|i| (a.source, i)),
             _ => None,
         }
+    }
+
+    fn look_through(&self, effect: &Effect, who: &[PlayerId], s: &Scope) -> Vec<Event> {
+        let Effect::Search { of, zones, .. } = effect else { return vec![] };
+        let of = of.as_ref().map(|r| self.ref_players(r, s).first().copied());
+        let one = |player: &PlayerId| {
+            let whose = of.unwrap_or(Some(*player))?;
+            Some(Event::Search { player: *player, whose, zones: zones.clone() })
+        };
+        who.iter().filter_map(one).collect()
+    }
+
+    /// While they look, before finding anything, players may cast some cards from
+    /// their libraries, as often as they like. `run` goes on with this instruction.
+    // [CR 608.2g]
+    fn look(&mut self, p: PlayerId, whose: PlayerId, effect: &Effect, now: Search, run: Frame) {
+        let Frame::Run(mut run) = run else { unreachable!() };
+        let mut cards = vec![];
+        if matches!(effect, Effect::Search { zones, .. } if zones.contains(&Zone::Library))
+            && p == whose
+        {
+            let able = |c: &ObjId| self.chars(*c).abilities.contains(&Ability::CastWhileSearching);
+            cards.extend(self.player(p).library.iter().copied().filter(able));
+            if !cards.is_empty() {
+                let (means, cants) = (self.means(p), self.cants());
+                cards.retain(|c| self.could_cast(p, *c, true, &means, &cants));
+            }
+        }
+        let find = Search { stage: SearchStage::Find, ..now.clone() };
+        if cards.is_empty() {
+            run.doing = Doing::Searching(find);
+            return self.frames.push(Frame::Run(run));
+        }
+        match self.take_objects() {
+            None => {
+                run.doing = Doing::Searching(now);
+                self.frames.push(Frame::Run(run));
+                self.ask_to_cast(p, cards);
+            }
+            Some(chosen) if chosen.is_empty() => {
+                run.doing = Doing::Searching(find);
+                self.frames.push(Frame::Run(run));
+            }
+            Some(chosen) => {
+                run.doing = Doing::Searching(now);
+                self.frames.push(Frame::Run(run));
+                let before = self.snapshot();
+                let what = What::Cast { card: chosen[0], free: false, timing: Timing::Normal };
+                self.announce(p, what, Some(before));
+            }
+        }
+    }
+
+    /// What `p` finds, once they have chosen. [CR 701.23b, 701.23c, 701.23d]
+    fn find_cards(
+        &mut self,
+        p: PlayerId,
+        whose: PlayerId,
+        effect: &Effect,
+        s: &Scope,
+    ) -> Option<Vec<ObjId>> {
+        let Effect::Search { zones, what, max, .. } = effect else { return Some(vec![]) };
+        let all = zones.iter().flat_map(|z| self.zone(*z, whose)).copied();
+        let fits = |o: &ObjId| {
+            let o = self.obj(*o);
+            o.owner == whose && self.has_qualities(o.id.into(), what, s)
+        };
+        let (hidden, open): (Vec<_>, Vec<_>) =
+            all.filter(fits).partition(|o| self.obj(*o).zone.is_hidden());
+        let max = self.count(max, s);
+        // What everybody can see has to be found, and any card if any will do.
+        let (sure, from) = if open.len() + hidden.len() > max {
+            (vec![], [open, hidden].concat())
+        } else {
+            (open, hidden)
+        };
+        let max = (max - sure.len()).min(from.len());
+        let in_the_open = from.iter().filter(|o| !self.obj(**o).zone.is_hidden()).count();
+        let min = if what.is_empty() { max } else { in_the_open.min(max) };
+        if max == 0 {
+            return Some(sure);
+        }
+        match self.take_objects() {
+            Some(more) => Some([sure, more].concat()),
+            None => {
+                let from = from.into_iter().map(Entity::Object).collect();
+                self.ask(p, Reason::Search, Kind::Select { from, min, max, ordered: false });
+                None
+            }
+        }
+    }
+
+    fn searched(&mut self, mut f: Box<Run>, effect: &Effect, now: Search) {
+        let Effect::Search { reveal, slot, optional, .. } = effect else { return };
+        let store = now.found.iter().map(|o| Entity::Object(*o)).collect();
+        f.scope.slots.insert(slot.clone(), store);
+        if let Some(name) = optional {
+            let who = now.who.into_iter().map(Entity::Player).collect();
+            f.scope.slots.insert(name.clone(), who);
+        }
+        let mut events = vec![];
+        // [CR 701.23e]
+        if *reveal && !now.found.is_empty() {
+            f.scope.shown.extend(&now.found);
+            events.push(Event::Reveal { cards: now.found, to: PlayerSet::ALL });
+        }
+        self.go_on(f, events);
+    }
+
+    /// Offer to cast one of these, or none. [CR 608.2g]
+    fn ask_to_cast(&mut self, p: PlayerId, cards: Vec<ObjId>) {
+        let from = cards.into_iter().map(Entity::Object).collect();
+        self.ask(p, Reason::CastNow, Kind::Select { from, min: 0, max: 1, ordered: false });
+    }
+
+    /// Put the top cards into the graveyard, as many as there are. [CR 701.17a, 701.17b]
+    pub(crate) fn mill(&self, p: PlayerId, count: usize) -> Vec<Event> {
+        let top = self.player(p).library.iter().rev().take(count);
+        top.map(|o| simple_move(*o, Zone::Graveyard, MoveCause::Mill)).collect()
     }
 
     /// Gaining or losing what it takes. [CR 119.5]

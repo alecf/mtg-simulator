@@ -8,7 +8,7 @@ use crate::{
     },
     eval::{Paying, Scope},
     event::Event,
-    state::{Cause, Game, LossReason, ObjKind},
+    state::{Cause, Game, LossReason, ObjKind, PlayerSet, Zone},
     types::{CardType, ObjId, PlayerId},
 };
 use serde::{Deserialize, Serialize};
@@ -90,6 +90,45 @@ impl Game {
             Condition::Not(c) => self.is_open_condition(c, spell),
             _ => false,
         }
+    }
+
+    // ---- Zones ----
+
+    /// The cards `p` might play now, going only by where they are. [CR 601.2a]
+    pub(crate) fn playable(&self, p: PlayerId) -> Vec<ObjId> {
+        let mut out = self.player(p).hand.clone();
+        for (o, _, a) in self.working() {
+            let Ability::MayPlayFrom { from, what } = a else { continue };
+            if self.obj(o).controller != Some(p) {
+                continue;
+            }
+            let cards = self.zone(*from, p);
+            let cards = match from {
+                Zone::Library => &cards[cards.len().saturating_sub(1)..],
+                _ => cards,
+            };
+            let s = Scope::new(o, p);
+            let able = |c: &ObjId| {
+                // Of a card nobody has shown them, they can't tell. [CR 601.3f]
+                self.obj(*c).known_by.contains(p) && self.has_qualities((*c).into(), what, &s)
+            };
+            for c in cards.iter().filter(|c| able(c)) {
+                if !out.contains(c) {
+                    out.push(*c);
+                }
+            }
+        }
+        out
+    }
+    /// Cards in hidden zones that some players may see all the time. [CR 401.5]
+    pub(crate) fn open_to(&self) -> Vec<(Vec<ObjId>, PlayerSet)> {
+        let shows = |(o, _, a): (ObjId, usize, &Ability)| {
+            let Ability::Shows { what, to } = a else { return None };
+            let s = Scope::new(o, self.obj(o).controller?);
+            let to = self.ref_players(to, &s).into_iter();
+            Some((self.ref_objects(what, &s), to.fold(PlayerSet::NONE, PlayerSet::and)))
+        };
+        self.working().filter_map(shows).collect()
     }
 
     // ---- "Can't" ----
@@ -197,6 +236,11 @@ impl Game {
             Effect::Draw { who, count } => {
                 let n = self.count(count, s) as u32;
                 self.ref_players(who, s).into_iter().all(|p| n <= self.draws_left(p))
+            }
+            // [CR 701.17b]
+            Effect::Mill { who, count } => {
+                let n = self.count(count, s);
+                self.ref_players(who, s).into_iter().all(|p| n <= self.player(p).library.len())
             }
             _ => true,
         })

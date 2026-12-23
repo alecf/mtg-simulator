@@ -49,6 +49,13 @@ impl PlayerSet {
     pub fn and(self, p: PlayerId) -> Self {
         PlayerSet(self.0 | 1 << p.0)
     }
+    pub fn or(self, other: Self) -> Self {
+        PlayerSet(self.0 | other.0)
+    }
+    /// Those in both.
+    pub fn both(self, other: Self) -> Self {
+        PlayerSet(self.0 & other.0)
+    }
     pub fn contains(self, p: PlayerId) -> bool {
         self.0 & (1 << p.0) != 0
     }

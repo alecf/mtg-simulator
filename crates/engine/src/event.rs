@@ -21,6 +21,8 @@ pub enum MoveCause {
     ZeroToughness,
     Destroy,
     Discard,
+    /// [CR 701.17]
+    Mill,
     /// [CR 701.21]
     Sacrifice,
     /// [CR 701.6]
@@ -43,8 +45,21 @@ pub enum Event {
     },
     /// An object changes zones and becomes a new one. [CR 400.7]
     Move(Move),
+    /// Randomize a library, except these cards. [CR 701.24a, 701.24b]
     Shuffle {
         player: PlayerId,
+        except: Vec<ObjId>,
+    },
+    /// These players see these cards. [CR 701.20a, 701.20e]
+    Reveal {
+        cards: Vec<ObjId>,
+        to: PlayerSet,
+    },
+    /// Look through zones of `whose`. [CR 701.23a]
+    Search {
+        player: PlayerId,
+        whose: PlayerId,
+        zones: Vec<Zone>,
     },
     /// Contains the move of a card, or the failure to. [CR 121.1]
     Draw {
@@ -323,6 +338,7 @@ impl Game {
             self.log.push(LogEntry::Events(events.clone()));
         }
         self.committed = events;
+        self.show_what_is_open();
         self.check_game_over();
     }
 
@@ -368,7 +384,12 @@ impl Game {
             }
             Event::StepBegins { step } => self.turn.step = *step,
             Event::Move(m) => m.became = self.move_object(m),
-            Event::Shuffle { player } => self.shuffle(*player),
+            Event::Shuffle { player, except } => self.shuffle(*player, except),
+            Event::Reveal { cards, to } => self.show(cards, *to),
+            Event::Search { player, whose, zones } => {
+                let all = zones.iter().flat_map(|z| self.zone(*z, *whose)).copied();
+                self.show(&all.collect::<Vec<_>>(), PlayerSet::one(*player));
+            }
             Event::Draw { player } => self.players[player.index()].drawn += 1,
             Event::Damage { .. } | Event::Destroy { .. } | Event::Counter { .. } => {}
             Event::PutCounters { on, kind, count, had, .. } => {
@@ -525,7 +546,7 @@ impl Game {
 
     /// [CR 400.7]
     fn move_object(&mut self, m: &Move) -> Option<ObjId> {
-        let Move { obj: id, to, bottom, controller, tapped, cause, .. } = *m;
+        let Move { obj: id, to, bottom, controller, tapped, cause, by, shown, .. } = *m;
         let old = self.obj(id);
         if old.departed.is_some() {
             return None; // Already moved by another part of the same batch.
@@ -539,19 +560,25 @@ impl Game {
             kind => kind.clone(),
         };
         let announced = old.announced.clone();
+        // Who can tell which card it is that moves from one hidden zone to another.
+        let followed_by = by.map_or(PlayerSet::NONE, PlayerSet::one).and(owner);
         let known_by = if !to.is_hidden() || !from.is_hidden() {
             PlayerSet::ALL
         } else if cause == MoveCause::Mulligan && to == Zone::Library && !bottom {
             PlayerSet::NONE // About to be shuffled.
         } else if cause == MoveCause::Draw {
             old.known_by.and(owner) // Everyone sees that it is the top card.
+        } else if shown {
+            PlayerSet::ALL
         } else {
-            PlayerSet::one(owner)
+            let known = old.known_by.both(followed_by);
+            if to == Zone::Hand { known.and(owner) } else { known }
         };
         // Others no longer know which cards are left if one goes unseen.
-        if from == Zone::Hand && to.is_hidden() {
-            for o in self.player(owner).hand.clone() {
-                self.objects.get_mut(o).known_by = PlayerSet::one(owner);
+        if from.is_hidden() && to.is_hidden() && cause != MoveCause::Draw && !shown {
+            for o in self.zone(from, owner).to_vec() {
+                let o = self.objects.get_mut(o);
+                o.known_by = o.known_by.both(followed_by);
             }
         }
         let chars = self.chars_arc(id);
@@ -596,16 +623,39 @@ impl Game {
 
     /// Every card gets a new id in the new order, so ids carry no information
     /// about where a card used to be.
-    fn shuffle(&mut self, player: PlayerId) {
-        let mut ids = std::mem::take(&mut self.players[player.index()].library);
+    fn shuffle(&mut self, player: PlayerId, except: &[ObjId]) {
+        let all = std::mem::take(&mut self.players[player.index()].library);
+        let (rest, mut ids): (Vec<_>, Vec<_>) = all.into_iter().partition(|o| except.contains(o));
         self.shufflers[player.index()].shuffle(&mut ids);
         let cards: Vec<_> = ids.iter().map(|id| self.obj(*id).clone()).collect();
-        self.objects
-            .retain(|o| o.departed.is_some() || o.zone != Zone::Library || o.owner != player);
+        self.objects.retain(|o| {
+            o.departed.is_some()
+                || o.zone != Zone::Library
+                || o.owner != player
+                || except.contains(&o.id)
+        });
         for o in cards {
             let id = self.new_id();
             self.objects.insert(Object { id, known_by: PlayerSet::NONE, ..o });
             self.players[player.index()].library.push(id);
+        }
+        self.players[player.index()].library.extend(rest);
+    }
+
+    fn show(&mut self, cards: &[ObjId], to: PlayerSet) {
+        for id in cards {
+            let o = self.objects.get_mut(*id);
+            o.known_by = o.known_by.or(to);
+        }
+    }
+    /// Reveal what is played with revealed. Not while something is being cast or
+    /// activated. [CR 401.5, 601.2i]
+    pub(crate) fn show_what_is_open(&mut self) {
+        if self.frames.iter().any(|f| matches!(f, Frame::Announce(_))) {
+            return;
+        }
+        for (what, to) in self.open_to() {
+            self.show(&what, to);
         }
     }
 
@@ -649,13 +699,27 @@ pub struct Move {
     /// It enters the battlefield tapped. [CR 110.5b]
     pub tapped: bool,
     pub cause: MoveCause,
+    /// Who picked it, if somebody did.
+    pub by: Option<PlayerId>,
+    /// It is revealed, so that everybody knows which card it is even in a hidden zone.
+    pub shown: bool,
     /// The new object. Filled in when the event is committed.
     pub became: Option<ObjId>,
 }
 
 impl Move {
     pub(crate) fn new(obj: ObjId, to: Zone, cause: MoveCause) -> Self {
-        Move { obj, to, bottom: false, controller: None, tapped: false, cause, became: None }
+        Move {
+            obj,
+            to,
+            bottom: false,
+            controller: None,
+            tapped: false,
+            cause,
+            by: None,
+            shown: false,
+            became: None,
+        }
     }
     pub(crate) fn controlled(self, by: PlayerId) -> Self {
         Move { controller: Some(by), ..self }

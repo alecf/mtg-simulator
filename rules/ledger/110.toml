@@ -20,6 +20,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/casting.rs::a_new_object_in_every_zone",
+  "crates/cards/tests/rules/libraries.rs::searching_an_opponents_library",
 ]
 
 ["110.2b"]

@@ -214,7 +214,9 @@ impl GameBuilder {
             g.turn.queue = Step::TURN.into_iter().filter(|s| *s >= step).collect();
             g.frames = vec![Frame::Turn];
             if !self.keep_library_order {
-                let all = (0..n).map(|i| Event::Shuffle { player: PlayerId(i as u8) }).collect();
+                let all = (0..n)
+                    .map(|i| Event::Shuffle { player: PlayerId(i as u8), except: vec![] })
+                    .collect();
                 g.propose(all);
             }
         }

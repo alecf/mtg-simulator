@@ -21,4 +21,5 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/interface.rs::no_order_for_a_single_card",
+  "crates/cards/tests/rules/libraries.rs::milling",
 ]

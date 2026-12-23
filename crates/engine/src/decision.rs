@@ -68,7 +68,9 @@ pub enum Reason {
     Discard,
     Sacrifice,
     /// Which spell to cast without paying its mana cost, if any. [CR 608.2g]
-    CastFree,
+    CastNow,
+    /// Which cards to find. [CR 701.23a]
+    Search,
     /// Choose without targeting. [CR 608.2d]
     ChooseObjects,
     /// Whether to choose new targets for a copy. [CR 707.10c]
