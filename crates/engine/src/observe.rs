@@ -4,7 +4,7 @@ use crate::{
     card::Slot,
     decision::Decision,
     state::*,
-    types::{CardType, Entity, ManaType, ObjId, PlayerId},
+    types::{CardType, Counters, Entity, ManaType, ObjId, PlayerId},
     view::Chars,
 };
 use serde::{Deserialize, Serialize};
@@ -21,6 +21,8 @@ pub struct Observation {
     /// Bottom first; the last resolves next.
     pub stack: Vec<ObjectView>,
     pub exile: Vec<ObjectView>,
+    /// Emblems. [CR 114.1]
+    pub command: Vec<ObjectView>,
     pub combat: Vec<Attacker>,
     /// The pending decision, if it is this player's to make.
     pub decision: Option<Decision>,
@@ -29,6 +31,7 @@ pub struct Observation {
 #[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
 pub struct PlayerView {
     pub life: i32,
+    pub counters: Counters,
     pub hand_size: usize,
     pub library_size: usize,
     /// The cards in hand the viewer knows; all of them, for their own hand.
@@ -52,6 +55,9 @@ pub struct ObjectView {
     pub chars: Arc<Chars>,
     pub tapped: bool,
     pub damage: u32,
+    pub counters: Counters,
+    /// It is a token rather than a card. [CR 111.1]
+    pub token: bool,
     pub summoning_sick: bool,
     /// For spells and abilities on the stack.
     pub announced: Option<AnnouncedView>,
@@ -85,6 +91,8 @@ impl Game {
                 chars: self.chars_arc(*id),
                 tapped: o.tapped,
                 damage: o.damage,
+                counters: o.counters.clone(),
+                token: matches!(o.kind, ObjKind::Token(_)),
                 summoning_sick: o.zone == Zone::Battlefield
                     && self.chars(*id).is(CardType::Creature)
                     && self.is_summoning_sick(*id),
@@ -113,6 +121,7 @@ impl Game {
                 .iter()
                 .map(|p| PlayerView {
                     life: p.life,
+                    counters: p.counters.clone(),
                     hand_size: p.hand.len(),
                     library_size: p.library.len(),
                     hand: p.hand.iter().filter(|o| known(o)).map(view).collect(),
@@ -130,6 +139,7 @@ impl Game {
             battlefield: all(&self.battlefield),
             stack: all(&self.stack),
             exile: all(&self.exile),
+            command: all(&self.command),
             combat: self.turn.attackers.clone(),
             decision: self.decision().filter(|d| d.decider == viewer).cloned(),
         }

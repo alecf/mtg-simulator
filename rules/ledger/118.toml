@@ -6,6 +6,9 @@ status = "todo"
 code = [
   "crates/engine/src/card.rs::battlefield",
 ]
+tests = [
+  "crates/cards/tests/rules/counters.rs::a_counter_as_a_cost",
+]
 
 ["118.2"]
 hash = "89253260e2db"
@@ -25,6 +28,9 @@ tests = [
   "crates/cards/tests/rules/casting.rs::cards_that_cannot_be_paid_for_are_not_offered",
   "crates/cards/tests/rules/costs.rs::exiling_a_blue_card",
   "crates/cards/tests/rules/costs.rs::nothing_to_sacrifice",
+  "crates/cards/tests/rules/counters.rs::energy",
+  "crates/cards/tests/rules/counters.rs::no_counter_to_remove",
+  "crates/cards/tests/rules/counters.rs::removing_a_counter_as_a_cost",
 ]
 
 ["118.3a"]

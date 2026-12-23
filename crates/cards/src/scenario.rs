@@ -16,7 +16,8 @@
 //! assert_eq!(s.names(B, Zone::Graveyard), ["Runeclaw Bear"]);
 //! ```
 //!
-//! Cards are listed as `"2 Forest; Hill Giant (tapped, sick, damage 1)"`. An
+//! Cards are listed as `"2 Forest; Hill Giant (tapped, sick, damage 1, 2 +1/+1)"`,
+//! where the last note means two +1/+1 counters. An
 //! object is referred to by name; `#2` picks the second with that name, and
 //! `"B's Hill Giant"` the one belonging to B.
 //!
@@ -29,7 +30,7 @@ pub use mtg_engine::{
     decision::{Answer, Choice, Decision, Kind, Next, Reason},
     event::Event,
     state::{Config, First, GameResult, LogEntry, LossReason, ObjKind, Step, Zone},
-    types::{Entity, ManaType, ObjId, PlayerId},
+    types::{CounterKind, Counters, Entity, ManaType, ObjId, PlayerId},
 };
 
 use crate::CardDb;
@@ -92,6 +93,9 @@ impl Scenario {
                     None if note == "tapped" => p.tapped = true,
                     None if note == "sick" => p.sick = true,
                     Some(("damage", n)) => p.damage = n.parse().unwrap(),
+                    Some((n, kind)) if n.parse::<u32>().is_ok() => {
+                        p.counters.insert(CounterKind::new(kind), n.parse().unwrap());
+                    }
                     _ => panic!("unknown note {note:?}"),
                 }
             }
@@ -121,6 +125,12 @@ impl Scenario {
     }
     pub fn life(mut self, p: PlayerId, life: i32) -> Self {
         self.builder = self.builder.life(p, life);
+        self
+    }
+
+    /// Counters a player has.
+    pub fn counters(mut self, p: PlayerId, n: u32, kind: &str) -> Self {
+        self.builder = self.builder.counters(p, [(CounterKind::new(kind), n)].into());
         self
     }
 

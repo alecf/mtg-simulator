@@ -1,0 +1,321 @@
+// Counters, tokens, emblems, planeswalkers, and legendary permanents.
+[
+    // ---- Counters on permanents ----
+    (name: "Battlegrowth", mana_cost: "{G}", types: [Instant], abilities: [
+        Spell(targets: [(what: [Type(Creature)])], effects: [PutCounters(kind: "+1/+1", on: Target(0))]),
+    ]),
+    (name: "Devoted Druid", mana_cost: "{1}{G}", types: [Creature], subtypes: ["Elf", "Druid"],
+     power: 0, toughness: 2, abilities: [
+        Activated(cost: [Tap], body: (effects: [AddMana([Green])])),
+        Activated(cost: [PutCounters(kind: "-1/-1")], body: (effects: [Untap(This)])),
+    ]),
+    (name: "Fate Transfer", mana_cost: "{1}{U/B}", types: [Instant], abilities: [
+        Spell(
+            targets: [(what: [Type(Creature)]), (what: [Type(Creature), Not(Among(Target(0)))])],
+            effects: [MoveCounters(from: Target(0), onto: Target(1))],
+        ),
+    ]),
+    (name: "Bioshift", mana_cost: "{G/U}", types: [Instant], abilities: [
+        Spell(
+            targets: [
+                (what: [Type(Creature)]),
+                (what: [
+                    Type(Creature),
+                    Not(Among(Target(0))),
+                    ControlledBy(Controller(Target(0))),
+                ]),
+            ],
+            effects: [
+                ChooseNumber(max: Counters("+1/+1", Target(0)), slot: "n"),
+                MoveCounters(kind: "+1/+1", count: Stored("n"), from: Target(0), onto: Target(1)),
+            ],
+        ),
+    ]),
+    (name: "Ajani's Pridemate", mana_cost: "{1}{W}", types: [Creature], subtypes: ["Cat", "Soldier"],
+     power: 2, toughness: 2, abilities: [
+        Triggered(when: GainsLife(who: You), body: (effects: [PutCounters(kind: "+1/+1", on: This)])),
+    ]),
+    (name: "Exemplar of Light", mana_cost: "{2}{W}{W}", types: [Creature], subtypes: ["Angel"],
+     power: 3, toughness: 3, abilities: [
+        Keyword(Flying),
+        Triggered(when: GainsLife(who: You), body: (effects: [PutCounters(kind: "+1/+1", on: This)])),
+        Triggered(
+            when: CountersPut(kind: "+1/+1", what: [This], by: You),
+            per_turn: 1,
+            body: (effects: [Draw(who: You)]),
+        ),
+    ]),
+    (name: "Coretapper", mana_cost: "{2}", types: [Artifact, Creature], subtypes: ["Myr"],
+     power: 1, toughness: 1, abilities: [
+        Activated(cost: [Tap], body: (
+            targets: [(what: [Type(Artifact)])],
+            effects: [PutCounters(kind: "charge", on: Target(0))],
+        )),
+        Activated(cost: [Sacrifice(what: [This])], body: (
+            targets: [(what: [Type(Artifact)])],
+            effects: [PutCounters(kind: "charge", count: N(2), on: Target(0))],
+        )),
+    ]),
+    (name: "Power Conduit", mana_cost: "{2}", types: [Artifact], abilities: [
+        Activated(cost: [Tap, RemoveCounters(from: [])], body: (modes: (options: [
+            (
+                targets: [(what: [Type(Artifact)])],
+                effects: [PutCounters(kind: "charge", on: Target(0))],
+            ),
+            (
+                targets: [(what: [Type(Creature)])],
+                effects: [PutCounters(kind: "+1/+1", on: Target(0))],
+            ),
+        ]))),
+    ]),
+    (name: "Ion Storm", mana_cost: "{2}{R}", types: [Enchantment], abilities: [
+        Activated(
+            cost: [Mana("{1}{R}"), RemoveCounters(kinds: ["+1/+1", "charge"], from: [])],
+            body: (targets: [(what: [AnyTarget])], effects: [Damage(to: Target(0), amount: N(2))]),
+        ),
+    ]),
+    (name: "Buzzard-Wasp Colony", mana_cost: "{3}{B}", types: [Creature], subtypes: ["Bird", "Insect"],
+     power: 2, toughness: 2, abilities: [
+        Keyword(Flying),
+        Triggered(
+            when: Moves(what: [This], to: Battlefield),
+            body: (effects: [
+                MayPay(
+                    cost: [Sacrifice(what: [OneOf([Type(Artifact), Type(Creature)])])],
+                    then: [Draw(who: You)],
+                ),
+            ]),
+        ),
+        Triggered(
+            when: Moves(
+                what: [Type(Creature), Other, ControlledBy(You)],
+                from: Battlefield,
+                to: Graveyard,
+            ),
+            only_if: Is(Triggering, [HasCounter(None)]),
+            body: (effects: [SameCounters(of: Triggering, on: This)]),
+        ),
+    ]),
+
+    // ---- Counters on players ----
+    (name: "Prologue to Phyresis", mana_cost: "{1}{U}", types: [Instant], abilities: [
+        Spell(effects: [PutCounters(kind: "poison", on: Opponents), Draw(who: You)]),
+    ]),
+    (name: "Leeches", mana_cost: "{1}{W}{W}", types: [Sorcery], abilities: [
+        Spell(targets: [(what: [Player])], effects: [
+            Remember(slot: "lost", value: Counters("poison", Target(0))),
+            RemoveCounters(kind: "poison", from: Target(0)),
+            Damage(to: Target(0), amount: Stored("lost")),
+        ]),
+    ]),
+    (name: "Tune the Narrative", mana_cost: "{U}", types: [Instant], abilities: [
+        Spell(effects: [Draw(who: You), PutCounters(kind: "energy", count: N(2), on: You)]),
+    ]),
+    (name: "Aether Hub", types: [Land], abilities: [
+        Triggered(
+            when: Moves(what: [This], to: Battlefield),
+            body: (effects: [PutCounters(kind: "energy", on: You)]),
+        ),
+        Activated(cost: [Tap], body: (effects: [AddMana([Colorless])])),
+        Activated(
+            cost: [Tap, Energy(N(1))],
+            body: (effects: [AddManaOf(choices: [White, Blue, Black, Red, Green])]),
+        ),
+    ]),
+
+    // ---- {Q} ----
+    (name: "Pili-Pala", mana_cost: "{2}", types: [Artifact, Creature], subtypes: ["Scarecrow"],
+     power: 1, toughness: 1, abilities: [
+        Keyword(Flying),
+        Activated(
+            cost: [Mana("{2}"), Untap],
+            body: (effects: [AddManaOf(choices: [White, Blue, Black, Red, Green])]),
+        ),
+    ]),
+
+    // ---- Tokens ----
+    (name: "Dragon Fodder", mana_cost: "{1}{R}", types: [Sorcery], abilities: [
+        Spell(effects: [Create(count: N(2), token: New(
+            colors: [Red], types: [Creature], subtypes: ["Goblin"], power: N(1), toughness: N(1),
+        ))]),
+    ]),
+    (name: "Gelatinous Genesis", mana_cost: "{X}{X}{G}", types: [Sorcery], abilities: [
+        Spell(effects: [Create(count: X, token: New(
+            colors: [Green], types: [Creature], subtypes: ["Ooze"], power: X, toughness: X,
+        ))]),
+    ]),
+    (name: "Doomed Traveler", mana_cost: "{W}", types: [Creature], subtypes: ["Human", "Soldier"],
+     power: 1, toughness: 1, abilities: [
+        Triggered(
+            when: Moves(what: [This], from: Battlefield, to: Graveyard),
+            body: (effects: [Create(token: New(
+                colors: [White], types: [Creature], subtypes: ["Spirit"], power: N(1), toughness: N(1),
+                abilities: [Keyword(Flying)],
+            ))]),
+        ),
+    ]),
+    (name: "Bitterblossom", mana_cost: "{1}{B}", types: [Kindred, Enchantment], subtypes: ["Faerie"],
+     abilities: [
+        Triggered(
+            when: Step(step: Upkeep, whose: You),
+            body: (effects: [
+                LoseLife(who: You, amount: N(1)),
+                Create(token: New(
+                    colors: [Black], types: [Creature], subtypes: ["Faerie", "Rogue"],
+                    power: N(1), toughness: N(1), abilities: [Keyword(Flying)],
+                )),
+            ]),
+        ),
+    ]),
+    (name: "Dire Fleet Hoarder", mana_cost: "{1}{B}", types: [Creature], subtypes: ["Human", "Pirate"],
+     power: 2, toughness: 1, abilities: [
+        Triggered(
+            when: Moves(what: [This], from: Battlefield, to: Graveyard),
+            body: (effects: [Create(token: Named(Treasure))]),
+        ),
+    ]),
+    (name: "Mintstrosity", mana_cost: "{1}{B}", types: [Creature], subtypes: ["Horror"],
+     power: 3, toughness: 1, abilities: [
+        Triggered(
+            when: Moves(what: [This], from: Battlefield, to: Graveyard),
+            body: (effects: [Create(token: Named(Food))]),
+        ),
+    ]),
+    (name: "Gild", mana_cost: "{3}{B}", types: [Sorcery], abilities: [
+        Spell(targets: [(what: [Type(Creature)])], effects: [
+            Move(what: Target(0), to: Exile),
+            Create(token: Named(Gold)),
+        ]),
+    ]),
+    (name: "Thraben Inspector", mana_cost: "{W}", types: [Creature], subtypes: ["Human", "Soldier"],
+     power: 1, toughness: 2, abilities: [
+        Triggered(
+            when: Moves(what: [This], to: Battlefield),
+            body: (effects: [Create(token: Named(Clue))]),
+        ),
+    ]),
+    (name: "Blood Servitor", mana_cost: "{3}", types: [Artifact, Creature], subtypes: ["Construct"],
+     power: 2, toughness: 2, abilities: [
+        Triggered(
+            when: Moves(what: [This], to: Battlefield),
+            body: (effects: [Create(token: Named(Blood))]),
+        ),
+    ]),
+    (name: "Crustacean Commando", mana_cost: "{1}{U}", types: [Creature],
+     subtypes: ["Crab", "Mutant", "Soldier"], power: 0, toughness: 3, abilities: [
+        Triggered(
+            when: Moves(what: [This], to: Battlefield),
+            body: (effects: [Create(token: Named(Mutagen))]),
+        ),
+    ]),
+    (name: "Tenured Tethermage", mana_cost: "{1}{R}{G}", types: [Creature],
+     subtypes: ["Human", "Artificer"], power: 1, toughness: 1, abilities: [
+        Triggered(
+            when: Moves(what: [This], to: Battlefield),
+            body: (effects: [
+                MayPay(
+                    cost: [Sacrifice(what: [Type(Land)])],
+                    then: [Create(count: N(2), token: Named(Heartwood), tapped: true)],
+                ),
+            ]),
+        ),
+        Activated(
+            cost: [TapUntapped(what: [Type(Artifact)], count: N(2))],
+            body: (effects: [PutCounters(kind: "+1/+1", count: N(2), on: This)]),
+        ),
+    ]),
+    (name: "Hansk, Slayer Zealot", mana_cost: "{2}{R}{G}", supertypes: [Legendary], types: [Creature],
+     subtypes: ["Human", "Archer"], power: 4, toughness: 4, abilities: [
+        Triggered(
+            when: Step(step: Upkeep, whose: You),
+            body: (
+                targets: [(what: [Opponent])],
+                effects: [Create(who: Target(0), count: N(3), token: Named(Walker))],
+            ),
+        ),
+        Activated(cost: [Tap], body: (
+            targets: [(what: [Type(Creature)])],
+            effects: [Damage(to: Target(0), amount: N(2))],
+        )),
+        Triggered(
+            when: Moves(
+                what: [Subtype("Zombie"), ControlledBy(Opponents)],
+                from: Battlefield,
+                to: Graveyard,
+            ),
+            body: (effects: [Draw(who: You)]),
+        ),
+    ]),
+    (name: "Death to Our Enemies", mana_cost: "{2}{R}", types: [Enchantment], subtypes: ["Plan"],
+     abilities: [
+        Triggered(
+            when: Casts(who: You, what: [Not(Type(Creature))]),
+            body: (effects: [
+                Create(token: Named(Treasure), tapped: true),
+                PutCounters(kind: "plan", on: This),
+            ]),
+        ),
+        Triggered(
+            when: CountersPut(kind: "plan", what: [This], nth: 4),
+            body: (effects: [
+                Sacrifice(who: You, what: [This], slot: "gone"),
+                If(
+                    cond: Compare(Count(Slot("gone")), Ge, N(1)),
+                    then: [Reflexive(body: (
+                        targets: [(
+                            what: [AnyTarget],
+                            max: N(2),
+                            divide: N(7),
+                        )],
+                        effects: [Damage(to: Target(0), amount: Divided)],
+                    ))],
+                ),
+            ]),
+        ),
+    ]),
+
+    // ---- Legendary permanents ----
+    (name: "Isamaru, Hound of Konda", mana_cost: "{W}", supertypes: [Legendary], types: [Creature],
+     subtypes: ["Dog"], power: 2, toughness: 2),
+
+    // ---- Planeswalkers ----
+    (name: "Chandra Nalaar", mana_cost: "{3}{R}{R}", supertypes: [Legendary], types: [Planeswalker],
+     subtypes: ["Chandra"], loyalty: 6, abilities: [
+        Activated(cost: [Loyalty(N(1))], body: (
+            targets: [(what: [OneOf([Player, Type(Planeswalker)])])],
+            effects: [Damage(to: Target(0), amount: N(1))],
+        )),
+        Activated(cost: [Loyalty(Times(-1, X))], body: (
+            targets: [(what: [Type(Creature)])],
+            effects: [Damage(to: Target(0), amount: X)],
+        )),
+        Activated(cost: [Loyalty(N(-8))], body: (
+            targets: [(what: [OneOf([Player, Type(Planeswalker)])])],
+            effects: [Damage(
+                to: Each([Target(0), All([Type(Creature), ControlledBy(Controller(Target(0)))])]),
+                amount: N(10),
+            )],
+        )),
+    ]),
+    (name: "Professor Dellian Fel", mana_cost: "{2}{B}{G}", supertypes: [Legendary],
+     types: [Planeswalker], subtypes: ["Dellian"], loyalty: 5, abilities: [
+        Activated(cost: [Loyalty(N(2))], body: (effects: [GainLife(who: You, amount: N(3))])),
+        Activated(cost: [Loyalty(N(0))], body: (effects: [
+            Draw(who: You),
+            LoseLife(who: You, amount: N(1)),
+        ])),
+        Activated(cost: [Loyalty(N(-3))], body: (
+            targets: [(what: [Type(Creature)])],
+            effects: [Destroy(Target(0))],
+        )),
+        Activated(cost: [Loyalty(N(-6))], body: (effects: [Emblem(abilities: [
+            Triggered(
+                when: GainsLife(who: You),
+                body: (
+                    targets: [(what: [Opponent])],
+                    effects: [LoseLife(who: Target(0), amount: TriggeringAmount)],
+                ),
+            ),
+        ])])),
+    ]),
+]

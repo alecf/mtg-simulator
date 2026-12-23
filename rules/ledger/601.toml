@@ -140,6 +140,7 @@ tests = [
   "crates/cards/tests/rules/costs.rs::nothing_to_sacrifice",
   "crates/cards/tests/rules/costs.rs::sacrificing_a_creature_to_cast",
   "crates/cards/tests/rules/costs.rs::the_order_of_payments",
+  "crates/cards/tests/rules/counters.rs::removing_a_counter_as_a_cost",
 ]
 examples = [
   { hash = "72ddd9dae2a6", tests = [] },

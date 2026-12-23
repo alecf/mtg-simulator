@@ -7,7 +7,7 @@
 use crate::{
     card::{Ability, Activated, Body, CardDef, Cost, Effect, Keyword, Triggered},
     state::Zone,
-    types::{CardType, CardTypes, ColorSet, ManaCost, Subtype, Supertypes},
+    types::{CardType, CardTypes, ColorSet, Counters, LOYALTY, ManaCost, Subtype, Supertypes},
 };
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
@@ -23,6 +23,8 @@ pub struct Chars {
     pub abilities: Vec<Ability>,
     pub power: Option<i32>,
     pub toughness: Option<i32>,
+    /// [CR 306.5]
+    pub loyalty: Option<i32>,
 }
 
 impl Chars {
@@ -31,16 +33,9 @@ impl Chars {
         // A land with a basic land type has a mana ability for it. [CR 305.6]
         if def.types.contains(CardType::Land) {
             abilities.extend(def.subtypes.iter().filter_map(|s| s.basic_land_color()).map(|c| {
-                Ability::Activated(Arc::new(Activated {
-                    cost: vec![Cost::Tap],
-                    body: Arc::new(Body {
-                        effects: [Effect::AddMana(vec![c.into()])].into(),
-                        ..Body::default()
-                    }),
-                    sorcery_speed: false,
-                    per_turn: None,
-                    zone: Zone::Battlefield,
-                }))
+                let effects = [Effect::AddMana(vec![c.into()])].into();
+                let body = Body { effects, ..Body::default() };
+                Ability::Activated(Arc::new(Activated::new(vec![Cost::Tap], Arc::new(body))))
             }));
         }
         Chars {
@@ -58,6 +53,7 @@ impl Chars {
             abilities,
             power: def.power,
             toughness: def.toughness,
+            loyalty: def.loyalty,
         }
     }
 
@@ -77,7 +73,37 @@ impl Chars {
             abilities: vec![],
             power: None,
             toughness: None,
+            loyalty: None,
         }
+    }
+
+    /// Of an emblem. [CR 114.3]
+    pub fn emblem(abilities: Vec<Ability>) -> Self {
+        Chars { abilities, ..Self::none() }
+    }
+
+    /// With the effects of its counters; `None` if there are none.
+    pub(crate) fn with_counters(&self, counters: &Counters, zone: Zone) -> Option<Self> {
+        // [CR 306.5c]
+        let walker = zone == Zone::Battlefield && self.is(CardType::Planeswalker);
+        if counters.is_empty() && !walker {
+            return None;
+        }
+        let mut c = self.clone();
+        // [CR 122.1b, 613.1f]
+        let keywords = counters.keys().filter_map(Keyword::from_counter);
+        c.abilities.extend(keywords.map(Ability::Keyword));
+        // [CR 122.1a, 613.4c]
+        for (kind, n) in counters {
+            if let Some((p, t)) = kind.power_toughness() {
+                c.power = c.power.map(|x| x + p * *n as i32);
+                c.toughness = c.toughness.map(|x| x + t * *n as i32);
+            }
+        }
+        if walker {
+            c.loyalty = Some(counters.get(&*LOYALTY).map_or(0, |n| *n as i32));
+        }
+        Some(c)
     }
 
     pub fn has(&self, k: Keyword) -> bool {

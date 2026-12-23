@@ -59,7 +59,7 @@ tests = [
 hash = "978ff61bf0ee"
 status = "implemented"
 code = [
-  "crates/engine/src/announce.rs::can_pay_one",
+  "crates/engine/src/announce.rs::may_tap_or_untap",
   "crates/engine/src/game.rs",
   "crates/engine/src/state.rs::is_summoning_sick",
   "crates/engine/src/state.rs::new",
@@ -74,6 +74,7 @@ tests = [
   "crates/cards/tests/rules/combat.rs::a_new_creature_can_block",
   "crates/cards/tests/rules/combat.rs::summoning_sickness_ends_on_your_next_turn",
   "crates/cards/tests/rules/combat.rs::who_can_attack",
+  "crates/cards/tests/rules/counters.rs::the_untap_symbol",
   "crates/cards/tests/rules/keywords.rs::defender_and_haste",
 ]
 

@@ -2,20 +2,54 @@
 
 ["114.1"]
 hash = "a112e791dd17"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs",
+  "crates/engine/src/observe.rs",
+  "crates/engine/src/state.rs::new",
+]
+tests = [
+  "crates/cards/tests/rules/planeswalkers.rs::an_emblem",
+]
 
 ["114.2"]
 hash = "e178a2a810df"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/event.rs::apply",
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/planeswalkers.rs::an_emblem",
+]
 
 ["114.3"]
 hash = "ab7532b9a5d3"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/view.rs::emblem",
+]
+tests = [
+  "crates/cards/tests/rules/planeswalkers.rs::an_emblem",
+]
 
 ["114.4"]
 hash = "5db7c059f3e9"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/state.rs::works_in",
+]
+tests = [
+  "crates/cards/tests/rules/planeswalkers.rs::an_emblem",
+]
 
 ["114.5"]
 hash = "a282f081a6c2"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/state.rs::new",
+]
+tests = [
+  "crates/cards/tests/rules/planeswalkers.rs::an_emblem",
+]

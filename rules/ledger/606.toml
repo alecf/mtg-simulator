@@ -2,19 +2,40 @@
 
 ["606.1"]
 hash = "134aa902879c"
-status = "todo"
+status = "definitional"
+note = "The special rules are 606.2 to 606.6."
 
 ["606.2"]
 hash = "09dabadfd921"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::is_loyalty",
+]
+tests = [
+  "crates/cards/tests/rules/planeswalkers.rs::one_loyalty_ability_each_turn",
+]
 
 ["606.3"]
 hash = "5fb19da27267"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs",
+]
+tests = [
+  "crates/cards/tests/rules/planeswalkers.rs::a_cost_of_zero",
+  "crates/cards/tests/rules/planeswalkers.rs::one_loyalty_ability_each_turn",
+  "crates/cards/tests/rules/planeswalkers.rs::when_loyalty_abilities_can_be_activated",
+]
 
 ["606.4"]
 hash = "482d4358db07"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::step_pay",
+]
+tests = [
+  "crates/cards/tests/rules/planeswalkers.rs::one_loyalty_ability_each_turn",
+]
 
 ["606.5"]
 hash = "4e27e6b803f9"
@@ -25,4 +46,10 @@ examples = [
 
 ["606.6"]
 hash = "c675dfc1dc62"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::can_pay_one",
+]
+tests = [
+  "crates/cards/tests/rules/planeswalkers.rs::negative_costs",
+]

@@ -64,7 +64,7 @@ impl Game {
             times: vec![],
         };
         let t = &self.turn;
-        (&self.players, &self.battlefield, &self.stack, &self.exile, &self.frames)
+        (&self.players, &self.battlefield, &self.stack, &self.exile, &self.command, &self.frames)
             .serialize(&mut s)
             .and_then(|()| (t.active, t.step, &t.queue, &t.attackers).serialize(&mut s))
             .and_then(|()| (&self.triggered, &self.delayed).serialize(&mut s))

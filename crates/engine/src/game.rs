@@ -7,7 +7,7 @@ use crate::{
     frame::{Frame, Setup},
     rng::Rng,
     state::*,
-    types::{CardId, ObjId, PlayerId},
+    types::{CardId, Counters, LOYALTY, ObjId, PlayerId},
 };
 use std::{collections::VecDeque, sync::Arc};
 
@@ -26,11 +26,22 @@ pub struct Placement {
     /// Came under its controller's control this turn. [CR 302.6]
     pub sick: bool,
     pub damage: u32,
+    /// On the battlefield. A planeswalker has its printed loyalty unless this
+    /// says otherwise.
+    pub counters: Counters,
 }
 
 impl Placement {
     pub fn new(player: PlayerId, zone: Zone, card: Arc<CardDef>) -> Self {
-        Placement { player, zone, card, tapped: false, sick: false, damage: 0 }
+        Placement {
+            player,
+            zone,
+            card,
+            tapped: false,
+            sick: false,
+            damage: 0,
+            counters: Counters::new(),
+        }
     }
 }
 
@@ -41,6 +52,7 @@ pub struct GameBuilder {
     decks: Vec<Vec<Arc<CardDef>>>,
     placed: Vec<Placement>,
     life: Vec<Option<i32>>,
+    counters: Vec<Counters>,
     position: Option<(PlayerId, Step, u32)>,
     keep_library_order: bool,
 }
@@ -52,6 +64,7 @@ impl GameBuilder {
             decks: vec![vec![]; players],
             placed: vec![],
             life: vec![None; players],
+            counters: vec![Counters::new(); players],
             position: None,
             keep_library_order: false,
         }
@@ -67,6 +80,11 @@ impl GameBuilder {
     }
     pub fn life(mut self, p: PlayerId, life: i32) -> Self {
         self.life[p.index()] = Some(life);
+        self
+    }
+    /// Poison, energy, and so on.
+    pub fn counters(mut self, p: PlayerId, counters: Counters) -> Self {
+        self.counters[p.index()] = counters;
         self
     }
     /// Start in the middle of a game, at the beginning of a step, instead of with
@@ -90,12 +108,14 @@ impl GameBuilder {
             return Err("cards can only be placed when starting from a position".into());
         }
         let seed = self.config.seed;
+        let mut counters = self.counters;
         // Controlled since 1 < turn began 2 < came in this turn 3.
         let (settled, began, recent) = (1, 2, 3);
         let mut g = Game {
             players: (0..n)
                 .map(|i| Player {
                     life: self.life[i].unwrap_or(self.config.starting_life),
+                    counters: std::mem::take(&mut counters[i]),
                     library: vec![],
                     hand: vec![],
                     graveyard: vec![],
@@ -115,6 +135,7 @@ impl GameBuilder {
             battlefield: vec![],
             stack: vec![],
             exile: vec![],
+            command: vec![],
             turn: Turn {
                 number: 0,
                 active: PlayerId(0),
@@ -146,16 +167,24 @@ impl GameBuilder {
             if matches!(p.zone, Zone::Stack | Zone::Command) {
                 return Err(format!("can't start a card in {:?}", p.zone));
             }
+            let on_battlefield = p.zone == Zone::Battlefield;
+            let printed_loyalty = p.card.loyalty;
             let card = CardId(cards.len() as u32);
             cards.push(Card::new(p.card, p.player));
             g.next_obj += 1;
             let id = ObjId(g.next_obj);
+            let mut counters = if on_battlefield { p.counters } else { Counters::new() };
+            // [CR 306.5b]
+            if let Some(n) = printed_loyalty.filter(|_| on_battlefield) {
+                counters.entry(LOYALTY.clone()).or_insert(n as u32);
+            }
             let since = if p.sick { recent } else { settled };
-            let on_battlefield = p.zone == Zone::Battlefield;
+
             g.objects.insert(Object {
                 controller: on_battlefield.then_some(p.player),
                 tapped: on_battlefield && p.tapped,
                 damage: if on_battlefield { p.damage } else { 0 },
+                counters,
                 known_by: match p.zone {
                     Zone::Library => PlayerSet::NONE,
                     Zone::Hand => PlayerSet::one(p.player),
@@ -175,6 +204,7 @@ impl GameBuilder {
             add(&mut g, p)?;
         }
         g.cards = Arc::new(cards);
+        g.refresh(g.battlefield.clone());
         if let Some((active, step, number)) = self.position {
             g.turn.active = active;
             g.turn.number = number;

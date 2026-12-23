@@ -27,6 +27,9 @@ status = "todo"
 ["613.1f"]
 hash = "c30d876033ba"
 status = "todo"
+code = [
+  "crates/engine/src/view.rs::with_counters",
+]
 
 ["613.1g"]
 hash = "ae1acafb8d65"
@@ -67,6 +70,9 @@ status = "todo"
 ["613.4c"]
 hash = "a4500372aa27"
 status = "todo"
+code = [
+  "crates/engine/src/view.rs::with_counters",
+]
 
 ["613.4d"]
 hash = "ccc103b0aa56"

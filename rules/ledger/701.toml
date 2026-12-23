@@ -60,7 +60,7 @@ status = "todo"
 hash = "a78cfdf4acfc"
 status = "todo"
 code = [
-  "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/card.rs::any",
   "crates/engine/src/event.rs",
 ]
 
@@ -138,7 +138,7 @@ tests = [
 hash = "4419c0686fba"
 status = "todo"
 code = [
-  "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/card.rs::any",
   "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [
@@ -386,7 +386,7 @@ status = "todo"
 hash = "33403d8f77f3"
 status = "todo"
 code = [
-  "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/card.rs::any",
   "crates/engine/src/event.rs",
 ]
 

@@ -3,6 +3,7 @@
 use mtg_cards::CardDb;
 use mtg_engine::{state::*, types::PlayerId};
 use mtg_sim::{AgentKind, Matchup, check::check_many};
+use rayon::prelude::*;
 
 const BEARS: &[(usize, &str)] =
     &[(17, "Forest"), (12, "Runeclaw Bear"), (11, "Centaur Courser"), (4, "Dryad Arbor")];
@@ -133,6 +134,46 @@ const WHITE_BLACK_GREEN: &[(usize, &str)] = &[
     (1, "Dawnglow Infusion"),
 ];
 
+const COUNTERS: &[(usize, &str)] = &[
+    (3, "Plains"),
+    (3, "Island"),
+    (3, "Swamp"),
+    (5, "Mountain"),
+    (5, "Forest"),
+    (4, "Aether Hub"),
+    (3, "City of Brass"),
+    (1, "Battlegrowth"),
+    (2, "Devoted Druid"),
+    (1, "Fate Transfer"),
+    (2, "Bioshift"),
+    (1, "Ajani's Pridemate"),
+    (1, "Exemplar of Light"),
+    (2, "Coretapper"),
+    (2, "Power Conduit"),
+    (1, "Ion Storm"),
+    (1, "Buzzard-Wasp Colony"),
+    (2, "Prologue to Phyresis"),
+    (1, "Leeches"),
+    (1, "Tune the Narrative"),
+    (2, "Pili-Pala"),
+    (1, "Dragon Fodder"),
+    (1, "Gelatinous Genesis"),
+    (1, "Doomed Traveler"),
+    (1, "Bitterblossom"),
+    (1, "Dire Fleet Hoarder"),
+    (1, "Mintstrosity"),
+    (1, "Gild"),
+    (1, "Thraben Inspector"),
+    (1, "Blood Servitor"),
+    (1, "Crustacean Commando"),
+    (1, "Tenured Tethermage"),
+    (1, "Hansk, Slayer Zealot"),
+    (1, "Death to Our Enemies"),
+    (3, "Isamaru, Hound of Konda"),
+    (2, "Chandra Nalaar"),
+    (2, "Professor Dellian Fel"),
+];
+
 fn games(n: u64) -> u64 {
     if std::env::var("MTG_QUICK").is_ok() { n / 10 } else { n }
 }
@@ -167,11 +208,17 @@ fn games_with_spells_and_abilities_keep_every_promise() {
     check_many(&matchup(BLUE_RED, BLUE_RED), 6, games(100), 15, None).unwrap();
 }
 
-/// So that the test above really covers every card.
+#[test]
+fn games_with_counters_and_tokens_keep_every_promise() {
+    check_many(&matchup(COUNTERS, COUNTERS), 7, games(100), 15, None).unwrap();
+    check_many(&matchup(COUNTERS, WHITE_BLACK_GREEN), 8, games(60), 15, None).unwrap();
+}
+
+/// So that the tests above really cover every card.
 #[test]
 fn every_card_with_an_ability_is_played() {
     let db = CardDb::fixtures();
-    let decks = [BLUE_RED, WHITE_BLACK_GREEN];
+    let decks = [BLUE_RED, WHITE_BLACK_GREEN, COUNTERS];
     let played = |name: &str| decks.iter().any(|d| d.iter().any(|(_, n)| *n == name));
     let missing: Vec<_> = db
         .iter()
@@ -237,11 +284,10 @@ fn opening_hands_and_draws_match_the_hypergeometric_distribution() {
         decision::{Answer, Kind, Reason},
     };
     let deck = CardDb::fixtures().deck(&[(17, "Forest"), (23, "Craw Wurm")]).unwrap();
-    let mut opening = vec![vec![0; 8]; 2];
-    // Player 1 goes second, so by their third main phase they have seen 10 cards.
-    let mut later = vec![0; 11];
     let n = 20_000;
-    for seed in 0..n {
+    // Lands in both opening hands, and among the first 10 cards player 1 sees: going
+    // second, that is by their third main phase.
+    let game = |seed| {
         let first = First::Player(PlayerId(0));
         let config = Config { seed, first, auto_forced: false, ..Config::default() };
         let mut g = Game::new(config, vec![deck.clone(), deck.clone()]).unwrap();
@@ -249,11 +295,10 @@ fn opening_hands_and_draws_match_the_hypergeometric_distribution() {
             let ids = g.zone(zone, PlayerId(p as u8)).iter();
             ids.filter(|o| &*g.chars(**o).name == "Forest").count()
         };
+        let mut hands = [0; 2];
         while let Some(d) = g.run().cloned() {
             if d.reason == Reason::Mulligan && d.player == PlayerId(0) {
-                for (p, counts) in opening.iter_mut().enumerate() {
-                    counts[lands(&g, p, Zone::Hand)] += 1;
-                }
+                hands = [0, 1].map(|p| lands(&g, p, Zone::Hand));
             }
             if g.turn().number == 6 && g.turn().step == Step::PrecombatMain {
                 break;
@@ -271,7 +316,16 @@ fn opening_hands_and_draws_match_the_hypergeometric_distribution() {
         }
         assert_eq!(g.result(), None);
         let seen = [Zone::Hand, Zone::Graveyard].map(|z| lands(&g, 1, z));
-        later[seen.iter().sum::<usize>()] += 1;
+        (hands, seen.iter().sum::<usize>())
+    };
+    let results: Vec<_> = (0..n).into_par_iter().map(game).collect();
+    let mut opening = [[0; 8]; 2];
+    let mut later = [0; 11];
+    for (hands, seen) in results {
+        for (counts, lands) in opening.iter_mut().zip(hands) {
+            counts[lands] += 1;
+        }
+        later[seen] += 1;
     }
     let p: Vec<f64> = (0..=7).map(|k| hypergeometric(40, 17, 7, k)).collect();
     assert!((p.iter().sum::<f64>() - 1.0).abs() < 1e-12);

@@ -71,7 +71,7 @@ status = "implemented"
 code = [
   "crates/engine/src/announce.rs::can_announce",
   "crates/engine/src/announce.rs::legal_targets",
-  "crates/engine/src/resolve.rs::in_turn_order",
+  "crates/engine/src/resolve.rs::put_counters",
 ]
 tests = [
   "crates/cards/tests/rules/spells.rs::countering_a_spell",
@@ -92,7 +92,7 @@ tests = [
 hash = "19a5a357b46e"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/card.rs::any",
   "crates/engine/src/event.rs",
   "crates/engine/src/resolve.rs",
   "crates/engine/src/resolve.rs::carry_out",
@@ -106,7 +106,7 @@ tests = [
 hash = "0b60d54f3173"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/card.rs::any",
   "crates/engine/src/resolve.rs::choose_targets",
   "crates/engine/src/resolve.rs::replacements",
 ]
@@ -120,10 +120,10 @@ tests = [
 hash = "f2dc6350db29"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/card.rs::any",
   "crates/engine/src/decision.rs",
   "crates/engine/src/resolve.rs::change_one_target",
-  "crates/engine/src/resolve.rs::in_turn_order",
+  "crates/engine/src/resolve.rs::put_counters",
 ]
 tests = [
   "crates/cards/tests/rules/spells.rs::a_target_that_cannot_be_changed_to_that",
@@ -135,14 +135,14 @@ hash = "c8e3135d40ca"
 status = "definitional"
 note = "The process of 115.7a for any number of targets, with a legal set at the end, is what 115.7d describes; both are Change::New."
 code = [
-  "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/card.rs::any",
 ]
 
 ["115.7d"]
 hash = "f07348a7a194"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/card.rs::any",
   "crates/engine/src/resolve.rs::choose_targets",
 ]
 tests = [

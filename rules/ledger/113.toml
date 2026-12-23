@@ -90,7 +90,8 @@ status = "todo"
 hash = "f5a9040190d5"
 status = "todo"
 code = [
-  "crates/engine/src/card.rs::value_one",
+  "crates/engine/src/card.rs::one",
+  "crates/engine/src/state.rs::works_in",
 ]
 
 ["113.6a"]
@@ -180,6 +181,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/abilities.rs::an_ability_whose_source_is_gone",
   "crates/cards/tests/rules/abilities.rs::the_card_is_no_longer_there",
+  "crates/cards/tests/rules/planeswalkers.rs::the_last_loyalty",
   "crates/cards/tests/rules/spells.rs::last_known_information",
 ]
 

@@ -2,15 +2,45 @@
 
 ["122.1"]
 hash = "f4d1484edb1d"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/event.rs",
+  "crates/engine/src/resolve.rs::carry_out",
+  "crates/engine/src/state.rs::new",
+  "crates/engine/src/state.rs::retain",
+  "crates/engine/src/types.rs::from_str",
+]
+tests = [
+  "crates/cards/tests/rules/counters.rs::a_counter_as_a_cost",
+  "crates/cards/tests/rules/counters.rs::energy",
+  "crates/cards/tests/rules/counters.rs::losing_poison_counters",
+  "crates/cards/tests/rules/counters.rs::power_and_toughness",
+]
 
 ["122.1a"]
 hash = "1d2521b840eb"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/types.rs::power_toughness",
+  "crates/engine/src/view.rs::with_counters",
+]
+tests = [
+  "crates/cards/tests/rules/counters.rs::power_and_toughness",
+  "crates/cards/tests/rules/counters.rs::toughness_zero",
+  "crates/engine/src/types.rs::counters_with_power_and_toughness",
+]
 
 ["122.1b"]
 hash = "a611b40804b8"
 status = "todo"
+code = [
+  "crates/engine/src/card.rs::from_counter",
+  "crates/engine/src/view.rs::with_counters",
+]
+tests = [
+  "crates/cards/tests/rules/counters.rs::keyword_counters",
+]
 
 ["122.1c"]
 hash = "d36e7ef43663"
@@ -22,11 +52,23 @@ status = "todo"
 
 ["122.1e"]
 hash = "6ee4becb69f8"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::state_based_actions",
+]
+tests = [
+  "crates/cards/tests/rules/planeswalkers.rs::starting_loyalty",
+]
 
 ["122.1f"]
 hash = "15a6c31f2150"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::state_based_actions",
+]
+tests = [
+  "crates/cards/tests/rules/counters.rs::ten_poison_counters",
+]
 
 ["122.1g"]
 hash = "01aa70f3f126"
@@ -46,11 +88,24 @@ status = "todo"
 
 ["122.2"]
 hash = "fc1bd52e9fec"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::move_object",
+]
+tests = [
+  "crates/cards/tests/rules/counters.rs::counters_are_lost_with_a_change_of_zones",
+  "crates/cards/tests/rules/counters.rs::counters_of_something_that_died",
+]
 
 ["122.3"]
 hash = "e1ca69e38a2f"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::state_based_actions",
+]
+tests = [
+  "crates/cards/tests/rules/counters.rs::opposite_counters",
+]
 
 ["122.4"]
 hash = "1a9ad2801870"
@@ -58,11 +113,28 @@ status = "todo"
 
 ["122.5"]
 hash = "813bd66cad99"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/counters.rs::counters_with_nowhere_to_go",
+  "crates/cards/tests/rules/counters.rs::moving_all_counters",
+  "crates/cards/tests/rules/counters.rs::moving_any_number",
+]
 
 ["122.6"]
 hash = "05e9f76181b4"
 status = "todo"
+code = [
+  "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/resolve.rs::carry_out",
+  "crates/engine/src/trigger.rs::causes",
+]
+tests = [
+  "crates/cards/tests/rules/counters.rs::counters_being_put",
+]
 
 ["122.6a"]
 hash = "ec368d465f00"
@@ -70,12 +142,30 @@ status = "todo"
 
 ["122.7"]
 hash = "d8052e249fd7"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/trigger.rs::causes",
+]
+tests = [
+  "crates/cards/tests/rules/counters.rs::the_nth_counter",
+]
 
 ["122.8"]
 hash = "e786b70111d1"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/counters.rs::counters_of_something_that_died",
+]
 
 ["122.9"]
 hash = "aa2e42b519ce"
 status = "todo"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/resolve.rs::carry_out",
+]

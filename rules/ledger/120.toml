@@ -9,9 +9,12 @@ tests = [
 
 ["120.1a"]
 hash = "d1e77478102e"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/event.rs::lower",
+]
+tests = [
+  "crates/cards/tests/rules/planeswalkers.rs::damage_to_a_planeswalker",
 ]
 
 ["120.2"]
@@ -29,7 +32,7 @@ tests = [
 hash = "8e1ae17d1b80"
 status = "todo"
 code = [
-  "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/card.rs::any",
   "crates/engine/src/resolve.rs::carry_out",
 ]
 
@@ -57,7 +60,13 @@ status = "todo"
 
 ["120.3c"]
 hash = "7383239befff"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::lower",
+]
+tests = [
+  "crates/cards/tests/rules/planeswalkers.rs::damage_to_a_planeswalker",
+]
 
 ["120.3d"]
 hash = "d4ce936fe768"

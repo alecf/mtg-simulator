@@ -8,10 +8,10 @@ use crate::{
     event::{Event, EventsFrame, Move, MoveCause, simple_move},
     resolve::Run,
     state::*,
-    types::{CardType, Entity, ObjId, PlayerId},
+    types::{CardType, CounterKind, Entity, ObjId, POISON, PlayerId, Supertype},
 };
 use serde::{Deserialize, Serialize};
-use std::sync::Arc;
+use std::{collections::BTreeMap, sync::Arc};
 
 #[derive(Clone, Hash, Debug, Serialize, Deserialize)]
 pub enum Frame {
@@ -87,6 +87,8 @@ pub struct Priority {
     /// Consecutive passes. [CR 117.4]
     passes: usize,
     ask: bool,
+    /// Chosen to stay under the "legend rule". [CR 704.5j]
+    kept: Vec<ObjId>,
 }
 
 #[derive(Clone, Hash, Debug, Serialize, Deserialize)]
@@ -356,7 +358,8 @@ impl Game {
             // [CR 514.3, 514.3a]
             StepStage::CleanupCheck => {
                 self.frames.push(Frame::Step(StepStage::End));
-                if !self.state_based_actions().is_empty() || !self.triggered.is_empty() {
+                let due = self.state_based_actions(&[]).map_or(true, |v| !v.is_empty());
+                if due || !self.triggered.is_empty() {
                     self.turn.queue.push_front(Step::Cleanup);
                     self.push_priority();
                 }
@@ -368,13 +371,23 @@ impl Game {
 
     fn push_priority(&mut self) {
         let holder = self.turn.active;
-        self.frames.push(Frame::Priority(Priority { holder, passes: 0, ask: false }));
+        self.frames.push(Frame::Priority(Priority { holder, passes: 0, ask: false, kept: vec![] }));
     }
 
     // [CR 117.3, 117.4, 117.5]
     fn step_priority(&mut self, mut f: Priority) {
         if !f.ask {
-            let events = self.state_based_actions();
+            f.kept.extend(self.take_objects().unwrap_or_default());
+            let events = match self.state_based_actions(&f.kept) {
+                Ok(v) => v,
+                Err((p, same)) => {
+                    self.frames.push(Frame::Priority(f));
+                    let from = same.into_iter().map(Entity::Object).collect();
+                    let kind = Kind::Select { from, min: 1, max: 1, ordered: false };
+                    return self.ask(p, Reason::LegendRule, kind);
+                }
+            };
+            f.kept.clear();
             self.players.iter_mut().for_each(|p| p.drew_from_empty = false);
             f.ask = events.is_empty() && self.triggered.is_empty();
             self.frames.push(Frame::Priority(f));
@@ -419,7 +432,7 @@ impl Game {
         let announce = what.map(|w| (w, self.snapshot()));
         // The same player gets priority again. [CR 117.3c]
         *self.frames.last_mut().unwrap() =
-            Frame::Priority(Priority { holder: player, passes: 0, ask: false });
+            Frame::Priority(Priority { holder: player, passes: 0, ask: false, kept: vec![] });
         match options[i] {
             // [CR 116.2a, 305.1]
             Choice::PlayLand(obj) => {
@@ -515,7 +528,7 @@ impl Game {
     /// What a player with priority may do. [CR 117.1]
     fn actions(&self, p: PlayerId) -> Vec<Choice> {
         let mut out = vec![Choice::Pass];
-        // [CR 117.1a, 302.1, 307.1, 702.8a]
+        // [CR 117.1a, 302.1, 306.1, 307.1, 702.8a]
         let sorcery_time =
             self.turn.step.is_main() && self.turn.active == p && self.stack.is_empty();
         for &o in &self.player(p).hand {
@@ -536,8 +549,10 @@ impl Game {
         out
     }
 
-    // [CR 704.3, 704.5a, 704.5b, 704.5f, 704.5g]
-    fn state_based_actions(&self) -> Vec<Event> {
+    /// What has to happen now, or first a choice which of several legendary
+    /// permanents to keep, unless one is in `kept`.
+    // [CR 704.3, 704.5a, 704.5b, 704.5c, 704.5f, 704.5g, 704.5i]
+    fn state_based_actions(&self, kept: &[ObjId]) -> Result<Vec<Event>, (PlayerId, Vec<ObjId>)> {
         let mut out = vec![];
         for player in self.apnap() {
             let p = self.player(player);
@@ -545,29 +560,76 @@ impl Game {
                 out.push(Event::LoseGame { player, reason: LossReason::Life });
             } else if p.drew_from_empty {
                 out.push(Event::LoseGame { player, reason: LossReason::EmptyLibrary });
+            } else if self.counters_on(player.into(), &POISON) >= 10 {
+                // [CR 122.1f, 704.5c]
+                out.push(Event::LoseGame { player, reason: LossReason::Poison });
             }
         }
         for &obj in &self.battlefield {
             let c = self.chars(obj);
+            // [CR 704.5q, 122.3]
+            let counters = &self.obj(obj).counters;
+            if counters.len() > 1 {
+                let kinds = ["+1/+1", "-1/-1"].map(CounterKind::new);
+                let [plus, minus] = [0, 1].map(|i| counters.get(&kinds[i]).copied().unwrap_or(0));
+                let count = plus.min(minus);
+                if count > 0 {
+                    let from = Entity::Object(obj);
+                    out.extend(kinds.map(|kind| Event::RemoveCounters { from, kind, count }));
+                }
+            }
+            let to_graveyard = |cause| simple_move(obj, Zone::Graveyard, cause);
+            // [CR 122.1e, 306.9, 704.5i]
+            if c.is(CardType::Planeswalker) && c.loyalty == Some(0) {
+                out.push(to_graveyard(MoveCause::StateBased));
+                continue;
+            }
             if !c.is(CardType::Creature) {
                 continue;
             }
             let toughness = c.toughness.unwrap_or(0); // [CR 208.5]
             let damage = self.obj(obj).damage;
             if toughness <= 0 {
-                out.push(simple_move(obj, Zone::Graveyard, MoveCause::ZeroToughness));
+                out.push(to_graveyard(MoveCause::ZeroToughness));
             } else if damage >= toughness as u32 {
                 out.push(Event::Destroy { obj });
             }
         }
-        // [CR 704.5e]
+        // [CR 704.5j]
+        let mut legends: BTreeMap<(PlayerId, &str), Vec<ObjId>> = BTreeMap::new();
+        for &obj in &self.battlefield {
+            let c = self.chars(obj);
+            if c.supertypes.contains(Supertype::Legendary) {
+                let p = self.obj(obj).controller.expect("it is a permanent");
+                legends.entry((p, &c.name)).or_default().push(obj);
+            }
+        }
+        legends.retain(|_, v| v.len() > 1);
+        for p in self.apnap() {
+            for ((_, _), same) in legends.iter().filter(|(k, _)| k.0 == p) {
+                let Some(keep) = same.iter().find(|o| kept.contains(o)) else {
+                    return Err((p, same.clone()));
+                };
+                for &obj in same.iter().filter(|o| *o != keep) {
+                    let leaving = |e: &Event| match e {
+                        Event::Move(m) => m.obj == obj,
+                        Event::Destroy { obj: o } => *o == obj,
+                        _ => false,
+                    };
+                    if !out.iter().any(leaving) {
+                        out.push(simple_move(obj, Zone::Graveyard, MoveCause::StateBased));
+                    }
+                }
+            }
+        }
+        // [CR 111.7, 704.5d, 704.5e]
         let elsewhere = self.players.iter().flat_map(|p| [&p.library, &p.hand, &p.graveyard]);
         for &obj in elsewhere.chain([&self.exile]).flatten() {
-            if matches!(self.obj(obj).kind, ObjKind::Copy(_)) {
+            if matches!(self.obj(obj).kind, ObjKind::Copy(_) | ObjKind::Token(_)) {
                 out.push(Event::Cease { obj });
             }
         }
-        out
+        Ok(out)
     }
 
     // ---- Combat ----

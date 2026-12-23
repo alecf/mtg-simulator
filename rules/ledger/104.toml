@@ -30,7 +30,7 @@ tests = [
 hash = "a565eb24cdc4"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/card.rs::any",
   "crates/engine/src/event.rs",
   "crates/engine/src/event.rs::apply",
   "crates/engine/src/resolve.rs::carry_out",
@@ -87,13 +87,19 @@ tests = [
 
 ["104.3d"]
 hash = "fc72267a8324"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/state.rs::retain",
+]
+tests = [
+  "crates/cards/tests/rules/counters.rs::ten_poison_counters",
+]
 
 ["104.3e"]
 hash = "c472530dfc5c"
 status = "todo"
 code = [
-  "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/card.rs::any",
   "crates/engine/src/resolve.rs::carry_out",
   "crates/engine/src/state.rs::retain",
 ]

@@ -57,6 +57,7 @@ code = [
   "crates/engine/src/trigger.rs::all_causes",
 ]
 tests = [
+  "crates/cards/tests/rules/counters.rs::counters_being_put",
   "crates/cards/tests/rules/triggers.rs::another_creature_enters",
   "crates/cards/tests/rules/triggers.rs::drawing_cards",
   "crates/cards/tests/rules/triggers.rs::dying_together",
@@ -198,7 +199,7 @@ examples = [
 hash = "add6ba67a96c"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/card.rs::any",
   "crates/engine/src/decision.rs",
   "crates/engine/src/resolve.rs::carry_out",
 ]
@@ -216,7 +217,11 @@ code = [
 ["603.6a"]
 hash = "f35af5f055e7"
 status = "todo"
+code = [
+  "crates/engine/src/trigger.rs::causes",
+]
 tests = [
+  "crates/cards/tests/rules/tokens.rs::tokens_entering",
   "crates/cards/tests/rules/triggers.rs::another_creature_enters",
   "crates/cards/tests/rules/triggers.rs::enters_the_battlefield",
 ]
@@ -235,6 +240,7 @@ code = [
   "crates/engine/src/eval.rs::refs",
 ]
 tests = [
+  "crates/cards/tests/rules/tokens.rs::a_token_dies",
   "crates/cards/tests/rules/triggers.rs::dying_together",
   "crates/cards/tests/rules/triggers.rs::exiled_until_it_leaves",
   "crates/cards/tests/rules/triggers.rs::leaving_before_the_first_ability_resolves",
@@ -252,7 +258,7 @@ status = "todo"
 hash = "ea0f49d419d3"
 status = "todo"
 code = [
-  "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/card.rs::any",
   "crates/engine/src/state.rs::new",
 ]
 tests = [
@@ -277,7 +283,7 @@ examples = [
 hash = "10e78f9853a4"
 status = "todo"
 code = [
-  "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/card.rs::any",
   "crates/engine/src/decision.rs",
   "crates/engine/src/frame.rs::step_triggers",
   "crates/engine/src/state.rs::new",
@@ -359,6 +365,7 @@ code = [
   "crates/engine/src/trigger.rs::looks_back",
 ]
 tests = [
+  "crates/cards/tests/rules/counters.rs::counters_of_something_that_died",
   "crates/cards/tests/rules/triggers.rs::dying_together",
   "crates/cards/tests/rules/triggers.rs::one_or_more",
 ]
@@ -401,10 +408,11 @@ examples = [
 hash = "058d3963c2c0"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/card.rs::any",
   "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [
+  "crates/cards/tests/rules/counters.rs::the_nth_counter",
   "crates/cards/tests/rules/triggers.rs::a_reflexive_trigger",
 ]
 examples = [

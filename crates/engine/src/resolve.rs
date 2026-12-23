@@ -3,13 +3,15 @@
 
 use crate::{
     announce::What,
-    card::{Body, Change, Effect, Effects, Slot, Under},
+    card::{Body, Change, Effect, Effects, Slot, Under, Value},
     decision::{Choice, Kind, Reason},
     eval::Scope,
     event::{Event, Move, MoveCause, simple_move},
     frame::Frame,
     state::*,
-    types::{Entity, ManaType, ObjId, PlayerId, Supertype},
+    token::Token,
+    types::{CounterKind, Entity, ManaType, ObjId, PlayerId, Supertype},
+    view::Chars,
 };
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
@@ -105,7 +107,7 @@ impl Game {
         if targeted && !legal {
             return self.leave_stack(obj);
         }
-        // [CR 608.3, 608.3a]
+        // [CR 306.2, 608.3, 608.3a]
         if self.chars(obj).types.is_permanent() {
             let controller = self.obj(obj).controller;
             let m = Move::new(obj, Zone::Battlefield, MoveCause::Resolve);
@@ -142,7 +144,9 @@ impl Game {
             Doing::Store(slot) => {
                 if let Some(slot) = slot {
                     let new = self.committed.iter().filter_map(|e| match e {
-                        Event::Move(m) => m.became.map(Entity::Object),
+                        Event::Move(Move { became, .. }) | Event::CreateToken { became, .. } => {
+                            became.map(Entity::Object)
+                        }
                         _ => None,
                     });
                     f.scope.slots.insert(slot, new.collect::<Vec<_>>());
@@ -312,6 +316,10 @@ impl Game {
                     left.remove(0);
                 }
                 f.doing = Doing::Nothing;
+                if let Effect::Sacrifice { slot: Some(slot), .. } = effect {
+                    let v = chosen.iter().map(|o| Entity::Object(*o)).collect();
+                    f.scope.slots.insert(slot.clone(), v);
+                }
                 let cause = match sacrificed {
                     Some(_) => MoveCause::Sacrifice,
                     None => MoveCause::Discard,
@@ -375,6 +383,116 @@ impl Game {
                 let event = |obj| if tap { Event::Tap { obj } } else { Event::Untap { obj } };
                 let events = v.map(event).collect();
                 self.go_on(f, events);
+            }
+            // [CR 122.1, 122.6]
+            Effect::PutCounters { kind, count, on } => {
+                let mut events = vec![];
+                for on in self.refs(on, s).into_iter().filter(|e| self.can_have_counters(*e)) {
+                    let count = self.value(count, s, Some(on)).max(0) as u32;
+                    events.extend(put_counters(on, kind, count, you));
+                }
+                self.go_on(f, events);
+            }
+            Effect::RemoveCounters { kind, count, from } => {
+                let mut events = vec![];
+                for from in self.refs(from, s) {
+                    if self.can_have_counters(from) {
+                        events.extend(
+                            self.taken(from, kind, count, s)
+                                .map(|(kind, count)| Event::RemoveCounters { from, kind, count }),
+                        );
+                    }
+                }
+                self.go_on(f, events);
+            }
+            // Both or neither. [CR 122.5]
+            Effect::MoveCounters { kind, count, from, onto } => {
+                let here = |r| {
+                    let first = self.refs(r, s).into_iter().next();
+                    first.filter(|e| self.can_have_counters(*e))
+                };
+                let mut events = vec![];
+                if let (Some(from), Some(onto)) = (here(from), here(onto))
+                    && from != onto
+                {
+                    for (kind, count) in self.taken(from, kind, count, s) {
+                        events.extend(put_counters(onto, &kind, count, you));
+                        events.push(Event::RemoveCounters { from, kind, count });
+                    }
+                }
+                self.go_on(f, events);
+            }
+            // [CR 122.8, 122.9]
+            Effect::SameCounters { kind, of, on } => {
+                let mut events = vec![];
+                for on in self.refs(on, s).into_iter().filter(|e| self.can_have_counters(*e)) {
+                    for of in self.refs(of, s) {
+                        for (kind, count) in self.taken(of, kind, &None, s) {
+                            events.extend(put_counters(on, &kind, count, you));
+                        }
+                    }
+                }
+                self.go_on(f, events);
+            }
+            // [CR 111.1, 111.2, 111.3]
+            Effect::Create { who, count, token, tapped, slot } => {
+                let named;
+                let def = match token {
+                    Token::New(def) => &**def,
+                    Token::Named(t) => {
+                        named = t.def();
+                        &named
+                    }
+                };
+                let token = Arc::new(def.chars(|v| self.value(v, s, None)));
+                let mut events = vec![];
+                for by in self.in_turn_order(self.ref_players(who, s)) {
+                    let n = self.value(count, s, Some(by.into())).max(0) as usize;
+                    let one = Event::CreateToken {
+                        token: token.clone(),
+                        by,
+                        tapped: *tapped,
+                        became: None,
+                    };
+                    events.extend(std::iter::repeat_n(one, n));
+                }
+                if events.is_empty() {
+                    if let Some(slot) = slot {
+                        f.scope.slots.insert(slot.clone(), vec![]);
+                    }
+                } else {
+                    f.doing = Doing::Store(slot.clone());
+                }
+                self.go_on(f, events);
+            }
+            // [CR 114.2]
+            Effect::Emblem { who, abilities } => {
+                let emblem = Arc::new(Chars::emblem(abilities.clone()));
+                let who = self.ref_players(who, s).into_iter();
+                let event = |player| Event::CreateEmblem { emblem: emblem.clone(), player };
+                let events = who.map(event).collect();
+                self.go_on(f, events);
+            }
+            Effect::Remember { slot, value } => {
+                let n = self.value(value, s, None);
+                f.scope.numbers.insert(slot.clone(), n);
+                self.frames.push(Frame::Run(f));
+            }
+            // [CR 107.1b, 107.1c]
+            Effect::ChooseNumber { who, min, max, slot } => {
+                let max = self.count(max, s) as u32;
+                let min = (*min).min(max);
+                let who = self.ref_players(who, s).first().copied();
+                let n = match (self.take_number(), who) {
+                    (Some(n), _) => n,
+                    (None, Some(p)) => {
+                        self.frames.push(again(f, Doing::Nothing));
+                        return self.ask(p, Reason::Amount, Kind::Number { min, max });
+                    }
+                    (None, None) => 0,
+                };
+                f.scope.numbers.insert(slot.clone(), n as i32);
+                self.frames.push(Frame::Run(f));
             }
             // [CR 707.10, 707.10b, 707.10c]
             Effect::Copy { what, new_targets } => {
@@ -584,6 +702,26 @@ impl Game {
         }
     }
 
+    /// Players do, and objects as long as they are where they were.
+    fn can_have_counters(&self, e: Entity) -> bool {
+        e.object().is_none_or(|o| self.present(o).is_some_and(|o| o.zone == Zone::Battlefield))
+    }
+
+    /// The counters an instruction talks about, of one player or object.
+    fn taken(
+        &self,
+        from: Entity,
+        kind: &Option<CounterKind>,
+        count: &Option<Value>,
+        s: &Scope,
+    ) -> impl Iterator<Item = (CounterKind, u32)> + use<> {
+        let limit = count.as_ref().map_or(u32::MAX, |v| self.count(v, s) as u32);
+        let all = self.counters(from).iter();
+        let these = all.filter(|(k, _)| kind.as_ref().is_none_or(|kind| kind == *k));
+        let these = these.map(|(k, n)| (k.clone(), limit.min(*n))).filter(|x| x.1 > 0);
+        these.collect::<Vec<_>>().into_iter()
+    }
+
     // [CR 106.3, 107.4h]
     pub(crate) fn mana_from(&self, kind: ManaType, source: ObjId) -> Mana {
         let snow = self.chars(source).supertypes.contains(Supertype::Snow);
@@ -601,6 +739,15 @@ impl Game {
     fn in_turn_order(&self, players: Vec<PlayerId>) -> Vec<PlayerId> {
         self.apnap().filter(|p| players.contains(p)).collect()
     }
+}
+
+pub(crate) fn put_counters(
+    on: Entity,
+    kind: &CounterKind,
+    count: u32,
+    by: PlayerId,
+) -> Option<Event> {
+    (count > 0).then(|| Event::PutCounters { on, kind: kind.clone(), count, by, had: 0 })
 }
 
 /// Changing the targets of one spell or ability, a "target" at a time.

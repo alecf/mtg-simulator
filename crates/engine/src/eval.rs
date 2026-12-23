@@ -2,11 +2,12 @@
 //! and filters. Nothing here changes anything.
 
 use crate::{
-    card::{Condition, Filter, Ref, Value},
+    card::{Condition, Filter, Ref, Slot, Value},
     state::*,
-    types::{CardType, Entity, ObjId, PlayerId},
+    types::{CardType, CounterKind, Counters, Entity, ObjId, PlayerId},
 };
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
 
 /// What the words of a spell or ability refer to.
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
@@ -17,6 +18,8 @@ pub struct Scope {
     pub x: i32,
     pub cause: Cause,
     pub slots: Slots,
+    /// Numbers remembered while resolving.
+    pub numbers: BTreeMap<Slot, i32>,
     pub targets: Vec<Vec<Entity>>,
     pub divided: Vec<Vec<u32>>,
 }
@@ -29,6 +32,7 @@ impl Scope {
             x: 0,
             cause: Cause::default(),
             slots: Slots::new(),
+            numbers: BTreeMap::new(),
             targets: vec![],
             divided: vec![],
         }
@@ -81,6 +85,15 @@ impl Game {
             Ref::Controller(r) => players(self.refs(r, s), &|o| o.controller),
             Ref::Owner(r) => players(self.refs(r, s), &|o| Some(o.owner)),
             Ref::All(f) => self.find(f, s),
+            Ref::Each(v) => {
+                let mut out = vec![];
+                for e in v.iter().flat_map(|r| self.refs(r, s)) {
+                    if !out.contains(&e) {
+                        out.push(e);
+                    }
+                }
+                out
+            }
             Ref::Triggering => s.cause.objects.iter().map(|o| Entity::Object(*o)).collect(),
             Ref::TriggeringNow => {
                 let now = |o: &ObjId| match &self.obj(*o).departed {
@@ -124,6 +137,11 @@ impl Game {
             Value::ColorCount(r) => objects(r, &|o| self.chars(o).colors.len() as i32),
             Value::Life(r) => players(r, &|p| p.life),
             Value::HandSize(r) => players(r, &|p| p.hand.len() as i32),
+            Value::Counters(kind, r) => {
+                let all = self.refs(r, s).into_iter();
+                all.map(|e| self.counters_on(e, kind) as i32).sum()
+            }
+            Value::Stored(name) => s.numbers.get(name).copied().unwrap_or(0),
             Value::TimesPaid(name) => self.paid_costs(s, |a| a.paid.get(name).copied()),
             Value::ManaSpent(kind) => self
                 .paid_costs(s, |a| Some(a.spent.iter().filter(|m| m.kind == *kind).count() as u32)),
@@ -140,6 +158,17 @@ impl Game {
     /// A number of things, which can't be negative. [CR 107.1b]
     pub(crate) fn count(&self, v: &Value, s: &Scope) -> usize {
         self.value(v, s, None).max(0) as usize
+    }
+
+    /// Counters on a player or object; with last-known information if it has left.
+    pub fn counters(&self, on: Entity) -> &Counters {
+        match on {
+            Entity::Player(p) => &self.player(p).counters,
+            Entity::Object(o) => &self.obj(o).counters,
+        }
+    }
+    pub(crate) fn counters_on(&self, on: Entity, kind: &CounterKind) -> u32 {
+        self.counters(on).get(kind).copied().unwrap_or(0)
     }
 
     /// X counts only on the stack. [CR 202.3e, 107.3g]
@@ -272,6 +301,9 @@ impl Game {
             Filter::Blocking => self.turn.attackers.iter().any(|a| a.blockers.contains(&id)),
             Filter::Power(cmp, v) => c.power.is_some_and(|p| cmp.holds(p, self.value(v, s, None))),
             Filter::ManaValue(cmp, v) => cmp.holds(self.mana_value(id), self.value(v, s, None)),
+            Filter::HasCounter(None) => !o.counters.is_empty(),
+            Filter::HasCounter(Some(kind)) => o.counters.contains_key(kind),
+            Filter::Token => matches!(o.kind, ObjKind::Token(_)),
             Filter::TargetCount(cmp, n) => {
                 o.zone == Zone::Stack && cmp.holds(targets_of(o).count() as i32, *n)
             }

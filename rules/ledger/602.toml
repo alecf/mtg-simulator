@@ -4,7 +4,7 @@
 hash = "53658e3c62fe"
 status = "todo"
 code = [
-  "crates/engine/src/card.rs::value_one",
+  "crates/engine/src/card.rs::one",
 ]
 tests = [
   "crates/cards/tests/rules/abilities.rs::activating_an_ability",
@@ -70,6 +70,7 @@ tests = [
   "crates/cards/tests/rules/abilities.rs::activating_an_ability",
   "crates/cards/tests/rules/abilities.rs::an_ability_with_x",
   "crates/cards/tests/rules/abilities.rs::paying_life",
+  "crates/cards/tests/rules/counters.rs::removing_a_counter_as_a_cost",
   "crates/cards/tests/rules/triggers.rs::becoming_a_target",
 ]
 
@@ -100,7 +101,7 @@ code = [
 hash = "ee89d3417330"
 status = "todo"
 code = [
-  "crates/engine/src/announce.rs::can_pay_one",
+  "crates/engine/src/announce.rs::may_tap_or_untap",
 ]
 tests = [
   "crates/cards/tests/rules/abilities.rs::summoning_sickness",
@@ -111,7 +112,7 @@ tests = [
 hash = "ea52f84b61db"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs::value_one",
+  "crates/engine/src/card.rs::one",
   "crates/engine/src/event.rs",
   "crates/engine/src/state.rs::new",
 ]
@@ -127,10 +128,11 @@ status = "todo"
 hash = "2430794f48a1"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs::value_one",
+  "crates/engine/src/card.rs::one",
 ]
 tests = [
   "crates/cards/tests/rules/abilities.rs::only_as_a_sorcery",
+  "crates/cards/tests/rules/tokens.rs::mutagen",
 ]
 
 ["602.5e"]

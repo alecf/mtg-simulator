@@ -2,11 +2,23 @@
 
 ["306.1"]
 hash = "097e3701df58"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::actions",
+]
+tests = [
+  "crates/cards/tests/rules/planeswalkers.rs::starting_loyalty",
+]
 
 ["306.2"]
 hash = "57e4b442e880"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/resolve.rs::begin_resolving",
+]
+tests = [
+  "crates/cards/tests/rules/planeswalkers.rs::starting_loyalty",
+]
 
 ["306.3"]
 hash = "85f1f13a736f"
@@ -14,27 +26,59 @@ status = "todo"
 
 ["306.4"]
 hash = "6ced2b7777d3"
-status = "todo"
+status = "definitional"
+note = "History; the \"legend rule\" that applies instead is 704.5j."
+tests = [
+  "crates/cards/tests/rules/planeswalkers.rs::two_legendary_permanents_with_one_name",
+]
 
 ["306.5"]
 hash = "bb2b208243d9"
 status = "todo"
+code = [
+  "crates/engine/src/view.rs",
+]
 
 ["306.5a"]
 hash = "7db4d35ea680"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs",
+]
+tests = [
+  "crates/cards/tests/rules/planeswalkers.rs::starting_loyalty",
+]
 
 ["306.5b"]
 hash = "3e4371cc70ac"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::move_object",
+  "crates/engine/src/game.rs::build",
+]
+tests = [
+  "crates/cards/tests/rules/planeswalkers.rs::starting_loyalty",
+]
 
 ["306.5c"]
 hash = "71c537280158"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/view.rs::with_counters",
+]
+tests = [
+  "crates/cards/tests/rules/planeswalkers.rs::starting_loyalty",
+]
 
 ["306.5d"]
 hash = "740fd894a09d"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs",
+]
+tests = [
+  "crates/cards/tests/rules/planeswalkers.rs::one_loyalty_ability_each_turn",
+]
 
 ["306.6"]
 hash = "d11a560fc6b6"
@@ -42,12 +86,25 @@ status = "todo"
 
 ["306.7"]
 hash = "2c483566dada"
-status = "todo"
+status = "definitional"
+note = "History: there is no redirection to planeswalkers any more."
 
 ["306.8"]
 hash = "71c386709f5a"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::lower",
+]
+tests = [
+  "crates/cards/tests/rules/planeswalkers.rs::damage_to_a_planeswalker",
+]
 
 ["306.9"]
 hash = "09cdb3213fbc"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::state_based_actions",
+]
+tests = [
+  "crates/cards/tests/rules/planeswalkers.rs::the_last_loyalty",
+]

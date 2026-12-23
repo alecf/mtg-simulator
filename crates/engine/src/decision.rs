@@ -46,6 +46,10 @@ pub enum Reason {
     WhichEvent,
     /// Which of a player's triggered abilities goes on the stack next. [CR 603.3b]
     TriggerOrder,
+    /// Which of several legendary permanents to keep. [CR 704.5j]
+    LegendRule,
+    /// A number, such as "any number of" counters. [CR 107.1c]
+    Amount,
     /// Which part of a cost to pay next. [CR 601.2h]
     PaymentOrder,
     /// Whether to undo a mana ability as well when something turned out to be
@@ -98,6 +102,11 @@ pub enum Choice {
     PayLife,
     /// A part of a cost: 0 is the mana, and n the nth other cost.
     PayPart(usize),
+    /// Counters of the `kind`th kind (alphabetically, from 0) of those on it.
+    Counter {
+        on: ObjId,
+        kind: usize,
+    },
     /// Undo a mana ability of this object, or keep what it did.
     Undo(ObjId),
     Keep(ObjId),

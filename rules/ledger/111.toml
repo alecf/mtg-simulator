@@ -2,22 +2,57 @@
 
 ["111.1"]
 hash = "8d69b5e5a435"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/event.rs",
+  "crates/engine/src/observe.rs",
+  "crates/engine/src/resolve.rs::carry_out",
+  "crates/engine/src/state.rs::new",
+  "crates/engine/src/trigger.rs::causes",
+]
+tests = [
+  "crates/cards/tests/rules/tokens.rs::a_token_each_turn",
+  "crates/cards/tests/rules/tokens.rs::creating_tokens",
+]
 
 ["111.2"]
 hash = "1e8d6b6914a5"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::apply",
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/tokens.rs::an_opponent_creates_tokens",
+  "crates/cards/tests/rules/tokens.rs::creating_tokens",
+]
 
 ["111.3"]
 hash = "8f50a57e4f10"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/resolve.rs::carry_out",
+  "crates/engine/src/token.rs",
+]
+tests = [
+  "crates/cards/tests/rules/tokens.rs::creating_tokens",
+  "crates/cards/tests/rules/tokens.rs::tokens_of_variable_size",
+]
 examples = [
   { hash = "91cf658da4ff", tests = [] },
 ]
 
 ["111.4"]
 hash = "f1c7495fb2a4"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/token.rs",
+]
+tests = [
+  "crates/cards/tests/rules/tokens.rs::a_token_each_turn",
+  "crates/cards/tests/rules/tokens.rs::creating_tokens",
+]
 examples = [
   { hash = "0cc09b5515bc", tests = [] },
   { hash = "71d94a1d6cbf", tests = [] },
@@ -27,18 +62,39 @@ examples = [
 ["111.5"]
 hash = "2f1d30110938"
 status = "todo"
+code = [
+  "crates/engine/src/event.rs::apply",
+]
 
 ["111.6"]
 hash = "fd895934efcc"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/state.rs::new",
+]
+tests = [
+  "crates/cards/tests/rules/tokens.rs::tokens_entering",
+]
 
 ["111.7"]
 hash = "8e33434f8ef8"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::state_based_actions",
+]
+tests = [
+  "crates/cards/tests/rules/tokens.rs::a_token_dies",
+]
 
 ["111.8"]
 hash = "e01a1c8d7a82"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::move_object",
+]
+tests = [
+  "crates/cards/tests/rules/tokens.rs::a_token_does_not_come_back",
+]
 
 ["111.9"]
 hash = "a5696b9dabcd"
@@ -47,22 +103,53 @@ status = "todo"
 ["111.10"]
 hash = "ae7feec8f8a6"
 status = "todo"
+code = [
+  "crates/engine/src/token.rs",
+]
 
 ["111.10a"]
 hash = "1788f9cbc7c3"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/token.rs",
+  "crates/engine/src/token.rs::def",
+]
+tests = [
+  "crates/cards/tests/rules/tokens.rs::treasure_food_and_gold",
+]
 
 ["111.10b"]
 hash = "d6dc532cdfcf"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/token.rs",
+  "crates/engine/src/token.rs::def",
+]
+tests = [
+  "crates/cards/tests/rules/tokens.rs::treasure_food_and_gold",
+]
 
 ["111.10c"]
 hash = "4452fb78083d"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/token.rs",
+  "crates/engine/src/token.rs::def",
+]
+tests = [
+  "crates/cards/tests/rules/tokens.rs::treasure_food_and_gold",
+]
 
 ["111.10d"]
 hash = "5568cc719c7b"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/token.rs",
+  "crates/engine/src/token.rs::def",
+]
+tests = [
+  "crates/cards/tests/rules/tokens.rs::an_opponent_creates_tokens",
+]
 
 ["111.10e"]
 hash = "2f95efd35cba"
@@ -70,11 +157,25 @@ status = "todo"
 
 ["111.10f"]
 hash = "4e3b8f05782c"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/token.rs",
+  "crates/engine/src/token.rs::def",
+]
+tests = [
+  "crates/cards/tests/rules/tokens.rs::clue_and_blood",
+]
 
 ["111.10g"]
 hash = "9f32e88c21bf"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/token.rs",
+  "crates/engine/src/token.rs::def",
+]
+tests = [
+  "crates/cards/tests/rules/tokens.rs::clue_and_blood",
+]
 
 ["111.10h"]
 hash = "0365c016709e"
@@ -126,7 +227,14 @@ status = "todo"
 
 ["111.10v"]
 hash = "0e3d00671ded"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/token.rs",
+  "crates/engine/src/token.rs::def",
+]
+tests = [
+  "crates/cards/tests/rules/tokens.rs::mutagen",
+]
 
 ["111.10w"]
 hash = "ffa49c4882b9"
@@ -134,7 +242,14 @@ status = "todo"
 
 ["111.10x"]
 hash = "fb472003d480"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/token.rs",
+  "crates/engine/src/token.rs::def",
+]
+tests = [
+  "crates/cards/tests/rules/tokens.rs::heartwood_tokens_enter_tapped",
+]
 
 ["111.11"]
 hash = "1ef1391efbf1"
@@ -153,3 +268,6 @@ examples = [
 ["111.13"]
 hash = "e9b594bd4885"
 status = "todo"
+code = [
+  "crates/engine/src/event.rs::move_object",
+]

@@ -14,6 +14,7 @@ status = "todo"
 code = [
   "crates/engine/src/eval.rs::count",
   "crates/engine/src/eval.rs::value",
+  "crates/engine/src/resolve.rs::carry_out",
 ]
 examples = [
   { hash = "c9989180805a", tests = [] },
@@ -23,7 +24,15 @@ examples = [
 
 ["107.1c"]
 hash = "17adc4069255"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/decision.rs",
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/counters.rs::moving_any_number",
+]
 
 ["107.2"]
 hash = "313cb63a3846"
@@ -41,14 +50,17 @@ hash = "4a260fd5fb00"
 status = "implemented"
 code = [
   "crates/engine/src/announce.rs::step_announce",
+  "crates/engine/src/announce.rs::uses_x",
   "crates/engine/src/card.rs::you",
   "crates/engine/src/decision.rs",
 ]
 tests = [
   "crates/cards/tests/rules/abilities.rs::an_ability_with_x",
+  "crates/cards/tests/rules/planeswalkers.rs::negative_costs",
   "crates/cards/tests/rules/spells.rs::choosing_x",
   "crates/cards/tests/rules/spells.rs::counter_unless_they_pay_x",
   "crates/cards/tests/rules/spells.rs::dividing_x",
+  "crates/cards/tests/rules/tokens.rs::tokens_of_variable_size",
 ]
 
 ["107.3b"]
@@ -127,7 +139,7 @@ hash = "db0403aee6bc"
 status = "todo"
 code = [
   "crates/engine/src/announce.rs",
-  "crates/engine/src/types.rs::from_str",
+  "crates/engine/src/types.rs::power_toughness",
 ]
 
 ["107.4a"]
@@ -229,11 +241,27 @@ tests = [
 
 ["107.6"]
 hash = "dd14a402e620"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::can_pay_one",
+  "crates/engine/src/announce.rs::step_pay",
+  "crates/engine/src/card.rs::battlefield",
+]
+tests = [
+  "crates/cards/tests/rules/counters.rs::the_untap_symbol",
+]
 
 ["107.7"]
 hash = "6222055c40b2"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::step_pay",
+  "crates/engine/src/card.rs::battlefield",
+]
+tests = [
+  "crates/cards/tests/rules/planeswalkers.rs::a_cost_of_zero",
+  "crates/cards/tests/rules/planeswalkers.rs::one_loyalty_ability_each_turn",
+]
 
 ["107.8"]
 hash = "16f66428c820"
@@ -269,7 +297,14 @@ status = "todo"
 
 ["107.14"]
 hash = "41b4815b2603"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::step_pay",
+  "crates/engine/src/card.rs::battlefield",
+]
+tests = [
+  "crates/cards/tests/rules/counters.rs::energy",
+]
 
 ["107.15"]
 hash = "4c65fc47d932"

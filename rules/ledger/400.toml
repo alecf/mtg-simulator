@@ -56,11 +56,12 @@ status = "implemented"
 code = [
   "crates/engine/src/event.rs",
   "crates/engine/src/event.rs::move_object",
-  "crates/engine/src/state.rs::new",
+  "crates/engine/src/state.rs::works_in",
 ]
 tests = [
   "crates/cards/tests/rules/abilities.rs::the_card_is_no_longer_there",
   "crates/cards/tests/rules/casting.rs::a_new_object_in_every_zone",
+  "crates/cards/tests/rules/counters.rs::counters_are_lost_with_a_change_of_zones",
   "crates/cards/tests/rules/spells.rs::a_returned_creature_is_not_the_target",
   "crates/cards/tests/rules/spells.rs::the_only_target_is_gone",
   "crates/cards/tests/rules/triggers.rs::a_delayed_trigger_finds_only_its_object",

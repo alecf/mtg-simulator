@@ -137,6 +137,9 @@ status = "todo"
 ["205.4d"]
 hash = "e174ed5485fa"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/planeswalkers.rs::two_legendary_permanents_with_one_name",
+]
 
 ["205.4e"]
 hash = "b814325c0e36"

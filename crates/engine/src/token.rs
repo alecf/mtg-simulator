@@ -1,0 +1,161 @@
+//! Tokens and emblems: objects no card stands for (CR 111, 114).
+
+use crate::{
+    card::{Ability, Activated, Body, Cost, Effect, Pick, Value},
+    types::{CardType, CardTypes, Color, ColorSet, CounterKind, ManaType, Subtype, Supertypes},
+    view::Chars,
+};
+use serde::{Deserialize, Serialize};
+use std::sync::Arc;
+
+/// What token an effect creates.
+#[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+pub enum Token {
+    /// "Create a Treasure token." [CR 111.10]
+    Named(Predefined),
+    /// The effect describes it. [CR 111.3]
+    New(Arc<TokenDef>),
+}
+
+/// The "text" of a token. What it leaves out, the token doesn't have. [CR 111.3]
+#[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TokenDef {
+    /// Absent: its subtypes and the word "Token". [CR 111.4]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name: Option<Arc<str>>,
+    #[serde(default, skip_serializing_if = "ColorSet::is_empty")]
+    pub colors: ColorSet,
+    #[serde(default, skip_serializing_if = "Supertypes::is_empty")]
+    pub supertypes: Supertypes,
+    pub types: CardTypes,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub subtypes: Vec<Subtype>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub abilities: Vec<Ability>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub power: Option<Value>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub toughness: Option<Value>,
+}
+
+/// Tokens the rules define. Those whose abilities can't be expressed yet are
+/// missing. [CR 111.10]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+pub enum Predefined {
+    /// [CR 111.10a]
+    Treasure,
+    /// [CR 111.10b]
+    Food,
+    /// [CR 111.10c]
+    Gold,
+    /// [CR 111.10d]
+    Walker,
+    /// [CR 111.10f]
+    Clue,
+    /// [CR 111.10g]
+    Blood,
+    /// [CR 111.10v]
+    Mutagen,
+    /// [CR 111.10x]
+    Heartwood,
+}
+
+impl TokenDef {
+    /// The characteristics, with the numbers worked out by `value`.
+    pub fn chars(&self, value: impl Fn(&Value) -> i32) -> Chars {
+        let name = self.name.clone().unwrap_or_else(|| {
+            let words = self.subtypes.iter().map(|s| s.name()).chain(["Token"]);
+            words.collect::<Vec<_>>().join(" ").into()
+        });
+        Chars {
+            name,
+            colors: self.colors,
+            supertypes: self.supertypes,
+            types: self.types,
+            subtypes: self.subtypes.clone(),
+            abilities: self.abilities.clone(),
+            power: self.power.as_ref().map(&value),
+            toughness: self.toughness.as_ref().map(&value),
+            ..Chars::none()
+        }
+    }
+}
+
+impl Predefined {
+    /// [CR 111.10a, 111.10b, 111.10c, 111.10d, 111.10f, 111.10g, 111.10v, 111.10x]
+    pub fn def(self) -> TokenDef {
+        let artifact = |subtype: &str, ability| TokenDef {
+            name: None,
+            colors: ColorSet::EMPTY,
+            supertypes: Supertypes::EMPTY,
+            types: CardTypes::of(&[CardType::Artifact]),
+            subtypes: vec![subtype.parse().expect("the CR lists it")],
+            abilities: vec![ability],
+            power: None,
+            toughness: None,
+        };
+        let ability = |cost: Vec<Cost>, body: Body, sorcery_speed| {
+            Ability::Activated(Arc::new(Activated {
+                sorcery_speed,
+                ..Activated::new(cost, Arc::new(body))
+            }))
+        };
+        let does = |e: Effect| Body { effects: [e].into(), ..Body::default() };
+        let mana =
+            |n: u32| Cost::Mana(crate::types::ManaCost(vec![crate::types::ManaSymbol::Generic(n)]));
+        let this = || Cost::Sacrifice(Pick::this());
+        let any = [Color::White, Color::Blue, Color::Black, Color::Red, Color::Green];
+        let add = |of: &[Color]| Effect::AddManaOf {
+            choices: of.iter().map(|c| ManaType::from(*c)).collect(),
+            count: Value::N(1),
+        };
+        let draw = || Effect::Draw { who: crate::card::Ref::You, count: Value::N(1) };
+        match self {
+            Predefined::Treasure => {
+                artifact("Treasure", ability(vec![Cost::Tap, this()], does(add(&any)), false))
+            }
+            Predefined::Food => {
+                let gain = Effect::GainLife { who: crate::card::Ref::You, amount: Value::N(3) };
+                artifact("Food", ability(vec![mana(2), Cost::Tap, this()], does(gain), false))
+            }
+            Predefined::Gold => artifact("Gold", ability(vec![this()], does(add(&any)), false)),
+            Predefined::Walker => TokenDef {
+                name: Some("Walker".into()),
+                colors: ColorSet::of(&[Color::Black]),
+                types: CardTypes::of(&[CardType::Creature]),
+                subtypes: vec!["Zombie".parse().expect("the CR lists it")],
+                abilities: vec![],
+                power: Some(Value::N(2)),
+                toughness: Some(Value::N(2)),
+                supertypes: Supertypes::EMPTY,
+            },
+            Predefined::Clue => {
+                artifact("Clue", ability(vec![mana(2), this()], does(draw()), false))
+            }
+            Predefined::Blood => {
+                let discard = Cost::Discard(Pick::any());
+                let cost = vec![mana(1), Cost::Tap, discard, this()];
+                artifact("Blood", ability(cost, does(draw()), false))
+            }
+            Predefined::Mutagen => {
+                let put = Effect::PutCounters {
+                    kind: CounterKind::new("+1/+1"),
+                    count: Value::N(1),
+                    on: crate::card::Ref::Target(0),
+                };
+                let target =
+                    crate::card::Target::one(vec![crate::card::Filter::Type(CardType::Creature)]);
+                let body = Body { targets: vec![target], ..does(put) };
+                artifact("Mutagen", ability(vec![mana(1), Cost::Tap, this()], body, true))
+            }
+            Predefined::Heartwood => TokenDef {
+                colors: ColorSet::of(&[Color::Red, Color::Green]),
+                ..artifact(
+                    "Heartwood",
+                    ability(vec![Cost::Tap], does(add(&[Color::Red, Color::Green])), false),
+                )
+            },
+        }
+    }
+}

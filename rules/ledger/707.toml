@@ -124,7 +124,7 @@ status = "todo"
 hash = "3d7adec652fe"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/card.rs::any",
   "crates/engine/src/event.rs",
   "crates/engine/src/resolve.rs::carry_out",
   "crates/engine/src/state.rs::new",
@@ -186,6 +186,9 @@ examples = [
 ["707.10f"]
 hash = "053e577bcae5"
 status = "todo"
+code = [
+  "crates/engine/src/event.rs::move_object",
+]
 
 ["707.10g"]
 hash = "d6943896b971"

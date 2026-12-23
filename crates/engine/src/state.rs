@@ -7,7 +7,7 @@ use crate::{
     frame::Frame,
     repeat::Quiet,
     rng::Rng,
-    types::{CardId, Entity, ManaType, ObjId, PlayerId},
+    types::{CardId, Counters, Entity, ManaType, ObjId, PlayerId},
     view::Chars,
 };
 use serde::{Deserialize, Serialize};
@@ -79,6 +79,10 @@ pub enum ObjKind {
     Card(CardId),
     /// A copy of a spell, with the copied characteristics. [CR 707.10]
     Copy(Arc<Chars>),
+    /// A permanent like any other, but not a card. [CR 111.1, 111.6]
+    Token(Arc<Chars>),
+    /// Neither a card nor a permanent. [CR 114.1, 114.5]
+    Emblem(Arc<Chars>),
     /// An activated or triggered ability on the stack. [CR 113.1c]
     Ability(Arc<StackAbility>),
 }
@@ -224,6 +228,11 @@ pub struct Object {
     pub tapped: bool,
     /// [CR 120.6]
     pub damage: u32,
+    /// [CR 122.1]
+    pub counters: Counters,
+    /// Its characteristics if they differ from its own, worked out after each
+    /// batch of events.
+    pub(crate) current: Option<Arc<Chars>>,
     /// Who knows which card this is, apart from what its zone reveals.
     pub known_by: PlayerSet,
     /// Uses this turn of abilities that count them, by position. [CR 602.5b]
@@ -249,12 +258,22 @@ impl Object {
             controlled_since: now,
             tapped: false,
             damage: 0,
+            counters: Counters::new(),
+            current: None,
             known_by: PlayerSet::NONE,
             used: vec![],
             announced: None,
             linked: Slots::new(),
             departed: None,
         }
+    }
+}
+
+impl Object {
+    /// Whether abilities that work in `zone` do now. Those of emblems work in the
+    /// command zone. [CR 113.6, 114.4]
+    pub(crate) fn works_in(&self, zone: Zone) -> bool {
+        self.zone == zone || matches!(self.kind, ObjKind::Emblem(_))
     }
 }
 
@@ -312,6 +331,8 @@ pub enum LossReason {
     Life,
     /// [CR 104.3c]
     EmptyLibrary,
+    /// [CR 104.3d]
+    Poison,
     /// [CR 104.3a]
     Conceded,
 }
@@ -319,6 +340,8 @@ pub enum LossReason {
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
 pub struct Player {
     pub life: i32,
+    /// Poison, energy, and so on. [CR 122.1]
+    pub counters: Counters,
     /// Bottom card first, top card last.
     pub library: Vec<ObjId>,
     pub hand: Vec<ObjId>,
@@ -483,6 +506,7 @@ pub struct Game {
     /// Bottom first; the last resolves next.
     pub(crate) stack: Vec<ObjId>,
     pub(crate) exile: Vec<ObjId>,
+    pub(crate) command: Vec<ObjId>,
     pub(crate) turn: Turn,
     pub(crate) next_obj: u32,
     pub(crate) clock: u64,
@@ -517,6 +541,7 @@ impl Hash for Game {
             battlefield,
             stack,
             exile,
+            command,
             turn,
             next_obj,
             clock,
@@ -535,7 +560,7 @@ impl Hash for Game {
             log: _,
         } = self;
         cards.iter().for_each(|c| (c.digest, c.owner).hash(h));
-        (players, objects, battlefield, stack, exile, turn).hash(h);
+        (players, objects, battlefield, stack, exile, command, turn).hash(h);
         (next_obj, clock, rng, shufflers, frames, pending, answer, committed, paid, result).hash(h);
         (triggered, delayed, quiet).hash(h);
     }
@@ -589,6 +614,9 @@ impl Game {
     pub fn exile(&self) -> &[ObjId] {
         &self.exile
     }
+    pub fn command(&self) -> &[ObjId] {
+        &self.command
+    }
     pub fn result(&self) -> Option<&GameResult> {
         self.result.as_ref()
     }
@@ -613,17 +641,22 @@ impl Game {
         let o = self.obj(id);
         match &o.departed {
             Some(d) => &d.chars,
-            None => self.base_chars(o),
+            None => o.current.as_ref().unwrap_or_else(|| self.base_chars(o)),
         }
     }
     pub(crate) fn chars_arc(&self, id: ObjId) -> Arc<Chars> {
         let o = self.obj(id);
-        o.departed.as_ref().map_or_else(|| self.base_chars(o).clone(), |d| d.chars.clone())
+        let now = || o.current.as_ref().unwrap_or_else(|| self.base_chars(o)).clone();
+        o.departed.as_ref().map_or_else(now, |d| d.chars.clone())
+    }
+    /// What `Object::current` should be.
+    pub(crate) fn derive(&self, o: &Object) -> Option<Arc<Chars>> {
+        self.base_chars(o).with_counters(&o.counters, o.zone).map(Arc::new)
     }
     fn base_chars<'a>(&'a self, o: &'a Object) -> &'a Arc<Chars> {
         match &o.kind {
             ObjKind::Card(c) => &self.cards[c.index()].printed,
-            ObjKind::Copy(c) => c,
+            ObjKind::Copy(c) | ObjKind::Token(c) | ObjKind::Emblem(c) => c,
             ObjKind::Ability(a) => &a.chars,
         }
     }
@@ -682,7 +715,7 @@ impl Game {
             Zone::Battlefield => &self.battlefield,
             Zone::Stack => &self.stack,
             Zone::Exile => &self.exile,
-            Zone::Command => &[],
+            Zone::Command => &self.command,
         }
     }
     pub(crate) fn zone_mut(&mut self, zone: Zone, owner: PlayerId) -> &mut Vec<ObjId> {
@@ -694,7 +727,7 @@ impl Game {
             Zone::Battlefield => &mut self.battlefield,
             Zone::Stack => &mut self.stack,
             Zone::Exile => &mut self.exile,
-            Zone::Command => unreachable!("nothing uses the command zone yet"),
+            Zone::Command => &mut self.command,
         }
     }
 
@@ -708,7 +741,10 @@ impl Game {
                     return Err(format!("card {c:?} is in two places"));
                 }
                 ObjKind::Card(_) => {}
-                ObjKind::Copy(_) => extra += 1,
+                ObjKind::Copy(_) if o.zone == Zone::Battlefield => {
+                    return Err(format!("{:?} should have become a token", o.id));
+                }
+                ObjKind::Copy(_) | ObjKind::Token(_) | ObjKind::Emblem(_) => extra += 1,
                 ObjKind::Ability(_) if o.zone != Zone::Stack => {
                     return Err(format!("{:?} outlived its time on the stack", o.id));
                 }
@@ -717,12 +753,19 @@ impl Game {
             if o.zone == Zone::Stack && o.announced.is_none() {
                 return Err(format!("{:?} in {:?} has the wrong kind of data", o.id, o.zone));
             }
-            let controlled = matches!(o.zone, Zone::Battlefield | Zone::Stack);
+            let controlled = matches!(o.zone, Zone::Battlefield | Zone::Stack)
+                || matches!(o.kind, ObjKind::Emblem(_));
             if controlled != o.controller.is_some() {
                 return Err(format!(
                     "{:?} in {:?} has controller {:?}",
                     o.id, o.zone, o.controller
                 ));
+            }
+            if o.current != self.derive(o) {
+                return Err(format!("the characteristics of {:?} are out of date", o.id));
+            }
+            if o.counters.values().any(|n| *n == 0) {
+                return Err(format!("{:?} has zero counters of some kind", o.id));
             }
             if o.zone != Zone::Battlefield && (o.tapped || o.damage > 0) {
                 return Err(format!("{:?} has status outside the battlefield", o.id));
@@ -733,7 +776,7 @@ impl Game {
         }
         // Every object is in the list of its zone, once, and nothing else is.
         let mut listed = vec![];
-        for z in [Zone::Battlefield, Zone::Stack, Zone::Exile] {
+        for z in [Zone::Battlefield, Zone::Stack, Zone::Exile, Zone::Command] {
             listed.extend(self.zone(z, PlayerId(0)).iter().map(|o| (*o, z, None)));
         }
         for (i, p) in self.players.iter().enumerate() {

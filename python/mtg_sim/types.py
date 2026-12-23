@@ -7,7 +7,8 @@ an integer that changes whenever a card moves to another zone.
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass
+from collections.abc import Mapping
+from dataclasses import dataclass, field
 from typing import Any, Literal
 
 Json = Any
@@ -127,6 +128,14 @@ class PaySymbolWithLife:
 
 
 @dataclass(frozen=True, slots=True)
+class CounterOn:
+    """A counter of the `kind`th kind (alphabetically, from 0) of those on `on`."""
+
+    on: int
+    kind: int
+
+
+@dataclass(frozen=True, slots=True)
 class PayPart:
     """Pay this part of the cost next: 0 is the mana, and n the nth other part."""
 
@@ -186,6 +195,7 @@ Choice = (
     | PaySymbolWithMana
     | PaySymbolWithGeneric
     | PaySymbolWithLife
+    | CounterOn
     | PayPart
     | UndoMana
     | KeepMana
@@ -227,6 +237,8 @@ def _choice(j: Json) -> Choice:
             return PaySymbolWithGeneric(n)
         case "PayLife":
             return PaySymbolWithLife()
+        case {"Counter": {"on": o, "kind": k}}:
+            return CounterOn(o, k)
         case {"PayPart": i}:
             return PayPart(i)
         case {"Undo": o}:
@@ -335,6 +347,8 @@ Reason = Literal[
     "DivideAmongTargets",
     "WhichEvent",
     "TriggerOrder",
+    "LegendRule",
+    "Amount",
     "PaymentOrder",
     "UndoMana",
     "PayCost",
@@ -494,8 +508,13 @@ class Card:
     subtypes: tuple[str, ...]
     power: int | None
     toughness: int | None
+    loyalty: int | None
     tapped: bool
     damage: int
+    #: Numbers by kind, such as `{"+1/+1": 2}`.
+    counters: Mapping[str, int] = field(hash=False)
+    #: Whether it is a token rather than a card.
+    token: bool
     summoning_sick: bool
     #: Only for spells and abilities on the stack.
     announced: Announced | None
@@ -504,6 +523,8 @@ class Card:
 @dataclass(frozen=True, slots=True)
 class PlayerView:
     life: int
+    #: Poison, energy, and so on, by kind.
+    counters: Mapping[str, int]
     hand_size: int
     library_size: int
     #: Cards in hand that the viewer knows: all of them, for their own hand.
@@ -540,6 +561,8 @@ class Observation:
     #: Bottom first; the last resolves next.
     stack: tuple[Card, ...]
     exile: tuple[Card, ...]
+    #: Emblems.
+    command: tuple[Card, ...]
     combat: tuple[Attacker, ...]
     #: The pending decision, if it is the viewer's.
     decision: Decision | None
@@ -570,8 +593,11 @@ def _card(j: Json) -> Card:
         subtypes=tuple(c["subtypes"]),
         power=c["power"],
         toughness=c["toughness"],
+        loyalty=c["loyalty"],
         tapped=j["tapped"],
         damage=j["damage"],
+        counters=j["counters"],
+        token=j["token"],
         summoning_sick=j["summoning_sick"],
         announced=j["announced"] and _announced(j["announced"]),
     )
@@ -584,6 +610,7 @@ def _cards(j: Json) -> tuple[Card, ...]:
 def _player(j: Json) -> PlayerView:
     return PlayerView(
         life=j["life"],
+        counters=j["counters"],
         hand_size=j["hand_size"],
         library_size=j["library_size"],
         hand=_cards(j["hand"]),
@@ -606,6 +633,7 @@ def observation_from_json(j: Json) -> Observation:
         battlefield=_cards(j["battlefield"]),
         stack=_cards(j["stack"]),
         exile=_cards(j["exile"]),
+        command=_cards(j["command"]),
         combat=tuple(
             Attacker(a["obj"], a["defender"], a["blocked"], tuple(a["blockers"]))
             for a in j["combat"]

@@ -3,7 +3,12 @@
 use crate::subtypes::SUBTYPES;
 use serde::{Deserialize, Deserializer, Serialize, Serializer, de::Error};
 use std::{
-    collections::HashMap, fmt, hash::Hash, marker::PhantomData, str::FromStr, sync::LazyLock,
+    collections::{BTreeMap, HashMap},
+    fmt,
+    hash::Hash,
+    marker::PhantomData,
+    str::FromStr,
+    sync::{Arc, LazyLock},
 };
 
 macro_rules! ids {
@@ -42,6 +47,11 @@ impl Entity {
     }
 }
 
+impl From<PlayerId> for Entity {
+    fn from(p: PlayerId) -> Self {
+        Entity::Player(p)
+    }
+}
 impl From<ObjId> for Entity {
     fn from(o: ObjId) -> Self {
         Entity::Object(o)
@@ -258,6 +268,34 @@ impl FromStr for Subtype {
     }
 }
 
+/// A kind of counter, by name: "+1/+1", "charge", "poison". [CR 122.1]
+#[derive(Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Debug, Serialize, Deserialize)]
+#[serde(transparent)]
+pub struct CounterKind(Arc<str>);
+
+/// Counters on an object or player.
+pub type Counters = BTreeMap<CounterKind, u32>;
+
+impl CounterKind {
+    pub fn new(name: &str) -> Self {
+        CounterKind(name.into())
+    }
+    pub fn name(&self) -> &str {
+        &self.0
+    }
+    /// What it adds to power and toughness, if that is its name. [CR 122.1a]
+    pub fn power_toughness(&self) -> Option<(i32, i32)> {
+        let signed = |s: &str| s.starts_with(['+', '-']).then(|| s.parse().ok()).flatten();
+        let (p, t) = self.0.split_once('/')?;
+        Some((signed(p)?, signed(t)?))
+    }
+}
+
+/// The kinds the rules themselves use.
+pub(crate) static LOYALTY: LazyLock<CounterKind> = LazyLock::new(|| CounterKind::new("loyalty"));
+pub(crate) static POISON: LazyLock<CounterKind> = LazyLock::new(|| CounterKind::new("poison"));
+pub(crate) static ENERGY: LazyLock<CounterKind> = LazyLock::new(|| CounterKind::new("energy"));
+
 /// One mana symbol in a cost. [CR 107.4]
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Debug)]
 pub enum ManaSymbol {
@@ -440,6 +478,16 @@ mod tests {
         assert_eq!(cost("{2/B}{C/R}").colors(), EnumSet::of(&[Black, Red]));
         assert_eq!(cost("{U/P}{G/W/P}").colors(), EnumSet::of(&[Blue, Green, White]));
         assert_eq!(cost("{4}{C}{S}{X}").colors(), EnumSet::EMPTY);
+    }
+
+    // [CR 122.1a]
+    #[test]
+    fn counters_with_power_and_toughness() {
+        let of = |s| CounterKind::new(s).power_toughness();
+        assert_eq!(of("+1/+1"), Some((1, 1)));
+        assert_eq!(of("-2/-1"), Some((-2, -1)));
+        assert_eq!(of("+0/+1"), Some((0, 1)));
+        assert_eq!((of("charge"), of("1/1")), (None, None));
     }
 
     #[test]

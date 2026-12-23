@@ -21,6 +21,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/ending.rs::losing_together_is_a_draw",
   "crates/cards/tests/rules/ending.rs::zero_life_loses",
+  "crates/cards/tests/rules/planeswalkers.rs::keeping_a_dying_legend",
 ]
 
 ["704.4"]
@@ -59,11 +60,23 @@ tests = [
 
 ["704.5c"]
 hash = "51d3e046a64b"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::state_based_actions",
+]
+tests = [
+  "crates/cards/tests/rules/counters.rs::ten_poison_counters",
+]
 
 ["704.5d"]
 hash = "15ccf24628aa"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::state_based_actions",
+]
+tests = [
+  "crates/cards/tests/rules/tokens.rs::a_token_dies",
+]
 
 ["704.5e"]
 hash = "dfde3c3a9b1e"
@@ -83,6 +96,9 @@ code = [
   "crates/engine/src/event.rs",
   "crates/engine/src/frame.rs::state_based_actions",
 ]
+tests = [
+  "crates/cards/tests/rules/counters.rs::toughness_zero",
+]
 
 ["704.5g"]
 hash = "be0a6e67b4c7"
@@ -93,6 +109,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/combat.rs::blocked_creatures_fight",
   "crates/cards/tests/rules/combat.rs::earlier_damage_adds_up",
+  "crates/cards/tests/rules/planeswalkers.rs::keeping_a_dying_legend",
 ]
 
 ["704.5h"]
@@ -101,11 +118,28 @@ status = "todo"
 
 ["704.5i"]
 hash = "db566091b944"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs",
+  "crates/engine/src/frame.rs::state_based_actions",
+]
+tests = [
+  "crates/cards/tests/rules/planeswalkers.rs::the_last_loyalty",
+]
 
 ["704.5j"]
 hash = "7f86d382ef14"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/decision.rs",
+  "crates/engine/src/event.rs",
+  "crates/engine/src/frame.rs",
+  "crates/engine/src/frame.rs::state_based_actions",
+]
+tests = [
+  "crates/cards/tests/rules/planeswalkers.rs::keeping_a_dying_legend",
+  "crates/cards/tests/rules/planeswalkers.rs::two_legendary_permanents_with_one_name",
+]
 
 ["704.5k"]
 hash = "4fac20d27f06"
@@ -125,7 +159,13 @@ status = "todo"
 
 ["704.5q"]
 hash = "329f337f314d"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::state_based_actions",
+]
+tests = [
+  "crates/cards/tests/rules/counters.rs::opposite_counters",
+]
 
 ["704.5r"]
 hash = "532591e6b56b"

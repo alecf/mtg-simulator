@@ -30,7 +30,7 @@ impl Game {
             let o = self.obj(source);
             for (index, a) in self.chars(source).triggered() {
                 let there = if a.when.looks_back() { before } else { &now };
-                if a.zone != o.zone || !there.contains(&source) {
+                if !o.works_in(a.zone) || !there.contains(&source) {
                     continue;
                 }
                 // [CR 603.3a, 113.8]
@@ -107,7 +107,7 @@ impl Game {
                 let When::Triggers(by) = &a.when else { continue };
                 let relevant = |i: &usize| !self.causes(by, &events[*i], &scope).is_empty();
                 let hit = found.iter().filter(|(from, _)| from.iter().any(relevant));
-                for (_, p) in hit.filter(|_| a.zone == o.zone) {
+                for (_, p) in hit.filter(|_| o.works_in(a.zone)) {
                     let ability = StackAbility::triggered(source, a, Some(index));
                     let cause = Cause { objects: vec![p.id], ..Cause::default() };
                     second
@@ -144,7 +144,8 @@ impl Game {
     /// Objects in public zones that have triggered abilities. [CR 603.2f]
     pub(crate) fn trigger_sources(&self) -> Vec<ObjId> {
         let graveyards = self.players.iter().flat_map(|p| &p.graveyard);
-        let all = self.battlefield.iter().chain(&self.stack).chain(&self.exile).chain(graveyards);
+        let all = [&self.battlefield, &self.stack, &self.exile, &self.command];
+        let all = all.into_iter().flatten().chain(graveyards);
         all.copied().filter(|o| self.chars(*o).triggered().next().is_some()).collect()
     }
 
@@ -196,6 +197,29 @@ impl Game {
                     if is(o, what) {
                         out.push(object(o));
                     }
+                }
+            }
+            // A token enters without having been anywhere. [CR 111.1, 603.6a]
+            (
+                When::Moves { what, from: None, to: None | Some(Zone::Battlefield) },
+                Event::CreateToken { became: Some(o), .. },
+            ) if is(*o, what) => out.push(object(*o)),
+            // [CR 122.6, 122.7]
+            (
+                When::CountersPut { kind, what, by, nth },
+                Event::PutCounters { on, kind: put, count, by: putter, had },
+            ) => {
+                if kind.as_ref().is_none_or(|k| k == put)
+                    && by.as_ref().is_none_or(|r| self.ref_players(r, s).contains(putter))
+                    && nth.is_none_or(|n| *had < n && had + count >= n)
+                    && self.has_qualities(*on, what, s)
+                {
+                    out.push(Cause {
+                        objects: on.object().into_iter().collect(),
+                        player: on.player(),
+                        amount: *count as i32,
+                        ..Cause::default()
+                    });
                 }
             }
             (When::Step { step, whose }, Event::StepBegins { step: now }) if step == now => {
@@ -281,7 +305,7 @@ impl Game {
                 });
                 let o = self.obj(source);
                 let controller = o.controller.unwrap_or(o.owner);
-                if a.zone == o.zone
+                if o.works_in(a.zone)
                     && !on_stack
                     && !self.triggered.iter().any(|p| same(&p.ability))
                     && self.holds(condition, &Scope::new(source, controller))

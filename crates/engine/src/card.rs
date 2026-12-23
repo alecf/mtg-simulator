@@ -5,8 +5,10 @@
 
 use crate::{
     state::{Step, Zone},
+    token::Token,
     types::{
-        CardType, CardTypes, Color, ColorSet, ManaCost, ManaType, Subtype, Supertype, Supertypes,
+        CardType, CardTypes, Color, ColorSet, CounterKind, ManaCost, ManaType, Subtype, Supertype,
+        Supertypes,
     },
 };
 use serde::{Deserialize, Serialize};
@@ -33,6 +35,9 @@ pub struct CardDef {
     pub power: Option<i32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub toughness: Option<i32>,
+    /// [CR 306.5a]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub loyalty: Option<i32>,
 }
 
 /// The general categories of abilities. [CR 113.3]
@@ -82,6 +87,19 @@ pub enum Keyword {
     Vigilance,
 }
 
+impl Keyword {
+    /// The keyword that a counter of this kind gives. [CR 122.1b]
+    pub fn from_counter(kind: &CounterKind) -> Option<Self> {
+        Some(match kind.name() {
+            "flying" => Keyword::Flying,
+            "haste" => Keyword::Haste,
+            "reach" => Keyword::Reach,
+            "vigilance" => Keyword::Vigilance,
+            _ => return None,
+        })
+    }
+}
+
 /// The part of a spell or ability that is announced and then carried out.
 /// `Target(n)` in the effects means the `n`th entry of `targets`.
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Default, Serialize, Deserialize)]
@@ -129,6 +147,16 @@ pub struct Target {
 
 fn value_one() -> Value {
     Value::N(1)
+}
+fn only_this() -> Vec<Filter> {
+    vec![Filter::This]
+}
+
+impl Target {
+    /// "Target [what]".
+    pub fn one(what: Vec<Filter>) -> Self {
+        Target { what, min: value_one(), max: value_one(), divide: None }
+    }
 }
 
 /// "[Cost]: [Effect.]" [CR 602.1]
@@ -231,6 +259,19 @@ pub enum When {
     Tapped {
         what: Vec<Filter>,
     },
+    /// "Whenever one or more [kind] counters are put on [what]", or on a player.
+    /// [CR 122.6]
+    CountersPut {
+        #[serde(default)]
+        kind: Option<CounterKind>,
+        what: Vec<Filter>,
+        /// Who puts them there, if that matters.
+        #[serde(default)]
+        by: Option<Ref>,
+        /// "When the nth counter is put". [CR 122.7]
+        #[serde(default)]
+        nth: Option<u32>,
+    },
     /// A state trigger. [CR 603.8]
     State(Condition),
     /// "Whenever [event] causes a triggered ability to trigger". [CR 603.3b]
@@ -243,6 +284,28 @@ pub enum Cost {
     Mana(ManaCost),
     /// `{T}` [CR 107.5]
     Tap,
+    /// `{Q}` [CR 107.6]
+    Untap,
+    /// `[+N]`, or `[-N]` if negative. [CR 107.7]
+    Loyalty(Value),
+    /// `{E}`, this many times. [CR 107.14]
+    Energy(Value),
+    /// "Put a -1/-1 counter on this creature".
+    PutCounters {
+        kind: CounterKind,
+        #[serde(default = "value_one")]
+        count: Value,
+    },
+    /// Remove counters of one of these kinds, or of any one kind if there are none
+    /// here, from one permanent: this one, if nothing else is said.
+    RemoveCounters {
+        #[serde(default)]
+        kinds: Vec<CounterKind>,
+        #[serde(default = "value_one")]
+        count: Value,
+        #[serde(default = "only_this")]
+        from: Vec<Filter>,
+    },
     /// Pay life. [CR 118.3b]
     Life(Value),
     Sacrifice(Pick),
@@ -260,6 +323,17 @@ pub struct Pick {
     pub count: Value,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub slot: Option<Slot>,
+}
+
+impl Pick {
+    /// The permanent itself.
+    pub fn this() -> Self {
+        Pick { what: only_this(), ..Self::any() }
+    }
+    /// One, no matter which.
+    pub fn any() -> Self {
+        Pick { what: vec![], count: value_one(), slot: None }
+    }
 }
 
 /// Names something an effect stores for later instructions.
@@ -311,12 +385,15 @@ pub enum Effect {
         count: Value,
     },
     Destroy(Ref),
+    /// What was sacrificed is stored in `slot`, as it was on the battlefield.
     /// [CR 701.21]
     Sacrifice {
         who: Ref,
         what: Vec<Filter>,
         #[serde(default = "value_one")]
         count: Value,
+        #[serde(default)]
+        slot: Option<Slot>,
     },
     /// Move objects. New objects are stored in `slot`.
     Move {
@@ -337,6 +414,70 @@ pub enum Effect {
     Counter(Ref),
     Tap(Ref),
     Untap(Ref),
+    /// "Put [count] [kind] counters on", or "[on] gets" for players. [CR 122.1]
+    PutCounters {
+        kind: CounterKind,
+        #[serde(default = "value_one")]
+        count: Value,
+        on: Ref,
+    },
+    /// All of them if there is no count, and of every kind if none is named.
+    RemoveCounters {
+        #[serde(default)]
+        kind: Option<CounterKind>,
+        #[serde(default)]
+        count: Option<Value>,
+        from: Ref,
+    },
+    /// The same, putting them somewhere else at the same time. [CR 122.5]
+    MoveCounters {
+        #[serde(default)]
+        kind: Option<CounterKind>,
+        #[serde(default)]
+        count: Option<Value>,
+        from: Ref,
+        onto: Ref,
+    },
+    /// "Put its counters on": as many as something has, or had when it left.
+    /// [CR 122.8, 122.9]
+    SameCounters {
+        #[serde(default)]
+        kind: Option<CounterKind>,
+        of: Ref,
+        on: Ref,
+    },
+    /// "[who] creates [count] [token] tokens". They are stored in `slot`. [CR 111.1]
+    Create {
+        #[serde(default = "you")]
+        who: Ref,
+        #[serde(default = "value_one")]
+        count: Value,
+        token: Token,
+        #[serde(default)]
+        tapped: bool,
+        #[serde(default)]
+        slot: Option<Slot>,
+    },
+    /// "[who] gets an emblem with [abilities]." [CR 114.2]
+    Emblem {
+        #[serde(default = "you")]
+        who: Ref,
+        abilities: Vec<Ability>,
+    },
+    /// Work out a number and remember it as `Value::Stored(slot)`: "that much".
+    Remember {
+        slot: Slot,
+        value: Value,
+    },
+    /// Choose a number and remember it. [CR 107.1c]
+    ChooseNumber {
+        #[serde(default = "you")]
+        who: Ref,
+        #[serde(default)]
+        min: u32,
+        max: Value,
+        slot: Slot,
+    },
     /// "Copy [spell or ability]. You may choose new targets." [CR 707.10]
     Copy {
         what: Ref,
@@ -457,6 +598,8 @@ pub enum Ref {
     Owner(Box<Ref>),
     /// Everything matching.
     All(Vec<Filter>),
+    /// All of these together, each once.
+    Each(Vec<Ref>),
     /// The object the trigger event was about, as it was then.
     Triggering,
     /// What that object became, if it changed zones. [CR 400.7e]
@@ -485,6 +628,10 @@ pub enum Value {
     ManaValue(Ref),
     Life(Ref),
     HandSize(Ref),
+    /// How many counters of this kind they have, together.
+    Counters(CounterKind, Ref),
+    /// A number remembered earlier while resolving.
+    Stored(Slot),
     /// How many times an optional cost was paid for this. [CR 118.8b]
     TimesPaid(Slot),
     /// How many colors it is, added up. [CR 105.2]
@@ -560,6 +707,9 @@ pub enum Filter {
     Blocking,
     Power(Cmp, Value),
     ManaValue(Cmp, Value),
+    /// "With a [kind] counter on it", or with any counter.
+    HasCounter(Option<CounterKind>),
+    Token,
     /// Something on the stack with this many targets, as chosen. [CR 115.9a]
     TargetCount(Cmp, i32),
     /// Something on the stack that targets one of these. [CR 115.9b]
@@ -572,6 +722,58 @@ pub enum Filter {
     Among(Ref),
     Not(Box<Filter>),
     OneOf(Vec<Filter>),
+}
+
+impl Ref {
+    /// Whether it depends on what the targets are.
+    fn about_targets(&self) -> bool {
+        match self {
+            Ref::Target(_) => true,
+            Ref::Controller(r) | Ref::Owner(r) => r.about_targets(),
+            Ref::All(f) => f.iter().any(Filter::about_targets),
+            Ref::Each(v) => v.iter().any(Ref::about_targets),
+            _ => false,
+        }
+    }
+}
+
+impl Value {
+    fn about_targets(&self) -> bool {
+        match self {
+            Value::Count(r)
+            | Value::Power(r)
+            | Value::Toughness(r)
+            | Value::ManaValue(r)
+            | Value::Life(r)
+            | Value::HandSize(r)
+            | Value::Counters(_, r)
+            | Value::ColorCount(r) => r.about_targets(),
+            Value::Sum(v) => v.iter().any(Value::about_targets),
+            Value::Times(_, v) => v.about_targets(),
+            _ => false,
+        }
+    }
+}
+
+impl Filter {
+    fn about_targets(&self) -> bool {
+        match self {
+            Filter::ControlledBy(r) | Filter::OwnedBy(r) | Filter::Among(r) => r.about_targets(),
+            Filter::Power(_, v) | Filter::ManaValue(_, v) => v.about_targets(),
+            Filter::Not(f) => f.about_targets(),
+            Filter::OneOf(v) | Filter::Targets(v) => v.iter().any(Filter::about_targets),
+            _ => false,
+        }
+    }
+}
+
+impl Target {
+    /// Whether what is legal depends on the targets chosen before.
+    pub(crate) fn depends(&self) -> bool {
+        self.what.iter().any(Filter::about_targets)
+            || self.min.about_targets()
+            || self.max.about_targets()
+    }
 }
 
 impl Body {
@@ -632,6 +834,14 @@ impl Effect {
 }
 
 impl Activated {
+    pub fn new(cost: Vec<Cost>, body: Arc<Body>) -> Self {
+        let zone = battlefield();
+        Activated { cost, body, sorcery_speed: false, per_turn: None, zone }
+    }
+    /// [CR 606.2]
+    pub fn is_loyalty(&self) -> bool {
+        self.cost.iter().any(|c| matches!(c, Cost::Loyalty(_)))
+    }
     /// [CR 605.1a]
     pub fn is_mana_ability(&self) -> bool {
         let library = |c: &Cost| match c {
@@ -640,6 +850,7 @@ impl Activated {
         };
         !self.body.requires_target()
             && self.body.adds_mana()
+            && !self.is_loyalty()
             && !self.body.moves_library_cards()
             && !self.cost.iter().any(library)
     }

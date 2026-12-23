@@ -5,10 +5,13 @@ use crate::{
     decision::Reason,
     frame::Frame,
     state::*,
-    types::{CardType, Entity, ObjId, PlayerId},
+    types::{CardType, CounterKind, Entity, LOYALTY, ObjId, PlayerId},
+    view::Chars,
 };
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
+
+use crate::types::Counters;
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
 pub enum MoveCause {
@@ -24,6 +27,8 @@ pub enum MoveCause {
     Sacrifice,
     /// [CR 701.6]
     Countered,
+    /// A state-based action, such as the "legend rule". [CR 704.5i, 704.5j]
+    StateBased,
     /// An instant or sorcery is done, or had no legal targets. [CR 608.2n, 608.2b]
     Done,
     Effect,
@@ -83,6 +88,33 @@ pub enum Event {
     GainLife {
         player: PlayerId,
         amount: u32,
+    },
+    /// [CR 122.1]
+    PutCounters {
+        on: Entity,
+        kind: CounterKind,
+        count: u32,
+        by: PlayerId,
+        /// How many there were. Filled in when the event is committed.
+        had: u32,
+    },
+    /// No more than there are.
+    RemoveCounters {
+        from: Entity,
+        kind: CounterKind,
+        count: u32,
+    },
+    /// [CR 111.1]
+    CreateToken {
+        token: Arc<Chars>,
+        by: PlayerId,
+        tapped: bool,
+        became: Option<ObjId>,
+    },
+    /// [CR 114.1]
+    CreateEmblem {
+        emblem: Arc<Chars>,
+        player: PlayerId,
     },
     /// Contains what happens to the spell or ability. [CR 701.6a]
     Counter {
@@ -228,11 +260,21 @@ impl Game {
             Event::Damage { target: Entity::Player(player), amount, .. } => {
                 vec![e, Event::LoseLife { player, amount }]
             }
+            // [CR 120.1a, 120.3c, 120.3e, 306.8]
             Event::Damage { target: Entity::Object(obj), amount, .. } => {
-                // [CR 120.1a]
-                let hit =
-                    self.obj(obj).departed.is_none() && self.chars(obj).is(CardType::Creature);
-                if hit { vec![e, Event::MarkDamage { obj, amount }] } else { vec![] }
+                let is = |t| self.present(obj).is_some() && self.chars(obj).is(t);
+                let mut results = vec![];
+                if is(CardType::Creature) {
+                    results.push(Event::MarkDamage { obj, amount });
+                }
+                if is(CardType::Planeswalker) {
+                    let (from, kind) = (Entity::Object(obj), LOYALTY.clone());
+                    results.push(Event::RemoveCounters { from, kind, count: amount });
+                }
+                if !results.is_empty() {
+                    results.insert(0, e);
+                }
+                results
             }
             Event::Counter { obj } if matches!(self.obj(obj).kind, ObjKind::Ability(_)) => {
                 vec![e, Event::Cease { obj }]
@@ -260,6 +302,13 @@ impl Game {
         for e in &mut events {
             self.apply(e);
         }
+        let changed = events.iter().filter_map(|e| match e {
+            Event::PutCounters { on: Entity::Object(o), .. }
+            | Event::RemoveCounters { from: Entity::Object(o), .. } => Some(*o),
+            Event::Move(Move { became, .. }) | Event::CreateToken { became, .. } => *became,
+            _ => None,
+        });
+        self.refresh(changed.collect());
         self.notice_triggers(&events, &before, again);
         if !again {
             self.note_mana_events(&events);
@@ -269,6 +318,24 @@ impl Game {
         }
         self.committed = events;
         self.check_game_over();
+    }
+
+    /// Work out the characteristics of these objects again.
+    pub(crate) fn refresh(&mut self, objects: Vec<ObjId>) {
+        for id in objects {
+            let Some(o) = self.present(id) else { continue };
+            let now = self.derive(o);
+            if o.current != now {
+                self.objects.get_mut(id).current = now;
+            }
+        }
+    }
+
+    fn counters_mut(&mut self, on: Entity) -> &mut Counters {
+        match on {
+            Entity::Player(p) => &mut self.players[p.index()].counters,
+            Entity::Object(o) => &mut self.objects.get_mut(o).counters,
+        }
     }
 
     fn apply(&mut self, e: &mut Event) {
@@ -298,6 +365,51 @@ impl Game {
             | Event::Damage { .. }
             | Event::Destroy { .. }
             | Event::Counter { .. } => {}
+            Event::PutCounters { on, kind, count, had, .. } => {
+                let n = self.counters_mut(*on).entry(kind.clone()).or_default();
+                *had = *n;
+                *n += *count;
+            }
+            Event::RemoveCounters { from, kind, count } => {
+                let on = self.counters_mut(*from);
+                let n = on.get(kind).copied().unwrap_or(0);
+                *count = n.min(*count);
+                if n > *count {
+                    on.insert(kind.clone(), n - *count);
+                } else {
+                    on.remove(kind);
+                }
+            }
+            // [CR 111.2, 111.5]
+            Event::CreateToken { token, by, tapped, became } => {
+                if token.types.is_permanent() {
+                    let id = self.new_id();
+                    self.objects.insert(Object {
+                        controller: Some(*by),
+                        known_by: PlayerSet::ALL,
+                        tapped: *tapped,
+                        ..Object::new(
+                            id,
+                            ObjKind::Token(token.clone()),
+                            Zone::Battlefield,
+                            *by,
+                            now,
+                        )
+                    });
+                    self.battlefield.push(id);
+                    *became = Some(id);
+                }
+            }
+            // [CR 114.2]
+            Event::CreateEmblem { emblem, player } => {
+                let id = self.new_id();
+                self.objects.insert(Object {
+                    controller: Some(*player),
+                    known_by: PlayerSet::ALL,
+                    ..Object::new(id, ObjKind::Emblem(emblem.clone()), Zone::Command, *player, now)
+                });
+                self.command.push(id);
+            }
             Event::PutOnStack { kind, controller, announced, became } => {
                 let id = became.unwrap_or_else(|| self.new_id());
                 self.objects.insert(Object {
@@ -405,7 +517,14 @@ impl Game {
         if old.departed.is_some() {
             return None; // Already moved by another part of the same batch.
         }
-        let (owner, kind, from) = (old.owner, old.kind.clone(), old.zone);
+        let (owner, from) = (old.owner, old.zone);
+        let kind = match &old.kind {
+            // [CR 111.8]
+            ObjKind::Token(_) if from != Zone::Battlefield => return None,
+            // A copy of a permanent spell becomes a token. [CR 111.13, 608.3f, 707.10f]
+            ObjKind::Copy(c) if to == Zone::Battlefield => ObjKind::Token(c.clone()),
+            kind => kind.clone(),
+        };
         let announced = old.announced.clone();
         let known_by = if !to.is_hidden() || !from.is_hidden() {
             PlayerSet::ALL
@@ -423,6 +542,12 @@ impl Game {
             }
         }
         let chars = self.chars_arc(id);
+        // The new object has no counters but these. [CR 122.2, 306.5b]
+        let starting = (to == Zone::Battlefield).then_some(&chars).and_then(|c| {
+            let own = if let ObjKind::Card(c) = kind { &self.card(c).printed } else { c };
+            own.loyalty.filter(|n| own.is(CardType::Planeswalker) && *n > 0)
+        });
+        let counters = starting.map(|n| (LOYALTY.clone(), n as u32)).into_iter().collect();
         let new = m.became.unwrap_or_else(|| self.new_id());
         self.next_obj = self.next_obj.max(new.0);
         self.zone_mut(from, owner).retain(|x| *x != id);
@@ -439,6 +564,7 @@ impl Game {
                 _ => None,
             },
             tapped: tapped && to == Zone::Battlefield,
+            counters,
             ..Object::new(new, kind, to, owner, self.clock)
         });
         let list = self.zone_mut(to, owner);

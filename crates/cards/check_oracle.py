@@ -45,6 +45,7 @@ for c in ours:
         "types": (line, t["type_line"]) if not same(line, t["type_line"]) else (0, 0),
         "power": (pt(c.get("power")), t.get("power")),
         "toughness": (pt(c.get("toughness")), t.get("toughness")),
+        "loyalty": (pt(c.get("loyalty")), t.get("loyalty")),
         "color indicator": ("".join(sorted(x[0] if x != "Blue" else "U"
                                            for x in c.get("color_indicator", []))),
                             "".join(sorted(t.get("color_indicator", [])))),
