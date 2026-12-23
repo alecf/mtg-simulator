@@ -9,7 +9,7 @@ tests = [
 
 ["401.2"]
 hash = "14632fce0a96"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/observe.rs::observe",
 ]

@@ -1,0 +1,50 @@
+[build-system]
+requires = ["maturin>=1.17,<2"]
+build-backend = "maturin"
+
+[project]
+name = "mtg-sim"
+version = "0.1.0"
+description = "Magic: The Gathering rules engine for simulation experiments"
+requires-python = ">=3.12"
+dependencies = []
+
+[dependency-groups]
+dev = ["mypy>=2.5", "pytest>=9.2", "ruff>=0.17"]
+
+[tool.maturin]
+manifest-path = "crates/python/Cargo.toml"
+module-name = "mtg_sim._native"
+python-source = "python"
+
+[tool.uv]
+# Rebuild when the Rust code changes, not only the Python project file.
+cache-keys = [
+    { file = "pyproject.toml" },
+    { file = "Cargo.toml" },
+    { file = "Cargo.lock" },
+    { file = "crates/**/*.rs" },
+    { file = "crates/**/*.ron" },
+    { file = "crates/**/Cargo.toml" },
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = ["crates", "verify"]
+src = ["python"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+ignore = ["E501"]
+
+[tool.ruff.lint.per-file-ignores]
+"rules/*" = ["I", "UP", "B", "SIM"]
+
+[tool.mypy]
+strict = true
+files = ["python"]
+mypy_path = "python"
+
+[tool.pytest.ini_options]
+testpaths = ["python/tests"]

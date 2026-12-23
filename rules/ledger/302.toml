@@ -2,7 +2,7 @@
 
 ["302.1"]
 hash = "ee1287c78da7"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/frame.rs::actions",
 ]
@@ -56,7 +56,7 @@ tests = [
 
 ["302.6"]
 hash = "978ff61bf0ee"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/game.rs",
   "crates/engine/src/state.rs::is_summoning_sick",

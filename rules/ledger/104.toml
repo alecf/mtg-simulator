@@ -14,7 +14,7 @@ status = "todo"
 
 ["104.2a"]
 hash = "22309ff7e5b8"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/event.rs::check_game_over",
 ]
@@ -41,7 +41,7 @@ status = "todo"
 
 ["104.3a"]
 hash = "0288b7513abc"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/game.rs::concede",
   "crates/engine/src/state.rs::retain",
@@ -52,7 +52,7 @@ tests = [
 
 ["104.3b"]
 hash = "086d10120163"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/state.rs::retain",
 ]
@@ -63,7 +63,7 @@ tests = [
 
 ["104.3c"]
 hash = "e0c8a97e459f"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/state.rs::retain",
 ]
@@ -110,7 +110,7 @@ status = "todo"
 
 ["104.4a"]
 hash = "1d3766ff3fda"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/event.rs::check_game_over",
   "crates/engine/src/state.rs::is_main",

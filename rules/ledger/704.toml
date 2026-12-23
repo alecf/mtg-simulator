@@ -36,7 +36,7 @@ status = "todo"
 
 ["704.5a"]
 hash = "e8dc386bf032"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/frame.rs::state_based_actions",
 ]
@@ -47,7 +47,7 @@ tests = [
 
 ["704.5b"]
 hash = "d2a65bc75a61"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/frame.rs::state_based_actions",
   "crates/engine/src/state.rs::retain",
@@ -78,7 +78,7 @@ code = [
 
 ["704.5g"]
 hash = "be0a6e67b4c7"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/frame.rs::state_based_actions",
 ]

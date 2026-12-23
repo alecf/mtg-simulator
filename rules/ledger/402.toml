@@ -9,7 +9,7 @@ tests = [
 
 ["402.2"]
 hash = "487e9db5f072"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/frame.rs::step_step",
 ]
@@ -19,7 +19,7 @@ tests = [
 
 ["402.3"]
 hash = "6150708d06c7"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/observe.rs::observe",
 ]

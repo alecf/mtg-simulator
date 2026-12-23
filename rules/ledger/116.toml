@@ -10,7 +10,7 @@ status = "todo"
 
 ["116.2a"]
 hash = "53aca04fca4f"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/frame.rs::step_priority",
 ]

@@ -1,0 +1,24 @@
+[package]
+name = "mtg-python"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lib]
+name = "_native"
+crate-type = ["cdylib"]
+# Tested from Python.
+test = false
+doctest = false
+
+[dependencies]
+mtg-engine.workspace = true
+mtg-cards.workspace = true
+mtg-sim.workspace = true
+pyo3.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+# Not the workspace lints: PyO3's macros generate unsafe code.
+[lints.clippy]
+all = { level = "deny", priority = -1 }

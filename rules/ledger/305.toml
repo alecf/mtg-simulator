@@ -2,7 +2,7 @@
 
 ["305.1"]
 hash = "9ca432b7783e"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/frame.rs::actions",
   "crates/engine/src/frame.rs::step_priority",
@@ -50,7 +50,7 @@ examples = [
 
 ["305.6"]
 hash = "4a16dd36704b"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/frame.rs::step_mana_ability",
   "crates/engine/src/types.rs::basic_land_color",
@@ -73,7 +73,7 @@ tests = [
 
 ["305.9"]
 hash = "7a9839c14df0"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/frame.rs::actions",
 ]

@@ -1,0 +1,122 @@
+import threading
+import time
+
+import pytest
+
+import mtg_sim
+from mtg_sim import Game, play, random_agent, simulate, types
+
+GREEN = {"Forest": 17, "Runeclaw Bear": 12, "Centaur Courser": 11}
+RED = "17 Mountain\n12 Goblin Piker  # not a bear\n\n11 Hill Giant\n"
+
+
+def test_python_agents_play_a_whole_game() -> None:
+    for seed in range(5):
+        game = Game([GREEN, RED], seed=seed, check_invariants=True)
+        outcome = play(game, [random_agent(1), random_agent(2)])
+        assert outcome.aborted is None
+        assert game.decision is None
+        assert game.outcome == outcome
+        again = play(Game([GREEN, RED], seed=seed), [random_agent(1), random_agent(2)])
+        assert again == outcome
+
+
+def test_observation_hides_the_opponents_cards() -> None:
+    game = Game([GREEN, RED], seed=3, first=0)
+    mine = game.observe(0)
+    assert mine.decision is not None and mine.decision.reason == "Mulligan"
+    assert len(mine.players[0].hand) == 7
+    assert {c.name for c in mine.players[0].hand} <= set(GREEN)
+    assert mine.players[1].hand == () and mine.players[1].hand_size == 7
+    assert game.observe(1).decision is None
+    # A sampled game keeps what player 0 sees but shuffles what they don't.
+    others = {game.sample(0, seed).observe(1).players[1].hand for seed in range(5)}
+    assert len(others) > 1
+    assert all(game.sample(0, seed).observe(0) == mine for seed in range(5))
+
+
+def test_illegal_answers_change_nothing() -> None:
+    game = Game([GREEN, RED], first=0)
+    before = game.state_hash
+    wrong: list[types.Answer] = [types.Choose(0), types.Select((1,)), types.Attack({})]
+    for bad in wrong:
+        with pytest.raises(ValueError):
+            game.submit(bad)
+    assert game.state_hash == before
+    game.submit(types.YesNo(False))
+    assert game.state_hash != before
+
+
+def test_copy_and_save() -> None:
+    game = Game([GREEN, RED], seed=7)
+    for _ in range(60):
+        game.submit(game.suggest(seed=5))
+    twin, loaded = game.copy(), Game.load(game.save())
+    assert twin.state_hash == loaded.state_hash == game.state_hash
+    answer = game.suggest(seed=9)
+    for g in (game, twin, loaded):
+        g.submit(answer)
+    assert twin.state_hash == loaded.state_hash == game.state_hash
+
+
+def test_building_an_answer_in_steps() -> None:
+    game = Game([GREEN, RED], first=1)
+    assert game.next_picks() == ["Yes", "No"]
+    assert game.next_picks([1]) == types.YesNo(False)
+    for bad in ([2], [0, 0]):
+        with pytest.raises(ValueError):
+            game.next_picks(bad)
+
+
+def test_simulate_is_reproducible() -> None:
+    one = simulate([GREEN, RED], games=60, seed=4, threads=1)
+    assert one == simulate([GREEN, RED], games=60, seed=4)
+    assert one[:20] == simulate([GREEN, RED], games=20, seed=4)
+    assert [r.first for r in one] == [0, 1] * 30
+    assert one != simulate([GREEN, RED], games=60, seed=5)
+    assert {r.first for r in simulate([GREEN, RED], games=60, alternate_first=False)} == {0, 1}
+
+
+def test_simulate_with_checks() -> None:
+    results = simulate([GREEN, RED], games=50, check=20)
+    assert results == simulate([GREEN, RED], games=50)
+
+
+def test_simulate_releases_the_gil() -> None:
+    ticks = 0
+    done = threading.Event()
+
+    def work() -> None:
+        simulate([GREEN, RED], games=400, threads=2, check=200)
+        done.set()
+
+    worker = threading.Thread(target=work)
+    worker.start()
+    while not done.is_set():
+        time.sleep(0.001)
+        ticks += 1
+    worker.join()
+    assert ticks > 5
+
+
+def test_mistakes_are_reported() -> None:
+    with pytest.raises(ValueError, match="unknown card"):
+        Game([{"Black Lotuss": 1}, GREEN])
+    with pytest.raises(TypeError, match="unknown options"):
+        Game([GREEN, GREEN], starting_live=3)
+    with pytest.raises(ValueError, match="unknown agents"):
+        simulate([GREEN, RED], games=1, agents="Perfect")
+    with pytest.raises(ValueError, match="two-player"):
+        Game([GREEN] * 3)
+    with pytest.raises(ValueError, match="count"):
+        mtg_sim.parse_decklist("Forest")
+
+
+def test_options_and_conceding() -> None:
+    game = Game([GREEN, RED], first=0, starting_life=7, hand_size=3, record_log=True)
+    view = game.observe(1)
+    assert (view.players[0].life, view.players[0].hand_size) == (7, 3)
+    assert game.log
+    game.concede(0)
+    assert game.outcome is not None
+    assert (game.outcome.winner, game.outcome.lost) == (1, ("Conceded", None))

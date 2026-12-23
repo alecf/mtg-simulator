@@ -160,7 +160,7 @@ status = "todo"
 
 ["107.5"]
 hash = "5508f2a991c2"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/card.rs",
   "crates/engine/src/frame.rs::mana_abilities",

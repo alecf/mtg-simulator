@@ -1,0 +1,262 @@
+"""Magic: The Gathering games for experiments.
+
+Play many games between built-in agents, in parallel::
+
+    from mtg_sim import simulate
+
+    bears = {"Forest": 17, "Runeclaw Bear": 23}
+    giants = {"Mountain": 17, "Hill Giant": 23}
+    results = simulate([bears, giants], games=1000, seed=1)
+    print(sum(r.winner == 0 for r in results))
+
+Or drive a single game yourself::
+
+    game = Game([bears, giants], seed=1)
+    while (decision := game.decision) is not None:
+        view = game.observe(decision.decider)
+        game.submit(...)  # an Answer that fits `decision.kind`
+    print(game.outcome)
+
+The same seed and the same answers always give the same game.
+"""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Callable, Iterable, Mapping, Sequence
+from typing import Any
+
+from . import _native, types
+from .types import Answer, Decision, Observation, Outcome
+
+__all__ = [
+    "Agent",
+    "Answer",
+    "Decision",
+    "Game",
+    "Observation",
+    "Outcome",
+    "card_names",
+    "parse_decklist",
+    "play",
+    "random_agent",
+    "simulate",
+    "types",
+]
+
+Deck = Mapping[str, int] | str
+
+#: Chooses an answer for the player it is playing, from what that player can see.
+#: `observation.decision` is the question.
+Agent = Callable[[Observation], Answer]
+
+BUILT_IN_AGENTS = ("Random",)
+
+
+def card_names() -> list[str]:
+    """Names of all cards that can be used."""
+    return _native.card_names()
+
+
+def parse_decklist(text: str) -> dict[str, int]:
+    """Read lines such as `17 Forest`. Blank lines and `#` comments are skipped."""
+    deck: dict[str, int] = {}
+    for raw in text.splitlines():
+        line = raw.split("#")[0].strip()
+        if not line:
+            continue
+        count, _, name = line.partition(" ")
+        if not count.isdigit() or not name.strip():
+            raise ValueError(f"expected a count and a card name, not {raw!r}")
+        deck[name.strip()] = deck.get(name.strip(), 0) + int(count)
+    return deck
+
+
+def _decks(decks: Iterable[Deck]) -> list[list[tuple[str, int]]]:
+    def one(d: Deck) -> list[tuple[str, int]]:
+        cards = parse_decklist(d) if isinstance(d, str) else d
+        if any(n < 0 for n in cards.values()):
+            raise ValueError("a deck can't have a negative number of a card")
+        return list(cards.items())
+
+    return [one(d) for d in decks]
+
+
+def _config(options: Mapping[str, Any]) -> str:
+    config = json.loads(_native.default_config())
+    if unknown := options.keys() - config.keys():
+        raise TypeError(f"unknown options {sorted(unknown)}; known are {sorted(config)}")
+    return json.dumps(config | options)
+
+
+class Game:
+    """One game, always waiting for a decision or finished."""
+
+    def __init__(
+        self, decks: Sequence[Deck], *, seed: int = 0, first: int | None = None, **options: Any
+    ) -> None:
+        """Start a game. A deck is a mapping from card names to counts, or a decklist.
+
+        `first` is who takes the first turn; by default a random player gets to
+        choose. Further options, with their defaults:
+
+        - `starting_life=20`, `hand_size=7`
+        - `auto_forced=True`: take choices with one legal answer without asking
+        - `ask_graveyard_order=True`: let owners order cards that go to a
+          graveyard together
+        - `decision_limit=50000`: abort the game after so many decisions
+        - `record_log=False`: keep every decision and event for `log`
+        - `check_invariants=False`: check the engine's internal consistency
+        """
+        who = "RandomChooser" if first is None else {"Player": first}
+        if first is not None and not 0 <= first < len(decks):
+            raise ValueError(f"no player {first}")
+        self._game = _native.Game(_decks(decks), _config(options | {"seed": seed, "first": who}))
+
+    @classmethod
+    def _wrap(cls, native: _native.Game) -> Game:
+        game = cls.__new__(cls)
+        game._game = native
+        return game
+
+    @property
+    def decision(self) -> Decision | None:
+        """The question to be answered, or `None` once the game is over."""
+        d = self._game.decision()
+        return None if d is None else types.decision_from_json(json.loads(d))
+
+    def submit(self, answer: Answer) -> None:
+        """Answer the decision and continue to the next one.
+
+        Raises `ValueError`, changing nothing, if the answer is illegal.
+        """
+        self._game.submit(types.answer_to_json(answer))
+
+    def next_picks(self, picks: Sequence[int] = ()) -> list[Any] | Answer:
+        """Build an answer in small steps.
+
+        Returns the options for the next step after `picks` (indices into the
+        lists returned before), or the finished answer. Useful for decisions
+        with very many answers, such as blocks.
+        """
+        j = json.loads(self._game.next(list(picks)))
+        if "Done" in j:
+            return types.answer_from_json(j["Done"])
+        options: list[Any] = j["Pick"]
+        return options
+
+    def observe(self, player: int) -> Observation:
+        """Everything that player is allowed to know."""
+        return types.observation_from_json(json.loads(self._game.observe(player)))
+
+    def suggest(self, agent: str = "Random", seed: int = 0) -> Answer:
+        """What a built-in agent would answer now."""
+        return types.answer_from_json(json.loads(self._game.suggest(agent, seed)))
+
+    def concede(self, player: int) -> None:
+        self._game.concede(player)
+
+    def copy(self) -> Game:
+        """An independent game that would continue identically."""
+        return self._wrap(self._game.copy())
+
+    def sample(self, player: int, seed: int) -> Game:
+        """A random game that `player` could not tell apart from this one.
+
+        Hidden cards are redistributed uniformly. No conclusions are drawn from
+        how the opponent has played.
+        """
+        return self._wrap(self._game.sample(player, seed))
+
+    def save(self) -> str:
+        return self._game.save()
+
+    @classmethod
+    def load(cls, saved: str) -> Game:
+        return cls._wrap(_native.Game.load(saved))
+
+    @property
+    def state_hash(self) -> int:
+        """Equal for two games that would continue identically."""
+        return self._game.state_hash()
+
+    @property
+    def outcome(self) -> Outcome | None:
+        """The result, once the game is over."""
+        o = self._game.outcome()
+        return None if o is None else types.outcome_from_json(json.loads(o))
+
+    @property
+    def log(self) -> list[Any]:
+        """Raw decisions and events so far, if `record_log` is on."""
+        entries: list[Any] = json.loads(self._game.log())
+        return entries
+
+
+def random_agent(seed: int) -> Agent:
+    """A random agent in Python, mostly as an example. The built-in one is faster."""
+    import random
+
+    rng = random.Random(seed)
+
+    def decide(view: Observation) -> Answer:
+        assert view.decision is not None
+        match view.decision.kind:
+            case types.ChooseOne(options, _):
+                return types.Choose(rng.randrange(len(options)))
+            case types.AskYesNo():
+                return types.YesNo(rng.random() < 0.5)
+            case types.SelectObjects(candidates, low, high, _):
+                return types.Select(tuple(rng.sample(candidates, rng.randint(low, high))))
+            case types.DeclareAttackers(attackers, defenders):
+                chosen = [a for a in attackers if rng.random() < 0.5]
+                return types.Attack({a: rng.choice(defenders) for a in chosen})
+            case types.DeclareBlockers(blockers):
+                chosen = [b for b, can in blockers.items() if can and rng.random() < 0.5]
+                return types.Block({b: rng.choice(blockers[b]) for b in chosen})
+            case types.DivideAmount(total, among):
+                amounts = [0] * len(among)
+                for _ in range(total):
+                    amounts[rng.randrange(len(among))] += 1
+                return types.Divide(tuple(amounts))
+
+    return decide
+
+
+def play(game: Game, agents: Sequence[Agent]) -> Outcome:
+    """Play a game to the end with Python agents, one per player."""
+    while (d := game.decision) is not None:
+        game.submit(agents[d.decider](game.observe(d.decider)))
+    assert game.outcome is not None
+    return game.outcome
+
+
+def simulate(
+    decks: Sequence[Deck],
+    *,
+    games: int,
+    seed: int = 0,
+    agents: Sequence[str] | str = "Random",
+    alternate_first: bool = True,
+    threads: int | None = None,
+    check: int = 0,
+    **options: Any,
+) -> list[Outcome]:
+    """Play many games between built-in agents, in parallel and without the GIL.
+
+    Game number `i` depends only on `seed` and `i`, not on the number of threads.
+    With `alternate_first`, player `i % 2` goes first in game `i`; otherwise a
+    random player's agent chooses. `check=n` verifies the engine's promises
+    (replay, saving, hidden information, and so on) at about one decision in `n`,
+    raising `ValueError` at the first violation. Options are as for `Game`.
+
+    Win rates measure decks *as played by these agents*. A weak agent makes
+    cards that need skill look worse than they are.
+    """
+    names = [agents] * len(decks) if isinstance(agents, str) else list(agents)
+    if unknown := set(names) - set(BUILT_IN_AGENTS):
+        raise ValueError(f"unknown agents {sorted(unknown)}; built in are {BUILT_IN_AGENTS}")
+    out = _native.play_many(
+        _decks(decks), names, _config(options), alternate_first, games, seed, threads, check
+    )
+    return [types.outcome_from_json(j) for j in json.loads(out)]

@@ -41,7 +41,7 @@ tests = [
 
 ["605.3b"]
 hash = "edb5aea1e190"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/frame.rs::step_mana_ability",
 ]

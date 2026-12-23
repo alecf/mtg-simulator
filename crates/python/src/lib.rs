@@ -1,0 +1,160 @@
+//! The native half of the `mtg_sim` Python package. Structured values cross the
+//! boundary as JSON; `mtg_sim/types.py` gives them Python types.
+
+use pyo3::prelude::*;
+
+#[pymodule]
+mod _native {
+    use mtg_cards::CardDb;
+    use mtg_engine::{
+        card::CardDef,
+        decision::{Answer, Next},
+        state::{Config, First, LogEntry},
+        types::PlayerId,
+    };
+    use mtg_sim::{AgentKind, Matchup, Outcome, Seat, agent::Agent, check};
+    use pyo3::{exceptions::PyValueError, prelude::*};
+    use serde::{Serialize, de::DeserializeOwned};
+    use std::sync::Arc;
+
+    type Deck = Vec<(String, usize)>;
+
+    fn error(e: impl ToString) -> PyErr {
+        PyValueError::new_err(e.to_string())
+    }
+    fn json(x: &impl Serialize) -> PyResult<String> {
+        serde_json::to_string(x).map_err(error)
+    }
+    fn parse<T: DeserializeOwned>(s: &str) -> PyResult<T> {
+        serde_json::from_str(s).map_err(error)
+    }
+    fn decks(lists: &[Deck]) -> PyResult<Vec<Vec<Arc<CardDef>>>> {
+        let list = |d: &Deck| {
+            let names: Vec<_> = d.iter().map(|(name, n)| (*n, name.as_str())).collect();
+            CardDb::fixtures().deck(&names).map_err(error)
+        };
+        lists.iter().map(list).collect()
+    }
+
+    /// A game in progress, always at a decision or finished.
+    #[pyclass]
+    struct Game(mtg_engine::Game);
+
+    impl Game {
+        fn player(&self, p: u8) -> PyResult<PlayerId> {
+            let n = self.0.players().len();
+            if usize::from(p) < n { Ok(PlayerId(p)) } else { Err(error(format!("no player {p}"))) }
+        }
+    }
+
+    #[pymethods]
+    impl Game {
+        #[new]
+        fn new(lists: Vec<Deck>, config: &str) -> PyResult<Self> {
+            let config: Config = parse(config)?;
+            let mut g = mtg_engine::Game::new(config, decks(&lists)?).map_err(error)?;
+            g.run();
+            Ok(Game(g))
+        }
+        fn decision(&self) -> PyResult<Option<String>> {
+            self.0.decision().map(json).transpose()
+        }
+        /// The options for the next small step, or the finished answer.
+        fn next(&self, picks: Vec<usize>) -> PyResult<String> {
+            let d = self.0.decision().ok_or_else(|| error("the game is over"))?;
+            // `Decision::next` panics on a bad pick; check them one at a time.
+            for i in 0..picks.len() {
+                match d.next(&picks[..i]) {
+                    Next::Pick(options) if picks[i] < options.len() => {}
+                    _ => return Err(error(format!("pick {i} is out of range"))),
+                }
+            }
+            json(&d.next(&picks))
+        }
+        fn submit(&mut self, answer: &str) -> PyResult<()> {
+            self.0.submit(parse(answer)?).map_err(error)?;
+            self.0.run();
+            Ok(())
+        }
+        /// The answer a built-in agent would give.
+        fn suggest(&self, agent: &str, seed: u64) -> PyResult<String> {
+            let kind: AgentKind = parse(&format!("{agent:?}"))?;
+            let seat = Seat::deciding(&self.0).ok_or_else(|| error("the game is over"))?;
+            let mut agent: Box<dyn Agent> = kind.build(seed);
+            let answer: Answer = agent.decide(&seat);
+            json(&answer)
+        }
+        fn concede(&mut self, player: u8) -> PyResult<()> {
+            let p = self.player(player)?;
+            self.0.concede(p);
+            Ok(())
+        }
+        fn observe(&self, player: u8) -> PyResult<String> {
+            json(&self.0.observe(self.player(player)?))
+        }
+        fn sample(&self, player: u8, seed: u64) -> PyResult<Self> {
+            let mut g = self.0.sample(self.player(player)?, seed);
+            g.run();
+            Ok(Game(g))
+        }
+        fn copy(&self) -> Self {
+            Game(self.0.clone())
+        }
+        fn save(&self) -> PyResult<String> {
+            json(&self.0)
+        }
+        #[staticmethod]
+        fn load(saved: &str) -> PyResult<Self> {
+            Ok(Game(parse(saved)?))
+        }
+        fn state_hash(&self) -> u64 {
+            self.0.state_hash()
+        }
+        fn check_invariants(&self) -> PyResult<()> {
+            self.0.check_invariants().map_err(error)
+        }
+        /// The outcome so far; `None` until the game is over.
+        fn outcome(&self) -> PyResult<Option<String>> {
+            self.0.result().map(|_| json(&mtg_sim::run::outcome(&self.0, 0))).transpose()
+        }
+        fn log(&self) -> PyResult<String> {
+            json(&self.0.log().iter().collect::<Vec<&LogEntry>>())
+        }
+    }
+
+    #[pyfunction]
+    fn default_config() -> PyResult<String> {
+        json(&Config::default())
+    }
+
+    #[pyfunction]
+    fn card_names() -> Vec<String> {
+        CardDb::fixtures().iter().map(|c| c.name.to_string()).collect()
+    }
+
+    /// Play a series of games in parallel, without holding the GIL. If `check` is
+    /// not 0, verify the engine's promises at one in `check` decisions.
+    #[pyfunction]
+    #[pyo3(signature = (lists, agents, config, alternate_first, games, seed, threads, check))]
+    #[allow(clippy::too_many_arguments)]
+    fn play_many(
+        py: Python<'_>,
+        lists: Vec<Deck>,
+        agents: Vec<String>,
+        config: &str,
+        alternate_first: bool,
+        games: u64,
+        seed: u64,
+        threads: Option<usize>,
+        check: usize,
+    ) -> PyResult<String> {
+        let agents: Vec<AgentKind> = parse(&json(&agents)?)?;
+        let config = Config { first: First::RandomChooser, ..parse(config)? };
+        let m = Matchup { decks: decks(&lists)?, agents, config, alternate_first };
+        let out: Result<Vec<Outcome>, String> = py.detach(|| match check {
+            0 => m.play_many(seed, games, threads),
+            every => check::check_many(&m, seed, games, every, threads),
+        });
+        json(&out.map_err(error)?)
+    }
+}

@@ -2,7 +2,7 @@
 
 ["103.1"]
 hash = "025bde04aa03"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/decision.rs",
   "crates/engine/src/frame.rs::step_setup",
@@ -51,7 +51,7 @@ status = "todo"
 
 ["103.3"]
 hash = "c02344bd7743"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/frame.rs::step_setup",
 ]
@@ -93,7 +93,7 @@ status = "todo"
 
 ["103.5"]
 hash = "7d66915ea53f"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/decision.rs",
   "crates/engine/src/frame.rs::mulligan_penalty",
@@ -150,7 +150,7 @@ status = "todo"
 
 ["103.8"]
 hash = "51efcd5c55e2"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/frame.rs::step_setup",
 ]
@@ -160,7 +160,7 @@ tests = [
 
 ["103.8a"]
 hash = "27637e730253"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/frame.rs::step_turn",
 ]

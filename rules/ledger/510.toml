@@ -13,7 +13,7 @@ tests = [
 
 ["510.1a"]
 hash = "41e0c90c6e87"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/frame.rs::step_combat_damage",
 ]
@@ -33,7 +33,7 @@ tests = [
 
 ["510.1c"]
 hash = "7ba70a7ee67e"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/decision.rs",
   "crates/engine/src/frame.rs::step_combat_damage",
@@ -65,7 +65,7 @@ tests = [
 
 ["510.2"]
 hash = "46f8d453d36b"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/frame.rs::step_combat_damage",
 ]

@@ -11,7 +11,9 @@ import os
 import re
 import subprocess
 import sys
+import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
@@ -19,6 +21,7 @@ sys.path.insert(0, str(ROOT / "rules"))
 import milestones  # noqa: E402
 
 passed = failed = 0
+lock = threading.Lock()
 
 
 def run(name, cmd, **env):
@@ -36,13 +39,20 @@ def run(name, cmd, **env):
     if m := re.search(r"^Ran (\d+) tests?", out, re.M):
         bad = sum(int(x) for x in re.findall(r"(?:failures|errors)=(\d+)", out))
         counts.append((int(m[1]) - bad, bad))
-    passed += sum(int(a) for a, _ in counts)
-    failed += sum(int(b) for _, b in counts)
     ok = p.returncode == 0
-    print(f"{'ok  ' if ok else 'FAIL'} {name} ({time.time() - start:.1f}s)", flush=True)
-    if not ok:
-        print("\n".join(out.splitlines()[-80:]))
+    with lock:
+        passed += sum(int(a) for a, _ in counts)
+        failed += sum(int(b) for _, b in counts)
+        print(f"{'ok  ' if ok else 'FAIL'} {name} ({time.time() - start:.1f}s)", flush=True)
+        if not ok:
+            print("\n".join(out.splitlines()[-80:]))
     return ok
+
+
+def together(*chains):
+    """Run chains of checks concurrently and join their results."""
+    with ThreadPoolExecutor(len(chains)) as pool:
+        return [ok for future in [pool.submit(c) for c in chains] for ok in future.result()]
 
 
 def main():
@@ -53,22 +63,35 @@ def main():
     env = {"MTG_QUICK": "1"} if args.quick else {}
     py = sys.executable
 
-    results = [
-        run("rust format", ["cargo", "fmt", "--all", "--check"]),
-        run("rust lints", ["cargo", "clippy", "-q", "--workspace", "--all-targets", "--", "-D", "warnings"]),
-        run("rust tests", ["cargo", "test", "-q", "--workspace", "--no-fail-fast"], **env),
-        run("ledger tool tests", [py, "rules/test_ledger.py"]),
-        run("ledger", [py, "rules/ledger.py", "check"]),
-    ]
-    if (ROOT / "pyproject.toml").exists():
-        uv = ["uv", "run", "--quiet"]
-        results += [
-            run("python build", ["uv", "sync", "--quiet", "--reinstall-package", "mtg-sim"]),
-            run("python format", [*uv, "ruff", "format", "--check", "python"]),
-            run("python lints", [*uv, "ruff", "check", "python", "rules"]),
-            run("python types", [*uv, "mypy"]),
-            run("python tests", [*uv, "pytest", "-q", "python/tests"], **env),
+    uv = ["uv", "run", "--quiet", "--no-sync"]
+
+    # Each chain runs in order; the chains run at the same time. Cargo commands
+    # share a chain because they would only wait for each other's lock.
+    def rust():
+        return [
+            run("rust lints", ["cargo", "clippy", "-q", "--workspace", "--all-targets", "--", "-D", "warnings"]),
+            run("rust tests", ["cargo", "test", "-q", "--workspace", "--no-fail-fast"], **env),
         ]
+
+    def python():
+        if not (ROOT / "pyproject.toml").exists():
+            return []
+        if not run("python build", ["uv", "sync", "--quiet", "--reinstall-package", "mtg-sim"]):
+            return [False]
+        return together(
+            lambda: [run("python format", [*uv, "ruff", "format", "--check", "python"])],
+            lambda: [run("python lints", [*uv, "ruff", "check", "python", "rules"])],
+            lambda: [run("python types", [*uv, "mypy"])],
+            lambda: [run("python tests", [*uv, "pytest", "-q", "python/tests"], **env)],
+        )
+
+    results = together(
+        rust,
+        python,
+        lambda: [run("rust format", ["cargo", "fmt", "--all", "--check"])],
+        lambda: [run("ledger tool tests", [py, "rules/test_ledger.py"])],
+        lambda: [run("ledger", [py, "rules/ledger.py", "check"])],
+    )
     if args.milestone is not None:
         for n in range(args.milestone + 1):
             for name, cmd in milestones.criteria(n):

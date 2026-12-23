@@ -46,7 +46,7 @@ status = "todo"
 
 ["508.1f"]
 hash = "d5f15c701137"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/frame.rs::step_attack",
 ]
@@ -72,7 +72,7 @@ status = "todo"
 
 ["508.1k"]
 hash = "843002c80670"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/frame.rs::step_attack",
 ]
@@ -190,7 +190,7 @@ status = "todo"
 
 ["508.8"]
 hash = "d1874fb42eca"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/frame.rs::step_step",
 ]

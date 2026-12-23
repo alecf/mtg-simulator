@@ -93,7 +93,7 @@ status = "todo"
 
 ["608.3a"]
 hash = "618686472930"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/frame.rs::step_resolve",
 ]

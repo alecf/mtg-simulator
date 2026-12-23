@@ -21,7 +21,7 @@ tests = [
 
 ["118.3a"]
 hash = "c58165d8432d"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/frame.rs::step_pay",
 ]
