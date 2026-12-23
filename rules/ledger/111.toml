@@ -164,8 +164,13 @@ tests = [
 
 ["111.10e"]
 hash = "2f95efd35cba"
-status = "todo"
-note = "M6: Shard tokens need scry."
+status = "implemented"
+code = [
+  "crates/engine/src/token.rs",
+]
+tests = [
+  "crates/cards/tests/rules/actions.rs::niko_light_of_hope",
+]
 
 ["111.10f"]
 hash = "4e3b8f05782c"
@@ -232,8 +237,13 @@ note = "M6: ward."
 
 ["111.10n"]
 hash = "766122344822"
-status = "todo"
-note = "M6: scry."
+status = "implemented"
+code = [
+  "crates/engine/src/token.rs",
+]
+tests = [
+  "crates/cards/tests/rules/actions.rs::unassuming_sage",
+]
 
 ["111.10p"]
 hash = "2c481d0901ec"
@@ -270,8 +280,13 @@ tests = [
 
 ["111.10s"]
 hash = "e2001fc4068b"
-status = "todo"
-note = "M6: Map tokens explore."
+status = "implemented"
+code = [
+  "crates/engine/src/token.rs",
+]
+tests = [
+  "crates/cards/tests/rules/actions.rs::a_map",
+]
 
 ["111.10t"]
 hash = "715fbb3d8d60"

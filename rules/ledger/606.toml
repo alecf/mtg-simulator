@@ -19,7 +19,7 @@ tests = [
 hash = "5fb19da27267"
 status = "implemented"
 code = [
-  "crates/engine/src/announce.rs",
+  "crates/engine/src/announce.rs::is_characteristic",
 ]
 tests = [
   "crates/cards/tests/rules/planeswalkers.rs::a_cost_of_zero",

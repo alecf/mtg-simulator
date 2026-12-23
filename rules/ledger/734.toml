@@ -21,6 +21,7 @@ tests = [
   "crates/cards/tests/rules/abilities.rs::keeping_what_a_triggered_mana_ability_added",
   "crates/cards/tests/rules/abilities.rs::mana_from_an_earlier_ability_spent_on_one_that_stays",
   "crates/cards/tests/rules/abilities.rs::mana_spent_on_a_mana_ability_that_stays",
+  "crates/cards/tests/rules/actions.rs::discarding_unseen_to_pay",
   "crates/cards/tests/rules/casting.rs::an_unpaid_spell_is_taken_back",
   "crates/cards/tests/rules/corners.rs::mana_that_revealed_a_card",
   "crates/cards/tests/rules/costs.rs::backing_out",

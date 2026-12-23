@@ -180,6 +180,11 @@ card". Keywords expand to the same primitives wherever the CR defines them that
 way; the few that change core procedures (e.g. first strike) are flags the core
 reads. The engine never compares a name to a constant.
 
+**Keyword actions (701)** that are made of other instructions are templates in the same
+language (`actions.ron`), and the engine has no code for any single one. `Effect::Act`
+proposes `Event::Do`, which effects can replace ("if you would scry"); the template runs for
+those that are left, and ends with `Event::Did`, which abilities trigger on.
+
 **Linked abilities (607).** Abilities that refer to each other share a `link` key
 in the definition. What the first did is stored in the game, not on the
 permanent, under `(ObjId, instance, link)`. `instance` identifies the grant that

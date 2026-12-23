@@ -20,11 +20,13 @@ code = [
   "crates/engine/src/token.rs",
 ]
 tests = [
+  "crates/cards/tests/rules/actions.rs::niko_light_of_hope",
   "crates/cards/tests/rules/copies.rs::a_copy_of_a_sacrificed_creature",
   "crates/cards/tests/rules/copies.rs::a_copy_of_an_animated_staff",
   "crates/cards/tests/rules/copies.rs::cytoshape",
   "crates/cards/tests/rules/copies.rs::heat_shimmer_and_second_harvest",
   "crates/cards/tests/rules/copies.rs::mirrorweave",
+  "crates/cards/tests/rules/doing.rs::goaded_twice",
   "crates/cards/tests/rules/entering.rs::a_token_copy_of_a_planeswalker",
   "crates/cards/tests/rules/text.rs::copies_are_not_changed",
 ]

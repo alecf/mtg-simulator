@@ -3,7 +3,7 @@ use Step::*;
 use mtg_cards::scenario::*;
 
 // The steps of casting, one by one.
-// [CR 601.2, 601.2a, 601.2g, 601.2h, 601.2i, 117.3c, 405.1, 302.1, 302.2, 608.3a, 118.3a, 112.1]
+// [CR 701.5a, 601.2, 601.2a, 601.2g, 601.2h, 601.2i, 117.3c, 405.1, 302.1, 302.2, 608.3a, 118.3a, 112.1]
 #[test]
 fn casting_a_creature() {
     let mut s =

@@ -81,3 +81,7 @@ Interpretations of the CR and significant engineering choices, newest last.
   everything in the same event, so two attackers together can't take the last life.
 - **A card drawn while a spell is being cast** (121.8) can't be seen by anybody, its owner
   included, until the spell has been cast.
+- **"You may look at an additional two cards each time you surveil"** (701.25b) is written as an
+  optional replacement: surveil two more. The player decides for each such permanent separately.
+- **Several players who would scry different numbers at once** (after "scry that many plus one"
+  for one of them) do so one number after the other, not all at the same time (701.22c).

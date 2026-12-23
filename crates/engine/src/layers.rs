@@ -12,7 +12,7 @@ use crate::{
     },
     eval::Scope,
     event::Event,
-    state::{Game, Object, Zone},
+    state::{Game, Object, Step, Zone},
     types::{
         CardType, CardTypes, Color, DEFENSE, Entity, LOYALTY, ObjId, PlayerId, Subtype, SubtypeKind,
     },
@@ -84,10 +84,11 @@ impl Modify {
             | Modify::LoseThis
             | Modify::LoseAbility(_)
             | Modify::Lose(_)
+            | Modify::Goaded
             | Modify::CantHave(_) => Layer::Ability,
             Modify::Base { .. } if defining => Layer::Defined,
             Modify::Base { .. } => Layer::Base,
-            Modify::Boost { .. } => Layer::Boost,
+            Modify::Boost { .. } | Modify::Multiply { .. } => Layer::Boost,
             Modify::Switch => Layer::Switch,
         }
     }
@@ -102,6 +103,8 @@ pub enum Lasts {
     ThisCombat,
     /// Until this player's next turn begins. [CR 500.4]
     NextTurnOf(PlayerId),
+    /// Until a step like this begins. [CR 500.4]
+    NextStep(Step),
     /// Until the end of this player's turn, the first one after this turn number.
     EndOfTurnOf(PlayerId, u32),
     /// [CR 611.2b]
@@ -581,6 +584,7 @@ impl Game {
         match until {
             Until::EndOfTurn => Some(Lasts::ThisTurn),
             Until::EndOfCombat => Some(Lasts::ThisCombat),
+            Until::NextStep(step) => Some(Lasts::NextStep(*step)),
             Until::NextTurn(r) => who(r).map(Lasts::NextTurnOf),
             Until::EndOfNextTurn(r) => who(r).map(|p| Lasts::EndOfTurnOf(p, self.turn.number)),
             Until::While(c) => self.holds(c, s).then(|| Lasts::While(c.clone())),
@@ -738,6 +742,14 @@ impl Game {
                 };
                 Modify::Boost { power: n(power), toughness: n(toughness) }
             }
+            Modify::Multiply { power, toughness } => {
+                let c = self.chars(on);
+                let more = |now: Option<i32>, by: u32| Value::N(now.unwrap_or(0) * (by as i32 - 1));
+                Modify::Boost {
+                    power: more(c.power, *power),
+                    toughness: more(c.toughness, *toughness),
+                }
+            }
             // [CR 607.5a]
             Modify::ChosenType { slot, keep } => match self.chosen(slot, s) {
                 Some(Chosen::Word(Word::Subtype(t))) => {
@@ -781,6 +793,11 @@ impl Game {
                     if o.controller.is_some() && to.is_some() {
                         o.controller = to;
                     }
+                    continue;
+                }
+                if let Modify::Goaded = m {
+                    let c = self.working_on(id);
+                    c.goaded_by = c.goaded_by.and(scope.you);
                     continue;
                 }
                 let at = e.order.0;
@@ -992,6 +1009,8 @@ impl Chars {
                 }
             }
             Modify::LoseAbilities => self.lose(|_, _| true),
+            // Settled or applied elsewhere.
+            Modify::Multiply { .. } | Modify::Goaded => {}
             Modify::LoseThis => {} // Nothing said which.
             Modify::LoseAbility(this) => self.lose(|id, _| id == *this),
             // [CR 113.10b]

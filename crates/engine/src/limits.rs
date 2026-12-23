@@ -150,7 +150,7 @@ impl Game {
 
     // ---- Zones ----
 
-    /// The cards `p` might play now, going only by where they are. [CR 601.2a]
+    /// The cards `p` might play now, going only by where they are. [CR 601.2a, 701.18b]
     pub(crate) fn playable(&self, p: PlayerId) -> Vec<ObjId> {
         let mut out = self.player(p).hand.clone();
         for w in self.working().filter(|w| w.you == p) {
@@ -411,8 +411,12 @@ impl Game {
                     let n = self.count(count, s) as u32;
                     self.ref_players(who, s).into_iter().all(|p| n <= self.draws_left(p))
                 }
+                // [CR 701.63a, 608.2d]
+                Effect::PutCounters { on, .. } => {
+                    self.refs(on, s).into_iter().any(|e| self.can_have_counters(e))
+                }
                 // [CR 701.17b]
-                Effect::Mill { who, count } => {
+                Effect::Mill { who, count, .. } => {
                     let n = self.count(count, s);
                     self.ref_players(who, s).into_iter().all(|p| n <= self.player(p).library.len())
                 }

@@ -19,6 +19,7 @@ code = [
   "crates/engine/src/replace.rs::apply_to",
 ]
 tests = [
+  "crates/cards/tests/rules/actions.rs::kenessos",
   "crates/cards/tests/rules/entering.rs::containment_priest",
   "crates/cards/tests/rules/preventing.rs::counters_instead_of_damage",
   "crates/cards/tests/rules/preventing.rs::doubled_twice",
@@ -122,6 +123,7 @@ code = [
   "crates/engine/src/replace.rs",
 ]
 tests = [
+  "crates/cards/tests/rules/actions.rs::topography_tracker",
   "crates/cards/tests/rules/preventing.rs::doubled_twice",
   "crates/cards/tests/rules/preventing.rs::two_giants",
   "crates/cards/tests/rules/replacing.rs::a_thief_each",

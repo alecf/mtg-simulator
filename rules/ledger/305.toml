@@ -56,7 +56,13 @@ status = "todo"
 
 ["305.4"]
 hash = "99e1777a5d1e"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::step_priority",
+]
+tests = [
+  "crates/cards/tests/rules/doing.rs::playing_and_putting",
+]
 
 ["305.5"]
 hash = "1c3145f19ddc"

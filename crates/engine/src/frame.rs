@@ -238,8 +238,10 @@ impl Game {
             Setup::Shuffle => {
                 self.turn.starting = self.turn.active;
                 next(self, Setup::Draw);
-                let all =
-                    self.apnap().map(|player| Event::Shuffle { player, except: vec![] }).collect();
+                let all = self
+                    .apnap()
+                    .map(|player| Event::Shuffle { player, except: vec![], under: vec![] })
+                    .collect();
                 self.propose(all);
             }
             Setup::Draw => {
@@ -345,7 +347,7 @@ impl Game {
                 let all = f
                     .taking
                     .iter()
-                    .map(|p| Event::Shuffle { player: *p, except: vec![] })
+                    .map(|p| Event::Shuffle { player: *p, except: vec![], under: vec![] })
                     .collect();
                 f.stage = MulliganStage::Draw;
                 self.frames.push(Frame::Mulligan(f));
@@ -697,7 +699,7 @@ impl Game {
             protect: vec![],
         });
         match chosen {
-            // [CR 116.2a, 305.1]
+            // [CR 116.2a, 305.1, 305.4, 701.18a]
             Choice::PlayLand(obj) => {
                 let m = Move::new(obj, Zone::Battlefield, MoveCause::PlayLand);
                 self.propose(vec![Event::Move(m.controlled(player))]);
@@ -985,7 +987,7 @@ impl Game {
             } else if let Some(host) = self.obj(obj).attached
                 && !self.can_attach(obj, host, self.obj(obj).controller.expect("a permanent"))
             {
-                out.push(Event::Unattach { obj }); // [CR 301.5c, 704.5n, 704.5p]
+                out.push(Event::Unattach { obj, from: None }); // [CR 301.5c, 704.5n, 704.5p]
             }
             if !c.is(CardType::Creature) {
                 continue;

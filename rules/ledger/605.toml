@@ -25,6 +25,7 @@ tests = [
   "crates/cards/tests/rules/casting.rs::basic_lands_tap_for_mana",
   "crates/cards/tests/rules/corners.rs::mana_and_the_top_card",
   "crates/cards/tests/rules/corners.rs::mana_from_the_stack",
+  "crates/cards/tests/rules/doing.rs::doubling_cube",
   "crates/cards/tests/rules/libraries.rs::deranged_assistant",
   "crates/cards/tests/rules/tokens.rs::treasure_food_and_gold",
   "crates/cards/tests/rules/x.rs::an_ability_in_the_hand",
@@ -62,7 +63,7 @@ examples = [
 hash = "11d107dcf1c6"
 status = "implemented"
 code = [
-  "crates/engine/src/announce.rs",
+  "crates/engine/src/announce.rs::is_characteristic",
 ]
 tests = [
   "crates/cards/tests/rules/abilities.rs::a_mana_ability_that_adds_nothing",
@@ -72,7 +73,7 @@ tests = [
 hash = "bf0a9c292820"
 status = "implemented"
 code = [
-  "crates/engine/src/announce.rs",
+  "crates/engine/src/announce.rs::is_characteristic",
   "crates/engine/src/announce.rs::mana_abilities",
 ]
 tests = [

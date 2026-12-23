@@ -1,0 +1,179 @@
+//! Keyword actions (CR 701) that are made of other instructions. What each of them means is
+//! data, in `actions.ron`.
+
+use crate::{
+    card::{Effect, Effects, Ref, Slot, Value},
+    eval::Scope,
+    event::Event,
+    state::Game,
+    types::{Entity, ObjId},
+};
+use serde::{Deserialize, Serialize};
+use std::{collections::BTreeMap, sync::LazyLock};
+
+/// A keyword action. Its own rule says what it means. [CR 701.1]
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Debug, Serialize, Deserialize)]
+pub enum Act {
+    /// "Adapt N". [CR 701.46]
+    Adapt,
+    /// "Bolster N". [CR 701.39]
+    Bolster,
+    /// [CR 701.30]
+    Clash,
+    /// "[This] connives N". [CR 701.50]
+    Connive,
+    /// "[This] endures N". [CR 701.63]
+    Endure,
+    /// "[This] explores". [CR 701.44]
+    Explore,
+    /// There is no template for it: `Effect::Fight` does it. [CR 701.14]
+    Fight,
+    /// "Fateseal N". [CR 701.29]
+    Fateseal,
+    /// [CR 701.16]
+    Investigate,
+    /// "Manifest dread". [CR 701.62]
+    ManifestDread,
+    /// [CR 701.36]
+    Populate,
+    /// [CR 701.34]
+    Proliferate,
+    /// [CR 701.70]
+    Recruit,
+    /// "Scry N". [CR 701.22]
+    Scry,
+    /// "Surveil N". [CR 701.25]
+    Surveil,
+}
+
+/// In the instructions, `Slot("#who")` is who does it, in turn order, `Slot("#it")` what does it
+/// or what it is done to, and `Stored("#n")` the number. What they put into `Slot("#out")` is
+/// what other instructions can refer to.
+static MEANINGS: LazyLock<BTreeMap<Act, Effects>> = LazyLock::new(|| {
+    let read = ron::Options::default()
+        .with_default_extension(ron::extensions::Extensions::IMPLICIT_SOME)
+        .with_default_extension(ron::extensions::Extensions::UNWRAP_VARIANT_NEWTYPES)
+        .from_str(include_str!("actions.ron"));
+    read.unwrap_or_else(|e| panic!("actions.ron: {e}"))
+});
+
+/// A list of instructions, and where in it we are.
+#[derive(Clone, Hash, Debug, Serialize, Deserialize)]
+pub(crate) struct Block {
+    pub effects: Effects,
+    pub next: usize,
+    /// It is carried out again for each of these.
+    pub each: Option<Each>,
+    /// What it is about, if it is a keyword action.
+    pub group: Option<Group>,
+}
+
+/// Those that do a keyword action together.
+#[derive(Clone, Hash, Debug, Serialize, Deserialize)]
+pub(crate) struct Group {
+    pub number: u32,
+    pub who: Vec<Entity>,
+    pub it: Vec<Entity>,
+}
+
+#[derive(Clone, Hash, Debug, Serialize, Deserialize)]
+pub(crate) struct Each {
+    pub slot: Slot,
+    pub left: Vec<Entity>,
+}
+
+impl Block {
+    pub fn new(effects: Effects) -> Self {
+        Block { effects, next: 0, each: None, group: None }
+    }
+    /// At its end, which is where the first of `left` is taken.
+    pub fn for_each(effects: Effects, slot: Slot, left: Vec<Entity>) -> Self {
+        Block { next: effects.len(), effects, each: Some(Each { slot, left }), group: None }
+    }
+}
+
+impl Act {
+    /// Whether permanents do it, not players.
+    fn by_permanents(self) -> bool {
+        matches!(self, Act::Adapt | Act::Connive | Act::Endure | Act::Explore)
+    }
+    pub(crate) fn meaning(self) -> &'static Effects {
+        MEANINGS.get(&self).unwrap_or_else(|| panic!("{self:?} isn't in actions.ron"))
+    }
+}
+
+impl Game {
+    /// Set out to do this: an event for each player, or for each permanent if it is something
+    /// that permanents do. The player is then who controls it, or did last.
+    /// [CR 701.44c, 701.50b, 701.22c]
+    pub(crate) fn acts(
+        &self,
+        (act, who, what, count): (Act, &Ref, &Ref, &Value),
+        s: &Scope,
+    ) -> Vec<Event> {
+        let amount = self.value(count, s, None).max(0) as u32;
+        let it = self.refs(what, s);
+        if act.by_permanents() {
+            let one = |e: Entity| {
+                let o = self.obj(e.object()?);
+                let player = o.controller.unwrap_or(o.owner);
+                Some(Event::Do { act, player, what: vec![e], amount })
+            };
+            return it.into_iter().filter_map(one).collect();
+        }
+        let players = self.ref_players(who, s);
+        let players = self.apnap().filter(|p| players.contains(p));
+        players.map(|player| Event::Do { act, player, what: it.clone(), amount }).collect()
+    }
+
+    /// What it means for those that still do it after replacement effects. Those with the same
+    /// number do it together. The last block is carried out first.
+    pub(crate) fn begin_acts(&self, act: Act, slot: Option<Slot>) -> Vec<Block> {
+        let mut groups: Vec<Group> = vec![];
+        for e in &self.committed {
+            let Event::Do { act: now, player, what, amount } = e else { continue };
+            if *now != act {
+                continue;
+            }
+            let i = groups.iter().position(|g| g.number == *amount).unwrap_or_else(|| {
+                groups.push(Group { number: *amount, who: vec![], it: vec![] });
+                groups.len() - 1
+            });
+            groups[i].who.push(Entity::Player(*player));
+            for e in what {
+                if !groups[i].it.contains(e) {
+                    groups[i].it.push(*e);
+                }
+            }
+        }
+        let note = |slot| Effect::Note { what: Ref::Slot("#out".into()), slot };
+        let after = Block::new(slot.into_iter().map(note).collect());
+        let meaning = |g| Block { group: Some(g), ..Block::new(act.meaning().clone()) };
+        std::iter::once(after).chain(groups.into_iter().rev().map(meaning)).collect()
+    }
+
+    /// Those that the next of several objects is chosen from: of the first player in turn
+    /// order who controls any, or did last. Players are taken in turn order.
+    /// [CR 701.44c, 701.44d, 701.50b, 701.50c]
+    pub(crate) fn next_of(&self, left: &[Entity]) -> Vec<Entity> {
+        let whose = |o: ObjId| {
+            let o = self.obj(o);
+            o.controller.unwrap_or(o.owner)
+        };
+        let of = |e: &Entity| match e {
+            Entity::Player(p) => *p,
+            Entity::Object(o) => whose(*o),
+        };
+        let first = self.apnap().find(|p| left.iter().any(|e| of(e) == *p));
+        let all = left.iter().filter(|e| Some(of(e)) == first).copied();
+        all.collect()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn every_meaning_can_be_read() {
+        assert!(super::MEANINGS.len() > 10);
+    }
+}

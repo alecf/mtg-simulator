@@ -79,7 +79,7 @@ tests = [
 hash = "740fd894a09d"
 status = "implemented"
 code = [
-  "crates/engine/src/announce.rs",
+  "crates/engine/src/announce.rs::is_characteristic",
 ]
 tests = [
   "crates/cards/tests/rules/planeswalkers.rs::one_loyalty_ability_each_turn",

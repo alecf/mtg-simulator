@@ -276,7 +276,11 @@ impl GameBuilder {
             g.frames = vec![Frame::Turn];
             if !self.keep_library_order {
                 let all = (0..n)
-                    .map(|i| Event::Shuffle { player: PlayerId(i as u8), except: vec![] })
+                    .map(|i| Event::Shuffle {
+                        player: PlayerId(i as u8),
+                        except: vec![],
+                        under: vec![],
+                    })
                     .collect();
                 g.propose(all);
             }

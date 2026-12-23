@@ -1,11 +1,12 @@
 //! Tokens and emblems: objects no card stands for (CR 111, 114).
 
 use crate::{
+    actions::Act,
     card::{
         Ability, Activated, Body, Cmp, Condition, Cost, Effect, Except, Filter, Keyword, Modify,
         Palette, Pick, Ref, Spending, Static, Triggered, Under, Until, Value, When,
     },
-    state::Zone,
+    state::{PlayerSet, Zone},
     types::{CardType, CardTypes, Color, ColorSet, CounterKind, ManaType, Subtype, Supertypes},
     view::Chars,
 };
@@ -61,6 +62,8 @@ pub enum Predefined {
     Gold,
     /// [CR 111.10d]
     Walker,
+    /// [CR 111.10e]
+    Shard,
     /// [CR 111.10f]
     Clue,
     /// [CR 111.10g]
@@ -71,12 +74,16 @@ pub enum Predefined {
     CursedRole,
     /// [CR 111.10k]
     MonsterRole,
+    /// [CR 111.10n]
+    SorcererRole,
     /// [CR 111.10p]
     VirtuousRole,
     /// [CR 111.10q]
     WickedRole,
     /// [CR 111.10r]
     YoungHeroRole,
+    /// [CR 111.10s]
+    Map,
     /// [CR 111.10t]
     Junk,
     /// [CR 111.10u]
@@ -103,6 +110,7 @@ impl TokenDef {
             abilities: self.abilities.clone(),
             ids: None,
             cant_have: vec![],
+            goaded_by: PlayerSet::NONE,
             power: self.power.as_ref().map(&value),
             toughness: self.toughness.as_ref().map(&value),
             ..Chars::none()
@@ -145,6 +153,11 @@ impl Predefined {
             count: Value::N(1),
         };
         let draw = || Effect::Draw { who: Ref::You, count: Value::N(1), slot: None };
+        let act =
+            |act, what| Effect::Act { act, who: Ref::You, what, count: Value::N(1), slot: None };
+        let scry = || act(Act::Scry, Ref::This);
+        let attacks =
+            || When::Attacks { what: vec![Filter::This], whom: vec![], alone: false, first: false };
         let one = || Some(Value::N(1));
         let boost = |n: Value| Modify::Boost { power: n.clone(), toughness: n };
         let triggered = |when, only_if, body| {
@@ -197,6 +210,22 @@ impl Predefined {
                 toughness: Some(Value::N(2)),
                 supertypes: Supertypes::EMPTY,
             },
+            Predefined::Shard => {
+                let body = Body { effects: [scry(), draw()].into(), ..Body::default() };
+                TokenDef {
+                    types: CardTypes::of(&[CardType::Enchantment]),
+                    ..artifact("Shard", ability(vec![mana(2), this()], body, false))
+                }
+            }
+            Predefined::Map => {
+                let yours = vec![Filter::Type(CardType::Creature), Filter::ControlledBy(Ref::You)];
+                let body = Body {
+                    targets: vec![crate::card::Target::one(yours)],
+                    effects: [act(Act::Explore, Ref::Target(0))].into(),
+                    ..Body::default()
+                };
+                artifact("Map", ability(vec![mana(1), Cost::Tap, this()], body, true))
+            }
             Predefined::Clue => {
                 artifact("Clue", ability(vec![mana(2), this()], does(draw()), false))
             }
@@ -240,20 +269,19 @@ impl Predefined {
                 let dies = triggered(when, None, does(lose));
                 role("Wicked", vec![boost(Value::N(1))], vec![dies])
             }
+            Predefined::SorcererRole => {
+                let attacks = triggered(attacks(), None, does(scry()));
+                let gain = Modify::Gain(vec![attacks]);
+                role("Sorcerer", vec![boost(Value::N(1)), gain], vec![])
+            }
             Predefined::YoungHeroRole => {
-                let when = When::Attacks {
-                    what: vec![Filter::This],
-                    whom: vec![],
-                    alone: false,
-                    first: false,
-                };
                 let small = Condition::Compare(Value::Toughness(Ref::This), Cmp::Le, Value::N(3));
                 let grow = Effect::PutCounters {
                     kind: CounterKind::new("+1/+1"),
                     count: Value::N(1),
                     on: Ref::This,
                 };
-                let attacks = triggered(when, Some(small), does(grow));
+                let attacks = triggered(attacks(), Some(small), does(grow));
                 role("Young Hero", vec![Modify::Gain(vec![attacks])], vec![])
             }
             Predefined::Junk => {
@@ -288,6 +316,7 @@ impl Predefined {
                     what: vec![Filter::Type(CardType::Land), basic],
                     max: Value::N(1),
                     reveal: false,
+                    again: false,
                     slot: "it".into(),
                 };
                 let put = Effect::Move {

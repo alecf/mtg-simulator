@@ -1,0 +1,232 @@
+// What keyword actions mean (CR 701), in the language of `card.rs`. See `actions.rs`.
+{
+    // [CR 701.46, 701.46a]
+    Adapt: [If(
+        cond: Compare(Counters("+1/+1", Slot("#it")), Eq, N(0)),
+        then: [PutCounters(kind: "+1/+1", count: Stored("#n"), on: Slot("#it"))],
+    )],
+
+    // [CR 701.39a]
+    Bolster: [
+        Choose(
+            who: Slot("#who"),
+            from: [
+                Type(Creature), ControlledBy(Slot("#who")),
+                Toughness(Eq, Lowest(Toughness, All([
+                    Type(Creature), ControlledBy(Slot("#who")),
+                ]))),
+            ],
+            slot: "#out",
+        ),
+        PutCounters(kind: "+1/+1", count: Stored("#n"), on: Slot("#out")),
+    ],
+
+    // Everyone reveals, then they decide in turn, then the cards move. Those who win are the
+    // result. [CR 701.30a, 701.30b, 701.30c, 701.30d]
+    Clash: [
+        Note(what: Top(of: Slot("#who")), slot: "#seen"),
+        Reveal(what: Slot("#seen")),
+        Note(what: Each([]), slot: "#away"),
+        ForEach(what: Slot("#who"), slot: "#p", do: [
+            Choose(
+                who: Slot("#p"),
+                from: [In(Library), OwnedBy(Slot("#p")), Among(Slot("#seen"))],
+                min: N(0), slot: "#mine",
+            ),
+            Note(what: Each([Slot("#away"), Slot("#mine")]), slot: "#away"),
+        ]),
+        Note(
+            what: Those(Slot("#seen"), [ManaValue(Eq, Highest(ManaValue, Slot("#seen")))]),
+            slot: "#mine",
+        ),
+        If(cond: Compare(Count(Slot("#mine")), Eq, N(1)), then: [
+            Note(what: Owner(Slot("#mine")), slot: "#out"),
+        ]),
+        Move(what: Slot("#away"), to: Library, bottom: true),
+        ForEach(what: Slot("#who"), slot: "#p", do: [
+            // The number is 1 for the winner.
+            Did(
+                act: Clash, who: Slot("#p"),
+                count: Count(Those(Slot("#out"), [Among(Slot("#p"))])),
+            ),
+        ]),
+    ],
+
+    // [CR 701.50a, 701.50b, 701.50c, 701.50d, 701.50e, 701.50f]
+    Connive: [If(cond: Compare(Stored("#n"), Ge, N(1)), then: [
+        ForEach(what: Slot("#it"), slot: "#it", do: [
+            Note(what: Controller(Slot("#it")), slot: "#who"),
+            Draw(who: Slot("#who"), count: Stored("#n")),
+            Discard(who: Slot("#who"), count: Stored("#n"), slot: "#gone"),
+            PutCounters(
+                kind: "+1/+1", count: Count(Those(Slot("#gone"), [Not(Type(Land))])),
+                on: Slot("#it"),
+            ),
+            Did(act: Connive, who: Slot("#who"), what: Slot("#it")),
+        ]),
+    ])],
+
+    // [CR 701.63a, 701.63b]
+    Endure: [If(cond: Compare(Stored("#n"), Ge, N(1)), then: [
+        ForEach(what: Slot("#it"), slot: "#it", do: [
+            Note(what: Controller(Slot("#it")), slot: "#who"),
+            May(who: Slot("#who"), then: [
+                PutCounters(kind: "+1/+1", count: Stored("#n"), on: Slot("#it")),
+            ], or_else: [
+                Create(who: Slot("#who"), token: New(
+                    colors: [White], types: [Creature], subtypes: ["Spirit"],
+                    power: Stored("#n"), toughness: Stored("#n"),
+                )),
+            ]),
+        ]),
+    ])],
+
+    // [CR 701.44a, 701.44b, 701.44c, 701.44d]
+    Explore: [ForEach(what: Slot("#it"), slot: "#it", do: [
+        Note(what: Controller(Slot("#it")), slot: "#who"),
+        Note(what: Top(of: Slot("#who")), slot: "#seen"),
+        Reveal(what: Slot("#seen")),
+        If(
+            cond: Is(Slot("#seen"), [Type(Land)]),
+            then: [Move(what: Slot("#seen"), to: Hand)],
+            or_else: [
+                PutCounters(kind: "+1/+1", on: Slot("#it")),
+                If(cond: Is(Slot("#seen"), [In(Library)]), then: [
+                    May(who: Slot("#who"), then: [Move(what: Slot("#seen"), to: Graveyard)]),
+                ]),
+            ],
+        ),
+        Did(act: Explore, who: Slot("#who"), what: Slot("#it")),
+    ])],
+
+    // The opponent is `what`. [CR 701.29a]
+    Fateseal: [
+        Note(what: Top(of: Slot("#it"), count: Stored("#n")), slot: "#seen"),
+        Reveal(what: Slot("#seen"), to: Slot("#who")),
+        Choose(
+            who: Slot("#who"), from: [In(Library), Among(Slot("#seen"))],
+            min: N(0), max: Count(Slot("#seen")), ordered: true, slot: "#away",
+        ),
+        Choose(
+            who: Slot("#who"), from: [In(Library), Among(Slot("#seen")), Not(Among(Slot("#away")))],
+            min: Count(Slot("#seen")), max: Count(Slot("#seen")), ordered: true, slot: "#rest",
+        ),
+        Move(what: Slot("#away"), to: Library, bottom: true),
+        Arrange(Slot("#rest")),
+    ],
+
+    // [CR 701.16a]
+    Investigate: [ForEach(what: Slot("#who"), slot: "#p", do: [
+        Create(who: Slot("#p"), count: Stored("#n"), token: Named(Clue)),
+        Did(act: Investigate, who: Slot("#p")),
+    ])],
+
+    // [CR 701.62a, 701.62b]
+    ManifestDread: [
+        Note(what: Top(of: Slot("#who"), count: N(2)), slot: "#seen"),
+        Reveal(what: Slot("#seen"), to: Slot("#who")),
+        Choose(who: Slot("#who"), from: [In(Library), Among(Slot("#seen"))], slot: "#mine"),
+        Move(what: Slot("#mine"), to: Battlefield, face_down: (manifest: true), slot: "#out"),
+        Move(what: Those(Slot("#seen"), [In(Library)]), to: Graveyard, slot: "#gone"),
+        Did(act: ManifestDread, who: Slot("#who"), what: Slot("#gone")),
+    ],
+
+    // [CR 701.36a, 701.36b]
+    Populate: [
+        Choose(
+            who: Slot("#who"), from: [Type(Creature), Token, ControlledBy(Slot("#who"))],
+            slot: "#mine",
+        ),
+        If(cond: Is(Slot("#mine"), []), then: [
+            Create(who: Slot("#who"), token: CopyOf(of: Slot("#mine")), slot: "#out"),
+        ]),
+    ],
+
+    // [CR 701.34a]
+    Proliferate: [
+        Choose(
+            who: Slot("#who"),
+            from: [HasCounter(None), OneOf([Player, In(Battlefield)])],
+            min: N(0), max: N(1000000), slot: "#mine",
+        ),
+        OneMoreOfEach(Slot("#mine")),
+        Did(act: Proliferate, who: Slot("#who")),
+    ],
+
+    // [CR 701.70a]
+    Recruit: [
+        Draw(who: Slot("#who")),
+        Discard(who: Slot("#who"), slot: "#gone"),
+        If(cond: Is(Slot("#gone"), [Not(Type(Land))]), then: [
+            Create(who: Slot("#who"), token: New(
+                colors: [White], types: [Creature], subtypes: ["Human", "Soldier"],
+                power: N(1), toughness: N(1),
+            )),
+        ]),
+    ],
+
+    // Everyone looks first, then they decide in turn, then the cards move.
+    // [CR 701.22a, 701.22b, 701.22c, 701.22d]
+    Scry: [If(cond: Compare(Stored("#n"), Ge, N(1)), then: [
+        ForEach(what: Slot("#who"), slot: "#p", do: [
+            Reveal(what: Top(of: Slot("#p"), count: Stored("#n")), to: Slot("#p")),
+        ]),
+        Note(what: Top(of: Slot("#who"), count: Stored("#n")), slot: "#seen"),
+        Note(what: Each([]), slot: "#away"),
+        Note(what: Each([]), slot: "#rest"),
+        ForEach(what: Slot("#who"), slot: "#p", do: [
+            Choose(
+                who: Slot("#p"), from: [In(Library), OwnedBy(Slot("#p")), Among(Slot("#seen"))],
+                min: N(0), max: Stored("#n"), ordered: true, slot: "#mine",
+            ),
+            Note(what: Each([Slot("#away"), Slot("#mine")]), slot: "#away"),
+            Choose(
+                who: Slot("#p"), from: [
+                    In(Library), OwnedBy(Slot("#p")), Among(Slot("#seen")),
+                    Not(Among(Slot("#mine"))),
+                ],
+                min: Stored("#n"), max: Stored("#n"), ordered: true, slot: "#mine",
+            ),
+            Note(what: Each([Slot("#rest"), Slot("#mine")]), slot: "#rest"),
+        ]),
+        Move(what: Slot("#away"), to: Library, bottom: true),
+        ForEach(what: Slot("#who"), slot: "#p", do: [
+            Arrange(Those(Slot("#rest"), [OwnedBy(Slot("#p"))])),
+        ]),
+        ForEach(what: Slot("#who"), slot: "#p", do: [
+            Did(act: Scry, who: Slot("#p"), count: Stored("#n")),
+        ]),
+    ])],
+
+    // [CR 701.25a, 701.25c, 701.25d]
+    Surveil: [If(cond: Compare(Stored("#n"), Ge, N(1)), then: [
+        ForEach(what: Slot("#who"), slot: "#p", do: [
+            Reveal(what: Top(of: Slot("#p"), count: Stored("#n")), to: Slot("#p")),
+        ]),
+        Note(what: Top(of: Slot("#who"), count: Stored("#n")), slot: "#seen"),
+        Note(what: Each([]), slot: "#away"),
+        Note(what: Each([]), slot: "#rest"),
+        ForEach(what: Slot("#who"), slot: "#p", do: [
+            Choose(
+                who: Slot("#p"), from: [In(Library), OwnedBy(Slot("#p")), Among(Slot("#seen"))],
+                min: N(0), max: Stored("#n"), ordered: true, slot: "#mine",
+            ),
+            Note(what: Each([Slot("#away"), Slot("#mine")]), slot: "#away"),
+            Choose(
+                who: Slot("#p"), from: [
+                    In(Library), OwnedBy(Slot("#p")), Among(Slot("#seen")),
+                    Not(Among(Slot("#mine"))),
+                ],
+                min: Stored("#n"), max: Stored("#n"), ordered: true, slot: "#mine",
+            ),
+            Note(what: Each([Slot("#rest"), Slot("#mine")]), slot: "#rest"),
+        ]),
+        Move(what: Slot("#away"), to: Graveyard),
+        ForEach(what: Slot("#who"), slot: "#p", do: [
+            Arrange(Those(Slot("#rest"), [OwnedBy(Slot("#p"))])),
+        ]),
+        ForEach(what: Slot("#who"), slot: "#p", do: [
+            Did(act: Surveil, who: Slot("#p"), count: Stored("#n")),
+        ]),
+    ])],
+}

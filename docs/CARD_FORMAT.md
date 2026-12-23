@@ -71,6 +71,40 @@ An effect can put what it did into a named `slot` for later ones (`Slot("name")`
 ])
 ```
 
+### Keyword actions
+
+`Act(act: Scry, count: N(2))` is "scry 2". `who` does it ("you" if it is left out), or `what`
+if permanents do it ("this" if it is left out): `Act(act: Explore, what: Target(0))`. What
+each action means is written in this same language in `crates/engine/src/actions.ron`, so a new
+keyword action made of known instructions is an entry there and in `Act`.
+
+| Text | In the format |
+|---|---|
+| "Whenever you scry" | `Triggered(when: Does(act: Scry, who: You), ...)` |
+| "Whenever a creature you control explores" | `Does(act: Explore, what: [Type(Creature), ControlledBy(You)])` |
+| "If you would scry a number of cards, ... instead" | `Replace(would: Act(act: Scry, who: You), ...)` |
+| "Clash with an opponent. If you win, ..." | `Act(act: Clash, who: Each([You, Slot("opponent")]), slot: "won")` |
+
+`ForEach(what, slot, do)` carries out instructions for one after another of several objects or
+players, in the order that 701.44d describes.
+
+Some have code of their own:
+
+| Text | In the format |
+|---|---|
+| "Double target creature's power and toughness" | `Lasting(what: Target(0), does: [Multiply(power: 2, toughness: 2)])` |
+| "Double target player's life total" | `SetLife(who: Target(0), to: Times(2, Life(Target(0))))` |
+| "Double the number of each kind of counter on [that]" | `DoubleCounters(on: Target(0))` |
+| "Exchange target opponent's life total with this creature's toughness" | `ExchangeNumbers(Life(Target(0)), Toughness(This))` |
+| "Exchange your hand and graveyard" | `ExchangeCards(what, from, with, in_zone)` |
+| "Target creature you control fights target creature you don't control" | `Fight(Target(0), Target(1))` |
+| "Goad target creature" | `Lasting(what: Target(0), does: [Goaded], until: NextTurn(You))` |
+| "You may behold a Dragon" as a cost | `OptionalCost(name: "behold", cost: [Behold(what: [Subtype("Dragon")])])` |
+| "Discards two cards at random"; "that player discards that card" | `Discard(..., random: true)`; `Discard(..., these: Slot("it"))` |
+| "If an opponent would mill" or "search a library" | `Replace(would: Mill(who: Opponents), ...)`, `Search(who: Opponents)` |
+| "that many [these] tokens are created instead" | `Replace(would: CreateTokens(who: You, types: [Creature]), does: [Tokens(...)])` |
+| "Whenever this Equipment becomes unattached" | `Triggered(when: Unattached(what: [This]), ...)` |
+
 ## Filters, references, values, conditions
 
 - A **filter** list is a description: `[Type(Creature), ControlledBy(You)]` is "creature

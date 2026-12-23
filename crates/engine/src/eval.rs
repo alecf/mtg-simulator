@@ -5,7 +5,7 @@ use crate::view::AbilityId;
 use crate::{
     card::{
         Ability, Activated, Chosen, Condition, Effect, Filter, Keyword, Palette, Ref, Slot,
-        Spending, Value,
+        Spending, Stat, Value,
     },
     state::*,
     types::{
@@ -133,6 +133,8 @@ impl Scope {
             | Value::Toughness(r)
             | Value::ManaValue(r)
             | Value::ColorCount(r)
+            | Value::Highest(_, r)
+            | Value::Lowest(_, r)
             | Value::ColorsAmong(r)
             | Value::TypesAmong(r)
             | Value::Counters(_, r)
@@ -234,6 +236,11 @@ impl Game {
                 }
                 out
             }
+            Ref::Those(r, f) => {
+                let mut v = self.refs(r, s);
+                v.retain(|e| self.has_qualities(*e, f, s));
+                v
+            }
             Ref::Top { of, count } => {
                 let n = self.count(count, s);
                 let there = |o: &&ObjId| !self.is_moving(**o);
@@ -319,6 +326,7 @@ impl Game {
                 let n = self.value(of, s, it);
                 (n + i32::from(*up)).div_euclid(2)
             }
+            // "Double the amount of mana" adds as much as there is. [CR 701.10f]
             Value::Unspent(kind, r) => {
                 players(r, &|p| p.mana.iter().filter(|m| m.kind == *kind).count() as i32)
             }
@@ -337,6 +345,8 @@ impl Game {
                 let types = all.map(|o| self.chars(o).types);
                 types.fold(CardTypes::EMPTY, CardTypes::union).len() as i32
             }
+            Value::Highest(stat, r) => self.stats(*stat, r, s).max().unwrap_or(0),
+            Value::Lowest(stat, r) => self.stats(*stat, r, s).min().unwrap_or(0),
             Value::ColorCount(r) => objects(r, &|o| self.chars(o).colors.len() as i32),
             Value::Life(r) => players(r, &|p| p.life),
             Value::HandSize(r) => players(r, &|p| p.hand.len() as i32),
@@ -571,6 +581,17 @@ impl Game {
     }
 
     /// All players and objects matching, players first.
+    /// This number of each of them that has it.
+    fn stats(&self, stat: Stat, r: &Ref, s: &Scope) -> impl Iterator<Item = i32> {
+        self.refs(r, s).into_iter().filter_map(move |e| match (stat, e) {
+            (Stat::Life, Entity::Player(p)) => Some(self.player(p).life),
+            (Stat::Power, Entity::Object(o)) => self.chars(o).power,
+            (Stat::Toughness, Entity::Object(o)) => self.chars(o).toughness,
+            (Stat::ManaValue, Entity::Object(o)) => Some(self.mana_value(o)),
+            _ => None,
+        })
+    }
+
     pub(crate) fn find(&self, filters: &[Filter], s: &Scope) -> Vec<Entity> {
         let mut out: Vec<Entity> = self
             .apnap()
@@ -642,6 +663,8 @@ impl Game {
                 return match f {
                     Filter::Player | Filter::AnyTarget => true,
                     Filter::Life(cmp, v) => cmp.holds(self.player(p).life, self.value(v, s, None)),
+                    Filter::HasCounter(None) => !self.player(p).counters.is_empty(),
+                    Filter::HasCounter(Some(kind)) => self.player(p).counters.contains_key(kind),
                     Filter::SpellsCast(cmp, n) => cmp.holds(self.spells_cast(p) as i32, *n),
                     // [CR 102.2]
                     Filter::Opponent => p != s.you,
@@ -709,6 +732,7 @@ impl Game {
             Filter::OwnedBy(r) => self.ref_players(r, s).contains(&o.owner),
             Filter::Tapped => o.tapped,
             Filter::Untapped => !o.tapped,
+            Filter::Goaded => c.goaded_by != PlayerSet::NONE,
             Filter::BasePower(cmp, v) => {
                 c.base_power_toughness().0.is_some_and(|p| cmp.holds(p, self.value(v, s, None)))
             }
@@ -758,6 +782,9 @@ impl Game {
             }
             Filter::NoAbilities => c.abilities.is_empty(),
             Filter::Power(cmp, v) => c.power.is_some_and(|p| cmp.holds(p, self.value(v, s, None))),
+            Filter::Toughness(cmp, v) => {
+                c.toughness.is_some_and(|t| cmp.holds(t, self.value(v, s, None)))
+            }
             Filter::ManaValue(cmp, v) => cmp.holds(self.mana_value(id), self.value(v, s, None)),
             Filter::EvenManaValue => self.mana_value(id) % 2 == 0,
             Filter::HasX => c.mana_cost.as_ref().is_some_and(|m| m.0.contains(&ManaSymbol::X)),

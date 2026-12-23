@@ -4,6 +4,7 @@
 //! here is immutable data; nothing refers to a running game.
 
 use crate::{
+    actions::Act,
     state::{Step, Zone},
     token::Token,
     types::{
@@ -323,6 +324,14 @@ pub enum Would {
         #[serde(default)]
         but_first: bool,
     },
+    /// [who], or one of [what] that they control, would do this keyword action.
+    Act {
+        act: Act,
+        #[serde(default = "players")]
+        who: Ref,
+        #[serde(default)]
+        what: Vec<Filter>,
+    },
     GainLife {
         who: Ref,
     },
@@ -344,12 +353,24 @@ pub enum Would {
     /// One or more tokens would be created under the control of [who]. [CR 614.16]
     CreateTokens {
         who: Ref,
+        /// "Creature tokens", as they are created: what continuous effects will do to them
+        /// doesn't matter. [CR 701.7b]
+        #[serde(default)]
+        types: Vec<CardType>,
     },
     /// [who] would draw at least that many cards at once: "two or more". Before any of the
     /// single draws. [CR 121.2a]
     DrawCards {
         who: Ref,
         at_least: u32,
+    },
+    /// [CR 701.17]
+    Mill {
+        who: Ref,
+    },
+    /// [who] would search a library. [CR 701.23f]
+    Search {
+        who: Ref,
     },
     /// Mana would be produced as [who] taps [from] for mana. [CR 106.12b]
     Mana {
@@ -453,6 +474,10 @@ pub enum Instead {
     Being(Vec<Modify>),
     /// It enters attacking or blocking as well, unless something else says how. [CR 508.4e]
     Joins(InCombat),
+    /// "That many [these] tokens are created instead".
+    Tokens(Arc<crate::token::TokenDef>),
+    /// Only this many cards from the top of the library are searched. [CR 701.23f]
+    TopOnly(u32),
     /// "Twice as much of that mana": that many times as much.
     ManaTimes(u32),
     /// "[of] instead of any other type", the first type if there are several, and
@@ -667,6 +692,17 @@ pub enum Modify {
     LoseThis,
     /// The same, once it is known which one that is.
     LoseAbility(AbilityId),
+    /// "It gets +X/+0, where X is its power": 2 is "double", and 3 is "triple". What that adds is
+    /// settled when the effect begins. [CR 701.10a, 701.10b, 701.10c, 701.11a, 701.11b, 701.11c]
+    Multiply {
+        #[serde(default = "one")]
+        power: u32,
+        #[serde(default = "one")]
+        toughness: u32,
+    },
+    /// It is goaded by the controller of this effect. "Goad [that]" lasts `NextTurn(You)`.
+    /// [CR 701.15a, 701.15b]
+    Goaded,
     /// It loses all instances of these. [CR 113.10b]
     Lose(Vec<Keyword>),
     /// It loses them, and nothing can give it any. [CR 113.11]
@@ -702,6 +738,8 @@ pub enum Until {
     EndOfCombat,
     /// "Until [their] next turn". [CR 500.4]
     NextTurn(Ref),
+    /// "Until the next end step". [CR 500.4]
+    NextStep(Step),
     /// "Until the end of [their] next turn".
     EndOfNextTurn(Ref),
     /// "For as long as". [CR 611.2b]
@@ -1179,6 +1217,11 @@ pub enum When {
     Countered {
         what: Vec<Filter>,
     },
+    /// "Whenever [what] becomes unattached from a permanent", also because one of them leaves
+    /// the battlefield. The other party is what it was attached to. [CR 603.10c, 701.3d]
+    Unattached {
+        what: Vec<Filter>,
+    },
     /// "Whenever [what] attacks". [CR 508.3a]
     ///
     /// The player this is about is the defending player, the other party what is attacked.
@@ -1322,6 +1365,15 @@ pub enum When {
         #[serde(default)]
         by: Option<Ref>,
     },
+    /// "Whenever [who] [does a keyword action]", or "whenever [what] explores". The amount is
+    /// the number. (CR 701)
+    Does {
+        act: Act,
+        #[serde(default = "players")]
+        who: Ref,
+        #[serde(default)]
+        what: Vec<Filter>,
+    },
     /// A state trigger. [CR 603.8]
     State(Condition),
     /// "Whenever [event] causes a triggered ability to trigger". [CR 603.3b]
@@ -1378,6 +1430,11 @@ pub enum Cost {
     /// "Put a card exiled with this into its owner's graveyard".
     PutInGraveyard(Pick),
     TapUntapped(Pick),
+    /// "Behold a [quality]": choose a permanent they control or reveal a card from their hand.
+    /// [CR 701.4a]
+    /// It is only asked whether it was paid, not what the card or permanent is later.
+    /// [CR 701.4b]
+    Behold(Pick),
 }
 
 /// "[count] [what]", chosen while paying. They can be referred to as `slot`.
@@ -1502,6 +1559,24 @@ pub enum Effect {
         who: Ref,
         to: Value,
     },
+    /// "Those creatures fight each other". [CR 701.14]
+    Fight(Ref, Ref),
+    /// "Exchange your life total with this creature's power". [CR 701.12g]
+    ExchangeNumbers(Number, Number),
+    /// Exchange cards in one zone with cards in another, which works even if there are none in
+    /// one of them. [CR 701.12d, 701.12f]
+    ExchangeCards {
+        what: Ref,
+        from: Zone,
+        with: Ref,
+        in_zone: Zone,
+    },
+    /// "Double the number of each kind of counter on [that]", or of one kind. [CR 701.10e]
+    DoubleCounters {
+        on: Ref,
+        #[serde(default)]
+        kind: Option<CounterKind>,
+    },
     /// Two players exchange life totals. [CR 119.7, 119.8]
     ExchangeLife(Ref),
     Draw {
@@ -1520,6 +1595,16 @@ pub enum Effect {
         /// Only cards like this. Anything if there is nothing here.
         #[serde(default)]
         what: Vec<Filter>,
+        /// "At random".
+        #[serde(default)]
+        random: bool,
+        /// "That player discards that card": these, which somebody else has chosen.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        these: Option<Ref>,
+        /// The cards discarded, where they are now. Not those nobody can see there: what they
+        /// are is undefined. [CR 701.9c]
+        #[serde(default)]
+        slot: Option<Slot>,
     },
     /// Put that many cards from the top of their library into their graveyard.
     /// [CR 701.17]
@@ -1527,6 +1612,9 @@ pub enum Effect {
         who: Ref,
         #[serde(default = "value_one")]
         count: Value,
+        /// "The milled cards", if everybody can see where they went. [CR 701.17c]
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        slot: Option<Slot>,
     },
     /// Show cards to everybody, or to `to`: "look at". [CR 701.20]
     Reveal {
@@ -1555,6 +1643,10 @@ pub enum Effect {
         /// "Reveal it". [CR 701.23e]
         #[serde(default)]
         reveal: bool,
+        /// Another part of the same search: "for a Forest card and a Plains card". The card
+        /// found first can't be found again. [CR 701.23h]
+        #[serde(default)]
+        again: bool,
         slot: Slot,
     },
     /// "[who] shuffles", all of their library but `except`. [CR 701.24a, 701.24b]
@@ -1781,6 +1873,40 @@ pub enum Effect {
         who: Ref,
         abilities: Vec<Ability>,
     },
+    /// "Each player ...", "for each of them ...": all of this for the first, then for the next.
+    /// Players come in turn order. Of several objects, the first player in turn order who
+    /// controls any chooses the next. [CR 101.4, 701.44d]
+    ForEach {
+        what: Ref,
+        slot: Slot,
+        #[serde(rename = "do")]
+        does: Effects,
+    },
+    /// A keyword action: "scry 2" is `Act(act: Scry, count: N(2))`. If something does it or if
+    /// it is done to something, as in "this creature explores", that is `what`. (CR 701)
+    Act {
+        act: Act,
+        #[serde(default = "you")]
+        who: Ref,
+        #[serde(default = "this")]
+        what: Ref,
+        #[serde(default = "value_one")]
+        count: Value,
+        /// Who won a clash, the creature chosen, or the like.
+        #[serde(default)]
+        slot: Option<Slot>,
+    },
+    /// The keyword action has been done, for `When::Does`. [CR 701.22d]
+    Did {
+        act: Act,
+        who: Ref,
+        #[serde(default)]
+        what: Option<Ref>,
+        #[serde(default = "value_one")]
+        count: Value,
+    },
+    /// "Give each one additional counter of each kind already there." [CR 701.34a]
+    OneMoreOfEach(Ref),
     /// Refer to what `what` is now as `Ref::Slot(slot)` later: "those cards".
     Note {
         what: Ref,
@@ -2060,6 +2186,8 @@ pub enum Ref {
     },
     /// All of these together, each once.
     Each(Vec<Ref>),
+    /// Those of them that are like this, wherever they are.
+    Those(Box<Ref>, Vec<Filter>),
     /// The object the trigger event was about, as it was then.
     Triggering,
     /// What these are now, if they have changed zones since. "Return that card" is
@@ -2124,6 +2252,9 @@ pub enum Value {
     TypesAmong(Ref),
     /// How much of this mana was spent to cast this. [CR 601.2h]
     ManaSpent(ManaType),
+    /// "The greatest power among them", or the least. 0 if there are none.
+    Highest(Stat, Ref),
+    Lowest(Stat, Ref),
     /// How many turns have begun in this game.
     TurnNumber,
     /// The amount of the trigger event: damage dealt, life gained.
@@ -2137,6 +2268,23 @@ pub enum Value {
     Divided,
     Sum(Vec<Value>),
     Times(i32, Box<Value>),
+}
+
+/// A number that can be exchanged with another. [CR 701.12g]
+#[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+pub enum Number {
+    Life(Ref),
+    Power(Ref),
+    Toughness(Ref),
+}
+
+/// A number that something has.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+pub enum Stat {
+    Power,
+    Toughness,
+    ManaValue,
+    Life,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
@@ -2250,6 +2398,8 @@ pub enum Filter {
     NoAbilities,
     Tapped,
     Untapped,
+    /// [CR 701.15b]
+    Goaded,
     FaceDown,
     /// "With a morph ability".
     HasMorph,
@@ -2272,6 +2422,7 @@ pub enum Filter {
     HadToAttack,
     Blocking,
     Power(Cmp, Value),
+    Toughness(Cmp, Value),
     /// "With base power": without counters and effects that add to it. [CR 208.4b]
     BasePower(Cmp, Value),
     BaseToughness(Cmp, Value),
@@ -2330,6 +2481,7 @@ impl Ref {
             | Ref::Host(r) => r.about_targets(),
             Ref::All(f) => f.iter().any(Filter::about_targets),
             Ref::Top { of, count } => of.about_targets() || count.about_targets(),
+            Ref::Those(r, f) => r.about_targets() || f.iter().any(Filter::about_targets),
             Ref::Each(v) => v.iter().any(Ref::about_targets),
             _ => false,
         }
@@ -2350,6 +2502,8 @@ impl Value {
             | Value::XOf(r)
             | Value::Unspent(_, r)
             | Value::ColorCount(r)
+            | Value::Highest(_, r)
+            | Value::Lowest(_, r)
             | Value::ColorsAmong(r) => r.about_targets(),
             Value::Sum(v) => v.iter().any(Value::about_targets),
             Value::Times(_, v) | Value::Half { of: v, .. } => v.about_targets(),
@@ -2364,7 +2518,9 @@ impl Filter {
             Filter::ControlledBy(r) | Filter::OwnedBy(r) | Filter::NameOf(r) | Filter::Among(r) => {
                 r.about_targets()
             }
-            Filter::Power(_, v) | Filter::ManaValue(_, v) => v.about_targets(),
+            Filter::Power(_, v) | Filter::Toughness(_, v) | Filter::ManaValue(_, v) => {
+                v.about_targets()
+            }
             Filter::Not(f) => f.about_targets(),
             Filter::OneOf(v)
             | Filter::Targets(v)
@@ -2439,7 +2595,7 @@ impl Ref {
             Ref::Top { .. } => true,
             Ref::All(what) => what.contains(&Filter::In(Zone::Library)),
             Ref::Each(v) => v.iter().any(Ref::is_in_library),
-            Ref::Now(r) => r.is_in_library(),
+            Ref::Now(r) | Ref::Those(r, _) => r.is_in_library(),
             _ => false,
         }
     }
@@ -2463,6 +2619,7 @@ impl Effect {
             | Effect::Create { count, .. }
             | Effect::Copy { count, .. }
             | Effect::AddManaOf { count, .. }
+            | Effect::Act { count, .. }
             | Effect::Remember { value: count, .. }
             | Effect::ChooseNumber { max: count, .. }
             | Effect::Search { max: count, .. } => vec![count],
@@ -2481,6 +2638,8 @@ impl Effect {
             Effect::If { then, or_else, .. }
             | Effect::May { then, or_else, .. }
             | Effect::MayPay { then, or_else, .. } => (then, or_else),
+            Effect::ForEach { does, .. } => (does, &[]),
+            Effect::Act { act, .. } => (act.meaning(), &[]),
             _ => (&[], &[]),
         };
         a.iter().chain(b)

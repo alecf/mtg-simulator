@@ -121,6 +121,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/corners.rs::a_cost_of_gaining_life",
   "crates/cards/tests/rules/corners.rs::gaining_no_life",
+  "crates/cards/tests/rules/doing.rs::tree_of_perdition",
   "crates/cards/tests/rules/interactions.rs::exchanging_life_one_way",
   "crates/cards/tests/rules/limits.rs::exchanging_life_totals",
 ]
@@ -137,6 +138,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/corners.rs::paying_no_life",
+  "crates/cards/tests/rules/doing.rs::tree_of_perdition",
   "crates/cards/tests/rules/interactions.rs::exchanging_life_one_way",
   "crates/cards/tests/rules/limits.rs::a_life_total_that_cant_change",
   "crates/cards/tests/rules/limits.rs::exchanging_life_totals",

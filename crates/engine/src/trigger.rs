@@ -25,12 +25,13 @@ impl When {
         if let When::AnyOf(v) = self { v } else { std::slice::from_ref(self) }
     }
     /// Whether the ability is looked for as things were before the event.
-    /// [CR 603.10, 603.10a, 603.10e]
+    /// [CR 603.10, 603.10a, 603.10c, 603.10e]
     fn looks_back(&self) -> bool {
         match self {
             When::Moves { from: Some(Zone::Battlefield | Zone::Graveyard), .. }
             | When::Sacrifices { .. }
             | When::Countered { .. }
+            | When::Unattached { .. }
             | When::LosesControl { .. } => true,
             // Of something everybody could see.
             When::Moves { from: Some(from), to: Some(Zone::Hand | Zone::Library), .. } => {
@@ -294,6 +295,32 @@ impl Game {
             }
             (When::Countered { what }, Event::Counter { obj, .. }) if is(*obj, what) => {
                 out.push(object(*obj));
+            }
+            // [CR 603.10c, 701.3d]
+            (
+                When::Unattached { what },
+                Event::Unattach { obj, .. }
+                | Event::Attach { obj, .. }
+                | Event::Move(Move { obj, .. }),
+            ) => {
+                let from = match e {
+                    Event::Unattach { from, .. } | Event::Attach { from, .. } => *from,
+                    _ if self.obj(*obj).zone == Zone::Battlefield => self.obj(*obj).attached,
+                    _ => None,
+                };
+                if from.is_some() && is(*obj, what) {
+                    out.push(Cause { other: from, ..object(*obj) });
+                }
+            }
+            // [CR 701.22d, 701.44b, 701.44c]
+            (When::Does { act, who, what }, Event::Did { act: done, player, what: it, amount })
+                if act == done
+                    && self.ref_players(who, s).contains(player)
+                    && (what.is_empty() || it.iter().any(|o| is(*o, what))) =>
+            {
+                let objects = it.clone();
+                let (player, amount) = (Some(*player), *amount as i32);
+                out.push(Cause { objects, player, amount, ..Cause::default() });
             }
             // A token enters without having been anywhere. [CR 111.1, 603.6a]
             (
@@ -561,7 +588,7 @@ impl Game {
                     out.push(Cause { player: Some(*player), ..Cause::default() });
                 }
             }
-            (When::Searches { who }, Event::Search { player, whose, zones }) => {
+            (When::Searches { who }, Event::Search { player, whose, zones, .. }) => {
                 let own = player == whose && zones.contains(&Zone::Library);
                 if own && self.ref_players(who, s).contains(player) {
                     out.push(Cause { player: Some(*player), ..Cause::default() });

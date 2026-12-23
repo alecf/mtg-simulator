@@ -7,6 +7,7 @@ use crate::{
     card::{
         Ability, Activated, Body, CardDef, Cost, Effect, Filter, Keyword, Target, Triggered, Value,
     },
+    state::PlayerSet,
     types::{CardType, CardTypes, Color, ColorSet, ManaCost, ObjId, Subtype, Supertypes},
 };
 use serde::{Deserialize, Serialize};
@@ -63,6 +64,8 @@ pub struct Chars {
     pub(crate) since: u64,
     /// Abilities that nothing can give it. [CR 113.11]
     pub(crate) cant_have: Vec<Keyword>,
+    /// Who has goaded it. [CR 701.15b, 701.15c]
+    pub goaded_by: PlayerSet,
     pub power: Option<i32>,
     pub toughness: Option<i32>,
     /// Before anything was added to them or they were switched, if that has happened.
@@ -98,6 +101,7 @@ impl Chars {
             ids: None,
             since: 0,
             cant_have: vec![],
+            goaded_by: PlayerSet::NONE,
             power: def.power,
             toughness: def.toughness,
             base: None,
@@ -131,6 +135,7 @@ impl Chars {
             ids: None,
             since: 0,
             cant_have: vec![],
+            goaded_by: PlayerSet::NONE,
             power: None,
             toughness: None,
             base: None,

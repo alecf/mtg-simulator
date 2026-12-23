@@ -10,6 +10,7 @@
 //! game.result()
 //! ```
 
+pub mod actions;
 mod announce;
 pub mod card;
 mod combat;

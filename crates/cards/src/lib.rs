@@ -30,6 +30,7 @@ const FILES: &[(&str, &str)] = &[
     ("entering.ron", include_str!("../data/entering.ron")),
     ("skipping.ron", include_str!("../data/skipping.ron")),
     ("making.ron", include_str!("../data/making.ron")),
+    ("actions.ron", include_str!("../data/actions.ron")),
     ("libraries.ron", include_str!("../data/libraries.ron")),
 ];
 

@@ -150,7 +150,7 @@ fn damage_wears_off_in_cleanup() {
     assert_eq!((s.damage("Hill Giant"), s.damage("Craw Wurm")), (0, 0));
 }
 
-// [CR 505.1, 505.6b, 305.1, 305.2, 116.2a]
+// [CR 505.1, 505.6b, 305.1, 305.2, 116.2a, 701.18a]
 #[test]
 fn one_land_per_turn() {
     let mut s = Scenario::new()

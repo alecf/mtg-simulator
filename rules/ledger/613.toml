@@ -185,6 +185,7 @@ code = [
   "crates/engine/src/layers.rs",
 ]
 tests = [
+  "crates/cards/tests/rules/doing.rs::tree_of_perdition",
   "crates/cards/tests/rules/keeping.rs::base_power_and_toughness",
   "crates/cards/tests/rules/layer_corners.rs::defined_before_set",
   "crates/cards/tests/rules/layers.rs::defined_characteristics_come_first",

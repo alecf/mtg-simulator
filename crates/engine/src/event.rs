@@ -1,12 +1,13 @@
 //! Events: the only way the game state changes. See docs/ARCHITECTURE.md §4.
 
 use crate::{
+    actions::Act,
     card::{Ability, Chosen, Filter, Keyword, Phase, Slot},
     decision::{Kind, Reason},
     eval::Scope,
     frame::Frame,
     layers::{Lasting, Lasts},
-    replace::{Aftermath, Applied, Asked, Item, Settled, skip},
+    replace::{Aftermath, Applied, Asked, Item, PLACED_AT_BOTTOM, PLACED_ON_TOP, Settled, skip},
     state::*,
     types::{CardType, CounterKind, Counters, DEFENSE, Entity, LOYALTY, ManaType, ObjId, PlayerId},
     view::{AbilityId, Chars},
@@ -68,12 +69,16 @@ pub enum Event {
         player: PlayerId,
         skips: Vec<Step>,
     },
-    /// An object changes zones and becomes a new one. [CR 400.7]
+    /// An object changes zones and becomes a new one. [CR 400.7, 406.1, 701.13a]
     Move(Move),
-    /// Randomize a library, except these cards. [CR 701.24a, 701.24b]
+    /// Randomize a library, except these cards, which end up on top of it.
+    /// [CR 701.24a, 701.24b]
     Shuffle {
         player: PlayerId,
         except: Vec<ObjId>,
+        /// These stay at the bottom. [CR 701.24g]
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        under: Vec<ObjId>,
     },
     /// These players see these cards. [CR 701.20a, 701.20e]
     Reveal {
@@ -110,6 +115,13 @@ pub enum Event {
         player: PlayerId,
         whose: PlayerId,
         zones: Vec<Zone>,
+        /// Only so many cards from the top of the library. [CR 701.23f]
+        top: Option<u32>,
+    },
+    /// Contains the moves of the cards. [CR 701.17a]
+    Mill {
+        player: PlayerId,
+        count: u32,
     },
     /// Contains the move of a card, or the failure to. [CR 121.1]
     Draw {
@@ -221,6 +233,22 @@ pub enum Event {
         emblem: Arc<Chars>,
         player: PlayerId,
     },
+    /// This player, or one of their permanents, is about to do a keyword action. What it means
+    /// comes after this, if nothing replaces it.
+    Do {
+        act: Act,
+        player: PlayerId,
+        what: Vec<Entity>,
+        amount: u32,
+    },
+    /// A keyword action has been done, whatever came of it. [CR 701.22d, 701.44b]
+    Did {
+        act: Act,
+        player: PlayerId,
+        /// What did it, or what it was done to.
+        what: Vec<ObjId>,
+        amount: u32,
+    },
     /// Contains what happens to the spell or ability. [CR 701.6a]
     Counter {
         obj: ObjId,
@@ -274,6 +302,8 @@ pub enum Event {
     Attach {
         obj: ObjId,
         to: Entity,
+        /// What it was attached to before. Filled in when the event is committed.
+        from: Option<Entity>,
     },
     /// Counts a use towards "only once each turn". [CR 602.5b, 603.2h]
     Used {
@@ -337,6 +367,8 @@ pub enum Event {
     /// It isn't attached to anything any more. [CR 701.3d]
     Unattach {
         obj: ObjId,
+        /// What it was attached to. Filled in when the event is committed.
+        from: Option<Entity>,
     },
     /// A continuous effect begins. [CR 611.2]
     Lasting(Box<Lasting>),
@@ -501,6 +533,27 @@ impl Game {
         let count = |e: &Event| matches!(e, Event::PutCounters { .. });
         f.events.sort_by_key(count);
         self.commit(f.events);
+        // What is put into a library by its position stays there if the library is shuffled
+        // because of something else that moves at the same time. [CR 701.24g]
+        if f.after.iter().any(Aftermath::shuffles) {
+            let placed = |bottom| -> Vec<Entity> {
+                let moves = self.committed.iter().filter_map(|e| match e {
+                    Event::Move(m) => Some(m),
+                    _ => None,
+                });
+                moves
+                    .filter(|m| {
+                        m.to == Zone::Library && m.bottom == bottom && (bottom || !m.random)
+                    })
+                    .filter_map(|m| m.became.map(Entity::Object))
+                    .collect()
+            };
+            let (top, bottom) = (placed(false), placed(true));
+            for a in &mut f.after {
+                a.scope.slots.insert(PLACED_ON_TOP.into(), top.clone());
+                a.scope.slots.insert(PLACED_AT_BOTTOM.into(), bottom.clone());
+            }
+        }
         self.begin_aftermath(f.after);
         let back = self.take_returning();
         if !back.is_empty() {
@@ -645,9 +698,12 @@ impl Game {
                 Some(&obj) => (true, vec![simple_move(obj, Zone::Hand, MoveCause::Draw)]),
                 None => (false, vec![Event::DrawFromEmpty { player: *player }]),
             },
+            Event::Mill { player, count } => (true, self.mill(*player, *count as usize)),
+            // [CR 701.8a, 701.8b, 701.8c]
             Event::Destroy { obj, .. } => {
                 (true, vec![simple_move(*obj, Zone::Graveyard, MoveCause::Destroy)])
             }
+            // [CR 701.7a]
             Event::CreateTokens { token, count, by, tapped, attached, joins } => {
                 let one = Event::CreateToken {
                     token: token.clone(),
@@ -693,6 +749,7 @@ impl Game {
             Event::Counter { obj, .. } if matches!(self.obj(*obj).kind, ObjKind::Ability(_)) => {
                 (true, vec![Event::Cease { obj: *obj }])
             }
+            // Nothing that was paid comes back. [CR 701.6b]
             // Its own effect has replaced this before any other one can. [CR 616.1a]
             Event::Counter { instead: Some(to), .. } => (true, vec![Event::Move((**to).clone())]),
             Event::Counter { obj, .. } => {
@@ -978,6 +1035,8 @@ impl Game {
             Event::StepBegins { step, phase } => {
                 (self.turn.step, self.turn.phase) = (*step, *phase);
                 self.players.iter_mut().for_each(|p| p.drawn_in_step = 0);
+                // [CR 500.4]
+                self.lasting.retain(|e| e.lasts != Lasts::NextStep(*step));
                 self.turn.begun.push(Planned { step: *step, phase: *phase });
             }
             // The most recently added ones come first. [CR 500.8]
@@ -1027,17 +1086,18 @@ impl Game {
             Event::Lasting(effect) => {
                 self.lasting.push(Lasting { timestamp: now, ..(**effect).clone() });
             }
-            Event::Unattach { obj } => self.objects.get_mut(*obj).attached = None,
+            Event::Unattach { obj, from } => *from = self.objects.get_mut(*obj).attached.take(),
             // [CR 613.7e, 701.3c]
-            Event::Attach { obj, to } => {
+            Event::Attach { obj, to, from } => {
                 let o = self.objects.get_mut(*obj);
+                *from = o.attached;
                 (o.attached, o.timestamp) = (Some(*to), now);
             }
-            Event::Shuffle { player, except } => self.shuffle(*player, except),
+            Event::Shuffle { player, except, under } => self.shuffle(*player, except, under),
             Event::Arrange { player, by, cards } => self.arrange(*player, *by, cards),
             Event::Reveal { cards, to } => self.show(cards, *to),
-            Event::Search { player, whose, zones } => {
-                let all = zones.iter().flat_map(|z| self.zone(*z, *whose)).copied();
+            Event::Search { player, whose, zones, top } => {
+                let all = zones.iter().flat_map(|z| self.seen_in(*z, *whose, *top));
                 self.show(&all.collect::<Vec<_>>(), PlayerSet::one(*player));
             }
             // The draws themselves come after this. [CR 121.2a]
@@ -1075,9 +1135,12 @@ impl Game {
             }
             Event::Damage { .. }
             | Event::Destroy { .. }
+            | Event::Mill { .. }
             | Event::Regenerated { .. }
             | Event::Prevented { .. }
             | Event::Counter { .. }
+            | Event::Do { .. }
+            | Event::Did { .. }
             | Event::Excess { .. } => {}
             Event::Protect { battle, by } => {
                 self.objects.get_mut(*battle).protector = Some(*by);
@@ -1413,6 +1476,7 @@ impl Game {
         } else {
             list.push(new);
         }
+        // [CR 701.9a]
         if cause == MoveCause::Discard {
             self.players[owner.index()].discarded = true;
         }
@@ -1425,9 +1489,10 @@ impl Game {
     }
 
     /// Every card gets a new id in the new order, so ids carry no information
-    /// about where a card used to be.
-    fn shuffle(&mut self, player: PlayerId, except: &[ObjId]) {
+    /// about where a card used to be. [CR 701.20d]
+    fn shuffle(&mut self, player: PlayerId, except: &[ObjId], under: &[ObjId]) {
         let all = std::mem::take(&mut self.players[player.index()].library);
+        let (lowest, all): (Vec<_>, Vec<_>) = all.into_iter().partition(|o| under.contains(o));
         let (rest, mut ids): (Vec<_>, Vec<_>) = all.into_iter().partition(|o| except.contains(o));
         self.shufflers[player.index()].shuffle(&mut ids);
         let cards: Vec<_> = ids.iter().map(|id| self.obj(*id).clone()).collect();
@@ -1436,7 +1501,9 @@ impl Game {
                 || o.zone != Zone::Library
                 || o.owner != player
                 || except.contains(&o.id)
+                || under.contains(&o.id)
         });
+        self.players[player.index()].library.extend(lowest);
         for o in cards {
             let id = self.new_id();
             self.objects.insert(Object { id, known_by: PlayerSet::NONE, ..o });

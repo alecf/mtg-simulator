@@ -894,6 +894,93 @@ const TAKING: &[(usize, &str)] = &[
     (4, "Narcomoeba"),
 ];
 
+/// Keyword actions made of other instructions.
+const ACTIONS_BLUE_GREEN: &[(usize, &str)] = &[
+    (12, "Forest"),
+    (12, "Island"),
+    (2, "Opt"),
+    (1, "Crystal Ball"),
+    (2, "Spin into Myth"),
+    (3, "Merfolk Branchwalker"),
+    (3, "Jadelight Ranger"),
+    (3, "Wildgrowth Walker"),
+    (2, "Topography Tracker"),
+    (2, "Dusyut Earthcarver"),
+    (3, "Aeromunculus"),
+    (3, "Hypnotic Grifter"),
+    (2, "Cached Defenses"),
+    (3, "Steady Progress"),
+    (2, "Contagion Clasp"),
+    (3, "Manifest Dread"),
+    (2, "Paranormal Analyst"),
+    (2, "Sylvan Echoes"),
+    (2, "Enhanced Surveillance"),
+    (1, "Kenessos, Priest of Thassa"),
+];
+const ACTIONS_THE_REST: &[(usize, &str)] = &[
+    (6, "Mountain"),
+    (6, "Swamp"),
+    (6, "Island"),
+    (6, "Plains"),
+    (3, "Forest"),
+    (3, "Flamespeaker Adept"),
+    (3, "Notion Rain"),
+    (3, "Dimir Spybug"),
+    (4, "Lash Out"),
+    (3, "Krumar Initiate"),
+    (2, "Iron Monger, Sadistic Tycoon"),
+    (3, "Hypnotic Grifter"),
+    (3, "Dromoka Captain"),
+    (3, "Wayfaring Temple"),
+    (3, "Raise the Alarm"),
+    (3, "Patient Instructor"),
+    (3, "Unassuming Sage"),
+    (1, "Niko, Light of Hope"),
+    (3, "Opt"),
+];
+
+/// Keyword actions with code of their own, more of them in each deck than usual.
+const DOING_WHITE_BLUE_BLACK: &[(usize, &str)] = &[
+    (8, "Plains"),
+    (8, "Island"),
+    (10, "Swamp"),
+    (2, "Beacon of Immortality"),
+    (3, "Jeering Homunculus"),
+    (2, "Bruvac the Grandiloquent"),
+    (3, "Mindshrieker"),
+    (3, "Aven Mindcensor"),
+    (3, "Osseous Exhale"),
+    (2, "Flameblast Dragon"),
+    (3, "Hymn to Tourach"),
+    (3, "Coercion"),
+    (3, "Lobotomy"),
+    (2, "Divine Visitation"),
+    (3, "Raise the Alarm"),
+    (2, "Morality Shift"),
+    (3, "Tree of Perdition"),
+    (2, "Grafted Wargear"),
+];
+const DOING_RED_GREEN: &[(usize, &str)] = &[
+    (8, "Forest"),
+    (6, "Mountain"),
+    (4, "Island"),
+    (3, "Swamp"),
+    (4, "Krosan Verge"),
+    (2, "Plains"),
+    (3, "Unleash Fury"),
+    (3, "Choose Your Weapon"),
+    (3, "Vorel of the Hull Clade"),
+    (3, "Hardened Scales"),
+    (4, "Prey Upon"),
+    (3, "Foe-Razer Regent"),
+    (4, "Bothersome Quasit"),
+    (4, "Seed of Hope"),
+    (2, "Harness Infinity"),
+    (3, "Grafted Wargear"),
+    (4, "Merfolk Branchwalker"),
+    (3, "Craw Wurm"),
+];
+
 fn games(n: u64) -> u64 {
     if std::env::var("MTG_QUICK").is_ok() { n / 10 } else { n }
 }
@@ -940,12 +1027,32 @@ fn games_with_unusual_mana_keep_every_promise() {
     check_many(&matchup(MANA, COUNTERS), 10, games(30), 15, None).unwrap();
 }
 
+#[test]
+fn games_with_keyword_actions_keep_every_promise() {
+    let decks = [ACTIONS_BLUE_GREEN, ACTIONS_THE_REST];
+    check_many(&matchup(decks[0], decks[0]), 36, games(60), 15, None).unwrap();
+    check_many(&matchup(decks[1], decks[1]), 37, games(60), 15, None).unwrap();
+    check_many(&matchup(decks[0], decks[1]), 38, games(60), 15, None).unwrap();
+}
+
+#[test]
+fn games_with_basic_actions_keep_every_promise() {
+    let decks = [DOING_WHITE_BLUE_BLACK, DOING_RED_GREEN];
+    check_many(&matchup(decks[0], decks[0]), 39, games(60), 15, None).unwrap();
+    check_many(&matchup(decks[1], decks[1]), 40, games(60), 15, None).unwrap();
+    check_many(&matchup(decks[0], decks[1]), 41, games(60), 15, None).unwrap();
+}
+
 /// So that the tests above really cover every card.
 #[test]
 fn every_card_with_an_ability_is_played() {
     let db = CardDb::fixtures();
     let decks = [
         BLUE_RED,
+        ACTIONS_BLUE_GREEN,
+        ACTIONS_THE_REST,
+        DOING_WHITE_BLUE_BLACK,
+        DOING_RED_GREEN,
         WHITE_BLACK_GREEN,
         COUNTERS,
         MANA,

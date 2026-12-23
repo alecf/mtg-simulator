@@ -507,8 +507,15 @@ note = "M6: phasing."
 
 ["603.10c"]
 hash = "17489b2fbe34"
-status = "todo"
-note = "M6: becoming unattached."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/trigger.rs::causes",
+  "crates/engine/src/trigger.rs::looks_back",
+]
+tests = [
+  "crates/cards/tests/rules/doing.rs::grafted_wargear",
+]
 
 ["603.10d"]
 hash = "a4b20438404b"

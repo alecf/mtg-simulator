@@ -2,19 +2,31 @@
 
 ["701.1"]
 hash = "b741b6da8a6c"
-status = "todo"
+status = "definitional"
+note = "What a keyword action is. Those made of other instructions are templates in actions.ron, the rest are effects of their own."
+code = [
+  "crates/engine/src/actions.rs",
+]
 
 ["701.2"]
 hash = "24433c70eba5"
-status = "todo"
+status = "definitional"
+note = "The heading; 701.2a says what activating is."
 
 ["701.2a"]
 hash = "3f2642bfc1a4"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::activations",
+]
+tests = [
+  "crates/cards/tests/rules/abilities.rs::activating_an_ability",
+]
 
 ["701.3"]
 hash = "d406ade2958c"
-status = "todo"
+status = "definitional"
+note = "The heading; 701.3a-d hold the rules about attaching."
 
 ["701.3a"]
 hash = "6b48052f00c1"
@@ -52,38 +64,71 @@ tests = [
 
 ["701.3d"]
 hash = "e9bffbe6dea5"
-status = "todo"
+status = "implemented"
 code = [
+  "crates/engine/src/card.rs::battlefield",
   "crates/engine/src/event.rs",
+  "crates/engine/src/trigger.rs::causes",
+]
+tests = [
+  "crates/cards/tests/rules/doing.rs::grafted_wargear",
 ]
 
 ["701.4"]
 hash = "3f5affd9bba8"
-status = "todo"
+status = "definitional"
+note = "The heading; 701.4a-b hold the rules about beholding."
 
 ["701.4a"]
 hash = "40abb8d038a1"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::payment_candidates",
+  "crates/engine/src/card.rs::battlefield",
+]
+tests = [
+  "crates/cards/tests/rules/doing.rs::osseous_exhale",
+]
 
 ["701.4b"]
 hash = "59e784130ef0"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::battlefield",
+]
+tests = [
+  "crates/cards/tests/rules/doing.rs::osseous_exhale",
+]
 
 ["701.5"]
 hash = "150040557337"
-status = "todo"
+status = "definitional"
+note = "The heading; 701.5a-b say what casting is."
 
 ["701.5a"]
 hash = "d730e214cf12"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::propose_object",
+]
+tests = [
+  "crates/cards/tests/rules/casting.rs::casting_a_creature",
+]
 
 ["701.5b"]
 hash = "3d0b5ebdcd3c"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::propose_object",
+]
+tests = [
+  "crates/cards/tests/rules/libraries.rs::casting_the_top_card",
+]
 
 ["701.6"]
 hash = "a78cfdf4acfc"
-status = "todo"
+status = "definitional"
+note = "The heading; 701.6a-b hold the rules about countering."
 code = [
   "crates/engine/src/card.rs::any",
   "crates/engine/src/card.rs::battlefield",
@@ -107,30 +152,49 @@ tests = [
 
 ["701.6b"]
 hash = "71ed98ea54a2"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::lower",
+]
 tests = [
   "crates/cards/tests/rules/spells.rs::countering_a_spell",
 ]
 
 ["701.7"]
 hash = "4759498ac2a7"
-status = "todo"
+status = "definitional"
+note = "The heading; 701.7a-b hold the rules about creating."
 
 ["701.7a"]
 hash = "88f33e0c37ab"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::lower",
+]
+tests = [
+  "crates/cards/tests/rules/doing.rs::divine_visitation",
+]
 
 ["701.7b"]
 hash = "d79fe045fa14"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs",
+  "crates/engine/src/replace.rs::would",
+]
+tests = [
+  "crates/cards/tests/rules/doing.rs::divine_visitation",
+]
 
 ["701.7c"]
 hash = "13392a65d32e"
-status = "todo"
+status = "definitional"
+note = "Former wording of \"create\". Cards here use their current Oracle text."
 
 ["701.8"]
 hash = "ea9bb7ea83fe"
-status = "todo"
+status = "definitional"
+note = "The heading; 701.8a-c hold the rules about destroying."
 code = [
   "crates/engine/src/card.rs",
   "crates/engine/src/event.rs",
@@ -138,26 +202,45 @@ code = [
 
 ["701.8a"]
 hash = "b4fb9b5253fd"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::lower",
+]
 tests = [
   "crates/cards/tests/rules/spells.rs::destroying_all_creatures",
 ]
 
 ["701.8b"]
 hash = "2b67784947e2"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::lower",
+]
+tests = [
+  "crates/cards/tests/rules/doing.rs::not_destroyed",
+]
 
 ["701.8c"]
 hash = "6dbb9a8c6371"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::lower",
+]
+tests = [
+  "crates/cards/tests/rules/doing.rs::not_destroyed",
+]
 
 ["701.9"]
 hash = "eb1a70e39274"
-status = "todo"
+status = "definitional"
+note = "The heading; 701.9a-c hold the rules about discarding."
 
 ["701.9a"]
 hash = "a98dd8f7a885"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::move_object",
+]
 tests = [
   "crates/cards/tests/rules/costs.rs::discarding_to_cast",
   "crates/cards/tests/rules/spells.rs::discarding",
@@ -165,67 +248,141 @@ tests = [
 
 ["701.9b"]
 hash = "4419c0686fba"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
   "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [
+  "crates/cards/tests/rules/doing.rs::coercion",
+  "crates/cards/tests/rules/doing.rs::hymn_to_tourach",
   "crates/cards/tests/rules/spells.rs::discarding",
   "crates/cards/tests/rules/spells.rs::everyone_discards",
 ]
 
 ["701.9c"]
 hash = "0956a258e77c"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs",
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/resolve.rs",
+]
+tests = [
+  "crates/cards/tests/rules/actions.rs::discarded_and_not_seen",
+  "crates/cards/tests/rules/actions.rs::discarding_unseen_to_pay",
+]
 
 ["701.10"]
 hash = "529441523bec"
-status = "todo"
+status = "definitional"
+note = "The heading; 701.10a-g each double something else."
 
 ["701.10a"]
 hash = "c6376a61b7f3"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::itself",
+]
+tests = [
+  "crates/cards/tests/rules/doing.rs::unleash_fury",
+]
 
 ["701.10b"]
 hash = "52247ebdf015"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::itself",
+]
+tests = [
+  "crates/cards/tests/rules/doing.rs::doubling_less_than_nothing",
+  "crates/cards/tests/rules/doing.rs::unleash_fury",
+]
 
 ["701.10c"]
 hash = "d08086a13b29"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::itself",
+]
+tests = [
+  "crates/cards/tests/rules/doing.rs::doubling_less_than_nothing",
+]
 
 ["701.10d"]
 hash = "1f3f58872b89"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/doing.rs::beacon_of_immortality",
+]
 
 ["701.10e"]
 hash = "6ec317ea3db0"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+]
+tests = [
+  "crates/cards/tests/rules/doing.rs::vorel",
+]
 
 ["701.10f"]
 hash = "ee5190574b7f"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/eval.rs::value",
+]
+tests = [
+  "crates/cards/tests/rules/doing.rs::doubling_cube",
+]
 
 ["701.10g"]
 hash = "09fbe68e5f3b"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/replace.rs::apply_to",
+]
+tests = [
+  "crates/cards/tests/rules/doing.rs::furnace_of_rath",
+]
 
 ["701.11"]
 hash = "a29cdb61df14"
-status = "todo"
+status = "definitional"
+note = "The heading; 701.11a-c hold the rules about tripling."
 
 ["701.11a"]
 hash = "dfa9f3a64fcf"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::itself",
+]
+tests = [
+  "crates/cards/tests/rules/doing.rs::tripling",
+]
 
 ["701.11b"]
 hash = "f6419b166b3d"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::itself",
+]
+tests = [
+  "crates/cards/tests/rules/doing.rs::tripling",
+]
 
 ["701.11c"]
 hash = "7675f5885b18"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::itself",
+]
+tests = [
+  "crates/cards/tests/rules/doing.rs::tripling",
+]
 
 ["701.12"]
 hash = "d60a318dd8a0"
@@ -270,8 +427,15 @@ tests = [
 
 ["701.12d"]
 hash = "0caa571e143a"
-status = "todo"
-note = "M6: exchanging cards between zones."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/doing.rs::cards_of_two_players",
+  "crates/cards/tests/rules/doing.rs::harness_infinity",
+]
 
 ["701.12e"]
 hash = "e984f890d950"
@@ -280,13 +444,26 @@ note = "M6: exchanging a card that is attached."
 
 ["701.12f"]
 hash = "546c429bb112"
-status = "todo"
-note = "M6: exchanging two zones."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/doing.rs::harness_infinity",
+]
 
 ["701.12g"]
 hash = "35a5a550fdaf"
-status = "todo"
-note = "M6: exchanging numbers other than life totals."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/card.rs::you",
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/doing.rs::tree_of_perdition",
+]
 
 ["701.12h"]
 hash = "67d4ab1140f3"
@@ -301,68 +478,146 @@ tests = [
 
 ["701.13"]
 hash = "2cfe1eac26d5"
-status = "todo"
+status = "definitional"
+note = "The heading; 701.13a says what exiling is."
 
 ["701.13a"]
 hash = "4aed3a787fb2"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs",
+]
 tests = [
   "crates/cards/tests/rules/spells.rs::last_known_information",
 ]
 
 ["701.14"]
 hash = "1ef142c8213e"
-status = "todo"
+status = "definitional"
+note = "The heading; 701.14a-d hold the rules about fighting."
+code = [
+  "crates/engine/src/actions.rs",
+  "crates/engine/src/card.rs::any",
+]
 
 ["701.14a"]
 hash = "d4b58af7dd2b"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/doing.rs::prey_upon",
+]
 
 ["701.14b"]
 hash = "82dba98b70b2"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/doing.rs::nobody_to_fight",
+]
 
 ["701.14c"]
 hash = "62b70138e8fd"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/doing.rs::fighting_itself",
+]
 
 ["701.14d"]
 hash = "ed36bf607cce"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/doing.rs::prey_upon",
+]
 
 ["701.15"]
 hash = "e188b5188b60"
-status = "todo"
+status = "definitional"
+note = "The heading; 701.15a-d hold the rules about goading."
 
 ["701.15a"]
 hash = "3309a176f224"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::itself",
+]
+tests = [
+  "crates/cards/tests/rules/doing.rs::jeering_homunculus",
+]
 
 ["701.15b"]
 hash = "f82ee7c743f0"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::holds",
+  "crates/engine/src/card.rs::itself",
+  "crates/engine/src/combat.rs::attacks",
+  "crates/engine/src/view.rs::tap_for",
+]
+tests = [
+  "crates/cards/tests/rules/doing.rs::goaded_by_both",
+  "crates/cards/tests/rules/doing.rs::goaded_twice",
+  "crates/cards/tests/rules/doing.rs::jeering_homunculus",
+]
 
 ["701.15c"]
 hash = "39471f262588"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/combat.rs::attacks",
+  "crates/engine/src/view.rs::tap_for",
+]
+tests = [
+  "crates/cards/tests/rules/doing.rs::goaded_by_both",
+]
 
 ["701.15d"]
 hash = "cd147628435b"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/combat.rs::attacks",
+]
+tests = [
+  "crates/cards/tests/rules/doing.rs::goaded_twice",
+]
 
 ["701.16"]
 hash = "e2641093476b"
-status = "todo"
+status = "definitional"
+note = "The heading; 701.16a holds the rule."
+code = [
+  "crates/engine/src/actions.rs",
+]
+tests = [
+  "crates/cards/tests/rules/actions.rs::thraben_inspector",
+]
 
 ["701.16a"]
 hash = "2ea7bfd70319"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/actions.ron",
+]
+tests = [
+  "crates/cards/tests/rules/actions.rs::thraben_inspector",
+]
 
 ["701.17"]
 hash = "a5feb9527e76"
 status = "definitional"
 note = "Heading; see 701.17a-701.17d."
 code = [
+  "crates/engine/src/card.rs",
   "crates/engine/src/card.rs::any",
   "crates/engine/src/event.rs",
 ]
@@ -371,8 +626,9 @@ code = [
 hash = "30f2978f1596"
 status = "implemented"
 code = [
+  "crates/engine/src/event.rs",
   "crates/engine/src/resolve.rs::carry_out",
-  "crates/engine/src/resolve.rs::mill",
+  "crates/engine/src/resolve.rs::seen_in",
 ]
 tests = [
   "crates/cards/tests/rules/libraries.rs::milling",
@@ -386,7 +642,7 @@ code = [
   "crates/engine/src/card.rs::battlefield",
   "crates/engine/src/limits.rs::may_choose",
   "crates/engine/src/resolve.rs::carry_out",
-  "crates/engine/src/resolve.rs::mill",
+  "crates/engine/src/resolve.rs::seen_in",
 ]
 tests = [
   "crates/cards/tests/rules/corners.rs::choosing_to_discard_or_mill",
@@ -396,35 +652,67 @@ tests = [
 
 ["701.17c"]
 hash = "7e57d69b1e0f"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/resolve.rs",
+]
+tests = [
+  "crates/cards/tests/rules/doing.rs::milled_but_exiled",
+  "crates/cards/tests/rules/doing.rs::mindshrieker_and_bruvac",
+  "crates/cards/tests/rules/doing.rs::seed_of_hope",
+]
 
 ["701.17d"]
 hash = "691fa886ddec"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/resolve.rs::step_run",
+]
+tests = [
+  "crates/cards/tests/rules/doing.rs::mindshrieker_and_bruvac",
+]
 
 ["701.18"]
 hash = "436e61016e26"
-status = "todo"
+status = "definitional"
+note = "The heading; 701.18a-b hold the rules about playing cards."
 
 ["701.18a"]
 hash = "9b475db2e12b"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::step_priority",
+]
+tests = [
+  "crates/cards/tests/rules/doing.rs::playing_and_putting",
+  "crates/cards/tests/rules/turns.rs::one_land_per_turn",
+]
 
 ["701.18b"]
 hash = "fdf9a4a854f5"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/limits.rs::playable",
+]
+tests = [
+  "crates/cards/tests/rules/libraries.rs::casting_the_top_card",
+]
 
 ["701.18c"]
 hash = "ebdc3d245361"
-status = "todo"
+status = "definitional"
+note = "Another meaning of the word: what such effects change is in 401.5 and 402.3, for example."
 
 ["701.18d"]
 hash = "7056f83b4685"
-status = "todo"
+status = "definitional"
+note = "Former wording of \"cast\". Cards here use their current Oracle text, and 701.5 applies."
 
 ["701.18e"]
 hash = "ff4845803f73"
-status = "todo"
+status = "definitional"
+note = "Former wording of \"activate\". Cards here use their current Oracle text, and 701.2 applies."
 
 ["701.19"]
 hash = "1651031bf58d"
@@ -513,8 +801,12 @@ tests = [
 
 ["701.20c"]
 hash = "ee1eb78310eb"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::step_pay",
+]
 tests = [
+  "crates/cards/tests/rules/doing.rs::osseous_exhale",
   "crates/cards/tests/rules/libraries.rs::hands_played_revealed",
 ]
 examples = [
@@ -523,7 +815,10 @@ examples = [
 
 ["701.20d"]
 hash = "10bb46ed1cc0"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::shuffle",
+]
 tests = [
   "crates/cards/tests/rules/libraries.rs::shuffled_except_for_one",
 ]
@@ -536,6 +831,7 @@ code = [
   "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [
+  "crates/cards/tests/rules/actions.rs::nobody_else_sees_them",
   "crates/cards/tests/rules/battles.rs::a_random_order_on_the_bottom",
   "crates/cards/tests/rules/face_down.rs::aven_soulgazer",
   "crates/cards/tests/rules/libraries.rs::looking_at_a_hand",
@@ -543,7 +839,8 @@ tests = [
 
 ["701.21"]
 hash = "33403d8f77f3"
-status = "todo"
+status = "definitional"
+note = "The heading; 701.21a says what sacrificing is."
 code = [
   "crates/engine/src/card.rs::any",
   "crates/engine/src/card.rs::battlefield",
@@ -555,36 +852,75 @@ tests = [
 
 ["701.21a"]
 hash = "fac1fbc15d2a"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/announce.rs::payment_candidates",
   "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [
   "crates/cards/tests/rules/costs.rs::sacrificing_a_creature_to_cast",
+  "crates/cards/tests/rules/doing.rs::not_destroyed",
   "crates/cards/tests/rules/spells.rs::each_player_sacrifices",
   "crates/cards/tests/rules/triggers.rs::sacrificing",
 ]
 
 ["701.22"]
 hash = "5756243f423e"
-status = "todo"
+status = "definitional"
+note = "The heading; 701.22a-d hold the rules."
+code = [
+  "crates/engine/src/actions.rs",
+]
+tests = [
+  "crates/cards/tests/rules/actions.rs::crystal_ball",
+]
 
 ["701.22a"]
 hash = "b7115e9dd691"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/actions.ron",
+]
+tests = [
+  "crates/cards/tests/rules/actions.rs::crystal_ball",
+  "crates/cards/tests/rules/actions.rs::nobody_else_sees_them",
+]
 
 ["701.22b"]
 hash = "c5a130cc5849"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/actions.ron",
+  "crates/engine/src/replace.rs::would",
+]
+tests = [
+  "crates/cards/tests/rules/actions.rs::flamespeaker_adept",
+  "crates/cards/tests/rules/actions.rs::kenessos",
+]
 
 ["701.22c"]
 hash = "c52278310a91"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/actions.ron",
+  "crates/engine/src/actions.rs::acts",
+]
+tests = [
+  "crates/cards/tests/rules/actions.rs::everybody_scries",
+]
 
 ["701.22d"]
 hash = "ae9390235aa6"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/actions.ron",
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/event.rs",
+  "crates/engine/src/trigger.rs::causes",
+]
+tests = [
+  "crates/cards/tests/rules/actions.rs::flamespeaker_adept",
+]
 
 ["701.23"]
 hash = "49c266baaaa7"
@@ -633,12 +969,15 @@ examples = [
 
 ["701.23c"]
 hash = "137b53da0db1"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/resolve.rs::find_cards",
 ]
+tests = [
+  "crates/cards/tests/rules/doing.rs::lobotomy",
+]
 examples = [
-  { hash = "c750eb00459a", tests = [] },
+  { hash = "c750eb00459a", tests = ["crates/cards/tests/rules/doing.rs::lobotomy"] },
 ]
 
 ["701.23d"]
@@ -665,21 +1004,39 @@ tests = [
 
 ["701.23f"]
 hash = "a708a110d6e7"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs",
+  "crates/engine/src/event.rs",
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/doing.rs::aven_mindcensor",
+]
 examples = [
-  { hash = "bf3cc930e8bf", tests = [] },
+  { hash = "bf3cc930e8bf", tests = ["crates/cards/tests/rules/doing.rs::veteran_explorer"] },
 ]
 
 ["701.23g"]
 hash = "39b70c2fd213"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/resolve.rs::carry_out",
+]
 tests = [
   "crates/cards/tests/rules/permissions.rs::choosing_to_search",
 ]
 
 ["701.23h"]
 hash = "222eb67819b5"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/doing.rs::aven_mindcensor",
+]
 
 ["701.23i"]
 hash = "d969e60668c0"
@@ -694,6 +1051,7 @@ tests = [
 ["701.23j"]
 hash = "4e24adfa31f0"
 status = "todo"
+note = "M6: searching outside the game, with Learn (701.48)."
 
 ["701.24"]
 hash = "317cb3a7efad"
@@ -765,51 +1123,106 @@ tests = [
 
 ["701.24f"]
 hash = "b8b39062bd49"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/doing.rs::shuffled_twice_at_once",
+]
 
 ["701.24g"]
 hash = "d43b21d4621e"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs",
+  "crates/engine/src/event.rs::step_events",
+  "crates/engine/src/replace.rs::new",
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/doing.rs::at_the_bottom_of_a_shuffled_library",
+  "crates/cards/tests/rules/doing.rs::on_top_of_a_shuffled_library",
+]
 examples = [
-  { hash = "1b32863ec38e", tests = [] },
+  { hash = "1b32863ec38e", tests = ["crates/cards/tests/rules/doing.rs::on_top_of_a_shuffled_library"] },
 ]
 
 ["701.25"]
 hash = "d2227ab38851"
-status = "todo"
+status = "definitional"
+note = "The heading; 701.25a-d hold the rules."
+code = [
+  "crates/engine/src/actions.rs",
+]
+tests = [
+  "crates/cards/tests/rules/actions.rs::notion_rain",
+]
 
 ["701.25a"]
 hash = "8e0a47ee5164"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/actions.ron",
+]
+tests = [
+  "crates/cards/tests/rules/actions.rs::notion_rain",
+]
 
 ["701.25b"]
 hash = "d352e11287e5"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/replace.rs::would",
+]
+tests = [
+  "crates/cards/tests/rules/actions.rs::enhanced_surveillance",
+]
 
 ["701.25c"]
 hash = "0302f1b28c2f"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/actions.ron",
+  "crates/engine/src/replace.rs::would",
+]
+tests = [
+  "crates/cards/tests/rules/actions.rs::when_a_player_surveils",
+]
 
 ["701.25d"]
 hash = "09f53e957228"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/actions.ron",
+]
+tests = [
+  "crates/cards/tests/rules/actions.rs::when_a_player_surveils",
+]
 
 ["701.26"]
 hash = "1d92808a0a77"
-status = "todo"
+status = "definitional"
+note = "The heading; 701.26a-b say when something can be tapped or untapped."
 
 ["701.26a"]
 hash = "486308b0ac8a"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/doing.rs::tapped_already",
 ]
 
 ["701.26b"]
 hash = "41038f41e27a"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/doing.rs::tapped_already",
 ]
 
 ["701.27"]
@@ -904,31 +1317,75 @@ status = "todo"
 
 ["701.29"]
 hash = "d43bd0b7c5df"
-status = "todo"
+status = "definitional"
+note = "The heading; 701.29a holds the rule."
+code = [
+  "crates/engine/src/actions.rs",
+]
+tests = [
+  "crates/cards/tests/rules/actions.rs::spin_into_myth",
+]
 
 ["701.29a"]
 hash = "00ddd0db7533"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/actions.ron",
+]
+tests = [
+  "crates/cards/tests/rules/actions.rs::spin_into_myth",
+]
 
 ["701.30"]
 hash = "11ce6c777cfd"
-status = "todo"
+status = "definitional"
+note = "The heading; 701.30a-d hold the rules."
+code = [
+  "crates/engine/src/actions.rs",
+]
+tests = [
+  "crates/cards/tests/rules/actions.rs::lash_out",
+]
 
 ["701.30a"]
 hash = "98a0e37efdc0"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/actions.ron",
+]
+tests = [
+  "crates/cards/tests/rules/actions.rs::lash_out",
+]
 
 ["701.30b"]
 hash = "ba955b18c688"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/actions.ron",
+]
+tests = [
+  "crates/cards/tests/rules/actions.rs::lash_out",
+]
 
 ["701.30c"]
 hash = "54f29fead933"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/actions.ron",
+]
+tests = [
+  "crates/cards/tests/rules/actions.rs::lash_out",
+]
 
 ["701.30d"]
 hash = "ca3f457de230"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/actions.ron",
+]
+tests = [
+  "crates/cards/tests/rules/actions.rs::lash_out",
+]
 
 ["701.31"]
 hash = "2bb56d049738"
@@ -980,15 +1437,30 @@ status = "todo"
 
 ["701.34"]
 hash = "4b4e9ce7875b"
-status = "todo"
+status = "definitional"
+note = "The heading; 701.34a-b hold the rules."
+code = [
+  "crates/engine/src/actions.rs",
+]
+tests = [
+  "crates/cards/tests/rules/actions.rs::proliferate",
+]
 
 ["701.34a"]
 hash = "ab5dbe9d839e"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/actions.ron",
+  "crates/engine/src/card.rs::any",
+]
+tests = [
+  "crates/cards/tests/rules/actions.rs::proliferate",
+]
 
 ["701.34b"]
 hash = "be4be3af3fdf"
 status = "todo"
+note = "M8: Two-Headed Giant."
 
 ["701.35"]
 hash = "16de3a65e37c"
@@ -1000,15 +1472,34 @@ status = "todo"
 
 ["701.36"]
 hash = "cff31fb67136"
-status = "todo"
+status = "definitional"
+note = "The heading; 701.36a-b hold the rules."
+code = [
+  "crates/engine/src/actions.rs",
+]
+tests = [
+  "crates/cards/tests/rules/actions.rs::populate",
+]
 
 ["701.36a"]
 hash = "db912bdcc87e"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/actions.ron",
+]
+tests = [
+  "crates/cards/tests/rules/actions.rs::populate",
+]
 
 ["701.36b"]
 hash = "a47b1fecb0ce"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/actions.ron",
+]
+tests = [
+  "crates/cards/tests/rules/actions.rs::populate",
+]
 
 ["701.37"]
 hash = "3b9da656aec7"
@@ -1048,11 +1539,24 @@ status = "todo"
 
 ["701.39"]
 hash = "d39ab71764c8"
-status = "todo"
+status = "definitional"
+note = "The heading; 701.39a holds the rule."
+code = [
+  "crates/engine/src/actions.rs",
+]
+tests = [
+  "crates/cards/tests/rules/actions.rs::bolster",
+]
 
 ["701.39a"]
 hash = "326a3ef98209"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/actions.ron",
+]
+tests = [
+  "crates/cards/tests/rules/actions.rs::bolster",
+]
 
 ["701.40"]
 hash = "3c99f1f33643"
@@ -1180,23 +1684,64 @@ status = "todo"
 
 ["701.44"]
 hash = "3b73900b8d29"
-status = "todo"
+status = "definitional"
+note = "The heading; 701.44a-d hold the rules."
+code = [
+  "crates/engine/src/actions.rs",
+]
+tests = [
+  "crates/cards/tests/rules/actions.rs::merfolk_branchwalker",
+]
 
 ["701.44a"]
 hash = "7ccf2b0054a5"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/actions.ron",
+]
+tests = [
+  "crates/cards/tests/rules/actions.rs::a_map",
+  "crates/cards/tests/rules/actions.rs::merfolk_branchwalker",
+]
 
 ["701.44b"]
 hash = "dc81fefc2f9e"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/actions.ron",
+  "crates/engine/src/event.rs",
+  "crates/engine/src/resolve.rs::carry_out",
+  "crates/engine/src/trigger.rs::causes",
+]
+tests = [
+  "crates/cards/tests/rules/actions.rs::exploring_after_it_left",
+]
 
 ["701.44c"]
 hash = "c3dd53b83228"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/actions.ron",
+  "crates/engine/src/actions.rs::acts",
+  "crates/engine/src/actions.rs::next_of",
+  "crates/engine/src/trigger.rs::causes",
+]
+tests = [
+  "crates/cards/tests/rules/actions.rs::exploring_after_it_left",
+]
 
 ["701.44d"]
 hash = "d39ae8df72f5"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/actions.ron",
+  "crates/engine/src/actions.rs::next_of",
+  "crates/engine/src/card.rs::any",
+]
+tests = [
+  "crates/cards/tests/rules/actions.rs::several_explore",
+  "crates/cards/tests/rules/actions.rs::topography_tracker",
+]
 
 ["701.45"]
 hash = "cfc3f8e950bb"
@@ -1208,11 +1753,25 @@ status = "todo"
 
 ["701.46"]
 hash = "0c01219fa815"
-status = "todo"
+status = "definitional"
+note = "The heading; 701.46a holds the rule."
+code = [
+  "crates/engine/src/actions.ron",
+  "crates/engine/src/actions.rs",
+]
+tests = [
+  "crates/cards/tests/rules/actions.rs::aeromunculus",
+]
 
 ["701.46a"]
 hash = "1d4c1dbe72a0"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/actions.ron",
+]
+tests = [
+  "crates/cards/tests/rules/actions.rs::aeromunculus",
+]
 
 ["701.47"]
 hash = "5c43e24583c4"
@@ -1264,31 +1823,79 @@ status = "todo"
 
 ["701.50"]
 hash = "b02e709bcded"
-status = "todo"
+status = "definitional"
+note = "The heading; 701.50a-f hold the rules."
+code = [
+  "crates/engine/src/actions.rs",
+]
+tests = [
+  "crates/cards/tests/rules/actions.rs::hypnotic_grifter",
+]
 
 ["701.50a"]
 hash = "2f781da42706"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/actions.ron",
+]
+tests = [
+  "crates/cards/tests/rules/actions.rs::hypnotic_grifter",
+]
 
 ["701.50b"]
 hash = "4eb8b41d9e38"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/actions.ron",
+  "crates/engine/src/actions.rs::acts",
+  "crates/engine/src/actions.rs::next_of",
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/actions.rs::conniving_after_it_left",
+]
 
 ["701.50c"]
 hash = "f40638a3c503"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/actions.ron",
+  "crates/engine/src/actions.rs::next_of",
+]
+tests = [
+  "crates/cards/tests/rules/actions.rs::several_connive",
+]
 
 ["701.50d"]
 hash = "8dd27eb4072c"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/actions.ron",
+]
+tests = [
+  "crates/cards/tests/rules/actions.rs::several_connive",
+]
 
 ["701.50e"]
 hash = "b595b04af3e3"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/actions.ron",
+  "crates/engine/src/replace.rs::would",
+]
+tests = [
+  "crates/cards/tests/rules/actions.rs::several_connive",
+]
 
 ["701.50f"]
 hash = "6305717ca852"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/actions.ron",
+]
+tests = [
+  "crates/cards/tests/rules/actions.rs::hypnotic_grifter",
+]
 
 ["701.51"]
 hash = "6ff8b308b81d"
@@ -1476,27 +2083,66 @@ status = "todo"
 
 ["701.62"]
 hash = "9864f6192a60"
-status = "todo"
+status = "definitional"
+note = "The heading; 701.62a-b hold the rules."
+code = [
+  "crates/engine/src/actions.rs",
+]
+tests = [
+  "crates/cards/tests/rules/actions.rs::manifest_dread",
+]
 
 ["701.62a"]
 hash = "43cc195f9c46"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/actions.ron",
+]
+tests = [
+  "crates/cards/tests/rules/actions.rs::manifest_dread",
+]
 
 ["701.62b"]
 hash = "c1677c3d9878"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/actions.ron",
+]
+tests = [
+  "crates/cards/tests/rules/actions.rs::manifest_dread",
+]
 
 ["701.63"]
 hash = "9ae9cca0759f"
-status = "todo"
+status = "definitional"
+note = "The heading; 701.63a-b hold the rules."
+code = [
+  "crates/engine/src/actions.rs",
+]
+tests = [
+  "crates/cards/tests/rules/actions.rs::dusyut_earthcarver",
+]
 
 ["701.63a"]
 hash = "501f0b30ef5f"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/actions.ron",
+  "crates/engine/src/limits.rs::may_choose",
+]
+tests = [
+  "crates/cards/tests/rules/actions.rs::dusyut_earthcarver",
+]
 
 ["701.63b"]
 hash = "ae2b27d9cdda"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/actions.ron",
+]
+tests = [
+  "crates/cards/tests/rules/actions.rs::enduring_nothing",
+]
 
 ["701.64"]
 hash = "e3b5b45953d7"
@@ -1583,11 +2229,24 @@ status = "todo"
 
 ["701.70"]
 hash = "3803d5d84b49"
-status = "todo"
+status = "definitional"
+note = "The heading; 701.70a holds the rule."
+code = [
+  "crates/engine/src/actions.rs",
+]
+tests = [
+  "crates/cards/tests/rules/actions.rs::patient_instructor",
+]
 
 ["701.70a"]
 hash = "233e3fad11a3"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/actions.ron",
+]
+tests = [
+  "crates/cards/tests/rules/actions.rs::patient_instructor",
+]
 
 ["701.71"]
 hash = "1560336217bf"

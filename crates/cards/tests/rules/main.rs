@@ -1,6 +1,7 @@
 //! Rules questions, grouped by subject. Expected results come from the CR text.
 
 mod abilities;
+mod actions;
 mod auras;
 mod basics;
 mod battles;
@@ -16,6 +17,7 @@ mod counters;
 mod damage;
 mod declaring;
 mod details;
+mod doing;
 mod ending;
 mod entering;
 mod entering_combat;

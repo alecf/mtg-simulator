@@ -213,7 +213,7 @@
      power: 1, toughness: 2, abilities: [
         Triggered(
             when: Moves(what: [This], to: Battlefield),
-            body: (effects: [Create(token: Named(Clue))]),
+            body: (effects: [Act(act: Investigate)]),
         ),
     ]),
     (name: "Blood Servitor", mana_cost: "{3}", types: [Artifact, Creature], subtypes: ["Construct"],

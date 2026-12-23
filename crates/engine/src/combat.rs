@@ -217,6 +217,17 @@ impl Game {
                 _ => {}
             }
         }
+        // Each player who has goaded it adds two requirements. [CR 701.15b, 701.15c, 701.15d]
+        for c in creatures() {
+            let by = self.chars(c).goaded_by;
+            for goader in self.apnap().filter(|p| by.contains(*p)) {
+                let mut attacks = all();
+                attacks.retain(|i| p.pairs[*i].0 == c);
+                let mut elsewhere = attacks.clone();
+                elsewhere.retain(|i| p.pairs[*i].1.player().is_some_and(|p| p != goader));
+                wants.extend([attacks, elsewhere]);
+            }
+        }
         p = Pairing { most, least, wants, ..p };
         p.settle();
         p
@@ -331,13 +342,14 @@ impl Game {
     }
     /// Whether some effect requires it to attack. [CR 506.7]
     fn has_to_attack(&self, rules: &[Rule], o: ObjId) -> bool {
-        rules.iter().any(|r| {
-            let Ability::Must { what: Must::Attack { what, .. }, only_if } = r.ability else {
-                return false;
-            };
-            only_if.as_ref().is_none_or(|c| self.holds(c, &r.scope))
-                && self.is_like(o, what, &r.scope)
-        })
+        self.chars(o).goaded_by != PlayerSet::NONE
+            || rules.iter().any(|r| {
+                let Ability::Must { what: Must::Attack { what, .. }, only_if } = r.ability else {
+                    return false;
+                };
+                only_if.as_ref().is_none_or(|c| self.holds(c, &r.scope))
+                    && self.is_like(o, what, &r.scope)
+            })
     }
     /// Find out what something that enters combat by an effect attacks or blocks. False if
     /// a question has been asked. [CR 508.4, 509.4]

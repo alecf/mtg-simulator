@@ -3,6 +3,9 @@
 ["406.1"]
 hash = "9ef2a2ff07ea"
 status = "todo"
+code = [
+  "crates/engine/src/event.rs",
+]
 tests = [
   "crates/cards/tests/rules/spells.rs::last_known_information",
 ]

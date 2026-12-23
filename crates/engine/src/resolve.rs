@@ -2,20 +2,21 @@
 //! (CR 608), whose state is data like everything else.
 
 use crate::{
+    actions::{Act, Block, Group},
     announce::{What, uses_x, ways},
     card::{
         Ability, After, Body, Change, Chosen, Cost, Effect, Effects, Extra, InCombat, Keyword,
-        Modify, Ref, Slot, Under, Until, Value, Words,
+        Modify, Number, Ref, Slot, Under, Until, Value, Words,
     },
     decision::{Choice, Kind, Reason},
     eval::Scope,
     event::{DestroyedBy, Event, Joins, Move, MoveCause, simple_move},
     frame::Frame,
     limits::Timing,
-    replace::REGENERATE,
+    replace::{PLACED_AT_BOTTOM, PLACED_ON_TOP, REGENERATE},
     state::*,
     token::{Token, TokenDef},
-    types::{CounterKind, Entity, ManaSymbol, ManaType, ObjId, PlayerId},
+    types::{CardType, CounterKind, Entity, ManaSymbol, ManaType, ObjId, PlayerId},
     view::{AbilityId, Chars},
     words::{Word, WordKind},
 };
@@ -37,7 +38,7 @@ pub struct Run {
     /// Parts not begun yet, last first.
     parts: Vec<Part>,
     /// Nested lists of instructions, each with the position of the next.
-    blocks: Vec<(Effects, usize)>,
+    blocks: Vec<Block>,
     /// Progress within the current instruction.
     doing: Doing,
 }
@@ -64,6 +65,12 @@ enum Doing {
     Searching(Search),
     /// Store the new objects of the batch just committed.
     Store(Option<Slot>),
+    /// The same for cards that were discarded. [CR 701.9c]
+    Discarded(Slot),
+    /// The same for cards that were milled. [CR 701.17c]
+    Milled(Slot),
+    /// This keyword action is about to be done. The result goes into the slot.
+    Acting(Act, Option<Slot>),
     /// A special action is being paid for, which does this. [CR 116.1]
     /// If that fails, the game goes back to before it.
     Special(Vec<Event>, Option<Arc<Game>>),
@@ -269,6 +276,29 @@ impl Game {
                     f.scope.slots.insert(slot, new.collect::<Vec<_>>());
                 }
             }
+            Doing::Acting(act, slot) => f.blocks.extend(self.begin_acts(act, slot)),
+            // Several, if several were milled. [CR 701.17d]
+            Doing::Milled(slot) => {
+                let new = self.committed.iter().filter_map(|e| match e {
+                    Event::Move(Move { became, cause: MoveCause::Mill, .. }) => {
+                        became.filter(|o| !self.obj(*o).zone.is_hidden())
+                    }
+                    _ => None,
+                });
+                let new = new.map(Entity::Object).collect();
+                f.scope.slots.insert(slot, new);
+            }
+            Doing::Discarded(slot) => {
+                let new = self.committed.iter().filter_map(|e| match e {
+                    Event::Move(Move { became, shown, .. }) => became.filter(|o| {
+                        let hidden = [Zone::Library, Zone::Hand].contains(&self.obj(*o).zone);
+                        *shown || !hidden
+                    }),
+                    _ => None,
+                });
+                let new = new.map(Entity::Object).collect();
+                f.scope.slots.insert(slot, new);
+            }
             Doing::Paying { then, or_else, before } => {
                 let block = match (self.paid.take(), before) {
                     (Some(receipt), _) => {
@@ -278,7 +308,7 @@ impl Game {
                     (None, Some(before)) => return self.go_back_to(before),
                     (None, None) => or_else,
                 };
-                f.blocks.push((block, 0));
+                f.blocks.push(Block::new(block));
             }
             Doing::Special(does, before) => {
                 return match (self.paid.take(), before) {
@@ -341,14 +371,14 @@ impl Game {
             }
             other => f.doing = other,
         }
-        let Some((effects, pc)) = f.blocks.last_mut() else {
+        let Some(block) = f.blocks.last_mut() else {
             // The next part, or the end.
             return match f.parts.pop() {
                 Some(part) => {
                     f.scope.targets = part.targets;
                     f.scope.divided = part.divided;
                     f.scope.lost = part.lost;
-                    f.blocks.push((part.body.effects.clone(), 0));
+                    f.blocks.push(Block::new(part.body.effects.clone()));
                     self.frames.push(Frame::Run(f));
                 }
                 // Its trigger event is over once the whole ability has resolved.
@@ -370,12 +400,17 @@ impl Game {
                 }
             };
         };
-        let effects = effects.clone();
-        let Some(effect) = effects.get(*pc) else {
-            f.blocks.pop();
-            return self.frames.push(Frame::Run(f));
+        let effects = block.effects.clone();
+        let Some(effect) = effects.get(block.next) else {
+            return self.end_block(f);
         };
-        *pc += 1;
+        block.next += 1;
+        if let Some(Group { number, who, it }) = block.group.take() {
+            f.scope.numbers.insert("#n".into(), number as i32);
+            f.scope.slots.insert("#who".into(), who);
+            f.scope.slots.insert("#it".into(), it);
+            f.scope.slots.remove("#out");
+        }
         // [CR 608.2b]
         if effect.numbers().into_iter().any(|v| f.scope.unknown(v)) {
             return self.frames.push(Frame::Run(f));
@@ -383,11 +418,37 @@ impl Game {
         self.carry_out(f, effect);
     }
 
+    /// Go on after a list of instructions, or do all of it again for the next one.
+    fn end_block(&mut self, mut f: Box<Run>) {
+        let block = f.blocks.last_mut().expect("it has ended");
+        let Some(each) = block.each.as_mut().filter(|e| !e.left.is_empty()) else {
+            f.blocks.pop();
+            return self.frames.push(Frame::Run(f));
+        };
+        let can = self.next_of(&each.left);
+        let next = match (self.take_entities(), &can[..]) {
+            (Some(v), _) => v[0],
+            (None, [one]) => *one,
+            _ => {
+                let whose = can[0].object().expect("no player is there twice");
+                let o = self.obj(whose);
+                let p = o.controller.unwrap_or(o.owner);
+                self.frames.push(Frame::Run(f));
+                let kind = Kind::Select { from: can, min: 1, max: 1, ordered: false };
+                return self.ask(p, Reason::ChooseObjects, kind);
+            }
+        };
+        each.left.retain(|e| *e != next);
+        f.scope.slots.insert(each.slot.clone(), vec![next]);
+        block.next = 0;
+        self.frames.push(Frame::Run(f));
+    }
+
     /// Carry out one instruction. It has already been counted as done, so going on
     /// asking about it means setting the position back. [CR 608.2c]
     fn carry_out(&mut self, mut f: Box<Run>, effect: &Effect) {
         let again = |mut f: Box<Run>, doing| {
-            f.blocks.last_mut().expect("it came from there").1 -= 1;
+            f.blocks.last_mut().expect("it came from there").next -= 1;
             f.doing = doing;
             Frame::Run(f)
         };
@@ -588,7 +649,7 @@ impl Game {
                 }
                 self.go_on(f, events);
             }
-            // They gain or lose the difference. [CR 119.5]
+            // They gain or lose the difference. [CR 119.5, 701.10d]
             Effect::SetLife { who, to } => {
                 let set = |p| (p, self.value(to, s, Some(Entity::Player(p))));
                 let totals = self.ref_players(who, s).into_iter().map(set);
@@ -606,6 +667,99 @@ impl Game {
                 }
                 if events.iter().any(|e| self.cant_happen(e)) {
                     events.clear();
+                }
+                self.go_on(f, events);
+            }
+            // [CR 701.14a, 701.14b, 701.14c, 701.14d]
+            Effect::Fight(a, b) => {
+                let creature = |r| {
+                    let o = self.ref_objects(r, s).first().copied()?;
+                    let there = self.obj(o).zone == Zone::Battlefield;
+                    (there && self.chars(o).is(CardType::Creature)).then_some(o)
+                };
+                let mut events = vec![];
+                if let (Some(a), Some(b)) = (creature(a), creature(b)) {
+                    let hit = |source: ObjId, target: ObjId, times: i32| {
+                        let amount = self.chars(source).power.unwrap_or(0).max(0) * times;
+                        let (target, amount) = (target.into(), amount as u32);
+                        Event::Damage { source, target, amount, combat: false }
+                    };
+                    let fights = |o: ObjId| {
+                        let player = self.obj(o).controller.unwrap_or(you);
+                        Event::Did { act: Act::Fight, player, what: vec![o], amount: 1 }
+                    };
+                    events.extend(if a == b {
+                        vec![hit(a, a, 2), fights(a)]
+                    } else {
+                        vec![hit(a, b, 1), hit(b, a, 1), fights(a), fights(b)]
+                    });
+                    events.retain(|e| !matches!(e, Event::Damage { amount: 0, .. }));
+                }
+                self.go_on(f, events);
+            }
+            // All of it or nothing. [CR 701.12a, 701.12g]
+            Effect::ExchangeNumbers(a, b) => {
+                let now = |n: &Number| match n {
+                    Number::Life(r) => {
+                        let p = self.ref_players(r, s).first().copied()?;
+                        Some((p.into(), self.player(p).life))
+                    }
+                    Number::Power(r) | Number::Toughness(r) => {
+                        let o = self.ref_objects(r, s).first().copied()?;
+                        let c = self.chars(o);
+                        let v = if matches!(n, Number::Power(_)) { c.power } else { c.toughness };
+                        Some((o.into(), v?))
+                    }
+                };
+                let becomes = |n: &Number, who: Entity, to: i32| match (n, who) {
+                    (_, Entity::Player(p)) => self.life_becomes(p, to).into_iter().collect(),
+                    (_, Entity::Object(o)) => {
+                        let to = Some(Value::N(to));
+                        let does = match n {
+                            Number::Power(_) => Modify::Base { power: to, toughness: None },
+                            _ => Modify::Base { power: None, toughness: to },
+                        };
+                        self.begin_lasting(vec![o], &[does], &Until::Forever, s)
+                    }
+                };
+                let mut events = vec![];
+                if let (Some((x, old_a)), Some((y, old_b))) = (now(a), now(b)) {
+                    events.extend(becomes(a, x, old_b));
+                    events.extend(becomes(b, y, old_a));
+                }
+                if events.iter().any(|e| self.cant_happen(e)) {
+                    events.clear();
+                }
+                self.go_on(f, events);
+            }
+            // [CR 701.12d, 701.12f]
+            Effect::ExchangeCards { what, from, with, in_zone } => {
+                let cards = |r, z: &Zone| {
+                    let mut v = self.ref_objects(r, s);
+                    v.retain(|o| self.obj(*o).zone == *z);
+                    v
+                };
+                let (a, b) = (cards(what, from), cards(with, in_zone));
+                let mut owners: Vec<_> = a.iter().chain(&b).map(|o| self.obj(*o).owner).collect();
+                owners.dedup();
+                let to = |v: Vec<ObjId>, z: Zone| {
+                    v.into_iter().map(move |o| simple_move(o, z, MoveCause::Effect))
+                };
+                let mut events: Vec<_> = to(a, *in_zone).chain(to(b, *from)).collect();
+                if owners.len() > 1 {
+                    events.clear();
+                }
+                self.go_on(f, events);
+            }
+            Effect::DoubleCounters { on, kind } => {
+                let mut events = vec![];
+                for on in self.refs(on, s) {
+                    let all = match on {
+                        Entity::Player(p) => &self.player(p).counters,
+                        Entity::Object(o) => &self.obj(o).counters,
+                    };
+                    let all = all.iter().filter(|(k, _)| kind.as_ref().is_none_or(|x| x == *k));
+                    events.extend(all.filter_map(|(k, n)| put_counters(on, k, *n, you)));
                 }
                 self.go_on(f, events);
             }
@@ -678,6 +832,21 @@ impl Game {
                         }
                     };
                     let n = self.value(count, s, Some(Entity::Player(p))).max(0) as usize;
+                    // [CR 701.9b]
+                    let mut from = from;
+                    match effect {
+                        Effect::Discard { these: Some(r), .. } => {
+                            let these = self.ref_objects(r, s);
+                            chosen.extend(from.into_iter().filter(|o| these.contains(o)));
+                            left.remove(0);
+                            continue;
+                        }
+                        Effect::Discard { random: true, .. } => {
+                            self.rng.shuffle(&mut from);
+                            from.truncate(n);
+                        }
+                        _ => {}
+                    }
                     if from.len() > n && n > 0 {
                         let from = from.into_iter().map(Entity::Object).collect();
                         self.frames.push(again(f, Doing::Choosing { left, chosen }));
@@ -703,6 +872,10 @@ impl Game {
                     Some(_) => MoveCause::Sacrifice,
                     None => MoveCause::Discard,
                 };
+                if let Effect::Discard { slot: Some(slot), .. } = effect {
+                    f.scope.slots.remove(slot);
+                    f.doing = Doing::Discarded(slot.clone());
+                }
                 let events =
                     chosen.iter().map(|o| simple_move(*o, Zone::Graveyard, cause)).collect();
                 self.go_on(f, events);
@@ -826,7 +999,45 @@ impl Game {
                         && host.is_some_and(|h| self.can_attach(*obj, h, you))
                 };
                 let v = self.ref_objects(what, s).into_iter().filter(can);
-                let events = v.map(|obj| Event::Attach { obj, to: host.unwrap() }).collect();
+                let events =
+                    v.map(|obj| Event::Attach { obj, to: host.unwrap(), from: None }).collect();
+                self.go_on(f, events);
+            }
+            Effect::ForEach { what, slot, does } => {
+                let mut each = self.refs(what, s);
+                each.sort_by_key(|e| match e {
+                    Entity::Player(p) => self.apnap().position(|q| q == *p),
+                    Entity::Object(_) => None,
+                });
+                f.blocks.push(Block::for_each(does.clone(), slot.clone(), each));
+                self.frames.push(Frame::Run(f));
+            }
+            Effect::Act { act, who, what, count, slot } => {
+                let events = self.acts((*act, who, what, count), s);
+                if !events.is_empty() {
+                    f.doing = Doing::Acting(*act, slot.clone());
+                }
+                self.go_on(f, events);
+            }
+            Effect::Did { act, who, what, count } => {
+                // Even if it has left since. [CR 701.44b, 701.50b]
+                let what = what.as_ref().map(|r| self.refs(r, s)).unwrap_or_default();
+                let what: Vec<_> = what.into_iter().filter_map(Entity::object).collect();
+                let amount = self.value(count, s, None).max(0) as u32;
+                let players = self.ref_players(who, s).into_iter();
+                let event = |player| Event::Did { act: *act, player, what: what.clone(), amount };
+                let events = players.map(event).collect();
+                self.go_on(f, events);
+            }
+            Effect::OneMoreOfEach(on) => {
+                let mut events = vec![];
+                for on in self.refs(on, s) {
+                    let kinds: Vec<_> = match on {
+                        Entity::Player(p) => self.player(p).counters.keys().cloned().collect(),
+                        Entity::Object(o) => self.obj(o).counters.keys().cloned().collect(),
+                    };
+                    events.extend(kinds.iter().filter_map(|k| put_counters(on, k, 1, you)));
+                }
                 self.go_on(f, events);
             }
             Effect::Note { what, slot } => {
@@ -888,7 +1099,8 @@ impl Game {
             }
             Effect::BecomeCopy { what, of, except, until } => {
                 let this = self.running_ability(&f);
-                let of = self.ref_objects(of, s).first().copied();
+                // As it last was, if it has left. [CR 608.2h]
+                let of = self.refs(of, s).into_iter().find_map(Entity::object);
                 let mut events = vec![];
                 for id in of.map(|_| self.ref_objects(what, s)).unwrap_or_default() {
                     let copy =
@@ -986,10 +1198,14 @@ impl Game {
                 self.go_on(f, events);
             }
             // [CR 701.17a, 701.17b]
-            Effect::Mill { who, count } => {
-                let n = self.count(count, s);
+            Effect::Mill { who, count, slot } => {
+                let count = self.count(count, s) as u32;
                 let who = self.ref_players(who, s).into_iter();
-                let events = who.flat_map(|p| self.mill(p, n)).collect();
+                let events = who.map(|player| Event::Mill { player, count }).collect();
+                if let Some(slot) = slot {
+                    f.scope.slots.remove(slot);
+                    f.doing = Doing::Milled(slot.clone());
+                }
                 self.go_on(f, events);
             }
             // [CR 701.20a, 701.20b, 701.20e]
@@ -1002,16 +1218,28 @@ impl Game {
                 }
                 self.go_on(f, vec![Event::Reveal { cards, to }]);
             }
-            // Also if nothing was put into it. [CR 701.24c, 701.24d]
+            // Also if nothing was put into it. Each time is an event. [CR 701.24c, 701.24d, 701.24f]
             Effect::Shuffle { who, except } => {
-                let except = except.as_ref().map(|r| self.ref_objects(r, s)).unwrap_or_default();
-                let one = |player| Event::Shuffle { player, except: except.clone() };
+                let mut except =
+                    except.as_ref().map(|r| self.ref_objects(r, s)).unwrap_or_default();
+                // [CR 701.24g]
+                let placed = |slot: &str| -> Vec<ObjId> {
+                    let v = s.slots.get(slot).into_iter().flatten();
+                    v.filter_map(|e| e.object()).collect()
+                };
+                except.extend(placed(PLACED_ON_TOP));
+                let under = placed(PLACED_AT_BOTTOM);
+                let one = |player| Event::Shuffle {
+                    player,
+                    except: except.clone(),
+                    under: under.clone(),
+                };
                 let events = self.ref_players(who, s).into_iter().map(one).collect();
                 self.go_on(f, events);
             }
             // Everyone who does it looks first, then they choose in turn.
             // [CR 701.23a, 701.23i, 101.4]
-            Effect::Search { who, of, optional, zones, .. } => {
+            Effect::Search { who, of, optional, zones, again: same, .. } => {
                 let mut now = match std::mem::replace(&mut f.doing, Doing::Nothing) {
                     Doing::Searching(now) => now,
                     _ => {
@@ -1025,7 +1253,7 @@ impl Game {
                 };
                 match (now.stage, now.left.first().copied(), whose) {
                     // Nor can they choose to. [CR 101.2, 101.3]
-                    // [CR 118.12b]
+                    // [CR 118.12b, 701.23g]
                     (SearchStage::Who, Some(p), Some(_))
                         if self.searchable(p, zones).is_empty() =>
                     {
@@ -1050,9 +1278,25 @@ impl Game {
                         now.left = now.who.clone();
                         let events = self.look_through(effect, &now.who, &f.scope);
                         self.frames.push(again(f, Doing::Searching(now)));
-                        self.propose(events);
+                        // [CR 701.23h]
+                        if !*same {
+                            self.propose(events);
+                        }
                     }
                     (SearchStage::Look, Some(p), Some(whose)) => {
+                        // What they search if it isn't all of it. [CR 701.23f]
+                        for e in &self.committed {
+                            if let Event::Search { player, top, .. } = e
+                                && *player == p
+                                && !*same
+                            {
+                                let slot = top_of(p);
+                                match top {
+                                    Some(n) => f.scope.numbers.insert(slot, *n as i32),
+                                    None => f.scope.numbers.remove(&slot),
+                                };
+                            }
+                        }
                         self.look(p, whose, effect, now, again(f, Doing::Nothing));
                     }
                     (SearchStage::Find, Some(p), Some(whose)) => {
@@ -1441,7 +1685,7 @@ impl Game {
             // [CR 614.15, 616.1a]
             Effect::If { cond, then, or_else } => {
                 let branch = if self.holds(cond, s) { then } else { or_else };
-                f.blocks.push((branch.clone(), 0));
+                f.blocks.push(Block::new(branch.clone()));
                 self.frames.push(Frame::Run(f));
             }
             // [CR 603.5, 608.2d]
@@ -1452,7 +1696,7 @@ impl Game {
                 let Some(p) = self.ref_players(who, &f.scope).first().copied().filter(|_| able)
                 else {
                     // They can't, so they don't. [CR 118.12]
-                    f.blocks.push((or_else.clone(), 0));
+                    f.blocks.push(Block::new(or_else.clone()));
                     return self.frames.push(Frame::Run(f));
                 };
                 match self.take_yes() {
@@ -1461,7 +1705,7 @@ impl Game {
                         self.ask(p, Reason::May, Kind::YesNo);
                     }
                     Some(yes) => {
-                        f.blocks.push((if yes { then } else { or_else }.clone(), 0));
+                        f.blocks.push(Block::new(if yes { then } else { or_else }.clone()));
                         let used = once.filter(|_| yes);
                         let used = used.map(|(obj, ability)| Event::Used { obj, ability });
                         self.go_on(f, used.into_iter().collect());
@@ -1674,7 +1918,8 @@ impl Game {
         let of = of.as_ref().map(|r| self.ref_players(r, s).first().copied());
         let one = |player: &PlayerId| {
             let whose = of.unwrap_or(Some(*player))?;
-            Some(Event::Search { player: *player, whose, zones: self.searchable(*player, zones) })
+            let zones = self.searchable(*player, zones);
+            Some(Event::Search { player: *player, whose, zones, top: None })
         };
         who.iter().filter_map(one).collect()
     }
@@ -1736,7 +1981,8 @@ impl Game {
     ) -> Option<Vec<ObjId>> {
         let Effect::Search { zones, what, max, .. } = effect else { return Some(vec![]) };
         let zones = self.searchable(p, zones);
-        let all = zones.iter().flat_map(|z| self.zone(*z, whose)).copied();
+        let top = s.numbers.get(&top_of(p)).map(|n| *n as u32);
+        let all = zones.iter().flat_map(|z| self.seen_in(*z, whose, top));
         let fits = |o: &ObjId| {
             let o = self.obj(*o);
             o.owner == whose && self.has_qualities(o.id.into(), what, s)
@@ -1790,6 +2036,13 @@ impl Game {
     }
 
     /// Put the top cards into the graveyard, as many as there are. [CR 701.17a, 701.17b]
+    /// The cards in a zone, or those from the top of a library that a search is limited to.
+    pub(crate) fn seen_in(&self, z: Zone, of: PlayerId, top: Option<u32>) -> Vec<ObjId> {
+        let all = self.zone(z, of);
+        let n = top.filter(|_| z == Zone::Library).map_or(all.len(), |n| n as usize);
+        all[all.len().saturating_sub(n)..].to_vec()
+    }
+
     pub(crate) fn mill(&self, p: PlayerId, count: usize) -> Vec<Event> {
         let top = self.player(p).library.iter().rev().filter(|o| !self.is_moving(**o)).take(count);
         top.map(|o| simple_move(*o, Zone::Graveyard, MoveCause::Mill)).collect()
@@ -1823,7 +2076,7 @@ impl Game {
     }
 
     /// Players do, and objects as long as they are where they were.
-    fn can_have_counters(&self, e: Entity) -> bool {
+    pub(crate) fn can_have_counters(&self, e: Entity) -> bool {
         e.object().is_none_or(|o| self.present(o).is_some_and(|o| o.zone == Zone::Battlefield))
     }
 
@@ -1867,6 +2120,11 @@ impl Game {
     fn in_turn_order(&self, players: Vec<PlayerId>) -> Vec<PlayerId> {
         self.apnap().filter(|p| players.contains(p)).collect()
     }
+}
+
+/// Where it is kept how many cards a player's search is limited to.
+fn top_of(p: PlayerId) -> Slot {
+    format!("#top {}", p.0).into()
 }
 
 pub(crate) fn put_counters(

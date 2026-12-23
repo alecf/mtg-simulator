@@ -362,7 +362,8 @@ fn the_top_card_revealed() {
     assert!(!s.offers("Island"), "one land each turn");
 }
 
-// The next card isn't revealed until the spell has been cast. [CR 401.5, 601.2a, 601.2i]
+// The next card isn't revealed until the spell has been cast.
+// [CR 701.5b, 701.18b, 401.5, 601.2a, 601.2i]
 #[test]
 fn casting_the_top_card() {
     let mut s = Scenario::new()

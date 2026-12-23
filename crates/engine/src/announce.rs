@@ -121,6 +121,14 @@ enum PayStage {
     Mana { chosen: Vec<Mana>, left: Vec<usize> },
     /// Paying one of the other costs.
     Other { part: usize, left: Vec<usize> },
+    /// A card like something has been discarded, if everybody can see that it was. Then the
+    /// other costs. [CR 701.9c]
+    Discarded(Vec<usize>),
+}
+
+/// Whether it is about what a card is, rather than which card it is.
+fn is_characteristic(f: &Filter) -> bool {
+    !matches!(f, Filter::This | Filter::Among(_) | Filter::In(_) | Filter::OwnedBy(_))
 }
 
 const MANY: usize = 99;
@@ -279,7 +287,7 @@ impl Game {
         self.chars(card).spell().is_none_or(|b| self.can_announce(&b, scope, None))
     }
 
-    /// Abilities other than mana abilities that `p` can activate. [CR 602.2, 602.5]
+    /// Abilities other than mana abilities that `p` can activate. [CR 602.2, 602.5, 701.2a]
     pub(crate) fn activations(
         &self,
         p: PlayerId,
@@ -786,7 +794,7 @@ impl Game {
         }
     }
 
-    /// Create the object on the stack. [CR 112.1, 601.2a, 602.2a, 603.3]
+    /// Create the object on the stack. [CR 112.1, 601.2a, 602.2a, 603.3, 701.5a, 701.5b]
     fn propose_object(&mut self, mut f: Box<Announce>) {
         if let Stage::Propose = f.stage {
             let on_stack = |ability: StackAbility, became| Event::PutOnStack {
@@ -1055,6 +1063,18 @@ impl Game {
                 };
                 self.frames.push(Frame::Pay(f));
             }
+            PayStage::Discarded(left) => {
+                let unseen = |e: &Event| match e {
+                    Event::Move(Move { cause: MoveCause::Discard, shown, became, .. }) => {
+                        !shown && became.is_some_and(|o| self.obj(o).zone.is_hidden())
+                    }
+                    _ => false,
+                };
+                if !self.committed.iter().any(unseen) {
+                    f.stage = PayStage::Parts(std::mem::take(left));
+                    self.frames.push(Frame::Pay(f));
+                } // Otherwise it isn't paid.
+            }
             PayStage::Mana { chosen, left: parts } => {
                 // One option for all the mana left that is alike.
                 let mut left = self.player(player).mana.clone();
@@ -1104,7 +1124,10 @@ impl Game {
                     Cost::Tap => vec![Event::Tap { obj: f.scope.source }],
                     // [CR 107.6]
                     Cost::Untap => vec![Event::Untap { obj: f.scope.source }],
-                    Cost::Mill(v) => self.mill(player, self.count(v, &f.scope)),
+                    Cost::Mill(v) => {
+                        let count = self.count(v, &f.scope) as u32;
+                        vec![Event::Mill { player, count }]
+                    }
                     // [CR 107.7, 606.4]
                     Cost::Loyalty(v) => {
                         let n = self.value(v, &f.scope, None);
@@ -1164,7 +1187,8 @@ impl Game {
                     | Cost::Discard(pick)
                     | Cost::Exile(pick)
                     | Cost::PutInGraveyard(pick)
-                    | Cost::TapUntapped(pick) => {
+                    | Cost::TapUntapped(pick)
+                    | Cost::Behold(pick) => {
                         let n = self.count(&pick.count, &f.scope);
                         let from = self.payment_candidates(player, &cost, pick, &f.scope);
                         let chosen = if from.len() == n {
@@ -1190,11 +1214,24 @@ impl Game {
                             Cost::Discard(_) => to(Zone::Graveyard, MoveCause::Discard),
                             Cost::Exile(_) => to(Zone::Exile, MoveCause::Effect),
                             Cost::PutInGraveyard(_) => to(Zone::Graveyard, MoveCause::Effect),
+                            // One already revealed can be again. [CR 701.20c]
+                            Cost::Behold(_) => {
+                                let mut cards = chosen.clone();
+                                cards.retain(|o| self.obj(*o).zone == Zone::Hand);
+                                let reveal = Event::Reveal { cards, to: PlayerSet::ALL };
+                                let any = chosen.iter().any(|o| self.obj(*o).zone == Zone::Hand);
+                                any.then_some(reveal).into_iter().collect()
+                            }
                             _ => chosen.iter().map(|obj| Event::Tap { obj: *obj }).collect(),
                         }
                     }
                 };
-                f.stage = PayStage::Parts(left);
+                f.stage = match &cost {
+                    Cost::Discard(pick) if pick.what.iter().any(is_characteristic) => {
+                        PayStage::Discarded(left)
+                    }
+                    _ => PayStage::Parts(left),
+                };
                 self.frames.push(Frame::Pay(f));
                 if !events.is_empty() {
                     self.propose(events);
@@ -1213,6 +1250,11 @@ impl Game {
         };
         match cost {
             Cost::Discard(_) => self.player(p).hand.iter().copied().filter(ok).collect(),
+            // [CR 701.4a]
+            Cost::Behold(_) => {
+                let hand = self.player(p).hand.iter().copied();
+                hand.chain(self.controlled_by(p)).filter(ok).collect()
+            }
             // [CR 701.21a]
             Cost::Sacrifice(_) => self.controlled_by(p).filter(ok).collect(),
             Cost::TapUntapped(_) => {
@@ -1287,7 +1329,8 @@ impl Game {
             | Cost::Discard(pick)
             | Cost::Exile(pick)
             | Cost::PutInGraveyard(pick)
-            | Cost::TapUntapped(pick) => {
+            | Cost::TapUntapped(pick)
+            | Cost::Behold(pick) => {
                 self.payment_candidates(p, cost, pick, s).len() >= self.count(&pick.count, s)
             }
         }
@@ -1679,7 +1722,8 @@ pub(crate) fn uses_x(c: &Cost) -> bool {
         | Cost::Discard(p)
         | Cost::Exile(p)
         | Cost::PutInGraveyard(p)
-        | Cost::TapUntapped(p) => x(&p.count),
+        | Cost::TapUntapped(p)
+        | Cost::Behold(p) => x(&p.count),
         Cost::Tap | Cost::Untap => false,
     }
 }

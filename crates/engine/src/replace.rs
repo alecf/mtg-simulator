@@ -58,6 +58,17 @@ pub struct Aftermath {
     applied: Vec<Applied>,
 }
 
+/// The cards put on top of a library, or at the bottom, at the same time as what is shuffled
+/// into it. [CR 701.24g]
+pub(crate) const PLACED_ON_TOP: &str = "#top";
+pub(crate) const PLACED_AT_BOTTOM: &str = "#bottom";
+
+impl Aftermath {
+    pub(crate) fn shuffles(&self) -> bool {
+        self.does.iter().any(|e| matches!(e, crate::card::Effect::Shuffle { .. }))
+    }
+}
+
 /// A question that has been asked about events. Items are given by position.
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
 pub enum Asked {
@@ -330,10 +341,13 @@ impl Game {
         match e {
             Event::Draw { player }
             | Event::DrawCards { player, .. }
+            | Event::Mill { player, .. }
+            | Event::Search { player, .. }
             | Event::AddMana { player, .. }
             | Event::TurnBegins { player, .. }
             | Event::GainLife { player, .. }
             | Event::LoseLife { player, .. }
+            | Event::Do { player, .. }
             | Event::CreateTokens { by: player, .. } => *player,
             Event::Damage { target: on, .. } | Event::PutCounters { on, .. } => match on {
                 Entity::Player(p) => *p,
@@ -418,6 +432,23 @@ impl Game {
             (Would::GainLife { who }, Event::GainLife { player, amount }) if *amount > 0 => {
                 theirs(who, *player, *amount)
             }
+            (Would::Mill { who }, Event::Mill { player, count }) if *count > 0 => {
+                theirs(who, *player, *count)
+            }
+            (Would::Search { who }, Event::Search { player, zones, .. })
+                if zones.contains(&Zone::Library) =>
+            {
+                theirs(who, *player, 1)
+            }
+            // [CR 701.22b, 701.25b, 701.25c, 701.50e]
+            (Would::Act { act, who, what }, Event::Do { act: now, player, what: it, amount })
+                if act == now && *amount > 0 =>
+            {
+                let cause = theirs(who, *player, *amount)?;
+                let fits = what.is_empty() || it.iter().any(|e| on(*e, what));
+                let objects = it.iter().filter_map(|e| e.object()).collect();
+                fits.then_some(Cause { objects, ..cause })
+            }
             (Would::LoseLife { who, from_damage }, Event::LoseLife { player, amount, damage })
                 if *amount > 0 && (*damage || !from_damage) =>
             {
@@ -437,7 +468,10 @@ impl Game {
                     ..Cause::default()
                 })
             }
-            (Would::CreateTokens { who }, Event::CreateTokens { by, count, .. }) if *count > 0 => {
+            // [CR 701.7b]
+            (Would::CreateTokens { who, types }, Event::CreateTokens { by, count, token, .. })
+                if *count > 0 && types.iter().all(|t| token.is(*t)) =>
+            {
                 theirs(who, *by, *count)
             }
             (Would::Untap { what }, Event::Untap { obj })
@@ -834,6 +868,7 @@ impl Game {
                     let (does, scope) = (does.clone(), scope.clone());
                     f.after.push(Aftermath { does, scope, applied: vec![] });
                 }
+                // Twice that much, for example. [CR 701.10g]
                 Instead::Amount(v) => {
                     used = 1;
                     let n = self.count(v, &scope) as u32;
@@ -888,6 +923,8 @@ impl Game {
                         by: m.by,
                         shown: m.shown || *reveal,
                         bottom: *bottom,
+                        // Nobody knows where it is once the library has been shuffled.
+                        random: *shuffle,
                         ..Move::new(m.obj, *zone, m.cause)
                     };
                     if *shuffle {
@@ -928,6 +965,19 @@ impl Game {
                             None | Some(Joins::Attack(None)) => how.or(*joins),
                             _ => *joins,
                         };
+                    }
+                }
+                Instead::Tokens(new) => {
+                    used = 1;
+                    let new = new.chars(|v| self.value(v, &scope, None));
+                    if let Event::CreateTokens { token, .. } = &mut item.event {
+                        *token = Arc::new(new);
+                    }
+                }
+                Instead::TopOnly(n) => {
+                    used = 1;
+                    if let Event::Search { top, .. } = &mut item.event {
+                        *top = Some(top.map_or(*n, |t| t.min(*n)));
                     }
                 }
                 // Whatever comes with the mana comes with all of it. [CR 106.6a]
@@ -1234,9 +1284,11 @@ fn set_amount(e: &mut Event, n: u32) {
     match e {
         Event::Damage { amount, .. }
         | Event::GainLife { amount, .. }
+        | Event::Do { amount, .. }
         | Event::LoseLife { amount, .. } => *amount = n,
         Event::PutCounters { count, .. }
         | Event::CreateTokens { count, .. }
+        | Event::Mill { count, .. }
         | Event::DrawCards { count, .. } => *count = n,
         _ => {}
     }

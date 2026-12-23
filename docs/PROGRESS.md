@@ -54,6 +54,12 @@
   (614.10); mana (106.12b), numbers of cards drawn (121.2a), what mana does to what it is
   spent on (106.6), life after a whole damage event (120.4d), drawn games (104.4c).
 
+- M6 so far: 14 keyword actions as templates (`actions.ron`): adapt, bolster, clash, connive,
+  endure, explore, fateseal, investigate, manifest dread, populate, proliferate, recruit, scry,
+  surveil; effects that replace them; Shard, Map, and Sorcerer Role tokens; "until the next end step".
+  Then 701.2-701.26 (`doing.rs`): double, triple, exchange, fight, goad, behold, random discards,
+  "that many ... instead" for tokens, partial searches, becoming unattached (603.10c).
+
 ## Next step
 All rules of M5 are done, and what an independent review found is tested (`interactions.rs`).
 Left: mutation testing of `replace.rs` and `event.rs`, `./verify --milestone 5`, tag `m5`.
@@ -75,5 +81,4 @@ Then M6: keyword actions (701) first, since many keyword abilities use them.
   for it too.
 - Casting face down isn't offered when an effect lets a player cast a certain card while
   something resolves or while searching.
-- `Boost` counts a computed amount below zero as zero (107.1b). Doubling a negative
-  power (701.10) needs its own primitive in M6.
+- `Boost` counts a computed amount below zero as zero (107.1b); doubling is `Multiply`.

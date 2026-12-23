@@ -43,6 +43,8 @@ code = [
   "crates/engine/src/layers.rs::layer",
 ]
 tests = [
+  "crates/cards/tests/rules/actions.rs::niko_light_of_hope",
+  "crates/cards/tests/rules/doing.rs::jeering_homunculus",
   "crates/cards/tests/rules/for_a_time.rs::enter_the_infinite",
   "crates/cards/tests/rules/layers.rs::until_your_next_turn_and_until_its_end",
   "crates/cards/tests/rules/skipping.rs::until_a_turn_that_is_skipped",

@@ -48,6 +48,7 @@ code = [
   "crates/engine/src/frame.rs::state_based_actions",
 ]
 tests = [
+  "crates/cards/tests/rules/doing.rs::grafted_wargear",
   "crates/cards/tests/rules/layers.rs::equipment_and_what_it_can_equip",
   "crates/cards/tests/rules/layers.rs::no_longer_equipment",
 ]

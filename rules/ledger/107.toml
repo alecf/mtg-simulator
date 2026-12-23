@@ -250,7 +250,7 @@ hash = "db0403aee6bc"
 status = "definitional"
 note = "The list of mana symbols; what each means is 107.4a-107.4h. They are read by ManaCost."
 code = [
-  "crates/engine/src/announce.rs",
+  "crates/engine/src/announce.rs::is_characteristic",
   "crates/engine/src/types.rs::power_toughness",
 ]
 

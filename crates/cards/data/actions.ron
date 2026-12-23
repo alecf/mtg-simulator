@@ -1,0 +1,444 @@
+// Keyword actions (CR 701).
+[
+    // ---- Looking at the top of a library ----
+    (name: "Opt", mana_cost: "{U}", types: [Instant], abilities: [
+        Spell(effects: [Act(act: Scry), Draw(who: You)]),
+    ]),
+    (name: "Crystal Ball", mana_cost: "{3}", types: [Artifact], abilities: [
+        Activated(cost: [Mana("{1}"), Tap], body: (effects: [Act(act: Scry, count: N(2))])),
+    ]),
+    (name: "Flamespeaker Adept", mana_cost: "{2}{R}", types: [Creature],
+     subtypes: ["Human", "Shaman"], power: 2, toughness: 3, abilities: [
+        Triggered(when: Does(act: Scry, who: You), body: (effects: [
+            Lasting(does: [Boost(power: N(2)), Gain([Keyword(FirstStrike)])]),
+        ])),
+    ]),
+    (name: "Notion Rain", mana_cost: "{1}{U}{B}", types: [Sorcery], abilities: [
+        Spell(effects: [
+            Act(act: Surveil, count: N(2)),
+            Draw(who: You, count: N(2)),
+            Damage(to: You, amount: N(2)),
+        ]),
+    ]),
+    (name: "Dimir Spybug", mana_cost: "{U}{B}", types: [Creature], subtypes: ["Insect"],
+     power: 1, toughness: 1, abilities: [
+        Keyword(Flying),
+        Keyword(Menace),
+        Triggered(when: Does(act: Surveil, who: You), body: (effects: [
+            PutCounters(kind: "+1/+1", on: This),
+        ])),
+    ]),
+    (name: "Spin into Myth", mana_cost: "{4}{U}", types: [Instant], abilities: [
+        Spell(targets: [(what: [Type(Creature)])], effects: [
+            Move(what: Target(0), to: Library),
+            Act(act: Fateseal, what: Opponents, count: N(2)),
+        ]),
+    ]),
+    (name: "Lash Out", mana_cost: "{1}{R}", types: [Instant], abilities: [
+        Spell(targets: [(what: [Type(Creature)])], effects: [
+            Damage(to: Target(0), amount: N(3)),
+            Choose(from: [Opponent], slot: "opponent"),
+            Act(act: Clash, who: Each([You, Slot("opponent")]), slot: "won"),
+            If(cond: Is(You, [Among(Slot("won"))]), then: [
+                Damage(to: Controller(Target(0)), amount: N(3)),
+            ]),
+        ]),
+    ]),
+
+    (name: "Sylvan Echoes", mana_cost: "{G}", types: [Enchantment], abilities: [
+        // The amount is 1 if you won.
+        Triggered(
+            when: Does(act: Clash, who: You),
+            only_if: Compare(TriggeringAmount, Eq, N(1)),
+            body: (effects: [May(then: [Draw(who: You)])]),
+        ),
+    ]),
+
+    // ---- Predefined tokens ----
+    (name: "Niko, Light of Hope", mana_cost: "{2}{W}{U}", supertypes: [Legendary],
+     types: [Creature], subtypes: ["Human", "Wizard"], power: 3, toughness: 4, abilities: [
+        Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [
+            Create(token: Named(Shard), count: N(2)),
+        ])),
+        Activated(cost: [Mana("{2}"), Tap], body: (
+            targets: [(what: [Type(Creature), Not(Supertype(Legendary)), ControlledBy(You)])],
+            effects: [
+                Move(what: Target(0), to: Exile, slot: "it"),
+                BecomeCopy(
+                    what: All([Subtype("Shard"), ControlledBy(You)]),
+                    of: Target(0), until: NextStep(End),
+                ),
+                Delayed(ability: (
+                    when: Step(step: End, whose: Players),
+                    body: (effects: [Move(what: Slot("it"), to: Battlefield, under: Owner)]),
+                )),
+            ],
+        )),
+    ]),
+    (name: "Unassuming Sage", mana_cost: "{1}{W}", types: [Creature],
+     subtypes: ["Human", "Peasant", "Wizard"], power: 2, toughness: 2, abilities: [
+        Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [
+            MayPay(cost: [Mana("{2}")], then: [
+                Create(token: Named(SorcererRole), attached: This),
+            ]),
+        ])),
+    ]),
+
+    // ---- Changing keyword actions ----
+    // "You may look at an additional two cards" is written as surveilling two more.
+    (name: "Enhanced Surveillance", mana_cost: "{1}{U}", types: [Enchantment], abilities: [
+        Replace(
+            would: Act(act: Surveil, who: You), may: true,
+            does: [Amount(Sum([TriggeringAmount, N(2)]))],
+        ),
+        Activated(cost: [Exile(what: [This])], body: (effects: [
+            Move(what: All([In(Graveyard), OwnedBy(You)]), to: Library), Shuffle(),
+        ])),
+    ]),
+    (name: "Kenessos, Priest of Thassa", mana_cost: "{1}{U}", supertypes: [Legendary],
+     types: [Creature], subtypes: ["Merfolk", "Cleric"], power: 1, toughness: 3, abilities: [
+        Replace(
+            would: Act(act: Scry, who: You),
+            does: [Amount(Sum([TriggeringAmount, N(1)]))],
+        ),
+        Activated(cost: [Mana("{3}{G/U}")], body: (effects: [
+            Note(what: Top(), slot: "top"),
+            Reveal(what: Slot("top"), to: You),
+            If(
+                cond: Is(Slot("top"), [Type(Creature), OneOf([
+                    Subtype("Kraken"), Subtype("Leviathan"), Subtype("Octopus"),
+                    Subtype("Serpent"),
+                ])]),
+                then: [May(then: [Move(what: Slot("top"), to: Battlefield)])],
+            ),
+            If(cond: Is(Slot("top"), [In(Library)]), then: [
+                May(then: [Move(what: Slot("top"), to: Library, bottom: true)]),
+            ]),
+        ])),
+    ]),
+    (name: "Topography Tracker", mana_cost: "{2}{G}", types: [Creature],
+     subtypes: ["Merfolk", "Scout"], power: 2, toughness: 2, abilities: [
+        Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [
+            Create(token: Named(Map)),
+        ])),
+        Replace(would: Act(act: Explore, what: [Type(Creature), ControlledBy(You)]), does: [Do([
+            Act(act: Explore, what: Triggering),
+            Act(act: Explore, what: Triggering),
+        ])]),
+    ]),
+
+    // ---- What creatures do ----
+    (name: "Merfolk Branchwalker", mana_cost: "{1}{G}", types: [Creature],
+     subtypes: ["Merfolk", "Scout"], power: 2, toughness: 1, abilities: [
+        Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [
+            Act(act: Explore),
+        ])),
+    ]),
+    (name: "Jadelight Ranger", mana_cost: "{1}{G}{G}", types: [Creature],
+     subtypes: ["Merfolk", "Scout", "Ranger"], power: 2, toughness: 1, abilities: [
+        Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [
+            Act(act: Explore), Act(act: Explore),
+        ])),
+    ]),
+    (name: "Wildgrowth Walker", mana_cost: "{1}{G}", types: [Creature], subtypes: ["Elemental"],
+     power: 1, toughness: 3, abilities: [
+        Triggered(
+            when: Does(act: Explore, what: [Type(Creature), ControlledBy(You)]),
+            body: (effects: [
+                PutCounters(kind: "+1/+1", on: This),
+                GainLife(who: You, amount: N(3)),
+            ]),
+        ),
+    ]),
+    (name: "Dusyut Earthcarver", mana_cost: "{5}{G}", types: [Creature],
+     subtypes: ["Elephant", "Druid"], power: 4, toughness: 4, abilities: [
+        Keyword(Reach),
+        Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [
+            Act(act: Endure, count: N(3)),
+        ])),
+    ]),
+    (name: "Krumar Initiate", mana_cost: "{1}{B}", types: [Creature], subtypes: ["Human", "Cleric"],
+     power: 2, toughness: 2, abilities: [
+        Activated(
+            cost: [Mana("{X}{B}"), Tap, Life(X)],
+            sorcery_speed: true,
+            body: (effects: [Act(act: Endure, count: X)]),
+        ),
+    ]),
+    (name: "Hypnotic Grifter", mana_cost: "{U}", types: [Creature], subtypes: ["Human", "Rogue"],
+     power: 1, toughness: 2, abilities: [
+        Activated(cost: [Mana("{3}")], body: (effects: [Act(act: Connive)])),
+    ]),
+    (name: "Iron Monger, Sadistic Tycoon", mana_cost: "{2}{B}", supertypes: [Legendary],
+     types: [Artifact, Creature], subtypes: ["Human", "Villain"], power: 2, toughness: 2,
+     abilities: [
+        Keyword(Flying),
+        Triggered(
+            when: Does(act: Connive, what: [Type(Creature), ControlledBy(You)]),
+            body: (effects: [
+                PutCounters(kind: "+1/+1", on: All([Subtype("Villain"), ControlledBy(You)])),
+            ]),
+        ),
+    ]),
+    (name: "Aeromunculus", mana_cost: "{1}{G}{U}", types: [Creature],
+     subtypes: ["Homunculus", "Mutant"], power: 2, toughness: 3, abilities: [
+        Keyword(Flying),
+        Activated(cost: [Mana("{2}{G}{U}")], body: (effects: [Act(act: Adapt)])),
+    ]),
+
+    // ---- Counters and tokens ----
+    (name: "Dromoka Captain", mana_cost: "{2}{W}", types: [Creature], subtypes: ["Human", "Soldier"],
+     power: 1, toughness: 1, abilities: [
+        Keyword(FirstStrike),
+        Triggered(when: Attacks(what: [This]), body: (effects: [Act(act: Bolster)])),
+    ]),
+    (name: "Cached Defenses", mana_cost: "{2}{G}", types: [Sorcery], abilities: [
+        Spell(effects: [Act(act: Bolster, count: N(3))]),
+    ]),
+    (name: "Steady Progress", mana_cost: "{2}{U}", types: [Instant], abilities: [
+        Spell(effects: [Act(act: Proliferate), Draw(who: You)]),
+    ]),
+    (name: "Contagion Clasp", mana_cost: "{2}", types: [Artifact], abilities: [
+        Triggered(when: Moves(what: [This], to: Battlefield), body: (
+            targets: [(what: [Type(Creature)])],
+            effects: [PutCounters(kind: "-1/-1", on: Target(0))],
+        )),
+        Activated(cost: [Mana("{4}"), Tap], body: (effects: [Act(act: Proliferate)])),
+    ]),
+    (name: "Wayfaring Temple", mana_cost: "{1}{G}{W}", types: [Creature], subtypes: ["Elemental"],
+     power: 0, toughness: 0, abilities: [
+        Defines([Base(
+            power: Count(All([Type(Creature), ControlledBy(You)])),
+            toughness: Count(All([Type(Creature), ControlledBy(You)])),
+        )]),
+        Triggered(when: Damage(source: [This], to: [Player], combat_only: true), body: (effects: [
+            Act(act: Populate),
+        ])),
+    ]),
+    (name: "Manifest Dread", mana_cost: "{1}{G}", types: [Sorcery], abilities: [
+        Spell(effects: [Act(act: ManifestDread)]),
+    ]),
+    (name: "Paranormal Analyst", mana_cost: "{1}{U}", types: [Creature],
+     subtypes: ["Human", "Detective"], power: 1, toughness: 3, abilities: [
+        Triggered(when: Does(act: ManifestDread, who: You), body: (effects: [
+            Choose(from: [In(Graveyard), Among(Triggering)], slot: "it"),
+            Move(what: Slot("it"), to: Hand),
+        ])),
+    ]),
+    (name: "Patient Instructor", mana_cost: "{2}{W/U}", types: [Creature],
+     subtypes: ["Human", "Citizen"], power: 2, toughness: 2, abilities: [
+        Keyword(Vigilance),
+        Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [
+            Act(act: Recruit),
+        ])),
+    ]),
+
+    // ---- Doubling ----
+    (name: "Unleash Fury", mana_cost: "{1}{R}", types: [Instant], abilities: [
+        Spell(targets: [(what: [Type(Creature)])], effects: [
+            Lasting(what: Target(0), does: [Multiply(power: 2)]),
+        ]),
+    ]),
+    (name: "Choose Your Weapon", mana_cost: "{2}{G}", types: [Instant], abilities: [
+        Spell(modes: (options: [
+            (targets: [(what: [Type(Creature)])], effects: [
+                Lasting(what: Target(0), does: [Multiply(power: 2, toughness: 2)]),
+            ]),
+            (targets: [(what: [Type(Creature), Has(Flying)])], effects: [
+                Damage(to: Target(0), amount: N(5)),
+            ]),
+        ])),
+    ]),
+    (name: "Beacon of Immortality", mana_cost: "{5}{W}", types: [Instant], abilities: [
+        Spell(targets: [(what: [Player])], effects: [
+            SetLife(who: Target(0), to: Times(2, Life(Target(0)))),
+            Move(what: This, to: Library), Shuffle(who: Owner(This)),
+        ]),
+    ]),
+    (name: "Vorel of the Hull Clade", mana_cost: "{1}{G}{U}", supertypes: [Legendary],
+     types: [Creature], subtypes: ["Human", "Merfolk"], power: 1, toughness: 4, abilities: [
+        Activated(cost: [Mana("{G}{U}"), Tap], body: (
+            targets: [(what: [OneOf([Type(Artifact), Type(Creature), Type(Land)])])],
+            effects: [DoubleCounters(on: Target(0))],
+        )),
+    ]),
+
+
+    // ---- Exchanging ----
+    (name: "Harness Infinity", mana_cost: "{1}{B}{B}{B}{G}{G}{G}", types: [Instant], abilities: [
+        Spell(effects: [
+            ExchangeCards(
+                what: All([In(Hand), OwnedBy(You)]), from: Hand,
+                with: All([In(Graveyard), OwnedBy(You)]), in_zone: Graveyard,
+            ),
+            Move(what: This, to: Exile),
+        ]),
+    ]),
+    (name: "Morality Shift", mana_cost: "{5}{B}{B}", types: [Sorcery], abilities: [
+        Spell(effects: [
+            ExchangeCards(
+                what: All([In(Graveyard), OwnedBy(You)]), from: Graveyard,
+                with: All([In(Library), OwnedBy(You)]), in_zone: Library,
+            ),
+            Shuffle(),
+        ]),
+    ]),
+    (name: "Tree of Perdition", mana_cost: "{3}{B}", types: [Creature], subtypes: ["Plant"],
+     power: 0, toughness: 13, abilities: [
+        Keyword(Defender),
+        Activated(cost: [Tap], body: (
+            targets: [(what: [Opponent])],
+            effects: [ExchangeNumbers(Life(Target(0)), Toughness(This))],
+        )),
+    ]),
+
+    // ---- Fighting ----
+    (name: "Prey Upon", mana_cost: "{G}", types: [Sorcery], abilities: [
+        Spell(
+            targets: [
+                (what: [Type(Creature), ControlledBy(You)]),
+                (what: [Type(Creature), Not(ControlledBy(You))]),
+            ],
+            effects: [Fight(Target(0), Target(1))],
+        ),
+    ]),
+    (name: "Foe-Razer Regent", mana_cost: "{5}{G}{G}", types: [Creature], subtypes: ["Dragon"],
+     power: 4, toughness: 5, abilities: [
+        Keyword(Flying),
+        Triggered(when: Moves(what: [This], to: Battlefield), body: (
+            targets: [(what: [Type(Creature), Not(ControlledBy(You))])],
+            effects: [May(then: [Fight(This, Target(0))])],
+        )),
+        Triggered(
+            when: Does(act: Fight, what: [Type(Creature), ControlledBy(You)]),
+            body: (effects: [
+                Note(what: Triggering, slot: "it"),
+                Delayed(ability: (
+                    when: Step(step: End, whose: Players),
+                    body: (effects: [PutCounters(kind: "+1/+1", count: N(2), on: Slot("it"))]),
+                )),
+            ]),
+        ),
+    ]),
+
+    // ---- Goading ----
+    (name: "Jeering Homunculus", mana_cost: "{1}{U}", types: [Creature], subtypes: ["Homunculus"],
+     power: 0, toughness: 4, abilities: [
+        Triggered(when: Moves(what: [This], to: Battlefield), body: (
+            targets: [(what: [Type(Creature)])],
+            effects: [May(then: [
+                Lasting(what: Target(0), does: [Goaded], until: NextTurn(You)),
+            ])],
+        )),
+    ]),
+    (name: "Bothersome Quasit", mana_cost: "{2}{R}", types: [Creature], subtypes: ["Demon"],
+     power: 3, toughness: 2, abilities: [
+        Keyword(Menace),
+        Cant(what: Block(what: [Goaded, ControlledBy(Opponents)])),
+        Triggered(when: Casts(who: You, what: [Not(Type(Creature))]), body: (
+            targets: [(what: [Type(Creature), ControlledBy(Opponents)])],
+            effects: [Lasting(what: Target(0), does: [Goaded], until: NextTurn(You))],
+        )),
+    ]),
+
+    // ---- Milling and searching ----
+    (name: "Bruvac the Grandiloquent", mana_cost: "{2}{U}", supertypes: [Legendary],
+     types: [Creature], subtypes: ["Human", "Advisor"], power: 1, toughness: 4, abilities: [
+        Replace(would: Mill(who: Opponents), does: [Amount(Times(2, TriggeringAmount))]),
+    ]),
+    (name: "Mindshrieker", mana_cost: "{1}{U}", types: [Creature], subtypes: ["Spirit", "Bird"],
+     power: 1, toughness: 1, abilities: [
+        Keyword(Flying),
+        Activated(cost: [Mana("{2}")], body: (targets: [(what: [Player])], effects: [
+            Mill(who: Target(0), slot: "milled"),
+            Lasting(does: [Boost(
+                power: ManaValue(Slot("milled")), toughness: ManaValue(Slot("milled")),
+            )]),
+        ])),
+    ]),
+    (name: "Seed of Hope", mana_cost: "{G}", types: [Instant], abilities: [
+        Spell(effects: [
+            Mill(who: You, count: N(2), slot: "milled"),
+            Choose(
+                from: [Among(Slot("milled")), In(Graveyard), Not(OneOf([Type(Instant), Type(Sorcery)]))],
+                min: N(0), slot: "it",
+            ),
+            Move(what: Slot("it"), to: Hand),
+            GainLife(who: You, amount: N(2)),
+        ]),
+    ]),
+    (name: "Aven Mindcensor", mana_cost: "{2}{W}", types: [Creature], subtypes: ["Bird", "Wizard"],
+     power: 2, toughness: 1, abilities: [
+        Keyword(Flash),
+        Keyword(Flying),
+        Replace(would: Search(who: Opponents), does: [TopOnly(4)]),
+    ]),
+    (name: "Krosan Verge", types: [Land], abilities: [
+        Replace(would: Enter(what: [This]), does: [Tapped]),
+        Activated(cost: [Tap], body: (effects: [AddMana([Colorless])])),
+        Activated(cost: [Mana("{2}"), Tap, Sacrifice(what: [This])], body: (effects: [
+            Search(what: [Subtype("Forest")], slot: "forest"),
+            Search(what: [Subtype("Plains")], again: true, slot: "plains"),
+            Move(what: Each([Slot("forest"), Slot("plains")]), to: Battlefield, tapped: true),
+            Shuffle(),
+        ])),
+    ]),
+
+    // ---- Beholding ----
+    (name: "Osseous Exhale", mana_cost: "{1}{W}", types: [Instant], abilities: [
+        OptionalCost(name: "behold", cost: [Behold(what: [Subtype("Dragon")])]),
+        Spell(targets: [(what: [Type(Creature), OneOf([Attacking, Blocking])])], effects: [
+            Damage(to: Target(0), amount: N(5)),
+            If(cond: Paid("behold"), then: [GainLife(who: You, amount: N(2))]),
+        ]),
+    ]),
+
+    // ---- Discarding and creating ----
+    (name: "Hymn to Tourach", mana_cost: "{B}{B}", types: [Sorcery], abilities: [
+        Spell(targets: [(what: [Player])], effects: [
+            Discard(who: Target(0), count: N(2), random: true),
+        ]),
+    ]),
+    (name: "Coercion", mana_cost: "{2}{B}", types: [Sorcery], abilities: [
+        Spell(targets: [(what: [Opponent])], effects: [
+            Reveal(what: All([In(Hand), OwnedBy(Target(0))])),
+            Choose(from: [In(Hand), OwnedBy(Target(0))], slot: "it"),
+            Discard(who: Target(0), these: Slot("it")),
+        ]),
+    ]),
+    (name: "Lobotomy", mana_cost: "{2}{U}{B}", types: [Sorcery], abilities: [
+        Spell(targets: [(what: [Player])], effects: [
+            Reveal(what: All([In(Hand), OwnedBy(Target(0))])),
+            Choose(
+                from: [In(Hand), OwnedBy(Target(0)), OneOf([Not(Type(Land)), Not(Supertype(Basic))])],
+                slot: "it",
+            ),
+            Search(
+                of: Target(0), zones: [Graveyard, Hand, Library], what: [NameOf(Slot("it"))],
+                max: N(1000), slot: "them",
+            ),
+            Move(what: Slot("them"), to: Exile),
+            Shuffle(who: Target(0)),
+        ]),
+    ]),
+    (name: "Divine Visitation", mana_cost: "{3}{W}{W}", types: [Enchantment], abilities: [
+        Replace(would: CreateTokens(who: You, types: [Creature]), does: [Tokens(
+            colors: [White], types: [Creature], subtypes: ["Angel"],
+            abilities: [Keyword(Flying), Keyword(Vigilance)], power: N(4), toughness: N(4),
+        )]),
+    ]),
+
+    // ---- Attaching ----
+    (name: "Grafted Wargear", mana_cost: "{3}", types: [Artifact], subtypes: ["Equipment"], abilities: [
+        Static(what: [Among(Host(This))], does: [Boost(power: N(3), toughness: N(2))]),
+        Triggered(
+            when: Unattached(what: [This]),
+            body: (effects: [Sacrifice(who: You, what: [Among(TriggeringOther)])]),
+        ),
+        // Equip {0}
+        Activated(cost: [Mana("{0}")], sorcery_speed: true, body: (
+            targets: [(what: [Type(Creature), ControlledBy(You)])],
+            effects: [Attach(what: This, to: Target(0))],
+        )),
+    ]),
+]

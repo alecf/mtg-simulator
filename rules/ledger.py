@@ -117,6 +117,8 @@ def scan() -> Links:
     for path in sorted((REPO / "crates").glob("*/**/*.rs")):
         if "target" not in path.parts:
             _scan_rust(path, links)
+    for path in sorted((REPO / "crates" / "engine" / "src").glob("*.ron")):
+        _scan_rust(path, links)
     for path in sorted((REPO / "python" / "tests").glob("**/*.py")):
         _scan_python(path, links)
     return links
