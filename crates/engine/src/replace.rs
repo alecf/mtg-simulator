@@ -5,16 +5,19 @@
 //! come from. [CR 614.1, 614.3, 614.4, 614.17a, 615.1, 615.3, 615.4]
 
 use crate::{
-    card::{Ability, Cant, Effects, Filter, Instead, Next, Ref, Replace, Value, Would},
+    card::{
+        Ability, Cant, Effects, Except, Filter, Instead, Modify, Next, Ref, Replace, Until, Value,
+        Would,
+    },
     decision::{Choice, Kind, Reason},
     eval::Scope,
-    event::{DestroyedBy, Event, EventsFrame, Move},
+    event::{DestroyedBy, Entry, Event, EventsFrame, Move, MoveCause, simple_move},
     frame::Frame,
     limits::Working,
     resolve::Run,
     state::*,
-    types::{CardType, CounterKind, Entity, FINALITY, ObjId, PlayerId, SHIELD, STUN},
-    view::AbilityId,
+    types::{CardType, CounterKind, Counters, Entity, FINALITY, ObjId, PlayerId, SHIELD, STUN},
+    view::{AbilityId, Chars},
 };
 use serde::{Deserialize, Serialize};
 use std::sync::{Arc, LazyLock};
@@ -50,8 +53,8 @@ pub struct Aftermath {
 /// A question that has been asked about events. Items are given by position.
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
 pub enum Asked {
-    /// Which of the effects that can be applied is applied to it.
-    Which(usize),
+    /// Which of the effects that can be applied to these is applied next.
+    Which(Vec<usize>),
     /// Whether this effect is applied to it.
     Whether(usize, Applied),
     /// How much of these events a shield is used for.
@@ -77,6 +80,23 @@ struct Shield {
     what: Arc<Replace>,
     /// Which rule of which lasting effect it is.
     rule: Option<(u64, usize)>,
+}
+
+/// When it is applied among others: first those that change under whose control something
+/// enters, and then those that make it a copy. [CR 616.1b, 616.1c, 616.1e]
+fn rank(does: &[Instead]) -> u8 {
+    let any = |f: &dyn Fn(&Instead) -> bool| does.iter().any(|i| i.includes(f));
+    if any(&|i| matches!(i, Instead::Under(_))) {
+        0
+    } else if any(&|i| matches!(i, Instead::CopyOf { .. })) {
+        1
+    } else {
+        2
+    }
+}
+/// Whether a player may have to choose something while it is applied.
+fn asks(what: &Replace) -> bool {
+    what.may || what.does.iter().any(|i| matches!(i, Instead::First(_)))
 }
 
 impl Shield {
@@ -163,6 +183,11 @@ impl Game {
                     continue;
                 }
                 let (stays, inner) = self.lower(&item.event);
+                if let Event::Move(Move { entry: Some(x), .. })
+                | Event::CreateToken { entry: Some(x), .. } = &item.event
+                {
+                    f.after.extend(x.then.clone());
+                }
                 let applied = item.applied.clone();
                 if stays {
                     item.done = true;
@@ -193,14 +218,50 @@ impl Game {
     }
     /// Those that come with the object that an event is about.
     fn own_shields(&self, e: &Event) -> Vec<Shield> {
+        // How something enters is said by what it will be. [CR 113.6h, 614.12]
+        let (turned_up, expected);
+        let (own, c) = match e {
+            Event::TurnFaceUp { obj, .. } => {
+                turned_up = self.face_up_chars(self.obj(*obj)); // [CR 708.11]
+                (Some(*obj), Some(&**turned_up))
+            }
+            Event::Move(Move { entry: Some(x), .. })
+            | Event::CreateToken { entry: Some(x), .. } => {
+                expected = self.chars(x.id);
+                (Some(x.id), Some(expected))
+            }
+            _ => (None, None),
+        };
+        let mut out = vec![];
+        if let (Some(obj), Some(c)) = (own, c) {
+            for (i, a) in c.abilities.iter().enumerate() {
+                let Ability::Replace(what) = a else { continue };
+                // Not those about others as well. [CR 614.12]
+                let (Would::Enter { what: of, .. } | Would::TurnFaceUp { what: of }) = &what.would
+                else {
+                    continue;
+                };
+                if of.contains(&Filter::This) {
+                    let ability = c.ability_id(i);
+                    // [CR 107.3m]
+                    let x = self.obj(obj).announced.as_ref().and_then(|a| a.x).unwrap_or(0);
+                    let scope = self.own_scope(obj).given(ability).of_static();
+                    out.push(Shield {
+                        id: Applied { source: obj, ability },
+                        scope: Scope { x, ..scope },
+                        what: what.clone(),
+                        rule: None,
+                    });
+                }
+            }
+        }
         let obj = match e {
             Event::Move(m) => m.obj,
             Event::Destroy { obj, .. } | Event::Untap { obj } => *obj,
             Event::Damage { target: Entity::Object(obj), .. } => *obj,
-            _ => return vec![],
+            _ => return out,
         };
-        let Some(o) = self.present(obj) else { return vec![] };
-        let mut out = vec![];
+        let Some(o) = self.present(obj) else { return out };
         let on_battlefield = o.zone == Zone::Battlefield;
         if on_battlefield {
             for (n, (kind, what)) in COUNTERS.iter().enumerate() {
@@ -249,8 +310,17 @@ impl Game {
                 Entity::Player(p) => *p,
                 Entity::Object(o) => of(*o),
             },
+            // Who would control it.
+            Event::Move(m) if m.to == Zone::Battlefield => {
+                m.controller.unwrap_or_else(|| of(m.obj))
+            }
+            Event::CreateToken { by, entry, .. } => {
+                entry.as_ref().and_then(|x| x.under).unwrap_or(*by)
+            }
             Event::Move(m) => of(m.obj),
-            Event::Destroy { obj, .. } | Event::Untap { obj } => of(*obj),
+            Event::Destroy { obj, .. } | Event::Untap { obj } | Event::TurnFaceUp { obj, .. } => {
+                of(*obj)
+            }
             _ => self.turn.active,
         }
     }
@@ -320,7 +390,23 @@ impl Game {
             (Would::CreateTokens { who }, Event::CreateTokens { by, count, .. }) if *count > 0 => {
                 theirs(who, *by, *count)
             }
-            (Would::Untap { what }, Event::Untap { obj }) => is(*obj, what).then(|| object(*obj)),
+            (Would::Untap { what }, Event::Untap { obj })
+            | (Would::TurnFaceUp { what }, Event::TurnFaceUp { obj, .. }) => {
+                is(*obj, what).then(|| object(*obj))
+            }
+            (Would::Enter { what, from, cast }, e) if self.enters(e) => {
+                let (x, zone) = match e {
+                    Event::Move(m) => (m.entry.as_ref()?, Some(self.obj(m.obj).zone)),
+                    Event::CreateToken { entry, .. } => (entry.as_ref()?, None),
+                    _ => return None,
+                };
+                // Copies of spells aren't cast. [CR 707.10]
+                let was_cast =
+                    zone == Some(Zone::Stack) && matches!(self.obj(x.id).kind, ObjKind::Card(_));
+                let fits = (from.is_empty() || zone.is_some_and(|z| from.contains(&z)))
+                    && cast.is_none_or(|c| c == was_cast);
+                (fits && is(x.id, what)).then(|| object(x.id))
+            }
             _ => None,
         }
     }
@@ -346,7 +432,63 @@ impl Game {
             }
             Some(Shield { scope, ..s.clone() })
         };
-        own.iter().chain(all).filter_map(fits).collect()
+        let mut can: Vec<_> = own.iter().chain(all).filter_map(fits).collect();
+        // [CR 616.1b, 616.1c, 616.1e]
+        let first = can.iter().map(|s| rank(&s.what.does)).min();
+        can.retain(|s| Some(rank(&s.what.does)) == first);
+        can
+    }
+    /// Work out what the things that enter would be, those that can be special in some way.
+    /// Whatever can't enter stays where it is, or is put into the graveyard if it was a
+    /// spell. [CR 614.12, 614.17c, 614.17d, 608.3e, 111.5]
+    fn prepare(&mut self, f: &mut EventsFrame) {
+        let any = self.working().any(|w| about_entering(w.ability));
+        let mut i = 0;
+        while i < f.items.len() {
+            let Item { event, done, .. } = &f.items[i];
+            if !done && self.enters(event) && (any || self.enters_specially(event)) {
+                let mut event = event.clone();
+                self.expect(&mut event);
+                f.items[i].event = event;
+            }
+            let Item { event, done, .. } = &mut f.items[i];
+            if !*done && self.cant_happen(event) {
+                match event {
+                    Event::Move(m)
+                        if m.to == Zone::Battlefield && self.obj(m.obj).zone == Zone::Stack =>
+                    {
+                        *event = simple_move(m.obj, Zone::Graveyard, MoveCause::Done);
+                    }
+                    _ => {
+                        f.items.remove(i);
+                        continue;
+                    }
+                }
+            }
+            // Everybody sees what somebody chooses for it.
+            if let Event::Move(Move { obj, entry: Some(_), face_down: None, .. }) = event {
+                self.show(&[*obj], PlayerSet::ALL);
+            }
+            i += 1;
+        }
+    }
+    /// Whether there is something about how this one enters. Loyalty and defense are counters
+    /// it enters with.
+    fn enters_specially(&self, e: &Event) -> bool {
+        let special = |c: &Chars| {
+            c.is(CardType::Planeswalker)
+                || c.is(CardType::Battle)
+                || c.abilities.iter().any(about_entering)
+        };
+        match e {
+            Event::Move(m) if m.face_down.is_some() => false,
+            // Whatever it has lost where it is now.
+            Event::Move(m) => {
+                special(self.face_up_chars(self.obj(m.obj))) || special(self.chars(m.obj))
+            }
+            Event::CreateToken { token, .. } => special(token),
+            _ => false,
+        }
     }
     fn can_regenerate(&self, e: &Event) -> bool {
         let Event::Destroy { obj, by } = e else { return false };
@@ -386,8 +528,9 @@ impl Game {
                     Some(Asked::Which(_)) | None => {}
                 }
             }
+            f.during = None;
             if asked.is_none() {
-                f.items.retain(|i| i.done || !self.cant_happen(&i.event)); // [CR 614.17c]
+                self.prepare(f); // [CR 614.17c]
             }
             let all = self.shields();
             let mut own = f.items.iter().filter(|i| !i.done);
@@ -403,6 +546,9 @@ impl Game {
                     let by = self.shield(&f.items[i], &id);
                     let shares = self.taken_together(f, i, &by);
                     self.apply_shield(f, shares, &by);
+                    if !f.first.is_empty() {
+                        return false;
+                    }
                     continue;
                 }
                 Some(Asked::Share(from, id)) => {
@@ -411,28 +557,53 @@ impl Game {
                     self.apply_shield(f, from.into_iter().zip(shares).collect(), &by);
                     continue;
                 }
-                Some(Asked::Which(i)) => {
+                Some(Asked::Which(of)) => {
                     let n = self.take_choice().expect("it was asked");
-                    (i, self.applicable(&f.items[i], &all).swap_remove(n))
+                    let can = of.into_iter().flat_map(|i| {
+                        let can = self.applicable(&f.items[i], &all).into_iter();
+                        can.map(move |s| (i, s))
+                    });
+                    can.collect::<Vec<_>>().swap_remove(n)
                 }
                 None => {
                     // Players choose in APNAP order. [CR 101.4, 616.1]
                     let mut order: Vec<_> = (0..f.items.len()).collect();
                     order.retain(|i| !f.items[*i].done);
                     order.sort_by_key(|i| self.seat(self.affected(&f.items[*i].event)));
+                    let whose = |i: &usize| self.affected(&f.items[*i].event);
                     let can = order.iter().map(|i| (*i, self.applicable(&f.items[*i], &all)));
-                    let first = can.into_iter().find(|(_, can)| !can.is_empty());
-                    let Some((i, mut can)) = first else { return true };
+                    let mut can = can.filter(|(_, can)| !can.is_empty()).peekable();
+                    let Some((i, _)) = can.peek() else { return true };
+                    let player = whose(i);
+                    let mut can: Vec<_> = can.take_while(|(i, _)| whose(i) == player).collect();
+                    // If they have to choose something for several, they also choose where to
+                    // begin. Otherwise that doesn't matter. [CR 101.4c, 101.4d]
+                    let simple =
+                        |(_, can): &(usize, Vec<Shield>)| !can.iter().any(|s| asks(&s.what));
+                    let first = can.iter().position(simple);
+                    if let Some(n) = first.or((can.len() == 1).then_some(0)) {
+                        can = vec![can.swap_remove(n)];
+                    }
+                    let several = can.len() > 1;
+                    let of = can.iter().map(|(i, _)| *i).collect();
+                    let mut can: Vec<_> = can
+                        .into_iter()
+                        .flat_map(|(i, v)| v.into_iter().map(move |s| (i, s)))
+                        .collect();
                     if can.len() > 1 {
-                        let options = can.iter().enumerate();
-                        let options =
-                            options.map(|(nth, s)| Choice::Replace { source: s.id.source, nth });
-                        let kind = Kind::Choose { options: options.collect(), reverses: None };
-                        f.asked = Some(Asked::Which(i));
-                        self.ask(self.affected(&f.items[i].event), Reason::Replacement, kind);
+                        let on = |s: &Shield| s.scope.cause.objects.first().copied();
+                        let option = |(nth, (_, s)): (usize, &(usize, Shield))| Choice::Replace {
+                            source: s.id.source,
+                            nth,
+                            on: on(s).filter(|_| several),
+                        };
+                        let options = can.iter().enumerate().map(option).collect();
+                        let kind = Kind::Choose { options, reverses: None };
+                        f.asked = Some(Asked::Which(of));
+                        self.ask(player, Reason::Replacement, kind);
                         return false;
                     }
-                    (i, can.remove(0))
+                    can.remove(0)
                 }
             };
             if by.what.may {
@@ -447,6 +618,9 @@ impl Game {
                 return false;
             }
             self.apply_shield(f, shares, &by);
+            if !f.first.is_empty() {
+                return false;
+            }
         }
     }
     /// The effect that a question about this event is about.
@@ -519,9 +693,11 @@ impl Game {
     }
     /// How much damage the effect has done something about; 1 if it isn't about damage.
     /// [CR 614.6, 614.9, 615.6]
-    fn apply_to(&self, f: &mut EventsFrame, i: usize, by: &Shield, most: u32) -> u32 {
+    fn apply_to(&mut self, f: &mut EventsFrame, i: usize, by: &Shield, most: u32) -> u32 {
         let mut item = f.items.remove(i);
-        item.applied.push(by.id.clone());
+        if !item.applied.contains(&by.id) {
+            item.applied.push(by.id.clone());
+        }
         let applied = item.applied.clone();
         let left = by.left().unwrap_or(u32::MAX).min(most);
         let Shield { mut scope, what, .. } = by.clone();
@@ -615,6 +791,76 @@ impl Game {
                     more.push(open(Event::RemoveFromCombat { obj }));
                     more.push(open(Event::Regenerated { obj }));
                 }
+                // They are done one after another, so what is paid for one is gone for the next.
+                // [CR 603.6d, 607.2g, 614.12a, 614.12b, 614.13]
+                Instead::First(does) => {
+                    used = 1;
+                    f.during = Some(i);
+                    let (does, scope) = (does.clone(), scope.clone());
+                    f.first.push(Aftermath { does, scope, applied: vec![] });
+                }
+                Instead::Tapped => {
+                    used = 1;
+                    if let Event::Move(Move { tapped, .. }) | Event::CreateToken { tapped, .. } =
+                        &mut item.event
+                    {
+                        *tapped = true;
+                    }
+                }
+                Instead::Counters { kind, count } => {
+                    used = 1;
+                    let n = self.count(count, &scope) as u32;
+                    if let Event::TurnFaceUp { obj, .. } = item.event {
+                        let (on, kind, by) = (obj.into(), kind.clone(), scope.you);
+                        let event =
+                            Event::PutCounters { on, kind, count: n, by, effect: true, had: 0 };
+                        more.push(open(event));
+                    } else if let Some(x) = entry_of(&mut item.event) {
+                        *x.counters.entry(kind.clone()).or_default() += n;
+                    }
+                }
+                // [CR 616.1b]
+                Instead::Under(who) => {
+                    used = 1;
+                    let Some(p) = self.ref_players(who, &scope).first().copied() else { continue };
+                    if let Event::Move(m) = &mut item.event {
+                        m.controller = Some(p);
+                    } else if let Some(x) = entry_of(&mut item.event) {
+                        x.under = Some(p);
+                    }
+                }
+                Instead::CopyOf { of, except, then } => {
+                    used = 1;
+                    let of = self.refs(of, &scope).into_iter().find_map(Entity::object);
+                    if let Some(of) = of {
+                        self.enter_as(&mut item.event, of, (except, then), &scope);
+                    }
+                }
+                Instead::Being(does) => {
+                    used = 1;
+                    let id = match &item.event {
+                        Event::TurnFaceUp { obj, .. } => *obj,
+                        Event::Move(Move { entry: Some(x), .. })
+                        | Event::CreateToken { entry: Some(x), .. } => x.id,
+                        _ => continue,
+                    };
+                    let mut c = (**self.face_up_chars(self.obj(id))).clone();
+                    for m in does {
+                        let m = self.settle(m, &scope, id);
+                        c.modify(&m, AbilityId::new(0, 0));
+                    }
+                    c.ids = None; // From now on they are its own.
+                    if let Some(x) = entry_of(&mut item.event) {
+                        x.copy = Some(Arc::new(c));
+                    } else {
+                        for mut e in self.begin_lasting(vec![id], &[], &Until::Forever, &scope) {
+                            if let Event::Lasting(e) = &mut e {
+                                e.becomes = Some(Arc::new(c.clone()));
+                            }
+                            more.push(open(e));
+                        }
+                    }
+                }
             }
         }
         if stays {
@@ -623,6 +869,84 @@ impl Game {
         f.items.splice(i..i, more);
         used
     }
+    /// Something enters as a copy. Its abilities are new ones, even if it copies something
+    /// with the same, and what an earlier copy effect did besides copying is gone.
+    /// [CR 607.2h, 707.5, 707.6, 707.9e, 707.9f, 707.9g]
+    fn enter_as(
+        &mut self,
+        e: &mut Event,
+        of: ObjId,
+        (except, then): (&[Except], &Effects),
+        s: &Scope,
+    ) {
+        let Some(id) = entry_of(e).map(|x| x.id) else { return };
+        let of_source = self.chars(s.source);
+        let this = s.this.and_then(|a| of_source.position(a)).map(|i| &of_source.abilities[i]);
+        let mut c = self.copy_of(of, except, s, (Some(id), this));
+        self.clock += 1;
+        c.since = self.clock;
+        let x = entry_of(e).expect("it has just had one");
+        (x.copy, x.with_copy) = (Some(Arc::new(c)), Counters::new());
+        x.then = (!then.is_empty()).then(|| Aftermath {
+            does: then.clone(),
+            scope: s.clone(),
+            applied: vec![],
+        });
+        let mut todo: Vec<&Except> = except.iter().collect();
+        while !todo.is_empty() {
+            for one in std::mem::take(&mut todo) {
+                self.expect(e);
+                let x = entry_of(e).expect("it has one");
+                match one {
+                    Except::Counters { kind, count } => {
+                        *x.with_copy.entry(kind.clone()).or_default() +=
+                            self.count(count, s) as u32;
+                    }
+                    Except::IfIs { what, then } if self.has_qualities(id.into(), what, s) => {
+                        todo.extend(then);
+                        for m in then.iter().filter_map(|e| match e {
+                            Except::Is(does) => Some(does),
+                            _ => None,
+                        }) {
+                            let mut c = (**x.copy.as_ref().expect("just set")).clone();
+                            for m in m {
+                                c.modify(&self.settle(m, s, id), AbilityId::new(0, 0));
+                            }
+                            c.ids = None;
+                            x.copy = Some(Arc::new(c));
+                        }
+                    }
+                    _ => {}
+                }
+            }
+        }
+        self.expect(e);
+    }
+    /// Carry out `Effect::Change`: change the event for which something is being done first.
+    pub(crate) fn change_event(&mut self, does: &[Instead], s: &Scope) {
+        let above = |f: &Frame| matches!(f, Frame::Events(f) if f.during.is_some());
+        let Some(at) = self.frames.iter().rposition(above) else { return };
+        let Frame::Events(mut f) = self.frames.remove(at) else { unreachable!("just seen") };
+        let i = f.during.expect("just seen");
+        let would = Would::Enter { what: itself(), from: vec![], cast: None };
+        let by = Shield {
+            id: f.items[i].applied.last().expect("the effect that this is a part of").clone(),
+            scope: s.clone(),
+            what: effect(would, does.to_vec()),
+            rule: None,
+        };
+        self.apply_to(&mut f, i, &by, u32::MAX);
+        self.frames.insert(at, Frame::Events(f));
+    }
+    /// What enters or leaves some zone at the time that something is being done first, so that
+    /// it can't be chosen for that or taken from the top of a library. [CR 614.13a, 614.13b]
+    pub(crate) fn is_moving(&self, id: ObjId) -> bool {
+        self.frames.iter().any(|f| {
+            let Frame::Events(f) = f else { return false };
+            f.items.iter().any(|i| matches!(&i.event, Event::Move(m) if m.obj == id))
+        })
+    }
+
     /// [CR 614.9]
     fn can_be_dealt_damage(&self, e: Entity) -> bool {
         let Entity::Object(o) = e else { return true };
@@ -718,6 +1042,24 @@ impl Game {
     }
 }
 
+/// Whether it is about how things enter, or gives something an ability that is.
+fn about_entering(a: &Ability) -> bool {
+    match a {
+        Ability::Replace(r) => matches!(r.would, Would::Enter { .. }),
+        Ability::Cant { what: Cant::Enter { .. }, .. } => true,
+        Ability::Static(s) => s.does.iter().any(|m| match m {
+            Modify::Gain(v) | Modify::Text(v) => v.iter().any(about_entering),
+            _ => false,
+        }),
+        _ => false,
+    }
+}
+fn entry_of(e: &mut Event) -> Option<&mut Entry> {
+    match e {
+        Event::Move(Move { entry, .. }) | Event::CreateToken { entry, .. } => entry.as_deref_mut(),
+        _ => None,
+    }
+}
 fn amount_of(e: &Event) -> u32 {
     if let Event::Damage { amount, .. } = e { *amount } else { 0 }
 }

@@ -46,7 +46,7 @@ tests = [
 hash = "c0a823d9668a"
 status = "implemented"
 code = [
-  "crates/engine/src/event.rs::move_object",
+  "crates/engine/src/event.rs::entering_counters",
   "crates/engine/src/game.rs::build",
 ]
 tests = [

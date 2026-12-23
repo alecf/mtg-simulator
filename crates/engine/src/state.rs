@@ -2,7 +2,8 @@
 
 use crate::{
     card::{
-        Ability, Body, CardDef, Condition, Keyword, Slot, Spending, Triggered, Value, WhenSpent,
+        Ability, Body, CardDef, Chosen, Condition, Keyword, Slot, Spending, Triggered, Value,
+        WhenSpent,
     },
     decision::{Answer, Choice, Decision, Reason},
     event::Event,
@@ -187,6 +188,15 @@ pub struct Part {
 
 pub type Slots = std::collections::BTreeMap<Slot, Vec<Entity>>;
 
+/// What the abilities of an object know from each other. [CR 607.1]
+#[derive(Clone, PartialEq, Eq, Hash, Debug, Default, Serialize, Deserialize)]
+pub struct Links {
+    pub things: Slots,
+    pub numbers: std::collections::BTreeMap<Slot, i32>,
+    /// The last chosen. [CR 607.2d]
+    pub words: std::collections::BTreeMap<Slot, Chosen>,
+}
+
 /// What made an ability trigger.
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Default, Serialize, Deserialize)]
 pub struct Cause {
@@ -314,7 +324,7 @@ pub struct Object {
     /// [CR 400.7d, 607.2p]
     pub announced: Option<Arc<Announced>>,
     /// What its abilities have put aside for abilities linked to them. [CR 607.1]
-    pub linked: std::collections::BTreeMap<u64, Slots>,
+    pub linked: std::collections::BTreeMap<u64, Links>,
     /// Set once it has left its zone; from then on this is last-known information.
     pub departed: Option<Departed>,
 }
@@ -430,7 +440,11 @@ impl Objects {
     pub fn insert(&mut self, mut o: Object) {
         o.first_controller = o.first_controller.or(o.controller);
         let i = self.list.partition_point(|x| x.id < o.id);
-        debug_assert!(self.list.get(i).is_none_or(|x| x.id != o.id));
+        if let Some(x) = self.list.get_mut(i).filter(|x| x.id == o.id) {
+            debug_assert!(x.departed.is_some());
+            *x = Arc::new(o); // Until now it was only expected.
+            return;
+        }
         self.list.insert(i, Arc::new(o));
         self.reindex(i);
     }

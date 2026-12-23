@@ -59,3 +59,18 @@ Interpretations of the CR and significant engineering choices, newest last.
   before an event is proposed. They come first, and can act on what can't happen, by themselves.
 - **A shield for "the next time" isn't used up by damage that can't be prevented** (615.12
   says so of shields in general).
+- **What enters is worked out in advance** (614.12): its future characteristics come from a
+  scratch copy of the game in which only that event has happened. The result is kept under the
+  ID it will have, as an object that is not there yet, so nothing counts or targets it.
+- **Costs paid "as this enters" are paid before it enters**, one permanent after another, so what
+  was paid for one can't be used for the next (614.12b).
+- **Whoever would control a permanent chooses among the effects on how it enters**, also once an
+  effect has changed that (616.1, ruling for Gather Specimens).
+- **Loyalty and defense counters are counters it enters with** (306.5b, 310.4b), so effects that
+  add to the counters put on something apply to them.
+- **If several permanents enter and a player has choices for them**, that player chooses which one
+  comes next only while more than one of them has a choice left (101.4c).
+- **A static ability that makes something a copy** ("enchanted creature is a copy of the chosen
+  creature") uses what was copied when the creature was chosen (707.2c, ruling for Metamorphic
+  Alteration), with the timestamp of its source. If one makes the source of another a copy,
+  they apply in timestamp order.

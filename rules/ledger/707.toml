@@ -12,6 +12,7 @@ tests = [
 hash = "35d0a9e9a17f"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs",
   "crates/engine/src/card.rs::any",
   "crates/engine/src/layers.rs::copiable",
   "crates/engine/src/resolve.rs::carry_out",
@@ -24,6 +25,7 @@ tests = [
   "crates/cards/tests/rules/copies.rs::cytoshape",
   "crates/cards/tests/rules/copies.rs::heat_shimmer_and_second_harvest",
   "crates/cards/tests/rules/copies.rs::mirrorweave",
+  "crates/cards/tests/rules/entering.rs::a_token_copy_of_a_planeswalker",
   "crates/cards/tests/rules/text.rs::copies_are_not_changed",
 ]
 examples = [
@@ -54,8 +56,15 @@ tests = [
 
 ["707.2c"]
 hash = "fbb7f41d899c"
-status = "todo"
-note = "M5: copy effects of static abilities apply as something enters."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/layers.rs::apply_first_layer",
+]
+tests = [
+  "crates/cards/tests/rules/entering.rs::metamorphic_alteration",
+]
 
 ["707.3"]
 hash = "63f448f007dd"
@@ -90,19 +99,33 @@ examples = [
 
 ["707.5"]
 hash = "6cea7f393b67"
-status = "todo"
-note = "M5: entering as a copy."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs",
+  "crates/engine/src/event.rs::begin_as",
+  "crates/engine/src/replace.rs::enter_as",
+]
+tests = [
+  "crates/cards/tests/rules/entering.rs::clone_of_nothing",
+  "crates/cards/tests/rules/entering.rs::clone_of_something_that_enters_tapped",
+  "crates/cards/tests/rules/entering.rs::clone_of_wall_of_omens",
+]
 examples = [
   { hash = "e30dc0b7724d", tests = [] },
-  { hash = "d1f1320f2bf2", tests = [] },
+  { hash = "d1f1320f2bf2", tests = ["crates/cards/tests/rules/entering.rs::clone_of_wall_of_omens"] },
 ]
 
 ["707.6"]
 hash = "30d67059a91c"
-status = "todo"
-note = "M5: choices made as something enters."
+status = "implemented"
+code = [
+  "crates/engine/src/replace.rs::enter_as",
+]
+tests = [
+  "crates/cards/tests/rules/entering.rs::cloned_automaton",
+]
 examples = [
-  { hash = "5de2b1633f9c", tests = [] },
+  { hash = "5de2b1633f9c", tests = ["crates/cards/tests/rules/entering.rs::cloned_automaton"] },
 ]
 
 ["707.7"]
@@ -153,6 +176,7 @@ tests = [
   "crates/cards/tests/rules/copies.rs::dimir_doppelganger",
   "crates/cards/tests/rules/copies.rs::heat_shimmer_and_second_harvest",
   "crates/cards/tests/rules/copies.rs::unstable_shapeshifter",
+  "crates/cards/tests/rules/entering.rs::wall_of_stolen_identity",
 ]
 examples = [
   { hash = "77fe0e6b95da", tests = [] },
@@ -204,24 +228,47 @@ examples = [
 
 ["707.9e"]
 hash = "0ff2f790680e"
-status = "todo"
-note = "M5: exceptions that are additional effects."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::itself",
+  "crates/engine/src/event.rs::simple_move",
+  "crates/engine/src/layers.rs::copy_of",
+  "crates/engine/src/replace.rs::enter_as",
+]
+tests = [
+  "crates/cards/tests/rules/entering.rs::altered_ego",
+  "crates/cards/tests/rules/entering.rs::altered_ego_as_clone",
+]
 examples = [
   { hash = "20d1644bb0c5", tests = [] },
 ]
 
 ["707.9f"]
 hash = "5dfa905ff8d1"
-status = "todo"
-note = "M5: exceptions that depend on the characteristics of the copy."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::itself",
+  "crates/engine/src/layers.rs::copy_of",
+  "crates/engine/src/replace.rs::enter_as",
+]
+tests = [
+  "crates/cards/tests/rules/entering.rs::exceptions_for_creatures_only",
+]
 examples = [
   { hash = "794263dea984", tests = [] },
 ]
 
 ["707.9g"]
 hash = "7e3d30b587ea"
-status = "todo"
-note = "M5: triggers linked to copy effects that replace entering."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs",
+  "crates/engine/src/event.rs::simple_move",
+  "crates/engine/src/replace.rs::enter_as",
+]
+tests = [
+  "crates/cards/tests/rules/entering.rs::stolen_identity_of_a_clone",
+]
 
 ["707.10"]
 hash = "3d7adec652fe"
@@ -229,6 +276,7 @@ status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
   "crates/engine/src/event.rs",
+  "crates/engine/src/replace.rs::would",
   "crates/engine/src/resolve.rs::carry_out",
   "crates/engine/src/resolve.rs::put_copies",
   "crates/engine/src/state.rs::new",

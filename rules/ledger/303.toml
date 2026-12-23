@@ -81,7 +81,7 @@ hash = "9aa90dda52a3"
 status = "implemented"
 code = [
   "crates/engine/src/event.rs::can_attach",
-  "crates/engine/src/event.rs::hosts",
+  "crates/engine/src/event.rs::hosts_of",
   "crates/engine/src/frame.rs::state_based_actions",
   "crates/engine/src/resolve.rs::carry_out",
 ]
@@ -106,7 +106,7 @@ hash = "45afe95876c5"
 status = "implemented"
 code = [
   "crates/engine/src/decision.rs",
-  "crates/engine/src/event.rs::hosts",
+  "crates/engine/src/event.rs::hosts_of",
   "crates/engine/src/event.rs::settle_host",
 ]
 tests = [

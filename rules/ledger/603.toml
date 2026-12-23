@@ -263,6 +263,7 @@ hash = "2dbb317dd762"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/event.rs::enters",
 ]
 tests = [
   "crates/cards/tests/rules/auras.rs::the_aura_card_is_gone_too",
@@ -314,8 +315,14 @@ tests = [
 
 ["603.6d"]
 hash = "87e4db9d78c4"
-status = "todo"
-note = "M5: \"enters with\" and \"as this enters\"."
+status = "implemented"
+code = [
+  "crates/engine/src/replace.rs::apply_to",
+]
+tests = [
+  "crates/cards/tests/rules/entering.rs::enters_tapped",
+  "crates/cards/tests/rules/entering.rs::watery_grave",
+]
 
 ["603.6e"]
 hash = "8f1e5bf1a4b0"
@@ -528,8 +535,13 @@ note = "M8: Planechase."
 
 ["603.11"]
 hash = "a48afc8f8990"
-status = "todo"
-note = "M5: \"as this enters\" linked to a trigger."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs",
+]
+tests = [
+  "crates/cards/tests/rules/entering.rs::wall_of_stolen_identity",
+]
 examples = [
   { hash = "89a212a65a60", tests = [] },
 ]

@@ -4,13 +4,15 @@
 use crate::view::AbilityId;
 use crate::{
     card::{
-        Ability, Activated, Condition, Effect, Filter, Keyword, Palette, Ref, Slot, Spending, Value,
+        Ability, Activated, Chosen, Condition, Effect, Filter, Keyword, Palette, Ref, Slot,
+        Spending, Value,
     },
     state::*,
     types::{
         CardType, CardTypes, Color, CounterKind, Counters, Entity, EnumSet, Flag, ManaSymbol,
         ManaType, ObjId, PlayerId, Supertype,
     },
+    words::Word,
 };
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -32,6 +34,8 @@ pub struct Scope {
     pub slots: Slots,
     /// Numbers remembered while resolving.
     pub numbers: BTreeMap<Slot, i32>,
+    /// Words chosen while resolving.
+    pub words: BTreeMap<Slot, Chosen>,
     pub targets: Vec<Vec<Entity>>,
     pub divided: Vec<Vec<u32>>,
     /// Which of the targets include one that has become illegal. [CR 608.2b]
@@ -95,6 +99,7 @@ impl Scope {
             cause: Cause::default(),
             slots: Slots::new(),
             numbers: BTreeMap::new(),
+            words: BTreeMap::new(),
             targets: vec![],
             divided: vec![],
             lost: vec![],
@@ -231,7 +236,8 @@ impl Game {
             }
             Ref::Top { of, count } => {
                 let n = self.count(count, s);
-                let top = |p| self.player(p).library.iter().rev().take(n);
+                let there = |o: &&ObjId| !self.is_moving(**o);
+                let top = |p| self.player(p).library.iter().rev().filter(there).take(n);
                 let of = self.ref_players(of, s).into_iter();
                 of.flat_map(top).map(|o| Entity::Object(*o)).collect()
             }
@@ -255,13 +261,21 @@ impl Game {
             Ref::TriggeringOther => s.cause.other.into_iter().collect(),
             // Each of them, if there are several. [CR 607.3]
             Ref::Linked(name) => {
-                let linked = self.obj(s.source).linked.get(&s.given);
-                linked.and_then(|l| l.get(name)).cloned().unwrap_or_default()
+                let linked = self.links(s);
+                linked.and_then(|l| l.things.get(name)).cloned().unwrap_or_default()
             }
             Ref::Defender => self.defender_of(s).map(Entity::Player).into_iter().collect(),
             Ref::TriggeringPlayer => s.cause.player.map(Entity::Player).into_iter().collect(),
             Ref::Slot(name) => s.slots.get(name).cloned().unwrap_or_default(),
         }
+    }
+    /// What the source knows from abilities linked to this one. [CR 607.1, 607.5]
+    fn links(&self, s: &Scope) -> Option<&Links> {
+        self.obj(s.source).linked.get(&s.given)
+    }
+    /// The word chosen, if there is one. [CR 607.2d, 607.5a]
+    pub(crate) fn chosen<'a>(&'a self, slot: &Slot, s: &'a Scope) -> Option<&'a Chosen> {
+        s.words.get(slot).or_else(|| self.links(s)?.words.get(slot))
     }
     pub(crate) fn ref_players(&self, r: &Ref, s: &Scope) -> Vec<PlayerId> {
         self.refs(r, s).into_iter().filter_map(Entity::player).collect()
@@ -330,7 +344,10 @@ impl Game {
                 let all = self.refs(r, s).into_iter();
                 all.map(|e| self.counters_on(e, kind) as i32).sum()
             }
-            Value::Stored(name) => s.numbers.get(name).copied().unwrap_or(0),
+            Value::Stored(name) => {
+                let linked = || self.links(s)?.numbers.get(name);
+                s.numbers.get(name).or_else(linked).copied().unwrap_or(0)
+            }
             Value::TimesPaid(name) => self.paid_costs(s, |a| a.paid.get(name).copied()),
             Value::ManaSpent(kind) => self
                 .paid_costs(s, |a| Some(a.spent.iter().filter(|m| m.kind == *kind).count() as u32)),
@@ -412,6 +429,10 @@ impl Game {
         match p {
             Palette::These(v) => v.clone(),
             Palette::AnyColor => colors().map(ManaType::from).collect(),
+            Palette::Chosen(slot) => match self.chosen(slot, s) {
+                Some(Chosen::Word(Word::Color(c))) => vec![(*c).into()],
+                _ => vec![],
+            },
             Palette::Triggering => {
                 let made = |k: &ManaType| s.cause.mana.contains(k);
                 <ManaType as Flag>::ALL.iter().copied().filter(made).collect()
@@ -502,6 +523,9 @@ impl Game {
             }
             // [CR 607.2i, 607.4]
             Condition::Paid(name) => self.paid_costs(s, |a| a.paid.get(name).copied()) > 0,
+            Condition::Chose(slot, word) => {
+                matches!(self.chosen(slot, s), Some(Chosen::Named(w)) if w == word)
+            }
             Condition::TurnOf(r) => self.ref_players(r, s).contains(&self.turn.active),
             Condition::During(step) => self.turn.step == *step,
             Condition::Combat { during, before, after } => {
@@ -638,6 +662,12 @@ impl Game {
             Filter::Multicolored => c.colors.len() > 1,
             // An object without a name shares it with nothing. [CR 201.2a]
             Filter::Named(name) => c.name == *name,
+            Filter::Chosen(slot) => match self.chosen(slot, s) {
+                Some(Chosen::Word(Word::Color(x))) => c.colors.contains(*x),
+                Some(Chosen::Word(Word::Subtype(t))) => c.subtypes.contains(t),
+                Some(Chosen::Named(name)) => c.name == *name,
+                Some(Chosen::Copy(_)) | None => false,
+            },
             Filter::NameOf(r) => {
                 let names = self.refs(r, s).into_iter().filter_map(Entity::object);
                 !c.name.is_empty() && names.into_iter().any(|o| self.chars(o).name == c.name)

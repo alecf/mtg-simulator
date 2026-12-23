@@ -17,6 +17,7 @@ mod damage;
 mod declaring;
 mod details;
 mod ending;
+mod entering;
 mod entering_combat;
 mod face_down;
 mod for_a_time;
@@ -56,5 +57,5 @@ fn documented_cards() {
             n += 1;
         }
     }
-    assert_eq!(n, 10);
+    assert_eq!(n, 12);
 }

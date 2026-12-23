@@ -800,7 +800,10 @@ impl Game {
             let c = self.chars(o);
             if c.is(CardType::Land) {
                 // [CR 305.1, 305.2, 305.2b, 305.9]
-                if sorcery_time && self.player(p).lands_played < self.land_limit(p) {
+                if sorcery_time
+                    && self.player(p).lands_played < self.land_limit(p)
+                    && !self.cant_play_lands(p)
+                {
                     out.push(Choice::PlayLand(o));
                 }
             } else if self.could_cast(p, o, sorcery_time, &means, &cants) {

@@ -949,6 +949,7 @@ impl Game {
         })));
     }
 
+    // What is done to pay can be replaced; then the cost has still been paid. [CR 118.11]
     // [CR 601.2g, 601.2h, 118.3, 118.3a, 118.3c]
     pub(crate) fn step_pay(&mut self, mut f: Box<Pay>) {
         let player = f.player;
@@ -1162,6 +1163,7 @@ impl Game {
                     Cost::Sacrifice(pick)
                     | Cost::Discard(pick)
                     | Cost::Exile(pick)
+                    | Cost::PutInGraveyard(pick)
                     | Cost::TapUntapped(pick) => {
                         let n = self.count(&pick.count, &f.scope);
                         let from = self.payment_candidates(player, &cost, pick, &f.scope);
@@ -1187,6 +1189,7 @@ impl Game {
                             Cost::Sacrifice(_) => to(Zone::Graveyard, MoveCause::Sacrifice),
                             Cost::Discard(_) => to(Zone::Graveyard, MoveCause::Discard),
                             Cost::Exile(_) => to(Zone::Exile, MoveCause::Effect),
+                            Cost::PutInGraveyard(_) => to(Zone::Graveyard, MoveCause::Effect),
                             _ => chosen.iter().map(|obj| Event::Tap { obj: *obj }).collect(),
                         }
                     }
@@ -1204,7 +1207,9 @@ impl Game {
         // While a card is being cast, it is no longer in the hand.
         let gone = self.obj(s.source).zone == Zone::Hand && !pick.what.contains(&Filter::This);
         let ok = |o: &ObjId| {
-            !(gone && *o == s.source) && self.has_qualities(Entity::Object(*o), &pick.what, s)
+            !(gone && *o == s.source)
+                && self.has_qualities(Entity::Object(*o), &pick.what, s)
+                && !self.is_moving(*o)
         };
         match cost {
             Cost::Discard(_) => self.player(p).hand.iter().copied().filter(ok).collect(),
@@ -1242,6 +1247,11 @@ impl Game {
 
     fn can_pay_one(&self, p: PlayerId, cost: &Cost, s: &Scope) -> bool {
         let source = || self.present(s.source).filter(|o| o.zone == Zone::Battlefield);
+        // [CR 614.17b]
+        let stopped = |kind: &CounterKind, n: u32| {
+            let mut put = put_counters(s.source.into(), kind, n, p).into_iter();
+            put.any(|e| self.cant_happen(&e))
+        };
         match cost {
             Cost::Mana(_) => true,
             Cost::ManaCostOf { .. } => false, // It should have been made concrete.
@@ -1251,12 +1261,15 @@ impl Game {
             // [CR 606.6]
             Cost::Loyalty(v) => source().is_some_and(|o| {
                 let has = self.counters_on(o.id.into(), &LOYALTY) as i32;
-                has + self.value(v, s, None).min(0) >= 0
+                let n = self.value(v, s, None);
+                has + n.min(0) >= 0 && (n <= 0 || !stopped(&LOYALTY, n as u32))
             }),
             Cost::Energy(v) => self.counters_on(p.into(), &ENERGY) as usize >= self.count(v, s),
             // [CR 701.17b]
             Cost::Mill(v) => self.player(p).library.len() >= self.count(v, s),
-            Cost::PutCounters { .. } => source().is_some(),
+            Cost::PutCounters { kind, count } => {
+                source().is_some() && !stopped(kind, self.count(count, s) as u32)
+            }
             Cost::RemoveCounters { count, .. } => {
                 self.count(count, s) == 0 || !self.removable(p, cost, s).is_empty()
             }
@@ -1273,6 +1286,7 @@ impl Game {
             Cost::Sacrifice(pick)
             | Cost::Discard(pick)
             | Cost::Exile(pick)
+            | Cost::PutInGraveyard(pick)
             | Cost::TapUntapped(pick) => {
                 self.payment_candidates(p, cost, pick, s).len() >= self.count(&pick.count, s)
             }
@@ -1295,6 +1309,7 @@ impl Game {
                 Cost::Sacrifice(pick)
                 | Cost::Discard(pick)
                 | Cost::Exile(pick)
+                | Cost::PutInGraveyard(pick)
                 | Cost::TapUntapped(pick) => {
                     let n = self.count(&pick.count, s);
                     let from = self.payment_candidates(p, c, pick, s);
@@ -1649,9 +1664,11 @@ pub(crate) fn uses_x(c: &Cost) -> bool {
         Cost::PutCounters { count, .. }
         | Cost::RemoveCounters { count, .. }
         | Cost::GainLife { amount: count, .. } => x(count),
-        Cost::Sacrifice(p) | Cost::Discard(p) | Cost::Exile(p) | Cost::TapUntapped(p) => {
-            x(&p.count)
-        }
+        Cost::Sacrifice(p)
+        | Cost::Discard(p)
+        | Cost::Exile(p)
+        | Cost::PutInGraveyard(p)
+        | Cost::TapUntapped(p) => x(&p.count),
         Cost::Tap | Cost::Untap => false,
     }
 }

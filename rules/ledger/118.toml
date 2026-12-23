@@ -143,7 +143,7 @@ hash = "d5406e0ecd93"
 status = "implemented"
 code = [
   "crates/engine/src/announce.rs::step_pay",
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::within",
   "crates/engine/src/total.rs::reductions",
 ]
 tests = [
@@ -345,8 +345,13 @@ tests = [
 
 ["118.11"]
 hash = "6f5dda2506c6"
-status = "todo"
-note = "M5: actions of a cost modified by replacement effects."
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::step_pay",
+]
+tests = [
+  "crates/cards/tests/rules/entering.rs::a_cost_changed_by_an_effect",
+]
 examples = [
   { hash = "979f192b7708", tests = [] },
 ]

@@ -283,10 +283,15 @@ note = "M7: mutate."
 
 ["608.3e"]
 hash = "c26869003126"
-status = "todo"
-note = "M5: a permanent that can't enter."
+status = "implemented"
+code = [
+  "crates/engine/src/replace.rs::prepare",
+]
+tests = [
+  "crates/cards/tests/rules/entering.rs::clone_and_dryad_arbor",
+]
 examples = [
-  { hash = "5cbfff1501b0", tests = [] },
+  { hash = "5cbfff1501b0", tests = ["crates/cards/tests/rules/entering.rs::clone_and_dryad_arbor"] },
 ]
 
 ["608.3f"]

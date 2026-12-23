@@ -55,10 +55,12 @@ tests = [
 hash = "3e4371cc70ac"
 status = "implemented"
 code = [
-  "crates/engine/src/event.rs::move_object",
+  "crates/engine/src/event.rs::entering_counters",
   "crates/engine/src/game.rs::build",
 ]
 tests = [
+  "crates/cards/tests/rules/entering.rs::a_token_copy_of_a_planeswalker",
+  "crates/cards/tests/rules/entering.rs::doubled_counters",
   "crates/cards/tests/rules/planeswalkers.rs::starting_loyalty",
 ]
 

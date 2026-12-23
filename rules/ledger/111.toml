@@ -24,6 +24,7 @@ code = [
   "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [
+  "crates/cards/tests/rules/entering.rs::gathered_tokens",
   "crates/cards/tests/rules/tokens.rs::an_opponent_creates_tokens",
   "crates/cards/tests/rules/tokens.rs::creating_tokens",
 ]
@@ -62,10 +63,15 @@ examples = [
 
 ["111.5"]
 hash = "2f1d30110938"
-status = "todo"
-note = "M5: tokens that can't enter."
+status = "implemented"
 code = [
   "crates/engine/src/event.rs::apply",
+  "crates/engine/src/limits.rs::cant_happen",
+  "crates/engine/src/replace.rs::prepare",
+]
+tests = [
+  "crates/cards/tests/rules/entering.rs::an_instant_that_would_enter",
+  "crates/cards/tests/rules/entering.rs::tokens_that_cant_enter",
 ]
 
 ["111.6"]

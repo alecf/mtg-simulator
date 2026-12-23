@@ -61,6 +61,7 @@ fn is_forced(r: Reason) -> bool {
             | ManaColor
             | OldWord
             | NewWord
+            | ChooseWord
             | CopyOrder
             | Replacement
             | WhichDamage

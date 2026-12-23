@@ -19,6 +19,7 @@ code = [
   "crates/engine/src/replace.rs::apply_to",
 ]
 tests = [
+  "crates/cards/tests/rules/entering.rs::containment_priest",
   "crates/cards/tests/rules/preventing.rs::counters_instead_of_damage",
   "crates/cards/tests/rules/preventing.rs::doubled_twice",
   "crates/cards/tests/rules/replacing.rs::from_anywhere",
@@ -38,15 +39,38 @@ tests = [
 
 ["614.1c"]
 hash = "0fba0b53e80a"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs",
+  "crates/engine/src/event.rs::lower",
+]
+tests = [
+  "crates/cards/tests/rules/entering.rs::cloned_automaton",
+  "crates/cards/tests/rules/entering.rs::enters_tapped",
+  "crates/cards/tests/rules/entering.rs::enters_with_counters",
+  "crates/cards/tests/rules/entering.rs::primal_clay",
+]
 
 ["614.1d"]
 hash = "65c6bd13f04b"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs",
+]
+tests = [
+  "crates/cards/tests/rules/entering.rs::enters_tapped",
+]
 
 ["614.1e"]
 hash = "8c4367a1332a"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs",
+]
+tests = [
+  "crates/cards/tests/rules/entering.rs::aquamorph_entity",
+  "crates/cards/tests/rules/entering.rs::hooded_hydra",
+]
 
 ["614.2"]
 hash = "40dcfae12478"
@@ -214,51 +238,122 @@ status = "todo"
 
 ["614.12"]
 hash = "6a64ae787ea3"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs",
+  "crates/engine/src/event.rs::expect",
+  "crates/engine/src/event.rs::simple_move",
+  "crates/engine/src/replace.rs::own_shields",
+  "crates/engine/src/replace.rs::prepare",
+]
+tests = [
+  "crates/cards/tests/rules/entering.rs::containment_priest",
+  "crates/cards/tests/rules/entering.rs::gather_specimens",
+  "crates/cards/tests/rules/entering.rs::kismet_is_about_what_opponents_will_control",
+  "crates/cards/tests/rules/entering.rs::orb_of_dreams",
+  "crates/cards/tests/rules/entering.rs::two_tokens_choose_for_themselves",
+  "crates/cards/tests/rules/entering.rs::yixlid_jailer_and_scarwood_treefolk",
+]
 examples = [
   { hash = "a3349a53e7f8", tests = [] },
-  { hash = "90a3b8ada485", tests = [] },
-  { hash = "917e1346b467", tests = [] },
+  { hash = "90a3b8ada485", tests = ["crates/cards/tests/rules/entering.rs::yixlid_jailer_and_scarwood_treefolk"] },
+  { hash = "917e1346b467", tests = ["crates/cards/tests/rules/entering.rs::orb_of_dreams"] },
 ]
 
 ["614.12a"]
 hash = "fda5ac94815c"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs",
+  "crates/engine/src/event.rs",
+  "crates/engine/src/replace.rs::apply_to",
+]
+tests = [
+  "crates/cards/tests/rules/entering.rs::clone_of_nothing",
+  "crates/cards/tests/rules/entering.rs::hall_of_triumph",
+  "crates/cards/tests/rules/entering.rs::watery_grave",
+]
 
 ["614.12b"]
 hash = "1cdd80e5e7c6"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/replace.rs::apply_to",
+]
+tests = [
+  "crates/cards/tests/rules/entering.rs::two_shock_lands_with_three_life",
+]
 
 ["614.12c"]
 hash = "594780c5594d"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/card.rs::holds",
+]
+tests = [
+  "crates/cards/tests/rules/entering.rs::palace_siege",
+]
 
 ["614.13"]
 hash = "51a9cf5dc58c"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/replace.rs::apply_to",
+]
+tests = [
+  "crates/cards/tests/rules/entering.rs::sutured_ghoul",
+]
 
 ["614.13a"]
 hash = "2ef5ad68cf71"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/replace.rs::is_moving",
+]
+tests = [
+  "crates/cards/tests/rules/entering.rs::clones_entering_together",
+  "crates/cards/tests/rules/entering.rs::eating_the_same_creature",
+  "crates/cards/tests/rules/entering.rs::sutured_ghoul",
+]
 examples = [
-  { hash = "f51dc03c473e", tests = [] },
+  { hash = "f51dc03c473e", tests = ["crates/cards/tests/rules/entering.rs::sutured_ghoul"] },
   { hash = "886c7c8dcf15", tests = [] },
 ]
 
 ["614.13b"]
 hash = "ae5ed3ef2f08"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/replace.rs::is_moving",
+]
+tests = [
+  "crates/cards/tests/rules/entering.rs::milling_past_what_enters",
+]
 examples = [
   { hash = "e57547f1e114", tests = [] },
 ]
 
 ["614.14"]
 hash = "aa21d92956d5"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/entering.rs::sutured_ghoul",
+  "crates/cards/tests/rules/entering.rs::void_maw",
+]
 
 ["614.15"]
 hash = "0e0fb3adb527"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/entering.rs::galvanic_blast",
+]
 
 ["614.16"]
 hash = "3601a01df06a"
@@ -268,6 +363,7 @@ code = [
   "crates/engine/src/event.rs",
 ]
 tests = [
+  "crates/cards/tests/rules/entering.rs::doubled_counters",
   "crates/cards/tests/rules/replacing.rs::twice_as_many_counters",
   "crates/cards/tests/rules/replacing.rs::twice_as_many_tokens",
 ]
@@ -296,8 +392,12 @@ tests = [
 
 ["614.17b"]
 hash = "18e58bcd3234"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::can_pay_one",
+]
 tests = [
+  "crates/cards/tests/rules/entering.rs::a_cost_that_cant_happen",
   "crates/cards/tests/rules/limits.rs::a_life_total_that_cant_change",
 ]
 
@@ -305,6 +405,7 @@ tests = [
 hash = "8c8827d30158"
 status = "implemented"
 code = [
+  "crates/engine/src/replace.rs::prepare",
   "crates/engine/src/replace.rs::replace_all",
 ]
 tests = [
@@ -313,4 +414,15 @@ tests = [
 
 ["614.17d"]
 hash = "021535cd6148"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::zero",
+  "crates/engine/src/limits.rs::cant_happen",
+  "crates/engine/src/replace.rs::prepare",
+]
+tests = [
+  "crates/cards/tests/rules/entering.rs::clone_and_dryad_arbor",
+  "crates/cards/tests/rules/entering.rs::counters_that_cant_be_put",
+  "crates/cards/tests/rules/entering.rs::grafdiggers_cage",
+  "crates/cards/tests/rules/entering.rs::tokens_that_cant_enter",
+]

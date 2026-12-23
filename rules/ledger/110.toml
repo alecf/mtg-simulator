@@ -54,10 +54,13 @@ tests = [
 
 ["110.4"]
 hash = "bd0f804b9880"
-status = "todo"
-note = "M5: an instant or sorcery card that would enter."
+status = "implemented"
 code = [
+  "crates/engine/src/limits.rs::cant_happen",
   "crates/engine/src/types.rs::is_permanent",
+]
+tests = [
+  "crates/cards/tests/rules/entering.rs::an_instant_that_would_enter",
 ]
 
 ["110.4a"]

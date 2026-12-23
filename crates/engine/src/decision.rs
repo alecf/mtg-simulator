@@ -79,6 +79,8 @@ pub enum Reason {
     /// Which word to replace in a text, and by which. [CR 612.1]
     OldWord,
     NewWord,
+    /// A color, a type, or another word. [CR 607.2d]
+    ChooseWord,
     /// "You may". [CR 603.5, 608.2d]
     May,
     /// "You may pay". [CR 118.12]
@@ -187,6 +189,8 @@ pub enum Choice {
     Replace {
         source: ObjId,
         nth: usize,
+        /// What the event is about, if there are several events to choose among.
+        on: Option<ObjId>,
     },
     /// Undo a mana ability of this object, or keep what it did.
     Undo(ObjId),

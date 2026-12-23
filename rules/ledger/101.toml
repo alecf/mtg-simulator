@@ -98,13 +98,24 @@ tests = [
 
 ["101.4c"]
 hash = "a8dff14cd7cd"
-status = "todo"
-note = "M5: several choices at the same time come from replacement effects."
+status = "implemented"
+code = [
+  "crates/engine/src/replace.rs::replace_all",
+]
+tests = [
+  "crates/cards/tests/rules/entering.rs::clones_entering_together",
+  "crates/cards/tests/rules/entering.rs::two_shock_lands_with_three_life",
+]
 
 ["101.4d"]
 hash = "e45ce5eed5d7"
-status = "todo"
-note = "M5: restarting the choices in turn order."
+status = "implemented"
+code = [
+  "crates/engine/src/replace.rs::replace_all",
+]
+tests = [
+  "crates/cards/tests/rules/entering.rs::the_order_starts_again",
+]
 
 ["101.4e"]
 hash = "a8a00e304aaf"

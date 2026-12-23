@@ -150,7 +150,7 @@ note = "M6: abilities that say where they don't function."
 hash = "3f92493516d6"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::within",
   "crates/engine/src/limits.rs::affects",
 ]
 tests = [
@@ -194,13 +194,24 @@ tests = [
 
 ["113.6h"]
 hash = "48e0697a38d4"
-status = "todo"
-note = "M5: how an object enters."
+status = "implemented"
+code = [
+  "crates/engine/src/replace.rs::own_shields",
+]
+tests = [
+  "crates/cards/tests/rules/entering.rs::enters_tapped",
+]
 
 ["113.6i"]
 hash = "71269314c936"
-status = "todo"
-note = "M5: counters that can't be put on an object as it enters."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::zero",
+  "crates/engine/src/limits.rs::cant_happen",
+]
+tests = [
+  "crates/cards/tests/rules/entering.rs::counters_that_cant_be_put",
+]
 
 ["113.6j"]
 hash = "c199e651055d"

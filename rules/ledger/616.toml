@@ -17,27 +17,55 @@ tests = [
 
 ["616.1a"]
 hash = "a2d0ac2c6ee3"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/entering.rs::galvanic_blast",
+]
 
 ["616.1b"]
 hash = "ddf8a058b0e7"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/replace.rs::applicable",
+  "crates/engine/src/replace.rs::apply_to",
+  "crates/engine/src/replace.rs::rank",
+]
+tests = [
+  "crates/cards/tests/rules/entering.rs::counters_from_the_new_controller",
+  "crates/cards/tests/rules/entering.rs::gather_specimens",
+  "crates/cards/tests/rules/entering.rs::gathered_tokens",
+]
 
 ["616.1c"]
 hash = "651a95d80805"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/replace.rs::applicable",
+  "crates/engine/src/replace.rs::rank",
+]
+tests = [
+  "crates/cards/tests/rules/entering.rs::clone_or_essence",
+  "crates/cards/tests/rules/entering.rs::essence_of_the_wild",
+]
 
 ["616.1d"]
 hash = "b58cbc2714f4"
 status = "todo"
+note = "M7: entering with the back face up."
 
 ["616.1e"]
 hash = "eafade5a4fa3"
 status = "implemented"
 code = [
+  "crates/engine/src/replace.rs::applicable",
+  "crates/engine/src/replace.rs::rank",
   "crates/engine/src/replace.rs::replace_all",
 ]
 tests = [
+  "crates/cards/tests/rules/entering.rs::uncharted_haven",
   "crates/cards/tests/rules/preventing.rs::doubling_and_preventing",
 ]
 
@@ -48,6 +76,7 @@ code = [
   "crates/engine/src/replace.rs::replace_all",
 ]
 tests = [
+  "crates/cards/tests/rules/entering.rs::essence_of_the_wild",
   "crates/cards/tests/rules/preventing.rs::doubling_and_preventing",
   "crates/cards/tests/rules/preventing.rs::two_giants",
   "crates/cards/tests/rules/replacing.rs::drawing_twice_as_many",
@@ -61,10 +90,13 @@ examples = [
 
 ["616.1g"]
 hash = "0e3334504004"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/event.rs",
   "crates/engine/src/replace.rs::settle_items",
+]
+tests = [
+  "crates/cards/tests/rules/entering.rs::two_tokens_choose_for_themselves",
 ]
 examples = [
   { hash = "22ec0c7950d4", tests = [] },
@@ -77,6 +109,8 @@ code = [
   "crates/engine/src/replace.rs::replace_all",
 ]
 tests = [
+  "crates/cards/tests/rules/entering.rs::clone_of_something_that_enters_tapped",
+  "crates/cards/tests/rules/entering.rs::clone_or_essence",
   "crates/cards/tests/rules/replacing.rs::one_makes_the_other_apply",
 ]
 examples = [

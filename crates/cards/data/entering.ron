@@ -1,0 +1,319 @@
+// How things enter the battlefield. CR 614.1c-e, 614.12, 616.1b-c, 707.5.
+[
+    // ---- Tapped, or with counters ----
+    (name: "Scarwood Treefolk", mana_cost: "{3}{G}", types: [Creature], subtypes: ["Treefolk"],
+     power: 3, toughness: 5, abilities: [Replace(would: Enter(), does: [Tapped])]),
+    (name: "Orb of Dreams", mana_cost: "{3}", types: [Artifact], abilities: [
+        Replace(would: Enter(what: []), does: [Tapped]),
+    ]),
+    (name: "Kismet", mana_cost: "{3}{W}", types: [Enchantment], abilities: [
+        Replace(
+            would: Enter(what: [
+                OneOf([Type(Artifact), Type(Creature), Type(Land)]),
+                ControlledBy(Opponents),
+            ]),
+            does: [Tapped],
+        ),
+    ]),
+    (name: "Watery Grave", types: [Land], subtypes: ["Island", "Swamp"], abilities: [
+        Replace(would: Enter(), does: [First([
+            MayPay(cost: [Life(N(2))], or_else: [Change([Tapped])]),
+        ])]),
+    ]),
+    (name: "Ivy Elemental", mana_cost: "{X}{G}", types: [Creature], subtypes: ["Elemental"],
+     power: 0, toughness: 0, abilities: [
+        Replace(would: Enter(), does: [Counters(kind: "+1/+1", count: X)]),
+    ]),
+    (name: "Necrogen Censer", mana_cost: "{3}", types: [Artifact], abilities: [
+        Replace(would: Enter(), does: [Counters(kind: "charge", count: N(2))]),
+        Activated(cost: [Tap, RemoveCounters(kind: "charge")], body: (
+            targets: [(what: [Player])],
+            effects: [LoseLife(who: Target(0), amount: N(2))],
+        )),
+    ]),
+    (name: "Hooded Hydra", mana_cost: "{X}{G}{G}", types: [Creature], subtypes: ["Snake", "Hydra"],
+     power: 0, toughness: 0, abilities: [
+        Replace(would: Enter(), does: [Counters(kind: "+1/+1", count: X)]),
+        Triggered(
+            when: Moves(what: [This], from: Battlefield, to: Graveyard),
+            body: (effects: [Create(
+                count: Counters("+1/+1", This),
+                token: New(colors: [Green], types: [Creature], subtypes: ["Snake"],
+                    power: N(1), toughness: N(1)),
+            )]),
+        ),
+        Morph(cost: [Mana("{3}{G}{G}")]),
+        Replace(would: TurnFaceUp(), does: [Counters(kind: "+1/+1", count: N(5))]),
+    ]),
+
+    // ---- As a copy ----
+    (name: "Clone", mana_cost: "{3}{U}", types: [Creature], subtypes: ["Shapeshifter"],
+     power: 0, toughness: 0, abilities: [
+        Replace(would: Enter(), does: [First([
+            Choose(from: [Type(Creature)], min: N(0), slot: "it"),
+            Change([CopyOf(of: Slot("it"))]),
+        ])]),
+    ]),
+    (name: "Sculpting Steel", mana_cost: "{3}", types: [Artifact], abilities: [
+        Replace(would: Enter(), does: [First([
+            Choose(from: [Type(Artifact)], min: N(0), slot: "it"),
+            Change([CopyOf(of: Slot("it"))]),
+        ])]),
+    ]),
+    (name: "Altered Ego", mana_cost: "{X}{2}{G}{U}", types: [Creature], subtypes: ["Shapeshifter"],
+     power: 0, toughness: 0, abilities: [
+        Cant(what: BeCountered([This])),
+        Replace(would: Enter(), does: [First([
+            Choose(from: [Type(Creature)], min: N(0), slot: "it"),
+            Change([CopyOf(of: Slot("it"), except: [Counters(kind: "+1/+1", count: X)])]),
+        ])]),
+    ]),
+    (name: "Wall of Stolen Identity", mana_cost: "{3}{U}", types: [Creature],
+     subtypes: ["Shapeshifter", "Wall"], power: 0, toughness: 0, abilities: [
+        Replace(would: Enter(), does: [First([
+            Choose(from: [Type(Creature)], min: N(0), slot: "it"),
+            Change([CopyOf(
+                of: Slot("it"),
+                except: [Is([
+                    Subtypes(types: ["Wall"], keep: true),
+                    Gain([Keyword(Defender)]),
+                ])],
+                then: [Reflexive(body: (effects: [
+                    Tap(Slot("it")),
+                    Rules(
+                        rules: [Cant(what: UntapInStep([Among(Slot("it"))]))],
+                        until: While(Exists([This, ControlledBy(You)])),
+                    ),
+                ]))],
+            )]),
+        ])]),
+    ]),
+    (name: "Essence of the Wild", mana_cost: "{3}{G}{G}{G}", types: [Creature], subtypes: ["Avatar"],
+     power: 6, toughness: 6, abilities: [
+        Replace(
+            would: Enter(what: [Type(Creature), ControlledBy(You)]),
+            does: [CopyOf(of: This)],
+        ),
+    ]),
+
+    (name: "Metamorphic Alteration", mana_cost: "{1}{U}", types: [Enchantment], subtypes: ["Aura"], abilities: [
+        Enchant([Type(Creature)]),
+        Replace(would: Enter(), does: [First([
+            Choose(from: [Type(Creature)], slot: "it"),
+            RememberCopy(of: Slot("it"), slot: "copy"),
+            Link("copy"),
+        ])]),
+        IsCopy(what: Host(This), slot: "copy"),
+    ]),
+
+    // ---- Something chosen ----
+    (name: "Quirion Elves", mana_cost: "{1}{G}", types: [Creature], subtypes: ["Elf", "Druid"],
+     power: 1, toughness: 1, abilities: [
+        Replace(would: Enter(), does: [First([
+            ChooseWord(from: Any(Color), slot: "color"),
+            Link("color"),
+        ])]),
+        Activated(cost: [Tap], body: (effects: [AddMana([Green])])),
+        Activated(cost: [Tap], body: (effects: [AddManaOf(choices: Chosen("color"))])),
+    ]),
+    (name: "Uncharted Haven", types: [Land], abilities: [
+        Replace(would: Enter(), does: [Tapped]),
+        Replace(would: Enter(), does: [First([
+            ChooseWord(from: Any(Color), slot: "color"),
+            Link("color"),
+        ])]),
+        Activated(cost: [Tap], body: (effects: [AddManaOf(choices: Chosen("color"))])),
+    ]),
+    (name: "Hall of Triumph", mana_cost: "{3}", supertypes: [Legendary], types: [Artifact], abilities: [
+        Replace(would: Enter(), does: [First([
+            ChooseWord(from: Any(Color), slot: "color"),
+            Link("color"),
+        ])]),
+        Static(
+            what: [Type(Creature), ControlledBy(You), Chosen("color")],
+            does: [Boost(power: N(1), toughness: N(1))],
+        ),
+    ]),
+    (name: "Shifting Sky", mana_cost: "{2}{U}", types: [Enchantment], abilities: [
+        Replace(would: Enter(), does: [First([
+            ChooseWord(from: Any(Color), slot: "color"),
+            Link("color"),
+        ])]),
+        Static(what: [Not(Type(Land))], does: [ChosenColor(slot: "color")]),
+    ]),
+    (name: "Adaptive Automaton", mana_cost: "{3}", types: [Artifact, Creature], subtypes: ["Construct"],
+     power: 2, toughness: 2, abilities: [
+        Replace(would: Enter(), does: [First([
+            ChooseWord(from: Any(CreatureType), slot: "type"),
+            Link("type"),
+        ])]),
+        Static(does: [ChosenType(slot: "type", keep: true)]),
+        Static(
+            what: [Other, Type(Creature), ControlledBy(You), Chosen("type")],
+            does: [Boost(power: N(1), toughness: N(1))],
+        ),
+    ]),
+    (name: "Engineered Plague", mana_cost: "{2}{B}", types: [Enchantment], abilities: [
+        Replace(would: Enter(), does: [First([
+            ChooseWord(from: Any(CreatureType), slot: "type"),
+            Link("type"),
+        ])]),
+        Static(
+            what: [Type(Creature), Chosen("type")],
+            does: [Boost(power: N(-1), toughness: N(-1))],
+        ),
+    ]),
+    (name: "Cursed Rack", mana_cost: "{4}", types: [Artifact], abilities: [
+        Replace(would: Enter(), does: [First([
+            Choose(from: [Opponent], slot: "player"),
+            Link("player"),
+        ])]),
+        HandSize(who: Linked("player"), to: Is(N(4))),
+    ]),
+    (name: "Phyrexian Processor", mana_cost: "{4}", types: [Artifact], abilities: [
+        Replace(would: Enter(), does: [First([
+            ChooseNumber(max: Life(You), slot: "paid"),
+            MayPay(must: true, cost: [Life(Stored("paid"))]),
+            Link("paid"),
+        ])]),
+        Activated(cost: [Mana("{4}"), Tap], body: (effects: [Create(token: New(
+            colors: [Black], types: [Creature], subtypes: ["Phyrexian", "Minion"],
+            power: Stored("paid"), toughness: Stored("paid"),
+        ))])),
+    ]),
+    (name: "Sutured Ghoul", mana_cost: "{4}{B}{B}{B}", types: [Creature], subtypes: ["Zombie"],
+     power: 0, toughness: 0, abilities: [
+        Keyword(Trample),
+        Replace(would: Enter(), does: [First([
+            Choose(
+                from: [Type(Creature), In(Graveyard), OwnedBy(You)],
+                min: N(0),
+                max: CardsIn(Graveyard, You),
+                slot: "cards",
+            ),
+            Move(what: Slot("cards"), to: Exile, slot: "cards"),
+            Link("cards"),
+        ])]),
+        Defines([Base(power: Power(Linked("cards")), toughness: Toughness(Linked("cards")))]),
+    ]),
+    // The words stand for abilities it has if they were chosen.
+    (name: "Palace Siege", mana_cost: "{3}{B}{B}", types: [Enchantment], abilities: [
+        Replace(would: Enter(), does: [First([
+            ChooseWord(from: Named(["Khans", "Dragons"]), slot: "siege"),
+            Link("siege"),
+        ])]),
+        Static(only_if: Chose("siege", "Khans"), does: [Gain([Triggered(
+            when: Step(step: Upkeep, whose: You),
+            body: (
+                targets: [(what: [Type(Creature), In(Graveyard), OwnedBy(You)])],
+                effects: [Move(what: Target(0), to: Hand)],
+            ),
+        )])]),
+        Static(only_if: Chose("siege", "Dragons"), does: [Gain([Triggered(
+            when: Step(step: Upkeep, whose: You),
+            body: (effects: [
+                LoseLife(who: Opponents, amount: N(2)),
+                GainLife(who: You, amount: N(2)),
+            ]),
+        )])]),
+    ]),
+
+    // ---- What it is ----
+    (name: "Primal Clay", mana_cost: "{4}", types: [Artifact, Creature], subtypes: ["Shapeshifter"],
+     power: 0, toughness: 0, abilities: [
+        Replace(would: Enter(), does: [First([
+            ChooseWord(from: Named(["3/3", "2/2 with flying", "1/6 Wall with defender"]), slot: "form"),
+            If(cond: Chose("form", "3/3"), then: [
+                Change([Being([Base(power: N(3), toughness: N(3))])]),
+            ]),
+            If(cond: Chose("form", "2/2 with flying"), then: [Change([Being([
+                Base(power: N(2), toughness: N(2)),
+                Gain([Keyword(Flying)]),
+            ])])]),
+            If(cond: Chose("form", "1/6 Wall with defender"), then: [Change([Being([
+                Base(power: N(1), toughness: N(6)),
+                Subtypes(types: ["Wall"], keep: true),
+                Gain([Keyword(Defender)]),
+            ])])]),
+        ])]),
+    ]),
+    (name: "Aquamorph Entity", mana_cost: "{2}{U}{U}", types: [Creature], subtypes: ["Shapeshifter"],
+     power: 0, toughness: 0, abilities: [
+        Replace(would: Enter(), does: [First([
+            ChooseWord(from: Named(["5/1", "1/5"]), slot: "form"),
+            If(cond: Chose("form", "5/1"),
+                then: [Change([Being([Base(power: N(5), toughness: N(1))])])],
+                or_else: [Change([Being([Base(power: N(1), toughness: N(5))])])]),
+        ])]),
+        Replace(would: TurnFaceUp(), does: [First([
+            ChooseWord(from: Named(["5/1", "1/5"]), slot: "form"),
+            If(cond: Chose("form", "5/1"),
+                then: [Change([Being([Base(power: N(5), toughness: N(1))])])],
+                or_else: [Change([Being([Base(power: N(1), toughness: N(5))])])]),
+        ])]),
+        Morph(cost: [Mana("{2}{U}")]),
+    ]),
+
+    // ---- Under whose control, or not at all ----
+    (name: "Gather Specimens", mana_cost: "{3}{U}{U}{U}", types: [Instant], abilities: [
+        Spell(effects: [Rules(rules: [Replace(
+            would: Enter(what: [Type(Creature), ControlledBy(Opponents)]),
+            does: [Under(You)],
+        )])]),
+    ]),
+    (name: "Containment Priest", mana_cost: "{1}{W}", types: [Creature], subtypes: ["Human", "Cleric"],
+     power: 2, toughness: 2, abilities: [
+        Keyword(Flash),
+        Replace(
+            would: Enter(what: [Type(Creature), Not(Token)], cast: Some(false)),
+            does: [To(zone: Exile)],
+        ),
+    ]),
+    (name: "Grafdigger's Cage", mana_cost: "{1}", types: [Artifact], abilities: [
+        Cant(what: Enter(what: [Type(Creature), Not(Token)], from: [Graveyard, Library])),
+        Cant(what: Use(Spells(what: [OneOf([In(Graveyard), In(Library)])]))),
+    ]),
+    (name: "Solemnity", mana_cost: "{2}{W}", types: [Enchantment], abilities: [
+        Cant(what: PutCounters([Player])),
+        Cant(what: PutCounters([OneOf([
+            Type(Artifact), Type(Creature), Type(Enchantment), Type(Land),
+        ])])),
+    ]),
+    (name: "Melira's Keepers", mana_cost: "{4}{G}", types: [Creature], subtypes: ["Human", "Warrior"],
+     power: 4, toughness: 4, abilities: [Cant(what: PutCounters([This]))]),
+    (name: "Zombify", mana_cost: "{3}{B}", types: [Sorcery], abilities: [
+        Spell(
+            targets: [(what: [Type(Creature), In(Graveyard), OwnedBy(You)])],
+            effects: [Move(what: Target(0), to: Battlefield)],
+        ),
+    ]),
+    (name: "Wall of Omens", mana_cost: "{1}{W}", types: [Creature], subtypes: ["Wall"],
+     power: 0, toughness: 4, abilities: [
+        Keyword(Defender),
+        Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [Draw(who: You)])),
+    ]),
+    // ---- Related ----
+    (name: "Void Maw", mana_cost: "{4}{B}{B}", types: [Creature], subtypes: ["Horror"],
+     power: 4, toughness: 5, abilities: [
+        Keyword(Trample),
+        Replace(
+            would: Move(what: [Other, Type(Creature)], from: Battlefield, to: Graveyard),
+            does: [
+                To(zone: Exile),
+                Also([Note(what: Now(Triggering), slot: "exiled"), Link("exiled")]),
+            ],
+        ),
+        Activated(
+            cost: [PutInGraveyard(what: [In(Exile), Among(Linked("exiled"))])],
+            body: (effects: [Lasting(what: This, does: [Boost(power: N(2), toughness: N(2))], until: EndOfTurn)]),
+        ),
+    ]),
+    // The words before "instead" replace a part of its own effect.
+    (name: "Galvanic Blast", mana_cost: "{R}", types: [Instant], abilities: [
+        Spell(targets: [(what: [AnyTarget])], effects: [If(
+            cond: Compare(Count(All([Type(Artifact), ControlledBy(You)])), Ge, N(3)),
+            then: [Damage(to: Target(0), amount: N(4))],
+            or_else: [Damage(to: Target(0), amount: N(2))],
+        )]),
+    ]),
+]

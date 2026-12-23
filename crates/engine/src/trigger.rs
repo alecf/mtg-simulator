@@ -596,7 +596,7 @@ impl Game {
         };
         self.triggered.iter().for_each(|p| slots(&p.slots));
         self.delayed.iter().for_each(|d| slots(&d.slots));
-        self.objects.iter().flat_map(|o| o.linked.values()).for_each(&mut slots);
+        self.objects.iter().flat_map(|o| o.linked.values()).for_each(|l| slots(&l.things));
         for o in self.objects.iter() {
             o.announced.iter().for_each(|a| slots(&a.slots));
         }

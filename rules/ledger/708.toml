@@ -157,12 +157,14 @@ tests = [
 
 ["708.11"]
 hash = "68950f5559b7"
-status = "todo"
-note = "M5: \"as this is turned face up\" abilities other than megamorph."
+status = "implemented"
 code = [
   "crates/engine/src/frame.rs::step_priority",
+  "crates/engine/src/replace.rs::own_shields",
 ]
 tests = [
+  "crates/cards/tests/rules/entering.rs::aquamorph_entity",
+  "crates/cards/tests/rules/entering.rs::hooded_hydra",
   "crates/cards/tests/rules/face_down.rs::megamorph",
 ]
 

@@ -1,7 +1,7 @@
 //! Events: the only way the game state changes. See docs/ARCHITECTURE.md §4.
 
 use crate::{
-    card::{Filter, Keyword, Slot},
+    card::{Chosen, Filter, Keyword, Slot},
     decision::{Kind, Reason},
     eval::Scope,
     frame::Frame,
@@ -186,6 +186,8 @@ pub enum Event {
         attached: Option<Entity>,
         joins: Option<Joins>,
         became: Option<ObjId>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        entry: Option<Box<Entry>>,
     },
     /// A copy of a card, where the card is. [CR 707.12]
     CopyCard {
@@ -225,6 +227,8 @@ pub enum Event {
         given: u64,
         slot: Slot,
         what: Vec<Entity>,
+        number: Option<i32>,
+        word: Option<Chosen>,
     },
     /// [CR 104.2b]
     WinGame {
@@ -365,6 +369,9 @@ pub struct EventsFrame {
     pub(crate) asked: Option<Asked>,
     /// What happens directly after them. [CR 615.5]
     pub(crate) after: Vec<Aftermath>,
+    /// What has to be done first, and the item that this is about. [CR 614.12a]
+    pub(crate) first: Vec<Aftermath>,
+    pub(crate) during: Option<usize>,
     /// The events once nothing changes them any more.
     events: Vec<Event>,
     /// Owners whose graveyard order is still to be settled. [CR 404.3]
@@ -381,6 +388,8 @@ impl EventsFrame {
             items: events.into_iter().map(item).collect(),
             asked: None,
             after: vec![],
+            first: vec![],
+            during: None,
             events: vec![],
             order: None,
             entering: None,
@@ -414,7 +423,12 @@ impl Game {
     pub(crate) fn step_events(&mut self, mut f: EventsFrame) {
         if f.order.is_none() {
             if !self.settle_items(&mut f) {
-                return self.frames.push(Frame::Events(f));
+                let first = std::mem::take(&mut f.first);
+                self.frames.push(Frame::Events(f));
+                if !first.is_empty() {
+                    self.frames.push(Frame::Aftermath(first));
+                }
+                return;
             }
             f.events = std::mem::take(&mut f.items).into_iter().map(|i| i.event).collect();
             let shared = |p: &PlayerId| to_graveyard(self, &f.events, *p).len() > 1;
@@ -459,6 +473,9 @@ impl Game {
             self.frames.push(Frame::Events(f));
             return;
         }
+        // What enters has to be there to have counters.
+        let count = |e: &Event| matches!(e, Event::PutCounters { .. });
+        f.events.sort_by_key(count);
         self.commit(f.events);
         self.begin_aftermath(f.after);
         let back = self.take_returning();
@@ -497,15 +514,16 @@ impl Game {
         if !self.settle_join(e) {
             return Settled::Asked;
         }
-        if let Event::CreateToken { token, by, attached, .. } = e {
+        if let Event::CreateToken { token, by, attached, entry, .. } = e {
+            let by = entry.as_ref().and_then(|x| x.under).unwrap_or(*by);
+            let token = entry.as_ref().map_or_else(|| token.clone(), |x| self.chars_arc(x.id));
             let host = *attached;
-            if host.is_some_and(|h| self.could_attach(token, None, h, *by)) {
+            if host.is_some_and(|h| self.could_attach(&token, None, h, by)) {
                 return Settled::Yes;
             } else if !token.is_aura() {
                 *attached = None; // [CR 301.5e, 303.4h]
                 return Settled::Yes;
             }
-            let (token, by) = (token.clone(), *by);
             let from = if host.is_some() { vec![] } else { self.hosts_of(&token, None, by) };
             if from.is_empty() {
                 return Settled::Impossible;
@@ -522,9 +540,10 @@ impl Game {
             return Settled::Yes;
         }
         let (obj, controller) = (m.obj, m.controller.expect("it will have one"));
+        let is = m.entry.as_ref().map_or_else(|| self.chars_arc(obj), |x| self.chars_arc(x.id));
         // Its controller chooses its protector. [CR 310.9a, 310.12a]
-        if m.protector.is_none() && self.chars(obj).is(CardType::Battle) {
-            let from = self.protectors(self.chars(obj), controller);
+        if m.protector.is_none() && is.is(CardType::Battle) {
+            let from = self.protectors(&is, controller);
             if let [one] = from[..] {
                 m.protector = Some(one);
             } else if let Some(v) = self.take_entities() {
@@ -537,16 +556,17 @@ impl Game {
             }
         }
         // Others enter unattached if they can't be attached to it. [CR 301.5b, 301.5e]
-        if !self.chars(obj).is_aura() {
-            m.attached = m.attached.filter(|host| self.can_attach(obj, *host, controller));
+        let can = |host| self.could_attach(&is, Some(obj), host, controller);
+        if !is.is_aura() {
+            m.attached = m.attached.filter(|host| can(*host));
             return Settled::Yes;
         }
-        if m.attached.is_some_and(|host| self.can_attach(obj, host, controller)) {
+        if m.attached.is_some_and(can) {
             return Settled::Yes;
         }
         let from = match m.attached {
             Some(_) => vec![],
-            None => self.hosts(obj, controller),
+            None => self.hosts_of(&is, Some(obj), controller),
         };
         if from.is_empty() {
             // It stays where it is, except on the stack. [CR 303.4g, 303.4i]
@@ -565,9 +585,6 @@ impl Game {
         }
     }
     /// What an Aura that `you` control could enchant. [CR 303.4d, 303.4f]
-    pub(crate) fn hosts(&self, aura: ObjId, you: PlayerId) -> Vec<Entity> {
-        self.hosts_of(self.chars(aura), Some(aura), you)
-    }
     fn hosts_of(&self, c: &Chars, aura: Option<ObjId>, you: PlayerId) -> Vec<Entity> {
         let all = self.find(&c.enchants(), &Scope::new(aura.unwrap_or(ObjId(0)), you));
         all.into_iter().filter(|e| self.could_attach(c, aura, *e, you)).collect()
@@ -615,6 +632,7 @@ impl Game {
                     attached: *attached,
                     joins: *joins,
                     became: None,
+                    entry: None,
                 };
                 (false, vec![one; *count as usize])
             }
@@ -645,6 +663,9 @@ impl Game {
                 }
                 (!results.is_empty(), results)
             }
+            // [CR 122.6, 122.6a, 614.1c]
+            Event::Move(Move { entry: Some(x), .. })
+            | Event::CreateToken { entry: Some(x), .. } => (true, self.entering_counters(x)),
             Event::Counter { obj } if matches!(self.obj(*obj).kind, ObjKind::Ability(_)) => {
                 (true, vec![Event::Cease { obj: *obj }])
             }
@@ -653,6 +674,94 @@ impl Game {
             }
             _ => (true, vec![]),
         }
+    }
+
+    /// Whether this event is that something enters the battlefield. [CR 603.6]
+    pub(crate) fn enters(&self, e: &Event) -> bool {
+        match e {
+            Event::Move(m) => {
+                m.to == Zone::Battlefield && self.present(m.obj).is_some_and(|o| o.zone != m.to)
+            }
+            Event::CreateToken { .. } => true,
+            _ => false,
+        }
+    }
+    /// Give what enters its id, and work out what it would be there. [CR 614.12]
+    pub(crate) fn expect(&mut self, e: &mut Event) {
+        let (became, entry) = match e {
+            Event::Move(m) => (&mut m.became, &mut m.entry),
+            Event::CreateToken { became, entry, .. } => (became, entry),
+            _ => return,
+        };
+        if entry.is_none() {
+            let id = became.unwrap_or_else(|| self.new_id());
+            *became = Some(id);
+            *entry = Some(Box::new(Entry {
+                id,
+                copy: None,
+                counters: Counters::new(),
+                with_copy: Counters::new(),
+                then: None,
+                under: None,
+            }));
+        }
+        let entry = entry.clone().expect("it has one now");
+        // Let it enter alone, in a game of its own.
+        let log = std::mem::take(&mut self.log);
+        let mut g = self.clone();
+        self.log = log;
+        g.apply(&mut e.clone());
+        for (kind, n) in entry.counters.iter().chain(&entry.with_copy) {
+            *g.objects.get_mut(entry.id).counters.entry(kind.clone()).or_default() += n;
+        }
+        g.apply_layers();
+        let chars = g.chars_arc(entry.id);
+        let o = g.objects.get(entry.id).expect("it has entered").clone();
+        self.objects.insert(Object { departed: Some(Departed { chars, became: None }), ..o });
+    }
+    /// The counters that something enters with. Those that say how much loyalty or defense it
+    /// has come from abilities it always has. [CR 122.6, 122.6a, 306.5b, 310.4b]
+    fn entering_counters(&self, x: &Entry) -> Vec<Event> {
+        let (o, mut all) = (self.obj(x.id), x.counters.clone());
+        let own = self.base_chars(o);
+        let mut add = |kind: &CounterKind, n: u32| *all.entry(kind.clone()).or_default() += n;
+        x.with_copy.iter().for_each(|(kind, n)| add(kind, *n));
+        let starting = [
+            (CardType::Planeswalker, &*LOYALTY, own.loyalty),
+            (CardType::Battle, &*DEFENSE, own.defense),
+        ];
+        for (t, kind, n) in starting {
+            if let (true, Some(n @ 1..)) = (own.is(t), n) {
+                add(kind, n as u32);
+            }
+        }
+        let by = o.controller.unwrap_or(o.owner);
+        let one = |(kind, count)| {
+            let on = Entity::Object(x.id);
+            Event::PutCounters { on, kind, count, by, effect: true, had: 0 }
+        };
+        all.into_iter().filter(|(_, n)| *n > 0).map(one).collect()
+    }
+    /// What it is a copy of from the start. [CR 707.5]
+    fn begin_as(&mut self, x: Option<Box<Entry>>) {
+        let Some(copy) = x.as_ref().and_then(|x| x.copy.clone()) else { return };
+        let id = x.expect("it has a copy").id;
+        let o = self.obj(id);
+        self.lasting.push(Lasting {
+            timestamp: copy.since,
+            scope: Scope::new(id, o.controller.unwrap_or(o.owner)),
+            on: vec![id],
+            does: vec![],
+            rules: vec![],
+            next: None,
+            becomes: Some(copy),
+            lasts: Lasts::Forever,
+            end: None,
+        });
+    }
+    /// What is linked to the abilities of something that has yet to enter.
+    fn links_of(&self, id: ObjId) -> std::collections::BTreeMap<u64, Links> {
+        self.objects.get(id).map(|o| o.linked.clone()).unwrap_or_default()
     }
 
     /// Carry out a batch. Nothing else modifies the state of the game proper.
@@ -939,11 +1048,13 @@ impl Game {
                 }
             }
             // [CR 111.2, 111.5]
-            Event::CreateToken { token, by, tapped, attached, joins, became } => {
-                if token.types.is_permanent() {
-                    let id = self.new_id();
+            Event::CreateToken { token, by, tapped, attached, joins, became, entry } => {
+                let copy = entry.as_ref().and_then(|x| x.copy.as_ref());
+                if copy.unwrap_or(token).types.is_permanent() {
+                    let id = became.unwrap_or_else(|| self.new_id());
                     self.objects.insert(Object {
-                        controller: Some(*by),
+                        controller: entry.as_ref().and_then(|x| x.under).or(Some(*by)),
+                        linked: self.links_of(id),
                         known_by: PlayerSet::ALL,
                         tapped: *tapped,
                         attached: *attached,
@@ -956,6 +1067,7 @@ impl Game {
                         )
                     });
                     self.battlefield.push(id);
+                    self.begin_as(entry.clone());
                     self.join_combat(id, joins);
                     *became = Some(id);
                 }
@@ -1004,10 +1116,12 @@ impl Game {
             Event::Used { obj, ability } => {
                 self.count_use(*obj, *ability);
             }
-            Event::Link { obj, given, slot, what } => {
+            Event::Link { obj, given, slot, what, number, word } => {
                 let o = self.objects.get_mut(*obj);
-                let linked = o.linked.entry(*given).or_default();
-                linked.entry(slot.clone()).or_default().extend(what.iter().copied());
+                let l = o.linked.entry(*given).or_default();
+                l.things.entry(slot.clone()).or_default().extend(what.iter().copied());
+                l.numbers.extend(number.map(|n| (slot.clone(), n)));
+                l.words.extend(word.clone().map(|w| (slot.clone(), w)));
             }
             // [CR 104.1, 104.2b]
             Event::WinGame { player } => {
@@ -1179,20 +1293,6 @@ impl Game {
             }
         }
         let chars = self.chars_arc(id);
-        // The new object has no counters but these. [CR 122.2, 306.5b, 310.4b]
-        let starting = (to == Zone::Battlefield).then_some(&chars).map(|c| {
-            let own = match (&face_down, &kind) {
-                (Some(f), _) => &f.chars,
-                (_, ObjKind::Card(c)) => &self.card(*c).printed,
-                _ => c,
-            };
-            let of = |t, kind: &CounterKind, n: Option<i32>| {
-                n.filter(|n| own.is(t) && *n > 0).map(|n| (kind.clone(), n as u32))
-            };
-            let loyalty = of(CardType::Planeswalker, &LOYALTY, own.loyalty);
-            loyalty.into_iter().chain(of(CardType::Battle, &DEFENSE, own.defense)).collect()
-        });
-        let counters = starting.unwrap_or_default();
         let new = m.became.unwrap_or_else(|| self.new_id());
         self.next_obj = self.next_obj.max(new.0);
         self.zone_mut(from, owner).retain(|x| *x != id);
@@ -1229,14 +1329,16 @@ impl Game {
             },
             tapped: tapped && to == Zone::Battlefield,
             attached: attached.filter(|_| to == Zone::Battlefield),
+            linked: m.entry.as_ref().map(|x| self.links_of(x.id)).unwrap_or_default(),
             protector: protector.filter(|_| to == Zone::Battlefield),
-            counters,
+            // It has no counters. [CR 122.2]
             ..Object::new(new, kind, to, owner, self.clock)
         });
         if let Some(e) = m.being.as_ref().filter(|_| to == Zone::Battlefield) {
             let timestamp = self.clock;
             self.lasting.push(Lasting { on: vec![new], timestamp, ..(**e).clone() });
         }
+        self.begin_as(m.entry.clone().filter(|_| to == Zone::Battlefield));
         let list = self.zone_mut(to, owner);
         if bottom {
             list.insert(0, new);
@@ -1289,7 +1391,7 @@ impl Game {
         }
     }
 
-    fn show(&mut self, cards: &[ObjId], to: PlayerSet) {
+    pub(crate) fn show(&mut self, cards: &[ObjId], to: PlayerSet) {
         for id in cards {
             let o = self.objects.get_mut(*id);
             o.known_by = o.known_by.or(to);
@@ -1426,8 +1528,31 @@ pub struct Move {
     pub by: Option<PlayerId>,
     /// It is revealed, so that everybody knows which card it is even in a hidden zone.
     pub shown: bool,
-    /// The new object. Filled in when the event is committed.
+    /// The new object. Filled in when the event is committed, or before if there is an
+    /// `entry`.
     pub became: Option<ObjId>,
+    /// What effects have made of how it enters the battlefield, if there can be any.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub entry: Option<Box<Entry>>,
+}
+
+/// How something enters the battlefield, apart from what is said about every such move. What
+/// it would be there is an object of its own before it is one: it has "departed", so
+/// that nothing counts it, and has the id that the permanent will have.
+/// [CR 614.12]
+#[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+pub struct Entry {
+    pub id: ObjId,
+    /// Its copiable values, if effects have changed them. `since` is the timestamp of that.
+    pub copy: Option<Arc<Chars>>,
+    /// It enters with these, and with these because of what comes after "except" in the last
+    /// copy effect. [CR 707.9e]
+    pub counters: Counters,
+    pub with_copy: Counters,
+    /// What the last copy effect does afterwards. [CR 707.9g]
+    pub(crate) then: Option<Aftermath>,
+    /// Who controls a token instead of who creates it.
+    pub under: Option<PlayerId>,
 }
 
 impl Move {
@@ -1448,6 +1573,7 @@ impl Move {
             by: None,
             shown: false,
             became: None,
+            entry: None,
         }
     }
     pub(crate) fn controlled(self, by: PlayerId) -> Self {
@@ -1476,7 +1602,9 @@ fn sort_moves(events: &mut [Event], chosen: &[ObjId]) {
 fn arrival(g: &Game, e: &Event) -> Option<(Option<ObjId>, PlayerId)> {
     match e {
         Event::Move(m) if m.to == Zone::Battlefield => Some((Some(m.obj), m.controller?)),
-        Event::CreateToken { by, .. } => Some((None, *by)),
+        Event::CreateToken { by, entry, .. } => {
+            Some((None, entry.as_ref().and_then(|x| x.under).unwrap_or(*by)))
+        }
         Event::Attach { obj, .. } => Some((Some(*obj), g.present(*obj)?.controller?)),
         _ => None,
     }
@@ -1489,7 +1617,7 @@ fn arriving_with_effects(g: &Game, events: &[Event], p: PlayerId) -> Vec<ObjId> 
         let (obj, by) = arrival(g, e)?;
         let c = match e {
             Event::Move(m) if m.face_down.is_some() => return None,
-            Event::Move(m) => g.own_chars(g.obj(m.obj)),
+            Event::Move(m) => g.own_chars(g.obj(m.entry.as_ref().map_or(m.obj, |x| x.id))),
             _ => g.chars(obj?),
         };
         obj.filter(|_| by == p && c.has_statics())

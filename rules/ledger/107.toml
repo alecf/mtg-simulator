@@ -163,6 +163,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/auras.rs::mana_equal_to_a_mana_cost",
+  "crates/cards/tests/rules/entering.rs::x_is_nothing_from_the_graveyard",
   "crates/cards/tests/rules/spells.rs::choosing_x",
 ]
 
@@ -214,10 +215,12 @@ tests = [
 hash = "48306ab409f1"
 status = "implemented"
 code = [
+  "crates/engine/src/replace.rs::own_shields",
   "crates/engine/src/trigger.rs::notice_triggers",
 ]
 tests = [
   "crates/cards/tests/rules/details.rs::x_of_a_permanent_that_entered",
+  "crates/cards/tests/rules/entering.rs::enters_with_counters",
   "crates/cards/tests/rules/tokens.rs::a_copy_of_a_permanent_spell",
   "crates/cards/tests/rules/tokens.rs::an_entering_permanent_with_x",
 ]

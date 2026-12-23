@@ -286,21 +286,16 @@ impl Play {
     /// land or creature types.
     #[track_caller]
     pub fn words(&mut self, from: &str, to: &str) -> &mut Self {
-        let word = |s: &str| match s.parse() {
-            Ok(t) => Word::Subtype(t),
-            Err(_) => Word::Color(match s {
-                "white" => Color::White,
-                "blue" => Color::Blue,
-                "black" => Color::Black,
-                "red" => Color::Red,
-                "green" => Color::Green,
-                s => panic!("not a word: {s}"),
-            }),
-        };
         assert_eq!(self.decision().reason, Reason::OldWord);
         self.choose(Choice::Word(word(from)));
         assert_eq!(self.decision().reason, Reason::NewWord);
         self.choose(Choice::Word(word(to)))
+    }
+    /// Choose a color, or a land or creature type.
+    #[track_caller]
+    pub fn word(&mut self, p: PlayerId, chosen: &str) -> &mut Self {
+        self.expects(p, Reason::ChooseWord);
+        self.choose(Choice::Word(word(chosen)))
     }
 
     pub fn yes_no(&mut self, p: PlayerId, reason: Reason, yes: bool) -> &mut Self {
@@ -418,7 +413,7 @@ impl Play {
             loop {
                 let Some(d) = g.decision() else { return true };
                 let (Kind::Choose { options, reverses }, false) =
-                    (&d.kind, d.reason == Reason::Priority)
+                    (&d.kind, matches!(d.reason, Reason::Priority | Reason::ChooseWord))
                 else {
                     return g.stack().len() >= depth;
                 };
@@ -823,5 +818,19 @@ impl Play {
         let step =
             |e: &Event| if let Event::StepBegins { step, .. } = e { Some(*step) } else { None };
         self.batches().flatten().filter_map(step).collect()
+    }
+}
+
+fn word(s: &str) -> Word {
+    match s.parse() {
+        Ok(t) => Word::Subtype(t),
+        Err(_) => Word::Color(match s {
+            "white" => Color::White,
+            "blue" => Color::Blue,
+            "black" => Color::Black,
+            "red" => Color::Red,
+            "green" => Color::Green,
+            s => panic!("not a word: {s}"),
+        }),
     }
 }

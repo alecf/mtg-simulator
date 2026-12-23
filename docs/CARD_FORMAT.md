@@ -208,6 +208,47 @@ of several objects.
 ])
 ```
 
+### Entering the battlefield
+
+`Enter()` is about this permanent itself, and `Enter(what: [..])` about others; `TurnFaceUp()`
+is "as this is turned face up". What they match is the permanent as it would be. A triggered
+"when this enters" isn't one of these: that is `Moves(what: [This], to: Battlefield)`.
+
+| Oracle text | `does` |
+|---|---|
+| "enters tapped" | `[Tapped]` |
+| "enters with two charge counters on it" | `[Counters(kind: "charge", count: N(2))]` |
+| "enters as a copy of" | `[CopyOf(of: .., except: [..])]` |
+| "enter under your control instead" | `[Under(You)]` |
+| "enters as a 2/2 with flying" | `[Being([Base(..), Gain([..])])]` |
+| "as this enters, ..." | `[First([..effects..])]` |
+
+`First` carries out effects before it enters. Among them, `Change([..])` does any of the above
+depending on what was chosen or paid. For "choose a color as this enters", use `ChooseWord` and
+then `Link`; the other abilities say `Chosen("color")`, `ChosenColor`, or `ChosenType`. Anchor
+words and other words without a meaning are `ChooseWord(from: Named([..]))` and the condition
+`Chose("slot", "word")`.
+
+```ron
+(name: "Watery Grave", types: [Land], subtypes: ["Island", "Swamp"], abilities: [
+    Replace(would: Enter(), does: [First([
+        MayPay(cost: [Life(N(2))], or_else: [Change([Tapped])]),
+    ])]),
+])
+```
+
+```ron
+(name: "Clone", mana_cost: "{3}{U}", types: [Creature], subtypes: ["Shapeshifter"],
+ power: 0, toughness: 0, abilities: [
+    Replace(would: Enter(), does: [First([
+        Choose(from: [Type(Creature)], min: N(0), slot: "it"),
+        Change([CopyOf(of: Slot("it"))]),
+    ])]),
+])
+```
+
+"Lands can't enter the battlefield" is `Cant(what: Enter(what: [Type(Land)]))`.
+
 What replaces part of the same spell's effect ("deals 4 damage instead if ...", 614.15) isn't a
 `Replace`: write it as an `If` or as a value in that spell.
 

@@ -4,8 +4,8 @@
 use crate::{
     announce::{What, uses_x, ways},
     card::{
-        Ability, After, Body, Change, Cost, Effect, Effects, Extra, InCombat, Keyword, Modify, Ref,
-        Slot, Under, Until, Value,
+        Ability, After, Body, Change, Chosen, Cost, Effect, Effects, Extra, InCombat, Keyword,
+        Modify, Ref, Slot, Under, Until, Value, Words,
     },
     decision::{Choice, Kind, Reason},
     eval::Scope,
@@ -623,6 +623,7 @@ impl Game {
                         Some(what) => self
                             .controlled_by(p)
                             .filter(|o| self.has_qualities(Entity::Object(*o), what, s))
+                            .filter(|o| !self.is_moving(*o))
                             .collect(),
                         None => self.player(p).hand.clone(),
                     };
@@ -1213,6 +1214,43 @@ impl Game {
                 f.scope.numbers.insert(slot.clone(), n);
                 self.frames.push(Frame::Run(f));
             }
+            Effect::RememberCopy { of, slot } => {
+                if let Some(of) = self.refs(of, s).into_iter().find_map(Entity::object) {
+                    let copy = Chosen::Copy(Arc::new(self.copy_of(of, &[], s, (None, None))));
+                    f.scope.words.insert(slot.clone(), copy);
+                }
+                self.frames.push(Frame::Run(f));
+            }
+            Effect::Change(does) => {
+                self.change_event(does, s);
+                self.frames.push(Frame::Run(f));
+            }
+            // [CR 607.2d, 607.2f]
+            Effect::ChooseWord { who, from, slot } => {
+                let words = match from {
+                    Words::Any(kind) => Word::all(*kind),
+                    Words::These(v) => v.clone(),
+                    Words::Named(_) => vec![],
+                };
+                let mut all: Vec<_> =
+                    words.into_iter().map(|w| (Choice::Word(w), Chosen::Word(w))).collect();
+                if let Words::Named(v) = from {
+                    let named = v.iter().enumerate();
+                    all.extend(named.map(|(i, w)| (Choice::Mode(i), Chosen::Named(w.clone()))));
+                }
+                let Some(p) = self.ref_players(who, s).first().copied() else {
+                    return self.frames.push(Frame::Run(f));
+                };
+                let Some(i) = self.take_choice() else {
+                    let options = all.iter().map(|(c, _)| *c).collect();
+                    let source = s.source;
+                    self.frames.push(again(f, Doing::Nothing));
+                    let kind = Kind::Choose { options, reverses: None };
+                    return self.ask_about(p, Reason::ChooseWord, kind, Some(source));
+                };
+                f.scope.words.insert(slot.clone(), all.swap_remove(i).1);
+                self.frames.push(Frame::Run(f));
+            }
             // [CR 107.1b, 107.1c]
             Effect::ChooseNumber { who, min, max, slot } => {
                 let max = self.count(max, s) as u32;
@@ -1327,6 +1365,8 @@ impl Game {
                 }
                 self.go_on(f, done);
             }
+            // "Instead" about a part of its own effect as well: before any event is proposed.
+            // [CR 614.15, 616.1a]
             Effect::If { cond, then, or_else } => {
                 let branch = if self.holds(cond, s) { then } else { or_else };
                 f.blocks.push((branch.clone(), 0));
@@ -1402,7 +1442,8 @@ impl Game {
             }
             // [CR 608.2d]
             Effect::Choose { who, from, min, max, ordered, slot } => {
-                let from = self.find(from, s);
+                let mut from = self.find(from, s);
+                from.retain(|e| e.object().is_none_or(|o| !self.is_moving(o)));
                 let max = self.count(max, s).min(from.len());
                 let min = self.count(min, s).min(max);
                 let p = self.ref_players(who, s).first().copied().filter(|_| max > 0);
@@ -1454,10 +1495,12 @@ impl Game {
                 };
                 self.go_on(f, vec![Event::CreateDelayed(Box::new(d))]);
             }
-            // [CR 607.1]
+            // [CR 607.1, 607.1c, 607.2b, 614.14]
             Effect::Link(slot) => {
                 let what = s.slots.get(slot).cloned().unwrap_or_default();
-                let e = Event::Link { obj: s.source, given: s.given, slot: slot.clone(), what };
+                let (number, word) = (s.numbers.get(slot).copied(), s.words.get(slot).cloned());
+                let (obj, given, slot) = (s.source, s.given, slot.clone());
+                let e = Event::Link { obj, given, slot, what, number, word };
                 self.go_on(f, vec![e]);
             }
             // [CR 104.2b, 104.3e]
@@ -1673,7 +1716,7 @@ impl Game {
 
     /// Put the top cards into the graveyard, as many as there are. [CR 701.17a, 701.17b]
     pub(crate) fn mill(&self, p: PlayerId, count: usize) -> Vec<Event> {
-        let top = self.player(p).library.iter().rev().take(count);
+        let top = self.player(p).library.iter().rev().filter(|o| !self.is_moving(**o)).take(count);
         top.map(|o| simple_move(*o, Zone::Graveyard, MoveCause::Mill)).collect()
     }
 

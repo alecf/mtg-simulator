@@ -5,12 +5,15 @@ hash = "19dd4284c377"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
+  "crates/engine/src/eval.rs::links",
   "crates/engine/src/event.rs",
   "crates/engine/src/resolve.rs::carry_out",
   "crates/engine/src/state.rs::new",
+  "crates/engine/src/state.rs::triggered",
   "crates/engine/src/view.rs",
 ]
 tests = [
+  "crates/cards/tests/rules/entering.rs::an_ability_linked_to_itself",
   "crates/cards/tests/rules/triggers.rs::exiled_until_it_leaves",
 ]
 
@@ -32,8 +35,13 @@ note = "M7: double-faced objects."
 
 ["607.1c"]
 hash = "6bf8ef970eec"
-status = "todo"
-note = "M5: an ability linked to itself."
+status = "implemented"
+code = [
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/entering.rs::an_ability_linked_to_itself",
+]
 
 ["607.1d"]
 hash = "472ac6f86854"
@@ -59,8 +67,14 @@ tests = [
 
 ["607.2b"]
 hash = "179e65ef03dc"
-status = "todo"
-note = "M5: exiled by a replacement effect."
+status = "implemented"
+code = [
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/entering.rs::sutured_ghoul",
+  "crates/cards/tests/rules/entering.rs::void_maw",
+]
 
 ["607.2c"]
 hash = "910605830387"
@@ -69,8 +83,23 @@ note = "M6: \"created with this object\"."
 
 ["607.2d"]
 hash = "017aaed3dd23"
-status = "todo"
-note = "M5: \"choose a color as this enters\"."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/card.rs::holds",
+  "crates/engine/src/card.rs::itself",
+  "crates/engine/src/decision.rs",
+  "crates/engine/src/eval.rs::chosen",
+  "crates/engine/src/resolve.rs::carry_out",
+  "crates/engine/src/state.rs::triggered",
+]
+tests = [
+  "crates/cards/tests/rules/entering.rs::cloned_automaton",
+  "crates/cards/tests/rules/entering.rs::hall_of_triumph",
+  "crates/cards/tests/rules/entering.rs::metamorphic_alteration",
+  "crates/cards/tests/rules/entering.rs::shifting_sky",
+  "crates/cards/tests/rules/entering.rs::the_chosen_player",
+]
 
 ["607.2e"]
 hash = "a9bf628347a4"
@@ -79,18 +108,34 @@ note = "M6: noted information."
 
 ["607.2f"]
 hash = "9abdd1e27d93"
-status = "todo"
-note = "M6: words without rules meaning."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/entering.rs::war_and_peace",
+]
 
 ["607.2g"]
 hash = "61888ba6dcc7"
-status = "todo"
-note = "M5: a cost paid as it enters."
+status = "implemented"
+code = [
+  "crates/engine/src/replace.rs::apply_to",
+]
+tests = [
+  "crates/cards/tests/rules/entering.rs::phyrexian_processor",
+]
 
 ["607.2h"]
 hash = "47d82c46df3c"
-status = "todo"
-note = "M5: static and triggered abilities in one paragraph."
+status = "implemented"
+code = [
+  "crates/engine/src/replace.rs::enter_as",
+]
+tests = [
+  "crates/cards/tests/rules/entering.rs::wall_of_stolen_identity",
+]
 
 ["607.2i"]
 hash = "c3584e572467"
@@ -117,8 +162,14 @@ note = "M6: champion."
 
 ["607.2m"]
 hash = "1b8c4f82f78d"
-status = "todo"
-note = "M5: anchor words."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/card.rs::holds",
+]
+tests = [
+  "crates/cards/tests/rules/entering.rs::palace_siege",
+]
 
 ["607.2n"]
 hash = "1af1ce09e251"
@@ -168,6 +219,7 @@ hash = "f5488483cf65"
 status = "implemented"
 code = [
   "crates/engine/src/eval.rs",
+  "crates/engine/src/eval.rs::links",
   "crates/engine/src/event.rs",
   "crates/engine/src/view.rs",
 ]
@@ -181,8 +233,16 @@ examples = [
 
 ["607.5a"]
 hash = "075be2d4fa30"
-status = "todo"
-note = "M5: choices made as something enters."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/card.rs::itself",
+  "crates/engine/src/eval.rs::chosen",
+  "crates/engine/src/layers.rs::settle",
+]
+tests = [
+  "crates/cards/tests/rules/entering.rs::nothing_was_chosen",
+]
 examples = [
   { hash = "e5b94b001db4", tests = [] },
   { hash = "fa6dd1f4fcea", tests = [] },

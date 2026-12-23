@@ -8,7 +8,7 @@ use crate::{
     },
     decision::Choice,
     eval::{Paying, Scope},
-    event::Event,
+    event::{Event, Move},
     layers::{IT, Lasting},
     state::{Cause, Game, PlayerSet, Zone},
     types::{CardType, ObjId, PlayerId},
@@ -320,6 +320,9 @@ impl Game {
     pub(crate) fn cant_lose(&self, p: PlayerId) -> bool {
         self.stops(p, |c| if let Cant::LoseGame(who) = c { Some(who) } else { None })
     }
+    pub(crate) fn cant_play_lands(&self, p: PlayerId) -> bool {
+        self.stops(p, |c| if let Cant::PlayLands(who) = c { Some(who) } else { None })
+    }
     fn cant_win(&self, p: PlayerId) -> bool {
         self.stops(p, |c| if let Cant::WinGame(who) = c { Some(who) } else { None })
     }
@@ -349,6 +352,28 @@ impl Game {
             // Conceding doesn't come here: it works no matter what. [CR 101.1, 104.3a]
             Event::LoseGame { player, .. } => self.cant_lose(*player),
             Event::WinGame { player } => self.cant_win(*player),
+            // [CR 113.6i, 614.17d]
+            Event::PutCounters { on, .. } => {
+                let is = |(s, c): (Scope, &Cant)| matches!(c, Cant::PutCounters(what) if self.has_qualities(*on, what, &s));
+                let entering = on.object().filter(|o| self.present(*o).is_none());
+                let own = entering.into_iter().flat_map(|o| self.abilities_of(o));
+                let mut own = own.filter_map(|(o, _, a)| self.cant(a, || self.own_scope(o)));
+                own.any(is) || self.cants().into_iter().any(is)
+            }
+            // [CR 110.4, 111.5, 614.17d]
+            Event::Move(Move { entry: Some(x), .. })
+            | Event::CreateToken { entry: Some(x), .. } => {
+                let zone = match e {
+                    Event::Move(m) => Some(self.obj(m.obj).zone),
+                    _ => None,
+                };
+                let is = |(s, c): (Scope, &Cant)| {
+                    matches!(c, Cant::Enter { what, from }
+                        if (from.is_empty() || zone.is_some_and(|z| from.contains(&z)))
+                            && self.has_qualities(x.id.into(), what, &s))
+                };
+                self.cants().into_iter().any(is)
+            }
             Event::Counter { obj } => {
                 let is = |(s, c): (Scope, &Cant)| {
                     matches!(c, Cant::BeCountered(what)

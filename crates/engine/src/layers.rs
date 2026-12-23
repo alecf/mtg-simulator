@@ -7,8 +7,8 @@
 
 use crate::{
     card::{
-        Ability, Affected, Cant, Condition, Cost, Except, Filter, HandSize, Keyword, Modify, Ref,
-        Slot, Static, Until, Value,
+        Ability, Affected, Cant, Chosen, Condition, Cost, Except, Filter, HandSize, Keyword,
+        Modify, Ref, Slot, Static, Until, Value,
     },
     eval::Scope,
     event::Event,
@@ -75,9 +75,10 @@ impl Modify {
             | Modify::LoseCardTypes(_)
             | Modify::Subtypes { .. }
             | Modify::EverySubtype(_)
+            | Modify::ChosenType { .. }
             | Modify::LoseSubtypes(_)
             | Modify::Supertypes { .. } => Layer::Type,
-            Modify::Colors { .. } => Layer::Color,
+            Modify::Colors { .. } | Modify::ChosenColor { .. } => Layer::Color,
             Modify::Gain(_)
             | Modify::LoseAbilities
             | Modify::LoseThis
@@ -259,12 +260,36 @@ impl Game {
         for id in copies {
             self.objects.get_mut(id).copiable = None;
         }
-        for e in self.lasting.iter().filter(|e| e.becomes.is_some()) {
-            for id in &e.on {
-                if self.objects.get(*id).is_some_and(|o| o.departed.is_none()) {
-                    let copy =
-                        Chars { since: e.timestamp, ..(**e.becomes.as_ref().unwrap()).clone() };
-                    self.objects.get_mut(*id).copiable = Some(Arc::new(copy));
+        let copy = |g: &mut Game, id: ObjId, since: u64, c: &Chars| {
+            let o = g.objects.get(id).filter(|o| o.departed.is_none());
+            if o.is_some_and(|o| o.copiable.as_ref().is_none_or(|c| c.since <= since)) {
+                g.objects.get_mut(id).copiable = Some(Arc::new(Chars { since, ..c.clone() }));
+            }
+        };
+        let lasting: Vec<_> = self
+            .lasting
+            .iter()
+            .filter_map(|e| Some((e.on.clone(), e.timestamp, e.becomes.clone()?)))
+            .collect();
+        for (on, since, c) in lasting {
+            on.into_iter().for_each(|id| copy(self, id, since, &c));
+        }
+        // Those from static abilities, which what is a copy may no longer have or have now.
+        // [CR 613.7a, 613.8a, 707.2c]
+        let mut from: Vec<_> = self.battlefield.clone();
+        from.retain(|id| {
+            let mut words = self.obj(*id).linked.values().flat_map(|l| l.words.values());
+            words.any(|w| matches!(w, Chosen::Copy(_)))
+        });
+        from.sort_by_key(|id| self.obj(*id).timestamp);
+        for id in from {
+            let (c, at) = (self.base_chars(self.obj(id)).clone(), self.obj(id).timestamp);
+            for (i, a) in c.abilities.iter().enumerate() {
+                let Ability::IsCopy { what, slot } = a else { continue };
+                let scope = self.own_scope(id).given(c.ability_id(i)).of_static();
+                let Some(Chosen::Copy(of)) = self.chosen(slot, &scope).cloned() else { continue };
+                for id in self.ref_objects(what, &scope) {
+                    copy(self, id, at, &of);
                 }
             }
         }
@@ -305,6 +330,8 @@ impl Game {
                         c.colors = self.face_up_chars(self.obj(id)).colors;
                     }
                 }
+                // What enters takes care of these. [CR 707.9e, 707.9f]
+                Except::Counters { .. } | Except::IfIs { .. } => {}
             }
         }
         c.ids = None; // From now on they are its own.
@@ -513,7 +540,7 @@ impl Game {
             let mut types = self.chars(*o).types;
             let (mut to, mut v) = (None, vec![]);
             for m in e.parts(layer) {
-                match m {
+                match &self.settle(m, &scope, *o) {
                     Modify::Control(r) => to = self.new_controller(r, &scope, *o),
                     // [CR 205.3d]
                     Modify::Subtypes { types: new, keep } => {
@@ -523,7 +550,7 @@ impl Game {
                     Modify::EverySubtype(kind) if !kind.fits(types) => {}
                     m => {
                         types = types_after(types, m);
-                        v.push(self.settle(m, &scope, *o));
+                        v.push(m.clone());
                     }
                 }
             }
@@ -711,6 +738,19 @@ impl Game {
                 };
                 Modify::Boost { power: n(power), toughness: n(toughness) }
             }
+            // [CR 607.5a]
+            Modify::ChosenType { slot, keep } => match self.chosen(slot, s) {
+                Some(Chosen::Word(Word::Subtype(t))) => {
+                    Modify::Subtypes { types: vec![*t], keep: *keep }
+                }
+                _ => Modify::Subtypes { types: vec![], keep: true },
+            },
+            Modify::ChosenColor { slot, keep } => match self.chosen(slot, s) {
+                Some(Chosen::Word(Word::Color(c))) => {
+                    Modify::Colors { colors: vec![*c], keep: *keep }
+                }
+                _ => Modify::Colors { colors: vec![], keep: true },
+            },
             Modify::LoseThis => s.this.map_or(Modify::LoseThis, Modify::LoseAbility),
             m => m.clone(),
         }
@@ -818,6 +858,7 @@ fn takes_abilities(m: &Modify) -> bool {
         Modify::Subtypes { types, keep } => {
             !keep && types.iter().any(|t| t.basic_land_color().is_some())
         }
+        Modify::ChosenType { keep, .. } => !keep,
         _ => false,
     }
 }
@@ -825,7 +866,7 @@ fn sets_types(m: &Modify) -> bool {
     matches!(m, Modify::CardTypes { .. } | Modify::LoseCardTypes(_))
 }
 fn gives_subtypes(m: &Modify) -> bool {
-    matches!(m, Modify::Subtypes { .. } | Modify::EverySubtype(_))
+    matches!(m, Modify::Subtypes { .. } | Modify::ChosenType { .. } | Modify::EverySubtype(_))
 }
 /// [CR 205.1a, 205.1b]
 fn types_after(now: CardTypes, m: &Modify) -> CardTypes {
@@ -911,6 +952,7 @@ impl Chars {
         match m {
             Modify::Control(_) => unreachable!("isn't a characteristic"),
             Modify::FullText { .. } => unreachable!("needs another object"),
+            Modify::ChosenType { .. } | Modify::ChosenColor { .. } => unreachable!("worked out"),
             Modify::Name(name) => self.name = name.clone(), // [CR 612.8]
             Modify::Reword { from, to } => self.reword(*from, *to),
             Modify::Text(text) => self.set_text(text),

@@ -777,6 +777,64 @@ const REPLACING: &[(usize, &str)] = &[
     (2, "Memnite"),
 ];
 
+/// How things enter. The mana is nearly free so that they do.
+const ENTERING: &[(usize, &str)] = &[
+    (14, "City of Brass"),
+    (4, "Watery Grave"),
+    (3, "Uncharted Haven"),
+    (2, "Dryad Arbor"),
+    (2, "Gilded Lotus"),
+    (2, "Scarwood Treefolk"),
+    (1, "Orb of Dreams"),
+    (1, "Kismet"),
+    (1, "Ivy Elemental"),
+    (1, "Necrogen Censer"),
+    (1, "Hooded Hydra"),
+    (3, "Clone"),
+    (2, "Sculpting Steel"),
+    (1, "Altered Ego"),
+    (2, "Wall of Stolen Identity"),
+    (1, "Essence of the Wild"),
+    (2, "Metamorphic Alteration"),
+    (1, "Quirion Elves"),
+    (1, "Hall of Triumph"),
+    (1, "Adaptive Automaton"),
+    (1, "Phyrexian Processor"),
+    (1, "Sutured Ghoul"),
+    (1, "Palace Siege"),
+    (1, "Primal Clay"),
+    (1, "Aquamorph Entity"),
+    (1, "Gather Specimens"),
+    (1, "Doubling Season"),
+    (1, "Chandra Nalaar"),
+    (2, "Zombify"),
+    (2, "Wall of Omens"),
+    (1, "Void Maw"),
+];
+const ENTERING_NOT: &[(usize, &str)] = &[
+    (14, "City of Brass"),
+    (4, "Watery Grave"),
+    (2, "Dryad Arbor"),
+    (2, "Containment Priest"),
+    (2, "Grafdigger's Cage"),
+    (2, "Solemnity"),
+    (1, "Melira's Keepers"),
+    (1, "Shifting Sky"),
+    (1, "Engineered Plague"),
+    (1, "Cursed Rack"),
+    (2, "Galvanic Blast"),
+    (2, "Gather Specimens"),
+    (3, "Clone"),
+    (2, "Zombify"),
+    (2, "Raise the Alarm"),
+    (2, "Ivy Elemental"),
+    (2, "Necrogen Censer"),
+    (1, "Chandra Nalaar"),
+    (2, "Replenish"),
+    (1, "Shifting Sky"),
+    (2, "Primal Clay"),
+];
+
 fn games(n: u64) -> u64 {
     if std::env::var("MTG_QUICK").is_ok() { n / 10 } else { n }
 }
@@ -847,6 +905,8 @@ fn every_card_with_an_ability_is_played() {
         COPIES,
         PREVENTING,
         REPLACING,
+        ENTERING,
+        ENTERING_NOT,
         FOR_A_TIME,
         TEXT,
         FACE_DOWN,
@@ -864,6 +924,12 @@ fn every_card_with_an_ability_is_played() {
 #[test]
 fn games_with_rules_for_a_time_keep_every_promise() {
     check_many(&matchup(FOR_A_TIME, FOR_A_TIME), 28, games(60), 15, None).unwrap();
+}
+
+#[test]
+fn games_with_things_that_enter_specially_keep_every_promise() {
+    check_many(&matchup(ENTERING, ENTERING), 32, games(100), 15, None).unwrap();
+    check_many(&matchup(ENTERING, ENTERING_NOT), 33, games(60), 15, None).unwrap();
 }
 
 #[test]

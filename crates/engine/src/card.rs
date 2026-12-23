@@ -53,6 +53,12 @@ pub struct CardDef {
 pub enum Ability {
     /// What an instant or sorcery does when it resolves. [CR 113.3a]
     Spell(Arc<Body>),
+    /// "[what] is a copy of the chosen creature", as that was when it was chosen: `slot` is
+    /// linked to this by `Effect::RememberCopy` and `Link`. [CR 707.2c, 613.2a]
+    IsCopy {
+        what: Ref,
+        slot: Slot,
+    },
     /// A continuous effect on objects. [CR 604.2, 611.3]
     Static(Arc<Static>),
     /// A characteristic-defining ability: "[This]'s power is equal to". It works in every
@@ -328,6 +334,24 @@ pub enum Would {
     Untap {
         what: Vec<Filter>,
     },
+    /// [what] would enter the battlefield, as it would be there. An ability about how its own
+    /// source enters has `This`; one about others never applies to its source.
+    /// [CR 614.1c, 614.1d, 614.12]
+    Enter {
+        #[serde(default = "itself")]
+        what: Vec<Filter>,
+        /// From one of these zones, if there are any.
+        #[serde(default)]
+        from: Vec<Zone>,
+        /// Whether it was cast.
+        #[serde(default)]
+        cast: Option<bool>,
+    },
+    /// "As [this] is turned face up". [CR 614.1e]
+    TurnFaceUp {
+        #[serde(default = "itself")]
+        what: Vec<Filter>,
+    },
 }
 
 /// What happens to an event that would happen.
@@ -360,6 +384,45 @@ pub enum Instead {
     /// Remove all damage from it, tap it, and remove it from combat instead of destroying it.
     /// [CR 614.8, 701.19]
     Regenerate,
+    /// It enters tapped.
+    Tapped,
+    /// It enters, or is turned face up, with these counters. [CR 122.6]
+    Counters {
+        kind: CounterKind,
+        #[serde(default = "value_one")]
+        count: Value,
+    },
+    /// It enters under the control of this player.
+    Under(Ref),
+    /// It enters as a copy of this. If there is nothing to copy, nothing changes.
+    /// [CR 707.5]
+    CopyOf {
+        of: Ref,
+        #[serde(default)]
+        except: Vec<Except>,
+        /// "When you do", or what else happens after it has entered, unless it became a copy
+        /// of something else after that. [CR 603.11, 707.9g]
+        #[serde(default)]
+        then: Effects,
+    },
+    /// It is this as well: a part of its copiable values. [CR 208.2b, 707.2]
+    Being(Vec<Modify>),
+    /// Do this before it happens: "as [this] enters, ...". `Effect::Change` in it is about the
+    /// event, and `Effect::Link` remembers something for the abilities of what enters.
+    /// [CR 614.12a]
+    First(Effects),
+}
+impl Instead {
+    /// Whether it does this somewhere.
+    pub(crate) fn includes(&self, what: &dyn Fn(&Instead) -> bool) -> bool {
+        fn within(e: &Effect, what: &dyn Fn(&Instead) -> bool) -> bool {
+            match e {
+                Effect::Change(v) => v.iter().any(|i| i.includes(what)),
+                e => e.nested().any(|e| within(e, what)),
+            }
+        }
+        what(self) || matches!(self, Instead::First(does) if does.iter().any(|e| within(e, what)))
+    }
 }
 
 /// "[If only_if,] [of] cost [by] [for each of `times`]." [CR 118.7, 601.2f]
@@ -463,6 +526,15 @@ pub enum Except {
     ThisAbility,
     /// "It doesn't copy that creature's color", but keeps its own. [CR 707.9c]
     KeepsColor,
+    /// "It enters with [count] additional [kind] counters on it." Only for something that
+    /// enters as a copy. [CR 707.9e]
+    Counters {
+        kind: CounterKind,
+        #[serde(default = "value_one")]
+        count: Value,
+    },
+    /// "If it's [what], ...". Only for something that enters as a copy. [CR 707.9f]
+    IfIs { what: Vec<Filter>, then: Vec<Except> },
 }
 
 /// One thing that a continuous effect does. Each kind has its place in the layers, so an
@@ -499,6 +571,19 @@ pub enum Modify {
     /// gets a basic land type loses its own abilities. [CR 205.1a, 305.7]
     Subtypes {
         types: Vec<Subtype>,
+        #[serde(default)]
+        keep: bool,
+    },
+    /// Its subtypes are the chosen one, or it has that in addition if `keep`. Nothing if none
+    /// was chosen. [CR 607.2d, 607.5a]
+    ChosenType {
+        slot: Slot,
+        #[serde(default)]
+        keep: bool,
+    },
+    /// Its color is the chosen one, or it has that in addition.
+    ChosenColor {
+        slot: Slot,
         #[serde(default)]
         keep: bool,
     },
@@ -602,6 +687,16 @@ pub enum Cant {
     },
     /// [CR 701.19c]
     BeRegenerated(Vec<Filter>),
+    /// "[what] can't enter the battlefield [from these zones]." [CR 614.17d]
+    Enter {
+        what: Vec<Filter>,
+        #[serde(default)]
+        from: Vec<Zone>,
+    },
+    /// "Counters can't be put on [what]." [CR 113.6i]
+    PutCounters(Vec<Filter>),
+    /// "[who] can't play lands."
+    PlayLands(Ref),
     /// "[what] doesn't untap during its controller's untap step." [CR 502.3]
     UntapInStep(Vec<Filter>),
     /// "Players can't untap more than [n] [what] during their untap steps."
@@ -1218,6 +1313,8 @@ pub enum Cost {
     Sacrifice(Pick),
     Discard(Pick),
     Exile(Pick),
+    /// "Put a card exiled with this into its owner's graveyard".
+    PutInGraveyard(Pick),
     TapUntapped(Pick),
 }
 
@@ -1241,6 +1338,27 @@ impl Pick {
     pub fn any() -> Self {
         Pick { what: vec![], count: value_one(), slot: None }
     }
+}
+
+/// What there is to choose among.
+#[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+pub enum Words {
+    /// "Choose a color", "choose a creature type".
+    Any(WordKind),
+    /// "Choose Island or Swamp".
+    These(Vec<Word>),
+    /// Words without a meaning of their own, such as anchor words.
+    /// [CR 607.2f, 607.2m, 614.12c]
+    Named(Vec<Arc<str>>),
+}
+
+/// What somebody has chosen. [CR 607.2d]
+#[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+pub enum Chosen {
+    Word(Word),
+    Named(Arc<str>),
+    /// What copies of an object had at that time. [CR 707.2c]
+    Copy(Arc<crate::view::Chars>),
 }
 
 /// Names something an effect stores for later instructions.
@@ -1590,6 +1708,11 @@ pub enum Effect {
         what: Ref,
         slot: Slot,
     },
+    /// Remember what a copy of this would be, for `Ability::IsCopy`. [CR 707.2c]
+    RememberCopy {
+        of: Ref,
+        slot: Slot,
+    },
     /// Work out a number and remember it as `Value::Stored(slot)`: "that much".
     Remember {
         slot: Slot,
@@ -1675,9 +1798,20 @@ pub enum Effect {
         ordered: bool,
         slot: Slot,
     },
-    /// Remember what is in a slot for the source's linked abilities, which find
-    /// it with `Ref::Linked`. [CR 607.1]
+    /// Choose a color, a creature type, or one of some words, and remember it for
+    /// `Filter::Chosen` and the like. [CR 607.2d, 607.2f]
+    ChooseWord {
+        #[serde(default = "you")]
+        who: Ref,
+        from: Words,
+        slot: Slot,
+    },
+    /// Remember what is in a slot, be it objects, players, a number, or a word, for the
+    /// source's linked abilities. They find it with `Ref::Linked`, `Value::Stored`,
+    /// `Filter::Chosen`, and so on. [CR 607.1]
     Link(Slot),
+    /// Change the event that an `Instead::First` is about.
+    Change(Vec<Instead>),
     /// "Exile [what] until [host] leaves the battlefield." If it already has, nothing
     /// happens. No ability triggers to return them. [CR 610.3]
     ExileUntilLeaves {
@@ -1754,6 +1888,8 @@ pub enum Palette {
     These(Vec<ManaType>),
     /// One of the five. [CR 105.4]
     AnyColor,
+    /// "The chosen color". Nothing if none was chosen. [CR 607.5a]
+    Chosen(Slot),
     /// "Any type that land produced", in an ability that triggers on that.
     Triggering,
     /// "A color of a permanent you control".
@@ -1938,6 +2074,8 @@ pub enum Condition {
     Is(Ref, Vec<Filter>),
     /// An optional cost was paid for this. [CR 118.8b]
     Paid(Slot),
+    /// This word was chosen. [CR 607.2m, 614.12c]
+    Chose(Slot, Arc<str>),
     /// It is this player's turn.
     TurnOf(Ref),
     /// They have discarded a card this turn.
@@ -2055,6 +2193,9 @@ pub enum Filter {
     Named(Arc<str>),
     /// With the same name as this. [CR 201.2]
     NameOf(Ref),
+    /// It is the chosen color, has the chosen subtype, or has the chosen name.
+    /// [CR 607.2d]
+    Chosen(Slot),
     /// "With {X} in its mana cost".
     HasX,
     /// "With a [kind] counter on it", or with any counter.

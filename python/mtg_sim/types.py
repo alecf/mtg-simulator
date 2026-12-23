@@ -209,10 +209,12 @@ class ReduceCost:
 @dataclass(frozen=True, slots=True)
 class ApplyReplacement:
     """Apply this replacement or prevention effect of `source` next: the `nth` of those
-    that can be applied to the event."""
+    that can be applied to the event. If several events are waiting, `on` is the object
+    that this one is about."""
 
     source: int
     nth: int
+    on: int | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -345,8 +347,8 @@ def _choice(j: Json) -> Choice:
             return UseOpeningHand(s, i)
         case {"Reduce": {"source": s, "ability": i}}:
             return ReduceCost(s, i)
-        case {"Replace": {"source": s, "nth": i}}:
-            return ApplyReplacement(s, i)
+        case {"Replace": {"source": s, "nth": i, "on": o}}:
+            return ApplyReplacement(s, i, o)
         case {"Undo": o}:
             return UndoMana(o)
         case {"Keep": o}:
@@ -507,6 +509,7 @@ Reason = Literal[
     "ManaColor",
     "OldWord",
     "NewWord",
+    "ChooseWord",
     "May",
     "MayPay",
     "Discard",

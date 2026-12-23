@@ -108,11 +108,13 @@ tests = [
 hash = "ac8f5ef9749e"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs",
   "crates/engine/src/layers.rs::apply_first_layer",
   "crates/engine/src/layers.rs::layer",
 ]
 tests = [
   "crates/cards/tests/rules/copies.rs::unstable_shapeshifter",
+  "crates/cards/tests/rules/entering.rs::metamorphic_alteration",
 ]
 
 ["613.2b"]
@@ -279,11 +281,13 @@ status = "implemented"
 code = [
   "crates/engine/src/layers.rs::active",
   "crates/engine/src/layers.rs::all",
+  "crates/engine/src/layers.rs::apply_first_layer",
   "crates/engine/src/limits.rs::hand_limit",
   "crates/engine/src/view.rs",
   "crates/engine/src/view.rs::tap_for",
 ]
 tests = [
+  "crates/cards/tests/rules/entering.rs::shifting_sky",
   "crates/cards/tests/rules/layers.rs::humility_and_opalescence",
   "crates/cards/tests/rules/layers.rs::rune_of_flight_on_a_hammer",
   "crates/cards/tests/rules/upheaval.rs::a_granted_hand_size",
@@ -417,6 +421,7 @@ tests = [
 hash = "e2ec8964615a"
 status = "implemented"
 code = [
+  "crates/engine/src/layers.rs::apply_first_layer",
   "crates/engine/src/layers.rs::could_depend",
   "crates/engine/src/layers.rs::footprint",
   "crates/engine/src/layers.rs::scope",

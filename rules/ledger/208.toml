@@ -26,8 +26,14 @@ examples = [
 
 ["208.2b"]
 hash = "7c8e3415e627"
-status = "todo"
-note = "M5: replacement effects that set power and toughness."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs",
+]
+tests = [
+  "crates/cards/tests/rules/entering.rs::aquamorph_entity",
+  "crates/cards/tests/rules/entering.rs::primal_clay",
+]
 
 ["208.3"]
 hash = "ef7d77862610"
