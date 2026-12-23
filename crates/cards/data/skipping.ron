@@ -1,0 +1,108 @@
+// Skipping turns, phases, and steps. CR 500.11, 614.10.
+[
+    (name: "Fatigue", mana_cost: "{1}{U}", types: [Sorcery], abilities: [
+        Spell(targets: [(what: [Player])], effects: [Rules(
+            rules: [Replace(would: Step(step: Draw, whose: Target(0)), next: Time, does: [Do([])])],
+            until: Forever,
+        )]),
+    ]),
+    (name: "Stasis", mana_cost: "{1}{U}", types: [Enchantment], abilities: [
+        Replace(would: Step(step: Untap, whose: Players), does: [Do([])]),
+        Triggered(when: Step(step: Upkeep, whose: You), body: (effects: [
+            MayPay(cost: [Mana("{U}")], or_else: [Sacrifice(who: You, what: [This])]),
+        ])),
+    ]),
+    (name: "Eon Hub", mana_cost: "{5}", types: [Artifact], abilities: [
+        Replace(would: Step(step: Upkeep, whose: Players), does: [Do([])]),
+    ]),
+    (name: "Meditate", mana_cost: "{2}{U}", types: [Instant], abilities: [
+        Spell(effects: [
+            Draw(who: You, count: N(4)),
+            Rules(rules: [Replace(would: Turn(who: You), next: Time, does: [Do([])])], until: Forever),
+        ]),
+    ]),
+    (name: "Chronatog", mana_cost: "{1}{U}", types: [Creature], subtypes: ["Atog"],
+     power: 1, toughness: 2, abilities: [
+        Activated(
+            cost: [Mana("{0}")],
+            per_turn: 1,
+            body: (effects: [
+                Lasting(what: This, does: [Boost(power: N(3), toughness: N(3))]),
+                Rules(
+                    rules: [Replace(would: Turn(who: You), next: Time, does: [Do([])])],
+                    until: Forever,
+                ),
+            ]),
+        ),
+    ]),
+    (name: "Moment of Silence", mana_cost: "{W}", types: [Instant], abilities: [
+        Spell(targets: [(what: [Player])], effects: [Rules(rules: [Replace(
+            would: Phase(phase: Combat, whose: Target(0)),
+            next: Time,
+            does: [Do([])],
+        )])]),
+    ]),
+    (name: "False Peace", mana_cost: "{W}", types: [Sorcery], abilities: [
+        Spell(targets: [(what: [Player])], effects: [
+            Remember(slot: "turn", value: TurnNumber),
+            Rules(
+                rules: [Replace(
+                    would: Phase(phase: Combat, whose: Target(0)),
+                    // Not in this turn.
+                    only_if: Not(Compare(TurnNumber, Eq, Stored("turn"))),
+                    does: [Do([])],
+                )],
+                until: EndOfNextTurn(Target(0)),
+            ),
+        ]),
+    ]),
+    (name: "Stonehorn Dignitary", mana_cost: "{3}{W}", types: [Creature], subtypes: ["Rhino", "Soldier"],
+     power: 1, toughness: 4, abilities: [
+        Triggered(when: Moves(what: [This], to: Battlefield), body: (
+            targets: [(what: [Opponent])],
+            effects: [Rules(
+                rules: [Replace(
+                    would: Phase(phase: Combat, whose: Target(0)),
+                    next: Time,
+                    does: [Do([])],
+                )],
+                until: Forever,
+            )],
+        )),
+    ]),
+    (name: "Savor the Moment", mana_cost: "{1}{U}{U}", types: [Sorcery], abilities: [
+        Spell(effects: [ExtraTurn(skips: [Untap])]),
+    ]),
+    (name: "Time Vault", mana_cost: "{2}", types: [Artifact], abilities: [
+        Replace(would: Enter(), does: [Tapped]),
+        Cant(what: UntapInStep([This])),
+        Replace(
+            would: Turn(who: You),
+            only_if: Is(This, [Tapped]),
+            may: true,
+            does: [Do([Untap(This)])],
+        ),
+        Activated(cost: [Tap], body: (effects: [ExtraTurn()])),
+    ]),
+    (name: "Yosei, the Morning Star", mana_cost: "{4}{W}{W}", supertypes: [Legendary],
+     types: [Creature], subtypes: ["Dragon", "Spirit"], power: 5, toughness: 5, abilities: [
+        Keyword(Flying),
+        Triggered(when: Moves(what: [This], from: Battlefield, to: Graveyard), body: (
+            targets: [
+                (what: [Player]),
+                (what: [ControlledBy(Target(0))], min: N(0), max: N(5)),
+            ],
+            effects: [
+                Rules(
+                    rules: [Replace(
+                        would: Step(step: Untap, whose: Target(0)),
+                        next: Time,
+                        does: [Do([])],
+                    )],
+                    until: Forever,
+                ),
+                Tap(Target(1)),
+            ],
+        )),
+    ]),
+]

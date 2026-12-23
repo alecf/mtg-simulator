@@ -210,6 +210,7 @@ tests = [
 hash = "27637e730253"
 status = "implemented"
 code = [
+  "crates/engine/src/event.rs::apply",
   "crates/engine/src/frame.rs::step_turn",
 ]
 tests = [

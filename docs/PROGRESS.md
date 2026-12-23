@@ -50,10 +50,11 @@
   destruction (regeneration), zone changes, counters, tokens, and untapping; shield, stun,
   and finality counters; damage that can't be prevented; choosing a source (609.7);
   entering the battlefield (614.1c-e, 614.12, 614.13, 616.1b-c, 707.5-707.9): tapped, with
-  counters, as a copy, choices and costs, what can't enter.
+  counters, as a copy, choices and costs, what can't enter; skipping turns, phases, and steps
+  (614.10).
 
 ## Next step
-M5: skipping steps, phases and turns (614.10), draws (614.11b, 121.x), mana (106.12b), and what `grep '"M5'
+M5: draws (614.11b, 121.x), mana (106.12b), and what `grep '"M5'
 rules/ledger/*.toml` still lists. M4 is finished but for tests that the mutants of `layers.rs`,
 `words.rs`, `face_down.rs`, and `limits.rs` show are missing; then tag `m4`.
 

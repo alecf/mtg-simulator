@@ -4,6 +4,7 @@
 hash = "6b18ae083a4b"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs",
   "crates/engine/src/frame.rs::step_turn",
   "crates/engine/src/state.rs::plan",
   "crates/engine/src/state.rs::retain",
@@ -44,6 +45,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/for_a_time.rs::enter_the_infinite",
   "crates/cards/tests/rules/layers.rs::until_your_next_turn_and_until_its_end",
+  "crates/cards/tests/rules/skipping.rs::until_a_turn_that_is_skipped",
 ]
 
 ["500.5"]
@@ -99,6 +101,8 @@ code = [
 tests = [
   "crates/cards/tests/rules/entering_combat.rs::an_extra_turn_for_each_player",
   "crates/cards/tests/rules/entering_combat.rs::extra_turns",
+  "crates/cards/tests/rules/skipping.rs::an_extra_turn_is_skipped",
+  "crates/cards/tests/rules/skipping.rs::savor_the_moment",
 ]
 
 ["500.8"]
@@ -115,6 +119,7 @@ tests = [
   "crates/cards/tests/rules/entering_combat.rs::aurelia",
   "crates/cards/tests/rules/entering_combat.rs::the_added_phases_come_first",
   "crates/cards/tests/rules/entering_combat.rs::the_most_recent_phase_comes_first",
+  "crates/cards/tests/rules/skipping.rs::a_second_combat_phase",
 ]
 
 ["500.9"]
@@ -158,11 +163,17 @@ tests = [
 
 ["500.11"]
 hash = "d363cf8a625e"
-status = "todo"
-note = "M5: skipping (614.10)."
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::step",
+  "crates/engine/src/frame.rs::step_step",
+]
 tests = [
   "crates/cards/tests/rules/entering_combat.rs::obeka",
   "crates/cards/tests/rules/setup.rs::first_player_skips_their_first_draw_step",
+  "crates/cards/tests/rules/skipping.rs::eon_hub",
+  "crates/cards/tests/rules/skipping.rs::fatigue",
+  "crates/cards/tests/rules/skipping.rs::moment_of_silence",
 ]
 
 ["500.12"]

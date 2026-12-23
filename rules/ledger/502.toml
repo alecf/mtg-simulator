@@ -33,6 +33,7 @@ tests = [
   "crates/cards/tests/rules/keeping.rs::rubinia",
   "crates/cards/tests/rules/keeping.rs::two_static_orbs",
   "crates/cards/tests/rules/keeping.rs::winter_orb",
+  "crates/cards/tests/rules/skipping.rs::stasis",
   "crates/cards/tests/rules/turns.rs::untap_step_untaps_only_the_active_players_permanents",
 ]
 

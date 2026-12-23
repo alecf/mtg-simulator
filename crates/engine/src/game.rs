@@ -163,6 +163,8 @@ impl GameBuilder {
             exile: vec![],
             command: vec![],
             turn: Turn {
+                entered: None,
+                postponed: vec![],
                 ignored: vec![],
                 number: 0,
                 active: PlayerId(0),

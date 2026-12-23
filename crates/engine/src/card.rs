@@ -263,6 +263,16 @@ pub struct Replace {
     pub anywhere: bool,
 }
 
+/// [CR 500.1]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+pub enum Phase {
+    Beginning,
+    /// Either of them.
+    Main,
+    Combat,
+    Ending,
+}
+
 /// How much a shield can take. [CR 614.3, 615.3]
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
 pub enum Next {
@@ -329,6 +339,19 @@ pub enum Would {
     /// One or more tokens would be created under the control of [who]. [CR 614.16]
     CreateTokens {
         who: Ref,
+    },
+    /// [who] would begin a turn. Doing nothing instead is skipping it. [CR 614.10]
+    Turn {
+        who: Ref,
+    },
+    /// A phase of [whose] turn would begin.
+    Phase {
+        phase: Phase,
+        whose: Ref,
+    },
+    Step {
+        step: Step,
+        whose: Ref,
     },
     /// [what] would become untapped.
     Untap {
@@ -1856,6 +1879,9 @@ pub enum Effect {
         who: Ref,
         #[serde(default = "value_one")]
         count: Value,
+        /// "Skip the untap step of that turn." [CR 614.10]
+        #[serde(default)]
+        skips: Vec<Step>,
     },
     /// "[what] is attacking" or "blocks [that creature]". [CR 508.4, 509.1g]
     Join {
@@ -2038,6 +2064,8 @@ pub enum Value {
     TypesAmong(Ref),
     /// How much of this mana was spent to cast this. [CR 601.2h]
     ManaSpent(ManaType),
+    /// How many turns have begun in this game.
+    TurnNumber,
     /// The amount of the trigger event: damage dealt, life gained.
     TriggeringAmount,
     /// How many creatures they attacked with this turn. [CR 608.2i]

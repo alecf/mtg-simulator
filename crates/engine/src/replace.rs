@@ -45,7 +45,7 @@ pub struct Item {
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
 pub struct Aftermath {
     does: Effects,
-    scope: Scope,
+    pub(crate) scope: Scope,
     /// If it is what happens instead of an event, what has been applied to that.
     applied: Vec<Applied>,
 }
@@ -188,6 +188,14 @@ impl Game {
                 {
                     f.after.extend(x.then.clone());
                 }
+                // [CR 614.10b]
+                if let Some(span) = span_of(&item.event) {
+                    let all = std::mem::take(&mut self.turn.postponed);
+                    let (now, later) = all.into_iter().partition(|(s, _)| *s == span);
+                    self.turn.postponed = later;
+                    let now: Vec<_> = now;
+                    f.after.extend(now.into_iter().map(|(_, a)| a));
+                }
                 let applied = item.applied.clone();
                 if stays {
                     item.done = true;
@@ -303,6 +311,7 @@ impl Game {
         };
         match e {
             Event::Draw { player }
+            | Event::TurnBegins { player, .. }
             | Event::GainLife { player, .. }
             | Event::LoseLife { player, .. }
             | Event::CreateTokens { by: player, .. } => *player,
@@ -364,6 +373,13 @@ impl Game {
                     && self.turn.active == *player
                     && self.player(*player).drawn_in_step == 0;
                 if *but_first && first { None } else { theirs(who, *player, 1) }
+            }
+            (Would::Turn { who }, Event::TurnBegins { player, .. }) => theirs(who, *player, 1),
+            (Would::Phase { phase, whose }, Event::PhaseBegins { kind, .. }) if phase == kind => {
+                theirs(whose, self.turn.active, 1)
+            }
+            (Would::Step { step, whose }, Event::StepBegins { step: now, .. }) if step == now => {
+                theirs(whose, self.turn.active, 1)
             }
             (Would::GainLife { who }, Event::GainLife { player, amount }) if *amount > 0 => {
                 theirs(who, *player, *amount)
@@ -710,7 +726,11 @@ impl Game {
                 // [CR 614.1a, 614.6]
                 Instead::Do(does) => {
                     (stays, used) = (false, 1);
-                    if !does.is_empty() {
+                    if let (Some(span), false) = (span_of(&item.event), does.is_empty()) {
+                        let (does, scope) = (does.clone(), scope.clone());
+                        let first = Aftermath { does, scope, applied: vec![] };
+                        self.turn.postponed.push((span, first));
+                    } else if !does.is_empty() {
                         let (does, scope) = (does.clone(), scope.clone());
                         f.after.push(Aftermath { does, scope, applied: applied.clone() });
                     }
@@ -1059,6 +1079,19 @@ fn entry_of(e: &mut Event) -> Option<&mut Entry> {
         Event::Move(Move { entry, .. }) | Event::CreateToken { entry, .. } => entry.as_deref_mut(),
         _ => None,
     }
+}
+/// What begins with it, which could be skipped.
+fn span_of(e: &Event) -> Option<Span> {
+    match e {
+        Event::TurnBegins { .. } => Some(Span::Turn),
+        Event::PhaseBegins { .. } => Some(Span::Phase),
+        Event::StepBegins { .. } => Some(Span::Step),
+        _ => None,
+    }
+}
+/// "Skip that step": instead of doing it, do nothing. [CR 614.1b, 614.10]
+pub(crate) fn skip(step: Step) -> Arc<Replace> {
+    effect(Would::Step { step, whose: Ref::Players }, vec![Instead::Do([].into())])
 }
 fn amount_of(e: &Event) -> u32 {
     if let Event::Damage { amount, .. } = e { *amount } else { 0 }

@@ -835,6 +835,26 @@ const ENTERING_NOT: &[(usize, &str)] = &[
     (2, "Primal Clay"),
 ];
 
+const SKIPPING: &[(usize, &str)] = &[
+    (10, "Island"),
+    (10, "Plains"),
+    (2, "Fatigue"),
+    (2, "Stasis"),
+    (2, "Eon Hub"),
+    (3, "Meditate"),
+    (2, "Chronatog"),
+    (2, "Moment of Silence"),
+    (2, "False Peace"),
+    (2, "Stonehorn Dignitary"),
+    (2, "Savor the Moment"),
+    (2, "Time Vault"),
+    (2, "Yosei, the Morning Star"),
+    (1, "Time Walk"),
+    (3, "Boros Swiftblade"),
+    (4, "Memnite"),
+    (4, "Savannah Lions"),
+];
+
 fn games(n: u64) -> u64 {
     if std::env::var("MTG_QUICK").is_ok() { n / 10 } else { n }
 }
@@ -907,6 +927,7 @@ fn every_card_with_an_ability_is_played() {
         REPLACING,
         ENTERING,
         ENTERING_NOT,
+        SKIPPING,
         FOR_A_TIME,
         TEXT,
         FACE_DOWN,
@@ -930,6 +951,11 @@ fn games_with_rules_for_a_time_keep_every_promise() {
 fn games_with_things_that_enter_specially_keep_every_promise() {
     check_many(&matchup(ENTERING, ENTERING), 32, games(100), 15, None).unwrap();
     check_many(&matchup(ENTERING, ENTERING_NOT), 33, games(60), 15, None).unwrap();
+}
+
+#[test]
+fn games_with_skipped_turns_keep_every_promise() {
+    check_many(&matchup(SKIPPING, SKIPPING), 34, games(60), 15, None).unwrap();
 }
 
 #[test]

@@ -1,12 +1,12 @@
 //! Events: the only way the game state changes. See docs/ARCHITECTURE.md §4.
 
 use crate::{
-    card::{Chosen, Filter, Keyword, Slot},
+    card::{Ability, Chosen, Filter, Keyword, Phase, Slot},
     decision::{Kind, Reason},
     eval::Scope,
     frame::Frame,
     layers::{Lasting, Lasts},
-    replace::{Aftermath, Applied, Asked, Item, Settled},
+    replace::{Aftermath, Applied, Asked, Item, Settled, skip},
     state::*,
     types::{CardType, CounterKind, Counters, DEFENSE, Entity, LOYALTY, ManaType, ObjId, PlayerId},
     view::{AbilityId, Chars},
@@ -42,6 +42,13 @@ pub enum MoveCause {
 pub enum Event {
     TurnBegins {
         player: PlayerId,
+        /// Steps of it to be skipped.
+        skips: Vec<Step>,
+    },
+    /// The phases of a turn are numbered.
+    PhaseBegins {
+        phase: u32,
+        kind: Phase,
     },
     StepBegins {
         step: Step,
@@ -59,6 +66,7 @@ pub enum Event {
     /// An extra turn, directly after this one. [CR 500.7]
     ExtraTurn {
         player: PlayerId,
+        skips: Vec<Step>,
     },
     /// An object changes zones and becomes a new one. [CR 400.7]
     Move(Move),
@@ -902,7 +910,7 @@ impl Game {
         self.clock += 1;
         let now = self.clock;
         match e {
-            Event::TurnBegins { player } => {
+            Event::TurnBegins { player, skips } => {
                 // Forget last-known information that nothing can refer to.
                 let keep = self.remembered();
                 self.objects.retain(|o| o.departed.is_none() || keep.contains(&o.id));
@@ -918,6 +926,12 @@ impl Game {
                 self.turn.begun.clear();
                 self.turn.ignored.clear();
                 self.turn.active = *player;
+                self.turn.entered = None;
+                self.turn.queue = Step::Untap.plan();
+                // [CR 103.8a]
+                if self.turn.number == 1 && self.players.len() == 2 {
+                    self.turn.queue.retain(|s| s.step != Step::Draw);
+                }
                 // [CR 500.4]
                 self.lasting.retain(|e| e.lasts != Lasts::NextTurnOf(*player));
                 let p = &mut self.players[player.index()];
@@ -927,7 +941,22 @@ impl Game {
                     p.drawn = 0;
                     p.discarded = false;
                 }
+                for step in skips {
+                    let source = self.battlefield.first().copied().unwrap_or(ObjId(0));
+                    self.lasting.push(Lasting {
+                        timestamp: now,
+                        scope: Scope::new(source, *player),
+                        on: vec![],
+                        does: vec![],
+                        rules: vec![Ability::Replace(skip(*step))],
+                        next: None,
+                        becomes: None,
+                        lasts: Lasts::ThisTurn,
+                        end: None,
+                    });
+                }
             }
+            Event::PhaseBegins { phase, .. } => self.turn.entered = Some(*phase),
             Event::StepBegins { step, phase } => {
                 (self.turn.step, self.turn.phase) = (*step, *phase);
                 self.players.iter_mut().for_each(|p| p.drawn_in_step = 0);
@@ -946,7 +975,9 @@ impl Game {
                     }
                 }
             }
-            Event::ExtraTurn { player } => self.turn.extra.push(*player),
+            Event::ExtraTurn { player, skips } => {
+                self.turn.extra.push(ExtraTurn { player: *player, skips: skips.clone() });
+            }
             Event::AddSteps { steps } => {
                 for &step in steps.iter().rev() {
                     self.turn.queue.push_front(Planned { step, phase: self.turn.phase });

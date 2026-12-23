@@ -351,6 +351,7 @@ impl Game {
             Value::TimesPaid(name) => self.paid_costs(s, |a| a.paid.get(name).copied()),
             Value::ManaSpent(kind) => self
                 .paid_costs(s, |a| Some(a.spent.iter().filter(|m| m.kind == *kind).count() as u32)),
+            Value::TurnNumber => self.turn.number as i32,
             Value::TriggeringAmount => s.cause.amount,
             Value::Divided => it.map_or(0, |it| s.share(it)),
             Value::Sum(v) => v.iter().map(|v| self.value(v, s, it)).sum(),

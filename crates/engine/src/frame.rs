@@ -29,6 +29,8 @@ pub enum Frame {
     /// Runs the rest of the turn, then the next, and so on.
     Turn,
     Step(StepStage),
+    /// A phase was about to begin; its number.
+    Phase(u32),
     Priority(Priority),
     /// Triggered abilities up to this one are being put on the stack. Any that
     /// trigger meanwhile wait. [CR 603.3b]
@@ -92,6 +94,8 @@ enum MulliganStage {
 
 #[derive(Clone, Copy, Hash, Debug, Serialize, Deserialize)]
 pub enum StepStage {
+    /// It was about to begin.
+    Begins,
     /// Turn-based actions. [CR 703.3]
     Actions,
     Priority,
@@ -145,6 +149,12 @@ impl Game {
                 }
             }
             Frame::Turn => self.step_turn(),
+            // [CR 500.11, 614.10, 614.10a]
+            Frame::Phase(n) => {
+                if self.turn.entered != Some(n) {
+                    self.turn.queue.retain(|s| s.phase != n);
+                }
+            }
             Frame::Step(s) => self.step_step(s),
             Frame::Priority(f) => self.step_priority(f),
             Frame::Triggers(last) => self.step_triggers(last),
@@ -348,26 +358,25 @@ impl Game {
     // [CR 500.1, 500.2, 500.3, 500.7, 500.12, 505.1, 505.2, 103.8a]
     fn step_turn(&mut self) {
         self.frames.push(Frame::Turn);
-        if let Some(Planned { step, phase }) = self.turn.queue.pop_front() {
-            self.frames.push(Frame::Step(StepStage::Actions));
+        if let Some(&Planned { step, phase }) = self.turn.queue.front() {
+            if self.turn.entered != Some(phase) {
+                self.frames.push(Frame::Phase(phase));
+                return self.propose(vec![Event::PhaseBegins { phase, kind: step.kind() }]);
+            }
+            self.turn.queue.pop_front();
+            self.frames.push(Frame::Step(StepStage::Begins));
             return self.propose(vec![Event::StepBegins { step, phase }]);
         }
         let first = self.turn.number == 0;
         // [CR 500.7]
         let extra = self.turn.extra.pop();
-        let player = match extra {
-            Some(p) => p,
-            None if first => self.turn.active,
-            None => self.next_player(self.turn.regular),
-        };
-        if extra.is_none() {
-            self.turn.regular = player;
-        }
-        self.turn.queue = Step::Untap.plan();
-        if first && self.players.len() == 2 {
-            self.turn.queue.retain(|s| s.step != Step::Draw);
-        }
-        self.propose(vec![Event::TurnBegins { player }]);
+        // Even if it is then skipped, that was this player's turn. [CR 614.10]
+        let ExtraTurn { player, skips } = extra.unwrap_or_else(|| {
+            self.turn.regular =
+                if first { self.turn.active } else { self.next_player(self.turn.regular) };
+            ExtraTurn { player: self.turn.regular, skips: vec![] }
+        });
+        self.propose(vec![Event::TurnBegins { player, skips }]);
     }
 
     /// The active player determines what untaps, as far as there is a choice: first what
@@ -443,6 +452,12 @@ impl Game {
         let active = self.turn.active;
         let step = self.turn.step;
         match stage {
+            // Nothing happens in a step that is skipped. [CR 500.11, 614.10, 614.10a]
+            StepStage::Begins => {
+                if self.committed.iter().any(|e| matches!(e, Event::StepBegins { .. })) {
+                    self.frames.push(Frame::Step(StepStage::Actions));
+                }
+            }
             StepStage::Actions => {
                 self.frames.push(Frame::Step(match step {
                     // Nobody gets priority. [CR 502.4, 514.3]

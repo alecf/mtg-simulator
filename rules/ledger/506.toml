@@ -295,13 +295,13 @@ tests = [
 
 ["506.8e"]
 hash = "1d9257ca65ab"
-status = "todo"
-note = "M5: a combat phase that is skipped; the other half is tested."
+status = "implemented"
 code = [
   "crates/engine/src/combat.rs::is_before",
 ]
 tests = [
   "crates/cards/tests/rules/entering_combat.rs::before_or_after_a_point_of_the_first_combat",
+  "crates/cards/tests/rules/skipping.rs::before_a_point_in_combat_that_never_comes",
 ]
 
 ["506.8f"]

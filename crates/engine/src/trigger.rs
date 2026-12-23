@@ -608,8 +608,8 @@ impl Game {
             }
         }
         out.extend(self.delayed.iter().map(|d| d.source));
-        for e in &self.lasting {
-            let s = &e.scope;
+        let postponed = self.turn.postponed.iter().map(|(_, a)| &a.scope);
+        for s in self.lasting.iter().map(|e| &e.scope).chain(postponed) {
             out.push(s.source);
             let all = s.targets.iter().chain(s.slots.values()).flatten();
             out.extend(all.filter_map(|e| e.object()).chain(s.cause.objects.iter().copied()));

@@ -2,14 +2,15 @@
 
 use crate::{
     card::{
-        Ability, Body, CardDef, Chosen, Condition, Keyword, Slot, Spending, Triggered, Value,
-        WhenSpent,
+        Ability, Body, CardDef, Chosen, Condition, Keyword, Phase, Slot, Spending, Triggered,
+        Value, WhenSpent,
     },
     decision::{Answer, Choice, Decision, Reason},
     event::Event,
     frame::Frame,
     layers::Lasting,
     repeat::Quiet,
+    replace::Aftermath,
     rng::Rng,
     types::{CardId, CounterKind, Counters, Entity, ManaType, ObjId, PlayerId},
     view::{AbilityId, Chars},
@@ -571,6 +572,15 @@ impl Step {
     pub fn is_combat(self) -> bool {
         Step::COMBAT.contains(&self)
     }
+    /// The kind of phase it is a part of.
+    pub(crate) fn kind(self) -> Phase {
+        match self {
+            Step::Untap | Step::Upkeep | Step::Draw => Phase::Beginning,
+            Step::PrecombatMain | Step::PostcombatMain => Phase::Main,
+            s if s.is_combat() => Phase::Combat,
+            _ => Phase::Ending,
+        }
+    }
     /// The steps of a turn from this one on, in their phases. [CR 500.1]
     pub(crate) fn plan(self) -> VecDeque<Planned> {
         let phase = |s: Step| match s {
@@ -597,9 +607,13 @@ pub struct Turn {
     /// Who took the last turn that wasn't an extra one.
     pub(crate) regular: PlayerId,
     /// Extra turns to come, the next one last. [CR 500.7]
-    pub(crate) extra: Vec<PlayerId>,
+    pub(crate) extra: Vec<ExtraTurn>,
     /// Which phase of the turn `step` is in.
     pub(crate) phase: u32,
+    /// The last phase that has begun: not one that was skipped. [CR 614.10]
+    pub(crate) entered: Option<u32>,
+    /// What happens first in the next turn, phase, or step that isn't skipped. [CR 614.10b]
+    pub(crate) postponed: Vec<(Span, Aftermath)>,
     /// Steps still to come this turn. Effects that add or skip steps edit this.
     pub(crate) queue: VecDeque<Planned>,
     /// The steps that have begun this turn, the current one last.
@@ -621,6 +635,22 @@ pub struct Turn {
     pub(crate) cast: Vec<(PlayerId, ObjId)>,
     /// Effects of static abilities that players ignore this turn. [CR 116.2d]
     pub(crate) ignored: Vec<(PlayerId, ObjId, AbilityId)>,
+}
+
+/// An extra turn to come.
+#[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+pub struct ExtraTurn {
+    pub player: PlayerId,
+    /// Steps of it that are to be skipped.
+    pub skips: Vec<Step>,
+}
+
+/// What can be skipped. [CR 614.10]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+pub enum Span {
+    Turn,
+    Phase,
+    Step,
 }
 
 /// A step to come, or that was, and which phase of the turn it belongs to.

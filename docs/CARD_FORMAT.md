@@ -174,6 +174,8 @@ that event:
 | "That damage is dealt to you instead" | `Damage(..)` | `[Redirect(You)]` |
 | "If you would draw a card, (something) instead" | `Draw(who: You)` | `[Do([..])]` |
 | "You skip that draw instead" | `Draw(who: You)` | `[Do([])]` |
+| "Skip your draw step" | `Step(step: Draw, whose: You)` | `[Do([])]` |
+| "You skip your next turn" | `Turn(who: You)`, with `next: Time` | `[Do([])]` |
 | "Regenerate it" | `Destroy(..)` | `[Regenerate]` |
 
 `Do` replaces the event. `Also` adds effects directly after it; there, the damage that was

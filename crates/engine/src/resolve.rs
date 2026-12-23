@@ -1152,11 +1152,12 @@ impl Game {
                 self.go_on(f, vec![event]);
             }
             // One at a time, in turn order. [CR 500.7]
-            Effect::ExtraTurn { who, count } => {
+            Effect::ExtraTurn { who, count, skips } => {
                 let n = self.count(count, s);
                 let who = self.ref_players(who, s);
                 let all = std::iter::repeat_n(who, n).flatten();
-                self.go_on(f, all.map(|player| Event::ExtraTurn { player }).collect());
+                let extra = |player| Event::ExtraTurn { player, skips: skips.clone() };
+                self.go_on(f, all.map(extra).collect());
             }
             Effect::Join { what, combat } => {
                 let all = self.ref_objects(what, s).into_iter();

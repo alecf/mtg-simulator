@@ -31,6 +31,7 @@ tests = [
   "crates/cards/tests/rules/details.rs::becoming_a_target_by_a_change",
   "crates/cards/tests/rules/details.rs::the_objects_involved",
   "crates/cards/tests/rules/details.rs::the_player_and_the_amount",
+  "crates/cards/tests/rules/skipping.rs::eon_hub",
   "crates/cards/tests/rules/triggers.rs::a_trigger_with_another_cause",
   "crates/cards/tests/rules/triggers.rs::another_creature_enters",
   "crates/cards/tests/rules/triggers.rs::becoming_a_target",
