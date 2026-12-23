@@ -1,0 +1,62 @@
+// Banding. CR 702.22.
+[
+    (name: "Benalish Hero", mana_cost: "{W}", types: [Creature], subtypes: ["Human", "Soldier"],
+     power: 1, toughness: 1, abilities: [Keyword(Banding)]),
+    (name: "Mesa Pegasus", mana_cost: "{1}{W}", types: [Creature], subtypes: ["Pegasus"],
+     power: 1, toughness: 1, abilities: [Keyword(Flying), Keyword(Banding)]),
+    (name: "Shield Bearer", mana_cost: "{1}{W}", types: [Creature], subtypes: ["Human", "Soldier"],
+     power: 0, toughness: 3, abilities: [Keyword(Banding)]),
+    (name: "Baton of Morale", mana_cost: "{2}", types: [Artifact], abilities: [
+        Activated(cost: [Mana("{2}")], body: (
+            targets: [(what: [Type(Creature)])],
+            effects: [Lasting(what: Target(0), does: [Gain([Keyword(Banding)])])],
+        )),
+    ]),
+    (name: "Tolaria", supertypes: [Legendary], types: [Land], abilities: [
+        Activated(cost: [Tap], body: (effects: [AddMana([Blue])])),
+        Activated(cost: [Tap], only_if: Some(During(Upkeep)), body: (
+            targets: [(what: [Type(Creature)])],
+            effects: [Lasting(what: Target(0), does: [Lose([Banding])])],
+        )),
+    ]),
+    (name: "Shelkin Brownie", mana_cost: "{1}{G}", types: [Creature], subtypes: ["Ouphe"],
+     power: 1, toughness: 1, abilities: [
+        Activated(cost: [Tap], body: (
+            targets: [(what: [Type(Creature)])],
+            effects: [Lasting(what: Target(0), does: [Lose([BandsWithOther])])],
+        )),
+    ]),
+    (name: "Cathedral of Serra", types: [Land], abilities: [
+        Static(
+            what: [Color(White), Supertype(Legendary), Type(Creature), ControlledBy(You)],
+            does: [Gain([Named(word: BandsWithOther, what: [Supertype(Legendary), Type(Creature)])])],
+        ),
+    ]),
+    (name: "Master of the Hunt", mana_cost: "{2}{G}{G}", types: [Creature], subtypes: ["Human"],
+     power: 2, toughness: 2, abilities: [
+        Activated(cost: [Mana("{2}{G}{G}")], body: (effects: [
+            Create(token: New(
+                name: Some("Wolves of the Hunt"), colors: [Green], types: [Creature], subtypes: ["Wolf"],
+                power: N(1), toughness: N(1), abilities: [
+                    Named(word: BandsWithOther, what: [Type(Creature), Named("Wolves of the Hunt")]),
+                ],
+            )),
+        ])),
+    ]),
+    (name: "Camel", mana_cost: "{W}", types: [Creature], subtypes: ["Camel"],
+     power: 0, toughness: 1, abilities: [
+        Keyword(Banding),
+        Replace(
+            would: Damage(by: [Subtype("Desert")], to: [OneOf([This, BandedWith(This)])]),
+            only_if: Some(Exists([This, Attacking])),
+            does: [Prevent(None)],
+        ),
+    ]),
+    (name: "Desert", types: [Land], subtypes: ["Desert"], abilities: [
+        Activated(cost: [Tap], body: (effects: [AddMana([Colorless])])),
+        Activated(cost: [Tap], only_if: Some(During(EndCombat)), body: (
+            targets: [(what: [Type(Creature), Attacking])],
+            effects: [Damage(to: Target(0), amount: N(1))],
+        )),
+    ]),
+]

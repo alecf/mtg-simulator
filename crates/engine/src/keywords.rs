@@ -172,6 +172,10 @@ pub enum Keyword {
     Lifelink,
     /// [CR 702.26]
     Phasing,
+    /// [CR 702.22]
+    Banding,
+    /// "Bands with other [quality]". [CR 702.22b]
+    BandsWithOther,
     /// "Protection from [quality]", or from everything without one. [CR 702.16]
     Protection,
     /// [CR 702.18]
@@ -224,6 +228,7 @@ impl Keyword {
     pub fn variant_of(self) -> Option<Self> {
         Some(match self {
             Keyword::Typecycling => Keyword::Cycling,
+            Keyword::BandsWithOther => Keyword::Banding,
             Keyword::HexproofFrom => Keyword::Hexproof,
             Keyword::Megamorph => Keyword::Morph,
             Keyword::EquipPlaneswalker => Keyword::Equip,

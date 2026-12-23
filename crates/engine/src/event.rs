@@ -1,5 +1,6 @@
 //! Events: the only way the game state changes. See docs/ARCHITECTURE.md §4.
 
+use crate::combat::With;
 use crate::{
     actions::Act,
     card::{Ability, Cant, Chosen, Filter, Keyword, Modify, Phase, Slot},
@@ -385,8 +386,7 @@ pub enum Event {
     },
     Attack {
         attackers: Vec<(ObjId, Entity)>,
-        /// Those that some effect required to attack. [CR 506.7]
-        had_to: Vec<ObjId>,
+        with: With,
     },
     /// Pairs of blocker and attacker; settles which attackers are blocked.
     Block {
@@ -1442,15 +1442,27 @@ impl Game {
             Event::LoseGame { player, reason } => {
                 self.players[player.index()].lost.get_or_insert(*reason);
             }
-            Event::Attack { attackers, had_to } => {
+            Event::Attack { attackers, with } => {
                 let (by, phase) = (self.turn.active, self.turn.phase);
                 for &(obj, target) in attackers.iter() {
-                    let had_to = had_to.contains(&obj);
+                    let had_to = with.had_to.contains(&obj);
                     self.turn.attacked.push(Attacked { obj, by, target, phase, had_to });
                     self.now_attacks(obj, target, None);
                 }
+                for a in &mut self.turn.attackers {
+                    let band = with.bands.iter().position(|b| b.contains(&a.obj));
+                    a.band = a.band.or(band.map(|i| i as u32));
+                }
             }
             Event::Block { blocks } => {
+                // What blocks one of a band blocks all of it. [CR 702.22h]
+                for (b, a) in blocks.clone() {
+                    for other in self.band(a) {
+                        if !blocks.contains(&(b, other)) {
+                            blocks.push((b, other));
+                        }
+                    }
+                }
                 for a in &mut self.turn.attackers {
                     let blockers = blocks.iter().filter(|(_, x)| *x == a.obj).map(|(b, _)| *b);
                     a.blockers.extend(blockers);
@@ -1725,7 +1737,14 @@ impl Game {
         let Some(defender) = self.defended_by(target) else { return };
         let target = Some(target);
         self.turn.fought = true;
-        self.turn.attackers.push(Attacker { obj, target, defender, blocked, blockers: vec![] });
+        self.turn.attackers.push(Attacker {
+            obj,
+            target,
+            defender,
+            blocked,
+            blockers: vec![],
+            band: None,
+        });
         self.turn.defenders.push((obj, defender));
     }
     /// [CR 506.4, 506.4c]

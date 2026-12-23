@@ -17,10 +17,18 @@ use std::sync::Arc;
 #[derive(Clone, Hash, Debug, Serialize, Deserialize)]
 pub enum Declare<T> {
     Choose,
+    /// Bands are formed one after the other, each by adding creatures to one of `left`,
+    /// last first, while its last member is still to be decided if `open`. [CR 508.1e]
+    Band {
+        chosen: Vec<(ObjId, T)>,
+        bands: Vec<Vec<ObjId>>,
+        left: Vec<ObjId>,
+        open: bool,
+    },
     /// Which of the optional costs `left` are paid is asked about, last first. [CR 508.1g]
     Options {
         chosen: Vec<(ObjId, T)>,
-        had_to: Vec<ObjId>,
+        with: With,
         costs: Vec<ToPay>,
         left: Vec<ToPay>,
         before: Arc<Game>,
@@ -28,8 +36,7 @@ pub enum Declare<T> {
     /// These have been chosen. The cost is still to be paid.
     Pay {
         chosen: Vec<(ObjId, T)>,
-        /// Those that had to attack. [CR 506.7]
-        had_to: Vec<ObjId>,
+        with: With,
         /// Being paid now. If that isn't possible, go back to `before`.
         now: Option<ToPay>,
         /// To be paid after that, last first.
@@ -38,8 +45,16 @@ pub enum Declare<T> {
     },
     Finish {
         chosen: Vec<(ObjId, T)>,
-        had_to: Vec<ObjId>,
+        with: With,
     },
+}
+
+/// What else there is to know about a declaration of attackers.
+#[derive(Clone, PartialEq, Eq, Default, Hash, Debug, Serialize, Deserialize)]
+pub struct With {
+    /// Those that had to attack. [CR 506.7]
+    pub had_to: Vec<ObjId>,
+    pub bands: Vec<Vec<ObjId>>,
 }
 
 /// A cost to attack or block.
@@ -325,33 +340,60 @@ impl Game {
                     return self.ask(active, Reason::Attackers, kind);
                 };
                 let Answer::Attack(chosen) = answer else { unreachable!() };
-                let rules = self.rules();
-                let defender = |e| self.defended_by(e).expect("it can be attacked");
-                let cost = chosen.iter().flat_map(|x| self.attack_cost(&rules, *x, defender(x.1)));
-                let cost: Vec<_> = cost.collect();
-                let had_to = chosen.iter().map(|x| x.0).filter(|o| self.has_to_attack(&rules, *o));
-                let had_to = had_to.collect();
-                let left = self.optional_attack_costs(&chosen);
-                let next = if cost.is_empty() && left.is_empty() {
-                    Declare::Finish { chosen: chosen.clone(), had_to }
-                } else {
-                    let (before, chosen) = (self.snapshot(), chosen.clone());
-                    let costs = ToPay::all(cost, chosen[0].0);
-                    Declare::Options { chosen, had_to, costs, left, before }
-                };
                 self.frames.pop();
-                if chosen.is_empty() {
-                    return;
+                let left = self.band_leaders(&chosen);
+                if left.is_empty() {
+                    return self.attack_with(chosen, vec![]);
                 }
-                self.frames.push(Frame::Attack(next));
-                // [CR 702.20b]
-                let taps = chosen.iter().filter(|(o, _)| !self.chars(*o).has(Keyword::Vigilance));
-                self.propose(taps.map(|(obj, _)| Event::Tap { obj: *obj }).collect());
+                let first = Declare::Band { chosen, bands: vec![], left, open: false };
+                self.frames.push(Frame::Attack(first));
+            }
+            Declare::Band { chosen, mut bands, mut left, mut open } => {
+                if !open {
+                    // The next one that isn't in a band yet can begin one.
+                    let taken = |o: &ObjId| bands.iter().flatten().any(|x| x == o);
+                    let Some(leader) = left.pop() else {
+                        bands.retain(|b| b.len() > 1);
+                        return self.attack_with(chosen, bands);
+                    };
+                    if !taken(&leader) {
+                        bands.push(vec![leader]);
+                        open = true;
+                    }
+                    let next = Declare::Band { chosen, bands, left, open };
+                    return self.frames.push(Frame::Attack(next));
+                }
+                let now = bands.last().expect("it is open").clone();
+                let target = |o: ObjId| chosen.iter().find(|x| x.0 == o).map(|x| x.1);
+                // [CR 702.22c, 702.22d]
+                let could = |o: &ObjId| {
+                    let in_one = |b: &Vec<ObjId>| b.contains(o) && b.len() > 1;
+                    target(*o) == target(now[0])
+                        && !now.contains(o)
+                        && !bands.iter().any(in_one)
+                        && self.is_band(&[&now[..], &[*o]].concat())
+                };
+                let from: Vec<Entity> =
+                    chosen.iter().map(|x| x.0).filter(could).map(Entity::Object).collect();
+                let more = if from.is_empty() { Some(vec![]) } else { self.take_entities() };
+                let asks = more.is_none();
+                if let Some(more) = more {
+                    let more: Vec<_> = more.into_iter().filter_map(Entity::object).collect();
+                    open = !more.is_empty();
+                    // Not one that was asked about before and stayed alone.
+                    bands.retain(|b| !more.contains(&b[0]));
+                    bands.last_mut().expect("it is open").extend(more);
+                }
+                self.frames.push(Frame::Attack(Declare::Band { chosen, bands, left, open }));
+                if asks {
+                    let kind = Kind::Select { from, min: 0, max: 1, ordered: false };
+                    self.ask_about(active, Reason::Band, kind, Some(now[0]));
+                }
             }
             // [CR 508.1g, 701.43d]
-            Declare::Options { chosen, had_to, mut costs, mut left, before } => {
+            Declare::Options { chosen, with, mut costs, mut left, before } => {
                 let Some(one) = left.last() else {
-                    let next = Declare::Pay { chosen, had_to, now: None, costs, before };
+                    let next = Declare::Pay { chosen, with, now: None, costs, before };
                     return self.frames.push(Frame::Attack(next));
                 };
                 let of = one.of;
@@ -362,7 +404,7 @@ impl Game {
                 }
                 self.frames.push(Frame::Attack(Declare::Options {
                     chosen,
-                    had_to,
+                    with,
                     costs,
                     left,
                     before,
@@ -371,25 +413,82 @@ impl Game {
                     self.ask_about(active, Reason::MayPay, Kind::YesNo, Some(of));
                 }
             }
-            Declare::Pay { chosen, had_to, now, mut costs, before } => {
+            Declare::Pay { chosen, with, now, mut costs, before } => {
                 if !self.has_paid(active, now) {
                     return self.go_back_to(before);
                 }
                 let now = costs.pop();
                 let next = match now.clone() {
-                    None => Declare::Finish { chosen, had_to },
-                    now => Declare::Pay { chosen, had_to, now, costs, before },
+                    None => Declare::Finish { chosen, with },
+                    now => Declare::Pay { chosen, with, now, costs, before },
                 };
                 self.frames.push(Frame::Attack(next));
                 if let Some(now) = now {
                     self.pay(active, &now.cost, Scope::new(now.of, active));
                 }
             }
-            Declare::Finish { mut chosen, had_to } => {
+            Declare::Finish { mut chosen, with } => {
                 chosen.retain(|(o, _)| self.controls(active, *o));
-                self.propose(vec![Event::Attack { attackers: chosen, had_to }]);
+                self.propose(vec![Event::Attack { attackers: chosen, with }]);
             }
         }
+    }
+    /// The rest of declaring these attackers. [CR 508.1f, 508.1g, 508.1h]
+    fn attack_with(&mut self, chosen: Vec<(ObjId, Entity)>, bands: Vec<Vec<ObjId>>) {
+        self.frames.push(Frame::Attack(Declare::Choose));
+        let rules = self.rules();
+        let defender = |e| self.defended_by(e).expect("it can be attacked");
+        let cost = chosen.iter().flat_map(|x| self.attack_cost(&rules, *x, defender(x.1)));
+        let cost: Vec<_> = cost.collect();
+        let had_to = chosen.iter().map(|x| x.0).filter(|o| self.has_to_attack(&rules, *o));
+        let had_to = had_to.collect();
+        let with = With { had_to, bands };
+        let left = self.optional_attack_costs(&chosen);
+        let next = if cost.is_empty() && left.is_empty() {
+            Declare::Finish { chosen: chosen.clone(), with }
+        } else {
+            let (before, chosen) = (self.snapshot(), chosen.clone());
+            let costs = ToPay::all(cost, chosen[0].0);
+            Declare::Options { chosen, with, costs, left, before }
+        };
+        self.frames.pop();
+        if chosen.is_empty() {
+            return;
+        }
+        self.frames.push(Frame::Attack(next));
+        // [CR 702.20b]
+        let taps = chosen.iter().filter(|(o, _)| !self.chars(*o).has(Keyword::Vigilance));
+        self.propose(taps.map(|(obj, _)| Event::Tap { obj: *obj }).collect());
+    }
+    /// Those of these that can begin a band, last first. Whether one has the ability twice
+    /// makes no difference. [CR 702.22a, 702.22c, 702.22m]
+    fn band_leaders(&self, chosen: &[(ObjId, Entity)]) -> Vec<ObjId> {
+        let can = |o: &ObjId| self.chars(*o).with(Keyword::Banding);
+        chosen.iter().rev().map(|x| x.0).filter(can).collect()
+    }
+    /// Whether these could be a band as far as what they are matters: all but one with
+    /// banding, or all of a quality and one that bands with others like that. [CR 702.22c]
+    fn is_band(&self, these: &[ObjId]) -> bool {
+        let lack = these.iter().filter(|o| !self.chars(**o).has(Keyword::Banding)).count();
+        lack <= 1 && lack < these.len() || self.band_with_others(these)
+    }
+    /// Whether one of these "bands with other" creatures like all of them.
+    fn band_with_others(&self, these: &[ObjId]) -> bool {
+        these.iter().any(|o| {
+            self.chars(*o).abilities.iter().any(|a| {
+                let Ability::Named(n) = a else { return false };
+                let s = Scope::new(*o, self.obj(*o).controller.unwrap_or(self.turn.active));
+                n.word == Keyword::BandsWithOther
+                    && these.iter().all(|x| self.is_like(*x, &n.what, &s))
+            })
+        })
+    }
+    /// The creatures in the same attacking band as this one, itself included.
+    pub(crate) fn band(&self, attacker: ObjId) -> Vec<ObjId> {
+        let all = &self.turn.attackers;
+        let of = all.iter().find(|a| a.obj == attacker).and_then(|a| a.band);
+        let same = |a: &&Attacker| a.obj == attacker || of.is_some() && a.band == of;
+        all.iter().filter(same).map(|a| a.obj).collect()
     }
     /// What may be paid as these attack, for the last attacker first. [CR 508.1g]
     fn optional_attack_costs(&self, chosen: &[(ObjId, Entity)]) -> Vec<ToPay> {
@@ -504,15 +603,19 @@ impl Game {
             }
             Joins::Block { attacker, unblocked, fresh } => {
                 *fresh = !self.turn.blockers.contains(&obj);
-                let found = self.turn.attackers.iter_mut().find(|a| {
+                let found = self.turn.attackers.iter().find(|a| {
                     Some(a.obj) == *attacker
                         && Some(a.defender) == you
                         && !a.blockers.contains(&obj)
                 });
                 if let Some(a) = found {
                     *unblocked = a.blocked != Some(true);
-                    a.blocked = Some(true);
-                    a.blockers.push(obj);
+                    // The others of its band as well. [CR 702.22h]
+                    let band = self.band(a.obj);
+                    for a in self.turn.attackers.iter_mut().filter(|a| band.contains(&a.obj)) {
+                        a.blocked = Some(true);
+                        a.blockers.push(obj);
+                    }
                     if *fresh {
                         self.turn.blockers.push(obj);
                     }
@@ -688,24 +791,24 @@ impl Game {
                 each.dedup_by_key(|x| x.0);
                 let cost = each.iter().flat_map(|(b, a)| self.block_cost(&rules, *b, *a, player));
                 let cost: Vec<_> = cost.collect();
-                let had_to = vec![];
+                let with = With::default();
                 let next = if cost.is_empty() {
-                    Declare::Finish { chosen, had_to }
+                    Declare::Finish { chosen, with }
                 } else {
                     let costs = ToPay::all(cost, chosen[0].0);
-                    Declare::Pay { chosen, had_to, now: None, costs, before: self.snapshot() }
+                    Declare::Pay { chosen, with, now: None, costs, before: self.snapshot() }
                 };
                 *self.frames.last_mut().expect("just pushed") = Frame::Block(next);
             }
-            Declare::Options { .. } => unreachable!("there are none for blocking"),
-            Declare::Pay { chosen, had_to, now, mut costs, before } => {
+            Declare::Band { .. } | Declare::Options { .. } => unreachable!("only for attacking"),
+            Declare::Pay { chosen, with, now, mut costs, before } => {
                 if !self.has_paid(player, now) {
                     return self.go_back_to(before);
                 }
                 let now = costs.pop();
                 let next = match now.clone() {
-                    None => Declare::Finish { chosen, had_to },
-                    now => Declare::Pay { chosen, had_to, now, costs, before },
+                    None => Declare::Finish { chosen, with },
+                    now => Declare::Pay { chosen, with, now, costs, before },
                 };
                 self.frames.push(Frame::Block(next));
                 if let Some(now) = now {
@@ -731,7 +834,10 @@ impl Game {
         // The active player's creatures first, and of those the ones with trample last,
         // since they have to know what the others assign.
         let mut all: Vec<_> = self.turn.attackers.iter().map(|a| a.obj).collect();
-        all.sort_by_key(|o| (has(o, Keyword::TrampleOverPlaneswalkers), has(o, Keyword::Trample)));
+        all.sort_by_key(|o| {
+            let has = |k| has(o, k) && self.divided_by_other(*o).is_none();
+            (has(Keyword::TrampleOverPlaneswalkers), has(Keyword::Trample))
+        });
         all.extend(&self.turn.blockers);
         if let Some(before) = before {
             all.retain(|o| !before.contains(o) || has(o, Keyword::DoubleStrike));
@@ -768,7 +874,8 @@ impl Game {
         let mut out = vec![];
         if a.blocked == Some(true) && !through {
             out.extend(a.blockers.iter().map(|b| ((*b).into(), 0)));
-            if !over && !has(Keyword::Trample) {
+            // [CR 702.22j]
+            if !over && !has(Keyword::Trample) || self.divided_by_other(source).is_some() {
                 return out;
             }
         }
@@ -849,6 +956,26 @@ impl Game {
         };
         to.iter().map(rank).collect()
     }
+    /// Who chooses how this creature's combat damage is divided, if that isn't its controller
+    /// because of banding: the player whose creatures it fights. [CR 702.22j, 702.22k]
+    fn divided_by_other(&self, source: ObjId) -> Option<PlayerId> {
+        let bands = |o: &ObjId| self.chars(*o).has(Keyword::Banding);
+        let any = |these: &[ObjId]| {
+            these.iter().any(bands)
+                || these
+                    .iter()
+                    .enumerate()
+                    .any(|(i, a)| these[i + 1..].iter().any(|b| self.band_with_others(&[*a, *b])))
+        };
+        match self.turn.attackers.iter().find(|a| a.obj == source) {
+            Some(a) => any(&a.blockers).then_some(a.defender),
+            None => {
+                let blocked = self.turn.attackers.iter().filter(|a| a.blockers.contains(&source));
+                let blocked: Vec<_> = blocked.map(|a| a.obj).collect();
+                any(&blocked).then_some(self.turn.active)
+            }
+        }
+    }
     fn may_assign_as_unblocked(&self, o: ObjId) -> bool {
         self.turn.attackers.iter().any(|a| a.obj == o && a.blocked == Some(true))
             && self.working().any(|w| {
@@ -889,7 +1016,8 @@ impl Game {
             _ => match self.take_division() {
                 Some(v) => v,
                 None => {
-                    let player = self.obj(source).controller.expect("it is a permanent");
+                    let own = self.obj(source).controller.expect("it is a permanent");
+                    let player = self.divided_by_other(source).unwrap_or(own);
                     self.frames.push(Frame::CombatDamage(f));
                     let among = to.into_iter().map(|(e, _)| e).collect();
                     let plain = ranks.iter().all(|r| r.rank == 0 && r.least == 0);

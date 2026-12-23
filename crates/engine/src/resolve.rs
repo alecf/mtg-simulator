@@ -1698,7 +1698,11 @@ impl Game {
                     let mut all = self.turn.attackers.iter();
                     all.any(|a| a.obj == *o && a.blocked != Some(true))
                 };
-                let events = all.filter(free).map(|obj| Event::BecomeBlocked { obj }).collect();
+                // All of a band. [CR 702.22i]
+                let mut all: Vec<_> = all.flat_map(|o| self.band(o)).filter(free).collect();
+                all.sort();
+                all.dedup();
+                let events = all.into_iter().map(|obj| Event::BecomeBlocked { obj }).collect();
                 self.go_on(f, events);
             }
             // [CR 506.4]

@@ -110,3 +110,6 @@ decklist) until a card has been brought in without being shown.
   Season doesn't change them; those from other damage are.
 - **All life from one source with lifelink at one time** is one event, also when the damage goes to
   several places (702.15e, ruling for Ajani's Pridemate).
+- **Banding and trample (702.22j).** The defending player divides the damage of an attacker blocked
+  by a creature with banding "among any creatures blocking it", so none of it tramples over.
+  Forming bands is a series of questions, one for each creature that can begin a band.

@@ -231,7 +231,6 @@ code = [
   "crates/engine/src/card.rs::holds",
   "crates/engine/src/combat.rs",
   "crates/engine/src/combat.rs::has_to_attack",
-  "crates/engine/src/event.rs",
   "crates/engine/src/state.rs::plan",
 ]
 tests = [

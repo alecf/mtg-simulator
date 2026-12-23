@@ -1304,6 +1304,37 @@ fn phasing_games_keep_every_promise() {
     check_many(&m, 52, games(100), 12, None).unwrap();
 }
 
+const BANDING_WHITE: &[(usize, &str)] = &[
+    (18, "Plains"),
+    (3, "Cathedral of Serra"),
+    (2, "Desert"),
+    (6, "Benalish Hero"),
+    (6, "Mesa Pegasus"),
+    (5, "Shield Bearer"),
+    (6, "Camel"),
+    (4, "Baton of Morale"),
+    (4, "Memnite"),
+    (3, "White Knight"),
+    (3, "True-Name Nemesis"),
+];
+const BANDING_GREEN: &[(usize, &str)] = &[
+    (18, "Forest"),
+    (2, "Tolaria"),
+    (4, "Desert"),
+    (5, "Shelkin Brownie"),
+    (6, "Master of the Hunt"),
+    (4, "Baton of Morale"),
+    (5, "Craw Wurm"),
+    (5, "Memnite"),
+    (4, "Slippery Bogle"),
+];
+// Forming bands, and dividing damage for the other player. [CR 702.22]
+#[test]
+fn banding_games_keep_every_promise() {
+    let m = matchup(BANDING_WHITE, BANDING_GREEN);
+    check_many(&m, 53, games(100), 12, None).unwrap();
+}
+
 /// So that the tests above really cover every card.
 #[test]
 fn every_card_with_an_ability_is_played() {
@@ -1324,6 +1355,8 @@ fn every_card_with_an_ability_is_played() {
         PROTECTING_BLUE_BLACK_RED,
         PHASING_BLUE,
         PHASING_WHITE_BLACK,
+        BANDING_WHITE,
+        BANDING_GREEN,
         KEYWORDS_WHITE_RED,
         KEYWORDS_BLUE_BLACK_GREEN,
         WHITE_BLACK_GREEN,

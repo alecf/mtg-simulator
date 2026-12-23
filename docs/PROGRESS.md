@@ -73,7 +73,8 @@
   Then (`protecting.rs`): hexproof, shroud, indestructible, protection (all plain `Cant`s and a
   prevention effect in `keywords.ron`), also for players (`PlayersHave`); lifelink, wither, infect,
   toxic in `Game::lower`; `GainLike` ("the same is true for").
-  Then phasing (`phasing.rs`), also "until this leaves" (610.4).
+  Then phasing (`phasing.rs`), also "until this leaves" (610.4); banding (`Declare::Band`, `band`,
+  and `divided_by_other` in `combat.rs`).
 
 ## Next step
 All rules of M5 are done, and what an independent review found is tested (`interactions.rs`).

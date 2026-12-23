@@ -714,6 +714,9 @@ pub struct Attacker {
     /// `None` until blockers are declared. Stays true if the blockers leave. [CR 509.1h]
     pub blocked: Option<bool>,
     pub blockers: Vec<ObjId>,
+    /// Which band it is in. That lasts until it is removed from combat.
+    /// They stay creatures of their own. [CR 702.22e, 702.22f, 702.22g]
+    pub band: Option<u32>,
 }
 
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]

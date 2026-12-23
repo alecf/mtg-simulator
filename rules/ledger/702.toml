@@ -1190,7 +1190,7 @@ tests = [
 hash = "c528ae5f2fae"
 status = "implemented"
 code = [
-  "crates/engine/src/combat.rs::step_attack",
+  "crates/engine/src/combat.rs::attack_with",
 ]
 tests = [
   "crates/cards/tests/rules/keywords.rs::vigilance",
@@ -1236,58 +1236,154 @@ tests = [
 
 ["702.22"]
 hash = "b1723b14f3a0"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for banding, 702.22a to 702.22m."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
+tests = [
+  "crates/sim/tests/properties.rs::banding_games_keep_every_promise",
+]
 
 ["702.22a"]
 hash = "2dd5e7448d4a"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/combat.rs::band_leaders",
+]
+tests = [
+  "crates/cards/tests/rules/banding.rs::who_can_be_in_a_band",
+]
 
 ["702.22b"]
 hash = "8139c42aaede"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
+tests = [
+  "crates/cards/tests/rules/banding.rs::bands_with_other",
+  "crates/cards/tests/rules/banding.rs::losing_it",
+]
 
 ["702.22c"]
 hash = "9709f4bb92e3"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::holds",
+  "crates/engine/src/combat.rs::band_leaders",
+  "crates/engine/src/combat.rs::is_band",
+  "crates/engine/src/combat.rs::step_attack",
+]
+tests = [
+  "crates/cards/tests/rules/banding.rs::bands_with_other",
+  "crates/cards/tests/rules/banding.rs::camel",
+  "crates/cards/tests/rules/banding.rs::joining_later",
+  "crates/cards/tests/rules/banding.rs::who_can_be_in_a_band",
+  "crates/cards/tests/rules/banding.rs::wolves_of_the_hunt",
+]
 
 ["702.22d"]
 hash = "7e110b9fcb60"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/combat.rs::step_attack",
+]
+tests = [
+  "crates/cards/tests/rules/banding.rs::attacking_the_same_thing",
+]
 
 ["702.22e"]
 hash = "139440170d41"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/state.rs::plan",
+]
+tests = [
+  "crates/cards/tests/rules/banding.rs::how_long_a_band_lasts",
+]
 
 ["702.22f"]
 hash = "af3354427e18"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/state.rs::plan",
+]
+tests = [
+  "crates/cards/tests/rules/banding.rs::how_long_a_band_lasts",
+]
 
 ["702.22g"]
 hash = "52e3f262f2d3"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/state.rs::plan",
+]
+tests = [
+  "crates/cards/tests/rules/banding.rs::blocking_one_of_them",
+  "crates/cards/tests/rules/banding.rs::camel",
+]
 
 ["702.22h"]
 hash = "81b0b79a5ccd"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/combat.rs::join_combat",
+  "crates/engine/src/event.rs::apply",
+]
+tests = [
+  "crates/cards/tests/rules/banding.rs::becoming_blocked_with_the_band",
+  "crates/cards/tests/rules/banding.rs::blocking_one_of_them",
+  "crates/cards/tests/rules/banding.rs::entering_blocking",
+]
 examples = [
-  { hash = "ab4a86841685", tests = [] },
+  { hash = "ab4a86841685", tests = ["crates/cards/tests/rules/banding.rs::blocking_one_of_them"] },
 ]
 
 ["702.22i"]
 hash = "a85c60d6c95f"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/banding.rs::becoming_blocked_by_an_effect",
+]
 
 ["702.22j"]
 hash = "b7407cf0eb51"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/combat.rs::divided_by_other",
+  "crates/engine/src/combat.rs::recipients",
+]
+tests = [
+  "crates/cards/tests/rules/banding.rs::banding_lost_before_damage",
+  "crates/cards/tests/rules/banding.rs::bands_with_other_and_damage",
+  "crates/cards/tests/rules/banding.rs::blocking_a_trampler_alone",
+  "crates/cards/tests/rules/banding.rs::dividing_the_attackers_damage",
+]
 
 ["702.22k"]
 hash = "ebbb3c551e3b"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/combat.rs::divided_by_other",
+]
+tests = [
+  "crates/cards/tests/rules/banding.rs::bands_with_other_and_damage",
+  "crates/cards/tests/rules/banding.rs::dividing_the_blockers_damage",
+]
 
 ["702.22m"]
 hash = "b2531b75598b"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/combat.rs::band_leaders",
+]
+tests = [
+  "crates/cards/tests/rules/banding.rs::twice",
+]
 
 ["702.23"]
 hash = "9c6aa95845a7"

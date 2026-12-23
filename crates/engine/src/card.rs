@@ -2562,6 +2562,8 @@ pub enum Filter {
     /// [CR 708.12]
     Printed(Vec<Filter>),
     Attacking,
+    /// In an attacking band with this, which isn't one of them itself. [CR 702.22c]
+    BandedWith(Ref),
     /// Attacking one of these: "attacking you".
     AttackingWhom(Ref),
     /// An attacking creature that is, or isn't, blocked. [CR 509.1h]

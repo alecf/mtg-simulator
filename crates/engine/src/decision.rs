@@ -33,6 +33,8 @@ pub enum Reason {
     CombatDamage,
     /// What something that an effect has attack or block attacks or blocks.
     AttackWhat,
+    /// Whom this attacking creature is banded with, one after the other. [CR 508.1e]
+    Band,
     BlockWhat,
     /// Whether a blocked creature assigns its damage as though it weren't.
     AsUnblocked,

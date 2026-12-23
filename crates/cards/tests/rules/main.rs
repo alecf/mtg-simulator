@@ -3,6 +3,7 @@
 mod abilities;
 mod actions;
 mod auras;
+mod banding;
 mod basics;
 mod battles;
 mod casting;

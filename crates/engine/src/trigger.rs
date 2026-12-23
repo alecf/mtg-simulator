@@ -489,10 +489,11 @@ impl Game {
             (When::Blocks { what, whom, each, least, alone }, _) => {
                 // Those declared, and one that an effect has block. Not what enters the
                 // battlefield blocking. [CR 509.1i, 509.3, 509.3a, 509.3b, 509.3e, 509.3f, 509.4]
-                let (blocks, before): (&[_], _) = match e {
-                    Event::Block { blocks } => (blocks, true),
+                let (blocks, before): (Vec<_>, _) = match e {
+                    Event::Block { blocks } => (blocks.clone(), true),
                     Event::Join { obj, joins: Some(Joins::Block { attacker, fresh, .. }) } => {
-                        (&[(*obj, attacker.expect("it blocks something"))], *fresh)
+                        let band = self.band(attacker.expect("it blocks something"));
+                        (band.into_iter().map(|a| (*obj, a)).collect(), *fresh)
                     }
                     _ => return out,
                 };
@@ -531,7 +532,8 @@ impl Game {
                     | Event::CreateToken { became: Some(b), joins: Some(j), .. }
                     | Event::Join { obj: b, joins: Some(j) } => match j {
                         Joins::Block { attacker: Some(a), unblocked, .. } => {
-                            (vec![(*b, *a)], *unblocked)
+                            let band = self.band(*a);
+                            (band.into_iter().map(|a| (*b, a)).collect(), *unblocked)
                         }
                         _ => return out,
                     },

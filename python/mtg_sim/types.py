@@ -525,6 +525,7 @@ Reason = Literal[
     "CombatDamage",
     "AsUnblocked",
     "AttackWhat",
+    "Band",
     "BlockWhat",
     "HandSize",
     "Mode",
@@ -823,6 +824,8 @@ class Attacker:
     #: `None` until blockers are declared.
     blocked: bool | None
     blockers: tuple[int, ...]
+    #: Those with the same number here are a band.
+    band: int | None
 
 
 @dataclass(frozen=True, slots=True)
@@ -941,6 +944,7 @@ def observation_from_json(j: Json) -> Observation:
                 a["defender"],
                 a["blocked"],
                 tuple(a["blockers"]),
+                a["band"],
             )
             for a in j["combat"]
         ),

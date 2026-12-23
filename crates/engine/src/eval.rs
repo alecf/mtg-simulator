@@ -795,6 +795,11 @@ impl Game {
             Filter::FaceDown => o.face_down.is_some(),
             Filter::HasMorph => c.abilities.iter().any(|a| matches!(a, Ability::Morph { .. })),
             Filter::Printed(like) => self.printed_like(id, like, s),
+            Filter::BandedWith(r) => self
+                .refs(r, s)
+                .into_iter()
+                .filter_map(Entity::object)
+                .any(|o| o != id && self.band(o).contains(&id)),
             Filter::Attacking => self.turn.attackers.iter().any(|a| a.obj == id),
             Filter::Blocking => self.turn.blockers.contains(&id),
             Filter::AttackingWhom(r) => {

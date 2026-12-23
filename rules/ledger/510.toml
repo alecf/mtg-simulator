@@ -47,6 +47,8 @@ code = [
   "crates/engine/src/decision.rs",
 ]
 tests = [
+  "crates/cards/tests/rules/banding.rs::banding_lost_before_damage",
+  "crates/cards/tests/rules/banding.rs::blocking_a_trampler_alone",
   "crates/cards/tests/rules/combat.rs::blocked_creatures_fight",
   "crates/cards/tests/rules/combat.rs::dividing_damage_among_blockers",
   "crates/cards/tests/rules/combat.rs::zero_power_attackers",

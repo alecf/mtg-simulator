@@ -87,13 +87,21 @@ examples = [
 
 ["508.1e"]
 hash = "413d56b63c22"
-status = "todo"
-note = "M6: banding."
+status = "implemented"
+code = [
+  "crates/engine/src/combat.rs",
+  "crates/engine/src/decision.rs",
+]
+tests = [
+  "crates/cards/tests/rules/banding.rs::no_bands",
+  "crates/cards/tests/rules/banding.rs::who_can_be_in_a_band",
+]
 
 ["508.1f"]
 hash = "d5f15c701137"
 status = "implemented"
 code = [
+  "crates/engine/src/combat.rs::attack_with",
   "crates/engine/src/combat.rs::step_attack",
 ]
 tests = [
@@ -109,6 +117,7 @@ status = "implemented"
 code = [
   "crates/engine/src/card.rs",
   "crates/engine/src/combat.rs",
+  "crates/engine/src/combat.rs::attack_with",
   "crates/engine/src/combat.rs::optional_attack_costs",
   "crates/engine/src/combat.rs::step_attack",
 ]
@@ -122,6 +131,7 @@ status = "implemented"
 code = [
   "crates/engine/src/card.rs",
   "crates/engine/src/combat.rs::attack_cost",
+  "crates/engine/src/combat.rs::attack_with",
   "crates/engine/src/combat.rs::step_attack",
 ]
 tests = [
