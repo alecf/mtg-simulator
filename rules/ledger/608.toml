@@ -113,8 +113,9 @@ tests = [
 ["608.2f"]
 hash = "029880ed317e"
 status = "todo"
-note = "M4: example 1 needs a control change. Simultaneous actions are done."
+note = "M8: several opponents, and actions for each target in turn (example 2)."
 tests = [
+  "crates/cards/tests/rules/keeping.rs::blatant_thievery",
   "crates/cards/tests/rules/spells.rs::destroying_all_creatures",
 ]
 examples = [
@@ -198,13 +199,15 @@ examples = [
 
 ["608.2k"]
 hash = "75457893901b"
-status = "todo"
-note = "M4: a permanent that stops being a creature."
+status = "implemented"
 code = [
   "crates/engine/src/state.rs::triggered",
 ]
+tests = [
+  "crates/cards/tests/rules/keeping.rs::wall_of_tears",
+]
 examples = [
-  { hash = "2aeb803fe8a4", tests = [] },
+  { hash = "2aeb803fe8a4", tests = ["crates/cards/tests/rules/keeping.rs::wall_of_tears"] },
 ]
 
 ["608.2m"]
@@ -281,7 +284,7 @@ note = "M7: mutate."
 ["608.3e"]
 hash = "c26869003126"
 status = "todo"
-note = "M4: a permanent that can't enter."
+note = "M5: a permanent that can't enter."
 examples = [
   { hash = "5cbfff1501b0", tests = [] },
 ]

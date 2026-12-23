@@ -127,7 +127,7 @@ const MANY: usize = 99;
 
 /// Counts the uses of any loyalty ability of a permanent, as if it were an ability
 /// at this position. [CR 306.5d, 606.3]
-const ANY_LOYALTY: AbilityId = AbilityId { at: u64::MAX, n: 0 };
+const ANY_LOYALTY: AbilityId = AbilityId::new(u64::MAX, 0);
 
 /// Mana a player could spend.
 enum Sources {
@@ -329,14 +329,14 @@ impl Game {
         out
     }
 
-    /// Objects whose abilities `p` may activate if they work there. [CR 602.2]
+    /// Objects whose abilities `p` may activate if they work there. [CR 301.5d, 602.2]
     fn usable_by(&self, p: PlayerId) -> impl Iterator<Item = ObjId> + use<'_> {
         let own = [&self.player(p).hand, &self.player(p).graveyard];
         let emblems = self.command.iter().filter(move |o| self.obj(**o).controller == Some(p));
         self.controlled_by(p).chain(own.into_iter().flatten().chain(emblems).copied())
     }
 
-    /// Whether its instructions about when and where allow it now. [CR 602.5, 602.5b]
+    /// Whether its instructions about when and where allow it now. [CR 602.5, 602.5b, 602.5c]
     fn may_use(&self, s: &Scope, index: usize, a: &Activated) -> bool {
         let used = self.times_used(s.source, self.chars(s.source).ability_id(index));
         self.obj(s.source).works_in(a.zone)
@@ -410,15 +410,16 @@ impl Game {
     /// The scope for choices about an object on the stack.
     pub(crate) fn stack_scope(&self, obj: ObjId, a: &Announced) -> Scope {
         let o = self.obj(obj);
-        let (source, given) = match &o.kind {
-            ObjKind::Ability(x) => (x.source, x.given),
-            _ => (obj, 0),
+        let (source, given, this) = match &o.kind {
+            ObjKind::Ability(x) => (x.source, x.given, x.index),
+            _ => (obj, 0, None),
         };
         let scope = Scope {
             x: a.x.unwrap_or(0),
             cause: a.cause.clone().unwrap_or_default(),
             slots: a.slots.clone(),
             given,
+            this,
             ..Scope::new(source, o.controller.unwrap_or(o.owner))
         };
         // It can change while the ability is on the stack. [CR 107.3c]

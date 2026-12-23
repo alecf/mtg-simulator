@@ -129,10 +129,12 @@ tests = [
 
 ["602.4"]
 hash = "2f37bb996880"
-status = "todo"
-note = "M4: an ability that alters costs until end of turn."
+status = "implemented"
 code = [
   "crates/engine/src/announce.rs::step_pay",
+]
+tests = [
+  "crates/cards/tests/rules/characteristics.rs::a_tax_that_comes_too_late",
 ]
 
 ["602.5"]
@@ -179,8 +181,13 @@ tests = [
 
 ["602.5c"]
 hash = "95c77ba4a483"
-status = "todo"
-note = "M4: abilities acquired from another object."
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::may_use",
+]
+tests = [
+  "crates/cards/tests/rules/characteristics.rs::limits_of_abilities_given",
+]
 
 ["602.5d"]
 hash = "2430794f48a1"

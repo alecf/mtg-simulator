@@ -107,7 +107,7 @@ fn colors(s: &Play, name: &str) -> Vec<Color> {
 
 // ---- The examples of the CR ----
 
-// [CR 613.4d, 613.4c, 611.2a, 500.5a]
+// [CR 613.4, 613.4d, 613.4c, 611.2a, 500.5, 500.5a, 511.2]
 #[test]
 fn switching_power_and_toughness() {
     let start = || {
@@ -308,7 +308,8 @@ fn dralnus_crusade() {
 
 // ---- Characteristic-defining abilities ----
 
-// They work in every zone. [CR 604.3, 613.3, 613.4a, 208.2a]
+// They work in every zone.
+// [CR 604.3, 604.3a, 113.6a, 613.1, 613.3, 613.4, 613.4a, 208.2a]
 #[test]
 fn abilities_that_define_characteristics() {
     let s = scene("Maro; Tarmogoyf; Nightmare; 2 Swamp; Gaea's Avenger", "3 Sol Ring; Swamp")

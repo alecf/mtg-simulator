@@ -48,6 +48,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/auras.rs::an_aura_without_a_target",
   "crates/cards/tests/rules/auras.rs::casting_an_aura",
+  "crates/cards/tests/rules/keeping.rs::gliding_licid",
 ]
 
 ["303.4b"]
@@ -56,7 +57,7 @@ status = "implemented"
 code = [
   "crates/engine/src/card.rs::holds",
   "crates/engine/src/card.rs::you",
-  "crates/engine/src/eval.rs::refs",
+  "crates/engine/src/eval.rs::all_refs",
   "crates/engine/src/observe.rs",
   "crates/engine/src/state.rs::new",
 ]
@@ -77,13 +78,15 @@ tests = [
 
 ["303.4d"]
 hash = "9aa90dda52a3"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/event.rs::can_attach",
   "crates/engine/src/event.rs::hosts",
   "crates/engine/src/frame.rs::state_based_actions",
+  "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [
+  "crates/cards/tests/rules/characteristics.rs::one_thing_to_enchant",
   "crates/cards/tests/rules/layers.rs::an_aura_becomes_a_creature",
 ]
 
@@ -104,6 +107,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/auras.rs::an_aura_enters_without_being_cast",
+  "crates/cards/tests/rules/keeping.rs::tokens_that_are_attached",
 ]
 
 ["303.4g"]
@@ -116,13 +120,17 @@ code = [
 tests = [
   "crates/cards/tests/rules/auras.rs::an_aura_enters_without_being_cast",
   "crates/cards/tests/rules/conditional_combat.rs::an_aura_stays_in_hand",
+  "crates/cards/tests/rules/keeping.rs::tokens_that_are_attached",
 ]
 
 ["303.4h"]
 hash = "b6facc7596ee"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/event.rs::settle_hosts",
+]
+tests = [
+  "crates/cards/tests/rules/keeping.rs::tokens_that_are_attached",
 ]
 
 ["303.4i"]
@@ -136,6 +144,8 @@ code = [
 tests = [
   "crates/cards/tests/rules/auras.rs::returning_attached_to_the_same_card",
   "crates/cards/tests/rules/details.rs::an_aura_with_nothing_to_enchant",
+  "crates/cards/tests/rules/keeping.rs::asinine_antics",
+  "crates/cards/tests/rules/keeping.rs::tokens_that_are_attached",
 ]
 
 ["303.4j"]
@@ -156,7 +166,7 @@ status = "todo"
 hash = "fb01e280b5e6"
 status = "implemented"
 code = [
-  "crates/engine/src/eval.rs::refs",
+  "crates/engine/src/eval.rs::all_refs",
 ]
 tests = [
   "crates/cards/tests/rules/auras.rs::when_enchanted_creature_dies",
@@ -172,8 +182,20 @@ status = "todo"
 
 ["303.7"]
 hash = "82aca5dc0d41"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/token.rs",
+]
+tests = [
+  "crates/cards/tests/rules/keeping.rs::roles_of_the_same_player",
+]
 
 ["303.7a"]
 hash = "4d60979a5e09"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::state_based_actions",
+]
+tests = [
+  "crates/cards/tests/rules/keeping.rs::roles_of_the_same_player",
+]

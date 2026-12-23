@@ -233,6 +233,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/costs.rs::an_optional_cost",
   "crates/cards/tests/rules/face_down.rs::salt_road_ambushers",
+  "crates/cards/tests/rules/keeping.rs::a_young_hero",
   "crates/cards/tests/rules/limits.rs::an_effect_says_someone_wins",
   "crates/cards/tests/rules/limits.rs::no_mana_was_spent",
   "crates/cards/tests/rules/triggers.rs::an_intervening_if",
@@ -283,10 +284,16 @@ tests = [
 
 ["603.6b"]
 hash = "59bb3dba85b7"
-status = "todo"
-note = "M4: characteristics as a permanent enters."
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::carry_out_batch",
+]
+tests = [
+  "crates/cards/tests/rules/keeping.rs::entering_without_abilities",
+  "crates/cards/tests/rules/keeping.rs::living_plane",
+]
 examples = [
-  { hash = "d194c137e182", tests = [] },
+  { hash = "d194c137e182", tests = ["crates/cards/tests/rules/keeping.rs::entering_without_abilities", "crates/cards/tests/rules/keeping.rs::living_plane"] },
 ]
 
 ["603.6c"]
@@ -294,7 +301,7 @@ hash = "bc98ffbf4645"
 status = "todo"
 note = "M8: permanents of a player who leaves. The rest is done."
 code = [
-  "crates/engine/src/eval.rs::refs",
+  "crates/engine/src/eval.rs::all_refs",
 ]
 tests = [
   "crates/cards/tests/rules/tokens.rs::a_token_dies",
@@ -485,8 +492,17 @@ note = "M6: becoming unattached."
 
 ["603.10d"]
 hash = "a4b20438404b"
-status = "todo"
-note = "M4: losing control."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/event.rs",
+  "crates/engine/src/trigger.rs::causes",
+  "crates/engine/src/trigger.rs::notice_triggers",
+]
+tests = [
+  "crates/cards/tests/rules/keeping.rs::losing_control",
+  "crates/cards/tests/rules/keeping.rs::ray_of_command",
+]
 
 ["603.10e"]
 hash = "0cfbabc2b7ba"

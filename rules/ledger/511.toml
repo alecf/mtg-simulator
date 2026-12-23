@@ -12,13 +12,14 @@ tests = [
 
 ["511.2"]
 hash = "db02f1352723"
-status = "todo"
-note = "M4: effects that last until end of combat."
+status = "implemented"
 code = [
   "crates/engine/src/trigger.rs::causes",
 ]
 tests = [
   "crates/cards/tests/rules/entering_combat.rs::at_the_beginning_of_a_step",
+  "crates/cards/tests/rules/keeping.rs::wall_of_tears",
+  "crates/cards/tests/rules/layers.rs::switching_power_and_toughness",
 ]
 
 ["511.3"]

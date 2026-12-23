@@ -2,7 +2,14 @@
 
 ["611.1"]
 hash = "03643f6290de"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/layers.rs",
+]
+tests = [
+  "crates/cards/tests/rules/keeping.rs::living_plane",
+  "crates/cards/tests/rules/keeping.rs::rubinia",
+]
 
 ["611.2"]
 hash = "76fb4b2bd33b"
@@ -31,6 +38,7 @@ tests = [
   "crates/cards/tests/rules/for_a_time.rs::enter_the_infinite",
   "crates/cards/tests/rules/for_a_time.rs::explore",
   "crates/cards/tests/rules/for_a_time.rs::silence",
+  "crates/cards/tests/rules/keeping.rs::junk_from_yesterday",
   "crates/cards/tests/rules/layers.rs::act_of_treason",
   "crates/cards/tests/rules/layers.rs::mutavault",
   "crates/cards/tests/rules/layers.rs::switching_power_and_toughness",
@@ -50,6 +58,7 @@ code = [
   "crates/engine/src/layers.rs::layer",
 ]
 tests = [
+  "crates/cards/tests/rules/keeping.rs::rubinia",
   "crates/cards/tests/rules/layers.rs::an_island_while_it_has_a_counter",
   "crates/cards/tests/rules/layers.rs::control_changes_during_combat",
   "crates/cards/tests/rules/layers.rs::master_thief",
@@ -71,8 +80,10 @@ code = [
   "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [
+  "crates/cards/tests/rules/characteristics.rs::a_tax_that_comes_too_late",
   "crates/cards/tests/rules/copies.rs::mirrorweave",
   "crates/cards/tests/rules/for_a_time.rs::falter",
+  "crates/cards/tests/rules/keeping.rs::blatant_thievery",
   "crates/cards/tests/rules/layers.rs::creatures_that_come_later",
   "crates/cards/tests/rules/layers.rs::noncreature_artifacts_become_creatures",
 ]
@@ -106,6 +117,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/for_a_time.rs::rise_from_the_grave",
+  "crates/cards/tests/rules/keeping.rs::an_effect_on_what_enters",
 ]
 examples = [
   { hash = "c7dd12ac0816", tests = [] },
@@ -179,3 +191,4 @@ examples = [
 ["611.3d"]
 hash = "b5be2b060a1e"
 status = "todo"
+note = "M7: abilities given along with the permission to cast something."

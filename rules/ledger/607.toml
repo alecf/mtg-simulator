@@ -8,6 +8,7 @@ code = [
   "crates/engine/src/event.rs",
   "crates/engine/src/resolve.rs::carry_out",
   "crates/engine/src/state.rs::new",
+  "crates/engine/src/view.rs",
 ]
 tests = [
   "crates/cards/tests/rules/triggers.rs::exiled_until_it_leaves",
@@ -15,8 +16,14 @@ tests = [
 
 ["607.1a"]
 hash = "43ac5fe772fc"
-status = "todo"
-note = "M4: abilities granted by a printed ability."
+status = "implemented"
+code = [
+  "crates/engine/src/layers.rs::apply_effect",
+  "crates/engine/src/view.rs",
+]
+tests = [
+  "crates/cards/tests/rules/characteristics.rs::an_ability_that_an_object_gives_itself",
+]
 
 ["607.1b"]
 hash = "6b435686711e"
@@ -121,7 +128,7 @@ note = "M8: Conspiracy Draft."
 ["607.2p"]
 hash = "e5929d23156b"
 status = "todo"
-note = "M4: a choice before the game begins."
+note = "M7: a choice before the game begins."
 code = [
   "crates/engine/src/eval.rs::paid_costs",
   "crates/engine/src/state.rs::new",
@@ -136,7 +143,7 @@ note = "M6: exiled while paying a cost."
 hash = "f79e1ac0c40e"
 status = "implemented"
 code = [
-  "crates/engine/src/eval.rs::refs",
+  "crates/engine/src/eval.rs::all_refs",
 ]
 tests = [
   "crates/cards/tests/rules/corners.rs::asking_about_several_linked_cards",
@@ -162,6 +169,7 @@ status = "implemented"
 code = [
   "crates/engine/src/eval.rs",
   "crates/engine/src/event.rs",
+  "crates/engine/src/view.rs",
 ]
 tests = [
   "crates/cards/tests/rules/copies.rs::linked_abilities_of_a_copy",
@@ -174,7 +182,7 @@ examples = [
 ["607.5a"]
 hash = "075be2d4fa30"
 status = "todo"
-note = "M4: undefined choices."
+note = "M5: choices made as something enters."
 examples = [
   { hash = "e5b94b001db4", tests = [] },
   { hash = "fa6dd1f4fcea", tests = [] },

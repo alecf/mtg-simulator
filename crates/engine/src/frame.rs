@@ -3,7 +3,7 @@
 
 use crate::{
     announce::{Announce, ManaAbility, Pay, What},
-    card::Ability,
+    card::{Ability, Cant},
     combat::{CombatDamage, Declare},
     decision::{Choice, Kind, Reason},
     eval::{Paying, Scope},
@@ -40,6 +40,7 @@ pub enum Frame {
     Block(Declare<ObjId>),
     CombatDamage(CombatDamage),
     Events(EventsFrame),
+    Untap(UntapFrame),
     /// Makes these the events most recently committed again.
     Committed(Vec<Event>),
 }
@@ -103,6 +104,15 @@ struct Unsettled {
     from: Vec<Entity>,
 }
 
+/// Determining what untaps. [CR 502.3]
+#[derive(Clone, Hash, Debug, Default, Serialize, Deserialize)]
+pub struct UntapFrame {
+    /// What the player leaves tapped.
+    staying: Option<Vec<Entity>>,
+    /// Picked so far, of those that can't all untap.
+    chosen: Vec<ObjId>,
+}
+
 #[derive(Clone, Hash, Debug, Serialize, Deserialize)]
 pub struct Priority {
     holder: PlayerId,
@@ -140,6 +150,7 @@ impl Game {
             Frame::Block(f) => self.step_block(f),
             Frame::CombatDamage(f) => self.step_combat_damage(f),
             Frame::Events(f) => self.step_events(f),
+            Frame::Untap(f) => self.step_untap(f),
             Frame::Committed(events) => self.committed = events,
         }
     }
@@ -351,6 +362,75 @@ impl Game {
         self.propose(vec![Event::TurnBegins { player }]);
     }
 
+    /// The active player determines what untaps, as far as there is a choice: first what
+    /// they leave tapped, then one permanent after another where only some can untap. All
+    /// of them untap at the same time. [CR 502.3]
+    fn step_untap(&mut self, mut f: UntapFrame) {
+        let active = self.turn.active;
+        let cants = self.cants();
+        let mut all: Vec<_> = self.controlled_by(active).filter(|o| self.obj(*o).tapped).collect();
+        all.retain(|o| {
+            !cants.iter().any(|(s, c)| {
+                matches!(c, Cant::UntapInStep(what) if self.has_qualities((*o).into(), what, s))
+            })
+        });
+        // Some of these, of which only so many can untap.
+        let limits: Vec<(Vec<ObjId>, usize)> = cants
+            .iter()
+            .filter_map(|(s, c)| match c {
+                Cant::UntapMoreThan { n, what } => {
+                    let fits = |o: &&ObjId| self.has_qualities((**o).into(), what, s);
+                    Some((all.iter().filter(fits).copied().collect(), *n as usize))
+                }
+                _ => None,
+            })
+            .collect();
+        let optional: Vec<Entity> = all
+            .iter()
+            .filter(|o| {
+                self.working().any(|w| {
+                    matches!(w.ability, Ability::MayStayTapped(what)
+                        if w.you == active && self.has_qualities((**o).into(), what, &w.scope()))
+                })
+            })
+            .map(|o| (*o).into())
+            .collect();
+        if f.staying.is_none() {
+            if optional.is_empty() {
+                f.staying = Some(vec![]);
+            } else if let Some(v) = self.take_entities() {
+                f.staying = Some(v);
+            } else {
+                self.frames.push(Frame::Untap(f));
+                let max = optional.len();
+                let kind = Kind::Select { from: optional, min: 0, max, ordered: false };
+                return self.ask(active, Reason::StayTapped, kind);
+            }
+        }
+        if let Some(v) = self.take_entities() {
+            f.chosen.extend(v.into_iter().filter_map(Entity::object));
+        }
+        let staying = f.staying.as_ref().unwrap();
+        all.retain(|o| !staying.contains(&(*o).into()) && !f.chosen.contains(o));
+        let fits = |more: &[ObjId]| {
+            limits
+                .iter()
+                .all(|(of, n)| f.chosen.iter().chain(more).filter(|o| of.contains(o)).count() <= *n)
+        };
+        let limited = |o: &ObjId| limits.iter().any(|(of, _)| of.contains(o));
+        let (some, free): (Vec<_>, Vec<_>) = all.into_iter().partition(limited);
+        let left: Vec<_> = some.into_iter().filter(|o| fits(&[*o])).collect();
+        if !fits(&left) {
+            self.frames.push(Frame::Untap(f));
+            let from = left.into_iter().map(Entity::Object).collect();
+            let kind = Kind::Select { from, min: 1, max: 1, ordered: false };
+            return self.ask(active, Reason::Untap, kind);
+        }
+        let all = free.into_iter().chain(left).chain(f.chosen);
+        let events = all.map(|obj| Event::Untap { obj }).collect();
+        self.propose(events);
+    }
+
     fn step_step(&mut self, stage: StepStage) {
         let active = self.turn.active;
         let step = self.turn.step;
@@ -365,9 +445,7 @@ impl Game {
                 match step {
                     // [CR 502.3]
                     Step::Untap => {
-                        let tapped = self.controlled_by(active).filter(|o| self.obj(*o).tapped);
-                        let events = tapped.map(|obj| Event::Untap { obj }).collect();
-                        self.propose(events);
+                        self.frames.push(Frame::Untap(UntapFrame::default()));
                     }
                     // Then the active player gets priority. [CR 504.1, 504.2]
                     Step::Draw => self.propose(vec![Event::Draw { player: active }]),
@@ -547,8 +625,11 @@ impl Game {
             }
             _ => None,
         };
-        let special = matches!(chosen, Choice::Ignore { .. } | Choice::TurnFaceUp { .. })
-            .then(|| self.snapshot());
+        let special = matches!(
+            chosen,
+            Choice::Ignore { .. } | Choice::EndEffect(_) | Choice::TurnFaceUp { .. }
+        )
+        .then(|| self.snapshot());
         let announce = what.map(|w| (w, self.snapshot()));
         // The same player gets priority again. [CR 117.3c]
         *self.frames.last_mut().unwrap() = Frame::Priority(Priority {
@@ -579,6 +660,13 @@ impl Game {
                 let ability = self.chars(obj).ability_id(ability);
                 let event = Event::Ignore { player, obj, ability };
                 self.special(player, cost, scope, vec![event], special.expect("just made"));
+            }
+            // [CR 116.2c]
+            Choice::EndEffect(i) => {
+                let e = &self.lasting[i];
+                let (cost, scope) = (e.end.clone().expect("it was offered"), e.scope.clone());
+                let does = vec![Event::EndEffect { at: e.timestamp }];
+                self.special(player, cost, scope, does, special.expect("just made"));
             }
             // [CR 116.2b, 701.40b, 702.37e]
             Choice::TurnFaceUp { obj, way } => {
@@ -708,6 +796,13 @@ impl Game {
         out.extend(self.activations(p, sorcery_time, &means, &cants));
         out.extend(self.ignorable(p));
         out.extend(self.turnable(p, &means));
+        for (i, e) in self.lasting.iter().enumerate().filter(|(_, e)| e.scope.you == p) {
+            if let Some(cost) = &e.end
+                && self.could_pay_with(p, cost, &e.scope, &means)
+            {
+                out.push(Choice::EndEffect(i));
+            }
+        }
         let any_time = |o: &&ObjId| self.chars(**o).abilities.contains(&Ability::DiscardAnyTime);
         out.extend(self.player(p).hand.iter().filter(any_time).map(|o| Choice::Discard(*o)));
         out.extend(self.instant_mana(p, &means));
@@ -757,6 +852,16 @@ impl Game {
                 if count > 0 {
                     let from = Entity::Object(obj);
                     out.extend(kinds.map(|kind| Event::RemoveCounters { from, kind, count }));
+                }
+            }
+            // [CR 122.4, 704.5r]
+            for a in &c.abilities {
+                if let Ability::MaxCounters { kind, n } = a
+                    && let Some(count) = counters.get(kind).and_then(|m| m.checked_sub(*n))
+                    && count > 0
+                {
+                    let (from, kind) = (Entity::Object(obj), kind.clone());
+                    out.push(Event::RemoveCounters { from, kind, count });
                 }
             }
             let to_graveyard = |cause| simple_move(obj, Zone::Graveyard, cause);
@@ -822,6 +927,16 @@ impl Game {
                 out.push(Event::Destroy { obj });
             }
         }
+        let leave = |obj: ObjId, out: &mut Vec<Event>| {
+            let leaving = |e: &Event| match e {
+                Event::Move(m) => m.obj == obj,
+                Event::Destroy { obj: o } => *o == obj,
+                _ => false,
+            };
+            if !out.iter().any(leaving) {
+                out.push(simple_move(obj, Zone::Graveyard, MoveCause::StateBased));
+            }
+        };
         // [CR 704.5j]
         let mut legends: BTreeMap<(PlayerId, &str), Vec<ObjId>> = BTreeMap::new();
         for &obj in &self.battlefield {
@@ -839,16 +954,24 @@ impl Game {
                     return Err(Unsettled { player: p, battle: None, from });
                 };
                 for &obj in same.iter().filter(|o| *o != keep) {
-                    let leaving = |e: &Event| match e {
-                        Event::Move(m) => m.obj == obj,
-                        Event::Destroy { obj: o } => *o == obj,
-                        _ => false,
-                    };
-                    if !out.iter().any(leaving) {
-                        out.push(simple_move(obj, Zone::Graveyard, MoveCause::StateBased));
-                    }
+                    leave(obj, &mut out);
                 }
             }
+        }
+        // [CR 303.7a, 704.5z]
+        let mut roles: BTreeMap<(Entity, PlayerId), Vec<&Object>> = BTreeMap::new();
+        for &obj in &self.battlefield {
+            let o = self.obj(obj);
+            if let (Some(host @ Entity::Object(_)), Some(you)) = (o.attached, o.controller)
+                && self.chars(obj).subtypes.iter().any(|s| s.name() == "Role")
+            {
+                roles.entry((host, you)).or_default().push(o);
+            }
+        }
+        for mut same in roles.into_values() {
+            same.sort_by_key(|o| (o.timestamp, o.id));
+            same.pop();
+            same.iter().for_each(|o| leave(o.id, &mut out));
         }
         // [CR 111.7, 704.5d, 704.5e, 707.10a]
         let elsewhere = self.players.iter().flat_map(|p| [&p.library, &p.hand, &p.graveyard]);

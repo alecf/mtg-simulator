@@ -78,7 +78,7 @@ code = [
   "crates/engine/src/layers.rs::set_text",
   "crates/engine/src/layers.rs::texts_of",
   "crates/engine/src/resolve.rs::carry_out",
-  "crates/engine/src/view.rs",
+  "crates/engine/src/view.rs::new",
 ]
 tests = [
   "crates/cards/tests/rules/text.rs::exchange_of_words",

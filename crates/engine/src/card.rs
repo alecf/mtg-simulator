@@ -10,6 +10,7 @@ use crate::{
         CardType, CardTypes, Color, ColorSet, CounterKind, ManaCost, ManaType, Subtype,
         SubtypeKind, Supertype, Supertypes,
     },
+    view::AbilityId,
     words::{Word, WordKind},
 };
 use serde::{Deserialize, Serialize};
@@ -172,6 +173,8 @@ pub enum Ability {
         who: Ref,
         to: HandSize,
     },
+    /// "You may choose not to untap [what] during your untap step." [CR 502.3]
+    MayStayTapped(Vec<Filter>),
     /// "You may play an additional land on each of your turns." [CR 305.2]
     MoreLands(u32),
     /// "You may spend mana as though it were mana of any color to [of]", or of any type
@@ -189,7 +192,14 @@ pub enum Ability {
         from: Zone,
         what: Vec<Filter>,
     },
-    /// "You may cast this card from your graveyard [as long as ...]." Its owner may.
+    /// "You may play [these cards]", which something has exiled. [CR 601.3]
+    MayPlay(Ref),
+    /// "[This] can't have more than N [kind] counters on it." [CR 122.4]
+    MaxCounters {
+        kind: CounterKind,
+        n: u32,
+    },
+    /// "You may cast this card from your graveyard [as long as ...]. Its owner may.
     /// [CR 113.6f, 604.6]
     MayCastFrom {
         zones: Vec<Zone>,
@@ -382,6 +392,10 @@ pub enum Modify {
     /// It has or gains these abilities. [CR 113.10]
     Gain(Vec<Ability>),
     LoseAbilities,
+    /// "Loses this ability": the one that says so.
+    LoseThis,
+    /// The same, once it is known which one that is.
+    LoseAbility(AbilityId),
     /// It loses all instances of these. [CR 113.10b]
     Lose(Vec<Keyword>),
     /// It loses them, and nothing can give it any. [CR 113.11]
@@ -448,6 +462,14 @@ pub enum Cant {
     WinGame(Ref),
     /// Spells or abilities like this can't be countered.
     BeCountered(Vec<Filter>),
+    /// "[what] doesn't untap during its controller's untap step." [CR 502.3]
+    UntapInStep(Vec<Filter>),
+    /// "Players can't untap more than [n] [what] during their untap steps."
+    UntapMoreThan {
+        n: u32,
+        #[serde(default)]
+        what: Vec<Filter>,
+    },
     /// "[They] can't search libraries."
     Search(Ref),
     /// "[what] can't attack [whom]": players, planeswalkers, or battles, or anything if
@@ -932,6 +954,12 @@ pub enum When {
         #[serde(default)]
         by: Vec<Filter>,
     },
+    /// "When [who] loses control of [what]", also because it leaves the battlefield. The
+    /// player this is about is the one who lost it. [CR 603.10d]
+    LosesControl {
+        who: Ref,
+        what: Vec<Filter>,
+    },
     /// "Whenever [what] is turned face up". [CR 708.8]
     TurnedFaceUp {
         what: Vec<Filter>,
@@ -1259,6 +1287,10 @@ pub enum Effect {
         does: Vec<Modify>,
         #[serde(default)]
         until: Until,
+        /// "You may pay [cost] to end this effect", any time you have priority.
+        /// [CR 116.2c]
+        #[serde(default)]
+        end: Option<Vec<Cost>>,
     },
     /// Turn permanents face down, or face up. [CR 708.2a, 708.8]
     TurnFaceDown(Ref),
@@ -1378,6 +1410,9 @@ pub enum Effect {
         token: Token,
         #[serde(default)]
         tapped: bool,
+        /// "Attached to [this]". For each of several, a token of its own. [CR 303.4i]
+        #[serde(default)]
+        attached: Option<Ref>,
         #[serde(default)]
         combat: Option<InCombat>,
         #[serde(default)]
@@ -1667,7 +1702,8 @@ pub enum Ref {
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
 pub enum Value {
     N(i32),
-    /// The announced value of X. [CR 107.3a]
+    /// The announced value of X. An X or Y that the text defines isn't this but what it
+    /// is defined as. [CR 107.3a, 107.3p]
     X,
     /// The value of X of another spell or ability. [CR 107.3e]
     XOf(Ref),
@@ -1845,6 +1881,9 @@ pub enum Filter {
     HadToAttack,
     Blocking,
     Power(Cmp, Value),
+    /// "With base power": without counters and effects that add to it. [CR 208.4b]
+    BasePower(Cmp, Value),
+    BaseToughness(Cmp, Value),
     ManaValue(Cmp, Value),
     /// "With an even mana value". Zero is even.
     EvenManaValue,

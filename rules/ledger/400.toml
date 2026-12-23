@@ -109,7 +109,7 @@ hash = "102cc8ad19d1"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::you",
-  "crates/engine/src/eval.rs::refs",
+  "crates/engine/src/eval.rs::all_refs",
 ]
 tests = [
   "crates/cards/tests/rules/auras.rs::the_enchanted_creature_leaves",
@@ -119,7 +119,7 @@ tests = [
 hash = "2f23f5bcec3c"
 status = "implemented"
 code = [
-  "crates/engine/src/eval.rs::refs",
+  "crates/engine/src/eval.rs::all_refs",
 ]
 tests = [
   "crates/cards/tests/rules/auras.rs::returning_attached_to_the_same_card",

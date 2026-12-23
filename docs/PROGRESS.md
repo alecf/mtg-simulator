@@ -36,20 +36,20 @@
   - Battles with defense and protectors (tested with invented single-faced cards;
     the Siege trigger 310.12b is M7), excess damage, combined loyalty costs.
 
-- M4 so far:
-  - `layers.rs`: layers 2 to 7d with dependency and timestamps (613), static
-    abilities, abilities that define characteristics (604.3), lasting effects and
-    their durations (611), abilities gained and lost, control changes, counters.
-  - Leaving combat when the type or controller changes (506.4); Equipment can be
-    attached (301.5), without the equip keyword (M6).
+- M4 (all rules done, end-of-milestone steps left):
+  - `layers.rs`: copy effects and layers 2 to 7d with dependency and timestamps
+    (613), static abilities, abilities that define characteristics (604.3), lasting
+    effects and their durations (611), control changes, rules changed for a time.
+  - Copying permanents, spells, and tokens (707) with exceptions.
+  - Changing words and whole texts (`words.rs`, 612).
+  - Face-down spells and permanents (`face_down.rs`, 708): morph, megamorph, manifest.
+  - What doesn't untap (502.3), losing control (603.10d), ending an effect for a cost
+    (116.2c), base power (208.4b), Roles and Junk (111.10), limits on counters (122.4).
 
 ## Next step
-M4, in this order (`grep '"M4:' rules/ledger/*.toml` for what was put off until now):
-1. layer 1: copying (707, 613.2) and face-down objects (708);
-2. text changes (612), exchanging control (701.12), 611.2e, 611.2f, 611.3d,
-   613.7f, g, m, n, 613.10, 613.11, rules changed for a time (611.2c);
-3. end of milestone: fresh reviewer, mutants of `layers.rs`, criteria for M4 in
-   `rules/milestones.py`, tag `m4`.
+End of M4: fresh reviewer, mutants of `layers.rs`, `words.rs`, `face_down.rs`, and
+`limits.rs`, criteria for M4 in `rules/milestones.py`, speed check, document the new
+parts of the language, tag `m4`. Then M5 (614, 615, 616; `grep '"M5' rules/ledger/*.toml`).
 
 ## Notes for later
 - 106.6 is still `todo`: "if this mana is spent on ..., that spell can't be
@@ -64,4 +64,7 @@ M4, in this order (`grep '"M4:' rules/ledger/*.toml` for what was put off until 
 - Choosing a protector among several opponents (310.9a, 704.5x) is written but can't
   be tested before M8.
 - Only two-player games (multiplayer is M8).
-- The cleanup maximum hand size is the constant 7 (effects are still missing).
+- Casting face down isn't offered when an effect lets a player cast a certain card while
+  something resolves or while searching.
+- `Boost` counts a computed amount below zero as zero (107.1b). Doubling a negative
+  power (701.10) needs its own primitive in M6.

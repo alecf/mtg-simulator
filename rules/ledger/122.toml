@@ -122,8 +122,14 @@ tests = [
 
 ["122.4"]
 hash = "1a9ad2801870"
-status = "todo"
-note = "M4: a limit on the number of counters."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs",
+  "crates/engine/src/frame.rs::state_based_actions",
+]
+tests = [
+  "crates/cards/tests/rules/keeping.rs::a_limit_on_counters",
+]
 
 ["122.5"]
 hash = "813bd66cad99"

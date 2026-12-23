@@ -55,11 +55,25 @@ status = "todo"
 
 ["208.4a"]
 hash = "db83e00cd811"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/view.rs::tap_for",
+]
+tests = [
+  "crates/cards/tests/rules/keeping.rs::base_power_and_toughness",
+]
 
 ["208.4b"]
 hash = "3ca62adf6297"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::holds",
+  "crates/engine/src/view.rs::base_power_toughness",
+  "crates/engine/src/view.rs::tap_for",
+]
+tests = [
+  "crates/cards/tests/rules/keeping.rs::base_power_and_toughness",
+]
 
 ["208.5"]
 hash = "b04ac87d8864"

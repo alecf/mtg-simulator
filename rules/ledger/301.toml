@@ -54,21 +54,31 @@ tests = [
 
 ["301.5d"]
 hash = "ee2f37697227"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::usable_by",
+]
 tests = [
+  "crates/cards/tests/rules/characteristics.rs::equipment_on_a_stolen_creature",
   "crates/cards/tests/rules/layers.rs::equipment_and_what_it_can_equip",
 ]
 
 ["301.5e"]
 hash = "97525a4b2422"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/event.rs::settle_hosts",
+]
+tests = [
+  "crates/cards/tests/rules/keeping.rs::tokens_that_are_attached",
 ]
 
 ["301.5f"]
 hash = "0499e2898a02"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/eval.rs::all_refs",
+]
 tests = [
   "crates/cards/tests/rules/layers.rs::equipment_and_what_it_can_equip",
 ]

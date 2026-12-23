@@ -7,7 +7,7 @@ use crate::{
     card::{
         Ability, Activated, Body, CardDef, Cost, Effect, Filter, Keyword, Target, Triggered, Value,
     },
-    types::{CardType, CardTypes, Color, ColorSet, ManaCost, Subtype, Supertypes},
+    types::{CardType, CardTypes, Color, ColorSet, ManaCost, ObjId, Subtype, Supertypes},
 };
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
@@ -18,9 +18,21 @@ pub struct AbilityId {
     /// The timestamp of the effect that gave it, or 0 if it is its own. [CR 613.7a]
     pub at: u64,
     pub n: u16,
+    /// The source of that effect: several objects can have the same timestamp.
+    pub by: ObjId,
+    /// Abilities of an object with the same number here were given to it together, and can
+    /// be linked. [CR 607.1, 607.1a, 607.5]
+    pub link: u64,
 }
 
 impl AbilityId {
+    /// Of an ability that an effect gives. The two numbers make one that no other effect has.
+    pub(crate) fn given(at: u64, n: u16, by: ObjId) -> Self {
+        AbilityId { at, n, by, link: at << 32 | u64::from(by.0) }
+    }
+    pub const fn new(at: u64, n: u16) -> Self {
+        AbilityId { at, n, by: ObjId(0), link: at }
+    }
     /// Where the mana abilities of basic land types begin. [CR 305.6]
     /// Where rules text given by a text-changing effect begins. [CR 612.5]
     pub(crate) const TEXT: u16 = 0x4000;
@@ -51,6 +63,9 @@ pub struct Chars {
     pub(crate) cant_have: Vec<Keyword>,
     pub power: Option<i32>,
     pub toughness: Option<i32>,
+    /// Before anything was added to them or they were switched, if that has happened.
+    /// [CR 208.4a, 208.4b]
+    pub(crate) base: Option<(Option<i32>, Option<i32>)>,
     /// [CR 306.5]
     pub loyalty: Option<i32>,
     pub defense: Option<i32>,
@@ -83,9 +98,18 @@ impl Chars {
             cant_have: vec![],
             power: def.power,
             toughness: def.toughness,
+            base: None,
             loyalty: def.loyalty,
             defense: def.defense,
         }
+    }
+
+    pub(crate) fn keep_base(&mut self) {
+        self.base.get_or_insert((self.power, self.toughness));
+    }
+    /// Base power and toughness. [CR 208.4b]
+    pub fn base_power_toughness(&self) -> (Option<i32>, Option<i32>) {
+        self.base.unwrap_or((self.power, self.toughness))
     }
 
     pub fn is(&self, t: CardType) -> bool {
@@ -107,6 +131,7 @@ impl Chars {
             cant_have: vec![],
             power: None,
             toughness: None,
+            base: None,
             loyalty: None,
             defense: None,
         }
@@ -125,7 +150,7 @@ impl Chars {
     }
 
     pub(crate) fn ability_id(&self, i: usize) -> AbilityId {
-        self.ids.as_ref().map_or(AbilityId { at: self.since, n: i as u16 }, |ids| ids[i])
+        self.ids.as_ref().map_or(AbilityId::new(self.since, i as u16), |ids| ids[i])
     }
     /// Where the ability is now, if it still has it.
     pub(crate) fn position(&self, id: AbilityId) -> Option<usize> {
@@ -133,7 +158,7 @@ impl Chars {
     }
     fn ids_mut(&mut self) -> &mut Vec<AbilityId> {
         let (n, at) = (self.abilities.len() as u16, self.since);
-        self.ids.get_or_insert_with(|| (0..n).map(|n| AbilityId { at, n }).collect())
+        self.ids.get_or_insert_with(|| (0..n).map(|n| AbilityId::new(at, n)).collect())
     }
     /// Unless it can't have it. [CR 113.11]
     pub(crate) fn gain(&mut self, a: Ability, id: AbilityId) {
@@ -149,6 +174,11 @@ impl Chars {
         let left = all.filter(|(a, id)| !which(*id, a));
         let (abilities, ids) = left.unzip();
         (self.abilities, self.ids) = (abilities, Some(ids));
+    }
+
+    /// Whether it has continuous effects on what is on the battlefield.
+    pub(crate) fn has_statics(&self) -> bool {
+        self.abilities.iter().any(|a| matches!(a, Ability::Static(_)))
     }
 
     pub fn has(&self, k: Keyword) -> bool {

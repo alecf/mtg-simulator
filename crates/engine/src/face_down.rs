@@ -108,7 +108,7 @@ impl Game {
         };
         if to == Zone::Battlefield {
             for m in &how.being {
-                chars.modify(&self.settle(m, s, s.source), AbilityId { at: 0, n: 0 });
+                chars.modify(&self.settle(m, s, s.source), AbilityId::new(0, 0));
             }
             chars.ids = None;
         }

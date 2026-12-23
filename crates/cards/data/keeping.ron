@@ -1,0 +1,184 @@
+// Keeping things tapped, taking control and losing it, ending effects, Roles, and Junk.
+// CR 502.3, 603.10d, 116.2c, 303.7, 111.10.
+[
+    // ---- What doesn't untap ----
+    (name: "Claustrophobia", mana_cost: "{1}{U}{U}", types: [Enchantment], subtypes: ["Aura"],
+     abilities: [
+        Enchant([Type(Creature)]),
+        Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [Tap(Host(This))])),
+        Cant(what: UntapInStep([Among(Host(This))])),
+    ]),
+    (name: "Winter Orb", mana_cost: "{2}", types: [Artifact], abilities: [
+        Cant(what: UntapMoreThan(n: 1, what: [Type(Land)]), only_if: Exists([This, Untapped])),
+    ]),
+    (name: "Static Orb", mana_cost: "{3}", types: [Artifact], abilities: [
+        Cant(what: UntapMoreThan(n: 2), only_if: Exists([This, Untapped])),
+    ]),
+    (name: "Smoke", mana_cost: "{R}{R}", types: [Enchantment], abilities: [
+        Cant(what: UntapMoreThan(n: 1, what: [Type(Creature)])),
+    ]),
+    (name: "Rubinia Soulsinger", mana_cost: "{2}{G}{W}{U}", supertypes: [Legendary],
+     types: [Creature], subtypes: ["Faerie"], power: 2, toughness: 3, abilities: [
+        MayStayTapped([This]),
+        Activated(cost: [Tap], body: (targets: [(what: [Type(Creature)])], effects: [Lasting(
+            what: Target(0),
+            does: [Control(You)],
+            until: While(Exists([This, ControlledBy(You), Tapped])),
+        )])),
+    ]),
+
+    // ---- Control ----
+    (name: "Ray of Command", mana_cost: "{3}{U}", types: [Instant], abilities: [
+        Spell(targets: [(what: [Type(Creature), ControlledBy(Opponents)])], effects: [
+            Untap(Target(0)),
+            Lasting(what: Target(0), does: [Control(You)]),
+            Lasting(what: Target(0), does: [Gain([Keyword(Haste)])]),
+            Note(what: Target(0), slot: "it"),
+            Delayed(ability: (
+                when: LosesControl(who: You, what: [Among(Slot("it"))]),
+                body: (effects: [Tap(Slot("it"))]),
+            )),
+        ]),
+    ]),
+    (name: "Blatant Thievery", mana_cost: "{4}{U}{U}{U}", types: [Sorcery], abilities: [
+        Spell(targets: [(what: [Not(Player), ControlledBy(Opponents)])], effects: [
+            Lasting(what: Target(0), does: [Control(You)], until: Forever),
+        ]),
+    ]),
+
+    // ---- Characteristics ----
+    (name: "Aspect of Wolf", mana_cost: "{1}{G}", types: [Enchantment], subtypes: ["Aura"],
+     abilities: [
+        Enchant([Type(Creature)]),
+        Static(what: [Among(Host(This))], does: [Boost(
+            power: Half(of: Count(All([Subtype("Forest"), ControlledBy(You)]))),
+            toughness: Half(of: Count(All([Subtype("Forest"), ControlledBy(You)])), up: true),
+        )]),
+    ]),
+    (name: "Living Plane", mana_cost: "{2}{G}{G}", supertypes: [World], types: [Enchantment],
+     abilities: [Static(what: [Type(Land)], does: [
+        CardTypes(types: [Creature], keep: true), Base(power: N(1), toughness: N(1)),
+    ])]),
+    (name: "Duskana, the Rage Mother", mana_cost: "{2}{R}{G}{W}", supertypes: [Legendary],
+     types: [Creature], subtypes: ["Bear"], power: 5, toughness: 5, abilities: [
+        Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [
+            Draw(who: You, count: Count(All([
+                Type(Creature), ControlledBy(You), BasePower(Eq, N(2)), BaseToughness(Eq, N(2)),
+            ]))),
+        ])),
+        Triggered(
+            when: Attacks(what: [
+                Type(Creature), ControlledBy(You), BasePower(Eq, N(2)), BaseToughness(Eq, N(2)),
+            ]),
+            body: (effects: [
+                Lasting(what: Triggering, does: [Boost(power: N(3), toughness: N(3))]),
+            ]),
+        ),
+    ]),
+    (name: "Gliding Licid", mana_cost: "{2}{U}", types: [Creature], subtypes: ["Licid"],
+     power: 2, toughness: 2, abilities: [
+        Activated(cost: [Mana("{U}"), Tap], body: (
+            targets: [(what: [Type(Creature)])],
+            effects: [
+                Lasting(
+                    what: This,
+                    does: [
+                        LoseThis,
+                        CardTypes(types: [Enchantment]),
+                        Subtypes(types: ["Aura"], keep: true),
+                        Gain([Enchant([Type(Creature)])]),
+                    ],
+                    until: Forever,
+                    end: [Mana("{U}")],
+                ),
+                Attach(what: This, to: Target(0)),
+            ],
+        )),
+        Static(what: [Among(Host(This))], does: [Gain([Keyword(Flying)])]),
+    ]),
+    (name: "Wall of Tears", mana_cost: "{1}{U}", types: [Creature], subtypes: ["Wall"],
+     power: 0, toughness: 4, abilities: [
+        Keyword(Defender),
+        Triggered(when: Blocks(what: [This], whom: [Type(Creature)], each: true), body: (effects: [
+            Note(what: TriggeringOther, slot: "it"),
+            Delayed(ability: (
+                when: Step(step: EndCombat, whose: Players),
+                body: (effects: [Move(what: Slot("it"), to: Hand)]),
+            )),
+        ])),
+    ]),
+
+    // ---- Roles ----
+    (name: "Spiteful Hexmage", mana_cost: "{B}", types: [Creature], subtypes: ["Human", "Warlock"],
+     power: 3, toughness: 2, abilities: [
+        Triggered(when: Moves(what: [This], to: Battlefield), body: (
+            targets: [(what: [Type(Creature), ControlledBy(You)])],
+            effects: [Create(token: Named(CursedRole), attached: Target(0))],
+        )),
+    ]),
+    (name: "Monstrous Rage", mana_cost: "{R}", types: [Instant], abilities: [
+        Spell(targets: [(what: [Type(Creature)])], effects: [
+            Lasting(what: Target(0), does: [Boost(power: N(2))]),
+            Create(token: Named(MonsterRole), attached: Target(0)),
+        ]),
+    ]),
+    (name: "Asinine Antics", mana_cost: "{2}{U}{U}", types: [Sorcery], abilities: [
+        AsThoughFlash(of: This, cost: [Mana("{2}")]),
+        Spell(effects: [Create(
+            token: Named(CursedRole),
+            attached: All([Type(Creature), ControlledBy(Opponents)]),
+        )]),
+    ]),
+    (name: "Ellivere of the Wild Court", mana_cost: "{2}{G}{W}", supertypes: [Legendary],
+     types: [Creature], subtypes: ["Human", "Knight"], power: 4, toughness: 4, abilities: [
+        Triggered(
+            when: AnyOf([Moves(what: [This], to: Battlefield), Attacks(what: [This])]),
+            body: (
+                targets: [(what: [Type(Creature), Other, ControlledBy(You)])],
+                effects: [Create(token: Named(VirtuousRole), attached: Target(0))],
+            ),
+        ),
+        Triggered(
+            when: Damage(
+                source: [Type(Creature), ControlledBy(You), Among(Host(All([Subtype("Aura")])))],
+                to: [Player],
+                combat_only: true,
+            ),
+            body: (effects: [Draw(who: You)]),
+        ),
+    ]),
+    (name: "Protective Parents", mana_cost: "{2}{W}", types: [Creature],
+     subtypes: ["Human", "Peasant"], power: 3, toughness: 2, abilities: [
+        Triggered(when: Moves(what: [This], from: Battlefield, to: Graveyard), body: (
+            targets: [(what: [Type(Creature), ControlledBy(You)], min: N(0))],
+            effects: [Create(token: Named(YoungHeroRole), attached: Target(0))],
+        )),
+    ]),
+    (name: "Lord Skitter's Blessing", mana_cost: "{1}{B}", types: [Enchantment], abilities: [
+        Triggered(when: Moves(what: [This], to: Battlefield), body: (
+            targets: [(what: [Type(Creature), ControlledBy(You)])],
+            effects: [Create(token: Named(WickedRole), attached: Target(0))],
+        )),
+        Triggered(
+            when: Step(step: Draw, whose: You),
+            only_if: Exists([
+                Type(Creature), ControlledBy(You), Among(Host(All([Subtype("Aura")]))),
+            ]),
+            body: (effects: [LoseLife(who: You, amount: N(1)), Draw(who: You)]),
+        ),
+    ]),
+
+    // ---- Junk ----
+    (name: "Naturalize", mana_cost: "{1}{G}", types: [Instant], abilities: [
+        Spell(
+            targets: [(what: [OneOf([Type(Artifact), Type(Enchantment)])])],
+            effects: [Destroy(Target(0))],
+        ),
+    ]),
+    (name: "Break Down", mana_cost: "{2}{G}", types: [Instant], abilities: [
+        Spell(targets: [(what: [OneOf([Type(Artifact), Type(Enchantment)])])], effects: [
+            Destroy(Target(0)),
+            Create(token: Named(Junk)),
+        ]),
+    ]),
+]

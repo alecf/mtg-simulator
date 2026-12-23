@@ -56,7 +56,7 @@ tests = [
 hash = "ea267c69a53a"
 status = "implemented"
 code = [
-  "crates/engine/src/eval.rs::refs",
+  "crates/engine/src/eval.rs::all_refs",
 ]
 tests = [
   "crates/cards/tests/rules/x.rs::a_trigger_in_the_graveyard",

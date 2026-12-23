@@ -12,6 +12,7 @@ use crate::{
     layers::{IT, Lasting},
     state::{Cause, Game, PlayerSet, Zone},
     types::{CardType, ObjId, PlayerId},
+    view::AbilityId,
 };
 use serde::{Deserialize, Serialize};
 
@@ -37,12 +38,14 @@ pub(crate) struct Working<'a> {
     /// Which one of the object's abilities, or of what the effect says.
     pub index: usize,
     pub ability: &'a Ability,
+    pub this: AbilityId,
     pub lasting: Option<&'a Lasting>,
 }
 
 impl Working<'_> {
     pub fn scope(&self) -> Scope {
-        self.lasting.map_or_else(|| Scope::new(self.source, self.you), |e| e.scope.clone())
+        let own = || Scope::new(self.source, self.you).given(self.this).of_static();
+        self.lasting.map_or_else(own, |e| e.scope.clone())
     }
 }
 
@@ -55,12 +58,14 @@ impl Game {
         let all = all.flat_map(|o| {
             let it = self.obj(*o);
             let you = it.controller.unwrap_or(it.owner);
-            let all = self.chars(*o).abilities.iter().enumerate();
+            let c = self.chars(*o);
+            let all = c.abilities.iter().enumerate();
             all.map(move |(index, ability)| Working {
                 source: *o,
                 you,
                 index,
                 ability,
+                this: c.ability_id(index),
                 lasting: None,
             })
         });
@@ -70,6 +75,7 @@ impl Game {
                 you: e.scope.you,
                 index,
                 ability,
+                this: AbilityId::new(e.timestamp, index as u16),
                 lasting: Some(e),
             })
         });
@@ -163,6 +169,13 @@ impl Game {
                 if !out.contains(c) {
                     out.push(*c);
                 }
+            }
+        }
+        for w in self.working().filter(|w| w.you == p) {
+            if let Ability::MayPlay(what) = w.ability {
+                let cards = self.ref_objects(what, &w.scope());
+                let there = |c: &ObjId| self.present(*c).is_some_and(|o| o.zone == Zone::Exile);
+                out.extend(cards.into_iter().filter(there));
             }
         }
         // [CR 113.6f, 604.6]

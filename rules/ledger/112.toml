@@ -52,8 +52,13 @@ tests = [
 
 ["112.3"]
 hash = "ef151f2d80c2"
-status = "todo"
-note = "M4: characteristics of a spell as modified by effects."
+status = "implemented"
+code = [
+  "crates/engine/src/layers.rs",
+]
+tests = [
+  "crates/cards/tests/rules/characteristics.rs::a_spell_that_is_made_red",
+]
 
 ["112.4"]
 hash = "6c2ebda9c9be"

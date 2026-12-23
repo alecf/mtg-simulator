@@ -7,8 +7,8 @@
 
 use crate::{
     card::{
-        Ability, Affected, Cant, Condition, Except, Filter, HandSize, Keyword, Modify, Ref, Slot,
-        Static, Until, Value,
+        Ability, Affected, Cant, Condition, Cost, Except, Filter, HandSize, Keyword, Modify, Ref,
+        Slot, Static, Until, Value,
     },
     eval::Scope,
     event::Event,
@@ -24,7 +24,8 @@ use std::sync::Arc;
 /// power equal to its mana value".
 pub(crate) const IT: &str = "it";
 
-/// Layers and sublayers, in order. [CR 613.1, 613.2, 613.4]
+/// Layers and sublayers, in order. Copy effects come before all of these, see
+/// `Game::base_chars`. [CR 613.1, 613.1a, 613.2, 613.4, 611.1, 110.3, 112.3]
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
 pub(crate) enum Layer {
     /// [CR 613.1b, 613.7d]
@@ -75,9 +76,12 @@ impl Modify {
             | Modify::LoseSubtypes(_)
             | Modify::Supertypes { .. } => Layer::Type,
             Modify::Colors { .. } => Layer::Color,
-            Modify::Gain(_) | Modify::LoseAbilities | Modify::Lose(_) | Modify::CantHave(_) => {
-                Layer::Ability
-            }
+            Modify::Gain(_)
+            | Modify::LoseAbilities
+            | Modify::LoseThis
+            | Modify::LoseAbility(_)
+            | Modify::Lose(_)
+            | Modify::CantHave(_) => Layer::Ability,
             Modify::Base { .. } if defining => Layer::Defined,
             Modify::Base { .. } => Layer::Base,
             Modify::Boost { .. } => Layer::Boost,
@@ -120,6 +124,9 @@ pub struct Lasting {
     /// A copy effect: the copiable values they have now. [CR 613.2a, 707.2b]
     pub becomes: Option<Arc<Chars>>,
     pub lasts: Lasts,
+    /// What its controller may pay to end it. [CR 116.2c]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub end: Option<Vec<Cost>>,
 }
 
 /// Which effect it is, however far applying the layers has got.
@@ -268,7 +275,7 @@ impl Game {
                     for m in does {
                         let m = self.settle(m, s, of);
                         c.undefine(&m);
-                        c.modify(&m, AbilityId { at: 0, n: 0 });
+                        c.modify(&m, AbilityId::new(0, 0));
                     }
                 }
                 Except::ThisAbility => {
@@ -300,6 +307,7 @@ impl Game {
         }
         if (p, t) != (0, 0) {
             let c = self.working_on(id);
+            c.keep_base();
             c.power = Some(c.power.unwrap_or(0) + p);
             c.toughness = Some(c.toughness.unwrap_or(0) + t);
         }
@@ -360,7 +368,7 @@ impl Game {
             let you = o.controller.unwrap_or(o.owner);
             for (i, a) in c.abilities.iter().enumerate() {
                 let source = match a {
-                    // [CR 604.2, 604.3, 611.3b]
+                    // [CR 604.2, 604.3, 604.3a, 113.6a, 611.3b]
                     Ability::Static(s) if o.works_in(s.zone) => Source::Static(s.clone()),
                     Ability::Defines(v) => Source::Defines(v.clone()),
                     _ => continue,
@@ -370,7 +378,7 @@ impl Game {
                 if out.iter().any(|x| x.key == key) {
                     continue;
                 }
-                let scope = Scope::new(id, you).given(which);
+                let scope = Scope::new(id, you).given(which).of_static();
                 if let Source::Static(s) = &source
                     && !s.only_if.as_ref().is_none_or(|c| self.holds(c, &scope))
                 {
@@ -401,7 +409,8 @@ impl Game {
         out
     }
 
-    /// What an effect applies to now. [CR 604.4, 611.3a, 613.9]
+    /// What an effect applies to now: only permanents, unless another zone is named.
+    /// [CR 604.4, 609.2, 611.3a, 613.9]
     fn applies_to(&self, e: &Active) -> Vec<ObjId> {
         if let Some(on) = &e.on {
             return on.iter().copied().filter(|o| self.present(*o).is_some()).collect();
@@ -414,7 +423,8 @@ impl Game {
         }
     }
 
-    /// Which of these, sorted by timestamp, applies first. [CR 613.7, 613.8]
+    /// Which of these, sorted by timestamp, applies first. Asked again after each of them.
+    /// [CR 613.7, 613.7n, 613.8, 613.8c]
     fn first_to_apply(&mut self, layer: Layer, left: &[Arc<Active>]) -> usize {
         let n = left.len();
         // What a resolved spell or ability does is settled, so it depends on nothing.
@@ -555,6 +565,7 @@ impl Game {
             next: next.map(<[_]>::to_vec),
             becomes: None,
             lasts,
+            end: None,
         }))]
     }
     /// Effects about the next spell of a player begin with this one if it is like that.
@@ -629,6 +640,7 @@ impl Game {
                     next: None,
                     becomes: None,
                     lasts: lasts.clone(),
+                    end: None,
                 }),
             }
         }
@@ -650,8 +662,17 @@ impl Game {
                 Modify::Base { power: power.as_ref().map(n), toughness: toughness.as_ref().map(n) }
             }
             Modify::Boost { power, toughness } => {
+                // "Gets +X/+X" adds nothing if X is negative, and "gets -X/-X" takes
+                // nothing away. [CR 107.1b]
+                let n = |v: &Value| match (v, n(v)) {
+                    (Value::N(_), n) => n,
+                    (Value::Times(by, _), Value::N(n)) if *by < 0 => Value::N(n.min(0)),
+                    (_, Value::N(n)) => Value::N(n.max(0)),
+                    (_, v) => v,
+                };
                 Modify::Boost { power: n(power), toughness: n(toughness) }
             }
+            Modify::LoseThis => s.this.map_or(Modify::LoseThis, Modify::LoseAbility),
             m => m.clone(),
         }
     }
@@ -686,7 +707,13 @@ impl Game {
                     continue;
                 }
                 let c = self.working_on(id);
-                c.modify(m, AbilityId { at, n: (i * 100) as u16 });
+                // What an object gives itself is as good as printed on it. [CR 607.1a]
+                let own = e.scope.source == id && e.scope.this.is_some();
+                let mut from = AbilityId::given(at, (i * 100) as u16, e.scope.source);
+                if own {
+                    from.link = e.scope.given;
+                }
+                c.modify(m, from);
                 if c.has_effects() {
                     gained.push(id);
                 }
@@ -738,6 +765,8 @@ fn takes_abilities(m: &Modify) -> bool {
         Modify::Reword { .. }
         | Modify::Text(_)
         | Modify::FullText { .. }
+        | Modify::LoseThis
+        | Modify::LoseAbility(_)
         | Modify::LoseAbilities => true,
         // [CR 305.7]
         Modify::Subtypes { types, keep } => {
@@ -825,6 +854,7 @@ impl Chars {
                     self.drop_subtypes();
                 }
             }
+            // Even without any it stays where it is. [CR 110.4c]
             Modify::LoseCardTypes(types) => {
                 types.iter().for_each(|t| self.types.remove(*t));
                 self.drop_subtypes();
@@ -846,12 +876,15 @@ impl Chars {
                 let new = colors.iter().copied().collect();
                 self.colors = if *keep { self.colors.union(new) } else { new };
             }
+            // With its instructions and its own X. [CR 107.3j, 113.10a, 113.12]
             Modify::Gain(v) => {
                 for (i, a) in v.iter().enumerate() {
                     self.gain(a.clone(), AbilityId { n: from.n + i as u16, ..from });
                 }
             }
             Modify::LoseAbilities => self.lose(|_, _| true),
+            Modify::LoseThis => {} // Nothing said which.
+            Modify::LoseAbility(this) => self.lose(|id, _| id == *this),
             // [CR 113.10b]
             Modify::Lose(v) | Modify::CantHave(v) => {
                 self.lose(|_, a| matches!(a, Ability::Keyword(k) if v.contains(k)));
@@ -864,10 +897,14 @@ impl Chars {
                 self.toughness = toughness.as_ref().map(n).or(self.toughness);
             }
             Modify::Boost { power, toughness } => {
+                self.keep_base();
                 self.power = Some(self.power.unwrap_or(0) + n(power));
                 self.toughness = Some(self.toughness.unwrap_or(0) + n(toughness));
             }
-            Modify::Switch => std::mem::swap(&mut self.power, &mut self.toughness),
+            Modify::Switch => {
+                self.keep_base();
+                std::mem::swap(&mut self.power, &mut self.toughness);
+            }
         }
     }
     /// Change the words of its own text: its type line and rules text, but not abilities
@@ -918,7 +955,7 @@ impl Chars {
         let mut left: Vec<_> = (0..self.abilities.len()).collect();
         left.retain(|i| !own.contains(i) || not.contains(i));
         let of = |i: usize| (self.abilities[i].clone(), self.ability_id(i));
-        let new = (AbilityId::TEXT..).map(|n| AbilityId { at: self.since, n });
+        let new = (AbilityId::TEXT..).map(|n| AbilityId::new(self.since, n));
         let all = text.iter().cloned().zip(new).chain(left.into_iter().map(of));
         let (abilities, ids) = all.unzip();
         (self.abilities, self.ids) = (abilities, Some(ids));
@@ -996,7 +1033,7 @@ impl Chars {
                 if let Some(color) = basic(t).filter(|_| self.is(CardType::Land)) {
                     // [CR 305.6]
                     let n = AbilityId::INTRINSIC + color as u16;
-                    let id = AbilityId { at: self.since, n };
+                    let id = AbilityId::new(self.since, n);
                     self.gain(tap_for(color), id);
                 }
             }

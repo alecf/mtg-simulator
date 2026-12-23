@@ -53,6 +53,9 @@ fn is_forced(r: Reason) -> bool {
             | Sacrifice
             | HandSize
             | LegendRule
+            | StayTapped
+            | Untap
+            | TimestampOrder
             | Protector
             | Enchant
             | ManaColor

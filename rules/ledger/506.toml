@@ -124,7 +124,7 @@ tests = [
 ["506.4"]
 hash = "b1c310349eb0"
 status = "todo"
-note = "M4: a change of controller, protector, or card type (also becoming a battle), and phasing out, while in combat. M6: regeneration."
+note = "M6: regeneration. M7: phasing out. The rest is done."
 code = [
   "crates/engine/src/card.rs::any",
   "crates/engine/src/event.rs::leave_combat",
@@ -135,6 +135,9 @@ code = [
 tests = [
   "crates/cards/tests/rules/combat.rs::combat_ends",
   "crates/cards/tests/rules/entering_combat.rs::removed_from_combat",
+  "crates/cards/tests/rules/keeping.rs::a_blocking_planeswalker",
+  "crates/cards/tests/rules/keeping.rs::an_attacker_becomes_a_battle",
+  "crates/cards/tests/rules/keeping.rs::the_protector_takes_the_siege",
   "crates/cards/tests/rules/layers.rs::control_changes_during_combat",
 ]
 
@@ -171,22 +174,27 @@ tests = [
   "crates/cards/tests/rules/combat_corners.rs::blocked_without_its_planeswalker",
   "crates/cards/tests/rules/combat_corners.rs::gone_between_the_damage_steps",
   "crates/cards/tests/rules/damage.rs::the_planeswalker_is_gone",
+  "crates/cards/tests/rules/keeping.rs::the_protector_takes_the_siege",
 ]
 
 ["506.4d"]
 hash = "c7372ea6cb55"
-status = "todo"
-note = "M4: a permanent that stops being a creature or planeswalker."
+status = "implemented"
 code = [
   "crates/engine/src/event.rs::leave_combat",
+]
+tests = [
+  "crates/cards/tests/rules/keeping.rs::a_blocking_planeswalker",
 ]
 
 ["506.4e"]
 hash = "4fd176fdc5fc"
-status = "todo"
-note = "M4: a permanent that stops being a planeswalker or battle."
+status = "implemented"
 code = [
   "crates/engine/src/event.rs::leave_combat",
+]
+tests = [
+  "crates/cards/tests/rules/keeping.rs::a_battle_that_is_a_planeswalker",
 ]
 
 ["506.5"]

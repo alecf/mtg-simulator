@@ -2,16 +2,23 @@
 
 ["613.1"]
 hash = "494915516434"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/card.rs::itself",
   "crates/engine/src/layers.rs",
   "crates/engine/src/layers.rs::apply_layers",
 ]
+tests = [
+  "crates/cards/tests/rules/characteristics.rs::a_spell_that_is_made_red",
+  "crates/cards/tests/rules/layers.rs::abilities_that_define_characteristics",
+]
 
 ["613.1a"]
 hash = "558db915f6ae"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/layers.rs",
+]
 tests = [
   "crates/cards/tests/rules/copies.rs::a_mirror_under_a_blood_moon",
 ]
@@ -143,9 +150,13 @@ tests = [
 
 ["613.4"]
 hash = "9ba45c41fe22"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/layers.rs",
+]
+tests = [
+  "crates/cards/tests/rules/layers.rs::abilities_that_define_characteristics",
+  "crates/cards/tests/rules/layers.rs::switching_power_and_toughness",
 ]
 
 ["613.4a"]
@@ -169,6 +180,7 @@ code = [
   "crates/engine/src/layers.rs",
 ]
 tests = [
+  "crates/cards/tests/rules/keeping.rs::base_power_and_toughness",
   "crates/cards/tests/rules/layers.rs::defined_characteristics_come_first",
   "crates/cards/tests/rules/layers.rs::humility_and_opalescence",
   "crates/cards/tests/rules/layers.rs::karn_animates_an_artifact",
@@ -349,14 +361,27 @@ status = "todo"
 
 ["613.7m"]
 hash = "8bb5cb700c99"
-status = "todo"
+status = "implemented"
 code = [
+  "crates/engine/src/decision.rs",
+  "crates/engine/src/event.rs",
+  "crates/engine/src/event.rs::order_matters",
   "crates/engine/src/layers.rs::active",
+  "crates/engine/src/state.rs::plan",
+]
+tests = [
+  "crates/cards/tests/rules/keeping.rs::entering_at_the_same_time",
 ]
 
 ["613.7n"]
 hash = "5dba38450a2f"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/layers.rs::first_to_apply",
+]
+tests = [
+  "crates/cards/tests/rules/keeping.rs::an_effect_on_what_enters",
+]
 
 ["613.8"]
 hash = "d9bab3d8bbe3"
@@ -365,6 +390,7 @@ code = [
   "crates/engine/src/layers.rs::first_to_apply",
 ]
 tests = [
+  "crates/cards/tests/rules/characteristics.rs::an_effect_that_comes_to_depend_on_another",
   "crates/cards/tests/rules/layers.rs::blood_moon_and_urborg",
 ]
 
@@ -395,9 +421,13 @@ tests = [
 
 ["613.8c"]
 hash = "cbc9da542385"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/layers.rs::apply_layer",
+  "crates/engine/src/layers.rs::first_to_apply",
+]
+tests = [
+  "crates/cards/tests/rules/characteristics.rs::an_effect_that_comes_to_depend_on_another",
 ]
 
 ["613.9"]

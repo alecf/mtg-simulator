@@ -150,6 +150,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/battles.rs::blocking_for_a_battle",
+  "crates/cards/tests/rules/keeping.rs::an_attacker_becomes_a_battle",
 ]
 
 ["310.9d"]
@@ -174,16 +175,23 @@ tests = [
 
 ["310.9f"]
 hash = "4523f3deb9d4"
-status = "todo"
-note = "M4: the protector is a single field; changing it needs an effect that does so."
+status = "implemented"
 code = [
   "crates/engine/src/event.rs",
+]
+tests = [
+  "crates/cards/tests/rules/keeping.rs::the_protector_takes_the_siege",
 ]
 
 ["310.9g"]
 hash = "76cec5acddee"
-status = "todo"
-note = "M4: a permanent that stops being a battle or becomes a copy."
+status = "implemented"
+code = [
+  "crates/engine/src/state.rs::new",
+]
+tests = [
+  "crates/cards/tests/rules/keeping.rs::a_battle_changes",
+]
 
 ["310.10"]
 hash = "c6aa07d374b1"
@@ -193,12 +201,13 @@ note = "M7: a battle that is also an Aura or Equipment."
 ["310.11"]
 hash = "bf2eb3ddfcaa"
 status = "todo"
-note = "M8: choosing among several opponents, and one who has left. M4: another controller."
+note = "M8: choosing among several opponents, and one who has left."
 code = [
   "crates/engine/src/frame.rs::state_based_actions",
 ]
 tests = [
   "crates/cards/tests/rules/battles.rs::a_battle_without_a_protector",
+  "crates/cards/tests/rules/keeping.rs::the_protector_takes_the_siege",
 ]
 
 ["310.12"]

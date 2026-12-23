@@ -73,7 +73,7 @@ code = [
   "crates/engine/src/layers.rs::reword",
   "crates/engine/src/layers.rs::set_subtypes",
   "crates/engine/src/types.rs::basic_land_color",
-  "crates/engine/src/view.rs",
+  "crates/engine/src/view.rs::new",
   "crates/engine/src/view.rs::printed",
   "crates/engine/src/view.rs::tap_for",
 ]

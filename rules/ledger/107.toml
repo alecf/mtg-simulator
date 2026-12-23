@@ -23,22 +23,25 @@ tests = [
 
 ["107.1b"]
 hash = "e158c7342fe0"
-status = "todo"
-note = "M4: needs effects that lower power below zero."
+status = "implemented"
 code = [
   "crates/engine/src/eval.rs::count",
   "crates/engine/src/eval.rs::value",
+  "crates/engine/src/layers.rs::settle",
   "crates/engine/src/limits.rs::hand_limit",
   "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [
+  "crates/cards/tests/rules/characteristics.rs::a_weak_colossus",
+  "crates/cards/tests/rules/characteristics.rs::a_weak_viridian_joiner",
+  "crates/cards/tests/rules/characteristics.rs::power_below_zero",
   "crates/cards/tests/rules/corners.rs::a_negative_power",
   "crates/cards/tests/rules/for_a_time.rs::hand_sizes",
 ]
 examples = [
-  { hash = "c9989180805a", tests = ["crates/cards/tests/rules/corners.rs::a_negative_power"] },
-  { hash = "057c102e42b9", tests = ["crates/cards/tests/rules/corners.rs::a_negative_power"] },
-  { hash = "2028495b4fbf", tests = [] },
+  { hash = "c9989180805a", tests = ["crates/cards/tests/rules/characteristics.rs::power_below_zero", "crates/cards/tests/rules/corners.rs::a_negative_power"] },
+  { hash = "057c102e42b9", tests = ["crates/cards/tests/rules/characteristics.rs::a_weak_viridian_joiner", "crates/cards/tests/rules/corners.rs::a_negative_power"] },
+  { hash = "2028495b4fbf", tests = ["crates/cards/tests/rules/characteristics.rs::a_weak_colossus"] },
 ]
 
 ["107.1c"]
@@ -180,14 +183,21 @@ code = [
   "crates/engine/src/eval.rs::value",
 ]
 tests = [
+  "crates/cards/tests/rules/characteristics.rs::a_weak_colossus",
+  "crates/cards/tests/rules/keeping.rs::aspect_of_wolf",
   "crates/cards/tests/rules/spells.rs::counter_unless_they_pay_x",
   "crates/cards/tests/rules/spells.rs::dividing_x",
 ]
 
 ["107.3j"]
 hash = "0c47616e7e3d"
-status = "todo"
-note = "M4: X of an ability gained."
+status = "implemented"
+code = [
+  "crates/engine/src/layers.rs::modify",
+]
+tests = [
+  "crates/cards/tests/rules/characteristics.rs::x_in_an_ability_given",
+]
 
 ["107.3k"]
 hash = "17015324778c"
@@ -223,8 +233,13 @@ tests = [
 
 ["107.3p"]
 hash = "ce60ed785341"
-status = "todo"
-note = "M4: Y."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::you",
+]
+tests = [
+  "crates/cards/tests/rules/keeping.rs::aspect_of_wolf",
+]
 
 ["107.4"]
 hash = "db0403aee6bc"

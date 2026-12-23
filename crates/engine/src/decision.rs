@@ -87,6 +87,13 @@ pub enum Reason {
     Sacrifice,
     /// Which spell to cast without paying its mana cost, if any. [CR 608.2g]
     CastNow,
+    /// Which permanents to leave tapped, of those that needn't untap, and which one to
+    /// untap next if not all of them can. [CR 502.3]
+    StayTapped,
+    Untap,
+    /// In which order objects enter the battlefield that do so at the same time, as far as
+    /// that matters for their effects: the most recent one prevails. [CR 613.7m]
+    TimestampOrder,
     /// Which cards to find. [CR 701.23a]
     Search,
     /// Choose without targeting. [CR 608.2d]
@@ -136,6 +143,8 @@ pub enum Choice {
         obj: ObjId,
         ability: usize,
     },
+    /// Pay to end a continuous effect of yours: the nth of those in force. [CR 116.2c]
+    EndEffect(usize),
     /// Discard this card as a special action. [CR 116.2e]
     Discard(ObjId),
     /// Take the action that this ability of a card in the opening hand allows.

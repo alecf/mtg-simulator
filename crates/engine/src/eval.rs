@@ -25,6 +25,8 @@ pub struct Scope {
     /// The timestamp of the effect that gave its source the ability, or 0 if it is its
     /// own. Abilities given by the same effect are linked. [CR 607.5, 707.7]
     pub given: u64,
+    /// Which ability of its source it is, if it is one. [CR 113.7]
+    pub this: Option<AbilityId>,
     pub x: i32,
     pub cause: Cause,
     pub slots: Slots,
@@ -35,6 +37,8 @@ pub struct Scope {
     /// Which of the targets include one that has become illegal. [CR 608.2b]
     pub lost: Vec<usize>,
     pub paying: Paying,
+    /// It belongs to a static ability, which can't use last-known information. [CR 604.7]
+    pub of_static: bool,
     /// What has been revealed while resolving, so that everybody can follow where it
     /// goes.
     pub shown: Vec<ObjId>,
@@ -86,6 +90,7 @@ impl Scope {
             source,
             you,
             given: 0,
+            this: None,
             x: 0,
             cause: Cause::default(),
             slots: Slots::new(),
@@ -94,6 +99,7 @@ impl Scope {
             divided: vec![],
             lost: vec![],
             paying: Paying::Else,
+            of_static: false,
             shown: vec![],
             defender: None,
             as_though: vec![],
@@ -102,8 +108,11 @@ impl Scope {
     pub(crate) fn paying(self, paying: Paying) -> Self {
         Scope { paying, ..self }
     }
+    pub(crate) fn of_static(self) -> Self {
+        Scope { of_static: true, ..self }
+    }
     pub(crate) fn given(self, by: AbilityId) -> Self {
-        Scope { given: by.at, ..self }
+        Scope { given: by.link, this: Some(by), ..self }
     }
     /// Whether a number depends on information about an illegal target, so that whatever
     /// needs it won't happen. [CR 608.2b]
@@ -169,6 +178,14 @@ impl Game {
     /// Only `Ref::Target` and the like are about targets. Everything else is looked up
     /// when it is needed. [CR 115.10, 115.10a]
     pub(crate) fn refs(&self, r: &Ref, s: &Scope) -> Vec<Entity> {
+        let mut out = self.all_refs(r, s);
+        // [CR 604.7]
+        if s.of_static {
+            out.retain(|e| e.object().is_none_or(|o| self.present(o).is_some()));
+        }
+        out
+    }
+    fn all_refs(&self, r: &Ref, s: &Scope) -> Vec<Entity> {
         let players = |v: Vec<Entity>, f: &dyn Fn(&Object) -> Option<PlayerId>| {
             let mut out = vec![];
             for e in v {
@@ -224,7 +241,7 @@ impl Game {
                 };
                 self.refs(r, s).into_iter().filter_map(now).collect()
             }
-            // [CR 303.4b, 303.4m]
+            // Whatever kind of permanent it is. [CR 301.5f, 303.4b, 303.4m]
             Ref::Host(r) => {
                 let objects = self.refs(r, s).into_iter().filter_map(Entity::object);
                 objects.filter_map(|o| self.obj(o).attached).collect()
@@ -631,6 +648,12 @@ impl Game {
             Filter::OwnedBy(r) => self.ref_players(r, s).contains(&o.owner),
             Filter::Tapped => o.tapped,
             Filter::Untapped => !o.tapped,
+            Filter::BasePower(cmp, v) => {
+                c.base_power_toughness().0.is_some_and(|p| cmp.holds(p, self.value(v, s, None)))
+            }
+            Filter::BaseToughness(cmp, v) => {
+                c.base_power_toughness().1.is_some_and(|t| cmp.holds(t, self.value(v, s, None)))
+            }
             Filter::FaceDown => o.face_down.is_some(),
             Filter::HasMorph => c.abilities.iter().any(|a| matches!(a, Ability::Morph { .. })),
             Filter::Printed(like) => self.printed_like(id, like, s),

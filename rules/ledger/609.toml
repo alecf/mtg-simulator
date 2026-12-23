@@ -7,10 +7,15 @@ note = "Defines \"effect\". Effects are carried out as 608.2, 610 and 611 say."
 
 ["609.2"]
 hash = "a9388b902f6a"
-status = "todo"
-note = "M4: example 1 changes the types of lands."
+status = "implemented"
+code = [
+  "crates/engine/src/layers.rs::applies_to",
+]
+tests = [
+  "crates/cards/tests/rules/keeping.rs::living_plane",
+]
 examples = [
-  { hash = "3ca7b2b53c15", tests = [] },
+  { hash = "3ca7b2b53c15", tests = ["crates/cards/tests/rules/keeping.rs::living_plane"] },
 ]
 
 ["609.3"]

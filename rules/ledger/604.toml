@@ -10,11 +10,13 @@ code = [
 
 ["604.2"]
 hash = "207c861409b2"
-status = "todo"
-note = "M4: continuous effects of static abilities."
+status = "implemented"
 code = [
   "crates/engine/src/card.rs",
   "crates/engine/src/layers.rs::active",
+]
+tests = [
+  "crates/cards/tests/rules/keeping.rs::living_plane",
 ]
 
 ["604.3"]
@@ -31,9 +33,12 @@ tests = [
 
 ["604.3a"]
 hash = "ad27b4aa524a"
-status = "todo"
-note = "M4: characteristic-defining abilities."
+status = "implemented"
+code = [
+  "crates/engine/src/layers.rs::active",
+]
 tests = [
+  "crates/cards/tests/rules/layers.rs::abilities_that_define_characteristics",
   "crates/cards/tests/rules/layers.rs::svogthos",
 ]
 
@@ -73,5 +78,11 @@ tests = [
 
 ["604.7"]
 hash = "4b04c124a3d6"
-status = "todo"
-note = "M4: static abilities don't use last known information."
+status = "implemented"
+code = [
+  "crates/engine/src/eval.rs",
+  "crates/engine/src/eval.rs::refs",
+]
+tests = [
+  "crates/cards/tests/rules/characteristics.rs::a_static_ability_about_something_gone",
+]

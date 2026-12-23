@@ -30,7 +30,8 @@ impl When {
         match self {
             When::Moves { from: Some(Zone::Battlefield | Zone::Graveyard), .. }
             | When::Sacrifices { .. }
-            | When::Countered { .. } => true,
+            | When::Countered { .. }
+            | When::LosesControl { .. } => true,
             // Of something everybody could see.
             When::Moves { from: Some(from), to: Some(Zone::Hand | Zone::Library), .. } => {
                 !from.is_hidden()
@@ -64,7 +65,13 @@ impl Game {
                     continue;
                 }
                 // [CR 603.3a, 109.4b, 113.8]
-                let controller = o.controller.unwrap_or(o.owner);
+                // [CR 603.10d]
+                let lost = events.iter().find_map(|e| match e {
+                    Event::ControlChanged { obj, from } if *obj == source => Some(*from),
+                    _ => None,
+                });
+                let lost = lost.filter(|_| when.iter().all(|w| w.looks_back()));
+                let controller = lost.or(o.controller).unwrap_or(o.owner);
                 let scope = Scope::new(source, controller).given(which(index));
                 let causes = self.all_causes(a, &when, events, &scope);
                 // [CR 107.3m]
@@ -341,6 +348,20 @@ impl Game {
                         });
                     }
                 }
+            }
+            // [CR 603.10d]
+            (When::LosesControl { who, what }, Event::Move(m))
+                if self.obj(m.obj).zone == Zone::Battlefield =>
+            {
+                let by = self.obj(m.obj).controller;
+                if by.is_some_and(|p| self.ref_players(who, s).contains(&p)) && is(m.obj, what) {
+                    out.push(Cause { player: by, ..object(m.obj) });
+                }
+            }
+            (When::LosesControl { who, what }, Event::ControlChanged { obj, from })
+                if self.ref_players(who, s).contains(from) && is(*obj, what) =>
+            {
+                out.push(Cause { player: Some(*from), ..object(*obj) });
             }
             // [CR 708.8]
             (When::TurnedFaceUp { what }, Event::TurnFaceUp { obj, .. }) if is(*obj, what) => {

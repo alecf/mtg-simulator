@@ -81,6 +81,15 @@ pub enum Event {
     TurnFaceDown {
         obj: ObjId,
     },
+    /// The continuous effect that began at this time ends. [CR 116.2c]
+    EndEffect {
+        at: u64,
+    },
+    /// Somebody else controls it now: what other events have led to. [CR 603.10d]
+    ControlChanged {
+        obj: ObjId,
+        from: PlayerId,
+    },
     /// Ignore the effect of a static ability this turn. [CR 116.2d]
     Ignore {
         player: PlayerId,
@@ -159,6 +168,8 @@ pub enum Event {
         token: Arc<Chars>,
         by: PlayerId,
         tapped: bool,
+        /// Of an Aura, something it can't enchant means that it isn't created.
+        attached: Option<Entity>,
         joins: Option<Joins>,
         became: Option<ObjId>,
     },
@@ -302,11 +313,13 @@ pub struct EventsFrame {
     events: Vec<Event>,
     /// Owners whose graveyard order is still to be settled. [CR 404.3]
     order: Option<Vec<PlayerId>>,
+    /// Players who still order what enters under their control. [CR 613.7m]
+    entering: Option<Vec<PlayerId>>,
 }
 
 impl EventsFrame {
     pub fn new(events: Vec<Event>) -> Self {
-        EventsFrame { events, order: None }
+        EventsFrame { events, order: None, entering: None }
     }
 }
 
@@ -315,6 +328,14 @@ impl Game {
     /// next stepped, and `self.committed` then holds what actually occurred.
     pub(crate) fn propose(&mut self, events: Vec<Event>) {
         self.frames.push(Frame::Events(EventsFrame::new(events)));
+    }
+
+    /// Whether several different objects with continuous effects enter under this player's
+    /// control at the same time, so that their order can matter. [CR 613.7m]
+    fn order_matters(&self, events: &[Event], p: PlayerId) -> bool {
+        let all = entering_with_effects(self, events, p);
+        let own = |o: &ObjId| self.own_chars(self.obj(*o));
+        all.iter().any(|o| own(o).abilities != own(&all[0]).abilities)
     }
 
     pub(crate) fn step_events(&mut self, mut f: EventsFrame) {
@@ -336,6 +357,26 @@ impl Game {
                 vec![]
             });
         }
+        if f.entering.is_none() {
+            let mut v: Vec<_> = self
+                .apnap()
+                .filter(|p| self.config.ask_timestamp_order && self.order_matters(&f.events, *p))
+                .collect();
+            v.reverse();
+            f.entering = Some(v);
+        }
+        if let Some(&p) = f.entering.as_ref().unwrap().last() {
+            let together = entering_with_effects(self, &f.events, p);
+            let Some(chosen) = self.take_objects() else {
+                self.frames.push(Frame::Events(f));
+                self.ask_order(p, Reason::TimestampOrder, &together);
+                return;
+            };
+            f.entering.as_mut().unwrap().pop();
+            sort_moves(&mut f.events, &chosen);
+            self.frames.push(Frame::Events(f));
+            return;
+        }
         let order = f.order.as_mut().unwrap();
         if let Some(&owner) = order.last() {
             let together = to_graveyard(self, &f.events, owner);
@@ -345,18 +386,7 @@ impl Game {
                 return;
             };
             order.pop();
-            // Moves are carried out in list order, so sort this owner's moves.
-            let rank = |e: &Event| match e {
-                Event::Move(m) => chosen.iter().position(|c| *c == m.obj),
-                _ => None,
-            };
-            let mut sorted: Vec<Event> =
-                f.events.iter().filter(|e| rank(e).is_some()).cloned().collect();
-            sorted.sort_by_key(|e| rank(e));
-            let mut sorted = sorted.into_iter();
-            for e in f.events.iter_mut().filter(|e| rank(e).is_some()) {
-                *e = sorted.next().unwrap();
-            }
+            sort_moves(&mut f.events, &chosen);
             self.frames.push(Frame::Events(f));
             return;
         }
@@ -402,6 +432,28 @@ impl Game {
                 return false;
             }
             let e = &mut events[i - 1];
+            if let Event::CreateToken { token, by, attached, .. } = e {
+                let host = *attached;
+                if host.is_some_and(|h| self.could_attach(token, None, h, *by)) {
+                    continue;
+                } else if !token.is_aura() {
+                    *attached = None; // [CR 301.5e, 303.4h]
+                    continue;
+                }
+                let (token, by) = (token.clone(), *by);
+                let from = if host.is_some() { vec![] } else { self.hosts_of(&token, None, by) };
+                if from.is_empty() {
+                    i -= 1;
+                    events.remove(i);
+                } else if let Some(v) = self.take_entities() {
+                    *attached = Some(v[0]);
+                } else {
+                    let kind = Kind::Select { from, min: 1, max: 1, ordered: false };
+                    self.ask_about(by, Reason::Enchant, kind, None);
+                    return false;
+                }
+                continue;
+            }
             let Event::Move(m) = e else { continue };
             if m.to != Zone::Battlefield || self.present(m.obj).is_none() {
                 continue;
@@ -453,20 +505,30 @@ impl Game {
     }
     /// What an Aura that `you` control could enchant. [CR 303.4d, 303.4f]
     pub(crate) fn hosts(&self, aura: ObjId, you: PlayerId) -> Vec<Entity> {
-        let all = self.find(&self.chars(aura).enchants(), &Scope::new(aura, you));
-        all.into_iter().filter(|e| self.can_attach(aura, *e, you)).collect()
+        self.hosts_of(self.chars(aura), Some(aura), you)
+    }
+    fn hosts_of(&self, c: &Chars, aura: Option<ObjId>, you: PlayerId) -> Vec<Entity> {
+        let all = self.find(&c.enchants(), &Scope::new(aura.unwrap_or(ObjId(0)), you));
+        all.into_iter().filter(|e| self.could_attach(c, aura, *e, you)).collect()
     }
     /// Whether an object of `you` can be attached to this: an Aura to what it can enchant,
     /// an Equipment to a creature, a Fortification to a land, and nothing else to anything.
     // [CR 303.4c, 303.4d, 702.5a, 702.5d, 301.5, 301.5c, 301.6, 704.5p]
     pub(crate) fn can_attach(&self, obj: ObjId, host: Entity, you: PlayerId) -> bool {
-        let c = self.chars(obj);
-        if c.is(CardType::Creature) || c.is(CardType::Battle) || host == Entity::Object(obj) {
+        self.could_attach(self.chars(obj), Some(obj), host, you)
+    }
+    /// The same for something with these characteristics, such as a token to be created.
+    fn could_attach(&self, c: &Chars, obj: Option<ObjId>, host: Entity, you: PlayerId) -> bool {
+        if c.is(CardType::Creature)
+            || c.is(CardType::Battle)
+            || host.object() == obj && obj.is_some()
+        {
             return false;
         }
-        let on = |t| self.matches(host, &[Filter::Type(t)], &Scope::new(obj, you));
+        let scope = Scope::new(obj.unwrap_or(ObjId(0)), you);
+        let on = |t| self.matches(host, &[Filter::Type(t)], &scope);
         if c.is_aura() {
-            self.matches(host, &c.enchants(), &Scope::new(obj, you))
+            self.matches(host, &c.enchants(), &scope)
         } else {
             let is = |name| c.subtypes.iter().any(|s| s.name() == name);
             is("Equipment") && on(CardType::Creature) || is("Fortification") && on(CardType::Land)
@@ -542,7 +604,9 @@ impl Game {
         for e in &mut events {
             self.apply(e);
         }
-        self.refresh();
+        // Before anything can trigger from what has entered. [CR 603.6b]
+        let changed = self.refresh();
+        events.extend(changed);
         for e in &events {
             if let Event::Move(Move {
                 to: Zone::Stack,
@@ -571,7 +635,7 @@ impl Game {
 
     /// Work out the characteristics of everything again, before anything sees what has
     /// happened. [CR 611.3c, 613.5]
-    fn refresh(&mut self) {
+    fn refresh(&mut self) -> Vec<Event> {
         let objects = &self.objects;
         let there = |o: &ObjId| objects.get(*o).is_some_and(|o| o.departed.is_none());
         // What changes the rules goes on, unless it is about a spell. [CR 611.2c]
@@ -595,8 +659,10 @@ impl Game {
             self.lasting = left;
             self.apply_layers();
         }
+        let mut changed = vec![];
         for (id, controller) in before {
             if self.obj(id).controller != controller {
+                changed.extend(controller.map(|from| Event::ControlChanged { obj: id, from }));
                 let o = self.objects.get_mut(id);
                 o.controlled_since = self.clock;
                 o.known_by = o.controller.map_or(o.known_by, |p| o.known_by.and(p)); // [CR 708.5]
@@ -604,6 +670,7 @@ impl Game {
             }
         }
         self.leave_combat();
+        changed
     }
     /// What isn't of the right type any more is removed from combat, as far as that type
     /// is what kept it there. [CR 506.4, 506.4d, 506.4e]
@@ -735,6 +802,10 @@ impl Game {
                 o.face_down = Some(FaceDown { chars, cast: false, manifested: false });
                 o.timestamp = now;
             }
+            Event::EndEffect { at } => {
+                self.lasting.retain(|e| e.timestamp != *at || e.end.is_none());
+            }
+            Event::ControlChanged { .. } => {}
             Event::Ignore { player, obj, ability } => {
                 self.turn.ignored.push((*player, *obj, *ability));
             }
@@ -769,13 +840,14 @@ impl Game {
                 }
             }
             // [CR 111.2, 111.5]
-            Event::CreateToken { token, by, tapped, joins, became } => {
+            Event::CreateToken { token, by, tapped, attached, joins, became } => {
                 if token.types.is_permanent() {
                     let id = self.new_id();
                     self.objects.insert(Object {
                         controller: Some(*by),
                         known_by: PlayerSet::ALL,
                         tapped: *tapped,
+                        attached: *attached,
                         ..Object::new(
                             id,
                             ObjKind::Token(token.clone()),
@@ -1265,6 +1337,36 @@ impl Move {
     pub(crate) fn controlled(self, by: PlayerId) -> Self {
         Move { controller: Some(by), ..self }
     }
+}
+
+/// Moves are carried out in list order, so these are put in the order chosen.
+fn sort_moves(events: &mut [Event], chosen: &[ObjId]) {
+    let rank = |e: &Event| match e {
+        Event::Move(m) => chosen.iter().position(|c| *c == m.obj),
+        _ => None,
+    };
+    let mut sorted: Vec<Event> = events.iter().filter(|e| rank(e).is_some()).cloned().collect();
+    sorted.sort_by_key(|e| rank(e));
+    let mut sorted = sorted.into_iter();
+    for e in events.iter_mut().filter(|e| rank(e).is_some()) {
+        *e = sorted.next().unwrap();
+    }
+}
+
+/// Objects with continuous effects that enter the battlefield under this player's control.
+fn entering_with_effects(g: &Game, events: &[Event], p: PlayerId) -> Vec<ObjId> {
+    let one = |e: &Event| match e {
+        Event::Move(m)
+            if m.to == Zone::Battlefield
+                && m.controller == Some(p)
+                && m.face_down.is_none()
+                && g.own_chars(g.obj(m.obj)).has_statics() =>
+        {
+            Some(m.obj)
+        }
+        _ => None,
+    };
+    events.iter().filter_map(one).collect()
 }
 
 /// Objects these events put into one player's graveyard.

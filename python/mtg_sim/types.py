@@ -111,6 +111,13 @@ class TurnFaceUp:
 
 
 @dataclass(frozen=True, slots=True)
+class EndEffect:
+    """Pay to end this one of the continuous effects in force, which allows it."""
+
+    index: int
+
+
+@dataclass(frozen=True, slots=True)
 class DiscardCard:
     """Discard this card, which its own text allows at any time."""
 
@@ -255,6 +262,7 @@ Choice = (
     | ChooseMode
     | IgnoreEffect
     | CastFaceDown
+    | EndEffect
     | TurnFaceUp
     | DiscardCard
     | UseOpeningHand
@@ -315,6 +323,8 @@ def _choice(j: Json) -> Choice:
             return PayPart(i)
         case {"Discard": card}:
             return DiscardCard(card)
+        case {"EndEffect": i}:
+            return EndEffect(i)
         case {"CastFaceDown": card}:
             return CastFaceDown(card)
         case {"TurnFaceUp": {"obj": o, "way": i}}:
@@ -471,6 +481,9 @@ Reason = Literal[
     "TriggerOrder",
     "Enchant",
     "LegendRule",
+    "StayTapped",
+    "Untap",
+    "TimestampOrder",
     "Protector",
     "Amount",
     "ReductionOrder",

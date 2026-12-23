@@ -2,8 +2,8 @@
 
 use crate::{
     card::{
-        Ability, Activated, Body, Cost, Effect, Except, Filter, Palette, Pick, Ref, Spending,
-        Under, Value,
+        Ability, Activated, Body, Cmp, Condition, Cost, Effect, Except, Filter, Keyword, Modify,
+        Palette, Pick, Ref, Spending, Static, Triggered, Under, Until, Value, When,
     },
     state::Zone,
     types::{CardType, CardTypes, Color, ColorSet, CounterKind, ManaType, Subtype, Supertypes},
@@ -67,6 +67,18 @@ pub enum Predefined {
     Blood,
     /// [CR 111.10h]
     Powerstone,
+    /// Roles: Auras with only their own name. [CR 303.7, 111.10j]
+    CursedRole,
+    /// [CR 111.10k]
+    MonsterRole,
+    /// [CR 111.10p]
+    VirtuousRole,
+    /// [CR 111.10q]
+    WickedRole,
+    /// [CR 111.10r]
+    YoungHeroRole,
+    /// [CR 111.10t]
+    Junk,
     /// [CR 111.10u]
     Lander,
     /// [CR 111.10v]
@@ -99,6 +111,7 @@ impl TokenDef {
 }
 
 impl Predefined {
+    // [CR 111.10j, 111.10k, 111.10p, 111.10q, 111.10r, 111.10t]
     /// [CR 111.10a, 111.10b, 111.10c, 111.10d, 111.10f, 111.10g, 111.10h, 111.10u,
     /// 111.10v, 111.10x]
     pub fn def(self) -> TokenDef {
@@ -132,6 +145,39 @@ impl Predefined {
             count: Value::N(1),
         };
         let draw = || Effect::Draw { who: Ref::You, count: Value::N(1) };
+        let one = || Some(Value::N(1));
+        let boost = |n: Value| Modify::Boost { power: n.clone(), toughness: n };
+        let triggered = |when, only_if, body| {
+            Ability::Triggered(Arc::new(Triggered {
+                when,
+                only_if,
+                body: Arc::new(body),
+                zone: Zone::Battlefield,
+                together: false,
+                per_turn: None,
+                do_once: false,
+            }))
+        };
+        // "Enchanted creature ..."
+        let role = |name: &str, does: Vec<Modify>, more: Vec<Ability>| {
+            let host = Filter::Among(Ref::Host(Box::new(Ref::This)));
+            let enchanted =
+                Static { what: vec![host], does, only_if: None, zone: Zone::Battlefield };
+            let own = [
+                Ability::Enchant(vec![Filter::Type(CardType::Creature)]),
+                Ability::Static(Arc::new(enchanted)),
+            ];
+            TokenDef {
+                name: Some(name.into()),
+                colors: ColorSet::EMPTY,
+                supertypes: Supertypes::EMPTY,
+                types: CardTypes::of(&[CardType::Enchantment]),
+                subtypes: ["Aura", "Role"].map(|s| s.parse().expect("the CR lists it")).to_vec(),
+                abilities: own.into_iter().chain(more).collect(),
+                power: None,
+                toughness: None,
+            }
+        };
         match self {
             Predefined::Treasure => {
                 artifact("Treasure", ability(vec![Cost::Tap, this()], does(add(&any)), false))
@@ -171,6 +217,65 @@ impl Predefined {
                     count: Value::N(1),
                 };
                 artifact("Powerstone", ability(vec![Cost::Tap], does(add), false))
+            }
+            Predefined::CursedRole => {
+                role("Cursed", vec![Modify::Base { power: one(), toughness: one() }], vec![])
+            }
+            Predefined::MonsterRole => {
+                let trample = Modify::Gain(vec![Ability::Keyword(Keyword::Trample)]);
+                role("Monster", vec![boost(Value::N(1)), trample], vec![])
+            }
+            Predefined::VirtuousRole => {
+                let yours = Filter::ControlledBy(Ref::You);
+                let all = Ref::All(vec![Filter::Type(CardType::Enchantment), yours]);
+                role("Virtuous", vec![boost(Value::Count(all))], vec![])
+            }
+            Predefined::WickedRole => {
+                let when = When::Moves {
+                    what: vec![Filter::This],
+                    from: Some(Zone::Battlefield),
+                    to: Some(Zone::Graveyard),
+                };
+                let lose = Effect::LoseLife { who: Ref::Opponents, amount: Value::N(1) };
+                let dies = triggered(when, None, does(lose));
+                role("Wicked", vec![boost(Value::N(1))], vec![dies])
+            }
+            Predefined::YoungHeroRole => {
+                let when = When::Attacks {
+                    what: vec![Filter::This],
+                    whom: vec![],
+                    alone: false,
+                    first: false,
+                };
+                let small = Condition::Compare(Value::Toughness(Ref::This), Cmp::Le, Value::N(3));
+                let grow = Effect::PutCounters {
+                    kind: CounterKind::new("+1/+1"),
+                    count: Value::N(1),
+                    on: Ref::This,
+                };
+                let attacks = triggered(when, Some(small), does(grow));
+                role("Young Hero", vec![Modify::Gain(vec![attacks])], vec![])
+            }
+            Predefined::Junk => {
+                let exile = Effect::Move {
+                    combat: None,
+                    being: vec![],
+                    face_down: None,
+                    random: false,
+                    attached: None,
+                    what: Ref::Top { of: Box::new(Ref::You), count: Box::new(Value::N(1)) },
+                    to: Zone::Exile,
+                    bottom: false,
+                    under: Under::You,
+                    tapped: false,
+                    slot: Some("it".into()),
+                };
+                let play = Effect::Rules {
+                    rules: vec![Ability::MayPlay(Ref::Slot("it".into()))],
+                    until: Until::EndOfTurn,
+                };
+                let body = Body { effects: [exile, play].into(), ..Body::default() };
+                artifact("Junk", ability(vec![Cost::Tap, this()], body, true))
             }
             Predefined::Lander => {
                 let basic = Filter::Supertype(crate::types::Supertype::Basic);

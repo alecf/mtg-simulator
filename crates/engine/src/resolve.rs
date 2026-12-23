@@ -723,7 +723,25 @@ impl Game {
             }
             // [CR 303.4j, 701.3a, 701.3b]
             Effect::Attach { what, to } => {
-                let host = self.refs(to, s).first().copied();
+                let hosts = self.refs(to, s);
+                let one = self.ref_objects(what, s).first().copied();
+                let mut host = hosts.first().copied();
+                // It can be attached to only one of them. [CR 303.4d]
+                if let (Some(obj), [_, _, ..]) = (one, &hosts[..]) {
+                    let you = self.obj(obj).controller.unwrap_or(s.you);
+                    let able = hosts.into_iter().filter(|h| self.can_attach(obj, *h, you));
+                    let from: Vec<_> = able.collect();
+                    if from.len() < 2 {
+                        host = from.first().copied();
+                    } else if let Some(v) = self.take_entities() {
+                        host = v.first().copied();
+                    } else {
+                        let doing = Doing::Choosing { left: vec![], chosen: vec![] };
+                        self.frames.push(again(f, doing));
+                        let kind = Kind::Select { from, min: 1, max: 1, ordered: false };
+                        return self.ask_about(you, Reason::Enchant, kind, Some(obj));
+                    }
+                }
                 let can = |obj: &ObjId| {
                     let o = self.obj(*obj);
                     let you = o.controller.unwrap_or(o.owner);
@@ -741,9 +759,14 @@ impl Game {
                 self.frames.push(Frame::Run(f));
             }
             // [CR 611.2, 611.2c, 611.2d]
-            Effect::Lasting { what, does, until } => {
+            Effect::Lasting { what, does, until, end } => {
                 let on = self.ref_objects(what, s);
-                let events = self.begin_lasting(on, does, until, s);
+                let mut events = self.begin_lasting(on, does, until, s);
+                for e in &mut events {
+                    if let Event::Lasting(e) = e {
+                        e.end.clone_from(end);
+                    }
+                }
                 self.go_on(f, events);
             }
             Effect::Rules { rules, until } => {
@@ -1005,7 +1028,7 @@ impl Game {
                 self.go_on(f, events);
             }
             // [CR 111.1, 111.2, 111.3]
-            Effect::Create { who, count, token, tapped, combat, slot } => {
+            Effect::Create { who, count, token, tapped, attached, combat, slot } => {
                 let joins = self.joins(combat.as_ref(), s);
                 let new = |def: &TokenDef| vec![Arc::new(def.chars(|v| self.value(v, s, None)))];
                 let tokens = match token {
@@ -1017,18 +1040,28 @@ impl Game {
                         of.map(|o| Arc::new(self.copy_of(o, except, s, (None, None)))).collect()
                     }
                 };
+                let to = attached.as_ref().map(|r| self.refs(r, s));
                 let mut events = vec![];
                 for by in self.in_turn_order(self.ref_players(who, s)) {
                     let n = self.value(count, s, Some(by.into())).max(0) as usize;
                     for token in &tokens {
-                        let one = Event::CreateToken {
+                        let one = |attached| Event::CreateToken {
                             token: token.clone(),
                             by,
                             tapped: *tapped,
+                            attached,
                             joins,
                             became: None,
                         };
-                        events.extend(std::iter::repeat_n(one, n));
+                        match &to {
+                            Some(v) if !v.is_empty() => {
+                                let each = v.iter().flat_map(|h| vec![one(Some(*h)); n]);
+                                events.extend(each);
+                            }
+                            // [CR 303.4i]
+                            Some(_) if token.is_aura() => {}
+                            _ => events.extend(std::iter::repeat_n(one(None), n)),
+                        }
                     }
                 }
                 if events.is_empty() {

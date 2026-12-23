@@ -42,8 +42,13 @@ tests = [
 
 ["110.3"]
 hash = "c37aefc0e470"
-status = "todo"
-note = "M4: characteristics as modified by effects."
+status = "implemented"
+code = [
+  "crates/engine/src/layers.rs",
+]
+tests = [
+  "crates/cards/tests/rules/characteristics.rs::power_below_zero",
+]
 
 ["110.4"]
 hash = "bd0f804b9880"
@@ -65,13 +70,18 @@ note = "Meaning of \"permanent spell\"."
 
 ["110.4c"]
 hash = "f926f95fc691"
-status = "todo"
-note = "M4: a permanent without permanent types."
+status = "implemented"
+code = [
+  "crates/engine/src/layers.rs::modify",
+]
+tests = [
+  "crates/cards/tests/rules/characteristics.rs::a_permanent_without_types",
+]
 
 ["110.5"]
 hash = "b806f79c3a3f"
 status = "todo"
-note = "M4: flipped, face-down, and phased statuses."
+note = "M7: flipped and phased statuses."
 
 ["110.5a"]
 hash = "5e862f8522fc"
@@ -97,7 +107,7 @@ tests = [
 ["110.5c"]
 hash = "71eba2e501f4"
 status = "todo"
-note = "M4: keeping a status."
+note = "M7: keeping a status that means nothing at the moment."
 tests = [
   "crates/cards/tests/rules/face_down.rs::what_stays",
 ]

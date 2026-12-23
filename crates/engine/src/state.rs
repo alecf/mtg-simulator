@@ -136,7 +136,7 @@ impl StackAbility {
             do_once: false,
             index,
             x: None,
-            given: index.map_or(0, |i| i.at),
+            given: index.map_or(0, |i| i.link),
             whole: None,
             chars,
         }
@@ -285,7 +285,7 @@ pub struct Object {
     pub tapped: bool,
     /// What it is attached to, even if that has left. [CR 303.4b, 701.3a]
     pub attached: Option<Entity>,
-    /// The player who protects a battle. [CR 310.9]
+    /// The player who protects a battle, whatever else it is now. [CR 310.9, 310.9g]
     pub protector: Option<PlayerId>,
     /// [CR 120.6]
     pub damage: u32,
@@ -679,6 +679,10 @@ pub struct Config {
     /// Ask owners to order cards put into a graveyard together [CR 404.3].
     /// Off, they go in an arbitrary fixed order.
     pub ask_graveyard_order: bool,
+    /// Let players choose the order of permanents with continuous effects that enter the
+    /// battlefield under their control at the same time. Otherwise it is arbitrary.
+    /// [CR 613.7m]
+    pub ask_timestamp_order: bool,
     /// Ask in which order to pay the parts of a cost [CR 601.2h]. Off, they are
     /// paid in the order they are written, mana first; it hardly ever matters.
     pub ask_payment_order: bool,
@@ -698,6 +702,7 @@ impl Default for Config {
             hand_size: 7,
             auto_forced: true,
             ask_graveyard_order: true,
+            ask_timestamp_order: true,
             ask_payment_order: false,
             decision_limit: 50_000,
             record_log: false,

@@ -43,8 +43,18 @@ tests = [
 
 ["116.2c"]
 hash = "65437e6761a0"
-status = "todo"
-note = "M4: ending an effect at a later time."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/decision.rs",
+  "crates/engine/src/event.rs",
+  "crates/engine/src/frame.rs::step_priority",
+  "crates/engine/src/layers.rs::layer",
+]
+tests = [
+  "crates/cards/tests/rules/keeping.rs::a_licid_loses_its_creature",
+  "crates/cards/tests/rules/keeping.rs::gliding_licid",
+]
 
 ["116.2d"]
 hash = "1fc66a412d9a"

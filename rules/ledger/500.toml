@@ -48,12 +48,12 @@ tests = [
 
 ["500.5"]
 hash = "e1388cba361b"
-status = "todo"
-note = "M4: durations; mana empties already."
+status = "implemented"
 code = [
   "crates/engine/src/frame.rs::step_step",
 ]
 tests = [
+  "crates/cards/tests/rules/layers.rs::switching_power_and_toughness",
   "crates/cards/tests/rules/turns.rs::both_mana_pools_empty",
   "crates/cards/tests/rules/turns.rs::unspent_mana_empties_after_a_main_phase",
   "crates/cards/tests/rules/turns.rs::unspent_mana_empties_between_steps",

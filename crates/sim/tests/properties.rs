@@ -577,6 +577,33 @@ const FACE_DOWN: &[(usize, &str)] = &[
     (1, "Cytoshape"),
     (1, "Mirrorweave"),
 ];
+const KEEPING: &[(usize, &str)] = &[
+    (14, "City of Brass"),
+    (5, "Forest"),
+    (4, "Island"),
+    (2, "Claustrophobia"),
+    (1, "Winter Orb"),
+    (1, "Static Orb"),
+    (1, "Smoke"),
+    (2, "Rubinia Soulsinger"),
+    (2, "Ray of Command"),
+    (1, "Blatant Thievery"),
+    (1, "Living Plane"),
+    (1, "Duskana, the Rage Mother"),
+    (3, "Gliding Licid"),
+    (1, "Wall of Tears"),
+    (1, "Aspect of Wolf"),
+    (2, "Spiteful Hexmage"),
+    (2, "Monstrous Rage"),
+    (1, "Asinine Antics"),
+    (2, "Ellivere of the Wild Court"),
+    (2, "Protective Parents"),
+    (2, "Lord Skitter's Blessing"),
+    (3, "Break Down"),
+    (1, "Naturalize"),
+    (3, "Runeclaw Bear"),
+    (2, "Memnite"),
+];
 const COPIES: &[(usize, &str)] = &[
     (3, "Forest"),
     (3, "City of Brass"),
@@ -754,6 +781,7 @@ fn every_card_with_an_ability_is_played() {
         FOR_A_TIME,
         TEXT,
         FACE_DOWN,
+        KEEPING,
     ];
     let played = |name: &str| decks.iter().any(|d| d.iter().any(|(_, n)| *n == name));
     let missing: Vec<_> = db
@@ -796,6 +824,11 @@ fn games_with_face_down_cards_keep_every_promise() {
         }
     }
     assert!(cast > 20 && up > 20, "{cast} cast, {up} turned face up");
+}
+
+#[test]
+fn games_with_roles_and_stolen_creatures_keep_every_promise() {
+    check_many(&matchup(KEEPING, KEEPING), 31, games(60), 15, None).unwrap();
 }
 
 #[test]

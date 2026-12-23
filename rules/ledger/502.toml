@@ -17,12 +17,22 @@ note = "M8: shared team turns."
 
 ["502.3"]
 hash = "21b6771ca352"
-status = "todo"
-note = "M4: effects that keep permanents from untapping."
+status = "implemented"
 code = [
+  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::zero",
+  "crates/engine/src/decision.rs",
+  "crates/engine/src/frame.rs",
   "crates/engine/src/frame.rs::step_step",
+  "crates/engine/src/frame.rs::step_untap",
 ]
 tests = [
+  "crates/cards/tests/rules/keeping.rs::a_land_that_is_a_creature_and_smoke",
+  "crates/cards/tests/rules/keeping.rs::a_tapped_winter_orb",
+  "crates/cards/tests/rules/keeping.rs::claustrophobia",
+  "crates/cards/tests/rules/keeping.rs::rubinia",
+  "crates/cards/tests/rules/keeping.rs::two_static_orbs",
+  "crates/cards/tests/rules/keeping.rs::winter_orb",
   "crates/cards/tests/rules/turns.rs::untap_step_untaps_only_the_active_players_permanents",
 ]
 
