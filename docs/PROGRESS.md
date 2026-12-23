@@ -1,6 +1,6 @@
 # Progress
 
-**Milestone:** M2 (spells and abilities), well under way. M0 and M1 are tagged.
+**Milestone:** M2 (spells and abilities), at its end-of-milestone checks. M0 and M1 are tagged.
 
 ## Done
 - M0: CR pinned and parsed (3,183 rules, 278 examples), ledger with generated
@@ -21,23 +21,22 @@
     shuffling, milling, revealing, playing cards from other zones.
   - Paying to ignore an effect (116.2d), mana "as though" of any color or type
     (609.4b), additional lands (305.2), "targets only" (115.9c).
-  - 244 fixture cards; compare with Oracle text by `cards/check_oracle.py`.
+  - Auras; "until this leaves" (610.3); triggers that trigger additional times
+    (603.2d); targets an opponent chooses (601.7); "activate only as an instant".
+  - Casting while searching (608.2g), several spells during one resolution, cards
+    castable from other zones (113.6f).
+  - 288 fixture cards; compare with Oracle text by `cards/check_oracle.py`.
 
 ## Next step
-Finish M2: the remaining `todo` rules of CR 1xx and 6xx (`rules/ledger.py list
-todo 1`), reading each one. In particular:
-- the rest of 114–122: 115.x, 117.x, 118.x, 119.9, 120.x, 121.x, 122.x, many of
-  which only need a reading, a tag and perhaps a test;
-- 107.1b–107.3p (X rules), 104.3f, 104.4c;
-- 106.8–106.11 (Elemental Resonance), with Auras (608.3b, 303.4);
-- 608.2g: `CastWhileSearching` exists but is untested (Panglacial Wurm needs
-  trample, M3); 108.4a is in `Ref::Controller`, untested;
-- 707.10 example 1 (Fork), 707.10d/e;
-- 109–122 leftovers, 603.2f, 603.3c, 609, 610, 606.5;
-- list the exceptions left to later milestones in `rules/milestones.py`.
+Finish the end of M2:
+1. act on the fresh reviewer's findings (regression test first);
+2. go through the surviving mutants of `cargo mutants -p mtg-engine
+   --test-package mtg-engine --test-package mtg-cards`;
+3. `./verify --milestone 2`, tag `m2`.
 
-Then the end of the milestone: fresh reviewer, mutation testing of the core
-modules, `./verify --milestone 2`, tag `m2`.
+Then M3, combat: CR 506-511, 120.3h, 120.10, and what sections 1 and 6 leave to it
+(`grep '"M3:' rules/ledger/*.toml`). Every `todo` rule of sections 1 and 600-610 has
+a note naming its milestone.
 
 ## Notes for later
 - 106.6 is still `todo`: "if this mana is spent on ..., that spell can't be

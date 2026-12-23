@@ -35,3 +35,10 @@ Interpretations of the CR and significant engineering choices, newest last.
 - **Mana remembers what comes with it**, not the ability that made it. Who controls
   a "when that mana is spent" trigger is whoever controlled that ability, even if
   the mana has moved to another player (106.13, 603.7d).
+- **Choices still open while proposing a spell are taken to go whichever way makes it
+  legal**, so an action can be offered that then proves illegal and is reversed
+  (601.2e, 734.1). An X nobody has announced yet is treated the same way.
+- **An arranged library** ("put them back in any order") is new objects, known only to
+  the player who arranged them.
+- **Invented cards in tests** are allowed only where no real card was found that shows
+  what a rule says (`Scenario::define`); the test says so.
