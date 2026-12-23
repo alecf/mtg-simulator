@@ -34,6 +34,9 @@ status = "todo"
 ["119.3"]
 hash = "d2808a1f9e74"
 status = "todo"
+code = [
+  "crates/engine/src/resolve.rs::carry_out",
+]
 tests = [
   "crates/cards/tests/rules/combat.rs::unblocked_attackers_damage_the_player",
 ]
@@ -41,6 +44,9 @@ tests = [
 ["119.4"]
 hash = "3ffe90c1fcc8"
 status = "todo"
+code = [
+  "crates/engine/src/announce.rs::step_pay",
+]
 
 ["119.4a"]
 hash = "e674aaf1ef99"

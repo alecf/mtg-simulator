@@ -220,7 +220,7 @@ fn a_new_object_in_every_zone() {
     s.resolve();
     let creature = s.permanent("Memnite");
     assert!(card != spell && spell != creature && card != creature);
-    assert_eq!(s.game.object(spell).unwrap().departed.as_ref().unwrap().became, creature);
+    assert_eq!(s.game.object(spell).unwrap().departed.as_ref().unwrap().became, Some(creature));
     assert_eq!(s.game.object(creature).unwrap().controller, Some(A));
 }
 

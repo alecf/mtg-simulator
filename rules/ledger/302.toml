@@ -59,6 +59,7 @@ tests = [
 hash = "978ff61bf0ee"
 status = "implemented"
 code = [
+  "crates/engine/src/announce.rs::can_pay_one",
   "crates/engine/src/game.rs",
   "crates/engine/src/state.rs::is_summoning_sick",
   "crates/engine/src/state.rs::new",

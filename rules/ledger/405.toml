@@ -39,6 +39,9 @@ status = "todo"
 ["405.6c"]
 hash = "612ab33d29e1"
 status = "todo"
+code = [
+  "crates/engine/src/announce.rs::step_mana_ability",
+]
 tests = [
   "crates/cards/tests/rules/turns.rs::passes_must_be_in_succession",
 ]

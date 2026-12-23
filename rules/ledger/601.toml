@@ -20,7 +20,7 @@ tests = [
 hash = "465cda6dbfda"
 status = "todo"
 code = [
-  "crates/engine/src/frame.rs::step_cast",
+  "crates/engine/src/announce.rs::propose_object",
 ]
 tests = [
   "crates/cards/tests/rules/casting.rs::casting_a_creature",
@@ -29,10 +29,26 @@ tests = [
 ["601.2b"]
 hash = "2a8fe533cb20"
 status = "todo"
+code = [
+  "crates/engine/src/announce.rs::step_announce",
+  "crates/engine/src/decision.rs",
+  "crates/engine/src/event.rs",
+  "crates/engine/src/observe.rs",
+  "crates/engine/src/state.rs::new",
+]
 
 ["601.2c"]
 hash = "2b2a2e2c4306"
 status = "todo"
+code = [
+  "crates/engine/src/announce.rs::can_announce",
+  "crates/engine/src/announce.rs::step_announce",
+  "crates/engine/src/card.rs::one",
+  "crates/engine/src/decision.rs",
+  "crates/engine/src/event.rs",
+  "crates/engine/src/observe.rs",
+  "crates/engine/src/state.rs::new",
+]
 examples = [
   { hash = "c0b6c586aecc", tests = [] },
 ]
@@ -40,6 +56,13 @@ examples = [
 ["601.2d"]
 hash = "4ba91914912d"
 status = "todo"
+code = [
+  "crates/engine/src/announce.rs::step_announce",
+  "crates/engine/src/card.rs::one",
+  "crates/engine/src/card.rs::you",
+  "crates/engine/src/decision.rs",
+  "crates/engine/src/state.rs::new",
+]
 
 ["601.2e"]
 hash = "fd84adbc1004"
@@ -49,16 +72,18 @@ status = "todo"
 hash = "3f2ad311eb0e"
 status = "todo"
 code = [
-  "crates/engine/src/frame.rs::step_cast",
+  "crates/engine/src/announce.rs::casting_cost",
+  "crates/engine/src/announce.rs::cost_of",
+  "crates/engine/src/announce.rs::step_announce",
 ]
 
 ["601.2g"]
 hash = "430c72d20a62"
 status = "todo"
 code = [
+  "crates/engine/src/announce.rs",
+  "crates/engine/src/announce.rs::step_pay",
   "crates/engine/src/decision.rs",
-  "crates/engine/src/frame.rs::step_cast",
-  "crates/engine/src/frame.rs::step_pay",
 ]
 tests = [
   "crates/cards/tests/rules/casting.rs::casting_a_creature",
@@ -68,9 +93,8 @@ tests = [
 hash = "34bc9bbece44"
 status = "todo"
 code = [
+  "crates/engine/src/announce.rs::step_pay",
   "crates/engine/src/decision.rs",
-  "crates/engine/src/frame.rs::step_cast",
-  "crates/engine/src/frame.rs::step_pay",
 ]
 tests = [
   "crates/cards/tests/rules/casting.rs::an_unpaid_spell_is_taken_back",
@@ -85,7 +109,8 @@ examples = [
 hash = "c37bc46ba9c4"
 status = "todo"
 code = [
-  "crates/engine/src/frame.rs::step_cast",
+  "crates/engine/src/announce.rs::step_announce",
+  "crates/engine/src/card.rs::battlefield",
 ]
 tests = [
   "crates/cards/tests/rules/casting.rs::casting_a_creature",

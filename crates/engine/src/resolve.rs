@@ -1,0 +1,608 @@
+//! Resolving spells and abilities: an interpreter for the effect language
+//! (CR 608), whose state is data like everything else.
+
+use crate::{
+    card::{Body, Change, Effect, Effects, Slot},
+    decision::{Choice, Kind, Reason},
+    eval::Scope,
+    event::{Event, MoveCause, simple_move},
+    frame::Frame,
+    state::*,
+    types::{Entity, ManaType, ObjId, PlayerId},
+};
+use serde::{Deserialize, Serialize};
+use std::sync::Arc;
+
+/// Instructions being carried out.
+#[derive(Clone, Hash, Debug, Serialize, Deserialize)]
+pub struct Run {
+    /// The spell or ability on the stack; `None` for mana abilities.
+    obj: Option<ObjId>,
+    scope: Scope,
+    /// Parts not begun yet, last first.
+    parts: Vec<Part>,
+    /// Nested lists of instructions, each with the position of the next.
+    blocks: Vec<(Effects, usize)>,
+    /// Progress within the current instruction.
+    doing: Doing,
+}
+
+#[derive(Clone, Hash, Debug, Serialize, Deserialize)]
+enum Doing {
+    /// About to begin an instruction.
+    Nothing,
+    /// Players choose in turn; the choices so far. [CR 101.4, 608.2e]
+    Choosing { left: Vec<PlayerId>, chosen: Vec<ObjId> },
+    /// Colors chosen so far.
+    Mana(Vec<ManaType>),
+    /// Store the new objects of the batch just committed.
+    Store(Option<Slot>),
+    /// A payment was made or not.
+    Paying { then: Effects, or_else: Effects },
+    /// New targets are being chosen, for copies about to be made (with what they
+    /// are copies of) or for objects on the stack. [CR 115.7, 707.10c]
+    Retarget { left: Vec<(Option<ObjKind>, Retarget)>, done: Vec<Event> },
+}
+
+impl Run {
+    pub fn mana_ability(scope: Scope, body: Arc<Body>) -> Self {
+        let parts = vec![Part { body, targets: vec![], divided: vec![] }];
+        Run { obj: None, scope, parts, blocks: vec![], doing: Doing::Nothing }
+    }
+}
+
+impl Game {
+    /// Start resolving the top object of the stack. [CR 608.1]
+    pub(crate) fn begin_resolving(&mut self, obj: ObjId) {
+        let o = self.obj(obj);
+        let announced = o.announced.clone().expect("it is on the stack");
+        let mut scope = self.stack_scope(obj, &announced);
+        // [CR 608.2a, 603.4]
+        if let ObjKind::Ability(a) = &o.kind
+            && a.only_if.as_ref().is_some_and(|c| !self.holds(c, &scope))
+        {
+            return self.propose(vec![Event::Cease { obj }]);
+        }
+        // [CR 608.2b]
+        let mut parts = announced.parts.clone();
+        let (mut targeted, mut legal) = (false, false);
+        for part in &mut parts {
+            scope.targets = part.targets.clone();
+            for (i, spec) in part.body.targets.iter().enumerate() {
+                let keep: Vec<bool> =
+                    part.targets[i].iter().map(|t| self.matches(*t, &spec.what, &scope)).collect();
+                targeted |= !keep.is_empty();
+                legal |= keep.contains(&true);
+                let mut k = keep.iter();
+                part.targets[i].retain(|_| *k.next().unwrap());
+                if !part.divided[i].is_empty() {
+                    let mut k = keep.iter();
+                    part.divided[i].retain(|_| *k.next().unwrap());
+                }
+            }
+        }
+        if targeted && !legal {
+            return self.leave_stack(obj);
+        }
+        // [CR 608.3, 608.3a]
+        if self.chars(obj).types.is_permanent() {
+            let controller = self.obj(obj).controller;
+            return self.propose(vec![Event::Move {
+                obj,
+                to: Zone::Battlefield,
+                bottom: false,
+                controller,
+                cause: MoveCause::Resolve,
+                became: None,
+            }]);
+        }
+        scope.targets.clear();
+        parts.reverse();
+        let doing = Doing::Nothing;
+        self.frames.push(Frame::Run(Box::new(Run {
+            obj: Some(obj),
+            scope,
+            parts,
+            blocks: vec![],
+            doing,
+        })));
+    }
+
+    /// The last step of resolving, or all there is if it doesn't. [CR 608.2n, 608.2b]
+    fn leave_stack(&mut self, obj: ObjId) {
+        if self.present(obj).is_none() {
+            return; // It has already left. [CR 608.2m]
+        }
+        self.propose(vec![match self.obj(obj).kind {
+            ObjKind::Ability(_) => Event::Cease { obj },
+            _ => simple_move(obj, Zone::Graveyard, MoveCause::Done),
+        }]);
+    }
+
+    pub(crate) fn step_run(&mut self, mut f: Box<Run>) {
+        // Finish what the previous step began.
+        match std::mem::replace(&mut f.doing, Doing::Nothing) {
+            Doing::Store(slot) => {
+                if let Some(slot) = slot {
+                    let new = self.committed.iter().filter_map(|e| match e {
+                        Event::Move { became, .. } => became.map(Entity::Object),
+                        _ => None,
+                    });
+                    f.scope.slots.insert(slot, new.collect());
+                }
+            }
+            Doing::Paying { then, or_else } => {
+                f.blocks.push((if self.paid { then } else { or_else }, 0));
+            }
+            other => f.doing = other,
+        }
+        let Some((effects, pc)) = f.blocks.last_mut() else {
+            // The next part, or the end.
+            return match f.parts.pop() {
+                Some(part) => {
+                    f.scope.targets = part.targets;
+                    f.scope.divided = part.divided;
+                    f.blocks.push((part.body.effects.clone(), 0));
+                    self.frames.push(Frame::Run(f));
+                }
+                None => {
+                    if let Some(obj) = f.obj {
+                        self.leave_stack(obj);
+                    }
+                }
+            };
+        };
+        let effects = effects.clone();
+        let Some(effect) = effects.get(*pc) else {
+            f.blocks.pop();
+            return self.frames.push(Frame::Run(f));
+        };
+        *pc += 1;
+        self.carry_out(f, effect);
+    }
+
+    /// Carry out one instruction. It has already been counted as done, so going on
+    /// asking about it means setting the position back. [CR 608.2c]
+    fn carry_out(&mut self, mut f: Box<Run>, effect: &Effect) {
+        let again = |mut f: Box<Run>, doing| {
+            f.blocks.last_mut().expect("it came from there").1 -= 1;
+            f.doing = doing;
+            Frame::Run(f)
+        };
+        let s = &f.scope;
+        let you = s.you;
+        match effect {
+            // [CR 106.4]
+            Effect::AddMana(kinds) => {
+                let source = s.source;
+                let mana = kinds.iter().map(|k| Mana { kind: *k, source }).collect();
+                self.frames.push(Frame::Run(f));
+                self.propose(vec![Event::AddMana { player: you, mana }]);
+            }
+            Effect::AddManaOf { choices, count } => {
+                let n = self.count(count, s);
+                let mut picked = match std::mem::replace(&mut f.doing, Doing::Nothing) {
+                    Doing::Mana(v) => v,
+                    _ => vec![],
+                };
+                picked.extend(self.take_choice().map(|i| choices[i]));
+                if picked.len() < n {
+                    let options = choices.iter().map(|m| Choice::Mana(*m)).collect();
+                    self.frames.push(again(f, Doing::Mana(picked)));
+                    let kind = Kind::Choose { options, reverses: None };
+                    return self.ask(you, Reason::ManaColor, kind);
+                }
+                let source = f.scope.source;
+                let mana = picked.into_iter().map(|kind| Mana { kind, source }).collect();
+                self.frames.push(Frame::Run(f));
+                self.propose(vec![Event::AddMana { player: you, mana }]);
+            }
+            // [CR 120.2b, 609.7]
+            Effect::Damage { source, to, amount } => {
+                let mut events = vec![];
+                for source in self.refs(source, s).into_iter().filter_map(Entity::object) {
+                    for target in self.refs(to, s) {
+                        let amount = self.value(amount, s, Some(target)).max(0) as u32;
+                        events.push(Event::Damage { source, target, amount, combat: false });
+                    }
+                }
+                self.go_on(f, events);
+            }
+            // [CR 119.3]
+            Effect::GainLife { who, amount } | Effect::LoseLife { who, amount } => {
+                let gain = matches!(effect, Effect::GainLife { .. });
+                let mut events = vec![];
+                for player in self.ref_players(who, s) {
+                    let amount = self.value(amount, s, Some(Entity::Player(player))).max(0) as u32;
+                    if amount > 0 {
+                        events.push(if gain {
+                            Event::GainLife { player, amount }
+                        } else {
+                            Event::LoseLife { player, amount }
+                        });
+                    }
+                }
+                self.go_on(f, events);
+            }
+            // The active player draws all of theirs first. [CR 121.2, 121.2c]
+            Effect::Draw { who, count } => {
+                let who = self.in_turn_order(self.ref_players(who, s));
+                let draws: Vec<_> = who
+                    .into_iter()
+                    .rev()
+                    .map(|p| (p, self.value(count, s, Some(Entity::Player(p))).max(0) as u32))
+                    .collect();
+                self.frames.push(Frame::Run(f));
+                for (player, left) in draws {
+                    self.frames.push(Frame::Draws { player, left });
+                }
+            }
+            // Chosen in turn order, then all at once. [CR 101.4, 608.2e, 701.9b, 701.21a]
+            Effect::Discard { who, count } | Effect::Sacrifice { who, count, .. } => {
+                let sacrificed = match effect {
+                    Effect::Sacrifice { what, .. } => Some(what),
+                    _ => None,
+                };
+                let (mut left, mut chosen) = match &f.doing {
+                    Doing::Choosing { left, chosen } => (left.clone(), chosen.clone()),
+                    _ => (self.in_turn_order(self.ref_players(who, s)), vec![]),
+                };
+                let answer = self.take_objects();
+                if let Some(v) = answer {
+                    chosen.extend(v);
+                    left.remove(0);
+                }
+                while let Some(&p) = left.first() {
+                    let from: Vec<ObjId> = match sacrificed {
+                        Some(what) => self
+                            .controlled_by(p)
+                            .filter(|o| self.has_qualities(Entity::Object(*o), what, s))
+                            .collect(),
+                        None => self.player(p).hand.clone(),
+                    };
+                    let n = self.value(count, s, Some(Entity::Player(p))).max(0) as usize;
+                    if from.len() > n && n > 0 {
+                        let from = from.into_iter().map(Entity::Object).collect();
+                        self.frames.push(again(f, Doing::Choosing { left, chosen }));
+                        let reason = match sacrificed {
+                            Some(_) => Reason::Sacrifice,
+                            None => Reason::Discard,
+                        };
+                        let kind = Kind::Select { from, min: n, max: n, ordered: false };
+                        return self.ask(p, reason, kind);
+                    }
+                    // As much as possible. [CR 101.3]
+                    if n > 0 {
+                        chosen.extend(from);
+                    }
+                    left.remove(0);
+                }
+                f.doing = Doing::Nothing;
+                let cause = match sacrificed {
+                    Some(_) => MoveCause::Sacrifice,
+                    None => MoveCause::Discard,
+                };
+                let events =
+                    chosen.iter().map(|o| simple_move(*o, Zone::Graveyard, cause)).collect();
+                self.go_on(f, events);
+            }
+            Effect::Destroy(what) => {
+                let on_battlefield = |o: &ObjId| self.obj(*o).zone == Zone::Battlefield;
+                let v = self.ref_objects(what, s).into_iter().filter(on_battlefield);
+                let events = v.map(|obj| Event::Destroy { obj }).collect();
+                self.go_on(f, events);
+            }
+            Effect::Move { what, to, bottom, slot } => {
+                let v = self.ref_objects(what, s);
+                let events: Vec<_> = v
+                    .into_iter()
+                    // An ability can't go anywhere. Neither can an instant or sorcery
+                    // enter the battlefield. [CR 400.4a]
+                    .filter(|o| !matches!(self.obj(*o).kind, ObjKind::Ability(_)))
+                    .filter(|o| *to != Zone::Battlefield || self.chars(*o).types.is_permanent())
+                    .map(|obj| Event::Move {
+                        obj,
+                        to: *to,
+                        bottom: *bottom,
+                        controller: (*to == Zone::Battlefield).then_some(you),
+                        cause: MoveCause::Effect,
+                        became: None,
+                    })
+                    .collect();
+                if events.is_empty() {
+                    if let Some(slot) = slot {
+                        f.scope.slots.insert(slot.clone(), vec![]);
+                    }
+                    return self.frames.push(Frame::Run(f));
+                }
+                f.doing = Doing::Store(slot.clone());
+                self.go_on(f, events);
+            }
+            // [CR 701.6a]
+            Effect::Counter(what) => {
+                let on_stack = |o: &ObjId| self.obj(*o).zone == Zone::Stack;
+                let v = self.ref_objects(what, s).into_iter().filter(on_stack);
+                let events = v.map(|obj| Event::Counter { obj }).collect();
+                self.go_on(f, events);
+            }
+            // [CR 701.26a, 701.26b]
+            Effect::Tap(what) | Effect::Untap(what) => {
+                let tap = matches!(effect, Effect::Tap(_));
+                let v = self.ref_objects(what, s).into_iter();
+                let v = v.filter(|o| {
+                    let o = self.obj(*o);
+                    o.zone == Zone::Battlefield && o.tapped != tap
+                });
+                let event = |obj| if tap { Event::Tap { obj } } else { Event::Untap { obj } };
+                let events = v.map(event).collect();
+                self.go_on(f, events);
+            }
+            // [CR 707.10, 707.10b, 707.10c]
+            Effect::Copy { what, new_targets } => {
+                let (mut left, mut done) = match std::mem::replace(&mut f.doing, Doing::Nothing) {
+                    Doing::Retarget { left, done } => (left, done),
+                    _ => {
+                        let copy = |e: Entity| {
+                            let o = self.obj(e.object()?);
+                            let announced = o.announced.as_deref()?.clone();
+                            let kind = match &o.kind {
+                                ObjKind::Ability(a) => ObjKind::Ability(a.clone()),
+                                _ => ObjKind::Copy(self.chars_arc(o.id)),
+                            };
+                            let scope = Scope { you, ..self.stack_scope(o.id, &announced) };
+                            let change = Change::New;
+                            Some((Some(kind), Retarget::new(o.id, None, scope, change, announced)))
+                        };
+                        (self.refs(what, &f.scope).into_iter().filter_map(copy).collect(), vec![])
+                    }
+                };
+                while let Some((_, r)) = left.first_mut() {
+                    if *new_targets && !self.choose_targets(you, r) {
+                        self.frames.push(again(f, Doing::Retarget { left, done }));
+                        return;
+                    }
+                    let (kind, r) = left.remove(0);
+                    done.push(Event::PutOnStack {
+                        kind: kind.expect("set above"),
+                        controller: you,
+                        announced: Arc::new(r.announced),
+                        became: None,
+                    });
+                }
+                self.go_on(f, done);
+            }
+            // [CR 115.7]
+            Effect::ChangeTargets { what, how } => {
+                let (mut left, mut done) = match std::mem::replace(&mut f.doing, Doing::Nothing) {
+                    Doing::Retarget { left, done } => (left, done),
+                    _ => {
+                        let v = self.ref_objects(what, &f.scope).into_iter();
+                        let begin = |id| {
+                            let announced = self.obj(id).announced.as_deref()?.clone();
+                            let scope = self.stack_scope(id, &announced);
+                            Some((None, Retarget::new(id, Some(id), scope, *how, announced)))
+                        };
+                        (v.filter_map(begin).collect::<Vec<_>>(), vec![])
+                    }
+                };
+                while let Some((_, r)) = left.first_mut() {
+                    if !self.choose_targets(you, r) {
+                        self.frames.push(again(f, Doing::Retarget { left, done }));
+                        return;
+                    }
+                    let (_, r) = left.remove(0);
+                    let announced = Arc::new(r.announced);
+                    done.push(Event::Announce { obj: r.obj, announced });
+                }
+                self.go_on(f, done);
+            }
+            Effect::If { cond, then, or_else } => {
+                let branch = if self.holds(cond, s) { then } else { or_else };
+                f.blocks.push((branch.clone(), 0));
+                self.frames.push(Frame::Run(f));
+            }
+            // [CR 603.5, 608.2d]
+            Effect::May { who, then, or_else } => {
+                let Some(&p) = self.ref_players(who, s).first() else {
+                    return self.frames.push(Frame::Run(f));
+                };
+                match self.take_yes() {
+                    None => {
+                        self.frames.push(again(f, Doing::Nothing));
+                        self.ask(p, Reason::May, Kind::YesNo);
+                    }
+                    Some(yes) => {
+                        f.blocks.push((if yes { then } else { or_else }.clone(), 0));
+                        self.frames.push(Frame::Run(f));
+                    }
+                }
+            }
+            // [CR 118.12, 608.2g]
+            Effect::MayPay { who, cost, then, or_else } => {
+                let p = self.ref_players(who, s).first().copied();
+                let able = p.filter(|p| self.could_pay(*p, cost, s));
+                let yes = match able {
+                    None => false,
+                    Some(p) => match self.take_yes() {
+                        Some(yes) => yes,
+                        None => {
+                            self.frames.push(again(f, Doing::Nothing));
+                            return self.ask(p, Reason::MayPay, Kind::YesNo);
+                        }
+                    },
+                };
+                let scope = s.clone();
+                f.doing = Doing::Paying { then: then.clone(), or_else: or_else.clone() };
+                self.frames.push(Frame::Run(f));
+                match able {
+                    Some(p) if yes => self.pay(p, cost, scope),
+                    _ => self.paid = false,
+                }
+            }
+            // [CR 608.2d]
+            Effect::Choose { who, from, min, max, slot } => {
+                let from = self.find(from, s);
+                let max = self.count(max, s).min(from.len());
+                let min = self.count(min, s).min(max);
+                let p = self.ref_players(who, s).first().copied().filter(|_| max > 0);
+                let chosen = match (p, self.take_entities()) {
+                    (_, Some(v)) => v,
+                    (None, None) => vec![],
+                    (Some(p), None) => {
+                        self.frames.push(again(f, Doing::Nothing));
+                        let kind = Kind::Select { from, min, max, ordered: false };
+                        return self.ask(p, Reason::ChooseObjects, kind);
+                    }
+                };
+                f.scope.slots.insert(slot.clone(), chosen);
+                self.frames.push(Frame::Run(f));
+            }
+            // [CR 603.7a, 603.7d, 603.7e, 107.3n]
+            Effect::Delayed { ability } => {
+                let d = Delayed {
+                    source: s.source,
+                    controller: you,
+                    ability: ability.clone(),
+                    slots: s.slots.clone(),
+                    x: Some(s.x),
+                };
+                self.go_on(f, vec![Event::CreateDelayed(Box::new(d))]);
+            }
+            // It has triggered already, so it only has to be put on the stack.
+            // [CR 603.12]
+            Effect::Reflexive { body } => {
+                let now = Pending {
+                    controller: you,
+                    ability: StackAbility::new(s.source, body.clone(), None, None),
+                    cause: s.cause.clone(),
+                    slots: s.slots.clone(),
+                    x: Some(s.x),
+                };
+                self.triggered.push(now);
+                self.frames.push(Frame::Run(f));
+            }
+        }
+    }
+
+    /// Continue with the next instruction after these events.
+    fn go_on(&mut self, f: Box<Run>, events: Vec<Event>) {
+        self.frames.push(Frame::Run(f));
+        if !events.is_empty() {
+            self.propose(events);
+        }
+    }
+
+    fn in_turn_order(&self, players: Vec<PlayerId>) -> Vec<PlayerId> {
+        self.apnap().filter(|p| players.contains(p)).collect()
+    }
+}
+
+/// Changing the targets of one spell or ability, a "target" at a time.
+#[derive(Clone, Hash, Debug, Serialize, Deserialize)]
+struct Retarget {
+    obj: ObjId,
+    /// The spell or ability itself can't be its own target. [CR 115.5]
+    not: Option<ObjId>,
+    scope: Scope,
+    how: Change,
+    /// With the new targets so far.
+    announced: Announced,
+    old: Vec<Vec<Vec<Entity>>>,
+    at: (usize, usize),
+}
+
+impl Retarget {
+    fn new(
+        obj: ObjId,
+        not: Option<ObjId>,
+        scope: Scope,
+        how: Change,
+        announced: Announced,
+    ) -> Self {
+        let old = announced.parts.iter().map(|p| p.targets.clone()).collect();
+        Retarget { obj, not, scope, how, announced, old, at: (0, 0) }
+    }
+
+    fn scope_with(&self, targets: Vec<Vec<Entity>>) -> Scope {
+        Scope { targets, ..self.scope.clone() }
+    }
+}
+
+impl Game {
+    /// Continue choosing. False if a question has been asked.
+    // [CR 115.7a, 115.7d, 115.7e, 115.7f]
+    fn choose_targets(&mut self, who: PlayerId, r: &mut Retarget) -> bool {
+        loop {
+            let (p, t) = r.at;
+            let Some(part) = r.announced.parts.get(p) else { return true };
+            let Some(old) = part.targets.get(t).cloned() else {
+                r.at = (p + 1, 0);
+                continue;
+            };
+            let new = part.targets[..t].to_vec();
+            if let Some(v) = self.take_entities() {
+                r.announced.parts[p].targets[t] = v;
+            } else {
+                let mut from = self.candidates(r, p, &new);
+                let ordered = !part.divided[t].is_empty();
+                from.retain(|c| {
+                    old.len() > 1 || {
+                        let mut new = new.clone();
+                        new.push(vec![*c]);
+                        self.can_complete(r, p, new)
+                    }
+                });
+                if from.len() < old.len() {
+                    // It can't be done, so nothing changes. [CR 115.7a]
+                    for (part, old) in r.announced.parts.iter_mut().zip(&r.old) {
+                        part.targets.clone_from(old);
+                    }
+                    return true;
+                }
+                if !old.is_empty() && from != old {
+                    let n = old.len();
+                    let kind = Kind::Select { from, min: n, max: n, ordered };
+                    self.ask(who, Reason::NewTargets, kind);
+                    return false;
+                }
+            }
+            r.at.1 += 1;
+        }
+    }
+
+    /// What the next target of a part can be, after these new ones.
+    fn candidates(&self, r: &Retarget, p: usize, new: &[Vec<Entity>]) -> Vec<Entity> {
+        let part = &r.announced.parts[p];
+        let t = new.len();
+        let (spec, old) = (&part.body.targets[t], &r.old[p]);
+        let mut from = self.legal_targets(spec, &r.scope_with(new.to_vec()), r.not);
+        match r.how {
+            Change::All => from.retain(|c| !old[t].contains(c)),
+            // An unchanged target may already be illegal, but not become so.
+            Change::New => {
+                let before = r.scope_with(old[..t].to_vec());
+                let stale = |c: &&Entity| !self.matches(**c, &spec.what, &before);
+                let stale: Vec<_> =
+                    old[t].iter().filter(stale).filter(|c| !from.contains(c)).copied().collect();
+                from.extend(stale);
+            }
+        }
+        from
+    }
+
+    /// Whether the rest of the part can be given targets as well.
+    fn can_complete(&self, r: &Retarget, p: usize, new: Vec<Vec<Entity>>) -> bool {
+        let Some(old) = r.old[p].get(new.len()) else { return true };
+        let from = self.candidates(r, p, &new);
+        if old.len() != 1 {
+            let mut new = new;
+            new.push(old.clone());
+            return from.len() >= old.len() && self.can_complete(r, p, new);
+        }
+        from.into_iter().any(|c| {
+            let mut new = new.clone();
+            new.push(vec![c]);
+            self.can_complete(r, p, new)
+        })
+    }
+}

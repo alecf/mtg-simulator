@@ -121,11 +121,11 @@ fn discard_down_to_seven() {
     s.expects(A, Reason::HandSize);
     let island = s.find(Zone::Hand, A, "Island");
     let forest = s.find(Zone::Hand, A, "Forest");
-    s.refuses(Answer::Select(vec![island]));
-    s.refuses(Answer::Select(vec![island, island]));
+    s.refuses(Answer::Select(vec![island.into()]));
+    s.refuses(Answer::Select(vec![island.into(), island.into()]));
     let swamp = s.find(Zone::Hand, B, "Swamp");
-    s.refuses(Answer::Select(vec![island, swamp]));
-    s.answer(Answer::Select(vec![island, forest]));
+    s.refuses(Answer::Select(vec![island.into(), swamp.into()]));
+    s.answer(Answer::Select(vec![island.into(), forest.into()]));
     // Together, so their owner orders them. [CR 404.3]
     s.expects(A, Reason::GraveyardOrder);
     let Kind::Select { from, .. } = s.decision().kind.clone() else { panic!() };

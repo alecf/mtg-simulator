@@ -3,6 +3,9 @@
 ["106.1"]
 hash = "1584a97b2ee6"
 status = "todo"
+code = [
+  "crates/engine/src/decision.rs",
+]
 
 ["106.1a"]
 hash = "3030a317623b"
@@ -33,8 +36,8 @@ tests = [
 hash = "c352b343d910"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs",
-  "crates/engine/src/frame.rs::step_mana_ability",
+  "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/resolve.rs::carry_out",
   "crates/engine/src/state.rs::retain",
 ]
 tests = [

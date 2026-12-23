@@ -26,6 +26,28 @@ ids! {
     ObjId(u32);
 }
 
+/// Something that can be targeted, dealt damage, and so on.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Debug, Serialize, Deserialize)]
+pub enum Entity {
+    Object(ObjId),
+    Player(PlayerId),
+}
+
+impl Entity {
+    pub fn object(self) -> Option<ObjId> {
+        if let Entity::Object(o) = self { Some(o) } else { None }
+    }
+    pub fn player(self) -> Option<PlayerId> {
+        if let Entity::Player(p) = self { Some(p) } else { None }
+    }
+}
+
+impl From<ObjId> for Entity {
+    fn from(o: ObjId) -> Self {
+        Entity::Object(o)
+    }
+}
+
 /// An enum usable in an [`EnumSet`].
 pub trait Flag: Copy + 'static {
     const ALL: &'static [Self];

@@ -15,6 +15,9 @@ status = "todo"
 ["113.1c"]
 hash = "9b99a0e07bd0"
 status = "todo"
+code = [
+  "crates/engine/src/state.rs::new",
+]
 
 ["113.2"]
 hash = "fedda43b96ab"
@@ -42,10 +45,17 @@ status = "todo"
 ["113.3"]
 hash = "0590d9eaffa2"
 status = "todo"
+code = [
+  "crates/engine/src/card.rs",
+]
 
 ["113.3a"]
 hash = "70364b79fb07"
 status = "todo"
+code = [
+  "crates/engine/src/card.rs",
+  "crates/engine/src/view.rs::spell",
+]
 
 ["113.3b"]
 hash = "4f8f4b21cc57"
@@ -70,6 +80,9 @@ status = "todo"
 ["113.6"]
 hash = "f5a9040190d5"
 status = "todo"
+code = [
+  "crates/engine/src/card.rs::value_one",
+]
 
 ["113.6a"]
 hash = "f0a22982ed59"
@@ -136,18 +149,33 @@ status = "todo"
 ["113.7"]
 hash = "08dedbe51a4e"
 status = "todo"
+code = [
+  "crates/engine/src/card.rs::you",
+  "crates/engine/src/eval.rs",
+  "crates/engine/src/observe.rs",
+  "crates/engine/src/state.rs::new",
+]
 
 ["113.7a"]
 hash = "dcc5cee86ae5"
 status = "todo"
+code = [
+  "crates/engine/src/announce.rs::step_mana_ability",
+]
 
 ["113.8"]
 hash = "f3eefabd078b"
 status = "todo"
+code = [
+  "crates/engine/src/trigger.rs::notice_triggers",
+]
 
 ["113.9"]
 hash = "ed30d7b6d748"
 status = "todo"
+code = [
+  "crates/engine/src/card.rs::holds",
+]
 
 ["113.10"]
 hash = "2e7f007dac2e"

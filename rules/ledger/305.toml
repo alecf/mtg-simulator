@@ -52,7 +52,6 @@ examples = [
 hash = "4a16dd36704b"
 status = "implemented"
 code = [
-  "crates/engine/src/frame.rs::step_mana_ability",
   "crates/engine/src/types.rs::basic_land_color",
   "crates/engine/src/view.rs::printed",
 ]

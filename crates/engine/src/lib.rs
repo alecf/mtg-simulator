@@ -10,15 +10,19 @@
 //! game.result()
 //! ```
 
+mod announce;
 pub mod card;
 pub mod decision;
+pub mod eval;
 pub mod event;
 mod frame;
 mod game;
 pub mod observe;
+mod resolve;
 pub mod rng;
 pub mod state;
 mod subtypes;
+mod trigger;
 pub mod types;
 pub mod view;
 

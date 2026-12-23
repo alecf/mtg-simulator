@@ -5,7 +5,8 @@
 //! mana abilities of basic land types.
 
 use crate::{
-    card::{Ability, Activated, CardDef, Cost, Effect},
+    card::{Ability, Activated, Body, CardDef, Cost, Effect, Triggered},
+    state::Zone,
     types::{CardType, CardTypes, ColorSet, ManaCost, Subtype, Supertypes},
 };
 use serde::{Deserialize, Serialize};
@@ -30,10 +31,16 @@ impl Chars {
         // A land with a basic land type has a mana ability for it. [CR 305.6]
         if def.types.contains(CardType::Land) {
             abilities.extend(def.subtypes.iter().filter_map(|s| s.basic_land_color()).map(|c| {
-                Ability::Activated(Activated {
+                Ability::Activated(Arc::new(Activated {
                     cost: vec![Cost::Tap],
-                    effects: [Effect::AddMana(vec![c.into()])].into(),
-                })
+                    body: Arc::new(Body {
+                        effects: [Effect::AddMana(vec![c.into()])].into(),
+                        ..Body::default()
+                    }),
+                    sorcery_speed: false,
+                    per_turn: None,
+                    zone: Zone::Battlefield,
+                }))
             }));
         }
         Chars {
@@ -58,9 +65,44 @@ impl Chars {
         self.types.contains(t)
     }
 
-    pub fn activated(&self) -> impl Iterator<Item = (usize, &Activated)> {
-        self.abilities.iter().enumerate().map(|(i, a)| match a {
-            Ability::Activated(a) => (i, a),
+    /// Of an ability on the stack: "no other characteristics". [CR 602.2a, 603.3]
+    pub fn none() -> Self {
+        Chars {
+            name: "".into(),
+            mana_cost: None,
+            colors: ColorSet::EMPTY,
+            supertypes: Supertypes::EMPTY,
+            types: CardTypes::EMPTY,
+            subtypes: vec![],
+            abilities: vec![],
+            power: None,
+            toughness: None,
+        }
+    }
+
+    /// [CR 202.3]
+    pub fn mana_value(&self, x: u32) -> u32 {
+        self.mana_cost.as_ref().map_or(0, |c| c.mana_value(x))
+    }
+
+    /// Activated abilities with their positions in the list of all abilities.
+    pub fn activated(&self) -> impl Iterator<Item = (usize, &Arc<Activated>)> {
+        self.abilities.iter().enumerate().filter_map(|(i, a)| match a {
+            Ability::Activated(a) => Some((i, a)),
+            _ => None,
+        })
+    }
+    pub fn triggered(&self) -> impl Iterator<Item = (usize, &Arc<Triggered>)> {
+        self.abilities.iter().enumerate().filter_map(|(i, a)| match a {
+            Ability::Triggered(a) => Some((i, a)),
+            _ => None,
+        })
+    }
+    /// The instructions of an instant or sorcery. [CR 113.3a]
+    pub fn spell(&self) -> Option<&Arc<Body>> {
+        self.abilities.iter().find_map(|a| match a {
+            Ability::Spell(b) => Some(b),
+            _ => None,
         })
     }
 }

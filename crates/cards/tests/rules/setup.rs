@@ -82,7 +82,7 @@ fn mulligans_go_in_rounds() {
         if n > 1 {
             s.refuses(Answer::Select(twice));
         }
-        let names: Vec<_> = from[..n].iter().map(|o| s.name(*o)).collect();
+        let names: Vec<_> = from[..n].iter().map(|o| s.name(o.object().unwrap())).collect();
         s.answer(Answer::Select(from[..n].to_vec()));
         names
     };
@@ -201,7 +201,7 @@ fn bottomed_cards_are_remembered() {
     let mut s = new_game(|_| {});
     s.yes_no(A, Reason::Mulligan, true).yes_no(B, Reason::Mulligan, false);
     let Kind::Select { from, .. } = s.decision().kind.clone() else { panic!() };
-    let name = s.name(from[3]);
+    let name = s.name(from[3].object().unwrap());
     s.answer(Answer::Select(vec![from[3]]));
     let seen = |s: &Play, p| {
         let known = s.game.observe(p).players[0].library.clone();

@@ -130,6 +130,8 @@ impl GameBuilder {
             answer: None,
             committed: vec![],
             paid: false,
+            triggered: vec![],
+            delayed: vec![],
             result: None,
             decisions: 0,
             log: vec![],
@@ -150,13 +152,7 @@ impl GameBuilder {
             let since = if p.sick { recent } else { settled };
             let on_battlefield = p.zone == Zone::Battlefield;
             g.objects.insert(Object {
-                id,
-                card,
-                zone: p.zone,
-                owner: p.player,
                 controller: on_battlefield.then_some(p.player),
-                timestamp: since,
-                controlled_since: since,
                 tapped: on_battlefield && p.tapped,
                 damage: if on_battlefield { p.damage } else { 0 },
                 known_by: match p.zone {
@@ -164,7 +160,7 @@ impl GameBuilder {
                     Zone::Hand => PlayerSet::one(p.player),
                     _ => PlayerSet::ALL,
                 },
-                departed: None,
+                ..Object::new(id, ObjKind::Card(card), p.zone, p.player, since)
             });
             g.zone_mut(p.zone, p.player).push(id);
             Ok(())
@@ -255,7 +251,12 @@ impl Game {
         for (i, p) in self.players.iter().enumerate() {
             let unknown = |id: &&ObjId| !self.obj(**id).known_by.contains(viewer);
             let ids = p.library.iter().chain(&p.hand).filter(unknown);
-            let cards: Vec<CardId> = ids.map(|id| self.obj(*id).card).collect();
+            let cards: Vec<CardId> = ids
+                .filter_map(|id| match self.obj(*id).kind {
+                    ObjKind::Card(c) => Some(c),
+                    _ => None,
+                })
+                .collect();
             let mut shuffled = cards.clone();
             rng.shuffle(&mut shuffled);
             for (to, from) in cards.into_iter().zip(shuffled) {

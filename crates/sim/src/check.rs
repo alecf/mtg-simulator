@@ -17,13 +17,14 @@ use mtg_engine::{
     Game,
     decision::{Answer, Decision, Kind},
     rng::Rng,
-    types::{ObjId, PlayerId},
+    types::{Entity, ObjId, PlayerId},
 };
 use rayon::prelude::*;
 
 /// Answers that do not fit the decision.
 pub fn wrong_answers(d: &Decision) -> Vec<Answer> {
     let nobody = ObjId(u32::MAX);
+    let no_one = Entity::Object(nobody);
     let kind = match &d.kind {
         Kind::Choose { .. } => Answer::YesNo(true),
         _ => Answer::Choose(0),
@@ -32,10 +33,14 @@ pub fn wrong_answers(d: &Decision) -> Vec<Answer> {
     match &d.kind {
         Kind::Choose { options, .. } => v.push(Answer::Choose(options.len())),
         Kind::YesNo => {}
+        Kind::Number { min, max } => {
+            v.push(Answer::Number(max + 1));
+            v.extend(min.checked_sub(1).map(Answer::Number));
+        }
         Kind::Select { from, min, max, .. } => {
             if *min > 0 {
                 v.push(Answer::Select(from[..min - 1].to_vec()));
-                v.push(Answer::Select(vec![nobody; *min]));
+                v.push(Answer::Select(vec![no_one; *min]));
             }
             if *min > 1 {
                 v.push(Answer::Select(vec![from[0]; *min]));
@@ -60,11 +65,12 @@ pub fn wrong_answers(d: &Decision) -> Vec<Answer> {
                 v.push(Answer::Block(vec![(*b, can[0]); 2]));
             }
         }
-        Kind::Divide { total, among } => {
-            let mut some = vec![0; among.len()];
-            some[0] = total + 1;
+        Kind::Divide { total, among, min_each } => {
+            let mut some = vec![*min_each; among.len()];
+            let rest = min_each * (among.len() as u32 - 1);
+            some[0] = total + 1 - rest;
             v.push(Answer::Divide(some.clone()));
-            some[0] = total - 1;
+            some[0] = total - 1 - rest;
             v.push(Answer::Divide(some));
             v.push(Answer::Divide(vec![*total]));
         }

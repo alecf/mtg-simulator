@@ -4,7 +4,7 @@
 hash = "7207a14f6247"
 status = "todo"
 code = [
-  "crates/engine/src/frame.rs::step_resolve",
+  "crates/engine/src/resolve.rs::begin_resolving",
 ]
 
 ["608.2"]
@@ -14,10 +14,19 @@ status = "todo"
 ["608.2a"]
 hash = "1cd406fb1743"
 status = "todo"
+code = [
+  "crates/engine/src/resolve.rs::begin_resolving",
+]
 
 ["608.2b"]
 hash = "a26c350f155f"
 status = "todo"
+code = [
+  "crates/engine/src/card.rs::you",
+  "crates/engine/src/event.rs",
+  "crates/engine/src/resolve.rs::begin_resolving",
+  "crates/engine/src/resolve.rs::leave_stack",
+]
 examples = [
   { hash = "81124384adb4", tests = [] },
   { hash = "390e820de8ea", tests = [] },
@@ -26,10 +35,19 @@ examples = [
 ["608.2c"]
 hash = "f4e5b1703ff8"
 status = "todo"
+code = [
+  "crates/engine/src/announce.rs::step_announce",
+  "crates/engine/src/resolve.rs::carry_out",
+]
 
 ["608.2d"]
 hash = "02e3a9a4dcb6"
 status = "todo"
+code = [
+  "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/decision.rs",
+  "crates/engine/src/resolve.rs::carry_out",
+]
 examples = [
   { hash = "95b88256aa83", tests = [] },
 ]
@@ -37,6 +55,10 @@ examples = [
 ["608.2e"]
 hash = "59ea65d7a814"
 status = "todo"
+code = [
+  "crates/engine/src/resolve.rs",
+  "crates/engine/src/resolve.rs::carry_out",
+]
 
 ["608.2f"]
 hash = "029880ed317e"
@@ -49,10 +71,17 @@ examples = [
 ["608.2g"]
 hash = "143a6aea05b7"
 status = "todo"
+code = [
+  "crates/engine/src/resolve.rs::carry_out",
+]
 
 ["608.2h"]
 hash = "e4eb3b30cd02"
 status = "todo"
+code = [
+  "crates/engine/src/card.rs::you",
+  "crates/engine/src/eval.rs::value",
+]
 
 ["608.2i"]
 hash = "97f65c48fc13"
@@ -78,10 +107,17 @@ examples = [
 ["608.2m"]
 hash = "e0274070e2e3"
 status = "todo"
+code = [
+  "crates/engine/src/resolve.rs::leave_stack",
+]
 
 ["608.2n"]
 hash = "e604c5db34de"
 status = "todo"
+code = [
+  "crates/engine/src/event.rs",
+  "crates/engine/src/resolve.rs::leave_stack",
+]
 
 ["608.2p"]
 hash = "91c4c434f20c"
@@ -90,12 +126,15 @@ status = "todo"
 ["608.3"]
 hash = "4219b859faca"
 status = "todo"
+code = [
+  "crates/engine/src/resolve.rs::begin_resolving",
+]
 
 ["608.3a"]
 hash = "618686472930"
 status = "implemented"
 code = [
-  "crates/engine/src/frame.rs::step_resolve",
+  "crates/engine/src/resolve.rs::begin_resolving",
 ]
 tests = [
   "crates/cards/tests/rules/casting.rs::casting_a_creature",

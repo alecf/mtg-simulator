@@ -4,7 +4,7 @@
 hash = "53658e3c62fe"
 status = "todo"
 code = [
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::value_one",
 ]
 
 ["602.1a"]
@@ -33,14 +33,27 @@ status = "todo"
 ["602.2"]
 hash = "2a2b69a414ff"
 status = "todo"
+code = [
+  "crates/engine/src/announce.rs::activations",
+  "crates/engine/src/announce.rs::usable_by",
+]
 
 ["602.2a"]
 hash = "f92514f311ff"
 status = "todo"
+code = [
+  "crates/engine/src/announce.rs::propose_object",
+  "crates/engine/src/event.rs",
+  "crates/engine/src/state.rs::new",
+  "crates/engine/src/view.rs::none",
+]
 
 ["602.2b"]
 hash = "c74546fdc240"
 status = "todo"
+code = [
+  "crates/engine/src/announce.rs::cost_of",
+]
 
 ["602.3"]
 hash = "26ffbdfc9fe1"
@@ -61,17 +74,25 @@ status = "todo"
 ["602.5"]
 hash = "89c43fa42328"
 status = "todo"
+code = [
+  "crates/engine/src/announce.rs::activations",
+]
 
 ["602.5a"]
 hash = "ee89d3417330"
 status = "todo"
 code = [
-  "crates/engine/src/frame.rs::mana_abilities",
+  "crates/engine/src/announce.rs::can_pay_one",
 ]
 
 ["602.5b"]
 hash = "ea52f84b61db"
 status = "todo"
+code = [
+  "crates/engine/src/card.rs::value_one",
+  "crates/engine/src/event.rs",
+  "crates/engine/src/state.rs::new",
+]
 
 ["602.5c"]
 hash = "95c77ba4a483"
@@ -80,6 +101,9 @@ status = "todo"
 ["602.5d"]
 hash = "2430794f48a1"
 status = "todo"
+code = [
+  "crates/engine/src/card.rs::value_one",
+]
 
 ["602.5e"]
 hash = "2f368dd49f88"

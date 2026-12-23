@@ -25,6 +25,10 @@ tests = [
 ["120.2b"]
 hash = "8e1ae17d1b80"
 status = "todo"
+code = [
+  "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/resolve.rs::carry_out",
+]
 
 ["120.3"]
 hash = "e6f734fb603a"

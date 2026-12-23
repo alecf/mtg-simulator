@@ -15,6 +15,7 @@ hash = "baba43bc959a"
 status = "todo"
 code = [
   "crates/engine/src/frame.rs",
+  "crates/engine/src/resolve.rs::carry_out",
 ]
 
 ["121.2a"]
@@ -28,6 +29,9 @@ status = "todo"
 ["121.2c"]
 hash = "9f25bbbef878"
 status = "todo"
+code = [
+  "crates/engine/src/resolve.rs::carry_out",
+]
 
 ["121.2d"]
 hash = "7eff21d74022"

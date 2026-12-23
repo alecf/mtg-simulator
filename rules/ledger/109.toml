@@ -10,6 +10,10 @@ code = [
 ["109.2"]
 hash = "840d71a89629"
 status = "todo"
+code = [
+  "crates/engine/src/card.rs::holds",
+  "crates/engine/src/eval.rs::zones",
+]
 
 ["109.2a"]
 hash = "a96f68506ebc"
@@ -35,6 +39,7 @@ status = "todo"
 hash = "e150aa25269a"
 status = "todo"
 code = [
+  "crates/engine/src/eval.rs::refs",
   "crates/engine/src/state.rs::new",
 ]
 tests = [

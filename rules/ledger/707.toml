@@ -123,6 +123,12 @@ status = "todo"
 ["707.10"]
 hash = "3d7adec652fe"
 status = "todo"
+code = [
+  "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/event.rs",
+  "crates/engine/src/resolve.rs::carry_out",
+  "crates/engine/src/state.rs::new",
+]
 examples = [
   { hash = "57bc3be9226d", tests = [] },
   { hash = "b3e940efdbf6", tests = [] },
@@ -136,10 +142,18 @@ status = "todo"
 ["707.10b"]
 hash = "f84c5682efeb"
 status = "todo"
+code = [
+  "crates/engine/src/resolve.rs::carry_out",
+]
 
 ["707.10c"]
 hash = "124cfaebb86f"
 status = "todo"
+code = [
+  "crates/engine/src/decision.rs",
+  "crates/engine/src/resolve.rs",
+  "crates/engine/src/resolve.rs::carry_out",
+]
 
 ["707.10d"]
 hash = "17440962d96a"

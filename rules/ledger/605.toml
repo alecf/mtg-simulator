@@ -8,7 +8,9 @@ status = "todo"
 hash = "bba810b7a9ef"
 status = "todo"
 code = [
+  "crates/engine/src/card.rs::adds_mana",
   "crates/engine/src/card.rs::is_mana_ability",
+  "crates/engine/src/card.rs::moves_library_cards",
 ]
 tests = [
   "crates/cards/tests/rules/casting.rs::basic_lands_tap_for_mana",
@@ -33,7 +35,7 @@ status = "todo"
 hash = "bf0a9c292820"
 status = "todo"
 code = [
-  "crates/engine/src/frame.rs::mana_abilities",
+  "crates/engine/src/announce.rs::mana_abilities",
 ]
 tests = [
   "crates/cards/tests/rules/turns.rs::both_mana_pools_empty",
@@ -43,7 +45,7 @@ tests = [
 hash = "edb5aea1e190"
 status = "implemented"
 code = [
-  "crates/engine/src/frame.rs::step_mana_ability",
+  "crates/engine/src/announce.rs::step_mana_ability",
 ]
 tests = [
   "crates/cards/tests/rules/casting.rs::basic_lands_tap_for_mana",
@@ -52,6 +54,9 @@ tests = [
 ["605.3c"]
 hash = "100dd12af4df"
 status = "todo"
+code = [
+  "crates/engine/src/announce.rs::mana_abilities",
+]
 
 ["605.4"]
 hash = "7f3317a0ad03"

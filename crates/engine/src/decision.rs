@@ -2,7 +2,7 @@
 
 use crate::{
     state::{AbortReason, Game, GameResult, LogEntry, Mana},
-    types::{ObjId, PlayerId},
+    types::{Entity, ManaType, ObjId, PlayerId},
 };
 use serde::{Deserialize, Serialize};
 
@@ -27,6 +27,30 @@ pub enum Reason {
     CombatDamage,
     /// Discard to maximum hand size. [CR 514.1]
     HandSize,
+    /// Which mode to choose next, or done. [CR 601.2b, 700.2]
+    Mode,
+    /// The value of X. [CR 107.3a, 601.2b]
+    X,
+    /// Targets for one instance of the word "target". [CR 601.2c]
+    Targets,
+    /// Divide an amount among targets. [CR 601.2d]
+    DivideAmongTargets,
+    /// Which of a player's triggered abilities goes on the stack next. [CR 603.3b]
+    TriggerOrder,
+    /// Cards or permanents to pay a cost with. [CR 118.3]
+    PayCost,
+    /// Which mana to add. [CR 106.1]
+    ManaColor,
+    /// "You may". [CR 603.5, 608.2d]
+    May,
+    /// "You may pay". [CR 118.12]
+    MayPay,
+    Discard,
+    Sacrifice,
+    /// Choose without targeting. [CR 608.2d]
+    ChooseObjects,
+    /// Whether to choose new targets for a copy. [CR 707.10c]
+    NewTargets,
     /// Order cards put into a graveyard together, lowest first. [CR 404.3]
     GraveyardOrder,
 }
@@ -44,6 +68,15 @@ pub enum Choice {
     Pay,
     Spend(Mana),
     Player(PlayerId),
+    Mode(usize),
+    /// No more modes.
+    Done,
+    /// One of the player's abilities that have triggered, by position.
+    Trigger {
+        source: ObjId,
+        waiting: usize,
+    },
+    Mana(ManaType),
 }
 
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
@@ -55,9 +88,14 @@ pub enum Kind {
         reverses: Option<usize>,
     },
     YesNo,
-    /// Pick between `min` and `max` objects. The order matters if `ordered`.
+    /// A number from `min` to `max`.
+    Number {
+        min: u32,
+        max: u32,
+    },
+    /// Pick between `min` and `max` of these. The order matters if `ordered`.
     Select {
-        from: Vec<ObjId>,
+        from: Vec<Entity>,
         min: usize,
         max: usize,
         ordered: bool,
@@ -71,10 +109,11 @@ pub enum Kind {
     Block {
         blockers: Vec<(ObjId, Vec<ObjId>)>,
     },
-    /// Split `total` into one amount per object. Zeros are allowed.
+    /// Split `total` into one amount for each of these, none below `min_each`.
     Divide {
         total: u32,
-        among: Vec<ObjId>,
+        among: Vec<Entity>,
+        min_each: u32,
     },
 }
 
@@ -94,7 +133,8 @@ pub struct Decision {
 pub enum Answer {
     Choose(usize),
     YesNo(bool),
-    Select(Vec<ObjId>),
+    Number(u32),
+    Select(Vec<Entity>),
     Attack(Vec<(ObjId, PlayerId)>),
     Block(Vec<(ObjId, ObjId)>),
     Divide(Vec<u32>),
@@ -106,11 +146,12 @@ pub enum Pick {
     Choose(Choice),
     Yes,
     No,
-    Take(ObjId),
-    Skip(ObjId),
+    Number(u32),
+    Take(Entity),
+    Skip(Entity),
     Attack(ObjId, PlayerId),
     Block { blocker: ObjId, attacker: ObjId },
-    Assign(ObjId, u32),
+    Assign(Entity, u32),
 }
 
 /// What to do next when building an answer from picks.
@@ -124,18 +165,21 @@ pub enum Next {
 impl Decision {
     /// Whether an answer is legal.
     pub fn check(&self, answer: &Answer) -> Result<(), String> {
-        let distinct = |ids: Vec<ObjId>| {
+        fn distinct<T: Ord + Clone>(ids: Vec<T>) -> Result<(), String> {
             let mut s = ids.clone();
             s.sort();
             s.dedup();
             if s.len() == ids.len() { Ok(()) } else { Err("the same object twice".to_string()) }
-        };
+        }
         let ensure = |ok: bool, why: &str| if ok { Ok(()) } else { Err(why.to_string()) };
         match (&self.kind, answer) {
             (Kind::Choose { options, .. }, Answer::Choose(i)) => {
                 ensure(*i < options.len(), "no such option")
             }
             (Kind::YesNo, Answer::YesNo(_)) => Ok(()),
+            (Kind::Number { min, max }, Answer::Number(n)) => {
+                ensure((min..=max).contains(&n), "out of range")
+            }
             (Kind::Select { from, min, max, .. }, Answer::Select(ids)) => {
                 ensure((*min..=*max).contains(&ids.len()), "wrong number of objects")?;
                 ensure(ids.iter().all(|i| from.contains(i)), "not one of the candidates")?;
@@ -153,7 +197,8 @@ impl Decision {
                 ensure(v.iter().all(ok), "that can't block that")?;
                 distinct(v.iter().map(|x| x.0).collect())
             }
-            (Kind::Divide { total, among }, Answer::Divide(v)) => {
+            (Kind::Divide { total, among, min_each }, Answer::Divide(v)) => {
+                ensure(v.iter().all(|n| n >= min_each), "an amount is too small")?;
                 ensure(v.len() == among.len(), "one amount per object is needed")?;
                 let sum: u64 = v.iter().map(|x| u64::from(*x)).sum();
                 ensure(sum == u64::from(*total), "amounts must add up to the total")
@@ -194,13 +239,14 @@ impl Decision {
     fn options(&self, taken: &[Pick]) -> Vec<Pick> {
         let n = taken.len();
         match &self.kind {
-            Kind::Choose { .. } | Kind::YesNo if n > 0 => vec![],
+            Kind::Choose { .. } | Kind::YesNo | Kind::Number { .. } if n > 0 => vec![],
             Kind::Choose { options, reverses } => {
                 let hide = |i: usize| options.len() > 1 && *reverses == Some(i);
                 let shown = options.iter().enumerate().filter(|(i, _)| !hide(*i));
                 shown.map(|(_, c)| Pick::Choose(*c)).collect()
             }
             Kind::YesNo => vec![Pick::Yes, Pick::No],
+            Kind::Number { min, max } => (*min..=*max).map(Pick::Number).collect(),
             Kind::Select { from, min, max, ordered } => {
                 if *ordered || min == max {
                     // One at a time from those left.
@@ -225,20 +271,23 @@ impl Decision {
             Kind::Attack { attackers, defenders } => {
                 let Some(&a) = attackers.get(n) else { return vec![] };
                 let attack = defenders.iter().map(|d| Pick::Attack(a, *d));
-                std::iter::once(Pick::Skip(a)).chain(attack).collect()
+                std::iter::once(Pick::Skip(a.into())).chain(attack).collect()
             }
             Kind::Block { blockers } => {
                 let Some((b, can)) = blockers.get(n) else { return vec![] };
                 let block = can.iter().map(|a| Pick::Block { blocker: *b, attacker: *a });
-                std::iter::once(Pick::Skip(*b)).chain(block).collect()
+                std::iter::once(Pick::Skip((*b).into())).chain(block).collect()
             }
-            Kind::Divide { total, among } => {
+            Kind::Divide { total, among, min_each } => {
                 let used: u32 =
                     taken.iter().map(|p| if let Pick::Assign(_, x) = p { *x } else { 0 }).sum();
                 match among.len() - n {
                     0 => vec![],
                     1 => vec![Pick::Assign(among[n], total - used)],
-                    _ => (0..=total - used).map(|x| Pick::Assign(among[n], x)).collect(),
+                    left => {
+                        let most = total - used - min_each * (left as u32 - 1);
+                        (*min_each..=most).map(|x| Pick::Assign(among[n], x)).collect()
+                    }
                 }
             }
         }
@@ -252,6 +301,10 @@ impl Decision {
                 Answer::Choose(i.unwrap())
             }
             Kind::YesNo => Answer::YesNo(taken[0] == Pick::Yes),
+            Kind::Number { .. } => match taken[0] {
+                Pick::Number(n) => Answer::Number(n),
+                _ => unreachable!("only numbers are offered"),
+            },
             Kind::Select { .. } => Answer::Select(
                 each.filter_map(|p| if let Pick::Take(o) = p { Some(*o) } else { None }).collect(),
             ),
@@ -295,8 +348,9 @@ impl Game {
         }
     }
 
-    pub(crate) fn ask_order(&mut self, player: PlayerId, reason: Reason, from: Vec<ObjId>) {
+    pub(crate) fn ask_order(&mut self, player: PlayerId, reason: Reason, from: &[ObjId]) {
         let n = from.len();
+        let from = from.iter().map(|o| Entity::Object(*o)).collect();
         self.ask(player, reason, Kind::Select { from, min: n, max: n, ordered: true });
     }
 
@@ -325,9 +379,24 @@ impl Game {
             _ => unreachable!("checked on submission"),
         })
     }
-    pub(crate) fn take_objects(&mut self) -> Option<Vec<ObjId>> {
+    pub(crate) fn take_number(&mut self) -> Option<u32> {
+        self.answer.take().map(|a| match a {
+            Answer::Number(n) => n,
+            _ => unreachable!("checked on submission"),
+        })
+    }
+    pub(crate) fn take_entities(&mut self) -> Option<Vec<Entity>> {
         self.answer.take().map(|a| match a {
             Answer::Select(v) => v,
+            _ => unreachable!("checked on submission"),
+        })
+    }
+    pub(crate) fn take_objects(&mut self) -> Option<Vec<ObjId>> {
+        self.take_entities().map(|v| v.into_iter().filter_map(Entity::object).collect())
+    }
+    pub(crate) fn take_division(&mut self) -> Option<Vec<u32>> {
+        self.answer.take().map(|a| match a {
+            Answer::Divide(v) => v,
             _ => unreachable!("checked on submission"),
         })
     }
@@ -359,8 +428,8 @@ mod tests {
         }
         out
     }
-    fn ids(n: u32) -> Vec<ObjId> {
-        (1..=n).map(ObjId).collect()
+    fn ids(n: u32) -> Vec<Entity> {
+        (1..=n).map(|i| ObjId(i).into()).collect()
     }
 
     #[test]
@@ -415,7 +484,10 @@ mod tests {
     #[test]
     fn picks_reach_every_division() {
         // Ways to split 4 among 3: C(6, 2).
-        let d = decision(Kind::Divide { total: 4, among: ids(3) });
+        let d = decision(Kind::Divide { total: 4, among: ids(3), min_each: 1 });
+        assert_eq!(reachable(&d).len(), 3);
+        assert!(d.check(&Answer::Divide(vec![4, 0, 0])).is_err());
+        let d = decision(Kind::Divide { total: 4, among: ids(3), min_each: 0 });
         assert_eq!(reachable(&d).len(), 15);
         assert!(reachable(&d).contains(&Answer::Divide(vec![1, 0, 3])));
     }
@@ -432,5 +504,8 @@ mod tests {
         assert_eq!(reachable(&choose(vec![pay])), answers(&[0]));
         let d = decision(Kind::YesNo);
         assert_eq!(reachable(&d), [true, false].map(Answer::YesNo).into());
+        let d = decision(Kind::Number { min: 2, max: 4 });
+        assert_eq!(reachable(&d), [2, 3, 4].map(Answer::Number).into());
+        assert!(d.check(&Answer::Number(1)).is_err() && d.check(&Answer::Number(5)).is_err());
     }
 }

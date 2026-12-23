@@ -11,6 +11,10 @@ status = "todo"
 ["107.1b"]
 hash = "e158c7342fe0"
 status = "todo"
+code = [
+  "crates/engine/src/eval.rs::count",
+  "crates/engine/src/eval.rs::value",
+]
 examples = [
   { hash = "c9989180805a", tests = [] },
   { hash = "057c102e42b9", tests = [] },
@@ -32,6 +36,11 @@ status = "todo"
 ["107.3a"]
 hash = "4a260fd5fb00"
 status = "todo"
+code = [
+  "crates/engine/src/announce.rs::step_announce",
+  "crates/engine/src/card.rs::you",
+  "crates/engine/src/decision.rs",
+]
 
 ["107.3b"]
 hash = "e361da1cfcea"
@@ -56,6 +65,9 @@ status = "todo"
 ["107.3g"]
 hash = "d2cca3e24bd3"
 status = "todo"
+code = [
+  "crates/engine/src/eval.rs::mana_value",
+]
 
 ["107.3h"]
 hash = "5fe1bc989057"
@@ -80,6 +92,9 @@ status = "todo"
 ["107.3n"]
 hash = "06f42c1284a6"
 status = "todo"
+code = [
+  "crates/engine/src/resolve.rs::carry_out",
+]
 
 ["107.3p"]
 hash = "ce60ed785341"
@@ -96,24 +111,24 @@ code = [
 hash = "6fb4e6d3c8d0"
 status = "todo"
 code = [
-  "crates/engine/src/frame.rs::covers",
+  "crates/engine/src/announce.rs::covers",
 ]
 tests = [
   "crates/cards/tests/rules/casting.rs::basic_lands_tap_for_mana",
   "crates/cards/tests/rules/casting.rs::cards_that_cannot_be_paid_for_are_not_offered",
-  "crates/engine/src/frame.rs::covering_a_cost",
+  "crates/engine/src/announce.rs::covering_a_cost",
 ]
 
 ["107.4b"]
 hash = "6af32cd0ffd5"
 status = "todo"
 code = [
-  "crates/engine/src/frame.rs::covers",
+  "crates/engine/src/announce.rs::covers",
 ]
 tests = [
   "crates/cards/tests/rules/casting.rs::cards_that_cannot_be_paid_for_are_not_offered",
   "crates/cards/tests/rules/casting.rs::choosing_which_mana_to_spend",
-  "crates/engine/src/frame.rs::covering_a_cost",
+  "crates/engine/src/announce.rs::covering_a_cost",
 ]
 
 ["107.4c"]
@@ -162,8 +177,8 @@ status = "todo"
 hash = "5508f2a991c2"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs",
-  "crates/engine/src/frame.rs::mana_abilities",
+  "crates/engine/src/announce.rs::can_pay_one",
+  "crates/engine/src/card.rs::battlefield",
 ]
 tests = [
   "crates/cards/tests/rules/casting.rs::basic_lands_tap_for_mana",

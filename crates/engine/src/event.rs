@@ -4,9 +4,10 @@ use crate::{
     decision::Reason,
     frame::Frame,
     state::*,
-    types::{CardType, ObjId, PlayerId},
+    types::{CardType, Entity, ObjId, PlayerId},
 };
 use serde::{Deserialize, Serialize};
+use std::sync::Arc;
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
 pub enum MoveCause {
@@ -18,6 +19,13 @@ pub enum MoveCause {
     ZeroToughness,
     Destroy,
     Discard,
+    /// [CR 701.21]
+    Sacrifice,
+    /// [CR 701.6]
+    Countered,
+    /// An instant or sorcery is done, or had no legal targets. [CR 608.2n, 608.2b]
+    Done,
+    Effect,
     Mulligan,
 }
 
@@ -71,7 +79,7 @@ pub enum Event {
     /// Contains its results. [CR 120.3]
     Damage {
         source: ObjId,
-        target: DamageTarget,
+        target: Entity,
         amount: u32,
         combat: bool,
     },
@@ -79,6 +87,37 @@ pub enum Event {
         player: PlayerId,
         amount: u32,
     },
+    GainLife {
+        player: PlayerId,
+        amount: u32,
+    },
+    /// Contains what happens to the spell or ability. [CR 701.6a]
+    Counter {
+        obj: ObjId,
+    },
+    /// Put an ability or a copy on the stack. [CR 602.2a, 603.3, 707.10]
+    PutOnStack {
+        kind: ObjKind,
+        controller: PlayerId,
+        announced: Arc<Announced>,
+        /// The new object. Filled in when the event is committed.
+        became: Option<ObjId>,
+    },
+    /// Record what was announced for a spell or ability. [CR 601.2b, 601.2c]
+    Announce {
+        obj: ObjId,
+        announced: Arc<Announced>,
+    },
+    /// An ability, or a copy outside the stack, ceases to exist. [CR 608.2n, 704.5e]
+    Cease {
+        obj: ObjId,
+    },
+    /// Counts an activation towards "only once each turn". [CR 602.5b]
+    Used {
+        obj: ObjId,
+        ability: usize,
+    },
+    CreateDelayed(Box<Delayed>),
     MarkDamage {
         obj: ObjId,
         amount: u32,
@@ -104,12 +143,6 @@ pub enum Event {
     SpellCast {
         spell: ObjId,
     },
-}
-
-#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
-pub enum DamageTarget {
-    Player(PlayerId),
-    Object(ObjId),
 }
 
 /// Simultaneous events on their way to being committed.
@@ -150,7 +183,7 @@ impl Game {
             let together = to_graveyard(self, &f.events, owner);
             let Some(chosen) = self.take_objects() else {
                 self.frames.push(Frame::Events(f));
-                self.ask_order(owner, Reason::GraveyardOrder, together);
+                self.ask_order(owner, Reason::GraveyardOrder, &together);
                 return;
             };
             order.pop();
@@ -184,14 +217,20 @@ impl Game {
             }
             // [CR 120.3a, 120.3e, 120.8]
             Event::Damage { amount: 0, .. } => vec![],
-            Event::Damage { target: DamageTarget::Player(player), amount, .. } => {
+            Event::Damage { target: Entity::Player(player), amount, .. } => {
                 vec![e, Event::LoseLife { player, amount }]
             }
-            Event::Damage { target: DamageTarget::Object(obj), amount, .. } => {
+            Event::Damage { target: Entity::Object(obj), amount, .. } => {
                 // [CR 120.1a]
                 let hit =
                     self.obj(obj).departed.is_none() && self.chars(obj).is(CardType::Creature);
                 if hit { vec![e, Event::MarkDamage { obj, amount }] } else { vec![] }
+            }
+            Event::Counter { obj } if matches!(self.obj(obj).kind, ObjKind::Ability(_)) => {
+                vec![e, Event::Cease { obj }]
+            }
+            Event::Counter { obj } => {
+                vec![e, simple_move(obj, Zone::Graveyard, MoveCause::Countered)]
             }
             other => vec![other],
         }
@@ -200,9 +239,11 @@ impl Game {
     /// Carry out a batch. Nothing else modifies the state of the game proper.
     pub(crate) fn commit(&mut self, mut events: Vec<Event>) {
         self.clock += 1;
+        let before = self.trigger_sources();
         for e in &mut events {
             self.apply(e);
         }
+        self.notice_triggers(&events, &before);
         if self.config.record_log && !events.is_empty() {
             self.log.push(LogEntry::Events(events.clone()));
         }
@@ -214,8 +255,14 @@ impl Game {
         let now = self.clock;
         match e {
             Event::TurnBegins { player } => {
-                // Nothing refers to last-known information across turns yet.
-                self.objects.retain(|o| o.departed.is_none());
+                // Forget last-known information that nothing can refer to.
+                let keep = self.remembered();
+                self.objects.retain(|o| o.departed.is_none() || keep.contains(&o.id));
+                let used: Vec<_> =
+                    self.objects.iter().filter(|o| !o.used.is_empty()).map(|o| o.id).collect();
+                for o in used {
+                    self.objects.get_mut(o).used.clear();
+                }
                 self.turn.number += 1;
                 self.turn.active = *player;
                 let p = &mut self.players[player.index()];
@@ -229,7 +276,39 @@ impl Game {
                 *became = self.move_object(*obj, *to, *bottom, *controller, *cause);
             }
             Event::Shuffle { player } => self.shuffle(*player),
-            Event::Draw { .. } | Event::Damage { .. } | Event::Destroy { .. } => {}
+            Event::Draw { .. }
+            | Event::Damage { .. }
+            | Event::Destroy { .. }
+            | Event::Counter { .. } => {}
+            Event::PutOnStack { kind, controller, announced, became } => {
+                let id = self.new_id();
+                self.objects.insert(Object {
+                    owner: *controller,
+                    controller: Some(*controller),
+                    announced: Some(announced.clone()),
+                    known_by: PlayerSet::ALL,
+                    ..Object::new(id, kind.clone(), Zone::Stack, *controller, now)
+                });
+                self.stack.push(id);
+                *became = Some(id);
+            }
+            Event::Announce { obj, announced } => {
+                self.objects.get_mut(*obj).announced = Some(announced.clone());
+            }
+            Event::Cease { obj } => {
+                let (chars, o) = (self.chars_arc(*obj), self.obj(*obj));
+                let (zone, owner) = (o.zone, o.owner);
+                self.zone_mut(zone, owner).retain(|x| x != obj);
+                self.objects.get_mut(*obj).departed = Some(Departed { chars, became: None });
+            }
+            Event::Used { obj, ability } => {
+                let used = &mut self.objects.get_mut(*obj).used;
+                match used.iter_mut().find(|(a, _)| a == ability) {
+                    Some((_, n)) => *n += 1,
+                    None => used.push((*ability, 1)),
+                }
+            }
+            Event::CreateDelayed(d) => self.delayed.push(*d.clone()),
             Event::DrawFromEmpty { player } => {
                 self.players[player.index()].drew_from_empty = true;
             }
@@ -248,6 +327,9 @@ impl Game {
             Event::EmptyMana { player } => self.players[player.index()].mana.clear(),
             Event::LoseLife { player, amount } => {
                 self.players[player.index()].life -= *amount as i32;
+            }
+            Event::GainLife { player, amount } => {
+                self.players[player.index()].life += *amount as i32;
             }
             Event::MarkDamage { obj, amount } => self.objects.get_mut(*obj).damage += *amount,
             Event::CleanupEffects => {
@@ -301,7 +383,7 @@ impl Game {
         if old.departed.is_some() {
             return None; // Already moved by another part of the same batch.
         }
-        let (owner, card, from) = (old.owner, old.card, old.zone);
+        let (owner, kind, from) = (old.owner, old.kind.clone(), old.zone);
         let known_by = if !to.is_hidden() || !from.is_hidden() {
             PlayerSet::ALL
         } else if cause == MoveCause::Mulligan && to == Zone::Library && !bottom {
@@ -312,22 +394,15 @@ impl Game {
         let chars = self.chars_arc(id);
         let new = self.new_id();
         self.zone_mut(from, owner).retain(|x| *x != id);
-        self.objects.get_mut(id).departed = Some(Departed { chars, became: new });
+        self.objects.get_mut(id).departed = Some(Departed { chars, became: Some(new) });
         if from == Zone::Battlefield {
             self.remove_from_combat(id);
         }
         self.objects.insert(Object {
-            id: new,
-            card,
-            zone: to,
-            owner,
             controller,
-            timestamp: self.clock,
-            controlled_since: self.clock,
-            tapped: false,
-            damage: 0,
             known_by,
-            departed: None,
+            announced: (to == Zone::Stack).then(Arc::default),
+            ..Object::new(new, kind, to, owner, self.clock)
         });
         let list = self.zone_mut(to, owner);
         if bottom {

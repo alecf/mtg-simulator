@@ -12,6 +12,26 @@ from typing import Any, Literal
 
 Json = Any
 
+
+@dataclass(frozen=True, slots=True)
+class Player:
+    """A player, where objects could also be meant."""
+
+    number: int
+
+
+#: Something that can be targeted or dealt damage: an object's id, or a player.
+Entity = int | Player
+
+
+def _entity(j: Json) -> Entity:
+    return Player(j["Player"]) if "Player" in j else int(j["Object"])
+
+
+def _entity_to_json(e: Entity) -> Json:
+    return {"Player": e.number} if isinstance(e, Player) else {"Object": e}
+
+
 # ---- Choices offered in a list ----
 
 
@@ -56,7 +76,44 @@ class ChoosePlayer:
     player: int
 
 
-Choice = Pass | PlayLand | Cast | Activate | Pay | Spend | ChoosePlayer
+@dataclass(frozen=True, slots=True)
+class ChooseMode:
+    """A mode of a modal spell or ability, by position."""
+
+    index: int
+
+
+@dataclass(frozen=True, slots=True)
+class DoneChoosing:
+    """No more modes."""
+
+
+@dataclass(frozen=True, slots=True)
+class PutTrigger:
+    """Put this source's waiting triggered ability on the stack next."""
+
+    source: int
+    waiting: int
+
+
+@dataclass(frozen=True, slots=True)
+class AddMana:
+    mana: str
+
+
+Choice = (
+    Pass
+    | PlayLand
+    | Cast
+    | Activate
+    | Pay
+    | Spend
+    | ChoosePlayer
+    | ChooseMode
+    | DoneChoosing
+    | PutTrigger
+    | AddMana
+)
 
 
 def _choice(j: Json) -> Choice:
@@ -75,6 +132,14 @@ def _choice(j: Json) -> Choice:
             return Spend(k, s)
         case {"Player": p}:
             return ChoosePlayer(p)
+        case {"Mode": i}:
+            return ChooseMode(i)
+        case "Done":
+            return DoneChoosing()
+        case {"Trigger": {"source": s, "waiting": i}}:
+            return PutTrigger(s, i)
+        case {"Mana": m}:
+            return AddMana(m)
     raise ValueError(f"unknown choice {j!r}")
 
 
@@ -99,10 +164,18 @@ class AskYesNo:
 
 
 @dataclass(frozen=True, slots=True)
-class SelectObjects:
-    """Pick from `min` to `max` of these. Answer with `Select(ids)`."""
+class AskNumber:
+    """A number from `min` to `max`, such as X. Answer with `Number(n)`."""
 
-    candidates: tuple[int, ...]
+    min: int
+    max: int
+
+
+@dataclass(frozen=True, slots=True)
+class SelectObjects:
+    """Pick from `min` to `max` of these. Answer with `Select(chosen)`."""
+
+    candidates: tuple[Entity, ...]
     min: int
     max: int
     ordered: bool
@@ -125,13 +198,23 @@ class DeclareBlockers:
 
 @dataclass(frozen=True, slots=True)
 class DivideAmount:
-    """Split `total` among these. Answer with `Divide(amounts)`, in the same order."""
+    """Split `total` among these, at least `min_each` to each. Answer with
+    `Divide(amounts)`, in the same order."""
 
     total: int
-    among: tuple[int, ...]
+    among: tuple[Entity, ...]
+    min_each: int
 
 
-Kind = ChooseOne | AskYesNo | SelectObjects | DeclareAttackers | DeclareBlockers | DivideAmount
+Kind = (
+    ChooseOne
+    | AskYesNo
+    | AskNumber
+    | SelectObjects
+    | DeclareAttackers
+    | DeclareBlockers
+    | DivideAmount
+)
 
 Reason = Literal[
     "StartingPlayer",
@@ -144,6 +227,19 @@ Reason = Literal[
     "Blockers",
     "CombatDamage",
     "HandSize",
+    "Mode",
+    "X",
+    "Targets",
+    "DivideAmongTargets",
+    "TriggerOrder",
+    "PayCost",
+    "ManaColor",
+    "May",
+    "MayPay",
+    "Discard",
+    "Sacrifice",
+    "ChooseObjects",
+    "NewTargets",
     "GraveyardOrder",
 ]
 
@@ -166,14 +262,16 @@ def _kind(j: Json) -> Kind:
             return AskYesNo()
         case {"Choose": {"options": options, "reverses": reverses}}:
             return ChooseOne(tuple(map(_choice, options)), reverses)
+        case {"Number": k}:
+            return AskNumber(k["min"], k["max"])
         case {"Select": k}:
-            return SelectObjects(tuple(k["from"]), k["min"], k["max"], k["ordered"])
+            return SelectObjects(tuple(map(_entity, k["from"])), k["min"], k["max"], k["ordered"])
         case {"Attack": k}:
             return DeclareAttackers(tuple(k["attackers"]), tuple(k["defenders"]))
         case {"Block": k}:
             return DeclareBlockers({b: tuple(can) for b, can in k["blockers"]})
         case {"Divide": k}:
-            return DivideAmount(k["total"], tuple(k["among"]))
+            return DivideAmount(k["total"], tuple(map(_entity, k["among"])), k["min_each"])
     raise ValueError(f"unknown decision {j!r}")
 
 
@@ -195,8 +293,13 @@ class YesNo:
 
 
 @dataclass(frozen=True, slots=True)
+class Number:
+    n: int
+
+
+@dataclass(frozen=True, slots=True)
 class Select:
-    objects: tuple[int, ...]
+    chosen: tuple[Entity, ...]
 
 
 @dataclass(frozen=True, slots=True)
@@ -214,15 +317,17 @@ class Divide:
     amounts: tuple[int, ...]
 
 
-Answer = Choose | YesNo | Select | Attack | Block | Divide
+Answer = Choose | YesNo | Number | Select | Attack | Block | Divide
 
 
 def answer_to_json(a: Answer) -> str:
     match a:
-        case Choose(x) | YesNo(x):
+        case Choose(x) | YesNo(x) | Number(x):
             value: Json = x
-        case Select(v) | Divide(v):
-            value = list(v)
+        case Select(v):
+            value = list(map(_entity_to_json, v))
+        case Divide(amounts):
+            value = list(amounts)
         case Attack(d) | Block(d):
             value = list(d.items())
     return json.dumps({type(a).__name__: value})
@@ -234,8 +339,10 @@ def answer_from_json(j: Json) -> Answer:
             return Choose(i)
         case {"YesNo": b}:
             return YesNo(b)
+        case {"Number": n}:
+            return Number(n)
         case {"Select": v}:
-            return Select(tuple(v))
+            return Select(tuple(map(_entity, v)))
         case {"Attack": v}:
             return Attack(dict(v))
         case {"Block": v}:
@@ -246,6 +353,21 @@ def answer_from_json(j: Json) -> Answer:
 
 
 # ---- Observations ----
+
+
+@dataclass(frozen=True, slots=True)
+class Announced:
+    """What everyone was told about a spell or ability on the stack."""
+
+    #: The source, for an ability. Its name is empty.
+    source: int | None
+    #: Positions of the chosen modes.
+    modes: tuple[int, ...]
+    x: int | None
+    #: For each instance of the word "target", in order.
+    targets: tuple[tuple[Entity, ...], ...]
+    #: Shares of a divided amount, parallel to `targets`.
+    divided: tuple[tuple[int, ...], ...]
 
 
 @dataclass(frozen=True, slots=True)
@@ -266,6 +388,8 @@ class Card:
     tapped: bool
     damage: int
     summoning_sick: bool
+    #: Only for spells and abilities on the stack.
+    announced: Announced | None
 
 
 @dataclass(frozen=True, slots=True)
@@ -312,6 +436,16 @@ class Observation:
     decision: Decision | None
 
 
+def _announced(j: Json) -> Announced:
+    return Announced(
+        source=j["source"],
+        modes=tuple(j["modes"]),
+        x=j["x"],
+        targets=tuple(tuple(map(_entity, group)) for group in j["targets"]),
+        divided=tuple(map(tuple, j["divided"])),
+    )
+
+
 def _card(j: Json) -> Card:
     c = j["chars"]
     return Card(
@@ -329,6 +463,7 @@ def _card(j: Json) -> Card:
         tapped=j["tapped"],
         damage=j["damage"],
         summoning_sick=j["summoning_sick"],
+        announced=j["announced"] and _announced(j["announced"]),
     )
 
 

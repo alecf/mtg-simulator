@@ -2,11 +2,12 @@
 //! others above themselves and are stepped again when those are finished.
 
 use crate::{
-    card::{Cost, Effect},
+    announce::{Announce, ManaAbility, Pay, What},
     decision::{Answer, Choice, Kind, Reason},
-    event::{DamageTarget, Event, EventsFrame, MoveCause, simple_move},
+    event::{Event, EventsFrame, MoveCause, simple_move},
+    resolve::Run,
     state::*,
-    types::{CardType, ManaCost, ManaSymbol, ManaType, ObjId, PlayerId},
+    types::{CardType, Entity, ObjId, PlayerId},
 };
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
@@ -24,15 +25,12 @@ pub enum Frame {
     Turn,
     Step(StepStage),
     Priority(Priority),
-    Cast(Cast),
-    Pay(Pay),
-    ManaAbility {
-        player: PlayerId,
-        obj: ObjId,
-        ability: u32,
-        tapped: bool,
-    },
-    Resolve,
+    /// Triggered abilities are being put on the stack.
+    Triggers,
+    Announce(Box<Announce>),
+    Pay(Box<Pay>),
+    ManaAbility(ManaAbility),
+    Run(Box<Run>),
     Attack,
     Block,
     CombatDamage(CombatDamage),
@@ -90,34 +88,6 @@ pub struct Priority {
 }
 
 #[derive(Clone, Hash, Debug, Serialize, Deserialize)]
-pub struct Cast {
-    player: PlayerId,
-    card: ObjId,
-    spell: Option<ObjId>,
-    stage: CastStage,
-    /// The game just before the casting was proposed. [CR 734.1]
-    before: Arc<Game>,
-}
-
-/// The lettered steps of CR 601.2 that do something so far.
-#[derive(Clone, Copy, Hash, Debug, Serialize, Deserialize)]
-enum CastStage {
-    Propose,
-    Cost,
-    Paid,
-}
-
-#[derive(Clone, Hash, Debug, Serialize, Deserialize)]
-pub struct Pay {
-    player: PlayerId,
-    /// Colored and colorless parts, then generic ones as `None`.
-    cost: Vec<Option<ManaType>>,
-    /// Mana picked for the first parts of `cost`; `None` during the window for
-    /// mana abilities.
-    chosen: Option<Vec<Mana>>,
-}
-
-#[derive(Clone, Hash, Debug, Serialize, Deserialize)]
 pub struct CombatDamage {
     /// Creatures still to assign damage, last first.
     left: Vec<ObjId>,
@@ -139,12 +109,11 @@ impl Game {
             Frame::Turn => self.step_turn(),
             Frame::Step(s) => self.step_step(s),
             Frame::Priority(f) => self.step_priority(f),
-            Frame::Cast(f) => self.step_cast(f),
+            Frame::Triggers => self.step_triggers(),
+            Frame::Announce(f) => self.step_announce(f),
             Frame::Pay(f) => self.step_pay(f),
-            Frame::ManaAbility { player, obj, ability, tapped } => {
-                self.step_mana_ability(player, obj, ability, tapped);
-            }
-            Frame::Resolve => self.step_resolve(),
+            Frame::ManaAbility(f) => self.step_mana_ability(f),
+            Frame::Run(f) => self.step_run(f),
             Frame::Attack => self.step_attack(),
             Frame::Block => self.step_block(),
             Frame::CombatDamage(f) => self.step_combat_damage(f),
@@ -281,7 +250,7 @@ impl Game {
                     self.frames.push(Frame::Mulligan(f));
                     let p = self.player(player);
                     let n = self.mulligan_penalty(p.mulligans).min(p.hand.len() as u32) as usize;
-                    let from = p.hand.clone();
+                    let from = p.hand.iter().map(|o| Entity::Object(*o)).collect();
                     let kind = Kind::Select { from, min: n, max: n, ordered: true };
                     self.ask(player, Reason::MulliganBottom, kind);
                 }
@@ -366,7 +335,8 @@ impl Game {
             }
             // [CR 402.2, 514.1]
             StepStage::CleanupDiscard => {
-                let from = self.player(active).hand.clone();
+                let from: Vec<_> =
+                    self.player(active).hand.iter().map(|o| Entity::Object(*o)).collect();
                 let n = from.len().saturating_sub(7);
                 if let Some(cards) = self.take_objects() {
                     self.frames.push(Frame::Step(StepStage::CleanupDamage));
@@ -388,7 +358,7 @@ impl Game {
             // [CR 514.3, 514.3a]
             StepStage::CleanupCheck => {
                 self.frames.push(Frame::Step(StepStage::End));
-                if !self.state_based_actions().is_empty() {
+                if !self.state_based_actions().is_empty() || !self.triggered.is_empty() {
                     self.turn.queue.push_front(Step::Cleanup);
                     self.push_priority();
                 }
@@ -408,10 +378,12 @@ impl Game {
         if !f.ask {
             let events = self.state_based_actions();
             self.players.iter_mut().for_each(|p| p.drew_from_empty = false);
-            f.ask = events.is_empty();
+            f.ask = events.is_empty() && self.triggered.is_empty();
             self.frames.push(Frame::Priority(f));
             if !events.is_empty() {
                 self.propose(events);
+            } else if !self.triggered.is_empty() {
+                self.frames.push(Frame::Triggers);
             }
             return;
         }
@@ -429,19 +401,22 @@ impl Game {
             if f.passes < self.players_from(player).count() {
                 return self.frames.push(Frame::Priority(f));
             }
-            if !self.stack.is_empty() {
+            if let Some(&top) = self.stack.last() {
                 self.push_priority(); // [CR 117.3b]
-                self.frames.push(Frame::Resolve);
+                self.begin_resolving(top);
             }
             return;
         }
+        // The state to go back to if the action turns out to be illegal.
         self.frames.push(Frame::Priority(f));
-        let before = matches!(options[i], Choice::Cast(_)).then(|| {
-            let log = std::mem::take(&mut self.log); // Not part of the state.
-            let before = Arc::new(self.clone());
-            self.log = log;
-            before
-        });
+        let what = match options[i] {
+            Choice::Cast(card) => Some(What::Cast(card)),
+            Choice::Activate { obj, ability } if !self.is_mana_ability(obj, ability) => {
+                Some(What::Activate { source: obj, ability: ability as usize })
+            }
+            _ => None,
+        };
+        let announce = what.map(|w| (w, self.snapshot()));
         // The same player gets priority again. [CR 117.3c]
         *self.frames.last_mut().unwrap() =
             Frame::Priority(Priority { holder: player, passes: 0, ask: false });
@@ -455,39 +430,67 @@ impl Game {
                 cause: MoveCause::PlayLand,
                 became: None,
             }]),
-            Choice::Cast(card) => self.frames.push(Frame::Cast(Cast {
-                player,
-                card,
-                spell: None,
-                stage: CastStage::Propose,
-                before: before.unwrap(),
-            })),
-            Choice::Activate { obj, ability } => {
-                self.frames.push(Frame::ManaAbility { player, obj, ability, tapped: false });
+            Choice::Activate { obj, ability } if announce.is_none() => {
+                self.frames.push(Frame::ManaAbility(ManaAbility::new(player, obj, ability)));
             }
-            _ => unreachable!("not offered at priority"),
+            _ => {
+                let (what, before) = announce.expect("not offered at priority");
+                self.announce(player, what, Some(before));
+            }
         }
+    }
+
+    fn snapshot(&mut self) -> Arc<Game> {
+        let log = std::mem::take(&mut self.log); // Not part of the state.
+        let before = Arc::new(self.clone());
+        self.log = log;
+        before
+    }
+
+    /// Put abilities that have triggered on the stack, one at a time. [CR 603.3b]
+    fn step_triggers(&mut self) {
+        // The active player's go first, so they end up lowest.
+        let Some(player) = self.apnap().find(|p| self.triggered.iter().any(|t| t.controller == *p))
+        else {
+            // Those of players who have left the game never do. [CR 800.4d]
+            return self.triggered.clear();
+        };
+        let waiting = self.triggered.iter().enumerate().filter(|(_, t)| t.controller == player);
+        let options: Vec<_> = waiting
+            .map(|(i, t)| Choice::Trigger { source: t.ability.source, waiting: i })
+            .collect();
+        self.frames.push(Frame::Triggers);
+        let i = match self.take_choice() {
+            Some(i) => i,
+            None if options.len() == 1 => 0,
+            None => {
+                let kind = Kind::Choose { options, reverses: None };
+                return self.ask(player, Reason::TriggerOrder, kind);
+            }
+        };
+        let Choice::Trigger { waiting, .. } = options[i] else { unreachable!() };
+        let t = self.triggered.remove(waiting);
+        self.announce(player, What::Trigger(Box::new(t)), None);
     }
 
     /// What a player with priority may do. [CR 117.1]
     fn actions(&self, p: PlayerId) -> Vec<Choice> {
         let mut out = vec![Choice::Pass];
-        // [CR 117.1a, 305.1, 302.1]
-        if self.turn.step.is_main() && self.turn.active == p && self.stack.is_empty() {
-            for &o in &self.player(p).hand {
-                let c = self.chars(o);
-                if c.is(CardType::Land) {
-                    // [CR 305.2, 305.2b, 305.9]
-                    if self.player(p).lands_played < 1 {
-                        out.push(Choice::PlayLand(o));
-                    }
-                } else if let Some(cost) = c.mana_cost.as_ref().and_then(cost_parts)
-                    && self.could_pay(p, &cost)
-                {
-                    out.push(Choice::Cast(o));
+        // [CR 117.1a, 302.1, 307.1]
+        let sorcery_time =
+            self.turn.step.is_main() && self.turn.active == p && self.stack.is_empty();
+        for &o in &self.player(p).hand {
+            let c = self.chars(o);
+            if c.is(CardType::Land) {
+                // [CR 305.1, 305.2, 305.2b, 305.9]
+                if sorcery_time && self.player(p).lands_played < 1 {
+                    out.push(Choice::PlayLand(o));
                 }
+            } else if (sorcery_time || c.is(CardType::Instant)) && self.could_cast(p, o) {
+                out.push(Choice::Cast(o));
             }
         }
+        out.extend(self.activations(p, sorcery_time));
         out.extend(self.mana_abilities(p));
         out
     }
@@ -516,177 +519,14 @@ impl Game {
                 out.push(Event::Destroy { obj });
             }
         }
-        out
-    }
-
-    // ---- Mana, casting, and resolving ----
-
-    /// Mana abilities `p` can activate now. [CR 605.3a, 602.5a, 107.5]
-    fn mana_abilities(&self, p: PlayerId) -> Vec<Choice> {
-        let mut out = vec![];
-        for obj in self.controlled_by(p) {
-            for (i, a) in self.chars(obj).activated() {
-                let sick = self.chars(obj).is(CardType::Creature) && self.is_summoning_sick(obj);
-                let payable = a.cost.iter().all(|c| match c {
-                    Cost::Tap => !self.obj(obj).tapped && !sick,
-                    Cost::Mana(_) => false, // Not supported yet.
-                });
-                if payable && a.is_mana_ability() {
-                    out.push(Choice::Activate { obj, ability: i as u32 });
-                }
+        // [CR 704.5e]
+        let elsewhere = self.players.iter().flat_map(|p| [&p.library, &p.hand, &p.graveyard]);
+        for &obj in elsewhere.chain([&self.exile]).flatten() {
+            if matches!(self.obj(obj).kind, ObjKind::Copy(_)) {
+                out.push(Event::Cease { obj });
             }
         }
         out
-    }
-
-    // [CR 605.3b, 305.6, 106.4]
-    fn step_mana_ability(&mut self, player: PlayerId, obj: ObjId, ability: u32, tapped: bool) {
-        if !tapped {
-            self.frames.push(Frame::ManaAbility { player, obj, ability, tapped: true });
-            return self.propose(vec![Event::Tap { obj }]);
-        }
-        let chars = self.chars(obj);
-        let (_, a) = chars.activated().find(|(i, _)| *i == ability as usize).unwrap();
-        let mana = a.effects.iter().flat_map(|Effect::AddMana(v)| v);
-        let mana = mana.map(|kind| Mana { kind: *kind, source: obj }).collect();
-        self.propose(vec![Event::AddMana { player, mana }]);
-    }
-
-    /// Whether the player could pay with the mana they have and can make. Used to
-    /// decide what to offer, so it must never wrongly say no.
-    fn could_pay(&self, p: PlayerId, cost: &[Option<ManaType>]) -> bool {
-        // Each source is one mana that can be any one of these types.
-        let mut sources: Vec<Vec<ManaType>> =
-            self.player(p).mana.iter().map(|m| vec![m.kind]).collect();
-        let mut last = None;
-        for c in self.mana_abilities(p) {
-            let Choice::Activate { obj, ability } = c else { continue };
-            let chars = self.chars(obj);
-            let (_, a) = chars.activated().find(|(i, _)| *i == ability as usize).unwrap();
-            let makes: Vec<ManaType> =
-                a.effects.iter().flat_map(|Effect::AddMana(v)| v).copied().collect();
-            if makes.len() != 1 {
-                return true; // Too complicated for this estimate.
-            }
-            // Abilities of one permanent that all need {T} are alternatives.
-            if last == Some(obj) {
-                sources.last_mut().unwrap().extend(makes);
-            } else {
-                sources.push(makes);
-            }
-            last = Some(obj);
-        }
-        covers(cost, &sources)
-    }
-
-    // [CR 601.2a, 601.2f, 601.2g, 601.2h, 601.2i]
-    fn step_cast(&mut self, mut f: Cast) {
-        match f.stage {
-            CastStage::Propose => {
-                let event = Event::Move {
-                    obj: f.card,
-                    to: Zone::Stack,
-                    bottom: false,
-                    controller: Some(f.player),
-                    cause: MoveCause::Cast,
-                    became: None,
-                };
-                f.stage = CastStage::Cost;
-                self.frames.push(Frame::Cast(f));
-                self.propose(vec![event]);
-            }
-            CastStage::Cost => {
-                f.spell = moved(&self.committed);
-                f.stage = CastStage::Paid;
-                let spell = f.spell.expect("the card was moved to the stack");
-                let cost = self.chars(spell).mana_cost.as_ref().and_then(cost_parts);
-                let cost = cost.expect("only spells with a supported cost are offered");
-                let player = f.player;
-                self.frames.push(Frame::Cast(f));
-                self.frames.push(Frame::Pay(Pay { player, cost, chosen: None }));
-            }
-            CastStage::Paid => {
-                if self.paid {
-                    return self.propose(vec![Event::SpellCast { spell: f.spell.unwrap() }]);
-                }
-                // Everything is undone, except that it took decisions. Random numbers
-                // are not reused, and `sample` may have changed the cards. [CR 734.1]
-                *self = Game {
-                    log: std::mem::take(&mut self.log),
-                    decisions: self.decisions,
-                    cards: self.cards.clone(),
-                    rng: self.rng.clone(),
-                    shufflers: std::mem::take(&mut self.shufflers),
-                    ..Arc::unwrap_or_clone(f.before)
-                };
-            }
-        }
-    }
-
-    // [CR 601.2g, 601.2h, 118.3a, 118.3c]
-    fn step_pay(&mut self, mut f: Pay) {
-        let player = f.player;
-        let Some(chosen) = &mut f.chosen else {
-            let mut options = self.mana_abilities(player);
-            options.push(Choice::Pay);
-            let pool: Vec<_> = self.player(player).mana.iter().map(|m| vec![m.kind]).collect();
-            let enough = covers(&f.cost, &pool);
-            match self.take_choice().map(|i| options[i]) {
-                None => {
-                    let reverses = (!enough).then_some(options.len() - 1);
-                    self.frames.push(Frame::Pay(f));
-                    self.ask(player, Reason::ManaAbilities, Kind::Choose { options, reverses });
-                }
-                Some(Choice::Activate { obj, ability }) => {
-                    self.frames.push(Frame::Pay(f));
-                    self.frames.push(Frame::ManaAbility { player, obj, ability, tapped: false });
-                }
-                Some(_) if enough => {
-                    f.chosen = Some(vec![]);
-                    self.frames.push(Frame::Pay(f));
-                }
-                Some(_) => self.paid = false,
-            }
-            return;
-        };
-        // One option per type of mana left; mana of one type is interchangeable.
-        let mut left = self.player(player).mana.clone();
-        for m in chosen.iter() {
-            left.remove(left.iter().position(|x| x == m).unwrap());
-        }
-        let Some(part) = f.cost.get(chosen.len()) else {
-            let mana = std::mem::take(chosen);
-            self.paid = true;
-            if !mana.is_empty() {
-                self.propose(vec![Event::SpendMana { player, mana }]);
-            }
-            return;
-        };
-        left.retain(|m| part.is_none_or(|t| t == m.kind));
-        left.sort();
-        left.dedup_by_key(|m| m.kind);
-        if let Some(i) = self.take_choice() {
-            chosen.push(left[i]);
-            self.frames.push(Frame::Pay(f));
-        } else {
-            self.frames.push(Frame::Pay(f));
-            let options = left.into_iter().map(Choice::Spend).collect();
-            self.ask(player, Reason::SpendMana, Kind::Choose { options, reverses: None });
-        }
-    }
-
-    // [CR 608.1, 608.3a]
-    fn step_resolve(&mut self) {
-        let obj = *self.stack.last().expect("something to resolve");
-        let controller = self.obj(obj).controller;
-        self.propose(vec![Event::Move {
-            obj,
-            to: Zone::Battlefield,
-            bottom: false,
-            controller,
-            cause: MoveCause::Resolve,
-            became: None,
-        }]);
     }
 
     // ---- Combat ----
@@ -744,7 +584,7 @@ impl Game {
         let targets: Vec<ObjId> = match attack {
             Some(a) if a.blocked != Some(true) => {
                 if amount > 0 {
-                    f.events.push(hit(DamageTarget::Player(a.defender), amount));
+                    f.events.push(hit(Entity::Player(a.defender), amount));
                 }
                 vec![]
             }
@@ -755,91 +595,19 @@ impl Game {
             }
         };
         if amount > 0 && targets.len() == 1 {
-            f.events.push(hit(DamageTarget::Object(targets[0]), amount));
+            f.events.push(hit(Entity::Object(targets[0]), amount));
         } else if amount > 0 && targets.len() > 1 {
-            let Some(answer) = self.answer.take() else {
+            let Some(amounts) = self.take_division() else {
                 let player = self.obj(source).controller.unwrap();
                 self.frames.push(Frame::CombatDamage(f));
-                let kind = Kind::Divide { total: amount, among: targets };
+                let among = targets.into_iter().map(Entity::Object).collect();
+                let kind = Kind::Divide { total: amount, among, min_each: 0 };
                 return self.ask(player, Reason::CombatDamage, kind);
             };
-            let Answer::Divide(amounts) = answer else { unreachable!() };
             let each = targets.into_iter().zip(amounts).filter(|(_, n)| *n > 0);
-            f.events.extend(each.map(|(t, n)| hit(DamageTarget::Object(t), n)));
+            f.events.extend(each.map(|(t, n)| hit(Entity::Object(t), n)));
         }
         f.left.pop();
         self.frames.push(Frame::CombatDamage(f));
-    }
-}
-
-/// The new object made by the first move in a committed batch.
-fn moved(events: &[Event]) -> Option<ObjId> {
-    events.iter().find_map(|e| if let Event::Move { became, .. } = e { *became } else { None })
-}
-
-/// One entry per mana to pay, generic last; `None` if a symbol is unsupported.
-fn cost_parts(cost: &ManaCost) -> Option<Vec<Option<ManaType>>> {
-    let mut parts = vec![];
-    for s in &cost.0 {
-        match *s {
-            ManaSymbol::Generic(n) => parts.extend((0..n).map(|_| None)),
-            ManaSymbol::Colored(c) => parts.push(Some(c.into())),
-            ManaSymbol::Colorless => parts.push(Some(ManaType::Colorless)),
-            _ => return None,
-        }
-    }
-    parts.sort_by_key(|p| p.is_none());
-    Some(parts)
-}
-
-/// Whether distinct sources can cover every part of the cost. A source is one
-/// mana that may be any of several types. (Bipartite matching.) [CR 107.4a, 107.4b]
-fn covers(cost: &[Option<ManaType>], sources: &[Vec<ManaType>]) -> bool {
-    fn assign(
-        part: usize,
-        typed: &[ManaType],
-        sources: &[Vec<ManaType>],
-        used: &mut [Option<usize>],
-        seen: &mut [bool],
-    ) -> bool {
-        for s in 0..sources.len() {
-            if !seen[s] && sources[s].contains(&typed[part]) {
-                seen[s] = true;
-                if used[s].is_none_or(|other| assign(other, typed, sources, used, seen)) {
-                    used[s] = Some(part);
-                    return true;
-                }
-            }
-        }
-        false
-    }
-    if cost.len() > sources.len() {
-        return false;
-    }
-    let typed: Vec<ManaType> = cost.iter().flatten().copied().collect();
-    let mut used = vec![None; sources.len()];
-    (0..typed.len()).all(|p| assign(p, &typed, sources, &mut used, &mut vec![false; sources.len()]))
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use ManaType::*;
-
-    // [CR 107.4a, 107.4b]
-    #[test]
-    fn covering_a_cost() {
-        let cost = |s: &str| cost_parts(&s.parse().unwrap()).unwrap();
-        let dual = vec![Green, White];
-        let g = vec![Green];
-        assert!(covers(&cost("{0}"), &[]));
-        assert!(covers(&cost("{1}{G}"), &[vec![Red], g.clone()]));
-        assert!(!covers(&cost("{G}{G}"), &[vec![Red], g.clone()]));
-        assert!(!covers(&cost("{1}{G}"), std::slice::from_ref(&g)));
-        // The dual land has to move from green to white.
-        assert!(covers(&cost("{G}{W}"), &[dual.clone(), g.clone()]));
-        assert!(!covers(&cost("{W}{W}"), &[dual, g]));
-        assert!(!covers(&cost("{C}"), &[vec![White]]), "colored mana can't pay {{C}}");
-        assert!(covers(&cost("{1}"), &[vec![Colorless]]));
     }
 }

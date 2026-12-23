@@ -28,7 +28,9 @@ impl CardDb {
 
     /// Add a RON list of card definitions. `Some(...)` may be left out.
     pub fn add_ron(&mut self, text: &str) -> Result<(), String> {
-        let options = ron::Options::default().with_default_extension(Extensions::IMPLICIT_SOME);
+        let options = ron::Options::default().with_default_extension(
+            Extensions::IMPLICIT_SOME | Extensions::UNWRAP_VARIANT_NEWTYPES,
+        );
         let cards: Vec<CardDef> = options.from_str(text).map_err(|e| e.to_string())?;
         for c in cards {
             let name = c.name.clone();

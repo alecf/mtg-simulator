@@ -3,6 +3,9 @@
 ["603.1"]
 hash = "42f8ad453b88"
 status = "todo"
+code = [
+  "crates/engine/src/card.rs::battlefield",
+]
 
 ["603.1a"]
 hash = "0db8240310e8"
@@ -23,10 +26,16 @@ status = "todo"
 ["603.2b"]
 hash = "0dde4b2efe2d"
 status = "todo"
+code = [
+  "crates/engine/src/card.rs::battlefield",
+]
 
 ["603.2c"]
 hash = "6eafa32b4f87"
 status = "todo"
+code = [
+  "crates/engine/src/trigger.rs::causes",
+]
 examples = [
   { hash = "5407c6182f83", tests = [] },
 ]
@@ -38,6 +47,9 @@ status = "todo"
 ["603.2e"]
 hash = "c6ceeb67fb37"
 status = "todo"
+code = [
+  "crates/engine/src/card.rs::battlefield",
+]
 examples = [
   { hash = "e48887bd9e07", tests = [] },
 ]
@@ -45,6 +57,9 @@ examples = [
 ["603.2f"]
 hash = "161ed04ec0be"
 status = "todo"
+code = [
+  "crates/engine/src/trigger.rs::trigger_sources",
+]
 
 ["603.2g"]
 hash = "82def2772155"
@@ -60,26 +75,53 @@ status = "todo"
 ["603.3"]
 hash = "9d020e82ffb4"
 status = "todo"
+code = [
+  "crates/engine/src/announce.rs::propose_object",
+  "crates/engine/src/event.rs",
+  "crates/engine/src/state.rs::default",
+  "crates/engine/src/state.rs::new",
+  "crates/engine/src/view.rs::none",
+]
 
 ["603.3a"]
 hash = "bcf826d00547"
 status = "todo"
+code = [
+  "crates/engine/src/trigger.rs::notice_triggers",
+]
 
 ["603.3b"]
 hash = "2428e9ee2a9b"
 status = "todo"
+code = [
+  "crates/engine/src/decision.rs",
+  "crates/engine/src/frame.rs::step_triggers",
+]
 
 ["603.3c"]
 hash = "0fa5851f6e7b"
 status = "todo"
+code = [
+  "crates/engine/src/announce.rs::fail",
+]
 
 ["603.3d"]
 hash = "c15931bc7138"
 status = "todo"
+code = [
+  "crates/engine/src/announce.rs::fail",
+  "crates/engine/src/announce.rs::step_announce",
+]
 
 ["603.4"]
 hash = "5efd9875d22b"
 status = "todo"
+code = [
+  "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/resolve.rs::begin_resolving",
+  "crates/engine/src/state.rs::new",
+  "crates/engine/src/trigger.rs::causes",
+]
 examples = [
   { hash = "7f06afda6b27", tests = [] },
 ]
@@ -87,10 +129,18 @@ examples = [
 ["603.5"]
 hash = "add6ba67a96c"
 status = "todo"
+code = [
+  "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/decision.rs",
+  "crates/engine/src/resolve.rs::carry_out",
+]
 
 ["603.6"]
 hash = "2dbb317dd762"
 status = "todo"
+code = [
+  "crates/engine/src/card.rs::battlefield",
+]
 
 ["603.6a"]
 hash = "f35af5f055e7"
@@ -106,6 +156,9 @@ examples = [
 ["603.6c"]
 hash = "bc98ffbf4645"
 status = "todo"
+code = [
+  "crates/engine/src/eval.rs::refs",
+]
 
 ["603.6d"]
 hash = "87e4db9d78c4"
@@ -118,10 +171,17 @@ status = "todo"
 ["603.7"]
 hash = "ea0f49d419d3"
 status = "todo"
+code = [
+  "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/state.rs::new",
+]
 
 ["603.7a"]
 hash = "ea3a79a579ba"
 status = "todo"
+code = [
+  "crates/engine/src/resolve.rs::carry_out",
+]
 examples = [
   { hash = "d7426bceed9f", tests = [] },
   { hash = "7b030b58a71f", tests = [] },
@@ -130,6 +190,9 @@ examples = [
 ["603.7b"]
 hash = "10e78f9853a4"
 status = "todo"
+code = [
+  "crates/engine/src/trigger.rs::notice_triggers",
+]
 
 ["603.7c"]
 hash = "1d81825b143f"
@@ -141,10 +204,16 @@ examples = [
 ["603.7d"]
 hash = "1b82ab59a096"
 status = "todo"
+code = [
+  "crates/engine/src/resolve.rs::carry_out",
+]
 
 ["603.7e"]
 hash = "ef23bcc43047"
 status = "todo"
+code = [
+  "crates/engine/src/resolve.rs::carry_out",
+]
 
 ["603.7f"]
 hash = "71d333b48e44"
@@ -161,6 +230,10 @@ status = "todo"
 ["603.8"]
 hash = "af682182ae8f"
 status = "todo"
+code = [
+  "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/trigger.rs::notice_states",
+]
 examples = [
   { hash = "f19a39632a19", tests = [] },
 ]
@@ -176,6 +249,9 @@ status = "todo"
 ["603.10a"]
 hash = "5c794df037ee"
 status = "todo"
+code = [
+  "crates/engine/src/trigger.rs::looks_back",
+]
 examples = [
   { hash = "54c32576f23c", tests = [] },
 ]
@@ -214,6 +290,10 @@ examples = [
 ["603.12"]
 hash = "058d3963c2c0"
 status = "todo"
+code = [
+  "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/resolve.rs::carry_out",
+]
 examples = [
   { hash = "209ce418a7b7", tests = [] },
 ]

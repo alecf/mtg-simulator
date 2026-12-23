@@ -3,7 +3,7 @@
 use crate::{
     decision::Decision,
     state::*,
-    types::{CardType, ManaType, ObjId, PlayerId},
+    types::{CardType, Entity, ManaType, ObjId, PlayerId},
     view::Chars,
 };
 use serde::{Deserialize, Serialize};
@@ -52,6 +52,22 @@ pub struct ObjectView {
     pub tapped: bool,
     pub damage: u32,
     pub summoning_sick: bool,
+    /// For spells and abilities on the stack.
+    pub announced: Option<AnnouncedView>,
+}
+
+/// What everyone was told about a spell or ability. [CR 601.2b, 601.2c]
+#[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
+pub struct AnnouncedView {
+    /// The source, for an ability. [CR 113.7]
+    pub source: Option<ObjId>,
+    /// Positions of the chosen modes.
+    pub modes: Vec<usize>,
+    pub x: Option<i32>,
+    /// For each instance of the word "target", in order.
+    pub targets: Vec<Vec<Entity>>,
+    /// Shares of a divided amount, parallel to `targets`.
+    pub divided: Vec<Vec<u32>>,
 }
 
 impl Game {
@@ -69,6 +85,16 @@ impl Game {
                 summoning_sick: o.zone == Zone::Battlefield
                     && self.chars(*id).is(CardType::Creature)
                     && self.is_summoning_sick(*id),
+                announced: o.announced.as_ref().map(|a| AnnouncedView {
+                    source: match &o.kind {
+                        ObjKind::Ability(x) => Some(x.source),
+                        _ => None,
+                    },
+                    modes: a.modes.clone(),
+                    x: a.x,
+                    targets: a.parts.iter().flat_map(|p| p.targets.clone()).collect(),
+                    divided: a.parts.iter().flat_map(|p| p.divided.clone()).collect(),
+                }),
             }
         };
         let known = |id: &ObjId| self.obj(*id).known_by.contains(viewer);

@@ -206,6 +206,8 @@ def random_agent(seed: int) -> Agent:
                 return types.Choose(rng.randrange(len(options)))
             case types.AskYesNo():
                 return types.YesNo(rng.random() < 0.5)
+            case types.AskNumber(low, high):
+                return types.Number(rng.randint(low, high))
             case types.SelectObjects(candidates, low, high, _):
                 return types.Select(tuple(rng.sample(candidates, rng.randint(low, high))))
             case types.DeclareAttackers(attackers, defenders):
@@ -214,9 +216,9 @@ def random_agent(seed: int) -> Agent:
             case types.DeclareBlockers(blockers):
                 chosen = [b for b, can in blockers.items() if can and rng.random() < 0.5]
                 return types.Block({b: rng.choice(blockers[b]) for b in chosen})
-            case types.DivideAmount(total, among):
-                amounts = [0] * len(among)
-                for _ in range(total):
+            case types.DivideAmount(total, among, min_each):
+                amounts = [min_each] * len(among)
+                for _ in range(total - min_each * len(among)):
                     amounts[rng.randrange(len(among))] += 1
                 return types.Divide(tuple(amounts))
 

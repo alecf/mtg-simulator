@@ -28,8 +28,8 @@ pub use mtg_engine::{
     Game, GameBuilder, Placement,
     decision::{Answer, Choice, Decision, Kind, Next, Reason},
     event::Event,
-    state::{Config, First, GameResult, LogEntry, LossReason, Step, Zone},
-    types::{ManaType, ObjId, PlayerId},
+    state::{Config, First, GameResult, LogEntry, LossReason, ObjKind, Step, Zone},
+    types::{Entity, ManaType, ObjId, PlayerId},
 };
 
 use crate::CardDb;
@@ -131,6 +131,22 @@ impl Scenario {
     /// Begin a new game, with shuffled libraries and opening hands.
     pub fn new_game(self) -> Play {
         Play::new(self.builder.build().unwrap())
+    }
+}
+
+/// `"B's Hill Giant"` as the player and the rest.
+fn whose(name: &str) -> (Option<PlayerId>, &str) {
+    match name.split_once("'s ") {
+        Some(("A", rest)) => (Some(A), rest),
+        Some(("B", rest)) => (Some(B), rest),
+        _ => (None, name),
+    }
+}
+/// `"Hill Giant#2"` as the name and the number.
+fn numbered(name: &str) -> (&str, usize) {
+    match name.split_once('#') {
+        Some((name, n)) => (name, n.parse().unwrap()),
+        None => (name, 1),
     }
 }
 
@@ -297,6 +313,13 @@ impl Play {
     #[track_caller]
     pub fn cast(&mut self, p: PlayerId, card: &str) -> &mut Self {
         self.begin_cast(p, card);
+        self.pay()
+    }
+
+    /// Pay for the spell or ability being announced, with whatever mana works.
+    /// Stops if something other than mana has to be chosen.
+    #[track_caller]
+    pub fn pay(&mut self) -> &mut Self {
         let depth = self.game.stack().len();
         fn pay(g: &mut Game, depth: usize) -> bool {
             loop {
@@ -324,7 +347,7 @@ impl Play {
                 return false;
             }
         }
-        assert!(pay(&mut self.game, depth), "no way to pay for {card}");
+        assert!(pay(&mut self.game, depth), "no way to pay: {:?}", self.game.decision());
         self
     }
 
@@ -350,11 +373,117 @@ impl Play {
         self.choose(Choice::PlayLand(o))
     }
 
-    /// Activate a permanent's first (or only) ability.
+    /// Activate the first ability offered of a permanent, or else of a card
+    /// elsewhere with that name.
     #[track_caller]
-    pub fn activate(&mut self, permanent: &str) -> &mut Self {
-        let obj = self.permanent(permanent);
-        self.choose(Choice::Activate { obj, ability: 0 })
+    pub fn activate(&mut self, name: &str) -> &mut Self {
+        self.activate_nth(name, 0)
+    }
+    /// The same for the `n`th (from 0) of those offered.
+    #[track_caller]
+    pub fn activate_nth(&mut self, name: &str, n: usize) -> &mut Self {
+        let who = self.decision().player;
+        let zones = [Zone::Battlefield, Zone::Hand, Zone::Graveyard];
+        let found = zones
+            .into_iter()
+            .find_map(|z| self.find_opt(z, (z != Zone::Battlefield).then_some(who), name));
+        let obj = found.unwrap_or_else(|| panic!("no {name}"));
+        let options = self.options();
+        let mut offered = options
+            .into_iter()
+            .filter(|c| matches!(c, Choice::Activate { obj: o, .. } if *o == obj));
+        match offered.nth(n) {
+            Some(c) => self.choose(c),
+            None => panic!("{name} has no such ability to activate now"),
+        }
+    }
+    /// Whether the player with priority may activate an ability of this permanent.
+    #[track_caller]
+    pub fn can_activate(&self, permanent: &str) -> bool {
+        let x = self.permanent(permanent);
+        self.options().iter().any(|c| matches!(c, Choice::Activate { obj, .. } if *obj == x))
+    }
+
+    /// Players ("A", "B") and objects to choose from, by name.
+    #[track_caller]
+    pub fn candidates(&self) -> Vec<String> {
+        match &self.decision().kind {
+            Kind::Select { from, .. } | Kind::Divide { among: from, .. } => {
+                from.iter().map(|e| self.entity_name(*e)).collect()
+            }
+            k => panic!("not a selection: {k:?}"),
+        }
+    }
+    fn entity_name(&self, e: Entity) -> String {
+        match e {
+            Entity::Player(A) => "A".into(),
+            Entity::Player(B) => "B".into(),
+            Entity::Player(p) => format!("{p:?}"),
+            Entity::Object(o) => self.name(o),
+        }
+    }
+    /// The candidate of the pending selection with this name. `#2` is the second
+    /// among the candidates, and `B's` means its controller, or else its owner.
+    #[track_caller]
+    fn candidate(&self, name: &str) -> Entity {
+        let (Kind::Select { from, .. } | Kind::Divide { among: from, .. }) = &self.decision().kind
+        else {
+            panic!("not a selection: {:?}", self.decision())
+        };
+        let (who, plain) = whose(name);
+        let (plain, nth) = numbered(plain);
+        let fits = |e: &&Entity| {
+            let of = |o| {
+                let o = self.game.object(o).unwrap();
+                o.controller.unwrap_or(o.owner)
+            };
+            self.entity_name(**e) == plain
+                && who.is_none_or(|w| e.object().is_some_and(|o| of(o) == w))
+        };
+        match from.iter().filter(fits).nth(nth - 1) {
+            Some(e) => *e,
+            None => panic!("{name} is not among {:?}", self.candidates()),
+        }
+    }
+    /// Answer a selection.
+    #[track_caller]
+    pub fn select(&mut self, names: &[&str]) -> &mut Self {
+        let v = names.iter().map(|n| self.candidate(n)).collect();
+        self.answer(Answer::Select(v))
+    }
+    /// Choose the targets for one instance of the word "target".
+    #[track_caller]
+    pub fn target(&mut self, names: &[&str]) -> &mut Self {
+        assert!(
+            matches!(self.decision().reason, Reason::Targets | Reason::NewTargets),
+            "not choosing targets: {:?}",
+            self.decision()
+        );
+        self.select(names)
+    }
+    /// Cast with one target and pay.
+    #[track_caller]
+    pub fn cast_at(&mut self, p: PlayerId, card: &str, target: &str) -> &mut Self {
+        self.begin_cast(p, card).target(&[target]).pay()
+    }
+    #[track_caller]
+    pub fn x(&mut self, x: u32) -> &mut Self {
+        assert_eq!(self.decision().reason, Reason::X);
+        self.answer(Answer::Number(x))
+    }
+    /// Choose a mode, counting from 0.
+    #[track_caller]
+    pub fn mode(&mut self, i: usize) -> &mut Self {
+        self.choose(Choice::Mode(i))
+    }
+    /// Put this source's waiting triggered ability on the stack next.
+    #[track_caller]
+    pub fn trigger(&mut self, source: &str) -> &mut Self {
+        assert_eq!(self.decision().reason, Reason::TriggerOrder);
+        let of =
+            |c: &&Choice| matches!(c, Choice::Trigger { source: o, .. } if self.name(*o) == source);
+        let c = *self.options().iter().find(of).unwrap_or_else(|| panic!("no {source}"));
+        self.choose(c)
     }
 
     /// Whether the player with priority is offered this card to cast or play.
@@ -394,32 +523,28 @@ impl Play {
         self.answer(Answer::Block(v))
     }
 
-    /// Divide combat damage; creatures not mentioned get none.
+    /// Divide combat damage, or an amount among targets just chosen. Those not
+    /// mentioned get none.
     #[track_caller]
     pub fn divide(&mut self, amounts: &[(&str, u32)]) -> &mut Self {
-        self.advance(|g| g.decision().is_some_and(|d| d.reason == Reason::CombatDamage));
+        if self.decision().reason != Reason::DivideAmongTargets {
+            self.advance(|g| g.decision().is_some_and(|d| d.reason == Reason::CombatDamage));
+        }
         let Kind::Divide { among, .. } = &self.decision().kind else { unreachable!() };
         let mut v = vec![0; among.len()];
         for (name, n) in amounts {
-            let o = self.permanent(name);
+            let o = self.candidate(name);
             v[among.iter().position(|x| *x == o).expect("a possible recipient")] = *n;
         }
         self.answer(Answer::Divide(v));
-        self.advance(|_| true)
+        if self.game.result().is_some() { self } else { self.advance(|_| true) }
     }
 
     // ---- Looking ----
 
     fn find_opt(&self, zone: Zone, owner: Option<PlayerId>, name: &str) -> Option<ObjId> {
-        let (who, name) = match name.split_once("'s ") {
-            Some(("A", rest)) => (Some(A), rest),
-            Some(("B", rest)) => (Some(B), rest),
-            _ => (owner, name),
-        };
-        let (name, nth) = match name.split_once('#') {
-            Some((name, n)) => (name, n.parse::<usize>().unwrap()),
-            None => (name, 1),
-        };
+        let (who, name) = whose(name);
+        let (who, (name, nth)) = (who.or(owner), numbered(name));
         let players: Vec<_> = match (zone, who) {
             (Zone::Library | Zone::Hand | Zone::Graveyard, None) => vec![A, B],
             (_, w) => vec![w.unwrap_or(A)],
@@ -448,8 +573,16 @@ impl Play {
             .unwrap_or_else(|| panic!("no {name} on the battlefield"))
     }
 
+    /// An ability on the stack is called "[source] ability".
     pub fn name(&self, id: ObjId) -> String {
-        self.game.chars(id).name.to_string()
+        match self.game.object(id).map(|o| &o.kind) {
+            Some(ObjKind::Ability(a)) => format!("{} ability", self.name(a.source)),
+            _ => self.game.chars(id).name.to_string(),
+        }
+    }
+    /// Names on the stack, bottom first.
+    pub fn stack(&self) -> Vec<String> {
+        self.game.stack().iter().map(|o| self.name(*o)).collect()
     }
 
     /// Names in a zone in order. For shared zones, those `p` controls (or owns).

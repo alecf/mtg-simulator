@@ -108,6 +108,9 @@ status = "todo"
 ["508.3a"]
 hash = "22ebe11be376"
 status = "todo"
+code = [
+  "crates/engine/src/card.rs::battlefield",
+]
 
 ["508.3b"]
 hash = "e8125ebd2db7"

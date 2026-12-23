@@ -59,10 +59,18 @@ status = "todo"
 ["701.6"]
 hash = "a78cfdf4acfc"
 status = "todo"
+code = [
+  "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/event.rs",
+]
 
 ["701.6a"]
 hash = "ae1cdb5bfb3a"
 status = "todo"
+code = [
+  "crates/engine/src/event.rs",
+  "crates/engine/src/resolve.rs::carry_out",
+]
 
 ["701.6b"]
 hash = "71ed98ea54a2"
@@ -114,6 +122,10 @@ status = "todo"
 ["701.9b"]
 hash = "4419c0686fba"
 status = "todo"
+code = [
+  "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/resolve.rs::carry_out",
+]
 
 ["701.9c"]
 hash = "0956a258e77c"
@@ -352,10 +364,18 @@ status = "todo"
 ["701.21"]
 hash = "33403d8f77f3"
 status = "todo"
+code = [
+  "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/event.rs",
+]
 
 ["701.21a"]
 hash = "fac1fbc15d2a"
 status = "todo"
+code = [
+  "crates/engine/src/announce.rs::payment_candidates",
+  "crates/engine/src/resolve.rs::carry_out",
+]
 
 ["701.22"]
 hash = "5756243f423e"
@@ -499,10 +519,16 @@ status = "todo"
 ["701.26a"]
 hash = "486308b0ac8a"
 status = "todo"
+code = [
+  "crates/engine/src/resolve.rs::carry_out",
+]
 
 ["701.26b"]
 hash = "41038f41e27a"
 status = "todo"
+code = [
+  "crates/engine/src/resolve.rs::carry_out",
+]
 
 ["701.27"]
 hash = "d2d68041b53d"

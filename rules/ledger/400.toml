@@ -30,6 +30,9 @@ status = "todo"
 ["400.4a"]
 hash = "2cba36e970d0"
 status = "todo"
+code = [
+  "crates/engine/src/resolve.rs::carry_out",
+]
 
 ["400.4b"]
 hash = "771839031e46"
@@ -77,6 +80,10 @@ status = "todo"
 ["400.7e"]
 hash = "102cc8ad19d1"
 status = "todo"
+code = [
+  "crates/engine/src/card.rs::you",
+  "crates/engine/src/eval.rs::refs",
+]
 
 ["400.7f"]
 hash = "2f23f5bcec3c"

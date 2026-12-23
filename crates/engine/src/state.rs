@@ -1,12 +1,12 @@
 //! The game state. Read it freely; only `event::commit` changes it.
 
 use crate::{
-    card::CardDef,
+    card::{Body, CardDef, Condition, Slot, Triggered},
     decision::{Answer, Decision, Reason},
     event::Event,
     frame::Frame,
     rng::Rng,
-    types::{CardId, ManaType, ObjId, PlayerId},
+    types::{CardId, Entity, ManaType, ObjId, PlayerId},
     view::Chars,
 };
 use serde::{Deserialize, Serialize};
@@ -69,11 +69,97 @@ impl Card {
     }
 }
 
+/// What an object is made of. [CR 109.1]
+#[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+pub enum ObjKind {
+    Card(CardId),
+    /// A copy of a spell, with the copied characteristics. [CR 707.10]
+    Copy(Arc<Chars>),
+    /// An activated or triggered ability on the stack. [CR 113.1c]
+    Ability(Arc<StackAbility>),
+}
+
+/// [CR 602.2a, 603.3]
+#[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+pub struct StackAbility {
+    /// [CR 113.7]
+    pub source: ObjId,
+    pub body: Arc<Body>,
+    /// The intervening "if", checked again on resolution. [CR 603.4]
+    pub only_if: Option<Condition>,
+    /// Which ability of the source it is, for state triggers and use limits.
+    pub index: Option<usize>,
+    chars: Arc<Chars>,
+}
+
+impl StackAbility {
+    pub fn new(
+        source: ObjId,
+        body: Arc<Body>,
+        only_if: Option<Condition>,
+        index: Option<usize>,
+    ) -> Self {
+        StackAbility { source, body, only_if, index, chars: Arc::new(Chars::none()) }
+    }
+}
+
+/// What was announced for a spell or ability on the stack. [CR 601.2b, 601.2c, 601.2d]
+#[derive(Clone, PartialEq, Eq, Hash, Debug, Default, Serialize, Deserialize)]
+pub struct Announced {
+    /// Positions of the chosen modes; empty if it isn't modal.
+    pub modes: Vec<usize>,
+    /// What it will do: one part, or one for each chosen mode.
+    pub parts: Vec<Part>,
+    pub x: Option<i32>,
+    /// Information the ability was created with.
+    pub cause: Option<Cause>,
+    pub slots: Slots,
+}
+
+#[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+pub struct Part {
+    pub body: Arc<Body>,
+    /// For each instance of the word "target", the targets chosen.
+    pub targets: Vec<Vec<Entity>>,
+    /// For each of those, how much each target gets of a divided amount.
+    pub divided: Vec<Vec<u32>>,
+}
+
+pub type Slots = std::collections::BTreeMap<Slot, Vec<Entity>>;
+
+/// What made an ability trigger.
+#[derive(Clone, PartialEq, Eq, Hash, Debug, Default, Serialize, Deserialize)]
+pub struct Cause {
+    pub object: Option<ObjId>,
+    pub player: Option<PlayerId>,
+    pub amount: i32,
+}
+
+/// An ability that has triggered and waits to go on the stack. [CR 603.3]
+#[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+pub struct Pending {
+    pub controller: PlayerId,
+    pub ability: StackAbility,
+    pub cause: Cause,
+    pub slots: Slots,
+    pub x: Option<i32>,
+}
+
+/// A delayed triggered ability waiting for its event. [CR 603.7]
+#[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+pub struct Delayed {
+    pub source: ObjId,
+    pub controller: PlayerId,
+    pub ability: Arc<Triggered>,
+    pub slots: Slots,
+    pub x: Option<i32>,
+}
+
 /// [CR 109.1]
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
 pub struct Object {
     pub id: ObjId,
-    pub card: CardId,
+    pub kind: ObjKind,
     pub zone: Zone,
     pub owner: PlayerId,
     /// Only permanents and spells have one. [CR 109.4]
@@ -87,15 +173,39 @@ pub struct Object {
     pub damage: u32,
     /// Who knows which card this is, apart from what its zone reveals.
     pub known_by: PlayerSet,
+    /// Uses this turn of abilities that count them, by position. [CR 602.5b]
+    pub used: Vec<(usize, u32)>,
+    /// Set while on the stack.
+    pub announced: Option<Arc<Announced>>,
     /// Set once it has left its zone; from then on this is last-known information.
     pub departed: Option<Departed>,
+}
+
+impl Object {
+    pub(crate) fn new(id: ObjId, kind: ObjKind, zone: Zone, owner: PlayerId, now: u64) -> Self {
+        Object {
+            id,
+            kind,
+            zone,
+            owner,
+            controller: None,
+            timestamp: now,
+            controlled_since: now,
+            tapped: false,
+            damage: 0,
+            known_by: PlayerSet::NONE,
+            used: vec![],
+            announced: None,
+            departed: None,
+        }
+    }
 }
 
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
 pub struct Departed {
     pub chars: Arc<Chars>,
-    /// The object it became. [CR 400.7]
-    pub became: ObjId,
+    /// The object it became, unless it ceased to exist. [CR 400.7]
+    pub became: Option<ObjId>,
 }
 
 /// Objects sorted by id. New ids are always the largest, so inserting is a push.
@@ -318,6 +428,9 @@ pub struct Game {
     pub(crate) committed: Vec<Event>,
     /// Whether the payment a frame just made on behalf of its parent succeeded.
     pub(crate) paid: bool,
+    /// Abilities that have triggered but are not on the stack yet. [CR 603.3]
+    pub(crate) triggered: Vec<Pending>,
+    pub(crate) delayed: Vec<Delayed>,
     pub(crate) result: Option<GameResult>,
     pub(crate) decisions: u64,
     pub(crate) log: Vec<LogEntry>,
@@ -344,6 +457,8 @@ impl Hash for Game {
             answer,
             committed,
             paid,
+            triggered,
+            delayed,
             result,
             decisions: _,
             log: _,
@@ -351,6 +466,7 @@ impl Hash for Game {
         cards.iter().for_each(|c| (c.digest, c.owner).hash(h));
         (players, objects, battlefield, stack, exile, turn).hash(h);
         (next_obj, clock, rng, shufflers, frames, pending, answer, committed, paid, result).hash(h);
+        (triggered, delayed).hash(h);
     }
 }
 
@@ -420,11 +536,23 @@ impl Game {
         let o = self.obj(id);
         match &o.departed {
             Some(d) => &d.chars,
-            None => &self.cards[o.card.index()].printed,
+            None => self.base_chars(o),
         }
     }
     pub(crate) fn chars_arc(&self, id: ObjId) -> Arc<Chars> {
-        self.cards[self.obj(id).card.index()].printed.clone()
+        let o = self.obj(id);
+        o.departed.as_ref().map_or_else(|| self.base_chars(o).clone(), |d| d.chars.clone())
+    }
+    fn base_chars<'a>(&'a self, o: &'a Object) -> &'a Arc<Chars> {
+        match &o.kind {
+            ObjKind::Card(c) => &self.cards[c.index()].printed,
+            ObjKind::Copy(c) => c,
+            ObjKind::Ability(a) => &a.chars,
+        }
+    }
+    /// The object, unless it has left its zone.
+    pub(crate) fn present(&self, id: ObjId) -> Option<&Object> {
+        self.objects.get(id).filter(|o| o.departed.is_none())
     }
 
     pub fn card(&self, id: CardId) -> &Card {
@@ -494,9 +622,21 @@ impl Game {
     /// Structural invariants, for tests. Describes the first violation found.
     pub fn check_invariants(&self) -> Result<(), String> {
         let mut seen = vec![false; self.cards.len()];
+        let mut extra = 0;
         for o in self.objects.iter().filter(|o| o.departed.is_none()) {
-            if std::mem::replace(&mut seen[o.card.index()], true) {
-                return Err(format!("card {:?} is in two places", o.card));
+            match o.kind {
+                ObjKind::Card(c) if std::mem::replace(&mut seen[c.index()], true) => {
+                    return Err(format!("card {c:?} is in two places"));
+                }
+                ObjKind::Card(_) => {}
+                ObjKind::Copy(_) => extra += 1,
+                ObjKind::Ability(_) if o.zone != Zone::Stack => {
+                    return Err(format!("{:?} outlived its time on the stack", o.id));
+                }
+                ObjKind::Ability(_) => extra += 1,
+            }
+            if (o.zone == Zone::Stack) != o.announced.is_some() {
+                return Err(format!("{:?} in {:?} has the wrong kind of data", o.id, o.zone));
             }
             let n = self.zone(o.zone, o.owner).iter().filter(|x| **x == o.id).count();
             if n != 1 {
@@ -519,8 +659,9 @@ impl Game {
         let shared = [&self.battlefield, &self.stack, &self.exile];
         let own = self.players.iter().flat_map(|p| [&p.library, &p.hand, &p.graveyard]);
         let listed: usize = shared.into_iter().chain(own).map(Vec::len).sum();
-        if listed != self.cards.len() {
-            return Err(format!("{listed} objects in zones for {} cards", self.cards.len()));
+        if listed != self.cards.len() + extra {
+            let cards = self.cards.len();
+            return Err(format!("{listed} objects in zones for {cards} cards and {extra} others"));
         }
         for a in &self.turn.attackers {
             for id in std::iter::once(&a.obj).chain(&a.blockers) {
