@@ -2,13 +2,14 @@
 //! (CR 608), whose state is data like everything else.
 
 use crate::{
-    card::{Body, Change, Effect, Effects, Slot},
+    announce::What,
+    card::{Body, Change, Effect, Effects, Slot, Under},
     decision::{Choice, Kind, Reason},
     eval::Scope,
-    event::{Event, MoveCause, simple_move},
+    event::{Event, Move, MoveCause, simple_move},
     frame::Frame,
     state::*,
-    types::{Entity, ManaType, ObjId, PlayerId},
+    types::{Entity, ManaType, ObjId, PlayerId, Supertype},
 };
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
@@ -18,6 +19,8 @@ use std::sync::Arc;
 pub struct Run {
     /// The spell or ability on the stack; `None` for mana abilities.
     obj: Option<ObjId>,
+    /// It is a mana ability with {T} in its cost. [CR 106.12]
+    tapped: bool,
     scope: Scope,
     /// Parts not begun yet, last first.
     parts: Vec<Part>,
@@ -47,7 +50,19 @@ enum Doing {
 impl Run {
     pub fn mana_ability(scope: Scope, body: Arc<Body>) -> Self {
         let parts = vec![Part { body, targets: vec![], divided: vec![] }];
-        Run { obj: None, scope, parts, blocks: vec![], doing: Doing::Nothing }
+        let doing = Doing::Nothing;
+        Run { obj: None, tapped: false, scope, parts, blocks: vec![], doing }
+    }
+    /// [CR 106.12]
+    pub fn by_tapping(self, tapped: bool) -> Self {
+        Run { tapped, ..self }
+    }
+    /// What is resolving, unless it is a mana ability.
+    pub fn resolving(&self) -> Option<ObjId> {
+        self.obj
+    }
+    fn tapped_for_mana(&self) -> Option<ObjId> {
+        self.tapped.then_some(self.scope.source)
     }
 }
 
@@ -87,20 +102,15 @@ impl Game {
         // [CR 608.3, 608.3a]
         if self.chars(obj).types.is_permanent() {
             let controller = self.obj(obj).controller;
-            return self.propose(vec![Event::Move {
-                obj,
-                to: Zone::Battlefield,
-                bottom: false,
-                controller,
-                cause: MoveCause::Resolve,
-                became: None,
-            }]);
+            let m = Move::new(obj, Zone::Battlefield, MoveCause::Resolve);
+            return self.propose(vec![Event::Move(Move { controller, ..m })]);
         }
         scope.targets.clear();
         parts.reverse();
         let doing = Doing::Nothing;
         self.frames.push(Frame::Run(Box::new(Run {
             obj: Some(obj),
+            tapped: false,
             scope,
             parts,
             blocks: vec![],
@@ -125,14 +135,21 @@ impl Game {
             Doing::Store(slot) => {
                 if let Some(slot) = slot {
                     let new = self.committed.iter().filter_map(|e| match e {
-                        Event::Move { became, .. } => became.map(Entity::Object),
+                        Event::Move(m) => m.became.map(Entity::Object),
                         _ => None,
                     });
-                    f.scope.slots.insert(slot, new.collect());
+                    f.scope.slots.insert(slot, new.collect::<Vec<_>>());
                 }
             }
             Doing::Paying { then, or_else } => {
-                f.blocks.push((if self.paid { then } else { or_else }, 0));
+                let block = match self.paid.take() {
+                    Some(receipt) => {
+                        f.scope.slots.extend(receipt.slots);
+                        then
+                    }
+                    None => or_else,
+                };
+                f.blocks.push((block, 0));
             }
             other => f.doing = other,
         }
@@ -175,9 +192,19 @@ impl Game {
             // [CR 106.4]
             Effect::AddMana(kinds) => {
                 let source = s.source;
-                let mana = kinds.iter().map(|k| Mana { kind: *k, source }).collect();
-                self.frames.push(Frame::Run(f));
-                self.propose(vec![Event::AddMana { player: you, mana }]);
+                let mana = kinds.iter().map(|k| self.mana_from(*k, source)).collect();
+                let tapped = f.tapped_for_mana();
+                self.go_on(f, vec![Event::AddMana { player: you, mana, tapped }]);
+            }
+            Effect::AddManaTo { who, mana } => {
+                let source = s.source;
+                let events = self.ref_players(who, s).into_iter().map(|player| Event::AddMana {
+                    player,
+                    mana: mana.iter().map(|k| self.mana_from(*k, source)).collect(),
+                    tapped: f.tapped_for_mana(),
+                });
+                let events = events.collect();
+                self.go_on(f, events);
             }
             Effect::AddManaOf { choices, count } => {
                 let n = self.count(count, s);
@@ -193,9 +220,9 @@ impl Game {
                     return self.ask(you, Reason::ManaColor, kind);
                 }
                 let source = f.scope.source;
-                let mana = picked.into_iter().map(|kind| Mana { kind, source }).collect();
-                self.frames.push(Frame::Run(f));
-                self.propose(vec![Event::AddMana { player: you, mana }]);
+                let mana = picked.into_iter().map(|k| self.mana_from(k, source)).collect();
+                let tapped = f.tapped_for_mana();
+                self.go_on(f, vec![Event::AddMana { player: you, mana, tapped }]);
             }
             // [CR 120.2b, 609.7]
             Effect::Damage { source, to, amount } => {
@@ -292,7 +319,7 @@ impl Game {
                 let events = v.map(|obj| Event::Destroy { obj }).collect();
                 self.go_on(f, events);
             }
-            Effect::Move { what, to, bottom, slot } => {
+            Effect::Move { what, to, bottom, under, tapped, slot } => {
                 let v = self.ref_objects(what, s);
                 let events: Vec<_> = v
                     .into_iter()
@@ -300,13 +327,18 @@ impl Game {
                     // enter the battlefield. [CR 400.4a]
                     .filter(|o| !matches!(self.obj(*o).kind, ObjKind::Ability(_)))
                     .filter(|o| *to != Zone::Battlefield || self.chars(*o).types.is_permanent())
-                    .map(|obj| Event::Move {
-                        obj,
-                        to: *to,
-                        bottom: *bottom,
-                        controller: (*to == Zone::Battlefield).then_some(you),
-                        cause: MoveCause::Effect,
-                        became: None,
+                    .map(|obj| {
+                        // [CR 110.2a]
+                        let controller = match under {
+                            Under::You => you,
+                            Under::Owner => self.obj(obj).owner,
+                        };
+                        Event::Move(Move {
+                            bottom: *bottom,
+                            tapped: *tapped,
+                            controller: (*to == Zone::Battlefield).then_some(controller),
+                            ..Move::new(obj, *to, MoveCause::Effect)
+                        })
                     })
                     .collect();
                 if events.is_empty() {
@@ -361,7 +393,8 @@ impl Game {
                         self.frames.push(again(f, Doing::Retarget { left, done }));
                         return;
                     }
-                    let (kind, r) = left.remove(0);
+                    let (kind, mut r) = left.remove(0);
+                    r.announced.spent.clear(); // Mana isn't an object. [CR 707.10]
                     done.push(Event::PutOnStack {
                         kind: kind.expect("set above"),
                         controller: you,
@@ -391,8 +424,11 @@ impl Game {
                         return;
                     }
                     let (_, r) = left.remove(0);
+                    let before = r.old.iter().flatten().flatten().copied().collect::<Vec<_>>();
+                    let now = r.announced.parts.iter().flat_map(|p| p.targets.iter().flatten());
+                    let targets = now.filter(|t| !before.contains(t)).copied().collect();
                     let announced = Arc::new(r.announced);
-                    done.push(Event::Announce { obj: r.obj, announced });
+                    done.push(Event::Announce { obj: r.obj, announced, targets });
                 }
                 self.go_on(f, done);
             }
@@ -436,11 +472,11 @@ impl Game {
                 self.frames.push(Frame::Run(f));
                 match able {
                     Some(p) if yes => self.pay(p, cost, scope),
-                    _ => self.paid = false,
+                    _ => self.paid = None,
                 }
             }
             // [CR 608.2d]
-            Effect::Choose { who, from, min, max, slot } => {
+            Effect::Choose { who, from, min, max, ordered, slot } => {
                 let from = self.find(from, s);
                 let max = self.count(max, s).min(from.len());
                 let min = self.count(min, s).min(max);
@@ -450,7 +486,7 @@ impl Game {
                     (None, None) => vec![],
                     (Some(p), None) => {
                         self.frames.push(again(f, Doing::Nothing));
-                        let kind = Kind::Select { from, min, max, ordered: false };
+                        let kind = Kind::Select { from, min, max, ordered: *ordered };
                         return self.ask(p, Reason::ChooseObjects, kind);
                     }
                 };
@@ -458,15 +494,56 @@ impl Game {
                 self.frames.push(Frame::Run(f));
             }
             // [CR 603.7a, 603.7d, 603.7e, 107.3n]
-            Effect::Delayed { ability } => {
+            Effect::Delayed { ability, this_turn } => {
                 let d = Delayed {
                     source: s.source,
                     controller: you,
                     ability: ability.clone(),
                     slots: s.slots.clone(),
                     x: Some(s.x),
+                    this_turn: *this_turn,
                 };
                 self.go_on(f, vec![Event::CreateDelayed(Box::new(d))]);
+            }
+            // [CR 607.1]
+            Effect::Link(slot) => {
+                let what = s.slots.get(slot).cloned().unwrap_or_default();
+                let e = Event::Link { obj: s.source, slot: slot.clone(), what };
+                self.go_on(f, vec![e]);
+            }
+            // [CR 104.2b, 104.3e]
+            Effect::WinGame(who) => {
+                let who = self.ref_players(who, s).into_iter();
+                let events = who.map(|player| Event::WinGame { player }).collect();
+                self.go_on(f, events);
+            }
+            Effect::LoseGame(who) => {
+                let who = self.ref_players(who, s).into_iter();
+                let reason = LossReason::Effect;
+                let events = who.map(|player| Event::LoseGame { player, reason }).collect();
+                self.go_on(f, events);
+            }
+            // [CR 608.2g, 118.9]
+            Effect::CastFree { who, what } => {
+                let p = self.ref_players(who, s).first().copied();
+                let card = self.ref_objects(what, s).into_iter().next();
+                let able = |(p, c): &(PlayerId, ObjId)| self.could_cast_free(*p, *c);
+                let Some((p, card)) = p.zip(card).filter(able) else {
+                    return self.frames.push(Frame::Run(f));
+                };
+                match self.take_yes() {
+                    None => {
+                        self.frames.push(again(f, Doing::Nothing));
+                        self.ask(p, Reason::May, Kind::YesNo);
+                    }
+                    Some(yes) => {
+                        self.frames.push(Frame::Run(f));
+                        if yes {
+                            let before = self.snapshot();
+                            self.announce(p, What::Cast { card, free: true }, Some(before));
+                        }
+                    }
+                }
             }
             // It has triggered already, so it only has to be put on the stack.
             // [CR 603.12]
@@ -475,6 +552,7 @@ impl Game {
                     controller: you,
                     ability: StackAbility::new(s.source, body.clone(), None, None),
                     cause: s.cause.clone(),
+                    or: vec![],
                     slots: s.slots.clone(),
                     x: Some(s.x),
                 };
@@ -482,6 +560,12 @@ impl Game {
                 self.frames.push(Frame::Run(f));
             }
         }
+    }
+
+    // [CR 106.3, 107.4h]
+    pub(crate) fn mana_from(&self, kind: ManaType, source: ObjId) -> Mana {
+        let snow = self.chars(source).supertypes.contains(Supertype::Snow);
+        Mana { kind, source, snow }
     }
 
     /// Continue with the next instruction after these events.

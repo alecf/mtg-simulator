@@ -14,6 +14,10 @@ tests = [
 ["110.2a"]
 hash = "24c7fca62893"
 status = "todo"
+code = [
+  "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/resolve.rs::carry_out",
+]
 tests = [
   "crates/cards/tests/rules/casting.rs::a_new_object_in_every_zone",
 ]
@@ -56,6 +60,12 @@ status = "todo"
 ["110.5b"]
 hash = "32aafc08b0d0"
 status = "todo"
+code = [
+  "crates/engine/src/event.rs::simple_move",
+]
+tests = [
+  "crates/cards/tests/rules/abilities.rs::an_ability_in_the_graveyard",
+]
 
 ["110.5c"]
 hash = "71eba2e501f4"

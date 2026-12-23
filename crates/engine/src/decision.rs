@@ -29,12 +29,21 @@ pub enum Reason {
     HandSize,
     /// Which mode to choose next, or done. [CR 601.2b, 700.2]
     Mode,
+    /// Which of several alternative costs to pay. [CR 118.9a]
+    WhichCost,
+    /// Additional costs to pay as well, one at a time. [CR 118.8a]
+    OptionalCosts,
     /// The value of X. [CR 107.3a, 601.2b]
     X,
+    /// How to pay for a hybrid or Phyrexian mana symbol. [CR 118.13]
+    HowToPay,
     /// Targets for one instance of the word "target". [CR 601.2c]
     Targets,
     /// Divide an amount among targets. [CR 601.2d]
     DivideAmongTargets,
+    /// Which of several simultaneous events a delayed ability triggers from.
+    /// [CR 603.7b]
+    WhichEvent,
     /// Which of a player's triggered abilities goes on the stack next. [CR 603.3b]
     TriggerOrder,
     /// Cards or permanents to pay a cost with. [CR 118.3]
@@ -69,8 +78,17 @@ pub enum Choice {
     Spend(Mana),
     Player(PlayerId),
     Mode(usize),
-    /// No more modes.
+    /// No more modes or costs.
     Done,
+    /// Pay the mana cost.
+    NormalCost,
+    /// The alternative or optional cost that is this ability of the card.
+    AlternativeCost(usize),
+    OptionalCost(usize),
+    /// Ways to pay for one symbol; `PayLife` is 2 life.
+    PayMana(ManaType),
+    PayGeneric(u32),
+    PayLife,
     /// One of the player's abilities that have triggered, by position.
     Trigger {
         source: ObjId,

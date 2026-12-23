@@ -3,6 +3,9 @@
 ["406.1"]
 hash = "9ef2a2ff07ea"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/spells.rs::last_known_information",
+]
 
 ["406.2"]
 hash = "77956b9c8e28"

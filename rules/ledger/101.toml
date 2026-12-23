@@ -27,6 +27,10 @@ status = "todo"
 code = [
   "crates/engine/src/resolve.rs::carry_out",
 ]
+tests = [
+  "crates/cards/tests/rules/spells.rs::discarding",
+  "crates/cards/tests/rules/spells.rs::each_player_sacrifices",
+]
 
 ["101.4"]
 hash = "3bbf782e80a9"
@@ -35,6 +39,10 @@ code = [
   "crates/engine/src/resolve.rs",
   "crates/engine/src/resolve.rs::carry_out",
   "crates/engine/src/state.rs::apnap",
+]
+tests = [
+  "crates/cards/tests/rules/spells.rs::each_player_sacrifices",
+  "crates/cards/tests/rules/triggers.rs::the_order_of_triggers",
 ]
 examples = [
   { hash = "e23b6a46f36a", tests = [] },

@@ -1,6 +1,7 @@
 //! Events: the only way the game state changes. See docs/ARCHITECTURE.md §4.
 
 use crate::{
+    card::Slot,
     decision::Reason,
     frame::Frame,
     state::*,
@@ -37,18 +38,8 @@ pub enum Event {
     StepBegins {
         step: Step,
     },
-    /// Puts an object into another zone as a new object. [CR 400.7]
-    Move {
-        obj: ObjId,
-        to: Zone,
-        /// For a library: the bottom instead of the top.
-        bottom: bool,
-        /// Who will control it, for the stack and the battlefield.
-        controller: Option<PlayerId>,
-        cause: MoveCause,
-        /// The new object. Filled in when the event is committed.
-        became: Option<ObjId>,
-    },
+    /// An object changes zones and becomes a new one. [CR 400.7]
+    Move(Move),
     Shuffle {
         player: PlayerId,
     },
@@ -68,6 +59,8 @@ pub enum Event {
     AddMana {
         player: PlayerId,
         mana: Vec<Mana>,
+        /// The permanent this was tapped for mana. [CR 106.12a]
+        tapped: Option<ObjId>,
     },
     SpendMana {
         player: PlayerId,
@@ -107,6 +100,18 @@ pub enum Event {
     Announce {
         obj: ObjId,
         announced: Arc<Announced>,
+        /// What becomes a target of it by this. [CR 601.2c, 115.7]
+        targets: Vec<Entity>,
+    },
+    /// Put things aside for the linked abilities of an object. [CR 607.1]
+    Link {
+        obj: ObjId,
+        slot: Slot,
+        what: Vec<Entity>,
+    },
+    /// [CR 104.2b]
+    WinGame {
+        player: PlayerId,
     },
     /// An ability, or a copy outside the stack, ceases to exist. [CR 608.2n, 704.5e]
     Cease {
@@ -189,7 +194,7 @@ impl Game {
             order.pop();
             // Moves are carried out in list order, so sort this owner's moves.
             let rank = |e: &Event| match e {
-                Event::Move { obj, .. } => chosen.iter().position(|c| c == obj),
+                Event::Move(m) => chosen.iter().position(|c| *c == m.obj),
                 _ => None,
             };
             let mut sorted: Vec<Event> =
@@ -272,9 +277,7 @@ impl Game {
                 }
             }
             Event::StepBegins { step } => self.turn.step = *step,
-            Event::Move { obj, to, bottom, controller, cause, became } => {
-                *became = self.move_object(*obj, *to, *bottom, *controller, *cause);
-            }
+            Event::Move(m) => m.became = self.move_object(m),
             Event::Shuffle { player } => self.shuffle(*player),
             Event::Draw { .. }
             | Event::Damage { .. }
@@ -292,7 +295,7 @@ impl Game {
                 self.stack.push(id);
                 *became = Some(id);
             }
-            Event::Announce { obj, announced } => {
+            Event::Announce { obj, announced, .. } => {
                 self.objects.get_mut(*obj).announced = Some(announced.clone());
             }
             Event::Cease { obj } => {
@@ -308,13 +311,23 @@ impl Game {
                     None => used.push((*ability, 1)),
                 }
             }
+            Event::Link { obj, slot, what } => {
+                let o = self.objects.get_mut(*obj);
+                o.linked.entry(slot.clone()).or_default().extend(what.iter().copied());
+            }
+            // [CR 104.1, 104.2b]
+            Event::WinGame { player } => {
+                if self.player(*player).lost.is_none() && self.result.is_none() {
+                    self.result = Some(GameResult::Win(*player));
+                }
+            }
             Event::CreateDelayed(d) => self.delayed.push(*d.clone()),
             Event::DrawFromEmpty { player } => {
                 self.players[player.index()].drew_from_empty = true;
             }
             Event::Tap { obj } => self.objects.get_mut(*obj).tapped = true,
             Event::Untap { obj } => self.objects.get_mut(*obj).tapped = false,
-            Event::AddMana { player, mana } => {
+            Event::AddMana { player, mana, .. } => {
                 self.players[player.index()].mana.extend(mana.iter().copied());
             }
             Event::SpendMana { player, mana } => {
@@ -333,6 +346,7 @@ impl Game {
             }
             Event::MarkDamage { obj, amount } => self.objects.get_mut(*obj).damage += *amount,
             Event::CleanupEffects => {
+                self.delayed.retain(|d| !d.this_turn);
                 let hurt: Vec<_> =
                     self.battlefield.iter().copied().filter(|o| self.obj(*o).damage > 0).collect();
                 for o in hurt {
@@ -371,19 +385,14 @@ impl Game {
     }
 
     /// [CR 400.7]
-    fn move_object(
-        &mut self,
-        id: ObjId,
-        to: Zone,
-        bottom: bool,
-        controller: Option<PlayerId>,
-        cause: MoveCause,
-    ) -> Option<ObjId> {
+    fn move_object(&mut self, m: &Move) -> Option<ObjId> {
+        let Move { obj: id, to, bottom, controller, tapped, cause, .. } = *m;
         let old = self.obj(id);
         if old.departed.is_some() {
             return None; // Already moved by another part of the same batch.
         }
         let (owner, kind, from) = (old.owner, old.kind.clone(), old.zone);
+        let announced = old.announced.clone();
         let known_by = if !to.is_hidden() || !from.is_hidden() {
             PlayerSet::ALL
         } else if cause == MoveCause::Mulligan && to == Zone::Library && !bottom {
@@ -401,7 +410,12 @@ impl Game {
         self.objects.insert(Object {
             controller,
             known_by,
-            announced: (to == Zone::Stack).then(Arc::default),
+            announced: match (from, to) {
+                (_, Zone::Stack) => Some(Arc::default()),
+                (Zone::Stack, Zone::Battlefield) => announced,
+                _ => None,
+            },
+            tapped: tapped && to == Zone::Battlefield,
             ..Object::new(new, kind, to, owner, self.clock)
         });
         let list = self.zone_mut(to, owner);
@@ -458,7 +472,32 @@ impl Game {
 }
 
 pub(crate) fn simple_move(obj: ObjId, to: Zone, cause: MoveCause) -> Event {
-    Event::Move { obj, to, bottom: false, controller: None, cause, became: None }
+    Event::Move(Move::new(obj, to, cause))
+}
+
+/// See [`Event::Move`].
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+pub struct Move {
+    pub obj: ObjId,
+    pub to: Zone,
+    /// To the bottom of the library instead of the top.
+    pub bottom: bool,
+    /// Who will control it, on the battlefield or the stack.
+    pub controller: Option<PlayerId>,
+    /// It enters the battlefield tapped. [CR 110.5b]
+    pub tapped: bool,
+    pub cause: MoveCause,
+    /// The new object. Filled in when the event is committed.
+    pub became: Option<ObjId>,
+}
+
+impl Move {
+    pub(crate) fn new(obj: ObjId, to: Zone, cause: MoveCause) -> Self {
+        Move { obj, to, bottom: false, controller: None, tapped: false, cause, became: None }
+    }
+    pub(crate) fn controlled(self, by: PlayerId) -> Self {
+        Move { controller: Some(by), ..self }
+    }
 }
 
 /// Objects these events put into one player's graveyard.
@@ -466,9 +505,7 @@ fn to_graveyard(g: &Game, events: &[Event], owner: PlayerId) -> Vec<ObjId> {
     events
         .iter()
         .filter_map(|e| match e {
-            Event::Move { obj, to: Zone::Graveyard, .. } if g.obj(*obj).owner == owner => {
-                Some(*obj)
-            }
+            Event::Move(m) if m.to == Zone::Graveyard && g.obj(m.obj).owner == owner => Some(m.obj),
             _ => None,
         })
         .collect()

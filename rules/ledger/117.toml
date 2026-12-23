@@ -80,6 +80,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/casting.rs::active_player_gets_priority_after_a_resolution",
+  "crates/cards/tests/rules/spells.rs::responding",
 ]
 
 ["117.3c"]
@@ -90,6 +91,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/casting.rs::casting_a_creature",
+  "crates/cards/tests/rules/spells.rs::responding",
   "crates/cards/tests/rules/turns.rs::passes_must_be_in_succession",
 ]
 
@@ -117,6 +119,9 @@ status = "todo"
 code = [
   "crates/engine/src/frame.rs::step_priority",
 ]
+tests = [
+  "crates/cards/tests/rules/triggers.rs::enters_the_battlefield",
+]
 
 ["117.6"]
 hash = "68fd3143660d"
@@ -125,3 +130,6 @@ status = "todo"
 ["117.7"]
 hash = "8e55b8c969c4"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/spells.rs::responding",
+]

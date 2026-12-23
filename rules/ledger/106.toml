@@ -17,6 +17,9 @@ status = "todo"
 code = [
   "crates/engine/src/types.rs::bit",
 ]
+tests = [
+  "crates/cards/tests/rules/abilities.rs::mana_abilities_resolve_at_once",
+]
 
 ["106.2"]
 hash = "3fa30a8815d7"
@@ -26,10 +29,12 @@ status = "todo"
 hash = "6adf732e06f4"
 status = "todo"
 code = [
+  "crates/engine/src/resolve.rs::mana_from",
   "crates/engine/src/state.rs::retain",
 ]
 tests = [
   "crates/cards/tests/rules/casting.rs::basic_lands_tap_for_mana",
+  "crates/cards/tests/rules/costs.rs::snow_mana",
 ]
 
 ["106.4"]
@@ -41,6 +46,7 @@ code = [
   "crates/engine/src/state.rs::retain",
 ]
 tests = [
+  "crates/cards/tests/rules/abilities.rs::mana_abilities_resolve_at_once",
   "crates/cards/tests/rules/turns.rs::both_mana_pools_empty",
   "crates/cards/tests/rules/turns.rs::unspent_mana_empties_after_a_main_phase",
   "crates/cards/tests/rules/turns.rs::unspent_mana_empties_between_steps",
@@ -98,10 +104,24 @@ status = "todo"
 ["106.12"]
 hash = "1fc814165a04"
 status = "todo"
+code = [
+  "crates/engine/src/resolve.rs",
+  "crates/engine/src/resolve.rs::by_tapping",
+]
+tests = [
+  "crates/cards/tests/rules/abilities.rs::a_triggered_mana_ability",
+]
 
 ["106.12a"]
 hash = "d75736376d97"
 status = "todo"
+code = [
+  "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/event.rs",
+]
+tests = [
+  "crates/cards/tests/rules/abilities.rs::a_triggered_mana_ability",
+]
 
 ["106.12b"]
 hash = "d72eb21d0ba3"

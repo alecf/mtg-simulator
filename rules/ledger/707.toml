@@ -129,8 +129,14 @@ code = [
   "crates/engine/src/resolve.rs::carry_out",
   "crates/engine/src/state.rs::new",
 ]
+tests = [
+  "crates/cards/tests/rules/abilities.rs::copying_an_ability",
+  "crates/cards/tests/rules/spells.rs::a_copy_keeps_the_division",
+  "crates/cards/tests/rules/spells.rs::copying_a_spell",
+  "crates/cards/tests/rules/triggers.rs::a_copied_linked_ability",
+]
 examples = [
-  { hash = "57bc3be9226d", tests = [] },
+  { hash = "57bc3be9226d", tests = ["crates/cards/tests/rules/spells.rs::copying_a_spell"] },
   { hash = "b3e940efdbf6", tests = [] },
   { hash = "f44bf9004706", tests = [] },
 ]
@@ -138,12 +144,18 @@ examples = [
 ["707.10a"]
 hash = "434714a811e3"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/spells.rs::copying_a_spell",
+]
 
 ["707.10b"]
 hash = "f84c5682efeb"
 status = "todo"
 code = [
   "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/abilities.rs::copying_an_ability",
 ]
 
 ["707.10c"]
@@ -153,6 +165,9 @@ code = [
   "crates/engine/src/decision.rs",
   "crates/engine/src/resolve.rs",
   "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/spells.rs::copying_a_spell",
 ]
 
 ["707.10d"]

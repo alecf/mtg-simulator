@@ -85,10 +85,16 @@ tests = [
 ["508.1m"]
 hash = "866df58da432"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/triggers.rs::attacking",
+]
 
 ["508.2"]
 hash = "dfb29e9864cd"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/triggers.rs::attacking",
+]
 
 ["508.2a"]
 hash = "bc7124853a69"
@@ -110,6 +116,9 @@ hash = "22ebe11be376"
 status = "todo"
 code = [
   "crates/engine/src/card.rs::battlefield",
+]
+tests = [
+  "crates/cards/tests/rules/triggers.rs::attacking",
 ]
 
 ["508.3b"]
@@ -159,6 +168,9 @@ status = "todo"
 ["508.5"]
 hash = "3ac32f5afb96"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/triggers.rs::attacking",
+]
 
 ["508.5a"]
 hash = "c73fd114e199"

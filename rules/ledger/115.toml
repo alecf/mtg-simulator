@@ -6,10 +6,16 @@ status = "todo"
 code = [
   "crates/engine/src/card.rs::one",
 ]
+tests = [
+  "crates/cards/tests/rules/spells.rs::no_target_no_spell",
+]
 
 ["115.1a"]
 hash = "07b061bd3f17"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/spells.rs::any_target",
+]
 examples = [
   { hash = "8e628220f42c", tests = [] },
 ]
@@ -21,6 +27,9 @@ status = "todo"
 ["115.1c"]
 hash = "921edfa55aaf"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/triggers.rs::a_trigger_with_a_target",
+]
 
 ["115.1d"]
 hash = "76b23a9f1ec6"
@@ -52,13 +61,20 @@ code = [
   "crates/engine/src/card.rs::holds",
   "crates/engine/src/eval.rs::quality",
 ]
+tests = [
+  "crates/cards/tests/rules/spells.rs::any_target",
+]
 
 ["115.5"]
 hash = "9adfe32da7d8"
 status = "todo"
 code = [
+  "crates/engine/src/announce.rs::can_announce",
   "crates/engine/src/announce.rs::legal_targets",
   "crates/engine/src/resolve.rs::in_turn_order",
+]
+tests = [
+  "crates/cards/tests/rules/spells.rs::countering_a_spell",
 ]
 
 ["115.6"]
@@ -67,14 +83,23 @@ status = "todo"
 code = [
   "crates/engine/src/card.rs::requires_target",
 ]
+tests = [
+  "crates/cards/tests/rules/spells.rs::dividing_x",
+  "crates/cards/tests/rules/spells.rs::the_only_target_is_gone",
+]
 
 ["115.7"]
 hash = "19a5a357b46e"
 status = "todo"
 code = [
   "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/event.rs",
   "crates/engine/src/resolve.rs",
   "crates/engine/src/resolve.rs::carry_out",
+  "crates/engine/src/trigger.rs::causes",
+]
+tests = [
+  "crates/cards/tests/rules/spells.rs::changing_the_target",
 ]
 
 ["115.7a"]
@@ -83,6 +108,10 @@ status = "todo"
 code = [
   "crates/engine/src/card.rs::battlefield",
   "crates/engine/src/resolve.rs::choose_targets",
+]
+tests = [
+  "crates/cards/tests/rules/spells.rs::changing_the_target",
+  "crates/cards/tests/rules/spells.rs::no_other_legal_target",
 ]
 
 ["115.7b"]
@@ -100,6 +129,10 @@ code = [
   "crates/engine/src/card.rs::battlefield",
   "crates/engine/src/resolve.rs::choose_targets",
 ]
+tests = [
+  "crates/cards/tests/rules/spells.rs::copying_a_spell",
+  "crates/cards/tests/rules/spells.rs::keeping_the_target",
+]
 
 ["115.7e"]
 hash = "cb02a5757627"
@@ -107,8 +140,11 @@ status = "todo"
 code = [
   "crates/engine/src/resolve.rs::choose_targets",
 ]
+tests = [
+  "crates/cards/tests/rules/spells.rs::exchanging_two_targets",
+]
 examples = [
-  { hash = "cad6ce285643", tests = [] },
+  { hash = "cad6ce285643", tests = ["crates/cards/tests/rules/spells.rs::exchanging_two_targets"] },
 ]
 
 ["115.7f"]
@@ -116,6 +152,9 @@ hash = "a6b81f646b11"
 status = "todo"
 code = [
   "crates/engine/src/resolve.rs::choose_targets",
+]
+tests = [
+  "crates/cards/tests/rules/spells.rs::a_copy_keeps_the_division",
 ]
 
 ["115.8"]
@@ -129,10 +168,20 @@ status = "todo"
 ["115.9a"]
 hash = "29b89b7d4174"
 status = "todo"
+code = [
+  "crates/engine/src/card.rs::holds",
+  "crates/engine/src/eval.rs::targets_of",
+]
+tests = [
+  "crates/cards/tests/rules/spells.rs::a_single_target",
+]
 
 ["115.9b"]
 hash = "87920a438d4a"
 status = "todo"
+code = [
+  "crates/engine/src/card.rs::holds",
+]
 
 ["115.9c"]
 hash = "f15d39d69d8b"
@@ -141,6 +190,9 @@ status = "todo"
 ["115.10"]
 hash = "b97909f37098"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/spells.rs::a_returned_creature_is_not_the_target",
+]
 
 ["115.10a"]
 hash = "de26f60a9ad3"

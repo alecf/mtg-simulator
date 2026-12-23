@@ -7,6 +7,9 @@ status = "todo"
 ["112.1a"]
 hash = "5806d4637f60"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/spells.rs::copying_a_spell",
+]
 
 ["112.1b"]
 hash = "e67e00d1cd88"

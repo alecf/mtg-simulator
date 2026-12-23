@@ -42,6 +42,22 @@ pub enum Ability {
     Spell(Arc<Body>),
     /// "As an additional cost to cast this spell, ..." [CR 118.8]
     AdditionalCost(Vec<Cost>),
+    /// "You may pay [cost] as you cast this spell"; whether that was done is asked
+    /// with `Condition::Paid(name)`. [CR 118.8b]
+    OptionalCost {
+        name: Slot,
+        cost: Vec<Cost>,
+        /// It may be paid any number of times.
+        #[serde(default)]
+        repeat: bool,
+    },
+    /// "[If only_if,] you may [cost] rather than pay this spell's mana cost." An
+    /// empty cost is "without paying its mana cost". [CR 118.9]
+    AlternativeCost {
+        cost: Vec<Cost>,
+        #[serde(default)]
+        only_if: Option<Condition>,
+    },
     Activated(Arc<Activated>),
     Triggered(Arc<Triggered>),
 }
@@ -156,6 +172,16 @@ pub enum When {
     Attacks {
         what: Vec<Filter>,
     },
+    /// "Whenever [what] becomes the target of [by]". [CR 601.2c]
+    Targeted {
+        what: Vec<Filter>,
+        #[serde(default)]
+        by: Vec<Filter>,
+    },
+    /// "Whenever [what] is tapped for mana". [CR 106.12a]
+    TappedForMana {
+        what: Vec<Filter>,
+    },
     /// "Whenever [source] deals [combat] damage to [to]".
     Damage {
         source: Vec<Filter>,
@@ -194,13 +220,15 @@ pub enum Cost {
     TapUntapped(Pick),
 }
 
-/// "[count] [what]", chosen while paying.
+/// "[count] [what]", chosen while paying. They can be referred to as `slot`.
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Pick {
     pub what: Vec<Filter>,
     #[serde(default = "value_one")]
     pub count: Value,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub slot: Option<Slot>,
 }
 
 /// Names something an effect stores for later instructions.
@@ -214,6 +242,11 @@ pub type Effects = Arc<[Effect]>;
 pub enum Effect {
     /// "Add ..." [CR 106.4]
     AddMana(Vec<ManaType>),
+    /// "[who] adds ..."
+    AddManaTo {
+        who: Ref,
+        mana: Vec<ManaType>,
+    },
     /// "Add [n] mana of any one color" or in any combination of these.
     AddManaOf {
         choices: Vec<ManaType>,
@@ -260,6 +293,12 @@ pub enum Effect {
         to: Zone,
         #[serde(default)]
         bottom: bool,
+        /// Whose control they enter the battlefield under.
+        #[serde(default)]
+        under: Under,
+        /// They enter the battlefield tapped.
+        #[serde(default)]
+        tapped: bool,
         #[serde(default)]
         slot: Option<Slot>,
     },
@@ -312,16 +351,44 @@ pub enum Effect {
         min: Value,
         #[serde(default = "value_one")]
         max: Value,
+        /// The order of the choices matters, first to last.
+        #[serde(default)]
+        ordered: bool,
         slot: Slot,
     },
+    /// Remember what is in a slot for the source's linked abilities, which find
+    /// it with `Ref::Linked`. [CR 607.1]
+    Link(Slot),
     /// Create a delayed triggered ability. [CR 603.7]
     Delayed {
         ability: Arc<Triggered>,
+        /// "This turn": it can trigger more than once until then. [CR 603.7b]
+        #[serde(default)]
+        this_turn: bool,
     },
+    /// "[who] may cast [what] without paying its mana cost" while this resolves.
+    /// [CR 608.2g]
+    CastFree {
+        #[serde(default = "you")]
+        who: Ref,
+        what: Ref,
+    },
+    /// [CR 104.2b]
+    WinGame(Ref),
+    /// [CR 104.3e]
+    LoseGame(Ref),
     /// "When you do, ..." [CR 603.12]
     Reflexive {
         body: Arc<Body>,
     },
+}
+
+/// Whose control permanents enter under. [CR 110.2a]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Default, Serialize, Deserialize)]
+pub enum Under {
+    #[default]
+    You,
+    Owner,
 }
 
 /// How the targets of something are changed. [CR 115.7]
@@ -360,6 +427,11 @@ pub enum Ref {
     TriggeringNow,
     /// The player the trigger event was about.
     TriggeringPlayer,
+    /// The other party to the trigger event: what was dealt damage, or the spell
+    /// or ability doing the targeting.
+    TriggeringOther,
+    /// What the source's other ability put aside. [CR 607.2a]
+    Linked(Slot),
     Slot(Slot),
 }
 
@@ -377,6 +449,10 @@ pub enum Value {
     ManaValue(Ref),
     Life(Ref),
     HandSize(Ref),
+    /// How many times an optional cost was paid for this. [CR 118.8b]
+    TimesPaid(Slot),
+    /// How much of this mana was spent to cast this. [CR 601.2h]
+    ManaSpent(ManaType),
     /// The amount of the trigger event: damage dealt, life gained.
     TriggeringAmount,
     /// This recipient's share of the amount divided on announcement. [CR 601.2d]
@@ -409,6 +485,8 @@ pub enum Condition {
     Exists(Vec<Filter>),
     /// The object matches; with last-known information if it has left.
     Is(Ref, Vec<Filter>),
+    /// An optional cost was paid for this. [CR 118.8b]
+    Paid(Slot),
     /// It is this player's turn.
     TurnOf(Ref),
     Not(Box<Condition>),
@@ -433,6 +511,9 @@ pub enum Filter {
     Colorless,
     /// A spell, as opposed to an ability on the stack. [CR 113.9]
     Spell,
+    /// An ability on the stack.
+    TriggeredAbility,
+    ActivatedAbility,
     ControlledBy(Ref),
     OwnedBy(Ref),
     Tapped,
@@ -441,6 +522,10 @@ pub enum Filter {
     Blocking,
     Power(Cmp, Value),
     ManaValue(Cmp, Value),
+    /// Something on the stack with this many targets, as chosen. [CR 115.9a]
+    TargetCount(Cmp, i32),
+    /// Something on the stack that targets one of these. [CR 115.9b]
+    Targets(Vec<Filter>),
     /// The source itself.
     This,
     /// "Another": anything but the source.
@@ -461,37 +546,72 @@ impl Body {
         let modes = self.modes.iter().flat_map(|m| &m.options);
         !self.targets.is_empty() || modes.into_iter().any(|b| !b.targets.is_empty())
     }
+    /// How much mana it adds, if that is always the same.
+    pub fn mana_added(&self) -> Option<usize> {
+        let mut n = 0;
+        for e in &*self.effects {
+            n += match e {
+                Effect::AddMana(v) | Effect::AddManaTo { mana: v, .. } => v.len(),
+                Effect::AddManaOf { count: Value::N(n), .. } => *n as usize,
+                Effect::AddManaOf { .. } => return None,
+                _ if e.any(&Effect::is_mana) => return None,
+                _ => 0,
+            };
+        }
+        self.modes.is_none().then_some(n)
+    }
     /// [CR 605.1a]
     fn adds_mana(&self) -> bool {
-        fn any(v: &[Effect]) -> bool {
-            v.iter().any(|e| match e {
-                Effect::AddMana(_) | Effect::AddManaOf { .. } => true,
-                Effect::If { then, or_else, .. }
-                | Effect::May { then, or_else, .. }
-                | Effect::MayPay { then, or_else, .. } => any(then) || any(or_else),
-                _ => false,
-            })
-        }
-        self.all_effects().any(|e| any(std::slice::from_ref(e)))
+        self.all_effects().any(|e| e.any(&Effect::is_mana))
     }
     /// Whether an instruction could move a card to or from a library. [CR 605.1a]
     fn moves_library_cards(&self) -> bool {
-        fn any(v: &[Effect]) -> bool {
-            v.iter().any(|e| match e {
-                Effect::Draw { .. } | Effect::Move { to: Zone::Library, .. } => true,
+        let moves = |e: &Effect| match e {
+            Effect::Draw { .. } | Effect::Move { to: Zone::Library, .. } => true,
+            Effect::Choose { from, .. } => from.contains(&Filter::In(Zone::Library)),
+            _ => false,
+        };
+        self.all_effects().any(|e| e.any(&moves))
+    }
+}
+
+impl Effect {
+    /// Whether `f` holds for this instruction or one nested in it.
+    fn any(&self, f: &impl Fn(&Effect) -> bool) -> bool {
+        f(self)
+            || match self {
                 Effect::If { then, or_else, .. }
                 | Effect::May { then, or_else, .. }
-                | Effect::MayPay { then, or_else, .. } => any(then) || any(or_else),
+                | Effect::MayPay { then, or_else, .. } => {
+                    then.iter().chain(or_else.iter()).any(|e| e.any(f))
+                }
                 _ => false,
-            })
-        }
-        self.all_effects().any(|e| any(std::slice::from_ref(e)))
+            }
+    }
+    fn is_mana(&self) -> bool {
+        matches!(self, Effect::AddMana(_) | Effect::AddManaTo { .. } | Effect::AddManaOf { .. })
     }
 }
 
 impl Activated {
     /// [CR 605.1a]
     pub fn is_mana_ability(&self) -> bool {
-        !self.body.requires_target() && self.body.adds_mana() && !self.body.moves_library_cards()
+        let library = |c: &Cost| match c {
+            Cost::Exile(pick) => pick.what.contains(&Filter::In(Zone::Library)),
+            _ => false,
+        };
+        !self.body.requires_target()
+            && self.body.adds_mana()
+            && !self.body.moves_library_cards()
+            && !self.cost.iter().any(library)
+    }
+}
+
+impl Triggered {
+    /// [CR 605.1b]
+    pub fn is_mana_ability(&self) -> bool {
+        matches!(self.when, When::TappedForMana { .. })
+            && !self.body.requires_target()
+            && self.body.adds_mana()
     }
 }

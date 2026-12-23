@@ -6,10 +6,17 @@ status = "todo"
 code = [
   "crates/engine/src/card.rs::value_one",
 ]
+tests = [
+  "crates/cards/tests/rules/abilities.rs::activating_an_ability",
+  "crates/cards/tests/rules/abilities.rs::copying_an_ability",
+]
 
 ["602.1a"]
 hash = "018933941e07"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/abilities.rs::exiling_cards_from_the_graveyard",
+]
 examples = [
   { hash = "f78ab8121104", tests = [] },
 ]
@@ -37,6 +44,10 @@ code = [
   "crates/engine/src/announce.rs::activations",
   "crates/engine/src/announce.rs::usable_by",
 ]
+tests = [
+  "crates/cards/tests/rules/abilities.rs::activating_an_ability",
+  "crates/cards/tests/rules/abilities.rs::an_ability_in_the_graveyard",
+]
 
 ["602.2a"]
 hash = "f92514f311ff"
@@ -47,12 +58,19 @@ code = [
   "crates/engine/src/state.rs::new",
   "crates/engine/src/view.rs::none",
 ]
+tests = [
+  "crates/cards/tests/rules/abilities.rs::activating_an_ability",
+]
 
 ["602.2b"]
 hash = "c74546fdc240"
 status = "todo"
-code = [
-  "crates/engine/src/announce.rs::cost_of",
+tests = [
+  "crates/cards/tests/rules/abilities.rs::a_mana_ability_inside_another",
+  "crates/cards/tests/rules/abilities.rs::activating_an_ability",
+  "crates/cards/tests/rules/abilities.rs::an_ability_with_x",
+  "crates/cards/tests/rules/abilities.rs::paying_life",
+  "crates/cards/tests/rules/triggers.rs::becoming_a_target",
 ]
 
 ["602.3"]
@@ -84,6 +102,10 @@ status = "todo"
 code = [
   "crates/engine/src/announce.rs::can_pay_one",
 ]
+tests = [
+  "crates/cards/tests/rules/abilities.rs::summoning_sickness",
+  "crates/cards/tests/rules/abilities.rs::tapping_another_creature",
+]
 
 ["602.5b"]
 hash = "ea52f84b61db"
@@ -92,6 +114,9 @@ code = [
   "crates/engine/src/card.rs::value_one",
   "crates/engine/src/event.rs",
   "crates/engine/src/state.rs::new",
+]
+tests = [
+  "crates/cards/tests/rules/abilities.rs::only_once_each_turn",
 ]
 
 ["602.5c"]
@@ -103,6 +128,9 @@ hash = "2430794f48a1"
 status = "todo"
 code = [
   "crates/engine/src/card.rs::value_one",
+]
+tests = [
+  "crates/cards/tests/rules/abilities.rs::only_as_a_sorcery",
 ]
 
 ["602.5e"]

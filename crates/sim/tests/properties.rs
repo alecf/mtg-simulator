@@ -22,6 +22,105 @@ const ALL: &[(usize, &str)] = &[
     (3, "Walking Corpse"),
 ];
 
+// Every fixture card with an ability is in one of these decks. Those that need
+// several colors rely on City of Brass, Manalith, and the like.
+const BLUE_RED: &[(usize, &str)] = &[
+    (7, "Island"),
+    (7, "Mountain"),
+    (3, "City of Brass"),
+    (1, "Lightning Bolt"),
+    (1, "Shock"),
+    (1, "Lava Spike"),
+    (1, "Divination"),
+    (1, "Unsummon"),
+    (2, "Counterspell"),
+    (1, "Stifle"),
+    (1, "Mana Leak"),
+    (1, "Bone to Ash"),
+    (1, "Fissure Vent"),
+    (1, "Vision Skeins"),
+    (1, "Arc Trail"),
+    (1, "Arc Lightning"),
+    (1, "Electrolyze"),
+    (1, "Brainstorm"),
+    (1, "Blaze"),
+    (1, "Rolling Thunder"),
+    (1, "Clash of Wills"),
+    (1, "Izzet Charm"),
+    (1, "Cryptic Command"),
+    (1, "Mystic Confluence"),
+    (2, "Twincast"),
+    (1, "Redirect"),
+    (1, "Deflection"),
+    (1, "Fling"),
+    (1, "Cathartic Reunion"),
+    (1, "Fireblast"),
+    (1, "Force of Will"),
+    (1, "Gut Shot"),
+    (1, "Flame Javelin"),
+    (2, "Prodigal Pyromancer"),
+    (1, "Mogg Fanatic"),
+    (1, "Grim Lavamancer"),
+    (1, "Cinder Elemental"),
+    (1, "Strionic Resonator"),
+    (1, "Flametongue Kavu"),
+    (1, "Guttersnipe"),
+    (2, "Phantasmal Bear"),
+    (1, "Dahar Master"),
+    (1, "Springleaf Drum"),
+];
+const WHITE_BLACK_GREEN: &[(usize, &str)] = &[
+    (4, "Plains"),
+    (5, "Swamp"),
+    (3, "Forest"),
+    (2, "Snow-Covered Forest"),
+    (2, "City of Brass"),
+    (1, "Wasteland"),
+    (1, "Wastes"),
+    (2, "Llanowar Elves"),
+    (1, "Sol Ring"),
+    (1, "Manalith"),
+    (1, "Blood Pet"),
+    (1, "Chromatic Sphere"),
+    (1, "Salvaged Manaworker"),
+    (1, "Vernal Bloom"),
+    (1, "Angel's Mercy"),
+    (1, "Night's Whisper"),
+    (1, "Murder"),
+    (1, "Day of Judgment"),
+    (1, "Disenchant"),
+    (1, "Raise Dead"),
+    (1, "Swords to Plowshares"),
+    (1, "Vindicate"),
+    (1, "Agonizing Syphon"),
+    (1, "Mind Rot"),
+    (1, "Cruel Edict"),
+    (1, "Innocent Blood"),
+    (1, "Hex"),
+    (1, "Altar's Reap"),
+    (1, "Cloudshift"),
+    (1, "Liberate"),
+    (1, "Icehide Golem"),
+    (1, "Golgari Longlegs"),
+    (1, "Kor Sanctifiers"),
+    (1, "Greed"),
+    (1, "Westfold Rider"),
+    (1, "Reassembling Skeleton"),
+    (1, "Elvish Visionary"),
+    (2, "Soul Warden"),
+    (1, "Blood Artist"),
+    (1, "Phyrexian Arena"),
+    (1, "Howling Mine"),
+    (1, "Test of Endurance"),
+    (1, "Emperor Crocodile"),
+    (1, "Underworld Dreams"),
+    (1, "Sanguine Bond"),
+    (1, "Vicious Conquistador"),
+    (1, "Agate-Blade Assassin"),
+    (1, "Journey to Nowhere"),
+    (1, "Faceless Butcher"),
+];
+
 fn games(n: u64) -> u64 {
     if std::env::var("MTG_QUICK").is_ok() { n / 10 } else { n }
 }
@@ -46,6 +145,28 @@ fn random_games_keep_every_promise() {
         assert!(out.iter().any(|o| o.first == PlayerId(p)));
     }
     assert!(out.iter().any(|o| o.lost.contains(&Some(LossReason::Life))));
+}
+
+#[test]
+fn games_with_spells_and_abilities_keep_every_promise() {
+    let out = check_many(&matchup(BLUE_RED, WHITE_BLACK_GREEN), 5, games(300), 15, None).unwrap();
+    assert!(out.iter().all(|o| !matches!(o.result, GameResult::Aborted(_))));
+    // With the same strange deck on both sides, more spells find a match.
+    check_many(&matchup(BLUE_RED, BLUE_RED), 6, games(100), 15, None).unwrap();
+}
+
+/// So that the test above really covers every card.
+#[test]
+fn every_card_with_an_ability_is_played() {
+    let db = CardDb::fixtures();
+    let decks = [BLUE_RED, WHITE_BLACK_GREEN];
+    let played = |name: &str| decks.iter().any(|d| d.iter().any(|(_, n)| *n == name));
+    let missing: Vec<_> = db
+        .iter()
+        .filter(|c| !c.abilities.is_empty() && !played(&c.name))
+        .map(|c| c.name.to_string())
+        .collect();
+    assert!(missing.is_empty(), "{missing:?}");
 }
 
 #[test]

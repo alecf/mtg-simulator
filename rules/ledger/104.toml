@@ -3,6 +3,9 @@
 ["104.1"]
 hash = "05e06e43bc4a"
 status = "todo"
+code = [
+  "crates/engine/src/event.rs::apply",
+]
 tests = [
   "crates/cards/tests/rules/ending.rs::losing_together_is_a_draw",
   "crates/cards/tests/rules/ending.rs::zero_life_loses",
@@ -26,6 +29,15 @@ tests = [
 ["104.2b"]
 hash = "a565eb24cdc4"
 status = "todo"
+code = [
+  "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/event.rs",
+  "crates/engine/src/event.rs::apply",
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/triggers.rs::an_intervening_if",
+]
 
 ["104.2c"]
 hash = "7c602b36a136"
@@ -80,6 +92,11 @@ status = "todo"
 ["104.3e"]
 hash = "c472530dfc5c"
 status = "todo"
+code = [
+  "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/resolve.rs::carry_out",
+  "crates/engine/src/state.rs::retain",
+]
 
 ["104.3f"]
 hash = "13dd89abe9fe"

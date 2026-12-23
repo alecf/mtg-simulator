@@ -11,6 +11,9 @@ status = "todo"
 ["610.3"]
 hash = "6af63721edc9"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/triggers.rs::exiled_until_it_leaves",
+]
 
 ["610.3a"]
 hash = "524e01a24e45"

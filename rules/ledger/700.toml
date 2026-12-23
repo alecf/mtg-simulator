@@ -15,6 +15,11 @@ code = [
   "crates/engine/src/card.rs",
   "crates/engine/src/decision.rs",
 ]
+tests = [
+  "crates/cards/tests/rules/spells.rs::choosing_a_mode",
+  "crates/cards/tests/rules/spells.rs::choosing_two_modes",
+  "crates/cards/tests/rules/spells.rs::one_or_both_modes",
+]
 
 ["700.2a"]
 hash = "02eb0f261db6"
@@ -22,6 +27,9 @@ status = "todo"
 code = [
   "crates/engine/src/announce.rs::can_announce",
   "crates/engine/src/announce.rs::step_announce",
+]
+tests = [
+  "crates/cards/tests/rules/spells.rs::choosing_a_mode",
 ]
 
 ["700.2b"]
@@ -41,6 +49,10 @@ status = "todo"
 code = [
   "crates/engine/src/announce.rs::step_announce",
   "crates/engine/src/card.rs",
+]
+tests = [
+  "crates/cards/tests/rules/spells.rs::choosing_two_modes",
+  "crates/cards/tests/rules/spells.rs::repeating_a_mode",
 ]
 
 ["700.2e"]
@@ -89,6 +101,9 @@ status = "todo"
 ["700.4"]
 hash = "7aac2b7f77c5"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/triggers.rs::leaving_is_not_dying",
+]
 
 ["700.5"]
 hash = "d3f5ef790b79"

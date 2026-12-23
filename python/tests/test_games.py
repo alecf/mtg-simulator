@@ -1,10 +1,11 @@
 import threading
 import time
+from typing import get_args
 
 import pytest
 
 import mtg_sim
-from mtg_sim import Game, play, random_agent, simulate, types
+from mtg_sim import Game, _native, play, random_agent, simulate, types
 
 GREEN = {"Forest": 17, "Runeclaw Bear": 12, "Centaur Courser": 11}
 RED = "17 Mountain\n12 Goblin Piker  # not a bear\n\n11 Hill Giant\n"
@@ -19,6 +20,30 @@ def test_python_agents_play_a_whole_game() -> None:
         assert game.outcome == outcome
         again = play(Game([GREEN, RED], seed=seed), [random_agent(1), random_agent(2)])
         assert again == outcome
+
+
+def test_types_match_the_engine() -> None:
+    assert set(get_args(types.Reason)) == set(_native.variants("Reason"))
+    assert len(get_args(types.Choice)) == len(_native.variants("Choice"))
+    assert len(get_args(types.Kind)) == len(_native.variants("Kind"))
+
+
+def test_python_understands_every_card() -> None:
+    """Games with all cards never show Python something it can't read."""
+    lands = {"Mountain": 9, "Island": 9, "City of Brass": 12, "Plains": 9, "Swamp": 9}
+    deck = dict.fromkeys(mtg_sim.card_names(), 1) | lands
+    seen: set[str] = set()
+    choose = random_agent(1)
+
+    def agent(view: mtg_sim.Observation) -> types.Answer:
+        assert view.decision is not None
+        if isinstance(view.decision.kind, types.ChooseOne):
+            seen.update(type(o).__name__ for o in view.decision.kind.options)
+        return choose(view)
+
+    for seed in range(10):
+        play(Game([deck, deck], seed=seed, auto_forced=False), [agent, agent])
+    assert len(seen) > 12
 
 
 def test_observation_hides_the_opponents_cards() -> None:
@@ -87,7 +112,7 @@ def test_simulate_releases_the_gil() -> None:
     done = threading.Event()
 
     def work() -> None:
-        simulate([GREEN, RED], games=400, threads=2, check=200)
+        simulate([GREEN, RED], games=100, threads=2, check=100)
         done.set()
 
     worker = threading.Thread(target=work)

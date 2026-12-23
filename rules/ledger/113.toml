@@ -11,6 +11,9 @@ status = "todo"
 ["113.1b"]
 hash = "38e268327fd1"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/abilities.rs::activating_an_ability",
+]
 
 ["113.1c"]
 hash = "9b99a0e07bd0"
@@ -60,10 +63,16 @@ code = [
 ["113.3b"]
 hash = "4f8f4b21cc57"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/abilities.rs::activating_an_ability",
+]
 
 ["113.3c"]
 hash = "c5b2b4b31f54"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/abilities.rs::copying_an_ability",
+]
 
 ["113.3d"]
 hash = "bed50251baa7"
@@ -134,8 +143,11 @@ examples = [
 ["113.6m"]
 hash = "40a07e2a6aa1"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/abilities.rs::an_ability_in_the_graveyard",
+]
 examples = [
-  { hash = "e6e47b324d26", tests = [] },
+  { hash = "e6e47b324d26", tests = ["crates/cards/tests/rules/abilities.rs::an_ability_in_the_graveyard"] },
 ]
 
 ["113.6n"]
@@ -155,12 +167,20 @@ code = [
   "crates/engine/src/observe.rs",
   "crates/engine/src/state.rs::new",
 ]
+tests = [
+  "crates/cards/tests/rules/abilities.rs::activating_an_ability",
+]
 
 ["113.7a"]
 hash = "dcc5cee86ae5"
 status = "todo"
 code = [
   "crates/engine/src/announce.rs::step_mana_ability",
+]
+tests = [
+  "crates/cards/tests/rules/abilities.rs::an_ability_whose_source_is_gone",
+  "crates/cards/tests/rules/abilities.rs::the_card_is_no_longer_there",
+  "crates/cards/tests/rules/spells.rs::last_known_information",
 ]
 
 ["113.8"]
@@ -175,6 +195,9 @@ hash = "ed30d7b6d748"
 status = "todo"
 code = [
   "crates/engine/src/card.rs::holds",
+]
+tests = [
+  "crates/cards/tests/rules/abilities.rs::countering_an_ability",
 ]
 
 ["113.10"]

@@ -66,6 +66,8 @@ code = [
   "crates/engine/src/state.rs::retain",
 ]
 tests = [
+  "crates/cards/tests/rules/abilities.rs::summoning_sickness",
+  "crates/cards/tests/rules/abilities.rs::tapping_another_creature",
   "crates/cards/tests/rules/casting.rs::a_new_land_can_be_tapped_at_once",
   "crates/cards/tests/rules/casting.rs::dryad_arbor",
   "crates/cards/tests/rules/combat.rs::a_creature_cast_this_turn_cannot_attack",

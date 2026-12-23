@@ -28,6 +28,9 @@ tests = [
 ["401.4"]
 hash = "442f419f0d8c"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/spells.rs::putting_cards_back",
+]
 
 ["401.5"]
 hash = "b5eb36f522ae"

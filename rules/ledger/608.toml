@@ -6,6 +6,9 @@ status = "todo"
 code = [
   "crates/engine/src/resolve.rs::begin_resolving",
 ]
+tests = [
+  "crates/cards/tests/rules/spells.rs::responding",
+]
 
 ["608.2"]
 hash = "c3ad495df46d"
@@ -27,6 +30,13 @@ code = [
   "crates/engine/src/resolve.rs::begin_resolving",
   "crates/engine/src/resolve.rs::leave_stack",
 ]
+tests = [
+  "crates/cards/tests/rules/spells.rs::a_returned_creature_is_not_the_target",
+  "crates/cards/tests/rules/spells.rs::divided_damage",
+  "crates/cards/tests/rules/spells.rs::nothing_else_happens_without_a_legal_target",
+  "crates/cards/tests/rules/spells.rs::one_of_two_targets_is_gone",
+  "crates/cards/tests/rules/spells.rs::the_only_target_is_gone",
+]
 examples = [
   { hash = "81124384adb4", tests = [] },
   { hash = "390e820de8ea", tests = [] },
@@ -39,6 +49,11 @@ code = [
   "crates/engine/src/announce.rs::step_announce",
   "crates/engine/src/resolve.rs::carry_out",
 ]
+tests = [
+  "crates/cards/tests/rules/spells.rs::choosing_two_modes",
+  "crates/cards/tests/rules/spells.rs::last_known_information",
+  "crates/cards/tests/rules/spells.rs::putting_cards_back",
+]
 
 ["608.2d"]
 hash = "02e3a9a4dcb6"
@@ -47,6 +62,10 @@ code = [
   "crates/engine/src/card.rs::battlefield",
   "crates/engine/src/decision.rs",
   "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/spells.rs::divided_damage",
+  "crates/cards/tests/rules/spells.rs::putting_cards_back",
 ]
 examples = [
   { hash = "95b88256aa83", tests = [] },
@@ -59,10 +78,16 @@ code = [
   "crates/engine/src/resolve.rs",
   "crates/engine/src/resolve.rs::carry_out",
 ]
+tests = [
+  "crates/cards/tests/rules/spells.rs::each_player_sacrifices",
+]
 
 ["608.2f"]
 hash = "029880ed317e"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/spells.rs::destroying_all_creatures",
+]
 examples = [
   { hash = "9500e3b40dde", tests = [] },
   { hash = "b1e8c49185a3", tests = [] },
@@ -72,7 +97,13 @@ examples = [
 hash = "143a6aea05b7"
 status = "todo"
 code = [
+  "crates/engine/src/announce.rs::could_cast_free",
+  "crates/engine/src/card.rs::battlefield",
   "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/costs.rs::mana_abilities_during_resolution",
+  "crates/cards/tests/rules/spells.rs::counter_unless_they_pay",
 ]
 
 ["608.2h"]
@@ -81,6 +112,12 @@ status = "todo"
 code = [
   "crates/engine/src/card.rs::you",
   "crates/engine/src/eval.rs::value",
+]
+tests = [
+  "crates/cards/tests/rules/abilities.rs::an_ability_whose_source_is_gone",
+  "crates/cards/tests/rules/costs.rs::sacrificing_a_creature_to_cast",
+  "crates/cards/tests/rules/spells.rs::last_known_information",
+  "crates/cards/tests/rules/triggers.rs::gaining_life",
 ]
 
 ["608.2i"]
@@ -100,6 +137,9 @@ examples = [
 ["608.2k"]
 hash = "75457893901b"
 status = "todo"
+code = [
+  "crates/engine/src/state.rs::new",
+]
 examples = [
   { hash = "2aeb803fe8a4", tests = [] },
 ]
@@ -117,6 +157,9 @@ status = "todo"
 code = [
   "crates/engine/src/event.rs",
   "crates/engine/src/resolve.rs::leave_stack",
+]
+tests = [
+  "crates/cards/tests/rules/spells.rs::any_target",
 ]
 
 ["608.2p"]

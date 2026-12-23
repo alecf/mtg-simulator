@@ -10,7 +10,11 @@ use std::{collections::BTreeMap, sync::Arc, sync::LazyLock};
 #[derive(Clone, Default, Debug)]
 pub struct CardDb(BTreeMap<Arc<str>, Arc<CardDef>>);
 
-const FILES: &[(&str, &str)] = &[("vanilla.ron", include_str!("../data/vanilla.ron"))];
+const FILES: &[(&str, &str)] = &[
+    ("vanilla.ron", include_str!("../data/vanilla.ron")),
+    ("spells.ron", include_str!("../data/spells.ron")),
+    ("permanents.ron", include_str!("../data/permanents.ron")),
+];
 
 static FIXTURES: LazyLock<CardDb> = LazyLock::new(|| {
     let mut db = CardDb::default();

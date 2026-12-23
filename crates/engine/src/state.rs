@@ -87,9 +87,11 @@ pub struct StackAbility {
     pub body: Arc<Body>,
     /// The intervening "if", checked again on resolution. [CR 603.4]
     pub only_if: Option<Condition>,
+    /// Triggered, as opposed to activated.
+    pub triggered: bool,
     /// Which ability of the source it is, for state triggers and use limits.
     pub index: Option<usize>,
-    chars: Arc<Chars>,
+    pub(crate) chars: Arc<Chars>,
 }
 
 impl StackAbility {
@@ -99,7 +101,8 @@ impl StackAbility {
         only_if: Option<Condition>,
         index: Option<usize>,
     ) -> Self {
-        StackAbility { source, body, only_if, index, chars: Arc::new(Chars::none()) }
+        let chars = Arc::new(Chars::none());
+        StackAbility { source, body, only_if, triggered: true, index, chars }
     }
 }
 
@@ -111,8 +114,20 @@ pub struct Announced {
     /// What it will do: one part, or one for each chosen mode.
     pub parts: Vec<Part>,
     pub x: Option<i32>,
+    /// Optional costs paid, and how often. [CR 118.8b]
+    pub paid: std::collections::BTreeMap<Slot, u32>,
+    /// Mana spent on it.
+    pub spent: Vec<Mana>,
     /// Information the ability was created with.
     pub cause: Option<Cause>,
+    pub slots: Slots,
+}
+
+/// What was used to pay a cost.
+#[derive(Clone, PartialEq, Eq, Hash, Debug, Default, Serialize, Deserialize)]
+pub struct Receipt {
+    pub spent: Vec<Mana>,
+    /// Objects used, by the name the cost gives them. [CR 608.2k]
     pub slots: Slots,
 }
 
@@ -132,6 +147,7 @@ pub type Slots = std::collections::BTreeMap<Slot, Vec<Entity>>;
 pub struct Cause {
     pub object: Option<ObjId>,
     pub player: Option<PlayerId>,
+    pub other: Option<Entity>,
     pub amount: i32,
 }
 
@@ -141,6 +157,8 @@ pub struct Pending {
     pub controller: PlayerId,
     pub ability: StackAbility,
     pub cause: Cause,
+    /// Other simultaneous events its controller may pick instead. [CR 603.7b]
+    pub or: Vec<Cause>,
     pub slots: Slots,
     pub x: Option<i32>,
 }
@@ -153,6 +171,8 @@ pub struct Delayed {
     pub ability: Arc<Triggered>,
     pub slots: Slots,
     pub x: Option<i32>,
+    /// Lasts until cleanup, however often it triggers. [CR 603.7b]
+    pub this_turn: bool,
 }
 
 /// [CR 109.1]
@@ -175,8 +195,11 @@ pub struct Object {
     pub known_by: PlayerSet,
     /// Uses this turn of abilities that count them, by position. [CR 602.5b]
     pub used: Vec<(usize, u32)>,
-    /// Set while on the stack.
+    /// Set while on the stack, and kept by the permanent a spell becomes.
+    /// [CR 400.7d, 607.2p]
     pub announced: Option<Arc<Announced>>,
+    /// What its abilities have put aside for abilities linked to them. [CR 607.1]
+    pub linked: Slots,
     /// Set once it has left its zone; from then on this is last-known information.
     pub departed: Option<Departed>,
 }
@@ -196,6 +219,7 @@ impl Object {
             known_by: PlayerSet::NONE,
             used: vec![],
             announced: None,
+            linked: Slots::new(),
             departed: None,
         }
     }
@@ -241,10 +265,14 @@ pub struct Mana {
     pub kind: ManaType,
     /// [CR 106.3]
     pub source: ObjId,
+    /// Its source was snow. [CR 107.4h]
+    pub snow: bool,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
 pub enum LossReason {
+    /// An effect says so. [CR 104.3e]
+    Effect,
     /// [CR 104.3b]
     Life,
     /// [CR 104.3c]
@@ -427,7 +455,8 @@ pub struct Game {
     /// The batch most recently committed, for the frame that proposed it.
     pub(crate) committed: Vec<Event>,
     /// Whether the payment a frame just made on behalf of its parent succeeded.
-    pub(crate) paid: bool,
+    /// How the last payment was made; `None` if it wasn't.
+    pub(crate) paid: Option<Receipt>,
     /// Abilities that have triggered but are not on the stack yet. [CR 603.3]
     pub(crate) triggered: Vec<Pending>,
     pub(crate) delayed: Vec<Delayed>,
@@ -635,7 +664,7 @@ impl Game {
                 }
                 ObjKind::Ability(_) => extra += 1,
             }
-            if (o.zone == Zone::Stack) != o.announced.is_some() {
+            if o.zone == Zone::Stack && o.announced.is_none() {
                 return Err(format!("{:?} in {:?} has the wrong kind of data", o.id, o.zone));
             }
             let n = self.zone(o.zone, o.owner).iter().filter(|x| **x == o.id).count();

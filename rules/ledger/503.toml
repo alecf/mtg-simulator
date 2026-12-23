@@ -7,6 +7,9 @@ status = "todo"
 ["503.1a"]
 hash = "5f3979b64fba"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/triggers.rs::at_the_beginning_of_upkeep",
+]
 
 ["503.2"]
 hash = "0eaf2c404c6a"

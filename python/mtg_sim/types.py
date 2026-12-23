@@ -85,7 +85,45 @@ class ChooseMode:
 
 @dataclass(frozen=True, slots=True)
 class DoneChoosing:
-    """No more modes."""
+    """No more modes or optional costs."""
+
+
+@dataclass(frozen=True, slots=True)
+class PayNormalCost:
+    """Pay the mana cost, not an alternative cost."""
+
+
+@dataclass(frozen=True, slots=True)
+class PayAlternativeCost:
+    """Pay the alternative cost given by the card's ability at this position."""
+
+    ability: int
+
+
+@dataclass(frozen=True, slots=True)
+class PayOptionalCost:
+    """Also pay the optional cost given by the card's ability at this position."""
+
+    ability: int
+
+
+@dataclass(frozen=True, slots=True)
+class PaySymbolWithMana:
+    """Pay for a hybrid or Phyrexian symbol with one mana of this type."""
+
+    mana: str
+
+
+@dataclass(frozen=True, slots=True)
+class PaySymbolWithGeneric:
+    """Pay for a symbol like {2/R} with this much mana of any type."""
+
+    amount: int
+
+
+@dataclass(frozen=True, slots=True)
+class PaySymbolWithLife:
+    """Pay for a Phyrexian symbol with 2 life."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -111,6 +149,12 @@ Choice = (
     | ChoosePlayer
     | ChooseMode
     | DoneChoosing
+    | PayNormalCost
+    | PayAlternativeCost
+    | PayOptionalCost
+    | PaySymbolWithMana
+    | PaySymbolWithGeneric
+    | PaySymbolWithLife
     | PutTrigger
     | AddMana
 )
@@ -136,6 +180,18 @@ def _choice(j: Json) -> Choice:
             return ChooseMode(i)
         case "Done":
             return DoneChoosing()
+        case "NormalCost":
+            return PayNormalCost()
+        case {"AlternativeCost": i}:
+            return PayAlternativeCost(i)
+        case {"OptionalCost": i}:
+            return PayOptionalCost(i)
+        case {"PayMana": m}:
+            return PaySymbolWithMana(m)
+        case {"PayGeneric": n}:
+            return PaySymbolWithGeneric(n)
+        case "PayLife":
+            return PaySymbolWithLife()
         case {"Trigger": {"source": s, "waiting": i}}:
             return PutTrigger(s, i)
         case {"Mana": m}:
@@ -228,9 +284,13 @@ Reason = Literal[
     "CombatDamage",
     "HandSize",
     "Mode",
+    "WhichCost",
+    "OptionalCosts",
     "X",
+    "HowToPay",
     "Targets",
     "DivideAmongTargets",
+    "WhichEvent",
     "TriggerOrder",
     "PayCost",
     "ManaColor",
@@ -357,7 +417,8 @@ def answer_from_json(j: Json) -> Answer:
 
 @dataclass(frozen=True, slots=True)
 class Announced:
-    """What everyone was told about a spell or ability on the stack."""
+    """What everyone was told about a spell or ability on the stack, or about the
+    spell that a permanent was."""
 
     #: The source, for an ability. Its name is empty.
     source: int | None
@@ -368,6 +429,8 @@ class Announced:
     targets: tuple[tuple[Entity, ...], ...]
     #: Shares of a divided amount, parallel to `targets`.
     divided: tuple[tuple[int, ...], ...]
+    #: How often each optional cost, such as "kicker", is paid.
+    paid: dict[str, int]
 
 
 @dataclass(frozen=True, slots=True)
@@ -443,6 +506,7 @@ def _announced(j: Json) -> Announced:
         x=j["x"],
         targets=tuple(tuple(map(_entity, group)) for group in j["targets"]),
         divided=tuple(map(tuple, j["divided"])),
+        paid=j["paid"],
     )
 
 

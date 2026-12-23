@@ -52,6 +52,12 @@ fn zones(filters: &[Filter], out: &mut Vec<Zone>) {
     }
 }
 
+/// Everything chosen as a target of something on the stack. [CR 115.9a]
+fn targets_of(o: &Object) -> impl Iterator<Item = Entity> {
+    let parts = o.announced.iter().flat_map(|a| &a.parts);
+    parts.flat_map(|p| p.targets.iter().flatten().copied())
+}
+
 impl Game {
     pub(crate) fn refs(&self, r: &Ref, s: &Scope) -> Vec<Entity> {
         let players = |v: Vec<Entity>, f: &dyn Fn(&Object) -> Option<PlayerId>| {
@@ -84,6 +90,8 @@ impl Game {
                 // Only in the first zone it went to. [CR 400.7e, 603.6c]
                 s.cause.object.and_then(now).map(Entity::Object).into_iter().collect()
             }
+            Ref::TriggeringOther => s.cause.other.into_iter().collect(),
+            Ref::Linked(name) => self.obj(s.source).linked.get(name).cloned().unwrap_or_default(),
             Ref::TriggeringPlayer => s.cause.player.map(Entity::Player).into_iter().collect(),
             Ref::Slot(name) => s.slots.get(name).cloned().unwrap_or_default(),
         }
@@ -115,11 +123,18 @@ impl Game {
             Value::ManaValue(r) => objects(r, &|o| self.mana_value(o)),
             Value::Life(r) => players(r, &|p| p.life),
             Value::HandSize(r) => players(r, &|p| p.hand.len() as i32),
+            Value::TimesPaid(name) => self.paid_costs(s, |a| a.paid.get(name).copied()),
+            Value::ManaSpent(kind) => self
+                .paid_costs(s, |a| Some(a.spent.iter().filter(|m| m.kind == *kind).count() as u32)),
             Value::TriggeringAmount => s.cause.amount,
             Value::Divided => it.map_or(0, |it| s.share(it)),
             Value::Sum(v) => v.iter().map(|v| self.value(v, s, it)).sum(),
             Value::Times(n, v) => n * self.value(v, s, it),
         }
+    }
+    /// Something about how the source was cast. [CR 607.2p, 400.7d]
+    fn paid_costs(&self, s: &Scope, f: impl Fn(&Announced) -> Option<u32>) -> i32 {
+        self.obj(s.source).announced.as_deref().and_then(f).unwrap_or(0) as i32
     }
     /// A number of things, which can't be negative. [CR 107.1b]
     pub(crate) fn count(&self, v: &Value, s: &Scope) -> usize {
@@ -128,7 +143,9 @@ impl Game {
 
     /// X counts only on the stack. [CR 202.3e, 107.3g]
     pub(crate) fn mana_value(&self, id: ObjId) -> i32 {
-        let x = self.obj(id).announced.as_ref().and_then(|a| a.x).unwrap_or(0);
+        let on_stack = |o: &&Object| o.zone == Zone::Stack;
+        let announced = Some(self.obj(id)).filter(on_stack).and_then(|o| o.announced.as_ref());
+        let x = announced.and_then(|a| a.x).unwrap_or(0);
         self.chars(id).mana_value(x as u32) as i32
     }
 
@@ -142,6 +159,7 @@ impl Game {
                 let v = self.refs(r, s);
                 !v.is_empty() && v.iter().all(|e| self.has_qualities(*e, f, s))
             }
+            Condition::Paid(name) => self.paid_costs(s, |a| a.paid.get(name).copied()) > 0,
             Condition::TurnOf(r) => self.ref_players(r, s).contains(&self.turn.active),
             Condition::Not(c) => !self.holds(c, s),
         }
@@ -241,6 +259,8 @@ impl Game {
             Filter::Color(x) => c.colors.contains(*x),
             Filter::Colorless => c.colors.is_empty(),
             Filter::Spell => o.zone == Zone::Stack && !is_ability,
+            Filter::TriggeredAbility => matches!(&o.kind, ObjKind::Ability(a) if a.triggered),
+            Filter::ActivatedAbility => matches!(&o.kind, ObjKind::Ability(a) if !a.triggered),
             Filter::ControlledBy(r) => {
                 o.controller.is_some_and(|p| self.ref_players(r, s).contains(&p))
             }
@@ -251,6 +271,14 @@ impl Game {
             Filter::Blocking => self.turn.attackers.iter().any(|a| a.blockers.contains(&id)),
             Filter::Power(cmp, v) => c.power.is_some_and(|p| cmp.holds(p, self.value(v, s, None))),
             Filter::ManaValue(cmp, v) => cmp.holds(self.mana_value(id), self.value(v, s, None)),
+            Filter::TargetCount(cmp, n) => {
+                o.zone == Zone::Stack && cmp.holds(targets_of(o).count() as i32, *n)
+            }
+            Filter::Targets(f) => {
+                let there = |e: &Entity| e.object().is_none_or(|o| self.present(o).is_some());
+                o.zone == Zone::Stack
+                    && targets_of(o).any(|t| there(&t) && self.has_qualities(t, f, s))
+            }
             Filter::This => id == s.source,
             Filter::Other => id != s.source,
         }

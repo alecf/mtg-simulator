@@ -250,7 +250,7 @@ def fetch() -> None:
 
 def main(argv: list[str]) -> int:
     cmd, args = (argv[0] if argv else "help"), argv[1:]
-    if cmd not in ("fetch", "sync", "check", "report", "show", "list", "set"):
+    if cmd not in ("fetch", "sync", "check", "report", "show", "list", "set") or "--help" in args:
         print(__doc__)
         return 2
     fetch()

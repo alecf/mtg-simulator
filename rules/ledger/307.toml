@@ -22,6 +22,9 @@ status = "todo"
 ["307.5"]
 hash = "333fc11f1971"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/abilities.rs::only_as_a_sorcery",
+]
 
 ["307.5a"]
 hash = "08017651aad1"

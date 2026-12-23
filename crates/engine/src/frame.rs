@@ -4,7 +4,7 @@
 use crate::{
     announce::{Announce, ManaAbility, Pay, What},
     decision::{Answer, Choice, Kind, Reason},
-    event::{Event, EventsFrame, MoveCause, simple_move},
+    event::{Event, EventsFrame, Move, MoveCause, simple_move},
     resolve::Run,
     state::*,
     types::{CardType, Entity, ObjId, PlayerId},
@@ -237,13 +237,9 @@ impl Game {
                 if let Some(cards) = self.take_objects() {
                     f.stage = MulliganStage::Bottom(i + 1);
                     self.frames.push(Frame::Mulligan(f));
-                    let bottom = |obj| Event::Move {
-                        obj,
-                        to: Zone::Library,
-                        bottom: true,
-                        controller: None,
-                        cause: MoveCause::Mulligan,
-                        became: None,
+                    let bottom = |obj| {
+                        let m = Move::new(obj, Zone::Library, MoveCause::Mulligan);
+                        Event::Move(Move { bottom: true, ..m })
                     };
                     self.propose(cards.into_iter().map(bottom).collect());
                 } else {
@@ -410,7 +406,7 @@ impl Game {
         // The state to go back to if the action turns out to be illegal.
         self.frames.push(Frame::Priority(f));
         let what = match options[i] {
-            Choice::Cast(card) => Some(What::Cast(card)),
+            Choice::Cast(card) => Some(What::Cast { card, free: false }),
             Choice::Activate { obj, ability } if !self.is_mana_ability(obj, ability) => {
                 Some(What::Activate { source: obj, ability: ability as usize })
             }
@@ -422,14 +418,10 @@ impl Game {
             Frame::Priority(Priority { holder: player, passes: 0, ask: false });
         match options[i] {
             // [CR 116.2a, 305.1]
-            Choice::PlayLand(obj) => self.propose(vec![Event::Move {
-                obj,
-                to: Zone::Battlefield,
-                bottom: false,
-                controller: Some(player),
-                cause: MoveCause::PlayLand,
-                became: None,
-            }]),
+            Choice::PlayLand(obj) => {
+                let m = Move::new(obj, Zone::Battlefield, MoveCause::PlayLand);
+                self.propose(vec![Event::Move(m.controlled(player))]);
+            }
             Choice::Activate { obj, ability } if announce.is_none() => {
                 self.frames.push(Frame::ManaAbility(ManaAbility::new(player, obj, ability)));
             }
@@ -440,7 +432,7 @@ impl Game {
         }
     }
 
-    fn snapshot(&mut self) -> Arc<Game> {
+    pub(crate) fn snapshot(&mut self) -> Arc<Game> {
         let log = std::mem::take(&mut self.log); // Not part of the state.
         let before = Arc::new(self.clone());
         self.log = log;
@@ -449,6 +441,26 @@ impl Game {
 
     /// Put abilities that have triggered on the stack, one at a time. [CR 603.3b]
     fn step_triggers(&mut self) {
+        // [CR 603.7b]
+        if let Some(i) = self.triggered.iter().position(|t| !t.or.is_empty()) {
+            let t = &self.triggered[i];
+            let causes: Vec<_> = [&t.cause].into_iter().chain(&t.or).cloned().collect();
+            let about = |c: &Cause| c.object.map(Entity::Object).or(c.player.map(Entity::Player));
+            let mut from: Vec<_> = causes.iter().filter_map(about).collect();
+            from.sort();
+            from.dedup();
+            let controller = t.controller;
+            self.frames.push(Frame::Triggers);
+            if let Some(chosen) = self.take_entities() {
+                let t = &mut self.triggered[i];
+                t.cause = causes.into_iter().find(|c| about(c) == Some(chosen[0])).unwrap();
+                t.or.clear();
+            } else {
+                let kind = Kind::Select { from, min: 1, max: 1, ordered: false };
+                self.ask(controller, Reason::WhichEvent, kind);
+            }
+            return;
+        }
         // The active player's go first, so they end up lowest.
         let Some(player) = self.apnap().find(|p| self.triggered.iter().any(|t| t.controller == *p))
         else {

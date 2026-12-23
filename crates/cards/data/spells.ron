@@ -1,0 +1,287 @@
+// Instants and sorceries.
+[
+    // ---- Targets and simple effects ----
+    (name: "Lightning Bolt", mana_cost: "{R}", types: [Instant], abilities: [
+        Spell(targets: [(what: [AnyTarget])], effects: [Damage(to: Target(0), amount: N(3))]),
+    ]),
+    (name: "Shock", mana_cost: "{R}", types: [Instant], abilities: [
+        Spell(targets: [(what: [AnyTarget])], effects: [Damage(to: Target(0), amount: N(2))]),
+    ]),
+    (name: "Lava Spike", mana_cost: "{R}", types: [Sorcery], subtypes: ["Arcane"], abilities: [
+        // "Target player or planeswalker"
+        Spell(
+            targets: [(what: [OneOf([Player, Type(Planeswalker)])])],
+            effects: [Damage(to: Target(0), amount: N(3))],
+        ),
+    ]),
+    (name: "Divination", mana_cost: "{2}{U}", types: [Sorcery], abilities: [
+        Spell(effects: [Draw(who: You, count: N(2))]),
+    ]),
+    (name: "Angel's Mercy", mana_cost: "{2}{W}{W}", types: [Instant], abilities: [
+        Spell(effects: [GainLife(who: You, amount: N(7))]),
+    ]),
+    (name: "Night's Whisper", mana_cost: "{1}{B}", types: [Sorcery], abilities: [
+        Spell(effects: [Draw(who: You, count: N(2)), LoseLife(who: You, amount: N(2))]),
+    ]),
+    (name: "Murder", mana_cost: "{1}{B}{B}", types: [Instant], abilities: [
+        Spell(targets: [(what: [Type(Creature)])], effects: [Destroy(Target(0))]),
+    ]),
+    (name: "Day of Judgment", mana_cost: "{2}{W}{W}", types: [Sorcery], abilities: [
+        Spell(effects: [Destroy(All([Type(Creature)]))]),
+    ]),
+    (name: "Disenchant", mana_cost: "{1}{W}", types: [Instant], abilities: [
+        Spell(
+            targets: [(what: [OneOf([Type(Artifact), Type(Enchantment)])])],
+            effects: [Destroy(Target(0))],
+        ),
+    ]),
+    (name: "Unsummon", mana_cost: "{U}", types: [Instant], abilities: [
+        Spell(targets: [(what: [Type(Creature)])], effects: [Move(what: Target(0), to: Hand)]),
+    ]),
+    (name: "Raise Dead", mana_cost: "{B}", types: [Sorcery], abilities: [
+        Spell(
+            targets: [(what: [Type(Creature), In(Graveyard), OwnedBy(You)])],
+            effects: [Move(what: Target(0), to: Hand)],
+        ),
+    ]),
+    (name: "Counterspell", mana_cost: "{U}{U}", types: [Instant], abilities: [
+        Spell(targets: [(what: [In(Stack), Spell])], effects: [Counter(Target(0))]),
+    ]),
+    (name: "Stifle", mana_cost: "{U}", types: [Instant], abilities: [
+        // Mana abilities can't be targeted; they are never on the stack.
+        Spell(targets: [(what: [In(Stack), Not(Spell)])], effects: [Counter(Target(0))]),
+    ]),
+    (name: "Mana Leak", mana_cost: "{1}{U}", types: [Instant], abilities: [
+        Spell(
+            targets: [(what: [In(Stack), Spell])],
+            effects: [
+                MayPay(who: Controller(Target(0)), cost: [Mana("{3}")], or_else: [Counter(Target(0))]),
+            ],
+        ),
+    ]),
+    (name: "Swords to Plowshares", mana_cost: "{W}", types: [Instant], abilities: [
+        // The power is last-known information once the creature is gone.
+        Spell(
+            targets: [(what: [Type(Creature)])],
+            effects: [
+                Move(what: Target(0), to: Exile),
+                GainLife(who: Controller(Target(0)), amount: Power(Target(0))),
+            ],
+        ),
+    ]),
+    (name: "Vindicate", mana_cost: "{1}{W}{B}", types: [Sorcery], abilities: [
+        Spell(targets: [(what: [])], effects: [Destroy(Target(0))]),
+    ]),
+    (name: "Agonizing Syphon", mana_cost: "{3}{B}", types: [Sorcery], abilities: [
+        Spell(
+            targets: [(what: [AnyTarget])],
+            effects: [Damage(to: Target(0), amount: N(3)), GainLife(who: You, amount: N(3))],
+        ),
+    ]),
+    (name: "Bone to Ash", mana_cost: "{2}{U}{U}", types: [Instant], abilities: [
+        Spell(
+            targets: [(what: [In(Stack), Spell, Type(Creature)])],
+            effects: [Counter(Target(0)), Draw(who: You)],
+        ),
+    ]),
+    (name: "Fissure Vent", mana_cost: "{3}{R}{R}", types: [Sorcery], abilities: [
+        Spell(modes: (min: 1, max: 2, options: [
+            (targets: [(what: [Type(Artifact)])], effects: [Destroy(Target(0))]),
+            (targets: [(what: [Type(Land), Not(Supertype(Basic))])], effects: [Destroy(Target(0))]),
+        ])),
+    ]),
+
+    // ---- Several players or objects ----
+    (name: "Mind Rot", mana_cost: "{2}{B}", types: [Sorcery], abilities: [
+        Spell(targets: [(what: [Player])], effects: [Discard(who: Target(0), count: N(2))]),
+    ]),
+    (name: "Cruel Edict", mana_cost: "{1}{B}", types: [Sorcery], abilities: [
+        Spell(
+            targets: [(what: [Opponent])],
+            effects: [Sacrifice(who: Target(0), what: [Type(Creature)])],
+        ),
+    ]),
+    (name: "Innocent Blood", mana_cost: "{B}", types: [Sorcery], abilities: [
+        Spell(effects: [Sacrifice(who: Players, what: [Type(Creature)])]),
+    ]),
+    (name: "Vision Skeins", mana_cost: "{1}{U}", types: [Instant], abilities: [
+        Spell(effects: [Draw(who: Players, count: N(2))]),
+    ]),
+    (name: "Arc Trail", mana_cost: "{1}{R}", types: [Sorcery], abilities: [
+        Spell(
+            targets: [(what: [AnyTarget]), (what: [AnyTarget, Not(Among(Target(0)))])],
+            effects: [
+                Damage(to: Target(0), amount: N(2)),
+                Damage(to: Target(1), amount: N(1)),
+            ],
+        ),
+    ]),
+    (name: "Arc Lightning", mana_cost: "{2}{R}", types: [Sorcery], abilities: [
+        Spell(
+            targets: [(what: [AnyTarget], min: N(1), max: N(3), divide: N(3))],
+            effects: [Damage(to: Target(0), amount: Divided)],
+        ),
+    ]),
+    (name: "Electrolyze", mana_cost: "{1}{U}{R}", types: [Instant], abilities: [
+        Spell(
+            targets: [(what: [AnyTarget], min: N(1), max: N(2), divide: N(2))],
+            effects: [Damage(to: Target(0), amount: Divided), Draw(who: You)],
+        ),
+    ]),
+    (name: "Hex", mana_cost: "{4}{B}{B}", types: [Sorcery], abilities: [
+        Spell(targets: [(what: [Type(Creature)], min: N(6), max: N(6))], effects: [Destroy(Target(0))]),
+    ]),
+    (name: "Brainstorm", mana_cost: "{U}", types: [Instant], abilities: [
+        // Chosen first to last, and put on top one after another.
+        Spell(effects: [
+            Draw(who: You, count: N(3)),
+            Choose(from: [In(Hand), OwnedBy(You)], min: N(2), max: N(2), ordered: true, slot: "put back"),
+            Move(what: Slot("put back"), to: Library),
+        ]),
+    ]),
+
+    // ---- X ----
+    (name: "Blaze", mana_cost: "{X}{R}", types: [Sorcery], abilities: [
+        Spell(targets: [(what: [AnyTarget])], effects: [Damage(to: Target(0), amount: X)]),
+    ]),
+    (name: "Rolling Thunder", mana_cost: "{X}{R}{R}", types: [Sorcery], abilities: [
+        Spell(
+            targets: [(what: [AnyTarget], min: N(0), max: X, divide: X)],
+            effects: [Damage(to: Target(0), amount: Divided)],
+        ),
+    ]),
+    (name: "Clash of Wills", mana_cost: "{X}{U}", types: [Instant], abilities: [
+        Spell(
+            targets: [(what: [In(Stack), Spell])],
+            effects: [
+                MayPay(
+                    who: Controller(Target(0)),
+                    cost: [Mana("{X}")],
+                    or_else: [Counter(Target(0))],
+                ),
+            ],
+        ),
+    ]),
+
+    // ---- Modes ----
+    (name: "Izzet Charm", mana_cost: "{U}{R}", types: [Instant], abilities: [
+        Spell(modes: (options: [
+            (
+                targets: [(what: [In(Stack), Spell, Not(Type(Creature))])],
+                effects: [
+                    MayPay(
+                        who: Controller(Target(0)),
+                        cost: [Mana("{2}")],
+                        or_else: [Counter(Target(0))],
+                    ),
+                ],
+            ),
+            (
+                targets: [(what: [Type(Creature)])],
+                effects: [Damage(to: Target(0), amount: N(2))],
+            ),
+            (effects: [Draw(who: You, count: N(2)), Discard(who: You, count: N(2))]),
+        ])),
+    ]),
+    (name: "Cryptic Command", mana_cost: "{1}{U}{U}{U}", types: [Instant], abilities: [
+        Spell(modes: (min: 2, max: 2, options: [
+            (targets: [(what: [In(Stack), Spell])], effects: [Counter(Target(0))]),
+            (targets: [(what: [])], effects: [Move(what: Target(0), to: Hand)]),
+            (effects: [Tap(All([Type(Creature), ControlledBy(Opponents)]))]),
+            (effects: [Draw(who: You)]),
+        ])),
+    ]),
+    (name: "Mystic Confluence", mana_cost: "{3}{U}{U}", types: [Instant], abilities: [
+        Spell(modes: (min: 3, max: 3, repeat: true, options: [
+            (
+                targets: [(what: [In(Stack), Spell])],
+                effects: [
+                    MayPay(
+                        who: Controller(Target(0)),
+                        cost: [Mana("{3}")],
+                        or_else: [Counter(Target(0))],
+                    ),
+                ],
+            ),
+            (targets: [(what: [Type(Creature)])], effects: [Move(what: Target(0), to: Hand)]),
+            (effects: [Draw(who: You)]),
+        ])),
+    ]),
+
+    // ---- Copies and new targets ----
+    (name: "Twincast", mana_cost: "{U}{U}", types: [Instant], abilities: [
+        Spell(
+            targets: [(what: [In(Stack), Spell, OneOf([Type(Instant), Type(Sorcery)])])],
+            effects: [Copy(what: Target(0), new_targets: true)],
+        ),
+    ]),
+    (name: "Redirect", mana_cost: "{U}{U}", types: [Instant], abilities: [
+        Spell(
+            targets: [(what: [In(Stack), Spell])],
+            effects: [ChangeTargets(what: Target(0), how: New)],
+        ),
+    ]),
+    (name: "Deflection", mana_cost: "{3}{U}", types: [Instant], abilities: [
+        Spell(
+            targets: [(what: [In(Stack), Spell, TargetCount(Eq, 1)])],
+            effects: [ChangeTargets(what: Target(0), how: All)],
+        ),
+    ]),
+
+    // ---- Costs ----
+    (name: "Fling", mana_cost: "{1}{R}", types: [Instant], abilities: [
+        AdditionalCost([Sacrifice(what: [Type(Creature)], slot: "sacrificed")]),
+        Spell(
+            targets: [(what: [AnyTarget])],
+            effects: [Damage(to: Target(0), amount: Power(Slot("sacrificed")))],
+        ),
+    ]),
+    (name: "Altar's Reap", mana_cost: "{1}{B}", types: [Instant], abilities: [
+        AdditionalCost([Sacrifice(what: [Type(Creature)])]),
+        Spell(effects: [Draw(who: You, count: N(2))]),
+    ]),
+    (name: "Cathartic Reunion", mana_cost: "{1}{R}", types: [Sorcery], abilities: [
+        AdditionalCost([Discard(what: [], count: N(2))]),
+        Spell(effects: [Draw(who: You, count: N(3))]),
+    ]),
+    (name: "Fireblast", mana_cost: "{4}{R}{R}", types: [Instant], abilities: [
+        AlternativeCost(cost: [Sacrifice(what: [Subtype("Mountain")], count: N(2))]),
+        Spell(targets: [(what: [AnyTarget])], effects: [Damage(to: Target(0), amount: N(4))]),
+    ]),
+    (name: "Force of Will", mana_cost: "{3}{U}{U}", types: [Instant], abilities: [
+        AlternativeCost(cost: [
+            Life(N(1)),
+            Exile(what: [In(Hand), OwnedBy(You), Color(Blue)]),
+        ]),
+        Spell(targets: [(what: [In(Stack), Spell])], effects: [Counter(Target(0))]),
+    ]),
+    (name: "Gut Shot", mana_cost: "{R/P}", types: [Instant], abilities: [
+        Spell(targets: [(what: [AnyTarget])], effects: [Damage(to: Target(0), amount: N(1))]),
+    ]),
+    (name: "Flame Javelin", mana_cost: "{2/R}{2/R}{2/R}", types: [Instant], abilities: [
+        Spell(targets: [(what: [AnyTarget])], effects: [Damage(to: Target(0), amount: N(4))]),
+    ]),
+
+    // ---- Later and elsewhere ----
+    (name: "Cloudshift", mana_cost: "{W}", types: [Instant], abilities: [
+        Spell(
+            targets: [(what: [Type(Creature), ControlledBy(You)])],
+            effects: [
+                Move(what: Target(0), to: Exile, slot: "it"),
+                Move(what: Slot("it"), to: Battlefield),
+            ],
+        ),
+    ]),
+    (name: "Liberate", mana_cost: "{1}{W}", types: [Instant], abilities: [
+        Spell(
+            targets: [(what: [Type(Creature), ControlledBy(You)])],
+            effects: [
+                Move(what: Target(0), to: Exile, slot: "it"),
+                Delayed(ability: (
+                    when: Step(step: End, whose: Players),
+                    body: (effects: [Move(what: Slot("it"), to: Battlefield, under: Owner)]),
+                )),
+            ],
+        ),
+    ]),
+]

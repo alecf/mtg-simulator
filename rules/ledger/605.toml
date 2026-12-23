@@ -13,12 +13,20 @@ code = [
   "crates/engine/src/card.rs::moves_library_cards",
 ]
 tests = [
+  "crates/cards/tests/rules/abilities.rs::mana_abilities_resolve_at_once",
+  "crates/cards/tests/rules/abilities.rs::not_mana_abilities",
   "crates/cards/tests/rules/casting.rs::basic_lands_tap_for_mana",
 ]
 
 ["605.1b"]
 hash = "ef007d1bf1c9"
 status = "todo"
+code = [
+  "crates/engine/src/card.rs::is_mana_ability",
+]
+tests = [
+  "crates/cards/tests/rules/abilities.rs::a_triggered_mana_ability",
+]
 
 ["605.2"]
 hash = "860e819807ff"
@@ -38,6 +46,9 @@ code = [
   "crates/engine/src/announce.rs::mana_abilities",
 ]
 tests = [
+  "crates/cards/tests/rules/abilities.rs::a_mana_ability_inside_another",
+  "crates/cards/tests/rules/abilities.rs::mana_abilities_resolve_at_once",
+  "crates/cards/tests/rules/costs.rs::mana_abilities_during_resolution",
   "crates/cards/tests/rules/turns.rs::both_mana_pools_empty",
 ]
 
@@ -48,6 +59,8 @@ code = [
   "crates/engine/src/announce.rs::step_mana_ability",
 ]
 tests = [
+  "crates/cards/tests/rules/abilities.rs::countering_an_ability",
+  "crates/cards/tests/rules/abilities.rs::mana_abilities_resolve_at_once",
   "crates/cards/tests/rules/casting.rs::basic_lands_tap_for_mana",
 ]
 
@@ -55,18 +68,30 @@ tests = [
 hash = "100dd12af4df"
 status = "todo"
 code = [
-  "crates/engine/src/announce.rs::mana_abilities",
+  "crates/engine/src/announce.rs::mana_abilities_except",
+]
+tests = [
+  "crates/cards/tests/rules/abilities.rs::a_mana_ability_inside_another",
 ]
 
 ["605.4"]
 hash = "7f3317a0ad03"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/abilities.rs::a_triggered_mana_ability",
+]
 
 ["605.4a"]
 hash = "ddf6cb0fe280"
 status = "todo"
+code = [
+  "crates/engine/src/trigger.rs::notice_triggers",
+]
+tests = [
+  "crates/cards/tests/rules/abilities.rs::a_triggered_mana_ability",
+]
 examples = [
-  { hash = "c6ee0a2d016b", tests = [] },
+  { hash = "c6ee0a2d016b", tests = ["crates/cards/tests/rules/abilities.rs::a_triggered_mana_ability"] },
 ]
 
 ["605.5"]
@@ -76,6 +101,10 @@ status = "todo"
 ["605.5a"]
 hash = "671d39e126cf"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/abilities.rs::a_trigger_that_makes_no_mana",
+  "crates/cards/tests/rules/abilities.rs::not_mana_abilities",
+]
 
 ["605.5b"]
 hash = "92f706d08855"

@@ -47,6 +47,10 @@ status = "todo"
 code = [
   "crates/engine/src/announce.rs::step_pay",
 ]
+tests = [
+  "crates/cards/tests/rules/abilities.rs::paying_life",
+  "crates/cards/tests/rules/costs.rs::phyrexian_mana",
+]
 
 ["119.4a"]
 hash = "e674aaf1ef99"
@@ -78,6 +82,9 @@ status = "todo"
 ["119.9"]
 hash = "45925349a7ac"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/triggers.rs::gaining_life",
+]
 
 ["119.10"]
 hash = "834c5d570a1e"

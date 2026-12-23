@@ -1,13 +1,14 @@
 //! What one player can see. Agents get this, never the `Game`.
 
 use crate::{
+    card::Slot,
     decision::Decision,
     state::*,
     types::{CardType, Entity, ManaType, ObjId, PlayerId},
     view::Chars,
 };
 use serde::{Deserialize, Serialize};
-use std::sync::Arc;
+use std::{collections::BTreeMap, sync::Arc};
 
 #[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
 pub struct Observation {
@@ -68,6 +69,8 @@ pub struct AnnouncedView {
     pub targets: Vec<Vec<Entity>>,
     /// Shares of a divided amount, parallel to `targets`.
     pub divided: Vec<Vec<u32>>,
+    /// How often each optional cost is paid.
+    pub paid: BTreeMap<Slot, u32>,
 }
 
 impl Game {
@@ -94,6 +97,7 @@ impl Game {
                     x: a.x,
                     targets: a.parts.iter().flat_map(|p| p.targets.clone()).collect(),
                     divided: a.parts.iter().flat_map(|p| p.divided.clone()).collect(),
+                    paid: a.paid.clone(),
                 }),
             }
         };

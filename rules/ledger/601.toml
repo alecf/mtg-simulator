@@ -12,8 +12,10 @@ status = "todo"
 hash = "746d1e372602"
 status = "todo"
 tests = [
+  "crates/cards/tests/rules/abilities.rs::a_mana_ability_reversed",
   "crates/cards/tests/rules/casting.rs::an_unpaid_spell_is_taken_back",
   "crates/cards/tests/rules/casting.rs::casting_a_creature",
+  "crates/cards/tests/rules/costs.rs::backing_out",
 ]
 
 ["601.2a"]
@@ -24,17 +26,27 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/casting.rs::casting_a_creature",
+  "crates/cards/tests/rules/costs.rs::discarding_to_cast",
 ]
 
 ["601.2b"]
 hash = "2a8fe533cb20"
 status = "todo"
 code = [
+  "crates/engine/src/announce.rs",
   "crates/engine/src/announce.rs::step_announce",
   "crates/engine/src/decision.rs",
   "crates/engine/src/event.rs",
   "crates/engine/src/observe.rs",
   "crates/engine/src/state.rs::new",
+]
+tests = [
+  "crates/cards/tests/rules/costs.rs::an_alternative_cost",
+  "crates/cards/tests/rules/costs.rs::an_optional_cost",
+  "crates/cards/tests/rules/costs.rs::hybrid_mana",
+  "crates/cards/tests/rules/spells.rs::choosing_a_mode",
+  "crates/cards/tests/rules/spells.rs::choosing_x",
+  "crates/cards/tests/rules/spells.rs::one_or_both_modes",
 ]
 
 ["601.2c"]
@@ -43,11 +55,21 @@ status = "todo"
 code = [
   "crates/engine/src/announce.rs::can_announce",
   "crates/engine/src/announce.rs::step_announce",
+  "crates/engine/src/card.rs::battlefield",
   "crates/engine/src/card.rs::one",
   "crates/engine/src/decision.rs",
   "crates/engine/src/event.rs",
   "crates/engine/src/observe.rs",
   "crates/engine/src/state.rs::new",
+  "crates/engine/src/trigger.rs::causes",
+]
+tests = [
+  "crates/cards/tests/rules/spells.rs::any_target",
+  "crates/cards/tests/rules/spells.rs::choosing_a_mode",
+  "crates/cards/tests/rules/spells.rs::exactly_six_different_targets",
+  "crates/cards/tests/rules/spells.rs::no_target_no_spell",
+  "crates/cards/tests/rules/spells.rs::one_of_two_targets_is_gone",
+  "crates/cards/tests/rules/triggers.rs::a_trigger_with_a_target",
 ]
 examples = [
   { hash = "c0b6c586aecc", tests = [] },
@@ -63,18 +85,28 @@ code = [
   "crates/engine/src/decision.rs",
   "crates/engine/src/state.rs::new",
 ]
+tests = [
+  "crates/cards/tests/rules/spells.rs::a_copy_keeps_the_division",
+  "crates/cards/tests/rules/spells.rs::divided_damage",
+  "crates/cards/tests/rules/spells.rs::dividing_x",
+]
 
 ["601.2e"]
 hash = "fd84adbc1004"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/spells.rs::no_target_no_spell",
+]
 
 ["601.2f"]
 hash = "3f2ad311eb0e"
 status = "todo"
 code = [
-  "crates/engine/src/announce.rs::casting_cost",
-  "crates/engine/src/announce.rs::cost_of",
+  "crates/engine/src/announce.rs",
   "crates/engine/src/announce.rs::step_announce",
+]
+tests = [
+  "crates/cards/tests/rules/costs.rs::sacrificing_a_creature_to_cast",
 ]
 
 ["601.2g"]
@@ -94,12 +126,17 @@ hash = "34bc9bbece44"
 status = "todo"
 code = [
   "crates/engine/src/announce.rs::step_pay",
+  "crates/engine/src/card.rs::you",
   "crates/engine/src/decision.rs",
 ]
 tests = [
+  "crates/cards/tests/rules/abilities.rs::exiling_cards_from_the_graveyard",
   "crates/cards/tests/rules/casting.rs::an_unpaid_spell_is_taken_back",
   "crates/cards/tests/rules/casting.rs::casting_a_creature",
   "crates/cards/tests/rules/casting.rs::choosing_which_mana_to_spend",
+  "crates/cards/tests/rules/costs.rs::exiling_a_blue_card",
+  "crates/cards/tests/rules/costs.rs::nothing_to_sacrifice",
+  "crates/cards/tests/rules/costs.rs::sacrificing_a_creature_to_cast",
 ]
 examples = [
   { hash = "72ddd9dae2a6", tests = [] },
@@ -114,6 +151,8 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/casting.rs::casting_a_creature",
+  "crates/cards/tests/rules/triggers.rs::becoming_a_target",
+  "crates/cards/tests/rules/triggers.rs::casting_a_spell",
 ]
 
 ["601.3"]

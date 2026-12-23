@@ -1,0 +1,308 @@
+// Lands, creatures, artifacts, and enchantments with abilities.
+[
+    // ---- Mana ----
+    (name: "Wastes", supertypes: [Basic], types: [Land], abilities: [
+        Activated(cost: [Tap], body: (effects: [AddMana([Colorless])])),
+    ]),
+    (name: "Snow-Covered Forest", supertypes: [Basic, Snow], types: [Land], subtypes: ["Forest"]),
+    (name: "Wasteland", types: [Land], abilities: [
+        Activated(cost: [Tap], body: (effects: [AddMana([Colorless])])),
+        Activated(
+            cost: [Tap, Sacrifice(what: [This])],
+            body: (
+                targets: [(what: [Type(Land), Not(Supertype(Basic))])],
+                effects: [Destroy(Target(0))],
+            ),
+        ),
+    ]),
+    (name: "City of Brass", types: [Land], abilities: [
+        Triggered(when: Tapped(what: [This]), body: (effects: [Damage(to: You, amount: N(1))])),
+        Activated(cost: [Tap], body: (effects: [
+            AddManaOf(choices: [White, Blue, Black, Red, Green]),
+        ])),
+    ]),
+    (name: "Llanowar Elves", mana_cost: "{G}", types: [Creature], subtypes: ["Elf", "Druid"],
+     power: 1, toughness: 1, abilities: [
+        Activated(cost: [Tap], body: (effects: [AddMana([Green])])),
+    ]),
+    (name: "Sol Ring", mana_cost: "{1}", types: [Artifact], abilities: [
+        Activated(cost: [Tap], body: (effects: [AddMana([Colorless, Colorless])])),
+    ]),
+    (name: "Manalith", mana_cost: "{3}", types: [Artifact], abilities: [
+        Activated(cost: [Tap], body: (effects: [
+            AddManaOf(choices: [White, Blue, Black, Red, Green]),
+        ])),
+    ]),
+    (name: "Blood Pet", mana_cost: "{B}", types: [Creature], subtypes: ["Thrull"],
+     power: 1, toughness: 1, abilities: [
+        Activated(cost: [Sacrifice(what: [This])], body: (effects: [AddMana([Black])])),
+    ]),
+    (name: "Springleaf Drum", mana_cost: "{1}", types: [Artifact], abilities: [
+        Activated(
+            cost: [Tap, TapUntapped(what: [Type(Creature)])],
+            body: (effects: [AddManaOf(choices: [White, Blue, Black, Red, Green])]),
+        ),
+    ]),
+    // Not a mana ability, because it could draw a card.
+    (name: "Chromatic Sphere", mana_cost: "{1}", types: [Artifact], abilities: [
+        Activated(
+            cost: [Mana("{1}"), Tap, Sacrifice(what: [This])],
+            body: (effects: [
+                AddManaOf(choices: [White, Blue, Black, Red, Green]),
+                Draw(who: You),
+            ]),
+        ),
+    ]),
+    (name: "Salvaged Manaworker", mana_cost: "{2}", types: [Artifact, Creature],
+     subtypes: ["Construct"], power: 1, toughness: 3, abilities: [
+        Activated(
+            cost: [Mana("{1}")],
+            per_turn: 1,
+            body: (effects: [AddManaOf(choices: [White, Blue, Black, Red, Green])]),
+        ),
+    ]),
+    (name: "Vernal Bloom", mana_cost: "{3}{G}", types: [Enchantment], abilities: [
+        // "Its controller adds": the mana goes to whoever tapped it.
+        Triggered(
+            when: TappedForMana(what: [Subtype("Forest")]),
+            body: (effects: [AddManaTo(who: TriggeringPlayer, mana: [Green])]),
+        ),
+    ]),
+
+    // ---- Costs of spells ----
+    (name: "Icehide Golem", mana_cost: "{S}", supertypes: [Snow], types: [Artifact, Creature],
+     subtypes: ["Golem"], power: 2, toughness: 2),
+    (name: "Golgari Longlegs", mana_cost: "{3}{B/G}{B/G}", types: [Creature],
+     subtypes: ["Insect"], power: 5, toughness: 4),
+    (name: "Kor Sanctifiers", mana_cost: "{2}{W}", types: [Creature], subtypes: ["Kor", "Cleric"],
+     power: 2, toughness: 3, abilities: [
+        // Kicker {W}
+        OptionalCost(name: "kicker", cost: [Mana("{W}")]),
+        Triggered(
+            when: Moves(what: [This], to: Battlefield),
+            only_if: Paid("kicker"),
+            body: (
+                targets: [(what: [OneOf([Type(Artifact), Type(Enchantment)])])],
+                effects: [Destroy(Target(0))],
+            ),
+        ),
+    ]),
+
+    // ---- Activated abilities ----
+    (name: "Prodigal Pyromancer", mana_cost: "{2}{R}", types: [Creature],
+     subtypes: ["Human", "Wizard"], power: 1, toughness: 1, abilities: [
+        Activated(
+            cost: [Tap],
+            body: (targets: [(what: [AnyTarget])], effects: [Damage(to: Target(0), amount: N(1))]),
+        ),
+    ]),
+    (name: "Mogg Fanatic", mana_cost: "{R}", types: [Creature], subtypes: ["Goblin"],
+     power: 1, toughness: 1, abilities: [
+        Activated(
+            cost: [Sacrifice(what: [This])],
+            body: (targets: [(what: [AnyTarget])], effects: [Damage(to: Target(0), amount: N(1))]),
+        ),
+    ]),
+    (name: "Grim Lavamancer", mana_cost: "{R}", types: [Creature], subtypes: ["Human", "Wizard"],
+     power: 1, toughness: 1, abilities: [
+        Activated(
+            cost: [
+                Mana("{R}"),
+                Tap,
+                Exile(what: [In(Graveyard), OwnedBy(You)], count: N(2)),
+            ],
+            body: (targets: [(what: [AnyTarget])], effects: [Damage(to: Target(0), amount: N(2))]),
+        ),
+    ]),
+    (name: "Greed", mana_cost: "{3}{B}", types: [Enchantment], abilities: [
+        Activated(cost: [Mana("{B}"), Life(N(2))], body: (effects: [Draw(who: You)])),
+    ]),
+    (name: "Cinder Elemental", mana_cost: "{3}{R}", types: [Creature], subtypes: ["Elemental"],
+     power: 2, toughness: 2, abilities: [
+        Activated(
+            cost: [Mana("{X}{R}"), Tap, Sacrifice(what: [This])],
+            body: (targets: [(what: [AnyTarget])], effects: [Damage(to: Target(0), amount: X)]),
+        ),
+    ]),
+    (name: "Westfold Rider", mana_cost: "{1}{W}", types: [Creature], subtypes: ["Human", "Knight"],
+     power: 3, toughness: 1, abilities: [
+        Activated(
+            cost: [Sacrifice(what: [This])],
+            sorcery_speed: true,
+            body: (
+                targets: [(what: [OneOf([Type(Artifact), Type(Enchantment)])])],
+                effects: [Destroy(Target(0))],
+            ),
+        ),
+    ]),
+    (name: "Reassembling Skeleton", mana_cost: "{1}{B}", types: [Creature],
+     subtypes: ["Skeleton", "Warrior"], power: 1, toughness: 1, abilities: [
+        Activated(
+            cost: [Mana("{1}{B}")],
+            zone: Graveyard,
+            body: (effects: [Move(what: This, to: Battlefield, tapped: true)]),
+        ),
+    ]),
+    (name: "Strionic Resonator", mana_cost: "{2}", types: [Artifact], abilities: [
+        Activated(
+            cost: [Mana("{2}"), Tap],
+            body: (
+                targets: [(what: [In(Stack), TriggeredAbility, ControlledBy(You)])],
+                effects: [Copy(what: Target(0), new_targets: true)],
+            ),
+        ),
+    ]),
+
+    // ---- Triggered abilities ----
+    (name: "Elvish Visionary", mana_cost: "{1}{G}", types: [Creature], subtypes: ["Elf", "Shaman"],
+     power: 1, toughness: 1, abilities: [
+        Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [Draw(who: You)])),
+    ]),
+    (name: "Flametongue Kavu", mana_cost: "{3}{R}", types: [Creature], subtypes: ["Kavu"],
+     power: 4, toughness: 2, abilities: [
+        Triggered(
+            when: Moves(what: [This], to: Battlefield),
+            body: (
+                targets: [(what: [Type(Creature)])],
+                effects: [Damage(to: Target(0), amount: N(4))],
+            ),
+        ),
+    ]),
+    (name: "Soul Warden", mana_cost: "{W}", types: [Creature], subtypes: ["Human", "Cleric"],
+     power: 1, toughness: 1, abilities: [
+        Triggered(
+            when: Moves(what: [Type(Creature), Other], to: Battlefield),
+            body: (effects: [GainLife(who: You, amount: N(1))]),
+        ),
+    ]),
+    (name: "Blood Artist", mana_cost: "{1}{B}", types: [Creature], subtypes: ["Vampire"],
+     power: 0, toughness: 1, abilities: [
+        Triggered(
+            when: Moves(what: [OneOf([This, Type(Creature)])], from: Battlefield, to: Graveyard),
+            body: (
+                targets: [(what: [Player])],
+                effects: [
+                    LoseLife(who: Target(0), amount: N(1)),
+                    GainLife(who: You, amount: N(1)),
+                ],
+            ),
+        ),
+    ]),
+    (name: "Phyrexian Arena", mana_cost: "{1}{B}{B}", types: [Enchantment], abilities: [
+        Triggered(
+            when: Step(step: Upkeep, whose: You),
+            body: (effects: [Draw(who: You), LoseLife(who: You, amount: N(1))]),
+        ),
+    ]),
+    (name: "Howling Mine", mana_cost: "{2}", types: [Artifact], abilities: [
+        Triggered(
+            when: Step(step: Draw, whose: Players),
+            only_if: Is(This, [Untapped]),
+            body: (effects: [Draw(who: TriggeringPlayer)]),
+        ),
+    ]),
+    (name: "Test of Endurance", mana_cost: "{2}{W}{W}", types: [Enchantment], abilities: [
+        Triggered(
+            when: Step(step: Upkeep, whose: You),
+            only_if: Compare(Life(You), Ge, N(50)),
+            body: (effects: [WinGame(You)]),
+        ),
+    ]),
+    (name: "Emperor Crocodile", mana_cost: "{3}{G}", types: [Creature], subtypes: ["Crocodile"],
+     power: 5, toughness: 5, abilities: [
+        Triggered(
+            when: State(Not(Exists([Type(Creature), ControlledBy(You), Other]))),
+            body: (effects: [Sacrifice(who: You, what: [This])]),
+        ),
+    ]),
+    (name: "Guttersnipe", mana_cost: "{2}{R}", types: [Creature], subtypes: ["Goblin", "Shaman"],
+     power: 2, toughness: 2, abilities: [
+        Triggered(
+            when: Casts(who: You, what: [OneOf([Type(Instant), Type(Sorcery)])]),
+            body: (effects: [Damage(to: Opponents, amount: N(2))]),
+        ),
+    ]),
+    (name: "Underworld Dreams", mana_cost: "{B}{B}{B}", types: [Enchantment], abilities: [
+        Triggered(
+            when: Draws(who: Opponents),
+            body: (effects: [Damage(to: TriggeringPlayer, amount: N(1))]),
+        ),
+    ]),
+    (name: "Sanguine Bond", mana_cost: "{3}{B}{B}", types: [Enchantment], abilities: [
+        Triggered(
+            when: GainsLife(who: You),
+            body: (
+                targets: [(what: [Opponent])],
+                effects: [LoseLife(who: Target(0), amount: TriggeringAmount)],
+            ),
+        ),
+    ]),
+    (name: "Vicious Conquistador", mana_cost: "{B}", types: [Creature],
+     subtypes: ["Vampire", "Soldier"], power: 1, toughness: 2, abilities: [
+        Triggered(
+            when: Attacks(what: [This]),
+            body: (effects: [LoseLife(who: Opponents, amount: N(1))]),
+        ),
+    ]),
+    (name: "Agate-Blade Assassin", mana_cost: "{1}{B}", types: [Creature],
+     subtypes: ["Lizard", "Assassin"], power: 1, toughness: 3, abilities: [
+        Triggered(
+            when: Attacks(what: [This]),
+            body: (effects: [
+                LoseLife(who: TriggeringPlayer, amount: N(1)),
+                GainLife(who: You, amount: N(1)),
+            ]),
+        ),
+    ]),
+    (name: "Phantasmal Bear", mana_cost: "{U}", types: [Creature], subtypes: ["Bear", "Illusion"],
+     power: 2, toughness: 2, abilities: [
+        Triggered(
+            when: Targeted(what: [This]),
+            body: (effects: [Sacrifice(who: You, what: [This])]),
+        ),
+    ]),
+    (name: "Dahar Master", mana_cost: "{3}{R}", types: [Creature], subtypes: ["Klingon", "Warrior"],
+     power: 4, toughness: 3, abilities: [
+        Triggered(
+            when: Moves(what: [This], to: Battlefield),
+            body: (effects: [
+                MayPay(
+                    cost: [Sacrifice(what: [Other, Not(Type(Land))])],
+                    then: [Reflexive(body: (
+                        targets: [(what: [AnyTarget])],
+                        effects: [Damage(to: Target(0), amount: N(2))],
+                    ))],
+                ),
+            ]),
+        ),
+    ]),
+
+    // ---- Linked abilities ----
+    (name: "Journey to Nowhere", mana_cost: "{1}{W}", types: [Enchantment], abilities: [
+        Triggered(
+            when: Moves(what: [This], to: Battlefield),
+            body: (
+                targets: [(what: [Type(Creature)])],
+                effects: [Move(what: Target(0), to: Exile, slot: "exiled"), Link("exiled")],
+            ),
+        ),
+        Triggered(
+            when: Moves(what: [This], from: Battlefield),
+            body: (effects: [Move(what: Linked("exiled"), to: Battlefield, under: Owner)]),
+        ),
+    ]),
+    (name: "Faceless Butcher", mana_cost: "{2}{B}{B}", types: [Creature],
+     subtypes: ["Nightmare", "Horror"], power: 2, toughness: 3, abilities: [
+        Triggered(
+            when: Moves(what: [This], to: Battlefield),
+            body: (
+                targets: [(what: [Type(Creature), Other])],
+                effects: [Move(what: Target(0), to: Exile, slot: "exiled"), Link("exiled")],
+            ),
+        ),
+        Triggered(
+            when: Moves(what: [This], from: Battlefield),
+            body: (effects: [Move(what: Linked("exiled"), to: Battlefield, under: Owner)]),
+        ),
+    ]),
+]

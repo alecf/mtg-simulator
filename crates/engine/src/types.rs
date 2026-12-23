@@ -348,6 +348,13 @@ impl FromStr for ManaSymbol {
     }
 }
 
+impl From<ManaType> for ManaSymbol {
+    fn from(t: ManaType) -> Self {
+        let mut colors = Color::ALL.iter().copied();
+        colors.find(|c| ManaType::from(*c) == t).map_or(ManaSymbol::Colorless, ManaSymbol::Colored)
+    }
+}
+
 /// A mana cost, written like `{2}{G}{G}`. An object with *no* mana cost is
 /// `Option::None`, which is different from `{0}`. [CR 202.1b]
 #[derive(Clone, PartialEq, Eq, Hash, Default, Debug)]

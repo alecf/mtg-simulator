@@ -1,6 +1,8 @@
 //! The native half of the `mtg_sim` Python package. Structured values cross the
 //! boundary as JSON; `mtg_sim/types.py` gives them Python types.
 
+mod variants;
+
 use pyo3::prelude::*;
 
 #[pymodule]
@@ -125,6 +127,18 @@ mod _native {
     #[pyfunction]
     fn default_config() -> PyResult<String> {
         json(&Config::default())
+    }
+
+    /// Names of the variants of an engine type, to check the Python types against.
+    #[pyfunction]
+    fn variants(name: &str) -> PyResult<Vec<&'static str>> {
+        use mtg_engine::decision::{Choice, Kind, Reason};
+        match name {
+            "Choice" => Ok(crate::variants::of::<Choice>()),
+            "Kind" => Ok(crate::variants::of::<Kind>()),
+            "Reason" => Ok(crate::variants::of::<Reason>()),
+            _ => Err(error(format!("no list of {name}"))),
+        }
     }
 
     #[pyfunction]

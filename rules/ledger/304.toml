@@ -3,6 +3,9 @@
 ["304.1"]
 hash = "99f6f773b5e9"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/spells.rs::responding",
+]
 
 ["304.2"]
 hash = "2457aa22cbc0"
@@ -15,7 +18,13 @@ status = "todo"
 ["304.4"]
 hash = "38aaba3f652f"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/spells.rs::any_target",
+]
 
 ["304.5"]
 hash = "d354653dfc70"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/spells.rs::responding",
+]

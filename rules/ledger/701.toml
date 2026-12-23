@@ -71,10 +71,17 @@ code = [
   "crates/engine/src/event.rs",
   "crates/engine/src/resolve.rs::carry_out",
 ]
+tests = [
+  "crates/cards/tests/rules/abilities.rs::countering_an_ability",
+  "crates/cards/tests/rules/spells.rs::countering_a_spell",
+]
 
 ["701.6b"]
 hash = "71ed98ea54a2"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/spells.rs::countering_a_spell",
+]
 
 ["701.7"]
 hash = "4759498ac2a7"
@@ -102,6 +109,9 @@ code = [
 ["701.8a"]
 hash = "b4fb9b5253fd"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/spells.rs::destroying_all_creatures",
+]
 
 ["701.8b"]
 hash = "2b67784947e2"
@@ -118,6 +128,10 @@ status = "todo"
 ["701.9a"]
 hash = "a98dd8f7a885"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/costs.rs::discarding_to_cast",
+  "crates/cards/tests/rules/spells.rs::discarding",
+]
 
 ["701.9b"]
 hash = "4419c0686fba"
@@ -125,6 +139,9 @@ status = "todo"
 code = [
   "crates/engine/src/card.rs::battlefield",
   "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/spells.rs::discarding",
 ]
 
 ["701.9c"]
@@ -225,6 +242,9 @@ status = "todo"
 ["701.13a"]
 hash = "4aed3a787fb2"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/spells.rs::last_known_information",
+]
 
 ["701.14"]
 hash = "1ef142c8213e"
@@ -375,6 +395,10 @@ status = "todo"
 code = [
   "crates/engine/src/announce.rs::payment_candidates",
   "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/costs.rs::sacrificing_a_creature_to_cast",
+  "crates/cards/tests/rules/spells.rs::each_player_sacrifices",
 ]
 
 ["701.22"]

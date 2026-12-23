@@ -7,6 +7,9 @@ status = "todo"
 ["513.1a"]
 hash = "717cd19f193a"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/triggers.rs::a_delayed_trigger",
+]
 
 ["513.2"]
 hash = "908ee9092cbf"

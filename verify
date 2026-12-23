@@ -76,7 +76,10 @@ def main():
     def python():
         if not (ROOT / "pyproject.toml").exists():
             return []
-        if not run("python build", ["uv", "sync", "--quiet", "--reinstall-package", "mtg-sim"]):
+        # Builds in half the time; the games are a sixth slower than in a normal build.
+        fast = {"CARGO_PROFILE_RELEASE_LTO": "off", "CARGO_PROFILE_RELEASE_CODEGEN_UNITS": "16"}
+        cmd = ["uv", "sync", "--quiet", "--reinstall-package", "mtg-sim"]
+        if not run("python build", cmd, **fast):
             return [False]
         return together(
             lambda: [run("python format", [*uv, "ruff", "format", "--check", "python"])],

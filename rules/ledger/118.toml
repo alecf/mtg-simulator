@@ -20,8 +20,11 @@ code = [
   "crates/engine/src/decision.rs",
 ]
 tests = [
+  "crates/cards/tests/rules/abilities.rs::exiling_cards_from_the_graveyard",
   "crates/cards/tests/rules/casting.rs::an_unpaid_spell_is_taken_back",
   "crates/cards/tests/rules/casting.rs::cards_that_cannot_be_paid_for_are_not_offered",
+  "crates/cards/tests/rules/costs.rs::exiling_a_blue_card",
+  "crates/cards/tests/rules/costs.rs::nothing_to_sacrifice",
 ]
 
 ["118.3a"]
@@ -33,6 +36,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/casting.rs::casting_a_creature",
   "crates/cards/tests/rules/casting.rs::choosing_which_mana_to_spend",
+  "crates/cards/tests/rules/costs.rs::a_cost_of_zero",
 ]
 
 ["118.3b"]
@@ -42,12 +46,21 @@ code = [
   "crates/engine/src/announce.rs::step_pay",
   "crates/engine/src/card.rs::battlefield",
 ]
+tests = [
+  "crates/cards/tests/rules/abilities.rs::paying_life",
+  "crates/cards/tests/rules/costs.rs::exiling_a_blue_card",
+  "crates/cards/tests/rules/costs.rs::phyrexian_mana",
+]
 
 ["118.3c"]
 hash = "b0aaab500bd0"
 status = "todo"
 code = [
   "crates/engine/src/announce.rs::step_pay",
+]
+tests = [
+  "crates/cards/tests/rules/abilities.rs::a_mana_ability_reversed",
+  "crates/cards/tests/rules/costs.rs::backing_out",
 ]
 
 ["118.4"]
@@ -57,16 +70,23 @@ status = "todo"
 ["118.5"]
 hash = "aa7bdb5f846d"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/costs.rs::a_cost_of_zero",
+  "crates/cards/tests/rules/costs.rs::saving_after_choosing_to_pay_life",
+]
 
 ["118.5a"]
 hash = "f9a631a5ac33"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/costs.rs::a_cost_of_zero",
+]
 
 ["118.6"]
 hash = "5f2f2f85ac40"
 status = "todo"
 code = [
-  "crates/engine/src/announce.rs::casting_cost",
+  "crates/engine/src/announce.rs::casting_costs",
   "crates/engine/src/card.rs",
 ]
 
@@ -110,17 +130,41 @@ status = "todo"
 hash = "ce12fadcb6af"
 status = "todo"
 code = [
-  "crates/engine/src/announce.rs::casting_cost",
+  "crates/engine/src/announce.rs::additional_costs",
+  "crates/engine/src/announce.rs::step_announce",
   "crates/engine/src/card.rs",
+]
+tests = [
+  "crates/cards/tests/rules/costs.rs::discarding_to_cast",
+  "crates/cards/tests/rules/costs.rs::nothing_to_sacrifice",
+  "crates/cards/tests/rules/costs.rs::sacrificing_a_creature_to_cast",
 ]
 
 ["118.8a"]
 hash = "ff2a84eaaa3a"
 status = "todo"
+code = [
+  "crates/engine/src/announce.rs",
+  "crates/engine/src/announce.rs::step_announce",
+  "crates/engine/src/decision.rs",
+]
+tests = [
+  "crates/cards/tests/rules/costs.rs::an_optional_cost",
+]
 
 ["118.8b"]
 hash = "62fca10498cd"
 status = "todo"
+code = [
+  "crates/engine/src/announce.rs::step_announce",
+  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::holds",
+  "crates/engine/src/card.rs::you",
+  "crates/engine/src/state.rs::new",
+]
+tests = [
+  "crates/cards/tests/rules/costs.rs::an_optional_cost",
+]
 
 ["118.8c"]
 hash = "b943cbd7457e"
@@ -129,30 +173,67 @@ status = "todo"
 ["118.8d"]
 hash = "c2e1cdb5cae4"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/costs.rs::sacrificing_a_creature_to_cast",
+]
 
 ["118.9"]
 hash = "cfa2eac8a3c9"
 status = "todo"
+code = [
+  "crates/engine/src/announce.rs",
+  "crates/engine/src/announce.rs::casting_costs",
+  "crates/engine/src/card.rs",
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/costs.rs::an_alternative_cost",
+  "crates/cards/tests/rules/costs.rs::exiling_a_blue_card",
+]
 
 ["118.9a"]
 hash = "e82015b2cec9"
 status = "todo"
+code = [
+  "crates/engine/src/announce.rs",
+  "crates/engine/src/announce.rs::step_announce",
+  "crates/engine/src/decision.rs",
+]
+tests = [
+  "crates/cards/tests/rules/costs.rs::an_alternative_cost",
+]
 
 ["118.9b"]
 hash = "87d14679c084"
 status = "todo"
+code = [
+  "crates/engine/src/announce.rs::step_announce",
+]
+tests = [
+  "crates/cards/tests/rules/costs.rs::an_alternative_cost",
+]
 
 ["118.9c"]
 hash = "8172f1cdbcde"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/costs.rs::an_alternative_cost",
+]
 
 ["118.9d"]
 hash = "a1a6d593a332"
 status = "todo"
+code = [
+  "crates/engine/src/announce.rs::additional_costs",
+  "crates/engine/src/announce.rs::could_cast_free",
+]
 
 ["118.10"]
 hash = "33785d4af41e"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/costs.rs::one_payment_one_ability",
+]
 
 ["118.11"]
 hash = "6f5dda2506c6"
@@ -168,6 +249,11 @@ code = [
   "crates/engine/src/decision.rs",
   "crates/engine/src/resolve.rs::carry_out",
 ]
+tests = [
+  "crates/cards/tests/rules/costs.rs::mana_abilities_during_resolution",
+  "crates/cards/tests/rules/spells.rs::counter_unless_they_pay",
+  "crates/cards/tests/rules/triggers.rs::a_reflexive_trigger",
+]
 examples = [
   { hash = "d802b11d0a90", tests = [] },
   { hash = "5d86aa14d7ce", tests = [] },
@@ -176,22 +262,47 @@ examples = [
 ["118.12a"]
 hash = "25f4a65f5b88"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/spells.rs::counter_unless_they_pay",
+  "crates/cards/tests/rules/spells.rs::counter_unless_they_pay_x",
+]
 
 ["118.12b"]
 hash = "6f1943880ad4"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/spells.rs::counter_unless_they_pay",
+]
 
 ["118.13"]
 hash = "c0f8f5f890b4"
 status = "todo"
+code = [
+  "crates/engine/src/decision.rs",
+]
+tests = [
+  "crates/cards/tests/rules/costs.rs::hybrid_mana",
+]
 
 ["118.13a"]
 hash = "f28b90b76033"
 status = "todo"
+code = [
+  "crates/engine/src/announce.rs",
+  "crates/engine/src/announce.rs::step_announce",
+]
+tests = [
+  "crates/cards/tests/rules/costs.rs::hybrid_mana",
+  "crates/cards/tests/rules/costs.rs::phyrexian_mana",
+]
 
 ["118.13b"]
 hash = "132c464770a2"
 status = "todo"
+code = [
+  "crates/engine/src/announce.rs",
+  "crates/engine/src/announce.rs::step_pay",
+]
 
 ["118.13c"]
 hash = "43a4bf529339"

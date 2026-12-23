@@ -3,6 +3,9 @@
 ["120.1"]
 hash = "59707df33776"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/spells.rs::everyone_draws",
+]
 
 ["120.1a"]
 hash = "d1e77478102e"
@@ -45,6 +48,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/combat.rs::unblocked_attackers_damage_the_player",
+  "crates/cards/tests/rules/spells.rs::any_target",
 ]
 
 ["120.3b"]
@@ -67,6 +71,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/combat.rs::blocked_creatures_fight",
+  "crates/cards/tests/rules/spells.rs::any_target",
 ]
 
 ["120.3f"]

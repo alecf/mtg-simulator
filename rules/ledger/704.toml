@@ -72,6 +72,9 @@ code = [
   "crates/engine/src/event.rs",
   "crates/engine/src/frame.rs::state_based_actions",
 ]
+tests = [
+  "crates/cards/tests/rules/spells.rs::copying_a_spell",
+]
 
 ["704.5f"]
 hash = "97c2fbf5531e"

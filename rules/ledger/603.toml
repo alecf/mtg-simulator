@@ -6,6 +6,9 @@ status = "todo"
 code = [
   "crates/engine/src/card.rs::battlefield",
 ]
+tests = [
+  "crates/cards/tests/rules/triggers.rs::enters_the_battlefield",
+]
 
 ["603.1a"]
 hash = "0db8240310e8"
@@ -18,6 +21,15 @@ status = "todo"
 ["603.2"]
 hash = "334c5da040a0"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/triggers.rs::another_creature_enters",
+  "crates/cards/tests/rules/triggers.rs::becoming_a_target",
+  "crates/cards/tests/rules/triggers.rs::casting_a_spell",
+  "crates/cards/tests/rules/triggers.rs::drawing_cards",
+  "crates/cards/tests/rules/triggers.rs::enters_the_battlefield",
+  "crates/cards/tests/rules/triggers.rs::gaining_life",
+  "crates/cards/tests/rules/triggers.rs::leaving_is_not_dying",
+]
 
 ["603.2a"]
 hash = "31bc73adf22c"
@@ -29,6 +41,10 @@ status = "todo"
 code = [
   "crates/engine/src/card.rs::battlefield",
 ]
+tests = [
+  "crates/cards/tests/rules/triggers.rs::a_delayed_trigger",
+  "crates/cards/tests/rules/triggers.rs::at_the_beginning_of_upkeep",
+]
 
 ["603.2c"]
 hash = "6eafa32b4f87"
@@ -36,8 +52,13 @@ status = "todo"
 code = [
   "crates/engine/src/trigger.rs::causes",
 ]
+tests = [
+  "crates/cards/tests/rules/triggers.rs::another_creature_enters",
+  "crates/cards/tests/rules/triggers.rs::drawing_cards",
+  "crates/cards/tests/rules/triggers.rs::dying_together",
+]
 examples = [
-  { hash = "5407c6182f83", tests = [] },
+  { hash = "5407c6182f83", tests = ["crates/cards/tests/rules/triggers.rs::dying_together"] },
 ]
 
 ["603.2d"]
@@ -50,8 +71,12 @@ status = "todo"
 code = [
   "crates/engine/src/card.rs::battlefield",
 ]
+tests = [
+  "crates/cards/tests/rules/abilities.rs::a_trigger_that_makes_no_mana",
+  "crates/cards/tests/rules/triggers.rs::becoming_tapped",
+]
 examples = [
-  { hash = "e48887bd9e07", tests = [] },
+  { hash = "e48887bd9e07", tests = ["crates/cards/tests/rules/triggers.rs::becoming_tapped"] },
 ]
 
 ["603.2f"]
@@ -82,12 +107,21 @@ code = [
   "crates/engine/src/state.rs::new",
   "crates/engine/src/view.rs::none",
 ]
+tests = [
+  "crates/cards/tests/rules/abilities.rs::a_trigger_that_makes_no_mana",
+  "crates/cards/tests/rules/triggers.rs::at_the_beginning_of_upkeep",
+  "crates/cards/tests/rules/triggers.rs::casting_a_spell",
+  "crates/cards/tests/rules/triggers.rs::enters_the_battlefield",
+]
 
 ["603.3a"]
 hash = "bcf826d00547"
 status = "todo"
 code = [
   "crates/engine/src/trigger.rs::notice_triggers",
+]
+tests = [
+  "crates/cards/tests/rules/triggers.rs::enters_the_battlefield",
 ]
 
 ["603.3b"]
@@ -96,6 +130,9 @@ status = "todo"
 code = [
   "crates/engine/src/decision.rs",
   "crates/engine/src/frame.rs::step_triggers",
+]
+tests = [
+  "crates/cards/tests/rules/triggers.rs::the_order_of_triggers",
 ]
 
 ["603.3c"]
@@ -112,6 +149,9 @@ code = [
   "crates/engine/src/announce.rs::fail",
   "crates/engine/src/announce.rs::step_announce",
 ]
+tests = [
+  "crates/cards/tests/rules/triggers.rs::a_trigger_with_a_target",
+]
 
 ["603.4"]
 hash = "5efd9875d22b"
@@ -122,8 +162,13 @@ code = [
   "crates/engine/src/state.rs::new",
   "crates/engine/src/trigger.rs::causes",
 ]
+tests = [
+  "crates/cards/tests/rules/costs.rs::an_optional_cost",
+  "crates/cards/tests/rules/triggers.rs::an_intervening_if",
+  "crates/cards/tests/rules/triggers.rs::howling_mine",
+]
 examples = [
-  { hash = "7f06afda6b27", tests = [] },
+  { hash = "7f06afda6b27", tests = ["crates/cards/tests/rules/triggers.rs::an_intervening_if"] },
 ]
 
 ["603.5"]
@@ -133,6 +178,9 @@ code = [
   "crates/engine/src/card.rs::battlefield",
   "crates/engine/src/decision.rs",
   "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/triggers.rs::a_reflexive_trigger",
 ]
 
 ["603.6"]
@@ -145,6 +193,10 @@ code = [
 ["603.6a"]
 hash = "f35af5f055e7"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/triggers.rs::another_creature_enters",
+  "crates/cards/tests/rules/triggers.rs::enters_the_battlefield",
+]
 
 ["603.6b"]
 hash = "59bb3dba85b7"
@@ -158,6 +210,11 @@ hash = "bc98ffbf4645"
 status = "todo"
 code = [
   "crates/engine/src/eval.rs::refs",
+]
+tests = [
+  "crates/cards/tests/rules/triggers.rs::dying_together",
+  "crates/cards/tests/rules/triggers.rs::exiled_until_it_leaves",
+  "crates/cards/tests/rules/triggers.rs::leaving_before_the_first_ability_resolves",
 ]
 
 ["603.6d"]
@@ -175,12 +232,18 @@ code = [
   "crates/engine/src/card.rs::battlefield",
   "crates/engine/src/state.rs::new",
 ]
+tests = [
+  "crates/cards/tests/rules/triggers.rs::a_delayed_trigger",
+]
 
 ["603.7a"]
 hash = "ea3a79a579ba"
 status = "todo"
 code = [
   "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/triggers.rs::a_delayed_trigger",
 ]
 examples = [
   { hash = "d7426bceed9f", tests = [] },
@@ -191,12 +254,22 @@ examples = [
 hash = "10e78f9853a4"
 status = "todo"
 code = [
+  "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/decision.rs",
+  "crates/engine/src/frame.rs::step_triggers",
+  "crates/engine/src/state.rs::new",
   "crates/engine/src/trigger.rs::notice_triggers",
+]
+tests = [
+  "crates/cards/tests/rules/triggers.rs::a_delayed_trigger",
 ]
 
 ["603.7c"]
 hash = "1d81825b143f"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/triggers.rs::a_delayed_trigger_finds_only_its_object",
+]
 examples = [
   { hash = "911701127fc0", tests = [] },
 ]
@@ -206,6 +279,9 @@ hash = "1b82ab59a096"
 status = "todo"
 code = [
   "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/triggers.rs::a_delayed_trigger",
 ]
 
 ["603.7e"]
@@ -234,8 +310,11 @@ code = [
   "crates/engine/src/card.rs::battlefield",
   "crates/engine/src/trigger.rs::notice_states",
 ]
+tests = [
+  "crates/cards/tests/rules/triggers.rs::a_state_trigger",
+]
 examples = [
-  { hash = "f19a39632a19", tests = [] },
+  { hash = "f19a39632a19", tests = ["crates/cards/tests/rules/triggers.rs::a_state_trigger"] },
 ]
 
 ["603.9"]
@@ -245,6 +324,9 @@ status = "todo"
 ["603.10"]
 hash = "7569473024de"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/triggers.rs::dying_together",
+]
 
 ["603.10a"]
 hash = "5c794df037ee"
@@ -252,8 +334,11 @@ status = "todo"
 code = [
   "crates/engine/src/trigger.rs::looks_back",
 ]
+tests = [
+  "crates/cards/tests/rules/triggers.rs::dying_together",
+]
 examples = [
-  { hash = "54c32576f23c", tests = [] },
+  { hash = "54c32576f23c", tests = ["crates/cards/tests/rules/triggers.rs::dying_together"] },
 ]
 
 ["603.10b"]
@@ -294,8 +379,11 @@ code = [
   "crates/engine/src/card.rs::battlefield",
   "crates/engine/src/resolve.rs::carry_out",
 ]
+tests = [
+  "crates/cards/tests/rules/triggers.rs::a_reflexive_trigger",
+]
 examples = [
-  { hash = "209ce418a7b7", tests = [] },
+  { hash = "209ce418a7b7", tests = ["crates/cards/tests/rules/triggers.rs::a_reflexive_trigger"] },
 ]
 
 ["603.12a"]

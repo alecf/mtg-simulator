@@ -129,7 +129,7 @@ impl GameBuilder {
             pending: None,
             answer: None,
             committed: vec![],
-            paid: false,
+            paid: None,
             triggered: vec![],
             delayed: vec![],
             result: None,
@@ -218,6 +218,12 @@ impl Game {
     /// The decision the game is waiting on, if any.
     pub fn decision(&self) -> Option<&Decision> {
         self.pending.as_ref().filter(|_| self.result.is_none())
+    }
+
+    /// The spell or ability on the stack that is resolving, if the pending decision
+    /// is part of that.
+    pub fn resolving(&self) -> Option<ObjId> {
+        self.frames.iter().find_map(|f| if let Frame::Run(r) = f { r.resolving() } else { None })
     }
 
     /// Answer the pending decision. If the answer is illegal, nothing changes.

@@ -17,6 +17,10 @@ code = [
   "crates/engine/src/frame.rs",
   "crates/engine/src/resolve.rs::carry_out",
 ]
+tests = [
+  "crates/cards/tests/rules/spells.rs::everyone_draws",
+  "crates/cards/tests/rules/triggers.rs::drawing_cards",
+]
 
 ["121.2a"]
 hash = "8a6f5354fab7"
@@ -31,6 +35,9 @@ hash = "9f25bbbef878"
 status = "todo"
 code = [
   "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/spells.rs::everyone_draws",
 ]
 
 ["121.2d"]

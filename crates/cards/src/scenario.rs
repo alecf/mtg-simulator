@@ -320,14 +320,16 @@ impl Play {
     /// Stops if something other than mana has to be chosen.
     #[track_caller]
     pub fn pay(&mut self) -> &mut Self {
-        let depth = self.game.stack().len();
+        // A failed announcement takes the spell off the stack again. A payment made
+        // during resolution can't fail here, as the option to do so isn't tried.
+        let depth = if self.game.resolving().is_some() { 0 } else { self.game.stack().len() };
         fn pay(g: &mut Game, depth: usize) -> bool {
             loop {
                 let Some(d) = g.decision() else { return true };
                 let (Kind::Choose { options, reverses }, false) =
                     (&d.kind, d.reason == Reason::Priority)
                 else {
-                    return g.stack().len() == depth;
+                    return g.stack().len() >= depth;
                 };
                 if d.reason == Reason::SpendMana || reverses.is_none() {
                     let i = options.iter().position(|o| *o == Choice::Pay).unwrap_or(0);
@@ -348,6 +350,16 @@ impl Play {
             }
         }
         assert!(pay(&mut self.game, depth), "no way to pay: {:?}", self.game.decision());
+        self
+    }
+
+    /// Pay with mana already in the pool, not caring which.
+    #[track_caller]
+    pub fn spend(&mut self) -> &mut Self {
+        self.choose(Choice::Pay);
+        while self.game.decision().is_some_and(|d| d.reason == Reason::SpendMana) {
+            self.answer(Answer::Choose(0));
+        }
         self
     }
 

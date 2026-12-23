@@ -4,17 +4,25 @@
 hash = "92f097759e61"
 status = "todo"
 tests = [
+  "crates/cards/tests/rules/abilities.rs::activating_an_ability",
   "crates/cards/tests/rules/casting.rs::casting_a_creature",
   "crates/cards/tests/rules/setup.rs::public_zones_are_public",
+  "crates/cards/tests/rules/spells.rs::countering_a_spell",
 ]
 
 ["405.2"]
 hash = "e257bd110050"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/spells.rs::responding",
+]
 
 ["405.3"]
 hash = "3cf9bbd0cf4c"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/triggers.rs::the_order_of_triggers",
+]
 
 ["405.4"]
 hash = "63d8db2c8457"
@@ -23,6 +31,9 @@ status = "todo"
 ["405.5"]
 hash = "24b264482d79"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/spells.rs::responding",
+]
 
 ["405.6"]
 hash = "5733de5e821e"

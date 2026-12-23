@@ -58,7 +58,11 @@ code = [
   "crates/engine/src/state.rs::new",
 ]
 tests = [
+  "crates/cards/tests/rules/abilities.rs::the_card_is_no_longer_there",
   "crates/cards/tests/rules/casting.rs::a_new_object_in_every_zone",
+  "crates/cards/tests/rules/spells.rs::a_returned_creature_is_not_the_target",
+  "crates/cards/tests/rules/spells.rs::the_only_target_is_gone",
+  "crates/cards/tests/rules/triggers.rs::a_delayed_trigger_finds_only_its_object",
 ]
 
 ["400.7a"]
@@ -76,6 +80,13 @@ status = "todo"
 ["400.7d"]
 hash = "60c9cb9e1ad5"
 status = "todo"
+code = [
+  "crates/engine/src/eval.rs::paid_costs",
+  "crates/engine/src/state.rs::new",
+]
+tests = [
+  "crates/cards/tests/rules/costs.rs::an_optional_cost",
+]
 
 ["400.7e"]
 hash = "102cc8ad19d1"
