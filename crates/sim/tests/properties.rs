@@ -1467,6 +1467,47 @@ fn casting_games_break_no_rule_of_the_game() {
     check_many(&m, 56, games(100), 12, None).unwrap();
 }
 
+const COPYING_RED_WHITE_BLACK: &[(usize, &str)] = &[
+    (12, "Mountain"),
+    (6, "Plains"),
+    (7, "Swamp"),
+    (4, "Grapeshot"),
+    (3, "Bitter Ordeal"),
+    (3, "Shattering Spree"),
+    (3, "Burn Trail"),
+    (3, "Light 'Em Up"),
+    (3, "Excavation Technique"),
+    (4, "Surging Flame"),
+    (3, "Sudden Shock"),
+    (3, "Venerated Loxodon"),
+    (3, "Gurmag Angler"),
+    (3, "Candy Grapple"),
+];
+const CASCADING_ALL_COLORS: &[(usize, &str)] = &[
+    (12, "Forest"),
+    (6, "Island"),
+    (6, "Mountain"),
+    (2, "Plains"),
+    (2, "Swamp"),
+    (4, "Bloodbraid Elf"),
+    (1, "The First Sliver"),
+    (2, "Averna, the Chaos Bloom"),
+    (3, "Krosan Grip"),
+    (4, "Frogmite"),
+    (3, "Tangle Golem"),
+    (1, "Sublime Exhalation"),
+    (2, "Heartless Summoning"),
+    (4, "Siege Wurm"),
+    (3, "Foundry Assembler"),
+    (3, "Troublemaker Ouphe"),
+    (2, "Ice Out"),
+];
+#[test]
+fn copying_and_cascading_games_break_no_rule_of_the_game() {
+    let m = matchup(COPYING_RED_WHITE_BLACK, CASCADING_ALL_COLORS);
+    check_many(&m, 57, games(100), 12, None).unwrap();
+}
+
 /// So that the tests above really cover every card.
 #[test]
 fn every_card_with_an_ability_is_played() {
@@ -1495,6 +1536,8 @@ fn every_card_with_an_ability_is_played() {
         ARRIVING_GREEN_RED_BLACK,
         CASTING_BLUE_RED,
         CASTING_BLACK_GREEN,
+        COPYING_RED_WHITE_BLACK,
+        CASCADING_ALL_COLORS,
         KEYWORDS_WHITE_RED,
         KEYWORDS_BLUE_BLACK_GREEN,
         WHITE_BLACK_GREEN,

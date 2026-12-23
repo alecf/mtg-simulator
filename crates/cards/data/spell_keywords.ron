@@ -1,0 +1,137 @@
+// Keyword abilities that copy the spell or let another be cast, and that change what it costs.
+// CR 702.
+[
+    // ---- Copies ----
+    (name: "Grapeshot", mana_cost: "{1}{R}", types: [Sorcery], abilities: [
+        Spell(targets: [(what: [AnyTarget])], effects: [Damage(to: Target(0), amount: N(1))]),
+        Keyword(Storm),
+    ]),
+    (name: "Bitter Ordeal", mana_cost: "{2}{B}", types: [Sorcery], abilities: [
+        Spell(targets: [(what: [Player])], effects: [
+            Search(of: Target(0), slot: "it"),
+            Move(what: Slot("it"), to: Exile),
+            Shuffle(who: Target(0)),
+        ]),
+        Keyword(Gravestorm),
+    ]),
+    (name: "Shattering Spree", mana_cost: "{R}", types: [Sorcery], abilities: [
+        Named(word: Replicate, cost: [Mana("{R}")]),
+        Spell(targets: [(what: [Type(Artifact)])], effects: [Destroy(Target(0))]),
+    ]),
+    (name: "Burn Trail", mana_cost: "{3}{R}", types: [Sorcery], abilities: [
+        Spell(targets: [(what: [AnyTarget])], effects: [Damage(to: Target(0), amount: N(3))]),
+        Keyword(Conspire),
+    ]),
+    (name: "Light 'Em Up", mana_cost: "{1}{R}", types: [Sorcery], abilities: [
+        Named(word: Casualty, n: N(2)),
+        Spell(
+            targets: [(what: [OneOf([Type(Creature), Type(Planeswalker)])])],
+            effects: [Damage(to: Target(0), amount: N(2))],
+        ),
+    ]),
+    (name: "Excavation Technique", mana_cost: "{3}{W}", types: [Sorcery], abilities: [
+        Keyword(Demonstrate),
+        Spell(targets: [(what: [Not(Type(Land))])], effects: [
+            Destroy(Target(0)),
+            Create(who: Controller(Target(0)), token: Named(Treasure), count: N(2)),
+        ]),
+    ]),
+
+    // ---- Casting something else ----
+    (name: "Bloodbraid Elf", mana_cost: "{2}{R}{G}", types: [Creature],
+     subtypes: ["Elf", "Berserker"], power: 3, toughness: 2, abilities: [
+        Keyword(Haste), Keyword(Cascade),
+    ]),
+    (name: "The First Sliver", mana_cost: "{W}{U}{B}{R}{G}", supertypes: [Legendary],
+     types: [Creature], subtypes: ["Sliver"], power: 7, toughness: 7, abilities: [
+        Keyword(Cascade),
+        Static(
+            what: [In(Stack), Spell, Subtype("Sliver"), ControlledBy(You)],
+            does: [Gain([Keyword(Cascade)])],
+        ),
+    ]),
+    (name: "Averna, the Chaos Bloom", mana_cost: "{G}{U}{R}", supertypes: [Legendary],
+     types: [Creature], subtypes: ["Elemental", "Shaman"], power: 4, toughness: 2, abilities: [
+        Replace(would: Act(act: Cascade, who: You), does: [Also([
+            Choose(from: [In(Exile), Among(Triggering), Type(Land)], min: N(0), slot: "land"),
+            Move(what: Slot("land"), to: Battlefield, tapped: true),
+        ])]),
+    ]),
+    (name: "Surging Flame", mana_cost: "{1}{R}", types: [Instant], abilities: [
+        Named(word: Ripple, n: N(4)),
+        Spell(targets: [(what: [AnyTarget])], effects: [Damage(to: Target(0), amount: N(2))]),
+    ]),
+
+    // ---- Split second ----
+    (name: "Sudden Shock", mana_cost: "{1}{R}", types: [Instant], abilities: [
+        Keyword(SplitSecond),
+        Spell(targets: [(what: [AnyTarget])], effects: [Damage(to: Target(0), amount: N(2))]),
+    ]),
+    (name: "Krosan Grip", mana_cost: "{2}{G}", types: [Instant], abilities: [
+        Keyword(SplitSecond),
+        Spell(
+            targets: [(what: [OneOf([Type(Artifact), Type(Enchantment)])])],
+            effects: [Destroy(Target(0))],
+        ),
+    ]),
+
+    // ---- Costing less ----
+    (name: "Frogmite", mana_cost: "{4}", types: [Artifact, Creature], subtypes: ["Frog"],
+     power: 2, toughness: 2, abilities: [Named(word: Affinity, what: [Type(Artifact)])]),
+    (name: "Tangle Golem", mana_cost: "{7}", types: [Artifact, Creature], subtypes: ["Golem"],
+     power: 5, toughness: 4, abilities: [Named(word: Affinity, what: [Subtype("Forest")])]),
+    (name: "Sublime Exhalation", mana_cost: "{6}{W}", types: [Sorcery], abilities: [
+        Keyword(Undaunted),
+        Spell(effects: [Destroy(All([Type(Creature)]))]),
+    ]),
+    (name: "Heartless Summoning", mana_cost: "{1}{B}", types: [Enchantment], abilities: [
+        CostChange(of: Spells(cast_by: You, what: [Type(Creature)]), by: Less(mana: "{2}")),
+        Static(
+            what: [Type(Creature), ControlledBy(You)],
+            does: [Boost(power: N(-1), toughness: N(-1))],
+        ),
+    ]),
+
+    // ---- Paying with something other than mana ----
+    (name: "Siege Wurm", mana_cost: "{5}{G}{G}", types: [Creature], subtypes: ["Wurm"],
+     power: 5, toughness: 5, abilities: [Keyword(Convoke), Keyword(Trample)]),
+    (name: "Venerated Loxodon", mana_cost: "{4}{W}", types: [Creature],
+     subtypes: ["Elephant", "Cleric"], power: 4, toughness: 4, abilities: [
+        Keyword(Convoke),
+        Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [
+            PutCounters(kind: "+1/+1", on: PaidWith("Convoke")),
+        ])),
+    ]),
+    (name: "Gurmag Angler", mana_cost: "{6}{B}", types: [Creature], subtypes: ["Zombie", "Fish"],
+     power: 5, toughness: 5, abilities: [Keyword(Delve)]),
+    (name: "Foundry Assembler", mana_cost: "{5}", types: [Artifact, Creature],
+     subtypes: ["Assembly-Worker"], power: 3, toughness: 3, abilities: [Keyword(Improvise)]),
+
+    // ---- Bargain ----
+    (name: "Troublemaker Ouphe", mana_cost: "{1}{G}", types: [Creature], subtypes: ["Ouphe"],
+     power: 2, toughness: 2, abilities: [
+        Keyword(Bargain),
+        Triggered(
+            when: Moves(what: [This], to: Battlefield), only_if: Paid("Bargain"),
+            body: (
+                targets: [(what: [
+                    OneOf([Type(Artifact), Type(Enchantment)]), ControlledBy(Opponents),
+                ])],
+                effects: [Move(what: Target(0), to: Exile)],
+            ),
+        ),
+    ]),
+    (name: "Ice Out", mana_cost: "{1}{U}{U}", types: [Instant], abilities: [
+        Keyword(Bargain),
+        CostChange(of: This, by: Less(mana: "{1}"), only_if: Paid("Bargain")),
+        Spell(targets: [(what: [In(Stack), Spell])], effects: [Counter(Target(0))]),
+    ]),
+    (name: "Candy Grapple", mana_cost: "{1}{B}", types: [Instant], abilities: [
+        Keyword(Bargain),
+        Spell(targets: [(what: [Type(Creature)])], effects: [If(
+            cond: Paid("Bargain"),
+            then: [Lasting(what: Target(0), does: [Boost(power: N(-5), toughness: N(-5))])],
+            or_else: [Lasting(what: Target(0), does: [Boost(power: N(-3), toughness: N(-3))])],
+        )]),
+    ]),
+]

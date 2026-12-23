@@ -53,6 +53,35 @@ const CARDS: &str = r#"[
   (name: "Bury Alive", mana_cost: "{0}", types: [Sorcery], abilities: [
     Spell(effects: [Move(what: All([In(Graveyard), OwnedBy(You), Type(Creature)]), to: Battlefield,
       face_down: (manifest: true))])]),
+  (name: "Bird Now", mana_cost: "{0}", types: [Instant], abilities: [
+    Spell(effects: [Create(token: New(colors: [White], types: [Creature], subtypes: ["Bird"],
+      power: N(1), toughness: N(1)))])]),
+  (name: "Slow", types: [Enchantment], abilities: [
+    Replace(would: Enter(what: [Type(Creature)]), does: [Tapped])]),
+  (name: "Slower", types: [Enchantment], abilities: [
+    Replace(would: Enter(what: [Type(Creature)]), does: [Counters(kind: "stun")])]),
+  (name: "Pyre", types: [Enchantment], abilities: [
+    Replace(would: Move(what: [Type(Creature)], from: Battlefield, to: Graveyard), does: [To(zone: Exile)])]),
+  (name: "Kill", mana_cost: "{0}", types: [Instant], abilities: [
+    Spell(targets: [(what: [Type(Creature)])], effects: [Destroy(Target(0))])]),
+  (name: "Nothing", mana_cost: "{0}", types: [Instant], abilities: [
+    Spell(effects: [GainLife(who: You, amount: N(0)), Mill(who: You, count: N(0))])]),
+  (name: "Something", mana_cost: "{0}", types: [Instant], abilities: [
+    Spell(effects: [GainLife(who: You, amount: N(1)), Mill(who: You, count: N(1))])]),
+  (name: "Dig Up", mana_cost: "{0}", types: [Instant], abilities: [
+    Spell(effects: [Search(zones: [Graveyard], what: [Type(Creature)], slot: "it"), Move(what: Slot("it"), to: Hand)])]),
+  (name: "Dig Down", mana_cost: "{0}", types: [Instant], abilities: [
+    Spell(effects: [Search(what: [Type(Creature)], slot: "it"), Move(what: Slot("it"), to: Hand)])]),
+  (name: "Taxes", types: [Enchantment], abilities: [
+    Replace(would: GainLife(who: You), does: [Do([LoseLife(who: Opponents, amount: N(1))])]),
+    Replace(would: Mill(who: You), does: [Do([LoseLife(who: Opponents, amount: N(2))])]),
+    Replace(would: Search(who: You), does: [Do([LoseLife(who: Opponents, amount: N(4))])])]),
+  (name: "Padding", types: [Enchantment], abilities: [
+    Replace(would: Damage(to: [Player]), does: [Do([GainLife(who: TriggeringPlayer, amount: TriggeringAmount)])]),
+    Replace(would: Damage(to: [Type(Creature)]), does: [Do([
+      PutCounters(kind: "+1/+1", count: TriggeringAmount, on: TriggeringOther)])])]),
+  (name: "Marked Lands", types: [Enchantment], abilities: [
+    Replace(would: Mana(from: [Type(Land)]), does: [Also([PutCounters(kind: "charge", on: Triggering)])])]),
 ]"#;
 
 fn scene() -> Scenario {
@@ -230,5 +259,44 @@ fn the_order_of_a_copy() {
         s.cast(A, "Return All").pass().pass().select(&["Fours"]);
         s.expects(A, Reason::TimestampOrder).select(&[first, second]);
         assert_eq!(power(&s, "Sixes"), power_then);
+    }
+}
+
+// Who would control a token, or controls what would leave, chooses among replacement effects,
+// not the active player. [CR 616.1, 111.2]
+#[test]
+fn who_chooses_among_replacement_effects() {
+    let s = scene().battlefield(A, "Slow; Slower").hand(B, "Bird Now");
+    let mut s = s.start(A, PrecombatMain);
+    s.cast(B, "Bird Now").pass().pass().expects(B, Reason::Replacement);
+    let s = scene().battlefield(A, "2 Pyre").battlefield(B, "Memnite").hand(A, "Kill");
+    let mut s = s.start(A, PrecombatMain);
+    s.cast_at(A, "Kill", "Memnite").pass().pass().expects(B, Reason::Replacement);
+}
+// Gaining no life and milling no cards isn't an event that could be replaced, and searching
+// another zone isn't searching a library. [CR 119.10, 614.6, 701.23f]
+#[test]
+fn what_does_not_happen_is_not_replaced() {
+    for (spell, lost) in [("Nothing", 0), ("Something", 3), ("Dig Up", 0), ("Dig Down", 4)] {
+        let s = scene().battlefield(A, "Taxes").graveyard(A, "Memnite").hand(A, spell);
+        let mut s = s.start(A, PrecombatMain);
+        s.cast(A, spell).pass().pass();
+        assert_eq!(s.life(B), 20 - lost, "{spell}");
+    }
+}
+
+// What an effect that replaces damage or mana says about who would be dealt it, or what would
+// make it. [CR 614.6, 615.5, 106.12b]
+#[test]
+fn what_a_replacement_effect_is_about() {
+    let s = scene().battlefield(A, "Padding; 2 Mountain; Marked Lands");
+    let mut s = s.battlefield(B, "Gray Ogre").hand(A, "2 Shock").start(A, PrecombatMain);
+    s.cast_at(A, "Shock", "B").resolve();
+    assert_eq!((s.life(A), s.life(B)), (20, 22));
+    s.cast_at(A, "Shock", "Gray Ogre").resolve();
+    assert_eq!(power(&s, "Gray Ogre"), 4);
+    for land in ["Mountain#1", "Mountain#2"] {
+        let it = s.game.object(s.permanent(land)).unwrap();
+        assert_eq!(it.counters.values().sum::<u32>(), 1);
     }
 }

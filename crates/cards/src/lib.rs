@@ -12,6 +12,7 @@ pub struct CardDb(BTreeMap<Arc<str>, Arc<CardDef>>);
 
 const FILES: &[(&str, &str)] = &[
     ("vanilla.ron", include_str!("../data/vanilla.ron")),
+    ("spell_keywords.ron", include_str!("../data/spell_keywords.ron")),
     ("spells.ron", include_str!("../data/spells.ron")),
     ("permanents.ron", include_str!("../data/permanents.ron")),
     ("mana.ron", include_str!("../data/mana.ron")),

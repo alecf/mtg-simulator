@@ -669,6 +669,8 @@ pub struct Turn {
     pub(crate) struck: Option<Vec<ObjId>>,
     /// The spells cast this turn, in order, and by whom.
     pub(crate) cast: Vec<(PlayerId, ObjId)>,
+    /// How many permanents have been put into a graveyard this turn.
+    pub(crate) buried: u32,
     /// Effects of static abilities that players ignore this turn. [CR 116.2d]
     pub(crate) ignored: Vec<(PlayerId, ObjId, AbilityId)>,
 }

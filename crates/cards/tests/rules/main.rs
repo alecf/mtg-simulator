@@ -52,6 +52,7 @@ mod replaced_events;
 mod replacing;
 mod setup;
 mod skipping;
+mod spell_keywords;
 mod spells;
 mod text;
 mod tokens;

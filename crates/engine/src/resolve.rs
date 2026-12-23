@@ -1846,7 +1846,10 @@ impl Game {
                 self.frames.push(Frame::Run(f));
             }
             // [CR 707.10, 707.10b, 707.10c]
-            Effect::Copy { what, count, new_targets, each, except } => {
+            Effect::Copy { who, what, count, new_targets, each, except } => {
+                let Some(you) = self.ref_players(who, s).first().copied() else {
+                    return self.frames.push(Frame::Run(f));
+                };
                 let (mut left, mut done) = match std::mem::replace(&mut f.doing, Doing::Nothing) {
                     Doing::Retarget { left, done } => (left, done),
                     _ => {

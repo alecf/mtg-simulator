@@ -32,6 +32,9 @@ pub enum Act {
     Connive,
     /// Discard a card for its cycling ability. [CR 702.29c]
     Cycle,
+    /// Between exiling cards for a cascade ability and casting one: "as you cascade".
+    /// [CR 702.85b]
+    Cascade,
     /// Only as a cost. [CR 701.67]
     Waterbend,
     /// Only as a cost. [CR 701.59]

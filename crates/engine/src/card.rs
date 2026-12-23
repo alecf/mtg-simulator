@@ -120,6 +120,9 @@ pub enum Ability {
         /// of turn." [CR 116.2d]
         #[serde(default)]
         unless_paid: Option<Vec<Cost>>,
+        /// `Stack` if it only works while this is a spell. [CR 702.61a]
+        #[serde(default = "battlefield", skip_serializing_if = "is_battlefield")]
+        zone: Zone,
     },
     /// "If [something] would [happen], [something else] instead", "prevent all damage that
     /// would be dealt to". [CR 614.1, 615.1]
@@ -1150,6 +1153,9 @@ pub struct Activated {
     pub x: Option<Value>,
 }
 
+fn is_battlefield(z: &Zone) -> bool {
+    *z == Zone::Battlefield
+}
 fn battlefield() -> Zone {
     Zone::Battlefield
 }
@@ -2082,6 +2088,9 @@ pub enum Effect {
     },
     /// "Copy [spell or ability]. You may choose new targets." [CR 707.10]
     Copy {
+        /// Who copies it, and controls the copy.
+        #[serde(default = "you")]
+        who: Ref,
         what: Ref,
         #[serde(default = "value_one")]
         count: Value,
@@ -2376,6 +2385,9 @@ pub enum Ref {
     /// What these are attached to: "enchanted creature" is `Host(This)`. For an Aura
     /// that has left, what it was attached to. [CR 303.4b]
     Host(Box<Ref>),
+    /// What this spell was paid for with, or the spell that this permanent was, as far as it is
+    /// there still: "each creature that convoked it" is `PaidWith("Convoke")`. [CR 702.51c]
+    PaidWith(Slot),
     /// The player the trigger event was about.
     TriggeringPlayer,
     /// The defending player: whom the attacking creature that this is about attacks, or
@@ -2439,6 +2451,10 @@ pub enum Value {
     TypesAmong(Ref),
     /// How much of this mana was spent to cast this. [CR 601.2h]
     ManaSpent(ManaType),
+    /// How many spells anybody cast before this one this turn. [CR 702.40a]
+    CastBefore(Ref),
+    /// How many permanents were put into graveyards this turn. [CR 702.69a]
+    Buried,
     /// How many colors of mana were spent to cast the source. [CR 702.44a, 702.44c]
     ColorsSpent,
     /// How much damage these players have been dealt this turn, all together. [CR 702.54b]

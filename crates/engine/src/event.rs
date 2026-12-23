@@ -1112,6 +1112,7 @@ impl Game {
                 }
                 self.turn.number += 1;
                 self.turn.cast.clear();
+                self.turn.buried = 0;
                 self.turn.defenders.clear();
                 self.turn.attacked.clear();
                 self.turn.begun.clear();
@@ -1599,6 +1600,7 @@ impl Game {
         }
         if from == Zone::Battlefield {
             self.remove_from_combat(id);
+            self.turn.buried += u32::from(to == Zone::Graveyard);
         }
         // While something is being cast or activated, nobody sees a card that is drawn.
         // [CR 121.8]

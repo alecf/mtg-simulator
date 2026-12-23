@@ -301,6 +301,10 @@ impl Game {
                 let linked = self.links(s);
                 linked.and_then(|l| l.things.get(name)).cloned().unwrap_or_default()
             }
+            Ref::PaidWith(name) => {
+                let paid = self.obj(s.source).announced.as_ref().and_then(|a| a.slots.get(name));
+                paid.cloned().unwrap_or_default()
+            }
             Ref::Defender => self.defender_of(s).map(Entity::Player).into_iter().collect(),
             Ref::TriggeringPlayer => s.cause.player.map(Entity::Player).into_iter().collect(),
             Ref::Slot(name) => s.slots.get(name).cloned().unwrap_or_default(),
@@ -422,6 +426,12 @@ impl Game {
             Value::LifeLost(who) => {
                 self.ref_players(who, s).iter().map(|p| self.player(*p).life_lost as i32).sum()
             }
+            Value::CastBefore(r) => {
+                let place = |o| self.turn.cast.iter().position(|(_, c)| *c == o);
+                let of = self.refs(r, s).into_iter().filter_map(Entity::object);
+                of.filter_map(place).sum::<usize>() as i32
+            }
+            Value::Buried => self.turn.buried as i32,
             Value::TurnNumber => self.turn.number as i32,
             Value::TriggeringAmount => s.cause.amount,
             Value::LifeOtherwise => s.cause.life,

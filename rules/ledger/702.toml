@@ -2202,27 +2202,61 @@ tests = [
 
 ["702.40"]
 hash = "5870f9bfd157"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for storm, 702.40a and 702.40b."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.40a"]
 hash = "1faf337fc102"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::you",
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/spell_keywords.rs::storm",
+  "crates/cards/tests/rules/spell_keywords.rs::what_storm_counts",
+]
 
 ["702.40b"]
 hash = "92d0851520bf"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/spell_keywords.rs::two_storms",
+]
 
 ["702.41"]
 hash = "5a2e54bbcb99"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for affinity, 702.41a and 702.41b."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.41a"]
 hash = "e7e01dd42b98"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/spell_keywords.rs::affinity",
+]
 
 ["702.41b"]
 hash = "7e17e29b01bc"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/spell_keywords.rs::two_affinities",
+]
 
 ["702.42"]
 hash = "e67ed441eca4"
@@ -2460,36 +2494,60 @@ status = "todo"
 
 ["702.51"]
 hash = "81698bebb4a5"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for convoke, 702.51a to 702.51d."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.51a"]
 hash = "65aed8dfdb1b"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/announce.rs::helpers",
   "crates/engine/src/decision.rs",
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/spell_keywords.rs::convoke_and_colors",
+  "crates/cards/tests/rules/spell_keywords.rs::siege_wurm",
 ]
 
 ["702.51b"]
 hash = "c6c50c4f5c07"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/card.rs",
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/spell_keywords.rs::siege_wurm",
 ]
 examples = [
-  { hash = "b51ccf5bf00a", tests = [] },
+  { hash = "b51ccf5bf00a", tests = ["crates/cards/tests/rules/spell_keywords.rs::siege_wurm"] },
 ]
 
 ["702.51c"]
 hash = "3d2d98a9fe76"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::you",
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/spell_keywords.rs::venerated_loxodon",
 ]
 
 ["702.51d"]
 hash = "61b3c2ee7bed"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/spell_keywords.rs::redundant_instances",
+]
 
 ["702.52"]
 hash = "77490a3a728a"
@@ -2573,15 +2631,31 @@ status = "todo"
 
 ["702.56"]
 hash = "e014d9622f4d"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for replicate, 702.56a and 702.56b."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.56a"]
 hash = "cb9e937bf677"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/spell_keywords.rs::replicate",
+]
 
 ["702.56b"]
 hash = "345f3bd74e3d"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/spell_keywords.rs::two_replicates",
+]
 
 ["702.57"]
 hash = "75205de8b342"
@@ -2633,31 +2707,73 @@ status = "todo"
 
 ["702.60"]
 hash = "f0e9810e9100"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for ripple, 702.60a and 702.60b."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.60a"]
 hash = "a51e1928bc10"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/spell_keywords.rs::ripple",
+]
 
 ["702.60b"]
 hash = "19116282252a"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/spell_keywords.rs::two_ripples",
+]
 
 ["702.61"]
 hash = "e505418a040b"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for split second, 702.61a to 702.61c."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.61a"]
 hash = "c08e39c59763"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs",
+  "crates/engine/src/keywords.ron",
+  "crates/engine/src/limits.rs::working",
+]
+tests = [
+  "crates/cards/tests/rules/spell_keywords.rs::split_second",
+  "crates/cards/tests/rules/spell_keywords.rs::split_second_and_casting_for_free",
+]
 
 ["702.61b"]
 hash = "a74c76535a15"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/spell_keywords.rs::split_second",
+  "crates/cards/tests/rules/spell_keywords.rs::split_second_and_casting_for_free",
+]
 
 ["702.61c"]
 hash = "56bcadf8cee8"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/spell_keywords.rs::redundant_instances",
+]
 
 ["702.62"]
 hash = "4948e134182f"
@@ -2751,26 +2867,44 @@ examples = [
 
 ["702.66"]
 hash = "b4cd5d1c0ce4"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for delve, 702.66a to 702.66c."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.66a"]
 hash = "cacea3e199e9"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/announce.rs::helpers",
   "crates/engine/src/decision.rs",
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/spell_keywords.rs::delve",
 ]
 
 ["702.66b"]
 hash = "9c6948513cbf"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/card.rs",
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/spell_keywords.rs::delve",
 ]
 
 ["702.66c"]
 hash = "482d1f064e71"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/spell_keywords.rs::redundant_instances",
+]
 
 ["702.67"]
 hash = "71430d35df0f"
@@ -2818,15 +2952,32 @@ tests = [
 
 ["702.69"]
 hash = "ff4f98099c7d"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for gravestorm, 702.69a and 702.69b."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.69a"]
 hash = "a5a897879ead"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::you",
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/spell_keywords.rs::gravestorm",
+]
 
 ["702.69b"]
 hash = "b841678eadb1"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/spell_keywords.rs::two_storms",
+]
 
 ["702.70"]
 hash = "573c8b628420"
@@ -2978,15 +3129,31 @@ status = "todo"
 
 ["702.78"]
 hash = "d74ffdfcc913"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for conspire, 702.78a and 702.78b."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.78a"]
 hash = "89eaff64b7e9"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/spell_keywords.rs::conspire",
+]
 
 ["702.78b"]
 hash = "6a1060b3bb66"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/spell_keywords.rs::two_conspires",
+]
 
 ["702.79"]
 hash = "7e8e414d91c6"
@@ -3161,19 +3328,46 @@ status = "todo"
 
 ["702.85"]
 hash = "9527fb2b3d5c"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for cascade, 702.85a to 702.85c."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.85a"]
 hash = "a7afab9a04a4"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/spell_keywords.rs::cascade",
+  "crates/cards/tests/rules/spell_keywords.rs::cascade_without_a_card",
+  "crates/cards/tests/rules/spell_keywords.rs::the_first_sliver",
+]
 
 ["702.85b"]
 hash = "971b82b94c6b"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/actions.ron",
+  "crates/engine/src/actions.rs",
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/spell_keywords.rs::averna",
+]
 
 ["702.85c"]
 hash = "6ff7b33aa130"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/spell_keywords.rs::the_first_sliver",
+  "crates/cards/tests/rules/spell_keywords.rs::two_cascades",
+]
 
 ["702.86"]
 hash = "671272a880a3"
@@ -4166,11 +4360,21 @@ status = "todo"
 
 ["702.125"]
 hash = "05449b2ba3fb"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for undaunted, 702.125a to 702.125c."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.125a"]
 hash = "a64e21052dbb"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/spell_keywords.rs::undaunted",
+]
 
 ["702.125b"]
 hash = "edc130053f18"
@@ -4178,30 +4382,54 @@ status = "todo"
 
 ["702.125c"]
 hash = "d839f2cbe62c"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/spell_keywords.rs::undaunted",
+]
 
 ["702.126"]
 hash = "6921b404b205"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for improvise, 702.126a to 702.126c."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.126a"]
 hash = "f9d2728f8024"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/announce.rs::helpers",
   "crates/engine/src/decision.rs",
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/spell_keywords.rs::improvise",
 ]
 
 ["702.126b"]
 hash = "108a2e06ee29"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/card.rs",
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/spell_keywords.rs::improvise",
 ]
 
 ["702.126c"]
 hash = "04dafd1177fe"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/spell_keywords.rs::redundant_instances",
+]
 
 ["702.127"]
 hash = "07ac3909faa3"
@@ -4568,11 +4796,21 @@ status = "todo"
 
 ["702.144"]
 hash = "ef1ee9906d0e"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for demonstrate, 702.144a."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.144a"]
 hash = "e67a63f40ceb"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/spell_keywords.rs::demonstrate",
+]
 
 ["702.145"]
 hash = "7b5949ef119c"
@@ -4739,15 +4977,31 @@ tests = [
 
 ["702.153"]
 hash = "234baa015b61"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for casualty, 702.153a and 702.153b."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.153a"]
 hash = "4bc861e2c554"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/spell_keywords.rs::casualty",
+]
 
 ["702.153b"]
 hash = "bc937f589a9a"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/spell_keywords.rs::two_casualties",
+]
 
 ["702.154"]
 hash = "54e3cf83ea4c"
@@ -4945,23 +5199,54 @@ status = "todo"
 
 ["702.166"]
 hash = "d2f1b255f66b"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for bargain, 702.166a to 702.166d."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.166a"]
 hash = "ebeb00af50b2"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/spell_keywords.rs::bargain",
+]
 
 ["702.166b"]
 hash = "42835f24f56a"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/spell_keywords.rs::a_bargain_that_costs_less",
+  "crates/cards/tests/rules/spell_keywords.rs::bargain",
+  "crates/cards/tests/rules/spell_keywords.rs::candy_grapple",
+]
 
 ["702.166c"]
 hash = "d0253a3215dd"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/spell_keywords.rs::bargain",
+  "crates/cards/tests/rules/spell_keywords.rs::candy_grapple",
+]
 
 ["702.166d"]
 hash = "3129f48b403c"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/spell_keywords.rs::targets_of_a_bargained_spell",
+]
 
 ["702.167"]
 hash = "57f64bf97158"

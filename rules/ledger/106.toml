@@ -241,6 +241,7 @@ code = [
   "crates/engine/src/resolve.rs::step_run",
 ]
 tests = [
+  "crates/cards/tests/rules/fine_points.rs::what_a_replacement_effect_is_about",
   "crates/cards/tests/rules/making.rs::a_specific_amount",
   "crates/cards/tests/rules/making.rs::casting_with_more_mana",
   "crates/cards/tests/rules/making.rs::contamination",

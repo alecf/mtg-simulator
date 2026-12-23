@@ -1018,6 +1018,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/doing.rs::aven_mindcensor",
+  "crates/cards/tests/rules/fine_points.rs::what_does_not_happen_is_not_replaced",
 ]
 examples = [
   { hash = "bf3cc930e8bf", tests = ["crates/cards/tests/rules/doing.rs::veteran_explorer"] },

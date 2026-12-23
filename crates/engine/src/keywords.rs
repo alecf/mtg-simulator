@@ -7,6 +7,7 @@
 
 use crate::{
     card::{Ability, Cant, Cmp, Cost, Filter, Ref, Slot, Value},
+    state::Zone,
     types::{CardType, Color, CounterKind},
     words,
 };
@@ -292,6 +293,36 @@ pub enum Keyword {
     Surge,
     /// [CR 702.88]
     Rebound,
+    /// [CR 702.40]
+    Storm,
+    /// [CR 702.69]
+    Gravestorm,
+    /// "Replicate [cost]". [CR 702.56]
+    Replicate,
+    /// [CR 702.78]
+    Conspire,
+    /// "Casualty N". [CR 702.153]
+    Casualty,
+    /// [CR 702.144]
+    Demonstrate,
+    /// [CR 702.85]
+    Cascade,
+    /// "Ripple N". [CR 702.60]
+    Ripple,
+    /// [CR 702.61]
+    SplitSecond,
+    /// "Affinity for [what]". [CR 702.41]
+    Affinity,
+    /// [CR 702.125]
+    Undaunted,
+    /// [CR 702.51]
+    Convoke,
+    /// [CR 702.66]
+    Delve,
+    /// [CR 702.126]
+    Improvise,
+    /// [CR 702.166]
+    Bargain,
     /// [CR 702.26]
     Phasing,
     /// [CR 702.22]
@@ -430,7 +461,12 @@ impl Keyword {
                 // [CR 702.111b, 702.111c]
                 (Keyword::Menace, vec![Cant::BeBlockedByFewerThan { n: 2, what: this() }]),
             ];
-            let cant = |what| Ability::Cant { what, only_if: None, unless_paid: None };
+            let cant = |what| Ability::Cant {
+                what,
+                only_if: None,
+                unless_paid: None,
+                zone: Zone::Battlefield,
+            };
             all.map(|(k, v)| (k, v.into_iter().map(cant).collect())).into()
         });
         ALL.get(&self).map_or(&[], |v| v)

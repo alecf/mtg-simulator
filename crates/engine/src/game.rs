@@ -206,6 +206,7 @@ impl GameBuilder {
                 fought: false,
                 struck: None,
                 cast: vec![],
+                buried: 0,
             },
             lasting: vec![],
             unseen: vec![],

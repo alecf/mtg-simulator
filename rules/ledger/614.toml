@@ -143,6 +143,8 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/fine_points.rs::the_first_draw_of_the_draw_step",
+  "crates/cards/tests/rules/fine_points.rs::what_a_replacement_effect_is_about",
+  "crates/cards/tests/rules/fine_points.rs::what_does_not_happen_is_not_replaced",
   "crates/cards/tests/rules/interactions.rs::replaced_with_something_impossible",
   "crates/cards/tests/rules/preventing.rs::counters_instead_of_damage",
   "crates/cards/tests/rules/replacing.rs::into_the_library",

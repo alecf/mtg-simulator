@@ -163,6 +163,7 @@ code = [
   "crates/engine/src/replace.rs::would",
 ]
 tests = [
+  "crates/cards/tests/rules/fine_points.rs::what_does_not_happen_is_not_replaced",
   "crates/cards/tests/rules/interactions.rs::gaining_no_life",
   "crates/cards/tests/rules/replacing.rs::losing_life_instead",
 ]

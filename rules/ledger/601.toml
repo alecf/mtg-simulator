@@ -87,6 +87,7 @@ tests = [
   "crates/cards/tests/rules/corners.rs::the_same_target_twice",
   "crates/cards/tests/rules/details.rs::a_player_becomes_the_target",
   "crates/cards/tests/rules/details.rs::the_objects_involved",
+  "crates/cards/tests/rules/spell_keywords.rs::targets_of_a_bargained_spell",
   "crates/cards/tests/rules/spells.rs::any_target",
   "crates/cards/tests/rules/spells.rs::choosing_a_mode",
   "crates/cards/tests/rules/spells.rs::exactly_six_different_targets",
@@ -151,6 +152,8 @@ code = [
 tests = [
   "crates/cards/tests/rules/costs.rs::sacrificing_a_creature_to_cast",
   "crates/cards/tests/rules/for_a_time.rs::kaza",
+  "crates/cards/tests/rules/spell_keywords.rs::a_bargain_that_costs_less",
+  "crates/cards/tests/rules/spell_keywords.rs::siege_wurm",
   "crates/cards/tests/rules/totals.rs::abilities_costing_less",
   "crates/cards/tests/rules/totals.rs::an_alternative_cost_increased",
   "crates/cards/tests/rules/totals.rs::at_least_three_mana",
@@ -206,6 +209,7 @@ tests = [
   "crates/cards/tests/rules/counters.rs::removing_a_counter_as_a_cost",
   "crates/cards/tests/rules/limits.rs::no_mana_was_spent",
   "crates/cards/tests/rules/paying_instead.rs::snow_mana_is_kept_for_snow_symbols",
+  "crates/cards/tests/rules/spell_keywords.rs::siege_wurm",
   "crates/cards/tests/rules/totals.rs::costing_life",
   "crates/cards/tests/rules/totals.rs::the_total_is_locked_in",
 ]

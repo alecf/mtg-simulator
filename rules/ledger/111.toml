@@ -25,6 +25,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/entering.rs::gathered_tokens",
+  "crates/cards/tests/rules/fine_points.rs::who_chooses_among_replacement_effects",
   "crates/cards/tests/rules/tokens.rs::an_opponent_creates_tokens",
   "crates/cards/tests/rules/tokens.rs::creating_tokens",
 ]

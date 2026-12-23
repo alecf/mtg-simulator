@@ -295,6 +295,7 @@ tests = [
   "crates/cards/tests/rules/copies.rs::fork",
   "crates/cards/tests/rules/details.rs::copying_an_opponents_ability",
   "crates/cards/tests/rules/fine_points.rs::the_copy_was_not_cast",
+  "crates/cards/tests/rules/spell_keywords.rs::what_storm_counts",
   "crates/cards/tests/rules/spells.rs::a_copy_had_no_mana_spent_on_it",
   "crates/cards/tests/rules/spells.rs::a_copy_keeps_the_division",
   "crates/cards/tests/rules/spells.rs::a_copy_refers_to_what_was_sacrificed",

@@ -586,6 +586,103 @@
         ))])],
     )],
 
+    // ---- Copying the spell, or casting another one ----
+
+    // [CR 702.40a, 702.40b]
+    Storm: [Triggered(when: Casts(who: You, what: [This]), zone: Stack, body: (effects: [
+        Copy(what: This, count: CastBefore(This), new_targets: true),
+    ]))],
+    // [CR 702.69a, 702.69b]
+    Gravestorm: [Triggered(when: Casts(who: You, what: [This]), zone: Stack, body: (effects: [
+        Copy(what: This, count: Buried, new_targets: true),
+    ]))],
+    // [CR 702.56a, 702.56b]
+    Replicate: [
+        OptionalCost(name: "#name", cost: [Given], repeat: true),
+        Triggered(
+            when: Casts(who: You, what: [This]), zone: Stack, only_if: Paid("#name"),
+            body: (effects: [Copy(what: This, count: TimesPaid("#name"), new_targets: true)]),
+        ),
+    ],
+    // [CR 702.78a, 702.78b]
+    Conspire: [
+        OptionalCost(name: "#name", cost: [
+            TapUntapped(what: [Type(Creature), SharesColor(This)], count: N(2)),
+        ]),
+        Triggered(
+            when: Casts(who: You, what: [This]), zone: Stack, only_if: Paid("#name"),
+            body: (effects: [Copy(what: This, new_targets: true)]),
+        ),
+    ],
+    // [CR 702.153a, 702.153b]
+    Casualty: [
+        OptionalCost(name: "#name", cost: [Sacrifice(what: [Type(Creature), Power(Ge, Given)])]),
+        Triggered(
+            when: Casts(who: You, what: [This]), zone: Stack, only_if: Paid("#name"),
+            body: (effects: [Copy(what: This, new_targets: true)]),
+        ),
+    ],
+    // [CR 702.144a]
+    Demonstrate: [Triggered(when: Casts(who: You, what: [This]), zone: Stack, body: (effects: [
+        May(then: [
+            Copy(what: This, new_targets: true),
+            Choose(from: [Opponent], slot: "#opponent"),
+            Copy(who: Slot("#opponent"), what: This, new_targets: true),
+        ]),
+    ]))],
+    // [CR 702.85a, 702.85b, 702.85c]
+    Cascade: [Triggered(when: Casts(who: You, what: [This]), zone: Stack, body: (effects: [
+        ExileUntil(
+            until: [Not(Type(Land)), ManaValue(Le, Sum([ManaValue(This), N(-1)]))],
+            slot: "#card", all: "#all",
+        ),
+        Act(act: Cascade, what: Slot("#all")),
+        CastFree(what: Slot("#card")),
+        Move(what: Slot("#all"), to: Library, bottom: true, random: true),
+    ]))],
+    // [CR 702.60a, 702.60b]
+    Ripple: [Triggered(when: Casts(who: You, what: [This]), zone: Stack, body: (effects: [
+        May(then: [
+            Note(what: Top(count: Given), slot: "#cards"),
+            Reveal(what: Slot("#cards")),
+            Note(what: All([In(Library), Among(Slot("#cards")), NameOf(This)]), slot: "#same"),
+            CastFree(what: Slot("#same"), any_number: true),
+            Choose(
+                from: [In(Library), Among(Slot("#cards"))],
+                min: Count(Slot("#cards")), max: Count(Slot("#cards")), ordered: true, slot: "#rest",
+            ),
+            Move(what: Slot("#rest"), to: Library, bottom: true),
+        ]),
+    ]))],
+
+    // Mana abilities, special actions, and triggered abilities go on as usual.
+    // [CR 702.61a, 702.61b, 702.61c]
+    SplitSecond: [
+        Cant(what: Use(Spells(what: [Other])), zone: Stack),
+        Cant(what: Use(Abilities(mana: false)), zone: Stack),
+    ],
+
+    // ---- Costing less, or something other than mana ----
+
+    // [CR 702.41a, 702.41b]
+    Affinity: [CostChange(
+        of: This, by: Less(mana: "{1}"), times: Count(All([Given, ControlledBy(You)])),
+    )],
+    // [CR 702.125a, 702.125c]
+    Undaunted: [CostChange(of: This, by: Less(mana: "{1}"), times: Count(Opponents))],
+    // Which ones convoked it is `PaidWith("Convoke")`. [CR 702.51a, 702.51b, 702.51c, 702.51d]
+    Convoke: [PayInstead(
+        what: [Type(Creature), ControlledBy(You)], colored: true, slot: "#name",
+    )],
+    // [CR 702.126a, 702.126b, 702.126c]
+    Improvise: [PayInstead(what: [Type(Artifact), ControlledBy(You)])],
+    // [CR 702.66a, 702.66b, 702.66c]
+    Delve: [PayInstead(exile: true, what: [In(Graveyard), OwnedBy(You)])],
+    // [CR 702.166a, 702.166b, 702.166c, 702.166d]
+    Bargain: [OptionalCost(name: "#name", cost: [
+        Sacrifice(what: [OneOf([Type(Artifact), Type(Enchantment), Token])]),
+    ])],
+
     // [CR 702.73a]
     Changeling: [Defines([EverySubtype(Creature)])],
 }

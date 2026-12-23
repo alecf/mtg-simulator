@@ -33,6 +33,7 @@ tests = [
   "crates/cards/tests/rules/limits.rs::one_card_each_turn",
   "crates/cards/tests/rules/limits.rs::one_spell_each_turn",
   "crates/cards/tests/rules/permissions.rs::paying_to_ignore_an_effect",
+  "crates/cards/tests/rules/spell_keywords.rs::split_second_and_casting_for_free",
 ]
 examples = [
   { hash = "22df2d0ec4ae", tests = [] },

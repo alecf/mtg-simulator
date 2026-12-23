@@ -389,6 +389,9 @@
         Did(act: Discover, who: Slot("#p"), count: Stored("#n")),
     ])],
 
+    // Nothing by itself. [CR 702.85b]
+    Cascade: [],
+
     // [CR 701.66a, 701.66b]
     Earthbend: [ForEach(what: Slot("#it"), slot: "#it", do: [
         Lasting(what: Slot("#it"), until: Forever, does: [

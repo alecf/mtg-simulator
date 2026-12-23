@@ -80,6 +80,7 @@
   Then 15 about entering, counters, and staying (`entering_keywords.rs`).
   Then 13 about what a spell is cast for and from where (`casting_keywords.rs`): named costs,
   `Way` and `OwnPermit` in `announce.rs`.
+  Then 15 that copy the spell, cast others, or change its cost (`spell_keywords.rs`).
 
 ## Next step
 All rules of M5 are done, and what an independent review found is tested (`interactions.rs`).

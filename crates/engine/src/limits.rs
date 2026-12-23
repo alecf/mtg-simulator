@@ -68,12 +68,19 @@ impl Game {
     /// effects have changed about the rules for a time.
     /// [CR 113.6, 113.6p, 611.2c, 613.11]
     pub(crate) fn working(&self) -> impl Iterator<Item = Working<'_>> {
-        let all = self.battlefield.iter().chain(&self.command);
+        let all = self.battlefield.iter().chain(&self.command).chain(&self.stack);
         let all = all.flat_map(|o| {
             let it = self.obj(*o);
             let you = it.controller.unwrap_or(it.owner);
             let c = self.chars(*o);
-            let all = c.abilities.iter().enumerate();
+            // Those of spells are for the spells themselves, unless they say otherwise.
+            // [CR 113.6, 702.61a]
+            let on_stack = it.zone == Zone::Stack;
+            let works = move |a: &Ability| {
+                let far = matches!(a, Ability::Cant { zone: Zone::Stack, .. });
+                far == on_stack
+            };
+            let all = c.abilities.iter().enumerate().filter(move |(_, a)| works(a));
             all.map(move |(index, ability)| Working {
                 source: *o,
                 you,
