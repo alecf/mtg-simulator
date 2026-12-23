@@ -188,7 +188,7 @@ fn abilities_that_cant_be_activated() {
 // ---- Being countered ----
 
 // It can be targeted, but it isn't countered.
-// [CR 101.2, 113.6g, 608.2c]
+// [CR 101.2, 113.6g, 608.2c, 604.5]
 #[test]
 fn a_spell_that_cant_be_countered() {
     let mut s = Scenario::new()

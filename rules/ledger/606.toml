@@ -40,6 +40,7 @@ tests = [
 ["606.5"]
 hash = "4e27e6b803f9"
 status = "todo"
+note = "M3: loyalty costs with an additional cost."
 examples = [
   { hash = "1d15d59c1bb2", tests = [] },
 ]

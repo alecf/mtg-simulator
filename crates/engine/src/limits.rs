@@ -119,6 +119,19 @@ impl Game {
                 }
             }
         }
+        // [CR 113.6f, 604.6]
+        let own = self.player(p).graveyard.iter().chain(&self.exile);
+        for &c in own.filter(|c| self.obj(**c).owner == p) {
+            let allows = |a: &Ability| {
+                let Ability::MayCastFrom { zones, only_if } = a else { return false };
+                let s = Scope::new(c, p);
+                zones.contains(&self.obj(c).zone)
+                    && only_if.as_ref().is_none_or(|i| self.holds(i, &s))
+            };
+            if self.chars(c).abilities.iter().any(allows) && !out.contains(&c) {
+                out.push(c);
+            }
+        }
         out
     }
     /// Cards in hidden zones that some players may see all the time. [CR 401.5]

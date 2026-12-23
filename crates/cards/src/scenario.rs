@@ -34,6 +34,8 @@ pub use mtg_engine::{
 };
 
 use crate::CardDb;
+use mtg_engine::card::CardDef;
+use std::sync::Arc;
 
 pub const A: PlayerId = PlayerId(0);
 pub const B: PlayerId = PlayerId(1);
@@ -44,6 +46,8 @@ pub struct Scenario {
     builder: GameBuilder,
     /// The names of what has been placed so far, and whose it is.
     placed: Vec<(PlayerId, String)>,
+    /// Cards this test defines itself.
+    own: CardDb,
 }
 
 impl Default for Scenario {
@@ -83,13 +87,24 @@ impl Scenario {
             ..Config::default()
         };
         change(&mut config);
-        Scenario { builder: GameBuilder::new(config, 2), placed: vec![] }
+        let builder = GameBuilder::new(config, 2);
+        Scenario { builder, placed: vec![], own: CardDb::default() }
+    }
+
+    /// Define cards for this test only. Use this where no real card shows what a rule
+    /// says.
+    pub fn define(mut self, ron: &str) -> Self {
+        self.own.add_ron(ron).unwrap();
+        self
+    }
+    fn card(&self, name: &str) -> Arc<CardDef> {
+        let card = self.own.get(name).or_else(|| CardDb::fixtures().get(name));
+        card.unwrap_or_else(|| panic!("no card {name:?}")).clone()
     }
 
     fn place(mut self, player: PlayerId, zone: Zone, list: &str) -> Self {
         for (n, name, notes) in parse_list(list) {
-            let card = CardDb::fixtures().get(name).unwrap_or_else(|| panic!("no card {name:?}"));
-            let mut p = Placement::new(player, zone, card.clone());
+            let mut p = Placement::new(player, zone, self.card(name));
             for note in notes {
                 match note.split_once(' ') {
                     None if note == "tapped" => p.tapped = true,
@@ -135,8 +150,11 @@ impl Scenario {
     }
     /// Top card first. Not shuffled when starting from a position.
     pub fn library(mut self, p: PlayerId, list: &str) -> Self {
-        let cards = parse_list(list).into_iter().map(|(n, name, _)| (n, name)).collect::<Vec<_>>();
-        self.builder = self.builder.deck(p, CardDb::fixtures().deck(&cards).unwrap());
+        let mut cards = vec![];
+        for (n, name, _) in parse_list(list) {
+            cards.extend(vec![self.card(name); n]);
+        }
+        self.builder = self.builder.deck(p, cards);
         self
     }
     pub fn life(mut self, p: PlayerId, life: i32) -> Self {

@@ -135,7 +135,7 @@ fn at_the_beginning_of_upkeep() {
 // ---- Intervening "if" ----
 
 // Checked when the event happens, and again on resolution.
-// [CR 603.4, 603.4#1, 104.2b]
+// [CR 603.4, 603.4#1, 104.2b, 608.2, 608.2a]
 #[test]
 fn an_intervening_if() {
     let start = |life| {
@@ -161,7 +161,7 @@ fn an_intervening_if() {
 }
 
 // Howling Mine is untapped as the step begins, but not when the ability resolves.
-// [CR 603.4, 504.1, 504.2]
+// [CR 603.4, 504.1, 504.2, 608.2a]
 #[test]
 fn howling_mine() {
     let start = || {
@@ -786,4 +786,43 @@ fn returned_to_the_hand() {
         assert!(s.names(A, Zone::Hand).is_empty());
     }
     assert_eq!(s.names(A, Zone::Graveyard), ["Memnite", "Warped Devotion"]);
+}
+
+// Two creatures die at once, but it triggers only once, for the one its controller
+// chooses. (No real card was found with such an ability.) [CR 603.7b]
+#[test]
+fn one_of_several_simultaneous_events() {
+    let mut s = Scenario::new()
+        .define(
+            r#"[(name: "Vigil", mana_cost: "{B}", types: [Sorcery], abilities: [
+                Spell(effects: [Delayed(ability: (
+                    when: Moves(what: [Type(Creature)], from: Battlefield, to: Graveyard),
+                    body: (effects: [GainLife(who: You, amount: Power(Triggering))]),
+                ))]),
+            ])]"#,
+        )
+        .hand(A, "Vigil; 2 Day of Judgment")
+        .battlefield(A, "Swamp; 8 Plains; Hill Giant")
+        .battlefield(B, "Craw Wurm; Memnite")
+        .start(A, PrecombatMain);
+    s.cast_and_resolve(A, "Vigil").cast(A, "Day of Judgment").pass().pass();
+    s.expects(B, Reason::GraveyardOrder).select(&["Craw Wurm", "Memnite"]);
+    s.expects(A, Reason::WhichEvent);
+    assert_eq!(s.candidates().len(), 3);
+    s.select(&["Craw Wurm"]).priority(A);
+    assert_eq!(s.stack().len(), 1);
+    s.resolve();
+    assert_eq!(s.life(A), 26);
+}
+
+// Abilities of cards that aren't on the battlefield usually do nothing. [CR 113.6]
+#[test]
+fn abilities_work_on_the_battlefield() {
+    let mut s = Scenario::new()
+        .hand(A, "Memnite; Soul Warden")
+        .graveyard(A, "Soul Warden; Prodigal Sorcerer; Sol Ring")
+        .start(A, PrecombatMain);
+    s.cast_and_resolve(A, "Memnite");
+    assert!(s.stack().is_empty());
+    assert_eq!(s.options(), [Choice::Pass]);
 }

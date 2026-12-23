@@ -191,17 +191,17 @@ tests = [
 ["118.7e"]
 hash = "1da6912a40ae"
 status = "todo"
-note = "No effect reduces by hybrid mana until offering (702.48)."
+note = "M6: only offering (702.48) reduces costs by hybrid mana."
 
 ["118.7f"]
 hash = "dc87030b7d45"
 status = "todo"
-note = "No effect reduces by Phyrexian mana until offering (702.48)."
+note = "M6: only offering (702.48) reduces costs by Phyrexian mana."
 
 ["118.7g"]
 hash = "9bed436b3bb5"
 status = "todo"
-note = "No effect reduces by snow mana until offering (702.48)."
+note = "M6: only offering (702.48) reduces costs by snow mana."
 
 ["118.8"]
 hash = "ce12fadcb6af"
@@ -247,7 +247,7 @@ tests = [
 ["118.8c"]
 hash = "b943cbd7457e"
 status = "todo"
-note = "No effect says to cast a spell \"if able\" yet."
+note = "M6: \"cast if able\"."
 
 ["118.8d"]
 hash = "c2e1cdb5cae4"
@@ -273,6 +273,7 @@ tests = [
   "crates/cards/tests/rules/costs.rs::an_alternative_cost",
   "crates/cards/tests/rules/costs.rs::exiling_a_blue_card",
   "crates/cards/tests/rules/mana.rs::casting_a_spell_with_x_for_free",
+  "crates/cards/tests/rules/permissions.rs::casting_several_spells_during_resolution",
   "crates/cards/tests/rules/totals.rs::a_free_spell_costing_more",
 ]
 
@@ -334,6 +335,7 @@ tests = [
 ["118.11"]
 hash = "6f5dda2506c6"
 status = "todo"
+note = "M5: actions of a cost modified by replacement effects."
 examples = [
   { hash = "979f192b7708", tests = [] },
 ]
@@ -418,6 +420,7 @@ tests = [
 ["118.13c"]
 hash = "43a4bf529339"
 status = "todo"
+note = "M6: hybrid symbols in the cost of a special action."
 
 ["118.14"]
 hash = "85c09043e230"

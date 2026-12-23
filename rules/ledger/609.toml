@@ -8,6 +8,7 @@ note = "Defines \"effect\". Effects are carried out as 608.2, 610 and 611 say."
 ["609.2"]
 hash = "a9388b902f6a"
 status = "todo"
+note = "M4: example 1 changes the types of lands."
 examples = [
   { hash = "3ca7b2b53c15", tests = [] },
 ]
@@ -28,6 +29,7 @@ examples = [
 ["609.4"]
 hash = "7ec931ce8d60"
 status = "todo"
+note = "M3: \"as though\" for creatures. Spending mana and flash are done."
 tests = [
   "crates/cards/tests/rules/permissions.rs::mana_of_any_color",
 ]
@@ -35,6 +37,7 @@ tests = [
 ["609.4a"]
 hash = "660c27836920"
 status = "todo"
+note = "M6: needs flashback."
 examples = [
   { hash = "ed90c1eeff3e", tests = [] },
 ]
@@ -60,10 +63,12 @@ note = "Says that there is no rule for ties; the text of the effect decides."
 ["609.6"]
 hash = "808da222aae4"
 status = "todo"
+note = "M5: replacement and prevention effects."
 
 ["609.7"]
 hash = "7a91b5827cb1"
 status = "todo"
+note = "M5: damage from a source."
 code = [
   "crates/engine/src/resolve.rs::carry_out",
 ]
@@ -71,11 +76,14 @@ code = [
 ["609.7a"]
 hash = "b3349d717eb1"
 status = "todo"
+note = "M5: choosing a source of damage."
 
 ["609.7b"]
 hash = "07d7b97db58d"
 status = "todo"
+note = "M5: rechecking the source."
 
 ["609.7c"]
 hash = "32818bc22b53"
 status = "todo"
+note = "M5: static prevention."

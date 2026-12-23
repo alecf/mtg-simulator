@@ -35,6 +35,7 @@ note = "How to read card text; sources are 113.7 and 609.7."
 ["109.2d"]
 hash = "6b43e1364191"
 status = "todo"
+note = "M8: schemes."
 
 ["109.3"]
 hash = "85125d87a87c"
@@ -85,18 +86,22 @@ tests = [
 ["109.4d"]
 hash = "e9da9194a74d"
 status = "todo"
+note = "M8: Planechase."
 
 ["109.4e"]
 hash = "49854eb325bc"
 status = "todo"
+note = "M8: Vanguard."
 
 ["109.4f"]
 hash = "8c84be5b2147"
 status = "todo"
+note = "M8: Archenemy."
 
 ["109.4g"]
 hash = "414073287b75"
 status = "todo"
+note = "M8: Conspiracy Draft."
 
 ["109.5"]
 hash = "428e0aeca2cf"

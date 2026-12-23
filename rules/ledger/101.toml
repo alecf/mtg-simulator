@@ -95,10 +95,12 @@ tests = [
 ["101.4c"]
 hash = "a8dff14cd7cd"
 status = "todo"
+note = "M5: several choices at the same time come from replacement effects."
 
 ["101.4d"]
 hash = "e45ce5eed5d7"
 status = "todo"
+note = "M5: restarting the choices in turn order."
 
 ["101.4e"]
 hash = "a8a00e304aaf"

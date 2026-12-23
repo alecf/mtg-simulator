@@ -34,6 +34,7 @@ tests = [
 ["122.1b"]
 hash = "a611b40804b8"
 status = "todo"
+note = "M6: keyword counters."
 code = [
   "crates/engine/src/card.rs::from_counter",
   "crates/engine/src/view.rs::with_counters",
@@ -46,10 +47,12 @@ tests = [
 ["122.1c"]
 hash = "d36e7ef43663"
 status = "todo"
+note = "M5: shield counters."
 
 ["122.1d"]
 hash = "4824fd84ba13"
 status = "todo"
+note = "M5: stun counters."
 
 ["122.1e"]
 hash = "6ee4becb69f8"
@@ -74,18 +77,22 @@ tests = [
 ["122.1g"]
 hash = "01aa70f3f126"
 status = "todo"
+note = "M3: defense counters."
 
 ["122.1h"]
 hash = "5c8dae2ed633"
 status = "todo"
+note = "M5: finality counters."
 
 ["122.1i"]
 hash = "ba36d19bfaa7"
 status = "todo"
+note = "M7: rad counters."
 
 ["122.1j"]
 hash = "ddbe0a0ecaed"
 status = "todo"
+note = "M6: hone counters are for Equipment."
 
 ["122.2"]
 hash = "fc1bd52e9fec"
@@ -111,6 +118,7 @@ tests = [
 ["122.4"]
 hash = "1a9ad2801870"
 status = "todo"
+note = "M4: a limit on the number of counters."
 
 ["122.5"]
 hash = "813bd66cad99"
@@ -128,6 +136,7 @@ tests = [
 ["122.6"]
 hash = "05e9f76181b4"
 status = "todo"
+note = "M5: objects entering with counters."
 code = [
   "crates/engine/src/card.rs::battlefield",
   "crates/engine/src/resolve.rs::carry_out",
@@ -140,6 +149,7 @@ tests = [
 ["122.6a"]
 hash = "ec368d465f00"
 status = "todo"
+note = "M5: who puts those counters."
 
 ["122.7"]
 hash = "d8052e249fd7"
@@ -160,13 +170,17 @@ code = [
   "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [
+  "crates/cards/tests/rules/counters.rs::counters_of_something_sacrificed_to_pay",
   "crates/cards/tests/rules/counters.rs::counters_of_something_that_died",
 ]
 
 ["122.9"]
 hash = "aa2e42b519ce"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
   "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/counters.rs::counters_of_something_sacrificed_to_pay",
 ]

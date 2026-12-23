@@ -77,6 +77,7 @@ tests = [
 ["120.3b"]
 hash = "72549a6e6fc3"
 status = "todo"
+note = "M6: infect."
 
 ["120.3c"]
 hash = "7383239befff"
@@ -91,6 +92,7 @@ tests = [
 ["120.3d"]
 hash = "d4ce936fe768"
 status = "todo"
+note = "M6: wither and infect."
 
 ["120.3e"]
 hash = "c53efedc5c33"
@@ -106,14 +108,17 @@ tests = [
 ["120.3f"]
 hash = "2cbb9442ead7"
 status = "todo"
+note = "M6: lifelink."
 
 ["120.3g"]
 hash = "cd2f8f4d4ba6"
 status = "todo"
+note = "M6: toxic."
 
 ["120.3h"]
 hash = "94107e232fa5"
 status = "todo"
+note = "M3: battles."
 
 ["120.4"]
 hash = "bf45b07de2b5"
@@ -123,14 +128,17 @@ note = "Introduces 120.4a-d."
 ["120.4a"]
 hash = "3d07857231c0"
 status = "todo"
+note = "M5: excess damage dealt elsewhere."
 
 ["120.4b"]
 hash = "b3ca09aa216a"
 status = "todo"
+note = "M5: replacing and preventing damage."
 
 ["120.4c"]
 hash = "064f3bccd7fe"
 status = "todo"
+note = "M5: replacing the results of damage."
 code = [
   "crates/engine/src/event.rs::step_events",
 ]
@@ -138,6 +146,7 @@ code = [
 ["120.4d"]
 hash = "009235f659c6"
 status = "todo"
+note = "M5: the damage event after both."
 examples = [
   { hash = "f36ec06ca1cd", tests = [] },
   { hash = "406ff9fee370", tests = [] },
@@ -171,6 +180,7 @@ tests = [
 ["120.7"]
 hash = "4a21093d2791"
 status = "todo"
+note = "M5: choosing a source of damage."
 
 ["120.8"]
 hash = "0ab2ba238f12"
@@ -196,3 +206,4 @@ tests = [
 ["120.10"]
 hash = "887855ae6bd0"
 status = "todo"
+note = "M3: excess damage."

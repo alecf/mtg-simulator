@@ -3,74 +3,92 @@
 ["123.1"]
 hash = "21a815b0005d"
 status = "todo"
+note = "M7: stickers."
 
 ["123.2"]
 hash = "b1a9008abd16"
 status = "todo"
+note = "M7: stickers."
 
 ["123.2a"]
 hash = "3dd5e727e5b8"
 status = "todo"
+note = "M7: stickers."
 
 ["123.2b"]
 hash = "ab26fa51bfb5"
 status = "todo"
+note = "M7: stickers."
 
 ["123.2c"]
 hash = "33259a64ca19"
 status = "todo"
+note = "M7: stickers."
 
 ["123.3"]
 hash = "3599dba3d29d"
 status = "todo"
+note = "M7: stickers."
 
 ["123.3a"]
 hash = "3eb7b5aa6cbe"
 status = "todo"
+note = "M7: stickers."
 
 ["123.3b"]
 hash = "9922a4b8751c"
 status = "todo"
+note = "M7: stickers."
 
 ["123.3c"]
 hash = "a2d710f2e751"
 status = "todo"
+note = "M7: stickers."
 
 ["123.3d"]
 hash = "6c5138615b96"
 status = "todo"
+note = "M7: stickers."
 
 ["123.4"]
 hash = "c9a3e5a9703d"
 status = "todo"
+note = "M7: stickers."
 
 ["123.5"]
 hash = "1836d59d3b08"
 status = "todo"
+note = "M7: stickers."
 
 ["123.5a"]
 hash = "e25653a21ae5"
 status = "todo"
+note = "M7: stickers."
 
 ["123.5b"]
 hash = "8469968c556f"
 status = "todo"
+note = "M7: stickers."
 
 ["123.5c"]
 hash = "adb0c50090f8"
 status = "todo"
+note = "M7: stickers."
 
 ["123.6"]
 hash = "8d5d5d035e08"
 status = "todo"
+note = "M7: stickers."
 
 ["123.6a"]
 hash = "3bf72d124c97"
 status = "todo"
+note = "M7: stickers."
 
 ["123.6b"]
 hash = "658afff43966"
 status = "todo"
+note = "M7: stickers."
 examples = [
   { hash = "cd5d3a068ad3", tests = [] },
 ]
@@ -78,6 +96,7 @@ examples = [
 ["123.6c"]
 hash = "8a1ff7a639b0"
 status = "todo"
+note = "M7: stickers."
 examples = [
   { hash = "b1e82544b189", tests = [] },
   { hash = "b4fca0dc8f69", tests = [] },
@@ -87,27 +106,34 @@ examples = [
 ["123.6d"]
 hash = "8a8328b14500"
 status = "todo"
+note = "M7: stickers."
 
 ["123.6e"]
 hash = "abe5d55eea61"
 status = "todo"
+note = "M7: stickers."
 
 ["123.7"]
 hash = "6031fb7cc80a"
 status = "todo"
+note = "M7: stickers."
 
 ["123.7a"]
 hash = "b725edace21c"
 status = "todo"
+note = "M7: stickers."
 
 ["123.8"]
 hash = "e6e0bca4439c"
 status = "todo"
+note = "M7: stickers."
 
 ["123.8a"]
 hash = "6df7b75fb8c7"
 status = "todo"
+note = "M7: stickers."
 
 ["123.9"]
 hash = "890cf0a89a0a"
 status = "todo"
+note = "M7: stickers."

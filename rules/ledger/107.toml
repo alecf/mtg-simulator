@@ -24,6 +24,7 @@ tests = [
 ["107.1b"]
 hash = "e158c7342fe0"
 status = "todo"
+note = "M4: needs effects that lower power below zero."
 code = [
   "crates/engine/src/eval.rs::count",
   "crates/engine/src/eval.rs::value",
@@ -112,6 +113,7 @@ tests = [
 ["107.3d"]
 hash = "5b5ca4d972d0"
 status = "todo"
+note = "M6: X in the cost of a special action."
 
 ["107.3e"]
 hash = "8580322d22b6"
@@ -174,6 +176,7 @@ tests = [
 ["107.3j"]
 hash = "0c47616e7e3d"
 status = "todo"
+note = "M4: X of an ability gained."
 
 ["107.3k"]
 hash = "17015324778c"
@@ -209,6 +212,7 @@ tests = [
 ["107.3p"]
 hash = "ce60ed785341"
 status = "todo"
+note = "M4: Y."
 
 ["107.4"]
 hash = "db0403aee6bc"
@@ -357,14 +361,17 @@ tests = [
 ["107.8"]
 hash = "16f66428c820"
 status = "todo"
+note = "M7: leveler cards."
 
 ["107.8a"]
 hash = "430a208f9ceb"
 status = "todo"
+note = "M7: leveler cards."
 
 ["107.8b"]
 hash = "2078ee6a7f10"
 status = "todo"
+note = "M7: leveler cards."
 
 ["107.9"]
 hash = "6d6cebb553a3"
@@ -379,10 +386,12 @@ note = "The rule says that the icon has no effect on game play."
 ["107.11"]
 hash = "718bc1b34c37"
 status = "todo"
+note = "M8: Planechase."
 
 ["107.12"]
 hash = "6f2766201e98"
 status = "todo"
+note = "M8: Planechase."
 
 ["107.13"]
 hash = "0c9e16693b65"
@@ -408,31 +417,39 @@ tests = [
 ["107.15"]
 hash = "4c65fc47d932"
 status = "todo"
+note = "M7: Sagas."
 
 ["107.15a"]
 hash = "99e8bf8b1e39"
 status = "todo"
+note = "M7: Sagas."
 
 ["107.15b"]
 hash = "3f253f08e573"
 status = "todo"
+note = "M7: Sagas."
 
 ["107.16"]
 hash = "e86cb43e75cd"
 status = "todo"
+note = "M7: Classes."
 
 ["107.16a"]
 hash = "b7f005e8a50c"
 status = "todo"
+note = "M7: Classes."
 
 ["107.17"]
 hash = "750a299d48ca"
 status = "todo"
+note = "M7: tickets."
 
 ["107.17a"]
 hash = "580e4466c582"
 status = "todo"
+note = "M7: tickets."
 
 ["107.18"]
 hash = "3469fed599f8"
 status = "todo"
+note = "M6: pawprint modes."

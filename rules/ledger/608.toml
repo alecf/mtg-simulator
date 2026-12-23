@@ -12,13 +12,23 @@ tests = [
 
 ["608.2"]
 hash = "c3ad495df46d"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/resolve.rs::begin_resolving",
+]
+tests = [
+  "crates/cards/tests/rules/triggers.rs::an_intervening_if",
+]
 
 ["608.2a"]
 hash = "1cd406fb1743"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/resolve.rs::begin_resolving",
+]
+tests = [
+  "crates/cards/tests/rules/triggers.rs::an_intervening_if",
+  "crates/cards/tests/rules/triggers.rs::howling_mine",
 ]
 
 ["608.2b"]
@@ -62,18 +72,19 @@ tests = [
 
 ["608.2d"]
 hash = "02e3a9a4dcb6"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
   "crates/engine/src/decision.rs",
   "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [
+  "crates/cards/tests/rules/costs.rs::an_impossible_option_during_resolution",
   "crates/cards/tests/rules/spells.rs::divided_damage",
   "crates/cards/tests/rules/spells.rs::putting_cards_back",
 ]
 examples = [
-  { hash = "95b88256aa83", tests = [] },
+  { hash = "95b88256aa83", tests = ["crates/cards/tests/rules/costs.rs::an_impossible_option_during_resolution"] },
 ]
 
 ["608.2e"]
@@ -90,6 +101,7 @@ tests = [
 ["608.2f"]
 hash = "029880ed317e"
 status = "todo"
+note = "M4: example 1 needs a control change. Simultaneous actions are done."
 tests = [
   "crates/cards/tests/rules/spells.rs::destroying_all_creatures",
 ]
@@ -100,7 +112,7 @@ examples = [
 
 ["608.2g"]
 hash = "143a6aea05b7"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/announce.rs::could_cast_free",
   "crates/engine/src/card.rs",
@@ -114,6 +126,7 @@ tests = [
   "crates/cards/tests/rules/costs.rs::mana_abilities_during_resolution",
   "crates/cards/tests/rules/limits.rs::a_free_spell_forbidden",
   "crates/cards/tests/rules/mana.rs::casting_a_spell_with_x_for_free",
+  "crates/cards/tests/rules/permissions.rs::casting_several_spells_during_resolution",
   "crates/cards/tests/rules/spells.rs::counter_unless_they_pay",
 ]
 
@@ -140,6 +153,7 @@ tests = [
 ["608.2i"]
 hash = "97f65c48fc13"
 status = "todo"
+note = "M3: \"creatures you attacked with this turn\"."
 examples = [
   { hash = "f42e50e14e8f", tests = [] },
 ]
@@ -160,6 +174,7 @@ examples = [
 ["608.2k"]
 hash = "75457893901b"
 status = "todo"
+note = "M4: a permanent that stops being a creature."
 code = [
   "crates/engine/src/state.rs::triggered",
 ]
@@ -170,6 +185,7 @@ examples = [
 ["608.2m"]
 hash = "e0274070e2e3"
 status = "todo"
+note = "M5: a spell that leaves the stack while it resolves."
 code = [
   "crates/engine/src/resolve.rs::leave_stack",
 ]
@@ -189,6 +205,7 @@ tests = [
 ["608.2p"]
 hash = "91c4c434f20c"
 status = "todo"
+note = "M6: abilities that trigger when a spell resolves."
 
 ["608.3"]
 hash = "4219b859faca"
@@ -234,10 +251,12 @@ tests = [
 ["608.3d"]
 hash = "56f3c8329534"
 status = "todo"
+note = "M7: mutate."
 
 ["608.3e"]
 hash = "c26869003126"
 status = "todo"
+note = "M4: a permanent that can't enter."
 examples = [
   { hash = "5cbfff1501b0", tests = [] },
 ]
@@ -255,3 +274,4 @@ tests = [
 ["608.3g"]
 hash = "1c4c398f0b4a"
 status = "todo"
+note = "M6: dash, blitz, and warp."

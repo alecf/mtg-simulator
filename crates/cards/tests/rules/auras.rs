@@ -103,7 +103,7 @@ fn when_enchanted_creature_dies() {
 }
 
 // Both the creature and the Aura can be found, though the Aura followed only because
-// of a state-based action. [CR 400.7f, 603.6e, 303.4i]
+// of a state-based action. [CR 400.7f, 603.6e, 303.4i, 603.7e]
 #[test]
 fn returning_attached_to_the_same_card() {
     let start = || {
@@ -120,7 +120,13 @@ fn returning_attached_to_the_same_card() {
         s
     };
     let mut s = start();
-    s.to(End).resolve();
+    s.to(End);
+    let ability = s.game.object(s.game.stack()[0]).unwrap();
+    assert_eq!(
+        (s.stack(), ability.controller),
+        (vec!["Gift of Immortality ability".into()], Some(A))
+    );
+    s.resolve();
     assert_eq!(host(&s, "Gift of Immortality"), Some(s.permanent("Runeclaw Bear").into()));
     // With nothing to be attached to, the Aura stays where it is.
     let mut s = start();

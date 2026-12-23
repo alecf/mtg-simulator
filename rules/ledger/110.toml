@@ -30,14 +30,17 @@ tests = [
 ["110.2b"]
 hash = "f4ebd6dd5292"
 status = "todo"
+note = "M4: control of a permanent spell."
 
 ["110.3"]
 hash = "c37aefc0e470"
 status = "todo"
+note = "M4: characteristics as modified by effects."
 
 ["110.4"]
 hash = "bd0f804b9880"
 status = "todo"
+note = "M5: an instant or sorcery card that would enter."
 code = [
   "crates/engine/src/types.rs::is_permanent",
 ]
@@ -55,14 +58,17 @@ note = "Meaning of \"permanent spell\"."
 ["110.4c"]
 hash = "f926f95fc691"
 status = "todo"
+note = "M4: a permanent without permanent types."
 
 ["110.5"]
 hash = "b806f79c3a3f"
 status = "todo"
+note = "M4: flipped, face-down, and phased statuses."
 
 ["110.5a"]
 hash = "5e862f8522fc"
 status = "todo"
+note = "M4: status and characteristics."
 
 ["110.5b"]
 hash = "32aafc08b0d0"
@@ -78,6 +84,7 @@ tests = [
 ["110.5c"]
 hash = "71eba2e501f4"
 status = "todo"
+note = "M4: keeping a status."
 examples = [
   { hash = "4611898295c6", tests = [] },
 ]
@@ -85,3 +92,4 @@ examples = [
 ["110.5d"]
 hash = "1ffdecaceca7"
 status = "todo"
+note = "M4: status off the battlefield."

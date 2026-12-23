@@ -8,27 +8,46 @@ note = "What static abilities are. Each kind of effect they have is in its own r
 ["604.2"]
 hash = "207c861409b2"
 status = "todo"
+note = "M4: continuous effects of static abilities."
 
 ["604.3"]
 hash = "7d0cf5872cdf"
 status = "todo"
+note = "M4: characteristic-defining abilities."
 
 ["604.3a"]
 hash = "ad27b4aa524a"
 status = "todo"
+note = "M4: characteristic-defining abilities."
 
 ["604.4"]
 hash = "2fb6704455d8"
 status = "todo"
+note = "M4: effects of what an object is attached to."
 
 ["604.5"]
 hash = "4cd629f5f472"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::step_announce",
+]
+tests = [
+  "crates/cards/tests/rules/costs.rs::sacrificing_a_creature_to_cast",
+  "crates/cards/tests/rules/limits.rs::a_spell_that_cant_be_countered",
+]
 
 ["604.6"]
 hash = "49ebad729310"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs",
+  "crates/engine/src/limits.rs::playable",
+]
+tests = [
+  "crates/cards/tests/rules/permissions.rs::casting_a_card_from_the_graveyard_or_exile",
+]
 
 ["604.7"]
 hash = "4b04c124a3d6"
 status = "todo"
+note = "M4: static abilities don't use last known information."

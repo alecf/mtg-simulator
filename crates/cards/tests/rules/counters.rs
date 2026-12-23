@@ -301,3 +301,24 @@ fn the_untap_symbol() {
     // A mana ability, though it doesn't tap.
     assert_eq!((s.mana(A), s.tapped("Pili-Pala")), (vec![ManaType::Blue], false));
 }
+
+// The counters are gone with the source, so as many new ones are put. (No real card was
+// found with such an ability.) [CR 122.9, 122.8]
+#[test]
+fn counters_of_something_sacrificed_to_pay() {
+    let mut s = Scenario::new()
+        .define(
+            r#"[(name: "Legacy", types: [Artifact], abilities: [
+                Activated(cost: [Sacrifice(what: [This])], body: (
+                    targets: [(what: [Type(Creature)])],
+                    effects: [SameCounters(of: This, on: Target(0))],
+                )),
+            ])]"#,
+        )
+        .battlefield(A, "Legacy (2 +1/+1, 1 charge); Memnite (1 +1/+1)")
+        .start(A, PrecombatMain);
+    s.activate("Legacy").target(&["Memnite"]).pay().resolve();
+    let memnite = s.game.object(s.permanent("Memnite")).unwrap();
+    let counters: Vec<_> = memnite.counters.values().copied().collect();
+    assert_eq!(counters, [3, 1]);
+}

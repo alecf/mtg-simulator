@@ -13,6 +13,7 @@ note = "Meaning; granting abilities is 113.10 and 613.1f."
 ["113.1b"]
 hash = "38e268327fd1"
 status = "todo"
+note = "M4: abilities of players."
 tests = [
   "crates/cards/tests/rules/abilities.rs::activating_an_ability",
 ]
@@ -46,6 +47,7 @@ note = "Such costs are abilities (Ability::AdditionalCost and others); paying th
 ["113.2c"]
 hash = "77f88e5ec52f"
 status = "todo"
+note = "M6: several instances of a keyword."
 
 ["113.2d"]
 hash = "877bd0b5ebc1"
@@ -102,16 +104,20 @@ note = "Meaning of \"loyalty ability\"; the behavior is in 606."
 
 ["113.6"]
 hash = "f5a9040190d5"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/card.rs::one",
   "crates/engine/src/limits.rs::working",
   "crates/engine/src/state.rs::works_in",
 ]
+tests = [
+  "crates/cards/tests/rules/triggers.rs::abilities_work_on_the_battlefield",
+]
 
 ["113.6a"]
 hash = "f0a22982ed59"
 status = "todo"
+note = "M4: characteristic-defining abilities."
 
 ["113.6b"]
 hash = "ce5bb9717364"
@@ -127,6 +133,7 @@ tests = [
 ["113.6c"]
 hash = "9003f2df6741"
 status = "todo"
+note = "M4: abilities that say where they don't function."
 
 ["113.6d"]
 hash = "3f92493516d6"
@@ -153,7 +160,14 @@ tests = [
 
 ["113.6f"]
 hash = "1fd2f3b2c3ee"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs",
+  "crates/engine/src/limits.rs::playable",
+]
+tests = [
+  "crates/cards/tests/rules/permissions.rs::casting_a_card_from_the_graveyard_or_exile",
+]
 
 ["113.6g"]
 hash = "848fdf7a8f85"
@@ -168,10 +182,12 @@ tests = [
 ["113.6h"]
 hash = "48e0697a38d4"
 status = "todo"
+note = "M5: how an object enters."
 
 ["113.6i"]
 hash = "71269314c936"
 status = "todo"
+note = "M5: counters that can't be put on an object as it enters."
 
 ["113.6j"]
 hash = "c199e651055d"
@@ -213,10 +229,12 @@ examples = [
 ["113.6n"]
 hash = "0b55255764a3"
 status = "todo"
+note = "M9: deck construction."
 
 ["113.6p"]
 hash = "ae500473246c"
 status = "todo"
+note = "M8: planes, vanguards, schemes, conspiracies. Emblems are done."
 code = [
   "crates/engine/src/limits.rs::working",
 ]
@@ -271,26 +289,32 @@ tests = [
 ["113.10"]
 hash = "2e7f007dac2e"
 status = "todo"
+note = "M4: adding and removing abilities."
 
 ["113.10a"]
 hash = "0640e65cb80e"
 status = "todo"
+note = "M4: activation instructions of an ability added."
 
 ["113.10b"]
 hash = "928f1fd01384"
 status = "todo"
+note = "M4: removing abilities."
 
 ["113.10c"]
 hash = "c7575cd68aba"
 status = "todo"
+note = "M4: the most recent one prevails."
 
 ["113.11"]
 hash = "d9674a77b8ae"
 status = "todo"
+note = "M4: \"can't have\" an ability."
 
 ["113.12"]
 hash = "86576b003f48"
 status = "todo"
+note = "M4: setting a characteristic isn't adding an ability."
 examples = [
   { hash = "080989bc5635", tests = [] },
 ]

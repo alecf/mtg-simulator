@@ -34,10 +34,12 @@ tests = [
 ["108.3a"]
 hash = "b59c4e38a8cc"
 status = "todo"
+note = "M8: Planechase."
 
 ["108.3b"]
 hash = "12aa794af213"
 status = "todo"
+note = "M9: cards from outside the game."
 
 ["108.4"]
 hash = "7a23ae1275ee"
@@ -62,6 +64,7 @@ tests = [
 ["108.5"]
 hash = "c17c65375aad"
 status = "todo"
+note = "M8: nontraditional cards."
 
 ["108.6"]
 hash = "70d1e25ff54a"

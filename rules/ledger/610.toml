@@ -28,6 +28,7 @@ tests = [
 ["610.3a"]
 hash = "524e01a24e45"
 status = "todo"
+note = "M5: a spell or activated ability that exiles until an event."
 code = [
   "crates/engine/src/resolve.rs::carry_out",
 ]
@@ -68,23 +69,29 @@ examples = [
 ["610.4"]
 hash = "8ea5935e3664"
 status = "todo"
+note = "M6: phasing out until an event."
 
 ["610.4a"]
 hash = "dd3f80d47529"
 status = "todo"
+note = "M6: phasing out until an event."
 
 ["610.4b"]
 hash = "4bf354d0c19d"
 status = "todo"
+note = "M6: phasing out until an event."
 
 ["610.4c"]
 hash = "05930726a7c8"
 status = "todo"
+note = "M6: phasing out until an event."
 
 ["610.4d"]
 hash = "021f5a7e1dca"
 status = "todo"
+note = "M6: phasing out until an event."
 
 ["610.5"]
 hash = "2a42a5192567"
 status = "todo"
+note = "M6: effects that give a spell an ability as it is cast."

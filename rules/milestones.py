@@ -35,12 +35,30 @@ def section_done(*prefixes: str) -> int:
     return bool(left)
 
 
+def later(n: str, *prefixes: str) -> int:
+    """A rule in these sections that is still `todo` has a note naming a milestone after
+    this one, such as "M5: ..."."""
+    sys.path.insert(0, str(ROOT / "rules"))
+    import ledger
+
+    def is_later(note: str) -> bool:
+        m = re.match(r"M(\d+): ", note)
+        return bool(m) and int(m[1]) > int(n)
+
+    left = [i for i, e in ledger.read_ledger().items()
+            if e["status"] == "todo" and i.startswith(prefixes)
+            and not is_later(e.get("note", ""))]
+    print(f"{len(left)} left:", " ".join(left[:40]))
+    return bool(left)
+
+
 def criteria(n: int) -> list[tuple[str, list[str]]]:
     me = [PY, str(Path(__file__).resolve())]
     return {
         0: [("hard cases designed", [*me, "hard_cases"])],
         1: [("10,000 random games", ["uv", "run", "--quiet", "python", "python/examples/random_games.py",
                                       "--games", "10000", "--check"])],
+        2: [("sections 1 and 6 done or for later", [*me, "later", "2", "1", "60", "610"])],
     }.get(n, [("criteria not written yet", ["false"])])
 
 

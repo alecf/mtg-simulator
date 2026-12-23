@@ -102,6 +102,13 @@ pub enum Ability {
         from: Zone,
         what: Vec<Filter>,
     },
+    /// "You may cast this card from your graveyard [as long as ...]." Its owner may.
+    /// [CR 113.6f, 604.6]
+    MayCastFrom {
+        zones: Vec<Zone>,
+        #[serde(default)]
+        only_if: Option<Condition>,
+    },
     /// "While you're searching your library, you may cast this card from your library."
     /// [CR 608.2g, 113.6e]
     CastWhileSearching,
@@ -866,12 +873,15 @@ pub enum Effect {
         #[serde(default)]
         next: bool,
     },
-    /// "[who] may cast one of [what] without paying its mana cost" while this
+    /// "[who] may cast one of [what]" (or `any_number`) "without paying its mana cost" while this
     /// resolves. [CR 608.2g]
     CastFree {
         #[serde(default = "you")]
         who: Ref,
         what: Ref,
+        /// "Any number of" them, one after the other in the order they choose.
+        #[serde(default)]
+        any_number: bool,
     },
     /// [CR 104.2b]
     WinGame(Ref),

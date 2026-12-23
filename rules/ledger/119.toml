@@ -14,22 +14,27 @@ tests = [
 ["119.1a"]
 hash = "3cd6511c49e2"
 status = "todo"
+note = "M8: Two-Headed Giant."
 
 ["119.1b"]
 hash = "23fbfa0e9deb"
 status = "todo"
+note = "M8: Vanguard."
 
 ["119.1c"]
 hash = "a0d5a06ee1f3"
 status = "todo"
+note = "M8: Commander."
 
 ["119.1d"]
 hash = "be5158017da1"
 status = "todo"
+note = "M8: Brawl."
 
 ["119.1e"]
 hash = "8a7c3fe79b06"
 status = "todo"
+note = "M8: Archenemy."
 
 ["119.2"]
 hash = "7cb27dff3de0"
@@ -67,6 +72,7 @@ tests = [
 ["119.4a"]
 hash = "e674aaf1ef99"
 status = "todo"
+note = "M8: Two-Headed Giant."
 
 ["119.4b"]
 hash = "5263882b8bfc"
@@ -140,3 +146,4 @@ tests = [
 ["119.10"]
 hash = "834c5d570a1e"
 status = "todo"
+note = "M5: replacing life gain."

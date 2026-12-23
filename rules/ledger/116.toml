@@ -30,10 +30,12 @@ tests = [
 ["116.2b"]
 hash = "406802420cb7"
 status = "todo"
+note = "M4: turning a creature face up."
 
 ["116.2c"]
 hash = "65437e6761a0"
 status = "todo"
+note = "M4: ending an effect at a later time."
 
 ["116.2d"]
 hash = "1fc66a412d9a"
@@ -55,34 +57,42 @@ tests = [
 ["116.2e"]
 hash = "91c426ca9fb9"
 status = "todo"
+note = "M3: Circling Vultures has flying."
 
 ["116.2f"]
 hash = "2fd091c72544"
 status = "todo"
+note = "M6: suspend."
 
 ["116.2g"]
 hash = "220c50e846ad"
 status = "todo"
+note = "M6: companion."
 
 ["116.2h"]
 hash = "ee6bea0d6b98"
 status = "todo"
+note = "M6: foretell."
 
 ["116.2i"]
 hash = "cab700622db1"
 status = "todo"
+note = "M8: Planechase."
 
 ["116.2j"]
 hash = "645a4b0744ca"
 status = "todo"
+note = "M8: Conspiracy Draft."
 
 ["116.2k"]
 hash = "68ca4d5968a1"
 status = "todo"
+note = "M6: plot."
 
 ["116.2m"]
 hash = "7bf0cdd6938d"
 status = "todo"
+note = "M7: Rooms."
 
 ["116.3"]
 hash = "72c95530237c"

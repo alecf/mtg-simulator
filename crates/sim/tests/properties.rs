@@ -299,6 +299,8 @@ const TRIGGERS: &[(usize, &str)] = &[
     (2, "Virtue's Ruin"),
     (3, "Dark Ritual"),
     (2, "Gaea's Cradle"),
+    (3, "Squee, the Immortal"),
+    (3, "Villainous Wealth"),
 ];
 
 const EXES: &[(usize, &str)] = &[

@@ -60,6 +60,7 @@ tests = [
 ["105.3"]
 hash = "0e0a3978f47d"
 status = "todo"
+note = "M4: effects that change colors."
 
 ["105.4"]
 hash = "46de9857a953"

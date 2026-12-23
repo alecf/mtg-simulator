@@ -63,6 +63,7 @@ examples = [
 ["111.5"]
 hash = "2f1d30110938"
 status = "todo"
+note = "M5: tokens that can't enter."
 code = [
   "crates/engine/src/event.rs::apply",
 ]
@@ -158,6 +159,7 @@ tests = [
 ["111.10e"]
 hash = "2f95efd35cba"
 status = "todo"
+note = "M6: Shard tokens need scry."
 
 ["111.10f"]
 hash = "4e3b8f05782c"
@@ -192,42 +194,52 @@ tests = [
 ["111.10i"]
 hash = "95684cb3ab47"
 status = "todo"
+note = "M7: Incubator tokens are double-faced."
 
 ["111.10j"]
 hash = "a50fbcd043b6"
 status = "todo"
+note = "M4: Cursed Role."
 
 ["111.10k"]
 hash = "ca8e704df3cb"
 status = "todo"
+note = "M4: Monster Role."
 
 ["111.10m"]
 hash = "be9c4bfcf34f"
 status = "todo"
+note = "M4: Royal Role."
 
 ["111.10n"]
 hash = "766122344822"
 status = "todo"
+note = "M4: Sorcerer Role."
 
 ["111.10p"]
 hash = "2c481d0901ec"
 status = "todo"
+note = "M4: Virtuous Role."
 
 ["111.10q"]
 hash = "2225a77c8b6d"
 status = "todo"
+note = "M4: Wicked Role."
 
 ["111.10r"]
 hash = "95cec8c91b89"
 status = "todo"
+note = "M4: Young Hero Role."
 
 ["111.10s"]
 hash = "e2001fc4068b"
 status = "todo"
+note = "M6: Map tokens explore."
 
 ["111.10t"]
 hash = "715fbb3d8d60"
 status = "todo"
+note = "M4: Junk tokens let a player play a card this turn."
 
 ["111.10u"]
 hash = "2ca8f2b15d51"
@@ -252,6 +264,7 @@ tests = [
 ["111.10w"]
 hash = "ffa49c4882b9"
 status = "todo"
+note = "M6: Vibranium tokens have indestructible."
 
 ["111.10x"]
 hash = "fb472003d480"
@@ -266,6 +279,7 @@ tests = [
 ["111.11"]
 hash = "1ef1391efbf1"
 status = "todo"
+note = "M7: tokens created by the name of a card."
 examples = [
   { hash = "068f75794fac", tests = [] },
 ]
@@ -273,6 +287,7 @@ examples = [
 ["111.12"]
 hash = "5d4a11013202"
 status = "todo"
+note = "M4: tokens that are copies."
 examples = [
   { hash = "f07475167f12", tests = [] },
 ]

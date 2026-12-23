@@ -23,7 +23,9 @@ tests = [
 ["102.3"]
 hash = "e503f889f82a"
 status = "todo"
+note = "M8: teams."
 
 ["102.4"]
 hash = "7b6ca1897b95"
 status = "todo"
+note = "M8: \"your team\"."

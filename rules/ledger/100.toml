@@ -23,10 +23,12 @@ note = "Physical material. The engine keeps life totals, counters, and tokens it
 ["100.2a"]
 hash = "1e5702236b90"
 status = "todo"
+note = "M9: checking decklists for constructed play."
 
 ["100.2b"]
 hash = "4925cc36a987"
 status = "todo"
+note = "M9: checking decklists for limited play."
 
 ["100.2c"]
 hash = "c82761effb08"
@@ -46,22 +48,27 @@ note = "Physical material; randomness comes from the game's own generator."
 ["100.4"]
 hash = "fa6c0b0ef952"
 status = "todo"
+note = "M9: sideboards, needed for cards from outside the game (400.11)."
 
 ["100.4a"]
 hash = "74c4e3017446"
 status = "todo"
+note = "M9: sideboard size."
 
 ["100.4b"]
 hash = "eb45713b02b6"
 status = "todo"
+note = "M9: sideboards in limited play."
 
 ["100.4c"]
 hash = "0fcfc6e980f2"
 status = "todo"
+note = "M8: sideboards of a Two-Headed Giant team."
 
 ["100.4d"]
 hash = "75e80fb58cd8"
 status = "todo"
+note = "M8: sideboards of other teams."
 
 ["100.5"]
 hash = "681a618e561f"

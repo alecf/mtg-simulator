@@ -495,7 +495,7 @@ impl Game {
                 f.stage = Stage::Optional;
                 self.frames.push(Frame::Announce(f));
             }
-            // [CR 601.2b, 118.8, 118.8a, 118.8b]
+            // [CR 601.2b, 118.8, 118.8a, 118.8b, 604.5]
             Stage::Optional => {
                 if let What::Cast { timing, .. } = f.what {
                     let offered = self.optional_costs(obj, player, &f, &scope);

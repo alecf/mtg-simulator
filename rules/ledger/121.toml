@@ -25,6 +25,7 @@ tests = [
 ["121.2a"]
 hash = "8a6f5354fab7"
 status = "todo"
+note = "M5: replacing the number of cards drawn."
 
 ["121.2b"]
 hash = "dcc0f31b1411"
@@ -52,6 +53,7 @@ tests = [
 ["121.2d"]
 hash = "7eff21d74022"
 status = "todo"
+note = "M8: shared team turns."
 
 ["121.3"]
 hash = "4fc5d97ab8be"
@@ -96,27 +98,34 @@ tests = [
 ["121.6"]
 hash = "717e0c723ad0"
 status = "todo"
+note = "M5: replacing draws."
 
 ["121.6a"]
 hash = "52e445c7b32b"
 status = "todo"
+note = "M5: replacing draws."
 
 ["121.6b"]
 hash = "ac470d985557"
 status = "todo"
+note = "M5: replacing one of several draws."
 
 ["121.6c"]
 hash = "f933521179a7"
 status = "todo"
+note = "M5: actions on a card that wasn't drawn."
 
 ["121.7"]
 hash = "3f6f4e58a654"
 status = "todo"
+note = "M5: draws from replacement and prevention effects."
 
 ["121.8"]
 hash = "4248a879f470"
 status = "todo"
+note = "M5: only a replacement effect can draw a card while a spell is being cast."
 
 ["121.9"]
 hash = "530a526a7177"
 status = "todo"
+note = "M6: miracle."

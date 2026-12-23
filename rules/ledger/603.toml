@@ -14,10 +14,12 @@ tests = [
 ["603.1a"]
 hash = "0db8240310e8"
 status = "todo"
+note = "M6: instructions after the effects of a triggered ability."
 
 ["603.1b"]
 hash = "03d917ca6da4"
 status = "todo"
+note = "M6: whether \"all\" trigger conditions have happened."
 
 ["603.2"]
 hash = "334c5da040a0"
@@ -117,6 +119,7 @@ tests = [
 ["603.2g"]
 hash = "82def2772155"
 status = "todo"
+note = "M5: events prevented or replaced."
 examples = [
   { hash = "2c6125e5b17f", tests = [] },
 ]
@@ -266,6 +269,7 @@ tests = [
 ["603.6b"]
 hash = "59bb3dba85b7"
 status = "todo"
+note = "M4: characteristics as a permanent enters."
 examples = [
   { hash = "d194c137e182", tests = [] },
 ]
@@ -273,7 +277,7 @@ examples = [
 ["603.6c"]
 hash = "bc98ffbf4645"
 status = "todo"
-note = "Phased-in permanents of a player who leaves the game: M8."
+note = "M8: permanents of a player who leaves. The rest is done."
 code = [
   "crates/engine/src/eval.rs::refs",
 ]
@@ -288,6 +292,7 @@ tests = [
 ["603.6d"]
 hash = "87e4db9d78c4"
 status = "todo"
+note = "M5: \"enters with\" and \"as this enters\"."
 
 ["603.6e"]
 hash = "8f1e5bf1a4b0"
@@ -330,8 +335,7 @@ examples = [
 
 ["603.7b"]
 hash = "10e78f9853a4"
-status = "todo"
-note = "The choice among simultaneous events is written but no card tests it."
+status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
   "crates/engine/src/decision.rs",
@@ -342,6 +346,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/triggers.rs::a_delayed_trigger",
+  "crates/cards/tests/rules/triggers.rs::one_of_several_simultaneous_events",
   "crates/cards/tests/rules/x.rs::a_delayed_trigger_that_never_triggers",
   "crates/cards/tests/rules/x.rs::x_of_a_delayed_trigger",
 ]
@@ -373,23 +378,28 @@ tests = [
 
 ["603.7e"]
 hash = "ef23bcc43047"
-status = "todo"
-note = "Needs a test in which the ability's controller and source differ."
+status = "implemented"
 code = [
   "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/auras.rs::returning_attached_to_the_same_card",
 ]
 
 ["603.7f"]
 hash = "71d333b48e44"
 status = "todo"
+note = "M5: delayed triggers from replacement effects."
 
 ["603.7g"]
 hash = "037e74cce915"
 status = "todo"
+note = "M6: delayed triggers from static abilities."
 
 ["603.7h"]
 hash = "3e8336cf11ee"
 status = "todo"
+note = "M6: \"the third time this ability has resolved this turn\"."
 
 ["603.8"]
 hash = "af682182ae8f"
@@ -408,6 +418,7 @@ examples = [
 ["603.9"]
 hash = "a60402569882"
 status = "todo"
+note = "M8: players losing while the game goes on."
 
 ["603.10"]
 hash = "7569473024de"
@@ -443,14 +454,17 @@ examples = [
 ["603.10b"]
 hash = "694b2897dcbf"
 status = "todo"
+note = "M6: phasing."
 
 ["603.10c"]
 hash = "17489b2fbe34"
 status = "todo"
+note = "M6: becoming unattached."
 
 ["603.10d"]
 hash = "a4b20438404b"
 status = "todo"
+note = "M4: losing control."
 
 ["603.10e"]
 hash = "0cfbabc2b7ba"
@@ -466,14 +480,17 @@ tests = [
 ["603.10f"]
 hash = "752ebedf9cb7"
 status = "todo"
+note = "M8: players losing while the game goes on."
 
 ["603.10g"]
 hash = "372bf32533ab"
 status = "todo"
+note = "M8: Planechase."
 
 ["603.11"]
 hash = "a48afc8f8990"
 status = "todo"
+note = "M5: \"as this enters\" linked to a trigger."
 examples = [
   { hash = "89a212a65a60", tests = [] },
 ]
@@ -496,3 +513,4 @@ examples = [
 ["603.12a"]
 hash = "61a11930c1bf"
 status = "todo"
+note = "M6: reflexive triggers on \"one or more\"."

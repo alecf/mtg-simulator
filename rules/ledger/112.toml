@@ -23,6 +23,7 @@ tests = [
 ["112.1b"]
 hash = "e67e00d1cd88"
 status = "todo"
+note = "M4: casting copies of cards."
 
 ["112.2"]
 hash = "6877e48785cf"
@@ -37,14 +38,17 @@ tests = [
 ["112.2a"]
 hash = "3c0a3c54764f"
 status = "todo"
+note = "M4: casting copies of cards."
 
 ["112.3"]
 hash = "ef151f2d80c2"
 status = "todo"
+note = "M4: characteristics of a spell as modified by effects."
 
 ["112.4"]
 hash = "6c2ebda9c9be"
 status = "todo"
+note = "M4: changes to a permanent spell last."
 examples = [
   { hash = "7407a9146d8e", tests = [] },
 ]

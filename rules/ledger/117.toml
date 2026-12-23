@@ -180,6 +180,7 @@ tests = [
 ["117.6"]
 hash = "68fd3143660d"
 status = "todo"
+note = "M8: shared team turns."
 
 ["117.7"]
 hash = "8e55b8c969c4"

@@ -44,10 +44,12 @@ tests = [
 ["104.2c"]
 hash = "7c602b36a136"
 status = "todo"
+note = "M8: teams."
 
 ["104.2d"]
 hash = "2b9e34208473"
 status = "todo"
+note = "M8: Emperor."
 
 ["104.3"]
 hash = "af139fb430a3"
@@ -127,18 +129,22 @@ tests = [
 ["104.3g"]
 hash = "74a2ec6fcd2d"
 status = "todo"
+note = "M8: teams."
 
 ["104.3h"]
 hash = "e7493e940d9b"
 status = "todo"
+note = "M8: limited range of influence."
 
 ["104.3i"]
 hash = "ea5f93cf70f1"
 status = "todo"
+note = "M8: Emperor."
 
 ["104.3j"]
 hash = "2850ccfc59b0"
 status = "todo"
+note = "M8: commander damage."
 
 ["104.3k"]
 hash = "b838716954fa"
@@ -179,26 +185,32 @@ tests = [
 ["104.4c"]
 hash = "407a2c211937"
 status = "todo"
+note = "M5: the cards that do this enter with counters."
 
 ["104.4d"]
 hash = "f9f4ac4c3fd7"
 status = "todo"
+note = "M8: teams."
 
 ["104.4e"]
 hash = "60713f6fd8bd"
 status = "todo"
+note = "M8: limited range of influence."
 
 ["104.4f"]
 hash = "2355a77cb338"
 status = "todo"
+note = "M8: limited range of influence."
 
 ["104.4g"]
 hash = "20edc2250b39"
 status = "todo"
+note = "M8: teams."
 
 ["104.4h"]
 hash = "e800851b3c95"
 status = "todo"
+note = "M8: Emperor."
 
 ["104.4i"]
 hash = "e7d78f89041e"
@@ -208,7 +220,9 @@ note = "An agreement between players in a tournament."
 ["104.5"]
 hash = "a24fd6993d82"
 status = "todo"
+note = "M8: a game that goes on without a player who has lost."
 
 ["104.6"]
 hash = "e31a0ba91806"
 status = "todo"
+note = "M7: Karn Liberated."

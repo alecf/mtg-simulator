@@ -21,6 +21,7 @@ tests = [
   "crates/cards/tests/rules/casting.rs::an_unpaid_spell_is_taken_back",
   "crates/cards/tests/rules/casting.rs::casting_a_creature",
   "crates/cards/tests/rules/costs.rs::backing_out",
+  "crates/cards/tests/rules/permissions.rs::casting_several_spells_during_resolution",
 ]
 
 ["601.2a"]
@@ -223,6 +224,7 @@ tests = [
   "crates/cards/tests/rules/limits.rs::one_spell_each_turn",
   "crates/cards/tests/rules/limits.rs::only_at_some_time",
   "crates/cards/tests/rules/permissions.rs::a_card_without_a_mana_cost",
+  "crates/cards/tests/rules/permissions.rs::casting_a_card_from_the_graveyard_or_exile",
 ]
 
 ["601.3a"]
@@ -282,6 +284,7 @@ tests = [
 ["601.3e"]
 hash = "ee06597aed55"
 status = "todo"
+note = "M7: alternative sets of characteristics."
 examples = [
   { hash = "2d49d0af8d4d", tests = [] },
   { hash = "0c714270836a", tests = [] },
@@ -290,6 +293,7 @@ examples = [
 ["601.3f"]
 hash = "49c31509c4e4"
 status = "todo"
+note = "M7: casting from among face-down cards."
 code = [
   "crates/engine/src/limits.rs::playable",
 ]
@@ -297,6 +301,7 @@ code = [
 ["601.4"]
 hash = "bfe846110259"
 status = "todo"
+note = "M7: choices that depend on alternative characteristics."
 examples = [
   { hash = "be5a0e250d76", tests = [] },
 ]
@@ -348,6 +353,7 @@ tests = [
 ["601.7a"]
 hash = "8a6d9c4e9f7d"
 status = "todo"
+note = "M8: several opponents."
 
 ["601.7b"]
 hash = "343e09f6b273"

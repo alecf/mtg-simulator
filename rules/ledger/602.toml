@@ -113,6 +113,7 @@ tests = [
 ["602.3a"]
 hash = "11795a4f0bfe"
 status = "todo"
+note = "M8: several opponents."
 
 ["602.3b"]
 hash = "9bb8e1598ae8"
@@ -127,6 +128,7 @@ tests = [
 ["602.4"]
 hash = "2f37bb996880"
 status = "todo"
+note = "M4: an ability that alters costs until end of turn."
 code = [
   "crates/engine/src/announce.rs::step_pay",
 ]
@@ -168,6 +170,7 @@ tests = [
 ["602.5c"]
 hash = "95c77ba4a483"
 status = "todo"
+note = "M4: abilities acquired from another object."
 
 ["602.5d"]
 hash = "2430794f48a1"

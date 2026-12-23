@@ -368,4 +368,14 @@
     (name: "Virtue's Ruin", mana_cost: "{2}{B}", types: [Sorcery], abilities: [
         Spell(effects: [Destroy(All([Type(Creature), Color(White)]))]),
     ]),
+
+    (name: "Villainous Wealth", mana_cost: "{X}{B}{G}{U}", types: [Sorcery], abilities: [
+        Spell(
+            targets: [(what: [Opponent])],
+            effects: [
+                Move(what: Top(of: Target(0), count: X), to: Exile, slot: "cards"),
+                CastFree(what: All([In(Exile), Among(Slot("cards")), ManaValue(Le, X)]), any_number: true),
+            ],
+        ),
+    ]),
 ]

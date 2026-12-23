@@ -165,6 +165,7 @@ impl Game {
                 objects.filter_map(|o| self.obj(o).attached).collect()
             }
             Ref::TriggeringOther => s.cause.other.into_iter().collect(),
+            // Each of them, if there are several. [CR 607.3]
             Ref::Linked(name) => self.obj(s.source).linked.get(name).cloned().unwrap_or_default(),
             Ref::TriggeringPlayer => s.cause.player.map(Entity::Player).into_iter().collect(),
             Ref::Slot(name) => s.slots.get(name).cloned().unwrap_or_default(),

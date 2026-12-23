@@ -100,6 +100,7 @@ examples = [
 ["106.6"]
 hash = "f2a8121abaee"
 status = "todo"
+note = "M5: additional effects on what the mana is spent on."
 code = [
   "crates/engine/src/announce.rs::trigger_on_spending",
   "crates/engine/src/announce.rs::usable",
@@ -126,6 +127,7 @@ examples = [
 ["106.6a"]
 hash = "4ebcb7f20fa3"
 status = "todo"
+note = "M5: replacements that make more mana."
 
 ["106.7"]
 hash = "678cff70650e"
@@ -213,6 +215,7 @@ tests = [
 ["106.12b"]
 hash = "d72eb21d0ba3"
 status = "todo"
+note = "M5: replacements of tapping for mana."
 
 ["106.13"]
 hash = "a0ca669d1f5f"

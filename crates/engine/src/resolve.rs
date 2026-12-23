@@ -124,7 +124,7 @@ impl Game {
         let o = self.obj(obj);
         let announced = o.announced.clone().expect("it is on the stack");
         let mut scope = self.stack_scope(obj, &announced);
-        // [CR 608.2a, 603.4]
+        // [CR 608.2, 608.2a, 603.4]
         if let ObjKind::Ability(a) = &o.kind
             && a.only_if.as_ref().is_some_and(|c| !self.holds(c, &scope))
         {
@@ -1011,7 +1011,7 @@ impl Game {
                 self.go_on(f, events);
             }
             // [CR 608.2g, 118.9]
-            Effect::CastFree { who, what } => {
+            Effect::CastFree { who, what, any_number } => {
                 let Some(p) = self.ref_players(who, s).first().copied() else {
                     return self.frames.push(Frame::Run(f));
                 };
@@ -1029,8 +1029,10 @@ impl Game {
                     Some(chosen) => {
                         self.frames.push(again(f.clone(), Doing::Nothing));
                         let before = self.snapshot();
-                        self.frames.pop();
-                        self.frames.push(Frame::Run(f));
+                        if !any_number || chosen.is_empty() {
+                            self.frames.pop();
+                            self.frames.push(Frame::Run(f));
+                        }
                         if let [card] = chosen[..] {
                             let timing = Timing::Normal;
                             self.announce(p, What::Cast { card, free: true, timing }, Some(before));

@@ -12,7 +12,7 @@ fn tapped(s: &Play, p: PlayerId) -> usize {
 // ---- Additional costs ----
 
 // The creature is sacrificed as part of casting; its power is last-known.
-// [CR 118.8, 601.2f, 601.2h, 608.2h, 701.21a, 118.8d]
+// [CR 118.8, 601.2f, 601.2h, 608.2h, 701.21a, 118.8d, 604.5]
 #[test]
 fn sacrificing_a_creature_to_cast() {
     let mut s = Scenario::new()
@@ -346,4 +346,33 @@ fn the_order_of_payments() {
         s.expects(A, Reason::Priority);
         assert_eq!((s.names(A, Zone::Graveyard), s.mana(A)), (vec!["Memnite".into()], vec![]));
     }
+}
+
+// Without a creature there is nothing to choose. (This is the text of the example.)
+// [CR 608.2d, 608.2d#1]
+#[test]
+fn an_impossible_option_during_resolution() {
+    let start = |field: &str| {
+        let mut s = Scenario::new()
+            .define(
+                r#"[(name: "Tribute", mana_cost: "{B}", types: [Sorcery], abilities: [
+                    Spell(effects: [MayPay(
+                        cost: [Sacrifice(what: [Type(Creature)])],
+                        or_else: [LoseLife(who: You, amount: N(4))],
+                    )]),
+                ])]"#,
+            )
+            .hand(A, "Tribute")
+            .battlefield(A, field)
+            .battlefield(B, "Memnite")
+            .start(A, PrecombatMain);
+        s.cast(A, "Tribute").pass().pass();
+        s
+    };
+    let mut s = start("Swamp");
+    s.expects(A, Reason::Priority);
+    assert_eq!(s.life(A), 16);
+    let mut s = start("Swamp; Hill Giant");
+    s.yes_no(A, Reason::MayPay, true).pay().expects(A, Reason::Priority);
+    assert_eq!((s.life(A), s.names(A, Zone::Graveyard).contains(&"Hill Giant".into())), (20, true));
 }

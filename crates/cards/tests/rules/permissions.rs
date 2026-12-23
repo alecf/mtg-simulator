@@ -280,3 +280,49 @@ fn a_spell_that_targets_only_this() {
     s.resolve();
     assert_eq!(s.life(B), 18);
 }
+
+// ---- Cards that say where they can be cast from ----
+
+// Only its owner may, at the usual times, and paying for it.
+// [CR 113.6f, 604.6, 601.3]
+#[test]
+fn casting_a_card_from_the_graveyard_or_exile() {
+    let start = |step| {
+        Scenario::new()
+            .graveyard(A, "Squee, the Immortal; Hill Giant")
+            .graveyard(B, "Squee, the Immortal")
+            .battlefield(A, "4 Mountain; Grim Lavamancer")
+            .start(A, step)
+    };
+    assert!(!start(Upkeep).offers("Squee, the Immortal"));
+    let mut s = start(PrecombatMain);
+    assert_eq!(s.options().iter().filter(|c| matches!(c, Choice::Cast(_))).count(), 1);
+    s.cast(A, "Squee, the Immortal").resolve();
+    assert!(s.names(A, Zone::Battlefield).contains(&"Squee, the Immortal".into()));
+    // Exiled to pay a cost.
+    let mut s = start(PrecombatMain);
+    s.activate("Grim Lavamancer").target(&["B"]).pay();
+    assert_eq!(s.names(A, Zone::Exile).len(), 2);
+    s.resolve();
+    s.begin_cast(A, "Squee, the Immortal").expects(A, Reason::ManaAbilities);
+}
+
+// One after the other, in any order. Nobody gets priority until all are cast, and the
+// last one cast resolves first. [CR 608.2g, 601.2, 118.9]
+#[test]
+fn casting_several_spells_during_resolution() {
+    let mut s = Scenario::new()
+        .hand(A, "Villainous Wealth")
+        .library(B, "Shock; Forest; Craw Wurm; Memnite; Mountain")
+        .battlefield(A, "2 Forest; 2 Swamp; 2 Island; Mountain")
+        .start(A, PrecombatMain);
+    s.begin_cast(A, "Villainous Wealth").x(4).target(&["B"]).pay().pass().pass();
+    // Neither the land nor the spell that costs too much.
+    assert_eq!(s.candidates(), ["Shock", "Memnite"]);
+    s.select(&["Memnite"]).expects(A, Reason::CastNow).select(&["Shock"]).target(&["B"]);
+    s.expects(A, Reason::Priority);
+    assert_eq!(s.stack(), ["Memnite", "Shock"]);
+    s.resolve().resolve();
+    assert_eq!((s.life(B), s.names(B, Zone::Exile).len()), (18, 2));
+    assert!(s.names(A, Zone::Battlefield).contains(&"Memnite".into()));
+}
