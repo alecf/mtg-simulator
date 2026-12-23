@@ -297,7 +297,7 @@ impl Game {
                 let place = keywords::places(abilities).find(within).expect("each is somewhere");
                 Some(OwnPermit {
                     ability: i,
-                    written: abilities[place.start].clone(),
+                    written: Some(abilities[place.start].clone()),
                     paying: paying.clone(),
                     plus: plus.clone(),
                     name: name.clone(),
@@ -616,13 +616,16 @@ impl Game {
     ) -> Option<&'a AsThoughFlash> {
         let Ability::AsThoughFlash(f) = a else { return None };
         let scope = self.affects(&f.of, &from(), s, open)?;
-        let holds =
-            |c: &Condition| open && self.is_open_condition(c, s.source) || self.holds(c, &scope);
+        let is_open =
+            |c: &Condition| self.is_open_condition(c, s.source) || matches!(c, Condition::Paid(_));
+        let holds = |c: &Condition| open && is_open(c) || self.holds(c, &scope);
         f.only_if.as_ref().is_none_or(holds).then_some(f)
     }
     fn permission_is_open(&self, f: &AsThoughFlash, spell: ObjId) -> bool {
         f.of.like().iter().any(|f| self.is_open(f, spell))
-            || f.only_if.as_ref().is_some_and(|c| self.is_open_condition(c, spell))
+            || f.only_if.as_ref().is_some_and(|c| {
+                self.is_open_condition(c, spell) || matches!(c, Condition::Paid(_))
+            })
     }
 
     /// When `p` can cast this card now with priority, if at all.
@@ -648,6 +651,20 @@ impl Game {
         let ways = self.flash_permissions(s, true);
         let cheapest = ways.into_iter().min_by_key(|f| f.cost.len());
         cheapest.map(|f| f.cost.clone()).unwrap_or_default()
+    }
+
+    /// The optional costs of which one has to be paid to cast it at this time, if nothing else
+    /// would do. [CR 702.48a]
+    pub(crate) fn costs_for_timing(&self, s: &Scope, t: Timing) -> Option<Vec<crate::card::Slot>> {
+        if t != Timing::MaybeAsThoughFlash {
+            return None;
+        }
+        let ways = self.flash_permissions(s, true).into_iter();
+        ways.map(|f| match &f.only_if {
+            Some(Condition::Paid(name)) => Some(name.clone()),
+            _ => None,
+        })
+        .collect()
     }
 
     /// "Cast this spell only ..." [CR 601.3, 113.6e]

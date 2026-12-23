@@ -4,8 +4,8 @@
 use crate::{
     actions::Act,
     card::{
-        Ability, Activated, Adjust, Body, Cant, Cost, Effect, Filter, Modify, Pick, Ref, Slot,
-        Stat, Target, Until, Value,
+        Ability, Activated, Adjust, Body, Cant, Condition, Cost, Effect, Filter, Modify, Pick, Ref,
+        Slot, Stat, Target, Until, Value,
     },
     decision::{Choice, Kind, Reason},
     eval::{Paying, Producers, Scope},
@@ -21,6 +21,7 @@ use crate::{
         ObjId, PlayerId,
     },
     view::AbilityId,
+    words::each_target,
 };
 use serde::{Deserialize, Serialize};
 use std::{borrow::Cow, collections::BTreeMap, sync::Arc};
@@ -67,14 +68,21 @@ pub(crate) struct Permit {
 #[derive(Clone, Hash, Debug, Serialize, Deserialize)]
 pub(crate) struct OwnPermit {
     pub ability: usize,
-    /// The ability as written, perhaps as a keyword.
-    pub written: Ability,
+    /// The ability as written, perhaps as a keyword. Not if an effect allows it.
+    pub written: Option<Ability>,
     pub paying: Option<Vec<Cost>>,
     pub plus: Vec<Cost>,
     pub name: Option<Slot>,
 }
 impl Permit {
     pub const USUAL: Permit = Permit { usual: true, own: vec![] };
+
+    /// Only for this, because an effect says so.
+    pub fn only(cost: Vec<Cost>, name: Option<Slot>) -> Permit {
+        // There is no other way to choose, so which ability it is doesn't matter.
+        let own = OwnPermit { ability: 0, written: None, paying: Some(cost), plus: vec![], name };
+        Permit { usual: false, own: vec![own] }
+    }
 }
 
 #[derive(Clone, Hash, Debug, Serialize, Deserialize)]
@@ -105,6 +113,8 @@ enum Stage {
     Alternative,
     /// Which optional costs to pay as well. [CR 118.8a]
     Optional,
+    /// What to pay with, if the cost depends on that. [CR 702.48b, 702.119c]
+    Early,
     X,
     /// How to pay for hybrid and Phyrexian mana symbols. [CR 118.13a]
     Symbols,
@@ -328,7 +338,7 @@ impl Game {
         let usual: Vec<_> = normal.into_iter().chain(alternatives).collect();
         let mut out = vec![];
         for own in &permit.own {
-            let by = Some(own.written.clone());
+            let by = own.written.clone();
             let paid: Vec<_> = own.name.iter().cloned().collect();
             let choice = Choice::AlternativeCost(own.ability);
             // Only one alternative cost, but any additional ones. [CR 118.9a, 118.9d]
@@ -367,14 +377,86 @@ impl Game {
         });
         out
     }
-    /// [CR 118.8, 118.9d]
-    fn additional_costs(&self, card: ObjId) -> Vec<Cost> {
+    /// With these modes. [CR 118.8, 118.9d, 700.2h]
+    fn additional_costs(&self, card: ObjId, modes: &[usize], s: &Scope) -> Vec<Cost> {
         let c = self.chars(card);
         let v = c.abilities.iter().flat_map(|a| match a {
             Ability::AdditionalCost(v) => &v[..],
             _ => &[],
         });
-        v.cloned().collect()
+        // How often is known by now. [CR 702.120a]
+        let v = v.flat_map(|c| match c {
+            Cost::Repeat(..) => {
+                let once = std::slice::from_ref(c);
+                self.concrete(once, s).unwrap_or_else(|| once.to_vec())
+            }
+            _ => vec![c.clone()],
+        });
+        let modal = self.modal(card);
+        let options = modal.iter().flat_map(|b| &b.modes).map(|m| &m.options);
+        let of_modes = options.flat_map(|o| modes.iter().flat_map(|i| o[*i].cost.clone()));
+        v.chain(of_modes).collect()
+    }
+    /// The part of a spell or ability that has modes.
+    fn modal(&self, obj: ObjId) -> Option<Arc<Body>> {
+        self.bodies(obj, &[], &[]).into_iter().find(|b| b.modes.is_some())
+    }
+    /// The modes to go by when finding out whether this can be cast at all: any one of them if
+    /// they have costs, or else none in particular.
+    fn cheapest_modes(&self, card: ObjId, s: &Scope) -> Vec<Vec<usize>> {
+        let modal = self.modal(card);
+        match modal.as_ref().and_then(|b| b.modes.as_ref()) {
+            Some(m) if m.min > 0 && m.options.iter().any(|b| !b.cost.is_empty()) => {
+                let legal = |i: &usize| self.can_announce(&m.options[*i], s, None);
+                (0..m.options.len()).filter(legal).map(|i| vec![i]).collect()
+            }
+            _ => vec![vec![]],
+        }
+    }
+    /// Optional costs that may make it possible to pay for a spell, or to cast it now.
+    fn helpful_costs(&self, card: ObjId, timing: &Option<Vec<Slot>>) -> Vec<(Slot, Vec<Cost>)> {
+        let all = self.chars(card).abilities.iter().filter_map(|a| match a {
+            Ability::OptionalCost { name, cost, .. } => Some((name, cost)),
+            _ => None,
+        });
+        let helps = |(name, cost): &(&Slot, &Vec<Cost>)| match timing {
+            Some(names) => names.contains(name),
+            None => cost.iter().any(is_early),
+        };
+        all.filter(helps).map(|(name, cost)| (name.clone(), cost.clone())).collect()
+    }
+    /// Whether this can be paid for a spell, if necessary with an optional cost. `timing` says
+    /// which of those has to be paid, if any does.
+    fn could_pay_for_spell(
+        &self,
+        p: PlayerId,
+        card: ObjId,
+        cost: &[Cost],
+        timing: &Option<Vec<Slot>>,
+        s: &Scope,
+        means: &Means,
+    ) -> bool {
+        timing.is_none() && self.could_pay_with(p, cost, s, means)
+            || self.helpful_costs(card, timing).into_iter().any(|(name, more)| {
+                let assumed = s.assumed.iter().cloned().chain([name]).collect();
+                let s = Scope { assumed, ..s.clone() };
+                self.could_pay_with(p, &[cost, &more].concat(), &s, means)
+            })
+    }
+    /// Whether these modes can be paid for.
+    fn could_pay_modes(&self, f: &Announce, obj: ObjId, modes: &[usize], s: &Scope) -> bool {
+        let What::Cast { free, timing, .. } = f.what else { return true };
+        let s = Scope { modes: Some(modes.len() as u32), ..s.clone() };
+        let more = [self.additional_costs(obj, modes, &s), self.cost_of_timing(&s, timing)];
+        let more = more.concat();
+        let means = self.means(f.player);
+        let needs = self.costs_for_timing(&s, timing);
+        let pays = |c: &[Cost]| self.could_pay_for_spell(f.player, obj, c, &needs, &s, &means);
+        if free {
+            return pays(&more);
+        }
+        let ways = self.casting_costs(obj, &s, &f.permit).into_iter();
+        ways.map(|w| [w.cost, more.clone()].concat()).any(|c| pays(&c))
     }
 
     /// Whether `p`, who has priority, could cast this. [CR 601.3]
@@ -388,12 +470,33 @@ impl Game {
     ) -> bool {
         let scope = Scope::new(card, p).paying(Paying::Cast);
         let Some(timing) = self.casting_time(&scope, sorcery_time) else { return false };
-        let more = [self.additional_costs(card), self.cost_of_timing(&scope, timing)].concat();
+        let of_timing = self.cost_of_timing(&scope, timing);
+        let needs = self.costs_for_timing(&scope, timing);
         self.may_begin(&scope, cants)
-            && self.casting_costs(card, &scope, &self.permit(p, card)).into_iter().any(|mut w| {
-                w.cost.extend_from_slice(&more);
-                self.has_targets_to_cast(card, &Scope { assumed: w.paid, ..scope.clone() })
-                    && self.could_pay_with(p, &w.cost, &scope, means)
+            && self.cheapest_modes(card, &scope).iter().any(|modes| {
+                let more = self.additional_costs(card, modes, &scope);
+                let ways = self.casting_costs(card, &scope, &self.permit(p, card)).into_iter();
+                ways.into_iter().any(|w| {
+                    let cost = [&w.cost[..], &more[..], &of_timing[..]].concat();
+                    self.has_targets_to_cast(card, &Scope { assumed: w.paid, ..scope.clone() })
+                        && self.could_pay_for_spell(p, card, &cost, &needs, &scope, means)
+                })
+            })
+    }
+    /// Whether an instruction to cast it for what `permit` says can be followed. When it is
+    /// cast doesn't matter. [CR 608.2g]
+    pub(crate) fn could_cast_as(&self, p: PlayerId, card: ObjId, permit: &Permit) -> bool {
+        let scope = Scope::new(card, p).paying(Paying::Cast);
+        let means = self.means(p);
+        !self.chars(card).is(CardType::Land)
+            && self.may_begin(&scope, &self.cants_for(p))
+            && self.cheapest_modes(card, &scope).iter().any(|modes| {
+                let more = self.additional_costs(card, modes, &scope);
+                self.casting_costs(card, &scope, permit).into_iter().any(|w| {
+                    let cost = [&w.cost[..], &more[..]].concat();
+                    self.has_targets_to_cast(card, &Scope { assumed: w.paid, ..scope.clone() })
+                        && self.could_pay_for_spell(p, card, &cost, &None, &scope, &means)
+                })
             })
     }
     /// Without paying the mana cost. [CR 118.9d, 608.2g]
@@ -402,10 +505,14 @@ impl Game {
         !self.chars(card).is(CardType::Land)
             && self.may_begin(&scope, &self.cants_for(p))
             && self.has_targets_to_cast(card, &scope)
-            && self.could_pay(p, &self.additional_costs(card), &scope)
+            && self
+                .cheapest_modes(card, &scope)
+                .iter()
+                .any(|m| self.could_pay(p, &self.additional_costs(card, m, &scope), &scope))
     }
     fn has_targets_to_cast(&self, card: ObjId, scope: &Scope) -> bool {
-        self.chars(card).spell().is_none_or(|b| self.can_announce(&b, scope, None))
+        let all = self.bodies(card, &[], &scope.assumed);
+        all.iter().all(|b| self.can_announce(b, scope, None))
     }
 
     /// Abilities other than mana abilities that `p` can activate. [CR 602.2, 602.5, 701.2a]
@@ -524,6 +631,19 @@ impl Game {
     // ---- Announcing ----
 
     pub(crate) fn announce(&mut self, player: PlayerId, what: What, before: Option<Arc<Game>>) {
+        let permit = match &what {
+            What::Cast { card, .. } => self.permit(player, *card),
+            _ => Permit::USUAL,
+        };
+        self.announce_as(player, what, before, permit);
+    }
+    pub(crate) fn announce_as(
+        &mut self,
+        player: PlayerId,
+        what: What,
+        before: Option<Arc<Game>>,
+        permit: Permit,
+    ) {
         let announced = match &what {
             What::Trigger(t) => Announced {
                 cause: Some(t.cause.clone()),
@@ -532,10 +652,6 @@ impl Game {
                 ..Announced::default()
             },
             _ => Announced::default(),
-        };
-        let permit = match &what {
-            What::Cast { card, .. } => self.permit(player, *card),
-            _ => Permit::USUAL,
         };
         let stage = Stage::Propose;
         self.frames.push(Frame::Announce(Box::new(Announce {
@@ -596,19 +712,48 @@ impl Game {
             Stage::Propose => unreachable!("done before there is an object"),
             // [CR 601.2b, 700.2, 700.2a, 700.2b, 700.2d]
             Stage::Modes => {
-                let body = self.body_of(obj);
+                let body = self.modal(obj);
                 f.stage = Stage::Alternative;
                 let Some(m) = body.as_ref().and_then(|b| b.modes.as_ref()) else {
-                    f.announced.parts = body.into_iter().map(part).collect();
+                    let all = self.bodies(obj, &[], &[]);
+                    f.announced.parts = all.into_iter().map(part).collect();
                     return self.frames.push(Frame::Announce(f));
                 };
                 let chosen = &f.announced.modes;
                 let n = chosen.len() as u32;
+                let abilities = &self.chars(obj).abilities;
+                let more = |a: &Ability| matches!(a, Ability::AdditionalCost(_));
+                let costs_vary = m.options.iter().any(|b| !b.cost.is_empty())
+                    || m.max > 1 && abilities.iter().any(more);
+                // Only as far as they can be paid for. [CR 700.2h, 702.120a]
+                let affordable = |i: &usize| {
+                    let modes: Vec<_> = chosen.iter().copied().chain([*i]).collect();
+                    !costs_vary || self.could_pay_modes(&f, obj, &modes, &scope)
+                };
+                let legal = |i: &usize| self.can_announce(&m.options[*i], &scope, Some(obj));
                 let mut options: Vec<_> = (0..m.options.len())
                     .filter(|i| n < m.max && (m.repeat || !chosen.contains(i)))
-                    .filter(|i| self.can_announce(&m.options[*i], &scope, Some(obj)))
+                    .filter(|i| {
+                        let paws = chosen.iter().chain([i]).map(|i| m.options[*i].paws);
+                        m.paws.is_none_or(|most| paws.sum::<u32>() <= most)
+                    })
+                    .filter(|i| legal(i) && affordable(i))
                     .map(Choice::Mode)
                     .collect();
+                // [CR 702.42a]
+                let every: Vec<_> = (0..m.options.len()).collect();
+                let all_for = abilities.iter().find_map(|a| match a {
+                    Ability::AllModes { name } if n == 0 && every.iter().all(legal) => {
+                        let s = Scope { assumed: vec![name.clone()], ..scope.clone() };
+                        let able = matches!(f.what, What::Cast { .. })
+                            && self.could_pay_modes(&f, obj, &every, &s);
+                        able.then(|| name.clone())
+                    }
+                    _ => None,
+                });
+                if all_for.is_some() {
+                    options.push(Choice::AllModes);
+                }
                 if n < m.min && options.is_empty() {
                     return self.fail(*f);
                 }
@@ -630,10 +775,19 @@ impl Game {
                     f.announced.modes.push(i);
                     f.stage = Stage::Modes;
                 } else {
-                    // Carried out in printed order. [CR 700.2d, 608.2c]
+                    if choice == Choice::AllModes {
+                        f.announced.modes = every;
+                        f.announced.paid.extend(all_for.map(|name| (name, 1)));
+                    }
+                    // Carried out in printed order. [CR 700.2d, 608.2c, 702.42b]
                     f.announced.modes.sort_unstable();
-                    let modes = f.announced.modes.iter();
-                    f.announced.parts = modes.map(|i| part(m.options[*i].clone())).collect();
+                    let all = self.bodies(obj, &f.announced.modes, &[]);
+                    f.announced.parts = all.into_iter().map(part).collect();
+                    if let What::Cast { .. } = f.what {
+                        let known = f.announced_so_far(obj);
+                        self.frames.push(Frame::Announce(f));
+                        return self.propose(vec![known]);
+                    }
                 }
                 self.frames.push(Frame::Announce(f));
             }
@@ -644,17 +798,17 @@ impl Game {
                 match &f.what {
                     What::Trigger(_) | What::Cast { free: true, .. } => {}
                     What::Activate { ability, .. } => f.cost.clone_from(&ability.cost),
-                    What::Cast { .. } => {
-                        let more = self.additional_costs(obj);
+                    What::Cast { timing, .. } => {
+                        let more = self.additional_costs(obj, &f.announced.modes, &scope);
                         let mut ways = self.casting_costs(obj, &scope, &f.permit);
+                        let needs = self.costs_for_timing(&scope, *timing);
+                        let means = self.means(player);
                         ways.retain(|w| {
                             let paid = w.paid.clone();
+                            let cost = [&w.cost[..], &more[..]].concat();
                             self.targets_exist(&f, obj, &Scope { assumed: paid, ..scope.clone() })
-                                && self.could_pay(
-                                    player,
-                                    &[&w.cost[..], &more[..]].concat(),
-                                    &scope,
-                                )
+                                && self
+                                    .could_pay_for_spell(player, obj, &cost, &needs, &scope, &means)
                         });
                         let i = match self.take_choice() {
                             Some(i) => i,
@@ -697,7 +851,9 @@ impl Game {
                     if !offered.is_empty() {
                         let mut options: Vec<_> =
                             offered.iter().map(|(i, ..)| Choice::OptionalCost(*i)).collect();
-                        options.push(Choice::Done);
+                        if self.can_do_without(&f, obj, timing, &offered, &scope) {
+                            options.push(Choice::Done);
+                        }
                         let Some(i) = self.take_choice() else {
                             self.frames.push(Frame::Announce(f));
                             let kind = Kind::Choose { options, reverses: None };
@@ -712,11 +868,41 @@ impl Game {
                             return self.propose(vec![known]);
                         }
                     }
-                    f.cost.extend(self.additional_costs(obj));
+                    f.cost.extend(self.additional_costs(obj, &f.announced.modes, &scope));
                     f.cost.extend(self.cost_of_timing(&scope, timing));
                 }
-                f.stage = Stage::X;
+                f.stage = Stage::Early;
                 self.frames.push(Frame::Announce(f));
+            }
+            // [CR 601.2b, 702.48b, 702.119c]
+            Stage::Early => {
+                let Some(i) = f.cost.iter().position(is_early) else {
+                    f.stage = Stage::X;
+                    return self.frames.push(Frame::Announce(f));
+                };
+                let mut from = self.early_candidates(player, &f.cost, i, &scope);
+                from.retain(|o| {
+                    let (cost, s) = chosen_early(&f.cost, i, *o, &scope);
+                    self.could_pay(player, &cost, &s)
+                });
+                let one = match from[..] {
+                    [] => return self.fail(*f),
+                    [one] => one,
+                    _ => match self.take_objects() {
+                        Some(v) => v[0],
+                        None => {
+                            self.frames.push(Frame::Announce(f));
+                            let from = from.into_iter().map(Entity::Object).collect();
+                            let kind = Kind::Select { from, min: 1, max: 1, ordered: false };
+                            return self.ask(player, Reason::PayCost, kind);
+                        }
+                    },
+                };
+                let (cost, s) = chosen_early(&f.cost, i, one, &scope);
+                (f.cost, f.announced.slots) = (cost, s.slots);
+                let known = f.announced_so_far(obj);
+                self.frames.push(Frame::Announce(f));
+                self.propose(vec![known]);
             }
             // [CR 601.2b, 107.3a, 107.3b]
             Stage::X => {
@@ -734,6 +920,8 @@ impl Game {
             // [CR 601.2b, 107.4e, 107.4f, 118.13a]
             Stage::Symbols => {
                 if self.settle_symbols(player, &mut f.cost, &scope) {
+                    // Its text may depend on what is paid. [CR 702.96a]
+                    f.announced = self.with_current_text(obj, &f.announced);
                     f.stage = Stage::Targets(0, 0);
                 }
                 // Asking doesn't depend on the frame being there already.
@@ -861,7 +1049,34 @@ impl Game {
     /// Whether there are targets for the modes chosen, with the costs that `s` takes to be paid.
     /// [CR 601.2c, 702.33g]
     fn targets_exist(&self, f: &Announce, obj: ObjId, s: &Scope) -> bool {
-        f.announced.parts.iter().all(|p| self.can_target(&p.body.targets, s, Some(obj)))
+        let all = self.bodies(obj, &f.announced.modes, &s.assumed);
+        all.iter().all(|b| self.can_target(&b.targets, s, Some(obj)))
+    }
+
+    /// Whether a spell can still be cast without any more of the optional costs `offered`.
+    fn can_do_without(
+        &self,
+        f: &Announce,
+        obj: ObjId,
+        timing: Timing,
+        offered: &[(usize, Slot, Vec<Cost>)],
+        s: &Scope,
+    ) -> bool {
+        let paid = |name: &Slot| f.announced.paid.contains_key(name);
+        if self.costs_for_timing(s, timing).is_some_and(|v| !v.iter().any(paid)) {
+            return false;
+        }
+        let more = || {
+            let more = self.additional_costs(obj, &f.announced.modes, s);
+            [&f.cost[..], &more[..], &self.cost_of_timing(s, timing)[..]].concat()
+        };
+        !offered.iter().any(|(_, _, c)| c.iter().any(is_early))
+            || self.could_pay(f.player, &more(), s)
+    }
+    /// What could be chosen for the `i`th part of a cost, which is chosen early.
+    fn early_candidates(&self, p: PlayerId, cost: &[Cost], i: usize, s: &Scope) -> Vec<ObjId> {
+        let pick = cost[i].pick().expect("it is early");
+        self.payment_candidates(p, &cost[i], pick, s)
     }
 
     /// Optional costs that can still be added.
@@ -872,7 +1087,7 @@ impl Game {
         f: &Announce,
         scope: &Scope,
     ) -> Vec<(usize, crate::card::Slot, Vec<Cost>)> {
-        let more = self.additional_costs(obj);
+        let more = self.additional_costs(obj, &f.announced.modes, scope);
         let abilities = self.chars(obj).abilities.iter().enumerate();
         abilities
             .filter_map(|(i, a)| match a {
@@ -1049,11 +1264,28 @@ impl Game {
         hidden.then(|| Event::Reveal { cards: vec![source], to: PlayerSet::ALL })
     }
 
-    fn body_of(&self, obj: ObjId) -> Option<Arc<Body>> {
-        match &self.obj(obj).kind {
-            ObjKind::Ability(a) => Some(a.body.clone()),
-            _ => self.chars(obj).spell(),
-        }
+    /// What a spell or ability is announced with and then does: the chosen modes instead of
+    /// what has modes, once there are any. `assumed` are costs that are taken to be paid.
+    pub(crate) fn bodies(&self, obj: ObjId, modes: &[usize], assumed: &[Slot]) -> Vec<Arc<Body>> {
+        let all = match &self.obj(obj).kind {
+            ObjKind::Ability(a) => vec![a.body.clone()],
+            _ => self.chars(obj).spells(),
+        };
+        // [CR 702.96a, 702.96b]
+        let each = !assumed.is_empty()
+            && self.chars(obj).abilities.iter().any(|a| match a {
+                Ability::Static(s) => {
+                    matches!(&s.only_if, Some(Condition::Paid(name)) if assumed.contains(name))
+                        && s.does.contains(&Modify::EachTarget)
+                }
+                _ => false,
+            });
+        let all = all.into_iter().map(|b| if each { Arc::new(each_target(&b)) } else { b });
+        all.flat_map(|b| match &b.modes {
+            Some(m) if !modes.is_empty() => modes.iter().map(|i| m.options[*i].clone()).collect(),
+            _ => vec![b],
+        })
+        .collect()
     }
 
     /// It can't go on. A spell or activated ability is undone; a triggered ability
@@ -1772,6 +2004,12 @@ impl Game {
             unfold(&mut cost);
             return self.could_pay_with(p, &cost, s, means);
         }
+        if let Some(i) = cost.iter().position(is_early) {
+            return self.early_candidates(p, cost, i, s).into_iter().any(|o| {
+                let (cost, s) = chosen_early(cost, i, o, s);
+                self.could_pay_with(p, &cost, &s, means)
+            });
+        }
         // Try every way to pay for symbols that have several.
         if let Some((c, i, ways)) = open_part(cost) {
             return ways.into_iter().any(|way| {
@@ -2208,6 +2446,21 @@ fn unfold(cost: &mut [Cost]) {
             *c = m;
         }
     }
+}
+
+/// Whether what it is paid with is chosen before anything is paid.
+fn is_early(c: &Cost) -> bool {
+    c.pick().is_some_and(|p| p.early)
+}
+/// The cost, and the scope for paying it, once `with` is chosen for its `i`th part.
+fn chosen_early(cost: &[Cost], i: usize, with: ObjId, s: &Scope) -> (Vec<Cost>, Scope) {
+    let (mut cost, mut s) = (cost.to_vec(), s.clone());
+    let pick = cost[i].pick_mut().expect("it is early");
+    let slot = pick.slot.clone().unwrap_or_else(|| "early".into());
+    pick.early = false;
+    pick.what = vec![Filter::Among(Ref::PaidWith(slot.clone()))];
+    s.slots.insert(slot, vec![with.into()]);
+    (cost, s)
 }
 
 /// Whether mana is one way to pay it, or a part of one.

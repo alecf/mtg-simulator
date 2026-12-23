@@ -69,9 +69,11 @@ impl Modify {
     fn layer(&self, defining: bool) -> Layer {
         match self {
             Modify::Control(_) => Layer::Control,
-            Modify::Name(_) | Modify::Reword { .. } | Modify::Text(_) | Modify::FullText { .. } => {
-                Layer::Text
-            }
+            Modify::Name(_)
+            | Modify::Reword { .. }
+            | Modify::EachTarget
+            | Modify::Text(_)
+            | Modify::FullText { .. } => Layer::Text,
             Modify::CardTypes { .. }
             | Modify::LoseCardTypes(_)
             | Modify::Subtypes { .. }
@@ -1015,6 +1017,13 @@ impl Chars {
             }
             Modify::Name(name) => self.name = name.clone(), // [CR 612.8]
             Modify::Reword { from, to } => self.reword(*from, *to),
+            Modify::EachTarget => {
+                for a in &mut self.abilities {
+                    if let Ability::Spell(b) = a {
+                        *b = Arc::new(words::each_target(b));
+                    }
+                }
+            }
             Modify::Text(text) => self.set_text(text),
             // Even without any it stays where it is. [CR 110.4c]
             Modify::CardTypes { .. } | Modify::LoseCardTypes(_) => self.change_types(|c| {

@@ -243,6 +243,7 @@ code = [
 hash = "a98dd8f7a885"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs",
   "crates/engine/src/event.rs::move_object",
   "crates/engine/src/trigger.rs::causes",
 ]
@@ -269,7 +270,7 @@ tests = [
 hash = "0956a258e77c"
 status = "implemented"
 code = [
-  "crates/engine/src/announce.rs",
+  "crates/engine/src/announce.rs::only",
   "crates/engine/src/card.rs::any",
   "crates/engine/src/resolve.rs",
 ]

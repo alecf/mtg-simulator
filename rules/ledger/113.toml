@@ -71,7 +71,7 @@ status = "definitional"
 note = "Meaning of \"spell ability\"; following it is 608.2c."
 code = [
   "crates/engine/src/card.rs",
-  "crates/engine/src/view.rs::spell",
+  "crates/engine/src/view.rs::spells",
 ]
 
 ["113.3b"]
@@ -283,7 +283,7 @@ tests = [
 hash = "dcc5cee86ae5"
 status = "implemented"
 code = [
-  "crates/engine/src/announce.rs",
+  "crates/engine/src/announce.rs::only",
   "crates/engine/src/announce.rs::step_mana_ability",
 ]
 tests = [

@@ -3,7 +3,7 @@
 
 use crate::{
     actions::{Act, Block, Group},
-    announce::{What, uses_x, ways},
+    announce::{Permit, What, uses_x, ways},
     card::{
         Ability, After, Ballot, Body, Change, Chosen, Cost, Effect, Effects, Extra, InCombat,
         Keyword, Modify, Number, Ref, Slot, Under, Until, Value, Words,
@@ -244,18 +244,12 @@ impl Game {
 
     /// With the instructions as they are now: a text-changing effect may have changed a
     /// spell since it was cast. [CR 612.1]
-    fn with_current_text(&self, obj: ObjId, announced: &Announced) -> Announced {
+    pub(crate) fn with_current_text(&self, obj: ObjId, announced: &Announced) -> Announced {
         let mut out = announced.clone();
-        if !matches!(self.obj(obj).kind, ObjKind::Ability(_))
-            && let Some(body) = self.chars(obj).spell()
-        {
-            let modes = body.modes.as_ref();
-            for (i, part) in out.parts.iter_mut().enumerate() {
-                let body = match (modes, announced.modes.get(i)) {
-                    (Some(m), Some(mode)) => &m.options[*mode],
-                    _ => &body,
-                };
-                part.body = body.clone();
+        if !matches!(self.obj(obj).kind, ObjKind::Ability(_)) {
+            let now = self.bodies(obj, &announced.modes, &[]);
+            for (part, body) in out.parts.iter_mut().zip(now) {
+                part.body = body;
             }
         }
         out
@@ -954,6 +948,7 @@ impl Game {
             Effect::Move {
                 what,
                 to,
+                still,
                 bottom,
                 random,
                 under,
@@ -1012,7 +1007,11 @@ impl Game {
                             by: Some(you),
                             face_down: face_down.as_ref().map(|f| self.put_face_down(f, *to, s)),
                             shown: s.shown.contains(&obj),
-                            ..Move::new(obj, *to, MoveCause::Effect)
+                            ..Move::new(
+                                obj,
+                                *to,
+                                if *still { MoveCause::Followed } else { MoveCause::Effect },
+                            )
                         })
                     })
                     .collect();
@@ -2129,6 +2128,34 @@ impl Game {
                                 What::Cast { card, free: true, face_down: false, timing },
                                 Some(before),
                             );
+                        }
+                    }
+                }
+            }
+            // [CR 608.2g, 118.9, 702.35b]
+            Effect::CastFor { who, what, cost, name } => {
+                let cards = self.ref_objects(what, s);
+                let permit = Permit::only(cost.clone(), name.clone());
+                let who = self.ref_players(who, s).first().copied();
+                let able = who.filter(
+                    |p| matches!(cards[..], [card] if self.could_cast_as(*p, card, &permit)),
+                );
+                let Some(p) = able else { return self.frames.push(Frame::Run(f)) };
+                match self.take_objects() {
+                    None => {
+                        self.frames.push(again(f, Doing::Nothing));
+                        self.ask_to_cast(p, cards);
+                    }
+                    Some(chosen) => {
+                        // If it proves illegal, they may choose again. [CR 734.1]
+                        self.frames.push(again(f.clone(), Doing::Nothing));
+                        let before = self.snapshot();
+                        self.frames.pop();
+                        self.frames.push(Frame::Run(f));
+                        if let [card] = chosen[..] {
+                            let timing = Timing::Normal;
+                            let what = What::Cast { card, free: false, face_down: false, timing };
+                            self.announce_as(p, what, Some(before), permit);
                         }
                     }
                 }

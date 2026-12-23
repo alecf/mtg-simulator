@@ -43,7 +43,7 @@ tests = [
 hash = "45285e11930d"
 status = "implemented"
 code = [
-  "crates/engine/src/view.rs::spell",
+  "crates/engine/src/view.rs::spells",
 ]
 tests = [
   "crates/cards/tests/rules/auras.rs::an_aura_without_a_target",

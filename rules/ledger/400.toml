@@ -154,7 +154,15 @@ status = "todo"
 
 ["400.7k"]
 hash = "340b33788607"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/event.rs",
+  "crates/engine/src/state.rs::works_in",
+]
+tests = [
+  "crates/cards/tests/rules/mode_keywords.rs::madness_and_what_refers_to_the_card",
+]
 
 ["400.7m"]
 hash = "643dba4801cc"

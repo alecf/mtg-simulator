@@ -368,6 +368,26 @@ impl ManaSymbol {
         }
     }
 
+    /// What it takes off a cost with mana symbols of the colors `of`. Of a hybrid symbol
+    /// that is a half that such a cost has, if there is one: the other would take off less.
+    /// [CR 118.7e, 118.7f, 118.7g]
+    pub(crate) fn as_reduction(self, of: ColorSet) -> ManaSymbol {
+        use ManaSymbol::*;
+        match self {
+            Hybrid(a, b) | HybridPhyrexian(a, b) => {
+                Colored(if of.contains(a) || !of.contains(b) { a } else { b })
+            }
+            MonoHybrid(_, c) if of.contains(c) => Colored(c),
+            MonoHybrid(n, _) => Generic(n),
+            ColorlessHybrid(c) if of.contains(c) => Colored(c),
+            ColorlessHybrid(_) => Colorless,
+            Phyrexian(c) => Colored(c),
+            Snow => Generic(1),
+            X => Generic(0),
+            Generic(_) | Colored(_) | Colorless => self,
+        }
+    }
+
     // [CR 202.3f, 202.3g]
     fn mana_value(self, x: u32) -> u32 {
         match self {

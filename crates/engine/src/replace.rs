@@ -171,6 +171,7 @@ static COUNTERS: LazyLock<Vec<(CounterKind, Arc<Replace>)>> = LazyLock::new(|| {
         from: Some(Zone::Battlefield),
         to: Some(Zone::Graveyard),
         resolving: false,
+        discard: false,
     };
     let exile = Instead::To { zone: Zone::Exile, reveal: false, bottom: false, shuffle: false };
     vec![
@@ -368,7 +369,7 @@ impl Game {
         let c = self.chars(obj);
         for (i, a) in c.abilities.iter().enumerate() {
             if let Ability::Replace(what) = a
-                && what.anywhere
+                && (what.anywhere || what.zone == Zone::Hand && o.zone == Zone::Hand)
             {
                 let ability = c.ability_id(i);
                 out.push(Shield {
@@ -432,11 +433,12 @@ impl Game {
             self.ref_players(who, s).contains(&p).then_some(cause)
         };
         match (w, e) {
-            (Would::Move { what, from, to, resolving }, Event::Move(m)) => {
+            (Would::Move { what, from, to, resolving, discard }, Event::Move(m)) => {
                 let now = self.present(m.obj)?.zone;
                 let fits = from.is_none_or(|z| z == now)
                     && to.is_none_or(|z| z == m.to)
-                    && (!resolving || m.cause == MoveCause::Done);
+                    && (!resolving || m.cause == MoveCause::Done)
+                    && (!discard || m.cause == MoveCause::Discard);
                 (fits && now != m.to && is(m.obj, what)).then(|| object(m.obj))
             }
             (Would::Destroy { what, by_effect }, Event::Destroy { obj, by }) => {

@@ -1508,6 +1508,51 @@ fn copying_and_cascading_games_break_no_rule_of_the_game() {
     check_many(&m, 57, games(100), 12, None).unwrap();
 }
 
+const MODES_RED_WHITE_BLACK: &[(usize, &str)] = &[
+    (12, "Mountain"),
+    (7, "Plains"),
+    (6, "Swamp"),
+    (3, "Explosive Derailment"),
+    (3, "Requisition Raid"),
+    (3, "Thunder Magic"),
+    (3, "Vandalblast"),
+    (3, "Dynacharge"),
+    (3, "Mind Rake"),
+    (2, "Borrowed Malevolence"),
+    (2, "Roar of the Kha"),
+    (2, "Sheer Drop"),
+    (3, "Season of the Burrow"),
+    (4, "Patron of the Akki"),
+    (3, "Hearthfire Hobgoblin"),
+    (4, "Goblin Piker"),
+    (3, "Anje's Ravager"),
+    (3, "Fiery Temper"),
+];
+const TRICKS_BLUE_BLACK_GREEN: &[(usize, &str)] = &[
+    (11, "Island"),
+    (10, "Swamp"),
+    (4, "Forest"),
+    (3, "Dream's Grip"),
+    (3, "Cyclonic Rift"),
+    (3, "Coastal Discovery"),
+    (3, "Wretched Gryff"),
+    (2, "It of the Horrid Swarm"),
+    (3, "Latchkey Faerie"),
+    (3, "Morsel Theft"),
+    (3, "Brotherhood Ambushers"),
+    (4, "Hired Poisoner"),
+    (4, "Prickly Boggart"),
+    (3, "Obsessive Search"),
+    (4, "Kitchen Imp"),
+    (4, "Collective Brutality"),
+    (3, "Alpha Myr"),
+];
+#[test]
+fn games_with_modes_and_tricks_break_no_rule_of_the_game() {
+    let m = matchup(MODES_RED_WHITE_BLACK, TRICKS_BLUE_BLACK_GREEN);
+    check_many(&m, 58, games(100), 12, None).unwrap();
+}
+
 /// So that the tests above really cover every card.
 #[test]
 fn every_card_with_an_ability_is_played() {
@@ -1538,6 +1583,8 @@ fn every_card_with_an_ability_is_played() {
         CASTING_BLACK_GREEN,
         COPYING_RED_WHITE_BLACK,
         CASCADING_ALL_COLORS,
+        MODES_RED_WHITE_BLACK,
+        TRICKS_BLUE_BLACK_GREEN,
         KEYWORDS_WHITE_RED,
         KEYWORDS_BLUE_BLACK_GREEN,
         WHITE_BLACK_GREEN,

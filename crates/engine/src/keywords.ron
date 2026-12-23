@@ -683,6 +683,84 @@
         Sacrifice(what: [OneOf([Type(Artifact), Type(Enchantment), Token])]),
     ])],
 
+    // [CR 702.119a, 702.119c]
+    Emerge: [
+        AlternativeCost(name: "#name", cost: [
+            Given, Sacrifice(what: [Type(Creature)], early: true, slot: "#name"),
+        ]),
+        CostChange(of: This, by: Less(mana: "{1}"), times: ManaValue(PaidWith("#name"))),
+    ],
+    // [CR 702.119b, 702.119c]
+    EmergeFrom: [
+        AlternativeCost(name: "#name", cost: [
+            Given, Sacrifice(what: [Given], early: true, slot: "#name"),
+        ]),
+        CostChange(of: This, by: Less(mana: "{1}"), times: ManaValue(PaidWith("#name"))),
+    ],
+    // [CR 702.48a, 702.48b, 702.48c]
+    Offering: [
+        OptionalCost(name: "#name", cost: [Sacrifice(what: [Given], early: true, slot: "#name")]),
+        CostChange(of: This, by: LessLike(PaidWith("#name"))),
+        AsThoughFlash(of: This, only_if: Paid("#name")),
+    ],
+
+    // ---- Modes and text that depend on what is paid ----
+
+    // [CR 702.42a, 702.42b]
+    Entwine: [
+        AllModes(name: "#name"),
+        AdditionalCost([Repeat(TimesPaid("#name"), [Given])]),
+    ],
+    // [CR 702.120a]
+    Escalate: [AdditionalCost([Repeat(Sum([ModesChosen, N(-1)]), [Given])])],
+    // What they cost is written with the modes. [CR 702.172a, 702.183a]
+    Spree: [],
+    Tiered: [],
+    // It targets nothing then. [CR 702.96a, 702.96b, 702.96c]
+    Overload: [
+        AlternativeCost(cost: [Given], name: "#name"),
+        Static(what: [In(Stack), This], zone: Stack, only_if: Paid("#name"), does: [EachTarget]),
+    ],
+    // [CR 702.113a, 702.113b]
+    Awaken: [
+        AlternativeCost(cost: [Given], name: "#name"),
+        Spell(
+            targets: [(
+                what: [Type(Land), ControlledBy(You)],
+                min: TimesPaid("#name"), max: TimesPaid("#name"),
+            )],
+            effects: [
+                PutCounters(kind: "+1/+1", count: Given, on: Target(0)),
+                Lasting(what: Target(0), until: Forever, does: [
+                    CardTypes(types: [Creature], keep: true),
+                    Subtypes(types: ["Elemental"], keep: true),
+                    Gain([Keyword(Haste)]),
+                    Base(power: N(0), toughness: N(0)),
+                ]),
+            ],
+        ),
+    ],
+
+    // ---- Because of something that happened ----
+
+    // [CR 702.76a]
+    Prowl: [AlternativeCost(
+        cost: [Given], name: "#name", only_if: HasHit([SharesCreatureType(This)]),
+    )],
+    // There are no commanders yet. [CR 702.173a]
+    Freerunning: [AlternativeCost(
+        cost: [Given], name: "#name", only_if: HasHit([Type(Creature), Subtype("Assassin")]),
+    )],
+    // Then the exiled card is cast, or has left, or goes to the graveyard.
+    // [CR 702.35a, 702.35b, 702.35c]
+    Madness: [Replace(
+        would: Move(what: [This], from: Hand, to: Graveyard, discard: true), zone: Hand,
+        does: [To(zone: Exile), Also([Reflexive(body: (effects: [
+            CastFor(what: Now(This), cost: [Given], name: "#name"),
+            Move(what: Now(This), to: Graveyard, still: true),
+        ]))])],
+    )],
+
     // [CR 702.73a]
     Changeling: [Defines([EverySubtype(Creature)])],
 }

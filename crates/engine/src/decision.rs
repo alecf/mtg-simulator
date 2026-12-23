@@ -154,6 +154,8 @@ pub enum Choice {
     Instead(ObjId),
     Player(PlayerId),
     Mode(usize),
+    /// Choose all modes, which costs more. [CR 702.42a]
+    AllModes,
     /// Pay to ignore the effect of this static ability this turn. [CR 116.2d]
     Ignore {
         obj: ObjId,

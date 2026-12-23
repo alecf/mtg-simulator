@@ -3,6 +3,9 @@
 ["308.1"]
 hash = "b1ff53e70edf"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/mode_keywords.rs::prowl_on_a_sorcery",
+]
 
 ["308.2"]
 hash = "f5b353f74a3e"

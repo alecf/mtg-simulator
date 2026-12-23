@@ -85,6 +85,11 @@ class ChoosePlayer:
 
 
 @dataclass(frozen=True, slots=True)
+class ChooseAllModes:
+    """Choose all modes of a spell, for the additional cost of its entwine ability."""
+
+
+@dataclass(frozen=True, slots=True)
 class ChooseMode:
     """A mode of a modal spell or ability, by position."""
 
@@ -301,6 +306,7 @@ Choice = (
     | Spend
     | ChoosePlayer
     | ChooseMode
+    | ChooseAllModes
     | IgnoreEffect
     | CastFaceDown
     | EndEffect
@@ -349,6 +355,8 @@ def _choice(j: Json) -> Choice:
             return ChoosePlayer(p)
         case {"Mode": i}:
             return ChooseMode(i)
+        case "AllModes":
+            return ChooseAllModes()
         case "Done":
             return DoneChoosing()
         case "NormalCost":

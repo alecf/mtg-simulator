@@ -46,6 +46,7 @@ tests = [
   "crates/cards/tests/rules/counters.rs::no_counter_to_remove",
   "crates/cards/tests/rules/counters.rs::removing_a_counter_as_a_cost",
   "crates/cards/tests/rules/libraries.rs::deranged_assistant",
+  "crates/cards/tests/rules/mode_keywords.rs::escalate_by_discarding",
   "crates/cards/tests/rules/paying_instead.rs::north_pole_patrol",
   "crates/cards/tests/rules/totals.rs::costing_life",
 ]
@@ -145,6 +146,7 @@ status = "implemented"
 code = [
   "crates/engine/src/announce.rs::step_pay",
   "crates/engine/src/card.rs::within",
+  "crates/engine/src/card.rs::zero",
   "crates/engine/src/total.rs::reductions",
 ]
 tests = [
@@ -162,6 +164,7 @@ code = [
   "crates/engine/src/card.rs::zero",
 ]
 tests = [
+  "crates/cards/tests/rules/mode_keywords.rs::emerge_leaves_colored_mana",
   "crates/cards/tests/rules/paying_instead.rs::cheaper_waterbending",
   "crates/cards/tests/rules/totals.rs::costing_less",
   "crates/cards/tests/rules/totals.rs::paying_less_than_x",
@@ -175,6 +178,7 @@ code = [
   "crates/engine/src/card.rs::zero",
 ]
 tests = [
+  "crates/cards/tests/rules/mode_keywords.rs::offering_with_other_costs",
   "crates/engine/src/announce.rs::reducing_a_cost",
 ]
 
@@ -185,6 +189,7 @@ code = [
   "crates/engine/src/card.rs::zero",
 ]
 tests = [
+  "crates/cards/tests/rules/mode_keywords.rs::offering_with_other_costs",
   "crates/engine/src/announce.rs::reducing_a_cost",
 ]
 
@@ -200,18 +205,33 @@ tests = [
 
 ["118.7e"]
 hash = "1da6912a40ae"
-status = "todo"
-note = "M6: only offering (702.48) reduces costs by hybrid mana."
+status = "implemented"
+code = [
+  "crates/engine/src/types.rs::as_reduction",
+]
+tests = [
+  "crates/cards/tests/rules/mode_keywords.rs::offering_with_other_costs",
+]
 
 ["118.7f"]
 hash = "dc87030b7d45"
-status = "todo"
-note = "M6: only offering (702.48) reduces costs by Phyrexian mana."
+status = "implemented"
+code = [
+  "crates/engine/src/types.rs::as_reduction",
+]
+tests = [
+  "crates/cards/tests/rules/mode_keywords.rs::offering_with_other_costs",
+]
 
 ["118.7g"]
 hash = "9bed436b3bb5"
-status = "todo"
-note = "M6: only offering (702.48) reduces costs by snow mana."
+status = "implemented"
+code = [
+  "crates/engine/src/types.rs::as_reduction",
+]
+tests = [
+  "crates/cards/tests/rules/mode_keywords.rs::offering_with_other_costs",
+]
 
 ["118.8"]
 hash = "ce12fadcb6af"
@@ -232,7 +252,7 @@ tests = [
 hash = "ff2a84eaaa3a"
 status = "implemented"
 code = [
-  "crates/engine/src/announce.rs",
+  "crates/engine/src/announce.rs::only",
   "crates/engine/src/announce.rs::step_announce",
   "crates/engine/src/decision.rs",
 ]
@@ -277,8 +297,10 @@ status = "implemented"
 code = [
   "crates/engine/src/announce.rs",
   "crates/engine/src/announce.rs::casting_costs",
+  "crates/engine/src/announce.rs::only",
   "crates/engine/src/announce.rs::pays_for",
   "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::any",
   "crates/engine/src/limits.rs::permit",
   "crates/engine/src/resolve.rs::carry_out",
 ]
@@ -296,8 +318,8 @@ tests = [
 hash = "e82015b2cec9"
 status = "implemented"
 code = [
-  "crates/engine/src/announce.rs",
   "crates/engine/src/announce.rs::casting_costs",
+  "crates/engine/src/announce.rs::only",
   "crates/engine/src/announce.rs::step_announce",
   "crates/engine/src/card.rs",
   "crates/engine/src/decision.rs",
@@ -305,6 +327,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/costs.rs::an_alternative_cost",
   "crates/cards/tests/rules/face_down.rs::when_and_for_how_much",
+  "crates/cards/tests/rules/mode_keywords.rs::overload_copied_and_free",
   "crates/cards/tests/rules/newer.rs::whirlwind_technique",
 ]
 
@@ -340,6 +363,7 @@ tests = [
   "crates/cards/tests/rules/basics.rs::an_unpayable_cost_increased",
   "crates/cards/tests/rules/casting_keywords.rs::gained_flashback",
   "crates/cards/tests/rules/casting_keywords.rs::jump_start_for_an_alternative_cost",
+  "crates/cards/tests/rules/mode_keywords.rs::escalate_for_free",
   "crates/cards/tests/rules/totals.rs::a_free_spell_costing_more",
   "crates/cards/tests/rules/totals.rs::an_alternative_cost_increased",
 ]
@@ -433,7 +457,7 @@ tests = [
 hash = "f28b90b76033"
 status = "implemented"
 code = [
-  "crates/engine/src/announce.rs",
+  "crates/engine/src/announce.rs::only",
   "crates/engine/src/announce.rs::step_announce",
 ]
 tests = [
@@ -445,7 +469,7 @@ tests = [
 hash = "132c464770a2"
 status = "implemented"
 code = [
-  "crates/engine/src/announce.rs",
+  "crates/engine/src/announce.rs::only",
   "crates/engine/src/announce.rs::step_pay",
 ]
 tests = [

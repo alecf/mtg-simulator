@@ -1,0 +1,240 @@
+// Keyword abilities about modes and what they cost, about costs that depend on what is
+// sacrificed or on what has happened, about text that depends on what is paid, and madness.
+// CR 702.
+[
+    // ---- Modes ----
+    (name: "Dream's Grip", mana_cost: "{U}", types: [Instant], abilities: [
+        Spell(modes: (options: [
+            (targets: [(what: [])], effects: [Tap(Target(0))]),
+            (targets: [(what: [])], effects: [Untap(Target(0))]),
+        ])),
+        Named(word: Entwine, cost: [Mana("{1}")]),
+    ]),
+    (name: "Roar of the Kha", mana_cost: "{1}{W}", types: [Instant], abilities: [
+        Spell(modes: (options: [
+            (effects: [Lasting(
+                what: All([Type(Creature), ControlledBy(You)]),
+                does: [Boost(power: N(1), toughness: N(1))],
+            )]),
+            (effects: [Untap(All([Type(Creature), ControlledBy(You)]))]),
+        ])),
+        Named(word: Entwine, cost: [Mana("{1}{W}")]),
+    ]),
+    (name: "Borrowed Malevolence", mana_cost: "{B}", types: [Instant], abilities: [
+        Named(word: Escalate, cost: [Mana("{2}")]),
+        Spell(modes: (max: 2, options: [
+            (targets: [(what: [Type(Creature)])], effects: [
+                Lasting(what: Target(0), does: [Boost(power: N(1), toughness: N(1))]),
+            ]),
+            (targets: [(what: [Type(Creature)])], effects: [
+                Lasting(what: Target(0), does: [Boost(power: N(-1), toughness: N(-1))]),
+            ]),
+        ])),
+    ]),
+    (name: "Collective Brutality", mana_cost: "{1}{B}", types: [Sorcery], abilities: [
+        Named(word: Escalate, cost: [Discard(what: [In(Hand), OwnedBy(You)])]),
+        Spell(modes: (max: 3, options: [
+            (targets: [(what: [Opponent])], effects: [
+                Reveal(what: All([In(Hand), OwnedBy(Target(0))])),
+                Choose(
+                    from: [In(Hand), OwnedBy(Target(0)), OneOf([Type(Instant), Type(Sorcery)])],
+                    slot: "it",
+                ),
+                Discard(who: Target(0), these: Slot("it")),
+            ]),
+            (targets: [(what: [Type(Creature)])], effects: [
+                Lasting(what: Target(0), does: [Boost(power: N(-2), toughness: N(-2))]),
+            ]),
+            (targets: [(what: [Opponent])], effects: [
+                LoseLife(who: Target(0), amount: N(2)),
+                GainLife(who: You, amount: N(2)),
+            ]),
+        ])),
+    ]),
+    (name: "Explosive Derailment", mana_cost: "{R}", types: [Instant], abilities: [
+        Keyword(Spree),
+        Spell(modes: (max: 2, options: [
+            (
+                cost: [Mana("{2}")], targets: [(what: [Type(Creature)])],
+                effects: [Damage(to: Target(0), amount: N(4))],
+            ),
+            (
+                cost: [Mana("{2}")], targets: [(what: [Type(Artifact)])],
+                effects: [Destroy(Target(0))],
+            ),
+        ])),
+    ]),
+    (name: "Requisition Raid", mana_cost: "{W}", types: [Sorcery], abilities: [
+        Keyword(Spree),
+        Spell(modes: (max: 3, options: [
+            (
+                cost: [Mana("{1}")], targets: [(what: [Type(Artifact)])],
+                effects: [Destroy(Target(0))],
+            ),
+            (
+                cost: [Mana("{1}")], targets: [(what: [Type(Enchantment)])],
+                effects: [Destroy(Target(0))],
+            ),
+            (
+                cost: [Mana("{1}")], targets: [(what: [Player])],
+                effects: [PutCounters(
+                    kind: "+1/+1", on: All([Type(Creature), ControlledBy(Target(0))]),
+                )],
+            ),
+        ])),
+    ]),
+    (name: "Thunder Magic", mana_cost: "{R}", types: [Instant], abilities: [
+        Keyword(Tiered),
+        Spell(modes: (options: [
+            (
+                cost: [Mana("{0}")], targets: [(what: [Type(Creature)])],
+                effects: [Damage(to: Target(0), amount: N(2))],
+            ),
+            (
+                cost: [Mana("{3}")], targets: [(what: [Type(Creature)])],
+                effects: [Damage(to: Target(0), amount: N(4))],
+            ),
+            (
+                cost: [Mana("{5}{R}")], targets: [(what: [Type(Creature)])],
+                effects: [Damage(to: Target(0), amount: N(8))],
+            ),
+        ])),
+    ]),
+    (name: "Season of the Burrow", mana_cost: "{3}{W}{W}", types: [Sorcery], abilities: [
+        Spell(modes: (min: 0, max: 5, repeat: true, paws: 5, options: [
+            (paws: 1, effects: [Create(token: New(
+                colors: [White], types: [Creature], subtypes: ["Rabbit"],
+                power: N(1), toughness: N(1),
+            ))]),
+            (paws: 2, targets: [(what: [Not(Type(Land))])], effects: [
+                Move(what: Target(0), to: Exile),
+                Draw(who: Controller(Target(0))),
+            ]),
+            (
+                paws: 3,
+                targets: [(what: [
+                    In(Graveyard), OwnedBy(You), ManaValue(Le, N(3)),
+                    Not(OneOf([Type(Instant), Type(Sorcery)])),
+                ])],
+                effects: [Move(
+                    what: Target(0), to: Battlefield, counters: [("indestructible", N(1))],
+                )],
+            ),
+        ])),
+    ]),
+
+    // ---- Text ----
+    (name: "Vandalblast", mana_cost: "{R}", types: [Sorcery], abilities: [
+        Spell(
+            targets: [(what: [Type(Artifact), Not(ControlledBy(You))])],
+            effects: [Destroy(Target(0))],
+        ),
+        Named(word: Overload, cost: [Mana("{4}{R}")]),
+    ]),
+    (name: "Mind Rake", mana_cost: "{2}{B}", types: [Sorcery], abilities: [
+        Spell(targets: [(what: [Player])], effects: [Discard(who: Target(0), count: N(2))]),
+        Named(word: Overload, cost: [Mana("{1}{B}")]),
+    ]),
+    (name: "Dynacharge", mana_cost: "{R}", types: [Instant], abilities: [
+        Spell(targets: [(what: [Type(Creature), ControlledBy(You)])], effects: [
+            Lasting(what: Target(0), does: [Boost(power: N(2), toughness: N(0))]),
+        ]),
+        Named(word: Overload, cost: [Mana("{2}{R}")]),
+    ]),
+    (name: "Cyclonic Rift", mana_cost: "{1}{U}", types: [Instant], abilities: [
+        Spell(
+            targets: [(what: [Not(Type(Land)), Not(ControlledBy(You))])],
+            effects: [Move(what: Target(0), to: Hand)],
+        ),
+        Named(word: Overload, cost: [Mana("{6}{U}")]),
+    ]),
+    (name: "Coastal Discovery", mana_cost: "{3}{U}", types: [Sorcery], abilities: [
+        Spell(effects: [Draw(who: You, count: N(2))]),
+        Named(word: Awaken, n: N(4), cost: [Mana("{5}{U}")]),
+    ]),
+    (name: "Sheer Drop", mana_cost: "{2}{W}", types: [Sorcery], abilities: [
+        Spell(targets: [(what: [Type(Creature), Tapped])], effects: [Destroy(Target(0))]),
+        Named(word: Awaken, n: N(3), cost: [Mana("{5}{W}")]),
+    ]),
+
+    // ---- Costs that depend on what is sacrificed ----
+    (name: "Wretched Gryff", mana_cost: "{7}", types: [Creature],
+     subtypes: ["Eldrazi", "Hippogriff"], power: 3, toughness: 4, abilities: [
+        Named(word: Emerge, cost: [Mana("{5}{U}")]),
+        Triggered(when: Casts(who: You, what: [This]), zone: Stack, body: (effects: [
+            Draw(who: You),
+        ])),
+        Keyword(Flying),
+    ]),
+    (name: "It of the Horrid Swarm", mana_cost: "{8}", types: [Creature],
+     subtypes: ["Eldrazi", "Insect"], power: 4, toughness: 4, abilities: [
+        Named(word: Emerge, cost: [Mana("{6}{G}")]),
+        Triggered(when: Casts(who: You, what: [This]), zone: Stack, body: (effects: [
+            Create(count: N(2), token: New(
+                colors: [Green], types: [Creature], subtypes: ["Insect"],
+                power: N(1), toughness: N(1),
+            )),
+        ])),
+    ]),
+    (name: "Patron of the Akki", mana_cost: "{4}{R}{R}", supertypes: [Legendary],
+     types: [Creature], subtypes: ["Spirit"], power: 5, toughness: 5, abilities: [
+        Named(word: Offering, what: [Subtype("Goblin")]),
+        Triggered(when: Attacks(what: [This]), body: (effects: [Lasting(
+            what: All([Type(Creature), ControlledBy(You)]),
+            does: [Boost(power: N(2), toughness: N(0))],
+        )])),
+    ]),
+    (name: "Hearthfire Hobgoblin", mana_cost: "{R/W}{R/W}{R/W}", types: [Creature],
+     subtypes: ["Goblin", "Soldier"], power: 2, toughness: 2, abilities: [Keyword(DoubleStrike)]),
+    (name: "Prickly Boggart", mana_cost: "{B}", types: [Creature],
+     subtypes: ["Goblin", "Rogue"], power: 1, toughness: 1, abilities: [Keyword(Fear)]),
+
+    // ---- Because of combat damage ----
+    (name: "Latchkey Faerie", mana_cost: "{3}{U}", types: [Creature],
+     subtypes: ["Faerie", "Rogue"], power: 3, toughness: 1, abilities: [
+        Keyword(Flying),
+        Named(word: Prowl, cost: [Mana("{2}{U}")]),
+        Triggered(
+            when: Moves(what: [This], to: Battlefield), only_if: Paid("Prowl"),
+            body: (effects: [Draw(who: You)]),
+        ),
+    ]),
+    (name: "Morsel Theft", mana_cost: "{2}{B}{B}", types: [Kindred, Sorcery],
+     subtypes: ["Rogue"], abilities: [
+        Named(word: Prowl, cost: [Mana("{1}{B}")]),
+        Spell(targets: [(what: [Player])], effects: [
+            LoseLife(who: Target(0), amount: N(3)),
+            GainLife(who: You, amount: N(3)),
+            If(cond: Paid("Prowl"), then: [Draw(who: You)]),
+        ]),
+    ]),
+    (name: "Brotherhood Ambushers", mana_cost: "{4}{B}", types: [Creature],
+     subtypes: ["Human", "Assassin"], power: 6, toughness: 3, abilities: [
+        Named(word: Freerunning, cost: [Mana("{3}{B}")]),
+    ]),
+    (name: "Hired Poisoner", mana_cost: "{B}", types: [Creature],
+     subtypes: ["Human", "Assassin"], power: 1, toughness: 1, abilities: [Keyword(Deathtouch)]),
+
+    // ---- Because of being discarded ----
+    (name: "Fiery Temper", mana_cost: "{1}{R}{R}", types: [Instant], abilities: [
+        Spell(targets: [(what: [AnyTarget])], effects: [Damage(to: Target(0), amount: N(3))]),
+        Named(word: Madness, cost: [Mana("{R}")]),
+    ]),
+    (name: "Obsessive Search", mana_cost: "{U}", types: [Instant], abilities: [
+        Spell(effects: [Draw(who: You)]),
+        Named(word: Madness, cost: [Mana("{U}")]),
+    ]),
+    (name: "Kitchen Imp", mana_cost: "{3}{B}", types: [Creature], subtypes: ["Imp"],
+     power: 2, toughness: 2, abilities: [
+        Keyword(Flying), Keyword(Haste), Named(word: Madness, cost: [Mana("{B}")]),
+    ]),
+    (name: "Anje's Ravager", mana_cost: "{2}{R}", types: [Creature],
+     subtypes: ["Vampire", "Berserker"], power: 3, toughness: 3, abilities: [
+        Must(what: Attack(what: [This])),
+        Triggered(when: Attacks(what: [This]), body: (effects: [
+            Discard(who: You, count: HandSize(You)),
+            Draw(who: You, count: N(3)),
+        ])),
+        Named(word: Madness, cost: [Mana("{1}{R}")]),
+    ]),
+]

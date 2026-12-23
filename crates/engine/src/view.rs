@@ -238,17 +238,20 @@ impl Chars {
     }
     /// The instructions of an instant or sorcery, or the target of an Aura spell.
     /// [CR 113.3a, 115.1b, 303.4a]
-    pub fn spell(&self) -> Option<Arc<Body>> {
+    /// What it is announced with and does as it resolves, in this order.
+    pub fn spells(&self) -> Vec<Arc<Body>> {
+        let written = self.abilities.iter().filter_map(|a| match a {
+            Ability::Spell(b) => Some(b.clone()),
+            _ => None,
+        });
         if self.is_aura() {
             let what = self.enchants();
             let target =
                 Target { what, min: Value::N(1), max: Value::N(1), divide: None, by: None };
-            return Some(Arc::new(Body { targets: vec![target], ..Body::default() }));
+            let aura = Arc::new(Body { targets: vec![target], ..Body::default() });
+            return std::iter::once(aura).chain(written).collect();
         }
-        self.abilities.iter().find_map(|a| match a {
-            Ability::Spell(b) => Some(b.clone()),
-            _ => None,
-        })
+        written.collect()
     }
     pub fn is_aura(&self) -> bool {
         self.types.contains(CardType::Enchantment) && self.subtypes.iter().any(|s| s.is_aura())

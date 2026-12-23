@@ -52,6 +52,7 @@ tests = [
   "crates/cards/tests/rules/corners.rs::a_number_from_an_illegal_target",
   "crates/cards/tests/rules/corners.rs::one_permanent_as_two_targets",
   "crates/cards/tests/rules/counters.rs::counters_with_nowhere_to_go",
+  "crates/cards/tests/rules/mode_keywords.rs::awaken_with_another_target",
   "crates/cards/tests/rules/phasing.rs::reality_ripple_in_response",
   "crates/cards/tests/rules/protecting.rs::protection_in_response",
   "crates/cards/tests/rules/spells.rs::a_returned_creature_is_not_the_target",
@@ -132,6 +133,7 @@ examples = [
 hash = "143a6aea05b7"
 status = "implemented"
 code = [
+  "crates/engine/src/announce.rs::could_cast_as",
   "crates/engine/src/announce.rs::could_cast_free",
   "crates/engine/src/card.rs",
   "crates/engine/src/card.rs::any",
@@ -146,6 +148,7 @@ tests = [
   "crates/cards/tests/rules/libraries.rs::casting_a_card_while_searching",
   "crates/cards/tests/rules/limits.rs::a_free_spell_forbidden",
   "crates/cards/tests/rules/mana.rs::casting_a_spell_with_x_for_free",
+  "crates/cards/tests/rules/mode_keywords.rs::madness_whenever_it_is_discarded",
   "crates/cards/tests/rules/permissions.rs::casting_several_spells_during_resolution",
   "crates/cards/tests/rules/spells.rs::counter_unless_they_pay",
 ]

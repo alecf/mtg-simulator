@@ -42,6 +42,8 @@ pub enum MoveCause {
     /// It had no legal targets, so it didn't resolve. [CR 608.2b]
     NoTargets,
     Effect,
+    /// What refers to it goes on finding it. [CR 400.7k]
+    Followed,
     Mulligan,
 }
 
@@ -916,7 +918,10 @@ impl Game {
         g.apply_layers();
         let chars = g.chars_arc(entry.id);
         let o = g.objects.get(entry.id).expect("it has entered").clone();
-        self.objects.insert(Object { departed: Some(Departed { chars, became: None }), ..o });
+        self.objects.insert(Object {
+            departed: Some(Departed { chars, became: None, followed: false }),
+            ..o
+        });
     }
     /// The counters that something enters with. Those that say how much loyalty or defense it
     /// has come from abilities it always has. [CR 122.6, 122.6a, 306.5b, 310.4b]
@@ -1113,6 +1118,7 @@ impl Game {
                 self.turn.number += 1;
                 self.turn.cast.clear();
                 self.turn.buried = 0;
+                self.turn.hits.clear();
                 self.turn.defenders.clear();
                 self.turn.attacked.clear();
                 self.turn.begun.clear();
@@ -1263,8 +1269,16 @@ impl Game {
             Event::Ignore { player, obj, ability } => {
                 self.turn.ignored.push((*player, *obj, *ability));
             }
-            Event::Damage { target: Entity::Player(p), amount, .. } => {
+            Event::Damage { source, target: Entity::Player(p), amount, combat } => {
                 self.players[p.index()].hurt += *amount;
+                if *combat && *amount > 0 {
+                    let it = self.obj(*source);
+                    let (by, chars) = (it.controller.unwrap_or(it.owner), self.chars_arc(*source));
+                    let hit = Hit { source: *source, by, chars };
+                    if !self.turn.hits.contains(&hit) {
+                        self.turn.hits.push(hit);
+                    }
+                }
             }
             Event::Damage { .. }
             | Event::Destroy { .. }
@@ -1377,7 +1391,8 @@ impl Game {
                 let (chars, o) = (self.chars_arc(*obj), self.obj(*obj));
                 let (zone, owner) = (o.zone, o.owner);
                 self.zone_mut(zone, owner).retain(|x| x != obj);
-                self.objects.get_mut(*obj).departed = Some(Departed { chars, became: None });
+                self.objects.get_mut(*obj).departed =
+                    Some(Departed { chars, became: None, followed: false });
             }
             Event::Used { obj, ability } => {
                 self.count_use(*obj, *ability);
@@ -1584,7 +1599,8 @@ impl Game {
         let new = m.became.unwrap_or_else(|| self.new_id());
         self.next_obj = self.next_obj.max(new.0);
         self.zone_mut(from, owner).retain(|x| *x != id);
-        self.objects.get_mut(id).departed = Some(Departed { chars, became: Some(new) });
+        let followed = cause == MoveCause::Followed && !to.is_hidden();
+        self.objects.get_mut(id).departed = Some(Departed { chars, became: Some(new), followed });
         // What changed a permanent spell still applies to the permanent.
         // [CR 110.2b, 112.4, 400.7a]
         if (from, to) == (Zone::Stack, Zone::Battlefield) {

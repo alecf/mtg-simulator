@@ -56,6 +56,8 @@ pub struct Scope {
     /// Costs of the source that are treated as paid, to find out whether there would be
     /// targets then. [CR 702.33g]
     pub assumed: Vec<Slot>,
+    /// The same for how many modes are chosen.
+    pub modes: Option<u32>,
 }
 
 /// What is known about the mana that permanents could produce. [CR 106.7]
@@ -120,6 +122,7 @@ impl Scope {
             defender: None,
             as_though: vec![],
             assumed: vec![],
+            modes: None,
         }
     }
     pub(crate) fn paying(self, paying: Paying) -> Self {
@@ -205,6 +208,14 @@ impl Game {
     /// when it is needed. [CR 115.10, 115.10a]
     pub(crate) fn refs(&self, r: &Ref, s: &Scope) -> Vec<Entity> {
         let mut out = self.all_refs(r, s);
+        for e in &mut out {
+            while let Entity::Object(o) = *e
+                && let Some(d) = self.obj(o).departed.as_ref().filter(|d| d.followed)
+                && let Some(now) = d.became
+            {
+                *e = now.into();
+            }
+        }
         // [CR 604.7]
         if s.of_static {
             out.retain(|e| e.object().is_none_or(|o| self.present(o).is_some()));
@@ -303,7 +314,7 @@ impl Game {
             }
             Ref::PaidWith(name) => {
                 let paid = self.obj(s.source).announced.as_ref().and_then(|a| a.slots.get(name));
-                paid.cloned().unwrap_or_default()
+                paid.or_else(|| s.slots.get(name)).cloned().unwrap_or_default()
             }
             Ref::Defender => self.defender_of(s).map(Entity::Player).into_iter().collect(),
             Ref::TriggeringPlayer => s.cause.player.map(Entity::Player).into_iter().collect(),
@@ -431,6 +442,10 @@ impl Game {
                 let of = self.refs(r, s).into_iter().filter_map(Entity::object);
                 of.filter_map(place).sum::<usize>() as i32
             }
+            Value::ModesChosen => {
+                let chosen = || self.paid_costs(s, |a| Some(a.modes.len() as u32));
+                s.modes.map_or_else(chosen, |n| n as i32)
+            }
             Value::Buried => self.turn.buried as i32,
             Value::TurnNumber => self.turn.number as i32,
             Value::TriggeringAmount => s.cause.amount,
@@ -448,6 +463,15 @@ impl Game {
     /// Something about how the source was cast. [CR 607.2p, 400.7d]
     fn paid_costs(&self, s: &Scope, f: impl Fn(&Announced) -> Option<u32>) -> i32 {
         self.obj(s.source).announced.as_deref().and_then(f).unwrap_or(0) as i32
+    }
+    /// The game with this source as it was when it dealt damage.
+    fn with_past(&self, h: &Hit) -> Game {
+        let mut g = self.clone();
+        let it = g.objects.get_mut(h.source);
+        it.departed = None;
+        it.controller = Some(h.by);
+        it.current = Some(h.chars.clone());
+        g
     }
     /// A number of things, which can't be negative. [CR 107.1b]
     pub(crate) fn count(&self, v: &Value, s: &Scope) -> usize {
@@ -634,6 +658,9 @@ impl Game {
                 let of = self.obj(s.source).announced.as_deref().and_then(|a| a.cast_by);
                 of.is_some_and(|p| by.contains(&p))
             }
+            Condition::HasHit(what) => self.turn.hits.iter().any(|h| {
+                h.by == s.you && self.with_past(h).has_qualities(h.source.into(), what, s)
+            }),
             Condition::WasCastFrom(z) => {
                 self.obj(s.source).announced.as_deref().and_then(|a| a.cast_from) == Some(*z)
             }

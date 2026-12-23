@@ -307,6 +307,7 @@ impl Predefined {
             }
             Predefined::Junk => {
                 let exile = Effect::Move {
+                    still: false,
                     combat: None,
                     being: vec![],
                     face_down: None,
@@ -342,6 +343,7 @@ impl Predefined {
                     slot: "it".into(),
                 };
                 let put = Effect::Move {
+                    still: false,
                     combat: None,
                     being: vec![],
                     face_down: None,

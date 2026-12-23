@@ -130,11 +130,22 @@ the `name` that the card gives if it has several ("kicker {1}{B} and/or {G}").
 | "Escape—{4}{G}, Exile three other cards from your graveyard" | `Named(word: Escape, cost: [Mana("{4}{G}"), Exile(what: [In(Graveyard), OwnedBy(You), Other], count: N(3))])` |
 | "Escapes with a +1/+1 counter" | `Replace(would: Enter(), only_if: Paid("Escape"), does: [..])` |
 | "Gains flashback. The flashback cost is equal to its mana cost" | `Gain([Named(word: Flashback, cost: [ManaCostOf(of: This)])])` |
-
 | "Creatures that convoked it" | `PaidWith("Convoke")` |
 | "Costs {1} less if it's bargained" | `CostChange(of: This, by: Less(mana: "{1}"), only_if: Paid("Bargain"))` |
 | "Affinity for artifacts", "casualty 2", "ripple 4" | `Named(word: Affinity, what: [Type(Artifact)])`, `Named(word: Casualty, n: N(2))`, `Named(word: Ripple, n: N(4))` |
 | "As you cascade, ..." | `Replace(would: Act(act: Cascade, who: You), does: [Also([..])])`; `Triggering` is the exiled cards |
+| "Spree", "Tiered", "+ {2} — Destroy target artifact" | `Keyword(Spree)` and `modes: (max: 2, options: [(cost: [Mana("{2}")], targets: [..], effects: [..]), ..])` |
+| "Entwine {1}", "Escalate {2}" | `Named(word: Entwine, cost: [Mana("{1}")])`; the modes are written as usual, with `max: 2` for "one or both" |
+| "Choose up to five {P} worth of modes" | `modes: (min: 0, max: 5, repeat: true, paws: 5, options: [(paws: 1, ..), ..])` |
+| "Overload {4}{R}" | `Named(word: Overload, cost: [..])`; the spell is written with its target |
+| "Awaken 4—{5}{U}" | `Named(word: Awaken, n: N(4), cost: [Mana("{5}{U}")])` |
+| "Emerge {5}{U}", "Emerge from artifact", "Goblin offering" | `Named(word: Emerge, ..)`, `Named(word: EmergeFrom, what: [Type(Artifact)], ..)`, `Named(word: Offering, what: [Subtype("Goblin")])` |
+| "If its prowl cost was paid" | `Paid("Prowl")` |
+| "Madness {R}" | `Named(word: Madness, cost: [Mana("{R}")])`; whether it was cast for that is `Paid("Madness")` |
+
+A permanent that is chosen with the cost and changes what the rest costs is
+`Sacrifice(what: [..], early: true, slot: "it")`, and `PaidWith("it")` from then on. A card with
+several `Spell` abilities is announced with all of them and does them in this order.
 
 They are built from `AlternativeCost(cost, name, only_if)`, `OptionalCost(name, cost, repeat)`,
 `MayCastFrom(zones, paying, plus, name)`, where `plus` is an additional cost, and `Replace` with

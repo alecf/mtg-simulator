@@ -323,6 +323,30 @@ pub enum Keyword {
     Improvise,
     /// [CR 702.166]
     Bargain,
+    /// "Entwine [cost]". [CR 702.42]
+    Entwine,
+    /// "Escalate [cost]". [CR 702.120]
+    Escalate,
+    /// The costs are those of the modes. [CR 702.172]
+    Spree,
+    /// The costs are those of the modes. [CR 702.183]
+    Tiered,
+    /// "Prowl [cost]". [CR 702.76]
+    Prowl,
+    /// "Freerunning [cost]". [CR 702.173]
+    Freerunning,
+    /// "Overload [cost]". [CR 702.96]
+    Overload,
+    /// "Awaken N—[cost]". [CR 702.113]
+    Awaken,
+    /// "Emerge [cost]". [CR 702.119]
+    Emerge,
+    /// "Emerge from [what] [cost]", a variant of emerge. [CR 702.119b]
+    EmergeFrom,
+    /// "[What] offering". [CR 702.48]
+    Offering,
+    /// "Madness [cost]". [CR 702.35]
+    Madness,
     /// [CR 702.26]
     Phasing,
     /// [CR 702.22]
@@ -382,6 +406,7 @@ impl Keyword {
         Some(match self {
             Keyword::Typecycling => Keyword::Cycling,
             Keyword::Multikicker => Keyword::Kicker,
+            Keyword::EmergeFrom => Keyword::Emerge,
             Keyword::BandsWithOther => Keyword::Banding,
             Keyword::HexproofFrom => Keyword::Hexproof,
             Keyword::Megamorph => Keyword::Morph,

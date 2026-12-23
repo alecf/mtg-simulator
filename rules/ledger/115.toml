@@ -30,7 +30,7 @@ examples = [
 hash = "a8f74e022a8c"
 status = "implemented"
 code = [
-  "crates/engine/src/view.rs::spell",
+  "crates/engine/src/view.rs::spells",
 ]
 tests = [
   "crates/cards/tests/rules/auras.rs::casting_an_aura",

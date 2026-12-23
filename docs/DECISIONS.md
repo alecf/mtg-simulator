@@ -113,3 +113,10 @@ decklist) until a card has been brought in without being shown.
 - **Banding and trample (702.22j).** The defending player divides the damage of an attacker blocked
   by a creature with banding "among any creatures blocking it", so none of it tramples over.
   Forming bands is a series of questions, one for each creature that can begin a band.
+- **Modes that can't be paid for aren't offered** (700.2h, 702.120a): with {R} and four more mana,
+  a spell with spree gets only one mode for {2}. The same goes for entwining and for declining an
+  offering that is the only way to pay, or to cast the spell now.
+- **Reducing a cost by hybrid mana** (118.7e): the engine takes the half whose color the cost has,
+  if there is one, instead of asking. The other half never takes off more.
+- **A card discarded with madness** that isn't cast is found by effects that refer to it (400.7k),
+  also when a replacement effect puts it somewhere else than the graveyard, if that is public.

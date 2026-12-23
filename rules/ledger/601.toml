@@ -44,7 +44,7 @@ tests = [
 hash = "2a8fe533cb20"
 status = "implemented"
 code = [
-  "crates/engine/src/announce.rs",
+  "crates/engine/src/announce.rs::only",
   "crates/engine/src/announce.rs::pays_for",
   "crates/engine/src/announce.rs::step_announce",
   "crates/engine/src/card.rs::battlefield",
@@ -58,6 +58,7 @@ tests = [
   "crates/cards/tests/rules/costs.rs::an_optional_cost",
   "crates/cards/tests/rules/costs.rs::hybrid_mana",
   "crates/cards/tests/rules/markers.rs::wild_unraveling",
+  "crates/cards/tests/rules/mode_keywords.rs::emerge_chooses_early",
   "crates/cards/tests/rules/spells.rs::choosing_a_mode",
   "crates/cards/tests/rules/spells.rs::choosing_x",
   "crates/cards/tests/rules/spells.rs::one_or_both_modes",
@@ -87,6 +88,8 @@ tests = [
   "crates/cards/tests/rules/corners.rs::the_same_target_twice",
   "crates/cards/tests/rules/details.rs::a_player_becomes_the_target",
   "crates/cards/tests/rules/details.rs::the_objects_involved",
+  "crates/cards/tests/rules/mode_keywords.rs::entwine_needs_targets_for_every_mode",
+  "crates/cards/tests/rules/mode_keywords.rs::overload_without_any_target",
   "crates/cards/tests/rules/spell_keywords.rs::targets_of_a_bargained_spell",
   "crates/cards/tests/rules/spells.rs::any_target",
   "crates/cards/tests/rules/spells.rs::choosing_a_mode",
@@ -138,6 +141,7 @@ hash = "3f2ad311eb0e"
 status = "implemented"
 code = [
   "crates/engine/src/announce.rs",
+  "crates/engine/src/announce.rs::only",
   "crates/engine/src/announce.rs::step_announce",
   "crates/engine/src/announce.rs::step_pay",
   "crates/engine/src/card.rs",
@@ -174,7 +178,7 @@ tests = [
 hash = "430c72d20a62"
 status = "implemented"
 code = [
-  "crates/engine/src/announce.rs",
+  "crates/engine/src/announce.rs::only",
   "crates/engine/src/announce.rs::step_pay",
   "crates/engine/src/decision.rs",
 ]
@@ -208,6 +212,7 @@ tests = [
   "crates/cards/tests/rules/costs.rs::the_order_of_payments",
   "crates/cards/tests/rules/counters.rs::removing_a_counter_as_a_cost",
   "crates/cards/tests/rules/limits.rs::no_mana_was_spent",
+  "crates/cards/tests/rules/mode_keywords.rs::emerge_chooses_early",
   "crates/cards/tests/rules/paying_instead.rs::snow_mana_is_kept_for_snow_symbols",
   "crates/cards/tests/rules/spell_keywords.rs::siege_wurm",
   "crates/cards/tests/rules/totals.rs::costing_life",

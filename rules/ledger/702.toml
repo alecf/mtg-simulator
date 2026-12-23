@@ -2000,19 +2000,44 @@ tests = [
 
 ["702.35"]
 hash = "1eb2dced2651"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for madness, 702.35a to 702.35c."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.35a"]
 hash = "d0853de76867"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/mode_keywords.rs::madness",
+  "crates/cards/tests/rules/mode_keywords.rs::madness_is_about_discarding",
+  "crates/cards/tests/rules/mode_keywords.rs::madness_whenever_it_is_discarded",
+]
 
 ["702.35b"]
 hash = "874c23d1b2fe"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/mode_keywords.rs::madness",
+]
 
 ["702.35c"]
 hash = "1329431bf1e7"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/mode_keywords.rs::madness_and_what_refers_to_the_card",
+]
 
 ["702.36"]
 hash = "140262b32b0c"
@@ -2087,8 +2112,8 @@ tests = [
 hash = "2d75975239b4"
 status = "implemented"
 code = [
-  "crates/engine/src/announce.rs",
   "crates/engine/src/announce.rs::casting_costs",
+  "crates/engine/src/announce.rs::only",
   "crates/engine/src/decision.rs",
   "crates/engine/src/face_down.rs::as_morph",
   "crates/engine/src/face_down.rs::face_down_casts",
@@ -2260,15 +2285,36 @@ tests = [
 
 ["702.42"]
 hash = "e67ed441eca4"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for entwine, 702.42a to 702.42b."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.42a"]
 hash = "de95ce6f6b76"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::step_announce",
+  "crates/engine/src/card.rs",
+  "crates/engine/src/decision.rs",
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/mode_keywords.rs::entwine",
+  "crates/cards/tests/rules/mode_keywords.rs::entwine_needs_targets_for_every_mode",
+]
 
 ["702.42b"]
 hash = "c6d3f78be6c8"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::step_announce",
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/mode_keywords.rs::entwined_modes_in_order",
+]
 
 ["702.43"]
 hash = "50678f008324"
@@ -2446,19 +2492,47 @@ status = "todo"
 
 ["702.48"]
 hash = "300e2bef4a7a"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for offering, 702.48a to 702.48c."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.48a"]
 hash = "87c0c6963ca6"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::zero",
+  "crates/engine/src/keywords.ron",
+  "crates/engine/src/limits.rs::costs_for_timing",
+]
+tests = [
+  "crates/cards/tests/rules/mode_keywords.rs::offering",
+  "crates/cards/tests/rules/mode_keywords.rs::offering_is_optional",
+]
 
 ["702.48b"]
 hash = "e0e5b7c3bc60"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::only",
+  "crates/engine/src/announce.rs::step_announce",
+  "crates/engine/src/card.rs::moves_library_cards",
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/mode_keywords.rs::offering_is_optional",
+]
 
 ["702.48c"]
 hash = "415fc5cd07f7"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/mode_keywords.rs::offering_with_other_costs",
+]
 
 ["702.49"]
 hash = "338f89bb9f48"
@@ -3109,11 +3183,25 @@ status = "todo"
 
 ["702.76"]
 hash = "a1c335317372"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for prowl, 702.76a."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.76a"]
 hash = "5c115ef2319f"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::holds",
+  "crates/engine/src/keywords.ron",
+  "crates/engine/src/state.rs::plan",
+]
+tests = [
+  "crates/cards/tests/rules/mode_keywords.rs::prowl",
+  "crates/cards/tests/rules/mode_keywords.rs::prowl_looks_back",
+  "crates/cards/tests/rules/mode_keywords.rs::prowl_on_a_sorcery",
+]
 
 ["702.77"]
 hash = "c2c17a54e193"
@@ -3623,19 +3711,50 @@ status = "todo"
 
 ["702.96"]
 hash = "3b782428828d"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for overload, 702.96a to 702.96c."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.96a"]
 hash = "53cc3f248bab"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::bodies",
+  "crates/engine/src/announce.rs::step_announce",
+  "crates/engine/src/card.rs::itself",
+  "crates/engine/src/keywords.ron",
+  "crates/engine/src/words.rs::each_target",
+]
+tests = [
+  "crates/cards/tests/rules/mode_keywords.rs::overload",
+  "crates/cards/tests/rules/mode_keywords.rs::overload_copied_and_free",
+  "crates/cards/tests/rules/mode_keywords.rs::overload_with_players",
+]
 
 ["702.96b"]
 hash = "872d09c138bd"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::bodies",
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/mode_keywords.rs::overload",
+  "crates/cards/tests/rules/mode_keywords.rs::overload_without_any_target",
+]
 
 ["702.96c"]
 hash = "c8a42716f810"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::itself",
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/mode_keywords.rs::overload",
+]
 
 ["702.97"]
 hash = "9c8bc29988c0"
@@ -4074,15 +4193,32 @@ tests = [
 
 ["702.113"]
 hash = "3516f67acbf3"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for awaken, 702.113a to 702.113b."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.113a"]
 hash = "761c5c94cb40"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/mode_keywords.rs::awaken",
+  "crates/cards/tests/rules/mode_keywords.rs::awaken_with_another_target",
+]
 
 ["702.113b"]
 hash = "ecd2458559cf"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/mode_keywords.rs::awaken",
+]
 
 ["702.114"]
 hash = "3ff3711bf67b"
@@ -4198,27 +4334,68 @@ tests = [
 
 ["702.119"]
 hash = "be3d9c6e6034"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for emerge, 702.119a to 702.119c."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.119a"]
 hash = "8830a8ee9b39"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/mode_keywords.rs::emerge",
+  "crates/cards/tests/rules/mode_keywords.rs::emerge_leaves_colored_mana",
+]
 
 ["702.119b"]
 hash = "910b4cddca31"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+  "crates/engine/src/keywords.rs::written",
+]
+tests = [
+  "crates/cards/tests/rules/mode_keywords.rs::emerge_from_artifact",
+]
 
 ["702.119c"]
 hash = "1d86aeb6852b"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::only",
+  "crates/engine/src/announce.rs::step_announce",
+  "crates/engine/src/card.rs::moves_library_cards",
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/mode_keywords.rs::emerge_chooses_early",
+]
 
 ["702.120"]
 hash = "d563aaf7079b"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for escalate, 702.120a."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.120a"]
 hash = "25f213389b4a"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::additional_costs",
+  "crates/engine/src/announce.rs::step_announce",
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/mode_keywords.rs::escalate",
+  "crates/cards/tests/rules/mode_keywords.rs::escalate_by_discarding",
+  "crates/cards/tests/rules/mode_keywords.rs::escalate_for_free",
+]
 
 ["702.121"]
 hash = "2e24eb8ac337"
@@ -5358,23 +5535,47 @@ status = "todo"
 
 ["702.172"]
 hash = "34e49d9951a7"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for spree, 702.172a to 702.172b."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.172a"]
 hash = "5c5bff4740bd"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/mode_keywords.rs::spree",
+  "crates/cards/tests/rules/mode_keywords.rs::spree_with_three_modes",
+]
 
 ["702.172b"]
 hash = "a64b624e652a"
-status = "todo"
+status = "not_applicable"
+note = "About the icon and the plus signs printed on the card, which have no rules meaning."
 
 ["702.173"]
 hash = "a199d96fa1ae"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for freerunning, 702.173a."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.173a"]
 hash = "a5e055b65b6e"
 status = "todo"
+note = "M8: a commander counts as well; the rest is done."
+code = [
+  "crates/engine/src/card.rs::holds",
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/mode_keywords.rs::freerunning",
+]
 
 ["702.174"]
 hash = "1a596a091cc5"
@@ -5533,11 +5734,21 @@ status = "todo"
 
 ["702.183"]
 hash = "2c736531c9b0"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for tiered, 702.183a."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.183a"]
 hash = "7cd63bc32043"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/mode_keywords.rs::tiered",
+]
 
 ["702.184"]
 hash = "115ccf961065"

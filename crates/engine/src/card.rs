@@ -91,6 +91,11 @@ pub enum Ability {
         #[serde(default)]
         repeat: bool,
     },
+    /// "You may choose all modes of this spell instead of just the number specified." Whether
+    /// that was done is asked with `Condition::Paid(name)`. [CR 702.42a]
+    AllModes {
+        name: Slot,
+    },
     /// "[If only_if,] you may [cost] rather than pay this spell's mana cost." An
     /// empty cost is "without paying its mana cost". [CR 118.9]
     AlternativeCost {
@@ -363,6 +368,9 @@ pub enum Would {
         /// "As it resolves", of an instant or sorcery. [CR 608.2n]
         #[serde(default)]
         resolving: bool,
+        /// "If a player would discard [what]". [CR 701.9a]
+        #[serde(default)]
+        discard: bool,
     },
     /// [what] would be destroyed. [CR 701.8]
     Destroy {
@@ -703,6 +711,8 @@ pub enum Modify {
         from: Word,
         to: Word,
     },
+    /// It says "each" where it says "target". [CR 702.96a, 702.96c]
+    EachTarget,
     /// Its rules text is this. [CR 612.5]
     Text(Vec<Ability>),
     /// "It has the full text of [of] and has the text [and]". [CR 612.6]
@@ -1018,6 +1028,8 @@ pub enum Adjust {
         #[serde(default)]
         leaves_one: bool,
     },
+    /// "Its total cost is reduced by [that]'s mana cost". [CR 118.7, 702.48a]
+    LessLike(Ref),
     /// "Each spell that would cost less than N mana to cast costs N mana to cast."
     AtLeast(u32),
 }
@@ -1058,6 +1070,12 @@ pub enum InCombat {
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Default, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Body {
+    /// For a mode: "[cost] — [effects]", an additional cost if it is chosen. [CR 700.2h]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub cost: Vec<Cost>,
+    /// For a mode: how many pawprint symbols it has. [CR 700.2i]
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub paws: u32,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub targets: Vec<Target>,
     #[serde(default)]
@@ -1077,6 +1095,10 @@ pub struct Modes {
     /// "You may choose the same mode more than once." [CR 700.2d]
     #[serde(default)]
     pub repeat: bool,
+    /// "Choose up to N {P} worth of modes": the pawprints of the chosen ones together.
+    /// [CR 700.2i]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub paws: Option<u32>,
     pub options: Vec<Arc<Body>>,
 }
 
@@ -1495,11 +1517,34 @@ pub enum Cost {
 }
 
 impl Cost {
+    /// What objects it is paid with.
+    pub(crate) fn pick(&self) -> Option<&Pick> {
+        match self {
+            Cost::Sacrifice(p)
+            | Cost::Discard(p)
+            | Cost::Exile(p)
+            | Cost::PutInGraveyard(p)
+            | Cost::TapUntapped(p)
+            | Cost::Behold(p) => Some(p),
+            _ => None,
+        }
+    }
+    pub(crate) fn pick_mut(&mut self) -> Option<&mut Pick> {
+        match self {
+            Cost::Sacrifice(p)
+            | Cost::Discard(p)
+            | Cost::Exile(p)
+            | Cost::PutInGraveyard(p)
+            | Cost::TapUntapped(p)
+            | Cost::Behold(p) => Some(p),
+            _ => None,
+        }
+    }
     /// What a cost that is a keyword action consists of. [CR 701.59a, 701.61a]
     pub(crate) fn meaning(&self) -> Option<Cost> {
         let graveyard = || vec![Filter::In(Zone::Graveyard), Filter::OwnedBy(Ref::You)];
         let pick =
-            |what, count, total, act| Pick { what, count, total, act: Some(act), slot: None };
+            |what, count, total, act| Pick { what, count, total, act: Some(act), ..Pick::any() };
         match self {
             Cost::CollectEvidence(n) => {
                 let total = Some((Stat::ManaValue, n.clone()));
@@ -1549,6 +1594,10 @@ pub struct Pick {
     pub count: Value,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub slot: Option<Slot>,
+    /// Which one is chosen as the spell is announced, though it is paid with later. What the
+    /// spell costs can depend on it: it is `PaidWith(slot)`. [CR 702.48b, 702.119c]
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub early: bool,
 }
 
 impl Pick {
@@ -1558,7 +1607,7 @@ impl Pick {
     }
     /// One, no matter which.
     pub fn any() -> Self {
-        Pick { what: vec![], count: value_one(), total: None, act: None, slot: None }
+        Pick { what: vec![], count: value_one(), total: None, act: None, slot: None, early: false }
     }
 }
 
@@ -1817,6 +1866,10 @@ pub enum Effect {
     Move {
         what: Ref,
         to: Zone,
+        /// Effects that refer to what moves find it where this puts it, unless that is a hidden
+        /// zone. [CR 400.7k]
+        #[serde(default, skip_serializing_if = "is_false")]
+        still: bool,
         #[serde(default)]
         bottom: bool,
         /// In a random order.
@@ -2202,6 +2255,16 @@ pub enum Effect {
         #[serde(default)]
         any_number: bool,
     },
+    /// "You may cast [what] by paying [cost] rather than paying its mana cost" while this
+    /// resolves. Whether it was cast like this is asked with `Paid(name)`. [CR 608.2g, 118.9]
+    CastFor {
+        #[serde(default = "you")]
+        who: Ref,
+        what: Ref,
+        cost: Vec<Cost>,
+        #[serde(default)]
+        name: Option<Slot>,
+    },
     /// "After this phase, there is an additional ...". With `who`, "[who] gets", which
     /// does nothing in the turn of another player. [CR 500.8, 500.9, 500.10a]
     Extra {
@@ -2335,6 +2398,9 @@ fn this() -> Ref {
 fn you_boxed() -> Box<Ref> {
     Box::new(Ref::You)
 }
+fn is_zero(n: &u32) -> bool {
+    *n == 0
+}
 fn is_false(b: &bool) -> bool {
     !b
 }
@@ -2439,6 +2505,8 @@ pub enum Value {
     Given,
     /// How many times an optional cost was paid for this. [CR 118.8b]
     TimesPaid(Slot),
+    /// How many modes were chosen for this.
+    ModesChosen,
     /// How many cards are in their graveyards, libraries, and so on.
     CardsIn(Zone, Ref),
     /// How many targets this spell has, as chosen.
@@ -2525,6 +2593,9 @@ pub enum Condition {
     Paid(Slot),
     /// "If you cast it", of this object or the spell it was: it was cast, by them. [CR 400.7d]
     WasCast(Ref),
+    /// "If a player was dealt combat damage this turn by a source that, at the time it dealt
+    /// that damage, was under your control and" like this. [CR 702.76a, 702.173a]
+    HasHit(Vec<Filter>),
     /// This was cast from this zone.
     WasCastFrom(Zone),
     /// This word was chosen. [CR 607.2m, 614.12c]

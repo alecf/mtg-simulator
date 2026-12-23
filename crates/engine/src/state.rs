@@ -401,6 +401,8 @@ pub struct Departed {
     pub chars: Arc<Chars>,
     /// The object it became, unless it ceased to exist. [CR 400.7]
     pub became: Option<ObjId>,
+    /// Effects that refer to this find what it became instead. [CR 400.7k]
+    pub followed: bool,
 }
 
 /// Objects sorted by id. New ids are nearly always the largest.
@@ -671,6 +673,9 @@ pub struct Turn {
     pub(crate) cast: Vec<(PlayerId, ObjId)>,
     /// How many permanents have been put into a graveyard this turn.
     pub(crate) buried: u32,
+    /// The sources that dealt combat damage to players this turn, as they were then, and who
+    /// controlled them. [CR 702.76a]
+    pub(crate) hits: Vec<Hit>,
     /// Effects of static abilities that players ignore this turn. [CR 116.2d]
     pub(crate) ignored: Vec<(PlayerId, ObjId, AbilityId)>,
 }
@@ -696,6 +701,14 @@ pub enum Span {
 pub struct Planned {
     pub step: Step,
     pub phase: u32,
+}
+
+/// A source of combat damage to a player, as it was then.
+#[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+pub struct Hit {
+    pub source: ObjId,
+    pub by: PlayerId,
+    pub chars: Arc<Chars>,
 }
 
 /// A creature that was declared as an attacker.

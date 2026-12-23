@@ -5,7 +5,7 @@ use crate::{
     card::{Ability, Adjust, Affected, Condition, Cost, CostChange, Value},
     eval::{Paying, Scope},
     state::Game,
-    types::{ManaCost, ManaType, ObjId, PlayerId},
+    types::{ColorSet, Entity, ManaCost, ManaType, ObjId, PlayerId},
 };
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
@@ -71,12 +71,16 @@ impl Game {
     /// their values. While the targets aren't chosen yet (`guess`), any reduction that
     /// depends on them might apply.
     fn changes_for(&self, all: &[Changer], s: &Scope, guess: bool) -> Vec<(Changer, usize)> {
+        // With what is taken to be paid with.
+        let own_scope = |o| {
+            let (slots, assumed) = (s.slots.clone(), s.assumed.clone());
+            Scope { you: s.you, slots, assumed, modes: s.modes, ..self.own_scope(o) }
+        };
         let own = self.abilities_of(s.source);
-        let own =
-            own.filter_map(|(o, i, a)| changer(a, i, || Scope { you: s.you, ..self.own_scope(o) }));
+        let own = own.filter_map(|(o, i, a)| changer(a, i, || own_scope(o)));
         let own = own.filter(|(_, _, c)| c.of == Affected::This);
         let applies = |(from, i, c): Changer| {
-            let open = guess && matches!(c.by, Adjust::Less { .. });
+            let open = guess && matches!(c.by, Adjust::Less { .. } | Adjust::LessLike(_));
             let scope = self.affects(&c.of, &from, s, open)?;
             let holds = |c: &Condition| {
                 open && self.is_open_condition(c, s.source) || self.holds(c, &scope)
@@ -115,6 +119,15 @@ impl Game {
                 let (colored_only, leaves_one) = (*colored_only, *leaves_one);
                 let source = from.source;
                 Some(Reduction { source, ability, mana: ManaCost(mana), colored_only, leaves_one })
+            }
+            Adjust::LessLike(r) => {
+                let costs = self.refs(r, &from).into_iter().filter_map(Entity::object);
+                let costs = costs.filter_map(|o| self.chars(o).mana_cost.clone());
+                let own = self.chars(s.source).mana_cost.as_ref();
+                let own = own.map_or(ColorSet::EMPTY, ManaCost::colors);
+                let mana = costs.flat_map(|c| c.0).map(|m| m.as_reduction(own)).collect();
+                let (source, mana) = (from.source, ManaCost(mana));
+                Some(Reduction { source, ability, mana, colored_only: false, leaves_one: false })
             }
             _ => None,
         };

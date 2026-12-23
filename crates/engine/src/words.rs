@@ -6,7 +6,7 @@
 
 use crate::types::{Color, Flag, Subtype, SubtypeKind};
 use crate::{
-    card::{Ability, Filter},
+    card::{Ability, Body, Filter, Ref},
     keywords::Written,
 };
 use serde::{
@@ -14,6 +14,7 @@ use serde::{
     de::{self, DeserializeOwned, DeserializeSeed, IntoDeserializer, Visitor, value::Error},
     ser::{self, Error as _},
 };
+use std::sync::Arc;
 
 /// A word used as a color word, or as the name of a land type or creature type. [CR 612.2, 612.2a]
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Debug, Serialize, Deserialize)]
@@ -54,8 +55,15 @@ pub(crate) fn replace<T: Serialize + DeserializeOwned>(t: &T, from: Word, to: Wo
     };
     let written = "everything in an ability can be written";
     let (from, to) = (node(from).expect(written), node(to).expect(written));
-    let mut all = t.serialize(Writer).expect(written);
-    all.replace(&from, &to);
+    put_for(t, &from, &to)
+}
+fn swap<T: Serialize + DeserializeOwned>(t: &T, from: &Ref, to: &Ref) -> T {
+    let node = |r: &Ref| r.serialize(Writer).expect("a reference can be written");
+    put_for(t, &node(from), &node(to))
+}
+fn put_for<T: Serialize + DeserializeOwned>(t: &T, from: &Node, to: &Node) -> T {
+    let mut all = t.serialize(Writer).expect("everything in an ability can be written");
+    all.replace(from, to);
     T::deserialize(all).expect("it was one before")
 }
 
@@ -197,6 +205,20 @@ impl Node {
             _ => {}
         }
     }
+}
+
+/// With "each" in the place of "target": what could have been a target is what it is about.
+/// [CR 702.96a]
+pub(crate) fn each_target(b: &Body) -> Body {
+    let mut out = b.clone();
+    for (i, t) in b.targets.iter().enumerate() {
+        out = swap(&out, &Ref::Target(i), &Ref::All(t.what.clone()));
+    }
+    out.targets.clear();
+    for m in out.modes.iter_mut().flat_map(|m| &mut m.options) {
+        *m = Arc::new(each_target(m));
+    }
+    out
 }
 
 struct Writer;

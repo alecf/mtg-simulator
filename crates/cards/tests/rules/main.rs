@@ -40,6 +40,7 @@ mod limits;
 mod making;
 mod mana;
 mod markers;
+mod mode_keywords;
 mod newer;
 mod outside;
 mod paying_instead;
