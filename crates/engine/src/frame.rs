@@ -3,8 +3,9 @@
 
 use crate::{
     announce::{Announce, ManaAbility, Pay, What},
-    card::{Ability, Keyword},
-    decision::{Answer, Choice, Kind, Reason},
+    card::Ability,
+    combat::{CombatDamage, Declare},
+    decision::{Choice, Kind, Reason},
     eval::{Paying, Scope},
     event::{Event, EventsFrame, Move, MoveCause, simple_move},
     resolve::Run,
@@ -35,8 +36,8 @@ pub enum Frame {
     Pay(Box<Pay>),
     ManaAbility(ManaAbility),
     Run(Box<Run>),
-    Attack,
-    Block,
+    Attack(Declare<Entity>),
+    Block(Declare<ObjId>),
     CombatDamage(CombatDamage),
     Events(EventsFrame),
     /// Makes these the events most recently committed again.
@@ -104,13 +105,6 @@ pub struct Priority {
     kept: Vec<ObjId>,
 }
 
-#[derive(Clone, Hash, Debug, Serialize, Deserialize)]
-pub struct CombatDamage {
-    /// Creatures still to assign damage, last first.
-    left: Vec<ObjId>,
-    events: Vec<Event>,
-}
-
 impl Game {
     /// Advance the top frame.
     pub(crate) fn step(&mut self) {
@@ -132,8 +126,8 @@ impl Game {
             Frame::Pay(f) => self.step_pay(f),
             Frame::ManaAbility(f) => self.step_mana_ability(f),
             Frame::Run(f) => self.step_run(f),
-            Frame::Attack => self.step_attack(),
-            Frame::Block => self.step_block(),
+            Frame::Attack(f) => self.step_attack(f),
+            Frame::Block(f) => self.step_block(f),
             Frame::CombatDamage(f) => self.step_combat_damage(f),
             Frame::Events(f) => self.step_events(f),
             Frame::Committed(events) => self.committed = events,
@@ -357,32 +351,27 @@ impl Game {
                     }
                     // [CR 504.1]
                     Step::Draw => self.propose(vec![Event::Draw { player: active }]),
-                    Step::DeclareAttackers => self.frames.push(Frame::Attack),
-                    Step::DeclareBlockers => self.frames.push(Frame::Block),
-                    Step::CombatDamage => {
-                        // The active player's creatures first. [CR 510.1]
-                        let a = &self.turn.attackers;
-                        let blockers = a.iter().flat_map(|a| a.blockers.iter().copied());
-                        let mut left: Vec<_> = a.iter().map(|a| a.obj).chain(blockers).collect();
-                        left.reverse();
-                        self.frames
-                            .push(Frame::CombatDamage(CombatDamage { left, events: vec![] }));
-                    }
+                    Step::DeclareAttackers => self.frames.push(Frame::Attack(Declare::Choose)),
+                    Step::DeclareBlockers => self.frames.push(Frame::Block(Declare::Choose)),
+                    Step::CombatDamage => self.begin_combat_damage(),
                     _ => {}
                 }
             }
+            // The active player gets priority. [CR 507.2, 508.2, 509.2, 510.3, 511.1]
             StepStage::Priority => {
-                // [CR 508.8]
-                if step == Step::DeclareAttackers && self.turn.attackers.is_empty() {
-                    self.turn
-                        .queue
-                        .retain(|s| !matches!(s, Step::DeclareBlockers | Step::CombatDamage));
-                }
                 self.frames.push(Frame::Step(StepStage::End));
                 self.push_priority();
             }
             // [CR 500.5, 511.3]
             StepStage::End => {
+                // Not those of a later phase. [CR 506.1, 508.8]
+                if step == Step::DeclareAttackers && !self.turn.fought {
+                    let skipped =
+                        |s: &Step| matches!(s, Step::DeclareBlockers | Step::CombatDamage);
+                    while self.turn.queue.front().is_some_and(skipped) {
+                        self.turn.queue.pop_front();
+                    }
+                }
                 let mut events: Vec<_> = self
                     .apnap()
                     .filter(|p| !self.player(*p).mana.is_empty())
@@ -745,95 +734,5 @@ impl Game {
             }
         }
         Ok(out)
-    }
-
-    // ---- Combat ----
-
-    // [CR 508.1a, 508.1b, 508.1f, 508.1k, 702.3b]
-    fn step_attack(&mut self) {
-        let active = self.turn.active;
-        let Some(answer) = self.answer.take() else {
-            let can = |o: &ObjId| {
-                self.chars(*o).is(CardType::Creature)
-                    && !self.obj(*o).tapped
-                    && !self.is_summoning_sick(*o)
-                    && !self.chars(*o).has(Keyword::Defender)
-            };
-            let attackers = self.controlled_by(active).filter(can).collect();
-            let defenders = self.apnap().filter(|p| *p != active).collect();
-            self.frames.push(Frame::Attack);
-            return self.ask(active, Reason::Attackers, Kind::Attack { attackers, defenders });
-        };
-        let Answer::Attack(attackers) = answer else { unreachable!() };
-        if attackers.is_empty() {
-            return;
-        }
-        // [CR 702.20b]
-        let taps = attackers.iter().filter(|(o, _)| !self.chars(*o).has(Keyword::Vigilance));
-        let taps = taps.map(|(obj, _)| Event::Tap { obj: *obj }).collect();
-        self.propose(vec![Event::Attack { attackers }]);
-        self.propose(taps); // Happens first.
-    }
-
-    // [CR 509.1a, 509.1g, 509.1h]
-    fn step_block(&mut self) {
-        if let Some(a) = self.answer.take() {
-            let Answer::Block(blocks) = a else { unreachable!() };
-            return self.propose(vec![Event::Block { blocks }]);
-        }
-        let defender = self.next_player(self.turn.active);
-        let attackers: Vec<_> =
-            self.turn.attackers.iter().filter(|a| a.defender == defender).map(|a| a.obj).collect();
-        let can = |o: &ObjId| self.chars(*o).is(CardType::Creature) && !self.obj(*o).tapped;
-        // [CR 702.9b, 702.17b]
-        let has = |o: ObjId, k| self.chars(o).has(k);
-        let reaches =
-            |b, a| !has(a, Keyword::Flying) || has(b, Keyword::Flying) || has(b, Keyword::Reach);
-        let blockable = |b| attackers.iter().copied().filter(|a| reaches(b, *a)).collect();
-        let blockers =
-            self.controlled_by(defender).filter(can).map(|b| (b, blockable(b))).collect();
-        self.frames.push(Frame::Block);
-        self.ask(defender, Reason::Blockers, Kind::Block { blockers });
-    }
-
-    // [CR 510.1, 510.1a, 510.1b, 510.1c, 510.1d, 510.2]
-    fn step_combat_damage(&mut self, mut f: CombatDamage) {
-        let Some(&source) = f.left.last() else {
-            if !f.events.is_empty() {
-                self.propose(f.events);
-            }
-            return;
-        };
-        let amount = self.chars(source).power.unwrap_or(0).max(0) as u32;
-        let hit = |target, amount| Event::Damage { source, target, amount, combat: true };
-        let attack = self.turn.attackers.iter().find(|a| a.obj == source);
-        let targets: Vec<ObjId> = match attack {
-            Some(a) if a.blocked != Some(true) => {
-                if amount > 0 {
-                    f.events.push(hit(Entity::Player(a.defender), amount));
-                }
-                vec![]
-            }
-            Some(a) => a.blockers.clone(),
-            None => {
-                let blocked = |a: &&Attacker| a.blockers.contains(&source);
-                self.turn.attackers.iter().filter(blocked).map(|a| a.obj).collect()
-            }
-        };
-        if amount > 0 && targets.len() == 1 {
-            f.events.push(hit(Entity::Object(targets[0]), amount));
-        } else if amount > 0 && targets.len() > 1 {
-            let Some(amounts) = self.take_division() else {
-                let player = self.obj(source).controller.unwrap();
-                self.frames.push(Frame::CombatDamage(f));
-                let among = targets.into_iter().map(Entity::Object).collect();
-                let kind = Kind::Divide { total: amount, among, min_each: 0 };
-                return self.ask(player, Reason::CombatDamage, kind);
-            };
-            let each = targets.into_iter().zip(amounts).filter(|(_, n)| *n > 0);
-            f.events.extend(each.map(|(t, n)| hit(Entity::Object(t), n)));
-        }
-        f.left.pop();
-        self.frames.push(Frame::CombatDamage(f));
     }
 }

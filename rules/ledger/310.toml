@@ -31,6 +31,9 @@ status = "todo"
 ["310.5"]
 hash = "9fa50219f94b"
 status = "todo"
+code = [
+  "crates/engine/src/combat.rs::attackable",
+]
 
 ["310.6"]
 hash = "231849ee285a"

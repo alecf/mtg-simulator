@@ -61,6 +61,12 @@ tests = [
 ["702.2c"]
 hash = "3660c5fd73b7"
 status = "todo"
+code = [
+  "crates/engine/src/combat.rs::needs",
+]
+tests = [
+  "crates/cards/tests/rules/damage.rs::trample_and_deathtouch",
+]
 
 ["702.2d"]
 hash = "8bd794d86577"
@@ -95,7 +101,8 @@ code = [
 
 ["702.3a"]
 hash = "fc788792e8c2"
-status = "todo"
+status = "definitional"
+note = "Defender has its effect in 702.3b."
 tests = [
   "crates/cards/tests/rules/keywords.rs::defender_and_haste",
 ]
@@ -104,39 +111,77 @@ tests = [
 hash = "a7a508f6c1a0"
 status = "implemented"
 code = [
-  "crates/engine/src/frame.rs::step_attack",
+  "crates/engine/src/card.rs::expands",
 ]
 tests = [
+  "crates/cards/tests/rules/declaring.rs::as_though_without_defender",
   "crates/cards/tests/rules/keywords.rs::defender_and_haste",
 ]
 
 ["702.3c"]
 hash = "ca7eb89e4e09"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::expands",
+]
+tests = [
+  "crates/cards/tests/rules/damage.rs::two_instances_are_redundant",
+]
 
 ["702.4"]
 hash = "f6148c61d5e8"
 status = "todo"
+code = [
+  "crates/engine/src/card.rs::everybody",
+]
 
 ["702.4a"]
 hash = "13c5976ba180"
-status = "todo"
+status = "definitional"
+note = "Double strike has its effect in 702.4b and 510.4."
+tests = [
+  "crates/cards/tests/rules/damage.rs::double_strike",
+]
 
 ["702.4b"]
 hash = "06a13c28e292"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/combat.rs::begin_combat_damage",
+]
+tests = [
+  "crates/cards/tests/rules/damage.rs::double_strike",
+]
 
 ["702.4c"]
 hash = "4e1e1a2df2aa"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/combat.rs::begin_combat_damage",
+]
+tests = [
+  "crates/cards/tests/rules/damage.rs::changes_between_the_steps",
+]
 
 ["702.4d"]
 hash = "4bd9a949fd81"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/combat.rs::begin_combat_damage",
+]
+tests = [
+  "crates/cards/tests/rules/damage.rs::changes_between_the_steps",
+]
 
 ["702.4e"]
 hash = "681736ef39fe"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/combat.rs::begin_combat_damage",
+]
+tests = [
+  "crates/cards/tests/rules/damage.rs::two_instances_are_redundant",
+]
 
 ["702.5"]
 hash = "148895a41b43"
@@ -202,22 +247,47 @@ status = "todo"
 ["702.7"]
 hash = "41acea51a292"
 status = "todo"
+code = [
+  "crates/engine/src/card.rs::everybody",
+]
 
 ["702.7a"]
 hash = "b4fc8d4b2d25"
-status = "todo"
+status = "definitional"
+note = "First strike has its effect in 702.7b and 510.4."
+tests = [
+  "crates/cards/tests/rules/damage.rs::first_strike",
+]
 
 ["702.7b"]
 hash = "78e84e751f58"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/combat.rs::begin_combat_damage",
+]
+tests = [
+  "crates/cards/tests/rules/damage.rs::first_strike",
+]
 
 ["702.7c"]
 hash = "cf846d249ba6"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/combat.rs::begin_combat_damage",
+]
+tests = [
+  "crates/cards/tests/rules/damage.rs::changes_between_the_steps",
+]
 
 ["702.7d"]
 hash = "25866ee1a8eb"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/combat.rs::begin_combat_damage",
+]
+tests = [
+  "crates/cards/tests/rules/damage.rs::two_instances_are_redundant",
+]
 
 ["702.8"]
 hash = "f3577cb543db"
@@ -251,7 +321,8 @@ code = [
 
 ["702.9a"]
 hash = "1076b60b67c9"
-status = "todo"
+status = "definitional"
+note = "Flying has its effect in 702.9b."
 tests = [
   "crates/cards/tests/rules/keywords.rs::flying_and_reach",
 ]
@@ -260,7 +331,7 @@ tests = [
 hash = "66ccdad4a1af"
 status = "implemented"
 code = [
-  "crates/engine/src/frame.rs::step_block",
+  "crates/engine/src/card.rs::expands",
 ]
 tests = [
   "crates/cards/tests/rules/keywords.rs::flying_and_reach",
@@ -268,7 +339,14 @@ tests = [
 
 ["702.9c"]
 hash = "9f62f07fdf83"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::expands",
+]
+tests = [
+  "crates/cards/tests/rules/declaring.rs::evasion_twice_is_redundant",
+  "crates/cards/tests/rules/declaring.rs::flying_and_shadow",
+]
 
 ["702.10"]
 hash = "de3b46da4da8"
@@ -363,18 +441,37 @@ status = "todo"
 ["702.13"]
 hash = "7879eb29f5ce"
 status = "todo"
+code = [
+  "crates/engine/src/card.rs::everybody",
+]
 
 ["702.13a"]
 hash = "e36cc10d3b51"
-status = "todo"
+status = "definitional"
+note = "Intimidate has its effect in 702.13b."
+tests = [
+  "crates/cards/tests/rules/declaring.rs::fear_and_intimidate",
+]
 
 ["702.13b"]
 hash = "de94327e2ee4"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::expands",
+]
+tests = [
+  "crates/cards/tests/rules/declaring.rs::fear_and_intimidate",
+]
 
 ["702.13c"]
 hash = "e1af75dfeec1"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::expands",
+]
+tests = [
+  "crates/cards/tests/rules/declaring.rs::evasion_twice_is_redundant",
+]
 
 ["702.14"]
 hash = "cbe4a154269e"
@@ -382,26 +479,56 @@ status = "todo"
 
 ["702.14a"]
 hash = "a3ebc80d3c58"
-status = "todo"
+status = "definitional"
+note = "Landwalk has its effect in 702.14c."
+code = [
+  "crates/engine/src/card.rs",
+]
+tests = [
+  "crates/cards/tests/rules/declaring.rs::landwalk",
+]
 
 ["702.14b"]
 hash = "cfcc2d6d49fd"
-status = "todo"
+status = "definitional"
+note = "What landwalk abilities are; their effect is in 702.14c."
+tests = [
+  "crates/cards/tests/rules/declaring.rs::landwalk",
+]
 
 ["702.14c"]
 hash = "c451df39c9c4"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs",
+  "crates/engine/src/combat.rs::cant_block",
+]
+tests = [
+  "crates/cards/tests/rules/declaring.rs::landwalk",
+]
 
 ["702.14d"]
 hash = "a36649bfbfde"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/combat.rs::cant_block",
+]
+tests = [
+  "crates/cards/tests/rules/declaring.rs::landwalk_isnt_cancelled",
+]
 examples = [
-  { hash = "cc327ceb37af", tests = [] },
+  { hash = "cc327ceb37af", tests = ["crates/cards/tests/rules/declaring.rs::landwalk_isnt_cancelled"] },
 ]
 
 ["702.14e"]
 hash = "cb0fe7eee76e"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/combat.rs::cant_block",
+]
+tests = [
+  "crates/cards/tests/rules/declaring.rs::evasion_twice_is_redundant",
+]
 
 ["702.15"]
 hash = "8701c4216ab0"
@@ -512,7 +639,7 @@ tests = [
 hash = "235ade45b159"
 status = "implemented"
 code = [
-  "crates/engine/src/frame.rs::step_block",
+  "crates/engine/src/card.rs::expands",
 ]
 tests = [
   "crates/cards/tests/rules/keywords.rs::flying_and_reach",
@@ -537,41 +664,98 @@ status = "todo"
 ["702.19"]
 hash = "06d375c77047"
 status = "todo"
+code = [
+  "crates/engine/src/card.rs::everybody",
+]
 
 ["702.19a"]
 hash = "e1aa48ffbcf3"
-status = "todo"
+status = "definitional"
+note = "Trample has its effect in 702.19b."
+tests = [
+  "crates/cards/tests/rules/damage.rs::trample",
+  "crates/cards/tests/rules/damage.rs::trample_while_blocking",
+]
 
 ["702.19b"]
 hash = "6cf9462bb4c1"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/combat.rs::left_over",
+  "crates/engine/src/combat.rs::needs",
+  "crates/engine/src/combat.rs::recipients",
+  "crates/engine/src/decision.rs",
+]
+tests = [
+  "crates/cards/tests/rules/damage.rs::lethal_damage_from_several",
+  "crates/cards/tests/rules/damage.rs::lethal_damage_shared_by_two_with_trample",
+  "crates/cards/tests/rules/damage.rs::trample",
+  "crates/cards/tests/rules/damage.rs::trample_and_deathtouch",
+  "crates/cards/tests/rules/damage.rs::trample_and_planeswalkers",
+  "crates/engine/src/decision.rs::picks_reach_every_division_with_ranks",
+]
 examples = [
-  { hash = "1ec45047b367", tests = [] },
+  { hash = "1ec45047b367", tests = ["crates/cards/tests/rules/damage.rs::lethal_damage_from_several"] },
   { hash = "7072b94ffa3a", tests = [] },
 ]
 
 ["702.19c"]
 hash = "edbd73031035"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::everybody",
+  "crates/engine/src/combat.rs::needs",
+  "crates/engine/src/combat.rs::recipients",
+  "crates/engine/src/decision.rs",
+]
+tests = [
+  "crates/cards/tests/rules/damage.rs::trample_over_planeswalkers",
+  "crates/engine/src/decision.rs::picks_reach_every_division_with_ranks",
+]
 examples = [
-  { hash = "13b1825008b2", tests = [] },
+  { hash = "13b1825008b2", tests = ["crates/cards/tests/rules/damage.rs::trample_over_planeswalkers"] },
 ]
 
 ["702.19d"]
 hash = "e22f3cee51b9"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/combat.rs::recipients",
+]
+tests = [
+  "crates/cards/tests/rules/damage.rs::the_blocker_is_gone",
+]
 
 ["702.19e"]
 hash = "f5754f888ced"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/combat.rs::recipients",
+]
+tests = [
+  "crates/cards/tests/rules/damage.rs::the_planeswalker_is_gone",
+]
 
 ["702.19f"]
 hash = "c8fe6f7b4475"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/combat.rs::recipients",
+]
+tests = [
+  "crates/cards/tests/rules/damage.rs::the_planeswalker_is_gone",
+  "crates/cards/tests/rules/damage.rs::trample_and_planeswalkers",
+]
 
 ["702.19g"]
 hash = "87c35aff718e"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/combat.rs::recipients",
+]
+tests = [
+  "crates/cards/tests/rules/damage.rs::two_instances_are_redundant",
+]
 
 ["702.20"]
 hash = "7b186aaf8154"
@@ -591,7 +775,7 @@ tests = [
 hash = "c528ae5f2fae"
 status = "implemented"
 code = [
-  "crates/engine/src/frame.rs::step_attack",
+  "crates/engine/src/combat.rs::step_attack",
 ]
 tests = [
   "crates/cards/tests/rules/keywords.rs::vigilance",
@@ -790,18 +974,37 @@ status = "todo"
 ["702.28"]
 hash = "4c764cb6248e"
 status = "todo"
+code = [
+  "crates/engine/src/card.rs::everybody",
+]
 
 ["702.28a"]
 hash = "5063b3b8b2eb"
-status = "todo"
+status = "definitional"
+note = "Shadow has its effect in 702.28b."
+tests = [
+  "crates/cards/tests/rules/declaring.rs::shadow",
+]
 
 ["702.28b"]
 hash = "118f46bffd55"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::expands",
+]
+tests = [
+  "crates/cards/tests/rules/declaring.rs::shadow",
+]
 
 ["702.28c"]
 hash = "30b30e17b2b1"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::expands",
+]
+tests = [
+  "crates/cards/tests/rules/declaring.rs::evasion_twice_is_redundant",
+]
 
 ["702.29"]
 hash = "5343ac102378"
@@ -846,18 +1049,37 @@ status = "todo"
 ["702.31"]
 hash = "1d6f4bb9181c"
 status = "todo"
+code = [
+  "crates/engine/src/card.rs::everybody",
+]
 
 ["702.31a"]
 hash = "9b053507694a"
-status = "todo"
+status = "definitional"
+note = "Horsemanship has its effect in 702.31b."
+tests = [
+  "crates/cards/tests/rules/declaring.rs::horsemanship_and_skulk",
+]
 
 ["702.31b"]
 hash = "0f83121232cc"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::expands",
+]
+tests = [
+  "crates/cards/tests/rules/declaring.rs::horsemanship_and_skulk",
+]
 
 ["702.31c"]
 hash = "1d6406041d38"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::expands",
+]
+tests = [
+  "crates/cards/tests/rules/declaring.rs::evasion_twice_is_redundant",
+]
 
 ["702.32"]
 hash = "371684be175b"
@@ -930,18 +1152,37 @@ status = "todo"
 ["702.36"]
 hash = "140262b32b0c"
 status = "todo"
+code = [
+  "crates/engine/src/card.rs::everybody",
+]
 
 ["702.36a"]
 hash = "e38b9d445939"
-status = "todo"
+status = "definitional"
+note = "Fear has its effect in 702.36b."
+tests = [
+  "crates/cards/tests/rules/declaring.rs::fear_and_intimidate",
+]
 
 ["702.36b"]
 hash = "fe67de5cdf6c"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::expands",
+]
+tests = [
+  "crates/cards/tests/rules/declaring.rs::fear_and_intimidate",
+]
 
 ["702.36c"]
 hash = "d7f667956b5d"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::expands",
+]
+tests = [
+  "crates/cards/tests/rules/declaring.rs::evasion_twice_is_redundant",
+]
 
 ["702.37"]
 hash = "61ce25d9ba80"
@@ -2010,18 +2251,37 @@ status = "todo"
 ["702.111"]
 hash = "ec6cf5ad71d5"
 status = "todo"
+code = [
+  "crates/engine/src/card.rs::everybody",
+]
 
 ["702.111a"]
 hash = "43b073d62f98"
-status = "todo"
+status = "definitional"
+note = "Menace has its effect in 702.111b."
+tests = [
+  "crates/cards/tests/rules/declaring.rs::menace",
+]
 
 ["702.111b"]
 hash = "02b0510988cc"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::expands",
+]
+tests = [
+  "crates/cards/tests/rules/declaring.rs::menace",
+]
 
 ["702.111c"]
 hash = "53f92d2f5683"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::expands",
+]
+tests = [
+  "crates/cards/tests/rules/declaring.rs::evasion_twice_is_redundant",
+]
 
 ["702.112"]
 hash = "538ff6fdc1e2"
@@ -2094,18 +2354,37 @@ status = "todo"
 ["702.118"]
 hash = "a1406b3cbad7"
 status = "todo"
+code = [
+  "crates/engine/src/card.rs::everybody",
+]
 
 ["702.118a"]
 hash = "907228da6f4b"
-status = "todo"
+status = "definitional"
+note = "Skulk has its effect in 702.118b."
+tests = [
+  "crates/cards/tests/rules/declaring.rs::horsemanship_and_skulk",
+]
 
 ["702.118b"]
 hash = "3edac0d81bec"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::expands",
+]
+tests = [
+  "crates/cards/tests/rules/declaring.rs::horsemanship_and_skulk",
+]
 
 ["702.118c"]
 hash = "02caab5778c6"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::expands",
+]
+tests = [
+  "crates/cards/tests/rules/declaring.rs::evasion_twice_is_redundant",
+]
 
 ["702.119"]
 hash = "be3d9c6e6034"

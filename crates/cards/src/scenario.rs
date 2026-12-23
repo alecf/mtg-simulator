@@ -493,6 +493,14 @@ impl Play {
             Entity::Object(o) => self.name(o),
         }
     }
+    #[track_caller]
+    fn entity(&self, name: &str) -> Entity {
+        match name {
+            "A" => A.into(),
+            "B" => B.into(),
+            _ => self.permanent(name).into(),
+        }
+    }
     /// The candidate of the pending selection with this name. `#2` is the second
     /// among the candidates, and `B's` means its controller, or else its owner.
     #[track_caller]
@@ -571,7 +579,7 @@ impl Play {
     pub fn attack(&mut self, attackers: &[&str]) -> &mut Self {
         self.advance(|g| g.decision().is_some_and(|d| d.reason == Reason::Attackers));
         let defender = self.game.next_player(self.decision().player);
-        let v = attackers.iter().map(|a| (self.permanent(a), defender)).collect();
+        let v = attackers.iter().map(|a| (self.permanent(a), defender.into())).collect();
         self.answer(Answer::Attack(v))
     }
 
@@ -581,9 +589,64 @@ impl Play {
         let mut s = self.clone();
         s.advance(|g| g.decision().is_some_and(|d| d.reason == Reason::Attackers));
         match &s.decision().kind {
-            Kind::Attack { attackers, .. } => attackers.iter().map(|o| s.name(*o)).collect(),
+            Kind::Attack(p) => {
+                let mut v: Vec<_> = p.pairs.iter().map(|x| x.0).collect();
+                v.dedup();
+                v.into_iter().map(|o| s.name(o)).collect()
+            }
             _ => unreachable!(),
         }
+    }
+
+    /// The same, naming what each attacks: a planeswalker, a battle, or a player.
+    #[track_caller]
+    pub fn attack_at(&mut self, attackers: &[(&str, &str)]) -> &mut Self {
+        self.advance(|g| g.decision().is_some_and(|d| d.reason == Reason::Attackers));
+        let v = attackers.iter().map(|(a, d)| (self.permanent(a), self.entity(d))).collect();
+        self.answer(Answer::Attack(v))
+    }
+
+    /// All legal answers to the question, once it is about attackers or blockers. Each is
+    /// like "Memnite, Hill Giant" for attackers, and "Memnite > Hill Giant" for blocks.
+    /// What is attacked is named the same way unless it is the other player.
+    #[track_caller]
+    pub fn legal(&self) -> Vec<String> {
+        let mut s = self.clone();
+        let combat = |r| matches!(r, Reason::Attackers | Reason::Blockers);
+        s.advance(|g| g.decision().is_some_and(|d| combat(d.reason)));
+        let d = s.decision();
+        let other = Entity::Player(s.game.next_player(d.player));
+        let pair = |(c, of): (ObjId, Entity)| match of {
+            Entity::Object(o) => format!("{} > {}", s.name(c), s.name(o)),
+            _ if of == other => s.name(c),
+            _ => format!("{} > {of:?}", s.name(c)),
+        };
+        let (mut out, mut todo) = (vec![], vec![vec![]]);
+        while let Some(picks) = todo.pop() {
+            let v: Vec<_> = match d.next(&picks) {
+                Next::Pick(options) => {
+                    todo.extend((0..options.len()).map(|i| [&picks[..], &[i]].concat()));
+                    continue;
+                }
+                Next::Done(Answer::Attack(v)) => v,
+                Next::Done(Answer::Block(v)) => v.into_iter().map(|(b, a)| (b, a.into())).collect(),
+                Next::Done(_) => unreachable!(),
+            };
+            out.push(v.into_iter().map(pair).collect::<Vec<_>>().join(", "));
+        }
+        out.sort();
+        out
+    }
+
+    /// What this creature can block, looked at by itself.
+    #[track_caller]
+    pub fn can_block(&self, blocker: &str) -> Vec<String> {
+        let mut s = self.clone();
+        s.advance(|g| g.decision().is_some_and(|d| d.reason == Reason::Blockers));
+        let b = s.permanent(blocker);
+        let Kind::Block(p) = &s.decision().kind else { unreachable!() };
+        let its = p.pairs.iter().filter(|x| x.0 == b);
+        its.filter_map(|x| x.1.object()).map(|a| s.name(a)).collect()
     }
 
     /// Go to the declaration of blockers: pairs of blocker and attacker.

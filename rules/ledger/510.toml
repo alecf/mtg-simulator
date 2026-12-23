@@ -2,10 +2,10 @@
 
 ["510.1"]
 hash = "933f1f00d37c"
-status = "todo"
+status = "implemented"
 code = [
-  "crates/engine/src/frame.rs::step_combat_damage",
-  "crates/engine/src/frame.rs::step_step",
+  "crates/engine/src/combat.rs::begin_combat_damage",
+  "crates/engine/src/combat.rs::step_combat_damage",
 ]
 tests = [
   "crates/cards/tests/rules/combat.rs::dividing_damage_among_blockers",
@@ -15,7 +15,7 @@ tests = [
 hash = "41e0c90c6e87"
 status = "implemented"
 code = [
-  "crates/engine/src/frame.rs::step_combat_damage",
+  "crates/engine/src/combat.rs::step_combat_damage",
 ]
 tests = [
   "crates/cards/tests/rules/combat.rs::zero_power_attackers",
@@ -26,23 +26,30 @@ tests = [
 hash = "81d9279ec4a3"
 status = "todo"
 code = [
-  "crates/engine/src/frame.rs::step_combat_damage",
+  "crates/engine/src/combat.rs::recipients",
 ]
 tests = [
   "crates/cards/tests/rules/combat.rs::unblocked_attackers_damage_the_player",
+  "crates/cards/tests/rules/damage.rs::others_wait_for_the_second_step",
+  "crates/cards/tests/rules/damage.rs::the_planeswalker_is_gone",
+  "crates/cards/tests/rules/damage.rs::trample_and_planeswalkers",
 ]
 
 ["510.1c"]
 hash = "7ba70a7ee67e"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs",
+  "crates/engine/src/combat.rs::recipients",
+  "crates/engine/src/combat.rs::step_combat_damage",
   "crates/engine/src/decision.rs",
-  "crates/engine/src/frame.rs::step_combat_damage",
 ]
 tests = [
   "crates/cards/tests/rules/combat.rs::blocked_creatures_fight",
   "crates/cards/tests/rules/combat.rs::dividing_damage_among_blockers",
   "crates/cards/tests/rules/combat.rs::zero_power_attackers",
+  "crates/cards/tests/rules/damage.rs::as_though_it_werent_blocked",
+  "crates/cards/tests/rules/damage.rs::the_blocker_is_gone",
 ]
 examples = [
   { hash = "0e88c870231a", tests = [] },
@@ -50,26 +57,34 @@ examples = [
 
 ["510.1d"]
 hash = "1b83185d3a27"
-status = "todo"
+status = "implemented"
 code = [
-  "crates/engine/src/frame.rs::step_combat_damage",
+  "crates/engine/src/combat.rs::recipients",
+  "crates/engine/src/combat.rs::step_combat_damage",
 ]
 tests = [
   "crates/cards/tests/rules/combat.rs::blocked_creatures_fight",
+  "crates/cards/tests/rules/declaring.rs::blocking_several",
 ]
 
 ["510.1e"]
 hash = "0919d85f4804"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/combat.rs::left_over",
+  "crates/engine/src/combat.rs::step_combat_damage",
+]
 tests = [
   "crates/cards/tests/rules/combat.rs::dividing_damage_among_blockers",
+  "crates/cards/tests/rules/damage.rs::lethal_damage_shared_by_two_with_trample",
+  "crates/cards/tests/rules/damage.rs::trample",
 ]
 
 ["510.2"]
 hash = "46f8d453d36b"
 status = "implemented"
 code = [
-  "crates/engine/src/frame.rs::step_combat_damage",
+  "crates/engine/src/combat.rs::step_combat_damage",
 ]
 tests = [
   "crates/cards/tests/rules/combat.rs::blocked_creatures_fight",
@@ -78,7 +93,13 @@ tests = [
 
 ["510.3"]
 hash = "9377e8197b6a"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::step_step",
+]
+tests = [
+  "crates/cards/tests/rules/damage.rs::first_strike",
+]
 
 ["510.3a"]
 hash = "834a12f2ca39"
@@ -86,4 +107,14 @@ status = "todo"
 
 ["510.4"]
 hash = "fe93db68c492"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/combat.rs::begin_combat_damage",
+  "crates/engine/src/state.rs::is_main",
+]
+tests = [
+  "crates/cards/tests/rules/damage.rs::double_strike",
+  "crates/cards/tests/rules/damage.rs::first_strike",
+  "crates/cards/tests/rules/damage.rs::one_step_without_first_strike",
+  "crates/cards/tests/rules/damage.rs::others_wait_for_the_second_step",
+]

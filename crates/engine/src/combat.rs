@@ -1,0 +1,710 @@
+//! The turn-based actions of the combat phase (CR 508.1, 509.1, 510.1, 510.2).
+
+use crate::{
+    card::{Ability, Cant, Condition, Cost, Filter, Keyword, Must, Ref, Value},
+    decision::{Answer, Kind, Rank, Reason},
+    eval::Scope,
+    event::Event,
+    frame::Frame,
+    pairing::{Least, Most, Pair, Pairing},
+    state::*,
+    types::{CardType, Entity, ObjId, PlayerId},
+};
+use serde::{Deserialize, Serialize};
+use std::sync::Arc;
+
+/// Declaring attackers or blockers.
+#[derive(Clone, Hash, Debug, Serialize, Deserialize)]
+pub enum Declare<T> {
+    Choose,
+    /// These have been chosen. The cost is still to be paid.
+    Pay {
+        chosen: Vec<(ObjId, T)>,
+        cost: Vec<Cost>,
+        before: Arc<Game>,
+    },
+    /// If that wasn't possible, go back to `before`.
+    Finish {
+        chosen: Vec<(ObjId, T)>,
+        before: Option<Arc<Game>>,
+    },
+}
+
+#[derive(Clone, Hash, Debug, Serialize, Deserialize)]
+pub struct CombatDamage {
+    /// Creatures still to assign damage, last first.
+    pub(crate) left: Vec<ObjId>,
+    pub(crate) events: Vec<Event>,
+    /// What has to be assigned lethal damage in the end, since some was assigned beyond it.
+    pub(crate) owed: Vec<(Entity, u32)>,
+    /// Whether the one assigning now does so as though it weren't blocked, once settled.
+    pub(crate) through: Option<bool>,
+}
+
+/// An ability that is about who can, must, or has to pay to attack or block.
+struct Rule<'a> {
+    scope: Scope,
+    ability: &'a Ability,
+    /// The keyword it is part of.
+    of: Option<Keyword>,
+}
+
+impl Rule<'_> {
+    /// The same about creatures attacking this player, as far as the keyword it comes from
+    /// isn't disregarded.
+    fn scope(&self, defender: PlayerId, though: &[(ObjId, Keyword, bool)]) -> Option<Scope> {
+        let lacks = |(o, k, has): &(ObjId, Keyword, bool)| {
+            !has && *o == self.scope.source && Some(*k) == self.of
+        };
+        (!though.iter().any(lacks)).then(|| Scope {
+            defender: Some(defender),
+            as_though: though.to_vec(),
+            ..self.scope.clone()
+        })
+    }
+}
+
+impl Game {
+    /// "Defending player" for what this scope is about. [CR 508.5]
+    pub(crate) fn defender_of(&self, s: &Scope) -> Option<PlayerId> {
+        let of = |o: &ObjId| self.turn.defenders.iter().rev().find(|(x, _)| x == o).map(|x| x.1);
+        s.defender.or_else(|| s.cause.objects.iter().chain([&s.source]).find_map(of))
+    }
+
+    /// What the active player's creatures could attack, and who defends it.
+    /// [CR 506.2, 508.1b, 306.6, 310.5]
+    pub(crate) fn attackable(&self) -> Vec<(Entity, PlayerId)> {
+        let defending = |p: &PlayerId| *p != self.turn.active;
+        let players = self.apnap().filter(defending).map(|p| (p.into(), p));
+        let permanents = self.battlefield.iter().map(|o| Entity::Object(*o));
+        let permanents = permanents.filter_map(|e| Some((e, self.defended_by(e)?)));
+        players.chain(permanents.filter(|(_, p)| defending(p))).collect()
+    }
+    /// Who defends this if it is attacked, if it can be. [CR 506.3, 508.5]
+    pub(crate) fn defended_by(&self, e: Entity) -> Option<PlayerId> {
+        match e {
+            Entity::Player(p) => Some(p),
+            Entity::Object(o) => {
+                let there = self.present(o).filter(|o| o.zone == Zone::Battlefield)?;
+                self.chars(o).is(CardType::Planeswalker).then_some(there.controller?)
+            }
+        }
+    }
+
+    fn rules(&self) -> Vec<Rule<'_>> {
+        let mut out = vec![];
+        for (o, _, ability) in self.working() {
+            let it = self.obj(o);
+            let scope = || Scope::new(o, it.controller.unwrap_or(it.owner));
+            match ability {
+                Ability::Keyword(k) => {
+                    let rule = |ability| Rule { scope: scope(), ability, of: Some(*k) };
+                    out.extend(k.expands().iter().map(rule));
+                }
+                Ability::Must { .. }
+                | Ability::Cant { .. }
+                | Ability::AttackCost { .. }
+                | Ability::BlockCost { .. }
+                | Ability::MoreBlocks { .. }
+                | Ability::AttackAsThough { .. }
+                | Ability::BlockAsThough { .. }
+                | Ability::Landwalk(_) => out.push(Rule { scope: scope(), ability, of: None }),
+                _ => {}
+            }
+        }
+        out
+    }
+    fn is_like(&self, o: ObjId, what: &[Filter], s: &Scope) -> bool {
+        self.has_qualities(o.into(), what, s)
+    }
+    /// Whether that is one of these, if it says whom.
+    fn is_whom(&self, target: Entity, whom: Option<&Ref>, s: &Scope) -> bool {
+        whom.is_none_or(|r| self.refs(r, s).contains(&target))
+    }
+
+    // ---- Attacking ----
+
+    /// The attacks there are to choose from.
+    // Restrictions and requirements of all kinds. [CR 508.1a, 508.1b, 508.1c, 508.1d]
+    fn attacks(&self) -> Pairing {
+        let active = self.turn.active;
+        let able = |o: &ObjId| {
+            let c = self.chars(*o);
+            c.is(CardType::Creature)
+                && !c.is(CardType::Battle)
+                && !self.obj(*o).tapped
+                && !self.is_summoning_sick(*o)
+        };
+        let rules = self.rules();
+        let mut p = Pairing::default();
+        let mut defenders = vec![];
+        for c in self.controlled_by(active).filter(able) {
+            for (target, defender) in self.attackable() {
+                let though = self.attacks_as_though(&rules, c);
+                if self.cant_attack(&rules, (c, target), defender, &though) {
+                    continue;
+                }
+                let cost = self.attack_cost(&rules, (c, target), defender);
+                if !cost.is_empty() {
+                    if !self.could_pay(active, &cost, &Scope::new(c, active)) {
+                        continue;
+                    }
+                    p.costly.push(p.pairs.len());
+                }
+                p.pairs.push((c, target));
+                defenders.push(defender);
+            }
+        }
+        let all = || (0..p.pairs.len()).collect::<Vec<_>>();
+        let creatures = || {
+            let mut v: Vec<_> = p.pairs.iter().map(|x| x.0).collect();
+            v.dedup();
+            v
+        };
+        // Those that satisfy both, one after the other.
+        let matching = |r: &Rule, what: &dyn Fn(ObjId, &Scope) -> bool, whom: Option<&Ref>| {
+            let mut v = all();
+            v.retain(|i| {
+                let s = Scope { defender: Some(defenders[*i]), ..r.scope.clone() };
+                let (c, target) = p.pairs[*i];
+                what(c, &s) && self.is_whom(target, whom, &s)
+            });
+            v
+        };
+        let (mut most, mut least, mut wants) = (vec![], vec![], vec![]);
+        for r in &rules {
+            let holds = |c: &Option<Condition>| {
+                let whoever = Scope { defender: defenders.first().copied(), ..r.scope.clone() };
+                c.as_ref().is_none_or(|c| self.holds(c, &whoever))
+            };
+            match r.ability {
+                Ability::Cant { what, only_if, .. } if holds(only_if) => match what {
+                    Cant::AttackMoreThan { n, what, whom } => {
+                        let like = |c, s: &Scope| self.is_like(c, what, s);
+                        most.push(Most { pairs: matching(r, &like, whom.as_ref()), n: *n });
+                    }
+                    Cant::AttackWithout { what, others, n } => {
+                        let with = |s: &Scope| {
+                            let is = |c: &ObjId| self.is_like(*c, what, s);
+                            creatures().into_iter().filter(is).collect::<Vec<_>>()
+                        };
+                        for c in with(&r.scope) {
+                            let if_any = matching(r, &|x, _| x == c, None);
+                            let other = |x, s: &Scope| x != c && self.is_like(x, others, s);
+                            least.push(Least { if_any, of: matching(r, &other, None), n: *n });
+                        }
+                    }
+                    _ => {}
+                },
+                Ability::Must { what: Must::Attack { what, whom }, only_if } if holds(only_if) => {
+                    for c in creatures() {
+                        let like = |x, s: &Scope| x == c && self.is_like(x, what, s);
+                        wants.push(matching(r, &like, whom.as_ref()));
+                    }
+                }
+                Ability::Must { what: Must::AttackWithOne { who, whom }, only_if }
+                    if holds(only_if) && self.ref_players(who, &r.scope).contains(&active) =>
+                {
+                    wants.push(matching(r, &|_, _| true, whom.as_ref()));
+                }
+                _ => {}
+            }
+        }
+        p = Pairing { most, least, wants, ..p };
+        p.settle();
+        p
+    }
+    /// [CR 609.4]
+    fn attacks_as_though(&self, rules: &[Rule], c: ObjId) -> Vec<(ObjId, Keyword, bool)> {
+        let though = |r: &Rule| match r.ability {
+            Ability::AttackAsThough { what, lacks } if self.is_like(c, what, &r.scope) => {
+                Some((c, *lacks, false))
+            }
+            _ => None,
+        };
+        rules.iter().filter_map(though).collect()
+    }
+    /// Whether a restriction stops this by itself.
+    fn cant_attack(
+        &self,
+        rules: &[Rule],
+        (c, target): Pair,
+        defender: PlayerId,
+        though: &[(ObjId, Keyword, bool)],
+    ) -> bool {
+        rules.iter().any(|r| {
+            let Ability::Cant { what: Cant::Attack { what, whom }, only_if, .. } = r.ability else {
+                return false;
+            };
+            r.scope(defender, though).is_some_and(|s| {
+                self.is_like(c, what, &s)
+                    && self.is_whom(target, whom.as_ref(), &s)
+                    && only_if.as_ref().is_none_or(|c| self.holds(c, &s))
+            })
+        })
+    }
+    /// [CR 508.1h]
+    fn attack_cost(&self, rules: &[Rule], (c, target): Pair, defender: PlayerId) -> Vec<Cost> {
+        let mut out = vec![];
+        for r in rules {
+            let Ability::AttackCost { what, whom, cost, times, only_if } = r.ability else {
+                continue;
+            };
+            let s = Scope { defender: Some(defender), ..r.scope.clone() };
+            if self.is_like(c, what, &s) && self.is_whom(target, whom.as_ref(), &s) {
+                out.extend(self.cost_if(cost, times, only_if.as_ref(), &s));
+            }
+        }
+        out
+    }
+    fn cost_if(
+        &self,
+        cost: &[Cost],
+        times: &Value,
+        only_if: Option<&Condition>,
+        s: &Scope,
+    ) -> Vec<Cost> {
+        if only_if.is_none_or(|c| self.holds(c, s)) {
+            vec![cost; self.count(times, s)].concat()
+        } else {
+            vec![]
+        }
+    }
+
+    // It stays that way whatever happens to what allowed it. [CR 506.4a, 506.4b]
+    // [CR 508.1, 508.1a, 508.1f, 508.1h, 508.1i, 508.1j, 508.1k, 508.1m, 734.1]
+    pub(crate) fn step_attack(&mut self, f: Declare<Entity>) {
+        let active = self.turn.active;
+        match f {
+            Declare::Choose => {
+                let answer = self.answer.take();
+                self.frames.push(Frame::Attack(Declare::Choose));
+                let Some(answer) = answer else {
+                    let kind = Kind::Attack(self.attacks());
+                    return self.ask(active, Reason::Attackers, kind);
+                };
+                let Answer::Attack(chosen) = answer else { unreachable!() };
+                let rules = self.rules();
+                let defender = |e| self.defended_by(e).expect("it can be attacked");
+                let cost = chosen.iter().flat_map(|x| self.attack_cost(&rules, *x, defender(x.1)));
+                let cost: Vec<_> = cost.collect();
+                let next = if cost.is_empty() {
+                    Declare::Finish { chosen: chosen.clone(), before: None }
+                } else {
+                    let before = self.snapshot();
+                    Declare::Pay { chosen: chosen.clone(), cost, before }
+                };
+                self.frames.pop();
+                if chosen.is_empty() {
+                    return;
+                }
+                self.frames.push(Frame::Attack(next));
+                // [CR 702.20b]
+                let taps = chosen.iter().filter(|(o, _)| !self.chars(*o).has(Keyword::Vigilance));
+                self.propose(taps.map(|(obj, _)| Event::Tap { obj: *obj }).collect());
+            }
+            Declare::Pay { chosen, cost, before } => {
+                let scope = Scope::new(chosen[0].0, active);
+                self.frames.push(Frame::Attack(Declare::Finish { chosen, before: Some(before) }));
+                self.pay(active, &cost, scope);
+            }
+            Declare::Finish { mut chosen, before } => {
+                if let Some(before) = before
+                    && self.paid.take().is_none()
+                {
+                    return self.go_back_to(before);
+                }
+                chosen.retain(|(o, _)| self.controls(active, *o));
+                self.propose(vec![Event::Attack { attackers: chosen }]);
+            }
+        }
+    }
+    /// Whether that is still a permanent of theirs.
+    fn controls(&self, p: PlayerId, o: ObjId) -> bool {
+        self.present(o).is_some_and(|o| o.zone == Zone::Battlefield && o.controller == Some(p))
+    }
+
+    // ---- Blocking ----
+
+    /// The blocks `player` can choose from. [CR 509.1a, 509.1b, 509.1c]
+    fn blocks(&self, player: PlayerId) -> Pairing {
+        let against = |a: &&Attacker| a.defender == player;
+        let attackers: Vec<_> = self.turn.attackers.iter().filter(against).map(|a| a.obj).collect();
+        let able = |o: &ObjId| {
+            let c = self.chars(*o);
+            c.is(CardType::Creature) && !c.is(CardType::Battle) && !self.obj(*o).tapped
+        };
+        let rules = self.rules();
+        let mut p = Pairing::default();
+        for b in self.controlled_by(player).filter(able) {
+            for &a in &attackers {
+                if self.cant_block(&rules, b, a, player) {
+                    continue;
+                }
+                let cost = self.block_cost(&rules, b, a, player);
+                if !cost.is_empty() {
+                    if !self.could_pay(player, &cost, &Scope::new(b, player)) {
+                        continue;
+                    }
+                    p.costly.push(p.pairs.len());
+                }
+                p.pairs.push((b, a.into()));
+            }
+        }
+        let mut blockers: Vec<_> = p.pairs.iter().map(|x| x.0).collect();
+        blockers.dedup();
+        for &b in &blockers {
+            let more = rules.iter().map(|r| match r.ability {
+                Ability::MoreBlocks { what, n } if self.is_like(b, what, &r.scope) => {
+                    n.unwrap_or(u32::MAX)
+                }
+                _ => 0,
+            });
+            let n = more.fold(1, u32::saturating_add);
+            if n > 1 {
+                p.several.push((b, n));
+            }
+        }
+        let matching = |f: &dyn Fn(ObjId, ObjId) -> bool| {
+            let ok = |(_, (b, a)): &(usize, &Pair)| f(*b, a.object().expect("an attacker"));
+            p.pairs.iter().enumerate().filter(ok).map(|(i, _)| i).collect::<Vec<_>>()
+        };
+        let (mut most, mut least, mut wants) = (vec![], vec![], vec![]);
+        for r in &rules {
+            let s = Scope { defender: Some(player), ..r.scope.clone() };
+            let holds = |c: &Option<Condition>| c.as_ref().is_none_or(|c| self.holds(c, &s));
+            let like = |o: ObjId, what: &[Filter]| self.is_like(o, what, &s);
+            let attacks = |what| attackers.iter().copied().filter(move |a| like(*a, what));
+            match r.ability {
+                Ability::Cant { what, only_if, .. } if holds(only_if) => match what {
+                    Cant::BlockMoreThan { n, what } => {
+                        most.push(Most { pairs: matching(&|b, _| like(b, what)), n: *n });
+                    }
+                    Cant::BlockWithout { what, others, n } => {
+                        for b in blockers.iter().copied().filter(|b| like(*b, what)) {
+                            let if_any = matching(&|x, _| x == b);
+                            let of = matching(&|x, _| x != b && like(x, others));
+                            least.push(Least { if_any, of, n: *n });
+                        }
+                    }
+                    Cant::BeBlockedByMoreThan { n, what } => {
+                        let one = |a| Most { pairs: matching(&|_, x| x == a), n: *n };
+                        most.extend(attacks(&what[..]).map(one));
+                    }
+                    Cant::BeBlockedByFewerThan { n, what } => {
+                        for a in attacks(&what[..]) {
+                            let of = matching(&|_, x| x == a);
+                            least.push(Least { if_any: of.clone(), of, n: *n });
+                        }
+                    }
+                    _ => {}
+                },
+                Ability::Must { what, only_if } if holds(only_if) => match what {
+                    Must::Block { what, whom } => {
+                        for b in blockers.iter().copied().filter(|b| like(*b, what)) {
+                            wants.push(matching(&|x, a| x == b && like(a, whom)));
+                        }
+                    }
+                    Must::BeBlocked { what } => {
+                        wants.extend(attacks(&what[..]).map(|a| matching(&|_, x| x == a)));
+                    }
+                    _ => {}
+                },
+                _ => {}
+            }
+        }
+        p = Pairing { most, least, wants, ..p };
+        p.settle();
+        p
+    }
+    /// Whether a restriction stops this by itself, evasion abilities included.
+    fn cant_block(&self, rules: &[Rule], b: ObjId, a: ObjId, defender: PlayerId) -> bool {
+        // [CR 609.4]
+        let though = |r: &Rule| match r.ability {
+            Ability::BlockAsThough { what, whom, attackers, keyword, has }
+                if self.is_like(b, what, &r.scope) && self.is_like(a, whom, &r.scope) =>
+            {
+                Some((if *attackers { a } else { b }, *keyword, *has))
+            }
+            _ => None,
+        };
+        let though: Vec<_> = rules.iter().filter_map(though).collect();
+        rules.iter().any(|r| {
+            let Some(s) = r.scope(defender, &though) else { return false };
+            match r.ability {
+                Ability::Cant { what: Cant::Block { what, whom }, only_if, .. } => {
+                    self.is_like(b, what, &s)
+                        && self.is_like(a, whom, &s)
+                        && only_if.as_ref().is_none_or(|c| self.holds(c, &s))
+                }
+                // [CR 702.14c]
+                // [CR 702.14c, 702.14d, 702.14e]
+                Ability::Landwalk(land) => {
+                    let is = |o| self.is_like(o, land, &s) && self.chars(o).is(CardType::Land);
+                    a == s.source && self.controlled_by(defender).any(is)
+                }
+                _ => false,
+            }
+        })
+    }
+    /// [CR 509.1d]
+    fn block_cost(&self, rules: &[Rule], b: ObjId, a: ObjId, defender: PlayerId) -> Vec<Cost> {
+        let mut out = vec![];
+        for r in rules {
+            let Ability::BlockCost { what, whom, cost, times, only_if } = r.ability else {
+                continue;
+            };
+            let s = Scope { defender: Some(defender), ..r.scope.clone() };
+            if self.is_like(b, what, &s) && self.is_like(a, whom, &s) {
+                out.extend(self.cost_if(cost, times, only_if.as_ref(), &s));
+            }
+        }
+        out
+    }
+
+    // [CR 509.1, 509.1d, 509.1e, 509.1f, 509.1g, 509.1h, 509.1i, 734.1]
+    pub(crate) fn step_block(&mut self, f: Declare<ObjId>) {
+        let player = self.next_player(self.turn.active);
+        match f {
+            Declare::Choose => {
+                let answer = self.answer.take();
+                self.frames.push(Frame::Block(Declare::Choose));
+                let Some(answer) = answer else {
+                    let kind = Kind::Block(self.blocks(player));
+                    return self.ask(player, Reason::Blockers, kind);
+                };
+                let Answer::Block(chosen) = answer else { unreachable!() };
+                let rules = self.rules();
+                // For each creature that blocks, even if it blocks several.
+                let mut each = chosen.clone();
+                each.sort();
+                each.dedup_by_key(|x| x.0);
+                let cost = each.iter().flat_map(|(b, a)| self.block_cost(&rules, *b, *a, player));
+                let cost: Vec<_> = cost.collect();
+                let next = if cost.is_empty() {
+                    Declare::Finish { chosen, before: None }
+                } else {
+                    Declare::Pay { chosen, cost, before: self.snapshot() }
+                };
+                *self.frames.last_mut().expect("just pushed") = Frame::Block(next);
+            }
+            Declare::Pay { chosen, cost, before } => {
+                let scope = Scope::new(chosen[0].0, player);
+                self.frames.push(Frame::Block(Declare::Finish { chosen, before: Some(before) }));
+                self.pay(player, &cost, scope);
+            }
+            Declare::Finish { mut chosen, before } => {
+                if let Some(before) = before
+                    && self.paid.take().is_none()
+                {
+                    return self.go_back_to(before);
+                }
+                chosen.retain(|(o, _)| self.controls(player, *o));
+                self.propose(vec![Event::Block { blocks: chosen }]);
+            }
+        }
+    }
+
+    // ---- Damage ----
+
+    /// Begin the combat damage step. If a creature has first or double strike as it
+    /// begins, only those deal damage in it, and there is a second one for the others and
+    /// for those with double strike.
+    // [CR 510.1, 510.4, 702.4b, 702.4c, 702.4d, 702.4e, 702.7b, 702.7c, 702.7d]
+    pub(crate) fn begin_combat_damage(&mut self) {
+        let before = self.turn.struck.take();
+        let has = |o: &ObjId, k| self.chars(*o).has(k);
+        // The active player's creatures first, and of those the ones with trample last,
+        // since they have to know what the others assign.
+        let mut all: Vec<_> = self.turn.attackers.iter().map(|a| a.obj).collect();
+        all.sort_by_key(|o| (has(o, Keyword::TrampleOverPlaneswalkers), has(o, Keyword::Trample)));
+        for b in self.turn.attackers.iter().flat_map(|a| &a.blockers) {
+            if !all.contains(b) {
+                all.push(*b);
+            }
+        }
+        if let Some(before) = before {
+            all.retain(|o| !before.contains(o) || has(o, Keyword::DoubleStrike));
+        } else {
+            let early = |o: &ObjId| has(o, Keyword::FirstStrike) || has(o, Keyword::DoubleStrike);
+            let first: Vec<_> = all.iter().copied().filter(early).collect();
+            if !first.is_empty() {
+                self.turn.queue.push_front(Step::CombatDamage);
+                self.turn.struck = Some(first.clone());
+                all = first;
+            }
+        }
+        all.reverse();
+        self.frames.push(Frame::CombatDamage(CombatDamage {
+            left: all,
+            events: vec![],
+            owed: vec![],
+            through: None,
+        }));
+    }
+
+    /// Whom this creature can assign combat damage to, each with its rank. Those of lower
+    /// rank have to be assigned lethal damage before any is assigned to those of higher.
+    // [CR 510.1b, 510.1c, 510.1d, 702.19b, 702.19c, 702.19d, 702.19e, 702.19f, 702.19g]
+    fn recipients(&self, source: ObjId, through: bool) -> Vec<(Entity, u32)> {
+        let Some(a) = self.turn.attackers.iter().find(|a| a.obj == source) else {
+            let blocked = |a: &&Attacker| a.blockers.contains(&source);
+            let blocked = self.turn.attackers.iter().filter(blocked);
+            return blocked.map(|a| (a.obj.into(), 0)).collect();
+        };
+        let has = |k| self.chars(source).has(k);
+        let over = has(Keyword::TrampleOverPlaneswalkers);
+        let mut out = vec![];
+        if a.blocked == Some(true) && !through {
+            out.extend(a.blockers.iter().map(|b| ((*b).into(), 0)));
+            if !over && !has(Keyword::Trample) {
+                return out;
+            }
+        }
+        match a.target {
+            Some(Entity::Object(o)) if over && self.chars(o).is(CardType::Planeswalker) => {
+                let controller = self.obj(o).controller.expect("it is a permanent");
+                out.extend([(o.into(), 1), (controller.into(), 2)]);
+            }
+            Some(target) => out.push((target, 1)),
+            None if over => out.push((a.defender.into(), 1)),
+            None => {}
+        }
+        out
+    }
+    /// How much more damage would be lethal to it, after what others assign now. A
+    /// planeswalker's loyalty stands for that. [CR 702.19b, 702.19c, 702.2c]
+    fn needs(&self, (e, rank): (Entity, u32), assigned: &[Event]) -> u32 {
+        let Entity::Object(o) = e else { return 0 };
+        let mut there = 0;
+        for event in assigned {
+            let Event::Damage { source, target, amount, .. } = event else { continue };
+            if *target == e {
+                if rank == 0 && self.chars(*source).has(Keyword::Deathtouch) {
+                    return 0;
+                }
+                there += amount;
+            }
+        }
+        let c = self.chars(o);
+        let enough = if rank == 0 { c.toughness } else { c.loyalty };
+        if rank == 0 {
+            there += self.obj(o).damage;
+        }
+        (enough.unwrap_or(0).max(0) as u32).saturating_sub(there)
+    }
+    /// How much of what these need can't be left to the creatures that assign theirs
+    /// after `source`. The damage of all of them together has to be lethal, not that of
+    /// each. [CR 510.1e, 702.19b]
+    fn left_over(&self, of: &[(Entity, u32)], f: &CombatDamage) -> Vec<u32> {
+        let mut needs: Vec<_> = of.iter().map(|e| self.needs(*e, &f.events)).collect();
+        // Blockers assign last, and to others. The rest of the attackers have trample.
+        for o in &f.left[..f.left.len() - 1] {
+            // It might not assign any to those that block it.
+            if self.may_assign_as_unblocked(*o) {
+                continue;
+            }
+            let mut power = self.chars(*o).power.unwrap_or(0).max(0) as u32;
+            let deathtouch = self.chars(*o).has(Keyword::Deathtouch);
+            let can = self.recipients(*o, false);
+            for (e, need) in of.iter().zip(&mut needs).filter(|(e, _)| can.contains(e)) {
+                let all = if deathtouch && e.1 == 0 { (*need).min(1) } else { *need };
+                let n = all.min(power);
+                *need = if n == all { 0 } else { *need - n };
+                power -= n;
+            }
+        }
+        needs
+    }
+    /// The limits on how this creature's damage is divided.
+    fn ranks(&self, source: ObjId, to: &[(Entity, u32)], f: &CombatDamage) -> Vec<Rank> {
+        let own = |need: u32, rank| {
+            let one = rank == 0 && self.chars(source).has(Keyword::Deathtouch);
+            if one { need.min(1) } else { need }
+        };
+        let owed = self.left_over(&f.owed, f);
+        let mut all = f.owed.clone();
+        all.extend(to.iter().filter(|e| !f.owed.contains(e)));
+        let lethal = self.left_over(&all, f);
+        let find = |of: &[(Entity, u32)], needs: &[u32], e: &(Entity, u32)| {
+            of.iter().position(|x| x == e).map_or(0, |i| own(needs[i], e.1))
+        };
+        let highest = to.iter().map(|(_, rank)| *rank).max().unwrap_or(0);
+        let rank = |e: &(Entity, u32)| Rank {
+            rank: e.1,
+            lethal: if e.1 < highest { find(&all, &lethal, e) } else { 0 },
+            least: find(&f.owed, &owed, e),
+        };
+        to.iter().map(rank).collect()
+    }
+    fn may_assign_as_unblocked(&self, o: ObjId) -> bool {
+        self.turn.attackers.iter().any(|a| a.obj == o && a.blocked == Some(true))
+            && self.working().any(|(source, _, a)| {
+                let Ability::AssignsAsUnblocked(what) = a else { return false };
+                let you = self.obj(source).controller.unwrap_or(self.obj(source).owner);
+                self.is_like(o, what, &Scope::new(source, you))
+            })
+    }
+
+    // [CR 510.1, 510.1a, 510.1c, 510.1d, 510.1e, 510.2]
+    pub(crate) fn step_combat_damage(&mut self, mut f: CombatDamage) {
+        let Some(&source) = f.left.last() else {
+            if !f.events.is_empty() {
+                self.propose(f.events);
+            }
+            return;
+        };
+        let amount = self.chars(source).power.unwrap_or(0).max(0) as u32;
+        let through = match f.through {
+            Some(through) => through,
+            None if amount == 0 || !self.may_assign_as_unblocked(source) => false,
+            None => {
+                f.through = self.take_yes();
+                let asks = f.through.is_none();
+                self.frames.push(Frame::CombatDamage(f));
+                if asks {
+                    let player = self.obj(source).controller.expect("it is a permanent");
+                    let (why, kind) = (Reason::AsUnblocked, Kind::YesNo);
+                    self.ask_about(player, why, kind, Some(source));
+                }
+                return;
+            }
+        };
+        let to = if amount > 0 { self.recipients(source, through) } else { vec![] };
+        let ranks = self.ranks(source, &to, &f);
+        let amounts = match to.len() {
+            0 => vec![],
+            1 => vec![amount],
+            _ => match self.take_division() {
+                Some(v) => v,
+                None => {
+                    let player = self.obj(source).controller.expect("it is a permanent");
+                    self.frames.push(Frame::CombatDamage(f));
+                    let among = to.into_iter().map(|(e, _)| e).collect();
+                    let plain = ranks.iter().all(|r| r.rank == 0 && r.least == 0);
+                    let ranks = if plain { vec![] } else { ranks };
+                    let kind = Kind::Divide { total: amount, among, min_each: 0, ranks };
+                    return self.ask_about(player, Reason::CombatDamage, kind, Some(source));
+                }
+            },
+        };
+        // Whatever this one passed over has to get lethal damage in the end.
+        let reached = to.iter().zip(&amounts).filter(|(_, n)| **n > 0).map(|((_, r), _)| *r);
+        let reached = reached.max().unwrap_or(0);
+        for e in to.iter().filter(|(_, rank)| *rank < reached) {
+            if !f.owed.contains(e) {
+                f.owed.push(*e);
+            }
+        }
+        let each = to.into_iter().zip(amounts).filter(|(_, n)| *n > 0);
+        f.events.extend(each.map(|((target, _), amount)| Event::Damage {
+            source,
+            target,
+            amount,
+            combat: true,
+        }));
+        f.left.pop();
+        f.through = None;
+        self.frames.push(Frame::CombatDamage(f));
+    }
+}

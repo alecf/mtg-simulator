@@ -94,6 +94,34 @@ def test_building_an_answer_in_steps() -> None:
             game.next_picks(bad)
 
 
+def test_combat_answers() -> None:
+    deck = {"Mountain": 20, "Forest": 14, "Boggart Brute": 9, "Juggernaut": 8, "Memnite": 9}
+    choose = random_agent(3)
+    attacks = blocks = 0
+
+    def agent(view: types.Observation) -> types.Answer:
+        nonlocal attacks, blocks
+        assert view.decision is not None
+        answer = choose(view)
+        assert view.decision.allows(answer)
+        kind = view.decision.kind
+        if isinstance(kind, types.DeclareAttackers):
+            assert isinstance(answer, types.Attack)
+            assert set(kind.options) >= set(answer.attackers)
+            # A legal answer obeys as many requirements as possible.
+            assert view.decision.allows(types.Attack({})) == (kind.needed == 0)
+            attacks += 1
+        if isinstance(kind, types.DeclareBlockers):
+            assert isinstance(answer, types.Block)
+            assert set(kind.options) >= set(answer.blocks)
+            blocks += 1
+        return answer
+
+    for seed in range(5):
+        play(Game([deck, deck], seed=seed, auto_forced=False), [agent, agent])
+    assert attacks and blocks
+
+
 def test_simulate_is_reproducible() -> None:
     one = simulate([GREEN, RED], games=60, seed=4, threads=1)
     assert one == simulate([GREEN, RED], games=60, seed=4)

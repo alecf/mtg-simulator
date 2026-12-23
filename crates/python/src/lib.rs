@@ -10,7 +10,7 @@ mod _native {
     use mtg_cards::CardDb;
     use mtg_engine::{
         card::CardDef,
-        decision::{Answer, Next},
+        decision::{Answer, Decision, Next},
         state::{Config, First, LogEntry},
         types::PlayerId,
     };
@@ -61,18 +61,6 @@ mod _native {
         fn decision(&self) -> PyResult<Option<String>> {
             self.0.decision().map(json).transpose()
         }
-        /// The options for the next small step, or the finished answer.
-        fn next(&self, picks: Vec<usize>) -> PyResult<String> {
-            let d = self.0.decision().ok_or_else(|| error("the game is over"))?;
-            // `Decision::next` panics on a bad pick; check them one at a time.
-            for i in 0..picks.len() {
-                match d.next(&picks[..i]) {
-                    Next::Pick(options) if picks[i] < options.len() => {}
-                    _ => return Err(error(format!("pick {i} is out of range"))),
-                }
-            }
-            json(&d.next(&picks))
-        }
         fn submit(&mut self, answer: &str) -> PyResult<()> {
             self.0.submit(parse(answer)?).map_err(error)?;
             self.0.run();
@@ -122,6 +110,24 @@ mod _native {
         fn log(&self) -> PyResult<String> {
             json(&self.0.log().iter().collect::<Vec<&LogEntry>>())
         }
+    }
+
+    /// The options for the next small step towards an answer, or the finished answer.
+    #[pyfunction]
+    fn next_picks(decision: &str, picks: Vec<usize>) -> PyResult<String> {
+        let d: Decision = parse(decision)?;
+        // `Decision::next` panics on a bad pick; check them one at a time.
+        for i in 0..picks.len() {
+            match d.next(&picks[..i]) {
+                Next::Pick(options) if picks[i] < options.len() => {}
+                _ => return Err(error(format!("pick {i} is out of range"))),
+            }
+        }
+        json(&d.next(&picks))
+    }
+    #[pyfunction]
+    fn allows(decision: &str, answer: &str) -> PyResult<bool> {
+        Ok(parse::<Decision>(decision)?.check(&parse(answer)?).is_ok())
     }
 
     #[pyfunction]

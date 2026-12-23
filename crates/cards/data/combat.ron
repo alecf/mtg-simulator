@@ -1,0 +1,183 @@
+// Creatures and effects that are about attacking and blocking.
+[
+    (name: "Icy Manipulator", mana_cost: "{4}", types: [Artifact], abilities: [
+        Activated(
+            cost: [Mana("{1}"), Tap],
+            body: (
+                targets: [(what: [OneOf([Type(Artifact), Type(Creature), Type(Land)])])],
+                effects: [Tap(Target(0))],
+            ),
+        ),
+    ]),
+
+    // ---- Evasion ----
+    (name: "Boggart Brute", mana_cost: "{2}{R}", types: [Creature],
+     subtypes: ["Goblin", "Warrior"], power: 3, toughness: 2, abilities: [Keyword(Menace)]),
+    (name: "Dauthi Slayer", mana_cost: "{B}{B}", types: [Creature],
+     subtypes: ["Dauthi", "Soldier"], power: 2, toughness: 2, abilities: [
+        Keyword(Shadow),
+        Must(what: Attack(what: [This])),
+    ]),
+    (name: "Severed Legion", mana_cost: "{1}{B}{B}", types: [Creature], subtypes: ["Zombie"],
+     power: 2, toughness: 2, abilities: [Keyword(Fear)]),
+    (name: "Bladetusk Boar", mana_cost: "{3}{R}", types: [Creature], subtypes: ["Boar"],
+     power: 3, toughness: 2, abilities: [Keyword(Intimidate)]),
+    (name: "Furtive Homunculus", mana_cost: "{1}{U}", types: [Creature], subtypes: ["Homunculus"],
+     power: 2, toughness: 1, abilities: [Keyword(Skulk)]),
+    (name: "Shu Cavalry", mana_cost: "{2}{W}", types: [Creature], subtypes: ["Human", "Soldier"],
+     power: 2, toughness: 2, abilities: [Keyword(Horsemanship)]),
+    (name: "Zodiac Monkey", mana_cost: "{1}{G}", types: [Creature], subtypes: ["Monkey"],
+     power: 2, toughness: 1, abilities: [Landwalk([Subtype("Forest")])]),
+    (name: "Bouncing Beebles", mana_cost: "{2}{U}", types: [Creature], subtypes: ["Beeble"],
+     power: 2, toughness: 2, abilities: [
+        Cant(
+            what: Block(whom: [This]),
+            only_if: Exists([Type(Artifact), ControlledBy(Defender)]),
+        ),
+    ]),
+    (name: "Dread Warlock", mana_cost: "{1}{B}{B}", types: [Creature],
+     subtypes: ["Human", "Wizard", "Warlock"], power: 2, toughness: 2, abilities: [
+        Cant(what: Block(what: [Not(Color(Black))], whom: [This])),
+    ]),
+    (name: "Stalking Tiger", mana_cost: "{3}{G}", types: [Creature], subtypes: ["Cat"],
+     power: 3, toughness: 3, abilities: [
+        Cant(what: BeBlockedByMoreThan(n: 1, what: [This])),
+    ]),
+
+    // ---- Damage ----
+    (name: "Elvish Archers", mana_cost: "{1}{G}", types: [Creature], subtypes: ["Elf", "Archer"],
+     power: 2, toughness: 1, abilities: [Keyword(FirstStrike)]),
+    (name: "Boros Swiftblade", mana_cost: "{R}{W}", types: [Creature],
+     subtypes: ["Human", "Soldier"], power: 1, toughness: 2, abilities: [Keyword(DoubleStrike)]),
+    (name: "Stomper Cub", mana_cost: "{3}{G}{G}", types: [Creature], subtypes: ["Beast"],
+     power: 5, toughness: 3, abilities: [Keyword(Trample)]),
+    (name: "Lone Wolf", mana_cost: "{2}{G}", types: [Creature], subtypes: ["Wolf"],
+     power: 2, toughness: 2, abilities: [AssignsAsUnblocked([This])]),
+
+    // ---- Restrictions ----
+    (name: "Bonded Construct", mana_cost: "{1}", types: [Artifact, Creature],
+     subtypes: ["Construct"], power: 2, toughness: 1, abilities: [
+        Cant(what: AttackWithout(what: [This])),
+    ]),
+    (name: "Ember Beast", mana_cost: "{2}{R}", types: [Creature], subtypes: ["Beast"],
+     power: 3, toughness: 4, abilities: [
+        Cant(what: AttackWithout(what: [This])),
+        Cant(what: BlockWithout(what: [This])),
+    ]),
+    (name: "Okk", mana_cost: "{1}{R}", types: [Creature], subtypes: ["Goblin"],
+     power: 4, toughness: 4, abilities: [
+        Cant(what: AttackWithout(what: [This], others: [Not(Power(Le, Power(This)))])),
+        Cant(what: BlockWithout(what: [This], others: [Not(Power(Le, Power(This)))])),
+    ]),
+    (name: "Silent Arbiter", mana_cost: "{4}", types: [Artifact, Creature],
+     subtypes: ["Construct"], power: 1, toughness: 5, abilities: [
+        Cant(what: AttackMoreThan(n: 1)),
+        Cant(what: BlockMoreThan(n: 1)),
+    ]),
+    (name: "Crawlspace", mana_cost: "{3}", types: [Artifact], abilities: [
+        Cant(what: AttackMoreThan(n: 2, whom: You)),
+    ]),
+    (name: "Sea Serpent", mana_cost: "{5}{U}", types: [Creature], subtypes: ["Serpent"],
+     power: 5, toughness: 5, abilities: [
+        Cant(
+            what: Attack(what: [This]),
+            only_if: Not(Exists([Subtype("Island"), ControlledBy(Defender)])),
+        ),
+        Triggered(
+            when: State(Not(Exists([Subtype("Island"), ControlledBy(You)]))),
+            body: (effects: [Sacrifice(who: You, what: [This])]),
+        ),
+    ]),
+    (name: "Gravecrawler", mana_cost: "{B}", types: [Creature], subtypes: ["Zombie"],
+     power: 2, toughness: 1, abilities: [
+        Cant(what: Block(what: [This])),
+        MayCastFrom(
+            zones: [Graveyard],
+            only_if: Exists([Subtype("Zombie"), ControlledBy(You)]),
+        ),
+    ]),
+    (name: "Void Winnower", mana_cost: "{9}", types: [Creature], subtypes: ["Eldrazi"],
+     power: 11, toughness: 9, abilities: [
+        Cant(what: Use(Spells(cast_by: Opponents, what: [EvenManaValue]))),
+        Cant(what: Block(what: [ControlledBy(Opponents), EvenManaValue])),
+    ]),
+
+    // ---- Requirements ----
+    (name: "Juggernaut", mana_cost: "{4}", types: [Artifact, Creature], subtypes: ["Juggernaut"],
+     power: 5, toughness: 3, abilities: [
+        Must(what: Attack(what: [This])),
+        Cant(what: Block(what: [Subtype("Wall")], whom: [This])),
+    ]),
+    (name: "Razorgrass Screen", mana_cost: "{1}", types: [Artifact, Creature],
+     subtypes: ["Wall"], power: 2, toughness: 1, abilities: [
+        Keyword(Defender),
+        Must(what: Block(what: [This])),
+    ]),
+    (name: "Gaea's Protector", mana_cost: "{3}{G}", types: [Creature],
+     subtypes: ["Elemental", "Warrior"], power: 4, toughness: 2, abilities: [
+        Must(what: BeBlocked(what: [This])),
+    ]),
+    (name: "Curse of the Nightly Hunt", mana_cost: "{2}{R}", types: [Enchantment],
+     subtypes: ["Aura", "Curse"], abilities: [
+        Enchant([Player]),
+        Must(what: Attack(what: [Type(Creature), ControlledBy(Host(This))])),
+    ]),
+    (name: "Prized Unicorn", mana_cost: "{3}{G}", types: [Creature], subtypes: ["Unicorn"],
+     power: 2, toughness: 2, abilities: [
+        Must(what: Block(whom: [This])),
+    ]),
+    (name: "Lure", mana_cost: "{1}{G}{G}", types: [Enchantment], subtypes: ["Aura"], abilities: [
+        Enchant([Type(Creature)]),
+        Must(what: Block(whom: [Among(Host(This))])),
+    ]),
+    (name: "Trove of Temptation", mana_cost: "{3}{R}", types: [Enchantment], abilities: [
+        Must(what: AttackWithOne(
+            who: Opponents,
+            whom: Each([You, All([Type(Planeswalker), ControlledBy(You)])]),
+        )),
+        Triggered(
+            when: Step(step: End, whose: You),
+            body: (effects: [Create(token: Named(Treasure))]),
+        ),
+    ]),
+
+    // ---- Costs ----
+    (name: "Propaganda", mana_cost: "{2}{U}", types: [Enchantment], abilities: [
+        AttackCost(whom: You, cost: [Mana("{2}")]),
+    ]),
+    (name: "Norn's Annex", mana_cost: "{3}{W/P}{W/P}", types: [Artifact], abilities: [
+        AttackCost(
+            whom: Each([You, All([Type(Planeswalker), ControlledBy(You)])]),
+            cost: [Mana("{W/P}")],
+        ),
+    ]),
+    (name: "Archangel of Tithes", mana_cost: "{1}{W}{W}{W}", types: [Creature],
+     subtypes: ["Angel"], power: 3, toughness: 5, abilities: [
+        Keyword(Flying),
+        AttackCost(
+            whom: Each([You, All([Type(Planeswalker), ControlledBy(You)])]),
+            cost: [Mana("{1}")],
+            only_if: Is(This, [Untapped]),
+        ),
+        BlockCost(cost: [Mana("{1}")], only_if: Is(This, [Attacking])),
+    ]),
+
+    // ---- More, and as though ----
+    (name: "Palace Guard", mana_cost: "{2}{W}", types: [Creature], subtypes: ["Human", "Soldier"],
+     power: 1, toughness: 4, abilities: [MoreBlocks(what: [This])]),
+    (name: "High Ground", mana_cost: "{W}", types: [Enchantment], abilities: [
+        MoreBlocks(what: [Type(Creature), ControlledBy(You)], n: 1),
+    ]),
+    (name: "Rolling Stones", mana_cost: "{1}{W}", types: [Enchantment], abilities: [
+        AttackAsThough(what: [Type(Creature), Subtype("Wall")], lacks: Defender),
+    ]),
+    (name: "Wall of Diffusion", mana_cost: "{1}{R}", types: [Creature], subtypes: ["Wall"],
+     power: 0, toughness: 5, abilities: [
+        Keyword(Defender),
+        BlockAsThough(what: [This], whom: [Has(Shadow)], keyword: Shadow, has: true),
+    ]),
+    (name: "Heartwood Dryad", mana_cost: "{1}{G}", types: [Creature], subtypes: ["Dryad"],
+     power: 2, toughness: 1, abilities: [
+        BlockAsThough(what: [This], whom: [Has(Shadow)], keyword: Shadow, has: true),
+    ]),
+]

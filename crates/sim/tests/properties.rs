@@ -413,6 +413,62 @@ const COSTS: &[(usize, &str)] = &[
     (2, "Prodigal Sorcerer"),
 ];
 
+const EVASION: &[(usize, &str)] = &[
+    (2, "Plains"),
+    (5, "Island"),
+    (5, "Swamp"),
+    (6, "Mountain"),
+    (5, "Forest"),
+    (2, "Boggart Brute"),
+    (2, "Dauthi Slayer"),
+    (2, "Severed Legion"),
+    (2, "Bladetusk Boar"),
+    (2, "Furtive Homunculus"),
+    (2, "Shu Cavalry"),
+    (2, "Zodiac Monkey"),
+    (2, "Bouncing Beebles"),
+    (2, "Dread Warlock"),
+    (2, "Stalking Tiger"),
+    (2, "Elvish Archers"),
+    (2, "Boros Swiftblade"),
+    (2, "Stomper Cub"),
+    (2, "Lone Wolf"),
+    (2, "Icy Manipulator"),
+    (2, "Heartwood Dryad"),
+    (2, "Wall of Diffusion"),
+    (2, "Gravecrawler"),
+    (1, "Lure"),
+];
+
+const REQUIREMENTS: &[(usize, &str)] = &[
+    (7, "Plains"),
+    (5, "Island"),
+    (1, "Swamp"),
+    (6, "Mountain"),
+    (5, "Forest"),
+    (2, "Bonded Construct"),
+    (2, "Ember Beast"),
+    (2, "Okk"),
+    (2, "Juggernaut"),
+    (2, "Razorgrass Screen"),
+    (2, "Gaea's Protector"),
+    (2, "Curse of the Nightly Hunt"),
+    (2, "Prized Unicorn"),
+    (2, "Trove of Temptation"),
+    (2, "Propaganda"),
+    (2, "Archangel of Tithes"),
+    (2, "Palace Guard"),
+    (2, "High Ground"),
+    (2, "Rolling Stones"),
+    (1, "Lure"),
+    (1, "Silent Arbiter"),
+    (1, "Crawlspace"),
+    (1, "Sea Serpent"),
+    (1, "Void Winnower"),
+    (1, "Norn's Annex"),
+    (2, "Memnite"),
+];
+
 fn games(n: u64) -> u64 {
     if std::env::var("MTG_QUICK").is_ok() { n / 10 } else { n }
 }
@@ -475,6 +531,8 @@ fn every_card_with_an_ability_is_played() {
         AURAS,
         EXES,
         TRIGGERS,
+        EVASION,
+        REQUIREMENTS,
     ];
     let played = |name: &str| decks.iter().any(|d| d.iter().any(|(_, n)| *n == name));
     let missing: Vec<_> = db
@@ -483,6 +541,17 @@ fn every_card_with_an_ability_is_played() {
         .map(|c| c.name.to_string())
         .collect();
     assert!(missing.is_empty(), "{missing:?}");
+}
+
+#[test]
+fn games_with_evasion_keep_every_promise() {
+    check_many(&matchup(EVASION, EVASION), 19, games(60), 15, None).unwrap();
+}
+
+#[test]
+fn games_with_combat_requirements_keep_every_promise() {
+    check_many(&matchup(REQUIREMENTS, REQUIREMENTS), 20, games(60), 15, None).unwrap();
+    check_many(&matchup(EVASION, REQUIREMENTS), 21, games(30), 15, None).unwrap();
 }
 
 #[test]
@@ -604,8 +673,8 @@ fn opening_hands_and_draws_match_the_hypergeometric_distribution() {
                 Kind::YesNo => Answer::YesNo(false),
                 Kind::Choose { .. } => Answer::Choose(0),
                 Kind::Select { from, min, .. } => Answer::Select(from[..*min].to_vec()),
-                Kind::Attack { .. } => Answer::Attack(vec![]),
-                Kind::Block { .. } => Answer::Block(vec![]),
+                Kind::Attack(_) => Answer::Attack(vec![]),
+                Kind::Block(_) => Answer::Block(vec![]),
                 k => panic!("{k:?}"),
             };
             g.submit(a).unwrap();

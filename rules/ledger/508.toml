@@ -2,43 +2,80 @@
 
 ["508.1"]
 hash = "b80f6b4ac614"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/combat.rs::step_attack",
+]
 tests = [
   "crates/cards/tests/rules/combat.rs::illegal_declarations_are_refused",
+  "crates/cards/tests/rules/declaring.rs::staying_home_is_illegal",
+  "crates/cards/tests/rules/declaring.rs::unable_to_pay_for_all",
 ]
 
 ["508.1a"]
 hash = "885c31372e94"
 status = "todo"
 code = [
-  "crates/engine/src/frame.rs::step_attack",
+  "crates/engine/src/combat.rs::attacks",
+  "crates/engine/src/combat.rs::step_attack",
 ]
 tests = [
   "crates/cards/tests/rules/combat.rs::a_creature_cast_this_turn_cannot_attack",
   "crates/cards/tests/rules/combat.rs::summoning_sickness_ends_on_your_next_turn",
   "crates/cards/tests/rules/combat.rs::unblocked_attackers_damage_the_player",
   "crates/cards/tests/rules/combat.rs::who_can_attack",
+  "crates/cards/tests/rules/declaring.rs::unable_to_attack",
 ]
 
 ["508.1b"]
 hash = "2c1d8209e25a"
 status = "todo"
 code = [
-  "crates/engine/src/frame.rs::step_attack",
+  "crates/engine/src/combat.rs::attackable",
+  "crates/engine/src/combat.rs::attacks",
+]
+tests = [
+  "crates/cards/tests/rules/declaring.rs::attacking_planeswalkers",
 ]
 
 ["508.1c"]
 hash = "41acf1b96763"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::everybody",
+  "crates/engine/src/combat.rs::attacks",
+]
+tests = [
+  "crates/cards/tests/rules/declaring.rs::a_limited_number_of_attackers",
+  "crates/cards/tests/rules/declaring.rs::limits_and_planeswalkers",
+  "crates/cards/tests/rules/declaring.rs::needing_a_stronger_companion",
+  "crates/cards/tests/rules/declaring.rs::only_against_someone_with_an_island",
+  "crates/cards/tests/rules/declaring.rs::two_that_cant_attack_alone",
+  "crates/engine/src/pairing.rs::agrees_with_trying_everything",
+]
 examples = [
-  { hash = "9a3becdf5304", tests = [] },
+  { hash = "9a3becdf5304", tests = ["crates/cards/tests/rules/declaring.rs::two_that_cant_attack_alone"] },
 ]
 
 ["508.1d"]
 hash = "b4c5d0882be3"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::everybody",
+  "crates/engine/src/combat.rs::attacks",
+]
+tests = [
+  "crates/cards/tests/rules/declaring.rs::a_requirement_with_a_cost",
+  "crates/cards/tests/rules/declaring.rs::attacking_with_at_least_one",
+  "crates/cards/tests/rules/declaring.rs::staying_home_is_illegal",
+  "crates/cards/tests/rules/declaring.rs::the_only_legal_attack",
+  "crates/cards/tests/rules/declaring.rs::unable_to_attack",
+  "crates/engine/src/pairing.rs::agrees_with_trying_everything",
+  "crates/engine/src/pairing.rs::costs_are_not_required",
+]
 examples = [
-  { hash = "d92c02ef355d", tests = [] },
+  { hash = "d92c02ef355d", tests = ["crates/cards/tests/rules/declaring.rs::the_only_legal_attack", "crates/engine/src/pairing.rs::only_the_one_that_has_to"] },
 ]
 
 ["508.1e"]
@@ -49,10 +86,11 @@ status = "todo"
 hash = "d5f15c701137"
 status = "implemented"
 code = [
-  "crates/engine/src/frame.rs::step_attack",
+  "crates/engine/src/combat.rs::step_attack",
 ]
 tests = [
   "crates/cards/tests/rules/combat.rs::unblocked_attackers_damage_the_player",
+  "crates/cards/tests/rules/declaring.rs::paying_to_attack",
   "crates/cards/tests/rules/keywords.rs::vigilance",
 ]
 
@@ -62,37 +100,68 @@ status = "todo"
 
 ["508.1h"]
 hash = "08017930104c"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs",
+  "crates/engine/src/combat.rs::attack_cost",
+  "crates/engine/src/combat.rs::step_attack",
+]
+tests = [
+  "crates/cards/tests/rules/declaring.rs::a_cost_on_a_condition",
+  "crates/cards/tests/rules/declaring.rs::paying_life_to_attack",
+  "crates/cards/tests/rules/declaring.rs::paying_to_attack",
+]
 
 ["508.1i"]
 hash = "4f4805b08a28"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/combat.rs::step_attack",
+]
+tests = [
+  "crates/cards/tests/rules/declaring.rs::paying_to_attack",
+]
 
 ["508.1j"]
 hash = "f03538755ad7"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/combat.rs::step_attack",
+]
+tests = [
+  "crates/cards/tests/rules/declaring.rs::paying_to_attack",
+  "crates/cards/tests/rules/declaring.rs::unable_to_pay_for_all",
+]
 
 ["508.1k"]
 hash = "843002c80670"
 status = "implemented"
 code = [
-  "crates/engine/src/frame.rs::step_attack",
+  "crates/engine/src/combat.rs::step_attack",
+  "crates/engine/src/event.rs::now_attacks",
 ]
 tests = [
   "crates/cards/tests/rules/combat.rs::combat_ends",
   "crates/cards/tests/rules/combat.rs::unblocked_attackers_damage_the_player",
+  "crates/cards/tests/rules/declaring.rs::paying_to_attack",
 ]
 
 ["508.1m"]
 hash = "866df58da432"
 status = "todo"
+code = [
+  "crates/engine/src/combat.rs::step_attack",
+]
 tests = [
   "crates/cards/tests/rules/triggers.rs::attacking",
 ]
 
 ["508.2"]
 hash = "dfb29e9864cd"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::step_step",
+]
 tests = [
   "crates/cards/tests/rules/triggers.rs::attacking",
 ]
@@ -146,6 +215,9 @@ status = "todo"
 ["508.4"]
 hash = "a12a40a1a50c"
 status = "todo"
+code = [
+  "crates/engine/src/event.rs::now_attacks",
+]
 
 ["508.4a"]
 hash = "5b787e69deb2"
@@ -170,13 +242,24 @@ status = "todo"
 ["508.5"]
 hash = "3ac32f5afb96"
 status = "todo"
+code = [
+  "crates/engine/src/card.rs::you",
+  "crates/engine/src/combat.rs::defended_by",
+  "crates/engine/src/combat.rs::defender_of",
+  "crates/engine/src/state.rs::is_main",
+]
 tests = [
+  "crates/cards/tests/rules/declaring.rs::only_against_someone_with_an_island",
+  "crates/cards/tests/rules/declaring.rs::unblockable_on_a_condition",
   "crates/cards/tests/rules/triggers.rs::attacking",
 ]
 
 ["508.5a"]
 hash = "c73fd114e199"
 status = "todo"
+code = [
+  "crates/engine/src/card.rs::you",
+]
 
 ["508.6"]
 hash = "d6ff7ec4dd2d"
@@ -211,6 +294,7 @@ hash = "d1874fb42eca"
 status = "implemented"
 code = [
   "crates/engine/src/frame.rs::step_step",
+  "crates/engine/src/state.rs::is_main",
 ]
 tests = [
   "crates/cards/tests/rules/turns.rs::no_attack_no_blocks_or_damage",

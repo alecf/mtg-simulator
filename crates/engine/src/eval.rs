@@ -2,7 +2,7 @@
 //! and filters. Nothing here changes anything.
 
 use crate::{
-    card::{Condition, Effect, Filter, Palette, Ref, Slot, Spending, Value},
+    card::{Condition, Effect, Filter, Keyword, Palette, Ref, Slot, Spending, Value},
     state::*,
     types::{
         CardType, Color, CounterKind, Counters, Entity, EnumSet, Flag, ManaSymbol, ManaType, ObjId,
@@ -32,6 +32,10 @@ pub struct Scope {
     /// What has been revealed while resolving, so that everybody can follow where it
     /// goes.
     pub shown: Vec<ObjId>,
+    /// The defending player, while someone declares attackers or blockers.
+    pub defender: Option<PlayerId>,
+    /// Objects that are treated as though they had a keyword, or didn't. [CR 609.4]
+    pub as_though: Vec<(ObjId, Keyword, bool)>,
 }
 
 /// What is known about the mana that permanents could produce. [CR 106.7]
@@ -78,6 +82,8 @@ impl Scope {
             lost: vec![],
             paying: Paying::Else,
             shown: vec![],
+            defender: None,
+            as_though: vec![],
         }
     }
     pub(crate) fn paying(self, paying: Paying) -> Self {
@@ -209,6 +215,7 @@ impl Game {
             Ref::TriggeringOther => s.cause.other.into_iter().collect(),
             // Each of them, if there are several. [CR 607.3]
             Ref::Linked(name) => self.obj(s.source).linked.get(name).cloned().unwrap_or_default(),
+            Ref::Defender => self.defender_of(s).map(Entity::Player).into_iter().collect(),
             Ref::TriggeringPlayer => s.cause.player.map(Entity::Player).into_iter().collect(),
             Ref::Slot(name) => s.slots.get(name).cloned().unwrap_or_default(),
         }
@@ -547,6 +554,15 @@ impl Game {
             // Other colors don't matter. [CR 608.2j]
             Filter::Color(x) => c.colors.contains(*x),
             Filter::Colorless => c.colors.is_empty(),
+            Filter::SharesColor(r) => {
+                let with = self.refs(r, s).into_iter().filter_map(Entity::object);
+                let mut with = with.map(|o| self.chars(o).colors);
+                with.any(|colors| colors.iter().any(|x| c.colors.contains(x)))
+            }
+            Filter::Has(k) => {
+                let though = s.as_though.iter().find(|(o, x, _)| (o, x) == (&id, k));
+                though.map_or_else(|| c.has(*k), |t| t.2)
+            }
             Filter::Multicolored => c.colors.len() > 1,
             // An object without a name shares it with nothing. [CR 201.2a]
             Filter::Named(name) => c.name == *name,
@@ -571,6 +587,7 @@ impl Game {
             Filter::Blocking => self.turn.attackers.iter().any(|a| a.blockers.contains(&id)),
             Filter::Power(cmp, v) => c.power.is_some_and(|p| cmp.holds(p, self.value(v, s, None))),
             Filter::ManaValue(cmp, v) => cmp.holds(self.mana_value(id), self.value(v, s, None)),
+            Filter::EvenManaValue => self.mana_value(id) % 2 == 0,
             Filter::HasX => c.mana_cost.as_ref().is_some_and(|m| m.0.contains(&ManaSymbol::X)),
             Filter::HasCounter(None) => !o.counters.is_empty(),
             Filter::HasCounter(Some(kind)) => o.counters.contains_key(kind),

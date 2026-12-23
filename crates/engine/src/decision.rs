@@ -1,6 +1,7 @@
 //! Choices the engine needs from players, as data.
 
 use crate::{
+    pairing::{Pair, Pairing},
     state::{AbortReason, Game, GameResult, LogEntry},
     types::{Entity, ManaType, ObjId, PlayerId},
 };
@@ -27,6 +28,8 @@ pub enum Reason {
     Blockers,
     /// Divide combat damage among blockers. [CR 510.1c]
     CombatDamage,
+    /// Whether a blocked creature assigns its damage as though it weren't.
+    AsUnblocked,
     /// Discard to maximum hand size. [CR 514.1]
     HandSize,
     /// Which mode to choose next, or done. [CR 601.2b, 700.2]
@@ -181,21 +184,34 @@ pub enum Kind {
         max: usize,
         ordered: bool,
     },
-    /// Each attacker may attack one of the defenders.
-    Attack {
-        attackers: Vec<ObjId>,
-        defenders: Vec<PlayerId>,
-    },
-    /// Each blocker with the attackers it may block. It may block one of them.
-    Block {
-        blockers: Vec<(ObjId, Vec<ObjId>)>,
-    },
+    /// Which creatures attack, and what: players, planeswalkers, or battles.
+    Attack(Pairing),
+    /// Which creatures block, and which attackers.
+    Block(Pairing),
     /// Split `total` into one amount for each of these, none below `min_each`.
     Divide {
         total: u32,
         among: Vec<Entity>,
         min_each: u32,
+        /// With trample, the rank of each of them; empty if it doesn't matter.
+        ranks: Vec<Rank>,
     },
+}
+
+/// Something can be assigned damage only if everything of lower rank is assigned lethal
+/// damage. [CR 702.19b, 702.19c]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Default, Serialize, Deserialize)]
+pub struct Rank {
+    pub rank: u32,
+    pub lethal: u32,
+    /// It has to be given this much in any case, since the damage of another creature
+    /// relies on it.
+    pub least: u32,
+}
+
+/// Whether something of this rank can be given any, after `given` to the first ones.
+fn may_give(ranks: &[Rank], rank: u32, given: &[u32]) -> bool {
+    ranks.iter().zip(given).all(|(r, n)| r.rank >= rank || *n >= r.lethal)
 }
 
 /// A question for a player.
@@ -219,7 +235,7 @@ pub enum Answer {
     YesNo(bool),
     Number(u32),
     Select(Vec<Entity>),
-    Attack(Vec<(ObjId, PlayerId)>),
+    Attack(Vec<(ObjId, Entity)>),
     Block(Vec<(ObjId, ObjId)>),
     Divide(Vec<u32>),
 }
@@ -233,7 +249,7 @@ pub enum Pick {
     Number(u32),
     Take(Entity),
     Skip(Entity),
-    Attack(ObjId, PlayerId),
+    Attack(ObjId, Entity),
     Block { blocker: ObjId, attacker: ObjId },
     Assign(Entity, u32),
 }
@@ -287,23 +303,20 @@ impl Decision {
                 ensure(ids.iter().all(|i| from.contains(i)), "not one of the candidates")?;
                 distinct(ids.clone())
             }
-            (Kind::Attack { attackers, defenders }, Answer::Attack(v)) => {
-                ensure(v.iter().all(|(a, _)| attackers.contains(a)), "that can't attack")?;
-                ensure(v.iter().all(|(_, d)| defenders.contains(d)), "can't attack that player")?;
-                distinct(v.iter().map(|x| x.0).collect())
+            (Kind::Attack(p), Answer::Attack(v)) => p.check(v).map_err(str::to_string),
+            (Kind::Block(p), Answer::Block(v)) => {
+                let v: Vec<_> = v.iter().map(|(b, a)| (*b, Entity::Object(*a))).collect();
+                p.check(&v).map_err(str::to_string)
             }
-            (Kind::Block { blockers }, Answer::Block(v)) => {
-                let ok = |(b, a): &(ObjId, ObjId)| {
-                    blockers.iter().any(|(x, can)| x == b && can.contains(a))
-                };
-                ensure(v.iter().all(ok), "that can't block that")?;
-                distinct(v.iter().map(|x| x.0).collect())
-            }
-            (Kind::Divide { total, among, min_each }, Answer::Divide(v)) => {
+            (Kind::Divide { total, among, min_each, ranks }, Answer::Divide(v)) => {
                 ensure(v.iter().all(|n| n >= min_each), "an amount is too small")?;
                 ensure(v.len() == among.len(), "one amount per object is needed")?;
                 let sum: u64 = v.iter().map(|x| u64::from(*x)).sum();
-                ensure(sum == u64::from(*total), "amounts must add up to the total")
+                ensure(sum == u64::from(*total), "amounts must add up to the total")?;
+                let ok = |(r, n): (&Rank, &u32)| *n == 0 || may_give(ranks, r.rank, v);
+                ensure(ranks.iter().zip(v).all(ok), "others need lethal damage first")?;
+                let ok = |(r, n): (&Rank, &u32)| *n >= r.least;
+                ensure(ranks.iter().zip(v).all(ok), "it needs more damage")
             }
             _ => Err("the answer is of the wrong kind".to_string()),
         }
@@ -370,27 +383,45 @@ impl Decision {
                 }
                 v
             }
-            Kind::Attack { attackers, defenders } => {
-                let Some(&a) = attackers.get(n) else { return vec![] };
-                let attack = defenders.iter().map(|d| Pick::Attack(a, *d));
-                std::iter::once(Pick::Skip(a.into())).chain(attack).collect()
-            }
-            Kind::Block { blockers } => {
-                let Some((b, can)) = blockers.get(n) else { return vec![] };
-                let block = can.iter().map(|a| Pick::Block { blocker: *b, attacker: *a });
-                std::iter::once(Pick::Skip((*b).into())).chain(block).collect()
-            }
-            Kind::Divide { total, among, min_each } => {
-                let used: u32 =
-                    taken.iter().map(|p| if let Pick::Assign(_, x) = p { *x } else { 0 }).sum();
-                match among.len() - n {
-                    0 => vec![],
-                    1 => vec![Pick::Assign(among[n], total - used)],
-                    left => {
-                        let most = total - used - min_each * (left as u32 - 1);
-                        (*min_each..=most).map(|x| Pick::Assign(among[n], x)).collect()
+            Kind::Attack(p) | Kind::Block(p) => {
+                let pair = |p: &Pick| match p {
+                    Pick::Attack(a, d) => Some((*a, *d)),
+                    Pick::Block { blocker, attacker } => Some((*blocker, (*attacker).into())),
+                    _ => None,
+                };
+                let steps = p.steps(&taken.iter().map(pair).collect::<Vec<_>>());
+                let pick = |(creature, pair): (ObjId, Option<Pair>)| match pair {
+                    None => Pick::Skip(creature.into()),
+                    Some((blocker, Entity::Object(attacker)))
+                        if matches!(self.kind, Kind::Block(_)) =>
+                    {
+                        Pick::Block { blocker, attacker }
                     }
+                    Some((a, d)) => Pick::Attack(a, d),
+                };
+                steps.into_iter().map(pick).collect()
+            }
+            Kind::Divide { total, among, min_each, ranks } => {
+                let amount = |p: &Pick| if let Pick::Assign(_, x) = p { *x } else { 0 };
+                let mut given: Vec<u32> = taken.iter().map(amount).collect();
+                if n == among.len() {
+                    return vec![];
                 }
+                let left = total - given.iter().sum::<u32>();
+                let least = |i: usize| ranks.get(i).map_or(*min_each, |r| r.least.max(*min_each));
+                let later: u32 = (n + 1..among.len()).map(least).sum();
+                // Whether what is left then can go to someone.
+                let mut works = |x: u32| {
+                    given.truncate(n);
+                    given.push(x);
+                    let can = |r: &Rank| may_give(ranks, r.rank, &given);
+                    ranks.is_empty()
+                        || (x == 0 || can(&ranks[n]))
+                            && (x == left || ranks[n + 1..].iter().any(can))
+                };
+                let from = if n + 1 == among.len() { left } else { least(n) };
+                let all = from..=left.saturating_sub(later);
+                all.filter(|x| works(*x)).map(|x| Pick::Assign(among[n], x)).collect()
             }
         }
     }
@@ -410,11 +441,11 @@ impl Decision {
             Kind::Select { .. } => Answer::Select(
                 each.filter_map(|p| if let Pick::Take(o) = p { Some(*o) } else { None }).collect(),
             ),
-            Kind::Attack { .. } => Answer::Attack(
+            Kind::Attack(_) => Answer::Attack(
                 each.filter_map(|p| if let Pick::Attack(a, d) = p { Some((*a, *d)) } else { None })
                     .collect(),
             ),
-            Kind::Block { .. } => Answer::Block(
+            Kind::Block(_) => Answer::Block(
                 each.filter_map(|p| match p {
                     Pick::Block { blocker, attacker } => Some((*blocker, *attacker)),
                     _ => None,
@@ -586,12 +617,12 @@ mod tests {
     #[test]
     fn picks_reach_every_attack_and_block() {
         let [a, b, x, y] = [1, 2, 3, 4].map(ObjId);
-        let [p, q] = [1, 2].map(PlayerId);
-        let d = decision(Kind::Attack { attackers: vec![a, b], defenders: vec![p, q] });
+        let [p, q] = [1, 2].map(|i| Entity::Player(PlayerId(i)));
+        let grid = |v: &[(ObjId, Entity)]| Pairing { pairs: v.to_vec(), ..Pairing::default() };
+        let d = decision(Kind::Attack(grid(&[(a, p), (a, q), (b, p), (b, q)])));
         assert_eq!(reachable(&d).len(), 9);
         assert!(reachable(&d).contains(&Answer::Attack(vec![(b, q)])));
-        let blockers = vec![(a, vec![x, y]), (b, vec![y]), (ObjId(5), vec![])];
-        let d = decision(Kind::Block { blockers });
+        let d = decision(Kind::Block(grid(&[(a, x.into()), (a, y.into()), (b, y.into())])));
         let found = reachable(&d);
         assert_eq!(found.len(), 6);
         assert!(found.contains(&Answer::Block(vec![(a, x), (b, y)])));
@@ -601,12 +632,39 @@ mod tests {
     #[test]
     fn picks_reach_every_division() {
         // Ways to split 4 among 3: C(6, 2).
-        let d = decision(Kind::Divide { total: 4, among: ids(3), min_each: 1 });
+        let d = decision(Kind::Divide { total: 4, among: ids(3), min_each: 1, ranks: vec![] });
         assert_eq!(reachable(&d).len(), 3);
         assert!(d.check(&Answer::Divide(vec![4, 0, 0])).is_err());
-        let d = decision(Kind::Divide { total: 4, among: ids(3), min_each: 0 });
+        let d = decision(Kind::Divide { total: 4, among: ids(3), min_each: 0, ranks: vec![] });
         assert_eq!(reachable(&d).len(), 15);
         assert!(reachable(&d).contains(&Answer::Divide(vec![1, 0, 3])));
+    }
+
+    // Two blockers that need 2 and 1 (the second in any case), then a planeswalker that needs 2, then its
+    // controller. [CR 702.19b, 702.19c]
+    #[test]
+    fn picks_reach_every_division_with_ranks() {
+        let ranks = [(0, 2, 0), (0, 1, 1), (1, 2, 0), (2, 0, 0)];
+        let ranks: Vec<_> =
+            ranks.iter().map(|&(rank, lethal, least)| Rank { rank, lethal, least }).collect();
+        for total in 1..8 {
+            let kind = Kind::Divide { total, among: ids(4), min_each: 0, ranks: ranks.clone() };
+            let found = reachable(&decision(kind));
+            let to = |n: u32| (0..=total).filter(move |x| x + n <= total);
+            let mut legal = HashSet::new();
+            for a in to(0) {
+                for b in to(a) {
+                    for c in to(a + b) {
+                        let d = total - a - b - c;
+                        let blockers = a >= 2 && b >= 1;
+                        if b >= 1 && (c + d == 0 || blockers) && (d == 0 || c >= 2) {
+                            legal.insert(Answer::Divide(vec![a, b, c, d]));
+                        }
+                    }
+                }
+            }
+            assert_eq!(found, legal, "{total}");
+        }
     }
 
     #[test]

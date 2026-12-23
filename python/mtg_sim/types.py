@@ -7,9 +7,11 @@ an integer that changes whenever a card moves to another zone.
 from __future__ import annotations
 
 import json
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any, Literal
+
+from . import _native
 
 Json = Any
 
@@ -331,18 +333,46 @@ class SelectObjects:
 
 
 @dataclass(frozen=True, slots=True)
-class DeclareAttackers:
-    """Answer with `Attack({attacker: defending player})`, leaving out the rest."""
+class Pairs:
+    """Which creatures attack or block what, and which of that is legal together.
 
-    attackers: tuple[int, ...]
-    defenders: tuple[int, ...]
+    Numbers are positions in `pairs`. `Decision.next_picks` and `Decision.allows` take all
+    of this into account.
+    """
+
+    #: What is possible by itself: a creature, and what it attacks or blocks.
+    pairs: tuple[tuple[int, Entity], ...]
+    #: Creatures that can be in this many pairs; all others can be in one.
+    several: dict[int, int]
+    #: At most `n` creatures can be in these pairs: `(pairs, n)`.
+    most: tuple[tuple[tuple[int, ...], int], ...]
+    #: If any of the first pairs is chosen, at least `n` creatures have to be in the
+    #: second ones: `(if_any, of, n)`.
+    least: tuple[tuple[tuple[int, ...], tuple[int, ...], int], ...]
+    #: Requirements ("attacks if able"): each is obeyed if one of its pairs is chosen.
+    wants: tuple[tuple[int, ...], ...]
+    #: How many requirements have to be obeyed.
+    needed: int
+    #: Pairs that something has to be paid for.
+    costly: tuple[int, ...]
+
+    @property
+    def options(self) -> dict[int, tuple[Entity, ...]]:
+        """The choices of each creature by itself."""
+        out: dict[int, tuple[Entity, ...]] = {}
+        for creature, what in self.pairs:
+            out[creature] = (*out.get(creature, ()), what)
+        return out
 
 
 @dataclass(frozen=True, slots=True)
-class DeclareBlockers:
-    """Possible blockers, each with what it may block. Answer with `Block({blocker: attacker})`."""
+class DeclareAttackers(Pairs):
+    """Answer with `Attack({attacker: what it attacks})`, leaving out the rest."""
 
-    blockers: dict[int, tuple[int, ...]]
+
+@dataclass(frozen=True, slots=True)
+class DeclareBlockers(Pairs):
+    """Answer with `Block({blocker: (attackers)})`, leaving out the rest."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -353,6 +383,10 @@ class DivideAmount:
     total: int
     among: tuple[Entity, ...]
     min_each: int
+    #: With trample, `(rank, lethal, least)` for each: it can be given any only if all of
+    #: lower rank are given `lethal` damage, and must be given `least`. Empty if there is
+    #: no such rule.
+    ranks: tuple[tuple[int, int, int], ...]
 
 
 Kind = (
@@ -376,6 +410,7 @@ Reason = Literal[
     "Attackers",
     "Blockers",
     "CombatDamage",
+    "AsUnblocked",
     "HandSize",
     "Mode",
     "WhichCost",
@@ -418,8 +453,38 @@ class Decision:
     reason: Reason
     kind: Kind
     #: The object the question is about, if nothing else tells: which of several
-    #: Auras entering the battlefield is to enchant something.
+    #: Auras entering the battlefield is to enchant something, or which creature assigns
+    #: damage.
     about: int | None = None
+    _json: str = field(default="", repr=False, compare=False)
+
+    def next_picks(self, picks: Sequence[int] = ()) -> list[Any] | Answer:
+        """Build an answer in small steps, all of which lead to a legal one.
+
+        Returns the options for the next step after `picks` (indices into the lists
+        returned before), or the finished answer.
+        """
+        j = json.loads(_native.next_picks(self._json, list(picks)))
+        if "Done" in j:
+            return answer_from_json(j["Done"])
+        options: list[Any] = j["Pick"]
+        return options
+
+    def allows(self, answer: Answer) -> bool:
+        """Whether this answer is legal."""
+        return _native.allows(self._json, answer_to_json(answer))
+
+
+def _pairs(j: Json) -> Any:
+    return (
+        tuple((creature, _entity(what)) for creature, what in j["pairs"]),
+        dict(j["several"]),
+        tuple((tuple(m["pairs"]), m["n"]) for m in j["most"]),
+        tuple((tuple(m["if_any"]), tuple(m["of"]), m["n"]) for m in j["least"]),
+        tuple(map(tuple, j["wants"])),
+        j["needed"],
+        tuple(j["costly"]),
+    )
 
 
 def _kind(j: Json) -> Kind:
@@ -433,16 +498,19 @@ def _kind(j: Json) -> Kind:
         case {"Select": k}:
             return SelectObjects(tuple(map(_entity, k["from"])), k["min"], k["max"], k["ordered"])
         case {"Attack": k}:
-            return DeclareAttackers(tuple(k["attackers"]), tuple(k["defenders"]))
+            return DeclareAttackers(*_pairs(k))
         case {"Block": k}:
-            return DeclareBlockers({b: tuple(can) for b, can in k["blockers"]})
+            return DeclareBlockers(*_pairs(k))
         case {"Divide": k}:
-            return DivideAmount(k["total"], tuple(map(_entity, k["among"])), k["min_each"])
+            ranks = tuple((r["rank"], r["lethal"], r["least"]) for r in k["ranks"])
+            return DivideAmount(k["total"], tuple(map(_entity, k["among"])), k["min_each"], ranks)
     raise ValueError(f"unknown decision {j!r}")
 
 
 def decision_from_json(j: Json) -> Decision:
-    return Decision(j["player"], j["decider"], j["reason"], _kind(j["kind"]), j["about"])
+    return Decision(
+        j["player"], j["decider"], j["reason"], _kind(j["kind"]), j["about"], json.dumps(j)
+    )
 
 
 # ---- Answers ----
@@ -470,12 +538,14 @@ class Select:
 
 @dataclass(frozen=True, slots=True)
 class Attack:
-    attackers: dict[int, int]
+    #: What each attacks: players, planeswalkers, or battles.
+    attackers: dict[int, Entity]
 
 
 @dataclass(frozen=True, slots=True)
 class Block:
-    blocks: dict[int, int]
+    #: The attackers that each blocks.
+    blocks: dict[int, tuple[int, ...]]
 
 
 @dataclass(frozen=True, slots=True)
@@ -494,8 +564,10 @@ def answer_to_json(a: Answer) -> str:
             value = list(map(_entity_to_json, v))
         case Divide(amounts):
             value = list(amounts)
-        case Attack(d) | Block(d):
-            value = list(d.items())
+        case Attack(d):
+            value = [(a, _entity_to_json(what)) for a, what in d.items()]
+        case Block(blocks):
+            value = [(b, a) for b, attackers in blocks.items() for a in attackers]
     return json.dumps({type(a).__name__: value})
 
 
@@ -510,9 +582,12 @@ def answer_from_json(j: Json) -> Answer:
         case {"Select": v}:
             return Select(tuple(map(_entity, v)))
         case {"Attack": v}:
-            return Attack(dict(v))
+            return Attack({a: _entity(what) for a, what in v})
         case {"Block": v}:
-            return Block(dict(v))
+            blocks: dict[int, tuple[int, ...]] = {}
+            for b, a in v:
+                blocks[b] = (*blocks.get(b, ()), a)
+            return Block(blocks)
         case {"Divide": v}:
             return Divide(tuple(v))
     raise ValueError(f"unknown answer {j!r}")
@@ -590,6 +665,9 @@ class PlayerView:
 @dataclass(frozen=True, slots=True)
 class Attacker:
     id: int
+    #: `None` if what it attacked has been removed from combat.
+    attacks: Entity | None
+    #: The defending player for this attacker.
     defender: int
     #: `None` until blockers are declared.
     blocked: bool | None
@@ -687,7 +765,13 @@ def observation_from_json(j: Json) -> Observation:
         exile=_cards(j["exile"]),
         command=_cards(j["command"]),
         combat=tuple(
-            Attacker(a["obj"], a["defender"], a["blocked"], tuple(a["blockers"]))
+            Attacker(
+                a["obj"],
+                None if a["target"] is None else _entity(a["target"]),
+                a["defender"],
+                a["blocked"],
+                tuple(a["blockers"]),
+            )
             for a in j["combat"]
         ),
         chosen=tuple(j["chosen"]),

@@ -69,12 +69,10 @@ fn keyword_counters() {
         .battlefield(B, "Runeclaw Bear; Wind Drake; Craw Wurm (1 reach)")
         .start(A, PrecombatMain);
     s.attack(&["Hill Giant", "Goblin Piker"]);
-    let giant = s.permanent("Hill Giant");
-    s.to(DeclareBlockers);
-    let Kind::Block { blockers } = &s.decision().kind else { panic!() };
-    let can: Vec<_> = blockers.iter().map(|(b, of)| (s.name(*b), of.contains(&giant))).collect();
-    let expected = [("Runeclaw Bear", false), ("Wind Drake", true), ("Craw Wurm", true)];
-    assert_eq!(can, expected.map(|(n, x)| (n.to_string(), x)));
+    assert_eq!(s.can_block("Runeclaw Bear"), ["Goblin Piker"]);
+    for reaches in ["Wind Drake", "Craw Wurm"] {
+        assert_eq!(s.can_block(reaches), ["Hill Giant", "Goblin Piker"]);
+    }
 }
 
 // Counters don't go along to another zone. [CR 122.2, 400.7]

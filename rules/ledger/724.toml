@@ -31,7 +31,7 @@ examples = [
 hash = "7023e712d914"
 status = "todo"
 code = [
-  "crates/engine/src/decision.rs",
+  "crates/engine/src/decision.rs::may_give",
 ]
 examples = [
   { hash = "41190f7a6b62", tests = [] },

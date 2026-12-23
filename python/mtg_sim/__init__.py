@@ -141,11 +141,10 @@ class Game:
         lists returned before), or the finished answer. Useful for decisions
         with very many answers, such as blocks.
         """
-        j = json.loads(self._game.next(list(picks)))
-        if "Done" in j:
-            return types.answer_from_json(j["Done"])
-        options: list[Any] = j["Pick"]
-        return options
+        d = self.decision
+        if d is None:
+            raise ValueError("the game is over")
+        return d.next_picks(picks)
 
     def observe(self, player: int) -> Observation:
         """Everything that player is allowed to know."""
@@ -212,17 +211,12 @@ def random_agent(seed: int) -> Agent:
                 return types.Number(rng.randint(low, high))
             case types.SelectObjects(candidates, low, high, _):
                 return types.Select(tuple(rng.sample(candidates, rng.randint(low, high))))
-            case types.DeclareAttackers(attackers, defenders):
-                chosen = [a for a in attackers if rng.random() < 0.5]
-                return types.Attack({a: rng.choice(defenders) for a in chosen})
-            case types.DeclareBlockers(blockers):
-                chosen = [b for b, can in blockers.items() if can and rng.random() < 0.5]
-                return types.Block({b: rng.choice(blockers[b]) for b in chosen})
-            case types.DivideAmount(total, among, min_each):
-                amounts = [min_each] * len(among)
-                for _ in range(total - min_each * len(among)):
-                    amounts[rng.randrange(len(among))] += 1
-                return types.Divide(tuple(amounts))
+            case types.DeclareAttackers() | types.DeclareBlockers() | types.DivideAmount():
+                # Not all combinations are legal, so go step by step.
+                picks: list[int] = []
+                while isinstance(step := view.decision.next_picks(picks), list):
+                    picks.append(rng.randrange(len(step)))
+                return step
 
     return decide
 

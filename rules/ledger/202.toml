@@ -91,6 +91,7 @@ examples = [
 hash = "501d72d5c581"
 status = "todo"
 tests = [
+  "crates/cards/tests/rules/declaring.rs::void_winnower",
   "crates/cards/tests/rules/permissions.rs::a_card_without_a_mana_cost_for_free",
 ]
 

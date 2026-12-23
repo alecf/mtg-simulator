@@ -2,8 +2,12 @@
 
 ["506.1"]
 hash = "658bf7344e7d"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::step_step",
+]
 tests = [
+  "crates/cards/tests/rules/damage.rs::first_strike",
   "crates/cards/tests/rules/turns.rs::a_whole_turn",
   "crates/cards/tests/rules/turns.rs::no_attack_no_blocks_or_damage",
 ]
@@ -11,8 +15,12 @@ tests = [
 ["506.2"]
 hash = "6570c9c147af"
 status = "todo"
+code = [
+  "crates/engine/src/combat.rs::attackable",
+]
 tests = [
   "crates/cards/tests/rules/combat.rs::unblocked_attackers_damage_the_player",
+  "crates/cards/tests/rules/declaring.rs::attacking_planeswalkers",
 ]
 
 ["506.2a"]
@@ -26,8 +34,12 @@ status = "todo"
 ["506.3"]
 hash = "35f4eaff9223"
 status = "todo"
+code = [
+  "crates/engine/src/combat.rs::defended_by",
+]
 tests = [
   "crates/cards/tests/rules/combat.rs::who_can_attack",
+  "crates/cards/tests/rules/declaring.rs::attacking_planeswalkers",
 ]
 
 ["506.3a"]
@@ -70,15 +82,34 @@ tests = [
 
 ["506.4a"]
 hash = "ab271b64dbd4"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/combat.rs::step_attack",
+]
+tests = [
+  "crates/cards/tests/rules/declaring.rs::too_late_to_stop_them",
+]
 
 ["506.4b"]
 hash = "8f9e82c39060"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/combat.rs::step_attack",
+]
+tests = [
+  "crates/cards/tests/rules/declaring.rs::too_late_to_stop_them",
+]
 
 ["506.4c"]
 hash = "545f5af57b59"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::remove_from_combat",
+  "crates/engine/src/state.rs::is_main",
+]
+tests = [
+  "crates/cards/tests/rules/damage.rs::the_planeswalker_is_gone",
+]
 
 ["506.4d"]
 hash = "c7372ea6cb55"
@@ -91,6 +122,9 @@ status = "todo"
 ["506.5"]
 hash = "6dd9f53f1407"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/declaring.rs::two_that_cant_attack_alone",
+]
 
 ["506.6"]
 hash = "9c06580c678e"

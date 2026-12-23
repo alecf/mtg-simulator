@@ -76,7 +76,7 @@ impl Game {
     fn is_open(&self, f: &Filter, spell: ObjId) -> bool {
         match f {
             Filter::Targets(_) | Filter::TargetsOnly(_) | Filter::TargetCount(..) => true,
-            Filter::ManaValue(..) => {
+            Filter::ManaValue(..) | Filter::EvenManaValue => {
                 self.has_qualities(spell.into(), &[Filter::HasX], &Scope::new(spell, PlayerId(0)))
             }
             Filter::Not(f) => self.is_open(f, spell),

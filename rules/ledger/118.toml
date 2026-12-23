@@ -428,6 +428,7 @@ code = [
   "crates/engine/src/announce.rs::step_pay",
 ]
 tests = [
+  "crates/cards/tests/rules/declaring.rs::paying_life_to_attack",
   "crates/cards/tests/rules/permissions.rs::a_hybrid_symbol_during_resolution",
 ]
 

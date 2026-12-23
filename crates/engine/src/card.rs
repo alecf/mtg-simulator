@@ -12,7 +12,10 @@ use crate::{
     },
 };
 use serde::{Deserialize, Serialize};
-use std::sync::Arc;
+use std::{
+    collections::BTreeMap,
+    sync::{Arc, LazyLock},
+};
 
 /// One card as printed. Fields that are absent on the card are left out.
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
@@ -78,6 +81,67 @@ pub enum Ability {
         #[serde(default)]
         unless_paid: Option<Vec<Cost>>,
     },
+    /// "[Something] attacks or blocks if able [if only_if]." [CR 508.1d, 509.1c]
+    Must {
+        what: Must,
+        #[serde(default)]
+        only_if: Option<Condition>,
+    },
+    /// "[what] can't attack [whom] unless their controller pays [cost] [for each of
+    /// `times`]." [CR 508.1d, 508.1h]
+    AttackCost {
+        #[serde(default)]
+        what: Vec<Filter>,
+        #[serde(default)]
+        whom: Option<Ref>,
+        cost: Vec<Cost>,
+        #[serde(default = "value_one")]
+        times: Value,
+        #[serde(default)]
+        only_if: Option<Condition>,
+    },
+    /// "[what] can't block [whom] unless their controller pays [cost]."
+    /// [CR 509.1c, 509.1d]
+    BlockCost {
+        #[serde(default)]
+        what: Vec<Filter>,
+        #[serde(default)]
+        whom: Vec<Filter>,
+        cost: Vec<Cost>,
+        #[serde(default = "value_one")]
+        times: Value,
+        #[serde(default)]
+        only_if: Option<Condition>,
+    },
+    /// "[what] can block an additional [n] creatures", or any number of them if there is
+    /// no `n`. [CR 509.1a]
+    MoreBlocks {
+        what: Vec<Filter>,
+        #[serde(default)]
+        n: Option<u32>,
+    },
+    /// "[what] can attack as though they didn't have defender." [CR 609.4]
+    AttackAsThough {
+        what: Vec<Filter>,
+        lacks: Keyword,
+    },
+    /// "[what] can block [whom] as though [they] had [keyword]". [CR 609.4]
+    BlockAsThough {
+        what: Vec<Filter>,
+        whom: Vec<Filter>,
+        /// Whether that is about the attackers and not the blockers.
+        #[serde(default)]
+        attackers: bool,
+        keyword: Keyword,
+        /// False for "didn't have".
+        has: bool,
+    },
+    /// "You may have [what] assign its combat damage as though it weren't blocked."
+    /// [CR 510.1c]
+    AssignsAsUnblocked(Vec<Filter>),
+    /// "[Type]walk": it can't be blocked as long as the defending player controls a land
+    /// like this. [CR 702.14a, 702.14c]
+    Landwalk(Vec<Filter>),
     /// "If [when] causes a triggered ability of [of] to trigger, that ability triggers an
     /// additional time." Any cause will do if `when` is absent. [CR 603.2d]
     TriggersAgain {
@@ -202,6 +266,89 @@ pub enum Cant {
     BeCountered(Vec<Filter>),
     /// "[They] can't search libraries."
     Search(Ref),
+    /// "[what] can't attack [whom]": players, planeswalkers, or battles, or anything if
+    /// it doesn't say. A condition may speak of the `Ref::Defender`. [CR 508.1c]
+    Attack {
+        #[serde(default)]
+        what: Vec<Filter>,
+        #[serde(default)]
+        whom: Option<Ref>,
+    },
+    /// "No more than [n] [what] can attack [whom] each combat."
+    AttackMoreThan {
+        n: u32,
+        #[serde(default)]
+        what: Vec<Filter>,
+        #[serde(default)]
+        whom: Option<Ref>,
+    },
+    /// "[what] can't attack unless at least [n] [others] also attack". "Can't attack
+    /// alone" is one of any.
+    AttackWithout {
+        what: Vec<Filter>,
+        #[serde(default)]
+        others: Vec<Filter>,
+        #[serde(default = "one")]
+        n: u32,
+    },
+    /// "[what] can't block [whom]". "[This] can't be blocked by [what]" is the same.
+    /// [CR 509.1b]
+    Block {
+        #[serde(default)]
+        what: Vec<Filter>,
+        #[serde(default)]
+        whom: Vec<Filter>,
+    },
+    /// "No more than [n] [what] can block each combat."
+    BlockMoreThan {
+        n: u32,
+        #[serde(default)]
+        what: Vec<Filter>,
+    },
+    /// The same as `AttackWithout`, for blocking.
+    BlockWithout {
+        what: Vec<Filter>,
+        #[serde(default)]
+        others: Vec<Filter>,
+        #[serde(default = "one")]
+        n: u32,
+    },
+    /// "[what] can't be blocked by more than [n] creatures."
+    BeBlockedByMoreThan {
+        n: u32,
+        what: Vec<Filter>,
+    },
+    /// "[what] can't be blocked except by [n] or more creatures."
+    BeBlockedByFewerThan {
+        n: u32,
+        what: Vec<Filter>,
+    },
+}
+
+/// Requirements for attacking and blocking: each is "if able". [CR 508.1d, 509.1c]
+#[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+pub enum Must {
+    /// "[what] attacks [whom] each combat": one requirement for each of them.
+    Attack {
+        what: Vec<Filter>,
+        #[serde(default)]
+        whom: Option<Ref>,
+    },
+    /// "[who] must attack [whom] with at least one creature each combat."
+    AttackWithOne {
+        who: Ref,
+        #[serde(default)]
+        whom: Option<Ref>,
+    },
+    /// "[what] blocks [whom] each combat", or "all creatures able to block [whom] do so".
+    Block {
+        #[serde(default)]
+        what: Vec<Filter>,
+        #[serde(default)]
+        whom: Vec<Filter>,
+    },
+    /// "[what] must be blocked."
+    BeBlocked { what: Vec<Filter> },
 }
 
 /// "You may cast [of] as though it had flash [if only_if / if you pay {2} more]."
@@ -237,20 +384,40 @@ pub enum Adjust {
 
 /// Keyword abilities that change what the rules themselves do. Having one twice
 /// is the same as having it once.
-#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Debug, Serialize, Deserialize)]
 pub enum Keyword {
     /// [CR 702.2]
     Deathtouch,
     /// [CR 702.3]
     Defender,
+    /// [CR 702.4]
+    DoubleStrike,
+    /// [CR 702.36]
+    Fear,
+    /// [CR 702.7]
+    FirstStrike,
     /// [CR 702.8]
     Flash,
     /// [CR 702.9]
     Flying,
     /// [CR 702.10]
     Haste,
+    /// [CR 702.31]
+    Horsemanship,
+    /// [CR 702.13]
+    Intimidate,
+    /// [CR 702.111]
+    Menace,
     /// [CR 702.17]
     Reach,
+    /// [CR 702.28]
+    Shadow,
+    /// [CR 702.118]
+    Skulk,
+    /// [CR 702.19]
+    Trample,
+    /// [CR 702.19c]
+    TrampleOverPlaneswalkers,
     /// [CR 702.20]
     Vigilance,
 }
@@ -260,12 +427,64 @@ impl Keyword {
     pub fn from_counter(kind: &CounterKind) -> Option<Self> {
         Some(match kind.name() {
             "deathtouch" => Keyword::Deathtouch,
+            "double strike" => Keyword::DoubleStrike,
+            "first strike" => Keyword::FirstStrike,
+            "menace" => Keyword::Menace,
+            "trample" => Keyword::Trample,
             "flying" => Keyword::Flying,
             "haste" => Keyword::Haste,
             "reach" => Keyword::Reach,
             "vigilance" => Keyword::Vigilance,
             _ => return None,
         })
+    }
+
+    /// What a keyword that is about who can attack or block means. `Filter::This` is the
+    /// creature that has it.
+    pub(crate) fn expands(self) -> &'static [Ability] {
+        static ALL: LazyLock<BTreeMap<Keyword, Vec<Ability>>> = LazyLock::new(|| {
+            let this = || vec![Filter::This];
+            let has = Filter::Has;
+            let not = |f| Filter::Not(Box::new(f));
+            let except = |v| vec![not(Filter::OneOf(v))];
+            let artifact = || Filter::Type(CardType::Artifact);
+            // "This can't be blocked by ..."
+            let by = |what| Cant::Block { what, whom: this() };
+            let power = Box::new(Filter::Power(Cmp::Le, Value::Power(Ref::This)));
+            let all = [
+                // [CR 702.3b, 702.3c]
+                (Keyword::Defender, vec![Cant::Attack { what: this(), whom: None }]),
+                // [CR 702.9b, 702.9c, 702.17b]
+                (
+                    Keyword::Flying,
+                    vec![by(except(vec![has(Keyword::Flying), has(Keyword::Reach)]))],
+                ),
+                // [CR 702.36b, 702.36c]
+                (Keyword::Fear, vec![by(except(vec![artifact(), Filter::Color(Color::Black)]))]),
+                // [CR 702.13b, 702.13c]
+                (
+                    Keyword::Intimidate,
+                    vec![by(except(vec![artifact(), Filter::SharesColor(Ref::This)]))],
+                ),
+                // [CR 702.31b, 702.31c]
+                (Keyword::Horsemanship, vec![by(vec![not(has(Keyword::Horsemanship))])]),
+                // [CR 702.28b, 702.28c]
+                (
+                    Keyword::Shadow,
+                    vec![
+                        by(vec![not(has(Keyword::Shadow))]),
+                        Cant::Block { what: this(), whom: vec![not(has(Keyword::Shadow))] },
+                    ],
+                ),
+                // [CR 702.118b, 702.118c]
+                (Keyword::Skulk, vec![by(vec![Filter::Not(power)])]),
+                // [CR 702.111b, 702.111c]
+                (Keyword::Menace, vec![Cant::BeBlockedByFewerThan { n: 2, what: this() }]),
+            ];
+            let cant = |what| Ability::Cant { what, only_if: None, unless_paid: None };
+            all.map(|(k, v)| (k, v.into_iter().map(cant).collect())).into()
+        });
+        ALL.get(&self).map_or(&[], |v| v)
     }
 }
 
@@ -999,6 +1218,9 @@ pub enum Ref {
     Host(Box<Ref>),
     /// The player the trigger event was about.
     TriggeringPlayer,
+    /// The defending player: whom the attacking creature that this is about attacks, or
+    /// whose planeswalker, or who protects the battle. [CR 508.5, 508.5a]
+    Defender,
     /// The other party to the trigger event: what was dealt damage, or the spell
     /// or ability doing the targeting.
     TriggeringOther,
@@ -1111,8 +1333,12 @@ pub enum Filter {
     Subtype(Subtype),
     Color(Color),
     Colorless,
+    /// "That shares a color with [it]".
+    SharesColor(Ref),
     /// [CR 105.2b]
     Multicolored,
+    /// "With [keyword]".
+    Has(Keyword),
     /// A spell, as opposed to an ability on the stack. [CR 113.9]
     Spell,
     /// An ability on the stack.
@@ -1126,6 +1352,8 @@ pub enum Filter {
     Blocking,
     Power(Cmp, Value),
     ManaValue(Cmp, Value),
+    /// "With an even mana value". Zero is even.
+    EvenManaValue,
     /// A spell that this much mana was spent to cast.
     ManaSpent(Cmp, i32),
     /// "Named [name]".

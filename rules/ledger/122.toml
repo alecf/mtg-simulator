@@ -42,6 +42,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/counters.rs::keyword_counters",
+  "crates/cards/tests/rules/damage.rs::changes_between_the_steps",
   "crates/cards/tests/rules/keywords.rs::deathtouch_of_a_source_that_is_gone",
 ]
 

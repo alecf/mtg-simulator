@@ -3,13 +3,6 @@
 use Step::*;
 use mtg_cards::scenario::*;
 
-/// What this creature may block.
-fn may_block(s: &Play, blocker: &str) -> Vec<String> {
-    let Kind::Block { blockers } = &s.decision().kind else { panic!("{:?}", s.decision()) };
-    let b = blockers.iter().find(|(b, _)| *b == s.permanent(blocker));
-    b.map(|(_, can)| can.iter().map(|a| s.name(*a)).collect()).unwrap_or_default()
-}
-
 // [CR 702.9a, 702.9b, 702.17a, 702.17b]
 #[test]
 fn flying_and_reach() {
@@ -18,12 +11,10 @@ fn flying_and_reach() {
         .battlefield(B, "Serra Angel; Giant Spider; Craw Wurm")
         .start(A, PrecombatMain);
     s.attack(&["Wind Drake", "Hill Giant"]);
-    while s.decision().reason != Reason::Blockers {
-        s.pass();
-    }
-    assert_eq!(may_block(&s, "Serra Angel"), ["Wind Drake", "Hill Giant"]);
-    assert_eq!(may_block(&s, "Giant Spider"), ["Wind Drake", "Hill Giant"]);
-    assert_eq!(may_block(&s, "Craw Wurm"), ["Hill Giant"]);
+    s.to(DeclareBlockers);
+    assert_eq!(s.can_block("Serra Angel"), ["Wind Drake", "Hill Giant"]);
+    assert_eq!(s.can_block("Giant Spider"), ["Wind Drake", "Hill Giant"]);
+    assert_eq!(s.can_block("Craw Wurm"), ["Hill Giant"]);
     let (wurm, drake) = (s.permanent("Craw Wurm"), s.permanent("Wind Drake"));
     s.refuses(Answer::Block(vec![(wurm, drake)]));
 }

@@ -16,10 +16,36 @@ use crate::{
 use mtg_engine::{
     Game,
     decision::{Answer, Decision, Kind},
+    pairing::{Pair, Pairing},
     rng::Rng,
     types::{Entity, ObjId, PlayerId},
 };
 use rayon::prelude::*;
+
+/// Attacks or blocks that are possible one by one, but not together.
+fn unpaired(p: &Pairing) -> Vec<Vec<Pair>> {
+    let mut out = vec![];
+    out.extend(p.pairs.first().map(|x| vec![*x; 2]));
+    if p.several.is_empty() {
+        let same = p.pairs.windows(2).find(|w| w[0].0 == w[1].0);
+        out.extend(same.map(<[Pair]>::to_vec));
+    }
+    let of = |v: &[usize]| v.iter().map(|i| p.pairs[*i]).collect::<Vec<_>>();
+    // Several of the same creature would be wrong for another reason.
+    let creatures = |v: &[usize]| {
+        let mut v = of(v);
+        v.dedup_by_key(|x| x.0);
+        v
+    };
+    for m in &p.most {
+        let v = creatures(&m.pairs);
+        out.extend((v.len() > m.n as usize).then_some(v));
+    }
+    if p.needed > 0 {
+        out.push(vec![]);
+    }
+    out
+}
 
 /// Answers that do not fit the decision.
 pub fn wrong_answers(d: &Decision) -> Vec<Answer> {
@@ -49,23 +75,19 @@ pub fn wrong_answers(d: &Decision) -> Vec<Answer> {
                 v.push(Answer::Select(from[..=*max].to_vec()));
             }
         }
-        Kind::Attack { attackers, defenders } => {
-            v.push(Answer::Attack(vec![(nobody, defenders[0])]));
-            if let Some(a) = attackers.first() {
-                v.push(Answer::Attack(vec![(*a, d.player)]));
-                v.push(Answer::Attack(vec![(*a, defenders[0]); 2]));
-            }
+        Kind::Attack(p) => {
+            v.push(Answer::Attack(vec![(nobody, d.player.into())]));
+            v.extend(p.pairs.first().map(|(a, _)| Answer::Attack(vec![(*a, d.player.into())])));
+            v.extend(unpaired(p).into_iter().map(Answer::Attack));
         }
-        Kind::Block { blockers } => {
-            if let Some((b, _)) = blockers.first() {
-                v.push(Answer::Block(vec![(*b, nobody)]));
-                v.push(Answer::Block(vec![(*b, *b)]));
-            }
-            if let Some((b, can)) = blockers.iter().find(|(_, can)| !can.is_empty()) {
-                v.push(Answer::Block(vec![(*b, can[0]); 2]));
-            }
+        Kind::Block(p) => {
+            let attacker = |(b, a): Pair| (b, a.object().expect("blocks are of attackers"));
+            v.extend(p.pairs.first().map(|(b, _)| Answer::Block(vec![(*b, nobody)])));
+            v.extend(p.pairs.first().map(|(b, _)| Answer::Block(vec![(*b, *b)])));
+            let v2 = unpaired(p).into_iter();
+            v.extend(v2.map(|v| Answer::Block(v.into_iter().map(attacker).collect())));
         }
-        Kind::Divide { total, among, min_each } => {
+        Kind::Divide { total, among, min_each, .. } => {
             let mut some = vec![*min_each; among.len()];
             let rest = min_each * (among.len() as u32 - 1);
             some[0] = total + 1 - rest;

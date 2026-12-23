@@ -602,7 +602,7 @@ impl Game {
                         None => {
                             let total = self.count(total, &scope) as u32;
                             self.frames.push(Frame::Announce(f));
-                            let kind = Kind::Divide { total, among, min_each: 1 };
+                            let kind = Kind::Divide { total, among, min_each: 1, ranks: vec![] };
                             return self.ask(player, Reason::DivideAmongTargets, kind);
                         }
                     },

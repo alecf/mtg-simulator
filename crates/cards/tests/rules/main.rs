@@ -8,6 +8,8 @@ mod combat;
 mod corners;
 mod costs;
 mod counters;
+mod damage;
+mod declaring;
 mod ending;
 mod interface;
 mod keywords;

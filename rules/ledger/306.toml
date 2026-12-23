@@ -84,6 +84,12 @@ tests = [
 ["306.6"]
 hash = "d11a560fc6b6"
 status = "todo"
+code = [
+  "crates/engine/src/combat.rs::attackable",
+]
+tests = [
+  "crates/cards/tests/rules/declaring.rs::attacking_planeswalkers",
+]
 
 ["306.7"]
 hash = "2c483566dada"
@@ -97,6 +103,7 @@ code = [
   "crates/engine/src/event.rs::lower",
 ]
 tests = [
+  "crates/cards/tests/rules/damage.rs::trample_and_planeswalkers",
   "crates/cards/tests/rules/planeswalkers.rs::damage_to_a_planeswalker",
 ]
 

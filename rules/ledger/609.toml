@@ -30,7 +30,16 @@ examples = [
 hash = "7ec931ce8d60"
 status = "todo"
 note = "M3: \"as though\" for creatures. Spending mana and flash are done."
+code = [
+  "crates/engine/src/card.rs",
+  "crates/engine/src/combat.rs::attacks_as_though",
+  "crates/engine/src/combat.rs::cant_block",
+  "crates/engine/src/eval.rs",
+]
 tests = [
+  "crates/cards/tests/rules/declaring.rs::as_though_the_attacker_had_no_shadow",
+  "crates/cards/tests/rules/declaring.rs::as_though_without_defender",
+  "crates/cards/tests/rules/declaring.rs::shadow",
   "crates/cards/tests/rules/permissions.rs::mana_of_any_color",
 ]
 

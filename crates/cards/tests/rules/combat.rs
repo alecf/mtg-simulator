@@ -70,12 +70,12 @@ fn illegal_declarations_are_refused() {
     let [giant, ogre, piker, bear, wolf, forest] =
         ["Hill Giant", "Gray Ogre", "Goblin Piker", "Runeclaw Bear", "Watchwolf", "Forest"]
             .map(|n| s.permanent(n));
-    s.refuses(Answer::Attack(vec![(piker, B)]));
-    s.refuses(Answer::Attack(vec![(bear, B)]));
-    s.refuses(Answer::Attack(vec![(giant, A)]));
-    s.refuses(Answer::Attack(vec![(giant, B), (giant, B)]));
+    s.refuses(Answer::Attack(vec![(piker, B.into())]));
+    s.refuses(Answer::Attack(vec![(bear, B.into())]));
+    s.refuses(Answer::Attack(vec![(giant, A.into())]));
+    s.refuses(Answer::Attack(vec![(giant, B.into()), (giant, B.into())]));
     s.refuses(Answer::Choose(0));
-    s.answer(Answer::Attack(vec![(giant, B)]));
+    s.answer(Answer::Attack(vec![(giant, B.into())]));
     s.to(DeclareBlockers);
     s.expects(B, Reason::Blockers);
     s.refuses(Answer::Block(vec![(wolf, giant)]));

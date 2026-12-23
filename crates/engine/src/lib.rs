@@ -12,6 +12,7 @@
 
 mod announce;
 pub mod card;
+mod combat;
 pub mod decision;
 pub mod eval;
 pub mod event;
@@ -19,6 +20,7 @@ mod frame;
 mod game;
 mod limits;
 pub mod observe;
+pub mod pairing;
 mod repeat;
 mod resolve;
 pub mod rng;

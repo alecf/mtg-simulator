@@ -140,7 +140,7 @@ impl Game {
         let t = &self.turn;
         (&self.players, &self.battlefield, &self.stack, &self.exile, &self.command, &self.frames)
             .serialize(&mut s)
-            .and_then(|()| (t.active, t.step, &t.queue, &t.attackers).serialize(&mut s))
+            .and_then(|()| (t.active, t.step, &t.queue, &t.attackers, &t.struck).serialize(&mut s))
             .and_then(|()| (&self.triggered, &self.delayed).serialize(&mut s))
             .expect("hashing can't fail");
         while let Some(id) = s.todo.pop() {

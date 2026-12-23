@@ -465,6 +465,14 @@ pub struct Turn {
     /// Steps still to come this turn. Effects that add or skip steps edit this.
     pub(crate) queue: VecDeque<Step>,
     pub attackers: Vec<Attacker>,
+    /// Who is, or last was, the defending player for creatures that attack or attacked
+    /// this turn. [CR 508.5]
+    pub(crate) defenders: Vec<(ObjId, PlayerId)>,
+    /// Whether any creature has attacked in this combat phase. [CR 508.8]
+    pub(crate) fought: bool,
+    /// Between the two combat damage steps of a phase: the creatures that had first or
+    /// double strike as the first one began. [CR 510.4]
+    pub(crate) struck: Option<Vec<ObjId>>,
     /// The spells cast this turn, in order, and by whom.
     pub(crate) cast: Vec<(PlayerId, ObjId)>,
     /// Effects of static abilities that players ignore this turn. [CR 116.2d]
@@ -474,6 +482,10 @@ pub struct Turn {
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
 pub struct Attacker {
     pub obj: ObjId,
+    /// The player, planeswalker, or battle it attacks; `None` if that has been removed
+    /// from combat. [CR 506.4c]
+    pub target: Option<Entity>,
+    /// [CR 508.5]
     pub defender: PlayerId,
     /// `None` until blockers are declared. Stays true if the blockers leave. [CR 509.1h]
     pub blocked: Option<bool>,

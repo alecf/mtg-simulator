@@ -306,8 +306,9 @@ impl Game {
                 out.push(Cause { player: Some(*player), mana, ..object(*obj) });
             }
             (When::Attacks { what }, Event::Attack { attackers }) => {
-                for (o, defender) in attackers.iter().filter(|(o, _)| is(*o, what)) {
-                    out.push(Cause { player: Some(*defender), ..object(*o) });
+                for (o, target) in attackers.iter().filter(|(o, _)| is(*o, what)) {
+                    let (player, other) = (self.defended_by(*target), Some(*target));
+                    out.push(Cause { player, other, ..object(*o) });
                 }
             }
             (

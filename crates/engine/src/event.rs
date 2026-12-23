@@ -213,7 +213,7 @@ pub enum Event {
         reason: LossReason,
     },
     Attack {
-        attackers: Vec<(ObjId, PlayerId)>,
+        attackers: Vec<(ObjId, Entity)>,
     },
     /// Pairs of blocker and attacker; settles which attackers are blocked.
     Block {
@@ -488,6 +488,7 @@ impl Game {
                 }
                 self.turn.number += 1;
                 self.turn.cast.clear();
+                self.turn.defenders.clear();
                 self.turn.ignored.clear();
                 self.turn.active = *player;
                 let p = &mut self.players[player.index()];
@@ -643,15 +644,9 @@ impl Game {
                 self.players[player.index()].lost.get_or_insert(*reason);
             }
             Event::Attack { attackers } => {
-                self.turn.attackers = attackers
-                    .iter()
-                    .map(|&(obj, defender)| Attacker {
-                        obj,
-                        defender,
-                        blocked: None,
-                        blockers: vec![],
-                    })
-                    .collect();
+                for &(obj, target) in attackers.iter() {
+                    self.now_attacks(obj, target, None);
+                }
             }
             Event::Block { blocks } => {
                 for a in &mut self.turn.attackers {
@@ -660,7 +655,11 @@ impl Game {
                     a.blocked = Some(!a.blockers.is_empty());
                 }
             }
-            Event::CombatEnds => self.turn.attackers.clear(),
+            Event::CombatEnds => {
+                self.turn.attackers.clear();
+                self.turn.struck = None;
+                self.turn.fought = false;
+            }
             Event::SpellCast { spell } => {
                 let by = self.obj(*spell).controller;
                 self.turn.cast.extend(by.map(|p| (p, *spell)));
@@ -806,11 +805,20 @@ impl Game {
         }
     }
 
-    /// [CR 506.4]
+    /// A creature becomes an attacker. [CR 508.1k, 508.4]
+    fn now_attacks(&mut self, obj: ObjId, target: Entity, blocked: Option<bool>) {
+        let Some(defender) = self.defended_by(target) else { return };
+        let target = Some(target);
+        self.turn.fought = true;
+        self.turn.attackers.push(Attacker { obj, target, defender, blocked, blockers: vec![] });
+        self.turn.defenders.push((obj, defender));
+    }
+    /// [CR 506.4, 506.4c]
     fn remove_from_combat(&mut self, id: ObjId) {
         self.turn.attackers.retain(|a| a.obj != id);
         for a in &mut self.turn.attackers {
             a.blockers.retain(|b| *b != id);
+            a.target.take_if(|t| *t == id.into());
         }
     }
 
