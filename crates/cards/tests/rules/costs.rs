@@ -297,7 +297,7 @@ fn backing_out() {
 // ---- Costs while resolving ----
 
 // The choice how to pay for a symbol is made just before paying, and mana
-// abilities may be activated then. [CR 608.2g, 605.3a, 118.12]
+// abilities may be activated then. [CR 608.2g, 605.3a, 118.12, 117.1d, 117.2e]
 #[test]
 fn mana_abilities_during_resolution() {
     let mut s = Scenario::new()

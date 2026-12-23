@@ -52,7 +52,7 @@ fn untap_step_untaps_only_the_active_players_permanents() {
     assert_eq!(s.batches().filter(untaps).count(), 1);
 }
 
-// [CR 504.1, 504.2, 121.1]
+// [CR 504.1, 504.2, 121.1, 117.2c]
 #[test]
 fn draw_step_draws_before_priority() {
     let mut s = Scenario::new().library(A, "Forest; Island").library(B, "Swamp").start(A, Upkeep);

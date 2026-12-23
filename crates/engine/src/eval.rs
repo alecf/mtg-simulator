@@ -106,6 +106,8 @@ fn targets_of(o: &Object) -> impl Iterator<Item = Entity> {
 }
 
 impl Game {
+    /// Only `Ref::Target` and the like are about targets. Everything else is looked up
+    /// when it is needed. [CR 115.10, 115.10a]
     pub(crate) fn refs(&self, r: &Ref, s: &Scope) -> Vec<Entity> {
         let players = |v: Vec<Entity>, f: &dyn Fn(&Object) -> Option<PlayerId>| {
             let mut out = vec![];

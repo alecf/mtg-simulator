@@ -360,7 +360,7 @@ impl Game {
                 }
                 self.go_on(f, events);
             }
-            // [CR 119.3]
+            // Gaining 0 life is not an event. [CR 119.3, 119.9]
             Effect::GainLife { who, amount } | Effect::LoseLife { who, amount } => {
                 let gain = matches!(effect, Effect::GainLife { .. });
                 let mut events = vec![];
@@ -1158,6 +1158,7 @@ impl Retarget {
 
 impl Game {
     /// Continue choosing. False if a question has been asked.
+    // The modes stay as they were chosen. [CR 115.8]
     // [CR 115.7a, 115.7d, 115.7e, 115.7f]
     fn choose_targets(&mut self, who: PlayerId, r: &mut Retarget) -> bool {
         if r.how == Change::One {

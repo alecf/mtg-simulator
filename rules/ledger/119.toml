@@ -128,8 +128,12 @@ tests = [
 
 ["119.9"]
 hash = "45925349a7ac"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/resolve.rs::carry_out",
+]
 tests = [
+  "crates/cards/tests/rules/basics.rs::gaining_no_life",
   "crates/cards/tests/rules/triggers.rs::gaining_life",
 ]
 

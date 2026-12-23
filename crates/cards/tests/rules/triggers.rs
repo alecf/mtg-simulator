@@ -96,7 +96,7 @@ fn leaving_is_not_dying() {
 
 // A target is chosen when the ability goes on the stack; it may have to be the
 // creature itself, and without any legal target the ability is removed.
-// [CR 603.3d, 601.2c, 115.1c]
+// [CR 603.3d, 601.2c, 115.1c, 115.1d, 115.10b]
 #[test]
 fn a_trigger_with_a_target() {
     let mut s = Scenario::new()
@@ -116,7 +116,7 @@ fn a_trigger_with_a_target() {
     assert!(s.stack().is_empty(), "there is no other creature");
 }
 
-// [CR 603.2b, 503.1a, 603.3]
+// [CR 603.2b, 503.1a, 603.3, 117.3a]
 #[test]
 fn at_the_beginning_of_upkeep() {
     let mut s = Scenario::new()

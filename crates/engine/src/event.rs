@@ -93,7 +93,8 @@ pub enum Event {
     EmptyMana {
         player: PlayerId,
     },
-    /// Contains its results. [CR 120.3]
+    /// Contains its results. By an object, in combat or as an effect.
+    /// [CR 120.1, 120.2a, 120.2b, 120.3]
     Damage {
         source: ObjId,
         target: Entity,
@@ -273,6 +274,7 @@ impl Game {
     /// Replace an event by itself and the events it contains.
     fn lower(&self, e: Event) -> Vec<Event> {
         match e {
+            // Other moves from a library to a hand aren't draws. [CR 121.5]
             Event::Draw { player } => match self.player(player).library.last() {
                 Some(&obj) => vec![e, simple_move(obj, Zone::Hand, MoveCause::Draw)],
                 None => vec![Event::DrawFromEmpty { player }],
@@ -280,6 +282,7 @@ impl Game {
             Event::Destroy { obj } => {
                 vec![e, simple_move(obj, Zone::Graveyard, MoveCause::Destroy)]
             }
+            // Destroying is left to state-based actions. [CR 120.5]
             // [CR 119.2, 120.3a, 120.3e, 120.8]
             Event::Damage { amount: 0, .. } => vec![],
             Event::Damage { target: Entity::Player(player), amount, .. } => {

@@ -2,8 +2,12 @@
 
 ["120.1"]
 hash = "59707df33776"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs",
+]
 tests = [
+  "crates/cards/tests/rules/basics.rs::damage_does_not_destroy",
   "crates/cards/tests/rules/spells.rs::everyone_draws",
 ]
 
@@ -19,31 +23,42 @@ tests = [
 
 ["120.2"]
 hash = "b2e850e12b73"
-status = "todo"
+status = "definitional"
+note = "Any ObjId can be the source of Event::Damage; see 120.2a-b."
 
 ["120.2a"]
 hash = "1acc4601c082"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs",
+]
 tests = [
   "crates/cards/tests/rules/combat.rs::unblocked_attackers_damage_the_player",
+  "crates/cards/tests/rules/combat.rs::zero_power_deals_no_damage",
 ]
 
 ["120.2b"]
 hash = "8e1ae17d1b80"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
+  "crates/engine/src/event.rs",
   "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [
+  "crates/cards/tests/rules/basics.rs::damage_does_not_destroy",
   "crates/cards/tests/rules/totals.rs::costing_life",
 ]
 
 ["120.3"]
 hash = "e6f734fb603a"
-status = "todo"
+status = "definitional"
+note = "Introduces the results 120.3a-h."
 code = [
   "crates/engine/src/event.rs",
+]
+tests = [
+  "crates/cards/tests/rules/basics.rs::damage_does_not_destroy",
 ]
 
 ["120.3a"]
@@ -102,7 +117,8 @@ status = "todo"
 
 ["120.4"]
 hash = "bf45b07de2b5"
-status = "todo"
+status = "definitional"
+note = "Introduces 120.4a-d."
 
 ["120.4a"]
 hash = "3d07857231c0"
@@ -129,12 +145,16 @@ examples = [
 
 ["120.5"]
 hash = "ad72abc46db4"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::lower",
+]
 tests = [
+  "crates/cards/tests/rules/basics.rs::damage_does_not_destroy",
   "crates/cards/tests/rules/combat.rs::blocked_creatures_fight",
 ]
 examples = [
-  { hash = "546129deb0c6", tests = [] },
+  { hash = "546129deb0c6", tests = ["crates/cards/tests/rules/basics.rs::damage_does_not_destroy"] },
 ]
 
 ["120.6"]
@@ -154,14 +174,24 @@ status = "todo"
 
 ["120.8"]
 hash = "0ab2ba238f12"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/event.rs::lower",
+]
+tests = [
+  "crates/cards/tests/rules/basics.rs::zero_damage_is_no_damage",
+  "crates/cards/tests/rules/combat.rs::zero_power_deals_no_damage",
 ]
 
 ["120.9"]
 hash = "e1b86c6f2747"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::battlefield",
+]
+tests = [
+  "crates/cards/tests/rules/basics.rs::damage_by_one_source_of_several",
+]
 
 ["120.10"]
 hash = "887855ae6bd0"

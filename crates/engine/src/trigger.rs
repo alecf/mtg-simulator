@@ -21,6 +21,7 @@ impl Game {
     /// Find everything that triggers from a batch just committed. `before` lists
     /// the objects that had triggered abilities beforehand. Mana abilities don't
     /// trigger `again`.
+    // They wait until a player would receive priority. [CR 117.2a]
     pub(crate) fn notice_triggers(&mut self, events: &[Event], before: &[ObjId], again: bool) {
         let now = self.trigger_sources();
         // With the events that made them trigger.
@@ -262,7 +263,7 @@ impl Game {
             ) => {
                 if (*combat || !combat_only)
                     && is(*by, source)
-                    && self.has_qualities(*target, to, s)
+                    && (to.is_empty() || self.has_qualities(*target, to, s))
                 {
                     out.push(Cause {
                         player: target.player(),

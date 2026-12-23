@@ -199,6 +199,7 @@ impl Game {
     /// The ways to pay for casting a card from what is printed on it: its mana cost
     /// if it has one, and alternative costs. The mana cost itself stays as it is.
     /// [CR 118.6, 118.8d, 118.9, 118.9c]
+    // A card without a mana cost has only the alternatives. [CR 118.6, 118.6a]
     fn casting_costs(&self, card: ObjId, scope: &Scope) -> Vec<(Choice, Vec<Cost>)> {
         let c = self.chars(card);
         let normal = c.mana_cost.clone().map(|m| (Choice::NormalCost, vec![Cost::Mana(m)]));
@@ -508,6 +509,7 @@ impl Game {
                 // Asking doesn't depend on the frame being there already.
                 self.frames.push(Frame::Announce(f));
             }
+            // For spells and abilities alike. [CR 115.1a, 115.1c, 115.1d]
             // [CR 601.2c, 603.3d, 115.3]
             Stage::Targets(p, t) => {
                 let Some(part) = f.announced.parts.get(p) else {

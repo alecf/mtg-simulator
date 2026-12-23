@@ -2,10 +2,13 @@
 
 ["117.1"]
 hash = "0254ff2a6b82"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/decision.rs",
   "crates/engine/src/frame.rs::actions",
+]
+tests = [
+  "crates/cards/tests/rules/abilities.rs::activating_an_ability",
 ]
 
 ["117.1a"]
@@ -23,54 +26,97 @@ tests = [
 
 ["117.1b"]
 hash = "cefbd4c0dea5"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::actions",
+]
+tests = [
+  "crates/cards/tests/rules/abilities.rs::activating_an_ability",
+]
 
 ["117.1c"]
 hash = "7ceb4b085915"
-status = "todo"
+status = "definitional"
+note = "When each special action can be taken is in 116.2a-m."
 
 ["117.1d"]
 hash = "0e1b5d34d5a4"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::actions",
+]
 tests = [
+  "crates/cards/tests/rules/costs.rs::mana_abilities_during_resolution",
   "crates/cards/tests/rules/turns.rs::both_mana_pools_empty",
 ]
 
 ["117.2"]
 hash = "83ce8fa255b3"
-status = "todo"
+status = "definitional"
+note = "Introduces 117.2a-e."
 
 ["117.2a"]
 hash = "9430e6fa16ef"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/trigger.rs::notice_triggers",
+]
+tests = [
+  "crates/cards/tests/rules/basics.rs::triggers_wait_for_the_end_of_a_resolution",
+]
 
 ["117.2b"]
 hash = "a730066655a6"
-status = "todo"
+status = "definitional"
+note = "Static abilities have no timing; they are looked up whenever needed (604, 611)."
 
 ["117.2c"]
 hash = "9ac164556a40"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::push_priority",
+]
+tests = [
+  "crates/cards/tests/rules/turns.rs::draw_step_draws_before_priority",
+]
 
 ["117.2d"]
 hash = "e6b31b1bfb74"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::state_based_actions",
+]
+tests = [
+  "crates/cards/tests/rules/basics.rs::triggers_wait_for_the_end_of_a_resolution",
+]
 
 ["117.2e"]
 hash = "251aa6e78904"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::step_priority",
+]
+tests = [
+  "crates/cards/tests/rules/basics.rs::triggers_wait_for_the_end_of_a_resolution",
+  "crates/cards/tests/rules/costs.rs::mana_abilities_during_resolution",
+]
 
 ["117.3"]
 hash = "ce678c32c600"
-status = "todo"
+status = "definitional"
+note = "Introduces 117.3a-d."
 code = [
   "crates/engine/src/frame.rs::step_priority",
 ]
 
 ["117.3a"]
 hash = "fc9ada608949"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::push_priority",
+]
 tests = [
+  "crates/cards/tests/rules/triggers.rs::at_the_beginning_of_upkeep",
   "crates/cards/tests/rules/turns.rs::a_whole_turn",
 ]
 
@@ -81,6 +127,7 @@ code = [
   "crates/engine/src/frame.rs::step_priority",
 ]
 tests = [
+  "crates/cards/tests/rules/basics.rs::triggers_wait_for_the_end_of_a_resolution",
   "crates/cards/tests/rules/casting.rs::active_player_gets_priority_after_a_resolution",
   "crates/cards/tests/rules/spells.rs::responding",
 ]
@@ -99,7 +146,10 @@ tests = [
 
 ["117.3d"]
 hash = "94fb6b0e0a0e"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::step_priority",
+]
 tests = [
   "crates/cards/tests/rules/turns.rs::passes_must_be_in_succession",
 ]
@@ -123,6 +173,7 @@ code = [
   "crates/engine/src/frame.rs::step_priority",
 ]
 tests = [
+  "crates/cards/tests/rules/basics.rs::triggers_wait_for_the_end_of_a_resolution",
   "crates/cards/tests/rules/triggers.rs::enters_the_battlefield",
 ]
 
@@ -132,7 +183,10 @@ status = "todo"
 
 ["117.7"]
 hash = "8e55b8c969c4"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::step_priority",
+]
 tests = [
   "crates/cards/tests/rules/spells.rs::responding",
 ]

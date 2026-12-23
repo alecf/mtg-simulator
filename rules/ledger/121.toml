@@ -65,10 +65,12 @@ tests = [
 
 ["121.3a"]
 hash = "a83816b9a509"
-status = "todo"
-note = "Nobody chooses yet whether another player draws."
+status = "implemented"
 code = [
   "crates/engine/src/limits.rs::may_choose",
+]
+tests = [
+  "crates/cards/tests/rules/basics.rs::having_another_player_draw",
 ]
 
 ["121.4"]
@@ -83,7 +85,13 @@ tests = [
 
 ["121.5"]
 hash = "9332557ade32"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::lower",
+]
+tests = [
+  "crates/cards/tests/rules/basics.rs::putting_a_card_into_a_hand_is_not_drawing",
+]
 
 ["121.6"]
 hash = "717e0c723ad0"

@@ -13,7 +13,8 @@ tests = [
 
 ["116.2"]
 hash = "7988ac9f78d8"
-status = "todo"
+status = "definitional"
+note = "Introduces the list 116.2a-m."
 
 ["116.2a"]
 hash = "53aca04fca4f"

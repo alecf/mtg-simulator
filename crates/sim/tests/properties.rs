@@ -262,6 +262,8 @@ const PERMISSIONS: &[(usize, &str)] = &[
     (3, "Rebound"),
     (3, "Turn Aside"),
     (2, "Reflective Golem"),
+    (2, "Dire Undercurrents"),
+    (2, "El-Hajjâj"),
     (3, "Shock"),
     (2, "Millstone"),
     (2, "Memnite"),

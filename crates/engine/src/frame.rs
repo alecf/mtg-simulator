@@ -428,11 +428,15 @@ impl Game {
 
     // ---- Priority ----
 
+    /// After turn-based actions. [CR 117.2c, 117.3a]
     fn push_priority(&mut self) {
         let holder = self.turn.active;
         self.frames.push(Frame::Priority(Priority { holder, passes: 0, ask: false, kept: vec![] }));
     }
 
+    // Spells and abilities resolve, and are announced, in frames above this one, so nobody
+    // has priority then. The one that resolves is the last one added.
+    // [CR 117.2e, 117.3d, 117.7]
     // [CR 117.3, 117.4, 117.5]
     fn step_priority(&mut self, mut f: Priority) {
         if !f.ask {
@@ -613,6 +617,7 @@ impl Game {
     }
 
     /// What a player with priority may do. [CR 117.1]
+    // [CR 117.1b, 117.1d]
     fn actions(&self, p: PlayerId) -> Vec<Choice> {
         let mut out = vec![Choice::Pass];
         let means = self.means(p);
@@ -638,6 +643,7 @@ impl Game {
 
     /// What has to happen now, or first a choice which of several legendary
     /// permanents to keep, unless one is in `kept`.
+    // Before anyone receives priority. [CR 117.2d]
     // [CR 119.6, 121.4, 704.3, 704.5a, 704.5b, 704.5c, 704.5f, 704.5g, 704.5i]
     fn state_based_actions(&self, kept: &[ObjId]) -> Result<Vec<Event>, (PlayerId, Vec<ObjId>)> {
         let mut out = vec![];

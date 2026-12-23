@@ -394,9 +394,11 @@ pub enum When {
     TappedForMana {
         what: Vec<Filter>,
     },
-    /// "Whenever [source] deals [combat] damage to [to]".
+    /// "Whenever [source] deals [combat] damage to [to]", or to anything if it is empty.
+    /// The amount is `Value::TriggeringAmount`. [CR 120.9]
     Damage {
         source: Vec<Filter>,
+        #[serde(default)]
         to: Vec<Filter>,
         #[serde(default)]
         combat_only: bool,

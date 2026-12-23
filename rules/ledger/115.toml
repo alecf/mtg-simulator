@@ -12,7 +12,11 @@ tests = [
 
 ["115.1a"]
 hash = "07b061bd3f17"
-status = "todo"
+status = "implemented"
+note = "Example 1 (cycling) belongs to 702.29, M6."
+code = [
+  "crates/engine/src/announce.rs::step_announce",
+]
 tests = [
   "crates/cards/tests/rules/spells.rs::any_target",
 ]
@@ -26,14 +30,24 @@ status = "todo"
 
 ["115.1c"]
 hash = "921edfa55aaf"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::step_announce",
+]
 tests = [
+  "crates/cards/tests/rules/abilities.rs::activating_an_ability",
   "crates/cards/tests/rules/triggers.rs::a_trigger_with_a_target",
 ]
 
 ["115.1d"]
 hash = "76b23a9f1ec6"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::step_announce",
+]
+tests = [
+  "crates/cards/tests/rules/triggers.rs::a_trigger_with_a_target",
+]
 
 ["115.1e"]
 hash = "ca8fdc5b9a1b"
@@ -41,7 +55,7 @@ status = "todo"
 
 ["115.2"]
 hash = "53d743b3783e"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/card.rs::holds",
   "crates/engine/src/eval.rs::zones",
@@ -52,12 +66,14 @@ tests = [
 
 ["115.3"]
 hash = "994ebc7fe112"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/announce.rs::step_announce",
 ]
 tests = [
   "crates/cards/tests/rules/permissions.rs::a_spell_that_targets_only_a_player",
+  "crates/cards/tests/rules/spells.rs::exactly_six_different_targets",
+  "crates/cards/tests/rules/spells.rs::repeating_a_mode",
 ]
 
 ["115.4"]
@@ -153,6 +169,7 @@ code = [
   "crates/engine/src/resolve.rs::choose_targets",
 ]
 tests = [
+  "crates/cards/tests/rules/basics.rs::new_targets_for_a_modal_spell",
   "crates/cards/tests/rules/spells.rs::copying_a_spell",
   "crates/cards/tests/rules/spells.rs::keeping_the_target",
 ]
@@ -184,11 +201,18 @@ tests = [
 
 ["115.8"]
 hash = "2f4cbfaa268b"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/resolve.rs::choose_targets",
+]
+tests = [
+  "crates/cards/tests/rules/basics.rs::new_targets_for_a_modal_spell",
+]
 
 ["115.9"]
 hash = "df639620558a"
-status = "todo"
+status = "definitional"
+note = "Introduces 115.9a-c."
 
 ["115.9a"]
 hash = "29b89b7d4174"
@@ -225,15 +249,29 @@ tests = [
 
 ["115.10"]
 hash = "b97909f37098"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/eval.rs::refs",
+]
 tests = [
+  "crates/cards/tests/rules/basics.rs::affected_but_not_targeted",
   "crates/cards/tests/rules/spells.rs::a_returned_creature_is_not_the_target",
 ]
 
 ["115.10a"]
 hash = "de26f60a9ad3"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/eval.rs::refs",
+]
+tests = [
+  "crates/cards/tests/rules/basics.rs::affected_but_not_targeted",
+]
 
 ["115.10b"]
 hash = "54c5dcca1437"
-status = "todo"
+status = "definitional"
+note = "A reading aid: \"you\" is Ref::You and never a target."
+tests = [
+  "crates/cards/tests/rules/triggers.rs::a_trigger_with_a_target",
+]

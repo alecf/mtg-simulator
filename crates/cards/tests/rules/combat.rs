@@ -144,7 +144,7 @@ fn dividing_damage_among_blockers() {
     assert_eq!(dead, ["Hill Giant", "Memnite"]);
 }
 
-// [CR 510.1a]
+// [CR 510.1a, 120.8, 120.2a]
 #[test]
 fn zero_power_deals_no_damage() {
     let mut s = Scenario::new()

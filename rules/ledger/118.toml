@@ -119,8 +119,12 @@ tests = [
 
 ["118.6a"]
 hash = "5c9c79881687"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::casting_costs",
+]
 tests = [
+  "crates/cards/tests/rules/basics.rs::an_unpayable_cost_increased",
   "crates/cards/tests/rules/permissions.rs::a_card_without_a_mana_cost",
 ]
 
@@ -310,6 +314,7 @@ code = [
   "crates/engine/src/announce.rs::could_cast_free",
 ]
 tests = [
+  "crates/cards/tests/rules/basics.rs::an_unpayable_cost_increased",
   "crates/cards/tests/rules/totals.rs::a_free_spell_costing_more",
   "crates/cards/tests/rules/totals.rs::an_alternative_cost_increased",
 ]

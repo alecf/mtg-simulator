@@ -108,7 +108,7 @@ fn no_target_no_spell() {
     assert_eq!(s.candidates(), ["Craw Wurm"]);
 }
 
-// [CR 601.2c]
+// [CR 601.2c, 115.3]
 #[test]
 fn exactly_six_different_targets() {
     let mut s = Scenario::new()
@@ -434,7 +434,7 @@ fn choosing_two_modes() {
 }
 
 // The same mode may be chosen three times, with the same target or not.
-// [CR 700.2d]
+// [CR 700.2d, 115.3]
 #[test]
 fn repeating_a_mode() {
     let mut s = Scenario::new()
