@@ -363,6 +363,7 @@ tests = [
   "crates/cards/tests/rules/corners.rs::parts_that_can_be_paid_only_separately",
   "crates/cards/tests/rules/corners.rs::standstill",
   "crates/cards/tests/rules/costs.rs::mana_abilities_during_resolution",
+  "crates/cards/tests/rules/details.rs::paying_the_x_of_the_spell",
   "crates/cards/tests/rules/permissions.rs::a_hybrid_symbol_during_resolution",
   "crates/cards/tests/rules/spells.rs::counter_unless_they_pay",
   "crates/cards/tests/rules/triggers.rs::a_reflexive_trigger",

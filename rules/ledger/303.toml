@@ -128,6 +128,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/auras.rs::returning_attached_to_the_same_card",
+  "crates/cards/tests/rules/details.rs::an_aura_with_nothing_to_enchant",
 ]
 
 ["303.4j"]

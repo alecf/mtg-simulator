@@ -433,6 +433,7 @@ const EVASION: &[(usize, &str)] = &[
     (2, "Boros Swiftblade"),
     (2, "Stomper Cub"),
     (2, "Lone Wolf"),
+    (1, "Panglacial Wurm"),
     (2, "Icy Manipulator"),
     (2, "Heartwood Dryad"),
     (2, "Wall of Diffusion"),

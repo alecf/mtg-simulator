@@ -7,6 +7,8 @@ code = [
   "crates/engine/src/card.rs::one",
 ]
 tests = [
+  "crates/cards/tests/rules/details.rs::a_player_becomes_the_target",
+  "crates/cards/tests/rules/details.rs::the_objects_involved",
   "crates/cards/tests/rules/spells.rs::no_target_no_spell",
 ]
 
@@ -131,6 +133,7 @@ code = [
   "crates/engine/src/trigger.rs::causes",
 ]
 tests = [
+  "crates/cards/tests/rules/details.rs::becoming_a_target_by_a_change",
   "crates/cards/tests/rules/spells.rs::changing_the_target",
 ]
 
@@ -143,6 +146,7 @@ code = [
   "crates/engine/src/resolve.rs::replacements",
 ]
 tests = [
+  "crates/cards/tests/rules/details.rs::new_targets_that_depend_on_each_other",
   "crates/cards/tests/rules/permissions.rs::a_spell_that_targets_only_a_player",
   "crates/cards/tests/rules/spells.rs::a_target_that_cannot_be_changed_to_that",
   "crates/cards/tests/rules/spells.rs::changing_the_target",
@@ -181,6 +185,8 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/basics.rs::new_targets_for_a_modal_spell",
+  "crates/cards/tests/rules/details.rs::copying_an_opponents_ability",
+  "crates/cards/tests/rules/details.rs::new_targets_that_depend_on_each_other",
   "crates/cards/tests/rules/spells.rs::copying_a_spell",
   "crates/cards/tests/rules/spells.rs::keeping_the_target",
 ]

@@ -1,6 +1,6 @@
 # Progress
 
-**Milestone:** M2 (spells and abilities), at its end-of-milestone checks. M0 and M1 are tagged.
+**Milestone:** M3 (combat). M0, M1, and M2 are tagged.
 
 ## Done
 - M0: CR pinned and parsed (3,183 rules, 278 examples), ledger with generated
@@ -25,18 +25,23 @@
     (603.2d); targets an opponent chooses (601.7); "activate only as an instant".
   - Casting while searching (608.2g), several spells during one resolution, cards
     castable from other zones (113.6f).
-  - 292 fixture cards; compare with Oracle text by `cards/check_oracle.py`.
+  - 330 fixture cards; compare with Oracle text by `cards/check_oracle.py`.
+
+- M3 so far:
+  - Declaring attackers and blockers with the maximum of requirements
+    (`pairing.rs`, `combat.rs`), costs to attack and block, evasion, "as though".
+  - First and double strike, trample (also over planeswalkers).
 
 ## Next step
-Finish the end of M2:
-1. (done) the fresh reviewer's findings; their tests are in `rules/corners.rs`;
-2. go through the surviving mutants of `cargo mutants -p mtg-engine
-   --test-package mtg-engine --test-package mtg-cards`;
-3. `./verify --milestone 2`, tag `m2`.
-
-Then M3, combat: CR 506-511, 120.3h, 120.10, and what sections 1 and 6 leave to it
-(`grep '"M3:' rules/ledger/*.toml`). Every `todo` rule of sections 1 and 600-610 has
-a note naming its milestone.
+M3, in this order (CR 506-511, and `grep '"M3:' rules/ledger/*.toml`):
+1. extra phases and steps, timing "before blockers are declared" (506.8), entering
+   attacking or blocking, removal from combat, all triggers of 508.3 and 509.3;
+2. excess damage (120.10), battles (310, without the Siege trigger), loyalty costs
+   with an additional cost (606.5), Circling Vultures (116.2e);
+3. removal from combat when type or controller changes (506.4) can only be tested
+   with M4;
+4. end of milestone: criteria in `rules/milestones.py`, fresh reviewer, mutants of
+   `combat.rs`, `pairing.rs`, `event.rs`.
 
 ## Notes for later
 - 106.6 is still `todo`: "if this mana is spent on ..., that spell can't be

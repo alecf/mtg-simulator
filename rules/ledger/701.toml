@@ -488,6 +488,9 @@ code = [
   "crates/engine/src/card.rs::battlefield",
   "crates/engine/src/event.rs",
 ]
+tests = [
+  "crates/cards/tests/rules/details.rs::the_player_and_the_amount",
+]
 
 ["701.21a"]
 hash = "fac1fbc15d2a"
@@ -531,6 +534,8 @@ code = [
   "crates/engine/src/resolve.rs",
 ]
 tests = [
+  "crates/cards/tests/rules/details.rs::panglacial_wurm",
+  "crates/cards/tests/rules/details.rs::the_player_and_the_amount",
   "crates/cards/tests/rules/libraries.rs::searching_for_a_basic_land",
 ]
 
@@ -543,6 +548,7 @@ code = [
   "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [
+  "crates/cards/tests/rules/details.rs::searching_two_zones_for_one_card",
   "crates/cards/tests/rules/libraries.rs::casting_a_card_while_searching",
   "crates/cards/tests/rules/libraries.rs::searching_an_opponents_library",
   "crates/cards/tests/rules/libraries.rs::searching_for_a_basic_land",
@@ -555,6 +561,7 @@ code = [
   "crates/engine/src/resolve.rs::find_cards",
 ]
 tests = [
+  "crates/cards/tests/rules/details.rs::searching_two_zones_for_one_card",
   "crates/cards/tests/rules/libraries.rs::searching_for_a_basic_land",
   "crates/cards/tests/rules/libraries.rs::splinter",
   "crates/cards/tests/rules/tokens.rs::lander",

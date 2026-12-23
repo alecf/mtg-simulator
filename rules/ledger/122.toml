@@ -17,6 +17,7 @@ tests = [
   "crates/cards/tests/rules/counters.rs::energy",
   "crates/cards/tests/rules/counters.rs::losing_poison_counters",
   "crates/cards/tests/rules/counters.rs::power_and_toughness",
+  "crates/cards/tests/rules/details.rs::counters_on_something_that_is_gone",
 ]
 
 ["122.1a"]
@@ -146,6 +147,8 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/counters.rs::counters_being_put",
+  "crates/cards/tests/rules/details.rs::the_objects_involved",
+  "crates/cards/tests/rules/details.rs::the_player_and_the_amount",
 ]
 
 ["122.6a"]
@@ -162,6 +165,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/counters.rs::the_nth_counter",
+  "crates/cards/tests/rules/details.rs::the_nth_counter",
 ]
 
 ["122.8"]

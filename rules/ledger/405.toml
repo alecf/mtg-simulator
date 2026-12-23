@@ -6,6 +6,7 @@ status = "todo"
 tests = [
   "crates/cards/tests/rules/abilities.rs::activating_an_ability",
   "crates/cards/tests/rules/casting.rs::casting_a_creature",
+  "crates/cards/tests/rules/details.rs::the_source_of_an_ability_on_the_stack",
   "crates/cards/tests/rules/setup.rs::public_zones_are_public",
   "crates/cards/tests/rules/spells.rs::countering_a_spell",
 ]

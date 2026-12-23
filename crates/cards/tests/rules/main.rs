@@ -10,6 +10,7 @@ mod costs;
 mod counters;
 mod damage;
 mod declaring;
+mod details;
 mod ending;
 mod interface;
 mod keywords;

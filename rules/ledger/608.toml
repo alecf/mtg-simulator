@@ -133,6 +133,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/costs.rs::mana_abilities_during_resolution",
+  "crates/cards/tests/rules/details.rs::panglacial_wurm",
   "crates/cards/tests/rules/libraries.rs::casting_a_card_while_searching",
   "crates/cards/tests/rules/limits.rs::a_free_spell_forbidden",
   "crates/cards/tests/rules/mana.rs::casting_a_spell_with_x_for_free",

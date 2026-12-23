@@ -28,8 +28,7 @@ examples = [
 
 ["609.4"]
 hash = "7ec931ce8d60"
-status = "todo"
-note = "M3: \"as though\" for creatures. Spending mana and flash are done."
+status = "implemented"
 code = [
   "crates/engine/src/card.rs",
   "crates/engine/src/combat.rs::attacks_as_though",

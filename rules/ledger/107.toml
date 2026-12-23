@@ -80,6 +80,8 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/abilities.rs::an_ability_with_x",
+  "crates/cards/tests/rules/details.rs::paying_the_x_of_the_spell",
+  "crates/cards/tests/rules/details.rs::when_you_do_remembers",
   "crates/cards/tests/rules/planeswalkers.rs::negative_costs",
   "crates/cards/tests/rules/spells.rs::choosing_x",
   "crates/cards/tests/rules/spells.rs::counter_unless_they_pay_x",
@@ -198,6 +200,7 @@ code = [
   "crates/engine/src/trigger.rs::notice_triggers",
 ]
 tests = [
+  "crates/cards/tests/rules/details.rs::x_of_a_permanent_that_entered",
   "crates/cards/tests/rules/tokens.rs::a_copy_of_a_permanent_spell",
   "crates/cards/tests/rules/tokens.rs::an_entering_permanent_with_x",
 ]

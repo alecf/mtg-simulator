@@ -25,6 +25,9 @@ tests = [
 hash = "b2e850e12b73"
 status = "definitional"
 note = "Any ObjId can be the source of Event::Damage; see 120.2a-b."
+tests = [
+  "crates/cards/tests/rules/details.rs::combat_damage_triggers_both_kinds",
+]
 
 ["120.2a"]
 hash = "1acc4601c082"
@@ -202,6 +205,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/basics.rs::damage_by_one_source_of_several",
+  "crates/cards/tests/rules/details.rs::the_player_and_the_amount",
 ]
 
 ["120.10"]

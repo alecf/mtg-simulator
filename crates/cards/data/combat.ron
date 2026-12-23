@@ -51,6 +51,8 @@
      subtypes: ["Human", "Soldier"], power: 1, toughness: 2, abilities: [Keyword(DoubleStrike)]),
     (name: "Stomper Cub", mana_cost: "{3}{G}{G}", types: [Creature], subtypes: ["Beast"],
      power: 5, toughness: 3, abilities: [Keyword(Trample)]),
+    (name: "Panglacial Wurm", mana_cost: "{5}{G}{G}", types: [Creature], subtypes: ["Wurm"],
+     power: 9, toughness: 5, abilities: [Keyword(Trample), CastWhileSearching]),
     (name: "Lone Wolf", mana_cost: "{2}{G}", types: [Creature], subtypes: ["Wolf"],
      power: 2, toughness: 2, abilities: [AssignsAsUnblocked([This])]),
 

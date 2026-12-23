@@ -89,6 +89,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/combat.rs::blocked_creatures_fight",
   "crates/cards/tests/rules/combat.rs::unblocked_attackers_damage_the_player",
+  "crates/cards/tests/rules/details.rs::combat_damage_triggers_both_kinds",
 ]
 
 ["510.3"]
