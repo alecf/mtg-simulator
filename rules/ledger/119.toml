@@ -33,7 +33,7 @@ status = "todo"
 
 ["119.3"]
 hash = "d2808a1f9e74"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/resolve.rs::carry_out",
 ]
@@ -43,7 +43,7 @@ tests = [
 
 ["119.4"]
 hash = "3ffe90c1fcc8"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/announce.rs::step_pay",
 ]

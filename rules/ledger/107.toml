@@ -35,7 +35,7 @@ status = "todo"
 
 ["107.3a"]
 hash = "4a260fd5fb00"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/announce.rs::step_announce",
   "crates/engine/src/card.rs::you",
@@ -73,7 +73,7 @@ status = "todo"
 
 ["107.3g"]
 hash = "d2cca3e24bd3"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/eval.rs::mana_value",
 ]
@@ -129,7 +129,7 @@ code = [
 
 ["107.4a"]
 hash = "6fb4e6d3c8d0"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/announce.rs::covers",
 ]
@@ -141,7 +141,7 @@ tests = [
 
 ["107.4b"]
 hash = "6af32cd0ffd5"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/announce.rs::covers",
 ]
@@ -161,7 +161,7 @@ status = "todo"
 
 ["107.4e"]
 hash = "af1c05094b01"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/announce.rs::settle_symbols",
   "crates/engine/src/announce.rs::step_announce",
@@ -179,7 +179,7 @@ examples = [
 
 ["107.4f"]
 hash = "0db23e441568"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/announce.rs::settle_symbols",
   "crates/engine/src/announce.rs::step_announce",
@@ -201,7 +201,7 @@ status = "todo"
 
 ["107.4h"]
 hash = "496ab8bd2137"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/announce.rs::covers",
   "crates/engine/src/resolve.rs::mana_from",

@@ -28,7 +28,7 @@ tests = [
 
 ["104.2b"]
 hash = "a565eb24cdc4"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/card.rs::battlefield",
   "crates/engine/src/event.rs",

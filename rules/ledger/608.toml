@@ -2,7 +2,7 @@
 
 ["608.1"]
 hash = "7207a14f6247"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/resolve.rs::begin_resolving",
 ]
@@ -23,7 +23,7 @@ code = [
 
 ["608.2b"]
 hash = "a26c350f155f"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/card.rs::you",
   "crates/engine/src/event.rs",
@@ -44,7 +44,7 @@ examples = [
 
 ["608.2c"]
 hash = "f4e5b1703ff8"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/announce.rs::step_announce",
   "crates/engine/src/resolve.rs::carry_out",
@@ -73,7 +73,7 @@ examples = [
 
 ["608.2e"]
 hash = "59ea65d7a814"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/resolve.rs",
   "crates/engine/src/resolve.rs::carry_out",
@@ -108,7 +108,7 @@ tests = [
 
 ["608.2h"]
 hash = "e4eb3b30cd02"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/card.rs::you",
   "crates/engine/src/eval.rs::value",
@@ -153,7 +153,7 @@ code = [
 
 ["608.2n"]
 hash = "e604c5db34de"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/event.rs",
   "crates/engine/src/resolve.rs::leave_stack",

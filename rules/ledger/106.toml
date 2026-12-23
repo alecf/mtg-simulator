@@ -13,7 +13,7 @@ status = "todo"
 
 ["106.1b"]
 hash = "5f9751ece376"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/types.rs::bit",
 ]
@@ -27,7 +27,7 @@ status = "todo"
 
 ["106.3"]
 hash = "6adf732e06f4"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/resolve.rs::mana_from",
   "crates/engine/src/state.rs::retain",
@@ -103,7 +103,7 @@ status = "todo"
 
 ["106.12"]
 hash = "1fc814165a04"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/resolve.rs",
   "crates/engine/src/resolve.rs::by_tapping",
@@ -114,7 +114,7 @@ tests = [
 
 ["106.12a"]
 hash = "d75736376d97"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/card.rs::battlefield",
   "crates/engine/src/event.rs",

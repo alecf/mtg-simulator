@@ -13,7 +13,7 @@ tests = [
 
 ["110.2a"]
 hash = "24c7fca62893"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/card.rs::battlefield",
   "crates/engine/src/resolve.rs::carry_out",
@@ -59,7 +59,7 @@ status = "todo"
 
 ["110.5b"]
 hash = "32aafc08b0d0"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/event.rs::simple_move",
 ]

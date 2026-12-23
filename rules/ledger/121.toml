@@ -12,7 +12,7 @@ tests = [
 
 ["121.2"]
 hash = "baba43bc959a"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/frame.rs",
   "crates/engine/src/resolve.rs::carry_out",
@@ -32,7 +32,7 @@ status = "todo"
 
 ["121.2c"]
 hash = "9f25bbbef878"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/resolve.rs::carry_out",
 ]

@@ -150,7 +150,7 @@ tests = [
 
 ["707.10b"]
 hash = "f84c5682efeb"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/resolve.rs::carry_out",
 ]
@@ -160,7 +160,7 @@ tests = [
 
 ["707.10c"]
 hash = "124cfaebb86f"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/decision.rs",
   "crates/engine/src/resolve.rs",

@@ -2,7 +2,7 @@
 
 ["607.1"]
 hash = "19dd4284c377"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/card.rs::battlefield",
   "crates/engine/src/event.rs",
@@ -35,7 +35,7 @@ status = "todo"
 
 ["607.2a"]
 hash = "f4fc1e08b7c4"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/card.rs::you",
 ]

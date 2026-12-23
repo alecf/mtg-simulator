@@ -72,7 +72,7 @@ status = "todo"
 
 ["202.3"]
 hash = "8bc4a4757680"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/types.rs::mana_value",
   "crates/engine/src/view.rs::mana_value",
@@ -107,7 +107,7 @@ status = "todo"
 
 ["202.3e"]
 hash = "f75bbb9f1210"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/eval.rs::mana_value",
   "crates/engine/src/types.rs::mana_value",
@@ -119,7 +119,7 @@ tests = [
 
 ["202.3f"]
 hash = "423a02a69450"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/types.rs::mana_value",
 ]
@@ -134,7 +134,7 @@ examples = [
 
 ["202.3g"]
 hash = "f0eaa8ebfffd"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/types.rs::mana_value",
 ]

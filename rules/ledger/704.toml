@@ -14,7 +14,7 @@ status = "todo"
 
 ["704.3"]
 hash = "a836b0ece832"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/frame.rs::state_based_actions",
 ]
@@ -67,7 +67,7 @@ status = "todo"
 
 ["704.5e"]
 hash = "dfde3c3a9b1e"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/event.rs",
   "crates/engine/src/frame.rs::state_based_actions",

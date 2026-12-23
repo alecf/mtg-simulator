@@ -13,7 +13,7 @@ status = "todo"
 
 ["118.3"]
 hash = "cb075b38eabc"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/announce.rs::can_pay_one",
   "crates/engine/src/announce.rs::step_pay",
@@ -41,7 +41,7 @@ tests = [
 
 ["118.3b"]
 hash = "9737daeb8dc5"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/announce.rs::step_pay",
   "crates/engine/src/card.rs::battlefield",
@@ -54,7 +54,7 @@ tests = [
 
 ["118.3c"]
 hash = "b0aaab500bd0"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/announce.rs::step_pay",
 ]
@@ -128,7 +128,7 @@ status = "todo"
 
 ["118.8"]
 hash = "ce12fadcb6af"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/announce.rs::additional_costs",
   "crates/engine/src/announce.rs::step_announce",
@@ -142,7 +142,7 @@ tests = [
 
 ["118.8a"]
 hash = "ff2a84eaaa3a"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/announce.rs",
   "crates/engine/src/announce.rs::step_announce",
@@ -154,7 +154,7 @@ tests = [
 
 ["118.8b"]
 hash = "62fca10498cd"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/announce.rs::step_announce",
   "crates/engine/src/card.rs",
@@ -179,7 +179,7 @@ tests = [
 
 ["118.9"]
 hash = "cfa2eac8a3c9"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/announce.rs",
   "crates/engine/src/announce.rs::casting_costs",
@@ -193,7 +193,7 @@ tests = [
 
 ["118.9a"]
 hash = "e82015b2cec9"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/announce.rs",
   "crates/engine/src/announce.rs::step_announce",
@@ -205,7 +205,7 @@ tests = [
 
 ["118.9b"]
 hash = "87d14679c084"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/announce.rs::step_announce",
 ]
@@ -276,7 +276,7 @@ tests = [
 
 ["118.13"]
 hash = "c0f8f5f890b4"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/decision.rs",
 ]
@@ -286,7 +286,7 @@ tests = [
 
 ["118.13a"]
 hash = "f28b90b76033"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/announce.rs",
   "crates/engine/src/announce.rs::step_announce",

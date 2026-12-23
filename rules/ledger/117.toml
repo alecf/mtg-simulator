@@ -10,7 +10,7 @@ code = [
 
 ["117.1a"]
 hash = "ec228e7323ce"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/frame.rs::actions",
 ]
@@ -115,7 +115,7 @@ tests = [
 
 ["117.5"]
 hash = "54c69eae9c92"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/frame.rs::step_priority",
 ]

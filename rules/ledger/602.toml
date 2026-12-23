@@ -39,7 +39,7 @@ status = "todo"
 
 ["602.2"]
 hash = "2a2b69a414ff"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/announce.rs::activations",
   "crates/engine/src/announce.rs::usable_by",
@@ -51,7 +51,7 @@ tests = [
 
 ["602.2a"]
 hash = "f92514f311ff"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/announce.rs::propose_object",
   "crates/engine/src/event.rs",
@@ -109,7 +109,7 @@ tests = [
 
 ["602.5b"]
 hash = "ea52f84b61db"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/card.rs::value_one",
   "crates/engine/src/event.rs",
@@ -125,7 +125,7 @@ status = "todo"
 
 ["602.5d"]
 hash = "2430794f48a1"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/card.rs::value_one",
 ]

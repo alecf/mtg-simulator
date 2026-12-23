@@ -77,7 +77,7 @@ examples = [
 
 ["601.2d"]
 hash = "4ba91914912d"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/announce.rs::step_announce",
   "crates/engine/src/card.rs::one",
@@ -111,7 +111,7 @@ tests = [
 
 ["601.2g"]
 hash = "430c72d20a62"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/announce.rs",
   "crates/engine/src/announce.rs::step_pay",

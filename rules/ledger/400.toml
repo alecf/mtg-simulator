@@ -51,7 +51,7 @@ examples = [
 
 ["400.7"]
 hash = "9ec31ef2bc42"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/event.rs",
   "crates/engine/src/event.rs::move_object",
@@ -79,7 +79,7 @@ status = "todo"
 
 ["400.7d"]
 hash = "60c9cb9e1ad5"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/eval.rs::paid_costs",
   "crates/engine/src/state.rs::new",

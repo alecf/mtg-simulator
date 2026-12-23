@@ -37,7 +37,7 @@ status = "todo"
 
 ["603.2b"]
 hash = "0dde4b2efe2d"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/card.rs::battlefield",
 ]
@@ -48,7 +48,7 @@ tests = [
 
 ["603.2c"]
 hash = "6eafa32b4f87"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/trigger.rs::causes",
 ]
@@ -67,7 +67,7 @@ status = "todo"
 
 ["603.2e"]
 hash = "c6ceeb67fb37"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/card.rs::battlefield",
 ]
@@ -99,7 +99,7 @@ status = "todo"
 
 ["603.3"]
 hash = "9d020e82ffb4"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/announce.rs::propose_object",
   "crates/engine/src/event.rs",
@@ -116,7 +116,7 @@ tests = [
 
 ["603.3a"]
 hash = "bcf826d00547"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/trigger.rs::notice_triggers",
 ]
@@ -144,7 +144,7 @@ code = [
 
 ["603.3d"]
 hash = "c15931bc7138"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/announce.rs::fail",
   "crates/engine/src/announce.rs::step_announce",
@@ -155,7 +155,7 @@ tests = [
 
 ["603.4"]
 hash = "5efd9875d22b"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/card.rs::battlefield",
   "crates/engine/src/resolve.rs::begin_resolving",
@@ -173,7 +173,7 @@ examples = [
 
 ["603.5"]
 hash = "add6ba67a96c"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/card.rs::battlefield",
   "crates/engine/src/decision.rs",
@@ -238,7 +238,7 @@ tests = [
 
 ["603.7a"]
 hash = "ea3a79a579ba"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/resolve.rs::carry_out",
 ]
@@ -276,7 +276,7 @@ examples = [
 
 ["603.7d"]
 hash = "1b82ab59a096"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/resolve.rs::carry_out",
 ]
@@ -305,7 +305,7 @@ status = "todo"
 
 ["603.8"]
 hash = "af682182ae8f"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/card.rs::battlefield",
   "crates/engine/src/trigger.rs::notice_states",
@@ -374,7 +374,7 @@ examples = [
 
 ["603.12"]
 hash = "058d3963c2c0"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/card.rs::battlefield",
   "crates/engine/src/resolve.rs::carry_out",

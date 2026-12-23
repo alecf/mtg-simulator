@@ -2,7 +2,7 @@
 
 ["115.1"]
 hash = "724dc5e160d0"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/card.rs::one",
 ]
@@ -56,7 +56,7 @@ code = [
 
 ["115.4"]
 hash = "26d5d6757834"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/card.rs::holds",
   "crates/engine/src/eval.rs::quality",
@@ -67,7 +67,7 @@ tests = [
 
 ["115.5"]
 hash = "9adfe32da7d8"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/announce.rs::can_announce",
   "crates/engine/src/announce.rs::legal_targets",
@@ -79,7 +79,7 @@ tests = [
 
 ["115.6"]
 hash = "cc2eab05a271"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/card.rs::requires_target",
 ]
@@ -104,7 +104,7 @@ tests = [
 
 ["115.7a"]
 hash = "0b60d54f3173"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/card.rs::battlefield",
   "crates/engine/src/resolve.rs::choose_targets",
@@ -124,7 +124,7 @@ status = "todo"
 
 ["115.7d"]
 hash = "f07348a7a194"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/card.rs::battlefield",
   "crates/engine/src/resolve.rs::choose_targets",
@@ -136,7 +136,7 @@ tests = [
 
 ["115.7e"]
 hash = "cb02a5757627"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/resolve.rs::choose_targets",
 ]
@@ -149,7 +149,7 @@ examples = [
 
 ["115.7f"]
 hash = "a6b81f646b11"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/resolve.rs::choose_targets",
 ]
@@ -167,7 +167,7 @@ status = "todo"
 
 ["115.9a"]
 hash = "29b89b7d4174"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/card.rs::holds",
   "crates/engine/src/eval.rs::targets_of",
