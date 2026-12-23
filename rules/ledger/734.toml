@@ -3,6 +3,14 @@
 ["734.1"]
 hash = "53e473362fa2"
 status = "todo"
+code = [
+  "crates/engine/src/decision.rs",
+  "crates/engine/src/frame.rs",
+  "crates/engine/src/frame.rs::step_cast",
+]
+tests = [
+  "crates/cards/tests/rules/casting.rs::an_unpaid_spell_is_taken_back",
+]
 
 ["734.2"]
 hash = "2ebfd0bc78cb"

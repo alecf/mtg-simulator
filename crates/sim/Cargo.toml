@@ -6,9 +6,12 @@ publish.workspace = true
 
 [dependencies]
 mtg-engine.workspace = true
-mtg-cards.workspace = true
+rayon.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 
 [lints]
 workspace = true
+
+[dev-dependencies]
+mtg-cards.workspace = true

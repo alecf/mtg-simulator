@@ -1,0 +1,534 @@
+//! The game state. Read it freely; only `event::commit` changes it.
+
+use crate::{
+    card::CardDef,
+    decision::{Answer, Decision, Reason},
+    event::Event,
+    frame::Frame,
+    rng::Rng,
+    types::{CardId, ManaType, ObjId, PlayerId},
+    view::Chars,
+};
+use serde::{Deserialize, Serialize};
+use std::{
+    collections::VecDeque,
+    hash::{Hash, Hasher},
+    sync::Arc,
+};
+
+/// [CR 400.1]
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Debug, Serialize, Deserialize)]
+pub enum Zone {
+    Library,
+    Hand,
+    Battlefield,
+    Graveyard,
+    Stack,
+    Exile,
+    Command,
+}
+
+impl Zone {
+    /// [CR 400.2]
+    pub fn is_hidden(self) -> bool {
+        matches!(self, Zone::Library | Zone::Hand)
+    }
+}
+
+/// A set of players.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Default, Serialize, Deserialize)]
+pub struct PlayerSet(pub u16);
+
+impl PlayerSet {
+    pub const NONE: Self = PlayerSet(0);
+    pub const ALL: Self = PlayerSet(u16::MAX);
+    pub fn one(p: PlayerId) -> Self {
+        PlayerSet(1 << p.0)
+    }
+    pub fn contains(self, p: PlayerId) -> bool {
+        self.0 & (1 << p.0) != 0
+    }
+}
+
+/// A physical card taking part in the game.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Card {
+    pub def: Arc<CardDef>,
+    /// [CR 108.3]
+    pub owner: PlayerId,
+    pub(crate) printed: Arc<Chars>,
+    /// Stands for `def` in state hashes.
+    pub(crate) digest: u64,
+}
+
+impl Card {
+    pub(crate) fn new(def: Arc<CardDef>, owner: PlayerId) -> Self {
+        let mut h = StableHasher(FNV_BASIS);
+        def.hash(&mut h);
+        Card { printed: Arc::new(Chars::printed(&def)), digest: h.finish(), def, owner }
+    }
+}
+
+/// [CR 109.1]
+#[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+pub struct Object {
+    pub id: ObjId,
+    pub card: CardId,
+    pub zone: Zone,
+    pub owner: PlayerId,
+    /// Only permanents and spells have one. [CR 109.4]
+    pub controller: Option<PlayerId>,
+    /// [CR 613.7d]
+    pub timestamp: u64,
+    /// When the current controller's unbroken control began. [CR 302.6]
+    pub controlled_since: u64,
+    pub tapped: bool,
+    /// [CR 120.6]
+    pub damage: u32,
+    /// Who knows which card this is, apart from what its zone reveals.
+    pub known_by: PlayerSet,
+    /// Set once it has left its zone; from then on this is last-known information.
+    pub departed: Option<Departed>,
+}
+
+#[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+pub struct Departed {
+    pub chars: Arc<Chars>,
+    /// The object it became. [CR 400.7]
+    pub became: ObjId,
+}
+
+/// Objects sorted by id. New ids are always the largest, so inserting is a push.
+#[derive(Clone, PartialEq, Eq, Hash, Debug, Default, Serialize, Deserialize)]
+pub(crate) struct Objects(Vec<Arc<Object>>);
+
+impl Objects {
+    fn position(&self, id: ObjId) -> Option<usize> {
+        self.0.binary_search_by_key(&id, |o| o.id).ok()
+    }
+    pub fn get(&self, id: ObjId) -> Option<&Object> {
+        self.position(id).map(|i| &*self.0[i])
+    }
+    pub fn get_mut(&mut self, id: ObjId) -> &mut Object {
+        let i = self.position(id).expect("no such object");
+        Arc::make_mut(&mut self.0[i])
+    }
+    pub fn insert(&mut self, o: Object) {
+        debug_assert!(self.0.last().is_none_or(|l| l.id < o.id));
+        self.0.push(Arc::new(o));
+    }
+    pub fn iter(&self) -> impl Iterator<Item = &Object> {
+        self.0.iter().map(|o| &**o)
+    }
+    pub fn retain(&mut self, mut f: impl FnMut(&Object) -> bool) {
+        self.0.retain(|o| f(o));
+    }
+}
+
+/// One mana in a pool. [CR 106.4]
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Debug, Serialize, Deserialize)]
+pub struct Mana {
+    pub kind: ManaType,
+    /// [CR 106.3]
+    pub source: ObjId,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+pub enum LossReason {
+    /// [CR 104.3b]
+    Life,
+    /// [CR 104.3c]
+    EmptyLibrary,
+    /// [CR 104.3a]
+    Conceded,
+}
+
+#[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+pub struct Player {
+    pub life: i32,
+    /// Bottom card first, top card last.
+    pub library: Vec<ObjId>,
+    pub hand: Vec<ObjId>,
+    /// Oldest first; the last is on top.
+    pub graveyard: Vec<ObjId>,
+    pub mana: Vec<Mana>,
+    pub lands_played: u32,
+    pub mulligans: u32,
+    /// When this player's most recent turn began; 0 before the first. [CR 302.6]
+    pub(crate) turn_began: u64,
+    /// Tried to draw from an empty library since the last SBA check. [CR 704.5b]
+    pub(crate) drew_from_empty: bool,
+    pub lost: Option<LossReason>,
+}
+
+/// Steps, with each main phase counted as one. [CR 500.1]
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Debug, Serialize, Deserialize)]
+pub enum Step {
+    Untap,
+    Upkeep,
+    Draw,
+    PrecombatMain,
+    BeginCombat,
+    DeclareAttackers,
+    DeclareBlockers,
+    CombatDamage,
+    EndCombat,
+    PostcombatMain,
+    End,
+    Cleanup,
+}
+
+impl Step {
+    pub const TURN: [Step; 12] = [
+        Step::Untap,
+        Step::Upkeep,
+        Step::Draw,
+        Step::PrecombatMain,
+        Step::BeginCombat,
+        Step::DeclareAttackers,
+        Step::DeclareBlockers,
+        Step::CombatDamage,
+        Step::EndCombat,
+        Step::PostcombatMain,
+        Step::End,
+        Step::Cleanup,
+    ];
+    pub fn is_main(self) -> bool {
+        matches!(self, Step::PrecombatMain | Step::PostcombatMain)
+    }
+}
+
+#[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+pub struct Turn {
+    /// 1 for the first turn of the game; 0 while the game is being set up.
+    pub number: u32,
+    pub active: PlayerId,
+    /// Who took the first turn of the game.
+    pub starting: PlayerId,
+    pub step: Step,
+    /// Steps still to come this turn. Effects that add or skip steps edit this.
+    pub(crate) queue: VecDeque<Step>,
+    pub attackers: Vec<Attacker>,
+}
+
+#[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+pub struct Attacker {
+    pub obj: ObjId,
+    pub defender: PlayerId,
+    /// `None` until blockers are declared. Stays true if the blockers leave. [CR 509.1h]
+    pub blocked: Option<bool>,
+    pub blockers: Vec<ObjId>,
+}
+
+#[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+pub enum GameResult {
+    Win(PlayerId),
+    /// All remaining players lost at once. [CR 104.4a]
+    Draw,
+    /// Not a game result under the rules: the simulation was cut short.
+    Aborted(AbortReason),
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+pub enum AbortReason {
+    DecisionLimit,
+}
+
+/// Who takes the first turn. [CR 103.1]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+pub enum First {
+    /// A random player gets to choose.
+    RandomChooser,
+    /// This player gets to choose, e.g. the loser of the previous game.
+    Chooser(PlayerId),
+    /// Already settled.
+    Player(PlayerId),
+}
+
+#[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Config {
+    pub seed: u64,
+    pub first: First,
+    pub starting_life: i32,
+    pub hand_size: u32,
+    /// Take choices with a single legal answer without asking. They are logged.
+    pub auto_forced: bool,
+    /// Ask owners to order cards put into a graveyard together [CR 404.3].
+    /// Off, they go in an arbitrary fixed order.
+    pub ask_graveyard_order: bool,
+    /// End the game as `Aborted` after this many decisions.
+    pub decision_limit: u64,
+    pub record_log: bool,
+    /// Check structural invariants after every event and panic if one fails.
+    pub check_invariants: bool,
+}
+
+impl Default for Config {
+    fn default() -> Self {
+        Config {
+            seed: 0,
+            first: First::RandomChooser,
+            starting_life: 20,
+            hand_size: 7,
+            auto_forced: true,
+            ask_graveyard_order: true,
+            decision_limit: 50_000,
+            record_log: false,
+            check_invariants: false,
+        }
+    }
+}
+
+#[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
+pub enum LogEntry {
+    Decision {
+        player: PlayerId,
+        decider: PlayerId,
+        reason: Reason,
+        answer: Answer,
+        auto: bool,
+    },
+    /// Simultaneous events.
+    Events(Vec<Event>),
+}
+
+/// A complete game, including any work in progress. Cloning gives an independent
+/// game that continues identically.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Game {
+    pub(crate) config: Arc<Config>,
+    pub(crate) cards: Arc<Vec<Card>>,
+    pub(crate) players: Vec<Player>,
+    pub(crate) objects: Objects,
+    pub(crate) battlefield: Vec<ObjId>,
+    /// Bottom first; the last resolves next.
+    pub(crate) stack: Vec<ObjId>,
+    pub(crate) exile: Vec<ObjId>,
+    pub(crate) turn: Turn,
+    pub(crate) next_obj: u32,
+    pub(crate) clock: u64,
+    pub(crate) rng: Rng,
+    /// One per player, for their library.
+    pub(crate) shufflers: Vec<Rng>,
+    pub(crate) frames: Vec<Frame>,
+    pub(crate) pending: Option<Decision>,
+    pub(crate) answer: Option<Answer>,
+    /// The batch most recently committed, for the frame that proposed it.
+    pub(crate) committed: Vec<Event>,
+    /// Whether the payment a frame just made on behalf of its parent succeeded.
+    pub(crate) paid: bool,
+    pub(crate) result: Option<GameResult>,
+    pub(crate) decisions: u64,
+    pub(crate) log: Vec<LogEntry>,
+}
+
+/// Everything that affects how the game continues; not the log or the config.
+impl Hash for Game {
+    fn hash<H: Hasher>(&self, h: &mut H) {
+        let Game {
+            config: _,
+            cards,
+            players,
+            objects,
+            battlefield,
+            stack,
+            exile,
+            turn,
+            next_obj,
+            clock,
+            rng,
+            shufflers,
+            frames,
+            pending,
+            answer,
+            committed,
+            paid,
+            result,
+            decisions: _,
+            log: _,
+        } = self;
+        cards.iter().for_each(|c| (c.digest, c.owner).hash(h));
+        (players, objects, battlefield, stack, exile, turn).hash(h);
+        (next_obj, clock, rng, shufflers, frames, pending, answer, committed, paid, result).hash(h);
+    }
+}
+
+/// FNV-1a. Unlike the standard hasher it is not randomly keyed.
+struct StableHasher(u64);
+
+const FNV_BASIS: u64 = 0xcbf2_9ce4_8422_2325;
+
+impl Hasher for StableHasher {
+    fn finish(&self) -> u64 {
+        self.0
+    }
+    fn write(&mut self, bytes: &[u8]) {
+        for b in bytes {
+            self.0 = (self.0 ^ u64::from(*b)).wrapping_mul(0x0000_0100_0000_01b3);
+        }
+    }
+}
+
+impl Game {
+    pub fn config(&self) -> &Config {
+        &self.config
+    }
+    pub fn players(&self) -> &[Player] {
+        &self.players
+    }
+    pub fn player(&self, p: PlayerId) -> &Player {
+        &self.players[p.index()]
+    }
+    pub fn turn(&self) -> &Turn {
+        &self.turn
+    }
+    /// Who took the first turn. Settled once the opening hands are drawn.
+    pub fn first_player(&self) -> PlayerId {
+        self.turn.starting
+    }
+    pub fn battlefield(&self) -> &[ObjId] {
+        &self.battlefield
+    }
+    pub fn stack(&self) -> &[ObjId] {
+        &self.stack
+    }
+    pub fn exile(&self) -> &[ObjId] {
+        &self.exile
+    }
+    pub fn result(&self) -> Option<&GameResult> {
+        self.result.as_ref()
+    }
+    pub fn log(&self) -> &[LogEntry] {
+        &self.log
+    }
+    /// Decisions made so far, automatic ones included.
+    pub fn decisions(&self) -> u64 {
+        self.decisions
+    }
+
+    /// The object, or its last-known information if it has left its zone.
+    pub fn object(&self, id: ObjId) -> Option<&Object> {
+        self.objects.get(id)
+    }
+    pub(crate) fn obj(&self, id: ObjId) -> &Object {
+        self.objects.get(id).expect("no such object")
+    }
+
+    /// Current characteristics, or last-known ones if it has left.
+    pub fn chars(&self, id: ObjId) -> &Chars {
+        let o = self.obj(id);
+        match &o.departed {
+            Some(d) => &d.chars,
+            None => &self.cards[o.card.index()].printed,
+        }
+    }
+    pub(crate) fn chars_arc(&self, id: ObjId) -> Arc<Chars> {
+        self.cards[self.obj(id).card.index()].printed.clone()
+    }
+
+    pub fn card(&self, id: CardId) -> &Card {
+        &self.cards[id.index()]
+    }
+
+    /// Players still in the game, in turn order starting with `from`.
+    pub fn players_from(&self, from: PlayerId) -> impl Iterator<Item = PlayerId> + use<'_> {
+        let n = self.players.len();
+        (0..n)
+            .map(move |i| PlayerId(((from.index() + i) % n) as u8))
+            .filter(|p| self.player(*p).lost.is_none())
+    }
+    /// Active player, then the others in turn order. [CR 101.4]
+    pub fn apnap(&self) -> impl Iterator<Item = PlayerId> + use<'_> {
+        self.players_from(self.turn.active)
+    }
+    pub fn next_player(&self, after: PlayerId) -> PlayerId {
+        self.players_from(after).find(|p| *p != after).unwrap_or(after)
+    }
+    pub fn controlled_by(&self, p: PlayerId) -> impl Iterator<Item = ObjId> + use<'_> {
+        self.battlefield.iter().copied().filter(move |o| self.obj(*o).controller == Some(p))
+    }
+
+    /// Whether the "summoning sickness" rule stops it attacking or using {T}. [CR 302.6]
+    pub fn is_summoning_sick(&self, id: ObjId) -> bool {
+        let o = self.obj(id);
+        o.controller.is_none_or(|p| {
+            let began = self.player(p).turn_began;
+            began == 0 || o.controlled_since > began
+        })
+    }
+
+    /// The same for two games exactly when they will continue identically.
+    pub fn state_hash(&self) -> u64 {
+        let mut h = StableHasher(FNV_BASIS);
+        self.hash(&mut h);
+        h.finish()
+    }
+
+    /// The zone's list of object ids. Per-player zones belong to `owner`.
+    pub fn zone(&self, zone: Zone, owner: PlayerId) -> &[ObjId] {
+        let p = &self.players[owner.index()];
+        match zone {
+            Zone::Library => &p.library,
+            Zone::Hand => &p.hand,
+            Zone::Graveyard => &p.graveyard,
+            Zone::Battlefield => &self.battlefield,
+            Zone::Stack => &self.stack,
+            Zone::Exile => &self.exile,
+            Zone::Command => &[],
+        }
+    }
+    pub(crate) fn zone_mut(&mut self, zone: Zone, owner: PlayerId) -> &mut Vec<ObjId> {
+        let p = &mut self.players[owner.index()];
+        match zone {
+            Zone::Library => &mut p.library,
+            Zone::Hand => &mut p.hand,
+            Zone::Graveyard => &mut p.graveyard,
+            Zone::Battlefield => &mut self.battlefield,
+            Zone::Stack => &mut self.stack,
+            Zone::Exile => &mut self.exile,
+            Zone::Command => unreachable!("nothing uses the command zone yet"),
+        }
+    }
+
+    /// Structural invariants, for tests. Describes the first violation found.
+    pub fn check_invariants(&self) -> Result<(), String> {
+        let mut seen = vec![false; self.cards.len()];
+        for o in self.objects.iter().filter(|o| o.departed.is_none()) {
+            if std::mem::replace(&mut seen[o.card.index()], true) {
+                return Err(format!("card {:?} is in two places", o.card));
+            }
+            let n = self.zone(o.zone, o.owner).iter().filter(|x| **x == o.id).count();
+            if n != 1 {
+                return Err(format!("{:?} appears {n} times in its zone {:?}", o.id, o.zone));
+            }
+            let controlled = matches!(o.zone, Zone::Battlefield | Zone::Stack);
+            if controlled != o.controller.is_some() {
+                return Err(format!(
+                    "{:?} in {:?} has controller {:?}",
+                    o.id, o.zone, o.controller
+                ));
+            }
+            if o.zone != Zone::Battlefield && (o.tapped || o.damage > 0) {
+                return Err(format!("{:?} has status outside the battlefield", o.id));
+            }
+        }
+        if let Some(i) = seen.iter().position(|s| !s) {
+            return Err(format!("card {i} is lost"));
+        }
+        let shared = [&self.battlefield, &self.stack, &self.exile];
+        let own = self.players.iter().flat_map(|p| [&p.library, &p.hand, &p.graveyard]);
+        let listed: usize = shared.into_iter().chain(own).map(Vec::len).sum();
+        if listed != self.cards.len() {
+            return Err(format!("{listed} objects in zones for {} cards", self.cards.len()));
+        }
+        for a in &self.turn.attackers {
+            for id in std::iter::once(&a.obj).chain(&a.blockers) {
+                if self.object(*id).is_none_or(|o| o.departed.is_some()) {
+                    return Err(format!("{id:?} is in combat but not on the battlefield"));
+                }
+            }
+        }
+        Ok(())
+    }
+}

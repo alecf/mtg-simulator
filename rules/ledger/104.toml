@@ -3,6 +3,10 @@
 ["104.1"]
 hash = "05e06e43bc4a"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/ending.rs::losing_together_is_a_draw",
+  "crates/cards/tests/rules/ending.rs::zero_life_loses",
+]
 
 ["104.2"]
 hash = "6f85669474df"
@@ -11,6 +15,13 @@ status = "todo"
 ["104.2a"]
 hash = "22309ff7e5b8"
 status = "todo"
+code = [
+  "crates/engine/src/event.rs::check_game_over",
+]
+tests = [
+  "crates/cards/tests/rules/ending.rs::conceding",
+  "crates/cards/tests/rules/ending.rs::zero_life_loses",
+]
 
 ["104.2b"]
 hash = "a565eb24cdc4"
@@ -31,14 +42,35 @@ status = "todo"
 ["104.3a"]
 hash = "0288b7513abc"
 status = "todo"
+code = [
+  "crates/engine/src/game.rs::concede",
+  "crates/engine/src/state.rs::retain",
+]
+tests = [
+  "crates/cards/tests/rules/ending.rs::conceding",
+]
 
 ["104.3b"]
 hash = "086d10120163"
 status = "todo"
+code = [
+  "crates/engine/src/state.rs::retain",
+]
+tests = [
+  "crates/cards/tests/rules/ending.rs::one_life_does_not_lose",
+  "crates/cards/tests/rules/ending.rs::zero_life_loses",
+]
 
 ["104.3c"]
 hash = "e0c8a97e459f"
 status = "todo"
+code = [
+  "crates/engine/src/state.rs::retain",
+]
+tests = [
+  "crates/cards/tests/rules/ending.rs::drawing_from_an_empty_library_loses",
+  "crates/cards/tests/rules/ending.rs::losing_together_is_a_draw",
+]
 
 ["104.3d"]
 hash = "fc72267a8324"
@@ -79,6 +111,13 @@ status = "todo"
 ["104.4a"]
 hash = "1d3766ff3fda"
 status = "todo"
+code = [
+  "crates/engine/src/event.rs::check_game_over",
+  "crates/engine/src/state.rs::is_main",
+]
+tests = [
+  "crates/cards/tests/rules/ending.rs::losing_together_is_a_draw",
+]
 
 ["104.4b"]
 hash = "d347802e9752"

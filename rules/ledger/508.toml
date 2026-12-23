@@ -3,14 +3,28 @@
 ["508.1"]
 hash = "b80f6b4ac614"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/combat.rs::illegal_declarations_are_refused",
+]
 
 ["508.1a"]
 hash = "885c31372e94"
 status = "todo"
+code = [
+  "crates/engine/src/frame.rs::step_attack",
+]
+tests = [
+  "crates/cards/tests/rules/combat.rs::summoning_sickness_ends_on_your_next_turn",
+  "crates/cards/tests/rules/combat.rs::unblocked_attackers_damage_the_player",
+  "crates/cards/tests/rules/combat.rs::who_can_attack",
+]
 
 ["508.1b"]
 hash = "2c1d8209e25a"
 status = "todo"
+code = [
+  "crates/engine/src/frame.rs::step_attack",
+]
 
 ["508.1c"]
 hash = "41acf1b96763"
@@ -33,6 +47,12 @@ status = "todo"
 ["508.1f"]
 hash = "d5f15c701137"
 status = "todo"
+code = [
+  "crates/engine/src/frame.rs::step_attack",
+]
+tests = [
+  "crates/cards/tests/rules/combat.rs::unblocked_attackers_damage_the_player",
+]
 
 ["508.1g"]
 hash = "bc0a91b4f022"
@@ -53,6 +73,13 @@ status = "todo"
 ["508.1k"]
 hash = "843002c80670"
 status = "todo"
+code = [
+  "crates/engine/src/frame.rs::step_attack",
+]
+tests = [
+  "crates/cards/tests/rules/combat.rs::combat_ends",
+  "crates/cards/tests/rules/combat.rs::unblocked_attackers_damage_the_player",
+]
 
 ["508.1m"]
 hash = "866df58da432"
@@ -164,3 +191,9 @@ status = "todo"
 ["508.8"]
 hash = "d1874fb42eca"
 status = "todo"
+code = [
+  "crates/engine/src/frame.rs::step_step",
+]
+tests = [
+  "crates/cards/tests/rules/turns.rs::no_attack_no_blocks_or_damage",
+]

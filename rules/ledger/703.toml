@@ -15,6 +15,9 @@ status = "todo"
 ["703.3"]
 hash = "ba65354fee75"
 status = "todo"
+code = [
+  "crates/engine/src/frame.rs",
+]
 
 ["703.4"]
 hash = "db399f9b76c4"
@@ -31,6 +34,9 @@ status = "todo"
 ["703.4c"]
 hash = "63af9b6e6314"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/turns.rs::untap_step_untaps_only_the_active_players_permanents",
+]
 
 ["703.4d"]
 hash = "ab0550b5d044"
@@ -75,7 +81,14 @@ status = "todo"
 ["703.4p"]
 hash = "c919a5c2dbfa"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/turns.rs::damage_wears_off_in_cleanup",
+  "crates/cards/tests/rules/turns.rs::discard_down_to_seven",
+]
 
 ["703.4q"]
 hash = "2e479013699a"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/turns.rs::unspent_mana_empties_between_steps",
+]

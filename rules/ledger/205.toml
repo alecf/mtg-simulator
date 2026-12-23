@@ -23,6 +23,9 @@ status = "todo"
 ["205.2a"]
 hash = "7a02274e68d6"
 status = "todo"
+code = [
+  "crates/engine/src/types.rs::bit",
+]
 
 ["205.2b"]
 hash = "43e90e871f86"
@@ -116,6 +119,9 @@ status = "todo"
 ["205.4a"]
 hash = "c810b7af95b6"
 status = "todo"
+code = [
+  "crates/engine/src/types.rs::bit",
+]
 
 ["205.4b"]
 hash = "b319e8f55216"

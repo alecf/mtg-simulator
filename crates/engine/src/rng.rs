@@ -86,10 +86,8 @@ mod tests {
         }
         assert_eq!(counts.len(), 24);
         let expected = f64::from(n) / 24.0;
-        let chi2: f64 = counts
-            .values()
-            .map(|&c| (f64::from(c) - expected).powi(2) / expected)
-            .sum();
+        let chi2: f64 =
+            counts.values().map(|&c| (f64::from(c) - expected).powi(2) / expected).sum();
         // 23 degrees of freedom: the 99.9th percentile is 49.7.
         assert!(chi2 < 49.7, "chi2 = {chi2}");
     }

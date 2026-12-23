@@ -1,0 +1,107 @@
+//! What one player can see. Agents get this, never the `Game`.
+
+use crate::{
+    decision::Decision,
+    state::*,
+    types::{CardType, ManaType, ObjId, PlayerId},
+    view::Chars,
+};
+use serde::{Deserialize, Serialize};
+use std::sync::Arc;
+
+#[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
+pub struct Observation {
+    pub viewer: PlayerId,
+    pub turn: u32,
+    pub active: PlayerId,
+    pub step: Step,
+    pub players: Vec<PlayerView>,
+    pub battlefield: Vec<ObjectView>,
+    /// Bottom first; the last resolves next.
+    pub stack: Vec<ObjectView>,
+    pub exile: Vec<ObjectView>,
+    pub combat: Vec<Attacker>,
+    /// The pending decision, if it is this player's to make.
+    pub decision: Option<Decision>,
+}
+
+#[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
+pub struct PlayerView {
+    pub life: i32,
+    pub hand_size: usize,
+    pub library_size: usize,
+    /// The cards in hand the viewer knows; all of them, for their own hand.
+    /// Unknown cards are only counted, because their ids would show how long
+    /// each has been there.
+    pub hand: Vec<ObjectView>,
+    /// Known cards in the library, with their distance from the top (0 is the top).
+    pub library: Vec<(usize, ObjectView)>,
+    pub graveyard: Vec<ObjectView>,
+    pub mana: Vec<ManaType>,
+    pub lands_played: u32,
+    pub mulligans: u32,
+    pub lost: Option<LossReason>,
+}
+
+#[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
+pub struct ObjectView {
+    pub id: ObjId,
+    pub owner: PlayerId,
+    pub controller: Option<PlayerId>,
+    pub chars: Arc<Chars>,
+    pub tapped: bool,
+    pub damage: u32,
+    pub summoning_sick: bool,
+}
+
+impl Game {
+    /// Everything `viewer` is allowed to know. [CR 400.2, 401.2, 402.3]
+    pub fn observe(&self, viewer: PlayerId) -> Observation {
+        let view = |id: &ObjId| {
+            let o = self.obj(*id);
+            ObjectView {
+                id: *id,
+                owner: o.owner,
+                controller: o.controller,
+                chars: self.chars_arc(*id),
+                tapped: o.tapped,
+                damage: o.damage,
+                summoning_sick: o.zone == Zone::Battlefield
+                    && self.chars(*id).is(CardType::Creature)
+                    && self.is_summoning_sick(*id),
+            }
+        };
+        let known = |id: &ObjId| self.obj(*id).known_by.contains(viewer);
+        let all = |ids: &[ObjId]| ids.iter().map(view).collect::<Vec<_>>();
+        Observation {
+            viewer,
+            turn: self.turn.number,
+            active: self.turn.active,
+            step: self.turn.step,
+            players: self
+                .players
+                .iter()
+                .map(|p| PlayerView {
+                    life: p.life,
+                    hand_size: p.hand.len(),
+                    library_size: p.library.len(),
+                    hand: p.hand.iter().filter(|o| known(o)).map(view).collect(),
+                    library: (p.library.iter().rev().enumerate())
+                        .filter(|(_, o)| known(o))
+                        .map(|(i, o)| (i, view(o)))
+                        .collect(),
+                    graveyard: all(&p.graveyard),
+                    mana: p.mana.iter().map(|m| m.kind).collect(),
+                    lands_played: p.lands_played,
+                    mulligans: p.mulligans,
+                    lost: p.lost,
+                })
+                .collect(),
+            battlefield: all(&self.battlefield),
+            stack: all(&self.stack),
+            exile: all(&self.exile),
+            combat: self.turn.attackers.clone(),
+            decision: self.decision().filter(|d| d.decider == viewer).cloned(),
+        }
+    }
+}

@@ -1,0 +1,270 @@
+//! Creating games and driving them.
+
+use crate::{
+    card::CardDef,
+    decision::{Answer, Decision},
+    event::Event,
+    frame::{Frame, Setup},
+    rng::Rng,
+    state::*,
+    types::{CardId, ObjId, PlayerId},
+};
+use std::{collections::VecDeque, sync::Arc};
+
+/// Random streams. Each player's shuffles have their own, so changing one deck
+/// does not disturb anything else that is random.
+const STREAM_GAME: u64 = 0;
+const STREAM_SHUFFLE: u64 = 1;
+
+/// A card starting somewhere other than a shuffled library.
+#[derive(Clone, Debug)]
+pub struct Placement {
+    pub player: PlayerId,
+    pub zone: Zone,
+    pub card: Arc<CardDef>,
+    pub tapped: bool,
+    /// Came under its controller's control this turn. [CR 302.6]
+    pub sick: bool,
+    pub damage: u32,
+}
+
+impl Placement {
+    pub fn new(player: PlayerId, zone: Zone, card: Arc<CardDef>) -> Self {
+        Placement { player, zone, card, tapped: false, sick: false, damage: 0 }
+    }
+}
+
+/// Describes how a game starts: from decks, or from an arbitrary position.
+#[derive(Clone, Debug)]
+pub struct GameBuilder {
+    config: Config,
+    decks: Vec<Vec<Arc<CardDef>>>,
+    placed: Vec<Placement>,
+    life: Vec<Option<i32>>,
+    position: Option<(PlayerId, Step, u32)>,
+    keep_library_order: bool,
+}
+
+impl GameBuilder {
+    pub fn new(config: Config, players: usize) -> Self {
+        GameBuilder {
+            config,
+            decks: vec![vec![]; players],
+            placed: vec![],
+            life: vec![None; players],
+            position: None,
+            keep_library_order: false,
+        }
+    }
+    /// Cards that start in a player's library.
+    pub fn deck(mut self, p: PlayerId, cards: impl IntoIterator<Item = Arc<CardDef>>) -> Self {
+        self.decks[p.index()].extend(cards);
+        self
+    }
+    pub fn place(mut self, placement: Placement) -> Self {
+        self.placed.push(placement);
+        self
+    }
+    pub fn life(mut self, p: PlayerId, life: i32) -> Self {
+        self.life[p.index()] = Some(life);
+        self
+    }
+    /// Start in the middle of a game, at the beginning of a step, instead of with
+    /// shuffling and opening hands. `turn` is the turn number (at least 1).
+    pub fn start_at(mut self, active: PlayerId, step: Step, turn: u32) -> Self {
+        self.position = Some((active, step, turn.max(1)));
+        self
+    }
+    /// For positions: decks are given top card first and are not shuffled.
+    pub fn keep_library_order(mut self) -> Self {
+        self.keep_library_order = true;
+        self
+    }
+
+    pub fn build(self) -> Result<Game, String> {
+        let n = self.decks.len();
+        if n != 2 {
+            return Err(format!("only two-player games are supported so far, not {n}"));
+        }
+        if self.position.is_none() && !self.placed.is_empty() {
+            return Err("cards can only be placed when starting from a position".into());
+        }
+        let seed = self.config.seed;
+        // Controlled since 1 < turn began 2 < came in this turn 3.
+        let (settled, began, recent) = (1, 2, 3);
+        let mut g = Game {
+            players: (0..n)
+                .map(|i| Player {
+                    life: self.life[i].unwrap_or(self.config.starting_life),
+                    library: vec![],
+                    hand: vec![],
+                    graveyard: vec![],
+                    mana: vec![],
+                    lands_played: 0,
+                    mulligans: 0,
+                    turn_began: if self.position.is_some() { began } else { 0 },
+                    drew_from_empty: false,
+                    lost: None,
+                })
+                .collect(),
+            rng: Rng::new(seed, STREAM_GAME),
+            shufflers: (0..n).map(|i| Rng::new(seed, STREAM_SHUFFLE + i as u64)).collect(),
+            config: Arc::new(self.config),
+            cards: Arc::default(),
+            objects: Objects::default(),
+            battlefield: vec![],
+            stack: vec![],
+            exile: vec![],
+            turn: Turn {
+                number: 0,
+                active: PlayerId(0),
+                starting: PlayerId(0),
+                step: Step::Untap,
+                queue: VecDeque::new(),
+                attackers: vec![],
+            },
+            next_obj: 0,
+            clock: recent,
+            frames: vec![Frame::Setup(Setup::Start)],
+            pending: None,
+            answer: None,
+            committed: vec![],
+            paid: false,
+            result: None,
+            decisions: 0,
+            log: vec![],
+        };
+        let mut cards = vec![];
+        let mut add = |g: &mut Game, p: Placement| {
+            let types = p.card.types;
+            if p.zone == Zone::Battlefield && !types.is_permanent() {
+                return Err(format!("{} can't be on the battlefield", p.card.name));
+            }
+            if matches!(p.zone, Zone::Stack | Zone::Command) {
+                return Err(format!("can't start a card in {:?}", p.zone));
+            }
+            let card = CardId(cards.len() as u32);
+            cards.push(Card::new(p.card, p.player));
+            g.next_obj += 1;
+            let id = ObjId(g.next_obj);
+            let since = if p.sick { recent } else { settled };
+            let on_battlefield = p.zone == Zone::Battlefield;
+            g.objects.insert(Object {
+                id,
+                card,
+                zone: p.zone,
+                owner: p.player,
+                controller: on_battlefield.then_some(p.player),
+                timestamp: since,
+                controlled_since: since,
+                tapped: on_battlefield && p.tapped,
+                damage: if on_battlefield { p.damage } else { 0 },
+                known_by: match p.zone {
+                    Zone::Library => PlayerSet::NONE,
+                    Zone::Hand => PlayerSet::one(p.player),
+                    _ => PlayerSet::ALL,
+                },
+                departed: None,
+            });
+            g.zone_mut(p.zone, p.player).push(id);
+            Ok(())
+        };
+        for (i, deck) in self.decks.into_iter().enumerate() {
+            for card in deck.into_iter().rev() {
+                add(&mut g, Placement::new(PlayerId(i as u8), Zone::Library, card))?;
+            }
+        }
+        for p in self.placed {
+            add(&mut g, p)?;
+        }
+        g.cards = Arc::new(cards);
+        if let Some((active, step, number)) = self.position {
+            g.turn.active = active;
+            g.turn.number = number;
+            g.turn.step = step;
+            g.turn.queue = Step::TURN.into_iter().filter(|s| *s >= step).collect();
+            g.frames = vec![Frame::Turn];
+            if !self.keep_library_order {
+                let all = (0..n).map(|i| Event::Shuffle { player: PlayerId(i as u8) }).collect();
+                g.propose(all);
+            }
+        }
+        Ok(g)
+    }
+}
+
+impl Game {
+    /// A game from decklists, starting with shuffling and opening hands.
+    pub fn new(config: Config, decks: Vec<Vec<Arc<CardDef>>>) -> Result<Game, String> {
+        let mut b = GameBuilder::new(config, decks.len());
+        for (i, d) in decks.into_iter().enumerate() {
+            b = b.deck(PlayerId(i as u8), d);
+        }
+        b.build()
+    }
+
+    /// Continue until someone has to choose or the game is over (`None`).
+    /// Calling it again without answering returns the same decision.
+    pub fn run(&mut self) -> Option<&Decision> {
+        while self.result.is_none() && self.pending.is_none() {
+            let committing = matches!(self.frames.last(), Some(Frame::Events(_)));
+            self.step();
+            if committing
+                && self.config.check_invariants
+                && let Err(e) = self.check_invariants()
+            {
+                panic!("invariant violated after {:?}: {e}", self.committed);
+            }
+        }
+        if self.result.is_some() { None } else { self.pending.as_ref() }
+    }
+
+    /// The decision the game is waiting on, if any.
+    pub fn decision(&self) -> Option<&Decision> {
+        self.pending.as_ref().filter(|_| self.result.is_none())
+    }
+
+    /// Answer the pending decision. If the answer is illegal, nothing changes.
+    pub fn submit(&mut self, answer: Answer) -> Result<(), String> {
+        let d = self.decision().ok_or("the game is not waiting for a decision")?;
+        d.check(&answer)?;
+        let d = self.pending.take().unwrap();
+        self.accept(&d, answer, false);
+        Ok(())
+    }
+
+    /// A player may concede at any time, even when it isn't their decision.
+    // [CR 104.3a, 101.1]
+    pub fn concede(&mut self, player: PlayerId) {
+        if self.result.is_none() && self.player(player).lost.is_none() {
+            self.commit(vec![Event::LoseGame { player, reason: LossReason::Conceded }]);
+        }
+    }
+
+    /// A possible true state of the game, as far as `viewer` can tell: cards whose
+    /// identity they don't know are exchanged at random, separately for each
+    /// owner, and future randomness is reseeded. Work in progress stays, but a
+    /// question for someone else is withdrawn, since its options depend on what
+    /// they hold; `run` asks it afresh.
+    pub fn sample(&self, viewer: PlayerId, seed: u64) -> Game {
+        let mut g = self.clone();
+        // The cards are relabelled, not the objects, so everything that refers to
+        // one of them, such as the state a failed casting goes back to, agrees.
+        let table = Arc::make_mut(&mut g.cards);
+        let mut rng = Rng::new(seed, STREAM_GAME);
+        for (i, p) in self.players.iter().enumerate() {
+            let unknown = |id: &&ObjId| !self.obj(**id).known_by.contains(viewer);
+            let ids = p.library.iter().chain(&p.hand).filter(unknown);
+            let cards: Vec<CardId> = ids.map(|id| self.obj(*id).card).collect();
+            let mut shuffled = cards.clone();
+            rng.shuffle(&mut shuffled);
+            for (to, from) in cards.into_iter().zip(shuffled) {
+                table[to.index()] = self.card(from).clone();
+            }
+            g.shufflers[i] = Rng::new(rng.next_u64(), STREAM_SHUFFLE + i as u64);
+        }
+        g.rng = Rng::new(rng.next_u64(), STREAM_GAME);
+        g.pending.take_if(|d| d.decider != viewer);
+        g
+    }
+}

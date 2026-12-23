@@ -30,6 +30,9 @@ examples = [
 ["724.5"]
 hash = "7023e712d914"
 status = "todo"
+code = [
+  "crates/engine/src/decision.rs",
+]
 examples = [
   { hash = "41190f7a6b62", tests = [] },
   { hash = "34a0b44d52d8", tests = [] },

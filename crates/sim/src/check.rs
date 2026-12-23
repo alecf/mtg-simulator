@@ -1,0 +1,170 @@
+//! Plays random games while checking that the engine keeps its promises.
+//!
+//! After every event the engine checks its own structure
+//! (`Config::check_invariants`). At decisions, this module also checks that:
+//!
+//! - every option offered is accepted, and answers that break the rules of the
+//!   decision are refused without changing anything;
+//! - an observation is the same for every state the player can't tell apart;
+//! - a clone, and a game saved and loaded, continue exactly like the original;
+//! - replaying the answers gives the same final state.
+
+use crate::{
+    agent::random_answer,
+    run::{Matchup, Outcome, game_seed, in_pool, outcome, replay},
+};
+use mtg_engine::{
+    Game,
+    decision::{Answer, Decision, Kind},
+    rng::Rng,
+    types::{ObjId, PlayerId},
+};
+use rayon::prelude::*;
+
+/// Answers that do not fit the decision.
+pub fn wrong_answers(d: &Decision) -> Vec<Answer> {
+    let nobody = ObjId(u32::MAX);
+    let kind = match &d.kind {
+        Kind::Choose { .. } => Answer::YesNo(true),
+        _ => Answer::Choose(0),
+    };
+    let mut v = vec![kind];
+    match &d.kind {
+        Kind::Choose { options, .. } => v.push(Answer::Choose(options.len())),
+        Kind::YesNo => {}
+        Kind::Select { from, min, max, .. } => {
+            if *min > 0 {
+                v.push(Answer::Select(from[..min - 1].to_vec()));
+                v.push(Answer::Select(vec![nobody; *min]));
+            }
+            if *min > 1 {
+                v.push(Answer::Select(vec![from[0]; *min]));
+            }
+            if *max < from.len() {
+                v.push(Answer::Select(from[..=*max].to_vec()));
+            }
+        }
+        Kind::Attack { attackers, defenders } => {
+            v.push(Answer::Attack(vec![(nobody, defenders[0])]));
+            if let Some(a) = attackers.first() {
+                v.push(Answer::Attack(vec![(*a, d.player)]));
+                v.push(Answer::Attack(vec![(*a, defenders[0]); 2]));
+            }
+        }
+        Kind::Block { blockers } => {
+            if let Some((b, _)) = blockers.first() {
+                v.push(Answer::Block(vec![(*b, nobody)]));
+                v.push(Answer::Block(vec![(*b, *b)]));
+            }
+            if let Some((b, can)) = blockers.iter().find(|(_, can)| !can.is_empty()) {
+                v.push(Answer::Block(vec![(*b, can[0]); 2]));
+            }
+        }
+        Kind::Divide { total, among } => {
+            let mut some = vec![0; among.len()];
+            some[0] = total + 1;
+            v.push(Answer::Divide(some.clone()));
+            some[0] = total - 1;
+            v.push(Answer::Divide(some));
+            v.push(Answer::Divide(vec![*total]));
+        }
+    }
+    v
+}
+
+fn ensure(ok: bool, what: impl FnOnce() -> String) -> Result<(), String> {
+    if ok { Ok(()) } else { Err(what()) }
+}
+
+/// The checks at one decision.
+fn check_decision(game: &mut Game, rng: &mut Rng) -> Result<(), String> {
+    let d = game.decision().expect("a decision is pending").clone();
+    let hash = game.state_hash();
+
+    for a in wrong_answers(&d) {
+        ensure(game.submit(a.clone()).is_err(), || format!("{a:?} was accepted for {d:?}"))?;
+        ensure(game.state_hash() == hash, || format!("refusing {a:?} changed the state"))?;
+    }
+    let candidates: Vec<Answer> = match &d.kind {
+        Kind::Choose { options, .. } => (0..options.len()).map(Answer::Choose).collect(),
+        Kind::YesNo => vec![Answer::YesNo(true), Answer::YesNo(false)],
+        _ => (0..3).map(|_| random_answer(&d, rng)).collect(),
+    };
+    for a in candidates {
+        let mut g = game.clone();
+        g.submit(a.clone()).map_err(|e| format!("{a:?} was refused for {d:?}: {e}"))?;
+        g.run();
+    }
+    ensure(game.state_hash() == hash, || "playing on a clone changed the original".into())?;
+
+    for i in 0..game.players().len() {
+        let viewer = PlayerId(i as u8);
+        let seen = game.observe(viewer);
+        let mut other = game.sample(viewer, rng.next_u64());
+        other.check_invariants().map_err(|e| format!("in a sampled game: {e}"))?;
+        ensure(other.observe(viewer) == seen, || {
+            format!("{viewer:?} can tell a sampled game from the real one")
+        })?;
+        // It must also be playable.
+        for _ in 0..5 {
+            let Some(d) = other.run() else { break };
+            let a = random_answer(d, rng);
+            other.submit(a.clone()).map_err(|e| format!("{a:?} in a sampled game: {e}"))?;
+        }
+    }
+
+    let saved = serde_json::to_string(game).map_err(|e| e.to_string())?;
+    let mut loaded: Game = serde_json::from_str(&saved).map_err(|e| e.to_string())?;
+    ensure(loaded.state_hash() == hash, || "loading a saved game changed it".into())?;
+    let mut copy = game.clone();
+    for _ in 0..20 {
+        let Some(d) = copy.run().cloned() else { break };
+        ensure(loaded.run() == Some(&d), || "a loaded game asks something else".into())?;
+        let a = random_answer(&d, rng);
+        copy.submit(a.clone())?;
+        loaded.submit(a)?;
+    }
+    copy.run();
+    loaded.run();
+    ensure(copy.state_hash() == loaded.state_hash(), || "a loaded game went its own way".into())
+}
+
+/// Play one random game. Structure is checked after every event and replay at
+/// the end; the costlier checks are made at about one decision in `every`.
+pub fn check_game(m: &Matchup, series: u64, index: u64, every: usize) -> Result<Outcome, String> {
+    let mut m = m.clone();
+    m.config.check_invariants = true;
+    let fail = |e: String| format!("game {index} (seed {}): {e}", game_seed(series, index));
+    let (mut game, mut agents) = m.game(series, index)?;
+    let mut start = game.clone();
+    let mut rng = Rng::new(game_seed(series, index), 2 << 32);
+    let mut answers = vec![];
+    while game.run().is_some() {
+        if rng.below(every) == 0 {
+            check_decision(&mut game, &mut rng).map_err(fail)?;
+        }
+        let seat = crate::Seat::deciding(&game).expect("a decision is pending");
+        let answer = agents[seat.player().index()].decide(&seat);
+        game.submit(answer.clone()).map_err(fail)?;
+        answers.push(answer);
+    }
+    game.check_invariants().map_err(fail)?;
+    replay(&mut start, &answers).map_err(fail)?;
+    ensure(start.state_hash() == game.state_hash(), || {
+        fail("the replay ended in a different state".into())
+    })?;
+    Ok(outcome(&game, index))
+}
+
+/// Check games `0..games` in parallel and report the first failure.
+pub fn check_many(
+    m: &Matchup,
+    series: u64,
+    games: u64,
+    every: usize,
+    threads: Option<usize>,
+) -> Result<Vec<Outcome>, String> {
+    in_pool(threads, || {
+        (0..games).into_par_iter().map(|i| check_game(m, series, i, every)).collect()
+    })
+}

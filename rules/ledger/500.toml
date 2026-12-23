@@ -3,10 +3,20 @@
 ["500.1"]
 hash = "6b18ae083a4b"
 status = "todo"
+code = [
+  "crates/engine/src/frame.rs::step_turn",
+  "crates/engine/src/state.rs::retain",
+]
+tests = [
+  "crates/cards/tests/rules/turns.rs::a_whole_turn",
+]
 
 ["500.2"]
 hash = "b8d33fb0b2f1"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/turns.rs::passes_must_be_in_succession",
+]
 
 ["500.3"]
 hash = "fadb8cea960a"
@@ -19,6 +29,13 @@ status = "todo"
 ["500.5"]
 hash = "e1388cba361b"
 status = "todo"
+code = [
+  "crates/engine/src/frame.rs::step_step",
+]
+tests = [
+  "crates/cards/tests/rules/turns.rs::both_mana_pools_empty",
+  "crates/cards/tests/rules/turns.rs::unspent_mana_empties_between_steps",
+]
 
 ["500.5a"]
 hash = "af26a391171c"
@@ -58,6 +75,9 @@ status = "todo"
 ["500.11"]
 hash = "d363cf8a625e"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/setup.rs::first_player_skips_their_first_draw_step",
+]
 
 ["500.12"]
 hash = "1ca763c388cf"

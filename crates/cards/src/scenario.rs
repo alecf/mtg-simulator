@@ -1,0 +1,497 @@
+//! A concise way to write rules questions as tests.
+//!
+//! ```
+//! use mtg_cards::scenario::*;
+//!
+//! // Alice attacks with Hill Giant; Bob blocks with two Runeclaw Bears.
+//! let mut s = Scenario::new()
+//!     .battlefield(A, "Hill Giant")
+//!     .battlefield(B, "2 Runeclaw Bear")
+//!     .start(A, Step::PrecombatMain);
+//! s.attack(&["Hill Giant"]);
+//! s.block(&[("Runeclaw Bear", "Hill Giant"), ("Runeclaw Bear#2", "Hill Giant")]);
+//! s.divide(&[("Runeclaw Bear", 2), ("Runeclaw Bear#2", 1)]);
+//! s.to(Step::EndCombat);
+//! assert_eq!(s.names(A, Zone::Graveyard), ["Hill Giant"]);
+//! assert_eq!(s.names(B, Zone::Graveyard), ["Runeclaw Bear"]);
+//! ```
+//!
+//! Cards are listed as `"2 Forest; Hill Giant (tapped, sick, damage 1)"`. An
+//! object is referred to by name; `#2` picks the second with that name, and
+//! `"B's Hill Giant"` the one belonging to B.
+//!
+//! While moving forward, players pass priority and decline to attack or block
+//! unless the test says otherwise. Any other choice that comes up unscripted is
+//! a test failure, so nothing is decided silently.
+
+pub use mtg_engine::{
+    Game, GameBuilder, Placement,
+    decision::{Answer, Choice, Decision, Kind, Next, Reason},
+    event::Event,
+    state::{Config, First, GameResult, LogEntry, LossReason, Step, Zone},
+    types::{ManaType, ObjId, PlayerId},
+};
+
+use crate::CardDb;
+
+pub const A: PlayerId = PlayerId(0);
+pub const B: PlayerId = PlayerId(1);
+
+/// The position a test starts from.
+#[derive(Clone, Debug)]
+pub struct Scenario {
+    builder: GameBuilder,
+}
+
+impl Default for Scenario {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+/// `"2 Forest; Hill Giant (tapped)"` as counts, names, and notes.
+fn parse_list(list: &str) -> Vec<(usize, &str, Vec<&str>)> {
+    let entries = list.split(';').map(str::trim).filter(|e| !e.is_empty());
+    let parse = |e| {
+        let (e, notes) = match str::strip_suffix(e, ')').and_then(|e| e.rsplit_once(" (")) {
+            Some((name, notes)) => (name, notes.split(',').map(str::trim).collect()),
+            None => (e, vec![]),
+        };
+        match e.split_once(' ').map(|(n, name)| (n.parse(), name)) {
+            Some((Ok(n), name)) if CardDb::fixtures().get(e).is_none() => (n, name, notes),
+            _ => (1, e, notes),
+        }
+    };
+    entries.map(parse).collect()
+}
+
+impl Scenario {
+    /// Two players at 20 life with empty zones. Nothing is automatic.
+    pub fn new() -> Self {
+        Self::with(|_| {})
+    }
+
+    pub fn with(change: impl FnOnce(&mut Config)) -> Self {
+        let mut config = Config {
+            first: First::Player(A),
+            auto_forced: false,
+            record_log: true,
+            check_invariants: true,
+            ..Config::default()
+        };
+        change(&mut config);
+        Scenario { builder: GameBuilder::new(config, 2) }
+    }
+
+    fn place(mut self, player: PlayerId, zone: Zone, list: &str) -> Self {
+        for (n, name, notes) in parse_list(list) {
+            let card = CardDb::fixtures().get(name).unwrap_or_else(|| panic!("no card {name:?}"));
+            let mut p = Placement::new(player, zone, card.clone());
+            for note in notes {
+                match note.split_once(' ') {
+                    None if note == "tapped" => p.tapped = true,
+                    None if note == "sick" => p.sick = true,
+                    Some(("damage", n)) => p.damage = n.parse().unwrap(),
+                    _ => panic!("unknown note {note:?}"),
+                }
+            }
+            for _ in 0..n {
+                self.builder = self.builder.place(p.clone());
+            }
+        }
+        self
+    }
+
+    /// Permanents, untapped and controlled since before this turn unless noted.
+    pub fn battlefield(self, p: PlayerId, list: &str) -> Self {
+        self.place(p, Zone::Battlefield, list)
+    }
+    pub fn hand(self, p: PlayerId, list: &str) -> Self {
+        self.place(p, Zone::Hand, list)
+    }
+    /// Oldest first, so the last card listed is on top.
+    pub fn graveyard(self, p: PlayerId, list: &str) -> Self {
+        self.place(p, Zone::Graveyard, list)
+    }
+    /// Top card first. Not shuffled when starting from a position.
+    pub fn library(mut self, p: PlayerId, list: &str) -> Self {
+        let cards = parse_list(list).into_iter().map(|(n, name, _)| (n, name)).collect::<Vec<_>>();
+        self.builder = self.builder.deck(p, CardDb::fixtures().deck(&cards).unwrap());
+        self
+    }
+    pub fn life(mut self, p: PlayerId, life: i32) -> Self {
+        self.builder = self.builder.life(p, life);
+        self
+    }
+
+    /// Begin at the start of `step` on `active`'s turn, some way into the game.
+    pub fn start(self, active: PlayerId, step: Step) -> Play {
+        Play::new(self.builder.start_at(active, step, 5).keep_library_order().build().unwrap())
+    }
+    /// Begin a new game, with shuffled libraries and opening hands.
+    pub fn new_game(self) -> Play {
+        Play::new(self.builder.build().unwrap())
+    }
+}
+
+/// A game being played by a test.
+#[derive(Clone, Debug)]
+pub struct Play {
+    pub game: Game,
+}
+
+impl Play {
+    pub fn new(mut game: Game) -> Self {
+        game.run();
+        Play { game }
+    }
+
+    // ---- Choosing ----
+
+    /// The pending decision.
+    #[track_caller]
+    pub fn decision(&self) -> &Decision {
+        match self.game.decision() {
+            Some(d) => d,
+            None => panic!("nobody has to choose; result: {:?}", self.game.result()),
+        }
+    }
+
+    /// Give an answer and continue to the next decision.
+    #[track_caller]
+    pub fn answer(&mut self, a: Answer) -> &mut Self {
+        if let Err(e) = self.game.submit(a.clone()) {
+            panic!("{a:?} was rejected: {e}\npending: {:?}", self.game.decision());
+        }
+        self.game.run();
+        self
+    }
+
+    /// The answer must be refused, leaving the game as it was.
+    #[track_caller]
+    pub fn refuses(&mut self, a: Answer) -> &mut Self {
+        let before = self.game.state_hash();
+        assert!(self.game.submit(a.clone()).is_err(), "{a:?} was accepted");
+        assert_eq!(self.game.state_hash(), before, "a refused answer changed the game");
+        self
+    }
+
+    /// The options of a pending choice from a list.
+    #[track_caller]
+    pub fn options(&self) -> Vec<Choice> {
+        match &self.decision().kind {
+            Kind::Choose { options, .. } => options.clone(),
+            k => panic!("not a choice from a list: {k:?}"),
+        }
+    }
+
+    #[track_caller]
+    pub fn choose(&mut self, c: Choice) -> &mut Self {
+        let options = self.options();
+        match options.iter().position(|o| *o == c) {
+            Some(i) => self.answer(Answer::Choose(i)),
+            None => panic!("{c:?} is not offered: {options:?}"),
+        }
+    }
+
+    /// Answer a yes/no question asked for this reason of this player.
+    #[track_caller]
+    pub fn yes_no(&mut self, p: PlayerId, reason: Reason, yes: bool) -> &mut Self {
+        self.expects(p, reason);
+        self.answer(Answer::YesNo(yes))
+    }
+
+    /// Check who has to choose and why.
+    #[track_caller]
+    pub fn expects(&mut self, p: PlayerId, reason: Reason) -> &mut Self {
+        let d = self.decision();
+        assert_eq!((d.player, d.reason), (p, reason), "unexpected decision: {d:?}");
+        self
+    }
+
+    // ---- Moving forward ----
+
+    #[track_caller]
+    fn default_answer(&self) -> Answer {
+        let d = self.decision();
+        match (&d.reason, &d.kind) {
+            (Reason::Priority, _) => Answer::Choose(0),
+            (Reason::Attackers, _) => Answer::Attack(vec![]),
+            (Reason::Blockers, _) => Answer::Block(vec![]),
+            (Reason::GraveyardOrder, Kind::Select { from, .. }) => Answer::Select(from.clone()),
+            _ => panic!("the test must make this choice: {d:?}"),
+        }
+    }
+
+    /// Pass and decline until `stop` holds at a decision, or the game ends. Never
+    /// stops at a graveyard ordering, which rarely matters.
+    #[track_caller]
+    fn advance(&mut self, stop: impl Fn(&Game) -> bool) -> &mut Self {
+        for _ in 0..10_000 {
+            let ordering = |d: &Decision| d.reason == Reason::GraveyardOrder;
+            if !self.game.decision().is_some_and(ordering)
+                && (self.game.result().is_some() || stop(&self.game))
+            {
+                return self;
+            }
+            let a = self.default_answer();
+            self.answer(a);
+        }
+        panic!("the point the test is waiting for never comes");
+    }
+
+    /// The player with priority passes.
+    #[track_caller]
+    pub fn pass(&mut self) -> &mut Self {
+        assert_eq!(self.decision().reason, Reason::Priority);
+        self.choose(Choice::Pass)
+    }
+
+    /// Pass, or decline to attack or block.
+    #[track_caller]
+    pub fn pass_or_decline(&mut self) -> &mut Self {
+        let a = self.default_answer();
+        self.answer(a)
+    }
+
+    /// Everyone passes until the top of the stack has resolved.
+    #[track_caller]
+    pub fn resolve(&mut self) -> &mut Self {
+        let top = *self.game.stack().last().expect("the stack is empty");
+        self.advance(|g| !g.stack().contains(&top))
+    }
+
+    /// Continue to the first decision in the next `step`, this turn or later.
+    #[track_caller]
+    pub fn to(&mut self, step: Step) -> &mut Self {
+        let turn = self.game.turn().number;
+        let now = (turn, self.game.turn().step);
+        self.advance(|g| g.turn().step == step && (g.turn().number, g.turn().step) != now);
+        assert!(self.game.result().is_none(), "the game ended: {:?}", self.game.result());
+        self
+    }
+
+    /// Continue to `step` of a turn of `p` after this one.
+    #[track_caller]
+    pub fn to_turn(&mut self, p: PlayerId, step: Step) -> &mut Self {
+        let turn = self.game.turn().number;
+        self.advance(|g| {
+            let t = g.turn();
+            t.number > turn && t.active == p && t.step == step
+        });
+        assert!(self.game.result().is_none(), "the game ended: {:?}", self.game.result());
+        self
+    }
+
+    /// Pass until `p` has priority.
+    #[track_caller]
+    pub fn priority(&mut self, p: PlayerId) -> &mut Self {
+        self.advance(|g| {
+            g.decision().is_some_and(|d| d.player == p && d.reason == Reason::Priority)
+        })
+    }
+
+    // ---- Actions ----
+
+    /// Cast a card from hand, paying with whatever works.
+    #[track_caller]
+    pub fn cast(&mut self, p: PlayerId, card: &str) -> &mut Self {
+        self.begin_cast(p, card);
+        let depth = self.game.stack().len();
+        fn pay(g: &mut Game, depth: usize) -> bool {
+            loop {
+                let Some(d) = g.decision() else { return true };
+                let (Kind::Choose { options, reverses }, false) =
+                    (&d.kind, d.reason == Reason::Priority)
+                else {
+                    return g.stack().len() == depth;
+                };
+                if d.reason == Reason::SpendMana || reverses.is_none() {
+                    let i = options.iter().position(|o| *o == Choice::Pay).unwrap_or(0);
+                    g.submit(Answer::Choose(i)).unwrap();
+                    g.run();
+                    continue;
+                }
+                for i in 0..options.len() - 1 {
+                    let mut trial = g.clone();
+                    trial.submit(Answer::Choose(i)).unwrap();
+                    trial.run();
+                    if pay(&mut trial, depth) {
+                        *g = trial;
+                        return true;
+                    }
+                }
+                return false;
+            }
+        }
+        assert!(pay(&mut self.game, depth), "no way to pay for {card}");
+        self
+    }
+
+    /// Announce a spell and stop where mana abilities may be activated.
+    #[track_caller]
+    pub fn begin_cast(&mut self, p: PlayerId, card: &str) -> &mut Self {
+        self.priority(p);
+        let o = self.find(Zone::Hand, p, card);
+        self.choose(Choice::Cast(o))
+    }
+
+    /// Cast a card from hand and let it resolve.
+    #[track_caller]
+    pub fn cast_and_resolve(&mut self, p: PlayerId, card: &str) -> &mut Self {
+        self.cast(p, card);
+        self.resolve()
+    }
+
+    #[track_caller]
+    pub fn play_land(&mut self, p: PlayerId, card: &str) -> &mut Self {
+        self.priority(p);
+        let o = self.find(Zone::Hand, p, card);
+        self.choose(Choice::PlayLand(o))
+    }
+
+    /// Activate a permanent's first (or only) ability.
+    #[track_caller]
+    pub fn activate(&mut self, permanent: &str) -> &mut Self {
+        let obj = self.permanent(permanent);
+        self.choose(Choice::Activate { obj, ability: 0 })
+    }
+
+    /// Whether the player with priority is offered this card to cast or play.
+    #[track_caller]
+    pub fn offers(&self, card: &str) -> bool {
+        self.options().iter().any(|c| match c {
+            Choice::Cast(o) | Choice::PlayLand(o) => &*self.game.chars(*o).name == card,
+            _ => false,
+        })
+    }
+
+    /// Go to the declaration of attackers and attack the other player.
+    #[track_caller]
+    pub fn attack(&mut self, attackers: &[&str]) -> &mut Self {
+        self.advance(|g| g.decision().is_some_and(|d| d.reason == Reason::Attackers));
+        let defender = self.game.next_player(self.decision().player);
+        let v = attackers.iter().map(|a| (self.permanent(a), defender)).collect();
+        self.answer(Answer::Attack(v))
+    }
+
+    /// Creatures that may be declared as attackers now or later this turn.
+    #[track_caller]
+    pub fn can_attack(&self) -> Vec<String> {
+        let mut s = self.clone();
+        s.advance(|g| g.decision().is_some_and(|d| d.reason == Reason::Attackers));
+        match &s.decision().kind {
+            Kind::Attack { attackers, .. } => attackers.iter().map(|o| s.name(*o)).collect(),
+            _ => unreachable!(),
+        }
+    }
+
+    /// Go to the declaration of blockers: pairs of blocker and attacker.
+    #[track_caller]
+    pub fn block(&mut self, blocks: &[(&str, &str)]) -> &mut Self {
+        self.advance(|g| g.decision().is_some_and(|d| d.reason == Reason::Blockers));
+        let v = blocks.iter().map(|(b, a)| (self.permanent(b), self.permanent(a))).collect();
+        self.answer(Answer::Block(v))
+    }
+
+    /// Divide combat damage; creatures not mentioned get none.
+    #[track_caller]
+    pub fn divide(&mut self, amounts: &[(&str, u32)]) -> &mut Self {
+        self.advance(|g| g.decision().is_some_and(|d| d.reason == Reason::CombatDamage));
+        let Kind::Divide { among, .. } = &self.decision().kind else { unreachable!() };
+        let mut v = vec![0; among.len()];
+        for (name, n) in amounts {
+            let o = self.permanent(name);
+            v[among.iter().position(|x| *x == o).expect("a possible recipient")] = *n;
+        }
+        self.answer(Answer::Divide(v));
+        self.advance(|_| true)
+    }
+
+    // ---- Looking ----
+
+    fn find_opt(&self, zone: Zone, owner: Option<PlayerId>, name: &str) -> Option<ObjId> {
+        let (who, name) = match name.split_once("'s ") {
+            Some(("A", rest)) => (Some(A), rest),
+            Some(("B", rest)) => (Some(B), rest),
+            _ => (owner, name),
+        };
+        let (name, nth) = match name.split_once('#') {
+            Some((name, n)) => (name, n.parse::<usize>().unwrap()),
+            None => (name, 1),
+        };
+        let players: Vec<_> = match (zone, who) {
+            (Zone::Library | Zone::Hand | Zone::Graveyard, None) => vec![A, B],
+            (_, w) => vec![w.unwrap_or(A)],
+        };
+        let mut ids: Vec<ObjId> =
+            players.iter().flat_map(|p| self.game.zone(zone, *p)).copied().collect();
+        ids.sort();
+        ids.retain(|o| {
+            let x = self.game.object(*o).unwrap();
+            &*self.game.chars(*o).name == name
+                && who.is_none_or(|w| x.controller.unwrap_or(x.owner) == w)
+        });
+        ids.get(nth.checked_sub(1).unwrap()).copied()
+    }
+
+    #[track_caller]
+    pub fn find(&self, zone: Zone, owner: PlayerId, name: &str) -> ObjId {
+        self.find_opt(zone, Some(owner), name)
+            .unwrap_or_else(|| panic!("no {name} of {owner:?} in {zone:?}"))
+    }
+
+    /// A permanent, by name.
+    #[track_caller]
+    pub fn permanent(&self, name: &str) -> ObjId {
+        self.find_opt(Zone::Battlefield, None, name)
+            .unwrap_or_else(|| panic!("no {name} on the battlefield"))
+    }
+
+    pub fn name(&self, id: ObjId) -> String {
+        self.game.chars(id).name.to_string()
+    }
+
+    /// Names in a zone in order. For shared zones, those `p` controls (or owns).
+    pub fn names(&self, p: PlayerId, zone: Zone) -> Vec<String> {
+        let ids = self.game.zone(zone, p).iter();
+        ids.filter(|o| {
+            let o = self.game.object(**o).unwrap();
+            o.controller.unwrap_or(o.owner) == p
+        })
+        .map(|o| self.name(*o))
+        .collect()
+    }
+
+    pub fn life(&self, p: PlayerId) -> i32 {
+        self.game.player(p).life
+    }
+    #[track_caller]
+    pub fn tapped(&self, permanent: &str) -> bool {
+        self.game.object(self.permanent(permanent)).unwrap().tapped
+    }
+    #[track_caller]
+    pub fn damage(&self, permanent: &str) -> u32 {
+        self.game.object(self.permanent(permanent)).unwrap().damage
+    }
+    /// Mana in a player's pool.
+    pub fn mana(&self, p: PlayerId) -> Vec<ManaType> {
+        self.game.player(p).mana.iter().map(|m| m.kind).collect()
+    }
+    pub fn result(&self) -> Option<&GameResult> {
+        self.game.result()
+    }
+
+    /// Every event so far, one simultaneous batch at a time.
+    pub fn batches(&self) -> impl Iterator<Item = &Vec<Event>> {
+        self.game.log().iter().filter_map(|e| match e {
+            LogEntry::Events(v) => Some(v),
+            LogEntry::Decision { .. } => None,
+        })
+    }
+    /// The steps that have begun so far.
+    pub fn steps(&self) -> Vec<Step> {
+        let step = |e: &Event| if let Event::StepBegins { step } = e { Some(*step) } else { None };
+        self.batches().flatten().filter_map(step).collect()
+    }
+}

@@ -3,10 +3,20 @@
 ["509.1"]
 hash = "e452f7187c67"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/combat.rs::illegal_declarations_are_refused",
+]
 
 ["509.1a"]
 hash = "66ce9109114e"
 status = "todo"
+code = [
+  "crates/engine/src/frame.rs::step_block",
+]
+tests = [
+  "crates/cards/tests/rules/combat.rs::a_new_creature_can_block",
+  "crates/cards/tests/rules/combat.rs::illegal_declarations_are_refused",
+]
 
 ["509.1b"]
 hash = "563ab10f5e16"
@@ -37,10 +47,23 @@ status = "todo"
 ["509.1g"]
 hash = "4fa1dd1e2ee4"
 status = "todo"
+code = [
+  "crates/engine/src/frame.rs::step_block",
+]
+tests = [
+  "crates/cards/tests/rules/combat.rs::blocked_creatures_fight",
+]
 
 ["509.1h"]
 hash = "84b7ad119915"
 status = "todo"
+code = [
+  "crates/engine/src/frame.rs::step_block",
+  "crates/engine/src/state.rs::is_main",
+]
+tests = [
+  "crates/cards/tests/rules/combat.rs::blocked_creatures_fight",
+]
 
 ["509.1i"]
 hash = "384d458e1f3e"

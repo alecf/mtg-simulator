@@ -1,1 +1,59 @@
-//! Card definitions, as data.
+//! Card definitions, as data, and the scenario language for testing with them.
+
+pub mod scenario;
+
+use mtg_engine::card::CardDef;
+use ron::extensions::Extensions;
+use std::{collections::BTreeMap, sync::Arc, sync::LazyLock};
+
+/// Cards by name.
+#[derive(Clone, Default, Debug)]
+pub struct CardDb(BTreeMap<Arc<str>, Arc<CardDef>>);
+
+const FILES: &[(&str, &str)] = &[("vanilla.ron", include_str!("../data/vanilla.ron"))];
+
+static FIXTURES: LazyLock<CardDb> = LazyLock::new(|| {
+    let mut db = CardDb::default();
+    for (file, text) in FILES {
+        db.add_ron(text).unwrap_or_else(|e| panic!("{file}: {e}"));
+    }
+    db
+});
+
+impl CardDb {
+    /// The cards that come with this crate.
+    pub fn fixtures() -> &'static CardDb {
+        &FIXTURES
+    }
+
+    /// Add a RON list of card definitions. `Some(...)` may be left out.
+    pub fn add_ron(&mut self, text: &str) -> Result<(), String> {
+        let options = ron::Options::default().with_default_extension(Extensions::IMPLICIT_SOME);
+        let cards: Vec<CardDef> = options.from_str(text).map_err(|e| e.to_string())?;
+        for c in cards {
+            let name = c.name.clone();
+            if self.0.insert(name.clone(), Arc::new(c)).is_some() {
+                return Err(format!("{name} is defined twice"));
+            }
+        }
+        Ok(())
+    }
+
+    pub fn get(&self, name: &str) -> Option<&Arc<CardDef>> {
+        self.0.get(name)
+    }
+
+    pub fn iter(&self) -> impl Iterator<Item = &Arc<CardDef>> {
+        self.0.values()
+    }
+
+    /// Cards for a decklist of counts and names.
+    pub fn deck(&self, list: &[(usize, &str)]) -> Result<Vec<Arc<CardDef>>, String> {
+        let mut out = vec![];
+        for (n, name) in list {
+            let c = self.get(name).ok_or_else(|| format!("unknown card {name:?}"))?;
+            out.extend(std::iter::repeat_n(c.clone(), *n));
+        }
+        Ok(out)
+    }
+}

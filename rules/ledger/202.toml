@@ -7,18 +7,35 @@ status = "todo"
 ["202.1a"]
 hash = "a0d4f20b463b"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/casting.rs::cards_that_cannot_be_paid_for_are_not_offered",
+]
 
 ["202.1b"]
 hash = "f12535d12eb2"
 status = "todo"
+code = [
+  "crates/engine/src/card.rs",
+  "crates/engine/src/types.rs::from_str",
+]
 
 ["202.2"]
 hash = "a50a5352fed7"
 status = "todo"
+code = [
+  "crates/engine/src/view.rs::printed",
+]
+tests = [
+  "crates/cards/tests/rules/casting.rs::colors_come_from_the_mana_cost",
+  "crates/engine/src/types.rs::colors_come_from_mana_symbols",
+]
 
 ["202.2a"]
 hash = "1ee6812249d6"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/casting.rs::colors_come_from_the_mana_cost",
+]
 examples = [
   { hash = "46e9f89297f8", tests = [] },
 ]
@@ -26,10 +43,16 @@ examples = [
 ["202.2b"]
 hash = "1143c488832b"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/casting.rs::colors_come_from_the_mana_cost",
+]
 
 ["202.2c"]
 hash = "1f945e7f4566"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/casting.rs::colors_come_from_the_mana_cost",
+]
 
 ["202.2d"]
 hash = "2db6f560cd62"
@@ -38,6 +61,10 @@ status = "todo"
 ["202.2e"]
 hash = "9729e153101f"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/casting.rs::colors_come_from_the_mana_cost",
+  "crates/cards/tests/rules/casting.rs::dryad_arbor",
+]
 
 ["202.2f"]
 hash = "e40da6ef1e94"
@@ -46,6 +73,12 @@ status = "todo"
 ["202.3"]
 hash = "8bc4a4757680"
 status = "todo"
+code = [
+  "crates/engine/src/types.rs::mana_value",
+]
+tests = [
+  "crates/engine/src/types.rs::mana_value",
+]
 examples = [
   { hash = "5f4270751f9e", tests = [] },
 ]
@@ -74,10 +107,22 @@ status = "todo"
 ["202.3e"]
 hash = "f75bbb9f1210"
 status = "todo"
+code = [
+  "crates/engine/src/types.rs::mana_value",
+]
+tests = [
+  "crates/engine/src/types.rs::mana_value",
+]
 
 ["202.3f"]
 hash = "423a02a69450"
 status = "todo"
+code = [
+  "crates/engine/src/types.rs::mana_value",
+]
+tests = [
+  "crates/engine/src/types.rs::mana_value",
+]
 examples = [
   { hash = "65e8b64251c0", tests = [] },
   { hash = "c0eacecc4f55", tests = [] },
@@ -86,6 +131,12 @@ examples = [
 ["202.3g"]
 hash = "f0eaa8ebfffd"
 status = "todo"
+code = [
+  "crates/engine/src/types.rs::mana_value",
+]
+tests = [
+  "crates/engine/src/types.rs::mana_value",
+]
 examples = [
   { hash = "907d056249dc", tests = [] },
 ]

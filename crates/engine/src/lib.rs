@@ -1,4 +1,26 @@
 //! The rules core. Pure: no I/O, no clock, no globals, and no randomness other
 //! than the generator stored in each game. See docs/ARCHITECTURE.md.
+//!
+//! ```text
+//! let mut game = Game::new(config, decks)?;
+//! while let Some(decision) = game.run() {
+//!     let answer = ...;
+//!     game.submit(answer)?;
+//! }
+//! game.result()
+//! ```
 
+pub mod card;
+pub mod decision;
+pub mod event;
+mod frame;
+mod game;
+pub mod observe;
 pub mod rng;
+pub mod state;
+mod subtypes;
+pub mod types;
+pub mod view;
+
+pub use game::{GameBuilder, Placement};
+pub use state::Game;

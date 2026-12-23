@@ -11,10 +11,20 @@ status = "todo"
 ["601.2"]
 hash = "746d1e372602"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/casting.rs::an_unpaid_spell_is_taken_back",
+  "crates/cards/tests/rules/casting.rs::casting_a_creature",
+]
 
 ["601.2a"]
 hash = "465cda6dbfda"
 status = "todo"
+code = [
+  "crates/engine/src/frame.rs::step_cast",
+]
+tests = [
+  "crates/cards/tests/rules/casting.rs::casting_a_creature",
+]
 
 ["601.2b"]
 hash = "2a8fe533cb20"
@@ -38,14 +48,35 @@ status = "todo"
 ["601.2f"]
 hash = "3f2ad311eb0e"
 status = "todo"
+code = [
+  "crates/engine/src/frame.rs::step_cast",
+]
 
 ["601.2g"]
 hash = "430c72d20a62"
 status = "todo"
+code = [
+  "crates/engine/src/decision.rs",
+  "crates/engine/src/frame.rs::step_cast",
+  "crates/engine/src/frame.rs::step_pay",
+]
+tests = [
+  "crates/cards/tests/rules/casting.rs::casting_a_creature",
+]
 
 ["601.2h"]
 hash = "34bc9bbece44"
 status = "todo"
+code = [
+  "crates/engine/src/decision.rs",
+  "crates/engine/src/frame.rs::step_cast",
+  "crates/engine/src/frame.rs::step_pay",
+]
+tests = [
+  "crates/cards/tests/rules/casting.rs::an_unpaid_spell_is_taken_back",
+  "crates/cards/tests/rules/casting.rs::casting_a_creature",
+  "crates/cards/tests/rules/casting.rs::choosing_which_mana_to_spend",
+]
 examples = [
   { hash = "72ddd9dae2a6", tests = [] },
 ]
@@ -53,6 +84,12 @@ examples = [
 ["601.2i"]
 hash = "c37bc46ba9c4"
 status = "todo"
+code = [
+  "crates/engine/src/frame.rs::step_cast",
+]
+tests = [
+  "crates/cards/tests/rules/casting.rs::casting_a_creature",
+]
 
 ["601.3"]
 hash = "6563cebc50ca"

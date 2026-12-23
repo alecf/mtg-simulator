@@ -7,6 +7,9 @@ status = "todo"
 ["120.1a"]
 hash = "d1e77478102e"
 status = "todo"
+code = [
+  "crates/engine/src/event.rs::lower",
+]
 
 ["120.2"]
 hash = "b2e850e12b73"
@@ -15,6 +18,9 @@ status = "todo"
 ["120.2a"]
 hash = "1acc4601c082"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/combat.rs::unblocked_attackers_damage_the_player",
+]
 
 ["120.2b"]
 hash = "8e1ae17d1b80"
@@ -23,10 +29,19 @@ status = "todo"
 ["120.3"]
 hash = "e6f734fb603a"
 status = "todo"
+code = [
+  "crates/engine/src/event.rs",
+]
 
 ["120.3a"]
 hash = "929cc49ff0ba"
 status = "todo"
+code = [
+  "crates/engine/src/event.rs::lower",
+]
+tests = [
+  "crates/cards/tests/rules/combat.rs::unblocked_attackers_damage_the_player",
+]
 
 ["120.3b"]
 hash = "72549a6e6fc3"
@@ -43,6 +58,12 @@ status = "todo"
 ["120.3e"]
 hash = "c53efedc5c33"
 status = "todo"
+code = [
+  "crates/engine/src/event.rs::lower",
+]
+tests = [
+  "crates/cards/tests/rules/combat.rs::blocked_creatures_fight",
+]
 
 ["120.3f"]
 hash = "2cbb9442ead7"
@@ -83,6 +104,9 @@ examples = [
 ["120.5"]
 hash = "ad72abc46db4"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/combat.rs::blocked_creatures_fight",
+]
 examples = [
   { hash = "546129deb0c6", tests = [] },
 ]
@@ -90,6 +114,13 @@ examples = [
 ["120.6"]
 hash = "b8f698f62ee6"
 status = "todo"
+code = [
+  "crates/engine/src/state.rs::new",
+]
+tests = [
+  "crates/cards/tests/rules/combat.rs::earlier_damage_adds_up",
+  "crates/cards/tests/rules/turns.rs::damage_wears_off_in_cleanup",
+]
 
 ["120.7"]
 hash = "4a21093d2791"
@@ -98,6 +129,12 @@ status = "todo"
 ["120.8"]
 hash = "0ab2ba238f12"
 status = "todo"
+code = [
+  "crates/engine/src/event.rs::lower",
+]
+tests = [
+  "crates/cards/tests/rules/combat.rs::zero_power_deals_no_damage",
+]
 
 ["120.9"]
 hash = "e1b86c6f2747"

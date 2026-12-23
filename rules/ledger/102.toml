@@ -3,6 +3,9 @@
 ["102.1"]
 hash = "29195f9f1053"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/setup.rs::chosen_player_takes_the_first_turn",
+]
 
 ["102.2"]
 hash = "92f0dd1affa7"

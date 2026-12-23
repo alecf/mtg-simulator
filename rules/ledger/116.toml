@@ -11,6 +11,12 @@ status = "todo"
 ["116.2a"]
 hash = "53aca04fca4f"
 status = "todo"
+code = [
+  "crates/engine/src/frame.rs::step_priority",
+]
+tests = [
+  "crates/cards/tests/rules/turns.rs::one_land_per_turn",
+]
 
 ["116.2b"]
 hash = "406802420cb7"

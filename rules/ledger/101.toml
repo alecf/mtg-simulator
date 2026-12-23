@@ -3,6 +3,12 @@
 ["101.1"]
 hash = "575d08c98bef"
 status = "todo"
+code = [
+  "crates/engine/src/game.rs::concede",
+]
+tests = [
+  "crates/cards/tests/rules/ending.rs::conceding",
+]
 
 ["101.2"]
 hash = "41cab2cf2f7e"
@@ -22,6 +28,9 @@ status = "todo"
 ["101.4"]
 hash = "3bbf782e80a9"
 status = "todo"
+code = [
+  "crates/engine/src/state.rs::apnap",
+]
 examples = [
   { hash = "e23b6a46f36a", tests = [] },
 ]
@@ -45,3 +54,6 @@ status = "todo"
 ["101.4e"]
 hash = "a8a00e304aaf"
 status = "todo"
+code = [
+  "crates/engine/src/frame.rs::step_setup",
+]

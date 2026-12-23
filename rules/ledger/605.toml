@@ -7,6 +7,12 @@ status = "todo"
 ["605.1a"]
 hash = "bba810b7a9ef"
 status = "todo"
+code = [
+  "crates/engine/src/card.rs::is_mana_ability",
+]
+tests = [
+  "crates/cards/tests/rules/casting.rs::basic_lands_tap_for_mana",
+]
 
 ["605.1b"]
 hash = "ef007d1bf1c9"
@@ -26,10 +32,22 @@ status = "todo"
 ["605.3a"]
 hash = "bf0a9c292820"
 status = "todo"
+code = [
+  "crates/engine/src/frame.rs::mana_abilities",
+]
+tests = [
+  "crates/cards/tests/rules/turns.rs::both_mana_pools_empty",
+]
 
 ["605.3b"]
 hash = "edb5aea1e190"
 status = "todo"
+code = [
+  "crates/engine/src/frame.rs::step_mana_ability",
+]
+tests = [
+  "crates/cards/tests/rules/casting.rs::basic_lands_tap_for_mana",
+]
 
 ["605.3c"]
 hash = "100dd12af4df"

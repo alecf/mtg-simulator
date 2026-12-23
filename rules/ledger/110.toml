@@ -7,10 +7,16 @@ status = "todo"
 ["110.2"]
 hash = "594b044a0287"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/casting.rs::a_new_object_in_every_zone",
+]
 
 ["110.2a"]
 hash = "24c7fca62893"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/casting.rs::a_new_object_in_every_zone",
+]
 
 ["110.2b"]
 hash = "f4ebd6dd5292"
@@ -23,6 +29,9 @@ status = "todo"
 ["110.4"]
 hash = "bd0f804b9880"
 status = "todo"
+code = [
+  "crates/engine/src/types.rs::is_permanent",
+]
 
 ["110.4a"]
 hash = "9b0127879424"

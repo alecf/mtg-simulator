@@ -1,0 +1,59 @@
+#!/usr/bin/env python3
+"""Compare the card files with current Oracle data from Scryfall.
+
+    cargo run -q -p mtg-cards --example dump | python3 crates/cards/check_oracle.py
+
+Mana cost, colors, types, and power/toughness are compared automatically. Oracle
+text is printed for cards that have any, to be compared by eye.
+"""
+
+import json
+import sys
+import time
+import urllib.request
+
+ours = json.load(sys.stdin)
+theirs = {}
+for i in range(0, len(ours), 75):
+    body = {"identifiers": [{"name": c["name"]} for c in ours[i : i + 75]]}
+    req = urllib.request.Request(
+        "https://api.scryfall.com/cards/collection",
+        json.dumps(body).encode(),
+        {"Content-Type": "application/json", "Accept": "application/json",
+         "User-Agent": "card-fixture-check/1.0"},
+    )
+    with urllib.request.urlopen(req) as r:
+        got = json.load(r)
+    for c in got["data"]:
+        theirs[c["name"]] = c
+    time.sleep(0.2)
+
+bad = 0
+for c in ours:
+    t = theirs.get(c["name"])
+    if t is None:
+        print(f"NOT FOUND {c['name']}")
+        bad += 1
+        continue
+    words = c.get("supertypes", []) + c["types"]
+    line = " ".join(words) + (" — " + " ".join(c["subtypes"]) if c.get("subtypes") else "")
+    # Our type order is canonical, not the printed one, so compare as sets.
+    same = lambda a, b: set(a.split()) == set(b.split())  # noqa: E731
+    pt = lambda v: None if v is None else str(v)  # noqa: E731
+    checks = {
+        "mana cost": (c.get("mana_cost", ""), t.get("mana_cost", "")),
+        "types": (line, t["type_line"]) if not same(line, t["type_line"]) else (0, 0),
+        "power": (pt(c.get("power")), t.get("power")),
+        "toughness": (pt(c.get("toughness")), t.get("toughness")),
+        "color indicator": ("".join(sorted(x[0] if x != "Blue" else "U"
+                                           for x in c.get("color_indicator", []))),
+                            "".join(sorted(t.get("color_indicator", [])))),
+    }
+    for what, (a, b) in checks.items():
+        if a != b:
+            print(f"MISMATCH {c['name']}: {what}: ours {a!r}, Oracle {b!r}")
+            bad += 1
+    if t.get("oracle_text"):
+        print(f"{c['name']}: {t['oracle_text']!r}")
+print(f"{len(ours)} cards checked, {bad} problems")
+sys.exit(bool(bad))

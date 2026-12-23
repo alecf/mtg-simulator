@@ -3,6 +3,9 @@
 ["602.1"]
 hash = "53658e3c62fe"
 status = "todo"
+code = [
+  "crates/engine/src/card.rs",
+]
 
 ["602.1a"]
 hash = "018933941e07"
@@ -62,6 +65,9 @@ status = "todo"
 ["602.5a"]
 hash = "ee89d3417330"
 status = "todo"
+code = [
+  "crates/engine/src/frame.rs::mana_abilities",
+]
 
 ["602.5b"]
 hash = "ea52f84b61db"

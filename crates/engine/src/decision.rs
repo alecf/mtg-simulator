@@ -1,0 +1,334 @@
+//! Choices the engine needs from players, as data.
+
+use crate::{
+    state::{AbortReason, Game, GameResult, LogEntry, Mana},
+    types::{ObjId, PlayerId},
+};
+use serde::{Deserialize, Serialize};
+
+/// Why a choice is being made.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+pub enum Reason {
+    /// Who takes the first turn. [CR 103.1]
+    StartingPlayer,
+    /// Yes to take a mulligan, no to keep. [CR 103.5]
+    Mulligan,
+    /// Cards to put on the bottom, highest first. [CR 103.5]
+    MulliganBottom,
+    /// Take an action or pass. [CR 117.1]
+    Priority,
+    /// Activate mana abilities before paying. [CR 601.2g]
+    ManaAbilities,
+    /// Which mana to spend on a generic cost. [CR 601.2h]
+    SpendMana,
+    Attackers,
+    Blockers,
+    /// Divide combat damage among blockers. [CR 510.1c]
+    CombatDamage,
+    /// Discard to maximum hand size. [CR 514.1]
+    HandSize,
+    /// Order cards put into a graveyard together, lowest first. [CR 404.3]
+    GraveyardOrder,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+pub enum Choice {
+    Pass,
+    PlayLand(ObjId),
+    Cast(ObjId),
+    Activate {
+        obj: ObjId,
+        ability: u32,
+    },
+    /// Stop activating mana abilities and pay.
+    Pay,
+    Spend(Mana),
+    Player(PlayerId),
+}
+
+#[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+pub enum Kind {
+    /// Pick one. `reverses`, if set, is an option that is allowed but makes the
+    /// action under way illegal, so that it is undone. [CR 734.1]
+    Choose {
+        options: Vec<Choice>,
+        reverses: Option<usize>,
+    },
+    YesNo,
+    /// Pick between `min` and `max` objects. The order matters if `ordered`.
+    Select {
+        from: Vec<ObjId>,
+        min: usize,
+        max: usize,
+        ordered: bool,
+    },
+    /// Each attacker may attack one of the defenders.
+    Attack {
+        attackers: Vec<ObjId>,
+        defenders: Vec<PlayerId>,
+    },
+    /// Each blocker with the attackers it may block. It may block one of them.
+    Block {
+        blockers: Vec<(ObjId, Vec<ObjId>)>,
+    },
+    /// Split `total` into one amount per object. Zeros are allowed.
+    Divide {
+        total: u32,
+        among: Vec<ObjId>,
+    },
+}
+
+/// A question for a player.
+#[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+pub struct Decision {
+    /// Whose choice it is under the rules.
+    pub player: PlayerId,
+    /// Who actually makes it. Differs when a player is controlled. [CR 724.5]
+    pub decider: PlayerId,
+    pub reason: Reason,
+    pub kind: Kind,
+}
+
+/// A complete answer. The variant must match the decision's kind.
+#[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+pub enum Answer {
+    Choose(usize),
+    YesNo(bool),
+    Select(Vec<ObjId>),
+    Attack(Vec<(ObjId, PlayerId)>),
+    Block(Vec<(ObjId, ObjId)>),
+    Divide(Vec<u32>),
+}
+
+/// One small choice on the way to a complete answer.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+pub enum Pick {
+    Choose(Choice),
+    Yes,
+    No,
+    Take(ObjId),
+    Skip(ObjId),
+    Attack(ObjId, PlayerId),
+    Block { blocker: ObjId, attacker: ObjId },
+    Assign(ObjId, u32),
+}
+
+/// What to do next when building an answer from picks.
+#[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
+pub enum Next {
+    /// Choose one of these; there are always at least two.
+    Pick(Vec<Pick>),
+    Done(Answer),
+}
+
+impl Decision {
+    /// Whether an answer is legal.
+    pub fn check(&self, answer: &Answer) -> Result<(), String> {
+        let distinct = |ids: Vec<ObjId>| {
+            let mut s = ids.clone();
+            s.sort();
+            s.dedup();
+            if s.len() == ids.len() { Ok(()) } else { Err("the same object twice".to_string()) }
+        };
+        let ensure = |ok: bool, why: &str| if ok { Ok(()) } else { Err(why.to_string()) };
+        match (&self.kind, answer) {
+            (Kind::Choose { options, .. }, Answer::Choose(i)) => {
+                ensure(*i < options.len(), "no such option")
+            }
+            (Kind::YesNo, Answer::YesNo(_)) => Ok(()),
+            (Kind::Select { from, min, max, .. }, Answer::Select(ids)) => {
+                ensure((*min..=*max).contains(&ids.len()), "wrong number of objects")?;
+                ensure(ids.iter().all(|i| from.contains(i)), "not one of the candidates")?;
+                distinct(ids.clone())
+            }
+            (Kind::Attack { attackers, defenders }, Answer::Attack(v)) => {
+                ensure(v.iter().all(|(a, _)| attackers.contains(a)), "that can't attack")?;
+                ensure(v.iter().all(|(_, d)| defenders.contains(d)), "can't attack that player")?;
+                distinct(v.iter().map(|x| x.0).collect())
+            }
+            (Kind::Block { blockers }, Answer::Block(v)) => {
+                let ok = |(b, a): &(ObjId, ObjId)| {
+                    blockers.iter().any(|(x, can)| x == b && can.contains(a))
+                };
+                ensure(v.iter().all(ok), "that can't block that")?;
+                distinct(v.iter().map(|x| x.0).collect())
+            }
+            (Kind::Divide { total, among }, Answer::Divide(v)) => {
+                ensure(v.len() == among.len(), "one amount per object is needed")?;
+                let sum: u64 = v.iter().map(|x| u64::from(*x)).sum();
+                ensure(sum == u64::from(*total), "amounts must add up to the total")
+            }
+            _ => Err("the answer is of the wrong kind".to_string()),
+        }
+    }
+
+    /// Build an answer from small choices. `picks` are indices into the lists
+    /// returned so far. Steps with one option are taken without being offered.
+    /// Every legal answer can be reached (apart from orderings that make no
+    /// difference), except that a choice that would only undo the current action
+    /// is offered only when there is nothing else.
+    ///
+    /// # Panics
+    /// If a pick is out of range or there are too many picks.
+    pub fn next(&self, picks: &[usize]) -> Next {
+        let mut picks = picks.iter().copied();
+        let mut taken: Vec<Pick> = vec![];
+        loop {
+            let options = self.options(&taken);
+            let i = match options.len() {
+                0 => {
+                    assert!(picks.next().is_none(), "too many picks");
+                    return Next::Done(self.finish(&taken));
+                }
+                1 => 0,
+                _ => match picks.next() {
+                    Some(i) => i,
+                    None => return Next::Pick(options),
+                },
+            };
+            taken.push(options[i]);
+        }
+    }
+
+    /// The options after `taken`; empty when the answer is complete.
+    fn options(&self, taken: &[Pick]) -> Vec<Pick> {
+        let n = taken.len();
+        match &self.kind {
+            Kind::Choose { .. } | Kind::YesNo if n > 0 => vec![],
+            Kind::Choose { options, reverses } => {
+                let hide = |i: usize| options.len() > 1 && *reverses == Some(i);
+                let shown = options.iter().enumerate().filter(|(i, _)| !hide(*i));
+                shown.map(|(_, c)| Pick::Choose(*c)).collect()
+            }
+            Kind::YesNo => vec![Pick::Yes, Pick::No],
+            Kind::Select { from, min, max, ordered } => {
+                if *ordered || min == max {
+                    // One at a time from those left.
+                    if n == *max {
+                        return vec![];
+                    }
+                    let left = from.iter().map(|o| Pick::Take(*o));
+                    return left.filter(|p| !taken.contains(p)).collect();
+                }
+                // Decide about each candidate in turn.
+                let have = taken.iter().filter(|p| matches!(p, Pick::Take(_))).count();
+                let Some(&o) = from.get(n) else { return vec![] };
+                let mut v = vec![];
+                if have < *max {
+                    v.push(Pick::Take(o));
+                }
+                if have + (from.len() - n - 1) >= *min {
+                    v.push(Pick::Skip(o));
+                }
+                v
+            }
+            Kind::Attack { attackers, defenders } => {
+                let Some(&a) = attackers.get(n) else { return vec![] };
+                let attack = defenders.iter().map(|d| Pick::Attack(a, *d));
+                std::iter::once(Pick::Skip(a)).chain(attack).collect()
+            }
+            Kind::Block { blockers } => {
+                let Some((b, can)) = blockers.get(n) else { return vec![] };
+                let block = can.iter().map(|a| Pick::Block { blocker: *b, attacker: *a });
+                std::iter::once(Pick::Skip(*b)).chain(block).collect()
+            }
+            Kind::Divide { total, among } => {
+                let used: u32 =
+                    taken.iter().map(|p| if let Pick::Assign(_, x) = p { *x } else { 0 }).sum();
+                match among.len() - n {
+                    0 => vec![],
+                    1 => vec![Pick::Assign(among[n], total - used)],
+                    _ => (0..=total - used).map(|x| Pick::Assign(among[n], x)).collect(),
+                }
+            }
+        }
+    }
+
+    fn finish(&self, taken: &[Pick]) -> Answer {
+        let each = taken.iter();
+        match &self.kind {
+            Kind::Choose { options, .. } => {
+                let i = options.iter().position(|o| Pick::Choose(*o) == taken[0]);
+                Answer::Choose(i.unwrap())
+            }
+            Kind::YesNo => Answer::YesNo(taken[0] == Pick::Yes),
+            Kind::Select { .. } => Answer::Select(
+                each.filter_map(|p| if let Pick::Take(o) = p { Some(*o) } else { None }).collect(),
+            ),
+            Kind::Attack { .. } => Answer::Attack(
+                each.filter_map(|p| if let Pick::Attack(a, d) = p { Some((*a, *d)) } else { None })
+                    .collect(),
+            ),
+            Kind::Block { .. } => Answer::Block(
+                each.filter_map(|p| match p {
+                    Pick::Block { blocker, attacker } => Some((*blocker, *attacker)),
+                    _ => None,
+                })
+                .collect(),
+            ),
+            Kind::Divide { .. } => Answer::Divide(
+                each.filter_map(|p| if let Pick::Assign(_, x) = p { Some(*x) } else { None })
+                    .collect(),
+            ),
+        }
+    }
+}
+
+impl Game {
+    /// The one place where players are asked anything. The asking frame must be
+    /// on top of the stack; it reads the answer with `take_*` when next stepped.
+    /// If there is no answer then, it must ask again (see `Game::sample`).
+    pub(crate) fn ask(&mut self, player: PlayerId, reason: Reason, kind: Kind) {
+        debug_assert!(self.answer.is_none() && self.pending.is_none());
+        self.decisions += 1;
+        if self.decisions > self.config.decision_limit {
+            self.result = Some(GameResult::Aborted(AbortReason::DecisionLimit));
+            return;
+        }
+        let d = Decision { player, decider: player, reason, kind };
+        if self.config.auto_forced
+            && let Next::Done(answer) = d.next(&[])
+        {
+            self.accept(&d, answer, true);
+        } else {
+            self.pending = Some(d);
+        }
+    }
+
+    pub(crate) fn ask_order(&mut self, player: PlayerId, reason: Reason, from: Vec<ObjId>) {
+        let n = from.len();
+        self.ask(player, reason, Kind::Select { from, min: n, max: n, ordered: true });
+    }
+
+    pub(crate) fn accept(&mut self, d: &Decision, answer: Answer, auto: bool) {
+        if self.config.record_log {
+            self.log.push(LogEntry::Decision {
+                player: d.player,
+                decider: d.decider,
+                reason: d.reason,
+                answer: answer.clone(),
+                auto,
+            });
+        }
+        self.answer = Some(answer);
+    }
+
+    pub(crate) fn take_choice(&mut self) -> Option<usize> {
+        self.answer.take().map(|a| match a {
+            Answer::Choose(i) => i,
+            _ => unreachable!("checked on submission"),
+        })
+    }
+    pub(crate) fn take_yes(&mut self) -> Option<bool> {
+        self.answer.take().map(|a| match a {
+            Answer::YesNo(b) => b,
+            _ => unreachable!("checked on submission"),
+        })
+    }
+    pub(crate) fn take_objects(&mut self) -> Option<Vec<ObjId>> {
+        self.answer.take().map(|a| match a {
+            Answer::Select(v) => v,
+            _ => unreachable!("checked on submission"),
+        })
+    }
+}

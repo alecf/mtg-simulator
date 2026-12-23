@@ -3,15 +3,40 @@
 ["514.1"]
 hash = "90d0d0508819"
 status = "todo"
+code = [
+  "crates/engine/src/decision.rs",
+  "crates/engine/src/frame.rs::step_step",
+]
+tests = [
+  "crates/cards/tests/rules/turns.rs::discard_down_to_seven",
+]
 
 ["514.2"]
 hash = "91680059f1c9"
 status = "todo"
+code = [
+  "crates/engine/src/event.rs",
+  "crates/engine/src/frame.rs::step_step",
+]
+tests = [
+  "crates/cards/tests/rules/turns.rs::damage_wears_off_in_cleanup",
+]
 
 ["514.3"]
 hash = "75c95abac30f"
 status = "todo"
+code = [
+  "crates/engine/src/frame.rs::step_step",
+]
+tests = [
+  "crates/cards/tests/rules/turns.rs::a_whole_turn",
+  "crates/cards/tests/rules/turns.rs::discard_down_to_seven",
+]
 
 ["514.3a"]
 hash = "c9ab2d501b64"
 status = "todo"
+code = [
+  "crates/engine/src/frame.rs",
+  "crates/engine/src/frame.rs::step_step",
+]

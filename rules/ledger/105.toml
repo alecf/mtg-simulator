@@ -3,22 +3,42 @@
 ["105.1"]
 hash = "d9ce3cf4097d"
 status = "todo"
+code = [
+  "crates/engine/src/types.rs::bit",
+]
 
 ["105.2"]
 hash = "b0d266de49f4"
 status = "todo"
+code = [
+  "crates/engine/src/view.rs::printed",
+]
+tests = [
+  "crates/cards/tests/rules/casting.rs::colors_come_from_the_mana_cost",
+  "crates/cards/tests/rules/casting.rs::dryad_arbor",
+  "crates/engine/src/types.rs::colors_come_from_mana_symbols",
+]
 
 ["105.2a"]
 hash = "5ba2767ad215"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/casting.rs::colors_come_from_the_mana_cost",
+]
 
 ["105.2b"]
 hash = "703da612fca1"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/casting.rs::colors_come_from_the_mana_cost",
+]
 
 ["105.2c"]
 hash = "af07dd25f224"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/casting.rs::colors_come_from_the_mana_cost",
+]
 
 ["105.3"]
 hash = "0e0a3978f47d"

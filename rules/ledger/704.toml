@@ -15,6 +15,13 @@ status = "todo"
 ["704.3"]
 hash = "a836b0ece832"
 status = "todo"
+code = [
+  "crates/engine/src/frame.rs::state_based_actions",
+]
+tests = [
+  "crates/cards/tests/rules/ending.rs::losing_together_is_a_draw",
+  "crates/cards/tests/rules/ending.rs::zero_life_loses",
+]
 
 ["704.4"]
 hash = "5afdfd093149"
@@ -30,10 +37,24 @@ status = "todo"
 ["704.5a"]
 hash = "e8dc386bf032"
 status = "todo"
+code = [
+  "crates/engine/src/frame.rs::state_based_actions",
+]
+tests = [
+  "crates/cards/tests/rules/ending.rs::one_life_does_not_lose",
+  "crates/cards/tests/rules/ending.rs::zero_life_loses",
+]
 
 ["704.5b"]
 hash = "d2a65bc75a61"
 status = "todo"
+code = [
+  "crates/engine/src/frame.rs::state_based_actions",
+  "crates/engine/src/state.rs::retain",
+]
+tests = [
+  "crates/cards/tests/rules/ending.rs::drawing_from_an_empty_library_loses",
+]
 
 ["704.5c"]
 hash = "51d3e046a64b"
@@ -50,10 +71,21 @@ status = "todo"
 ["704.5f"]
 hash = "97c2fbf5531e"
 status = "todo"
+code = [
+  "crates/engine/src/event.rs",
+  "crates/engine/src/frame.rs::state_based_actions",
+]
 
 ["704.5g"]
 hash = "be0a6e67b4c7"
 status = "todo"
+code = [
+  "crates/engine/src/frame.rs::state_based_actions",
+]
+tests = [
+  "crates/cards/tests/rules/combat.rs::blocked_creatures_fight",
+  "crates/cards/tests/rules/combat.rs::earlier_damage_adds_up",
+]
 
 ["704.5h"]
 hash = "adcb9cf8f4b6"

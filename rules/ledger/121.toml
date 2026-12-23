@@ -3,10 +3,19 @@
 ["121.1"]
 hash = "bc2b21bae045"
 status = "todo"
+code = [
+  "crates/engine/src/event.rs",
+]
+tests = [
+  "crates/cards/tests/rules/turns.rs::draw_step_draws_before_priority",
+]
 
 ["121.2"]
 hash = "baba43bc959a"
 status = "todo"
+code = [
+  "crates/engine/src/frame.rs",
+]
 
 ["121.2a"]
 hash = "8a6f5354fab7"
@@ -35,6 +44,9 @@ status = "todo"
 ["121.4"]
 hash = "0f7da7160425"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/ending.rs::drawing_from_an_empty_library_loses",
+]
 
 ["121.5"]
 hash = "9332557ade32"

@@ -3,6 +3,9 @@
 ["405.1"]
 hash = "92f097759e61"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/casting.rs::casting_a_creature",
+]
 
 ["405.2"]
 hash = "e257bd110050"
@@ -35,6 +38,9 @@ status = "todo"
 ["405.6c"]
 hash = "612ab33d29e1"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/turns.rs::passes_must_be_in_succession",
+]
 
 ["405.6d"]
 hash = "7b22fdcaf220"
@@ -51,6 +57,9 @@ status = "todo"
 ["405.6g"]
 hash = "c660a3ef1185"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/ending.rs::conceding",
+]
 
 ["405.6h"]
 hash = "b91fea45326c"

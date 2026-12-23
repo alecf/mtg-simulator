@@ -15,7 +15,16 @@ status = "todo"
 ["502.3"]
 hash = "21b6771ca352"
 status = "todo"
+code = [
+  "crates/engine/src/frame.rs::step_step",
+]
+tests = [
+  "crates/cards/tests/rules/turns.rs::untap_step_untaps_only_the_active_players_permanents",
+]
 
 ["502.4"]
 hash = "27059b2a5b0e"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/turns.rs::a_whole_turn",
+]

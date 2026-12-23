@@ -3,10 +3,20 @@
 ["117.1"]
 hash = "0254ff2a6b82"
 status = "todo"
+code = [
+  "crates/engine/src/decision.rs",
+  "crates/engine/src/frame.rs::actions",
+]
 
 ["117.1a"]
 hash = "ec228e7323ce"
 status = "todo"
+code = [
+  "crates/engine/src/frame.rs::actions",
+]
+tests = [
+  "crates/cards/tests/rules/casting.rs::creatures_and_lands_need_an_empty_stack_in_your_main_phase",
+]
 
 ["117.1b"]
 hash = "cefbd4c0dea5"
@@ -19,6 +29,9 @@ status = "todo"
 ["117.1d"]
 hash = "0e1b5d34d5a4"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/turns.rs::both_mana_pools_empty",
+]
 
 ["117.2"]
 hash = "83ce8fa255b3"
@@ -47,30 +60,62 @@ status = "todo"
 ["117.3"]
 hash = "ce678c32c600"
 status = "todo"
+code = [
+  "crates/engine/src/frame.rs::step_priority",
+]
 
 ["117.3a"]
 hash = "fc9ada608949"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/turns.rs::a_whole_turn",
+]
 
 ["117.3b"]
 hash = "3b6baf573bd7"
 status = "todo"
+code = [
+  "crates/engine/src/frame.rs::step_priority",
+]
+tests = [
+  "crates/cards/tests/rules/casting.rs::active_player_gets_priority_after_a_resolution",
+]
 
 ["117.3c"]
 hash = "b2955f09a7fb"
 status = "todo"
+code = [
+  "crates/engine/src/frame.rs::step_priority",
+]
+tests = [
+  "crates/cards/tests/rules/casting.rs::casting_a_creature",
+  "crates/cards/tests/rules/turns.rs::passes_must_be_in_succession",
+]
 
 ["117.3d"]
 hash = "94fb6b0e0a0e"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/turns.rs::passes_must_be_in_succession",
+]
 
 ["117.4"]
 hash = "5617aa49c3a0"
 status = "todo"
+code = [
+  "crates/engine/src/frame.rs",
+  "crates/engine/src/frame.rs::step_priority",
+]
+tests = [
+  "crates/cards/tests/rules/turns.rs::passes_must_be_in_succession",
+]
 
 ["117.5"]
 hash = "54c69eae9c92"
 status = "todo"
+code = [
+  "crates/engine/src/frame.rs::step_priority",
+]
 
 ["117.6"]
 hash = "68fd3143660d"

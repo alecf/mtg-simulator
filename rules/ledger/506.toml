@@ -3,10 +3,17 @@
 ["506.1"]
 hash = "658bf7344e7d"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/turns.rs::a_whole_turn",
+  "crates/cards/tests/rules/turns.rs::no_attack_no_blocks_or_damage",
+]
 
 ["506.2"]
 hash = "6570c9c147af"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/combat.rs::unblocked_attackers_damage_the_player",
+]
 
 ["506.2a"]
 hash = "40f5f7890799"
@@ -19,6 +26,9 @@ status = "todo"
 ["506.3"]
 hash = "35f4eaff9223"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/combat.rs::who_can_attack",
+]
 
 ["506.3a"]
 hash = "10b25f1e96a2"
@@ -51,6 +61,12 @@ status = "todo"
 ["506.4"]
 hash = "b1c310349eb0"
 status = "todo"
+code = [
+  "crates/engine/src/event.rs::remove_from_combat",
+]
+tests = [
+  "crates/cards/tests/rules/combat.rs::combat_ends",
+]
 
 ["506.4a"]
 hash = "ab271b64dbd4"
@@ -59,6 +75,9 @@ status = "todo"
 ["506.4b"]
 hash = "8f9e82c39060"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/combat.rs::zero_power_deals_no_damage",
+]
 
 ["506.4c"]
 hash = "545f5af57b59"

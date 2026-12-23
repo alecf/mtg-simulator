@@ -11,6 +11,9 @@ status = "todo"
 ["106.1b"]
 hash = "5f9751ece376"
 status = "todo"
+code = [
+  "crates/engine/src/types.rs::bit",
+]
 
 ["106.2"]
 hash = "3fa30a8815d7"
@@ -19,10 +22,25 @@ status = "todo"
 ["106.3"]
 hash = "6adf732e06f4"
 status = "todo"
+code = [
+  "crates/engine/src/state.rs::retain",
+]
+tests = [
+  "crates/cards/tests/rules/casting.rs::basic_lands_tap_for_mana",
+]
 
 ["106.4"]
 hash = "c352b343d910"
 status = "todo"
+code = [
+  "crates/engine/src/card.rs",
+  "crates/engine/src/frame.rs::step_mana_ability",
+  "crates/engine/src/state.rs::retain",
+]
+tests = [
+  "crates/cards/tests/rules/turns.rs::both_mana_pools_empty",
+  "crates/cards/tests/rules/turns.rs::unspent_mana_empties_between_steps",
+]
 
 ["106.4a"]
 hash = "ecff19bb12c2"

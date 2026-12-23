@@ -11,3 +11,9 @@ status = "todo"
 ["511.3"]
 hash = "ad38066de0f1"
 status = "todo"
+code = [
+  "crates/engine/src/frame.rs::step_step",
+]
+tests = [
+  "crates/cards/tests/rules/combat.rs::combat_ends",
+]

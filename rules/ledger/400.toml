@@ -3,10 +3,20 @@
 ["400.1"]
 hash = "ee16e62fcbea"
 status = "todo"
+code = [
+  "crates/engine/src/state.rs",
+]
 
 ["400.2"]
 hash = "feb11c525114"
 status = "todo"
+code = [
+  "crates/engine/src/observe.rs::observe",
+  "crates/engine/src/state.rs::is_hidden",
+]
+tests = [
+  "crates/cards/tests/rules/setup.rs::hidden_zones_are_hidden",
+]
 
 ["400.3"]
 hash = "19bf45572162"
@@ -38,6 +48,14 @@ examples = [
 ["400.7"]
 hash = "9ec31ef2bc42"
 status = "todo"
+code = [
+  "crates/engine/src/event.rs",
+  "crates/engine/src/event.rs::move_object",
+  "crates/engine/src/state.rs::new",
+]
+tests = [
+  "crates/cards/tests/rules/casting.rs::a_new_object_in_every_zone",
+]
 
 ["400.7a"]
 hash = "f31e8019bd99"

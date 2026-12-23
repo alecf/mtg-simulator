@@ -3,6 +3,9 @@
 ["608.1"]
 hash = "7207a14f6247"
 status = "todo"
+code = [
+  "crates/engine/src/frame.rs::step_resolve",
+]
 
 ["608.2"]
 hash = "c3ad495df46d"
@@ -91,6 +94,12 @@ status = "todo"
 ["608.3a"]
 hash = "618686472930"
 status = "todo"
+code = [
+  "crates/engine/src/frame.rs::step_resolve",
+]
+tests = [
+  "crates/cards/tests/rules/casting.rs::casting_a_creature",
+]
 
 ["608.3b"]
 hash = "9df3d97703b6"

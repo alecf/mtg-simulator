@@ -3,10 +3,24 @@
 ["305.1"]
 hash = "9ca432b7783e"
 status = "todo"
+code = [
+  "crates/engine/src/frame.rs::actions",
+  "crates/engine/src/frame.rs::step_priority",
+]
+tests = [
+  "crates/cards/tests/rules/casting.rs::creatures_and_lands_need_an_empty_stack_in_your_main_phase",
+  "crates/cards/tests/rules/turns.rs::one_land_per_turn",
+]
 
 ["305.2"]
 hash = "aec2bb6d8dee"
 status = "todo"
+code = [
+  "crates/engine/src/frame.rs::actions",
+]
+tests = [
+  "crates/cards/tests/rules/turns.rs::one_land_per_turn",
+]
 
 ["305.2a"]
 hash = "2db5e1909338"
@@ -15,6 +29,9 @@ status = "todo"
 ["305.2b"]
 hash = "d1130b9aeb0a"
 status = "todo"
+code = [
+  "crates/engine/src/frame.rs::actions",
+]
 
 ["305.3"]
 hash = "e74af8d7d7d0"
@@ -34,6 +51,14 @@ examples = [
 ["305.6"]
 hash = "4a16dd36704b"
 status = "todo"
+code = [
+  "crates/engine/src/frame.rs::step_mana_ability",
+  "crates/engine/src/types.rs::basic_land_color",
+  "crates/engine/src/view.rs::printed",
+]
+tests = [
+  "crates/cards/tests/rules/casting.rs::basic_lands_tap_for_mana",
+]
 
 ["305.7"]
 hash = "cb93cb27e294"
@@ -42,7 +67,16 @@ status = "todo"
 ["305.8"]
 hash = "b0342a6dbcba"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/casting.rs::dryad_arbor",
+]
 
 ["305.9"]
 hash = "7a9839c14df0"
 status = "todo"
+code = [
+  "crates/engine/src/frame.rs::actions",
+]
+tests = [
+  "crates/cards/tests/rules/casting.rs::dryad_arbor",
+]
