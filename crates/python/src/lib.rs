@@ -9,7 +9,6 @@ use pyo3::prelude::*;
 mod _native {
     use mtg_cards::CardDb;
     use mtg_engine::{
-        card::CardDef,
         decision::{Answer, Decision, Next},
         state::{Config, First, LogEntry},
         types::PlayerId,
@@ -17,9 +16,10 @@ mod _native {
     use mtg_sim::{AgentKind, Matchup, Outcome, Seat, agent::Agent, check};
     use pyo3::{exceptions::PyValueError, prelude::*};
     use serde::{Serialize, de::DeserializeOwned};
-    use std::sync::Arc;
 
-    type Deck = Vec<(String, usize)>;
+    /// The cards of a deck and of its sideboard.
+    type List = Vec<(String, usize)>;
+    type Deck = (List, List);
 
     fn error(e: impl ToString) -> PyErr {
         PyValueError::new_err(e.to_string())
@@ -30,12 +30,15 @@ mod _native {
     fn parse<T: DeserializeOwned>(s: &str) -> PyResult<T> {
         serde_json::from_str(s).map_err(error)
     }
-    fn decks(lists: &[Deck]) -> PyResult<Vec<Vec<Arc<CardDef>>>> {
-        let list = |d: &Deck| {
+    fn decks(lists: &[Deck]) -> PyResult<Vec<mtg_engine::Deck>> {
+        let cards = |d: &List| {
             let names: Vec<_> = d.iter().map(|(name, n)| (*n, name.as_str())).collect();
             CardDb::fixtures().deck(&names).map_err(error)
         };
-        lists.iter().map(list).collect()
+        let deck = |(main, sideboard): &Deck| {
+            Ok(mtg_engine::Deck { main: cards(main)?, sideboard: cards(sideboard)? })
+        };
+        lists.iter().map(deck).collect()
     }
 
     /// A game in progress, always at a decision or finished.

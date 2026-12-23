@@ -37,5 +37,5 @@ pub mod types;
 pub mod view;
 pub mod words;
 
-pub use game::{GameBuilder, PlacedFaceDown, PlacedOn, Placement};
+pub use game::{Deck, GameBuilder, PlacedFaceDown, PlacedOn, Placement};
 pub use state::Game;

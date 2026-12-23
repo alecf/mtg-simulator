@@ -45,6 +45,8 @@ pub struct PlayerView {
     /// Known cards in the library, with their distance from the top (0 is the top).
     pub library: Vec<(usize, ObjectView)>,
     pub graveyard: Vec<ObjectView>,
+    /// The cards outside the game that the viewer knows: their own sideboard.
+    pub sideboard: Vec<ObjectView>,
     /// Unspent mana, which everybody knows. [CR 106.4a, 106.4b]
     pub mana: Vec<ManaType>,
     pub lands_played: u32,
@@ -147,6 +149,7 @@ impl Game {
                         .map(|(i, o)| (i, view(o)))
                         .collect(),
                     graveyard: all(&p.graveyard),
+                    sideboard: p.outside.iter().filter(|o| known(o)).map(view).collect(),
                     mana: p.mana.iter().map(|m| m.kind).collect(),
                     lands_played: p.lands_played,
                     mulligans: p.mulligans,

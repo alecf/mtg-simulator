@@ -94,6 +94,12 @@ Some have code of their own:
 
 | Text | In the format |
 |---|---|
+| "Waterbend {3}" as a cost; "whenever you waterbend" | `Waterbend("{3}")`; `Does(act: Waterbend, who: You)` |
+| "Your creatures can help cast this spell" and similar | `PayInstead(what: [Type(Creature), ControlledBy(You)], colored: true)` |
+| "Learn" | `Act(act: Learn)` |
+| "You may reveal a creature card you own from outside the game and put it into your hand" | `Choose(from: [In(Outside), OwnedBy(You), Type(Creature)], min: N(0), slot: "it")`, `Reveal(what: Slot("it"))`, `Move(what: Slot("it"), to: Hand)` |
+| "If you cast it" | `only_if: Some(WasCast(You))` |
+| "As long as this card is in your graveyard, if you would ..., you may instead ..." | `Replace(..., may: true, in_graveyard: true)` |
 | "Discover 3"; "discover again for the same value" | `Act(act: Discover, count: N(3))`; `count: TriggeringAmount` |
 | "Exile cards from the top of your library until you exile a [card]" | `ExileUntil(until: [...], slot: "it", all: "rest")` |
 | "Reveal cards from the top of your library until you reveal a [card]" | `Reveal(what: TopUntil(what: [...]))` |

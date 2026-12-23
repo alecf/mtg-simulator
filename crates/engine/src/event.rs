@@ -1248,7 +1248,7 @@ impl Game {
                 self.objects.insert(Object {
                     owner: *controller,
                     controller: Some(*controller),
-                    announced: Some(announced.clone()),
+                    announced: Some(Arc::new(Announced { cast_by: None, ..(**announced).clone() })),
                     known_by: PlayerSet::ALL,
                     ..Object::new(id, kind.clone(), Zone::Stack, *controller, now)
                 });
@@ -1365,6 +1365,9 @@ impl Game {
             Event::SpellCast { spell } => {
                 let by = self.obj(*spell).controller;
                 self.turn.cast.extend(by.map(|p| (p, *spell)));
+                if let Some(a) = &mut self.objects.get_mut(*spell).announced {
+                    Arc::make_mut(a).cast_by = by;
+                }
             }
         }
     }

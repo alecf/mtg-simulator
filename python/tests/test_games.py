@@ -153,6 +153,15 @@ def test_simulate_releases_the_gil() -> None:
     assert ticks > 5
 
 
+def test_sideboards() -> None:
+    deck = mtg_sim.DeckWithSideboard({"Forest": 40}, "2 Shock\n1 Living Wish")
+    view = Game([deck, GREEN]).observe(0)
+    assert sorted(c.name for c in view.players[0].sideboard) == ["Living Wish", "Shock", "Shock"]
+    assert view.players[1].sideboard == ()
+    results = simulate([deck, deck], games=4, check=10)
+    assert len(results) == 4
+
+
 def test_mistakes_are_reported() -> None:
     with pytest.raises(ValueError, match="unknown card"):
         Game([{"Black Lotuss": 1}, GREEN])

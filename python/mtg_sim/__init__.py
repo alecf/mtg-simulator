@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Callable, Iterable, Mapping, Sequence
+from dataclasses import dataclass
 from typing import Any
 
 from . import _native, types
@@ -33,6 +34,7 @@ __all__ = [
     "Agent",
     "Answer",
     "Decision",
+    "DeckWithSideboard",
     "Game",
     "Observation",
     "Outcome",
@@ -44,7 +46,17 @@ __all__ = [
     "types",
 ]
 
-Deck = Mapping[str, int] | str
+
+@dataclass(frozen=True, slots=True)
+class DeckWithSideboard:
+    """A deck, and the cards that effects may bring in from outside the game."""
+
+    main: Mapping[str, int] | str
+    sideboard: Mapping[str, int] | str
+
+
+#: How many of each card, or lines such as `17 Forest`.
+Deck = Mapping[str, int] | str | DeckWithSideboard
 
 #: Chooses an answer for the player it is playing, from what that player can see.
 #: `observation.decision` is the question.
@@ -72,12 +84,20 @@ def parse_decklist(text: str) -> dict[str, int]:
     return deck
 
 
-def _decks(decks: Iterable[Deck]) -> list[list[tuple[str, int]]]:
-    def one(d: Deck) -> list[tuple[str, int]]:
+_List = list[tuple[str, int]]
+
+
+def _decks(decks: Iterable[Deck]) -> list[tuple[_List, _List]]:
+    def cards(d: Mapping[str, int] | str) -> _List:
         cards = parse_decklist(d) if isinstance(d, str) else d
         if any(n < 0 for n in cards.values()):
             raise ValueError("a deck can't have a negative number of a card")
         return list(cards.items())
+
+    def one(d: Deck) -> tuple[_List, _List]:
+        if isinstance(d, DeckWithSideboard):
+            return cards(d.main), cards(d.sideboard)
+        return cards(d), []
 
     return [one(d) for d in decks]
 

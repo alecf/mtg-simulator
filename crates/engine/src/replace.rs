@@ -133,7 +133,15 @@ const PREVENTED: &str = "prevented";
 
 fn effect(would: Would, does: Vec<Instead>) -> Arc<Replace> {
     let (only_if, next) = (None, None);
-    Arc::new(Replace { would, only_if, does, may: false, next, anywhere: false })
+    Arc::new(Replace {
+        would,
+        only_if,
+        does,
+        may: false,
+        next,
+        anywhere: false,
+        in_graveyard: false,
+    })
 }
 fn itself() -> Vec<Filter> {
     vec![Filter::This]
@@ -235,6 +243,9 @@ impl Game {
     fn shields(&self) -> Vec<Shield> {
         let one = |w: Working| {
             let Ability::Replace(what) = w.ability else { return None };
+            if what.in_graveyard {
+                return None;
+            }
             Some(Shield {
                 id: Applied { source: w.source, ability: w.this },
                 scope: w.scope(),
@@ -242,7 +253,24 @@ impl Game {
                 rule: w.lasting.map(|e| (e.timestamp, w.index)),
             })
         };
-        self.working().filter_map(one).collect()
+        let mut out: Vec<Shield> = self.working().filter_map(one).collect();
+        for &obj in self.players.iter().flat_map(|p| &p.graveyard) {
+            let c = self.chars(obj);
+            for (i, a) in c.abilities.iter().enumerate() {
+                if let Ability::Replace(what) = a
+                    && what.in_graveyard
+                {
+                    let ability = c.ability_id(i);
+                    out.push(Shield {
+                        id: Applied { source: obj, ability },
+                        scope: self.own_scope(obj).given(ability).of_static(),
+                        what: what.clone(),
+                        rule: None,
+                    });
+                }
+            }
+        }
+        out
     }
     fn has_shield(&self, about: impl Fn(&Would) -> bool) -> bool {
         self.working().any(|w| matches!(w.ability, Ability::Replace(r) if about(&r.would)))

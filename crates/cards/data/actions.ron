@@ -755,4 +755,88 @@
             effects: [Act(act: Assimilate, what: Target(0))],
         )),
     ]),
+
+    // ---- From outside the game ----
+    (name: "Pop Quiz", mana_cost: "{2}{U}", types: [Instant], abilities: [
+        Spell(effects: [Draw(who: You), Act(act: Learn)]),
+    ]),
+    (name: "Retriever Phoenix", mana_cost: "{3}{R}", types: [Creature], subtypes: ["Phoenix"],
+     power: 2, toughness: 2, abilities: [
+        Keyword(Flying), Keyword(Haste),
+        Triggered(
+            when: Moves(what: [This], to: Battlefield), only_if: Some(WasCast(You)),
+            body: (effects: [Act(act: Learn)]),
+        ),
+        Replace(
+            would: Act(act: Learn, who: You), may: true, in_graveyard: true,
+            does: [Do([Move(what: This, to: Battlefield)])],
+        ),
+    ]),
+    (name: "Introduction to Prophecy", mana_cost: "{3}", types: [Sorcery], subtypes: ["Lesson"],
+     abilities: [Spell(effects: [Act(act: Scry, count: N(2)), Draw(who: You)])]),
+    (name: "Inkling Summoning", mana_cost: "{1}{W/B}{W/B}", types: [Sorcery],
+     subtypes: ["Lesson"], abilities: [
+        Spell(effects: [Create(token: New(
+            colors: [White, Black], types: [Creature], subtypes: ["Inkling"],
+            abilities: [Keyword(Flying)], power: N(2), toughness: N(1),
+        ))]),
+    ]),
+    (name: "Living Wish", mana_cost: "{1}{G}", types: [Sorcery], abilities: [
+        Spell(effects: [
+            Choose(
+                from: [In(Outside), OwnedBy(You), OneOf([Type(Creature), Type(Land)])],
+                min: N(0), slot: "it",
+            ),
+            Reveal(what: Slot("it")), Move(what: Slot("it"), to: Hand),
+            Move(what: This, to: Exile),
+        ]),
+    ]),
+    (name: "Death Wish", mana_cost: "{1}{B}{B}", types: [Sorcery], abilities: [
+        Spell(effects: [
+            Choose(from: [In(Outside), OwnedBy(You)], min: N(0), slot: "it"),
+            Move(what: Slot("it"), to: Hand),
+            LoseLife(who: You, amount: Half(of: Life(You), up: true)),
+            Move(what: This, to: Exile),
+        ]),
+    ]),
+
+    // ---- Waterbending ----
+    (name: "Flexible Waterbender", mana_cost: "{3}{U}", types: [Creature],
+     subtypes: ["Human", "Warrior", "Ally"], power: 2, toughness: 5, abilities: [
+        Keyword(Vigilance),
+        Activated(cost: [Waterbend("{3}")], body: (effects: [
+            Lasting(what: This, does: [Base(power: N(5), toughness: N(2))]),
+        ])),
+    ]),
+    (name: "Ruthless Waterbender", mana_cost: "{1}{B}", types: [Creature],
+     subtypes: ["Human", "Soldier", "Ally"], power: 1, toughness: 3, abilities: [
+        Activated(cost: [Waterbend("{2}")], only_if: Some(TurnOf(You)), body: (effects: [
+            Lasting(what: This, does: [Boost(power: N(1), toughness: N(1))]),
+        ])),
+    ]),
+    (name: "North Pole Patrol", mana_cost: "{2}{U}", types: [Creature],
+     subtypes: ["Human", "Soldier", "Ally"], power: 2, toughness: 3, abilities: [
+        Activated(cost: [Tap], body: (
+            targets: [(what: [Other, ControlledBy(You)])], effects: [Untap(Target(0))],
+        )),
+        Activated(cost: [Waterbend("{3}"), Tap], body: (
+            targets: [(what: [Type(Creature), ControlledBy(Opponents)])],
+            effects: [Tap(Target(0))],
+        )),
+    ]),
+    (name: "Spirit Water Revival", mana_cost: "{1}{U}{U}", types: [Sorcery], abilities: [
+        OptionalCost(name: "water", cost: [Waterbend("{6}")]),
+        Spell(effects: [
+            If(
+                cond: Paid("water"),
+                then: [
+                    Move(what: All([In(Graveyard), OwnedBy(You)]), to: Library), Shuffle(),
+                    Draw(who: You, count: N(7)),
+                    Rules(until: Forever, rules: [HandSize(who: You, to: Unlimited)]),
+                ],
+                or_else: [Draw(who: You, count: N(2))],
+            ),
+            Move(what: This, to: Exile),
+        ]),
+    ]),
 ]

@@ -164,8 +164,10 @@ impl Game {
                 && of.as_ref().is_none_or(|of| self.affects(of, &w.scope(), s, false).is_some());
             for need in mana.iter_mut().filter(|_| applies) {
                 let color = |t: &ManaType| *t != ManaType::Colorless || !colors_only;
-                if matches!(need, Need::Type(t) if color(t)) {
-                    *need = Need::Any;
+                if let Need::Type(t) = need
+                    && color(t)
+                {
+                    *need = Need::Like(*t);
                 }
             }
         }

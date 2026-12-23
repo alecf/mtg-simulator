@@ -19,6 +19,9 @@ note = "Defines a multiplayer game; see section 8."
 hash = "347c4c88d491"
 status = "not_applicable"
 note = "Physical material. The engine keeps life totals, counters, and tokens itself."
+code = [
+  "crates/engine/src/game.rs::new",
+]
 
 ["100.2a"]
 hash = "1e5702236b90"
@@ -47,8 +50,15 @@ note = "Physical material; randomness comes from the game's own generator."
 
 ["100.4"]
 hash = "fa6c0b0ef952"
-status = "todo"
-note = "M9: sideboards, needed for cards from outside the game (400.11)."
+status = "implemented"
+code = [
+  "crates/engine/src/game.rs::new",
+  "crates/engine/src/game.rs::sideboard",
+  "crates/engine/src/state.rs::retain",
+]
+tests = [
+  "crates/cards/tests/rules/outside.rs::sideboards_are_private",
+]
 
 ["100.4a"]
 hash = "74c4e3017446"

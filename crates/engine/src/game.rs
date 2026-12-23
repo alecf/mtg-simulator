@@ -68,11 +68,25 @@ impl Placement {
     }
 }
 
+/// The cards a player brings. [CR 100.2, 100.4]
+#[derive(Clone, Debug, Default)]
+pub struct Deck {
+    pub main: Vec<Arc<CardDef>>,
+    /// Outside the game, for effects that bring such cards in.
+    pub sideboard: Vec<Arc<CardDef>>,
+}
+
+impl From<Vec<Arc<CardDef>>> for Deck {
+    fn from(main: Vec<Arc<CardDef>>) -> Self {
+        Deck { main, sideboard: vec![] }
+    }
+}
+
 /// Describes how a game starts: from decks, or from an arbitrary position.
 #[derive(Clone, Debug)]
 pub struct GameBuilder {
     config: Config,
-    decks: Vec<Vec<Arc<CardDef>>>,
+    decks: Vec<Deck>,
     placed: Vec<Placement>,
     life: Vec<Option<i32>>,
     counters: Vec<Counters>,
@@ -84,7 +98,7 @@ impl GameBuilder {
     pub fn new(config: Config, players: usize) -> Self {
         GameBuilder {
             config,
-            decks: vec![vec![]; players],
+            decks: vec![Deck::default(); players],
             placed: vec![],
             life: vec![None; players],
             counters: vec![Counters::new(); players],
@@ -94,7 +108,12 @@ impl GameBuilder {
     }
     /// Cards that start in a player's library.
     pub fn deck(mut self, p: PlayerId, cards: impl IntoIterator<Item = Arc<CardDef>>) -> Self {
-        self.decks[p.index()].extend(cards);
+        self.decks[p.index()].main.extend(cards);
+        self
+    }
+    /// Cards that the player has outside the game. [CR 100.4, 400.11a]
+    pub fn sideboard(mut self, p: PlayerId, cards: impl IntoIterator<Item = Arc<CardDef>>) -> Self {
+        self.decks[p.index()].sideboard.extend(cards);
         self
     }
     pub fn place(mut self, placement: Placement) -> Self {
@@ -142,6 +161,7 @@ impl GameBuilder {
                     library: vec![],
                     hand: vec![],
                     graveyard: vec![],
+                    outside: vec![],
                     mana: vec![],
                     lands_played: 0,
                     mulligans: 0,
@@ -214,7 +234,7 @@ impl GameBuilder {
             let on_battlefield = p.zone == Zone::Battlefield;
             let printed = [(&LOYALTY, p.card.loyalty), (&DEFENSE, p.card.defense)];
             let card = CardId(cards.len() as u32);
-            cards.push(Card::new(p.card, p.player));
+            cards.push(Card::new(p.card, p.player, p.zone == Zone::Outside));
             g.next_obj += 1;
             let id = ObjId(g.next_obj);
             let mut counters = if on_battlefield { p.counters } else { Counters::new() };
@@ -247,7 +267,7 @@ impl GameBuilder {
                 known_by: match p.zone {
                     Zone::Battlefield if face_down.is_some() => PlayerSet::one(p.player),
                     Zone::Library => PlayerSet::NONE,
-                    Zone::Hand => PlayerSet::one(p.player),
+                    Zone::Hand | Zone::Outside => PlayerSet::one(p.player),
                     _ => PlayerSet::ALL,
                 },
                 face_down,
@@ -257,8 +277,12 @@ impl GameBuilder {
             Ok(id)
         };
         for (i, deck) in self.decks.into_iter().enumerate() {
-            for card in deck.into_iter().rev() {
-                add(&mut g, Placement::new(PlayerId(i as u8), Zone::Library, card), &[])?;
+            let p = PlayerId(i as u8);
+            for card in deck.main.into_iter().rev() {
+                add(&mut g, Placement::new(p, Zone::Library, card), &[])?;
+            }
+            for card in deck.sideboard {
+                add(&mut g, Placement::new(p, Zone::Outside, card), &[])?;
             }
         }
         for p in self.placed {
@@ -291,11 +315,9 @@ impl GameBuilder {
 
 impl Game {
     /// A game from decklists, starting with shuffling and opening hands.
-    pub fn new(config: Config, decks: Vec<Vec<Arc<CardDef>>>) -> Result<Game, String> {
+    pub fn new<D: Into<Deck>>(config: Config, decks: Vec<D>) -> Result<Game, String> {
         let mut b = GameBuilder::new(config, decks.len());
-        for (i, d) in decks.into_iter().enumerate() {
-            b = b.deck(PlayerId(i as u8), d);
-        }
+        b.decks = decks.into_iter().map(D::into).collect();
         b.build()
     }
 
@@ -362,22 +384,29 @@ impl Game {
             };
             let public = self.battlefield.iter().chain(&self.stack).chain(&self.exile);
             let ids = public.filter(owned).chain(&p.library).chain(&p.hand).filter(unknown);
-            let mut cards: Vec<(CardId, bool)> = ids
-                .filter_map(|id| match self.obj(*id) {
-                    Object { kind: ObjKind::Card(c), face_down, .. } => {
-                        Some((*c, face_down.as_ref().is_some_and(|f| f.cast)))
-                    }
-                    _ => None,
-                })
-                .collect();
-            let mut rest: Vec<CardId> = cards.iter().map(|c| c.0).collect();
-            rng.shuffle(&mut rest);
-            // What was cast face down has a morph ability. [CR 702.37c, 702.37d, 708.6]
-            cards.sort_by_key(|(_, morph)| !morph);
-            for (to, morph) in cards {
-                let fits = |c: &CardId| !morph || has_morph(&self.card(*c).printed);
-                let from = rest.iter().position(fits).unwrap_or(0);
-                table[to.index()] = self.card(rest.remove(from)).clone();
+            let known_card = |id: &ObjId| match self.obj(*id) {
+                Object { kind: ObjKind::Card(c), face_down, .. } => {
+                    Some((*c, face_down.as_ref().is_some_and(|f| f.cast)))
+                }
+                _ => None,
+            };
+            let inside: Vec<(CardId, bool)> = ids.filter_map(known_card).collect();
+            let outside: Vec<_> = p.outside.iter().filter(unknown).filter_map(known_card).collect();
+            // Which cards come from the sideboard is no secret unless one has been brought
+            // in without showing it.
+            let mixed = inside.iter().any(|(c, _)| self.card(*c).from_outside);
+            let pools =
+                if mixed { vec![[inside, outside].concat()] } else { vec![inside, outside] };
+            for mut cards in pools {
+                let mut rest: Vec<CardId> = cards.iter().map(|c| c.0).collect();
+                rng.shuffle(&mut rest);
+                // What was cast face down has a morph ability. [CR 702.37c, 702.37d, 708.6]
+                cards.sort_by_key(|(_, morph)| !morph);
+                for (to, morph) in cards {
+                    let fits = |c: &CardId| !morph || has_morph(&self.card(*c).printed);
+                    let from = rest.iter().position(fits).unwrap_or(0);
+                    table[to.index()] = self.card(rest.remove(from)).clone();
+                }
             }
             g.shufflers[i] = Rng::new(rng.next_u64(), STREAM_SHUFFLE + i as u64);
         }

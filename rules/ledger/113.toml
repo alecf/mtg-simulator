@@ -138,6 +138,7 @@ code = [
   "crates/engine/src/card.rs::one",
 ]
 tests = [
+  "crates/cards/tests/rules/outside.rs::retriever_phoenix",
   "crates/cards/tests/rules/x.rs::a_trigger_in_the_graveyard",
 ]
 

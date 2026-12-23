@@ -4,8 +4,8 @@
 use crate::{
     actions::Act,
     card::{
-        Ability, Activated, Adjust, Body, Cant, Cost, Effect, Filter, Pick, Ref, Stat, Target,
-        Value,
+        Ability, Activated, Adjust, Body, Cant, Cost, Effect, Filter, Pick, Ref, Slot, Stat,
+        Target, Value,
     },
     decision::{Choice, Kind, Reason},
     eval::{Paying, Producers, Scope},
@@ -133,8 +133,8 @@ enum PayStage {
     Window,
     /// Parts still to pay: 0 is the mana, and n the nth other cost.
     Parts(Vec<usize>),
-    /// Mana picked so far for the first parts of the mana cost.
-    Mana { chosen: Vec<Mana>, left: Vec<usize> },
+    /// What was picked so far for the first parts of the mana cost.
+    Mana { chosen: Vec<Coin>, left: Vec<usize> },
     /// Paying one of the other costs.
     Other { part: usize, left: Vec<usize> },
     /// A card like something has been discarded, if everybody can see that it was. Then the
@@ -185,7 +185,11 @@ struct Maker<'a> {
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Debug, Serialize, Deserialize)]
 pub(crate) enum Need {
     Type(ManaType),
+    /// This type is asked for, but any mana will do.
+    Like(ManaType),
     Snow,
+    /// Generic mana in a waterbend cost. [CR 701.67b]
+    Water,
     Any,
 }
 
@@ -194,9 +198,40 @@ impl Need {
         match self {
             Need::Type(t) => m.kind == t,
             Need::Snow => m.snow,
-            Need::Any => true,
+            Need::Like(_) | Need::Water | Need::Any => true,
         }
     }
+}
+
+/// Something that can be tapped or exiled rather than pay a mana.
+#[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+struct Helper {
+    obj: ObjId,
+    exile: bool,
+    /// Generic mana of the total cost, and colored mana of these colors.
+    any: bool,
+    colors: Vec<Color>,
+    /// Only for a waterbend cost, unless `any` is set as well.
+    water: bool,
+    slot: Option<Slot>,
+}
+
+impl Helper {
+    fn pays_for(&self, need: Need) -> bool {
+        match need {
+            Need::Any => self.any,
+            Need::Water => self.any || self.water,
+            Need::Type(t) | Need::Like(t) => self.colors.iter().any(|c| t == (*c).into()),
+            Need::Snow => false,
+        }
+    }
+}
+
+/// What pays for one part of a mana cost.
+#[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+enum Coin {
+    Mana(Mana),
+    Help(Helper),
 }
 
 #[derive(Clone, Hash, Debug, Serialize, Deserialize)]
@@ -771,7 +806,7 @@ impl Game {
     /// The highest X worth offering: more can't be paid for.
     pub(crate) fn x_limit(&self, p: PlayerId, cost: &[Cost], s: &Scope) -> u32 {
         let means = self.means(p);
-        let with_x = |c: &Cost| matches!(c, Cost::Mana(m) if m.0.contains(&ManaSymbol::X));
+        let with_x = |c: &Cost| matches!(c, Cost::Mana(m) | Cost::Waterbend(m) if m.0.contains(&ManaSymbol::X));
         let limit = match &means.sources {
             _ if !cost.iter().any(with_x) => MANY,
             // Reductions may take care of the rest.
@@ -1038,8 +1073,10 @@ impl Game {
                 }
                 let mut options = self.mana_abilities(player);
                 options.push(Choice::Pay);
+                let helpers = self.helpers(player, &f.cost, &f.scope);
+                let pool = self.pool(player);
                 let enough =
-                    covers(&f.mana, &self.usable(&self.pool(player), &f.scope)) && payable(self);
+                    covers(&f.mana, &self.usable(&pool, &f.scope), &helpers) && payable(self);
                 match self.take_choice().map(|i| options[i]) {
                     None => {
                         let reverses = (!enough).then_some(options.len() - 1);
@@ -1101,37 +1138,63 @@ impl Game {
                 } // Otherwise it isn't paid.
             }
             PayStage::Mana { chosen, left: parts } => {
-                // One option for all the mana left that is alike.
-                let mut left = self.player(player).mana.clone();
-                for m in chosen.iter() {
-                    left.remove(left.iter().position(|x| x == m).unwrap());
-                }
-                let Some(need) = f.mana.get(chosen.len()) else {
-                    let mana = std::mem::take(chosen);
-                    f.receipt.spent.clone_from(&mana);
+                let Some(&need) = f.mana.get(chosen.len()) else {
+                    let coins = std::mem::take(chosen);
                     f.stage = PayStage::Parts(std::mem::take(parts));
+                    let events = self.spend_coins(coins, &mut f);
                     self.frames.push(Frame::Pay(f));
-                    return self.propose(vec![Event::SpendMana { player, mana }]);
+                    return self.propose(events);
                 };
-                left.retain(|m| need.met_by(m) && self.may_spend(m, &f.scope));
-                left.sort_by_key(|m| (m.kind, m.source, m.snow));
-                let mut options: Vec<Mana> = vec![];
-                for m in left {
-                    let like = |x: &Mana| (x.kind, x.snow, &x.rider) == (m.kind, m.snow, &m.rider);
-                    if !options.iter().any(like) {
-                        options.push(m);
+                // One option for all the mana left that is alike.
+                let mut pool = self.player(player).mana.clone();
+                let mut helpers = self.helpers(player, &f.cost, &f.scope);
+                for c in chosen.iter() {
+                    match c {
+                        Coin::Mana(m) => {
+                            drop(pool.remove(pool.iter().position(|x| x == m).unwrap()))
+                        }
+                        Coin::Help(h) => helpers.retain(|x| x.obj != h.obj),
                     }
+                }
+                pool.retain(|m| self.may_spend(m, &f.scope));
+                pool.sort_by_key(|m| (m.kind, m.source, m.snow));
+                let mut options: Vec<Coin> = vec![];
+                for m in pool.iter().filter(|m| need.met_by(m)) {
+                    let like = |x: &Coin| matches!(x, Coin::Mana(x) if (x.kind, x.snow, &x.rider) == (m.kind, m.snow, &m.rider));
+                    if !options.iter().any(like) {
+                        options.push(Coin::Mana(m.clone()));
+                    }
+                }
+                options
+                    .extend(helpers.iter().filter(|h| h.pays_for(need)).cloned().map(Coin::Help));
+                // Not what the rest of the cost can't do without.
+                let rest = &f.mana[chosen.len() + 1..];
+                if !helpers.is_empty() || rest.contains(&Need::Snow) {
+                    options.retain(|c| {
+                        let (mut pool, mut helpers) = (pool.clone(), helpers.clone());
+                        match c {
+                            Coin::Mana(m) => {
+                                drop(pool.remove(pool.iter().position(|x| x == m).unwrap()));
+                            }
+                            Coin::Help(h) => helpers.retain(|x| x.obj != h.obj),
+                        }
+                        let pool: Vec<_> = pool.into_iter().map(|m| vec![m]).collect();
+                        covers(rest, &pool, &helpers)
+                    });
                 }
                 if let Some(i) = self.take_choice() {
                     chosen.push(options.swap_remove(i));
                     self.frames.push(Frame::Pay(f));
                 } else {
                     self.frames.push(Frame::Pay(f));
-                    let spend = |m: Mana| Choice::Spend {
-                        kind: m.kind,
-                        source: m.source,
-                        snow: m.snow,
-                        special: m.rider.is_some(),
+                    let spend = |c: Coin| match c {
+                        Coin::Mana(m) => Choice::Spend {
+                            kind: m.kind,
+                            source: m.source,
+                            snow: m.snow,
+                            special: m.rider.is_some(),
+                        },
+                        Coin::Help(h) => Choice::Instead(h.obj),
                     };
                     let options = options.into_iter().map(spend).collect();
                     let kind = Kind::Choose { options, reverses: None };
@@ -1145,7 +1208,9 @@ impl Game {
                     return; // An earlier payment used it up.
                 }
                 let events = match &cost {
-                    Cost::Mana(_) | Cost::ManaCostOf { .. } => unreachable!("split off"),
+                    Cost::Mana(_) | Cost::Waterbend(_) | Cost::ManaCostOf { .. } => {
+                        unreachable!("split off")
+                    }
                     Cost::Tap => vec![Event::Tap { obj: f.scope.source }],
                     // [CR 107.6]
                     Cost::Untap => vec![Event::Untap { obj: f.scope.source }],
@@ -1415,7 +1480,7 @@ impl Game {
             put.any(|e| self.cant_happen(&e))
         };
         match cost {
-            Cost::Mana(_) => true,
+            Cost::Mana(_) | Cost::Waterbend(_) => true,
             Cost::ManaCostOf { .. } => false, // It should have been made concrete.
             // [CR 107.5, 107.6, 118.3]
             Cost::Tap => source().is_some_and(|o| !o.tapped && self.may_tap_or_untap(o.id)),
@@ -1506,7 +1571,8 @@ impl Game {
     /// Used to decide what to offer, so it must never wrongly say no.
     pub(crate) fn could_pay(&self, p: PlayerId, cost: &[Cost], s: &Scope) -> bool {
         let changers = self.cost_changers();
-        let free = changers.costs.is_empty() && !cost.iter().any(|c| matches!(c, Cost::Mana(_)));
+        let free = changers.costs.is_empty()
+            && !cost.iter().any(|c| matches!(c, Cost::Mana(_) | Cost::Waterbend(_)));
         let means = if free && s.paying != Paying::Cast {
             Means { abilities: vec![], sources: Sources::Exact(vec![]), changers }
         } else {
@@ -1536,11 +1602,94 @@ impl Game {
         }
         let (mana, others) = self.total_cost(cost, &means.changers, s);
         self.can_pay_others(p, &others, s)
-            && (mana.is_empty()
-                || match &means.sources {
-                    Sources::Exact(v) => covers(&mana, &self.usable(v, s)),
-                    Sources::AtMost(n) => mana.len() <= *n,
-                })
+            && (mana.is_empty() || {
+                let helpers = self.helpers(p, cost, s);
+                match &means.sources {
+                    Sources::Exact(v) => covers(&mana, &self.usable(v, s), &helpers),
+                    Sources::AtMost(n) => mana.len() <= n.saturating_add(helpers.len()),
+                }
+            })
+    }
+
+    /// What can be tapped or exiled to help pay for this.
+    /// [CR 701.67a, 702.51a, 702.66a, 702.126a]
+    fn helpers(&self, p: PlayerId, cost: &[Cost], s: &Scope) -> Vec<Helper> {
+        let mut out: Vec<Helper> = vec![];
+        let mut add = |h: Helper| match out.iter_mut().find(|x| x.obj == h.obj) {
+            Some(x) => {
+                x.any |= h.any;
+                x.water |= h.water;
+                x.colors.extend(h.colors);
+                x.slot = x.slot.take().or(h.slot);
+            }
+            None => out.push(h),
+        };
+        // It will be tapped anyway.
+        let taps = |o: ObjId| o == s.source && cost.contains(&Cost::Tap);
+        let ready = |o: &ObjId| !self.obj(*o).tapped && !taps(*o);
+        let blank = |obj| Helper {
+            obj,
+            exile: false,
+            any: false,
+            colors: vec![],
+            water: false,
+            slot: None,
+        };
+        if cost.iter().any(|c| matches!(c, Cost::Waterbend(_))) {
+            for &obj in self.battlefield.iter().filter(|o| ready(o)) {
+                let c = self.chars(obj);
+                if self.obj(obj).controller == Some(p)
+                    && (c.is(CardType::Artifact) || c.is(CardType::Creature))
+                {
+                    add(Helper { water: true, ..blank(obj) });
+                }
+            }
+        }
+        if s.paying != Paying::Cast {
+            return out;
+        }
+        for a in &self.chars(s.source).abilities {
+            let Ability::PayInstead { exile, what, colored, slot } = a else { continue };
+            for obj in self.find(what, s).into_iter().filter_map(Entity::object) {
+                if obj != s.source && (*exile || ready(&obj)) {
+                    let colors = self.chars(obj).colors.iter().filter(|_| *colored);
+                    let colors = colors.collect();
+                    let (exile, slot) = (*exile, slot.clone());
+                    add(Helper { any: true, colors, exile, slot, ..blank(obj) });
+                }
+            }
+        }
+        out
+    }
+
+    /// All of a mana cost is paid at the same time, whatever it is paid with.
+    fn spend_coins(&self, coins: Vec<Coin>, f: &mut Pay) -> Vec<Event> {
+        let player = f.player;
+        let (mut mana, mut events) = (vec![], vec![]);
+        for c in coins {
+            match c {
+                Coin::Mana(m) => mana.push(m),
+                Coin::Help(h) => {
+                    events.push(if h.exile {
+                        simple_move(h.obj, Zone::Exile, MoveCause::Effect)
+                    } else {
+                        Event::Tap { obj: h.obj }
+                    });
+                    if let Some(slot) = h.slot {
+                        f.receipt.slots.entry(slot).or_default().push(h.obj.into());
+                    }
+                }
+            }
+        }
+        if !mana.is_empty() {
+            f.receipt.spent.clone_from(&mana);
+            events.insert(0, Event::SpendMana { player, mana });
+        }
+        // Whichever way it was paid. [CR 701.67c]
+        let times = f.cost.iter().filter(|c| matches!(c, Cost::Waterbend(_))).count();
+        let did = Event::Did { act: Act::Waterbend, player, what: vec![], amount: 1 };
+        events.extend(std::iter::repeat_n(did, times));
+        events
     }
 
     /// The mana a player has, in the form of sources.
@@ -1743,7 +1892,9 @@ impl Game {
 
 impl Pay {
     fn all_parts(&self) -> PayStage {
-        let first = if self.mana.is_empty() { 1 } else { 0 };
+        // Even {0} is paid. [CR 701.67c]
+        let water = self.cost.iter().any(|c| matches!(c, Cost::Waterbend(_)));
+        let first = if self.mana.is_empty() && !water { 1 } else { 0 };
         PayStage::Parts((first..=self.others.len()).collect())
     }
 }
@@ -1837,7 +1988,7 @@ pub(crate) fn uses_x(c: &Cost) -> bool {
         }
     }
     match c {
-        Cost::Mana(m) => m.0.contains(&ManaSymbol::X),
+        Cost::Mana(m) | Cost::Waterbend(m) => m.0.contains(&ManaSymbol::X),
         Cost::ManaCostOf { .. } => false,
         Cost::Life(v) | Cost::Energy(v) | Cost::Loyalty(v) | Cost::Mill(v) => x(v),
         Cost::OneOf(v) => v.iter().flatten().any(uses_x),
@@ -1883,7 +2034,7 @@ fn unfold(cost: &mut [Cost]) {
 fn open_part(cost: &[Cost]) -> Option<(usize, usize, Vec<Choice>)> {
     cost.iter().enumerate().find_map(|(c, x)| match x {
         Cost::OneOf(v) => Some((c, 0, (0..v.len()).map(Choice::PayWith).collect())),
-        Cost::Mana(m) => {
+        Cost::Mana(m) | Cost::Waterbend(m) => {
             let mut all = m.0.iter().map(|s| ways(*s)).enumerate();
             all.find(|(_, ways)| !ways.is_empty()).map(|(i, ways)| (c, i, ways))
         }
@@ -1899,7 +2050,7 @@ fn settle(cost: &mut Vec<Cost>, c: usize, i: usize, way: Choice) {
         cost.splice(c..=c, one);
         return;
     }
-    let Cost::Mana(m) = &mut cost[c] else { unreachable!("a mana cost") };
+    let (Cost::Mana(m) | Cost::Waterbend(m)) = &mut cost[c] else { unreachable!("a mana cost") };
     match way {
         Choice::PayMana(t) => m.0[i] = t.into(),
         Choice::PayGeneric(n) => m.0[i] = ManaSymbol::Generic(n),
@@ -1915,7 +2066,7 @@ fn settled_cheaply(cost: &[Cost]) -> Vec<Cost> {
     let mut out = vec![];
     for c in cost {
         out.push(match c {
-            Cost::Mana(m) => {
+            Cost::Mana(m) | Cost::Waterbend(m) => {
                 let settled = |s: &ManaSymbol| match ways(*s).last() {
                     None => Some(*s),
                     Some(Choice::PayLife) => None,
@@ -1935,6 +2086,10 @@ pub(crate) fn split_cost(cost: &[Cost], x: usize) -> (Vec<Need>, Vec<Cost>) {
     for c in cost {
         match (c, others.iter_mut().find(|c| matches!(c, Cost::Loyalty(_)))) {
             (Cost::Mana(m), _) => mana.extend(needs(m, x)),
+            (Cost::Waterbend(m), _) => {
+                let water = |n| if n == Need::Any { Need::Water } else { n };
+                mana.extend(needs(m, x).map(water));
+            }
             // They are combined into one. [CR 606.5]
             (Cost::Loyalty(n), Some(Cost::Loyalty(all))) => {
                 *all = Value::Sum(vec![all.clone(), n.clone()]);
@@ -1951,7 +2106,9 @@ pub(crate) fn split_cost(cost: &[Cost], x: usize) -> (Vec<Need>, Vec<Cost>) {
 pub(crate) fn reduce(mana: &mut Vec<Need>, by: &ManaCost, colored_only: bool, least: usize) {
     for n in needs(by, 0) {
         let same = mana.iter().position(|m| *m == n);
-        let generic = || mana.iter().position(|m| *m == Need::Any).filter(|_| !colored_only);
+        // What nothing can be tapped for comes first.
+        let generic = |n| mana.iter().position(|m| *m == n).filter(|_| !colored_only);
+        let generic = || generic(Need::Any).or_else(|| generic(Need::Water));
         if let Some(i) = same.or_else(generic)
             && mana.len() > least
         {
@@ -1976,32 +2133,44 @@ fn needs(cost: &ManaCost, x: usize) -> impl Iterator<Item = Need> + '_ {
 }
 
 /// Whether distinct sources can cover every part of the cost. A source is one
-/// mana that may be any of several. (Bipartite matching.) [CR 107.4a, 107.4b, 107.4h]
-fn covers(cost: &[Need], sources: &[Vec<Mana>]) -> bool {
-    fn assign(
-        part: usize,
-        picky: &[Need],
-        sources: &[Vec<Mana>],
-        used: &mut [Option<usize>],
-        seen: &mut [bool],
-    ) -> bool {
-        for s in 0..sources.len() {
-            if !seen[s] && sources[s].iter().any(|m| picky[part].met_by(m)) {
-                seen[s] = true;
-                if used[s].is_none_or(|other| assign(other, picky, sources, used, seen)) {
-                    used[s] = Some(part);
-                    return true;
-                }
+/// mana that may be any of several, or a helper. (Bipartite matching.)
+/// [CR 107.4a, 107.4b, 107.4h]
+fn covers(cost: &[Need], sources: &[Vec<Mana>], helpers: &[Helper]) -> bool {
+    struct Table<'a> {
+        cost: Vec<Need>,
+        sources: &'a [Vec<Mana>],
+        helpers: &'a [Helper],
+    }
+    impl Table<'_> {
+        fn fits(&self, part: usize, s: usize) -> bool {
+            let need = self.cost[part];
+            match self.sources.get(s) {
+                Some(v) => v.iter().any(|m| need.met_by(m)),
+                None => self.helpers[s - self.sources.len()].pays_for(need),
             }
         }
-        false
+        fn assign(&self, part: usize, used: &mut [Option<usize>], seen: &mut [bool]) -> bool {
+            for s in 0..used.len() {
+                if !seen[s] && self.fits(part, s) {
+                    seen[s] = true;
+                    if used[s].is_none_or(|other| self.assign(other, used, seen)) {
+                        used[s] = Some(part);
+                        return true;
+                    }
+                }
+            }
+            false
+        }
     }
-    if cost.len() > sources.len() {
+    let all = sources.len() + helpers.len();
+    if cost.len() > all {
         return false;
     }
-    let picky: Vec<Need> = cost.iter().copied().filter(|n| *n != Need::Any).collect();
-    let mut used = vec![None; sources.len()];
-    (0..picky.len()).all(|p| assign(p, &picky, sources, &mut used, &mut vec![false; sources.len()]))
+    // Without helpers, anything pays for generic mana.
+    let picky = |n: &Need| *n != Need::Any || !helpers.is_empty();
+    let table = Table { cost: cost.iter().copied().filter(picky).collect(), sources, helpers };
+    let mut used = vec![None; all];
+    (0..table.cost.len()).all(|p| table.assign(p, &mut used, &mut vec![false; all]))
 }
 
 #[cfg(test)]
@@ -2033,6 +2202,7 @@ mod tests {
     #[test]
     fn covering_a_cost() {
         let cost = |s: &str| split_cost(&[Cost::Mana(s.parse().unwrap())], 2).0;
+        let covers = |cost: &[Need], sources: &[Vec<Mana>]| covers(cost, sources, &[]);
         let one = |kind| Mana { kind, source: ObjId(1), snow: false, rider: None };
         let dual = vec![one(Green), one(White)];
         let g = vec![one(Green)];

@@ -98,11 +98,13 @@ status = "todo"
 hash = "60c9cb9e1ad5"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::holds",
   "crates/engine/src/eval.rs::paid_costs",
   "crates/engine/src/state.rs::new",
 ]
 tests = [
   "crates/cards/tests/rules/costs.rs::an_optional_cost",
+  "crates/cards/tests/rules/outside.rs::retriever_phoenix",
 ]
 
 ["400.7e"]
@@ -164,19 +166,47 @@ status = "todo"
 
 ["400.11"]
 hash = "8a7f35107bb2"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/state.rs",
+]
+tests = [
+  "crates/cards/tests/rules/outside.rs::sideboards_are_private",
+]
 
 ["400.11a"]
 hash = "e7d22d64ee88"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/game.rs::sideboard",
+  "crates/engine/src/state.rs",
+  "crates/engine/src/state.rs::retain",
+]
+tests = [
+  "crates/cards/tests/rules/outside.rs::sideboards_are_private",
+]
 
 ["400.11b"]
 hash = "f34391f4b965"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/actions.ron",
+]
+tests = [
+  "crates/cards/tests/rules/outside.rs::death_wish",
+  "crates/cards/tests/rules/outside.rs::living_wish",
+  "crates/sim/tests/properties.rs::games_with_sideboards_keep_every_promise",
+]
 
 ["400.11c"]
 hash = "ae411d9330c6"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/state.rs::retain",
+]
+tests = [
+  "crates/cards/tests/rules/outside.rs::characteristics_outside_the_game",
+]
 
 ["400.12"]
 hash = "6358fb2caa27"

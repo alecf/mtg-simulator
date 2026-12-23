@@ -285,6 +285,7 @@ code = [
   "crates/engine/src/resolve.rs::carry_out",
   "crates/engine/src/resolve.rs::put_copies",
   "crates/engine/src/state.rs::new",
+  "crates/engine/src/state.rs::triggered",
 ]
 tests = [
   "crates/cards/tests/rules/abilities.rs::copying_an_ability",

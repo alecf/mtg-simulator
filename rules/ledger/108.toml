@@ -39,8 +39,13 @@ note = "M8: Planechase."
 
 ["108.3b"]
 hash = "12aa794af213"
-status = "todo"
-note = "M9: cards from outside the game."
+status = "implemented"
+code = [
+  "crates/engine/src/state.rs::retain",
+]
+tests = [
+  "crates/cards/tests/rules/outside.rs::living_wish",
+]
 
 ["108.4"]
 hash = "7a23ae1275ee"

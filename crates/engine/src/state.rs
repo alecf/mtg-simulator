@@ -32,12 +32,15 @@ pub enum Zone {
     Stack,
     Exile,
     Command,
+    /// Outside the game, where sideboards are. No zone at all by the rules, but a place
+    /// for cards that effects can bring in. [CR 400.11, 400.11a]
+    Outside,
 }
 
 impl Zone {
     /// [CR 400.2]
     pub fn is_hidden(self) -> bool {
-        matches!(self, Zone::Library | Zone::Hand)
+        matches!(self, Zone::Library | Zone::Hand | Zone::Outside)
     }
 }
 
@@ -75,13 +78,21 @@ pub struct Card {
     pub(crate) printed: Arc<Chars>,
     /// Stands for `def` in state hashes.
     pub(crate) digest: u64,
+    /// It began the game in a sideboard.
+    pub(crate) from_outside: bool,
 }
 
 impl Card {
-    pub(crate) fn new(def: Arc<CardDef>, owner: PlayerId) -> Self {
+    pub(crate) fn new(def: Arc<CardDef>, owner: PlayerId, from_outside: bool) -> Self {
         let mut h = StableHasher::default();
         def.hash(&mut h);
-        Card { printed: Arc::new(Chars::printed(&def)), digest: h.finish(), def, owner }
+        Card {
+            printed: Arc::new(Chars::printed(&def)),
+            digest: h.finish(),
+            def,
+            owner,
+            from_outside,
+        }
     }
 }
 
@@ -159,6 +170,8 @@ pub struct Announced {
     /// What it will do: one part, or one for each chosen mode.
     pub parts: Vec<Part>,
     pub x: Option<i32>,
+    /// Who has cast it, if it was cast. A copy wasn't. [CR 707.10]
+    pub cast_by: Option<PlayerId>,
     /// Optional costs paid, and how often. [CR 118.8b]
     pub paid: std::collections::BTreeMap<Slot, u32>,
     /// Mana spent on it.
@@ -512,6 +525,10 @@ pub struct Player {
     pub hand: Vec<ObjId>,
     /// Oldest first; the last is on top.
     pub graveyard: Vec<ObjId>,
+    /// The cards they own outside the game, which only they may look at.
+    /// Effects apply to them only if they look for cards in `Zone::Outside`.
+    /// [CR 100.4, 108.3b, 400.11a, 400.11c]
+    pub outside: Vec<ObjId>,
     pub mana: Vec<Mana>,
     pub lands_played: u32,
     /// Whether they discarded a card this turn.
@@ -1011,6 +1028,7 @@ impl Game {
             Zone::Library => &p.library,
             Zone::Hand => &p.hand,
             Zone::Graveyard => &p.graveyard,
+            Zone::Outside => &p.outside,
             Zone::Battlefield => &self.battlefield,
             Zone::Stack => &self.stack,
             Zone::Exile => &self.exile,
@@ -1023,6 +1041,7 @@ impl Game {
             Zone::Library => &mut p.library,
             Zone::Hand => &mut p.hand,
             Zone::Graveyard => &mut p.graveyard,
+            Zone::Outside => &mut p.outside,
             Zone::Battlefield => &mut self.battlefield,
             Zone::Stack => &mut self.stack,
             Zone::Exile => &mut self.exile,
@@ -1087,9 +1106,10 @@ impl Game {
             listed.extend(p.library.iter().map(|o| (*o, Zone::Library, owner)));
             listed.extend(p.hand.iter().map(|o| (*o, Zone::Hand, owner)));
             listed.extend(p.graveyard.iter().map(|o| (*o, Zone::Graveyard, owner)));
+            listed.extend(p.outside.iter().map(|o| (*o, Zone::Outside, owner)));
         }
         listed.sort_unstable();
-        let private = |z| matches!(z, Zone::Library | Zone::Hand | Zone::Graveyard);
+        let private = |z| matches!(z, Zone::Library | Zone::Hand | Zone::Graveyard | Zone::Outside);
         let present = self.objects.iter().filter(|o| o.departed.is_none());
         let expected = present.map(|o| (o.id, o.zone, private(o.zone).then_some(o.owner)));
         if !expected.eq(listed.iter().copied()) {

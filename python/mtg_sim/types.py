@@ -184,6 +184,13 @@ class PaySymbolWithLife:
 
 
 @dataclass(frozen=True, slots=True)
+class PayInstead:
+    """Tap or exile this object rather than pay the mana, as for convoke or delve."""
+
+    obj: int
+
+
+@dataclass(frozen=True, slots=True)
 class VoteFor:
     """Vote for this object."""
 
@@ -300,6 +307,7 @@ Choice = (
     | PaySymbolWithLife
     | PayWith
     | VoteFor
+    | PayInstead
     | CounterOn
     | PayPart
     | ReduceCost
@@ -347,6 +355,8 @@ def _choice(j: Json) -> Choice:
             return PaySymbolWithLife()
         case {"PayWith": i}:
             return PayWith(i)
+        case {"Instead": o}:
+            return PayInstead(o)
         case {"Object": o}:
             return VoteFor(o)
         case {"Counter": {"on": o, "kind": k}}:
@@ -795,6 +805,8 @@ class PlayerView:
     library: dict[int, Card]
     #: Oldest first.
     graveyard: tuple[Card, ...]
+    #: Cards outside the game that the viewer knows: their own sideboard.
+    sideboard: tuple[Card, ...]
     mana: tuple[str, ...]
     lands_played: int
     mulligans: int
@@ -900,6 +912,7 @@ def _player(j: Json) -> PlayerView:
         hand=_cards(j["hand"]),
         library={depth: _card(c) for depth, c in j["library"]},
         graveyard=_cards(j["graveyard"]),
+        sideboard=_cards(j["sideboard"]),
         mana=tuple(j["mana"]),
         lands_played=j["lands_played"],
         mulligans=j["mulligans"],

@@ -230,6 +230,24 @@
         Did(act: Investigate, who: Slot("#p")),
     ])],
 
+    // [CR 701.48a, 400.11b]
+    Learn: [ForEach(what: Slot("#who"), slot: "#p", do: [
+        MayPay(
+            who: Slot("#p"), cost: [Discard(what: [])],
+            then: [Draw(who: Slot("#p"))],
+            or_else: [
+                Choose(
+                    who: Slot("#p"),
+                    from: [In(Outside), OwnedBy(Slot("#p")), Subtype("Lesson")],
+                    min: N(0), slot: "#out",
+                ),
+                Reveal(what: Slot("#out")),
+                Move(what: Slot("#out"), to: Hand),
+            ],
+        ),
+        Did(act: Learn, who: Slot("#p")),
+    ])],
+
     // [CR 701.62a, 701.62b]
     ManifestDread: [
         Note(what: Top(of: Slot("#who"), count: N(2)), slot: "#seen"),

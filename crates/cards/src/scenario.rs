@@ -168,6 +168,14 @@ impl Scenario {
         self.builder = self.builder.deck(p, cards);
         self
     }
+    /// Cards outside the game.
+    pub fn sideboard(mut self, p: PlayerId, list: &str) -> Self {
+        for (n, name, _) in parse_list(list) {
+            let cards = vec![self.card(name); n];
+            self.builder = self.builder.sideboard(p, cards);
+        }
+        self
+    }
     pub fn life(mut self, p: PlayerId, life: i32) -> Self {
         self.builder = self.builder.life(p, life);
         self

@@ -30,6 +30,8 @@ pub enum Act {
     Clash,
     /// "[This] connives N". [CR 701.50]
     Connive,
+    /// Only as a cost. [CR 701.67]
+    Waterbend,
     /// Only as a cost. [CR 701.59]
     CollectEvidence,
     /// "Detain [that]". [CR 701.35]
@@ -56,6 +58,8 @@ pub enum Act {
     Harness,
     /// [CR 701.16]
     Investigate,
+    /// [CR 701.48]
+    Learn,
     /// "Manifest dread". [CR 701.62]
     ManifestDread,
     /// "Monstrosity N". [CR 701.37]

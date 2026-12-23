@@ -1,6 +1,7 @@
 """The compiled engine. Structured values are JSON; use `mtg_sim` instead."""
 
-_Deck = list[tuple[str, int]]
+#: The cards of a deck and of its sideboard.
+_Deck = tuple[list[tuple[str, int]], list[tuple[str, int]]]
 
 class Game:
     def __new__(cls, lists: list[_Deck], config: str) -> Game: ...

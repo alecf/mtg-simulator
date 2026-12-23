@@ -988,7 +988,7 @@ fn games(n: u64) -> u64 {
 fn matchup(a: &[(usize, &str)], b: &[(usize, &str)]) -> Matchup {
     let db = CardDb::fixtures();
     Matchup {
-        decks: vec![db.deck(a).unwrap(), db.deck(b).unwrap()],
+        decks: vec![db.deck(a).unwrap().into(), db.deck(b).unwrap().into()],
         agents: vec![AgentKind::Random; 2],
         config: Config::default(),
         alternate_first: false,
@@ -1131,6 +1131,56 @@ fn games_with_newer_actions_keep_every_promise() {
     check_many(&matchup(decks[0], decks[1]), 47, games(60), 15, None).unwrap();
 }
 
+const WISHES: &[(usize, &str)] = &[
+    (8, "Swamp"),
+    (8, "Mountain"),
+    (4, "Island"),
+    (4, "Forest"),
+    (4, "Pop Quiz"),
+    (4, "Retriever Phoenix"),
+    (2, "Introduction to Prophecy"),
+    (3, "Inkling Summoning"),
+    (4, "Living Wish"),
+    (4, "Death Wish"),
+    (3, "Hill Giant"),
+    (3, "Shock"),
+];
+const WISHES_SIDEBOARD: &[(usize, &str)] = &[
+    (2, "Introduction to Prophecy"),
+    (2, "Inkling Summoning"),
+    (2, "Earthbending Lesson"),
+    (2, "Memnite"),
+    (2, "Craw Wurm"),
+    (2, "Hidden Nursery"),
+    (2, "Shock"),
+];
+
+// Games in which cards come from outside. [CR 400.11b, 701.48]
+#[test]
+fn games_with_sideboards_keep_every_promise() {
+    let mut m = matchup(WISHES, WISHES);
+    for deck in &mut m.decks {
+        deck.sideboard = CardDb::fixtures().deck(WISHES_SIDEBOARD).unwrap();
+    }
+    check_many(&m, 48, games(100), 12, None).unwrap();
+}
+
+const WATERBENDING: &[(usize, &str)] = &[
+    (12, "Island"),
+    (8, "Swamp"),
+    (4, "Flexible Waterbender"),
+    (4, "Ruthless Waterbender"),
+    (4, "North Pole Patrol"),
+    (4, "Spirit Water Revival"),
+    (4, "Memnite"),
+    (4, "Sol Ring"),
+];
+// Things are tapped instead of paying mana. [CR 701.67]
+#[test]
+fn games_with_waterbending_keep_every_promise() {
+    check_many(&matchup(WATERBENDING, WATERBENDING), 49, games(100), 12, None).unwrap();
+}
+
 /// So that the tests above really cover every card.
 #[test]
 fn every_card_with_an_ability_is_played() {
@@ -1145,6 +1195,8 @@ fn every_card_with_an_ability_is_played() {
         MARKERS_THE_REST,
         NEWER_BLACK_RED_GREEN,
         NEWER_WHITE_BLUE_BLACK,
+        WISHES,
+        WATERBENDING,
         WHITE_BLACK_GREEN,
         COUNTERS,
         MANA,

@@ -18,7 +18,7 @@ fn main() {
     ]);
     for (name, deck) in [("vanilla creatures", bears), ("with anthems", anthems)] {
         let m = Matchup {
-            decks: vec![deck.clone(), deck],
+            decks: vec![deck.clone().into(), deck.into()],
             agents: vec![AgentKind::Random; 2],
             config: Config::default(),
             alternate_first: false,

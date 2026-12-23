@@ -148,6 +148,8 @@ pub enum Choice {
         /// is. [CR 106.6]
         special: bool,
     },
+    /// Tap or exile this rather than pay the mana. [CR 701.67a, 702.51a, 702.66a, 702.126a]
+    Instead(ObjId),
     Player(PlayerId),
     Mode(usize),
     /// Pay to ignore the effect of this static ability this turn. [CR 116.2d]

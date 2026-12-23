@@ -1050,8 +1050,13 @@ tests = [
 
 ["701.23j"]
 hash = "4e24adfa31f0"
-status = "todo"
-note = "M6: searching outside the game, with Learn (701.48)."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+]
+tests = [
+  "crates/cards/tests/rules/outside.rs::searching_outside_the_game",
+]
 
 ["701.24"]
 hash = "317cb3a7efad"
@@ -1947,11 +1952,27 @@ note = "About the wording of older cards; the Oracle text used for definitions a
 
 ["701.48"]
 hash = "ce78afd0e6a2"
-status = "todo"
+status = "definitional"
+note = "The heading of 701.48a, which says what learning is."
+code = [
+  "crates/engine/src/actions.rs",
+]
+tests = [
+  "crates/sim/tests/properties.rs::games_with_sideboards_keep_every_promise",
+]
 
 ["701.48a"]
 hash = "378ede4cbf0c"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/actions.ron",
+]
+tests = [
+  "crates/cards/tests/rules/outside.rs::learning_a_lesson",
+  "crates/cards/tests/rules/outside.rs::learning_by_discarding",
+  "crates/cards/tests/rules/outside.rs::pop_quiz",
+  "crates/cards/tests/rules/outside.rs::retriever_phoenix",
+]
 
 ["701.49"]
 hash = "57cbd3777e07"
@@ -2536,22 +2557,55 @@ tests = [
 
 ["701.67"]
 hash = "19d6b836f8f2"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for waterbending, 701.67a to 701.67c."
+code = [
+  "crates/engine/src/actions.rs",
+]
+tests = [
+  "crates/sim/tests/properties.rs::games_with_waterbending_keep_every_promise",
+]
 
 ["701.67a"]
 hash = "3c9e9a009392"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::helpers",
+  "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/decision.rs",
+]
+tests = [
+  "crates/cards/tests/rules/paying_instead.rs::cheaper_waterbending",
+  "crates/cards/tests/rules/paying_instead.rs::flexible_waterbender",
+  "crates/cards/tests/rules/paying_instead.rs::north_pole_patrol",
+  "crates/cards/tests/rules/paying_instead.rs::waterbending_for_x",
+]
 
 ["701.67b"]
 hash = "c1e60354e55a"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::is_characteristic",
+  "crates/engine/src/card.rs::battlefield",
+]
+tests = [
+  "crates/cards/tests/rules/paying_instead.rs::spirit_water_revival",
+]
 examples = [
-  { hash = "cf86ae083fe2", tests = [] },
+  { hash = "cf86ae083fe2", tests = ["crates/cards/tests/rules/paying_instead.rs::spirit_water_revival"] },
 ]
 
 ["701.67c"]
 hash = "902d3482c789"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::all_parts",
+  "crates/engine/src/announce.rs::spend_coins",
+]
+tests = [
+  "crates/cards/tests/rules/paying_instead.rs::flexible_waterbender",
+  "crates/cards/tests/rules/paying_instead.rs::waterbending_with_mana",
+]
 
 ["701.68"]
 hash = "f4ba436410ce"

@@ -570,6 +570,11 @@ impl Game {
             }
             // [CR 607.2i, 607.4]
             Condition::Paid(name) => self.paid_costs(s, |a| a.paid.get(name).copied()) > 0,
+            Condition::WasCast(by) => {
+                let by = self.ref_players(by, s);
+                let of = self.obj(s.source).announced.as_deref().and_then(|a| a.cast_by);
+                of.is_some_and(|p| by.contains(&p))
+            }
             Condition::Chose(slot, word) => {
                 matches!(self.chosen(slot, s), Some(Chosen::Named(w)) if w == word)
             }
@@ -618,7 +623,7 @@ impl Game {
         }
         for z in look {
             let lists: Vec<&[ObjId]> = match z {
-                Zone::Library | Zone::Hand | Zone::Graveyard => {
+                Zone::Library | Zone::Hand | Zone::Graveyard | Zone::Outside => {
                     self.apnap().map(|p| self.zone(z, p)).collect()
                 }
                 _ => vec![self.zone(z, s.you)],

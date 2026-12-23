@@ -85,3 +85,11 @@ Interpretations of the CR and significant engineering choices, newest last.
   optional replacement: surveil two more. The player decides for each such permanent separately.
 - **Several players who would scry different numbers at once** (after "scry that many plus one"
   for one of them) do so one number after the other, not all at the same time (701.22c).
+
+## Cards from outside the game (400.11, 100.4)
+
+`Zone::Outside` holds each player's sideboard. The rules say that it isn't a zone; it is one here
+only so that cards there can be found and moved like others. Nothing looks there without naming it.
+A player's cards outside the game are always their sideboard, never a larger collection, as in
+tournaments. `Game::sample` treats the split between deck and sideboard as known (as it does the
+decklist) until a card has been brought in without being shown.

@@ -35,6 +35,8 @@ mod making;
 mod mana;
 mod markers;
 mod newer;
+mod outside;
+mod paying_instead;
 mod permissions;
 mod planeswalkers;
 mod preventing;

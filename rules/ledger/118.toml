@@ -46,6 +46,7 @@ tests = [
   "crates/cards/tests/rules/counters.rs::no_counter_to_remove",
   "crates/cards/tests/rules/counters.rs::removing_a_counter_as_a_cost",
   "crates/cards/tests/rules/libraries.rs::deranged_assistant",
+  "crates/cards/tests/rules/paying_instead.rs::north_pole_patrol",
   "crates/cards/tests/rules/totals.rs::costing_life",
 ]
 
@@ -161,6 +162,7 @@ code = [
   "crates/engine/src/card.rs::zero",
 ]
 tests = [
+  "crates/cards/tests/rules/paying_instead.rs::cheaper_waterbending",
   "crates/cards/tests/rules/totals.rs::costing_less",
   "crates/cards/tests/rules/totals.rs::paying_less_than_x",
   "crates/engine/src/announce.rs::reducing_a_cost",

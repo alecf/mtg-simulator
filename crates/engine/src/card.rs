@@ -68,6 +68,20 @@ pub enum Ability {
     /// "Enchant [what]", for an Aura. With several, all of them count.
     /// [CR 303.4, 702.5a, 702.5c]
     Enchant(Vec<Filter>),
+    /// "For each generic mana in this spell's total cost, you may [tap one of these] rather
+    /// than pay that mana." Applies once the total cost is known. [CR 702.51b, 702.126b, 702.66b]
+    PayInstead {
+        /// Exile them rather than tap them.
+        #[serde(default)]
+        exile: bool,
+        what: Vec<Filter>,
+        /// For each colored mana one of that color as well.
+        #[serde(default)]
+        colored: bool,
+        /// Those used are stored in this slot of the spell. [CR 702.51c]
+        #[serde(default)]
+        slot: Option<Slot>,
+    },
     /// "As an additional cost to cast this spell, ..." [CR 118.8]
     AdditionalCost(Vec<Cost>),
     /// "You may pay [cost] as you cast this spell"; whether that was done is asked
@@ -278,6 +292,9 @@ pub struct Replace {
     /// anywhere". [CR 113.6]
     #[serde(default)]
     pub anywhere: bool,
+    /// It works while the card is in a graveyard, and only then. [CR 113.6b]
+    #[serde(default)]
+    pub in_graveyard: bool,
 }
 
 /// [CR 500.1]
@@ -1438,6 +1455,9 @@ pub enum Cost {
     },
     /// "Exert this creature". [CR 701.43a]
     Exert,
+    /// "Waterbend [cost]": artifacts and creatures can be tapped for its generic mana.
+    /// [CR 701.67a, 701.67b]
+    Waterbend(ManaCost),
     /// "Collect evidence N". [CR 701.59a, 701.59b]
     CollectEvidence(Value),
     /// "Forage". [CR 701.61a]
@@ -1710,7 +1730,8 @@ pub enum Effect {
     },
     /// "[who] searches [of]'s [zones] for [up to max] [what]". The cards found are
     /// stored in `slot`. Without a quality in `what`, as many as possible have to be
-    /// found; otherwise those in hidden zones need not be. [CR 701.23]
+    /// found; otherwise those in hidden zones need not be. "Outside the game" can be
+    /// among the zones. [CR 701.23, 701.23j]
     Search {
         #[serde(default = "you")]
         who: Ref,
@@ -2449,6 +2470,8 @@ pub enum Condition {
     Is(Ref, Vec<Filter>),
     /// An optional cost was paid for this, such as collecting evidence. [CR 118.8b, 701.59c]
     Paid(Slot),
+    /// "If you cast it", of this object or the spell it was: it was cast, by them. [CR 400.7d]
+    WasCast(Ref),
     /// This word was chosen. [CR 607.2m, 614.12c]
     Chose(Slot, Arc<str>),
     /// It is this player's turn.

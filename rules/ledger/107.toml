@@ -92,6 +92,7 @@ tests = [
   "crates/cards/tests/rules/details.rs::when_you_do_remembers",
   "crates/cards/tests/rules/face_down.rs::warbreak_trumpeter",
   "crates/cards/tests/rules/layers.rs::numbers_are_settled_on_resolution",
+  "crates/cards/tests/rules/paying_instead.rs::waterbending_for_x",
   "crates/cards/tests/rules/planeswalkers.rs::negative_costs",
   "crates/cards/tests/rules/spells.rs::choosing_x",
   "crates/cards/tests/rules/spells.rs::counter_unless_they_pay_x",
@@ -353,6 +354,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/costs.rs::snow_mana",
+  "crates/cards/tests/rules/paying_instead.rs::snow_mana_is_kept_for_snow_symbols",
   "crates/engine/src/announce.rs::covering_a_cost",
 ]
 

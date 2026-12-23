@@ -64,6 +64,10 @@
   Then (`newer.rs`): discover, collect evidence, forage, vote, villainous choices, airbend, earthbend,
   heal, assimilate; `Kind::Gather` (enough in total, for crew too); casting for another cost only
   (`MayCastFrom.paying`, for flashback too).
+  Then (`outside.rs`): sideboards (`Zone::Outside`, `Deck`), learn, replacement effects that work in a
+  graveyard (`in_graveyard`, for dredge too), "if you cast it" (`WasCast`).
+  Then (`paying_instead.rs`): waterbend; tapping or exiling things rather than paying mana
+  (`Helper` in `announce.rs`, `Ability::PayInstead`: for convoke, improvise, delve too).
 
 ## Next step
 All rules of M5 are done, and what an independent review found is tested (`interactions.rs`).

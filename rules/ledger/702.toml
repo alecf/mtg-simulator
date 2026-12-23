@@ -1502,10 +1502,17 @@ status = "todo"
 ["702.51a"]
 hash = "65aed8dfdb1b"
 status = "todo"
+code = [
+  "crates/engine/src/announce.rs::helpers",
+  "crates/engine/src/decision.rs",
+]
 
 ["702.51b"]
 hash = "c6c50c4f5c07"
 status = "todo"
+code = [
+  "crates/engine/src/card.rs",
+]
 examples = [
   { hash = "b51ccf5bf00a", tests = [] },
 ]
@@ -1513,6 +1520,9 @@ examples = [
 ["702.51c"]
 hash = "3d2d98a9fe76"
 status = "todo"
+code = [
+  "crates/engine/src/card.rs",
+]
 
 ["702.51d"]
 hash = "61b3c2ee7bed"
@@ -1721,10 +1731,17 @@ status = "todo"
 ["702.66a"]
 hash = "cacea3e199e9"
 status = "todo"
+code = [
+  "crates/engine/src/announce.rs::helpers",
+  "crates/engine/src/decision.rs",
+]
 
 ["702.66b"]
 hash = "9c6948513cbf"
 status = "todo"
+code = [
+  "crates/engine/src/card.rs",
+]
 
 ["702.66c"]
 hash = "482d1f064e71"
@@ -2619,10 +2636,17 @@ status = "todo"
 ["702.126a"]
 hash = "f9d2728f8024"
 status = "todo"
+code = [
+  "crates/engine/src/announce.rs::helpers",
+  "crates/engine/src/decision.rs",
+]
 
 ["702.126b"]
 hash = "108a2e06ee29"
 status = "todo"
+code = [
+  "crates/engine/src/card.rs",
+]
 
 ["702.126c"]
 hash = "04dafd1177fe"

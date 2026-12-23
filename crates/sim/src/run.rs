@@ -2,8 +2,7 @@
 
 use crate::agent::{Agent, AgentKind, Seat};
 use mtg_engine::{
-    Game,
-    card::CardDef,
+    Deck, Game,
     decision::Answer,
     rng::Rng,
     state::{Config, First, GameResult, LossReason},
@@ -11,7 +10,6 @@ use mtg_engine::{
 };
 use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
-use std::sync::Arc;
 
 /// Play until the game ends.
 pub fn play(game: &mut Game, agents: &mut [Box<dyn Agent>]) {
@@ -37,7 +35,7 @@ pub fn replay(game: &mut Game, answers: &[Answer]) -> Result<(), String> {
 /// Everything needed to play a series of games.
 #[derive(Clone, Debug)]
 pub struct Matchup {
-    pub decks: Vec<Vec<Arc<CardDef>>>,
+    pub decks: Vec<Deck>,
     pub agents: Vec<AgentKind>,
     /// The seed is replaced for each game.
     pub config: Config,
