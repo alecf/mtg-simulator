@@ -507,6 +507,82 @@ const REQUIREMENTS: &[(usize, &str)] = &[
     (2, "Memnite"),
 ];
 
+const LAYERS_WHITE_BLUE: &[(usize, &str)] = &[
+    (8, "Plains"),
+    (9, "Island"),
+    (3, "City of Brass"),
+    (1, "Glorious Anthem"),
+    (1, "Honor of the Pure"),
+    (1, "Holy Strength"),
+    (1, "Humility"),
+    (1, "Dress Down"),
+    (1, "Archetype of Imagination"),
+    (1, "Archetype of Courage"),
+    (1, "Levitation"),
+    (1, "Rune of Flight"),
+    (1, "Flight"),
+    (1, "Ovinize"),
+    (1, "Turn to Frog"),
+    (1, "Frogify"),
+    (1, "Opalescence"),
+    (1, "March of the Machines"),
+    (1, "Ensoul Artifact"),
+    (1, "Spreading Seas"),
+    (1, "Imprisoned in the Moon"),
+    (1, "Aquitect's Will"),
+    (1, "Control Magic"),
+    (1, "Confiscate"),
+    (1, "Threads of Disloyalty"),
+    (1, "Master Thief"),
+    (1, "Sower of Temptation"),
+    (1, "Merfolk Thaumaturgist"),
+    (1, "Inside Out"),
+    (1, "Conversion"),
+    (1, "Mistform Ultimus"),
+    (1, "Transguild Courier"),
+    (1, "Karn, Silver Golem"),
+    (1, "Mutavault"),
+    (2, "Serra Angel"),
+    (2, "Memnite"),
+    (1, "Sol Ring"),
+    (1, "Savannah Lions"),
+];
+const LAYERS_BLACK_RED_GREEN: &[(usize, &str)] = &[
+    (6, "Swamp"),
+    (6, "Mountain"),
+    (7, "Forest"),
+    (1, "Dryad Arbor"),
+    (1, "Muraganda Petroglyphs"),
+    (1, "Unholy Strength"),
+    (1, "Giant Growth"),
+    (1, "Overrun"),
+    (1, "Untamed Might"),
+    (1, "Sorceress Queen"),
+    (1, "Maro"),
+    (1, "Nightmare"),
+    (1, "Tarmogoyf"),
+    (1, "Gaea's Avenger"),
+    (1, "Ghostfire"),
+    (1, "Yixlid Jailer"),
+    (1, "Lignify"),
+    (1, "Blood Moon"),
+    (1, "Urborg, Tomb of Yawgmoth"),
+    (1, "Song of the Dryads"),
+    (1, "Living Lands"),
+    (1, "Kormus Bell"),
+    (1, "Dralnu's Crusade"),
+    (1, "Svogthos, the Restless Tomb"),
+    (1, "Crimson Wisps"),
+    (1, "Act of Treason"),
+    (1, "Mutavault"),
+    (1, "Karn, Silver Golem"),
+    (1, "Transguild Courier"),
+    (2, "Raging Goblin"),
+    (2, "Memnite"),
+    (1, "Sol Ring"),
+    (2, "Gray Ogre"),
+];
+
 fn games(n: u64) -> u64 {
     if std::env::var("MTG_QUICK").is_ok() { n / 10 } else { n }
 }
@@ -572,6 +648,8 @@ fn every_card_with_an_ability_is_played() {
         EVASION,
         REQUIREMENTS,
         ATTACKS,
+        LAYERS_WHITE_BLUE,
+        LAYERS_BLACK_RED_GREEN,
     ];
     let played = |name: &str| decks.iter().any(|d| d.iter().any(|(_, n)| *n == name));
     let missing: Vec<_> = db
@@ -597,6 +675,14 @@ fn games_with_combat_requirements_keep_every_promise() {
 fn games_with_attack_triggers_keep_every_promise() {
     check_many(&matchup(ATTACKS, ATTACKS), 22, games(60), 15, None).unwrap();
     check_many(&matchup(ATTACKS, REQUIREMENTS), 23, games(30), 15, None).unwrap();
+}
+
+#[test]
+fn games_with_continuous_effects_keep_every_promise() {
+    let (a, b) = (LAYERS_WHITE_BLUE, LAYERS_BLACK_RED_GREEN);
+    check_many(&matchup(a, b), 24, games(60), 15, None).unwrap();
+    check_many(&matchup(a, a), 25, games(30), 15, None).unwrap();
+    check_many(&matchup(b, b), 26, games(30), 15, None).unwrap();
 }
 
 #[test]

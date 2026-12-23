@@ -18,6 +18,7 @@ pub mod eval;
 pub mod event;
 mod frame;
 mod game;
+pub mod layers;
 mod limits;
 pub mod observe;
 pub mod pairing;

@@ -24,12 +24,13 @@ tests = [
 hash = "1d2521b840eb"
 status = "implemented"
 code = [
+  "crates/engine/src/layers.rs::apply_counters",
   "crates/engine/src/types.rs::power_toughness",
-  "crates/engine/src/view.rs::with_counters",
 ]
 tests = [
   "crates/cards/tests/rules/counters.rs::power_and_toughness",
   "crates/cards/tests/rules/counters.rs::toughness_zero",
+  "crates/cards/tests/rules/layers.rs::setting_comes_before_adding",
   "crates/engine/src/types.rs::counters_with_power_and_toughness",
 ]
 
@@ -39,12 +40,13 @@ status = "todo"
 note = "M6: keyword counters."
 code = [
   "crates/engine/src/card.rs::from_counter",
-  "crates/engine/src/view.rs::with_counters",
+  "crates/engine/src/layers.rs::keyword_counters",
 ]
 tests = [
   "crates/cards/tests/rules/counters.rs::keyword_counters",
   "crates/cards/tests/rules/damage.rs::changes_between_the_steps",
   "crates/cards/tests/rules/keywords.rs::deathtouch_of_a_source_that_is_gone",
+  "crates/cards/tests/rules/layers.rs::keyword_counters_and_losing_abilities",
 ]
 
 ["122.1c"]

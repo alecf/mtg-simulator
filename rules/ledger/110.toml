@@ -10,6 +10,7 @@ hash = "594b044a0287"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
+  "crates/engine/src/state.rs::new",
 ]
 tests = [
   "crates/cards/tests/rules/casting.rs::a_new_object_in_every_zone",

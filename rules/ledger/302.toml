@@ -30,6 +30,9 @@ examples = [
 ["302.4"]
 hash = "36acea75ea44"
 status = "todo"
+code = [
+  "crates/engine/src/layers.rs::finish",
+]
 
 ["302.4a"]
 hash = "e1200b940f0f"
@@ -78,6 +81,9 @@ tests = [
   "crates/cards/tests/rules/corners.rs::tapping_right_away",
   "crates/cards/tests/rules/counters.rs::the_untap_symbol",
   "crates/cards/tests/rules/keywords.rs::defender_and_haste",
+  "crates/cards/tests/rules/layers.rs::act_of_treason",
+  "crates/cards/tests/rules/layers.rs::control_magic",
+  "crates/cards/tests/rules/layers.rs::living_lands",
 ]
 
 ["302.7"]

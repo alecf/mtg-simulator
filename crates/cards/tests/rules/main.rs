@@ -17,6 +17,7 @@ mod ending;
 mod entering_combat;
 mod interface;
 mod keywords;
+mod layers;
 mod libraries;
 mod limits;
 mod mana;

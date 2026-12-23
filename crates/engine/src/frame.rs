@@ -530,7 +530,12 @@ impl Game {
                 Some(What::Cast { card, free: false, timing: timing.unwrap_or_default() })
             }
             Choice::Activate { obj, ability } if !self.is_mana_ability(obj, ability) => {
-                Some(What::Activate { source: obj, ability: ability as usize })
+                let i = ability as usize;
+                Some(What::Activate {
+                    source: obj,
+                    which: self.chars(obj).ability_id(i),
+                    ability: self.activated(obj, i).clone(),
+                })
             }
             _ => None,
         };
@@ -562,6 +567,7 @@ impl Game {
                     unreachable!("it was offered")
                 };
                 let (cost, scope) = (cost.clone(), Scope::new(obj, player));
+                let ability = self.chars(obj).ability_id(ability);
                 let event = Event::Ignore { player, obj, ability };
                 self.frames.push(Frame::Run(Box::new(Run::special(
                     scope.clone(),
@@ -571,12 +577,7 @@ impl Game {
                 self.pay(player, &cost, scope);
             }
             Choice::Activate { obj, ability } if announce.is_none() => {
-                self.frames.push(Frame::ManaAbility(ManaAbility::new(
-                    player,
-                    obj,
-                    ability,
-                    self.decisions,
-                )));
+                self.frames.push(Frame::ManaAbility(self.mana_ability(player, obj, ability)));
             }
             _ => {
                 let (what, before) = announce.expect("not offered at priority");
@@ -780,6 +781,10 @@ impl Game {
                     out.push(to_graveyard(MoveCause::StateBased));
                     continue;
                 }
+            } else if let Some(host) = self.obj(obj).attached
+                && !self.can_attach(obj, host, self.obj(obj).controller.expect("a permanent"))
+            {
+                out.push(Event::Unattach { obj }); // [CR 301.5c, 704.5n, 704.5p]
             }
             if !c.is(CardType::Creature) {
                 continue;

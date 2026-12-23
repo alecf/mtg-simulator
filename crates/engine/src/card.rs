@@ -7,8 +7,8 @@ use crate::{
     state::{Step, Zone},
     token::Token,
     types::{
-        CardType, CardTypes, Color, ColorSet, CounterKind, ManaCost, ManaType, Subtype, Supertype,
-        Supertypes,
+        CardType, CardTypes, Color, ColorSet, CounterKind, ManaCost, ManaType, Subtype,
+        SubtypeKind, Supertype, Supertypes,
     },
 };
 use serde::{Deserialize, Serialize};
@@ -51,6 +51,11 @@ pub struct CardDef {
 pub enum Ability {
     /// What an instant or sorcery does when it resolves. [CR 113.3a]
     Spell(Arc<Body>),
+    /// A continuous effect on objects. [CR 604.2, 611.3]
+    Static(Arc<Static>),
+    /// A characteristic-defining ability: "[This]'s power is equal to". It works in every
+    /// zone. [CR 604.3]
+    Defines(Arc<Vec<Modify>>),
     /// "Enchant [what]", for an Aura. With several, all of them count.
     /// [CR 303.4, 702.5a, 702.5c]
     Enchant(Vec<Filter>),
@@ -247,6 +252,112 @@ fn yes() -> bool {
 }
 fn everybody() -> Ref {
     Ref::Players
+}
+
+/// "[what] [does this] as long as [only_if]". [CR 604.1, 611.3]
+#[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Static {
+    /// Permanents, unless another zone is named.
+    #[serde(default = "itself")]
+    pub what: Vec<Filter>,
+    pub does: Vec<Modify>,
+    #[serde(default)]
+    pub only_if: Option<Condition>,
+    /// Where the ability works from.
+    #[serde(default = "battlefield")]
+    pub zone: Zone,
+}
+fn itself() -> Vec<Filter> {
+    vec![Filter::This]
+}
+
+/// One thing that a continuous effect does. Each kind has its place in the layers, so an
+/// effect that does several things is a list of these. In the numbers, `Slot("it")` is the
+/// object being changed. [CR 613.1, 613.6]
+#[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+pub enum Modify {
+    /// This player controls it. [CR 613.1b]
+    Control(Ref),
+    /// It has only this name. [CR 612.8]
+    Name(Arc<str>),
+    /// Its card types are these, or it has them in addition if `keep`. "It's still a
+    /// land" and "becomes an artifact creature" are `keep`. [CR 205.1a, 205.1b]
+    CardTypes {
+        types: Vec<CardType>,
+        #[serde(default)]
+        keep: bool,
+    },
+    LoseCardTypes(Vec<CardType>),
+    /// These replace the subtypes from the same set, or are added if `keep`. A land that
+    /// gets a basic land type loses its own abilities. [CR 205.1a, 305.7]
+    Subtypes {
+        types: Vec<Subtype>,
+        #[serde(default)]
+        keep: bool,
+    },
+    /// It is every creature type, for example.
+    EverySubtype(SubtypeKind),
+    /// It loses all creature types, for example.
+    LoseSubtypes(SubtypeKind),
+    /// [CR 205.4b]
+    Supertypes {
+        #[serde(default)]
+        add: Vec<Supertype>,
+        #[serde(default)]
+        lose: Vec<Supertype>,
+    },
+    /// Its colors are these, or it has them in addition if `keep`; with an empty list it is
+    /// colorless. [CR 105.3]
+    Colors {
+        colors: Vec<Color>,
+        #[serde(default)]
+        keep: bool,
+    },
+    /// It has or gains these abilities. [CR 113.10]
+    Gain(Vec<Ability>),
+    LoseAbilities,
+    /// It loses all instances of these. [CR 113.10b]
+    Lose(Vec<Keyword>),
+    /// It loses them, and nothing can give it any. [CR 113.11]
+    CantHave(Vec<Keyword>),
+    /// Its base power and toughness are these, or one of them is. [CR 613.4a, 613.4b]
+    Base {
+        #[serde(default)]
+        power: Option<Value>,
+        #[serde(default)]
+        toughness: Option<Value>,
+    },
+    /// It gets +N/+N. [CR 613.4c]
+    Boost {
+        #[serde(default = "zero")]
+        power: Value,
+        #[serde(default = "zero")]
+        toughness: Value,
+    },
+    /// Its power and toughness are switched. [CR 613.4d]
+    Switch,
+}
+fn zero() -> Value {
+    Value::N(0)
+}
+
+/// How long an effect lasts. [CR 611.2a]
+#[derive(Clone, PartialEq, Eq, Hash, Debug, Default, Serialize, Deserialize)]
+pub enum Until {
+    /// "Until end of turn" or "this turn". [CR 514.2]
+    #[default]
+    EndOfTurn,
+    /// [CR 500.5a]
+    EndOfCombat,
+    /// "Until [their] next turn". [CR 500.4]
+    NextTurn(Ref),
+    /// "Until the end of [their] next turn".
+    EndOfNextTurn(Ref),
+    /// "For as long as". [CR 611.2b]
+    While(Condition),
+    /// It says nothing about that. [CR 611.2a]
+    Forever,
 }
 
 /// What can't happen.
@@ -1059,6 +1170,15 @@ pub enum Effect {
         #[serde(default)]
         slot: Option<Slot>,
     },
+    /// These get a continuous effect. What it applies to and all numbers are settled now.
+    /// [CR 611.2, 611.2c, 611.2d]
+    Lasting {
+        #[serde(default = "this")]
+        what: Ref,
+        does: Vec<Modify>,
+        #[serde(default)]
+        until: Until,
+    },
     /// "Attach [what] to [to]". [CR 701.3a]
     Attach {
         #[serde(default = "this")]
@@ -1427,6 +1547,8 @@ pub enum Value {
     ColorCount(Ref),
     /// How many different colors there are among them.
     ColorsAmong(Ref),
+    /// How many different card types there are among them.
+    TypesAmong(Ref),
     /// How much of this mana was spent to cast this. [CR 601.2h]
     ManaSpent(ManaType),
     /// The amount of the trigger event: damage dealt, life gained.
@@ -1530,6 +1652,8 @@ pub enum Filter {
     /// The top one of its zone that is like this, such as "the top creature card of your
     /// graveyard".
     Topmost(Vec<Filter>),
+    /// It has no abilities.
+    NoAbilities,
     Tapped,
     Untapped,
     Attacking,

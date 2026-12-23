@@ -57,7 +57,7 @@ tests = [
 hash = "60b884df7323"
 status = "implemented"
 code = [
-  "crates/engine/src/view.rs::with_counters",
+  "crates/engine/src/layers.rs::finish",
 ]
 tests = [
   "crates/cards/tests/rules/battles.rs::casting_a_siege",

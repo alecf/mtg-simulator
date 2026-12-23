@@ -35,8 +35,15 @@ tests = [
 
 ["500.4"]
 hash = "c886180d4804"
-status = "todo"
-note = "M4: durations."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::zero",
+  "crates/engine/src/event.rs::apply",
+  "crates/engine/src/layers.rs::layer",
+]
+tests = [
+  "crates/cards/tests/rules/layers.rs::until_your_next_turn_and_until_its_end",
+]
 
 ["500.5"]
 hash = "e1388cba361b"
@@ -53,8 +60,15 @@ tests = [
 
 ["500.5a"]
 hash = "af26a391171c"
-status = "todo"
-note = "M4: until end of combat."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::zero",
+  "crates/engine/src/event.rs::apply",
+  "crates/engine/src/layers.rs::layer",
+]
+tests = [
+  "crates/cards/tests/rules/layers.rs::switching_power_and_toughness",
+]
 
 ["500.5b"]
 hash = "67217f13a845"

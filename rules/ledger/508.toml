@@ -44,7 +44,7 @@ tests = [
 hash = "41acf1b96763"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs::everybody",
+  "crates/engine/src/card.rs::zero",
   "crates/engine/src/combat.rs::attacks",
 ]
 tests = [
@@ -65,7 +65,7 @@ hash = "b4c5d0882be3"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs",
-  "crates/engine/src/card.rs::everybody",
+  "crates/engine/src/card.rs::zero",
   "crates/engine/src/combat.rs::attacks",
 ]
 tests = [

@@ -37,7 +37,7 @@ tests = [
 hash = "bb2b208243d9"
 status = "todo"
 code = [
-  "crates/engine/src/view.rs",
+  "crates/engine/src/view.rs::tap_for",
 ]
 
 ["306.5a"]
@@ -65,7 +65,7 @@ tests = [
 hash = "71c537280158"
 status = "implemented"
 code = [
-  "crates/engine/src/view.rs::with_counters",
+  "crates/engine/src/layers.rs::finish",
 ]
 tests = [
   "crates/cards/tests/rules/planeswalkers.rs::starting_loyalty",

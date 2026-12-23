@@ -6,11 +6,34 @@ status = "todo"
 
 ["205.1a"]
 hash = "2e4d3d8f1333"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::itself",
+  "crates/engine/src/layers.rs::drop_subtypes",
+  "crates/engine/src/layers.rs::modify",
+  "crates/engine/src/layers.rs::set_subtypes",
+]
+tests = [
+  "crates/cards/tests/rules/layers.rs::a_creature_becomes_a_forest",
+  "crates/cards/tests/rules/layers.rs::a_creature_isnt_one_any_more",
+  "crates/cards/tests/rules/layers.rs::a_spell_gets_another_type",
+  "crates/cards/tests/rules/layers.rs::imprisoned_in_the_moon",
+]
 
 ["205.1b"]
 hash = "95a3c6a8d470"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::itself",
+  "crates/engine/src/layers.rs::modify",
+  "crates/engine/src/layers.rs::set_subtypes",
+]
+tests = [
+  "crates/cards/tests/rules/layers.rs::a_land_creature_becomes_a_mountain",
+  "crates/cards/tests/rules/layers.rs::an_artifact_enchantment_creature",
+  "crates/cards/tests/rules/layers.rs::dralnus_crusade",
+  "crates/cards/tests/rules/layers.rs::mutavault",
+]
 examples = [
   { hash = "dbb13874a367", tests = [] },
   { hash = "d6b67736f75c", tests = [] },
@@ -126,6 +149,9 @@ code = [
 ["205.4b"]
 hash = "b319e8f55216"
 status = "todo"
+code = [
+  "crates/engine/src/card.rs::itself",
+]
 examples = [
   { hash = "78ba15e19ddb", tests = [] },
 ]

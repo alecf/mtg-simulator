@@ -1,20 +1,36 @@
 //! Characteristics as the game currently sees them (CR 109.3, 613).
 //!
-//! A `View` is a pure function of the state. Until continuous effects exist the
-//! only thing it adds to the printed values is what the rules grant, such as the
-//! mana abilities of basic land types.
+//! These start from the printed values and what the rules grant, such as the mana
+//! abilities of basic land types; `layers` applies the continuous effects.
 
 use crate::{
     card::{
         Ability, Activated, Body, CardDef, Cost, Effect, Filter, Keyword, Target, Triggered, Value,
     },
-    state::Zone,
-    types::{
-        CardType, CardTypes, ColorSet, Counters, DEFENSE, LOYALTY, ManaCost, Subtype, Supertypes,
-    },
+    types::{CardType, CardTypes, Color, ColorSet, ManaCost, Subtype, Supertypes},
 };
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
+
+/// Tells the abilities of an object apart while effects add and remove some.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Debug, Serialize, Deserialize)]
+pub struct AbilityId {
+    /// The timestamp of the effect that gave it, or 0 if it is its own. [CR 613.7a]
+    pub at: u64,
+    pub n: u16,
+}
+
+impl AbilityId {
+    /// Where the mana abilities of basic land types begin. [CR 305.6]
+    pub(crate) const INTRINSIC: u16 = 0x8000;
+}
+
+/// "{T}: Add one mana of this color." [CR 305.6]
+pub(crate) fn tap_for(color: Color) -> Ability {
+    let effects = [Effect::AddMana(vec![color.into()])].into();
+    let body = Body { effects, ..Body::default() };
+    Ability::Activated(Arc::new(Activated::new(vec![Cost::Tap], Arc::new(body))))
+}
 
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
 pub struct Chars {
@@ -25,6 +41,10 @@ pub struct Chars {
     pub types: CardTypes,
     pub subtypes: Vec<Subtype>,
     pub abilities: Vec<Ability>,
+    /// Which each of the abilities is, if effects have changed them.
+    pub(crate) ids: Option<Vec<AbilityId>>,
+    /// Abilities that nothing can give it. [CR 113.11]
+    pub(crate) cant_have: Vec<Keyword>,
     pub power: Option<i32>,
     pub toughness: Option<i32>,
     /// [CR 306.5]
@@ -38,11 +58,8 @@ impl Chars {
         let mut abilities = def.abilities.clone();
         // A land with a basic land type has a mana ability for it. [CR 305.6]
         if def.types.contains(CardType::Land) {
-            abilities.extend(def.subtypes.iter().filter_map(|s| s.basic_land_color()).map(|c| {
-                let effects = [Effect::AddMana(vec![c.into()])].into();
-                let body = Body { effects, ..Body::default() };
-                Ability::Activated(Arc::new(Activated::new(vec![Cost::Tap], Arc::new(body))))
-            }));
+            let colors = def.subtypes.iter().filter_map(|s| s.basic_land_color());
+            abilities.extend(colors.map(tap_for));
         }
         Chars {
             name: def.name.clone(),
@@ -57,6 +74,8 @@ impl Chars {
             types: def.types,
             subtypes: def.subtypes.clone(),
             abilities,
+            ids: None,
+            cant_have: vec![],
             power: def.power,
             toughness: def.toughness,
             loyalty: def.loyalty,
@@ -78,6 +97,8 @@ impl Chars {
             types: CardTypes::EMPTY,
             subtypes: vec![],
             abilities: vec![],
+            ids: None,
+            cant_have: vec![],
             power: None,
             toughness: None,
             loyalty: None,
@@ -90,33 +111,31 @@ impl Chars {
         Chars { abilities, ..Self::none() }
     }
 
-    /// With the effects of its counters; `None` if there are none.
-    pub(crate) fn with_counters(&self, counters: &Counters, zone: Zone) -> Option<Self> {
-        // [CR 306.5c]
-        let walker = zone == Zone::Battlefield && self.is(CardType::Planeswalker);
-        // [CR 310.4c]
-        let battle = zone == Zone::Battlefield && self.is(CardType::Battle);
-        if counters.is_empty() && !walker && !battle {
-            return None;
+    pub(crate) fn ability_id(&self, i: usize) -> AbilityId {
+        self.ids.as_ref().map_or(AbilityId { at: 0, n: i as u16 }, |ids| ids[i])
+    }
+    /// Where the ability is now, if it still has it.
+    pub(crate) fn position(&self, id: AbilityId) -> Option<usize> {
+        (0..self.abilities.len()).find(|i| self.ability_id(*i) == id)
+    }
+    fn ids_mut(&mut self) -> &mut Vec<AbilityId> {
+        let n = self.abilities.len() as u16;
+        self.ids.get_or_insert_with(|| (0..n).map(|n| AbilityId { at: 0, n }).collect())
+    }
+    /// Unless it can't have it. [CR 113.11]
+    pub(crate) fn gain(&mut self, a: Ability, id: AbilityId) {
+        if matches!(&a, Ability::Keyword(k) if self.cant_have.contains(k)) {
+            return;
         }
-        let mut c = self.clone();
-        // [CR 122.1b, 613.1f]
-        let keywords = counters.keys().filter_map(Keyword::from_counter);
-        c.abilities.extend(keywords.map(Ability::Keyword));
-        // [CR 122.1a, 613.4c]
-        for (kind, n) in counters {
-            if let Some((p, t)) = kind.power_toughness() {
-                c.power = c.power.map(|x| x + p * *n as i32);
-                c.toughness = c.toughness.map(|x| x + t * *n as i32);
-            }
-        }
-        if walker {
-            c.loyalty = Some(counters.get(&*LOYALTY).map_or(0, |n| *n as i32));
-        }
-        if battle {
-            c.defense = Some(counters.get(&*DEFENSE).map_or(0, |n| *n as i32));
-        }
-        Some(c)
+        self.ids_mut().push(id);
+        self.abilities.push(a);
+    }
+    pub(crate) fn lose(&mut self, which: impl Fn(AbilityId, &Ability) -> bool) {
+        let ids = std::mem::take(self.ids_mut());
+        let all = std::mem::take(&mut self.abilities).into_iter().zip(ids);
+        let left = all.filter(|(a, id)| !which(*id, a));
+        let (abilities, ids) = left.unzip();
+        (self.abilities, self.ids) = (abilities, Some(ids));
     }
 
     pub fn has(&self, k: Keyword) -> bool {

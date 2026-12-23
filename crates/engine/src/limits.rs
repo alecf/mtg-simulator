@@ -157,7 +157,7 @@ impl Game {
     }
     /// Without those that `p` ignores. [CR 116.2d]
     pub(crate) fn cants_for(&self, p: PlayerId) -> Vec<(Scope, &Cant)> {
-        let ignored = |o, i| self.turn.ignored.contains(&(p, o, i));
+        let ignored = |o, i| self.turn.ignored.contains(&(p, o, self.chars(o).ability_id(i)));
         let all = self.working().filter(|(o, i, _)| !ignored(*o, *i));
         all.filter_map(|(o, _, a)| self.cant(o, a)).collect()
     }
@@ -166,7 +166,7 @@ impl Game {
         let mut out = vec![];
         for (obj, ability, a) in self.working() {
             if let Ability::Cant { unless_paid: Some(cost), .. } = a
-                && !self.turn.ignored.contains(&(p, obj, ability))
+                && !self.turn.ignored.contains(&(p, obj, self.chars(obj).ability_id(ability)))
                 && self.could_pay(p, cost, &Scope::new(obj, p))
             {
                 out.push(Choice::Ignore { obj, ability });

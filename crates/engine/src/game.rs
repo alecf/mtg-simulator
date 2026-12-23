@@ -168,6 +168,7 @@ impl GameBuilder {
                 struck: None,
                 cast: vec![],
             },
+            lasting: vec![],
             next_obj: 0,
             clock: recent,
             frames: vec![Frame::Setup(Setup::Start)],
@@ -242,7 +243,7 @@ impl GameBuilder {
             placed.push(id);
         }
         g.cards = Arc::new(cards);
-        g.refresh(g.battlefield.clone());
+        g.apply_layers();
         if let Some((active, step, number)) = self.position {
             g.turn.active = active;
             g.turn.regular = active;
@@ -344,6 +345,7 @@ impl Game {
         }
         g.rng = Rng::new(rng.next_u64(), STREAM_GAME);
         g.pending.take_if(|d| d.decider != viewer);
+        g.apply_layers();
         g
     }
 }

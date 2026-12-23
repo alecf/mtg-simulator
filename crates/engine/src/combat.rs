@@ -385,7 +385,7 @@ impl Game {
         true
     }
     /// Whether it is a creature and not a battle as well. [CR 506.3a, 506.3f, 506.3g]
-    fn can_join(&self, obj: ObjId) -> bool {
+    pub(crate) fn can_join(&self, obj: ObjId) -> bool {
         let c = self.chars(obj);
         c.is(CardType::Creature) && !c.is(CardType::Battle)
     }

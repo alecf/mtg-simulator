@@ -18,7 +18,13 @@ status = "todo"
 
 ["301.5"]
 hash = "57a25aa68df7"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::can_attach",
+]
+tests = [
+  "crates/cards/tests/rules/layers.rs::equipment_and_what_it_can_equip",
+]
 
 ["301.5a"]
 hash = "0ed0cd82aa5c"
@@ -27,26 +33,55 @@ status = "todo"
 ["301.5b"]
 hash = "4f6b16d3e1c6"
 status = "todo"
+code = [
+  "crates/engine/src/event.rs::settle_hosts",
+]
+tests = [
+  "crates/cards/tests/rules/layers.rs::equipment_and_what_it_can_equip",
+]
 
 ["301.5c"]
 hash = "42cdffe7344e"
 status = "todo"
+code = [
+  "crates/engine/src/event.rs::can_attach",
+  "crates/engine/src/frame.rs::state_based_actions",
+]
+tests = [
+  "crates/cards/tests/rules/layers.rs::equipment_and_what_it_can_equip",
+  "crates/cards/tests/rules/layers.rs::no_longer_equipment",
+]
 
 ["301.5d"]
 hash = "ee2f37697227"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/layers.rs::equipment_and_what_it_can_equip",
+]
 
 ["301.5e"]
 hash = "97525a4b2422"
 status = "todo"
+code = [
+  "crates/engine/src/event.rs::settle_hosts",
+]
 
 ["301.5f"]
 hash = "0499e2898a02"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/layers.rs::equipment_and_what_it_can_equip",
+]
 
 ["301.6"]
 hash = "efe9fdfdfa12"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::can_attach",
+]
+tests = [
+  "crates/cards/tests/rules/layers.rs::a_fortification",
+]
 
 ["301.7"]
 hash = "135f9ebdf305"

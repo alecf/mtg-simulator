@@ -207,7 +207,7 @@ impl CardTypes {
 
 /// Which card type a subtype belongs to. Instants and sorceries share `Spell`,
 /// creatures and kindreds share `Creature`.
-#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
 pub enum SubtypeKind {
     Artifact,
     Enchantment,

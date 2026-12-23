@@ -64,16 +64,30 @@ examples = [
 hash = "4a16dd36704b"
 status = "implemented"
 code = [
+  "crates/engine/src/layers.rs::set_subtypes",
   "crates/engine/src/types.rs::basic_land_color",
+  "crates/engine/src/view.rs",
   "crates/engine/src/view.rs::printed",
+  "crates/engine/src/view.rs::tap_for",
 ]
 tests = [
   "crates/cards/tests/rules/casting.rs::basic_lands_tap_for_mana",
+  "crates/cards/tests/rules/layers.rs::a_creature_becomes_a_forest",
 ]
 
 ["305.7"]
 hash = "cb93cb27e294"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::itself",
+  "crates/engine/src/layers.rs::set_subtypes",
+]
+tests = [
+  "crates/cards/tests/rules/layers.rs::a_creature_becomes_a_forest",
+  "crates/cards/tests/rules/layers.rs::a_land_creature_becomes_a_mountain",
+  "crates/cards/tests/rules/layers.rs::a_land_gets_its_abilities_back",
+  "crates/cards/tests/rules/layers.rs::blood_moon_and_urborg",
+]
 
 ["305.8"]
 hash = "b0342a6dbcba"

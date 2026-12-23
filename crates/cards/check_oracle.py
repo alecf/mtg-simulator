@@ -40,11 +40,13 @@ for c in ours:
     # Our type order is canonical, not the printed one, so compare as sets.
     same = lambda a, b: set(a.split()) == set(b.split())  # noqa: E731
     pt = lambda v: None if v is None else str(v)  # noqa: E731
+    star = lambda v: v and {"*": "0", "1+*": "1", "*+1": "1"}.get(v, v)  # noqa: E731
     checks = {
         "mana cost": (c.get("mana_cost", ""), t.get("mana_cost", "")),
         "types": (line, t["type_line"]) if not same(line, t["type_line"]) else (0, 0),
-        "power": (pt(c.get("power")), t.get("power")),
-        "toughness": (pt(c.get("toughness")), t.get("toughness")),
+        # A star counts as 0 where the ability that defines it doesn't apply.
+        "power": (pt(c.get("power")), star(t.get("power"))),
+        "toughness": (pt(c.get("toughness")), star(t.get("toughness"))),
         "loyalty": (pt(c.get("loyalty")), t.get("loyalty")),
         "defense": (pt(c.get("defense")), t.get("defense")),
         "color indicator": ("".join(sorted(x[0] if x != "Blue" else "U"

@@ -37,7 +37,7 @@ status = "todo"
 hash = "344d4bec5f40"
 status = "todo"
 code = [
-  "crates/engine/src/card.rs::everybody",
+  "crates/engine/src/card.rs::zero",
 ]
 
 ["702.2a"]
@@ -106,7 +106,7 @@ tests = [
 hash = "157ddc59b5e4"
 status = "todo"
 code = [
-  "crates/engine/src/card.rs::everybody",
+  "crates/engine/src/card.rs::zero",
 ]
 
 ["702.3a"]
@@ -142,7 +142,7 @@ tests = [
 hash = "f6148c61d5e8"
 status = "todo"
 code = [
-  "crates/engine/src/card.rs::everybody",
+  "crates/engine/src/card.rs::zero",
 ]
 
 ["702.4a"]
@@ -258,7 +258,7 @@ status = "todo"
 hash = "41acea51a292"
 status = "todo"
 code = [
-  "crates/engine/src/card.rs::everybody",
+  "crates/engine/src/card.rs::zero",
 ]
 
 ["702.7a"]
@@ -303,7 +303,7 @@ tests = [
 hash = "f3577cb543db"
 status = "todo"
 code = [
-  "crates/engine/src/card.rs::everybody",
+  "crates/engine/src/card.rs::zero",
 ]
 
 ["702.8a"]
@@ -326,7 +326,7 @@ status = "todo"
 hash = "75a4c2fe3b9e"
 status = "todo"
 code = [
-  "crates/engine/src/card.rs::everybody",
+  "crates/engine/src/card.rs::zero",
 ]
 
 ["702.9a"]
@@ -362,7 +362,7 @@ tests = [
 hash = "de3b46da4da8"
 status = "todo"
 code = [
-  "crates/engine/src/card.rs::everybody",
+  "crates/engine/src/card.rs::zero",
 ]
 
 ["702.10a"]
@@ -452,7 +452,7 @@ status = "todo"
 hash = "7879eb29f5ce"
 status = "todo"
 code = [
-  "crates/engine/src/card.rs::everybody",
+  "crates/engine/src/card.rs::zero",
 ]
 
 ["702.13a"]
@@ -635,7 +635,7 @@ status = "todo"
 hash = "2068b81b75d4"
 status = "todo"
 code = [
-  "crates/engine/src/card.rs::everybody",
+  "crates/engine/src/card.rs::zero",
 ]
 
 ["702.17a"]
@@ -675,7 +675,7 @@ status = "todo"
 hash = "06d375c77047"
 status = "todo"
 code = [
-  "crates/engine/src/card.rs::everybody",
+  "crates/engine/src/card.rs::zero",
 ]
 
 ["702.19a"]
@@ -716,7 +716,7 @@ examples = [
 hash = "edbd73031035"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs::everybody",
+  "crates/engine/src/card.rs::zero",
   "crates/engine/src/combat.rs::needs",
   "crates/engine/src/combat.rs::recipients",
   "crates/engine/src/decision.rs",
@@ -779,7 +779,7 @@ tests = [
 hash = "7b186aaf8154"
 status = "todo"
 code = [
-  "crates/engine/src/card.rs::everybody",
+  "crates/engine/src/card.rs::zero",
 ]
 
 ["702.20a"]
@@ -993,7 +993,7 @@ status = "todo"
 hash = "4c764cb6248e"
 status = "todo"
 code = [
-  "crates/engine/src/card.rs::everybody",
+  "crates/engine/src/card.rs::zero",
 ]
 
 ["702.28a"]
@@ -1068,7 +1068,7 @@ status = "todo"
 hash = "1d6f4bb9181c"
 status = "todo"
 code = [
-  "crates/engine/src/card.rs::everybody",
+  "crates/engine/src/card.rs::zero",
 ]
 
 ["702.31a"]
@@ -1171,7 +1171,7 @@ status = "todo"
 hash = "140262b32b0c"
 status = "todo"
 code = [
-  "crates/engine/src/card.rs::everybody",
+  "crates/engine/src/card.rs::zero",
 ]
 
 ["702.36a"]
@@ -2270,7 +2270,7 @@ status = "todo"
 hash = "ec6cf5ad71d5"
 status = "todo"
 code = [
-  "crates/engine/src/card.rs::everybody",
+  "crates/engine/src/card.rs::zero",
 ]
 
 ["702.111a"]
@@ -2373,7 +2373,7 @@ status = "todo"
 hash = "a1406b3cbad7"
 status = "todo"
 code = [
-  "crates/engine/src/card.rs::everybody",
+  "crates/engine/src/card.rs::zero",
 ]
 
 ["702.118a"]

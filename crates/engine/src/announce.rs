@@ -17,6 +17,7 @@ use crate::{
         CardType, Color, CounterKind, ENERGY, Entity, LOYALTY, ManaCost, ManaSymbol, ManaType,
         ObjId, PlayerId,
     },
+    view::AbilityId,
 };
 use serde::{Deserialize, Serialize};
 use std::{borrow::Cow, collections::BTreeMap, sync::Arc};
@@ -59,7 +60,9 @@ pub enum What {
     },
     Activate {
         source: ObjId,
-        ability: usize,
+        which: AbilityId,
+        /// It stays the same whatever happens to the source meanwhile. [CR 113.7a]
+        ability: Arc<Activated>,
     },
     Trigger(Box<Pending>),
 }
@@ -121,7 +124,7 @@ const MANY: usize = 99;
 
 /// Counts the uses of any loyalty ability of a permanent, as if it were an ability
 /// at this position. [CR 306.5d, 606.3]
-const ANY_LOYALTY: usize = usize::MAX;
+const ANY_LOYALTY: AbilityId = AbilityId { at: u64::MAX, n: 0 };
 
 /// Mana a player could spend.
 enum Sources {
@@ -173,7 +176,8 @@ impl Need {
 pub struct ManaAbility {
     player: PlayerId,
     obj: ObjId,
-    ability: u32,
+    which: AbilityId,
+    ability: Arc<Activated>,
     paying: bool,
     /// Tells activations apart: the number of decisions made before it.
     serial: u64,
@@ -181,16 +185,27 @@ pub struct ManaAbility {
     before: Option<Arc<Game>>,
 }
 
-impl ManaAbility {
-    pub fn new(player: PlayerId, obj: ObjId, ability: u32, serial: u64) -> Self {
-        ManaAbility { player, obj, ability, paying: false, serial, before: None }
-    }
+/// [CR 107.3c]
+fn defines_x(what: &What) -> bool {
+    matches!(what, What::Activate { ability, .. } if ability.x.is_some())
 }
 
 impl Game {
+    pub(crate) fn mana_ability(&self, player: PlayerId, obj: ObjId, ability: u32) -> ManaAbility {
+        let i = ability as usize;
+        ManaAbility {
+            player,
+            obj,
+            which: self.chars(obj).ability_id(i),
+            ability: self.activated(obj, i).clone(),
+            paying: false,
+            serial: self.decisions,
+            before: None,
+        }
+    }
     // ---- What can be begun ----
 
-    fn activated(&self, obj: ObjId, ability: usize) -> &Arc<Activated> {
+    pub(crate) fn activated(&self, obj: ObjId, ability: usize) -> &Arc<Activated> {
         let found = self.chars(obj).activated().find(|(i, _)| *i == ability);
         found.expect("the ability was offered").1
     }
@@ -314,7 +329,7 @@ impl Game {
 
     /// Whether its instructions about when and where allow it now. [CR 602.5, 602.5b]
     fn may_use(&self, s: &Scope, index: usize, a: &Activated) -> bool {
-        let used = self.times_used(s.source, index);
+        let used = self.times_used(s.source, self.chars(s.source).ability_id(index));
         self.obj(s.source).works_in(a.zone)
             && a.per_turn.is_none_or(|limit| used < limit)
             && a.only_if.as_ref().is_none_or(|c| self.holds(c, s))
@@ -399,8 +414,7 @@ impl Game {
         // It can change while the ability is on the stack. [CR 107.3c]
         if let ObjKind::Ability(ability) = &o.kind
             && !ability.triggered
-            && let Some(i) = ability.index
-            && let Some(x) = &self.activated(source, i).x
+            && let Some(x) = &ability.x
         {
             let targets = a.parts.first().map(|p| p.targets.clone()).unwrap_or_default();
             let x = self.count(x, &Scope { targets, ..scope.clone() }) as i32;
@@ -412,11 +426,9 @@ impl Game {
     /// The steps in order. [CR 601.2, 602.1a, 602.1e, 602.2b, 603.3c]
     pub(crate) fn step_announce(&mut self, mut f: Box<Announce>) {
         let Some(obj) = f.obj else { return self.propose_object(f) };
-        let paying = match f.what {
+        let paying = match &f.what {
             What::Cast { .. } => Paying::Cast,
-            What::Activate { source, ability } => {
-                Paying::activating(self.activated(source, ability))
-            }
+            What::Activate { ability, .. } => Paying::activating(ability),
             What::Trigger(_) => Paying::Else,
         };
         let scope = self.stack_scope(obj, &f.announced).paying(paying);
@@ -470,9 +482,7 @@ impl Game {
             Stage::Alternative => {
                 f.cost = match &f.what {
                     What::Trigger(_) | What::Cast { free: true, .. } => vec![],
-                    What::Activate { source, ability } => {
-                        self.activated(*source, *ability).cost.clone()
-                    }
+                    What::Activate { ability, .. } => ability.cost.clone(),
                     What::Cast { .. } => {
                         let more = self.additional_costs(obj);
                         let mut ways = self.casting_costs(obj, &scope);
@@ -523,7 +533,7 @@ impl Game {
             }
             // [CR 601.2b, 107.3a, 107.3b]
             Stage::X => {
-                if f.cost.iter().any(uses_x) && !self.defines_x(&f.what) {
+                if f.cost.iter().any(uses_x) && !defines_x(&f.what) {
                     let Some(x) = self.take_number() else {
                         let max = self.x_limit(player, &f.cost, &scope);
                         self.frames.push(Frame::Announce(f));
@@ -642,9 +652,9 @@ impl Game {
                 let mut events = vec![Event::Announce { obj, announced, targets: vec![] }];
                 match what {
                     What::Cast { .. } => events.push(Event::SpellCast { spell: obj }),
-                    What::Activate { source, ability } if self.present(source).is_some() => {
-                        events.push(Event::Used { obj: source, ability });
-                        if self.activated(source, ability).is_loyalty() {
+                    What::Activate { source, which, ability } if self.present(source).is_some() => {
+                        events.push(Event::Used { obj: source, ability: which });
+                        if ability.is_loyalty() {
                             events.push(Event::Used { obj: source, ability: ANY_LOYALTY });
                         }
                     }
@@ -676,12 +686,6 @@ impl Game {
                 _ => None,
             })
             .collect()
-    }
-
-    /// [CR 107.3c]
-    fn defines_x(&self, what: &What) -> bool {
-        matches!(what, What::Activate { source, ability }
-            if self.activated(*source, *ability).x.is_some())
     }
 
     /// "Its mana cost" as mana, or nothing if it has none and so can't be paid.
@@ -778,11 +782,11 @@ impl Game {
                 What::Cast { card, .. } => {
                     Event::Move(Move::new(*card, Zone::Stack, MoveCause::Cast).controlled(f.player))
                 }
-                What::Activate { source, ability } => {
-                    let body = self.activated(*source, *ability).body.clone();
+                What::Activate { source, which, ability } => {
                     let a = StackAbility {
                         triggered: false,
-                        ..StackAbility::new(*source, body, None, Some(*ability))
+                        x: ability.x.clone(),
+                        ..StackAbility::new(*source, ability.body.clone(), None, Some(*which))
                     };
                     on_stack(a, None)
                 }
@@ -904,6 +908,8 @@ impl Game {
             shufflers: std::mem::take(&mut self.shufflers),
             ..Arc::unwrap_or_clone(before)
         };
+        // The cards can be others in a sampled game.
+        self.apply_layers();
     }
 
     // ---- Paying ----
@@ -989,7 +995,7 @@ impl Game {
                     }
                     Some(Choice::Activate { obj, ability }) => {
                         self.frames.push(Frame::Pay(f));
-                        let a = ManaAbility::new(player, obj, ability, self.decisions);
+                        let a = self.mana_ability(player, obj, ability);
                         self.frames.push(Frame::ManaAbility(a));
                     }
                     Some(_) if enough => {
@@ -1349,8 +1355,7 @@ impl Game {
             for (i, a) in self.chars(obj).activated() {
                 let this = (obj, i as u32);
                 // Not again before it has resolved. [CR 605.3c]
-                let busy =
-                    |f: &Frame| matches!(f, Frame::ManaAbility(m) if (m.obj, m.ability) == this);
+                let busy = |f: &Frame| matches!(f, Frame::ManaAbility(m) if (m.obj, m.which) == (this.0, self.chars(this.0).ability_id(this.1 as usize)));
                 let scope = Scope::new(obj, p).paying(Paying::activating(a));
                 // Everything but the mana has to be payable already.
                 let rest = |c: &Cost| self.can_pay_one(p, c, &scope);
@@ -1472,7 +1477,7 @@ impl Game {
         let scope =
             Scope::new(f.obj, f.player).paying(Paying::Activate { mana: true, loyalty: false });
         // The ability exists independently of its source. [CR 113.7a]
-        let a = self.activated(f.obj, f.ability as usize).clone();
+        let a = f.ability.clone();
         if !f.paying {
             f.paying = true;
             if a.cost.len() > 1 || !self.cost_changers().costs.is_empty() {
@@ -1494,7 +1499,7 @@ impl Game {
             let run = run.activated(f.serial, a.cost.contains(&Cost::Tap));
             self.frames.push(Frame::Run(Box::new(run)));
             if self.present(f.obj).is_some() && a.per_turn.is_some() {
-                self.propose(vec![Event::Used { obj: f.obj, ability: f.ability as usize }]);
+                self.propose(vec![Event::Used { obj: f.obj, ability: f.which }]);
             }
         } else if let Some(before) = f.before {
             self.go_back_to(before);

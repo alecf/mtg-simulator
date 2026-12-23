@@ -83,10 +83,16 @@ code = [
   "crates/engine/src/event.rs::hosts",
   "crates/engine/src/frame.rs::state_based_actions",
 ]
+tests = [
+  "crates/cards/tests/rules/layers.rs::an_aura_becomes_a_creature",
+]
 
 ["303.4e"]
 hash = "f4d4a6e52e90"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/layers.rs::control_magic",
+]
 
 ["303.4f"]
 hash = "45afe95876c5"

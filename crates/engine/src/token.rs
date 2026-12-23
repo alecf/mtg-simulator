@@ -82,6 +82,8 @@ impl TokenDef {
             types: self.types,
             subtypes: self.subtypes.clone(),
             abilities: self.abilities.clone(),
+            ids: None,
+            cant_have: vec![],
             power: self.power.as_ref().map(&value),
             toughness: self.toughness.as_ref().map(&value),
             ..Chars::none()

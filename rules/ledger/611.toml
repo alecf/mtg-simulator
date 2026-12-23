@@ -6,22 +6,63 @@ status = "todo"
 
 ["611.2"]
 hash = "76fb4b2bd33b"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/event.rs",
+  "crates/engine/src/layers.rs::layer",
+  "crates/engine/src/resolve.rs::carry_out",
+  "crates/engine/src/state.rs::default",
+]
+tests = [
+  "crates/cards/tests/rules/layers.rs::until_your_next_turn_and_until_its_end",
+]
 
 ["611.2a"]
 hash = "ed5c43dcebca"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::zero",
+  "crates/engine/src/layers.rs::layer",
+]
+tests = [
+  "crates/cards/tests/rules/layers.rs::act_of_treason",
+  "crates/cards/tests/rules/layers.rs::mutavault",
+  "crates/cards/tests/rules/layers.rs::switching_power_and_toughness",
+  "crates/cards/tests/rules/layers.rs::until_your_next_turn_and_until_its_end",
+]
 
 ["611.2b"]
 hash = "3b01ccc017e6"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::zero",
+  "crates/engine/src/event.rs::refresh",
+  "crates/engine/src/layers.rs::begin_lasting",
+  "crates/engine/src/layers.rs::layer",
+]
+tests = [
+  "crates/cards/tests/rules/layers.rs::an_island_while_it_has_a_counter",
+  "crates/cards/tests/rules/layers.rs::control_changes_during_combat",
+  "crates/cards/tests/rules/layers.rs::master_thief",
+]
 examples = [
   { hash = "5191cf4aa6b3", tests = [] },
 ]
 
 ["611.2c"]
 hash = "5313b15e80d2"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/layers.rs::begin_lasting",
+  "crates/engine/src/layers.rs::layer",
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/layers.rs::creatures_that_come_later",
+  "crates/cards/tests/rules/layers.rs::noncreature_artifacts_become_creatures",
+]
 examples = [
   { hash = "de380ecc8242", tests = [] },
   { hash = "df166675b840", tests = [] },
@@ -29,7 +70,17 @@ examples = [
 
 ["611.2d"]
 hash = "13a1c34854d5"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/layers.rs::begin_lasting",
+  "crates/engine/src/layers.rs::settle",
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/layers.rs::karn_animates_an_artifact",
+  "crates/cards/tests/rules/layers.rs::numbers_are_settled_on_resolution",
+]
 
 ["611.2e"]
 hash = "c6df3567c101"
@@ -44,22 +95,48 @@ status = "todo"
 
 ["611.3"]
 hash = "2e83d274728f"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::everybody",
+]
+tests = [
+  "crates/cards/tests/rules/layers.rs::a_creature_becomes_white_and_then_red",
+]
 
 ["611.3a"]
 hash = "1ce340acf200"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/layers.rs::applies_to",
+]
+tests = [
+  "crates/cards/tests/rules/layers.rs::a_creature_becomes_white_and_then_red",
+  "crates/cards/tests/rules/layers.rs::creatures_that_come_later",
+]
 
 ["611.3b"]
 hash = "df49e35d076f"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/layers.rs::active",
+]
+tests = [
+  "crates/cards/tests/rules/layers.rs::a_creature_becomes_white_and_then_red",
+]
 examples = [
   { hash = "52b9ba87b667", tests = [] },
 ]
 
 ["611.3c"]
 hash = "f63920973547"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::refresh",
+]
+tests = [
+  "crates/cards/tests/rules/layers.rs::a_creature_enters_with_its_bonus",
+]
 examples = [
   { hash = "af75f37e293d", tests = [] },
 ]

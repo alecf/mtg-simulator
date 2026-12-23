@@ -1,0 +1,355 @@
+// Continuous effects that change characteristics or control.
+[
+    // ---- Power and toughness ----
+    (name: "Glorious Anthem", mana_cost: "{1}{W}{W}", types: [Enchantment], abilities: [
+        Static(what: [Type(Creature), ControlledBy(You)], does: [Boost(power: N(1), toughness: N(1))]),
+    ]),
+    (name: "Honor of the Pure", mana_cost: "{1}{W}", types: [Enchantment], abilities: [
+        Static(
+            what: [Type(Creature), Color(White), ControlledBy(You)],
+            does: [Boost(power: N(1), toughness: N(1))],
+        ),
+    ]),
+    (name: "Muraganda Petroglyphs", mana_cost: "{3}{G}", types: [Enchantment], abilities: [
+        Static(what: [Type(Creature), NoAbilities], does: [Boost(power: N(2), toughness: N(2))]),
+    ]),
+    (name: "Holy Strength", mana_cost: "{W}", types: [Enchantment], subtypes: ["Aura"], abilities: [
+        Enchant([Type(Creature)]),
+        Static(what: [Among(Host(This))], does: [Boost(power: N(1), toughness: N(2))]),
+    ]),
+    (name: "Unholy Strength", mana_cost: "{B}", types: [Enchantment], subtypes: ["Aura"], abilities: [
+        Enchant([Type(Creature)]),
+        Static(what: [Among(Host(This))], does: [Boost(power: N(2), toughness: N(1))]),
+    ]),
+    (name: "Giant Growth", mana_cost: "{G}", types: [Instant], abilities: [
+        Spell(targets: [(what: [Type(Creature)])], effects: [
+            Lasting(what: Target(0), does: [Boost(power: N(3), toughness: N(3))]),
+        ]),
+    ]),
+    (name: "Untamed Might", mana_cost: "{X}{G}", types: [Instant], abilities: [
+        Spell(targets: [(what: [Type(Creature)])], effects: [
+            Lasting(what: Target(0), does: [Boost(power: X, toughness: X)]),
+        ]),
+    ]),
+    (name: "Overrun", mana_cost: "{2}{G}{G}{G}", types: [Sorcery], abilities: [
+        Spell(effects: [Lasting(
+            what: All([Type(Creature), ControlledBy(You)]),
+            does: [Boost(power: N(3), toughness: N(3)), Gain([Keyword(Trample)])],
+        )]),
+    ]),
+    (name: "Inside Out", mana_cost: "{1}{U/R}", types: [Instant], abilities: [
+        Spell(targets: [(what: [Type(Creature)])], effects: [
+            Lasting(what: Target(0), does: [Switch]),
+            Draw(who: You, count: N(1)),
+        ]),
+    ]),
+    (name: "Merfolk Thaumaturgist", mana_cost: "{2}{U}", types: [Creature], subtypes: ["Merfolk", "Wizard"],
+     power: 1, toughness: 2, abilities: [
+        Activated(cost: [Tap], body: (targets: [(what: [Type(Creature)])], effects: [
+            Lasting(what: Target(0), does: [Switch]),
+        ])),
+    ]),
+    (name: "Sorceress Queen", mana_cost: "{1}{B}{B}", types: [Creature],
+     subtypes: ["Human", "Wizard", "Sorcerer"], power: 1, toughness: 1, abilities: [
+        Activated(cost: [Tap], body: (targets: [(what: [Type(Creature), Other])], effects: [
+            Lasting(what: Target(0), does: [Base(power: N(0), toughness: N(2))]),
+        ])),
+    ]),
+    (name: "Karn, Silver Golem", mana_cost: "{5}", supertypes: [Legendary], types: [Artifact, Creature],
+     subtypes: ["Golem"], power: 4, toughness: 4, abilities: [
+        Triggered(
+            when: AnyOf([Blocks(what: [This]), BecomesBlocked(what: [This])]),
+            body: (effects: [Lasting(does: [Boost(power: N(-4), toughness: N(4))])]),
+        ),
+        Activated(
+            cost: [Mana("{1}")],
+            body: (targets: [(what: [Type(Artifact), Not(Type(Creature))])], effects: [Lasting(
+                what: Target(0),
+                does: [
+                    CardTypes(types: [Artifact, Creature], keep: true),
+                    Base(power: ManaValue(Slot("it")), toughness: ManaValue(Slot("it"))),
+                ],
+            )]),
+        ),
+    ]),
+
+    // ---- Characteristic-defining abilities ----
+    (name: "Maro", mana_cost: "{2}{G}{G}", types: [Creature], subtypes: ["Elemental"], power: 0, toughness: 0, abilities: [
+        Defines([Base(power: HandSize(You), toughness: HandSize(You))]),
+    ]),
+    (name: "Nightmare", mana_cost: "{5}{B}", types: [Creature], subtypes: ["Nightmare", "Horse"], power: 0, toughness: 0, abilities: [
+        Keyword(Flying),
+        Defines([Base(
+            power: Count(All([Subtype("Swamp"), ControlledBy(You)])),
+            toughness: Count(All([Subtype("Swamp"), ControlledBy(You)])),
+        )]),
+    ]),
+    (name: "Tarmogoyf", mana_cost: "{1}{G}", types: [Creature], subtypes: ["Lhurgoyf"], power: 0, toughness: 1, abilities: [
+        Defines([Base(
+            power: TypesAmong(All([In(Graveyard)])),
+            toughness: Sum([TypesAmong(All([In(Graveyard)])), N(1)]),
+        )]),
+    ]),
+    (name: "Gaea's Avenger", mana_cost: "{1}{G}{G}", types: [Creature], subtypes: ["Treefolk"], power: 1, toughness: 1, abilities: [
+        Defines([Base(
+            power: Sum([N(1), Count(All([Type(Artifact), ControlledBy(Opponents)]))]),
+            toughness: Sum([N(1), Count(All([Type(Artifact), ControlledBy(Opponents)]))]),
+        )]),
+    ]),
+    (name: "Transguild Courier", mana_cost: "{4}", types: [Artifact, Creature], subtypes: ["Golem"],
+     power: 3, toughness: 3, abilities: [
+        Defines([Colors(colors: [White, Blue, Black, Red, Green])]),
+    ]),
+    (name: "Ghostfire", mana_cost: "{2}{R}", types: [Instant], abilities: [
+        Defines([Colors(colors: [])]),
+        Spell(targets: [(what: [AnyTarget])], effects: [Damage(to: Target(0), amount: N(3))]),
+    ]),
+    (name: "Mistform Ultimus", mana_cost: "{3}{U}", supertypes: [Legendary], types: [Creature],
+     subtypes: ["Illusion"], power: 3, toughness: 3, abilities: [
+        Defines([EverySubtype(Creature)]),
+    ]),
+
+    // ---- Abilities ----
+    (name: "Humility", mana_cost: "{2}{W}{W}", types: [Enchantment], abilities: [
+        Static(what: [Type(Creature)], does: [LoseAbilities, Base(power: N(1), toughness: N(1))]),
+    ]),
+    (name: "Dress Down", mana_cost: "{1}{U}", types: [Enchantment], abilities: [
+        Keyword(Flash),
+        Triggered(
+            when: Moves(what: [This], to: Battlefield),
+            body: (effects: [Draw(who: You, count: N(1))]),
+        ),
+        Static(what: [Type(Creature)], does: [LoseAbilities]),
+        Triggered(when: Step(step: End, whose: Players), body: (effects: [Sacrifice(who: You, what: [This])])),
+    ]),
+    (name: "Yixlid Jailer", mana_cost: "{1}{B}", types: [Creature], subtypes: ["Zombie", "Wizard"],
+     power: 2, toughness: 1, abilities: [Static(what: [In(Graveyard)], does: [LoseAbilities])]),
+    (name: "Flight", mana_cost: "{U}", types: [Enchantment], subtypes: ["Aura"], abilities: [
+        Enchant([Type(Creature)]),
+        Static(what: [Among(Host(This))], does: [Gain([Keyword(Flying)])]),
+    ]),
+    (name: "Rune of Flight", mana_cost: "{1}{U}", types: [Enchantment], subtypes: ["Aura", "Rune"], abilities: [
+        Enchant([]),
+        Triggered(
+            when: Moves(what: [This], to: Battlefield),
+            body: (effects: [Draw(who: You, count: N(1))]),
+        ),
+        Static(what: [Among(Host(This)), Type(Creature)], does: [Gain([Keyword(Flying)])]),
+        Static(what: [Among(Host(This)), Subtype("Equipment")], does: [
+            Gain([Static(what: [Among(Host(This))], does: [Gain([Keyword(Flying)])])]),
+        ]),
+    ]),
+    (name: "Levitation", mana_cost: "{2}{U}{U}", types: [Enchantment], abilities: [
+        Static(what: [Type(Creature), ControlledBy(You)], does: [Gain([Keyword(Flying)])]),
+    ]),
+    (name: "Archetype of Imagination", mana_cost: "{4}{U}{U}", types: [Enchantment, Creature],
+     subtypes: ["Human", "Wizard"], power: 3, toughness: 2, abilities: [
+        Static(what: [Type(Creature), ControlledBy(You)], does: [Gain([Keyword(Flying)])]),
+        Static(what: [Type(Creature), ControlledBy(Opponents)], does: [CantHave([Flying])]),
+    ]),
+    (name: "Archetype of Courage", mana_cost: "{1}{W}{W}", types: [Enchantment, Creature],
+     subtypes: ["Human", "Soldier"], power: 2, toughness: 2, abilities: [
+        Static(what: [Type(Creature), ControlledBy(You)], does: [Gain([Keyword(FirstStrike)])]),
+        Static(what: [Type(Creature), ControlledBy(Opponents)], does: [CantHave([FirstStrike])]),
+    ]),
+    (name: "Ovinize", mana_cost: "{1}{U}", types: [Instant], abilities: [
+        Spell(targets: [(what: [Type(Creature)])], effects: [
+            Lasting(what: Target(0), does: [LoseAbilities, Base(power: N(0), toughness: N(1))]),
+        ]),
+    ]),
+    (name: "Turn to Frog", mana_cost: "{1}{U}", types: [Instant], abilities: [
+        Spell(targets: [(what: [Type(Creature)])], effects: [Lasting(
+            what: Target(0),
+            does: [
+                LoseAbilities,
+                Colors(colors: [Blue]),
+                Subtypes(types: ["Frog"]),
+                Base(power: N(1), toughness: N(1)),
+            ],
+        )]),
+    ]),
+    (name: "Lignify", mana_cost: "{1}{G}", types: [Kindred, Enchantment], subtypes: ["Treefolk", "Aura"], abilities: [
+        Enchant([Type(Creature)]),
+        Static(what: [Among(Host(This))], does: [
+            Subtypes(types: ["Treefolk"]),
+            Base(power: N(0), toughness: N(4)),
+            LoseAbilities,
+        ]),
+    ]),
+    (name: "Frogify", mana_cost: "{1}{U}", types: [Enchantment], subtypes: ["Aura"], abilities: [
+        Enchant([Type(Creature)]),
+        Static(what: [Among(Host(This))], does: [
+            LoseAbilities,
+            Colors(colors: [Blue]),
+            CardTypes(types: [Creature]),
+            Subtypes(types: ["Frog"]),
+            Base(power: N(1), toughness: N(1)),
+        ]),
+    ]),
+
+    // ---- Types and colors ----
+    (name: "Opalescence", mana_cost: "{2}{W}{W}", types: [Enchantment], abilities: [
+        Static(what: [Other, Type(Enchantment), Not(Subtype("Aura"))], does: [
+            CardTypes(types: [Creature], keep: true),
+            Base(power: ManaValue(Slot("it")), toughness: ManaValue(Slot("it"))),
+        ]),
+    ]),
+    (name: "March of the Machines", mana_cost: "{3}{U}", types: [Enchantment], abilities: [
+        Static(what: [Type(Artifact), Not(Type(Creature))], does: [
+            CardTypes(types: [Artifact, Creature], keep: true),
+            Base(power: ManaValue(Slot("it")), toughness: ManaValue(Slot("it"))),
+        ]),
+    ]),
+    (name: "Ensoul Artifact", mana_cost: "{1}{U}", types: [Enchantment], subtypes: ["Aura"], abilities: [
+        Enchant([Type(Artifact)]),
+        Static(what: [Among(Host(This))], does: [
+            CardTypes(types: [Creature], keep: true),
+            Base(power: N(5), toughness: N(5)),
+        ]),
+    ]),
+    (name: "Blood Moon", mana_cost: "{2}{R}", types: [Enchantment], abilities: [
+        Static(what: [Type(Land), Not(Supertype(Basic))], does: [Subtypes(types: ["Mountain"])]),
+    ]),
+    (name: "Urborg, Tomb of Yawgmoth", supertypes: [Legendary], types: [Land], abilities: [
+        Static(what: [Type(Land)], does: [Subtypes(types: ["Swamp"], keep: true)]),
+    ]),
+    (name: "Conversion", mana_cost: "{2}{W}{W}", types: [Enchantment], abilities: [
+        Triggered(
+            when: Step(step: Upkeep, whose: You),
+            body: (effects: [MayPay(
+                cost: [Mana("{W}{W}")],
+                or_else: [Sacrifice(who: You, what: [This])],
+            )]),
+        ),
+        Static(what: [Subtype("Mountain")], does: [Subtypes(types: ["Plains"])]),
+    ]),
+    (name: "Spreading Seas", mana_cost: "{1}{U}", types: [Enchantment], subtypes: ["Aura"], abilities: [
+        Enchant([Type(Land)]),
+        Triggered(
+            when: Moves(what: [This], to: Battlefield),
+            body: (effects: [Draw(who: You, count: N(1))]),
+        ),
+        Static(what: [Among(Host(This))], does: [Subtypes(types: ["Island"])]),
+    ]),
+    (name: "Song of the Dryads", mana_cost: "{2}{G}", types: [Enchantment], subtypes: ["Aura"], abilities: [
+        Enchant([]),
+        Static(what: [Among(Host(This))], does: [
+            CardTypes(types: [Land]),
+            Subtypes(types: ["Forest"]),
+            Colors(colors: []),
+        ]),
+    ]),
+    (name: "Imprisoned in the Moon", mana_cost: "{2}{U}", types: [Enchantment], subtypes: ["Aura"], abilities: [
+        Enchant([OneOf([Type(Creature), Type(Land), Type(Planeswalker)])]),
+        Static(what: [Among(Host(This))], does: [
+            CardTypes(types: [Land]),
+            Colors(colors: []),
+            LoseAbilities,
+            Gain([Activated(cost: [Tap], body: (effects: [AddMana([Colorless])]))]),
+        ]),
+    ]),
+    (name: "Living Lands", mana_cost: "{3}{G}", types: [Enchantment], abilities: [
+        Static(what: [Subtype("Forest")], does: [
+            CardTypes(types: [Creature], keep: true),
+            Base(power: N(1), toughness: N(1)),
+        ]),
+    ]),
+    (name: "Kormus Bell", mana_cost: "{4}", types: [Artifact], abilities: [
+        Static(what: [Subtype("Swamp")], does: [
+            CardTypes(types: [Creature], keep: true),
+            Colors(colors: [Black]),
+            Base(power: N(1), toughness: N(1)),
+        ]),
+    ]),
+    (name: "Dralnu's Crusade", mana_cost: "{1}{B}{R}", types: [Enchantment], abilities: [
+        Static(what: [Subtype("Goblin")], does: [Boost(power: N(1), toughness: N(1))]),
+        Static(what: [Subtype("Goblin")], does: [
+            Colors(colors: [Black]),
+            Subtypes(types: ["Zombie"], keep: true),
+        ]),
+    ]),
+    (name: "Mutavault", types: [Land], abilities: [
+        Activated(cost: [Tap], body: (effects: [AddMana([Colorless])])),
+        Activated(cost: [Mana("{1}")], body: (effects: [Lasting(does: [
+            CardTypes(types: [Creature], keep: true),
+            EverySubtype(Creature),
+            Base(power: N(2), toughness: N(2)),
+        ])])),
+    ]),
+    (name: "Svogthos, the Restless Tomb", types: [Land], abilities: [
+        Activated(cost: [Tap], body: (effects: [AddMana([Colorless])])),
+        Activated(cost: [Mana("{3}{B}{G}")], body: (effects: [Lasting(does: [
+            CardTypes(types: [Creature], keep: true),
+            Subtypes(types: ["Plant", "Zombie"]),
+            Colors(colors: [Black, Green]),
+            Gain([Static(does: [Base(
+                power: Count(All([In(Graveyard), OwnedBy(You), Type(Creature)])),
+                toughness: Count(All([In(Graveyard), OwnedBy(You), Type(Creature)])),
+            )])]),
+        ])])),
+    ]),
+    (name: "Crimson Wisps", mana_cost: "{R}", types: [Instant], abilities: [
+        Spell(targets: [(what: [Type(Creature)])], effects: [
+            Lasting(what: Target(0), does: [Colors(colors: [Red]), Gain([Keyword(Haste)])]),
+            Draw(who: You, count: N(1)),
+        ]),
+    ]),
+    (name: "Aquitect's Will", mana_cost: "{U}", types: [Kindred, Sorcery], subtypes: ["Merfolk"], abilities: [
+        Spell(targets: [(what: [Type(Land)])], effects: [
+            PutCounters(kind: "flood", on: Target(0)),
+            Lasting(
+                what: Target(0),
+                does: [Subtypes(types: ["Island"], keep: true)],
+                until: While(Exists([Among(Target(0)), HasCounter("flood")])),
+            ),
+            If(
+                cond: Exists([Subtype("Merfolk"), ControlledBy(You)]),
+                then: [Draw(who: You, count: N(1))],
+            ),
+        ]),
+    ]),
+
+    // ---- Control ----
+    (name: "Act of Treason", mana_cost: "{2}{R}", types: [Sorcery], abilities: [
+        Spell(targets: [(what: [Type(Creature)])], effects: [
+            Lasting(what: Target(0), does: [Control(You)]),
+            Untap(Target(0)),
+            Lasting(what: Target(0), does: [Gain([Keyword(Haste)])]),
+        ]),
+    ]),
+    (name: "Control Magic", mana_cost: "{2}{U}{U}", types: [Enchantment], subtypes: ["Aura"], abilities: [
+        Enchant([Type(Creature)]),
+        Static(what: [Among(Host(This))], does: [Control(You)]),
+    ]),
+    (name: "Confiscate", mana_cost: "{4}{U}{U}", types: [Enchantment], subtypes: ["Aura"], abilities: [
+        Enchant([]),
+        Static(what: [Among(Host(This))], does: [Control(You)]),
+    ]),
+    (name: "Threads of Disloyalty", mana_cost: "{1}{U}{U}", types: [Enchantment], subtypes: ["Aura"], abilities: [
+        Enchant([Type(Creature), ManaValue(Le, N(2))]),
+        Static(what: [Among(Host(This))], does: [Control(You)]),
+    ]),
+    (name: "Master Thief", mana_cost: "{2}{U}{U}", types: [Creature], subtypes: ["Human", "Rogue"],
+     power: 2, toughness: 2, abilities: [
+        Triggered(
+            when: Moves(what: [This], to: Battlefield),
+            body: (targets: [(what: [Type(Artifact)])], effects: [Lasting(
+                what: Target(0),
+                does: [Control(You)],
+                until: While(Exists([This, ControlledBy(You)])),
+            )]),
+        ),
+    ]),
+    (name: "Sower of Temptation", mana_cost: "{2}{U}{U}", types: [Creature], subtypes: ["Faerie", "Wizard"],
+     power: 2, toughness: 2, abilities: [
+        Keyword(Flying),
+        Triggered(
+            when: Moves(what: [This], to: Battlefield),
+            body: (targets: [(what: [Type(Creature)])], effects: [Lasting(
+                what: Target(0),
+                does: [Control(You)],
+                until: While(Exists([This])),
+            )]),
+        ),
+    ]),
+]

@@ -1,0 +1,707 @@
+//! Continuous effects and the order in which they apply (CR 611, 613).
+//!
+//! Characteristics are worked out in place: every object starts from its own values, and
+//! the effects are applied to `Object::current` one after the other. Filters, values, and
+//! conditions therefore always see the state in between, which is what decides whether an
+//! effect exists, what it applies to, and what it does.
+
+use crate::{
+    card::{Ability, Condition, Filter, Keyword, Modify, Ref, Slot, Static, Until, Value},
+    eval::Scope,
+    event::Event,
+    state::{Game, Object, Zone},
+    types::{CardType, CardTypes, DEFENSE, Entity, LOYALTY, ObjId, PlayerId, Subtype, SubtypeKind},
+    view::{AbilityId, Chars, tap_for},
+};
+use serde::{Deserialize, Serialize};
+use std::sync::Arc;
+
+/// What the object is called in numbers that differ between those affected: "each has
+/// power equal to its mana value".
+const IT: &str = "it";
+
+/// Layers and sublayers, in order. [CR 613.1, 613.2, 613.4]
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
+pub(crate) enum Layer {
+    /// [CR 613.1b, 613.7d]
+    Control,
+    /// [CR 613.1c]
+    Text,
+    /// [CR 613.1d]
+    Type,
+    /// [CR 613.1e]
+    Color,
+    /// [CR 613.1f]
+    Ability,
+    /// Power and toughness from characteristic-defining abilities. [CR 208.2a, 613.4a]
+    Defined,
+    /// [CR 613.4b]
+    Base,
+    /// [CR 613.4c]
+    Boost,
+    /// [CR 613.4d]
+    Switch,
+}
+
+impl Layer {
+    const ALL: [Layer; 9] = [
+        Layer::Control,
+        Layer::Text,
+        Layer::Type,
+        Layer::Color,
+        Layer::Ability,
+        Layer::Defined,
+        Layer::Base,
+        Layer::Boost,
+        Layer::Switch,
+    ];
+}
+
+impl Modify {
+    fn layer(&self, defining: bool) -> Layer {
+        match self {
+            Modify::Control(_) => Layer::Control,
+            Modify::Name(_) => Layer::Text,
+            Modify::CardTypes { .. }
+            | Modify::LoseCardTypes(_)
+            | Modify::Subtypes { .. }
+            | Modify::EverySubtype(_)
+            | Modify::LoseSubtypes(_)
+            | Modify::Supertypes { .. } => Layer::Type,
+            Modify::Colors { .. } => Layer::Color,
+            Modify::Gain(_) | Modify::LoseAbilities | Modify::Lose(_) | Modify::CantHave(_) => {
+                Layer::Ability
+            }
+            Modify::Base { .. } if defining => Layer::Defined,
+            Modify::Base { .. } => Layer::Base,
+            Modify::Boost { .. } => Layer::Boost,
+            Modify::Switch => Layer::Switch,
+        }
+    }
+}
+
+/// How long a continuous effect lasts. [CR 611.2a]
+#[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+pub enum Lasts {
+    /// [CR 514.2]
+    ThisTurn,
+    /// [CR 500.5a]
+    ThisCombat,
+    /// Until this player's next turn begins. [CR 500.4]
+    NextTurnOf(PlayerId),
+    /// Until the end of this player's turn, the first one after this turn number.
+    EndOfTurnOf(PlayerId, u32),
+    /// [CR 611.2b]
+    While(Condition),
+    Forever,
+}
+
+/// A continuous effect that a spell or ability created when it resolved. [CR 611.2]
+#[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+pub struct Lasting {
+    /// [CR 613.7b]
+    pub timestamp: u64,
+    pub scope: Scope,
+    /// What it affects, settled when it began. [CR 611.2c]
+    pub on: Vec<ObjId>,
+    pub does: Vec<Modify>,
+    pub lasts: Lasts,
+}
+
+/// Which effect it is, however far applying the layers has got.
+#[derive(Clone, PartialEq, Eq, PartialOrd, Ord, Debug)]
+enum Key {
+    Stored(usize),
+    Static(ObjId, AbilityId),
+    Counter(ObjId, Keyword),
+}
+
+#[derive(Clone)]
+enum Source {
+    Static(Arc<Static>),
+    Defines(Arc<Vec<Modify>>),
+    Stored(Arc<Vec<Modify>>),
+}
+
+impl Source {
+    fn all(&self) -> &[Modify] {
+        match self {
+            Source::Static(s) => &s.does,
+            Source::Defines(v) | Source::Stored(v) => v,
+        }
+    }
+}
+
+/// An effect that exists at some point while the layers are applied.
+#[derive(Clone)]
+struct Active {
+    key: Key,
+    /// The timestamp, and then the order within the object that has the ability.
+    /// [CR 613.7a]
+    order: (u64, usize, ObjId, u64, u16),
+    scope: Scope,
+    source: Source,
+    /// What it applies to, once it has begun to. [CR 613.6]
+    on: Option<Vec<ObjId>>,
+}
+
+impl Active {
+    fn defining(&self) -> bool {
+        matches!(self.source, Source::Defines(_))
+    }
+    fn parts(&self, layer: Layer) -> impl Iterator<Item = &Modify> {
+        let defining = self.defining();
+        self.source.all().iter().filter(move |m| m.layer(defining) == layer)
+    }
+}
+
+/// What an effect would do now: to which objects, and with which numbers. [CR 613.8a]
+type Footprint = Option<Vec<(ObjId, Vec<Modify>)>>;
+
+/// Characteristics and controller, to go back to.
+type Before = Vec<(ObjId, Option<Arc<Chars>>, Option<PlayerId>)>;
+
+impl Game {
+    /// Work out the characteristics and controllers of everything from scratch.
+    /// [CR 613.1, 613.5]
+    pub(crate) fn apply_layers(&mut self) {
+        // Those that may have continuous effects.
+        let mut sources = vec![];
+        // Those whose characteristics can differ from the base values without any.
+        let mut special = vec![];
+        let mut changed = vec![];
+        let mut keywords = false;
+        for o in self.objects.iter().filter(|o| o.departed.is_none()) {
+            let base = self.base_chars(o);
+            if base.has_effects() {
+                sources.push(o.id);
+            }
+            if o.zone == Zone::Battlefield || !o.counters.is_empty() {
+                special.push(o.id);
+                keywords |= keyword_counters(o).next().is_some();
+            }
+            if o.current.is_some() || o.controller != o.first_controller {
+                changed.push(o.id);
+            }
+        }
+        for id in &changed {
+            let o = self.objects.get_mut(*id);
+            (o.current, o.controller) = (None, o.first_controller);
+        }
+        if sources.is_empty() && self.lasting.is_empty() && !keywords {
+            for id in special {
+                self.apply_counters(id);
+                self.finish(id);
+            }
+            return;
+        }
+        // The effects that have begun, and what they apply to.
+        let mut begun: Vec<Active> = vec![];
+        for layer in Layer::ALL {
+            if layer == Layer::Boost {
+                special.iter().for_each(|id| self.apply_counters(*id));
+            }
+            self.apply_layer(layer, &mut sources, &mut begun);
+        }
+        // Anything can have changed.
+        let there = self.objects.iter().filter(|o| o.departed.is_none());
+        let there = there.filter(|o| o.zone == Zone::Battlefield || o.current.is_some());
+        for id in there.map(|o| o.id).collect::<Vec<_>>() {
+            self.finish(id);
+        }
+    }
+    /// The order doesn't matter among these and other effects that add to power and
+    /// toughness. [CR 122.1a, 613.4c]
+    fn apply_counters(&mut self, id: ObjId) {
+        let counters = &self.obj(id).counters;
+        let (mut p, mut t) = (0, 0);
+        for (kind, n) in counters {
+            let (a, b) = kind.power_toughness().unwrap_or((0, 0));
+            (p, t) = (p + a * *n as i32, t + b * *n as i32);
+        }
+        if (p, t) != (0, 0) {
+            let c = self.working_on(id);
+            c.power = Some(c.power.unwrap_or(0) + p);
+            c.toughness = Some(c.toughness.unwrap_or(0) + t);
+        }
+    }
+    fn apply_layer(&mut self, layer: Layer, sources: &mut Vec<ObjId>, begun: &mut Vec<Active>) {
+        let mut done: Vec<Key> = vec![];
+        loop {
+            // Looked for again each time, since the last one may have changed what there is.
+            // [CR 613.8c]
+            let mut left = self.active(layer, sources, begun);
+            left.retain(|e| !done.contains(&e.key));
+            // [CR 613.3]
+            if left.iter().any(Active::defining) {
+                left.retain(Active::defining);
+            }
+            if left.is_empty() {
+                break;
+            }
+            left.sort_by_key(|e| e.order); // The most recent one prevails. [CR 113.10c]
+            let mut next = left.swap_remove(self.first_to_apply(layer, &left));
+            let on = self.applies_to(&next);
+            let gained = self.apply_effect(layer, &next, &on);
+            for o in gained {
+                if !sources.contains(&o) {
+                    sources.push(o);
+                }
+            }
+            done.push(next.key.clone());
+            if next.on.is_none() {
+                next.on = Some(on);
+                begun.push(next);
+            }
+        }
+    }
+
+    /// The effects with something to do in this layer.
+    fn active(&self, layer: Layer, sources: &[ObjId], begun: &[Active]) -> Vec<Active> {
+        // Those that have begun go on even if the ability is gone. [CR 613.6]
+        let mut out: Vec<Active> = begun.to_vec();
+        for (i, e) in self.lasting.iter().enumerate() {
+            let key = Key::Stored(i);
+            if out.iter().all(|x| x.key != key) {
+                out.push(Active {
+                    key,
+                    order: (e.timestamp, usize::MAX, ObjId(0), 0, 0),
+                    scope: e.scope.clone(),
+                    source: Source::Stored(Arc::new(e.does.clone())),
+                    on: Some(e.on.clone()),
+                });
+            }
+        }
+        for &id in sources {
+            let (o, c) = (self.obj(id), self.chars(id));
+            let you = o.controller.unwrap_or(o.owner);
+            for (i, a) in c.abilities.iter().enumerate() {
+                let source = match a {
+                    // [CR 604.2, 604.3, 611.3b]
+                    Ability::Static(s) if o.works_in(s.zone) => Source::Static(s.clone()),
+                    Ability::Defines(v) => Source::Defines(v.clone()),
+                    _ => continue,
+                };
+                let which = c.ability_id(i);
+                let key = Key::Static(id, which);
+                if out.iter().any(|x| x.key == key) {
+                    continue;
+                }
+                let scope = Scope::new(id, you);
+                if let Source::Static(s) = &source
+                    && !s.only_if.as_ref().is_none_or(|c| self.holds(c, &scope))
+                {
+                    continue;
+                }
+                // Among simultaneous ones, in APNAP order. [CR 613.7a, 613.7m]
+                let seat = self.apnap().position(|p| p == you).unwrap_or(0);
+                let order = (o.timestamp.max(which.at), seat, id, which.at, which.n);
+                out.push(Active { key, order, scope, source, on: None });
+            }
+        }
+        if layer == Layer::Ability {
+            for o in self.objects.iter().filter(|o| o.departed.is_none()) {
+                for (k, at) in keyword_counters(o) {
+                    out.push(Active {
+                        key: Key::Counter(o.id, k),
+                        order: (at, 0, o.id, 0, 0),
+                        scope: Scope::new(o.id, o.controller.unwrap_or(o.owner)),
+                        source: Source::Stored(Arc::new(vec![Modify::Gain(vec![
+                            Ability::Keyword(k),
+                        ])])),
+                        on: Some(vec![o.id]),
+                    });
+                }
+            }
+        }
+        out.retain(|e| e.parts(layer).next().is_some());
+        out
+    }
+
+    /// What an effect applies to now. [CR 604.4, 611.3a, 613.9]
+    fn applies_to(&self, e: &Active) -> Vec<ObjId> {
+        if let Some(on) = &e.on {
+            return on.iter().copied().filter(|o| self.present(*o).is_some()).collect();
+        }
+        match &e.source {
+            Source::Static(s) => {
+                self.find(&s.what, &e.scope).into_iter().filter_map(Entity::object).collect()
+            }
+            _ => vec![e.scope.source],
+        }
+    }
+
+    /// Which of these, sorted by timestamp, applies first. [CR 613.7, 613.8]
+    fn first_to_apply(&mut self, layer: Layer, left: &[Active]) -> usize {
+        let n = left.len();
+        // What a resolved spell or ability does is settled, so it depends on nothing.
+        let settled = |e: &Active| matches!(e.source, Source::Stored(_));
+        if n == 1 || left.iter().all(settled) {
+            return 0;
+        }
+        // Most effects can't depend on another in this layer, whatever that one does.
+        let free: Vec<_> = left.iter().map(|e| settled(e) || !could_depend(e, layer)).collect();
+        if free.iter().all(|f| *f) {
+            return 0;
+        }
+        // `on[a]` has b if a depends on b.
+        let mut on: Vec<Vec<usize>> = vec![vec![]; n];
+        let now: Vec<_> = left.iter().map(|e| self.footprint(layer, e)).collect();
+        for b in 0..n {
+            let others: Vec<_> = (0..n).filter(|a| *a != b && !free[*a]).collect();
+            if others.is_empty() {
+                continue;
+            }
+            let to = self.applies_to(&left[b]);
+            let before = self.keep(&to);
+            self.apply_effect(layer, &left[b], &to);
+            for a in others {
+                if self.footprint(layer, &left[a]) != now[a] {
+                    on[a].push(b);
+                }
+            }
+            self.go_back(before);
+        }
+        // An effect waits for those it depends on, unless they depend on it in turn.
+        // [CR 613.8b]
+        let reaches = |from: usize, to: usize| {
+            let (mut seen, mut next) = (vec![false; n], vec![from]);
+            while let Some(i) = next.pop() {
+                for &j in &on[i] {
+                    if j == to {
+                        return true;
+                    }
+                    if !std::mem::replace(&mut seen[j], true) {
+                        next.push(j);
+                    }
+                }
+            }
+            false
+        };
+        (0..n).find(|&a| on[a].iter().all(|&b| reaches(b, a))).unwrap_or(0)
+    }
+    fn footprint(&self, layer: Layer, e: &Active) -> Footprint {
+        // Whether it exists at all. [CR 613.8a]
+        if let (Key::Static(id, which), None) = (&e.key, &e.on) {
+            let c = self.chars(*id);
+            let i = (0..c.abilities.len()).find(|i| c.ability_id(*i) == *which)?;
+            let holds = match &c.abilities[i] {
+                Ability::Static(s) => s.only_if.as_ref().is_none_or(|c| self.holds(c, &e.scope)),
+                Ability::Defines(_) => true,
+                _ => false,
+            };
+            if !holds {
+                return None;
+            }
+        }
+        let does = |o: &ObjId| {
+            let v = e.parts(layer).map(|m| self.settle(m, &e.scope, *o)).collect();
+            (*o, v)
+        };
+        Some(self.applies_to(e).iter().map(does).collect())
+    }
+    fn keep(&self, objects: &[ObjId]) -> Before {
+        let one = |id: &ObjId| {
+            let o = self.obj(*id);
+            (*id, o.current.clone(), o.controller)
+        };
+        objects.iter().map(one).collect()
+    }
+    fn go_back(&mut self, before: Before) {
+        for (id, current, controller) in before {
+            let o = self.objects.get_mut(id);
+            (o.current, o.controller) = (current, controller);
+        }
+    }
+
+    /// The effect that begins now, or none if it wouldn't do anything. With numbers that
+    /// differ between objects, it is one for each. [CR 208.3a, 611.2b, 611.2c, 611.2d]
+    pub(crate) fn begin_lasting(
+        &self,
+        on: Vec<ObjId>,
+        does: &[Modify],
+        until: &Until,
+        s: &Scope,
+    ) -> Vec<Event> {
+        let who = |r: &Ref| self.ref_players(r, s).first().copied();
+        let lasts = match until {
+            Until::EndOfTurn => Some(Lasts::ThisTurn),
+            Until::EndOfCombat => Some(Lasts::ThisCombat),
+            Until::NextTurn(r) => who(r).map(Lasts::NextTurnOf),
+            Until::EndOfNextTurn(r) => who(r).map(|p| Lasts::EndOfTurnOf(p, self.turn.number)),
+            Until::While(c) => self.holds(c, s).then(|| Lasts::While(c.clone())),
+            Until::Forever => Some(Lasts::Forever),
+        };
+        let Some(lasts) = lasts else { return vec![] };
+        // Who gets control is settled too.
+        let mut scope = s.clone();
+        let mut does = does.to_vec();
+        for (i, m) in does.iter_mut().enumerate() {
+            if let Modify::Control(r) = m {
+                let slot: Slot = format!("control {i}").into();
+                scope.slots.insert(slot.clone(), self.refs(r, s));
+                *r = Ref::Slot(slot);
+            }
+        }
+        let mut out: Vec<Lasting> = vec![];
+        for id in on {
+            let cant = &self.chars(id).cant_have;
+            let mut does: Vec<_> = does.iter().map(|m| self.settle(m, s, id)).collect();
+            for m in &mut does {
+                // Not even once it could have it again. [CR 113.11]
+                if let Modify::Gain(v) = m {
+                    v.retain(|a| !matches!(a, Ability::Keyword(k) if cant.contains(k)));
+                }
+            }
+            match out.iter_mut().find(|e| e.does == does) {
+                Some(e) => e.on.push(id),
+                None => out.push(Lasting {
+                    timestamp: 0,
+                    scope: scope.clone(),
+                    on: vec![id],
+                    does,
+                    lasts: lasts.clone(),
+                }),
+            }
+        }
+        out.into_iter().map(|e| Event::Lasting(Box::new(e))).collect()
+    }
+
+    /// With its numbers worked out for this object. [CR 611.2d]
+    pub(crate) fn settle(&self, m: &Modify, s: &Scope, on: ObjId) -> Modify {
+        let n = |v: &Value| match v {
+            Value::N(_) => v.clone(),
+            _ => {
+                let mut s = s.clone();
+                s.slots.insert(IT.into(), vec![on.into()]);
+                Value::N(self.value(v, &s, None))
+            }
+        };
+        match m {
+            Modify::Base { power, toughness } => {
+                Modify::Base { power: power.as_ref().map(n), toughness: toughness.as_ref().map(n) }
+            }
+            Modify::Boost { power, toughness } => {
+                Modify::Boost { power: n(power), toughness: n(toughness) }
+            }
+            m => m.clone(),
+        }
+    }
+
+    /// Apply what it does in this layer. Returns objects that now have an ability with a
+    /// continuous effect.
+    fn apply_effect(&mut self, layer: Layer, e: &Active, on: &[ObjId]) -> Vec<ObjId> {
+        // The numbers are those from before any of this is applied.
+        let each = |g: &Game, o: &ObjId| {
+            let v = e.parts(layer).map(|m| g.settle(m, &e.scope, *o)).collect::<Vec<_>>();
+            (*o, v)
+        };
+        let all: Vec<_> = on.iter().map(|o| each(self, o)).collect();
+        let mut gained = vec![];
+        for (id, does) in all {
+            for (i, m) in does.iter().enumerate() {
+                if let Modify::Control(r) = m {
+                    let to = self.ref_players(r, &e.scope).first().copied();
+                    let o = self.objects.get_mut(id);
+                    if o.controller.is_some() && to.is_some() {
+                        o.controller = to;
+                    }
+                    continue;
+                }
+                let at = e.order.0;
+                let c = self.working_on(id);
+                c.modify(m, AbilityId { at, n: (i * 100) as u16 });
+                if c.has_effects() {
+                    gained.push(id);
+                }
+            }
+        }
+        gained
+    }
+    fn working_on(&mut self, id: ObjId) -> &mut Chars {
+        if self.obj(id).current.is_none() {
+            let base = self.base_chars(self.obj(id)).clone();
+            self.objects.get_mut(id).current = Some(base);
+        }
+        let current = &mut self.objects.get_mut(id).current;
+        Arc::make_mut(current.as_mut().expect("just set"))
+    }
+
+    /// What counters and the rules add in the end.
+    fn finish(&mut self, id: ObjId) {
+        let (o, now) = (self.obj(id), self.chars(id));
+        let on_battlefield = o.zone == Zone::Battlefield;
+        let creature = now.is(CardType::Creature);
+        let (mut p, mut t) = (now.power, now.toughness);
+        if on_battlefield && !creature {
+            (p, t) = (None, None); // [CR 208.3, 302.4]
+        } else if on_battlefield {
+            (p, t) = (p.or(Some(0)), t.or(Some(0))); // [CR 208.5]
+        }
+        let count = |kind| Some(o.counters.get(kind).map_or(0, |n| *n as i32));
+        // [CR 306.5c, 310.4c]
+        let walker = on_battlefield && now.is(CardType::Planeswalker);
+        let battle = on_battlefield && now.is(CardType::Battle);
+        let loyalty = if walker { count(&*LOYALTY) } else { now.loyalty };
+        let defense = if battle { count(&*DEFENSE) } else { now.defense };
+        if (p, t, loyalty, defense) != (now.power, now.toughness, now.loyalty, now.defense) {
+            let c = self.working_on(id);
+            (c.power, c.toughness, c.loyalty, c.defense) = (p, t, loyalty, defense);
+        }
+        let o = self.obj(id);
+        if o.current.as_ref().is_some_and(|c| c == self.base_chars(o)) {
+            self.objects.get_mut(id).current = None;
+        }
+    }
+}
+
+/// Whether what this effect applies to, what it does, or its existence could be changed by
+/// something applied in this layer. It may say yes for no reason. [CR 613.8a]
+fn could_depend(e: &Active, layer: Layer) -> bool {
+    // Abilities can be lost here, by becoming a basic land type too.
+    if matches!(layer, Layer::Text | Layer::Type | Layer::Ability) {
+        return true;
+    }
+    let plain = |m: &Modify| match m {
+        Modify::Base { power, toughness } => {
+            power.iter().chain(toughness).all(|v| matches!(v, Value::N(_)))
+        }
+        Modify::Boost { power, toughness } => {
+            matches!((power, toughness), (Value::N(_), Value::N(_)))
+        }
+        Modify::Control(r) => *r == Ref::You,
+        _ => true,
+    };
+    let Source::Static(s) = &e.source else { return true };
+    s.only_if.is_some()
+        || !e.parts(layer).all(plain)
+        || e.on.is_none() && !s.what.iter().all(|f| is_settled(f, layer))
+}
+/// Whether nothing applied in this layer, one after that for types, can change what matches.
+fn is_settled(f: &Filter, layer: Layer) -> bool {
+    match f {
+        Filter::OneOf(v) => v.iter().all(|f| is_settled(f, layer)),
+        Filter::Not(f) => is_settled(f, layer),
+        Filter::This | Filter::Other | Filter::In(_) | Filter::Token | Filter::Tapped => true,
+        Filter::Among(r) => matches!(r, Ref::Host(h) if **h == Ref::This),
+        Filter::Type(_) | Filter::Subtype(_) | Filter::Supertype(_) => layer > Layer::Type,
+        Filter::Color(_) => layer > Layer::Color,
+        Filter::ControlledBy(r) => layer > Layer::Control && matches!(r, Ref::You | Ref::Opponents),
+        _ => false,
+    }
+}
+
+/// With their timestamps. [CR 122.1b, 613.1f, 613.7c]
+fn keyword_counters(o: &Object) -> impl Iterator<Item = (Keyword, u64)> {
+    let at = |kind| o.stamps.iter().find(|(k, _)| k == kind).map_or(o.timestamp, |(_, at)| *at);
+    o.counters.keys().filter_map(move |kind| Some((Keyword::from_counter(kind)?, at(kind))))
+}
+
+impl Chars {
+    /// Whether any of its abilities may have a continuous effect of this kind.
+    pub(crate) fn has_effects(&self) -> bool {
+        self.abilities.iter().any(|a| matches!(a, Ability::Static(_) | Ability::Defines(_)))
+    }
+    /// Apply one part of an effect, with its numbers worked out.
+    fn modify(&mut self, m: &Modify, from: AbilityId) {
+        let n = |v: &Value| if let Value::N(n) = v { *n } else { unreachable!("worked out") };
+        match m {
+            Modify::Control(_) => unreachable!("isn't a characteristic"),
+            Modify::Name(name) => self.name = name.clone(),
+            // [CR 205.1a, 205.1b]
+            Modify::CardTypes { types, keep } => {
+                let types: CardTypes = types.iter().copied().collect();
+                if *keep {
+                    self.types = self.types.union(types);
+                } else {
+                    let spell = [CardType::Instant, CardType::Sorcery].into_iter();
+                    let kept: CardTypes = spell.filter(|t| self.types.contains(*t)).collect();
+                    self.types = types.union(kept);
+                    self.drop_subtypes();
+                }
+            }
+            Modify::LoseCardTypes(types) => {
+                types.iter().for_each(|t| self.types.remove(*t));
+                self.drop_subtypes();
+            }
+            Modify::Subtypes { types, keep } => self.set_subtypes(types, *keep),
+            Modify::EverySubtype(kind) => {
+                let all: Vec<_> = Subtype::all(*kind).collect();
+                self.set_subtypes(&all, true);
+            }
+            Modify::LoseSubtypes(kind) => self.subtypes.retain(|s| s.kind() != *kind),
+            Modify::Supertypes { add, lose } => {
+                add.iter().for_each(|t| self.supertypes.insert(*t));
+                lose.iter().for_each(|t| self.supertypes.remove(*t));
+            }
+            // [CR 105.3]
+            Modify::Colors { colors, keep } => {
+                let new = colors.iter().copied().collect();
+                self.colors = if *keep { self.colors.union(new) } else { new };
+            }
+            Modify::Gain(v) => {
+                for (i, a) in v.iter().enumerate() {
+                    self.gain(a.clone(), AbilityId { n: from.n + i as u16, ..from });
+                }
+            }
+            Modify::LoseAbilities => self.lose(|_, _| true),
+            // [CR 113.10b]
+            Modify::Lose(v) | Modify::CantHave(v) => {
+                self.lose(|_, a| matches!(a, Ability::Keyword(k) if v.contains(k)));
+                if matches!(m, Modify::CantHave(_)) {
+                    self.cant_have.extend(v);
+                }
+            }
+            Modify::Base { power, toughness } => {
+                self.power = power.as_ref().map(n).or(self.power);
+                self.toughness = toughness.as_ref().map(n).or(self.toughness);
+            }
+            Modify::Boost { power, toughness } => {
+                self.power = Some(self.power.unwrap_or(0) + n(power));
+                self.toughness = Some(self.toughness.unwrap_or(0) + n(toughness));
+            }
+            Modify::Switch => std::mem::swap(&mut self.power, &mut self.toughness),
+        }
+    }
+    /// Subtypes go with the card types they belong to. [CR 205.1a]
+    fn drop_subtypes(&mut self) {
+        let types = self.types;
+        self.subtypes.retain(|s| match s.kind() {
+            SubtypeKind::Artifact => types.contains(CardType::Artifact),
+            SubtypeKind::Enchantment => types.contains(CardType::Enchantment),
+            SubtypeKind::Land => types.contains(CardType::Land),
+            SubtypeKind::Planeswalker => types.contains(CardType::Planeswalker),
+            SubtypeKind::Battle => types.contains(CardType::Battle),
+            SubtypeKind::Spell => {
+                types.contains(CardType::Instant) || types.contains(CardType::Sorcery)
+            }
+            SubtypeKind::Creature => {
+                types.contains(CardType::Creature) || types.contains(CardType::Kindred)
+            }
+            _ => true,
+        });
+    }
+    /// New subtypes replace those of the same set, unless they are "in addition".
+    /// [CR 205.1a, 205.1b]
+    fn set_subtypes(&mut self, types: &[Subtype], keep: bool) {
+        let basic = |s: &Subtype| s.basic_land_color();
+        if !keep {
+            // A land that becomes a basic land type loses the abilities it has by itself.
+            // [CR 305.7]
+            if types.iter().any(|s| basic(s).is_some()) {
+                self.lose(|id, _| id.at == 0);
+            }
+            self.subtypes.retain(|s| types.iter().all(|t| t.kind() != s.kind()));
+        }
+        for t in types {
+            if !self.subtypes.contains(t) {
+                self.subtypes.push(*t);
+                if let Some(color) = basic(t).filter(|_| self.is(CardType::Land)) {
+                    // [CR 305.6]
+                    let id = AbilityId { at: 0, n: AbilityId::INTRINSIC + color as u16 };
+                    self.gain(tap_for(color), id);
+                }
+            }
+        }
+    }
+}

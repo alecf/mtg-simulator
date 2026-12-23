@@ -259,6 +259,7 @@ tests = [
 hash = "dcc5cee86ae5"
 status = "implemented"
 code = [
+  "crates/engine/src/announce.rs",
   "crates/engine/src/announce.rs::step_mana_ability",
 ]
 tests = [
@@ -291,8 +292,14 @@ tests = [
 
 ["113.10"]
 hash = "2e7f007dac2e"
-status = "todo"
-note = "M4: adding and removing abilities."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::itself",
+]
+tests = [
+  "crates/cards/tests/rules/layers.rs::imprisoned_in_the_moon",
+  "crates/cards/tests/rules/layers.rs::losing_all_abilities",
+]
 
 ["113.10a"]
 hash = "0640e65cb80e"
@@ -301,18 +308,37 @@ note = "M4: activation instructions of an ability added."
 
 ["113.10b"]
 hash = "928f1fd01384"
-status = "todo"
-note = "M4: removing abilities."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::itself",
+  "crates/engine/src/layers.rs::modify",
+]
+tests = [
+  "crates/cards/tests/rules/layers.rs::flying_counters",
+]
 
 ["113.10c"]
 hash = "c7575cd68aba"
-status = "todo"
-note = "M4: the most recent one prevails."
+status = "implemented"
+code = [
+  "crates/engine/src/layers.rs::apply_layer",
+]
+tests = [
+  "crates/cards/tests/rules/layers.rs::gaining_and_losing_flying",
+]
 
 ["113.11"]
 hash = "d9674a77b8ae"
-status = "todo"
-note = "M4: \"can't have\" an ability."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::itself",
+  "crates/engine/src/layers.rs::begin_lasting",
+  "crates/engine/src/view.rs::gain",
+  "crates/engine/src/view.rs::tap_for",
+]
+tests = [
+  "crates/cards/tests/rules/layers.rs::abilities_a_creature_cant_have",
+]
 
 ["113.12"]
 hash = "86576b003f48"

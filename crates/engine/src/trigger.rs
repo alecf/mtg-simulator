@@ -8,6 +8,7 @@ use crate::{
     resolve::Run,
     state::*,
     types::{Entity, ObjId},
+    view::AbilityId,
 };
 
 /// Whether `new` more creatures bring their number to `least` or beyond. For a single one,
@@ -51,6 +52,7 @@ impl Game {
         let sources = before.iter().chain(now.iter().filter(|o| !before.contains(o)));
         for &source in sources {
             let o = self.obj(source);
+            let which = |i| self.chars(source).ability_id(i);
             for (index, a) in self.chars(source).triggered() {
                 let there = |w: &&When| {
                     let there = if w.looks_back() { before } else { &now };
@@ -73,7 +75,7 @@ impl Game {
                 };
                 found.extend(causes.into_iter().map(|(from, cause)| {
                     let x = x(&cause);
-                    let ability = StackAbility::triggered(source, a, Some(index));
+                    let ability = StackAbility::triggered(source, a, Some(which(index)));
                     (from, Pending { x, ..Pending::new(controller, ability, cause) })
                 }));
             }
@@ -109,8 +111,9 @@ impl Game {
         // "Triggers only once each turn", "do this only once each turn". [CR 603.2h]
         found.retain(|(_, p)| {
             let (source, Some(index)) = (p.ability.source, p.ability.index) else { return true };
-            let limit = match &self.chars(source).abilities[index] {
-                Ability::Triggered(a) => a.per_turn,
+            let c = self.chars(source);
+            let limit = match c.position(index).map(|i| &c.abilities[i]) {
+                Some(Ability::Triggered(a)) => a.per_turn,
                 _ => None,
             };
             if p.ability.do_once && self.times_used(source, index) > 0 {
@@ -137,12 +140,13 @@ impl Game {
             let o = self.obj(source);
             let controller = o.controller.unwrap_or(o.owner);
             let scope = Scope::new(source, controller);
+            let which = |i| self.chars(source).ability_id(i);
             for (index, a) in self.chars(source).triggered() {
                 let When::Triggers(by) = &a.when else { continue };
                 let relevant = |i: &usize| !self.causes(by, &events[*i], &scope).is_empty();
                 let hit = found.iter().filter(|(from, _)| from.iter().any(relevant));
                 for (_, p) in hit.filter(|_| o.works_in(a.zone)) {
-                    let ability = StackAbility::triggered(source, a, Some(index));
+                    let ability = StackAbility::triggered(source, a, Some(which(index)));
                     let cause = Cause { objects: vec![p.id], ..Cause::default() };
                     second
                         .push(Pending { second: true, ..Pending::new(controller, ability, cause) });
@@ -231,10 +235,10 @@ impl Game {
         all
     }
 
-    pub(crate) fn times_used(&self, obj: ObjId, index: usize) -> u32 {
+    pub(crate) fn times_used(&self, obj: ObjId, index: AbilityId) -> u32 {
         self.obj(obj).used.iter().find(|(i, _)| *i == index).map_or(0, |(_, n)| *n)
     }
-    pub(crate) fn count_use(&mut self, obj: ObjId, index: usize) {
+    pub(crate) fn count_use(&mut self, obj: ObjId, index: AbilityId) {
         let used = &mut self.objects.get_mut(obj).used;
         match used.iter_mut().find(|(i, _)| *i == index) {
             Some((_, n)) => *n += 1,
@@ -500,9 +504,10 @@ impl Game {
     fn notice_states(&mut self, sources: &[ObjId]) {
         for &source in sources {
             let chars = self.chars_arc(source);
+            let which = |i| chars.ability_id(i);
             for (index, a) in chars.triggered() {
                 let When::State(condition) = &a.when else { continue };
-                let same = |x: &StackAbility| x.source == source && x.index == Some(index);
+                let same = |x: &StackAbility| x.source == source && x.index == Some(which(index));
                 let on_stack = self.stack.iter().any(|o| match &self.obj(*o).kind {
                     ObjKind::Ability(x) => same(x),
                     _ => false,
@@ -514,7 +519,7 @@ impl Game {
                     && !self.triggered.iter().any(|p| same(&p.ability))
                     && self.holds(condition, &Scope::new(source, controller))
                 {
-                    let ability = StackAbility::triggered(source, a, Some(index));
+                    let ability = StackAbility::triggered(source, a, Some(which(index)));
                     let id = self.new_id();
                     let p = Pending::new(controller, ability, Cause::default());
                     self.triggered.push(Pending { id, ..p });
@@ -543,6 +548,12 @@ impl Game {
             }
         }
         out.extend(self.delayed.iter().map(|d| d.source));
+        for e in &self.lasting {
+            let s = &e.scope;
+            out.push(s.source);
+            let all = s.targets.iter().chain(s.slots.values()).flatten();
+            out.extend(all.filter_map(|e| e.object()).chain(s.cause.objects.iter().copied()));
+        }
         out
     }
 }

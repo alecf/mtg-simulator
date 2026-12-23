@@ -127,12 +127,15 @@ status = "todo"
 note = "M4: a change of controller, protector, or card type (also becoming a battle), and phasing out, while in combat. M6: regeneration."
 code = [
   "crates/engine/src/card.rs::any",
+  "crates/engine/src/event.rs::leave_combat",
+  "crates/engine/src/event.rs::refresh",
   "crates/engine/src/event.rs::remove_from_combat",
   "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [
   "crates/cards/tests/rules/combat.rs::combat_ends",
   "crates/cards/tests/rules/entering_combat.rs::removed_from_combat",
+  "crates/cards/tests/rules/layers.rs::control_changes_during_combat",
 ]
 
 ["506.4a"]
@@ -174,11 +177,17 @@ tests = [
 hash = "c7372ea6cb55"
 status = "todo"
 note = "M4: a permanent that stops being a creature or planeswalker."
+code = [
+  "crates/engine/src/event.rs::leave_combat",
+]
 
 ["506.4e"]
 hash = "4fd176fdc5fc"
 status = "todo"
 note = "M4: a permanent that stops being a planeswalker or battle."
+code = [
+  "crates/engine/src/event.rs::leave_combat",
+]
 
 ["506.5"]
 hash = "6dd9f53f1407"

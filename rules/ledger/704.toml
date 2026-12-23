@@ -162,15 +162,29 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/auras.rs::the_enchanted_creature_leaves",
+  "crates/cards/tests/rules/layers.rs::an_aura_becomes_a_creature",
 ]
 
 ["704.5n"]
 hash = "dffb15b76ceb"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::state_based_actions",
+]
+tests = [
+  "crates/cards/tests/rules/layers.rs::equipment_and_what_it_can_equip",
+]
 
 ["704.5p"]
 hash = "ca09a315d264"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::can_attach",
+  "crates/engine/src/frame.rs::state_based_actions",
+]
+tests = [
+  "crates/cards/tests/rules/layers.rs::no_longer_equipment",
+]
 
 ["704.5q"]
 hash = "329f337f314d"

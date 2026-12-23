@@ -257,7 +257,7 @@ hash = "3ac4d43e1aed"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs",
-  "crates/engine/src/card.rs::everybody",
+  "crates/engine/src/card.rs::zero",
   "crates/engine/src/limits.rs",
   "crates/engine/src/limits.rs::flash_permissions",
 ]
@@ -275,7 +275,7 @@ examples = [
 hash = "d8615d6bedb2"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs::everybody",
+  "crates/engine/src/card.rs::zero",
   "crates/engine/src/limits.rs::cost_of_timing",
   "crates/engine/src/limits.rs::flash_permissions",
 ]

@@ -35,6 +35,9 @@ status = "todo"
 ["612.8"]
 hash = "93226cffce13"
 status = "todo"
+code = [
+  "crates/engine/src/card.rs::itself",
+]
 
 ["612.9"]
 hash = "a1ee8e74eb4a"

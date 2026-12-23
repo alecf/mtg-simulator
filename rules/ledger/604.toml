@@ -4,26 +4,49 @@
 hash = "17b4877f9bfa"
 status = "definitional"
 note = "What static abilities are. Each kind of effect they have is in its own rules (601.2f, 611, 613, 614)."
+code = [
+  "crates/engine/src/card.rs::everybody",
+]
 
 ["604.2"]
 hash = "207c861409b2"
 status = "todo"
 note = "M4: continuous effects of static abilities."
+code = [
+  "crates/engine/src/card.rs",
+  "crates/engine/src/layers.rs::active",
+]
 
 ["604.3"]
 hash = "7d0cf5872cdf"
-status = "todo"
-note = "M4: characteristic-defining abilities."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs",
+  "crates/engine/src/layers.rs::active",
+]
+tests = [
+  "crates/cards/tests/rules/layers.rs::abilities_that_define_characteristics",
+  "crates/cards/tests/rules/layers.rs::cards_in_graveyards_lose_their_abilities",
+]
 
 ["604.3a"]
 hash = "ad27b4aa524a"
 status = "todo"
 note = "M4: characteristic-defining abilities."
+tests = [
+  "crates/cards/tests/rules/layers.rs::svogthos",
+]
 
 ["604.4"]
 hash = "2fb6704455d8"
-status = "todo"
-note = "M4: effects of what an object is attached to."
+status = "implemented"
+code = [
+  "crates/engine/src/layers.rs::applies_to",
+]
+tests = [
+  "crates/cards/tests/rules/layers.rs::a_land_gets_its_abilities_back",
+  "crates/cards/tests/rules/layers.rs::rune_of_flight_on_a_hammer",
+]
 
 ["604.5"]
 hash = "4cd629f5f472"

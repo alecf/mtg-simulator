@@ -1,13 +1,14 @@
 //! Events: the only way the game state changes. See docs/ARCHITECTURE.md §4.
 
 use crate::{
-    card::{Keyword, Slot},
+    card::{Filter, Keyword, Slot},
     decision::{Kind, Reason},
     eval::Scope,
     frame::Frame,
+    layers::{Lasting, Lasts},
     state::*,
     types::{CardType, CounterKind, Counters, DEFENSE, Entity, LOYALTY, ManaType, ObjId, PlayerId},
-    view::Chars,
+    view::{AbilityId, Chars},
 };
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
@@ -74,7 +75,7 @@ pub enum Event {
     Ignore {
         player: PlayerId,
         obj: ObjId,
-        ability: usize,
+        ability: AbilityId,
     },
     /// Look through zones of `whose`. [CR 701.23a]
     Search {
@@ -206,7 +207,7 @@ pub enum Event {
     /// Counts a use towards "only once each turn". [CR 602.5b, 603.2h]
     Used {
         obj: ObjId,
-        ability: usize,
+        ability: AbilityId,
     },
     CreateDelayed(Box<Delayed>),
     /// [CR 610.3]
@@ -237,6 +238,12 @@ pub enum Event {
         blocks: Vec<(ObjId, ObjId)>,
     },
     CombatEnds,
+    /// It isn't attached to anything any more. [CR 701.3d]
+    Unattach {
+        obj: ObjId,
+    },
+    /// A continuous effect begins. [CR 611.2]
+    Lasting(Box<Lasting>),
     /// A battle has another protector. [CR 310.9f]
     Protect {
         battle: ObjId,
@@ -396,8 +403,9 @@ impl Game {
                     return false;
                 }
             }
+            // Others enter unattached if they can't be attached to it. [CR 301.5b, 301.5e]
             if !self.chars(obj).is_aura() {
-                m.attached = None;
+                m.attached = m.attached.filter(|host| self.can_attach(obj, *host, controller));
                 continue;
             }
             if m.attached.is_some_and(|host| self.can_attach(obj, host, controller)) {
@@ -430,13 +438,21 @@ impl Game {
         let all = self.find(&self.chars(aura).enchants(), &Scope::new(aura, you));
         all.into_iter().filter(|e| self.can_attach(aura, *e, you)).collect()
     }
-    /// Whether an Aura of `you` can be attached to this. [CR 303.4c, 303.4d, 702.5a, 702.5d]
-    pub(crate) fn can_attach(&self, aura: ObjId, host: Entity, you: PlayerId) -> bool {
-        let c = self.chars(aura);
-        c.is_aura()
-            && !c.is(CardType::Creature)
-            && host != Entity::Object(aura)
-            && self.matches(host, &c.enchants(), &Scope::new(aura, you))
+    /// Whether an object of `you` can be attached to this: an Aura to what it can enchant,
+    /// an Equipment to a creature, a Fortification to a land, and nothing else to anything.
+    // [CR 303.4c, 303.4d, 702.5a, 702.5d, 301.5, 301.5c, 301.6, 704.5p]
+    pub(crate) fn can_attach(&self, obj: ObjId, host: Entity, you: PlayerId) -> bool {
+        let c = self.chars(obj);
+        if c.is(CardType::Creature) || c.is(CardType::Battle) || host == Entity::Object(obj) {
+            return false;
+        }
+        let on = |t| self.matches(host, &[Filter::Type(t)], &Scope::new(obj, you));
+        if c.is_aura() {
+            self.matches(host, &c.enchants(), &Scope::new(obj, you))
+        } else {
+            let is = |name| c.subtypes.iter().any(|s| s.name() == name);
+            is("Equipment") && on(CardType::Creature) || is("Fortification") && on(CardType::Land)
+        }
     }
 
     /// Replace an event by itself and the events it contains.
@@ -508,13 +524,7 @@ impl Game {
         for e in &mut events {
             self.apply(e);
         }
-        let changed = events.iter().filter_map(|e| match e {
-            Event::PutCounters { on: Entity::Object(o), .. }
-            | Event::RemoveCounters { from: Entity::Object(o), .. } => Some(*o),
-            Event::Move(Move { became, .. }) | Event::CreateToken { became, .. } => *became,
-            _ => None,
-        });
-        self.refresh(changed.collect());
+        self.refresh();
         self.notice_triggers(&events, &before, again);
         if !again {
             self.note_mana_events(&events);
@@ -527,15 +537,54 @@ impl Game {
         self.check_game_over();
     }
 
-    /// Work out the characteristics of these objects again.
-    pub(crate) fn refresh(&mut self, objects: Vec<ObjId>) {
-        for id in objects {
-            let Some(o) = self.present(id) else { continue };
-            let now = self.derive(o);
-            if o.current != now {
-                self.objects.get_mut(id).current = now;
+    /// Work out the characteristics of everything again, before anything sees what has
+    /// happened. [CR 611.3c, 613.5]
+    fn refresh(&mut self) {
+        let objects = &self.objects;
+        let there = |o: &ObjId| objects.get(*o).is_some_and(|o| o.departed.is_none());
+        self.lasting.retain(|e| e.on.iter().any(there));
+        let of = |o: &Object| (o.id, o.controller);
+        let before: Vec<_> = self.battlefield.iter().map(|o| of(self.obj(*o))).collect();
+        self.apply_layers();
+        // Effects whose duration is over don't begin again. [CR 611.2b]
+        loop {
+            let over = |e: &Lasting| match &e.lasts {
+                Lasts::While(c) => !self.holds(c, &e.scope),
+                _ => false,
+            };
+            let n = self.lasting.len();
+            let left: Vec<_> = self.lasting.iter().filter(|e| !over(e)).cloned().collect();
+            if left.len() == n {
+                break;
+            }
+            self.lasting = left;
+            self.apply_layers();
+        }
+        for (id, controller) in before {
+            if self.obj(id).controller != controller {
+                self.objects.get_mut(id).controlled_since = self.clock;
+                self.remove_from_combat(id); // [CR 506.4]
             }
         }
+        self.leave_combat();
+    }
+    /// What isn't of the right type any more is removed from combat, as far as that type
+    /// is what kept it there. [CR 506.4, 506.4d, 506.4e]
+    fn leave_combat(&mut self) {
+        if self.turn.attackers.is_empty() {
+            return;
+        }
+        let mut fight = std::mem::take(&mut self.turn.attackers);
+        fight.retain(|a| self.can_join(a.obj));
+        for a in &mut fight {
+            a.blockers.retain(|b| self.can_join(*b));
+            // Somebody else may defend it now.
+            a.target.take_if(|t| self.defended_by(*t) != Some(a.defender));
+        }
+        self.turn.attackers = fight;
+        let mut blockers = std::mem::take(&mut self.turn.blockers);
+        blockers.retain(|b| self.can_join(*b));
+        self.turn.blockers = blockers;
     }
 
     fn counters_mut(&mut self, on: Entity) -> &mut Counters {
@@ -564,6 +613,8 @@ impl Game {
                 self.turn.begun.clear();
                 self.turn.ignored.clear();
                 self.turn.active = *player;
+                // [CR 500.4]
+                self.lasting.retain(|e| e.lasts != Lasts::NextTurnOf(*player));
                 let p = &mut self.players[player.index()];
                 p.turn_began = now;
                 for p in &mut self.players {
@@ -618,6 +669,11 @@ impl Game {
                 }
             }
             // It gets a new timestamp. [CR 701.3c]
+            Event::Lasting(effect) => {
+                self.lasting.push(Lasting { timestamp: now, ..(**effect).clone() });
+            }
+            Event::Unattach { obj } => self.objects.get_mut(*obj).attached = None,
+            // [CR 613.7e, 701.3c]
             Event::Attach { obj, to } => {
                 let o = self.objects.get_mut(*obj);
                 (o.attached, o.timestamp) = (Some(*to), now);
@@ -644,6 +700,14 @@ impl Game {
                 let n = self.counters_mut(*on).entry(kind.clone()).or_default();
                 *had = *n;
                 *n += *count;
+                // [CR 613.7c]
+                if let Entity::Object(o) = on
+                    && Keyword::from_counter(kind).is_some()
+                {
+                    let stamps = &mut self.objects.get_mut(*o).stamps;
+                    stamps.retain(|(k, _)| k != kind);
+                    stamps.push((kind.clone(), now));
+                }
             }
             Event::RemoveCounters { from, kind, count } => {
                 let on = self.counters_mut(*from);
@@ -757,6 +821,12 @@ impl Game {
             }
             Event::CleanupEffects => {
                 self.delayed.retain(|d| !d.this_turn);
+                let (active, turn) = (self.turn.active, self.turn.number);
+                self.lasting.retain(|e| match e.lasts {
+                    Lasts::ThisTurn => false,
+                    Lasts::EndOfTurnOf(p, after) => p != active || turn <= after,
+                    _ => true,
+                });
                 let hurt: Vec<_> =
                     self.battlefield.iter().copied().filter(|o| self.obj(*o).damage > 0).collect();
                 for o in hurt {
@@ -785,6 +855,8 @@ impl Game {
                 self.turn.blockers.dedup();
             }
             Event::CombatEnds => {
+                // [CR 500.5a]
+                self.lasting.retain(|e| e.lasts != Lasts::ThisCombat);
                 self.turn.attackers.clear();
                 self.turn.blockers.clear();
                 self.turn.struck = None;
@@ -869,6 +941,11 @@ impl Game {
         self.next_obj = self.next_obj.max(new.0);
         self.zone_mut(from, owner).retain(|x| *x != id);
         self.objects.get_mut(id).departed = Some(Departed { chars, became: Some(new) });
+        // What changed a permanent spell still applies to the permanent. [CR 400.7a]
+        if (from, to) == (Zone::Stack, Zone::Battlefield) {
+            let on = self.lasting.iter_mut().flat_map(|e| &mut e.on);
+            on.filter(|o| **o == id).for_each(|o| *o = new);
+        }
         if from == Zone::Battlefield {
             self.remove_from_combat(id);
         }

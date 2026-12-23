@@ -1,14 +1,15 @@
 //! The game state. Read it freely; only `event::commit` changes it.
 
 use crate::{
-    card::{Body, CardDef, Condition, Keyword, Slot, Spending, Triggered, WhenSpent},
+    card::{Body, CardDef, Condition, Keyword, Slot, Spending, Triggered, Value, WhenSpent},
     decision::{Answer, Choice, Decision, Reason},
     event::Event,
     frame::Frame,
+    layers::Lasting,
     repeat::Quiet,
     rng::Rng,
-    types::{CardId, Counters, Entity, ManaType, ObjId, PlayerId},
-    view::Chars,
+    types::{CardId, CounterKind, Counters, Entity, ManaType, ObjId, PlayerId},
+    view::{AbilityId, Chars},
 };
 use serde::{Deserialize, Serialize};
 use std::{
@@ -107,7 +108,9 @@ pub struct StackAbility {
     /// "Do this only once each turn." [CR 603.2h]
     pub do_once: bool,
     /// Which ability of the source it is, for state triggers and use limits.
-    pub index: Option<usize>,
+    pub index: Option<AbilityId>,
+    /// What X is, if the ability says that. [CR 107.3c]
+    pub x: Option<Value>,
     pub(crate) chars: Arc<Chars>,
 }
 
@@ -116,12 +119,21 @@ impl StackAbility {
         source: ObjId,
         body: Arc<Body>,
         only_if: Option<Condition>,
-        index: Option<usize>,
+        index: Option<AbilityId>,
     ) -> Self {
         let chars = Arc::new(Chars::none());
-        StackAbility { source, body, only_if, triggered: true, do_once: false, index, chars }
+        StackAbility {
+            source,
+            body,
+            only_if,
+            triggered: true,
+            do_once: false,
+            index,
+            x: None,
+            chars,
+        }
     }
-    pub fn triggered(source: ObjId, a: &Triggered, index: Option<usize>) -> Self {
+    pub fn triggered(source: ObjId, a: &Triggered, index: Option<AbilityId>) -> Self {
         // A state trigger's condition isn't an intervening "if".
         let ability = Self::new(source, a.body.clone(), a.only_if.clone(), index);
         StackAbility { do_once: a.do_once, ..ability }
@@ -242,6 +254,8 @@ pub struct Object {
     pub owner: PlayerId,
     /// Only permanents and spells have one. [CR 108.4, 109.4]
     pub controller: Option<PlayerId>,
+    /// Who controls it without effects that change that. [CR 110.2]
+    pub(crate) first_controller: Option<PlayerId>,
     /// [CR 613.7d]
     pub timestamp: u64,
     /// When the current controller's unbroken control began. [CR 302.6]
@@ -258,13 +272,15 @@ pub struct Object {
     pub(crate) touched: bool,
     /// [CR 122.1]
     pub counters: Counters,
+    /// When counters that give an ability were last put on it. [CR 613.7c]
+    pub(crate) stamps: Vec<(CounterKind, u64)>,
     /// Its characteristics if they differ from its own, worked out after each
     /// batch of events.
     pub(crate) current: Option<Arc<Chars>>,
     /// Who knows which card this is, apart from what its zone reveals.
     pub known_by: PlayerSet,
-    /// Uses this turn of abilities that count them, by position. [CR 602.5b]
-    pub used: Vec<(usize, u32)>,
+    /// Uses this turn of abilities that count them. [CR 602.5b]
+    pub(crate) used: Vec<(AbilityId, u32)>,
     /// Set while on the stack, and kept by the permanent a spell becomes.
     /// [CR 400.7d, 607.2p]
     pub announced: Option<Arc<Announced>>,
@@ -282,6 +298,7 @@ impl Object {
             zone,
             owner,
             controller: None,
+            first_controller: None,
             timestamp: now,
             controlled_since: now,
             tapped: false,
@@ -290,6 +307,7 @@ impl Object {
             damage: 0,
             touched: false,
             counters: Counters::new(),
+            stamps: vec![],
             current: None,
             known_by: PlayerSet::NONE,
             used: vec![],
@@ -345,7 +363,8 @@ impl Objects {
         let i = self.position(id).expect("no such object");
         Arc::make_mut(&mut self.0[i].1)
     }
-    pub fn insert(&mut self, o: Object) {
+    pub fn insert(&mut self, mut o: Object) {
+        o.first_controller = o.first_controller.or(o.controller);
         let i = self.0.partition_point(|x| x.0 < o.id);
         debug_assert!(self.0.get(i).is_none_or(|x| x.0 != o.id));
         self.0.insert(i, (o.id, Arc::new(o)));
@@ -514,7 +533,7 @@ pub struct Turn {
     /// The spells cast this turn, in order, and by whom.
     pub(crate) cast: Vec<(PlayerId, ObjId)>,
     /// Effects of static abilities that players ignore this turn. [CR 116.2d]
-    pub(crate) ignored: Vec<(PlayerId, ObjId, usize)>,
+    pub(crate) ignored: Vec<(PlayerId, ObjId, AbilityId)>,
 }
 
 /// A step to come, or that was, and which phase of the turn it belongs to.
@@ -662,6 +681,8 @@ pub struct Game {
     pub(crate) triggered: Vec<Pending>,
     pub(crate) delayed: Vec<Delayed>,
     pub(crate) returns: Vec<Return>,
+    /// Effects of spells and abilities that have resolved. [CR 611.2]
+    pub(crate) lasting: Vec<Lasting>,
     pub(crate) quiet: Quiet,
     pub(crate) result: Option<GameResult>,
     pub(crate) decisions: u64,
@@ -694,6 +715,7 @@ impl Hash for Game {
             triggered,
             delayed,
             returns,
+            lasting,
             quiet,
             result,
             decisions: _,
@@ -702,7 +724,7 @@ impl Hash for Game {
         cards.iter().for_each(|c| (c.digest, c.owner).hash(h));
         (players, objects, battlefield, stack, exile, command, turn).hash(h);
         (next_obj, clock, rng, shufflers, frames, pending, answer, committed, paid, result).hash(h);
-        (chosen, triggered, delayed, returns, quiet).hash(h);
+        (chosen, triggered, delayed, returns, lasting, quiet).hash(h);
     }
 }
 
@@ -789,11 +811,8 @@ impl Game {
         let now = || o.current.as_ref().unwrap_or_else(|| self.base_chars(o)).clone();
         o.departed.as_ref().map_or_else(now, |d| d.chars.clone())
     }
-    /// What `Object::current` should be.
-    pub(crate) fn derive(&self, o: &Object) -> Option<Arc<Chars>> {
-        self.base_chars(o).with_counters(&o.counters, o.zone).map(Arc::new)
-    }
-    fn base_chars<'a>(&'a self, o: &'a Object) -> &'a Arc<Chars> {
+    /// Without counters and continuous effects.
+    pub(crate) fn base_chars<'a>(&'a self, o: &'a Object) -> &'a Arc<Chars> {
         match &o.kind {
             ObjKind::Card(c) => &self.cards[c.index()].printed,
             ObjKind::Copy(c) | ObjKind::Token(c) | ObjKind::Emblem(c) => c,
@@ -901,14 +920,18 @@ impl Game {
                     o.id, o.zone, o.controller
                 ));
             }
-            if o.current != self.derive(o) {
-                return Err(format!("the characteristics of {:?} are out of date", o.id));
-            }
             if o.counters.values().any(|n| *n == 0) {
                 return Err(format!("{:?} has zero counters of some kind", o.id));
             }
             if o.zone != Zone::Battlefield && (o.tapped || o.damage > 0) {
                 return Err(format!("{:?} has status outside the battlefield", o.id));
+            }
+        }
+        let mut fresh = self.clone();
+        fresh.apply_layers();
+        for (o, now) in self.objects.iter().zip(fresh.objects.iter()) {
+            if (&o.current, o.controller) != (&now.current, now.controller) {
+                return Err(format!("the characteristics of {:?} are out of date", o.id));
             }
         }
         if let Some(i) = seen.iter().position(|s| !s) {

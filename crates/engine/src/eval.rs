@@ -5,8 +5,8 @@ use crate::{
     card::{Activated, Condition, Effect, Filter, Keyword, Palette, Ref, Slot, Spending, Value},
     state::*,
     types::{
-        CardType, Color, CounterKind, Counters, Entity, EnumSet, Flag, ManaSymbol, ManaType, ObjId,
-        PlayerId, Supertype,
+        CardType, CardTypes, Color, CounterKind, Counters, Entity, EnumSet, Flag, ManaSymbol,
+        ManaType, ObjId, PlayerId, Supertype,
     },
 };
 use serde::{Deserialize, Serialize};
@@ -104,6 +104,7 @@ impl Scope {
             | Value::ManaValue(r)
             | Value::ColorCount(r)
             | Value::ColorsAmong(r)
+            | Value::TypesAmong(r)
             | Value::Counters(_, r)
             | Value::XOf(r)
             | Value::Life(r)
@@ -280,6 +281,11 @@ impl Game {
                 let mut colors = crate::types::ColorSet::EMPTY;
                 colors.extend(all.flat_map(|o| self.chars(o).colors.iter()));
                 colors.len() as i32
+            }
+            Value::TypesAmong(r) => {
+                let all = self.refs(r, s).into_iter().filter_map(Entity::object);
+                let types = all.map(|o| self.chars(o).types);
+                types.fold(CardTypes::EMPTY, CardTypes::union).len() as i32
             }
             Value::ColorCount(r) => objects(r, &|o| self.chars(o).colors.len() as i32),
             Value::Life(r) => players(r, &|p| p.life),
@@ -650,6 +656,7 @@ impl Game {
                 let phase = self.turn.phase;
                 self.turn.attacked.iter().any(|a| a.obj == id && a.had_to && a.phase == phase)
             }
+            Filter::NoAbilities => c.abilities.is_empty(),
             Filter::Power(cmp, v) => c.power.is_some_and(|p| cmp.holds(p, self.value(v, s, None))),
             Filter::ManaValue(cmp, v) => cmp.holds(self.mana_value(id), self.value(v, s, None)),
             Filter::EvenManaValue => self.mana_value(id) % 2 == 0,

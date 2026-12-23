@@ -76,6 +76,9 @@ tests = [
 ["400.7a"]
 hash = "f31e8019bd99"
 status = "todo"
+code = [
+  "crates/engine/src/event.rs::move_object",
+]
 
 ["400.7b"]
 hash = "1791c7cb6038"

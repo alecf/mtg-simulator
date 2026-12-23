@@ -2,7 +2,7 @@
 //! (CR 608), whose state is data like everything else.
 
 use crate::{
-    announce::{ManaAbility, What, ways},
+    announce::{What, ways},
     card::{
         Ability, After, Body, Change, Effect, Effects, Extra, InCombat, Keyword, Ref, Slot, Under,
         Value,
@@ -15,7 +15,7 @@ use crate::{
     state::*,
     token::Token,
     types::{CounterKind, Entity, ManaSymbol, ManaType, ObjId, PlayerId},
-    view::Chars,
+    view::{AbilityId, Chars},
 };
 use serde::{Deserialize, Serialize};
 use std::{cmp::Ordering, sync::Arc};
@@ -418,7 +418,7 @@ impl Game {
                 self.frames.push(again(f, Doing::Choosing { left: vec![], chosen: done }));
                 match answer {
                     Some(Choice::Activate { obj, ability }) => {
-                        let a = ManaAbility::new(p, obj, ability, self.decisions);
+                        let a = self.mana_ability(p, obj, ability);
                         self.frames.push(Frame::ManaAbility(a));
                     }
                     _ => {
@@ -642,6 +642,12 @@ impl Game {
                 let v = self.refs(what, s);
                 f.scope.slots.insert(slot.clone(), v);
                 self.frames.push(Frame::Run(f));
+            }
+            // [CR 611.2, 611.2c, 611.2d]
+            Effect::Lasting { what, does, until } => {
+                let on = self.ref_objects(what, s);
+                let events = self.begin_lasting(on, does, until, s);
+                self.go_on(f, events);
             }
             // [CR 701.17a, 701.17b]
             Effect::Mill { who, count } => {
@@ -1195,7 +1201,7 @@ impl Game {
 
     /// The source and position of an ability that says "do this only once each turn".
     /// Once done, others of it on the stack do nothing. [CR 603.2h]
-    fn once_each_turn(&self, f: &Run) -> Option<(ObjId, usize)> {
+    fn once_each_turn(&self, f: &Run) -> Option<(ObjId, AbilityId)> {
         match &self.obj(f.obj?).kind {
             ObjKind::Ability(a) if a.do_once => a.index.map(|i| (a.source, i)),
             _ => None,
