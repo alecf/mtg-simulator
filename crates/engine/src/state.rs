@@ -542,6 +542,8 @@ pub struct Player {
     pub(crate) discarded: bool,
     /// Cards drawn this turn.
     pub(crate) drawn: u32,
+    /// How much damage has been dealt to them this turn.
+    pub(crate) hurt: u32,
     /// Cards drawn since the current step began.
     pub(crate) drawn_in_step: u32,
     pub mulligans: u32,

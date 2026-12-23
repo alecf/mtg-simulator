@@ -818,7 +818,36 @@ impl Game {
             }
             Some(Cost::Mana(cost))
         };
-        cost.iter().map(one).collect()
+        let mut out = vec![];
+        for c in cost {
+            let Cost::Repeat(times, all) = c else {
+                out.push(one(c)?);
+                continue;
+            };
+            let (times, all) = (self.count(times, s) as i32, self.concrete(all, s)?);
+            for mut c in all {
+                match &mut c {
+                    // Different ones, chosen together.
+                    Cost::Sacrifice(p)
+                    | Cost::Discard(p)
+                    | Cost::Exile(p)
+                    | Cost::PutInGraveyard(p)
+                    | Cost::TapUntapped(p) => {
+                        p.count = Value::Times(times, Box::new(p.count.clone()));
+                        out.push(c);
+                    }
+                    Cost::Life(n)
+                    | Cost::Mill(n)
+                    | Cost::Draw(n)
+                    | Cost::GainLife { amount: n, .. } => {
+                        *n = Value::Times(times, Box::new(n.clone()));
+                        out.push(c);
+                    }
+                    _ => out.extend(std::iter::repeat_n(c, times.max(0) as usize)),
+                }
+            }
+        }
+        Some(out)
     }
 
     /// The highest X worth offering: more can't be paid for.
@@ -1230,6 +1259,7 @@ impl Game {
                     | Cost::Waterbend(_)
                     | Cost::ManaCostOf { .. }
                     | Cost::Generic(_)
+                    | Cost::Repeat(..)
                     | Cost::Given => {
                         unreachable!("split off")
                     }
@@ -1237,6 +1267,16 @@ impl Game {
                     // [CR 107.6]
                     Cost::Untap => vec![Event::Untap { obj: f.scope.source }],
                     // What that means is in `actions.ron`.
+                    // One after another. They may be replaced: the cost is paid. [CR 118.11]
+                    Cost::Draw(count) => {
+                        let scope = Scope { you: player, ..f.scope.clone() };
+                        let count = count.clone();
+                        let does = [Effect::Draw { who: Ref::You, count, slot: None }].into();
+                        f.stage = PayStage::Parts(left);
+                        self.frames.push(Frame::Pay(f));
+                        self.frames.push(Frame::Run(Box::new(Run::afterwards(scope, does))));
+                        return;
+                    }
                     Cost::Exert => {
                         let scope = f.scope.clone();
                         f.stage = PayStage::Parts(left);
@@ -1331,6 +1371,11 @@ impl Game {
                         0 => vec![],
                         amount => vec![Event::LoseLife { player, amount, damage: false }],
                     },
+                    Cost::AddMana(kinds) => {
+                        let source = f.scope.source;
+                        let mana = kinds.iter().map(|k| self.mana_from(*k, source)).collect();
+                        vec![Event::AddMana { player, mana, tapped: None }]
+                    }
                     Cost::GainLife { who, amount } => {
                         let amount = self.count(amount, &f.scope) as u32;
                         let who = self.ref_players(who, &f.scope).into_iter();
@@ -1511,7 +1556,13 @@ impl Game {
         };
         match cost {
             Cost::Mana(_) | Cost::Waterbend(_) => true,
-            Cost::ManaCostOf { .. } | Cost::Generic(_) | Cost::Given => false, // It should have been made concrete.
+            Cost::AddMana(_) => true,
+            // [CR 121.3]
+            Cost::Draw(n) => {
+                let n = self.count(n, s) as u32;
+                n <= self.draws_left(p)
+            }
+            Cost::ManaCostOf { .. } | Cost::Generic(_) | Cost::Repeat(..) | Cost::Given => false, // It should have been made concrete.
             // [CR 107.5, 107.6, 118.3]
             Cost::Tap => source().is_some_and(|o| !o.tapped && self.may_tap_or_untap(o.id)),
             Cost::Untap => source().is_some_and(|o| o.tapped && self.may_tap_or_untap(o.id)),
@@ -1601,8 +1652,7 @@ impl Game {
     /// Used to decide what to offer, so it must never wrongly say no.
     pub(crate) fn could_pay(&self, p: PlayerId, cost: &[Cost], s: &Scope) -> bool {
         let changers = self.cost_changers();
-        let free = changers.costs.is_empty()
-            && !cost.iter().any(|c| matches!(c, Cost::Mana(_) | Cost::Waterbend(_)));
+        let free = changers.costs.is_empty() && !cost.iter().any(has_mana);
         let means = if free && s.paying != Paying::Cast {
             Means { abilities: vec![], sources: Sources::Exact(vec![]), changers }
         } else {
@@ -2019,8 +2069,9 @@ pub(crate) fn uses_x(c: &Cost) -> bool {
     }
     match c {
         Cost::Mana(m) | Cost::Waterbend(m) => m.0.contains(&ManaSymbol::X),
-        Cost::ManaCostOf { .. } | Cost::Generic(_) | Cost::Given => false,
-        Cost::Life(v) | Cost::Energy(v) | Cost::Loyalty(v) | Cost::Mill(v) => x(v),
+        Cost::ManaCostOf { .. } | Cost::Generic(_) | Cost::AddMana(_) | Cost::Given => false,
+        Cost::Repeat(n, all) => x(n) || all.iter().any(uses_x),
+        Cost::Life(v) | Cost::Energy(v) | Cost::Loyalty(v) | Cost::Mill(v) | Cost::Draw(v) => x(v),
         Cost::OneOf(v) => v.iter().flatten().any(uses_x),
         Cost::CollectEvidence(v) => x(v),
         Cost::Blight { count, .. } => x(count),
@@ -2056,6 +2107,15 @@ fn unfold(cost: &mut [Cost]) {
         if let Some(m) = c.meaning() {
             *c = m;
         }
+    }
+}
+
+/// Whether mana is one way to pay it, or a part of one.
+fn has_mana(c: &Cost) -> bool {
+    match c {
+        Cost::Mana(_) | Cost::Waterbend(_) => true,
+        Cost::OneOf(ways) => ways.iter().flatten().any(has_mana),
+        _ => false,
     }
 }
 

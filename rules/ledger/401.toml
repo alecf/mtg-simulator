@@ -59,6 +59,8 @@ code = [
   "crates/engine/src/limits.rs::open_to",
 ]
 tests = [
+  "crates/cards/tests/rules/fine_points.rs::finding_the_top_card_unseen",
+  "crates/cards/tests/rules/fine_points.rs::manifesting_what_was_the_top_card",
   "crates/cards/tests/rules/libraries.rs::casting_the_top_card",
   "crates/cards/tests/rules/libraries.rs::the_top_card_revealed",
 ]

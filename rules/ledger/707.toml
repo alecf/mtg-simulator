@@ -114,7 +114,7 @@ tests = [
   "crates/cards/tests/rules/entering.rs::clone_of_wall_of_omens",
 ]
 examples = [
-  { hash = "e30dc0b7724d", tests = [] },
+  { hash = "e30dc0b7724d", tests = ["crates/cards/tests/rules/entering_keywords.rs::a_clone_that_fades"] },
   { hash = "d1f1320f2bf2", tests = ["crates/cards/tests/rules/entering.rs::clone_of_wall_of_omens"] },
 ]
 
@@ -291,6 +291,7 @@ tests = [
   "crates/cards/tests/rules/abilities.rs::copying_an_ability",
   "crates/cards/tests/rules/copies.rs::fork",
   "crates/cards/tests/rules/details.rs::copying_an_opponents_ability",
+  "crates/cards/tests/rules/fine_points.rs::the_copy_was_not_cast",
   "crates/cards/tests/rules/spells.rs::a_copy_had_no_mana_spent_on_it",
   "crates/cards/tests/rules/spells.rs::a_copy_keeps_the_division",
   "crates/cards/tests/rules/spells.rs::a_copy_refers_to_what_was_sacrificed",

@@ -1,0 +1,178 @@
+// Keyword abilities about entering, counters, and staying on the battlefield. CR 702.
+[
+    // ---- Modular, sunburst ----
+    (name: "Arcbound Worker", mana_cost: "{1}", types: [Artifact, Creature], subtypes: ["Construct"],
+     power: 0, toughness: 0, abilities: [Named(word: Modular, n: N(1))]),
+    (name: "Arcbound Overseer", mana_cost: "{8}", types: [Artifact, Creature], subtypes: ["Golem"],
+     power: 0, toughness: 0, abilities: [
+        Triggered(when: Step(step: Upkeep, whose: You), body: (effects: [
+            PutCounters(kind: "+1/+1", on: All([Type(Creature), ControlledBy(You), Has(Modular)])),
+        ])),
+        Named(word: Modular, n: N(6)),
+    ]),
+    // "Modular—Sunburst". [CR 702.44c]
+    (name: "Arcbound Wanderer", mana_cost: "{6}", types: [Artifact, Creature], subtypes: ["Golem"],
+     power: 0, toughness: 0, abilities: [Named(word: Modular, n: ColorsSpent)]),
+    (name: "Etched Oracle", mana_cost: "{4}", types: [Artifact, Creature], subtypes: ["Wizard"],
+     power: 0, toughness: 0, abilities: [
+        Keyword(Sunburst),
+        Activated(cost: [Mana("{1}"), RemoveCounters(kind: "+1/+1", count: N(4))], body: (
+            targets: [(what: [Player])],
+            effects: [Draw(who: Target(0), count: N(3))],
+        )),
+    ]),
+    (name: "Pentad Prism", mana_cost: "{2}", types: [Artifact], abilities: [
+        Keyword(Sunburst),
+        Activated(cost: [RemoveCounters(kind: "charge")], body: (
+            effects: [AddManaOf(choices: AnyColor)],
+        )),
+    ]),
+
+    // ---- Fading, vanishing ----
+    (name: "Blastoderm", mana_cost: "{2}{G}{G}", types: [Creature], subtypes: ["Beast"],
+     power: 5, toughness: 5, abilities: [Keyword(Shroud), Named(word: Fading, n: N(3))]),
+    (name: "Skyshroud Behemoth", mana_cost: "{5}{G}{G}", types: [Creature], subtypes: ["Beast"],
+     power: 10, toughness: 10, abilities: [
+        Named(word: Fading, n: N(2)),
+        Replace(would: Enter(), does: [Tapped]),
+    ]),
+    (name: "Waning Wurm", mana_cost: "{3}{B}", types: [Creature], subtypes: ["Zombie", "Wurm"],
+     power: 7, toughness: 6, abilities: [Named(word: Vanishing, n: N(2))]),
+    (name: "Tidewalker", mana_cost: "{2}{U}", types: [Creature], subtypes: ["Elemental"],
+     power: 0, toughness: 0, abilities: [
+        Replace(would: Enter(), does: [Counters(
+            kind: "time", count: Count(All([Subtype("Island"), ControlledBy(You)])),
+        )]),
+        Named(word: Vanishing, n: N(0)),
+        Defines([Base(power: Counters("time", This), toughness: Counters("time", This))]),
+    ]),
+
+    // ---- Bloodthirst, ravenous ----
+    (name: "Scab-Clan Mauler", mana_cost: "{R}{G}", types: [Creature], subtypes: ["Human", "Berserker"],
+     power: 1, toughness: 1, abilities: [Named(word: Bloodthirst, n: N(2)), Keyword(Trample)]),
+    (name: "Petrified Wood-Kin", mana_cost: "{6}{G}", types: [Creature],
+     subtypes: ["Elemental", "Warrior"], power: 3, toughness: 3, abilities: [
+        Cant(what: BeCountered([This])),
+        Named(word: Bloodthirst, n: DamageTaken(Opponents)),
+        Named(word: Protection, name: "instants", what: [Type(Instant)]),
+    ]),
+    (name: "Tyrant Guard", mana_cost: "{X}{2}{G}", types: [Creature], subtypes: ["Tyranid"],
+     power: 3, toughness: 3, abilities: [
+        Keyword(Ravenous),
+        Activated(cost: [Sacrifice(what: [This])], body: (effects: [Lasting(
+            what: All([Type(Creature), ControlledBy(You), HasCounter(None)]),
+            does: [Gain([Keyword(Hexproof), Keyword(Indestructible)])],
+        )])),
+    ]),
+
+    // ---- Graft, amplify, devour ----
+    (name: "Simic Initiate", mana_cost: "{G}", types: [Creature], subtypes: ["Human", "Mutant"],
+     power: 0, toughness: 0, abilities: [Named(word: Graft, n: N(1))]),
+    (name: "Cytoplast Root-Kin", mana_cost: "{2}{G}{G}", types: [Creature],
+     subtypes: ["Elemental", "Mutant"], power: 0, toughness: 0, abilities: [
+        Named(word: Graft, n: N(4)),
+        Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [
+            PutCounters(kind: "+1/+1", on: All([
+                Type(Creature), ControlledBy(You), Not(This), HasCounter("+1/+1"),
+            ])),
+        ])),
+        Activated(cost: [Mana("{2}")], body: (
+            targets: [(what: [Type(Creature), ControlledBy(You)])],
+            effects: [MoveCounters(kind: "+1/+1", count: N(1), from: Target(0), onto: This)],
+        )),
+    ]),
+    (name: "Kilnmouth Dragon", mana_cost: "{5}{R}{R}", types: [Creature], subtypes: ["Dragon"],
+     power: 5, toughness: 5, abilities: [
+        Named(word: Amplify, n: N(3)),
+        Keyword(Flying),
+        Activated(cost: [Tap], body: (
+            targets: [(what: [AnyTarget])],
+            effects: [Damage(to: Target(0), amount: Counters("+1/+1", This))],
+        )),
+    ]),
+    (name: "Thunder-Thrash Elder", mana_cost: "{2}{R}", types: [Creature],
+     subtypes: ["Lizard", "Warrior"], power: 1, toughness: 1, abilities: [Named(word: Devour, n: N(3))]),
+    (name: "Skullmulcher", mana_cost: "{4}{G}", types: [Creature], subtypes: ["Elemental"],
+     power: 3, toughness: 3, abilities: [
+        Named(word: Devour, n: N(1)),
+        Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [
+            Draw(who: You, count: Count(Linked("devoured"))),
+        ])),
+    ]),
+    (name: "Feasting Hobbit", mana_cost: "{1}{G}", types: [Creature], subtypes: ["Halfling", "Citizen"],
+     power: 2, toughness: 2, abilities: [
+        Named(word: DevourQuality, what: [Subtype("Food")], n: N(3), name: "Food"),
+        Cant(what: Block(what: [Type(Creature), Not(Power(Ge, Power(This)))], whom: [This])),
+    ]),
+
+    // ---- Choices ----
+    (name: "Fanatic of Xenagos", mana_cost: "{1}{R}{G}", types: [Creature],
+     subtypes: ["Centaur", "Warrior"], power: 3, toughness: 3, abilities: [
+        Keyword(Trample),
+        Named(word: Tribute, n: N(1)),
+        Triggered(
+            when: Moves(what: [This], to: Battlefield),
+            only_if: Compare(Stored("tribute"), Eq, N(0)),
+            body: (effects: [Lasting(
+                what: This,
+                does: [Boost(power: N(1), toughness: N(1)), Gain([Keyword(Haste)])],
+            )]),
+        ),
+    ]),
+    (name: "Rakdos Cackler", mana_cost: "{B/R}", types: [Creature], subtypes: ["Devil"],
+     power: 1, toughness: 1, abilities: [Keyword(Unleash)]),
+    (name: "Zhur-Taa Goblin", mana_cost: "{R}{G}", types: [Creature], subtypes: ["Goblin", "Berserker"],
+     power: 2, toughness: 2, abilities: [Keyword(Riot)]),
+
+    // ---- Cumulative upkeep ----
+    (name: "Mystic Remora", mana_cost: "{U}", types: [Enchantment], abilities: [
+        Named(word: CumulativeUpkeep, cost: [Mana("{1}")]),
+        Triggered(when: Casts(who: Opponents, what: [Not(Type(Creature))]), body: (effects: [
+            MayPay(who: TriggeringPlayer, cost: [Mana("{4}")], or_else: [
+                May(then: [Draw(who: You)]),
+            ]),
+        ])),
+    ]),
+    (name: "Braid of Fire", mana_cost: "{1}{R}", types: [Enchantment], abilities: [
+        Named(word: CumulativeUpkeep, cost: [AddMana([Red])]),
+    ]),
+    (name: "Psychic Vortex", mana_cost: "{2}{U}{U}", types: [Enchantment], abilities: [
+        Named(word: CumulativeUpkeep, cost: [Draw(N(1))]),
+        Triggered(when: Step(step: End, whose: You), body: (effects: [
+            Sacrifice(who: You, what: [Type(Land)]),
+            Discard(who: You, count: HandSize(You)),
+        ])),
+    ]),
+    (name: "Phyrexian Soulgorger", mana_cost: "{3}", supertypes: [Snow], types: [Artifact, Creature],
+     subtypes: ["Phyrexian", "Construct"], power: 8, toughness: 8, abilities: [
+        Named(word: CumulativeUpkeep, cost: [Sacrifice(what: [Type(Creature)])]),
+    ]),
+    (name: "Jötun Owl Keeper", mana_cost: "{2}{W}", types: [Creature], subtypes: ["Giant"],
+     power: 3, toughness: 3, abilities: [
+        Named(word: CumulativeUpkeep, cost: [OneOf([[Mana("{W}")], [Mana("{U}")]])]),
+        Triggered(when: Moves(what: [This], from: Battlefield, to: Graveyard), body: (effects: [
+            Create(count: Counters("age", Triggering), token: New(
+                colors: [White], types: [Creature], subtypes: ["Bird"],
+                abilities: [Keyword(Flying)], power: N(1), toughness: N(1),
+            )),
+        ])),
+    ]),
+
+    // ---- Champion ----
+    (name: "Changeling Berserker", mana_cost: "{3}{R}", types: [Creature], subtypes: ["Shapeshifter"],
+     power: 5, toughness: 3, abilities: [
+        Keyword(Changeling),
+        Keyword(Haste),
+        Named(word: Champion, what: [Type(Creature)]),
+    ]),
+    (name: "Mistbind Clique", mana_cost: "{3}{U}", types: [Creature], subtypes: ["Faerie", "Wizard"],
+     power: 4, toughness: 4, abilities: [
+        Keyword(Flash),
+        Keyword(Flying),
+        Named(word: Champion, what: [Subtype("Faerie")]),
+        Triggered(when: Does(act: Champion, what: [Subtype("Faerie")], to: [This]), body: (
+            targets: [(what: [Player])],
+            effects: [Tap(All([Type(Land), ControlledBy(Target(0))]))],
+        )),
+    ]),
+]

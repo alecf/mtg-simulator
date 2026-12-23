@@ -223,6 +223,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/details.rs::x_of_a_permanent_that_entered",
   "crates/cards/tests/rules/entering.rs::enters_with_counters",
+  "crates/cards/tests/rules/entering_keywords.rs::ravenous",
   "crates/cards/tests/rules/tokens.rs::a_copy_of_a_permanent_spell",
   "crates/cards/tests/rules/tokens.rs::an_entering_permanent_with_x",
 ]

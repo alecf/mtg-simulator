@@ -85,7 +85,6 @@ impl Game {
                 let lost = lost.filter(|_| when.iter().all(|w| w.looks_back()));
                 let controller = lost.or(o.controller).unwrap_or(o.owner);
                 let scope = Scope::new(source, controller).given(which(index));
-                let causes = self.all_causes(a, &when, events, &scope);
                 // [CR 107.3m]
                 let to_field = |w| matches!(w, &&When::Moves { to: Some(Zone::Battlefield), .. });
                 let enters = when.iter().any(to_field);
@@ -101,6 +100,7 @@ impl Game {
                     let this = o.zone == Zone::Stack || enters && c.objects == [source];
                     o.announced.as_ref().filter(|_| this).and_then(|a| a.x)
                 };
+                let causes = self.all_causes(a, &when, events, &scope, &x);
                 found.extend(causes.into_iter().map(|(from, cause)| {
                     let x = x(&cause);
                     let ability = StackAbility::triggered(source, a, Some(which(index)));
@@ -118,7 +118,7 @@ impl Game {
                 ..Scope::new(d.source, d.controller)
             };
             let when: Vec<_> = d.ability.when.parts().iter().collect();
-            let mut causes = self.all_causes(&d.ability, &when, events, &scope);
+            let mut causes = self.all_causes(&d.ability, &when, events, &scope, &|_| d.x);
             let pending = |cause, or| {
                 let ability = StackAbility::triggered(d.source, &d.ability, None);
                 let ability = StackAbility { given: d.given, ..ability };
@@ -248,9 +248,11 @@ impl Game {
         when: &[&When],
         events: &[Event],
         s: &Scope,
+        x: &dyn Fn(&Cause) -> Option<i32>,
     ) -> Vec<(Vec<usize>, Cause)> {
         let holds = |cause: &Cause| {
-            let scope = Scope { cause: cause.clone(), ..s.clone() };
+            let x = x(cause).unwrap_or(s.x);
+            let scope = Scope { cause: cause.clone(), x, ..s.clone() };
             a.only_if.as_ref().is_none_or(|c| self.holds(c, &scope))
         };
         let of = |e| when.iter().flat_map(move |w| self.causes(w, e, events, s));
@@ -333,7 +335,7 @@ impl Game {
             // [CR 701.22d, 701.44b, 701.44c]
             // The card is where it was discarded to by now. [CR 702.29c]
             (
-                When::Does { act: Act::Cycle, who, what },
+                When::Does { act: Act::Cycle, who, what, .. },
                 Event::Did { act: Act::Cycle, player, what: it, .. },
             ) if self.ref_players(who, s).contains(player) => {
                 let now = it
@@ -345,11 +347,12 @@ impl Game {
                 }
             }
             (
-                When::Does { act, who, what },
+                When::Does { act, who, what, to: onto },
                 Event::Did { act: done, player, what: it, amount, to },
             ) if act == done
                 && self.ref_players(who, s).contains(player)
-                && (what.is_empty() || it.iter().any(|o| is(*o, what))) =>
+                && (what.is_empty() || it.iter().any(|o| is(*o, what)))
+                && (onto.is_empty() || to.is_some_and(|o| is(o, onto))) =>
             {
                 let objects = it.clone();
                 let (player, amount) = (Some(*player), *amount as i32);

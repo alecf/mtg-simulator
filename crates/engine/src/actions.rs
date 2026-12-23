@@ -84,6 +84,8 @@ pub enum Act {
     Evolve,
     /// "Exploits a creature". [CR 702.110b]
     Exploit,
+    /// "Is championed": `what` is, and `to` is what championed it. [CR 702.72c]
+    Champion,
     /// "Mentors a creature". [CR 702.134c]
     Mentor,
     /// "Becomes renowned". [CR 702.112b]

@@ -305,4 +305,180 @@
 
     // [CR 702.114a]
     Devoid: [Defines([Colors(colors: [], keep: false)])],
+
+    // ---- Entering with counters ----
+
+    // [CR 702.43a, 702.43b]
+    Modular: [
+        Replace(would: Enter(what: [This]), does: [Counters(kind: "+1/+1", count: Given)]),
+        Triggered(when: Moves(what: [This], from: Battlefield, to: Graveyard), body: (
+            targets: [(what: [Type(Artifact), Type(Creature)])],
+            effects: [May(then: [
+                PutCounters(kind: "+1/+1", count: Counters("+1/+1", Triggering), on: Target(0)),
+            ])],
+        )),
+    ],
+
+    // [CR 702.32a]
+    Fading: [
+        Replace(would: Enter(what: [This]), does: [Counters(kind: "fade", count: Given)]),
+        Triggered(when: Step(step: Upkeep, whose: You), body: (effects: [If(
+            cond: Exists([This, HasCounter("fade")]),
+            then: [RemoveCounters(kind: "fade", count: N(1), from: This)],
+            or_else: [Sacrifice(who: You, what: [This])],
+        )])),
+    ],
+
+    // Without a number, it is written with 0. [CR 702.63a, 702.63b, 702.63c]
+    Vanishing: [
+        Replace(
+            would: Enter(what: [This]),
+            only_if: Compare(Given, Ge, N(1)),
+            does: [Counters(kind: "time", count: Given)],
+        ),
+        Triggered(
+            when: Step(step: Upkeep, whose: You),
+            only_if: Is(This, [HasCounter("time")]),
+            body: (effects: [RemoveCounters(kind: "time", count: N(1), from: This)]),
+        ),
+        Triggered(
+            when: LastCounterRemoved(what: [This], kind: "time"),
+            body: (effects: [Sacrifice(who: You, what: [This])]),
+        ),
+    ],
+
+    // [CR 702.44a, 702.44b, 702.44d]
+    Sunburst: [Replace(would: Enter(what: [This]), does: [First([If(
+        cond: Is(This, [Printed([Type(Creature)])]),
+        then: [Change([Counters(kind: "+1/+1", count: ColorsSpent)])],
+        or_else: [Change([Counters(kind: "charge", count: ColorsSpent)])],
+    )])])],
+
+    // "Bloodthirst X" is written with `DamageTaken(Opponents)`. [CR 702.54a, 702.54b, 702.54c]
+    Bloodthirst: [Replace(
+        would: Enter(what: [This]),
+        only_if: Compare(DamageTaken(Opponents), Ge, N(1)),
+        does: [Counters(kind: "+1/+1", count: Given)],
+    )],
+
+    // [CR 702.156a]
+    Ravenous: [
+        Replace(would: Enter(what: [This]), does: [Counters(kind: "+1/+1", count: X)]),
+        Triggered(
+            when: Moves(what: [This], to: Battlefield),
+            only_if: Compare(X, Ge, N(5)),
+            body: (effects: [Draw(who: You)]),
+        ),
+    ],
+
+    // [CR 702.58a, 702.58b]
+    Graft: [
+        Replace(would: Enter(what: [This]), does: [Counters(kind: "+1/+1", count: Given)]),
+        Triggered(
+            when: Moves(what: [Type(Creature), Not(This)], to: Battlefield),
+            only_if: Is(This, [HasCounter("+1/+1")]),
+            body: (effects: [May(then: [
+                MoveCounters(kind: "+1/+1", count: N(1), from: This, onto: Triggering),
+            ])]),
+        ),
+    ],
+
+    // Not cards that enter at the same time: they are on their way. [CR 702.38a, 702.38b]
+    Amplify: [Replace(would: Enter(what: [This]), does: [First([
+        Choose(
+            from: [In(Hand), OwnedBy(You), SharesCreatureType(This)],
+            min: N(0), max: HandSize(You), slot: "#cards",
+        ),
+        Reveal(what: Slot("#cards")),
+        Change([Counters(kind: "+1/+1", count: Product([Given, Count(Slot("#cards"))]))]),
+    ])])],
+
+    // Its other abilities find what it devoured with `Linked("devoured")`.
+    // [CR 702.82a, 702.82b]
+    Devour: [Replace(would: Enter(what: [This]), does: [First([
+        Choose(
+            from: [Type(Creature), ControlledBy(You)],
+            min: N(0), max: Count(All([Type(Creature), ControlledBy(You)])), slot: "devoured",
+        ),
+        Remember(slot: "#n", value: Count(Slot("devoured"))),
+        Sacrifice(who: You, what: [Among(Slot("devoured"))], count: Stored("#n")),
+        Link("devoured"),
+        Change([Counters(kind: "+1/+1", count: Product([Given, Stored("#n")]))]),
+    ])])],
+    // [CR 702.82c]
+    DevourQuality: [Replace(would: Enter(what: [This]), does: [First([
+        Choose(
+            from: [Given, ControlledBy(You)],
+            min: N(0), max: Count(All([Given, ControlledBy(You)])), slot: "devoured",
+        ),
+        Remember(slot: "#n", value: Count(Slot("devoured"))),
+        Sacrifice(who: You, what: [Among(Slot("devoured"))], count: Stored("#n")),
+        Link("devoured"),
+        Change([Counters(kind: "+1/+1", count: Product([Given, Stored("#n")]))]),
+    ])])],
+
+    // "If tribute wasn't paid" is `Compare(Stored("tribute"), Eq, N(0))`.
+    // [CR 702.104a, 702.104b]
+    Tribute: [Replace(would: Enter(what: [This]), does: [First([
+        Remember(slot: "tribute", value: N(0)),
+        Choose(from: [Opponent], slot: "#who"),
+        If(cond: Is(This, [CanGetCounters]), then: [May(who: Slot("#who"), then: [
+            Remember(slot: "tribute", value: N(1)),
+            Change([Counters(kind: "+1/+1", count: Given)]),
+        ])]),
+        Link("tribute"),
+    ])])],
+
+    // [CR 702.98a]
+    Unleash: [
+        Replace(would: Enter(what: [This]), does: [First([
+            May(then: [Change([Counters(kind: "+1/+1")])]),
+        ])]),
+        Cant(what: Block(what: [This, HasCounter("+1/+1")], whom: [])),
+    ],
+
+    // Without a counter it gains haste, whatever was chosen. [CR 702.136a, 702.136b]
+    Riot: [Replace(would: Enter(what: [This]), does: [First([
+        Remember(slot: "#n", value: N(0)),
+        If(cond: Is(This, [CanGetCounters]), then: [May(then: [
+            Remember(slot: "#n", value: N(1)),
+            Change([Counters(kind: "+1/+1")]),
+        ])]),
+        If(cond: Compare(Stored("#n"), Eq, N(0)), then: [Change([Also([
+            Lasting(what: This, does: [Gain([Keyword(Haste)])], until: Forever),
+        ])])]),
+    ])])],
+
+    // ---- Staying ----
+
+    // [CR 702.24a, 702.24b]
+    CumulativeUpkeep: [Triggered(
+        when: Step(step: Upkeep, whose: You),
+        only_if: Exists([This]),
+        body: (effects: [
+            PutCounters(kind: "age", on: This),
+            MayPay(
+                cost: [Repeat(Counters("age", This), [Given])],
+                or_else: [Sacrifice(who: You, what: [This])],
+            ),
+        ]),
+    )],
+
+    // The abilities are linked. [CR 702.72a, 702.72b, 702.72c]
+    Champion: [
+        Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [MayPay(
+            cost: [Exile(what: [Given, ControlledBy(You), Not(This)], slot: "championed")],
+            then: [
+                Link("championed"),
+                Did(act: Champion, who: You, what: Slot("championed"), to: This),
+            ],
+            or_else: [Sacrifice(who: You, what: [This])],
+        )])),
+        Triggered(when: Moves(what: [This], from: Battlefield), body: (effects: [
+            Move(what: Now(Linked("championed")), to: Battlefield, under: Owner),
+        ])),
+    ],
+
+    // [CR 702.73a]
+    Changeling: [Defines([EverySubtype(Creature)])],
 }

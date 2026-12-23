@@ -317,6 +317,7 @@ code = [
   "crates/engine/src/state.rs::new",
 ]
 tests = [
+  "crates/cards/tests/rules/fine_points.rs::two_kinds_of_keyword_counters",
   "crates/cards/tests/rules/layers.rs::flying_counters",
   "crates/cards/tests/rules/layers.rs::keyword_counters_and_losing_abilities",
 ]

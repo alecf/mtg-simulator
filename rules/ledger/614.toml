@@ -142,6 +142,7 @@ code = [
   "crates/engine/src/replace.rs::settle_items",
 ]
 tests = [
+  "crates/cards/tests/rules/fine_points.rs::the_first_draw_of_the_draw_step",
   "crates/cards/tests/rules/interactions.rs::replaced_with_something_impossible",
   "crates/cards/tests/rules/preventing.rs::counters_instead_of_damage",
   "crates/cards/tests/rules/replacing.rs::into_the_library",
@@ -308,6 +309,7 @@ tests = [
   "crates/cards/tests/rules/entering.rs::orb_of_dreams",
   "crates/cards/tests/rules/entering.rs::two_tokens_choose_for_themselves",
   "crates/cards/tests/rules/entering.rs::yixlid_jailer_and_scarwood_treefolk",
+  "crates/cards/tests/rules/fine_points.rs::entering_with_counters_and_so_tapped",
   "crates/cards/tests/rules/interactions.rs::entering_under_humility",
 ]
 examples = [
@@ -372,10 +374,11 @@ tests = [
   "crates/cards/tests/rules/entering.rs::clones_entering_together",
   "crates/cards/tests/rules/entering.rs::eating_the_same_creature",
   "crates/cards/tests/rules/entering.rs::sutured_ghoul",
+  "crates/cards/tests/rules/entering_keywords.rs::not_devouring_each_other",
 ]
 examples = [
   { hash = "f51dc03c473e", tests = ["crates/cards/tests/rules/entering.rs::sutured_ghoul"] },
-  { hash = "886c7c8dcf15", tests = [] },
+  { hash = "886c7c8dcf15", tests = ["crates/cards/tests/rules/entering_keywords.rs::devoured_by_one_ability"] },
 ]
 
 ["614.13b"]
@@ -480,6 +483,7 @@ hash = "021535cd6148"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::zero",
+  "crates/engine/src/limits.rs::can_get",
   "crates/engine/src/limits.rs::cant_happen",
   "crates/engine/src/replace.rs::prepare",
 ]

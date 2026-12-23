@@ -951,6 +951,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/details.rs::searching_two_zones_for_one_card",
+  "crates/cards/tests/rules/fine_points.rs::finding_the_top_card_unseen",
   "crates/cards/tests/rules/libraries.rs::casting_a_card_while_searching",
   "crates/cards/tests/rules/libraries.rs::searching_an_opponents_library",
   "crates/cards/tests/rules/libraries.rs::searching_for_a_basic_land",
@@ -1660,6 +1661,7 @@ tests = [
   "crates/cards/tests/rules/face_down.rs::manifesting_an_instant",
   "crates/cards/tests/rules/face_down.rs::reality_shift",
   "crates/cards/tests/rules/face_down.rs::soul_summons",
+  "crates/cards/tests/rules/fine_points.rs::manifesting_what_was_the_top_card",
 ]
 
 ["701.40b"]
@@ -2355,6 +2357,7 @@ code = [
   "crates/engine/src/types.rs::bit",
 ]
 tests = [
+  "crates/cards/tests/rules/fine_points.rs::only_one_is_no_longer_suspected",
   "crates/cards/tests/rules/markers.rs::repeat_offender",
 ]
 
@@ -2365,6 +2368,7 @@ code = [
   "crates/engine/src/actions.ron",
 ]
 tests = [
+  "crates/cards/tests/rules/fine_points.rs::only_one_is_no_longer_suspected",
   "crates/cards/tests/rules/markers.rs::convenient_target",
 ]
 

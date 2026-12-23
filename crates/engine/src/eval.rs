@@ -10,7 +10,7 @@ use crate::{
     state::*,
     types::{
         CardType, CardTypes, Color, CounterKind, Counters, Entity, EnumSet, Flag, ManaSymbol,
-        ManaType, ObjId, PlayerId, Supertype,
+        ManaType, ObjId, PlayerId, SubtypeKind, Supertype,
     },
     words::Word,
 };
@@ -408,6 +408,13 @@ impl Game {
             Value::TimesPaid(name) => self.paid_costs(s, |a| a.paid.get(name).copied()),
             Value::ManaSpent(kind) => self
                 .paid_costs(s, |a| Some(a.spent.iter().filter(|m| m.kind == *kind).count() as u32)),
+            Value::ColorsSpent => self.paid_costs(s, |a| {
+                let spent = |c: &Color| a.spent.iter().any(|m| m.kind == (*c).into());
+                Some(Color::ALL.iter().filter(|c| spent(c)).count() as u32)
+            }),
+            Value::DamageTaken(who) => {
+                self.ref_players(who, s).iter().map(|p| self.player(*p).hurt as i32).sum()
+            }
             Value::TurnNumber => self.turn.number as i32,
             Value::TriggeringAmount => s.cause.amount,
             Value::LifeOtherwise => s.cause.life,
@@ -766,6 +773,13 @@ impl Game {
                 let mut with = with.map(|o| self.chars(o).colors);
                 with.any(|colors| colors.iter().any(|x| c.colors.contains(x)))
             }
+            Filter::SharesCreatureType(r) => {
+                let with = self.refs(r, s).into_iter().filter_map(Entity::object);
+                let mut with = with.map(|o| self.chars(o));
+                let mine = || c.subtypes.iter().filter(|t| t.kind() == SubtypeKind::Creature);
+                with.any(|o| mine().any(|t| o.subtypes.contains(t)))
+            }
+            Filter::CanGetCounters => self.can_get(id.into()),
             Filter::Has(k) => {
                 let though = s.as_though.iter().find(|(o, x, _)| (o, x) == (&id, k));
                 though.map_or_else(|| c.with(*k), |t| t.2)

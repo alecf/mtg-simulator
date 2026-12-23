@@ -475,7 +475,7 @@ impl Game {
         zones.iter().copied().filter(|z| library || *z != Zone::Library).collect()
     }
     /// How many cards a player can still draw this turn. [CR 121.2b]
-    fn draws_left(&self, p: PlayerId) -> u32 {
+    pub(crate) fn draws_left(&self, p: PlayerId) -> u32 {
         let limit = |(s, c): (Scope, &Cant)| match c {
             Cant::DrawMoreThan { who, each_turn } => {
                 self.ref_players(who, &s).contains(&p).then_some(*each_turn)
@@ -486,6 +486,14 @@ impl Game {
         limit.map_or(u32::MAX, |n| n.saturating_sub(self.player(p).drawn))
     }
 
+    /// Whether counters can be put on this. [CR 113.6i, 614.17d]
+    pub(crate) fn can_get(&self, on: Entity) -> bool {
+        let is = |(s, c): (Scope, &Cant)| matches!(c, Cant::PutCounters(what) if self.has_qualities(on, what, &s));
+        let entering = on.object().filter(|o| self.present(*o).is_none());
+        let own = entering.into_iter().flat_map(|o| self.abilities_of(o));
+        let mut own = own.filter_map(|(o, _, a)| self.cant(a, || self.own_scope(o)));
+        !own.any(is) && !self.cants().into_iter().any(is)
+    }
     /// Whether an effect says that this can't happen. [CR 101.2, 614.17]
     pub(crate) fn cant_happen(&self, e: &Event) -> bool {
         match e {
@@ -504,11 +512,7 @@ impl Game {
             Event::WinGame { player } => self.cant_win(*player),
             // [CR 113.6i, 614.17d]
             Event::PutCounters { on, .. } => {
-                let is = |(s, c): (Scope, &Cant)| matches!(c, Cant::PutCounters(what) if self.has_qualities(*on, what, &s));
-                let entering = on.object().filter(|o| self.present(*o).is_none());
-                let own = entering.into_iter().flat_map(|o| self.abilities_of(o));
-                let mut own = own.filter_map(|(o, _, a)| self.cant(a, || self.own_scope(o)));
-                own.any(is) || self.cants().into_iter().any(is)
+                !self.can_get(*on)
             }
             // [CR 110.4, 111.5, 614.17d, 701.40f]
             Event::Move(Move { entry: Some(x), .. })

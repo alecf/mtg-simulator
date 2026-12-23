@@ -1377,6 +1377,9 @@ pub enum When {
         who: Ref,
         #[serde(default)]
         what: Vec<Filter>,
+        /// What it was done to, or, for championing, by.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        to: Vec<Filter>,
     },
     /// A state trigger. [CR 603.8]
     State(Condition),
@@ -1465,6 +1468,12 @@ pub enum Cost {
     Behold(Pick),
     /// Only in `keywords.ron`: the cost that a card gives.
     Given,
+    /// "Draw a card" as a cost.
+    Draw(Value),
+    /// "Add {R}" as a cost.
+    AddMana(Vec<ManaType>),
+    /// "[cost] for each ...": all of it that many times. [CR 702.24a]
+    Repeat(Value, Vec<Cost>),
 }
 
 impl Cost {
@@ -2418,6 +2427,10 @@ pub enum Value {
     TypesAmong(Ref),
     /// How much of this mana was spent to cast this. [CR 601.2h]
     ManaSpent(ManaType),
+    /// How many colors of mana were spent to cast the source. [CR 702.44a, 702.44c]
+    ColorsSpent,
+    /// How much damage these players have been dealt this turn, all together. [CR 702.54b]
+    DamageTaken(Ref),
     /// "The greatest power among them", or the least. 0 if there are none.
     Highest(Stat, Ref),
     Lowest(Stat, Ref),
@@ -2547,6 +2560,10 @@ pub enum Filter {
     Colorless,
     /// "That shares a color with [it]".
     SharesColor(Ref),
+    /// It has a creature type that one of these has as well.
+    SharesCreatureType(Ref),
+    /// Counters can be put on it.
+    CanGetCounters,
     /// [CR 105.2b]
     Multicolored,
     /// "With [keyword]".

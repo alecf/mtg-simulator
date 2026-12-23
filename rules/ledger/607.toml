@@ -168,6 +168,9 @@ note = "M6: a variable additional cost."
 hash = "a6aa04cc073b"
 status = "todo"
 note = "M6: champion."
+tests = [
+  "crates/cards/tests/rules/entering_keywords.rs::champion_that_left",
+]
 
 ["607.2m"]
 hash = "1b8c4f82f78d"

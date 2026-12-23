@@ -1128,6 +1128,7 @@ impl Game {
                 for p in &mut self.players {
                     p.lands_played = 0;
                     p.drawn = 0;
+                    p.hurt = 0;
                     p.discarded = false;
                 }
                 for step in skips {
@@ -1257,6 +1258,9 @@ impl Game {
             Event::ControlChanged { .. } => {}
             Event::Ignore { player, obj, ability } => {
                 self.turn.ignored.push((*player, *obj, *ability));
+            }
+            Event::Damage { target: Entity::Player(p), amount, .. } => {
+                self.players[p.index()].hurt += *amount;
             }
             Event::Damage { .. }
             | Event::Destroy { .. }

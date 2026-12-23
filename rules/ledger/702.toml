@@ -1430,21 +1430,43 @@ tests = [
 
 ["702.24"]
 hash = "4b526095767c"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for cumulative upkeep, 702.24a to 702.24b."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
+tests = [
+  "crates/sim/tests/properties.rs::arriving_games_keep_every_promise",
+]
 
 ["702.24a"]
 hash = "3c15d8794501"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/entering_keywords.rs::braid_of_fire",
+  "crates/cards/tests/rules/entering_keywords.rs::cumulative_upkeep",
+  "crates/cards/tests/rules/entering_keywords.rs::owl_keeper",
+]
 examples = [
-  { hash = "700a9dddd23e", tests = [] },
+  { hash = "700a9dddd23e", tests = ["crates/cards/tests/rules/entering_keywords.rs::sacrificing_for_each_counter"] },
   { hash = "377f7ea92202", tests = [] },
 ]
 
 ["702.24b"]
 hash = "2b64bd895b4c"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/entering_keywords.rs::two_cumulative_upkeeps",
+]
 examples = [
-  { hash = "77c38f7bba4b", tests = [] },
+  { hash = "77c38f7bba4b", tests = ["crates/cards/tests/rules/entering_keywords.rs::two_cumulative_upkeeps"] },
 ]
 
 ["702.25"]
@@ -1836,11 +1858,24 @@ tests = [
 
 ["702.32"]
 hash = "371684be175b"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for fading, 702.32a."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
+tests = [
+  "crates/sim/tests/properties.rs::arriving_games_keep_every_promise",
+]
 
 ["702.32a"]
 hash = "ef3677ec09eb"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/entering_keywords.rs::fading",
+]
 
 ["702.33"]
 hash = "129001dfc968"
@@ -2034,15 +2069,31 @@ note = "A cross-reference to 708."
 
 ["702.38"]
 hash = "68ca5164ba06"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for amplify, 702.38a to 702.38b."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.38a"]
 hash = "2c79599288ce"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/entering_keywords.rs::amplify",
+]
 
 ["702.38b"]
 hash = "219c40956ad0"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/entering_keywords.rs::amplify_twice",
+]
 
 ["702.39"]
 hash = "493c6b44c0b3"
@@ -2110,38 +2161,87 @@ status = "todo"
 
 ["702.43"]
 hash = "50678f008324"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for modular, 702.43a to 702.43b."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
+tests = [
+  "crates/sim/tests/properties.rs::arriving_games_keep_every_promise",
+]
 
 ["702.43a"]
 hash = "00bdfc3b7580"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/entering_keywords.rs::modular",
+]
 
 ["702.43b"]
 hash = "c63c76b4799f"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/entering_keywords.rs::modular_twice",
+]
 
 ["702.44"]
 hash = "78a6fbadb431"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for sunburst, 702.44a to 702.44d."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.44a"]
 hash = "78648d0638da"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::you",
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/entering_keywords.rs::sunburst",
+  "crates/cards/tests/rules/entering_keywords.rs::sunburst_for_what_becomes_a_creature",
+]
 
 ["702.44b"]
 hash = "b5d7045e0fb1"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/entering_keywords.rs::no_sunburst",
+]
 
 ["702.44c"]
 hash = "af769ac19a86"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::you",
+]
+tests = [
+  "crates/cards/tests/rules/entering_keywords.rs::sunburst",
+]
 examples = [
   { hash = "3ff5065d5c72", tests = [] },
 ]
 
 ["702.44d"]
 hash = "914d0025c964"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/entering_keywords.rs::sunburst_twice",
+]
 
 ["702.45"]
 hash = "9cc64b61a75f"
@@ -2340,19 +2440,43 @@ status = "todo"
 
 ["702.54"]
 hash = "17701dc653fe"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for bloodthirst, 702.54a to 702.54c."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.54a"]
 hash = "577f01dc8bc5"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/entering_keywords.rs::bloodthirst",
+  "crates/cards/tests/rules/entering_keywords.rs::bloodthirst_the_turn_after",
+]
 
 ["702.54b"]
 hash = "3bcdd53ed05c"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::you",
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/entering_keywords.rs::bloodthirst_x_and_twice",
+]
 
 ["702.54c"]
 hash = "a7c611ee15ea"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/entering_keywords.rs::bloodthirst_x_and_twice",
+]
 
 ["702.55"]
 hash = "ced82aa494f6"
@@ -2396,15 +2520,31 @@ status = "todo"
 
 ["702.58"]
 hash = "a6e579f73baa"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for graft, 702.58a to 702.58b."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.58a"]
 hash = "15449ea3e98c"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/entering_keywords.rs::graft",
+]
 
 ["702.58b"]
 hash = "21b76014ec15"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/entering_keywords.rs::graft_twice",
+]
 
 ["702.59"]
 hash = "0c5327fd45c7"
@@ -2464,19 +2604,41 @@ status = "todo"
 
 ["702.63"]
 hash = "59ca06f9b4ac"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for vanishing, 702.63a to 702.63c."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.63a"]
 hash = "109296378993"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/entering_keywords.rs::vanishing",
+]
 
 ["702.63b"]
 hash = "7ffbdff61d1e"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/entering_keywords.rs::vanishing_without_a_number",
+]
 
 ["702.63c"]
 hash = "bdb412e829fb"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/entering_keywords.rs::vanishing_twice",
+]
 
 ["702.64"]
 hash = "171418c64305"
@@ -2627,27 +2789,65 @@ status = "todo"
 
 ["702.72"]
 hash = "d0dc8a2a8303"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for champion, 702.72a to 702.72c."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
+tests = [
+  "crates/sim/tests/properties.rs::arriving_games_keep_every_promise",
+]
 
 ["702.72a"]
 hash = "99ca942e7ba7"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/entering_keywords.rs::champion",
+]
 
 ["702.72b"]
 hash = "a73b3281c560"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/entering_keywords.rs::champion_that_left",
+]
 
 ["702.72c"]
 hash = "180acfe837e5"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/actions.rs",
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/entering_keywords.rs::champion",
+  "crates/cards/tests/rules/entering_keywords.rs::mistbind_clique",
+]
 
 ["702.73"]
 hash = "b27c131dd047"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for changeling, 702.73a."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.73a"]
 hash = "0ed28f2c420f"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/entering_keywords.rs::changeling",
+  "crates/cards/tests/rules/entering_keywords.rs::mistbind_clique",
+]
 
 ["702.74"]
 hash = "54a71433392a"
@@ -2783,19 +2983,45 @@ status = "todo"
 
 ["702.82"]
 hash = "4c1e80409c4f"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for devour, 702.82a to 702.82c."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
+tests = [
+  "crates/sim/tests/properties.rs::arriving_games_keep_every_promise",
+]
 
 ["702.82a"]
 hash = "a13b43ecc456"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/entering_keywords.rs::devour",
+]
 
 ["702.82b"]
 hash = "e34a53c93413"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/entering_keywords.rs::devour",
+]
 
 ["702.82c"]
 hash = "b8d4f62bc5bf"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+  "crates/engine/src/keywords.rs::written",
+]
+tests = [
+  "crates/cards/tests/rules/entering_keywords.rs::devour_food",
+]
 
 ["702.83"]
 hash = "2a6fd44dea3c"
@@ -3107,11 +3333,21 @@ status = "todo"
 
 ["702.98"]
 hash = "a8ffc6cae4d2"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for unleash, 702.98a."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.98a"]
 hash = "6a97c4d0bf59"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/entering_keywords.rs::unleash",
+]
 
 ["702.99"]
 hash = "8c3e467dc5c8"
@@ -3267,15 +3503,31 @@ status = "todo"
 
 ["702.104"]
 hash = "6e9942963c87"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for tribute, 702.104a to 702.104b."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.104a"]
 hash = "3589a157f14b"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/entering_keywords.rs::tribute",
+]
 
 ["702.104b"]
 hash = "282791d82bde"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/entering_keywords.rs::tribute",
+]
 
 ["702.105"]
 hash = "ec6bb65027e2"
@@ -3971,15 +4223,31 @@ tests = [
 
 ["702.136"]
 hash = "745a63f85dde"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for riot, 702.136a to 702.136b."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.136a"]
 hash = "6ecc5f3d8607"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/entering_keywords.rs::riot",
+]
 
 ["702.136b"]
 hash = "7296f9239f34"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/entering_keywords.rs::riot_twice",
+]
 
 ["702.137"]
 hash = "052cc708c349"
@@ -4310,11 +4578,21 @@ status = "todo"
 
 ["702.156"]
 hash = "4197769291ad"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for ravenous, 702.156a."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.156a"]
 hash = "2a2a5d281008"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/entering_keywords.rs::ravenous",
+]
 
 ["702.157"]
 hash = "df6163f4a410"

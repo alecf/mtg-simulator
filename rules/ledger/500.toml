@@ -121,6 +121,7 @@ tests = [
   "crates/cards/tests/rules/entering_combat.rs::aurelia",
   "crates/cards/tests/rules/entering_combat.rs::the_added_phases_come_first",
   "crates/cards/tests/rules/entering_combat.rs::the_most_recent_phase_comes_first",
+  "crates/cards/tests/rules/fine_points.rs::an_extra_phase_in_an_extra_phase",
   "crates/cards/tests/rules/skipping.rs::a_second_combat_phase",
 ]
 

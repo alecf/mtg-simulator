@@ -69,6 +69,12 @@ be a trigger: `Does(act: Exploit, what: [This])`, and `Evolve`, `Mentor`, `Renow
 the same way. "Gain life equal to the life lost this way" and "if counters were put on it this
 way" use the `slot` of `LoseLife` and `PutCounters`.
 
+Vanishing without a number is `n: N(0)`. "Bloodthirst X" is `n: DamageTaken(Opponents)`, and
+"modular—sunburst" is `n: ColorsSpent`. "It devoured" is `Linked("devoured")`, and "if tribute
+wasn't paid" is `Compare(Stored("tribute"), Eq, N(0))`. The cost of cumulative upkeep can be
+anything, such as `AddMana([Red])` or `Draw(N(1))`; `Repeat(count, [...])` is a cost paid that many
+times.
+
 Banding is `Keyword(Banding)`, and "bands with other legendary creatures" is
 `Named(word: BandsWithOther, what: [Supertype(Legendary), Type(Creature)])`. "Creatures banded with
 this" is `BandedWith(This)`.

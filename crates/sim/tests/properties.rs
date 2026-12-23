@@ -1384,6 +1384,53 @@ fn fighting_games_keep_every_promise() {
     check_many(&m, 54, games(100), 12, None).unwrap();
 }
 
+const ARRIVING_ARTIFACTS_BLUE_WHITE: &[(usize, &str)] = &[
+    (10, "Island"),
+    (6, "Plains"),
+    (4, "Mountain"),
+    (4, "Forest"),
+    (4, "Arcbound Worker"),
+    (1, "Arcbound Overseer"),
+    (3, "Arcbound Wanderer"),
+    (3, "Etched Oracle"),
+    (4, "Pentad Prism"),
+    (3, "Tidewalker"),
+    (3, "Mystic Remora"),
+    (2, "Psychic Vortex"),
+    (3, "Phyrexian Soulgorger"),
+    (4, "Jötun Owl Keeper"),
+    (3, "Mistbind Clique"),
+    (3, "Clone"),
+];
+const ARRIVING_GREEN_RED_BLACK: &[(usize, &str)] = &[
+    (12, "Forest"),
+    (8, "Mountain"),
+    (4, "Swamp"),
+    (2, "Blastoderm"),
+    (1, "Skyshroud Behemoth"),
+    (2, "Waning Wurm"),
+    (3, "Scab-Clan Mauler"),
+    (2, "Petrified Wood-Kin"),
+    (3, "Tyrant Guard"),
+    (4, "Simic Initiate"),
+    (2, "Cytoplast Root-Kin"),
+    (2, "Kilnmouth Dragon"),
+    (2, "Thunder-Thrash Elder"),
+    (2, "Skullmulcher"),
+    (2, "Feasting Hobbit"),
+    (2, "Fanatic of Xenagos"),
+    (3, "Rakdos Cackler"),
+    (3, "Zhur-Taa Goblin"),
+    (2, "Braid of Fire"),
+    (2, "Changeling Berserker"),
+];
+// Keywords about entering, counters, and staying. [CR 702.24, 702.32, 702.43, 702.72, 702.82]
+#[test]
+fn arriving_games_keep_every_promise() {
+    let m = matchup(ARRIVING_ARTIFACTS_BLUE_WHITE, ARRIVING_GREEN_RED_BLACK);
+    check_many(&m, 55, games(100), 12, None).unwrap();
+}
+
 /// So that the tests above really cover every card.
 #[test]
 fn every_card_with_an_ability_is_played() {
@@ -1408,6 +1455,8 @@ fn every_card_with_an_ability_is_played() {
         BANDING_GREEN,
         FIGHTING_WHITE_BLUE_BLACK,
         FIGHTING_RED_GREEN,
+        ARRIVING_ARTIFACTS_BLUE_WHITE,
+        ARRIVING_GREEN_RED_BLACK,
         KEYWORDS_WHITE_RED,
         KEYWORDS_BLUE_BLACK_GREEN,
         WHITE_BLACK_GREEN,

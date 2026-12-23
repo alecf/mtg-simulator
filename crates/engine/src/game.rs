@@ -170,6 +170,7 @@ impl GameBuilder {
                     last_upkeep_began: 0,
                     drew_from_empty: false,
                     drawn: 0,
+                    hurt: 0,
                     drawn_in_step: 0,
                     discarded: false,
                     lost: None,

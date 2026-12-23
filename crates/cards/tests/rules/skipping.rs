@@ -243,6 +243,8 @@ fn time_vault() {
     let untap = all.iter().rposition(|e| matches!(e, Event::Untap { obj } if *obj == vault));
     let step = all.iter().rposition(|e| matches!(e, Event::StepBegins { step: Untap, .. }));
     assert!(turn < untap.unwrap() && untap < step);
+    let phase = all.iter().rposition(|e| matches!(e, Event::PhaseBegins { .. })).unwrap();
+    assert!(untap.unwrap() < phase, "in the turn, but before any phase");
     // It isn't tapped, so there is nothing to skip.
     assert_eq!(next_turn(&mut s), A);
     s.activate("Time Vault").resolve();

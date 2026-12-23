@@ -224,6 +224,38 @@ pub enum Keyword {
     Poisonous,
     /// [CR 702.79]
     Persist,
+    /// "Amplify N". [CR 702.38]
+    Amplify,
+    /// "Modular N". [CR 702.43]
+    Modular,
+    /// "Fading N". [CR 702.32]
+    Fading,
+    /// "Vanishing N". [CR 702.63]
+    Vanishing,
+    /// "Cumulative upkeep [cost]". [CR 702.24]
+    CumulativeUpkeep,
+    /// [CR 702.44]
+    Sunburst,
+    /// "Bloodthirst N". [CR 702.54]
+    Bloodthirst,
+    /// "Graft N". [CR 702.58]
+    Graft,
+    /// [CR 702.73]
+    Changeling,
+    /// "Champion [object]". [CR 702.72]
+    Champion,
+    /// "Devour N". [CR 702.82]
+    Devour,
+    /// "Devour [quality] N", a variant of devour. [CR 702.82c]
+    DevourQuality,
+    /// [CR 702.98]
+    Unleash,
+    /// "Tribute N". [CR 702.104]
+    Tribute,
+    /// [CR 702.136]
+    Riot,
+    /// [CR 702.156]
+    Ravenous,
     /// [CR 702.26]
     Phasing,
     /// [CR 702.22]

@@ -208,6 +208,7 @@ hash = "71269314c936"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::zero",
+  "crates/engine/src/limits.rs::can_get",
   "crates/engine/src/limits.rs::cant_happen",
 ]
 tests = [

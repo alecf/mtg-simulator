@@ -11,6 +11,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/actions.rs::enhanced_surveillance",
+  "crates/cards/tests/rules/fine_points.rs::entering_with_counters_and_so_tapped",
   "crates/cards/tests/rules/interactions.rs::each_player_chooses",
   "crates/cards/tests/rules/interactions.rs::the_controller_chooses",
   "crates/cards/tests/rules/making.rs::alms_collector",

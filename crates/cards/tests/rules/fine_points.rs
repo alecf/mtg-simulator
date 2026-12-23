@@ -1,0 +1,200 @@
+//! Details that nothing else noticed: these tests were written after changing the engine in
+//! small ways and seeing which changes no test caught.
+
+use Step::*;
+use mtg_cards::scenario::*;
+use mtg_engine::card::Keyword;
+
+const CARDS: &str = r#"[
+  (name: "Open Book", types: [Enchantment], abilities: [Shows(what: Top(of: Players))]),
+  (name: "Take Over", mana_cost: "{0}", types: [Sorcery], abilities: [
+    Spell(effects: [Move(what: Top(of: Opponents), to: Battlefield, under: You,
+      face_down: (manifest: true))])]),
+  (name: "Turn Over", mana_cost: "{0}", types: [Sorcery], abilities: [
+    Spell(targets: [(what: [Type(Creature)])], effects: [TurnFaceDown(Target(0))])]),
+  (name: "Make a Bird", mana_cost: "{0}", types: [Sorcery], abilities: [
+    Spell(effects: [Create(token: New(colors: [White], types: [Creature], subtypes: ["Bird"],
+      power: N(1), toughness: N(1)))])]),
+  (name: "Heavy Tread", types: [Enchantment], abilities: [
+    Replace(would: Enter(what: [Type(Creature), Power(Ge, N(4))]), does: [Tapped])]),
+  (name: "Grower", mana_cost: "{0}", types: [Creature], power: 2, toughness: 2, abilities: [
+    Replace(would: Enter(what: [This]), does: [Counters(kind: "+1/+1", count: N(2))])]),
+  (name: "Grounded", mana_cost: "{0}", types: [Instant], abilities: [
+    Spell(targets: [(what: [Type(Creature)])], effects: [
+      Lasting(what: Target(0), does: [Lose([Flying, Trample])], until: Forever)])]),
+  (name: "Add Flying", mana_cost: "{0}", types: [Instant], abilities: [
+    Spell(targets: [(what: [Type(Creature)])], effects: [PutCounters(kind: "flying", on: Target(0))])]),
+  (name: "Add Trample", mana_cost: "{0}", types: [Instant], abilities: [
+    Spell(targets: [(what: [Type(Creature)])], effects: [PutCounters(kind: "trample", on: Target(0))])]),
+  (name: "Fight On", mana_cost: "{0}", types: [Instant], abilities: [
+    Spell(effects: [Extra(what: [Combat])])]),
+  (name: "Think", mana_cost: "{0}", types: [Instant], abilities: [Spell(effects: [Draw(who: You)])]),
+  (name: "No Gifts", types: [Enchantment], abilities: [
+    Replace(would: Draw(who: Opponents, but_first: true), does: [Do([GainLife(who: You, amount: N(1))])])]),
+  (name: "Big for Now", mana_cost: "{0}", types: [Instant], abilities: [
+    Spell(targets: [(what: [Type(Creature)])], effects: [
+      Lasting(what: Target(0), does: [Boost(power: N(2), toughness: N(2))], until: Forever,
+        end: [Mana("{0}")])])]),
+  (name: "Accuse", mana_cost: "{0}", types: [Sorcery], abilities: [
+    Spell(effects: [Lasting(what: All([Type(Creature)]), does: [Become(Suspected), Gain([Keyword(Menace)])], until: Forever)])]),
+  (name: "Clear", mana_cost: "{0}", types: [Sorcery], abilities: [
+    Spell(targets: [(what: [Type(Creature)])], effects: [NoLonger(what: Target(0), is: Suspected)])]),
+  (name: "Echoing Bear", mana_cost: "{0}", types: [Creature], power: 2, toughness: 2, abilities: [
+    Triggered(when: Moves(what: [This], to: Battlefield), only_if: WasCast(You),
+      body: (effects: [GainLife(who: You, amount: N(1))]))]),
+  (name: "Twin", mana_cost: "{0}", types: [Instant], abilities: [
+    Spell(targets: [(what: [In(Stack), Type(Creature)])], effects: [Copy(what: Target(0))])]),
+]"#;
+
+fn scene() -> Scenario {
+    Scenario::new().define(CARDS).library(A, "9 Forest").library(B, "9 Forest")
+}
+fn power(s: &Play, name: &str) -> i32 {
+    s.game.chars(s.permanent(name)).power.unwrap()
+}
+fn has(s: &Play, name: &str, k: Keyword) -> bool {
+    s.game.chars(s.permanent(name)).has(k)
+}
+/// What this player is told a face-down permanent really is.
+fn face(s: &Play, viewer: PlayerId, id: ObjId) -> Option<String> {
+    let all = s.game.observe(viewer).battlefield;
+    let it = all.into_iter().find(|o| o.id == id).unwrap();
+    assert!(it.face_down);
+    it.face.as_ref().map(|c| c.name.to_string())
+}
+fn only_creature(s: &Play) -> ObjId {
+    let all = s.game.zone(Zone::Battlefield, A).to_vec();
+    all.into_iter().find(|o| s.game.chars(*o).name.is_empty()).unwrap()
+}
+
+// The top card of another player's library: only who controls it may look, unless everybody
+// had seen it already. [CR 708.5, 701.40a, 401.5]
+#[test]
+fn manifesting_what_was_the_top_card() {
+    for (field, theirs) in [("Memnite", None), ("Open Book", Some("Island".to_string()))] {
+        let s = Scenario::new()
+            .define(CARDS)
+            .library(B, "Island; Forest")
+            .battlefield(A, field)
+            .hand(A, "Take Over");
+        let mut s = s.start(A, PrecombatMain);
+        s.cast_and_resolve(A, "Take Over");
+        let it = only_creature(&s);
+        assert_eq!((face(&s, A, it), face(&s, B, it)), (Some("Island".into()), theirs), "{field}");
+    }
+}
+
+// The top card is known to everybody, but not that it is the one that was found.
+// [CR 401.5, 701.23a]
+#[test]
+fn finding_the_top_card_unseen() {
+    let s = Scenario::new()
+        .define(CARDS)
+        .library(A, "Island; Forest")
+        .battlefield(A, "Open Book; 4 Swamp");
+    let mut s = s.hand(A, "Diabolic Tutor").start(A, PrecombatMain);
+    assert_eq!(s.game.observe(B).players[0].library.len(), 1, "the top card");
+    s.cast(A, "Diabolic Tutor").pay().pass().pass().select(&["Island"]);
+    assert_eq!(s.names(A, Zone::Hand), ["Island"]);
+    assert!(s.game.observe(B).players[0].hand.is_empty());
+}
+
+// Everybody saw the token, and keeps knowing what it is. [CR 708.2a, 708.5]
+#[test]
+fn a_token_turned_face_down() {
+    let s = scene().hand(A, "Make a Bird; Turn Over");
+    let mut s = s.start(A, PrecombatMain);
+    s.cast_and_resolve(A, "Make a Bird");
+    s.cast_at(A, "Turn Over", "Bird Token").pay().resolve();
+    let it = only_creature(&s);
+    assert_eq!(face(&s, B, it), Some("Bird Token".into()));
+}
+
+// The counters it will enter with count for what else applies to it. [CR 614.12, 616.1]
+#[test]
+fn entering_with_counters_and_so_tapped() {
+    let s = scene().battlefield(A, "Heavy Tread").hand(A, "Grower; Hill Giant; 4 Mountain");
+    let mut s = s.start(A, PrecombatMain);
+    s.cast_and_resolve(A, "Grower");
+    assert!(s.tapped("Grower") && power(&s, "Grower") == 4);
+}
+
+// Each kind of keyword counter has a timestamp of its own. [CR 613.7c]
+#[test]
+fn two_kinds_of_keyword_counters() {
+    let s = scene().battlefield(A, "Memnite").hand(A, "Grounded; Add Flying; Add Trample");
+    let mut s = s.start(A, PrecombatMain);
+    s.cast_at(A, "Add Trample", "Memnite").pay().resolve();
+    s.cast_at(A, "Grounded", "Memnite").pay().resolve();
+    s.cast_at(A, "Add Flying", "Memnite").pay().resolve();
+    assert!(has(&s, "Memnite", Keyword::Flying) && !has(&s, "Memnite", Keyword::Trample));
+    let s = scene().battlefield(A, "Memnite").hand(A, "Grounded; Add Flying; Add Trample");
+    let mut s = s.start(A, PrecombatMain);
+    s.cast_at(A, "Grounded", "Memnite").pay().resolve();
+    s.cast_at(A, "Add Flying", "Memnite").pay().resolve();
+    s.cast_at(A, "Add Trample", "Memnite").pay().resolve();
+    assert!(has(&s, "Memnite", Keyword::Flying) && has(&s, "Memnite", Keyword::Trample));
+}
+
+// A phase added in an added phase comes right after it, before the ending phase.
+// [CR 500.8]
+#[test]
+fn an_extra_phase_in_an_extra_phase() {
+    let mut s = scene().hand(A, "2 Fight On").start(A, PostcombatMain);
+    s.cast_and_resolve(A, "Fight On");
+    s.to(BeginCombat).cast_and_resolve(A, "Fight On");
+    s.to(End);
+    let combats = s.steps().iter().filter(|x| **x == BeginCombat).count();
+    assert_eq!(combats, 2, "{:?}", s.steps());
+}
+
+// Only the first draw of the draw step is spared. [CR 614.6, 121.2]
+#[test]
+fn the_first_draw_of_the_draw_step() {
+    let mut s = scene().battlefield(A, "No Gifts").hand(B, "2 Think").start(A, End);
+    s.to_turn(B, Draw);
+    assert_eq!((s.life(A), s.names(B, Zone::Hand).len()), (20, 3));
+    s.priority(B).cast_and_resolve(B, "Think");
+    assert_eq!((s.life(A), s.names(B, Zone::Hand).len()), (21, 2));
+}
+
+// Paying ends that effect and no other. [CR 116.2c]
+#[test]
+fn ending_one_effect_of_two() {
+    let s = scene().battlefield(A, "Memnite; Gray Ogre").hand(A, "2 Big for Now");
+    let mut s = s.start(A, PrecombatMain);
+    s.cast_at(A, "Big for Now", "Memnite").pay().resolve();
+    s.cast_at(A, "Big for Now", "Gray Ogre").pay().resolve();
+    assert_eq!((power(&s, "Memnite"), power(&s, "Gray Ogre")), (3, 4));
+    let end = s.options().into_iter().find(|c| matches!(c, Choice::EndEffect { .. })).unwrap();
+    s.choose(end);
+    let mut now = [power(&s, "Memnite") - 1, power(&s, "Gray Ogre") - 2];
+    now.sort();
+    assert_eq!(now, [0, 2]);
+}
+
+// One of those that one effect was about. [CR 701.60b, 701.60c]
+#[test]
+fn only_one_is_no_longer_suspected() {
+    let s = scene().battlefield(A, "Memnite; Gray Ogre").hand(A, "Accuse; Clear; Big for Now");
+    let mut s = s.start(A, PrecombatMain);
+    s.cast_at(A, "Big for Now", "Memnite").pay().resolve();
+    s.cast_and_resolve(A, "Accuse");
+    assert!(has(&s, "Memnite", Keyword::Menace) && has(&s, "Gray Ogre", Keyword::Menace));
+    s.cast_at(A, "Clear", "Memnite").pay().resolve();
+    assert!(!has(&s, "Memnite", Keyword::Menace) && has(&s, "Gray Ogre", Keyword::Menace));
+    assert_eq!(power(&s, "Memnite"), 3, "other effects stay");
+}
+
+// A copy of a spell isn't cast. [CR 707.10]
+#[test]
+fn the_copy_was_not_cast() {
+    let mut s = scene().hand(A, "Echoing Bear; Twin").start(A, PrecombatMain);
+    s.cast(A, "Echoing Bear").pay().cast_at(A, "Twin", "Echoing Bear").pay().resolve();
+    s.resolve();
+    assert!(s.stack() == ["Echoing Bear"] && s.names(A, Zone::Battlefield).len() == 1);
+    s.resolve();
+    assert_eq!(s.stack().len(), 1);
+    s.resolve();
+    assert_eq!(s.life(A), 21);
+}

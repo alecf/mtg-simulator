@@ -37,6 +37,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/face_down.rs::morph",
   "crates/cards/tests/rules/face_down.rs::turning_down",
+  "crates/cards/tests/rules/fine_points.rs::a_token_turned_face_down",
 ]
 
 ["708.2b"]
@@ -86,6 +87,8 @@ code = [
 tests = [
   "crates/cards/tests/rules/face_down.rs::aven_soulgazer",
   "crates/cards/tests/rules/face_down.rs::who_may_look",
+  "crates/cards/tests/rules/fine_points.rs::a_token_turned_face_down",
+  "crates/cards/tests/rules/fine_points.rs::manifesting_what_was_the_top_card",
 ]
 
 ["708.6"]

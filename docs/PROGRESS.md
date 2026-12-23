@@ -77,6 +77,7 @@
   and `divided_by_other` in `combat.rs`).
   Then 27 keywords about combat, dying, and growing (`combat_keywords.rs`), all templates; myriad
   waits for M8 (it does nothing with one opponent).
+  Then 15 about entering, counters, and staying (`entering_keywords.rs`).
 
 ## Next step
 All rules of M5 are done, and what an independent review found is tested (`interactions.rs`).

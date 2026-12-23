@@ -52,6 +52,7 @@ code = [
   "crates/engine/src/layers.rs::layer",
 ]
 tests = [
+  "crates/cards/tests/rules/fine_points.rs::ending_one_effect_of_two",
   "crates/cards/tests/rules/keeping.rs::a_licid_loses_its_creature",
   "crates/cards/tests/rules/keeping.rs::gliding_licid",
 ]
