@@ -112,6 +112,7 @@ code = [
   "crates/engine/src/state.rs::retain",
 ]
 tests = [
+  "crates/cards/tests/rules/corners.rs::a_player_who_cant_lose_to_an_effect",
   "crates/cards/tests/rules/limits.rs::an_effect_says_someone_loses",
 ]
 

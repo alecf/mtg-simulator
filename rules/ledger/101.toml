@@ -23,6 +23,7 @@ code = [
   "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [
+  "crates/cards/tests/rules/corners.rs::a_player_who_cant_lose_to_an_effect",
   "crates/cards/tests/rules/limits.rs::a_life_total_that_cant_change",
   "crates/cards/tests/rules/limits.rs::a_player_who_cant_lose",
   "crates/cards/tests/rules/limits.rs::a_spell_that_cant_be_countered",

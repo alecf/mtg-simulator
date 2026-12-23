@@ -44,6 +44,7 @@ code = [
   "crates/engine/src/limits.rs::playable",
 ]
 tests = [
+  "crates/cards/tests/rules/corners.rs::castable_from_one_zone_on_a_condition",
   "crates/cards/tests/rules/permissions.rs::casting_a_card_from_the_graveyard_or_exile",
 ]
 

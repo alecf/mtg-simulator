@@ -9,7 +9,7 @@ use crate::{
     decision::Choice,
     eval::{Paying, Scope},
     event::Event,
-    state::{Cause, Game, LossReason, ObjKind, PlayerSet, Zone},
+    state::{Cause, Game, PlayerSet, Zone},
     types::{CardType, ObjId, PlayerId},
 };
 use serde::{Deserialize, Serialize};
@@ -253,10 +253,8 @@ impl Game {
             Event::GainLife { player, .. } => self.cant_gain_life(*player),
             Event::LoseLife { player, .. } => self.cant_lose_life(*player),
             Event::Draw { player } => self.draws_left(*player) == 0,
-            // Conceding works no matter what. [CR 101.1, 104.3a]
-            Event::LoseGame { player, reason } => {
-                *reason != LossReason::Conceded && self.cant_lose(*player)
-            }
+            // Conceding doesn't come here: it works no matter what. [CR 101.1, 104.3a]
+            Event::LoseGame { player, .. } => self.cant_lose(*player),
             Event::WinGame { player } => self.cant_win(*player),
             Event::Counter { obj } => {
                 let is = |(s, c): (Scope, &Cant)| {
@@ -264,11 +262,8 @@ impl Game {
                         if self.has_qualities((*obj).into(), what, &s))
                 };
                 // [CR 113.6g]
-                let own = match self.obj(*obj).kind {
-                    ObjKind::Ability(_) => None,
-                    _ => Some(self.abilities_of(*obj).filter_map(|(o, _, a)| self.cant(o, a))),
-                };
-                own.into_iter().flatten().any(is) || self.cants().into_iter().any(is)
+                let mut own = self.abilities_of(*obj).filter_map(|(o, _, a)| self.cant(o, a));
+                own.any(is) || self.cants().into_iter().any(is)
             }
             _ => false,
         }

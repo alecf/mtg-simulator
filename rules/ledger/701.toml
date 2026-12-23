@@ -363,6 +363,7 @@ code = [
   "crates/engine/src/resolve.rs::mill",
 ]
 tests = [
+  "crates/cards/tests/rules/corners.rs::choosing_to_discard_or_mill",
   "crates/cards/tests/rules/libraries.rs::deranged_assistant",
   "crates/cards/tests/rules/libraries.rs::milling",
 ]

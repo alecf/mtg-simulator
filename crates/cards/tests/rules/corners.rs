@@ -964,3 +964,172 @@ fn answers_that_are_not_options() {
     let n = s.options().len();
     s.refuses(Answer::Choose(n)).answer(Answer::Choose(n - 1));
 }
+
+// ---- What choices still to be made could change ----
+
+// Whether X makes it legal is up to the choice of X, however the effect says it. (Real
+// cards that do this also stop blocking.) [CR 601.3a, 601.2e]
+#[test]
+fn forbidden_for_small_x() {
+    for what in [
+        "ManaValue(Le, N(2))",
+        "Not(ManaValue(Ge, N(3)))",
+        "OneOf([Type(Artifact), ManaValue(Le, N(2))])",
+    ] {
+        let start = || {
+            Scenario::new()
+                .define(&format!(
+                    r#"[(name: "Snob", types: [Enchantment], abilities: [
+                        Cant(what: Use(Spells(cast_by: Opponents, what: [{what}]))),
+                    ])]"#
+                ))
+                .hand(A, "Blaze; Shock")
+                .battlefield(A, "6 Mountain")
+                .battlefield(B, "Snob")
+                .start(A, PrecombatMain)
+        };
+        let mut s = start();
+        assert!(s.offers("Blaze") && !s.offers("Shock"), "{what}");
+        s.begin_cast(A, "Blaze").x(2).target(&["B"]).pay().resolve();
+        assert_eq!(s.life(B), 18);
+        let mut s = start();
+        s.begin_cast(A, "Blaze").x(1).target(&["B"]).expects(A, Reason::Priority);
+        assert_eq!(s.names(A, Zone::Hand).len(), 2, "{what}");
+    }
+}
+
+// The same for a permission. [CR 601.3b]
+#[test]
+fn flash_if_x_is_large() {
+    let mut s = Scenario::new()
+        .define(
+            r#"[(name: "Late", mana_cost: "{X}{U}", types: [Sorcery], abilities: [
+                AsThoughFlash(of: This, only_if: Not(Compare(X, Le, N(1)))),
+                Spell(effects: [Draw(who: You, count: X)]),
+            ])]"#,
+        )
+        .hand(A, "Late")
+        .battlefield(A, "3 Island")
+        .library(A, "9 Forest")
+        .start(A, Upkeep);
+    let mut small = s.clone();
+    small.begin_cast(A, "Late").x(1).expects(A, Reason::Priority);
+    assert_eq!(small.names(A, Zone::Hand), ["Late"]);
+    s.begin_cast(A, "Late").x(2).pay().resolve();
+    assert_eq!(s.names(A, Zone::Hand).len(), 2);
+}
+
+// ---- Permissions reach only as far as they say ----
+
+// Only the top card, even if the next one is known. [CR 601.3, 305.1]
+#[test]
+fn a_known_card_below_the_top() {
+    let mut s = Scenario::new()
+        .hand(A, "Brainstorm; Forest; Swamp")
+        .battlefield(A, "Courser of Kruphix; Island")
+        .library(A, "3 Memnite; Mountain")
+        .start(A, PrecombatMain);
+    s.cast(A, "Brainstorm").pass().pass().select(&["Forest", "Swamp"]).priority(A);
+    let top: Vec<_> = s.names(A, Zone::Library).into_iter().rev().take(2).collect();
+    let (first, second) = (top[0].clone(), top[1].clone());
+    assert!(["Forest", "Swamp"].contains(&&*second));
+    assert!(s.offers(&first) && !s.offers(&second));
+}
+
+// Both the zone and the condition have to be right.
+// [CR 113.6f, 604.6]
+#[test]
+fn castable_from_one_zone_on_a_condition() {
+    let start = |zone: &str, field: &str| {
+        Scenario::new()
+            .define(&format!(
+                r#"[(name: "Revenant", mana_cost: "{{B}}", types: [Instant], abilities: [
+                    MayCastFrom(
+                        zones: [{zone}],
+                        only_if: Exists([Type(Artifact), ControlledBy(You)]),
+                    ),
+                    Spell(effects: [GainLife(who: You, amount: N(1))]),
+                ])]"#
+            ))
+            .graveyard(A, "Revenant")
+            .battlefield(A, "Swamp")
+            .battlefield(A, field)
+            .start(A, PrecombatMain)
+    };
+    assert!(start("Graveyard", "Memnite").offers("Revenant"));
+    assert!(!start("Graveyard", "Forest").offers("Revenant"));
+    assert!(!start("Exile", "Memnite").offers("Revenant"));
+}
+
+// Another player's permission is theirs. [CR 305.2]
+#[test]
+fn more_lands_for_someone_else() {
+    let mut s =
+        Scenario::new().hand(A, "2 Forest").battlefield(B, "Exploration").start(A, PrecombatMain);
+    s.play_land(A, "Forest");
+    assert!(!s.offers("Forest"));
+}
+
+// ---- Losing and conceding ----
+
+// An effect that says a player loses doesn't work either. [CR 101.2, 104.3e]
+#[test]
+fn a_player_who_cant_lose_to_an_effect() {
+    let mut s = Scenario::new()
+        .battlefield(A, "Platinum Angel; Triskaidekaphobia")
+        .life(A, 13)
+        .life(B, 20)
+        .library(A, "9 Forest")
+        .start(A, Upkeep);
+    s.mode(1).resolve();
+    assert_eq!((s.result(), s.life(A)), (None, 12), "life is lost afterwards");
+}
+
+/// Nothing changes any more once the game is over.
+#[test]
+fn conceding_too_late() {
+    let mut s = Scenario::new().start(A, PrecombatMain);
+    s.game.concede(B);
+    let hash = s.game.state_hash();
+    s.game.concede(A);
+    s.game.concede(B);
+    assert_eq!(s.game.state_hash(), hash);
+}
+
+// ---- Choosing to do what can't be done ----
+
+// Someone with too few cards can't choose to discard or mill them. [CR 608.2d, 701.17b]
+#[test]
+fn choosing_to_discard_or_mill() {
+    for (does, hand, library, asked) in [
+        ("Discard(who: You, count: N(2))", "2 Forest", "", true),
+        ("Discard(who: You, count: N(2))", "3 Forest", "", true),
+        ("Discard(who: You, count: N(2))", "Forest", "9 Forest", false),
+        ("Mill(who: You, count: N(2))", "", "2 Forest", true),
+        ("Mill(who: You, count: N(2))", "", "3 Forest", true),
+        ("Mill(who: You, count: N(2))", "9 Forest", "Forest", false),
+    ] {
+        let mut s = Scenario::new()
+            .define(&format!(
+                r#"[(name: "Offer", mana_cost: "{{B}}", types: [Sorcery], abilities: [
+                    Spell(effects: [May(then: [{does}, GainLife(who: You, amount: N(3))])]),
+                ])]"#
+            ))
+            .hand(A, "Offer")
+            .hand(A, hand)
+            .library(A, library)
+            .battlefield(A, "Swamp")
+            .start(A, PrecombatMain);
+        s.cast(A, "Offer").pass().pass();
+        let reason = if asked { Reason::May } else { Reason::Priority };
+        s.expects(A, reason);
+    }
+}
+
+/// A sample keeps the question of the player it is for, and no one else's.
+#[test]
+fn the_question_in_a_sample() {
+    let s = Scenario::new().start(A, PrecombatMain);
+    assert_eq!(s.game.sample(A, 1).decision(), s.game.decision());
+    assert_eq!(s.game.sample(B, 1).decision(), None);
+}
