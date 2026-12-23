@@ -557,6 +557,8 @@ hash = "a48afc8f8990"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs",
+  "crates/engine/src/combat.rs",
+  "crates/engine/src/combat.rs::has_paid",
 ]
 tests = [
   "crates/cards/tests/rules/entering.rs::wall_of_stolen_identity",

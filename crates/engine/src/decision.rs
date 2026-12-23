@@ -172,6 +172,8 @@ pub enum Choice {
     PayMana(ManaType),
     PayGeneric(u32),
     PayLife,
+    /// One of several things a cost allows, by position.
+    PayWith(usize),
     /// A part of a cost: 0 is the mana, and n the nth other cost.
     PayPart(usize),
     /// Counters of the `kind`th kind (alphabetically, from 0) of those on it.

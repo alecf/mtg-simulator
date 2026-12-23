@@ -6,6 +6,34 @@
         then: [PutCounters(kind: "+1/+1", count: Stored("#n"), on: Slot("#it"))],
     )],
 
+    // [CR 701.47a, 701.47b, 701.47c]
+    Amass: [ForEach(what: Slot("#who"), slot: "#p", do: [
+        If(
+            cond: Not(Exists([Type(Creature), Subtype("Army"), ControlledBy(Slot("#p"))])),
+            then: [Create(who: Slot("#p"), token: New(
+                colors: [Black], types: [Creature], chosen_type: "#kind", subtypes: ["Army"],
+                power: N(0), toughness: N(0),
+            ))],
+        ),
+        Choose(
+            who: Slot("#p"), from: [Type(Creature), Subtype("Army"), ControlledBy(Slot("#p"))],
+            slot: "#out",
+        ),
+        PutCounters(kind: "+1/+1", count: Stored("#n"), on: Slot("#out")),
+        Lasting(
+            what: Those(Slot("#out"), [Not(Chosen("#kind"))]),
+            does: [ChosenType(slot: "#kind", keep: true)], until: Forever,
+        ),
+        Did(act: Amass, who: Slot("#p"), what: Slot("#out"), count: Stored("#n")),
+    ])],
+
+    // As an instruction. As a cost it is `Blight` too. [CR 701.68a, 701.68c, 701.68d]
+    Blight: [ForEach(what: Slot("#who"), slot: "#p", do: [
+        Choose(who: Slot("#p"), from: [Type(Creature), ControlledBy(Slot("#p"))], slot: "#out"),
+        PutCounters(kind: "-1/-1", count: Stored("#n"), on: Slot("#out")),
+        Did(act: Blight, who: Slot("#p"), what: Slot("#out"), count: Stored("#n")),
+    ])],
+
     // [CR 701.39a]
     Bolster: [
         Choose(
@@ -66,6 +94,39 @@
         ]),
     ])],
 
+    // [CR 701.35a]
+    Detain: [ForEach(what: Slot("#it"), slot: "#it", do: [
+        Rules(until: NextTurn(Slot("#who")), rules: [
+            Cant(what: Attack(what: [Among(Slot("#it"))])),
+            Cant(what: Block(what: [Among(Slot("#it"))])),
+            Cant(what: Use(Abilities(of: [Among(Slot("#it"))]))),
+        ]),
+        Did(act: Detain, who: Slot("#who"), what: Slot("#it")),
+    ])],
+
+    // [CR 701.71a]
+    EmpowerJace: [ForEach(what: Slot("#who"), slot: "#p", do: [
+        If(
+            cond: Not(Exists([
+                Type(Planeswalker), Subtype("Jace"), Token, ControlledBy(Slot("#p")),
+            ])),
+            then: [Create(who: Slot("#p"), token: New(
+                colors: [Blue], types: [Planeswalker], subtypes: ["Jace"], loyalty: 0,
+                abilities: [
+                    Activated(cost: [Loyalty(N(-1))], body: (effects: [Act(act: Surveil)])),
+                    Activated(cost: [Loyalty(N(-3))], body: (effects: [Draw(who: You)])),
+                ],
+            ))],
+        ),
+        Choose(
+            who: Slot("#p"),
+            from: [Type(Planeswalker), Subtype("Jace"), Token, ControlledBy(Slot("#p"))],
+            slot: "#out",
+        ),
+        PutCounters(kind: "loyalty", count: Stored("#n"), on: Slot("#out")),
+        Did(act: EmpowerJace, who: Slot("#p"), what: Slot("#out"), count: Stored("#n")),
+    ])],
+
     // [CR 701.63a, 701.63b]
     Endure: [If(cond: Compare(Stored("#n"), Ge, N(1)), then: [
         ForEach(what: Slot("#it"), slot: "#it", do: [
@@ -79,6 +140,14 @@
                 )),
             ]),
         ]),
+    ])],
+
+    // [CR 701.43a, 701.43b, 701.43c]
+    Exert: [If(cond: Exists([Among(Slot("#it"))]), then: [
+        Rules(until: AfterUntap(Slot("#who")), rules: [
+            Cant(what: UntapInStep([Among(Slot("#it"))]), only_if: TurnOf(Slot("#who"))),
+        ]),
+        Did(act: Exert, who: Slot("#who"), what: Slot("#it")),
     ])],
 
     // [CR 701.44a, 701.44b, 701.44c, 701.44d]
@@ -115,6 +184,12 @@
         Arrange(Slot("#rest")),
     ],
 
+    // [CR 701.64a, 701.64b]
+    Harness: [If(cond: Exists([Among(Slot("#it")), Not(Designated(Harnessed))]), then: [
+        Lasting(what: Slot("#it"), does: [Become(Harnessed)], until: Forever),
+        Did(act: Harness, who: Slot("#who"), what: Slot("#it")),
+    ])],
+
     // [CR 701.16a]
     Investigate: [ForEach(what: Slot("#who"), slot: "#p", do: [
         Create(who: Slot("#p"), count: Stored("#n"), token: Named(Clue)),
@@ -130,6 +205,13 @@
         Move(what: Those(Slot("#seen"), [In(Library)]), to: Graveyard, slot: "#gone"),
         Did(act: ManifestDread, who: Slot("#who"), what: Slot("#gone")),
     ],
+
+    // Other abilities learn X from the number of this. [CR 701.37a, 701.37b, 701.37c]
+    Monstrosity: [If(cond: Exists([Among(Slot("#it")), Not(Designated(Monstrous))]), then: [
+        PutCounters(kind: "+1/+1", count: Stored("#n"), on: Slot("#it")),
+        Lasting(what: Slot("#it"), does: [Become(Monstrous)], until: Forever),
+        Did(act: Monstrosity, who: Slot("#who"), what: Slot("#it"), count: Stored("#n")),
+    ])],
 
     // [CR 701.36a, 701.36b]
     Populate: [
@@ -227,6 +309,18 @@
         ]),
         ForEach(what: Slot("#who"), slot: "#p", do: [
             Did(act: Surveil, who: Slot("#p"), count: Stored("#n")),
+        ]),
+    ])],
+
+    // It has the abilities as long as it is suspected, unless it loses them.
+    // [CR 701.60a, 701.60b, 701.60c, 701.60d]
+    Suspect: [ForEach(what: Slot("#it"), slot: "#it", do: [
+        If(cond: Exists([Among(Slot("#it")), Not(Designated(Suspected))]), then: [
+            Lasting(what: Slot("#it"), until: Forever, does: [
+                Become(Suspected),
+                Gain([Keyword(Menace), Cant(what: Block(what: [This]))]),
+            ]),
+            Did(act: Suspect, who: Slot("#who"), what: Slot("#it")),
         ]),
     ])],
 }

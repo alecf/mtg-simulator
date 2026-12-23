@@ -8,7 +8,9 @@ use crate::{
         Ability, Activated, Body, CardDef, Cost, Effect, Filter, Keyword, Target, Triggered, Value,
     },
     state::PlayerSet,
-    types::{CardType, CardTypes, Color, ColorSet, ManaCost, ObjId, Subtype, Supertypes},
+    types::{
+        CardType, CardTypes, Color, ColorSet, Designations, ManaCost, ObjId, Subtype, Supertypes,
+    },
 };
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
@@ -66,6 +68,7 @@ pub struct Chars {
     pub(crate) cant_have: Vec<Keyword>,
     /// Who has goaded it. [CR 701.15b, 701.15c]
     pub goaded_by: PlayerSet,
+    pub designations: Designations,
     pub power: Option<i32>,
     pub toughness: Option<i32>,
     /// Before anything was added to them or they were switched, if that has happened.
@@ -102,6 +105,7 @@ impl Chars {
             since: 0,
             cant_have: vec![],
             goaded_by: PlayerSet::NONE,
+            designations: Designations::EMPTY,
             power: def.power,
             toughness: def.toughness,
             base: None,
@@ -136,6 +140,7 @@ impl Chars {
             since: 0,
             cant_have: vec![],
             goaded_by: PlayerSet::NONE,
+            designations: Designations::EMPTY,
             power: None,
             toughness: None,
             base: None,

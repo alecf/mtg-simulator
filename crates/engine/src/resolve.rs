@@ -405,11 +405,14 @@ impl Game {
             return self.end_block(f);
         };
         block.next += 1;
-        if let Some(Group { number, who, it }) = block.group.take() {
+        if let Some(Group { number, who, it, kind }) = block.group.take() {
             f.scope.numbers.insert("#n".into(), number as i32);
             f.scope.slots.insert("#who".into(), who);
             f.scope.slots.insert("#it".into(), it);
             f.scope.slots.remove("#out");
+            if let Some(t) = kind {
+                f.scope.words.insert("#kind".into(), Chosen::Word(Word::Subtype(t)));
+            }
         }
         // [CR 608.2b]
         if effect.numbers().into_iter().any(|v| f.scope.unknown(v)) {
@@ -1012,11 +1015,17 @@ impl Game {
                 f.blocks.push(Block::for_each(does.clone(), slot.clone(), each));
                 self.frames.push(Frame::Run(f));
             }
-            Effect::Act { act, who, what, count, slot } => {
-                let events = self.acts((*act, who, what, count), s);
+            Effect::Act { act, who, what, count, kind, slot } => {
+                let events = self.acts((*act, who, what, count, *kind), s);
                 if !events.is_empty() {
                     f.doing = Doing::Acting(*act, slot.clone());
                 }
+                self.go_on(f, events);
+            }
+            Effect::NoLonger { what, is } => {
+                let mut v = self.ref_objects(what, s);
+                v.retain(|o| self.chars(*o).designations.contains(*is));
+                let events = v.into_iter().map(|obj| Event::NoLonger { obj, is: *is }).collect();
                 self.go_on(f, events);
             }
             Effect::Did { act, who, what, count } => {
@@ -1404,7 +1413,17 @@ impl Game {
             // [CR 111.1, 111.2, 111.3]
             Effect::Create { who, count, token, tapped, attached, combat, slot } => {
                 let joins = self.joins(combat.as_ref(), s);
-                let new = |def: &TokenDef| vec![Arc::new(def.chars(|v| self.value(v, s, None)))];
+                let new = |def: &TokenDef| {
+                    let of = def.chosen_type.as_ref().and_then(|slot| self.chosen(slot, s));
+                    let kind = match of {
+                        Some(Chosen::Word(Word::Subtype(t))) => Some(t),
+                        _ => None,
+                    };
+                    let subtypes =
+                        kind.into_iter().copied().chain(def.subtypes.iter().copied()).collect();
+                    let def = TokenDef { subtypes, ..def.clone() };
+                    vec![Arc::new(def.chars(|v| self.value(v, s, None)))]
+                };
                 let tokens = match token {
                     Token::New(def) => new(def),
                     Token::Named(t) => new(&t.def()),

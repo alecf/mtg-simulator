@@ -1043,6 +1043,48 @@ fn games_with_basic_actions_keep_every_promise() {
     check_many(&matchup(decks[0], decks[1]), 41, games(60), 15, None).unwrap();
 }
 
+const MARKERS_WHITE_BLUE: &[(usize, &str)] = &[
+    (12, "Plains"),
+    (8, "Island"),
+    (2, "Mountain"),
+    (2, "Forest"),
+    (4, "Unity of Purpose"),
+    (3, "Relentless Advance"),
+    (3, "Keeper of the Quiet Hour"),
+    (4, "Wild Unraveling"),
+    (4, "Absolving Lammasu"),
+    (4, "Lyev Skyknight"),
+    (4, "Steward of Solidarity"),
+    (4, "Watchful Naga"),
+    (2, "Hill Giant"),
+    (2, "Domesticated Hydra"),
+];
+const MARKERS_THE_REST: &[(usize, &str)] = &[
+    (8, "Swamp"),
+    (8, "Mountain"),
+    (8, "Forest"),
+    (3, "Saddleback Lagac"),
+    (3, "Hydra Broodmaster"),
+    (3, "Domesticated Hydra"),
+    (4, "Easterling Vanguard"),
+    (3, "Widespread Brutality"),
+    (4, "Sinister Gnarlbark"),
+    (4, "Convenient Target"),
+    (4, "Repeat Offender"),
+    (3, "Watchful Naga"),
+    (3, "Trueheart Twins"),
+    (2, "Shock"),
+];
+
+// [CR 701.35, 701.37, 701.41, 701.43, 701.47, 701.60, 701.68, 701.71]
+#[test]
+fn games_with_markers_keep_every_promise() {
+    let decks = [MARKERS_WHITE_BLUE, MARKERS_THE_REST];
+    check_many(&matchup(decks[0], decks[0]), 42, games(60), 15, None).unwrap();
+    check_many(&matchup(decks[1], decks[1]), 43, games(60), 15, None).unwrap();
+    check_many(&matchup(decks[0], decks[1]), 44, games(60), 15, None).unwrap();
+}
+
 /// So that the tests above really cover every card.
 #[test]
 fn every_card_with_an_ability_is_played() {
@@ -1053,6 +1095,8 @@ fn every_card_with_an_ability_is_played() {
         ACTIONS_THE_REST,
         DOING_WHITE_BLUE_BLACK,
         DOING_RED_GREEN,
+        MARKERS_WHITE_BLUE,
+        MARKERS_THE_REST,
         WHITE_BLACK_GREEN,
         COUNTERS,
         MANA,

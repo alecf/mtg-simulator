@@ -83,6 +83,8 @@ keyword action made of known instructions is an entry there and in `Act`.
 | "Whenever you scry" | `Triggered(when: Does(act: Scry, who: You), ...)` |
 | "Whenever a creature you control explores" | `Does(act: Explore, what: [Type(Creature), ControlledBy(You)])` |
 | "If you would scry a number of cards, ... instead" | `Replace(would: Act(act: Scry, who: You), ...)` |
+| "Amass Orcs 2" | `Act(act: Amass, kind: "Orc", count: N(2))`; the Army is what `slot` names |
+| "Monstrosity 3"; "when this becomes monstrous, ... X" | `Act(act: Monstrosity, count: N(3))`; `Does(act: Monstrosity, what: [This])`, `TriggeringAmount` |
 | "Clash with an opponent. If you win, ..." | `Act(act: Clash, who: Each([You, Slot("opponent")]), slot: "won")` |
 
 `ForEach(what, slot, do)` carries out instructions for one after another of several objects or
@@ -103,6 +105,11 @@ Some have code of their own:
 | "Discards two cards at random"; "that player discards that card" | `Discard(..., random: true)`; `Discard(..., these: Slot("it"))` |
 | "If an opponent would mill" or "search a library" | `Replace(would: Mill(who: Opponents), ...)`, `Search(who: Opponents)` |
 | "that many [these] tokens are created instead" | `Replace(would: CreateTokens(who: You, types: [Creature]), does: [Tokens(...)])` |
+| "Support 2" on a creature | targets `[Type(Creature), Other]`, up to 2, and `PutCounters(on: Target(0))` |
+| "As long as it's monstrous"; "suspected creature" | `Is(This, [Designated(Monstrous)])`; `Designated(Suspected)` |
+| "It's no longer suspected" | `NoLonger(what: Target(0), is: Suspected)` |
+| "You may exert this creature as it attacks. When you do, ..." | `MayAsAttacks(cost: [Exert], body: ...)` |
+| "Blight 2 or pay {1}" as a cost | `OneOf([[Blight(count: N(2))], [Mana("{1}")]])` |
 | "Whenever this Equipment becomes unattached" | `Triggered(when: Unattached(what: [This]), ...)` |
 
 ## Filters, references, values, conditions

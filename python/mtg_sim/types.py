@@ -184,6 +184,13 @@ class PaySymbolWithLife:
 
 
 @dataclass(frozen=True, slots=True)
+class PayWith:
+    """Pay this one of several things that a cost allows, by position."""
+
+    index: int
+
+
+@dataclass(frozen=True, slots=True)
 class CounterOn:
     """A counter of the `kind`th kind (alphabetically, from 0) of those on `on`."""
 
@@ -284,6 +291,7 @@ Choice = (
     | PaySymbolWithMana
     | PaySymbolWithGeneric
     | PaySymbolWithLife
+    | PayWith
     | CounterOn
     | PayPart
     | ReduceCost
@@ -329,6 +337,8 @@ def _choice(j: Json) -> Choice:
             return PaySymbolWithGeneric(n)
         case "PayLife":
             return PaySymbolWithLife()
+        case {"PayWith": i}:
+            return PayWith(i)
         case {"Counter": {"on": o, "kind": k}}:
             return CounterOn(o, k)
         case {"PayPart": i}:

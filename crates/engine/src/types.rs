@@ -176,11 +176,16 @@ flags! {
 
     /// [CR 205.4a]
     Supertype { Basic, Legendary, Ongoing, Snow, World }
+
+    /// Something a permanent can be that isn't a characteristic, and that isn't copied.
+    /// [CR 701.37b, 701.60b, 701.64b]
+    Designation { Monstrous, Suspected, Harnessed }
 }
 
 pub type ColorSet = EnumSet<Color>;
 pub type CardTypes = EnumSet<CardType>;
 pub type Supertypes = EnumSet<Supertype>;
+pub type Designations = EnumSet<Designation>;
 
 impl Color {
     pub fn letter(self) -> char {

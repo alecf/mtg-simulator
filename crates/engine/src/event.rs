@@ -2,14 +2,17 @@
 
 use crate::{
     actions::Act,
-    card::{Ability, Chosen, Filter, Keyword, Phase, Slot},
+    card::{Ability, Chosen, Filter, Keyword, Modify, Phase, Slot},
     decision::{Kind, Reason},
     eval::Scope,
     frame::Frame,
     layers::{Lasting, Lasts},
     replace::{Aftermath, Applied, Asked, Item, PLACED_AT_BOTTOM, PLACED_ON_TOP, Settled, skip},
     state::*,
-    types::{CardType, CounterKind, Counters, DEFENSE, Entity, LOYALTY, ManaType, ObjId, PlayerId},
+    types::{
+        CardType, CounterKind, Counters, DEFENSE, Designation, Entity, LOYALTY, ManaType, ObjId,
+        PlayerId, Subtype,
+    },
     view::{AbilityId, Chars},
 };
 use serde::{Deserialize, Serialize};
@@ -240,6 +243,13 @@ pub enum Event {
         player: PlayerId,
         what: Vec<Entity>,
         amount: u32,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        kind: Option<Subtype>,
+    },
+    /// What made it so doesn't any more. [CR 701.60a]
+    NoLonger {
+        obj: ObjId,
+        is: Designation,
     },
     /// A keyword action has been done, whatever came of it. [CR 701.22d, 701.44b]
     Did {
@@ -1033,6 +1043,10 @@ impl Game {
             }
             Event::PhaseBegins { phase, .. } => self.turn.entered = Some(*phase),
             Event::StepBegins { step, phase } => {
+                if self.turn.step == Step::Untap {
+                    let over = Lasts::AfterUntapOf(self.turn.active);
+                    self.lasting.retain(|e| e.lasts != over);
+                }
                 (self.turn.step, self.turn.phase) = (*step, *phase);
                 self.players.iter_mut().for_each(|p| p.drawn_in_step = 0);
                 // [CR 500.4]
@@ -1142,6 +1156,13 @@ impl Game {
             | Event::Do { .. }
             | Event::Did { .. }
             | Event::Excess { .. } => {}
+            Event::NoLonger { obj, is } => {
+                let made = |e: &Lasting| e.does.contains(&Modify::Become(*is));
+                for e in self.lasting.iter_mut().filter(|e| made(e)) {
+                    e.on.retain(|o| o != obj);
+                }
+                self.lasting.retain(|e| !made(e) || !e.on.is_empty());
+            }
             Event::Protect { battle, by } => {
                 self.objects.get_mut(*battle).protector = Some(*by);
             }

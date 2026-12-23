@@ -59,6 +59,8 @@
   surveil; effects that replace them; Shard, Map, and Sorcerer Role tokens; "until the next end step".
   Then 701.2-701.26 (`doing.rs`): double, triple, exchange, fight, goad, behold, random discards,
   "that many ... instead" for tokens, partial searches, becoming unattached (603.10c).
+  Then markers (`markers.rs`): support, monstrosity, amass, blight, empower Jace, suspect, harness,
+  detain, exert; optional costs to attack (508.1g); costs with a choice (`Cost::OneOf`).
 
 ## Next step
 All rules of M5 are done, and what an independent review found is tested (`interactions.rs`).

@@ -441,4 +441,138 @@
             effects: [Attach(what: This, to: Target(0))],
         )),
     ]),
+
+    // ---- Counters ----
+    // Support 2
+    (name: "Unity of Purpose", mana_cost: "{3}{U}", types: [Instant], abilities: [
+        Spell(targets: [(what: [Type(Creature)], min: N(0), max: N(2))], effects: [
+            PutCounters(kind: "+1/+1", on: Target(0)),
+            Untap(All([Type(Creature), ControlledBy(You), HasCounter("+1/+1")])),
+        ]),
+    ]),
+    (name: "Saddleback Lagac", mana_cost: "{3}{G}", types: [Creature], subtypes: ["Lizard"],
+     power: 3, toughness: 1, abilities: [
+        Triggered(when: Moves(what: [This], to: Battlefield), body: (
+            targets: [(what: [Type(Creature), Other], min: N(0), max: N(2))],
+            effects: [PutCounters(kind: "+1/+1", on: Target(0))],
+        )),
+    ]),
+    (name: "Hydra Broodmaster", mana_cost: "{4}{G}{G}", types: [Creature], subtypes: ["Hydra"],
+     power: 7, toughness: 7, abilities: [
+        Activated(cost: [Mana("{X}{X}{G}")], body: (effects: [Act(act: Monstrosity, count: X)])),
+        Triggered(when: Does(act: Monstrosity, what: [This]), body: (effects: [
+            Create(count: TriggeringAmount, token: New(
+                colors: [Green], types: [Creature], subtypes: ["Hydra"],
+                power: TriggeringAmount, toughness: TriggeringAmount,
+            )),
+        ])),
+    ]),
+    (name: "Domesticated Hydra", mana_cost: "{2}{G}{G}", types: [Creature], subtypes: ["Hydra"],
+     power: 3, toughness: 3, abilities: [
+        Activated(cost: [Mana("{X}{G}{G}{G}")], body: (effects: [
+            Act(act: Monstrosity, count: X),
+        ])),
+        Static(only_if: Is(This, [Designated(Monstrous)]), does: [Gain([Keyword(Trample)])]),
+    ]),
+    (name: "Relentless Advance", mana_cost: "{3}{U}", types: [Sorcery], abilities: [
+        Spell(effects: [Act(act: Amass, kind: "Zombie", count: N(3))]),
+    ]),
+    (name: "Easterling Vanguard", mana_cost: "{1}{B}", types: [Creature],
+     subtypes: ["Human", "Warrior"], power: 2, toughness: 1, abilities: [
+        Triggered(
+            when: Moves(what: [This], from: Battlefield, to: Graveyard),
+            body: (effects: [Act(act: Amass, kind: "Orc")]),
+        ),
+    ]),
+    (name: "Widespread Brutality", mana_cost: "{1}{B}{R}{R}", types: [Sorcery], abilities: [
+        Spell(effects: [
+            Act(act: Amass, kind: "Zombie", count: N(2), slot: "army"),
+            Damage(
+                source: Slot("army"), to: All([Type(Creature), Not(Subtype("Army"))]),
+                amount: Power(Slot("army")),
+            ),
+        ]),
+    ]),
+    (name: "Sinister Gnarlbark", mana_cost: "{2}{B}", types: [Creature],
+     subtypes: ["Treefolk", "Warlock"], power: 0, toughness: 4, abilities: [
+        Triggered(when: Step(step: End, whose: You), body: (effects: [
+            Draw(who: You), Act(act: Blight),
+        ])),
+    ]),
+    (name: "Wild Unraveling", mana_cost: "{U}{U}", types: [Instant], abilities: [
+        AdditionalCost([OneOf([[Blight(count: N(2))], [Mana("{1}")]])]),
+        Spell(targets: [(what: [In(Stack), Spell])], effects: [Counter(Target(0))]),
+    ]),
+    (name: "Keeper of the Quiet Hour", mana_cost: "{3}", types: [Artifact, Creature],
+     subtypes: ["Chimera"], power: 3, toughness: 2, abilities: [
+        Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [
+            Act(act: EmpowerJace, count: N(2)),
+        ])),
+    ]),
+
+    // ---- What permanents can become ----
+    (name: "Convenient Target", mana_cost: "{R}", types: [Enchantment], subtypes: ["Aura"], abilities: [
+        Enchant([Type(Creature)]),
+        Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [
+            Act(act: Suspect, what: Host(This)),
+        ])),
+        Static(what: [Among(Host(This))], does: [Boost(power: N(1), toughness: N(1))]),
+        Activated(cost: [Mana("{2}{R}")], zone: Graveyard, body: (effects: [
+            Move(what: This, to: Hand),
+        ])),
+    ]),
+    (name: "Repeat Offender", mana_cost: "{1}{B}", types: [Creature],
+     subtypes: ["Human", "Assassin"], power: 2, toughness: 1, abilities: [
+        Activated(cost: [Mana("{2}{B}")], body: (effects: [
+            If(
+                cond: Is(This, [Designated(Suspected)]),
+                then: [PutCounters(kind: "+1/+1", on: This)],
+                or_else: [Act(act: Suspect)],
+            ),
+        ])),
+    ]),
+    (name: "Absolving Lammasu", mana_cost: "{4}{W}", types: [Creature], subtypes: ["Lammasu"],
+     power: 4, toughness: 3, abilities: [
+        Keyword(Flying),
+        Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [
+            NoLonger(what: All([Type(Creature), Designated(Suspected)]), is: Suspected),
+        ])),
+        Triggered(when: Moves(what: [This], from: Battlefield, to: Graveyard), body: (
+            targets: [(what: [Type(Creature), ControlledBy(Opponents)], min: N(0))],
+            effects: [GainLife(who: You, amount: N(3)), Act(act: Suspect, what: Target(0))],
+        )),
+    ]),
+    (name: "Lyev Skyknight", mana_cost: "{1}{W}{U}", types: [Creature],
+     subtypes: ["Human", "Knight"], power: 3, toughness: 1, abilities: [
+        Keyword(Flying),
+        Triggered(when: Moves(what: [This], to: Battlefield), body: (
+            targets: [(what: [Not(Type(Land)), ControlledBy(Opponents)])],
+            effects: [Act(act: Detain, what: Target(0))],
+        )),
+    ]),
+
+    // ---- Exerting ----
+    (name: "Watchful Naga", mana_cost: "{2}{G}", types: [Creature], subtypes: ["Snake", "Wizard"],
+     power: 2, toughness: 2, abilities: [
+        MayAsAttacks(cost: [Exert], body: (effects: [Draw(who: You)])),
+    ]),
+    (name: "Trueheart Twins", mana_cost: "{4}{R}", types: [Creature],
+     subtypes: ["Jackal", "Warrior"], power: 4, toughness: 4, abilities: [
+        MayAsAttacks(cost: [Exert]),
+        Triggered(when: Does(act: Exert, who: You, what: [Type(Creature)]), body: (effects: [
+            Lasting(
+                what: All([Type(Creature), ControlledBy(You)]),
+                does: [Boost(power: N(1), toughness: N(0))],
+            ),
+        ])),
+    ]),
+    (name: "Steward of Solidarity", mana_cost: "{1}{W}", types: [Creature],
+     subtypes: ["Human", "Warrior"], power: 2, toughness: 2, abilities: [
+        Activated(cost: [Tap, Exert], body: (effects: [
+            Create(token: New(
+                colors: [White], types: [Creature], subtypes: ["Warrior"],
+                abilities: [Keyword(Vigilance)], power: N(1), toughness: N(1),
+            )),
+        ])),
+    ]),
 ]

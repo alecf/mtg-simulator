@@ -1,7 +1,7 @@
 //! The turn-based actions of the combat phase (CR 508.1, 509.1, 510.1, 510.2).
 
 use crate::{
-    card::{Ability, Cant, Condition, Cost, Filter, Keyword, Must, Ref, Value},
+    card::{Ability, Body, Cant, Condition, Cost, Filter, Keyword, Must, Ref, Value},
     decision::{Answer, Kind, Rank, Reason},
     eval::Scope,
     event::{Event, Joins},
@@ -17,20 +17,43 @@ use std::sync::Arc;
 #[derive(Clone, Hash, Debug, Serialize, Deserialize)]
 pub enum Declare<T> {
     Choose,
+    /// Which of the optional costs `left` are paid is asked about, last first. [CR 508.1g]
+    Options {
+        chosen: Vec<(ObjId, T)>,
+        had_to: Vec<ObjId>,
+        costs: Vec<ToPay>,
+        left: Vec<ToPay>,
+        before: Arc<Game>,
+    },
     /// These have been chosen. The cost is still to be paid.
     Pay {
         chosen: Vec<(ObjId, T)>,
         /// Those that had to attack. [CR 506.7]
         had_to: Vec<ObjId>,
-        cost: Vec<Cost>,
+        /// Being paid now. If that isn't possible, go back to `before`.
+        now: Option<ToPay>,
+        /// To be paid after that, last first.
+        costs: Vec<ToPay>,
         before: Arc<Game>,
     },
-    /// If that wasn't possible, go back to `before`.
     Finish {
         chosen: Vec<(ObjId, T)>,
         had_to: Vec<ObjId>,
-        before: Option<Arc<Game>>,
     },
+}
+
+/// A cost to attack or block.
+#[derive(Clone, Hash, Debug, Serialize, Deserialize)]
+pub struct ToPay {
+    of: ObjId,
+    cost: Vec<Cost>,
+    /// "When you do", for an optional one. [CR 603.11, 607.2h]
+    then: Option<Arc<Body>>,
+}
+impl ToPay {
+    fn all(cost: Vec<Cost>, of: ObjId) -> Vec<ToPay> {
+        if cost.is_empty() { vec![] } else { vec![ToPay { of, cost, then: None }] }
+    }
 }
 
 #[derive(Clone, Hash, Debug, Serialize, Deserialize)]
@@ -308,11 +331,13 @@ impl Game {
                 let cost: Vec<_> = cost.collect();
                 let had_to = chosen.iter().map(|x| x.0).filter(|o| self.has_to_attack(&rules, *o));
                 let had_to = had_to.collect();
-                let next = if cost.is_empty() {
-                    Declare::Finish { chosen: chosen.clone(), had_to, before: None }
+                let left = self.optional_attack_costs(&chosen);
+                let next = if cost.is_empty() && left.is_empty() {
+                    Declare::Finish { chosen: chosen.clone(), had_to }
                 } else {
-                    let before = self.snapshot();
-                    Declare::Pay { chosen: chosen.clone(), had_to, cost, before }
+                    let (before, chosen) = (self.snapshot(), chosen.clone());
+                    let costs = ToPay::all(cost, chosen[0].0);
+                    Declare::Options { chosen, had_to, costs, left, before }
                 };
                 self.frames.pop();
                 if chosen.is_empty() {
@@ -323,22 +348,76 @@ impl Game {
                 let taps = chosen.iter().filter(|(o, _)| !self.chars(*o).has(Keyword::Vigilance));
                 self.propose(taps.map(|(obj, _)| Event::Tap { obj: *obj }).collect());
             }
-            Declare::Pay { chosen, had_to, cost, before } => {
-                let scope = Scope::new(chosen[0].0, active);
-                let next = Declare::Finish { chosen, had_to, before: Some(before) };
-                self.frames.push(Frame::Attack(next));
-                self.pay(active, &cost, scope);
+            // [CR 508.1g, 701.43d]
+            Declare::Options { chosen, had_to, mut costs, mut left, before } => {
+                let Some(one) = left.last() else {
+                    let next = Declare::Pay { chosen, had_to, now: None, costs, before };
+                    return self.frames.push(Frame::Attack(next));
+                };
+                let of = one.of;
+                let can = self.could_pay(active, &one.cost, &Scope::new(of, active));
+                let yes = if can { self.take_yes() } else { Some(false) };
+                if yes.is_some() {
+                    costs.extend(left.pop().filter(|_| yes == Some(true)));
+                }
+                self.frames.push(Frame::Attack(Declare::Options {
+                    chosen,
+                    had_to,
+                    costs,
+                    left,
+                    before,
+                }));
+                if yes.is_none() {
+                    self.ask_about(active, Reason::MayPay, Kind::YesNo, Some(of));
+                }
             }
-            Declare::Finish { mut chosen, had_to, before } => {
-                if let Some(before) = before
-                    && self.paid.take().is_none()
-                {
+            Declare::Pay { chosen, had_to, now, mut costs, before } => {
+                if !self.has_paid(active, now) {
                     return self.go_back_to(before);
                 }
+                let now = costs.pop();
+                let next = match now.clone() {
+                    None => Declare::Finish { chosen, had_to },
+                    now => Declare::Pay { chosen, had_to, now, costs, before },
+                };
+                self.frames.push(Frame::Attack(next));
+                if let Some(now) = now {
+                    self.pay(active, &now.cost, Scope::new(now.of, active));
+                }
+            }
+            Declare::Finish { mut chosen, had_to } => {
                 chosen.retain(|(o, _)| self.controls(active, *o));
                 self.propose(vec![Event::Attack { attackers: chosen, had_to }]);
             }
         }
+    }
+    /// What may be paid as these attack, for the last attacker first. [CR 508.1g]
+    fn optional_attack_costs(&self, chosen: &[(ObjId, Entity)]) -> Vec<ToPay> {
+        let mut out = vec![];
+        for (of, _) in chosen.iter().rev() {
+            let all = self.working().filter(|w| w.source == *of);
+            out.extend(all.filter_map(|w| match w.ability {
+                Ability::MayAsAttacks { cost, body } => {
+                    Some(ToPay { of: *of, cost: cost.clone(), then: Some(body.clone()) })
+                }
+                _ => None,
+            }));
+        }
+        out
+    }
+    /// Whether that has just been paid. "When you do" triggers now, and goes on the stack
+    /// together with what triggers from attacking. [CR 508.1i, 508.2, 603.11]
+    fn has_paid(&mut self, player: PlayerId, now: Option<ToPay>) -> bool {
+        let Some(ToPay { of, then, .. }) = now else { return true };
+        let Some(receipt) = self.paid.take() else { return false };
+        if let Some(body) = then.filter(|b| **b != Body::default()) {
+            let ability = StackAbility::new(of, body, None, None);
+            let cause = Cause { objects: vec![of], ..Cause::default() };
+            let slots = receipt.slots;
+            let now = Pending { id: self.new_id(), slots, ..Pending::new(player, ability, cause) };
+            self.triggered.push(now);
+        }
+        true
     }
     /// Whether some effect requires it to attack. [CR 506.7]
     fn has_to_attack(&self, rules: &[Rule], o: ObjId) -> bool {
@@ -609,25 +688,31 @@ impl Game {
                 each.dedup_by_key(|x| x.0);
                 let cost = each.iter().flat_map(|(b, a)| self.block_cost(&rules, *b, *a, player));
                 let cost: Vec<_> = cost.collect();
+                let had_to = vec![];
                 let next = if cost.is_empty() {
-                    Declare::Finish { chosen, had_to: vec![], before: None }
+                    Declare::Finish { chosen, had_to }
                 } else {
-                    Declare::Pay { chosen, had_to: vec![], cost, before: self.snapshot() }
+                    let costs = ToPay::all(cost, chosen[0].0);
+                    Declare::Pay { chosen, had_to, now: None, costs, before: self.snapshot() }
                 };
                 *self.frames.last_mut().expect("just pushed") = Frame::Block(next);
             }
-            Declare::Pay { chosen, cost, before, .. } => {
-                let scope = Scope::new(chosen[0].0, player);
-                let next = Declare::Finish { chosen, had_to: vec![], before: Some(before) };
-                self.frames.push(Frame::Block(next));
-                self.pay(player, &cost, scope);
-            }
-            Declare::Finish { mut chosen, before, .. } => {
-                if let Some(before) = before
-                    && self.paid.take().is_none()
-                {
+            Declare::Options { .. } => unreachable!("there are none for blocking"),
+            Declare::Pay { chosen, had_to, now, mut costs, before } => {
+                if !self.has_paid(player, now) {
                     return self.go_back_to(before);
                 }
+                let now = costs.pop();
+                let next = match now.clone() {
+                    None => Declare::Finish { chosen, had_to },
+                    now => Declare::Pay { chosen, had_to, now, costs, before },
+                };
+                self.frames.push(Frame::Block(next));
+                if let Some(now) = now {
+                    self.pay(player, &now.cost, Scope::new(now.of, player));
+                }
+            }
+            Declare::Finish { mut chosen, .. } => {
                 chosen.retain(|(o, _)| self.controls(player, *o));
                 self.propose(vec![Event::Block { blocks: chosen }]);
             }

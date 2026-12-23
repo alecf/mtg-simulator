@@ -1464,11 +1464,24 @@ note = "M8: Two-Headed Giant."
 
 ["701.35"]
 hash = "16de3a65e37c"
-status = "todo"
+status = "definitional"
+note = "The heading of 701.35's subrules, which are entries of their own."
+code = [
+  "crates/engine/src/actions.rs",
+]
+tests = [
+  "crates/sim/tests/properties.rs::games_with_markers_keep_every_promise",
+]
 
 ["701.35a"]
 hash = "21a1bc5913b3"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/actions.ron",
+]
+tests = [
+  "crates/cards/tests/rules/markers.rs::lyev_skyknight",
+]
 
 ["701.36"]
 hash = "cff31fb67136"
@@ -1503,19 +1516,48 @@ tests = [
 
 ["701.37"]
 hash = "3b9da656aec7"
-status = "todo"
+status = "definitional"
+note = "The heading of 701.37's subrules, which are entries of their own."
+code = [
+  "crates/engine/src/actions.rs",
+]
+tests = [
+  "crates/sim/tests/properties.rs::games_with_markers_keep_every_promise",
+]
 
 ["701.37a"]
 hash = "0518f48edc58"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/actions.ron",
+]
+tests = [
+  "crates/cards/tests/rules/markers.rs::hydra_broodmaster",
+]
 
 ["701.37b"]
 hash = "a8fd41b34d95"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/actions.ron",
+  "crates/engine/src/card.rs::itself",
+  "crates/engine/src/types.rs::bit",
+]
+tests = [
+  "crates/cards/tests/rules/markers.rs::domesticated_hydra",
+  "crates/cards/tests/rules/markers.rs::hydra_broodmaster",
+  "crates/cards/tests/rules/markers.rs::monstrous_too_late",
+]
 
 ["701.37c"]
 hash = "3e6539510cc4"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/actions.ron",
+]
+tests = [
+  "crates/cards/tests/rules/markers.rs::hydra_broodmaster",
+]
 
 ["701.38"]
 hash = "cd5588db6fc6"
@@ -1637,11 +1679,22 @@ note = "A cross-reference to 708."
 
 ["701.41"]
 hash = "be91940b79f4"
-status = "todo"
+status = "definitional"
+note = "The heading of 701.41's subrules, which are entries of their own."
+tests = [
+  "crates/sim/tests/properties.rs::games_with_markers_keep_every_promise",
+]
 
 ["701.41a"]
 hash = "2843b9d58417"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+]
+tests = [
+  "crates/cards/tests/rules/markers.rs::saddleback_lagac",
+  "crates/cards/tests/rules/markers.rs::unity_of_purpose",
+]
 
 ["701.42"]
 hash = "029d7af17ca2"
@@ -1664,23 +1717,62 @@ examples = [
 
 ["701.43"]
 hash = "a48e96255d1d"
-status = "todo"
+status = "definitional"
+note = "The heading of 701.43's subrules, which are entries of their own."
+code = [
+  "crates/engine/src/actions.rs",
+]
+tests = [
+  "crates/sim/tests/properties.rs::games_with_markers_keep_every_promise",
+]
 
 ["701.43a"]
 hash = "aae3ec12261c"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/actions.ron",
+  "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/card.rs::zero",
+]
+tests = [
+  "crates/cards/tests/rules/markers.rs::steward_of_solidarity",
+  "crates/cards/tests/rules/markers.rs::watchful_naga",
+]
 
 ["701.43b"]
 hash = "e16ece97deca"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/actions.ron",
+  "crates/engine/src/announce.rs::can_pay_one",
+  "crates/engine/src/layers.rs::layer",
+]
+tests = [
+  "crates/cards/tests/rules/markers.rs::exerted_twice",
+]
 
 ["701.43c"]
 hash = "50422af2dcd0"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/actions.ron",
+  "crates/engine/src/announce.rs::can_pay_one",
+]
+tests = [
+  "crates/cards/tests/rules/markers.rs::steward_of_solidarity",
+]
 
 ["701.43d"]
 hash = "a19707ec9725"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs",
+  "crates/engine/src/combat.rs::step_attack",
+]
+tests = [
+  "crates/cards/tests/rules/markers.rs::trueheart_twins",
+  "crates/cards/tests/rules/markers.rs::watchful_naga",
+]
 
 ["701.44"]
 hash = "3b73900b8d29"
@@ -1775,23 +1867,50 @@ tests = [
 
 ["701.47"]
 hash = "5c43e24583c4"
-status = "todo"
+status = "definitional"
+note = "The heading of 701.47's subrules, which are entries of their own."
+code = [
+  "crates/engine/src/actions.rs",
+]
+tests = [
+  "crates/sim/tests/properties.rs::games_with_markers_keep_every_promise",
+]
 
 ["701.47a"]
 hash = "f5f454ee02cb"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/actions.ron",
+]
+tests = [
+  "crates/cards/tests/rules/markers.rs::relentless_advance",
+  "crates/cards/tests/rules/markers.rs::several_armies",
+]
 
 ["701.47b"]
 hash = "4959ccde976b"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/actions.ron",
+]
+tests = [
+  "crates/cards/tests/rules/markers.rs::widespread_brutality",
+]
 
 ["701.47c"]
 hash = "2f87eaa9cdf0"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/actions.ron",
+]
+tests = [
+  "crates/cards/tests/rules/markers.rs::widespread_brutality",
+]
 
 ["701.47d"]
 hash = "48f22eac658f"
-status = "todo"
+status = "not_applicable"
+note = "About the wording of older cards; the Oracle text used for definitions already says the subtype."
 
 ["701.48"]
 hash = "ce78afd0e6a2"
@@ -2055,23 +2174,59 @@ status = "todo"
 
 ["701.60"]
 hash = "f5ebb28614eb"
-status = "todo"
+status = "definitional"
+note = "The heading of 701.60's subrules, which are entries of their own."
+code = [
+  "crates/engine/src/actions.rs",
+]
+tests = [
+  "crates/sim/tests/properties.rs::games_with_markers_keep_every_promise",
+]
 
 ["701.60a"]
 hash = "4fd5997f287d"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/actions.ron",
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/event.rs",
+]
+tests = [
+  "crates/cards/tests/rules/markers.rs::absolving_lammasu",
+  "crates/cards/tests/rules/markers.rs::convenient_target",
+]
 
 ["701.60b"]
 hash = "d075933d0c31"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/actions.ron",
+  "crates/engine/src/card.rs::itself",
+  "crates/engine/src/types.rs::bit",
+]
+tests = [
+  "crates/cards/tests/rules/markers.rs::repeat_offender",
+]
 
 ["701.60c"]
 hash = "9244d3557ecf"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/actions.ron",
+]
+tests = [
+  "crates/cards/tests/rules/markers.rs::convenient_target",
+]
 
 ["701.60d"]
 hash = "f33ecec9ef65"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/actions.ron",
+]
+tests = [
+  "crates/cards/tests/rules/markers.rs::repeat_offender",
+]
 
 ["701.61"]
 hash = "41134e804651"
@@ -2146,15 +2301,33 @@ tests = [
 
 ["701.64"]
 hash = "e3b5b45953d7"
-status = "todo"
+status = "definitional"
+note = "The heading of 701.64's subrules, which are entries of their own."
+code = [
+  "crates/engine/src/actions.rs",
+]
 
 ["701.64a"]
 hash = "8cc630d8d641"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/actions.ron",
+]
+tests = [
+  "crates/cards/tests/rules/markers.rs::harnessing",
+]
 
 ["701.64b"]
 hash = "0c960a6f7395"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/actions.ron",
+  "crates/engine/src/card.rs::itself",
+  "crates/engine/src/types.rs::bit",
+]
+tests = [
+  "crates/cards/tests/rules/markers.rs::harnessing",
+]
 
 ["701.65"]
 hash = "2d847994a1e3"
@@ -2201,23 +2374,60 @@ status = "todo"
 
 ["701.68"]
 hash = "f4ba436410ce"
-status = "todo"
+status = "definitional"
+note = "The heading of 701.68's subrules, which are entries of their own."
+code = [
+  "crates/engine/src/actions.rs",
+]
+tests = [
+  "crates/sim/tests/properties.rs::games_with_markers_keep_every_promise",
+]
 
 ["701.68a"]
 hash = "a3b555c90e95"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/actions.ron",
+  "crates/engine/src/card.rs::battlefield",
+]
+tests = [
+  "crates/cards/tests/rules/markers.rs::sinister_gnarlbark",
+  "crates/cards/tests/rules/markers.rs::wild_unraveling",
+]
 
 ["701.68b"]
 hash = "f0b2101fe829"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::can_pay_one",
+  "crates/engine/src/card.rs::battlefield",
+]
+tests = [
+  "crates/cards/tests/rules/markers.rs::wild_unraveling",
+]
 
 ["701.68c"]
 hash = "8f1ef07ecdda"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/actions.ron",
+]
+tests = [
+  "crates/cards/tests/rules/markers.rs::blighting_to_activate",
+  "crates/cards/tests/rules/markers.rs::sinister_gnarlbark",
+]
 
 ["701.68d"]
 hash = "b7d79762e595"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/actions.ron",
+  "crates/engine/src/announce.rs::step_pay",
+]
+tests = [
+  "crates/cards/tests/rules/markers.rs::blighting_nothing",
+  "crates/cards/tests/rules/markers.rs::blighting_to_activate",
+]
 
 ["701.69"]
 hash = "421acf13c1cb"
@@ -2250,11 +2460,24 @@ tests = [
 
 ["701.71"]
 hash = "1560336217bf"
-status = "todo"
+status = "definitional"
+note = "The heading of 701.71's subrules, which are entries of their own."
+code = [
+  "crates/engine/src/actions.rs",
+]
+tests = [
+  "crates/sim/tests/properties.rs::games_with_markers_keep_every_promise",
+]
 
 ["701.71a"]
 hash = "ce51d1915e39"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/actions.ron",
+]
+tests = [
+  "crates/cards/tests/rules/markers.rs::keeper_of_the_quiet_hour",
+]
 
 ["701.72"]
 hash = "47680e9a0bbc"

@@ -4,9 +4,9 @@ use crate::{
     actions::Act,
     card::{
         Ability, Activated, Body, Cmp, Condition, Cost, Effect, Except, Filter, Keyword, Modify,
-        Palette, Pick, Ref, Spending, Static, Triggered, Under, Until, Value, When,
+        Palette, Pick, Ref, Slot, Spending, Static, Triggered, Under, Until, Value, When,
     },
-    state::{PlayerSet, Zone},
+    state::Zone,
     types::{CardType, CardTypes, Color, ColorSet, CounterKind, ManaType, Subtype, Supertypes},
     view::Chars,
 };
@@ -42,6 +42,11 @@ pub struct TokenDef {
     pub types: CardTypes,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub subtypes: Vec<Subtype>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub loyalty: Option<i32>,
+    /// "Of the chosen type": that comes before its other subtypes.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub chosen_type: Option<Slot>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub abilities: Vec<Ability>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -110,12 +115,17 @@ impl TokenDef {
             abilities: self.abilities.clone(),
             ids: None,
             cant_have: vec![],
-            goaded_by: PlayerSet::NONE,
             power: self.power.as_ref().map(&value),
             toughness: self.toughness.as_ref().map(&value),
+            loyalty: self.loyalty,
             ..Chars::none()
         }
     }
+}
+
+/// "[Act] [that]", once.
+pub(crate) fn act(act: Act, what: Ref) -> Effect {
+    Effect::Act { act, who: Ref::You, what, count: Value::N(1), kind: None, slot: None }
 }
 
 impl Predefined {
@@ -128,6 +138,8 @@ impl Predefined {
             colors: ColorSet::EMPTY,
             supertypes: Supertypes::EMPTY,
             types: CardTypes::of(&[CardType::Artifact]),
+            loyalty: None,
+            chosen_type: None,
             subtypes: vec![subtype.parse().expect("the CR lists it")],
             abilities: vec![ability],
             power: None,
@@ -153,8 +165,6 @@ impl Predefined {
             count: Value::N(1),
         };
         let draw = || Effect::Draw { who: Ref::You, count: Value::N(1), slot: None };
-        let act =
-            |act, what| Effect::Act { act, who: Ref::You, what, count: Value::N(1), slot: None };
         let scry = || act(Act::Scry, Ref::This);
         let attacks =
             || When::Attacks { what: vec![Filter::This], whom: vec![], alone: false, first: false };
@@ -185,6 +195,8 @@ impl Predefined {
                 colors: ColorSet::EMPTY,
                 supertypes: Supertypes::EMPTY,
                 types: CardTypes::of(&[CardType::Enchantment]),
+                loyalty: None,
+                chosen_type: None,
                 subtypes: ["Aura", "Role"].map(|s| s.parse().expect("the CR lists it")).to_vec(),
                 abilities: own.into_iter().chain(more).collect(),
                 power: None,
@@ -204,6 +216,8 @@ impl Predefined {
                 name: Some("Walker".into()),
                 colors: ColorSet::of(&[Color::Black]),
                 types: CardTypes::of(&[CardType::Creature]),
+                loyalty: None,
+                chosen_type: None,
                 subtypes: vec!["Zombie".parse().expect("the CR lists it")],
                 abilities: vec![],
                 power: Some(Value::N(2)),

@@ -2,6 +2,7 @@
 //! (CR 601.2, 602.2, 603.3c–d, 118, 605.3).
 
 use crate::{
+    actions::Act,
     card::{
         Ability, Activated, Adjust, Body, Cant, Cost, Effect, Filter, Pick, Ref, Target, Value,
     },
@@ -765,18 +766,12 @@ impl Game {
     /// time. False if a question has been asked. [CR 107.4e, 107.4f]
     fn settle_symbols(&mut self, p: PlayerId, cost: &mut Vec<Cost>, s: &Scope) -> bool {
         loop {
-            let open = cost.iter().enumerate().find_map(|(c, x)| match x {
-                Cost::Mana(m) => m.0.iter().position(|s| !ways(*s).is_empty()).map(|i| (c, i)),
-                _ => None,
-            });
-            let Some((c, i)) = open else { return true };
+            let Some((c, i, all)) = open_part(cost) else { return true };
             let settled = |way: Choice| {
                 let mut cost = cost.clone();
                 settle(&mut cost, c, i, way);
                 cost
             };
-            let Cost::Mana(m) = &cost[c] else { unreachable!("found above") };
-            let all = ways(m.0[i]);
             let mut options = all.clone();
             options.retain(|w| self.could_pay(p, &settled(*w), s));
             if options.is_empty() {
@@ -1042,7 +1037,7 @@ impl Game {
                     return;
                 }
                 // Those that move cards out of a library come last.
-                let late = |n: &usize| *n > 0 && from_library(&f.others[*n - 1]);
+                let late = |n: &usize| *n > 0 && f.others[*n - 1].moves_library_cards();
                 let early = left.iter().filter(|n| !late(n)).count();
                 left.sort_by_key(late);
                 let now = if early > 0 { early } else { left.len() };
@@ -1124,6 +1119,16 @@ impl Game {
                     Cost::Tap => vec![Event::Tap { obj: f.scope.source }],
                     // [CR 107.6]
                     Cost::Untap => vec![Event::Untap { obj: f.scope.source }],
+                    // What that means is in `actions.ron`.
+                    Cost::Exert => {
+                        let scope = f.scope.clone();
+                        f.stage = PayStage::Parts(left);
+                        self.frames.push(Frame::Pay(f));
+                        let does = [crate::token::act(Act::Exert, Ref::This)].into();
+                        self.frames.push(Frame::Run(Box::new(Run::afterwards(scope, does))));
+                        return;
+                    }
+                    Cost::OneOf(_) => unreachable!("settled when it was announced"),
                     Cost::Mill(v) => {
                         let count = self.count(v, &f.scope) as u32;
                         vec![Event::Mill { player, count }]
@@ -1143,14 +1148,43 @@ impl Game {
                         let n = self.count(v, &f.scope) as u32;
                         take_counters(player.into(), &ENERGY, n, player)
                     }
-                    Cost::PutCounters { kind, count } => {
+                    Cost::PutCounters { count, .. } | Cost::Blight { count, .. } => {
                         let n = self.count(count, &f.scope) as u32;
-                        let on = Entity::Object(f.scope.source);
+                        let (kind, slot) = match &cost {
+                            Cost::PutCounters { kind, on, .. } => {
+                                (kind.clone(), on.as_ref().and_then(|p| p.slot.clone()))
+                            }
+                            Cost::Blight { slot, .. } => (CounterKind::new("-1/-1"), slot.clone()),
+                            _ => unreachable!("matched above"),
+                        };
+                        let from = self.can_take_counters(player, &cost, &f.scope);
+                        let on = if let [one] = from[..] {
+                            Entity::Object(one)
+                        } else if let Some(v) = self.take_entities() {
+                            v[0]
+                        } else {
+                            f.stage = PayStage::Other { part: *part, left };
+                            self.frames.push(Frame::Pay(f));
+                            let from = from.into_iter().map(Entity::Object).collect();
+                            let kind = Kind::Select { from, min: 1, max: 1, ordered: false };
+                            return self.ask(player, Reason::PayCost, kind);
+                        };
+                        if let Some(slot) = slot {
+                            f.receipt.slots.insert(slot, vec![on]);
+                        }
+                        let kind = &kind;
                         let mut put = put_counters(on, kind, n, player);
                         if let Some(Event::PutCounters { effect, .. }) = &mut put {
                             *effect = false;
                         }
-                        put.into_iter().collect()
+                        // [CR 701.68d]
+                        let did = matches!(cost, Cost::Blight { .. }).then(|| Event::Did {
+                            act: Act::Blight,
+                            player,
+                            what: on.object().into_iter().collect(),
+                            amount: n,
+                        });
+                        put.into_iter().chain(did).collect()
                     }
                     Cost::RemoveCounters { count, .. } => {
                         let n = self.count(count, &f.scope) as u32;
@@ -1267,6 +1301,34 @@ impl Game {
         }
     }
 
+    /// What a player can put the counters of a cost on.
+    fn can_take_counters(&self, p: PlayerId, cost: &Cost, s: &Scope) -> Vec<ObjId> {
+        let creature = [Filter::Type(CardType::Creature)];
+        let (kind, count, on) = match cost {
+            Cost::PutCounters { kind, count, on } => {
+                (kind.clone(), count, on.as_ref().map(|p| &p.what[..]))
+            }
+            Cost::Blight { count, .. } => (CounterKind::new("-1/-1"), count, Some(&creature[..])),
+            _ => return vec![],
+        };
+        let n = self.count(count, s) as u32;
+        let can = |o: &ObjId| {
+            let mut put = put_counters((*o).into(), &kind, n, p).into_iter();
+            !put.any(|e| self.cant_happen(&e))
+        };
+        match on {
+            Some(what) => {
+                let like = |o: &ObjId| self.has_qualities((*o).into(), what, s);
+                self.controlled_by(p).filter(like).filter(can).collect()
+            }
+            None => {
+                let there =
+                    |o: &ObjId| self.present(*o).is_some_and(|o| o.zone == Zone::Battlefield);
+                Some(s.source).filter(there).filter(can).into_iter().collect()
+            }
+        }
+    }
+
     /// Counters that can be removed to pay a cost: the permanent and the position of
     /// the kind.
     fn removable(&self, p: PlayerId, cost: &Cost, s: &Scope) -> Vec<(ObjId, usize)> {
@@ -1309,9 +1371,13 @@ impl Game {
             Cost::Energy(v) => self.counters_on(p.into(), &ENERGY) as usize >= self.count(v, s),
             // [CR 701.17b]
             Cost::Mill(v) => self.player(p).library.len() >= self.count(v, s),
-            Cost::PutCounters { kind, count } => {
-                source().is_some() && !stopped(kind, self.count(count, s) as u32)
+            // [CR 701.68b]
+            Cost::PutCounters { .. } | Cost::Blight { .. } => {
+                !self.can_take_counters(p, cost, s).is_empty()
             }
+            // [CR 701.43b, 701.43c]
+            Cost::Exert => source().is_some(),
+            Cost::OneOf(v) => v.iter().any(|c| self.can_pay_others(p, c, s)),
             Cost::RemoveCounters { count, .. } => {
                 self.count(count, s) == 0 || !self.removable(p, cost, s).is_empty()
             }
@@ -1389,12 +1455,8 @@ impl Game {
         means: &Means,
     ) -> bool {
         // Try every way to pay for symbols that have several.
-        let open = cost.iter().enumerate().find_map(|(c, x)| match x {
-            Cost::Mana(m) => m.0.iter().position(|s| !ways(*s).is_empty()).map(|i| (c, i, m.0[i])),
-            _ => None,
-        });
-        if let Some((c, i, symbol)) = open {
-            return ways(symbol).into_iter().any(|way| {
+        if let Some((c, i, ways)) = open_part(cost) {
+            return ways.into_iter().any(|way| {
                 let mut cost = cost.to_vec();
                 settle(&mut cost, c, i, way);
                 self.could_pay_with(p, &cost, s, means)
@@ -1664,15 +1726,6 @@ fn take_counters(from: Entity, kind: &CounterKind, count: u32, by: PlayerId) -> 
     if count > 0 { vec![e] } else { vec![] }
 }
 
-/// Whether a payment moves cards from a library. [CR 601.2h]
-fn from_library(c: &Cost) -> bool {
-    match c {
-        Cost::Exile(pick) => pick.what.contains(&Filter::In(Zone::Library)),
-        Cost::Mill(_) => true,
-        _ => false,
-    }
-}
-
 /// Pairs of mana abilities, where mana from the first was spent on the second.
 /// `pool` is the mana from before.
 fn mana_spent_on(journal: &[Entry], p: PlayerId, pool: &[Mana]) -> Vec<(u64, u64)> {
@@ -1715,6 +1768,8 @@ pub(crate) fn uses_x(c: &Cost) -> bool {
         Cost::Mana(m) => m.0.contains(&ManaSymbol::X),
         Cost::ManaCostOf { .. } => false,
         Cost::Life(v) | Cost::Energy(v) | Cost::Loyalty(v) | Cost::Mill(v) => x(v),
+        Cost::OneOf(v) => v.iter().flatten().any(uses_x),
+        Cost::Blight { count, .. } => x(count),
         Cost::PutCounters { count, .. }
         | Cost::RemoveCounters { count, .. }
         | Cost::GainLife { amount: count, .. } => x(count),
@@ -1724,7 +1779,7 @@ pub(crate) fn uses_x(c: &Cost) -> bool {
         | Cost::PutInGraveyard(p)
         | Cost::TapUntapped(p)
         | Cost::Behold(p) => x(&p.count),
-        Cost::Tap | Cost::Untap => false,
+        Cost::Tap | Cost::Untap | Cost::Exert => false,
     }
 }
 
@@ -1741,8 +1796,27 @@ pub(crate) fn ways(s: ManaSymbol) -> Vec<Choice> {
     }
 }
 
-/// Replace symbol `i` of component `c` by the chosen way to pay for it.
+/// The first component that can be paid in several ways, which symbol of it that is about, and
+/// the ways.
+fn open_part(cost: &[Cost]) -> Option<(usize, usize, Vec<Choice>)> {
+    cost.iter().enumerate().find_map(|(c, x)| match x {
+        Cost::OneOf(v) => Some((c, 0, (0..v.len()).map(Choice::PayWith).collect())),
+        Cost::Mana(m) => {
+            let mut all = m.0.iter().map(|s| ways(*s)).enumerate();
+            all.find(|(_, ways)| !ways.is_empty()).map(|(i, ways)| (c, i, ways))
+        }
+        _ => None,
+    })
+}
+
+/// Replace symbol `i` of component `c` by the chosen way to pay for it, or all of a component
+/// that offers several.
 fn settle(cost: &mut Vec<Cost>, c: usize, i: usize, way: Choice) {
+    if let (Cost::OneOf(v), Choice::PayWith(n)) = (&mut cost[c], way) {
+        let one = std::mem::take(&mut v[n]);
+        cost.splice(c..=c, one);
+        return;
+    }
     let Cost::Mana(m) = &mut cost[c] else { unreachable!("a mana cost") };
     match way {
         Choice::PayMana(t) => m.0[i] = t.into(),

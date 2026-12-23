@@ -8,8 +8,8 @@ use crate::{
     state::{Step, Zone},
     token::Token,
     types::{
-        CardType, CardTypes, Color, ColorSet, CounterKind, ManaCost, ManaType, Subtype,
-        SubtypeKind, Supertype, Supertypes,
+        CardType, CardTypes, Color, ColorSet, CounterKind, Designation, ManaCost, ManaType,
+        Subtype, SubtypeKind, Supertype, Supertypes,
     },
     view::AbilityId,
     words::{Word, WordKind},
@@ -127,6 +127,13 @@ pub enum Ability {
         times: Value,
         #[serde(default)]
         only_if: Option<Condition>,
+    },
+    /// "You may [cost] as [this] attacks. When you do, [body]", such as "you may exert this
+    /// creature as it attacks". [CR 508.1g, 603.11, 607.2h, 701.43d]
+    MayAsAttacks {
+        cost: Vec<Cost>,
+        #[serde(default)]
+        body: Arc<Body>,
     },
     /// "[what] can't block [whom] unless their controller pays [cost]."
     /// [CR 509.1c, 509.1d]
@@ -703,6 +710,8 @@ pub enum Modify {
     /// It is goaded by the controller of this effect. "Goad [that]" lasts `NextTurn(You)`.
     /// [CR 701.15a, 701.15b]
     Goaded,
+    /// "It becomes monstrous" and the like. [CR 701.37b, 701.60b, 701.64b]
+    Become(Designation),
     /// It loses all instances of these. [CR 113.10b]
     Lose(Vec<Keyword>),
     /// It loses them, and nothing can give it any. [CR 113.11]
@@ -740,6 +749,9 @@ pub enum Until {
     NextTurn(Ref),
     /// "Until the next end step". [CR 500.4]
     NextStep(Step),
+    /// Until [their] next untap step has ended. Together with `Cant::UntapInStep` and
+    /// `TurnOf` that is "it doesn't untap during your next untap step". [CR 701.43a]
+    AfterUntap(Ref),
     /// "Until the end of [their] next turn".
     EndOfNextTurn(Ref),
     /// "For as long as". [CR 611.2b]
@@ -1399,12 +1411,27 @@ pub enum Cost {
     Loyalty(Value),
     /// `{E}`, this many times. [CR 107.14]
     Energy(Value),
-    /// "Put a -1/-1 counter on this creature".
+    /// "Put a -1/-1 counter on this creature", or on one of `on`, which is chosen while paying.
     PutCounters {
         kind: CounterKind,
         #[serde(default = "value_one")]
         count: Value,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        on: Option<Pick>,
     },
+    /// "Blight N": put N -1/-1 counters on a creature they control, which can be referred to as
+    /// `slot`. [CR 701.68a, 701.68b]
+    Blight {
+        #[serde(default = "value_one")]
+        count: Value,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        slot: Option<Slot>,
+    },
+    /// "Exert this creature". [CR 701.43a]
+    Exert,
+    /// "[This] or [that]". Which one is announced along with how hybrid mana is paid for.
+    /// [CR 601.2b]
+    OneOf(Vec<Vec<Cost>>),
     /// Remove counters of one of these kinds, or of any one kind if there are none
     /// here, from one permanent: this one, if nothing else is said.
     RemoveCounters {
@@ -1435,6 +1462,18 @@ pub enum Cost {
     /// It is only asked whether it was paid, not what the card or permanent is later.
     /// [CR 701.4b]
     Behold(Pick),
+}
+
+impl Cost {
+    /// Whether paying it moves cards from a library. [CR 601.2h, 605.1a]
+    pub(crate) fn moves_library_cards(&self) -> bool {
+        match self {
+            Cost::Exile(pick) => pick.what.contains(&Filter::In(Zone::Library)),
+            Cost::Mill(_) => true,
+            Cost::OneOf(v) => v.iter().flatten().any(Cost::moves_library_cards),
+            _ => false,
+        }
+    }
 }
 
 /// "[count] [what]", chosen while paying. They can be referred to as `slot`.
@@ -1819,6 +1858,7 @@ pub enum Effect {
     Tap(Ref),
     Untap(Ref),
     /// "Put [count] [kind] counters on", or "[on] gets" for players. [CR 122.1]
+    /// "Support N" is this for up to N targets. [CR 701.41a]
     PutCounters {
         kind: CounterKind,
         #[serde(default = "value_one")]
@@ -1892,9 +1932,18 @@ pub enum Effect {
         what: Ref,
         #[serde(default = "value_one")]
         count: Value,
+        /// "Amass [subtype] N".
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        kind: Option<Subtype>,
         /// Who won a clash, the creature chosen, or the like.
         #[serde(default)]
         slot: Option<Slot>,
+    },
+    /// "It's no longer suspected". [CR 701.60a]
+    NoLonger {
+        #[serde(default = "this")]
+        what: Ref,
+        is: Designation,
     },
     /// The keyword action has been done, for `When::Does`. [CR 701.22d]
     Did {
@@ -2400,6 +2449,8 @@ pub enum Filter {
     Untapped,
     /// [CR 701.15b]
     Goaded,
+    /// "Monstrous", "suspected".
+    Designated(Designation),
     FaceDown,
     /// "With a morph ability".
     HasMorph,
@@ -2675,16 +2726,11 @@ impl Activated {
     }
     /// [CR 605.1, 605.1a, 605.2, 605.5, 605.5a, 605.5b]
     pub fn is_mana_ability(&self) -> bool {
-        let library = |c: &Cost| match c {
-            Cost::Exile(pick) => pick.what.contains(&Filter::In(Zone::Library)),
-            Cost::Mill(_) => true,
-            _ => false,
-        };
         !self.body.requires_target()
             && self.body.adds_mana()
             && !self.is_loyalty()
             && !self.body.moves_library_cards()
-            && !self.cost.iter().any(library)
+            && !self.cost.iter().any(Cost::moves_library_cards)
     }
 }
 

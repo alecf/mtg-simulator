@@ -733,6 +733,7 @@ impl Game {
             Filter::Tapped => o.tapped,
             Filter::Untapped => !o.tapped,
             Filter::Goaded => c.goaded_by != PlayerSet::NONE,
+            Filter::Designated(d) => c.designations.contains(*d),
             Filter::BasePower(cmp, v) => {
                 c.base_power_toughness().0.is_some_and(|p| cmp.holds(p, self.value(v, s, None)))
             }

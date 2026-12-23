@@ -105,8 +105,16 @@ tests = [
 
 ["508.1g"]
 hash = "bc0a91b4f022"
-status = "todo"
-note = "M6: optional costs to attack, such as exert and enlist."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs",
+  "crates/engine/src/combat.rs",
+  "crates/engine/src/combat.rs::optional_attack_costs",
+  "crates/engine/src/combat.rs::step_attack",
+]
+tests = [
+  "crates/cards/tests/rules/markers.rs::watchful_naga",
+]
 
 ["508.1h"]
 hash = "08017930104c"
@@ -127,6 +135,7 @@ tests = [
 hash = "4f4805b08a28"
 status = "implemented"
 code = [
+  "crates/engine/src/combat.rs::has_paid",
   "crates/engine/src/combat.rs::step_attack",
 ]
 tests = [
@@ -176,6 +185,7 @@ tests = [
 hash = "dfb29e9864cd"
 status = "implemented"
 code = [
+  "crates/engine/src/combat.rs::has_paid",
   "crates/engine/src/frame.rs::step_step",
 ]
 tests = [

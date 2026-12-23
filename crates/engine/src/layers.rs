@@ -85,6 +85,7 @@ impl Modify {
             | Modify::LoseAbility(_)
             | Modify::Lose(_)
             | Modify::Goaded
+            | Modify::Become(_)
             | Modify::CantHave(_) => Layer::Ability,
             Modify::Base { .. } if defining => Layer::Defined,
             Modify::Base { .. } => Layer::Base,
@@ -105,6 +106,8 @@ pub enum Lasts {
     NextTurnOf(PlayerId),
     /// Until a step like this begins. [CR 500.4]
     NextStep(Step),
+    /// Until an untap step of this player's has ended. [CR 701.43b]
+    AfterUntapOf(PlayerId),
     /// Until the end of this player's turn, the first one after this turn number.
     EndOfTurnOf(PlayerId, u32),
     /// [CR 611.2b]
@@ -586,6 +589,7 @@ impl Game {
             Until::EndOfCombat => Some(Lasts::ThisCombat),
             Until::NextStep(step) => Some(Lasts::NextStep(*step)),
             Until::NextTurn(r) => who(r).map(Lasts::NextTurnOf),
+            Until::AfterUntap(r) => who(r).map(Lasts::AfterUntapOf),
             Until::EndOfNextTurn(r) => who(r).map(|p| Lasts::EndOfTurnOf(p, self.turn.number)),
             Until::While(c) => self.holds(c, s).then(|| Lasts::While(c.clone())),
             Until::Forever => Some(Lasts::Forever),
@@ -800,6 +804,10 @@ impl Game {
                     c.goaded_by = c.goaded_by.and(scope.you);
                     continue;
                 }
+                if let Modify::Become(d) = m {
+                    self.working_on(id).designations.insert(*d);
+                    continue;
+                }
                 let at = e.order.0;
                 if let Modify::FullText { of, and } = m {
                     if let Some(of) = self.ref_objects(of, &e.scope).first() {
@@ -1010,7 +1018,7 @@ impl Chars {
             }
             Modify::LoseAbilities => self.lose(|_, _| true),
             // Settled or applied elsewhere.
-            Modify::Multiply { .. } | Modify::Goaded => {}
+            Modify::Multiply { .. } | Modify::Goaded | Modify::Become(_) => {}
             Modify::LoseThis => {} // Nothing said which.
             Modify::LoseAbility(this) => self.lose(|id, _| id == *this),
             // [CR 113.10b]

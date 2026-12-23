@@ -441,9 +441,10 @@ impl Game {
                 theirs(who, *player, 1)
             }
             // [CR 701.22b, 701.25b, 701.25c, 701.50e]
-            (Would::Act { act, who, what }, Event::Do { act: now, player, what: it, amount })
-                if act == now && *amount > 0 =>
-            {
+            (
+                Would::Act { act, who, what },
+                Event::Do { act: now, player, what: it, amount, .. },
+            ) if act == now && *amount > 0 => {
                 let cause = theirs(who, *player, *amount)?;
                 let fits = what.is_empty() || it.iter().any(|e| on(*e, what));
                 let objects = it.iter().filter_map(|e| e.object()).collect();

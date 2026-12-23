@@ -6,7 +6,7 @@ use crate::{
     eval::Scope,
     event::Event,
     state::Game,
-    types::{Entity, ObjId},
+    types::{Entity, ObjId, Subtype},
 };
 use serde::{Deserialize, Serialize};
 use std::{collections::BTreeMap, sync::LazyLock};
@@ -16,24 +16,38 @@ use std::{collections::BTreeMap, sync::LazyLock};
 pub enum Act {
     /// "Adapt N". [CR 701.46]
     Adapt,
+    /// "Amass [subtype] N". [CR 701.47]
+    Amass,
+    /// "Blight N". [CR 701.68]
+    Blight,
     /// "Bolster N". [CR 701.39]
     Bolster,
     /// [CR 701.30]
     Clash,
     /// "[This] connives N". [CR 701.50]
     Connive,
+    /// "Detain [that]". [CR 701.35]
+    Detain,
+    /// "Empower Jace N". [CR 701.71]
+    EmpowerJace,
     /// "[This] endures N". [CR 701.63]
     Endure,
+    /// "Exert [this]". [CR 701.43]
+    Exert,
     /// "[This] explores". [CR 701.44]
     Explore,
     /// There is no template for it: `Effect::Fight` does it. [CR 701.14]
     Fight,
     /// "Fateseal N". [CR 701.29]
     Fateseal,
+    /// "Harness [this]". [CR 701.64]
+    Harness,
     /// [CR 701.16]
     Investigate,
     /// "Manifest dread". [CR 701.62]
     ManifestDread,
+    /// "Monstrosity N". [CR 701.37]
+    Monstrosity,
     /// [CR 701.36]
     Populate,
     /// [CR 701.34]
@@ -44,10 +58,13 @@ pub enum Act {
     Scry,
     /// "Surveil N". [CR 701.25]
     Surveil,
+    /// "Suspect [that]". [CR 701.60]
+    Suspect,
 }
 
 /// In the instructions, `Slot("#who")` is who does it, in turn order, `Slot("#it")` what does it
-/// or what it is done to, and `Stored("#n")` the number. What they put into `Slot("#out")` is
+/// or what it is done to, and `Stored("#n")` the number, and
+/// the word "#kind" the subtype if it has one. What they put into `Slot("#out")` is
 /// what other instructions can refer to.
 static MEANINGS: LazyLock<BTreeMap<Act, Effects>> = LazyLock::new(|| {
     let read = ron::Options::default()
@@ -74,6 +91,7 @@ pub(crate) struct Group {
     pub number: u32,
     pub who: Vec<Entity>,
     pub it: Vec<Entity>,
+    pub kind: Option<Subtype>,
 }
 
 #[derive(Clone, Hash, Debug, Serialize, Deserialize)]
@@ -95,7 +113,15 @@ impl Block {
 impl Act {
     /// Whether permanents do it, not players.
     fn by_permanents(self) -> bool {
-        matches!(self, Act::Adapt | Act::Connive | Act::Endure | Act::Explore)
+        matches!(
+            self,
+            Act::Adapt
+                | Act::Connive
+                | Act::Endure
+                | Act::Explore
+                | Act::Harness
+                | Act::Monstrosity
+        )
     }
     pub(crate) fn meaning(self) -> &'static Effects {
         MEANINGS.get(&self).unwrap_or_else(|| panic!("{self:?} isn't in actions.ron"))
@@ -108,7 +134,7 @@ impl Game {
     /// [CR 701.44c, 701.50b, 701.22c]
     pub(crate) fn acts(
         &self,
-        (act, who, what, count): (Act, &Ref, &Ref, &Value),
+        (act, who, what, count, kind): (Act, &Ref, &Ref, &Value, Option<Subtype>),
         s: &Scope,
     ) -> Vec<Event> {
         let amount = self.value(count, s, None).max(0) as u32;
@@ -117,13 +143,13 @@ impl Game {
             let one = |e: Entity| {
                 let o = self.obj(e.object()?);
                 let player = o.controller.unwrap_or(o.owner);
-                Some(Event::Do { act, player, what: vec![e], amount })
+                Some(Event::Do { act, player, what: vec![e], amount, kind })
             };
             return it.into_iter().filter_map(one).collect();
         }
         let players = self.ref_players(who, s);
         let players = self.apnap().filter(|p| players.contains(p));
-        players.map(|player| Event::Do { act, player, what: it.clone(), amount }).collect()
+        players.map(|player| Event::Do { act, player, what: it.clone(), amount, kind }).collect()
     }
 
     /// What it means for those that still do it after replacement effects. Those with the same
@@ -131,12 +157,12 @@ impl Game {
     pub(crate) fn begin_acts(&self, act: Act, slot: Option<Slot>) -> Vec<Block> {
         let mut groups: Vec<Group> = vec![];
         for e in &self.committed {
-            let Event::Do { act: now, player, what, amount } = e else { continue };
+            let Event::Do { act: now, player, what, amount, kind } = e else { continue };
             if *now != act {
                 continue;
             }
             let i = groups.iter().position(|g| g.number == *amount).unwrap_or_else(|| {
-                groups.push(Group { number: *amount, who: vec![], it: vec![] });
+                groups.push(Group { number: *amount, who: vec![], it: vec![], kind: *kind });
                 groups.len() - 1
             });
             groups[i].who.push(Entity::Player(*player));
