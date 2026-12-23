@@ -31,13 +31,27 @@ fn casting_a_creature() {
     s.expects(A, Reason::Priority);
 }
 
+// Even when the active player was the last to pass.
 // [CR 117.3b]
 #[test]
 fn active_player_gets_priority_after_a_resolution() {
-    let mut s = Scenario::new().hand(A, "Memnite").start(A, PrecombatMain);
-    s.cast_and_resolve(A, "Memnite");
+    let mut s = Scenario::new().hand(A, "Memnite").battlefield(B, "Island").start(A, PrecombatMain);
+    s.cast(A, "Memnite").pass();
+    s.expects(B, Reason::Priority).activate("Island").pass();
+    s.expects(A, Reason::Priority).pass();
+    assert_eq!(s.names(A, Zone::Battlefield), ["Memnite"]);
     s.expects(A, Reason::Priority);
     assert_eq!(s.game.turn().step, PrecombatMain);
+}
+
+// The stack is empty and it is a main phase, but not B's.
+// [CR 302.1, 117.1a]
+#[test]
+fn no_creatures_on_the_opponents_turn() {
+    let mut s = Scenario::new().hand(B, "Memnite").start(A, PrecombatMain);
+    s.pass();
+    s.expects(B, Reason::Priority);
+    assert_eq!(s.options(), [Choice::Pass]);
 }
 
 // [CR 302.1, 117.1a, 505.6a, 305.1]

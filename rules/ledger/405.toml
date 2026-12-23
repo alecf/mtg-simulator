@@ -5,6 +5,7 @@ hash = "92f097759e61"
 status = "todo"
 tests = [
   "crates/cards/tests/rules/casting.rs::casting_a_creature",
+  "crates/cards/tests/rules/setup.rs::public_zones_are_public",
 ]
 
 ["405.2"]

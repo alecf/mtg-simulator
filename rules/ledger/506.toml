@@ -75,9 +75,6 @@ status = "todo"
 ["506.4b"]
 hash = "8f9e82c39060"
 status = "todo"
-tests = [
-  "crates/cards/tests/rules/combat.rs::zero_power_deals_no_damage",
-]
 
 ["506.4c"]
 hash = "545f5af57b59"

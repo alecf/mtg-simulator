@@ -41,6 +41,7 @@ code = [
   "crates/engine/src/frame.rs::state_based_actions",
 ]
 tests = [
+  "crates/cards/tests/rules/ending.rs::negative_life_loses",
   "crates/cards/tests/rules/ending.rs::one_life_does_not_lose",
   "crates/cards/tests/rules/ending.rs::zero_life_loses",
 ]

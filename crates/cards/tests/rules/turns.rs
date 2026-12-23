@@ -78,6 +78,16 @@ fn unspent_mana_empties_between_steps() {
     assert!(s.mana(A).is_empty());
 }
 
+// Main phases have no steps, but it empties all the same.
+// [CR 106.4, 500.5]
+#[test]
+fn unspent_mana_empties_after_a_main_phase() {
+    let mut s = Scenario::new().battlefield(A, "Forest").start(A, PrecombatMain);
+    s.activate("Forest").pass().pass();
+    assert_eq!(s.game.turn().step, BeginCombat);
+    assert!(s.mana(A).is_empty());
+}
+
 // The nonactive player loses theirs too.
 // [CR 106.4, 500.5, 117.1d, 605.3a]
 #[test]

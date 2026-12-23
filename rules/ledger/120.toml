@@ -128,12 +128,9 @@ status = "todo"
 
 ["120.8"]
 hash = "0ab2ba238f12"
-status = "implemented"
+status = "todo"
 code = [
   "crates/engine/src/event.rs::lower",
-]
-tests = [
-  "crates/cards/tests/rules/combat.rs::zero_power_deals_no_damage",
 ]
 
 ["120.9"]

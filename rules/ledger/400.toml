@@ -16,6 +16,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/setup.rs::hidden_zones_are_hidden",
+  "crates/cards/tests/rules/setup.rs::public_zones_are_public",
 ]
 
 ["400.3"]

@@ -50,7 +50,10 @@ fn opening_hands_and_life() {
         v.sort();
         v
     };
-    assert_ne!(order(A), sorted(A));
+    let mut as_given = vec!["Forest"; 20];
+    as_given.extend(["Runeclaw Bear"; 20]);
+    let top_first: Vec<_> = order(A).into_iter().rev().collect();
+    assert_ne!(top_first, as_given);
     assert_ne!(order(A), order(B));
     assert_eq!(sorted(A).iter().filter(|n| *n == "Forest").count(), 20);
 }
@@ -102,6 +105,26 @@ fn mulligans_go_in_rounds() {
     s.expects(B, Reason::Priority);
 }
 
+// The old hand is shuffled in before the new one is drawn. Were it put on top, or
+// drawn from an unshuffled library, the new hand would be predictable.
+// [CR 103.5]
+#[test]
+fn a_mulligan_gives_a_random_new_hand() {
+    let each = "Plains; Island; Swamp; Mountain; Forest; Memnite; Alpha Myr; Hill Giant; \
+        Gray Ogre; Coral Eel; Watchwolf; Craw Wurm; Goblin Piker; Glory Seeker";
+    // 14 different cards, 7 in hand. A card is drawn again half of the time.
+    let mut again = 0;
+    for seed in 0..200 {
+        let mut s = Scenario::with(|c| c.seed = seed).library(A, each).library(B, each).new_game();
+        let old = s.names(A, Zone::Hand);
+        s.yes_no(A, Reason::Mulligan, true).yes_no(B, Reason::Mulligan, false);
+        let new = s.names(A, Zone::Hand);
+        again += new.iter().filter(|c| old.contains(c)).count();
+    }
+    // Expected 700; the standard deviation is about 19.
+    assert!((600..=800).contains(&again), "{again}");
+}
+
 // "A player can take mulligans until their opening hand would be zero cards."
 // [CR 103.5]
 #[test]
@@ -145,6 +168,25 @@ fn hidden_zones_are_hidden() {
     assert_eq!((o.players[1].hand_size, o.players[1].library_size), (7, 33));
     assert!(o.players[1].hand.is_empty());
     assert!(o.players.iter().all(|p| p.library.is_empty()));
+}
+
+// [CR 400.2, 404.2, 405.1]
+#[test]
+fn public_zones_are_public() {
+    let mut s = Scenario::new()
+        .hand(A, "Memnite")
+        .graveyard(A, "Craw Wurm; Island")
+        .battlefield(A, "Hill Giant (tapped)")
+        .start(A, Step::PrecombatMain);
+    s.cast(A, "Memnite");
+    let o = s.game.observe(B);
+    let names = |v: &[mtg_engine::observe::ObjectView]| {
+        v.iter().map(|c| c.chars.name.to_string()).collect::<Vec<_>>()
+    };
+    assert_eq!(names(&o.players[0].graveyard), ["Craw Wurm", "Island"]);
+    assert_eq!(names(&o.stack), ["Memnite"]);
+    assert_eq!(names(&o.battlefield), ["Hill Giant"]);
+    assert!(o.battlefield[0].tapped);
 }
 
 // Cards put on the bottom are known to the player who put them there, and only

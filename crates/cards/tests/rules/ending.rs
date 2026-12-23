@@ -13,6 +13,14 @@ fn zero_life_loses() {
     assert!(s.game.submit(Answer::Choose(0)).is_err(), "nothing happens after the end");
 }
 
+// [CR 104.3b, 704.5a]
+#[test]
+fn negative_life_loses() {
+    let mut s = Scenario::new().battlefield(A, "Hill Giant").life(B, 2).start(A, BeginCombat);
+    s.attack(&["Hill Giant"]).block(&[]).pass().pass();
+    assert_eq!((s.life(B), s.result()), (-1, Some(&GameResult::Win(A))));
+}
+
 // One life left is enough.
 // [CR 104.3b, 704.5a]
 #[test]
@@ -43,6 +51,7 @@ fn drawing_from_an_empty_library_loses() {
 #[test]
 fn losing_together_is_a_draw() {
     let mut s = Scenario::new().library(A, "6 Forest").library(B, "6 Forest").new_game();
+    assert_eq!((s.names(A, Zone::Hand).len(), s.names(B, Zone::Hand).len()), (6, 6));
     s.yes_no(A, Reason::Mulligan, false);
     assert_eq!(s.result(), None);
     s.yes_no(B, Reason::Mulligan, false);

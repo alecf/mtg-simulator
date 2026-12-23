@@ -101,6 +101,7 @@ code = [
   "crates/engine/src/frame.rs::step_setup",
 ]
 tests = [
+  "crates/cards/tests/rules/setup.rs::a_mulligan_gives_a_random_new_hand",
   "crates/cards/tests/rules/setup.rs::bottomed_cards_are_remembered",
   "crates/cards/tests/rules/setup.rs::mulligans_go_in_rounds",
   "crates/cards/tests/rules/setup.rs::no_mulligan_below_zero_cards",

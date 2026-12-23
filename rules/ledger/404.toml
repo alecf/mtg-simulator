@@ -7,6 +7,9 @@ status = "todo"
 ["404.2"]
 hash = "a77c444addca"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/setup.rs::public_zones_are_public",
+]
 
 ["404.3"]
 hash = "c13e78b640d4"

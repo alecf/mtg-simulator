@@ -18,6 +18,7 @@ code = [
   "crates/engine/src/frame.rs::step_combat_damage",
 ]
 tests = [
+  "crates/cards/tests/rules/combat.rs::zero_power_attackers",
   "crates/cards/tests/rules/combat.rs::zero_power_deals_no_damage",
 ]
 
@@ -41,6 +42,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/combat.rs::blocked_creatures_fight",
   "crates/cards/tests/rules/combat.rs::dividing_damage_among_blockers",
+  "crates/cards/tests/rules/combat.rs::zero_power_attackers",
 ]
 examples = [
   { hash = "0e88c870231a", tests = [] },

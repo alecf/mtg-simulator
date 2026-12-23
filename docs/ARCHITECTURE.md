@@ -19,7 +19,7 @@ A `Game` is one plain value: `Clone + Serialize + Hash`. It owns everything,
 including unfinished work and its RNG. There are three ways in:
 
 ```
-game.run()            -> Status::Decision(&Decision) | Status::Over(GameResult)
+game.run()            -> Some(&Decision) | None when the game is over
 game.submit(answer)   -> Ok | Err(why it is illegal), state untouched on Err
 game.observe(player)  -> Observation
 ```
@@ -30,7 +30,9 @@ The engine never recurses into unfinished rules work and never calls an agent.
 `game.frames: Vec<Frame>` is the call stack, as data. The driver loop steps the
 top frame; a step may finish, push a child, or set `game.pending = Decision`.
 `submit` validates against `pending`, stores the answer, and the asking frame
-consumes it on its next step. Results pass to the parent through `game.ret`.
+consumes it on its next step. A frame stepped without an answer asks again, so a
+question can be withdrawn and asked afresh. Results pass to the parent through
+`game.committed` (the last batch) and `game.paid`.
 
 | Frame | Rules | Notes |
 |---|---|---|
@@ -59,8 +61,8 @@ select some of these, order these, divide N among these, yes/no, number,
 attackers, blockers, pay), each with a machine-readable `reason`.
 
 A complete `Answer` is checked by `submit`. Large option sets are never listed.
-Instead `AnswerBuilder` offers the legal next small steps given a partial
-answer, so any agent can construct any legal answer by picking from short lists.
+Instead `Decision::next(picks)` offers the legal next small steps, so any agent
+can construct any legal answer by picking from short lists.
 
 ## 3. State
 
@@ -174,7 +176,8 @@ supplied the pair, so pairs acquired separately cannot mix (607.5).
 before the proposal, frames included. Mana abilities activated along the way are
 journaled as their *committed* batches.
 
-To reverse (734.1): restore `before`, then re-commit the batches of those mana
+To reverse (734.1): restore `before`, except for the random number generators
+(randomness is never replayed) and the card table (see §8), then re-commit the batches of those mana
 abilities that must stay or that the player chooses to keep. Committed events
 name concrete objects and the ids they produced, so they re-apply without
 re-running any choice or replacement. A batch must stay if it moved cards to or
@@ -194,9 +197,10 @@ gives every card in the library a new id in the new order, so an id says nothing
 about where a card used to be. `observe(p)` emits an unknown object as its id,
 zone, and owner only. It includes what a player controlled by `p` can see (724.4).
 
-`sample(p, seed)` returns a full game consistent with `observe(p)`: permute the
-card identities among objects unknown to `p`, within each owner, and reseed the
-RNG. Drawing uniformly is exact for unseen libraries and hands but ignores
+`sample(p, seed)` returns a full game consistent with `observe(p)`: relabel the
+cards unknown to `p`, within each owner, and reseed the RNG. It changes the card
+table, not the objects, so saved states inside frames stay consistent. A pending
+question for another player is withdrawn, because its options show their hand. Drawing uniformly is exact for unseen libraries and hands but ignores
 inference from behavior; that limit is documented for users.
 
 ## 9. Ending and loops

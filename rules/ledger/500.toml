@@ -34,6 +34,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/turns.rs::both_mana_pools_empty",
+  "crates/cards/tests/rules/turns.rs::unspent_mana_empties_after_a_main_phase",
   "crates/cards/tests/rules/turns.rs::unspent_mana_empties_between_steps",
 ]
 

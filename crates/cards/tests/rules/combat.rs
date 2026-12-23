@@ -144,9 +144,7 @@ fn dividing_damage_among_blockers() {
     assert_eq!(dead, ["Hill Giant", "Memnite"]);
 }
 
-// Blocked and then dead or not, a tapped or damaged creature deals full damage;
-// a creature with 0 power deals none.
-// [CR 510.1a, 120.8, 506.4b]
+// [CR 510.1a]
 #[test]
 fn zero_power_deals_no_damage() {
     let mut s = Scenario::new()
@@ -158,6 +156,29 @@ fn zero_power_deals_no_damage() {
     assert_eq!((s.damage("Phyrexian Walker"), s.damage("Runeclaw Bear")), (2, 0));
     let hits = s.batches().flatten().filter(|e| matches!(e, Event::Damage { .. })).count();
     assert_eq!(hits, 1);
+}
+
+// [CR 510.1a, 510.1c]
+#[test]
+fn zero_power_attackers() {
+    let start = || {
+        let mut s = Scenario::new()
+            .battlefield(A, "Phyrexian Walker")
+            .battlefield(B, "2 Memnite")
+            .start(A, BeginCombat);
+        s.attack(&["Phyrexian Walker"]);
+        s
+    };
+    let hits =
+        |s: &Play| s.batches().flatten().filter(|e| matches!(e, Event::Damage { .. })).count();
+    let mut s = start();
+    s.block(&[]).to(EndCombat);
+    assert_eq!((s.life(B), hits(&s)), (20, 0));
+    // Blocked by two: there is nothing to divide, so nobody is asked.
+    let mut s = start();
+    s.block(&[("Memnite", "Phyrexian Walker"), ("Memnite#2", "Phyrexian Walker")]);
+    s.to(EndCombat);
+    assert_eq!((s.damage("Phyrexian Walker"), hits(&s)), (2, 2));
 }
 
 // [CR 511.3, 506.4, 508.1k]
