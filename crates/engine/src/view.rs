@@ -136,7 +136,8 @@ impl Chars {
     pub fn spell(&self) -> Option<Arc<Body>> {
         if self.is_aura() {
             let what = self.enchants();
-            let target = Target { what, min: Value::N(1), max: Value::N(1), divide: None };
+            let target =
+                Target { what, min: Value::N(1), max: Value::N(1), divide: None, by: None };
             return Some(Arc::new(Body { targets: vec![target], ..Body::default() }));
         }
         self.abilities.iter().find_map(|a| match a {

@@ -226,7 +226,7 @@ fn each_player_sacrifices() {
     s.expects(A, Reason::Sacrifice);
 }
 
-// [CR 701.9a, 701.9b, 101.3, 402.3]
+// [CR 701.9a, 701.9b, 101.3, 402.3, 609.3, 609.3#1]
 #[test]
 fn discarding() {
     let start = |hand| {
@@ -714,4 +714,17 @@ fn a_copy_had_no_mana_spent_on_it() {
     s.resolve();
     // Both {G} and {W} were spent on the original: the white one for X.
     assert_eq!(s.life(A), 24);
+}
+
+// Being black as well doesn't matter. [CR 608.2j, 105.2]
+#[test]
+fn destroying_all_white_creatures() {
+    let mut s = Scenario::new()
+        .hand(A, "Virtue's Ruin")
+        .battlefield(A, "3 Swamp; Isshin, Two Heavens as One")
+        .battlefield(B, "Soul Warden; Mayhem Devil; Memnite")
+        .start(A, PrecombatMain);
+    s.cast_and_resolve(A, "Virtue's Ruin");
+    assert_eq!(s.names(B, Zone::Battlefield), ["Mayhem Devil", "Memnite"]);
+    assert!(s.names(A, Zone::Graveyard).contains(&"Isshin, Two Heavens as One".into()));
 }

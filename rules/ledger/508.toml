@@ -120,6 +120,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/triggers.rs::attacking",
+  "crates/cards/tests/rules/triggers.rs::attacking_twice_as_hard",
 ]
 
 ["508.3b"]

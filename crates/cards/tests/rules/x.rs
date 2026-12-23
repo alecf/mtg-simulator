@@ -201,7 +201,7 @@ fn a_number_that_cannot_be_determined() {
 // ---- Zones and controllers ----
 
 // It triggers in its owner's graveyard, whoever controlled it before, and only there.
-// [CR 113.6b, 108.3, 108.4a, 113.8, 603.3a]
+// [CR 113.6b, 108.3, 108.4a, 113.8, 603.2f, 603.3a]
 #[test]
 fn a_trigger_in_the_graveyard() {
     let mut s = Scenario::new()
@@ -222,7 +222,9 @@ fn a_trigger_in_the_graveyard() {
     assert_eq!(ability.controller, Some(B), "its owner");
     s.pass().pass().yes_no(B, Reason::May, true);
     assert_eq!(s.names(B, Zone::Hand), ["Squee, Goblin Nabob"]);
-    s.to_turn(A, Upkeep);
+    // Not in the hand, where not everybody can see it. [CR 603.2f]
+    s.to_turn(A, Upkeep).priority(A);
+    s.to_turn(B, Upkeep).priority(B);
     assert!(s.stack().is_empty());
 }
 

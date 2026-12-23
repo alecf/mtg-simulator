@@ -39,6 +39,8 @@ pub enum Frame {
     Block,
     CombatDamage(CombatDamage),
     Events(EventsFrame),
+    /// Makes these the events most recently committed again.
+    Committed(Vec<Event>),
 }
 
 #[derive(Clone, Copy, Hash, Debug, Serialize, Deserialize)]
@@ -134,6 +136,7 @@ impl Game {
             Frame::Block => self.step_block(),
             Frame::CombatDamage(f) => self.step_combat_damage(f),
             Frame::Events(f) => self.step_events(f),
+            Frame::Committed(events) => self.committed = events,
         }
     }
 
@@ -638,6 +641,7 @@ impl Game {
         }
         out.extend(self.activations(p, sorcery_time, &means, &cants));
         out.extend(self.ignorable(p));
+        out.extend(self.instant_mana(p, &means));
         out.extend(means.abilities);
         out
     }

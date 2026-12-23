@@ -551,3 +551,239 @@ fn counting_colors() {
     s.pass().pass().yes_no(A, Reason::May, true);
     assert_eq!(s.life(A), 22);
 }
+
+// ---- Modes, and triggering more than once ----
+
+// The mode is chosen as the ability goes on the stack. One without a legal target can't
+// be chosen. [CR 603.3c, 700.2b, 603.3d]
+#[test]
+fn a_modal_trigger() {
+    let start = |field: &str| {
+        let mut s = Scenario::new()
+            .hand(A, "Knight of Autumn")
+            .battlefield(A, "2 Forest; Plains")
+            .battlefield(B, field)
+            .start(A, PrecombatMain);
+        s.cast(A, "Knight of Autumn").pass().pass().expects(A, Reason::Mode);
+        s
+    };
+    let mut s = start("Hill Giant");
+    assert_eq!(s.options(), [Choice::Mode(0), Choice::Mode(2)]);
+    s.mode(0).resolve();
+    let knight = s.game.object(s.permanent("Knight of Autumn")).unwrap();
+    assert_eq!(knight.counters.values().sum::<u32>(), 2);
+    let mut s = start("Sol Ring");
+    s.mode(1).target(&["Sol Ring"]).resolve();
+    assert_eq!(s.names(B, Zone::Graveyard), ["Sol Ring"]);
+}
+
+// It counts for its own controller's permanents, for anything that enters, and for
+// what enters together with it. Two of them don't add to each other. [CR 603.2d]
+#[test]
+fn triggering_an_additional_time() {
+    let start = |mine: &str| {
+        Scenario::new()
+            .hand(A, "Elvish Visionary; Panharmonicon")
+            .library(A, "9 Forest")
+            .battlefield(A, "8 Forest")
+            .battlefield(A, mine)
+            .battlefield(B, "Soul Warden")
+            .start(A, PrecombatMain)
+    };
+    let mut s = start("Panharmonicon");
+    s.cast(A, "Elvish Visionary").pass().pass().trigger("Elvish Visionary").priority(A);
+    let of = |s: &Play, name: &str| s.stack().iter().filter(|n| n.starts_with(name)).count();
+    assert_eq!((of(&s, "Elvish Visionary"), of(&s, "Soul Warden")), (2, 1));
+    let mut s = start("2 Panharmonicon");
+    s.cast(A, "Elvish Visionary").pass().pass();
+    s.trigger("Elvish Visionary").trigger("Elvish Visionary").priority(A);
+    assert_eq!(of(&s, "Elvish Visionary"), 3);
+    // Something else entering isn't an artifact or creature.
+    let mut s = Scenario::new()
+        .battlefield(A, "Panharmonicon; Phyrexian Arena")
+        .library(A, "9 Forest")
+        .start(A, Upkeep);
+    s.priority(A);
+    assert_eq!(s.stack().len(), 1);
+}
+
+// The instances have their own targets and are about the same attack.
+// [CR 603.2d, 508.3a]
+#[test]
+fn attacking_twice_as_hard() {
+    let mut s = Scenario::new()
+        .battlefield(A, "Isshin, Two Heavens as One; Agate-Blade Assassin")
+        .start(A, DeclareAttackers);
+    s.attack(&["Agate-Blade Assassin"]).trigger("Agate-Blade Assassin").priority(A);
+    assert_eq!(s.stack().len(), 2);
+    s.resolve().resolve();
+    assert_eq!((s.life(A), s.life(B)), (22, 18));
+}
+
+// It sees itself sacrificed, and what is sacrificed at the same time. Dying in another
+// way isn't enough. [CR 603.10, 603.10a, 701.21a]
+#[test]
+fn sacrificing() {
+    let start = || {
+        Scenario::new()
+            .hand(A, "Innocent Blood; Murder")
+            .battlefield(A, "4 Swamp; Mayhem Devil")
+            .battlefield(B, "Hill Giant; Memnite")
+            .start(A, PrecombatMain)
+    };
+    let mut s = start();
+    s.cast(A, "Innocent Blood").pass().pass().expects(B, Reason::Sacrifice).select(&["Memnite"]);
+    s.trigger("Mayhem Devil");
+    for _ in 0..2 {
+        s.expects(A, Reason::Targets).target(&["B"]);
+    }
+    s.resolve().resolve();
+    assert_eq!(s.life(B), 18);
+    let mut s = start();
+    s.cast_at(A, "Murder", "Memnite").resolve();
+    assert!(s.stack().is_empty());
+}
+
+// [CR 603.10e, 701.6a]
+#[test]
+fn a_spell_is_countered() {
+    let mut s = Scenario::new()
+        .hand(A, "Shock; Shock")
+        .hand(B, "Counterspell; Unsummon")
+        .library(A, "2 Forest")
+        .battlefield(A, "Multani's Presence; 2 Mountain; Memnite")
+        .battlefield(B, "3 Island; Hill Giant; Multani's Presence")
+        .start(A, PrecombatMain);
+    s.cast_at(A, "Shock", "B").pass().cast_at(B, "Counterspell", "Shock").resolve();
+    assert_eq!(s.stack(), ["Multani's Presence ability"], "only of its controller");
+    s.resolve();
+    // Without a legal target a spell doesn't resolve, but nothing counters it.
+    s.cast_at(A, "Shock", "Hill Giant").pass().cast_at(B, "Unsummon", "Hill Giant");
+    s.resolve().resolve();
+    assert_eq!((s.names(A, Zone::Hand).len(), s.stack().len()), (1, 0));
+}
+
+// It triggers although abilities of artifacts can't be activated. [CR 603.2a]
+#[test]
+fn triggering_when_nothing_can_be_activated() {
+    let mut s = Scenario::new()
+        .battlefield(A, "Null Rod; Howling Mine; Sol Ring")
+        .library(A, "3 Forest")
+        .start(A, Draw);
+    assert!(!s.can_activate("Sol Ring"));
+    assert_eq!(s.stack(), ["Howling Mine ability"]);
+    s.resolve();
+    assert_eq!(s.names(A, Zone::Hand).len(), 2);
+}
+
+// ---- "Until" ----
+
+// They come back at the same moment, so each sees the other enter. Nothing uses the
+// stack for it. [CR 610.3, 610.3c, 610.3d, 610.3d#1]
+#[test]
+fn two_banisher_priests() {
+    let mut s = Scenario::new()
+        .hand(A, "2 Banisher Priest; Day of Judgment")
+        .battlefield(A, "10 Plains")
+        .battlefield(B, "2 Soul Warden")
+        .start(A, PrecombatMain);
+    // The one still there sees the second Priest, and gains life for both.
+    s.cast(A, "Banisher Priest").pass().pass();
+    s.expects(A, Reason::Targets).target(&["Soul Warden"]).trigger("Soul Warden").priority(A);
+    s.resolve().resolve().resolve();
+    s.cast(A, "Banisher Priest").pass().pass();
+    s.expects(A, Reason::Targets).target(&["Soul Warden"]).resolve().resolve();
+    assert_eq!(s.names(B, Zone::Exile), ["Soul Warden", "Soul Warden"]);
+    let life = s.life(B);
+    s.cast(A, "Day of Judgment").pass().pass().expects(A, Reason::GraveyardOrder);
+    s.select(&["Banisher Priest#1", "Banisher Priest#2"]).trigger("Soul Warden").priority(A);
+    assert_eq!(s.names(B, Zone::Battlefield), ["Soul Warden", "Soul Warden"]);
+    assert_eq!(s.stack().len(), 2);
+    s.resolve().resolve();
+    assert_eq!(s.life(B), life + 2);
+}
+
+// Unlike with Journey to Nowhere, nothing is exiled if the Priest is already gone.
+// [CR 610.3b]
+#[test]
+fn the_priest_is_already_gone() {
+    let mut s = Scenario::new()
+        .hand(A, "Banisher Priest")
+        .hand(B, "Murder")
+        .battlefield(A, "3 Plains")
+        .battlefield(B, "Hill Giant; 3 Swamp")
+        .start(A, PrecombatMain);
+    s.cast_and_resolve(A, "Banisher Priest").target(&["Hill Giant"]);
+    s.cast_at(B, "Murder", "Banisher Priest").resolve();
+    assert_eq!(s.stack(), ["Banisher Priest ability"]);
+    s.resolve();
+    assert!(s.names(B, Zone::Exile).is_empty());
+    assert!(s.names(B, Zone::Battlefield).contains(&"Hill Giant".into()));
+}
+
+// It goes back to the zone it came from. [CR 610.3]
+#[test]
+fn back_to_the_hand() {
+    let mut s = Scenario::new()
+        .hand(A, "Brain Maggot; Murder")
+        .hand(B, "Hill Giant; Forest")
+        .battlefield(A, "5 Swamp")
+        .start(A, PrecombatMain);
+    s.cast_and_resolve(A, "Brain Maggot").target(&["B"]).pass().pass();
+    assert_eq!(s.candidates(), ["Hill Giant"]);
+    s.select(&["Hill Giant"]).priority(A);
+    assert_eq!(s.names(B, Zone::Exile), ["Hill Giant"]);
+    s.cast_at(A, "Murder", "Brain Maggot").resolve();
+    assert_eq!(s.names(B, Zone::Hand).len(), 2);
+    assert!(s.names(B, Zone::Exile).is_empty() && s.stack().is_empty());
+}
+
+// Each ability is about its own kicker cost only. [CR 607.2i, 607.4, 603.4]
+#[test]
+fn two_kicker_costs() {
+    let start = || {
+        let mut s = Scenario::new()
+            .hand(A, "Thunderscape Battlemage")
+            .hand(B, "3 Forest")
+            .battlefield(A, "3 Mountain; 2 Swamp; Forest")
+            .battlefield(B, "Phyrexian Arena")
+            .start(A, PrecombatMain);
+        s.begin_cast(A, "Thunderscape Battlemage").expects(A, Reason::OptionalCosts);
+        s
+    };
+    let mut s = start();
+    s.choose(Choice::OptionalCost(1)).choose(Choice::Done).pay().pass().pass();
+    s.target(&["Phyrexian Arena"]).priority(A);
+    assert_eq!(s.stack().len(), 1);
+    s.resolve();
+    assert_eq!((s.names(B, Zone::Hand).len(), s.names(B, Zone::Graveyard).len()), (3, 1));
+    let mut s = start();
+    s.choose(Choice::OptionalCost(0)).choose(Choice::Done).pay().pass().pass();
+    s.target(&["B"]).priority(A);
+    assert_eq!(s.stack().len(), 1);
+    s.pass().pass().select(&["Forest#1", "Forest#2"]).select(&["Forest#1", "Forest#2"]);
+    s.priority(A);
+    assert_eq!((s.names(B, Zone::Hand).len(), s.names(B, Zone::Graveyard).len()), (1, 2));
+}
+
+// It triggers when it is itself returned, as everybody could see it. [CR 603.10a, 603.6c]
+#[test]
+fn returned_to_the_hand() {
+    let mut s = Scenario::new()
+        .hand(B, "2 Boomerang")
+        .battlefield(A, "Warped Devotion; Memnite")
+        .battlefield(B, "4 Island")
+        .start(B, PrecombatMain);
+    for _ in 0..2 {
+        s.cast_at(
+            B,
+            "Boomerang",
+            if s.names(A, Zone::Graveyard).is_empty() { "Memnite" } else { "Warped Devotion" },
+        );
+        s.resolve();
+        assert_eq!(s.stack(), ["Warped Devotion ability"]);
+        s.resolve();
+        assert!(s.names(A, Zone::Hand).is_empty());
+    }
+    assert_eq!(s.names(A, Zone::Graveyard), ["Memnite", "Warped Devotion"]);
+}

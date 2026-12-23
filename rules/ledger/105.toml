@@ -19,6 +19,7 @@ tests = [
   "crates/cards/tests/rules/casting.rs::colors_come_from_the_mana_cost",
   "crates/cards/tests/rules/casting.rs::dryad_arbor",
   "crates/cards/tests/rules/permissions.rs::colors_among_permanents",
+  "crates/cards/tests/rules/spells.rs::destroying_all_white_creatures",
   "crates/cards/tests/rules/triggers.rs::counting_colors",
   "crates/engine/src/types.rs::colors_come_from_mana_symbols",
 ]

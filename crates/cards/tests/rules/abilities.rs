@@ -428,3 +428,93 @@ fn copying_an_ability() {
     s.resolve().resolve();
     assert_eq!(s.names(A, Zone::Hand), ["Forest", "Island"]);
 }
+
+// ---- Choices of an opponent ----
+
+// The controller chooses first. The ability is still theirs. [CR 602.3, 602.3b]
+#[test]
+fn an_opponent_chooses_a_target() {
+    let mut s = Scenario::new()
+        .battlefield(A, "Cuombajj Witches; Memnite")
+        .battlefield(B, "Eager Cadet")
+        .start(A, PrecombatMain);
+    s.activate("Cuombajj Witches").expects(A, Reason::Targets).target(&["Eager Cadet"]);
+    s.expects(B, Reason::Targets).target(&["Memnite"]);
+    let ability = s.game.object(s.game.stack()[0]).unwrap();
+    assert_eq!(ability.controller, Some(A));
+    s.pay().resolve();
+    assert_eq!(s.names(A, Zone::Graveyard), ["Memnite"]);
+    assert_eq!(s.names(B, Zone::Graveyard), ["Eager Cadet"]);
+}
+
+// [CR 601.7, 601.7b, 115.3]
+#[test]
+fn an_opponent_chooses_targets_of_a_spell() {
+    let mut s = Scenario::new()
+        .hand(A, "Volcanic Offering")
+        .battlefield(A, "5 Mountain; Wasteland")
+        .battlefield(B, "Wasteland; Wastes; City of Brass; Craw Wurm; Memnite")
+        .start(A, PrecombatMain);
+    s.begin_cast(A, "Volcanic Offering").expects(A, Reason::Targets);
+    assert_eq!(s.candidates(), ["Wasteland", "City of Brass"]);
+    s.target(&["City of Brass"]).expects(B, Reason::Targets).target(&["Wasteland"]);
+    s.expects(A, Reason::Targets).target(&["Craw Wurm"]);
+    s.expects(B, Reason::Targets).target(&["Craw Wurm"]);
+    s.pay().resolve();
+    assert_eq!(s.names(B, Zone::Battlefield), ["Wastes", "Memnite"]);
+}
+
+// ---- When mana abilities can be activated ----
+
+// It needs priority, so it can't pay for a spell being cast. [CR 602.5e, 605.3a]
+#[test]
+fn only_as_an_instant() {
+    let mut s = Scenario::new()
+        .hand(A, "Shock; Memnite")
+        .graveyard(A, "Reassembling Skeleton")
+        .battlefield(A, "Lion's Eye Diamond; Mountain")
+        .start(A, PrecombatMain);
+    s.begin_cast(A, "Shock").target(&["B"]);
+    assert!(!s.can_activate("Lion's Eye Diamond"));
+    s.pay();
+    let obj = s.find(Zone::Graveyard, A, "Reassembling Skeleton");
+    let skeleton = Choice::Activate { obj, ability: 0 };
+    assert!(!s.options().contains(&skeleton), "the mana has to be there first");
+    s.activate("Lion's Eye Diamond").choose(Choice::Mana(Black));
+    assert_eq!(s.mana(A), [Black; 3]);
+    assert!(s.names(A, Zone::Hand).is_empty());
+    assert_eq!(s.names(A, Zone::Graveyard).len(), 3, "Shock is on the stack");
+    assert!(s.options().contains(&skeleton));
+}
+
+// Without creatures it adds nothing, but it is still a mana ability.
+// [CR 605.1, 605.2, 605.2#1, 605.3]
+#[test]
+fn a_mana_ability_that_adds_nothing() {
+    for (creatures, mana) in [("Sol Ring", 0), ("Memnite; Hill Giant", 2)] {
+        let mut s = Scenario::new()
+            .battlefield(A, &format!("Gaea's Cradle; {creatures}"))
+            .battlefield(B, "Memnite")
+            .start(A, PrecombatMain);
+        s.activate("Gaea's Cradle").expects(A, Reason::Priority);
+        assert_eq!((s.stack().len(), s.mana(A).len()), (0, mana));
+    }
+}
+
+// A spell that adds mana uses the stack and can't be cast to pay for another one.
+// [CR 605.5, 605.5b]
+#[test]
+fn a_spell_that_adds_mana() {
+    let mut s = Scenario::new()
+        .hand(A, "Dark Ritual; Murder")
+        .battlefield(A, "Swamp")
+        .battlefield(B, "Memnite")
+        .start(A, PrecombatMain);
+    assert!(!s.offers("Murder"));
+    s.cast(A, "Dark Ritual");
+    assert_eq!((s.stack().len(), s.mana(A).len()), (1, 0));
+    s.resolve();
+    assert_eq!(s.mana(A), [Black; 3]);
+    s.begin_cast(A, "Murder").target(&["Memnite"]).spend().resolve();
+    assert_eq!(s.names(B, Zone::Graveyard), ["Memnite"]);
+}

@@ -77,6 +77,7 @@ code = [
   "crates/engine/src/announce.rs::step_announce",
 ]
 tests = [
+  "crates/cards/tests/rules/abilities.rs::an_opponent_chooses_targets_of_a_spell",
   "crates/cards/tests/rules/permissions.rs::a_spell_that_targets_only_a_player",
   "crates/cards/tests/rules/spells.rs::exactly_six_different_targets",
   "crates/cards/tests/rules/spells.rs::repeating_a_mode",

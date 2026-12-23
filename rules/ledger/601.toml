@@ -7,7 +7,8 @@ note = "About older wordings; Oracle texts say \"cast\"."
 
 ["601.1a"]
 hash = "547606ed595c"
-status = "todo"
+status = "definitional"
+note = "Explains the word \"play\"; playing a land is 305 and 505.6b, casting is 601.2. Both are offered as separate choices."
 
 ["601.2"]
 hash = "746d1e372602"
@@ -319,20 +320,30 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/limits.rs::flash_if_x_is_small",
+  "crates/cards/tests/rules/limits.rs::flash_that_is_gone_while_casting",
   "crates/cards/tests/rules/limits.rs::forbidden_for_some_x",
 ]
 
 ["601.6a"]
 hash = "5b62f063126b"
-status = "todo"
-note = "Needs a condition that can stop being met during casting."
+status = "implemented"
 code = [
   "crates/engine/src/limits.rs",
+]
+tests = [
+  "crates/cards/tests/rules/limits.rs::flash_that_is_gone_while_casting",
 ]
 
 ["601.7"]
 hash = "dba2e2cce037"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::step_announce",
+  "crates/engine/src/card.rs::one",
+]
+tests = [
+  "crates/cards/tests/rules/abilities.rs::an_opponent_chooses_targets_of_a_spell",
+]
 
 ["601.7a"]
 hash = "8a6d9c4e9f7d"
@@ -340,7 +351,13 @@ status = "todo"
 
 ["601.7b"]
 hash = "343e09f6b273"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::step_announce",
+]
+tests = [
+  "crates/cards/tests/rules/abilities.rs::an_opponent_chooses_targets_of_a_spell",
+]
 
 ["601.8"]
 hash = "9b9d3f4be0ee"

@@ -47,7 +47,10 @@ note = "About older wordings; Oracle texts say \"activate\"."
 
 ["602.1e"]
 hash = "9240f0712623"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::step_announce",
+]
 tests = [
   "crates/cards/tests/rules/totals.rs::abilities_costing_more",
 ]
@@ -98,7 +101,14 @@ tests = [
 
 ["602.3"]
 hash = "26ffbdfc9fe1"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::step_announce",
+  "crates/engine/src/card.rs::one",
+]
+tests = [
+  "crates/cards/tests/rules/abilities.rs::an_opponent_chooses_a_target",
+]
 
 ["602.3a"]
 hash = "11795a4f0bfe"
@@ -106,7 +116,13 @@ status = "todo"
 
 ["602.3b"]
 hash = "9bb8e1598ae8"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::step_announce",
+]
+tests = [
+  "crates/cards/tests/rules/abilities.rs::an_opponent_chooses_a_target",
+]
 
 ["602.4"]
 hash = "2f37bb996880"
@@ -166,4 +182,11 @@ tests = [
 
 ["602.5e"]
 hash = "2f368dd49f88"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::instant_mana",
+  "crates/engine/src/card.rs::one",
+]
+tests = [
+  "crates/cards/tests/rules/abilities.rs::only_as_an_instant",
+]

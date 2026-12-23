@@ -221,6 +221,15 @@ pub struct Delayed {
     pub next: bool,
 }
 
+/// Objects that were moved "until" something leaves the battlefield. [CR 610.3]
+#[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+pub struct Return {
+    pub host: ObjId,
+    pub objects: Vec<ObjId>,
+    /// Where they were before.
+    pub to: Zone,
+}
+
 /// [CR 109.1]
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
 pub struct Object {
@@ -579,6 +588,7 @@ pub struct Game {
     /// Abilities that have triggered but are not on the stack yet. [CR 603.3]
     pub(crate) triggered: Vec<Pending>,
     pub(crate) delayed: Vec<Delayed>,
+    pub(crate) returns: Vec<Return>,
     pub(crate) quiet: Quiet,
     pub(crate) result: Option<GameResult>,
     pub(crate) decisions: u64,
@@ -610,6 +620,7 @@ impl Hash for Game {
             paid,
             triggered,
             delayed,
+            returns,
             quiet,
             result,
             decisions: _,
@@ -618,7 +629,7 @@ impl Hash for Game {
         cards.iter().for_each(|c| (c.digest, c.owner).hash(h));
         (players, objects, battlefield, stack, exile, command, turn).hash(h);
         (next_obj, clock, rng, shufflers, frames, pending, answer, committed, paid, result).hash(h);
-        (chosen, triggered, delayed, quiet).hash(h);
+        (chosen, triggered, delayed, returns, quiet).hash(h);
     }
 }
 

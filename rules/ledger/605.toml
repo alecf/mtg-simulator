@@ -2,7 +2,14 @@
 
 ["605.1"]
 hash = "e17fa82d1191"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::adds_mana",
+  "crates/engine/src/card.rs::is_mana_ability",
+]
+tests = [
+  "crates/cards/tests/rules/abilities.rs::a_mana_ability_that_adds_nothing",
+]
 
 ["605.1a"]
 hash = "bba810b7a9ef"
@@ -23,7 +30,7 @@ tests = [
 
 ["605.1b"]
 hash = "ef007d1bf1c9"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/card.rs::is_mana_ability",
 ]
@@ -33,14 +40,27 @@ tests = [
 
 ["605.2"]
 hash = "860e819807ff"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::adds_mana",
+  "crates/engine/src/card.rs::is_mana_ability",
+]
+tests = [
+  "crates/cards/tests/rules/abilities.rs::a_mana_ability_that_adds_nothing",
+]
 examples = [
-  { hash = "c51fcf1e5f6e", tests = [] },
+  { hash = "c51fcf1e5f6e", tests = ["crates/cards/tests/rules/abilities.rs::a_mana_ability_that_adds_nothing"] },
 ]
 
 ["605.3"]
 hash = "11d107dcf1c6"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs",
+]
+tests = [
+  "crates/cards/tests/rules/abilities.rs::a_mana_ability_that_adds_nothing",
+]
 
 ["605.3a"]
 hash = "bf0a9c292820"
@@ -52,6 +72,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/abilities.rs::a_mana_ability_inside_another",
   "crates/cards/tests/rules/abilities.rs::mana_abilities_resolve_at_once",
+  "crates/cards/tests/rules/abilities.rs::only_as_an_instant",
   "crates/cards/tests/rules/costs.rs::mana_abilities_during_resolution",
   "crates/cards/tests/rules/limits.rs::abilities_that_cant_be_activated",
   "crates/cards/tests/rules/mana.rs::drain_power",
@@ -82,7 +103,10 @@ tests = [
 
 ["605.4"]
 hash = "7f3317a0ad03"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/trigger.rs::notice_triggers",
+]
 tests = [
   "crates/cards/tests/rules/abilities.rs::a_triggered_mana_ability",
 ]
@@ -103,11 +127,22 @@ examples = [
 
 ["605.5"]
 hash = "62837bd78091"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::adds_mana",
+  "crates/engine/src/card.rs::is_mana_ability",
+]
+tests = [
+  "crates/cards/tests/rules/abilities.rs::a_spell_that_adds_mana",
+]
 
 ["605.5a"]
 hash = "671d39e126cf"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::adds_mana",
+  "crates/engine/src/card.rs::is_mana_ability",
+]
 tests = [
   "crates/cards/tests/rules/abilities.rs::a_trigger_that_makes_no_mana",
   "crates/cards/tests/rules/abilities.rs::not_mana_abilities",
@@ -115,4 +150,11 @@ tests = [
 
 ["605.5b"]
 hash = "92f706d08855"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::adds_mana",
+  "crates/engine/src/card.rs::is_mana_ability",
+]
+tests = [
+  "crates/cards/tests/rules/abilities.rs::a_spell_that_adds_mana",
+]

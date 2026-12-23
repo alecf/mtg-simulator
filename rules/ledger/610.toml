@@ -2,36 +2,67 @@
 
 ["610.1"]
 hash = "fd4251a45906"
-status = "todo"
+status = "definitional"
+note = "Defines one-shot effects; each is carried out as its instruction says (608.2c, 701)."
 
 ["610.2"]
 hash = "04aa272e07f0"
-status = "todo"
+status = "definitional"
+note = "Points to delayed triggered abilities, 603.7."
 
 ["610.3"]
 hash = "6af63721edc9"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/event.rs",
+  "crates/engine/src/event.rs::take_returning",
+  "crates/engine/src/state.rs::new",
+]
 tests = [
+  "crates/cards/tests/rules/triggers.rs::back_to_the_hand",
   "crates/cards/tests/rules/triggers.rs::exiled_until_it_leaves",
+  "crates/cards/tests/rules/triggers.rs::two_banisher_priests",
 ]
 
 ["610.3a"]
 hash = "524e01a24e45"
 status = "todo"
+code = [
+  "crates/engine/src/resolve.rs::carry_out",
+]
 
 ["610.3b"]
 hash = "3f51cd02c0ec"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/triggers.rs::the_priest_is_already_gone",
+]
 
 ["610.3c"]
 hash = "7ff0f638887e"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::take_returning",
+]
+tests = [
+  "crates/cards/tests/rules/triggers.rs::two_banisher_priests",
+]
 
 ["610.3d"]
 hash = "021f5a7e1dca"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::take_returning",
+]
+tests = [
+  "crates/cards/tests/rules/triggers.rs::two_banisher_priests",
+]
 examples = [
-  { hash = "68abfda3ebf1", tests = [] },
+  { hash = "68abfda3ebf1", tests = ["crates/cards/tests/rules/triggers.rs::two_banisher_priests"] },
 ]
 
 ["610.4"]

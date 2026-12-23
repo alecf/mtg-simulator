@@ -2,7 +2,8 @@
 
 ["609.1"]
 hash = "bcfa4c48fafc"
-status = "todo"
+status = "definitional"
+note = "Defines \"effect\". Effects are carried out as 608.2, 610 and 611 say."
 
 ["609.2"]
 hash = "a9388b902f6a"
@@ -13,9 +14,15 @@ examples = [
 
 ["609.3"]
 hash = "d1f8775ba291"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/spells.rs::discarding",
+]
 examples = [
-  { hash = "13dbdf384b06", tests = [] },
+  { hash = "13dbdf384b06", tests = ["crates/cards/tests/rules/spells.rs::discarding"] },
 ]
 
 ["609.4"]
@@ -47,7 +54,8 @@ tests = [
 
 ["609.5"]
 hash = "60ebd70747fb"
-status = "todo"
+status = "definitional"
+note = "Says that there is no rule for ties; the text of the effect decides."
 
 ["609.6"]
 hash = "808da222aae4"

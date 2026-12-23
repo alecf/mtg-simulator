@@ -389,6 +389,7 @@ impl Game {
             Condition::Discarded(r) => {
                 self.ref_players(r, s).into_iter().any(|p| self.player(p).discarded)
             }
+            // [CR 607.2i, 607.4]
             Condition::Paid(name) => self.paid_costs(s, |a| a.paid.get(name).copied()) > 0,
             Condition::TurnOf(r) => self.ref_players(r, s).contains(&self.turn.active),
             Condition::During(step) => self.turn.step == *step,
@@ -496,6 +497,7 @@ impl Game {
             Filter::Type(t) => c.is(*t),
             Filter::Supertype(t) => c.supertypes.contains(*t),
             Filter::Subtype(t) => c.subtypes.contains(t),
+            // Other colors don't matter. [CR 608.2j]
             Filter::Color(x) => c.colors.contains(*x),
             Filter::Colorless => c.colors.is_empty(),
             Filter::Multicolored => c.colors.len() > 1,
@@ -526,6 +528,7 @@ impl Game {
             Filter::HasCounter(None) => !o.counters.is_empty(),
             Filter::HasCounter(Some(kind)) => o.counters.contains_key(kind),
             Filter::Token => matches!(o.kind, ObjKind::Token(_)),
+            Filter::SpellCopy => matches!(o.kind, ObjKind::Copy(_)),
             Filter::TargetCount(cmp, n) => {
                 o.zone == Zone::Stack && cmp.holds(targets_of(o).count() as i32, *n)
             }

@@ -131,7 +131,7 @@ enum Sources {
 
 /// What a player could pay with.
 pub(crate) struct Means {
-    /// Mana abilities that can be activated. [CR 605.3a]
+    /// Mana abilities that can be activated. [CR 605.3, 605.3a]
     pub abilities: Vec<Choice>,
     sources: Sources,
     /// What changes costs.
@@ -285,6 +285,24 @@ impl Game {
         out
     }
 
+    /// Mana abilities that can be activated only with priority. [CR 602.5e]
+    pub(crate) fn instant_mana(&self, p: PlayerId, means: &Means) -> Vec<Choice> {
+        let mut out = vec![];
+        for obj in self.usable_by(p) {
+            for (i, a) in self.chars(obj).activated().filter(|(_, a)| a.as_instant) {
+                let scope = Scope::new(obj, p).paying(Paying::Activate { mana: true });
+                if a.is_mana_ability()
+                    && self.may_use(obj, i, a)
+                    && !self.is_forbidden(&self.cants(), &scope, true)
+                    && self.could_pay_with(p, &a.cost, &scope, means)
+                {
+                    out.push(Choice::Activate { obj, ability: i as u32 });
+                }
+            }
+        }
+        out
+    }
+
     /// Objects whose abilities `p` may activate if they work there. [CR 602.2]
     fn usable_by(&self, p: PlayerId) -> impl Iterator<Item = ObjId> + use<'_> {
         let own = [&self.player(p).hand, &self.player(p).graveyard];
@@ -392,7 +410,7 @@ impl Game {
         scope
     }
 
-    /// The steps in order. [CR 601.2, 602.1a, 602.2b]
+    /// The steps in order. [CR 601.2, 602.1a, 602.1e, 602.2b, 603.3c]
     pub(crate) fn step_announce(&mut self, mut f: Box<Announce>) {
         let Some(obj) = f.obj else { return self.propose_object(f) };
         let paying = match f.what {
@@ -569,7 +587,12 @@ impl Game {
                 } else {
                     self.frames.push(Frame::Announce(f));
                     let kind = Kind::Select { from, min, max, ordered: false };
-                    self.ask(player, Reason::Targets, kind);
+                    // [CR 601.7, 601.7b, 602.3, 602.3b]
+                    let by = spec
+                        .by
+                        .as_ref()
+                        .and_then(|by| self.ref_players(by, &scope).first().copied());
+                    self.ask(by.unwrap_or(player), Reason::Targets, kind);
                 }
             }
             // [CR 601.2d]
@@ -1280,6 +1303,7 @@ impl Game {
                 // Everything but the mana has to be payable already.
                 let rest = |c: &Cost| self.can_pay_one(p, c, &scope);
                 if a.is_mana_ability()
+                    && !a.as_instant
                     && !self.frames.iter().any(busy)
                     && self.may_use(obj, i, a)
                     && !self.is_forbidden(&cants, &scope, true)

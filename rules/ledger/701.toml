@@ -83,6 +83,7 @@ hash = "a78cfdf4acfc"
 status = "todo"
 code = [
   "crates/engine/src/card.rs::any",
+  "crates/engine/src/card.rs::battlefield",
   "crates/engine/src/event.rs",
 ]
 
@@ -96,6 +97,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/abilities.rs::countering_an_ability",
   "crates/cards/tests/rules/spells.rs::countering_a_spell",
+  "crates/cards/tests/rules/triggers.rs::a_spell_is_countered",
   "crates/cards/tests/rules/triggers.rs::an_ability_that_triggers_from_a_trigger",
 ]
 
@@ -480,6 +482,7 @@ hash = "33403d8f77f3"
 status = "todo"
 code = [
   "crates/engine/src/card.rs::any",
+  "crates/engine/src/card.rs::battlefield",
   "crates/engine/src/event.rs",
 ]
 
@@ -493,6 +496,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/costs.rs::sacrificing_a_creature_to_cast",
   "crates/cards/tests/rules/spells.rs::each_player_sacrifices",
+  "crates/cards/tests/rules/triggers.rs::sacrificing",
 ]
 
 ["701.22"]

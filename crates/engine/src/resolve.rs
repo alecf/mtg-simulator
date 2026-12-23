@@ -494,7 +494,7 @@ impl Game {
                         let kind = Kind::Select { from, min: n, max: n, ordered: false };
                         return self.ask(p, reason, kind);
                     }
-                    // As much as possible. [CR 101.3]
+                    // As much as possible. [CR 101.3, 609.3]
                     if n > 0 {
                         chosen.extend(from);
                     }
@@ -938,6 +938,38 @@ impl Game {
                 f.scope.slots.insert(slot.clone(), chosen);
                 self.frames.push(Frame::Run(f));
             }
+            // [CR 610.3a, 610.3b]
+            Effect::ExileUntilLeaves { what, host } => {
+                let on_field =
+                    |o: &ObjId| self.present(*o).is_some_and(|o| o.zone == Zone::Battlefield);
+                let from = self.ref_objects(what, s).first().map(|o| self.obj(*o).zone);
+                if let Some(from) = from.filter(|_| self.ref_objects(host, s).iter().any(on_field))
+                {
+                    let slot: crate::card::Slot = "until it leaves".into();
+                    let exile = Effect::Move {
+                        what: what.clone(),
+                        to: Zone::Exile,
+                        bottom: false,
+                        under: Under::You,
+                        tapped: false,
+                        attached: None,
+                        slot: Some(slot.clone()),
+                    };
+                    let back = Effect::ReturnOnceGone {
+                        what: crate::card::Ref::Slot(slot),
+                        host: host.clone(),
+                        to: from,
+                    };
+                    f.blocks.push(([exile, back].into(), 0));
+                }
+                self.frames.push(Frame::Run(f));
+            }
+            Effect::ReturnOnceGone { what, host, to } => {
+                let objects = self.ref_objects(what, s);
+                let host = self.ref_objects(host, s).first().copied();
+                let event = host.map(|host| Event::CreateReturn(Return { host, objects, to: *to }));
+                self.go_on(f, event.into_iter().collect());
+            }
             Effect::Arrange(what) => {
                 let cards = self.ref_objects(what, s);
                 let event = cards.first().map(|c| Event::Arrange {
@@ -947,7 +979,7 @@ impl Game {
                 });
                 self.go_on(f, event.into_iter().collect());
             }
-            // [CR 603.7a, 603.7d, 603.7e, 107.3n]
+            // [CR 603.7a, 603.7c, 603.7d, 603.7e, 107.3n]
             Effect::Delayed { ability, this_turn, next } => {
                 let d = Delayed {
                     source: s.source,

@@ -11,9 +11,19 @@ use crate::{
 };
 
 impl When {
-    /// Whether the ability is looked for as things were before the event. [CR 603.10a]
+    /// Whether the ability is looked for as things were before the event.
+    /// [CR 603.10, 603.10a, 603.10e]
     fn looks_back(&self) -> bool {
-        matches!(self, When::Moves { from: Some(Zone::Battlefield | Zone::Graveyard), .. })
+        match self {
+            When::Moves { from: Some(Zone::Battlefield | Zone::Graveyard), .. }
+            | When::Sacrifices { .. }
+            | When::Countered { .. } => true,
+            // Of something everybody could see.
+            When::Moves { from: Some(from), to: Some(Zone::Hand | Zone::Library), .. } => {
+                !from.is_hidden()
+            }
+            _ => false,
+        }
     }
 }
 
@@ -21,7 +31,8 @@ impl Game {
     /// Find everything that triggers from a batch just committed. `before` lists
     /// the objects that had triggered abilities beforehand. Mana abilities don't
     /// trigger `again`.
-    // They wait until a player would receive priority. [CR 117.2a]
+    // They wait until a player would receive priority. Nothing here asks whether abilities
+    // can be activated. [CR 117.2a, 603.2, 603.2a, 603.7]
     pub(crate) fn notice_triggers(&mut self, events: &[Event], before: &[ObjId], again: bool) {
         let now = self.trigger_sources();
         // With the events that made them trigger.
@@ -95,6 +106,11 @@ impl Game {
             }
             ok
         });
+        // [CR 603.2d]
+        for (from, p) in std::mem::take(&mut found) {
+            let n = self.additional_times(&from, &p, events);
+            found.extend(vec![(from, p); n + 1]);
+        }
         for (_, p) in &mut found {
             p.id = self.new_id();
         }
@@ -120,7 +136,7 @@ impl Game {
             p.id = self.new_id();
             found.push((vec![], p));
         }
-        // Triggered mana abilities don't use the stack. [CR 605.4a]
+        // Triggered mana abilities don't use the stack. [CR 605.4, 605.4a]
         for (_, p) in found {
             let mana = match p.ability.index {
                 Some(i) => match &self.chars(p.ability.source).abilities[i] {
@@ -148,6 +164,23 @@ impl Game {
         let all = [&self.battlefield, &self.stack, &self.exile, &self.command];
         let all = all.into_iter().flatten().chain(graveyards);
         all.copied().filter(|o| self.chars(*o).triggered().next().is_some()).collect()
+    }
+
+    /// How often effects make an ability that has triggered do so again. That is about
+    /// abilities the object has, not about delayed or reflexive ones. [CR 603.2d]
+    fn additional_times(&self, from: &[usize], p: &Pending, events: &[Event]) -> usize {
+        if p.ability.index.is_none() {
+            return 0;
+        }
+        let again = |(o, _, a): (ObjId, usize, &Ability)| {
+            let Ability::TriggersAgain { when, of } = a else { return false };
+            let Some(you) = self.obj(o).controller else { return false };
+            let s = Scope::new(o, you);
+            let causes =
+                |w: &When| from.iter().any(|i| !self.causes(w, &events[*i], &s).is_empty());
+            self.has_qualities(p.ability.source.into(), of, &s) && when.as_ref().is_none_or(causes)
+        };
+        self.working().filter(|a| again(*a)).count()
     }
 
     /// What makes an ability trigger, each with the positions of its events. One for
@@ -199,6 +232,17 @@ impl Game {
                         out.push(object(o));
                     }
                 }
+            }
+            (When::Sacrifices { who, what }, Event::Move(m))
+                if m.cause == crate::event::MoveCause::Sacrifice =>
+            {
+                let by = self.obj(m.obj).controller;
+                if by.is_some_and(|p| self.ref_players(who, s).contains(&p)) && is(m.obj, what) {
+                    out.push(Cause { player: by, ..object(m.obj) });
+                }
+            }
+            (When::Countered { what }, Event::Counter { obj }) if is(*obj, what) => {
+                out.push(object(*obj));
             }
             // A token enters without having been anywhere. [CR 111.1, 603.6a]
             (

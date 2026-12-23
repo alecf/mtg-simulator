@@ -40,6 +40,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/limits.rs::an_effect_says_someone_loses",
+  "crates/cards/tests/rules/triggers.rs::a_modal_trigger",
 ]
 
 ["700.2c"]

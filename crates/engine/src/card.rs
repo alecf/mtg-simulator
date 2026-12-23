@@ -78,6 +78,13 @@ pub enum Ability {
         #[serde(default)]
         unless_paid: Option<Vec<Cost>>,
     },
+    /// "If [when] causes a triggered ability of [of] to trigger, that ability triggers an
+    /// additional time." Any cause will do if `when` is absent. [CR 603.2d]
+    TriggersAgain {
+        #[serde(default)]
+        when: Option<When>,
+        of: Vec<Filter>,
+    },
     /// "You may play an additional land on each of your turns." [CR 305.2]
     MoreLands(u32),
     /// "You may spend mana as though it were mana of any color to [of]", or of any type
@@ -298,6 +305,10 @@ pub struct Target {
     /// An amount divided among these targets on announcement. [CR 601.2d]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub divide: Option<Value>,
+    /// "Of an opponent's choice": who chooses, if that isn't the controller.
+    /// [CR 601.7, 602.3]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub by: Option<Ref>,
 }
 
 fn library() -> Vec<Zone> {
@@ -313,7 +324,7 @@ fn only_this() -> Vec<Filter> {
 impl Target {
     /// "Target [what]".
     pub fn one(what: Vec<Filter>) -> Self {
-        Target { what, min: value_one(), max: value_one(), divide: None }
+        Target { what, min: value_one(), max: value_one(), divide: None, by: None }
     }
 }
 
@@ -326,6 +337,10 @@ pub struct Activated {
     /// "Activate only as a sorcery." [CR 602.1b, 602.5d]
     #[serde(default)]
     pub sorcery_speed: bool,
+    /// "Activate only as an instant." This matters for mana abilities, which could
+    /// otherwise be activated without priority. [CR 602.5e]
+    #[serde(default)]
+    pub as_instant: bool,
     /// "Activate only once each turn" and the like. [CR 602.5b]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub per_turn: Option<u32>,
@@ -385,6 +400,15 @@ pub enum When {
     Casts {
         who: Ref,
         #[serde(default)]
+        what: Vec<Filter>,
+    },
+    /// "Whenever [who] sacrifices [what]". [CR 603.10a, 701.21]
+    Sacrifices {
+        who: Ref,
+        what: Vec<Filter>,
+    },
+    /// "Whenever [what] is countered". [CR 603.10e, 701.6]
+    Countered {
         what: Vec<Filter>,
     },
     /// "Whenever [what] attacks". [CR 508.3a]
@@ -818,6 +842,20 @@ pub enum Effect {
     /// Remember what is in a slot for the source's linked abilities, which find
     /// it with `Ref::Linked`. [CR 607.1]
     Link(Slot),
+    /// "Exile [what] until [host] leaves the battlefield." If it already has, nothing
+    /// happens. No ability triggers to return them. [CR 610.3]
+    ExileUntilLeaves {
+        what: Ref,
+        #[serde(default = "this")]
+        host: Ref,
+    },
+    /// The second part of that: these go back to that zone once the host has left. Card
+    /// definitions have no use for it. [CR 610.3]
+    ReturnOnceGone {
+        what: Ref,
+        host: Ref,
+        to: Zone,
+    },
     /// Create a delayed triggered ability. [CR 603.7]
     Delayed {
         ability: Arc<Triggered>,
@@ -1079,6 +1117,8 @@ pub enum Filter {
     /// "With a [kind] counter on it", or with any counter.
     HasCounter(Option<CounterKind>),
     Token,
+    /// A copy of a spell, which nobody cast.
+    SpellCopy,
     /// Something on the stack with this many targets, as chosen. [CR 115.9a]
     TargetCount(Cmp, i32),
     /// Something on the stack that targets one of these. [CR 115.9b]
@@ -1189,7 +1229,7 @@ impl Body {
         }
         self.modes.is_none().then_some(n)
     }
-    /// [CR 605.1a]
+    /// [CR 605.1, 605.1a, 605.2, 605.5, 605.5a, 605.5b]
     fn adds_mana(&self) -> bool {
         self.all_effects().any(|e| e.any(&Effect::is_mana))
     }
@@ -1238,13 +1278,21 @@ impl Effect {
 impl Activated {
     pub fn new(cost: Vec<Cost>, body: Arc<Body>) -> Self {
         let zone = battlefield();
-        Activated { cost, body, sorcery_speed: false, per_turn: None, zone, x: None }
+        Activated {
+            cost,
+            body,
+            sorcery_speed: false,
+            as_instant: false,
+            per_turn: None,
+            zone,
+            x: None,
+        }
     }
     /// [CR 606.2]
     pub fn is_loyalty(&self) -> bool {
         self.cost.iter().any(|c| matches!(c, Cost::Loyalty(_)))
     }
-    /// [CR 605.1a]
+    /// [CR 605.1, 605.1a, 605.2, 605.5, 605.5a, 605.5b]
     pub fn is_mana_ability(&self) -> bool {
         let library = |c: &Cost| match c {
             Cost::Exile(pick) => pick.what.contains(&Filter::In(Zone::Library)),
@@ -1260,7 +1308,7 @@ impl Activated {
 }
 
 impl Triggered {
-    /// [CR 605.1b]
+    /// [CR 605.1b, 605.5a]
     pub fn is_mana_ability(&self) -> bool {
         matches!(self.when, When::TappedForMana { .. })
             && !self.body.requires_target()

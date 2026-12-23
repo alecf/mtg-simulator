@@ -231,3 +231,19 @@ fn mana_equal_to_a_mana_cost() {
     let s = resonance("Forest"); // No mana cost.
     assert!(s.mana(A).is_empty());
 }
+
+// A card that has left the zone it went to isn't found. [CR 603.6, 603.6e, 400.7]
+#[test]
+fn the_aura_card_is_gone_too() {
+    let mut s = Scenario::new()
+        .hand(A, "Unsummon")
+        .battlefield(A, "Memnite; Spirit Loop (on Memnite); Island; Mountain; Grim Lavamancer")
+        .graveyard(A, "Forest")
+        .start(A, PrecombatMain);
+    s.cast_at(A, "Unsummon", "Memnite").resolve();
+    assert_eq!(s.stack(), ["Spirit Loop ability"]);
+    s.activate("Grim Lavamancer").target(&["B"]).pay().select(&["Spirit Loop", "Forest"]);
+    s.resolve().resolve();
+    assert_eq!(s.names(A, Zone::Exile).len(), 2);
+    assert_eq!(s.names(A, Zone::Hand), ["Memnite"]);
+}

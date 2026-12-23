@@ -31,7 +31,8 @@ status = "todo"
 
 ["607.2"]
 hash = "95d7ba72681f"
-status = "todo"
+status = "definitional"
+note = "Introduces the kinds of linked abilities listed in 607.2a and following."
 
 ["607.2a"]
 hash = "f4fc1e08b7c4"
@@ -74,7 +75,13 @@ status = "todo"
 
 ["607.2i"]
 hash = "c3584e572467"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/eval.rs::holds",
+]
+tests = [
+  "crates/cards/tests/rules/triggers.rs::two_kicker_costs",
+]
 examples = [
   { hash = "756a535df86f", tests = [] },
 ]
@@ -116,7 +123,13 @@ tests = [
 
 ["607.4"]
 hash = "4897a9bece7c"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/eval.rs::holds",
+]
+tests = [
+  "crates/cards/tests/rules/triggers.rs::two_kicker_costs",
+]
 examples = [
   { hash = "1aacf7cd485d", tests = [] },
 ]

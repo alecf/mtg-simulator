@@ -190,6 +190,8 @@ pub enum Event {
         ability: usize,
     },
     CreateDelayed(Box<Delayed>),
+    /// [CR 610.3]
+    CreateReturn(Return),
     MarkDamage {
         obj: ObjId,
         amount: u32,
@@ -284,6 +286,33 @@ impl Game {
             return;
         }
         self.commit(f.events);
+        let back = self.take_returning();
+        if !back.is_empty() {
+            // Whoever proposed these events still has to see them.
+            self.frames.push(Frame::Committed(self.committed.clone()));
+            self.propose(back);
+        }
+    }
+
+    /// Moves back of what was exiled until something left that has now left. They are
+    /// simultaneous and happen at once. [CR 610.3, 610.3c, 610.3d]
+    fn take_returning(&mut self) -> Vec<Event> {
+        let there = |g: &Game, o| g.present(o).is_some_and(|o| o.zone == Zone::Battlefield);
+        let all = std::mem::take(&mut self.returns);
+        let (stay, done): (Vec<_>, _) = all.into_iter().partition(|r| there(self, r.host));
+        self.returns = stay;
+        let mut out = vec![];
+        for r in done {
+            for o in r.objects.iter().filter_map(|o| self.present(*o)) {
+                let m = Move::new(o.id, r.to, MoveCause::Effect);
+                out.push(Event::Move(if r.to == Zone::Battlefield {
+                    m.controlled(o.owner)
+                } else {
+                    m
+                }));
+            }
+        }
+        out
     }
 
     /// Find out what Auras entering the battlefield enchant. False if a question has
@@ -568,6 +597,7 @@ impl Game {
                 self.result.get_or_insert(GameResult::Draw);
             }
             Event::CreateDelayed(d) => self.delayed.push(*d.clone()),
+            Event::CreateReturn(r) => self.returns.push(r.clone()),
             Event::DrawFromEmpty { player } => {
                 self.players[player.index()].drew_from_empty = true;
             }

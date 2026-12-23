@@ -27,6 +27,7 @@ const ALL: &[(usize, &str)] = &[
 // several colors rely on City of Brass, Manalith, and the like.
 const BLUE_RED: &[(usize, &str)] = &[
     (7, "Island"),
+    (2, "Boomerang"),
     (7, "Mountain"),
     (3, "City of Brass"),
     (1, "Lightning Bolt"),
@@ -269,6 +270,37 @@ const PERMISSIONS: &[(usize, &str)] = &[
     (2, "Memnite"),
 ];
 
+const TRIGGERS: &[(usize, &str)] = &[
+    (7, "Mountain"),
+    (6, "Swamp"),
+    (5, "Forest"),
+    (5, "Plains"),
+    (2, "City of Brass"),
+    (3, "Knight of Autumn"),
+    (3, "Panharmonicon"),
+    (2, "Isshin, Two Heavens as One"),
+    (3, "Mayhem Devil"),
+    (2, "Multani's Presence"),
+    (3, "Cuombajj Witches"),
+    (3, "Lion's Eye Diamond"),
+    (2, "Volcanic Offering"),
+    (2, "Agate-Blade Assassin"),
+    (2, "Innocent Blood"),
+    (2, "Mogg Fanatic"),
+    (2, "Elvish Visionary"),
+    (2, "Soul Warden"),
+    (2, "Lithoform Engine"),
+    (2, "Null Elemental Blast"),
+    (3, "Banisher Priest"),
+    (3, "Brain Maggot"),
+    (3, "Thunderscape Battlemage"),
+    (2, "Food Chain"),
+    (2, "Warped Devotion"),
+    (2, "Virtue's Ruin"),
+    (3, "Dark Ritual"),
+    (2, "Gaea's Cradle"),
+];
+
 const EXES: &[(usize, &str)] = &[
     (9, "Mountain"),
     (8, "Island"),
@@ -436,6 +468,7 @@ fn every_card_with_an_ability_is_played() {
         PERMISSIONS,
         AURAS,
         EXES,
+        TRIGGERS,
     ];
     let played = |name: &str| decks.iter().any(|d| d.iter().any(|(_, n)| *n == name));
     let missing: Vec<_> = db
@@ -444,6 +477,11 @@ fn every_card_with_an_ability_is_played() {
         .map(|c| c.name.to_string())
         .collect();
     assert!(missing.is_empty(), "{missing:?}");
+}
+
+#[test]
+fn games_with_triggers_keep_every_promise() {
+    check_many(&matchup(TRIGGERS, TRIGGERS), 18, games(60), 15, None).unwrap();
 }
 
 #[test]

@@ -2,7 +2,8 @@
 
 ["604.1"]
 hash = "17b4877f9bfa"
-status = "todo"
+status = "definitional"
+note = "What static abilities are. Each kind of effect they have is in its own rules (601.2f, 611, 613, 614)."
 
 ["604.2"]
 hash = "207c861409b2"

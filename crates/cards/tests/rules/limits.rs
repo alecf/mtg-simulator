@@ -381,3 +381,16 @@ fn an_effect_says_someone_wins() {
     assert_eq!(start(1), Some(GameResult::Win(A)));
     assert_eq!(start(2), None);
 }
+
+// What lets it be cast now may be gone before it is paid for. [CR 601.6, 601.6a]
+#[test]
+fn flash_that_is_gone_while_casting() {
+    let mut s = Scenario::new()
+        .hand(B, "Metallic Sliver")
+        .battlefield(B, "Quick Sliver; Food Chain")
+        .start(A, Upkeep);
+    s.begin_cast(B, "Metallic Sliver").activate("Food Chain").choose(Choice::Mana(ManaType::Red));
+    assert_eq!(s.names(B, Zone::Exile), ["Quick Sliver"]);
+    s.spend().resolve();
+    assert!(s.names(B, Zone::Battlefield).contains(&"Metallic Sliver".to_string()));
+}

@@ -340,4 +340,32 @@
             body: (effects: [Copy(what: Triggering, count: X, new_targets: true)]),
         ))]),
     ]),
+
+    // ---- Choices of an opponent ----
+    (name: "Volcanic Offering", mana_cost: "{4}{R}", types: [Instant], abilities: [
+        Spell(
+            targets: [
+                (what: [Type(Land), Not(Supertype(Basic)), Not(ControlledBy(You))]),
+                (what: [Type(Land), Not(Supertype(Basic)), Not(ControlledBy(You))], by: Opponents),
+                (what: [Type(Creature), Not(ControlledBy(You))]),
+                (what: [Type(Creature), Not(ControlledBy(You))], by: Opponents),
+            ],
+            effects: [
+                Destroy(Each([Target(0), Target(1)])),
+                Damage(to: Target(2), amount: N(7)),
+                Damage(to: Target(3), amount: N(7)),
+            ],
+        ),
+    ]),
+
+    (name: "Boomerang", mana_cost: "{U}{U}", types: [Instant], abilities: [
+        Spell(targets: [(what: [])], effects: [Move(what: Target(0), to: Hand)]),
+    ]),
+
+    (name: "Dark Ritual", mana_cost: "{B}", types: [Instant], abilities: [
+        Spell(effects: [AddMana([Black, Black, Black])]),
+    ]),
+    (name: "Virtue's Ruin", mana_cost: "{2}{B}", types: [Sorcery], abilities: [
+        Spell(effects: [Destroy(All([Type(Creature), Color(White)]))]),
+    ]),
 ]
