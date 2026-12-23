@@ -1,0 +1,28 @@
+# 606. Loyalty Abilities
+
+["606.1"]
+hash = "134aa902879c"
+status = "todo"
+
+["606.2"]
+hash = "09dabadfd921"
+status = "todo"
+
+["606.3"]
+hash = "5fb19da27267"
+status = "todo"
+
+["606.4"]
+hash = "482d4358db07"
+status = "todo"
+
+["606.5"]
+hash = "4e27e6b803f9"
+status = "todo"
+examples = [
+  { hash = "1d15d59c1bb2", tests = [] },
+]
+
+["606.6"]
+hash = "c675dfc1dc62"
+status = "todo"

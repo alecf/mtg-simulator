@@ -1,0 +1,166 @@
+# 508. Declare Attackers Step
+
+["508.1"]
+hash = "b80f6b4ac614"
+status = "todo"
+
+["508.1a"]
+hash = "885c31372e94"
+status = "todo"
+
+["508.1b"]
+hash = "2c1d8209e25a"
+status = "todo"
+
+["508.1c"]
+hash = "41acf1b96763"
+status = "todo"
+examples = [
+  { hash = "9a3becdf5304", tests = [] },
+]
+
+["508.1d"]
+hash = "b4c5d0882be3"
+status = "todo"
+examples = [
+  { hash = "d92c02ef355d", tests = [] },
+]
+
+["508.1e"]
+hash = "413d56b63c22"
+status = "todo"
+
+["508.1f"]
+hash = "d5f15c701137"
+status = "todo"
+
+["508.1g"]
+hash = "bc0a91b4f022"
+status = "todo"
+
+["508.1h"]
+hash = "08017930104c"
+status = "todo"
+
+["508.1i"]
+hash = "4f4805b08a28"
+status = "todo"
+
+["508.1j"]
+hash = "f03538755ad7"
+status = "todo"
+
+["508.1k"]
+hash = "843002c80670"
+status = "todo"
+
+["508.1m"]
+hash = "866df58da432"
+status = "todo"
+
+["508.2"]
+hash = "dfb29e9864cd"
+status = "todo"
+
+["508.2a"]
+hash = "bc7124853a69"
+status = "todo"
+examples = [
+  { hash = "8cfd15bd20ac", tests = [] },
+]
+
+["508.2b"]
+hash = "d072ce5ee9ef"
+status = "todo"
+
+["508.3"]
+hash = "7c7d598f9f9b"
+status = "todo"
+
+["508.3a"]
+hash = "22ebe11be376"
+status = "todo"
+
+["508.3b"]
+hash = "e8125ebd2db7"
+status = "todo"
+
+["508.3c"]
+hash = "a9cb3bd307b0"
+status = "todo"
+
+["508.3d"]
+hash = "6ecf6179f49a"
+status = "todo"
+
+["508.3e"]
+hash = "c8863ec530a5"
+status = "todo"
+
+["508.3f"]
+hash = "7a8f0a8b615e"
+status = "todo"
+
+["508.4"]
+hash = "a12a40a1a50c"
+status = "todo"
+
+["508.4a"]
+hash = "5b787e69deb2"
+status = "todo"
+
+["508.4b"]
+hash = "258c19f1396d"
+status = "todo"
+
+["508.4c"]
+hash = "44eca6c65c08"
+status = "todo"
+
+["508.4d"]
+hash = "c4adca9e87c1"
+status = "todo"
+
+["508.4e"]
+hash = "1eab12cc2438"
+status = "todo"
+
+["508.5"]
+hash = "3ac32f5afb96"
+status = "todo"
+
+["508.5a"]
+hash = "c73fd114e199"
+status = "todo"
+
+["508.6"]
+hash = "d6ff7ec4dd2d"
+status = "todo"
+
+["508.7"]
+hash = "c208e5c87a23"
+status = "todo"
+
+["508.7a"]
+hash = "abe3cbcf5ceb"
+status = "todo"
+
+["508.7b"]
+hash = "672a091bb728"
+status = "todo"
+
+["508.7c"]
+hash = "40c6a9b33e09"
+status = "todo"
+
+["508.7d"]
+hash = "bf991ecf23b3"
+status = "todo"
+
+["508.7e"]
+hash = "b80755b645b8"
+status = "todo"
+
+["508.8"]
+hash = "d1874fb42eca"
+status = "todo"

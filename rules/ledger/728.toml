@@ -1,0 +1,40 @@
+# 728. Restarting the Game
+
+["728.1"]
+hash = "e0a27ae42cbe"
+status = "todo"
+
+["728.1a"]
+hash = "1bed37a25e19"
+status = "todo"
+
+["728.2"]
+hash = "50d1573c8e80"
+status = "todo"
+examples = [
+  { hash = "4d9269721975", tests = [] },
+]
+
+["728.3"]
+hash = "2b0eca9e921a"
+status = "todo"
+
+["728.4"]
+hash = "ce3e4531b99e"
+status = "todo"
+
+["728.5"]
+hash = "01ab4f0c624a"
+status = "todo"
+
+["728.5a"]
+hash = "3567740774cd"
+status = "todo"
+
+["728.6"]
+hash = "c33b3e588466"
+status = "todo"
+
+["728.7"]
+hash = "0a7df15f8499"
+status = "todo"

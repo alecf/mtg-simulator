@@ -1,0 +1,7 @@
+# The Comprehensive Rules version this whole project is pinned to.
+# The text is copyrighted by Wizards of the Coast and is not committed; run
+# `python3 rules/ledger.py fetch` to download it to rules/source/cr.txt.
+url = "https://media.wizards.com/2026/downloads/MagicCompRules%2020261106.txt"
+effective = "November 6, 2026"
+sha256 = "524f5195a1e5f54bb13c735edf399ac717a4458e2713f398d1a3e6877186b829"
+checked = "2026-12-22"  # newest version linked from magic.wizards.com/en/rules

@@ -1,0 +1,150 @@
+# 801. Limited Range of Influence Option
+
+["801.1"]
+hash = "094996291bd2"
+status = "todo"
+
+["801.2"]
+hash = "236627dd2661"
+status = "todo"
+
+["801.2a"]
+hash = "13186439aa8e"
+status = "todo"
+examples = [
+  { hash = "d87a1e54ada3", tests = [] },
+  { hash = "7f8e6f454df1", tests = [] },
+]
+
+["801.2b"]
+hash = "eae3723015d2"
+status = "todo"
+
+["801.2c"]
+hash = "d48b14888c9d"
+status = "todo"
+examples = [
+  { hash = "4f5bd0468683", tests = [] },
+]
+
+["801.2d"]
+hash = "480cc43d490f"
+status = "todo"
+
+["801.3"]
+hash = "1b09a2a01ccb"
+status = "todo"
+
+["801.4"]
+hash = "c5446fdfe836"
+status = "todo"
+
+["801.5"]
+hash = "86e98ef076b9"
+status = "todo"
+
+["801.5a"]
+hash = "62128ff94e43"
+status = "todo"
+examples = [
+  { hash = "477077b5f454", tests = [] },
+]
+
+["801.5b"]
+hash = "8bfbcd9c6470"
+status = "todo"
+examples = [
+  { hash = "d8aefeab94df", tests = [] },
+]
+
+["801.5c"]
+hash = "77905ee7584f"
+status = "todo"
+examples = [
+  { hash = "f65bdd798ad3", tests = [] },
+]
+
+["801.6"]
+hash = "a469b12a535f"
+status = "todo"
+
+["801.7"]
+hash = "8a2b4543d48b"
+status = "todo"
+examples = [
+  { hash = "9d18060ea75a", tests = [] },
+]
+
+["801.7a"]
+hash = "16ba8395aa31"
+status = "todo"
+examples = [
+  { hash = "85f735183e6b", tests = [] },
+]
+
+["801.8"]
+hash = "234d5efd45dc"
+status = "todo"
+
+["801.9"]
+hash = "ca25a2eac512"
+status = "todo"
+
+["801.10"]
+hash = "2d699782d3a2"
+status = "todo"
+examples = [
+  { hash = "1f9b92f51994", tests = [] },
+]
+
+["801.11"]
+hash = "684606b797d2"
+status = "todo"
+examples = [
+  { hash = "a060b8440825", tests = [] },
+  { hash = "2c17d901a200", tests = [] },
+]
+
+["801.12"]
+hash = "238b68b5df01"
+status = "todo"
+
+["801.13"]
+hash = "aa74554b21d7"
+status = "todo"
+
+["801.13a"]
+hash = "9cdd661aa4c3"
+status = "todo"
+examples = [
+  { hash = "19ac505edc96", tests = [] },
+]
+
+["801.13b"]
+hash = "44a31aa75491"
+status = "todo"
+examples = [
+  { hash = "f3e419744aa5", tests = [] },
+  { hash = "d2e8e041a8dd", tests = [] },
+  { hash = "fc61abaf87fd", tests = [] },
+]
+
+["801.14"]
+hash = "41ad21f023cf"
+status = "todo"
+
+["801.15"]
+hash = "9bb6ac586c1f"
+status = "todo"
+
+["801.16"]
+hash = "03a3214157c0"
+status = "todo"
+
+["801.17"]
+hash = "00ac2c6c0184"
+status = "todo"
+
+["801.18"]
+hash = "ac72c814a837"
+status = "todo"

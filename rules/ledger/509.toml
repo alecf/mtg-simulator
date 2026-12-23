@@ -1,0 +1,102 @@
+# 509. Declare Blockers Step
+
+["509.1"]
+hash = "e452f7187c67"
+status = "todo"
+
+["509.1a"]
+hash = "66ce9109114e"
+status = "todo"
+
+["509.1b"]
+hash = "563ab10f5e16"
+status = "todo"
+examples = [
+  { hash = "95c4eda843a2", tests = [] },
+]
+
+["509.1c"]
+hash = "604c5cfabfa7"
+status = "todo"
+examples = [
+  { hash = "980f0c191875", tests = [] },
+]
+
+["509.1d"]
+hash = "210622edf504"
+status = "todo"
+
+["509.1e"]
+hash = "df82a3766c97"
+status = "todo"
+
+["509.1f"]
+hash = "f03538755ad7"
+status = "todo"
+
+["509.1g"]
+hash = "4fa1dd1e2ee4"
+status = "todo"
+
+["509.1h"]
+hash = "84b7ad119915"
+status = "todo"
+
+["509.1i"]
+hash = "384d458e1f3e"
+status = "todo"
+
+["509.2"]
+hash = "dfb29e9864cd"
+status = "todo"
+
+["509.2a"]
+hash = "0884d94e20b5"
+status = "todo"
+
+["509.3"]
+hash = "d24ffcdb400d"
+status = "todo"
+
+["509.3a"]
+hash = "305fa722e100"
+status = "todo"
+
+["509.3b"]
+hash = "e0975e181aee"
+status = "todo"
+
+["509.3c"]
+hash = "34933c196ef4"
+status = "todo"
+
+["509.3d"]
+hash = "f8ce3e084823"
+status = "todo"
+
+["509.3e"]
+hash = "4d9e10beb726"
+status = "todo"
+
+["509.3f"]
+hash = "7f61eea99f62"
+status = "todo"
+examples = [
+  { hash = "094c39330328", tests = [] },
+]
+
+["509.3g"]
+hash = "4a7d67b9f382"
+status = "todo"
+
+["509.4"]
+hash = "1a17bf467366"
+status = "todo"
+
+["509.4a"]
+hash = "1ee989778418"
+status = "todo"
+
+["509.4b"]
+hash = "62a9f970cde4"
+status = "todo"

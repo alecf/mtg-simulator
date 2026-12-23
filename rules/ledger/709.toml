@@ -1,0 +1,93 @@
+# 709. Split Cards
+
+["709.1"]
+hash = "1f812032893c"
+status = "todo"
+
+["709.2"]
+hash = "6dc2a7f59fdc"
+status = "todo"
+
+["709.3"]
+hash = "a382a702eec8"
+status = "todo"
+
+["709.3a"]
+hash = "6054528599b3"
+status = "todo"
+
+["709.3b"]
+hash = "de9ec9d90fd4"
+status = "todo"
+
+["709.3c"]
+hash = "294f390817c4"
+status = "todo"
+
+["709.4"]
+hash = "953352817bf1"
+status = "todo"
+
+["709.4a"]
+hash = "42be6e0930f8"
+status = "todo"
+
+["709.4b"]
+hash = "818929620a1d"
+status = "todo"
+examples = [
+  { hash = "3f99b8183c49", tests = [] },
+  { hash = "48ef0a84c78f", tests = [] },
+]
+
+["709.4c"]
+hash = "0929a6b760bb"
+status = "todo"
+
+["709.4d"]
+hash = "5fa2c3d0b663"
+status = "todo"
+
+["709.5"]
+hash = "3cff770241be"
+status = "todo"
+
+["709.5a"]
+hash = "7a2fe625e1b5"
+status = "todo"
+
+["709.5b"]
+hash = "9119ed25ab36"
+status = "todo"
+
+["709.5c"]
+hash = "73bccc82697f"
+status = "todo"
+
+["709.5d"]
+hash = "95db7e4f4e45"
+status = "todo"
+
+["709.5e"]
+hash = "1df3d80a1311"
+status = "todo"
+
+["709.5f"]
+hash = "b535b5ac76e3"
+status = "todo"
+
+["709.5g"]
+hash = "2fbe33493e8e"
+status = "todo"
+
+["709.5h"]
+hash = "bd9d2de03fbc"
+status = "todo"
+
+["709.5i"]
+hash = "0a2e90749211"
+status = "todo"
+
+["709.5j"]
+hash = "3b6815997ff8"
+status = "todo"

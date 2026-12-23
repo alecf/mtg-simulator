@@ -1,0 +1,68 @@
+# 730. Subgames
+
+["730.1"]
+hash = "32ad6630b0e1"
+status = "todo"
+
+["730.1a"]
+hash = "bd19cf9ebc84"
+status = "todo"
+
+["730.1b"]
+hash = "23f9af811228"
+status = "todo"
+
+["730.2"]
+hash = "7bc828c42897"
+status = "todo"
+
+["730.2a"]
+hash = "cd007775fd43"
+status = "todo"
+
+["730.2b"]
+hash = "c236d081473a"
+status = "todo"
+
+["730.2c"]
+hash = "842f0daeb3f3"
+status = "todo"
+
+["730.3"]
+hash = "cad442ff67ac"
+status = "todo"
+
+["730.4"]
+hash = "11071f58e9a1"
+status = "todo"
+
+["730.4a"]
+hash = "16eab553027b"
+status = "todo"
+
+["730.4b"]
+hash = "e63590126aa1"
+status = "todo"
+
+["730.5"]
+hash = "1f8cbc222fbf"
+status = "todo"
+examples = [
+  { hash = "3cd99b948c20", tests = [] },
+]
+
+["730.5a"]
+hash = "c7abca761754"
+status = "todo"
+
+["730.5b"]
+hash = "5470fa260e45"
+status = "todo"
+
+["730.5c"]
+hash = "f5de9a2ee339"
+status = "todo"
+
+["730.6"]
+hash = "a1a150bb53f4"
+status = "todo"

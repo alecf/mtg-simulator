@@ -1,0 +1,223 @@
+# 603. Handling Triggered Abilities
+
+["603.1"]
+hash = "42f8ad453b88"
+status = "todo"
+
+["603.1a"]
+hash = "0db8240310e8"
+status = "todo"
+
+["603.1b"]
+hash = "03d917ca6da4"
+status = "todo"
+
+["603.2"]
+hash = "334c5da040a0"
+status = "todo"
+
+["603.2a"]
+hash = "31bc73adf22c"
+status = "todo"
+
+["603.2b"]
+hash = "0dde4b2efe2d"
+status = "todo"
+
+["603.2c"]
+hash = "6eafa32b4f87"
+status = "todo"
+examples = [
+  { hash = "5407c6182f83", tests = [] },
+]
+
+["603.2d"]
+hash = "7e7b0a393c51"
+status = "todo"
+
+["603.2e"]
+hash = "c6ceeb67fb37"
+status = "todo"
+examples = [
+  { hash = "e48887bd9e07", tests = [] },
+]
+
+["603.2f"]
+hash = "161ed04ec0be"
+status = "todo"
+
+["603.2g"]
+hash = "82def2772155"
+status = "todo"
+examples = [
+  { hash = "2c6125e5b17f", tests = [] },
+]
+
+["603.2h"]
+hash = "087ed766c44c"
+status = "todo"
+
+["603.3"]
+hash = "9d020e82ffb4"
+status = "todo"
+
+["603.3a"]
+hash = "bcf826d00547"
+status = "todo"
+
+["603.3b"]
+hash = "2428e9ee2a9b"
+status = "todo"
+
+["603.3c"]
+hash = "0fa5851f6e7b"
+status = "todo"
+
+["603.3d"]
+hash = "c15931bc7138"
+status = "todo"
+
+["603.4"]
+hash = "5efd9875d22b"
+status = "todo"
+examples = [
+  { hash = "7f06afda6b27", tests = [] },
+]
+
+["603.5"]
+hash = "add6ba67a96c"
+status = "todo"
+
+["603.6"]
+hash = "2dbb317dd762"
+status = "todo"
+
+["603.6a"]
+hash = "f35af5f055e7"
+status = "todo"
+
+["603.6b"]
+hash = "59bb3dba85b7"
+status = "todo"
+examples = [
+  { hash = "d194c137e182", tests = [] },
+]
+
+["603.6c"]
+hash = "bc98ffbf4645"
+status = "todo"
+
+["603.6d"]
+hash = "87e4db9d78c4"
+status = "todo"
+
+["603.6e"]
+hash = "8f1e5bf1a4b0"
+status = "todo"
+
+["603.7"]
+hash = "ea0f49d419d3"
+status = "todo"
+
+["603.7a"]
+hash = "ea3a79a579ba"
+status = "todo"
+examples = [
+  { hash = "d7426bceed9f", tests = [] },
+  { hash = "7b030b58a71f", tests = [] },
+]
+
+["603.7b"]
+hash = "10e78f9853a4"
+status = "todo"
+
+["603.7c"]
+hash = "1d81825b143f"
+status = "todo"
+examples = [
+  { hash = "911701127fc0", tests = [] },
+]
+
+["603.7d"]
+hash = "1b82ab59a096"
+status = "todo"
+
+["603.7e"]
+hash = "ef23bcc43047"
+status = "todo"
+
+["603.7f"]
+hash = "71d333b48e44"
+status = "todo"
+
+["603.7g"]
+hash = "037e74cce915"
+status = "todo"
+
+["603.7h"]
+hash = "3e8336cf11ee"
+status = "todo"
+
+["603.8"]
+hash = "af682182ae8f"
+status = "todo"
+examples = [
+  { hash = "f19a39632a19", tests = [] },
+]
+
+["603.9"]
+hash = "a60402569882"
+status = "todo"
+
+["603.10"]
+hash = "7569473024de"
+status = "todo"
+
+["603.10a"]
+hash = "5c794df037ee"
+status = "todo"
+examples = [
+  { hash = "54c32576f23c", tests = [] },
+]
+
+["603.10b"]
+hash = "694b2897dcbf"
+status = "todo"
+
+["603.10c"]
+hash = "17489b2fbe34"
+status = "todo"
+
+["603.10d"]
+hash = "a4b20438404b"
+status = "todo"
+
+["603.10e"]
+hash = "0cfbabc2b7ba"
+status = "todo"
+
+["603.10f"]
+hash = "752ebedf9cb7"
+status = "todo"
+
+["603.10g"]
+hash = "372bf32533ab"
+status = "todo"
+
+["603.11"]
+hash = "a48afc8f8990"
+status = "todo"
+examples = [
+  { hash = "89a212a65a60", tests = [] },
+]
+
+["603.12"]
+hash = "058d3963c2c0"
+status = "todo"
+examples = [
+  { hash = "209ce418a7b7", tests = [] },
+]
+
+["603.12a"]
+hash = "61a11930c1bf"
+status = "todo"

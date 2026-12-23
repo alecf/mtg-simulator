@@ -1,0 +1,63 @@
+# 809. Emperor Variant
+
+["809.1"]
+hash = "ea089314e644"
+status = "todo"
+
+["809.2"]
+hash = "c96c45633fe6"
+status = "todo"
+
+["809.3"]
+hash = "b3c96df0ae85"
+status = "todo"
+
+["809.3a"]
+hash = "4fc38bae088c"
+status = "todo"
+
+["809.3b"]
+hash = "8a683a366aef"
+status = "todo"
+
+["809.3c"]
+hash = "298b5dfe5e83"
+status = "todo"
+examples = [
+  { hash = "5815f8e5ef7d", tests = [] },
+]
+
+["809.4"]
+hash = "c9b110e3547b"
+status = "todo"
+
+["809.5"]
+hash = "6061cd62678c"
+status = "todo"
+
+["809.5a"]
+hash = "5d040addaf93"
+status = "todo"
+
+["809.5b"]
+hash = "7bac64854eb6"
+status = "todo"
+
+["809.5c"]
+hash = "73cd5020754b"
+status = "todo"
+
+["809.6"]
+hash = "ea0bf5ddbe64"
+status = "todo"
+
+["809.6a"]
+hash = "01ff4db9a349"
+status = "todo"
+examples = [
+  { hash = "9b1cd9c30f82", tests = [] },
+]
+
+["809.7"]
+hash = "a1432af91762"
+status = "todo"

@@ -1,0 +1,12 @@
+/target
+/rules/source/
+__pycache__/
+.venv/
+*.so
+*.dylib
+*.pyd
+.DS_Store
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+/mutants.out*/

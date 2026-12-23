@@ -1,0 +1,111 @@
+# 115. Targets
+
+["115.1"]
+hash = "724dc5e160d0"
+status = "todo"
+
+["115.1a"]
+hash = "07b061bd3f17"
+status = "todo"
+examples = [
+  { hash = "8e628220f42c", tests = [] },
+]
+
+["115.1b"]
+hash = "a8f74e022a8c"
+status = "todo"
+
+["115.1c"]
+hash = "921edfa55aaf"
+status = "todo"
+
+["115.1d"]
+hash = "76b23a9f1ec6"
+status = "todo"
+
+["115.1e"]
+hash = "ca8fdc5b9a1b"
+status = "todo"
+
+["115.2"]
+hash = "53d743b3783e"
+status = "todo"
+
+["115.3"]
+hash = "994ebc7fe112"
+status = "todo"
+
+["115.4"]
+hash = "26d5d6757834"
+status = "todo"
+
+["115.5"]
+hash = "9adfe32da7d8"
+status = "todo"
+
+["115.6"]
+hash = "cc2eab05a271"
+status = "todo"
+
+["115.7"]
+hash = "19a5a357b46e"
+status = "todo"
+
+["115.7a"]
+hash = "0b60d54f3173"
+status = "todo"
+
+["115.7b"]
+hash = "f2dc6350db29"
+status = "todo"
+
+["115.7c"]
+hash = "c8e3135d40ca"
+status = "todo"
+
+["115.7d"]
+hash = "f07348a7a194"
+status = "todo"
+
+["115.7e"]
+hash = "cb02a5757627"
+status = "todo"
+examples = [
+  { hash = "cad6ce285643", tests = [] },
+]
+
+["115.7f"]
+hash = "a6b81f646b11"
+status = "todo"
+
+["115.8"]
+hash = "2f4cbfaa268b"
+status = "todo"
+
+["115.9"]
+hash = "df639620558a"
+status = "todo"
+
+["115.9a"]
+hash = "29b89b7d4174"
+status = "todo"
+
+["115.9b"]
+hash = "87920a438d4a"
+status = "todo"
+
+["115.9c"]
+hash = "f15d39d69d8b"
+status = "todo"
+
+["115.10"]
+hash = "b97909f37098"
+status = "todo"
+
+["115.10a"]
+hash = "de26f60a9ad3"
+status = "todo"
+
+["115.10b"]
+hash = "54c5dcca1437"
+status = "todo"

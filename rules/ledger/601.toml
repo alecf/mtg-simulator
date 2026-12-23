@@ -1,0 +1,128 @@
+# 601. Casting Spells
+
+["601.1"]
+hash = "7056f83b4685"
+status = "todo"
+
+["601.1a"]
+hash = "547606ed595c"
+status = "todo"
+
+["601.2"]
+hash = "746d1e372602"
+status = "todo"
+
+["601.2a"]
+hash = "465cda6dbfda"
+status = "todo"
+
+["601.2b"]
+hash = "2a8fe533cb20"
+status = "todo"
+
+["601.2c"]
+hash = "2b2a2e2c4306"
+status = "todo"
+examples = [
+  { hash = "c0b6c586aecc", tests = [] },
+]
+
+["601.2d"]
+hash = "4ba91914912d"
+status = "todo"
+
+["601.2e"]
+hash = "fd84adbc1004"
+status = "todo"
+
+["601.2f"]
+hash = "3f2ad311eb0e"
+status = "todo"
+
+["601.2g"]
+hash = "430c72d20a62"
+status = "todo"
+
+["601.2h"]
+hash = "34bc9bbece44"
+status = "todo"
+examples = [
+  { hash = "72ddd9dae2a6", tests = [] },
+]
+
+["601.2i"]
+hash = "c37bc46ba9c4"
+status = "todo"
+
+["601.3"]
+hash = "6563cebc50ca"
+status = "todo"
+
+["601.3a"]
+hash = "80dc91c0eed9"
+status = "todo"
+examples = [
+  { hash = "d624fcc3d104", tests = [] },
+]
+
+["601.3b"]
+hash = "3ac4d43e1aed"
+status = "todo"
+examples = [
+  { hash = "3d7902ec7457", tests = [] },
+]
+
+["601.3c"]
+hash = "d8615d6bedb2"
+status = "todo"
+
+["601.3d"]
+hash = "681ef3b763fb"
+status = "todo"
+
+["601.3e"]
+hash = "ee06597aed55"
+status = "todo"
+examples = [
+  { hash = "2d49d0af8d4d", tests = [] },
+  { hash = "0c714270836a", tests = [] },
+]
+
+["601.3f"]
+hash = "49c31509c4e4"
+status = "todo"
+
+["601.4"]
+hash = "bfe846110259"
+status = "todo"
+examples = [
+  { hash = "be5a0e250d76", tests = [] },
+]
+
+["601.5"]
+hash = "f267c1413d83"
+status = "todo"
+
+["601.6"]
+hash = "c39c6e1cdf16"
+status = "todo"
+
+["601.6a"]
+hash = "5b62f063126b"
+status = "todo"
+
+["601.7"]
+hash = "dba2e2cce037"
+status = "todo"
+
+["601.7a"]
+hash = "8a6d9c4e9f7d"
+status = "todo"
+
+["601.7b"]
+hash = "343e09f6b273"
+status = "todo"
+
+["601.8"]
+hash = "9b9d3f4be0ee"
+status = "todo"

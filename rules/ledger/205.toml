@@ -1,0 +1,149 @@
+# 205. Type Line
+
+["205.1"]
+hash = "d472b17dca6d"
+status = "todo"
+
+["205.1a"]
+hash = "2e4d3d8f1333"
+status = "todo"
+
+["205.1b"]
+hash = "95a3c6a8d470"
+status = "todo"
+examples = [
+  { hash = "dbb13874a367", tests = [] },
+  { hash = "d6b67736f75c", tests = [] },
+]
+
+["205.2"]
+hash = "17136b4ad4d8"
+status = "todo"
+
+["205.2a"]
+hash = "7a02274e68d6"
+status = "todo"
+
+["205.2b"]
+hash = "43e90e871f86"
+status = "todo"
+
+["205.2c"]
+hash = "463e2375b293"
+status = "todo"
+
+["205.3"]
+hash = "280b31be6e58"
+status = "todo"
+
+["205.3a"]
+hash = "354ebbed7fb1"
+status = "todo"
+
+["205.3b"]
+hash = "72ecbd9397f7"
+status = "todo"
+examples = [
+  { hash = "a542c60bd3d8", tests = [] },
+]
+
+["205.3c"]
+hash = "5ead30749d68"
+status = "todo"
+examples = [
+  { hash = "ac2d47eff3d7", tests = [] },
+]
+
+["205.3d"]
+hash = "59baebfbe36b"
+status = "todo"
+
+["205.3e"]
+hash = "6f73f7a32a8a"
+status = "todo"
+examples = [
+  { hash = "86e53e097b37", tests = [] },
+]
+
+["205.3f"]
+hash = "b2e738882e5d"
+status = "todo"
+
+["205.3g"]
+hash = "7df19d697bbe"
+status = "todo"
+
+["205.3h"]
+hash = "0e633dc7c67c"
+status = "todo"
+
+["205.3i"]
+hash = "6dc5577acbbb"
+status = "todo"
+
+["205.3j"]
+hash = "ff733da21850"
+status = "todo"
+
+["205.3k"]
+hash = "b8a7ac948f17"
+status = "todo"
+
+["205.3m"]
+hash = "fa2fb1d9a6ac"
+status = "todo"
+
+["205.3n"]
+hash = "7fd4af03b354"
+status = "todo"
+
+["205.3p"]
+hash = "bc33cacfd61d"
+status = "todo"
+
+["205.3q"]
+hash = "bb2409f1f8e3"
+status = "todo"
+
+["205.3r"]
+hash = "1053a4d88191"
+status = "todo"
+
+["205.4"]
+hash = "2d394b709440"
+status = "todo"
+
+["205.4a"]
+hash = "c810b7af95b6"
+status = "todo"
+
+["205.4b"]
+hash = "b319e8f55216"
+status = "todo"
+examples = [
+  { hash = "78ba15e19ddb", tests = [] },
+]
+
+["205.4c"]
+hash = "b8d3dfb0bcb7"
+status = "todo"
+
+["205.4d"]
+hash = "e174ed5485fa"
+status = "todo"
+
+["205.4e"]
+hash = "b814325c0e36"
+status = "todo"
+
+["205.4f"]
+hash = "506679ba8f8a"
+status = "todo"
+
+["205.4g"]
+hash = "98cade495147"
+status = "todo"
+
+["205.4h"]
+hash = "3fd1ae41c87f"
+status = "todo"

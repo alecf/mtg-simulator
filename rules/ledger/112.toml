@@ -1,0 +1,32 @@
+# 112. Spells
+
+["112.1"]
+hash = "34b76bfcb225"
+status = "todo"
+
+["112.1a"]
+hash = "5806d4637f60"
+status = "todo"
+
+["112.1b"]
+hash = "e67e00d1cd88"
+status = "todo"
+
+["112.2"]
+hash = "6877e48785cf"
+status = "todo"
+
+["112.2a"]
+hash = "3c0a3c54764f"
+status = "todo"
+
+["112.3"]
+hash = "ef151f2d80c2"
+status = "todo"
+
+["112.4"]
+hash = "6c2ebda9c9be"
+status = "todo"
+examples = [
+  { hash = "7407a9146d8e", tests = [] },
+]

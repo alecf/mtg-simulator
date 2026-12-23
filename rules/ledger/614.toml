@@ -1,0 +1,163 @@
+# 614. Replacement Effects
+
+["614.1"]
+hash = "834fbb40e8e5"
+status = "todo"
+
+["614.1a"]
+hash = "f61164c5098b"
+status = "todo"
+
+["614.1b"]
+hash = "582fb500d182"
+status = "todo"
+
+["614.1c"]
+hash = "0fba0b53e80a"
+status = "todo"
+
+["614.1d"]
+hash = "65c6bd13f04b"
+status = "todo"
+
+["614.1e"]
+hash = "8c4367a1332a"
+status = "todo"
+
+["614.2"]
+hash = "40dcfae12478"
+status = "todo"
+
+["614.3"]
+hash = "b4d8f28cf453"
+status = "todo"
+
+["614.4"]
+hash = "2bfb5809d60f"
+status = "todo"
+examples = [
+  { hash = "e42c256780ae", tests = [] },
+]
+
+["614.5"]
+hash = "81942ce5cf2a"
+status = "todo"
+examples = [
+  { hash = "6771acb77839", tests = [] },
+]
+
+["614.6"]
+hash = "02230f667ab2"
+status = "todo"
+
+["614.7"]
+hash = "b692d5c75442"
+status = "todo"
+
+["614.7a"]
+hash = "df5197e3b9aa"
+status = "todo"
+
+["614.8"]
+hash = "ff8f97cc137a"
+status = "todo"
+
+["614.9"]
+hash = "ea7645c24300"
+status = "todo"
+
+["614.10"]
+hash = "862da5c7daca"
+status = "todo"
+
+["614.10a"]
+hash = "8be3c770ff97"
+status = "todo"
+
+["614.10b"]
+hash = "c40c227c0b89"
+status = "todo"
+
+["614.11"]
+hash = "1dde906cb33a"
+status = "todo"
+
+["614.11a"]
+hash = "dcbcaf9d7a4b"
+status = "todo"
+
+["614.11b"]
+hash = "5f4ab8c599b1"
+status = "todo"
+
+["614.12"]
+hash = "6a64ae787ea3"
+status = "todo"
+examples = [
+  { hash = "a3349a53e7f8", tests = [] },
+  { hash = "90a3b8ada485", tests = [] },
+  { hash = "917e1346b467", tests = [] },
+]
+
+["614.12a"]
+hash = "fda5ac94815c"
+status = "todo"
+
+["614.12b"]
+hash = "1cdd80e5e7c6"
+status = "todo"
+
+["614.12c"]
+hash = "594780c5594d"
+status = "todo"
+
+["614.13"]
+hash = "51a9cf5dc58c"
+status = "todo"
+
+["614.13a"]
+hash = "2ef5ad68cf71"
+status = "todo"
+examples = [
+  { hash = "f51dc03c473e", tests = [] },
+  { hash = "886c7c8dcf15", tests = [] },
+]
+
+["614.13b"]
+hash = "ae5ed3ef2f08"
+status = "todo"
+examples = [
+  { hash = "e57547f1e114", tests = [] },
+]
+
+["614.14"]
+hash = "aa21d92956d5"
+status = "todo"
+
+["614.15"]
+hash = "0e0fb3adb527"
+status = "todo"
+
+["614.16"]
+hash = "3601a01df06a"
+status = "todo"
+
+["614.17"]
+hash = "010c20ba7bfe"
+status = "todo"
+
+["614.17a"]
+hash = "d68ae637f39d"
+status = "todo"
+
+["614.17b"]
+hash = "18e58bcd3234"
+status = "todo"
+
+["614.17c"]
+hash = "8c8827d30158"
+status = "todo"
+
+["614.17d"]
+hash = "021535cd6148"
+status = "todo"

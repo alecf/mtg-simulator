@@ -1,0 +1,36 @@
+# 811. Alternating Teams Variant
+
+["811.1"]
+hash = "ad907531408a"
+status = "todo"
+
+["811.2"]
+hash = "81b3ed58e57a"
+status = "todo"
+
+["811.2a"]
+hash = "177fa5e2ea46"
+status = "todo"
+
+["811.2b"]
+hash = "a019d1e912ef"
+status = "todo"
+
+["811.2c"]
+hash = "538204ec3e2a"
+status = "todo"
+
+["811.3"]
+hash = "52cf8f2e78e7"
+status = "todo"
+examples = [
+  { hash = "27c141689d70", tests = [] },
+]
+
+["811.4"]
+hash = "533e342deae5"
+status = "todo"
+
+["811.5"]
+hash = "72c98258b1b2"
+status = "todo"

@@ -1,0 +1,59 @@
+# 605. Mana Abilities
+
+["605.1"]
+hash = "e17fa82d1191"
+status = "todo"
+
+["605.1a"]
+hash = "bba810b7a9ef"
+status = "todo"
+
+["605.1b"]
+hash = "ef007d1bf1c9"
+status = "todo"
+
+["605.2"]
+hash = "860e819807ff"
+status = "todo"
+examples = [
+  { hash = "c51fcf1e5f6e", tests = [] },
+]
+
+["605.3"]
+hash = "11d107dcf1c6"
+status = "todo"
+
+["605.3a"]
+hash = "bf0a9c292820"
+status = "todo"
+
+["605.3b"]
+hash = "edb5aea1e190"
+status = "todo"
+
+["605.3c"]
+hash = "100dd12af4df"
+status = "todo"
+
+["605.4"]
+hash = "7f3317a0ad03"
+status = "todo"
+
+["605.4a"]
+hash = "ddf6cb0fe280"
+status = "todo"
+examples = [
+  { hash = "c6ee0a2d016b", tests = [] },
+]
+
+["605.5"]
+hash = "62837bd78091"
+status = "todo"
+
+["605.5a"]
+hash = "671d39e126cf"
+status = "todo"
+
+["605.5b"]
+hash = "92f706d08855"
+status = "todo"

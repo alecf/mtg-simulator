@@ -1,0 +1,177 @@
+# 113. Abilities
+
+["113.1"]
+hash = "5ac92fbe6dc9"
+status = "todo"
+
+["113.1a"]
+hash = "28ae605e947a"
+status = "todo"
+
+["113.1b"]
+hash = "38e268327fd1"
+status = "todo"
+
+["113.1c"]
+hash = "9b99a0e07bd0"
+status = "todo"
+
+["113.2"]
+hash = "fedda43b96ab"
+status = "todo"
+
+["113.2a"]
+hash = "cd571d57a332"
+status = "todo"
+examples = [
+  { hash = "0cd6faba75ab", tests = [] },
+]
+
+["113.2b"]
+hash = "ac64918f32b3"
+status = "todo"
+
+["113.2c"]
+hash = "77f88e5ec52f"
+status = "todo"
+
+["113.2d"]
+hash = "877bd0b5ebc1"
+status = "todo"
+
+["113.3"]
+hash = "0590d9eaffa2"
+status = "todo"
+
+["113.3a"]
+hash = "70364b79fb07"
+status = "todo"
+
+["113.3b"]
+hash = "4f8f4b21cc57"
+status = "todo"
+
+["113.3c"]
+hash = "c5b2b4b31f54"
+status = "todo"
+
+["113.3d"]
+hash = "bed50251baa7"
+status = "todo"
+
+["113.4"]
+hash = "6f3cb5347112"
+status = "todo"
+
+["113.5"]
+hash = "13fa3c306ae8"
+status = "todo"
+
+["113.6"]
+hash = "f5a9040190d5"
+status = "todo"
+
+["113.6a"]
+hash = "f0a22982ed59"
+status = "todo"
+
+["113.6b"]
+hash = "ce5bb9717364"
+status = "todo"
+
+["113.6c"]
+hash = "9003f2df6741"
+status = "todo"
+
+["113.6d"]
+hash = "3f92493516d6"
+status = "todo"
+
+["113.6e"]
+hash = "7bd7e0b478ce"
+status = "todo"
+
+["113.6f"]
+hash = "1fd2f3b2c3ee"
+status = "todo"
+
+["113.6g"]
+hash = "848fdf7a8f85"
+status = "todo"
+
+["113.6h"]
+hash = "48e0697a38d4"
+status = "todo"
+
+["113.6i"]
+hash = "71269314c936"
+status = "todo"
+
+["113.6j"]
+hash = "c199e651055d"
+status = "todo"
+
+["113.6k"]
+hash = "4727b07b4bb1"
+status = "todo"
+examples = [
+  { hash = "746bb3a91d03", tests = [] },
+]
+
+["113.6m"]
+hash = "40a07e2a6aa1"
+status = "todo"
+examples = [
+  { hash = "e6e47b324d26", tests = [] },
+]
+
+["113.6n"]
+hash = "0b55255764a3"
+status = "todo"
+
+["113.6p"]
+hash = "ae500473246c"
+status = "todo"
+
+["113.7"]
+hash = "08dedbe51a4e"
+status = "todo"
+
+["113.7a"]
+hash = "dcc5cee86ae5"
+status = "todo"
+
+["113.8"]
+hash = "f3eefabd078b"
+status = "todo"
+
+["113.9"]
+hash = "ed30d7b6d748"
+status = "todo"
+
+["113.10"]
+hash = "2e7f007dac2e"
+status = "todo"
+
+["113.10a"]
+hash = "0640e65cb80e"
+status = "todo"
+
+["113.10b"]
+hash = "928f1fd01384"
+status = "todo"
+
+["113.10c"]
+hash = "c7575cd68aba"
+status = "todo"
+
+["113.11"]
+hash = "d9674a77b8ae"
+status = "todo"
+
+["113.12"]
+hash = "86576b003f48"
+status = "todo"
+examples = [
+  { hash = "080989bc5635", tests = [] },
+]

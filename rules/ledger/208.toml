@@ -1,0 +1,47 @@
+# 208. Power/Toughness
+
+["208.1"]
+hash = "dc0aa6c02641"
+status = "todo"
+
+["208.2"]
+hash = "775829a822e0"
+status = "todo"
+
+["208.2a"]
+hash = "7384e03dd1a4"
+status = "todo"
+examples = [
+  { hash = "98f111345c78", tests = [] },
+]
+
+["208.2b"]
+hash = "7c8e3415e627"
+status = "todo"
+
+["208.3"]
+hash = "ef7d77862610"
+status = "todo"
+
+["208.3a"]
+hash = "0c13cffff8a5"
+status = "todo"
+examples = [
+  { hash = "3e56dd43d0ee", tests = [] },
+]
+
+["208.4"]
+hash = "f2592bab2906"
+status = "todo"
+
+["208.4a"]
+hash = "db83e00cd811"
+status = "todo"
+
+["208.4b"]
+hash = "3ca62adf6297"
+status = "todo"
+
+["208.5"]
+hash = "b04ac87d8864"
+status = "todo"

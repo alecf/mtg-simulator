@@ -1,0 +1,58 @@
+# 609. Effects
+
+["609.1"]
+hash = "bcfa4c48fafc"
+status = "todo"
+
+["609.2"]
+hash = "a9388b902f6a"
+status = "todo"
+examples = [
+  { hash = "3ca7b2b53c15", tests = [] },
+]
+
+["609.3"]
+hash = "d1f8775ba291"
+status = "todo"
+examples = [
+  { hash = "13dbdf384b06", tests = [] },
+]
+
+["609.4"]
+hash = "7ec931ce8d60"
+status = "todo"
+
+["609.4a"]
+hash = "660c27836920"
+status = "todo"
+examples = [
+  { hash = "ed90c1eeff3e", tests = [] },
+]
+
+["609.4b"]
+hash = "38a7e8738a98"
+status = "todo"
+
+["609.5"]
+hash = "60ebd70747fb"
+status = "todo"
+
+["609.6"]
+hash = "808da222aae4"
+status = "todo"
+
+["609.7"]
+hash = "7a91b5827cb1"
+status = "todo"
+
+["609.7a"]
+hash = "b3349d717eb1"
+status = "todo"
+
+["609.7b"]
+hash = "07d7b97db58d"
+status = "todo"
+
+["609.7c"]
+hash = "32818bc22b53"
+status = "todo"

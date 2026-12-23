@@ -1,0 +1,61 @@
+# 733. Taking Shortcuts
+
+["733.1"]
+hash = "d6bef6d9ca94"
+status = "todo"
+
+["733.1a"]
+hash = "00ad76f77e61"
+status = "todo"
+
+["733.1b"]
+hash = "2e37e43369f5"
+status = "todo"
+
+["733.1c"]
+hash = "0a7cbedbced1"
+status = "todo"
+
+["733.2"]
+hash = "b3c745f2bd49"
+status = "todo"
+
+["733.2a"]
+hash = "b43b7450de3f"
+status = "todo"
+examples = [
+  { hash = "d44364490746", tests = [] },
+]
+
+["733.2b"]
+hash = "01d1fda0b755"
+status = "todo"
+examples = [
+  { hash = "0d2094eb178a", tests = [] },
+]
+
+["733.2c"]
+hash = "2166a66ae603"
+status = "todo"
+
+["733.3"]
+hash = "77c4d4668067"
+status = "todo"
+examples = [
+  { hash = "28cb50a1b537", tests = [] },
+]
+
+["733.4"]
+hash = "2590bb188202"
+status = "todo"
+
+["733.5"]
+hash = "cb285a1a5e38"
+status = "todo"
+examples = [
+  { hash = "abe11c5195d0", tests = [] },
+]
+
+["733.6"]
+hash = "93d5c927939d"
+status = "todo"

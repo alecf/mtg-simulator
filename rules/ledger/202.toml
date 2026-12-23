@@ -1,0 +1,95 @@
+# 202. Mana Cost and Color
+
+["202.1"]
+hash = "d95846406c57"
+status = "todo"
+
+["202.1a"]
+hash = "a0d4f20b463b"
+status = "todo"
+
+["202.1b"]
+hash = "f12535d12eb2"
+status = "todo"
+
+["202.2"]
+hash = "a50a5352fed7"
+status = "todo"
+
+["202.2a"]
+hash = "1ee6812249d6"
+status = "todo"
+examples = [
+  { hash = "46e9f89297f8", tests = [] },
+]
+
+["202.2b"]
+hash = "1143c488832b"
+status = "todo"
+
+["202.2c"]
+hash = "1f945e7f4566"
+status = "todo"
+
+["202.2d"]
+hash = "2db6f560cd62"
+status = "todo"
+
+["202.2e"]
+hash = "9729e153101f"
+status = "todo"
+
+["202.2f"]
+hash = "e40da6ef1e94"
+status = "todo"
+
+["202.3"]
+hash = "8bc4a4757680"
+status = "todo"
+examples = [
+  { hash = "5f4270751f9e", tests = [] },
+]
+
+["202.3a"]
+hash = "501d72d5c581"
+status = "todo"
+
+["202.3b"]
+hash = "e74110efd09a"
+status = "todo"
+examples = [
+  { hash = "03114538854e", tests = [] },
+  { hash = "f9f8f17131bf", tests = [] },
+  { hash = "0b076231e21a", tests = [] },
+]
+
+["202.3c"]
+hash = "8e5da5b4bc6b"
+status = "todo"
+
+["202.3d"]
+hash = "56a26bd8b83e"
+status = "todo"
+
+["202.3e"]
+hash = "f75bbb9f1210"
+status = "todo"
+
+["202.3f"]
+hash = "423a02a69450"
+status = "todo"
+examples = [
+  { hash = "65e8b64251c0", tests = [] },
+  { hash = "c0eacecc4f55", tests = [] },
+]
+
+["202.3g"]
+hash = "f0eaa8ebfffd"
+status = "todo"
+examples = [
+  { hash = "907d056249dc", tests = [] },
+]
+
+["202.4"]
+hash = "fbf49f92d76c"
+status = "todo"

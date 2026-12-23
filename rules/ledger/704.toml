@@ -1,0 +1,170 @@
+# 704. State-Based Actions
+
+["704.1"]
+hash = "ba238baf0732"
+status = "todo"
+
+["704.1a"]
+hash = "d1c594b7d549"
+status = "todo"
+
+["704.2"]
+hash = "dfcef5644077"
+status = "todo"
+
+["704.3"]
+hash = "a836b0ece832"
+status = "todo"
+
+["704.4"]
+hash = "5afdfd093149"
+status = "todo"
+examples = [
+  { hash = "31a7797f15f1", tests = [] },
+]
+
+["704.5"]
+hash = "50859f570835"
+status = "todo"
+
+["704.5a"]
+hash = "e8dc386bf032"
+status = "todo"
+
+["704.5b"]
+hash = "d2a65bc75a61"
+status = "todo"
+
+["704.5c"]
+hash = "51d3e046a64b"
+status = "todo"
+
+["704.5d"]
+hash = "15ccf24628aa"
+status = "todo"
+
+["704.5e"]
+hash = "dfde3c3a9b1e"
+status = "todo"
+
+["704.5f"]
+hash = "97c2fbf5531e"
+status = "todo"
+
+["704.5g"]
+hash = "be0a6e67b4c7"
+status = "todo"
+
+["704.5h"]
+hash = "adcb9cf8f4b6"
+status = "todo"
+
+["704.5i"]
+hash = "db566091b944"
+status = "todo"
+
+["704.5j"]
+hash = "7f86d382ef14"
+status = "todo"
+
+["704.5k"]
+hash = "4fac20d27f06"
+status = "todo"
+
+["704.5m"]
+hash = "3db6a88aab0d"
+status = "todo"
+
+["704.5n"]
+hash = "dffb15b76ceb"
+status = "todo"
+
+["704.5p"]
+hash = "ca09a315d264"
+status = "todo"
+
+["704.5q"]
+hash = "329f337f314d"
+status = "todo"
+
+["704.5r"]
+hash = "532591e6b56b"
+status = "todo"
+
+["704.5s"]
+hash = "b5f575330992"
+status = "todo"
+
+["704.5t"]
+hash = "dab92941115e"
+status = "todo"
+
+["704.5u"]
+hash = "bb37c3dec806"
+status = "todo"
+
+["704.5v"]
+hash = "74eb2a0214d2"
+status = "todo"
+
+["704.5w"]
+hash = "4c1252e85ad0"
+status = "todo"
+
+["704.5x"]
+hash = "100d4adfee32"
+status = "todo"
+
+["704.5y"]
+hash = "907a042585a6"
+status = "todo"
+
+["704.5z"]
+hash = "e9405e22f5ec"
+status = "todo"
+
+["704.5aa"]
+hash = "4684d64c5610"
+status = "todo"
+
+["704.6"]
+hash = "a33a65fb6b8e"
+status = "todo"
+
+["704.6a"]
+hash = "232a71b2908b"
+status = "todo"
+
+["704.6b"]
+hash = "370d25eeb06d"
+status = "todo"
+
+["704.6c"]
+hash = "485d27325596"
+status = "todo"
+
+["704.6d"]
+hash = "ec84c935abe6"
+status = "todo"
+
+["704.6e"]
+hash = "d525eea58757"
+status = "todo"
+
+["704.6f"]
+hash = "641a9feec619"
+status = "todo"
+
+["704.7"]
+hash = "486666a9d24f"
+status = "todo"
+examples = [
+  { hash = "a115e2d38918", tests = [] },
+]
+
+["704.8"]
+hash = "97daf8d1b89a"
+status = "todo"
+examples = [
+  { hash = "8197823c11bb", tests = [] },
+]

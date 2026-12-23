@@ -1,0 +1,128 @@
+# 810. Two-Headed Giant Variant
+
+["810.1"]
+hash = "04c30b70b4de"
+status = "todo"
+
+["810.2"]
+hash = "d175d90d0e1c"
+status = "todo"
+
+["810.3"]
+hash = "0b0c1cd0bd6b"
+status = "todo"
+
+["810.4"]
+hash = "6b146d733be8"
+status = "todo"
+
+["810.5"]
+hash = "ceb2f135f23e"
+status = "todo"
+
+["810.6"]
+hash = "4eb00b29a134"
+status = "todo"
+
+["810.7"]
+hash = "b4b8148162f9"
+status = "todo"
+
+["810.8"]
+hash = "f5c4f79c19f2"
+status = "todo"
+
+["810.8a"]
+hash = "817c3a7439bb"
+status = "todo"
+examples = [
+  { hash = "e0835250e124", tests = [] },
+  { hash = "fe8c3b505900", tests = [] },
+  { hash = "d64f79e60f21", tests = [] },
+]
+
+["810.8b"]
+hash = "e9787f03d393"
+status = "todo"
+
+["810.8c"]
+hash = "4bce007cd1a5"
+status = "todo"
+
+["810.8d"]
+hash = "810a099ea62d"
+status = "todo"
+
+["810.9"]
+hash = "4f01e7fabbec"
+status = "todo"
+examples = [
+  { hash = "92c098a3f537", tests = [] },
+]
+
+["810.9a"]
+hash = "962221abfc3d"
+status = "todo"
+examples = [
+  { hash = "006fb357d2b6", tests = [] },
+  { hash = "f265041a384b", tests = [] },
+  { hash = "9a3498b8f15f", tests = [] },
+]
+
+["810.9b"]
+hash = "5d8495e14b59"
+status = "todo"
+
+["810.9c"]
+hash = "91997235c976"
+status = "todo"
+examples = [
+  { hash = "ed7b7b10e8d2", tests = [] },
+]
+
+["810.9d"]
+hash = "1c903edba697"
+status = "todo"
+examples = [
+  { hash = "d5b6aa4a5dc2", tests = [] },
+]
+
+["810.9e"]
+hash = "e27fb0eda0dc"
+status = "todo"
+
+["810.9f"]
+hash = "bf585d8cf064"
+status = "todo"
+
+["810.9g"]
+hash = "52f45dacfee9"
+status = "todo"
+
+["810.9h"]
+hash = "a1c75df86d0f"
+status = "todo"
+
+["810.10"]
+hash = "02499e669e9c"
+status = "todo"
+
+["810.10a"]
+hash = "a7fe7972bc52"
+status = "todo"
+
+["810.10b"]
+hash = "1d22440581eb"
+status = "todo"
+
+["810.10c"]
+hash = "c4826f4b5de8"
+status = "todo"
+
+["810.10d"]
+hash = "cb68bf9d9013"
+status = "todo"
+
+["810.11"]
+hash = "459f978fa4a4"
+status = "todo"

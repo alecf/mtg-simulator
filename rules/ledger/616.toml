@@ -1,0 +1,47 @@
+# 616. Interaction of Replacement and/or Prevention Effects
+
+["616.1"]
+hash = "3ef08177561d"
+status = "todo"
+
+["616.1a"]
+hash = "a2d0ac2c6ee3"
+status = "todo"
+
+["616.1b"]
+hash = "ddf8a058b0e7"
+status = "todo"
+
+["616.1c"]
+hash = "651a95d80805"
+status = "todo"
+
+["616.1d"]
+hash = "b58cbc2714f4"
+status = "todo"
+
+["616.1e"]
+hash = "eafade5a4fa3"
+status = "todo"
+
+["616.1f"]
+hash = "bfceeb79484d"
+status = "todo"
+examples = [
+  { hash = "2cb822e6b94d", tests = [] },
+  { hash = "d0c18a2699cc", tests = [] },
+]
+
+["616.1g"]
+hash = "0e3334504004"
+status = "todo"
+examples = [
+  { hash = "22ec0c7950d4", tests = [] },
+]
+
+["616.2"]
+hash = "af5caf245f66"
+status = "todo"
+examples = [
+  { hash = "02ce47c697b6", tests = [] },
+]

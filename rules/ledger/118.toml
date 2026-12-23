@@ -1,0 +1,164 @@
+# 118. Costs
+
+["118.1"]
+hash = "2866097d901f"
+status = "todo"
+
+["118.2"]
+hash = "89253260e2db"
+status = "todo"
+
+["118.3"]
+hash = "cb075b38eabc"
+status = "todo"
+
+["118.3a"]
+hash = "c58165d8432d"
+status = "todo"
+
+["118.3b"]
+hash = "9737daeb8dc5"
+status = "todo"
+
+["118.3c"]
+hash = "b0aaab500bd0"
+status = "todo"
+
+["118.4"]
+hash = "0d984dc2a8c3"
+status = "todo"
+
+["118.5"]
+hash = "aa7bdb5f846d"
+status = "todo"
+
+["118.5a"]
+hash = "f9a631a5ac33"
+status = "todo"
+
+["118.6"]
+hash = "5f2f2f85ac40"
+status = "todo"
+
+["118.6a"]
+hash = "5c9c79881687"
+status = "todo"
+
+["118.7"]
+hash = "d5406e0ecd93"
+status = "todo"
+
+["118.7a"]
+hash = "16b322a71f1a"
+status = "todo"
+
+["118.7b"]
+hash = "80f4013c88c7"
+status = "todo"
+
+["118.7c"]
+hash = "d6fd47eb2286"
+status = "todo"
+
+["118.7d"]
+hash = "f86e875333de"
+status = "todo"
+
+["118.7e"]
+hash = "1da6912a40ae"
+status = "todo"
+
+["118.7f"]
+hash = "dc87030b7d45"
+status = "todo"
+
+["118.7g"]
+hash = "9bed436b3bb5"
+status = "todo"
+
+["118.8"]
+hash = "ce12fadcb6af"
+status = "todo"
+
+["118.8a"]
+hash = "ff2a84eaaa3a"
+status = "todo"
+
+["118.8b"]
+hash = "62fca10498cd"
+status = "todo"
+
+["118.8c"]
+hash = "b943cbd7457e"
+status = "todo"
+
+["118.8d"]
+hash = "c2e1cdb5cae4"
+status = "todo"
+
+["118.9"]
+hash = "cfa2eac8a3c9"
+status = "todo"
+
+["118.9a"]
+hash = "e82015b2cec9"
+status = "todo"
+
+["118.9b"]
+hash = "87d14679c084"
+status = "todo"
+
+["118.9c"]
+hash = "8172f1cdbcde"
+status = "todo"
+
+["118.9d"]
+hash = "a1a6d593a332"
+status = "todo"
+
+["118.10"]
+hash = "33785d4af41e"
+status = "todo"
+
+["118.11"]
+hash = "6f5dda2506c6"
+status = "todo"
+examples = [
+  { hash = "979f192b7708", tests = [] },
+]
+
+["118.12"]
+hash = "6a0f0858b0e2"
+status = "todo"
+examples = [
+  { hash = "d802b11d0a90", tests = [] },
+  { hash = "5d86aa14d7ce", tests = [] },
+]
+
+["118.12a"]
+hash = "25f4a65f5b88"
+status = "todo"
+
+["118.12b"]
+hash = "6f1943880ad4"
+status = "todo"
+
+["118.13"]
+hash = "c0f8f5f890b4"
+status = "todo"
+
+["118.13a"]
+hash = "f28b90b76033"
+status = "todo"
+
+["118.13b"]
+hash = "132c464770a2"
+status = "todo"
+
+["118.13c"]
+hash = "43a4bf529339"
+status = "todo"
+
+["118.14"]
+hash = "85c09043e230"
+status = "todo"

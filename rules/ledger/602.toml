@@ -1,0 +1,80 @@
+# 602. Activating Activated Abilities
+
+["602.1"]
+hash = "53658e3c62fe"
+status = "todo"
+
+["602.1a"]
+hash = "018933941e07"
+status = "todo"
+examples = [
+  { hash = "f78ab8121104", tests = [] },
+]
+
+["602.1b"]
+hash = "cdf6f1e073e2"
+status = "todo"
+
+["602.1c"]
+hash = "ba3f9e2da3d0"
+status = "todo"
+
+["602.1d"]
+hash = "ff4845803f73"
+status = "todo"
+
+["602.1e"]
+hash = "9240f0712623"
+status = "todo"
+
+["602.2"]
+hash = "2a2b69a414ff"
+status = "todo"
+
+["602.2a"]
+hash = "f92514f311ff"
+status = "todo"
+
+["602.2b"]
+hash = "c74546fdc240"
+status = "todo"
+
+["602.3"]
+hash = "26ffbdfc9fe1"
+status = "todo"
+
+["602.3a"]
+hash = "11795a4f0bfe"
+status = "todo"
+
+["602.3b"]
+hash = "9bb8e1598ae8"
+status = "todo"
+
+["602.4"]
+hash = "2f37bb996880"
+status = "todo"
+
+["602.5"]
+hash = "89c43fa42328"
+status = "todo"
+
+["602.5a"]
+hash = "ee89d3417330"
+status = "todo"
+
+["602.5b"]
+hash = "ea52f84b61db"
+status = "todo"
+
+["602.5c"]
+hash = "95c77ba4a483"
+status = "todo"
+
+["602.5d"]
+hash = "2430794f48a1"
+status = "todo"
+
+["602.5e"]
+hash = "2f368dd49f88"
+status = "todo"

@@ -1,0 +1,87 @@
+# 807. Grand Melee Variant
+
+["807.1"]
+hash = "fa70fc4f2081"
+status = "todo"
+
+["807.2"]
+hash = "96a62a27d225"
+status = "todo"
+
+["807.2a"]
+hash = "9a3c5fe82b8d"
+status = "todo"
+
+["807.2b"]
+hash = "301ef49e0825"
+status = "todo"
+
+["807.2c"]
+hash = "083ba693830d"
+status = "todo"
+
+["807.3"]
+hash = "7210181ae0ee"
+status = "todo"
+
+["807.4"]
+hash = "e4766b06fc2c"
+status = "todo"
+
+["807.4a"]
+hash = "7081739f0166"
+status = "todo"
+examples = [
+  { hash = "6b6e273592d3", tests = [] },
+]
+
+["807.4b"]
+hash = "603e34d8aa17"
+status = "todo"
+
+["807.4c"]
+hash = "f1d7677d6b72"
+status = "todo"
+
+["807.4d"]
+hash = "b318550bee23"
+status = "todo"
+
+["807.4e"]
+hash = "d70424040a76"
+status = "todo"
+
+["807.4f"]
+hash = "01b1e6a5c589"
+status = "todo"
+
+["807.4g"]
+hash = "836fedd15576"
+status = "todo"
+
+["807.4h"]
+hash = "11c0cccc04e6"
+status = "todo"
+
+["807.4i"]
+hash = "00d924797df8"
+status = "todo"
+
+["807.4j"]
+hash = "0b2a8e8fcdee"
+status = "todo"
+examples = [
+  { hash = "7e4a8986953a", tests = [] },
+]
+
+["807.5"]
+hash = "a5495b3e3133"
+status = "todo"
+
+["807.5a"]
+hash = "dbb99d43cb00"
+status = "todo"
+
+["807.5b"]
+hash = "91f46b7e7755"
+status = "todo"

@@ -1,0 +1,44 @@
+# 802. Attack Multiple Players Option
+
+["802.1"]
+hash = "36adf744b8a0"
+status = "todo"
+
+["802.2"]
+hash = "a53d5781f818"
+status = "todo"
+
+["802.2a"]
+hash = "35cef7c17e2c"
+status = "todo"
+examples = [
+  { hash = "2ad8cae028e3", tests = [] },
+]
+
+["802.3"]
+hash = "5510887188c5"
+status = "todo"
+
+["802.3a"]
+hash = "34c71389a3d4"
+status = "todo"
+
+["802.3b"]
+hash = "0ce5c666ca64"
+status = "todo"
+
+["802.4"]
+hash = "b11cfb6aa5bc"
+status = "todo"
+
+["802.4a"]
+hash = "2e42129c1496"
+status = "todo"
+
+["802.4b"]
+hash = "1bda7170e5c5"
+status = "todo"
+
+["802.5"]
+hash = "91349d251bd0"
+status = "todo"

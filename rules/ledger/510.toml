@@ -1,0 +1,44 @@
+# 510. Combat Damage Step
+
+["510.1"]
+hash = "933f1f00d37c"
+status = "todo"
+
+["510.1a"]
+hash = "41e0c90c6e87"
+status = "todo"
+
+["510.1b"]
+hash = "81d9279ec4a3"
+status = "todo"
+
+["510.1c"]
+hash = "7ba70a7ee67e"
+status = "todo"
+examples = [
+  { hash = "0e88c870231a", tests = [] },
+]
+
+["510.1d"]
+hash = "1b83185d3a27"
+status = "todo"
+
+["510.1e"]
+hash = "0919d85f4804"
+status = "todo"
+
+["510.2"]
+hash = "46f8d453d36b"
+status = "todo"
+
+["510.3"]
+hash = "9377e8197b6a"
+status = "todo"
+
+["510.3a"]
+hash = "834a12f2ca39"
+status = "todo"
+
+["510.4"]
+hash = "fe93db68c492"
+status = "todo"
