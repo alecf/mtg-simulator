@@ -7,7 +7,7 @@ use crate::{
     frame::{Frame, Setup},
     rng::Rng,
     state::*,
-    types::{CardId, Counters, LOYALTY, ObjId, PlayerId},
+    types::{CardId, Counters, Entity, LOYALTY, ObjId, PlayerId},
 };
 use std::{collections::VecDeque, sync::Arc};
 
@@ -29,6 +29,16 @@ pub struct Placement {
     /// On the battlefield. A planeswalker has its printed loyalty unless this
     /// says otherwise.
     pub counters: Counters,
+    /// What an Aura on the battlefield is attached to. [CR 303.4]
+    pub on: Option<PlacedOn>,
+}
+
+/// What a placed Aura enchants.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum PlacedOn {
+    Player(PlayerId),
+    /// Something placed earlier, by its position among everything placed.
+    Placed(usize),
 }
 
 impl Placement {
@@ -41,6 +51,7 @@ impl Placement {
             sick: false,
             damage: 0,
             counters: Counters::new(),
+            on: None,
         }
     }
 }
@@ -153,6 +164,7 @@ impl GameBuilder {
             frames: vec![Frame::Setup(Setup::Start)],
             pending: None,
             answer: None,
+            chosen: None,
             committed: vec![],
             paid: None,
             triggered: vec![],
@@ -163,7 +175,8 @@ impl GameBuilder {
             log: vec![],
         };
         let mut cards = vec![];
-        let mut add = |g: &mut Game, p: Placement| {
+        let mut placed: Vec<ObjId> = vec![];
+        let mut add = |g: &mut Game, p: Placement, placed: &[ObjId]| {
             let types = p.card.types;
             if p.zone == Zone::Battlefield && !types.is_permanent() {
                 return Err(format!("{} can't be on the battlefield", p.card.name));
@@ -182,11 +195,19 @@ impl GameBuilder {
             if let Some(n) = printed_loyalty.filter(|_| on_battlefield) {
                 counters.entry(LOYALTY.clone()).or_insert(n as u32);
             }
+            let attached = match p.on.filter(|_| on_battlefield) {
+                None => None,
+                Some(PlacedOn::Player(p)) => Some(Entity::Player(p)),
+                Some(PlacedOn::Placed(i)) => {
+                    Some(Entity::Object(*placed.get(i).ok_or("attached to something not placed")?))
+                }
+            };
             let since = if p.sick { recent } else { settled };
 
             g.objects.insert(Object {
                 controller: on_battlefield.then_some(p.player),
                 tapped: on_battlefield && p.tapped,
+                attached,
                 damage: if on_battlefield { p.damage } else { 0 },
                 counters,
                 known_by: match p.zone {
@@ -197,15 +218,16 @@ impl GameBuilder {
                 ..Object::new(id, ObjKind::Card(card), p.zone, p.player, since)
             });
             g.zone_mut(p.zone, p.player).push(id);
-            Ok(())
+            Ok(id)
         };
         for (i, deck) in self.decks.into_iter().enumerate() {
             for card in deck.into_iter().rev() {
-                add(&mut g, Placement::new(PlayerId(i as u8), Zone::Library, card))?;
+                add(&mut g, Placement::new(PlayerId(i as u8), Zone::Library, card), &[])?;
             }
         }
         for p in self.placed {
-            add(&mut g, p)?;
+            let id = add(&mut g, p, &placed)?;
+            placed.push(id);
         }
         g.cards = Arc::new(cards);
         g.refresh(g.battlefield.clone());

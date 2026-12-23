@@ -117,8 +117,10 @@ status = "implemented"
 code = [
   "crates/engine/src/eval.rs::mana_value",
   "crates/engine/src/eval.rs::x_of",
+  "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [
+  "crates/cards/tests/rules/auras.rs::mana_equal_to_a_mana_cost",
   "crates/cards/tests/rules/spells.rs::choosing_x",
 ]
 

@@ -30,6 +30,8 @@
     (name: "Memnite", mana_cost: "{0}", types: [Artifact, Creature], subtypes: ["Construct"], power: 1, toughness: 1),
     (name: "Phyrexian Walker", mana_cost: "{0}", types: [Artifact, Creature], subtypes: ["Phyrexian", "Construct"], power: 0, toughness: 3),
     (name: "Alpha Myr", mana_cost: "{2}", types: [Artifact, Creature], subtypes: ["Myr"], power: 2, toughness: 1),
+    (name: "Spined Thopter", mana_cost: "{2}{U/P}", types: [Artifact, Creature],
+     subtypes: ["Phyrexian", "Thopter"], power: 2, toughness: 1, abilities: [Keyword(Flying)]),
     (name: "Metallic Sliver", mana_cost: "{1}", types: [Artifact, Creature], subtypes: ["Sliver"],
      power: 1, toughness: 1),
 ]

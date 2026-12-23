@@ -70,6 +70,8 @@ code = [
   "crates/engine/src/trigger.rs::causes",
 ]
 tests = [
+  "crates/cards/tests/rules/auras.rs::an_aura_without_a_target",
+  "crates/cards/tests/rules/auras.rs::casting_an_aura",
   "crates/cards/tests/rules/spells.rs::any_target",
   "crates/cards/tests/rules/spells.rs::choosing_a_mode",
   "crates/cards/tests/rules/spells.rs::exactly_six_different_targets",

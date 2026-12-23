@@ -148,13 +148,21 @@ impl Game {
                 of.flat_map(top).map(|o| Entity::Object(*o)).collect()
             }
             Ref::Triggering => s.cause.objects.iter().map(|o| Entity::Object(*o)).collect(),
-            Ref::TriggeringNow => {
-                let now = |o: &ObjId| match &self.obj(*o).departed {
-                    Some(d) => d.became,
-                    None => Some(*o),
+            Ref::Now(r) => {
+                let now = |e: Entity| match e {
+                    Entity::Player(_) => Some(e),
+                    // Only in the first zone it went to. [CR 400.7e, 400.7f, 603.6c]
+                    Entity::Object(o) => match &self.obj(o).departed {
+                        Some(d) => d.became.map(Entity::Object),
+                        None => Some(e),
+                    },
                 };
-                // Only in the first zone it went to. [CR 400.7e, 603.6c]
-                s.cause.objects.iter().filter_map(now).map(Entity::Object).collect()
+                self.refs(r, s).into_iter().filter_map(now).collect()
+            }
+            // [CR 303.4b, 303.4m]
+            Ref::Host(r) => {
+                let objects = self.refs(r, s).into_iter().filter_map(Entity::object);
+                objects.filter_map(|o| self.obj(o).attached).collect()
             }
             Ref::TriggeringOther => s.cause.other.into_iter().collect(),
             Ref::Linked(name) => self.obj(s.source).linked.get(name).cloned().unwrap_or_default(),
@@ -533,6 +541,7 @@ impl Game {
                 o.zone == Zone::Stack
                     && matches!(all[..], [t] if there(t) && self.has_qualities(t, f, s))
             }
+            Filter::AttachedTo(f) => o.attached.is_some_and(|h| self.has_qualities(h, f, s)),
             Filter::This => id == s.source,
             Filter::Other => id != s.source,
         }

@@ -174,6 +174,7 @@ impl Predefined {
                     slot: "it".into(),
                 };
                 let put = Effect::Move {
+                    attached: None,
                     what: Ref::Slot("it".into()),
                     to: Zone::Battlefield,
                     bottom: false,

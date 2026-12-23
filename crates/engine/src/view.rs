@@ -5,7 +5,9 @@
 //! mana abilities of basic land types.
 
 use crate::{
-    card::{Ability, Activated, Body, CardDef, Cost, Effect, Keyword, Triggered},
+    card::{
+        Ability, Activated, Body, CardDef, Cost, Effect, Filter, Keyword, Target, Triggered, Value,
+    },
     state::Zone,
     types::{CardType, CardTypes, ColorSet, Counters, LOYALTY, ManaCost, Subtype, Supertypes},
 };
@@ -129,11 +131,28 @@ impl Chars {
             _ => None,
         })
     }
-    /// The instructions of an instant or sorcery. [CR 113.3a]
-    pub fn spell(&self) -> Option<&Arc<Body>> {
+    /// The instructions of an instant or sorcery, or the target of an Aura spell.
+    /// [CR 113.3a, 115.1b, 303.4a]
+    pub fn spell(&self) -> Option<Arc<Body>> {
+        if self.is_aura() {
+            let what = self.enchants();
+            let target = Target { what, min: Value::N(1), max: Value::N(1), divide: None };
+            return Some(Arc::new(Body { targets: vec![target], ..Body::default() }));
+        }
         self.abilities.iter().find_map(|a| match a {
-            Ability::Spell(b) => Some(b),
+            Ability::Spell(b) => Some(b.clone()),
             _ => None,
         })
+    }
+    pub fn is_aura(&self) -> bool {
+        self.types.contains(CardType::Enchantment) && self.subtypes.iter().any(|s| s.is_aura())
+    }
+    /// All that its enchant abilities ask for. [CR 702.5c]
+    pub(crate) fn enchants(&self) -> Vec<Filter> {
+        let each = self.abilities.iter().filter_map(|a| match a {
+            Ability::Enchant(f) => Some(&f[..]),
+            _ => None,
+        });
+        each.flatten().cloned().collect()
     }
 }

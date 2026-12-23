@@ -2,7 +2,7 @@
 //! (CR 608), whose state is data like everything else.
 
 use crate::{
-    announce::{ManaAbility, What},
+    announce::{ManaAbility, What, ways},
     card::{Ability, Body, Change, Effect, Effects, Slot, Under, Value},
     decision::{Choice, Kind, Reason},
     eval::Scope,
@@ -11,7 +11,7 @@ use crate::{
     limits::Timing,
     state::*,
     token::Token,
-    types::{CounterKind, Entity, ManaType, ObjId, PlayerId},
+    types::{CounterKind, Entity, ManaSymbol, ManaType, ObjId, PlayerId},
     view::Chars,
 };
 use serde::{Deserialize, Serialize};
@@ -46,6 +46,8 @@ enum Doing {
     },
     /// Colors chosen so far.
     Mana(Vec<ManaType>),
+    /// How many symbols of a mana cost are done, and their mana.
+    ManaOfCost(usize, Vec<ManaType>),
     Searching(Search),
     /// Store the new objects of the batch just committed.
     Store(Option<Slot>),
@@ -147,11 +149,13 @@ impl Game {
         if targeted && !legal {
             return self.leave_stack(obj);
         }
-        // [CR 306.2, 608.3, 608.3a]
+        // [CR 303.2, 306.2, 608.3, 608.3a]
         if self.chars(obj).types.is_permanent() {
             let controller = self.obj(obj).controller;
             let m = Move::new(obj, Zone::Battlefield, MoveCause::Resolve);
-            return self.propose(vec![Event::Move(Move { controller, ..m })]);
+            // An Aura spell's target. [CR 303.4, 608.3b, 608.3c]
+            let attached = parts.first().and_then(|p| p.targets.first()?.first().copied());
+            return self.propose(vec![Event::Move(Move { controller, attached, ..m })]);
         }
         scope.targets.clear();
         parts.reverse();
@@ -262,6 +266,50 @@ impl Game {
                 });
                 let events = events.collect();
                 self.go_on(f, events);
+            }
+            // Symbol by symbol. {X} is 0. [CR 106.8, 106.9, 106.10, 106.11, 107.3g]
+            Effect::AddManaCost { of } => {
+                let costs = self.refs(of, s).into_iter().filter_map(Entity::object);
+                let costs = costs.filter_map(|o| self.chars(o).mana_cost.clone());
+                let symbols: Vec<_> = costs.flat_map(|m| m.0).collect();
+                let (mut done, mut picked) = match std::mem::replace(&mut f.doing, Doing::Nothing) {
+                    Doing::ManaOfCost(n, v) => (n, v),
+                    _ => (0, vec![]),
+                };
+                while let Some(symbol) = symbols.get(done) {
+                    let mut options = ways(*symbol);
+                    options.retain(|c| *c != Choice::PayLife);
+                    let way = match options[..] {
+                        [] => None,
+                        [one] => Some(one),
+                        _ => match self.take_choice() {
+                            Some(i) => Some(options[i]),
+                            None => {
+                                self.frames.push(again(f, Doing::ManaOfCost(done, picked)));
+                                let kind = Kind::Choose { options, reverses: None };
+                                return self.ask(you, Reason::ManaColor, kind);
+                            }
+                        },
+                    };
+                    let colorless = |n: u32| (ManaType::Colorless, n);
+                    let (kind, n) = match (way, *symbol) {
+                        (Some(Choice::PayMana(t)), _) => (t, 1),
+                        (Some(Choice::PayGeneric(n)), _) | (_, ManaSymbol::Generic(n)) => {
+                            colorless(n)
+                        }
+                        (_, ManaSymbol::Colored(c)) => (c.into(), 1),
+                        (_, ManaSymbol::X) => colorless(0),
+                        _ => colorless(1), // {C} and {S}
+                    };
+                    picked.extend(std::iter::repeat_n(kind, n as usize));
+                    done += 1;
+                }
+                let source = f.scope.source;
+                let mana: Vec<_> = picked.into_iter().map(|k| self.mana_from(k, source)).collect();
+                let tapped = f.tapped_for_mana();
+                let add = Event::AddMana { player: you, mana, tapped };
+                let some = !matches!(&add, Event::AddMana { mana, .. } if mana.is_empty());
+                self.go_on(f, some.then_some(add).into_iter().collect());
             }
             // [CR 106.1a, 106.5, 106.6, 106.7]
             Effect::AddManaOf { choices, count, same, only, when_spent } => {
@@ -469,8 +517,12 @@ impl Game {
                 let events = v.map(|obj| Event::Destroy { obj }).collect();
                 self.go_on(f, events);
             }
-            Effect::Move { what, to, bottom, under, tapped, slot } => {
-                let v = self.ref_objects(what, s);
+            Effect::Move { what, to, bottom, under, tapped, attached, slot } => {
+                let mut v = self.ref_objects(what, s);
+                let host = attached.as_ref().map(|r| self.refs(r, s).first().copied());
+                if host == Some(None) {
+                    v.retain(|o| !self.chars(*o).is_aura()); // [CR 303.4i]
+                }
                 let events: Vec<_> = v
                     .into_iter()
                     // An ability can't go anywhere. Neither can an instant or sorcery
@@ -486,6 +538,7 @@ impl Game {
                         Event::Move(Move {
                             bottom: *bottom,
                             tapped: *tapped,
+                            attached: host.flatten(),
                             controller: (*to == Zone::Battlefield).then_some(controller),
                             by: Some(you),
                             shown: s.shown.contains(&obj),
@@ -500,6 +553,20 @@ impl Game {
                     return self.frames.push(Frame::Run(f));
                 }
                 f.doing = Doing::Store(slot.clone());
+                self.go_on(f, events);
+            }
+            // [CR 303.4j, 701.3a, 701.3b]
+            Effect::Attach { what, to } => {
+                let host = self.refs(to, s).first().copied();
+                let can = |obj: &ObjId| {
+                    let o = self.obj(*obj);
+                    let you = o.controller.unwrap_or(o.owner);
+                    o.zone == Zone::Battlefield
+                        && o.attached != host
+                        && host.is_some_and(|h| self.can_attach(*obj, h, you))
+                };
+                let v = self.ref_objects(what, s).into_iter().filter(can);
+                let events = v.map(|obj| Event::Attach { obj, to: host.unwrap() }).collect();
                 self.go_on(f, events);
             }
             Effect::Note { what, slot } => {

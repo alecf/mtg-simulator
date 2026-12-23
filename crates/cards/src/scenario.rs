@@ -26,7 +26,7 @@
 //! a test failure, so nothing is decided silently.
 
 pub use mtg_engine::{
-    Game, GameBuilder, Placement,
+    Game, GameBuilder, PlacedOn, Placement,
     decision::{Answer, Choice, Decision, Kind, Next, Reason},
     event::Event,
     state::{Config, First, GameResult, LogEntry, LossReason, ObjKind, Step, Zone},
@@ -42,6 +42,8 @@ pub const B: PlayerId = PlayerId(1);
 #[derive(Clone, Debug)]
 pub struct Scenario {
     builder: GameBuilder,
+    /// The names of what has been placed so far, and whose it is.
+    placed: Vec<(PlayerId, String)>,
 }
 
 impl Default for Scenario {
@@ -81,7 +83,7 @@ impl Scenario {
             ..Config::default()
         };
         change(&mut config);
-        Scenario { builder: GameBuilder::new(config, 2) }
+        Scenario { builder: GameBuilder::new(config, 2), placed: vec![] }
     }
 
     fn place(mut self, player: PlayerId, zone: Zone, list: &str) -> Self {
@@ -92,6 +94,7 @@ impl Scenario {
                 match note.split_once(' ') {
                     None if note == "tapped" => p.tapped = true,
                     None if note == "sick" => p.sick = true,
+                    Some(("on", host)) => p.on = Some(self.host(host)),
                     Some(("damage", n)) => p.damage = n.parse().unwrap(),
                     Some((n, kind)) if n.parse::<u32>().is_ok() => {
                         p.counters.insert(CounterKind::new(kind), n.parse().unwrap());
@@ -101,9 +104,22 @@ impl Scenario {
             }
             for _ in 0..n {
                 self.builder = self.builder.place(p.clone());
+                self.placed.push((player, name.to_string()));
             }
         }
         self
+    }
+    /// What "(on [name])" means for an Aura: a player, or something placed before it.
+    fn host(&self, name: &str) -> PlacedOn {
+        match name {
+            "A" => return PlacedOn::Player(A),
+            "B" => return PlacedOn::Player(B),
+            _ => {}
+        }
+        let (owner, card) = whose(name);
+        let is = |(p, n): &(PlayerId, String)| n == card && owner.is_none_or(|o| o == *p);
+        let i = self.placed.iter().position(is);
+        PlacedOn::Placed(i.unwrap_or_else(|| panic!("no {name} to enchant yet")))
     }
 
     /// Permanents, untapped and controlled since before this turn unless noted.

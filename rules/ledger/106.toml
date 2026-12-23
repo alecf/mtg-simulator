@@ -145,19 +145,48 @@ examples = [
 
 ["106.8"]
 hash = "e79686963f62"
-status = "todo"
+status = "implemented"
+note = "The generic half of {2/W} works the same way, but no fixture permanent has one yet."
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/auras.rs::mana_equal_to_a_mana_cost",
+]
 
 ["106.9"]
 hash = "14bbaec29edb"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/auras.rs::mana_equal_to_a_mana_cost",
+]
 
 ["106.10"]
 hash = "f0f8a0180c88"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/auras.rs::mana_equal_to_a_mana_cost",
+]
 
 ["106.11"]
 hash = "ff75554fb783"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/auras.rs::mana_equal_to_a_mana_cost",
+]
 
 ["106.12"]
 hash = "1fc814165a04"

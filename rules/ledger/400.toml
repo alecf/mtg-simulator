@@ -93,15 +93,24 @@ tests = [
 
 ["400.7e"]
 hash = "102cc8ad19d1"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/card.rs::you",
   "crates/engine/src/eval.rs::refs",
 ]
+tests = [
+  "crates/cards/tests/rules/auras.rs::the_enchanted_creature_leaves",
+]
 
 ["400.7f"]
 hash = "2f23f5bcec3c"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/eval.rs::refs",
+]
+tests = [
+  "crates/cards/tests/rules/auras.rs::returning_attached_to_the_same_card",
+]
 
 ["400.7g"]
 hash = "6a1de1899598"

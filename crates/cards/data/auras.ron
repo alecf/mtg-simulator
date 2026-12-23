@@ -1,0 +1,119 @@
+// Auras that don't change what they enchant.
+[
+    (name: "Wild Growth", mana_cost: "{G}", types: [Enchantment], subtypes: ["Aura"], abilities: [
+        Enchant([Type(Land)]),
+        Triggered(
+            when: TappedForMana(what: [Among(Host(This))]),
+            body: (effects: [AddManaTo(who: Controller(Triggering), mana: [Green])]),
+        ),
+    ]),
+    (name: "Elemental Resonance", mana_cost: "{2}{G}{G}", types: [Enchantment], subtypes: ["Aura"], abilities: [
+        Enchant([]),
+        Triggered(
+            when: Step(step: PrecombatMain, whose: You),
+            body: (effects: [AddManaCost(of: Host(This))]),
+        ),
+    ]),
+    (name: "Spreading Algae", mana_cost: "{G}", types: [Enchantment], subtypes: ["Aura"], abilities: [
+        Enchant([Subtype("Swamp")]),
+        Triggered(
+            when: Tapped(what: [Among(Host(This))]),
+            body: (effects: [Destroy(Triggering)]),
+        ),
+        Triggered(
+            when: Moves(what: [This], from: Battlefield, to: Graveyard),
+            body: (effects: [Move(what: Now(Triggering), to: Hand)]),
+        ),
+    ]),
+    (name: "Death Watch", mana_cost: "{B}", types: [Enchantment], subtypes: ["Aura"], abilities: [
+        Enchant([Type(Creature)]),
+        Triggered(
+            when: Moves(what: [Among(Host(This))], from: Battlefield, to: Graveyard),
+            body: (effects: [
+                LoseLife(who: Controller(Triggering), amount: Power(Triggering)),
+                GainLife(who: You, amount: Toughness(Triggering)),
+            ]),
+        ),
+    ]),
+    (name: "Spirit Loop", mana_cost: "{1}{W}", types: [Enchantment], subtypes: ["Aura"], abilities: [
+        Enchant([Type(Creature), ControlledBy(You)]),
+        Triggered(
+            when: Damage(source: [Among(Host(This))]),
+            body: (effects: [GainLife(who: You, amount: TriggeringAmount)]),
+        ),
+        Triggered(
+            when: Moves(what: [This], from: Battlefield, to: Graveyard),
+            body: (effects: [Move(what: Now(Triggering), to: Hand)]),
+        ),
+    ]),
+    (name: "Murder Investigation", mana_cost: "{1}{W}", types: [Enchantment], subtypes: ["Aura"], abilities: [
+        Enchant([Type(Creature), ControlledBy(You)]),
+        Triggered(
+            when: Moves(what: [Among(Host(This))], from: Battlefield, to: Graveyard),
+            body: (effects: [
+                Create(count: Power(Triggering), token: New(
+                    colors: [White], types: [Creature], subtypes: ["Soldier"],
+                    power: N(1), toughness: N(1),
+                )),
+            ]),
+        ),
+    ]),
+    (name: "Gift of Immortality", mana_cost: "{2}{W}", types: [Enchantment], subtypes: ["Aura"], abilities: [
+        Enchant([Type(Creature)]),
+        Triggered(
+            when: Moves(what: [Among(Host(This))], from: Battlefield, to: Graveyard),
+            body: (effects: [
+                Move(what: Now(Triggering), to: Battlefield, under: Owner, slot: "it"),
+                Delayed(ability: (
+                    when: Step(step: End, whose: Players),
+                    body: (effects: [
+                        Move(what: Now(This), to: Battlefield, attached: Slot("it")),
+                    ]),
+                )),
+            ]),
+        ),
+    ]),
+    // ---- Enchanting players ----
+    (name: "Curse of Thirst", mana_cost: "{4}{B}", types: [Enchantment], subtypes: ["Aura", "Curse"], abilities: [
+        Enchant([Player]),
+        Triggered(
+            when: Step(step: Upkeep, whose: Host(This)),
+            body: (effects: [
+                Damage(
+                    to: Host(This),
+                    amount: Count(All([
+                        Subtype("Curse"), AttachedTo([Player, Among(Host(This))]),
+                    ])),
+                ),
+            ]),
+        ),
+    ]),
+    (name: "Curse of the Bloody Tome", mana_cost: "{2}{U}", types: [Enchantment], subtypes: ["Aura", "Curse"], abilities: [
+        Enchant([Player]),
+        Triggered(
+            when: Step(step: Upkeep, whose: Host(This)),
+            body: (effects: [Mill(who: Host(This), count: N(2))]),
+        ),
+    ]),
+    // ---- Moving Auras ----
+    (name: "Crown of the Ages", mana_cost: "{2}", types: [Artifact], abilities: [
+        Activated(
+            cost: [Mana("{4}"), Tap],
+            body: (
+                targets: [(what: [Subtype("Aura"), AttachedTo([Type(Creature)])])],
+                effects: [
+                    Choose(
+                        from: [Type(Creature), Not(Among(Host(Target(0))))],
+                        slot: "other",
+                    ),
+                    Attach(what: Target(0), to: Slot("other")),
+                ],
+            ),
+        ),
+    ]),
+    (name: "Replenish", mana_cost: "{3}{W}", types: [Sorcery], abilities: [
+        Spell(effects: [
+            Move(what: All([In(Graveyard), OwnedBy(You), Type(Enchantment)]), to: Battlefield),
+        ]),
+    ]),
+]

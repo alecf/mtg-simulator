@@ -28,7 +28,7 @@
             ),
             body: (
                 targets: [(what: [AnyTarget])],
-                effects: [Damage(to: Target(0), amount: Power(TriggeringNow))],
+                effects: [Damage(to: Target(0), amount: Power(Now(Triggering)))],
             ),
         ),
     ]),

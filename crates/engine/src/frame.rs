@@ -469,15 +469,16 @@ impl Game {
             }
             return;
         }
-        self.show_what_is_open();
-        let options = self.actions(f.holder);
-        let Some(i) = self.take_choice() else {
+        let Some(chosen) = self.chosen.take() else {
+            self.show_what_is_open();
+            let options = self.actions(f.holder);
             let holder = f.holder;
             self.frames.push(Frame::Priority(f));
             return self.ask(holder, Reason::Priority, Kind::Choose { options, reverses: None });
         };
         let player = f.holder;
-        if options[i] == Choice::Pass {
+        self.answer = None;
+        if chosen == Choice::Pass {
             f.passes += 1;
             f.holder = self.next_player(player);
             f.ask = false;
@@ -492,7 +493,7 @@ impl Game {
         }
         // The state to go back to if the action turns out to be illegal.
         self.frames.push(Frame::Priority(f));
-        let what = match options[i] {
+        let what = match chosen {
             Choice::Cast(card) => {
                 let s = Scope::new(card, player).paying(Paying::Cast);
                 let timing = self.casting_time(&s, self.is_sorcery_time(player));
@@ -507,7 +508,7 @@ impl Game {
         // The same player gets priority again. [CR 117.3c]
         *self.frames.last_mut().unwrap() =
             Frame::Priority(Priority { holder: player, passes: 0, ask: false, kept: vec![] });
-        match options[i] {
+        match chosen {
             // [CR 116.2a, 305.1]
             Choice::PlayLand(obj) => {
                 let m = Move::new(obj, Zone::Battlefield, MoveCause::PlayLand);
@@ -678,6 +679,15 @@ impl Game {
             if c.is(CardType::Planeswalker) && c.loyalty == Some(0) {
                 out.push(to_graveyard(MoveCause::StateBased));
                 continue;
+            }
+            // [CR 303.4c, 303.4d, 704.5m]
+            if c.is_aura() {
+                let o = self.obj(obj);
+                let you = o.controller.expect("it is a permanent");
+                if !o.attached.is_some_and(|host| self.can_attach(obj, host, you)) {
+                    out.push(to_graveyard(MoveCause::StateBased));
+                    continue;
+                }
             }
             if !c.is(CardType::Creature) {
                 continue;

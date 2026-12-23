@@ -2,7 +2,8 @@
 
 use crate::{
     card::{Keyword, Slot},
-    decision::Reason,
+    decision::{Kind, Reason},
+    eval::Scope,
     frame::Frame,
     state::*,
     types::{CardType, CounterKind, Counters, Entity, LOYALTY, ObjId, PlayerId},
@@ -172,6 +173,11 @@ pub enum Event {
     Cease {
         obj: ObjId,
     },
+    /// Not proposed unless it is possible. [CR 701.3a]
+    Attach {
+        obj: ObjId,
+        to: Entity,
+    },
     /// Counts a use towards "only once each turn". [CR 602.5b, 603.2h]
     Used {
         obj: ObjId,
@@ -230,6 +236,9 @@ impl Game {
 
     pub(crate) fn step_events(&mut self, mut f: EventsFrame) {
         if f.order.is_none() {
+            if !self.settle_hosts(&mut f.events) {
+                return self.frames.push(Frame::Events(f));
+            }
             let possible = f.events.into_iter().filter(|e| !self.cant_happen(e));
             let lowered = possible.flat_map(|e| self.lower(e));
             // Results of an event may be impossible by themselves, such as losing
@@ -269,6 +278,60 @@ impl Game {
             return;
         }
         self.commit(f.events);
+    }
+
+    /// Find out what Auras entering the battlefield enchant. False if a question has
+    /// been asked. [CR 303.4f, 303.4g, 303.4h, 303.4i]
+    fn settle_hosts(&mut self, events: &mut Vec<Event>) -> bool {
+        let mut i = 0;
+        while let Some(e) = events.get_mut(i) {
+            i += 1;
+            let Event::Move(m) = e else { continue };
+            if m.to != Zone::Battlefield || self.present(m.obj).is_none() {
+                continue;
+            }
+            let (obj, controller) = (m.obj, m.controller.expect("it will have one"));
+            if !self.chars(obj).is_aura() {
+                m.attached = None;
+                continue;
+            }
+            if m.attached.is_some_and(|host| self.can_attach(obj, host, controller)) {
+                continue;
+            }
+            let from = match m.attached {
+                Some(_) => vec![],
+                None => self.hosts(obj, controller),
+            };
+            if from.is_empty() {
+                // It stays where it is, except on the stack. [CR 303.4g, 303.4i]
+                i -= 1;
+                if self.obj(obj).zone == Zone::Stack {
+                    events[i] = simple_move(obj, Zone::Graveyard, MoveCause::Done);
+                } else {
+                    events.remove(i);
+                }
+            } else if let Some(v) = self.take_entities() {
+                m.attached = Some(v[0]);
+            } else {
+                let kind = Kind::Select { from, min: 1, max: 1, ordered: false };
+                self.ask_about(controller, Reason::Enchant, kind, Some(obj));
+                return false;
+            }
+        }
+        true
+    }
+    /// What an Aura that `you` control could enchant. [CR 303.4d, 303.4f]
+    pub(crate) fn hosts(&self, aura: ObjId, you: PlayerId) -> Vec<Entity> {
+        let all = self.find(&self.chars(aura).enchants(), &Scope::new(aura, you));
+        all.into_iter().filter(|e| self.can_attach(aura, *e, you)).collect()
+    }
+    /// Whether an Aura of `you` can be attached to this. [CR 303.4c, 303.4d, 702.5a, 702.5d]
+    pub(crate) fn can_attach(&self, aura: ObjId, host: Entity, you: PlayerId) -> bool {
+        let c = self.chars(aura);
+        c.is_aura()
+            && !c.is(CardType::Creature)
+            && host != Entity::Object(aura)
+            && self.matches(host, &c.enchants(), &Scope::new(aura, you))
     }
 
     /// Replace an event by itself and the events it contains.
@@ -395,6 +458,11 @@ impl Game {
             }
             Event::StepBegins { step } => self.turn.step = *step,
             Event::Move(m) => m.became = self.move_object(m),
+            // It gets a new timestamp. [CR 701.3c]
+            Event::Attach { obj, to } => {
+                let o = self.objects.get_mut(*obj);
+                (o.attached, o.timestamp) = (Some(*to), now);
+            }
             Event::Shuffle { player, except } => self.shuffle(*player, except),
             Event::Reveal { cards, to } => self.show(cards, *to),
             Event::Search { player, whose, zones } => {
@@ -560,7 +628,7 @@ impl Game {
 
     /// [CR 400.7]
     fn move_object(&mut self, m: &Move) -> Option<ObjId> {
-        let Move { obj: id, to, bottom, controller, tapped, cause, by, shown, .. } = *m;
+        let Move { obj: id, to, bottom, controller, tapped, attached, cause, by, shown, .. } = *m;
         let old = self.obj(id);
         if old.departed.is_some() {
             return None; // Already moved by another part of the same batch.
@@ -618,6 +686,7 @@ impl Game {
                 _ => None,
             },
             tapped: tapped && to == Zone::Battlefield,
+            attached: attached.filter(|_| to == Zone::Battlefield),
             counters,
             ..Object::new(new, kind, to, owner, self.clock)
         });
@@ -715,6 +784,8 @@ pub struct Move {
     pub controller: Option<PlayerId>,
     /// It enters the battlefield tapped. [CR 110.5b]
     pub tapped: bool,
+    /// What it enters the battlefield attached to. [CR 303.4]
+    pub attached: Option<Entity>,
     pub cause: MoveCause,
     /// Who picked it, if somebody did.
     pub by: Option<PlayerId>,
@@ -732,6 +803,7 @@ impl Move {
             bottom: false,
             controller: None,
             tapped: false,
+            attached: None,
             cause,
             by: None,
             shown: false,

@@ -309,7 +309,7 @@ impl Game {
     }
 
     /// When `p` can cast this card now with priority, if at all.
-    /// [CR 117.1a, 302.1, 306.1, 307.1, 601.3, 702.8a]
+    /// [CR 117.1a, 302.1, 303.1, 306.1, 307.1, 601.3, 702.8a]
     pub(crate) fn casting_time(&self, s: &Scope, sorcery_time: bool) -> Option<Timing> {
         let c = self.chars(s.source);
         if sorcery_time || c.is(CardType::Instant) || c.has(Keyword::Flash) {

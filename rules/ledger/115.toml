@@ -26,7 +26,13 @@ examples = [
 
 ["115.1b"]
 hash = "a8f74e022a8c"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/view.rs::spell",
+]
+tests = [
+  "crates/cards/tests/rules/auras.rs::casting_an_aura",
+]
 
 ["115.1c"]
 hash = "921edfa55aaf"

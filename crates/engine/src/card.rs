@@ -45,6 +45,9 @@ pub struct CardDef {
 pub enum Ability {
     /// What an instant or sorcery does when it resolves. [CR 113.3a]
     Spell(Arc<Body>),
+    /// "Enchant [what]", for an Aura. With several, all of them count.
+    /// [CR 303.4, 702.5a, 702.5c]
+    Enchant(Vec<Filter>),
     /// "As an additional cost to cast this spell, ..." [CR 118.8]
     AdditionalCost(Vec<Cost>),
     /// "You may pay [cost] as you cast this spell"; whether that was done is asked
@@ -519,6 +522,10 @@ pub enum Effect {
         who: Ref,
         mana: Vec<ManaType>,
     },
+    /// "Add mana equal to [of]'s mana cost". [CR 106.8, 106.9, 106.10, 106.11]
+    AddManaCost {
+        of: Ref,
+    },
     /// "Add [count] mana" of types to choose among, in any combination, or all of one
     /// type if `same`.
     AddManaOf {
@@ -646,8 +653,18 @@ pub enum Effect {
         /// They enter the battlefield tapped.
         #[serde(default)]
         tapped: bool,
+        /// What an Aura enters the battlefield attached to. If that is missing or
+        /// can't be enchanted, the Aura stays where it is. [CR 303.4i]
+        #[serde(default)]
+        attached: Option<Ref>,
         #[serde(default)]
         slot: Option<Slot>,
+    },
+    /// "Attach [what] to [to]". [CR 701.3a]
+    Attach {
+        #[serde(default = "this")]
+        what: Ref,
+        to: Ref,
     },
     /// [CR 701.6]
     Counter(Ref),
@@ -889,8 +906,12 @@ pub enum Ref {
     Each(Vec<Ref>),
     /// The object the trigger event was about, as it was then.
     Triggering,
-    /// What that object became, if it changed zones. [CR 400.7e]
-    TriggeringNow,
+    /// What these are now, if they have changed zones since. "Return that card" is
+    /// about `Now(Triggering)`. [CR 400.7e, 603.6e]
+    Now(Box<Ref>),
+    /// What these are attached to: "enchanted creature" is `Host(This)`. For an Aura
+    /// that has left, what it was attached to. [CR 303.4b]
+    Host(Box<Ref>),
     /// The player the trigger event was about.
     TriggeringPlayer,
     /// The other party to the trigger event: what was dealt damage, or the spell
@@ -1041,6 +1062,8 @@ pub enum Filter {
     This,
     /// "Another": anything but the source.
     Other,
+    /// Attached to something like this. [CR 303.4b]
+    AttachedTo(Vec<Filter>),
     /// One of these. "Any other target" is `Not(Among(Target(0)))`.
     Among(Ref),
     Not(Box<Filter>),
@@ -1058,7 +1081,7 @@ impl Ref {
     fn about_targets(&self) -> bool {
         match self {
             Ref::Target(_) => true,
-            Ref::Controller(r) | Ref::Owner(r) => r.about_targets(),
+            Ref::Controller(r) | Ref::Owner(r) | Ref::Now(r) | Ref::Host(r) => r.about_targets(),
             Ref::All(f) => f.iter().any(Filter::about_targets),
             Ref::Top { of, count } => of.about_targets() || count.about_targets(),
             Ref::Each(v) => v.iter().any(Ref::about_targets),
@@ -1097,9 +1120,10 @@ impl Filter {
             }
             Filter::Power(_, v) | Filter::ManaValue(_, v) => v.about_targets(),
             Filter::Not(f) => f.about_targets(),
-            Filter::OneOf(v) | Filter::Targets(v) | Filter::TargetsOnly(v) => {
-                v.iter().any(Filter::about_targets)
-            }
+            Filter::OneOf(v)
+            | Filter::Targets(v)
+            | Filter::TargetsOnly(v)
+            | Filter::AttachedTo(v) => v.iter().any(Filter::about_targets),
             _ => false,
         }
     }
@@ -1173,7 +1197,13 @@ impl Effect {
         a.iter().chain(b)
     }
     fn is_mana(&self) -> bool {
-        matches!(self, Effect::AddMana(_) | Effect::AddManaTo { .. } | Effect::AddManaOf { .. })
+        matches!(
+            self,
+            Effect::AddMana(_)
+                | Effect::AddManaTo { .. }
+                | Effect::AddManaOf { .. }
+                | Effect::AddManaCost { .. }
+        )
     }
 }
 

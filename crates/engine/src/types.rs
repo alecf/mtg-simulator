@@ -241,6 +241,10 @@ impl Subtype {
     pub fn all(kind: SubtypeKind) -> impl Iterator<Item = Subtype> {
         (0..SUBTYPES.len() as u16).map(Subtype).filter(move |s| s.kind() == kind)
     }
+    /// [CR 303.4]
+    pub fn is_aura(self) -> bool {
+        self.name() == "Aura"
+    }
     /// The color of mana a basic land type taps for. [CR 305.6]
     pub fn basic_land_color(self) -> Option<Color> {
         match self.name() {

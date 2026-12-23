@@ -48,6 +48,8 @@ pub enum Reason {
     WhichEvent,
     /// Which of a player's triggered abilities goes on the stack next. [CR 603.3b]
     TriggerOrder,
+    /// What this Aura, entering the battlefield, will enchant. [CR 303.4f]
+    Enchant,
     /// Which of several legendary permanents to keep. [CR 704.5j]
     LegendRule,
     /// A number, such as "any number of" counters. [CR 107.1c]
@@ -205,6 +207,9 @@ pub struct Decision {
     pub decider: PlayerId,
     pub reason: Reason,
     pub kind: Kind,
+    /// The object the question is about, if what is going on doesn't tell: which of
+    /// several Auras is to enchant something.
+    pub about: Option<ObjId>,
 }
 
 /// A complete answer. The variant must match the decision's kind.
@@ -411,13 +416,22 @@ impl Game {
     /// on top of the stack; it reads the answer with `take_*` when next stepped.
     /// If there is no answer then, it must ask again (see `Game::sample`).
     pub(crate) fn ask(&mut self, player: PlayerId, reason: Reason, kind: Kind) {
+        self.ask_about(player, reason, kind, None);
+    }
+    pub(crate) fn ask_about(
+        &mut self,
+        player: PlayerId,
+        reason: Reason,
+        kind: Kind,
+        about: Option<ObjId>,
+    ) {
         debug_assert!(self.answer.is_none() && self.pending.is_none());
         self.decisions += 1;
         if self.decisions > self.config.decision_limit {
             self.result = Some(GameResult::Aborted(AbortReason::DecisionLimit));
             return;
         }
-        let d = Decision { player, decider: player, reason, kind };
+        let d = Decision { player, decider: player, reason, kind, about };
         if self.config.auto_forced
             && let Next::Done(answer) = d.next(&[])
         {
@@ -444,6 +458,11 @@ impl Game {
             });
         }
         self.note_choice(d, &answer);
+        if let (Reason::Priority, Kind::Choose { options, .. }, Answer::Choose(i)) =
+            (d.reason, &d.kind, &answer)
+        {
+            self.chosen = Some(options[*i]);
+        }
         self.answer = Some(answer);
     }
 
@@ -489,7 +508,7 @@ mod tests {
 
     fn decision(kind: Kind) -> Decision {
         let p = PlayerId(0);
-        Decision { player: p, decider: p, reason: Reason::Priority, kind }
+        Decision { player: p, decider: p, reason: Reason::Priority, kind, about: None }
     }
     /// All answers that can be built from picks. Each path must end in a different one.
     fn reachable(d: &Decision) -> HashSet<Answer> {

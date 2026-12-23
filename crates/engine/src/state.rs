@@ -2,7 +2,7 @@
 
 use crate::{
     card::{Body, CardDef, Condition, Keyword, Slot, Spending, Triggered, WhenSpent},
-    decision::{Answer, Decision, Reason},
+    decision::{Answer, Choice, Decision, Reason},
     event::Event,
     frame::Frame,
     repeat::Quiet,
@@ -233,6 +233,8 @@ pub struct Object {
     /// When the current controller's unbroken control began. [CR 302.6]
     pub controlled_since: u64,
     pub tapped: bool,
+    /// What it is attached to, even if that has left. [CR 303.4b, 701.3a]
+    pub attached: Option<Entity>,
     /// [CR 120.6]
     pub damage: u32,
     /// A source with deathtouch has dealt damage to it since the last check of
@@ -267,6 +269,7 @@ impl Object {
             timestamp: now,
             controlled_since: now,
             tapped: false,
+            attached: None,
             damage: 0,
             touched: false,
             counters: Counters::new(),
@@ -302,8 +305,21 @@ pub struct Departed {
 pub(crate) struct Objects(Vec<(ObjId, Arc<Object>)>);
 
 impl Objects {
+    /// Ids are distinct and sorted, so an object is at most as far from either end as its
+    /// id is from the id there. Few are missing in between, which leaves little to search.
     fn position(&self, id: ObjId) -> Option<usize> {
-        self.0.binary_search_by_key(&id, |o| o.0).ok()
+        let (first, last) = (self.0.first()?.0.0, self.0.last()?.0.0);
+        if id.0 < first || id.0 > last {
+            return None;
+        }
+        let end = self.0.len() - 1;
+        let high = end.min((id.0 - first) as usize);
+        if self.0[high].0 == id {
+            return Some(high);
+        }
+        let low = end.saturating_sub((last - id.0) as usize);
+        let found = self.0[low..high].binary_search_by_key(&id, |o| o.0);
+        found.ok().map(|i| low + i)
     }
     pub fn get(&self, id: ObjId) -> Option<&Object> {
         self.position(id).map(|i| &*self.0[i].1)
@@ -551,6 +567,8 @@ pub struct Game {
     pub(crate) frames: Vec<Frame>,
     pub(crate) pending: Option<Decision>,
     pub(crate) answer: Option<Answer>,
+    /// The action the answer stands for, if it is about what to do with priority.
+    pub(crate) chosen: Option<Choice>,
     /// The batch most recently committed, for the frame that proposed it.
     pub(crate) committed: Vec<Event>,
     /// Whether the payment a frame just made on behalf of its parent succeeded.
@@ -585,6 +603,7 @@ impl Hash for Game {
             frames,
             pending,
             answer,
+            chosen,
             committed,
             paid,
             triggered,
@@ -597,7 +616,7 @@ impl Hash for Game {
         cards.iter().for_each(|c| (c.digest, c.owner).hash(h));
         (players, objects, battlefield, stack, exile, command, turn).hash(h);
         (next_obj, clock, rng, shufflers, frames, pending, answer, committed, paid, result).hash(h);
-        (triggered, delayed, quiet).hash(h);
+        (chosen, triggered, delayed, quiet).hash(h);
     }
 }
 
@@ -839,5 +858,24 @@ impl Game {
             }
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn finding_objects_by_id() {
+        let mut all = Objects::default();
+        assert_eq!(all.position(ObjId(1)), None);
+        let ids = [3, 4, 5, 9, 10, 12, 40, 41, 42, 43];
+        for n in ids {
+            let kind = ObjKind::Card(CardId(0));
+            all.insert(Object::new(ObjId(n), kind, Zone::Hand, PlayerId(0), 0));
+        }
+        for n in 0..50 {
+            assert_eq!(all.position(ObjId(n)), ids.iter().position(|i| *i == n), "{n}");
+        }
     }
 }

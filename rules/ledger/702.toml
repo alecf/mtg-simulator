@@ -144,7 +144,14 @@ status = "todo"
 
 ["702.5a"]
 hash = "b53a610a75c0"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs",
+  "crates/engine/src/event.rs::can_attach",
+]
+tests = [
+  "crates/cards/tests/rules/auras.rs::casting_an_aura",
+]
 
 ["702.5b"]
 hash = "caedb16c56a6"
@@ -153,10 +160,20 @@ status = "todo"
 ["702.5c"]
 hash = "7150cdd32433"
 status = "todo"
+code = [
+  "crates/engine/src/card.rs",
+  "crates/engine/src/view.rs::enchants",
+]
 
 ["702.5d"]
 hash = "a6a2ca6c096c"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::can_attach",
+]
+tests = [
+  "crates/cards/tests/rules/auras.rs::enchanting_a_player",
+]
 
 ["702.6"]
 hash = "885fd3041d12"

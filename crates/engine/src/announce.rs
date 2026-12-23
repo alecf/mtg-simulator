@@ -10,7 +10,7 @@ use crate::{
     limits::Timing,
     resolve::{Run, put_counters},
     state::*,
-    total::{Changer, Reduction, cheapest, order_matters, pad},
+    total::{Changers, Reduction, cheapest, order_matters, pad},
     types::{
         CardType, Color, CounterKind, ENERGY, Entity, LOYALTY, ManaCost, ManaSymbol, ManaType,
         ObjId, PlayerId,
@@ -135,7 +135,7 @@ pub(crate) struct Means {
     pub abilities: Vec<Choice>,
     sources: Sources,
     /// What changes costs.
-    changers: Vec<Changer>,
+    changers: Changers,
 }
 
 /// A mana ability someone could use.
@@ -251,7 +251,7 @@ impl Game {
             && self.could_pay(p, &self.additional_costs(card), &scope)
     }
     fn has_targets_to_cast(&self, card: ObjId, scope: &Scope) -> bool {
-        self.chars(card).spell().is_none_or(|b| self.can_announce(b, scope, None))
+        self.chars(card).spell().is_none_or(|b| self.can_announce(&b, scope, None))
     }
 
     /// Abilities other than mana abilities that `p` can activate. [CR 602.2, 602.5]
@@ -734,7 +734,7 @@ impl Game {
     fn body_of(&self, obj: ObjId) -> Option<Arc<Body>> {
         match &self.obj(obj).kind {
             ObjKind::Ability(a) => Some(a.body.clone()),
-            _ => self.chars(obj).spell().cloned(),
+            _ => self.chars(obj).spell(),
         }
     }
 
@@ -855,7 +855,7 @@ impl Game {
                     // that change it. [CR 601.2f, 601.8, 602.4]
                     let mut left = vec![];
                     if f.scope.paying != Paying::Else {
-                        let all = self.cost_changers();
+                        let all = self.cost_changers().costs;
                         f.cost.extend(self.increases(&all, &f.scope, false));
                         left = self.reductions(&all, &f.scope, false);
                         f.least = self.least_mana(&all, &f.scope, false);
@@ -1165,7 +1165,7 @@ impl Game {
     /// Used to decide what to offer, so it must never wrongly say no.
     pub(crate) fn could_pay(&self, p: PlayerId, cost: &[Cost], s: &Scope) -> bool {
         let changers = self.cost_changers();
-        let free = changers.is_empty() && !cost.iter().any(|c| matches!(c, Cost::Mana(_)));
+        let free = changers.costs.is_empty() && !cost.iter().any(|c| matches!(c, Cost::Mana(_)));
         let means = if free && s.paying != Paying::Cast {
             Means { abilities: vec![], sources: Sources::Exact(vec![]), changers }
         } else {
@@ -1221,7 +1221,7 @@ impl Game {
         let mut makers = vec![];
         let cants = self.cants();
         let changers = self.cost_changers();
-        let cheaper = changers.iter().any(|(_, _, c)| matches!(c.by, Adjust::Less { .. }));
+        let cheaper = changers.costs.iter().any(|(_, _, c)| matches!(c.by, Adjust::Less { .. }));
         let mut known = Producers::new();
         for obj in self.usable_by(p) {
             for (i, a) in self.chars(obj).activated() {
@@ -1352,7 +1352,7 @@ impl Game {
         let a = self.activated(f.obj, f.ability as usize).clone();
         if !f.paying {
             f.paying = true;
-            if a.cost.len() > 1 || !self.cost_changers().is_empty() {
+            if a.cost.len() > 1 || !self.cost_changers().costs.is_empty() {
                 f.before = Some(self.snapshot());
             }
             let player = f.player;
@@ -1459,7 +1459,7 @@ fn uses_x(c: &Cost) -> bool {
 }
 
 /// The ways to pay for a symbol, if there are several. [CR 107.4e, 107.4f]
-fn ways(s: ManaSymbol) -> Vec<Choice> {
+pub(crate) fn ways(s: ManaSymbol) -> Vec<Choice> {
     let mana = |c: Color| Choice::PayMana(c.into());
     match s {
         ManaSymbol::Hybrid(a, b) => vec![mana(a), mana(b)],

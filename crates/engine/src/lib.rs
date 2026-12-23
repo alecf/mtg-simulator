@@ -30,5 +30,5 @@ mod trigger;
 pub mod types;
 pub mod view;
 
-pub use game::{GameBuilder, Placement};
+pub use game::{GameBuilder, PlacedOn, Placement};
 pub use state::Game;

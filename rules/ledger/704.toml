@@ -155,7 +155,13 @@ status = "todo"
 
 ["704.5m"]
 hash = "3db6a88aab0d"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::state_based_actions",
+]
+tests = [
+  "crates/cards/tests/rules/auras.rs::the_enchanted_creature_leaves",
+]
 
 ["704.5n"]
 hash = "dffb15b76ceb"

@@ -1,6 +1,7 @@
 //! Rules questions, grouped by subject. Expected results come from the CR text.
 
 mod abilities;
+mod auras;
 mod basics;
 mod casting;
 mod combat;

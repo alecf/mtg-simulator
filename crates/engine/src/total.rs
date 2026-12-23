@@ -13,6 +13,14 @@ use std::sync::Arc;
 /// An ability that changes costs: whose it is and which one.
 pub(crate) type Changer = (ObjId, usize, Arc<CostChange>);
 
+/// What changes the costs of other things, collected once for many costs.
+#[derive(Clone, Default)]
+pub(crate) struct Changers {
+    pub(crate) costs: Vec<Changer>,
+    /// Some ability lets mana be spent as though it were something else.
+    pub(crate) any_mana: bool,
+}
+
 /// One cost reduction about to be applied. [CR 601.2f]
 #[derive(Clone, PartialEq, Hash, Debug, Serialize, Deserialize)]
 pub struct Reduction {
@@ -49,9 +57,13 @@ pub(crate) fn order_matters(mana: &[Need], left: &[Reduction]) -> bool {
 
 impl Game {
     /// The abilities that change costs of other things.
-    pub(crate) fn cost_changers(&self) -> Vec<Changer> {
-        let all = self.working().filter_map(changer);
-        all.filter(|(_, _, c)| c.of != Affected::This).collect()
+    pub(crate) fn cost_changers(&self) -> Changers {
+        let mut out = Changers::default();
+        for a in self.working() {
+            out.any_mana |= matches!(a.2, Ability::AnyMana { .. });
+            out.costs.extend(changer(a).filter(|(_, _, c)| c.of != Affected::This));
+        }
+        out
     }
 
     /// Those that apply to what is being paid for, how many times, and the scope for
@@ -118,19 +130,24 @@ impl Game {
     pub(crate) fn total_cost(
         &self,
         cost: &[Cost],
-        all: &[Changer],
+        changers: &Changers,
         s: &Scope,
     ) -> (Vec<Need>, Vec<Cost>) {
+        let all = &changers.costs;
         if s.paying == Paying::Else {
             let (mut mana, others) = split_cost(cost, s.x as usize);
-            self.loosen(&mut mana, s);
+            if changers.any_mana {
+                self.loosen(&mut mana, s);
+            }
             return (mana, others);
         }
         let more = self.increases(all, s, true);
         let (mut mana, others) = split_cost(&[cost, &more].concat(), s.x as usize);
         cheapest(&mut mana, self.reductions(all, s, true));
         pad(&mut mana, self.least_mana(all, s, true));
-        self.loosen(&mut mana, s);
+        if changers.any_mana {
+            self.loosen(&mut mana, s);
+        }
         (mana, others)
     }
 

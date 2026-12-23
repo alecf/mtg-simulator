@@ -18,15 +18,37 @@ status = "todo"
 
 ["701.3a"]
 hash = "6b48052f00c1"
-status = "todo"
+status = "implemented"
+note = "Equipment and Fortifications come with M7 (301.5, 301.6)."
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/event.rs",
+  "crates/engine/src/resolve.rs::carry_out",
+  "crates/engine/src/state.rs::new",
+]
+tests = [
+  "crates/cards/tests/rules/auras.rs::attaching_an_aura_to_something_else",
+]
 
 ["701.3b"]
 hash = "4e0c024b527e"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/auras.rs::attaching_an_aura_to_something_else",
+]
 
 ["701.3c"]
 hash = "2e6dc1d350f3"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::apply",
+]
+tests = [
+  "crates/cards/tests/rules/auras.rs::attaching_an_aura_to_something_else",
+]
 
 ["701.3d"]
 hash = "e9bffbe6dea5"

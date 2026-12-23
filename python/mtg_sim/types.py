@@ -386,6 +386,7 @@ Reason = Literal[
     "DivideAmongTargets",
     "WhichEvent",
     "TriggerOrder",
+    "Enchant",
     "LegendRule",
     "Amount",
     "ReductionOrder",
@@ -416,6 +417,9 @@ class Decision:
     decider: int
     reason: Reason
     kind: Kind
+    #: The object the question is about, if nothing else tells: which of several
+    #: Auras entering the battlefield is to enchant something.
+    about: int | None = None
 
 
 def _kind(j: Json) -> Kind:
@@ -438,7 +442,7 @@ def _kind(j: Json) -> Kind:
 
 
 def decision_from_json(j: Json) -> Decision:
-    return Decision(j["player"], j["decider"], j["reason"], _kind(j["kind"]))
+    return Decision(j["player"], j["decider"], j["reason"], _kind(j["kind"]), j["about"])
 
 
 # ---- Answers ----
@@ -552,6 +556,8 @@ class Card:
     toughness: int | None
     loyalty: int | None
     tapped: bool
+    #: What it is attached to, for Auras.
+    attached: Entity | None
     damage: int
     #: Numbers by kind, such as `{"+1/+1": 2}`.
     counters: Mapping[str, int] = field(hash=False)
@@ -640,6 +646,7 @@ def _card(j: Json) -> Card:
         toughness=c["toughness"],
         loyalty=c["loyalty"],
         tapped=j["tapped"],
+        attached=j["attached"] and _entity(j["attached"]),
         damage=j["damage"],
         counters=j["counters"],
         token=j["token"],

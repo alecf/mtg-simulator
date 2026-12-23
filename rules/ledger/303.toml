@@ -2,11 +2,23 @@
 
 ["303.1"]
 hash = "4e1d4e018fe0"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/limits.rs::casting_time",
+]
+tests = [
+  "crates/cards/tests/rules/auras.rs::casting_an_enchantment",
+]
 
 ["303.2"]
 hash = "3834b6117d72"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/resolve.rs::begin_resolving",
+]
+tests = [
+  "crates/cards/tests/rules/auras.rs::casting_an_enchantment",
+]
 
 ["303.3"]
 hash = "cad6eecc8d4a"
@@ -14,23 +26,63 @@ status = "todo"
 
 ["303.4"]
 hash = "2d3d8ca429e7"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs",
+  "crates/engine/src/event.rs::simple_move",
+  "crates/engine/src/game.rs",
+  "crates/engine/src/resolve.rs::begin_resolving",
+  "crates/engine/src/types.rs::is_aura",
+]
+tests = [
+  "crates/cards/tests/rules/auras.rs::casting_an_aura",
+  "crates/cards/tests/rules/auras.rs::enchanting_a_player",
+]
 
 ["303.4a"]
 hash = "45285e11930d"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/view.rs::spell",
+]
+tests = [
+  "crates/cards/tests/rules/auras.rs::an_aura_without_a_target",
+  "crates/cards/tests/rules/auras.rs::casting_an_aura",
+]
 
 ["303.4b"]
 hash = "26aa8578a500"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::holds",
+  "crates/engine/src/card.rs::you",
+  "crates/engine/src/eval.rs::refs",
+  "crates/engine/src/observe.rs",
+  "crates/engine/src/state.rs::new",
+]
+tests = [
+  "crates/cards/tests/rules/auras.rs::casting_an_aura",
+]
 
 ["303.4c"]
 hash = "1444dba69bfd"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::can_attach",
+  "crates/engine/src/frame.rs::state_based_actions",
+]
+tests = [
+  "crates/cards/tests/rules/auras.rs::the_enchanted_creature_leaves",
+]
 
 ["303.4d"]
 hash = "9aa90dda52a3"
 status = "todo"
+code = [
+  "crates/engine/src/event.rs::can_attach",
+  "crates/engine/src/event.rs::hosts",
+  "crates/engine/src/frame.rs::state_based_actions",
+]
 
 ["303.4e"]
 hash = "f4d4a6e52e90"
@@ -38,23 +90,55 @@ status = "todo"
 
 ["303.4f"]
 hash = "45afe95876c5"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/decision.rs",
+  "crates/engine/src/event.rs::hosts",
+  "crates/engine/src/event.rs::settle_hosts",
+]
+tests = [
+  "crates/cards/tests/rules/auras.rs::an_aura_enters_without_being_cast",
+]
 
 ["303.4g"]
 hash = "824256f5735c"
-status = "todo"
+status = "implemented"
+note = "Auras already existing or entering as cards; Role tokens come with M6."
+code = [
+  "crates/engine/src/event.rs::settle_hosts",
+]
+tests = [
+  "crates/cards/tests/rules/auras.rs::an_aura_enters_without_being_cast",
+]
 
 ["303.4h"]
 hash = "b6facc7596ee"
 status = "todo"
+code = [
+  "crates/engine/src/event.rs::settle_hosts",
+]
 
 ["303.4i"]
 hash = "189926e8ebed"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/event.rs::settle_hosts",
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/auras.rs::returning_attached_to_the_same_card",
+]
 
 ["303.4j"]
 hash = "a0c3b5e64c43"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/auras.rs::attaching_an_aura_to_something_else",
+]
 
 ["303.4k"]
 hash = "42588250802c"
@@ -62,7 +146,13 @@ status = "todo"
 
 ["303.4m"]
 hash = "fb01e280b5e6"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/eval.rs::refs",
+]
+tests = [
+  "crates/cards/tests/rules/auras.rs::when_enchanted_creature_dies",
+]
 
 ["303.5"]
 hash = "3c0ca428d3b5"
