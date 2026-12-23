@@ -855,6 +855,40 @@ const SKIPPING: &[(usize, &str)] = &[
     (4, "Savannah Lions"),
 ];
 
+const MAKING: &[(usize, &str)] = &[
+    (5, "Forest"),
+    (5, "Mountain"),
+    (5, "Plains"),
+    (3, "Cavern of Souls"),
+    (2, "Boseiju, Who Shelters All"),
+    (2, "Hall of the Bandit Lord"),
+    (2, "Mana Reflection"),
+    (2, "Nyxbloom Ancient"),
+    (2, "Pulse of Llanowar"),
+    (4, "Generator Servant"),
+    (3, "Kira Nerys, Firebrand"),
+    (2, "Alms Collector"),
+    (1, "Divine Intervention"),
+    (2, "Lightning Bolt"),
+    (4, "Goblin Piker"),
+    (4, "Raise the Alarm"),
+    (2, "Doubling Cube"),
+];
+const TAKING: &[(usize, &str)] = &[
+    (10, "Swamp"),
+    (10, "Island"),
+    (3, "Contamination"),
+    (2, "Deep Water"),
+    (4, "Sindbad"),
+    (2, "Thought Reflection"),
+    (3, "Divination"),
+    (3, "Night's Whisper"),
+    (2, "Sol Ring"),
+    (3, "Counterspell"),
+    (4, "Memnite"),
+    (4, "Narcomoeba"),
+];
+
 fn games(n: u64) -> u64 {
     if std::env::var("MTG_QUICK").is_ok() { n / 10 } else { n }
 }
@@ -928,6 +962,8 @@ fn every_card_with_an_ability_is_played() {
         ENTERING,
         ENTERING_NOT,
         SKIPPING,
+        MAKING,
+        TAKING,
         FOR_A_TIME,
         TEXT,
         FACE_DOWN,
@@ -956,6 +992,11 @@ fn games_with_things_that_enter_specially_keep_every_promise() {
 #[test]
 fn games_with_skipped_turns_keep_every_promise() {
     check_many(&matchup(SKIPPING, SKIPPING), 34, games(60), 15, None).unwrap();
+}
+
+#[test]
+fn games_with_replaced_mana_and_draws_keep_every_promise() {
+    check_many(&matchup(MAKING, TAKING), 35, games(60), 15, None).unwrap();
 }
 
 #[test]

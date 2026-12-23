@@ -10,6 +10,8 @@ code = [
   "crates/engine/src/replace.rs::settle_items",
 ]
 tests = [
+  "crates/cards/tests/rules/making.rs::alms_collector",
+  "crates/cards/tests/rules/making.rs::contamination_and_mana_reflection",
   "crates/cards/tests/rules/preventing.rs::doubling_and_preventing",
   "crates/cards/tests/rules/replacing.rs::exile_or_library",
   "crates/cards/tests/rules/replacing.rs::twice_as_much_life",
@@ -77,6 +79,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/entering.rs::essence_of_the_wild",
+  "crates/cards/tests/rules/making.rs::twice_as_much_mana",
   "crates/cards/tests/rules/preventing.rs::doubling_and_preventing",
   "crates/cards/tests/rules/preventing.rs::two_giants",
   "crates/cards/tests/rules/replacing.rs::drawing_twice_as_many",
@@ -97,6 +100,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/entering.rs::two_tokens_choose_for_themselves",
+  "crates/cards/tests/rules/making.rs::drawing_more_cards",
 ]
 examples = [
   { hash = "22ec0c7950d4", tests = [] },

@@ -74,3 +74,10 @@ Interpretations of the CR and significant engineering choices, newest last.
   creature") uses what was copied when the creature was chosen (707.2c, ruling for Metamorphic
   Alteration), with the timestamp of its source. If one makes the source of another a copy,
   they apply in timestamp order.
+- **Life gained for prevented damage is part of the damage event** (120.4d, second example: Awe
+  Strike and Worship), although 615.5 puts the rest of such an effect directly afterward.
+  Anything else a prevention effect does, such as drawing cards (121.7), happens afterward.
+- **"Damage that would reduce your life total to less than 1"** looks at the player's life after
+  everything in the same event, so two attackers together can't take the last life.
+- **A card drawn while a spell is being cast** (121.8) can't be seen by anybody, its owner
+  included, until the spell has been cast.

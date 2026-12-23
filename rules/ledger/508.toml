@@ -300,6 +300,7 @@ code = [
   "crates/engine/src/combat.rs::settle_join",
   "crates/engine/src/event.rs",
   "crates/engine/src/event.rs::now_attacks",
+  "crates/engine/src/replace.rs::apply_to",
 ]
 tests = [
   "crates/cards/tests/rules/combat_corners.rs::battles_to_attack",
@@ -308,6 +309,8 @@ tests = [
   "crates/cards/tests/rules/entering_combat.rs::a_token_that_isnt_blocked",
   "crates/cards/tests/rules/entering_combat.rs::choosing_what_it_attacks",
   "crates/cards/tests/rules/entering_combat.rs::joining_combat",
+  "crates/cards/tests/rules/replaced_events.rs::attacking_because_of_two_effects",
+  "crates/cards/tests/rules/replaced_events.rs::kira_nerys",
 ]
 
 ["508.4a"]
@@ -357,8 +360,14 @@ tests = [
 
 ["508.4e"]
 hash = "1eab12cc2438"
-status = "todo"
-note = "M5: several effects on one creature that enters."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs",
+  "crates/engine/src/replace.rs::apply_to",
+]
+tests = [
+  "crates/cards/tests/rules/replaced_events.rs::attacking_because_of_two_effects",
+]
 
 ["508.5"]
 hash = "3ac32f5afb96"

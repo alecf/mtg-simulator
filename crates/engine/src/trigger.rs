@@ -302,6 +302,21 @@ impl Game {
             ) if is(*o, what) => out.push(object(*o)),
             // [CR 122.6, 122.7]
             (
+                When::LastCounterRemoved { kind, what, by },
+                Event::RemoveCounters { from, kind: taken, count, by: who },
+            ) => {
+                let theirs = |r| who.is_some_and(|p| self.ref_players(r, s).contains(&p));
+                if kind == taken
+                    && *count > 0
+                    && self.counters_on(*from, kind) == 0
+                    && by.as_ref().is_none_or(theirs)
+                    && self.has_qualities(*from, what, s)
+                {
+                    let objects = from.object().into_iter().collect();
+                    out.push(Cause { objects, player: from.player(), ..Cause::default() });
+                }
+            }
+            (
                 When::CountersPut { kind, what, by, nth },
                 Event::PutCounters { on, kind: put, count, by: putter, had, .. },
             ) => {

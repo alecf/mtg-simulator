@@ -18,6 +18,7 @@ code = [
   "crates/engine/src/event.rs",
   "crates/engine/src/event.rs::take_returning",
   "crates/engine/src/resolve.rs",
+  "crates/engine/src/resolve.rs::carry_out",
   "crates/engine/src/state.rs::new",
 ]
 tests = [
@@ -29,13 +30,13 @@ tests = [
 
 ["610.3a"]
 hash = "524e01a24e45"
-status = "todo"
-note = "M5: a spell or activated ability that exiles until an event."
+status = "implemented"
 code = [
   "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [
   "crates/cards/tests/rules/corners.rs::exiling_itself_until_it_leaves",
+  "crates/cards/tests/rules/replaced_events.rs::until_what_has_already_left_leaves",
 ]
 
 ["610.3b"]

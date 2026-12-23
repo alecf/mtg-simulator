@@ -207,9 +207,9 @@
             would: LoseLife(who: You, from_damage: true),
             only_if: AllOf([
                 Exists([Type(Creature), ControlledBy(You)]),
-                Compare(Sum([Life(You), Times(-1, TriggeringAmount)]), Le, N(0)),
+                Compare(Sum([LifeOtherwise, Times(-1, TriggeringAmount)]), Le, N(0)),
             ]),
-            does: [Amount(Sum([Life(You), N(-1)]))],
+            does: [Amount(Sum([LifeOtherwise, N(-1)]))],
         ),
     ]),
     (name: "Boon Reflection", mana_cost: "{4}{W}", types: [Enchantment], abilities: [

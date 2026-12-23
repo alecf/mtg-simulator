@@ -353,6 +353,7 @@ impl Game {
                 .paid_costs(s, |a| Some(a.spent.iter().filter(|m| m.kind == *kind).count() as u32)),
             Value::TurnNumber => self.turn.number as i32,
             Value::TriggeringAmount => s.cause.amount,
+            Value::LifeOtherwise => s.cause.life,
             Value::Divided => it.map_or(0, |it| s.share(it)),
             Value::Sum(v) => v.iter().map(|v| self.value(v, s, it)).sum(),
             Value::Times(n, v) => n * self.value(v, s, it),
@@ -398,6 +399,28 @@ impl Game {
         Mana { kind, source, snow, rider: None }
     }
 
+    /// With "the chosen type" filled in, since the mana can outlast its source. [CR 106.6]
+    pub(crate) fn settled_spending(&self, on: &[Spending], s: &Scope) -> Vec<Spending> {
+        let settle = |f: &Filter| match f {
+            Filter::Chosen(slot) => match self.chosen(slot, s) {
+                Some(Chosen::Word(Word::Subtype(t))) => Filter::Subtype(*t),
+                Some(Chosen::Word(Word::Color(c))) => Filter::Color(*c),
+                _ => Filter::OneOf(vec![]),
+            },
+            f => f.clone(),
+        };
+        let all = |v: &Vec<Filter>| v.iter().map(settle).collect();
+        on.iter()
+            .map(|on| match on {
+                Spending::Cast(v) => Spending::Cast(all(v)),
+                Spending::Activate(v) => Spending::Activate(all(v)),
+                Spending::Except(e) => {
+                    let one = self.settled_spending(std::slice::from_ref(e), s);
+                    Spending::Except(Box::new(one.into_iter().next().expect("there is one")))
+                }
+            })
+            .collect()
+    }
     /// Whether this is what mana from `source` is about. [CR 106.6]
     pub(crate) fn is_spent_on(&self, on: &Spending, m: &Mana, s: &Scope) -> bool {
         let filters = match (on, s.paying) {

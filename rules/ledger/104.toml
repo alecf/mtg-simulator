@@ -186,8 +186,14 @@ tests = [
 
 ["104.4c"]
 hash = "407a2c211937"
-status = "todo"
-note = "M5: the cards that do this enter with counters."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/making.rs::divine_intervention",
+]
 
 ["104.4d"]
 hash = "f9f4ac4c3fd7"

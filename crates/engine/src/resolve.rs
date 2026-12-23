@@ -53,6 +53,10 @@ enum Doing {
     },
     /// Colors chosen so far.
     Mana(Vec<ManaType>),
+    /// Mana has been added by an ability of a permanent tapped for it.
+    CountMana,
+    /// Who still draws a card.
+    Drawing(Vec<PlayerId>),
     /// The word to be replaced in a text.
     OldWord(Word),
     /// How many symbols of a mana cost are done, and their mana.
@@ -303,6 +307,15 @@ impl Game {
                 self.frames.push(Frame::Run(f));
                 return self.pay(player, &cost, scope);
             }
+            // [CR 106.12a, 106.12b]
+            Doing::CountMana => {
+                f.made.extend(self.committed.iter().flat_map(|e| match e {
+                    Event::AddMana { player, mana, .. } => {
+                        mana.iter().map(|m| (*player, m.kind)).collect::<Vec<_>>()
+                    }
+                    _ => vec![],
+                }));
+            }
             Doing::CountExcess(slot) => {
                 let all = self.committed.iter().map(|e| match e {
                     Event::Excess { amount, .. } => *amount as i32,
@@ -385,13 +398,14 @@ impl Game {
             Effect::AddMana(kinds) => {
                 let source = s.source;
                 let mana = kinds.iter().map(|k| self.mana_from(*k, source)).collect();
-                self.add_mana(f, vec![Event::AddMana { player: you, mana }]);
+                self.add_mana(f, vec![Event::AddMana { player: you, mana, tapped: None }]);
             }
             Effect::AddManaTo { who, mana } => {
                 let source = s.source;
                 let events = self.ref_players(who, s).into_iter().map(|player| Event::AddMana {
                     player,
                     mana: mana.iter().map(|k| self.mana_from(*k, source)).collect(),
+                    tapped: None,
                 });
                 let events = events.collect();
                 self.add_mana(f, events);
@@ -435,7 +449,7 @@ impl Game {
                 }
                 let source = f.scope.source;
                 let mana: Vec<_> = picked.into_iter().map(|k| self.mana_from(k, source)).collect();
-                self.add_mana(f, vec![Event::AddMana { player: you, mana }]);
+                self.add_mana(f, vec![Event::AddMana { player: you, mana, tapped: None }]);
             }
             // [CR 106.1a, 106.5, 106.6, 106.7]
             Effect::AddManaOf { who, choices, count, same, only, when_spent } => {
@@ -462,12 +476,13 @@ impl Game {
                 }
                 let source = f.scope.source;
                 let rider = (!only.is_empty() || when_spent.is_some()).then(|| {
-                    let (only, when_spent) = (only.clone(), when_spent.clone());
+                    let only = self.settled_spending(only, &f.scope);
+                    let when_spent = when_spent.clone();
                     Arc::new(Rider { controller: player, only, when_spent })
                 });
                 let one = |k| Mana { rider: rider.clone(), ..self.mana_from(k, source) };
                 let mana: Vec<_> = picked.into_iter().map(one).collect();
-                self.add_mana(f, vec![Event::AddMana { player, mana }]);
+                self.add_mana(f, vec![Event::AddMana { player, mana, tapped: None }]);
             }
             // One at a time, in the order they like.
             Effect::ActivateMana { who, what } => {
@@ -514,7 +529,11 @@ impl Game {
                     let mana = self.player(player).mana.clone();
                     if !mana.is_empty() {
                         events.push(Event::EmptyMana { player });
-                        events.extend(to.map(|to| Event::AddMana { player: to, mana }));
+                        events.extend(to.map(|to| Event::AddMana {
+                            player: to,
+                            mana,
+                            tapped: None,
+                        }));
                     }
                 }
                 self.go_on(f, events);
@@ -591,7 +610,34 @@ impl Game {
                 self.go_on(f, events);
             }
             // The active player draws all of theirs first. [CR 121.2, 121.2c]
-            Effect::Draw { who, count } => {
+            // One after another, to know which cards were drawn. [CR 121.6c, 614.11b]
+            Effect::Draw { who, count, slot: Some(slot) } => {
+                let mut left = match std::mem::replace(&mut f.doing, Doing::Nothing) {
+                    Doing::Drawing(left) => {
+                        let drawn = self.committed.iter().filter_map(|e| match e {
+                            Event::Move(m) if m.cause == MoveCause::Draw => m.became,
+                            _ => None,
+                        });
+                        let drawn: Vec<_> = drawn.map(Entity::Object).collect();
+                        f.scope.slots.entry(slot.clone()).or_default().extend(drawn);
+                        left
+                    }
+                    _ => {
+                        f.scope.slots.insert(slot.clone(), vec![]);
+                        let s = &f.scope;
+                        let all = self.in_turn_order(self.ref_players(who, s)).into_iter();
+                        let n = |p| self.value(count, s, Some(Entity::Player(p))).max(0) as usize;
+                        all.flat_map(|p| std::iter::repeat_n(p, n(p))).collect::<Vec<_>>()
+                    }
+                };
+                if left.is_empty() {
+                    return self.frames.push(Frame::Run(f));
+                }
+                let player = left.remove(0);
+                self.frames.push(again(f, Doing::Drawing(left)));
+                self.propose(vec![Event::Draw { player }]);
+            }
+            Effect::Draw { who, count, slot: None } => {
                 let who = self.in_turn_order(self.ref_players(who, s));
                 let draws: Vec<_> = who
                     .into_iter()
@@ -599,12 +645,12 @@ impl Game {
                     .map(|p| (p, self.value(count, s, Some(Entity::Player(p))).max(0) as u32))
                     .collect();
                 self.frames.push(Frame::Run(f));
-                for (player, left) in draws {
-                    self.frames.push(Frame::Draws { player, left });
+                for (player, count) in draws.into_iter().filter(|d| d.1 > 0) {
+                    self.frames.push(Frame::DrawCards { player, count });
                 }
             }
             // Chosen in turn order, then all at once. [CR 101.4, 608.2e, 701.9b, 701.21a]
-            Effect::Discard { who, count } | Effect::Sacrifice { who, count, .. } => {
+            Effect::Discard { who, count, .. } | Effect::Sacrifice { who, count, .. } => {
                 let sacrificed = match effect {
                     Effect::Sacrifice { what, .. } => Some(what),
                     _ => None,
@@ -625,7 +671,11 @@ impl Game {
                             .filter(|o| self.has_qualities(Entity::Object(*o), what, s))
                             .filter(|o| !self.is_moving(*o))
                             .collect(),
-                        None => self.player(p).hand.clone(),
+                        None => {
+                            let hand = self.player(p).hand.iter().copied();
+                            let Effect::Discard { what, .. } = effect else { unreachable!() };
+                            hand.filter(|o| self.has_qualities((*o).into(), what, s)).collect()
+                        }
                     };
                     let n = self.value(count, s, Some(Entity::Player(p))).max(0) as usize;
                     if from.len() > n && n > 0 {
@@ -1049,10 +1099,10 @@ impl Game {
                 let mut events = vec![];
                 for from in self.refs(from, s) {
                     if self.can_have_counters(from) {
-                        events.extend(
-                            self.taken(from, kind, count, s)
-                                .map(|(kind, count)| Event::RemoveCounters { from, kind, count }),
-                        );
+                        events.extend(self.taken(from, kind, count, s).map(|(kind, count)| {
+                            let by = Some(you);
+                            Event::RemoveCounters { from, kind, count, by }
+                        }));
                     }
                 }
                 self.go_on(f, events);
@@ -1069,7 +1119,8 @@ impl Game {
                 {
                     for (kind, count) in self.taken(from, kind, count, s) {
                         events.extend(put_counters(onto, &kind, count, you));
-                        events.push(Event::RemoveCounters { from, kind, count });
+                        let by = Some(you);
+                        events.push(Event::RemoveCounters { from, kind, count, by });
                     }
                 }
                 self.go_on(f, events);
@@ -1461,6 +1512,7 @@ impl Game {
                 self.frames.push(Frame::Run(f));
             }
             // [CR 610.3a, 610.3b]
+            // [CR 610.3, 610.3a]
             Effect::ExileUntilLeaves { what, host } => {
                 let on_field =
                     |o: &ObjId| self.present(*o).is_some_and(|o| o.zone == Zone::Battlefield);
@@ -1482,7 +1534,7 @@ impl Game {
                 });
                 self.go_on(f, event.into_iter().collect());
             }
-            // [CR 603.7a, 603.7c, 603.7d, 603.7e, 107.3n]
+            // [CR 603.7a, 603.7c, 603.7d, 603.7e, 603.7f, 107.3n]
             Effect::Delayed { ability, this_turn, next } => {
                 let d = Delayed {
                     given: s.given,
@@ -1505,6 +1557,8 @@ impl Game {
                 self.go_on(f, vec![e]);
             }
             // [CR 104.2b, 104.3e]
+            // [CR 104.4c]
+            Effect::DrawGame => self.go_on(f, vec![Event::DrawGame]),
             Effect::WinGame(who) => {
                 let who = self.ref_players(who, s).into_iter();
                 let events = who.map(|player| Event::WinGame { player }).collect();
@@ -1734,7 +1788,7 @@ impl Game {
 
     /// How something enters combat. If it is to attack or block something that isn't
     /// there, it doesn't. [CR 508.4a, 509.4a]
-    fn joins(&self, how: Option<&InCombat>, s: &Scope) -> Option<Joins> {
+    pub(crate) fn joins(&self, how: Option<&InCombat>, s: &Scope) -> Option<Joins> {
         let given = |r: &Option<Ref>| match r {
             Some(r) => self.refs(r, s).first().copied().map(Some),
             None => Some(None),
@@ -1771,13 +1825,13 @@ impl Game {
     /// Add some mana, unless it is none, and go on.
     fn add_mana(&mut self, mut f: Box<Run>, mut events: Vec<Event>) {
         events.retain(|e| !matches!(e, Event::AddMana { mana, .. } if mana.is_empty()));
-        if f.tapped {
-            f.made.extend(events.iter().flat_map(|e| match e {
-                Event::AddMana { player, mana } => {
-                    mana.iter().map(|m| (*player, m.kind)).collect::<Vec<_>>()
+        if f.tapped && !events.is_empty() {
+            for e in &mut events {
+                if let Event::AddMana { tapped, .. } = e {
+                    *tapped = Some(f.scope.source);
                 }
-                _ => vec![],
-            }));
+            }
+            f.doing = Doing::CountMana;
         }
         self.go_on(f, events);
     }

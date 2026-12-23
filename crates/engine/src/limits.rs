@@ -360,7 +360,7 @@ impl Game {
                 let mut own = own.filter_map(|(o, _, a)| self.cant(a, || self.own_scope(o)));
                 own.any(is) || self.cants().into_iter().any(is)
             }
-            // [CR 110.4, 111.5, 614.17d]
+            // [CR 110.4, 111.5, 614.17d, 701.40f]
             Event::Move(Move { entry: Some(x), .. })
             | Event::CreateToken { entry: Some(x), .. } => {
                 let zone = match e {
@@ -393,7 +393,7 @@ impl Game {
     /// up what isn't there. [CR 121.2b, 121.3, 121.3a, 608.2d]
     pub(crate) fn may_choose(&self, effects: &[Effect], s: &Scope) -> bool {
         let there = match effects.first() {
-            Some(Effect::Discard { who, count }) => {
+            Some(Effect::Discard { who, count, .. }) => {
                 let n = self.count(count, s);
                 self.ref_players(who, s).into_iter().all(|p| n <= self.player(p).hand.len())
             }
@@ -407,7 +407,7 @@ impl Game {
         };
         there
             && effects.iter().all(|e| match e {
-                Effect::Draw { who, count } => {
+                Effect::Draw { who, count, .. } => {
                     let n = self.count(count, s) as u32;
                     self.ref_players(who, s).into_iter().all(|p| n <= self.draws_left(p))
                 }

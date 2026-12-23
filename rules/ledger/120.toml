@@ -149,8 +149,14 @@ tests = [
 
 ["120.4b"]
 hash = "b3ca09aa216a"
-status = "todo"
-note = "M5: replacing and preventing damage."
+status = "implemented"
+code = [
+  "crates/engine/src/replace.rs::added_life",
+  "crates/engine/src/replace.rs::foresee_life",
+]
+tests = [
+  "crates/cards/tests/rules/replaced_events.rs::worship_and_awe_strike",
+]
 
 ["120.4c"]
 hash = "064f3bccd7fe"
@@ -159,16 +165,25 @@ code = [
   "crates/engine/src/card.rs",
 ]
 tests = [
+  "crates/cards/tests/rules/replaced_events.rs::worship_and_awe_strike",
   "crates/cards/tests/rules/replacing.rs::worship",
 ]
 
 ["120.4d"]
 hash = "009235f659c6"
-status = "todo"
-note = "M5: the damage event after both."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::you",
+  "crates/engine/src/replace.rs",
+  "crates/engine/src/replace.rs::added_life",
+  "crates/engine/src/replace.rs::foresee_life",
+]
+tests = [
+  "crates/cards/tests/rules/replaced_events.rs::worship_and_awe_strike",
+]
 examples = [
   { hash = "f36ec06ca1cd", tests = [] },
-  { hash = "406ff9fee370", tests = [] },
+  { hash = "406ff9fee370", tests = ["crates/cards/tests/rules/replaced_events.rs::worship_and_awe_strike"] },
 ]
 
 ["120.5"]

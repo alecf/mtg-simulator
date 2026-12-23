@@ -99,8 +99,7 @@ examples = [
 
 ["106.6"]
 hash = "f2a8121abaee"
-status = "todo"
-note = "M5: additional effects on what the mana is spent on."
+status = "implemented"
 code = [
   "crates/engine/src/announce.rs::trigger_on_spending",
   "crates/engine/src/announce.rs::usable",
@@ -109,10 +108,17 @@ code = [
   "crates/engine/src/eval.rs::could_be",
   "crates/engine/src/eval.rs::is_spent_on",
   "crates/engine/src/eval.rs::may_spend",
+  "crates/engine/src/eval.rs::settled_spending",
   "crates/engine/src/resolve.rs::carry_out",
   "crates/engine/src/state.rs::retain",
 ]
 tests = [
+  "crates/cards/tests/rules/making.rs::boseiju",
+  "crates/cards/tests/rules/making.rs::cavern_of_souls",
+  "crates/cards/tests/rules/making.rs::cavern_of_souls_is_only_for_the_chosen_type",
+  "crates/cards/tests/rules/making.rs::generator_servant",
+  "crates/cards/tests/rules/making.rs::hall_of_the_bandit_lord",
+  "crates/cards/tests/rules/making.rs::riders_on_replaced_mana",
   "crates/cards/tests/rules/mana.rs::a_trigger_on_spending_mana",
   "crates/cards/tests/rules/mana.rs::doubling_restricted_mana",
   "crates/cards/tests/rules/mana.rs::food_chain",
@@ -126,8 +132,13 @@ examples = [
 
 ["106.6a"]
 hash = "4ebcb7f20fa3"
-status = "todo"
-note = "M5: replacements that make more mana."
+status = "implemented"
+code = [
+  "crates/engine/src/replace.rs::apply_to",
+]
+tests = [
+  "crates/cards/tests/rules/making.rs::riders_on_replaced_mana",
+]
 
 ["106.7"]
 hash = "678cff70650e"
@@ -199,6 +210,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/abilities.rs::a_triggered_mana_ability",
+  "crates/cards/tests/rules/making.rs::only_tapping_for_mana",
 ]
 
 ["106.12a"]
@@ -215,12 +227,27 @@ tests = [
   "crates/cards/tests/rules/corners.rs::an_ability_that_makes_mana_twice",
   "crates/cards/tests/rules/corners.rs::mana_flare",
   "crates/cards/tests/rules/corners.rs::tapped_for_one_type",
+  "crates/cards/tests/rules/making.rs::only_tapping_for_mana",
 ]
 
 ["106.12b"]
 hash = "d72eb21d0ba3"
-status = "todo"
-note = "M5: replacements of tapping for mana."
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::means",
+  "crates/engine/src/card.rs",
+  "crates/engine/src/event.rs",
+  "crates/engine/src/resolve.rs::step_run",
+]
+tests = [
+  "crates/cards/tests/rules/making.rs::a_specific_amount",
+  "crates/cards/tests/rules/making.rs::casting_with_more_mana",
+  "crates/cards/tests/rules/making.rs::contamination",
+  "crates/cards/tests/rules/making.rs::contamination_and_mana_reflection",
+  "crates/cards/tests/rules/making.rs::mana_of_another_type",
+  "crates/cards/tests/rules/making.rs::only_tapping_for_mana",
+  "crates/cards/tests/rules/making.rs::twice_as_much_mana",
+]
 
 ["106.13"]
 hash = "a0ca669d1f5f"

@@ -1105,8 +1105,13 @@ note = "M6: several cards one at a time."
 
 ["701.40f"]
 hash = "b716056e2c2f"
-status = "todo"
-note = "M5: prohibitions on entering the battlefield."
+status = "implemented"
+code = [
+  "crates/engine/src/limits.rs::cant_happen",
+]
+tests = [
+  "crates/cards/tests/rules/replaced_events.rs::manifesting_what_cant_enter",
+]
 
 ["701.40g"]
 hash = "7820f9ff2c5e"

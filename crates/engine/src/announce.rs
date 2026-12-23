@@ -1112,13 +1112,13 @@ impl Game {
                         if n > 0 {
                             put_counters(on, kind, n as u32, player).into_iter().collect()
                         } else {
-                            take_counters(on, kind, n.unsigned_abs())
+                            take_counters(on, kind, n.unsigned_abs(), player)
                         }
                     }
                     // [CR 107.14]
                     Cost::Energy(v) => {
                         let n = self.count(v, &f.scope) as u32;
-                        take_counters(player.into(), &ENERGY, n)
+                        take_counters(player.into(), &ENERGY, n, player)
                     }
                     Cost::PutCounters { kind, count } => {
                         let n = self.count(count, &f.scope) as u32;
@@ -1146,7 +1146,7 @@ impl Game {
                         };
                         from.get(i).map_or(vec![], |&(o, k)| {
                             let kind = self.obj(o).counters.keys().nth(k).expect("it is there");
-                            take_counters(o.into(), kind, n)
+                            take_counters(o.into(), kind, n, player)
                         })
                     }
                     // [CR 118.3b, 119.4]
@@ -1391,6 +1391,8 @@ impl Game {
             .filter(|a| a.is_mana_ability())
             .map(|a| a.body.mana_added().unwrap_or(MANY))
             .fold(0, usize::saturating_add);
+        // Or because of replacement effects. [CR 106.12b]
+        let extra = if self.may_change_mana() { MANY } else { extra };
         let mut makers = vec![];
         let cants = self.cants();
         let changers = self.cost_changers();
@@ -1456,6 +1458,7 @@ impl Game {
         match &a.body.effects[..] {
             [Effect::AddMana(v)] => Some(v.iter().map(|k| vec![self.mana_from(*k, obj)]).collect()),
             [Effect::AddManaOf { who: Ref::You, choices, count: Value::N(n), only, .. }] => {
+                let only = self.settled_spending(only, &Scope::new(obj, p));
                 let rider = Rider { controller: p, only: only.clone(), when_spent: None };
                 let rider = (!only.is_empty()).then(|| Arc::new(rider));
                 let one = |k| Mana { rider: rider.clone(), ..self.mana_from(k, obj) };
@@ -1501,6 +1504,14 @@ impl Game {
             let Some(rider) = &m.rider else { continue };
             let Some(when) = &rider.when_spent else { continue };
             if self.is_spent_on(&when.on, m, s) {
+                // [CR 106.6]
+                if when.at_once {
+                    let cause = Cause { objects: vec![s.source], ..Cause::default() };
+                    let scope = Scope { cause, ..Scope::new(m.source, rider.controller) };
+                    let run = Run::unstacked(scope, when.body.clone());
+                    self.frames.push(Frame::Run(Box::new(run)));
+                    continue;
+                }
                 let ability = StackAbility::new(m.source, when.body.clone(), None, None);
                 let cause = Cause { objects: vec![s.source], ..Cause::default() };
                 let id = self.new_id();
@@ -1605,8 +1616,8 @@ fn all_different(each: &[Vec<ObjId>]) -> bool {
     each.len() < 2 || (0..each.len()).all(|i| place(i, each, &mut vec![], &mut has))
 }
 
-fn take_counters(from: Entity, kind: &CounterKind, count: u32) -> Vec<Event> {
-    let e = Event::RemoveCounters { from, kind: kind.clone(), count };
+fn take_counters(from: Entity, kind: &CounterKind, count: u32, by: PlayerId) -> Vec<Event> {
+    let e = Event::RemoveCounters { from, kind: kind.clone(), count, by: Some(by) };
     if count > 0 { vec![e] } else { vec![] }
 }
 

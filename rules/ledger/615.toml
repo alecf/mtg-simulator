@@ -66,10 +66,11 @@ code = [
   "crates/engine/src/card.rs",
   "crates/engine/src/event.rs",
   "crates/engine/src/frame.rs",
-  "crates/engine/src/replace.rs",
   "crates/engine/src/replace.rs::apply_to",
+  "crates/engine/src/replace.rs::new",
 ]
 tests = [
+  "crates/cards/tests/rules/making.rs::draws_come_after_the_rest_of_the_event",
   "crates/cards/tests/rules/preventing.rs::stormwild_capridor",
   "crates/cards/tests/rules/preventing.rs::swans",
   "crates/cards/tests/rules/preventing.rs::the_next_time",

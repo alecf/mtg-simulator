@@ -6,12 +6,12 @@
 
 use crate::{
     card::{
-        Ability, Cant, Effects, Except, Filter, Instead, Modify, Next, Ref, Replace, Until, Value,
-        Would,
+        Ability, Cant, Effect, Effects, Except, Filter, Instead, Modify, Next, Ref, Replace, Until,
+        Value, Would,
     },
     decision::{Choice, Kind, Reason},
     eval::Scope,
-    event::{DestroyedBy, Entry, Event, EventsFrame, Move, MoveCause, simple_move},
+    event::{DestroyedBy, Entry, Event, EventsFrame, Joins, Move, MoveCause, simple_move},
     frame::Frame,
     limits::Working,
     resolve::Run,
@@ -38,6 +38,14 @@ pub struct Item {
     pub applied: Vec<Applied>,
     /// Nothing changes it any more, and the events it contains are separate items.
     pub done: bool,
+    /// For a loss of life: that player's life total after everything else that happens at the
+    /// same time. [CR 120.4d]
+    pub life: i32,
+}
+impl Item {
+    pub(crate) fn new(event: Event, applied: Vec<Applied>) -> Item {
+        Item { event, applied, done: false, life: 0 }
+    }
 }
 
 /// What happens directly after some events, because of a replacement or prevention effect.
@@ -133,7 +141,7 @@ pub(crate) static REGENERATE: LazyLock<Arc<Replace>> = LazyLock::new(|| {
 static COUNTERS: LazyLock<Vec<(CounterKind, Arc<Replace>)>> = LazyLock::new(|| {
     let remove = |kind: &CounterKind| -> Effects {
         let (kind, count) = (Some(kind.clone()), Some(Value::N(1)));
-        [crate::card::Effect::RemoveCounters { kind, count, from: Ref::This }].into()
+        [Effect::RemoveCounters { kind, count, from: Ref::This }].into()
     };
     let destroyed = Would::Destroy { what: itself(), by_effect: true };
     let damaged = Would::Damage { by: vec![], to: itself(), combat: None };
@@ -152,6 +160,7 @@ static COUNTERS: LazyLock<Vec<(CounterKind, Arc<Replace>)>> = LazyLock::new(|| {
 });
 
 impl Game {
+    /// [CR 609.6, 609.7c]
     /// Apply replacement and prevention effects to events, find out what else has to be
     /// known, and take out the events they contain, until nothing is left to do. False if a
     /// player has been asked something. [CR 614.1, 614.6, 616.1]
@@ -202,7 +211,7 @@ impl Game {
                     f.items.push(item);
                 }
                 more |= !inner.is_empty();
-                let new = |event| Item { event, applied: applied.clone(), done: false };
+                let new = |event| Item::new(event, applied.clone());
                 f.items.extend(inner.into_iter().map(new));
             }
             if !more {
@@ -223,6 +232,15 @@ impl Game {
             })
         };
         self.working().filter_map(one).collect()
+    }
+    fn has_shield(&self, about: impl Fn(&Would) -> bool) -> bool {
+        self.working().any(|w| matches!(w.ability, Ability::Replace(r) if about(&r.would)))
+    }
+    pub(crate) fn may_change_draws(&self) -> bool {
+        self.has_shield(|w| matches!(w, Would::DrawCards { .. }))
+    }
+    pub(crate) fn may_change_mana(&self) -> bool {
+        self.has_shield(|w| matches!(w, Would::Mana { .. }))
     }
     /// Those that come with the object that an event is about.
     fn own_shields(&self, e: &Event) -> Vec<Shield> {
@@ -311,6 +329,8 @@ impl Game {
         };
         match e {
             Event::Draw { player }
+            | Event::DrawCards { player, .. }
+            | Event::AddMana { player, .. }
             | Event::TurnBegins { player, .. }
             | Event::GainLife { player, .. }
             | Event::LoseLife { player, .. }
@@ -373,6 +393,20 @@ impl Game {
                     && self.turn.active == *player
                     && self.player(*player).drawn_in_step == 0;
                 if *but_first && first { None } else { theirs(who, *player, 1) }
+            }
+            (Would::DrawCards { who, at_least }, Event::DrawCards { player, count })
+                if count >= at_least =>
+            {
+                theirs(who, *player, *count)
+            }
+            (
+                Would::Mana { from, who, at_least },
+                Event::AddMana { player, mana, tapped: Some(obj) },
+            ) => {
+                let count = mana.len() as u32;
+                let cause = theirs(who, *player, count)?;
+                (count >= *at_least && is(*obj, from))
+                    .then(|| Cause { objects: vec![*obj], ..cause })
             }
             (Would::Turn { who }, Event::TurnBegins { player, .. }) => theirs(who, *player, 1),
             (Would::Phase { phase, whose }, Event::PhaseBegins { kind, .. }) if phase == kind => {
@@ -438,6 +472,7 @@ impl Game {
                 return None;
             }
             let cause = self.would(&s.what.would, &item.event, &s.scope)?;
+            let cause = Cause { life: item.life, ..cause };
             let scope = Scope { cause, ..s.scope.clone() };
             if s.what.only_if.as_ref().is_some_and(|c| !self.holds(c, &scope)) {
                 return None;
@@ -547,6 +582,7 @@ impl Game {
             f.during = None;
             if asked.is_none() {
                 self.prepare(f); // [CR 614.17c]
+                self.foresee_life(f);
             }
             let all = self.shields();
             let mut own = f.items.iter().filter(|i| !i.done);
@@ -639,6 +675,47 @@ impl Game {
             }
         }
     }
+    /// [CR 120.4b, 120.4d]
+    fn foresee_life(&self, f: &mut EventsFrame) {
+        let change = |x: &Item| match x.event {
+            Event::GainLife { player, amount } => Some((player, amount as i32)),
+            Event::LoseLife { player, amount, .. } => Some((player, -(amount as i32))),
+            Event::Damage { target: Entity::Player(p), amount, .. } if !x.done => {
+                Some((p, -(amount as i32)))
+            }
+            _ => None,
+        };
+        if !f.items.iter().any(|x| matches!(x.event, Event::LoseLife { .. }) && !x.done) {
+            return;
+        }
+        let all: Vec<_> = f.items.iter().map(change).collect();
+        for (i, x) in f.items.iter_mut().enumerate() {
+            let Event::LoseLife { player, .. } = x.event else { continue };
+            let others = all.iter().enumerate().filter(|(j, _)| *j != i).filter_map(|(_, c)| *c);
+            let sum: i32 = others.filter(|c| c.0 == player).map(|c| c.1).sum();
+            x.life = self.player(player).life + sum;
+        }
+    }
+    /// What an effect adds to the damage event itself: life for the damage it has prevented.
+    /// [CR 120.4b, 120.4d#2]
+    fn added_life(&self, e: &Effect, s: &Scope) -> Option<Vec<Event>> {
+        match e {
+            Effect::GainLife { who, amount } => {
+                let one = |player| {
+                    let amount = self.value(amount, s, Some(Entity::Player(player))).max(0) as u32;
+                    Event::GainLife { player, amount }
+                };
+                let all = self.ref_players(who, s).into_iter().map(one);
+                Some(all.filter(|e| amount_of(e) > 0).collect())
+            }
+            Effect::If { cond, then, .. } if self.holds(cond, s) => {
+                let all: Option<Vec<_>> = then.iter().map(|e| self.added_life(e, s)).collect();
+                Some(all?.concat())
+            }
+            _ => None,
+        }
+    }
+
     /// The effect that a question about this event is about.
     fn shield(&self, item: &Item, id: &Applied) -> Shield {
         let mut can = self.applicable(item, &self.shields()).into_iter();
@@ -702,6 +779,17 @@ impl Game {
                 None => f.after.push(a),
             }
         }
+        // Life for the damage that was prevented is a part of the same event.
+        for a in f.after.split_off(begun) {
+            let life = a.does.iter().map(|e| self.added_life(e, &a.scope));
+            match life.collect::<Option<Vec<_>>>() {
+                Some(life) if a.scope.numbers.contains_key(PREVENTED) => {
+                    let new = |e| Item::new(e, vec![by.id.clone()]);
+                    f.items.extend(life.concat().into_iter().map(new));
+                }
+                _ => f.after.push(a),
+            }
+        }
         // At once, since other events may need it as well.
         if let (Some((at, rule)), true, true) = (by.rule, by.what.next.is_some(), used > 0) {
             self.commit(vec![Event::UseShield { at, rule, amount: used }]);
@@ -720,7 +808,7 @@ impl Game {
         let amount = scope.cause.amount.max(0) as u32;
         let (mut stays, mut used) = (true, 0);
         let mut more: Vec<Item> = vec![];
-        let open = |event| Item { event, applied: applied.clone(), done: false };
+        let open = |event| Item::new(event, applied.clone());
         for d in &what.does {
             match d {
                 // [CR 614.1a, 614.6]
@@ -742,7 +830,10 @@ impl Game {
                 }
                 Instead::Amount(v) => {
                     used = 1;
-                    set_amount(&mut item.event, self.count(v, &scope) as u32);
+                    let n = self.count(v, &scope) as u32;
+                    set_amount(&mut item.event, n);
+                    // Losing no life is no event.
+                    stays &= n > 0 || !matches!(item.event, Event::LoseLife { .. });
                 }
                 // [CR 615.1a, 615.6, 615.10, 615.12, 615.12a]
                 Instead::Prevent(most) => {
@@ -818,6 +909,39 @@ impl Game {
                     f.during = Some(i);
                     let (does, scope) = (does.clone(), scope.clone());
                     f.first.push(Aftermath { does, scope, applied: vec![] });
+                }
+                // [CR 508.4, 508.4e]
+                Instead::Joins(how) => {
+                    used = 1;
+                    let how = self.joins(Some(how), &scope);
+                    if let Event::Move(Move { joins, .. }) | Event::CreateToken { joins, .. } =
+                        &mut item.event
+                    {
+                        // What one of them says about whom it attacks applies whatever the order.
+                        *joins = match joins {
+                            None | Some(Joins::Attack(None)) => how.or(*joins),
+                            _ => *joins,
+                        };
+                    }
+                }
+                // Whatever comes with the mana comes with all of it. [CR 106.6a]
+                Instead::ManaTimes(n) => {
+                    used = 1;
+                    if let Event::AddMana { mana, .. } = &mut item.event {
+                        let all = std::mem::take(mana).into_iter();
+                        *mana = all.flat_map(|m| std::iter::repeat_n(m, *n as usize)).collect();
+                    }
+                }
+                Instead::ManaOf { of, count } => {
+                    used = 1;
+                    let kind = self.palette(of, &scope).first().copied();
+                    let count = count.as_ref().map(|v| self.count(v, &scope));
+                    if let Event::AddMana { mana, .. } = &mut item.event {
+                        if let (Some(n), Some(first)) = (count, mana.first().cloned()) {
+                            *mana = vec![first; n];
+                        }
+                        mana.iter_mut().for_each(|m| m.kind = kind.unwrap_or(m.kind));
+                    }
                 }
                 Instead::Tapped => {
                     used = 1;
@@ -994,7 +1118,8 @@ impl Game {
     }
 
     /// Carry out what comes directly after the events just committed, before anything else goes
-    /// on: a sequence of draws, for one. [CR 614.11a, 121.6b]
+    /// on: a sequence of draws, for one. Events that were replaced or prevented are not among
+    /// those, so nothing triggers on them. [CR 603.2g, 614.11a, 121.6b, 121.7]
     pub(crate) fn begin_aftermath(&mut self, after: Vec<Aftermath>) {
         if !after.is_empty() {
             // Whoever proposed the events still has to see them.
@@ -1094,14 +1219,19 @@ pub(crate) fn skip(step: Step) -> Arc<Replace> {
     effect(Would::Step { step, whose: Ref::Players }, vec![Instead::Do([].into())])
 }
 fn amount_of(e: &Event) -> u32 {
-    if let Event::Damage { amount, .. } = e { *amount } else { 0 }
+    match e {
+        Event::Damage { amount, .. } | Event::GainLife { amount, .. } => *amount,
+        _ => 0,
+    }
 }
 fn set_amount(e: &mut Event, n: u32) {
     match e {
         Event::Damage { amount, .. }
         | Event::GainLife { amount, .. }
         | Event::LoseLife { amount, .. } => *amount = n,
-        Event::PutCounters { count, .. } | Event::CreateTokens { count, .. } => *count = n,
+        Event::PutCounters { count, .. }
+        | Event::CreateTokens { count, .. }
+        | Event::DrawCards { count, .. } => *count = n,
         _ => {}
     }
 }

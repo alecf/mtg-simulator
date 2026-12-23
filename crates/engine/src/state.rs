@@ -206,6 +206,8 @@ pub struct Cause {
     pub player: Option<PlayerId>,
     pub other: Option<Entity>,
     pub amount: i32,
+    /// See `Value::LifeOtherwise`.
+    pub life: i32,
     /// The types of mana a permanent was tapped for.
     pub mana: Vec<ManaType>,
 }
@@ -803,6 +805,8 @@ pub struct Game {
     pub(crate) triggered: Vec<Pending>,
     pub(crate) delayed: Vec<Delayed>,
     pub(crate) returns: Vec<Return>,
+    /// Cards drawn while something was being cast, which nobody has seen yet. [CR 121.8]
+    pub(crate) unseen: Vec<ObjId>,
     /// Effects of spells and abilities that have resolved. [CR 611.2]
     pub(crate) lasting: Vec<Lasting>,
     pub(crate) quiet: Quiet,
@@ -838,6 +842,7 @@ impl Hash for Game {
             delayed,
             returns,
             lasting,
+            unseen,
             quiet,
             result,
             decisions: _,
@@ -846,7 +851,7 @@ impl Hash for Game {
         cards.iter().for_each(|c| (c.digest, c.owner).hash(h));
         (players, objects, battlefield, stack, exile, command, turn).hash(h);
         (next_obj, clock, rng, shufflers, frames, pending, answer, committed, paid, result).hash(h);
-        (chosen, triggered, delayed, returns, lasting, quiet).hash(h);
+        (chosen, triggered, delayed, returns, lasting, unseen, quiet).hash(h);
     }
 }
 

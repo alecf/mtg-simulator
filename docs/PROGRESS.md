@@ -1,6 +1,6 @@
 # Progress
 
-**Milestone:** M4 (continuous effects). M0 to M3 are tagged.
+**Milestone:** M5 (replacement and prevention). M0 to M3 are tagged; M4 lacks only its last checks.
 
 ## Done
 - M0: CR pinned and parsed (3,183 rules, 278 examples), ledger with generated
@@ -51,25 +51,21 @@
   and finality counters; damage that can't be prevented; choosing a source (609.7);
   entering the battlefield (614.1c-e, 614.12, 614.13, 616.1b-c, 707.5-707.9): tapped, with
   counters, as a copy, choices and costs, what can't enter; skipping turns, phases, and steps
-  (614.10).
+  (614.10); mana (106.12b), numbers of cards drawn (121.2a), what mana does to what it is
+  spent on (106.6), life after a whole damage event (120.4d), drawn games (104.4c).
 
 ## Next step
-M5: draws (614.11b, 121.x), mana (106.12b), and what `grep '"M5'
-rules/ledger/*.toml` still lists. M4 is finished but for tests that the mutants of `layers.rs`,
+All rules of M5 are done. M4 is finished but for tests that the mutants of `layers.rs`,
 `words.rs`, `face_down.rs`, and `limits.rs` show are missing; then tag `m4`.
 
 ## Notes for later
-- 106.6 is still `todo`: "if this mana is spent on ..., that spell can't be
-  countered / gains haste" needs continuous effects (M4). 106.6a and 106.12b need
-  replacement effects (M5).
-- "Enters with counters" works only for loyalty; the ability is M5.
 - A known card moving from one hidden zone to another unrevealed makes other
   players uncertain which card moved; `known_by` handles only hand to hidden.
 - `Game::means` is the hot spot of random games: what a player could pay with. Next is looking
   for active abilities (`Game::working`) once per question; an index would help (M9). Simple
   decks: about 130 games per second on one thread, with anthems 85.
 - CR examples waiting for keywords (M6): 607.5a, 614.12#1, 616.1g#1 (Voice of All, protection),
-  707.5#1 (fading), 614.13a#2 (devour).
+  707.5#1 (fading), 614.13a#2 (devour), 120.4d#1 (wither).
 
 ## Known problems
 - Choosing a protector among several opponents (310.9a, 704.5x) is written but can't

@@ -76,8 +76,13 @@ note = "Says that there is no rule for ties; the text of the effect decides."
 
 ["609.6"]
 hash = "808da222aae4"
-status = "todo"
-note = "M5: replacement and prevention effects."
+status = "implemented"
+code = [
+  "crates/engine/src/replace.rs::settle_items",
+]
+tests = [
+  "crates/cards/tests/rules/replaced_events.rs::sources_with_a_property",
+]
 
 ["609.7"]
 hash = "7a91b5827cb1"
@@ -120,5 +125,10 @@ tests = [
 
 ["609.7c"]
 hash = "32818bc22b53"
-status = "todo"
-note = "M5: static prevention."
+status = "implemented"
+code = [
+  "crates/engine/src/replace.rs::settle_items",
+]
+tests = [
+  "crates/cards/tests/rules/replaced_events.rs::sources_with_a_property",
+]

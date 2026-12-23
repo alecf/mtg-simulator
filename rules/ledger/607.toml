@@ -99,6 +99,7 @@ tests = [
   "crates/cards/tests/rules/entering.rs::metamorphic_alteration",
   "crates/cards/tests/rules/entering.rs::shifting_sky",
   "crates/cards/tests/rules/entering.rs::the_chosen_player",
+  "crates/cards/tests/rules/making.rs::cavern_of_souls",
 ]
 
 ["607.2e"]

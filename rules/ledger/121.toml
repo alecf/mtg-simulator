@@ -24,8 +24,18 @@ tests = [
 
 ["121.2a"]
 hash = "8a6f5354fab7"
-status = "todo"
-note = "M5: replacing the number of cards drawn."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs",
+  "crates/engine/src/event.rs",
+  "crates/engine/src/event.rs::apply",
+  "crates/engine/src/frame.rs::step",
+]
+tests = [
+  "crates/cards/tests/rules/making.rs::alms_collector",
+  "crates/cards/tests/rules/making.rs::drawing_more_cards",
+  "crates/cards/tests/rules/making.rs::drawing_more_in_the_draw_step",
+]
 
 ["121.2b"]
 hash = "dcc0f31b1411"
@@ -127,18 +137,38 @@ tests = [
 
 ["121.6c"]
 hash = "f933521179a7"
-status = "todo"
-note = "M5: actions on a card that wasn't drawn."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/making.rs::sindbad",
+]
 
 ["121.7"]
 hash = "3f6f4e58a654"
-status = "todo"
-note = "M5: draws from replacement and prevention effects."
+status = "implemented"
+code = [
+  "crates/engine/src/replace.rs::begin_aftermath",
+]
+tests = [
+  "crates/cards/tests/rules/making.rs::draws_come_after_the_rest_of_the_event",
+]
 
 ["121.8"]
 hash = "4248a879f470"
-status = "todo"
-note = "M5: only a replacement effect can draw a card while a spell is being cast."
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs",
+  "crates/engine/src/event.rs::apply",
+  "crates/engine/src/event.rs::move_object",
+  "crates/engine/src/frame.rs::step",
+  "crates/engine/src/state.rs::default",
+]
+tests = [
+  "crates/cards/tests/rules/making.rs::a_card_drawn_while_casting",
+]
 
 ["121.9"]
 hash = "530a526a7177"

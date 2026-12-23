@@ -340,6 +340,22 @@ pub enum Would {
     CreateTokens {
         who: Ref,
     },
+    /// [who] would draw at least that many cards at once: "two or more". Before any of the
+    /// single draws. [CR 121.2a]
+    DrawCards {
+        who: Ref,
+        at_least: u32,
+    },
+    /// Mana would be produced as [who] taps [from] for mana. [CR 106.12b]
+    Mana {
+        #[serde(default)]
+        from: Vec<Filter>,
+        #[serde(default = "players")]
+        who: Ref,
+        /// "For two or more mana".
+        #[serde(default = "one")]
+        at_least: u32,
+    },
     /// [who] would begin a turn. Doing nothing instead is skipping it. [CR 614.10]
     Turn {
         who: Ref,
@@ -430,6 +446,17 @@ pub enum Instead {
     },
     /// It is this as well: a part of its copiable values. [CR 208.2b, 707.2]
     Being(Vec<Modify>),
+    /// It enters attacking or blocking as well, unless something else says how. [CR 508.4e]
+    Joins(InCombat),
+    /// "Twice as much of that mana": that many times as much.
+    ManaTimes(u32),
+    /// "[of] instead of any other type", the first type if there are several, and
+    /// "[count] mana" if it says so. [CR 106.12b]
+    ManaOf {
+        of: Palette,
+        #[serde(default)]
+        count: Option<Value>,
+    },
     /// Do this before it happens: "as [this] enters, ...". `Effect::Change` in it is about the
     /// event, and `Effect::Link` remembers something for the abilities of what enters.
     /// [CR 614.12a]
@@ -1283,6 +1310,13 @@ pub enum When {
         #[serde(default)]
         nth: Option<u32>,
     },
+    /// "When [by] removes the last [kind] counter from [what]".
+    LastCounterRemoved {
+        kind: CounterKind,
+        what: Vec<Filter>,
+        #[serde(default)]
+        by: Option<Ref>,
+    },
     /// A state trigger. [CR 603.8]
     State(Condition),
     /// "Whenever [event] causes a triggered ability to trigger". [CR 603.3b]
@@ -1469,12 +1503,18 @@ pub enum Effect {
         who: Ref,
         #[serde(default = "value_one")]
         count: Value,
+        /// The cards drawn by this, not those drawn instead. [CR 121.6c]
+        #[serde(default)]
+        slot: Option<Slot>,
     },
     /// Each player chooses that many cards of theirs. [CR 701.9b]
     Discard {
         who: Ref,
         #[serde(default = "value_one")]
         count: Value,
+        /// Only cards like this. Anything if there is nothing here.
+        #[serde(default)]
+        what: Vec<Filter>,
     },
     /// Put that many cards from the top of their library into their graveyard.
     /// [CR 701.17]
@@ -1898,6 +1938,8 @@ pub enum Effect {
         who: Ref,
         what: Ref,
     },
+    /// "The game is a draw." [CR 104.4c]
+    DrawGame,
     /// [CR 104.2b]
     WinGame(Ref),
     /// [CR 104.3e]
@@ -1946,6 +1988,9 @@ pub enum Spending {
 pub struct WhenSpent {
     pub on: Spending,
     pub body: Arc<Body>,
+    /// "If that mana is spent on": at once, without a trigger.
+    #[serde(default)]
+    pub at_once: bool,
 }
 
 /// Whose control permanents enter under. [CR 110.2, 110.2a]
@@ -2068,6 +2113,9 @@ pub enum Value {
     TurnNumber,
     /// The amount of the trigger event: damage dealt, life gained.
     TriggeringAmount,
+    /// In a replacement effect about losing life: what that player's life total would be after
+    /// everything else that happens at the same time. [CR 120.4d]
+    LifeOtherwise,
     /// How many creatures they attacked with this turn. [CR 608.2i]
     AttackedWith(Ref),
     /// This recipient's share of the amount divided on announcement. [CR 601.2d]

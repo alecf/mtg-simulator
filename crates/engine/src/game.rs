@@ -184,6 +184,7 @@ impl GameBuilder {
                 cast: vec![],
             },
             lasting: vec![],
+            unseen: vec![],
             next_obj: 0,
             clock: recent,
             frames: vec![Frame::Setup(Setup::Start)],

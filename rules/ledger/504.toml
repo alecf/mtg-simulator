@@ -7,6 +7,7 @@ code = [
   "crates/engine/src/frame.rs::step_step",
 ]
 tests = [
+  "crates/cards/tests/rules/making.rs::drawing_more_in_the_draw_step",
   "crates/cards/tests/rules/triggers.rs::howling_mine",
   "crates/cards/tests/rules/turns.rs::draw_step_draws_before_priority",
   "crates/sim/tests/properties.rs::opening_hands_and_draws_match_the_hypergeometric_distribution",

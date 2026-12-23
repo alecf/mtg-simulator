@@ -1,0 +1,136 @@
+// Replacing the mana that is made and the number of cards drawn, and what mana does to what it
+// is spent on. CR 106.6, 106.12b, 121.2a, 121.6c.
+[
+    // ---- "If you tap a permanent for mana" ----
+    (name: "Mana Reflection", mana_cost: "{4}{G}{G}", types: [Enchantment], abilities: [
+        Replace(would: Mana(who: You), does: [ManaTimes(2)]),
+    ]),
+    (name: "Nyxbloom Ancient", mana_cost: "{4}{G}{G}{G}", types: [Enchantment, Creature],
+     subtypes: ["Elemental"], power: 5, toughness: 5, abilities: [
+        Keyword(Trample),
+        Replace(would: Mana(who: You), does: [ManaTimes(3)]),
+    ]),
+    (name: "Contamination", mana_cost: "{2}{B}", types: [Enchantment], abilities: [
+        Triggered(when: Step(step: Upkeep, whose: You), body: (effects: [
+            MayPay(
+                cost: [Sacrifice(what: [Type(Creature)])],
+                or_else: [Sacrifice(who: You, what: [This])],
+            ),
+        ])),
+        Replace(
+            would: Mana(from: [Type(Land)]),
+            does: [ManaOf(of: These([Black]), count: N(1))],
+        ),
+    ]),
+    (name: "Deep Water", mana_cost: "{U}{U}", types: [Enchantment], abilities: [
+        Activated(cost: [Mana("{U}")], body: (effects: [Rules(rules: [Replace(
+            would: Mana(from: [Type(Land), ControlledBy(You)], who: You),
+            does: [ManaOf(of: These([Blue]))],
+        )])])),
+    ]),
+    (name: "Pulse of Llanowar", mana_cost: "{3}{G}", types: [Enchantment], abilities: [
+        Replace(
+            would: Mana(from: [Type(Land), Supertype(Basic), ControlledBy(You)]),
+            does: [First([
+                ChooseWord(from: Any(Color), slot: "color"),
+                Change([ManaOf(of: Chosen("color"))]),
+            ])],
+        ),
+    ]),
+
+    // ---- "If that mana is spent on" ----
+    (name: "Cavern of Souls", types: [Land], abilities: [
+        Replace(would: Enter(), does: [First([
+            ChooseWord(from: Any(CreatureType), slot: "type"),
+            Link("type"),
+        ])]),
+        Activated(cost: [Tap], body: (effects: [AddMana([Colorless])])),
+        Activated(cost: [Tap], body: (effects: [AddManaOf(
+            choices: AnyColor,
+            only: [Cast([Type(Creature), Chosen("type")])],
+            when_spent: (at_once: true, on: Cast([]), body: (effects: [
+                Rules(rules: [Cant(what: BeCountered([Among(Triggering)]))], until: Forever),
+            ])),
+        )])),
+    ]),
+    (name: "Boseiju, Who Shelters All", supertypes: [Legendary], types: [Land], abilities: [
+        Replace(would: Enter(), does: [Tapped]),
+        Activated(cost: [Tap, Life(N(2))], body: (effects: [AddManaOf(
+            choices: These([Colorless]),
+            when_spent: (
+                at_once: true,
+                on: Cast([OneOf([Type(Instant), Type(Sorcery)])]),
+                body: (effects: [Rules(
+                    rules: [Cant(what: BeCountered([Among(Triggering)]))],
+                    until: Forever,
+                )]),
+            ),
+        )])),
+    ]),
+    (name: "Hall of the Bandit Lord", supertypes: [Legendary], types: [Land], abilities: [
+        Replace(would: Enter(), does: [Tapped]),
+        Activated(cost: [Tap, Life(N(3))], body: (effects: [AddManaOf(
+            choices: These([Colorless]),
+            when_spent: (at_once: true, on: Cast([Type(Creature)]), body: (effects: [
+                Lasting(what: Triggering, does: [Gain([Keyword(Haste)])], until: Forever),
+            ])),
+        )])),
+    ]),
+    (name: "Generator Servant", mana_cost: "{1}{R}", types: [Creature], subtypes: ["Elemental"],
+     power: 2, toughness: 1, abilities: [
+        Activated(cost: [Tap, Sacrifice(what: [This])], body: (effects: [AddManaOf(
+            choices: These([Colorless]),
+            count: N(2),
+            when_spent: (at_once: true, on: Cast([Type(Creature)]), body: (effects: [
+                Lasting(what: Triggering, does: [Gain([Keyword(Haste)])]),
+            ])),
+        )])),
+    ]),
+
+    // ---- Draws ----
+    (name: "Alms Collector", mana_cost: "{3}{W}", types: [Creature], subtypes: ["Cat", "Cleric"],
+     power: 3, toughness: 4, abilities: [
+        Keyword(Flash),
+        Replace(
+            would: DrawCards(who: Opponents, at_least: 2),
+            does: [Do([Draw(who: Each([You, TriggeringPlayer]))])],
+        ),
+    ]),
+    (name: "Sindbad", mana_cost: "{1}{U}", types: [Creature], subtypes: ["Human"],
+     power: 1, toughness: 1, abilities: [
+        Activated(cost: [Tap], body: (effects: [
+            Draw(who: You, slot: "drawn"),
+            Reveal(what: Slot("drawn")),
+            If(cond: Is(Slot("drawn"), [In(Hand), Not(Type(Land))]), then: [
+                Discard(who: You, what: [Among(Slot("drawn"))]),
+            ]),
+        ])),
+    ]),
+
+    // ---- Others ----
+    (name: "Divine Intervention", mana_cost: "{6}{W}{W}", types: [Enchantment], abilities: [
+        Replace(would: Enter(), does: [Counters(kind: "intervention", count: N(2))]),
+        Triggered(when: Step(step: Upkeep, whose: You), body: (effects: [
+            RemoveCounters(kind: "intervention", count: N(1), from: This),
+        ])),
+        Triggered(
+            when: LastCounterRemoved(kind: "intervention", what: [This], by: You),
+            body: (effects: [DrawGame]),
+        ),
+    ]),
+    (name: "Kira Nerys, Firebrand", mana_cost: "{1}{R}{W}", supertypes: [Legendary],
+     types: [Creature], subtypes: ["Bajoran", "Soldier"], power: 4, toughness: 3, abilities: [
+        Keyword(Trample),
+        Replace(
+            would: Enter(what: [Type(Creature), ControlledBy(You)]),
+            only_if: Exists([Type(Creature), Attacking, ControlledBy(You)]),
+            does: [Tapped, Joins(Attacking())],
+        ),
+        Triggered(
+            when: Moves(what: [Type(Creature), ControlledBy(You), Not(This)], to: Battlefield),
+            body: (effects: [Lasting(what: Triggering, does: [
+                Boost(power: N(1), toughness: N(1)),
+            ])]),
+        ),
+    ]),
+]

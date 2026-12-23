@@ -115,6 +115,15 @@ pub enum Event {
     Draw {
         player: PlayerId,
     },
+    /// Several cards, or one, as one instruction. [CR 121.2a]
+    DrawCards {
+        player: PlayerId,
+        count: u32,
+    },
+    /// Cards drawn while something was being cast are seen now. [CR 121.8]
+    SeeDrawn {
+        cards: Vec<ObjId>,
+    },
     DrawFromEmpty {
         player: PlayerId,
     },
@@ -127,6 +136,8 @@ pub enum Event {
     AddMana {
         player: PlayerId,
         mana: Vec<Mana>,
+        /// The permanent that is being tapped for mana. [CR 106.12b]
+        tapped: Option<ObjId>,
     },
     /// A mana ability with {T} in its cost has resolved and made this. [CR 106.12a]
     TappedForMana {
@@ -175,6 +186,8 @@ pub enum Event {
         from: Entity,
         kind: CounterKind,
         count: u32,
+        /// Who removes them, if it is a player.
+        by: Option<PlayerId>,
     },
     /// So many alike. Contains their creation one by one. [CR 616.1g]
     CreateTokens {
@@ -391,7 +404,7 @@ pub struct EventsFrame {
 impl EventsFrame {
     /// Events to which these replacement effects have already been applied.
     pub fn new(events: Vec<Event>, applied: &[Applied]) -> Self {
-        let item = |event| Item { event, applied: applied.to_vec(), done: false };
+        let item = |event| Item::new(event, applied.to_vec());
         EventsFrame {
             items: events.into_iter().map(item).collect(),
             asked: None,
@@ -662,12 +675,12 @@ impl Game {
                 }
                 if is(CardType::Planeswalker) {
                     let (from, kind) = (Entity::Object(obj), LOYALTY.clone());
-                    results.push(Event::RemoveCounters { from, kind, count: amount });
+                    results.push(Event::RemoveCounters { from, kind, count: amount, by: None });
                 }
                 // [CR 120.3h, 310.6]
                 if is(CardType::Battle) {
                     let (from, kind) = (Entity::Object(obj), DEFENSE.clone());
-                    results.push(Event::RemoveCounters { from, kind, count: amount });
+                    results.push(Event::RemoveCounters { from, kind, count: amount, by: None });
                 }
                 (!results.is_empty(), results)
             }
@@ -1022,6 +1035,15 @@ impl Game {
                 let all = zones.iter().flat_map(|z| self.zone(*z, *whose)).copied();
                 self.show(&all.collect::<Vec<_>>(), PlayerSet::one(*player));
             }
+            // The draws themselves come after this. [CR 121.2a]
+            Event::DrawCards { .. } => {}
+            // [CR 121.8]
+            Event::SeeDrawn { cards } => {
+                for id in cards {
+                    let o = self.objects.get_mut(*id);
+                    (o.face_down, o.known_by) = (None, o.known_by.and(o.owner));
+                }
+            }
             Event::Draw { player } => {
                 let p = &mut self.players[player.index()];
                 p.drawn += 1;
@@ -1068,7 +1090,7 @@ impl Game {
                     stamps.push((kind.clone(), now));
                 }
             }
-            Event::RemoveCounters { from, kind, count } => {
+            Event::RemoveCounters { from, kind, count, .. } => {
                 let on = self.counters_mut(*from);
                 let n = on.get(kind).copied().unwrap_or(0);
                 *count = n.min(*count);
@@ -1344,6 +1366,16 @@ impl Game {
         if from == Zone::Battlefield {
             self.remove_from_combat(id);
         }
+        // While something is being cast or activated, nobody sees a card that is drawn.
+        // [CR 121.8]
+        let unseen = cause == MoveCause::Draw && self.is_announcing();
+        let (known_by, face_down) = if unseen {
+            self.unseen.push(new);
+            let chars = Arc::new(Chars::none());
+            (PlayerSet::NONE, Some(FaceDown { chars, cast: false, manifested: false }))
+        } else {
+            (known_by, face_down)
+        };
         self.objects.insert(Object {
             controller,
             first_controller: first_controller.filter(|_| to == Zone::Battlefield),

@@ -128,10 +128,16 @@ tests = [
 
 ["603.2g"]
 hash = "82def2772155"
-status = "todo"
-note = "M5: events prevented or replaced."
+status = "implemented"
+code = [
+  "crates/engine/src/replace.rs::begin_aftermath",
+]
+tests = [
+  "crates/cards/tests/rules/replaced_events.rs::a_replaced_event_triggers_nothing",
+  "crates/cards/tests/rules/replaced_events.rs::prevented_damage_triggers_nothing",
+]
 examples = [
-  { hash = "2c6125e5b17f", tests = [] },
+  { hash = "2c6125e5b17f", tests = ["crates/cards/tests/rules/replaced_events.rs::prevented_damage_triggers_nothing"] },
 ]
 
 ["603.2h"]
@@ -422,8 +428,13 @@ tests = [
 
 ["603.7f"]
 hash = "71d333b48e44"
-status = "todo"
-note = "M5: delayed triggers from replacement effects."
+status = "implemented"
+code = [
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/replaced_events.rs::a_delayed_trigger_from_a_replacement",
+]
 
 ["603.7g"]
 hash = "037e74cce915"

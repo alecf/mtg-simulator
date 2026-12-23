@@ -144,7 +144,7 @@ impl Predefined {
             choices: Palette::These(of.iter().map(|c| ManaType::from(*c)).collect()),
             count: Value::N(1),
         };
-        let draw = || Effect::Draw { who: Ref::You, count: Value::N(1) };
+        let draw = || Effect::Draw { who: Ref::You, count: Value::N(1), slot: None };
         let one = || Some(Value::N(1));
         let boost = |n: Value| Modify::Boost { power: n.clone(), toughness: n };
         let triggered = |when, only_if, body| {

@@ -176,6 +176,10 @@ that event:
 | "You skip that draw instead" | `Draw(who: You)` | `[Do([])]` |
 | "Skip your draw step" | `Step(step: Draw, whose: You)` | `[Do([])]` |
 | "You skip your next turn" | `Turn(who: You)`, with `next: Time` | `[Do([])]` |
+| "If you would draw two or more cards, (something) instead" | `DrawCards(who: You, at_least: 2)` | `[Do([..])]` |
+| "It produces twice as much of that mana instead" | `Mana(who: You)` | `[ManaTimes(2)]` |
+| "It produces {B} instead of any other type and amount" | `Mana(from: [Type(Land)])` | `[ManaOf(of: These([Black]), count: N(1))]` |
+| "It enters tapped and attacking instead" | `Enter(what: ..)` | `[Tapped, Joins(Attacking())]` |
 | "Regenerate it" | `Destroy(..)` | `[Regenerate]` |
 
 `Do` replaces the event. `Also` adds effects directly after it; there, the damage that was
@@ -184,6 +188,15 @@ prevented is `Stored("prevented")`. In `only_if` and `does`, `Triggering`, `Trig
 damage they are its source, the player and the player or permanent it would be dealt to, and
 how much it is. `may: true` is "you may", and `anywhere: true` makes an ability work in every
 zone ("from anywhere").
+
+`DrawCards` is about how many cards one instruction draws and comes before `Draw`, which is
+about each card. "Damage that would reduce your life total to less than 1" compares with
+`LifeOtherwise`, the life total after everything else that happens at the same time.
+
+`Draw(who: You, slot: "drawn")` stores the cards that were drawn, for "draw a card and reveal
+it": what is drawn instead of them isn't stored. "If that mana is spent on a creature spell, it
+gains haste" is `when_spent` in `AddManaOf` with `at_once: true`; without that it is the
+triggered ability "when that mana is spent".
 
 A spell or ability that makes such an effect puts the ability in `Rules`. `next: Time` is "the
 next time", `next: Damage(N(3))` "the next 3 damage"; `each` makes a separate shield for each

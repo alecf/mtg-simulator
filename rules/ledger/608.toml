@@ -212,10 +212,12 @@ examples = [
 
 ["608.2m"]
 hash = "e0274070e2e3"
-status = "todo"
-note = "M5: a spell that leaves the stack while it resolves."
+status = "implemented"
 code = [
   "crates/engine/src/resolve.rs::leave_stack",
+]
+tests = [
+  "crates/cards/tests/rules/replaced_events.rs::a_spell_that_leaves_while_resolving",
 ]
 
 ["608.2n"]

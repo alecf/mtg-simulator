@@ -277,7 +277,13 @@ tests = [
 
 ["614.11b"]
 hash = "5f4ab8c599b1"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/making.rs::sindbad",
+]
 
 ["614.12"]
 hash = "6a64ae787ea3"
@@ -315,6 +321,7 @@ tests = [
   "crates/cards/tests/rules/entering.rs::clone_of_nothing",
   "crates/cards/tests/rules/entering.rs::hall_of_triumph",
   "crates/cards/tests/rules/entering.rs::watery_grave",
+  "crates/cards/tests/rules/making.rs::mana_of_another_type",
 ]
 
 ["614.12b"]
@@ -468,4 +475,5 @@ tests = [
   "crates/cards/tests/rules/entering.rs::counters_that_cant_be_put",
   "crates/cards/tests/rules/entering.rs::grafdiggers_cage",
   "crates/cards/tests/rules/entering.rs::tokens_that_cant_enter",
+  "crates/cards/tests/rules/replaced_events.rs::manifesting_what_cant_enter",
 ]

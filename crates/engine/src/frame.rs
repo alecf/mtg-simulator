@@ -21,6 +21,13 @@ pub enum Frame {
     Setup(Setup),
     Mulligan(Mulligan),
     Opening(Opening),
+    /// Draw this many cards.
+    DrawCards {
+        player: PlayerId,
+        count: u32,
+    },
+    /// How many has been settled.
+    Drawing,
     /// Draw this many cards, one at a time. [CR 121.2]
     Draws {
         player: PlayerId,
@@ -136,12 +143,39 @@ pub struct Priority {
 }
 
 impl Game {
+    /// Whether a spell or ability is being cast or activated.
+    pub(crate) fn is_announcing(&self) -> bool {
+        self.frames.iter().any(|f| matches!(f, Frame::Announce(_) | Frame::ManaAbility(_)))
+    }
     /// Advance the top frame.
     pub(crate) fn step(&mut self) {
+        // [CR 121.8, 601.2i]
+        if !self.unseen.is_empty() && !self.is_announcing() {
+            let unseen = std::mem::take(&mut self.unseen);
+            let there = |o: &ObjId| self.present(*o).is_some();
+            let cards = unseen.into_iter().filter(there).collect();
+            return self.propose(vec![Event::SeeDrawn { cards }]);
+        }
         match self.frames.pop().expect("a game always has work left") {
             Frame::Setup(s) => self.step_setup(s),
             Frame::Mulligan(f) => self.step_mulligan(f),
             Frame::Opening(f) => self.step_opening(f),
+            // Effects can change how many there are, before any single draw. [CR 121.2a]
+            Frame::DrawCards { player, count } => {
+                if self.may_change_draws() {
+                    self.frames.push(Frame::Drawing);
+                    self.propose(vec![Event::DrawCards { player, count }]);
+                } else {
+                    self.frames.push(Frame::Draws { player, left: count });
+                }
+            }
+            Frame::Drawing => {
+                for e in &self.committed {
+                    if let Event::DrawCards { player, count } = e {
+                        self.frames.push(Frame::Draws { player: *player, left: *count });
+                    }
+                }
+            }
             Frame::Draws { player, left } => {
                 if left > 0 {
                     self.frames.push(Frame::Draws { player, left: left - 1 });
@@ -471,7 +505,7 @@ impl Game {
                         self.frames.push(Frame::Untap(UntapFrame::default()));
                     }
                     // Then the active player gets priority. [CR 504.1, 504.2]
-                    Step::Draw => self.propose(vec![Event::Draw { player: active }]),
+                    Step::Draw => self.frames.push(Frame::DrawCards { player: active, count: 1 }),
                     Step::DeclareAttackers => self.frames.push(Frame::Attack(Declare::Choose)),
                     Step::DeclareBlockers => self.frames.push(Frame::Block(Declare::Choose)),
                     Step::CombatDamage => self.begin_combat_damage(),
@@ -884,7 +918,12 @@ impl Game {
                 let count = plus.min(minus);
                 if count > 0 {
                     let from = Entity::Object(obj);
-                    out.extend(kinds.map(|kind| Event::RemoveCounters { from, kind, count }));
+                    out.extend(kinds.map(|kind| Event::RemoveCounters {
+                        from,
+                        kind,
+                        count,
+                        by: None,
+                    }));
                 }
             }
             // [CR 122.4, 704.5r]
@@ -894,7 +933,7 @@ impl Game {
                     && count > 0
                 {
                     let (from, kind) = (Entity::Object(obj), kind.clone());
-                    out.push(Event::RemoveCounters { from, kind, count });
+                    out.push(Event::RemoveCounters { from, kind, count, by: None });
                 }
             }
             let to_graveyard = |cause| simple_move(obj, Zone::Graveyard, cause);
