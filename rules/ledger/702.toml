@@ -68,6 +68,8 @@ code = [
 tests = [
   "crates/cards/tests/rules/battles.rs::excess_damage",
   "crates/cards/tests/rules/combat_corners.rs::trample_beside_deathtouch",
+  "crates/cards/tests/rules/conditional_combat.rs::a_trampler_before_deathtouch",
+  "crates/cards/tests/rules/conditional_combat.rs::excess_damage_of_two_sources",
   "crates/cards/tests/rules/damage.rs::trample_and_deathtouch",
   "crates/cards/tests/rules/entering_combat.rs::deathtouch_twice",
 ]
@@ -124,6 +126,7 @@ code = [
   "crates/engine/src/card.rs::expands",
 ]
 tests = [
+  "crates/cards/tests/rules/conditional_combat.rs::one_defender_can_attack",
   "crates/cards/tests/rules/declaring.rs::as_though_without_defender",
   "crates/cards/tests/rules/keywords.rs::defender_and_haste",
 ]
@@ -700,6 +703,10 @@ tests = [
   "crates/cards/tests/rules/battles.rs::trampling_over_a_blocker_to_a_battle",
   "crates/cards/tests/rules/combat_corners.rs::trample_beside_deathtouch",
   "crates/cards/tests/rules/combat_corners.rs::trample_with_two_blockers",
+  "crates/cards/tests/rules/conditional_combat.rs::a_trampler_before_deathtouch",
+  "crates/cards/tests/rules/conditional_combat.rs::relying_on_the_second_trampler",
+  "crates/cards/tests/rules/conditional_combat.rs::two_tramplers_blocked_by_one",
+  "crates/cards/tests/rules/conditional_combat.rs::two_tramplers_blocked_by_two",
   "crates/cards/tests/rules/damage.rs::lethal_damage_from_several",
   "crates/cards/tests/rules/damage.rs::lethal_damage_shared_by_two_with_trample",
   "crates/cards/tests/rules/damage.rs::trample",

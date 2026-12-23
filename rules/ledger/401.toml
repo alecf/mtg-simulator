@@ -20,6 +20,8 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/interface.rs::a_known_card_put_back_unseen",
+  "crates/cards/tests/rules/interface.rs::rearranging_known_cards",
+  "crates/cards/tests/rules/interface.rs::who_knows_a_card_in_hand",
   "crates/cards/tests/rules/setup.rs::bottomed_cards_are_remembered",
   "crates/cards/tests/rules/setup.rs::hidden_zones_are_hidden",
 ]
@@ -43,6 +45,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/battles.rs::a_random_order_on_the_bottom",
+  "crates/cards/tests/rules/interface.rs::rearranging_known_cards",
   "crates/cards/tests/rules/spells.rs::putting_cards_back",
   "crates/cards/tests/rules/x.rs::two_activations_with_different_x",
 ]

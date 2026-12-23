@@ -115,6 +115,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/auras.rs::an_aura_enters_without_being_cast",
+  "crates/cards/tests/rules/conditional_combat.rs::an_aura_stays_in_hand",
 ]
 
 ["303.4h"]

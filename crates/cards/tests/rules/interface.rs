@@ -176,3 +176,52 @@ fn a_known_card_put_back_unseen() {
     // Alice knows what she put there, also when she draws it again.
     assert_eq!(one.game.observe(A).players[0].library.len(), 2);
 }
+
+/// What has been in a graveyard is known to everybody afterward; what goes from a library
+/// to a hand unseen only to its owner.
+// [CR 400.2, 401.2, 402.3]
+#[test]
+fn who_knows_a_card_in_hand() {
+    let card = r#"[(name: "Gate", types: [Artifact], abilities: [
+        Activated(cost: [Mana("{0}")], body: (effects: [Mill(who: You, count: N(1))])),
+        Activated(cost: [Mana("{0}")], body: (effects: [
+            Move(what: All([In(Graveyard), OwnedBy(You)]), to: Hand),
+        ])),
+        Activated(cost: [Mana("{0}")], body: (effects: [Move(what: Top(count: N(1)), to: Hand)])),
+    ])]"#;
+    let mut s = Scenario::new()
+        .define(card)
+        .battlefield(A, "Gate")
+        .library(A, "Hill Giant; Gray Ogre")
+        .start(A, Step::PrecombatMain);
+    let hand = |s: &Play, p| -> Vec<String> {
+        let hand = &s.game.observe(p).players[0].hand;
+        hand.iter().map(|o| o.chars.name.to_string()).collect()
+    };
+    s.activate_nth("Gate", 0).resolve();
+    s.activate_nth("Gate", 1).resolve();
+    assert_eq!((hand(&s, A), hand(&s, B)), (vec!["Hill Giant".into()], vec!["Hill Giant".into()]));
+    s.activate_nth("Gate", 2).resolve();
+    assert_eq!(hand(&s, A), ["Hill Giant", "Gray Ogre"]);
+    assert_eq!(hand(&s, B), ["Hill Giant"]);
+}
+
+/// Once the owner has put the top cards back in any order, nobody else knows which is which.
+// [CR 401.2, 401.4]
+#[test]
+fn rearranging_known_cards() {
+    let card = r#"[(name: "Gate", types: [Artifact], abilities: [
+        Activated(cost: [Mana("{0}")], body: (effects: [Reveal(what: Top(count: N(1)))])),
+        Activated(cost: [Mana("{0}")], body: (effects: [Arrange(Top(count: N(2)))])),
+    ])]"#;
+    let mut s = Scenario::new()
+        .define(card)
+        .battlefield(A, "Gate")
+        .library(A, "Hill Giant; Gray Ogre; Forest")
+        .start(A, Step::PrecombatMain);
+    let known = |s: &Play, p| s.game.observe(p).players[0].library.len();
+    s.activate_nth("Gate", 0).resolve();
+    assert_eq!((known(&s, A), known(&s, B)), (1, 1));
+    s.activate_nth("Gate", 1).resolve();
+    assert_eq!((known(&s, A), known(&s, B)), (2, 0));
+}

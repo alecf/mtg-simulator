@@ -1,13 +1,13 @@
 # Progress
 
-**Milestone:** M3 (combat). M0, M1, and M2 are tagged.
+**Milestone:** M4 (continuous effects). M0 to M3 are tagged.
 
 ## Done
 - M0: CR pinned and parsed (3,183 rules, 278 examples), ledger with generated
   code and test links, `./verify`, architecture with the hard cases.
 - M1: two-player games with lands and vanilla creatures, from Rust and Python;
   10,000 checked random games; mutation testing.
-- M2 so far:
+- M2:
   - The effect language (`engine/src/card.rs`) and its interpreter (`resolve.rs`).
   - Casting and activating step by step, with undoing (`announce.rs`): modes,
     targets, X, alternative/additional/optional costs, hybrid, Phyrexian and snow
@@ -27,7 +27,7 @@
     castable from other zones (113.6f).
   - 360 fixture cards; compare with Oracle text by `cards/check_oracle.py`.
 
-- M3 so far:
+- M3:
   - Declaring attackers and blockers with the maximum of requirements
     (`pairing.rs`, `combat.rs`), costs to attack and block, evasion, "as though".
   - First and double strike, trample (also over planeswalkers).
@@ -36,13 +36,20 @@
   - Battles with defense and protectors (tested with invented single-faced cards;
     the Siege trigger 310.12b is M7), excess damage, combined loyalty costs.
 
+- M4 so far:
+  - `layers.rs`: layers 2 to 7d with dependency and timestamps (613), static
+    abilities, abilities that define characteristics (604.3), lasting effects and
+    their durations (611), abilities gained and lost, control changes, counters.
+  - Leaving combat when the type or controller changes (506.4); Equipment can be
+    attached (301.5), without the equip keyword (M6).
+
 ## Next step
-M3, in this order (CR 506-511, and `grep '"M3:' rules/ledger/*.toml`):
-1. a careful look at what M3 has left: `python3 rules/milestones.py later 3 50 51 310`
-   (removal from combat when type or controller changes, 506.4, waits for M4);
-2. end of milestone: fresh reviewer, mutants of `combat.rs`, `pairing.rs`,
-   `event.rs`, `./verify --milestone 3`, tag `m3`.
-Then M4.
+M4, in this order (`grep '"M4:' rules/ledger/*.toml` for what was put off until now):
+1. layer 1: copying (707, 613.2) and face-down objects (708);
+2. text changes (612), exchanging control (701.12), 611.2e, 611.2f, 611.3d,
+   613.7f, g, m, n, 613.10, 613.11, rules changed for a time (611.2c);
+3. end of milestone: fresh reviewer, mutants of `layers.rs`, criteria for M4 in
+   `rules/milestones.py`, tag `m4`.
 
 ## Notes for later
 - 106.6 is still `todo`: "if this mana is spent on ..., that spell can't be
@@ -57,4 +64,4 @@ Then M4.
 - Choosing a protector among several opponents (310.9a, 704.5x) is written but can't
   be tested before M8.
 - Only two-player games (multiplayer is M8).
-- The cleanup maximum hand size is the constant 7 (effects come in M4).
+- The cleanup maximum hand size is the constant 7 (effects are still missing).

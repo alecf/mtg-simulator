@@ -49,6 +49,7 @@ tests = [
   "crates/cards/tests/rules/combat.rs::blocked_creatures_fight",
   "crates/cards/tests/rules/combat.rs::dividing_damage_among_blockers",
   "crates/cards/tests/rules/combat.rs::zero_power_attackers",
+  "crates/cards/tests/rules/conditional_combat.rs::a_plain_division",
   "crates/cards/tests/rules/damage.rs::as_though_it_werent_blocked",
   "crates/cards/tests/rules/damage.rs::the_blocker_is_gone",
   "crates/cards/tests/rules/entering_combat.rs::curtain_of_light",
@@ -79,6 +80,9 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/combat.rs::dividing_damage_among_blockers",
+  "crates/cards/tests/rules/conditional_combat.rs::relying_on_the_second_trampler",
+  "crates/cards/tests/rules/conditional_combat.rs::two_tramplers_blocked_by_one",
+  "crates/cards/tests/rules/conditional_combat.rs::two_tramplers_blocked_by_two",
   "crates/cards/tests/rules/damage.rs::lethal_damage_shared_by_two_with_trample",
   "crates/cards/tests/rules/damage.rs::trample",
 ]

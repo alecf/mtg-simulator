@@ -17,6 +17,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/corners.rs::following_the_cards_of_a_hand",
   "crates/cards/tests/rules/interface.rs::a_known_card_put_back_unseen",
+  "crates/cards/tests/rules/interface.rs::who_knows_a_card_in_hand",
   "crates/cards/tests/rules/libraries.rs::hands_played_revealed",
   "crates/cards/tests/rules/setup.rs::hidden_zones_are_hidden",
   "crates/cards/tests/rules/setup.rs::public_zones_are_public",

@@ -36,6 +36,7 @@ code = [
   "crates/engine/src/eval.rs",
 ]
 tests = [
+  "crates/cards/tests/rules/conditional_combat.rs::one_defender_can_attack",
   "crates/cards/tests/rules/declaring.rs::as_though_the_attacker_had_no_shadow",
   "crates/cards/tests/rules/declaring.rs::as_though_without_defender",
   "crates/cards/tests/rules/declaring.rs::shadow",

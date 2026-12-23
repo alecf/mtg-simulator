@@ -236,4 +236,5 @@ tests = [
   "crates/cards/tests/rules/battles.rs::excess_damage",
   "crates/cards/tests/rules/battles.rs::excess_damage_to_a_creature_planeswalker",
   "crates/cards/tests/rules/battles.rs::razor_rings",
+  "crates/cards/tests/rules/conditional_combat.rs::excess_damage_of_two_sources",
 ]

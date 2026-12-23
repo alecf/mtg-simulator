@@ -35,6 +35,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/combat_corners.rs::flying_after_blocks",
   "crates/cards/tests/rules/combat_corners.rs::the_most_requirements_for_blockers",
+  "crates/cards/tests/rules/conditional_combat.rs::blocks_on_a_condition",
   "crates/cards/tests/rules/declaring.rs::flying_and_shadow",
   "crates/cards/tests/rules/declaring.rs::landwalk",
   "crates/cards/tests/rules/declaring.rs::menace",
@@ -59,6 +60,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/combat_corners.rs::the_most_requirements_for_blockers",
+  "crates/cards/tests/rules/conditional_combat.rs::blocks_on_a_condition",
   "crates/cards/tests/rules/declaring.rs::all_able_to_block_do",
   "crates/cards/tests/rules/declaring.rs::both_have_to_block",
   "crates/cards/tests/rules/declaring.rs::competing_requirements",
@@ -80,6 +82,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/combat_corners.rs::the_cost_is_for_each_blocker",
+  "crates/cards/tests/rules/conditional_combat.rs::blocks_on_a_condition",
   "crates/cards/tests/rules/declaring.rs::paying_to_block",
 ]
 

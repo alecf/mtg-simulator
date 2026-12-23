@@ -48,3 +48,7 @@ Interpretations of the CR and significant engineering choices, newest last.
   the player who arranged them.
 - **Invented cards in tests** are allowed only where no real card was found that shows
   what a rule says (`Scenario::define`); the test says so.
+- **Two blockers that each block the same two attackers with trample**: what has to be
+  left for the second attacker is worked out blocker by blocker, so in a few such
+  cases a legal division of the first one's damage isn't offered (702.19b). An illegal
+  one never is.
