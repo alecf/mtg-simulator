@@ -1,6 +1,7 @@
 //! The game state. Read it freely; only `event::commit` changes it.
 
 use crate::{
+    actions::Act,
     card::{
         Ability, Body, CardDef, Chosen, Condition, Keyword, Phase, Slot, Spending, Triggered,
         Value, WhenSpent,
@@ -342,6 +343,8 @@ pub struct Object {
     pub known_by: PlayerSet,
     /// Uses this turn of abilities that count them. [CR 602.5b]
     pub(crate) used: Vec<(AbilityId, u32)>,
+    /// Abilities it has used that can be activated only once. [CR 702.177a]
+    pub(crate) spent: Vec<AbilityId>,
     /// Set while on the stack, and kept by the permanent a spell becomes.
     /// [CR 400.7d, 607.2p]
     pub announced: Option<Arc<Announced>>,
@@ -379,6 +382,7 @@ impl Object {
             face_down: None,
             known_by: PlayerSet::NONE,
             used: vec![],
+            spent: vec![],
             announced: None,
             linked: Default::default(),
             phased: None,
@@ -673,6 +677,11 @@ pub struct Turn {
     pub(crate) cast: Vec<(PlayerId, ObjId)>,
     /// The cards discarded this turn, as what they became.
     pub(crate) discarded: Vec<ObjId>,
+    /// What was tapped to crew or saddle something this turn, or became crewed.
+    /// [CR 702.122c, 702.171c]
+    pub(crate) worked: Vec<(Act, ObjId, Option<ObjId>)>,
+    /// Who has begun to activate which keyword abilities this turn. [CR 702.177b]
+    pub(crate) activated: Vec<(PlayerId, Keyword)>,
     /// How many permanents have been put into a graveyard this turn.
     pub(crate) buried: u32,
     /// The sources that dealt combat damage to players this turn, as they were then, and who

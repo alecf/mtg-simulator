@@ -209,6 +209,8 @@ impl GameBuilder {
                 buried: 0,
                 hits: vec![],
                 discarded: vec![],
+                worked: vec![],
+                activated: vec![],
             },
             lasting: vec![],
             unseen: vec![],

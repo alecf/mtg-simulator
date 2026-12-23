@@ -86,6 +86,7 @@ fn together(keyword: Ability, own: Option<&Ability>) -> Ability {
         sorcery_speed: k.sorcery_speed || own.sorcery_speed,
         as_instant: k.as_instant || own.as_instant,
         per_turn: k.per_turn.or(own.per_turn),
+        once: k.once || own.once,
         only_if: (!conditions.is_empty()).then_some(Condition::AllOf(conditions)),
         zone: k.zone,
         x: own.x.clone(),
@@ -406,6 +407,36 @@ pub enum Keyword {
     MayhemFree,
     /// "Web-slinging [cost]". [CR 702.188]
     WebSlinging,
+    /// "Absorb N". [CR 702.64]
+    Absorb,
+    /// "Fortify [cost]". [CR 702.67]
+    Fortify,
+    /// [CR 702.89]
+    UmbraArmor,
+    /// [CR 702.92]
+    LivingWeapon,
+    /// "For Mirrodin!" [CR 702.163]
+    ForMirrodin,
+    /// [CR 702.182]
+    JobSelect,
+    /// "Crew N". [CR 702.122]
+    Crew,
+    /// "Saddle N". [CR 702.171]
+    Saddle,
+    /// "Reconfigure [cost]". [CR 702.151]
+    Reconfigure,
+    /// "Mobilize N". [CR 702.181]
+    Mobilize,
+    /// "Squad [cost]". [CR 702.157]
+    Squad,
+    /// "Offspring [cost]". [CR 702.175]
+    Offspring,
+    /// "Impending N—[cost]". [CR 702.176]
+    Impending,
+    /// "Boast — [activated ability]". [CR 702.142]
+    Boast,
+    /// "Exhaust — [activated ability]". [CR 702.177]
+    Exhaust,
     /// [CR 702.26]
     Phasing,
     /// [CR 702.22]

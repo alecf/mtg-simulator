@@ -1603,6 +1603,45 @@ fn games_from_hands_and_graveyards_break_no_rule_of_the_game() {
     check_many(&m, 59, games(100), 12, None).unwrap();
 }
 
+const CREWS_WHITE_RED: &[(usize, &str)] = &[
+    (13, "Plains"),
+    (12, "Mountain"),
+    (3, "Hyena Umbra"),
+    (3, "Bladehold War-Whip"),
+    (3, "Dragoon's Lance"),
+    (4, "Rabbit Battery"),
+    (3, "Bomat Bazaar Barge"),
+    (3, "Mighty Servant of Leuk-o"),
+    (4, "Veteran Motorist"),
+    (3, "Revoke Privileges"),
+    (3, "Quilled Charger"),
+    (3, "Dragonback Lancer"),
+    (3, "Ultramarines Honour Guard"),
+    (4, "Flowerfoot Swordmaster"),
+    (3, "Lymph Sliver"),
+];
+const EXHAUSTS_GREEN_BLUE_RED: &[(usize, &str)] = &[
+    (11, "Mountain"),
+    (10, "Forest"),
+    (4, "Island"),
+    (3, "Darksteel Garrison"),
+    (3, "Flayer Husk"),
+    (3, "Brass Squire"),
+    (3, "Getaway Car"),
+    (4, "Giant Beaver"),
+    (3, "Overlord of the Boilerbilges"),
+    (4, "Dragonkin Berserker"),
+    (3, "Frenzied Raider"),
+    (4, "Draconautics Engineer"),
+    (3, "Loot, the Pathfinder"),
+    (4, "Elvish Refueler"),
+];
+#[test]
+fn games_with_crews_and_exhaustion_break_no_rule_of_the_game() {
+    let m = matchup(CREWS_WHITE_RED, EXHAUSTS_GREEN_BLUE_RED);
+    check_many(&m, 60, games(100), 12, None).unwrap();
+}
+
 /// So that the tests above really cover every card.
 #[test]
 fn every_card_with_an_ability_is_played() {
@@ -1637,6 +1676,8 @@ fn every_card_with_an_ability_is_played() {
         TRICKS_BLUE_BLACK_GREEN,
         HIDDEN_WHITE_BLUE_BLACK,
         HIDDEN_BLACK_RED_GREEN,
+        CREWS_WHITE_RED,
+        EXHAUSTS_GREEN_BLUE_RED,
         KEYWORDS_WHITE_RED,
         KEYWORDS_BLUE_BLACK_GREEN,
         WHITE_BLACK_GREEN,

@@ -272,6 +272,10 @@ impl Game {
         all
     }
 
+    /// How often this was crewed, for example, this turn.
+    fn times_worked(&self, act: Act, what: ObjId) -> usize {
+        self.turn.worked.iter().filter(|(a, o, _)| (*a, *o) == (act, what)).count()
+    }
     pub(crate) fn times_used(&self, obj: ObjId, index: AbilityId) -> u32 {
         self.obj(obj).used.iter().find(|(i, _)| *i == index).map_or(0, |(_, n)| *n)
     }
@@ -349,17 +353,25 @@ impl Game {
                 }
             }
             (
-                When::Does { act, who, what, to: onto },
+                When::Does { act, who, what, to: onto, first },
                 Event::Did { act: done, player, what: it, amount, to },
             ) if act == done
                 && self.ref_players(who, s).contains(player)
                 && (what.is_empty() || it.iter().any(|o| is(*o, what)))
-                && (onto.is_empty() || to.is_some_and(|o| is(o, onto))) =>
+                && (onto.is_empty() || to.is_some_and(|o| is(o, onto)))
+                && !(*first && it.iter().any(|o| self.times_worked(*act, *o) > 1)) =>
             {
                 let objects = it.clone();
                 let (player, amount) = (Some(*player), *amount as i32);
                 let other = to.map(Entity::Object);
                 out.push(Cause { objects, player, amount, other, ..Cause::default() });
+            }
+            (When::Activates { who, what, word }, Event::Activated { player, source, word: w })
+                if w.is_some_and(|w| w.is(*word))
+                    && self.ref_players(who, s).contains(player)
+                    && is(*source, what) =>
+            {
+                out.push(Cause { player: Some(*player), ..object(*source) });
             }
             // A token enters without having been anywhere. [CR 111.1, 603.6a]
             (

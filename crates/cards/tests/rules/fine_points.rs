@@ -42,6 +42,9 @@ const CARDS: &str = r#"[
   (name: "Echoing Bear", mana_cost: "{0}", types: [Creature], power: 2, toughness: 2, abilities: [
     Triggered(when: Moves(what: [This], to: Battlefield), only_if: WasCast(You),
       body: (effects: [GainLife(who: You, amount: N(1))]))]),
+  (name: "Hand Bear", mana_cost: "{0}", types: [Creature], power: 2, toughness: 2, abilities: [
+    Triggered(when: Moves(what: [This], to: Battlefield), only_if: WasCastFrom(Hand),
+      body: (effects: [GainLife(who: You, amount: N(1))]))]),
   (name: "Twin", mana_cost: "{0}", types: [Instant], abilities: [
     Spell(targets: [(what: [In(Stack), Type(Creature)])], effects: [Copy(what: Target(0))])]),
   (name: "Fours", mana_cost: "{4}", types: [Creature], power: 1, toughness: 1, abilities: [
@@ -62,6 +65,8 @@ const CARDS: &str = r#"[
     Replace(would: Enter(what: [Type(Creature)]), does: [Counters(kind: "stun")])]),
   (name: "Pyre", types: [Enchantment], abilities: [
     Replace(would: Move(what: [Type(Creature)], from: Battlefield, to: Graveyard), does: [To(zone: Exile)])]),
+  (name: "Kill All", mana_cost: "{0}", types: [Sorcery], abilities: [
+    Spell(effects: [Destroy(All([Type(Creature)]))])]),
   (name: "Kill", mana_cost: "{0}", types: [Instant], abilities: [
     Spell(targets: [(what: [Type(Creature)])], effects: [Destroy(Target(0))])]),
   (name: "Nothing", mana_cost: "{0}", types: [Instant], abilities: [
@@ -281,14 +286,17 @@ fn only_one_is_no_longer_suspected() {
 // A copy of a spell isn't cast. [CR 707.10]
 #[test]
 fn the_copy_was_not_cast() {
-    let mut s = scene().hand(A, "Echoing Bear; Twin").start(A, PrecombatMain);
-    s.cast(A, "Echoing Bear").pay().cast_at(A, "Twin", "Echoing Bear").pay().resolve();
-    s.resolve();
-    assert!(s.stack() == ["Echoing Bear"] && s.names(A, Zone::Battlefield).len() == 1);
-    s.resolve();
-    assert_eq!(s.stack().len(), 1);
-    s.resolve();
-    assert_eq!(s.life(A), 21);
+    // Nor was it cast from anywhere.
+    for bear in ["Echoing Bear", "Hand Bear"] {
+        let mut s = scene().hand(A, bear).hand(A, "Twin").start(A, PrecombatMain);
+        s.cast(A, bear).pay().cast_at(A, "Twin", bear).pay().resolve();
+        s.resolve();
+        assert!(s.stack() == [bear] && s.names(A, Zone::Battlefield).len() == 1);
+        s.resolve();
+        assert_eq!(s.stack().len(), 1);
+        s.resolve();
+        assert_eq!(s.life(A), 21);
+    }
 }
 
 // What enters face down has no abilities, so it doesn't matter in which order they get their
@@ -451,6 +459,19 @@ fn who_chooses_first_among_replacement_effects() {
     let mut s = s.hand(A, "Everybody Up").start(A, PrecombatMain);
     s.cast(A, "Everybody Up").pass().pass().expects(A, Reason::Replacement);
     assert_eq!((s.options().len(), shown(&s)), (2, 2));
+}
+// Whichever of two creatures that die together was there first. [CR 101.4, 616.1]
+#[test]
+fn who_chooses_first_whatever_is_older() {
+    for (active, other) in [(A, B), (B, A)] {
+        for (older, newer) in [(A, B), (B, A)] {
+            let s = scene().battlefield(older, "Memnite").battlefield(newer, "Memnite");
+            let s = s.battlefield(A, "2 Pyre").hand(active, "Kill All");
+            let mut s = s.start(active, PrecombatMain);
+            s.cast(active, "Kill All").pass().pass().expects(active, Reason::Replacement);
+            s.answer(Answer::Choose(0)).expects(other, Reason::Replacement);
+        }
+    }
 }
 // Once a player has decided to have it enter as a copy, they choose of what before anything else
 // is done about how it enters. [CR 614.12a, 616.1f]

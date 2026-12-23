@@ -1269,9 +1269,7 @@ impl Game {
         add(&mut self.battlefield.iter().map(|o| Entity::Object(*o)));
         for o in &self.stack {
             let it = self.obj(*o);
-            if !matches!(it.kind, ObjKind::Ability(_)) {
-                add(&mut [Entity::Object(*o)].into_iter());
-            }
+            add(&mut [Entity::Object(*o)].into_iter());
             if let Some(a) = &it.announced {
                 add(&mut named(&self.stack_scope(*o, a)).into_iter());
                 let targets = a.parts.iter().flat_map(|p| p.targets.iter().flatten().copied());

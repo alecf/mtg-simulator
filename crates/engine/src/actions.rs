@@ -95,6 +95,13 @@ pub enum Act {
     Renown,
     /// "Trains". [CR 702.149c]
     Train,
+    /// "Crews": `what` is tapped to crew `to`. [CR 702.122b]
+    Crew,
+    /// "Becomes crewed", when the ability resolves. The number is how many creatures crewed it.
+    /// [CR 702.122e]
+    BecomeCrewed,
+    /// "Saddles": `what` is tapped to saddle `to`. [CR 702.171c]
+    Saddle,
 }
 
 /// In the instructions, `Slot("#who")` is who does it, in turn order, `Slot("#it")` what does it

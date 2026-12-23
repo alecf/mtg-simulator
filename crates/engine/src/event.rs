@@ -3,7 +3,7 @@
 use crate::combat::With;
 use crate::{
     actions::Act,
-    card::{Ability, Cant, Chosen, Filter, Keyword, Modify, Phase, Slot},
+    card::{Ability, Cant, Chosen, Condition, Filter, Keyword, Modify, Phase, Ref, Slot},
     decision::{Kind, Reason},
     eval::Scope,
     frame::Frame,
@@ -333,6 +333,20 @@ pub enum Event {
     Used {
         obj: ObjId,
         ability: AbilityId,
+        /// It can't be activated again at all. [CR 702.177a]
+        #[serde(default)]
+        once: bool,
+    },
+    /// A player begins to activate a keyword ability. [CR 702.177b]
+    Activating {
+        player: PlayerId,
+        word: Keyword,
+    },
+    /// An activated ability has been activated, which can be a keyword ability. [CR 602.2b]
+    Activated {
+        player: PlayerId,
+        source: ObjId,
+        word: Option<Keyword>,
     },
     CreateDelayed(Box<Delayed>),
     /// [CR 610.3]
@@ -715,13 +729,14 @@ impl Game {
     }
     /// Whether an object of `you` can be attached to this: an Aura to what it can enchant,
     /// an Equipment to a creature, a Fortification to a land, and nothing else to anything.
+    // An Equipment that is a creature can't, unless it has reconfigure.
     // [CR 303.4c, 303.4d, 702.5a, 702.5d, 301.5, 301.5c, 301.6, 704.5p]
     pub(crate) fn can_attach(&self, obj: ObjId, host: Entity, you: PlayerId) -> bool {
         self.could_attach(self.chars(obj), Some(obj), host, you)
     }
     /// The same for something with these characteristics, such as a token to be created.
     fn could_attach(&self, c: &Chars, obj: Option<ObjId>, host: Entity, you: PlayerId) -> bool {
-        if c.is(CardType::Creature)
+        if c.is(CardType::Creature) && !c.with(Keyword::Reconfigure)
             || c.is(CardType::Battle)
             || host.object() == obj && obj.is_some()
         {
@@ -772,6 +787,16 @@ impl Game {
                 None => (false, vec![Event::DrawFromEmpty { player: *player }]),
             },
             Event::Mill { player, count } => (true, self.mill(*player, *count as usize)),
+            // It stops being a creature, even if it loses reconfigure after that. [CR 702.151b]
+            Event::Attach { obj, to, .. }
+                if self.chars(*obj).with(Keyword::Reconfigure)
+                    && to.object().is_some_and(|o| self.chars(o).is(CardType::Creature)) =>
+            {
+                let does = Modify::LoseCardTypes(vec![CardType::Creature]);
+                let scope = self.own_scope(*obj);
+                let attached = Condition::Is(Ref::This, vec![Filter::AttachedTo(vec![])]);
+                (true, self.lasting_while(*obj, does, attached, scope))
+            }
             // [CR 701.8a, 701.8b, 701.8c]
             Event::Destroy { obj, .. } => {
                 (true, vec![simple_move(*obj, Zone::Graveyard, MoveCause::Destroy)])
@@ -1120,6 +1145,8 @@ impl Game {
                 self.turn.buried = 0;
                 self.turn.hits.clear();
                 self.turn.discarded.clear();
+                self.turn.worked.clear();
+                self.turn.activated.clear();
                 self.turn.defenders.clear();
                 self.turn.attacked.clear();
                 self.turn.begun.clear();
@@ -1288,7 +1315,7 @@ impl Game {
             | Event::Prevented { .. }
             | Event::Counter { .. }
             | Event::Do { .. }
-            | Event::Did { .. }
+            | Event::Activated { .. }
             | Event::Excess { .. } => {}
             Event::Heal { obj } => self.objects.get_mut(*obj).damage = 0,
             Event::NoLonger { obj, is } => {
@@ -1395,8 +1422,22 @@ impl Game {
                 self.objects.get_mut(*obj).departed =
                     Some(Departed { chars, became: None, followed: false });
             }
-            Event::Used { obj, ability } => {
+            Event::Did { act, what, to, .. } => {
+                if matches!(act, Act::Crew | Act::BecomeCrewed | Act::Saddle) {
+                    self.turn.worked.extend(what.iter().map(|o| (*act, *o, *to)));
+                }
+            }
+            Event::Activating { player, word } => {
+                if !self.turn.activated.contains(&(*player, *word)) {
+                    self.turn.activated.push((*player, *word));
+                }
+            }
+            Event::Used { obj, ability, once } => {
                 self.count_use(*obj, *ability);
+                let spent = &mut self.objects.get_mut(*obj).spent;
+                if *once && !spent.contains(ability) {
+                    spent.push(*ability);
+                }
             }
             Event::Link { obj, given, slot, what, number, word } => {
                 let o = self.objects.get_mut(*obj);

@@ -67,8 +67,10 @@ tests = [
 hash = "e9bffbe6dea5"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::any",
   "crates/engine/src/card.rs::battlefield",
   "crates/engine/src/event.rs",
+  "crates/engine/src/resolve.rs::carry_out",
   "crates/engine/src/trigger.rs::causes",
 ]
 tests = [

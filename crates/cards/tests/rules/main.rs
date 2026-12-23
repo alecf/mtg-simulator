@@ -17,6 +17,7 @@ mod copies;
 mod corners;
 mod costs;
 mod counters;
+mod crew_keywords;
 mod damage;
 mod declaring;
 mod details;

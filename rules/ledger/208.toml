@@ -55,7 +55,7 @@ tests = [
   "crates/cards/tests/rules/layers.rs::a_bonus_waits_for_a_creature",
 ]
 examples = [
-  { hash = "3e56dd43d0ee", tests = [] },
+  { hash = "3e56dd43d0ee", tests = ["crates/cards/tests/rules/crew_keywords.rs::veteran_motorist"] },
 ]
 
 ["208.4"]

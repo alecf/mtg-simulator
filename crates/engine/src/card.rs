@@ -298,6 +298,13 @@ pub enum Ability {
     },
     /// "If this card is in your opening hand, you may ..." [CR 103.6, 113.6b]
     OpeningHand(Arc<Body>),
+    /// "[As long as only_if,] you may activate [exhaust] abilities as though they haven't been
+    /// activated." [CR 609.4, 702.177b]
+    AsThoughUnused {
+        word: Keyword,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        only_if: Option<Condition>,
+    },
     /// "You may discard this card any time you could cast an instant." [CR 116.2e]
     DiscardAnyTime,
     /// "Cast this spell only [if ...]." [CR 601.3]
@@ -880,6 +887,11 @@ pub enum Cant {
     },
     /// [CR 701.19c]
     BeRegenerated(Vec<Filter>),
+    /// "[what] can't crew Vehicles": it can't be tapped for that. [CR 702.122d]
+    BeTappedFor {
+        what: Vec<Filter>,
+        act: Act,
+    },
     /// "[what] can't phase out".
     PhaseOut(Vec<Filter>),
     /// "[what] can't be destroyed". [CR 702.12b]
@@ -1168,6 +1180,9 @@ pub struct Activated {
     /// "Activate only once each turn" and the like. [CR 602.5b]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub per_turn: Option<u32>,
+    /// "Activate only once." [CR 602.5b, 702.177a]
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub once: bool,
     /// "Activate only [if ...]." [CR 602.1b, 602.5]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub only_if: Option<Condition>,
@@ -1425,6 +1440,18 @@ pub enum When {
         /// What it was done to, or, for championing, by.
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         to: Vec<Filter>,
+        /// "For the first time each turn", of crewing and saddling.
+        #[serde(default, skip_serializing_if = "is_false")]
+        first: bool,
+    },
+    /// "Whenever [who] activates a [boast] ability", or "whenever [what] boasts". The object is
+    /// its source. [CR 602.2b, 702.142b]
+    Activates {
+        #[serde(default = "players")]
+        who: Ref,
+        #[serde(default)]
+        what: Vec<Filter>,
+        word: Keyword,
     },
     /// A state trigger. [CR 603.8]
     State(Condition),
@@ -1838,6 +1865,8 @@ pub enum Effect {
         slot: Slot,
         all: Slot,
     },
+    /// "Unattach [this]." [CR 701.3d]
+    Unattach(Ref),
     /// "All damage already dealt to it is healed." [CR 701.69a]
     Heal(Ref),
     /// "Starting with you, each player votes for". [CR 701.38a, 701.38b]
@@ -2630,6 +2659,8 @@ pub enum Condition {
     TurnOf(Ref),
     /// They have discarded a card this turn.
     Discarded(Ref),
+    /// They have begun to activate an ability like this this turn. [CR 702.177b]
+    HasActivated(Ref, Keyword),
     /// It is this step.
     During(Step),
     /// "[During combat] [before] [after]" the beginning of these steps: "before attackers
@@ -2744,6 +2775,8 @@ pub enum Filter {
     /// It came under its controller's control since the beginning of their last upkeep, asked in
     /// their upkeep. [CR 702.30a]
     NewSinceUpkeep,
+    /// It crewed this, or saddled it, this turn. [CR 702.122c, 702.171c]
+    TappedFor(Act, Ref),
     /// A card that its owner discarded this turn. [CR 702.187b]
     DiscardedNow,
     /// Only in `keywords.ron`: the filters that a card gives.
@@ -3004,6 +3037,7 @@ impl Activated {
             sorcery_speed: false,
             as_instant: false,
             per_turn: None,
+            once: false,
             only_if: None,
             zone,
             x: None,

@@ -3003,19 +3003,41 @@ tests = [
 
 ["702.64"]
 hash = "171418c64305"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for absorb, 702.64a to 702.64c."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.64a"]
 hash = "032233e2e007"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/crew_keywords.rs::absorb",
+]
 
 ["702.64b"]
 hash = "10825c5a23a2"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/crew_keywords.rs::absorb",
+]
 
 ["702.64c"]
 hash = "ed3dcc03314b"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/crew_keywords.rs::absorb",
+]
 
 ["702.65"]
 hash = "748cf0780947"
@@ -3076,19 +3098,36 @@ tests = [
 
 ["702.67"]
 hash = "71430d35df0f"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for fortify, 702.67a to 702.67c."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.67a"]
 hash = "537b60cd418d"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/crew_keywords.rs::fortify",
+]
 
 ["702.67b"]
 hash = "aca579a3ef9b"
-status = "todo"
+status = "definitional"
+note = "A cross-reference to the rules for Fortifications, 301.6."
 
 ["702.67c"]
 hash = "7855893e5c82"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/crew_keywords.rs::fortify",
+]
 
 ["702.68"]
 hash = "148b8f01ccb3"
@@ -3673,15 +3712,27 @@ tests = [
 
 ["702.89"]
 hash = "4d0c3b801bf8"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for umbra armor, 702.89a and 702.89b."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.89a"]
 hash = "c820db368804"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/crew_keywords.rs::umbra_armor",
+  "crates/cards/tests/rules/crew_keywords.rs::umbra_armor_and_damage",
+]
 
 ["702.89b"]
 hash = "181bb53d697a"
-status = "todo"
+status = "definitional"
+note = "Says that cards printed with \"totem armor\" now have umbra armor, 702.89a. Cards are written with their current Oracle text."
 
 ["702.90"]
 hash = "2fbf59016608"
@@ -3780,11 +3831,21 @@ tests = [
 
 ["702.92"]
 hash = "6304ae798e55"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for living weapon, 702.92a."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.92a"]
 hash = "59ac441752fd"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/crew_keywords.rs::equipment_with_a_creature",
+]
 
 ["702.93"]
 hash = "a32babbf86fa"
@@ -4570,27 +4631,68 @@ tests = [
 
 ["702.122"]
 hash = "5d285367ec5d"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for crew, 702.122a to 702.122e."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.122a"]
 hash = "e1a6b82e9807"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/crew_keywords.rs::crew",
+  "crates/cards/tests/rules/crew_keywords.rs::crew_without_enough",
+]
 
 ["702.122b"]
 hash = "2c33a0f07b18"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/actions.rs",
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/crew_keywords.rs::veteran_motorist",
+]
 
 ["702.122c"]
 hash = "df4cb3c33c70"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::holds",
+  "crates/engine/src/keywords.ron",
+  "crates/engine/src/state.rs::plan",
+]
+tests = [
+  "crates/cards/tests/rules/crew_keywords.rs::getaway_car",
+  "crates/cards/tests/rules/crew_keywords.rs::getaway_car_later",
+]
 
 ["702.122d"]
 hash = "06adce96d9db"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::payment_candidates",
+  "crates/engine/src/card.rs::zero",
+]
+tests = [
+  "crates/cards/tests/rules/crew_keywords.rs::revoke_privileges",
+]
 
 ["702.122e"]
 hash = "bb8bbb8117c8"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/actions.rs",
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/crew_keywords.rs::becoming_crewed",
+]
 
 ["702.123"]
 hash = "ad579f3461c0"
@@ -5103,15 +5205,32 @@ status = "todo"
 
 ["702.142"]
 hash = "c074e58d7a52"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for boast, 702.142a and 702.142b."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.142a"]
 hash = "0dd6cfc3935a"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/crew_keywords.rs::boast",
+]
 
 ["702.142b"]
 hash = "bb9ccde5bdfb"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/crew_keywords.rs::frenzied_raider",
+]
 
 ["702.143"]
 hash = "e1ae62a2fcb0"
@@ -5284,15 +5403,32 @@ status = "todo"
 
 ["702.151"]
 hash = "7458d4f300eb"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for reconfigure, 702.151a and 702.151b."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.151a"]
 hash = "1325af8b4c7f"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/crew_keywords.rs::reconfigure",
+]
 
 ["702.151b"]
 hash = "5539bbc7a161"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::lower",
+]
+tests = [
+  "crates/cards/tests/rules/crew_keywords.rs::reconfigure",
+  "crates/cards/tests/rules/crew_keywords.rs::reconfigure_without_abilities",
+]
 
 ["702.152"]
 hash = "ca6744f733d5"
@@ -5406,15 +5542,31 @@ tests = [
 
 ["702.157"]
 hash = "df6163f4a410"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for squad, 702.157a and 702.157b."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.157a"]
 hash = "9d98932ee99b"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/crew_keywords.rs::squad",
+]
 
 ["702.157b"]
 hash = "30fe07cbdf43"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/crew_keywords.rs::several_instances",
+]
 
 ["702.158"]
 hash = "ec4585346a2b"
@@ -5478,11 +5630,21 @@ status = "todo"
 
 ["702.163"]
 hash = "21d8f4a584dd"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for For Mirrodin!, 702.163a."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.163a"]
 hash = "43c2fe8f46f8"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/crew_keywords.rs::equipment_with_a_creature",
+]
 
 ["702.164"]
 hash = "bc2dfd1b79bd"
@@ -5689,19 +5851,46 @@ status = "todo"
 
 ["702.171"]
 hash = "0ce4ab5f45d6"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for saddle, 702.171a to 702.171c."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.171a"]
 hash = "d26109d9e5a1"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/crew_keywords.rs::saddle",
+]
 
 ["702.171b"]
 hash = "2ae4aacb48ab"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+  "crates/engine/src/types.rs::bit",
+]
+tests = [
+  "crates/cards/tests/rules/crew_keywords.rs::attacking_while_saddled",
+  "crates/cards/tests/rules/crew_keywords.rs::saddle",
+]
 
 ["702.171c"]
 hash = "8136a6d3a333"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/actions.rs",
+  "crates/engine/src/card.rs::holds",
+  "crates/engine/src/keywords.ron",
+  "crates/engine/src/state.rs::plan",
+]
+tests = [
+  "crates/cards/tests/rules/crew_keywords.rs::saddle",
+]
 
 ["702.172"]
 hash = "34e49d9951a7"
@@ -5801,37 +5990,86 @@ status = "todo"
 
 ["702.175"]
 hash = "9c6e4b6ca546"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for offspring, 702.175a and 702.175b."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.175a"]
 hash = "4445c176bd44"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/crew_keywords.rs::offspring",
+  "crates/cards/tests/rules/crew_keywords.rs::offspring_not_paid",
+]
 
 ["702.175b"]
 hash = "2ca51b6be9c0"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/crew_keywords.rs::several_instances",
+]
 
 ["702.176"]
 hash = "914faf99763e"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for impending, 702.176a."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.176a"]
 hash = "6a4292543e73"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/crew_keywords.rs::impending",
+  "crates/cards/tests/rules/crew_keywords.rs::not_impending",
+]
 
 ["702.177"]
 hash = "76cfbe813be2"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for exhaust, 702.177a and 702.177b."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.177a"]
 hash = "25bd4cb50ed4"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::is_spent",
+  "crates/engine/src/card.rs::one",
+  "crates/engine/src/event.rs",
+  "crates/engine/src/keywords.ron",
+  "crates/engine/src/state.rs::new",
+]
+tests = [
+  "crates/cards/tests/rules/crew_keywords.rs::exhaust",
+]
 
 ["702.177b"]
 hash = "55d2c77ed881"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::begins_to_activate",
+  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::holds",
+  "crates/engine/src/event.rs",
+  "crates/engine/src/state.rs::plan",
+]
 examples = [
-  { hash = "f18329cec14a", tests = [] },
+  { hash = "f18329cec14a", tests = ["crates/cards/tests/rules/crew_keywords.rs::elvish_refueler"] },
 ]
 
 ["702.178"]
@@ -5904,19 +6142,40 @@ tests = [
 
 ["702.181"]
 hash = "8b937ea127c7"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for mobilize, 702.181a."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.181a"]
 hash = "6f05ad6c080f"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/crew_keywords.rs::mobilize",
+  "crates/cards/tests/rules/crew_keywords.rs::mobilize_with_one_gone",
+]
 
 ["702.182"]
 hash = "b14a70dbe1fe"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for job select, 702.182a."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.182a"]
 hash = "c4cee3e6f7e5"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/crew_keywords.rs::equipment_with_a_creature",
+]
 
 ["702.183"]
 hash = "2c736531c9b0"

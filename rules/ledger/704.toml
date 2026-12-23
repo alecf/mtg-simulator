@@ -102,6 +102,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/characteristics.rs::a_creature_without_power_and_toughness",
   "crates/cards/tests/rules/counters.rs::toughness_zero",
+  "crates/cards/tests/rules/crew_keywords.rs::umbra_armor_and_damage",
   "crates/cards/tests/rules/doing.rs::not_destroyed",
   "crates/cards/tests/rules/protecting.rs::indestructible",
 ]

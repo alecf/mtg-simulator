@@ -1,0 +1,226 @@
+// Keyword abilities of Equipment, Vehicles, Mounts, and Auras, those that create more creatures,
+// and those that add rules to an activated ability. CR 702.
+[
+    // ---- Equipment, a Fortification, and an Aura ----
+    (name: "Lymph Sliver", mana_cost: "{4}{W}", types: [Creature], subtypes: ["Sliver"],
+     power: 3, toughness: 3, abilities: [
+        Static(what: [Type(Creature), Subtype("Sliver")], does: [Gain([
+            Named(word: Absorb, n: N(1)),
+        ])]),
+    ]),
+    (name: "Darksteel Garrison", mana_cost: "{2}", types: [Artifact], subtypes: ["Fortification"],
+     abilities: [
+        Static(what: [Among(Host(This))], does: [Gain([Keyword(Indestructible)])]),
+        Triggered(when: Tapped(what: [Among(Host(This))]), body: (
+            targets: [(what: [Type(Creature)])],
+            effects: [Lasting(what: Target(0), does: [Boost(power: N(1), toughness: N(1))])],
+        )),
+        Named(word: Fortify, cost: [Mana("{3}")]),
+    ]),
+    (name: "Hyena Umbra", mana_cost: "{W}", types: [Enchantment], subtypes: ["Aura"], abilities: [
+        Enchant([Type(Creature)]),
+        Static(what: [Among(Host(This))], does: [
+            Boost(power: N(1), toughness: N(1)), Gain([Keyword(FirstStrike)]),
+        ]),
+        Keyword(UmbraArmor),
+    ]),
+    (name: "Flayer Husk", mana_cost: "{1}", types: [Artifact], subtypes: ["Equipment"], abilities: [
+        Keyword(LivingWeapon),
+        Static(what: [Among(Host(This))], does: [Boost(power: N(1), toughness: N(1))]),
+        Named(word: Equip, cost: [Mana("{2}")]),
+    ]),
+    (name: "Bladehold War-Whip", mana_cost: "{1}{R}{W}", types: [Artifact],
+     subtypes: ["Equipment"], abilities: [
+        Keyword(ForMirrodin),
+        CostChange(
+            of: Abilities(activated_by: You, of: [Subtype("Equipment"), Other], word: Equip),
+            by: Less(mana: "{1}"),
+        ),
+        Static(what: [Among(Host(This))], does: [Gain([Keyword(DoubleStrike)])]),
+        Named(word: Equip, cost: [Mana("{3}{R}{W}")]),
+    ]),
+    (name: "Dragoon's Lance", mana_cost: "{1}{W}", types: [Artifact], subtypes: ["Equipment"],
+     abilities: [
+        Keyword(JobSelect),
+        Static(what: [Among(Host(This))], does: [
+            Boost(power: N(1)), Subtypes(types: ["Knight"], keep: true),
+        ]),
+        Static(what: [Among(Host(This))], only_if: TurnOf(You), does: [Gain([Keyword(Flying)])]),
+        Named(word: Equip, cost: [Mana("{4}")]),
+    ]),
+    (name: "Rabbit Battery", mana_cost: "{R}", types: [Artifact, Creature],
+     subtypes: ["Equipment", "Rabbit"], power: 1, toughness: 1, abilities: [
+        Keyword(Haste),
+        Static(what: [Among(Host(This))], does: [
+            Boost(power: N(1), toughness: N(1)), Gain([Keyword(Haste)]),
+        ]),
+        Named(word: Reconfigure, cost: [Mana("{R}")]),
+    ]),
+    (name: "Brass Squire", mana_cost: "{3}", types: [Artifact, Creature], subtypes: ["Myr"],
+     power: 1, toughness: 3, abilities: [
+        Activated(cost: [Tap], body: (
+            targets: [
+                (what: [Subtype("Equipment"), ControlledBy(You)]),
+                (what: [Type(Creature), ControlledBy(You)]),
+            ],
+            effects: [Attach(what: Target(0), to: Target(1))],
+        )),
+    ]),
+
+    // ---- Vehicles and Mounts ----
+    (name: "Bomat Bazaar Barge", mana_cost: "{4}", types: [Artifact], subtypes: ["Vehicle"],
+     power: 5, toughness: 5, abilities: [
+        Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [Draw(who: You)])),
+        Named(word: Crew, n: N(3)),
+    ]),
+    (name: "Mighty Servant of Leuk-o", mana_cost: "{3}", types: [Artifact], subtypes: ["Vehicle"],
+     power: 6, toughness: 6, abilities: [
+        Keyword(Trample),
+        Named(word: Ward, cost: [Discard(what: [])]),
+        Triggered(
+            when: Does(act: BecomeCrewed, what: [This], first: true),
+            only_if: Compare(TriggeringAmount, Eq, N(2)),
+            body: (effects: [Lasting(what: This, does: [Gain([Triggered(
+                when: Damage(source: [This], to: [Player], combat_only: true),
+                body: (effects: [Draw(who: You, count: N(2))]),
+            )])])]),
+        ),
+        Named(word: Crew, n: N(4)),
+    ]),
+    (name: "Getaway Car", mana_cost: "{3}", types: [Artifact], subtypes: ["Vehicle"],
+     power: 4, toughness: 3, abilities: [
+        Keyword(Haste),
+        Triggered(when: AnyOf([Attacks(what: [This]), Blocks(what: [This])]), body: (
+            targets: [(what: [Type(Creature), TappedFor(Crew, This)], min: N(0))],
+            effects: [Move(what: Target(0), to: Hand)],
+        )),
+        Named(word: Crew, n: N(1)),
+    ]),
+    (name: "Veteran Motorist", mana_cost: "{R}{W}", types: [Creature], subtypes: ["Dwarf", "Pilot"],
+     power: 3, toughness: 1, abilities: [
+        Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [
+            Act(act: Scry, count: N(2)),
+        ])),
+        Triggered(when: Does(act: Crew, what: [This]), body: (effects: [
+            Lasting(what: TriggeringOther, does: [Boost(power: N(1), toughness: N(1))]),
+        ])),
+    ]),
+    (name: "Revoke Privileges", mana_cost: "{2}{W}", types: [Enchantment], subtypes: ["Aura"],
+     abilities: [
+        Enchant([Type(Creature)]),
+        Cant(what: Attack(what: [Among(Host(This))])),
+        Cant(what: Block(what: [Among(Host(This))], whom: [])),
+        Cant(what: BeTappedFor(what: [Among(Host(This))], act: Crew)),
+    ]),
+    (name: "Quilled Charger", mana_cost: "{3}{R}", types: [Creature],
+     subtypes: ["Porcupine", "Mount"], power: 4, toughness: 3, abilities: [
+        Triggered(when: Attacks(what: [This, Designated(Saddled)]), body: (effects: [
+            Lasting(what: This, does: [
+                Boost(power: N(1), toughness: N(2)), Gain([Keyword(Menace)]),
+            ]),
+        ])),
+        Named(word: Saddle, n: N(2)),
+    ]),
+    (name: "Giant Beaver", mana_cost: "{3}{G}", types: [Creature], subtypes: ["Beaver", "Mount"],
+     power: 4, toughness: 4, abilities: [
+        Keyword(Vigilance),
+        Triggered(when: Attacks(what: [This, Designated(Saddled)]), body: (
+            targets: [(what: [Type(Creature), TappedFor(Saddle, This)])],
+            effects: [PutCounters(kind: "+1/+1", on: Target(0))],
+        )),
+        Named(word: Saddle, n: N(3)),
+    ]),
+
+    // ---- More creatures ----
+    (name: "Dragonback Lancer", mana_cost: "{3}{W}", types: [Creature],
+     subtypes: ["Human", "Soldier"], power: 3, toughness: 3, abilities: [
+        Keyword(Flying),
+        Named(word: Mobilize, n: N(1)),
+    ]),
+    (name: "Ultramarines Honour Guard", mana_cost: "{3}{W}", types: [Creature],
+     subtypes: ["Astartes", "Warrior"], power: 2, toughness: 2, abilities: [
+        Named(word: Squad, cost: [Mana("{2}")]),
+        Static(what: [Type(Creature), ControlledBy(You), Other], does: [
+            Boost(power: N(1), toughness: N(1)),
+        ]),
+    ]),
+    (name: "Flowerfoot Swordmaster", mana_cost: "{W}", types: [Creature],
+     subtypes: ["Mouse", "Soldier"], power: 1, toughness: 2, abilities: [
+        Named(word: Offspring, cost: [Mana("{2}")]),
+        Triggered(
+            when: Targeted(what: [This], by: [ControlledBy(You)], first: true),
+            body: (effects: [Lasting(
+                what: All([Subtype("Mouse"), ControlledBy(You)]), does: [Boost(power: N(1))],
+            )]),
+        ),
+    ]),
+    (name: "Overlord of the Boilerbilges", mana_cost: "{4}{R}{R}", types: [Enchantment, Creature],
+     subtypes: ["Avatar", "Horror"], power: 5, toughness: 5, abilities: [
+        Named(word: Impending, n: N(4), cost: [Mana("{2}{R}{R}")]),
+        Triggered(
+            when: AnyOf([Moves(what: [This], to: Battlefield), Attacks(what: [This])]),
+            body: (targets: [(what: [AnyTarget])], effects: [
+                Damage(to: Target(0), amount: N(4)),
+            ]),
+        ),
+    ]),
+
+    // ---- Rules for an activated ability ----
+    (name: "Dragonkin Berserker", mana_cost: "{1}{R}", types: [Creature],
+     subtypes: ["Human", "Berserker"], power: 2, toughness: 2, abilities: [
+        Keyword(FirstStrike),
+        CostChange(
+            of: Abilities(activated_by: You, word: Boast), by: Less(mana: "{1}"),
+            times: Count(All([Subtype("Dragon"), ControlledBy(You)])),
+        ),
+        Named(word: Boast, ability: Activated(cost: [Mana("{4}{R}")], body: (effects: [
+            Create(token: New(
+                colors: [Red], types: [Creature], subtypes: ["Dragon"],
+                abilities: [Keyword(Flying)], power: N(5), toughness: N(5),
+            )),
+        ]))),
+    ]),
+    (name: "Frenzied Raider", mana_cost: "{1}{R}", types: [Creature],
+     subtypes: ["Demon", "Berserker"], power: 2, toughness: 2, abilities: [
+        Triggered(when: Activates(who: You, word: Boast), body: (effects: [
+            PutCounters(kind: "+1/+1", on: This),
+        ])),
+    ]),
+    (name: "Draconautics Engineer", mana_cost: "{1}{R}", types: [Creature],
+     subtypes: ["Goblin", "Artificer"], power: 2, toughness: 2, abilities: [
+        Named(word: Exhaust, ability: Activated(cost: [Mana("{R}")], body: (effects: [
+            Lasting(what: All([Type(Creature), ControlledBy(You), Other]), does: [
+                Gain([Keyword(Haste)]),
+            ]),
+            PutCounters(kind: "+1/+1", on: This),
+        ]))),
+        Named(word: Exhaust, ability: Activated(cost: [Mana("{3}{R}")], body: (effects: [
+            Create(token: New(
+                colors: [Red], types: [Creature], subtypes: ["Dinosaur", "Dragon"],
+                abilities: [Keyword(Flying)], power: N(4), toughness: N(4),
+            )),
+        ]))),
+    ]),
+    (name: "Loot, the Pathfinder", mana_cost: "{2}{G}{U}{R}", supertypes: [Legendary],
+     types: [Creature], subtypes: ["Beast", "Noble"], power: 2, toughness: 4, abilities: [
+        Keyword(DoubleStrike), Keyword(Vigilance), Keyword(Haste),
+        Named(word: Exhaust, ability: Activated(cost: [Mana("{G}"), Tap], body: (effects: [
+            AddManaOf(choices: AnyColor, count: N(3), same: true),
+        ]))),
+        Named(word: Exhaust, ability: Activated(cost: [Mana("{U}"), Tap], body: (effects: [
+            Draw(who: You, count: N(3)),
+        ]))),
+        Named(word: Exhaust, ability: Activated(cost: [Mana("{R}"), Tap], body: (
+            targets: [(what: [AnyTarget])], effects: [Damage(to: Target(0), amount: N(3))],
+        ))),
+    ]),
+    (name: "Elvish Refueler", mana_cost: "{2}{G}", types: [Creature], subtypes: ["Elf", "Druid"],
+     power: 2, toughness: 3, abilities: [
+        AsThoughUnused(
+            word: Exhaust, only_if: AllOf([TurnOf(You), Not(HasActivated(You, Exhaust))]),
+        ),
+        Named(word: Exhaust, ability: Activated(cost: [Mana("{1}{G}")], body: (effects: [
+            PutCounters(kind: "+1/+1", on: This),
+        ]))),
+    ]),
+]

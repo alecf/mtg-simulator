@@ -35,6 +35,7 @@ examples = [
 hash = "7ec931ce8d60"
 status = "implemented"
 code = [
+  "crates/engine/src/announce.rs::is_spent",
   "crates/engine/src/card.rs",
   "crates/engine/src/combat.rs::attacks_as_though",
   "crates/engine/src/combat.rs::cant_block",

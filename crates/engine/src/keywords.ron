@@ -896,4 +896,147 @@
 
     // [CR 702.73a]
     Changeling: [Defines([EverySubtype(Creature)])],
+
+    // ---- Equipment, Vehicles, Mounts, and Auras ----
+
+    // From each source by itself, since all that it deals to this is one event.
+    // [CR 702.64a, 702.64b, 702.64c]
+    Absorb: [Replace(
+        would: Damage(to: [This, Type(Creature)]), does: [Prevent(Given)],
+    )],
+
+    // [CR 702.67a, 702.67c]
+    Fortify: [Activated(
+        cost: [Given], sorcery_speed: true,
+        body: (
+            targets: [(what: [Type(Land), ControlledBy(You)])],
+            effects: [Attach(what: This, to: Target(0))],
+        ),
+    )],
+
+    // [CR 702.89a]
+    UmbraArmor: [Replace(
+        would: Destroy(what: [Among(Host(This))]),
+        does: [Do([Heal(Host(This)), Destroy(This)])],
+    )],
+
+    // [CR 702.92a]
+    LivingWeapon: [Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [
+        Create(slot: "#name", token: New(
+            colors: [Black], types: [Creature], subtypes: ["Phyrexian", "Germ"],
+            power: N(0), toughness: N(0),
+        )),
+        Attach(what: This, to: Slot("#name")),
+    ]))],
+
+    // [CR 702.163a]
+    ForMirrodin: [Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [
+        Create(slot: "#name", token: New(
+            colors: [Red], types: [Creature], subtypes: ["Rebel"], power: N(2), toughness: N(2),
+        )),
+        Attach(what: This, to: Slot("#name")),
+    ]))],
+
+    // [CR 702.182a]
+    JobSelect: [Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [
+        Create(slot: "#name", token: New(
+            colors: [], types: [Creature], subtypes: ["Hero"], power: N(1), toughness: N(1),
+        )),
+        Attach(what: This, to: Slot("#name")),
+    ]))],
+
+    // [CR 702.122a, 702.122b, 702.122c, 702.122e]
+    Crew: [Activated(
+        cost: [TapUntapped(
+            what: [Type(Creature), ControlledBy(You), Other], total: (Power, Given), act: Crew,
+            slot: "#name",
+        )],
+        body: (effects: [
+            Lasting(what: This, does: [CardTypes(types: [Artifact, Creature], keep: true)]),
+            Did(act: BecomeCrewed, who: You, what: This, count: Count(Slot("#name"))),
+        ]),
+    )],
+
+    // [CR 702.171a, 702.171b, 702.171c]
+    Saddle: [Activated(
+        cost: [TapUntapped(
+            what: [Type(Creature), ControlledBy(You), Other], total: (Power, Given), act: Saddle,
+        )],
+        sorcery_speed: true,
+        body: (effects: [Lasting(what: This, does: [Become(Saddled)])]),
+    )],
+
+    // That it stops being a creature is seen to as it becomes attached. [CR 702.151a]
+    Reconfigure: [
+        Activated(cost: [Given], sorcery_speed: true, body: (
+            targets: [(what: [Type(Creature), ControlledBy(You), Other])],
+            effects: [Attach(what: This, to: Target(0))],
+        )),
+        Activated(
+            cost: [Given], sorcery_speed: true,
+            only_if: Is(This, [AttachedTo([Type(Creature)])]),
+            body: (effects: [Unattach(This)]),
+        ),
+    ],
+
+    // ---- More creatures ----
+
+    // [CR 702.181a]
+    Mobilize: [Triggered(when: Attacks(what: [This]), body: (effects: [
+        Create(count: Given, tapped: true, combat: Attacking(), slot: "#name", token: New(
+            colors: [Red], types: [Creature], subtypes: ["Warrior"], power: N(1), toughness: N(1),
+        )),
+        Delayed(ability: (
+            when: Step(step: End, whose: Players),
+            body: (effects: [Sacrifice(who: You, what: [Among(Slot("#name"))], count: Count(Slot("#name")))]),
+        )),
+    ]))],
+
+    // [CR 702.157a, 702.157b]
+    Squad: [
+        OptionalCost(name: "#name", cost: [Given], repeat: true),
+        Triggered(
+            when: Moves(what: [This], to: Battlefield), only_if: Paid("#name"),
+            body: (effects: [Create(count: TimesPaid("#name"), token: CopyOf(of: This))]),
+        ),
+    ],
+
+    // [CR 702.175a, 702.175b]
+    Offspring: [
+        OptionalCost(name: "#name", cost: [Given]),
+        Triggered(
+            when: Moves(what: [This], to: Battlefield), only_if: Paid("#name"),
+            body: (effects: [Create(token: CopyOf(
+                of: This, except: [Is([Base(power: N(1), toughness: N(1))])],
+            ))]),
+        ),
+    ],
+
+    // [CR 702.176a]
+    Impending: [
+        AlternativeCost(cost: [Given], name: "#name"),
+        Replace(
+            would: Enter(what: [This]), only_if: Paid("#name"),
+            does: [Counters(kind: "time", count: Given)],
+        ),
+        Static(
+            what: [This], only_if: AllOf([Paid("#name"), Is(This, [HasCounter("time")])]),
+            does: [LoseCardTypes([Creature])],
+        ),
+        Triggered(
+            when: Step(step: End, whose: You),
+            only_if: AllOf([Paid("#name"), Is(This, [HasCounter("time")])]),
+            body: (effects: [RemoveCounters(kind: "time", count: N(1), from: This)]),
+        ),
+    ],
+
+    // ---- Rules for the ability that follows ----
+
+    // [CR 702.142a, 702.142b]
+    Boast: [Activated(
+        cost: [], per_turn: 1, only_if: Is(This, [Type(Creature), Attacked]), body: (effects: []),
+    )],
+
+    // [CR 702.177a]
+    Exhaust: [Activated(cost: [], once: true, body: (effects: []))],
 }

@@ -664,6 +664,10 @@ impl Game {
                 let v = self.refs(r, s);
                 !v.is_empty() && v.iter().all(|e| self.has_qualities(*e, f, s))
             }
+            Condition::HasActivated(r, word) => {
+                let who = self.ref_players(r, s);
+                self.turn.activated.iter().any(|(p, w)| who.contains(p) && w.is(*word))
+            }
             Condition::Discarded(r) => {
                 self.ref_players(r, s).into_iter().any(|p| self.player(p).discarded)
             }
@@ -931,6 +935,13 @@ impl Game {
                 o.controller.is_some_and(|p| o.controlled_since > self.player(p).last_upkeep_began)
             }
             Filter::Given => unreachable!("only in templates"),
+            Filter::TappedFor(act, r) => {
+                let to = self.refs(r, s);
+                let mut all = self.turn.worked.iter();
+                all.any(|(a, o, x)| {
+                    a == act && *o == id && x.is_some_and(|x| to.contains(&x.into()))
+                })
+            }
             Filter::DiscardedNow => {
                 let mut all = self.turn.discarded.iter();
                 all.any(|d| self.follow(*d) == id)

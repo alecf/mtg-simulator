@@ -1136,6 +1136,13 @@ impl Game {
                     }
                 }
             }
+            // [CR 701.3d]
+            Effect::Unattach(what) => {
+                let mut v = self.ref_objects(what, s);
+                v.retain(|o| self.obj(*o).attached.is_some());
+                let events = v.into_iter().map(|obj| Event::Unattach { obj, from: None });
+                self.go_on(f, events.collect());
+            }
             Effect::Heal(what) => {
                 let mut v = self.ref_objects(what, s);
                 v.retain(|o| self.obj(*o).damage > 0);
@@ -1971,7 +1978,8 @@ impl Game {
                     Some(yes) => {
                         f.blocks.push(Block::new(if yes { then } else { or_else }.clone()));
                         let used = once.filter(|_| yes);
-                        let used = used.map(|(obj, ability)| Event::Used { obj, ability });
+                        let once = false;
+                        let used = used.map(|(obj, ability)| Event::Used { obj, ability, once });
                         self.go_on(f, used.into_iter().collect());
                     }
                 }

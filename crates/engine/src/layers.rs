@@ -609,6 +609,22 @@ impl Game {
             Until::Forever => Some(Lasts::Forever),
         }
     }
+    /// What something is for as long as a condition holds that is about to begin to.
+    pub(crate) fn lasting_while(
+        &self,
+        on: ObjId,
+        does: Modify,
+        c: Condition,
+        s: Scope,
+    ) -> Vec<Event> {
+        let mut out = self.begin_lasting(vec![on], &[does], &Until::Forever, &s);
+        for e in &mut out {
+            if let Event::Lasting(e) = e {
+                e.lasts = Lasts::While(c.clone());
+            }
+        }
+        out
+    }
     /// Changes to the rules of the game that begin now, or with the next spell like
     /// `next`. [CR 611.2c, 611.2f]
     pub(crate) fn begin_rules(
@@ -889,7 +905,7 @@ impl Game {
         let creature = now.is(CardType::Creature);
         let (mut p, mut t) = (now.power, now.toughness);
         if on_battlefield && !creature {
-            (p, t) = (None, None); // [CR 208.3, 302.4]
+            (p, t) = (None, None); // [CR 208.3, 301.7a, 301.7b, 302.4]
         } else if on_battlefield {
             (p, t) = (p.or(Some(0)), t.or(Some(0))); // [CR 208.5]
         }

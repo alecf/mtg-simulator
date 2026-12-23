@@ -4,8 +4,8 @@
 use crate::{
     actions::Act,
     card::{
-        Ability, Activated, Adjust, Body, Cant, Condition, Cost, Effect, Filter, Modify, Pick, Ref,
-        Slot, Stat, Target, Until, Value,
+        Ability, Activated, Adjust, Body, Cant, Condition, Cost, Effect, Filter, Keyword, Modify,
+        Pick, Ref, Slot, Stat, Target, Until, Value,
     },
     decision::{Choice, Kind, Reason},
     eval::{Paying, Producers, Scope},
@@ -590,7 +590,22 @@ impl Game {
         let used = self.times_used(s.source, self.chars(s.source).ability_id(index));
         self.obj(s.source).works_in(a.zone)
             && a.per_turn.is_none_or(|limit| used < limit)
+            && (!a.once || !self.is_spent(s, index))
             && a.only_if.as_ref().is_none_or(|c| self.holds(c, s))
+    }
+
+    /// Whether it has been activated, if that can be done only once, and nothing says that it is
+    /// as though it hadn't been. [CR 609.4, 702.177a]
+    fn is_spent(&self, s: &Scope, index: usize) -> bool {
+        let c = self.chars(s.source);
+        let word = c.keyword_of(index);
+        self.obj(s.source).spent.contains(&c.ability_id(index))
+            && !self.working().any(|w| {
+                matches!(w.ability, Ability::AsThoughUnused { word: like, only_if }
+                    if word.is_some_and(|w| w.is(*like))
+                        && w.scope().you == s.you
+                        && only_if.as_ref().is_none_or(|c| self.holds(c, &w.scope())))
+            })
     }
 
     /// Whether there are enough legal targets, as far as can be told before X is
@@ -1048,10 +1063,17 @@ impl Game {
                 let mut events = vec![Event::Announce { obj, announced, targets: vec![] }];
                 match what {
                     What::Cast { .. } => events.push(Event::SpellCast { spell: obj }),
-                    What::Activate { source, which, ability } if self.present(source).is_some() => {
-                        events.push(Event::Used { obj: source, ability: which });
+                    What::Activate { source, which, ability } => {
+                        let word = self.word_for(source, which);
+                        events.push(Event::Activated { player, source, word });
+                        if self.present(source).is_none() {
+                            return self.propose(events);
+                        }
+                        let once = ability.once;
+                        events.push(Event::Used { obj: source, ability: which, once });
                         if ability.is_loyalty() {
-                            events.push(Event::Used { obj: source, ability: ANY_LOYALTY });
+                            let ability = ANY_LOYALTY;
+                            events.push(Event::Used { obj: source, ability, once: false });
                         }
                     }
                     _ => {}
@@ -1265,8 +1287,8 @@ impl Game {
                 What::Trigger(t) => on_stack(t.ability.clone(), Some(t.id)),
             };
             let mut events = vec![event];
-            if let What::Activate { source, .. } = f.what {
-                events.extend(self.reveal_source(source));
+            if let What::Activate { source, which, .. } = f.what {
+                events.extend(self.begins_to_activate(f.player, source, which));
             }
             if let What::Cast { card, .. } = f.what {
                 f.announced.cast_from = Some(self.obj(card).zone);
@@ -1283,10 +1305,19 @@ impl Game {
         self.frames.push(Frame::Announce(f));
     }
 
-    /// A card with an ability being activated in a hidden zone is revealed. [CR 602.2a]
-    fn reveal_source(&self, source: ObjId) -> Option<Event> {
+    /// A card with an ability being activated in a hidden zone is revealed. What keyword ability
+    /// it is counts from now on. [CR 602.2a, 702.177b]
+    fn begins_to_activate(&self, player: PlayerId, source: ObjId, which: AbilityId) -> Vec<Event> {
         let hidden = self.obj(source).zone.is_hidden();
-        hidden.then(|| Event::Reveal { cards: vec![source], to: PlayerSet::ALL })
+        let reveal = hidden.then(|| Event::Reveal { cards: vec![source], to: PlayerSet::ALL });
+        let word = self.word_for(source, which);
+        let begins = word.map(|word| Event::Activating { player, word });
+        reveal.into_iter().chain(begins).collect()
+    }
+    /// The keyword ability that this one is, or is a part of.
+    fn word_for(&self, source: ObjId, which: AbilityId) -> Option<Keyword> {
+        let c = self.chars(source);
+        c.position(which).and_then(|i| c.keyword_of(i))
     }
 
     /// What a spell or ability is announced with and then does: the chosen modes instead of
@@ -1797,8 +1828,9 @@ impl Game {
                             }
                             _ => chosen.iter().map(|obj| Event::Tap { obj: *obj }).collect(),
                         };
+                        let source = f.scope.source;
                         let did = |act| Event::Did {
-                            to: None,
+                            to: matches!(act, Act::Crew | Act::Saddle).then_some(source),
                             act,
                             player,
                             what: chosen.clone(),
@@ -1842,7 +1874,16 @@ impl Game {
             // [CR 701.21a]
             Cost::Sacrifice(_) => self.controlled_by(p).filter(ok).collect(),
             Cost::TapUntapped(_) => {
-                self.controlled_by(p).filter(|o| !self.obj(*o).tapped && ok(o)).collect()
+                // [CR 702.122d]
+                let cants = pick.act.map(|_| self.cants()).unwrap_or_default();
+                let barred = |o: ObjId| {
+                    cants.iter().any(|(s, c)| {
+                        matches!(c, Cant::BeTappedFor { what, act } if pick.act == Some(*act)
+                            && self.has_qualities(o.into(), what, s))
+                    })
+                };
+                let mine = self.controlled_by(p).filter(|o| !self.obj(*o).tapped && ok(o));
+                mine.filter(|o| !barred(*o)).collect()
             }
             _ => {
                 let v = self.find(&pick.what, s).into_iter().filter_map(Entity::object);
@@ -2322,11 +2363,11 @@ impl Game {
                 f.before = Some(self.snapshot());
             }
             let player = f.player;
-            let reveal = self.reveal_source(f.obj);
+            let begins = self.begins_to_activate(player, f.obj, f.which);
             self.frames.push(Frame::ManaAbility(f));
             self.pay(player, &a.cost, scope);
-            if let Some(e) = reveal {
-                self.propose(vec![e]); // Happens first.
+            if !begins.is_empty() {
+                self.propose(begins); // Happens first.
             }
             return;
         }
@@ -2336,8 +2377,8 @@ impl Game {
             let run = Run::unstacked(scope, a.body.clone());
             let run = run.activated(f.serial, a.cost.contains(&Cost::Tap));
             self.frames.push(Frame::Run(Box::new(run)));
-            if self.present(f.obj).is_some() && a.per_turn.is_some() {
-                self.propose(vec![Event::Used { obj: f.obj, ability: f.which }]);
+            if self.present(f.obj).is_some() && (a.per_turn.is_some() || a.once) {
+                self.propose(vec![Event::Used { obj: f.obj, ability: f.which, once: a.once }]);
             }
         } else if let Some(before) = f.before {
             self.go_back_to(before);

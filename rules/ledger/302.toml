@@ -80,6 +80,7 @@ tests = [
   "crates/cards/tests/rules/combat.rs::who_can_attack",
   "crates/cards/tests/rules/corners.rs::tapping_right_away",
   "crates/cards/tests/rules/counters.rs::the_untap_symbol",
+  "crates/cards/tests/rules/crew_keywords.rs::crew",
   "crates/cards/tests/rules/keywords.rs::defender_and_haste",
   "crates/cards/tests/rules/layers.rs::act_of_treason",
   "crates/cards/tests/rules/layers.rs::control_magic",

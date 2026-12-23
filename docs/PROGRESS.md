@@ -1,6 +1,6 @@
 # Progress
 
-**Milestone:** M5 (replacement and prevention). M0 to M3 are tagged; M4 is done as well.
+**Milestone:** M6 (every keyword). M0 to M5 are done and tagged.
 
 ## Done
 - M0: CR pinned and parsed (3,183 rules, 278 examples), ledger with generated
@@ -84,11 +84,15 @@
   Then 12 about modes and their costs, changed text, sacrifices chosen early, combat damage dealt
   before, and madness (`mode_keywords.rs`); also pawprints (700.2i).
   Then 14 used from a hand or a graveyard (`hidden_keywords.rs`): ninjutsu to web-slinging.
+  Then 15 of Equipment, Vehicles, and Mounts, that bring more creatures, or that add rules to an
+  activated ability (`crew_keywords.rs`). Living metal waits for double-faced cards (M7).
 
 ## Next step
-All rules of M5 are done, and what an independent review found is tested (`interactions.rs`).
-Left: mutation testing of `replace.rs` and `event.rs`, `./verify --milestone 5`, tag `m5`.
-Then M6: keyword actions (701) first, since many keyword abilities use them.
+M5 is finished: rules, independent review, and mutation testing of `replace.rs` and `event.rs`
+(what survives there changes nothing that could be seen). If tag `m5` is missing, run
+`./verify --milestone 5` and tag. M6: the keyword actions (701) are done but for those that need
+later milestones; go on with the keyword abilities (702) that are `todo` in the ledger, then the
+review, mutation testing, and tag of M6.
 
 ## Notes for later
 - A known card moving from one hidden zone to another unrevealed makes other

@@ -67,6 +67,8 @@ tests = [
   "crates/cards/tests/rules/casting.rs::a_new_object_in_every_zone",
   "crates/cards/tests/rules/casting_keywords.rs::dash_and_dying_or_copying",
   "crates/cards/tests/rules/counters.rs::counters_are_lost_with_a_change_of_zones",
+  "crates/cards/tests/rules/crew_keywords.rs::exhaust",
+  "crates/cards/tests/rules/crew_keywords.rs::offspring_not_paid",
   "crates/cards/tests/rules/details.rs::counters_on_something_that_is_gone",
   "crates/cards/tests/rules/details.rs::the_card_that_was_drawn",
   "crates/cards/tests/rules/details.rs::to_the_bottom_of_a_library",

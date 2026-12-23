@@ -71,8 +71,8 @@ tests = [
 hash = "f92514f311ff"
 status = "implemented"
 code = [
+  "crates/engine/src/announce.rs::begins_to_activate",
   "crates/engine/src/announce.rs::propose_object",
-  "crates/engine/src/announce.rs::reveal_source",
   "crates/engine/src/event.rs",
   "crates/engine/src/state.rs::new",
   "crates/engine/src/view.rs::none",
@@ -87,6 +87,8 @@ hash = "c74546fdc240"
 status = "implemented"
 code = [
   "crates/engine/src/announce.rs::step_announce",
+  "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/event.rs",
 ]
 tests = [
   "crates/cards/tests/rules/abilities.rs::a_mana_ability_inside_another",
@@ -94,6 +96,7 @@ tests = [
   "crates/cards/tests/rules/abilities.rs::an_ability_with_x",
   "crates/cards/tests/rules/abilities.rs::paying_life",
   "crates/cards/tests/rules/counters.rs::removing_a_counter_as_a_cost",
+  "crates/cards/tests/rules/crew_keywords.rs::frenzied_raider",
   "crates/cards/tests/rules/mana.rs::food_chain",
   "crates/cards/tests/rules/totals.rs::abilities_costing_less",
   "crates/cards/tests/rules/totals.rs::abilities_costing_more",

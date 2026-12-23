@@ -42,12 +42,14 @@ tests = [
 
 ["301.5c"]
 hash = "42cdffe7344e"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/event.rs::can_attach",
   "crates/engine/src/frame.rs::state_based_actions",
 ]
 tests = [
+  "crates/cards/tests/rules/crew_keywords.rs::an_equipment_creature_without_reconfigure",
+  "crates/cards/tests/rules/crew_keywords.rs::reconfigure",
   "crates/cards/tests/rules/doing.rs::grafted_wargear",
   "crates/cards/tests/rules/layers.rs::equipment_and_what_it_can_equip",
   "crates/cards/tests/rules/layers.rs::no_longer_equipment",
@@ -91,17 +93,34 @@ code = [
   "crates/engine/src/event.rs::can_attach",
 ]
 tests = [
+  "crates/cards/tests/rules/crew_keywords.rs::fortify",
   "crates/cards/tests/rules/layers.rs::a_fortification",
 ]
 
 ["301.7"]
 hash = "135f9ebdf305"
-status = "todo"
+status = "definitional"
+note = "What Vehicles are. Their power and toughness are in 301.7a and 301.7b, and crewing in 702.122."
+tests = [
+  "crates/cards/tests/rules/crew_keywords.rs::crew",
+]
 
 ["301.7a"]
 hash = "f029ed179944"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/layers.rs::finish",
+]
+tests = [
+  "crates/cards/tests/rules/crew_keywords.rs::crew",
+]
 
 ["301.7b"]
 hash = "17a7721f5460"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/layers.rs::finish",
+]
+tests = [
+  "crates/cards/tests/rules/crew_keywords.rs::crew",
+]

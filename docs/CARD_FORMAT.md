@@ -147,6 +147,11 @@ the `name` that the card gives if it has several ("kicker {1}{B} and/or {G}").
 | "Forecast — {2}{U}, Reveal this card from your hand: Each player draws a card" | `Named(word: Forecast, ability: Activated(cost: [Mana("{2}{U}")], body: (..)))`: the keyword adds the rest |
 | "Harmonize {5}{U}", "Mayhem {1}{R}", "Web-slinging {W}" | `Named(word: Harmonize, cost: [..])`, `Mayhem`, `WebSlinging`; "mayhem" without a cost is `Keyword(MayhemFree)`; `Paid("WebSlinging")` |
 | "If it was embalmed" | `Is(This, [Designated(Embalmed)])` |
+| "Crew 3", "Saddle 2", "Absorb 1", "Mobilize 1" | `Named(word: Crew, n: N(3))`, and so on |
+| "Whenever this creature crews a Vehicle", "whenever this Vehicle becomes crewed" | `Does(act: Crew, what: [This])` with the Vehicle as `TriggeringOther`, `Does(act: BecomeCrewed, what: [This])` with the number of creatures as `TriggeringAmount` |
+| "Creature that crewed it this turn", "attacks while saddled", "can't crew Vehicles" | `TappedFor(Crew, This)`, `Attacks(what: [This, Designated(Saddled)])`, `Cant(what: BeTappedFor(what: [..], act: Crew))` |
+| "Impending 4—{2}{R}{R}", "Squad {2}", "Offspring {2}", "Reconfigure {R}" | `Named(word: Impending, n: N(4), cost: [..])`, `Named(word: Squad, cost: [..])`, and so on |
+| "Boast — {4}{R}: ...", "Exhaust — {R}: ..." | `Named(word: Boast, ability: Activated(cost: [Mana("{4}{R}")], body: (..)))`; "whenever you activate a boast ability" is `Activates(who: You, word: Boast)` |
 
 A permanent that is chosen with the cost and changes what the rest costs is
 `Sacrifice(what: [..], early: true, slot: "it")`, and `PaidWith("it")` from then on. A card with
