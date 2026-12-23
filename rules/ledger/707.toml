@@ -185,9 +185,12 @@ examples = [
 
 ["707.10f"]
 hash = "053e577bcae5"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/event.rs::move_object",
+]
+tests = [
+  "crates/cards/tests/rules/tokens.rs::a_copy_of_a_permanent_spell",
 ]
 
 ["707.10g"]

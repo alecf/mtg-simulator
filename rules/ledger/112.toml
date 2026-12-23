@@ -18,6 +18,9 @@ status = "todo"
 ["112.2"]
 hash = "6877e48785cf"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/tokens.rs::a_copy_of_a_permanent_spell",
+]
 
 ["112.2a"]
 hash = "3c0a3c54764f"

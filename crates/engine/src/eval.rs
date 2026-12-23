@@ -17,6 +17,7 @@ use std::collections::BTreeMap;
 pub struct Scope {
     /// "This": the spell, or the source of the ability. [CR 113.7]
     pub source: ObjId,
+    /// [CR 109.5, 109.4a]
     pub you: PlayerId,
     pub x: i32,
     pub cause: Cause,
@@ -123,8 +124,10 @@ impl Game {
             Ref::Opponents => self.apnap().filter(|p| *p != s.you).map(Entity::Player).collect(),
             Ref::Players => self.apnap().map(Entity::Player).collect(),
             Ref::Target(i) => s.targets.get(*i).cloned().unwrap_or_default(),
-            // [CR 109.4]
-            Ref::Controller(r) => players(self.refs(r, s), &|o| o.controller),
+            // Its owner if it has none. [CR 109.4, 108.4a]
+            Ref::Controller(r) => {
+                players(self.refs(r, s), &|o| Some(o.controller.unwrap_or(o.owner)))
+            }
             Ref::Owner(r) => players(self.refs(r, s), &|o| Some(o.owner)),
             Ref::All(f) => self.find(f, s),
             Ref::Each(v) => {
@@ -255,6 +258,7 @@ impl Game {
     /// Whether this is what mana from `source` is about. [CR 106.6]
     pub(crate) fn is_spent_on(&self, on: &Spending, m: &Mana, s: &Scope) -> bool {
         let filters = match (on, s.paying) {
+            (Spending::Except(not), _) => return !self.is_spent_on(not, m, s),
             (Spending::Cast(f), Paying::Cast)
             | (Spending::Activate(f), Paying::Activate { .. }) => f,
             _ => return false,

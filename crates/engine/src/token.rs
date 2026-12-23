@@ -1,7 +1,10 @@
 //! Tokens and emblems: objects no card stands for (CR 111, 114).
 
 use crate::{
-    card::{Ability, Activated, Body, Cost, Effect, Palette, Pick, Value},
+    card::{
+        Ability, Activated, Body, Cost, Effect, Filter, Palette, Pick, Ref, Spending, Under, Value,
+    },
+    state::Zone,
     types::{CardType, CardTypes, Color, ColorSet, CounterKind, ManaType, Subtype, Supertypes},
     view::Chars,
 };
@@ -55,6 +58,10 @@ pub enum Predefined {
     Clue,
     /// [CR 111.10g]
     Blood,
+    /// [CR 111.10h]
+    Powerstone,
+    /// [CR 111.10u]
+    Lander,
     /// [CR 111.10v]
     Mutagen,
     /// [CR 111.10x]
@@ -83,7 +90,8 @@ impl TokenDef {
 }
 
 impl Predefined {
-    /// [CR 111.10a, 111.10b, 111.10c, 111.10d, 111.10f, 111.10g, 111.10v, 111.10x]
+    /// [CR 111.10a, 111.10b, 111.10c, 111.10d, 111.10f, 111.10g, 111.10h, 111.10u,
+    /// 111.10v, 111.10x]
     pub fn def(self) -> TokenDef {
         let artifact = |subtype: &str, ability| TokenDef {
             name: None,
@@ -113,13 +121,13 @@ impl Predefined {
             choices: Palette::These(of.iter().map(|c| ManaType::from(*c)).collect()),
             count: Value::N(1),
         };
-        let draw = || Effect::Draw { who: crate::card::Ref::You, count: Value::N(1) };
+        let draw = || Effect::Draw { who: Ref::You, count: Value::N(1) };
         match self {
             Predefined::Treasure => {
                 artifact("Treasure", ability(vec![Cost::Tap, this()], does(add(&any)), false))
             }
             Predefined::Food => {
-                let gain = Effect::GainLife { who: crate::card::Ref::You, amount: Value::N(3) };
+                let gain = Effect::GainLife { who: Ref::You, amount: Value::N(3) };
                 artifact("Food", ability(vec![mana(2), Cost::Tap, this()], does(gain), false))
             }
             Predefined::Gold => artifact("Gold", ability(vec![this()], does(add(&any)), false)),
@@ -141,14 +149,49 @@ impl Predefined {
                 let cost = vec![mana(1), Cost::Tap, discard, this()];
                 artifact("Blood", ability(cost, does(draw()), false))
             }
+            Predefined::Powerstone => {
+                let nonartifact = Filter::Not(Box::new(Filter::Type(CardType::Artifact)));
+                let not = Spending::Except(Box::new(Spending::Cast(vec![nonartifact])));
+                let add = Effect::AddManaOf {
+                    same: false,
+                    only: vec![not],
+                    when_spent: None,
+                    choices: Palette::These(vec![ManaType::Colorless]),
+                    count: Value::N(1),
+                };
+                artifact("Powerstone", ability(vec![Cost::Tap], does(add), false))
+            }
+            Predefined::Lander => {
+                let basic = Filter::Supertype(crate::types::Supertype::Basic);
+                let find = Effect::Search {
+                    who: Ref::You,
+                    of: None,
+                    optional: None,
+                    zones: vec![Zone::Library],
+                    what: vec![Filter::Type(CardType::Land), basic],
+                    max: Value::N(1),
+                    reveal: false,
+                    slot: "it".into(),
+                };
+                let put = Effect::Move {
+                    what: Ref::Slot("it".into()),
+                    to: Zone::Battlefield,
+                    bottom: false,
+                    under: Under::You,
+                    tapped: true,
+                    slot: None,
+                };
+                let shuffle = Effect::Shuffle { who: Ref::You, except: None };
+                let body = Body { effects: [find, put, shuffle].into(), ..Body::default() };
+                artifact("Lander", ability(vec![mana(2), Cost::Tap, this()], body, false))
+            }
             Predefined::Mutagen => {
                 let put = Effect::PutCounters {
                     kind: CounterKind::new("+1/+1"),
                     count: Value::N(1),
-                    on: crate::card::Ref::Target(0),
+                    on: Ref::Target(0),
                 };
-                let target =
-                    crate::card::Target::one(vec![crate::card::Filter::Type(CardType::Creature)]);
+                let target = crate::card::Target::one(vec![Filter::Type(CardType::Creature)]);
                 let body = Body { targets: vec![target], ..does(put) };
                 artifact("Mutagen", ability(vec![mana(1), Cost::Tap, this()], body, true))
             }

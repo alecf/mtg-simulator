@@ -143,6 +143,35 @@
             body: (effects: [Move(what: This, to: Battlefield, tapped: true)]),
         ),
     ]),
+    (name: "Lithoform Engine", mana_cost: "{4}", supertypes: [Legendary], types: [Artifact], abilities: [
+        Activated(
+            cost: [Mana("{2}"), Tap],
+            body: (
+                targets: [(what: [
+                    In(Stack), OneOf([ActivatedAbility, TriggeredAbility]), ControlledBy(You),
+                ])],
+                effects: [Copy(what: Target(0), new_targets: true)],
+            ),
+        ),
+        Activated(
+            cost: [Mana("{3}"), Tap],
+            body: (
+                targets: [(what: [
+                    In(Stack), Spell, OneOf([Type(Instant), Type(Sorcery)]), ControlledBy(You),
+                ])],
+                effects: [Copy(what: Target(0), new_targets: true)],
+            ),
+        ),
+        Activated(
+            cost: [Mana("{4}"), Tap],
+            body: (
+                targets: [(what: [
+                    In(Stack), Spell, Not(OneOf([Type(Instant), Type(Sorcery)])), ControlledBy(You),
+                ])],
+                effects: [Copy(what: Target(0))],
+            ),
+        ),
+    ]),
     (name: "Strionic Resonator", mana_cost: "{2}", types: [Artifact], abilities: [
         Activated(
             cost: [Mana("{2}"), Tap],

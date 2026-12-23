@@ -28,6 +28,7 @@ pub struct Chars {
 }
 
 impl Chars {
+    /// [CR 107.13]
     pub fn printed(def: &CardDef) -> Self {
         let mut abilities = def.abilities.clone();
         // A land with a basic land type has a mana ability for it. [CR 305.6]

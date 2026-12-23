@@ -2,11 +2,15 @@
 
 ["110.1"]
 hash = "45855a4a6fe2"
-status = "todo"
+status = "definitional"
+note = "Meaning of \"permanent\"; entering and leaving are in 400.7 and 603.6."
 
 ["110.2"]
 hash = "594b044a0287"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+]
 tests = [
   "crates/cards/tests/rules/casting.rs::a_new_object_in_every_zone",
 ]
@@ -40,11 +44,13 @@ code = [
 
 ["110.4a"]
 hash = "9b0127879424"
-status = "todo"
+status = "definitional"
+note = "Meaning of \"permanent card\"."
 
 ["110.4b"]
 hash = "491b2e771391"
-status = "todo"
+status = "definitional"
+note = "Meaning of \"permanent spell\"."
 
 ["110.4c"]
 hash = "f926f95fc691"

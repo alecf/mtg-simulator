@@ -258,7 +258,7 @@ fn snow_mana() {
 // ---- Zero and no cost at all ----
 
 // A spell that costs {0} is still cast, and can be responded to.
-// [CR 118.5, 118.5a, 118.3a]
+// [CR 118.5, 118.5a, 118.3a, 107.4d]
 #[test]
 fn a_cost_of_zero() {
     let mut s = Scenario::new().hand(A, "Memnite").start(A, PrecombatMain);

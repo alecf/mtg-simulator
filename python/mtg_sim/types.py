@@ -90,6 +90,14 @@ class ChooseMode:
 
 
 @dataclass(frozen=True, slots=True)
+class UseOpeningHand:
+    """Take the action that this ability of a card in the opening hand allows."""
+
+    source: int
+    ability: int
+
+
+@dataclass(frozen=True, slots=True)
 class DoneChoosing:
     """No more modes or optional costs."""
 
@@ -201,6 +209,7 @@ Choice = (
     | Spend
     | ChoosePlayer
     | ChooseMode
+    | UseOpeningHand
     | DoneChoosing
     | PayNormalCost
     | PayAlternativeCost
@@ -255,6 +264,8 @@ def _choice(j: Json) -> Choice:
             return CounterOn(o, k)
         case {"PayPart": i}:
             return PayPart(i)
+        case {"OpeningHand": {"obj": s, "ability": i}}:
+            return UseOpeningHand(s, i)
         case {"Reduce": {"source": s, "ability": i}}:
             return ReduceCost(s, i)
         case {"Undo": o}:
@@ -347,6 +358,7 @@ Reason = Literal[
     "StartingPlayer",
     "Mulligan",
     "MulliganBottom",
+    "OpeningHand",
     "Priority",
     "ManaAbilities",
     "SpendMana",
@@ -583,6 +595,9 @@ class Observation:
     #: Emblems.
     command: tuple[Card, ...]
     combat: tuple[Attacker, ...]
+    #: Objects players have chosen so far for something that will then happen to all
+    #: of them at once. A card the viewer can't identify is left out.
+    chosen: tuple[int, ...]
     #: The pending decision, if it is the viewer's.
     decision: Decision | None
 
@@ -657,6 +672,7 @@ def observation_from_json(j: Json) -> Observation:
             Attacker(a["obj"], a["defender"], a["blocked"], tuple(a["blockers"]))
             for a in j["combat"]
         ),
+        chosen=tuple(j["chosen"]),
         decision=j["decision"] and decision_from_json(j["decision"]),
     )
 

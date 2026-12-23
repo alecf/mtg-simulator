@@ -3,7 +3,7 @@
 
 use crate::{
     announce::{Announce, ManaAbility, Pay, What},
-    card::Keyword,
+    card::{Ability, Keyword},
     decision::{Answer, Choice, Kind, Reason},
     eval::{Paying, Scope},
     event::{Event, EventsFrame, Move, MoveCause, simple_move},
@@ -18,6 +18,7 @@ use std::{collections::BTreeMap, sync::Arc};
 pub enum Frame {
     Setup(Setup),
     Mulligan(Mulligan),
+    Opening(Opening),
     /// Draw this many cards, one at a time. [CR 121.2]
     Draws {
         player: PlayerId,
@@ -49,7 +50,16 @@ pub enum Setup {
     Shuffle,
     Draw,
     Mulligan,
+    Opening,
     Begin,
+}
+
+/// Players taking actions with cards from their opening hands. [CR 103.6]
+#[derive(Clone, Hash, Debug, Serialize, Deserialize)]
+pub struct Opening {
+    left: Vec<PlayerId>,
+    /// What has been done with which cards.
+    done: Vec<(ObjId, usize)>,
 }
 
 #[derive(Clone, Hash, Debug, Serialize, Deserialize)]
@@ -105,6 +115,7 @@ impl Game {
         match self.frames.pop().expect("a game always has work left") {
             Frame::Setup(s) => self.step_setup(s),
             Frame::Mulligan(f) => self.step_mulligan(f),
+            Frame::Opening(f) => self.step_opening(f),
             Frame::Draws { player, left } => {
                 if left > 0 {
                     self.frames.push(Frame::Draws { player, left: left - 1 });
@@ -166,12 +177,54 @@ impl Game {
                 self.draw_opening_hands(self.apnap().collect());
             }
             Setup::Mulligan => {
-                next(self, Setup::Begin);
+                next(self, Setup::Opening);
                 let undeclared = self.apnap().collect();
                 let stage = MulliganStage::Declare;
                 self.frames.push(Frame::Mulligan(Mulligan { undeclared, taking: vec![], stage }));
             }
+            Setup::Opening => {
+                next(self, Setup::Begin);
+                let left = self.apnap().collect();
+                self.frames.push(Frame::Opening(Opening { left, done: vec![] }));
+            }
             Setup::Begin => self.frames.push(Frame::Turn),
+        }
+    }
+
+    /// Each player in turn takes all of these actions they like, in any order.
+    // [CR 103.6, 103.6a, 103.6b, 101.4e]
+    fn step_opening(&mut self, mut f: Opening) {
+        let Some(&p) = f.left.first() else { return };
+        let mut options = vec![];
+        for &obj in &self.player(p).hand {
+            for (_, ability, a) in self.abilities_of(obj) {
+                if matches!(a, Ability::OpeningHand(_)) && !f.done.contains(&(obj, ability)) {
+                    options.push(Choice::OpeningHand { obj, ability });
+                }
+            }
+        }
+        if options.is_empty() {
+            f.left.remove(0);
+            return self.frames.push(Frame::Opening(f));
+        }
+        options.push(Choice::Done);
+        match self.take_choice().map(|i| options[i]) {
+            Some(Choice::OpeningHand { obj, ability }) => {
+                f.done.push((obj, ability));
+                self.frames.push(Frame::Opening(f));
+                if let Ability::OpeningHand(body) = &self.chars(obj).abilities[ability] {
+                    let run = Run::unstacked(Scope::new(obj, p), body.clone());
+                    self.frames.push(Frame::Run(Box::new(run)));
+                }
+            }
+            Some(_) => {
+                f.left.remove(0);
+                self.frames.push(Frame::Opening(f));
+            }
+            None => {
+                self.frames.push(Frame::Opening(f));
+                self.ask(p, Reason::OpeningHand, Kind::Choose { options, reverses: None });
+            }
         }
     }
 

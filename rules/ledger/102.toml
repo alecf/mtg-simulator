@@ -2,7 +2,10 @@
 
 ["102.1"]
 hash = "29195f9f1053"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/state.rs::is_main",
+]
 tests = [
   "crates/cards/tests/rules/setup.rs::chosen_player_takes_the_first_turn",
 ]

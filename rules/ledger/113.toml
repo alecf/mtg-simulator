@@ -2,11 +2,13 @@
 
 ["113.1"]
 hash = "5ac92fbe6dc9"
-status = "todo"
+status = "definitional"
+note = "Meanings of the word \"ability\", in 113.1a-113.1c."
 
 ["113.1a"]
 hash = "28ae605e947a"
-status = "todo"
+status = "definitional"
+note = "Meaning; granting abilities is 113.10 and 613.1f."
 
 ["113.1b"]
 hash = "38e268327fd1"
@@ -17,25 +19,29 @@ tests = [
 
 ["113.1c"]
 hash = "9b99a0e07bd0"
-status = "todo"
+status = "definitional"
+note = "Meaning; the objects are described in 602.2a and 603.3."
 code = [
   "crates/engine/src/state.rs::new",
 ]
 
 ["113.2"]
 hash = "fedda43b96ab"
-status = "todo"
+status = "definitional"
+note = "Introduces 113.2a-113.2d."
 
 ["113.2a"]
 hash = "cd571d57a332"
-status = "todo"
+status = "definitional"
+note = "Any ability can help or harm; nothing depends on it."
 examples = [
   { hash = "0cd6faba75ab", tests = [] },
 ]
 
 ["113.2b"]
 hash = "ac64918f32b3"
-status = "todo"
+status = "definitional"
+note = "Such costs are abilities (Ability::AdditionalCost and others); paying them is 601.2b and 118.8."
 
 ["113.2c"]
 hash = "77f88e5ec52f"
@@ -43,18 +49,21 @@ status = "todo"
 
 ["113.2d"]
 hash = "877bd0b5ebc1"
-status = "todo"
+status = "definitional"
+note = "Kinds of effects; see 609, 610, 611, 614, and 615."
 
 ["113.3"]
 hash = "0590d9eaffa2"
-status = "todo"
+status = "definitional"
+note = "Introduces the four kinds of abilities."
 code = [
   "crates/engine/src/card.rs",
 ]
 
 ["113.3a"]
 hash = "70364b79fb07"
-status = "todo"
+status = "definitional"
+note = "Meaning of \"spell ability\"; following it is 608.2c."
 code = [
   "crates/engine/src/card.rs",
   "crates/engine/src/view.rs::spell",
@@ -62,29 +71,34 @@ code = [
 
 ["113.3b"]
 hash = "4f8f4b21cc57"
-status = "todo"
+status = "definitional"
+note = "Meaning of \"activated ability\"; the behavior is in 602."
 tests = [
   "crates/cards/tests/rules/abilities.rs::activating_an_ability",
 ]
 
 ["113.3c"]
 hash = "c5b2b4b31f54"
-status = "todo"
+status = "definitional"
+note = "Meaning of \"triggered ability\"; the behavior is in 603."
 tests = [
   "crates/cards/tests/rules/abilities.rs::copying_an_ability",
 ]
 
 ["113.3d"]
 hash = "bed50251baa7"
-status = "todo"
+status = "definitional"
+note = "Meaning of \"static ability\"; the behavior is in 604 and 611."
 
 ["113.4"]
 hash = "6f3cb5347112"
-status = "todo"
+status = "definitional"
+note = "Meaning of \"mana ability\"; the behavior is in 605."
 
 ["113.5"]
 hash = "13fa3c306ae8"
-status = "todo"
+status = "definitional"
+note = "Meaning of \"loyalty ability\"; the behavior is in 606."
 
 ["113.6"]
 hash = "f5a9040190d5"
@@ -102,6 +116,9 @@ status = "todo"
 ["113.6b"]
 hash = "ce5bb9717364"
 status = "todo"
+code = [
+  "crates/engine/src/card.rs",
+]
 
 ["113.6c"]
 hash = "9003f2df6741"
@@ -120,10 +137,14 @@ tests = [
 
 ["113.6e"]
 hash = "7bd7e0b478ce"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/card.rs",
   "crates/engine/src/limits.rs::affects",
+  "crates/engine/src/limits.rs::may_be_cast_now",
+]
+tests = [
+  "crates/cards/tests/rules/limits.rs::only_at_some_time",
 ]
 
 ["113.6f"]
@@ -151,6 +172,9 @@ status = "todo"
 ["113.6j"]
 hash = "c199e651055d"
 status = "todo"
+code = [
+  "crates/engine/src/state.rs::works_in",
+]
 
 ["113.6k"]
 hash = "4727b07b4bb1"
@@ -161,7 +185,10 @@ examples = [
 
 ["113.6m"]
 hash = "40a07e2a6aa1"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/state.rs::works_in",
+]
 tests = [
   "crates/cards/tests/rules/abilities.rs::an_ability_in_the_graveyard",
 ]

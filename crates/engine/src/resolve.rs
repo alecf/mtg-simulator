@@ -85,7 +85,8 @@ enum SearchStage {
 }
 
 impl Run {
-    pub fn mana_ability(scope: Scope, body: Arc<Body>) -> Self {
+    /// What happens without using the stack, such as a mana ability.
+    pub fn unstacked(scope: Scope, body: Arc<Body>) -> Self {
         let parts = vec![Part { body, targets: vec![], divided: vec![] }];
         let doing = Doing::Nothing;
         Run { obj: None, tapped: false, serial: None, scope, parts, blocks: vec![], doing }
@@ -901,6 +902,19 @@ impl Game {
                 self.triggered.push(now);
                 self.frames.push(Frame::Run(f));
             }
+        }
+    }
+
+    /// For what is resolving. [CR 101.4b]
+    pub(crate) fn chosen_so_far(&self) -> &[ObjId] {
+        let run = self.frames.iter().rev().find_map(|f| match f {
+            Frame::Run(run) => Some(run),
+            _ => None,
+        });
+        match run.map(|r| &r.doing) {
+            Some(Doing::Choosing { chosen, .. }) => chosen,
+            Some(Doing::Searching(now)) => &now.found,
+            _ => &[],
         }
     }
 

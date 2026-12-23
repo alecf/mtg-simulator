@@ -7,15 +7,18 @@ note = "About looking up a card's wording; definitions here follow the Oracle te
 
 ["108.2"]
 hash = "a3f0cadb3b05"
-status = "todo"
+status = "definitional"
+note = "Meaning of the word \"card\"."
 
 ["108.2a"]
 hash = "9ae40ba54a4e"
-status = "todo"
+status = "not_applicable"
+note = "Physical size of cards; supplementary decks are 901, 902, 904, and 905."
 
 ["108.2b"]
 hash = "2e931404ead6"
-status = "todo"
+status = "definitional"
+note = "Tokens are not cards; what follows from it is in 111."
 
 ["108.3"]
 hash = "26fbb218e31e"
@@ -39,6 +42,9 @@ status = "todo"
 ["108.4a"]
 hash = "ea267c69a53a"
 status = "todo"
+code = [
+  "crates/engine/src/eval.rs::refs",
+]
 
 ["108.5"]
 hash = "c17c65375aad"

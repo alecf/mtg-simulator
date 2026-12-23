@@ -212,3 +212,54 @@ fn bottomed_cards_are_remembered() {
     s.yes_no(A, Reason::Mulligan, true);
     assert_eq!(seen(&s, A), []);
 }
+
+// ---- Opening hands ----
+
+// The starting player takes any such actions first, in any order, each once.
+// [CR 103.6, 103.6a, 103.6b, 101.4e]
+#[test]
+fn actions_with_cards_from_the_opening_hand() {
+    let hand = "Leyline of Anticipation; Chancellor of the Tangle; 5 Forest";
+    let mut s =
+        Scenario::with(|c| c.first = First::Player(B)).library(A, hand).library(B, hand).new_game();
+    s.yes_no(B, Reason::Mulligan, false).yes_no(A, Reason::Mulligan, false);
+    s.expects(B, Reason::OpeningHand);
+    let pick = |s: &Play, name: &str| {
+        let named = |c: &&Choice| match c {
+            Choice::OpeningHand { obj, .. } => s.name(*obj) == name,
+            _ => false,
+        };
+        s.options().iter().find(named).copied()
+    };
+    let c = pick(&s, "Chancellor of the Tangle").unwrap();
+    s.choose(c);
+    assert_eq!(s.game.observe(A).players[1].hand.len(), 1, "revealed");
+    assert_eq!(pick(&s, "Chancellor of the Tangle"), None);
+    let c = pick(&s, "Leyline of Anticipation").unwrap();
+    s.choose(c);
+    assert_eq!(s.names(B, Zone::Battlefield), ["Leyline of Anticipation"]);
+    s.expects(A, Reason::OpeningHand).choose(Choice::Done);
+    s.expects(B, Reason::Priority);
+    assert_eq!(s.names(A, Zone::Hand).len(), 7);
+    // "At the beginning of your first main phase, add {G}."
+    s.to(Step::PrecombatMain);
+    assert_eq!(s.stack(), ["Chancellor of the Tangle ability"]);
+    s.resolve();
+    assert_eq!(s.mana(B), [ManaType::Green]);
+}
+
+// Not by a player without any, and only once the game has begun can it be used.
+// [CR 103.6, 601.3b]
+#[test]
+fn a_leyline() {
+    let mut s = Scenario::new()
+        .hand(A, "Chancellor of the Tangle; Memnite")
+        .battlefield(A, "Leyline of Anticipation")
+        .library(A, "Forest")
+        .library(B, "Forest")
+        .start(B, Step::Upkeep);
+    s.priority(A);
+    assert!(s.offers("Memnite"));
+    s.to_turn(A, Step::PrecombatMain);
+    assert!(s.stack().is_empty());
+}

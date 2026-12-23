@@ -144,6 +144,28 @@
             colors: [Green], types: [Creature], subtypes: ["Ooze"], power: X, toughness: X,
         ))]),
     ]),
+    (name: "Farmer Cotton", mana_cost: "{X}{G}{W}", supertypes: [Legendary], types: [Creature],
+     subtypes: ["Halfling", "Peasant"], power: 1, toughness: 1, abilities: [
+        Triggered(
+            when: Moves(what: [This], to: Battlefield),
+            body: (effects: [
+                Create(count: X, token: New(
+                    colors: [White], types: [Creature], subtypes: ["Halfling"],
+                    power: N(1), toughness: N(1),
+                )),
+                Create(count: X, token: Named(Food)),
+            ]),
+        ),
+    ]),
+    (name: "Sami's Curiosity", mana_cost: "{G}", types: [Sorcery], abilities: [
+        Spell(effects: [GainLife(who: You, amount: N(2)), Create(token: Named(Lander))]),
+    ]),
+    (name: "Excavation Explosion", mana_cost: "{2}{R}", types: [Sorcery], abilities: [
+        Spell(targets: [(what: [AnyTarget])], effects: [
+            Damage(to: Target(0), amount: N(3)),
+            Create(token: Named(Powerstone), tapped: true),
+        ]),
+    ]),
     (name: "Doomed Traveler", mana_cost: "{W}", types: [Creature], subtypes: ["Human", "Soldier"],
      power: 1, toughness: 1, abilities: [
         Triggered(

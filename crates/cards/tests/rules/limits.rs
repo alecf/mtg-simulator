@@ -85,7 +85,7 @@ fn no_mana_was_spent() {
     assert_eq!(s.stack(), ["Llanowar Elves"]);
 }
 
-// "Cast this spell only during your end step." [CR 601.3, 118.8, 119.4]
+// "Cast this spell only during your end step." [CR 601.3, 113.6e, 118.8, 119.4]
 #[test]
 fn only_at_some_time() {
     let mut s = Scenario::new()

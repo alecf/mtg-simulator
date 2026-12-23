@@ -175,4 +175,22 @@
         Shows(what: Top()),
         MayPlayFrom(from: Library, what: []),
     ]),
+
+    // ---- Before the game begins ----
+    (name: "Leyline of Anticipation", mana_cost: "{2}{U}{U}", types: [Enchantment], abilities: [
+        OpeningHand(effects: [Move(what: This, to: Battlefield)]),
+        AsThoughFlash(of: Spells(cast_by: You)),
+    ]),
+    (name: "Chancellor of the Tangle", mana_cost: "{4}{G}{G}{G}", types: [Creature],
+     subtypes: ["Phyrexian", "Beast"], power: 6, toughness: 7, abilities: [
+        OpeningHand(effects: [
+            Reveal(what: This),
+            Delayed(ability: (
+                when: Step(step: PrecombatMain, whose: You),
+                body: (effects: [AddMana([Green])]),
+            )),
+        ]),
+        Keyword(Vigilance),
+        Keyword(Reach),
+    ]),
 ]

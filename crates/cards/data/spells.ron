@@ -92,6 +92,9 @@
     ]),
 
     // ---- Several players or objects ----
+    (name: "Delirium Skeins", mana_cost: "{2}{B}", types: [Sorcery], abilities: [
+        Spell(effects: [Discard(who: Players, count: N(3))]),
+    ]),
     (name: "Mind Rot", mana_cost: "{2}{B}", types: [Sorcery], abilities: [
         Spell(targets: [(what: [Player])], effects: [Discard(who: Target(0), count: N(2))]),
     ]),

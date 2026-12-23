@@ -17,7 +17,8 @@ note = "Defines a multiplayer game; see section 8."
 
 ["100.2"]
 hash = "347c4c88d491"
-status = "todo"
+status = "not_applicable"
+note = "Physical material. The engine keeps life totals, counters, and tokens itself."
 
 ["100.2a"]
 hash = "1e5702236b90"
@@ -29,15 +30,18 @@ status = "todo"
 
 ["100.2c"]
 hash = "c82761effb08"
-status = "todo"
+status = "definitional"
+note = "Cross-reference; the restrictions are rule 903.5."
 
 ["100.2d"]
 hash = "fdf13d0677d6"
-status = "todo"
+status = "definitional"
+note = "Cross-reference to sections on supplementary decks (718, 901, 904)."
 
 ["100.3"]
 hash = "3fe2d6ca69a5"
-status = "todo"
+status = "not_applicable"
+note = "Physical material; randomness comes from the game's own generator."
 
 ["100.4"]
 hash = "fa6c0b0ef952"

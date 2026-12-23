@@ -2,7 +2,11 @@
 
 ["107.1"]
 hash = "4355624f206c"
-status = "todo"
+status = "definitional"
+note = "All values are integers by type (i32, u32); how fractions are avoided is 107.1a."
+code = [
+  "crates/engine/src/state.rs::retain",
+]
 tests = [
   "crates/cards/tests/rules/mana.rs::half_rounded_up",
 ]
@@ -49,7 +53,8 @@ status = "todo"
 
 ["107.3"]
 hash = "d75ed2591287"
-status = "todo"
+status = "definitional"
+note = "Introduces X; the behavior is in 107.3a-107.3p."
 tests = [
   "crates/cards/tests/rules/spells.rs::a_copy_had_no_mana_spent_on_it",
 ]
@@ -139,9 +144,13 @@ status = "todo"
 
 ["107.3m"]
 hash = "48306ab409f1"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/trigger.rs::notice_triggers",
+]
+tests = [
+  "crates/cards/tests/rules/tokens.rs::a_copy_of_a_permanent_spell",
+  "crates/cards/tests/rules/tokens.rs::an_entering_permanent_with_x",
 ]
 
 ["107.3n"]
@@ -157,7 +166,8 @@ status = "todo"
 
 ["107.4"]
 hash = "db0403aee6bc"
-status = "todo"
+status = "definitional"
+note = "The list of mana symbols; what each means is 107.4a-107.4h. They are read by ManaCost."
 code = [
   "crates/engine/src/announce.rs",
   "crates/engine/src/types.rs::power_toughness",
@@ -199,7 +209,13 @@ tests = [
 
 ["107.4d"]
 hash = "07e99294f7bb"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/types.rs::power_toughness",
+]
+tests = [
+  "crates/cards/tests/rules/costs.rs::a_cost_of_zero",
+]
 
 ["107.4e"]
 hash = "af1c05094b01"
@@ -239,7 +255,8 @@ examples = [
 
 ["107.4g"]
 hash = "775663f6e332"
-status = "todo"
+status = "definitional"
+note = "Reading aid for the symbol {H} in rules text; it stands for the symbols of 107.4f."
 
 ["107.4h"]
 hash = "496ab8bd2137"
@@ -322,7 +339,13 @@ status = "todo"
 
 ["107.13"]
 hash = "0c9e16693b65"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/view.rs::printed",
+]
+tests = [
+  "crates/cards/tests/rules/casting.rs::dryad_arbor",
+]
 
 ["107.14"]
 hash = "41b4815b2603"

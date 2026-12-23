@@ -195,7 +195,7 @@ fn destroying_all_creatures() {
 }
 
 // Each player chooses in turn order; then all creatures are sacrificed at once.
-// [CR 101.4, 608.2e, 701.21a, 101.3]
+// [CR 101.4, 101.4#1, 101.4b, 608.2e, 701.21a, 101.3]
 #[test]
 fn each_player_sacrifices() {
     let start = |b| {
@@ -210,7 +210,9 @@ fn each_player_sacrifices() {
     s.cast(B, "Innocent Blood").pass().pass();
     s.expects(B, Reason::Sacrifice);
     assert_eq!(s.candidates(), ["Craw Wurm", "Gray Ogre"]);
+    let ogre = s.permanent("B's Gray Ogre");
     s.select(&["Gray Ogre"]).expects(A, Reason::Sacrifice);
+    assert_eq!(s.game.observe(A).chosen, [ogre], "A knows what B chose");
     assert_eq!(s.names(B, Zone::Battlefield).len(), 3, "not yet");
     s.select(&["Memnite"]);
     assert_eq!(s.names(A, Zone::Battlefield), ["Hill Giant"]);
@@ -244,6 +246,26 @@ fn discarding() {
     let mut s = start("Forest");
     s.expects(A, Reason::Priority);
     assert_eq!(s.names(B, Zone::Graveyard), ["Forest"]);
+}
+
+// Cards chosen in a hand stay face down: later players know only that a choice was
+// made. Then all are discarded at once. [CR 101.4a, 701.9b]
+#[test]
+fn everyone_discards() {
+    let mut s = Scenario::new()
+        .hand(A, "Delirium Skeins; Forest; Island; Memnite; Shock")
+        .hand(B, "4 Plains")
+        .battlefield(A, "3 Swamp")
+        .start(A, PrecombatMain);
+    s.cast(A, "Delirium Skeins").pass().pass().expects(A, Reason::Discard);
+    let mut other = s.clone();
+    s.select(&["Forest", "Island", "Memnite"]).expects(B, Reason::Discard);
+    other.select(&["Forest", "Memnite", "Shock"]);
+    assert_eq!(s.game.observe(B), other.game.observe(B));
+    assert_eq!(s.game.observe(A).chosen.len(), 3);
+    assert_eq!(s.names(A, Zone::Hand).len(), 4, "not yet");
+    s.select(&["Plains", "Plains#2", "Plains#3"]).priority(A);
+    assert_eq!((s.names(A, Zone::Hand), s.names(B, Zone::Hand).len()), (vec!["Shock".into()], 1));
 }
 
 // Cards are drawn one at a time, all of the active player's first.

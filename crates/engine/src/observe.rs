@@ -24,6 +24,9 @@ pub struct Observation {
     /// Emblems. [CR 114.1]
     pub command: Vec<ObjectView>,
     pub combat: Vec<Attacker>,
+    /// What players have chosen so far for something that will happen to all of it at
+    /// the same time, as far as the viewer can tell which it is. [CR 101.4a, 101.4b]
+    pub chosen: Vec<ObjId>,
     /// The pending decision, if it is this player's to make.
     pub decision: Option<Decision>,
 }
@@ -33,6 +36,7 @@ pub struct PlayerView {
     pub life: i32,
     pub counters: Counters,
     pub hand_size: usize,
+    /// [CR 401.3]
     pub library_size: usize,
     /// The cards in hand the viewer knows; all of them, for their own hand.
     /// Unknown cards are only counted, because their ids would show how long
@@ -142,6 +146,7 @@ impl Game {
             exile: all(&self.exile),
             command: all(&self.command),
             combat: self.turn.attackers.clone(),
+            chosen: self.chosen_so_far().iter().copied().filter(known).collect(),
             decision: self.decision().filter(|d| d.decider == viewer).cloned(),
         }
     }

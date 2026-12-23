@@ -176,7 +176,7 @@ fn basic_lands_tap_for_mana() {
 }
 
 // Dryad Arbor is a land creature.
-// [CR 305.9, 302.6, 105.2, 202.2e, 305.8]
+// [CR 305.9, 302.6, 105.2, 202.2e, 305.8, 107.13]
 #[test]
 fn dryad_arbor() {
     let mut s = Scenario::new()

@@ -283,6 +283,7 @@ impl Object {
 impl Object {
     /// Whether abilities that work in `zone` do now. Those of emblems work in the
     /// command zone. [CR 113.6, 114.4]
+    // [CR 113.6j, 113.6m]
     pub(crate) fn works_in(&self, zone: Zone) -> bool {
         self.zone == zone || matches!(self.kind, ObjKind::Emblem(_))
     }
@@ -362,10 +363,11 @@ pub enum LossReason {
 
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
 pub struct Player {
+    /// [CR 107.1, 119.1]
     pub life: i32,
     /// Poison, energy, and so on. [CR 122.1]
     pub counters: Counters,
-    /// Bottom card first, top card last.
+    /// Bottom card first, top card last. [CR 401.1, 401.2]
     pub library: Vec<ObjId>,
     pub hand: Vec<ObjId>,
     /// Oldest first; the last is on top.
@@ -423,6 +425,7 @@ impl Step {
 pub struct Turn {
     /// 1 for the first turn of the game; 0 while the game is being set up.
     pub number: u32,
+    /// [CR 102.1]
     pub active: PlayerId,
     /// Who took the first turn of the game.
     pub starting: PlayerId,

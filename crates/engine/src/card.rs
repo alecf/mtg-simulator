@@ -89,6 +89,8 @@ pub enum Ability {
         #[serde(default = "everybody")]
         to: Ref,
     },
+    /// "If this card is in your opening hand, you may ..." [CR 103.6, 113.6b]
+    OpeningHand(Arc<Body>),
     /// "Cast this spell only [if ...]." [CR 601.3]
     CastOnlyIf(Condition),
     /// "[You] may cast [something] as though it had flash." [CR 601.3b]
@@ -805,6 +807,8 @@ pub enum Spending {
     Cast(Vec<Filter>),
     /// "To activate abilities of [filters]".
     Activate(Vec<Filter>),
+    /// Anything else: "this mana can't be spent to ...".
+    Except(Box<Spending>),
 }
 
 /// "When that mana is spent to [on], [body]." The spell, or the source of the
@@ -815,7 +819,7 @@ pub struct WhenSpent {
     pub body: Arc<Body>,
 }
 
-/// Whose control permanents enter under. [CR 110.2a]
+/// Whose control permanents enter under. [CR 110.2, 110.2a]
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Default, Serialize, Deserialize)]
 pub enum Under {
     #[default]

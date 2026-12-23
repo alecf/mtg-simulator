@@ -15,6 +15,8 @@ pub enum Reason {
     Mulligan,
     /// Cards to put on the bottom, highest first. [CR 103.5]
     MulliganBottom,
+    /// Which card in the opening hand to take an action with next. [CR 103.6]
+    OpeningHand,
     /// Take an action or pass. [CR 117.1]
     Priority,
     /// Activate mana abilities before paying. [CR 601.2g]
@@ -104,7 +106,13 @@ pub enum Choice {
     },
     Player(PlayerId),
     Mode(usize),
-    /// No more modes or costs.
+    /// Take the action that this ability of a card in the opening hand allows.
+    /// [CR 103.6]
+    OpeningHand {
+        obj: ObjId,
+        ability: usize,
+    },
+    /// No more modes, costs, or actions.
     Done,
     /// Pay the mana cost.
     NormalCost,

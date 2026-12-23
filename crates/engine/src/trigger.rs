@@ -132,7 +132,7 @@ impl Game {
                 continue;
             } else if mana {
                 let scope = Scope { cause: p.cause, ..Scope::new(p.ability.source, p.controller) };
-                let run = Run::mana_ability(scope, p.ability.body);
+                let run = Run::unstacked(scope, p.ability.body);
                 self.frames.push(Frame::Run(Box::new(run)));
             } else {
                 self.triggered.push(p);

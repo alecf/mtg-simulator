@@ -2,7 +2,7 @@
 
 ["101.1"]
 hash = "575d08c98bef"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/game.rs::concede",
   "crates/engine/src/limits.rs::cant_happen",
@@ -34,7 +34,8 @@ examples = [
 
 ["101.2a"]
 hash = "2c66ac78308b"
-status = "todo"
+status = "definitional"
+note = "Limits 101.2; adding and removing abilities is 113.10."
 
 ["101.3"]
 hash = "fcd83f5076d8"
@@ -50,7 +51,7 @@ tests = [
 
 ["101.4"]
 hash = "3bbf782e80a9"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/resolve.rs",
   "crates/engine/src/resolve.rs::carry_out",
@@ -62,16 +63,29 @@ tests = [
   "crates/cards/tests/rules/triggers.rs::the_order_of_triggers",
 ]
 examples = [
-  { hash = "e23b6a46f36a", tests = [] },
+  { hash = "e23b6a46f36a", tests = ["crates/cards/tests/rules/spells.rs::each_player_sacrifices"] },
 ]
 
 ["101.4a"]
 hash = "749afa52ff2b"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/observe.rs",
+]
+tests = [
+  "crates/cards/tests/rules/spells.rs::everyone_discards",
+]
 
 ["101.4b"]
 hash = "1a0477b67116"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/observe.rs",
+  "crates/engine/src/resolve.rs::chosen_so_far",
+]
+tests = [
+  "crates/cards/tests/rules/spells.rs::each_player_sacrifices",
+]
 
 ["101.4c"]
 hash = "a8dff14cd7cd"
@@ -83,7 +97,11 @@ status = "todo"
 
 ["101.4e"]
 hash = "a8a00e304aaf"
-status = "todo"
+status = "implemented"
 code = [
+  "crates/engine/src/frame.rs::step_opening",
   "crates/engine/src/frame.rs::step_setup",
+]
+tests = [
+  "crates/cards/tests/rules/setup.rs::actions_with_cards_from_the_opening_hand",
 ]

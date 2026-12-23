@@ -143,6 +143,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/spells.rs::discarding",
+  "crates/cards/tests/rules/spells.rs::everyone_discards",
 ]
 
 ["701.9c"]
@@ -309,7 +310,8 @@ status = "todo"
 
 ["701.17"]
 hash = "a5feb9527e76"
-status = "todo"
+status = "definitional"
+note = "Heading; see 701.17a-701.17d."
 code = [
   "crates/engine/src/card.rs::any",
   "crates/engine/src/event.rs",
@@ -391,7 +393,8 @@ status = "todo"
 
 ["701.20"]
 hash = "36b830bdb447"
-status = "todo"
+status = "definitional"
+note = "Heading; see 701.20a-701.20e."
 code = [
   "crates/engine/src/card.rs::any",
 ]
@@ -492,7 +495,8 @@ status = "todo"
 
 ["701.23"]
 hash = "49c266baaaa7"
-status = "todo"
+status = "definitional"
+note = "Heading; see 701.23a-701.23j."
 code = [
   "crates/engine/src/card.rs::any",
   "crates/engine/src/resolve.rs",
@@ -523,6 +527,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/libraries.rs::searching_for_a_basic_land",
   "crates/cards/tests/rules/libraries.rs::splinter",
+  "crates/cards/tests/rules/tokens.rs::lander",
 ]
 examples = [
   { hash = "3de26aff0f46", tests = ["crates/cards/tests/rules/libraries.rs::splinter"] },
@@ -591,7 +596,8 @@ status = "todo"
 
 ["701.24"]
 hash = "317cb3a7efad"
-status = "todo"
+status = "definitional"
+note = "Heading; see 701.24a-701.24g."
 
 ["701.24a"]
 hash = "eae7bb1e3e3f"

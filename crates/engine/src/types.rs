@@ -301,7 +301,7 @@ pub(crate) static LOYALTY: LazyLock<CounterKind> = LazyLock::new(|| CounterKind:
 pub(crate) static POISON: LazyLock<CounterKind> = LazyLock::new(|| CounterKind::new("poison"));
 pub(crate) static ENERGY: LazyLock<CounterKind> = LazyLock::new(|| CounterKind::new("energy"));
 
-/// One mana symbol in a cost. [CR 107.4]
+/// One mana symbol in a cost; {0} is a cost without any. [CR 107.4, 107.4d]
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Debug)]
 pub enum ManaSymbol {
     /// `{3}`

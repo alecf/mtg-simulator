@@ -300,7 +300,7 @@ impl Game {
         cheapest.map(|f| f.cost.clone()).unwrap_or_default()
     }
 
-    /// "Cast this spell only ..." [CR 601.3]
+    /// "Cast this spell only ..." [CR 601.3, 113.6e]
     fn may_be_cast_now(&self, s: &Scope) -> bool {
         self.abilities_of(s.source).all(|(_, _, a)| match a {
             Ability::CastOnlyIf(c) => self.holds(c, s),

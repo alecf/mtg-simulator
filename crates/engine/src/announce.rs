@@ -1359,7 +1359,7 @@ impl Game {
         if let Some(receipt) = self.paid.take() {
             self.trigger_on_spending(&receipt.spent, &scope);
             let scope = Scope { slots: receipt.slots, ..scope };
-            let run = Run::mana_ability(scope, a.body.clone());
+            let run = Run::unstacked(scope, a.body.clone());
             let run = run.activated(f.serial, a.cost.contains(&Cost::Tap));
             self.frames.push(Frame::Run(Box::new(run)));
             if self.present(f.obj).is_some() && a.per_turn.is_some() {

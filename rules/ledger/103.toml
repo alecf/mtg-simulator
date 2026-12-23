@@ -135,15 +135,37 @@ status = "todo"
 
 ["103.6"]
 hash = "89cd0f5e6542"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs",
+  "crates/engine/src/decision.rs",
+  "crates/engine/src/frame.rs",
+  "crates/engine/src/frame.rs::step_opening",
+]
+tests = [
+  "crates/cards/tests/rules/setup.rs::a_leyline",
+  "crates/cards/tests/rules/setup.rs::actions_with_cards_from_the_opening_hand",
+]
 
 ["103.6a"]
 hash = "0696d2685f17"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::step_opening",
+]
+tests = [
+  "crates/cards/tests/rules/setup.rs::actions_with_cards_from_the_opening_hand",
+]
 
 ["103.6b"]
 hash = "077c58e1af3b"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::step_opening",
+]
+tests = [
+  "crates/cards/tests/rules/setup.rs::actions_with_cards_from_the_opening_hand",
+]
 
 ["103.6c"]
 hash = "d72ccd3c049c"

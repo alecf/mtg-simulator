@@ -220,9 +220,12 @@ examples = [
 
 ["608.3f"]
 hash = "af2a2df8dc92"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/event.rs::move_object",
+]
+tests = [
+  "crates/cards/tests/rules/tokens.rs::a_copy_of_a_permanent_spell",
 ]
 
 ["608.3g"]

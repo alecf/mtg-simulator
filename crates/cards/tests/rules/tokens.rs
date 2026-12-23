@@ -199,3 +199,81 @@ fn a_token_each_turn() {
     s.resolve();
     assert_eq!((tokens(&s, A), s.life(A)), (vec!["Faerie Rogue Token".to_string(); 2], 18));
 }
+
+// [CR 111.10u, 701.23b]
+#[test]
+fn lander() {
+    let mut s = Scenario::new()
+        .hand(A, "Sami's Curiosity")
+        .library(A, "Memnite; Island; Forest")
+        .battlefield(A, "3 Forest")
+        .start(A, PrecombatMain);
+    s.cast_and_resolve(A, "Sami's Curiosity");
+    assert_eq!(s.life(A), 22);
+    s.activate("Lander Token").pay();
+    assert_eq!(tokens(&s, A), [""; 0]);
+    s.pass().pass().expects(A, Reason::Search).select(&["Island"]);
+    assert!(s.tapped("Island"));
+}
+
+// Its mana can be spent on anything but a nonartifact spell. [CR 111.10h, 106.6]
+#[test]
+fn powerstone() {
+    let mut s = Scenario::new()
+        .hand(A, "Excavation Explosion; Divination; Shock; Sol Ring")
+        .battlefield(A, "Mountain; 2 Island; Millstone")
+        .library(A, "4 Memnite")
+        .library(B, "4 Plains")
+        .start(A, PrecombatMain);
+    s.cast_at(A, "Excavation Explosion", "B").resolve();
+    assert_eq!(s.life(B), 17);
+    assert!(s.tapped("Powerstone Token"));
+    s.to_turn(A, PrecombatMain);
+    let mut other = s.clone();
+    assert!(s.offers("Divination"));
+    s.cast_at(A, "Shock", "B").resolve();
+    assert!(!s.offers("Divination"), "two Islands and mana that can't be spent on it");
+    assert!(s.offers("Sol Ring"));
+    s.activate("Powerstone Token").activate("Island");
+    s.activate("Millstone").target(&["B"]).spend().pass().pass();
+    s.expects(B, Reason::GraveyardOrder);
+    other.activate("Powerstone Token");
+    other.begin_cast(A, "Sol Ring").spend().resolve();
+    assert_eq!(other.mana(A), []);
+}
+
+// The X of the spell, for the ability that triggers when it enters. [CR 107.3m]
+#[test]
+fn an_entering_permanent_with_x() {
+    let mut s = Scenario::new()
+        .hand(A, "Farmer Cotton")
+        .battlefield(A, "2 Forest; 2 Plains")
+        .start(A, PrecombatMain);
+    s.begin_cast(A, "Farmer Cotton").x(2).pay().resolve().resolve();
+    assert_eq!(tokens(&s, A).len(), 4);
+    let mut v = tokens(&s, A);
+    v.dedup();
+    assert_eq!(v, ["Halfling Token", "Food Token"]);
+}
+
+// The copy resolves first and becomes a token. It is owned by the player who put it
+// on the stack, and keeps the X. It isn't created.
+// [CR 111.13, 112.2, 608.3f, 707.10f, 107.3m]
+#[test]
+fn a_copy_of_a_permanent_spell() {
+    let mut s = Scenario::new()
+        .hand(A, "Farmer Cotton")
+        .battlefield(A, "Lithoform Engine; 5 Forest; 4 Plains")
+        .start(A, PrecombatMain);
+    s.begin_cast(A, "Farmer Cotton").x(2).pay();
+    s.activate("Lithoform Engine").target(&["Farmer Cotton"]).pay().resolve();
+    assert_eq!(s.stack(), ["Farmer Cotton", "Farmer Cotton"]);
+    assert_eq!(s.game.object(s.game.stack()[1]).unwrap().owner, A);
+    s.resolve();
+    assert_eq!(tokens(&s, A), ["Farmer Cotton"]);
+    let made = |e: &&Event| matches!(e, Event::CreateToken { .. });
+    assert_eq!(s.batches().flatten().filter(made).count(), 0);
+    assert_eq!(s.stack(), ["Farmer Cotton", "Farmer Cotton ability"]);
+    s.resolve();
+    assert_eq!(tokens(&s, A).len(), 5, "X is 2 for the copy too");
+}
