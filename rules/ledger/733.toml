@@ -47,11 +47,22 @@ examples = [
 
 ["733.4"]
 hash = "2590bb188202"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/repeat.rs::check_for_loop",
+]
+tests = [
+  "crates/cards/tests/rules/ending.rs::a_loop_of_mandatory_actions_is_a_draw",
+  "crates/cards/tests/rules/ending.rs::a_loop_with_a_choice_goes_on",
+]
 
 ["733.5"]
 hash = "cb285a1a5e38"
-status = "todo"
+status = "definitional"
+note = "Loops end only by choices players make of their own accord; see 104.4b, where passing never counts as breaking one."
+tests = [
+  "crates/cards/tests/rules/ending.rs::a_loop_of_mandatory_actions_is_a_draw",
+]
 examples = [
   { hash = "abe11c5195d0", tests = [] },
 ]

@@ -127,6 +127,27 @@ class PaySymbolWithLife:
 
 
 @dataclass(frozen=True, slots=True)
+class PayPart:
+    """Pay this part of the cost next: 0 is the mana, and n the nth other part."""
+
+    part: int
+
+
+@dataclass(frozen=True, slots=True)
+class UndoMana:
+    """Undo a mana ability of this object along with an illegal action."""
+
+    source: int
+
+
+@dataclass(frozen=True, slots=True)
+class KeepMana:
+    """Let what a mana ability of this object did stand."""
+
+    source: int
+
+
+@dataclass(frozen=True, slots=True)
 class PutTrigger:
     """Put this source's waiting triggered ability on the stack next."""
 
@@ -165,6 +186,9 @@ Choice = (
     | PaySymbolWithMana
     | PaySymbolWithGeneric
     | PaySymbolWithLife
+    | PayPart
+    | UndoMana
+    | KeepMana
     | PutTrigger
     | AddMana
     | ChangeTarget
@@ -203,6 +227,12 @@ def _choice(j: Json) -> Choice:
             return PaySymbolWithGeneric(n)
         case "PayLife":
             return PaySymbolWithLife()
+        case {"PayPart": i}:
+            return PayPart(i)
+        case {"Undo": o}:
+            return UndoMana(o)
+        case {"Keep": o}:
+            return KeepMana(o)
         case {"Trigger": {"source": s, "waiting": i}}:
             return PutTrigger(s, i)
         case {"Mana": m}:
@@ -305,6 +335,8 @@ Reason = Literal[
     "DivideAmongTargets",
     "WhichEvent",
     "TriggerOrder",
+    "PaymentOrder",
+    "UndoMana",
     "PayCost",
     "ManaColor",
     "May",

@@ -123,11 +123,13 @@ tests = [
 
 ["601.2h"]
 hash = "34bc9bbece44"
-status = "todo"
+status = "implemented"
 code = [
+  "crates/engine/src/announce.rs::from_library",
   "crates/engine/src/announce.rs::step_pay",
   "crates/engine/src/card.rs::you",
   "crates/engine/src/decision.rs",
+  "crates/engine/src/state.rs::is_main",
 ]
 tests = [
   "crates/cards/tests/rules/abilities.rs::exiling_cards_from_the_graveyard",
@@ -137,6 +139,7 @@ tests = [
   "crates/cards/tests/rules/costs.rs::exiling_a_blue_card",
   "crates/cards/tests/rules/costs.rs::nothing_to_sacrifice",
   "crates/cards/tests/rules/costs.rs::sacrificing_a_creature_to_cast",
+  "crates/cards/tests/rules/costs.rs::the_order_of_payments",
 ]
 examples = [
   { hash = "72ddd9dae2a6", tests = [] },

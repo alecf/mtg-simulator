@@ -26,6 +26,20 @@ pub struct Announce {
     cost: Vec<Cost>,
     /// The game just before, for casting and activating. [CR 734.1]
     before: Option<Arc<Game>>,
+    /// What the mana abilities activated along the way did, for keeping them when
+    /// the rest is undone. [CR 734.1]
+    journal: Vec<Entry>,
+    /// Those settled so far, and whether they are kept.
+    settled: BTreeMap<u64, bool>,
+}
+
+/// One batch of events caused by a mana ability.
+#[derive(Clone, Hash, Debug, Serialize, Deserialize)]
+struct Entry {
+    /// Which activation this belongs to.
+    serial: u64,
+    source: ObjId,
+    events: Vec<Event>,
 }
 
 #[derive(Clone, Hash, Debug, Serialize, Deserialize)]
@@ -59,6 +73,8 @@ enum Stage {
     Divide(usize, usize),
     Cost,
     Paid,
+    /// It has failed. Players choose which mana abilities to undo. [CR 734.1]
+    Undo,
 }
 
 /// Paying a cost. Sets `Game::paid`.
@@ -81,10 +97,12 @@ enum PayStage {
     Symbols,
     /// Mana abilities may be activated. [CR 601.2g]
     Window,
-    /// Mana picked so far for the first parts of the cost.
-    Mana(Vec<Mana>),
-    /// Position among the other costs.
-    Others(usize),
+    /// Parts still to pay: 0 is the mana, and n the nth other cost.
+    Parts(Vec<usize>),
+    /// Mana picked so far for the first parts of the mana cost.
+    Mana { chosen: Vec<Mana>, left: Vec<usize> },
+    /// Paying one of the other costs.
+    Other { part: usize, left: Vec<usize> },
 }
 
 /// A mana ability: the object and the ability's position.
@@ -124,11 +142,15 @@ pub struct ManaAbility {
     obj: ObjId,
     ability: u32,
     paying: bool,
+    /// Tells activations apart: the number of decisions made before it.
+    serial: u64,
+    /// The game just before, if paying could fail halfway. [CR 734.1]
+    before: Option<Arc<Game>>,
 }
 
 impl ManaAbility {
-    pub fn new(player: PlayerId, obj: ObjId, ability: u32) -> Self {
-        ManaAbility { player, obj, ability, paying: false }
+    pub fn new(player: PlayerId, obj: ObjId, ability: u32, serial: u64) -> Self {
+        ManaAbility { player, obj, ability, paying: false, serial, before: None }
     }
 }
 
@@ -263,6 +285,8 @@ impl Game {
             announced,
             cost: vec![],
             before,
+            journal: vec![],
+            settled: BTreeMap::new(),
         })));
     }
 
@@ -480,6 +504,7 @@ impl Game {
                 self.frames.push(Frame::Announce(f));
                 self.pay(player, &cost, scope);
             }
+            Stage::Undo => self.undo(f),
             // [CR 601.2i]
             Stage::Paid => {
                 let Some(receipt) = self.paid.take() else { return self.fail(*f) };
@@ -620,11 +645,81 @@ impl Game {
     /// It can't go on. A spell or activated ability is undone; a triggered ability
     /// is removed from the stack. [CR 734.1, 603.3c, 603.3d]
     fn fail(&mut self, f: Announce) {
-        let Some(before) = f.before else {
+        if f.before.is_none() {
             return self.propose(vec![Event::Cease { obj: f.obj.unwrap() }]);
+        }
+        self.frames.push(Frame::Announce(Box::new(Announce { stage: Stage::Undo, ..f })));
+    }
+
+    /// Ask about each mana ability whether it is undone too, unless that is settled
+    /// by the rules; then go back. [CR 734.1]
+    fn undo(&mut self, mut f: Box<Announce>) {
+        // An ability comes before those whose mana was spent on it.
+        let before = f.before.clone().expect("checked in `fail`");
+        let spent = mana_spent_on(&f.journal, f.player, &before.player(f.player).mana);
+        let settled = |s: &u64| f.settled.contains_key(s);
+        let ready = |e: &&Entry| {
+            let mut on = spent.iter().filter(|(from, _)| *from == e.serial);
+            !settled(&e.serial) && on.all(|(_, on)| settled(on))
         };
-        // Everything is undone, except that it took decisions. Random numbers are
-        // not reused, and `sample` may have changed the cards.
+        if let Some(e) = f.journal.iter().filter(ready).min_by_key(|e| e.serial) {
+            let mut mine = f.journal.iter().filter(|x| x.serial == e.serial);
+            let must_stay = mine.any(|x| x.events.iter().any(|e| self.irreversible(e)))
+                || spent.iter().any(|(from, on)| *from == e.serial && f.settled[on]);
+            let (serial, source) = (e.serial, e.source);
+            let keep = must_stay
+                || match self.take_choice() {
+                    Some(i) => i == 1,
+                    None => {
+                        let player = f.player;
+                        self.frames.push(Frame::Announce(f));
+                        let options = vec![Choice::Undo(source), Choice::Keep(source)];
+                        let kind = Kind::Choose { options, reverses: None };
+                        return self.ask(player, Reason::UndoMana, kind);
+                    }
+                };
+            f.settled.insert(serial, keep);
+            return self.frames.push(Frame::Announce(f));
+        }
+        self.go_back_to(before);
+        for e in f.journal {
+            if f.settled[&e.serial] {
+                self.commit_again(e.events);
+                self.recheck_priority();
+            }
+        }
+    }
+    /// Whether an event can't be undone. [CR 734.1]
+    fn irreversible(&self, e: &Event) -> bool {
+        match e {
+            Event::Shuffle { .. } => true,
+            Event::Move(m) => {
+                let from_library = self.obj(m.obj).zone == Zone::Library;
+                m.to == Zone::Library || from_library && m.to != Zone::Stack
+            }
+            _ => false,
+        }
+    }
+
+    /// If these events are part of a mana ability activated while announcing
+    /// something, note them there.
+    pub(crate) fn note_mana_events(&mut self, events: &[Event]) {
+        let serial = |f: &Frame| match f {
+            Frame::ManaAbility(m) => Some((m.serial, m.obj)),
+            Frame::Run(r) => r.serial(),
+            _ => None,
+        };
+        let at = |f: &Frame| matches!(f, Frame::Announce(a) if a.before.is_some());
+        let Some(i) = self.frames.iter().rposition(at) else { return };
+        let mut above = self.frames[i..].iter().rev();
+        let Some((serial, source)) = above.find_map(serial) else { return };
+        let Frame::Announce(a) = &mut self.frames[i] else { unreachable!() };
+        a.journal.push(Entry { serial, source, events: events.to_vec() });
+    }
+
+    /// Everything is undone, except that it took decisions. Random numbers are not
+    /// reused, and `sample` may have changed the cards.
+    fn go_back_to(&mut self, before: Arc<Game>) {
         *self = Game {
             log: std::mem::take(&mut self.log),
             decisions: self.decisions,
@@ -668,7 +763,7 @@ impl Game {
                 if f.mana.is_empty() {
                     // Nothing to activate mana abilities for.
                     if payable(self) {
-                        f.stage = PayStage::Others(0);
+                        f.stage = f.all_parts();
                         self.frames.push(Frame::Pay(f));
                     }
                     return;
@@ -685,17 +780,46 @@ impl Game {
                     }
                     Some(Choice::Activate { obj, ability }) => {
                         self.frames.push(Frame::Pay(f));
-                        let a = ManaAbility::new(player, obj, ability);
+                        let a = ManaAbility::new(player, obj, ability, self.decisions);
                         self.frames.push(Frame::ManaAbility(a));
                     }
                     Some(_) if enough => {
-                        f.stage = PayStage::Mana(vec![]);
+                        f.stage = f.all_parts();
                         self.frames.push(Frame::Pay(f));
                     }
                     Some(_) => {} // Not paid.
                 }
             }
-            PayStage::Mana(chosen) => {
+            // [CR 601.2h]
+            PayStage::Parts(left) => {
+                let mut left = std::mem::take(left);
+                if left.is_empty() {
+                    self.paid = Some(f.receipt);
+                    return;
+                }
+                // Those that move cards out of a library come last.
+                let late = |n: &usize| *n > 0 && from_library(&f.others[*n - 1]);
+                let early = left.iter().filter(|n| !late(n)).count();
+                left.sort_by_key(late);
+                let now = if early > 0 { early } else { left.len() };
+                let i = match self.take_choice() {
+                    Some(i) => i,
+                    None if now == 1 || !self.config.ask_payment_order => 0,
+                    None => {
+                        let options = left[..now].iter().map(|n| Choice::PayPart(*n)).collect();
+                        f.stage = PayStage::Parts(left);
+                        self.frames.push(Frame::Pay(f));
+                        let kind = Kind::Choose { options, reverses: None };
+                        return self.ask(player, Reason::PaymentOrder, kind);
+                    }
+                };
+                f.stage = match left.remove(i) {
+                    0 => PayStage::Mana { chosen: vec![], left },
+                    n => PayStage::Other { part: n - 1, left },
+                };
+                self.frames.push(Frame::Pay(f));
+            }
+            PayStage::Mana { chosen, left: parts } => {
                 // One option per type of mana left; mana of one type is interchangeable.
                 let mut left = self.player(player).mana.clone();
                 for m in chosen.iter() {
@@ -704,7 +828,7 @@ impl Game {
                 let Some(need) = f.mana.get(chosen.len()) else {
                     let mana = std::mem::take(chosen);
                     f.receipt.spent.clone_from(&mana);
-                    f.stage = PayStage::Others(0);
+                    f.stage = PayStage::Parts(std::mem::take(parts));
                     self.frames.push(Frame::Pay(f));
                     return self.propose(vec![Event::SpendMana { player, mana }]);
                 };
@@ -721,11 +845,9 @@ impl Game {
                     self.ask(player, Reason::SpendMana, kind);
                 }
             }
-            PayStage::Others(i) => {
-                let Some(cost) = f.others.get(*i).cloned() else {
-                    self.paid = Some(f.receipt);
-                    return;
-                };
+            PayStage::Other { part, left } => {
+                let cost = f.others[*part].clone();
+                let left = std::mem::take(left);
                 if !self.can_pay_one(player, &cost, &f.scope) {
                     return; // An earlier payment used it up.
                 }
@@ -748,6 +870,7 @@ impl Game {
                         } else if let Some(v) = self.take_objects() {
                             v
                         } else {
+                            f.stage = PayStage::Other { part: *part, left };
                             self.frames.push(Frame::Pay(f));
                             let from = from.into_iter().map(Entity::Object).collect();
                             let kind = Kind::Select { from, min: n, max: n, ordered: false };
@@ -768,7 +891,7 @@ impl Game {
                         }
                     }
                 };
-                *i += 1;
+                f.stage = PayStage::Parts(left);
                 self.frames.push(Frame::Pay(f));
                 if !events.is_empty() {
                     self.propose(events);
@@ -956,6 +1079,9 @@ impl Game {
         let a = self.activated(f.obj, f.ability as usize).clone();
         if !f.paying {
             f.paying = true;
+            if a.cost.len() > 1 {
+                f.before = Some(self.snapshot());
+            }
             let player = f.player;
             self.frames.push(Frame::ManaAbility(f));
             return self.pay(player, &a.cost, scope);
@@ -963,13 +1089,51 @@ impl Game {
         if let Some(receipt) = self.paid.take() {
             let scope = Scope { slots: receipt.slots, ..scope };
             let run = Run::mana_ability(scope, a.body.clone());
-            let run = run.by_tapping(a.cost.contains(&Cost::Tap));
+            let run = run.activated(f.serial, a.cost.contains(&Cost::Tap));
             self.frames.push(Frame::Run(Box::new(run)));
             if self.present(f.obj).is_some() && a.per_turn.is_some() {
                 self.propose(vec![Event::Used { obj: f.obj, ability: f.ability as usize }]);
             }
+        } else if let Some(before) = f.before {
+            self.go_back_to(before);
         }
     }
+}
+
+impl Pay {
+    fn all_parts(&self) -> PayStage {
+        let first = if self.mana.is_empty() { 1 } else { 0 };
+        PayStage::Parts((first..=self.others.len()).collect())
+    }
+}
+
+/// Whether a payment moves cards from a library. [CR 601.2h]
+fn from_library(c: &Cost) -> bool {
+    matches!(c, Cost::Exile(pick) if pick.what.contains(&Filter::In(Zone::Library)))
+}
+
+/// Pairs of mana abilities, where mana from the first was spent on the second.
+/// `pool` is the mana from before.
+fn mana_spent_on(journal: &[Entry], p: PlayerId, pool: &[Mana]) -> Vec<(u64, u64)> {
+    let mut pool: Vec<_> = pool.iter().map(|m| (*m, None)).collect();
+    let mut out = vec![];
+    for e in journal {
+        for event in &e.events {
+            match event {
+                Event::AddMana { player, mana, .. } if *player == p => {
+                    pool.extend(mana.iter().map(|m| (*m, Some(e.serial))));
+                }
+                Event::SpendMana { player, mana } if *player == p => {
+                    for m in mana {
+                        let i = pool.iter().position(|x| x.0 == *m).expect("mana is in the pool");
+                        out.extend(pool.remove(i).1.map(|from| (from, e.serial)));
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+    out
 }
 
 fn part(body: Arc<Body>) -> Part {

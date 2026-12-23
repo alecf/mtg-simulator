@@ -148,3 +148,31 @@ fn broken_states_are_noticed() {
         v["exile"].as_array_mut().unwrap().push(moved);
     }));
 }
+
+/// Bob knows a card in Alice's hand. When she puts cards back unseen, he can't tell
+/// whether it was among them.
+// [CR 400.2, 401.2, 402.3]
+#[test]
+fn a_known_card_put_back_unseen() {
+    let start = || {
+        let mut s = Scenario::new()
+            .hand(A, "Brainstorm; Hill Giant")
+            .library(A, "3 Forest; Swamp")
+            .battlefield(A, "Island; Memnite")
+            .hand(B, "Unsummon")
+            .battlefield(B, "Island")
+            .start(A, Step::PrecombatMain);
+        s.cast_at(B, "Unsummon", "Memnite").resolve();
+        let hand = &s.game.observe(B).players[0].hand;
+        assert_eq!(hand.iter().map(|o| &*o.chars.name).collect::<Vec<_>>(), ["Memnite"]);
+        s.cast(A, "Brainstorm").pass().pass();
+        s
+    };
+    let (mut one, mut two) = (start(), start());
+    one.select(&["Memnite", "Forest"]);
+    two.select(&["Hill Giant", "Forest"]);
+    let seen = |s: &Play| s.game.observe(B);
+    assert_eq!(seen(&one), seen(&two));
+    // Alice knows what she put there, also when she draws it again.
+    assert_eq!(one.game.observe(A).players[0].library.len(), 2);
+}

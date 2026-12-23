@@ -326,3 +326,24 @@ fn saving_after_choosing_to_pay_life() {
     let loaded: Game = serde_json::from_str(&saved).unwrap();
     assert_eq!(loaded.state_hash(), s.game.state_hash());
 }
+
+// The parts of a cost can be paid in any order. [CR 601.2h]
+#[test]
+fn the_order_of_payments() {
+    for mana_first in [true, false] {
+        let mut s = Scenario::with(|c| c.ask_payment_order = true)
+            .hand(A, "Fling")
+            .battlefield(A, "2 Mountain; Memnite")
+            .start(A, PrecombatMain);
+        s.begin_cast(A, "Fling").target(&["B"]).activate("Mountain").activate("Mountain#2");
+        s.choose(Choice::Pay).expects(A, Reason::PaymentOrder);
+        assert_eq!(s.options(), [Choice::PayPart(0), Choice::PayPart(1)]);
+        s.choose(Choice::PayPart(if mana_first { 0 } else { 1 }));
+        assert_eq!(s.names(A, Zone::Graveyard).is_empty(), mana_first);
+        while s.decision().reason == Reason::SpendMana {
+            s.answer(Answer::Choose(0));
+        }
+        s.expects(A, Reason::Priority);
+        assert_eq!((s.names(A, Zone::Graveyard), s.mana(A)), (vec!["Memnite".into()], vec![]));
+    }
+}

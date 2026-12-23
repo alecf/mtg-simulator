@@ -138,7 +138,7 @@ fn an_unpaid_spell_is_taken_back() {
     // The player is told which option takes the spell back.
     let Kind::Choose { options, reverses } = &s.decision().kind else { panic!() };
     assert_eq!(options[reverses.unwrap()], Choice::Pay);
-    s.choose(Choice::Pay);
+    s.choose(Choice::Pay).choose(Choice::Undo(in_play));
     s.expects(A, Reason::Priority);
     assert_eq!(s.game.observe(A), before);
     assert_eq!(s.mana(A), [Red], "from the ability activated beforehand");

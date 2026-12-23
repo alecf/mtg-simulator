@@ -114,6 +114,8 @@ pub enum Event {
     WinGame {
         player: PlayerId,
     },
+    /// [CR 104.4b]
+    DrawGame,
     /// An ability, or a copy outside the stack, ceases to exist. [CR 608.2n, 704.5e]
     Cease {
         obj: ObjId,
@@ -243,13 +245,25 @@ impl Game {
     }
 
     /// Carry out a batch. Nothing else modifies the state of the game proper.
-    pub(crate) fn commit(&mut self, mut events: Vec<Event>) {
+    pub(crate) fn commit(&mut self, events: Vec<Event>) {
+        self.carry_out_batch(events, false);
+    }
+    /// Events that happened before the game went back, and still have.
+    /// Abilities trigger again, except mana abilities, whose effects are repeated
+    /// by themselves. [CR 734.1]
+    pub(crate) fn commit_again(&mut self, events: Vec<Event>) {
+        self.carry_out_batch(events, true);
+    }
+    fn carry_out_batch(&mut self, mut events: Vec<Event>, again: bool) {
         self.clock += 1;
         let before = self.trigger_sources();
         for e in &mut events {
             self.apply(e);
         }
-        self.notice_triggers(&events, &before);
+        self.notice_triggers(&events, &before, again);
+        if !again {
+            self.note_mana_events(&events);
+        }
         if self.config.record_log && !events.is_empty() {
             self.log.push(LogEntry::Events(events.clone()));
         }
@@ -317,6 +331,9 @@ impl Game {
                 if self.player(*player).lost.is_none() && self.result.is_none() {
                     self.result = Some(GameResult::Win(*player));
                 }
+            }
+            Event::DrawGame => {
+                self.result.get_or_insert(GameResult::Draw);
             }
             Event::CreateDelayed(d) => self.delayed.push(*d.clone()),
             Event::DrawFromEmpty { player } => {
@@ -394,11 +411,20 @@ impl Game {
             PlayerSet::ALL
         } else if cause == MoveCause::Mulligan && to == Zone::Library && !bottom {
             PlayerSet::NONE // About to be shuffled.
+        } else if cause == MoveCause::Draw {
+            old.known_by.and(owner) // Everyone sees that it is the top card.
         } else {
             PlayerSet::one(owner)
         };
+        // Others no longer know which cards are left if one goes unseen.
+        if from == Zone::Hand && to.is_hidden() {
+            for o in self.player(owner).hand.clone() {
+                self.objects.get_mut(o).known_by = PlayerSet::one(owner);
+            }
+        }
         let chars = self.chars_arc(id);
-        let new = self.new_id();
+        let new = m.became.unwrap_or_else(|| self.new_id());
+        self.next_obj = self.next_obj.max(new.0);
         self.zone_mut(from, owner).retain(|x| *x != id);
         self.objects.get_mut(id).departed = Some(Departed { chars, became: Some(new) });
         if from == Zone::Battlefield {

@@ -5,6 +5,7 @@ use crate::{
     decision::{Answer, Decision, Reason},
     event::Event,
     frame::Frame,
+    repeat::Quiet,
     rng::Rng,
     types::{CardId, Entity, ManaType, ObjId, PlayerId},
     view::Chars,
@@ -45,6 +46,9 @@ impl PlayerSet {
     pub fn one(p: PlayerId) -> Self {
         PlayerSet(1 << p.0)
     }
+    pub fn and(self, p: PlayerId) -> Self {
+        PlayerSet(self.0 | 1 << p.0)
+    }
     pub fn contains(self, p: PlayerId) -> bool {
         self.0 & (1 << p.0) != 0
     }
@@ -63,7 +67,7 @@ pub struct Card {
 
 impl Card {
     pub(crate) fn new(def: Arc<CardDef>, owner: PlayerId) -> Self {
-        let mut h = StableHasher(FNV_BASIS);
+        let mut h = StableHasher::default();
         def.hash(&mut h);
         Card { printed: Arc::new(Chars::printed(&def)), digest: h.finish(), def, owner }
     }
@@ -392,7 +396,8 @@ pub struct Attacker {
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
 pub enum GameResult {
     Win(PlayerId),
-    /// All remaining players lost at once. [CR 104.4a]
+    /// All remaining players lost at once, or nothing can stop a loop.
+    /// [CR 104.4a, 104.4b]
     Draw,
     /// Not a game result under the rules: the simulation was cut short.
     Aborted(AbortReason),
@@ -426,6 +431,9 @@ pub struct Config {
     /// Ask owners to order cards put into a graveyard together [CR 404.3].
     /// Off, they go in an arbitrary fixed order.
     pub ask_graveyard_order: bool,
+    /// Ask in which order to pay the parts of a cost [CR 601.2h]. Off, they are
+    /// paid in the order they are written, mana first; it hardly ever matters.
+    pub ask_payment_order: bool,
     /// End the game as `Aborted` after this many decisions.
     pub decision_limit: u64,
     pub record_log: bool,
@@ -442,6 +450,7 @@ impl Default for Config {
             hand_size: 7,
             auto_forced: true,
             ask_graveyard_order: true,
+            ask_payment_order: false,
             decision_limit: 50_000,
             record_log: false,
             check_invariants: false,
@@ -491,6 +500,7 @@ pub struct Game {
     /// Abilities that have triggered but are not on the stack yet. [CR 603.3]
     pub(crate) triggered: Vec<Pending>,
     pub(crate) delayed: Vec<Delayed>,
+    pub(crate) quiet: Quiet,
     pub(crate) result: Option<GameResult>,
     pub(crate) decisions: u64,
     pub(crate) log: Vec<LogEntry>,
@@ -519,6 +529,7 @@ impl Hash for Game {
             paid,
             triggered,
             delayed,
+            quiet,
             result,
             decisions: _,
             log: _,
@@ -526,12 +537,18 @@ impl Hash for Game {
         cards.iter().for_each(|c| (c.digest, c.owner).hash(h));
         (players, objects, battlefield, stack, exile, turn).hash(h);
         (next_obj, clock, rng, shufflers, frames, pending, answer, committed, paid, result).hash(h);
-        (triggered, delayed).hash(h);
+        (triggered, delayed, quiet).hash(h);
     }
 }
 
 /// FNV-1a. Unlike the standard hasher it is not randomly keyed.
-struct StableHasher(u64);
+pub(crate) struct StableHasher(u64);
+
+impl Default for StableHasher {
+    fn default() -> Self {
+        StableHasher(FNV_BASIS)
+    }
+}
 
 const FNV_BASIS: u64 = 0xcbf2_9ce4_8422_2325;
 
@@ -650,7 +667,7 @@ impl Game {
 
     /// The same for two games exactly when they will continue identically.
     pub fn state_hash(&self) -> u64 {
-        let mut h = StableHasher(FNV_BASIS);
+        let mut h = StableHasher::default();
         self.hash(&mut h);
         h.finish()
     }

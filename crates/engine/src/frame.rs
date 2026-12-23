@@ -382,6 +382,8 @@ impl Game {
                 self.propose(events);
             } else if let Some(last) = self.triggered.iter().map(|t| t.id).max() {
                 self.frames.push(Frame::Triggers(last));
+            } else {
+                self.check_for_loop();
             }
             return;
         }
@@ -425,12 +427,25 @@ impl Game {
                 self.propose(vec![Event::Move(m.controlled(player))]);
             }
             Choice::Activate { obj, ability } if announce.is_none() => {
-                self.frames.push(Frame::ManaAbility(ManaAbility::new(player, obj, ability)));
+                self.frames.push(Frame::ManaAbility(ManaAbility::new(
+                    player,
+                    obj,
+                    ability,
+                    self.decisions,
+                )));
             }
             _ => {
                 let (what, before) = announce.expect("not offered at priority");
                 self.announce(player, what, Some(before));
             }
+        }
+    }
+
+    /// Something happened just before a player was to act, so look for state-based
+    /// actions and triggers again. [CR 117.5]
+    pub(crate) fn recheck_priority(&mut self) {
+        if let Some(Frame::Priority(f)) = self.frames.last_mut() {
+            f.ask = false;
         }
     }
 

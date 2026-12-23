@@ -21,6 +21,8 @@ pub struct Run {
     obj: Option<ObjId>,
     /// It is a mana ability with {T} in its cost. [CR 106.12]
     tapped: bool,
+    /// Which activation of a mana ability it is.
+    serial: Option<u64>,
     scope: Scope,
     /// Parts not begun yet, last first.
     parts: Vec<Part>,
@@ -51,11 +53,15 @@ impl Run {
     pub fn mana_ability(scope: Scope, body: Arc<Body>) -> Self {
         let parts = vec![Part { body, targets: vec![], divided: vec![] }];
         let doing = Doing::Nothing;
-        Run { obj: None, tapped: false, scope, parts, blocks: vec![], doing }
+        Run { obj: None, tapped: false, serial: None, scope, parts, blocks: vec![], doing }
     }
     /// [CR 106.12]
-    pub fn by_tapping(self, tapped: bool) -> Self {
-        Run { tapped, ..self }
+    pub fn activated(self, serial: u64, tapped: bool) -> Self {
+        Run { serial: Some(serial), tapped, ..self }
+    }
+    /// The activation and its source.
+    pub fn serial(&self) -> Option<(u64, ObjId)> {
+        self.serial.map(|s| (s, self.scope.source))
     }
     /// What is resolving, unless it is a mana ability.
     pub fn resolving(&self) -> Option<ObjId> {
@@ -111,6 +117,7 @@ impl Game {
         self.frames.push(Frame::Run(Box::new(Run {
             obj: Some(obj),
             tapped: false,
+            serial: None,
             scope,
             parts,
             blocks: vec![],

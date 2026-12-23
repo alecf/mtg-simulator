@@ -327,8 +327,88 @@ fn a_mana_ability_reversed() {
         .battlefield(A, "City of Brass; Forest")
         .start(A, PrecombatMain);
     s.begin_cast(A, "Runeclaw Bear").activate("City of Brass").choose(Choice::Mana(Green));
-    s.choose(Choice::Pay).expects(A, Reason::Priority);
+    s.choose(Choice::Pay).expects(A, Reason::UndoMana);
+    s.choose(Choice::Undo(s.permanent("City of Brass"))).expects(A, Reason::Priority);
     assert!(s.stack().is_empty() && s.mana(A).is_empty() && !s.tapped("City of Brass"));
+}
+
+// "Each player may also reverse" them: if she doesn't, the mana stays and the
+// ability that triggered from tapping the land does too. [CR 734.1]
+#[test]
+fn a_mana_ability_kept() {
+    let mut s = Scenario::new()
+        .hand(A, "Runeclaw Bear")
+        .battlefield(A, "City of Brass; Forest")
+        .start(A, PrecombatMain);
+    s.begin_cast(A, "Runeclaw Bear").activate("City of Brass").choose(Choice::Mana(Green));
+    s.choose(Choice::Pay);
+    s.choose(Choice::Keep(s.permanent("City of Brass")));
+    s.expects(A, Reason::Priority);
+    assert_eq!(s.names(A, Zone::Hand), ["Runeclaw Bear"]);
+    assert_eq!(s.stack(), ["City of Brass ability"]);
+    assert_eq!((s.mana(A), s.tapped("City of Brass")), (vec![Green], true));
+    s.resolve().cast(A, "Runeclaw Bear");
+    assert!(s.tapped("Forest"));
+}
+
+// The mana a triggered mana ability added stays with the rest, once.
+// [CR 734.1, 605.4a]
+#[test]
+fn keeping_what_a_triggered_mana_ability_added() {
+    let mut s = Scenario::new()
+        .hand(A, "Craw Wurm")
+        .battlefield(A, "3 Forest; Vernal Bloom")
+        .start(A, PrecombatMain);
+    s.begin_cast(A, "Craw Wurm").activate("Forest").choose(Choice::Pay);
+    s.choose(Choice::Keep(s.permanent("Forest"))).expects(A, Reason::Priority);
+    assert_eq!(s.mana(A), [Green, Green]);
+}
+
+// A mana ability can't be undone if its mana was spent on another that stays.
+// [CR 734.1]
+#[test]
+fn mana_spent_on_a_mana_ability_that_stays() {
+    let start = || {
+        let mut s = Scenario::new()
+            .hand(A, "Craw Wurm")
+            .battlefield(A, "5 Forest; Blood Pet; Salvaged Manaworker")
+            .start(A, PrecombatMain);
+        s.begin_cast(A, "Craw Wurm").activate("Salvaged Manaworker");
+        s.activate("Blood Pet").choose(Choice::Pay).answer(Answer::Choose(0));
+        s.choose(Choice::Mana(ManaType::Red)).choose(Choice::Pay).expects(A, Reason::UndoMana);
+        s
+    };
+    let mut s = start();
+    s.choose(Choice::Keep(s.permanent("Salvaged Manaworker"))).expects(A, Reason::Priority);
+    assert_eq!(
+        (s.mana(A), s.names(A, Zone::Graveyard)),
+        (vec![ManaType::Red], vec!["Blood Pet".into()])
+    );
+
+    let mut s = start();
+    s.choose(Choice::Undo(s.permanent("Salvaged Manaworker"))).expects(A, Reason::UndoMana);
+    let [_, Choice::Keep(pet)] = s.options()[..] else { panic!() };
+    s.choose(Choice::Keep(pet)).expects(A, Reason::Priority);
+    assert_eq!(
+        (s.mana(A), s.names(A, Zone::Graveyard)),
+        (vec![ManaType::Black], vec!["Blood Pet".into()])
+    );
+    assert!(s.can_activate("Salvaged Manaworker"), "its use was undone");
+}
+
+// The same if the mana was made beforehand. [CR 734.1]
+#[test]
+fn mana_from_an_earlier_ability_spent_on_one_that_stays() {
+    let mut s = Scenario::new()
+        .hand(A, "Craw Wurm")
+        .battlefield(A, "6 Forest; Salvaged Manaworker")
+        .start(A, PrecombatMain);
+    s.begin_cast(A, "Craw Wurm").activate("Forest").activate("Salvaged Manaworker");
+    s.choose(Choice::Pay).answer(Answer::Choose(0)).choose(Choice::Mana(ManaType::Red));
+    s.choose(Choice::Pay);
+    s.choose(Choice::Keep(s.permanent("Salvaged Manaworker")));
+    s.expects(A, Reason::Priority);
+    assert_eq!((s.mana(A), s.tapped("Forest")), (vec![ManaType::Red], true));
 }
 
 // Strionic Resonator copies a triggered ability, not an activated one.

@@ -89,6 +89,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/abilities.rs::a_triggered_mana_ability",
+  "crates/cards/tests/rules/abilities.rs::keeping_what_a_triggered_mana_ability_added",
 ]
 examples = [
   { hash = "c6ee0a2d016b", tests = ["crates/cards/tests/rules/abilities.rs::a_triggered_mana_ability"] },

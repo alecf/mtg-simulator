@@ -121,6 +121,7 @@ const WHITE_BLACK_GREEN: &[(usize, &str)] = &[
     (1, "Vicious Conquistador"),
     (1, "Agate-Blade Assassin"),
     (1, "Journey to Nowhere"),
+    (2, "Oblivion Ring"),
     (1, "Faceless Butcher"),
     (1, "Giant Spider"),
     (1, "King Cheetah"),

@@ -139,7 +139,17 @@ tests = [
 
 ["104.4b"]
 hash = "d347802e9752"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs",
+  "crates/engine/src/repeat.rs::check_for_loop",
+  "crates/engine/src/state.rs::is_main",
+]
+tests = [
+  "crates/cards/tests/rules/ending.rs::a_loop_goes_on_if_everyone_passes",
+  "crates/cards/tests/rules/ending.rs::a_loop_of_mandatory_actions_is_a_draw",
+  "crates/cards/tests/rules/ending.rs::a_loop_with_a_choice_goes_on",
+]
 
 ["104.4c"]
 hash = "407a2c211937"

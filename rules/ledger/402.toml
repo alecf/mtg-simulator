@@ -24,6 +24,7 @@ code = [
   "crates/engine/src/observe.rs::observe",
 ]
 tests = [
+  "crates/cards/tests/rules/interface.rs::a_known_card_put_back_unseen",
   "crates/cards/tests/rules/setup.rs::hidden_zones_are_hidden",
   "crates/cards/tests/rules/spells.rs::discarding",
 ]

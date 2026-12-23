@@ -118,3 +118,66 @@ fn forced_choices_can_be_automatic() {
     // Exactly the same choices are made either way, up to B's first real one.
     assert!(all_again >= all);
 }
+
+/// Two Oblivion Rings, the second of which has exiled the first, and a third in
+/// hand. `more` is on Bob's side.
+fn rings(more: &str) -> Play {
+    let mut s = Scenario::with(|c| c.auto_forced = true)
+        .hand(A, "3 Oblivion Ring")
+        .library(A, "9 Forest")
+        .library(B, "9 Forest")
+        .battlefield(A, "9 Plains")
+        .battlefield(B, more)
+        .start(A, PrecombatMain);
+    for _ in 0..2 {
+        s.cast(A, "Oblivion Ring");
+        while !s.game.stack().is_empty() {
+            s.resolve();
+            if s.decision().reason == Reason::Targets {
+                let last = s.candidates().pop().unwrap();
+                s.target(&[&last]);
+            }
+        }
+    }
+    s
+}
+
+// Each ring exiles another, which brings back the one that will exile it. Nobody
+// has any other choice, so the game is a draw. [CR 104.4b, 733.4, 733.5]
+#[test]
+fn a_loop_of_mandatory_actions_is_a_draw() {
+    let mut s = rings("");
+    assert_eq!(s.names(A, Zone::Exile), ["Oblivion Ring"]);
+    s.cast(A, "Oblivion Ring");
+    assert_eq!(s.result(), Some(&GameResult::Draw));
+    assert!(s.game.players().iter().all(|p| p.lost.is_none()));
+}
+
+// With something else to exile, Alice has a choice each time, so it isn't a draw
+// even if she always goes on. [CR 104.4b, 733.4]
+#[test]
+fn a_loop_with_a_choice_goes_on() {
+    let mut s = rings("Hill Giant");
+    s.cast(A, "Oblivion Ring");
+    for _ in 0..500 {
+        while s.decision().reason != Reason::Targets {
+            s.pass();
+        }
+        s.target(&["Oblivion Ring"]);
+    }
+    assert_eq!(s.result(), None);
+}
+
+// Being able to do something doesn't end the loop, only doing it. [CR 104.4b]
+#[test]
+fn a_loop_goes_on_if_everyone_passes() {
+    let mut s = rings("Forest; Forest");
+    s.cast(A, "Oblivion Ring");
+    let mut passes = 0;
+    while s.result().is_none() {
+        s.pass();
+        passes += 1;
+    }
+    assert_eq!(s.result(), Some(&GameResult::Draw));
+    assert!(passes < 200, "{passes}");
+}

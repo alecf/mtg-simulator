@@ -106,7 +106,7 @@ hash = "1fc814165a04"
 status = "implemented"
 code = [
   "crates/engine/src/resolve.rs",
-  "crates/engine/src/resolve.rs::by_tapping",
+  "crates/engine/src/resolve.rs::activated",
 ]
 tests = [
   "crates/cards/tests/rules/abilities.rs::a_triggered_mana_ability",

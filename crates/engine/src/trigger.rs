@@ -19,8 +19,9 @@ impl When {
 
 impl Game {
     /// Find everything that triggers from a batch just committed. `before` lists
-    /// the objects that had triggered abilities beforehand.
-    pub(crate) fn notice_triggers(&mut self, events: &[Event], before: &[ObjId]) {
+    /// the objects that had triggered abilities beforehand. Mana abilities don't
+    /// trigger `again`.
+    pub(crate) fn notice_triggers(&mut self, events: &[Event], before: &[ObjId], again: bool) {
         let now = self.trigger_sources();
         // With the events that made them trigger.
         let mut found: Vec<(Vec<usize>, Pending)> = vec![];
@@ -127,7 +128,9 @@ impl Game {
                 },
                 None => false,
             };
-            if mana {
+            if mana && again {
+                continue;
+            } else if mana {
                 let scope = Scope { cause: p.cause, ..Scope::new(p.ability.source, p.controller) };
                 let run = Run::mana_ability(scope, p.ability.body);
                 self.frames.push(Frame::Run(Box::new(run)));

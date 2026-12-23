@@ -15,6 +15,7 @@ code = [
   "crates/engine/src/state.rs::is_hidden",
 ]
 tests = [
+  "crates/cards/tests/rules/interface.rs::a_known_card_put_back_unseen",
   "crates/cards/tests/rules/setup.rs::hidden_zones_are_hidden",
   "crates/cards/tests/rules/setup.rs::public_zones_are_public",
 ]

@@ -46,6 +46,11 @@ pub enum Reason {
     WhichEvent,
     /// Which of a player's triggered abilities goes on the stack next. [CR 603.3b]
     TriggerOrder,
+    /// Which part of a cost to pay next. [CR 601.2h]
+    PaymentOrder,
+    /// Whether to undo a mana ability as well when something turned out to be
+    /// illegal. [CR 734.1]
+    UndoMana,
     /// Cards or permanents to pay a cost with. [CR 118.3]
     PayCost,
     /// Which mana to add. [CR 106.1]
@@ -91,6 +96,11 @@ pub enum Choice {
     PayMana(ManaType),
     PayGeneric(u32),
     PayLife,
+    /// A part of a cost: 0 is the mana, and n the nth other cost.
+    PayPart(usize),
+    /// Undo a mana ability of this object, or keep what it did.
+    Undo(ObjId),
+    Keep(ObjId),
     /// One of the player's abilities that have triggered, by position.
     Trigger {
         source: ObjId,
@@ -391,6 +401,7 @@ impl Game {
                 auto,
             });
         }
+        self.note_choice(d, &answer);
         self.answer = Some(answer);
     }
 

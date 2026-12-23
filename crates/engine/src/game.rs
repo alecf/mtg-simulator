@@ -132,6 +132,7 @@ impl GameBuilder {
             paid: None,
             triggered: vec![],
             delayed: vec![],
+            quiet: Default::default(),
             result: None,
             decisions: 0,
             log: vec![],

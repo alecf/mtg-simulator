@@ -18,6 +18,7 @@ pub mod event;
 mod frame;
 mod game;
 pub mod observe;
+mod repeat;
 mod resolve;
 pub mod rng;
 pub mod state;

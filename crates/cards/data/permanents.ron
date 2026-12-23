@@ -291,6 +291,19 @@
             body: (effects: [Move(what: Linked("exiled"), to: Battlefield, under: Owner)]),
         ),
     ]),
+    (name: "Oblivion Ring", mana_cost: "{2}{W}", types: [Enchantment], abilities: [
+        Triggered(
+            when: Moves(what: [This], to: Battlefield),
+            body: (
+                targets: [(what: [Not(Type(Land)), Other])],
+                effects: [Move(what: Target(0), to: Exile, slot: "exiled"), Link("exiled")],
+            ),
+        ),
+        Triggered(
+            when: Moves(what: [This], from: Battlefield),
+            body: (effects: [Move(what: Linked("exiled"), to: Battlefield, under: Owner)]),
+        ),
+    ]),
     (name: "Faceless Butcher", mana_cost: "{2}{B}{B}", types: [Creature],
      subtypes: ["Nightmare", "Horror"], power: 2, toughness: 3, abilities: [
         Triggered(
