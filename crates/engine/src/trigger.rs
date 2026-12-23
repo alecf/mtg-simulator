@@ -9,7 +9,6 @@ use crate::{
     state::*,
     types::{Entity, ObjId},
 };
-use std::sync::Arc;
 
 impl When {
     /// Whether the ability is looked for as things were before the event. [CR 603.10a]
@@ -23,44 +22,31 @@ impl Game {
     /// the objects that had triggered abilities beforehand.
     pub(crate) fn notice_triggers(&mut self, events: &[Event], before: &[ObjId]) {
         let now = self.trigger_sources();
-        let mut found = vec![];
-        for e in events {
-            let sources = before.iter().chain(now.iter().filter(|o| !before.contains(o)));
-            for &source in sources {
-                let o = self.obj(source);
-                for (index, a) in self.chars(source).triggered() {
-                    let there = if a.when.looks_back() { before } else { &now };
-                    if a.zone != o.zone || !there.contains(&source) {
-                        continue;
-                    }
-                    // [CR 603.3a, 113.8]
-                    let controller = o.controller.unwrap_or(o.owner);
-                    let scope = Scope::new(source, controller);
-                    for cause in self.causes(a, e, &scope) {
-                        // [CR 107.3m]
-                        let enters =
-                            matches!(&a.when, When::Moves { to: Some(Zone::Battlefield), .. })
-                                && cause.object == Some(source);
-                        let x = if o.zone == Zone::Stack || enters {
-                            o.announced.as_ref().and_then(|a| a.x)
-                        } else {
-                            None
-                        };
-                        found.push(Pending {
-                            or: vec![],
-                            controller,
-                            ability: StackAbility::new(
-                                source,
-                                a.body.clone(),
-                                a.only_if.clone(),
-                                Some(index),
-                            ),
-                            cause,
-                            slots: Slots::new(),
-                            x,
-                        });
-                    }
+        // With the events that made them trigger.
+        let mut found: Vec<(Vec<usize>, Pending)> = vec![];
+        let sources = before.iter().chain(now.iter().filter(|o| !before.contains(o)));
+        for &source in sources {
+            let o = self.obj(source);
+            for (index, a) in self.chars(source).triggered() {
+                let there = if a.when.looks_back() { before } else { &now };
+                if a.zone != o.zone || !there.contains(&source) {
+                    continue;
                 }
+                // [CR 603.3a, 113.8]
+                let controller = o.controller.unwrap_or(o.owner);
+                let scope = Scope::new(source, controller);
+                let causes = self.all_causes(a, events, &scope);
+                // [CR 107.3m]
+                let enters = matches!(&a.when, When::Moves { to: Some(Zone::Battlefield), .. });
+                let x = |c: &Cause| {
+                    let this = o.zone == Zone::Stack || enters && c.objects == [source];
+                    o.announced.as_ref().filter(|_| this).and_then(|a| a.x)
+                };
+                found.extend(causes.into_iter().map(|(from, cause)| {
+                    let x = x(&cause);
+                    let ability = StackAbility::triggered(source, a, Some(index));
+                    (from, Pending { x, ..Pending::new(controller, ability, cause) })
+                }));
             }
         }
         // Delayed ones trigger once, unless they have a duration. [CR 603.7b]
@@ -68,32 +54,72 @@ impl Game {
         while i < self.delayed.len() {
             let d = &self.delayed[i];
             let scope = Scope { slots: d.slots.clone(), ..Scope::new(d.source, d.controller) };
-            let mut causes: Vec<_> =
-                events.iter().flat_map(|e| self.causes(&d.ability, e, &scope)).collect();
+            let mut causes = self.all_causes(&d.ability, events, &scope);
             let pending = |cause, or| {
-                let (body, only_if) = (d.ability.body.clone(), d.ability.only_if.clone());
+                let ability = StackAbility::triggered(d.source, &d.ability, None);
                 Pending {
-                    controller: d.controller,
-                    ability: StackAbility::new(d.source, body, only_if, None),
-                    cause,
                     or,
                     slots: d.slots.clone(),
                     x: d.x,
+                    ..Pending::new(d.controller, ability, cause)
                 }
             };
             if d.this_turn {
-                found.extend(causes.into_iter().map(|c| pending(c, vec![])));
+                found.extend(causes.into_iter().map(|(from, c)| (from, pending(c, vec![]))));
                 i += 1;
             } else if causes.is_empty() {
                 i += 1;
             } else {
-                let first = causes.remove(0);
-                found.push(pending(first, causes));
+                let (from, first) = causes.remove(0);
+                let or = causes.into_iter().map(|(_, c)| c).collect();
+                found.push((from, pending(first, or)));
                 self.delayed.remove(i);
             }
         }
+        // "Triggers only once each turn", "do this only once each turn". [CR 603.2h]
+        found.retain(|(_, p)| {
+            let (source, Some(index)) = (p.ability.source, p.ability.index) else { return true };
+            let limit = match &self.chars(source).abilities[index] {
+                Ability::Triggered(a) => a.per_turn,
+                _ => None,
+            };
+            if p.ability.do_once && self.times_used(source, index) > 0 {
+                return false;
+            }
+            let Some(limit) = limit else { return true };
+            let ok = self.times_used(source, index) < limit;
+            if ok {
+                self.count_use(source, index);
+            }
+            ok
+        });
+        for (_, p) in &mut found {
+            p.id = self.new_id();
+        }
+        // Those that trigger from abilities triggering. [CR 603.3b]
+        let mut second = vec![];
+        for &source in &now {
+            let o = self.obj(source);
+            let controller = o.controller.unwrap_or(o.owner);
+            let scope = Scope::new(source, controller);
+            for (index, a) in self.chars(source).triggered() {
+                let When::Triggers(by) = &a.when else { continue };
+                let relevant = |i: &usize| !self.causes(by, &events[*i], &scope).is_empty();
+                let hit = found.iter().filter(|(from, _)| from.iter().any(relevant));
+                for (_, p) in hit.filter(|_| a.zone == o.zone) {
+                    let ability = StackAbility::triggered(source, a, Some(index));
+                    let cause = Cause { objects: vec![p.id], ..Cause::default() };
+                    second
+                        .push(Pending { second: true, ..Pending::new(controller, ability, cause) });
+                }
+            }
+        }
+        for mut p in second {
+            p.id = self.new_id();
+            found.push((vec![], p));
+        }
         // Triggered mana abilities don't use the stack. [CR 605.4a]
-        for p in found {
+        for (_, p) in found {
             let mana = match p.ability.index {
                 Some(i) => match &self.chars(p.ability.source).abilities[i] {
                     Ability::Triggered(a) => a.is_mana_ability(),
@@ -119,17 +145,51 @@ impl Game {
         all.copied().filter(|o| self.chars(*o).triggered().next().is_some()).collect()
     }
 
-    /// One cause for each time the event makes the ability trigger. [CR 603.2c, 603.4]
-    fn causes(&self, a: &Triggered, e: &Event, s: &Scope) -> Vec<Cause> {
+    /// What makes an ability trigger, each with the positions of its events. One for
+    /// each occurrence, or a single one for "one or more". [CR 603.2c, 603.4]
+    fn all_causes(&self, a: &Triggered, events: &[Event], s: &Scope) -> Vec<(Vec<usize>, Cause)> {
+        let holds = |cause: &Cause| {
+            let scope = Scope { cause: cause.clone(), ..s.clone() };
+            a.only_if.as_ref().is_none_or(|c| self.holds(c, &scope))
+        };
+        let each = events
+            .iter()
+            .enumerate()
+            .flat_map(|(i, e)| self.causes(&a.when, e, s).into_iter().map(move |c| (vec![i], c)));
+        let mut all: Vec<_> = each.filter(|(_, c)| holds(c)).collect();
+        if a.together && all.len() > 1 {
+            let (mut from, mut merged) = all.remove(0);
+            for (i, c) in all.drain(..) {
+                from.extend(i);
+                merged.objects.extend(c.objects);
+                merged.amount += c.amount;
+            }
+            all.push((from, merged));
+        }
+        all
+    }
+
+    pub(crate) fn times_used(&self, obj: ObjId, index: usize) -> u32 {
+        self.obj(obj).used.iter().find(|(i, _)| *i == index).map_or(0, |(_, n)| *n)
+    }
+    pub(crate) fn count_use(&mut self, obj: ObjId, index: usize) {
+        let used = &mut self.objects.get_mut(obj).used;
+        match used.iter_mut().find(|(i, _)| *i == index) {
+            Some((_, n)) => *n += 1,
+            None => used.push((index, 1)),
+        }
+    }
+
+    fn causes(&self, when: &When, e: &Event, s: &Scope) -> Vec<Cause> {
         let mut out = vec![];
-        let object = |o: ObjId| Cause { object: Some(o), ..Cause::default() };
+        let object = |o: ObjId| Cause { objects: vec![o], ..Cause::default() };
         let is = |o: ObjId, what: &[_]| self.has_qualities(Entity::Object(o), what, s);
-        match (&a.when, e) {
+        match (when, e) {
             (When::Moves { what, from, to }, Event::Move(Move { obj, became: Some(new), .. })) => {
                 let (old, new) = (self.obj(*obj), self.obj(*new));
                 if from.is_none_or(|z| z == old.zone) && to.is_none_or(|z| z == new.zone) {
                     // Whichever object the ability is about, before or after.
-                    let o = if a.when.looks_back() { old.id } else { new.id };
+                    let o = if when.looks_back() { old.id } else { new.id };
                     if is(o, what) {
                         out.push(object(o));
                     }
@@ -151,7 +211,7 @@ impl Game {
                 if self.has_qualities(Entity::Object(*obj), by, s) {
                     for t in targets.iter().filter(|t| self.has_qualities(**t, what, s)) {
                         out.push(Cause {
-                            object: t.object(),
+                            objects: t.object().into_iter().collect(),
                             player: t.player(),
                             other: Some(Entity::Object(*obj)),
                             amount: 0,
@@ -202,10 +262,6 @@ impl Game {
             }
             _ => {}
         }
-        out.retain(|cause| {
-            let scope = Scope { cause: cause.clone(), ..s.clone() };
-            a.only_if.as_ref().is_none_or(|c| self.holds(c, &scope))
-        });
         out
     }
 
@@ -227,14 +283,10 @@ impl Game {
                     && !self.triggered.iter().any(|p| same(&p.ability))
                     && self.holds(condition, &Scope::new(source, controller))
                 {
-                    self.triggered.push(Pending {
-                        controller,
-                        ability: StackAbility::new(source, Arc::clone(&a.body), None, Some(index)),
-                        cause: Cause::default(),
-                        or: vec![],
-                        slots: Slots::new(),
-                        x: None,
-                    });
+                    let ability = StackAbility::triggered(source, a, Some(index));
+                    let id = self.new_id();
+                    let p = Pending::new(controller, ability, Cause::default());
+                    self.triggered.push(Pending { id, ..p });
                 }
             }
         }
@@ -255,7 +307,7 @@ impl Game {
         for p in &self.triggered {
             out.push(p.ability.source);
             for c in p.or.iter().chain([&p.cause]) {
-                out.extend(c.object);
+                out.extend(&c.objects);
                 out.extend(c.other.and_then(Entity::object));
             }
         }

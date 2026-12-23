@@ -53,6 +53,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/combat.rs::unblocked_attackers_damage_the_player",
+  "crates/cards/tests/rules/keywords.rs::vigilance",
 ]
 
 ["508.1g"]

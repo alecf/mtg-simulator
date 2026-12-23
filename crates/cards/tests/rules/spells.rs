@@ -611,3 +611,85 @@ fn a_single_target() {
     assert!(!s.offers("Deflection"), "Arc Trail has two targets");
     assert!(s.offers("Redirect"));
 }
+
+// "Change a target": any one of them, if the new target is legal for it.
+// [CR 115.7b, 115.7e, 118.13]
+#[test]
+fn changing_one_of_several_targets() {
+    let start = || {
+        let mut s = Scenario::new()
+            .hand(A, "Arc Trail")
+            .battlefield(A, "2 Mountain")
+            .battlefield(B, "Spellskite; Hill Giant; Craw Wurm")
+            .start(A, PrecombatMain);
+        s.begin_cast(A, "Arc Trail");
+        s
+    };
+    let skite = |s: &mut Play| {
+        s.pay().priority(B).activate("Spellskite").target(&["Arc Trail"]);
+        assert_eq!(s.life(B), 18, "there is no blue mana");
+        s.pass().pass();
+    };
+    let mut s = start();
+    s.target(&["Hill Giant"]).target(&["Craw Wurm"]);
+    skite(&mut s);
+    s.expects(B, Reason::WhichTarget);
+    s.choose(Choice::ChangeTarget { part: 0, target: 1, nth: 0 }).resolve();
+    assert_eq!((s.damage("Hill Giant"), s.damage("Spellskite"), s.damage("Craw Wurm")), (2, 1, 0));
+
+    // It says "any other target", so Spellskite can't become the first target too.
+    let mut s = start();
+    s.target(&["Hill Giant"]).target(&["Spellskite"]);
+    skite(&mut s);
+    s.expects(A, Reason::Priority).resolve();
+    assert_eq!((s.damage("Hill Giant"), s.damage("Spellskite")), (2, 1));
+}
+
+// Nothing changes if the new target isn't legal. [CR 115.7b, 115.7a]
+#[test]
+fn a_target_that_cannot_be_changed_to_that() {
+    let mut s = Scenario::new()
+        .hand(A, "Lava Spike")
+        .battlefield(A, "Mountain")
+        .battlefield(B, "Spellskite")
+        .start(A, PrecombatMain);
+    s.cast_at(A, "Lava Spike", "B");
+    s.priority(B).activate("Spellskite").target(&["Lava Spike"]);
+    s.resolve().resolve();
+    assert_eq!(s.life(B), 15);
+}
+
+// A copy uses the objects used to pay for the original. [CR 707.10, 707.10#2]
+#[test]
+fn a_copy_refers_to_what_was_sacrificed() {
+    let mut s = Scenario::new()
+        .hand(A, "Fling")
+        .hand(B, "Twincast")
+        .battlefield(A, "2 Mountain; Hill Giant")
+        .battlefield(B, "2 Island")
+        .start(A, PrecombatMain);
+    s.cast_at(A, "Fling", "B");
+    s.cast_at(B, "Twincast", "Fling").pass().pass();
+    s.target(&["A"]).resolve();
+    assert_eq!(s.life(A), 17);
+}
+
+// Mana isn't an object, so none was spent on a copy. X is copied, though.
+// [CR 707.10, 707.10#3, 107.3]
+#[test]
+fn a_copy_had_no_mana_spent_on_it() {
+    let mut s = Scenario::new()
+        .hand(A, "Dawnglow Infusion")
+        .hand(B, "Twincast")
+        .battlefield(A, "2 Forest; Plains")
+        .battlefield(B, "2 Island")
+        .start(A, PrecombatMain);
+    s.begin_cast(A, "Dawnglow Infusion").x(2).choose(Choice::PayMana(ManaType::Green)).pay();
+    s.cast_at(B, "Twincast", "Dawnglow Infusion").resolve();
+    assert_eq!(s.stack().len(), 2);
+    s.resolve();
+    assert_eq!((s.life(A), s.life(B)), (20, 20));
+    s.resolve();
+    // Both {G} and {W} were spent on the original: the white one for X.
+    assert_eq!(s.life(A), 24);
+}

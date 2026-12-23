@@ -3,6 +3,9 @@
 ["702.1"]
 hash = "2aa16ca53bef"
 status = "todo"
+code = [
+  "crates/engine/src/card.rs",
+]
 
 ["702.1a"]
 hash = "0db4b16a9c54"
@@ -61,14 +64,26 @@ status = "todo"
 ["702.3"]
 hash = "157ddc59b5e4"
 status = "todo"
+code = [
+  "crates/engine/src/card.rs",
+]
 
 ["702.3a"]
 hash = "fc788792e8c2"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/keywords.rs::defender_and_haste",
+]
 
 ["702.3b"]
 hash = "a7a508f6c1a0"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::step_attack",
+]
+tests = [
+  "crates/cards/tests/rules/keywords.rs::defender_and_haste",
+]
 
 ["702.3c"]
 hash = "ca7eb89e4e09"
@@ -165,10 +180,19 @@ status = "todo"
 ["702.8"]
 hash = "f3577cb543db"
 status = "todo"
+code = [
+  "crates/engine/src/card.rs",
+]
 
 ["702.8a"]
 hash = "71b4d874fefb"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::actions",
+]
+tests = [
+  "crates/cards/tests/rules/keywords.rs::flash",
+]
 
 ["702.8b"]
 hash = "fe6f5f076191"
@@ -177,14 +201,26 @@ status = "todo"
 ["702.9"]
 hash = "75a4c2fe3b9e"
 status = "todo"
+code = [
+  "crates/engine/src/card.rs",
+]
 
 ["702.9a"]
 hash = "1076b60b67c9"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/keywords.rs::flying_and_reach",
+]
 
 ["702.9b"]
 hash = "66ccdad4a1af"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::step_block",
+]
+tests = [
+  "crates/cards/tests/rules/keywords.rs::flying_and_reach",
+]
 
 ["702.9c"]
 hash = "9f62f07fdf83"
@@ -193,18 +229,33 @@ status = "todo"
 ["702.10"]
 hash = "de3b46da4da8"
 status = "todo"
+code = [
+  "crates/engine/src/card.rs",
+]
 
 ["702.10a"]
 hash = "82e90699f2c5"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/keywords.rs::defender_and_haste",
+]
 
 ["702.10b"]
 hash = "77bb5f867ff1"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/state.rs::is_summoning_sick",
+]
+tests = [
+  "crates/cards/tests/rules/keywords.rs::defender_and_haste",
+]
 
 ["702.10c"]
 hash = "4d80a1674924"
 status = "todo"
+code = [
+  "crates/engine/src/state.rs::is_summoning_sick",
+]
 
 ["702.10d"]
 hash = "f5e45e473e21"
@@ -399,14 +450,26 @@ status = "todo"
 ["702.17"]
 hash = "2068b81b75d4"
 status = "todo"
+code = [
+  "crates/engine/src/card.rs",
+]
 
 ["702.17a"]
 hash = "99354a7070a6"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/keywords.rs::flying_and_reach",
+]
 
 ["702.17b"]
 hash = "235ade45b159"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::step_block",
+]
+tests = [
+  "crates/cards/tests/rules/keywords.rs::flying_and_reach",
+]
 
 ["702.17c"]
 hash = "b3c91811855d"
@@ -466,14 +529,26 @@ status = "todo"
 ["702.20"]
 hash = "7b186aaf8154"
 status = "todo"
+code = [
+  "crates/engine/src/card.rs",
+]
 
 ["702.20a"]
 hash = "66c92ab2337b"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/keywords.rs::vigilance",
+]
 
 ["702.20b"]
 hash = "c528ae5f2fae"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::step_attack",
+]
+tests = [
+  "crates/cards/tests/rules/keywords.rs::vigilance",
+]
 
 ["702.20c"]
 hash = "46631b3a04d9"

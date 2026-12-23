@@ -305,4 +305,65 @@
             body: (effects: [Move(what: Linked("exiled"), to: Battlefield, under: Owner)]),
         ),
     ]),
+
+    // ---- Keywords that change the rules of combat and timing ----
+    (name: "Wind Drake", mana_cost: "{2}{U}", types: [Creature], subtypes: ["Drake"],
+     power: 2, toughness: 2, abilities: [Keyword(Flying)]),
+    (name: "Giant Spider", mana_cost: "{3}{G}", types: [Creature], subtypes: ["Spider"],
+     power: 2, toughness: 4, abilities: [Keyword(Reach)]),
+    (name: "Raging Goblin", mana_cost: "{R}", types: [Creature], subtypes: ["Goblin", "Berserker"],
+     power: 1, toughness: 1, abilities: [Keyword(Haste)]),
+    (name: "King Cheetah", mana_cost: "{3}{G}", types: [Creature], subtypes: ["Cat"],
+     power: 3, toughness: 2, abilities: [Keyword(Flash)]),
+    (name: "Serra Angel", mana_cost: "{3}{W}{W}", types: [Creature], subtypes: ["Angel"],
+     power: 4, toughness: 4, abilities: [Keyword(Flying), Keyword(Vigilance)]),
+    (name: "Wall of Wood", mana_cost: "{G}", types: [Creature], subtypes: ["Wall"],
+     power: 0, toughness: 3, abilities: [Keyword(Defender)]),
+
+    // ---- Limits on triggering, and triggering from triggers ----
+    (name: "Strict Proctor", mana_cost: "{1}{W}", types: [Creature], subtypes: ["Spirit", "Cleric"],
+     power: 1, toughness: 3, abilities: [
+        Keyword(Flying),
+        Triggered(
+            when: Triggers(Moves(to: Battlefield)),
+            body: (effects: [
+                MayPay(
+                    who: Controller(Triggering),
+                    cost: [Mana("{2}")],
+                    or_else: [Counter(Triggering)],
+                ),
+            ]),
+        ),
+    ]),
+    (name: "Morbid Opportunist", mana_cost: "{2}{B}", types: [Creature], subtypes: ["Human", "Rogue"],
+     power: 1, toughness: 3, abilities: [
+        Triggered(
+            when: Moves(what: [Type(Creature), Other], from: Battlefield, to: Graveyard),
+            together: true,
+            per_turn: 1,
+            body: (effects: [Draw(who: You)]),
+        ),
+    ]),
+    (name: "Ancient Cornucopia", mana_cost: "{2}{G}", types: [Artifact], abilities: [
+        Triggered(
+            when: Casts(who: You, what: [Not(Colorless)]),
+            do_once: true,
+            body: (effects: [
+                May(then: [GainLife(who: You, amount: ColorCount(Triggering))]),
+            ]),
+        ),
+        Activated(cost: [Tap], body: (effects: [
+            AddManaOf(choices: [White, Blue, Black, Red, Green]),
+        ])),
+    ]),
+    (name: "Spellskite", mana_cost: "{2}", types: [Artifact, Creature],
+     subtypes: ["Phyrexian", "Horror"], power: 0, toughness: 4, abilities: [
+        Activated(
+            cost: [Mana("{U/P}")],
+            body: (
+                targets: [(what: [In(Stack)])],
+                effects: [ChangeTargets(what: Target(0), how: One, to: This)],
+            ),
+        ),
+    ]),
 ]

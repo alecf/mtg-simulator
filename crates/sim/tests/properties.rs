@@ -68,6 +68,9 @@ const BLUE_RED: &[(usize, &str)] = &[
     (2, "Phantasmal Bear"),
     (1, "Dahar Master"),
     (1, "Springleaf Drum"),
+    (2, "Wind Drake"),
+    (1, "Raging Goblin"),
+    (2, "Spellskite"),
 ];
 const WHITE_BLACK_GREEN: &[(usize, &str)] = &[
     (4, "Plains"),
@@ -119,6 +122,14 @@ const WHITE_BLACK_GREEN: &[(usize, &str)] = &[
     (1, "Agate-Blade Assassin"),
     (1, "Journey to Nowhere"),
     (1, "Faceless Butcher"),
+    (1, "Giant Spider"),
+    (1, "King Cheetah"),
+    (1, "Serra Angel"),
+    (1, "Wall of Wood"),
+    (2, "Strict Proctor"),
+    (1, "Morbid Opportunist"),
+    (1, "Ancient Cornucopia"),
+    (1, "Dawnglow Infusion"),
 ];
 
 fn games(n: u64) -> u64 {

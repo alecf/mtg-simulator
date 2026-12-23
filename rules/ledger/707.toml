@@ -122,7 +122,7 @@ status = "todo"
 
 ["707.10"]
 hash = "3d7adec652fe"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/card.rs::battlefield",
   "crates/engine/src/event.rs",
@@ -131,14 +131,16 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/abilities.rs::copying_an_ability",
+  "crates/cards/tests/rules/spells.rs::a_copy_had_no_mana_spent_on_it",
   "crates/cards/tests/rules/spells.rs::a_copy_keeps_the_division",
+  "crates/cards/tests/rules/spells.rs::a_copy_refers_to_what_was_sacrificed",
   "crates/cards/tests/rules/spells.rs::copying_a_spell",
   "crates/cards/tests/rules/triggers.rs::a_copied_linked_ability",
 ]
 examples = [
   { hash = "57bc3be9226d", tests = ["crates/cards/tests/rules/spells.rs::copying_a_spell"] },
-  { hash = "b3e940efdbf6", tests = [] },
-  { hash = "f44bf9004706", tests = [] },
+  { hash = "b3e940efdbf6", tests = ["crates/cards/tests/rules/spells.rs::a_copy_refers_to_what_was_sacrificed"] },
+  { hash = "f44bf9004706", tests = ["crates/cards/tests/rules/spells.rs::a_copy_had_no_mana_spent_on_it"] },
 ]
 
 ["707.10a"]

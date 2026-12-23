@@ -74,6 +74,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/abilities.rs::countering_an_ability",
   "crates/cards/tests/rules/spells.rs::countering_a_spell",
+  "crates/cards/tests/rules/triggers.rs::an_ability_that_triggers_from_a_trigger",
 ]
 
 ["701.6b"]

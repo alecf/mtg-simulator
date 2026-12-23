@@ -284,4 +284,16 @@
             ],
         ),
     ]),
+    (name: "Dawnglow Infusion", mana_cost: "{X}{G/W}", types: [Sorcery], abilities: [
+        Spell(effects: [
+            If(
+                cond: Compare(ManaSpent(Green), Ge, N(1)),
+                then: [GainLife(who: You, amount: X)],
+            ),
+            If(
+                cond: Compare(ManaSpent(White), Ge, N(1)),
+                then: [GainLife(who: You, amount: X)],
+            ),
+        ]),
+    ]),
 ]

@@ -60,6 +60,8 @@ pub enum Reason {
     ChooseObjects,
     /// Whether to choose new targets for a copy. [CR 707.10c]
     NewTargets,
+    /// Which target to change, if only one may be. [CR 115.7b]
+    WhichTarget,
     /// Order cards put into a graveyard together, lowest first. [CR 404.3]
     GraveyardOrder,
 }
@@ -95,6 +97,13 @@ pub enum Choice {
         waiting: usize,
     },
     Mana(ManaType),
+    /// Change this target: of which mode, which instance of the word "target", and
+    /// which of its targets.
+    ChangeTarget {
+        part: usize,
+        target: usize,
+        nth: usize,
+    },
 }
 
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]

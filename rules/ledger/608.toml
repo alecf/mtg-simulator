@@ -138,7 +138,7 @@ examples = [
 hash = "75457893901b"
 status = "todo"
 code = [
-  "crates/engine/src/state.rs::new",
+  "crates/engine/src/state.rs::triggered",
 ]
 examples = [
   { hash = "2aeb803fe8a4", tests = [] },

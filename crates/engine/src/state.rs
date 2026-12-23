@@ -1,7 +1,7 @@
 //! The game state. Read it freely; only `event::commit` changes it.
 
 use crate::{
-    card::{Body, CardDef, Condition, Slot, Triggered},
+    card::{Body, CardDef, Condition, Keyword, Slot, Triggered},
     decision::{Answer, Decision, Reason},
     event::Event,
     frame::Frame,
@@ -89,6 +89,8 @@ pub struct StackAbility {
     pub only_if: Option<Condition>,
     /// Triggered, as opposed to activated.
     pub triggered: bool,
+    /// "Do this only once each turn." [CR 603.2h]
+    pub do_once: bool,
     /// Which ability of the source it is, for state triggers and use limits.
     pub index: Option<usize>,
     pub(crate) chars: Arc<Chars>,
@@ -102,7 +104,12 @@ impl StackAbility {
         index: Option<usize>,
     ) -> Self {
         let chars = Arc::new(Chars::none());
-        StackAbility { source, body, only_if, triggered: true, index, chars }
+        StackAbility { source, body, only_if, triggered: true, do_once: false, index, chars }
+    }
+    pub fn triggered(source: ObjId, a: &Triggered, index: Option<usize>) -> Self {
+        // A state trigger's condition isn't an intervening "if".
+        let ability = Self::new(source, a.body.clone(), a.only_if.clone(), index);
+        StackAbility { do_once: a.do_once, ..ability }
     }
 }
 
@@ -145,7 +152,8 @@ pub type Slots = std::collections::BTreeMap<Slot, Vec<Entity>>;
 /// What made an ability trigger.
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Default, Serialize, Deserialize)]
 pub struct Cause {
-    pub object: Option<ObjId>,
+    /// Several for "one or more", otherwise at most one.
+    pub objects: Vec<ObjId>,
     pub player: Option<PlayerId>,
     pub other: Option<Entity>,
     pub amount: i32,
@@ -154,6 +162,11 @@ pub struct Cause {
 /// An ability that has triggered and waits to go on the stack. [CR 603.3]
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
 pub struct Pending {
+    /// What it will be on the stack. Settled now, so that abilities that trigger
+    /// from its triggering can refer to it.
+    pub id: ObjId,
+    /// Its trigger condition is another ability triggering. [CR 603.3b]
+    pub second: bool,
     pub controller: PlayerId,
     pub ability: StackAbility,
     pub cause: Cause,
@@ -161,6 +174,22 @@ pub struct Pending {
     pub or: Vec<Cause>,
     pub slots: Slots,
     pub x: Option<i32>,
+}
+
+impl Pending {
+    /// The id still has to be given.
+    pub(crate) fn new(controller: PlayerId, ability: StackAbility, cause: Cause) -> Self {
+        Pending {
+            id: ObjId(0),
+            second: false,
+            controller,
+            ability,
+            cause,
+            or: vec![],
+            slots: Slots::new(),
+            x: None,
+        }
+    }
 }
 
 /// A delayed triggered ability waiting for its event. [CR 603.7]
@@ -232,30 +261,32 @@ pub struct Departed {
     pub became: Option<ObjId>,
 }
 
-/// Objects sorted by id. New ids are always the largest, so inserting is a push.
+/// Objects sorted by id, which is kept beside each to make finding them fast. New
+/// ids are nearly always the largest.
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Default, Serialize, Deserialize)]
-pub(crate) struct Objects(Vec<Arc<Object>>);
+pub(crate) struct Objects(Vec<(ObjId, Arc<Object>)>);
 
 impl Objects {
     fn position(&self, id: ObjId) -> Option<usize> {
-        self.0.binary_search_by_key(&id, |o| o.id).ok()
+        self.0.binary_search_by_key(&id, |o| o.0).ok()
     }
     pub fn get(&self, id: ObjId) -> Option<&Object> {
-        self.position(id).map(|i| &*self.0[i])
+        self.position(id).map(|i| &*self.0[i].1)
     }
     pub fn get_mut(&mut self, id: ObjId) -> &mut Object {
         let i = self.position(id).expect("no such object");
-        Arc::make_mut(&mut self.0[i])
+        Arc::make_mut(&mut self.0[i].1)
     }
     pub fn insert(&mut self, o: Object) {
-        debug_assert!(self.0.last().is_none_or(|l| l.id < o.id));
-        self.0.push(Arc::new(o));
+        let i = self.0.partition_point(|x| x.0 < o.id);
+        debug_assert!(self.0.get(i).is_none_or(|x| x.0 != o.id));
+        self.0.insert(i, (o.id, Arc::new(o)));
     }
     pub fn iter(&self) -> impl Iterator<Item = &Object> {
-        self.0.iter().map(|o| &**o)
+        self.0.iter().map(|o| &*o.1)
     }
     pub fn retain(&mut self, mut f: impl FnMut(&Object) -> bool) {
-        self.0.retain(|o| f(o));
+        self.0.retain(|o| f(&o.1));
     }
 }
 
@@ -606,13 +637,15 @@ impl Game {
         self.battlefield.iter().copied().filter(move |o| self.obj(*o).controller == Some(p))
     }
 
-    /// Whether the "summoning sickness" rule stops it attacking or using {T}. [CR 302.6]
+    /// Whether the "summoning sickness" rule stops it attacking or using {T}.
+    /// [CR 302.6, 702.10b, 702.10c]
     pub fn is_summoning_sick(&self, id: ObjId) -> bool {
         let o = self.obj(id);
-        o.controller.is_none_or(|p| {
-            let began = self.player(p).turn_began;
-            began == 0 || o.controlled_since > began
-        })
+        !self.chars(id).has(Keyword::Haste)
+            && o.controller.is_none_or(|p| {
+                let began = self.player(p).turn_began;
+                began == 0 || o.controlled_since > began
+            })
     }
 
     /// The same for two games exactly when they will continue identically.
@@ -667,10 +700,6 @@ impl Game {
             if o.zone == Zone::Stack && o.announced.is_none() {
                 return Err(format!("{:?} in {:?} has the wrong kind of data", o.id, o.zone));
             }
-            let n = self.zone(o.zone, o.owner).iter().filter(|x| **x == o.id).count();
-            if n != 1 {
-                return Err(format!("{:?} appears {n} times in its zone {:?}", o.id, o.zone));
-            }
             let controlled = matches!(o.zone, Zone::Battlefield | Zone::Stack);
             if controlled != o.controller.is_some() {
                 return Err(format!(
@@ -685,12 +714,27 @@ impl Game {
         if let Some(i) = seen.iter().position(|s| !s) {
             return Err(format!("card {i} is lost"));
         }
-        let shared = [&self.battlefield, &self.stack, &self.exile];
-        let own = self.players.iter().flat_map(|p| [&p.library, &p.hand, &p.graveyard]);
-        let listed: usize = shared.into_iter().chain(own).map(Vec::len).sum();
-        if listed != self.cards.len() + extra {
-            let cards = self.cards.len();
-            return Err(format!("{listed} objects in zones for {cards} cards and {extra} others"));
+        // Every object is in the list of its zone, once, and nothing else is.
+        let mut listed = vec![];
+        for z in [Zone::Battlefield, Zone::Stack, Zone::Exile] {
+            listed.extend(self.zone(z, PlayerId(0)).iter().map(|o| (*o, z, None)));
+        }
+        for (i, p) in self.players.iter().enumerate() {
+            let owner = Some(PlayerId(i as u8));
+            listed.extend(p.library.iter().map(|o| (*o, Zone::Library, owner)));
+            listed.extend(p.hand.iter().map(|o| (*o, Zone::Hand, owner)));
+            listed.extend(p.graveyard.iter().map(|o| (*o, Zone::Graveyard, owner)));
+        }
+        listed.sort_unstable();
+        let private = |z| matches!(z, Zone::Library | Zone::Hand | Zone::Graveyard);
+        let present = self.objects.iter().filter(|o| o.departed.is_none());
+        let expected = present.map(|o| (o.id, o.zone, private(o.zone).then_some(o.owner)));
+        if !expected.eq(listed.iter().copied()) {
+            return Err(format!("the zones' lists disagree with the objects: {listed:?}"));
+        }
+        if listed.len() != self.cards.len() + extra {
+            let (n, cards) = (listed.len(), self.cards.len());
+            return Err(format!("{n} objects for {cards} cards and {extra} others"));
         }
         for a in &self.turn.attackers {
             for id in std::iter::once(&a.obj).chain(&a.blockers) {

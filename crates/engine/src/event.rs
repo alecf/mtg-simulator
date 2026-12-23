@@ -93,7 +93,8 @@ pub enum Event {
         kind: ObjKind,
         controller: PlayerId,
         announced: Arc<Announced>,
-        /// The new object. Filled in when the event is committed.
+        /// The new object. Filled in when the event is committed, unless it is
+        /// known already.
         became: Option<ObjId>,
     },
     /// Record what was announced for a spell or ability. [CR 601.2b, 601.2c]
@@ -117,7 +118,7 @@ pub enum Event {
     Cease {
         obj: ObjId,
     },
-    /// Counts an activation towards "only once each turn". [CR 602.5b]
+    /// Counts a use towards "only once each turn". [CR 602.5b, 603.2h]
     Used {
         obj: ObjId,
         ability: usize,
@@ -284,7 +285,7 @@ impl Game {
             | Event::Destroy { .. }
             | Event::Counter { .. } => {}
             Event::PutOnStack { kind, controller, announced, became } => {
-                let id = self.new_id();
+                let id = became.unwrap_or_else(|| self.new_id());
                 self.objects.insert(Object {
                     owner: *controller,
                     controller: Some(*controller),
@@ -305,11 +306,7 @@ impl Game {
                 self.objects.get_mut(*obj).departed = Some(Departed { chars, became: None });
             }
             Event::Used { obj, ability } => {
-                let used = &mut self.objects.get_mut(*obj).used;
-                match used.iter_mut().find(|(a, _)| a == ability) {
-                    Some((_, n)) => *n += 1,
-                    None => used.push((*ability, 1)),
-                }
+                self.count_use(*obj, *ability);
             }
             Event::Link { obj, slot, what } => {
                 let o = self.objects.get_mut(*obj);
@@ -379,7 +376,7 @@ impl Game {
         }
     }
 
-    fn new_id(&mut self) -> ObjId {
+    pub(crate) fn new_id(&mut self) -> ObjId {
         self.next_obj += 1;
         ObjId(self.next_obj)
     }

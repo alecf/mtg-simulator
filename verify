@@ -65,33 +65,29 @@ def main():
 
     uv = ["uv", "run", "--quiet", "--no-sync"]
 
-    # Each chain runs in order; the chains run at the same time. Cargo commands
-    # share a chain because they would only wait for each other's lock.
-    def rust():
-        return [
-            run("rust lints", ["cargo", "clippy", "-q", "--workspace", "--all-targets", "--", "-D", "warnings"]),
-            run("rust tests", ["cargo", "test", "-q", "--workspace", "--no-fail-fast"], **env),
+    # Cargo commands run one after another because they would only wait for each
+    # other's lock. Python uses the engine as built for the tests, so that it is
+    # compiled once. Then everything that doesn't compile runs at the same time.
+    def build():
+        cargo = ["cargo", "clippy", "-q", "--workspace", "--all-targets", "--", "-D", "warnings"]
+        ok = [
+            run("rust lints", cargo),
+            run("rust build", ["cargo", "test", "-q", "--workspace", "--no-run"]),
+            run("python build", ["uvx", "--quiet", "maturin@1.17", "develop", "--uv", "--quiet"]),
         ]
-
-    def python():
-        if not (ROOT / "pyproject.toml").exists():
-            return []
-        # Builds in half the time; the games are a sixth slower than in a normal build.
-        fast = {"CARGO_PROFILE_RELEASE_LTO": "off", "CARGO_PROFILE_RELEASE_CODEGEN_UNITS": "16"}
-        cmd = ["uv", "sync", "--quiet", "--reinstall-package", "mtg-sim"]
-        if not run("python build", cmd, **fast):
-            return [False]
-        return together(
-            lambda: [run("python format", [*uv, "ruff", "format", "--check", "python"])],
-            lambda: [run("python lints", [*uv, "ruff", "check", "python", "rules"])],
+        if not all(ok):
+            return ok
+        return ok + together(
+            lambda: [run("rust tests", ["cargo", "test", "-q", "--workspace", "--no-fail-fast"], **env)],
             lambda: [run("python types", [*uv, "mypy"])],
             lambda: [run("python tests", [*uv, "pytest", "-q", "python/tests"], **env)],
         )
 
     results = together(
-        rust,
-        python,
+        build,
         lambda: [run("rust format", ["cargo", "fmt", "--all", "--check"])],
+        lambda: [run("python format", [*uv, "ruff", "format", "--check", "python"])],
+        lambda: [run("python lints", [*uv, "ruff", "check", "python", "rules"])],
         lambda: [run("ledger tool tests", [py, "rules/test_ledger.py"])],
         lambda: [run("ledger", [py, "rules/ledger.py", "check"])],
     )

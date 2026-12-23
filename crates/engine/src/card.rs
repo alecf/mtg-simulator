@@ -60,6 +60,26 @@ pub enum Ability {
     },
     Activated(Arc<Activated>),
     Triggered(Arc<Triggered>),
+    /// An ability named by a word. [CR 702.1]
+    Keyword(Keyword),
+}
+
+/// Keyword abilities that change what the rules themselves do. Having one twice
+/// is the same as having it once.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+pub enum Keyword {
+    /// [CR 702.3]
+    Defender,
+    /// [CR 702.8]
+    Flash,
+    /// [CR 702.9]
+    Flying,
+    /// [CR 702.10]
+    Haste,
+    /// [CR 702.17]
+    Reach,
+    /// [CR 702.20]
+    Vigilance,
 }
 
 /// The part of a spell or ability that is announced and then carried out.
@@ -143,6 +163,15 @@ pub struct Triggered {
     pub body: Arc<Body>,
     #[serde(default = "battlefield")]
     pub zone: Zone,
+    /// "One or more": simultaneous events make it trigger once. [CR 603.2c]
+    #[serde(default)]
+    pub together: bool,
+    /// "This ability triggers only once each turn."
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub per_turn: Option<u32>,
+    /// "Do this only once each turn", of something its controller may do. [CR 603.2h]
+    #[serde(default)]
+    pub do_once: bool,
 }
 
 /// A trigger event. Filters are matched with the ability's controller as "you".
@@ -204,6 +233,8 @@ pub enum When {
     },
     /// A state trigger. [CR 603.8]
     State(Condition),
+    /// "Whenever [event] causes a triggered ability to trigger". [CR 603.3b]
+    Triggers(Box<When>),
 }
 
 /// One component of a cost. [CR 118.1]
@@ -316,6 +347,9 @@ pub enum Effect {
     ChangeTargets {
         what: Ref,
         how: Change,
+        /// What the new target has to be, if the effect says so.
+        #[serde(default)]
+        to: Option<Ref>,
     },
     If {
         cond: Condition,
@@ -396,7 +430,9 @@ pub enum Under {
 pub enum Change {
     /// "Change the target(s)": all of them to others, or none. [CR 115.7a]
     All,
-    /// "Choose new targets". [CR 115.7d]
+    /// "Change a target". [CR 115.7b]
+    One,
+    /// "Change any targets" or "choose new targets". [CR 115.7c, 115.7d]
     New,
 }
 
@@ -451,6 +487,8 @@ pub enum Value {
     HandSize(Ref),
     /// How many times an optional cost was paid for this. [CR 118.8b]
     TimesPaid(Slot),
+    /// How many colors it is, added up. [CR 105.2]
+    ColorCount(Ref),
     /// How much of this mana was spent to cast this. [CR 601.2h]
     ManaSpent(ManaType),
     /// The amount of the trigger event: damage dealt, life gained.

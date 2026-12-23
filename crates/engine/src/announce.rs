@@ -215,7 +215,7 @@ impl Game {
 
     fn may_use(&self, obj: ObjId, index: usize, a: &Activated) -> bool {
         let o = self.obj(obj);
-        let used = o.used.iter().find(|(i, _)| *i == index).map_or(0, |(_, n)| *n);
+        let used = self.times_used(obj, index);
         a.zone == o.zone && a.per_turn.is_none_or(|limit| used < limit)
     }
 
@@ -578,11 +578,11 @@ impl Game {
     /// Create the object on the stack. [CR 601.2a, 602.2a, 603.3]
     fn propose_object(&mut self, mut f: Box<Announce>) {
         if let Stage::Propose = f.stage {
-            let on_stack = |ability: StackAbility, announced: &Announced| Event::PutOnStack {
+            let on_stack = |ability: StackAbility, became| Event::PutOnStack {
                 kind: ObjKind::Ability(Arc::new(ability)),
                 controller: f.player,
-                announced: Arc::new(announced.clone()),
-                became: None,
+                announced: Arc::new(f.announced.clone()),
+                became,
             };
             let event = match &f.what {
                 What::Cast { card, .. } => {
@@ -594,9 +594,9 @@ impl Game {
                         triggered: false,
                         ..StackAbility::new(*source, body, None, Some(*ability))
                     };
-                    on_stack(a, &f.announced)
+                    on_stack(a, None)
                 }
-                What::Trigger(t) => on_stack(t.ability.clone(), &f.announced),
+                What::Trigger(t) => on_stack(t.ability.clone(), Some(t.id)),
             };
             f.stage = Stage::Modes;
             self.frames.push(Frame::Announce(f));

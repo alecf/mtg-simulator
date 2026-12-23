@@ -5,7 +5,7 @@
 //! mana abilities of basic land types.
 
 use crate::{
-    card::{Ability, Activated, Body, CardDef, Cost, Effect, Triggered},
+    card::{Ability, Activated, Body, CardDef, Cost, Effect, Keyword, Triggered},
     state::Zone,
     types::{CardType, CardTypes, ColorSet, ManaCost, Subtype, Supertypes},
 };
@@ -78,6 +78,10 @@ impl Chars {
             power: None,
             toughness: None,
         }
+    }
+
+    pub fn has(&self, k: Keyword) -> bool {
+        self.abilities.contains(&Ability::Keyword(k))
     }
 
     /// [CR 202.3]

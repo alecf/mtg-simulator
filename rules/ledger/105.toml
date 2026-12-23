@@ -11,11 +11,13 @@ code = [
 hash = "b0d266de49f4"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::you",
   "crates/engine/src/view.rs::printed",
 ]
 tests = [
   "crates/cards/tests/rules/casting.rs::colors_come_from_the_mana_cost",
   "crates/cards/tests/rules/casting.rs::dryad_arbor",
+  "crates/cards/tests/rules/triggers.rs::counting_colors",
   "crates/engine/src/types.rs::colors_come_from_mana_symbols",
 ]
 
@@ -31,6 +33,7 @@ hash = "703da612fca1"
 status = "todo"
 tests = [
   "crates/cards/tests/rules/casting.rs::colors_come_from_the_mana_cost",
+  "crates/cards/tests/rules/triggers.rs::counting_colors",
 ]
 
 ["105.2c"]
@@ -38,6 +41,7 @@ hash = "af07dd25f224"
 status = "todo"
 tests = [
   "crates/cards/tests/rules/casting.rs::colors_come_from_the_mana_cost",
+  "crates/cards/tests/rules/triggers.rs::counting_colors",
 ]
 
 ["105.3"]

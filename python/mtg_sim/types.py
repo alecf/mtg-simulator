@@ -139,6 +139,16 @@ class AddMana:
     mana: str
 
 
+@dataclass(frozen=True, slots=True)
+class ChangeTarget:
+    """Change this target: of the `part`th mode, for the `target`th instance of
+    the word "target", the `nth` one. All count from 0."""
+
+    part: int
+    target: int
+    nth: int
+
+
 Choice = (
     Pass
     | PlayLand
@@ -157,6 +167,7 @@ Choice = (
     | PaySymbolWithLife
     | PutTrigger
     | AddMana
+    | ChangeTarget
 )
 
 
@@ -196,6 +207,8 @@ def _choice(j: Json) -> Choice:
             return PutTrigger(s, i)
         case {"Mana": m}:
             return AddMana(m)
+        case {"ChangeTarget": {"part": p, "target": t, "nth": n}}:
+            return ChangeTarget(p, t, n)
     raise ValueError(f"unknown choice {j!r}")
 
 
@@ -300,6 +313,7 @@ Reason = Literal[
     "Sacrifice",
     "ChooseObjects",
     "NewTargets",
+    "WhichTarget",
     "GraveyardOrder",
 ]
 

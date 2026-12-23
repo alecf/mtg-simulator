@@ -32,6 +32,9 @@ status = "todo"
 ["107.3"]
 hash = "d75ed2591287"
 status = "todo"
+tests = [
+  "crates/cards/tests/rules/spells.rs::a_copy_had_no_mana_spent_on_it",
+]
 
 ["107.3a"]
 hash = "4a260fd5fb00"

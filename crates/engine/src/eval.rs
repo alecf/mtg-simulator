@@ -64,7 +64,7 @@ impl Game {
             let mut out = vec![];
             for e in v {
                 let p = match e {
-                    Entity::Object(o) => f(self.obj(o)),
+                    Entity::Object(o) => self.object(o).and_then(f),
                     Entity::Player(p) => Some(p),
                 };
                 out.extend(p.map(Entity::Player).filter(|p| !out.contains(p)));
@@ -81,14 +81,14 @@ impl Game {
             Ref::Controller(r) => players(self.refs(r, s), &|o| o.controller),
             Ref::Owner(r) => players(self.refs(r, s), &|o| Some(o.owner)),
             Ref::All(f) => self.find(f, s),
-            Ref::Triggering => s.cause.object.map(Entity::Object).into_iter().collect(),
+            Ref::Triggering => s.cause.objects.iter().map(|o| Entity::Object(*o)).collect(),
             Ref::TriggeringNow => {
-                let now = |o: ObjId| match &self.obj(o).departed {
+                let now = |o: &ObjId| match &self.obj(*o).departed {
                     Some(d) => d.became,
-                    None => Some(o),
+                    None => Some(*o),
                 };
                 // Only in the first zone it went to. [CR 400.7e, 603.6c]
-                s.cause.object.and_then(now).map(Entity::Object).into_iter().collect()
+                s.cause.objects.iter().filter_map(now).map(Entity::Object).collect()
             }
             Ref::TriggeringOther => s.cause.other.into_iter().collect(),
             Ref::Linked(name) => self.obj(s.source).linked.get(name).cloned().unwrap_or_default(),
@@ -121,6 +121,7 @@ impl Game {
             Value::Power(r) => objects(r, &|o| self.chars(o).power.unwrap_or(0)),
             Value::Toughness(r) => objects(r, &|o| self.chars(o).toughness.unwrap_or(0)),
             Value::ManaValue(r) => objects(r, &|o| self.mana_value(o)),
+            Value::ColorCount(r) => objects(r, &|o| self.chars(o).colors.len() as i32),
             Value::Life(r) => players(r, &|p| p.life),
             Value::HandSize(r) => players(r, &|p| p.hand.len() as i32),
             Value::TimesPaid(name) => self.paid_costs(s, |a| a.paid.get(name).copied()),

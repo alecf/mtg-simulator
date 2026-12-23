@@ -3,6 +3,7 @@
 
 use crate::{
     announce::{Announce, ManaAbility, Pay, What},
+    card::Keyword,
     decision::{Answer, Choice, Kind, Reason},
     event::{Event, EventsFrame, Move, MoveCause, simple_move},
     resolve::Run,
@@ -25,8 +26,9 @@ pub enum Frame {
     Turn,
     Step(StepStage),
     Priority(Priority),
-    /// Triggered abilities are being put on the stack.
-    Triggers,
+    /// Triggered abilities up to this one are being put on the stack. Any that
+    /// trigger meanwhile wait. [CR 603.3b]
+    Triggers(ObjId),
     Announce(Box<Announce>),
     Pay(Box<Pay>),
     ManaAbility(ManaAbility),
@@ -109,7 +111,7 @@ impl Game {
             Frame::Turn => self.step_turn(),
             Frame::Step(s) => self.step_step(s),
             Frame::Priority(f) => self.step_priority(f),
-            Frame::Triggers => self.step_triggers(),
+            Frame::Triggers(last) => self.step_triggers(last),
             Frame::Announce(f) => self.step_announce(f),
             Frame::Pay(f) => self.step_pay(f),
             Frame::ManaAbility(f) => self.step_mana_ability(f),
@@ -378,8 +380,8 @@ impl Game {
             self.frames.push(Frame::Priority(f));
             if !events.is_empty() {
                 self.propose(events);
-            } else if !self.triggered.is_empty() {
-                self.frames.push(Frame::Triggers);
+            } else if let Some(last) = self.triggered.iter().map(|t| t.id).max() {
+                self.frames.push(Frame::Triggers(last));
             }
             return;
         }
@@ -440,17 +442,20 @@ impl Game {
     }
 
     /// Put abilities that have triggered on the stack, one at a time. [CR 603.3b]
-    fn step_triggers(&mut self) {
+    fn step_triggers(&mut self, last: ObjId) {
         // [CR 603.7b]
         if let Some(i) = self.triggered.iter().position(|t| !t.or.is_empty()) {
             let t = &self.triggered[i];
             let causes: Vec<_> = [&t.cause].into_iter().chain(&t.or).cloned().collect();
-            let about = |c: &Cause| c.object.map(Entity::Object).or(c.player.map(Entity::Player));
+            let about = |c: &Cause| {
+                let object = c.objects.first().map(|o| Entity::Object(*o));
+                object.or(c.player.map(Entity::Player))
+            };
             let mut from: Vec<_> = causes.iter().filter_map(about).collect();
             from.sort();
             from.dedup();
             let controller = t.controller;
-            self.frames.push(Frame::Triggers);
+            self.frames.push(Frame::Triggers(last));
             if let Some(chosen) = self.take_entities() {
                 let t = &mut self.triggered[i];
                 t.cause = causes.into_iter().find(|c| about(c) == Some(chosen[0])).unwrap();
@@ -461,17 +466,24 @@ impl Game {
             }
             return;
         }
-        // The active player's go first, so they end up lowest.
-        let Some(player) = self.apnap().find(|p| self.triggered.iter().any(|t| t.controller == *p))
+        // The active player's go first, so they end up lowest. Those that triggered
+        // from other abilities triggering come after all others.
+        let turn = |second| {
+            let now = |t: &&Pending| t.id <= last && t.second == second;
+            self.apnap().find(|p| self.triggered.iter().filter(now).any(|t| t.controller == *p))
+        };
+        let Some((player, second)) =
+            [false, true].into_iter().find_map(|s| turn(s).map(|p| (p, s)))
         else {
             // Those of players who have left the game never do. [CR 800.4d]
-            return self.triggered.clear();
+            return self.triggered.retain(|t| t.id > last);
         };
-        let waiting = self.triggered.iter().enumerate().filter(|(_, t)| t.controller == player);
+        let now = |t: &Pending| t.id <= last && t.second == second && t.controller == player;
+        let waiting = self.triggered.iter().enumerate().filter(|(_, t)| now(t));
         let options: Vec<_> = waiting
             .map(|(i, t)| Choice::Trigger { source: t.ability.source, waiting: i })
             .collect();
-        self.frames.push(Frame::Triggers);
+        self.frames.push(Frame::Triggers(last));
         let i = match self.take_choice() {
             Some(i) => i,
             None if options.len() == 1 => 0,
@@ -488,7 +500,7 @@ impl Game {
     /// What a player with priority may do. [CR 117.1]
     fn actions(&self, p: PlayerId) -> Vec<Choice> {
         let mut out = vec![Choice::Pass];
-        // [CR 117.1a, 302.1, 307.1]
+        // [CR 117.1a, 302.1, 307.1, 702.8a]
         let sorcery_time =
             self.turn.step.is_main() && self.turn.active == p && self.stack.is_empty();
         for &o in &self.player(p).hand {
@@ -498,7 +510,9 @@ impl Game {
                 if sorcery_time && self.player(p).lands_played < 1 {
                     out.push(Choice::PlayLand(o));
                 }
-            } else if (sorcery_time || c.is(CardType::Instant)) && self.could_cast(p, o) {
+            } else if (sorcery_time || c.is(CardType::Instant) || c.has(Keyword::Flash))
+                && self.could_cast(p, o)
+            {
                 out.push(Choice::Cast(o));
             }
         }
@@ -543,7 +557,7 @@ impl Game {
 
     // ---- Combat ----
 
-    // [CR 508.1a, 508.1b, 508.1f, 508.1k]
+    // [CR 508.1a, 508.1b, 508.1f, 508.1k, 702.3b]
     fn step_attack(&mut self) {
         let active = self.turn.active;
         let Some(answer) = self.answer.take() else {
@@ -551,6 +565,7 @@ impl Game {
                 self.chars(*o).is(CardType::Creature)
                     && !self.obj(*o).tapped
                     && !self.is_summoning_sick(*o)
+                    && !self.chars(*o).has(Keyword::Defender)
             };
             let attackers = self.controlled_by(active).filter(can).collect();
             let defenders = self.apnap().filter(|p| *p != active).collect();
@@ -561,7 +576,9 @@ impl Game {
         if attackers.is_empty() {
             return;
         }
-        let taps = attackers.iter().map(|(obj, _)| Event::Tap { obj: *obj }).collect();
+        // [CR 702.20b]
+        let taps = attackers.iter().filter(|(o, _)| !self.chars(*o).has(Keyword::Vigilance));
+        let taps = taps.map(|(obj, _)| Event::Tap { obj: *obj }).collect();
         self.propose(vec![Event::Attack { attackers }]);
         self.propose(taps); // Happens first.
     }
@@ -576,8 +593,13 @@ impl Game {
         let attackers: Vec<_> =
             self.turn.attackers.iter().filter(|a| a.defender == defender).map(|a| a.obj).collect();
         let can = |o: &ObjId| self.chars(*o).is(CardType::Creature) && !self.obj(*o).tapped;
+        // [CR 702.9b, 702.17b]
+        let has = |o: ObjId, k| self.chars(o).has(k);
+        let reaches =
+            |b, a| !has(a, Keyword::Flying) || has(b, Keyword::Flying) || has(b, Keyword::Reach);
+        let blockable = |b| attackers.iter().copied().filter(|a| reaches(b, *a)).collect();
         let blockers =
-            self.controlled_by(defender).filter(can).map(|b| (b, attackers.clone())).collect();
+            self.controlled_by(defender).filter(can).map(|b| (b, blockable(b))).collect();
         self.frames.push(Frame::Block);
         self.ask(defender, Reason::Blockers, Kind::Block { blockers });
     }

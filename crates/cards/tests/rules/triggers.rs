@@ -421,3 +421,133 @@ fn a_copied_linked_ability() {
     s.cast_at(A, "Disenchant", "Journey to Nowhere").resolve().resolve();
     assert_eq!(s.names(B, Zone::Battlefield).len(), 2);
 }
+
+// ---- Abilities triggering from abilities triggering ----
+
+// Bob's ability goes on the stack in the first pass although he isn't the active
+// player, because Alice's triggered from it. So hers resolves first.
+// [CR 603.3b, 701.6a, 118.12a]
+#[test]
+fn an_ability_that_triggers_from_a_trigger() {
+    for lands in ["Plains", "2 Plains"] {
+        let mut s = Scenario::new()
+            .hand(A, "Memnite")
+            .battlefield(A, "Strict Proctor")
+            .battlefield(B, &format!("Soul Warden; {lands}"))
+            .start(A, PrecombatMain);
+        s.cast_and_resolve(A, "Memnite").expects(A, Reason::Priority);
+        assert_eq!(s.stack(), ["Soul Warden ability", "Strict Proctor ability"]);
+        s.pass().pass();
+        if lands == "2 Plains" {
+            s.yes_no(B, Reason::MayPay, true).pay();
+            assert_eq!(s.stack(), ["Soul Warden ability"]);
+            s.resolve();
+            assert_eq!(s.life(B), 21);
+        } else {
+            assert_eq!((s.stack().len(), s.life(B)), (0, 20), "it was countered");
+        }
+    }
+}
+
+// Attacking isn't a permanent entering. [CR 603.2, 603.3b]
+#[test]
+fn a_trigger_with_another_cause() {
+    let mut s = Scenario::new()
+        .battlefield(A, "Vicious Conquistador")
+        .battlefield(B, "Strict Proctor")
+        .start(A, PrecombatMain);
+    s.attack(&["Vicious Conquistador"]);
+    assert_eq!(s.stack(), ["Vicious Conquistador ability"]);
+}
+
+// Phantasmal Bear's ability triggers while the others are being put on the stack.
+// It waits until they all are, so there is nothing to order. [CR 603.3b]
+#[test]
+fn triggering_while_triggers_go_on_the_stack() {
+    let mut s = Scenario::new()
+        .hand(A, "Flametongue Kavu")
+        .battlefield(A, "4 Mountain; Soul Warden; Phantasmal Bear")
+        .start(A, PrecombatMain);
+    s.cast_and_resolve(A, "Flametongue Kavu").trigger("Flametongue Kavu");
+    s.target(&["Phantasmal Bear"]).expects(A, Reason::Priority);
+    assert_eq!(
+        s.stack(),
+        ["Flametongue Kavu ability", "Soul Warden ability", "Phantasmal Bear ability"]
+    );
+}
+
+// ---- "One or more", "once each turn" ----
+
+// Two creatures dying together are one event of "one or more", which the ability
+// sees although its source dies with them. [CR 603.2c, 603.10a]
+#[test]
+fn one_or_more() {
+    let mut s = Scenario::new()
+        .hand(B, "Day of Judgment")
+        .library(A, "2 Forest")
+        .battlefield(A, "Morbid Opportunist; 2 Memnite")
+        .battlefield(B, "4 Plains")
+        .start(B, PrecombatMain);
+    s.cast_and_resolve(B, "Day of Judgment");
+    assert_eq!(s.stack(), ["Morbid Opportunist ability"]);
+    s.resolve();
+    assert_eq!(s.names(A, Zone::Hand), ["Forest"]);
+}
+
+// "This ability triggers only once each turn." [CR 603.2]
+#[test]
+fn triggering_once_each_turn() {
+    let mut s = Scenario::new()
+        .hand(B, "3 Shock")
+        .library(A, "4 Forest")
+        .library(B, "4 Forest")
+        .battlefield(A, "Morbid Opportunist; 3 Memnite")
+        .battlefield(B, "3 Mountain")
+        .start(B, PrecombatMain);
+    s.cast_at(B, "Shock", "Memnite").resolve();
+    assert_eq!(s.stack().len(), 1);
+    s.resolve();
+    s.cast_at(B, "Shock", "Memnite").resolve();
+    assert_eq!(s.stack().len(), 0, "not again this turn");
+    s.to_turn(A, PrecombatMain).cast_at(B, "Shock", "Memnite").resolve();
+    assert_eq!(s.stack().len(), 1, "a new turn");
+}
+
+// "Do this only once each turn": it triggers until it has been done, and others
+// of it on the stack do nothing then. [CR 603.2h]
+#[test]
+fn doing_it_once_each_turn() {
+    let mut s = Scenario::new()
+        .hand(A, "Lightning Bolt; Shock; Gut Shot; Memnite")
+        .battlefield(A, "Ancient Cornucopia; 3 Mountain")
+        .start(A, PrecombatMain);
+    s.cast_at(A, "Lightning Bolt", "B");
+    s.pass().pass();
+    s.yes_no(A, Reason::May, false);
+    assert_eq!(s.life(A), 20);
+    s.cast_at(A, "Shock", "B");
+    assert_eq!(s.stack().len(), 3, "it wasn't done yet, so it triggers again");
+    s.begin_cast(A, "Gut Shot").choose(Choice::PayMana(ManaType::Red)).target(&["B"]).pay();
+    assert_eq!(s.stack().len(), 5);
+    s.pass().pass().yes_no(A, Reason::May, true);
+    assert_eq!(s.life(A), 21);
+    s.resolve(); // Gut Shot
+    assert_eq!(s.stack(), ["Lightning Bolt", "Shock", "Ancient Cornucopia ability"]);
+    s.pass().pass().expects(A, Reason::Priority);
+    assert_eq!((s.life(A), s.stack().len()), (21, 2), "nothing happened");
+}
+
+// A colorless spell doesn't trigger it; one of two colors gives 2 life.
+// [CR 105.2, 105.2b, 105.2c, 603.2]
+#[test]
+fn counting_colors() {
+    let mut s = Scenario::new()
+        .hand(A, "Watchwolf; Memnite")
+        .battlefield(A, "Ancient Cornucopia; Forest; Plains")
+        .start(A, PrecombatMain);
+    s.cast(A, "Memnite");
+    assert_eq!(s.stack().len(), 1);
+    s.resolve().cast(A, "Watchwolf");
+    s.pass().pass().yes_no(A, Reason::May, true);
+    assert_eq!(s.life(A), 22);
+}

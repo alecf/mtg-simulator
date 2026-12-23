@@ -6,6 +6,7 @@ mod combat;
 mod costs;
 mod ending;
 mod interface;
+mod keywords;
 mod setup;
 mod spells;
 mod triggers;

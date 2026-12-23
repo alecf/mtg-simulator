@@ -405,7 +405,7 @@ impl Game {
                 self.go_on(f, done);
             }
             // [CR 115.7]
-            Effect::ChangeTargets { what, how } => {
+            Effect::ChangeTargets { what, how, to } => {
                 let (mut left, mut done) = match std::mem::replace(&mut f.doing, Doing::Nothing) {
                     Doing::Retarget { left, done } => (left, done),
                     _ => {
@@ -413,7 +413,9 @@ impl Game {
                         let begin = |id| {
                             let announced = self.obj(id).announced.as_deref()?.clone();
                             let scope = self.stack_scope(id, &announced);
-                            Some((None, Retarget::new(id, Some(id), scope, *how, announced)))
+                            let mut r = Retarget::new(id, Some(id), scope, *how, announced);
+                            r.to = to.as_ref().map(|to| self.refs(to, &f.scope));
+                            Some((None, r))
                         };
                         (v.filter_map(begin).collect::<Vec<_>>(), vec![])
                     }
@@ -439,7 +441,10 @@ impl Game {
             }
             // [CR 603.5, 608.2d]
             Effect::May { who, then, or_else } => {
-                let Some(&p) = self.ref_players(who, s).first() else {
+                let once = self.once_each_turn(&f);
+                let done = once.is_some_and(|(o, i)| self.times_used(o, i) > 0);
+                let Some(p) = self.ref_players(who, &f.scope).first().copied().filter(|_| !done)
+                else {
                     return self.frames.push(Frame::Run(f));
                 };
                 match self.take_yes() {
@@ -449,7 +454,9 @@ impl Game {
                     }
                     Some(yes) => {
                         f.blocks.push((if yes { then } else { or_else }.clone(), 0));
-                        self.frames.push(Frame::Run(f));
+                        let used = once.filter(|_| yes);
+                        let used = used.map(|(obj, ability)| Event::Used { obj, ability });
+                        self.go_on(f, used.into_iter().collect());
                     }
                 }
             }
@@ -548,17 +555,25 @@ impl Game {
             // It has triggered already, so it only has to be put on the stack.
             // [CR 603.12]
             Effect::Reflexive { body } => {
+                let ability = StackAbility::new(s.source, body.clone(), None, None);
                 let now = Pending {
-                    controller: you,
-                    ability: StackAbility::new(s.source, body.clone(), None, None),
-                    cause: s.cause.clone(),
-                    or: vec![],
+                    id: self.new_id(),
                     slots: s.slots.clone(),
                     x: Some(s.x),
+                    ..Pending::new(you, ability, s.cause.clone())
                 };
                 self.triggered.push(now);
                 self.frames.push(Frame::Run(f));
             }
+        }
+    }
+
+    /// The source and position of an ability that says "do this only once each turn".
+    /// Once done, others of it on the stack do nothing. [CR 603.2h]
+    fn once_each_turn(&self, f: &Run) -> Option<(ObjId, usize)> {
+        match &self.obj(f.obj?).kind {
+            ObjKind::Ability(a) if a.do_once => a.index.map(|i| (a.source, i)),
+            _ => None,
         }
     }
 
@@ -589,6 +604,10 @@ struct Retarget {
     not: Option<ObjId>,
     scope: Scope,
     how: Change,
+    /// What the new targets are limited to.
+    to: Option<Vec<Entity>>,
+    /// Which one is being changed, if only one is. [CR 115.7b]
+    only: Option<(usize, usize, usize)>,
     /// With the new targets so far.
     announced: Announced,
     old: Vec<Vec<Vec<Entity>>>,
@@ -604,7 +623,7 @@ impl Retarget {
         announced: Announced,
     ) -> Self {
         let old = announced.parts.iter().map(|p| p.targets.clone()).collect();
-        Retarget { obj, not, scope, how, announced, old, at: (0, 0) }
+        Retarget { obj, not, scope, how, to: None, only: None, announced, old, at: (0, 0) }
     }
 
     fn scope_with(&self, targets: Vec<Vec<Entity>>) -> Scope {
@@ -616,6 +635,9 @@ impl Game {
     /// Continue choosing. False if a question has been asked.
     // [CR 115.7a, 115.7d, 115.7e, 115.7f]
     fn choose_targets(&mut self, who: PlayerId, r: &mut Retarget) -> bool {
+        if r.how == Change::One {
+            return self.change_one_target(who, r);
+        }
         loop {
             let (p, t) = r.at;
             let Some(part) = r.announced.parts.get(p) else { return true };
@@ -654,6 +676,70 @@ impl Game {
         }
     }
 
+    /// Change a single target. False if a question has been asked. [CR 115.7b]
+    fn change_one_target(&mut self, who: PlayerId, r: &mut Retarget) -> bool {
+        let Some((p, t, i)) = r.only else {
+            let mut options = vec![];
+            for (part, spec) in r.old.iter().enumerate() {
+                for (target, list) in spec.iter().enumerate() {
+                    for nth in 0..list.len() {
+                        if !self.replacements(r, (part, target, nth)).is_empty() {
+                            options.push((part, target, nth));
+                        }
+                    }
+                }
+            }
+            if options.is_empty() {
+                return true;
+            }
+            let one = (options.len() == 1).then_some(0);
+            if let Some(i) = one.or_else(|| self.take_choice()) {
+                r.only = Some(options[i]);
+                return self.change_one_target(who, r);
+            }
+            let choice = |(part, target, nth)| Choice::ChangeTarget { part, target, nth };
+            let options = options.into_iter().map(choice).collect();
+            self.ask(who, Reason::WhichTarget, Kind::Choose { options, reverses: None });
+            return false;
+        };
+        let from = self.replacements(r, (p, t, i));
+        let new = match self.take_entities() {
+            Some(v) => v[0],
+            None if r.to.is_some() && from.len() == 1 => from[0],
+            None => {
+                let kind = Kind::Select { from, min: 1, max: 1, ordered: false };
+                self.ask(who, Reason::NewTargets, kind);
+                return false;
+            }
+        };
+        r.announced.parts[p].targets[t][i] = new;
+        true
+    }
+
+    /// What one target can be changed to with all others staying as they are,
+    /// without making any of those illegal. [CR 115.7a, 115.7e]
+    fn replacements(&self, r: &Retarget, (p, t, i): (usize, usize, usize)) -> Vec<Entity> {
+        let (part, old) = (&r.announced.parts[p], &r.old[p]);
+        let before = r.scope_with(old[..t].to_vec());
+        let mut from = self.legal_targets(&part.body.targets[t], &before, r.not);
+        from.retain(|c| {
+            let mut new = old.clone();
+            new[t][i] = *c;
+            let mut later = part.body.targets.iter().zip(old).enumerate().skip(t + 1);
+            !old[t].contains(c)
+                && r.to.as_ref().is_none_or(|to| to.contains(c))
+                && later.all(|(n, (spec, list))| {
+                    let legal = |all: &[Vec<Entity>]| {
+                        let scope = r.scope_with(all[..n].to_vec());
+                        list.iter().map(|e| self.matches(*e, &spec.what, &scope)).collect()
+                    };
+                    let (was, is): (Vec<bool>, Vec<bool>) = (legal(old), legal(&new));
+                    was.iter().zip(is).all(|(was, is)| is || !was)
+                })
+        });
+        from
+    }
+
     /// What the next target of a part can be, after these new ones.
     fn candidates(&self, r: &Retarget, p: usize, new: &[Vec<Entity>]) -> Vec<Entity> {
         let part = &r.announced.parts[p];
@@ -663,7 +749,7 @@ impl Game {
         match r.how {
             Change::All => from.retain(|c| !old[t].contains(c)),
             // An unchanged target may already be illegal, but not become so.
-            Change::New => {
+            Change::New | Change::One => {
                 let before = r.scope_with(old[..t].to_vec());
                 let stale = |c: &&Entity| !self.matches(**c, &spec.what, &before);
                 let stale: Vec<_> =
