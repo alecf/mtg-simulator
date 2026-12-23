@@ -43,14 +43,17 @@ examples = [
 
 ["702.1c"]
 hash = "12c7f6468f94"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/card.rs::itself",
   "crates/engine/src/keywords.rs::is",
   "crates/engine/src/layers.rs::settle",
 ]
+tests = [
+  "crates/cards/tests/rules/protecting.rs::concerted_effort",
+]
 examples = [
-  { hash = "205e03b21cb3", tests = [] },
+  { hash = "205e03b21cb3", tests = ["crates/cards/tests/rules/protecting.rs::concerted_effort"] },
 ]
 
 ["702.1d"]
@@ -65,7 +68,8 @@ tests = [
 
 ["702.2"]
 hash = "344d4bec5f40"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for deathtouch, 702.2a to 702.2f."
 code = [
   "crates/engine/src/keywords.rs::written",
 ]
@@ -136,7 +140,8 @@ tests = [
 
 ["702.3"]
 hash = "157ddc59b5e4"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for defender, 702.3a to 702.3c."
 code = [
   "crates/engine/src/keywords.rs::written",
 ]
@@ -173,7 +178,8 @@ tests = [
 
 ["702.4"]
 hash = "f6148c61d5e8"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for double strike, 702.4a to 702.4e."
 code = [
   "crates/engine/src/keywords.rs::written",
 ]
@@ -228,7 +234,8 @@ tests = [
 
 ["702.5"]
 hash = "148895a41b43"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for enchant, 702.5a to 702.5e."
 code = [
   "crates/engine/src/keywords.rs::written",
 ]
@@ -246,14 +253,18 @@ tests = [
 
 ["702.5b"]
 hash = "caedb16c56a6"
-status = "todo"
+status = "definitional"
+note = "Refers to 303, where Auras have their rules."
 
 ["702.5c"]
 hash = "7150cdd32433"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/card.rs",
   "crates/engine/src/view.rs::enchants",
+]
+tests = [
+  "crates/cards/tests/rules/protecting.rs::two_enchant_abilities",
 ]
 
 ["702.5d"]
@@ -329,7 +340,8 @@ tests = [
 
 ["702.7"]
 hash = "41acea51a292"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for first strike, 702.7a to 702.7d."
 code = [
   "crates/engine/src/keywords.rs::written",
 ]
@@ -374,7 +386,8 @@ tests = [
 
 ["702.8"]
 hash = "f3577cb543db"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for flash, 702.8a and 702.8b."
 code = [
   "crates/engine/src/keywords.rs::written",
 ]
@@ -393,11 +406,18 @@ tests = [
 
 ["702.8b"]
 hash = "fe6f5f076191"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/view.rs::has",
+]
+tests = [
+  "crates/cards/tests/rules/protecting.rs::twice_is_the_same",
+]
 
 ["702.9"]
 hash = "75a4c2fe3b9e"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for flying, 702.9a to 702.9c."
 code = [
   "crates/engine/src/keywords.rs::written",
 ]
@@ -433,14 +453,16 @@ tests = [
 
 ["702.10"]
 hash = "de3b46da4da8"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for haste, 702.10a to 702.10d."
 code = [
   "crates/engine/src/keywords.rs::written",
 ]
 
 ["702.10a"]
 hash = "82e90699f2c5"
-status = "todo"
+status = "definitional"
+note = "Haste has its effect in 702.10b and 702.10c."
 tests = [
   "crates/cards/tests/rules/keywords.rs::defender_and_haste",
 ]
@@ -457,7 +479,7 @@ tests = [
 
 ["702.10c"]
 hash = "4d80a1674924"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/state.rs::is_summoning_sick",
 ]
@@ -467,63 +489,164 @@ tests = [
 
 ["702.10d"]
 hash = "f5e45e473e21"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/view.rs::has",
+]
+tests = [
+  "crates/cards/tests/rules/protecting.rs::twice_is_the_same",
+]
 
 ["702.11"]
 hash = "7374e95bc121"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for hexproof, 702.11a to 702.11h."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
+tests = [
+  "crates/sim/tests/properties.rs::protected_games_keep_every_promise",
+]
 
 ["702.11a"]
 hash = "77b0c1affcd6"
-status = "todo"
+status = "definitional"
+note = "Hexproof has its effect in 702.11b and 702.11c."
+tests = [
+  "crates/cards/tests/rules/protecting.rs::hexproof",
+]
 
 ["702.11b"]
 hash = "daedc6374f4e"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::zero",
+  "crates/engine/src/keywords.ron",
+  "crates/engine/src/limits.rs::is_hidden",
+]
+tests = [
+  "crates/cards/tests/rules/protecting.rs::hexproof",
+]
 
 ["702.11c"]
 hash = "efe6337d0138"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs",
+  "crates/engine/src/eval.rs",
+  "crates/engine/src/eval.rs::quality",
+  "crates/engine/src/keywords.ron",
+  "crates/engine/src/limits.rs",
+  "crates/engine/src/limits.rs::players_have",
+]
+tests = [
+  "crates/cards/tests/rules/protecting.rs::a_player_with_hexproof",
+  "crates/cards/tests/rules/protecting.rs::detection_tower",
+]
 
 ["702.11d"]
 hash = "0b763cc1783a"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::zero",
+  "crates/engine/src/keywords.ron",
+  "crates/engine/src/keywords.rs::written",
+]
+tests = [
+  "crates/cards/tests/rules/protecting.rs::hexproof_from_black",
+]
 
 ["702.11e"]
 hash = "44a0377101a4"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs",
+  "crates/engine/src/keywords.rs::variant_of",
+  "crates/engine/src/limits.rs",
+  "crates/engine/src/limits.rs::hidden_from",
+]
+tests = [
+  "crates/cards/tests/rules/protecting.rs::detection_tower",
+  "crates/cards/tests/rules/protecting.rs::glaring_spotlight",
+  "crates/cards/tests/rules/protecting.rs::variants_of_hexproof",
+]
 
 ["702.11f"]
 hash = "a7b0113a9b96"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/protecting.rs::hexproof_from_two_colors",
+]
 
 ["702.11g"]
 hash = "6c24865c23ee"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/protecting.rs::hexproof_from_two_colors",
+]
 
 ["702.11h"]
 hash = "3e9c5a69fad7"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/protecting.rs::glaring_spotlight",
+]
 
 ["702.12"]
 hash = "f4e52cab09f7"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for indestructible, 702.12a to 702.12c."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
+tests = [
+  "crates/sim/tests/properties.rs::protected_games_keep_every_promise",
+]
 
 ["702.12a"]
 hash = "c2944857e5bb"
-status = "todo"
+status = "definitional"
+note = "Indestructible has its effect in 702.12b."
+tests = [
+  "crates/cards/tests/rules/protecting.rs::indestructible",
+]
 
 ["702.12b"]
 hash = "590e41803c0f"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::zero",
+  "crates/engine/src/frame.rs::state_based_actions",
+  "crates/engine/src/keywords.ron",
+  "crates/engine/src/limits.rs::cant_happen",
+]
+tests = [
+  "crates/cards/tests/rules/protecting.rs::indestructible",
+]
 
 ["702.12c"]
 hash = "5ad5fb9387fe"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/protecting.rs::indestructible",
+]
 
 ["702.13"]
 hash = "7879eb29f5ce"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for intimidate, 702.13a to 702.13c."
 code = [
   "crates/engine/src/keywords.rs::written",
 ]
@@ -558,7 +681,8 @@ tests = [
 
 ["702.14"]
 hash = "cbe4a154269e"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for landwalk, 702.14a to 702.14e."
 code = [
   "crates/engine/src/keywords.rs::written",
 ]
@@ -618,105 +742,268 @@ tests = [
 
 ["702.15"]
 hash = "8701c4216ab0"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for lifelink, 702.15a to 702.15f."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
+tests = [
+  "crates/sim/tests/properties.rs::protected_games_keep_every_promise",
+]
 
 ["702.15a"]
 hash = "80206125cc7f"
-status = "todo"
+status = "definitional"
+note = "Lifelink has its effect in 702.15b."
+tests = [
+  "crates/cards/tests/rules/protecting.rs::lifelink",
+]
 
 ["702.15b"]
 hash = "1be6d385d658"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::lower",
+]
+tests = [
+  "crates/cards/tests/rules/protecting.rs::lifelink",
+  "crates/cards/tests/rules/protecting.rs::lifelink_from_a_graveyard",
+]
 
 ["702.15c"]
 hash = "e72b17fcfef8"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::lower",
+]
+tests = [
+  "crates/cards/tests/rules/protecting.rs::lifelink_after_it_has_left",
+]
 
 ["702.15d"]
 hash = "653588a7f8ad"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::lower",
+]
+tests = [
+  "crates/cards/tests/rules/protecting.rs::lifelink",
+  "crates/cards/tests/rules/protecting.rs::lifelink_from_a_graveyard",
+]
 
 ["702.15e"]
 hash = "9d671260e49e"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs",
+  "crates/engine/src/replace.rs::settle_items",
+]
+tests = [
+  "crates/cards/tests/rules/protecting.rs::lifelink_events",
+]
 examples = [
-  { hash = "cf9860bb4309", tests = [] },
+  { hash = "cf9860bb4309", tests = ["crates/cards/tests/rules/protecting.rs::lifelink_events"] },
 ]
 
 ["702.15f"]
 hash = "4f16ef981ff3"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::lower",
+  "crates/engine/src/view.rs::has",
+]
+tests = [
+  "crates/cards/tests/rules/protecting.rs::lifelink",
+]
 
 ["702.16"]
 hash = "0e97ad021672"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for protection, 702.16a to 702.16p."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
+tests = [
+  "crates/sim/tests/properties.rs::protected_games_keep_every_promise",
+]
 
 ["702.16a"]
 hash = "2e62b8d315a6"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/protecting.rs::protection_from_artifacts",
+  "crates/cards/tests/rules/protecting.rs::protection_from_black",
+]
 
 ["702.16b"]
 hash = "b24c65cbf655"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::zero",
+  "crates/engine/src/eval.rs",
+  "crates/engine/src/keywords.ron",
+  "crates/engine/src/limits.rs::is_hidden",
+  "crates/engine/src/limits.rs::players_have",
+]
+tests = [
+  "crates/cards/tests/rules/protecting.rs::protection_from_black",
+  "crates/cards/tests/rules/protecting.rs::protection_in_response",
+  "crates/cards/tests/rules/protecting.rs::the_one_ring",
+]
 
 ["702.16c"]
 hash = "d6a3c4f3a459"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::zero",
+  "crates/engine/src/event.rs::shakes_off",
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/protecting.rs::mother_of_runes",
+  "crates/cards/tests/rules/protecting.rs::protection_from_black",
+]
 
 ["702.16d"]
 hash = "bac455ecb69e"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::zero",
+  "crates/engine/src/event.rs::shakes_off",
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/protecting.rs::mother_of_runes",
+]
 
 ["702.16e"]
 hash = "7b316d65673a"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/protecting.rs::protection_from_artifacts",
+  "crates/cards/tests/rules/protecting.rs::protection_from_black",
+  "crates/cards/tests/rules/protecting.rs::the_one_ring",
+]
 
 ["702.16f"]
 hash = "71a18ec45746"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/protecting.rs::black_creatures_cant_block_it",
+  "crates/cards/tests/rules/protecting.rs::protection_from_black",
+]
 
 ["702.16g"]
 hash = "f07947c22fb8"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/protecting.rs::protection_from_two_colors",
+]
 
 ["702.16h"]
 hash = "8aebc8f433b2"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/protecting.rs::protection_from_two_colors",
+]
 
 ["702.16i"]
 hash = "bba846a81467"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/protecting.rs::protection_from_two_colors",
+]
 
 ["702.16j"]
 hash = "77fb5e5fef15"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/protecting.rs::protection_from_everything",
+  "crates/cards/tests/rules/protecting.rs::the_one_ring",
+]
 
 ["702.16k"]
 hash = "0de55af0c9ee"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::holds",
+  "crates/engine/src/eval.rs::quality",
+  "crates/engine/src/limits.rs::hidden_from",
+]
+tests = [
+  "crates/cards/tests/rules/protecting.rs::protection_from_a_player",
+]
 
 ["702.16m"]
 hash = "d945352c5ec1"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/protecting.rs::protection_from_black",
+]
 
 ["702.16n"]
 hash = "4a403f994dfe"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::holds",
+  "crates/engine/src/card.rs::zero",
+  "crates/engine/src/event.rs::shakes_off",
+  "crates/engine/src/keywords.rs",
+]
+tests = [
+  "crates/cards/tests/rules/protecting.rs::flickering_ward",
+  "crates/cards/tests/rules/protecting.rs::spectra_ward",
+]
 
 ["702.16p"]
 hash = "21417ec47a83"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::holds",
+  "crates/engine/src/eval.rs::quality",
+  "crates/engine/src/keywords.rs",
+]
+tests = [
+  "crates/cards/tests/rules/protecting.rs::benevolent_blessing",
+]
 
 ["702.17"]
 hash = "2068b81b75d4"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for reach, 702.17a to 702.17c."
 code = [
   "crates/engine/src/keywords.rs::written",
 ]
 
 ["702.17a"]
 hash = "99354a7070a6"
-status = "todo"
+status = "definitional"
+note = "Reach has its effect in 702.17b."
 tests = [
   "crates/cards/tests/rules/keywords.rs::flying_and_reach",
 ]
@@ -733,23 +1020,49 @@ tests = [
 
 ["702.17c"]
 hash = "b3c91811855d"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/view.rs::has",
+]
+tests = [
+  "crates/cards/tests/rules/protecting.rs::twice_is_the_same",
+]
 
 ["702.18"]
 hash = "8deaf1487916"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for shroud, 702.18a and 702.18b."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.18a"]
 hash = "f53769f49fdf"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs",
+  "crates/engine/src/keywords.ron",
+  "crates/engine/src/limits.rs::is_hidden",
+  "crates/engine/src/limits.rs::players_have",
+]
+tests = [
+  "crates/cards/tests/rules/protecting.rs::shroud",
+]
 
 ["702.18b"]
 hash = "01b1de835ef7"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/protecting.rs::shroud",
+]
 
 ["702.19"]
 hash = "06d375c77047"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for trample, from 702.19a."
 code = [
   "crates/engine/src/keywords.rs::written",
 ]
@@ -858,14 +1171,16 @@ tests = [
 
 ["702.20"]
 hash = "7b186aaf8154"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for vigilance, 702.20a to 702.20c."
 code = [
   "crates/engine/src/keywords.rs::written",
 ]
 
 ["702.20a"]
 hash = "66c92ab2337b"
-status = "todo"
+status = "definitional"
+note = "Vigilance has its effect in 702.20b."
 tests = [
   "crates/cards/tests/rules/keywords.rs::vigilance",
 ]
@@ -882,7 +1197,13 @@ tests = [
 
 ["702.20c"]
 hash = "46631b3a04d9"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/view.rs::has",
+]
+tests = [
+  "crates/cards/tests/rules/protecting.rs::twice_is_the_same",
+]
 
 ["702.21"]
 hash = "b311172dd9a4"
@@ -1105,7 +1426,8 @@ status = "todo"
 
 ["702.28"]
 hash = "4c764cb6248e"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for shadow, 702.28a to 702.28c."
 code = [
   "crates/engine/src/keywords.rs::written",
 ]
@@ -1245,7 +1567,8 @@ tests = [
 
 ["702.31"]
 hash = "1d6f4bb9181c"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for horsemanship, 702.31a to 702.31c."
 code = [
   "crates/engine/src/keywords.rs::written",
 ]
@@ -1348,7 +1671,8 @@ status = "todo"
 
 ["702.36"]
 hash = "140262b32b0c"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for fear, 702.36a to 702.36c."
 code = [
   "crates/engine/src/keywords.rs::written",
 ]
@@ -2070,23 +2394,53 @@ status = "todo"
 
 ["702.80"]
 hash = "cfb7f602aa54"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for wither, 702.80a to 702.80d."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.80a"]
 hash = "b5bb0b07d322"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::lower",
+]
+tests = [
+  "crates/cards/tests/rules/protecting.rs::boon_reflection_wither_and_lifelink",
+  "crates/cards/tests/rules/protecting.rs::wither",
+]
 
 ["702.80b"]
 hash = "68b386883631"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::lower",
+]
+tests = [
+  "crates/cards/tests/rules/protecting.rs::lifelink_after_it_has_left",
+]
 
 ["702.80c"]
 hash = "c1a0f30a23d9"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::lower",
+]
+tests = [
+  "crates/cards/tests/rules/protecting.rs::everlasting_torment",
+]
 
 ["702.80d"]
 hash = "b534bdabe8ba"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::lower",
+  "crates/engine/src/view.rs::has",
+]
+tests = [
+  "crates/cards/tests/rules/protecting.rs::wither",
+]
 
 ["702.81"]
 hash = "79e5f5e25229"
@@ -2206,31 +2560,70 @@ status = "todo"
 
 ["702.90"]
 hash = "2fbf59016608"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for infect, 702.90a to 702.90f."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.90a"]
 hash = "e73eb5625ad3"
-status = "todo"
+status = "definitional"
+note = "Infect has its effect in 702.90b and 702.90c."
+tests = [
+  "crates/cards/tests/rules/protecting.rs::infect",
+]
 
 ["702.90b"]
 hash = "05521d52df23"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::lower",
+]
+tests = [
+  "crates/cards/tests/rules/protecting.rs::infect",
+]
 
 ["702.90c"]
 hash = "c3a6c477831f"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::lower",
+]
+tests = [
+  "crates/cards/tests/rules/protecting.rs::infect",
+]
 
 ["702.90d"]
 hash = "f41b2aeaa0ac"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::lower",
+]
+tests = [
+  "crates/cards/tests/rules/protecting.rs::infect_after_it_has_left",
+]
 
 ["702.90e"]
 hash = "902c034dc855"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::lower",
+]
+tests = [
+  "crates/cards/tests/rules/protecting.rs::infect",
+]
 
 ["702.90f"]
 hash = "bda66165ff75"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::lower",
+  "crates/engine/src/view.rs::has",
+]
+tests = [
+  "crates/cards/tests/rules/protecting.rs::infect",
+]
 
 ["702.91"]
 hash = "4ec2d6b540d9"
@@ -2526,7 +2919,8 @@ status = "todo"
 
 ["702.111"]
 hash = "ec6cf5ad71d5"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for menace, 702.111a to 702.111c."
 code = [
   "crates/engine/src/keywords.rs::written",
 ]
@@ -2629,7 +3023,8 @@ status = "todo"
 
 ["702.118"]
 hash = "a1406b3cbad7"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for skulk, 702.118a to 702.118c."
 code = [
   "crates/engine/src/keywords.rs::written",
 ]
@@ -3327,22 +3722,43 @@ status = "todo"
 
 ["702.164"]
 hash = "bc2dfd1b79bd"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for toxic, 702.164a to 702.164c."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.164a"]
 hash = "35cae0000f12"
-status = "todo"
+status = "definitional"
+note = "Toxic has its effect in 702.164c."
+tests = [
+  "crates/cards/tests/rules/protecting.rs::toxic",
+]
 
 ["702.164b"]
 hash = "a95f03b9145f"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::lower",
+  "crates/engine/src/event.rs::total_toxic",
+]
+tests = [
+  "crates/cards/tests/rules/protecting.rs::toxic",
+]
 examples = [
   { hash = "39c7ef610792", tests = [] },
 ]
 
 ["702.164c"]
 hash = "88757330d886"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::lower",
+]
+tests = [
+  "crates/cards/tests/rules/protecting.rs::toxic",
+]
 
 ["702.165"]
 hash = "838557924a5c"

@@ -2,7 +2,7 @@
 
 use crate::{
     actions::Act,
-    card::{Ability, Chosen, Filter, Keyword, Modify, Phase, Slot},
+    card::{Ability, Cant, Chosen, Filter, Keyword, Modify, Phase, Slot},
     decision::{Kind, Reason},
     eval::Scope,
     frame::Frame,
@@ -11,7 +11,7 @@ use crate::{
     state::*,
     types::{
         CardType, CounterKind, Counters, DEFENSE, Designation, Entity, LOYALTY, ManaType, ObjId,
-        PlayerId, Subtype,
+        POISON, PlayerId, Subtype,
     },
     view::{AbilityId, Chars},
 };
@@ -184,6 +184,9 @@ pub enum Event {
     GainLife {
         player: PlayerId,
         amount: u32,
+        /// The source with lifelink whose damage this is a result of. All that it deals at the
+        /// same time is one event. [CR 120.3f, 702.15e]
+        lifelink: Option<ObjId>,
     },
     /// [CR 122.1]
     PutCounters {
@@ -608,14 +611,15 @@ impl Game {
         if let Event::CreateToken { token, by, attached, entry, .. } = e {
             let by = entry.as_ref().and_then(|x| x.under).unwrap_or(*by);
             let token = entry.as_ref().map_or_else(|| token.clone(), |x| self.chars_arc(x.id));
+            let as_new = entry.as_ref().map(|x| x.id);
             let host = *attached;
-            if host.is_some_and(|h| self.could_attach(&token, None, h, by)) {
+            if host.is_some_and(|h| self.could_attach(&token, as_new, h, by)) {
                 return Settled::Yes;
             } else if !token.is_aura() {
                 *attached = None; // [CR 301.5e, 303.4h]
                 return Settled::Yes;
             }
-            let from = if host.is_some() { vec![] } else { self.hosts_of(&token, None, by) };
+            let from = if host.is_some() { vec![] } else { self.hosts_of(&token, as_new, by) };
             if from.is_empty() {
                 return Settled::Impossible;
             } else if let Some(v) = self.take_entities() {
@@ -631,7 +635,8 @@ impl Game {
             return Settled::Yes;
         }
         let (obj, controller) = (m.obj, m.controller.expect("it will have one"));
-        let is = m.entry.as_ref().map_or_else(|| self.chars_arc(obj), |x| self.chars_arc(x.id));
+        let new = m.entry.as_ref().map_or(obj, |x| x.id);
+        let is = self.chars_arc(new);
         // Its controller chooses its protector. [CR 310.9a, 310.12a]
         if m.protector.is_none() && is.is(CardType::Battle) {
             let from = self.protectors(&is, controller);
@@ -647,7 +652,7 @@ impl Game {
             }
         }
         // Others enter unattached if they can't be attached to it. [CR 301.5b, 301.5e]
-        let can = |host| self.could_attach(&is, Some(obj), host, controller);
+        let can = |host| self.could_attach(&is, Some(new), host, controller);
         if !is.is_aura() {
             m.attached = m.attached.filter(|host| can(*host));
             return Settled::Yes;
@@ -657,7 +662,7 @@ impl Game {
         }
         let from = match m.attached {
             Some(_) => vec![],
-            None => self.hosts_of(&is, Some(obj), controller),
+            None => self.hosts_of(&is, Some(new), controller),
         };
         if from.is_empty() {
             // It stays where it is, except on the stack. [CR 303.4g, 303.4i]
@@ -696,12 +701,38 @@ impl Game {
         }
         let scope = Scope::new(obj.unwrap_or(ObjId(0)), you);
         let on = |t| self.matches(host, &[Filter::Type(t)], &scope);
-        if c.is_aura() {
+        if obj.is_some_and(|o| self.shakes_off(host, o)) {
+            false
+        } else if c.is_aura() {
             self.matches(host, &c.enchants(), &scope)
         } else {
             let is = |name| c.is_a(name);
             is("Equipment") && on(CardType::Creature) || is("Fortification") && on(CardType::Land)
         }
+    }
+
+    /// Whether protection or the like keeps this from being attached to `host`.
+    /// [CR 702.16c, 702.16d, 702.16n]
+    fn shakes_off(&self, host: Entity, obj: ObjId) -> bool {
+        let there = self.obj(obj).attached == Some(host);
+        self.cants().into_iter().any(|(s, c)| {
+            matches!(c, Cant::BeAttached { what, to, spares }
+                if self.has_qualities(host, to, &s)
+                    && self.has_qualities(obj.into(), what, &s)
+                    && !(there && self.has_qualities(obj.into(), spares, &s)))
+        })
+    }
+    /// The sum of the numbers of its toxic abilities. [CR 702.164b]
+    pub(crate) fn total_toxic(&self, id: ObjId) -> u32 {
+        let c = self.chars(id);
+        let each = c.abilities.iter().enumerate().filter_map(|(i, a)| match a {
+            Ability::Named(a) if a.word == Keyword::Toxic => {
+                let scope = self.own_scope(id).given(c.ability_id(i));
+                a.n.as_ref().map(|n| self.count(n, &scope) as u32)
+            }
+            _ => None,
+        });
+        each.sum()
     }
 
     /// The events that an event contains, and whether it is still one itself.
@@ -733,17 +764,56 @@ impl Game {
             // Destroying is left to state-based actions. [CR 120.5]
             // [CR 119.2, 120.3a, 120.3e, 120.8]
             Event::Damage { amount: 0, .. } => (false, vec![]),
-            Event::Damage { target: Entity::Player(player), amount, .. } => {
-                (true, vec![Event::LoseLife { player: *player, amount: *amount, damage: true }])
-            }
-            // [CR 120.1a, 120.3c, 120.3e, 306.8]
-            Event::Damage { source, target: Entity::Object(obj), amount, .. } => {
-                let (obj, amount) = (*obj, *amount);
-                let is = |t| self.present(obj).is_some() && self.chars(obj).is(t);
+            // [CR 120.3f, 120.3g]
+            // With last-known information about the source, wherever it is.
+            // [CR 702.2d, 702.2e, 702.15c, 702.15d]
+            // [CR 702.80b, 702.80c, 702.90d, 702.90e]
+            Event::Damage { source, target, amount, combat, .. } => {
+                let (source, amount, combat) = (*source, *amount, *combat);
+                let by = self.chars(source);
+                let you = self.obj(source).controller.unwrap_or(self.obj(source).owner);
+                let counters = |on, kind, count| Event::PutCounters {
+                    on,
+                    kind,
+                    count,
+                    by: you,
+                    effect: !combat,
+                    had: 0,
+                };
                 let mut results = vec![];
+                // [CR 120.3f, 702.15b, 702.15f]
+                let has = |k| by.has(k) || self.damages_as_though(source, k);
+                if has(Keyword::Lifelink) {
+                    let lifelink = Some(source);
+                    results.push(Event::GainLife { player: you, amount, lifelink });
+                }
+                let obj = match *target {
+                    Entity::Object(obj) => obj,
+                    Entity::Player(player) => {
+                        // [CR 120.3b, 702.90b, 702.90f]
+                        results.push(if has(Keyword::Infect) {
+                            counters(*target, POISON.clone(), amount)
+                        } else {
+                            Event::LoseLife { player, amount, damage: true }
+                        });
+                        // [CR 120.3g, 702.164b, 702.164c]
+                        let toxic = self.total_toxic(source);
+                        if combat && toxic > 0 && by.is(CardType::Creature) {
+                            results.push(counters(*target, POISON.clone(), toxic));
+                        }
+                        return (true, results);
+                    }
+                };
+                // [CR 120.1a, 120.3c, 306.8]
+                let is = |t| self.present(obj).is_some() && self.chars(obj).is(t);
                 if is(CardType::Creature) {
-                    // With last-known information. [CR 702.2d, 702.2e]
-                    let deathtouch = self.chars(*source).has(Keyword::Deathtouch);
+                    let deathtouch = has(Keyword::Deathtouch);
+                    // [CR 120.3d, 120.3e, 702.80a, 702.80d, 702.90c]
+                    let withers = has(Keyword::Wither) || has(Keyword::Infect);
+                    if withers {
+                        results.push(counters(*target, CounterKind::new("-1/-1"), amount));
+                    }
+                    let amount = if withers { 0 } else { amount };
                     results.push(Event::MarkDamage { obj, amount, deathtouch });
                 }
                 if is(CardType::Planeswalker) {
@@ -755,7 +825,9 @@ impl Game {
                     let (from, kind) = (Entity::Object(obj), DEFENSE.clone());
                     results.push(Event::RemoveCounters { from, kind, count: amount, by: None });
                 }
-                (!results.is_empty(), results)
+                let any =
+                    is(CardType::Creature) || is(CardType::Planeswalker) || is(CardType::Battle);
+                if any { (true, results) } else { (false, vec![]) }
             }
             // [CR 122.6, 122.6a, 614.1c]
             Event::Move(Move { entry: Some(x), .. })
@@ -1309,7 +1381,7 @@ impl Game {
             Event::LoseLife { player, amount, .. } => {
                 self.players[player.index()].life -= *amount as i32;
             }
-            Event::GainLife { player, amount } => {
+            Event::GainLife { player, amount, .. } => {
                 self.players[player.index()].life += *amount as i32;
             }
             Event::MarkDamage { obj, amount, deathtouch } => {

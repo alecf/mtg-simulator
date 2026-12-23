@@ -55,6 +55,9 @@ is `Named(word, cost, n, what, name)`, with only the parts that the card has:
 What most of them mean is written in this same language in `crates/engine/src/keywords.ron`, where
 `Given` stands for the card's cost, number, or filters. The engine puts those abilities next to the
 keyword and removes them with it, so nothing about a keyword is written on a card besides its line.
+`Named(word: Protection, what: [Color(Red)])` is protection from red, without `what` it is
+protection from everything, and `spares` is what "this effect doesn't remove". Several qualities
+are several abilities. "You have hexproof" is `PlayersHave(have: [Keyword(Hexproof)])`.
 Enchant, landwalk, and morph have forms of their own (`Enchant(..)`, `Landwalk(..)`, `Morph(..)`).
 `Has(Cycling)` finds variants such as typecycling too, and so do `Lose([Cycling])` and
 `Abilities(word: Some(Cycling))` in costs and prohibitions. "The same is true for ..." is

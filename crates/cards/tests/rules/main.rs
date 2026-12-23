@@ -41,6 +41,7 @@ mod paying_instead;
 mod permissions;
 mod planeswalkers;
 mod preventing;
+mod protecting;
 mod replaced_events;
 mod replacing;
 mod setup;

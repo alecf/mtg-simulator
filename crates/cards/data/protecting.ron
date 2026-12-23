@@ -1,0 +1,180 @@
+// Keywords about what can't be done to something, and what damage does. CR 702.11, 702.12,
+// 702.15, 702.16, 702.18, 702.80, 702.90, 702.164.
+[
+    // ---- Hexproof and shroud ----
+    (name: "Slippery Bogle", mana_cost: "{G/U}", types: [Creature], subtypes: ["Beast"],
+     power: 1, toughness: 1, abilities: [Keyword(Hexproof)]),
+    (name: "Knight of Grace", mana_cost: "{1}{W}", types: [Creature], subtypes: ["Human", "Knight"],
+     power: 2, toughness: 2, abilities: [
+        Keyword(FirstStrike),
+        Named(word: HexproofFrom, what: [Color(Black)]),
+        Static(
+            what: [This], does: [Boost(power: N(1), toughness: N(0))],
+            only_if: Exists([Color(Black)]),
+        ),
+    ]),
+    (name: "Leyline of Sanctity", mana_cost: "{2}{W}{W}", types: [Enchantment], abilities: [
+        OpeningHand(effects: [Move(what: This, to: Battlefield)]),
+        PlayersHave(have: [Keyword(Hexproof)]),
+    ]),
+    (name: "Ivory Mask", mana_cost: "{2}{W}{W}", types: [Enchantment], abilities: [
+        PlayersHave(have: [Keyword(Shroud)]),
+    ]),
+    (name: "Glaring Spotlight", mana_cost: "{1}", types: [Artifact], abilities: [
+        TargetAsThough(what: [Type(Creature), ControlledBy(Opponents)], lacks: Hexproof),
+        Activated(cost: [Mana("{3}"), Sacrifice(what: [This])], body: (effects: [
+            Lasting(what: All([Type(Creature), ControlledBy(You)]), does: [Gain([Keyword(Hexproof)])]),
+            Rules(
+                each: All([Type(Creature), ControlledBy(You)]),
+                rules: [Cant(what: Block(what: [], whom: [Among(Slot("it"))]))],
+            ),
+        ])),
+    ]),
+    (name: "Detection Tower", types: [Land], abilities: [
+        Activated(cost: [Tap], body: (effects: [AddMana([Colorless])])),
+        Activated(cost: [Mana("{1}"), Tap], body: (effects: [Rules(rules: [TargetAsThough(
+            what: [OneOf([Opponent, Type(Creature)]), OneOf([Opponent, ControlledBy(Opponents)])],
+            lacks: Hexproof,
+        )])])),
+    ]),
+    (name: "Lightning Greaves", mana_cost: "{2}", types: [Artifact], subtypes: ["Equipment"], abilities: [
+        Static(what: [Among(Host(This))], does: [Gain([Keyword(Haste), Keyword(Shroud)])]),
+        Named(word: Equip, cost: [Mana("{0}")]),
+    ]),
+
+    // ---- Indestructible ----
+    (name: "Darksteel Myr", mana_cost: "{3}", types: [Artifact, Creature], subtypes: ["Myr"],
+     power: 0, toughness: 1, abilities: [Keyword(Indestructible)]),
+
+    // ---- Protection ----
+    (name: "White Knight", mana_cost: "{W}{W}", types: [Creature], subtypes: ["Human", "Knight"],
+     power: 2, toughness: 2, abilities: [
+        Keyword(FirstStrike),
+        Named(word: Protection, what: [Color(Black)]),
+    ]),
+    (name: "Mother of Runes", mana_cost: "{W}", types: [Creature], subtypes: ["Human", "Cleric"],
+     power: 1, toughness: 1, abilities: [
+        Activated(cost: [Tap], body: (
+            targets: [(what: [Type(Creature), ControlledBy(You)])],
+            effects: [
+                ChooseWord(from: Any(Color), slot: "color"),
+                Lasting(what: Target(0), does: [Gain([Named(word: Protection, what: [Chosen("color")])])]),
+            ],
+        )),
+    ]),
+    (name: "Voice of All", mana_cost: "{2}{W}{W}", types: [Creature], subtypes: ["Angel"],
+     power: 2, toughness: 2, abilities: [
+        Keyword(Flying),
+        Replace(would: Enter(), does: [First([
+            ChooseWord(from: Any(Color), slot: "color"),
+            Link("color"),
+        ])]),
+        Named(word: Protection, what: [Chosen("color")]),
+    ]),
+    (name: "Flickering Ward", mana_cost: "{W}", types: [Enchantment], subtypes: ["Aura"], abilities: [
+        Enchant([Type(Creature)]),
+        Replace(would: Enter(), does: [First([
+            ChooseWord(from: Any(Color), slot: "color"),
+            Link("color"),
+        ])]),
+        Static(what: [Among(Host(This))], does: [Gain([
+            Named(word: Protection, what: [Chosen("color")], spares: [Among(Giver)]),
+        ])]),
+        Activated(cost: [Mana("{W}")], body: (effects: [Move(what: This, to: Hand)])),
+    ]),
+    (name: "Spectra Ward", mana_cost: "{3}{W}{W}", types: [Enchantment], subtypes: ["Aura"], abilities: [
+        Enchant([Type(Creature)]),
+        Static(what: [Among(Host(This))], does: [Boost(power: N(2), toughness: N(2)), Gain([
+            Named(word: Protection, what: [Color(White)], spares: [Subtype("Aura")]),
+            Named(word: Protection, what: [Color(Blue)], spares: [Subtype("Aura")]),
+            Named(word: Protection, what: [Color(Black)], spares: [Subtype("Aura")]),
+            Named(word: Protection, what: [Color(Red)], spares: [Subtype("Aura")]),
+            Named(word: Protection, what: [Color(Green)], spares: [Subtype("Aura")]),
+        ])]),
+    ]),
+    (name: "Benevolent Blessing", mana_cost: "{1}{W}", types: [Enchantment], subtypes: ["Aura"], abilities: [
+        Keyword(Flash),
+        Enchant([Type(Creature)]),
+        Replace(would: Enter(), does: [First([
+            ChooseWord(from: Any(Color), slot: "color"),
+            Link("color"),
+        ])]),
+        Static(what: [Among(Host(This))], does: [Gain([Named(
+            word: Protection, what: [Chosen("color")],
+            spares: [
+                OneOf([Subtype("Aura"), Subtype("Equipment")]),
+                ControlledBy(Controller(Giver)),
+                OlderThan(Giver),
+            ],
+        )])]),
+    ]),
+    (name: "True-Name Nemesis", mana_cost: "{1}{U}{U}", types: [Creature], subtypes: ["Merfolk", "Rogue"],
+     power: 3, toughness: 1, abilities: [
+        Replace(would: Enter(), does: [First([
+            Choose(from: [Player], slot: "player"),
+            Link("player"),
+        ])]),
+        Named(word: Protection, what: [BelongsTo(Linked("player"))]),
+    ]),
+    (name: "Progenitus", mana_cost: "{W}{W}{U}{U}{B}{B}{R}{R}{G}{G}", supertypes: [Legendary],
+     types: [Creature], subtypes: ["Hydra", "Avatar"], power: 10, toughness: 10, abilities: [
+        Named(word: Protection),
+        Replace(
+            would: Move(what: [This], to: Graveyard), anywhere: true,
+            does: [To(zone: Library, reveal: true, shuffle: true)],
+        ),
+    ]),
+    (name: "The One Ring", mana_cost: "{4}", supertypes: [Legendary], types: [Artifact], abilities: [
+        Keyword(Indestructible),
+        Triggered(
+            when: Moves(what: [This], to: Battlefield), only_if: Some(WasCast(You)),
+            body: (effects: [Rules(
+                rules: [PlayersHave(have: [Named(word: Protection)])], until: NextTurn(You),
+            )]),
+        ),
+        Triggered(
+            when: Step(step: Upkeep, whose: You),
+            body: (effects: [LoseLife(who: You, amount: Counters("burden", This))]),
+        ),
+        Activated(cost: [Tap], body: (effects: [
+            PutCounters(kind: "burden", on: This),
+            Draw(who: You, count: Counters("burden", This)),
+        ])),
+    ]),
+    (name: "Concerted Effort", mana_cost: "{2}{W}{W}", types: [Enchantment], abilities: [
+        Triggered(when: Step(step: Upkeep, whose: Players), body: (effects: [Lasting(
+            what: All([Type(Creature), ControlledBy(You)]),
+            does: [GainLike(
+                words: [Flying, Fear, FirstStrike, DoubleStrike, Landwalk, Protection, Trample, Vigilance],
+                from: All([Type(Creature), ControlledBy(You)]),
+            )],
+        )])),
+    ]),
+
+    // ---- What damage does ----
+    (name: "Vampire Nighthawk", mana_cost: "{1}{B}{B}", types: [Creature], subtypes: ["Vampire", "Shaman"],
+     power: 2, toughness: 3, abilities: [Keyword(Flying), Keyword(Deathtouch), Keyword(Lifelink)]),
+    (name: "Basilisk Collar", mana_cost: "{1}", types: [Artifact], subtypes: ["Equipment"], abilities: [
+        Static(what: [Among(Host(This))], does: [Gain([Keyword(Deathtouch), Keyword(Lifelink)])]),
+        Named(word: Equip, cost: [Mana("{2}")]),
+    ]),
+    (name: "Boggart Ram-Gang", mana_cost: "{R/G}{R/G}{R/G}", types: [Creature], subtypes: ["Goblin", "Warrior"],
+     power: 3, toughness: 3, abilities: [Keyword(Haste), Keyword(Wither)]),
+    (name: "Everlasting Torment", mana_cost: "{2}{B/R}", types: [Enchantment], abilities: [
+        Cant(what: GainLife(Players)),
+        Cant(what: PreventDamage()),
+        DamageAsThough(has: Wither),
+    ]),
+    (name: "Glistener Elf", mana_cost: "{G}", types: [Creature], subtypes: ["Phyrexian", "Elf", "Warrior"],
+     power: 1, toughness: 1, abilities: [Keyword(Infect)]),
+    (name: "Bilious Skulldweller", mana_cost: "{B}", types: [Creature], subtypes: ["Phyrexian", "Insect"],
+     power: 1, toughness: 1, abilities: [Keyword(Deathtouch), Named(word: Toxic, n: N(1))]),
+    (name: "Venerated Rotpriest", mana_cost: "{G}", types: [Creature], subtypes: ["Phyrexian", "Druid"],
+     power: 1, toughness: 2, abilities: [
+        Named(word: Toxic, n: N(1)),
+        Triggered(
+            when: Targeted(what: [Type(Creature), ControlledBy(You)], by: [Spell]),
+            body: (targets: [(what: [Opponent])], effects: [PutCounters(kind: "poison", on: Target(0))]),
+        ),
+    ]),
+]

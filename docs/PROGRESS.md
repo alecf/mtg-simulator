@@ -70,6 +70,9 @@
   (`Helper` in `announce.rs`, `Ability::PayInstead`: for convoke, improvise, delve too).
   Then keyword abilities (`keywords.rs`, `keywords.ron`, tests in `keyword_costs.rs`): templates with
   the card's cost, number, or quality; cycling, equip, flanking, ward, echo.
+  Then (`protecting.rs`): hexproof, shroud, indestructible, protection (all plain `Cant`s and a
+  prevention effect in `keywords.ron`), also for players (`PlayersHave`); lifelink, wither, infect,
+  toxic in `Game::lower`; `GainLike` ("the same is true for").
 
 ## Next step
 All rules of M5 are done, and what an independent review found is tested (`interactions.rs`).
@@ -82,8 +85,7 @@ Then M6: keyword actions (701) first, since many keyword abilities use them.
 - `Game::means` is the hot spot of random games: what a player could pay with. Next is looking
   for active abilities (`Game::working`) once per question; an index would help (M9). Simple
   decks: about 130 games per second on one thread, with anthems 85.
-- CR examples waiting for keywords (M6): 607.5a, 614.12#1, 616.1g#1 (Voice of All, protection),
-  707.5#1 (fading), 614.13a#2 (devour), 120.4d#1 (wither).
+- CR examples waiting for keywords (M6): 607.5a#2, 707.5#1 (fading), 614.13a#2 (devour).
 
 - `CastFree` for discover (701.57a) and cascade has to check the resulting spell's mana value once
   cards have several sets of characteristics (M7).

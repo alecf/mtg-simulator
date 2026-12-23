@@ -30,6 +30,9 @@ pub struct Scope {
     /// Which ability of its source it is, if it is one. [CR 113.7]
     pub this: Option<AbilityId>,
     pub x: i32,
+    /// The player who has the ability, if it is one that a player has. `Filter::This` is them.
+    /// [CR 702.11c, 702.16b]
+    pub bearer: Option<PlayerId>,
     pub cause: Cause,
     pub slots: Slots,
     /// Numbers remembered while resolving.
@@ -100,6 +103,7 @@ impl Scope {
             given: 0,
             this: None,
             x: 0,
+            bearer: None,
             cause: Cause::default(),
             slots: Slots::new(),
             numbers: BTreeMap::new(),
@@ -284,6 +288,10 @@ impl Game {
                 objects.filter_map(|o| self.obj(o).attached).collect()
             }
             Ref::TriggeringOther => s.cause.other.into_iter().collect(),
+            Ref::Giver => {
+                let by = s.this.map(|t| t.by).filter(|o| *o != ObjId(0));
+                vec![by.unwrap_or(s.source).into()]
+            }
             // Each of them, if there are several. [CR 607.3]
             Ref::Linked(name) => {
                 let linked = self.links(s);
@@ -301,6 +309,18 @@ impl Game {
     /// The word chosen, if there is one. [CR 607.2d, 607.5a]
     pub(crate) fn chosen<'a>(&'a self, slot: &Slot, s: &'a Scope) -> Option<&'a Chosen> {
         s.words.get(slot).or_else(|| self.links(s)?.words.get(slot))
+    }
+    pub(crate) fn has_chosen(&self, s: &Scope) -> bool {
+        !s.words.is_empty() || self.links(s).is_some_and(|l| !l.words.is_empty())
+    }
+    /// What has the chosen quality. Nothing has it if there is none. [CR 607.5a]
+    pub(crate) fn chosen_quality(&self, slot: &Slot, s: &Scope) -> Filter {
+        match self.chosen(slot, s) {
+            Some(Chosen::Word(Word::Subtype(t))) => Filter::Subtype(*t),
+            Some(Chosen::Word(Word::Color(c))) => Filter::Color(*c),
+            Some(Chosen::Named(name)) => Filter::Named(name.clone()),
+            Some(Chosen::Copy(_)) | None => Filter::OneOf(vec![]),
+        }
     }
     pub(crate) fn ref_players(&self, r: &Ref, s: &Scope) -> Vec<PlayerId> {
         self.refs(r, s).into_iter().filter_map(Entity::player).collect()
@@ -439,11 +459,7 @@ impl Game {
     /// With "the chosen type" filled in, since the mana can outlast its source. [CR 106.6]
     pub(crate) fn settled_spending(&self, on: &[Spending], s: &Scope) -> Vec<Spending> {
         let settle = |f: &Filter| match f {
-            Filter::Chosen(slot) => match self.chosen(slot, s) {
-                Some(Chosen::Word(Word::Subtype(t))) => Filter::Subtype(*t),
-                Some(Chosen::Word(Word::Color(c))) => Filter::Color(*c),
-                _ => Filter::OneOf(vec![]),
-            },
+            Filter::Chosen(slot) => self.chosen_quality(slot, s),
             f => f.clone(),
         };
         let all = |v: &Vec<Filter>| v.iter().map(settle).collect();
@@ -670,6 +686,7 @@ impl Game {
                 Filter::Player
                 | Filter::Opponent
                 | Filter::AnyTarget
+                | Filter::This
                 | Filter::Among(..)
                 | Filter::Life(..)
                 | Filter::SpellsCast(..) => true,
@@ -694,6 +711,8 @@ impl Game {
             Entity::Player(p) => {
                 return match f {
                     Filter::Player | Filter::AnyTarget => true,
+                    // It has the ability itself. [CR 702.11c]
+                    Filter::This => s.bearer == Some(p),
                     Filter::Life(cmp, v) => cmp.holds(self.player(p).life, self.value(v, s, None)),
                     Filter::HasCounter(None) => !self.player(p).counters.is_empty(),
                     Filter::HasCounter(Some(kind)) => self.player(p).counters.contains_key(kind),
@@ -714,7 +733,8 @@ impl Game {
             | Filter::Player
             | Filter::Opponent
             | Filter::Life(..)
-            | Filter::SpellsCast(..) => false,
+            | Filter::SpellsCast(..)
+            | Filter::Spared => false,
             // [CR 115.4]
             Filter::AnyTarget => {
                 o.zone == Zone::Battlefield
@@ -847,7 +867,16 @@ impl Game {
                     && matches!(all[..], [t] if there(t) && self.has_qualities(t, f, s))
             }
             Filter::AttachedTo(f) => o.attached.is_some_and(|h| self.has_qualities(h, f, s)),
-            Filter::This => id == s.source,
+            Filter::This => id == s.source && s.bearer.is_none(),
+            // [CR 702.16k]
+            Filter::BelongsTo(r) => {
+                self.ref_players(r, s).contains(&o.controller.unwrap_or(o.owner))
+            }
+            // [CR 613.7e, 701.3c, 702.16p]
+            Filter::OlderThan(r) => {
+                let mut than = self.refs(r, s).into_iter().filter_map(Entity::object);
+                than.any(|x| o.timestamp <= self.obj(x).timestamp)
+            }
             Filter::Other => id != s.source,
         }
     }

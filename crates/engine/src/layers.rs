@@ -727,6 +727,11 @@ impl Game {
         out.into_iter().map(|e| Event::Lasting(Box::new(e))).collect()
     }
 
+    /// An ability that is given to something else, with what was chosen for its giver.
+    /// [CR 607.2d]
+    fn bound(&self, a: &Ability, s: &Scope) -> Ability {
+        words::bind(a, &|slot| self.chosen_quality(&slot.into(), s))
+    }
     /// With its numbers worked out for this object. [CR 611.2d]
     pub(crate) fn settle(&self, m: &Modify, s: &Scope, on: ObjId) -> Modify {
         let n = |v: &Value| match v {
@@ -769,16 +774,23 @@ impl Game {
                 }
                 _ => Modify::Colors { colors: vec![], keep: true },
             },
+            Modify::Gain(v) if self.has_chosen(s) => {
+                Modify::Gain(v.iter().map(|a| self.bound(a, s)).collect())
+            }
             // [CR 702.1c]
             Modify::GainLike { words, from } => {
                 let from: Vec<_> =
                     self.refs(from, s).into_iter().filter_map(Entity::object).collect();
                 let mut all: Vec<Ability> = vec![];
                 for k in words {
-                    let theirs = from.iter().flat_map(|o| &self.chars(*o).abilities);
-                    for a in theirs.filter(|a| a.is(*k)) {
-                        if !all.contains(a) {
-                            all.push(a.clone());
+                    for &o in &from {
+                        let c = self.chars(o);
+                        for i in (0..c.abilities.len()).filter(|i| c.abilities[*i].is(*k)) {
+                            let theirs = self.own_scope(o).given(c.ability_id(i));
+                            let a = self.bound(&c.abilities[i], &theirs);
+                            if !all.contains(&a) {
+                                all.push(a);
+                            }
                         }
                     }
                 }

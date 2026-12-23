@@ -449,7 +449,15 @@ impl Game {
     pub(crate) fn legal_targets(&self, t: &Target, s: &Scope, not: Option<ObjId>) -> Vec<Entity> {
         let mut v = self.find(&t.what, s);
         v.retain(|e| not.is_none_or(|o| *e != Entity::Object(o)));
+        if !v.is_empty() {
+            let hidden = self.hidden_from(s);
+            v.retain(|e| !self.is_hidden(*e, &hidden));
+        }
         v
+    }
+    /// Whether something that is a target already still can be. [CR 608.2b]
+    pub(crate) fn is_legal_target(&self, e: Entity, what: &[Filter], s: &Scope) -> bool {
+        self.matches(e, what, s) && !self.is_hidden(e, &self.hidden_from(s))
     }
 
     // ---- Announcing ----
@@ -1325,7 +1333,8 @@ impl Game {
                     Cost::GainLife { who, amount } => {
                         let amount = self.count(amount, &f.scope) as u32;
                         let who = self.ref_players(who, &f.scope).into_iter();
-                        let gains = who.map(|player| Event::GainLife { player, amount });
+                        let gain = |player| Event::GainLife { player, amount, lifelink: None };
+                        let gains = who.map(gain);
                         gains.filter(|_| amount > 0).collect()
                     }
                     Cost::Sacrifice(pick)

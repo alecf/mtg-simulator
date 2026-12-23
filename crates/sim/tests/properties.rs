@@ -1220,6 +1220,54 @@ fn games_with_keyword_costs_keep_every_promise() {
     check_many(&m, 50, games(100), 12, None).unwrap();
 }
 
+const PROTECTING_WHITE_GREEN: &[(usize, &str)] = &[
+    (9, "Plains"),
+    (7, "Forest"),
+    (2, "Detection Tower"),
+    (3, "Slippery Bogle"),
+    (3, "Knight of Grace"),
+    (1, "Leyline of Sanctity"),
+    (1, "Ivory Mask"),
+    (2, "Lightning Greaves"),
+    (3, "White Knight"),
+    (3, "Mother of Runes"),
+    (3, "Voice of All"),
+    (2, "Flickering Ward"),
+    (2, "Spectra Ward"),
+    (2, "Benevolent Blessing"),
+    (2, "Concerted Effort"),
+    (2, "The One Ring"),
+    (3, "Glistener Elf"),
+    (3, "Venerated Rotpriest"),
+    (3, "Giant Growth"),
+    (2, "Ajani's Pridemate"),
+];
+const PROTECTING_BLUE_BLACK_RED: &[(usize, &str)] = &[
+    (8, "Swamp"),
+    (6, "Island"),
+    (6, "Mountain"),
+    (2, "Glaring Spotlight"),
+    (3, "Darksteel Myr"),
+    (3, "True-Name Nemesis"),
+    (1, "Progenitus"),
+    (4, "Vampire Nighthawk"),
+    (3, "Basilisk Collar"),
+    (3, "Boggart Ram-Gang"),
+    (2, "Everlasting Torment"),
+    (4, "Bilious Skulldweller"),
+    (4, "Murder"),
+    (4, "Lightning Bolt"),
+    (3, "Prodigal Sorcerer"),
+    (2, "Clone"),
+    (2, "Pyroclasm"),
+];
+// What can't be done to something, and what damage does. [CR 702.11, 702.12, 702.15, 702.16]
+#[test]
+fn protected_games_keep_every_promise() {
+    let m = matchup(PROTECTING_WHITE_GREEN, PROTECTING_BLUE_BLACK_RED);
+    check_many(&m, 51, games(100), 12, None).unwrap();
+}
+
 /// So that the tests above really cover every card.
 #[test]
 fn every_card_with_an_ability_is_played() {
@@ -1236,6 +1284,8 @@ fn every_card_with_an_ability_is_played() {
         NEWER_WHITE_BLUE_BLACK,
         WISHES,
         WATERBENDING,
+        PROTECTING_WHITE_GREEN,
+        PROTECTING_BLUE_BLACK_RED,
         KEYWORDS_WHITE_RED,
         KEYWORDS_BLUE_BLACK_GREEN,
         WHITE_BLACK_GREEN,

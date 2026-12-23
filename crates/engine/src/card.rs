@@ -183,6 +183,27 @@ pub enum Ability {
         /// False for "didn't have".
         has: bool,
     },
+    /// "Damage [by these sources] is dealt as though its source had [has]". [CR 609.4]
+    DamageAsThough {
+        #[serde(default)]
+        by: Vec<Filter>,
+        has: Keyword,
+    },
+    /// "[what] with [lacks] can be the targets of spells and abilities you control as though they
+    /// didn't have [lacks]", hexproof or shroud. [CR 609.4, 702.11e]
+    TargetAsThough {
+        what: Vec<Filter>,
+        lacks: Keyword,
+    },
+    /// "[who] has [these abilities]", such as "you have hexproof". `This` in them is that player.
+    /// [CR 702.11c, 702.16b, 702.18a]
+    PlayersHave {
+        #[serde(default = "you")]
+        who: Ref,
+        have: Vec<Ability>,
+        #[serde(default)]
+        only_if: Option<Condition>,
+    },
     /// "You may have [what] assign its combat damage as though it weren't blocked."
     /// [CR 510.1c]
     AssignsAsUnblocked(Vec<Filter>),
@@ -827,6 +848,25 @@ pub enum Cant {
     },
     /// [CR 701.19c]
     BeRegenerated(Vec<Filter>),
+    /// "[what] can't be destroyed". [CR 702.12b]
+    BeDestroyed(Vec<Filter>),
+    /// "[what] can't be the target of [from] spells or abilities from [from] sources [that [of]
+    /// control]". `This` can be a player who has the ability. [CR 702.11b, 702.11d, 702.16b]
+    BeTargeted {
+        what: Vec<Filter>,
+        #[serde(default)]
+        from: Vec<Filter>,
+        #[serde(default)]
+        of: Option<Ref>,
+    },
+    /// "[to] can't be enchanted, equipped, or fortified by [what]". What is attached already
+    /// and is like `spares`, if that says anything, stays. [CR 702.16c, 702.16d, 702.16n]
+    BeAttached {
+        what: Vec<Filter>,
+        to: Vec<Filter>,
+        #[serde(default)]
+        spares: Vec<Filter>,
+    },
     /// "[what] can't enter the battlefield [from these zones]." [CR 614.17d]
     Enter {
         what: Vec<Filter>,
@@ -2279,6 +2319,9 @@ pub enum Ref {
     /// The other party to the trigger event: what was dealt damage, or the spell
     /// or ability doing the targeting.
     TriggeringOther,
+    /// What gave its source this ability: "enchanted creature has "... [this Aura]"".
+    /// [CR 201.5a]
+    Giver,
     /// What the source's other ability put aside. [CR 607.2a]
     Linked(Slot),
     Slot(Slot),
@@ -2508,6 +2551,13 @@ pub enum Filter {
     NewSinceUpkeep,
     /// Only in `keywords.ron`: the filters that a card gives.
     Given,
+    /// Only in `keywords.ron`: what the card says the ability doesn't remove. [CR 702.16n]
+    Spared,
+    /// One of these players controls it, or owns it and nobody controls it. [CR 702.16k]
+    BelongsTo(Ref),
+    /// It has been where it is, or attached to what it is, for as long as this or longer.
+    /// [CR 613.7, 702.16p]
+    OlderThan(Ref),
     Blocking,
     Power(Cmp, Value),
     Toughness(Cmp, Value),
@@ -2604,9 +2654,12 @@ impl Value {
 impl Filter {
     fn about_targets(&self) -> bool {
         match self {
-            Filter::ControlledBy(r) | Filter::OwnedBy(r) | Filter::NameOf(r) | Filter::Among(r) => {
-                r.about_targets()
-            }
+            Filter::ControlledBy(r)
+            | Filter::OwnedBy(r)
+            | Filter::NameOf(r)
+            | Filter::Among(r)
+            | Filter::BelongsTo(r)
+            | Filter::OlderThan(r) => r.about_targets(),
             Filter::Power(_, v) | Filter::Toughness(_, v) | Filter::ManaValue(_, v) => {
                 v.about_targets()
             }

@@ -91,8 +91,10 @@ code = [
   "crates/engine/src/card.rs::itself",
   "crates/engine/src/decision.rs",
   "crates/engine/src/eval.rs::chosen",
+  "crates/engine/src/layers.rs::bound",
   "crates/engine/src/resolve.rs::carry_out",
   "crates/engine/src/state.rs::triggered",
+  "crates/engine/src/words.rs::bind",
 ]
 tests = [
   "crates/cards/tests/rules/entering.rs::cloned_automaton",
@@ -244,12 +246,14 @@ code = [
   "crates/engine/src/card.rs::any",
   "crates/engine/src/card.rs::itself",
   "crates/engine/src/eval.rs::chosen",
+  "crates/engine/src/eval.rs::chosen_quality",
   "crates/engine/src/layers.rs::settle",
 ]
 tests = [
   "crates/cards/tests/rules/entering.rs::nothing_was_chosen",
+  "crates/cards/tests/rules/protecting.rs::unstable_shapeshifter_and_voice_of_all",
 ]
 examples = [
-  { hash = "e5b94b001db4", tests = [] },
+  { hash = "e5b94b001db4", tests = ["crates/cards/tests/rules/protecting.rs::unstable_shapeshifter_and_voice_of_all"] },
   { hash = "fa6dd1f4fcea", tests = [] },
 ]

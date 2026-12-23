@@ -269,6 +269,7 @@ examples = [
 hash = "1486e2cd8f1b"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::holds",
   "crates/engine/src/event.rs::apply",
   "crates/engine/src/layers.rs::first_to_apply",
 ]
@@ -336,6 +337,7 @@ tests = [
 hash = "142bf624dafc"
 status = "implemented"
 code = [
+  "crates/engine/src/eval.rs::quality",
   "crates/engine/src/event.rs::apply",
   "crates/engine/src/event.rs::arrival",
 ]

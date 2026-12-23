@@ -311,7 +311,7 @@ tests = [
   "crates/cards/tests/rules/interactions.rs::entering_under_humility",
 ]
 examples = [
-  { hash = "a3349a53e7f8", tests = [] },
+  { hash = "a3349a53e7f8", tests = ["crates/cards/tests/rules/protecting.rs::tokens_of_voice_of_all"] },
   { hash = "90a3b8ada485", tests = ["crates/cards/tests/rules/entering.rs::yixlid_jailer_and_scarwood_treefolk"] },
   { hash = "917e1346b467", tests = ["crates/cards/tests/rules/entering.rs::orb_of_dreams"] },
 ]

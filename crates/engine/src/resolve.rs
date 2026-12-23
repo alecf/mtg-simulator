@@ -197,8 +197,10 @@ impl Game {
             scope.targets = part.targets.clone();
             part.lost.clear();
             for (i, spec) in part.body.targets.iter().enumerate() {
-                let keep: Vec<bool> =
-                    part.targets[i].iter().map(|t| self.matches(*t, &spec.what, &scope)).collect();
+                let keep: Vec<bool> = part.targets[i]
+                    .iter()
+                    .map(|t| self.is_legal_target(*t, &spec.what, &scope))
+                    .collect();
                 targeted |= !keep.is_empty();
                 legal |= keep.contains(&true);
                 if keep.contains(&false) {
@@ -659,7 +661,7 @@ impl Game {
                     let amount = self.value(amount, s, Some(Entity::Player(player))).max(0) as u32;
                     if amount > 0 {
                         events.push(if gain {
-                            Event::GainLife { player, amount }
+                            Event::GainLife { player, amount, lifelink: None }
                         } else {
                             Event::LoseLife { player, amount, damage: false }
                         });
@@ -2239,7 +2241,7 @@ impl Game {
         let now = self.player(player).life;
         let amount = now.abs_diff(to);
         match to.cmp(&now) {
-            Ordering::Greater => Some(Event::GainLife { player, amount }),
+            Ordering::Greater => Some(Event::GainLife { player, amount, lifelink: None }),
             Ordering::Less => Some(Event::LoseLife { player, amount, damage: false }),
             Ordering::Equal => None,
         }
@@ -2496,7 +2498,7 @@ impl Game {
                 && later.all(|(n, (spec, list))| {
                     let legal = |all: &[Vec<Entity>]| {
                         let scope = r.scope_with(all[..n].to_vec());
-                        list.iter().map(|e| self.matches(*e, &spec.what, &scope)).collect()
+                        list.iter().map(|e| self.is_legal_target(*e, &spec.what, &scope)).collect()
                     };
                     let (was, is): (Vec<bool>, Vec<bool>) = (legal(old), legal(&new));
                     was.iter().zip(is).all(|(was, is)| is || !was)
@@ -2517,7 +2519,7 @@ impl Game {
             // An unchanged target may already be illegal, but not become so.
             Change::New | Change::One => {
                 let before = r.scope_with(old[..t].to_vec());
-                let stale = |c: &&Entity| !self.matches(**c, &spec.what, &before);
+                let stale = |c: &&Entity| !self.is_legal_target(**c, &spec.what, &before);
                 let stale: Vec<_> =
                     old[t].iter().filter(stale).filter(|c| !from.contains(c)).copied().collect();
                 from.extend(stale);

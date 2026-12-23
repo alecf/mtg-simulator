@@ -598,7 +598,7 @@ impl Game {
                     out.push(Cause { objects, player, other, amount, ..Cause::default() });
                 }
             }
-            (When::GainsLife { who }, Event::GainLife { player, amount })
+            (When::GainsLife { who }, Event::GainLife { player, amount, .. })
             | (When::LosesLife { who }, Event::LoseLife { player, amount, .. }) => {
                 if self.ref_players(who, s).contains(player) {
                     let amount = *amount as i32;

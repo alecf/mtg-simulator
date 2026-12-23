@@ -103,6 +103,7 @@ tests = [
   "crates/cards/tests/rules/characteristics.rs::a_creature_without_power_and_toughness",
   "crates/cards/tests/rules/counters.rs::toughness_zero",
   "crates/cards/tests/rules/doing.rs::not_destroyed",
+  "crates/cards/tests/rules/protecting.rs::indestructible",
 ]
 
 ["704.5g"]
@@ -173,6 +174,7 @@ tests = [
   "crates/cards/tests/rules/face_down.rs::zoetic_cavern",
   "crates/cards/tests/rules/keeping.rs::a_licid_loses_its_creature",
   "crates/cards/tests/rules/layers.rs::an_aura_becomes_a_creature",
+  "crates/cards/tests/rules/protecting.rs::mother_of_runes",
 ]
 
 ["704.5n"]
@@ -183,6 +185,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/layers.rs::equipment_and_what_it_can_equip",
+  "crates/cards/tests/rules/protecting.rs::mother_of_runes",
 ]
 
 ["704.5p"]

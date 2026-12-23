@@ -51,6 +51,30 @@
         )]),
     )],
 
+    // "From [A] and from [B]" and "from each color" are several abilities.
+    // [CR 702.11f, 702.11g, 702.16g, 702.16h, 702.16i]
+
+    // `This` is a player if a player has it. [CR 702.11b, 702.11c, 702.11h]
+    Hexproof: [Cant(what: BeTargeted(what: [This], of: Opponents))],
+
+    // [CR 702.11d]
+    HexproofFrom: [Cant(what: BeTargeted(what: [This], from: [Given], of: Opponents))],
+
+    // [CR 702.12b, 702.12c]
+    Indestructible: [Cant(what: BeDestroyed([This]))],
+
+    // From everything, if the card gives no quality.
+    // [CR 702.16a, 702.16b, 702.16c, 702.16d, 702.16e, 702.16f, 702.16j, 702.16m]
+    Protection: [
+        Cant(what: BeTargeted(what: [This], from: [Given])),
+        Cant(what: BeAttached(what: [Given], to: [This], spares: [Spared])),
+        Replace(would: Damage(by: [Given], to: [This]), does: [Prevent(None)]),
+        Cant(what: Block(what: [Given], whom: [This])),
+    ],
+
+    // [CR 702.18a, 702.18b]
+    Shroud: [Cant(what: BeTargeted(what: [This]))],
+
     // [CR 702.21a, 702.21b]
     Ward: [Triggered(
         when: Targeted(what: [This], by: [ControlledBy(Opponents)]),

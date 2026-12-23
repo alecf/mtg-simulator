@@ -40,6 +40,9 @@ pub struct Written {
     /// "From red", "[this] landwalk", "for artifacts".
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub what: Vec<Filter>,
+    /// What "this effect doesn't remove" from what has protection. [CR 702.16n, 702.16p]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub spares: Vec<Filter>,
     /// Tells it apart from others with the same word on this object, for `Condition::Paid`
     /// and the like. The word itself if it isn't there.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -157,6 +160,24 @@ pub enum Keyword {
     EquipPlaneswalker,
     /// [CR 702.25]
     Flanking,
+    /// [CR 702.11]
+    Hexproof,
+    /// "Hexproof from [quality]". [CR 702.11d]
+    HexproofFrom,
+    /// [CR 702.12]
+    Indestructible,
+    /// [CR 702.90]
+    Infect,
+    /// [CR 702.15]
+    Lifelink,
+    /// "Protection from [quality]", or from everything without one. [CR 702.16]
+    Protection,
+    /// [CR 702.18]
+    Shroud,
+    /// "Toxic N". [CR 702.164]
+    Toxic,
+    /// [CR 702.80]
+    Wither,
     /// Written as `Ability::Landwalk`. [CR 702.14]
     Landwalk,
     /// Written as `Ability::Morph`. [CR 702.37]
@@ -197,10 +218,11 @@ pub enum Keyword {
 
 impl Keyword {
     /// The keyword ability that this is a variant of, which is found where that is looked
-    /// for. [CR 702.6e, 702.19c, 702.29f, 702.37b]
+    /// for. [CR 702.6e, 702.11e, 702.19c, 702.29f, 702.37b]
     pub fn variant_of(self) -> Option<Self> {
         Some(match self {
             Keyword::Typecycling => Keyword::Cycling,
+            Keyword::HexproofFrom => Keyword::Hexproof,
             Keyword::Megamorph => Keyword::Morph,
             Keyword::EquipPlaneswalker => Keyword::Equip,
             Keyword::TrampleOverPlaneswalkers => Keyword::Trample,
@@ -226,6 +248,10 @@ impl Keyword {
             "haste" => Keyword::Haste,
             "reach" => Keyword::Reach,
             "vigilance" => Keyword::Vigilance,
+            "hexproof" => Keyword::Hexproof,
+            "indestructible" => Keyword::Indestructible,
+            "lifelink" => Keyword::Lifelink,
+            "shadow" => Keyword::Shadow,
             _ => return None,
         })
     }
@@ -285,7 +311,8 @@ mod tests {
 
     fn cycling(cost: &str) -> Result<Named, String> {
         let cost = vec![Cost::Mana(cost.parse().unwrap())];
-        Written { word: Keyword::Cycling, cost, n: None, what: vec![], name: None }.try_into()
+        Written { word: Keyword::Cycling, cost, n: None, what: vec![], spares: vec![], name: None }
+            .try_into()
     }
 
     // [CR 702.1a]

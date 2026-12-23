@@ -208,6 +208,8 @@ impl Chars {
         self.abilities.iter().any(|a| matches!(a, Ability::Static(_)))
     }
 
+    /// Having it twice is the same.
+    /// [CR 702.8b, 702.10d, 702.15f, 702.17c, 702.20c, 702.80d, 702.90f]
     pub fn has(&self, k: Keyword) -> bool {
         self.abilities.contains(&Ability::Keyword(k))
     }

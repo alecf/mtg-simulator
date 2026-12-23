@@ -39,6 +39,8 @@ code = [
   "crates/engine/src/combat.rs::attacks_as_though",
   "crates/engine/src/combat.rs::cant_block",
   "crates/engine/src/eval.rs",
+  "crates/engine/src/limits.rs::damages_as_though",
+  "crates/engine/src/limits.rs::hidden_from",
 ]
 tests = [
   "crates/cards/tests/rules/conditional_combat.rs::one_defender_can_attack",
@@ -46,6 +48,8 @@ tests = [
   "crates/cards/tests/rules/declaring.rs::as_though_without_defender",
   "crates/cards/tests/rules/declaring.rs::shadow",
   "crates/cards/tests/rules/permissions.rs::mana_of_any_color",
+  "crates/cards/tests/rules/protecting.rs::everlasting_torment",
+  "crates/cards/tests/rules/protecting.rs::glaring_spotlight",
 ]
 
 ["609.4a"]

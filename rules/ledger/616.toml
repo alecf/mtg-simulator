@@ -108,7 +108,7 @@ tests = [
   "crates/cards/tests/rules/making.rs::drawing_more_cards",
 ]
 examples = [
-  { hash = "22ec0c7950d4", tests = [] },
+  { hash = "22ec0c7950d4", tests = ["crates/cards/tests/rules/protecting.rs::tokens_of_voice_of_all"] },
 ]
 
 ["616.2"]

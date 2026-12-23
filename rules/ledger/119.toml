@@ -152,6 +152,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/basics.rs::gaining_no_life",
+  "crates/cards/tests/rules/protecting.rs::lifelink_events",
   "crates/cards/tests/rules/triggers.rs::gaining_life",
 ]
 

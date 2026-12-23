@@ -996,8 +996,10 @@ impl Game {
             let Object { damage, touched, .. } = *self.obj(obj);
             if toughness <= 0 {
                 out.push(to_graveyard(MoveCause::ZeroToughness));
-            } else if touched || damage >= toughness as u32 {
-                // [CR 702.2b, 704.5g, 704.5h]
+            } else if (touched || damage >= toughness as u32)
+                && !self.cant_happen(&Event::Destroy { obj, by: DestroyedBy::Damage })
+            {
+                // [CR 702.2b, 702.12b, 704.5g, 704.5h]
                 out.push(Event::Destroy { obj, by: DestroyedBy::Damage });
             }
         }

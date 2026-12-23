@@ -6,8 +6,8 @@
 
 use crate::{
     card::{
-        Ability, Cant, Effect, Effects, Except, Filter, Instead, Modify, Next, Ref, Replace, Until,
-        Value, Would,
+        Ability, Cant, Effect, Effects, Except, Filter, Instead, Keyword, Modify, Next, Ref,
+        Replace, Until, Value, Would,
     },
     decision::{Choice, Kind, Reason},
     eval::Scope,
@@ -28,6 +28,8 @@ use std::sync::{Arc, LazyLock};
 pub struct Applied {
     source: ObjId,
     ability: AbilityId,
+    /// The player who has it, if it is one that a player has.
+    bearer: Option<(PlayerId, u16)>,
 }
 
 /// An event that may still change.
@@ -230,8 +232,23 @@ impl Game {
                     f.items.push(item);
                 }
                 more |= !inner.is_empty();
-                let new = |event| Item::new(event, applied.clone());
-                f.items.extend(inner.into_iter().map(new));
+                for event in inner {
+                    // [CR 702.15e]
+                    if let Event::GainLife { lifelink: from @ Some(_), amount: more, .. } = event
+                        && let Some(amount) = f.items.iter_mut().find_map(|i| match &mut i.event {
+                            Event::GainLife { lifelink, amount, .. }
+                                if *lifelink == from && !i.done =>
+                            {
+                                Some(amount)
+                            }
+                            _ => None,
+                        })
+                    {
+                        *amount += more;
+                        continue;
+                    }
+                    f.items.push(Item::new(event, applied.clone()));
+                }
             }
             if !more {
                 return true;
@@ -247,7 +264,7 @@ impl Game {
                 return None;
             }
             Some(Shield {
-                id: Applied { source: w.source, ability: w.this },
+                id: Applied { source: w.source, ability: w.this, bearer: w.bearer },
                 scope: w.scope(),
                 what: what.clone(),
                 rule: w.lasting.map(|e| (e.timestamp, w.index)),
@@ -262,7 +279,7 @@ impl Game {
                 {
                     let ability = c.ability_id(i);
                     out.push(Shield {
-                        id: Applied { source: obj, ability },
+                        id: Applied { source: obj, ability, bearer: None },
                         scope: self.own_scope(obj).given(ability).of_static(),
                         what: what.clone(),
                         rule: None,
@@ -312,7 +329,7 @@ impl Game {
                     let x = self.obj(obj).announced.as_ref().and_then(|a| a.x).unwrap_or(0);
                     let scope = self.own_scope(obj).given(ability).of_static();
                     out.push(Shield {
-                        id: Applied { source: obj, ability },
+                        id: Applied { source: obj, ability, bearer: None },
                         scope: Scope { x, ..scope },
                         what: what.clone(),
                         rule: None,
@@ -333,7 +350,7 @@ impl Game {
                 if o.counters.contains_key(kind) {
                     let ability = AbilityId::new(0, AbilityId::COUNTERS + n as u16);
                     out.push(Shield {
-                        id: Applied { source: obj, ability },
+                        id: Applied { source: obj, ability, bearer: None },
                         scope: self.own_scope(obj),
                         what: what.clone(),
                         rule: None,
@@ -349,7 +366,7 @@ impl Game {
             {
                 let ability = c.ability_id(i);
                 out.push(Shield {
-                    id: Applied { source: obj, ability },
+                    id: Applied { source: obj, ability, bearer: None },
                     scope: self.own_scope(obj).given(ability).of_static(),
                     what: what.clone(),
                     rule: None,
@@ -457,7 +474,7 @@ impl Game {
             (Would::Step { step, whose }, Event::StepBegins { step: now, .. }) if step == now => {
                 theirs(whose, self.turn.active, 1)
             }
-            (Would::GainLife { who }, Event::GainLife { player, amount }) if *amount > 0 => {
+            (Would::GainLife { who }, Event::GainLife { player, amount, .. }) if *amount > 0 => {
                 theirs(who, *player, *amount)
             }
             (Would::Mill { who }, Event::Mill { player, count }) if *count > 0 => {
@@ -742,9 +759,13 @@ impl Game {
     /// [CR 120.4b, 120.4d]
     fn foresee_life(&self, f: &mut EventsFrame) {
         let change = |x: &Item| match x.event {
-            Event::GainLife { player, amount } => Some((player, amount as i32)),
+            Event::GainLife { player, amount, .. } => Some((player, amount as i32)),
             Event::LoseLife { player, amount, .. } => Some((player, -(amount as i32))),
-            Event::Damage { target: Entity::Player(p), amount, .. } if !x.done => {
+            Event::Damage { target: Entity::Player(p), amount, source, .. }
+                if !x.done
+                    && !self.chars(source).has(Keyword::Infect)
+                    && !self.damages_as_though(source, Keyword::Infect) =>
+            {
                 Some((p, -(amount as i32)))
             }
             _ => None,
@@ -767,7 +788,7 @@ impl Game {
             Effect::GainLife { who, amount } => {
                 let one = |player| {
                     let amount = self.value(amount, s, Some(Entity::Player(player))).max(0) as u32;
-                    Event::GainLife { player, amount }
+                    Event::GainLife { player, amount, lifelink: None }
                 };
                 let all = self.ref_players(who, s).into_iter().map(one);
                 Some(all.filter(|e| amount_of(e) > 0).collect())

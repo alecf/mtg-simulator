@@ -35,6 +35,7 @@ tests = [
 hash = "a26c350f155f"
 status = "implemented"
 code = [
+  "crates/engine/src/announce.rs::is_legal_target",
   "crates/engine/src/card.rs::you",
   "crates/engine/src/eval.rs",
   "crates/engine/src/eval.rs::unknown",
@@ -49,6 +50,7 @@ tests = [
   "crates/cards/tests/rules/corners.rs::a_number_from_an_illegal_target",
   "crates/cards/tests/rules/corners.rs::one_permanent_as_two_targets",
   "crates/cards/tests/rules/counters.rs::counters_with_nowhere_to_go",
+  "crates/cards/tests/rules/protecting.rs::protection_in_response",
   "crates/cards/tests/rules/spells.rs::a_returned_creature_is_not_the_target",
   "crates/cards/tests/rules/spells.rs::divided_damage",
   "crates/cards/tests/rules/spells.rs::nothing_else_happens_without_a_legal_target",

@@ -5,7 +5,10 @@
 //! `Node`, in which each word is recognizable, and back.
 
 use crate::types::{Color, Flag, Subtype, SubtypeKind};
-use crate::{card::Ability, keywords::Written};
+use crate::{
+    card::{Ability, Filter},
+    keywords::Written,
+};
 use serde::{
     Deserialize, Serialize,
     de::{self, DeserializeOwned, DeserializeSeed, IntoDeserializer, Visitor, value::Error},
@@ -53,6 +56,19 @@ pub(crate) fn replace<T: Serialize + DeserializeOwned>(t: &T, from: Word, to: Wo
     T::deserialize(all).expect("it was one before")
 }
 
+/// An ability with each `Filter::Chosen` in it changed to what was chosen, for giving it to
+/// something that doesn't know that. [CR 607.2d]
+pub(crate) fn bind(a: &Ability, chosen: &impl Fn(&str) -> Filter) -> Ability {
+    let written = "everything in an ability can be written";
+    let mut all = a.serialize(Writer).expect(written);
+    let is = |n: &Node| matches!(n, Node::Variant { of: "Filter", name: "Chosen", .. });
+    if !all.any(&is) {
+        return a.clone();
+    }
+    all.bind(chosen);
+    Ability::deserialize(all).expect("it was one before")
+}
+
 /// `t`, from the definition of a keyword, with what a card says in the place of each `Given`.
 pub(crate) fn fill(t: &Ability, with: &Written) -> Result<Ability, String> {
     let nodes = |r: Result<Node, Error>| match r {
@@ -60,7 +76,13 @@ pub(crate) fn fill(t: &Ability, with: &Written) -> Result<Ability, String> {
         _ => unreachable!("it is a list"),
     };
     let name = with.name.clone().unwrap_or_else(|| format!("{:?}", with.word).into());
+    // Without anything that it spares, it spares nothing.
+    let spares = match &with.spares[..] {
+        [] => vec![Filter::OneOf(vec![])],
+        v => v.to_vec(),
+    };
     let given = Given {
+        spares: nodes(spares.serialize(Writer)),
         cost: nodes(with.cost.serialize(Writer)),
         what: nodes(with.what.serialize(Writer)),
         n: with.n.as_ref().map(|n| n.serialize(Writer).expect("a number can be written")),
@@ -78,6 +100,7 @@ pub(crate) fn fill(t: &Ability, with: &Written) -> Result<Ability, String> {
     Ability::deserialize(all).map_err(|e| format!("{:?}: {e}", with.word))
 }
 struct Given {
+    spares: Vec<Node>,
     cost: Vec<Node>,
     what: Vec<Node>,
     n: Option<Node>,
@@ -130,6 +153,8 @@ impl Node {
                         v.extend(given.cost.iter().cloned());
                     } else if n.is_given("Filter") {
                         v.extend(given.what.iter().cloned());
+                    } else if matches!(n, Node::Variant { of: "Filter", name: "Spared", .. }) {
+                        v.extend(given.spares.iter().cloned());
                     } else {
                         n.fill(given);
                         v.push(n);
@@ -137,6 +162,21 @@ impl Node {
                 }
             }
             Node::Fields(v) => v.iter_mut().for_each(|(_, n)| n.fill(given)),
+            _ => {}
+        }
+    }
+    fn bind(&mut self, chosen: &impl Fn(&str) -> Filter) {
+        if let Node::Variant { of: "Filter", name: "Chosen", with: Some(slot) } = self {
+            let Node::Text(slot) = &**slot else { unreachable!("a slot is a name") };
+            *self = chosen(slot).serialize(Writer).expect("a filter can be written");
+            return;
+        }
+        match self {
+            Node::Some(n) | Node::Newtype(n) | Node::Variant { with: Some(n), .. } => {
+                n.bind(chosen);
+            }
+            Node::List(v) => v.iter_mut().for_each(|n| n.bind(chosen)),
+            Node::Fields(v) => v.iter_mut().for_each(|(_, n)| n.bind(chosen)),
             _ => {}
         }
     }

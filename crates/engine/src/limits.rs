@@ -10,12 +10,17 @@ use crate::{
     decision::Choice,
     eval::{Paying, Scope},
     event::{Event, Move},
+    keywords,
     layers::{IT, Lasting},
     state::{Cause, Game, PlayerSet, Zone},
-    types::{CardType, ObjId, PlayerId},
+    types::{CardType, Entity, ObjId, PlayerId},
     view::AbilityId,
 };
 use serde::{Deserialize, Serialize};
+
+/// What can't be a target, and whatever is treated as though it lacked the ability that says so.
+/// [CR 702.11e]
+pub(crate) type Bar<'a> = (Scope, &'a [Filter], Vec<(Scope, &'a [Filter])>);
 
 /// Why a spell can be cast at this time.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Default, Serialize, Deserialize)]
@@ -41,12 +46,19 @@ pub(crate) struct Working<'a> {
     pub ability: &'a Ability,
     pub this: AbilityId,
     pub lasting: Option<&'a Lasting>,
+    /// The player who has it, who is `you` too, and which of the abilities that this gives
+    /// players it is. [CR 702.11c]
+    pub bearer: Option<(PlayerId, u16)>,
 }
 
 impl Working<'_> {
     pub fn scope(&self) -> Scope {
         let own = || Scope::new(self.source, self.you).given(self.this).of_static();
-        self.lasting.map_or_else(own, |e| e.scope.clone())
+        let s = self.lasting.map_or_else(own, |e| e.scope.clone());
+        match self.bearer {
+            Some((p, _)) => Scope { you: p, bearer: Some(p), ..s },
+            None => s,
+        }
     }
 }
 
@@ -68,6 +80,7 @@ impl Game {
                 ability,
                 this: c.ability_id(index),
                 lasting: None,
+                bearer: None,
             })
         });
         let lasting = self.lasting.iter().flat_map(|e| {
@@ -78,9 +91,103 @@ impl Game {
                 ability,
                 this: AbilityId::new(e.timestamp, index as u16),
                 lasting: Some(e),
+                bearer: None,
             })
         });
-        all.chain(lasting)
+        all.chain(lasting).flat_map(|w| {
+            let theirs = self.players_have(&w);
+            std::iter::once(w).chain(theirs)
+        })
+    }
+    /// The abilities that this one says players have. [CR 702.11c, 702.16b, 702.18a]
+    fn players_have<'a>(&self, w: &Working<'a>) -> Vec<Working<'a>> {
+        let Ability::PlayersHave { who, have, only_if } = w.ability else { return vec![] };
+        let s = w.scope();
+        if !only_if.as_ref().is_none_or(|c| self.holds(c, &s)) {
+            return vec![];
+        }
+        let have = have.iter().flat_map(|a| std::iter::once(a).chain(a.means()));
+        let have: Vec<_> = have.collect();
+        let one = |p| {
+            let each = have.iter().enumerate();
+            each.map(move |(i, a)| Working {
+                you: p,
+                ability: a,
+                bearer: Some((p, i as u16)),
+                ..*w
+            })
+        };
+        self.ref_players(who, &s).into_iter().flat_map(one).collect()
+    }
+    /// The keyword ability that this is, or is part of what one means.
+    fn word_of(&self, w: &Working) -> Option<Keyword> {
+        let find = |all: &[Ability], i: usize| {
+            let place = keywords::places(all).find(|p| p.contains(&i))?;
+            all[place.start].word()
+        };
+        match (w.bearer, w.lasting) {
+            (None, None) => self.chars(w.source).keyword_of(w.index),
+            (None, Some(_)) => None,
+            (Some((_, i)), _) => {
+                let from = match w.lasting {
+                    Some(e) => &e.rules[w.index],
+                    None => &self.chars(w.source).abilities[w.index],
+                };
+                let Ability::PlayersHave { have, .. } = from else { return None };
+                find(&keywords::spelled_out(have), i as usize)
+            }
+        }
+    }
+
+    /// Whether one of these is about it. [CR 702.11b, 702.16b, 702.18a]
+    pub(crate) fn is_hidden(&self, e: Entity, bars: &[Bar]) -> bool {
+        let is = |s: &Scope, what: &[Filter]| self.has_qualities(e, what, s);
+        bars.iter()
+            .any(|(bar, what, lifted)| is(bar, what) && !lifted.iter().any(|(s, what)| is(s, what)))
+    }
+    /// Whether an effect says that the damage this deals is dealt as though it had a keyword.
+    /// [CR 609.4]
+    pub(crate) fn damages_as_though(&self, source: ObjId, k: Keyword) -> bool {
+        self.working().any(|w| {
+            matches!(w.ability, Ability::DamageAsThough { by, has }
+                if *has == k && self.has_qualities(source.into(), by, &w.scope()))
+        })
+    }
+
+    /// What stops things from being the target of what the scope is about.
+    pub(crate) fn hidden_from(&self, s: &Scope) -> Vec<Bar<'_>> {
+        // [CR 609.4, 702.11e]
+        let though = self.working().filter_map(|w| match w.ability {
+            Ability::TargetAsThough { what, lacks } if w.scope().you == s.you => {
+                Some((w.scope(), &what[..], *lacks))
+            }
+            _ => None,
+        });
+        let though: Vec<_> = though.collect();
+        let all = self.working().filter_map(|w| match w.ability {
+            Ability::Cant { what: Cant::BeTargeted { .. }, .. } => {
+                Some((self.cant(w.ability, || w.scope())?, self.word_of(&w)))
+            }
+            _ => None,
+        });
+        let from = |from: &[Filter], bar: &Scope| {
+            // From a player means from their abilities as well. [CR 702.16k]
+            let theirs = |f: &Filter| matches!(f, Filter::BelongsTo(r) if self.ref_players(r, bar).contains(&s.you));
+            self.has_qualities(s.source.into(), from, bar) || from.iter().any(theirs)
+        };
+        let mut out = vec![];
+        for ((bar, cant), word) in all {
+            let Cant::BeTargeted { what, from: by, of } = cant else { continue };
+            if !of.as_ref().is_none_or(|r| self.ref_players(r, &bar).contains(&s.you))
+                || !from(by, &bar)
+            {
+                continue;
+            }
+            let lifted = though.iter().filter(|x| word.is_some_and(|w| w.is(x.2)));
+            let lifted: Vec<_> = lifted.map(|x| (x.0.clone(), x.1)).collect();
+            out.push((bar, &what[..], lifted));
+        }
+        out
     }
     pub(crate) fn abilities_of(&self, o: ObjId) -> impl Iterator<Item = (ObjId, usize, &Ability)> {
         self.chars(o).abilities.iter().enumerate().map(move |(i, a)| (o, i, a))
@@ -385,6 +492,10 @@ impl Game {
             Event::GainLife { player, .. } => self.cant_gain_life(*player),
             Event::LoseLife { player, .. } => self.cant_lose_life(*player),
             Event::Draw { player } => self.draws_left(*player) == 0,
+            // [CR 702.12b]
+            Event::Destroy { obj, .. } => self.cants().into_iter().any(|(s, c)| {
+                matches!(c, Cant::BeDestroyed(what) if self.has_qualities((*obj).into(), what, &s))
+            }),
             // Conceding doesn't come here: it works no matter what. [CR 101.1, 104.3a]
             Event::LoseGame { player, .. } => self.cant_lose(*player),
             Event::WinGame { player } => self.cant_win(*player),

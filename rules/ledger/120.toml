@@ -75,13 +75,19 @@ tests = [
   "crates/cards/tests/rules/combat.rs::unblocked_attackers_damage_the_player",
   "crates/cards/tests/rules/keywords.rs::deathtouch_matters_only_to_creatures",
   "crates/cards/tests/rules/limits.rs::a_life_total_that_cant_change",
+  "crates/cards/tests/rules/protecting.rs::wither",
   "crates/cards/tests/rules/spells.rs::any_target",
 ]
 
 ["120.3b"]
 hash = "72549a6e6fc3"
-status = "todo"
-note = "M6: infect."
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::lower",
+]
+tests = [
+  "crates/cards/tests/rules/protecting.rs::infect",
+]
 
 ["120.3c"]
 hash = "7383239befff"
@@ -97,8 +103,15 @@ tests = [
 
 ["120.3d"]
 hash = "d4ce936fe768"
-status = "todo"
-note = "M6: wither and infect."
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::lower",
+]
+tests = [
+  "crates/cards/tests/rules/protecting.rs::boon_reflection_wither_and_lifelink",
+  "crates/cards/tests/rules/protecting.rs::infect",
+  "crates/cards/tests/rules/protecting.rs::wither",
+]
 
 ["120.3e"]
 hash = "c53efedc5c33"
@@ -113,13 +126,24 @@ tests = [
 
 ["120.3f"]
 hash = "2cbb9442ead7"
-status = "todo"
-note = "M6: lifelink."
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs",
+  "crates/engine/src/event.rs::lower",
+]
+tests = [
+  "crates/cards/tests/rules/protecting.rs::lifelink",
+]
 
 ["120.3g"]
 hash = "cd2f8f4d4ba6"
-status = "todo"
-note = "M6: toxic."
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::lower",
+]
+tests = [
+  "crates/cards/tests/rules/protecting.rs::toxic",
+]
 
 ["120.3h"]
 hash = "94107e232fa5"
@@ -185,7 +209,7 @@ tests = [
   "crates/cards/tests/rules/replaced_events.rs::worship_and_awe_strike",
 ]
 examples = [
-  { hash = "f36ec06ca1cd", tests = [] },
+  { hash = "f36ec06ca1cd", tests = ["crates/cards/tests/rules/protecting.rs::boon_reflection_wither_and_lifelink"] },
   { hash = "406ff9fee370", tests = ["crates/cards/tests/rules/replaced_events.rs::worship_and_awe_strike"] },
 ]
 

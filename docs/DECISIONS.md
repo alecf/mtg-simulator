@@ -102,3 +102,11 @@ decklist) until a card has been brought in without being shown.
   say "variant".
 - **Changing a word in the text of a card** (612.2) changes what stands after a keyword, not the words
   in the rule that defines it: fear still says "black".
+- **Protection from a player** (702.16k) also stops that player's abilities when their source is
+  controlled by somebody else.
+- **"Already attached"** (702.16p) goes by timestamps: what is attached with a timestamp not later
+  than that of the Aura giving the protection was there before.
+- **Counters from combat damage** (wither, infect, toxic) aren't put by an effect (609.1), so Doubling
+  Season doesn't change them; those from other damage are.
+- **All life from one source with lifelink at one time** is one event, also when the damage goes to
+  several places (702.15e, ruling for Ajani's Pridemate).
