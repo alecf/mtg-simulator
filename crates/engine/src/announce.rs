@@ -265,8 +265,11 @@ impl Game {
         let mut out = vec![];
         for obj in self.usable_by(p) {
             for (i, a) in self.chars(obj).activated() {
-                let scope =
+                let mut scope =
                     Scope::new(obj, p).paying(Paying::Activate { mana: a.is_mana_ability() });
+                if let Some(x) = &a.x {
+                    scope.x = self.count(x, &scope) as i32;
+                }
                 if !a.is_mana_ability()
                     && (sorcery_time || !a.sorcery_speed)
                     && (!a.is_loyalty() || sorcery_time && self.times_used(obj, ANY_LOYALTY) == 0)
@@ -370,12 +373,23 @@ impl Game {
             ObjKind::Ability(x) => x.source,
             _ => obj,
         };
-        Scope {
+        let scope = Scope {
             x: a.x.unwrap_or(0),
             cause: a.cause.clone().unwrap_or_default(),
             slots: a.slots.clone(),
             ..Scope::new(source, o.controller.unwrap_or(o.owner))
+        };
+        // It can change while the ability is on the stack. [CR 107.3c]
+        if let ObjKind::Ability(ability) = &o.kind
+            && !ability.triggered
+            && let Some(i) = ability.index
+            && let Some(x) = &self.activated(source, i).x
+        {
+            let targets = a.parts.first().map(|p| p.targets.clone()).unwrap_or_default();
+            let x = self.count(x, &Scope { targets, ..scope.clone() }) as i32;
+            return Scope { x, ..scope };
         }
+        scope
     }
 
     /// The steps in order. [CR 601.2, 602.1a, 602.2b]
@@ -490,7 +504,7 @@ impl Game {
             }
             // [CR 601.2b, 107.3a, 107.3b]
             Stage::X => {
-                if f.cost.iter().any(uses_x) {
+                if f.cost.iter().any(uses_x) && !self.defines_x(&f.what) {
                     let Some(x) = self.take_number() else {
                         let max = self.x_limit(player, &f.cost, &scope);
                         self.frames.push(Frame::Announce(f));
@@ -640,8 +654,39 @@ impl Game {
             .collect()
     }
 
+    /// [CR 107.3c]
+    fn defines_x(&self, what: &What) -> bool {
+        matches!(what, What::Activate { source, ability }
+            if self.activated(*source, *ability).x.is_some())
+    }
+
+    /// "Its mana cost" as mana, or nothing if it has none and so can't be paid.
+    /// [CR 107.3h, 118.6]
+    pub(crate) fn concrete(&self, cost: &[Cost], s: &Scope) -> Option<Vec<Cost>> {
+        let one = |c: &Cost| {
+            let Cost::ManaCostOf { of, less } = c else { return Some(c.clone()) };
+            let of = *self.ref_objects(of, s).first()?;
+            let mut cost = self.chars(of).mana_cost.clone()?;
+            let on_stack = self.obj(of).zone == Zone::Stack;
+            let x = if on_stack { self.x_of(of) } else { 0 };
+            let mut less = *less;
+            for symbol in &mut cost.0 {
+                if *symbol == ManaSymbol::X {
+                    *symbol = ManaSymbol::Generic(x as u32);
+                }
+                if let ManaSymbol::Generic(n) = symbol {
+                    let off = less.min(*n);
+                    *n -= off;
+                    less -= off;
+                }
+            }
+            Some(Cost::Mana(cost))
+        };
+        cost.iter().map(one).collect()
+    }
+
     /// The highest X worth offering: more can't be paid for.
-    fn x_limit(&self, p: PlayerId, cost: &[Cost], s: &Scope) -> u32 {
+    pub(crate) fn x_limit(&self, p: PlayerId, cost: &[Cost], s: &Scope) -> u32 {
         let means = self.means(p);
         let with_x = |c: &Cost| matches!(c, Cost::Mana(m) if m.0.contains(&ManaSymbol::X));
         let limit = match &means.sources {
@@ -696,7 +741,7 @@ impl Game {
         }
     }
 
-    /// Create the object on the stack. [CR 601.2a, 602.2a, 603.3]
+    /// Create the object on the stack. [CR 112.1, 601.2a, 602.2a, 603.3]
     fn propose_object(&mut self, mut f: Box<Announce>) {
         if let Stage::Propose = f.stage {
             let on_stack = |ability: StackAbility, became| Event::PutOnStack {
@@ -994,7 +1039,7 @@ impl Game {
                     return; // An earlier payment used it up.
                 }
                 let events = match &cost {
-                    Cost::Mana(_) => unreachable!("split off"),
+                    Cost::Mana(_) | Cost::ManaCostOf { .. } => unreachable!("split off"),
                     Cost::Tap => vec![Event::Tap { obj: f.scope.source }],
                     // [CR 107.6]
                     Cost::Untap => vec![Event::Untap { obj: f.scope.source }],
@@ -1129,6 +1174,7 @@ impl Game {
         let source = || self.present(s.source).filter(|o| o.zone == Zone::Battlefield);
         match cost {
             Cost::Mana(_) => true,
+            Cost::ManaCostOf { .. } => false, // It should have been made concrete.
             // [CR 107.5, 107.6, 118.3]
             Cost::Tap => source().is_some_and(|o| !o.tapped && self.may_tap_or_untap(o.id)),
             Cost::Untap => source().is_some_and(|o| o.tapped && self.may_tap_or_untap(o.id)),
@@ -1389,7 +1435,10 @@ fn most_made(a: &Activated, extra: usize, cheaper: bool) -> usize {
     let taps = a.cost.contains(&Cost::Tap);
     let made = a.body.mana_added().unwrap_or(MANY);
     let made = made.saturating_add(if taps { extra } else { 0 });
-    let goes = |c: &Cost| matches!(c, Cost::Sacrifice(p) if p.what == [Filter::This]);
+    let goes = |c: &Cost| match c {
+        Cost::Sacrifice(p) | Cost::Exile(p) | Cost::Discard(p) => p.what.contains(&Filter::This),
+        _ => false,
+    };
     let times =
         if taps || a.cost.iter().any(goes) { 1 } else { a.per_turn.map_or(MANY, |n| n as usize) };
     made.saturating_sub(needs).saturating_mul(times)
@@ -1449,6 +1498,7 @@ fn uses_x(c: &Cost) -> bool {
     }
     match c {
         Cost::Mana(m) => m.0.contains(&ManaSymbol::X),
+        Cost::ManaCostOf { .. } => false,
         Cost::Life(v) | Cost::Energy(v) | Cost::Loyalty(v) | Cost::Mill(v) => x(v),
         Cost::PutCounters { count, .. } | Cost::RemoveCounters { count, .. } => x(count),
         Cost::Sacrifice(p) | Cost::Discard(p) | Cost::Exile(p) | Cost::TapUntapped(p) => {

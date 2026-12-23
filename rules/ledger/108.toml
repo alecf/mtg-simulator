@@ -22,9 +22,13 @@ note = "Tokens are not cards; what follows from it is in 111."
 
 ["108.3"]
 hash = "26fbb218e31e"
-status = "todo"
+status = "implemented"
+note = "Cards from outside the game (400.11) and in the command zone come with M7 and M8."
 code = [
   "crates/engine/src/state.rs::contains",
+]
+tests = [
+  "crates/cards/tests/rules/x.rs::a_trigger_in_the_graveyard",
 ]
 
 ["108.3a"]
@@ -37,13 +41,22 @@ status = "todo"
 
 ["108.4"]
 hash = "7a23ae1275ee"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/state.rs::new",
+]
+tests = [
+  "crates/cards/tests/rules/x.rs::who_controls_a_waiting_trigger",
+]
 
 ["108.4a"]
 hash = "ea267c69a53a"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/eval.rs::refs",
+]
+tests = [
+  "crates/cards/tests/rules/x.rs::a_trigger_in_the_graveyard",
 ]
 
 ["108.5"]

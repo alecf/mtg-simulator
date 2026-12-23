@@ -49,7 +49,13 @@ tests = [
 
 ["107.2"]
 hash = "313cb63a3846"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/eval.rs::value",
+]
+tests = [
+  "crates/cards/tests/rules/x.rs::a_number_that_cannot_be_determined",
+]
 
 ["107.3"]
 hash = "d75ed2591287"
@@ -76,6 +82,7 @@ tests = [
   "crates/cards/tests/rules/spells.rs::dividing_x",
   "crates/cards/tests/rules/tokens.rs::tokens_of_variable_size",
   "crates/cards/tests/rules/totals.rs::paying_less_than_x",
+  "crates/cards/tests/rules/x.rs::two_activations_with_different_x",
 ]
 
 ["107.3b"]
@@ -90,7 +97,17 @@ tests = [
 
 ["107.3c"]
 hash = "904bbe1e8055"
-status = "todo"
+status = "implemented"
+note = "\"Cards in an opponent's hand\" counts all opponents, which is the same with two players; choosing one comes with M8."
+code = [
+  "crates/engine/src/announce.rs::defines_x",
+  "crates/engine/src/announce.rs::stack_scope",
+  "crates/engine/src/card.rs::one",
+]
+tests = [
+  "crates/cards/tests/rules/x.rs::x_defined_by_the_ability",
+  "crates/cards/tests/rules/x.rs::x_defined_by_the_target",
+]
 
 ["107.3d"]
 hash = "5b5ca4d972d0"
@@ -109,7 +126,15 @@ tests = [
 
 ["107.3f"]
 hash = "c4c333971b6b"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/resolve.rs",
+]
+tests = [
+  "crates/cards/tests/rules/x.rs::a_target_before_x",
+  "crates/cards/tests/rules/x.rs::x_chosen_on_resolution",
+]
 
 ["107.3g"]
 hash = "d2cca3e24bd3"
@@ -126,11 +151,21 @@ tests = [
 
 ["107.3h"]
 hash = "5fe1bc989057"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::concrete",
+  "crates/engine/src/card.rs::battlefield",
+]
+tests = [
+  "crates/cards/tests/rules/x.rs::paying_another_objects_mana_cost",
+]
 
 ["107.3i"]
 hash = "b1505f35e54a"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/eval.rs::value",
+]
 tests = [
   "crates/cards/tests/rules/spells.rs::counter_unless_they_pay_x",
   "crates/cards/tests/rules/spells.rs::dividing_x",
@@ -142,7 +177,13 @@ status = "todo"
 
 ["107.3k"]
 hash = "17015324778c"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/eval.rs::value",
+]
+tests = [
+  "crates/cards/tests/rules/x.rs::two_activations_with_different_x",
+]
 
 ["107.3m"]
 hash = "48306ab409f1"
@@ -157,9 +198,12 @@ tests = [
 
 ["107.3n"]
 hash = "06f42c1284a6"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/x.rs::x_of_a_delayed_trigger",
 ]
 
 ["107.3p"]

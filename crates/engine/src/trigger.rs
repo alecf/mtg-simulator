@@ -34,7 +34,7 @@ impl Game {
                 if !o.works_in(a.zone) || !there.contains(&source) {
                     continue;
                 }
-                // [CR 603.3a, 113.8]
+                // [CR 603.3a, 109.4b, 113.8]
                 let controller = o.controller.unwrap_or(o.owner);
                 let scope = Scope::new(source, controller);
                 let causes = self.all_causes(a, events, &scope);
@@ -66,7 +66,7 @@ impl Game {
                     ..Pending::new(d.controller, ability, cause)
                 }
             };
-            if d.this_turn {
+            if d.this_turn && !d.next {
                 found.extend(causes.into_iter().map(|(from, c)| (from, pending(c, vec![]))));
                 i += 1;
             } else if causes.is_empty() {
@@ -142,7 +142,7 @@ impl Game {
         self.notice_states(&now);
     }
 
-    /// Objects in public zones that have triggered abilities. [CR 603.2f]
+    /// Objects in public zones that have triggered abilities. [CR 113.6k, 603.2f]
     pub(crate) fn trigger_sources(&self) -> Vec<ObjId> {
         let graveyards = self.players.iter().flat_map(|p| &p.graveyard);
         let all = [&self.battlefield, &self.stack, &self.exile, &self.command];

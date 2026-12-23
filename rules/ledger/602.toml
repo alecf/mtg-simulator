@@ -93,6 +93,7 @@ tests = [
   "crates/cards/tests/rules/totals.rs::abilities_costing_less",
   "crates/cards/tests/rules/totals.rs::abilities_costing_more",
   "crates/cards/tests/rules/triggers.rs::becoming_a_target",
+  "crates/cards/tests/rules/x.rs::x_defined_by_the_ability",
 ]
 
 ["602.3"]

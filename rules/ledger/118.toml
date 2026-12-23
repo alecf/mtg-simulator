@@ -111,10 +111,12 @@ status = "implemented"
 note = "Casting is not offered when only the unpayable cost is available, since it would always be reversed."
 code = [
   "crates/engine/src/announce.rs::casting_costs",
+  "crates/engine/src/announce.rs::concrete",
   "crates/engine/src/card.rs",
 ]
 tests = [
   "crates/cards/tests/rules/permissions.rs::a_card_without_a_mana_cost",
+  "crates/cards/tests/rules/x.rs::paying_another_objects_mana_cost",
 ]
 
 ["118.6a"]
@@ -348,6 +350,8 @@ tests = [
   "crates/cards/tests/rules/permissions.rs::a_hybrid_symbol_during_resolution",
   "crates/cards/tests/rules/spells.rs::counter_unless_they_pay",
   "crates/cards/tests/rules/triggers.rs::a_reflexive_trigger",
+  "crates/cards/tests/rules/x.rs::paying_another_objects_mana_cost",
+  "crates/cards/tests/rules/x.rs::x_chosen_on_resolution",
 ]
 examples = [
   { hash = "d802b11d0a90", tests = [] },

@@ -2,11 +2,20 @@
 
 ["112.1"]
 hash = "34b76bfcb225"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::propose_object",
+]
+tests = [
+  "crates/cards/tests/rules/casting.rs::casting_a_creature",
+]
 
 ["112.1a"]
 hash = "5806d4637f60"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::apply",
+]
 tests = [
   "crates/cards/tests/rules/spells.rs::copying_a_spell",
 ]
@@ -17,7 +26,10 @@ status = "todo"
 
 ["112.2"]
 hash = "6877e48785cf"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::apply",
+]
 tests = [
   "crates/cards/tests/rules/tokens.rs::a_copy_of_a_permanent_spell",
 ]

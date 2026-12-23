@@ -440,4 +440,108 @@
             effects: [Damage(to: Target(0), amount: N(1))],
         )),
     ]),
+
+    // ---- Abilities that work in other zones ----
+    (name: "Squee, Goblin Nabob", mana_cost: "{2}{R}", supertypes: [Legendary], types: [Creature],
+     subtypes: ["Goblin"], power: 1, toughness: 1, abilities: [
+        Triggered(
+            zone: Graveyard,
+            when: Step(step: Upkeep, whose: You),
+            body: (effects: [May(then: [Move(what: This, to: Hand)])]),
+        ),
+    ]),
+    (name: "Narcomoeba", mana_cost: "{1}{U}", types: [Creature], subtypes: ["Illusion"],
+     power: 1, toughness: 1, abilities: [
+        Keyword(Flying),
+        Triggered(
+            zone: Graveyard,
+            when: Moves(what: [This], from: Library, to: Graveyard),
+            body: (effects: [May(then: [Move(what: This, to: Battlefield)])]),
+        ),
+    ]),
+    (name: "Elvish Spirit Guide", mana_cost: "{2}{G}", types: [Creature], subtypes: ["Elf", "Spirit"],
+     power: 2, toughness: 2, abilities: [
+        Activated(zone: Hand, cost: [Exile(what: [In(Hand), This])], body: (effects: [AddMana([Green])])),
+    ]),
+    (name: "Tuktuk the Explorer", mana_cost: "{2}{R}", supertypes: [Legendary], types: [Creature],
+     subtypes: ["Goblin"], power: 1, toughness: 1, abilities: [
+        Keyword(Haste),
+        Triggered(
+            when: Moves(what: [This], from: Battlefield, to: Graveyard),
+            body: (effects: [Create(token: New(
+                name: "Tuktuk the Returned", supertypes: [Legendary],
+                types: [Artifact, Creature], subtypes: ["Goblin", "Golem"],
+                power: N(5), toughness: N(5),
+            ))]),
+        ),
+    ]),
+    (name: "Dark Confidant", mana_cost: "{1}{B}", types: [Creature], subtypes: ["Human", "Wizard"],
+     power: 2, toughness: 1, abilities: [
+        Triggered(
+            when: Step(step: Upkeep, whose: You),
+            body: (effects: [
+                Note(what: Top(), slot: "it"),
+                Reveal(what: Slot("it")),
+                Move(what: Slot("it"), to: Hand, slot: "it"),
+                LoseLife(who: You, amount: ManaValue(Slot("it"))),
+            ]),
+        ),
+    ]),
+
+    // ---- X ----
+    (name: "Bargaining Table", mana_cost: "{5}", types: [Artifact], abilities: [
+        Activated(
+            cost: [Mana("{X}"), Tap],
+            x: HandSize(Opponents),
+            body: (effects: [Draw(who: You)]),
+        ),
+    ]),
+    (name: "Reflecting Mirror", mana_cost: "{4}", types: [Artifact], abilities: [
+        Activated(
+            cost: [Mana("{X}"), Tap],
+            x: Times(2, ManaValue(Target(0))),
+            body: (
+                targets: [(what: [In(Stack), Spell, TargetCount(Eq, 1)])],
+                effects: [If(
+                    cond: Is(Target(0), [Targets([Player, Among(You)])]),
+                    then: [ChangeTargets(what: Target(0), how: All, to: Players)],
+                )],
+            ),
+        ),
+    ]),
+    (name: "Well of Lost Dreams", mana_cost: "{4}", types: [Artifact], abilities: [
+        Triggered(
+            when: GainsLife(who: You),
+            body: (effects: [MayPay(
+                cost: [Mana("{X}")], choose_x: true, max_x: TriggeringAmount,
+                then: [Draw(who: You, count: X)],
+            )]),
+        ),
+    ]),
+    (name: "Flameblast Dragon", mana_cost: "{4}{R}{R}", types: [Creature], subtypes: ["Dragon"],
+     power: 5, toughness: 5, abilities: [
+        Keyword(Flying),
+        Triggered(
+            when: Attacks(what: [This]),
+            body: (
+                targets: [(what: [AnyTarget])],
+                effects: [MayPay(
+                    cost: [Mana("{X}{R}")], choose_x: true,
+                    then: [Damage(to: Target(0), amount: X)],
+                )],
+            ),
+        ),
+    ]),
+    (name: "Soothsaying", mana_cost: "{U}", types: [Enchantment], abilities: [
+        Activated(cost: [Mana("{3}{U}{U}")], body: (effects: [Shuffle()])),
+        Activated(cost: [Mana("{X}")], body: (effects: [
+            Note(what: Top(count: X), slot: "them"),
+            Reveal(what: Slot("them"), to: You),
+            Choose(
+                from: [In(Library), Among(Slot("them"))],
+                min: X, max: X, ordered: true, slot: "order",
+            ),
+            Arrange(Slot("order")),
+        ])),
+    ]),
 ]

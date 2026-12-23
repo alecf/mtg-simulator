@@ -36,8 +36,13 @@ tests = [
 ["401.4"]
 hash = "442f419f0d8c"
 status = "todo"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/event.rs",
+]
 tests = [
   "crates/cards/tests/rules/spells.rs::putting_cards_back",
+  "crates/cards/tests/rules/x.rs::two_activations_with_different_x",
 ]
 
 ["401.5"]

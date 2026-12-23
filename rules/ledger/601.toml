@@ -80,6 +80,7 @@ tests = [
   "crates/cards/tests/rules/totals.rs::cheaper_for_some_targets",
   "crates/cards/tests/rules/totals.rs::more_for_each_target",
   "crates/cards/tests/rules/triggers.rs::a_trigger_with_a_target",
+  "crates/cards/tests/rules/x.rs::x_defined_by_the_target",
 ]
 examples = [
   { hash = "c0b6c586aecc", tests = [] },
@@ -143,6 +144,7 @@ tests = [
   "crates/cards/tests/rules/totals.rs::less_for_each_card",
   "crates/cards/tests/rules/totals.rs::more_for_each_target",
   "crates/cards/tests/rules/totals.rs::the_total_is_locked_in",
+  "crates/cards/tests/rules/x.rs::x_defined_by_the_target",
   "crates/engine/src/total.rs::the_order_of_reductions",
 ]
 

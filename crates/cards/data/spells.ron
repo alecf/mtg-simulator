@@ -322,4 +322,22 @@
             ),
         ]),
     ]),
+
+    // ---- X in other places ----
+    (name: "Flash", mana_cost: "{1}{U}", types: [Instant], abilities: [
+        Spell(effects: [
+            Choose(from: [In(Hand), OwnedBy(You), Type(Creature)], min: N(0), slot: "card"),
+            Move(what: Slot("card"), to: Battlefield, slot: "it"),
+            MayPay(
+                cost: [ManaCostOf(of: Slot("it"), less: 2)],
+                or_else: [Sacrifice(who: You, what: [Among(Slot("it"))])],
+            ),
+        ]),
+    ]),
+    (name: "Storm King's Thunder", mana_cost: "{X}{R}{R}{R}", types: [Instant], abilities: [
+        Spell(effects: [Delayed(this_turn: true, next: true, ability: (
+            when: Casts(who: You, what: [OneOf([Type(Instant), Type(Sorcery)])]),
+            body: (effects: [Copy(what: Triggering, count: X, new_targets: true)]),
+        ))]),
+    ]),
 ]

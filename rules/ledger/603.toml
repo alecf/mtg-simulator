@@ -140,6 +140,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/triggers.rs::enters_the_battlefield",
+  "crates/cards/tests/rules/x.rs::a_trigger_in_the_graveyard",
 ]
 
 ["603.3b"]
@@ -176,6 +177,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/triggers.rs::a_trigger_with_a_target",
+  "crates/cards/tests/rules/x.rs::a_target_before_x",
 ]
 
 ["603.4"]
@@ -304,6 +306,8 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/triggers.rs::a_delayed_trigger",
+  "crates/cards/tests/rules/x.rs::a_delayed_trigger_that_never_triggers",
+  "crates/cards/tests/rules/x.rs::x_of_a_delayed_trigger",
 ]
 
 ["603.7c"]
@@ -311,6 +315,7 @@ hash = "1d81825b143f"
 status = "todo"
 tests = [
   "crates/cards/tests/rules/triggers.rs::a_delayed_trigger_finds_only_its_object",
+  "crates/cards/tests/rules/x.rs::x_of_a_delayed_trigger",
 ]
 examples = [
   { hash = "911701127fc0", tests = [] },

@@ -130,7 +130,7 @@ fn a_cost_of_zero() {
 
 // The emblem stays although the planeswalker is gone, and its ability works from
 // the command zone. It has no characteristics but the ability.
-// [CR 114.1, 114.2, 114.3, 114.4, 114.5]
+// [CR 114.1, 114.2, 114.3, 114.4, 114.5, 109.4c]
 #[test]
 fn an_emblem() {
     let mut s = Scenario::new()

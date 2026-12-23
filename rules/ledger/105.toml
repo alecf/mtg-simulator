@@ -62,7 +62,13 @@ status = "todo"
 
 ["105.4"]
 hash = "46de9857a953"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+]
+tests = [
+  "crates/cards/tests/rules/mana.rs::three_mana_of_one_color",
+]
 
 ["105.5"]
 hash = "d218788f234c"

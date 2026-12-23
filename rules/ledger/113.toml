@@ -115,9 +115,13 @@ status = "todo"
 
 ["113.6b"]
 hash = "ce5bb9717364"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::one",
+]
+tests = [
+  "crates/cards/tests/rules/x.rs::a_trigger_in_the_graveyard",
 ]
 
 ["113.6c"]
@@ -171,14 +175,24 @@ status = "todo"
 
 ["113.6j"]
 hash = "c199e651055d"
-status = "todo"
+status = "implemented"
 code = [
+  "crates/engine/src/card.rs::one",
   "crates/engine/src/state.rs::works_in",
+]
+tests = [
+  "crates/cards/tests/rules/x.rs::an_ability_in_the_hand",
 ]
 
 ["113.6k"]
 hash = "4727b07b4bb1"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/trigger.rs::trigger_sources",
+]
+tests = [
+  "crates/cards/tests/rules/x.rs::a_trigger_on_being_milled",
+]
 examples = [
   { hash = "746bb3a91d03", tests = [] },
 ]
@@ -235,9 +249,13 @@ tests = [
 
 ["113.8"]
 hash = "f3eefabd078b"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/trigger.rs::notice_triggers",
+]
+tests = [
+  "crates/cards/tests/rules/x.rs::a_trigger_in_the_graveyard",
+  "crates/cards/tests/rules/x.rs::who_controls_a_waiting_trigger",
 ]
 
 ["113.9"]

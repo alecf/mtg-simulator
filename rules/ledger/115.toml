@@ -143,6 +143,7 @@ tests = [
   "crates/cards/tests/rules/spells.rs::a_target_that_cannot_be_changed_to_that",
   "crates/cards/tests/rules/spells.rs::changing_the_target",
   "crates/cards/tests/rules/spells.rs::no_other_legal_target",
+  "crates/cards/tests/rules/x.rs::x_defined_by_the_target",
 ]
 
 ["115.7b"]

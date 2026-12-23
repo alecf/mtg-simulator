@@ -329,9 +329,13 @@ pub struct Activated {
     /// "Activate only once each turn" and the like. [CR 602.5b]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub per_turn: Option<u32>,
-    /// Where it can be activated from. [CR 113.6]
+    /// Where it can be activated from. [CR 113.6, 113.6b, 113.6j]
     #[serde(default = "battlefield")]
     pub zone: Zone,
+    /// "X is ...", which its controller then doesn't choose. It can depend on the first
+    /// targets. [CR 107.3c]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub x: Option<Value>,
 }
 
 fn battlefield() -> Zone {
@@ -450,6 +454,13 @@ pub enum When {
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
 pub enum Cost {
     Mana(ManaCost),
+    /// "Its mana cost", reduced by this much generic mana. {X} counts as 0. Only for
+    /// `Effect::MayPay`. [CR 107.3h]
+    ManaCostOf {
+        of: Ref,
+        #[serde(default)]
+        less: u32,
+    },
     /// `{T}` [CR 107.5]
     Tap,
     /// `{Q}` [CR 107.6]
@@ -630,6 +641,9 @@ pub enum Effect {
         #[serde(default)]
         except: Option<Ref>,
     },
+    /// "Put them back in any order": these cards, first to last, go on top of the
+    /// library they are in, the first on top. [CR 401.4]
+    Arrange(Ref),
     Destroy(Ref),
     /// What was sacrificed is stored in `slot`, as it was on the battlefield.
     /// [CR 701.21]
@@ -742,6 +756,8 @@ pub enum Effect {
     /// "Copy [spell or ability]. You may choose new targets." [CR 707.10]
     Copy {
         what: Ref,
+        #[serde(default = "value_one")]
+        count: Value,
         #[serde(default)]
         new_targets: bool,
     },
@@ -773,6 +789,13 @@ pub enum Effect {
         #[serde(default = "you")]
         who: Ref,
         cost: Vec<Cost>,
+        /// "You may pay {X}", without saying what X is: they choose it now.
+        /// [CR 107.3f]
+        #[serde(default)]
+        choose_x: bool,
+        /// "where X is less than or equal to".
+        #[serde(default)]
+        max_x: Option<Value>,
         #[serde(default)]
         then: Effects,
         #[serde(default)]
@@ -801,6 +824,9 @@ pub enum Effect {
         /// "This turn": it can trigger more than once until then. [CR 603.7b]
         #[serde(default)]
         this_turn: bool,
+        /// "When you next": only once even so.
+        #[serde(default)]
+        next: bool,
     },
     /// "[who] may cast one of [what] without paying its mana cost" while this
     /// resolves. [CR 608.2g]
@@ -823,6 +849,7 @@ pub enum Effect {
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
 pub enum Palette {
     These(Vec<ManaType>),
+    /// One of the five. [CR 105.4]
     AnyColor,
     /// "A color of a permanent you control".
     ColorsOf(Ref),
@@ -1173,6 +1200,7 @@ impl Body {
             | Effect::Mill { .. }
             | Effect::Search { .. }
             | Effect::Shuffle { .. }
+            | Effect::Arrange(_)
             | Effect::Move { to: Zone::Library, .. } => true,
             Effect::Choose { from, .. } => from.contains(&Filter::In(Zone::Library)),
             _ => false,
@@ -1210,7 +1238,7 @@ impl Effect {
 impl Activated {
     pub fn new(cost: Vec<Cost>, body: Arc<Body>) -> Self {
         let zone = battlefield();
-        Activated { cost, body, sorcery_speed: false, per_turn: None, zone }
+        Activated { cost, body, sorcery_speed: false, per_turn: None, zone, x: None }
     }
     /// [CR 606.2]
     pub fn is_loyalty(&self) -> bool {

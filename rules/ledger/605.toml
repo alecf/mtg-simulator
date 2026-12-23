@@ -18,6 +18,7 @@ tests = [
   "crates/cards/tests/rules/casting.rs::basic_lands_tap_for_mana",
   "crates/cards/tests/rules/libraries.rs::deranged_assistant",
   "crates/cards/tests/rules/tokens.rs::treasure_food_and_gold",
+  "crates/cards/tests/rules/x.rs::an_ability_in_the_hand",
 ]
 
 ["605.1b"]

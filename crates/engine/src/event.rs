@@ -167,6 +167,12 @@ pub enum Event {
     WinGame {
         player: PlayerId,
     },
+    /// Cards of a library are put back on top of it, the first one on top. [CR 401.4]
+    Arrange {
+        player: PlayerId,
+        by: PlayerId,
+        cards: Vec<ObjId>,
+    },
     /// [CR 104.4b]
     DrawGame,
     /// An ability, or a copy outside the stack, ceases to exist. [CR 608.2n, 704.5e]
@@ -392,6 +398,8 @@ impl Game {
     fn carry_out_batch(&mut self, mut events: Vec<Event>, again: bool) {
         self.clock += 1;
         let before = self.trigger_sources();
+        // Whoever would both win and lose loses. [CR 104.3f]
+        events.sort_by_key(|e| matches!(e, Event::WinGame { .. }));
         for e in &mut events {
             self.apply(e);
         }
@@ -464,6 +472,7 @@ impl Game {
                 (o.attached, o.timestamp) = (Some(*to), now);
             }
             Event::Shuffle { player, except } => self.shuffle(*player, except),
+            Event::Arrange { player, by, cards } => self.arrange(*player, *by, cards),
             Event::Reveal { cards, to } => self.show(cards, *to),
             Event::Search { player, whose, zones } => {
                 let all = zones.iter().flat_map(|z| self.zone(*z, *whose)).copied();
@@ -510,6 +519,7 @@ impl Game {
                 }
             }
             // [CR 114.2]
+            // [CR 109.4c, 114.2]
             Event::CreateEmblem { emblem, player } => {
                 let id = self.new_id();
                 self.objects.insert(Object {
@@ -519,6 +529,7 @@ impl Game {
                 });
                 self.command.push(id);
             }
+            // [CR 112.1a, 112.2]
             Event::PutOnStack { kind, controller, announced, became } => {
                 let id = became.unwrap_or_else(|| self.new_id());
                 self.objects.insert(Object {
@@ -728,6 +739,20 @@ impl Game {
         self.players[player.index()].library.extend(rest);
     }
 
+    /// Only the player who does it knows which card is where, so they become new objects
+    /// to everybody else, as when shuffling.
+    fn arrange(&mut self, player: PlayerId, by: PlayerId, cards: &[ObjId]) {
+        let library = &mut self.players[player.index()].library;
+        library.retain(|c| !cards.contains(c));
+        for old in cards.iter().rev() {
+            let o = self.obj(*old).clone();
+            self.objects.retain(|o| o.id != *old);
+            let id = self.new_id();
+            self.objects.insert(Object { id, known_by: PlayerSet::one(by), ..o });
+            self.players[player.index()].library.push(id);
+        }
+    }
+
     fn show(&mut self, cards: &[ObjId], to: PlayerSet) {
         for id in cards {
             let o = self.objects.get_mut(*id);
@@ -824,4 +849,31 @@ fn to_graveyard(g: &Game, events: &[Event], owner: PlayerId) -> Vec<ObjId> {
             _ => None,
         })
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{game::GameBuilder, state::GameResult};
+
+    // [CR 104.3f]
+    #[test]
+    fn winning_and_losing_at_once() {
+        let new = || {
+            let b = GameBuilder::new(Config::default(), 2);
+            b.start_at(PlayerId(0), Step::Upkeep, 5).build().unwrap()
+        };
+        let (win, lose) = (
+            Event::WinGame { player: PlayerId(0) },
+            Event::LoseGame { player: PlayerId(0), reason: LossReason::Effect },
+        );
+        for both in [vec![win.clone(), lose.clone()], vec![lose, win.clone()]] {
+            let mut g = new();
+            g.commit(both);
+            assert_eq!(g.result(), Some(&GameResult::Win(PlayerId(1))));
+        }
+        let mut g = new();
+        g.commit(vec![win]);
+        assert_eq!(g.result(), Some(&GameResult::Win(PlayerId(0))));
+    }
 }

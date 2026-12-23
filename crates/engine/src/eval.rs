@@ -179,8 +179,9 @@ impl Game {
         objects.filter(|o| self.present(*o).is_some()).collect()
     }
 
-    /// `it` is the recipient, for amounts that differ between recipients.
-    // [CR 608.2h, 107.1b]
+    /// `it` is the recipient, for amounts that differ between recipients. What can't be
+    /// determined is 0.
+    // [CR 608.2h, 107.1b, 107.2]
     pub(crate) fn value(&self, v: &Value, s: &Scope, it: Option<Entity>) -> i32 {
         let objects = |r: &Ref, f: &dyn Fn(ObjId) -> i32| {
             self.refs(r, s).into_iter().filter_map(Entity::object).map(f).sum()
@@ -190,6 +191,7 @@ impl Game {
         };
         match v {
             Value::N(n) => *n,
+            // One value for the whole object. [CR 107.3i, 107.3k]
             Value::X => s.x,
             Value::CardsIn(zone, r) => {
                 let owners = self.ref_players(r, s);
@@ -253,7 +255,7 @@ impl Game {
 
     /// The value of X of something on the stack. Anywhere else it is 0.
     /// [CR 107.3e, 107.3g]
-    fn x_of(&self, id: ObjId) -> i32 {
+    pub(crate) fn x_of(&self, id: ObjId) -> i32 {
         let on_stack = |o: &&Object| o.zone == Zone::Stack;
         let announced = Some(self.obj(id)).filter(on_stack).and_then(|o| o.announced.as_ref());
         announced.and_then(|a| a.x).unwrap_or(0)

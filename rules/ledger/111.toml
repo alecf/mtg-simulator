@@ -52,6 +52,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/tokens.rs::a_token_each_turn",
   "crates/cards/tests/rules/tokens.rs::creating_tokens",
+  "crates/cards/tests/rules/x.rs::a_legendary_token",
 ]
 examples = [
   { hash = "0cc09b5515bc", tests = [] },
@@ -98,7 +99,13 @@ tests = [
 
 ["111.9"]
 hash = "a5696b9dabcd"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/token.rs",
+]
+tests = [
+  "crates/cards/tests/rules/x.rs::a_legendary_token",
+]
 
 ["111.10"]
 hash = "ae7feec8f8a6"

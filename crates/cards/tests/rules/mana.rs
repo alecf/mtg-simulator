@@ -205,7 +205,7 @@ fn drain_your_own_power() {
     assert_eq!(s.mana(A), [Green]);
 }
 
-// [CR 106.1a, 106.4a, 106.4b]
+// [CR 106.1a, 106.4a, 106.4b, 105.4]
 #[test]
 fn three_mana_of_one_color() {
     let mut s = Scenario::new()

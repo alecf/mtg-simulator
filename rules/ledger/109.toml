@@ -54,18 +54,33 @@ tests = [
 
 ["109.4a"]
 hash = "64836b273e4d"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/eval.rs",
+]
+tests = [
+  "crates/cards/tests/rules/abilities.rs::mana_abilities_resolve_at_once",
 ]
 
 ["109.4b"]
 hash = "c63fc85033ea"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/trigger.rs::notice_triggers",
+]
+tests = [
+  "crates/cards/tests/rules/x.rs::who_controls_a_waiting_trigger",
+]
 
 ["109.4c"]
 hash = "c7571ef2c612"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::apply",
+]
+tests = [
+  "crates/cards/tests/rules/planeswalkers.rs::an_emblem",
+]
 
 ["109.4d"]
 hash = "e9da9194a74d"

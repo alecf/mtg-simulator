@@ -217,6 +217,8 @@ pub struct Delayed {
     pub x: Option<i32>,
     /// Lasts until cleanup, however often it triggers. [CR 603.7b]
     pub this_turn: bool,
+    /// Only once even so: "when you next".
+    pub next: bool,
 }
 
 /// [CR 109.1]
@@ -226,7 +228,7 @@ pub struct Object {
     pub kind: ObjKind,
     pub zone: Zone,
     pub owner: PlayerId,
-    /// Only permanents and spells have one. [CR 109.4]
+    /// Only permanents and spells have one. [CR 108.4, 109.4]
     pub controller: Option<PlayerId>,
     /// [CR 613.7d]
     pub timestamp: u64,

@@ -58,6 +58,8 @@ enum Doing {
         then: Effects,
         or_else: Effects,
     },
+    /// They will pay and are about to choose X. [CR 107.3f]
+    ChoosingX,
     /// New targets are being chosen, for copies about to be made (with what they
     /// are copies of) or for objects on the stack. [CR 115.7, 707.10c]
     Retarget {
@@ -786,7 +788,7 @@ impl Game {
                 self.frames.push(Frame::Run(f));
             }
             // [CR 707.10, 707.10b, 707.10c]
-            Effect::Copy { what, new_targets } => {
+            Effect::Copy { what, count, new_targets } => {
                 let (mut left, mut done) = match std::mem::replace(&mut f.doing, Doing::Nothing) {
                     Doing::Retarget { left, done } => (left, done),
                     _ => {
@@ -801,7 +803,9 @@ impl Game {
                             let change = Change::New;
                             Some((Some(kind), Retarget::new(o.id, None, scope, change, announced)))
                         };
-                        (self.refs(what, &f.scope).into_iter().filter_map(copy).collect(), vec![])
+                        let all = self.refs(what, &f.scope).into_iter();
+                        let n = self.count(count, &f.scope);
+                        (all.flat_map(|e| vec![e; n]).filter_map(copy).collect(), vec![])
                     }
                 };
                 while let Some((_, r)) = left.first_mut() {
@@ -879,11 +883,17 @@ impl Game {
             }
             // [CR 118.12, 608.2g]
             // "Unless" is written with `or_else`. [CR 118.12, 118.12a]
-            Effect::MayPay { who, cost, then, or_else } => {
+            Effect::MayPay { who, cost, choose_x, max_x, then, or_else } => {
                 let p = self.ref_players(who, s).first().copied();
+                let concrete = self.concrete(cost, s);
+                let cost = concrete.as_deref().unwrap_or_default();
+                let s = &Scope { x: if *choose_x { 0 } else { s.x }, ..s.clone() };
+                let p = p.filter(|_| concrete.is_some());
                 let able = p.filter(|p| self.could_pay(*p, cost, s));
+                let chosen = matches!(f.doing, Doing::ChoosingX);
                 let yes = match able {
                     None => false,
+                    Some(_) if chosen => true,
                     Some(p) => match self.take_yes() {
                         Some(yes) => yes,
                         None => {
@@ -892,7 +902,17 @@ impl Game {
                         }
                     },
                 };
-                let scope = s.clone();
+                if let Some(p) = able.filter(|_| yes && *choose_x) {
+                    let Some(x) = self.take_number() else {
+                        let limit = self.x_limit(p, cost, s);
+                        let most = max_x.as_ref().map(|m| self.count(m, s) as u32);
+                        let max = most.map_or(limit, |m| m.min(limit));
+                        self.frames.push(again(f, Doing::ChoosingX));
+                        return self.ask(p, Reason::X, Kind::Number { min: 0, max });
+                    };
+                    f.scope.x = x as i32;
+                }
+                let scope = f.scope.clone();
                 f.doing = Doing::Paying { then: then.clone(), or_else: or_else.clone() };
                 self.frames.push(Frame::Run(f));
                 match able {
@@ -918,8 +938,17 @@ impl Game {
                 f.scope.slots.insert(slot.clone(), chosen);
                 self.frames.push(Frame::Run(f));
             }
+            Effect::Arrange(what) => {
+                let cards = self.ref_objects(what, s);
+                let event = cards.first().map(|c| Event::Arrange {
+                    player: self.obj(*c).owner,
+                    by: you,
+                    cards: cards.clone(),
+                });
+                self.go_on(f, event.into_iter().collect());
+            }
             // [CR 603.7a, 603.7d, 603.7e, 107.3n]
-            Effect::Delayed { ability, this_turn } => {
+            Effect::Delayed { ability, this_turn, next } => {
                 let d = Delayed {
                     source: s.source,
                     controller: you,
@@ -927,6 +956,7 @@ impl Game {
                     slots: s.slots.clone(),
                     x: Some(s.x),
                     this_turn: *this_turn,
+                    next: *next,
                 };
                 self.go_on(f, vec![Event::CreateDelayed(Box::new(d))]);
             }

@@ -24,7 +24,7 @@ pub enum Token {
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct TokenDef {
-    /// Absent: its subtypes and the word "Token". [CR 111.4]
+    /// Absent: its subtypes and the word "Token". [CR 111.4, 111.9]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub name: Option<Arc<str>>,
     #[serde(default, skip_serializing_if = "ColorSet::is_empty")]

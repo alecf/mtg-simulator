@@ -115,7 +115,14 @@ tests = [
 
 ["104.3f"]
 hash = "13dd89abe9fe"
-status = "todo"
+status = "implemented"
+note = "Tested with both events in one batch; no fixture card does it yet."
+code = [
+  "crates/engine/src/event.rs::carry_out_batch",
+]
+tests = [
+  "crates/engine/src/event.rs::winning_and_losing_at_once",
+]
 
 ["104.3g"]
 hash = "74a2ec6fcd2d"

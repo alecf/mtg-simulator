@@ -269,6 +269,29 @@ const PERMISSIONS: &[(usize, &str)] = &[
     (2, "Memnite"),
 ];
 
+const EXES: &[(usize, &str)] = &[
+    (9, "Mountain"),
+    (8, "Island"),
+    (5, "Forest"),
+    (2, "Swamp"),
+    (3, "Squee, Goblin Nabob"),
+    (3, "Narcomoeba"),
+    (3, "Elvish Spirit Guide"),
+    (3, "Tuktuk the Explorer"),
+    (2, "Dark Confidant"),
+    (2, "Bargaining Table"),
+    (2, "Reflecting Mirror"),
+    (2, "Well of Lost Dreams"),
+    (2, "Flameblast Dragon"),
+    (1, "Soothsaying"),
+    (3, "Flash"),
+    (3, "Storm King's Thunder"),
+    (3, "Shock"),
+    (2, "Fling"),
+    (2, "Millstone"),
+    (2, "Dawnglow Infusion"),
+];
+
 const AURAS: &[(usize, &str)] = &[
     (8, "Forest"),
     (6, "Plains"),
@@ -402,8 +425,18 @@ fn games_with_unusual_mana_keep_every_promise() {
 #[test]
 fn every_card_with_an_ability_is_played() {
     let db = CardDb::fixtures();
-    let decks =
-        [BLUE_RED, WHITE_BLACK_GREEN, COUNTERS, MANA, COSTS, LIMITS, LIBRARIES, PERMISSIONS, AURAS];
+    let decks = [
+        BLUE_RED,
+        WHITE_BLACK_GREEN,
+        COUNTERS,
+        MANA,
+        COSTS,
+        LIMITS,
+        LIBRARIES,
+        PERMISSIONS,
+        AURAS,
+        EXES,
+    ];
     let played = |name: &str| decks.iter().any(|d| d.iter().any(|(_, n)| *n == name));
     let missing: Vec<_> = db
         .iter()
@@ -411,6 +444,14 @@ fn every_card_with_an_ability_is_played() {
         .map(|c| c.name.to_string())
         .collect();
     assert!(missing.is_empty(), "{missing:?}");
+}
+
+#[test]
+fn games_with_x_keep_every_promise() {
+    // Soothsaying costs nothing if X is 0, so random players use it again and again.
+    let mut m = matchup(EXES, EXES);
+    m.config.decision_limit = 1500;
+    check_many(&m, 17, games(60), 15, None).unwrap();
 }
 
 #[test]
