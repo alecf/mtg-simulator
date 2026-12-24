@@ -368,7 +368,12 @@ impl Game {
                 let left = self.apnap().collect();
                 self.frames.push(Frame::Opening(Opening { left, done: vec![] }));
             }
-            Setup::Begin => self.frames.push(Frame::Turn),
+            // It is there already if the effect that restarted the game comes first. [CR 728.4]
+            Setup::Begin => {
+                if !self.frames.iter().any(|f| matches!(f, Frame::Turn)) {
+                    self.frames.push(Frame::Turn);
+                }
+            }
         }
     }
 
@@ -1072,7 +1077,7 @@ impl Game {
     /// What has to happen now, or first a choice which of several legendary
     /// permanents to keep, unless one is in `kept`.
     // Before anyone receives priority. [CR 117.2d]
-    // [CR 119.6, 121.4, 704.3, 704.5a, 704.5b, 704.5c, 704.5f, 704.5g, 704.5i]
+    // [CR 119.6, 121.4, 704.3, 704.5a, 704.5b, 704.5c, 704.5f, 704.5g, 704.5i, 728.3, 730.3]
     fn state_based_actions(
         &self,
         kept: &[ObjId],

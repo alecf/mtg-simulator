@@ -214,3 +214,7 @@ decklist) until a card has been brought in without being shown.
   before the check of state-based actions, since the spell has not finished resolving (725.1).
 - **Who controls another player learns what that player sees** (724.4), and goes on knowing it once
   the control ends, as with revealed cards. Their sideboard stays hidden.
+- **Sideboards go along into a subgame** and stay outside it (730.4), so that cards from there can be
+  brought in. What has been brought in is one of the cards that go into the main library (730.5).
+  Cards in the main game can't be brought in yet (730.4a).
+- **Conceding during a subgame** concedes the subgame, as the game that is being played (104.3a).

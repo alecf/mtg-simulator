@@ -58,6 +58,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/ending.rs::drawing_from_an_empty_library_loses",
   "crates/cards/tests/rules/limits.rs::a_player_who_cant_lose",
+  "crates/cards/tests/rules/new_games.rs::restart_with_few_cards",
 ]
 
 ["704.5c"]

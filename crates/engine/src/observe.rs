@@ -36,6 +36,8 @@ pub struct Observation {
     pub chosen: Vec<ObjId>,
     /// The pending decision, if it is this player's to make.
     pub decision: Option<Decision>,
+    /// If this is a subgame, the game that goes on after it. [CR 730.1a]
+    pub main: Option<Box<Observation>>,
 }
 
 #[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
@@ -213,6 +215,7 @@ impl Game {
             combat: self.turn.attackers.clone(),
             chosen: self.chosen_so_far().iter().copied().filter(known).collect(),
             decision: self.decision().filter(|d| d.decider == viewer).cloned(),
+            main: self.main.as_ref().map(|m| Box::new(m.game.observe(viewer))),
         }
     }
 }

@@ -68,6 +68,7 @@ tests = [
   "crates/cards/tests/rules/ending.rs::conceding",
   "crates/cards/tests/rules/ending_turns.rs::a_controlled_player_concedes",
   "crates/cards/tests/rules/limits.rs::a_player_who_cant_lose",
+  "crates/cards/tests/rules/new_games.rs::a_short_subgame",
 ]
 
 ["104.3b"]
@@ -157,6 +158,9 @@ note = "A judge's penalty in a tournament."
 hash = "8d68057858a0"
 status = "definitional"
 note = "The ways to draw are 104.4a to 104.4i."
+tests = [
+  "crates/cards/tests/rules/new_games.rs::a_drawn_subgame",
+]
 
 ["104.4a"]
 hash = "1d3766ff3fda"
@@ -235,3 +239,6 @@ note = "M8: a game that goes on without a player who has lost."
 hash = "e31a0ba91806"
 status = "todo"
 note = "M7: Karn Liberated."
+tests = [
+  "crates/cards/tests/rules/new_games.rs::restart",
+]

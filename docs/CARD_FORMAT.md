@@ -205,6 +205,8 @@ permanent").
 | Oracle text | Card data |
 |---|---|
 | "Daybound", "Nightbound" (702.145) | `Keyword(Daybound)` on the front face, `Keyword(Nightbound)` on the back face |
+| "Restart the game, leaving in exile [those]" (728) | `Restart(leaving: ..)`, then what is done before the first turn |
+| "Players play a Magic subgame" (730) | `Subgame(winners: "won")`; who didn't win is `All([Player, Not(Among(Slot("won")))])` |
 | "End the turn", "end the combat phase" (725) | `EndTurn`, `EndCombatPhase` |
 | "You control target player during that player's next turn" (724) | `ControlNextTurn(who: Target(0))` |
 | "You become the monarch", "take the initiative" (726, 727) | `Take(title: Monarch)`, `Take(title: Initiative)` |

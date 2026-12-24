@@ -72,7 +72,7 @@ tests = [
 hash = "57f9051a8c9e"
 status = "implemented"
 code = [
-  "crates/engine/src/game.rs::sample",
+  "crates/engine/src/game.rs::unknown_cards",
   "crates/engine/src/merged.rs::all_parts",
   "crates/engine/src/merged.rs::part_name",
   "crates/engine/src/merged.rs::remerge",

@@ -1991,6 +1991,40 @@ fn games_with_ended_turns_and_controlled_players_keep_all_invariants() {
     check_many(&matchup(ENDING_BLUE, ENDING_BLACK_RED), 79, games(100), 15, None).unwrap();
 }
 
+const NEW_GAMES: &[(usize, &str)] = &[
+    (12, "Plains"),
+    (12, "Manalith"),
+    (6, "Shahrazad"),
+    (8, "Karn Liberated"),
+    (6, "Savannah Lions"),
+    (6, "Memnite"),
+    (4, "Glory Seeker"),
+    (6, "Lightning Bolt"),
+];
+#[test]
+fn games_with_subgames_and_restarts_keep_all_invariants() {
+    let mut m = matchup(NEW_GAMES, NEW_GAMES);
+    check_many(&m, 80, games(60), 25, None).unwrap();
+    // Both happen: seen from the numbers of turns that begin.
+    m.config.record_log = true;
+    let (mut inner, mut restarts) = (0, 0);
+    for i in 0..60 {
+        let (mut game, _) = m.game(80, i).unwrap();
+        let (mut agents, mut last) = (m.game(80, i).unwrap().1, (0, 0));
+        while game.run().is_some() {
+            let seat = mtg_sim::Seat::deciding(&game).unwrap();
+            let answer = agents[seat.player().index()].decide(&seat);
+            let seen = game.observe(PlayerId(0));
+            let depth = std::iter::successors(seen.main, |m| m.main.clone()).count();
+            inner += usize::from(depth > last.0);
+            restarts += usize::from(depth == last.0 && seen.turn < last.1);
+            last = (depth, seen.turn);
+            game.submit(answer).unwrap();
+        }
+    }
+    assert!(inner > 5 && restarts > 0, "{inner} subgames, {restarts} restarts");
+}
+
 const TITLES: &[(usize, &str)] = &[
     (5, "Plains"),
     (5, "Swamp"),
@@ -2261,6 +2295,7 @@ fn every_card_with_an_ability_is_played() {
         TITLES,
         ENDING_BLUE,
         ENDING_BLACK_RED,
+        NEW_GAMES,
         EXAMPLES_BLUE_BLACK,
         EXAMPLES_RED_GREEN_WHITE,
         RARITIES,

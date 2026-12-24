@@ -101,7 +101,7 @@
 M5 is finished and has tag `m5`. M6: the keyword actions (701) and abilities (702) are done but for
 those of layouts (M7) and multiplayer (M8), and the findings of two independent reviews are fixed.
 Every CR example of an implemented rule has a test (`examples.rs`). Left for M6: its mutation run,
-paused after 247 of 811 mutants with 35 survivors, mostly in `announce.rs` and `card.rs`; it lives
+stopped for lack of disk space after 330 of 844 mutants with 48 survivors, a few since covered; it lives
 outside the repo, so start it again if it is gone: `cargo mutants --in-diff` with the engine's
 changes since tag `m5`. Those it found in `announce.rs` have tests now, except `turn_up_to_play`:
 without it nothing visible changes, since moving the card shows it too. Then tests for other gaps, `./verify --milestone 6`, and the tag.
@@ -111,8 +111,8 @@ split cards with fuse and aftermath, adventurer, omen, and prototype cards (`ins
 Sagas (`sagas.rs`), Classes, Cases, levelers, and station cards are done too (`frames.rs`).
 Rooms, flip cards, and incubate too (`halves.rs`), and day and night (`daytime.rs`), craft, and Sieges
 (`turning.rs`). Left of craft: cards that count what was used for it (702.167c).
-Choosing card names (`names.rs`, from the `Reference` a game is given), preparation cards (`prepare.rs`), meld and mutate (`merged.rs`), dungeons, the monarch, the initiative, and rad counters (`dungeons.rs`, `rules.ron`), ending turns and controlling players (`ending.rs`).
-Next: restarting (728) and subgames (730); 724.2 (Opposition Agent, Word of Command) is left.
+Choosing card names (`names.rs`, from the `Reference` a game is given), preparation cards (`prepare.rs`), meld and mutate (`merged.rs`), dungeons, the monarch, the initiative, and rad counters (`dungeons.rs`, `rules.ron`), ending turns and controlling players (`ending.rs`), restarting and subgames (`new_games.rs`).
+Next: attractions and stickers, the world rule (704.5k), 707.13, 707.14, 724.2 (Opposition Agent, Word of Command), 729.1a, 730.4a (cards brought into a subgame from the main game).
 
 ## Working quickly
 - Rules tests while editing: `CARGO_TARGET_DIR=target/fast cargo test --profile fast -p mtg-cards

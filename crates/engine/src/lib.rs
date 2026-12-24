@@ -29,6 +29,7 @@ pub mod layers;
 mod limits;
 pub mod merged;
 pub mod names;
+pub mod new_games;
 pub mod observe;
 pub mod pairing;
 pub mod phasing;

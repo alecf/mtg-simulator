@@ -84,7 +84,7 @@ status = "implemented"
 code = [
   "crates/engine/src/event.rs::move_object",
   "crates/engine/src/event.rs::refresh",
-  "crates/engine/src/game.rs::sample",
+  "crates/engine/src/game.rs::unknown_cards",
   "crates/engine/src/merged.rs::part_name",
   "crates/engine/src/merged.rs::sees_parts",
   "crates/engine/src/observe.rs",
