@@ -4,7 +4,7 @@ use crate::{
     card::Slot,
     decision::Decision,
     state::*,
-    types::{CardType, Counters, Entity, ManaType, ObjId, PlayerId},
+    types::{CardType, Counters, Entity, ManaType, ObjId, PlayerId, TimeOfDay},
     view::Chars,
 };
 use serde::{Deserialize, Serialize};
@@ -16,6 +16,8 @@ pub struct Observation {
     pub turn: u32,
     pub active: PlayerId,
     pub step: Step,
+    /// Whether it is day or night, if it is either. [CR 732.1]
+    pub time: Option<TimeOfDay>,
     pub players: Vec<PlayerView>,
     pub battlefield: Vec<ObjectView>,
     /// Permanents that are phased out. [CR 702.26b]
@@ -158,6 +160,7 @@ impl Game {
             turn: self.turn.number,
             active: self.turn.active,
             step: self.turn.step,
+            time: self.time,
             players: self
                 .players
                 .iter()

@@ -692,6 +692,29 @@
     Disturb: [
         MayCastFrom(zones: [Graveyard], paying: [Given], name: "#name", transformed: true),
     ],
+    // It is turned by the rules, whatever else says that it can't be. [CR 702.145b, 702.145e]
+    Daybound: [
+        Replace(would: Enter(what: [This]), only_if: Time(Night), does: [Transformed]),
+        Cant(what: Transform([This])),
+    ],
+    Nightbound: [Cant(what: Transform([This]))],
+    // [CR 702.167a, 702.167b]
+    Craft: [Activated(
+        cost: [
+            Given,
+            Exile(what: [This]),
+            Exile(what: [
+                OneOf([In(Battlefield), In(Graveyard)]),
+                OneOf([ControlledBy(You), In(Graveyard)]),
+                OneOf([OwnedBy(You), In(Battlefield)]),
+                Other, Given,
+            ], count: Given),
+        ],
+        sorcery_speed: true,
+        body: (effects: [
+            Move(what: Now(This), to: Battlefield, under: Owner, transformed: true),
+        ]),
+    )],
     // [CR 702.162a]
     MoreThanMeetsTheEye: [AlternativeCost(cost: [Given], name: "#name", transformed: true)],
     // [CR 702.87a]

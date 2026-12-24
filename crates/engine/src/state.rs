@@ -13,7 +13,9 @@ use crate::{
     repeat::Quiet,
     replace::Aftermath,
     rng::Rng,
-    types::{CardId, CardType, CounterKind, Counters, Entity, ManaType, ObjId, PlayerId},
+    types::{
+        CardId, CardType, CounterKind, Counters, Entity, ManaType, ObjId, PlayerId, TimeOfDay,
+    },
     view::{AbilityId, Chars, Layout, Sides},
 };
 use serde::{Deserialize, Serialize};
@@ -784,6 +786,8 @@ pub struct Turn {
     /// Who took the first turn of the game.
     pub starting: PlayerId,
     pub step: Step,
+    /// Whose turn the one before this one was. [CR 502.2]
+    pub(crate) active_before: Option<PlayerId>,
     /// Who cast each of the spells of the turn before this one.
     pub(crate) cast_before: Vec<PlayerId>,
     /// Who took the last turn that wasn't an extra one.
@@ -994,6 +998,8 @@ pub struct Game {
     /// Without those that are phased out.
     pub(crate) battlefield: Vec<ObjId>,
     pub(crate) phased_out: Vec<ObjId>,
+    /// [CR 732.1]
+    pub(crate) time: Option<TimeOfDay>,
     /// Bottom first; the last resolves next.
     pub(crate) stack: Vec<ObjId>,
     pub(crate) exile: Vec<ObjId>,
@@ -1041,6 +1047,7 @@ impl Hash for Game {
             objects,
             battlefield,
             phased_out,
+            time,
             stack,
             exile,
             command,
@@ -1070,6 +1077,7 @@ impl Hash for Game {
         (players, objects, battlefield, phased_out, stack, exile, command, turn).hash(h);
         (next_obj, clock, rng, shufflers, frames, pending, answer, committed, paid, result).hash(h);
         (chosen, triggered, delayed, returns, lasting, unseen, first_drawn, quiet).hash(h);
+        time.hash(h);
     }
 }
 

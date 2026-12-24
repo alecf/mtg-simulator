@@ -10,7 +10,7 @@ use crate::{
     token::Token,
     types::{
         CardType, CardTypes, Color, ColorSet, CounterKind, Designation, ManaCost, ManaType,
-        Subtype, SubtypeKind, Supertype, Supertypes,
+        Subtype, SubtypeKind, Supertype, Supertypes, TimeOfDay,
     },
     view::AbilityId,
     words::{Word, WordKind},
@@ -652,6 +652,8 @@ pub enum Instead {
     Regenerate,
     /// It enters tapped.
     Tapped,
+    /// It enters transformed, if it is a nonmodal double-faced card. [CR 616.1d, 702.145b]
+    Transformed,
     /// It enters, or is turned face up, with these counters. [CR 122.6]
     Counters {
         kind: CounterKind,
@@ -1670,6 +1672,8 @@ pub enum When {
         #[serde(default)]
         what: Vec<Filter>,
     },
+    /// "Whenever day becomes night or night becomes day". [CR 732.1a]
+    TimeChanges,
     /// "When [what] becomes level N". [CR 717.2a]
     BecomesLevel {
         what: Vec<Filter>,
@@ -2005,6 +2009,8 @@ pub enum Effect {
     CountTempting {
         who: Ref,
     },
+    /// "It becomes night." [CR 732.1]
+    BecomeTime(TimeOfDay),
     /// "Flip [this]." [CR 710.4]
     Flip(Ref),
     /// "Unlock" or "lock a door of [what]", or whichever they like: half of a Room.
@@ -3098,6 +3104,8 @@ pub enum Condition {
     /// The first such step of the turn has ended: "after [a player's] upkeep step".
     /// [CR 503.2]
     After(Step),
+    /// "It's night." [CR 732.1]
+    Time(TimeOfDay),
     /// It is the first combat phase of the turn.
     FirstCombat,
     Not(Box<Condition>),

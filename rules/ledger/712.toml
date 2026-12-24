@@ -261,6 +261,7 @@ tests = [
 hash = "a2ea855e0351"
 status = "implemented"
 code = [
+  "crates/engine/src/replace.rs::apply_to",
   "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [

@@ -14,6 +14,7 @@ pub mod actions;
 mod announce;
 pub mod card;
 mod combat;
+mod daytime;
 pub mod decision;
 pub mod eval;
 pub mod event;

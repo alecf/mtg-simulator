@@ -449,6 +449,12 @@ pub enum Keyword {
     Disturb,
     /// "More Than Meets the Eye [cost]". [CR 702.162]
     MoreThanMeetsTheEye,
+    /// The rules turn it as it becomes night, or day. [CR 702.145b, 702.145c, 702.145d]
+    Daybound,
+    /// [CR 702.145e, 702.145f, 702.145g]
+    Nightbound,
+    /// "Craft with [what] [cost]", `n` of them. [CR 702.167]
+    Craft,
     /// "Level up [cost]". The level symbols of the card are `Ability::Static`, with the abilities,
     /// power, and toughness beside them; everything else works as on any card.
     /// [CR 702.87, 711.2a, 711.2b, 711.4, 711.5, 711.6]

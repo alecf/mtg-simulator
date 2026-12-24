@@ -247,6 +247,13 @@ impl SubtypeKind {
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Subtype(u16);
 
+/// A designation that the game has, or neither of them. [CR 732.1]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+pub enum TimeOfDay {
+    Day,
+    Night,
+}
+
 /// "Spacecraft" is both an artifact type and a planar type; planar types that
 /// collide are written with this prefix.
 const PLANE_PREFIX: &str = "Plane: ";

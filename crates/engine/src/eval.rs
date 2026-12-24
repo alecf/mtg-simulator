@@ -798,6 +798,7 @@ impl Game {
                 let begun = &self.turn.begun;
                 begun.iter().position(|s| s.step == *step).is_some_and(|i| i + 1 < begun.len())
             }
+            Condition::Time(t) => self.time == Some(*t),
             Condition::FirstCombat => {
                 self.turn.step.is_combat() && self.first_combat() == Some(self.turn.phase)
             }

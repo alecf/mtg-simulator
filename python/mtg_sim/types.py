@@ -931,6 +931,8 @@ class Observation:
     turn: int
     active: int
     step: str
+    #: "Day" or "Night" once it has become one of them.
+    time: str | None
     players: tuple[PlayerView, ...]
     battlefield: tuple[Card, ...]
     #: Permanents that are phased out, so that nothing sees them.
@@ -1033,6 +1035,7 @@ def observation_from_json(j: Json) -> Observation:
         turn=j["turn"],
         active=j["active"],
         step=j["step"],
+        time=j["time"],
         players=tuple(map(_player, j["players"])),
         battlefield=_cards(j["battlefield"]),
         phased_out=_cards(j["phased_out"]),

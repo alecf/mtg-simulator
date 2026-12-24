@@ -5881,43 +5881,86 @@ tests = [
 
 ["702.145"]
 hash = "7b5949ef119c"
-status = "todo"
-note = "M7: day and night, double-faced cards."
+status = "definitional"
+note = "The heading of the rules for daybound and nightbound, 702.145a to 702.145g."
 
 ["702.145a"]
 hash = "eb55658d68a8"
-status = "todo"
-note = "M7: day and night, double-faced cards."
+status = "definitional"
+note = "Which cards daybound and nightbound are printed on."
 
 ["702.145b"]
 hash = "e2219cbef65c"
-status = "todo"
-note = "M7: day and night, double-faced cards."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::def",
+  "crates/engine/src/faces.rs::can_transform_by",
+  "crates/engine/src/keywords.ron",
+  "crates/engine/src/keywords.rs::written",
+  "crates/engine/src/replace.rs::apply_to",
+]
+tests = [
+  "crates/cards/tests/rules/turning.rs::copies_stay_as_they_are",
+  "crates/cards/tests/rules/turning.rs::daybound",
+]
 
 ["702.145c"]
 hash = "189d33018a19"
-status = "todo"
-note = "M7: day and night, double-faced cards."
+status = "implemented"
+code = [
+  "crates/engine/src/daytime.rs::day_and_night",
+  "crates/engine/src/keywords.rs::written",
+]
+tests = [
+  "crates/cards/tests/rules/turning.rs::copies_stay_as_they_are",
+  "crates/cards/tests/rules/turning.rs::day_and_night",
+]
 
 ["702.145d"]
 hash = "9f9df38ee4e5"
-status = "todo"
-note = "M7: day and night, double-faced cards."
+status = "implemented"
+code = [
+  "crates/engine/src/daytime.rs::day_and_night",
+  "crates/engine/src/keywords.rs::written",
+]
+tests = [
+  "crates/cards/tests/rules/turning.rs::day_and_night",
+]
 
 ["702.145e"]
 hash = "1febe35a8706"
-status = "todo"
-note = "M7: day and night, double-faced cards."
+status = "implemented"
+code = [
+  "crates/engine/src/faces.rs::can_transform_by",
+  "crates/engine/src/keywords.ron",
+  "crates/engine/src/keywords.rs::written",
+]
+tests = [
+  "crates/cards/tests/rules/turning.rs::daybound",
+]
 
 ["702.145f"]
 hash = "9d33461ad614"
-status = "todo"
-note = "M7: day and night, double-faced cards."
+status = "implemented"
+code = [
+  "crates/engine/src/daytime.rs::day_and_night",
+  "crates/engine/src/keywords.rs::written",
+]
+tests = [
+  "crates/cards/tests/rules/turning.rs::day_and_night",
+  "crates/cards/tests/rules/turning.rs::night_becomes_day",
+]
 
 ["702.145g"]
 hash = "2b137742bf0c"
-status = "todo"
-note = "M7: day and night, double-faced cards."
+status = "implemented"
+code = [
+  "crates/engine/src/daytime.rs::day_and_night",
+  "crates/engine/src/keywords.rs::written",
+]
+tests = [
+  "crates/cards/tests/rules/turning.rs::nightbound",
+]
 
 ["702.146"]
 hash = "426e3915ec5e"
@@ -6558,18 +6601,31 @@ tests = [
 
 ["702.167"]
 hash = "57f64bf97158"
-status = "todo"
-note = "M7: craft returns a double-faced card transformed."
+status = "definitional"
+note = "The heading of the rules for craft, 702.167a to 702.167c."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.167a"]
 hash = "c7172b8ae7be"
-status = "todo"
-note = "M7: craft returns a double-faced card transformed."
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/turning.rs::craft",
+]
 
 ["702.167b"]
 hash = "c0074b273c4f"
-status = "todo"
-note = "M7: craft returns a double-faced card transformed."
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/turning.rs::craft",
+]
 
 ["702.167c"]
 hash = "04278add1966"

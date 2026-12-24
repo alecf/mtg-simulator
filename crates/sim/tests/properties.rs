@@ -1844,6 +1844,26 @@ fn games_with_rooms_and_flip_cards_keep_all_invariants() {
     check_many(&matchup(HALVES, HALVES), 72, games(100), 12, None).unwrap();
 }
 
+const TURNING: &[(usize, &str)] = &[
+    (7, "Forest"),
+    (6, "Mountain"),
+    (6, "Plains"),
+    (5, "Swamp"),
+    (4, "Bird Admirer"),
+    (3, "The Celestus"),
+    (4, "Tithing Blade"),
+    (4, "Invasion of Kylem"),
+    (4, "Invasion of Zendikar"),
+    (4, "Memnite"),
+    (4, "Hill Giant"),
+    (3, "Runeclaw Bear"),
+    (2, "Elite Vanguard"),
+];
+#[test]
+fn games_with_day_and_night_and_sieges_keep_all_invariants() {
+    check_many(&matchup(TURNING, TURNING), 73, games(100), 12, None).unwrap();
+}
+
 const EXAMPLES_BLUE_BLACK: &[(usize, &str)] = &[
     (8, "Island"),
     (8, "Swamp"),
@@ -2063,6 +2083,7 @@ fn every_card_with_an_ability_is_played() {
         INSETS,
         FRAMES,
         HALVES,
+        TURNING,
         EXAMPLES_BLUE_BLACK,
         EXAMPLES_RED_GREEN_WHITE,
         RARITIES,

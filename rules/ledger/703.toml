@@ -35,7 +35,13 @@ tests = [
 
 ["703.4b"]
 hash = "89fc45607662"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs",
+]
+tests = [
+  "crates/cards/tests/rules/turning.rs::day_and_night",
+]
 
 ["703.4c"]
 hash = "63af9b6e6314"

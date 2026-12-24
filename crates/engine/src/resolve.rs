@@ -706,6 +706,10 @@ impl Game {
                 let events = events.map(|obj| Event::Level { obj, to }).collect();
                 self.go_on(f, events);
             }
+            Effect::BecomeTime(to) => {
+                let events = self.becomes(*to).into_iter().collect();
+                self.go_on(f, events);
+            }
             // Those that are flipped stay so, and nothing happens. [CR 710.4]
             Effect::Flip(what) => {
                 let all = self.ref_objects(what, s).into_iter();
