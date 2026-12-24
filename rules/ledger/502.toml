@@ -13,8 +13,16 @@ tests = [
 
 ["502.2"]
 hash = "885e002a5351"
-status = "todo"
-note = "M7: day and night."
+status = "implemented"
+code = [
+  "crates/engine/src/daytime.rs::check_time",
+  "crates/engine/src/frame.rs",
+  "crates/engine/src/state.rs::plan",
+]
+tests = [
+  "crates/cards/tests/rules/turning.rs::day_and_night",
+  "crates/cards/tests/rules/turning.rs::night_becomes_day",
+]
 
 ["502.2a"]
 hash = "871d04609528"

@@ -17,7 +17,7 @@ use crate::{
     resolve::Run,
     state::*,
     types::{CardType, CounterKind, Counters, Entity, FINALITY, ObjId, PlayerId, SHIELD, STUN},
-    view::{AbilityId, Chars},
+    view::{AbilityId, Chars, Layout},
 };
 use serde::{Deserialize, Serialize};
 use std::sync::{Arc, LazyLock};
@@ -104,15 +104,18 @@ struct Shield {
 }
 
 /// When it is applied among others: first those that change under whose control something
-/// enters, and then those that make it a copy. [CR 616.1b, 616.1c, 616.1e]
+/// enters, then those that make it a copy, and then those that turn it.
+/// [CR 616.1b, 616.1c, 616.1d, 616.1e]
 fn rank(does: &[Instead]) -> u8 {
     let any = |f: &dyn Fn(&Instead) -> bool| does.iter().any(|i| i.includes(f));
     if any(&|i| matches!(i, Instead::Under(_))) {
         0
     } else if any(&|i| matches!(i, Instead::CopyOf { .. })) {
         1
-    } else {
+    } else if any(&|i| matches!(i, Instead::Transformed)) {
         2
+    } else {
+        3
     }
 }
 /// Whether a player may have to choose something while it is applied.
@@ -1099,6 +1102,25 @@ impl Game {
                             *mana = vec![first; n];
                         }
                         mana.iter_mut().for_each(|m| m.kind = kind.unwrap_or(m.kind));
+                    }
+                }
+                // Only what is represented by such a card. If the other face can't be a permanent,
+                // a spell is put into the graveyard. [CR 702.145b, 701.27j, 701.28h, 712.11b]
+                Instead::Transformed => {
+                    used = 1;
+                    let Event::Move(m) = &mut item.event else { continue };
+                    let is_card = matches!(self.obj(m.obj).kind, ObjKind::Card(_));
+                    let sides = self.sides(m.obj);
+                    let Some(back) = sides.filter(|s| is_card && s.layout == Layout::Back) else {
+                        continue;
+                    };
+                    if back.each[0].types.is_permanent() {
+                        m.side = 1;
+                        self.expect(&mut item.event);
+                    } else if self.obj(m.obj).zone == Zone::Stack {
+                        item.event = simple_move(m.obj, Zone::Graveyard, MoveCause::Done);
+                    } else {
+                        stays = false;
                     }
                 }
                 Instead::Tapped => {

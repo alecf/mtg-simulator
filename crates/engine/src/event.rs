@@ -12,7 +12,7 @@ use crate::{
     state::*,
     types::{
         CardType, CounterKind, Counters, DEFENSE, Designation, Designations, Entity, LORE, LOYALTY,
-        ManaType, ObjId, POISON, PlayerId, Subtype,
+        ManaType, ObjId, POISON, PlayerId, Subtype, TimeOfDay,
     },
     view::{AbilityId, Chars, Layout},
 };
@@ -186,6 +186,11 @@ pub enum Event {
     /// Their emblem gains its next ability. [CR 701.54c]
     Tempted {
         player: PlayerId,
+    },
+    /// [CR 732.1]
+    TimeOfDay {
+        to: TimeOfDay,
+        was: Option<TimeOfDay>,
     },
     /// [CR 710.4]
     Flip {
@@ -1097,8 +1102,13 @@ impl Game {
         let changed = self.refresh();
         events.extend(changed);
         // Before anything is checked for having triggered. [CR 702.131d, 702.195c]
-        let got = self.due();
-        if !got.is_empty() {
+        // One thing can lead to another: it becomes night, and then something is turned.
+        loop {
+            let mut got = self.due();
+            got.extend(self.day_and_night());
+            if got.is_empty() {
+                break;
+            }
             for mut e in got {
                 self.apply(&mut e);
                 events.push(e);
@@ -1266,6 +1276,7 @@ impl Game {
                 }
                 self.turn.number += 1;
                 let cast = std::mem::take(&mut self.turn.cast);
+                self.turn.active_before = (self.turn.number > 1).then_some(self.turn.active);
                 self.turn.cast_before = cast.into_iter().map(|(by, _)| by).collect();
                 self.turn.buried = 0;
                 self.turn.left.clear();
@@ -1627,6 +1638,7 @@ impl Game {
                 self.players[player.index()].mana.retain(|m| !lost(m));
             }
             Event::Tempted { player } => self.players[player.index()].tempted += 1,
+            Event::TimeOfDay { to, .. } => self.time = Some(*to),
             Event::Flip { obj } => {
                 if self.present(*obj).is_some() {
                     self.objects.get_mut(*obj).flipped = true;

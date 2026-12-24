@@ -442,6 +442,10 @@ impl Game {
                     out.push(object(*obj));
                 }
             }
+            // [CR 732.1a]
+            (When::TimeChanges, Event::TimeOfDay { was: Some(_), .. }) => {
+                out.push(Cause::default())
+            }
             // [CR 709.5h]
             (When::UnlocksThis { half }, e) => {
                 if let Some((obj, doors, by)) = self.unlocks(e)

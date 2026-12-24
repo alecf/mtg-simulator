@@ -1372,10 +1372,15 @@ tests = [
 
 ["701.27j"]
 hash = "1ef1f63057af"
-status = "todo"
-note = "M7: transforming needs double-faced cards (712)."
+status = "implemented"
+code = [
+  "crates/engine/src/replace.rs::apply_to",
+]
+tests = [
+  "crates/cards/tests/rules/turning.rs::the_back_is_a_sorcery",
+]
 examples = [
-  { hash = "a930f924a37d", tests = [] },
+  { hash = "a930f924a37d", tests = ["crates/cards/tests/rules/turning.rs::the_back_is_a_sorcery"] },
 ]
 
 ["701.28"]
@@ -1458,8 +1463,13 @@ tests = [
 
 ["701.28h"]
 hash = "c862fd8ee638"
-status = "todo"
-note = "M7: converting needs double-faced cards (712)."
+status = "implemented"
+code = [
+  "crates/engine/src/replace.rs::apply_to",
+]
+tests = [
+  "crates/cards/tests/rules/turning.rs::the_back_is_a_sorcery",
+]
 
 ["701.29"]
 hash = "d43bd0b7c5df"

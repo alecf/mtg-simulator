@@ -66,8 +66,15 @@ tests = [
 
 ["616.1d"]
 hash = "b58cbc2714f4"
-status = "todo"
-note = "M7: entering with the back face up."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::def",
+  "crates/engine/src/replace.rs::rank",
+]
+tests = [
+  "crates/cards/tests/rules/turning.rs::daybound",
+  "crates/cards/tests/rules/turning.rs::the_back_is_a_sorcery",
+]
 
 ["616.1e"]
 hash = "eafade5a4fa3"

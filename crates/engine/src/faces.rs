@@ -55,13 +55,23 @@ impl Game {
     /// [CR 701.27b, 701.28b]
     /// [CR 701.27d, 701.27e, 701.28d, 701.28e, 701.28g, 712.12a]
     pub(crate) fn can_transform(&self, obj: ObjId) -> bool {
+        self.can_transform_by(obj, None)
+    }
+    /// The same if this keyword ability of its own does it, "except due to" which it can't.
+    /// [CR 702.145b, 702.145e]
+    pub(crate) fn can_transform_by(&self, obj: ObjId, by: Option<Keyword>) -> bool {
         let Some(o) = self.present(obj).filter(|o| o.zone == Zone::Battlefield) else {
             return false;
         };
         o.face_down.is_none()
             && self.back(obj).is_some_and(|c| c.types.is_permanent())
             && !self.cants().into_iter().any(|(s, c)| {
-                matches!(c, Cant::Transform(what) if self.has_qualities(obj.into(), what, &s))
+                let word = || {
+                    let c = self.chars(s.source);
+                    s.this.and_then(|a| c.position(a)).and_then(|i| c.keyword_of(i))
+                };
+                let excepted = by.is_some() && s.source == obj && word() == by;
+                matches!(c, Cant::Transform(what) if !excepted && self.has_qualities(obj.into(), what, &s))
             })
     }
     /// Whether it has transformed since this ability of its own was put onto the stack, or was

@@ -192,6 +192,17 @@ is ...". Filters: `HasAdventure`, `HasOmen`, and `Transformed` ("a transformed p
 | "To solve — [condition]" (720.3a) | `Triggered(when: Step(step: End, whose: You), only_if: AllOf([.., Not(Is(This, [Designated(Solved)]))]), body: (effects: [Lasting(what: This, does: [Become(Solved)], until: Forever)]))` |
 | "Solved — [ability]" (702.169) | `Named(word: Solved, ability: ..)` |
 
+### Day and night, craft, and Sieges
+
+| Oracle text | Card data |
+|---|---|
+| "Daybound", "Nightbound" (702.145) | `Keyword(Daybound)` on the front face, `Keyword(Nightbound)` on the back face |
+| "It becomes night", "if it's night" (732.1) | `BecomeTime(Night)`, `Time(Night)` |
+| "Whenever day becomes night or night becomes day" | `Triggered(when: TimeChanges, ..)` |
+| "This enters transformed" | `Replace(would: Enter(what: [This]), does: [Transformed])` |
+| "Craft with creature {4}{B}" (702.167) | `Named(word: Craft, what: [Type(Creature)], n: N(1), cost: [Mana("{4}{B}")])` |
+| A Siege (310.12) | Subtype `Siege`, a `defense`, and the back face. That it is exiled and cast when it is defeated comes with the subtype |
+
 ### What a spell is cast for, and from where
 
 Kicker, buyback, flashback, escape, evoke, dash, blitz, spectacle, surge, and the like are

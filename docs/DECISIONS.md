@@ -181,3 +181,6 @@ decklist) until a card has been brought in without being shown.
   neither half of it "was cast", but the release notes for Duskmourn say that the copy keeps which door
   was cast and that the token enters with it unlocked. A Room that is put onto the battlefield, or a
   token that copies a Room permanent, has both halves locked.
+- **Daybound and nightbound turn permanents at once** (702.145c, 702.145f), as part of the event that
+  made it day or night. So an effect that would replace the transforming doesn't apply; no card with
+  daybound has one of its own.

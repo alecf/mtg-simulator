@@ -260,6 +260,21 @@ impl Chars {
             let colors = def.subtypes.iter().filter_map(|s| s.basic_land_color());
             abilities.extend(colors.map(tap_for));
         }
+        // [CR 310.12b]
+        if def.subtypes.iter().any(|s| s.name() == "Siege") {
+            static DEFEATED: LazyLock<Ability> = LazyLock::new(|| {
+                ron::from_str(
+                    "Triggered((when: LastCounterRemoved(kind: \"defense\", what: [This]), body: (
+                        effects: [
+                            Move(what: This, to: Exile, slot: Some(\"it\")),
+                            CastFree(what: Slot(\"it\"), transformed: true),
+                        ],
+                    )))",
+                )
+                .expect("valid")
+            });
+            abilities.push(DEFEATED.clone());
+        }
         Chars {
             name: def.name.clone(),
             mana_cost: def.mana_cost.clone(),

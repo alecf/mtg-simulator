@@ -94,6 +94,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/battles.rs::a_siege_waits_for_its_trigger",
+  "crates/cards/tests/rules/battles.rs::a_siege_without_its_ability",
 ]
 
 ["310.8"]
@@ -231,8 +232,11 @@ tests = [
 
 ["310.12b"]
 hash = "5bc5c41d1f2f"
-status = "todo"
-note = "M7: casting the back face of a Siege."
+status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
+  "crates/engine/src/view.rs::printed",
+]
+tests = [
+  "crates/cards/tests/rules/turning.rs::defeating_a_siege",
 ]

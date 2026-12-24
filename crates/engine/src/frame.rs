@@ -132,6 +132,8 @@ struct Unsettled {
 pub struct UntapFrame {
     /// Phasing comes first, and not at all without this step. [CR 502.1, 702.26m]
     phased: bool,
+    /// Then it can become day or night. [CR 502.2, 703.4b]
+    checked: bool,
     /// What the player leaves tapped.
     staying: Option<Vec<Entity>>,
     /// Picked so far, of those that can't all untap.
@@ -558,6 +560,12 @@ impl Game {
                 self.frames.push(Frame::Untap(f));
                 return self.propose(events);
             }
+        }
+        if !std::mem::replace(&mut f.checked, true)
+            && let Some(event) = self.check_time()
+        {
+            self.frames.push(Frame::Untap(f));
+            return self.propose(vec![event]);
         }
         let active = self.turn.active;
         let cants = self.cants();

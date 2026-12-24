@@ -248,6 +248,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/battles.rs::a_siege_waits_for_its_trigger",
+  "crates/cards/tests/rules/battles.rs::a_siege_without_its_ability",
 ]
 
 ["704.5w"]
