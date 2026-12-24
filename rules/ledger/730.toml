@@ -2,51 +2,111 @@
 
 ["730.1"]
 hash = "32ad6630b0e1"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/new_games.rs::begin_subgame",
+]
+tests = [
+  "crates/cards/tests/rules/new_games.rs::a_subgame",
+  "crates/cards/tests/rules/new_games.rs::shahrazad",
+]
 
 ["730.1a"]
 hash = "bd19cf9ebc84"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/game.rs::run",
+  "crates/engine/src/observe.rs",
+  "crates/engine/src/state.rs::default",
+]
+tests = [
+  "crates/cards/tests/rules/new_games.rs::a_subgame",
+]
 
 ["730.1b"]
 hash = "23f9af811228"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/new_games.rs::end_subgame",
+]
+tests = [
+  "crates/cards/tests/rules/new_games.rs::a_subgame",
+]
 
 ["730.2"]
 hash = "7bc828c42897"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/new_games.rs::begin_subgame",
+  "crates/engine/src/state.rs::check_invariants",
+]
+tests = [
+  "crates/cards/tests/rules/new_games.rs::a_drawn_subgame",
+  "crates/cards/tests/rules/new_games.rs::a_subgame",
+]
 
 ["730.2a"]
 hash = "cd007775fd43"
 status = "todo"
+note = "M8: supplementary decks."
 
 ["730.2b"]
 hash = "c236d081473a"
 status = "todo"
+note = "M8: Vanguard."
 
 ["730.2c"]
 hash = "842f0daeb3f3"
 status = "todo"
+note = "M8: Commander."
 
 ["730.3"]
 hash = "cad442ff67ac"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::state_based_actions",
+]
+tests = [
+  "crates/cards/tests/rules/new_games.rs::a_short_subgame",
+]
 
 ["730.4"]
 hash = "11071f58e9a1"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/new_games.rs::begin_subgame",
+]
+tests = [
+  "crates/cards/tests/rules/new_games.rs::a_subgame",
+  "crates/cards/tests/rules/new_games.rs::sideboards_in_subgames",
+]
 
 ["730.4a"]
 hash = "16eab553027b"
 status = "todo"
+note = "M7: cards brought into a subgame from the main game."
 
 ["730.4b"]
 hash = "e63590126aa1"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/new_games.rs::end_subgame",
+]
+tests = [
+  "crates/cards/tests/rules/new_games.rs::a_subgame",
+]
 
 ["730.5"]
 hash = "1f8cbc222fbf"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/new_games.rs::end_subgame",
+]
+tests = [
+  "crates/cards/tests/rules/new_games.rs::a_subgame",
+  "crates/cards/tests/rules/new_games.rs::sideboards_in_subgames",
+]
 examples = [
   { hash = "3cd99b948c20", tests = [] },
 ]
@@ -54,15 +114,24 @@ examples = [
 ["730.5a"]
 hash = "c7abca761754"
 status = "todo"
+note = "M8: supplementary decks."
 
 ["730.5b"]
 hash = "5470fa260e45"
 status = "todo"
+note = "M8: Vanguard."
 
 ["730.5c"]
 hash = "f5de9a2ee339"
 status = "todo"
+note = "M8: Commander."
 
 ["730.6"]
 hash = "a1a150bb53f4"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/new_games.rs::begin_subgame",
+]
+tests = [
+  "crates/cards/tests/rules/new_games.rs::nested_subgames",
+]

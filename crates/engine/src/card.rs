@@ -2086,6 +2086,16 @@ pub enum Effect {
         who: Ref,
         title: Title,
     },
+    /// "Restart the game, leaving in exile" these. The instructions after it are followed just
+    /// before the first turn. [CR 728.1, 728.4, 728.5]
+    Restart {
+        leaving: Ref,
+    },
+    /// "Players play a Magic subgame, using their libraries as their decks." Who wins it is
+    /// put in the slot. [CR 730.1]
+    Subgame {
+        winners: Slot,
+    },
     /// "End the turn", or "end the combat phase". [CR 725.1, 725.2]
     EndTurn,
     EndCombatPhase,

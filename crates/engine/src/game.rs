@@ -166,7 +166,6 @@ impl GameBuilder {
         if self.position.is_none() && !self.placed.is_empty() {
             return Err("cards can only be placed when starting from a position".into());
         }
-        let seed = self.config.seed;
         let brought = self.decks.iter().flat_map(|d| d.main.iter().chain(&d.sideboard));
         if let Some(c) = self
             .decks
@@ -182,105 +181,17 @@ impl GameBuilder {
         let mut counters = self.counters;
         // Controlled since 1 < turn began 2 < came in this turn 3.
         let (settled, began, recent) = (1, 2, 3);
-        let mut g = Game {
-            players: (0..n)
-                .map(|i| Player {
-                    life: self.life[i].unwrap_or(self.config.starting_life),
-                    counters: std::mem::take(&mut counters[i]),
-                    library: vec![],
-                    hand: vec![],
-                    graveyard: vec![],
-                    outside: vec![],
-                    mana: vec![],
-                    lands_played: 0,
-                    mulligans: 0,
-                    turn_began: if self.position.is_some() { began } else { 0 },
-                    upkeep_began: if self.position.is_some() { began } else { 0 },
-                    last_upkeep_began: 0,
-                    drew_from_empty: false,
-                    drawn: 0,
-                    hurt: 0,
-                    life_lost: 0,
-                    drawn_in_step: 0,
-                    discarded: false,
-                    companion: None,
-                    speed: None,
-                    tempted: 0,
-                    marker: None,
-                    completed: vec![],
-                    designations: Designations::EMPTY,
-                    resolved: Default::default(),
-                    lost: None,
-                })
-                .collect(),
-            rng: Rng::new(seed, STREAM_GAME),
-            shufflers: (0..n).map(|i| Rng::new(seed, STREAM_SHUFFLE + i as u64)).collect(),
-            config: Arc::new(self.config),
-            cards: Arc::default(),
-            objects: Objects::default(),
-            battlefield: vec![],
-            stack: vec![],
-            exile: vec![],
-            command: vec![],
-            turn: Turn {
-                entered: None,
-                postponed: vec![],
-                ignored: vec![],
-                number: 0,
-                active: PlayerId(0),
-                starting: PlayerId(0),
-                step: Step::Untap,
-                active_before: None,
-                cast_before: vec![],
-                regular: PlayerId(0),
-                extra: vec![],
-                queue: VecDeque::new(),
-                attackers: vec![],
-                defenders: vec![],
-                phase: 0,
-                begun: vec![],
-                blockers: vec![],
-                attacked: vec![],
-                fought: false,
-                struck: None,
-                cast: vec![],
-                buried: 0,
-                left: vec![],
-                hits: vec![],
-                discarded: vec![],
-                worked: vec![],
-                done: vec![],
-                resolutions: vec![],
-                activated: vec![],
-                cast_for: vec![],
-            },
-            lasting: vec![],
-            unseen: vec![],
-            first_drawn: vec![],
-            next_obj: 0,
-            clock: recent,
-            frames: vec![Frame::Setup(Setup::Start)],
-            pending: None,
-            answer: None,
-            chosen: None,
-            committed: vec![],
-            paid: None,
-            triggered: vec![],
-            delayed: vec![],
-            returns: vec![],
-            phased_out: vec![],
-            time: None,
-            titles: Default::default(),
-            in_control: None,
-            to_control: vec![],
-            dungeons,
-            reference,
-            quiet: Default::default(),
-            result: None,
-            decisions: 0,
-            log: vec![],
-        };
-        g.objects.insert(Object::rules());
+        let mut g = Game::empty(Arc::new(self.config), n);
+        g.clock = recent;
+        g.reference = reference;
+        g.dungeons = dungeons;
+        for (i, p) in g.players.iter_mut().enumerate() {
+            p.life = self.life[i].unwrap_or(p.life);
+            p.counters = std::mem::take(&mut counters[i]);
+            if self.position.is_some() {
+                (p.turn_began, p.upkeep_began) = (began, began);
+            }
+        }
         let mut cards = vec![];
         let mut placed: Vec<ObjId> = vec![];
         let mut add = |g: &mut Game, p: Placement, placed: &[ObjId]| {
@@ -384,6 +295,111 @@ impl GameBuilder {
 }
 
 impl Game {
+    /// A game that is about to begin, without any cards.
+    pub(crate) fn empty(config: Arc<Config>, n: usize) -> Game {
+        let seed = config.seed;
+        let mut g = Game {
+            players: (0..n)
+                .map(|_| Player {
+                    life: config.starting_life,
+                    counters: Counters::new(),
+                    library: vec![],
+                    hand: vec![],
+                    graveyard: vec![],
+                    outside: vec![],
+                    mana: vec![],
+                    lands_played: 0,
+                    mulligans: 0,
+                    turn_began: 0,
+                    upkeep_began: 0,
+                    last_upkeep_began: 0,
+                    drew_from_empty: false,
+                    drawn: 0,
+                    hurt: 0,
+                    life_lost: 0,
+                    drawn_in_step: 0,
+                    discarded: false,
+                    companion: None,
+                    speed: None,
+                    tempted: 0,
+                    marker: None,
+                    completed: vec![],
+                    designations: Designations::EMPTY,
+                    resolved: Default::default(),
+                    lost: None,
+                })
+                .collect(),
+            rng: Rng::new(seed, STREAM_GAME),
+            shufflers: (0..n).map(|i| Rng::new(seed, STREAM_SHUFFLE + i as u64)).collect(),
+            config,
+            cards: Arc::default(),
+            objects: Objects::default(),
+            battlefield: vec![],
+            stack: vec![],
+            exile: vec![],
+            command: vec![],
+            turn: Turn {
+                entered: None,
+                postponed: vec![],
+                ignored: vec![],
+                number: 0,
+                active: PlayerId(0),
+                starting: PlayerId(0),
+                step: Step::Untap,
+                active_before: None,
+                cast_before: vec![],
+                regular: PlayerId(0),
+                extra: vec![],
+                queue: VecDeque::new(),
+                attackers: vec![],
+                defenders: vec![],
+                phase: 0,
+                begun: vec![],
+                blockers: vec![],
+                attacked: vec![],
+                fought: false,
+                struck: None,
+                cast: vec![],
+                buried: 0,
+                left: vec![],
+                hits: vec![],
+                discarded: vec![],
+                worked: vec![],
+                done: vec![],
+                resolutions: vec![],
+                activated: vec![],
+                cast_for: vec![],
+            },
+            lasting: vec![],
+            unseen: vec![],
+            first_drawn: vec![],
+            next_obj: 0,
+            clock: 0,
+            frames: vec![Frame::Setup(Setup::Start)],
+            pending: None,
+            answer: None,
+            chosen: None,
+            committed: vec![],
+            paid: None,
+            triggered: vec![],
+            delayed: vec![],
+            returns: vec![],
+            phased_out: vec![],
+            time: None,
+            titles: Default::default(),
+            in_control: None,
+            to_control: vec![],
+            dungeons: Arc::default(),
+            main: None,
+            reference: None,
+            quiet: Default::default(),
+            result: None,
+            decisions: 0,
+            log: vec![],
+        };
+        g.objects.insert(Object::rules());
+        g
+    }
     /// A game from decklists, starting with shuffling and opening hands.
     pub fn new<D: Into<Deck>>(config: Config, decks: Vec<D>) -> Result<Game, String> {
         Self::with_reference(config, decks, Reference::default())
@@ -402,7 +418,14 @@ impl Game {
     /// Continue until someone has to choose or the game is over (`None`).
     /// Calling it again without answering returns the same decision.
     pub fn run(&mut self) -> Option<&Decision> {
-        while self.result.is_none() && self.pending.is_none() {
+        loop {
+            // [CR 730.1a]
+            if self.result.is_some() && self.main.is_some() {
+                self.end_subgame();
+            }
+            if self.result.is_some() || self.pending.is_some() {
+                break;
+            }
             let committing = matches!(self.frames.last(), Some(Frame::Events(_)));
             self.step();
             if committing
@@ -436,6 +459,7 @@ impl Game {
     }
 
     /// A player may concede at any time, even when it isn't their decision.
+    // In a subgame, that is about the subgame.
     // [CR 104.3a, 101.1, 724.6]
     pub fn concede(&mut self, player: PlayerId) {
         if self.result.is_none() && self.player(player).lost.is_none() {
@@ -452,37 +476,15 @@ impl Game {
         let mut g = self.clone();
         // The cards are relabelled, not the objects, so everything that refers to
         // one of them, such as the state a failed casting goes back to, agrees.
-        let table = Arc::make_mut(&mut g.cards);
+        let mut table = (*self.cards).clone();
+        // What is in which hidden zone of which game is as unknown as anything else.
+        let games: Vec<&Game> = self.with_main_games().collect();
         let mut rng = Rng::new(seed, STREAM_GAME);
-        for (i, p) in self.players.iter().enumerate() {
-            let unknown = |id: &&ObjId| !self.obj(**id).known_by.contains(viewer);
-            let owned = |id: &&ObjId| {
-                let o = self.obj(**id);
-                o.owner.index() == i && o.face_down.is_some()
-            };
-            let public = self
-                .battlefield
-                .iter()
-                .chain(&self.phased_out)
-                .chain(&self.stack)
-                .chain(&self.exile);
-            let ids = public.filter(owned).chain(&p.library).chain(&p.hand).filter(unknown);
-            let known_card = |id: &ObjId| match self.obj(*id) {
-                Object { kind: ObjKind::Card(c), face_down, .. } => {
-                    Some((*c, face_down.as_ref().and_then(FaceDown::cast_with)))
-                }
-                _ => None,
-            };
-            // Face-down cards in merged permanents as well. [CR 708.5, 731.2e]
-            let merged = self.battlefield.iter().chain(&self.phased_out).map(|o| self.obj(*o));
-            let merged = merged.filter(|o| o.owner.index() == i && !self.sees_parts(o, viewer));
-            let hidden = merged.flat_map(|o| self.parts(o)).filter_map(|p| match p.kind {
-                ObjKind::Card(c) => Some((c, p.face_down?.cast_with())),
-                _ => None,
-            });
-            let inside: Vec<(CardId, Option<Keyword>)> =
-                ids.filter_map(known_card).chain(hidden).collect();
-            let outside: Vec<_> = p.outside.iter().filter(unknown).filter_map(known_card).collect();
+        for i in 0..self.players.len() {
+            let (mut inside, mut outside) = (vec![], vec![]);
+            for game in &games {
+                game.unknown_cards(viewer, i, &mut inside, &mut outside);
+            }
             // Which cards come from the sideboard is no secret unless one has been brought
             // in without showing it.
             let mixed = inside.iter().any(|(c, _)| self.card(*c).from_outside);
@@ -507,10 +509,52 @@ impl Game {
         }
         g.rng = Rng::new(rng.next_u64(), STREAM_GAME);
         g.pending.take_if(|d| d.decider != viewer);
-        for o in [&self.battlefield[..], &self.phased_out].concat() {
-            g.remerge(o);
-        }
-        g.apply_layers();
+        g.relabel(&Arc::new(table));
         g
+    }
+    /// The cards of the player with this number that `viewer` can't identify, with what each was
+    /// cast face down with: those in the game, and those outside it.
+    fn unknown_cards(
+        &self,
+        viewer: PlayerId,
+        i: usize,
+        inside: &mut Vec<(CardId, Option<Keyword>)>,
+        outside: &mut Vec<(CardId, Option<Keyword>)>,
+    ) {
+        let p = &self.players[i];
+        let unknown = |id: &&ObjId| !self.obj(**id).known_by.contains(viewer);
+        let owned = |id: &&ObjId| {
+            let o = self.obj(**id);
+            o.owner.index() == i && o.face_down.is_some()
+        };
+        let public =
+            self.battlefield.iter().chain(&self.phased_out).chain(&self.stack).chain(&self.exile);
+        let ids = public.filter(owned).chain(&p.library).chain(&p.hand).filter(unknown);
+        let known_card = |id: &ObjId| match self.obj(*id) {
+            Object { kind: ObjKind::Card(c), face_down, .. } => {
+                Some((*c, face_down.as_ref().and_then(FaceDown::cast_with)))
+            }
+            _ => None,
+        };
+        // Face-down cards in merged permanents as well. [CR 708.5, 731.2e]
+        let merged = self.battlefield.iter().chain(&self.phased_out).map(|o| self.obj(*o));
+        let merged = merged.filter(|o| o.owner.index() == i && !self.sees_parts(o, viewer));
+        let hidden = merged.flat_map(|o| self.parts(o)).filter_map(|p| match p.kind {
+            ObjKind::Card(c) => Some((c, p.face_down?.cast_with())),
+            _ => None,
+        });
+        inside.extend(ids.filter_map(known_card).chain(hidden));
+        outside.extend(p.outside.iter().filter(unknown).filter_map(known_card));
+    }
+    /// Exchange the cards, here and in the main games.
+    fn relabel(&mut self, table: &Arc<Vec<Card>>) {
+        self.cards = table.clone();
+        for o in [&self.battlefield[..], &self.phased_out].concat() {
+            self.remerge(o);
+        }
+        self.apply_layers();
+        if let Some(outer) = &mut self.main {
+            outer.game.relabel(table);
+        }
     }
 }

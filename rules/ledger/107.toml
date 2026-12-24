@@ -20,6 +20,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/hidden_keywords.rs::garzas_assassin",
   "crates/cards/tests/rules/mana.rs::half_rounded_up",
+  "crates/cards/tests/rules/new_games.rs::shahrazad",
 ]
 
 ["107.1b"]

@@ -45,7 +45,6 @@ question can be withdrawn and asked afresh. Results pass to the parent through
 | `Effect` | 608.2c | interpreter: `Arc<[Effect]>`, program counter, bindings |
 | `Events` | 614–616, 120.4 | one batch being replaced, then committed |
 | `Search` | 701.23 | its own frame because actions can be taken during it |
-| `Subgame` | 730 | owns a boxed inner `Game` |
 
 Consequences: cloning mid-resolution is `clone()`; saving is serialization;
 nothing special is needed for tree search.
@@ -289,16 +288,16 @@ wins (724.1a). `player` is unchanged, so costs, permissions, and objects are the
 controlled player's (724.5a). Conceding is not a decision the engine asks for; it
 is a separate call by the real player (724.6).
 
-**Subgames.** `Subgame` holds an inner `Game` built from the cards in each
-library. The driver runs the inner game and passes its decisions out unchanged.
-Bringing in a main-game card is a request to the outer game, which commits it as a
-real event there; its triggers wait (730.4a). Cards return by `CardId`. Subgames
-nest because `Game` does.
+**Subgames** (`new_games.rs`). While a subgame is played, it is the `Game`, and the main game is
+kept inside it (`Game::main`), so running, deciding, and observing need nothing special. Both
+have the same table of cards; each card has an object in only one of them. `Game::sample`
+exchanges unknown cards across both, since a player doesn't know which cards the opponent's hand
+in the main game keeps out of the subgame. When the subgame has a result, `run` puts the main
+game back, with the cards in its libraries, and goes on with the effect.
 
-**Restarting (Karn).** Rebuild the state from the card registry (which includes
-cards brought in from outside), minus exempted cards, and run `Setup`. The rest of
-the resolving effect is carried over as a frame placed before the first untap step
-(728.4).
+**Restarting** (`new_games.rs`). A new game takes the place of the old one, with objects for all
+cards but the exempted ones, which keep theirs. The rest of the resolving effect is a frame
+between the setup and the first turn (728.4).
 
 **Merged and melded permanents changing zones.** One object departs, one `Move`
 event is committed, and `became` and `also` list one new object per component. "A creature

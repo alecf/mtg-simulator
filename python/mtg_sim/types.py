@@ -973,6 +973,8 @@ class Observation:
     chosen: tuple[int, ...]
     #: The pending decision, if it is the viewer's.
     decision: Decision | None
+    #: If this is a subgame, the game that goes on after it.
+    main: Observation | None
 
 
 def _announced(j: Json) -> Announced:
@@ -1086,6 +1088,7 @@ def observation_from_json(j: Json) -> Observation:
         ),
         chosen=tuple(j["chosen"]),
         decision=j["decision"] and decision_from_json(j["decision"]),
+        main=j["main"] and observation_from_json(j["main"]),
     )
 
 

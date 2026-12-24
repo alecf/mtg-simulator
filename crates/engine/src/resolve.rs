@@ -158,6 +158,10 @@ enum SearchStage {
 }
 
 impl Run {
+    /// Remember this for the instructions that are left.
+    pub(crate) fn store(&mut self, slot: Slot, what: Vec<Entity>) {
+        self.scope.slots.insert(slot, what);
+    }
     /// What happens without using the stack, such as a mana ability.
     pub fn unstacked(scope: Scope, body: Arc<Body>) -> Self {
         let parts = vec![Part { body, targets: vec![], divided: vec![], lost: vec![] }];
@@ -732,6 +736,15 @@ impl Game {
                 let events = who.into_iter().map(|player| Event::Take { player, title: *title });
                 let events = events.collect();
                 self.go_on(f, events);
+            }
+            Effect::Restart { leaving } => {
+                let kept = self.ref_objects(leaving, s);
+                self.restart(you, &kept, f);
+            }
+            Effect::Subgame { winners } => {
+                let winners = winners.clone();
+                self.frames.push(Frame::Run(f));
+                self.begin_subgame(winners);
             }
             Effect::EndTurn => self.end_turn(f, Ending::Turn),
             Effect::EndCombatPhase => self.end_turn(f, Ending::Combat),

@@ -75,6 +75,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/bonding_keywords.rs::hideaway",
   "crates/cards/tests/rules/corners.rs::asking_about_several_linked_cards",
+  "crates/cards/tests/rules/new_games.rs::karn_liberated",
   "crates/cards/tests/rules/newer.rs::assimilated_with_this",
   "crates/cards/tests/rules/triggers.rs::exiled_until_it_leaves",
   "crates/cards/tests/rules/triggers.rs::leaving_before_the_first_ability_resolves",

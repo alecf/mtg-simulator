@@ -11,6 +11,7 @@ use crate::{
     event::Event,
     frame::Frame,
     layers::Lasting,
+    new_games::MainGame,
     repeat::Quiet,
     replace::Aftermath,
     rng::Rng,
@@ -1023,6 +1024,9 @@ pub struct Game {
     pub(crate) reference: Option<Arc<Vec<Arc<CardDef>>>>,
     /// The dungeon cards that each player owns outside the game. [CR 309.2]
     pub(crate) dungeons: Arc<Vec<Arc<Chars>>>,
+    /// The main game, if this is a subgame. [CR 730.1a]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) main: Option<Box<MainGame>>,
     /// Who controls the player whose turn it is, if somebody else or an effect does. [CR 724.1]
     pub(crate) in_control: Option<PlayerId>,
     /// Who will control whom during that player's next turn, in the order of the effects: first
@@ -1075,6 +1079,7 @@ impl Hash for Game {
             reference: _,
             dungeons: _,
             titles,
+            main,
             in_control,
             to_control,
             cards,
@@ -1112,7 +1117,7 @@ impl Hash for Game {
         (players, objects, battlefield, phased_out, stack, exile, command, turn).hash(h);
         (next_obj, clock, rng, shufflers, frames, pending, answer, committed, paid, result).hash(h);
         (chosen, triggered, delayed, returns, lasting, unseen, first_drawn, quiet).hash(h);
-        (time, titles, in_control, to_control).hash(h);
+        (time, titles, in_control, to_control, main).hash(h);
     }
 }
 
@@ -1168,7 +1173,7 @@ impl Game {
         &self.command
     }
     pub fn result(&self) -> Option<&GameResult> {
-        self.result.as_ref()
+        self.result.as_ref().filter(|_| self.main.is_none())
     }
     pub fn log(&self) -> &[LogEntry] {
         &self.log
@@ -1325,7 +1330,16 @@ impl Game {
     pub fn check_invariants(&self) -> Result<(), String> {
         let mut seen = vec![false; self.cards.len()];
         // Objects that aren't cards, and cards that share an object with another one.
-        let (mut extra, mut inside) = (0, 0);
+        let (mut extra, mut inside, mut elsewhere) = (0, 0, 0);
+        // Those in the main game aren't in this one. [CR 730.2]
+        for game in self.with_main_games().skip(1) {
+            for (card, _) in game.cards_there() {
+                elsewhere += 1;
+                if std::mem::replace(&mut seen[card.index()], true) {
+                    return Err(format!("card {card:?} is in two games"));
+                }
+            }
+        }
         for o in self.objects.iter().filter(|o| o.departed.is_none()) {
             match o.kind {
                 ObjKind::Card(c) if std::mem::replace(&mut seen[c.index()], true) => {
@@ -1413,7 +1427,7 @@ impl Game {
         if !expected.eq(listed.iter().copied()) {
             return Err(format!("the zones' lists disagree with the objects: {listed:?}"));
         }
-        if listed.len() + inside != self.cards.len() + extra {
+        if listed.len() + inside + elsewhere != self.cards.len() + extra {
             let (n, cards) = (listed.len(), self.cards.len());
             return Err(format!("{n} objects for {cards} cards and {extra} others"));
         }

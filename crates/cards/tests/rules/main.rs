@@ -55,6 +55,7 @@ mod melding;
 mod mode_keywords;
 mod mutating;
 mod names;
+mod new_games;
 mod newer;
 mod newest_keywords;
 mod odds;

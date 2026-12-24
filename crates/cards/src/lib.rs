@@ -61,6 +61,7 @@ const FILES: &[(&str, &str)] = &[
     ("libraries.ron", include_str!("../data/libraries.ron")),
     ("dungeons.ron", include_str!("../data/dungeons.ron")),
     ("ending.ron", include_str!("../data/ending.ron")),
+    ("restarting.ron", include_str!("../data/restarting.ron")),
 ];
 
 static FIXTURES: LazyLock<CardDb> = LazyLock::new(|| {
