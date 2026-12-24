@@ -635,6 +635,7 @@ status = "definitional"
 note = "Heading; see 701.17a-701.17d."
 code = [
   "crates/engine/src/card.rs::any",
+  "crates/engine/src/card.rs::battlefield",
   "crates/engine/src/card.rs::def",
   "crates/engine/src/event.rs",
 ]
@@ -2181,28 +2182,52 @@ tests = [
 
 ["701.49"]
 hash = "57cbd3777e07"
-status = "todo"
-note = "M7: dungeons (309)."
+status = "definitional"
+note = "Heading of the rules for venturing."
+code = [
+  "crates/engine/src/card.rs::any",
+]
 
 ["701.49a"]
 hash = "856fb69a6766"
-status = "todo"
-note = "M7: dungeons (309)."
+status = "implemented"
+code = [
+  "crates/engine/src/decision.rs",
+  "crates/engine/src/dungeons.rs",
+]
+tests = [
+  "crates/cards/tests/rules/dungeons.rs::through_a_dungeon",
+]
 
 ["701.49b"]
 hash = "7ae78f661933"
-status = "todo"
-note = "M7: dungeons (309)."
+status = "implemented"
+code = [
+  "crates/engine/src/dungeons.rs",
+]
+tests = [
+  "crates/cards/tests/rules/dungeons.rs::through_a_dungeon",
+]
 
 ["701.49c"]
 hash = "e2b57bac605a"
-status = "todo"
-note = "M7: dungeons (309)."
+status = "implemented"
+code = [
+  "crates/engine/src/dungeons.rs",
+]
+tests = [
+  "crates/cards/tests/rules/dungeons.rs::from_the_last_room",
+]
 
 ["701.49d"]
 hash = "4b96b87bd7b7"
-status = "todo"
-note = "M7: dungeons (309)."
+status = "implemented"
+code = [
+  "crates/engine/src/dungeons.rs",
+]
+tests = [
+  "crates/cards/tests/rules/dungeons.rs::venture_into_undercity",
+]
 
 ["701.50"]
 hash = "b02e709bcded"

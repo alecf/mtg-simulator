@@ -332,8 +332,15 @@ impl Game {
                 out.extend(about.into_iter().filter(|o| is(*o, what)).map(object));
             }
             // [CR 701.9a]
-            (When::Discards { who, what }, Event::Move(Move { obj, became, cause, .. }))
-                if *cause == MoveCause::Discard =>
+            (
+                When::Discards { who, what } | When::Mills { who, what },
+                Event::Move(Move { obj, became, cause, .. }),
+            ) if *cause
+                == if matches!(when, When::Mills { .. }) {
+                    MoveCause::Mill
+                } else {
+                    MoveCause::Discard
+                } =>
             {
                 let (by, now) = (self.obj(*obj).owner, became.unwrap_or(*obj));
                 if self.ref_players(who, s).contains(&by) && is(now, what) {
@@ -446,6 +453,31 @@ impl Game {
             // [CR 732.1a]
             (When::TimeChanges, Event::TimeOfDay { was: Some(_), .. }) => {
                 out.push(Cause::default())
+            }
+            (When::Takes { who, title }, Event::Take { player, title: taken })
+                if title == taken =>
+            {
+                if self.ref_players(who, s).contains(player) {
+                    out.push(Cause { player: Some(*player), ..Cause::default() });
+                }
+            }
+            // [CR 309.4c]
+            (When::Room { name, .. }, e) => {
+                let into = match e {
+                    Event::EnterDungeon { became: Some(d), .. } => Some((*d, 0)),
+                    Event::EnterRoom { dungeon, room, .. } => Some((*dungeon, *room)),
+                    _ => None,
+                };
+                if let Some((d, room)) = into.filter(|(d, _)| *d == s.source)
+                    && self.chars(d).room_name(room) == Some(name)
+                {
+                    out.push(Cause::default());
+                }
+            }
+            (When::CompletesDungeon { who }, Event::CompleteDungeon { player, .. }) => {
+                if self.ref_players(who, s).contains(player) {
+                    out.push(Cause { player: Some(*player), ..Cause::default() });
+                }
             }
             // [CR 709.5h]
             (When::UnlocksThis { half }, e) => {

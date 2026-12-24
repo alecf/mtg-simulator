@@ -7,6 +7,7 @@ use crate::{
         Triggered, Value, WhenSpent,
     },
     decision::{Answer, Choice, Decision, Reason},
+    dungeons::Marker,
     event::Event,
     frame::Frame,
     layers::Lasting,
@@ -15,12 +16,13 @@ use crate::{
     rng::Rng,
     types::{
         CardId, CardType, CounterKind, Counters, Entity, ManaType, ObjId, PlayerId, TimeOfDay,
+        Title,
     },
     view::{AbilityId, Chars, Layout, Sides},
 };
 use serde::{Deserialize, Serialize};
 use std::{
-    collections::VecDeque,
+    collections::{BTreeMap, VecDeque},
     hash::{Hash, Hasher},
     sync::{Arc, LazyLock},
 };
@@ -111,6 +113,8 @@ pub enum ObjKind {
     Merged(Arc<crate::merged::Merged>),
     /// Neither a card nor a permanent. [CR 114.1, 114.5]
     Emblem(Arc<Chars>),
+    /// A dungeon card in the command zone, which isn't a permanent. [CR 309.2b, 309.2c]
+    Dungeon(Arc<Chars>),
     /// An activated or triggered ability on the stack. [CR 113.1c]
     Ability(Arc<StackAbility>),
 }
@@ -514,11 +518,11 @@ impl Object {
 }
 
 impl Object {
-    /// Whether abilities that work in `zone` do now. Those of emblems work in the
-    /// command zone. [CR 113.6, 114.4]
+    /// Whether abilities that work in `zone` do now. Those of emblems and dungeons work in the
+    /// command zone. [CR 113.6, 114.4, 309.4c]
     // [CR 113.6j, 113.6m]
     pub(crate) fn works_in(&self, zone: Zone) -> bool {
-        self.zone == zone || matches!(self.kind, ObjKind::Emblem(_))
+        self.zone == zone || matches!(self.kind, ObjKind::Emblem(_) | ObjKind::Dungeon(_))
     }
 }
 
@@ -690,6 +694,10 @@ pub struct Player {
     pub speed: Option<u32>,
     /// How often the Ring has tempted them. [CR 701.54c]
     pub tempted: u32,
+    /// Where they are in the dungeon they own in the command zone. [CR 309.4]
+    pub marker: Option<Marker>,
+    /// The names of the dungeons they have completed. [CR 309.7]
+    pub completed: Vec<Arc<str>>,
     /// The city's blessing and an enduring story. [CR 702.131c, 702.195b]
     pub designations: crate::types::Designations,
     /// The names of the spells they controlled that have resolved, with whether that happened
@@ -1013,6 +1021,15 @@ pub struct Game {
     /// [CR 108.1, 201.4]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) reference: Option<Arc<Vec<Arc<CardDef>>>>,
+    /// The dungeon cards that each player owns outside the game. [CR 309.2]
+    pub(crate) dungeons: Arc<Vec<Arc<Chars>>>,
+    /// Who controls the player whose turn it is, if somebody else or an effect does. [CR 724.1]
+    pub(crate) in_control: Option<PlayerId>,
+    /// Who will control whom during that player's next turn, in the order of the effects: first
+    /// the player who is controlled. [CR 724.1, 724.1a, 724.1b]
+    pub(crate) to_control: Vec<(PlayerId, PlayerId)>,
+    /// Who the monarch is and who has the initiative. [CR 726.1, 727.1]
+    pub(crate) titles: BTreeMap<Title, PlayerId>,
     /// Bottom first; the last resolves next.
     pub(crate) stack: Vec<ObjId>,
     pub(crate) exile: Vec<ObjId>,
@@ -1056,6 +1073,10 @@ impl Hash for Game {
         let Game {
             config: _,
             reference: _,
+            dungeons: _,
+            titles,
+            in_control,
+            to_control,
             cards,
             players,
             objects,
@@ -1091,7 +1112,7 @@ impl Hash for Game {
         (players, objects, battlefield, phased_out, stack, exile, command, turn).hash(h);
         (next_obj, clock, rng, shufflers, frames, pending, answer, committed, paid, result).hash(h);
         (chosen, triggered, delayed, returns, lasting, unseen, first_drawn, quiet).hash(h);
-        time.hash(h);
+        (time, titles, in_control, to_control).hash(h);
     }
 }
 
@@ -1215,7 +1236,7 @@ impl Game {
         match &o.kind {
             ObjKind::Card(c) => &self.cards[c.index()].printed,
             ObjKind::Merged(m) => &m.chars,
-            ObjKind::Copy(c) | ObjKind::Token(c) | ObjKind::Emblem(c) => c,
+            ObjKind::Copy(c) | ObjKind::Token(c) | ObjKind::Emblem(c) | ObjKind::Dungeon(c) => c,
             ObjKind::Ability(a) => &a.chars,
         }
     }
@@ -1331,6 +1352,14 @@ impl Game {
                     return Err(format!("{:?} should have become a token", o.id));
                 }
                 ObjKind::Copy(_) | ObjKind::Token(_) | ObjKind::Emblem(_) => extra += 1,
+                // [CR 309.3]
+                ObjKind::Dungeon(_) => {
+                    let marker = self.player(o.owner).marker;
+                    if o.zone != Zone::Command || marker.is_none_or(|m| m.dungeon != o.id) {
+                        return Err(format!("{:?} is no dungeon that anyone is in", o.id));
+                    }
+                    extra += 1;
+                }
                 ObjKind::Ability(_) if o.zone != Zone::Stack => {
                     return Err(format!("{:?} outlived its time on the stack", o.id));
                 }

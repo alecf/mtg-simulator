@@ -66,7 +66,7 @@ BUILT_IN_AGENTS = ("Random",)
 
 
 def card_names() -> list[str]:
-    """Names of all cards that can be used."""
+    """Names of all cards that can be in a deck or sideboard."""
     return _native.card_names()
 
 

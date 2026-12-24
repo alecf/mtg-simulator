@@ -118,8 +118,13 @@ tests = [
 
 ["122.1i"]
 hash = "ba36d19bfaa7"
-status = "todo"
-note = "M7: rad counters."
+status = "implemented"
+code = [
+  "crates/engine/src/rules.ron",
+]
+tests = [
+  "crates/cards/tests/rules/dungeons.rs::rad_counters",
+]
 
 ["122.1j"]
 hash = "ddbe0a0ecaed"

@@ -9,13 +9,15 @@ use pyo3::prelude::*;
 mod _native {
     use mtg_cards::CardDb;
     use mtg_engine::{
+        card::CardDef,
         decision::{Answer, Decision, Next},
         state::{Config, First, LogEntry},
-        types::PlayerId,
+        types::{CardType, PlayerId},
     };
     use mtg_sim::{AgentKind, Matchup, Outcome, Seat, agent::Agent, check};
     use pyo3::{exceptions::PyValueError, prelude::*};
     use serde::{Serialize, de::DeserializeOwned};
+    use std::sync::Arc;
 
     /// The cards of a deck and of its sideboard.
     type List = Vec<(String, usize)>;
@@ -154,7 +156,9 @@ mod _native {
 
     #[pyfunction]
     fn card_names() -> Vec<String> {
-        CardDb::fixtures().iter().map(|c| c.name.to_string()).collect()
+        // Dungeon cards are in no deck. [CR 309.2]
+        let in_decks = |c: &&Arc<CardDef>| !c.types.contains(CardType::Dungeon);
+        CardDb::fixtures().iter().filter(in_decks).map(|c| c.name.to_string()).collect()
     }
 
     /// Play a series of games in parallel, without holding the GIL. If `check` is

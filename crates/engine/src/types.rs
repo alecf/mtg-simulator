@@ -254,6 +254,13 @@ pub enum TimeOfDay {
     Night,
 }
 
+/// What only one player at a time can have. [CR 726.1, 726.3, 727.1, 727.3]
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Debug, Serialize, Deserialize)]
+pub enum Title {
+    Monarch,
+    Initiative,
+}
+
 /// "Spacecraft" is both an artifact type and a planar type; planar types that
 /// collide are written with this prefix.
 const PLANE_PREFIX: &str = "Plane: ";

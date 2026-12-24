@@ -66,6 +66,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/ending.rs::conceding",
+  "crates/cards/tests/rules/ending_turns.rs::a_controlled_player_concedes",
   "crates/cards/tests/rules/limits.rs::a_player_who_cant_lose",
 ]
 

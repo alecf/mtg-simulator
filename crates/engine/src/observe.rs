@@ -4,7 +4,7 @@ use crate::{
     card::Slot,
     decision::Decision,
     state::*,
-    types::{CardType, Counters, Entity, ManaType, ObjId, PlayerId, TimeOfDay},
+    types::{CardType, Counters, Entity, ManaType, ObjId, PlayerId, TimeOfDay, Title},
     view::Chars,
 };
 use serde::{Deserialize, Serialize};
@@ -18,6 +18,9 @@ pub struct Observation {
     pub step: Step,
     /// Whether it is day or night, if it is either. [CR 732.1]
     pub time: Option<TimeOfDay>,
+    /// [CR 726.1, 727.1]
+    pub monarch: Option<PlayerId>,
+    pub initiative: Option<PlayerId>,
     pub players: Vec<PlayerView>,
     pub battlefield: Vec<ObjectView>,
     /// Permanents that are phased out. [CR 702.26b]
@@ -25,7 +28,7 @@ pub struct Observation {
     /// Bottom first; the last resolves next.
     pub stack: Vec<ObjectView>,
     pub exile: Vec<ObjectView>,
-    /// Emblems. [CR 114.1]
+    /// Emblems and dungeons. [CR 114.1, 309.2b]
     pub command: Vec<ObjectView>,
     pub combat: Vec<Attacker>,
     /// What players have chosen so far for something that will happen to all of it at
@@ -57,6 +60,10 @@ pub struct PlayerView {
     pub speed: Option<u32>,
     /// How often the Ring has tempted them. [CR 701.54c]
     pub tempted: u32,
+    /// The room of a dungeon that they are in. The dungeon is in the command zone. [CR 309.4]
+    pub room: Option<Arc<str>>,
+    /// The dungeons they have completed. [CR 309.7]
+    pub completed: Vec<Arc<str>>,
     /// "CitysBlessing", "EnduringStory". [CR 702.131c, 702.195b]
     pub designations: crate::types::Designations,
     pub lands_played: u32,
@@ -168,10 +175,13 @@ impl Game {
             active: self.turn.active,
             step: self.turn.step,
             time: self.time,
+            monarch: self.titles.get(&Title::Monarch).copied(),
+            initiative: self.titles.get(&Title::Initiative).copied(),
             players: self
                 .players
                 .iter()
-                .map(|p| PlayerView {
+                .enumerate()
+                .map(|(n, p)| PlayerView {
                     life: p.life,
                     counters: p.counters.clone(),
                     hand_size: p.hand.len(),
@@ -186,6 +196,8 @@ impl Game {
                     mana: p.mana.iter().map(|m| m.kind).collect(),
                     speed: p.speed,
                     tempted: p.tempted,
+                    room: self.room(PlayerId(n as u8)).cloned(),
+                    completed: p.completed.clone(),
                     designations: p.designations,
                     lands_played: p.lands_played,
                     mulligans: p.mulligans,

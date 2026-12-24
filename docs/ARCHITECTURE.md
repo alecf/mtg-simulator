@@ -284,7 +284,7 @@ irreversible and re-committed after the restore (§7). Merely replaying the
 player's inputs would be wrong: if the spell came from the top of the library, it
 is back on top, and the replay would exile it.
 
-**Mindslaver.** `ask` sets `decider` from the player-control effects; the latest
+**Mindslaver** (`ending.rs`). `ask` sets `decider` from the player-control effects; the latest
 wins (724.1a). `player` is unchanged, so costs, permissions, and objects are the
 controlled player's (724.5a). Conceding is not a decision the engine asks for; it
 is a separate call by the real player (724.6).

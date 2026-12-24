@@ -5,6 +5,7 @@ use crate::{
     actions::Act,
     card::{Ability, Cant, Chosen, Condition, Filter, Keyword, Modify, Phase, Ref, Slot},
     decision::{Kind, Reason},
+    dungeons::Marker,
     eval::Scope,
     frame::Frame,
     layers::{Lasting, Lasts},
@@ -12,7 +13,7 @@ use crate::{
     state::*,
     types::{
         CardType, CounterKind, Counters, DEFENSE, Designation, Designations, Entity, LORE, LOYALTY,
-        ManaType, ObjId, POISON, PlayerId, Subtype, TimeOfDay,
+        ManaType, ObjId, POISON, PlayerId, Subtype, TimeOfDay, Title,
     },
     view::{AbilityId, Chars, Layout},
 };
@@ -192,6 +193,33 @@ pub enum Event {
     /// Their emblem gains its next ability. [CR 701.54c]
     Tempted {
         player: PlayerId,
+    },
+    /// Someone becomes the monarch or takes the initiative. [CR 726.3, 727.3]
+    Take {
+        player: PlayerId,
+        title: Title,
+    },
+    /// `by` will control this player during their next turn. [CR 724.1]
+    ControlNextTurn {
+        player: PlayerId,
+        by: PlayerId,
+    },
+    /// This dungeon card is brought into the game. [CR 309.2a]
+    EnterDungeon {
+        player: PlayerId,
+        card: Arc<Chars>,
+        became: Option<ObjId>,
+    },
+    /// The venture marker moves on. [CR 309.5a]
+    EnterRoom {
+        player: PlayerId,
+        dungeon: ObjId,
+        room: usize,
+    },
+    /// [CR 309.7]
+    CompleteDungeon {
+        player: PlayerId,
+        dungeon: ObjId,
     },
     /// [CR 732.1]
     TimeOfDay {
@@ -1300,6 +1328,14 @@ impl Game {
         }
     }
 
+    /// The object leaves its zone and doesn't become anything else.
+    pub(crate) fn ceases(&mut self, obj: ObjId) {
+        let (chars, o) = (self.chars_arc(obj), self.obj(obj));
+        let (zone, owner) = (o.zone, o.owner);
+        self.zone_mut(zone, owner).retain(|x| *x != obj);
+        self.objects.get_mut(obj).departed =
+            Some(Departed { chars, became: None, also: vec![], followed: false });
+    }
     fn apply(&mut self, e: &mut Event) {
         // No two timestamps are the same. [CR 613.7, 613.7m]
         self.clock += 1;
@@ -1333,6 +1369,7 @@ impl Game {
                 self.turn.attacked.clear();
                 self.turn.begun.clear();
                 self.turn.ignored.clear();
+                self.take_control(*player);
                 self.turn.active = *player;
                 self.turn.entered = None;
                 self.turn.queue = Step::Untap.plan();
@@ -1620,13 +1657,7 @@ impl Game {
             Event::Announce { obj, announced, .. } => {
                 self.objects.get_mut(*obj).announced = Some(announced.clone());
             }
-            Event::Cease { obj } => {
-                let (chars, o) = (self.chars_arc(*obj), self.obj(*obj));
-                let (zone, owner) = (o.zone, o.owner);
-                self.zone_mut(zone, owner).retain(|x| x != obj);
-                self.objects.get_mut(*obj).departed =
-                    Some(Departed { chars, became: None, also: vec![], followed: false });
-            }
+            Event::Cease { obj } => self.ceases(*obj),
             Event::Did { act, player, what, to, .. } => {
                 if !self.turn.done.contains(&(*player, *act)) {
                     self.turn.done.push((*player, *act));
@@ -1687,6 +1718,18 @@ impl Game {
             }
             Event::Tempted { player } => self.players[player.index()].tempted += 1,
             Event::TimeOfDay { to, .. } => self.time = Some(*to),
+            Event::Take { player, title } => {
+                self.titles.insert(*title, *player);
+            }
+            Event::ControlNextTurn { player, by } => self.to_control.push((*player, *by)),
+            Event::EnterDungeon { player, card, became } => {
+                *became = Some(self.enter_dungeon(*player, card));
+            }
+            Event::EnterRoom { player, dungeon, room } => {
+                self.players[player.index()].marker =
+                    Some(Marker { dungeon: *dungeon, room: *room });
+            }
+            Event::CompleteDungeon { player, dungeon } => self.complete_dungeon(*player, *dungeon),
             Event::Prepare { obj, on } => {
                 if self.present(*obj).is_some() {
                     self.objects.get_mut(*obj).prepared = on.then_some(None);

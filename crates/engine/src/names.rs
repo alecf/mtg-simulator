@@ -4,6 +4,7 @@ use std::{collections::BTreeMap, sync::Arc};
 
 use crate::{
     card::{CardDef, Filter, Other},
+    dungeons::is_dungeon,
     eval::Scope,
     state::{Game, ObjKind, Object, Zone},
     types::PlayerId,
@@ -16,6 +17,8 @@ pub struct Reference {
     cards: Arc<Vec<Arc<CardDef>>>,
     /// Whether each of them has a player choose a card name.
     asks: Arc<BTreeMap<Arc<str>, bool>>,
+    /// The dungeon cards among them. Each player owns one of each outside the game. [CR 309.2]
+    pub(crate) dungeons: Arc<Vec<Arc<Chars>>>,
 }
 /// Whether its text has a player choose a card name, or gives something that does.
 fn asks(def: &CardDef) -> bool {
@@ -32,6 +35,9 @@ impl Reference {
         let (cards, known) = (Arc::make_mut(&mut self.cards), Arc::make_mut(&mut self.asks));
         for c in more {
             known.insert(c.name.clone(), asks(&c));
+            if is_dungeon(&c) {
+                Arc::make_mut(&mut self.dungeons).push(Arc::new(Chars::of_card(&c)));
+            }
             cards.push(c);
         }
         self

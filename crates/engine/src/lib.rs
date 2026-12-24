@@ -16,6 +16,8 @@ pub mod card;
 mod combat;
 mod daytime;
 pub mod decision;
+pub mod dungeons;
+pub mod ending;
 pub mod eval;
 pub mod event;
 mod face_down;

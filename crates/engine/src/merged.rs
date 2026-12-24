@@ -117,7 +117,7 @@ impl Game {
     fn part_chars(&self, p: &Part, flipped: bool) -> Chars {
         let whole = match &p.kind {
             ObjKind::Card(c) => &self.card(*c).printed,
-            ObjKind::Copy(c) | ObjKind::Token(c) | ObjKind::Emblem(c) => c,
+            ObjKind::Copy(c) | ObjKind::Token(c) | ObjKind::Emblem(c) | ObjKind::Dungeon(c) => c,
             ObjKind::Merged(m) => &m.chars,
             ObjKind::Ability(a) => &a.chars,
         };

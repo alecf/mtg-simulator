@@ -95,6 +95,10 @@ pub enum Reason {
     PayCost,
     /// Which mana to add. [CR 106.1]
     ManaColor,
+    /// Which dungeon to enter: a `Kind::Name`. [CR 701.49a]
+    Dungeon,
+    /// Which room of the dungeon to go to next: a `Kind::Name`. [CR 309.5a]
+    Room,
     /// Which word to replace in a text, and by which. [CR 612.1]
     OldWord,
     NewWord,
@@ -654,7 +658,8 @@ impl Game {
             self.result = Some(GameResult::Aborted(AbortReason::DecisionLimit));
             return;
         }
-        let d = Decision { player, decider: player, reason, kind, about };
+        self.share_knowledge();
+        let d = Decision { player, decider: self.decider(player), reason, kind, about };
         if self.config.auto_forced
             && let Next::Done(answer) = d.next(&[])
         {

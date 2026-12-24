@@ -9,6 +9,8 @@ use crate::{
         Keyword, Modify, Number, Ref, Slot, Under, Until, Value, Words,
     },
     decision::{Choice, Kind, Reason},
+    dungeons::Ahead,
+    ending::Ending,
     eval::Scope,
     event::{DestroyedBy, Event, Joins, Move, MoveCause, simple_move},
     faces::Offer,
@@ -17,7 +19,9 @@ use crate::{
     replace::{PLACED_AT_BOTTOM, PLACED_ON_TOP, REGENERATE},
     state::*,
     token::{Token, TokenDef},
-    types::{CardType, CounterKind, Counters, Entity, ManaSymbol, ManaType, ObjId, PlayerId},
+    types::{
+        CardType, CounterKind, Counters, Entity, ManaSymbol, ManaType, ObjId, PlayerId, Title,
+    },
     view::{AbilityId, Chars},
     words::{Word, WordKind},
 };
@@ -719,6 +723,64 @@ impl Game {
                 let events = self.ref_objects(what, s).into_iter();
                 let events = events.map(|obj| Event::Level { obj, to }).collect();
                 self.go_on(f, events);
+            }
+            // Nothing happens to who is the monarch already, but taking the initiative again is
+            // something. [CR 727.5]
+            Effect::Take { who, title } => {
+                let mut who = self.ref_players(who, s);
+                who.retain(|p| *title != Title::Monarch || self.titles.get(title) != Some(p));
+                let events = who.into_iter().map(|player| Event::Take { player, title: *title });
+                let events = events.collect();
+                self.go_on(f, events);
+            }
+            Effect::EndTurn => self.end_turn(f, Ending::Turn),
+            Effect::EndCombatPhase => self.end_turn(f, Ending::Combat),
+            Effect::ControlNextTurn { who } => {
+                let who = self.ref_players(who, s).into_iter();
+                let events = who.map(|player| Event::ControlNextTurn { player, by: you }).collect();
+                self.go_on(f, events);
+            }
+            Effect::Venture { into } => {
+                let ahead = self.ahead(you, *into);
+                let (reason, names) = match &ahead {
+                    Ahead::Complete(dungeon) => {
+                        self.frames.push(again(f, Doing::Nothing));
+                        let done = Event::CompleteDungeon { player: you, dungeon: *dungeon };
+                        return self.propose(vec![done]);
+                    }
+                    Ahead::Dungeons(all) => {
+                        (Reason::Dungeon, all.iter().map(|c| c.name.clone()).collect::<Vec<_>>())
+                    }
+                    Ahead::Rooms(dungeon, all) => {
+                        let c = self.chars(*dungeon);
+                        let names = all.iter().filter_map(|r| c.room_name(*r).cloned());
+                        (Reason::Room, names.collect())
+                    }
+                };
+                let i = match names.len() {
+                    // They own no such card.
+                    0 => return self.frames.push(Frame::Run(f)),
+                    1 => 0,
+                    _ => match self.take_choice() {
+                        Some(i) => i,
+                        None => {
+                            let source = s.source;
+                            self.frames.push(again(f, Doing::Nothing));
+                            return self.ask_about(you, reason, Kind::Name { names }, Some(source));
+                        }
+                    },
+                };
+                let event = match ahead {
+                    Ahead::Rooms(dungeon, all) => {
+                        Event::EnterRoom { player: you, dungeon, room: all[i] }
+                    }
+                    Ahead::Dungeons(mut all) => {
+                        let card = all.swap_remove(i);
+                        Event::EnterDungeon { player: you, card, became: None }
+                    }
+                    Ahead::Complete(_) => unreachable!("it was dealt with above"),
+                };
+                self.go_on(f, vec![event]);
             }
             Effect::BecomeTime(to) => {
                 let events = self.becomes(*to).into_iter().collect();

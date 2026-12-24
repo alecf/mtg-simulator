@@ -6,6 +6,7 @@ use crate::{
     card::{Ability, Cant, Keyword},
     combat::{CombatDamage, Declare},
     decision::{Choice, Kind, Reason},
+    ending::Ending,
     eval::{Paying, Scope},
     event::{DestroyedBy, Event, EventsFrame, Move, MoveCause, simple_move},
     replace::{Aftermath, Applied},
@@ -39,6 +40,8 @@ pub enum Frame {
     /// A phase was about to begin; its number.
     Phase(u32),
     Priority(Priority),
+    /// The turn or the combat phase is ended by an effect. [CR 725.1, 725.2]
+    Ending(Ending),
     /// Triggered abilities up to this one are being put on the stack. Any that
     /// trigger meanwhile wait. [CR 603.3b]
     Triggers(ObjId),
@@ -146,6 +149,8 @@ pub struct Priority {
     /// Consecutive passes. [CR 117.4]
     passes: usize,
     ask: bool,
+    /// State-based actions only: nobody gets priority afterwards. [CR 725.1c, 725.2c]
+    only_check: bool,
     /// Chosen to stay under the "legend rule". [CR 704.5j]
     kept: Vec<ObjId>,
     /// New protectors of battles that have been chosen. [CR 704.5x, 704.5y]
@@ -215,6 +220,7 @@ impl Game {
                 }
             }
             Frame::Step(s) => self.step_step(s),
+            Frame::Ending(e) => self.step_ending(e),
             Frame::Priority(f) => self.step_priority(f),
             Frame::Triggers(last) => self.step_triggers(last),
             Frame::Announce(f) => self.step_announce(f),
@@ -736,11 +742,16 @@ impl Game {
 
     /// After turn-based actions. [CR 117.2c, 117.3a]
     fn push_priority(&mut self) {
+        self.push_check(false);
+    }
+    /// State-based actions, and then priority unless there is to be `only_check`.
+    pub(crate) fn push_check(&mut self, only_check: bool) {
         let holder = self.turn.active;
         self.frames.push(Frame::Priority(Priority {
             holder,
             passes: 0,
             ask: false,
+            only_check,
             kept: vec![],
             protect: vec![],
         }));
@@ -778,6 +789,9 @@ impl Game {
                 if self.obj(id).touched {
                     self.objects.get_mut(id).touched = false;
                 }
+            }
+            if f.only_check && events.is_empty() {
+                return;
             }
             f.ask = events.is_empty() && self.triggered.is_empty();
             self.frames.push(Frame::Priority(f));
@@ -852,6 +866,7 @@ impl Game {
         *self.frames.last_mut().unwrap() = Frame::Priority(Priority {
             holder: player,
             passes: 0,
+            only_check: false,
             ask: false,
             kept: vec![],
             protect: vec![],
@@ -1047,7 +1062,7 @@ impl Game {
     }
 
     /// Whether it is the source of a triggered ability that hasn't left the stack yet.
-    fn has_triggered(&self, obj: ObjId) -> bool {
+    pub(crate) fn has_triggered(&self, obj: ObjId) -> bool {
         let on_stack = self.stack.iter().any(
             |o| matches!(&self.obj(*o).kind, ObjKind::Ability(a) if a.source == obj && a.triggered),
         );
@@ -1076,6 +1091,7 @@ impl Game {
                 // [CR 122.1f, 704.5c]
                 out.push(Event::LoseGame { player, reason: LossReason::Poison });
             }
+            out.extend(self.finished_dungeon(player));
         }
         for &obj in &self.battlefield {
             let c = self.chars(obj);

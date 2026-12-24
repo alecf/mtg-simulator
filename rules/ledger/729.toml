@@ -2,8 +2,15 @@
 
 ["729.1"]
 hash = "dd3f4c0d84a6"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/rules.ron",
+]
+tests = [
+  "crates/cards/tests/rules/dungeons.rs::rad_counters",
+]
 
 ["729.1a"]
 hash = "2d72b1183c52"
 status = "todo"
+note = "M7: life lost \"from radiation\"."

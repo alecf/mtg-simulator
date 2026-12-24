@@ -205,3 +205,12 @@ decklist) until a card has been brought in without being shown.
   if the mutate cost was paid, and resolves by doing what that says. If the target is illegal, it
   goes on as a creature spell (702.140b).
 - **Observations name the face-down components of a permanent only to its controller** (708.5).
+- **Each player owns one of every dungeon card in the `Reference`** of the game, since dungeon cards
+  are no part of a deck or sideboard (309.2). Without a reference nobody owns any, and venturing
+  does nothing. They aren't objects until they are brought into the game.
+- **"For each nonland card milled this way, that player loses 1 life"** of rad counters (729.1) is one
+  loss of that much life, as with other effects that count something.
+- **Instructions after "end the turn"** (Glorious End) are followed right after the stack is exiled,
+  before the check of state-based actions, since the spell has not finished resolving (725.1).
+- **Who controls another player learns what that player sees** (724.4), and goes on knowing it once
+  the control ends, as with revealed cards. Their sideboard stays hidden.

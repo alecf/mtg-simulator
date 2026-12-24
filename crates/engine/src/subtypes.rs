@@ -599,6 +599,6 @@ pub const SUBTYPES: &[(&str, SubtypeKind)] = &[
     ("Xerex", SubtypeKind::Plane),
     ("Zendikar", SubtypeKind::Plane),
     ("Zhalfir", SubtypeKind::Plane),
-    ("Undercity", SubtypeKind::Dungeon),
+    ("Undercity", SubtypeKind::Dungeon), // [CR 205.3p]
     ("Siege", SubtypeKind::Battle),
 ];

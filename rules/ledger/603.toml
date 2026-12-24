@@ -255,6 +255,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/bonding_keywords.rs::soulbond_alone",
   "crates/cards/tests/rules/costs.rs::an_optional_cost",
+  "crates/cards/tests/rules/dungeons.rs::an_opponent_is_the_monarch",
   "crates/cards/tests/rules/face_down.rs::salt_road_ambushers",
   "crates/cards/tests/rules/faces.rs::transforming",
   "crates/cards/tests/rules/keeping.rs::a_young_hero",

@@ -635,6 +635,8 @@ Reason = Literal[
     "UndoMana",
     "PayCost",
     "ManaColor",
+    "Dungeon",
+    "Room",
     "OldWord",
     "NewWord",
     "ChooseWord",
@@ -919,6 +921,9 @@ class PlayerView:
     speed: int | None
     #: How often the Ring has tempted them.
     tempted: int
+    #: The room of the dungeon in the command zone that they are in.
+    room: str | None
+    completed: tuple[str, ...]
     #: "CitysBlessing", "EnduringStory".
     designations: frozenset[str]
     lands_played: int
@@ -950,6 +955,9 @@ class Observation:
     step: str
     #: "Day" or "Night" once it has become one of them.
     time: str | None
+    monarch: int | None
+    #: Who has the initiative.
+    initiative: int | None
     players: tuple[PlayerView, ...]
     battlefield: tuple[Card, ...]
     #: Permanents that are phased out, so that nothing sees them.
@@ -957,7 +965,7 @@ class Observation:
     #: Bottom first; the last resolves next.
     stack: tuple[Card, ...]
     exile: tuple[Card, ...]
-    #: Emblems.
+    #: Emblems and dungeons.
     command: tuple[Card, ...]
     combat: tuple[Attacker, ...]
     #: Objects players have chosen so far for something that will then happen to all
@@ -1041,6 +1049,8 @@ def _player(j: Json) -> PlayerView:
         mana=tuple(j["mana"]),
         speed=j["speed"],
         tempted=j["tempted"],
+        room=j["room"],
+        completed=tuple(j["completed"]),
         designations=frozenset(j["designations"]),
         lands_played=j["lands_played"],
         mulligans=j["mulligans"],
@@ -1055,6 +1065,8 @@ def observation_from_json(j: Json) -> Observation:
         active=j["active"],
         step=j["step"],
         time=j["time"],
+        monarch=j["monarch"],
+        initiative=j["initiative"],
         players=tuple(map(_player, j["players"])),
         battlefield=_cards(j["battlefield"]),
         phased_out=_cards(j["phased_out"]),
