@@ -12,7 +12,7 @@ code = [
 hash = "207c861409b2"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/layers.rs::active",
 ]
 tests = [
@@ -23,7 +23,7 @@ tests = [
 hash = "7d0cf5872cdf"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/layers.rs::active",
 ]
 tests = [
@@ -70,7 +70,7 @@ tests = [
 hash = "49ebad729310"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/limits.rs::own_permits",
 ]
 tests = [

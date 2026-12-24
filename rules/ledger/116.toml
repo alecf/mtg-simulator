@@ -18,7 +18,7 @@ hash = "7988ac9f78d8"
 status = "definitional"
 note = "Introduces the list 116.2a-m."
 code = [
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/card.rs::one",
   "crates/engine/src/limits.rs::specials",
 ]
@@ -66,7 +66,7 @@ tests = [
 hash = "1fc66a412d9a"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/decision.rs",
   "crates/engine/src/event.rs",
   "crates/engine/src/frame.rs::step_priority",

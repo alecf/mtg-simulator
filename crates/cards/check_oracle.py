@@ -25,12 +25,19 @@ for i in range(0, len(ours), 75):
     with urllib.request.urlopen(req) as r:
         got = json.load(r)
     for c in got["data"]:
-        theirs[c["name"]] = c
+        theirs[c["name"].split(" // ")[0]] = c
     time.sleep(0.2)
 
-bad = 0
+# Each face of a card is compared by itself.
+faces = []
 for c in ours:
     t = theirs.get(c["name"])
+    faces.append((c, t["card_faces"][0] if t and "card_faces" in t else t))
+    for other in c.get("other", {}).values():
+        faces.append((other, t and t["card_faces"][1]))
+
+bad = 0
+for c, t in faces:
     if t is None:
         print(f"NOT FOUND {c['name']}")
         bad += 1

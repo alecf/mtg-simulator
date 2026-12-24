@@ -143,7 +143,7 @@ impl Game {
             let mut causes = self.all_causes(&d.ability, &when, events, &scope, &|_| d.x);
             let pending = |cause, or| {
                 let ability = StackAbility::triggered(d.source, &d.ability, None);
-                let ability = StackAbility { given: d.given, ..ability };
+                let ability = StackAbility { given: d.given, created: Some(d.created), ..ability };
                 Pending {
                     or,
                     slots: d.slots.clone(),
@@ -483,6 +483,9 @@ impl Game {
             }
             // [CR 708.8]
             (When::TurnedFaceUp { what }, Event::TurnFaceUp { obj, .. }) if is(*obj, what) => {
+                out.push(object(*obj));
+            }
+            (When::Transforms { what }, Event::Transform { obj }) if is(*obj, what) => {
                 out.push(object(*obj));
             }
             // Once, however many instructions added mana. [CR 106.12a, 603.2c]

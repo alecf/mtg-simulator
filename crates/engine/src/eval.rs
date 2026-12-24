@@ -566,6 +566,15 @@ impl Game {
     }
     /// [CR 202.3e, 107.3g]
     pub(crate) fn mana_value(&self, id: ObjId) -> i32 {
+        // Of its front face, unless it is a copy of something. [CR 202.3b, 712.6d]
+        let o = self.obj(id);
+        if let ObjKind::Card(c) = o.kind
+            && o.back_up
+            && o.face_down.is_none()
+            && o.copiable.is_none()
+        {
+            return self.card(c).printed.mana_value(self.x_of(id) as u32) as i32;
+        }
         self.chars(id).mana_value(self.x_of(id) as u32) as i32
     }
 
@@ -845,6 +854,7 @@ impl Game {
                 | Filter::Life(..)
                 | Filter::AttackedBy(..)
                 | Filter::SpellsCast(..)
+                | Filter::SpellsCastLastTurn(..)
                 | Filter::Designated(
                     crate::types::Designation::CitysBlessing
                     | crate::types::Designation::EnduringStory,
@@ -878,6 +888,10 @@ impl Game {
                     Filter::HasCounter(Some(kind)) => self.player(p).counters.contains_key(kind),
                     Filter::Designated(d) => self.player(p).designations.contains(*d),
                     Filter::SpellsCast(cmp, n) => cmp.holds(self.spells_cast(p) as i32, *n),
+                    Filter::SpellsCastLastTurn(cmp, n) => {
+                        let theirs = self.turn.cast_before.iter().filter(|by| **by == p);
+                        cmp.holds(theirs.count() as i32, *n)
+                    }
                     // [CR 102.2]
                     Filter::Opponent => p != s.you,
                     // [CR 702.121a]
@@ -905,6 +919,7 @@ impl Game {
             | Filter::Opponent
             | Filter::Life(..)
             | Filter::SpellsCast(..)
+            | Filter::SpellsCastLastTurn(..)
             | Filter::AttackedBy(..)
             | Filter::Spared => false,
             // [CR 115.4]

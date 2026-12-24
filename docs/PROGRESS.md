@@ -98,10 +98,13 @@
   `CARD_FORMAT.md`; the Ring (`ring.rs`, `Act::Tempt` in `actions.ron`). `Game::as_played` is how a card would be once it is on the stack (610.5).
 
 ## Next step
-M5 is finished: rules, independent review, and mutation testing of `replace.rs` and `event.rs`
-(what survives there changes nothing that could be seen). It has tag `m5`. M6: the keyword actions (701) are done but for those that need
-later milestones; so are the keyword abilities (702) but for those of layouts (M7) and multiplayer (M8). Next: the
-independent review of M6 and its findings, mutation testing, `./verify --milestone 6`, and the tag.
+M5 is finished and has tag `m5`. M6: the keyword actions (701) and abilities (702) are done but for
+those of layouts (M7) and multiplayer (M8), and the findings of two independent reviews are fixed.
+Left for M6: the survivors of its mutation run, `./verify --milestone 6`, and the tag.
+M7 has begun (`faces.rs`): nonmodal double-faced cards transform and enter transformed
+(`CardDef::other`, `Object::back_up`). Next: double-faced tokens and copies (707.8a, 707.10g, 111.10i),
+casting transformed (disturb, 712.8a), modal ones (712.8b, 712.9), daybound (702.145, 732), then split
+cards (709), Sagas (715), Classes (717), and the rest of 71x and 72x.
 
 ## Working quickly
 - Rules tests while editing: `CARGO_TARGET_DIR=target/fast cargo test --profile fast -p mtg-cards

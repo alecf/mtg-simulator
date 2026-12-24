@@ -28,7 +28,7 @@ examples = [
 hash = "7c8e3415e627"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::def",
 ]
 tests = [
   "crates/cards/tests/rules/entering.rs::aquamorph_entity",

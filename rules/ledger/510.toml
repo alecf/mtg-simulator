@@ -41,7 +41,7 @@ tests = [
 hash = "7ba70a7ee67e"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/combat.rs::recipients",
   "crates/engine/src/combat.rs::step_combat_damage",
   "crates/engine/src/decision.rs",

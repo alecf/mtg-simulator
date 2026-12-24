@@ -182,7 +182,7 @@ tests = [
 hash = "d79fe045fa14"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/replace.rs::would",
 ]
 tests = [
@@ -199,7 +199,7 @@ hash = "ea9bb7ea83fe"
 status = "definitional"
 note = "The heading; 701.8a-c hold the rules about destroying."
 code = [
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/event.rs",
 ]
 
@@ -245,7 +245,7 @@ code = [
 hash = "a98dd8f7a885"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/event.rs::move_object",
   "crates/engine/src/trigger.rs::causes",
 ]
@@ -633,8 +633,8 @@ hash = "a5feb9527e76"
 status = "definitional"
 note = "Heading; see 701.17a-701.17d."
 code = [
-  "crates/engine/src/card.rs",
   "crates/engine/src/card.rs::any",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/event.rs",
 ]
 
@@ -710,7 +710,7 @@ tests = [
 hash = "fdf9a4a854f5"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/limits.rs::own_permits",
   "crates/engine/src/limits.rs::playable",
 ]
@@ -738,7 +738,7 @@ hash = "1651031bf58d"
 status = "definitional"
 note = "The heading; 701.19a-c hold the rules."
 code = [
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/replace.rs::apply_to",
 ]
 
@@ -1028,7 +1028,7 @@ tests = [
 hash = "a708a110d6e7"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/event.rs",
   "crates/engine/src/resolve.rs::carry_out",
 ]
@@ -1262,6 +1262,15 @@ note = "M7: transforming needs double-faced cards (712)."
 hash = "6c627a320a8d"
 status = "todo"
 note = "M7: transforming needs double-faced cards (712)."
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/event.rs",
+]
+tests = [
+  "crates/cards/tests/rules/faces.rs::clone_of_a_back_face",
+  "crates/cards/tests/rules/faces.rs::copy_of_a_human_transforms",
+  "crates/cards/tests/rules/faces.rs::transforming",
+]
 
 ["701.27b"]
 hash = "16b2dc4cc9ee"
@@ -1270,35 +1279,63 @@ note = "M7: transforming needs double-faced cards (712)."
 
 ["701.27c"]
 hash = "964d3bf2797a"
-status = "todo"
-note = "M7: transforming needs double-faced cards (712)."
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::apply",
+]
+tests = [
+  "crates/cards/tests/rules/faces.rs::effects_stay_when_it_transforms",
+  "crates/cards/tests/rules/faces.rs::transforming",
+]
 examples = [
-  { hash = "ad5341864763", tests = [] },
+  { hash = "ad5341864763", tests = ["crates/cards/tests/rules/faces.rs::effects_stay_when_it_transforms"] },
 ]
 
 ["701.27d"]
 hash = "863555647f87"
-status = "todo"
-note = "M7: transforming needs double-faced cards (712)."
+status = "implemented"
+code = [
+  "crates/engine/src/faces.rs::can_transform",
+]
+tests = [
+  "crates/cards/tests/rules/faces.rs::what_cannot_transform",
+]
 examples = [
-  { hash = "15df6534d2b8", tests = [] },
-  { hash = "34072b0129ca", tests = [] },
+  { hash = "15df6534d2b8", tests = ["crates/cards/tests/rules/faces.rs::clone_of_a_back_face"] },
+  { hash = "34072b0129ca", tests = ["crates/cards/tests/rules/faces.rs::copy_of_a_human_transforms"] },
 ]
 
 ["701.27e"]
 hash = "274be08e5fe6"
-status = "todo"
-note = "M7: transforming needs double-faced cards (712)."
+status = "implemented"
+code = [
+  "crates/engine/src/faces.rs::can_transform",
+]
+tests = [
+  "crates/cards/tests/rules/faces.rs::what_cannot_transform",
+]
 
 ["701.27f"]
 hash = "0c8f1033ef73"
-status = "todo"
-note = "M7: transforming needs double-faced cards (712)."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::battlefield",
+]
+tests = [
+  "crates/cards/tests/rules/faces.rs::transforms_into",
+]
 
 ["701.27g"]
 hash = "428b864fb6cd"
-status = "todo"
-note = "M7: transforming needs double-faced cards (712)."
+status = "implemented"
+code = [
+  "crates/engine/src/faces.rs::has_since_turned",
+  "crates/engine/src/state.rs::cast_with",
+]
+tests = [
+  "crates/cards/tests/rules/faces.rs::only_once_for_abilities_on_the_stack",
+  "crates/cards/tests/rules/faces.rs::only_once_for_delayed_abilities",
+]
 
 ["701.27h"]
 hash = "9c463358b126"
@@ -1307,8 +1344,15 @@ note = "M7: transforming needs double-faced cards (712)."
 
 ["701.27i"]
 hash = "0b2cdf99e2db"
-status = "todo"
-note = "M7: transforming needs double-faced cards (712)."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::def",
+  "crates/engine/src/faces.rs::chars_transformed",
+  "crates/engine/src/replace.rs::own_shields",
+]
+tests = [
+  "crates/cards/tests/rules/faces.rs::as_it_transforms",
+]
 
 ["701.27j"]
 hash = "1ef1f63057af"
@@ -1327,6 +1371,10 @@ note = "M7: converting needs double-faced cards (712)."
 hash = "968f5a5b5b0a"
 status = "todo"
 note = "M7: converting needs double-faced cards (712)."
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/event.rs",
+]
 
 ["701.28b"]
 hash = "43996bbc3d36"
@@ -1335,28 +1383,55 @@ note = "M7: converting needs double-faced cards (712)."
 
 ["701.28c"]
 hash = "a2f5980c1958"
-status = "todo"
-note = "M7: converting needs double-faced cards (712)."
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::apply",
+]
+tests = [
+  "crates/cards/tests/rules/faces.rs::effects_stay_when_it_transforms",
+]
 
 ["701.28d"]
 hash = "ab976f4a1a84"
-status = "todo"
-note = "M7: converting needs double-faced cards (712)."
+status = "implemented"
+code = [
+  "crates/engine/src/faces.rs::can_transform",
+]
+tests = [
+  "crates/cards/tests/rules/faces.rs::clone_of_a_back_face",
+  "crates/cards/tests/rules/faces.rs::what_cannot_transform",
+]
 
 ["701.28e"]
 hash = "c4e94b6a4999"
-status = "todo"
-note = "M7: converting needs double-faced cards (712)."
+status = "implemented"
+code = [
+  "crates/engine/src/faces.rs::can_transform",
+]
+tests = [
+  "crates/cards/tests/rules/faces.rs::what_cannot_transform",
+]
 
 ["701.28f"]
 hash = "f9e26746c809"
-status = "todo"
-note = "M7: converting needs double-faced cards (712)."
+status = "implemented"
+code = [
+  "crates/engine/src/faces.rs::has_since_turned",
+]
+tests = [
+  "crates/cards/tests/rules/faces.rs::only_once_for_abilities_on_the_stack",
+]
 
 ["701.28g"]
 hash = "eaed8260f5bb"
-status = "todo"
-note = "M7: converting needs double-faced cards (712)."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::zero",
+  "crates/engine/src/faces.rs::can_transform",
+]
+tests = [
+  "crates/cards/tests/rules/faces.rs::what_cannot_transform",
+]
 
 ["701.28h"]
 hash = "c862fd8ee638"
@@ -1665,7 +1740,7 @@ note = "Says which effects \"voting\" refers to: only those with Effect::Vote as
 hash = "19093fc14ee7"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [
@@ -1878,7 +1953,7 @@ tests = [
 hash = "a19707ec9725"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/combat.rs::step_attack",
 ]
 tests = [

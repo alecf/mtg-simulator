@@ -1,0 +1,178 @@
+[
+    // ---- Nonmodal double-faced cards. CR 701.27, 712 ----
+
+    (name: "Village Messenger", mana_cost: "{R}", types: [Creature],
+     subtypes: ["Human", "Werewolf"], power: 1, toughness: 1, abilities: [
+        Keyword(Haste),
+        Triggered(
+            when: Step(step: Upkeep, whose: Players),
+            only_if: Not(Exists([Player, SpellsCastLastTurn(Ge, 1)])),
+            body: (effects: [Transform(This)]),
+        ),
+    ], other: Back(
+        name: "Moonrise Intruder", color_indicator: [Red], types: [Creature],
+        subtypes: ["Werewolf"], power: 2, toughness: 2, abilities: [
+            Keyword(Menace),
+            Triggered(
+                when: Step(step: Upkeep, whose: Players),
+                only_if: Exists([Player, SpellsCastLastTurn(Ge, 2)]),
+                body: (effects: [Transform(This)]),
+            ),
+        ],
+    )),
+    (name: "Village Ironsmith", mana_cost: "{1}{R}", types: [Creature],
+     subtypes: ["Human", "Werewolf"], power: 1, toughness: 1, abilities: [
+        Keyword(FirstStrike),
+        Triggered(
+            when: Step(step: Upkeep, whose: Players),
+            only_if: Not(Exists([Player, SpellsCastLastTurn(Ge, 1)])),
+            body: (effects: [Transform(This)]),
+        ),
+    ], other: Back(
+        name: "Ironfang", color_indicator: [Red], types: [Creature],
+        subtypes: ["Werewolf"], power: 3, toughness: 1, abilities: [
+            Keyword(FirstStrike),
+            Triggered(
+                when: Step(step: Upkeep, whose: Players),
+                only_if: Exists([Player, SpellsCastLastTurn(Ge, 2)]),
+                body: (effects: [Transform(This)]),
+            ),
+        ],
+    )),
+    (name: "Huntmaster of the Fells", mana_cost: "{2}{R}{G}", types: [Creature],
+     subtypes: ["Human", "Werewolf"], power: 2, toughness: 2, abilities: [
+        Triggered(
+            when: AnyOf([Moves(what: [This], to: Battlefield), Transforms(what: [This])]),
+            body: (effects: [
+                Create(token: New(
+                    colors: [Green], types: [Creature], subtypes: ["Wolf"],
+                    power: N(2), toughness: N(2),
+                )),
+                GainLife(who: You, amount: N(2)),
+            ]),
+        ),
+        Triggered(
+            when: Step(step: Upkeep, whose: Players),
+            only_if: Not(Exists([Player, SpellsCastLastTurn(Ge, 1)])),
+            body: (effects: [Transform(This)]),
+        ),
+    ], other: Back(
+        name: "Ravager of the Fells", color_indicator: [Red, Green], types: [Creature],
+        subtypes: ["Werewolf"], power: 4, toughness: 4, abilities: [
+            Keyword(Trample),
+            Triggered(when: Transforms(what: [This]), body: (
+                targets: [
+                    (what: [OneOf([Opponent, Type(Planeswalker)])]),
+                    (what: [Type(Creature), ControlledBy(Each([Target(0), Controller(Target(0))]))],
+                     min: N(0)),
+                ],
+                effects: [
+                    Damage(to: Each([Target(0), Target(1)]), amount: N(2)),
+                ],
+            )),
+            Triggered(
+                when: Step(step: Upkeep, whose: Players),
+                only_if: Exists([Player, SpellsCastLastTurn(Ge, 2)]),
+                body: (effects: [Transform(This)]),
+            ),
+        ],
+    )),
+    (name: "Conduit of Storms", mana_cost: "{2}{R}", types: [Creature],
+     subtypes: ["Werewolf", "Horror"], power: 2, toughness: 3, abilities: [
+        Triggered(when: Attacks(what: [This]), body: (effects: [Delayed(
+            this_turn: true, next: true,
+            ability: (when: AnyOf([Step(step: PrecombatMain, whose: You), Step(step: PostcombatMain, whose: You)]), body: (effects: [AddMana([Red])])),
+        )])),
+        Activated(cost: [Mana("{3}{R}{R}")], body: (effects: [Transform(This)])),
+    ], other: Back(
+        name: "Conduit of Emrakul", types: [Creature],
+        subtypes: ["Eldrazi", "Werewolf"], power: 5, toughness: 4, abilities: [
+            Triggered(when: Attacks(what: [This]), body: (effects: [Delayed(
+                this_turn: true, next: true,
+                ability: (when: AnyOf([Step(step: PrecombatMain, whose: You), Step(step: PostcombatMain, whose: You)]), body: (effects: [
+                    AddMana([Colorless, Colorless]),
+                ])),
+            )])),
+        ],
+    )),
+    (name: "Loyal Cathar", mana_cost: "{W}{W}", types: [Creature],
+     subtypes: ["Human", "Soldier"], power: 2, toughness: 2, abilities: [
+        Keyword(Vigilance),
+        Triggered(when: Moves(what: [This], from: Battlefield, to: Graveyard), body: (effects: [
+            Delayed(ability: (
+                when: Step(step: End, whose: Players),
+                body: (effects: [Move(what: Now(This), to: Battlefield, transformed: true)]),
+            )),
+        ])),
+    ], other: Back(
+        name: "Unhallowed Cathar", color_indicator: [Black], types: [Creature],
+        subtypes: ["Zombie", "Soldier"], power: 2, toughness: 1, abilities: [
+            Cant(what: Block(what: [This], whom: [])),
+        ],
+    )),
+    (name: "Startled Awake", mana_cost: "{2}{U}{U}", types: [Sorcery], abilities: [
+        Spell(targets: [(what: [Opponent])], effects: [Mill(who: Target(0), count: N(13))]),
+        Activated(cost: [Mana("{3}{U}{U}")], zone: Graveyard, sorcery_speed: true, body: (
+            effects: [Move(what: This, to: Battlefield, transformed: true)],
+        )),
+    ], other: Back(
+        name: "Persistent Nightmare", color_indicator: [Blue], types: [Creature],
+        subtypes: ["Nightmare"], power: 1, toughness: 1, abilities: [
+            Keyword(Skulk),
+            Triggered(
+                when: Damage(source: [This], to: [Player], combat_only: true),
+                body: (effects: [Move(what: This, to: Hand)]),
+            ),
+        ],
+    )),
+    (name: "Archangel Avacyn", mana_cost: "{3}{W}{W}", supertypes: [Legendary], types: [Creature],
+     subtypes: ["Angel"], power: 4, toughness: 4, abilities: [
+        Keyword(Flash), Keyword(Flying), Keyword(Vigilance),
+        Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [
+            Lasting(what: All([Type(Creature), ControlledBy(You)]),
+                    does: [Gain([Keyword(Indestructible)])]),
+        ])),
+        Triggered(
+            when: Moves(
+                what: [Type(Creature), Not(Subtype("Angel")), ControlledBy(You)],
+                from: Battlefield, to: Graveyard,
+            ),
+            body: (effects: [Delayed(ability: (
+                when: Step(step: Upkeep, whose: Players),
+                body: (effects: [Transform(This)]),
+            ))]),
+        ),
+    ], other: Back(
+        name: "Avacyn, the Purifier", color_indicator: [Red], supertypes: [Legendary],
+        types: [Creature], subtypes: ["Angel"], power: 6, toughness: 5, abilities: [
+            Keyword(Flying),
+            Triggered(when: Transforms(what: [This]), body: (effects: [
+                Damage(to: Each([All([Type(Creature), Other]), Opponents]), amount: N(3)),
+            ])),
+        ],
+    )),
+    (name: "Moonmist", mana_cost: "{1}{G}", types: [Instant], abilities: [Spell(effects: [
+        Transform(All([Subtype("Human")])),
+        Rules(rules: [Replace(
+            would: Damage(
+                by: [Type(Creature), Not(OneOf([Subtype("Werewolf"), Subtype("Wolf")]))],
+                combat: true,
+            ),
+            does: [Prevent(None)],
+        )]),
+    ])]),
+    (name: "Immerwolf", mana_cost: "{1}{R}{G}", types: [Creature], subtypes: ["Wolf"],
+     power: 2, toughness: 2, abilities: [
+        Keyword(Intimidate),
+        Static(
+            what: [Other, Type(Creature), ControlledBy(You),
+                   OneOf([Subtype("Wolf"), Subtype("Werewolf")])],
+            does: [Boost(power: N(1), toughness: N(1))],
+        ),
+        Cant(what: Transform([
+            Subtype("Werewolf"), Not(Subtype("Human")), ControlledBy(You),
+        ])),
+    ]),
+    (name: "Elite Vanguard", mana_cost: "{W}", types: [Creature], subtypes: ["Human", "Soldier"],
+     power: 2, toughness: 1),
+]

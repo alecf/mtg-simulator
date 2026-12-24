@@ -131,7 +131,7 @@ tests = [
 hash = "2a42a5192567"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/layers.rs::gained_as_cast",
   "crates/engine/src/limits.rs::as_played",
 ]

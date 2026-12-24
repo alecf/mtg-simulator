@@ -45,6 +45,24 @@ pub struct CardDef {
     /// [CR 310.4a]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub defense: Option<i32>,
+    /// What else is printed on it, if it is more than one ordinary face.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub other: Option<Box<Other>>,
+}
+
+/// Another set of characteristics on the same card.
+#[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub enum Other {
+    /// The back face of a nonmodal double-faced card. [CR 712.2]
+    Back(CardDef),
+}
+impl Other {
+    pub fn def(&self) -> &CardDef {
+        match self {
+            Other::Back(c) => c,
+        }
+    }
 }
 
 /// The general categories of abilities. [CR 113.3]
@@ -553,6 +571,11 @@ pub enum Would {
         #[serde(default = "itself")]
         what: Vec<Filter>,
     },
+    /// "As [this] transforms". [CR 701.27i]
+    Transform {
+        #[serde(default = "itself")]
+        what: Vec<Filter>,
+    },
 }
 
 /// What happens to an event that would happen.
@@ -950,6 +973,8 @@ pub enum Cant {
     },
     /// [CR 701.19c]
     BeRegenerated(Vec<Filter>),
+    /// "[what] can't transform", which goes for converting as well. [CR 701.28g]
+    Transform(Vec<Filter>),
     /// "[what] can't crew Vehicles" or "be beamed up": that can't be paid for with it.
     /// [CR 702.122d, 702.196b]
     BeUsedFor {
@@ -1501,6 +1526,11 @@ pub enum When {
     },
     /// "Whenever [what] is turned face up". [CR 708.8]
     TurnedFaceUp {
+        what: Vec<Filter>,
+    },
+    /// "Whenever [what] transforms", or "transforms into [what]": what it is afterwards.
+    /// [CR 701.27f]
+    Transforms {
         what: Vec<Filter>,
     },
     /// "Whenever [what] is tapped for mana". [CR 106.12a]
@@ -2144,6 +2174,9 @@ pub enum Effect {
         /// [CR 406.3, 708.3]
         #[serde(default)]
         face_down: Option<PutFaceDown>,
+        /// They enter the battlefield transformed, or converted. [CR 712.11a]
+        #[serde(default, skip_serializing_if = "is_false")]
+        transformed: bool,
         /// What an Aura enters the battlefield attached to. If that is missing or
         /// can't be enchanted, the Aura stays where it is. [CR 303.4i]
         #[serde(default)]
@@ -2167,6 +2200,8 @@ pub enum Effect {
     /// Turn permanents face down, or face up. [CR 708.2a, 708.8]
     TurnFaceDown(Ref),
     TurnFaceUp(Ref),
+    /// "Transform [that]", or "convert [that]". [CR 701.27a, 701.28a]
+    Transform(Ref),
     /// "Creatures can't block this turn", "your opponents can't cast spells this turn",
     /// "you may play an additional land this turn": for that time, it is as though an
     /// ability of yours said so, about anything it applies to by then. [CR 611.2c, 613.11]
@@ -2994,6 +3029,8 @@ pub enum Filter {
     Life(Cmp, Value),
     /// A player who has cast that many spells this turn.
     SpellsCast(Cmp, i32),
+    /// The same for the turn before this one.
+    SpellsCastLastTurn(Cmp, i32),
     In(Zone),
     Type(CardType),
     Supertype(Supertype),

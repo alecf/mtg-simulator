@@ -835,6 +835,8 @@ class Card:
     token: bool
     summoning_sick: bool
     face_down: bool
+    #: The back face of a double-faced card is up.
+    back_up: bool
     #: What it would be face up, if it is face down and the viewer may look at it.
     face: Face | None
     #: Only for spells and abilities on the stack.
@@ -942,6 +944,7 @@ def _card(j: Json) -> Card:
         token=j["token"],
         summoning_sick=j["summoning_sick"],
         face_down=j["face_down"],
+        back_up=j["back_up"],
         face=j["face"] and _face(j["face"]),
         announced=j["announced"] and _announced(j["announced"]),
     )

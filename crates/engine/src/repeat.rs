@@ -375,6 +375,8 @@ macro_rules! structs {
                         | "at"
                         | "controlled_since"
                         | "arrived"
+                        | "turned_at"
+                        | "created"
                         | "turn_began"
                         | "upkeep_began"
                         | "last_upkeep_began"

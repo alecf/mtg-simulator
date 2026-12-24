@@ -11,7 +11,7 @@ tests = [
 hash = "487e9db5f072"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/frame.rs::step_step",
   "crates/engine/src/limits.rs::hand_limit",
 ]

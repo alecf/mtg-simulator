@@ -191,7 +191,7 @@ tests = [
 hash = "064f3bccd7fe"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::def",
 ]
 tests = [
   "crates/cards/tests/rules/replaced_events.rs::worship_and_awe_strike",

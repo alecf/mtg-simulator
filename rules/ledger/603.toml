@@ -103,7 +103,7 @@ examples = [
 hash = "7e7b0a393c51"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/trigger.rs::additional_times",
   "crates/engine/src/trigger.rs::notice_triggers",
 ]
@@ -123,6 +123,7 @@ tests = [
   "crates/cards/tests/rules/abilities.rs::a_trigger_that_makes_no_mana",
   "crates/cards/tests/rules/corners.rs::already_tapped",
   "crates/cards/tests/rules/details.rs::the_player_and_the_amount",
+  "crates/cards/tests/rules/faces.rs::transforms_into",
   "crates/cards/tests/rules/triggers.rs::becoming_tapped",
 ]
 examples = [
@@ -254,6 +255,7 @@ tests = [
   "crates/cards/tests/rules/bonding_keywords.rs::soulbond_alone",
   "crates/cards/tests/rules/costs.rs::an_optional_cost",
   "crates/cards/tests/rules/face_down.rs::salt_road_ambushers",
+  "crates/cards/tests/rules/faces.rs::transforming",
   "crates/cards/tests/rules/keeping.rs::a_young_hero",
   "crates/cards/tests/rules/limits.rs::an_effect_says_someone_wins",
   "crates/cards/tests/rules/limits.rs::no_mana_was_spent",
@@ -592,7 +594,7 @@ note = "M8: Planechase."
 hash = "a48afc8f8990"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/combat.rs",
   "crates/engine/src/combat.rs::has_paid",
 ]

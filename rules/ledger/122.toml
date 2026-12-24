@@ -55,7 +55,7 @@ tests = [
 hash = "d36e7ef43663"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/replace.rs::itself",
   "crates/engine/src/replace.rs::taken_together",
 ]
@@ -157,7 +157,7 @@ tests = [
 hash = "1a9ad2801870"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/frame.rs::state_based_actions",
 ]
 tests = [
@@ -181,9 +181,9 @@ tests = [
 hash = "05e9f76181b4"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs",
   "crates/engine/src/card.rs::any",
   "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/event.rs::entering_counters",
   "crates/engine/src/event.rs::lower",
   "crates/engine/src/event.rs::simple_move",

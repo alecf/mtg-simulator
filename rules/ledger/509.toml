@@ -14,7 +14,7 @@ tests = [
 hash = "66ce9109114e"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/combat.rs::blocks",
 ]
 tests = [
@@ -54,7 +54,7 @@ examples = [
 hash = "604c5cfabfa7"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/card.rs::zero",
   "crates/engine/src/combat.rs::blocks",
 ]
@@ -76,7 +76,7 @@ examples = [
 hash = "210622edf504"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/combat.rs::block_cost",
   "crates/engine/src/combat.rs::step_block",
 ]

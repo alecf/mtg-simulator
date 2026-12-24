@@ -5,7 +5,7 @@ hash = "2aa16ca53bef"
 status = "definitional"
 note = "The heading of 702. What keywords stand for is in 702.1a to 702.1d and in the rule of each keyword."
 code = [
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::def",
 ]
 tests = [
   "crates/sim/tests/properties.rs::games_with_keyword_costs_keep_every_promise",
@@ -16,7 +16,7 @@ hash = "0db4b16a9c54"
 status = "implemented"
 code = [
   "crates/engine/src/announce.rs::activation_cost",
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/keywords.rs",
 ]
 tests = [
@@ -247,7 +247,7 @@ code = [
 hash = "b53a610a75c0"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/event.rs::can_attach",
 ]
 tests = [
@@ -263,7 +263,7 @@ note = "Refers to 303, where Auras have their rules."
 hash = "7150cdd32433"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/view.rs::enchants",
 ]
 tests = [
@@ -535,7 +535,7 @@ tests = [
 hash = "efe6337d0138"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/eval.rs",
   "crates/engine/src/eval.rs::quality",
   "crates/engine/src/keywords.ron",
@@ -563,7 +563,7 @@ tests = [
 hash = "44a0377101a4"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/keywords.rs::variant_of",
   "crates/engine/src/limits.rs",
   "crates/engine/src/limits.rs::hidden_from",
@@ -695,7 +695,7 @@ hash = "a3ebc80d3c58"
 status = "definitional"
 note = "Landwalk has its effect in 702.14c."
 code = [
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::def",
 ]
 tests = [
   "crates/cards/tests/rules/declaring.rs::landwalk",
@@ -713,7 +713,7 @@ tests = [
 hash = "c451df39c9c4"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/combat.rs::cant_block",
 ]
 tests = [
@@ -845,7 +845,7 @@ tests = [
 hash = "b24c65cbf655"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/card.rs::zero",
   "crates/engine/src/eval.rs",
   "crates/engine/src/keywords.ron",
@@ -1044,7 +1044,7 @@ code = [
 hash = "f53769f49fdf"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/keywords.ron",
   "crates/engine/src/limits.rs::is_hidden",
   "crates/engine/src/limits.rs::players_have",
@@ -2096,7 +2096,7 @@ code = [
 hash = "bed1ffb8b995"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/face_down.rs",
   "crates/engine/src/face_down.rs::casts_as",
 ]
@@ -2109,7 +2109,7 @@ tests = [
 hash = "4bab4718df2b"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/frame.rs::step_priority",
   "crates/engine/src/keywords.rs::variant_of",
   "crates/engine/src/keywords.rs::written",
@@ -2306,7 +2306,7 @@ hash = "de95ce6f6b76"
 status = "implemented"
 code = [
   "crates/engine/src/announce.rs::step_announce",
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/decision.rs",
   "crates/engine/src/keywords.ron",
 ]
@@ -2489,7 +2489,7 @@ code = [
   "crates/engine/src/announce.rs::further_costs",
   "crates/engine/src/announce.rs::only",
   "crates/engine/src/announce.rs::spliceable",
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/decision.rs",
   "crates/engine/src/keywords.ron",
 ]
@@ -2702,7 +2702,7 @@ tests = [
 hash = "c6c50c4f5c07"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/keywords.ron",
 ]
 tests = [
@@ -2716,7 +2716,7 @@ examples = [
 hash = "3d2d98a9fe76"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/card.rs::you",
   "crates/engine/src/keywords.ron",
 ]
@@ -3029,7 +3029,7 @@ code = [
 hash = "c08e39c59763"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/keywords.ron",
   "crates/engine/src/limits.rs::working",
 ]
@@ -3257,7 +3257,7 @@ tests = [
 hash = "9c6948513cbf"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/keywords.ron",
 ]
 tests = [
@@ -4081,7 +4081,7 @@ code = [
 hash = "4f50038ecb28"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/event.rs::move_object",
   "crates/engine/src/frame.rs::step_as_drawn",
   "crates/engine/src/keywords.ron",
@@ -5239,7 +5239,7 @@ tests = [
 hash = "108a2e06ee29"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/keywords.ron",
 ]
 tests = [
@@ -5365,7 +5365,7 @@ tests = [
 hash = "f062e8228438"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/event.rs::due",
   "crates/engine/src/keywords.ron",
 ]
@@ -5613,7 +5613,7 @@ note = "The heading of the rules for companion, 702.139a to 702.139d."
 hash = "d3d813914bfd"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/frame.rs::step_setup",
   "crates/engine/src/limits.rs::special_of",
   "crates/engine/src/state.rs::wears_off",
@@ -5992,7 +5992,7 @@ code = [
 hash = "4ca8de0a2c32"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/card.rs::you",
   "crates/engine/src/keywords.ron",
 ]
@@ -6485,7 +6485,7 @@ code = [
 hash = "19e73f4c36b4"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/face_down.rs::casts_as",
   "crates/engine/src/view.rs::disguised",
 ]
@@ -6639,7 +6639,7 @@ tests = [
 hash = "fb2df1cbd748"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::def",
 ]
 tests = [
   "crates/cards/tests/rules/later_keywords.rs::plotting_from_a_library",
@@ -6948,7 +6948,7 @@ hash = "55d2c77ed881"
 status = "implemented"
 code = [
   "crates/engine/src/announce.rs::begins_to_activate",
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/card.rs::holds",
   "crates/engine/src/event.rs",
   "crates/engine/src/state.rs::plan",
@@ -7490,7 +7490,7 @@ code = [
 hash = "e696b7012c87"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/event.rs::due",
   "crates/engine/src/keywords.ron",
 ]

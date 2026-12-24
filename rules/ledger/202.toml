@@ -95,6 +95,7 @@ hash = "501d72d5c581"
 status = "todo"
 tests = [
   "crates/cards/tests/rules/declaring.rs::void_winnower",
+  "crates/cards/tests/rules/faces.rs::mana_value_of_the_back_face",
   "crates/cards/tests/rules/hidden_keywords.rs::transmuting_a_land",
   "crates/cards/tests/rules/permissions.rs::a_card_without_a_mana_cost_for_free",
 ]
@@ -102,10 +103,17 @@ tests = [
 ["202.3b"]
 hash = "e74110efd09a"
 status = "todo"
+code = [
+  "crates/engine/src/eval.rs::mana_value",
+]
+tests = [
+  "crates/cards/tests/rules/faces.rs::mana_value_of_a_back_face_that_is_a_copy",
+  "crates/cards/tests/rules/faces.rs::mana_value_of_the_back_face",
+]
 examples = [
-  { hash = "03114538854e", tests = [] },
-  { hash = "f9f8f17131bf", tests = [] },
-  { hash = "0b076231e21a", tests = [] },
+  { hash = "03114538854e", tests = ["crates/cards/tests/rules/faces.rs::mana_value_of_the_back_face"] },
+  { hash = "f9f8f17131bf", tests = ["crates/cards/tests/rules/faces.rs::mana_value_of_the_back_face"] },
+  { hash = "0b076231e21a", tests = ["crates/cards/tests/rules/faces.rs::mana_value_of_a_back_face_that_is_a_copy"] },
 ]
 
 ["202.3c"]

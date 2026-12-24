@@ -99,6 +99,10 @@ pub enum Event {
         /// The value of X in the cost paid for that. [CR 702.37f, 702.168e]
         x: Option<i32>,
     },
+    /// Turn it so that its other face is up. [CR 701.27a, 701.28a]
+    Transform {
+        obj: ObjId,
+    },
     /// It becomes a 2/2 creature with no other characteristics. [CR 708.2a]
     TurnFaceDown {
         obj: ObjId,
@@ -1228,7 +1232,8 @@ impl Game {
                     self.objects.get_mut(o).used.clear();
                 }
                 self.turn.number += 1;
-                self.turn.cast.clear();
+                let cast = std::mem::take(&mut self.turn.cast);
+                self.turn.cast_before = cast.into_iter().map(|(by, _)| by).collect();
                 self.turn.buried = 0;
                 self.turn.left.clear();
                 self.turn.cast_for.clear();
@@ -1383,6 +1388,12 @@ impl Game {
             Event::TurnFaceUp { obj, .. } => {
                 let o = self.objects.get_mut(*obj);
                 (o.face_down, o.known_by, o.timestamp) = (None, PlayerSet::ALL, now);
+            }
+            // It is still the same object. [CR 613.7g, 701.27c, 701.28c, 712.15]
+            Event::Transform { obj } => {
+                let o = self.objects.get_mut(*obj);
+                o.back_up = !o.back_up;
+                (o.timestamp, o.turned_at) = (now, now);
             }
             Event::TurnFaceDown { obj } => {
                 let chars = Arc::new(Chars { since: now, ..Chars::face_down() });
@@ -1720,6 +1731,8 @@ impl Game {
             old.first_controller.filter(|_| from == Zone::Stack && controller == old.controller);
         // The permanent a face-down spell becomes is face down as well. [CR 708.4]
         let carried = (from, to) == (Zone::Stack, Zone::Battlefield);
+        // Elsewhere only the front face counts. [CR 712.6a, 712.10, 712.11]
+        let back_up = m.back_up && face_can_be_up(to) || old.back_up && carried;
         let face_down = old.face_down.clone().filter(|_| carried).or_else(|| m.face_down.clone());
         // Shown to everybody as it leaves. [CR 708.9]
         let turned_over =
@@ -1813,6 +1826,7 @@ impl Game {
                 (Zone::Stack, Zone::Battlefield) => announced,
                 _ => None,
             },
+            back_up,
             tapped: tapped && to == Zone::Battlefield,
             attached: attached.filter(|_| to == Zone::Battlefield),
             linked: m.entry.as_ref().map(|x| self.links_of(x.id)).unwrap_or_default(),
@@ -2029,6 +2043,9 @@ pub struct Move {
     /// It is face down in its new zone. [CR 406.3, 708.3, 708.4]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub face_down: Option<FaceDown>,
+    /// It has its back face up there. [CR 712.8a, 712.11a]
+    #[serde(default, skip_serializing_if = "crate::card::is_false")]
+    pub back_up: bool,
     /// It becomes a bestowed Aura spell. [CR 702.103b]
     #[serde(default, skip_serializing_if = "crate::card::is_false")]
     pub bestowed: bool,
@@ -2084,6 +2101,7 @@ impl Move {
             joins: None,
             being: None,
             face_down: None,
+            back_up: false,
             cause,
             by: None,
             shown: false,
@@ -2110,6 +2128,11 @@ fn sort_moves(events: &mut [Event], chosen: &[ObjId]) {
     for e in events.iter_mut().filter(|e| rank(e).is_some()) {
         *e = sorted.next().unwrap();
     }
+}
+
+/// Where the back face of a double-faced card can be up. [CR 712.6a]
+fn face_can_be_up(zone: Zone) -> bool {
+    matches!(zone, Zone::Stack | Zone::Battlefield)
 }
 
 /// What gets a new timestamp by entering the battlefield or becoming attached, if it exists

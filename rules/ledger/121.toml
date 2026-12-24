@@ -29,7 +29,7 @@ tests = [
 hash = "8a6f5354fab7"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/event.rs",
   "crates/engine/src/event.rs::apply",
   "crates/engine/src/frame.rs::step",
@@ -180,7 +180,7 @@ tests = [
 hash = "530a526a7177"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/decision.rs",
   "crates/engine/src/event.rs::move_object",
   "crates/engine/src/frame.rs",

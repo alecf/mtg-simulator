@@ -313,11 +313,15 @@ impl Game {
     /// Those that come with the object that an event is about.
     fn own_shields(&self, e: &Event) -> Vec<Shield> {
         // How something enters is said by what it will be. [CR 113.6h, 614.12]
-        let (turned_up, expected);
+        let (turned_up, turned, expected);
         let (own, c) = match e {
             Event::TurnFaceUp { obj, .. } => {
                 turned_up = self.face_up_chars(self.obj(*obj)); // [CR 708.11]
                 (Some(*obj), Some(&**turned_up))
+            }
+            Event::Transform { obj } => {
+                turned = self.chars_transformed(*obj); // [CR 701.27i]
+                (Some(*obj), Some(&*turned))
             }
             Event::Move(Move { entry: Some(x), .. })
             | Event::CreateToken { entry: Some(x), .. } => {
@@ -337,6 +341,7 @@ impl Game {
                 // Not those about others as well. [CR 614.12]
                 let (Would::Enter { what: of, .. }
                 | Would::TurnFaceUp { what: of }
+                | Would::Transform { what: of }
                 | Would::PutCounters { on: of, entering: true, .. }) = &what.would
                 else {
                     continue;
@@ -445,9 +450,10 @@ impl Game {
                 entry.as_ref().and_then(|x| x.under).unwrap_or(*by)
             }
             Event::Move(m) => of(m.obj),
-            Event::Destroy { obj, .. } | Event::Untap { obj } | Event::TurnFaceUp { obj, .. } => {
-                of(*obj)
-            }
+            Event::Destroy { obj, .. }
+            | Event::Untap { obj }
+            | Event::TurnFaceUp { obj, .. }
+            | Event::Transform { obj } => of(*obj),
             _ => self.turn.active,
         }
     }
@@ -564,7 +570,8 @@ impl Game {
                 theirs(who, *by, *count)
             }
             (Would::Untap { what }, Event::Untap { obj })
-            | (Would::TurnFaceUp { what }, Event::TurnFaceUp { obj, .. }) => {
+            | (Would::TurnFaceUp { what }, Event::TurnFaceUp { obj, .. })
+            | (Would::Transform { what }, Event::Transform { obj }) => {
                 is(*obj, what).then(|| object(*obj))
             }
             (Would::Enter { what, from, cast }, e) if self.enters(e) => {
@@ -657,6 +664,7 @@ impl Game {
         match e {
             Event::Move(m) if !m.counters.is_empty() => true,
             Event::Move(m) if m.face_down.is_some() => false,
+            Event::Move(m) if m.back_up => self.back(m.obj).is_some_and(|c| special(c)),
             // Whatever it has lost where it is now.
             Event::Move(m) => {
                 special(self.face_up_chars(self.obj(m.obj))) || special(self.chars(m.obj))
@@ -1097,7 +1105,7 @@ impl Game {
                 Instead::Counters { kind, count } => {
                     used = 1;
                     let n = self.count(count, &scope) as u32;
-                    if let Event::TurnFaceUp { obj, .. } = item.event {
+                    if let Event::TurnFaceUp { obj, .. } | Event::Transform { obj } = item.event {
                         let (on, kind, by) = (obj.into(), kind.clone(), scope.you);
                         let event =
                             Event::PutCounters { on, kind, count: n, by, effect: true, had: 0 };
@@ -1126,7 +1134,7 @@ impl Game {
                 Instead::Being(does) => {
                     used = 1;
                     let id = match &item.event {
-                        Event::TurnFaceUp { obj, .. } => *obj,
+                        Event::TurnFaceUp { obj, .. } | Event::Transform { obj } => *obj,
                         Event::Move(Move { entry: Some(x), .. })
                         | Event::CreateToken { entry: Some(x), .. } => x.id,
                         _ => continue,

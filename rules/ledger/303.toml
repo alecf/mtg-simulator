@@ -28,7 +28,7 @@ status = "todo"
 hash = "2d3d8ca429e7"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/event.rs::simple_move",
   "crates/engine/src/game.rs",
   "crates/engine/src/resolve.rs::begin_resolving",

@@ -164,7 +164,7 @@ tests = [
 hash = "47d82c46df3c"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/combat.rs",
   "crates/engine/src/replace.rs::enter_as",
 ]

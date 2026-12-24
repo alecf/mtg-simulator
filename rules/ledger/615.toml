@@ -4,7 +4,7 @@
 hash = "f7877396b4bd"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/replace.rs",
 ]
 tests = [
@@ -17,7 +17,7 @@ tests = [
 hash = "ed679352db5b"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/replace.rs::apply_to",
 ]
 tests = [
@@ -39,7 +39,7 @@ tests = [
 hash = "2b5856a57d96"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/replace.rs",
 ]
 tests = [
@@ -64,7 +64,7 @@ examples = [
 hash = "3c6354e741ce"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/event.rs",
   "crates/engine/src/frame.rs",
   "crates/engine/src/replace.rs::apply_to",
@@ -94,7 +94,7 @@ tests = [
 hash = "36b167d808a7"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/decision.rs",
   "crates/engine/src/event.rs",
   "crates/engine/src/replace.rs::left",
@@ -114,7 +114,7 @@ tests = [
 hash = "ccb7aa095faa"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/event.rs",
   "crates/engine/src/replace.rs::taken_together",
 ]

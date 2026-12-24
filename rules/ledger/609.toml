@@ -36,7 +36,7 @@ hash = "7ec931ce8d60"
 status = "implemented"
 code = [
   "crates/engine/src/announce.rs::is_spent",
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/combat.rs::attacks_as_though",
   "crates/engine/src/combat.rs::cant_block",
   "crates/engine/src/eval.rs",
@@ -57,7 +57,7 @@ tests = [
 hash = "660c27836920"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/limits.rs::borrows",
 ]
 tests = [
@@ -72,7 +72,7 @@ examples = [
 hash = "38a7e8738a98"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/total.rs::loosen",
 ]
 tests = [
@@ -100,7 +100,7 @@ tests = [
 hash = "7a91b5827cb1"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/replace.rs::would",
   "crates/engine/src/resolve.rs::carry_out",
 ]

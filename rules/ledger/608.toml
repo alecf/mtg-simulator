@@ -137,8 +137,8 @@ status = "implemented"
 code = [
   "crates/engine/src/announce.rs::could_cast_as",
   "crates/engine/src/announce.rs::could_cast_free",
-  "crates/engine/src/card.rs",
   "crates/engine/src/card.rs::any",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/decision.rs",
   "crates/engine/src/resolve.rs::ask_to_cast",
   "crates/engine/src/resolve.rs::carry_out",
@@ -235,7 +235,7 @@ tests = [
 hash = "e604c5db34de"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/event.rs",
   "crates/engine/src/resolve.rs::leave_stack",
 ]

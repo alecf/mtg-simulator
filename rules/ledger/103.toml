@@ -146,7 +146,7 @@ note = "M8: Vanguard."
 hash = "9c1e5cc64f4c"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/decision.rs",
   "crates/engine/src/frame.rs",
   "crates/engine/src/frame.rs::could_mulligan",
@@ -175,7 +175,7 @@ note = "M8: shared team turns."
 hash = "89cd0f5e6542"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/decision.rs",
   "crates/engine/src/frame.rs",
   "crates/engine/src/frame.rs::step_opening",

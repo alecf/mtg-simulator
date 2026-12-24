@@ -1062,6 +1062,7 @@ impl Game {
                 combat,
                 being,
                 face_down,
+                transformed,
                 counters,
                 slot,
             } => {
@@ -1087,7 +1088,12 @@ impl Game {
                     .filter(|o| {
                         *to != Zone::Battlefield
                             || face_down.is_some()
+                            || *transformed
                             || self.chars(*o).types.is_permanent()
+                    })
+                    // Only what has such a face can enter transformed. [CR 712.11a, 712.11b]
+                    .filter(|o| {
+                        !transformed || self.back(*o).is_some_and(|c| c.types.is_permanent())
                     })
                     .map(|obj| {
                         // [CR 110.2a]
@@ -1114,6 +1120,7 @@ impl Game {
                             by: Some(you),
                             face_down: face_down.as_ref().map(|f| self.put_face_down(f, *to, s)),
                             shown: s.shown.contains(&obj),
+                            back_up: *transformed,
                             ..Move::new(
                                 obj,
                                 *to,
@@ -1151,6 +1158,12 @@ impl Game {
             Effect::TurnFaceUp(what) => {
                 let v = self.ref_objects(what, s).into_iter();
                 let events = v.filter_map(|o| self.turning_up(o)).collect();
+                self.go_on(f, events);
+            }
+            Effect::Transform(what) => {
+                let v = self.ref_objects(what, s).into_iter();
+                let v = v.filter(|o| self.can_transform(*o) && !self.has_since_turned(*o, f.obj));
+                let events = v.map(|obj| Event::Transform { obj }).collect();
                 self.go_on(f, events);
             }
             // [CR 303.4j, 701.3a, 701.3b]
@@ -2239,6 +2252,7 @@ impl Game {
             // [CR 603.7a, 603.7c, 603.7d, 603.7e, 603.7f, 107.3n]
             Effect::Delayed { ability, this_turn, next, always } => {
                 let d = Delayed {
+                    created: self.clock,
                     given: s.given,
                     source: s.source,
                     controller: you,

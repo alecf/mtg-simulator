@@ -20,7 +20,7 @@ tests = [
 hash = "aec2bb6d8dee"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/limits.rs::could_play_land",
   "crates/engine/src/limits.rs::land_limit",
 ]

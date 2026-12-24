@@ -77,6 +77,8 @@ pub struct Card {
     /// [CR 108.3]
     pub owner: PlayerId,
     pub(crate) printed: Arc<Chars>,
+    /// See `CardDef::other`.
+    pub(crate) other: Option<Arc<Chars>>,
     /// Stands for `def` in state hashes.
     pub(crate) digest: u64,
     /// It began the game in a sideboard.
@@ -89,6 +91,7 @@ impl Card {
         def.hash(&mut h);
         Card {
             printed: Arc::new(Chars::printed(&def)),
+            other: def.other.as_ref().map(|o| Arc::new(Chars::printed(o.def()))),
             digest: h.finish(),
             def,
             owner,
@@ -125,6 +128,8 @@ pub struct StackAbility {
     pub do_once: bool,
     /// Which ability of the source it is, for state triggers and use limits.
     pub index: Option<AbilityId>,
+    /// When a delayed triggered ability was created.
+    pub created: Option<u64>,
     /// What X is, if the ability says that. [CR 107.3c]
     pub x: Option<Value>,
     /// See `Scope::given`.
@@ -149,6 +154,7 @@ impl StackAbility {
             triggered: true,
             do_once: false,
             index,
+            created: None,
             x: None,
             given: index.map_or(0, |i| i.link),
             whole: None,
@@ -289,6 +295,7 @@ impl Pending {
 /// A delayed triggered ability waiting for its event. [CR 603.7]
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
 pub struct Delayed {
+    pub created: u64,
     pub source: ObjId,
     pub controller: PlayerId,
     pub ability: Arc<Triggered>,
@@ -382,6 +389,10 @@ pub struct Object {
     /// printed wait underneath. In exile, it only means that the card is hidden.
     /// [CR 110.5a, 110.5d, 708.2]
     pub(crate) face_down: Option<FaceDown>,
+    /// Its back face is up. Only on the stack and the battlefield. [CR 712.6a, 712.6d]
+    pub back_up: bool,
+    /// When it last transformed. [CR 701.27g]
+    pub(crate) turned_at: u64,
     /// Who knows which card this is, apart from what its zone reveals.
     pub known_by: PlayerSet,
     /// Uses this turn of abilities that count them. [CR 602.5b]
@@ -472,6 +483,8 @@ impl Object {
             current: None,
             copiable: None,
             face_down: None,
+            back_up: false,
+            turned_at: 0,
             known_by: PlayerSet::NONE,
             used: vec![],
             spent: vec![],
@@ -762,6 +775,8 @@ pub struct Turn {
     /// Who took the first turn of the game.
     pub starting: PlayerId,
     pub step: Step,
+    /// Who cast each of the spells of the turn before this one.
+    pub(crate) cast_before: Vec<PlayerId>,
     /// Who took the last turn that wasn't an extra one.
     pub(crate) regular: PlayerId,
     /// Extra turns to come, the next one last. [CR 500.7]
@@ -1141,10 +1156,14 @@ impl Game {
     pub(crate) fn face_up_chars<'a>(&'a self, o: &'a Object) -> &'a Arc<Chars> {
         o.copiable.as_ref().unwrap_or_else(|| self.own_chars(o))
     }
-    /// Without any effects or counters.
+    /// Without any effects or counters. Only one face of a card counts.
+    /// [CR 712.6, 712.6a, 712.6c, 712.6d]
     pub(crate) fn own_chars<'a>(&'a self, o: &'a Object) -> &'a Arc<Chars> {
         match &o.kind {
-            ObjKind::Card(c) => &self.cards[c.index()].printed,
+            ObjKind::Card(c) => {
+                let card = &self.cards[c.index()];
+                card.other.as_ref().filter(|_| o.back_up).unwrap_or(&card.printed)
+            }
             ObjKind::Copy(c) | ObjKind::Token(c) | ObjKind::Emblem(c) => c,
             ObjKind::Ability(a) => &a.chars,
         }

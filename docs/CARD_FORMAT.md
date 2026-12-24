@@ -144,6 +144,9 @@ An effect can put what it did into a named `slot` for later ones (`Slot("name")`
 | "They cast it without paying its mana cost if able" (118.8c) | `CastFree(must: true, ...)` |
 | "You may play the exiled card without paying its mana cost" (305.2a) | `CastFree(what: Linked("exiled"), play: true)`: also a land, if they could play one now |
 | "Whenever [this] enlists a creature" (702.154c) | `Does(act: Enlist, to: [This])` |
+| "Transform this creature", "convert" (701.27) | `Transform(This)`; `Transforms(what: [This])` triggers, on the face that says "transforms into" itself |
+| "Return it to the battlefield transformed" (712.11a) | `Move(what: Now(This), to: Battlefield, transformed: true)` |
+| "If no spells were cast last turn" | `Not(Exists([Player, SpellsCastLastTurn(Ge, 1)]))` |
 | "As though those cards were in your graveyard" (609.4a) | `AsThoughOwn(Graveyard)`, in `Rules` or by itself |
 | "[Spells] you cast gain [ability] as you cast them" (610.5) | `AsCast(of: Spells(...), gain: [Gain([...])])` |
 | "The Ring tempts you" (701.54) | `Act(act: Tempt)`; `Does(act: Tempt, who: You)` triggers |
@@ -153,6 +156,12 @@ An effect can put what it did into a named `slot` for later ones (`Slot("name")`
 
 "The first spell you cast each turn has cascade" is an `AsCast` too: it is settled as the spell is
 put on the stack (601.2a), and the spell keeps the ability when what gave it has left.
+
+### Cards with a second face
+
+`other: Back(name: ..., types: [...], ...)` after the abilities of a card is the back face of a
+nonmodal double-faced card, written like a card (712.2). It has a color indicator instead of a mana
+cost; its mana value is that of the front face without the card saying so (202.3b).
 
 ### What a spell is cast for, and from where
 

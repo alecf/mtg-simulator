@@ -29,7 +29,7 @@ hash = "465cda6dbfda"
 status = "implemented"
 code = [
   "crates/engine/src/announce.rs::propose_object",
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/layers.rs::next_begin",
   "crates/engine/src/limits.rs::as_played",
   "crates/engine/src/limits.rs::playable",
@@ -153,7 +153,7 @@ code = [
   "crates/engine/src/announce.rs::only",
   "crates/engine/src/announce.rs::step_announce",
   "crates/engine/src/announce.rs::step_pay",
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/card.rs::within",
   "crates/engine/src/decision.rs",
   "crates/engine/src/total.rs",
@@ -257,7 +257,7 @@ status = "implemented"
 code = [
   "crates/engine/src/announce.rs",
   "crates/engine/src/announce.rs::could_cast",
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/card.rs::hand",
   "crates/engine/src/limits.rs::casting_time",
   "crates/engine/src/limits.rs::is_forbidden",
@@ -294,7 +294,7 @@ examples = [
 hash = "3ac4d43e1aed"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/card.rs::zero",
   "crates/engine/src/limits.rs",
   "crates/engine/src/limits.rs::flash_permissions",

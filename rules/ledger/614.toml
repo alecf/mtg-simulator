@@ -4,7 +4,7 @@
 hash = "834fbb40e8e5"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/replace.rs",
   "crates/engine/src/replace.rs::settle_items",
 ]
@@ -46,7 +46,7 @@ tests = [
 hash = "0fba0b53e80a"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/event.rs::lower",
 ]
 tests = [
@@ -60,7 +60,7 @@ tests = [
 hash = "65c6bd13f04b"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::def",
 ]
 tests = [
   "crates/cards/tests/rules/entering.rs::enters_tapped",
@@ -70,7 +70,7 @@ tests = [
 hash = "8c4367a1332a"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::def",
 ]
 tests = [
   "crates/cards/tests/rules/entering.rs::aquamorph_entity",
@@ -91,7 +91,7 @@ tests = [
 hash = "b4d8f28cf453"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/replace.rs",
 ]
 tests = [
@@ -182,7 +182,7 @@ tests = [
 hash = "ff8f97cc137a"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/replace.rs::apply_to",
 ]
 tests = [
@@ -196,7 +196,7 @@ tests = [
 hash = "ea7645c24300"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/replace.rs::apply_to",
   "crates/engine/src/replace.rs::can_be_dealt_damage",
 ]
@@ -214,8 +214,8 @@ tests = [
 hash = "862da5c7daca"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs",
   "crates/engine/src/card.rs::any",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/frame.rs::step",
   "crates/engine/src/frame.rs::step_step",
   "crates/engine/src/frame.rs::step_turn",
@@ -269,7 +269,7 @@ tests = [
 hash = "1dde906cb33a"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/replace.rs::would",
 ]
 tests = [
@@ -304,7 +304,7 @@ tests = [
 hash = "6a64ae787ea3"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/eval.rs::refs",
   "crates/engine/src/event.rs::expect",
   "crates/engine/src/event.rs::simple_move",
@@ -335,7 +335,7 @@ examples = [
 hash = "fda5ac94815c"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/event.rs",
   "crates/engine/src/replace.rs::apply_to",
 ]
@@ -437,7 +437,7 @@ tests = [
 hash = "3601a01df06a"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/event.rs",
 ]
 tests = [
@@ -451,7 +451,7 @@ tests = [
 hash = "010c20ba7bfe"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/limits.rs::cant_happen",
 ]
 tests = [

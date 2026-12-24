@@ -65,7 +65,7 @@ examples = [
 hash = "b4c5d0882be3"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/card.rs::zero",
   "crates/engine/src/combat.rs::attacks",
 ]
@@ -116,7 +116,7 @@ tests = [
 hash = "bc0a91b4f022"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/card.rs::holds",
   "crates/engine/src/combat.rs",
   "crates/engine/src/combat.rs::attack_with",
@@ -132,7 +132,7 @@ tests = [
 hash = "08017930104c"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/combat.rs::attack_cost",
   "crates/engine/src/combat.rs::attack_with",
   "crates/engine/src/combat.rs::step_attack",
@@ -387,7 +387,7 @@ tests = [
 hash = "1eab12cc2438"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/replace.rs::apply_to",
 ]
 tests = [

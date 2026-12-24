@@ -1756,6 +1756,29 @@ fn games_with_bonds_keep_all_invariants() {
     check_many(&matchup(BONDS, DISGUISES), 64, games(100), 12, None).unwrap();
 }
 
+const FACES: &[(usize, &str)] = &[
+    (6, "Mountain"),
+    (6, "Plains"),
+    (4, "Forest"),
+    (6, "Island"),
+    (4, "Village Messenger"),
+    (4, "Village Ironsmith"),
+    (4, "Huntmaster of the Fells"),
+    (3, "Conduit of Storms"),
+    (4, "Loyal Cathar"),
+    (3, "Startled Awake"),
+    (3, "Archangel Avacyn"),
+    (3, "Moonmist"),
+    (3, "Immerwolf"),
+    (3, "Elite Vanguard"),
+    (2, "Clone"),
+    (2, "Cytoshape"),
+];
+#[test]
+fn games_with_double_faced_cards_keep_all_invariants() {
+    check_many(&matchup(FACES, FACES), 69, games(100), 12, None).unwrap();
+}
+
 const RING_WHITE_BLUE: &[(usize, &str)] = &[
     (10, "Island"),
     (10, "Plains"),
@@ -1927,6 +1950,7 @@ fn every_card_with_an_ability_is_played() {
         NEWEST_RED_GREEN,
         DISGUISES,
         BONDS,
+        FACES,
         RARITIES,
         RING_WHITE_BLUE,
         RING_WHITE_BLACK,

@@ -28,6 +28,7 @@ mod entering;
 mod entering_combat;
 mod entering_keywords;
 mod face_down;
+mod faces;
 mod fine_points;
 mod for_a_time;
 mod hidden_keywords;

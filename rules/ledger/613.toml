@@ -110,7 +110,7 @@ tests = [
 hash = "ac8f5ef9749e"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/layers.rs::apply_first_layer",
   "crates/engine/src/layers.rs::layer",
 ]
@@ -365,6 +365,9 @@ tests = [
 hash = "e6ec5a901c68"
 status = "todo"
 note = "M7: transforming."
+code = [
+  "crates/engine/src/event.rs::apply",
+]
 
 ["613.7h"]
 hash = "e7cc0dfb9a09"

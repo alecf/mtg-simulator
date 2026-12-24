@@ -116,6 +116,7 @@ impl Scenario {
                         p.face_down = Some(PlacedFaceDown::Manifested);
                     }
                     None if note == "cloaked" => p.face_down = Some(PlacedFaceDown::Cloaked),
+                    None if note == "transformed" => p.transformed = true,
                     None if note == "sick" => p.sick = true,
                     Some(("on", host)) => p.on = Some(self.host(host)),
                     Some(("damage", n)) => p.damage = n.parse().unwrap(),

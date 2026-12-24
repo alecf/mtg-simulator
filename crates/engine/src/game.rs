@@ -33,6 +33,8 @@ pub struct Placement {
     pub counters: Counters,
     /// On the battlefield, as if cast face down, or manifested. [CR 708.2]
     pub face_down: Option<PlacedFaceDown>,
+    /// On the battlefield, with its back face up.
+    pub transformed: bool,
     /// What an Aura on the battlefield is attached to. [CR 303.4]
     pub on: Option<PlacedOn>,
 }
@@ -66,6 +68,7 @@ impl Placement {
             damage: 0,
             counters: Counters::new(),
             face_down: None,
+            transformed: false,
             on: None,
         }
     }
@@ -202,6 +205,7 @@ impl GameBuilder {
                 active: PlayerId(0),
                 starting: PlayerId(0),
                 step: Step::Untap,
+                cast_before: vec![],
                 regular: PlayerId(0),
                 extra: vec![],
                 queue: VecDeque::new(),
@@ -248,7 +252,11 @@ impl GameBuilder {
         let mut cards = vec![];
         let mut placed: Vec<ObjId> = vec![];
         let mut add = |g: &mut Game, p: Placement, placed: &[ObjId]| {
-            let types = p.card.types;
+            let back = p.card.other.as_ref().filter(|_| p.transformed).map(|o| o.def());
+            if p.transformed && (back.is_none() || p.zone != Zone::Battlefield) {
+                return Err(format!("{} can't be transformed there", p.card.name));
+            }
+            let types = back.unwrap_or(&p.card).types;
             if p.zone == Zone::Battlefield && p.face_down.is_none() && !types.is_permanent() {
                 return Err(format!("{} can't be on the battlefield", p.card.name));
             }
@@ -297,6 +305,7 @@ impl GameBuilder {
                     _ => PlayerSet::ALL,
                 },
                 face_down,
+                back_up: p.transformed,
                 ..Object::new(id, ObjKind::Card(card), p.zone, p.player, since)
             });
             g.zone_mut(p.zone, p.player).push(id);

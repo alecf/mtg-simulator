@@ -68,7 +68,7 @@ hash = "0590d9eaffa2"
 status = "definitional"
 note = "Introduces the four kinds of abilities."
 code = [
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::def",
 ]
 
 ["113.3a"]
@@ -76,7 +76,7 @@ hash = "70364b79fb07"
 status = "definitional"
 note = "Meaning of \"spell ability\"; following it is 608.2c."
 code = [
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/view.rs::spells",
 ]
 
@@ -115,7 +115,7 @@ note = "Meaning of \"loyalty ability\"; the behavior is in 606."
 hash = "f5a9040190d5"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/card.rs::hand",
   "crates/engine/src/limits.rs::working",
   "crates/engine/src/replace.rs::shields",
@@ -140,7 +140,7 @@ tests = [
 hash = "ce5bb9717364"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/card.rs::hand",
 ]
 tests = [
@@ -173,7 +173,7 @@ tests = [
 hash = "7bd7e0b478ce"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/limits.rs::affects",
   "crates/engine/src/limits.rs::may_be_cast_now",
 ]
@@ -186,7 +186,7 @@ tests = [
 hash = "1fd2f3b2c3ee"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/limits.rs::own_permits",
 ]
 tests = [

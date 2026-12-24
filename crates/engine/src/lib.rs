@@ -18,6 +18,7 @@ pub mod decision;
 pub mod eval;
 pub mod event;
 mod face_down;
+mod faces;
 mod frame;
 mod game;
 pub mod keywords;

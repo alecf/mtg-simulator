@@ -12,8 +12,8 @@ tests = [
 hash = "35d0a9e9a17f"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs",
   "crates/engine/src/card.rs::any",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/layers.rs::copiable",
   "crates/engine/src/resolve.rs::carry_out",
   "crates/engine/src/state.rs::cast_with",
@@ -62,8 +62,8 @@ tests = [
 hash = "fbb7f41d899c"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs",
   "crates/engine/src/card.rs::any",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/layers.rs::apply_first_layer",
 ]
 tests = [
@@ -106,7 +106,7 @@ examples = [
 hash = "6cea7f393b67"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/event.rs::arriving_with_effects",
   "crates/engine/src/event.rs::begin_as",
   "crates/engine/src/replace.rs::enter_as",
@@ -150,6 +150,9 @@ tests = [
 hash = "0ce909aa9ee0"
 status = "todo"
 note = "M7: double-faced and melded permanents."
+tests = [
+  "crates/cards/tests/rules/faces.rs::clone_of_a_back_face",
+]
 
 ["707.8a"]
 hash = "7e5604863cd4"
@@ -271,7 +274,7 @@ examples = [
 hash = "7e3d30b587ea"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/event.rs::simple_move",
   "crates/engine/src/replace.rs::enter_as",
 ]

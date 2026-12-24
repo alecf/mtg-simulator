@@ -25,7 +25,7 @@ note = "M8: shared team turns."
 hash = "21b6771ca352"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/card.rs::zero",
   "crates/engine/src/decision.rs",
   "crates/engine/src/frame.rs",
