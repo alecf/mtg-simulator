@@ -293,6 +293,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/odds.rs::not_that_able",
+  "crates/cards/tests/rules/odds.rs::which_costs_show_something",
   "crates/sim/tests/properties.rs::games_with_odds_and_ends",
 ]
 

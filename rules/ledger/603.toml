@@ -213,6 +213,7 @@ code = [
   "crates/engine/src/trigger.rs::notice_triggers",
 ]
 tests = [
+  "crates/cards/tests/rules/examples.rs::what_was_revealed_as_drawn",
   "crates/cards/tests/rules/triggers.rs::a_trigger_with_another_cause",
   "crates/cards/tests/rules/triggers.rs::an_ability_that_triggers_from_a_trigger",
   "crates/cards/tests/rules/triggers.rs::the_order_of_triggers",
@@ -608,6 +609,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/entering.rs::wall_of_stolen_identity",
   "crates/cards/tests/rules/examples.rs::rowen",
+  "crates/cards/tests/rules/making.rs::a_card_drawn_and_revealed_while_casting",
 ]
 examples = [
   { hash = "89a212a65a60", tests = ["crates/cards/tests/rules/examples.rs::rowen"] },

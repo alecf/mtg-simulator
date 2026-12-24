@@ -595,6 +595,7 @@ const KEEPING: &[(usize, &str)] = &[
     (2, "Ray of Command"),
     (1, "Blatant Thievery"),
     (1, "Living Plane"),
+    (2, "Concordant Crossroads"),
     (1, "Duskana, the Rage Mother"),
     (3, "Gliding Licid"),
     (1, "Wall of Tears"),

@@ -119,6 +119,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/combat.rs::blocked_creatures_fight",
+  "crates/cards/tests/rules/corners.rs::what_a_creature_blocks",
   "crates/cards/tests/rules/declaring.rs::paying_to_block",
   "crates/cards/tests/rules/entering_combat.rs::joining_combat",
   "crates/cards/tests/rules/entering_combat.rs::removed_from_combat",

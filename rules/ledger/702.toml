@@ -4106,6 +4106,7 @@ tests = [
   "crates/cards/tests/rules/bonding_keywords.rs::miracle_with_x",
   "crates/cards/tests/rules/bonding_keywords.rs::no_miracle",
   "crates/cards/tests/rules/bonding_keywords.rs::only_the_first_card",
+  "crates/cards/tests/rules/making.rs::a_miracle_drawn_while_casting",
 ]
 
 ["702.94b"]
@@ -5464,6 +5465,8 @@ code = [
 tests = [
   "crates/cards/tests/rules/rare_keywords.rs::assist",
   "crates/cards/tests/rules/rare_keywords.rs::assist_pays_only_generic_mana",
+  "crates/cards/tests/rules/rare_keywords.rs::assisting_oneself",
+  "crates/cards/tests/rules/rare_keywords.rs::assisting_with_several_colors",
   "crates/cards/tests/rules/rare_keywords.rs::help_that_does_not_come",
   "crates/cards/tests/rules/rare_keywords.rs::hidden_help",
   "crates/cards/tests/rules/rare_keywords.rs::without_assistance",

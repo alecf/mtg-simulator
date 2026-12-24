@@ -364,6 +364,9 @@ pub struct Object {
     pub timestamp: u64,
     /// When the current controller's unbroken control began. [CR 302.6]
     pub controlled_since: u64,
+    /// Since when it has been a world permanent. [CR 704.5k]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) world_since: Option<u64>,
     /// When it came to where it is.
     pub(crate) arrived: u64,
     pub tapped: bool,
@@ -488,6 +491,7 @@ impl Object {
             first_controller: None,
             timestamp: now,
             controlled_since: now,
+            world_since: None,
             arrived: now,
             tapped: false,
             attached: None,

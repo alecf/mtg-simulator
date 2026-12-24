@@ -52,6 +52,7 @@ tests = [
   "crates/cards/tests/rules/casting_keywords.rs::no_rebound",
   "crates/cards/tests/rules/corners.rs::a_number_from_an_illegal_target",
   "crates/cards/tests/rules/corners.rs::one_permanent_as_two_targets",
+  "crates/cards/tests/rules/corners.rs::the_controller_of_an_illegal_target",
   "crates/cards/tests/rules/counters.rs::counters_with_nowhere_to_go",
   "crates/cards/tests/rules/examples.rs::a_spell_whose_target_is_illegal",
   "crates/cards/tests/rules/insets.rs::an_adventure_without_a_target",
