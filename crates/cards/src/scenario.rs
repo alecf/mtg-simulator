@@ -250,6 +250,19 @@ impl Play {
         self
     }
 
+    /// The next coins come up like this: `true` is a flip that is won, or heads.
+    pub fn coins(&mut self, won: &[bool]) -> &mut Self {
+        let all: Vec<_> = won.iter().map(|w| (if *w { 1 } else { 2 }, 2)).collect();
+        self.game.rig(&all);
+        self
+    }
+    /// The next dice come up like this.
+    pub fn dice(&mut self, sides: u32, results: &[u32]) -> &mut Self {
+        let all: Vec<_> = results.iter().map(|n| (*n, sides)).collect();
+        self.game.rig(&all);
+        self
+    }
+
     /// The answer must be refused, leaving the game as it was.
     #[track_caller]
     pub fn refuses(&mut self, a: Answer) -> &mut Self {
@@ -497,8 +510,10 @@ impl Play {
         fn pay(g: &mut Game, depth: usize) -> bool {
             loop {
                 let Some(d) = g.decision() else { return true };
+                let other =
+                    [Reason::Priority, Reason::ChooseWord, Reason::AfterRoll, Reason::Reroll];
                 let (Kind::Choose { options, reverses }, false) =
-                    (&d.kind, matches!(d.reason, Reason::Priority | Reason::ChooseWord))
+                    (&d.kind, other.contains(&d.reason))
                 else {
                     return g.stack().len() >= depth;
                 };

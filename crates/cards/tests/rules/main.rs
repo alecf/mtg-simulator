@@ -10,6 +10,7 @@ mod bonding_keywords;
 mod card_parts;
 mod casting;
 mod casting_keywords;
+mod chance;
 mod characteristics;
 mod combat;
 mod combat_corners;

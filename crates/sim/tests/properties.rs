@@ -607,6 +607,30 @@ const PARTS: &[(usize, &str)] = &[
     (3, "Akki Lavarunner"),
     (3, "Encouraging Aviator"),
 ];
+/// Coins and dice. CR 705, 706.
+const CHANCE: &[(usize, &str)] = &[
+    (18, "City of Brass"),
+    (2, "Stitch in Time"),
+    (2, "Krark's Thumb"),
+    (3, "Tavern Scoundrel"),
+    (3, "Mana Crypt"),
+    (2, "Edgar, King of Figaro"),
+    (2, "Goblin Assassin"),
+    (2, "Ral Zarek"),
+    (2, "Mirror March"),
+    (2, "Ancient Copper Dragon"),
+    (3, "Pixie Guide"),
+    (2, "Brazen Dwarf"),
+    (3, "Vexing Puzzlebox"),
+    (2, "Hoarding Ogre"),
+    (2, "Delina, Wild Mage"),
+    (2, "Diviner's Portent"),
+    (3, "Chicken Egg"),
+    (3, "Celebr-8000"),
+    (3, "Centaur of Attention"),
+    (3, "Night Shift of the Living Dead"),
+    (3, "Xenosquirrels"),
+];
 const KEEPING: &[(usize, &str)] = &[
     (14, "City of Brass"),
     (5, "Forest"),
@@ -2359,6 +2383,7 @@ fn every_card_with_an_ability_is_played() {
         FACE_DOWN,
         KEEPING,
         PARTS,
+        CHANCE,
     ];
     let played = |name: &str| decks.iter().any(|d| d.iter().any(|(_, n)| *n == name));
     let missing: Vec<_> = db
@@ -2429,6 +2454,10 @@ fn games_with_roles_and_stolen_creatures_keep_every_promise() {
 #[test]
 fn games_with_parts_of_cards_keep_every_promise() {
     check_many(&matchup(PARTS, PARTS), 47, games(60), 15, None).unwrap();
+}
+#[test]
+fn games_of_chance() {
+    check_many(&matchup(CHANCE, CHANCE), 48, games(60), 15, None).unwrap();
 }
 
 #[test]

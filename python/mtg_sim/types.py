@@ -337,6 +337,26 @@ class ChangeTarget:
     nth: int
 
 
+@dataclass(frozen=True, slots=True)
+class ChangeRoll:
+    """Do what this ability allows after a roll: add `change` to the result of the `die`th
+    die, from 0, or roll it again if `change` is 0. `result` is what it is now."""
+
+    source: int
+    ability: int
+    die: int
+    result: int
+    change: int
+
+
+@dataclass(frozen=True, slots=True)
+class RerollDie:
+    """Roll the `die`th die again too, from 0, which had this result."""
+
+    die: int
+    result: int
+
+
 Choice = (
     Pass
     | PlayLand
@@ -377,6 +397,8 @@ Choice = (
     | AddMana
     | ChooseWord
     | ChangeTarget
+    | ChangeRoll
+    | RerollDie
 )
 
 
@@ -398,6 +420,10 @@ def _choice(j: Json) -> Choice:
             return Spend(k, s, snow, special)
         case {"Player": p}:
             return ChoosePlayer(p)
+        case {"AfterRoll": {"obj": o, "ability": a, "die": d, "result": r, "change": c}}:
+            return ChangeRoll(o, a, d, r, c)
+        case {"Reroll": {"die": d, "result": r}}:
+            return RerollDie(d, r)
         case {"Mode": i}:
             return ChooseMode(i)
         case "AllModes":
@@ -641,6 +667,9 @@ Reason = Literal[
     "NewWord",
     "ChooseWord",
     "MergeOver",
+    "AfterRoll",
+    "Reroll",
+    "KeepCoin",
     "May",
     "MayPay",
     "RevealDrawn",
@@ -878,6 +907,8 @@ class Card:
     damage: int
     #: Numbers by kind, such as `{"+1/+1": 2}`.
     counters: Mapping[str, int] = field(hash=False)
+    #: Results of die rolls stored on it: how many sides each die had, and its result.
+    dice: tuple[tuple[int, int], ...]
     #: Whether it is a token rather than a card.
     token: bool
     summoning_sick: bool
@@ -1009,6 +1040,7 @@ def _card(j: Json) -> Card:
         protector=j["protector"],
         damage=j["damage"],
         counters=j["counters"],
+        dice=tuple((sides, result) for sides, result in j.get("dice", ())),
         token=j["token"],
         summoning_sick=j["summoning_sick"],
         face_down=j["face_down"],

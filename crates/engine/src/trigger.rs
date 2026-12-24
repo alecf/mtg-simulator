@@ -741,6 +741,21 @@ impl Game {
                     out.push(Cause { player: Some(*player), ..Cause::default() });
                 }
             }
+            // Heads or tails is neither won nor lost. [CR 705.2]
+            (When::Flips { who, won: asked }, Event::Coin { player, won, called }) => {
+                let fits = asked.is_none_or(|a| *called && a == *won);
+                if fits && self.ref_players(who, s).contains(player) {
+                    out.push(Cause { player: Some(*player), ..Cause::default() });
+                }
+            }
+            // [CR 706.2]
+            (When::Rolls { who, result: asked }, Event::Die { player, result, .. }) => {
+                let fits = asked.is_none_or(|a| a == *result);
+                if fits && self.ref_players(who, s).contains(player) {
+                    let amount = *result;
+                    out.push(Cause { player: Some(*player), amount, ..Cause::default() });
+                }
+            }
             // [CR 701.24a, 701.24e]
             (When::Shuffles { who }, Event::Shuffle { player, .. }) => {
                 if self.ref_players(who, s).contains(player) {

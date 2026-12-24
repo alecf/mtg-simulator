@@ -295,6 +295,14 @@ impl GameBuilder {
 }
 
 impl Game {
+    /// For tests: the next coins and dice come up like this. Each is a natural result and how
+    /// many sides there are; a coin is a die with two sides, and 1 is a win, or heads.
+    #[doc(hidden)]
+    pub fn rig(&mut self, results: &[(u32, u32)]) {
+        let all: Vec<_> = results.iter().map(|(n, of)| (*n as usize - 1, *of as usize)).collect();
+        self.rng = Rng::giving(&all);
+    }
+
     /// A game that is about to begin, without any cards.
     pub(crate) fn empty(config: Arc<Config>, n: usize) -> Game {
         let seed = config.seed;
@@ -319,6 +327,7 @@ impl Game {
                     life_lost: 0,
                     drawn_in_step: 0,
                     discarded: false,
+                    flipped: false,
                     companion: None,
                     speed: None,
                     tempted: 0,

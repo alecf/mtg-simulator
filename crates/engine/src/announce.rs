@@ -1626,7 +1626,8 @@ impl Game {
     /// Whether an event can't be undone. [CR 734.1]
     fn irreversible(&self, e: &Event) -> bool {
         match e {
-            Event::Shuffle { .. } => true,
+            // Coins and dice too: they could be tried until the result is right.
+            Event::Shuffle { .. } | Event::Coin { .. } | Event::Die { .. } => true,
             Event::Reveal { cards, .. } => cards.iter().any(|c| self.obj(*c).zone == Zone::Library),
             Event::Move(m) => {
                 let from_library = self.obj(m.obj).zone == Zone::Library;
