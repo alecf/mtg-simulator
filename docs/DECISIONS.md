@@ -164,3 +164,8 @@ decklist) until a card has been brought in without being shown.
   the count, then the choice, and choosing the same creature again counts as choosing it.
 - **Designations** (701.54b, 701.60b) aren't characteristics. Effects in every layer can see them,
   whatever layer the abilities that come with them apply in.
+- **Checking stays complete in every `./verify`.** Playing fewer games with older decks in ordinary
+  runs was considered, to save time, and not done: a change to the engine can break any deck.
+  The time was found in the builds instead: `.cargo/config.toml` gives the tests the linker flags
+  that maturin uses, so the engine isn't compiled a second time for Python (macOS only; there an
+  undefined symbol shows when a program starts, not when it is linked).

@@ -31,6 +31,21 @@ opt-level = 1
 [profile.dev.package.mtg-engine]
 opt-level = 3
 
+# For everyday runs of the rules tests: quick to build after a change to the engine.
+#   CARGO_TARGET_DIR=target/fast cargo test --profile fast -p mtg-cards --test rules
+[profile.fast]
+inherits = "dev"
+opt-level = 0
+debug = false
+incremental = true
+
+[profile.fast.package.mtg-engine]
+opt-level = 0
+
+# Reading the cards takes long otherwise.
+[profile.fast.package."*"]
+opt-level = 1
+
 [profile.release]
 lto = "thin"
 codegen-units = 1

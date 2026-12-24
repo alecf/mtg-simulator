@@ -1,0 +1,4 @@
+# Python supplies its own symbols when it loads the extension module. maturin passes the same
+# flags, so the engine built for the tests is used for Python too instead of compiled again.
+[target.'cfg(target_os = "macos")']
+rustflags = ["-C", "link-arg=-undefined", "-C", "link-arg=dynamic_lookup"]

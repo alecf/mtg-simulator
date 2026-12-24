@@ -103,6 +103,17 @@ M5 is finished: rules, independent review, and mutation testing of `replace.rs` 
 later milestones; so are the keyword abilities (702) but for those of layouts (M7) and multiplayer (M8). Next: the
 independent review of M6 and its findings, mutation testing, `./verify --milestone 6`, and the tag.
 
+## Working quickly
+- Rules tests while editing: `CARGO_TARGET_DIR=target/fast cargo test --profile fast -p mtg-cards
+  --test rules -- FILTER` (40 s for all of them, with the build). Property tests of one deck: the
+  dev profile, not `--release`.
+- Plain `./verify` for each commit, in the background; `--milestone N` to close a milestone. At most
+  two commits wait unverified. One heavy job at a time, under `nice`; mutants with 3 jobs at most.
+- At a milestone's end: the fresh reviewer first, then one mutation run on the core code changed in
+  it (try a few mutants first), then only the survivors again.
+- Write the cards, tests, and engine changes of a group before its first full test run; bigger
+  groups where rules share machinery.
+
 ## Notes for later
 - A known card moving from one hidden zone to another unrevealed makes other
   players uncertain which card moved; `known_by` handles only hand to hidden.
