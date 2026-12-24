@@ -205,6 +205,8 @@ pub enum Event {
         amount: u32,
         /// It is a result of damage. [CR 120.3a]
         damage: bool,
+        /// It is a payment. [CR 119.4]
+        paid: bool,
     },
     GainLife {
         player: PlayerId,
@@ -882,7 +884,7 @@ impl Game {
                         results.push(if has(Keyword::Infect) {
                             counters(*target, POISON.clone(), amount)
                         } else {
-                            Event::LoseLife { player, amount, damage: true }
+                            Event::LoseLife { player, amount, damage: true, paid: false }
                         });
                         // [CR 120.3g, 702.164b, 702.164c]
                         let toxic = self.total_toxic(source);

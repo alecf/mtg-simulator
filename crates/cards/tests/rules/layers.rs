@@ -107,7 +107,7 @@ fn colors(s: &Play, name: &str) -> Vec<Color> {
 
 // ---- The examples of the CR ----
 
-// [CR 613.4, 613.4d, 613.4c, 611.2a, 500.5, 500.5a, 511.2]
+// [CR 613.4, 613.4d, 613.4d#1, 613.4d#2, 613.4d#3, 613.4c, 611.2a, 500.5, 500.5a, 511.2]
 #[test]
 fn switching_power_and_toughness() {
     let start = || {
@@ -196,7 +196,7 @@ fn painted_white_for_a_bonus() {
 }
 
 // The effect goes on for the same objects although they are creatures by then, and doesn't
-// apply to later ones. [CR 613.6, 611.2c]
+// apply to later ones. [CR 613.6, 611.2c, 613.6#3]
 #[test]
 fn noncreature_artifacts_become_creatures() {
     let mut s =
@@ -556,7 +556,7 @@ fn an_island_while_it_has_a_counter() {
 
 // ---- Control ----
 
-// [CR 613.1b, 613.6, 611.2a, 302.6, 108.4]
+// [CR 613.1b, 613.6, 611.2a, 302.6, 108.4, 613.6#2]
 #[test]
 fn act_of_treason() {
     let mut s = scene("3 Mountain", "Serra Angel (tapped)")
@@ -592,7 +592,7 @@ fn control_magic() {
 }
 
 // For as long as its controller controls Master Thief: it isn't enough to lose control only
-// for a while. [CR 611.2b]
+// for a while. [CR 611.2b, 611.2b#1]
 #[test]
 fn master_thief() {
     let thief = || {
@@ -659,7 +659,7 @@ const TOOLS: &str = r#"[
 ]"#;
 
 // The example: the ability that the Rune gives is later than the Hammer's own, also after
-// the Hammer has moved. [CR 613.7a, 613.7e, 604.4]
+// the Hammer has moved. [CR 613.7a, 613.7e, 604.4, 613.7a#1]
 #[test]
 fn rune_of_flight_on_a_hammer() {
     let mut s = scene("Memnite; Gray Ogre; 2 Island", "")

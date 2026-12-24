@@ -396,7 +396,7 @@ fn clones_entering_together() {
 }
 
 // The copy effect comes before any other, and the ability that was there is gone.
-// [CR 616.1c, 616.1f]
+// [CR 616.1c, 616.1f, 616.1f#2]
 #[test]
 fn essence_of_the_wild() {
     let mut s =

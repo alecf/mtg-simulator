@@ -2053,7 +2053,9 @@ impl Game {
                     // [CR 118.3b, 119.4]
                     Cost::Life(v) => match self.count(v, &f.scope) as u32 {
                         0 => vec![],
-                        amount => vec![Event::LoseLife { player, amount, damage: false }],
+                        amount => {
+                            vec![Event::LoseLife { player, amount, damage: false, paid: true }]
+                        }
                     },
                     Cost::AddMana(kinds) => {
                         let source = f.scope.source;

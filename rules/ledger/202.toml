@@ -87,7 +87,7 @@ tests = [
   "crates/engine/src/types.rs::mana_value",
 ]
 examples = [
-  { hash = "5f4270751f9e", tests = [] },
+  { hash = "5f4270751f9e", tests = ["crates/engine/src/types.rs::mana_value"] },
 ]
 
 ["202.3a"]
@@ -148,8 +148,8 @@ tests = [
   "crates/engine/src/types.rs::mana_value",
 ]
 examples = [
-  { hash = "65e8b64251c0", tests = [] },
-  { hash = "c0eacecc4f55", tests = [] },
+  { hash = "65e8b64251c0", tests = ["crates/engine/src/types.rs::mana_value"] },
+  { hash = "c0eacecc4f55", tests = ["crates/engine/src/types.rs::mana_value"] },
 ]
 
 ["202.3g"]
@@ -162,7 +162,7 @@ tests = [
   "crates/engine/src/types.rs::mana_value",
 ]
 examples = [
-  { hash = "907d056249dc", tests = [] },
+  { hash = "907d056249dc", tests = ["crates/engine/src/types.rs::mana_value"] },
 ]
 
 ["202.4"]

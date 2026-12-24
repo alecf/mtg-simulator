@@ -27,6 +27,7 @@ mod ending;
 mod entering;
 mod entering_combat;
 mod entering_keywords;
+mod examples;
 mod face_down;
 mod faces;
 mod fine_points;

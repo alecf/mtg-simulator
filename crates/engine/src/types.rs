@@ -514,11 +514,15 @@ mod tests {
         }
     }
 
-    // [CR 202.3, 202.3e, 202.3f, 202.3g]
+    // [CR 202.3, 202.3#1, 202.3e, 202.3f, 202.3f#1, 202.3f#2, 202.3g, 202.3g#1]
     #[test]
     fn mana_value() {
         assert_eq!(cost("{2}{G}{G}").mana_value(0), 4);
         assert_eq!(cost("{0}").mana_value(0), 0);
+        assert_eq!(cost("{3}{U}{U}").mana_value(0), 5);
+        assert_eq!(cost("{1}{W/U}{W/U}").mana_value(0), 3);
+        assert_eq!(cost("{2/B}{2/B}{2/B}").mana_value(0), 6);
+        assert_eq!(cost("{1}{W/P}{W/P}").mana_value(0), 3);
         assert_eq!(cost("{X}{R}{R}").mana_value(0), 2, "X is 0 off the stack");
         assert_eq!(cost("{X}{X}{R}").mana_value(3), 7, "X is the chosen value on the stack");
         assert_eq!(cost("{2/W}{2/W}").mana_value(0), 4, "largest component");

@@ -94,6 +94,7 @@ tests = [
   "crates/cards/tests/rules/corners.rs::the_same_target_twice",
   "crates/cards/tests/rules/details.rs::a_player_becomes_the_target",
   "crates/cards/tests/rules/details.rs::the_objects_involved",
+  "crates/cards/tests/rules/examples.rs::one_word_target_or_two",
   "crates/cards/tests/rules/mode_keywords.rs::entwine_needs_targets_for_every_mode",
   "crates/cards/tests/rules/mode_keywords.rs::overload_without_any_target",
   "crates/cards/tests/rules/newest_keywords.rs::cruel_alliance",
@@ -111,7 +112,7 @@ tests = [
   "crates/engine/src/card.rs::targets_that_depend_on_other_targets",
 ]
 examples = [
-  { hash = "c0b6c586aecc", tests = [] },
+  { hash = "c0b6c586aecc", tests = ["crates/cards/tests/rules/examples.rs::one_word_target_or_two"] },
 ]
 
 ["601.2d"]
@@ -221,6 +222,7 @@ tests = [
   "crates/cards/tests/rules/costs.rs::sacrificing_a_creature_to_cast",
   "crates/cards/tests/rules/costs.rs::the_order_of_payments",
   "crates/cards/tests/rules/counters.rs::removing_a_counter_as_a_cost",
+  "crates/cards/tests/rules/examples.rs::the_total_cost_is_locked_in",
   "crates/cards/tests/rules/limits.rs::no_mana_was_spent",
   "crates/cards/tests/rules/mode_keywords.rs::emerge_chooses_early",
   "crates/cards/tests/rules/paying_instead.rs::snow_mana_is_kept_for_snow_symbols",
@@ -230,7 +232,7 @@ tests = [
   "crates/cards/tests/rules/totals.rs::the_total_is_locked_in",
 ]
 examples = [
-  { hash = "72ddd9dae2a6", tests = [] },
+  { hash = "72ddd9dae2a6", tests = ["crates/cards/tests/rules/examples.rs::the_total_cost_is_locked_in"] },
 ]
 
 ["601.2i"]
@@ -284,10 +286,11 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/corners.rs::forbidden_for_small_x",
+  "crates/cards/tests/rules/declaring.rs::void_winnower",
   "crates/cards/tests/rules/limits.rs::forbidden_for_some_x",
 ]
 examples = [
-  { hash = "d624fcc3d104", tests = [] },
+  { hash = "d624fcc3d104", tests = ["crates/cards/tests/rules/declaring.rs::void_winnower"] },
 ]
 
 ["601.3b"]
@@ -303,13 +306,14 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/corners.rs::flash_if_x_is_large",
+  "crates/cards/tests/rules/examples.rs::bestowing_as_though_it_had_flash",
   "crates/cards/tests/rules/for_a_time.rs::quicken",
   "crates/cards/tests/rules/limits.rs::as_though_they_had_flash",
   "crates/cards/tests/rules/limits.rs::flash_if_x_is_small",
   "crates/cards/tests/rules/setup.rs::a_leyline",
 ]
 examples = [
-  { hash = "3d7902ec7457", tests = [] },
+  { hash = "3d7902ec7457", tests = ["crates/cards/tests/rules/examples.rs::bestowing_as_though_it_had_flash"] },
 ]
 
 ["601.3c"]

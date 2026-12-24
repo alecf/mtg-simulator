@@ -345,11 +345,12 @@ tests = [
   "crates/cards/tests/rules/corners.rs::rarer_hybrid_symbols",
   "crates/cards/tests/rules/costs.rs::phyrexian_mana",
   "crates/cards/tests/rules/costs.rs::saving_after_choosing_to_pay_life",
+  "crates/cards/tests/rules/examples.rs::two_phyrexian_mana",
   "crates/cards/tests/rules/rare_keywords.rs::compleated",
   "crates/engine/src/types.rs::colors_come_from_mana_symbols",
 ]
 examples = [
-  { hash = "19d65910d184", tests = [] },
+  { hash = "19d65910d184", tests = ["crates/cards/tests/rules/examples.rs::two_phyrexian_mana"] },
 ]
 
 ["107.4g"]

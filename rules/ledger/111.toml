@@ -38,11 +38,12 @@ code = [
   "crates/engine/src/token.rs",
 ]
 tests = [
+  "crates/cards/tests/rules/examples.rs::a_saproling",
   "crates/cards/tests/rules/tokens.rs::creating_tokens",
   "crates/cards/tests/rules/tokens.rs::tokens_of_variable_size",
 ]
 examples = [
-  { hash = "91cf658da4ff", tests = [] },
+  { hash = "91cf658da4ff", tests = ["crates/cards/tests/rules/examples.rs::a_saproling"] },
 ]
 
 ["111.4"]
@@ -52,14 +53,15 @@ code = [
   "crates/engine/src/token.rs",
 ]
 tests = [
+  "crates/cards/tests/rules/examples.rs::the_names_of_tokens",
   "crates/cards/tests/rules/tokens.rs::a_token_each_turn",
   "crates/cards/tests/rules/tokens.rs::creating_tokens",
   "crates/cards/tests/rules/x.rs::a_legendary_token",
 ]
 examples = [
-  { hash = "0cc09b5515bc", tests = [] },
-  { hash = "71d94a1d6cbf", tests = [] },
-  { hash = "e2bfdfb0f205", tests = [] },
+  { hash = "0cc09b5515bc", tests = ["crates/cards/tests/rules/examples.rs::the_names_of_tokens"] },
+  { hash = "71d94a1d6cbf", tests = ["crates/cards/tests/rules/examples.rs::the_names_of_tokens"] },
+  { hash = "e2bfdfb0f205", tests = ["crates/cards/tests/rules/examples.rs::the_names_of_tokens"] },
 ]
 
 ["111.5"]
@@ -368,9 +370,10 @@ tests = [
   "crates/cards/tests/rules/copies.rs::a_copy_of_nothing",
   "crates/cards/tests/rules/copies.rs::heat_shimmer_and_second_harvest",
   "crates/cards/tests/rules/copies.rs::kiki_jiki",
+  "crates/cards/tests/rules/examples.rs::mimic_vat",
 ]
 examples = [
-  { hash = "f07475167f12", tests = [] },
+  { hash = "f07475167f12", tests = ["crates/cards/tests/rules/examples.rs::mimic_vat"] },
 ]
 
 ["111.13"]

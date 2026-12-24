@@ -62,6 +62,9 @@ status = "implemented"
 code = [
   "crates/engine/src/announce.rs::can_pay_one",
   "crates/engine/src/announce.rs::step_pay",
+  "crates/engine/src/card.rs::def",
+  "crates/engine/src/event.rs",
+  "crates/engine/src/replace.rs::would",
 ]
 tests = [
   "crates/cards/tests/rules/abilities.rs::paying_life",

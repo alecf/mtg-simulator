@@ -224,9 +224,9 @@ tests = [
   "crates/cards/tests/rules/layers.rs::switching_power_and_toughness",
 ]
 examples = [
-  { hash = "914e14027011", tests = [] },
-  { hash = "5b57b1d9cb58", tests = [] },
-  { hash = "57517089ed33", tests = [] },
+  { hash = "914e14027011", tests = ["crates/cards/tests/rules/layers.rs::switching_power_and_toughness"] },
+  { hash = "5b57b1d9cb58", tests = ["crates/cards/tests/rules/layers.rs::switching_power_and_toughness"] },
+  { hash = "57517089ed33", tests = ["crates/cards/tests/rules/layers.rs::switching_power_and_toughness"] },
 ]
 
 ["613.5"]
@@ -237,12 +237,14 @@ code = [
   "crates/engine/src/layers.rs::apply_layers",
 ]
 tests = [
+  "crates/cards/tests/rules/examples.rs::gray_ogre",
+  "crates/cards/tests/rules/examples.rs::honor_of_the_pure",
   "crates/cards/tests/rules/layers.rs::a_creature_becomes_white_and_then_red",
   "crates/cards/tests/rules/layers.rs::setting_comes_before_adding",
 ]
 examples = [
-  { hash = "3c8bd4384fe3", tests = [] },
-  { hash = "6c5fd9d4b574", tests = [] },
+  { hash = "3c8bd4384fe3", tests = ["crates/cards/tests/rules/examples.rs::honor_of_the_pure"] },
+  { hash = "6c5fd9d4b574", tests = ["crates/cards/tests/rules/examples.rs::gray_ogre"] },
 ]
 
 ["613.6"]
@@ -254,6 +256,8 @@ code = [
   "crates/engine/src/layers.rs::all",
 ]
 tests = [
+  "crates/cards/tests/rules/examples.rs::an_effect_in_two_layers",
+  "crates/cards/tests/rules/examples.rs::svogthos_step_by_step",
   "crates/cards/tests/rules/layers.rs::act_of_treason",
   "crates/cards/tests/rules/layers.rs::dralnus_crusade",
   "crates/cards/tests/rules/layers.rs::humility_and_opalescence",
@@ -262,10 +266,10 @@ tests = [
   "crates/cards/tests/rules/upheaval.rs::a_stolen_thief",
 ]
 examples = [
-  { hash = "7acf409039ae", tests = [] },
-  { hash = "991acb03b89b", tests = [] },
-  { hash = "1cfe40cccec2", tests = [] },
-  { hash = "7befeb2ebbf4", tests = [] },
+  { hash = "7acf409039ae", tests = ["crates/cards/tests/rules/examples.rs::an_effect_in_two_layers"] },
+  { hash = "991acb03b89b", tests = ["crates/cards/tests/rules/layers.rs::act_of_treason"] },
+  { hash = "1cfe40cccec2", tests = ["crates/cards/tests/rules/layers.rs::noncreature_artifacts_become_creatures"] },
+  { hash = "7befeb2ebbf4", tests = ["crates/cards/tests/rules/examples.rs::svogthos_step_by_step"] },
 ]
 
 ["613.7"]
@@ -298,7 +302,7 @@ tests = [
   "crates/cards/tests/rules/upheaval.rs::a_granted_hand_size",
 ]
 examples = [
-  { hash = "e7aca6c7af2c", tests = [] },
+  { hash = "e7aca6c7af2c", tests = ["crates/cards/tests/rules/layers.rs::rune_of_flight_on_a_hammer"] },
 ]
 
 ["613.7b"]
@@ -485,13 +489,15 @@ code = [
   "crates/engine/src/layers.rs::applies_to",
 ]
 tests = [
+  "crates/cards/tests/rules/examples.rs::enchanted_to_be_white",
+  "crates/cards/tests/rules/examples.rs::flying_or_not",
   "crates/cards/tests/rules/layers.rs::creatures_with_no_abilities",
   "crates/cards/tests/rules/layers.rs::gaining_and_losing_flying",
   "crates/cards/tests/rules/layers.rs::painted_white_for_a_bonus",
 ]
 examples = [
-  { hash = "281244b5b255", tests = [] },
-  { hash = "8b9cd2f20a51", tests = [] },
+  { hash = "281244b5b255", tests = ["crates/cards/tests/rules/examples.rs::flying_or_not"] },
+  { hash = "8b9cd2f20a51", tests = ["crates/cards/tests/rules/examples.rs::enchanted_to_be_white"] },
 ]
 
 ["613.10"]

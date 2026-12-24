@@ -400,10 +400,12 @@ hash = "6f5dda2506c6"
 status = "implemented"
 code = [
   "crates/engine/src/announce.rs::step_pay",
+  "crates/engine/src/card.rs::def",
 ]
 tests = [
   "crates/cards/tests/rules/entering.rs::a_cost_changed_by_an_effect",
   "crates/cards/tests/rules/entering_keywords.rs::paying_by_drawing",
+  "crates/cards/tests/rules/examples.rs::breeding_pool_from_the_library",
 ]
 examples = [
   { hash = "979f192b7708", tests = ["crates/cards/tests/rules/entering_keywords.rs::paying_by_drawing"] },
@@ -425,6 +427,7 @@ tests = [
   "crates/cards/tests/rules/corners.rs::standstill",
   "crates/cards/tests/rules/costs.rs::mana_abilities_during_resolution",
   "crates/cards/tests/rules/details.rs::paying_the_x_of_the_spell",
+  "crates/cards/tests/rules/examples.rs::dermoplasm_and_gather_specimens",
   "crates/cards/tests/rules/permissions.rs::a_hybrid_symbol_during_resolution",
   "crates/cards/tests/rules/spells.rs::counter_unless_they_pay",
   "crates/cards/tests/rules/triggers.rs::a_reflexive_trigger",
@@ -433,7 +436,7 @@ tests = [
 ]
 examples = [
   { hash = "d802b11d0a90", tests = ["crates/cards/tests/rules/corners.rs::standstill"] },
-  { hash = "5d86aa14d7ce", tests = [] },
+  { hash = "5d86aa14d7ce", tests = ["crates/cards/tests/rules/examples.rs::dermoplasm_and_gather_specimens"] },
 ]
 
 ["118.12a"]

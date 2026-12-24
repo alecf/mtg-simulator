@@ -53,6 +53,7 @@ tests = [
   "crates/cards/tests/rules/corners.rs::a_number_from_an_illegal_target",
   "crates/cards/tests/rules/corners.rs::one_permanent_as_two_targets",
   "crates/cards/tests/rules/counters.rs::counters_with_nowhere_to_go",
+  "crates/cards/tests/rules/examples.rs::a_spell_whose_target_is_illegal",
   "crates/cards/tests/rules/mode_keywords.rs::awaken_with_another_target",
   "crates/cards/tests/rules/phasing.rs::reality_ripple_in_response",
   "crates/cards/tests/rules/protecting.rs::protection_in_response",
@@ -65,7 +66,7 @@ tests = [
   "crates/cards/tests/rules/text.rs::changing_a_spell",
 ]
 examples = [
-  { hash = "81124384adb4", tests = [] },
+  { hash = "81124384adb4", tests = ["crates/cards/tests/rules/examples.rs::a_spell_whose_target_is_illegal"] },
   { hash = "390e820de8ea", tests = ["crates/cards/tests/rules/corners.rs::one_permanent_as_two_targets"] },
 ]
 
@@ -202,10 +203,11 @@ code = [
   "crates/engine/src/eval.rs::quality",
 ]
 tests = [
+  "crates/cards/tests/rules/examples.rs::both_colors_count",
   "crates/cards/tests/rules/spells.rs::destroying_all_white_creatures",
 ]
 examples = [
-  { hash = "daf3e7900bff", tests = [] },
+  { hash = "daf3e7900bff", tests = ["crates/cards/tests/rules/examples.rs::both_colors_count"] },
 ]
 
 ["608.2k"]

@@ -407,10 +407,11 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/copies.rs::switcheroo",
+  "crates/cards/tests/rules/examples.rs::half_an_exchange",
   "crates/cards/tests/rules/limits.rs::exchanging_life_totals",
 ]
 examples = [
-  { hash = "be3eea6b5b23", tests = [] },
+  { hash = "be3eea6b5b23", tests = ["crates/cards/tests/rules/examples.rs::half_an_exchange"] },
 ]
 
 ["701.12b"]
@@ -828,10 +829,11 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/doing.rs::osseous_exhale",
+  "crates/cards/tests/rules/examples.rs::revealing_what_is_revealed",
   "crates/cards/tests/rules/libraries.rs::hands_played_revealed",
 ]
 examples = [
-  { hash = "405391d2debf", tests = [] },
+  { hash = "405391d2debf", tests = ["crates/cards/tests/rules/examples.rs::revealing_what_is_revealed"] },
 ]
 
 ["701.20d"]
@@ -1118,11 +1120,12 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/corners.rs::shuffled_although_the_cards_are_gone",
+  "crates/cards/tests/rules/examples.rs::black_suns_zenith_with_flashback",
   "crates/cards/tests/rules/libraries.rs::shuffled_with_nothing",
 ]
 examples = [
   { hash = "40c6d143b7d2", tests = ["crates/cards/tests/rules/corners.rs::shuffled_although_the_cards_are_gone"] },
-  { hash = "b31d70a3227c", tests = [] },
+  { hash = "b31d70a3227c", tests = ["crates/cards/tests/rules/examples.rs::black_suns_zenith_with_flashback"] },
 ]
 
 ["701.24d"]

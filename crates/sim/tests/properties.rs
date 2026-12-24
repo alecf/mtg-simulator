@@ -1779,6 +1779,50 @@ fn games_with_double_faced_cards_keep_all_invariants() {
     check_many(&matchup(FACES, FACES), 69, games(100), 12, None).unwrap();
 }
 
+const EXAMPLES_BLUE_BLACK: &[(usize, &str)] = &[
+    (8, "Island"),
+    (8, "Swamp"),
+    (2, "Plains"),
+    (4, "Breeding Pool"),
+    (3, "Doomed Dissenter"),
+    (3, "Mimic Vat"),
+    (2, "Paradise Plume"),
+    (3, "Stormscape Battlemage"),
+    (3, "Silvergill Adept"),
+    (3, "Black Sun's Zenith"),
+    (2, "Arbiter of the Ideal"),
+    (3, "Copy Artifact"),
+    (2, "Quicksilver Gargantuan"),
+    (2, "Spitting Image"),
+    (3, "Memnite"),
+    (3, "Sol Ring"),
+];
+const EXAMPLES_RED_GREEN_WHITE: &[(usize, &str)] = &[
+    (7, "Forest"),
+    (7, "Mountain"),
+    (4, "Plains"),
+    (3, "Swamp"),
+    (2, "Island"),
+    (3, "Jade Mage"),
+    (3, "Dwarven Reinforcements"),
+    (2, "Minsc, Beloved Ranger"),
+    (2, "Anointed Procession"),
+    (2, "Lost Order of Jarkeld"),
+    (2, "Arc-Slogger"),
+    (2, "Sisters of Stone Death"),
+    (3, "Thunderscape Familiar"),
+    (3, "Recoup"),
+    (3, "Rowen"),
+    (2, "Moritte of the Frost"),
+    (2, "Frontline Heroism"),
+    (3, "Giant Growth"),
+];
+#[test]
+fn games_with_cards_from_examples_keep_all_invariants() {
+    let decks = matchup(EXAMPLES_BLUE_BLACK, EXAMPLES_RED_GREEN_WHITE);
+    check_many(&decks, 70, games(100), 12, None).unwrap();
+}
+
 const RING_WHITE_BLUE: &[(usize, &str)] = &[
     (10, "Island"),
     (10, "Plains"),
@@ -1951,6 +1995,8 @@ fn every_card_with_an_ability_is_played() {
         DISGUISES,
         BONDS,
         FACES,
+        EXAMPLES_BLUE_BLACK,
+        EXAMPLES_RED_GREEN_WHITE,
         RARITIES,
         RING_WHITE_BLUE,
         RING_WHITE_BLACK,

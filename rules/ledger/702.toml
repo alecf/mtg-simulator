@@ -41,7 +41,7 @@ tests = [
 ]
 examples = [
   { hash = "3cd531b60671", tests = ["crates/cards/tests/rules/keyword_costs.rs::echo_with_a_variable_cost"] },
-  { hash = "9249bcb6a409", tests = [] },
+  { hash = "9249bcb6a409", tests = [], note = "M7: needs split cards (709) and a spell that has only one of its halves." },
 ]
 
 ["702.1c"]
@@ -1102,11 +1102,12 @@ tests = [
   "crates/cards/tests/rules/damage.rs::trample",
   "crates/cards/tests/rules/damage.rs::trample_and_deathtouch",
   "crates/cards/tests/rules/damage.rs::trample_and_planeswalkers",
+  "crates/cards/tests/rules/examples.rs::trampling_over_protection",
   "crates/engine/src/decision.rs::picks_reach_every_division_with_ranks",
 ]
 examples = [
   { hash = "1ec45047b367", tests = ["crates/cards/tests/rules/damage.rs::lethal_damage_from_several"] },
-  { hash = "7072b94ffa3a", tests = [] },
+  { hash = "7072b94ffa3a", tests = ["crates/cards/tests/rules/examples.rs::trampling_over_protection"] },
 ]
 
 ["702.19c"]
@@ -1454,10 +1455,11 @@ tests = [
   "crates/cards/tests/rules/entering_keywords.rs::braid_of_fire",
   "crates/cards/tests/rules/entering_keywords.rs::cumulative_upkeep",
   "crates/cards/tests/rules/entering_keywords.rs::owl_keeper",
+  "crates/cards/tests/rules/examples.rs::cumulative_upkeep_of_two_creatures",
 ]
 examples = [
   { hash = "700a9dddd23e", tests = ["crates/cards/tests/rules/entering_keywords.rs::sacrificing_for_each_counter"] },
-  { hash = "377f7ea92202", tests = [] },
+  { hash = "377f7ea92202", tests = ["crates/cards/tests/rules/examples.rs::cumulative_upkeep_of_two_creatures"] },
 ]
 
 ["702.24b"]
@@ -2398,9 +2400,10 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/entering_keywords.rs::sunburst",
+  "crates/cards/tests/rules/examples.rs::modular_sunburst",
 ]
 examples = [
-  { hash = "3ff5065d5c72", tests = [] },
+  { hash = "3ff5065d5c72", tests = ["crates/cards/tests/rules/examples.rs::modular_sunburst"] },
 ]
 
 ["702.44d"]
@@ -6333,10 +6336,11 @@ code = [
   "crates/engine/src/event.rs::total_toxic",
 ]
 tests = [
+  "crates/cards/tests/rules/examples.rs::toxic_two_and_one",
   "crates/cards/tests/rules/protecting.rs::toxic",
 ]
 examples = [
-  { hash = "39c7ef610792", tests = [] },
+  { hash = "39c7ef610792", tests = ["crates/cards/tests/rules/examples.rs::toxic_two_and_one"] },
 ]
 
 ["702.164c"]

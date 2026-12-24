@@ -57,7 +57,7 @@ fn subtypes(s: &Play, id: ObjId) -> Vec<String> {
 
 // ---- Becoming a copy ----
 
-// The examples: it still gets +3/+3, and it has this ability. [CR 707.4, 707.9a, 613.2]
+// The examples: it still gets +3/+3, and it has this ability. [CR 707.4, 707.4#1, 707.9a, 613.2]
 // [CR 613.2a, 707.2a]
 #[test]
 fn unstable_shapeshifter() {
@@ -166,7 +166,7 @@ fn dimir_doppelganger() {
     assert_eq!(s.names(B, Zone::Exile).len(), 2);
 }
 
-// The example: the ability tracks the permanent, whatever it is by then. [CR 707.11, 201.5]
+// The example: the ability tracks the permanent, whatever it is by then. [CR 707.11, 201.5, 707.11#1]
 #[test]
 fn a_shapeshifter_as_olivia() {
     let mut s = scene("Unstable Shapeshifter; 2 Mountain", "2 Swamp; 2 Mountain; Hill Giant")

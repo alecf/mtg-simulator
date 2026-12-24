@@ -166,10 +166,12 @@ status = "implemented"
 code = [
   "crates/engine/src/card.rs::def",
   "crates/engine/src/combat.rs",
+  "crates/engine/src/frame.rs::reveal_first_drawn",
   "crates/engine/src/replace.rs::enter_as",
 ]
 tests = [
   "crates/cards/tests/rules/entering.rs::wall_of_stolen_identity",
+  "crates/cards/tests/rules/examples.rs::rowen",
   "crates/cards/tests/rules/markers.rs::watchful_naga",
 ]
 
@@ -180,11 +182,12 @@ code = [
   "crates/engine/src/eval.rs::holds",
 ]
 tests = [
+  "crates/cards/tests/rules/examples.rs::stormscape_battlemage",
   "crates/cards/tests/rules/newer.rs::vitu_ghazi_inspector",
   "crates/cards/tests/rules/triggers.rs::two_kicker_costs",
 ]
 examples = [
-  { hash = "756a535df86f", tests = [] },
+  { hash = "756a535df86f", tests = ["crates/cards/tests/rules/examples.rs::stormscape_battlemage"] },
 ]
 
 ["607.2j"]
@@ -261,20 +264,23 @@ code = [
   "crates/engine/src/eval.rs::holds",
 ]
 tests = [
+  "crates/cards/tests/rules/examples.rs::paradise_plume",
   "crates/cards/tests/rules/triggers.rs::two_kicker_costs",
 ]
 examples = [
-  { hash = "1aacf7cd485d", tests = [] },
+  { hash = "1aacf7cd485d", tests = ["crates/cards/tests/rules/examples.rs::paradise_plume"] },
 ]
 
 ["607.5"]
 hash = "f5488483cf65"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::itself",
   "crates/engine/src/eval.rs",
   "crates/engine/src/eval.rs::all_refs",
   "crates/engine/src/eval.rs::links",
   "crates/engine/src/event.rs",
+  "crates/engine/src/layers.rs::settle",
   "crates/engine/src/resolve.rs::step_run",
   "crates/engine/src/state.rs::paid_as",
   "crates/engine/src/view.rs",
@@ -282,6 +288,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/copies.rs::linked_abilities_of_a_copy",
   "crates/cards/tests/rules/copies.rs::linked_abilities_of_a_new_copy",
+  "crates/cards/tests/rules/examples.rs::abilities_gained_together_are_linked",
   "crates/cards/tests/rules/reviewed_instances.rs::bargain_given",
   "crates/cards/tests/rules/reviewed_instances.rs::blitz_printed_and_given",
   "crates/cards/tests/rules/reviewed_instances.rs::casualty_given_twice",
@@ -289,7 +296,7 @@ tests = [
   "crates/cards/tests/rules/reviewed_instances.rs::squad_given_twice",
 ]
 examples = [
-  { hash = "dcf5e5d32835", tests = [] },
+  { hash = "dcf5e5d32835", tests = ["crates/cards/tests/rules/examples.rs::abilities_gained_together_are_linked"] },
 ]
 
 ["607.5a"]
@@ -304,9 +311,10 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/entering.rs::nothing_was_chosen",
+  "crates/cards/tests/rules/examples.rs::a_color_for_another_ability",
   "crates/cards/tests/rules/protecting.rs::unstable_shapeshifter_and_voice_of_all",
 ]
 examples = [
   { hash = "e5b94b001db4", tests = ["crates/cards/tests/rules/protecting.rs::unstable_shapeshifter_and_voice_of_all"] },
-  { hash = "fa6dd1f4fcea", tests = [] },
+  { hash = "fa6dd1f4fcea", tests = ["crates/cards/tests/rules/examples.rs::a_color_for_another_ability"] },
 ]

@@ -7,7 +7,8 @@
     ledger.py report [-v]      counts by status, overall and per section
     ledger.py show ID...       print rule text and its ledger entry
     ledger.py list STATUS [PREFIX]   list rules having a status
-    ledger.py set              read "ID STATUS [note]" lines from stdin
+    ledger.py set              read "ID STATUS [note]" lines from stdin, or
+                               "ID#N [note]": why that example has no test
 
 Tags. A bracketed tag such as `[CR 704.5a, 601.2f#1]` links a place to rules;
 `#1` names the rule's first example. In the comment block directly above a test
@@ -145,11 +146,17 @@ def build(doc: cr_parse.Document, old: dict[str, dict], links: Links) -> dict[st
             "code": sorted(links.code.get(r.id, ())),
             "tests": sorted(links.tests.get(r.id, ())),
             "examples": [
-                {"hash": h, "tests": sorted(links.tests.get(f"{r.id}#{i}", ()))}
+                {"hash": h, "tests": sorted(links.tests.get(f"{r.id}#{i}", ()))} | why(prev, h)
                 for i, h in enumerate(r.example_hashes, 1)
             ],
         }
     return new
+
+
+def why(entry: dict, example: str) -> dict[str, str]:
+    """The reason recorded for an example without a test, if there is one."""
+    notes = (x.get("note") for x in entry.get("examples", []) if x["hash"] == example)
+    return next(({"note": n} for n in notes if n), {})
 
 
 def render(section: str, title: str, entries: dict[str, dict]) -> str:
@@ -166,7 +173,8 @@ def render(section: str, title: str, entries: dict[str, dict]) -> str:
             out.append("examples = [")
             for x in e["examples"]:
                 tests = ", ".join(q(t) for t in x["tests"])
-                out.append(f"  {{ hash = {q(x['hash'])}, tests = [{tests}] }},")
+                note = f", note = {q(x['note'])}" if x.get("note") else ""
+                out.append(f"  {{ hash = {q(x['hash'])}, tests = [{tests}]{note} }},")
             out.append("]")
     return "\n".join(out) + "\n"
 
@@ -211,6 +219,9 @@ def problems_in(doc: cr_parse.Document, old: dict[str, dict], links: Links) -> l
                 out.append(f"{rule_id}: implemented without a test")
             if not f["code"]:
                 out.append(f"{rule_id}: implemented without a code tag")
+        for i, x in enumerate(f["examples"], 1):
+            if x["tests"] and x.get("note"):
+                out.append(f"{rule_id}#{i}: has a test and a reason for having none")
         if status in NEEDS_NOTE:
             if len(note) < MIN_NOTE:
                 out.append(f"{rule_id}: {status} needs a specific note")
@@ -282,6 +293,8 @@ def main(argv: list[str]) -> int:
                 print(f"{r.id} [{e.get('status')}] {r.text}")
                 for i, x in enumerate(r.examples, 1):
                     print(f"  #{i} {x}")
+                    if note := e.get("examples", [{}] * i)[i - 1].get("note"):
+                        print(f"     no test: {note}")
                 if e.get("note"):
                     print(f"  note: {e['note']}")
                 if e.get("tests"):
@@ -294,6 +307,11 @@ def main(argv: list[str]) -> int:
     elif cmd == "set":
         for line in sys.stdin:
             if not line.strip() or line.startswith("#"):
+                continue
+            if "#" in line.split()[0]:
+                name, *note = line.strip().split(None, 1)
+                rule_id, n = name.split("#")
+                old[rule_id]["examples"][int(n) - 1]["note"] = note[0] if note else ""
                 continue
             rule_id, status, *note = line.strip().split(None, 2)
             if rule_id not in old or status not in STATUSES:

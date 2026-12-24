@@ -17,11 +17,12 @@ code = [
   "crates/engine/src/layers.rs",
 ]
 tests = [
+  "crates/cards/tests/rules/examples.rs::lost_order_of_jarkeld",
   "crates/cards/tests/rules/layers.rs::a_star_without_its_ability",
   "crates/cards/tests/rules/layers.rs::abilities_that_define_characteristics",
 ]
 examples = [
-  { hash = "98f111345c78", tests = [] },
+  { hash = "98f111345c78", tests = ["crates/cards/tests/rules/examples.rs::lost_order_of_jarkeld"] },
 ]
 
 ["208.2b"]

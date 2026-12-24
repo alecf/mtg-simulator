@@ -112,6 +112,7 @@ hash = "4fa1dd1e2ee4"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
+  "crates/engine/src/card.rs::holds",
   "crates/engine/src/combat.rs::step_block",
   "crates/engine/src/event.rs",
   "crates/engine/src/state.rs::plan",

@@ -198,6 +198,14 @@ pub enum Ability {
     /// "You may reveal this card from your hand as you draw it if it's the first card you've
     /// drawn this turn. When you reveal this card this way, [body]". [CR 121.9, 702.94a]
     MayRevealAsDrawn(Arc<Body>),
+    /// "Reveal the first card you draw each turn. Whenever you reveal a [what] card this way,
+    /// [body]". That card is `Triggering`. [CR 603.11, 607.2h]
+    RevealsFirstDrawn {
+        #[serde(default)]
+        what: Vec<Filter>,
+        #[serde(default)]
+        body: Arc<Body>,
+    },
     /// "[what] can't block [whom] unless their controller pays [cost]."
     /// [CR 509.1c, 509.1d]
     BlockCost {
@@ -491,6 +499,11 @@ pub enum Would {
         /// "Damage that would reduce [their] life total". [CR 120.4c]
         #[serde(default)]
         from_damage: bool,
+    },
+    /// "If you would pay life". The amount is `Value::TriggeringAmount`. What happens instead
+    /// still pays the cost. [CR 118.11, 119.4]
+    PayLife {
+        who: Ref,
     },
     /// Counters would be put on [on]. [CR 614.16]
     PutCounters {
@@ -870,6 +883,9 @@ pub enum Modify {
         words: Vec<Keyword>,
         from: Ref,
     },
+    /// "Gains all activated abilities of [these]", those they have when the effect begins. If
+    /// they are linked, those it gains are too. [CR 607.5]
+    GainActivated(Ref),
     LoseAbilities,
     /// "Loses this ability": the one that says so.
     LoseThis,
@@ -1587,6 +1603,11 @@ pub enum When {
     },
     /// "Whenever [what] becomes tapped". [CR 603.2e]
     Tapped {
+        what: Vec<Filter>,
+    },
+    /// "Whenever [what] becomes untapped", which is what inspired abilities are about.
+    /// [CR 207.2c, 603.2e]
+    Untapped {
         what: Vec<Filter>,
     },
     /// "Whenever one or more [kind] counters are put on [what]", or on a player.
@@ -2438,10 +2459,13 @@ pub enum Effect {
         count: Value,
         #[serde(default)]
         new_targets: bool,
-        /// "For each [of these] it could target", or "the copy targets [this]": each of
-        /// its targets is that one, or there is no such copy. [CR 707.10d, 707.10e]
+        /// "For each [of these] it could target": each of its targets is that one, or there is
+        /// no such copy. [CR 707.10d]
         #[serde(default)]
         each: Option<Ref>,
+        /// "The copy targets [this]". If there are several, one of them is chosen. [CR 707.10e]
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        at: Option<Ref>,
         #[serde(default)]
         except: Vec<Except>,
     },
@@ -3098,6 +3122,8 @@ pub enum Filter {
     Unblocked,
     /// Blocking one of these.
     BlockingWhat(Ref),
+    /// "Blocked by [these]". [CR 509.1g]
+    BlockedByWhat(Ref),
     /// It was declared as an attacker this turn.
     Attacked,
     /// The same, as attacking one of these, whatever it attacks now. [CR 508.6, 508.7a]

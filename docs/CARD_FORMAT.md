@@ -208,6 +208,12 @@ knows nothing of a bargain ability that something else gave the spell (607.5).
 | "Until end of turn, you may play that card" (in exile) | `Rules(rules: [MayPlay(what: Slot("it"))])`; "creature spells from among those" is `what: Those(Slot("it"), [Type(Creature)])` |
 | "You may plot nonland cards from the top of your library" | `SpecialFrom(word: Plot, zone: Library, what: [..])` |
 | "Companion — Each nonland card in your starting deck has an odd mana value" | `Companion(each: [Not(Type(Land))], is: [Not(EvenManaValue)])` |
+| "Whenever this becomes untapped" (inspired) | `Untapped(what: [This])` |
+| "If you would pay life, ... instead" | `Replace(would: PayLife(who: You), does: [Do([..])])`; the cost is still paid |
+| "Reveal the first card you draw each turn. Whenever you reveal a basic land card this way, draw a card" | `RevealsFirstDrawn(what: [In(Hand), Type(Land), Supertype(Basic)], body: (..))` |
+| "Copy that spell. The copy targets that token" | `Copy(what: .., at: Slot("it"))`: one is chosen if there are several. "Copy it for each creature it could target" is `each` |
+| "Gains all activated abilities of target creature" | `Lasting(what: This, does: [GainActivated(Target(0))])` |
+| "Creature blocking or blocked by this" | `OneOf([BlockingWhat(This), BlockedByWhat(This)])` |
 | "Any time you could cast an instant, you may discard this card" and other special actions | `Special(when: AnyTime, cost: [Discard(what: [This])])` |
 | "Until you lose control of the spell or the permanent it becomes" | `until: While(Is(Slot("#those"), [ControlledBy(You)]))` |
 | "Time travel" | `Act(act: TimeTravel)` |

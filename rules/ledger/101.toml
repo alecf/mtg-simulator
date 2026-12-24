@@ -25,6 +25,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/corners.rs::a_player_who_cant_lose_to_an_effect",
+  "crates/cards/tests/rules/examples.rs::an_additional_land_and_none",
   "crates/cards/tests/rules/for_a_time.rs::silence",
   "crates/cards/tests/rules/interactions.rs::not_countered_this_way",
   "crates/cards/tests/rules/limits.rs::a_life_total_that_cant_change",
@@ -37,7 +38,7 @@ tests = [
   "crates/cards/tests/rules/spell_keywords.rs::split_second_and_casting_for_free",
 ]
 examples = [
-  { hash = "22df2d0ec4ae", tests = [] },
+  { hash = "22df2d0ec4ae", tests = ["crates/cards/tests/rules/examples.rs::an_additional_land_and_none"] },
 ]
 
 ["101.2a"]

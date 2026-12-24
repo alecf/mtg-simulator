@@ -684,7 +684,10 @@ impl Game {
             {
                 out.push(object(*obj));
             }
-            (When::Tapped { what }, Event::Tap { obj }) if is(*obj, what) => {
+            (When::Tapped { what }, Event::Tap { obj })
+            | (When::Untapped { what }, Event::Untap { obj })
+                if is(*obj, what) =>
+            {
                 out.push(object(*obj));
             }
             _ => {}

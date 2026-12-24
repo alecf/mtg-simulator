@@ -73,6 +73,17 @@ def section_done(*prefixes: str) -> int:
     return bool(left)
 
 
+def examples() -> int:
+    """Each example of an `implemented` rule has a test, or a reason why it has none yet."""
+    sys.path.insert(0, str(ROOT / "rules"))
+    import ledger
+
+    left = [f"{i}#{n}" for i, e in ledger.read_ledger().items() if e["status"] == "implemented"
+            for n, x in enumerate(e.get("examples", []), 1) if not x["tests"] and not x.get("note")]
+    print(f"{len(left)} examples without a test or a reason:", " ".join(left[:40]))
+    return bool(left)
+
+
 def later(n: str, *prefixes: str) -> int:
     """A rule in these sections that is still `todo` has a note naming a milestone after
     this one, such as "M5: ..."."""
@@ -106,7 +117,8 @@ def criteria(n: int) -> list[tuple[str, list[str]]]:
              [*me, "later", "5", "1", "5", "6", "701.19", "701.40", "707", "708"])],
         6: [("keyword actions and abilities, and sections 1, 5, 6, 707, and 708, done or for later",
              [*me, "later", "6", "1", "5", "6", "701", "702", "707", "708"]),
-            ("each keyword on a fixture card", [*me, "fixtures"])],
+            ("each keyword on a fixture card", [*me, "fixtures"]),
+            ("examples tested", [*me, "examples"])],
     }.get(n, [("criteria not written yet", ["false"])])
 
 

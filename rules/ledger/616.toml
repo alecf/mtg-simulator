@@ -100,7 +100,7 @@ tests = [
 ]
 examples = [
   { hash = "2cb822e6b94d", tests = ["crates/cards/tests/rules/replacing.rs::exile_or_library"] },
-  { hash = "d0c18a2699cc", tests = [] },
+  { hash = "d0c18a2699cc", tests = ["crates/cards/tests/rules/entering.rs::essence_of_the_wild"] },
 ]
 
 ["616.1g"]

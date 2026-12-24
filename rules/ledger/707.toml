@@ -28,12 +28,13 @@ tests = [
   "crates/cards/tests/rules/copies.rs::mirrorweave",
   "crates/cards/tests/rules/doing.rs::goaded_twice",
   "crates/cards/tests/rules/entering.rs::a_token_copy_of_a_planeswalker",
+  "crates/cards/tests/rules/examples.rs::a_clone_of_a_chimeric_staff",
   "crates/cards/tests/rules/rare_keywords.rs::a_clone_is_not_bestowed",
   "crates/cards/tests/rules/reviewed_keywords.rs::clone_of_animated_sunburst",
   "crates/cards/tests/rules/text.rs::copies_are_not_changed",
 ]
 examples = [
-  { hash = "991ead18b62a", tests = [] },
+  { hash = "991ead18b62a", tests = ["crates/cards/tests/rules/examples.rs::a_clone_of_a_chimeric_staff"] },
   { hash = "b669c3cc7109", tests = ["crates/cards/tests/rules/face_down.rs::a_copy_of_a_face_down_creature"] },
 ]
 
@@ -99,7 +100,7 @@ tests = [
   "crates/cards/tests/rules/copies.rs::unstable_shapeshifter",
 ]
 examples = [
-  { hash = "b2a33a39cf4e", tests = [] },
+  { hash = "b2a33a39cf4e", tests = ["crates/cards/tests/rules/copies.rs::unstable_shapeshifter"] },
 ]
 
 ["707.5"]
@@ -188,9 +189,10 @@ tests = [
   "crates/cards/tests/rules/copies.rs::unstable_shapeshifter",
   "crates/cards/tests/rules/entering.rs::a_clone_of_vesuvan_doppelganger",
   "crates/cards/tests/rules/entering.rs::wall_of_stolen_identity",
+  "crates/cards/tests/rules/examples.rs::a_clone_of_a_shapeshifter",
 ]
 examples = [
-  { hash = "77fe0e6b95da", tests = [] },
+  { hash = "77fe0e6b95da", tests = ["crates/cards/tests/rules/examples.rs::a_clone_of_a_shapeshifter"] },
 ]
 
 ["707.9b"]
@@ -204,9 +206,10 @@ tests = [
   "crates/cards/tests/rules/copies.rs::double_major",
   "crates/cards/tests/rules/copies.rs::fork",
   "crates/cards/tests/rules/copies.rs::soul_separator",
+  "crates/cards/tests/rules/examples.rs::copy_artifact",
 ]
 examples = [
-  { hash = "9b5c5da30335", tests = [] },
+  { hash = "9b5c5da30335", tests = ["crates/cards/tests/rules/examples.rs::copy_artifact"] },
 ]
 
 ["707.9c"]
@@ -231,11 +234,13 @@ code = [
 tests = [
   "crates/cards/tests/rules/copies.rs::keeping_its_color",
   "crates/cards/tests/rules/copies.rs::soul_separator",
+  "crates/cards/tests/rules/examples.rs::a_rogue_with_changeling",
+  "crates/cards/tests/rules/examples.rs::quicksilver_gargantuan",
   "crates/cards/tests/rules/layer_corners.rs::copying_all_but_the_types",
 ]
 examples = [
-  { hash = "ae98bf394153", tests = [] },
-  { hash = "e2037d991d00", tests = [] },
+  { hash = "ae98bf394153", tests = ["crates/cards/tests/rules/examples.rs::quicksilver_gargantuan"] },
+  { hash = "e2037d991d00", tests = ["crates/cards/tests/rules/examples.rs::a_rogue_with_changeling"] },
 ]
 
 ["707.9e"]
@@ -250,9 +255,10 @@ code = [
 tests = [
   "crates/cards/tests/rules/entering.rs::altered_ego",
   "crates/cards/tests/rules/entering.rs::altered_ego_as_clone",
+  "crates/cards/tests/rules/examples.rs::altered_ego_as_a_clone",
 ]
 examples = [
-  { hash = "20d1644bb0c5", tests = [] },
+  { hash = "20d1644bb0c5", tests = ["crates/cards/tests/rules/examples.rs::altered_ego_as_a_clone"] },
 ]
 
 ["707.9f"]
@@ -265,9 +271,10 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/entering.rs::exceptions_for_creatures_only",
+  "crates/cards/tests/rules/examples.rs::moritte_of_the_frost",
 ]
 examples = [
-  { hash = "794263dea984", tests = [] },
+  { hash = "794263dea984", tests = ["crates/cards/tests/rules/examples.rs::moritte_of_the_frost"] },
 ]
 
 ["707.9g"]
@@ -359,6 +366,7 @@ code = [
   "crates/engine/src/card.rs::any",
   "crates/engine/src/decision.rs",
   "crates/engine/src/resolve.rs::aimed",
+  "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [
   "crates/cards/tests/rules/copies.rs::zada",
@@ -370,12 +378,14 @@ status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
   "crates/engine/src/resolve.rs::aimed",
+  "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [
   "crates/cards/tests/rules/copies.rs::frontline_heroism",
+  "crates/cards/tests/rules/examples.rs::frontline_heroism_with_two_tokens",
 ]
 examples = [
-  { hash = "5ccd540a2392", tests = [] },
+  { hash = "5ccd540a2392", tests = ["crates/cards/tests/rules/examples.rs::frontline_heroism_with_two_tokens"] },
 ]
 
 ["707.10f"]
@@ -404,7 +414,7 @@ tests = [
   "crates/cards/tests/rules/copies.rs::a_shapeshifter_as_olivia",
 ]
 examples = [
-  { hash = "f34b96a46590", tests = [] },
+  { hash = "f34b96a46590", tests = ["crates/cards/tests/rules/copies.rs::a_shapeshifter_as_olivia"] },
 ]
 
 ["707.12"]

@@ -1,0 +1,239 @@
+// Cards that examples in the Comprehensive Rules are about.
+[
+    // ---- Tokens. CR 111 ----
+    (name: "Jade Mage", mana_cost: "{1}{G}", types: [Creature], subtypes: ["Human", "Shaman"],
+     power: 2, toughness: 1, abilities: [
+        Activated(cost: [Mana("{2}{G}")], body: (effects: [Create(token: New(
+            colors: [Green], types: [Creature], subtypes: ["Saproling"],
+            power: N(1), toughness: N(1),
+        ))])),
+    ]),
+    (name: "Dwarven Reinforcements", mana_cost: "{3}{R}", types: [Sorcery], abilities: [
+        Spell(effects: [Create(count: N(2), token: New(
+            colors: [Red], types: [Creature], subtypes: ["Dwarf", "Berserker"],
+            power: N(2), toughness: N(1),
+        ))]),
+        Named(word: Foretell, cost: [Mana("{1}{R}")]),
+    ]),
+    (name: "Minsc, Beloved Ranger", mana_cost: "{R}{G}{W}", supertypes: [Legendary],
+     types: [Creature], subtypes: ["Human", "Ranger"], power: 3, toughness: 3, abilities: [
+        Triggered(
+            when: Moves(what: [This], to: Battlefield),
+            body: (effects: [Create(token: New(
+                name: "Boo", colors: [Red], supertypes: [Legendary], types: [Creature],
+                subtypes: ["Hamster"], power: N(1), toughness: N(1),
+                abilities: [Keyword(Trample), Keyword(Haste)],
+            ))]),
+        ),
+        Activated(cost: [Mana("{X}")], sorcery_speed: true, body: (
+            targets: [(what: [Type(Creature), ControlledBy(You)])],
+            effects: [Lasting(what: Target(0), does: [
+                Base(power: X, toughness: X), Subtypes(types: ["Giant"], keep: true),
+            ])],
+        )),
+    ]),
+    (name: "Spitting Image", mana_cost: "{4}{G/U}{G/U}", types: [Sorcery], abilities: [
+        Spell(
+            targets: [(what: [Type(Creature)])],
+            effects: [Create(token: CopyOf(of: Target(0)))],
+        ),
+        Keyword(Retrace),
+    ]),
+    (name: "Doomed Dissenter", mana_cost: "{1}{B}", types: [Creature], subtypes: ["Human"],
+     power: 1, toughness: 1, abilities: [
+        Triggered(
+            when: Moves(what: [This], from: Battlefield, to: Graveyard),
+            body: (effects: [Create(token: New(
+                colors: [Black], types: [Creature], subtypes: ["Zombie"],
+                power: N(2), toughness: N(2),
+            ))]),
+        ),
+    ]),
+    (name: "Mimic Vat", mana_cost: "{3}", types: [Artifact], abilities: [
+        Triggered(
+            when: Moves(what: [Type(Creature), Not(Token)], from: Battlefield, to: Graveyard),
+            body: (effects: [May(then: [
+                Note(what: Those(Linked("card"), [In(Exile)]), slot: "others"),
+                Move(what: Now(Triggering), to: Exile, slot: "card"),
+                If(cond: Compare(Count(Slot("card")), Ge, N(1)), then: [
+                    Link("card"), Move(what: Slot("others"), to: Graveyard),
+                ]),
+            ])]),
+        ),
+        Activated(cost: [Mana("{3}"), Tap], body: (effects: [
+            Create(
+                token: CopyOf(of: Those(Linked("card"), [In(Exile)])),
+                slot: "it",
+            ),
+            Lasting(what: Slot("it"), does: [Gain([Keyword(Haste)])], until: Forever),
+            Delayed(ability: (
+                when: Step(step: End, whose: Players),
+                body: (effects: [Move(what: Slot("it"), to: Exile)]),
+            )),
+        ])),
+    ]),
+    (name: "Anointed Procession", mana_cost: "{3}{W}", types: [Enchantment], abilities: [
+        Replace(would: CreateTokens(who: You), does: [Amount(Times(2, TriggeringAmount))]),
+    ]),
+
+    // ---- Choices and linked abilities. CR 208.2a, 607 ----
+    (name: "Lost Order of Jarkeld", mana_cost: "{2}{W}{W}", types: [Creature],
+     subtypes: ["Human", "Knight"], power: 1, toughness: 1, abilities: [
+        Replace(would: Enter(), does: [First([
+            Choose(from: [Opponent], slot: "player"),
+            Link("player"),
+        ])]),
+        Defines([Base(
+            power: Sum([N(1), Count(All([Type(Creature), ControlledBy(Linked("player"))]))]),
+            toughness: Sum([N(1), Count(All([Type(Creature), ControlledBy(Linked("player"))]))]),
+        )]),
+    ]),
+    (name: "Paradise Plume", mana_cost: "{4}", types: [Artifact], abilities: [
+        Replace(would: Enter(), does: [First([
+            ChooseWord(from: Any(Color), slot: "color"),
+            Link("color"),
+        ])]),
+        Triggered(
+            when: Casts(who: Players, what: [Chosen("color")]),
+            body: (effects: [May(then: [GainLife(who: You, amount: N(1))])]),
+        ),
+        Activated(cost: [Tap], body: (effects: [AddManaOf(choices: Chosen("color"))])),
+    ]),
+    (name: "Stormscape Battlemage", mana_cost: "{2}{U}", types: [Creature],
+     subtypes: ["Metathran", "Wizard"], power: 2, toughness: 2, abilities: [
+        Named(word: Kicker, cost: [Mana("{W}")], name: "{W} kicker"),
+        Named(word: Kicker, cost: [Mana("{2}{B}")], name: "{2}{B} kicker"),
+        Triggered(
+            when: Moves(what: [This], to: Battlefield),
+            only_if: Paid("{W} kicker"),
+            body: (effects: [GainLife(who: You, amount: N(3))]),
+        ),
+        Triggered(
+            when: Moves(what: [This], to: Battlefield),
+            only_if: Paid("{2}{B} kicker"),
+            body: (
+                targets: [(what: [Type(Creature), Not(Color(Black))])],
+                effects: [DestroyForGood(Target(0))],
+            ),
+        ),
+    ]),
+    (name: "Arc-Slogger", mana_cost: "{3}{R}{R}", types: [Creature], subtypes: ["Beast"],
+     power: 4, toughness: 5, abilities: [
+        Activated(
+            cost: [
+                Mana("{R}"),
+                Exile(what: [In(Library), Among(Top(count: N(10)))], count: N(10)),
+            ],
+            body: (targets: [(what: [AnyTarget])], effects: [Damage(to: Target(0), amount: N(2))]),
+        ),
+    ]),
+    (name: "Sisters of Stone Death", mana_cost: "{4}{B}{B}{G}{G}", supertypes: [Legendary],
+     types: [Creature], subtypes: ["Gorgon"], power: 7, toughness: 5, abilities: [
+        Activated(cost: [Mana("{G}")], body: (
+            targets: [(what: [Type(Creature)])],
+            effects: [Rules(rules: [Must(what: Block(what: [Among(Target(0))], whom: [This]))])],
+        )),
+        Activated(cost: [Mana("{B}{G}")], body: (
+            targets: [(what: [Type(Creature), OneOf([BlockingWhat(This), BlockedByWhat(This)])])],
+            effects: [Move(what: Target(0), to: Exile, slot: "card"), Link("card")],
+        )),
+        Activated(cost: [Mana("{2}{B}")], body: (effects: [
+            Choose(from: [In(Exile), Among(Linked("card")), Type(Creature)], slot: "it"),
+            Move(what: Slot("it"), to: Battlefield, under: You),
+        ])),
+    ]),
+
+    // ---- Costs. CR 601.2h, 701.20c, 701.24c ----
+    (name: "Thunderscape Familiar", mana_cost: "{1}{R}", types: [Creature], subtypes: ["Kavu"],
+     power: 1, toughness: 1, abilities: [
+        Keyword(FirstStrike),
+        CostChange(
+            of: Spells(cast_by: You, what: [OneOf([Color(Black), Color(Green)])]),
+            by: Less(mana: "{1}"),
+        ),
+    ]),
+    (name: "Silvergill Adept", mana_cost: "{1}{U}", types: [Creature],
+     subtypes: ["Merfolk", "Wizard"], power: 2, toughness: 1, abilities: [
+        AdditionalCost([OneOf([
+            [Reveal(what: [In(Hand), OwnedBy(You), Subtype("Merfolk")])], [Mana("{3}")],
+        ])]),
+        Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [Draw(who: You)])),
+    ]),
+    (name: "Black Sun's Zenith", mana_cost: "{X}{B}{B}", types: [Sorcery], abilities: [
+        Spell(effects: [
+            PutCounters(kind: "-1/-1", count: X, on: All([Type(Creature)])),
+            Move(what: This, to: Library), Shuffle(who: Owner(This)),
+        ]),
+    ]),
+    (name: "Recoup", mana_cost: "{1}{R}", types: [Sorcery], abilities: [
+        Spell(
+            targets: [(what: [In(Graveyard), OwnedBy(You), Type(Sorcery)])],
+            effects: [Lasting(
+                what: Target(0),
+                does: [Gain([Named(word: Flashback, cost: [ManaCostOf(of: This)])])],
+            )],
+        ),
+        Named(word: Flashback, cost: [Mana("{3}{R}")]),
+    ]),
+
+    // ---- Entering. CR 603.11, 611.2e, 614.13b ----
+    (name: "Rowen", mana_cost: "{2}{G}{G}", types: [Enchantment], abilities: [
+        RevealsFirstDrawn(
+            what: [In(Hand), Type(Land), Supertype(Basic)],
+            body: (effects: [Draw(who: You)]),
+        ),
+    ]),
+    (name: "Arbiter of the Ideal", mana_cost: "{4}{U}{U}", types: [Creature],
+     subtypes: ["Sphinx"], power: 4, toughness: 5, abilities: [
+        Keyword(Flying),
+        Triggered(when: Untapped(what: [This]), body: (effects: [
+            Note(what: Top(), slot: "top"),
+            Reveal(what: Slot("top")),
+            If(
+                cond: Exists([
+                    In(Library), Among(Slot("top")),
+                    OneOf([Type(Artifact), Type(Creature), Type(Land)]),
+                ]),
+                then: [May(then: [Move(
+                    what: Slot("top"), to: Battlefield, counters: [("manifestation", N(1))],
+                    being: [CardTypes(types: [Enchantment], keep: true)],
+                )])],
+            ),
+        ])),
+    ]),
+    (name: "Breeding Pool", types: [Land], subtypes: ["Forest", "Island"], abilities: [
+        Replace(would: Enter(), does: [First([
+            MayPay(cost: [Life(N(2))], or_else: [Change([Tapped])]),
+        ])]),
+    ]),
+
+    // ---- Copies. CR 707.9 ----
+    (name: "Copy Artifact", mana_cost: "{1}{U}", types: [Enchantment], abilities: [
+        Replace(would: Enter(), does: [First([
+            Choose(from: [Type(Artifact)], min: N(0), slot: "it"),
+            Change([CopyOf(of: Slot("it"), except: [
+                Is([CardTypes(types: [Enchantment], keep: true)]),
+            ])]),
+        ])]),
+    ]),
+    (name: "Quicksilver Gargantuan", mana_cost: "{5}{U}{U}", types: [Creature],
+     subtypes: ["Shapeshifter"], power: 7, toughness: 7, abilities: [
+        Replace(would: Enter(), does: [First([
+            Choose(from: [Type(Creature)], min: N(0), slot: "it"),
+            Change([CopyOf(of: Slot("it"), except: [Is([Base(power: N(7), toughness: N(7))])])]),
+        ])]),
+    ]),
+    (name: "Moritte of the Frost", mana_cost: "{2}{G}{U}{U}", supertypes: [Legendary, Snow],
+     types: [Creature], subtypes: ["Shapeshifter"], power: 0, toughness: 0, abilities: [
+        Keyword(Changeling),
+        Replace(would: Enter(), does: [First([
+            Choose(from: [ControlledBy(You)], min: N(0), slot: "it"),
+            Change([CopyOf(of: Slot("it"), except: [
+                Is([Supertypes(add: [Legendary, Snow])]),
+                IfIs(what: [Type(Creature)], then: [
+                    Counters(kind: "+1/+1", count: N(2)), Is([Gain([Keyword(Changeling)])]),
+                ]),
+            ])]),
+        ])]),
+    ]),
+]

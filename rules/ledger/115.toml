@@ -20,10 +20,11 @@ code = [
   "crates/engine/src/announce.rs::step_announce",
 ]
 tests = [
+  "crates/cards/tests/rules/examples.rs::an_ability_with_a_target_on_a_sorcery",
   "crates/cards/tests/rules/spells.rs::any_target",
 ]
 examples = [
-  { hash = "8e628220f42c", tests = [] },
+  { hash = "8e628220f42c", tests = ["crates/cards/tests/rules/examples.rs::an_ability_with_a_target_on_a_sorcery"] },
 ]
 
 ["115.1b"]

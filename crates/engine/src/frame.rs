@@ -168,10 +168,15 @@ impl Game {
         if !self.first_drawn.is_empty() && !self.is_announcing() {
             let cards = std::mem::take(&mut self.first_drawn);
             let can = |o: &ObjId| self.present(*o).is_some() && self.is_revealed_as_drawn(*o);
-            let cards: Vec<_> = cards.into_iter().filter(can).collect();
-            if !cards.is_empty() {
+            let may: Vec<_> = cards.iter().copied().filter(can).collect();
+            let shown = self.reveal_first_drawn(&cards);
+            if !may.is_empty() || !shown.is_empty() {
                 self.frames.push(Frame::Committed(self.committed.clone()));
-                self.frames.push(Frame::AsDrawn(cards));
+                self.frames.push(Frame::AsDrawn(may));
+                if !shown.is_empty() {
+                    let cards = shown;
+                    return self.propose(vec![Event::Reveal { cards, to: PlayerSet::ALL }]);
+                }
             }
         }
         match self.frames.pop().expect("a game always has work left") {
@@ -228,6 +233,31 @@ impl Game {
 
     fn is_revealed_as_drawn(&self, card: ObjId) -> bool {
         self.chars(card).abilities.iter().any(|a| matches!(a, Ability::MayRevealAsDrawn(_)))
+    }
+    /// Those that something says are revealed. "Whenever you reveal a card this way" triggers, for
+    /// each of the abilities that say so.
+    // [CR 603.11, 607.2h]
+    fn reveal_first_drawn(&mut self, cards: &[ObjId]) -> Vec<ObjId> {
+        let (mut shown, mut now) = (vec![], vec![]);
+        for &card in cards.iter().filter(|o| self.present(**o).is_some()) {
+            let owner = self.obj(card).owner;
+            for w in self.working().filter(|w| w.you == owner) {
+                let Ability::RevealsFirstDrawn { what, body } = w.ability else { continue };
+                if !shown.contains(&card) {
+                    shown.push(card);
+                }
+                if self.has_qualities(card.into(), what, &w.scope()) {
+                    let ability = StackAbility::new(w.source, body.clone(), None, Some(w.this));
+                    let cause = Cause { objects: vec![card], ..Cause::default() };
+                    now.push(Pending::new(owner, ability, cause));
+                }
+            }
+        }
+        for p in now {
+            let id = self.new_id();
+            self.triggered.push(Pending { id, ..p });
+        }
+        shown
     }
     /// Each of these may be revealed. "When you reveal this card this way" triggers then.
     // [CR 121.9, 702.94a, 702.94b]

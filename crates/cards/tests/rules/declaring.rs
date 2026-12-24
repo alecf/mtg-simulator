@@ -318,7 +318,7 @@ fn other_blocking_restrictions() {
     assert_eq!((s.can_block("Memnite").len(), s.can_block("Wall of Wood").len()), (1, 0));
 }
 
-// Zero is even. [CR 509.1b, 202.3a]
+// Zero is even. [CR 509.1b, 202.3a, 601.3a, 601.3a#1]
 #[test]
 fn void_winnower() {
     let s = blocks_with("Void Winnower", &["Void Winnower"], "Memnite; Zodiac Monkey; Wind Drake");

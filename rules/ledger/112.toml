@@ -68,7 +68,8 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/copies.rs::aethersnatch",
+  "crates/cards/tests/rules/examples.rs::a_creature_spell_that_changed_color",
 ]
 examples = [
-  { hash = "7407a9146d8e", tests = [] },
+  { hash = "7407a9146d8e", tests = ["crates/cards/tests/rules/examples.rs::a_creature_spell_that_changed_color"] },
 ]

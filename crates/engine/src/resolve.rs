@@ -761,7 +761,7 @@ impl Game {
                         events.push(if gain {
                             Event::GainLife { player, amount, lifelink: None }
                         } else {
-                            Event::LoseLife { player, amount, damage: false }
+                            Event::LoseLife { player, amount, damage: false, paid: false }
                         });
                     }
                 }
@@ -1989,7 +1989,7 @@ impl Game {
                 self.frames.push(Frame::Run(f));
             }
             // [CR 707.10, 707.10b, 707.10c]
-            Effect::Copy { who, what, count, new_targets, each, except } => {
+            Effect::Copy { who, what, count, new_targets, each, at, except } => {
                 let Some(you) = self.ref_players(who, s).first().copied() else {
                     return self.frames.push(Frame::Run(f));
                 };
@@ -2025,18 +2025,21 @@ impl Game {
                             Some((Some(kind), Retarget::new(o.id, None, scope, change, announced)))
                         };
                         let all = self.refs(what, &f.scope).into_iter();
-                        if let Some(each) = each {
+                        if let Some(each) = each.as_ref().or(at.as_ref()) {
                             let copies: Vec<_> = all.filter_map(copy).collect();
                             let of = self.refs(each, &f.scope);
                             let able = |e: &Entity| copies.iter().any(|(_, r)| self.aimed(r, *e));
                             let mut of: Vec<_> = of.into_iter().filter(able).collect();
                             if of.len() > 1 {
                                 let Some(v) = self.take_entities() else {
-                                    let n = of.len();
-                                    let kind =
-                                        Kind::Select { from: of, min: n, max: n, ordered: true };
+                                    // [CR 707.10d, 707.10e]
+                                    let (n, ordered, why) = match at {
+                                        Some(_) => (1, false, Reason::ChooseObjects),
+                                        None => (of.len(), true, Reason::CopyOrder),
+                                    };
+                                    let kind = Kind::Select { from: of, min: n, max: n, ordered };
                                     self.frames.push(again(f, Doing::Nothing));
-                                    return self.ask(you, Reason::CopyOrder, kind);
+                                    return self.ask(you, why, kind);
                                 };
                                 of = v;
                             }
@@ -2543,7 +2546,7 @@ impl Game {
         let amount = now.abs_diff(to);
         match to.cmp(&now) {
             Ordering::Greater => Some(Event::GainLife { player, amount, lifelink: None }),
-            Ordering::Less => Some(Event::LoseLife { player, amount, damage: false }),
+            Ordering::Less => Some(Event::LoseLife { player, amount, damage: false, paid: false }),
             Ordering::Equal => None,
         }
     }

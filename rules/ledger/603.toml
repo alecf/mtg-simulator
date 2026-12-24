@@ -380,12 +380,14 @@ code = [
   "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [
+  "crates/cards/tests/rules/examples.rs::what_happened_before_the_delayed_ability",
+  "crates/cards/tests/rules/examples.rs::when_it_becomes_untapped",
   "crates/cards/tests/rules/mana.rs::a_trigger_on_spending_mana",
   "crates/cards/tests/rules/triggers.rs::a_delayed_trigger",
 ]
 examples = [
-  { hash = "d7426bceed9f", tests = [] },
-  { hash = "7b030b58a71f", tests = [] },
+  { hash = "d7426bceed9f", tests = ["crates/cards/tests/rules/examples.rs::what_happened_before_the_delayed_ability"] },
+  { hash = "7b030b58a71f", tests = ["crates/cards/tests/rules/examples.rs::when_it_becomes_untapped"] },
 ]
 
 ["603.7b"]
@@ -416,11 +418,12 @@ code = [
 tests = [
   "crates/cards/tests/rules/copies.rs::kiki_jiki",
   "crates/cards/tests/rules/details.rs::a_delayed_trigger_about_that_creature",
+  "crates/cards/tests/rules/examples.rs::exiled_at_the_end_whatever_it_is",
   "crates/cards/tests/rules/triggers.rs::a_delayed_trigger_finds_only_its_object",
   "crates/cards/tests/rules/x.rs::x_of_a_delayed_trigger",
 ]
 examples = [
-  { hash = "911701127fc0", tests = [] },
+  { hash = "911701127fc0", tests = ["crates/cards/tests/rules/examples.rs::exiled_at_the_end_whatever_it_is"] },
 ]
 
 ["603.7d"]
@@ -597,12 +600,14 @@ code = [
   "crates/engine/src/card.rs::def",
   "crates/engine/src/combat.rs",
   "crates/engine/src/combat.rs::has_paid",
+  "crates/engine/src/frame.rs::reveal_first_drawn",
 ]
 tests = [
   "crates/cards/tests/rules/entering.rs::wall_of_stolen_identity",
+  "crates/cards/tests/rules/examples.rs::rowen",
 ]
 examples = [
-  { hash = "89a212a65a60", tests = [] },
+  { hash = "89a212a65a60", tests = ["crates/cards/tests/rules/examples.rs::rowen"] },
 ]
 
 ["603.12"]

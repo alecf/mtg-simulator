@@ -1015,6 +1015,11 @@ impl Game {
                 let blocked = Some(*f == Filter::Blocked);
                 self.turn.attackers.iter().any(|a| a.obj == id && a.blocked == blocked)
             }
+            Filter::BlockedByWhat(r) => {
+                let what = self.refs(r, s);
+                let mut all = self.turn.attackers.iter().filter(|a| a.obj == id);
+                all.any(|a| a.blockers.iter().any(|b| what.contains(&(*b).into())))
+            }
             Filter::BlockingWhat(r) => {
                 let what = self.refs(r, s);
                 let mut all = self.turn.attackers.iter();

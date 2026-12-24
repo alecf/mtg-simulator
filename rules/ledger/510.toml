@@ -56,9 +56,10 @@ tests = [
   "crates/cards/tests/rules/damage.rs::as_though_it_werent_blocked",
   "crates/cards/tests/rules/damage.rs::the_blocker_is_gone",
   "crates/cards/tests/rules/entering_combat.rs::curtain_of_light",
+  "crates/cards/tests/rules/examples.rs::dividing_combat_damage",
 ]
 examples = [
-  { hash = "0e88c870231a", tests = [] },
+  { hash = "0e88c870231a", tests = ["crates/cards/tests/rules/examples.rs::dividing_combat_damage"] },
 ]
 
 ["510.1d"]

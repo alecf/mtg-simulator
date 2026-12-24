@@ -96,6 +96,7 @@ impl Modify {
             Modify::Colors { .. } | Modify::ChosenColor { .. } => Layer::Color,
             Modify::Gain(_)
             | Modify::GainLike { .. }
+            | Modify::GainActivated(_)
             | Modify::LoseAbilities
             | Modify::LoseThis
             | Modify::LoseAbility(_)
@@ -941,6 +942,24 @@ impl Game {
                 }
                 Modify::Gain(all)
             }
+            // [CR 607.5]
+            Modify::GainActivated(from) => {
+                let mut all: Vec<Ability> = vec![];
+                for o in self.refs(from, s).into_iter().filter_map(Entity::object) {
+                    let c = self.chars(o);
+                    let mut i = 0;
+                    while let Some(a) = c.abilities.get(i) {
+                        // What a keyword means comes after it, and again with it.
+                        let means = a.means();
+                        let is = |a: &Ability| matches!(a, Ability::Activated(_));
+                        if is(a) || means.iter().any(is) {
+                            all.push(a.clone());
+                        }
+                        i += 1 + means.len();
+                    }
+                }
+                Modify::Gain(all)
+            }
             Modify::LoseThis => s.this.map_or(Modify::LoseThis, Modify::LoseAbility),
             m => m.clone(),
         }
@@ -1152,9 +1171,10 @@ impl Chars {
         match m {
             Modify::Control(_) => unreachable!("isn't a characteristic"),
             Modify::FullText { .. } => unreachable!("needs another object"),
-            Modify::ChosenType { .. } | Modify::ChosenColor { .. } | Modify::GainLike { .. } => {
-                unreachable!("worked out")
-            }
+            Modify::ChosenType { .. }
+            | Modify::ChosenColor { .. }
+            | Modify::GainLike { .. }
+            | Modify::GainActivated(_) => unreachable!("worked out"),
             Modify::Name(name) => self.name = name.clone(), // [CR 612.8]
             Modify::Reword { from, to } => self.reword(*from, *to),
             Modify::EachTarget | Modify::NoBrackets => {

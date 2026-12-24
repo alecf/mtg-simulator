@@ -100,7 +100,10 @@
 ## Next step
 M5 is finished and has tag `m5`. M6: the keyword actions (701) and abilities (702) are done but for
 those of layouts (M7) and multiplayer (M8), and the findings of two independent reviews are fixed.
-Left for M6: the survivors of its mutation run, `./verify --milestone 6`, and the tag.
+Every CR example of an implemented rule has a test (`examples.rs`). Left for M6: its mutation run,
+paused after 247 of 811 mutants with 35 survivors, mostly in `announce.rs` and `card.rs`; it lives
+outside the repo, so start it again if it is gone: `cargo mutants --in-diff` with the engine's
+changes since tag `m5`. Then tests for real gaps, `./verify --milestone 6`, and the tag.
 M7 has begun (`faces.rs`): nonmodal double-faced cards transform and enter transformed
 (`CardDef::other`, `Object::back_up`). Next: double-faced tokens and copies (707.8a, 707.10g, 111.10i),
 casting transformed (disturb, 712.8a), modal ones (712.8b, 712.9), daybound (702.145, 732), then split
@@ -124,8 +127,9 @@ cards (709), Sagas (715), Classes (717), and the rest of 71x and 72x.
   for active abilities (`Game::working`) once per question; an index would help (M9). Simple
   decks: about 130 games per second on one thread, with anthems 85. A card exiled face down
   is judged in a copy of the game (`Game::as_played`), which is slow with many foretold cards.
-- CR examples waiting for keywords (M6): 607.5a#2, 707.5#1 (fading), 614.13a#2 (devour).
-
+- Each example of an `implemented` rule needs a test with the tag `RULE#n`, or a reason
+  (`ledger.py set` with "RULE#n reason"). `rules/milestones.py examples` checks it, and has to be
+  among the criteria of every milestone from M6 on.
 - `CastFree` for discover (701.57a) and cascade has to check the resulting spell's mana value once
   cards have several sets of characteristics (M7).
 

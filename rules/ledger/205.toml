@@ -32,6 +32,8 @@ code = [
   "crates/engine/src/layers.rs::types_after",
 ]
 tests = [
+  "crates/cards/tests/rules/examples.rs::an_artifact_enchantment_becomes_a_creature",
+  "crates/cards/tests/rules/examples.rs::lands_that_are_creatures_as_well",
   "crates/cards/tests/rules/layer_corners.rs::every_creature_type",
   "crates/cards/tests/rules/layers.rs::a_land_creature_becomes_a_mountain",
   "crates/cards/tests/rules/layers.rs::an_artifact_enchantment_creature",
@@ -39,8 +41,8 @@ tests = [
   "crates/cards/tests/rules/layers.rs::mutavault",
 ]
 examples = [
-  { hash = "dbb13874a367", tests = [] },
-  { hash = "d6b67736f75c", tests = [] },
+  { hash = "dbb13874a367", tests = ["crates/cards/tests/rules/examples.rs::lands_that_are_creatures_as_well"] },
+  { hash = "d6b67736f75c", tests = ["crates/cards/tests/rules/examples.rs::an_artifact_enchantment_becomes_a_creature"] },
 ]
 
 ["205.2"]

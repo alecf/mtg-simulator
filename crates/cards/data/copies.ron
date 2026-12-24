@@ -174,7 +174,7 @@
                     ),
                     slot: "it",
                 ),
-                Copy(what: Triggering, each: Slot("it")),
+                Copy(what: Triggering, at: Slot("it")),
             ]),
         ),
     ]),

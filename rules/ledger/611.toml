@@ -66,7 +66,7 @@ tests = [
   "crates/cards/tests/rules/phasing.rs::effects_that_track_it",
 ]
 examples = [
-  { hash = "5191cf4aa6b3", tests = [] },
+  { hash = "5191cf4aa6b3", tests = ["crates/cards/tests/rules/layers.rs::master_thief"] },
 ]
 
 ["611.2c"]
@@ -84,6 +84,8 @@ code = [
 tests = [
   "crates/cards/tests/rules/characteristics.rs::a_tax_that_comes_too_late",
   "crates/cards/tests/rules/copies.rs::mirrorweave",
+  "crates/cards/tests/rules/examples.rs::all_white_creatures_until_end_of_turn",
+  "crates/cards/tests/rules/examples.rs::no_damage_from_later_creatures",
   "crates/cards/tests/rules/for_a_time.rs::falter",
   "crates/cards/tests/rules/keeping.rs::blatant_thievery",
   "crates/cards/tests/rules/layers.rs::creatures_that_come_later",
@@ -91,8 +93,8 @@ tests = [
   "crates/cards/tests/rules/phasing.rs::an_effect_doesnt_include_it",
 ]
 examples = [
-  { hash = "de380ecc8242", tests = [] },
-  { hash = "df166675b840", tests = [] },
+  { hash = "de380ecc8242", tests = ["crates/cards/tests/rules/examples.rs::all_white_creatures_until_end_of_turn"] },
+  { hash = "df166675b840", tests = ["crates/cards/tests/rules/examples.rs::no_damage_from_later_creatures"] },
 ]
 
 ["611.2d"]
@@ -121,11 +123,12 @@ code = [
   "crates/engine/src/event.rs::simple_move",
 ]
 tests = [
+  "crates/cards/tests/rules/examples.rs::arbiter_of_the_ideal",
   "crates/cards/tests/rules/for_a_time.rs::rise_from_the_grave",
   "crates/cards/tests/rules/keeping.rs::an_effect_on_what_enters",
 ]
 examples = [
-  { hash = "c7dd12ac0816", tests = [] },
+  { hash = "c7dd12ac0816", tests = ["crates/cards/tests/rules/examples.rs::arbiter_of_the_ideal"] },
 ]
 
 ["611.2f"]
@@ -175,10 +178,11 @@ code = [
   "crates/engine/src/layers.rs::active",
 ]
 tests = [
+  "crates/cards/tests/rules/examples.rs::a_static_ability_follows_the_colors",
   "crates/cards/tests/rules/layers.rs::a_creature_becomes_white_and_then_red",
 ]
 examples = [
-  { hash = "52b9ba87b667", tests = [] },
+  { hash = "52b9ba87b667", tests = ["crates/cards/tests/rules/examples.rs::a_static_ability_follows_the_colors"] },
 ]
 
 ["611.3c"]
@@ -188,10 +192,11 @@ code = [
   "crates/engine/src/event.rs::refresh",
 ]
 tests = [
+  "crates/cards/tests/rules/examples.rs::it_enters_with_the_bonus",
   "crates/cards/tests/rules/layers.rs::a_creature_enters_with_its_bonus",
 ]
 examples = [
-  { hash = "af75f37e293d", tests = [] },
+  { hash = "af75f37e293d", tests = ["crates/cards/tests/rules/examples.rs::it_enters_with_the_bonus"] },
 ]
 
 ["611.3d"]

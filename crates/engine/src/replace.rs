@@ -543,8 +543,13 @@ impl Game {
                 let objects = it.iter().filter_map(|e| e.object()).collect();
                 fits.then_some(Cause { objects, ..cause })
             }
-            (Would::LoseLife { who, from_damage }, Event::LoseLife { player, amount, damage })
-                if *amount > 0 && (*damage || !from_damage) =>
+            (
+                Would::LoseLife { who, from_damage },
+                Event::LoseLife { player, amount, damage, .. },
+            ) if *amount > 0 && (*damage || !from_damage) => theirs(who, *player, *amount),
+            // [CR 119.4]
+            (Would::PayLife { who }, Event::LoseLife { player, amount, paid: true, .. })
+                if *amount > 0 =>
             {
                 theirs(who, *player, *amount)
             }

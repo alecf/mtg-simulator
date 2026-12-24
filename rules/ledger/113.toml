@@ -244,10 +244,11 @@ code = [
   "crates/engine/src/trigger.rs::trigger_sources",
 ]
 tests = [
+  "crates/cards/tests/rules/examples.rs::both_conditions_of_absolver_thrull",
   "crates/cards/tests/rules/x.rs::a_trigger_on_being_milled",
 ]
 examples = [
-  { hash = "746bb3a91d03", tests = [] },
+  { hash = "746bb3a91d03", tests = ["crates/cards/tests/rules/examples.rs::both_conditions_of_absolver_thrull"] },
 ]
 
 ["113.6m"]

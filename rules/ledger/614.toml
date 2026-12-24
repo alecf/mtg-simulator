@@ -403,9 +403,10 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/entering.rs::milling_past_what_enters",
+  "crates/cards/tests/rules/examples.rs::breeding_pool_from_the_library",
 ]
 examples = [
-  { hash = "e57547f1e114", tests = [] },
+  { hash = "e57547f1e114", tests = ["crates/cards/tests/rules/examples.rs::breeding_pool_from_the_library"] },
 ]
 
 ["614.14"]

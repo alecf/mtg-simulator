@@ -20,9 +20,10 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/abilities.rs::exiling_cards_from_the_graveyard",
+  "crates/cards/tests/rules/examples.rs::the_activation_cost",
 ]
 examples = [
-  { hash = "f78ab8121104", tests = [] },
+  { hash = "f78ab8121104", tests = ["crates/cards/tests/rules/examples.rs::the_activation_cost"] },
 ]
 
 ["602.1b"]
