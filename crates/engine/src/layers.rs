@@ -443,9 +443,11 @@ impl Game {
 
     /// The effects with something to do in this layer.
     fn active(&self, layer: Layer, sources: &[ObjId], begun: &[Arc<Active>]) -> Vec<Arc<Active>> {
+        let here = |does: &[Modify], defining| does.iter().any(|m| m.layer(defining) == layer);
         // Those that have begun go on even if the ability is gone. [CR 613.6]
-        let mut out: Vec<Arc<Active>> = begun.to_vec();
-        for (i, e) in self.lasting.iter().enumerate().filter(|(_, e)| !e.does.is_empty()) {
+        let mut out: Vec<Arc<Active>> =
+            begun.iter().filter(|e| here(e.source.all(), e.defining())).cloned().collect();
+        for (i, e) in self.lasting.iter().enumerate().filter(|(_, e)| here(&e.does, false)) {
             let key = Key::Stored(i);
             if out.iter().all(|x| x.key != key) {
                 out.push(Arc::new(Active {
@@ -463,10 +465,12 @@ impl Game {
             for (i, a) in c.abilities.iter().enumerate() {
                 let source = match a {
                     // [CR 604.2, 604.3, 604.3a, 113.6a, 611.3b]
-                    Ability::Static(s) if o.works_in(s.zone) != s.elsewhere => {
+                    Ability::Static(s)
+                        if here(&s.does, false) && o.works_in(s.zone) != s.elsewhere =>
+                    {
                         Source::Static(s.clone())
                     }
-                    Ability::Defines(v) => Source::Defines(v.clone()),
+                    Ability::Defines(v) if here(v, true) => Source::Defines(v.clone()),
                     _ => continue,
                 };
                 let which = c.ability_id(i);
@@ -486,7 +490,7 @@ impl Game {
             }
         }
         for o in self.objects.iter().filter(|o| o.is_there()) {
-            let Some(does) = o.cast_as() else { continue };
+            let Some(does) = o.cast_as().filter(|does| here(does, false)) else { continue };
             out.push(Arc::new(Active {
                 key: Key::Cast(o.id),
                 order: (o.timestamp, true, o.id, 0, 0),
@@ -510,7 +514,6 @@ impl Game {
                 }
             }
         }
-        out.retain(|e| e.parts(layer).next().is_some());
         out
     }
 
