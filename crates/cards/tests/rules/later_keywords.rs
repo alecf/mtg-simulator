@@ -469,6 +469,13 @@ fn a_spell_was_warped() {
         }),
         3
     );
+    // Cast for its mana cost, it wasn't warped.
+    let s = scene().hand(A, "Plasma Bolt; Knight Luminary; Counterspell Now");
+    let mut s = s.battlefield(A, "4 Plains; Mountain").start(A, PrecombatMain);
+    s.begin_cast(A, "Knight Luminary").expects(A, Reason::WhichCost).choose(Choice::NormalCost);
+    s.pay().cast_at(A, "Counterspell Now", "Knight Luminary").resolve();
+    s.cast_at(A, "Plasma Bolt", "B").resolve();
+    assert_eq!(s.life(B), 18);
 }
 
 // ---- Companions ----

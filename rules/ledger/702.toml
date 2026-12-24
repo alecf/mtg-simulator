@@ -7538,6 +7538,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/newest_keywords.rs::sneaking_a_sorcery",
+  "crates/cards/tests/rules/newest_keywords.rs::sneaking_a_spell_with_modes",
   "crates/cards/tests/rules/newest_keywords.rs::when_sneaking_is_impossible",
 ]
 

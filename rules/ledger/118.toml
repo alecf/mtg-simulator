@@ -166,6 +166,7 @@ tests = [
 hash = "16b322a71f1a"
 status = "implemented"
 code = [
+  "crates/engine/src/announce.rs::take_generic",
   "crates/engine/src/card.rs::zero",
 ]
 tests = [
@@ -174,6 +175,7 @@ tests = [
   "crates/cards/tests/rules/totals.rs::costing_less",
   "crates/cards/tests/rules/totals.rs::paying_less_than_x",
   "crates/engine/src/announce.rs::reducing_a_cost",
+  "crates/engine/src/announce.rs::taking_generic_mana_off_a_cost",
 ]
 
 ["118.7b"]
