@@ -4,6 +4,14 @@
 hash = "7b6d327c9401"
 status = "not_applicable"
 note = "About looking up a card's wording; definitions here follow the Oracle text (check_oracle.py)."
+code = [
+  "crates/cards/src/lib.rs::reference",
+  "crates/engine/src/names.rs",
+  "crates/engine/src/state.rs::default",
+]
+tests = [
+  "crates/cards/tests/rules/names.rs::pithing_needle",
+]
 
 ["108.2"]
 hash = "a3f0cadb3b05"

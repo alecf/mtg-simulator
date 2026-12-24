@@ -435,6 +435,11 @@ impl Game {
                 players(r, &|p| p.mana.iter().filter(|m| m.kind == *kind).count() as i32)
             }
             Value::Count(r) => self.refs(r, s).len() as i32,
+            Value::DifferentNames(r) => {
+                let all = self.refs(r, s).into_iter().filter_map(Entity::object);
+                let names = all.map(|o| self.chars(o).names().collect::<Vec<_>>());
+                crate::names::different(&names.filter(|n| !n.is_empty()).collect::<Vec<_>>())
+            }
             Value::Power(r) => objects(r, &|o| self.chars(o).power.unwrap_or(0)),
             Value::Toughness(r) => objects(r, &|o| self.chars(o).toughness.unwrap_or(0)),
             Value::ManaValue(r) => objects(r, &|o| self.mana_value(o)),
@@ -787,8 +792,9 @@ impl Game {
                 who.into_iter().any(|p| acts.iter().all(|a| done(p, a)))
             }
             Condition::FirstOfItsName => {
-                let name = &self.chars(s.source).name;
-                self.player(s.you).resolved.get(name) == Some(&false)
+                let c = self.chars(s.source);
+                self.player(s.you).resolved.get(c.same_as.as_ref().unwrap_or(&c.name))
+                    == Some(&false)
             }
             Condition::LeftNow { except } => {
                 self.turn.left.iter().any(|t| except.iter().all(|x| !t.contains(x)))
@@ -978,9 +984,14 @@ impl Game {
                 Some(Chosen::Named(name)) => c.is_named(name),
                 Some(Chosen::Copy(_)) | None => false,
             },
+            Filter::OtherNameThan(r) => {
+                let mut others = self.refs(r, s).into_iter().filter_map(Entity::object);
+                let same = |o| self.chars(o).names().any(|n| c.names().any(|m| m == n));
+                c.names().next().is_some() && !others.any(same)
+            }
             Filter::NameOf(r) => {
                 let names = self.refs(r, s).into_iter().filter_map(Entity::object);
-                names.into_iter().any(|o| self.chars(o).name.split(" // ").any(|n| c.is_named(n)))
+                names.into_iter().any(|o| self.chars(o).names().any(|n| c.names().any(|m| m == n)))
             }
             Filter::ManaSpent(cmp, n) => {
                 let spent = o.announced.as_ref().map_or(0, |a| a.spent.len());
@@ -1090,6 +1101,9 @@ impl Game {
             Filter::Token => matches!(o.kind, ObjKind::Token(_)),
             Filter::HasAdventure => self.has_inset(o, c, Layout::Adventure, "Adventure"),
             Filter::HasOmen => self.has_inset(o, c, Layout::Omen, "Omen"),
+            Filter::HasPrepareSpell => self.has_inset(o, c, Layout::Prepare, ""),
+            Filter::PrepareSpell => o.zone == Zone::Stack && c.prepare,
+            Filter::Prepared => o.zone == Zone::Battlefield && o.prepared.is_some(),
             Filter::Transformed => self.is_transformed(o),
             Filter::SpellCopy => matches!(o.kind, ObjKind::Copy(_)),
             Filter::TargetCount(cmp, n) => {

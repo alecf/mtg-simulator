@@ -22,6 +22,7 @@ fn main() {
             agents: vec![AgentKind::Random; 2],
             config: Config::default(),
             alternate_first: false,
+            reference: CardDb::reference(),
         };
         let start = Instant::now();
         let n = 1000;

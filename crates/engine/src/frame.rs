@@ -1202,7 +1202,8 @@ impl Game {
             let c = self.chars(obj);
             if c.supertypes.contains(Supertype::Legendary) {
                 let p = self.obj(obj).controller.expect("it is a permanent");
-                legends.entry((p, &c.name)).or_default().push(obj);
+                let name = c.same_as.as_ref().unwrap_or(&c.name); // [CR 201.3a]
+                legends.entry((p, name)).or_default().push(obj);
             }
         }
         legends.retain(|_, v| v.len() > 1);
@@ -1235,7 +1236,8 @@ impl Game {
         // [CR 111.7, 704.5d, 704.5e, 707.10a]
         let elsewhere = self.players.iter().flat_map(|p| [&p.library, &p.hand, &p.graveyard]);
         for &obj in elsewhere.chain([&self.exile]).flatten() {
-            if matches!(self.obj(obj).kind, ObjKind::Copy(_) | ObjKind::Token(_)) {
+            let gone = matches!(self.obj(obj).kind, ObjKind::Copy(_) | ObjKind::Token(_));
+            if gone && !self.is_kept_ready(obj) {
                 out.push(Event::Cease { obj });
             }
         }

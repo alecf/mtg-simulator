@@ -52,12 +52,13 @@ pub fn wrong_answers(d: &Decision) -> Vec<Answer> {
     let nobody = ObjId(u32::MAX);
     let no_one = Entity::Object(nobody);
     let kind = match &d.kind {
-        Kind::Choose { .. } => Answer::YesNo(true),
+        Kind::Choose { .. } | Kind::Name { .. } => Answer::YesNo(true),
         _ => Answer::Choose(0),
     };
     let mut v = vec![kind];
     match &d.kind {
         Kind::Choose { options, .. } => v.push(Answer::Choose(options.len())),
+        Kind::Name { names } => v.push(Answer::Choose(names.len())),
         Kind::YesNo => {}
         Kind::Number { min, max } => {
             v.push(Answer::Number(max + 1));

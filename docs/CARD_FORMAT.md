@@ -170,13 +170,16 @@ the definition is the front face, the left half, or the card's normal characteri
 | Room (709.5) | `Room(name: .., ..)`, the right half, with the shared types written on both. "When you unlock this door" is `UnlocksThis()`, "unlock a door of" is `Door(what: .., unlock: true)`, "whenever you fully unlock a Room" is `FullyUnlocks(what: [Subtype("Room")])` |
 | Flip (710) | `Flip(name: .., ..)`, the bottom half, without a mana cost. "Flip this" is the effect `Flip(This)` |
 | Adventurer (716), omen (721) | `Adventure(.., subtypes: ["Adventure"], ..)`, `Omen(.., subtypes: ["Omen"], ..)`. Exiling or shuffling it is a rule, not an ability |
+| Preparation (723) | `Prepare(name: .., ..)`, the prepare spell. "Enters prepared" is `[Prepared]` in a `Replace` of entering; "becomes prepared" and "becomes unprepared" are `Prepare(..)` and `Unprepare(..)`. The copy in exile is a rule, not an ability |
 | Prototype (719) | `Prototype(mana_cost: "{2}{R}", power: 3, toughness: 2)`, which is all there is to the ability |
 
 A split card is called "Fire // Ice" in the game and by its left half in decklists. Effects:
 `Named(word: Disturb, cost: [..])` and `Named(word: MoreThanMeetsTheEye, cost: [..])` are on the
 front face; in general `MayCastFrom` and `AlternativeCost` have `transformed: true` for "you may cast
 this card transformed", as `CastFree` and `Move` do. `CastFree(only: [..])` is "if the resulting spell
-is ...". Filters: `HasAdventure`, `HasOmen`, and `Transformed` ("a transformed permanent").
+is ...". Filters: `HasAdventure`, `HasOmen`,
+`HasPrepareSpell`, `Prepared`, `PrepareSpell` (a spell cast as one), and `Transformed` ("a transformed
+permanent").
 
 ### Sagas, Classes, levels, Cases, and station cards
 
@@ -506,7 +509,9 @@ is "as this is turned face up". What they match is the permanent as it would be.
 
 `First` carries out effects before it enters. Among them, `Change([..])` does any of the above
 depending on what was chosen or paid. For "choose a color as this enters", use `ChooseWord` and
-then `Link`; the other abilities say `Chosen("color")`, `ChosenColor`, or `ChosenType`. Anchor
+then `Link`; the other abilities say `Chosen("color")`, `ChosenColor`, or `ChosenType`.
+"Choose a nonland card name" is `ChooseWord(from: CardNames([Not(Type(Land))]), slot: "name")`, and
+what has that name is `Chosen("name")` too. Anchor
 words and other words without a meaning are `ChooseWord(from: Named([..]))` and the condition
 `Chose("slot", "word")`.
 

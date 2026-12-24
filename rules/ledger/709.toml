@@ -80,10 +80,17 @@ tests = [
 
 ["709.4a"]
 hash = "42be6e0930f8"
-status = "todo"
+status = "implemented"
 code = [
+  "crates/engine/src/names.rs::names_on",
   "crates/engine/src/view.rs::combined",
   "crates/engine/src/view.rs::is_named",
+  "crates/engine/src/view.rs::names",
+]
+tests = [
+  "crates/cards/tests/rules/names.rs::a_nonland_card_name",
+  "crates/cards/tests/rules/names.rs::cabal_therapy",
+  "crates/cards/tests/rules/names.rs::half_of_a_split_card_is_named",
 ]
 
 ["709.4b"]

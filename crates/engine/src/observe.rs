@@ -77,6 +77,8 @@ pub struct ObjectView {
     pub side: u8,
     /// [CR 110.5, 710.3]
     pub flipped: bool,
+    /// It is prepared: a copy of its prepare spell is in exile. [CR 723.3a]
+    pub prepared: bool,
     /// Which halves of a Room are unlocked: 1 for the left one and 2 for the right one.
     /// [CR 709.5c]
     pub doors: u8,
@@ -127,6 +129,7 @@ impl Game {
                 face_down: o.face_down.is_some(),
                 side: o.side,
                 flipped: o.flipped,
+                prepared: o.prepared.is_some(),
                 doors: o.doors,
                 whole: self.whole(o).cloned(),
                 face: (o.face_down.is_some() && o.known_by.contains(viewer))

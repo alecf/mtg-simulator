@@ -397,6 +397,9 @@ pub struct Object {
     /// Which halves of a Room are unlocked: 1 for the left one and 2 for the right one.
     /// [CR 709.5c]
     pub doors: u8,
+    /// It is prepared, and this is the copy of its prepare spell in exile, once that has been
+    /// created. [CR 723.3a, 723.3c]
+    pub prepared: Option<Option<ObjId>>,
     /// Its class level, or 0 if it has none. It isn't copied. [CR 717.2b]
     pub level: u32,
     /// When it last transformed. [CR 701.27g]
@@ -493,6 +496,7 @@ impl Object {
             face_down: None,
             side: 0,
             flipped: false,
+            prepared: None,
             doors: 0,
             level: 0,
             turned_at: 0,
@@ -1000,6 +1004,10 @@ pub struct Game {
     pub(crate) phased_out: Vec<ObjId>,
     /// [CR 732.1]
     pub(crate) time: Option<TimeOfDay>,
+    /// The Oracle card reference, if a card of this game has a player choose a card name.
+    /// [CR 108.1, 201.4]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) reference: Option<Arc<Vec<Arc<CardDef>>>>,
     /// Bottom first; the last resolves next.
     pub(crate) stack: Vec<ObjId>,
     pub(crate) exile: Vec<ObjId>,
@@ -1037,11 +1045,12 @@ pub struct Game {
     pub(crate) log: Vec<LogEntry>,
 }
 
-/// Everything that affects how the game continues; not the log or the config.
+/// Everything that affects how the game continues; not the log, the config, or the card reference.
 impl Hash for Game {
     fn hash<H: Hasher>(&self, h: &mut H) {
         let Game {
             config: _,
+            reference: _,
             cards,
             players,
             objects,

@@ -2,7 +2,7 @@
 
 pub mod scenario;
 
-use mtg_engine::card::CardDef;
+use mtg_engine::{card::CardDef, names::Reference};
 use ron::extensions::Extensions;
 use std::{collections::BTreeMap, sync::Arc, sync::LazyLock};
 
@@ -39,6 +39,8 @@ const FILES: &[(&str, &str)] = &[
     ("frames.ron", include_str!("../data/frames.ron")),
     ("halves.ron", include_str!("../data/halves.ron")),
     ("turning.ron", include_str!("../data/turning.ron")),
+    ("names.ron", include_str!("../data/names.ron")),
+    ("preparing.ron", include_str!("../data/preparing.ron")),
     ("face_down.ron", include_str!("../data/face_down.ron")),
     ("keeping.ron", include_str!("../data/keeping.ron")),
     ("keywords.ron", include_str!("../data/keywords.ron")),
@@ -65,7 +67,13 @@ static FIXTURES: LazyLock<CardDb> = LazyLock::new(|| {
     db
 });
 
+static REFERENCE: LazyLock<Reference> = LazyLock::new(|| Reference::new(FIXTURES.iter().cloned()));
+
 impl CardDb {
+    /// The cards that come with this crate, as those that players can name. [CR 108.1, 201.4]
+    pub fn reference() -> Reference {
+        REFERENCE.clone()
+    }
     /// The cards that come with this crate.
     pub fn fixtures() -> &'static CardDb {
         &FIXTURES

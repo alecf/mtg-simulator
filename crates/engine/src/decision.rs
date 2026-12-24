@@ -7,6 +7,7 @@ use crate::{
     words::Word,
 };
 use serde::{Deserialize, Serialize};
+use std::sync::Arc;
 
 /// Why a choice is being made.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
@@ -288,6 +289,11 @@ pub enum Kind {
         options: Vec<Choice>,
         reverses: Option<usize>,
     },
+    /// Pick one of these card names, with the position of it as the answer. Among picks, it is
+    /// `Choice::Mode`. [CR 201.4]
+    Name {
+        names: Vec<Arc<str>>,
+    },
     YesNo,
     /// A number from `min` to `max`.
     Number {
@@ -420,6 +426,7 @@ impl Decision {
             (Kind::Choose { options, .. }, Answer::Choose(i)) => {
                 ensure(*i < options.len(), "no such option")
             }
+            (Kind::Name { names }, Answer::Choose(i)) => ensure(*i < names.len(), "no such name"),
             (Kind::YesNo, Answer::YesNo(_)) => Ok(()),
             (Kind::Number { min, max }, Answer::Number(n)) => {
                 ensure((min..=max).contains(&n), "out of range")
@@ -488,7 +495,14 @@ impl Decision {
     fn options(&self, taken: &[Pick]) -> Vec<Pick> {
         let n = taken.len();
         match &self.kind {
-            Kind::Choose { .. } | Kind::YesNo | Kind::Number { .. } if n > 0 => vec![],
+            Kind::Choose { .. } | Kind::Name { .. } | Kind::YesNo | Kind::Number { .. }
+                if n > 0 =>
+            {
+                vec![]
+            }
+            Kind::Name { names } => {
+                (0..names.len()).map(|i| Pick::Choose(Choice::Mode(i))).collect()
+            }
             Kind::Choose { options, reverses } => {
                 let hide = |i: usize| options.len() > 1 && *reverses == Some(i);
                 let shown = options.iter().enumerate().filter(|(i, _)| !hide(*i));
@@ -583,6 +597,10 @@ impl Decision {
                 let i = options.iter().position(|o| Pick::Choose(*o) == taken[0]);
                 Answer::Choose(i.unwrap())
             }
+            Kind::Name { .. } => match taken[0] {
+                Pick::Choose(Choice::Mode(i)) => Answer::Choose(i),
+                _ => unreachable!("only names are offered"),
+            },
             Kind::YesNo => Answer::YesNo(taken[0] == Pick::Yes),
             Kind::Number { .. } => match taken[0] {
                 Pick::Number(n) => Answer::Number(n),

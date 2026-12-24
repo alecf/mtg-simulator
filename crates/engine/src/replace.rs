@@ -1123,6 +1123,12 @@ impl Game {
                         stays = false;
                     }
                 }
+                Instead::Prepared => {
+                    used = 1;
+                    if let Some(x) = entry_of(&mut item.event) {
+                        x.prepared = true;
+                    }
+                }
                 Instead::Tapped => {
                     used = 1;
                     if let Event::Move(Move { tapped, .. }) | Event::CreateToken { tapped, .. } =

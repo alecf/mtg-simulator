@@ -50,6 +50,7 @@ mod making;
 mod mana;
 mod markers;
 mod mode_keywords;
+mod names;
 mod newer;
 mod newest_keywords;
 mod odds;
@@ -58,6 +59,7 @@ mod paying_instead;
 mod permissions;
 mod phasing;
 mod planeswalkers;
+mod preparing;
 mod preventing;
 mod protecting;
 mod rare_keywords;
@@ -94,4 +96,43 @@ fn documented_cards() {
         }
     }
     assert_eq!(n, 12);
+}
+
+// A misspelled field would otherwise change what a card does without anyone noticing.
+#[test]
+fn unknown_fields_are_refused() {
+    for (field, ok) in [("or_else", true), ("otherwise", false)] {
+        let card = format!(
+            r#"[(name: "X", types: [Instant], abilities: [Spell(effects: [
+                If(cond: Time(Day), then: [], {field}: [Draw(who: You)])])])]"#
+        );
+        let read = mtg_cards::CardDb::default().add_ron(&card);
+        assert_eq!(read.is_ok(), ok, "{field}: {read:?}");
+    }
+}
+// Only counters of the kind that the cost names will do. [CR 118.3, 602.2b]
+#[test]
+fn counters_of_another_kind_do_not_pay() {
+    use mtg_cards::scenario::*;
+    for (counters, able) in [("4 +1/+1", true), ("4 charge, 3 +1/+1", false)] {
+        let s = Scenario::new().battlefield(A, &format!("Etched Oracle ({counters}); Island"));
+        let s = s.start(A, Step::PrecombatMain);
+        let oracle = s.permanent("Etched Oracle");
+        let can = |c: &Choice| matches!(c, Choice::Activate { obj, .. } if *obj == oracle);
+        assert_eq!(s.options().iter().any(can), able, "{counters}");
+    }
+}
+// "For the first time each turn." [CR 603.2]
+#[test]
+fn flowerfoot_swordmaster() {
+    use mtg_cards::scenario::*;
+    let s = Scenario::new().battlefield(A, "Flowerfoot Swordmaster; 2 Forest");
+    let mut s = s.hand(A, "2 Giant Growth").start(A, Step::PrecombatMain);
+    for power in [5, 8] {
+        s.cast_at(A, "Giant Growth", "Flowerfoot Swordmaster").resolve();
+        while !s.stack().is_empty() {
+            s.resolve();
+        }
+        assert_eq!(s.game.chars(s.permanent("Flowerfoot Swordmaster")).power, Some(power));
+    }
 }

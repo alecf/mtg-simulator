@@ -992,6 +992,7 @@ fn matchup(a: &[(usize, &str)], b: &[(usize, &str)]) -> Matchup {
         agents: vec![AgentKind::Random; 2],
         config: Config::default(),
         alternate_first: false,
+        reference: CardDb::reference(),
     }
 }
 
@@ -1864,6 +1865,45 @@ fn games_with_day_and_night_and_sieges_keep_all_invariants() {
     check_many(&matchup(TURNING, TURNING), 73, games(100), 12, None).unwrap();
 }
 
+const PREPARING: &[(usize, &str)] = &[
+    (5, "Swamp"),
+    (5, "Plains"),
+    (4, "Mountain"),
+    (4, "Skycoach Waypoint"),
+    (2, "Island"),
+    (2, "Forest"),
+    (4, "Adventurous Eater"),
+    (3, "Blazing Firesinger"),
+    (3, "Abigale, Poet Laureate"),
+    (4, "Biblioplex Tomekeeper"),
+    (3, "Codie, Ravenous Codex"),
+    (3, "Memnite"),
+    (3, "Clone"),
+    (2, "Reality Ripple"),
+];
+#[test]
+fn games_with_prepare_spells_keep_all_invariants() {
+    check_many(&matchup(PREPARING, PREPARING), 74, games(100), 12, None).unwrap();
+}
+
+const NAMES: &[(usize, &str)] = &[
+    (6, "Swamp"),
+    (9, "Plains"),
+    (4, "Island"),
+    (3, "Pithing Needle"),
+    (3, "Phyrexian Revoker"),
+    (4, "Meddling Mage"),
+    (3, "Runed Halo"),
+    (4, "Cabal Therapy"),
+    (3, "Petra Sphinx"),
+    (4, "Memnite"),
+    (4, "Hill Giant"),
+];
+#[test]
+fn games_with_chosen_names_keep_all_invariants() {
+    check_many(&matchup(NAMES, NAMES), 75, games(60), 20, None).unwrap();
+}
+
 const EXAMPLES_BLUE_BLACK: &[(usize, &str)] = &[
     (8, "Island"),
     (8, "Swamp"),
@@ -2084,6 +2124,8 @@ fn every_card_with_an_ability_is_played() {
         FRAMES,
         HALVES,
         TURNING,
+        PREPARING,
+        NAMES,
         EXAMPLES_BLUE_BLACK,
         EXAMPLES_RED_GREEN_WHITE,
         RARITIES,

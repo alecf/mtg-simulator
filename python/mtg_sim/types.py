@@ -479,6 +479,14 @@ class ChooseOne:
 
 
 @dataclass(frozen=True, slots=True)
+class ChooseName:
+    """Pick one of these card names. Answer with `Choose(index)`. `Decision.next_picks` shows them
+    as `ChooseMode(index)`."""
+
+    names: tuple[str, ...]
+
+
+@dataclass(frozen=True, slots=True)
 class AskYesNo:
     """Answer with `YesNo(bool)`."""
 
@@ -572,6 +580,7 @@ class DivideAmount:
 
 Kind = (
     ChooseOne
+    | ChooseName
     | AskYesNo
     | AskNumber
     | SelectObjects
@@ -701,6 +710,8 @@ def _kind(j: Json) -> Kind:
             return AskYesNo()
         case {"Choose": {"options": options, "reverses": reverses}}:
             return ChooseOne(tuple(map(_choice, options)), reverses)
+        case {"Name": {"names": names}}:
+            return ChooseName(tuple(names))
         case {"Number": k}:
             return AskNumber(k["min"], k["max"])
         case {"Select": k}:
@@ -872,6 +883,8 @@ class Card:
     side: int
     #: Whether a flip card has been flipped.
     flipped: bool
+    #: Whether it is prepared: a copy of its prepare spell is in exile, for its controller to cast.
+    prepared: bool
     #: Whether the left and the right half of a Room are unlocked.
     unlocked: tuple[bool, bool]
     #: All of a Room or flip card on the battlefield, whatever is locked or flipped.
@@ -987,6 +1000,7 @@ def _card(j: Json) -> Card:
         face_down=j["face_down"],
         side=j["side"],
         flipped=j["flipped"],
+        prepared=j["prepared"],
         unlocked=(bool(j["doors"] & 1), bool(j["doors"] & 2)),
         whole=j["whole"] and _face(j["whole"]),
         face=j["face"] and _face(j["face"]),
