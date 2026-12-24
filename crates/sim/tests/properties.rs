@@ -1923,6 +1923,25 @@ fn games_with_melding_keep_all_invariants() {
     check_many(&matchup(MELDING, MELDING), 76, games(60), 20, None).unwrap();
 }
 
+const MUTATING: &[(usize, &str)] = &[
+    (6, "Forest"),
+    (7, "Island"),
+    (7, "Plains"),
+    (4, "Gemrazer"),
+    (4, "Dreamtail Heron"),
+    (4, "Cubwarden"),
+    (4, "Sea-Dasher Octopus"),
+    (4, "Exalted Angel"),
+    (3, "Clone"),
+    (4, "Memnite"),
+    (3, "Day of Judgment"),
+    (2, "Banisher Priest"),
+];
+#[test]
+fn games_with_mutate_keep_all_invariants() {
+    check_many(&matchup(MUTATING, MUTATING), 77, games(60), 20, None).unwrap();
+}
+
 const EXAMPLES_BLUE_BLACK: &[(usize, &str)] = &[
     (8, "Island"),
     (8, "Swamp"),
@@ -2146,6 +2165,7 @@ fn every_card_with_an_ability_is_played() {
         PREPARING,
         NAMES,
         MELDING,
+        MUTATING,
         EXAMPLES_BLUE_BLACK,
         EXAMPLES_RED_GREEN_WHITE,
         RARITIES,

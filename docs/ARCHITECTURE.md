@@ -71,8 +71,8 @@ every zone change allocates a fresh one (400.7). Ids are never reused.
 
 **Object.** `{ id, zone, owner, controller, components, status, counters,
 timestamp, entered_turn, ... }`. An object is nearly always one thing: a card, a
-token, or a copy (`ObjKind`). A melded permanent (713) is an `ObjKind::Merged`
-(`merged.rs`), which holds several of those; merged permanents (731) are to be too.
+token, or a copy (`ObjKind`). A melded permanent (713) or a merged one (731) is an
+`ObjKind::Merged` (`merged.rs`), which holds several of those.
 Abilities on the stack and emblems are objects with an ability payload and no
 component, so card, token, copy, ability, and emblem stay distinct.
 

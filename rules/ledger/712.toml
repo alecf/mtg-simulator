@@ -14,6 +14,7 @@ status = "implemented"
 code = [
   "crates/engine/src/card.rs",
   "crates/engine/src/token.rs",
+  "crates/engine/src/view.rs::is_nonmodal",
   "crates/engine/src/view.rs::tap_for",
 ]
 tests = [

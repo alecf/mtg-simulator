@@ -587,13 +587,12 @@ impl Game {
     pub fn mana_value(&self, id: ObjId) -> i32 {
         // Of its front face, unless it is a copy of something. [CR 202.3b, 712.6d]
         let o = self.obj(id);
-        // Of the front faces of all its cards, with no X. [CR 202.3c, 713.5c]
+        // [CR 202.3c, 713.5c, 731.2a]
         if let ObjKind::Merged(m) = &o.kind
             && o.face_down.is_none()
             && o.copiable.is_none()
         {
-            let front = |p: &crate::merged::Part| self.base_chars(self.obj(p.was)).mana_value(0);
-            return m.parts.iter().map(front).sum::<u32>() as i32;
+            return self.merged_mana_value(m) as i32;
         }
         if o.face_down.is_none()
             && o.copiable.is_none()
@@ -1107,7 +1106,7 @@ impl Game {
             Filter::HasX => c.mana_cost.as_ref().is_some_and(|m| m.0.contains(&ManaSymbol::X)),
             Filter::HasCounter(None) => !o.counters.is_empty(),
             Filter::HasCounter(Some(kind)) => o.counters.contains_key(kind),
-            Filter::Token => matches!(o.kind, ObjKind::Token(_)),
+            Filter::Token => o.kind.is_token(),
             Filter::HasAdventure => self.has_inset(o, c, Layout::Adventure, "Adventure"),
             Filter::HasOmen => self.has_inset(o, c, Layout::Omen, "Omen"),
             Filter::HasPrepareSpell => self.has_inset(o, c, Layout::Prepare, ""),

@@ -5699,38 +5699,83 @@ note = "M8: Commander games."
 
 ["702.140"]
 hash = "fa6ddadb5367"
-status = "todo"
-note = "M7: merged permanents (731)."
+status = "definitional"
+note = "Heading; the parts of the rule say what mutate does."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.140a"]
 hash = "f4ffc9bfa5a4"
-status = "todo"
-note = "M7: merged permanents (731)."
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+  "crates/engine/src/resolve.rs::begin_resolving",
+]
+tests = [
+  "crates/cards/tests/rules/mutating.rs::over_and_under",
+  "crates/cards/tests/rules/mutating.rs::what_can_be_mutated",
+]
 
 ["702.140b"]
 hash = "69755e5f145b"
-status = "todo"
-note = "M7: merged permanents (731)."
+status = "implemented"
+code = [
+  "crates/engine/src/resolve.rs::begin_resolving",
+]
+tests = [
+  "crates/cards/tests/rules/mutating.rs::without_a_target",
+]
 
 ["702.140c"]
 hash = "0c85f72285cb"
-status = "todo"
-note = "M7: merged permanents (731)."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/decision.rs",
+  "crates/engine/src/event.rs",
+  "crates/engine/src/keywords.ron",
+  "crates/engine/src/merged.rs::merge",
+]
+tests = [
+  "crates/cards/tests/rules/mutating.rs::a_copy_of_the_spell",
+  "crates/cards/tests/rules/mutating.rs::over_and_under",
+]
 
 ["702.140d"]
 hash = "ce29cae3a4f7"
-status = "todo"
-note = "M7: merged permanents (731)."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/event.rs",
+  "crates/engine/src/trigger.rs::causes",
+]
+tests = [
+  "crates/cards/tests/rules/mutating.rs::over_and_under",
+]
 
 ["702.140e"]
 hash = "5ced8f15ba0a"
-status = "todo"
-note = "M7: merged permanents (731)."
+status = "implemented"
+code = [
+  "crates/engine/src/merged.rs::all_parts",
+  "crates/engine/src/merged.rs::joined",
+  "crates/engine/src/view.rs::begun",
+]
+tests = [
+  "crates/cards/tests/rules/mutating.rs::copying_a_merged_permanent",
+  "crates/cards/tests/rules/mutating.rs::over_and_under",
+]
 
 ["702.140f"]
 hash = "ae59ad329fa7"
-status = "todo"
-note = "M7: merged permanents (731)."
+status = "implemented"
+code = [
+  "crates/engine/src/merged.rs::merge",
+]
+tests = [
+  "crates/cards/tests/rules/mutating.rs::effects_on_the_spell",
+]
 
 ["702.141"]
 hash = "3812004b1ace"

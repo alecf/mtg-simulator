@@ -111,8 +111,8 @@ split cards with fuse and aftermath, adventurer, omen, and prototype cards (`ins
 Sagas (`sagas.rs`), Classes, Cases, levelers, and station cards are done too (`frames.rs`).
 Rooms, flip cards, and incubate too (`halves.rs`), and day and night (`daytime.rs`), craft, and Sieges
 (`turning.rs`). Left of craft: cards that count what was used for it (702.167c).
-Choosing card names (`names.rs`, from the `Reference` a game is given), preparation cards (`prepare.rs`), meld (`merged.rs`).
-Next: mutate (731, 702.140), on top of `merged.rs`; then dungeons and the other game-altering effects.
+Choosing card names (`names.rs`, from the `Reference` a game is given), preparation cards (`prepare.rs`), meld and mutate (`merged.rs`).
+Next: dungeons and the other game-altering effects.
 
 ## Working quickly
 - Rules tests while editing: `CARGO_TARGET_DIR=target/fast cargo test --profile fast -p mtg-cards

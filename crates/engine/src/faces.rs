@@ -64,7 +64,10 @@ impl Game {
             return false;
         };
         o.face_down.is_none()
-            && self.back(obj).is_some_and(|c| c.types.is_permanent())
+            && (self.back(obj).is_some_and(|c| c.types.is_permanent())
+                || self.merged_parts(o).iter().any(|p| {
+                    self.other_face(p).is_some_and(|c| c.types.is_permanent()) // [CR 731.2i]
+                }))
             && !self.cants().into_iter().any(|(s, c)| {
                 let word = || {
                     let c = self.chars(s.source);
@@ -84,8 +87,7 @@ impl Game {
     /// What it will be just after it transforms. [CR 701.27i]
     pub(crate) fn chars_transformed(&self, obj: ObjId) -> Arc<Chars> {
         let mut g = self.clone();
-        let o = g.objects.get_mut(obj);
-        o.side = 1 - o.side;
+        g.turn_over(obj);
         g.apply_layers();
         g.chars_arc(obj)
     }

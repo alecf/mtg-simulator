@@ -66,6 +66,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/entering_keywords.rs::modular",
+  "crates/cards/tests/rules/mutating.rs::what_can_be_mutated",
 ]
 
 ["115.2"]

@@ -289,6 +289,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/auras.rs::an_aura_without_a_target",
+  "crates/cards/tests/rules/mutating.rs::without_a_target",
   "crates/cards/tests/rules/rare_keywords.rs::bestowed_on_nothing",
 ]
 
@@ -304,8 +305,13 @@ tests = [
 
 ["608.3d"]
 hash = "56f3c8329534"
-status = "todo"
-note = "M7: mutate."
+status = "implemented"
+code = [
+  "crates/engine/src/merged.rs::merge",
+]
+tests = [
+  "crates/cards/tests/rules/mutating.rs::over_and_under",
+]
 
 ["608.3e"]
 hash = "c26869003126"
@@ -325,6 +331,7 @@ hash = "af2a2df8dc92"
 status = "implemented"
 code = [
   "crates/engine/src/event.rs::move_object",
+  "crates/engine/src/merged.rs::merge",
 ]
 tests = [
   "crates/cards/tests/rules/tokens.rs::a_copy_of_a_permanent_spell",

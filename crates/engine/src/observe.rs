@@ -132,11 +132,7 @@ impl Game {
                 face_down: o.face_down.is_some(),
                 side: o.side,
                 flipped: o.flipped,
-                parts: self
-                    .parts(o)
-                    .iter()
-                    .map(|p| self.base_chars(self.obj(p.was)).name.clone())
-                    .collect(),
+                parts: self.parts(o).iter().map(|p| self.part_name(o, p, viewer)).collect(),
                 prepared: o.prepared.is_some(),
                 doors: o.doors,
                 whole: self.whole(o).cloned(),
@@ -147,7 +143,7 @@ impl Game {
                 protector: o.protector,
                 damage: o.damage,
                 counters: o.counters.clone(),
-                token: matches!(o.kind, ObjKind::Token(_)),
+                token: o.kind.is_token(),
                 summoning_sick: o.zone == Zone::Battlefield
                     && self.chars(*id).is(CardType::Creature)
                     && self.is_summoning_sick(*id),

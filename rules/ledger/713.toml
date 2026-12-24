@@ -179,6 +179,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/melding.rs::dying",
+  "crates/cards/tests/rules/mutating.rs::melded_and_merged",
 ]
 examples = [
   { hash = "cc406078b127", tests = [] },

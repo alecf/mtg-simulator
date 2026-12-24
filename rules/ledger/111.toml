@@ -6,6 +6,7 @@ status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
   "crates/engine/src/event.rs",
+  "crates/engine/src/merged.rs::is_token",
   "crates/engine/src/observe.rs",
   "crates/engine/src/resolve.rs::carry_out",
   "crates/engine/src/state.rs::new",
@@ -105,6 +106,7 @@ code = [
   "crates/engine/src/event.rs::move_object",
 ]
 tests = [
+  "crates/cards/tests/rules/mutating.rs::merging_with_a_token",
   "crates/cards/tests/rules/tokens.rs::a_token_does_not_come_back",
   "crates/cards/tests/rules/tokens.rs::a_token_that_would_enter_specially_does_not_come_back",
 ]
@@ -386,6 +388,7 @@ hash = "e9b594bd4885"
 status = "implemented"
 code = [
   "crates/engine/src/event.rs::move_object",
+  "crates/engine/src/merged.rs::merge",
 ]
 tests = [
   "crates/cards/tests/rules/halves.rs::copies_of_rooms",

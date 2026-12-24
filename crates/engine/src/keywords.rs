@@ -534,6 +534,8 @@ pub enum Keyword {
     Freerunning,
     /// "Overload [cost]". [CR 702.96]
     Overload,
+    /// "Mutate [cost]". [CR 702.140]
+    Mutate,
     /// "Awaken N—[cost]". [CR 702.113]
     Awaken,
     /// "Emerge [cost]". [CR 702.119]

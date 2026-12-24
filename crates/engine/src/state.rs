@@ -1315,8 +1315,9 @@ impl Game {
                     if o.zone != Zone::Battlefield || m.parts.len() < 2 {
                         return Err(format!("{:?} can't be merged in {:?}", o.id, o.zone));
                     }
-                    inside += m.parts.len() - 1;
-                    for p in &m.parts {
+                    let parts = self.parts(o);
+                    inside += parts.len() - 1;
+                    for p in &parts {
                         match p.kind {
                             ObjKind::Card(c) if std::mem::replace(&mut seen[c.index()], true) => {
                                 return Err(format!("card {c:?} is in two places"));

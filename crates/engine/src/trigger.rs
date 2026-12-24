@@ -524,6 +524,10 @@ impl Game {
             (When::TurnedFaceUp { what }, Event::TurnFaceUp { obj, .. }) if is(*obj, what) => {
                 out.push(object(*obj));
             }
+            // [CR 702.140d]
+            (When::Mutates { what }, Event::Merge { onto, .. }) if is(*onto, what) => {
+                out.push(object(*onto));
+            }
             (When::Transforms { what }, Event::Transform { obj }) if is(*obj, what) => {
                 out.push(object(*obj));
             }
