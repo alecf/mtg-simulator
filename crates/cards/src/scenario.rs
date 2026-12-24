@@ -191,7 +191,9 @@ impl Scenario {
 
     /// Begin at the start of `step` on `active`'s turn, some way into the game.
     pub fn start(self, active: PlayerId, step: Step) -> Play {
-        Play::new(self.builder.start_at(active, step, 5).keep_library_order().build().unwrap())
+        let more = self.own.iter().cloned();
+        let builder = self.builder.reference(CardDb::reference().and(more));
+        Play::new(builder.start_at(active, step, 5).keep_library_order().build().unwrap())
     }
     /// Begin a new game, with shuffled libraries and opening hands.
     pub fn new_game(self) -> Play {
@@ -358,6 +360,21 @@ impl Play {
         self.choose(Choice::Word(word(from)));
         assert_eq!(self.decision().reason, Reason::NewWord);
         self.choose(Choice::Word(word(to)))
+    }
+    /// The card names that can be chosen.
+    #[track_caller]
+    pub fn card_names(&self) -> Vec<String> {
+        match &self.decision().kind {
+            Kind::Name { names } => names.iter().map(|n| n.to_string()).collect(),
+            k => panic!("not a choice of a card name: {k:?}"),
+        }
+    }
+    /// Choose a card name.
+    #[track_caller]
+    pub fn pick_name(&mut self, p: PlayerId, chosen: &str) -> &mut Self {
+        self.expects(p, Reason::ChooseWord);
+        let i = self.card_names().iter().position(|n| n == chosen);
+        self.answer(Answer::Choose(i.unwrap_or_else(|| panic!("{chosen} can't be chosen"))))
     }
     /// Choose a color, or a land or creature type.
     #[track_caller]

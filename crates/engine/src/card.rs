@@ -48,6 +48,10 @@ pub struct CardDef {
     /// What else is printed on it, if it is more than one ordinary face.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub other: Option<Box<Other>>,
+    /// The name of the original printing, if this one's name is interchangeable with that.
+    /// [CR 201.3, 201.3c]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub same_as: Option<Arc<str>>,
 }
 
 /// Another set of characteristics on the same card.
@@ -62,6 +66,8 @@ pub enum Other {
     Adventure(CardDef),
     /// The Omen of an omen card. [CR 721.2]
     Omen(CardDef),
+    /// The prepare spell of a preparation card. [CR 723.2]
+    Prepare(CardDef),
     /// The right half of a split card. The rest of the definition is the left half. [CR 709.1]
     Split(CardDef),
     /// The bottom half of a flip card, without its color and mana cost. [CR 710.1b, 710.1c]
@@ -79,6 +85,7 @@ impl Other {
             | Other::Modal(c)
             | Other::Adventure(c)
             | Other::Omen(c)
+            | Other::Prepare(c)
             | Other::Split(c)
             | Other::Flip(c)
             | Other::Room(c) => Some(c),
@@ -89,6 +96,7 @@ impl Other {
 
 /// The general categories of abilities. [CR 113.3]
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub enum Ability {
     /// What an instant or sorcery does when it resolves. [CR 113.3a]
     Spell(Arc<Body>),
@@ -448,6 +456,7 @@ pub struct Replace {
 
 /// [CR 500.1]
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub enum Phase {
     Beginning,
     /// Either of them.
@@ -458,6 +467,7 @@ pub enum Phase {
 
 /// How much a shield can take. [CR 614.3, 615.3]
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub enum Next {
     /// "The next time". [CR 615.8]
     Time,
@@ -467,6 +477,7 @@ pub enum Next {
 
 /// An event that would happen.
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub enum Would {
     /// [what] would change zones: "die", "be put into a graveyard from anywhere".
     Move {
@@ -622,6 +633,7 @@ pub enum Would {
 
 /// What happens to an event that would happen.
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub enum Instead {
     /// It doesn't happen. This does, which may be nothing.
     Do(Effects),
@@ -652,6 +664,8 @@ pub enum Instead {
     Regenerate,
     /// It enters tapped.
     Tapped,
+    /// It enters prepared, if it has a prepare spell. [CR 723.3a]
+    Prepared,
     /// It enters transformed, if it is a nonmodal double-faced card. [CR 616.1d, 702.145b]
     Transformed,
     /// It enters, or is turned face up, with these counters. [CR 122.6]
@@ -721,6 +735,7 @@ pub struct CostChange {
 }
 
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub enum HandSize {
     Is(Value),
     /// Increased by this, or reduced if it is negative.
@@ -731,6 +746,7 @@ pub enum HandSize {
 /// The spells or abilities that something is about. The player casting or activating
 /// them is `Ref::TriggeringPlayer`.
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub enum Affected {
     /// "This spell". [CR 113.6d]
     This,
@@ -811,6 +827,7 @@ fn itself() -> Vec<Filter> {
 /// What comes after "except" when something is copied. It becomes part of what copies of
 /// the copy will have. [CR 707.9]
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub enum Except {
     /// "It's 7/7", "it's an artifact in addition to its other types", "it has haste".
     /// [CR 707.9a, 707.9b]
@@ -836,6 +853,7 @@ pub enum Except {
 /// effect that does several things is a list of these. In the numbers, and in
 /// `Control`, `Slot("it")` is the object being changed. [CR 613.1, 613.6]
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub enum Modify {
     /// This player controls it. [CR 613.1b]
     Control(Ref),
@@ -962,6 +980,7 @@ fn zero() -> Value {
 
 /// How long an effect lasts. [CR 611.2a]
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Default, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub enum Until {
     /// "Until end of turn" or "this turn". [CR 514.2]
     #[default]
@@ -990,6 +1009,7 @@ pub enum Until {
 
 /// What can't happen.
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub enum Cant {
     /// These spells can't be cast, or these abilities can't be activated.
     Use(Affected),
@@ -1132,6 +1152,7 @@ pub enum Cant {
 
 /// Requirements for attacking and blocking: each is "if able". [CR 508.1d, 509.1c]
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub enum Must {
     /// "[what] attacks [whom] each combat": one requirement for each of them.
     Attack {
@@ -1170,6 +1191,7 @@ pub struct AsThoughFlash {
 }
 
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub enum Adjust {
     /// "Cost {1} more", or "cost an additional ...".
     More(Vec<Cost>),
@@ -1191,6 +1213,7 @@ pub enum Adjust {
 
 /// Phases and steps that effects add to a turn.
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub enum Extra {
     /// A combat phase.
     Combat,
@@ -1200,6 +1223,7 @@ pub enum Extra {
     Step(Step),
 }
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Default, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub enum After {
     #[default]
     ThisPhase,
@@ -1209,6 +1233,7 @@ pub enum After {
 /// How something enters combat by an effect. Its controller chooses what it attacks or
 /// blocks if the effect doesn't say. [CR 508.4, 509.4]
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub enum InCombat {
     Attacking {
         #[serde(default)]
@@ -1347,6 +1372,7 @@ fn hand() -> Zone {
 
 /// When a player who has priority can take a special action.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub enum SpecialTime {
     /// [CR 116.2e]
     AnyTime,
@@ -1445,6 +1471,7 @@ pub struct Triggered {
 
 /// A trigger event. Filters are matched with the ability's controller as "you".
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub enum When {
     /// "Whenever [this] or [that]": a single ability that any of these triggers. Not for
     /// state triggers, mana abilities, and those that trigger on other abilities.
@@ -1718,6 +1745,7 @@ pub enum When {
 
 /// One component of a cost. [CR 118.1]
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub enum Cost {
     Mana(ManaCost),
     /// "Its mana cost", reduced by this much generic mana. {X} counts as 0. Only for
@@ -1887,6 +1915,7 @@ impl Cost {
 
 /// What players vote for. [CR 701.38b]
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub enum Ballot {
     /// `Value::Stored("death")` is the number of death votes, and `Slot("death")` who cast them.
     Words(Vec<Slot>),
@@ -1939,6 +1968,7 @@ impl Pick {
 
 /// What there is to choose among.
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub enum Words {
     /// "Choose a color", "choose a creature type".
     Any(WordKind),
@@ -1947,10 +1977,13 @@ pub enum Words {
     /// Words without a meaning of their own, such as anchor words.
     /// [CR 607.2f, 607.2m, 614.12c]
     Named(Vec<Arc<str>>),
+    /// "Choose a [nonland] card name": of a card like this. [CR 201.4, 201.4a]
+    CardNames(Vec<Filter>),
 }
 
 /// What somebody has chosen. [CR 607.2d]
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub enum Chosen {
     Word(Word),
     Named(Arc<str>),
@@ -1966,6 +1999,7 @@ pub type Effects = Arc<[Effect]>;
 /// One instruction of a spell or ability. `who` is a set of players, `what` a set
 /// of objects; each instruction affects all of them at once.
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub enum Effect {
     /// "Add ..." [CR 106.4]
     AddMana(Vec<ManaType>),
@@ -2013,6 +2047,10 @@ pub enum Effect {
     BecomeTime(TimeOfDay),
     /// "Flip [this]." [CR 710.4]
     Flip(Ref),
+    /// "[What] becomes prepared." [CR 723.3a]
+    Prepare(Ref),
+    /// "[What] becomes unprepared." [CR 723.3b]
+    Unprepare(Ref),
     /// "Unlock" or "lock a door of [what]", or whichever they like: half of a Room.
     /// [CR 709.5f, 709.5g, 709.5j]
     Door {
@@ -2759,6 +2797,7 @@ pub enum Effect {
 
 /// Types of mana to choose among. If there are none, no mana is made. [CR 106.5]
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub enum Palette {
     These(Vec<ManaType>),
     /// One of the five. [CR 105.4]
@@ -2780,6 +2819,7 @@ pub enum Palette {
 
 /// What mana is spent on. [CR 106.6]
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub enum Spending {
     /// "To cast [filters] spells".
     Cast(Vec<Filter>),
@@ -2791,6 +2831,7 @@ pub enum Spending {
 
 /// How long mana isn't lost. [CR 106.4, 500.5]
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub enum Keep {
     EndOfCombat,
     EndOfTurn,
@@ -2799,6 +2840,7 @@ pub enum Keep {
 /// "When that mana is spent to [on], [body]." The spell, or the source of the
 /// ability, is `Ref::Triggering`. [CR 106.6]
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct WhenSpent {
     pub on: Spending,
     pub body: Arc<Body>,
@@ -2809,6 +2851,7 @@ pub struct WhenSpent {
 
 /// Whose control permanents enter under. [CR 110.2, 110.2a]
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Default, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub enum Under {
     #[default]
     You,
@@ -2817,6 +2860,7 @@ pub enum Under {
 
 /// How the targets of something are changed. [CR 115.7]
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub enum Change {
     /// "Change the target(s)": all of them to others, or none. [CR 115.7a]
     All,
@@ -2844,6 +2888,7 @@ fn you() -> Ref {
 
 /// A set of objects and players.
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Default, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub enum Ref {
     /// The spell, or the source of the ability. [CR 113.7, 707.11]
     This,
@@ -2916,6 +2961,7 @@ pub enum Ref {
 
 /// A number computed from the game. [CR 608.2h]
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub enum Value {
     N(i32),
     /// The announced value of X. An X or Y that the text defines isn't this but what it
@@ -2933,6 +2979,8 @@ pub enum Value {
     Unspent(ManaType, Ref),
     /// How many objects or players there are.
     Count(Ref),
+    /// How many of them can be picked so that all have different names. [CR 201.2b]
+    DifferentNames(Ref),
     /// Added up, if there are several objects.
     Power(Ref),
     Toughness(Ref),
@@ -3009,6 +3057,7 @@ pub enum Value {
 
 /// A number that can be exchanged with another. [CR 701.12g]
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub enum Number {
     Life(Ref),
     Power(Ref),
@@ -3017,6 +3066,7 @@ pub enum Number {
 
 /// A number that something has.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub enum Stat {
     Power,
     Toughness,
@@ -3025,6 +3075,7 @@ pub enum Stat {
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub enum Cmp {
     Eq,
     Le,
@@ -3042,6 +3093,7 @@ impl Cmp {
 }
 
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub enum Condition {
     Compare(Value, Cmp, Value),
     /// Something matches.
@@ -3115,6 +3167,7 @@ pub enum Condition {
 
 /// How something is put somewhere face down.
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Default, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct PutFaceDown {
     /// All characteristics it has on the battlefield, such as "it's a Forest land". A 2/2
     /// creature if there are none. [CR 708.2, 708.2a]
@@ -3134,6 +3187,7 @@ pub struct PutFaceDown {
 /// Objects are looked for on the battlefield unless `In` names another zone.
 /// [CR 109.2, 115.2]
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub enum Filter {
     /// Players match only filters that mention them.
     Player,
@@ -3257,6 +3311,9 @@ pub enum Filter {
     Named(Arc<str>),
     /// With the same name as this. [CR 201.2]
     NameOf(Ref),
+    /// With a different name than each of these. Something without a name has none that is
+    /// different. [CR 201.2c]
+    OtherNameThan(Ref),
     /// It is the chosen color, has the chosen subtype, or has the chosen name.
     /// [CR 607.2d]
     Chosen(Slot),
@@ -3269,6 +3326,12 @@ pub enum Filter {
     HasAdventure,
     /// "That has an Omen". [CR 721.2a]
     HasOmen,
+    /// "That has a prepare spell". [CR 723.2a]
+    HasPrepareSpell,
+    /// A spell cast as a prepare spell, or a copy of one. [CR 723.3d]
+    PrepareSpell,
+    /// "Prepared creature". [CR 723.3a]
+    Prepared,
     /// "Transformed permanent": its back face is up. [CR 701.27h]
     Transformed,
     /// A copy of a spell, which nobody cast.
@@ -3322,6 +3385,7 @@ impl Value {
     fn about_targets(&self) -> bool {
         match self {
             Value::Count(r)
+            | Value::DifferentNames(r)
             | Value::Power(r)
             | Value::Toughness(r)
             | Value::ManaValue(r)
@@ -3350,6 +3414,7 @@ impl Filter {
             Filter::ControlledBy(r)
             | Filter::OwnedBy(r)
             | Filter::NameOf(r)
+            | Filter::OtherNameThan(r)
             | Filter::Among(r)
             | Filter::BelongsTo(r)
             | Filter::OlderThan(r) => r.about_targets(),

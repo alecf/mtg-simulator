@@ -16,6 +16,7 @@ use std::sync::Arc;
 
 /// What token an effect creates.
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub enum Token {
     /// "Create a Treasure token." [CR 111.10]
     Named(Predefined),
@@ -62,6 +63,7 @@ pub struct TokenDef {
 /// Tokens the rules define. Those whose abilities can't be expressed yet are
 /// missing. [CR 111.10]
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub enum Predefined {
     /// [CR 111.10a]
     Treasure,

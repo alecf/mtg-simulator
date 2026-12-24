@@ -46,6 +46,7 @@ tests = [
   "crates/cards/tests/rules/counters.rs::no_counter_to_remove",
   "crates/cards/tests/rules/counters.rs::removing_a_counter_as_a_cost",
   "crates/cards/tests/rules/libraries.rs::deranged_assistant",
+  "crates/cards/tests/rules/main.rs::counters_of_another_kind_do_not_pay",
   "crates/cards/tests/rules/mode_keywords.rs::escalate_by_discarding",
   "crates/cards/tests/rules/paying_instead.rs::north_pole_patrol",
   "crates/cards/tests/rules/totals.rs::costing_life",

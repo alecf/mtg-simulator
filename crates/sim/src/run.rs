@@ -4,6 +4,7 @@ use crate::agent::{Agent, AgentKind, Seat};
 use mtg_engine::{
     Deck, Game,
     decision::Answer,
+    names::Reference,
     rng::Rng,
     state::{Config, First, GameResult, LossReason},
     types::PlayerId,
@@ -41,6 +42,8 @@ pub struct Matchup {
     pub config: Config,
     /// Take turns going first, overriding `config.first`.
     pub alternate_first: bool,
+    /// All cards there are, for effects that let players choose the name of one.
+    pub reference: Reference,
 }
 
 #[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
@@ -78,7 +81,7 @@ impl Matchup {
         if self.alternate_first {
             config.first = First::Player(PlayerId((index % self.decks.len() as u64) as u8));
         }
-        let game = Game::new(config, self.decks.clone())?;
+        let game = Game::with_reference(config, self.decks.clone(), self.reference.clone())?;
         let agents = self.agents.iter().enumerate();
         Ok((game, agents.map(|(i, a)| a.build(agent_seed(seed, i))).collect()))
     }
@@ -100,12 +103,14 @@ impl Matchup {
     }
 }
 
-/// Run `f` with this many threads for parallel iterators (default: one per core).
+/// Run `f` with this many threads for parallel iterators. By default everything shares one pool with
+/// a thread per core, so that several series at once don't compete for the cores.
 pub fn in_pool<T: Send>(
     threads: Option<usize>,
     f: impl FnOnce() -> Result<T, String> + Send,
 ) -> Result<T, String> {
-    let pool = rayon::ThreadPoolBuilder::new().num_threads(threads.unwrap_or(0)).build();
+    let Some(threads) = threads else { return f() };
+    let pool = rayon::ThreadPoolBuilder::new().num_threads(threads).build();
     pool.map_err(|e| e.to_string())?.install(f)
 }
 

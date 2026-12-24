@@ -86,9 +86,12 @@ status = "implemented"
 code = [
   "crates/engine/src/event.rs",
   "crates/engine/src/frame.rs::state_based_actions",
+  "crates/engine/src/prepare.rs::is_kept_ready",
 ]
 tests = [
   "crates/cards/tests/rules/copies.rs::isochron_scepter",
+  "crates/cards/tests/rules/preparing.rs::adventurous_eater",
+  "crates/cards/tests/rules/preparing.rs::the_copy_stays_as_long_as_it",
   "crates/cards/tests/rules/spells.rs::copying_a_spell",
 ]
 

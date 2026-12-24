@@ -184,3 +184,11 @@ decklist) until a card has been brought in without being shown.
 - **Daybound and nightbound turn permanents at once** (702.145c, 702.145f), as part of the event that
   made it day or night. So an effect that would replace the transforming doesn't apply; no card with
   daybound has one of its own.
+- **The card reference is given to a game** (108.1, 201.4): all fixtures, for games started from
+  Python or by the batch runner. It is kept, and saved with the game, only if a card of the game
+  has somebody choose a card name. Without one, players choose among the names of the cards
+  they own, since any other list would give away what their opponents play.
+- **A prepared permanent's copy is created right after the batch** in which it became prepared
+  (723.3c), before triggers are looked for, from what the permanent is then.
+- **Card data with a field that doesn't exist is refused.** Four fixtures had one, which
+  had been ignored and made them do something else than their text.

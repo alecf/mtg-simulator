@@ -1369,7 +1369,7 @@ impl Chars {
     /// Everything that is written on `card`, and `more`. What it doesn't have stays as it
     /// is. [CR 612.6]
     fn set_all_text(&mut self, card: &Chars, more: &[Ability]) {
-        self.name = card.name.clone();
+        (self.name, self.same_as) = (card.name.clone(), card.same_as.clone());
         self.mana_cost = card.mana_cost.clone();
         self.colors = card.colors;
         (self.supertypes, self.types) = (card.supertypes, card.types);

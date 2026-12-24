@@ -281,6 +281,11 @@ pub enum Event {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         entry: Option<Box<Entry>>,
     },
+    /// This becomes prepared, or unprepared. [CR 723.3a, 723.3b]
+    Prepare {
+        obj: ObjId,
+        on: bool,
+    },
     /// A copy of a card, where the card is. [CR 707.12]
     CopyCard {
         card: ObjId,
@@ -1001,6 +1006,7 @@ impl Game {
                 with_copy: Counters::new(),
                 then: None,
                 under: None,
+                prepared: false,
             }));
         }
         let entry = entry.clone().expect("it has one now");
@@ -1050,6 +1056,9 @@ impl Game {
     }
     /// What it is a copy of from the start. [CR 707.5]
     fn begin_as(&mut self, x: Option<Box<Entry>>) {
+        if let Some(x) = x.as_ref().filter(|x| x.prepared) {
+            self.objects.get_mut(x.id).prepared = Some(None);
+        }
         let Some(copy) = x.as_ref().and_then(|x| x.copy.clone()) else { return };
         let id = x.expect("it has a copy").id;
         let o = self.obj(id);
@@ -1101,6 +1110,7 @@ impl Game {
         // Before anything can trigger from what has entered. [CR 603.6b]
         let changed = self.refresh();
         events.extend(changed);
+        self.copy_prepare_spells(&events);
         // Before anything is checked for having triggered. [CR 702.131d, 702.195c]
         // One thing can lead to another: it becomes night, and then something is turned.
         loop {
@@ -1639,6 +1649,11 @@ impl Game {
             }
             Event::Tempted { player } => self.players[player.index()].tempted += 1,
             Event::TimeOfDay { to, .. } => self.time = Some(*to),
+            Event::Prepare { obj, on } => {
+                if self.present(*obj).is_some() {
+                    self.objects.get_mut(*obj).prepared = on.then_some(None);
+                }
+            }
             Event::Flip { obj } => {
                 if self.present(*obj).is_some() {
                     self.objects.get_mut(*obj).flipped = true;
@@ -1747,6 +1762,7 @@ impl Game {
                 self.turn.cast.extend(by.map(|p| (p, *spell)));
                 let words = self.paid_for(*spell);
                 self.turn.cast_for.extend(words);
+                self.use_up(*spell);
                 if let Some(a) = &mut self.objects.get_mut(*spell).announced {
                     Arc::make_mut(a).cast_by = by;
                 }
@@ -2153,6 +2169,9 @@ pub struct Entry {
     pub(crate) then: Option<Aftermath>,
     /// Who controls a token instead of who creates it.
     pub under: Option<PlayerId>,
+    /// [CR 723.3a]
+    #[serde(default, skip_serializing_if = "crate::card::is_false")]
+    pub prepared: bool,
 }
 
 impl Move {

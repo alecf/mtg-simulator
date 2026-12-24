@@ -6,6 +6,7 @@ use crate::{
     event::Event,
     face_down::{as_cast, has_morph},
     frame::{Frame, Setup},
+    names::Reference,
     rng::Rng,
     state::*,
     types::{CardId, Counters, DEFENSE, Designations, Entity, LOYALTY, ObjId, PlayerId},
@@ -98,6 +99,7 @@ pub struct GameBuilder {
     counters: Vec<Counters>,
     position: Option<(PlayerId, Step, u32)>,
     keep_library_order: bool,
+    reference: Reference,
 }
 
 impl GameBuilder {
@@ -110,7 +112,14 @@ impl GameBuilder {
             counters: vec![Counters::new(); players],
             position: None,
             keep_library_order: false,
+            reference: Reference::default(),
         }
+    }
+    /// All cards there are, for effects that let players choose the name of a card. Without
+    /// it, they choose among those of the cards they own. [CR 201.4]
+    pub fn reference(mut self, all: Reference) -> Self {
+        self.reference = all;
+        self
     }
     /// Cards that start in a player's library.
     pub fn deck(mut self, p: PlayerId, cards: impl IntoIterator<Item = Arc<CardDef>>) -> Self {
@@ -156,6 +165,9 @@ impl GameBuilder {
             return Err("cards can only be placed when starting from a position".into());
         }
         let seed = self.config.seed;
+        let brought = self.decks.iter().flat_map(|d| d.main.iter().chain(&d.sideboard));
+        let reference =
+            self.reference.needed_by(brought.chain(self.placed.iter().map(|p| &p.card)));
         let mut counters = self.counters;
         // Controlled since 1 < turn began 2 < came in this turn 3.
         let (settled, began, recent) = (1, 2, 3);
@@ -245,6 +257,7 @@ impl GameBuilder {
             returns: vec![],
             phased_out: vec![],
             time: None,
+            reference,
             quiet: Default::default(),
             result: None,
             decisions: 0,
@@ -356,7 +369,15 @@ impl GameBuilder {
 impl Game {
     /// A game from decklists, starting with shuffling and opening hands.
     pub fn new<D: Into<Deck>>(config: Config, decks: Vec<D>) -> Result<Game, String> {
-        let mut b = GameBuilder::new(config, decks.len());
+        Self::with_reference(config, decks, Reference::default())
+    }
+    /// The same, with all cards there are: see `GameBuilder::reference`.
+    pub fn with_reference<D: Into<Deck>>(
+        config: Config,
+        decks: Vec<D>,
+        all: Reference,
+    ) -> Result<Game, String> {
+        let mut b = GameBuilder::new(config, decks.len()).reference(all);
         b.decks = decks.into_iter().map(D::into).collect();
         b.build()
     }

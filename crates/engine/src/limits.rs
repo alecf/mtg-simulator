@@ -509,6 +509,7 @@ impl Game {
                 }
             }
         }
+        out.extend(self.ready_spells(p));
         for w in self.working() {
             let Ability::MayPlay(m) = w.ability else { continue };
             if m.paying.is_none() && m.word.is_none() {

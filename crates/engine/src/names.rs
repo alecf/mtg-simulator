@@ -1,0 +1,115 @@
+//! Names of cards (CR 201), and the Oracle card reference that players choose them from.
+
+use std::{collections::BTreeMap, sync::Arc};
+
+use crate::{
+    card::{CardDef, Filter},
+    eval::Scope,
+    state::{Game, ObjKind, Object, Zone},
+    types::PlayerId,
+    view::{Chars, Layout},
+};
+
+/// All cards there are, as far as games are concerned. [CR 108.1]
+#[derive(Clone, Default, Debug)]
+pub struct Reference {
+    cards: Arc<Vec<Arc<CardDef>>>,
+    /// Whether each of them has a player choose a card name.
+    asks: Arc<BTreeMap<Arc<str>, bool>>,
+}
+/// Whether its text has a player choose a card name, or gives something that does.
+fn asks(def: &CardDef) -> bool {
+    // Nothing else in a definition is written like this.
+    format!("{def:?}").contains("CardNames(")
+}
+
+impl Reference {
+    pub fn new(cards: impl IntoIterator<Item = Arc<CardDef>>) -> Self {
+        Reference::default().and(cards)
+    }
+    /// With these as well.
+    pub fn and(mut self, more: impl IntoIterator<Item = Arc<CardDef>>) -> Self {
+        let (cards, known) = (Arc::make_mut(&mut self.cards), Arc::make_mut(&mut self.asks));
+        for c in more {
+            known.insert(c.name.clone(), asks(&c));
+            cards.push(c);
+        }
+        self
+    }
+    /// The cards, if one of these needs them.
+    pub(crate) fn needed_by<'a>(
+        &self,
+        mut these: impl Iterator<Item = &'a Arc<CardDef>>,
+    ) -> Option<Arc<Vec<Arc<CardDef>>>> {
+        let needs = |c: &Arc<CardDef>| self.asks.get(&c.name).copied().unwrap_or_else(|| asks(c));
+        (!self.cards.is_empty() && these.any(needs)).then(|| self.cards.clone())
+    }
+}
+
+/// The names of a card, each with the characteristics that come with it. Only the halves of a split
+/// card, and also what is in an inset frame or on another face.
+/// [CR 201.4b, 201.4c, 201.4d, 201.4f, 709.4a, 710.5, 712.16, 716.5, 721.5, 723.5]
+fn names_on(def: &CardDef) -> Vec<Arc<Chars>> {
+    let c = Chars::of_card(def);
+    let Some(sides) = c.other.clone() else { return vec![Arc::new(c)] };
+    match sides.layout {
+        Layout::Split => sides.each.clone(),
+        Layout::Room => sides.each[..2].to_vec(),
+        Layout::Prototype => vec![Arc::new(c)],
+        _ => [vec![Arc::new(c)], sides.each.clone()].concat(),
+    }
+}
+
+/// The most of these objects, given by their names, no two of which have a name in common.
+/// [CR 201.2b]
+pub(crate) fn different(all: &[Vec<&str>]) -> i32 {
+    // Those with a single name count once for each name. What has several is rare: try each of
+    // them, with it and without it.
+    let Some(i) = all.iter().position(|n| n.len() > 1) else {
+        return all.iter().flatten().collect::<std::collections::BTreeSet<_>>().len() as i32;
+    };
+    let others = |without: &[&str]| {
+        let kept = |(j, n): &(usize, &Vec<&str>)| *j != i && !n.iter().any(|m| without.contains(m));
+        all.iter().enumerate().filter(kept).map(|(_, n)| n.clone()).collect::<Vec<_>>()
+    };
+    different(&others(&[])).max(1 + different(&others(&all[i])))
+}
+
+impl Game {
+    /// The names that `p` can choose if they have to be those of cards like this, and for each what
+    /// has then been chosen: the same for interchangeable ones. [CR 201.4, 201.4a, 201.4g]
+    ///
+    /// Without a card reference, those of the cards that `p` owns: other names would tell them
+    /// what their opponents play.
+    pub(crate) fn card_names(
+        &self,
+        p: PlayerId,
+        what: &[Filter],
+        s: &Scope,
+    ) -> Vec<(Arc<str>, Arc<str>)> {
+        let own;
+        let cards = match &self.reference {
+            Some(all) => all,
+            None => {
+                let mine = self.cards.iter().filter(|c| c.owner == p);
+                own = Arc::new(mine.map(|c| c.def.clone()).collect::<Vec<_>>());
+                &own
+            }
+        };
+        let mut look = self.clone();
+        let mut fits = |c: &Arc<Chars>| {
+            what.is_empty() || {
+                let id = look.new_id();
+                let kind = ObjKind::Copy(c.clone());
+                look.objects.insert(Object::new(id, kind, Zone::Exile, p, 0));
+                look.has_qualities(id.into(), what, s)
+            }
+        };
+        let all = cards.iter().flat_map(|c| names_on(c)).filter(|c| fits(c));
+        let mut all: Vec<_> =
+            all.map(|c| (c.name.clone(), c.same_as.as_ref().unwrap_or(&c.name).clone())).collect();
+        all.sort();
+        all.dedup();
+        all
+    }
+}

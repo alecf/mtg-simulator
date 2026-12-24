@@ -57,6 +57,12 @@ pub(crate) fn tap_for(color: Color) -> Ability {
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
 pub struct Chars {
     pub name: Arc<str>,
+    /// Another name that counts as the same one. [CR 201.3]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub same_as: Option<Arc<str>>,
+    /// These are the characteristics of a prepare spell. [CR 723.2a, 723.3d]
+    #[serde(default, skip_serializing_if = "crate::card::is_false")]
+    pub prepare: bool,
     pub mana_cost: Option<ManaCost>,
     pub colors: ColorSet,
     pub supertypes: Supertypes,
@@ -96,6 +102,8 @@ pub enum Layout {
     Adventure,
     /// [CR 721.2]
     Omen,
+    /// [CR 723.2]
+    Prepare,
     /// The halves, each by itself. The object's own characteristics are both combined.
     /// [CR 709.4]
     Split,
@@ -139,7 +147,7 @@ impl Sides {
     /// How many of them, from the first one, the object can be cast as.
     pub(crate) fn castable(&self) -> u8 {
         match self.layout {
-            Layout::Flip => 0,
+            Layout::Flip | Layout::Prepare => 0, // [CR 723.3]
             Layout::Room => 2,
             _ => self.each.len() as u8,
         }
@@ -178,6 +186,11 @@ impl Chars {
             Other::Modal(d) => (Layout::Modal, one(d)),
             Other::Adventure(d) => (Layout::Adventure, one(d)),
             Other::Omen(d) => (Layout::Omen, one(d)),
+            // [CR 723.2, 723.2b, 723.2c, 723.4]
+            Other::Prepare(d) => {
+                let spell = Chars { prepare: true, ..Self::printed(d) };
+                (Layout::Prepare, vec![Arc::new(spell)])
+            }
             Other::Split(d) => {
                 let right = Self::printed(d);
                 let both = own.combined(&right);
@@ -250,7 +263,12 @@ impl Chars {
     }
     /// Whether this is one of its names. [CR 201.2, 709.4a]
     pub fn is_named(&self, name: &str) -> bool {
-        !name.is_empty() && (&*self.name == name || self.name.split(" // ").any(|n| n == name))
+        !name.is_empty() && (&*self.name == name || self.names().any(|n| n == name))
+    }
+    /// Its names; of those that are interchangeable, always the same one. [CR 201.2a, 201.3a, 709.4a]
+    pub fn names(&self) -> impl Iterator<Item = &str> {
+        let own = self.same_as.as_ref().unwrap_or(&self.name);
+        own.split(" // ").filter(|n| !n.is_empty())
     }
     /// [CR 107.13]
     pub fn printed(def: &CardDef) -> Self {
@@ -277,6 +295,8 @@ impl Chars {
         }
         Chars {
             name: def.name.clone(),
+            same_as: def.same_as.clone(),
+            prepare: false,
             mana_cost: def.mana_cost.clone(),
             // [CR 105.2, 105.2a, 105.2c, 202.2]
             colors: def
@@ -318,6 +338,8 @@ impl Chars {
     pub fn none() -> Self {
         Chars {
             name: "".into(),
+            same_as: None,
+            prepare: false,
             mana_cost: None,
             colors: ColorSet::EMPTY,
             supertypes: Supertypes::EMPTY,

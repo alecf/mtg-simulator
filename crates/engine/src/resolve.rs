@@ -245,7 +245,8 @@ impl Game {
         }
         let o = self.obj(obj);
         if let (false, Some(p)) = (matches!(o.kind, ObjKind::Ability(_)), o.controller) {
-            let name = self.chars(obj).name.clone();
+            let c = self.chars(obj);
+            let name = c.same_as.as_ref().unwrap_or(&c.name).clone();
             let resolved = &mut self.players[p.index()].resolved;
             resolved.entry(name).and_modify(|again| *again = true).or_insert(false);
         }
@@ -715,6 +716,17 @@ impl Game {
                 let all = self.ref_objects(what, s).into_iter();
                 let all = all.filter(|o| self.obj(*o).zone == Zone::Battlefield);
                 let events = all.map(|obj| Event::Flip { obj }).collect();
+                self.go_on(f, events);
+            }
+            Effect::Prepare(what) => {
+                let all = self.ref_objects(what, s).into_iter().filter(|o| self.can_prepare(*o));
+                let events = all.map(|obj| Event::Prepare { obj, on: true }).collect();
+                self.go_on(f, events);
+            }
+            Effect::Unprepare(what) => {
+                let all = self.ref_objects(what, s).into_iter();
+                let all = all.filter(|o| self.obj(*o).prepared.is_some());
+                let events = all.map(|obj| Event::Prepare { obj, on: false }).collect();
                 self.go_on(f, events);
             }
             // [CR 709.5f, 709.5g]
@@ -2014,11 +2026,34 @@ impl Game {
                 self.frames.push(Frame::Run(f));
             }
             // [CR 607.2d, 607.2f]
+            // [CR 201.4]
+            Effect::ChooseWord { who, from: Words::CardNames(what), slot } => {
+                let Some(p) = self.ref_players(who, s).first().copied() else {
+                    return self.frames.push(Frame::Run(f));
+                };
+                let mut all = self.card_names(p, what, s);
+                if all.is_empty() {
+                    return self.frames.push(Frame::Run(f));
+                }
+                let Some(i) = self.take_choice() else {
+                    let names = all.into_iter().map(|(name, _)| name).collect();
+                    let source = s.source;
+                    self.frames.push(again(f, Doing::Nothing));
+                    return self.ask_about(
+                        p,
+                        Reason::ChooseWord,
+                        Kind::Name { names },
+                        Some(source),
+                    );
+                };
+                f.scope.words.insert(slot.clone(), Chosen::Named(all.swap_remove(i).1));
+                self.frames.push(Frame::Run(f));
+            }
             Effect::ChooseWord { who, from, slot } => {
                 let words = match from {
                     Words::Any(kind) => Word::all(*kind),
                     Words::These(v) => v.clone(),
-                    Words::Named(_) => vec![],
+                    Words::Named(_) | Words::CardNames(_) => vec![],
                 };
                 let mut all: Vec<_> =
                     words.into_iter().map(|w| (Choice::Word(w), Chosen::Word(w))).collect();

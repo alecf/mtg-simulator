@@ -227,6 +227,8 @@ def random_agent(seed: int) -> Agent:
         match view.decision.kind:
             case types.ChooseOne(options, _):
                 return types.Choose(rng.randrange(len(options)))
+            case types.ChooseName(names):
+                return types.Choose(rng.randrange(len(names)))
             case types.AskYesNo():
                 return types.YesNo(rng.random() < 0.5)
             case types.AskNumber(low, high):

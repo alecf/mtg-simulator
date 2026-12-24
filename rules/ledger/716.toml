@@ -116,4 +116,10 @@ tests = [
 
 ["716.5"]
 hash = "611a2b9e6e55"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/names.rs::names_on",
+]
+tests = [
+  "crates/cards/tests/rules/names.rs::a_nonland_card_name",
+]

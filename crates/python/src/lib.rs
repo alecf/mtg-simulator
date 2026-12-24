@@ -57,7 +57,9 @@ mod _native {
         #[new]
         fn new(lists: Vec<Deck>, config: &str) -> PyResult<Self> {
             let config: Config = parse(config)?;
-            let mut g = mtg_engine::Game::new(config, decks(&lists)?).map_err(error)?;
+            let all = CardDb::reference();
+            let g = mtg_engine::Game::with_reference(config, decks(&lists)?, all);
+            let mut g = g.map_err(error)?;
             g.run();
             Ok(Game(g))
         }
@@ -173,7 +175,8 @@ mod _native {
     ) -> PyResult<String> {
         let agents: Vec<AgentKind> = parse(&json(&agents)?)?;
         let config = Config { first: First::RandomChooser, ..parse(config)? };
-        let m = Matchup { decks: decks(&lists)?, agents, config, alternate_first };
+        let reference = CardDb::reference();
+        let m = Matchup { decks: decks(&lists)?, agents, config, alternate_first, reference };
         let out: Result<Vec<Outcome>, String> = py.detach(|| match check {
             0 => m.play_many(seed, games, threads),
             every => check::check_many(&m, seed, games, every, threads),

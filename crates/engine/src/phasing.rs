@@ -117,6 +117,9 @@ impl Game {
         }
         self.phased_out.retain(|o| *o != id);
         self.battlefield.push(id);
+        // It needs another copy of its prepare spell. [CR 723.3c]
+        let prepared = &mut self.objects.get_mut(id).prepared;
+        *prepared = prepared.map(|_| None);
         // It isn't attached to something that isn't there. [CR 702.26i]
         let host = self.obj(id).attached.filter(|e| match e {
             Entity::Object(o) => self.present(*o).is_some_and(|o| o.zone == Zone::Battlefield),
