@@ -196,8 +196,13 @@ tests = [
 
 ["310.10"]
 hash = "c6aa07d374b1"
-status = "todo"
-note = "M7: a battle that is also an Aura or Equipment."
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::could_attach",
+]
+tests = [
+  "crates/cards/tests/rules/card_parts.rs::a_battle_is_attached_to_nothing",
+]
 
 ["310.11"]
 hash = "bf2eb3ddfcaa"

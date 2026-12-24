@@ -168,7 +168,7 @@ flags! {
     /// The six types of mana. [CR 106.1b]
     ManaType { White, Blue, Black, Red, Green, Colorless }
 
-    /// [CR 205.2a]
+    /// [CR 205.2a, 300.1]
     CardType {
         Artifact, Battle, Conspiracy, Creature, Dungeon, Enchantment, Instant, Kindred, Land,
         Phenomenon, Plane, Planeswalker, Scheme, Sorcery, Vanguard,
@@ -203,7 +203,7 @@ impl From<Color> for ManaType {
 }
 
 impl CardTypes {
-    /// The types a permanent can have. [CR 110.4]
+    /// The types a permanent can have. [CR 110.4, 300.2b, 301.2, 302.2, 308.1, 403.3]
     pub fn is_permanent(self) -> bool {
         use CardType::*;
         self.intersects(EnumSet::of(&[Artifact, Battle, Creature, Enchantment, Land, Planeswalker]))
@@ -467,7 +467,7 @@ impl From<ManaType> for ManaSymbol {
 }
 
 /// A mana cost, written like `{2}{G}{G}`. An object with *no* mana cost is
-/// `Option::None`, which is different from `{0}`. [CR 202.1b]
+/// `Option::None`, which is different from `{0}`. [CR 202.1b, 202.3a]
 #[derive(Clone, PartialEq, Eq, Hash, Default, Debug)]
 pub struct ManaCost(pub Vec<ManaSymbol>);
 

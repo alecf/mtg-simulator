@@ -38,7 +38,7 @@ tests = [
 
 ["401.4"]
 hash = "442f419f0d8c"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
   "crates/engine/src/event.rs",
@@ -71,4 +71,13 @@ status = "todo"
 
 ["401.7"]
 hash = "3280fa2cce8f"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/event.rs::move_object",
+  "crates/engine/src/event.rs::simple_move",
+]
+tests = [
+  "crates/cards/tests/rules/zones.rs::nth_from_the_top",
+  "crates/cards/tests/rules/zones.rs::oust",
+]

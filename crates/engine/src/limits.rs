@@ -664,6 +664,10 @@ impl Game {
                 Cant::PlayLandsFrom(who, zone) if *zone == from => Some(who),
                 _ => None,
             })
+            || self.cants_for(p).iter().any(|(s, c)| match c {
+                Cant::PlayLandsLike(what) => self.has_qualities(card.into(), what, s),
+                _ => false,
+            })
     }
     fn cant_win(&self, p: PlayerId) -> bool {
         self.stops(p, |c| if let Cant::WinGame(who) = c { Some(who) } else { None })
@@ -866,6 +870,18 @@ impl Game {
 
     /// "Cast this spell only ..." [CR 601.3, 113.6e]
     fn may_be_cast_now(&self, s: &Scope) -> bool {
+        // [CR 205.4e]
+        let c = self.chars(s.source);
+        let legendary = c.supertypes.contains(crate::types::Supertype::Legendary)
+            && (c.is(CardType::Instant) || c.is(CardType::Sorcery));
+        let leads = |o: ObjId| {
+            let c = self.chars(o);
+            c.supertypes.contains(crate::types::Supertype::Legendary)
+                && (c.is(CardType::Creature) || c.is(CardType::Planeswalker))
+        };
+        if legendary && !self.controlled_by(s.you).any(leads) {
+            return false;
+        }
         self.abilities_of(s.source).all(|(_, _, a)| match a {
             Ability::CastOnlyIf(c) => self.holds(c, s),
             _ => true,

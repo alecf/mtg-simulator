@@ -686,7 +686,7 @@ fn sigardas_splendor_notes_again() {
 }
 
 // Cast when only its own ability allows it, its source is the permanent, and whoever controls
-// that sacrifices it. [CR 603.7g]
+// that sacrifices it. [CR 603.7g, 307.5a]
 #[test]
 fn armor_of_thorns() {
     let there = |s: &Play| count(s, A, "Armor of Thorns");

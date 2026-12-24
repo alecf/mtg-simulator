@@ -26,6 +26,8 @@ pub enum Token {
         #[serde(default)]
         except: Vec<Except>,
     },
+    /// "Create a [name] token", if that is the name of a card. [CR 111.11]
+    OfCard(Arc<str>),
     /// The effect describes it. [CR 111.3]
     New(Arc<TokenDef>),
 }
@@ -370,6 +372,7 @@ impl Predefined {
                     what: Ref::Top { of: Box::new(Ref::You), count: Box::new(Value::N(1)) },
                     to: Zone::Exile,
                     bottom: false,
+                    nth: 0,
                     under: Under::You,
                     tapped: false,
                     slot: Some("it".into()),
@@ -416,6 +419,7 @@ impl Predefined {
                     what: Ref::Slot("it".into()),
                     to: Zone::Battlefield,
                     bottom: false,
+                    nth: 0,
                     under: Under::You,
                     tapped: true,
                     slot: None,

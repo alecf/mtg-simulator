@@ -7,6 +7,7 @@ mod banding;
 mod basics;
 mod battles;
 mod bonding_keywords;
+mod card_parts;
 mod casting;
 mod casting_keywords;
 mod characteristics;
@@ -46,6 +47,7 @@ mod keywords;
 mod later_keywords;
 mod layer_corners;
 mod layers;
+mod layout_examples;
 mod libraries;
 mod limits;
 mod making;
@@ -85,6 +87,7 @@ mod turning;
 mod turns;
 mod upheaval;
 mod x;
+mod zones;
 
 /// The examples in the documentation are the fixture cards of the same names.
 #[test]

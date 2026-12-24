@@ -218,3 +218,8 @@ decklist) until a card has been brought in without being shown.
   brought in. What has been brought in is one of the cards that go into the main library (730.5).
   Cards in the main game can't be brought in yet (730.4a).
 - **Conceding during a subgame** concedes the subgame, as the game that is being played (104.3a).
+- **Names "originally printed in" an expansion** (206.3) are generated from the lists in the rules by
+  `rules/gen_expansions.py`, like the subtypes. No other card data has an expansion.
+- **"Nth from the top"** (401.7) is `nth` of a `Move` to a library, counted from 1.
+- **Tokens by the name of a card** (111.11) come from the `Reference` a game is given, or else from
+  the cards in the game. If neither has the name, no token is created.

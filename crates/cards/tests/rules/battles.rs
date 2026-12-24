@@ -29,7 +29,7 @@ fn defense(s: &Play, name: &str) -> Option<i32> {
 }
 
 // It enters with its defense, and is protected by an opponent of its controller, who
-// can attack it. [CR 310.1, 310.2, 310.4a, 310.4b, 310.4c, 310.5, 310.9, 310.9a, 310.9b, 310.12a]
+// can attack it. [CR 310.1, 310.2, 310.4a, 310.4b, 310.4c, 310.5, 310.9, 310.9a, 310.9b, 310.12a, 210.1]
 #[test]
 fn casting_a_siege() {
     let mut s = scene()

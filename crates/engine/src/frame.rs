@@ -146,7 +146,7 @@ pub struct UntapFrame {
 #[derive(Clone, Hash, Debug, Serialize, Deserialize)]
 pub struct Priority {
     holder: PlayerId,
-    /// Consecutive passes. [CR 117.4]
+    /// Consecutive passes. [CR 117.4, 405.5]
     passes: usize,
     ask: bool,
     /// State-based actions only: nobody gets priority afterwards. [CR 725.1c, 725.2c]
@@ -418,6 +418,7 @@ impl Game {
         }
     }
 
+    /// [CR 402.1]
     fn draw_opening_hands(&mut self, players: Vec<PlayerId>) {
         for player in players.into_iter().rev() {
             self.frames.push(Frame::Draws { player, left: self.config.hand_size });
@@ -675,7 +676,7 @@ impl Game {
                             self.propose(events);
                         }
                     }
-                    // Then the active player gets priority. [CR 504.1, 504.2]
+                    // Then the active player gets priority. [CR 504.1, 504.2, 405.6, 405.6e]
                     Step::Draw => self.frames.push(Frame::DrawCards { player: active, count: 1 }),
                     Step::DeclareAttackers => self.frames.push(Frame::Attack(Declare::Choose)),
                     Step::DeclareBlockers => self.frames.push(Frame::Block(Declare::Choose)),
@@ -1026,7 +1027,7 @@ impl Game {
         self.announce(player, What::Trigger(Box::new(t)), None);
     }
 
-    /// Whether a player with priority could cast a sorcery. [CR 307.1]
+    /// Whether a player with priority could cast a sorcery. [CR 307.1, 307.5]
     // [CR 505.6a, 505.6b]
     pub(crate) fn is_sorcery_time(&self, p: PlayerId) -> bool {
         self.turn.step.is_main() && self.turn.active == p && self.stack.is_empty()
@@ -1038,13 +1039,13 @@ impl Game {
         let mut out = vec![Choice::Pass];
         let means = self.means(p);
         let cants = self.cants_for(p);
-        // [CR 117.1a, 302.1, 306.1, 307.1, 310.1, 702.8a]
+        // [CR 117.1a, 302.1, 306.1, 307.1, 310.1, 702.8a, 301.1, 304.1]
         let sorcery_time = self.is_sorcery_time(p);
         for o in self.playable(p) {
             let g = self.as_played(p, o);
             let c = g.chars(o);
             if c.is(CardType::Land) {
-                // [CR 305.1, 305.9]
+                // [CR 305.1, 305.9, 300.2a]
                 if sorcery_time && self.could_play_land(p, o) {
                     out.push(Choice::PlayLand(o));
                 }
@@ -1081,7 +1082,7 @@ impl Game {
     /// What has to happen now, or first a choice which of several legendary
     /// permanents to keep, unless one is in `kept`.
     // Before anyone receives priority. [CR 117.2d]
-    // [CR 119.6, 121.4, 704.3, 704.5a, 704.5b, 704.5c, 704.5f, 704.5g, 704.5i, 728.3, 730.3]
+    // [CR 119.6, 121.4, 704.3, 704.5a, 704.5b, 704.5c, 704.5f, 704.5g, 704.5i, 728.3, 730.3, 302.7, 405.6f]
     fn state_based_actions(
         &self,
         kept: &[ObjId],

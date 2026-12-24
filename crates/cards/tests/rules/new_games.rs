@@ -81,7 +81,7 @@ fn restart_with_few_cards() {
 }
 
 // Karn leaves in exile what he has exiled, unless it is no permanent card or an Aura.
-// [CR 728.5, 607.2a]
+// [CR 728.5, 607.2a, 406.6]
 #[test]
 fn karn_liberated() {
     let s = scene().library(A, "20 Plains").library(B, "20 Plains").exile(B, "Hill Giant");

@@ -39,10 +39,10 @@ pub struct CardDef {
     pub power: Option<i32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub toughness: Option<i32>,
-    /// [CR 306.5a]
+    /// [CR 306.5a, 209.1]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub loyalty: Option<i32>,
-    /// [CR 310.4a]
+    /// [CR 310.4a, 210.1]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub defense: Option<i32>,
     /// What else is printed on it, if it is more than one ordinary face.
@@ -136,7 +136,7 @@ pub enum Ability {
         #[serde(default)]
         slot: Option<Slot>,
     },
-    /// "As an additional cost to cast this spell, ..." [CR 118.8]
+    /// "As an additional cost to cast this spell, ..." [CR 118.8, 202.4]
     AdditionalCost(Vec<Cost>),
     /// "You may pay [cost] as you cast this spell"; whether that was done is asked
     /// with `Condition::Paid(name)`. [CR 118.8b]
@@ -812,7 +812,7 @@ fn everybody() -> Ref {
     Ref::Players
 }
 
-/// "[what] [does this] as long as [only_if]". [CR 604.1, 611.3]
+/// "[what] [does this] as long as [only_if]". [CR 604.1, 611.3, 405.6b]
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Static {
@@ -1089,6 +1089,8 @@ pub enum Cant {
     PutCounters(Vec<Filter>),
     /// "[who] can't play lands."
     PlayLands(Ref),
+    /// "Players can't play lands" like this.
+    PlayLandsLike(Vec<Filter>),
     /// "[who] can't play lands from their [graveyards]."
     PlayLandsFrom(Ref, Zone),
     /// "[what] doesn't untap during its controller's untap step." [CR 502.3]
@@ -1363,7 +1365,7 @@ impl Target {
     }
 }
 
-/// A special action that an ability allows. [CR 116.2]
+/// A special action that an ability allows. [CR 116.2, 405.6d]
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Special {
@@ -2350,6 +2352,9 @@ pub enum Effect {
         still: bool,
         #[serde(default)]
         bottom: bool,
+        /// "Third from the top" is 3. [CR 401.7]
+        #[serde(default, skip_serializing_if = "is_zero")]
+        nth: u32,
         /// In a random order.
         #[serde(default)]
         random: bool,
@@ -2945,7 +2950,7 @@ fn this() -> Ref {
 fn you_boxed() -> Box<Ref> {
     Box::new(Ref::You)
 }
-fn is_zero(n: &u32) -> bool {
+pub(crate) fn is_zero(n: &u32) -> bool {
     *n == 0
 }
 pub(crate) fn is_false(b: &bool) -> bool {
@@ -2959,7 +2964,7 @@ fn you() -> Ref {
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Default, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub enum Ref {
-    /// The spell, or the source of the ability. [CR 113.7, 707.11]
+    /// The spell, or the source of the ability. [CR 113.7, 707.11, 201.5, 201.5b]
     This,
     #[default]
     You,
@@ -2971,7 +2976,7 @@ pub enum Ref {
     Target(usize),
     Controller(Box<Ref>),
     Owner(Box<Ref>),
-    /// Everything matching.
+    /// Everything matching. "Your hand" and "your graveyard" are all cards in it. [CR 400.12]
     All(Vec<Filter>),
     /// The top cards of their libraries, highest first.
     Top {
@@ -3384,6 +3389,10 @@ pub enum Filter {
     ManaSpent(Cmp, i32),
     /// "Named [name]".
     Named(Arc<str>),
+    /// "With a name originally printed in the [name] expansion". [CR 206.3]
+    FirstPrintedIn(crate::expansions::Expansion),
+    /// What this could be attached to. [CR 303.4k]
+    HostFor(Ref),
     /// With the same name as this. [CR 201.2]
     NameOf(Ref),
     /// With a different name than each of these. Something without a name has none that is

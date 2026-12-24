@@ -361,10 +361,16 @@ tests = [
 
 ["111.11"]
 hash = "1ef1391efbf1"
-status = "todo"
-note = "M7: tokens created by the name of a card."
+status = "implemented"
+code = [
+  "crates/engine/src/names.rs::oracle",
+  "crates/engine/src/token.rs",
+]
+tests = [
+  "crates/cards/tests/rules/card_parts.rs::a_token_with_the_name_of_a_card",
+]
 examples = [
-  { hash = "068f75794fac", tests = [] },
+  { hash = "068f75794fac", tests = ["crates/cards/tests/rules/card_parts.rs::a_token_with_the_name_of_a_card"] },
 ]
 
 ["111.12"]

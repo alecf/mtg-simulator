@@ -303,6 +303,7 @@ tests = [
   "crates/cards/tests/rules/abilities.rs::the_card_is_no_longer_there",
   "crates/cards/tests/rules/planeswalkers.rs::the_last_loyalty",
   "crates/cards/tests/rules/spells.rs::last_known_information",
+  "crates/cards/tests/rules/zones.rs::what_is_on_the_stack",
 ]
 
 ["113.8"]

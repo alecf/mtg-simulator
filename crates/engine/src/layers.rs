@@ -202,7 +202,7 @@ impl Active {
     fn defining(&self) -> bool {
         matches!(self.source, Source::Defines(_))
     }
-    /// Card types first, since the subtypes it gives have to fit them. [CR 205.3d]
+    /// Card types first, since the subtypes it gives have to fit them. [CR 205.3d, 205.3c]
     fn parts(&self, layer: Layer) -> impl Iterator<Item = &Modify> {
         let defining = self.defining();
         let all = || self.source.all().iter().filter(move |m| m.layer(defining) == layer);
@@ -1110,7 +1110,7 @@ impl Game {
         let creature = now.is(CardType::Creature);
         let (mut p, mut t) = (now.power, now.toughness);
         if on_battlefield && !creature {
-            (p, t) = (None, None); // [CR 208.3, 301.7a, 301.7b, 302.4]
+            (p, t) = (None, None); // [CR 208.3, 301.7a, 301.7b, 302.4, 302.4c]
         } else if on_battlefield {
             (p, t) = (p.or(Some(0)), t.or(Some(0))); // [CR 208.5]
         }
@@ -1279,7 +1279,7 @@ impl Chars {
                 add.iter().for_each(|t| self.supertypes.insert(*t));
                 lose.iter().for_each(|t| self.supertypes.remove(*t));
             }
-            // [CR 105.3]
+            // [CR 105.3, 202.2f]
             Modify::Colors { colors, keep } => {
                 let new = colors.iter().copied().collect();
                 self.colors = if *keep { self.colors.union(new) } else { new };

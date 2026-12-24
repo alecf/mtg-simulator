@@ -20,10 +20,12 @@ pub struct Reference {
     /// The dungeon cards among them. Each player owns one of each outside the game. [CR 309.2]
     pub(crate) dungeons: Arc<Vec<Arc<Chars>>>,
 }
-/// Whether its text has a player choose a card name, or gives something that does.
+/// Whether its text has a player choose a card name or creates a token by the name of a card, or
+/// gives something that does.
 fn asks(def: &CardDef) -> bool {
     // Nothing else in a definition is written like this.
-    format!("{def:?}").contains("CardNames(")
+    let text = format!("{def:?}");
+    text.contains("CardNames(") || text.contains("OfCard(")
 }
 
 impl Reference {
@@ -87,6 +89,13 @@ pub(crate) fn different(all: &[Vec<&str>]) -> i32 {
 }
 
 impl Game {
+    /// What the Oracle card reference says about the card with this name. [CR 111.11]
+    pub(crate) fn oracle(&self, name: &str) -> Option<Arc<Chars>> {
+        let own = self.cards.iter().map(|c| &c.def);
+        let all = self.reference.iter().flat_map(|all| all.iter()).chain(own);
+        let mut faces = all.filter(|c| *c.name == *name).map(|c| Arc::new(Chars::of_card(c)));
+        faces.next()
+    }
     /// The names that `p` can choose if they have to be those of cards like this, and for each what
     /// has then been chosen: the same for interchangeable ones. [CR 201.4, 201.4a, 201.4g]
     ///

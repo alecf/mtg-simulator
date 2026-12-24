@@ -189,7 +189,7 @@ fn is_characteristic(f: &Filter) -> bool {
 const MANY: usize = 99;
 
 /// Counts the uses of any loyalty ability of a permanent, as if it were an ability
-/// at this position. [CR 306.5d, 606.3]
+/// at this position. [CR 306.5d, 606.3, 209.2]
 const ANY_LOYALTY: AbilityId = AbilityId::new(u64::MAX, 0);
 
 /// Mana a player could spend.
@@ -345,7 +345,7 @@ impl Game {
 
     /// The ways to pay for casting a card from what is printed on it: its mana cost
     /// if it has one, and alternative costs. The mana cost itself stays as it is.
-    /// [CR 118.6, 118.8d, 118.9, 118.9c]
+    /// [CR 118.6, 118.8d, 118.9, 118.9c, 202.1a]
     // A card without a mana cost has only the alternatives. [CR 118.6, 118.6a]
     fn casting_costs(&self, card: ObjId, scope: &Scope, permit: &Permit) -> Vec<Way> {
         // {3} rather than its mana cost, which is another alternative cost.
@@ -677,6 +677,7 @@ impl Game {
     pub(crate) fn instant_mana(&self, p: PlayerId, means: &Means) -> Vec<Choice> {
         let mut out = vec![];
         for obj in self.usable_by(p) {
+            // [CR 304.5]
             for (i, a) in self.chars(obj).activated().filter(|(_, a)| a.as_instant) {
                 let scope = Scope::new(obj, p).paying(Paying::MANA);
                 if a.is_mana_ability()
@@ -1468,7 +1469,8 @@ impl Game {
         }
     }
 
-    /// Create the object on the stack. [CR 112.1, 601.2a, 602.2a, 603.3, 701.5a, 701.5b]
+    /// Create the object on the stack.
+    /// [CR 112.1, 601.2a, 602.2a, 603.3, 701.5a, 701.5b, 405.1, 405.2, 405.4]
     fn propose_object(&mut self, mut f: Box<Announce>) {
         if let Stage::Propose = f.stage {
             let on_stack = |ability: StackAbility, became| Event::PutOnStack {

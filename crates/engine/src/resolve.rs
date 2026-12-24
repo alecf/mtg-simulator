@@ -1237,6 +1237,7 @@ impl Game {
                 to,
                 still,
                 bottom,
+                nth,
                 random,
                 under,
                 tied_to,
@@ -1265,7 +1266,7 @@ impl Game {
                 let events: Vec<_> = v
                     .into_iter()
                     // An ability can't go anywhere. Neither can an instant or sorcery
-                    // enter the battlefield. [CR 400.4a]
+                    // enter the battlefield. [CR 400.4a, 304.4, 307.4]
                     .filter(|o| !matches!(self.obj(*o).kind, ObjKind::Ability(_)))
                     // Face down, it is something else. [CR 708.3]
                     .filter(|o| {
@@ -1286,6 +1287,7 @@ impl Game {
                         };
                         Event::Move(Move {
                             bottom: *bottom,
+                            nth: *nth,
                             random: *random,
                             tapped: *tapped,
                             counters: with.clone(),
@@ -1969,6 +1971,7 @@ impl Game {
                 let tokens = match token {
                     Token::New(def) => new(def),
                     Token::Named(t) => new(&t.def()),
+                    Token::OfCard(name) => self.oracle(name).into_iter().collect(),
                     // Also of something that has left. [CR 608.2h, 707.2]
                     Token::CopyOf { of, except } => {
                         let of = self.refs(of, s).into_iter().filter_map(Entity::object);
@@ -2164,6 +2167,7 @@ impl Game {
             }
             Effect::ChooseWord { who, from, slot } => {
                 let words = match from {
+                    // [CR 205.3e]
                     Words::Any(kind) => Word::all(*kind),
                     Words::These(v) => v.clone(),
                     Words::Named(_) | Words::CardNames(_) => vec![],

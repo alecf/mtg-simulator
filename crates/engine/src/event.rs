@@ -36,9 +36,9 @@ pub enum MoveCause {
     Sacrifice,
     /// [CR 701.6]
     Countered,
-    /// A state-based action, such as the "legend rule". [CR 704.5i, 704.5j]
+    /// A state-based action, such as the "legend rule". [CR 704.5i, 704.5j, 205.4d]
     StateBased,
-    /// An instant or sorcery is done. [CR 608.2n]
+    /// An instant or sorcery is done. [CR 608.2n, 304.2, 307.2]
     Done,
     /// It had no legal targets, so it didn't resolve. [CR 608.2b]
     NoTargets,
@@ -78,7 +78,8 @@ pub enum Event {
         player: PlayerId,
         skips: Vec<Step>,
     },
-    /// An object changes zones and becomes a new one. [CR 400.7, 406.1, 701.13a]
+    /// An object changes zones and becomes a new one.
+    /// [CR 400.7, 406.1, 701.13a, 403.4, 406.2, 406.7, 400.8]
     Move(Move),
     /// Randomize a library, except these cards, which end up on top of it.
     /// [CR 701.24a, 701.24b]
@@ -563,7 +564,7 @@ pub enum Event {
 /// What would destroy a permanent.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
 pub enum DestroyedBy {
-    /// Too much damage, or some from a source with deathtouch. [CR 704.5g, 704.5h]
+    /// Too much damage, or some from a source with deathtouch. [CR 704.5g, 704.5h, 302.4b]
     Damage,
     Effect,
     /// The effect says that it can't be regenerated.
@@ -868,7 +869,7 @@ impl Game {
     /// The same for something with these characteristics, such as a token to be created.
     fn could_attach(&self, c: &Chars, obj: Option<ObjId>, host: Entity, you: PlayerId) -> bool {
         if c.is(CardType::Creature) && !c.with(Keyword::Reconfigure)
-            || c.is(CardType::Battle)
+            || c.is(CardType::Battle) // [CR 310.10]
             || host.object() == obj && obj.is_some()
         {
             return false;
@@ -1863,6 +1864,7 @@ impl Game {
             obj: id,
             to,
             bottom,
+            nth,
             controller,
             tapped,
             random,
@@ -1877,6 +1879,7 @@ impl Game {
         if !old.is_there() {
             return None; // Already moved by another part of the same batch.
         }
+        // Hands, libraries, and graveyards are always the owner's. [CR 400.3]
         let (owner, from) = (old.owner, old.zone);
         let melded = m.melds.and_then(|with| self.melded(id, with));
         if m.melds.is_some() && melded.is_none() {
@@ -2060,7 +2063,8 @@ impl Game {
             if bottom {
                 list.insert(0, new);
             } else {
-                list.push(new);
+                // At the bottom if there are fewer cards. [CR 401.7]
+                list.insert(list.len().saturating_sub((nth as usize).saturating_sub(1)), new);
             }
         }
         m.also = also;
@@ -2240,6 +2244,9 @@ pub struct Move {
     pub to: Zone,
     /// To the bottom of the library instead of the top.
     pub bottom: bool,
+    /// So many cards from the top, counting from 1; 0 is the same as 1. [CR 401.7]
+    #[serde(default, skip_serializing_if = "crate::card::is_zero")]
+    pub nth: u32,
     /// Among others in a random order, so nobody knows which card is which.
     pub random: bool,
     /// Who will control it, on the battlefield or the stack.
@@ -2323,6 +2330,7 @@ impl Move {
             obj,
             to,
             bottom: false,
+            nth: 0,
             controller: None,
             tapped: false,
             counters: Counters::new(),

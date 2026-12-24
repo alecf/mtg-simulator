@@ -460,7 +460,7 @@ impl Game {
 
     /// A player may concede at any time, even when it isn't their decision.
     // In a subgame, that is about the subgame.
-    // [CR 104.3a, 101.1, 724.6]
+    // [CR 104.3a, 101.1, 724.6, 405.6g]
     pub fn concede(&mut self, player: PlayerId) {
         if self.result.is_none() && self.player(player).lost.is_none() {
             self.commit(vec![Event::LoseGame { player, reason: LossReason::Conceded }]);

@@ -110,10 +110,11 @@ code = [
   "crates/engine/src/names.rs::card_names",
 ]
 tests = [
+  "crates/cards/tests/rules/layout_examples.rs::an_artifact_card_name",
   "crates/cards/tests/rules/names.rs::a_nonland_card_name",
 ]
 examples = [
-  { hash = "b8dbc51d38ce", tests = [] },
+  { hash = "b8dbc51d38ce", tests = ["crates/cards/tests/rules/layout_examples.rs::an_artifact_card_name"] },
 ]
 
 ["201.4b"]
@@ -179,34 +180,51 @@ tests = [
 
 ["201.5"]
 hash = "29f940604484"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::you",
+]
 tests = [
+  "crates/cards/tests/rules/card_parts.rs::a_name_means_this_object",
   "crates/cards/tests/rules/copies.rs::a_shapeshifter_as_olivia",
 ]
 
 ["201.5a"]
 hash = "cb88043f9c40"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/card.rs::you",
 ]
+tests = [
+  "crates/cards/tests/rules/card_parts.rs::gutter_grime",
+]
 examples = [
-  { hash = "7e00abcdee22", tests = [] },
+  { hash = "7e00abcdee22", tests = ["crates/cards/tests/rules/card_parts.rs::gutter_grime"] },
 ]
 
 ["201.5b"]
 hash = "9c24a6963c12"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::you",
+]
+tests = [
+  "crates/cards/tests/rules/card_parts.rs::a_gained_ability_means_what_has_it",
+  "crates/cards/tests/rules/card_parts.rs::a_spliced_ability_means_the_spell",
+  "crates/cards/tests/rules/card_parts.rs::the_ever_changing_dane",
+]
 examples = [
-  { hash = "6230541a6cd9", tests = [] },
-  { hash = "7609f20a7bac", tests = [] },
-  { hash = "6be2280df64c", tests = [] },
+  { hash = "6230541a6cd9", tests = ["crates/cards/tests/rules/card_parts.rs::a_gained_ability_means_what_has_it"] },
+  { hash = "7609f20a7bac", tests = ["crates/cards/tests/rules/card_parts.rs::a_spliced_ability_means_the_spell"] },
+  { hash = "6be2280df64c", tests = ["crates/cards/tests/rules/card_parts.rs::the_ever_changing_dane"] },
 ]
 
 ["201.5c"]
 hash = "b7cc64129986"
-status = "todo"
+status = "definitional"
+note = "Shortened names in printed text; card data refers to the object itself (`This`), never by name."
 
 ["201.6"]
 hash = "e0adf58608cc"
-status = "todo"
+status = "definitional"
+note = "Alternate names on promotional cards; card data has the name in the Oracle reference only."
