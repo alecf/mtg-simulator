@@ -1631,6 +1631,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/phasing.rs::aura_that_phased_out_directly",
   "crates/cards/tests/rules/phasing.rs::equipment_that_phased_out_directly",
+  "crates/cards/tests/rules/rare_keywords.rs::bestowed_and_phased_in",
 ]
 
 ["702.26j"]
@@ -2091,7 +2092,7 @@ status = "implemented"
 code = [
   "crates/engine/src/card.rs",
   "crates/engine/src/face_down.rs",
-  "crates/engine/src/face_down.rs::face_down_casts",
+  "crates/engine/src/face_down.rs::casts_as",
 ]
 tests = [
   "crates/cards/tests/rules/face_down.rs::morph",
@@ -2116,11 +2117,10 @@ hash = "2d75975239b4"
 status = "implemented"
 code = [
   "crates/engine/src/announce.rs::casting_costs",
-  "crates/engine/src/announce.rs::only",
   "crates/engine/src/decision.rs",
   "crates/engine/src/face_down.rs::as_cast",
-  "crates/engine/src/face_down.rs::face_down_casts",
-  "crates/engine/src/face_down.rs::with_face_down",
+  "crates/engine/src/face_down.rs::casts_as",
+  "crates/engine/src/face_down.rs::with_form",
   "crates/engine/src/game.rs::sample",
   "crates/engine/src/state.rs::new",
 ]
@@ -2134,7 +2134,7 @@ tests = [
 hash = "0493ee580401"
 status = "implemented"
 code = [
-  "crates/engine/src/face_down.rs::face_down_casts",
+  "crates/engine/src/face_down.rs::casts_as",
   "crates/engine/src/face_down.rs::has_morph",
   "crates/engine/src/game.rs::sample",
 ]
@@ -2466,33 +2466,86 @@ tests = [
 
 ["702.47"]
 hash = "22580526cac3"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for splice, 702.47a to 702.47e."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.47a"]
 hash = "16a21b842fb2"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs",
+  "crates/engine/src/announce.rs::further_costs",
+  "crates/engine/src/announce.rs::only",
+  "crates/engine/src/announce.rs::spliceable",
+  "crates/engine/src/card.rs",
+  "crates/engine/src/decision.rs",
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/rare_keywords.rs::everdream",
+  "crates/cards/tests/rules/rare_keywords.rs::splicing",
+  "crates/cards/tests/rules/rare_keywords.rs::splicing_several",
+  "crates/cards/tests/rules/rare_keywords.rs::what_can_be_spliced",
+]
 examples = [
-  { hash = "0d7daf6e8c4b", tests = [] },
+  { hash = "0d7daf6e8c4b", tests = ["crates/cards/tests/rules/rare_keywords.rs::a_spliced_card_is_discarded"] },
 ]
 
 ["702.47b"]
 hash = "ff82dfdfcabf"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::spliceable",
+  "crates/engine/src/announce.rs::step_announce",
+  "crates/engine/src/decision.rs",
+]
+tests = [
+  "crates/cards/tests/rules/rare_keywords.rs::no_target_for_the_spliced_text",
+  "crates/cards/tests/rules/rare_keywords.rs::splicing",
+  "crates/cards/tests/rules/rare_keywords.rs::splicing_several",
+]
 
 ["702.47c"]
 hash = "399ef9efd3ff"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::step_announce",
+  "crates/engine/src/card.rs::itself",
+  "crates/engine/src/layers.rs::layer",
+  "crates/engine/src/state.rs::cast_as",
+  "crates/engine/src/state.rs::triggered",
+]
+tests = [
+  "crates/cards/tests/rules/rare_keywords.rs::a_blue_glacial_ray",
+  "crates/cards/tests/rules/rare_keywords.rs::copying_a_spliced_spell",
+]
 examples = [
-  { hash = "ffc8ffb0a478", tests = [] },
+  { hash = "ffc8ffb0a478", tests = ["crates/cards/tests/rules/rare_keywords.rs::a_blue_glacial_ray"] },
 ]
 
 ["702.47d"]
 hash = "9b395aba3086"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::step_announce",
+]
+tests = [
+  "crates/cards/tests/rules/rare_keywords.rs::a_spliced_target_is_gone",
+  "crates/cards/tests/rules/rare_keywords.rs::splicing_several",
+]
 
 ["702.47e"]
 hash = "b568b904357f"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/state.rs::cast_as",
+]
+tests = [
+  "crates/cards/tests/rules/rare_keywords.rs::splice_changes_are_lost",
+]
 
 ["702.48"]
 hash = "300e2bef4a7a"
@@ -4320,39 +4373,108 @@ status = "todo"
 
 ["702.103"]
 hash = "8aca5e018a35"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for bestow, 702.103a to 702.103g."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.103a"]
 hash = "2acddd150135"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::casting_costs",
+  "crates/engine/src/decision.rs",
+  "crates/engine/src/face_down.rs::casts_as",
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/rare_keywords.rs::bestowed",
+  "crates/cards/tests/rules/rare_keywords.rs::bestowing_is_the_only_alternative",
+  "crates/cards/tests/rules/rare_keywords.rs::not_bestowed",
+]
 
 ["702.103b"]
 hash = "63406ab38de0"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::holds",
+  "crates/engine/src/decision.rs",
+  "crates/engine/src/event.rs::simple_move",
+  "crates/engine/src/keywords.ron",
+  "crates/engine/src/layers.rs::layer",
+  "crates/engine/src/state.rs::cast_as",
+  "crates/engine/src/state.rs::is_bestowed",
+  "crates/engine/src/state.rs::triggered",
+]
+tests = [
+  "crates/cards/tests/rules/rare_keywords.rs::a_clone_is_not_bestowed",
+  "crates/cards/tests/rules/rare_keywords.rs::bestowed",
+  "crates/cards/tests/rules/rare_keywords.rs::nothing_to_bestow_it_on",
+  "crates/cards/tests/rules/rare_keywords.rs::siren_and_dryad",
+]
 
 ["702.103c"]
 hash = "df3e29596781"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/state.rs::triggered",
+]
+tests = [
+  "crates/cards/tests/rules/rare_keywords.rs::a_copy_is_bestowed",
+]
 
 ["702.103d"]
 hash = "296f8b130f02"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/face_down.rs::casts_as",
+  "crates/engine/src/face_down.rs::with_form",
+]
+tests = [
+  "crates/cards/tests/rules/rare_keywords.rs::bestowed_from_the_library",
+  "crates/cards/tests/rules/rare_keywords.rs::bestowed_under_aether_storm",
+]
 examples = [
-  { hash = "85c1956ba1d2", tests = [] },
-  { hash = "11b384298ff5", tests = [] },
+  { hash = "85c1956ba1d2", tests = ["crates/cards/tests/rules/rare_keywords.rs::bestowed_under_aether_storm"] },
+  { hash = "11b384298ff5", tests = ["crates/cards/tests/rules/rare_keywords.rs::bestowed_from_the_library"] },
 ]
 
 ["702.103e"]
 hash = "3c4dc3d64fff"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs",
+  "crates/engine/src/resolve.rs::begin_resolving",
+  "crates/engine/src/state.rs::end_bestowed",
+]
+tests = [
+  "crates/cards/tests/rules/rare_keywords.rs::bestowed_on_nothing",
+]
 
 ["702.103f"]
 hash = "dfc42a487f76"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::apply",
+  "crates/engine/src/frame.rs::state_based_actions",
+  "crates/engine/src/state.rs::end_bestowed",
+]
+tests = [
+  "crates/cards/tests/rules/rare_keywords.rs::bestowed_on_something_illegal",
+  "crates/cards/tests/rules/rare_keywords.rs::the_bestowed_creature_leaves",
+]
 
 ["702.103g"]
 hash = "6b8821a66244"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/phasing.rs::phase_in",
+  "crates/engine/src/state.rs::end_bestowed",
+]
+tests = [
+  "crates/cards/tests/rules/rare_keywords.rs::bestowed_and_phased_in",
+]
 
 ["702.104"]
 hash = "6e9942963c87"
@@ -5208,11 +5330,29 @@ tests = [
 
 ["702.132"]
 hash = "ac9e2cacfba0"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for assist, 702.132a."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.132a"]
 hash = "ae9b26aaf35c"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::help_in_sight",
+  "crates/engine/src/announce.rs::only",
+  "crates/engine/src/announce.rs::step_pay",
+  "crates/engine/src/announce.rs::without_generic",
+  "crates/engine/src/decision.rs",
+]
+tests = [
+  "crates/cards/tests/rules/rare_keywords.rs::assist",
+  "crates/cards/tests/rules/rare_keywords.rs::assist_pays_only_generic_mana",
+  "crates/cards/tests/rules/rare_keywords.rs::help_that_does_not_come",
+  "crates/cards/tests/rules/rare_keywords.rs::hidden_help",
+  "crates/cards/tests/rules/rare_keywords.rs::without_assistance",
+]
 
 ["702.133"]
 hash = "1a36576de72d"
@@ -6223,7 +6363,7 @@ hash = "19e73f4c36b4"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs",
-  "crates/engine/src/face_down.rs::face_down_casts",
+  "crates/engine/src/face_down.rs::casts_as",
   "crates/engine/src/view.rs::disguised",
 ]
 tests = [
@@ -6237,7 +6377,7 @@ status = "implemented"
 code = [
   "crates/engine/src/decision.rs",
   "crates/engine/src/face_down.rs::as_cast",
-  "crates/engine/src/face_down.rs::face_down_casts",
+  "crates/engine/src/face_down.rs::casts_as",
   "crates/engine/src/state.rs::new",
 ]
 tests = [
@@ -6248,7 +6388,7 @@ tests = [
 hash = "a2b8adc09254"
 status = "implemented"
 code = [
-  "crates/engine/src/face_down.rs::face_down_casts",
+  "crates/engine/src/face_down.rs::casts_as",
   "crates/engine/src/face_down.rs::has_morph",
   "crates/engine/src/game.rs::sample",
 ]

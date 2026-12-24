@@ -81,6 +81,7 @@ impl Modify {
             | Modify::Reword { .. }
             | Modify::EachTarget
             | Modify::NoBrackets
+            | Modify::AddText(_)
             | Modify::Text(_)
             | Modify::FullText { .. } => Layer::Text,
             Modify::CardTypes { .. }
@@ -159,6 +160,8 @@ enum Key {
     Stored(usize),
     Static(ObjId, AbilityId),
     Counter(ObjId, Keyword),
+    /// How it was cast. [CR 702.47c, 702.103b]
+    Cast(ObjId),
 }
 
 #[derive(Clone)]
@@ -232,7 +235,8 @@ impl Game {
         // Those whose characteristics can differ from the base values without any.
         let mut special = vec![];
         let mut changed = vec![];
-        let mut keywords = false;
+        // Whether anything else has effects that aren't from abilities.
+        let mut others = false;
         for o in self.objects.iter().filter(|o| o.is_there()) {
             let base = self.base_chars(o);
             if base.has_effects() {
@@ -240,8 +244,9 @@ impl Game {
             }
             if o.zone == Zone::Battlefield || !o.counters.is_empty() {
                 special.push(o.id);
-                keywords |= keyword_counters(o).next().is_some();
+                others |= keyword_counters(o).next().is_some();
             }
+            others |= o.cast_as().is_some();
             if o.current.is_some() || o.controller != o.first_controller {
                 changed.push(o.id);
             }
@@ -250,7 +255,7 @@ impl Game {
             let o = self.objects.get_mut(*id);
             (o.current, o.controller) = (None, o.first_controller);
         }
-        if sources.is_empty() && self.lasting.iter().all(|e| e.on.is_empty()) && !keywords {
+        if sources.is_empty() && self.lasting.iter().all(|e| e.on.is_empty()) && !others {
             for id in special {
                 self.apply_counters(id);
                 self.finish(id);
@@ -457,6 +462,16 @@ impl Game {
                 let order = (o.timestamp.max(which.at), false, id, which.at, which.n);
                 out.push(Arc::new(Active { key, order, scope, source, on: None }));
             }
+        }
+        for o in self.objects.iter().filter(|o| o.is_there()) {
+            let Some(does) = o.cast_as() else { continue };
+            out.push(Arc::new(Active {
+                key: Key::Cast(o.id),
+                order: (o.timestamp, true, o.id, 0, 0),
+                scope: Scope::new(o.id, o.controller.unwrap_or(o.owner)),
+                source: Source::Stored(does),
+                on: Some(vec![o.id]),
+            }));
         }
         if layer == Layer::Ability {
             for o in self.objects.iter().filter(|o| o.is_there()) {
@@ -1072,6 +1087,7 @@ impl Chars {
                 }
             }
             Modify::Text(text) => self.set_text(text),
+            Modify::AddText(text) => self.set_text(&[&self.text_box()[..], text].concat()),
             // Even without any it stays where it is. [CR 110.4c]
             Modify::CardTypes { .. } | Modify::LoseCardTypes(_) => self.change_types(|c| {
                 c.types = types_after(c.types, m);

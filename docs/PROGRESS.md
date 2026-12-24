@@ -92,13 +92,14 @@
   increment, paradigm, power-up, teamwork, beam me up, gift; `rules.ron` for abilities without a source.
   Then disguise and cloak (`face_down.rs`), and soulbond, haunt, hideaway, miracle, encore, enlist,
   and backup (`bonding_keywords.rs`; `Object.paired`, `Object.tied`, `Frame::AsDrawn`).
-  Then cipher, cleave, compleated, epic, and aura swap (`rare_keywords.rs`).
+  Then cipher, cleave, compleated, epic, aura swap, bestow, splice, and assist (`rare_keywords.rs`;
+  `Choice::CastAs{card, form}` for what is cast as something else: M7 adds forms to `Form`).
 
 ## Next step
 M5 is finished: rules, independent review, and mutation testing of `replace.rs` and `event.rs`
 (what survives there changes nothing that could be seen). It has tag `m5`. M6: the keyword actions (701) are done but for those that need
-later milestones; go on with the keyword abilities (702) that are `todo` in the ledger, then the
-review, mutation testing, and tag of M6.
+later milestones; so are the keyword abilities (702) but for those of layouts (M7) and multiplayer (M8). Next: go
+through what is `todo` in 701 and 702 once more, then the review, mutation testing, and tag of M6.
 
 ## Notes for later
 - A known card moving from one hidden zone to another unrevealed makes other

@@ -78,6 +78,10 @@ card, so the order of the abilities matters there.
 What a card has in square brackets because of cleave is `Bracketed([ManaValue(Le, N(2))])` among the
 filters.
 
+Bestow is `Named(word: Bestow, cost: [...])`, and "enchanted creature" is `Among(Host(This))` as on
+an Aura. Splice is `Named(word: Splice, what: [Subtype("Arcane")], cost: [...])`; the text it adds
+is everything on the card, which can't be modal. Assist is a plain keyword.
+
 Vanishing without a number is `n: N(0)`. "Bloodthirst X" is `n: DamageTaken(Opponents)`, and
 "modular—sunburst" is `n: ColorsSpent`. "It devoured" is `Linked("devoured")`, and "if tribute
 wasn't paid" is `Compare(Stored("tribute"), Eq, N(0))`. The cost of cumulative upkeep can be

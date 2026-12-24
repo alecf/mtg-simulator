@@ -71,7 +71,7 @@ code = [
   "crates/engine/src/announce.rs::propose_object",
   "crates/engine/src/event.rs::move_object",
   "crates/engine/src/event.rs::simple_move",
-  "crates/engine/src/face_down.rs::with_face_down",
+  "crates/engine/src/face_down.rs::with_form",
 ]
 tests = [
   "crates/cards/tests/rules/face_down.rs::morph",

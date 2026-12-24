@@ -30,7 +30,7 @@
 
 pub use mtg_engine::{
     Game, GameBuilder, PlacedFaceDown, PlacedOn, Placement,
-    decision::{Answer, Choice, Decision, Kind, Next, Reason},
+    decision::{Answer, Choice, Decision, Form, Kind, Next, Reason},
     event::Event,
     state::{Config, First, GameResult, LogEntry, LossReason, ObjKind, Step, Zone},
     types::{CounterKind, Counters, Entity, ManaType, ObjId, PlayerId},
@@ -280,7 +280,19 @@ impl Play {
     pub fn cast_face_down(&mut self, p: PlayerId, card: &str) -> &mut Self {
         self.priority(p);
         let card = self.find(Zone::Hand, p, card);
-        self.choose(Choice::CastFaceDown(card))
+        self.choose(Choice::CastAs { card, form: Form::FaceDown })
+    }
+    /// Cast a card from the hand bestowed, up to where a target has to be chosen.
+    #[track_caller]
+    pub fn cast_bestowed(&mut self, p: PlayerId, card: &str) -> &mut Self {
+        self.priority(p);
+        let card = self.find(Zone::Hand, p, card);
+        self.choose(Choice::CastAs { card, form: Form::Bestowed })
+    }
+    /// Whether a card can be cast in this way now.
+    pub fn offers_as(&self, card: &str, form: Form) -> bool {
+        let is = |c: &Choice| matches!(c, Choice::CastAs { card: o, form: f } if *f == form && self.card_name(*o) == card);
+        self.options().iter().any(is)
     }
     /// Turn a permanent of whoever has priority face up, up to where that has to be paid.
     #[track_caller]

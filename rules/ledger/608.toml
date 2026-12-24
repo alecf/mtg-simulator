@@ -56,6 +56,7 @@ tests = [
   "crates/cards/tests/rules/mode_keywords.rs::awaken_with_another_target",
   "crates/cards/tests/rules/phasing.rs::reality_ripple_in_response",
   "crates/cards/tests/rules/protecting.rs::protection_in_response",
+  "crates/cards/tests/rules/rare_keywords.rs::a_spliced_target_is_gone",
   "crates/cards/tests/rules/spells.rs::a_returned_creature_is_not_the_target",
   "crates/cards/tests/rules/spells.rs::divided_damage",
   "crates/cards/tests/rules/spells.rs::nothing_else_happens_without_a_legal_target",
@@ -271,12 +272,13 @@ tests = [
 ["608.3b"]
 hash = "9df3d97703b6"
 status = "implemented"
-note = "Bestow (702.103e) and mutate (702.140b) are M6."
+note = "Mutate (702.140b) comes with M7."
 code = [
   "crates/engine/src/resolve.rs::begin_resolving",
 ]
 tests = [
   "crates/cards/tests/rules/auras.rs::an_aura_without_a_target",
+  "crates/cards/tests/rules/rare_keywords.rs::bestowed_on_nothing",
 ]
 
 ["608.3c"]

@@ -86,6 +86,7 @@ tests = [
   "crates/cards/tests/rules/layers.rs::act_of_treason",
   "crates/cards/tests/rules/layers.rs::control_magic",
   "crates/cards/tests/rules/layers.rs::living_lands",
+  "crates/cards/tests/rules/rare_keywords.rs::the_bestowed_creature_leaves",
 ]
 
 ["302.7"]

@@ -275,6 +275,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/costs.rs::an_optional_cost",
+  "crates/cards/tests/rules/rare_keywords.rs::what_can_be_spliced",
 ]
 
 ["118.8c"]
@@ -333,6 +334,7 @@ tests = [
   "crates/cards/tests/rules/face_down.rs::when_and_for_how_much",
   "crates/cards/tests/rules/mode_keywords.rs::overload_copied_and_free",
   "crates/cards/tests/rules/newer.rs::whirlwind_technique",
+  "crates/cards/tests/rules/rare_keywords.rs::bestowing_is_the_only_alternative",
 ]
 
 ["118.9b"]
@@ -368,6 +370,7 @@ tests = [
   "crates/cards/tests/rules/casting_keywords.rs::gained_flashback",
   "crates/cards/tests/rules/casting_keywords.rs::jump_start_for_an_alternative_cost",
   "crates/cards/tests/rules/mode_keywords.rs::escalate_for_free",
+  "crates/cards/tests/rules/rare_keywords.rs::everdream",
   "crates/cards/tests/rules/totals.rs::a_free_spell_costing_more",
   "crates/cards/tests/rules/totals.rs::an_alternative_cost_increased",
 ]

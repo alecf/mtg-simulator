@@ -104,7 +104,7 @@ tests = [
 hash = "100dd12af4df"
 status = "implemented"
 code = [
-  "crates/engine/src/announce.rs::means",
+  "crates/engine/src/announce.rs::means_among",
 ]
 tests = [
   "crates/cards/tests/rules/abilities.rs::a_mana_ability_inside_another",

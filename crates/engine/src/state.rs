@@ -3,8 +3,8 @@
 use crate::{
     actions::Act,
     card::{
-        Ability, Body, CardDef, Chosen, Condition, Keyword, Phase, Slot, Spending, Triggered,
-        Value, WhenSpent,
+        Ability, Body, CardDef, Chosen, Condition, Filter, Keyword, Modify, Phase, Slot, Spending,
+        Triggered, Value, WhenSpent,
     },
     decision::{Answer, Choice, Decision, Reason},
     event::Event,
@@ -13,14 +13,14 @@ use crate::{
     repeat::Quiet,
     replace::Aftermath,
     rng::Rng,
-    types::{CardId, CounterKind, Counters, Entity, ManaType, ObjId, PlayerId},
+    types::{CardId, CardType, CounterKind, Counters, Entity, ManaType, ObjId, PlayerId},
     view::{AbilityId, Chars},
 };
 use serde::{Deserialize, Serialize};
 use std::{
     collections::VecDeque,
     hash::{Hash, Hasher},
-    sync::Arc,
+    sync::{Arc, LazyLock},
 };
 
 /// [CR 400.1]
@@ -180,6 +180,12 @@ pub struct Announced {
     pub was: crate::types::Designations,
     /// Optional costs paid, and how often. [CR 118.8b]
     pub paid: std::collections::BTreeMap<Slot, u32>,
+    /// It is an Aura because of bestow. [CR 702.103b, 702.103c]
+    #[serde(default)]
+    pub bestowed: bool,
+    /// The text that has been spliced onto it. [CR 702.47c]
+    #[serde(default)]
+    pub spliced: Vec<Ability>,
     /// Phyrexian mana symbols in its cost that life was paid for. [CR 107.4f]
     #[serde(default)]
     pub for_life: u32,
@@ -398,6 +404,33 @@ impl Object {
         Object {
             departed: Some(Departed { chars, became: None, followed: false }),
             ..Object::new(Self::RULES, kind, Zone::Command, PlayerId(0), 0)
+        }
+    }
+    /// [CR 702.103b]
+    pub fn is_bestowed(&self) -> bool {
+        self.announced.as_ref().is_some_and(|a| a.bestowed)
+    }
+    /// What it is because of how it was cast. [CR 702.47c, 702.47e, 702.103b]
+    pub(crate) fn cast_as(&self) -> Option<Arc<Vec<Modify>>> {
+        static BESTOWED: LazyLock<Arc<Vec<Modify>>> = LazyLock::new(|| {
+            let aura = "Aura".parse().expect("it is a subtype");
+            Arc::new(vec![
+                Modify::CardTypes { types: vec![CardType::Enchantment], keep: false },
+                Modify::Subtypes { types: vec![aura], keep: true },
+                Modify::Gain(vec![Ability::Enchant(vec![Filter::Type(CardType::Creature)])]),
+            ])
+        });
+        let a = self.announced.as_ref()?;
+        if a.bestowed {
+            return Some(BESTOWED.clone());
+        }
+        let spliced = self.zone == Zone::Stack && !a.spliced.is_empty();
+        spliced.then(|| Arc::new(vec![Modify::AddText(a.spliced.clone())]))
+    }
+    /// It is no Aura any more. [CR 702.103e, 702.103f, 702.103g]
+    pub(crate) fn end_bestowed(&mut self) {
+        if let Some(a) = self.announced.as_mut().filter(|a| a.bestowed) {
+            Arc::make_mut(a).bestowed = false;
         }
     }
     pub fn is_face_down(&self) -> bool {

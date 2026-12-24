@@ -177,6 +177,7 @@ tests = [
   "crates/cards/tests/rules/layers.rs::an_aura_becomes_a_creature",
   "crates/cards/tests/rules/phasing.rs::aura_that_phased_out_directly",
   "crates/cards/tests/rules/protecting.rs::mother_of_runes",
+  "crates/cards/tests/rules/rare_keywords.rs::the_bestowed_creature_leaves",
 ]
 
 ["704.5n"]

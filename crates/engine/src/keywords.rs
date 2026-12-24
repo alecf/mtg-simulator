@@ -325,6 +325,12 @@ pub enum Keyword {
     Miracle,
     /// [CR 702.95]
     Soulbond,
+    /// "Bestow [cost]". [CR 702.103]
+    Bestow,
+    /// "Splice onto [what] [cost]". [CR 702.47]
+    Splice,
+    /// [CR 702.132]
+    Assist,
     /// [CR 702.99]
     Cipher,
     /// "Cleave [cost]". What is in square brackets is `Filter::Bracketed`. [CR 702.148]

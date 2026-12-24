@@ -91,6 +91,12 @@ pub enum Ability {
         #[serde(default)]
         repeat: bool,
     },
+    /// "Splice onto [onto] [cost]": it may be revealed from the hand to add its text to a spell
+    /// like this. It can't have modes. [CR 702.47a]
+    Splice {
+        onto: Vec<Filter>,
+        cost: Vec<Cost>,
+    },
     /// "You may choose all modes of this spell instead of just the number specified." Whether
     /// that was done is asked with `Condition::Paid(name)`. [CR 702.42a]
     AllModes {
@@ -762,6 +768,8 @@ pub enum Modify {
     EachTarget,
     /// Without what is in square brackets: `Filter::Bracketed`. [CR 702.148a]
     NoBrackets,
+    /// Its rules text says this as well, after what it says already. [CR 702.47c]
+    AddText(Vec<Ability>),
     /// Its rules text is this. [CR 612.5]
     Text(Vec<Ability>),
     /// "It has the full text of [of] and has the text [and]". [CR 612.6]
@@ -2592,7 +2600,7 @@ fn you_boxed() -> Box<Ref> {
 fn is_zero(n: &u32) -> bool {
     *n == 0
 }
-fn is_false(b: &bool) -> bool {
+pub(crate) fn is_false(b: &bool) -> bool {
     !b
 }
 fn you() -> Ref {
@@ -2919,6 +2927,8 @@ pub enum Filter {
     /// "Monstrous", "suspected".
     Designated(Designation),
     FaceDown,
+    /// It is a bestowed Aura or Aura spell. [CR 702.103b]
+    Bestowed,
     /// "With a morph ability".
     HasMorph,
     /// The card itself is like this, whatever effects say and even if it is face down.

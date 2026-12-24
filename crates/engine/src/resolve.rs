@@ -170,9 +170,9 @@ impl Run {
     pub fn activated(self, serial: u64, tapped: bool) -> Self {
         Run { serial: Some(serial), tapped, ..self }
     }
-    /// The activation and its source.
-    pub fn serial(&self) -> Option<(u64, ObjId)> {
-        self.serial.map(|s| (s, self.scope.source))
+    /// The activation, its source, and whose it is.
+    pub fn serial(&self) -> Option<(u64, ObjId, PlayerId)> {
+        self.serial.map(|s| (s, self.scope.source, self.scope.you))
     }
     /// What is resolving, unless it is a mana ability.
     pub fn resolving(&self) -> Option<ObjId> {
@@ -231,7 +231,10 @@ impl Game {
                 }
             }
         }
-        if targeted && !legal {
+        if targeted && !legal && o.is_bestowed() {
+            // It goes on as a creature spell. [CR 608.3b, 702.103e]
+            self.commit(vec![Event::EndBestowed { obj }]);
+        } else if targeted && !legal {
             return self.leave_stack(obj, MoveCause::NoTargets);
         }
         let o = self.obj(obj);
@@ -1965,14 +1968,17 @@ impl Game {
                                 _ => {
                                     let copy = self.copy_of(o.id, except, &f.scope, (None, None));
                                     if !except.is_empty() {
-                                        // Without what it doesn't say. [CR 702.50a]
-                                        let all = copy.spells();
-                                        let says = |p: &Part| {
+                                        // Without what it doesn't say any more. [CR 702.50a]
+                                        let says = |c: &Chars, p: &Part| {
+                                            let all = c.spells();
                                             let modes = all.iter().filter_map(|b| b.modes.as_ref());
                                             let mut modes = modes.flat_map(|m| &m.options);
                                             all.contains(&p.body) || modes.any(|m| *m == p.body)
                                         };
-                                        announced.parts.retain(says);
+                                        let whole = self.copy_of(o.id, &[], &f.scope, (None, None));
+                                        announced
+                                            .parts
+                                            .retain(|p| says(&copy, p) || !says(&whole, p));
                                     }
                                     ObjKind::Copy(Arc::new(copy))
                                 }
@@ -2242,7 +2248,7 @@ impl Game {
                             let timing = Timing::Normal;
                             self.announce(
                                 p,
-                                What::Cast { card, free: true, face_down: false, timing },
+                                What::Cast { card, free: true, form: None, timing },
                                 Some(before),
                             );
                         }
@@ -2271,7 +2277,7 @@ impl Game {
                         self.frames.push(Frame::Run(f));
                         if let [card] = chosen[..] {
                             let timing = Timing::Normal;
-                            let what = What::Cast { card, free: false, face_down: false, timing };
+                            let what = What::Cast { card, free: false, form: None, timing };
                             self.announce_as(p, what, Some(before), permit);
                         }
                     }
@@ -2369,12 +2375,8 @@ impl Game {
                 run.doing = Doing::Searching(now);
                 self.frames.push(Frame::Run(run));
                 let before = self.snapshot();
-                let what = What::Cast {
-                    card: chosen[0],
-                    free: false,
-                    face_down: false,
-                    timing: Timing::Normal,
-                };
+                let what =
+                    What::Cast { card: chosen[0], free: false, form: None, timing: Timing::Normal };
                 self.announce(p, what, Some(before));
             }
         }

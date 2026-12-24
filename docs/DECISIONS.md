@@ -141,4 +141,11 @@ decklist) until a card has been brought in without being shown.
   those from exile, as in "cloak those cards", at the same time.
 - **Compleated** (702.150a) changes how many loyalty counters are put on the permanent as it enters,
   so its controller orders it with other effects about counters (616.1).
+- **Bestow and splice** are remembered with the choices made while casting (`Announced`), and what
+  they change follows from that. So a copy of the spell has them too (702.103c, 707.10; the rulings
+  for Everdream and Fork say so for splice), and a copy of the permanent doesn't.
+- **Assist** (702.132a): a spell is offered if the player could pay for it with as much generic mana
+  as another player could be seen to have: from their mana pool and public zones, not from their
+  hand, since offering it would give that away. If less help comes, the spell is taken back, and
+  each player decides about undoing their own mana abilities (734.1).
 - **Abilities without a source** (speed, 702.179d) belong to a hidden object that is in no zone.

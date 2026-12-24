@@ -426,6 +426,10 @@ pub enum Event {
         blocks: Vec<(ObjId, ObjId)>,
     },
     CombatEnds,
+    /// A bestowed Aura is what the card says again. [CR 702.103e]
+    EndBestowed {
+        obj: ObjId,
+    },
     /// It isn't attached to anything any more. [CR 701.3d]
     Unattach {
         obj: ObjId,
@@ -1326,7 +1330,12 @@ impl Game {
                 self.objects.get_mut(*a).paired = Some(*b);
                 self.objects.get_mut(*b).paired = Some(*a);
             }
-            Event::Unattach { obj, from } => *from = self.objects.get_mut(*obj).attached.take(),
+            Event::Unattach { obj, from } => {
+                let o = self.objects.get_mut(*obj);
+                *from = o.attached.take();
+                o.end_bestowed(); // [CR 702.103f]
+            }
+            Event::EndBestowed { obj } => self.objects.get_mut(*obj).end_bestowed(),
             // [CR 613.7e, 701.3c]
             Event::Attach { obj, to, from } => {
                 let o = self.objects.get_mut(*obj);
@@ -1778,6 +1787,7 @@ impl Game {
                 (_, Zone::Stack) if cause == MoveCause::Cast => Some(Arc::new(Announced {
                     cast_from: Some(from),
                     was: chars_before.designations,
+                    bestowed: m.bestowed,
                     ..Announced::default()
                 })),
                 (_, Zone::Stack) => Some(Arc::default()),
@@ -2000,6 +2010,9 @@ pub struct Move {
     /// It is face down in its new zone. [CR 406.3, 708.3, 708.4]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub face_down: Option<FaceDown>,
+    /// It becomes a bestowed Aura spell. [CR 702.103b]
+    #[serde(default, skip_serializing_if = "crate::card::is_false")]
+    pub bestowed: bool,
     /// What it haunts or is encoded on in exile. [CR 702.55a, 702.99a]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tied: Option<ObjId>,
@@ -2047,6 +2060,7 @@ impl Move {
             attached: None,
             protector: None,
             tied: None,
+            bestowed: false,
             random: false,
             joins: None,
             being: None,

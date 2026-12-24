@@ -75,6 +75,75 @@
         Keyword(Epic),
     ]),
 
+    // ---- Bestow. CR 702.103 ----
+
+    (name: "Boon Satyr", mana_cost: "{1}{G}{G}", types: [Enchantment, Creature],
+     subtypes: ["Satyr"], power: 4, toughness: 2, abilities: [
+        Keyword(Flash),
+        Named(word: Bestow, cost: [Mana("{3}{G}{G}")]),
+        Static(what: [Among(Host(This))], does: [Boost(power: N(4), toughness: N(2))]),
+    ]),
+    (name: "Leafcrown Dryad", mana_cost: "{1}{G}", types: [Enchantment, Creature],
+     subtypes: ["Nymph", "Dryad"], power: 2, toughness: 2, abilities: [
+        Named(word: Bestow, cost: [Mana("{3}{G}")]),
+        Keyword(Reach),
+        Static(what: [Among(Host(This))], does: [
+            Boost(power: N(2), toughness: N(2)), Gain([Keyword(Reach)]),
+        ]),
+    ]),
+    (name: "Hypnotic Siren", mana_cost: "{U}", types: [Enchantment, Creature],
+     subtypes: ["Siren"], power: 1, toughness: 1, abilities: [
+        Named(word: Bestow, cost: [Mana("{5}{U}{U}")]),
+        Keyword(Flying),
+        Static(what: [Among(Host(This))], does: [Control(You)]),
+        Static(what: [Among(Host(This))], does: [
+            Boost(power: N(1), toughness: N(1)), Gain([Keyword(Flying)]),
+        ]),
+    ]),
+    (name: "Garruk's Horde", mana_cost: "{5}{G}{G}", types: [Creature], subtypes: ["Beast"],
+     power: 7, toughness: 7, abilities: [
+        Keyword(Trample),
+        Shows(what: Top()),
+        MayPlayFrom(from: Library, what: [Type(Creature)]),
+    ]),
+
+    // ---- Splice. CR 702.47 ----
+
+    (name: "Glacial Ray", mana_cost: "{1}{R}", types: [Instant], subtypes: ["Arcane"], abilities: [
+        Spell(targets: [(what: [AnyTarget])], effects: [Damage(to: Target(0), amount: N(2))]),
+        Named(word: Splice, what: [Subtype("Arcane")], cost: [Mana("{1}{R}")]),
+    ]),
+    (name: "Reach Through Mists", mana_cost: "{U}", types: [Instant], subtypes: ["Arcane"],
+     abilities: [Spell(effects: [Draw(who: You)])]),
+    (name: "Evermind", color_indicator: [Blue], types: [Instant], subtypes: ["Arcane"], abilities: [
+        Spell(effects: [Draw(who: You)]),
+        Named(word: Splice, what: [Subtype("Arcane")], cost: [Mana("{1}{U}")]),
+    ]),
+    (name: "Torrent of Stone", mana_cost: "{3}{R}", types: [Instant], subtypes: ["Arcane"],
+     abilities: [
+        Spell(targets: [(what: [Type(Creature)])], effects: [
+            Damage(to: Target(0), amount: N(4)),
+        ]),
+        Named(word: Splice, what: [Subtype("Arcane")], cost: [
+            Sacrifice(what: [Subtype("Mountain")], count: N(2)),
+        ]),
+    ]),
+    (name: "Everdream", mana_cost: "{1}{U}", types: [Instant], abilities: [
+        Spell(effects: [Draw(who: You)]),
+        Named(
+            word: Splice, what: [OneOf([Type(Instant), Type(Sorcery)])], cost: [Mana("{2}{U}")],
+        ),
+    ]),
+
+    // ---- Assist. CR 702.132 ----
+
+    (name: "Charging Binox", mana_cost: "{7}{G}", types: [Creature], subtypes: ["Beast"],
+     power: 7, toughness: 5, abilities: [Keyword(Assist), Keyword(Trample)]),
+    (name: "Play of the Game", mana_cost: "{6}{W}{W}", types: [Sorcery], abilities: [
+        Keyword(Assist),
+        Spell(effects: [Move(what: All([In(Battlefield), Not(Type(Land))]), to: Exile)]),
+    ]),
+
     // ---- Aura swap. CR 702.65 ----
 
     (name: "Arcanum Wings", mana_cost: "{1}{U}", types: [Enchantment], subtypes: ["Aura"],

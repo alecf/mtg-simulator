@@ -737,13 +737,13 @@ impl Game {
                 let g = self.as_played(card);
                 let timing = g.casting_time(&s, self.is_sorcery_time(player));
                 let timing = timing.unwrap_or_default();
-                Some(What::Cast { card, free: false, face_down: false, timing })
+                Some(What::Cast { card, free: false, form: None, timing })
             }
-            Choice::CastFaceDown(card) => {
-                let g = self.with_face_down(card);
+            Choice::CastAs { card, form } => {
+                let g = self.with_form(card, form);
                 let s = Scope::new(card, player).paying(Paying::Cast);
                 let timing = g.casting_time(&s, g.is_sorcery_time(player)).unwrap_or_default();
-                Some(What::Cast { card, free: false, face_down: true, timing })
+                Some(What::Cast { card, free: false, form: Some(form), timing })
             }
             Choice::Activate { obj, ability } if !self.is_mana_ability(obj, ability) => {
                 let i = ability as usize;
@@ -943,7 +943,7 @@ impl Game {
                 out.push(Choice::Cast(o));
             }
         }
-        out.extend(self.face_down_casts(p).into_iter().map(Choice::CastFaceDown));
+        out.extend(self.casts_as(p));
         out.extend(self.activations(p, sorcery_time, &means, &cants));
         out.extend(self.ignorable(p));
         out.extend(self.turnable(p, &means));
@@ -1070,6 +1070,10 @@ impl Game {
                 let o = self.obj(obj);
                 let you = o.controller.expect("it is a permanent");
                 if !o.attached.is_some_and(|host| self.can_attach(obj, host, you)) {
+                    if o.is_bestowed() {
+                        out.push(Event::Unattach { obj, from: None }); // [CR 702.103f]
+                        continue;
+                    }
                     out.push(to_graveyard(MoveCause::StateBased));
                     continue;
                 }

@@ -938,6 +938,7 @@ impl Game {
                 c.base_power_toughness().1.is_some_and(|t| cmp.holds(t, self.value(v, s, None)))
             }
             Filter::FaceDown => o.face_down.is_some(),
+            Filter::Bestowed => o.is_bestowed(),
             Filter::HasMorph => {
                 c.abilities.iter().any(|a| matches!(a, Ability::Morph { disguise: false, .. }))
             }

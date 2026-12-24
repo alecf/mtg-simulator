@@ -7,7 +7,7 @@ use crate::{
         Ability, Activated, Adjust, Body, Cant, Condition, Cost, Effect, Filter, Keyword, Modify,
         Pick, Ref, Slot, Stat, Target, Until, Value,
     },
-    decision::{Choice, Kind, Reason},
+    decision::{Choice, Form, Kind, Reason},
     eval::{Paying, Producers, Scope},
     event::{Event, Move, MoveCause, simple_move},
     face_down::{MORPH, as_cast},
@@ -42,6 +42,8 @@ pub struct Announce {
     /// What the mana abilities activated along the way did, for keeping them when
     /// the rest is undone. [CR 734.1]
     journal: Vec<Entry>,
+    /// The cards to splice onto it, and for what. [CR 702.47a]
+    spliced: Vec<(ObjId, Vec<Cost>)>,
     /// Those settled so far, and whether they are kept.
     settled: BTreeMap<u64, bool>,
 }
@@ -51,6 +53,8 @@ pub struct Announce {
 struct Entry {
     /// Which activation this belongs to.
     serial: u64,
+    /// Whose it is.
+    player: PlayerId,
     source: ObjId,
     events: Vec<Event>,
 }
@@ -90,8 +94,8 @@ pub enum What {
         card: ObjId,
         /// "Without paying its mana cost". [CR 118.9]
         free: bool,
-        /// With its morph ability. [CR 702.37c]
-        face_down: bool,
+        /// As something else than what it is.
+        form: Option<Form>,
         timing: Timing,
     },
     Activate {
@@ -108,6 +112,10 @@ pub enum What {
 enum Stage {
     Propose,
     Modes,
+    /// Which cards to splice onto it. [CR 702.47a]
+    Splice,
+    /// They have been.
+    Spliced,
     /// Which cost to pay, of several alternatives. [CR 601.2b, 118.9a]
     Alternative,
     /// Which optional costs to pay as well. [CR 118.8a]
@@ -139,6 +147,9 @@ pub struct Pay {
     /// No less mana than this. [CR 601.2f]
     least: usize,
     receipt: Receipt,
+    /// Who was chosen to help. [CR 702.132a]
+    #[serde(default)]
+    assisted_by: Option<PlayerId>,
     stage: PayStage,
 }
 
@@ -148,8 +159,14 @@ enum PayStage {
     Symbols,
     /// Reductions still to be applied. [CR 601.2f]
     Reduce(Vec<Reduction>),
+    /// Whether another player may help. [CR 702.132a]
+    WhoAssists,
+    /// They may activate mana abilities first.
+    AssistMana(PlayerId),
     /// Mana abilities may be activated. [CR 601.2g]
     Window,
+    /// The other player pays for some of the generic mana: this much so far.
+    Assist(PlayerId, Vec<Mana>),
     /// Parts still to pay: 0 is the mana, and n the nth other cost.
     Parts(Vec<usize>),
     /// What was picked so far for the first parts of the mana cost.
@@ -334,9 +351,15 @@ impl Game {
             }
             _ => None,
         });
-        let usual: Vec<_> = normal.into_iter().chain(alternatives).collect();
+        let mut usual: Vec<_> = normal.into_iter().chain(alternatives).collect();
+        // Being bestowed is one alternative cost already. [CR 118.9a, 702.103a]
+        let bestowed = self.obj(card).is_bestowed();
+        if bestowed {
+            let bestow = |i| c.keyword_of(i) == Some(Keyword::Bestow);
+            usual.retain(|w| matches!(w.choice, Choice::AlternativeCost(i) if bestow(i)));
+        }
         let mut out = vec![];
-        for own in &permit.own {
+        for own in permit.own.iter().filter(|own| !bestowed || own.paying.is_none()) {
             let by = own.written.clone();
             let paid: Vec<_> = own.name.iter().cloned().collect();
             let choice = Choice::AlternativeCost(own.ability);
@@ -714,7 +737,9 @@ impl Game {
         before: Option<Arc<Game>>,
         permit: Permit,
     ) {
-        if let What::Cast { card, face_down: false, .. } = what {
+        if let What::Cast { card, .. } = what
+            && !matches!(what, What::Cast { form: Some(Form::FaceDown), .. })
+        {
             self.turn_up_to_play(card);
         }
         let announced = match &what {
@@ -724,6 +749,9 @@ impl Game {
                 x: t.x,
                 ..Announced::default()
             },
+            What::Cast { form: Some(Form::Bestowed), .. } => {
+                Announced { bestowed: true, ..Announced::default() }
+            }
             _ => Announced::default(),
         };
         let stage = Stage::Propose;
@@ -736,6 +764,7 @@ impl Game {
             announced,
             cost: vec![],
             before,
+            spliced: vec![],
             journal: vec![],
             settled: BTreeMap::new(),
         })));
@@ -786,7 +815,7 @@ impl Game {
             // [CR 601.2b, 700.2, 700.2a, 700.2b, 700.2d]
             Stage::Modes => {
                 let body = self.modal(obj);
-                f.stage = Stage::Alternative;
+                f.stage = Stage::Splice;
                 let Some(m) = body.as_ref().and_then(|b| b.modes.as_ref()) else {
                     let all = self.bodies(obj, &[], &[]);
                     f.announced.parts = all.into_iter().map(part).collect();
@@ -864,6 +893,41 @@ impl Game {
                 }
                 self.frames.push(Frame::Announce(f));
             }
+            // All at once, in the order in which they were chosen. [CR 601.2b, 702.47b]
+            Stage::Splice => {
+                let offered = self.spliceable(&f, obj, &scope);
+                if !offered.is_empty() {
+                    let choice = |(card, _): &(ObjId, _)| Choice::Splice(*card);
+                    let mut options: Vec<_> = offered.iter().map(choice).collect();
+                    options.push(Choice::Done);
+                    let Some(i) = self.take_choice() else {
+                        self.frames.push(Frame::Announce(f));
+                        let kind = Kind::Choose { options, reverses: None };
+                        return self.ask(player, Reason::Splice, kind);
+                    };
+                    if let Some(chosen) = offered.into_iter().nth(i) {
+                        f.spliced.push(chosen);
+                        return self.frames.push(Frame::Announce(f));
+                    }
+                }
+                if f.spliced.is_empty() {
+                    f.stage = Stage::Alternative;
+                    return self.frames.push(Frame::Announce(f));
+                }
+                let cards: Vec<_> = f.spliced.iter().map(|(card, _)| *card).collect();
+                f.announced.spliced = self.texts_of(&cards).concat();
+                f.stage = Stage::Spliced;
+                let known = f.announced_so_far(obj);
+                self.frames.push(Frame::Announce(f));
+                self.propose(vec![Event::Reveal { cards, to: PlayerSet::ALL }, known]);
+            }
+            // Its text says more now. [CR 702.47b, 702.47c, 702.47d]
+            Stage::Spliced => {
+                let all = self.bodies(obj, &f.announced.modes, &[]);
+                f.announced.parts = all.into_iter().map(part).collect();
+                f.stage = Stage::Alternative;
+                self.frames.push(Frame::Announce(f));
+            }
             // [CR 601.2b, 118.9a, 118.9b]
             Stage::Alternative => {
                 f.stage = Stage::Optional;
@@ -875,7 +939,7 @@ impl Game {
                         None => return self.fail(*f),
                     },
                     What::Cast { timing, .. } => {
-                        let more = self.additional_costs(obj, &f.announced.modes, &scope);
+                        let more = self.further_costs(&f, obj, &scope);
                         let mut ways = self.casting_costs(obj, &scope, &f.permit);
                         let needs = self.costs_for_timing(&scope, *timing);
                         let means = self.means(player);
@@ -944,7 +1008,7 @@ impl Game {
                             return self.propose(vec![known]);
                         }
                     }
-                    f.cost.extend(self.additional_costs(obj, &f.announced.modes, &scope));
+                    f.cost.extend(self.further_costs(&f, obj, &scope));
                     f.cost.extend(self.cost_of_timing(&scope, timing));
                 }
                 f.stage = Stage::Early;
@@ -1152,7 +1216,7 @@ impl Game {
             return false;
         }
         let more = || {
-            let more = self.additional_costs(obj, &f.announced.modes, s);
+            let more = self.further_costs(f, obj, s);
             [&f.cost[..], &more[..], &self.cost_of_timing(s, timing)[..]].concat()
         };
         !offered.iter().any(|(_, _, c)| c.iter().any(is_early))
@@ -1172,6 +1236,42 @@ impl Game {
         all.chain(pick.optional.then_some(None)).collect()
     }
 
+    /// Its additional costs, and those of the cards spliced onto it. [CR 601.2f, 702.47a]
+    fn further_costs(&self, f: &Announce, obj: ObjId, s: &Scope) -> Vec<Cost> {
+        let mut out = self.additional_costs(obj, &f.announced.modes, s);
+        out.extend(f.spliced.iter().flat_map(|(_, cost)| cost.clone()));
+        out
+    }
+    /// The cards that can still be spliced onto a spell, and for what. [CR 702.47a, 702.47b]
+    fn spliceable(&self, f: &Announce, obj: ObjId, s: &Scope) -> Vec<(ObjId, Vec<Cost>)> {
+        let What::Cast { free, .. } = f.what else { return vec![] };
+        let mut out = vec![];
+        for &card in &self.player(f.player).hand {
+            if f.spliced.iter().any(|(o, _)| *o == card) {
+                continue;
+            }
+            for a in &self.chars(card).abilities {
+                let Ability::Splice { onto, cost } = a else { continue };
+                if !self.has_qualities(obj.into(), onto, &Scope::new(card, f.player)) {
+                    continue;
+                }
+                let more = [&self.further_costs(f, obj, s)[..], &cost[..]].concat();
+                let mut ways = match free {
+                    true => vec![vec![]],
+                    false => {
+                        self.casting_costs(obj, s, &f.permit).into_iter().map(|w| w.cost).collect()
+                    }
+                };
+                ways.retain(|w| self.could_pay(f.player, &[&w[..], &more[..]].concat(), s));
+                let bodies = self.chars(card).spells();
+                if !ways.is_empty() && bodies.iter().all(|b| self.can_announce(b, s, Some(obj))) {
+                    out.push((card, cost.clone()));
+                }
+            }
+        }
+        out
+    }
+
     /// Optional costs that can still be added.
     fn optional_costs(
         &self,
@@ -1180,7 +1280,7 @@ impl Game {
         f: &Announce,
         scope: &Scope,
     ) -> Vec<(usize, crate::card::Slot, Vec<Cost>)> {
-        let more = self.additional_costs(obj, &f.announced.modes, scope);
+        let more = self.further_costs(f, obj, scope);
         let abilities = self.chars(obj).abilities.iter().enumerate();
         abilities
             .filter_map(|(i, a)| match a {
@@ -1327,8 +1427,9 @@ impl Game {
             };
             let event = match &f.what {
                 // Turned face down before it is put there. [CR 708.4]
-                What::Cast { card, face_down, .. } => Event::Move(Move {
-                    face_down: face_down.then(|| as_cast(self.chars(*card))),
+                What::Cast { card, form, .. } => Event::Move(Move {
+                    face_down: (*form == Some(Form::FaceDown)).then(|| as_cast(self.chars(*card))),
+                    bestowed: *form == Some(Form::Bestowed),
                     ..Move::new(*card, Zone::Stack, MoveCause::Cast).controlled(f.player)
                 }),
                 What::Activate { source, which, ability } => {
@@ -1422,7 +1523,9 @@ impl Game {
     fn undo(&mut self, mut f: Box<Announce>) {
         // An ability comes before those whose mana was spent on it.
         let before = f.before.clone().expect("checked in `fail`");
-        let spent = mana_spent_on(&f.journal, f.player, &before.player(f.player).mana);
+        let pools = before.players.iter().zip(0..);
+        let spent = pools.flat_map(|(p, i)| mana_spent_on(&f.journal, PlayerId(i), &p.mana));
+        let spent: Vec<_> = spent.collect();
         let settled = |s: &u64| f.settled.contains_key(s);
         let ready = |e: &&Entry| {
             let mut on = spent.iter().filter(|(from, _)| *from == e.serial);
@@ -1432,12 +1535,11 @@ impl Game {
             let mut mine = f.journal.iter().filter(|x| x.serial == e.serial);
             let must_stay = mine.any(|x| x.events.iter().any(|e| self.irreversible(e)))
                 || spent.iter().any(|(from, on)| *from == e.serial && f.settled[on]);
-            let (serial, source) = (e.serial, e.source);
+            let (serial, source, player) = (e.serial, e.source, e.player);
             let keep = must_stay
                 || match self.take_choice() {
                     Some(i) => i == 1,
                     None => {
-                        let player = f.player;
                         self.frames.push(Frame::Announce(f));
                         let options = vec![Choice::Undo(source), Choice::Keep(source)];
                         let kind = Kind::Choose { options, reverses: None };
@@ -1472,16 +1574,16 @@ impl Game {
     /// something, note them there.
     pub(crate) fn note_mana_events(&mut self, events: &[Event]) {
         let serial = |f: &Frame| match f {
-            Frame::ManaAbility(m) => Some((m.serial, m.obj)),
+            Frame::ManaAbility(m) => Some((m.serial, m.obj, m.player)),
             Frame::Run(r) => r.serial(),
             _ => None,
         };
         let at = |f: &Frame| matches!(f, Frame::Announce(a) if a.before.is_some());
         let Some(i) = self.frames.iter().rposition(at) else { return };
         let mut above = self.frames[i..].iter().rev();
-        let Some((serial, source)) = above.find_map(serial) else { return };
+        let Some((serial, source, player)) = above.find_map(serial) else { return };
         let Frame::Announce(a) = &mut self.frames[i] else { unreachable!() };
-        a.journal.push(Entry { serial, source, events: events.to_vec() });
+        a.journal.push(Entry { serial, player, source, events: events.to_vec() });
     }
 
     /// Everything is undone, except that it took decisions. Random numbers are not
@@ -1512,6 +1614,7 @@ impl Game {
             others: vec![],
             least: 0,
             receipt: Receipt::default(),
+            assisted_by: None,
             stage: PayStage::Symbols,
         })));
     }
@@ -1555,8 +1658,88 @@ impl Game {
                 cheapest(&mut f.mana, std::mem::take(left));
                 pad(&mut f.mana, f.least);
                 self.loosen(&mut f.mana, &f.scope);
-                f.stage = PayStage::Window;
+                let helps = self.has_assist(&f.scope) && f.mana.contains(&Need::Any);
+                f.stage = if helps { PayStage::WhoAssists } else { PayStage::Window };
                 self.frames.push(Frame::Pay(f));
+            }
+            // [CR 702.132a]
+            PayStage::WhoAssists => {
+                let others =
+                    self.apnap().filter(|p| *p != player && self.player(*p).lost.is_none());
+                let others: Vec<_> = others.collect();
+                f.stage = match self.take_choice() {
+                    Some(i) => others.get(i).map_or(PayStage::Window, |p| PayStage::AssistMana(*p)),
+                    None => {
+                        self.frames.push(Frame::Pay(f));
+                        let mut options: Vec<_> = others.into_iter().map(Choice::Player).collect();
+                        options.push(Choice::Done);
+                        let kind = Kind::Choose { options, reverses: None };
+                        return self.ask(player, Reason::WhoAssists, kind);
+                    }
+                };
+                self.frames.push(Frame::Pay(f));
+            }
+            // [CR 702.132a]
+            PayStage::AssistMana(by) => {
+                let by = *by;
+                f.assisted_by = Some(by);
+                let mut options = self.mana_abilities(by);
+                options.push(Choice::Done);
+                match self.take_choice().map(|i| options[i]) {
+                    None if options.len() > 1 => {
+                        self.frames.push(Frame::Pay(f));
+                        let kind = Kind::Choose { options, reverses: None };
+                        self.ask(by, Reason::AssistMana, kind);
+                    }
+                    Some(Choice::Activate { obj, ability }) => {
+                        self.frames.push(Frame::Pay(f));
+                        let a = self.mana_ability(by, obj, ability);
+                        self.frames.push(Frame::ManaAbility(a));
+                    }
+                    _ => {
+                        f.stage = PayStage::Window;
+                        self.frames.push(Frame::Pay(f));
+                    }
+                }
+            }
+            // Before the rest is paid. [CR 702.132a]
+            PayStage::Assist(by, spent) => {
+                let by = *by;
+                let generic = f.mana.iter().filter(|n| **n == Need::Any).count();
+                let mut pool = self.player(by).mana.clone();
+                for m in spent.iter() {
+                    pool.remove(pool.iter().position(|x| x == m).expect("it is still there"));
+                }
+                pool.retain(|m| self.may_spend(m, &f.scope));
+                pool.sort_by_key(|m| (m.kind, m.source, m.snow));
+                pool.dedup_by(|a, b| (a.kind, a.snow, &a.rider) == (b.kind, b.snow, &b.rider));
+                if spent.len() < generic && !pool.is_empty() {
+                    let Some(i) = self.take_choice() else {
+                        let mut options: Vec<_> = pool.iter().map(spending).collect();
+                        options.push(Choice::Done);
+                        self.frames.push(Frame::Pay(f));
+                        let kind = Kind::Choose { options, reverses: None };
+                        return self.ask(by, Reason::Assist, kind);
+                    };
+                    if i < pool.len() {
+                        spent.push(pool.swap_remove(i));
+                        return self.frames.push(Frame::Pay(f));
+                    }
+                }
+                let mana = std::mem::take(spent);
+                let paid = mana.len();
+                without_generic(&mut f.mana, paid);
+                let helpers = self.helpers(player, &f.cost, &f.scope);
+                if !covers(&f.mana, &self.usable(&self.pool(player), &f.scope), &helpers) {
+                    return; // It isn't paid.
+                }
+                f.stage = f.all_parts();
+                if mana.is_empty() {
+                    return self.frames.push(Frame::Pay(f));
+                }
+                f.receipt.spent.extend(mana.iter().cloned());
+                self.frames.push(Frame::Pay(f));
+                self.propose(vec![Event::SpendMana { player: by, mana }]);
             }
             // [CR 118.2]
             PayStage::Window => {
@@ -1574,8 +1757,13 @@ impl Game {
                 options.push(Choice::Pay);
                 let helpers = self.helpers(player, &f.cost, &f.scope);
                 let pool = self.pool(player);
+                let mut left = f.mana.clone();
+                if let Some(by) = f.assisted_by {
+                    let help = self.usable(&self.pool(by), &f.scope).len();
+                    without_generic(&mut left, help);
+                }
                 let enough =
-                    covers(&f.mana, &self.usable(&pool, &f.scope), &helpers) && payable(self);
+                    covers(&left, &self.usable(&pool, &f.scope), &helpers) && payable(self);
                 match self.take_choice().map(|i| options[i]) {
                     None => {
                         let reverses = (!enough).then_some(options.len() - 1);
@@ -1589,7 +1777,10 @@ impl Game {
                         self.frames.push(Frame::ManaAbility(a));
                     }
                     Some(_) if enough => {
-                        f.stage = f.all_parts();
+                        f.stage = match f.assisted_by {
+                            Some(by) => PayStage::Assist(by, vec![]),
+                            None => f.all_parts(),
+                        };
                         self.frames.push(Frame::Pay(f));
                     }
                     Some(_) => {} // Not paid.
@@ -1687,12 +1878,7 @@ impl Game {
                 } else {
                     self.frames.push(Frame::Pay(f));
                     let spend = |c: Coin| match c {
-                        Coin::Mana(m) => Choice::Spend {
-                            kind: m.kind,
-                            source: m.source,
-                            snow: m.snow,
-                            special: m.rider.is_some(),
-                        },
+                        Coin::Mana(m) => spending(&m),
                         Coin::Help(h) => Choice::Instead(h.obj),
                     };
                     let options = options.into_iter().map(spend).collect();
@@ -2180,7 +2366,8 @@ impl Game {
                 self.could_pay_with(p, &cost, s, means)
             });
         }
-        let (mana, others) = self.total_cost(cost, &means.changers, s);
+        let (mut mana, others) = self.total_cost(cost, &means.changers, s);
+        without_generic(&mut mana, self.help_in_sight(p, s));
         self.can_pay_others(p, &others, s)
             && (mana.is_empty() || {
                 let helpers = self.helpers(p, cost, s);
@@ -2189,6 +2376,23 @@ impl Game {
                     Sources::AtMost(n) => mana.len() <= n.saturating_add(helpers.len()),
                 }
             })
+    }
+
+    fn has_assist(&self, s: &Scope) -> bool {
+        s.paying == Paying::Cast && self.chars(s.source).with(Keyword::Assist)
+    }
+    /// How much of the generic mana in the cost of a spell with assist another player could pay
+    /// for, as far as everybody can see. [CR 702.132a]
+    fn help_in_sight(&self, p: PlayerId, s: &Scope) -> usize {
+        if !self.has_assist(s) {
+            return 0;
+        }
+        let others = self.apnap().filter(|q| *q != p && self.player(*q).lost.is_none());
+        let most = others.map(|q| match self.means_among(q, true).sources {
+            Sources::Exact(v) => self.usable(&v, s).len(),
+            Sources::AtMost(n) => n,
+        });
+        most.max().unwrap_or(0)
     }
 
     /// What can be tapped or exiled to help pay for this.
@@ -2262,7 +2466,7 @@ impl Game {
             }
         }
         if !mana.is_empty() {
-            f.receipt.spent.clone_from(&mana);
+            f.receipt.spent.extend(mana.iter().cloned());
             events.insert(0, Event::SpendMana { player, mana });
         }
         // Whichever way it was paid. [CR 701.67c]
@@ -2289,6 +2493,10 @@ impl Game {
 
     /// The mana there is and could be made, and with which abilities.
     pub(crate) fn means(&self, p: PlayerId) -> Means {
+        self.means_among(p, false)
+    }
+    /// Perhaps only with what everybody can see.
+    fn means_among(&self, p: PlayerId, in_sight: bool) -> Means {
         // Mana added by triggered abilities each time a permanent is tapped for mana.
         let on_field = self.battlefield.iter().flat_map(|o| self.chars(*o).triggered());
         let extra: usize = on_field
@@ -2304,7 +2512,7 @@ impl Game {
         let changers = self.cost_changers();
         let cheaper = changers.costs.iter().any(|(_, _, c)| matches!(c.by, Adjust::Less { .. }));
         let mut known = Producers::new();
-        for obj in self.usable_by(p) {
+        for obj in self.usable_by(p).filter(|o| !in_sight || !self.obj(*o).zone.is_hidden()) {
             for (i, a) in self.chars(obj).activated() {
                 let this = (obj, i as u32);
                 // Not again before it has resolved. [CR 605.3c]
@@ -2550,6 +2758,18 @@ fn mana_spent_on(journal: &[Entry], p: PlayerId, pool: &[Mana]) -> Vec<(u64, u64
         }
     }
     out
+}
+
+/// The cost once somebody has paid for this much of its generic mana. [CR 702.132a]
+fn without_generic(mana: &mut Vec<Need>, mut paid: usize) {
+    mana.retain(|n| {
+        let this = *n == Need::Any && paid > 0;
+        paid -= usize::from(this);
+        !this
+    });
+}
+fn spending(m: &Mana) -> Choice {
+    Choice::Spend { kind: m.kind, source: m.source, snow: m.snow, special: m.rider.is_some() }
 }
 
 fn part(body: Arc<Body>) -> Part {

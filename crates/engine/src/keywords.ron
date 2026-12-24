@@ -496,6 +496,13 @@
         )])]),
     ],
 
+    // Casting it bestowed is a choice of its own, and then this is what it costs.
+    // [CR 702.103a, 702.103b]
+    Bestow: [AlternativeCost(cost: [Given], name: "#name", only_if: Is(This, [Bestowed]))],
+
+    // [CR 702.47a]
+    Splice: [Splice(onto: [Given], cost: [Given])],
+
     // [CR 702.148a, 702.148b]
     Cleave: [
         AlternativeCost(cost: [Given], name: "#name"),

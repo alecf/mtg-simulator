@@ -59,6 +59,7 @@ tests = [
   "crates/cards/tests/rules/costs.rs::hybrid_mana",
   "crates/cards/tests/rules/markers.rs::wild_unraveling",
   "crates/cards/tests/rules/mode_keywords.rs::emerge_chooses_early",
+  "crates/cards/tests/rules/rare_keywords.rs::splicing",
   "crates/cards/tests/rules/spells.rs::choosing_a_mode",
   "crates/cards/tests/rules/spells.rs::choosing_x",
   "crates/cards/tests/rules/spells.rs::one_or_both_modes",
@@ -91,6 +92,7 @@ tests = [
   "crates/cards/tests/rules/mode_keywords.rs::entwine_needs_targets_for_every_mode",
   "crates/cards/tests/rules/mode_keywords.rs::overload_without_any_target",
   "crates/cards/tests/rules/newest_keywords.rs::cruel_alliance",
+  "crates/cards/tests/rules/rare_keywords.rs::nothing_to_bestow_it_on",
   "crates/cards/tests/rules/spell_keywords.rs::targets_of_a_bargained_spell",
   "crates/cards/tests/rules/spells.rs::any_target",
   "crates/cards/tests/rules/spells.rs::choosing_a_mode",
@@ -142,6 +144,7 @@ hash = "3f2ad311eb0e"
 status = "implemented"
 code = [
   "crates/engine/src/announce.rs",
+  "crates/engine/src/announce.rs::further_costs",
   "crates/engine/src/announce.rs::only",
   "crates/engine/src/announce.rs::step_announce",
   "crates/engine/src/announce.rs::step_pay",
@@ -188,6 +191,7 @@ tests = [
   "crates/cards/tests/rules/corners.rs::mana_on_a_condition",
   "crates/cards/tests/rules/making.rs::casting_with_more_mana",
   "crates/cards/tests/rules/mana.rs::restricted_mana_is_not_offered",
+  "crates/cards/tests/rules/rare_keywords.rs::assist",
 ]
 
 ["601.2h"]
@@ -215,6 +219,7 @@ tests = [
   "crates/cards/tests/rules/limits.rs::no_mana_was_spent",
   "crates/cards/tests/rules/mode_keywords.rs::emerge_chooses_early",
   "crates/cards/tests/rules/paying_instead.rs::snow_mana_is_kept_for_snow_symbols",
+  "crates/cards/tests/rules/rare_keywords.rs::assist",
   "crates/cards/tests/rules/spell_keywords.rs::siege_wurm",
   "crates/cards/tests/rules/totals.rs::costing_life",
   "crates/cards/tests/rules/totals.rs::the_total_is_locked_in",

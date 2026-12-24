@@ -124,6 +124,9 @@ impl Game {
         });
         let o = self.objects.get_mut(id);
         (o.phased, o.attached) = (None, host);
+        if host.is_none() {
+            o.end_bestowed(); // [CR 702.103g]
+        }
         o.tapped |= tapped;
     }
 }

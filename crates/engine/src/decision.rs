@@ -46,8 +46,16 @@ pub enum Reason {
     Vote,
     /// [CR 701.55a]
     VillainousChoice,
+    /// Which card to splice onto the spell next, or done. [CR 601.2b, 702.47b]
+    Splice,
     /// Which of several alternative costs to pay. [CR 118.9a]
     WhichCost,
+    /// Which other player may help to pay for a spell, or done. [CR 702.132a]
+    WhoAssists,
+    /// Whether to activate a mana ability to help another player, or done. [CR 702.132a]
+    AssistMana,
+    /// Which mana to pay for another player's spell, one at a time, or done. [CR 702.132a]
+    Assist,
     /// Additional costs to pay as well, one at a time. [CR 118.8a]
     OptionalCosts,
     /// The value of X. [CR 107.3a, 601.2b]
@@ -124,13 +132,27 @@ pub enum Reason {
     GraveyardOrder,
 }
 
+/// What a card is turned into as it is cast. It is judged by that whether it can be.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+pub enum Form {
+    /// With its morph or disguise ability. [CR 702.37c, 702.168b]
+    FaceDown,
+    /// As an Aura. [CR 702.103a, 702.103b]
+    Bestowed,
+}
+
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
 pub enum Choice {
     Pass,
     PlayLand(ObjId),
     Cast(ObjId),
-    /// Cast this card face down with its morph or disguise ability. [CR 702.37c, 702.168b]
-    CastFaceDown(ObjId),
+    /// Cast this card as something else than it is.
+    CastAs {
+        card: ObjId,
+        form: Form,
+    },
+    /// Add the text of this card in the hand to the spell. [CR 601.2b, 702.47a]
+    Splice(ObjId),
     /// Turn a face-down permanent face up as a special action, for this one of the costs
     /// that allow it: first those of its morph and disguise abilities, then its mana cost
     /// if it is manifested or cloaked. [CR 116.2b]

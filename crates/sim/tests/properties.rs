@@ -1754,6 +1754,28 @@ fn games_with_bonds_keep_all_invariants() {
     check_many(&matchup(BONDS, DISGUISES), 64, games(100), 12, None).unwrap();
 }
 
+const BESTOWERS: &[(usize, &str)] = &[
+    (10, "Forest"),
+    (8, "Island"),
+    (6, "Mountain"),
+    (4, "Boon Satyr"),
+    (4, "Leafcrown Dryad"),
+    (3, "Hypnotic Siren"),
+    (2, "Garruk's Horde"),
+    (4, "Glacial Ray"),
+    (4, "Reach Through Mists"),
+    (3, "Evermind"),
+    (2, "Torrent of Stone"),
+    (3, "Everdream"),
+    (4, "Charging Binox"),
+    (1, "Play of the Game"),
+    (2, "Clone"),
+];
+#[test]
+fn games_with_bestowers_keep_all_invariants() {
+    check_many(&matchup(BESTOWERS, RARITIES), 66, games(100), 12, None).unwrap();
+}
+
 const RARITIES: &[(usize, &str)] = &[
     (10, "Island"),
     (8, "Swamp"),
@@ -1840,6 +1862,7 @@ fn every_card_with_an_ability_is_played() {
         DISGUISES,
         BONDS,
         RARITIES,
+        BESTOWERS,
         KEYWORDS_WHITE_RED,
         KEYWORDS_BLUE_BLACK_GREEN,
         WHITE_BLACK_GREEN,

@@ -2,8 +2,8 @@
 
 use crate::{
     announce::Means,
-    card::{Ability, Cost, Filter, PutFaceDown},
-    decision::Choice,
+    card::{Ability, Cost, Filter, Keyword, PutFaceDown},
+    decision::{Choice, Form},
     eval::Scope,
     event::Event,
     state::*,
@@ -30,26 +30,46 @@ pub(crate) fn has_morph(c: &Chars) -> bool {
 }
 
 impl Game {
-    /// This game if that card were face down where it is. Casting it that way is judged by
-    /// what it would be then. [CR 702.37c, 708.4]
-    pub(crate) fn with_face_down(&self, card: ObjId) -> Game {
+    /// This game if that card were like this where it is. Casting it that way is judged by
+    /// what it would be then. [CR 702.37c, 702.103d, 708.4]
+    pub(crate) fn with_form(&self, card: ObjId, form: Form) -> Game {
         let mut g = self.clone();
-        g.objects.get_mut(card).face_down = Some(as_cast(self.chars(card)));
+        let o = g.objects.get_mut(card);
+        match form {
+            Form::FaceDown => o.face_down = Some(as_cast(self.chars(card))),
+            Form::Bestowed => {
+                o.face_down = None;
+                let announced = Announced { bestowed: true, ..Announced::default() };
+                o.announced = Some(Arc::new(announced));
+            }
+        }
         g.apply_layers();
         g
     }
-    /// The cards `p`, who has priority, could cast face down. [CR 702.37a, 702.37c, 702.37d, 702.168a, 702.168b, 702.168c]
-    pub(crate) fn face_down_casts(&self, p: PlayerId) -> Vec<ObjId> {
+    /// The cards `p`, who has priority, could cast as something else than they are.
+    /// [CR 702.37a, 702.37c, 702.37d, 702.103a, 702.103d, 702.168a, 702.168b, 702.168c]
+    pub(crate) fn casts_as(&self, p: PlayerId) -> Vec<Choice> {
         let own = self.player(p);
         let places = own.hand.iter().chain(&own.graveyard).chain(&self.exile);
-        let known = |o: &&ObjId| self.obj(**o).known_by.contains(p) && has_morph(self.chars(**o));
-        let castable = |card: &ObjId| {
-            let g = self.with_face_down(*card);
-            g.playable(p).contains(card)
-                && g.could_cast(p, *card, g.is_sorcery_time(p), &g.means(p), &g.cants_for(p))
+        let castable = |card: ObjId, form| {
+            let g = self.with_form(card, form);
+            g.playable(p).contains(&card)
+                && g.could_cast(p, card, g.is_sorcery_time(p), &g.means(p), &g.cants_for(p))
         };
-        let all = places.chain(own.library.last()).filter(known);
-        all.copied().filter(castable).collect()
+        let mut out = vec![];
+        for &card in places.chain(own.library.last()) {
+            if !self.obj(card).known_by.contains(p) {
+                continue;
+            }
+            let mut add = |able: bool, form| {
+                if able && castable(card, form) {
+                    out.push(Choice::CastAs { card, form });
+                }
+            };
+            add(has_morph(self.chars(card)), Form::FaceDown);
+            add(self.as_played(card).chars(card).with(Keyword::Bestow), Form::Bestowed);
+        }
+        out
     }
 
     /// What can be paid to turn this permanent face up, and whether that is a megamorph

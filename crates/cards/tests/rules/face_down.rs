@@ -108,7 +108,7 @@ fn when_and_for_how_much() {
     let s = scene("2 Plains", "").hand(A, "Exalted Angel; Serra Angel").start(A, PrecombatMain);
     let can = |s: &Play, n| {
         let card = s.find(Zone::Hand, A, n);
-        s.options().contains(&Choice::CastFaceDown(card))
+        s.options().contains(&Choice::CastAs { card, form: Form::FaceDown })
     };
     assert!(!can(&s, "Exalted Angel"));
     let mut s = scene("5 Plains", "")
@@ -135,7 +135,7 @@ fn what_applies_to_a_face_down_spell() {
             .hand(A, "Branchsnap Lorian; Zoetic Cavern")
             .start(A, PrecombatMain)
     };
-    let can = |s: &Play, n| s.options().contains(&Choice::CastFaceDown(s.find(Zone::Hand, A, n)));
+    let can = |s: &Play, n| s.offers_as(n, Form::FaceDown);
     assert!(!can(&start(""), "Branchsnap Lorian"));
     assert!(can(&start("Forest; No Green"), "Branchsnap Lorian"));
     assert!(!can(&start("Forest; No Creatures"), "Branchsnap Lorian"));
@@ -155,10 +155,10 @@ fn from_the_library() {
     let s = scene("Vizier of the Menagerie; 3 Forest", "")
         .library(A, "Zoetic Cavern; Forest")
         .start(A, PrecombatMain);
-    let casts = s.options().iter().filter(|c| matches!(c, Choice::CastFaceDown(_))).count();
+    let casts = s.options().iter().filter(|c| matches!(c, Choice::CastAs { .. })).count();
     assert_eq!(casts, 1);
     let s = scene("3 Forest", "").library(A, "Zoetic Cavern; Forest").start(A, PrecombatMain);
-    assert!(!s.options().iter().any(|c| matches!(c, Choice::CastFaceDown(_))));
+    assert!(!s.options().iter().any(|c| matches!(c, Choice::CastAs { .. })));
 }
 
 // Neither entering face down nor being turned face up makes it enter. [CR 708.3, 708.8]

@@ -26,6 +26,8 @@ class Player:
 #: Something that can be targeted or dealt damage: an object's id, or a player.
 Entity = int | Player
 
+Form = Literal["FaceDown", "Bestowed"]
+
 
 def _entity(j: Json) -> Entity:
     return Player(j["Player"]) if "Player" in j else int(j["Object"])
@@ -97,8 +99,17 @@ class ChooseMode:
 
 
 @dataclass(frozen=True, slots=True)
-class CastFaceDown:
-    """Cast this card face down with its morph ability."""
+class CastAs:
+    """Cast this card as something else than it is: face down with its morph or disguise
+    ability, or as an Aura with its bestow ability."""
+
+    card: int
+    form: Form
+
+
+@dataclass(frozen=True, slots=True)
+class Splice:
+    """Add the text of this card in the hand to the spell."""
 
     card: int
 
@@ -313,7 +324,8 @@ Choice = (
     | ChooseMode
     | ChooseAllModes
     | IgnoreEffect
-    | CastFaceDown
+    | CastAs
+    | Splice
     | EndEffect
     | TurnFaceUp
     | SpecialAction
@@ -392,8 +404,10 @@ def _choice(j: Json) -> Choice:
             return SpecialAction(card, i)
         case {"EndEffect": i}:
             return EndEffect(i)
-        case {"CastFaceDown": card}:
-            return CastFaceDown(card)
+        case {"CastAs": {"card": card, "form": form}}:
+            return CastAs(card, form)
+        case {"Splice": card}:
+            return Splice(card)
         case {"TurnFaceUp": {"obj": o, "way": i}}:
             return TurnFaceUp(o, i)
         case {"Ignore": {"obj": s, "ability": i}}:
@@ -554,7 +568,11 @@ Reason = Literal[
     "BlockWhat",
     "HandSize",
     "Mode",
+    "Splice",
     "WhichCost",
+    "WhoAssists",
+    "AssistMana",
+    "Assist",
     "OptionalCosts",
     "X",
     "HowToPay",
