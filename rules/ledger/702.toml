@@ -2588,7 +2588,7 @@ status = "implemented"
 code = [
   "crates/engine/src/announce.rs::only",
   "crates/engine/src/announce.rs::step_announce",
-  "crates/engine/src/card.rs::moves_library_cards",
+  "crates/engine/src/card.rs::is_highest",
   "crates/engine/src/keywords.ron",
 ]
 tests = [
@@ -5002,7 +5002,7 @@ status = "implemented"
 code = [
   "crates/engine/src/announce.rs::only",
   "crates/engine/src/announce.rs::step_announce",
-  "crates/engine/src/card.rs::moves_library_cards",
+  "crates/engine/src/card.rs::is_highest",
   "crates/engine/src/keywords.ron",
 ]
 tests = [

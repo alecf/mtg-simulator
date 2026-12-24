@@ -134,8 +134,10 @@ hash = "a9bf628347a4"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
+  "crates/engine/src/eval.rs::value",
 ]
 tests = [
+  "crates/cards/tests/rules/chance.rs::storing_results",
   "crates/cards/tests/rules/odds.rs::sigardas_splendor",
   "crates/cards/tests/rules/odds.rs::sigardas_splendor_notes_again",
 ]

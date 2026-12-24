@@ -139,6 +139,16 @@ An effect can put what it did into a named `slot` for later ones (`Slot("name")`
 | "You may pay {1} any number of times. When you do" (603.12a) | `MayPay(any_number: true, ...)`; X is how many times |
 | "Any time you could mulligan" (103.5b) | `CouldMulligan(effects: [...])` |
 | "Repeat this process" | `Process(does: [...], again: ...)` |
+| "Flip a coin. If you win the flip, ..." | `FlipCoin(slot: "won")`, then `If(cond: Compare(Stored("won"), Ge, N(1)), then: [...])` |
+| "Each player flips a coin. Each player whose coin comes up heads ..." | `FlipCoin(who: Players, uncalled: true, slot: "heads")`, then `Slot("heads")` |
+| "Flip a coin until you lose a flip" | `FlipCoin(until_lost: true, slot: "won")` |
+| "Roll a d20 and add [number]", "roll two six-sided dice" | `RollDice(sides: 20, plus: ..., slot: "roll")`, `RollDice(sides: 6, count: N(2), slot: "roll")`; then `Stored("roll")` is the result, or the sum, and `Stored("roll 1")` that of the first |
+| "1-9 \| ...", "10 \| ...", "15+ \| ..." | `Table(of: Stored("roll"), rows: [(from: 1, to: 9, does: [...]), (from: 10, to: 10, does: [...]), (from: 15, does: [...])])` |
+| "Store those results on it", "reroll any number of its stored results" | `RollDice(..., store: true)`, `RerollStored`; `MostStoredAlike` |
+| "Whenever you win a coin flip", "whenever you roll one or more dice", "whenever you roll a 6" | `Flips(who: You, won: true)`, `Rolls(who: You)` with `together: true`, `Rolls(who: You, result: 6)` |
+| "If you would flip a coin, instead flip two coins and ignore one" | `Replace(would: FlipCoin(who: You), does: [TwoCoins])`; `Heads` for coins that come up heads |
+| "If you would roll one or more dice, instead roll that many plus one and ignore the lowest roll" | `Replace(would: RollDice(who: You), does: [ExtraDie])` |
+| "After you roll a die, you may pay 1 life. If you do, increase or decrease the result by 1. Do this only once each turn" | `AfterRoll(cost: [Life(N(1))], once: true)`; with `reroll: true`, "to reroll one or more dice" |
 | "Cards exiled with its delve ability" (607.2q) | `Now(PaidWith("Delve"))` |
 | "Choose ... at random" | `Choose(random: true, ...)` |
 | "They cast it without paying its mana cost if able" (118.8c) | `CastFree(must: true, ...)` |

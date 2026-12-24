@@ -8,6 +8,7 @@ use crate::{
         Ability, After, Ballot, Body, Change, Chosen, Cost, Effect, Effects, Extra, InCombat,
         Keyword, Modify, Number, Ref, Slot, Under, Until, Value, Words,
     },
+    chance::{Chance, Next},
     decision::{Choice, Kind, Reason},
     dungeons::Ahead,
     ending::Ending,
@@ -74,6 +75,8 @@ enum Doing {
     Digging(Vec<Entity>),
     /// Who still votes, and the votes so far, as positions on the ballot. [CR 701.38]
     Voting(Vec<PlayerId>, Vec<(PlayerId, usize)>),
+    /// Coins are flipped or dice rolled.
+    Chance(Chance),
     /// A player is about to face a villainous choice. [CR 701.55c]
     Facing(Box<Effect>),
     /// Store the new objects of the batch just committed.
@@ -1744,6 +1747,43 @@ impl Game {
                 let events = cards.map(one).collect();
                 f.doing = Doing::Store(Some(slot.clone()));
                 self.go_on(f, events);
+            }
+            Effect::FlipCoin { .. } | Effect::RollDice { .. } | Effect::RerollStored => {
+                let doing = match std::mem::replace(&mut f.doing, Doing::Nothing) {
+                    Doing::Chance(c) => Some(c),
+                    _ => None,
+                };
+                let mut scope = f.scope.clone();
+                let next = self.step_chance(effect, doing, &mut scope);
+                f.scope = scope;
+                match next {
+                    Next::Done => self.frames.push(Frame::Run(f)),
+                    Next::Propose(events, c) => {
+                        self.frames.push(again(f, Doing::Chance(c)));
+                        self.propose(events);
+                    }
+                    Next::Ask(player, reason, kind, c) => {
+                        self.frames.push(again(f, Doing::Chance(c)));
+                        self.ask(player, reason, kind);
+                    }
+                    // If they don't manage to pay, they haven't tried. [CR 706.2a]
+                    Next::Pay { player, cost, scope, unpaid, mut paid } => {
+                        self.frames.push(again(f.clone(), Doing::Chance(unpaid)));
+                        paid.before = Some(self.snapshot());
+                        let paid = again(f, Doing::Chance(Chance::Dice(paid)));
+                        *self.frames.last_mut().expect("just pushed") = paid;
+                        self.pay(player, &cost, *scope);
+                    }
+                    Next::GoBack(before) => self.go_back_to(before),
+                }
+            }
+            // [CR 706.3a]
+            Effect::Table { of, rows } => {
+                let n = self.value(of, s, None);
+                let hit = rows.iter().filter(|r| (r.from..=r.to).contains(&n));
+                let does: Vec<_> = hit.map(|r| Block::new(r.does.clone())).collect();
+                f.blocks.extend(does);
+                self.frames.push(Frame::Run(f));
             }
             // [CR 701.17a, 701.17b]
             Effect::Mill { who, count, slot } => {

@@ -223,3 +223,12 @@ decklist) until a card has been brought in without being shown.
 - **"Nth from the top"** (401.7) is `nth` of a `Move` to a library, counted from 1.
 - **Tokens by the name of a card** (111.11) come from the `Reference` a game is given, or else from
   the cards in the game. If neither has the name, no token is created.
+- **Calling a coin is no decision**: both calls are equally good, so a flip is won or lost (705.2).
+  With Krark's Thumb the player chooses which coin counts only if the coins differ.
+- **Which of several tied lowest rolls is ignored isn't asked** (706.6): the dice are of one kind, so
+  nothing depends on it.
+- **After a roll, its player is offered every way to change it in one list**, rerolls first and then
+  increases and decreases (706.2b), each ability once for each die. Dice count as rolled, and
+  abilities trigger, once nobody changes anything any more. A rerolled die is still the same roll.
+- **An action in which a coin was flipped or a die rolled isn't taken back**, like one that revealed a
+  card (734.1 names only libraries): otherwise players could try again until the result suits them.

@@ -434,6 +434,8 @@ impl Game {
             Event::Draw { player }
             | Event::DrawCards { player, .. }
             | Event::Mill { player, .. }
+            | Event::FlipCoin { player, .. }
+            | Event::RollDice { player, .. }
             | Event::Search { player, .. }
             | Event::AddMana { player, .. }
             | Event::TurnBegins { player, .. }
@@ -530,6 +532,14 @@ impl Game {
                 theirs(who, *player, *amount)
             }
             (Would::Mill { who }, Event::Mill { player, count }) if *count > 0 => {
+                theirs(who, *player, *count)
+            }
+            (Would::FlipCoin { who, first }, Event::FlipCoin { player, .. })
+                if !(*first && self.player(*player).flipped) =>
+            {
+                theirs(who, *player, 1)
+            }
+            (Would::RollDice { who }, Event::RollDice { player, count, .. }) => {
                 theirs(who, *player, *count)
             }
             (Would::Search { who }, Event::Search { player, zones, .. })
@@ -1085,6 +1095,24 @@ impl Game {
                     let new = new.chars(&|v| self.value(v, &scope, None));
                     if let Event::CreateTokens { token, .. } = &mut item.event {
                         *token = Arc::new(new);
+                    }
+                }
+                Instead::TwoCoins => {
+                    used = 1;
+                    if let Event::FlipCoin { coins, .. } = &mut item.event {
+                        *coins *= 2;
+                    }
+                }
+                Instead::Heads => {
+                    used = 1;
+                    if let Event::FlipCoin { heads, .. } = &mut item.event {
+                        *heads = true;
+                    }
+                }
+                Instead::ExtraDie => {
+                    used = 1;
+                    if let Event::RollDice { count, ignored, .. } = &mut item.event {
+                        (*count, *ignored) = (*count + 1, *ignored + 1);
                     }
                 }
                 Instead::TopOnly(n) => {

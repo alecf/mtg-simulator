@@ -472,6 +472,12 @@ impl Game {
                 };
                 all.map(|e| of(e).values().sum::<u32>() as i32).sum()
             }
+            // [CR 607.2e, 706.8c]
+            Value::MostStoredAlike => {
+                let dice = self.links(s).map_or(&[][..], |l| &l.dice);
+                let alike = |n: i32| dice.iter().filter(|d| d.1 == n).count();
+                dice.iter().map(|d| alike(d.1)).max().unwrap_or(0) as i32
+            }
             Value::Stored(name) => {
                 let linked = || self.links(s)?.numbers.get(name);
                 s.numbers.get(name).or_else(linked).copied().unwrap_or(0)

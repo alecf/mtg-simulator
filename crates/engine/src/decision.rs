@@ -107,6 +107,13 @@ pub enum Reason {
     /// Whether to put a mutating creature spell on top of the creature, not under it.
     /// [CR 702.140c]
     MergeOver,
+    /// Whether to change the result of a die roll, and how. [CR 706.2, 706.2b]
+    AfterRoll,
+    /// Which dice to roll again. [CR 706.2b, 706.8b]
+    Reroll,
+    /// Of coins of which some were won and some lost, or some heads and some tails, one counts:
+    /// yes for one that was won, or came up heads. [CR 705.2]
+    KeepCoin,
     /// "You may". [CR 603.5, 608.2d]
     May,
     /// "You may pay". [CR 118.12]
@@ -250,6 +257,20 @@ pub enum Choice {
     PayLife,
     /// Vote for this.
     Object(ObjId),
+    /// Do what this ability allows after a roll: raise or lower the result of one of the dice, or
+    /// for a `change` of 0 roll it again. [CR 706.2]
+    AfterRoll {
+        obj: ObjId,
+        ability: usize,
+        die: usize,
+        result: i32,
+        change: i32,
+    },
+    /// Roll this one of the dice again too, which had this result. [CR 706.2b, 706.8b]
+    Reroll {
+        die: usize,
+        result: i32,
+    },
     /// One of several things a cost allows, by position.
     PayWith(usize),
     /// A part of a cost: 0 is the mana, and n the nth other cost.

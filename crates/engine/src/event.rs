@@ -143,6 +143,41 @@ pub enum Event {
         player: PlayerId,
         count: u32,
     },
+    /// So many coins are about to be flipped, and all but one ignored. [CR 705.1]
+    FlipCoin {
+        player: PlayerId,
+        coins: u32,
+        /// They come up heads whatever happens. [CR 705.3]
+        heads: bool,
+    },
+    /// A coin was flipped. It has been called, and won or lost, or else it came up heads or tails.
+    /// [CR 705.2]
+    Coin {
+        player: PlayerId,
+        won: bool,
+        called: bool,
+    },
+    /// So many dice are about to be rolled, and so many of the lowest rolls ignored.
+    /// [CR 706.1, 706.6]
+    RollDice {
+        player: PlayerId,
+        sides: u32,
+        count: u32,
+        ignored: u32,
+    },
+    /// A die was rolled: the natural result, and the result. [CR 706.2]
+    Die {
+        player: PlayerId,
+        sides: u32,
+        natural: u32,
+        result: i32,
+    },
+    /// These are now the stored results of an object. [CR 706.8a]
+    StoreDice {
+        obj: ObjId,
+        given: u64,
+        dice: Vec<(u32, i32)>,
+    },
     /// Contains the move of a card, or the failure to. [CR 121.1]
     Draw {
         player: PlayerId,
@@ -1388,6 +1423,7 @@ impl Game {
                     p.hurt = 0;
                     p.life_lost = 0;
                     p.discarded = false;
+                    p.flipped = false;
                 }
                 for step in skips {
                     let source = self.battlefield.first().copied().unwrap_or(ObjId(0));
@@ -1493,6 +1529,10 @@ impl Game {
                 let all = zones.iter().flat_map(|z| self.seen_in(*z, *whose, *top));
                 self.show(&all.collect::<Vec<_>>(), PlayerSet::one(*player));
             }
+            Event::StoreDice { obj, given, dice } => {
+                self.objects.get_mut(*obj).linked.entry(*given).or_default().dice = dice.clone();
+            }
+            Event::Coin { player, .. } => self.players[player.index()].flipped = true,
             // The draws themselves come after this. [CR 121.2a]
             Event::DrawCards { .. } => {}
             // [CR 121.8]
@@ -1552,6 +1592,9 @@ impl Game {
             Event::Damage { .. }
             | Event::Destroy { .. }
             | Event::Mill { .. }
+            | Event::FlipCoin { .. }
+            | Event::RollDice { .. }
+            | Event::Die { .. }
             | Event::Regenerated { .. }
             | Event::Prevented { .. }
             | Event::Counter { .. }

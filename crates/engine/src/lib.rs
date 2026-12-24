@@ -13,6 +13,7 @@
 pub mod actions;
 mod announce;
 pub mod card;
+mod chance;
 mod combat;
 mod daytime;
 pub mod decision;

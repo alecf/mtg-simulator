@@ -249,6 +249,9 @@ pub struct Links {
     pub numbers: std::collections::BTreeMap<Slot, i32>,
     /// The last chosen. [CR 607.2d]
     pub words: std::collections::BTreeMap<Slot, Chosen>,
+    /// Stored results: how many sides each die had, and its result. [CR 706.8a]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub dice: Vec<(u32, i32)>,
 }
 
 /// What made an ability trigger.
@@ -710,6 +713,8 @@ pub struct Player {
     pub(crate) resolved: std::collections::BTreeMap<Arc<str>, bool>,
     /// Whether they discarded a card this turn.
     pub(crate) discarded: bool,
+    /// Whether they flipped a coin this turn.
+    pub(crate) flipped: bool,
     /// Cards drawn this turn.
     pub(crate) drawn: u32,
     /// How much damage has been dealt to them this turn.

@@ -105,6 +105,9 @@ pub struct ObjectView {
     pub protector: Option<PlayerId>,
     pub damage: u32,
     pub counters: Counters,
+    /// The results stored on it: how many sides each die had, and its result. [CR 706.8a]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub dice: Vec<(u32, i32)>,
     /// It is a token rather than a card. [CR 111.1]
     pub token: bool,
     pub summoning_sick: bool,
@@ -140,6 +143,7 @@ impl Game {
                 chars: self.chars_arc(*id),
                 face_down: o.face_down.is_some(),
                 side: o.side,
+                dice: o.linked.values().flat_map(|l| l.dice.iter().copied()).collect(),
                 flipped: o.flipped,
                 parts: self.parts(o).iter().map(|p| self.part_name(o, p, viewer)).collect(),
                 prepared: o.prepared.is_some(),

@@ -250,6 +250,16 @@ pub enum Ability {
         #[serde(default)]
         body: Arc<Body>,
     },
+    /// "After you roll a die, you may [cost]. If you do, increase or decrease the result by 1",
+    /// or reroll it, and others with it. [CR 706.2, 706.2a, 706.2b]
+    AfterRoll {
+        cost: Vec<Cost>,
+        #[serde(default, skip_serializing_if = "is_false")]
+        reroll: bool,
+        /// "Only once each turn".
+        #[serde(default, skip_serializing_if = "is_false")]
+        once: bool,
+    },
     /// "[what] can't block [whom] unless their controller pays [cost]."
     /// [CR 509.1c, 509.1d]
     BlockCost {
@@ -585,6 +595,17 @@ pub enum Would {
     Mill {
         who: Ref,
     },
+    /// [who] would flip a coin, or with `first`, flip any for the first time in a turn. Of several
+    /// flipped at once, each is such an event. [CR 705.1]
+    FlipCoin {
+        who: Ref,
+        #[serde(default)]
+        first: bool,
+    },
+    /// [who] would roll one or more dice. [CR 706.1]
+    RollDice {
+        who: Ref,
+    },
     /// [who] would search a library. [CR 701.23f]
     Search {
         who: Ref,
@@ -672,6 +693,12 @@ pub enum Instead {
     /// Remove all damage from it, tap it, and remove it from combat instead of destroying it.
     /// [CR 614.8, 701.19]
     Regenerate,
+    /// "Flip two coins and ignore one", for each that would be flipped. [CR 705.2]
+    TwoCoins,
+    /// The coin comes up heads, and they win the flip. [CR 705.3]
+    Heads,
+    /// "Roll that many dice plus one and ignore the lowest roll". [CR 706.6]
+    ExtraDie,
     /// It enters tapped.
     Tapped,
     /// It enters prepared, if it has a prepare spell. [CR 723.3a]
@@ -1670,6 +1697,19 @@ pub enum When {
     Searches {
         who: Ref,
     },
+    /// "Whenever [who] flips a coin", or wins or loses a flip. [CR 705.2]
+    Flips {
+        who: Ref,
+        #[serde(default)]
+        won: Option<bool>,
+    },
+    /// "Whenever [who] rolls a die", or with `together`, one or more dice; or whenever the result
+    /// is this. The result is `TriggeringAmount`, all together if there are several. [CR 706.2]
+    Rolls {
+        who: Ref,
+        #[serde(default)]
+        result: Option<i32>,
+    },
     /// "Whenever [who] shuffles their library". [CR 701.24e]
     Shuffles {
         who: Ref,
@@ -1950,6 +1990,29 @@ impl Cost {
             _ => false,
         }
     }
+}
+
+/// Part of a results table: for "10", "10-19", or "10+". [CR 706.3a]
+#[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Row {
+    #[serde(default = "lowest", skip_serializing_if = "is_lowest")]
+    pub from: i32,
+    #[serde(default = "highest", skip_serializing_if = "is_highest")]
+    pub to: i32,
+    pub does: Effects,
+}
+fn lowest() -> i32 {
+    i32::MIN
+}
+fn highest() -> i32 {
+    i32::MAX
+}
+fn is_lowest(n: &i32) -> bool {
+    *n == lowest()
+}
+fn is_highest(n: &i32) -> bool {
+    *n == highest()
 }
 
 /// What players vote for. [CR 701.38b]
@@ -2238,6 +2301,46 @@ pub enum Effect {
         /// are is undefined. [CR 701.9c]
         #[serde(default)]
         slot: Option<Slot>,
+    },
+    /// They flip so many coins. How many they win is `Stored(slot)`, and `Slot(slot)` is those who
+    /// won any. [CR 705.1, 705.2]
+    FlipCoin {
+        #[serde(default = "you")]
+        who: Ref,
+        #[serde(default = "value_one")]
+        count: Value,
+        /// "Until you lose a flip".
+        #[serde(default, skip_serializing_if = "is_false")]
+        until_lost: bool,
+        /// Only about heads and tails: nobody wins or loses, and heads are counted.
+        #[serde(default, skip_serializing_if = "is_false")]
+        uncalled: bool,
+        slot: Slot,
+    },
+    /// They roll so many dice at once. The result is `Stored("[slot]")`; of several, that is their
+    /// sum, and they are `Stored("[slot] 1")` and so on, which can be compared: "doubles".
+    /// [CR 706.1, 706.1a, 706.2, 706.4, 706.5]
+    RollDice {
+        #[serde(default = "you")]
+        who: Ref,
+        sides: u32,
+        #[serde(default = "value_one")]
+        count: Value,
+        /// "And add [this]", to each of them.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        plus: Option<Value>,
+        /// "And store those results on it". [CR 706.8, 706.8a]
+        #[serde(default, skip_serializing_if = "is_false")]
+        store: bool,
+        slot: Slot,
+    },
+    /// "Reroll any number of this creature's stored results". [CR 706.8b]
+    RerollStored,
+    /// A results table: do what is said for this result. "Roll again" is `Process`, around all of
+    /// it. [CR 706.3, 706.3a, 706.3b, 706.3c]
+    Table {
+        of: Value,
+        rows: Vec<Row>,
     },
     /// Put that many cards from the top of their library into their graveyard.
     /// [CR 701.17]
@@ -3067,6 +3170,8 @@ pub enum Value {
     AllCounters(Ref),
     /// A number remembered earlier while resolving.
     Stored(Slot),
+    /// "The greatest number of stored results on it of the same value". [CR 706.8a, 706.8c]
+    MostStoredAlike,
     /// Only in `keywords.ron`: the number that a card gives.
     Given,
     /// How many times an optional cost was paid for this. [CR 118.8b]
@@ -3595,6 +3700,8 @@ impl Effect {
             | Effect::SetLife { to: amount, .. } => vec![amount],
             Effect::Draw { count, .. }
             | Effect::Mill { count, .. }
+            | Effect::FlipCoin { count, .. }
+            | Effect::RollDice { count, .. }
             | Effect::Discard { count, .. }
             | Effect::Sacrifice { count, .. }
             | Effect::PutCounters { count, .. }
@@ -3609,6 +3716,7 @@ impl Effect {
             | Effect::Search { max: count, .. } => vec![count],
             Effect::Choose { min, max, .. } => vec![min, max],
             Effect::If { cond: Condition::Compare(a, _, b), .. } => vec![a, b],
+            Effect::Table { of, .. } => vec![of],
             _ => vec![],
         }
     }
@@ -3618,6 +3726,7 @@ impl Effect {
     }
     /// Instructions that may be carried out as part of this one.
     pub(crate) fn nested(&self) -> impl Iterator<Item = &Effect> {
+        let rows = if let Effect::Table { rows, .. } = self { &rows[..] } else { &[] };
         let (a, b): (&[Effect], &[Effect]) = match self {
             Effect::If { then, or_else, .. }
             | Effect::May { then, or_else, .. }
@@ -3626,7 +3735,7 @@ impl Effect {
             Effect::Act { act, .. } => (act.meaning(), &[]),
             _ => (&[], &[]),
         };
-        a.iter().chain(b)
+        a.iter().chain(b).chain(rows.iter().flat_map(|r| &*r.does))
     }
     fn is_mana(&self) -> bool {
         matches!(
