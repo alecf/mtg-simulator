@@ -234,6 +234,13 @@ impl Game {
     /// [CR 613.1, 613.5]
     pub(crate) fn apply_layers(&mut self) {
         self.apply_layers_through(Layer::Switch);
+        for id in self.battlefield.clone() {
+            let world = self.chars(id).supertypes.contains(crate::types::Supertype::World);
+            if world != self.obj(id).world_since.is_some() {
+                let now = self.clock;
+                self.objects.get_mut(id).world_since = world.then_some(now);
+            }
+        }
     }
     fn apply_layers_through(&mut self, last: Layer) {
         self.apply_first_layer();

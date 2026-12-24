@@ -166,7 +166,16 @@ tests = [
 
 ["704.5k"]
 hash = "4fac20d27f06"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::state_based_actions",
+  "crates/engine/src/state.rs::cast_with",
+]
+tests = [
+  "crates/cards/tests/rules/worlds.rs::a_tie_between_worlds",
+  "crates/cards/tests/rules/worlds.rs::becoming_a_world_permanent",
+  "crates/cards/tests/rules/worlds.rs::the_newest_world_stays",
+]
 
 ["704.5m"]
 hash = "3db6a88aab0d"

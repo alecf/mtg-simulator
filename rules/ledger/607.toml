@@ -173,6 +173,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/entering.rs::wall_of_stolen_identity",
   "crates/cards/tests/rules/examples.rs::rowen",
+  "crates/cards/tests/rules/examples.rs::what_was_revealed_as_drawn",
   "crates/cards/tests/rules/markers.rs::watchful_naga",
 ]
 

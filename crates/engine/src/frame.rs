@@ -171,8 +171,12 @@ impl Game {
             let cards = unseen.into_iter().filter(there).collect();
             return self.propose(vec![Event::SeeDrawn { cards }]);
         }
-        // [CR 121.8, 121.9]
-        if !self.first_drawn.is_empty() && !self.is_announcing() {
+        // Once they are seen, if they were drawn during that. [CR 121.8, 121.9]
+        let hidden = |o: &ObjId| self.present(*o).is_some_and(|o| o.face_down.is_some());
+        if !self.first_drawn.is_empty()
+            && !self.is_announcing()
+            && !self.first_drawn.iter().any(hidden)
+        {
             let cards = std::mem::take(&mut self.first_drawn);
             let can = |o: &ObjId| self.present(*o).is_some() && self.is_revealed_as_drawn(*o);
             let may: Vec<_> = cards.iter().copied().filter(can).collect();
@@ -1237,6 +1241,17 @@ impl Game {
                 for &obj in same.iter().filter(|o| *o != keep) {
                     leave(obj, &mut out);
                 }
+            }
+        }
+        // Of those that have been one for the shortest time, only a single one stays.
+        // [CR 704.5k, 205.4f]
+        let worlds = self.battlefield.iter();
+        let worlds: Vec<_> = worlds.filter_map(|o| Some((self.obj(*o).world_since?, *o))).collect();
+        let newest = worlds.iter().map(|w| w.0).max();
+        let tied = worlds.iter().filter(|w| Some(w.0) == newest).count() > 1;
+        for (since, obj) in worlds {
+            if Some(since) != newest || tied {
+                leave(obj, &mut out);
             }
         }
         // [CR 303.7a, 704.5z]

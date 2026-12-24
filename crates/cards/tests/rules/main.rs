@@ -141,3 +141,4 @@ fn flowerfoot_swordmaster() {
         assert_eq!(s.game.chars(s.permanent("Flowerfoot Swordmaster")).power, Some(power));
     }
 }
+mod worlds;

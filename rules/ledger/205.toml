@@ -197,7 +197,13 @@ status = "todo"
 
 ["205.4f"]
 hash = "506679ba8f8a"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::state_based_actions",
+]
+tests = [
+  "crates/cards/tests/rules/worlds.rs::the_newest_world_stays",
+]
 
 ["205.4g"]
 hash = "98cade495147"

@@ -377,6 +377,7 @@ macro_rules! structs {
                     "timestamp"
                         | "at"
                         | "controlled_since"
+                        | "world_since"
                         | "arrived"
                         | "turned_at"
                         | "created"
