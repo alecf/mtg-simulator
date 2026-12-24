@@ -1,9 +1,15 @@
 //! Random games with every promise checked, and statistics against exact values.
 
 use mtg_cards::CardDb;
-use mtg_engine::{event::Event, state::*, types::PlayerId};
+use mtg_engine::{
+    card::CardDef,
+    event::Event,
+    state::*,
+    types::{CardType, PlayerId},
+};
 use mtg_sim::{AgentKind, Matchup, check::check_many, run::play};
 use rayon::prelude::*;
+use std::{collections::BTreeSet, sync::Arc};
 
 const BEARS: &[(usize, &str)] =
     &[(17, "Forest"), (12, "Runeclaw Bear"), (11, "Centaur Courser"), (4, "Dryad Arbor")];
@@ -1942,6 +1948,91 @@ fn games_with_mutate_keep_all_invariants() {
     check_many(&matchup(MUTATING, MUTATING), 77, games(60), 20, None).unwrap();
 }
 
+const DUNGEONS: &[(usize, &str)] = &[
+    (7, "Plains"),
+    (6, "Island"),
+    (7, "Swamp"),
+    (4, "Dungeon Map"),
+    (4, "Shortcut Seeker"),
+    (4, "Nadaar, Selfless Paladin"),
+    (4, "Dungeon Crawler"),
+    (4, "Acererak the Archlich"),
+    (4, "Thorn of the Black Rose"),
+    (4, "Aarakocra Sneak"),
+    (4, "White Plume Adventurer"),
+    (4, "Memnite"),
+    (4, "Cloudshift"),
+];
+const ENDING_BLUE: &[(usize, &str)] = &[
+    (12, "Island"),
+    (6, "Plains"),
+    (4, "Time Stop"),
+    (4, "Discontinuity"),
+    (4, "Sundial of the Infinite"),
+    (4, "Mandate of Peace"),
+    (4, "Mindslaver"),
+    (4, "Manalith"),
+    (6, "Memnite"),
+    (4, "Savannah Lions"),
+];
+const ENDING_BLACK_RED: &[(usize, &str)] = &[
+    (10, "Swamp"),
+    (8, "Mountain"),
+    (4, "Glorious End"),
+    (4, "Worst Fears"),
+    (4, "Mindslaver"),
+    (4, "Manalith"),
+    (4, "Shock"),
+    (4, "Hill Giant"),
+    (6, "Memnite"),
+];
+#[test]
+fn games_with_ended_turns_and_controlled_players_keep_all_invariants() {
+    check_many(&matchup(ENDING_BLUE, ENDING_BLACK_RED), 79, games(100), 15, None).unwrap();
+}
+
+const TITLES: &[(usize, &str)] = &[
+    (5, "Plains"),
+    (5, "Swamp"),
+    (5, "Mountain"),
+    (6, "Forest"),
+    (4, "Queen Marchesa"),
+    (4, "Thorn of the Black Rose"),
+    (4, "White Plume Adventurer"),
+    (4, "Glowing One"),
+    (3, "Nuclear Fallout"),
+    (4, "Memnite"),
+    (4, "Runeclaw Bear"),
+    (4, "Dungeon Map"),
+];
+#[test]
+fn games_in_dungeons_keep_all_invariants() {
+    let mut m = matchup(DUNGEONS, TITLES);
+    check_many(&m, 78, games(60), 20, None).unwrap();
+    // Every dungeon is entered, and completed too.
+    m.config.record_log = true;
+    let (mut entered, mut completed) = (BTreeSet::new(), BTreeSet::new());
+    for i in 0..60 {
+        let (mut game, mut agents) = m.game(78, i).unwrap();
+        play(&mut game, &mut agents);
+        for e in game.log() {
+            let LogEntry::Events(events) = e else { continue };
+            for e in events {
+                if let Event::EnterDungeon { card, .. } = e {
+                    entered.insert(card.name.clone());
+                }
+            }
+        }
+        for p in 0..2 {
+            completed.extend(game.player(PlayerId(p)).completed.iter().cloned());
+        }
+    }
+    let is_dungeon = |c: &&Arc<CardDef>| c.types.contains(CardType::Dungeon);
+    let all: BTreeSet<_> =
+        CardDb::fixtures().iter().filter(is_dungeon).map(|c| c.name.clone()).collect();
+    assert_eq!((entered, completed), (all.clone(), all));
+}
+
 const EXAMPLES_BLUE_BLACK: &[(usize, &str)] = &[
     (8, "Island"),
     (8, "Swamp"),
@@ -2166,6 +2257,10 @@ fn every_card_with_an_ability_is_played() {
         NAMES,
         MELDING,
         MUTATING,
+        DUNGEONS,
+        TITLES,
+        ENDING_BLUE,
+        ENDING_BLACK_RED,
         EXAMPLES_BLUE_BLACK,
         EXAMPLES_RED_GREEN_WHITE,
         RARITIES,
@@ -2207,6 +2302,8 @@ fn every_card_with_an_ability_is_played() {
     let played = |name: &str| decks.iter().any(|d| d.iter().any(|(_, n)| *n == name));
     let missing: Vec<_> = db
         .iter()
+        // Dungeons are in no deck; `games_in_dungeons_keep_all_invariants` visits them.
+        .filter(|c| !c.types.contains(CardType::Dungeon))
         .filter(|c| !c.abilities.is_empty() && !played(&c.name))
         .map(|c| c.name.to_string())
         .collect();

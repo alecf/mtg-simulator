@@ -10,7 +10,7 @@ use crate::{
     token::Token,
     types::{
         CardType, CardTypes, Color, ColorSet, CounterKind, Designation, ManaCost, ManaType,
-        Subtype, SubtypeKind, Supertype, Supertypes, TimeOfDay,
+        Subtype, SubtypeKind, Supertype, Supertypes, TimeOfDay, Title,
     },
     view::AbilityId,
     words::{Word, WordKind},
@@ -178,6 +178,8 @@ pub enum Ability {
         only_if: Condition,
         get: Designation,
     },
+    /// "You can't enter this dungeon unless you 'venture into [its type]'."
+    OnlyByType,
     /// Only in the definition of a keyword: what the card says after it.
     Given,
     /// Only in the definition of a keyword: all abilities printed below it.
@@ -1518,6 +1520,13 @@ pub enum When {
         #[serde(default)]
         what: Vec<Filter>,
     },
+    /// "Whenever [who] mills [what]", which is where it was put by then. [CR 701.17]
+    Mills {
+        #[serde(default = "players")]
+        who: Ref,
+        #[serde(default)]
+        what: Vec<Filter>,
+    },
     /// "Whenever [who] sacrifices [what]". [CR 603.10a, 701.21]
     Sacrifices {
         who: Ref,
@@ -1713,6 +1722,22 @@ pub enum When {
     },
     /// "Whenever day becomes night or night becomes day". [CR 732.1a]
     TimeChanges,
+    /// "Whenever [who] becomes the monarch", "whenever [who] takes the initiative".
+    Takes {
+        who: Ref,
+        title: Title,
+    },
+    /// What a room of a dungeon has: "when you move your venture marker into this room". The
+    /// first one is the topmost room. [CR 309.4, 309.4c]
+    Room {
+        name: Arc<str>,
+        #[serde(default)]
+        leads_to: Vec<Arc<str>>,
+    },
+    /// "Whenever [who] completes a dungeon". [CR 309.7]
+    CompletesDungeon {
+        who: Ref,
+    },
     /// "When [what] becomes level N". [CR 717.2a]
     BecomesLevel {
         what: Vec<Filter>,
@@ -2054,6 +2079,24 @@ pub enum Effect {
     /// Only for the Ring: it has tempted them once more. [CR 701.54c]
     CountTempting {
         who: Ref,
+    },
+    /// "[who] becomes the monarch", "[who] takes the initiative". [CR 726.1, 727.1]
+    Take {
+        #[serde(default = "you")]
+        who: Ref,
+        title: Title,
+    },
+    /// "End the turn", or "end the combat phase". [CR 725.1, 725.2]
+    EndTurn,
+    EndCombatPhase,
+    /// "You control [who] during that player's next turn." [CR 724.1]
+    ControlNextTurn {
+        who: Ref,
+    },
+    /// "Venture into the dungeon", or "into [type]". [CR 701.49]
+    Venture {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        into: Option<Subtype>,
     },
     /// "It becomes night." [CR 732.1]
     BecomeTime(TimeOfDay),
@@ -3042,6 +3085,8 @@ pub enum Value {
     Speed(Ref),
     /// "[N] times" of "the Ring has tempted you [N] times this game". [CR 701.54c]
     TimesTempted(Ref),
+    /// How many differently named dungeons they have completed. [CR 309.7]
+    DungeonsCompleted(Ref),
     /// How many spells anybody cast before this one this turn. [CR 702.40a]
     CastBefore(Ref),
     /// How many permanents were put into graveyards this turn. [CR 702.69a]
@@ -3129,6 +3174,8 @@ pub enum Condition {
     Chose(Slot, Arc<str>),
     /// It is this player's turn.
     TurnOf(Ref),
+    /// "You've completed [name]", a dungeon. [CR 309.7]
+    Completed(Ref, Arc<str>),
     /// They have discarded a card this turn.
     Discarded(Ref),
     /// It was cast "any time a sorcery couldn't have been cast", as its own ability allowed.
@@ -3289,6 +3336,8 @@ pub enum Filter {
     Attacked,
     /// The same, as attacking one of these, whatever it attacks now. [CR 508.6, 508.7a]
     AttackedWhom(Ref),
+    /// The player who has this. [CR 726.1, 727.1]
+    Holds(Title),
     /// A player whom this player attacked with a creature this combat.
     AttackedBy(Ref),
     /// The same in this combat phase, and it had to. [CR 506.7]

@@ -237,7 +237,13 @@ tests = [
 
 ["704.5t"]
 hash = "dab92941115e"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/dungeons.rs::finished_dungeon",
+]
+tests = [
+  "crates/cards/tests/rules/dungeons.rs::through_a_dungeon",
+]
 
 ["704.5u"]
 hash = "bb37c3dec806"

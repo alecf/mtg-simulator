@@ -111,8 +111,8 @@ split cards with fuse and aftermath, adventurer, omen, and prototype cards (`ins
 Sagas (`sagas.rs`), Classes, Cases, levelers, and station cards are done too (`frames.rs`).
 Rooms, flip cards, and incubate too (`halves.rs`), and day and night (`daytime.rs`), craft, and Sieges
 (`turning.rs`). Left of craft: cards that count what was used for it (702.167c).
-Choosing card names (`names.rs`, from the `Reference` a game is given), preparation cards (`prepare.rs`), meld and mutate (`merged.rs`).
-Next: dungeons and the other game-altering effects.
+Choosing card names (`names.rs`, from the `Reference` a game is given), preparation cards (`prepare.rs`), meld and mutate (`merged.rs`), dungeons, the monarch, the initiative, and rad counters (`dungeons.rs`, `rules.ron`), ending turns and controlling players (`ending.rs`).
+Next: restarting (728) and subgames (730); 724.2 (Opposition Agent, Word of Command) is left.
 
 ## Working quickly
 - Rules tests while editing: `CARGO_TARGET_DIR=target/fast cargo test --profile fast -p mtg-cards

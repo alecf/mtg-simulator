@@ -143,7 +143,13 @@ status = "todo"
 
 ["205.3p"]
 hash = "bc33cacfd61d"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/subtypes.rs",
+]
+tests = [
+  "crates/cards/tests/rules/dungeons.rs::venture_into_undercity",
+]
 
 ["205.3q"]
 hash = "bb2409f1f8e3"

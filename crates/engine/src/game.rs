@@ -3,6 +3,7 @@
 use crate::{
     card::{CardDef, Keyword, Other},
     decision::{Answer, Decision},
+    dungeons::is_dungeon,
     event::Event,
     face_down::{as_cast, has_morph},
     frame::{Frame, Setup},
@@ -116,7 +117,8 @@ impl GameBuilder {
         }
     }
     /// All cards there are, for effects that let players choose the name of a card. Without
-    /// it, they choose among those of the cards they own. [CR 201.4]
+    /// it, they choose among those of the cards they own. The dungeon cards among them are those
+    /// that each player can venture into. [CR 201.4, 309.2]
     pub fn reference(mut self, all: Reference) -> Self {
         self.reference = all;
         self
@@ -166,6 +168,15 @@ impl GameBuilder {
         }
         let seed = self.config.seed;
         let brought = self.decks.iter().flat_map(|d| d.main.iter().chain(&d.sideboard));
+        if let Some(c) = self
+            .decks
+            .iter()
+            .flat_map(|d| d.main.iter().chain(&d.sideboard))
+            .find(|c| is_dungeon(c))
+        {
+            return Err(format!("{} can't be in a deck or a sideboard", c.name));
+        }
+        let dungeons = self.reference.dungeons.clone();
         let reference =
             self.reference.needed_by(brought.chain(self.placed.iter().map(|p| &p.card)));
         let mut counters = self.counters;
@@ -195,6 +206,8 @@ impl GameBuilder {
                     companion: None,
                     speed: None,
                     tempted: 0,
+                    marker: None,
+                    completed: vec![],
                     designations: Designations::EMPTY,
                     resolved: Default::default(),
                     lost: None,
@@ -257,6 +270,10 @@ impl GameBuilder {
             returns: vec![],
             phased_out: vec![],
             time: None,
+            titles: Default::default(),
+            in_control: None,
+            to_control: vec![],
+            dungeons,
             reference,
             quiet: Default::default(),
             result: None,
@@ -419,7 +436,7 @@ impl Game {
     }
 
     /// A player may concede at any time, even when it isn't their decision.
-    // [CR 104.3a, 101.1]
+    // [CR 104.3a, 101.1, 724.6]
     pub fn concede(&mut self, player: PlayerId) {
         if self.result.is_none() && self.player(player).lost.is_none() {
             self.commit(vec![Event::LoseGame { player, reason: LossReason::Conceded }]);

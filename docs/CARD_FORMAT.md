@@ -205,6 +205,15 @@ permanent").
 | Oracle text | Card data |
 |---|---|
 | "Daybound", "Nightbound" (702.145) | `Keyword(Daybound)` on the front face, `Keyword(Nightbound)` on the back face |
+| "End the turn", "end the combat phase" (725) | `EndTurn`, `EndCombatPhase` |
+| "You control target player during that player's next turn" (724) | `ControlNextTurn(who: Target(0))` |
+| "You become the monarch", "take the initiative" (726, 727) | `Take(title: Monarch)`, `Take(title: Initiative)` |
+| "If an opponent is the monarch" | `Exists([Opponent, Holds(Monarch)])` |
+| "Whenever you become the monarch" | `Takes(who: You, title: Monarch)` |
+| "Venture into the dungeon", "into Undercity" (701.49) | `Venture()`, `Venture(into: "Undercity")` |
+| "Whenever you complete a dungeon" | `CompletesDungeon(who: You)` |
+| "If you've completed a dungeon", "completed [name]" | `Compare(DungeonsCompleted(You), Ge, N(1))`, `Completed(You, "[name]")` |
+| A room of a dungeon (309.4) | `Triggered(when: Room(name: .., leads_to: [..]), ..)`, the topmost room first |
 | "It becomes night", "if it's night" (732.1) | `BecomeTime(Night)`, `Time(Night)` |
 | "Whenever day becomes night or night becomes day" | `Triggered(when: TimeChanges, ..)` |
 | "This enters transformed" | `Replace(would: Enter(what: [This]), does: [Transformed])` |

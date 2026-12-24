@@ -2,36 +2,77 @@
 
 ["724.1"]
 hash = "efbecfa17356"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/ending.rs::decider",
+  "crates/engine/src/ending.rs::take_control",
+  "crates/engine/src/event.rs",
+  "crates/engine/src/state.rs::default",
+]
+tests = [
+  "crates/cards/tests/rules/ending_turns.rs::control_a_player",
+]
 
 ["724.1a"]
 hash = "4d36d2c11e94"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/ending.rs::take_control",
+  "crates/engine/src/state.rs::default",
+]
+tests = [
+  "crates/cards/tests/rules/ending_turns.rs::several_controllers",
+]
 
 ["724.1b"]
 hash = "216fade02c2c"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/ending.rs::take_control",
+  "crates/engine/src/state.rs::default",
+]
+tests = [
+  "crates/cards/tests/rules/ending_turns.rs::several_controllers",
+]
 
 ["724.2"]
 hash = "15192ebcde6b"
 status = "todo"
+note = "M7: Opposition Agent and Word of Command."
 
 ["724.3"]
 hash = "163ffacd9136"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/ending.rs::decider",
+]
+tests = [
+  "crates/cards/tests/rules/ending_turns.rs::control_a_player",
+]
 
 ["724.4"]
 hash = "59015331c622"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/ending.rs::share_knowledge",
+]
+tests = [
+  "crates/cards/tests/rules/ending_turns.rs::control_a_player",
+]
 examples = [
   { hash = "bbb1ce6a9dc0", tests = [] },
 ]
 
 ["724.5"]
 hash = "7023e712d914"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/decision.rs::may_give",
+  "crates/engine/src/ending.rs::decider",
+]
+tests = [
+  "crates/cards/tests/rules/ending_turns.rs::control_a_player",
 ]
 examples = [
   { hash = "41190f7a6b62", tests = [] },
@@ -40,30 +81,56 @@ examples = [
 
 ["724.5a"]
 hash = "608c950c3d25"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/ending.rs::decider",
+]
+tests = [
+  "crates/cards/tests/rules/ending_turns.rs::control_a_player",
+]
 examples = [
   { hash = "80ab8328fe40", tests = [] },
 ]
 
 ["724.5b"]
 hash = "ebaff0d9b3e2"
-status = "todo"
+status = "definitional"
+note = "Holds because the engine asks only for choices that the rules or objects call for; tournament rules are outside it."
 examples = [
   { hash = "b41f2c1d581c", tests = [] },
 ]
 
 ["724.6"]
 hash = "b996b7d0bf86"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/game.rs::concede",
+]
+tests = [
+  "crates/cards/tests/rules/ending_turns.rs::a_controlled_player_concedes",
+]
 
 ["724.7"]
 hash = "f16756f9cbea"
 status = "todo"
+note = "M7: effects that restrict what a controlled player does (Word of Command)."
 
 ["724.8"]
 hash = "2da8f3798f4f"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/ending.rs::decider",
+]
+tests = [
+  "crates/cards/tests/rules/ending_turns.rs::control_a_player",
+]
 
 ["724.9"]
 hash = "0450ddb47a91"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/ending.rs::decider",
+]
+tests = [
+  "crates/cards/tests/rules/ending_turns.rs::several_controllers",
+]

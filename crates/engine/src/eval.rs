@@ -502,6 +502,11 @@ impl Game {
                 let who = self.ref_players(who, s).into_iter();
                 who.map(|p| self.player(p).tempted as i32).sum()
             }
+            Value::DungeonsCompleted(who) => {
+                let who = self.ref_players(who, s).into_iter();
+                let names = who.flat_map(|p| &self.player(p).completed);
+                names.collect::<std::collections::BTreeSet<_>>().len() as i32
+            }
             Value::TimesResolved => {
                 let all = &self.turn.resolutions;
                 let this =
@@ -812,6 +817,9 @@ impl Game {
                 let begun = &self.turn.begun;
                 begun.iter().position(|s| s.step == *step).is_some_and(|i| i + 1 < begun.len())
             }
+            Condition::Completed(r, name) => {
+                self.ref_players(r, s).iter().any(|p| self.player(*p).completed.contains(name))
+            }
             Condition::Time(t) => self.time == Some(*t),
             Condition::FirstCombat => {
                 self.turn.step.is_combat() && self.first_combat() == Some(self.turn.phase)
@@ -884,6 +892,7 @@ impl Game {
                 | Filter::Among(..)
                 | Filter::Life(..)
                 | Filter::AttackedBy(..)
+                | Filter::Holds(..)
                 | Filter::SpellsCast(..)
                 | Filter::SpellsCastLastTurn(..)
                 | Filter::Designated(
@@ -925,6 +934,8 @@ impl Game {
                     }
                     // [CR 102.2]
                     Filter::Opponent => p != s.you,
+                    // [CR 726.5]
+                    Filter::Holds(title) => self.titles.get(title) == Some(&p),
                     // [CR 702.121a]
                     Filter::AttackedBy(r) => {
                         let by = self.ref_players(r, s);
@@ -952,6 +963,7 @@ impl Game {
             | Filter::SpellsCast(..)
             | Filter::SpellsCastLastTurn(..)
             | Filter::AttackedBy(..)
+            | Filter::Holds(..)
             | Filter::Spared => false,
             // [CR 115.4]
             Filter::AnyTarget => {
