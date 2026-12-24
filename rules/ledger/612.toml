@@ -120,5 +120,11 @@ note = "M7: name stickers (123.6)."
 
 ["612.10"]
 hash = "b88ec0ebfe42"
-status = "todo"
-note = "M6: splice (702.47)."
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::spliceable",
+]
+tests = [
+  "crates/cards/tests/rules/rare_keywords.rs::splice_changes_are_lost",
+  "crates/cards/tests/rules/rare_keywords.rs::splicing",
+]

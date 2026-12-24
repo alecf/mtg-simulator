@@ -486,7 +486,7 @@ fn splice<'a>(s: &'a mut Play, card: &str) -> &'a mut Play {
 }
 // The spell does what it says and then what the card says, for its splice cost too. The card
 // stays in the hand, and everybody has seen it.
-// [CR 702.47a, 702.47b, 601.2b]
+// [CR 612.10, 702.47a, 702.47b, 601.2b]
 #[test]
 fn splicing() {
     let s = scene("2 Island; Mountain", "").hand(A, "Reach Through Mists; Glacial Ray");
@@ -591,7 +591,7 @@ fn a_spliced_card_is_discarded() {
     s.cast_at(A, "Glacial Ray", "B").resolve();
     assert_eq!(s.life(B), 16);
 }
-// The text is gone when the spell has left the stack. [CR 702.47e]
+// The text is gone when the spell has left the stack. [CR 612.10, 702.47e]
 #[test]
 fn splice_changes_are_lost() {
     let s = scene("3 Island; Mountain", "").hand(A, "Reach Through Mists; Glacial Ray; Nope");

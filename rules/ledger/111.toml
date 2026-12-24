@@ -200,6 +200,7 @@ hash = "0365c016709e"
 status = "implemented"
 code = [
   "crates/engine/src/token.rs",
+  "crates/engine/src/token.rs::def",
 ]
 tests = [
   "crates/cards/tests/rules/tokens.rs::powerstone",
@@ -235,8 +236,13 @@ tests = [
 
 ["111.10m"]
 hash = "be9c4bfcf34f"
-status = "todo"
-note = "M6: ward."
+status = "implemented"
+code = [
+  "crates/engine/src/token.rs",
+]
+tests = [
+  "crates/cards/tests/rules/odds.rs::a_royal_role",
+]
 
 ["111.10n"]
 hash = "766122344822"
@@ -325,8 +331,14 @@ tests = [
 
 ["111.10w"]
 hash = "ffa49c4882b9"
-status = "todo"
-note = "M6: Vibranium tokens have indestructible."
+status = "implemented"
+code = [
+  "crates/engine/src/token.rs",
+  "crates/engine/src/token.rs::def",
+]
+tests = [
+  "crates/cards/tests/rules/odds.rs::vibranium",
+]
 
 ["111.10x"]
 hash = "fb472003d480"

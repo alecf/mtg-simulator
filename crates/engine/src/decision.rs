@@ -19,6 +19,10 @@ pub enum Reason {
     MulliganBottom,
     /// Which card in the opening hand to take an action with next. [CR 103.6]
     OpeningHand,
+    /// Something they may do instead of saying whether they take a mulligan. [CR 103.5b]
+    CouldMulligan,
+    /// How many times to pay a cost. [CR 603.12a]
+    HowOften,
     /// Take an action or pass. [CR 117.1]
     Priority,
     /// Activate mana abilities before paying. [CR 601.2g]
@@ -642,7 +646,33 @@ impl Game {
         {
             self.chosen = Some(options[*i]);
         }
-        self.answer = Some(answer);
+        self.answer = Some(self.drawn_from_piles(d, answer));
+    }
+
+    /// Of face-down cards in exile that a player can't look at, they choose only a pile: those
+    /// exiled at the same time. Which card of it that is, is random. [CR 406.4]
+    fn drawn_from_piles(&mut self, d: &Decision, answer: Answer) -> Answer {
+        let (Kind::Select { from, ordered: false, .. }, Answer::Select(chosen)) =
+            (&d.kind, &answer)
+        else {
+            return answer;
+        };
+        let pile = |g: &Game, e: &Entity| {
+            let o = g.object(e.object()?)?;
+            let unseen = o.zone == crate::state::Zone::Exile
+                && o.is_face_down()
+                && !o.known_by.contains(d.player);
+            unseen.then_some((o.arrived, o.owner))
+        };
+        let mut out = chosen.clone();
+        for i in 0..out.len() {
+            let Some(which) = pile(self, &chosen[i]) else { continue };
+            let left = |e: &&Entity| pile(self, e) == Some(which) && !out[..i].contains(e);
+            let left: Vec<_> = from.iter().filter(left).copied().collect();
+            let one = self.rng.below(left.len());
+            out[i] = left[one];
+        }
+        Answer::Select(out)
     }
 
     pub(crate) fn take_choice(&mut self) -> Option<usize> {

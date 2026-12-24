@@ -281,6 +281,15 @@ pub enum Ability {
         from: Zone,
         what: Vec<Filter>,
     },
+    /// "You may play lands and cast spells from other players' [graveyards] as though those cards
+    /// were in your [graveyard]": they still need something that says so there. [CR 609.4a]
+    AsThoughOwn(Zone),
+    /// "Elemental spells you cast from your hand gain [evoke {4}] as you cast them." They keep it
+    /// whatever happens to this. [CR 610.5, 601.2a]
+    AsCast {
+        of: Affected,
+        gain: Vec<Modify>,
+    },
     /// "You may play [these cards]", which something has exiled. [CR 601.3]
     MayPlay(Arc<MayPlay>),
     /// "[This] can't have more than N [kind] counters on it." [CR 122.4]
@@ -320,6 +329,8 @@ pub enum Ability {
     },
     /// "If this card is in your opening hand, you may ..." [CR 103.6, 113.6b]
     OpeningHand(Arc<Body>),
+    /// "Any time you could mulligan and this card is in your hand, you may ..." [CR 103.5b]
+    CouldMulligan(Arc<Body>),
     /// "[As long as only_if,] you may activate [exhaust] abilities as though they haven't been
     /// activated." [CR 609.4, 702.177b]
     AsThoughUnused {
@@ -721,6 +732,10 @@ pub struct Static {
     /// Where the ability works from.
     #[serde(default = "battlefield")]
     pub zone: Zone,
+    /// "As long as this isn't on the battlefield": it works everywhere but in `zone`.
+    /// [CR 113.6c]
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub elsewhere: bool,
 }
 fn itself() -> Vec<Filter> {
     vec![Filter::This]
@@ -970,6 +985,8 @@ pub enum Cant {
     PutCounters(Vec<Filter>),
     /// "[who] can't play lands."
     PlayLands(Ref),
+    /// "[who] can't play lands from their [graveyards]."
+    PlayLandsFrom(Ref, Zone),
     /// "[what] doesn't untap during its controller's untap step." [CR 502.3]
     UntapInStep(Vec<Filter>),
     /// "Players can't untap more than [n] [what] during their untap steps."
@@ -1137,7 +1154,7 @@ pub struct Body {
     /// For a mode: "[cost] — [effects]", an additional cost if it is chosen. [CR 700.2h]
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub cost: Vec<Cost>,
-    /// For a mode: how many pawprint symbols it has. [CR 700.2i]
+    /// For a mode: how many pawprint symbols it has. [CR 107.18, 700.2i]
     #[serde(default, skip_serializing_if = "is_zero")]
     pub paws: u32,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -1147,6 +1164,9 @@ pub struct Body {
     /// "Choose one —". Each mode has its own targets and effects. [CR 700.2]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub modes: Option<Modes>,
+    /// "This ability can't be countered." It isn't part of the effect. [CR 603.1a]
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub uncounterable: bool,
 }
 
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
@@ -1660,6 +1680,22 @@ pub enum Cost {
 }
 
 impl Cost {
+    /// Whether it involves cards with a stated quality in a hidden zone. [CR 118.8c]
+    pub(crate) fn asks_for_hidden_quality(&self) -> bool {
+        let states = |p: &Pick| {
+            let quality =
+                |f: &Filter| !matches!(f, Filter::In(_) | Filter::OwnedBy(_) | Filter::Other);
+            p.what.iter().any(quality)
+        };
+        let hidden = |p: &Pick| p.what.iter().any(|f| matches!(f, Filter::In(z) if z.is_hidden()));
+        match self {
+            Cost::Discard(p) | Cost::Reveal(p) => states(p),
+            Cost::Exile(p) => hidden(p) && states(p),
+            Cost::OneOf(ways) => ways.iter().all(|w| w.iter().any(Cost::asks_for_hidden_quality)),
+            Cost::Repeat(_, all) => all.iter().any(Cost::asks_for_hidden_quality),
+            _ => false,
+        }
+    }
     /// What objects it is paid with.
     pub(crate) fn pick(&self) -> Option<&Pick> {
         match self {
@@ -2356,6 +2392,11 @@ pub enum Effect {
         #[serde(default)]
         or_else: Effects,
     },
+    /// "[does]. If [again], repeat this process."
+    Process {
+        does: Effects,
+        again: Condition,
+    },
     /// "[who] may [then]. If they don't, [or_else]." [CR 603.5]
     May {
         #[serde(default = "you")]
@@ -2377,7 +2418,11 @@ pub enum Effect {
         /// [CR 107.3f]
         #[serde(default)]
         choose_x: bool,
-        /// "where X is less than or equal to".
+        /// "Any number of times": how often is X, and it isn't paid at all if that is 0. So
+        /// "when you pay this cost one or more times" is `then`, with X. [CR 603.12a]
+        #[serde(default, skip_serializing_if = "is_false")]
+        any_number: bool,
+        /// "where X is less than or equal to", or "up to [three] times".
         #[serde(default)]
         max_x: Option<Value>,
         #[serde(default)]
@@ -2397,6 +2442,9 @@ pub enum Effect {
         /// The order of the choices matters, first to last.
         #[serde(default)]
         ordered: bool,
+        /// "At random": nobody chooses.
+        #[serde(default, skip_serializing_if = "is_false")]
+        random: bool,
         slot: Slot,
     },
     /// Choose a color, a creature type, or one of some words, and remember it for
@@ -2410,7 +2458,7 @@ pub enum Effect {
     /// Remember what is in a slot, be it objects, players, a number, or a word, for the
     /// source's linked abilities: "assimilated with [this]" too. [CR 701.72c]
     /// They find it with `Ref::Linked`, `Value::Stored`,
-    /// `Filter::Chosen`, and so on. [CR 607.1]
+    /// `Filter::Chosen`, and so on. [CR 607.1, 607.2e]
     Link(Slot),
     /// Change the event that an `Instead::First` is about.
     Change(Vec<Instead>),
@@ -2440,6 +2488,10 @@ pub enum Effect {
         #[serde(default = "you")]
         who: Ref,
         what: Ref,
+        /// "They cast it if able", so they don't choose whether to, unless the spell costs
+        /// something that they don't have to pay or show. [CR 118.8c]
+        #[serde(default, skip_serializing_if = "is_false")]
+        must: bool,
         /// "Any number of" them, one after the other in the order they choose. [CR 707.12a]
         #[serde(default)]
         any_number: bool,
@@ -2671,7 +2723,10 @@ pub enum Ref {
     /// What gave its source this ability: "enchanted creature has "... [this Aura]"".
     /// [CR 201.5a]
     Giver,
-    /// What the source's other ability put aside. [CR 607.2a]
+    /// What created the token, which is what `Giver` is in the abilities of a token. Only the
+    /// engine writes this. [CR 607.1d]
+    Maker(crate::types::ObjId),
+    /// What the source's other ability put aside. [CR 607.2a, 607.2c, 607.2k]
     Linked(Slot),
     Slot(Slot),
 }
@@ -2730,6 +2785,8 @@ pub enum Value {
     /// How many Phyrexian mana symbols in the cost of the source were paid for with life.
     /// [CR 702.150a]
     PaidWithLife,
+    /// How many times this ability has resolved this turn, including now. [CR 603.7h]
+    TimesResolved,
     /// 0 without any. [CR 702.179f]
     Speed(Ref),
     /// How many spells anybody cast before this one this turn. [CR 702.40a]
@@ -2817,6 +2874,9 @@ pub enum Condition {
     TurnOf(Ref),
     /// They have discarded a card this turn.
     Discarded(Ref),
+    /// It was cast "any time a sorcery couldn't have been cast", as its own ability allowed.
+    /// [CR 603.7g]
+    CastAtOwnTime,
     /// They could cast a sorcery now if they had priority. [CR 307.5]
     SorceryTime(Ref),
     /// The card that this spell was, or that became this permanent, was "foretold" and the
@@ -2825,6 +2885,9 @@ pub enum Condition {
     /// "If this is the first time a spell you control with this spell's name has resolved this
     /// game", while it does. [CR 702.192a]
     FirstOfItsName,
+    /// They have done all of this this turn: "if you've done all four this turn".
+    /// [CR 603.1b]
+    HasDone(Ref, Vec<Act>),
     /// "If a permanent left the battlefield this turn" that was none of these types:
     /// "nonland".
     LeftNow {
@@ -3205,7 +3268,7 @@ impl Effect {
             Effect::If { then, or_else, .. }
             | Effect::May { then, or_else, .. }
             | Effect::MayPay { then, or_else, .. } => (then, or_else),
-            Effect::ForEach { does, .. } => (does, &[]),
+            Effect::ForEach { does, .. } | Effect::Process { does, .. } => (does, &[]),
             Effect::Act { act, .. } => (act.meaning(), &[]),
             _ => (&[], &[]),
         };

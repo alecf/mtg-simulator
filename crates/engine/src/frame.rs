@@ -91,6 +91,8 @@ pub struct Mulligan {
     undeclared: Vec<PlayerId>,
     /// Players taking a mulligan this round.
     taking: Vec<PlayerId>,
+    /// The next of them has declined to do anything else first. [CR 103.5b]
+    ready: bool,
     stage: MulliganStage,
 }
 
@@ -316,7 +318,12 @@ impl Game {
                 next(self, Setup::Opening);
                 let undeclared = self.apnap().collect();
                 let stage = MulliganStage::Declare;
-                self.frames.push(Frame::Mulligan(Mulligan { undeclared, taking: vec![], stage }));
+                self.frames.push(Frame::Mulligan(Mulligan {
+                    undeclared,
+                    taking: vec![],
+                    ready: false,
+                    stage,
+                }));
             }
             Setup::Opening => {
                 next(self, Setup::Begin);
@@ -375,12 +382,26 @@ impl Game {
         if self.players.len() > 2 { mulligans.saturating_sub(1) } else { mulligans }
     }
 
+    /// What they may do before they say whether they take a mulligan. [CR 103.5b]
+    fn could_mulligan(&self, p: PlayerId) -> Vec<Choice> {
+        let mut out = vec![];
+        for &obj in &self.player(p).hand {
+            let all = self.abilities_of(obj);
+            let these = all.filter(|(_, _, a)| matches!(a, Ability::CouldMulligan(_)));
+            out.extend(these.map(|(_, ability, _)| Choice::OpeningHand { obj, ability }));
+        }
+        out
+    }
+
     // [CR 103.5, 103.5c]
     fn step_mulligan(&mut self, mut f: Mulligan) {
         match f.stage {
             MulliganStage::Declare => {
-                if let Some(yes) = self.take_yes() {
+                if f.ready
+                    && let Some(yes) = self.take_yes()
+                {
                     let p = f.undeclared.remove(0);
+                    f.ready = false;
                     if yes {
                         f.taking.push(p);
                     }
@@ -390,7 +411,24 @@ impl Game {
                 f.undeclared
                     .retain(|p| self.mulligan_penalty(self.players[p.index()].mulligans) < hand);
                 if let Some(&p) = f.undeclared.first() {
+                    let could = if f.ready { vec![] } else { self.could_mulligan(p) };
+                    let could = could.into_iter().chain([Choice::Done]).collect::<Vec<_>>();
+                    let chosen = self.take_choice().map(|i| could[i]);
+                    f.ready |= chosen == Some(Choice::Done);
+                    let asks = !f.ready && could.len() > 1;
+                    f.ready = !asks;
                     self.frames.push(Frame::Mulligan(f));
+                    if let Some(Choice::OpeningHand { obj, ability }) = chosen {
+                        if let Ability::CouldMulligan(body) = &self.chars(obj).abilities[ability] {
+                            let run = Run::unstacked(Scope::new(obj, p), body.clone());
+                            self.frames.push(Frame::Run(Box::new(run)));
+                        }
+                        return;
+                    }
+                    if asks {
+                        let kind = Kind::Choose { options: could, reverses: None };
+                        return self.ask(p, Reason::CouldMulligan, kind);
+                    }
                     return self.ask(p, Reason::Mulligan, Kind::YesNo);
                 }
                 if f.taking.is_empty() {
@@ -430,6 +468,7 @@ impl Game {
                     return self.frames.push(Frame::Mulligan(Mulligan {
                         undeclared,
                         taking: vec![],
+                        ready: false,
                         stage,
                     }));
                 };
@@ -734,7 +773,7 @@ impl Game {
         let what = match chosen {
             Choice::Cast(card) => {
                 let s = Scope::new(card, player).paying(Paying::Cast);
-                let g = self.as_played(card);
+                let g = self.as_played(player, card);
                 let timing = g.casting_time(&s, self.is_sorcery_time(player));
                 let timing = timing.unwrap_or_default();
                 Some(What::Cast { card, free: false, form: None, timing })
@@ -929,13 +968,13 @@ impl Game {
         // [CR 117.1a, 302.1, 306.1, 307.1, 310.1, 702.8a]
         let sorcery_time = self.is_sorcery_time(p);
         for o in self.playable(p) {
-            let g = self.as_played(o);
+            let g = self.as_played(p, o);
             let c = g.chars(o);
             if c.is(CardType::Land) {
                 // [CR 305.1, 305.2, 305.2b, 305.9]
                 if sorcery_time
                     && self.player(p).lands_played < self.land_limit(p)
-                    && !self.cant_play_lands(p)
+                    && !self.cant_play_land(p, o)
                 {
                     out.push(Choice::PlayLand(o));
                 }

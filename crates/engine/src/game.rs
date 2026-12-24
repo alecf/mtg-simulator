@@ -218,6 +218,8 @@ impl GameBuilder {
                 hits: vec![],
                 discarded: vec![],
                 worked: vec![],
+                done: vec![],
+                resolutions: vec![],
                 activated: vec![],
                 cast_for: vec![],
             },

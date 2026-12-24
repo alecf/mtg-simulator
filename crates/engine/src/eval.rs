@@ -1,6 +1,7 @@
 //! Reading the game through the effect language: references, values, conditions,
 //! and filters. Nothing here changes anything.
 
+use crate::actions::Act;
 use crate::view::{AbilityId, Chars};
 use crate::{
     card::{
@@ -304,6 +305,8 @@ impl Game {
                         None => Some(e),
                     },
                 };
+                // Where something went isn't last-known information. [CR 604.7]
+                let s = &Scope { of_static: false, ..s.clone() };
                 self.refs(r, s).into_iter().filter_map(now).collect()
             }
             // Whatever kind of permanent it is. [CR 301.5f, 303.4b, 303.4m]
@@ -335,6 +338,7 @@ impl Game {
                 let by = s.this.map(|t| t.by).filter(|o| *o != ObjId(0));
                 vec![by.unwrap_or(s.source).into()]
             }
+            Ref::Maker(o) => self.objects.get(*o).map(|o| o.id.into()).into_iter().collect(),
             // Each of them, if there are several. [CR 607.3]
             Ref::Linked(name) => {
                 let linked = self.links(s);
@@ -464,6 +468,12 @@ impl Game {
             Value::Speed(who) => {
                 let who = self.ref_players(who, s).into_iter();
                 who.map(|p| self.player(p).speed.unwrap_or(0) as i32).sum()
+            }
+            Value::TimesResolved => {
+                let all = &self.turn.resolutions;
+                let this =
+                    |(o, a, _): &&(ObjId, AbilityId, u32)| (*o, Some(*a)) == (s.source, s.this);
+                all.iter().find(this).map_or(0, |(_, _, n)| *n as i32)
             }
             Value::PaidWithLife => self.paid_costs(s, |a| Some(a.for_life)),
             Value::ColorsSpent => self.paid_costs(s, |a| {
@@ -704,6 +714,9 @@ impl Game {
             Condition::HasHit(what) => self.turn.hits.iter().any(|h| {
                 h.by == s.you && self.with_past(h).has_qualities(h.source.into(), what, s)
             }),
+            Condition::CastAtOwnTime => {
+                self.obj(s.source).announced.as_ref().is_some_and(|a| a.own_time)
+            }
             Condition::WasCastFrom(z) => {
                 self.obj(s.source).announced.as_deref().and_then(|a| a.cast_from) == Some(*z)
             }
@@ -723,6 +736,11 @@ impl Game {
             Condition::Was(d) => {
                 let a = self.obj(s.source).announced.as_deref();
                 a.is_some_and(|a| a.was.contains(*d))
+            }
+            Condition::HasDone(who, acts) => {
+                let who = self.ref_players(who, s);
+                let done = |p, act: &Act| self.turn.done.contains(&(p, *act));
+                who.into_iter().any(|p| acts.iter().all(|a| done(p, a)))
             }
             Condition::FirstOfItsName => {
                 let name = &self.chars(s.source).name;

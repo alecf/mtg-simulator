@@ -7,7 +7,7 @@ use crate::{
     card::{
         Ability, Activated, Body, CardDef, Cost, Effect, Filter, Keyword, Target, Triggered, Value,
     },
-    keywords::{self, Named, Written},
+    keywords::{self, Named},
     state::PlayerSet,
     types::{
         CardType, CardTypes, Color, ColorSet, Designations, ManaCost, ObjId, Subtype, Supertypes,
@@ -17,6 +17,7 @@ use serde::{Deserialize, Serialize};
 use std::sync::{Arc, LazyLock};
 
 /// Tells the abilities of an object apart while effects add and remove some.
+/// Each instance is one of its own. [CR 113.2c]
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Debug, Serialize, Deserialize)]
 pub struct AbilityId {
     /// The timestamp of the effect that gave it, or 0 if it is its own. [CR 613.7a]
@@ -159,20 +160,8 @@ impl Chars {
 
     /// The same with ward {2}: disguised or cloaked. [CR 701.58a, 702.168a]
     pub fn disguised() -> Self {
-        static WARD: LazyLock<Vec<Ability>> = LazyLock::new(|| {
-            let ward = Written {
-                word: Keyword::Ward,
-                cost: vec![Cost::Mana("{2}".parse().expect("valid"))],
-                n: None,
-                what: vec![],
-                spares: vec![],
-                ability: None,
-                below: vec![],
-                name: None,
-            };
-            let ward = Named::try_from(ward).expect("ward needs only a cost");
-            keywords::spelled_out(&[Ability::Named(Arc::new(ward))])
-        });
+        static WARD: LazyLock<Vec<Ability>> =
+            LazyLock::new(|| keywords::spelled_out(&[Named::ward(2)]));
         Chars { abilities: WARD.clone(), ..Self::face_down() }
     }
 

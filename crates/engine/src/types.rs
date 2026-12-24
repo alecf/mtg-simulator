@@ -329,6 +329,7 @@ pub(crate) static DEFENSE: LazyLock<CounterKind> = LazyLock::new(|| CounterKind:
 pub(crate) static SHIELD: LazyLock<CounterKind> = LazyLock::new(|| CounterKind::new("shield"));
 pub(crate) static STUN: LazyLock<CounterKind> = LazyLock::new(|| CounterKind::new("stun"));
 pub(crate) static FINALITY: LazyLock<CounterKind> = LazyLock::new(|| CounterKind::new("finality"));
+pub(crate) static HONE: LazyLock<CounterKind> = LazyLock::new(|| CounterKind::new("hone"));
 pub(crate) static POISON: LazyLock<CounterKind> = LazyLock::new(|| CounterKind::new("poison"));
 pub(crate) static ENERGY: LazyLock<CounterKind> = LazyLock::new(|| CounterKind::new("energy"));
 

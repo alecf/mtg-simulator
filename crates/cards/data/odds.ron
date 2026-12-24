@@ -1,0 +1,249 @@
+// Cards for rules that don't belong to one keyword.
+[
+    (name: "Serum Powder", mana_cost: "{3}", types: [Artifact], abilities: [
+        Activated(cost: [Tap], body: (effects: [AddMana([Colorless])])),
+        CouldMulligan(effects: [
+            Move(what: All([In(Hand), OwnedBy(You)]), to: Exile, slot: "all"),
+            Draw(who: You, count: Count(Slot("all"))),
+        ]),
+    ]),
+    (name: "Royal Treatment", mana_cost: "{G}", types: [Instant], abilities: [
+        Spell(targets: [(what: [Type(Creature), ControlledBy(You)])], effects: [
+            Lasting(what: Target(0), does: [Gain([Keyword(Hexproof)])]),
+            Create(token: Named(RoyalRole), attached: Target(0)),
+        ]),
+    ]),
+    (name: "Shuri's Fabricator", mana_cost: "{4}", types: [Artifact], abilities: [
+        Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [
+            Create(token: Named(Vibranium), count: N(2), tapped: true),
+        ])),
+        Activated(cost: [Mana("{6}"), Tap], sorcery_speed: true, body: (
+            targets: [(what: [In(Graveyard), Type(Artifact), OwnedBy(You)])],
+            effects: [Move(what: Target(0), to: Battlefield, counters: [("finality", N(1))])],
+        )),
+    ]),
+    (name: "Dwalin, Weaponmaster", mana_cost: "{1}{R/W}", supertypes: [Legendary],
+     types: [Creature], subtypes: ["Dwarf", "Warrior"], power: 2, toughness: 1, abilities: [
+        Keyword(FirstStrike),
+        Triggered(when: AnyOf([Moves(what: [This], to: Battlefield), Attacks(what: [This])]),
+            body: (effects: [
+                PutCounters(kind: "hone", on: All([Subtype("Equipment"), ControlledBy(You)])),
+            ])),
+    ]),
+    (name: "Ashling the Pilgrim", mana_cost: "{1}{R}", supertypes: [Legendary],
+     types: [Creature], subtypes: ["Elemental", "Shaman"], power: 1, toughness: 1, abilities: [
+        Activated(cost: [Mana("{1}{R}")], body: (effects: [
+            PutCounters(kind: "+1/+1", on: This),
+            If(cond: Compare(TimesResolved, Eq, N(3)), then: [
+                Remember(slot: "n", value: Counters("+1/+1", This)),
+                RemoveCounters(kind: "+1/+1", from: This),
+                Damage(to: Each([All([Type(Creature)]), All([Player])]), amount: Stored("n")),
+            ]),
+        ])),
+    ]),
+    (name: "Grist, the Hunger Tide", mana_cost: "{1}{B}{G}", supertypes: [Legendary],
+     types: [Planeswalker], subtypes: ["Grist"], loyalty: 3, abilities: [
+        // [CR 113.6c]
+        Static(elsewhere: true, does: [
+            CardTypes(types: [Creature], keep: true),
+            Subtypes(types: ["Insect"], keep: true),
+            Base(power: N(1), toughness: N(1)),
+        ]),
+        Activated(cost: [Loyalty(N(1))], body: (effects: [
+            Process(
+                does: [
+                    Create(token: New(
+                        colors: [Black, Green], types: [Creature], subtypes: ["Insect"],
+                        power: N(1), toughness: N(1),
+                    )),
+                    Mill(who: You, slot: "milled"),
+                    If(cond: Exists([In(Graveyard), Among(Slot("milled")), Subtype("Insect")]),
+                        then: [PutCounters(kind: "loyalty", on: This)]),
+                ],
+                again: Exists([In(Graveyard), Among(Slot("milled")), Subtype("Insect")]),
+            ),
+        ])),
+        Activated(cost: [Loyalty(N(-2))], body: (effects: [
+            MayPay(cost: [Sacrifice(what: [Type(Creature)])], then: [Reflexive(body: (
+                targets: [(what: [OneOf([Type(Creature), Type(Planeswalker)])])],
+                effects: [Destroy(Target(0))],
+            ))]),
+        ])),
+        Activated(cost: [Loyalty(N(-5))], body: (effects: [LoseLife(
+            who: Opponents, amount: Count(All([In(Graveyard), Type(Creature), OwnedBy(You)])),
+        )])),
+    ]),
+    (name: "Murktide Regent", mana_cost: "{5}{U}{U}", types: [Creature], subtypes: ["Dragon"],
+     power: 3, toughness: 3, abilities: [
+        Keyword(Delve),
+        Keyword(Flying),
+        // [CR 607.2q]
+        Replace(would: Enter(what: [This]), does: [Counters(kind: "+1/+1", count: Count(
+            Those(Now(PaidWith("Delve")), [In(Exile), OneOf([Type(Instant), Type(Sorcery)])]),
+        ))]),
+        Triggered(
+            when: Moves(
+                what: [OneOf([Type(Instant), Type(Sorcery)]), OwnedBy(You)], from: Graveyard,
+            ),
+            body: (effects: [PutCounters(kind: "+1/+1", on: This)]),
+        ),
+    ]),
+    (name: "Skeletal Scrying", mana_cost: "{X}{B}", types: [Instant], abilities: [
+        AdditionalCost([Exile(what: [In(Graveyard), OwnedBy(You)], count: X)]),
+        Spell(effects: [Draw(who: You, count: X), LoseLife(who: You, amount: X)]),
+    ]),
+    (name: "Primal Adversary", mana_cost: "{2}{G}", types: [Creature], subtypes: ["Wolf"],
+     power: 4, toughness: 3, abilities: [
+        Keyword(Trample),
+        Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [
+            MayPay(any_number: true, cost: [Mana("{1}{G}")], then: [Reflexive(body: (
+                targets: [(what: [Type(Land), ControlledBy(You)], min: N(0), max: X)],
+                effects: [
+                    PutCounters(kind: "+1/+1", count: X, on: This),
+                    Lasting(what: Target(0), until: Forever, does: [
+                        CardTypes(types: [Creature], keep: true),
+                        Subtypes(types: ["Wolf"], keep: true),
+                        Base(power: N(3), toughness: N(3)),
+                        Gain([Keyword(Haste)]),
+                    ]),
+                ],
+            ))]),
+        ])),
+    ]),
+    (name: "Tetravus", mana_cost: "{6}", types: [Artifact, Creature], subtypes: ["Construct"],
+     power: 1, toughness: 1, abilities: [
+        Keyword(Flying),
+        Replace(would: Enter(what: [This]), does: [Counters(kind: "+1/+1", count: N(3))]),
+        Triggered(when: Step(step: Upkeep, whose: You), body: (effects: [
+            ChooseNumber(max: Counters("+1/+1", This), slot: "n"),
+            If(cond: Compare(Stored("n"), Ge, N(1)), then: [
+                RemoveCounters(kind: "+1/+1", count: Stored("n"), from: This),
+                Create(count: Stored("n"), slot: "made", token: New(
+                    types: [Artifact, Creature], subtypes: ["Tetravite"],
+                    power: N(1), toughness: N(1), abilities: [
+                        Keyword(Flying),
+                        Cant(what: BeAttached(to: [This], what: [Subtype("Aura")])),
+                    ],
+                )),
+                Link("made"),
+            ]),
+        ])),
+        // [CR 607.2c]
+        Triggered(when: Step(step: Upkeep, whose: You), body: (effects: [
+            Choose(
+                from: [Among(Linked("made"))], min: N(0), max: Count(Linked("made")), slot: "back",
+            ),
+            Move(what: Slot("back"), to: Exile, slot: "gone"),
+            PutCounters(kind: "+1/+1", count: Count(Slot("gone")), on: This),
+        ])),
+    ]),
+    (name: "Saproling Burst", mana_cost: "{4}{G}", types: [Enchantment], abilities: [
+        Named(word: Fading, n: N(7)),
+        Activated(cost: [RemoveCounters(kind: "fade")], body: (effects: [
+            Create(slot: "made", token: New(
+                colors: [Green], types: [Creature], subtypes: ["Saproling"],
+                abilities: [
+                    Defines([Base(
+                        power: Counters("fade", Giver), toughness: Counters("fade", Giver),
+                    )]),
+                ],
+            )),
+            Link("made"),
+        ])),
+        Triggered(when: Moves(what: [This], from: Battlefield), body: (effects: [
+            DestroyForGood(Linked("made")),
+        ])),
+    ]),
+    (name: "Sigarda's Splendor", mana_cost: "{2}{W}{W}", types: [Enchantment], abilities: [
+        // [CR 607.2e]
+        Replace(would: Enter(what: [This]), does: [Also([
+            Remember(slot: "life", value: Life(You)), Link("life"),
+        ])]),
+        Triggered(when: Step(step: Upkeep, whose: You), body: (effects: [
+            If(cond: Compare(Life(You), Ge, Stored("life")), then: [Draw(who: You)]),
+            Remember(slot: "life", value: Life(You)),
+            Link("life"),
+        ])),
+        Triggered(when: Casts(who: You, what: [Color(White)]),
+            body: (effects: [GainLife(who: You, amount: N(1))])),
+    ]),
+    (name: "Faithless Looting", mana_cost: "{R}", types: [Sorcery], abilities: [
+        Spell(effects: [Draw(who: You, count: N(2)), Discard(who: You, count: N(2))]),
+        Named(word: Flashback, cost: [Mana("{2}{R}")]),
+    ]),
+    (name: "Vedalken Orrery", mana_cost: "{4}", types: [Artifact], abilities: [
+        AsThoughFlash(of: Spells(cast_by: You)),
+    ]),
+    // [CR 609.4a]
+    (name: "Shaman's Trance", mana_cost: "{2}{R}", types: [Instant], abilities: [
+        Spell(effects: [Rules(rules: [
+            Cant(what: Use(Spells(cast_by: Opponents, from: [Graveyard]))),
+            Cant(what: PlayLandsFrom(Opponents, Graveyard)),
+            AsThoughOwn(Graveyard),
+        ])]),
+    ]),
+    (name: "Wild Evocation", mana_cost: "{5}{R}", types: [Enchantment], abilities: [
+        Triggered(when: Step(step: Upkeep, whose: Players), body: (effects: [
+            Choose(from: [In(Hand), OwnedBy(TriggeringPlayer)], random: true, slot: "it"),
+            Reveal(what: Slot("it")),
+            If(
+                cond: Exists([In(Hand), Among(Slot("it")), Type(Land)]),
+                then: [Move(what: Slot("it"), to: Battlefield, under: Owner)],
+                or_else: [CastFree(who: TriggeringPlayer, what: Slot("it"), must: true)],
+            ),
+        ])),
+    ]),
+    // [CR 610.5]
+    (name: "Ashling, the Limitless", mana_cost: "{2}{R}", supertypes: [Legendary],
+     types: [Creature], subtypes: ["Elemental", "Sorcerer"], power: 2, toughness: 3, abilities: [
+        AsCast(
+            of: Spells(
+                cast_by: You, from: [Hand],
+                what: [Subtype("Elemental"), Not(Type(Instant)), Not(Type(Sorcery))],
+            ),
+            gain: [Gain([Named(word: Evoke, cost: [Mana("{4}")])])],
+        ),
+        Triggered(when: Sacrifices(who: You, what: [Not(Token), Subtype("Elemental")]), body: (
+            effects: [
+                Create(token: CopyOf(of: Triggering), slot: "token"),
+                Lasting(what: Slot("token"), does: [Gain([Keyword(Haste)])]),
+                Delayed(ability: (when: Step(step: End, whose: You), body: (effects: [
+                    MayPay(cost: [Mana("{W}{U}{B}{R}{G}")], or_else: [
+                        Sacrifice(who: You, what: [Among(Slot("token"))]),
+                    ]),
+                ]))),
+            ],
+        )),
+    ]),
+    (name: "Bomat Courier", mana_cost: "{1}", types: [Artifact, Creature],
+     subtypes: ["Construct"], power: 1, toughness: 1, abilities: [
+        Keyword(Haste),
+        Triggered(when: Attacks(what: [This]), body: (effects: [
+            Move(what: Top(), to: Exile, face_down: (), slot: "exiled"),
+            Link("exiled"),
+        ])),
+        Activated(
+            cost: [Mana("{R}"), Discard(what: [], count: HandSize(You)), Sacrifice(what: [This])],
+            body: (effects: [Move(what: Linked("exiled"), to: Hand)]),
+        ),
+    ]),
+    (name: "Cryptic Cruiser", mana_cost: "{3}{U}", types: [Creature],
+     subtypes: ["Eldrazi", "Processor"], power: 3, toughness: 3, abilities: [
+        Keyword(Devoid),
+        Activated(
+            cost: [Mana("{2}{U}"), PutInGraveyard(what: [In(Exile), OwnedBy(Opponents)])],
+            body: (targets: [(what: [Type(Creature)])], effects: [Tap(Target(0))]),
+        ),
+    ]),
+    // [CR 603.7g]
+    (name: "Armor of Thorns", mana_cost: "{1}{G}", types: [Enchantment], subtypes: ["Aura"],
+     abilities: [
+        AsThoughFlash(of: This),
+        Replace(would: Enter(what: [This]), only_if: CastAtOwnTime, does: [Also([Delayed(ability: (
+            when: Step(step: Cleanup, whose: Players),
+            body: (effects: [Sacrifice(who: Controller(This), what: [This])]),
+        ))])]),
+        Enchant([Type(Creature), Not(Color(Black))]),
+        Static(what: [Among(Host(This))], does: [Boost(power: N(2), toughness: N(2))]),
+    ]),
+]

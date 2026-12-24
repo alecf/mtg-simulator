@@ -18,6 +18,7 @@ status = "implemented"
 code = [
   "crates/engine/src/card.rs",
   "crates/engine/src/limits.rs::cant_happen",
+  "crates/engine/src/limits.rs::cant_play_land",
   "crates/engine/src/limits.rs::cants",
   "crates/engine/src/limits.rs::searchable",
   "crates/engine/src/resolve.rs::carry_out",

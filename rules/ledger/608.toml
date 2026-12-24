@@ -246,8 +246,13 @@ tests = [
 
 ["608.2p"]
 hash = "91c4c434f20c"
-status = "todo"
-note = "M6: abilities that trigger when a spell resolves."
+status = "implemented"
+code = [
+  "crates/engine/src/resolve.rs::leave_stack",
+]
+tests = [
+  "crates/cards/tests/rules/odds.rs::the_third_time",
+]
 
 ["608.3"]
 hash = "4219b859faca"
@@ -321,5 +326,11 @@ tests = [
 
 ["608.3g"]
 hash = "1c4c398f0b4a"
-status = "todo"
-note = "M6: dash, blitz, and warp."
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/casting_keywords.rs::blitz",
+  "crates/cards/tests/rules/casting_keywords.rs::dash",
+]

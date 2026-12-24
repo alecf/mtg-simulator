@@ -6,6 +6,7 @@ status = "implemented"
 code = [
   "crates/engine/src/frame.rs::actions",
   "crates/engine/src/frame.rs::step_priority",
+  "crates/engine/src/limits.rs::cant_play_land",
 ]
 tests = [
   "crates/cards/tests/rules/casting.rs::creatures_and_lands_need_an_empty_stack_in_your_main_phase",

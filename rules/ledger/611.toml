@@ -135,14 +135,15 @@ code = [
   "crates/engine/src/card.rs::any",
   "crates/engine/src/card.rs::within",
   "crates/engine/src/layers.rs::begin_rules",
-  "crates/engine/src/layers.rs::begin_with",
   "crates/engine/src/layers.rs::layer",
+  "crates/engine/src/layers.rs::next_begin",
 ]
 tests = [
   "crates/cards/tests/rules/for_a_time.rs::insist",
   "crates/cards/tests/rules/for_a_time.rs::kaza",
   "crates/cards/tests/rules/for_a_time.rs::quicken",
   "crates/cards/tests/rules/for_a_time.rs::the_next_spell_is_black",
+  "crates/cards/tests/rules/odds.rs::the_next_spell_has_convoke",
 ]
 
 ["611.3"]

@@ -182,7 +182,8 @@ impl Run {
 
 impl Game {
     /// Take a special action that has a cost. If that can't be paid after all, the game
-    /// goes back to `before`. [CR 116.1]
+    /// goes back to `before`. X and how to pay for symbols are chosen just before paying.
+    /// [CR 107.3d, 116.1, 118.13c]
     pub(crate) fn special(
         &mut self,
         player: PlayerId,
@@ -243,6 +244,15 @@ impl Game {
             let resolved = &mut self.players[p.index()].resolved;
             resolved.entry(name).and_modify(|again| *again = true).or_insert(false);
         }
+        if let ObjKind::Ability(a) = &self.obj(obj).kind
+            && let (source, Some(which)) = (a.source, a.index)
+        {
+            let all = &mut self.turn.resolutions;
+            match all.iter_mut().find(|(o, a, _)| (*o, *a) == (source, which)) {
+                Some((_, _, n)) => *n += 1,
+                None => all.push((source, which, 1)),
+            }
+        }
         // [CR 303.2, 306.2, 310.2, 608.3, 608.3a]
         if self.chars(obj).types.is_permanent() {
             let controller = self.obj(obj).controller;
@@ -279,7 +289,8 @@ impl Game {
         out
     }
 
-    /// The last step of resolving, or all there is if it doesn't. [CR 608.2n, 608.2b]
+    /// The last step of resolving, or all there is if it doesn't. What has triggered meanwhile
+    /// waits until after this. [CR 608.2n, 608.2p, 608.2b]
     fn leave_stack(&mut self, obj: ObjId, cause: MoveCause) {
         if self.present(obj).is_none() {
             return; // It has already left. [CR 608.2m]
@@ -1743,7 +1754,8 @@ impl Game {
                     };
                     let subtypes =
                         kind.into_iter().copied().chain(def.subtypes.iter().copied()).collect();
-                    let def = TokenDef { subtypes, ..def.clone() };
+                    let abilities = crate::words::made_by(&def.abilities, s.source);
+                    let def = TokenDef { subtypes, abilities, ..def.clone() };
                     vec![Arc::new(def.chars(|v| self.value(v, s, None)))]
                 };
                 let tokens = match token {
@@ -2073,6 +2085,13 @@ impl Game {
                 f.blocks.push(Block::new(branch.clone()));
                 self.frames.push(Frame::Run(f));
             }
+            Effect::Process { does, again } => {
+                let next = [effect.clone()].into();
+                let then = Effect::If { cond: again.clone(), then: next, or_else: [].into() };
+                f.blocks.push(Block::new([then].into()));
+                f.blocks.push(Block::new(does.clone()));
+                self.frames.push(Frame::Run(f));
+            }
             // [CR 603.5, 608.2d]
             Effect::May { who, then, or_else } => {
                 let once = self.once_each_turn(&f);
@@ -2100,17 +2119,33 @@ impl Game {
             }
             // [CR 118.12, 608.2g]
             // "Unless" is written with `or_else`. [CR 118.12, 118.12a]
-            Effect::MayPay { must, who, cost, choose_x, max_x, then, or_else } => {
+            Effect::MayPay { must, who, cost, choose_x, any_number, max_x, then, or_else } => {
                 let p = self.ref_players(who, s).first().copied();
                 let concrete = self.concrete(cost, s);
                 let cost = concrete.as_deref().unwrap_or_default();
                 let s = &Scope { x: if *choose_x { 0 } else { s.x }, ..s.clone() };
                 let p = p.filter(|_| concrete.is_some());
                 let able = p.filter(|p| self.could_pay(*p, cost, s));
+                // [CR 603.12a]
+                let mut all = vec![];
+                if let Some(p) = able.filter(|_| *any_number) {
+                    let times = |n: u32| vec![cost.to_vec(); n as usize].concat();
+                    let Some(n) = self.take_number() else {
+                        let most = max_x.as_ref().map_or(u32::MAX, |m| self.count(m, s) as u32);
+                        let more = |n: &u32| *n < most && self.could_pay(p, &times(n + 1), s);
+                        let max = (1..).find(|n| !more(n)).expect("nobody can pay forever");
+                        self.frames.push(again(f, Doing::ChoosingX));
+                        return self.ask(p, Reason::HowOften, Kind::Number { min: 0, max });
+                    };
+                    all = times(n);
+                    f.scope.x = n as i32;
+                }
+                let able = able.filter(|_| !*any_number || !all.is_empty());
+                let cost = if *any_number { &all[..] } else { cost };
                 let chosen = matches!(f.doing, Doing::ChoosingX);
                 let yes = match able {
                     None => false,
-                    Some(_) if chosen || *must => true,
+                    Some(_) if chosen || *must || *any_number => true,
                     Some(p) => match self.take_yes() {
                         Some(yes) => yes,
                         None => {
@@ -2143,7 +2178,7 @@ impl Game {
                 }
             }
             // [CR 608.2d]
-            Effect::Choose { who, from, min, max, ordered, slot } => {
+            Effect::Choose { who, from, min, max, ordered, random, slot } => {
                 let mut from = self.find(from, s);
                 from.retain(|e| e.object().is_none_or(|o| !self.is_moving(o)));
                 let max = self.count(max, s).min(from.len());
@@ -2152,6 +2187,11 @@ impl Game {
                 let chosen = match (p, self.take_entities()) {
                     (_, Some(v)) => v,
                     (None, None) => vec![],
+                    (Some(_), None) if *random => {
+                        self.rng.shuffle(&mut from);
+                        from.truncate(max);
+                        from
+                    }
                     (Some(p), None) => {
                         self.frames.push(again(f, Doing::Nothing));
                         let kind = Kind::Select { from, min, max, ordered: *ordered };
@@ -2222,7 +2262,7 @@ impl Game {
                 self.go_on(f, events);
             }
             // [CR 608.2g, 118.9]
-            Effect::CastFree { who, what, any_number } => {
+            Effect::CastFree { who, what, must, any_number } => {
                 let Some(p) = self.ref_players(who, s).first().copied() else {
                     return self.frames.push(Frame::Run(f));
                 };
@@ -2233,8 +2273,9 @@ impl Game {
                 }
                 match self.take_objects() {
                     None => {
+                        let must = *must && cards.iter().all(|c| self.must_cast_free(p, *c));
                         self.frames.push(again(f, Doing::Nothing));
-                        self.ask_to_cast(p, cards);
+                        self.ask_to_cast(p, cards, must);
                     }
                     // If it proves illegal, they may choose again. [CR 734.1]
                     Some(chosen) => {
@@ -2267,7 +2308,7 @@ impl Game {
                 match self.take_objects() {
                     None => {
                         self.frames.push(again(f, Doing::Nothing));
-                        self.ask_to_cast(p, cards);
+                        self.ask_to_cast(p, cards, false);
                     }
                     Some(chosen) => {
                         // If it proves illegal, they may choose again. [CR 734.1]
@@ -2365,7 +2406,7 @@ impl Game {
             None => {
                 run.doing = Doing::Searching(now);
                 self.frames.push(Frame::Run(run));
-                self.ask_to_cast(p, cards);
+                self.ask_to_cast(p, cards, false);
             }
             Some(chosen) if chosen.is_empty() => {
                 run.doing = Doing::Searching(find);
@@ -2441,9 +2482,10 @@ impl Game {
     }
 
     /// Offer to cast one of these, or none. [CR 608.2g]
-    fn ask_to_cast(&mut self, p: PlayerId, cards: Vec<ObjId>) {
+    fn ask_to_cast(&mut self, p: PlayerId, cards: Vec<ObjId>, must: bool) {
         let from = cards.into_iter().map(Entity::Object).collect();
-        self.ask(p, Reason::CastNow, Kind::Select { from, min: 0, max: 1, ordered: false });
+        let min = usize::from(must);
+        self.ask(p, Reason::CastNow, Kind::Select { from, min, max: 1, ordered: false });
     }
 
     /// Put the top cards into the graveyard, as many as there are. [CR 701.17a, 701.17b]

@@ -12,10 +12,13 @@ note = "Meaning; granting abilities is 113.10 and 613.1f."
 
 ["113.1b"]
 hash = "38e268327fd1"
-status = "todo"
-note = "M6: abilities of players."
+status = "implemented"
+code = [
+  "crates/engine/src/limits.rs::players_have",
+]
 tests = [
-  "crates/cards/tests/rules/abilities.rs::activating_an_ability",
+  "crates/cards/tests/rules/odds.rs::what_players_have",
+  "crates/cards/tests/rules/protecting.rs::a_player_with_hexproof",
 ]
 
 ["113.1c"]
@@ -46,9 +49,12 @@ note = "Such costs are abilities (Ability::AdditionalCost and others); paying th
 
 ["113.2c"]
 hash = "77f88e5ec52f"
-status = "todo"
-note = "M6: several instances of a keyword."
+status = "implemented"
+code = [
+  "crates/engine/src/view.rs",
+]
 tests = [
+  "crates/cards/tests/rules/combat_keywords.rs::having_it_twice",
   "crates/cards/tests/rules/layer_corners.rs::gifts_are_different_abilities",
 ]
 
@@ -144,8 +150,13 @@ tests = [
 
 ["113.6c"]
 hash = "9003f2df6741"
-status = "todo"
-note = "M6: abilities that say where they don't function."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::everybody",
+]
+tests = [
+  "crates/cards/tests/rules/odds.rs::grist_is_an_insect_elsewhere",
+]
 
 ["113.6d"]
 hash = "3f92493516d6"

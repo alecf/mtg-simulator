@@ -123,8 +123,7 @@ tests = [
 
 ["506.4"]
 hash = "b1c310349eb0"
-status = "todo"
-note = "M6: regeneration. M7: phasing out. The rest is done."
+status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
   "crates/engine/src/event.rs::leave_combat",
@@ -141,6 +140,7 @@ tests = [
   "crates/cards/tests/rules/keeping.rs::the_protector_takes_the_siege",
   "crates/cards/tests/rules/layers.rs::control_changes_during_combat",
   "crates/cards/tests/rules/phasing.rs::removed_from_combat",
+  "crates/cards/tests/rules/replacing.rs::regenerating_in_combat",
 ]
 
 ["506.4a"]

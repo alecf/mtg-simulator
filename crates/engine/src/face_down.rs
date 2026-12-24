@@ -67,7 +67,7 @@ impl Game {
                 }
             };
             add(has_morph(self.chars(card)), Form::FaceDown);
-            add(self.as_played(card).chars(card).with(Keyword::Bestow), Form::Bestowed);
+            add(self.as_played(p, card).chars(card).with(Keyword::Bestow), Form::Bestowed);
         }
         out
     }

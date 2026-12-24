@@ -47,6 +47,7 @@ mod markers;
 mod mode_keywords;
 mod newer;
 mod newest_keywords;
+mod odds;
 mod outside;
 mod paying_instead;
 mod permissions;

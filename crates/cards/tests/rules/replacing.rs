@@ -226,7 +226,7 @@ fn too_late_to_regenerate() {
 }
 
 // All damage is removed, and it leaves combat, but the damage was dealt. One shield is used up
-// for each time. [CR 701.19a, 614.8]
+// for each time. [CR 506.4, 701.19a, 614.8]
 #[test]
 fn regenerating_in_combat() {
     let mut s = begin(["Hill Giant", ""], ["Drudge Skeletons; 2 Swamp", "Kill"], BeginCombat);

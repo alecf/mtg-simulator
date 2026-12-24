@@ -116,7 +116,8 @@ fn hexproof() {
     assert!(s.candidates().contains(&"Slippery Bogle".into()));
 }
 
-// "You can't be the target of spells or abilities your opponents control." [CR 702.11c]
+// "You can't be the target of spells or abilities your opponents control."
+// [CR 113.1b, 613.10, 702.11c]
 #[test]
 fn a_player_with_hexproof() {
     let s = scene().battlefield(B, "Leyline of Sanctity; Mountain").battlefield(A, "Mountain");

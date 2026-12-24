@@ -229,7 +229,7 @@ fn without_a_morph_cost() {
 }
 
 // The X paid for turning it face up is the X of its other abilities.
-// [CR 702.37f, 107.3a]
+// [CR 107.3d, 702.37f, 107.3a]
 #[test]
 fn warbreak_trumpeter() {
     let mut s = scene("Warbreak Trumpeter (face down); 6 Mountain", "").start(A, PrecombatMain);
@@ -661,7 +661,7 @@ fn as_and_when_it_is_turned_up() {
     s.turn_up("Dog Walker").pay().priority(A).resolve();
     assert_eq!(s.names(A, Zone::Battlefield).iter().filter(|n| *n == "Dog Token").count(), 2);
 }
-// X in the disguise cost is X for its other abilities. [CR 702.168e, 107.3a]
+// X in the disguise cost is X for its other abilities. [CR 107.3d, 702.168e, 107.3a]
 #[test]
 fn x_in_a_disguise_cost() {
     let define = r#"[(name: "Swell", mana_cost: "{G}", types: [Creature], power: 1, toughness: 1,

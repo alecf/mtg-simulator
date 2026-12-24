@@ -55,10 +55,17 @@ tests = [
 
 ["609.4a"]
 hash = "660c27836920"
-status = "todo"
-note = "M6: needs flashback."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs",
+  "crates/engine/src/limits.rs::borrows",
+]
+tests = [
+  "crates/cards/tests/rules/odds.rs::shamans_trance",
+  "crates/sim/tests/properties.rs::games_with_odds_and_ends",
+]
 examples = [
-  { hash = "ed90c1eeff3e", tests = [] },
+  { hash = "ed90c1eeff3e", tests = ["crates/cards/tests/rules/odds.rs::shamans_trance"] },
 ]
 
 ["609.4b"]

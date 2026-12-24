@@ -548,7 +548,7 @@ fn exploit() {
 
 // Each instance triggers by itself.
 // [CR 702.23c, 702.39b, 702.45b, 702.46b, 702.86b, 702.105b, 702.115b, 702.121b]
-// [CR 702.123b, 702.130b, 702.134b, 702.135b, 702.149b]
+// [CR 113.2c, 702.123b, 702.130b, 702.134b, 702.135b, 702.149b]
 #[test]
 fn having_it_twice() {
     // What makes it trigger: attacking, being blocked, dealing damage, entering, dying.

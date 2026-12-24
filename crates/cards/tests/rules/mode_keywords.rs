@@ -225,7 +225,7 @@ fn tiered() {
 }
 
 // "Choose up to five {P} worth of modes": any number whose pawprints aren't more than that.
-// [CR 700.2i, 700.2d]
+// [CR 107.18, 700.2i, 700.2d]
 #[test]
 fn pawprints() {
     let on = || {

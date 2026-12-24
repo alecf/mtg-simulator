@@ -5,7 +5,7 @@ use mtg_cards::scenario::*;
 use mtg_engine::types::ManaType::{self, Black, Blue, Colorless, Green, White};
 
 // The ability is an object on the stack with no characteristics of its own.
-// [CR 701.2a, 602.1, 602.2, 602.2a, 602.2b, 113.7, 113.3b, 113.1b, 405.1, 115.1c, 117.1, 117.1b]
+// [CR 701.2a, 602.1, 602.2, 602.2a, 602.2b, 113.7, 113.3b, 405.1, 115.1c, 117.1, 117.1b]
 #[test]
 fn activating_an_ability() {
     let mut s = Scenario::new()

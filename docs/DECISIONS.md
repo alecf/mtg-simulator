@@ -149,3 +149,12 @@ decklist) until a card has been brought in without being shown.
   hand, since offering it would give that away. If less help comes, the spell is taken back, and
   each player decides about undoing their own mana abilities (734.1).
 - **Abilities without a source** (speed, 702.179d) belong to a hidden object that is in no zone.
+- **Piles of face-down cards in exile** (406.4) are the cards exiled by one event, so at the same
+  time and in the same way. A player who chooses one they can't look at gets a random card of its
+  pile, whichever they named. That goes for costs too (Cryptic Cruiser). The card is revealed by
+  being put into the graveyard, although 406.4 would keep it hidden until the cost is fully paid.
+- **"Casts it if able"** (118.8c, Wild Evocation): it is optional if it has a mandatory cost about
+  cards with a stated quality in a hidden zone, or one that needs mana which isn't in the pool yet,
+  as nobody has to activate mana abilities (118.3c).
+- **"If you cast it any time a sorcery couldn't have been cast"** (Armor of Thorns): by the ruling,
+  only if nothing but its own ability allowed it. With another permission there, that one is used.

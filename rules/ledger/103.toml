@@ -128,6 +128,7 @@ code = [
   "crates/engine/src/frame.rs::step_setup",
 ]
 tests = [
+  "crates/cards/tests/rules/odds.rs::serum_powder_after_a_mulligan",
   "crates/cards/tests/rules/setup.rs::a_mulligan_gives_a_random_new_hand",
   "crates/cards/tests/rules/setup.rs::bottomed_cards_are_remembered",
   "crates/cards/tests/rules/setup.rs::mulligans_go_in_rounds",
@@ -143,8 +144,18 @@ note = "M8: Vanguard."
 
 ["103.5b"]
 hash = "9c1e5cc64f4c"
-status = "todo"
-note = "M6: Serum Powder and similar."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs",
+  "crates/engine/src/decision.rs",
+  "crates/engine/src/frame.rs",
+  "crates/engine/src/frame.rs::could_mulligan",
+]
+tests = [
+  "crates/cards/tests/rules/odds.rs::serum_powder",
+  "crates/cards/tests/rules/odds.rs::serum_powder_after_a_mulligan",
+  "crates/sim/tests/properties.rs::games_with_odds_and_ends",
+]
 
 ["103.5c"]
 hash = "95c7e2407728"

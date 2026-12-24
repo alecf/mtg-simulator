@@ -4,7 +4,7 @@
 //! be written out with serde, so that is how all of them are gone through at once: as a
 //! `Node`, in which each word is recognizable, and back.
 
-use crate::types::{Color, Flag, Subtype, SubtypeKind};
+use crate::types::{Color, Flag, ObjId, Subtype, SubtypeKind};
 use crate::{
     card::{Ability, Body, Filter, Modify, Ref},
     keywords::Written,
@@ -65,6 +65,15 @@ fn put_for<T: Serialize + DeserializeOwned>(t: &T, from: &Node, to: &Node) -> T 
     let mut all = t.serialize(Writer).expect("everything in an ability can be written");
     all.replace(from, to);
     T::deserialize(all).expect("it was one before")
+}
+
+/// The abilities of a token that `maker` creates, which can refer to it. [CR 607.1d]
+pub(crate) fn made_by(all: &[Ability], maker: ObjId) -> Vec<Ability> {
+    let plain = |a: &&Ability| matches!(a, Ability::Keyword(_) | Ability::Named(_));
+    if all.iter().filter(|a| !plain(a)).count() == 0 {
+        return all.to_vec();
+    }
+    swap(&all.to_vec(), &Ref::Giver, &Ref::Maker(maker))
 }
 
 /// An ability with each `Filter::Chosen` in it changed to what was chosen, for giving it to

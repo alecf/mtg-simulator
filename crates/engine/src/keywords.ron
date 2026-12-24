@@ -308,7 +308,7 @@
 
     // ---- Entering with counters ----
 
-    // [CR 702.43a, 702.43b]
+    // [CR 115.1e, 702.43a, 702.43b]
     Modular: [
         Replace(would: Enter(what: [This]), does: [Counters(kind: "+1/+1", count: Given)]),
         Triggered(when: Moves(what: [This], from: Battlefield, to: Graveyard), body: (
@@ -620,7 +620,7 @@
         ],
     ))],
 
-    // The abilities are linked. [CR 702.72a, 702.72b, 702.72c]
+    // The abilities are linked. [CR 607.2k, 702.72a, 702.72b, 702.72c]
     Champion: [
         Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [MayPay(
             cost: [Exile(what: [Given, ControlledBy(You), Not(This)], slot: "championed")],
@@ -696,7 +696,7 @@
         ),
     ],
 
-    // The delayed ability is there as soon as the permanent is. [CR 702.109a]
+    // The delayed ability is there as soon as the permanent is. [CR 608.3g, 702.109a]
     Dash: [
         AlternativeCost(cost: [Given], name: "#name"),
         Replace(would: Enter(what: [This]), only_if: Paid("#name"), does: [Also([Delayed(ability: (
@@ -832,8 +832,8 @@
     )],
     // [CR 702.126a, 702.126b, 702.126c]
     Improvise: [PayInstead(what: [Type(Artifact), ControlledBy(You)])],
-    // [CR 702.66a, 702.66b, 702.66c]
-    Delve: [PayInstead(exile: true, what: [In(Graveyard), OwnedBy(You)])],
+    // What was exiled for it is `PaidWith("Delve")`. [CR 702.66a, 702.66b, 702.66c, 607.2q]
+    Delve: [PayInstead(exile: true, what: [In(Graveyard), OwnedBy(You)], slot: "#name")],
     // [CR 702.166a, 702.166b, 702.166c, 702.166d]
     Bargain: [OptionalCost(name: "#name", cost: [
         Sacrifice(what: [OneOf([Type(Artifact), Type(Enchantment), Token])]),

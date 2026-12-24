@@ -80,11 +80,13 @@ tests = [
 hash = "b0aaab500bd0"
 status = "implemented"
 code = [
+  "crates/engine/src/announce.rs::must_cast_free",
   "crates/engine/src/announce.rs::step_pay",
 ]
 tests = [
   "crates/cards/tests/rules/abilities.rs::a_mana_ability_reversed",
   "crates/cards/tests/rules/costs.rs::backing_out",
+  "crates/cards/tests/rules/odds.rs::not_that_able",
 ]
 
 ["118.4"]
@@ -280,8 +282,16 @@ tests = [
 
 ["118.8c"]
 hash = "b943cbd7457e"
-status = "todo"
-note = "M6: \"cast if able\"."
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::must_cast_free",
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/card.rs::asks_for_hidden_quality",
+]
+tests = [
+  "crates/cards/tests/rules/odds.rs::not_that_able",
+  "crates/sim/tests/properties.rs::games_with_odds_and_ends",
+]
 
 ["118.8d"]
 hash = "c2e1cdb5cae4"
@@ -486,8 +496,13 @@ tests = [
 
 ["118.13c"]
 hash = "43a4bf529339"
-status = "todo"
-note = "M6: hybrid symbols in the cost of a special action."
+status = "implemented"
+code = [
+  "crates/engine/src/resolve.rs::special",
+]
+tests = [
+  "crates/cards/tests/rules/odds.rs::hybrid_mana_in_a_disguise_cost",
+]
 
 ["118.14"]
 hash = "85c09043e230"

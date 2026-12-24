@@ -128,6 +128,27 @@ An effect can put what it did into a named `slot` for later ones (`Slot("name")`
 ])
 ```
 
+### Less common wordings
+
+| Oracle text | Written as |
+|---|---|
+| "As long as this isn't on the battlefield, it's ..." (113.6c) | `Static(elsewhere: true, does: [...])` |
+| "If this is the third time this ability has resolved this turn" (603.7h) | `Compare(TimesResolved, Eq, N(3))` |
+| "When you do [this] and [that] in the same turn" (603.1b) | `HasDone(You, [This, That])` as `only_if` |
+| "This ability can't be countered" (603.1a) | `uncounterable: true` in the body |
+| "You may pay {1} any number of times. When you do" (603.12a) | `MayPay(any_number: true, ...)`; X is how many times |
+| "Any time you could mulligan" (103.5b) | `CouldMulligan(effects: [...])` |
+| "Repeat this process" | `Process(does: [...], again: ...)` |
+| "Cards exiled with its delve ability" (607.2q) | `Now(PaidWith("Delve"))` |
+| "Choose ... at random" | `Choose(random: true, ...)` |
+| "They cast it without paying its mana cost if able" (118.8c) | `CastFree(must: true, ...)` |
+| "As though those cards were in your graveyard" (609.4a) | `AsThoughOwn(Graveyard)`, in `Rules` or by itself |
+| "[Spells] you cast gain [ability] as you cast them" (610.5) | `AsCast(of: Spells(...), gain: [Gain([...])])` |
+| "If you cast it any time a sorcery couldn't have been cast" (603.7g) | `CastAtOwnTime` as `only_if` |
+
+"The first spell you cast each turn has cascade" is an `AsCast` too: it is settled as the spell is
+put on the stack (601.2a), and the spell keeps the ability when what gave it has left.
+
 ### What a spell is cast for, and from where
 
 Kicker, buyback, flashback, escape, evoke, dash, blitz, spectacle, surge, and the like are

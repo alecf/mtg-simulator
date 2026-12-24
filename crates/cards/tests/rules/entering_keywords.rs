@@ -55,7 +55,7 @@ fn there(s: &Play, p: PlayerId, name: &str) -> usize {
 
 // ---- Modular and sunburst ----
 
-// All of its counters, also those it got later, or none. [CR 702.43a]
+// All of its counters, also those it got later, or none. [CR 115.1e, 702.43a]
 #[test]
 fn modular() {
     let s = scene().battlefield(A, "Arcbound Overseer (6 +1/+1); Memnite; Gray Ogre");

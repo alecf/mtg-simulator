@@ -6,6 +6,7 @@ use crate::{
         Ability, Activated, Body, Cmp, Condition, Cost, Effect, Except, Filter, Keyword, MayPlay,
         Modify, Palette, Pick, Ref, Slot, Spending, Static, Triggered, Under, Until, Value, When,
     },
+    keywords::Named,
     state::Zone,
     types::{CardType, CardTypes, Color, ColorSet, CounterKind, ManaType, Subtype, Supertypes},
     view::Chars,
@@ -79,6 +80,8 @@ pub enum Predefined {
     CursedRole,
     /// [CR 111.10k]
     MonsterRole,
+    /// [CR 111.10m]
+    RoyalRole,
     /// [CR 111.10n]
     SorcererRole,
     /// [CR 111.10p]
@@ -95,6 +98,8 @@ pub enum Predefined {
     Lander,
     /// [CR 111.10v]
     Mutagen,
+    /// [CR 111.10w]
+    Vibranium,
     /// [CR 111.10x]
     Heartwood,
 }
@@ -190,8 +195,13 @@ impl Predefined {
         // "Enchanted creature ..."
         let role = |name: &str, does: Vec<Modify>, more: Vec<Ability>| {
             let host = Filter::Among(Ref::Host(Box::new(Ref::This)));
-            let enchanted =
-                Static { what: vec![host], does, only_if: None, zone: Zone::Battlefield };
+            let enchanted = Static {
+                what: vec![host],
+                does,
+                only_if: None,
+                zone: Zone::Battlefield,
+                elsewhere: false,
+            };
             let own = [
                 Ability::Enchant(vec![Filter::Type(CardType::Creature)]),
                 Ability::Static(Arc::new(enchanted)),
@@ -254,7 +264,8 @@ impl Predefined {
                 let cost = vec![mana(1), Cost::Tap, discard, this()];
                 artifact("Blood", ability(cost, does(draw()), false))
             }
-            Predefined::Powerstone => {
+            // The same ability, but it is indestructible. [CR 111.10h, 111.10w]
+            Predefined::Powerstone | Predefined::Vibranium => {
                 let nonartifact = Filter::Not(Box::new(Filter::Type(CardType::Artifact)));
                 let not = Spending::Except(Box::new(Spending::Cast(vec![nonartifact])));
                 let add = Effect::AddManaOf {
@@ -266,7 +277,13 @@ impl Predefined {
                     choices: Palette::These(vec![ManaType::Colorless]),
                     count: Value::N(1),
                 };
-                artifact("Powerstone", ability(vec![Cost::Tap], does(add), false))
+                let mana = ability(vec![Cost::Tap], does(add), false);
+                if self == Predefined::Powerstone {
+                    return artifact("Powerstone", mana);
+                }
+                let mut out = artifact("Vibranium", mana);
+                out.abilities.insert(0, Ability::Keyword(Keyword::Indestructible));
+                out
             }
             Predefined::CursedRole => {
                 role("Cursed", vec![Modify::Base { power: one(), toughness: one() }], vec![])
@@ -274,6 +291,10 @@ impl Predefined {
             Predefined::MonsterRole => {
                 let trample = Modify::Gain(vec![Ability::Keyword(Keyword::Trample)]);
                 role("Monster", vec![boost(Value::N(1)), trample], vec![])
+            }
+            Predefined::RoyalRole => {
+                let ward = Modify::Gain(vec![Named::ward(1)]);
+                role("Royal", vec![boost(Value::N(1)), ward], vec![])
             }
             Predefined::VirtuousRole => {
                 let yours = Filter::ControlledBy(Ref::You);

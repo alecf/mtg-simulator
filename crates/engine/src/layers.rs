@@ -10,12 +10,12 @@ use crate::{
         Ability, Affected, Cant, Chosen, Condition, Cost, Except, Filter, HandSize, Keyword,
         Modify, Ref, Slot, Static, Until, Value,
     },
-    eval::Scope,
+    eval::{Paying, Scope},
     event::Event,
     keywords::{self, spelled_out, written},
     state::{Game, Object, Step, Zone},
     types::{
-        CardType, CardTypes, Color, DEFENSE, Designations, Entity, LOYALTY, ObjId, PlayerId,
+        CardType, CardTypes, Color, DEFENSE, Designations, Entity, HONE, LOYALTY, ObjId, PlayerId,
         Subtype, SubtypeKind,
     },
     view::{AbilityId, Chars, tap_for},
@@ -222,6 +222,9 @@ type Footprint = Option<Vec<(ObjId, Option<PlayerId>, Vec<Modify>)>>;
 /// Characteristics and controller, to go back to.
 type Before = Vec<(ObjId, Option<Arc<Chars>>, Option<PlayerId>)>;
 
+static EQUIPMENT: std::sync::LazyLock<Subtype> =
+    std::sync::LazyLock::new(|| "Equipment".parse().expect("the CR lists it"));
+
 impl Game {
     /// Work out the characteristics and controllers of everything from scratch.
     /// [CR 613.1, 613.5]
@@ -372,6 +375,19 @@ impl Game {
 
     /// The order doesn't matter among these and other effects that add to power and
     /// toughness. [CR 122.1a, 613.4c]
+    /// "A hone counter on an Equipment gives +1/+0 to any creature that Equipment is attached to."
+    /// [CR 122.1j]
+    fn honed(&self, host: ObjId) -> i32 {
+        let there = self.battlefield.iter().map(|o| self.obj(*o));
+        let on = there.filter(|o| o.attached == Some(Entity::Object(host)));
+        let on = on.filter_map(|o| Some((o.id, *o.counters.get(&*HONE)?)));
+        if !self.chars(host).is(CardType::Creature) {
+            return 0;
+        }
+        on.filter(|(o, _)| self.chars(*o).subtypes.contains(&*EQUIPMENT))
+            .map(|(_, n)| n as i32)
+            .sum()
+    }
     fn apply_counters(&mut self, id: ObjId) {
         let counters = &self.obj(id).counters;
         let (mut p, mut t) = (0, 0);
@@ -379,6 +395,7 @@ impl Game {
             let (a, b) = kind.power_toughness().unwrap_or((0, 0));
             (p, t) = (p + a * *n as i32, t + b * *n as i32);
         }
+        p += self.honed(id);
         if (p, t) != (0, 0) {
             let c = self.working_on(id);
             c.keep_base();
@@ -443,7 +460,9 @@ impl Game {
             for (i, a) in c.abilities.iter().enumerate() {
                 let source = match a {
                     // [CR 604.2, 604.3, 604.3a, 113.6a, 611.3b]
-                    Ability::Static(s) if o.works_in(s.zone) => Source::Static(s.clone()),
+                    Ability::Static(s) if o.works_in(s.zone) != s.elsewhere => {
+                        Source::Static(s.clone())
+                    }
                     Ability::Defines(v) => Source::Defines(v.clone()),
                     _ => continue,
                 };
@@ -499,6 +518,9 @@ impl Game {
             return on.iter().copied().filter(|o| self.present(*o).is_some()).collect();
         }
         match &e.source {
+            Source::Static(s) if s.elsewhere && s.what[..] == [Filter::This] => {
+                vec![e.scope.source]
+            }
             Source::Static(s) => {
                 self.find(&s.what, &e.scope(self)).into_iter().filter_map(Entity::object).collect()
             }
@@ -713,16 +735,56 @@ impl Game {
     }
     /// Effects about the next spell of a player begin with this one if it is like that.
     /// [CR 601.2a, 611.2f]
-    pub(crate) fn begin_with(&mut self, spell: ObjId) {
-        let by = self.obj(spell).controller;
+    fn next_begin(&self, spell: ObjId, by: PlayerId) -> Vec<usize> {
         let begins = |e: &Lasting| {
             let like = |what: &Vec<Filter>| self.has_qualities(spell.into(), what, &e.scope);
-            Some(e.scope.you) == by && e.next.as_ref().is_some_and(like)
+            e.scope.you == by && e.next.as_ref().is_some_and(like)
         };
-        let now: Vec<_> = (0..self.lasting.len()).filter(|i| begins(&self.lasting[*i])).collect();
-        if now.is_empty() {
+        (0..self.lasting.len()).filter(|i| begins(&self.lasting[*i])).collect()
+    }
+    /// What abilities give to this spell as it is cast, unless they have. [CR 610.5]
+    fn gained_as_cast(&self, spell: ObjId, by: PlayerId) -> Vec<Lasting> {
+        let is_one = |a: &Ability| matches!(a, Ability::AsCast { .. });
+        let mut there = self.battlefield.iter().chain(&self.command);
+        if !there.any(|o| self.chars(*o).abilities.iter().any(is_one)) {
+            return vec![];
+        }
+        let casting = Scope::new(spell, by).paying(Paying::Cast);
+        let gains = self.working().filter_map(|w| {
+            let Ability::AsCast { of, gain } = w.ability else { return None };
+            let scope =
+                Scope { of_static: false, ..self.affects(of, &w.scope(), &casting, false)? };
+            let same = |e: &Lasting| {
+                e.on == [spell] && (e.scope.source, e.scope.this) == (scope.source, scope.this)
+            };
+            if self.lasting.iter().any(same) {
+                return None;
+            }
+            Some(Lasting {
+                timestamp: self.clock,
+                does: gain.iter().map(|m| self.settle(m, &scope, spell)).collect(),
+                scope,
+                on: vec![spell],
+                rules: vec![],
+                next: None,
+                becomes: None,
+                lasts: Lasts::Forever,
+                end: None,
+            })
+        });
+        gains.collect()
+    }
+    /// Whether `begin_with` would do something that changes the spell.
+    pub(crate) fn begins_with(&self, spell: ObjId, by: PlayerId) -> bool {
+        let changes = |i: &usize| !self.lasting[*i].does.is_empty();
+        self.next_begin(spell, by).iter().any(changes) || !self.gained_as_cast(spell, by).is_empty()
+    }
+    pub(crate) fn begin_with(&mut self, spell: ObjId, by: PlayerId) {
+        let (now, gained) = (self.next_begin(spell, by), self.gained_as_cast(spell, by));
+        if now.is_empty() && gained.is_empty() {
             return;
         }
+        self.lasting.extend(gained);
         for i in now {
             let mut e = self.lasting[i].clone();
             e.scope.slots.insert(IT.into(), vec![spell.into()]);

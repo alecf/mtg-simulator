@@ -25,7 +25,7 @@ tests = [
 hash = "1d2521b840eb"
 status = "implemented"
 code = [
-  "crates/engine/src/layers.rs::apply_counters",
+  "crates/engine/src/layers.rs::honed",
   "crates/engine/src/types.rs::power_toughness",
 ]
 tests = [
@@ -123,8 +123,14 @@ note = "M7: rad counters."
 
 ["122.1j"]
 hash = "ddbe0a0ecaed"
-status = "todo"
-note = "M6: hone counters are for Equipment."
+status = "implemented"
+code = [
+  "crates/engine/src/layers.rs::honed",
+]
+tests = [
+  "crates/cards/tests/rules/odds.rs::hone_counters",
+  "crates/cards/tests/rules/odds.rs::hone_counters_elsewhere",
+]
 
 ["122.2"]
 hash = "fc1bd52e9fec"

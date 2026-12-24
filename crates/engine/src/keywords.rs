@@ -8,7 +8,7 @@
 use crate::{
     card::{Ability, Activated, Cant, Cmp, Condition, Cost, Filter, Ref, Slot, Value},
     state::Zone,
-    types::{CardType, Color, CounterKind},
+    types::{CardType, Color, CounterKind, ManaCost, ManaSymbol},
     words,
 };
 use serde::{Deserialize, Serialize};
@@ -55,6 +55,23 @@ pub struct Written {
     /// and the like. The word itself if it isn't there.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub name: Option<Slot>,
+}
+
+impl Named {
+    /// "Ward {n}", for what the rules themselves give it to.
+    pub(crate) fn ward(n: u32) -> Ability {
+        let ward = Written {
+            word: Keyword::Ward,
+            cost: vec![Cost::Mana(ManaCost(vec![ManaSymbol::Generic(n)]))],
+            n: None,
+            what: vec![],
+            spares: vec![],
+            ability: None,
+            below: vec![],
+            name: None,
+        };
+        Ability::Named(Arc::new(ward.try_into().expect("ward needs only a cost")))
+    }
 }
 
 impl From<Named> for Written {

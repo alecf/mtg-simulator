@@ -51,8 +51,15 @@ tests = [
 
 ["406.4"]
 hash = "2bc471604948"
-status = "todo"
-note = "M6: choosing at random from a pile of face-down cards."
+status = "implemented"
+code = [
+  "crates/engine/src/decision.rs::drawn_from_piles",
+  "crates/engine/src/event.rs::carry_out_batch",
+]
+tests = [
+  "crates/cards/tests/rules/odds.rs::choosing_from_a_pile",
+  "crates/sim/tests/properties.rs::games_with_odds_and_ends",
+]
 
 ["406.5"]
 hash = "e51e9e01f647"

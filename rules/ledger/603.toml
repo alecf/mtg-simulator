@@ -13,13 +13,25 @@ tests = [
 
 ["603.1a"]
 hash = "0db8240310e8"
-status = "todo"
-note = "M6: instructions after the effects of a triggered ability."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::zero",
+  "crates/engine/src/limits.rs::cant_happen",
+]
+tests = [
+  "crates/cards/tests/rules/odds.rs::a_trigger_that_cant_be_countered",
+]
 
 ["603.1b"]
 hash = "03d917ca6da4"
-status = "todo"
-note = "M6: whether \"all\" trigger conditions have happened."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::holds",
+  "crates/engine/src/state.rs::plan",
+]
+tests = [
+  "crates/cards/tests/rules/odds.rs::both_this_turn",
+]
 
 ["603.2"]
 hash = "334c5da040a0"
@@ -442,13 +454,26 @@ tests = [
 
 ["603.7g"]
 hash = "037e74cce915"
-status = "todo"
-note = "M6: delayed triggers from static abilities."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::holds",
+  "crates/engine/src/limits.rs::is_own_time",
+]
+tests = [
+  "crates/cards/tests/rules/odds.rs::armor_of_thorns",
+]
 
 ["603.7h"]
 hash = "3e8336cf11ee"
-status = "todo"
-note = "M6: \"the third time this ability has resolved this turn\"."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::you",
+  "crates/engine/src/state.rs::plan",
+]
+tests = [
+  "crates/cards/tests/rules/odds.rs::ashling",
+  "crates/cards/tests/rules/odds.rs::the_third_time",
+]
 
 ["603.8"]
 hash = "af682182ae8f"
@@ -596,5 +621,12 @@ examples = [
 
 ["603.12a"]
 hash = "61a11930c1bf"
-status = "todo"
-note = "M6: reflexive triggers on \"one or more\"."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/decision.rs",
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/odds.rs::primal_adversary",
+]

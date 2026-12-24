@@ -175,6 +175,9 @@ pub struct Announced {
     pub cast_by: Option<PlayerId>,
     /// The zone it was cast from.
     pub cast_from: Option<Zone>,
+    /// Nothing but its own ability let it be cast at that time. [CR 601.3b]
+    #[serde(default)]
+    pub own_time: bool,
     /// What the card was designated as before. [CR 702.143c]
     #[serde(default)]
     pub was: crate::types::Designations,
@@ -781,6 +784,10 @@ pub struct Turn {
     /// What was tapped to crew or saddle something this turn, or became crewed.
     /// [CR 702.122c, 702.171c]
     pub(crate) worked: Vec<(Act, ObjId, Option<ObjId>)>,
+    /// The keyword actions that players have done this turn. [CR 603.1b]
+    pub(crate) done: Vec<(PlayerId, Act)>,
+    /// How many times abilities have resolved this turn. [CR 603.7h]
+    pub(crate) resolutions: Vec<(ObjId, AbilityId, u32)>,
     /// The abilities for whose costs spells were cast this turn. [CR 702.185c]
     pub(crate) cast_for: Vec<Keyword>,
     /// Who has begun to activate which keyword abilities this turn. [CR 702.177b]

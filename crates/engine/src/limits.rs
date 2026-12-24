@@ -12,7 +12,7 @@ use crate::{
     event::{Event, Move},
     keywords,
     layers::{BEGAN, IT, Lasting},
-    state::{Cause, Game, PlayerSet, Zone},
+    state::{Announced, Cause, Game, PlayerSet, Zone},
     types::{CardType, Entity, ObjId, PlayerId},
     view::AbilityId,
 };
@@ -112,7 +112,8 @@ impl Game {
             std::iter::once(w).chain(theirs)
         })
     }
-    /// The abilities that this one says players have. [CR 702.11c, 702.16b, 702.18a]
+    /// The abilities that this one says players have.
+    /// [CR 113.1b, 613.10, 702.11c, 702.16b, 702.18a]
     fn players_have<'a>(&self, w: &Working<'a>) -> Vec<Working<'a>> {
         let Ability::PlayersHave { who, have, only_if } = w.ability else { return vec![] };
         let s = w.scope();
@@ -295,7 +296,7 @@ impl Game {
             return vec![];
         }
         let mut out = self.permits_of_effects(p, card);
-        if there.owner != p {
+        if there.owner != p && !self.borrows(p, there.zone) {
             return out;
         }
         let s = Scope::new(card, p);
@@ -333,7 +334,7 @@ impl Game {
         may && {
             // What it will be matters only if it has to be like something.
             let g = match m.what {
-                Ref::Those(..) | Ref::All(_) => self.as_played(card),
+                Ref::Those(..) | Ref::All(_) => self.as_played(p, card),
                 _ => Cow::Borrowed(self),
             };
             g.ref_objects(&m.what, &s).contains(&card)
@@ -371,16 +372,27 @@ impl Game {
         out
     }
     /// This game if that card, exiled face down, were face up, as it will be just before it is
-    /// played. [CR 406.3a]
-    pub(crate) fn as_played(&self, card: ObjId) -> Cow<'_, Game> {
+    /// played, or if it had what it will gain as `p` casts it. [CR 406.3a, 601.2a, 610.5]
+    pub(crate) fn as_played(&self, p: PlayerId, card: ObjId) -> Cow<'_, Game> {
         let o = self.obj(card);
-        if o.zone != Zone::Exile || o.face_down.is_none() {
-            return Cow::Borrowed(self);
+        if o.zone == Zone::Exile && o.face_down.is_some() {
+            let mut g = self.clone();
+            g.objects.get_mut(card).face_down = None;
+            g.apply_layers();
+            return Cow::Owned(g);
         }
-        let mut g = self.clone();
-        g.objects.get_mut(card).face_down = None;
-        g.apply_layers();
-        Cow::Owned(g)
+        if o.zone != Zone::Stack && self.begins_with(card, p) {
+            let mut g = self.clone();
+            g.begin_with(card, p);
+            return Cow::Owned(g);
+        }
+        Cow::Borrowed(self)
+    }
+    /// Whether `p` can play cards of other players there as though they were their own.
+    /// [CR 609.4a]
+    fn borrows(&self, p: PlayerId, zone: Zone) -> bool {
+        self.working()
+            .any(|w| w.you == p && matches!(w.ability, Ability::AsThoughOwn(z) if *z == zone))
     }
     /// The special actions `p`, who has priority, could take with their cards. [CR 116.2]
     pub(crate) fn specials(&self, p: PlayerId, means: &Means) -> Vec<Choice> {
@@ -457,8 +469,10 @@ impl Game {
     pub(crate) fn playable(&self, p: PlayerId) -> Vec<ObjId> {
         let mut out = self.player(p).hand.clone();
         out.extend(self.allowed(p));
+        let others = self.borrows(p, Zone::Graveyard).then(|| self.apnap().filter(|q| *q != p));
+        let others = others.into_iter().flatten().flat_map(|q| &self.player(q).graveyard);
         let own = self.player(p).graveyard.iter().chain(&self.exile);
-        for c in own {
+        for c in own.chain(others) {
             if !out.contains(c) && !self.own_permits(p, *c).is_empty() {
                 out.push(*c);
             }
@@ -471,10 +485,14 @@ impl Game {
         for w in self.working().filter(|w| w.you == p) {
             let Ability::MayPlayFrom { from, what } = w.ability else { continue };
             let cards = self.zone(*from, p);
-            let cards = match from {
-                Zone::Library => &cards[cards.len().saturating_sub(1)..],
-                _ => cards,
+            let mut cards = match from {
+                Zone::Library => cards[cards.len().saturating_sub(1)..].to_vec(),
+                _ => cards.to_vec(),
             };
+            if *from == Zone::Graveyard && self.borrows(p, *from) {
+                let others = self.apnap().filter(|q| *q != p);
+                cards.extend(others.flat_map(|q| &self.player(q).graveyard));
+            }
             let s = w.scope();
             let able = |c: &ObjId| {
                 // Of a card nobody has shown them, they can't tell. [CR 601.3f]
@@ -625,6 +643,15 @@ impl Game {
     pub(crate) fn cant_play_lands(&self, p: PlayerId) -> bool {
         self.stops(p, |c| if let Cant::PlayLands(who) = c { Some(who) } else { None })
     }
+    /// Whether they can't play this land, or any. [CR 305.1, 101.2]
+    pub(crate) fn cant_play_land(&self, p: PlayerId, card: ObjId) -> bool {
+        let from = self.obj(card).zone;
+        self.cant_play_lands(p)
+            || self.stops(p, |c| match c {
+                Cant::PlayLandsFrom(who, zone) if *zone == from => Some(who),
+                _ => None,
+            })
+    }
     fn cant_win(&self, p: PlayerId) -> bool {
         self.stops(p, |c| if let Cant::WinGame(who) = c { Some(who) } else { None })
     }
@@ -692,6 +719,10 @@ impl Game {
                     matches!(c, Cant::BeCountered(what)
                         if self.has_qualities((*obj).into(), what, &s))
                 };
+                let says = |a: &Announced| a.parts.iter().any(|p| p.body.uncounterable);
+                if self.obj(*obj).announced.as_deref().is_some_and(says) {
+                    return true; // [CR 603.1a]
+                }
                 // [CR 113.6g]
                 let own = self.abilities_of(*obj);
                 let mut own = own.filter_map(|(o, _, a)| self.cant(a, || self.own_scope(o)));
@@ -785,6 +816,11 @@ impl Game {
             true => Some(Timing::AsThoughFlash),
             false => Some(Timing::MaybeAsThoughFlash),
         }
+    }
+    /// Whether only the card's own ability lets it be cast at this time. [CR 601.3b, 603.7g]
+    pub(crate) fn is_own_time(&self, s: &Scope, t: Timing) -> bool {
+        t != Timing::Normal
+            && self.flash_permissions(s, false).iter().all(|f| f.of == Affected::This)
     }
     /// What has to be paid for casting it at this time. [CR 601.3c]
     pub(crate) fn cost_of_timing(&self, s: &Scope, t: Timing) -> Vec<Cost> {

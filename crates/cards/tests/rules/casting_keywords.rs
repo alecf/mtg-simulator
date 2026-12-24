@@ -407,7 +407,7 @@ fn evoke() {
     t.permanent("Mulldrifter");
 }
 // Haste, and back to its owner's hand at the beginning of the next end step.
-// [CR 702.109a]
+// [CR 608.3g, 702.109a]
 #[test]
 fn dash() {
     let s = scene().battlefield(A, "2 Mountain").hand(A, "Mardu Scout").start(A, PrecombatMain);
@@ -442,7 +442,7 @@ fn dash_and_dying_or_copying() {
     assert_eq!((hand(&s, A), s.names(A, Zone::Battlefield).len()), (0, 7));
 }
 // Haste, a card when it dies, and sacrificed at the beginning of the next end step.
-// [CR 702.152a]
+// [CR 608.3g, 702.152a]
 #[test]
 fn blitz() {
     let s = scene().battlefield(A, "4 Forest").hand(A, "Riveteers Decoy; Kill");

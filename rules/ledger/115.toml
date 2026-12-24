@@ -59,8 +59,13 @@ tests = [
 
 ["115.1e"]
 hash = "ca8fdc5b9a1b"
-status = "todo"
-note = "M6: keyword abilities with targets."
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/entering_keywords.rs::modular",
+]
 
 ["115.2"]
 hash = "53d743b3783e"

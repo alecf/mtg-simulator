@@ -1754,6 +1754,43 @@ fn games_with_bonds_keep_all_invariants() {
     check_many(&matchup(BONDS, DISGUISES), 64, games(100), 12, None).unwrap();
 }
 
+const ODDS_RED_GREEN: &[(usize, &str)] = &[
+    (10, "Mountain"),
+    (8, "Forest"),
+    (6, "Plains"),
+    (4, "Serum Powder"),
+    (3, "Royal Treatment"),
+    (3, "Dwalin, Weaponmaster"),
+    (3, "Ashling the Pilgrim"),
+    (3, "Primal Adversary"),
+    (3, "Saproling Burst"),
+    (2, "Sigarda's Splendor"),
+    (4, "Shaman's Trance"),
+    (3, "Vedalken Orrery"),
+    (3, "Wild Evocation"),
+    (3, "Ashling, the Limitless"),
+    (2, "Armor of Thorns"),
+];
+const ODDS_BLUE_BLACK: &[(usize, &str)] = &[
+    (10, "Island"),
+    (8, "Swamp"),
+    (6, "Mountain"),
+    (4, "Shuri's Fabricator"),
+    (3, "Grist, the Hunger Tide"),
+    (2, "Forest"),
+    (4, "Murktide Regent"),
+    (4, "Skeletal Scrying"),
+    (3, "Tetravus"),
+    (6, "Faithless Looting"),
+    (5, "Bomat Courier"),
+    (5, "Cryptic Cruiser"),
+];
+// [CR 103.5b, 118.8c, 406.4, 607.1d, 607.2c, 609.4a, 610.5]
+#[test]
+fn games_with_odds_and_ends() {
+    check_many(&matchup(ODDS_RED_GREEN, ODDS_BLUE_BLACK), 67, games(100), 12, None).unwrap();
+}
+
 const BESTOWERS: &[(usize, &str)] = &[
     (10, "Forest"),
     (8, "Island"),
@@ -1862,6 +1899,8 @@ fn every_card_with_an_ability_is_played() {
         DISGUISES,
         BONDS,
         RARITIES,
+        ODDS_RED_GREEN,
+        ODDS_BLUE_BLACK,
         BESTOWERS,
         KEYWORDS_WHITE_RED,
         KEYWORDS_BLUE_BLACK_GREEN,

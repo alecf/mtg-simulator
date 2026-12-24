@@ -556,6 +556,8 @@ Reason = Literal[
     "Mulligan",
     "MulliganBottom",
     "OpeningHand",
+    "CouldMulligan",
+    "HowOften",
     "Priority",
     "ManaAbilities",
     "SpendMana",

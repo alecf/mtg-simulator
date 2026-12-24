@@ -132,8 +132,14 @@ tests = [
 
 ["107.3d"]
 hash = "5b5ca4d972d0"
-status = "todo"
-note = "M6: X in the cost of a special action."
+status = "implemented"
+code = [
+  "crates/engine/src/resolve.rs::special",
+]
+tests = [
+  "crates/cards/tests/rules/face_down.rs::warbreak_trumpeter",
+  "crates/cards/tests/rules/face_down.rs::x_in_a_disguise_cost",
+]
 
 ["107.3e"]
 hash = "8580322d22b6"
@@ -494,5 +500,10 @@ note = "M7: tickets."
 
 ["107.18"]
 hash = "3469fed599f8"
-status = "todo"
-note = "M6: pawprint modes."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::zero",
+]
+tests = [
+  "crates/cards/tests/rules/mode_keywords.rs::pawprints",
+]

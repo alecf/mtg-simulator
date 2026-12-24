@@ -45,8 +45,15 @@ tests = [
 
 ["607.1d"]
 hash = "472ac6f86854"
-status = "todo"
-note = "M6: abilities linked across two objects."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::you",
+  "crates/engine/src/words.rs::made_by",
+]
+tests = [
+  "crates/cards/tests/rules/odds.rs::saproling_burst",
+  "crates/sim/tests/properties.rs::games_with_odds_and_ends",
+]
 
 ["607.2"]
 hash = "95d7ba72681f"
@@ -83,8 +90,16 @@ tests = [
 
 ["607.2c"]
 hash = "910605830387"
-status = "todo"
-note = "M6: \"created with this object\"."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::you",
+]
+tests = [
+  "crates/cards/tests/rules/odds.rs::saproling_burst",
+  "crates/cards/tests/rules/odds.rs::tetravus",
+  "crates/cards/tests/rules/odds.rs::tetravus_takes_back_its_own",
+  "crates/sim/tests/properties.rs::games_with_odds_and_ends",
+]
 
 ["607.2d"]
 hash = "017aaed3dd23"
@@ -112,8 +127,14 @@ tests = [
 
 ["607.2e"]
 hash = "a9bf628347a4"
-status = "todo"
-note = "M6: noted information."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+]
+tests = [
+  "crates/cards/tests/rules/odds.rs::sigardas_splendor",
+  "crates/cards/tests/rules/odds.rs::sigardas_splendor_notes_again",
+]
 
 ["607.2f"]
 hash = "9abdd1e27d93"
@@ -165,13 +186,21 @@ examples = [
 
 ["607.2j"]
 hash = "4df63ddcb6b1"
-status = "todo"
-note = "M6: a variable additional cost."
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::step_announce",
+]
+tests = [
+  "crates/cards/tests/rules/odds.rs::skeletal_scrying",
+]
 
 ["607.2k"]
 hash = "a6aa04cc073b"
-status = "todo"
-note = "M6: champion."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::you",
+  "crates/engine/src/keywords.ron",
+]
 tests = [
   "crates/cards/tests/rules/entering_keywords.rs::champion_that_left",
 ]
@@ -203,8 +232,13 @@ code = [
 
 ["607.2q"]
 hash = "54b361b47d13"
-status = "todo"
-note = "M6: exiled while paying a cost."
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/odds.rs::murktide_regent",
+]
 
 ["607.3"]
 hash = "f79e1ac0c40e"

@@ -129,5 +129,14 @@ tests = [
 
 ["610.5"]
 hash = "2a42a5192567"
-status = "todo"
-note = "M6: effects that give a spell an ability as it is cast."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs",
+  "crates/engine/src/layers.rs::gained_as_cast",
+  "crates/engine/src/limits.rs::as_played",
+]
+tests = [
+  "crates/cards/tests/rules/odds.rs::ashling_the_limitless",
+  "crates/cards/tests/rules/odds.rs::ashling_the_limitless_elsewhere",
+  "crates/sim/tests/properties.rs::games_with_odds_and_ends",
+]

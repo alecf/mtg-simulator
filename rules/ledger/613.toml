@@ -202,7 +202,7 @@ status = "implemented"
 code = [
   "crates/engine/src/card.rs::itself",
   "crates/engine/src/layers.rs",
-  "crates/engine/src/layers.rs::apply_counters",
+  "crates/engine/src/layers.rs::honed",
 ]
 tests = [
   "crates/cards/tests/rules/layers.rs::creatures_with_no_abilities",
@@ -490,8 +490,14 @@ examples = [
 
 ["613.10"]
 hash = "433fe512a1c0"
-status = "todo"
-note = "M6: effects on players, such as protection."
+status = "implemented"
+code = [
+  "crates/engine/src/limits.rs::players_have",
+]
+tests = [
+  "crates/cards/tests/rules/odds.rs::what_players_have",
+  "crates/cards/tests/rules/protecting.rs::a_player_with_hexproof",
+]
 
 ["613.11"]
 hash = "dd3cc6f2aa13"

@@ -548,7 +548,7 @@ impl Game {
     /// Whether an instruction to cast it for what `permit` says can be followed. When it is
     /// cast doesn't matter. [CR 608.2g]
     pub(crate) fn could_cast_as(&self, p: PlayerId, card: ObjId, permit: &Permit) -> bool {
-        if let Cow::Owned(g) = self.as_played(card) {
+        if let Cow::Owned(g) = self.as_played(p, card) {
             return g.could_cast_as(p, card, permit);
         }
         let scope = Scope::new(card, p).paying(Paying::Cast);
@@ -566,7 +566,7 @@ impl Game {
     }
     /// Without paying the mana cost. [CR 118.9d, 608.2g]
     pub(crate) fn could_cast_free(&self, p: PlayerId, card: ObjId) -> bool {
-        if let Cow::Owned(g) = self.as_played(card) {
+        if let Cow::Owned(g) = self.as_played(p, card) {
             return g.could_cast_free(p, card);
         }
         let scope = Scope::new(card, p).paying(Paying::Cast);
@@ -577,6 +577,24 @@ impl Game {
                 .cheapest_modes(card, &scope)
                 .iter()
                 .any(|m| self.could_pay(p, &self.additional_costs(card, m, &scope), &scope))
+    }
+    /// Whether a player who casts this "if able" without paying its mana cost, and could, has to.
+    /// Nobody has to use mana abilities, or to show that they have a certain card in a hidden
+    /// zone. [CR 118.3c, 118.8c]
+    pub(crate) fn must_cast_free(&self, p: PlayerId, card: ObjId) -> bool {
+        let scope = Scope::new(card, p).paying(Paying::Cast);
+        let pool = Means {
+            abilities: vec![],
+            sources: self.sources(p, std::iter::empty()),
+            changers: self.cost_changers(),
+        };
+        let pays = |costs: &[Cost]| {
+            !costs.iter().any(|c| c.asks_for_hidden_quality())
+                && self.could_pay_for_spell(p, card, costs, &None, &scope, &pool)
+        };
+        self.cheapest_modes(card, &scope)
+            .iter()
+            .any(|m| pays(&self.additional_costs(card, m, &scope)))
     }
     fn has_targets_to_cast(&self, card: ObjId, scope: &Scope) -> bool {
         let all = self.bodies(card, &[], &scope.assumed);
@@ -1054,6 +1072,7 @@ impl Game {
                         self.frames.push(Frame::Announce(f));
                         return self.ask(player, Reason::X, Kind::Number { min: 0, max });
                     };
+                    // Also what variable costs refer to later. [CR 607.2j]
                     f.announced.x = Some(x as i32);
                 }
                 f.stage = Stage::Symbols;
@@ -1242,7 +1261,8 @@ impl Game {
         out.extend(f.spliced.iter().flat_map(|(_, cost)| cost.clone()));
         out
     }
-    /// The cards that can still be spliced onto a spell, and for what. [CR 702.47a, 702.47b]
+    /// The cards that can still be spliced onto a spell, and for what.
+    /// [CR 612.10, 702.47a, 702.47b]
     fn spliceable(&self, f: &Announce, obj: ObjId, s: &Scope) -> Vec<(ObjId, Vec<Cost>)> {
         let What::Cast { free, .. } = f.what else { return vec![] };
         let mut out = vec![];
@@ -1447,7 +1467,9 @@ impl Game {
             if let What::Activate { source, which, .. } = f.what {
                 events.extend(self.begins_to_activate(f.player, source, which));
             }
-            if let What::Cast { card, .. } = f.what {
+            if let What::Cast { card, timing, .. } = f.what {
+                let s = Scope::new(card, f.player).paying(Paying::Cast);
+                f.announced.own_time = self.is_own_time(&s, timing);
                 f.announced.cast_from = Some(self.obj(card).zone);
                 f.announced.was = self.chars(card).designations;
             }

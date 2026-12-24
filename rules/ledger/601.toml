@@ -29,7 +29,9 @@ hash = "465cda6dbfda"
 status = "implemented"
 code = [
   "crates/engine/src/announce.rs::propose_object",
-  "crates/engine/src/layers.rs::begin_with",
+  "crates/engine/src/card.rs",
+  "crates/engine/src/layers.rs::next_begin",
+  "crates/engine/src/limits.rs::as_played",
   "crates/engine/src/limits.rs::playable",
 ]
 tests = [
@@ -38,6 +40,8 @@ tests = [
   "crates/cards/tests/rules/for_a_time.rs::insist",
   "crates/cards/tests/rules/for_a_time.rs::the_next_spell_is_black",
   "crates/cards/tests/rules/libraries.rs::casting_the_top_card",
+  "crates/cards/tests/rules/odds.rs::ashling_the_limitless",
+  "crates/cards/tests/rules/odds.rs::the_next_spell_has_convoke",
 ]
 
 ["601.2b"]
@@ -59,6 +63,7 @@ tests = [
   "crates/cards/tests/rules/costs.rs::hybrid_mana",
   "crates/cards/tests/rules/markers.rs::wild_unraveling",
   "crates/cards/tests/rules/mode_keywords.rs::emerge_chooses_early",
+  "crates/cards/tests/rules/odds.rs::skeletal_scrying",
   "crates/cards/tests/rules/rare_keywords.rs::splicing",
   "crates/cards/tests/rules/spells.rs::choosing_a_mode",
   "crates/cards/tests/rules/spells.rs::choosing_x",
@@ -293,6 +298,8 @@ code = [
   "crates/engine/src/card.rs::zero",
   "crates/engine/src/limits.rs",
   "crates/engine/src/limits.rs::flash_permissions",
+  "crates/engine/src/limits.rs::is_own_time",
+  "crates/engine/src/state.rs::triggered",
 ]
 tests = [
   "crates/cards/tests/rules/corners.rs::flash_if_x_is_large",

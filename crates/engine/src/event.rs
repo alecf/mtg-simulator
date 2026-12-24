@@ -1044,6 +1044,14 @@ impl Game {
         for e in &mut events {
             self.apply(e);
         }
+        // What moved together arrived together. [CR 406.4]
+        for e in &events {
+            if let Event::Move(Move { became: Some(id), .. }) = e
+                && self.objects.get(*id).is_some()
+            {
+                self.objects.get_mut(*id).arrived = self.clock;
+            }
+        }
         // Before anything can trigger from what has entered. [CR 603.6b]
         let changed = self.refresh();
         events.extend(changed);
@@ -1065,7 +1073,8 @@ impl Game {
                 ..
             }) = e
             {
-                self.begin_with(*id);
+                let by = self.obj(*id).controller.expect("on the stack");
+                self.begin_with(*id, by);
             }
         }
         self.notice_triggers(&events, &before, again);
@@ -1222,6 +1231,8 @@ impl Game {
                 self.turn.hits.clear();
                 self.turn.discarded.clear();
                 self.turn.worked.clear();
+                self.turn.done.clear();
+                self.turn.resolutions.clear();
                 self.turn.activated.clear();
                 self.turn.defenders.clear();
                 self.turn.attacked.clear();
@@ -1508,7 +1519,10 @@ impl Game {
                 self.objects.get_mut(*obj).departed =
                     Some(Departed { chars, became: None, followed: false });
             }
-            Event::Did { act, what, to, .. } => {
+            Event::Did { act, player, what, to, .. } => {
+                if !self.turn.done.contains(&(*player, *act)) {
+                    self.turn.done.push((*player, *act));
+                }
                 if matches!(act, Act::Crew | Act::BecomeCrewed | Act::Saddle) {
                     self.turn.worked.extend(what.iter().map(|o| (*act, *o, *to)));
                 }
