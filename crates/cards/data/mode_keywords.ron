@@ -83,6 +83,23 @@
             ),
         ])),
     ]),
+    (name: "Tifa's Limit Break", mana_cost: "{G}", types: [Instant], abilities: [
+        Keyword(Tiered),
+        Spell(modes: (options: [
+            (
+                cost: [Mana("{0}")], targets: [(what: [Type(Creature)])],
+                effects: [Lasting(what: Target(0), does: [Boost(power: N(2), toughness: N(2))])],
+            ),
+            (
+                cost: [Mana("{2}")], targets: [(what: [Type(Creature)])],
+                effects: [Lasting(what: Target(0), does: [Multiply(power: 2, toughness: 2)])],
+            ),
+            (
+                cost: [Mana("{6}{G}")], targets: [(what: [Type(Creature)])],
+                effects: [Lasting(what: Target(0), does: [Multiply(power: 3, toughness: 3)])],
+            ),
+        ])),
+    ]),
     (name: "Thunder Magic", mana_cost: "{R}", types: [Instant], abilities: [
         Keyword(Tiered),
         Spell(modes: (options: [

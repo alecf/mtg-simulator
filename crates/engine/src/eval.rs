@@ -469,6 +469,10 @@ impl Game {
                 let who = self.ref_players(who, s).into_iter();
                 who.map(|p| self.player(p).speed.unwrap_or(0) as i32).sum()
             }
+            Value::TimesTempted(who) => {
+                let who = self.ref_players(who, s).into_iter();
+                who.map(|p| self.player(p).tempted as i32).sum()
+            }
             Value::TimesResolved => {
                 let all = &self.turn.resolutions;
                 let this =

@@ -178,8 +178,8 @@ flags! {
     Supertype { Basic, Legendary, Ongoing, Snow, World }
 
     /// Something a permanent can be that isn't a characteristic, and that isn't copied.
-    /// [CR 701.37b, 701.60b, 701.64b, 702.112b, 702.171b]
-    Designation { Monstrous, Suspected, Harnessed, Renowned, Embalmed, Saddled, Foretold, Plotted, Warped, CitysBlessing, EnduringStory }
+    /// [CR 701.37b, 701.54b, 701.60b, 701.64b, 702.112b, 702.171b]
+    Designation { Monstrous, Suspected, Harnessed, Renowned, Embalmed, Saddled, Foretold, Plotted, Warped, RingBearer, CitysBlessing, EnduringStory }
 }
 
 pub type ColorSet = EnumSet<Color>;

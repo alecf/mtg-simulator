@@ -1754,6 +1754,33 @@ fn games_with_bonds_keep_all_invariants() {
     check_many(&matchup(BONDS, DISGUISES), 64, games(100), 12, None).unwrap();
 }
 
+const RING_WHITE_BLUE: &[(usize, &str)] = &[
+    (10, "Island"),
+    (10, "Plains"),
+    (6, "Forest"),
+    (6, "Birthday Escape"),
+    (4, "Dreadful as the Storm"),
+    (4, "Gandalf, Friend of the Shire"),
+    (4, "Galadriel of Lothlórien"),
+    (4, "Frodo Baggins"),
+    (6, "Memnite"),
+    (4, "Tifa's Limit Break"),
+];
+const RING_WHITE_BLACK: &[(usize, &str)] = &[
+    (13, "Swamp"),
+    (12, "Plains"),
+    (4, "Call of the Ring"),
+    (4, "Ringwraiths"),
+    (4, "Frodo, Sauron's Bane"),
+    (4, "Boromir, Warden of the Tower"),
+    (8, "Memnite"),
+];
+// [CR 701.54, 701.54a, 701.54c]
+#[test]
+fn games_with_the_ring() {
+    check_many(&matchup(RING_WHITE_BLUE, RING_WHITE_BLACK), 68, games(100), 12, None).unwrap();
+}
+
 const ODDS_RED_GREEN: &[(usize, &str)] = &[
     (10, "Mountain"),
     (8, "Forest"),
@@ -1899,6 +1926,8 @@ fn every_card_with_an_ability_is_played() {
         DISGUISES,
         BONDS,
         RARITIES,
+        RING_WHITE_BLUE,
+        RING_WHITE_BLACK,
         ODDS_RED_GREEN,
         ODDS_BLUE_BLACK,
         BESTOWERS,

@@ -1,0 +1,108 @@
+// The Ring tempts you. [CR 701.54]
+[
+    (name: "Call of the Ring", mana_cost: "{1}{B}", types: [Enchantment], abilities: [
+        Triggered(when: Step(step: Upkeep, whose: You), body: (effects: [Act(act: Tempt)])),
+        Triggered(when: Does(act: ChooseRingBearer, who: You), body: (effects: [
+            MayPay(cost: [Life(N(2))], then: [Draw(who: You)]),
+        ])),
+    ]),
+    (name: "Birthday Escape", mana_cost: "{U}", types: [Sorcery], abilities: [
+        Spell(effects: [Draw(who: You), Act(act: Tempt)]),
+    ]),
+    (name: "Dreadful as the Storm", mana_cost: "{2}{U}", types: [Instant], abilities: [
+        Spell(targets: [(what: [Type(Creature)])], effects: [
+            Lasting(what: Target(0), does: [Base(power: N(5), toughness: N(5))]),
+            Act(act: Tempt),
+        ]),
+    ]),
+    (name: "Ringwraiths", mana_cost: "{4}{B}{B}", types: [Creature],
+     subtypes: ["Wraith", "Knight"], power: 5, toughness: 5, abilities: [
+        Triggered(when: Moves(what: [This], to: Battlefield), body: (
+            targets: [(what: [Type(Creature), ControlledBy(Opponents)])],
+            effects: [
+                Lasting(what: Target(0), does: [Boost(power: N(-3), toughness: N(-3))]),
+                If(cond: Is(Target(0), [Supertype(Legendary)]), then: [
+                    LoseLife(who: Controller(Target(0)), amount: N(3)),
+                ]),
+            ],
+        )),
+        Triggered(
+            when: Does(act: Tempt, who: You), zone: Graveyard,
+            body: (effects: [Move(what: This, to: Hand)]),
+        ),
+    ]),
+    (name: "Gandalf, Friend of the Shire", mana_cost: "{3}{U}", supertypes: [Legendary],
+     types: [Creature], subtypes: ["Avatar", "Wizard"], power: 2, toughness: 4, abilities: [
+        Keyword(Flash),
+        AsThoughFlash(of: Spells(cast_by: You, what: [Type(Sorcery)])),
+        Triggered(
+            when: Does(act: Tempt, who: You), only_if: Is(Triggering, [Not(This)]),
+            body: (effects: [Draw(who: You)]),
+        ),
+    ]),
+    (name: "Galadriel of Lothlórien", mana_cost: "{1}{G}{U}", supertypes: [Legendary],
+     types: [Creature], subtypes: ["Elf", "Noble"], power: 3, toughness: 3, abilities: [
+        Triggered(
+            when: Does(act: Tempt, who: You), only_if: Is(Triggering, [Not(This)]),
+            body: (effects: [Act(act: Scry, count: N(3))]),
+        ),
+        Triggered(when: Does(act: Scry, who: You), body: (effects: [May(then: [
+            Note(what: Top(), slot: "it"),
+            Reveal(what: Slot("it")),
+            If(cond: Is(Slot("it"), [Type(Land)]), then: [
+                Move(what: Slot("it"), to: Battlefield, tapped: true),
+            ]),
+        ])])),
+    ]),
+    // [CR 701.54e]
+    (name: "Frodo Baggins", mana_cost: "{G}{W}", supertypes: [Legendary], types: [Creature],
+     subtypes: ["Halfling", "Scout"], power: 1, toughness: 3, abilities: [
+        Triggered(
+            when: AnyOf([
+                Moves(what: [This], to: Battlefield),
+                Moves(
+                    what: [Other, Supertype(Legendary), Type(Creature), ControlledBy(You)],
+                    to: Battlefield,
+                ),
+            ]),
+            body: (effects: [Act(act: Tempt)]),
+        ),
+        Must(what: BeBlocked(what: [This, Designated(RingBearer), ControlledBy(You)])),
+    ]),
+    (name: "Frodo, Sauron's Bane", mana_cost: "{W}", supertypes: [Legendary], types: [Creature],
+     subtypes: ["Halfling", "Citizen"], power: 1, toughness: 2, abilities: [
+        Activated(cost: [Mana("{W/B}{W/B}")], body: (effects: [
+            If(cond: Is(This, [Subtype("Citizen")]), then: [Lasting(until: Forever, does: [
+                Subtypes(types: ["Halfling", "Scout"]), Base(power: N(2), toughness: N(3)),
+                Gain([Keyword(Lifelink)]),
+            ])]),
+        ])),
+        Activated(cost: [Mana("{B}{B}{B}")], body: (effects: [
+            If(cond: Is(This, [Subtype("Scout")]), then: [Lasting(until: Forever, does: [
+                Subtypes(types: ["Halfling", "Rogue"]),
+                Gain([Triggered(
+                    when: Damage(source: [This], to: [Player], combat_only: true),
+                    body: (effects: [If(
+                        cond: Compare(TimesTempted(You), Ge, N(4)),
+                        then: [LoseGame(TriggeringPlayer)],
+                        or_else: [Act(act: Tempt)],
+                    )]),
+                )]),
+            ])]),
+        ])),
+    ]),
+    (name: "Boromir, Warden of the Tower", mana_cost: "{2}{W}", supertypes: [Legendary],
+     types: [Creature], subtypes: ["Human", "Soldier"], power: 3, toughness: 3, abilities: [
+        Keyword(Vigilance),
+        Triggered(
+            when: Casts(who: Opponents), only_if: Is(Triggering, [ManaSpent(Eq, 0)]),
+            body: (effects: [Counter(Triggering)]),
+        ),
+        Activated(cost: [Sacrifice(what: [This])], body: (effects: [
+            Lasting(what: All([Type(Creature), ControlledBy(You)]), does: [
+                Gain([Keyword(Indestructible)]),
+            ]),
+            Act(act: Tempt),
+        ])),
+    ]),
+]

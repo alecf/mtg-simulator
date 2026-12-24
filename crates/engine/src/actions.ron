@@ -478,6 +478,69 @@
         RemoveCounters(kind: "time", count: N(1), from: Slot("#sooner")),
         Did(act: TimeTravel, who: Slot("#p")),
     ])],
+    // The emblem comes first, then its next ability, then the choice, by the rulings. It has all
+    // four abilities from the beginning, and those that it shouldn't have yet don't trigger.
+    // Choosing the same creature again counts. [CR 701.54a, 701.54c, 701.54d]
+    Tempt: [ForEach(what: Slot("#who"), slot: "#p", do: [
+        If(cond: Compare(TimesTempted(Slot("#p")), Eq, N(0)), then: [
+            Emblem(who: Slot("#p"), name: "The Ring", abilities: [
+                Static(
+                    what: [Designated(RingBearer), ControlledBy(You)],
+                    does: [Supertypes(add: [Legendary])],
+                ),
+                Cant(what: Block(
+                    what: [Not(Power(Le, Power(All([Designated(RingBearer), ControlledBy(You)]))))],
+                    whom: [Designated(RingBearer), ControlledBy(You)],
+                )),
+                Triggered(
+                    when: Attacks(what: [Designated(RingBearer), ControlledBy(You)]),
+                    only_if: Compare(TimesTempted(You), Ge, N(2)),
+                    body: (effects: [Draw(who: You), Discard(who: You)]),
+                ),
+                Triggered(
+                    when: BecomesBlocked(
+                        what: [Designated(RingBearer), ControlledBy(You)], by: [Type(Creature)],
+                        each: true,
+                    ),
+                    only_if: Compare(TimesTempted(You), Ge, N(3)),
+                    body: (effects: [
+                        Note(what: TriggeringOther, slot: "it"),
+                        Delayed(ability: (
+                            when: Step(step: EndCombat, whose: Players),
+                            body: (effects: [
+                                Sacrifice(who: Controller(Slot("it")), what: [Among(Slot("it"))]),
+                            ]),
+                        )),
+                    ]),
+                ),
+                Triggered(
+                    when: Damage(
+                        source: [Designated(RingBearer), ControlledBy(You)], to: [Player],
+                        combat_only: true,
+                    ),
+                    only_if: Compare(TimesTempted(You), Ge, N(4)),
+                    body: (effects: [LoseLife(who: Opponents, amount: N(3))]),
+                ),
+            ]),
+        ]),
+        CountTempting(who: Slot("#p")),
+        Choose(who: Slot("#p"), from: [Type(Creature), ControlledBy(Slot("#p"))], slot: "#out"),
+        If(cond: Exists([Among(Slot("#out"))]), then: [
+            NoLonger(
+                what: All([
+                    Designated(RingBearer), ControlledBy(Slot("#p")), Not(Among(Slot("#out"))),
+                ]),
+                is: RingBearer,
+            ),
+            If(cond: Exists([Among(Slot("#out")), Not(Designated(RingBearer))]), then: [Lasting(
+                what: Slot("#out"), until: TakenFrom(Slot("#p")), does: [Become(RingBearer)],
+            )]),
+            Did(act: ChooseRingBearer, who: Slot("#p"), what: Slot("#out")),
+        ]),
+        Did(act: Tempt, who: Slot("#p"), what: Slot("#out")),
+    ])],
+    ChooseRingBearer: [],
+
     Firebend: [],
     BeamUp: [],
     Gift: [],

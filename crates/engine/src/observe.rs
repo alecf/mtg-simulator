@@ -53,6 +53,8 @@ pub struct PlayerView {
     pub mana: Vec<ManaType>,
     /// [CR 702.179b]
     pub speed: Option<u32>,
+    /// How often the Ring has tempted them. [CR 701.54c]
+    pub tempted: u32,
     /// "CitysBlessing", "EnduringStory". [CR 702.131c, 702.195b]
     pub designations: crate::types::Designations,
     pub lands_played: u32,
@@ -158,6 +160,7 @@ impl Game {
                     sideboard: p.outside.iter().filter(|o| known(o)).map(view).collect(),
                     mana: p.mana.iter().map(|m| m.kind).collect(),
                     speed: p.speed,
+                    tempted: p.tempted,
                     designations: p.designations,
                     lands_played: p.lands_played,
                     mulligans: p.mulligans,

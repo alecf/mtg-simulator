@@ -647,3 +647,13 @@ fn anjes_ravager() {
     s.pass().pass().select(&["Anje's Ravager"]).pay().resolve();
     assert_eq!((hand(&s, A), size(&s, "Anje's Ravager#2")), (3, (3, 3)));
 }
+
+// [CR 701.11b, 702.183a]
+#[test]
+fn tifas_limit_break() {
+    let s = Scenario::new().battlefield(A, "8 Forest; Hill Giant");
+    let mut s = s.hand(A, "Tifa's Limit Break").start(A, Step::PrecombatMain);
+    s.begin_cast(A, "Tifa's Limit Break").mode(2).target(&["Hill Giant"]).pay().resolve();
+    let c = s.game.chars(s.permanent("Hill Giant"));
+    assert_eq!((c.power, c.toughness), (Some(9), Some(9)));
+}

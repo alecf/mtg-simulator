@@ -24,6 +24,44 @@ def hard_cases() -> int:
     return bool(missing)
 
 
+# How the card format spells keywords that it doesn't call by their names.
+SPELLED = {
+    "701.1": "", "701.45": "", "702.1": "",  # Not a keyword, or not in these rules.
+    "701.2": r"Activated\(", "701.3": r"Attach\(|attached:", "701.4": r"Behold\(",
+    "701.5": r"mana_cost:", "701.6": r"Counter\(", "701.7": r"Create\(",
+    "701.8": r"Destroy\(", "701.9": r"Discard\(", "701.10": r"Multiply\(.*2",
+    "701.11": r"Multiply\(.*3", "701.12": r"Exchange\w+\(", "701.13": r"to: Exile",
+    "701.15": r"Goad", "701.17": r"Mill\(", "701.18": r"MayPlay\w*\(",
+    "701.19": r"Regenerate\(", "701.20": r"Reveal\(", "701.21": r"Sacrifice\(",
+    "701.23": r"Search\(", "701.24": r"Shuffle\(", "701.26": r"\bUntap\(",
+    "701.38": r"Vote\(", "701.40": r"manifested: true|Manifest", "701.41": r"// Support \d",
+    "701.54": r"act: Tempt", "701.55": r"VillainousChoice\(", "701.58": r"Cloak|cloak",
+    "701.67": r"Waterbend\(", "701.69": r"Heal\(", "702.5": r"Enchant\(",
+    "702.14": r"Landwalk\(", "702.37": r"Morph\(", "702.139": r"Companion\(",
+    "702.168": r"[Dd]isguise",
+}
+
+
+def fixtures() -> int:
+    """Each keyword of 701 and 702 is on a fixture card, unless it waits for a later milestone."""
+    sys.path.insert(0, str(ROOT / "rules"))
+    import ledger
+
+    entries = ledger.read_ledger()
+    cards = "\n".join(p.read_text() for p in (ROOT / "crates/cards/data").glob("*.ron"))
+    text = next((ROOT / "rules/source").glob("*.txt")).read_text()
+    missing = []
+    for rule, title in re.findall(r"^(70[12]\.\d+)\. ([A-Z].*)$", text, re.M):
+        if entries[rule]["status"] == "todo":
+            continue
+        name = "".join(w.capitalize() for w in re.split(r"[^A-Za-z]+", title))
+        plain = rf"Keyword\({name}\)|(?:word|act): {name}\b"
+        if not re.search(SPELLED.get(rule, plain), cards):
+            missing.append(f"{rule} {title}")
+    print(f"{len(missing)} without a card:", ", ".join(missing))
+    return bool(missing)
+
+
 def section_done(*prefixes: str) -> int:
     """No rule in these sections may still be `todo`."""
     sys.path.insert(0, str(ROOT / "rules"))
@@ -66,6 +104,9 @@ def criteria(n: int) -> list[tuple[str, list[str]]]:
              [*me, "later", "4", "1", "5", "60", "310"])],
         5: [("replacement and prevention effects done or for later",
              [*me, "later", "5", "1", "5", "6", "701.19", "701.40", "707", "708"])],
+        6: [("keyword actions and abilities, and sections 1, 5, 6, 707, and 708, done or for later",
+             [*me, "later", "6", "1", "5", "6", "701", "702", "707", "708"]),
+            ("each keyword on a fixture card", [*me, "fixtures"])],
     }.get(n, [("criteria not written yet", ["false"])])
 
 

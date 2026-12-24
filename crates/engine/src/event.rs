@@ -179,6 +179,10 @@ pub enum Event {
         player: PlayerId,
         to: u32,
     },
+    /// Their emblem gains its next ability. [CR 701.54c]
+    Tempted {
+        player: PlayerId,
+    },
     /// [CR 702.131c, 702.195b]
     Get {
         player: PlayerId,
@@ -1577,6 +1581,7 @@ impl Game {
                 let lost = |m: &Mana| after.is_none_or(|step| m.wears_off(step));
                 self.players[player.index()].mana.retain(|m| !lost(m));
             }
+            Event::Tempted { player } => self.players[player.index()].tempted += 1,
             Event::Speed { player, to } => self.players[player.index()].speed = Some(*to),
             Event::Get { player, what } => {
                 self.players[player.index()].designations.insert(*what);

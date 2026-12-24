@@ -81,6 +81,10 @@ pub enum Act {
     Surveil,
     /// "Suspect [that]". [CR 701.60]
     Suspect,
+    /// "The Ring tempts [who]". `what` is the creature chosen, if there was one. [CR 701.54]
+    Tempt,
+    /// "Choose a creature as your Ring-bearer". Only as something that triggers. [CR 701.54a]
+    ChooseRingBearer,
     /// Begun by `Effect::VillainousChoice`, so that it can be replaced. [CR 701.55c]
     VillainousChoice,
     /// "Evolves", when counters are put on it that way. [CR 702.100b]

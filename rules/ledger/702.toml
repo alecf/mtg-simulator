@@ -1980,6 +1980,7 @@ tests = [
 ["702.33h"]
 hash = "28c13ee13f0d"
 status = "todo"
+note = "M7: stickers (123)."
 
 ["702.34"]
 hash = "99ccd44c96cc"
@@ -2081,7 +2082,8 @@ tests = [
 
 ["702.37"]
 hash = "61ce25d9ba80"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for morph, 702.37a to 702.37g."
 code = [
   "crates/engine/src/keywords.rs::written",
 ]
@@ -2636,6 +2638,7 @@ tests = [
 ["702.49d"]
 hash = "fefe9cf57114"
 status = "todo"
+note = "M8: Commander."
 
 ["702.50"]
 hash = "a93d389804ee"
@@ -3832,18 +3835,22 @@ tests = [
 ["702.87"]
 hash = "46cc8f367eea"
 status = "todo"
+note = "M7: leveler cards (711)."
 
 ["702.87a"]
 hash = "b61e44ac598b"
 status = "todo"
+note = "M7: leveler cards (711)."
 
 ["702.87b"]
 hash = "1d4d7d7d79d6"
 status = "todo"
+note = "M7: leveler cards (711)."
 
 ["702.87c"]
 hash = "b242b8aa5433"
 status = "todo"
+note = "M7: leveler cards (711)."
 
 ["702.88"]
 hash = "1cf887c6e6bb"
@@ -4354,22 +4361,27 @@ tests = [
 ["702.102"]
 hash = "8d2f97503969"
 status = "todo"
+note = "M7: split cards (709)."
 
 ["702.102a"]
 hash = "d5e63bae782e"
 status = "todo"
+note = "M7: split cards (709)."
 
 ["702.102b"]
 hash = "9ef93197741c"
 status = "todo"
+note = "M7: split cards (709)."
 
 ["702.102c"]
 hash = "8f49ca9eeca9"
 status = "todo"
+note = "M7: split cards (709)."
 
 ["702.102d"]
 hash = "27bc42183766"
 status = "todo"
+note = "M7: split cards (709)."
 
 ["702.103"]
 hash = "8aca5e018a35"
@@ -4535,30 +4547,37 @@ tests = [
 ["702.106"]
 hash = "a762f316239b"
 status = "todo"
+note = "M8: conspiracies (Conspiracy Draft)."
 
 ["702.106a"]
 hash = "a33a3a345099"
 status = "todo"
+note = "M8: conspiracies (Conspiracy Draft)."
 
 ["702.106b"]
 hash = "98c706b3a98e"
 status = "todo"
+note = "M8: conspiracies (Conspiracy Draft)."
 
 ["702.106c"]
 hash = "402d79743829"
 status = "todo"
+note = "M8: conspiracies (Conspiracy Draft)."
 
 ["702.106d"]
 hash = "74e2a4eb1a49"
 status = "todo"
+note = "M8: conspiracies (Conspiracy Draft)."
 
 ["702.106e"]
 hash = "3a6e4d8c9b09"
 status = "todo"
+note = "M8: conspiracies (Conspiracy Draft)."
 
 ["702.106f"]
 hash = "37cf230c0f2c"
 status = "todo"
+note = "M8: conspiracies (Conspiracy Draft)."
 
 ["702.107"]
 hash = "8318416e784e"
@@ -4811,14 +4830,17 @@ tests = [
 ["702.116"]
 hash = "2b1fded3cfff"
 status = "todo"
+note = "M8: myriad does nothing with one opponent."
 
 ["702.116a"]
 hash = "e7cb398ded80"
 status = "todo"
+note = "M8: myriad does nothing with one opponent."
 
 ["702.116b"]
 hash = "f3399a73c002"
 status = "todo"
+note = "M8: myriad does nothing with one opponent."
 
 ["702.117"]
 hash = "4082237fd31a"
@@ -5065,58 +5087,72 @@ tests = [
 ["702.124"]
 hash = "29035e784f93"
 status = "todo"
+note = "M8: Commander."
 
 ["702.124a"]
 hash = "16700e29fb39"
 status = "todo"
+note = "M8: Commander."
 
 ["702.124b"]
 hash = "821b521feae4"
 status = "todo"
+note = "M8: Commander."
 
 ["702.124c"]
 hash = "a01989d3dbd0"
 status = "todo"
+note = "M8: Commander."
 
 ["702.124d"]
 hash = "3ea1e3434eb3"
 status = "todo"
+note = "M8: Commander."
 
 ["702.124e"]
 hash = "186271471801"
 status = "todo"
+note = "M8: Commander."
 
 ["702.124f"]
 hash = "3a7fdde49a80"
 status = "todo"
+note = "M8: Commander."
 
 ["702.124g"]
 hash = "36196de7966b"
 status = "todo"
+note = "M8: Commander."
 
 ["702.124h"]
 hash = "13a1652f9fff"
 status = "todo"
+note = "M8: Commander."
 
 ["702.124i"]
 hash = "be54224c8286"
 status = "todo"
+note = "M8: Commander."
 
 ["702.124j"]
 hash = "3842530fd5c5"
 status = "todo"
+note = "M8: Commander."
 
 ["702.124k"]
 hash = "2410eb9b9e81"
 status = "todo"
+note = "M8: Commander."
 
 ["702.124m"]
 hash = "c369983576cc"
 status = "todo"
+note = "M8: Commander."
 
 ["702.124n"]
 hash = "928930a6eebe"
 status = "todo"
+note = "M8: Commander."
 
 ["702.125"]
 hash = "05449b2ba3fb"
@@ -5139,6 +5175,7 @@ tests = [
 ["702.125b"]
 hash = "edc130053f18"
 status = "todo"
+note = "M8: players who have left the game."
 
 ["702.125c"]
 hash = "d839f2cbe62c"
@@ -5194,10 +5231,12 @@ tests = [
 ["702.127"]
 hash = "07ac3909faa3"
 status = "todo"
+note = "M7: split cards (709)."
 
 ["702.127a"]
 hash = "e3c83773e991"
 status = "todo"
+note = "M7: split cards (709)."
 
 ["702.128"]
 hash = "d899fdf302a8"
@@ -5559,7 +5598,7 @@ tests = [
 ["702.139b"]
 hash = "11d71d720e3a"
 status = "todo"
-note = "The starting deck without the sideboard is done; M8: before setting aside a commander."
+note = "M8: before setting aside a commander. The starting deck without the sideboard is done."
 code = [
   "crates/engine/src/limits.rs::companions",
 ]
@@ -5585,30 +5624,37 @@ note = "M8: Commander games."
 ["702.140"]
 hash = "fa6ddadb5367"
 status = "todo"
+note = "M7: merged permanents (731)."
 
 ["702.140a"]
 hash = "f4ffc9bfa5a4"
 status = "todo"
+note = "M7: merged permanents (731)."
 
 ["702.140b"]
 hash = "69755e5f145b"
 status = "todo"
+note = "M7: merged permanents (731)."
 
 ["702.140c"]
 hash = "0c85f72285cb"
 status = "todo"
+note = "M7: merged permanents (731)."
 
 ["702.140d"]
 hash = "ce29cae3a4f7"
 status = "todo"
+note = "M7: merged permanents (731)."
 
 ["702.140e"]
 hash = "5ced8f15ba0a"
 status = "todo"
+note = "M7: merged permanents (731)."
 
 ["702.140f"]
 hash = "ae59ad329fa7"
 status = "todo"
+note = "M7: merged permanents (731)."
 
 ["702.141"]
 hash = "3812004b1ace"
@@ -5732,7 +5778,7 @@ tests = [
 ["702.143f"]
 hash = "b134eca5c016"
 status = "todo"
-note = "The end of the game is done; M8: a player leaving a game that goes on."
+note = "M8: a player leaving a game that goes on. The end of the game is done."
 code = [
   "crates/engine/src/face_down.rs::show_face_down",
 ]
@@ -5761,46 +5807,57 @@ tests = [
 ["702.145"]
 hash = "7b5949ef119c"
 status = "todo"
+note = "M7: day and night, double-faced cards."
 
 ["702.145a"]
 hash = "eb55658d68a8"
 status = "todo"
+note = "M7: day and night, double-faced cards."
 
 ["702.145b"]
 hash = "e2219cbef65c"
 status = "todo"
+note = "M7: day and night, double-faced cards."
 
 ["702.145c"]
 hash = "189d33018a19"
 status = "todo"
+note = "M7: day and night, double-faced cards."
 
 ["702.145d"]
 hash = "9f9df38ee4e5"
 status = "todo"
+note = "M7: day and night, double-faced cards."
 
 ["702.145e"]
 hash = "1febe35a8706"
 status = "todo"
+note = "M7: day and night, double-faced cards."
 
 ["702.145f"]
 hash = "9d33461ad614"
 status = "todo"
+note = "M7: day and night, double-faced cards."
 
 ["702.145g"]
 hash = "2b137742bf0c"
 status = "todo"
+note = "M7: day and night, double-faced cards."
 
 ["702.146"]
 hash = "426e3915ec5e"
 status = "todo"
+note = "M7: double-faced cards (712)."
 
 ["702.146a"]
 hash = "a8f7a5492dca"
 status = "todo"
+note = "M7: double-faced cards (712)."
 
 ["702.146b"]
 hash = "1b8edbcaaa86"
 status = "todo"
+note = "M7: double-faced cards (712)."
 
 ["702.147"]
 hash = "8effbfa085b4"
@@ -6055,18 +6112,22 @@ tests = [
 ["702.155"]
 hash = "e4dfa2f0b4f9"
 status = "todo"
+note = "M7: Sagas (715)."
 
 ["702.155a"]
 hash = "81cacb16cc83"
 status = "todo"
+note = "M7: Sagas (715)."
 
 ["702.155b"]
 hash = "ac419557f29d"
 status = "todo"
+note = "M7: Sagas (715)."
 
 ["702.155c"]
 hash = "3e555c56c212"
 status = "todo"
+note = "M7: Sagas (715)."
 
 ["702.156"]
 hash = "4197769291ad"
@@ -6117,62 +6178,77 @@ tests = [
 ["702.158"]
 hash = "ec4585346a2b"
 status = "todo"
+note = "M7: sector designations."
 
 ["702.158a"]
 hash = "0d59e61810eb"
 status = "todo"
+note = "M7: sector designations."
 
 ["702.158b"]
 hash = "91c8daf9b7b1"
 status = "todo"
+note = "M7: sector designations."
 
 ["702.158c"]
 hash = "3eb32deb2f60"
 status = "todo"
+note = "M7: sector designations."
 
 ["702.158d"]
 hash = "fd34672d6e1a"
 status = "todo"
+note = "M7: sector designations."
 
 ["702.158e"]
 hash = "bb0ce972c320"
 status = "todo"
+note = "M7: sector designations."
 
 ["702.159"]
 hash = "1c8ac867f052"
 status = "todo"
+note = "M7: Attractions (718)."
 
 ["702.159a"]
 hash = "b375054a67df"
 status = "todo"
+note = "M7: Attractions (718)."
 
 ["702.159b"]
 hash = "ab4bb4a48e9d"
 status = "todo"
+note = "M7: Attractions (718)."
 
 ["702.160"]
 hash = "c570c5baee7a"
 status = "todo"
+note = "M7: prototype cards."
 
 ["702.160a"]
 hash = "c90880039bbc"
 status = "todo"
+note = "M7: prototype cards."
 
 ["702.161"]
 hash = "7f832bdd89f5"
 status = "todo"
+note = "M7: living metal is only on double-faced Vehicles."
 
 ["702.161a"]
 hash = "9842e7bd5af4"
 status = "todo"
+note = "M7: living metal is only on double-faced Vehicles."
 
 ["702.162"]
 hash = "3318e94a7eeb"
 status = "todo"
+note = "M7: converting needs double-faced cards (712)."
 
 ["702.162a"]
 hash = "81fc2104ebf8"
 status = "todo"
+note = "M7: converting needs double-faced cards (712)."
 
 ["702.163"]
 hash = "21d8f4a584dd"
@@ -6337,18 +6413,22 @@ tests = [
 ["702.167"]
 hash = "57f64bf97158"
 status = "todo"
+note = "M7: craft returns a double-faced card transformed."
 
 ["702.167a"]
 hash = "c7172b8ae7be"
 status = "todo"
+note = "M7: craft returns a double-faced card transformed."
 
 ["702.167b"]
 hash = "c0074b273c4f"
 status = "todo"
+note = "M7: craft returns a double-faced card transformed."
 
 ["702.167c"]
 hash = "04278add1966"
 status = "todo"
+note = "M7: craft returns a double-faced card transformed."
 
 ["702.168"]
 hash = "03bf10496520"
@@ -6427,22 +6507,27 @@ note = "About casting cards face down in general; the behavior is in 708."
 ["702.169"]
 hash = "eb858c458b64"
 status = "todo"
+note = "M7: Case cards (720)."
 
 ["702.169a"]
 hash = "98a6c6ecf7fd"
 status = "todo"
+note = "M7: Case cards (720)."
 
 ["702.169b"]
 hash = "7e9401491430"
 status = "todo"
+note = "M7: Case cards (720)."
 
 ["702.169c"]
 hash = "ac72aed064a7"
 status = "todo"
+note = "M7: Case cards (720)."
 
 ["702.169d"]
 hash = "aa5950e2f124"
 status = "todo"
+note = "M7: Case cards (720)."
 
 ["702.170"]
 hash = "a0f0539ade59"
@@ -7006,23 +7091,28 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/mode_keywords.rs::tiered",
+  "crates/cards/tests/rules/mode_keywords.rs::tifas_limit_break",
 ]
 
 ["702.184"]
 hash = "115ccf961065"
 status = "todo"
+note = "M7: station cards (722)."
 
 ["702.184a"]
 hash = "03ad551c06d0"
 status = "todo"
+note = "M7: station cards (722)."
 
 ["702.184b"]
 hash = "cd9b1035a2f5"
 status = "todo"
+note = "M7: station cards (722)."
 
 ["702.184c"]
 hash = "f8e2604acb0f"
 status = "todo"
+note = "M7: station cards (722)."
 examples = [
   { hash = "762b569fc9aa", tests = [] },
 ]

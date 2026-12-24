@@ -645,6 +645,8 @@ pub struct Player {
     pub companion: Option<ObjId>,
     /// None until something sets it. [CR 702.179b]
     pub speed: Option<u32>,
+    /// How often the Ring has tempted them. [CR 701.54c]
+    pub tempted: u32,
     /// The city's blessing and an enduring story. [CR 702.131c, 702.195b]
     pub designations: crate::types::Designations,
     /// The names of the spells they controlled that have resolved, with whether that happened

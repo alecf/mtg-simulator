@@ -158,3 +158,9 @@ decklist) until a card has been brought in without being shown.
   as nobody has to activate mana abilities (118.3c).
 - **"If you cast it any time a sorcery couldn't have been cast"** (Armor of Thorns): by the ruling,
   only if nothing but its own ability allowed it. With another permission there, that one is used.
+- **The Ring** (701.54c): the emblem has all four abilities from the beginning; those that need the
+  Ring to have tempted its player more often are triggered abilities with that as a condition. It
+  only ever goes up, so nobody can tell the difference. By the rulings, the emblem comes first, then
+  the count, then the choice, and choosing the same creature again counts as choosing it.
+- **Designations** (701.54b, 701.60b) aren't characteristics. Effects in every layer can see them,
+  whatever layer the abilities that come with them apply in.

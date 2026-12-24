@@ -679,6 +679,11 @@ impl Game {
                 let events = events.collect();
                 self.go_on(f, events);
             }
+            Effect::CountTempting { who } => {
+                let who = self.ref_players(who, s).into_iter();
+                let events = who.map(|player| Event::Tempted { player }).collect();
+                self.go_on(f, events);
+            }
             // [CR 702.179c]
             Effect::IncreaseSpeed { who, by } => {
                 let by = self.count(by, s) as u32;
@@ -1898,8 +1903,8 @@ impl Game {
                 self.go_on(f, vec![Event::Reselect { obj, target }]);
             }
             // [CR 114.2]
-            Effect::Emblem { who, abilities } => {
-                let emblem = Arc::new(Chars::emblem(abilities));
+            Effect::Emblem { who, name, abilities } => {
+                let emblem = Arc::new(Chars::emblem(name.clone(), abilities));
                 let who = self.ref_players(who, s).into_iter();
                 let event = |player| Event::CreateEmblem { emblem: emblem.clone(), player };
                 let events = who.map(event).collect();

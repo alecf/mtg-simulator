@@ -77,6 +77,8 @@ impl Modify {
     fn layer(&self, defining: bool) -> Layer {
         match self {
             Modify::Control(_) => Layer::Control,
+            // Not a characteristic, so it is there for all layers to see. [CR 701.54b, 701.60b]
+            Modify::Become(_) => Layer::Control,
             Modify::Name(_)
             | Modify::Reword { .. }
             | Modify::EachTarget
@@ -99,7 +101,6 @@ impl Modify {
             | Modify::LoseAbility(_)
             | Modify::Lose(_)
             | Modify::Goaded
-            | Modify::Become(_)
             | Modify::CantHave(_) => Layer::Ability,
             Modify::Base { .. } if defining => Layer::Defined,
             Modify::Base { .. } => Layer::Base,
@@ -128,6 +129,8 @@ pub enum Lasts {
     EndOfTurnOf(PlayerId, u32),
     /// [CR 611.2b]
     While(Condition),
+    /// Until another player than this one controls it. [CR 701.54a]
+    TakenFrom(PlayerId),
     Forever,
 }
 
@@ -641,7 +644,16 @@ impl Game {
 
     /// Whether it lasts for as long as something that is no longer so. [CR 611.2b]
     pub(crate) fn is_over(&self, e: &Lasting) -> bool {
-        let Lasts::While(c) = &e.lasts else { return false };
+        let c = match &e.lasts {
+            Lasts::While(c) => c,
+            Lasts::TakenFrom(p) => {
+                return e
+                    .on
+                    .iter()
+                    .any(|o| self.object(*o).is_none_or(|o| o.controller != Some(*p)));
+            }
+            _ => return false,
+        };
         let mut scope = e.scope.clone();
         scope.slots.insert(THOSE.into(), e.on.iter().map(|o| (*o).into()).collect());
         !self.holds(c, &scope)
@@ -658,6 +670,7 @@ impl Game {
             Until::AfterUntap(r) => who(r).map(Lasts::AfterUntapOf),
             Until::EndOfNextTurn(r) => who(r).map(|p| Lasts::EndOfTurnOf(p, self.turn.number)),
             Until::While(c) => self.holds(c, s).then(|| Lasts::While(c.clone())),
+            Until::TakenFrom(r) => who(r).map(Lasts::TakenFrom),
             Until::Forever => Some(Lasts::Forever),
         }
     }

@@ -144,6 +144,9 @@ An effect can put what it did into a named `slot` for later ones (`Slot("name")`
 | "They cast it without paying its mana cost if able" (118.8c) | `CastFree(must: true, ...)` |
 | "As though those cards were in your graveyard" (609.4a) | `AsThoughOwn(Graveyard)`, in `Rules` or by itself |
 | "[Spells] you cast gain [ability] as you cast them" (610.5) | `AsCast(of: Spells(...), gain: [Gain([...])])` |
+| "The Ring tempts you" (701.54) | `Act(act: Tempt)`; `Does(act: Tempt, who: You)` triggers |
+| "[This] is your Ring-bearer" (701.54e) | `Is(This, [Designated(RingBearer), ControlledBy(You)])` |
+| "The Ring has tempted you four or more times" | `Compare(TimesTempted(You), Ge, N(4))` |
 | "If you cast it any time a sorcery couldn't have been cast" (603.7g) | `CastAtOwnTime` as `only_if` |
 
 "The first spell you cast each turn has cascade" is an `AsCast` too: it is settled as the spell is

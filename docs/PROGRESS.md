@@ -95,14 +95,13 @@
   Then cipher, cleave, compleated, epic, aura swap, bestow, splice, and assist (`rare_keywords.rs`;
   `Choice::CastAs{card, form}` for what is cast as something else: M7 adds forms to `Form`).
   Then the rules outside 701 and 702 that waited for M6 (`odds.rs`): see "Less common wordings" in
-  `CARD_FORMAT.md`; `Game::as_played` is how a card would be once it is on the stack (610.5).
+  `CARD_FORMAT.md`; the Ring (`ring.rs`, `Act::Tempt` in `actions.ron`). `Game::as_played` is how a card would be once it is on the stack (610.5).
 
 ## Next step
 M5 is finished: rules, independent review, and mutation testing of `replace.rs` and `event.rs`
 (what survives there changes nothing that could be seen). It has tag `m5`. M6: the keyword actions (701) are done but for those that need
 later milestones; so are the keyword abilities (702) but for those of layouts (M7) and multiplayer (M8). Next: the
-Ring (701.54), then notes "M7: ..." or "M8: ..." for what is still `todo` in 701 and 702, criteria(6) in
-`rules/milestones.py`, the review, mutation testing, and tag of M6.
+independent review of M6 and its findings, mutation testing, `./verify --milestone 6`, and the tag.
 
 ## Notes for later
 - A known card moving from one hidden zone to another unrevealed makes other

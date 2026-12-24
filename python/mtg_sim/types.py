@@ -858,6 +858,8 @@ class PlayerView:
     mana: tuple[str, ...]
     #: `None` until the player starts their engines.
     speed: int | None
+    #: How often the Ring has tempted them.
+    tempted: int
     #: "CitysBlessing", "EnduringStory".
     designations: frozenset[str]
     lands_played: int
@@ -971,6 +973,7 @@ def _player(j: Json) -> PlayerView:
         sideboard=_cards(j["sideboard"]),
         mana=tuple(j["mana"]),
         speed=j["speed"],
+        tempted=j["tempted"],
         designations=frozenset(j["designations"]),
         lands_played=j["lands_played"],
         mulligans=j["mulligans"],

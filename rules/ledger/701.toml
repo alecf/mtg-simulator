@@ -380,6 +380,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/doing.rs::tripling",
+  "crates/cards/tests/rules/mode_keywords.rs::tifas_limit_break",
 ]
 
 ["701.11c"]
@@ -1254,18 +1255,22 @@ tests = [
 ["701.27"]
 hash = "d2d68041b53d"
 status = "todo"
+note = "M7: transforming needs double-faced cards (712)."
 
 ["701.27a"]
 hash = "6c627a320a8d"
 status = "todo"
+note = "M7: transforming needs double-faced cards (712)."
 
 ["701.27b"]
 hash = "16b2dc4cc9ee"
 status = "todo"
+note = "M7: transforming needs double-faced cards (712)."
 
 ["701.27c"]
 hash = "964d3bf2797a"
 status = "todo"
+note = "M7: transforming needs double-faced cards (712)."
 examples = [
   { hash = "ad5341864763", tests = [] },
 ]
@@ -1273,6 +1278,7 @@ examples = [
 ["701.27d"]
 hash = "863555647f87"
 status = "todo"
+note = "M7: transforming needs double-faced cards (712)."
 examples = [
   { hash = "15df6534d2b8", tests = [] },
   { hash = "34072b0129ca", tests = [] },
@@ -1281,26 +1287,32 @@ examples = [
 ["701.27e"]
 hash = "274be08e5fe6"
 status = "todo"
+note = "M7: transforming needs double-faced cards (712)."
 
 ["701.27f"]
 hash = "0c8f1033ef73"
 status = "todo"
+note = "M7: transforming needs double-faced cards (712)."
 
 ["701.27g"]
 hash = "428b864fb6cd"
 status = "todo"
+note = "M7: transforming needs double-faced cards (712)."
 
 ["701.27h"]
 hash = "9c463358b126"
 status = "todo"
+note = "M7: transforming needs double-faced cards (712)."
 
 ["701.27i"]
 hash = "0b2cdf99e2db"
 status = "todo"
+note = "M7: transforming needs double-faced cards (712)."
 
 ["701.27j"]
 hash = "1ef1f63057af"
 status = "todo"
+note = "M7: transforming needs double-faced cards (712)."
 examples = [
   { hash = "a930f924a37d", tests = [] },
 ]
@@ -1308,38 +1320,47 @@ examples = [
 ["701.28"]
 hash = "5cd425f518c2"
 status = "todo"
+note = "M7: converting needs double-faced cards (712)."
 
 ["701.28a"]
 hash = "968f5a5b5b0a"
 status = "todo"
+note = "M7: converting needs double-faced cards (712)."
 
 ["701.28b"]
 hash = "43996bbc3d36"
 status = "todo"
+note = "M7: converting needs double-faced cards (712)."
 
 ["701.28c"]
 hash = "a2f5980c1958"
 status = "todo"
+note = "M7: converting needs double-faced cards (712)."
 
 ["701.28d"]
 hash = "ab976f4a1a84"
 status = "todo"
+note = "M7: converting needs double-faced cards (712)."
 
 ["701.28e"]
 hash = "c4e94b6a4999"
 status = "todo"
+note = "M7: converting needs double-faced cards (712)."
 
 ["701.28f"]
 hash = "f9e26746c809"
 status = "todo"
+note = "M7: converting needs double-faced cards (712)."
 
 ["701.28g"]
 hash = "eaed8260f5bb"
 status = "todo"
+note = "M7: converting needs double-faced cards (712)."
 
 ["701.28h"]
 hash = "c862fd8ee638"
 status = "todo"
+note = "M7: converting needs double-faced cards (712)."
 
 ["701.29"]
 hash = "d43bd0b7c5df"
@@ -1416,50 +1437,62 @@ tests = [
 ["701.31"]
 hash = "2bb56d049738"
 status = "todo"
+note = "M8: Planechase (901)."
 
 ["701.31a"]
 hash = "a2d02a14fd54"
 status = "todo"
+note = "M8: Planechase (901)."
 
 ["701.31b"]
 hash = "19eba77e4893"
 status = "todo"
+note = "M8: Planechase (901)."
 
 ["701.31c"]
 hash = "842178e9ab17"
 status = "todo"
+note = "M8: Planechase (901)."
 
 ["701.31d"]
 hash = "3aedd3ec11b4"
 status = "todo"
+note = "M8: Planechase (901)."
 
 ["701.32"]
 hash = "bf47dd04f0b8"
 status = "todo"
+note = "M8: Archenemy (904)."
 
 ["701.32a"]
 hash = "0a1f2a738e2a"
 status = "todo"
+note = "M8: Archenemy (904)."
 
 ["701.32b"]
 hash = "276b313639a0"
 status = "todo"
+note = "M8: Archenemy (904)."
 
 ["701.32c"]
 hash = "ca3178e7e3f9"
 status = "todo"
+note = "M8: Archenemy (904)."
 
 ["701.33"]
 hash = "d09252c46a7b"
 status = "todo"
+note = "M8: Archenemy (904)."
 
 ["701.33a"]
 hash = "b5e3ff22e425"
 status = "todo"
+note = "M8: Archenemy (904)."
 
 ["701.33b"]
 hash = "3f93cec005a4"
 status = "todo"
+note = "M8: Archenemy (904)."
 
 ["701.34"]
 hash = "4b4e9ce7875b"
@@ -1772,18 +1805,22 @@ tests = [
 ["701.42"]
 hash = "029d7af17ca2"
 status = "todo"
+note = "M7: melding needs meld cards (712)."
 
 ["701.42a"]
 hash = "4fd984969cd5"
 status = "todo"
+note = "M7: melding needs meld cards (712)."
 
 ["701.42b"]
 hash = "d1338427a1bb"
 status = "todo"
+note = "M7: melding needs meld cards (712)."
 
 ["701.42c"]
 hash = "484a83e07c54"
 status = "todo"
+note = "M7: melding needs meld cards (712)."
 examples = [
   { hash = "24bbd5a0d101", tests = [] },
 ]
@@ -1910,11 +1947,13 @@ tests = [
 
 ["701.45"]
 hash = "cfc3f8e950bb"
-status = "todo"
+status = "definitional"
+note = "The heading of the rule for assembling, 701.45a."
 
 ["701.45a"]
 hash = "3bd455e71314"
-status = "todo"
+status = "not_applicable"
+note = "Contraptions are only in the Unstable set, which these rules leave out; the one card that refers to them (Steamflogger Boss) can have nothing to assemble."
 
 ["701.46"]
 hash = "0c01219fa815"
@@ -2012,22 +2051,27 @@ tests = [
 ["701.49"]
 hash = "57cbd3777e07"
 status = "todo"
+note = "M7: dungeons (309)."
 
 ["701.49a"]
 hash = "856fb69a6766"
 status = "todo"
+note = "M7: dungeons (309)."
 
 ["701.49b"]
 hash = "7ae78f661933"
 status = "todo"
+note = "M7: dungeons (309)."
 
 ["701.49c"]
 hash = "e2b57bac605a"
 status = "todo"
+note = "M7: dungeons (309)."
 
 ["701.49d"]
 hash = "4b96b87bd7b7"
 status = "todo"
+note = "M7: dungeons (309)."
 
 ["701.50"]
 hash = "b02e709bcded"
@@ -2108,62 +2152,128 @@ tests = [
 ["701.51"]
 hash = "6ff8b308b81d"
 status = "todo"
+note = "M7: Attractions (718)."
 
 ["701.51a"]
 hash = "57510401f98f"
 status = "todo"
+note = "M7: Attractions (718)."
 
 ["701.51b"]
 hash = "bcd069635dff"
 status = "todo"
+note = "M7: Attractions (718)."
 
 ["701.51c"]
 hash = "b5a26664a983"
 status = "todo"
+note = "M7: Attractions (718)."
 
 ["701.52"]
 hash = "e96125c325d7"
 status = "todo"
+note = "M7: Attractions (718)."
 
 ["701.52a"]
 hash = "211d2ec7cdb4"
 status = "todo"
+note = "M7: Attractions (718)."
 
 ["701.53"]
 hash = "d7f1f7f92924"
 status = "todo"
+note = "M7: Incubator tokens are double-faced (111.10i)."
 
 ["701.53a"]
 hash = "94e297f03c3d"
 status = "todo"
+note = "M7: Incubator tokens are double-faced (111.10i)."
 
 ["701.53b"]
 hash = "00cf80e58abe"
 status = "todo"
+note = "M7: Incubator tokens are double-faced (111.10i)."
 
 ["701.54"]
 hash = "2d252aae8937"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for the Ring, 701.54a to 701.54e."
+code = [
+  "crates/engine/src/actions.rs",
+]
+tests = [
+  "crates/sim/tests/properties.rs::games_with_the_ring",
+]
 
 ["701.54a"]
 hash = "53a7c6e0c38d"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/actions.ron",
+  "crates/engine/src/actions.rs",
+  "crates/engine/src/card.rs::zero",
+  "crates/engine/src/layers.rs::layer",
+]
+tests = [
+  "crates/cards/tests/rules/ring.rs::another_player_gains_control",
+  "crates/cards/tests/rules/ring.rs::call_of_the_ring",
+  "crates/cards/tests/rules/ring.rs::copied_and_phased_out",
+  "crates/cards/tests/rules/ring.rs::the_ring",
+  "crates/sim/tests/properties.rs::games_with_the_ring",
+]
 
 ["701.54b"]
 hash = "c34c776e7cc8"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/layers.rs::layer",
+  "crates/engine/src/types.rs::bit",
+]
+tests = [
+  "crates/cards/tests/rules/ring.rs::copied_and_phased_out",
+  "crates/cards/tests/rules/ring.rs::the_ring",
+]
 
 ["701.54c"]
 hash = "302f5606d0c4"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/actions.ron",
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/card.rs::you",
+  "crates/engine/src/event.rs",
+  "crates/engine/src/observe.rs",
+  "crates/engine/src/state.rs::wears_off",
+]
+tests = [
+  "crates/cards/tests/rules/ring.rs::an_ability_each_time",
+  "crates/cards/tests/rules/ring.rs::frodo_saurons_bane",
+  "crates/cards/tests/rules/ring.rs::greater_power",
+  "crates/cards/tests/rules/ring.rs::the_ring",
+  "crates/sim/tests/properties.rs::games_with_the_ring",
+]
 
 ["701.54d"]
 hash = "33c64b11ce0b"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/actions.ron",
+]
+tests = [
+  "crates/cards/tests/rules/ring.rs::call_of_the_ring",
+  "crates/cards/tests/rules/ring.rs::gandalf",
+]
 
 ["701.54e"]
 hash = "e9a9a3e082cf"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::holds",
+]
+tests = [
+  "crates/cards/tests/rules/ring.rs::another_player_gains_control",
+  "crates/cards/tests/rules/ring.rs::frodo_baggins",
+]
 
 ["701.55"]
 hash = "6b07ee2baff3"
@@ -2442,6 +2552,7 @@ status = "implemented"
 code = [
   "crates/engine/src/actions.ron",
   "crates/engine/src/card.rs::itself",
+  "crates/engine/src/layers.rs::layer",
   "crates/engine/src/types.rs::bit",
 ]
 tests = [

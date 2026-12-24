@@ -912,6 +912,8 @@ pub enum Until {
     /// "For as long as". What the effect affects is `Slot("#those")`, be it a spell or the
     /// permanent it becomes. [CR 611.2b]
     While(Condition),
+    /// "Until another player gains control of it", which this one controls now. [CR 701.54a]
+    TakenFrom(Ref),
     /// It says nothing about that. [CR 611.2a]
     Forever,
 }
@@ -1873,6 +1875,10 @@ pub enum Effect {
         who: Ref,
         what: Designation,
     },
+    /// Only for the Ring: it has tempted them once more. [CR 701.54c]
+    CountTempting {
+        who: Ref,
+    },
     /// "Increase [who]'s speed by [by]". [CR 702.179c]
     IncreaseSpeed {
         #[serde(default = "you")]
@@ -2289,6 +2295,9 @@ pub enum Effect {
     Emblem {
         #[serde(default = "you")]
         who: Ref,
+        /// Few have one. [CR 701.54c]
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        name: Option<Arc<str>>,
         abilities: Vec<Ability>,
     },
     /// "Each player ...", "for each of them ...": all of this for the first, then for the next.
@@ -2789,6 +2798,8 @@ pub enum Value {
     TimesResolved,
     /// 0 without any. [CR 702.179f]
     Speed(Ref),
+    /// "[N] times" of "the Ring has tempted you [N] times this game". [CR 701.54c]
+    TimesTempted(Ref),
     /// How many spells anybody cast before this one this turn. [CR 702.40a]
     CastBefore(Ref),
     /// How many permanents were put into graveyards this turn. [CR 702.69a]
@@ -2988,6 +2999,7 @@ pub enum Filter {
     /// [CR 701.15b]
     Goaded,
     /// "Monstrous", "suspected".
+    /// "Is your Ring-bearer" is this and under your control. [CR 701.54e]
     Designated(Designation),
     FaceDown,
     /// It is a bestowed Aura or Aura spell. [CR 702.103b]

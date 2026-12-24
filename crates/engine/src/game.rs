@@ -179,6 +179,7 @@ impl GameBuilder {
                     discarded: false,
                     companion: None,
                     speed: None,
+                    tempted: 0,
                     designations: Designations::EMPTY,
                     resolved: Default::default(),
                     lost: None,

@@ -166,8 +166,12 @@ impl Chars {
     }
 
     /// Of an emblem. [CR 114.3]
-    pub fn emblem(abilities: &[Ability]) -> Self {
-        Chars { abilities: keywords::spelled_out(abilities), ..Self::none() }
+    pub fn emblem(name: Option<Arc<str>>, abilities: &[Ability]) -> Self {
+        Chars {
+            name: name.unwrap_or_default(),
+            abilities: keywords::spelled_out(abilities),
+            ..Self::none()
+        }
     }
 
     pub(crate) fn ability_id(&self, i: usize) -> AbilityId {
