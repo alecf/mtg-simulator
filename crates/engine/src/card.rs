@@ -56,11 +56,27 @@ pub struct CardDef {
 pub enum Other {
     /// The back face of a nonmodal double-faced card. [CR 712.2]
     Back(CardDef),
+    /// The back face of a modal double-faced card. [CR 712.3]
+    Modal(CardDef),
+    /// The Adventure of an adventurer card: subtype and all. [CR 716.2]
+    Adventure(CardDef),
+    /// The Omen of an omen card. [CR 721.2]
+    Omen(CardDef),
+    /// The right half of a split card. The rest of the definition is the left half. [CR 709.1]
+    Split(CardDef),
+    /// What a prototype card has instead if it is cast prototyped. [CR 719.2, 702.160a]
+    Prototype { mana_cost: ManaCost, power: i32, toughness: i32 },
 }
 impl Other {
-    pub fn def(&self) -> &CardDef {
+    /// The other face, half, or inset frame. A prototype is not a card in itself.
+    pub fn def(&self) -> Option<&CardDef> {
         match self {
-            Other::Back(c) => c,
+            Other::Back(c)
+            | Other::Modal(c)
+            | Other::Adventure(c)
+            | Other::Omen(c)
+            | Other::Split(c) => Some(c),
+            Other::Prototype { .. } => None,
         }
     }
 }
@@ -129,6 +145,10 @@ pub enum Ability {
         name: Option<Slot>,
         #[serde(default)]
         only_if: Option<Condition>,
+        /// "You may cast this card converted": with its back face up, and only for this.
+        /// [CR 702.162a, 712.8a]
+        #[serde(default, skip_serializing_if = "is_false")]
+        transformed: bool,
     },
     /// "Any time [only_if] and you don't have [this], you get it for the rest of the game."
     /// [CR 702.131b, 702.195a]
@@ -341,6 +361,9 @@ pub enum Ability {
         /// Whether it was cast like this is asked with `Condition::Paid(name)`.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         name: Option<Slot>,
+        /// "You may cast this card transformed". [CR 702.146a, 712.8a]
+        #[serde(default, skip_serializing_if = "is_false")]
+        transformed: bool,
     },
     /// "While you're searching your library, you may cast this card from your library."
     /// [CR 608.2g, 113.6e]
@@ -2590,6 +2613,13 @@ pub enum Effect {
         /// the time. [CR 305.2a, 305.2b, 305.3]
         #[serde(default, skip_serializing_if = "is_false")]
         play: bool,
+        /// "If the resulting spell is [like this]", for cards that can be cast as several things.
+        /// [CR 701.57a, 702.85a]
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        only: Vec<Filter>,
+        /// "Cast it transformed". [CR 310.12b, 712.8a]
+        #[serde(default, skip_serializing_if = "is_false")]
+        transformed: bool,
     },
     /// "You may cast [what] by paying [cost] rather than paying its mana cost" while this
     /// resolves. Whether it was cast like this is asked with `Paid(name)`. [CR 608.2g, 118.9]
@@ -3174,6 +3204,12 @@ pub enum Filter {
     /// "With a [kind] counter on it", or with any counter.
     HasCounter(Option<CounterKind>),
     Token,
+    /// "That has an Adventure". [CR 716.2a]
+    HasAdventure,
+    /// "That has an Omen". [CR 721.2a]
+    HasOmen,
+    /// "Transformed permanent": its back face is up. [CR 701.27h]
+    Transformed,
     /// A copy of a spell, which nobody cast.
     SpellCopy,
     /// Something on the stack with this many targets, as chosen. [CR 115.9a]

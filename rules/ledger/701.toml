@@ -1263,8 +1263,7 @@ note = "M7: transforming needs double-faced cards (712)."
 
 ["701.27a"]
 hash = "6c627a320a8d"
-status = "todo"
-note = "M7: transforming needs double-faced cards (712)."
+status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
   "crates/engine/src/event.rs",
@@ -1273,12 +1272,19 @@ tests = [
   "crates/cards/tests/rules/faces.rs::clone_of_a_back_face",
   "crates/cards/tests/rules/faces.rs::copy_of_a_human_transforms",
   "crates/cards/tests/rules/faces.rs::transforming",
+  "crates/cards/tests/rules/insets.rs::a_token_that_transforms",
+  "crates/cards/tests/rules/insets.rs::tokens_with_two_faces",
 ]
 
 ["701.27b"]
 hash = "16b2dc4cc9ee"
-status = "todo"
-note = "M7: transforming needs double-faced cards (712)."
+status = "implemented"
+code = [
+  "crates/engine/src/faces.rs::can_transform",
+]
+tests = [
+  "crates/cards/tests/rules/insets.rs::transforming_is_not_turning_face_up",
+]
 
 ["701.27c"]
 hash = "964d3bf2797a"
@@ -1344,6 +1350,13 @@ tests = [
 hash = "9c463358b126"
 status = "todo"
 note = "M7: transforming needs double-faced cards (712)."
+code = [
+  "crates/engine/src/card.rs::holds",
+  "crates/engine/src/faces.rs::is_transformed",
+]
+tests = [
+  "crates/cards/tests/rules/insets.rs::disturb",
+]
 
 ["701.27i"]
 hash = "0b2cdf99e2db"
@@ -1372,17 +1385,24 @@ note = "M7: converting needs double-faced cards (712)."
 
 ["701.28a"]
 hash = "968f5a5b5b0a"
-status = "todo"
-note = "M7: converting needs double-faced cards (712)."
+status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
   "crates/engine/src/event.rs",
 ]
+tests = [
+  "crates/cards/tests/rules/insets.rs::more_than_meets_the_eye",
+]
 
 ["701.28b"]
 hash = "43996bbc3d36"
-status = "todo"
-note = "M7: converting needs double-faced cards (712)."
+status = "implemented"
+code = [
+  "crates/engine/src/faces.rs::can_transform",
+]
+tests = [
+  "crates/cards/tests/rules/insets.rs::transforming_is_not_turning_face_up",
+]
 
 ["701.28c"]
 hash = "a2f5980c1958"
@@ -2443,6 +2463,8 @@ hash = "8e395cb87d01"
 status = "implemented"
 code = [
   "crates/engine/src/actions.ron",
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/faces.rs::ways_to_cast",
 ]
 tests = [
   "crates/cards/tests/rules/newer.rs::curator_of_suns_creation",

@@ -157,11 +157,24 @@ An effect can put what it did into a named `slot` for later ones (`Slot("name")`
 "The first spell you cast each turn has cascade" is an `AsCast` too: it is settled as the spell is
 put on the stack (601.2a), and the spell keeps the ability when what gave it has left.
 
-### Cards with a second face
+### Cards with something else printed on them
 
-`other: Back(name: ..., types: [...], ...)` after the abilities of a card is the back face of a
-nonmodal double-faced card, written like a card (712.2). It has a color indicator instead of a mana
-cost; its mana value is that of the front face without the card saying so (202.3b).
+`other: ...` after the abilities of a card says what else is on it, written like a card. The rest of
+the definition is the front face, the left half, or the card's normal characteristics.
+
+| Card | `other` |
+|---|---|
+| Nonmodal double-faced (712.2) | `Back(name: .., types: [..], ..)`, with a color indicator and no mana cost. Its mana value is that of the front face without the card saying so (202.3b) |
+| Modal double-faced (712.3) | `Modal(name: .., ..)` |
+| Split (709) | `Split(name: .., ..)`, the right half. Fuse is `Keyword(Fuse)` on both; `Keyword(Aftermath)` is on the right one only |
+| Adventurer (716), omen (721) | `Adventure(.., subtypes: ["Adventure"], ..)`, `Omen(.., subtypes: ["Omen"], ..)`. Exiling or shuffling it is a rule, not an ability |
+| Prototype (719) | `Prototype(mana_cost: "{2}{R}", power: 3, toughness: 2)`, which is all there is to the ability |
+
+A split card is called "Fire // Ice" in the game and by its left half in decklists. Effects:
+`Named(word: Disturb, cost: [..])` and `Named(word: MoreThanMeetsTheEye, cost: [..])` are on the
+front face; in general `MayCastFrom` and `AlternativeCost` have `transformed: true` for "you may cast
+this card transformed", as `CastFree` and `Move` do. `CastFree(only: [..])` is "if the resulting spell
+is ...". Filters: `HasAdventure`, `HasOmen`, and `Transformed` ("a transformed permanent").
 
 ### What a spell is cast for, and from where
 

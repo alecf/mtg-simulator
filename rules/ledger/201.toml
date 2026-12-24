@@ -9,6 +9,7 @@ hash = "994c95765932"
 status = "todo"
 code = [
   "crates/engine/src/card.rs::holds",
+  "crates/engine/src/view.rs::is_named",
 ]
 
 ["201.2a"]

@@ -33,7 +33,9 @@ faces = []
 for c in ours:
     t = theirs.get(c["name"])
     faces.append((c, t["card_faces"][0] if t and "card_faces" in t else t))
-    for other in c.get("other", {}).values():
+    for layout, other in c.get("other", {}).items():
+        if layout == "Prototype":
+            continue  # Oracle data has it only as text.
         faces.append((other, t and t["card_faces"][1]))
 
 bad = 0

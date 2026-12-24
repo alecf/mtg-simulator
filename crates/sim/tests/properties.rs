@@ -1779,6 +1779,31 @@ fn games_with_double_faced_cards_keep_all_invariants() {
     check_many(&matchup(FACES, FACES), 69, games(100), 12, None).unwrap();
 }
 
+const INSETS: &[(usize, &str)] = &[
+    (6, "Mountain"),
+    (6, "Island"),
+    (5, "Plains"),
+    (4, "Forest"),
+    (4, "Fire"),
+    (3, "Wear"),
+    (3, "Dusk"),
+    (4, "Bonecrusher Giant"),
+    (3, "Blitz Automaton"),
+    (4, "Kazandu Mammoth"),
+    (4, "Baithook Angler"),
+    (3, "Dirgur Island Dragon"),
+    (2, "Memnite"),
+    (2, "Clone"),
+    (2, "Twincast"),
+    (2, "Unsummon"),
+    (2, "Glorious Anthem"),
+    (1, "Cytoshape"),
+];
+#[test]
+fn games_with_cards_that_can_be_cast_as_several_things_keep_all_invariants() {
+    check_many(&matchup(INSETS, INSETS), 70, games(100), 12, None).unwrap();
+}
+
 const EXAMPLES_BLUE_BLACK: &[(usize, &str)] = &[
     (8, "Island"),
     (8, "Swamp"),
@@ -1995,6 +2020,7 @@ fn every_card_with_an_ability_is_played() {
         DISGUISES,
         BONDS,
         FACES,
+        INSETS,
         EXAMPLES_BLUE_BLACK,
         EXAMPLES_RED_GREEN_WHITE,
         RARITIES,

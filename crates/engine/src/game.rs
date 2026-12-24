@@ -1,7 +1,7 @@
 //! Creating games and driving them.
 
 use crate::{
-    card::{CardDef, Keyword},
+    card::{CardDef, Keyword, Other},
     decision::{Answer, Decision},
     event::Event,
     face_down::{as_cast, has_morph},
@@ -252,7 +252,10 @@ impl GameBuilder {
         let mut cards = vec![];
         let mut placed: Vec<ObjId> = vec![];
         let mut add = |g: &mut Game, p: Placement, placed: &[ObjId]| {
-            let back = p.card.other.as_ref().filter(|_| p.transformed).map(|o| o.def());
+            let back = p.card.other.as_deref().filter(|_| p.transformed).and_then(|o| match o {
+                Other::Back(d) | Other::Modal(d) => Some(d),
+                _ => None,
+            });
             if p.transformed && (back.is_none() || p.zone != Zone::Battlefield) {
                 return Err(format!("{} can't be transformed there", p.card.name));
             }
@@ -305,7 +308,7 @@ impl GameBuilder {
                     _ => PlayerSet::ALL,
                 },
                 face_down,
-                back_up: p.transformed,
+                side: u8::from(p.transformed),
                 ..Object::new(id, ObjKind::Card(card), p.zone, p.player, since)
             });
             g.zone_mut(p.zone, p.player).push(id);

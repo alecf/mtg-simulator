@@ -109,6 +109,8 @@ pub enum Reason {
     Sacrifice,
     /// Which spell to cast without paying its mana cost, if any. [CR 608.2g]
     CastNow,
+    /// As which of the things that are printed on it to cast a card. [CR 709.3, 712.8b]
+    CastAs,
     /// Which permanents to leave tapped, of those that needn't untap, and which one to
     /// untap next if not all of them can. [CR 502.3]
     StayTapped,
@@ -143,12 +145,18 @@ pub enum Form {
     FaceDown,
     /// As an Aura. [CR 702.103a, 702.103b]
     Bestowed,
+    /// As the nth of its other sets of characteristics (`Chars::other`): with its back face up, as
+    /// an Adventure or Omen, prototyped, or one half of a split card, 1 for the left one.
+    /// [CR 709.3, 712.8a, 712.8b, 716.3, 719.3, 721.3]
+    Side(u8),
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
 pub enum Choice {
     Pass,
     PlayLand(ObjId),
+    /// Play a double-faced card as a land with its back face up. [CR 712.9]
+    PlayBack(ObjId),
     Cast(ObjId),
     /// Cast this card as something else than it is.
     CastAs {

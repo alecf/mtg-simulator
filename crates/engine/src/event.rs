@@ -1394,7 +1394,7 @@ impl Game {
             // It is still the same object. [CR 613.7g, 701.27c, 701.28c, 712.15]
             Event::Transform { obj } => {
                 let o = self.objects.get_mut(*obj);
-                o.back_up = !o.back_up;
+                o.side = 1 - o.side;
                 (o.timestamp, o.turned_at) = (now, now);
             }
             Event::TurnFaceDown { obj } => {
@@ -1492,7 +1492,7 @@ impl Game {
             // [CR 112.1b, 112.2a, 707.12]
             Event::CopyCard { card, by, to, became } => {
                 let (id, zone) = (self.new_id(), to.unwrap_or(self.obj(*card).zone));
-                let kind = ObjKind::Copy(Arc::new(self.copiable(*card)));
+                let kind = ObjKind::Copy(Arc::new(self.made_as_copy(*card, |c| c)));
                 let known_by = PlayerSet::ALL;
                 self.objects.insert(Object { known_by, ..Object::new(id, kind, zone, *by, now) });
                 self.zone_mut(zone, *by).push(id);
@@ -1733,8 +1733,14 @@ impl Game {
             old.first_controller.filter(|_| from == Zone::Stack && controller == old.controller);
         // The permanent a face-down spell becomes is face down as well. [CR 708.4]
         let carried = (from, to) == (Zone::Stack, Zone::Battlefield);
-        // Elsewhere only the front face counts. [CR 712.6a, 712.10, 712.11]
-        let back_up = m.back_up && face_can_be_up(to) || old.back_up && carried;
+        // Elsewhere only the front face counts, and an Adventure is one only as a spell.
+        // [CR 712.6a, 712.10, 712.11, 716.4, 719.3b]
+        let layout = self.ordinary_chars(old).other.as_ref().map(|s| s.layout);
+        let side = match to {
+            Zone::Stack | Zone::Battlefield if m.side > 0 => m.side,
+            Zone::Battlefield if carried && layout.is_some_and(|l| l.lasts()) => old.side,
+            _ => 0,
+        };
         let face_down = old.face_down.clone().filter(|_| carried).or_else(|| m.face_down.clone());
         // Shown to everybody as it leaves. [CR 708.9]
         let turned_over =
@@ -1828,7 +1834,7 @@ impl Game {
                 (Zone::Stack, Zone::Battlefield) => announced,
                 _ => None,
             },
-            back_up,
+            side,
             tapped: tapped && to == Zone::Battlefield,
             attached: attached.filter(|_| to == Zone::Battlefield),
             linked: m.entry.as_ref().map(|x| self.links_of(x.id)).unwrap_or_default(),
@@ -2045,9 +2051,9 @@ pub struct Move {
     /// It is face down in its new zone. [CR 406.3, 708.3, 708.4]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub face_down: Option<FaceDown>,
-    /// It has its back face up there. [CR 712.8a, 712.11a]
-    #[serde(default, skip_serializing_if = "crate::card::is_false")]
-    pub back_up: bool,
+    /// What it is there: see `Object::side`. [CR 709.3a, 712.8a, 712.11a]
+    #[serde(default, skip_serializing_if = "is_ordinary")]
+    pub side: u8,
     /// It becomes a bestowed Aura spell. [CR 702.103b]
     #[serde(default, skip_serializing_if = "crate::card::is_false")]
     pub bestowed: bool,
@@ -2103,7 +2109,7 @@ impl Move {
             joins: None,
             being: None,
             face_down: None,
-            back_up: false,
+            side: 0,
             cause,
             by: None,
             shown: false,
@@ -2132,9 +2138,8 @@ fn sort_moves(events: &mut [Event], chosen: &[ObjId]) {
     }
 }
 
-/// Where the back face of a double-faced card can be up. [CR 712.6a]
-fn face_can_be_up(zone: Zone) -> bool {
-    matches!(zone, Zone::Stack | Zone::Battlefield)
+fn is_ordinary(side: &u8) -> bool {
+    *side == 0
 }
 
 /// What gets a new timestamp by entering the battlefield or becoming attached, if it exists

@@ -377,13 +377,13 @@
     ])],
 
     // The card is cast only if the spell's mana value isn't too high either, which can differ
-    // only for cards with several sets of characteristics. [CR 701.57a, 701.57b, 701.57c]
+    // for cards with several sets of characteristics. [CR 701.57a, 701.57b, 701.57c]
     Discover: [ForEach(what: Slot("#who"), slot: "#p", do: [
         ExileUntil(
             who: Slot("#p"), until: [Not(Type(Land)), ManaValue(Le, Stored("#n"))],
             slot: "#out", all: "#all",
         ),
-        CastFree(who: Slot("#p"), what: Slot("#out")),
+        CastFree(who: Slot("#p"), what: Slot("#out"), only: [ManaValue(Le, Stored("#n"))]),
         Move(what: Slot("#out"), to: Hand),
         Move(what: Slot("#all"), to: Library, bottom: true, random: true),
         Did(act: Discover, who: Slot("#p"), count: Stored("#n")),

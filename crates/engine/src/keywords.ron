@@ -679,6 +679,26 @@
         ),
     ],
 
+    // It is only on one half of the card, so it is only about that. [CR 702.127a]
+    Aftermath: [
+        MayCastFrom(zones: [Graveyard]),
+        CastOnlyIf(WasCastFrom(Graveyard)),
+        Replace(
+            would: Move(what: [This], from: Stack), zone: Stack,
+            only_if: WasCastFrom(Graveyard), does: [To(zone: Exile)],
+        ),
+    ],
+    // [CR 702.146a, 702.146b]
+    Disturb: [
+        MayCastFrom(zones: [Graveyard], paying: [Given], name: "#name", transformed: true),
+    ],
+    // [CR 702.162a]
+    MoreThanMeetsTheEye: [AlternativeCost(cost: [Given], name: "#name", transformed: true)],
+    // [CR 702.161a]
+    LivingMetal: [Static(
+        what: [This], only_if: TurnOf(You), does: [CardTypes(types: [Artifact, Creature], keep: true)],
+    )],
+
     // [CR 702.81a]
     Retrace: [MayCastFrom(
         zones: [Graveyard], name: "#name",
@@ -794,7 +814,7 @@
             slot: "#card", all: "#all",
         ),
         Act(act: Cascade, what: Slot("#all")),
-        CastFree(what: Slot("#card")),
+        CastFree(what: Slot("#card"), only: [ManaValue(Le, Sum([ManaValue(This), N(-1)]))]),
         Move(what: Slot("#all"), to: Library, bottom: true, random: true),
     ]))],
     // [CR 702.60a, 702.60b]

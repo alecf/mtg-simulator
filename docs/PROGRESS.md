@@ -85,7 +85,7 @@
   before, and madness (`mode_keywords.rs`); also pawprints (700.2i).
   Then 14 used from a hand or a graveyard (`hidden_keywords.rs`): ninjutsu to web-slinging.
   Then 15 of Equipment, Vehicles, and Mounts, that bring more creatures, or that add rules to an
-  activated ability (`crew_keywords.rs`). Living metal waits for double-faced cards (M7).
+  activated ability (`crew_keywords.rs`).
   Then cards set aside for later (`later_keywords.rs`): suspend, foretell, plot, warp, time travel,
   companions; one `Ability::Special` for special actions with cards, `MayPlay` for permissions.
   Then the newest ones (`newest_keywords.rs`): ascend, storied, speed, ∞, firebending, sneak,
@@ -104,10 +104,13 @@ Every CR example of an implemented rule has a test (`examples.rs`). Left for M6:
 paused after 247 of 811 mutants with 35 survivors, mostly in `announce.rs` and `card.rs`; it lives
 outside the repo, so start it again if it is gone: `cargo mutants --in-diff` with the engine's
 changes since tag `m5`. Then tests for real gaps, `./verify --milestone 6`, and the tag.
-M7 has begun (`faces.rs`): nonmodal double-faced cards transform and enter transformed
-(`CardDef::other`, `Object::back_up`). Next: double-faced tokens and copies (707.8a, 707.10g, 111.10i),
-casting transformed (disturb, 712.8a), modal ones (712.8b, 712.9), daybound (702.145, 732), then split
-cards (709), Sagas (715), Classes (717), and the rest of 71x and 72x.
+M7 has begun. One mechanism (`Chars::other`, `Object::side`, `faces.rs`) covers every card that has
+several sets of characteristics: double-faced ones (also tokens and copies, cast transformed, modal),
+split cards with fuse and aftermath, adventurer, omen, and prototype cards (`insets.rs`).
+Next: Rooms (709.5) and flip cards (710) on the same mechanism, incubate (701.53, 111.10i), choosing
+card names (201.4, 709.4a, 712.16, 716.5, 721.5), then Sagas (715), Classes (717), Cases, levelers,
+preparation and station cards; day and night (702.145, 732) with 701.27j, craft, Sieges (310.12b);
+meld and mutate; then dungeons and the other game-altering effects.
 
 ## Working quickly
 - Rules tests while editing: `CARGO_TARGET_DIR=target/fast cargo test --profile fast -p mtg-cards
@@ -130,8 +133,6 @@ cards (709), Sagas (715), Classes (717), and the rest of 71x and 72x.
 - Each example of an `implemented` rule needs a test with the tag `RULE#n`, or a reason
   (`ledger.py set` with "RULE#n reason"). `rules/milestones.py examples` checks it, and has to be
   among the criteria of every milestone from M6 on.
-- `CastFree` for discover (701.57a) and cascade has to check the resulting spell's mana value once
-  cards have several sets of characteristics (M7).
 
 ## Known problems
 - Choosing a protector among several opponents (310.9a, 704.5x) is written but can't

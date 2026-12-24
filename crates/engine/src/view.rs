@@ -5,7 +5,8 @@
 
 use crate::{
     card::{
-        Ability, Activated, Body, CardDef, Cost, Effect, Filter, Keyword, Target, Triggered, Value,
+        Ability, Activated, Body, CardDef, Cost, Effect, Filter, Keyword, Other, Target, Triggered,
+        Value,
     },
     keywords::{self, Named},
     state::PlayerSet,
@@ -79,9 +80,108 @@ pub struct Chars {
     /// [CR 306.5]
     pub loyalty: Option<i32>,
     pub defense: Option<i32>,
+    /// What else this object could be.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub other: Option<Arc<Sides>>,
+}
+
+/// How the sets of characteristics of one object belong together.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+pub enum Layout {
+    /// The faces of a nonmodal double-faced object. [CR 712.2]
+    Back,
+    /// The faces of a modal one. [CR 712.3]
+    Modal,
+    /// [CR 716.2]
+    Adventure,
+    /// [CR 721.2]
+    Omen,
+    /// The halves, each by itself. The object's own characteristics are both combined.
+    /// [CR 709.4]
+    Split,
+    /// [CR 719.2]
+    Prototype,
+}
+impl Layout {
+    /// Whether it is double-faced. That isn't something that a copy has, unless it is made as one.
+    /// [CR 707.8, 712.1]
+    pub fn is_double_faced(self) -> bool {
+        matches!(self, Layout::Back | Layout::Modal)
+    }
+    /// Whether what a spell was cast as is what the permanent will be. [CR 712.10, 719.3b]
+    pub(crate) fn lasts(self) -> bool {
+        self.is_double_faced() || self == Layout::Prototype
+    }
+}
+
+/// The sets of characteristics besides the ordinary one: a back face, an Adventure, or the two
+/// halves of a split card. `Object::side` says which is in use: 0 for the ordinary one, or n
+/// for the nth of these.
+#[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+pub struct Sides {
+    pub layout: Layout,
+    pub each: Vec<Arc<Chars>>,
+    /// Of a token or a copy of a spell: its ordinary characteristics are those of the back face,
+    /// which was up when it was made, and this is its front face. [CR 707.8a, 707.10g]
+    #[serde(default, skip_serializing_if = "crate::card::is_false")]
+    pub reversed: bool,
 }
 
 impl Chars {
+    /// With everything that is printed on the card, which is one card. [CR 709.2, 716.2c, 721.2c]
+    /// [CR 709.4, 712.6, 716.2, 719.2, 721.2]
+    pub fn of_card(def: &CardDef) -> Self {
+        let own = Self::printed(def);
+        let Some(other) = &def.other else { return own };
+        let one = |d: &CardDef| vec![Arc::new(Self::printed(d))];
+        let (layout, each) = match &**other {
+            Other::Back(d) => (Layout::Back, one(d)),
+            Other::Modal(d) => (Layout::Modal, one(d)),
+            Other::Adventure(d) => (Layout::Adventure, one(d)),
+            Other::Omen(d) => (Layout::Omen, one(d)),
+            Other::Split(d) => {
+                let right = Self::printed(d);
+                let both = own.combined(&right);
+                let each = vec![Arc::new(own), Arc::new(right)];
+                let sides = Sides { layout: Layout::Split, each, reversed: false };
+                return Chars { other: Some(Arc::new(sides)), ..both };
+            }
+            // [CR 719.3b, 719.5, 105.2]
+            Other::Prototype { mana_cost, power, toughness } => {
+                let def = CardDef {
+                    mana_cost: Some(mana_cost.clone()),
+                    power: Some(*power),
+                    toughness: Some(*toughness),
+                    ..def.clone()
+                };
+                (Layout::Prototype, one(&def))
+            }
+        };
+        Chars { other: Some(Arc::new(Sides { layout, each, reversed: false })), ..own }
+    }
+    /// Both halves of a split card together, this one the left. It has two names, which are
+    /// told apart by " // ". A fused spell is this too, so that it does what the left half says first.
+    /// [CR 702.102b, 702.102c, 702.102d, 709.4d]
+    /// [CR 709.4, 709.4a, 709.4b, 709.4c]
+    fn combined(&self, right: &Chars) -> Self {
+        let costs = [&self.mana_cost, &right.mana_cost].into_iter().flatten();
+        let symbols: Vec<_> = costs.flat_map(|c| c.0.iter().copied()).collect();
+        let more = right.subtypes.iter().filter(|s| !self.subtypes.contains(s));
+        Chars {
+            name: format!("{} // {}", self.name, right.name).into(),
+            mana_cost: (!symbols.is_empty()).then_some(ManaCost(symbols)),
+            colors: self.colors.union(right.colors),
+            types: self.types.union(right.types),
+            supertypes: self.supertypes.union(right.supertypes),
+            subtypes: self.subtypes.iter().chain(more).copied().collect(),
+            abilities: [&self.abilities[..], &right.abilities[..]].concat(),
+            ..self.clone()
+        }
+    }
+    /// Whether this is one of its names. [CR 201.2, 709.4a]
+    pub fn is_named(&self, name: &str) -> bool {
+        !name.is_empty() && (&*self.name == name || self.name.split(" // ").any(|n| n == name))
+    }
     /// [CR 107.13]
     pub fn printed(def: &CardDef) -> Self {
         let mut abilities = keywords::printed(&def.abilities);
@@ -113,6 +213,7 @@ impl Chars {
             base: None,
             loyalty: def.loyalty,
             defense: def.defense,
+            other: None,
         }
     }
 
@@ -148,6 +249,7 @@ impl Chars {
             base: None,
             loyalty: None,
             defense: None,
+            other: None,
         }
     }
 

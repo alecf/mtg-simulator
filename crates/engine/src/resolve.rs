@@ -11,6 +11,7 @@ use crate::{
     decision::{Choice, Kind, Reason},
     eval::Scope,
     event::{DestroyedBy, Event, Joins, Move, MoveCause, simple_move},
+    faces::Offer,
     frame::Frame,
     limits::Timing,
     replace::{PLACED_AT_BOTTOM, PLACED_ON_TOP, REGENERATE},
@@ -47,6 +48,8 @@ pub struct Run {
 enum Doing {
     /// About to begin an instruction.
     Nothing,
+    /// They will cast this card, and choose as what. [CR 709.3, 712.8b]
+    CastingAs(ObjId),
     /// Players choose in turn; the choices so far. [CR 101.4, 608.2e]
     Choosing {
         left: Vec<PlayerId>,
@@ -297,6 +300,11 @@ impl Game {
     fn leave_stack(&mut self, obj: ObjId, cause: MoveCause) {
         if self.present(obj).is_none() {
             return; // It has already left. [CR 608.2m]
+        }
+        if let Some(effects) = self.instead_of_graveyard(obj).filter(|_| cause == MoveCause::Done) {
+            let o = self.obj(obj);
+            let scope = Scope::new(obj, o.controller.unwrap_or(o.owner));
+            return self.frames.push(Frame::Run(Box::new(Run::afterwards(scope, effects))));
         }
         self.propose(vec![match self.obj(obj).kind {
             ObjKind::Ability(_) => Event::Cease { obj },
@@ -1120,7 +1128,7 @@ impl Game {
                             by: Some(you),
                             face_down: face_down.as_ref().map(|f| self.put_face_down(f, *to, s)),
                             shown: s.shown.contains(&obj),
-                            back_up: *transformed,
+                            side: u8::from(*transformed),
                             ..Move::new(
                                 obj,
                                 *to,
@@ -1789,7 +1797,13 @@ impl Game {
                     // Also of something that has left. [CR 608.2h, 707.2]
                     Token::CopyOf { of, except } => {
                         let of = self.refs(of, s).into_iter().filter_map(Entity::object);
-                        of.map(|o| Arc::new(self.copy_of(o, except, s, (None, None)))).collect()
+                        // [CR 707.8a]
+                        let copy = |o| {
+                            self.made_as_copy(o, |c| {
+                                self.changed_copy(c, o, except, s, (None, None))
+                            })
+                        };
+                        of.map(|o| Arc::new(copy(o))).collect()
                     }
                 };
                 let to = attached.as_ref().map(|r| self.refs(r, s));
@@ -2017,7 +2031,11 @@ impl Game {
                                             .parts
                                             .retain(|p| says(&copy, p) || !says(&whole, p));
                                     }
-                                    ObjKind::Copy(Arc::new(copy))
+                                    // [CR 707.10g]
+                                    let faces = self.made_as_copy(o.id, |c| {
+                                        self.changed_copy(c, o.id, except, &f.scope, (None, None))
+                                    });
+                                    ObjKind::Copy(Arc::new(Chars { other: faces.other, ..copy }))
                                 }
                             };
                             let scope = Scope { you, ..self.stack_scope(o.id, &announced) };
@@ -2290,78 +2308,76 @@ impl Game {
                 let events = who.map(|player| Event::LoseGame { player, reason }).collect();
                 self.go_on(f, events);
             }
-            // [CR 608.2g, 118.9]
-            Effect::CastFree { who, what, must, any_number, play } => {
+            // [CR 608.2g, 118.9, 702.35b]
+            Effect::CastFree { who, .. } | Effect::CastFor { who, .. } => {
                 let Some(p) = self.ref_players(who, s).first().copied() else {
                     return self.frames.push(Frame::Run(f));
                 };
-                let mut cards = self.ref_objects(what, s);
-                cards.retain(|c| {
-                    self.could_cast_free(p, *c) || *play && self.could_play_land(p, *c)
-                });
-                if cards.is_empty() {
-                    return self.frames.push(Frame::Run(f));
-                }
-                match self.take_objects() {
-                    None => {
-                        let must = *must && cards.iter().all(|c| self.must_cast_free(p, *c));
-                        self.frames.push(again(f, Doing::Nothing));
-                        self.ask_to_cast(p, cards, must);
+                let nothing = (&[][..], s);
+                let (what, permit, how) = match effect {
+                    Effect::CastFree { what, play, only, transformed, .. } => {
+                        let (play, transformed) = (*play, *transformed);
+                        (what, None, Offer { permit: None, play, transformed, only: (only, s) })
                     }
-                    // If it proves illegal, they may choose again. [CR 734.1]
-                    Some(chosen) => {
-                        self.frames.push(again(f.clone(), Doing::Nothing));
-                        let before = self.snapshot();
-                        if !any_number || chosen.is_empty() {
-                            self.frames.pop();
-                            self.frames.push(Frame::Run(f));
-                        }
-                        if let [card] = chosen[..] {
-                            if *play && self.could_play_land(p, card) {
-                                return self.play_land(p, card);
+                    Effect::CastFor { what, cost, name, play, .. } => {
+                        let name = name.as_ref().map(|n| paid_as(n, s.given));
+                        let permit = Permit::only(cost.clone(), name);
+                        let how =
+                            Offer { permit: None, play: *play, transformed: false, only: nothing };
+                        (what, Some(permit), how)
+                    }
+                    _ => unreachable!(),
+                };
+                let how = Offer { permit: permit.as_ref(), ..how };
+                let ways = |g: &Game, c: ObjId| g.ways_to_cast(p, c, &how);
+                let (must, any_number) = match effect {
+                    Effect::CastFree { must, any_number, .. } => (*must, *any_number),
+                    _ => (false, false),
+                };
+                let casting =
+                    if let Doing::CastingAs(card) = &f.doing { Some(*card) } else { None };
+                let chosen = match casting {
+                    // As what they cast it. [CR 709.3, 712.8b]
+                    Some(card) => {
+                        let ways = ways(self, card);
+                        match self.take_choice() {
+                            Some(i) => ways[i],
+                            None => {
+                                self.frames.push(again(f, Doing::CastingAs(card)));
+                                let kind = Kind::Choose { options: ways, reverses: None };
+                                return self.ask(p, Reason::CastAs, kind);
                             }
-                            let timing = Timing::Normal;
-                            self.announce(
-                                p,
-                                What::Cast { card, free: true, form: None, timing },
-                                Some(before),
-                            );
                         }
                     }
-                }
-            }
-            // [CR 608.2g, 118.9, 702.35b]
-            Effect::CastFor { who, what, cost, name, play } => {
-                let cards = self.ref_objects(what, s);
-                let name = name.as_ref().map(|n| paid_as(n, s.given));
-                let permit = Permit::only(cost.clone(), name);
-                let who = self.ref_players(who, s).first().copied();
-                let able = who.filter(|p| {
-                    matches!(cards[..], [card] if self.could_cast_as(*p, card, &permit)
-                        || *play && self.could_play_land(*p, card))
-                });
-                let Some(p) = able else { return self.frames.push(Frame::Run(f)) };
-                match self.take_objects() {
-                    None => {
-                        self.frames.push(again(f, Doing::Nothing));
-                        self.ask_to_cast(p, cards, false);
-                    }
-                    Some(chosen) => {
-                        // If it proves illegal, they may choose again. [CR 734.1]
-                        self.frames.push(again(f.clone(), Doing::Nothing));
-                        let before = self.snapshot();
-                        self.frames.pop();
-                        self.frames.push(Frame::Run(f));
-                        if let [card] = chosen[..] {
-                            if *play && self.could_play_land(p, card) {
-                                return self.play_land(p, card);
-                            }
-                            let timing = Timing::Normal;
-                            let what = What::Cast { card, free: false, form: None, timing };
-                            self.announce_as(p, what, Some(before), permit);
+                    _ => {
+                        let mut cards = self.ref_objects(what, s);
+                        cards.retain(|c| !ways(self, *c).is_empty());
+                        if cards.is_empty() {
+                            return self.frames.push(Frame::Run(f));
                         }
+                        let Some(chosen) = self.take_objects() else {
+                            let must = must && cards.iter().all(|c| self.must_cast_free(p, *c));
+                            self.frames.push(again(f, Doing::Nothing));
+                            return self.ask_to_cast(p, cards, must);
+                        };
+                        let Some(card) = chosen.first() else {
+                            return self.frames.push(Frame::Run(f));
+                        };
+                        let ways = ways(self, *card);
+                        if ways.len() > 1 {
+                            return self.frames.push(again(f, Doing::CastingAs(*card)));
+                        }
+                        ways[0]
                     }
+                };
+                // If it proves illegal, they may choose again. [CR 734.1]
+                self.frames.push(again(f.clone(), Doing::Nothing));
+                let before = self.snapshot();
+                if !any_number {
+                    self.frames.pop();
+                    self.frames.push(Frame::Run(Box::new(Run { doing: Doing::Nothing, ..*f })));
                 }
+                self.cast_or_play(p, chosen, permit, before);
             }
             // It has triggered already, so it only has to be put on the stack.
             // [CR 603.12]

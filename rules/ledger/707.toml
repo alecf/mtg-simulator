@@ -151,17 +151,30 @@ tests = [
 hash = "0ce909aa9ee0"
 status = "todo"
 note = "M7: double-faced and melded permanents."
+code = [
+  "crates/engine/src/layers.rs::copiable",
+  "crates/engine/src/view.rs::is_double_faced",
+]
 tests = [
   "crates/cards/tests/rules/faces.rs::clone_of_a_back_face",
+  "crates/cards/tests/rules/insets.rs::a_token_of_a_clone",
 ]
 
 ["707.8a"]
 hash = "7e5604863cd4"
-status = "todo"
-note = "M7: tokens that are copies of double-faced permanents."
+status = "implemented"
+code = [
+  "crates/engine/src/layers.rs::made_as_copy",
+  "crates/engine/src/resolve.rs::carry_out",
+  "crates/engine/src/view.rs::lasts",
+]
+tests = [
+  "crates/cards/tests/rules/insets.rs::a_token_of_a_clone",
+  "crates/cards/tests/rules/insets.rs::tokens_with_two_faces",
+]
 examples = [
-  { hash = "4a9c02a5db7a", tests = [] },
-  { hash = "ac7075dfc2ca", tests = [] },
+  { hash = "4a9c02a5db7a", tests = ["crates/cards/tests/rules/insets.rs::a_token_that_transforms"] },
+  { hash = "ac7075dfc2ca", tests = ["crates/cards/tests/rules/insets.rs::a_token_of_a_clone"] },
 ]
 
 ["707.9"]
@@ -249,7 +262,7 @@ status = "implemented"
 code = [
   "crates/engine/src/card.rs::itself",
   "crates/engine/src/event.rs::simple_move",
-  "crates/engine/src/layers.rs::copy_of",
+  "crates/engine/src/layers.rs::changed_copy",
   "crates/engine/src/replace.rs::enter_as",
 ]
 tests = [
@@ -266,7 +279,7 @@ hash = "5dfa905ff8d1"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::itself",
-  "crates/engine/src/layers.rs::copy_of",
+  "crates/engine/src/layers.rs::changed_copy",
   "crates/engine/src/replace.rs::enter_as",
 ]
 tests = [
@@ -401,8 +414,16 @@ tests = [
 
 ["707.10g"]
 hash = "d6943896b971"
-status = "todo"
-note = "M7: copies of double-faced spells."
+status = "implemented"
+code = [
+  "crates/engine/src/layers.rs::made_as_copy",
+  "crates/engine/src/resolve.rs::carry_out",
+  "crates/engine/src/view.rs::lasts",
+]
+tests = [
+  "crates/cards/tests/rules/insets.rs::copy_of_a_spell_with_two_faces",
+  "crates/cards/tests/rules/insets.rs::tokens_with_two_faces",
+]
 
 ["707.11"]
 hash = "7325de4b5c01"
@@ -424,10 +445,12 @@ code = [
   "crates/engine/src/card.rs::any",
   "crates/engine/src/event.rs",
   "crates/engine/src/event.rs::apply",
+  "crates/engine/src/layers.rs::made_as_copy",
 ]
 tests = [
   "crates/cards/tests/rules/characteristics.rs::casting_some_of_the_copies",
   "crates/cards/tests/rules/copies.rs::isochron_scepter",
+  "crates/cards/tests/rules/insets.rs::casting_a_copy_of_a_split_card",
 ]
 
 ["707.12a"]

@@ -300,11 +300,14 @@ impl Game {
             return out;
         }
         let s = Scope::new(card, p);
-        let abilities = &self.chars(card).abilities;
+        let turned = self.abilities_to_turn(card);
+        let c = turned.map_or_else(|| self.chars(card), |c| c);
+        let abilities = &c.abilities;
         let all = abilities.iter().enumerate();
         out.extend(all.filter_map(|(i, a)| match a {
-            Ability::MayCastFrom { zones, play, only_if, paying, plus, name }
+            Ability::MayCastFrom { zones, play, only_if, paying, plus, name, transformed }
                 if zones.contains(&there.zone)
+                    && *transformed == turned.is_some()
                     && (*play || !self.chars(card).is(CardType::Land))
                     && only_if.as_ref().is_none_or(|i| self.holds(i, &s)) =>
             {
@@ -312,7 +315,7 @@ impl Game {
                 let place = keywords::places(abilities).find(within).expect("each is somewhere");
                 Some(OwnPermit {
                     ability: i,
-                    id: self.chars(card).ability_id(i),
+                    id: c.ability_id(i),
                     written: Some(abilities[place.start].clone()),
                     paying: paying.clone(),
                     plus: plus.clone(),
@@ -869,7 +872,7 @@ impl Game {
     }
     /// Whether nothing stops a player from beginning to cast this.
     pub(crate) fn may_begin(&self, s: &Scope, cants: &[(Scope, &Cant)]) -> bool {
-        self.may_be_cast_now(s) && !self.is_forbidden(cants, s, true)
+        self.may_be_cast_now(s) && self.is_one_spell(s.source) && !self.is_forbidden(cants, s, true)
     }
     /// The check once everything but the costs has been announced. [CR 601.2e, 601.6]
     pub(crate) fn is_legal_spell(&self, s: &Scope, t: Timing) -> bool {

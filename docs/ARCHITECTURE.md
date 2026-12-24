@@ -170,6 +170,13 @@ copies, or its printed ones, in that order (613.2, 708.2). Copy effects store th
 copiable values captured when they began (707.2b–c).
 Player and rule-modifying effects (613.10–11) are applied after objects.
 
+**Several sets of characteristics.** `Chars::other` lists what else an object could be (a back face,
+an Adventure, each half of a split card), and `Object::side` says which it is: 0 for the ordinary
+one, n for the nth of those. Moving resets it, except where a face or prototype stays from the stack to
+the battlefield. A card is offered as `CastAs { form: Side(n) }` when a copy of the game in which it
+is that (`Game::with_form`) would let it be cast. Being double-faced isn't copiable, so `copiable()`
+leaves the faces out; `made_as_copy()` keeps both for tokens and copies made as copies.
+
 ## 6. The effect language
 
 Cards are serde data: RON when written by hand, JSON for tools, one schema. An

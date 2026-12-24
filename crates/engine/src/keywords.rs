@@ -420,6 +420,16 @@ pub enum Keyword {
     Flashback,
     /// [CR 702.133]
     JumpStart,
+    /// The keyword ability itself does nothing: the rules ask for it. [CR 702.102]
+    Fuse,
+    /// On the right half of a split card. [CR 702.127]
+    Aftermath,
+    /// "Disturb [cost]". [CR 702.146]
+    Disturb,
+    /// "More Than Meets the Eye [cost]". [CR 702.162]
+    MoreThanMeetsTheEye,
+    /// [CR 702.161]
+    LivingMetal,
     /// [CR 702.81]
     Retrace,
     /// "Escape [cost]". [CR 702.138]

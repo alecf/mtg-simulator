@@ -290,6 +290,23 @@ impl Play {
         let card = self.find(Zone::Hand, p, card);
         self.choose(Choice::CastAs { card, form: Form::Bestowed })
     }
+    /// Cast a card from the hand, or else from wherever that is offered, as the nth of the other
+    /// things that are printed on it, up to where a target has to be chosen.
+    #[track_caller]
+    pub fn cast_side(&mut self, p: PlayerId, card: &str, n: u8) -> &mut Self {
+        self.priority(p);
+        let is = |c: Choice| match c {
+            Choice::CastAs { card, form: Form::Side(i) } if i == n => Some(card),
+            _ => None,
+        };
+        self.play_card(p, card, is)
+    }
+    /// Play a double-faced card as a land with its back face up.
+    #[track_caller]
+    pub fn play_back(&mut self, p: PlayerId, card: &str) -> &mut Self {
+        self.priority(p);
+        self.play_card(p, card, |c| if let Choice::PlayBack(o) = c { Some(o) } else { None })
+    }
     /// Whether a card can be cast in this way now.
     pub fn offers_as(&self, card: &str, form: Form) -> bool {
         let is = |c: &Choice| matches!(c, Choice::CastAs { card: o, form: f } if *f == form && self.card_name(*o) == card);

@@ -54,6 +54,7 @@ tests = [
   "crates/cards/tests/rules/corners.rs::one_permanent_as_two_targets",
   "crates/cards/tests/rules/counters.rs::counters_with_nowhere_to_go",
   "crates/cards/tests/rules/examples.rs::a_spell_whose_target_is_illegal",
+  "crates/cards/tests/rules/insets.rs::an_adventure_without_a_target",
   "crates/cards/tests/rules/mode_keywords.rs::awaken_with_another_target",
   "crates/cards/tests/rules/phasing.rs::reality_ripple_in_response",
   "crates/cards/tests/rules/protecting.rs::protection_in_response",
@@ -141,6 +142,7 @@ code = [
   "crates/engine/src/card.rs::any",
   "crates/engine/src/card.rs::def",
   "crates/engine/src/decision.rs",
+  "crates/engine/src/faces.rs::ways_to_cast",
   "crates/engine/src/resolve.rs::ask_to_cast",
   "crates/engine/src/resolve.rs::carry_out",
   "crates/engine/src/resolve.rs::look",
@@ -148,6 +150,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/costs.rs::mana_abilities_during_resolution",
   "crates/cards/tests/rules/details.rs::panglacial_wurm",
+  "crates/cards/tests/rules/insets.rs::cast_free_as_an_adventure",
   "crates/cards/tests/rules/libraries.rs::casting_a_card_while_searching",
   "crates/cards/tests/rules/limits.rs::a_free_spell_forbidden",
   "crates/cards/tests/rules/mana.rs::casting_a_spell_with_x_for_free",
