@@ -211,8 +211,10 @@ impl Game {
         // [CR 608.2b]
         let mut parts = self.with_current_text(obj, &announced).parts;
         let (mut targeted, mut legal) = (false, false);
+        let given = scope.given;
         for part in &mut parts {
             scope.targets = part.targets.clone();
+            scope.given = given.max(part.body.given);
             part.lost.clear();
             for (i, spec) in part.body.targets.iter().enumerate() {
                 let keep: Vec<bool> = part.targets[i]
@@ -262,6 +264,7 @@ impl Game {
             return self.propose(vec![Event::Move(Move { controller, attached, ..m })]);
         }
         scope.targets.clear();
+        scope.given = given;
         parts.reverse();
         let doing = Doing::Nothing;
         self.frames.push(Frame::Run(Box::new(Run {
@@ -465,6 +468,10 @@ impl Game {
                     f.scope.targets = part.targets;
                     f.scope.divided = part.divided;
                     f.scope.lost = part.lost;
+                    // Of a spell, each ability can be from somewhere else. [CR 607.5]
+                    if f.obj == Some(f.scope.source) {
+                        f.scope.given = part.body.given;
+                    }
                     f.blocks.push(Block::new(part.body.effects.clone()));
                     self.frames.push(Frame::Run(f));
                 }
@@ -2267,12 +2274,14 @@ impl Game {
                 self.go_on(f, events);
             }
             // [CR 608.2g, 118.9]
-            Effect::CastFree { who, what, must, any_number } => {
+            Effect::CastFree { who, what, must, any_number, play } => {
                 let Some(p) = self.ref_players(who, s).first().copied() else {
                     return self.frames.push(Frame::Run(f));
                 };
                 let mut cards = self.ref_objects(what, s);
-                cards.retain(|c| self.could_cast_free(p, *c));
+                cards.retain(|c| {
+                    self.could_cast_free(p, *c) || *play && self.could_play_land(p, *c)
+                });
                 if cards.is_empty() {
                     return self.frames.push(Frame::Run(f));
                 }
@@ -2291,6 +2300,9 @@ impl Game {
                             self.frames.push(Frame::Run(f));
                         }
                         if let [card] = chosen[..] {
+                            if *play && self.could_play_land(p, card) {
+                                return self.play_land(p, card);
+                            }
                             let timing = Timing::Normal;
                             self.announce(
                                 p,
@@ -2302,13 +2314,15 @@ impl Game {
                 }
             }
             // [CR 608.2g, 118.9, 702.35b]
-            Effect::CastFor { who, what, cost, name } => {
+            Effect::CastFor { who, what, cost, name, play } => {
                 let cards = self.ref_objects(what, s);
-                let permit = Permit::only(cost.clone(), name.clone());
+                let name = name.as_ref().map(|n| paid_as(n, s.given));
+                let permit = Permit::only(cost.clone(), name);
                 let who = self.ref_players(who, s).first().copied();
-                let able = who.filter(
-                    |p| matches!(cards[..], [card] if self.could_cast_as(*p, card, &permit)),
-                );
+                let able = who.filter(|p| {
+                    matches!(cards[..], [card] if self.could_cast_as(*p, card, &permit)
+                        || *play && self.could_play_land(*p, card))
+                });
                 let Some(p) = able else { return self.frames.push(Frame::Run(f)) };
                 match self.take_objects() {
                     None => {
@@ -2322,6 +2336,9 @@ impl Game {
                         self.frames.pop();
                         self.frames.push(Frame::Run(f));
                         if let [card] = chosen[..] {
+                            if *play && self.could_play_land(p, card) {
+                                return self.play_land(p, card);
+                            }
                             let timing = Timing::Normal;
                             let what = What::Cast { card, free: false, form: None, timing };
                             self.announce_as(p, what, Some(before), permit);

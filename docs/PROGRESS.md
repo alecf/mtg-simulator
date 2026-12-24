@@ -123,8 +123,6 @@ independent review of M6 and its findings, mutation testing, `./verify --milesto
   is judged in a copy of the game (`Game::as_played`), which is slow with many foretold cards.
 - CR examples waiting for keywords (M6): 607.5a#2, 707.5#1 (fading), 614.13a#2 (devour).
 
-- "You may play the exiled card without paying its mana cost" (Windbrisk Heights) while something
-  resolves can't be a land yet: `CastFree` only casts.
 - `CastFree` for discover (701.57a) and cascade has to check the resulting spell's mana value once
   cards have several sets of characteristics (M7).
 

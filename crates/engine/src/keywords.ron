@@ -253,6 +253,7 @@
         when: Moves(what: [Type(Creature), ControlledBy(You)], to: Battlefield),
         only_if: AllOf([
             Is(This, [Type(Creature)]),
+            Is(Triggering, [Type(Creature)]),
             AnyOf([
                 Is(Triggering, [Not(Power(Le, Power(This)))]),
                 Is(Triggering, [Not(Toughness(Le, Toughness(This)))]),
@@ -349,7 +350,7 @@
 
     // [CR 702.44a, 702.44b, 702.44d]
     Sunburst: [Replace(would: Enter(what: [This]), does: [First([If(
-        cond: Is(This, [Printed([Type(Creature)])]),
+        cond: Is(This, [Copiable([Type(Creature)])]),
         then: [Change([Counters(kind: "+1/+1", count: ColorsSpent)])],
         or_else: [Change([Counters(kind: "charge", count: ColorsSpent)])],
     )])])],
@@ -602,7 +603,7 @@
     Enlist: [MayAsAttacks(
         cost: [TapUntapped(
             what: [Type(Creature), ControlledBy(You), Not(ChosenToAttack), Not(SummoningSick)],
-            slot: "#enlisted",
+            slot: "#enlisted", act: Enlist,
         )],
         body: (effects: [
             Lasting(what: This, does: [Boost(power: Power(Slot("#enlisted")), toughness: N(0))]),
@@ -692,14 +693,14 @@
         AlternativeCost(cost: [Given], name: "#name"),
         Triggered(
             when: Moves(what: [This], to: Battlefield), only_if: Paid("#name"),
-            body: (effects: [Sacrifice(who: You, what: [This])]),
+            body: (effects: [Sacrifice(who: Controller(This), what: [This])]),
         ),
     ],
 
     // The delayed ability is there as soon as the permanent is. [CR 608.3g, 702.109a]
     Dash: [
         AlternativeCost(cost: [Given], name: "#name"),
-        Replace(would: Enter(what: [This]), only_if: Paid("#name"), does: [Also([Delayed(ability: (
+        Replace(would: Enter(what: [This]), zone: Stack, only_if: Paid("#name"), does: [Also([Delayed(ability: (
             when: Step(step: End, whose: Players),
             body: (effects: [Move(what: This, to: Hand)]),
         ))])]),
@@ -709,7 +710,7 @@
     // [CR 702.152a, 702.152b]
     Blitz: [
         AlternativeCost(cost: [Given], name: "#name"),
-        Replace(would: Enter(what: [This]), only_if: Paid("#name"), does: [Also([Delayed(ability: (
+        Replace(would: Enter(what: [This]), zone: Stack, only_if: Paid("#name"), does: [Also([Delayed(ability: (
             when: Step(step: End, whose: Players),
             body: (effects: [Sacrifice(who: You, what: [This])]),
         ))])]),
@@ -1213,7 +1214,7 @@
             when: LastCounterRemoved(what: [This], kind: "time"), zone: Exile,
             only_if: Exists([In(Exile), Among(This)]),
             body: (effects: [
-                CastFor(what: This, cost: []),
+                CastFor(what: This, cost: [], play: true),
                 Lasting(
                     what: Those(Now(This), [In(Stack), Type(Creature)]),
                     does: [Gain([Keyword(Haste)])],
@@ -1232,7 +1233,7 @@
             when: LastCounterRemoved(what: [This], kind: "time"), zone: Exile,
             only_if: Exists([In(Exile), Among(This)]),
             body: (effects: [
-                CastFor(what: This, cost: []),
+                CastFor(what: This, cost: [], play: true),
                 Lasting(
                     what: Those(Now(This), [In(Stack), Type(Creature)]),
                     does: [Gain([Keyword(Haste)])],
@@ -1266,7 +1267,7 @@
         AlternativeCost(
             cost: [Given], name: "#name", only_if: AnyOf([Is(This, [In(Hand)]), WasCastFrom(Hand)]),
         ),
-        Replace(would: Enter(what: [This]), only_if: Paid("#name"), does: [Also([Delayed(ability: (
+        Replace(would: Enter(what: [This]), zone: Stack, only_if: Paid("#name"), does: [Also([Delayed(ability: (
             when: Step(step: End, whose: Players),
             body: (effects: [
                 Move(what: This, to: Exile, slot: "#it"),
@@ -1377,7 +1378,7 @@
     // [CR 702.174i, 702.174j, 702.174k, 702.174m]
     Gift: [
         OptionalCost(name: "#name", cost: [ChooseOpponent("#name")]),
-        Spell(effects: [
+        Spell(first: true, effects: [
             If(cond: Paid("#name"), then: [Given, Did(act: Gift, who: You, what: This)]),
         ]),
         Triggered(

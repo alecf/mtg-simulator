@@ -71,6 +71,7 @@ pub(crate) struct Permit {
 #[derive(Clone, Hash, Debug, Serialize, Deserialize)]
 pub(crate) struct OwnPermit {
     pub ability: usize,
+    pub id: AbilityId,
     /// The ability as written, perhaps as a keyword. Not if an effect allows it.
     pub written: Option<Ability>,
     pub paying: Option<Vec<Cost>>,
@@ -83,7 +84,9 @@ impl Permit {
     /// Only for this, because an effect says so.
     pub fn only(cost: Vec<Cost>, name: Option<Slot>) -> Permit {
         // There is no other way to choose, so which ability it is doesn't matter.
-        let own = OwnPermit { ability: 0, written: None, paying: Some(cost), plus: vec![], name };
+        let id = AbilityId::new(0, 0);
+        let paying = Some(cost);
+        let own = OwnPermit { ability: 0, id, written: None, paying, plus: vec![], name };
         Permit { usual: false, own: vec![own] }
     }
 }
@@ -290,7 +293,7 @@ struct Way {
     /// The names of the costs that this pays.
     paid: Vec<Slot>,
     /// The ability that lets it be cast in this way, if that is another one.
-    by: Option<Ability>,
+    by: Option<(Ability, AbilityId)>,
 }
 
 /// [CR 107.3c]
@@ -346,7 +349,7 @@ impl Game {
             Ability::AlternativeCost { cost, name, only_if }
                 if only_if.as_ref().is_none_or(|c| self.holds(c, scope)) =>
             {
-                let paid = name.iter().cloned().collect();
+                let paid = name.iter().map(|n| paid_as(n, c.ability_id(i).link)).collect();
                 Some(Way { paid, ..plain(Choice::AlternativeCost(i), cost.clone()) })
             }
             _ => None,
@@ -360,8 +363,8 @@ impl Game {
         }
         let mut out = vec![];
         for own in permit.own.iter().filter(|own| !bestowed || own.paying.is_none()) {
-            let by = own.written.clone();
-            let paid: Vec<_> = own.name.iter().cloned().collect();
+            let by = own.written.clone().map(|a| (a, own.id));
+            let paid: Vec<_> = own.name.iter().map(|n| paid_as(n, own.id.link)).collect();
             let choice = Choice::AlternativeCost(own.ability);
             // Only one alternative cost, but any additional ones. [CR 118.9a, 118.9d]
             match &own.paying {
@@ -409,15 +412,15 @@ impl Game {
     /// With these modes. [CR 118.8, 118.9d, 700.2h]
     fn additional_costs(&self, card: ObjId, modes: &[usize], s: &Scope) -> Vec<Cost> {
         let c = self.chars(card);
-        let v = c.abilities.iter().flat_map(|a| match a {
-            Ability::AdditionalCost(v) => &v[..],
-            _ => &[],
+        let v = c.abilities.iter().enumerate().flat_map(|(i, a)| match a {
+            Ability::AdditionalCost(v) => v.iter().map(|x| (c.ability_id(i), x)).collect(),
+            _ => vec![],
         });
         // How often is known by now. [CR 702.120a]
-        let v = v.flat_map(|c| match c {
+        let v = v.flat_map(|(id, c)| match c {
             Cost::Repeat(..) => {
                 let once = std::slice::from_ref(c);
-                self.concrete(once, s).unwrap_or_else(|| once.to_vec())
+                self.concrete(once, &s.clone().given(id)).unwrap_or_else(|| once.to_vec())
             }
             _ => vec![c.clone()],
         });
@@ -444,15 +447,18 @@ impl Game {
     }
     /// Optional costs that may make it possible to pay for a spell, or to cast it now.
     fn helpful_costs(&self, card: ObjId, timing: &Option<Vec<Slot>>) -> Vec<(Slot, Vec<Cost>)> {
-        let all = self.chars(card).abilities.iter().filter_map(|a| match a {
-            Ability::OptionalCost { name, cost, .. } => Some((name, cost)),
+        let c = self.chars(card);
+        let all = c.abilities.iter().enumerate().filter_map(|(i, a)| match a {
+            Ability::OptionalCost { name, cost, .. } => {
+                Some((paid_as(name, c.ability_id(i).link), cost.clone()))
+            }
             _ => None,
         });
-        let helps = |(name, cost): &(&Slot, &Vec<Cost>)| match timing {
+        let helps = |(name, cost): &(Slot, Vec<Cost>)| match timing {
             Some(names) => names.contains(name),
             None => cost.iter().any(is_early),
         };
-        all.filter(helps).map(|(name, cost)| (name.clone(), cost.clone())).collect()
+        all.filter(helps).collect()
     }
     /// Whether this can be paid for a spell, if necessary with an optional cost. `timing` says
     /// which of those has to be paid, if any does.
@@ -531,7 +537,9 @@ impl Game {
         let c = self.chars(spell);
         let Some(a) = &self.obj(spell).announced else { return vec![] };
         let words = c.abilities.iter().enumerate().filter_map(|(i, x)| match x {
-            Ability::AlternativeCost { name: Some(name), .. } if a.paid.contains_key(name) => {
+            Ability::AlternativeCost { name: Some(name), .. }
+                if a.paid.contains_key(&paid_as(name, c.ability_id(i).link)) =>
+            {
                 c.keyword_of(i)
             }
             _ => None,
@@ -544,6 +552,12 @@ impl Game {
         if o.zone == Zone::Exile && o.face_down.is_some() {
             self.commit(vec![Event::TurnFaceUp { obj: card, x: None }]);
         }
+    }
+    /// [CR 305.1, 305.4]
+    pub(crate) fn play_land(&mut self, p: PlayerId, card: ObjId) {
+        self.turn_up_to_play(card);
+        let m = Move::new(card, Zone::Battlefield, MoveCause::PlayLand);
+        self.propose(vec![Event::Move(m.controlled(p))]);
     }
     /// Whether an instruction to cast it for what `permit` says can be followed. When it is
     /// cast doesn't matter. [CR 608.2g]
@@ -698,7 +712,8 @@ impl Game {
     /// chosen. [CR 601.2c, 700.2a]
     /// `not` is the spell or ability itself, once it is on the stack. [CR 115.5]
     fn can_announce(&self, body: &Body, s: &Scope, not: Option<ObjId>) -> bool {
-        self.can_target(&body.targets, &Scope { targets: vec![], ..s.clone() }, not)
+        let own = Scope { targets: vec![], ..s.clone() }.for_body(body);
+        self.can_target(&body.targets, &own, not)
             && body.modes.as_ref().is_none_or(|m| {
                 let legal = m.options.iter().filter(|b| self.can_announce(b, s, not)).count();
                 legal >= if m.repeat { m.min.min(1) } else { m.min } as usize
@@ -862,12 +877,13 @@ impl Game {
                     .collect();
                 // [CR 702.42a]
                 let every: Vec<_> = (0..m.options.len()).collect();
-                let all_for = abilities.iter().find_map(|a| match a {
+                let all_for = abilities.iter().enumerate().find_map(|(i, a)| match a {
                     Ability::AllModes { name } if n == 0 && every.iter().all(legal) => {
+                        let name = paid_as(name, self.chars(obj).ability_id(i).link);
                         let s = Scope { assumed: vec![name.clone()], ..scope.clone() };
                         let able = matches!(f.what, What::Cast { .. })
                             && self.could_pay_modes(&f, obj, &every, &s);
-                        able.then(|| name.clone())
+                        able.then_some(name)
                     }
                     _ => None,
                 });
@@ -982,10 +998,14 @@ impl Game {
                         };
                         let way = ways.swap_remove(i);
                         // What lets a card be cast still applies to the spell. [CR 400.7g]
-                        if let Some(by) = way.by.filter(|a| !self.chars(obj).abilities.contains(a))
-                        {
+                        let has = |(a, id): &(Ability, AbilityId)| {
+                            let c = self.chars(obj);
+                            let mut all = c.abilities.iter().enumerate();
+                            all.any(|(i, x)| x == a && c.ability_id(i).link == id.link)
+                        };
+                        if let Some((by, id)) = way.by.filter(|by| !has(by)) {
                             let gain = [Modify::Gain(vec![by])];
-                            let s = Scope::new(obj, player);
+                            let s = Scope::new(obj, player).given(id);
                             events = self.begin_lasting(vec![obj], &gain, &Until::Forever, &s);
                         }
                         f.cost = way.cost;
@@ -1103,7 +1123,7 @@ impl Game {
                     f.stage = Stage::Targets(p + 1, 0);
                     return self.frames.push(Frame::Announce(f));
                 };
-                let scope = Scope { targets: part.targets.clone(), ..scope };
+                let scope = Scope { targets: part.targets.clone(), ..scope }.for_body(&part.body);
                 let mut from = self.legal_targets(&spec, &scope, Some(obj));
                 let min = self.count(&spec.min, &scope);
                 let rest = &part.body.targets[t + 1..];
@@ -1218,7 +1238,7 @@ impl Game {
     /// [CR 601.2c, 702.33g]
     fn targets_exist(&self, f: &Announce, obj: ObjId, s: &Scope) -> bool {
         let all = self.bodies(obj, &f.announced.modes, &s.assumed);
-        all.iter().all(|b| self.can_target(&b.targets, s, Some(obj)))
+        all.iter().all(|b| self.can_target(&b.targets, &s.clone().for_body(b), Some(obj)))
     }
 
     /// Whether a spell can still be cast without any more of the optional costs `offered`.
@@ -1305,12 +1325,13 @@ impl Game {
         abilities
             .filter_map(|(i, a)| match a {
                 Ability::OptionalCost { name, cost, repeat } => {
+                    let name = paid_as(name, self.chars(obj).ability_id(i).link);
                     let all = [&f.cost[..], &more[..], &cost[..]].concat();
                     let assumed = Scope { assumed: vec![name.clone()], ..scope.clone() };
-                    let able = (*repeat || !f.announced.paid.contains_key(name))
+                    let able = (*repeat || !f.announced.paid.contains_key(&name))
                         && self.targets_exist(f, obj, &assumed)
                         && self.could_pay(p, &all, scope);
-                    able.then(|| (i, name.clone(), cost.clone()))
+                    able.then(|| (i, name, cost.clone()))
                 }
                 _ => None,
             })
@@ -1508,10 +1529,13 @@ impl Game {
             _ => self.chars(obj).spells(),
         };
         // [CR 702.96a, 702.96b, 702.148a, 702.148b]
-        let changes = self.chars(obj).abilities.iter().filter_map(|a| match a {
+        let c = self.chars(obj);
+        let changes = c.abilities.iter().enumerate().filter_map(|(i, a)| match a {
             Ability::Static(s) => {
-                matches!(&s.only_if, Some(Condition::Paid(name)) if assumed.contains(name))
-                    .then_some(&s.does)
+                let link = c.ability_id(i).link;
+                matches!(&s.only_if, Some(Condition::Paid(name))
+                    if assumed.contains(&paid_as(name, link)))
+                .then_some(&s.does)
             }
             _ => None,
         });
@@ -2119,7 +2143,8 @@ impl Game {
                         };
                         let source = f.scope.source;
                         let did = |act| Event::Did {
-                            to: matches!(act, Act::Crew | Act::Saddle).then_some(source),
+                            to: matches!(act, Act::Crew | Act::Saddle | Act::Enlist)
+                                .then_some(source),
                             act,
                             player,
                             what: chosen.clone(),

@@ -702,6 +702,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/doing.rs::playing_and_putting",
+  "crates/cards/tests/rules/reviewed_keywords.rs::playing_a_land_while_something_resolves",
   "crates/cards/tests/rules/turns.rs::one_land_per_turn",
 ]
 
@@ -1540,6 +1541,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/markers.rs::lyev_skyknight",
+  "crates/cards/tests/rules/reviewed_keywords.rs::detained",
 ]
 
 ["701.36"]
@@ -2343,6 +2345,8 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/later_keywords.rs::time_travel",
+  "crates/cards/tests/rules/reviewed_keywords.rs::time_travel_the_last_counter",
+  "crates/cards/tests/rules/reviewed_keywords.rs::vanishing_and_time_travel",
 ]
 
 ["701.57"]
@@ -2729,6 +2733,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/newer.rs::airbending_other_things",
+  "crates/cards/tests/rules/reviewed_keywords.rs::airbend_token",
 ]
 
 ["701.66"]
@@ -2751,6 +2756,8 @@ code = [
 tests = [
   "crates/cards/tests/rules/newer.rs::earthbending_lesson",
   "crates/cards/tests/rules/newer.rs::earthbending_twice",
+  "crates/cards/tests/rules/reviewed_keywords.rs::earthbend_stolen",
+  "crates/cards/tests/rules/reviewed_keywords.rs::earthbend_twice_returns_once",
 ]
 
 ["701.66b"]

@@ -29,6 +29,7 @@ tests = [
   "crates/cards/tests/rules/doing.rs::goaded_twice",
   "crates/cards/tests/rules/entering.rs::a_token_copy_of_a_planeswalker",
   "crates/cards/tests/rules/rare_keywords.rs::a_clone_is_not_bestowed",
+  "crates/cards/tests/rules/reviewed_keywords.rs::clone_of_animated_sunburst",
   "crates/cards/tests/rules/text.rs::copies_are_not_changed",
 ]
 examples = [
@@ -287,8 +288,8 @@ code = [
   "crates/engine/src/replace.rs::would",
   "crates/engine/src/resolve.rs::carry_out",
   "crates/engine/src/resolve.rs::put_copies",
+  "crates/engine/src/state.rs::is_paid_as",
   "crates/engine/src/state.rs::new",
-  "crates/engine/src/state.rs::triggered",
 ]
 tests = [
   "crates/cards/tests/rules/abilities.rs::copying_an_ability",
@@ -298,6 +299,7 @@ tests = [
   "crates/cards/tests/rules/fine_points.rs::the_copy_was_not_cast",
   "crates/cards/tests/rules/mode_keywords.rs::overload_copied_and_free",
   "crates/cards/tests/rules/rare_keywords.rs::copying_a_spliced_spell",
+  "crates/cards/tests/rules/reviewed_instances.rs::copy_of_a_spell_with_offspring",
   "crates/cards/tests/rules/spell_keywords.rs::what_storm_counts",
   "crates/cards/tests/rules/spells.rs::a_copy_had_no_mana_spent_on_it",
   "crates/cards/tests/rules/spells.rs::a_copy_keeps_the_division",

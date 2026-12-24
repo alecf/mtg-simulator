@@ -74,6 +74,9 @@ tests = [
   "crates/cards/tests/rules/details.rs::to_the_bottom_of_a_library",
   "crates/cards/tests/rules/hidden_keywords.rs::ninjutsu_without_the_card",
   "crates/cards/tests/rules/later_keywords.rs::epochrasite",
+  "crates/cards/tests/rules/reviewed_keywords.rs::earthbend_twice_returns_once",
+  "crates/cards/tests/rules/reviewed_keywords.rs::evoke_flickered",
+  "crates/cards/tests/rules/reviewed_keywords.rs::persist_and_undying",
   "crates/cards/tests/rules/spells.rs::a_returned_creature_is_not_the_target",
   "crates/cards/tests/rules/spells.rs::the_only_target_is_gone",
   "crates/cards/tests/rules/triggers.rs::a_delayed_trigger_finds_only_its_object",
@@ -142,6 +145,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/casting_keywords.rs::gained_flashback",
   "crates/cards/tests/rules/casting_keywords.rs::underworld_breach",
+  "crates/cards/tests/rules/reviewed_instances.rs::flashback_given_and_printed",
 ]
 
 ["400.7h"]

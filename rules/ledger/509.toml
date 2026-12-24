@@ -141,6 +141,7 @@ tests = [
   "crates/cards/tests/rules/declaring.rs::too_late_to_stop_them",
   "crates/cards/tests/rules/entering_combat.rs::curtain_of_light",
   "crates/cards/tests/rules/entering_combat.rs::removed_from_combat",
+  "crates/cards/tests/rules/reviewed_keywords.rs::rampage_without_blockers",
 ]
 
 ["509.1i"]

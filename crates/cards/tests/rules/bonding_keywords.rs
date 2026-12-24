@@ -366,6 +366,20 @@ fn enlist() {
     s.to(End);
     assert_eq!(s.life(B), 20 - 5 - 3);
 }
+// Tapping the other creature is what enlists it, once for each. [CR 702.154c]
+#[test]
+fn whenever_it_enlists() {
+    for (yes, stack) in [(true, 2), (false, 0)] {
+        let s = scene("Guardian of New Benalia; Hill Giant", "").start(A, DeclareAttackers);
+        let mut s = s;
+        s.attack(&["Guardian of New Benalia"]).yes_no(A, Reason::MayPay, yes);
+        if yes {
+            let first = s.options()[0];
+            s.expects(A, Reason::TriggerOrder).choose(first);
+        }
+        assert_eq!(s.stack().len(), stack);
+    }
+}
 // It is optional, and impossible with nobody else there. [CR 702.154a, 702.154c]
 #[test]
 fn enlisting_nobody() {

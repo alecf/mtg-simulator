@@ -52,6 +52,16 @@
             Move(what: Linked("exiled"), to: Hand),
         ])),
     ]),
+    (name: "Windbrisk Heights", types: [Land], abilities: [
+        Named(word: Hideaway, n: N(4)),
+        Replace(would: Enter(what: [This]), does: [Tapped]),
+        Activated(cost: [Tap], body: (effects: [AddMana([White])])),
+        Activated(cost: [Mana("{W}"), Tap], body: (effects: [
+            If(cond: Compare(AttackedWith(You), Ge, N(3)), then: [
+                CastFree(what: Linked("exiled"), play: true),
+            ]),
+        ])),
+    ]),
 
     // ---- Miracle. CR 702.94 ----
 
@@ -85,6 +95,17 @@
     (name: "Coalition Skyknight", mana_cost: "{3}{W}", types: [Creature],
      subtypes: ["Human", "Knight"], power: 2, toughness: 2, abilities: [
         Keyword(Flying), Keyword(Enlist),
+    ]),
+    (name: "Guardian of New Benalia", mana_cost: "{1}{W}", types: [Creature],
+     subtypes: ["Human", "Soldier"], power: 2, toughness: 2, abilities: [
+        Keyword(Enlist),
+        Triggered(when: Does(act: Enlist, to: [This]), body: (effects: [
+            Act(act: Scry, count: N(2)),
+        ])),
+        Activated(cost: [Discard(what: [])], body: (effects: [
+            Lasting(what: This, does: [Gain([Keyword(Indestructible)])], until: EndOfTurn),
+            Tap(This),
+        ])),
     ]),
 
     // ---- Backup. CR 702.165 ----

@@ -12,7 +12,7 @@ use crate::{
     event::{Event, Move},
     keywords,
     layers::{BEGAN, IT, Lasting},
-    state::{Announced, Cause, Game, PlayerSet, Zone},
+    state::{Announced, Cause, Game, PlayerSet, Zone, paid_as},
     types::{CardType, Entity, ObjId, PlayerId},
     view::AbilityId,
 };
@@ -312,6 +312,7 @@ impl Game {
                 let place = keywords::places(abilities).find(within).expect("each is somewhere");
                 Some(OwnPermit {
                     ability: i,
+                    id: self.chars(card).ability_id(i),
                     written: Some(abilities[place.start].clone()),
                     paying: paying.clone(),
                     plus: plus.clone(),
@@ -362,6 +363,7 @@ impl Game {
             for cost in m.paying.iter().cloned().chain(of_word) {
                 out.push(OwnPermit {
                     ability: after + out.len(),
+                    id: AbilityId::new(0, 0),
                     written: None,
                     paying: Some(cost),
                     plus: vec![],
@@ -643,6 +645,13 @@ impl Game {
     pub(crate) fn cant_play_lands(&self, p: PlayerId) -> bool {
         self.stops(p, |c| if let Cant::PlayLands(who) = c { Some(who) } else { None })
     }
+    /// Whether they could play this land if it were the time for it. [CR 305.2, 305.2a, 305.2b, 305.3]
+    pub(crate) fn could_play_land(&self, p: PlayerId, card: ObjId) -> bool {
+        self.turn.active == p
+            && self.as_played(p, card).chars(card).is(CardType::Land)
+            && self.player(p).lands_played < self.land_limit(p)
+            && !self.cant_play_land(p, card)
+    }
     /// Whether they can't play this land, or any. [CR 305.1, 101.2]
     pub(crate) fn cant_play_land(&self, p: PlayerId, card: ObjId) -> bool {
         let from = self.obj(card).zone;
@@ -772,12 +781,15 @@ impl Game {
 
     /// What lets a spell be cast as though it had flash. Before the choices are made
     /// (`open`), whatever might. [CR 601.3b, 601.3c, 601.3d]
-    fn flash_permissions(&self, s: &Scope, open: bool) -> Vec<&AsThoughFlash> {
-        let own = self.abilities_of(s.source).filter_map(|(o, _, a)| {
-            self.lets_cast(a, || Scope { you: s.you, ..self.own_scope(o) }, s, open)
+    fn flash_permissions(&self, s: &Scope, open: bool) -> Vec<(&AsThoughFlash, u64)> {
+        let c = self.chars(s.source);
+        let own = self.abilities_of(s.source).filter_map(|(o, i, a)| {
+            let from = || Scope { you: s.you, ..self.own_scope(o).given(c.ability_id(i)) };
+            Some((self.lets_cast(a, from, s, open)?, c.ability_id(i).link))
         });
         let others = self.working();
-        let others = others.filter_map(|w| self.lets_cast(w.ability, || w.scope(), s, open));
+        let others = others
+            .filter_map(|w| Some((self.lets_cast(w.ability, || w.scope(), s, open)?, w.this.link)));
         own.chain(others).collect()
     }
     fn lets_cast<'a>(
@@ -810,7 +822,7 @@ impl Game {
             return Some(Timing::Normal);
         }
         let ways = self.flash_permissions(s, true);
-        let sure = ways.iter().any(|f| !self.permission_is_open(f, s.source));
+        let sure = ways.iter().any(|(f, _)| !self.permission_is_open(f, s.source));
         match sure {
             _ if ways.is_empty() => None,
             true => Some(Timing::AsThoughFlash),
@@ -820,7 +832,7 @@ impl Game {
     /// Whether only the card's own ability lets it be cast at this time. [CR 601.3b, 603.7g]
     pub(crate) fn is_own_time(&self, s: &Scope, t: Timing) -> bool {
         t != Timing::Normal
-            && self.flash_permissions(s, false).iter().all(|f| f.of == Affected::This)
+            && self.flash_permissions(s, false).iter().all(|(f, _)| f.of == Affected::This)
     }
     /// What has to be paid for casting it at this time. [CR 601.3c]
     pub(crate) fn cost_of_timing(&self, s: &Scope, t: Timing) -> Vec<Cost> {
@@ -828,7 +840,7 @@ impl Game {
             return vec![];
         }
         let ways = self.flash_permissions(s, true);
-        let cheapest = ways.into_iter().min_by_key(|f| f.cost.len());
+        let cheapest = ways.into_iter().map(|(f, _)| f).min_by_key(|f| f.cost.len());
         cheapest.map(|f| f.cost.clone()).unwrap_or_default()
     }
 
@@ -839,9 +851,9 @@ impl Game {
             return None;
         }
         let ways = self.flash_permissions(s, true).into_iter();
-        ways.map(|f| {
+        ways.map(|(f, link)| {
             f.only_if.iter().flat_map(all_of).find_map(|c| match c {
-                Condition::Paid(name) => Some(name.clone()),
+                Condition::Paid(name) => Some(paid_as(name, link)),
                 _ => None,
             })
         })

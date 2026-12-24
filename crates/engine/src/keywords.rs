@@ -13,7 +13,7 @@ use crate::{
 };
 use serde::{Deserialize, Serialize};
 use std::{
-    collections::BTreeMap,
+    collections::{BTreeMap, BTreeSet},
     ops::Range,
     sync::{Arc, LazyLock},
 };
@@ -57,18 +57,26 @@ pub struct Written {
     pub name: Option<Slot>,
 }
 
-impl Named {
-    /// "Ward {n}", for what the rules themselves give it to.
-    pub(crate) fn ward(n: u32) -> Ability {
-        let ward = Written {
-            word: Keyword::Ward,
-            cost: vec![Cost::Mana(ManaCost(vec![ManaSymbol::Generic(n)]))],
+impl Written {
+    fn plain(word: Keyword) -> Self {
+        Written {
+            word,
+            cost: vec![],
             n: None,
             what: vec![],
             spares: vec![],
             ability: None,
             below: vec![],
             name: None,
+        }
+    }
+}
+impl Named {
+    /// "Ward {n}", for what the rules themselves give it to.
+    pub(crate) fn ward(n: u32) -> Ability {
+        let ward = Written {
+            cost: vec![Cost::Mana(ManaCost(vec![ManaSymbol::Generic(n)]))],
+            ..Written::plain(Keyword::Ward)
         };
         Ability::Named(Arc::new(ward.try_into().expect("ward needs only a cost")))
     }
@@ -137,19 +145,15 @@ static MEANINGS: LazyLock<BTreeMap<Keyword, Vec<Ability>>> = LazyLock::new(|| {
         .from_str(include_str!("keywords.ron"));
     read.unwrap_or_else(|e| panic!("keywords.ron: {e}"))
 });
+/// Those whose meaning refers to "#name".
+static NAMED: LazyLock<BTreeSet<Keyword>> = LazyLock::new(|| {
+    let named = |(k, v): (&Keyword, &Vec<Ability>)| v.iter().any(words::is_named).then_some(*k);
+    MEANINGS.iter().filter_map(named).collect()
+});
 /// The same for the words that need nothing from the card.
 static PLAIN: LazyLock<BTreeMap<Keyword, Vec<Ability>>> = LazyLock::new(|| {
     let fill = |(k, v): (&Keyword, &Vec<Ability>)| {
-        let none = Written {
-            word: *k,
-            cost: vec![],
-            n: None,
-            what: vec![],
-            spares: vec![],
-            ability: None,
-            below: vec![],
-            name: None,
-        };
+        let none = Written::plain(*k);
         let v: Result<_, _> = v.iter().map(|a| words::fill(a, &none)).collect();
         Some((*k, v.ok()?))
     };
@@ -198,6 +202,7 @@ pub(crate) fn meant(all: &[Ability], i: usize) -> usize {
 /// What is printed on something, where backup abilities know what is below them. Not for what
 /// it gains. [CR 702.165a, 702.165b, 702.165c]
 pub(crate) fn printed(all: &[Ability]) -> Vec<Ability> {
+    let all = told_apart(all);
     let filled = all.iter().enumerate().map(|(i, a)| match a {
         Ability::Named(n) if n.word == Keyword::Backup => {
             let others = all[i + 1..].iter().filter(|a| !a.is(Keyword::Backup));
@@ -208,6 +213,33 @@ pub(crate) fn printed(all: &[Ability]) -> Vec<Ability> {
         a => a.clone(),
     });
     spelled_out(&filled.collect::<Vec<_>>())
+}
+/// Several with the same word get names of their own, if what they mean refers to a name.
+/// [CR 607.1, 702.152b, 702.153b, 702.157b, 702.175b]
+fn told_apart(all: &[Ability]) -> Vec<Ability> {
+    let mut seen: Vec<Slot> = vec![];
+    let one = |a: &Ability| {
+        let Some(word) = a.word().filter(|w| NAMED.contains(w)) else { return a.clone() };
+        let plain: Slot = format!("{word:?}").into();
+        let name = match a {
+            Ability::Named(n) => n.name.clone().unwrap_or_else(|| plain.clone()),
+            _ => plain.clone(),
+        };
+        if !seen.contains(&name) {
+            seen.push(name);
+            return a.clone();
+        }
+        let mut free = (2..).map(|n| Slot::from(format!("{plain}#{n}")));
+        let name = free.find(|n| !seen.contains(n)).expect("there are enough numbers");
+        seen.push(name.clone());
+        let written = match a {
+            Ability::Named(n) => n.written.clone(),
+            _ => Written::plain(word),
+        };
+        let n = Named::try_from(Written { name: Some(name), ..written });
+        Ability::Named(Arc::new(n.expect("it could be read with another name")))
+    };
+    all.iter().map(one).collect()
 }
 /// With what the keyword abilities mean after each of them.
 pub(crate) fn spelled_out(all: &[Ability]) -> Vec<Ability> {

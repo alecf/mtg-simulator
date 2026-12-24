@@ -131,6 +131,11 @@ pub(crate) fn fill(t: &Ability, with: &Written) -> Result<Ability, String> {
     all.fill(&given);
     Ability::deserialize(all).map_err(|e| format!("{:?}: {e}", with.word))
 }
+/// Whether it refers to the keyword ability's own name.
+pub(crate) fn is_named(t: &Ability) -> bool {
+    let all = t.serialize(Writer).expect("everything in an ability can be written");
+    all.any(&|n| matches!(n, Node::Text(s) if s == "#name"))
+}
 struct Given {
     spares: Vec<Node>,
     cost: Vec<Node>,

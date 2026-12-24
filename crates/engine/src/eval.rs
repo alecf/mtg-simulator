@@ -141,6 +141,13 @@ impl Scope {
     pub(crate) fn given(self, by: AbilityId) -> Self {
         Scope { given: by.link, this: Some(by), ..self }
     }
+    /// For the instructions and targets of a spell ability that something gave the spell.
+    pub(crate) fn for_body(mut self, b: &crate::card::Body) -> Self {
+        if b.given != 0 {
+            self.given = b.given;
+        }
+        self
+    }
     /// Whether a number depends on information about an illegal target, so that whatever
     /// needs it won't happen. [CR 608.2b]
     pub(crate) fn unknown(&self, v: &Value) -> bool {
@@ -345,7 +352,14 @@ impl Game {
                 linked.and_then(|l| l.things.get(name)).cloned().unwrap_or_default()
             }
             Ref::PaidWith(name) => {
-                let paid = self.obj(s.source).announced.as_ref().and_then(|a| a.slots.get(name));
+                let announced = self.obj(s.source).announced.as_ref();
+                // Not if it was the cost of another ability with that name. [CR 607.5]
+                let costs = announced.iter().flat_map(|a| a.paid.keys()).chain(&s.assumed);
+                let costs: Vec<_> = costs.filter(|p| is_paid_as(p, name)).collect();
+                if !costs.is_empty() && !costs.contains(&&paid_as(name, s.given)) {
+                    return vec![];
+                }
+                let paid = announced.and_then(|a| a.slots.get(name));
                 paid.or_else(|| s.slots.get(name)).cloned().unwrap_or_default()
             }
             Ref::Defender => self.defender_of(s).map(Entity::Player).into_iter().collect(),
@@ -510,8 +524,9 @@ impl Game {
         }
     }
     fn times_paid(&self, name: &Slot, s: &Scope) -> i32 {
-        let more = s.assumed.iter().filter(|n| *n == name).count() as i32;
-        self.paid_costs(s, |a| a.paid.get(name).copied()) + more
+        let name = paid_as(name, s.given);
+        let more = s.assumed.iter().filter(|n| **n == name).count() as i32;
+        self.paid_costs(s, |a| a.paid.get(&name).copied()) + more
     }
     /// Something about how the source was cast. [CR 607.2p, 400.7d]
     fn paid_costs(&self, s: &Scope, f: impl Fn(&Announced) -> Option<u32>) -> i32 {
@@ -964,7 +979,8 @@ impl Game {
             Filter::HasMorph => {
                 c.abilities.iter().any(|a| matches!(a, Ability::Morph { disguise: false, .. }))
             }
-            Filter::Printed(like) => self.printed_like(id, like, s),
+            Filter::Printed(like) => self.like_with(id, self.own_chars(o).clone(), like, s),
+            Filter::Copiable(like) => self.like_with(id, self.base_chars(o).clone(), like, s),
             Filter::BandedWith(r) => self
                 .refs(r, s)
                 .into_iter()

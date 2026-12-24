@@ -162,6 +162,14 @@ decklist) until a card has been brought in without being shown.
   Ring to have tempted its player more often are triggered abilities with that as a condition. It
   only ever goes up, so nobody can tell the difference. By the rulings, the emblem comes first, then
   the count, then the choice, and choosing the same creature again counts as choosing it.
+- **Several instances of one keyword** (607.1, 607.5, 702.157b): what was paid is remembered with
+  the name of the cost and with which effect gave the ability (`paid_as`). Those that are printed
+  twice on a card are told apart when it is read.
+- **Delayed abilities of dash, blitz, and warp** (608.3g) come from the spell, not from what the
+  permanent is. An effect that gives only the spell dash still returns the permanent.
+- **Sunburst on something that enters as a copy** (702.44a): only effects of layer 4 are
+  "type-changing effects", so what it copies counts.
+- **Cards revealed for a time** (forecast, 702.57b) stay in the observations of who has seen them.
 - **Designations** (701.54b, 701.60b) aren't characteristics. Effects in every layer can see them,
   whatever layer the abilities that come with them apply in.
 - **Checking stays complete in every `./verify`.** Playing fewer games with older decks in ordinary

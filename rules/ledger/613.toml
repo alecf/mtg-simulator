@@ -21,6 +21,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/copies.rs::a_mirror_under_a_blood_moon",
+  "crates/cards/tests/rules/reviewed_keywords.rs::sunburst_copy",
 ]
 
 ["613.1b"]
@@ -60,6 +61,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/layers.rs::living_lands",
+  "crates/cards/tests/rules/reviewed_keywords.rs::sunburst_copy",
   "crates/cards/tests/rules/text.rs::what_effects_have_given",
 ]
 
@@ -131,6 +133,7 @@ tests = [
 hash = "66404ba8231f"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::holds",
   "crates/engine/src/layers.rs::copiable",
   "crates/engine/src/state.rs::base_chars",
   "crates/engine/src/state.rs::cast_with",

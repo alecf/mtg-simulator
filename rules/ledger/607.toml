@@ -7,13 +7,16 @@ code = [
   "crates/engine/src/card.rs::any",
   "crates/engine/src/eval.rs::links",
   "crates/engine/src/event.rs",
+  "crates/engine/src/keywords.rs::told_apart",
   "crates/engine/src/resolve.rs::carry_out",
   "crates/engine/src/state.rs::cast_with",
-  "crates/engine/src/state.rs::triggered",
+  "crates/engine/src/state.rs::is_paid_as",
+  "crates/engine/src/state.rs::paid_as",
   "crates/engine/src/view.rs",
 ]
 tests = [
   "crates/cards/tests/rules/entering.rs::an_ability_linked_to_itself",
+  "crates/cards/tests/rules/reviewed_instances.rs::impending_twice",
   "crates/cards/tests/rules/triggers.rs::exiled_until_it_leaves",
 ]
 
@@ -112,7 +115,7 @@ code = [
   "crates/engine/src/eval.rs::chosen",
   "crates/engine/src/layers.rs::bound",
   "crates/engine/src/resolve.rs::carry_out",
-  "crates/engine/src/state.rs::triggered",
+  "crates/engine/src/state.rs::is_paid_as",
   "crates/engine/src/words.rs::bind",
 ]
 tests = [
@@ -269,13 +272,21 @@ hash = "f5488483cf65"
 status = "implemented"
 code = [
   "crates/engine/src/eval.rs",
+  "crates/engine/src/eval.rs::all_refs",
   "crates/engine/src/eval.rs::links",
   "crates/engine/src/event.rs",
+  "crates/engine/src/resolve.rs::step_run",
+  "crates/engine/src/state.rs::paid_as",
   "crates/engine/src/view.rs",
 ]
 tests = [
   "crates/cards/tests/rules/copies.rs::linked_abilities_of_a_copy",
   "crates/cards/tests/rules/copies.rs::linked_abilities_of_a_new_copy",
+  "crates/cards/tests/rules/reviewed_instances.rs::bargain_given",
+  "crates/cards/tests/rules/reviewed_instances.rs::blitz_printed_and_given",
+  "crates/cards/tests/rules/reviewed_instances.rs::casualty_given_twice",
+  "crates/cards/tests/rules/reviewed_instances.rs::gift_given",
+  "crates/cards/tests/rules/reviewed_instances.rs::squad_given_twice",
 ]
 examples = [
   { hash = "dcf5e5d32835", tests = [] },

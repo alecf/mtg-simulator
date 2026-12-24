@@ -142,6 +142,8 @@ An effect can put what it did into a named `slot` for later ones (`Slot("name")`
 | "Cards exiled with its delve ability" (607.2q) | `Now(PaidWith("Delve"))` |
 | "Choose ... at random" | `Choose(random: true, ...)` |
 | "They cast it without paying its mana cost if able" (118.8c) | `CastFree(must: true, ...)` |
+| "You may play the exiled card without paying its mana cost" (305.2a) | `CastFree(what: Linked("exiled"), play: true)`: also a land, if they could play one now |
+| "Whenever [this] enlists a creature" (702.154c) | `Does(act: Enlist, to: [This])` |
 | "As though those cards were in your graveyard" (609.4a) | `AsThoughOwn(Graveyard)`, in `Rules` or by itself |
 | "[Spells] you cast gain [ability] as you cast them" (610.5) | `AsCast(of: Spells(...), gain: [Gain([...])])` |
 | "The Ring tempts you" (701.54) | `Act(act: Tempt)`; `Does(act: Tempt, who: You)` triggers |
@@ -157,7 +159,9 @@ put on the stack (601.2a), and the spell keeps the ability when what gave it has
 Kicker, buyback, flashback, escape, evoke, dash, blitz, spectacle, surge, and the like are
 `Named(word: Kicker, cost: [..])`; jump-start, retrace, and rebound are plain keywords. Whether
 that cost was paid is `Paid("Kicker")`, and how often is `TimesPaid("Multikicker")`: the word, or
-the `name` that the card gives if it has several ("kicker {1}{B} and/or {G}").
+the `name` that the card gives if it has several and refers to them ("kicker {1}{B} and/or {G}").
+An ability finds only what was paid for the abilities it came with: what is printed on the card
+knows nothing of a bargain ability that something else gave the spell (607.5).
 
 | Oracle text | Card data |
 |---|---|

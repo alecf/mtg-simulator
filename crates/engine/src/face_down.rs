@@ -142,15 +142,14 @@ impl Game {
         FaceDown { chars: Arc::new(chars), cast: false, manifested }
     }
 
-    /// Whether the card is like this without any effects. [CR 708.12]
-    pub(crate) fn printed_like(&self, id: ObjId, like: &[Filter], s: &Scope) -> bool {
+    /// Whether it would be like this with these characteristics. [CR 708.12]
+    pub(crate) fn like_with(&self, id: ObjId, c: Arc<Chars>, like: &[Filter], s: &Scope) -> bool {
         let mut g = self.clone();
-        let printed = self.own_chars(self.obj(id)).clone();
         let o = g.objects.get_mut(id);
         if let Some(d) = &mut o.departed {
-            d.chars = printed;
+            d.chars = c;
         } else {
-            o.current = Some(printed);
+            o.current = Some(c);
         }
         g.has_qualities(id.into(), like, s)
     }

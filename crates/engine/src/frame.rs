@@ -814,9 +814,7 @@ impl Game {
         match chosen {
             // [CR 116.2a, 305.1, 305.4, 701.18a]
             Choice::PlayLand(obj) => {
-                self.turn_up_to_play(obj);
-                let m = Move::new(obj, Zone::Battlefield, MoveCause::PlayLand);
-                self.propose(vec![Event::Move(m.controlled(player))]);
+                self.play_land(player, obj);
             }
             // [CR 116.2e, 116.2f, 116.2g, 116.2h, 116.2k]
             Choice::Special { obj, ability } => {
@@ -971,11 +969,8 @@ impl Game {
             let g = self.as_played(p, o);
             let c = g.chars(o);
             if c.is(CardType::Land) {
-                // [CR 305.1, 305.2, 305.2b, 305.9]
-                if sorcery_time
-                    && self.player(p).lands_played < self.land_limit(p)
-                    && !self.cant_play_land(p, o)
-                {
+                // [CR 305.1, 305.9]
+                if sorcery_time && self.could_play_land(p, o) {
                     out.push(Choice::PlayLand(o));
                 }
             } else if g.could_cast(p, o, sorcery_time, &means, &cants) {

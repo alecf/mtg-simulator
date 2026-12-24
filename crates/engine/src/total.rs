@@ -72,12 +72,19 @@ impl Game {
     /// depends on them might apply.
     fn changes_for(&self, all: &[Changer], s: &Scope, guess: bool) -> Vec<(Changer, usize)> {
         // With what is taken to be paid with.
-        let own_scope = |o| {
+        let c = self.chars(s.source);
+        let own_scope = |o, i| {
             let (slots, assumed) = (s.slots.clone(), s.assumed.clone());
-            Scope { you: s.you, slots, assumed, modes: s.modes, ..self.own_scope(o) }
+            Scope {
+                you: s.you,
+                slots,
+                assumed,
+                modes: s.modes,
+                ..self.own_scope(o).given(c.ability_id(i))
+            }
         };
         let own = self.abilities_of(s.source);
-        let own = own.filter_map(|(o, i, a)| changer(a, i, || own_scope(o)));
+        let own = own.filter_map(|(o, i, a)| changer(a, i, || own_scope(o, i)));
         let own = own.filter(|(_, _, c)| c.of == Affected::This);
         let applies = |(from, i, c): Changer| {
             let open = guess && matches!(c.by, Adjust::Less { .. } | Adjust::LessLike(_));

@@ -1409,6 +1409,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/combat_keywords.rs::rampage",
   "crates/cards/tests/rules/combat_keywords.rs::rampage_with_few_blockers",
+  "crates/cards/tests/rules/reviewed_keywords.rs::rampage_without_blockers",
 ]
 
 ["702.23b"]
@@ -1692,6 +1693,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/casting_keywords.rs::buyback",
   "crates/cards/tests/rules/casting_keywords.rs::no_buyback_without_resolving",
+  "crates/cards/tests/rules/reviewed_keywords.rs::flashback_and_buyback",
 ]
 
 ["702.28"]
@@ -2001,6 +2003,8 @@ tests = [
   "crates/cards/tests/rules/casting_keywords.rs::flashback_only_for_instants_and_sorceries",
   "crates/cards/tests/rules/casting_keywords.rs::flashback_when_countered",
   "crates/cards/tests/rules/casting_keywords.rs::gained_flashback",
+  "crates/cards/tests/rules/reviewed_instances.rs::flashback_given_and_printed",
+  "crates/cards/tests/rules/reviewed_keywords.rs::flashback_and_buyback",
 ]
 
 ["702.35"]
@@ -2365,12 +2369,15 @@ code = [
 hash = "78648d0638da"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::holds",
   "crates/engine/src/card.rs::you",
   "crates/engine/src/keywords.ron",
 ]
 tests = [
   "crates/cards/tests/rules/entering_keywords.rs::sunburst",
   "crates/cards/tests/rules/entering_keywords.rs::sunburst_for_what_becomes_a_creature",
+  "crates/cards/tests/rules/reviewed_keywords.rs::clone_of_animated_sunburst",
+  "crates/cards/tests/rules/reviewed_keywords.rs::sunburst_copy",
 ]
 
 ["702.44b"]
@@ -2518,7 +2525,7 @@ code = [
   "crates/engine/src/card.rs::itself",
   "crates/engine/src/layers.rs::layer",
   "crates/engine/src/state.rs::cast_as",
-  "crates/engine/src/state.rs::triggered",
+  "crates/engine/src/state.rs::is_paid_as",
 ]
 tests = [
   "crates/cards/tests/rules/rare_keywords.rs::a_blue_glacial_ray",
@@ -2925,6 +2932,7 @@ tests = [
 ["702.57b"]
 hash = "36e2cb984d34"
 status = "implemented"
+note = "What a player has seen stays in their observations after the card stops being revealed, as section 4.6 of the brief asks."
 code = [
   "crates/engine/src/keywords.ron",
 ]
@@ -3026,6 +3034,7 @@ code = [
   "crates/engine/src/limits.rs::working",
 ]
 tests = [
+  "crates/cards/tests/rules/reviewed_keywords.rs::suspend_under_prohibitions",
   "crates/cards/tests/rules/spell_keywords.rs::split_second",
   "crates/cards/tests/rules/spell_keywords.rs::split_second_and_casting_for_free",
 ]
@@ -3073,6 +3082,9 @@ tests = [
   "crates/cards/tests/rules/later_keywords.rs::not_cast_when_the_last_counter_is_removed",
   "crates/cards/tests/rules/later_keywords.rs::suspend",
   "crates/cards/tests/rules/later_keywords.rs::when_a_card_can_be_suspended",
+  "crates/cards/tests/rules/reviewed_keywords.rs::suspended_land",
+  "crates/cards/tests/rules/reviewed_keywords.rs::suspended_land_not_playable",
+  "crates/cards/tests/rules/reviewed_keywords.rs::time_travel_the_last_counter",
 ]
 
 ["702.62b"]
@@ -3095,6 +3107,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/later_keywords.rs::when_a_card_can_be_suspended",
+  "crates/cards/tests/rules/reviewed_keywords.rs::suspend_under_prohibitions",
 ]
 
 ["702.62d"]
@@ -3105,6 +3118,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/later_keywords.rs::suspend",
+  "crates/cards/tests/rules/reviewed_keywords.rs::kicked_after_suspend",
 ]
 
 ["702.63"]
@@ -3123,6 +3137,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/entering_keywords.rs::vanishing",
+  "crates/cards/tests/rules/reviewed_keywords.rs::vanishing_and_time_travel",
 ]
 
 ["702.63b"]
@@ -3211,6 +3226,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/rare_keywords.rs::an_aura_of_somebody_else",
   "crates/cards/tests/rules/rare_keywords.rs::an_aura_that_does_not_fit",
+  "crates/cards/tests/rules/reviewed_keywords.rs::aura_swap_in_response",
 ]
 examples = [
   { hash = "cbb25e49a957", tests = ["crates/cards/tests/rules/rare_keywords.rs::an_aura_that_does_not_fit"] },
@@ -3335,6 +3351,7 @@ code = [
   "crates/engine/src/keywords.ron",
 ]
 tests = [
+  "crates/cards/tests/rules/reviewed_keywords.rs::gravestorm_counts_tokens_and_theirs",
   "crates/cards/tests/rules/spell_keywords.rs::gravestorm",
 ]
 
@@ -3472,6 +3489,8 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/casting_keywords.rs::evoke",
+  "crates/cards/tests/rules/reviewed_keywords.rs::evoke_flickered",
+  "crates/cards/tests/rules/reviewed_keywords.rs::evoke_stolen",
 ]
 
 ["702.75"]
@@ -3491,6 +3510,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/bonding_keywords.rs::hideaway",
   "crates/cards/tests/rules/bonding_keywords.rs::hideaway_under_new_control",
+  "crates/cards/tests/rules/reviewed_keywords.rs::playing_a_land_while_something_resolves",
 ]
 
 ["702.75b"]
@@ -3599,6 +3619,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/combat_keywords.rs::persist",
   "crates/cards/tests/rules/combat_keywords.rs::persist_for_the_owner",
+  "crates/cards/tests/rules/reviewed_keywords.rs::persist_and_undying",
 ]
 
 ["702.80"]
@@ -4008,6 +4029,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/combat_keywords.rs::battle_cry",
+  "crates/cards/tests/rules/reviewed_instances.rs::several_instances_on_one_permanent",
 ]
 
 ["702.92"]
@@ -4044,6 +4066,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/combat_keywords.rs::undying",
+  "crates/cards/tests/rules/reviewed_keywords.rs::persist_and_undying",
 ]
 
 ["702.94"]
@@ -4297,6 +4320,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/combat_keywords.rs::evolve",
+  "crates/cards/tests/rules/reviewed_instances.rs::evolve_when_it_is_no_creature_any_more",
 ]
 
 ["702.100b"]
@@ -4318,6 +4342,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/combat_keywords.rs::evolving",
+  "crates/cards/tests/rules/reviewed_instances.rs::evolve_when_it_is_no_creature_any_more",
 ]
 
 ["702.100d"]
@@ -4356,6 +4381,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/combat_keywords.rs::extort",
+  "crates/cards/tests/rules/reviewed_instances.rs::several_instances_on_one_permanent",
 ]
 
 ["702.102"]
@@ -4417,7 +4443,7 @@ code = [
   "crates/engine/src/layers.rs::layer",
   "crates/engine/src/state.rs::cast_as",
   "crates/engine/src/state.rs::is_bestowed",
-  "crates/engine/src/state.rs::triggered",
+  "crates/engine/src/state.rs::is_paid_as",
 ]
 tests = [
   "crates/cards/tests/rules/rare_keywords.rs::a_clone_is_not_bestowed",
@@ -4430,7 +4456,7 @@ tests = [
 hash = "df3e29596781"
 status = "implemented"
 code = [
-  "crates/engine/src/state.rs::triggered",
+  "crates/engine/src/state.rs::is_paid_as",
 ]
 tests = [
   "crates/cards/tests/rules/rare_keywords.rs::a_copy_is_bestowed",
@@ -4623,6 +4649,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/combat_keywords.rs::prowess",
+  "crates/cards/tests/rules/reviewed_instances.rs::several_instances_on_one_permanent",
 ]
 
 ["702.109"]
@@ -4642,6 +4669,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/casting_keywords.rs::dash",
   "crates/cards/tests/rules/casting_keywords.rs::dash_and_dying_or_copying",
+  "crates/cards/tests/rules/reviewed_instances.rs::dash_given_to_a_spell",
 ]
 
 ["702.110"]
@@ -5744,7 +5772,7 @@ code = [
   "crates/engine/src/actions.rs",
   "crates/engine/src/card.rs::holds",
   "crates/engine/src/keywords.ron",
-  "crates/engine/src/state.rs::triggered",
+  "crates/engine/src/state.rs::is_paid_as",
 ]
 tests = [
   "crates/cards/tests/rules/later_keywords.rs::dream_devourer",
@@ -6019,6 +6047,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/casting_keywords.rs::blitz",
+  "crates/cards/tests/rules/reviewed_instances.rs::blitz_given_only_to_spells",
 ]
 
 ["702.152b"]
@@ -6026,9 +6055,13 @@ hash = "ee13234b84ea"
 status = "implemented"
 code = [
   "crates/engine/src/keywords.ron",
+  "crates/engine/src/keywords.rs::told_apart",
 ]
 tests = [
   "crates/cards/tests/rules/casting_keywords.rs::blitz_twice",
+  "crates/cards/tests/rules/reviewed_instances.rs::blitz_given_only_to_spells",
+  "crates/cards/tests/rules/reviewed_instances.rs::blitz_printed_and_given",
+  "crates/cards/tests/rules/reviewed_instances.rs::blitz_twice_on_a_card",
 ]
 
 ["702.153"]
@@ -6054,8 +6087,10 @@ hash = "bc937f589a9a"
 status = "implemented"
 code = [
   "crates/engine/src/keywords.ron",
+  "crates/engine/src/keywords.rs::told_apart",
 ]
 tests = [
+  "crates/cards/tests/rules/reviewed_instances.rs::casualty_given_twice",
   "crates/cards/tests/rules/spell_keywords.rs::two_casualties",
 ]
 
@@ -6092,11 +6127,13 @@ tests = [
 hash = "5bc650386c52"
 status = "implemented"
 code = [
+  "crates/engine/src/actions.rs",
   "crates/engine/src/keywords.ron",
 ]
 tests = [
   "crates/cards/tests/rules/bonding_keywords.rs::enlist",
   "crates/cards/tests/rules/bonding_keywords.rs::enlisting_nobody",
+  "crates/cards/tests/rules/bonding_keywords.rs::whenever_it_enlists",
 ]
 
 ["702.154d"]
@@ -6170,9 +6207,13 @@ hash = "30fe07cbdf43"
 status = "implemented"
 code = [
   "crates/engine/src/keywords.ron",
+  "crates/engine/src/keywords.rs::told_apart",
+  "crates/engine/src/state.rs::paid_as",
 ]
 tests = [
   "crates/cards/tests/rules/crew_keywords.rs::several_instances",
+  "crates/cards/tests/rules/reviewed_instances.rs::squad_given_twice",
+  "crates/cards/tests/rules/reviewed_instances.rs::squad_twice",
 ]
 
 ["702.158"]
@@ -6347,6 +6388,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/bonding_keywords.rs::what_backup_gives",
+  "crates/cards/tests/rules/reviewed_instances.rs::backup_and_a_copy_effect",
 ]
 
 ["702.165d"]
@@ -6396,6 +6438,7 @@ code = [
   "crates/engine/src/keywords.ron",
 ]
 tests = [
+  "crates/cards/tests/rules/reviewed_instances.rs::bargain_given",
   "crates/cards/tests/rules/spell_keywords.rs::bargain",
   "crates/cards/tests/rules/spell_keywords.rs::candy_grapple",
 ]
@@ -6718,6 +6761,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/newest_keywords.rs::scrapshooter",
   "crates/cards/tests/rules/newest_keywords.rs::wear_down",
+  "crates/cards/tests/rules/reviewed_instances.rs::gift_given",
 ]
 
 ["702.174c"]
@@ -6795,10 +6839,13 @@ tests = [
 hash = "456298bd8b49"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::zero",
   "crates/engine/src/keywords.ron",
+  "crates/engine/src/view.rs::spells",
 ]
 tests = [
   "crates/cards/tests/rules/newest_keywords.rs::wear_down",
+  "crates/cards/tests/rules/reviewed_instances.rs::gift_before_everything_else",
 ]
 
 ["702.174k"]
@@ -6838,6 +6885,8 @@ code = [
 tests = [
   "crates/cards/tests/rules/crew_keywords.rs::offspring",
   "crates/cards/tests/rules/crew_keywords.rs::offspring_not_paid",
+  "crates/cards/tests/rules/reviewed_instances.rs::copy_of_a_spell_with_offspring",
+  "crates/cards/tests/rules/reviewed_instances.rs::offspring_of_what_is_gone",
 ]
 
 ["702.175b"]
@@ -6845,9 +6894,11 @@ hash = "2ca51b6be9c0"
 status = "implemented"
 code = [
   "crates/engine/src/keywords.ron",
+  "crates/engine/src/keywords.rs::told_apart",
 ]
 tests = [
   "crates/cards/tests/rules/crew_keywords.rs::several_instances",
+  "crates/cards/tests/rules/reviewed_instances.rs::offspring_twice",
 ]
 
 ["702.176"]
@@ -6867,6 +6918,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/crew_keywords.rs::impending",
   "crates/cards/tests/rules/crew_keywords.rs::not_impending",
+  "crates/cards/tests/rules/reviewed_instances.rs::impending_twice",
 ]
 
 ["702.177"]
@@ -7135,6 +7187,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/later_keywords.rs::warp",
+  "crates/cards/tests/rules/reviewed_instances.rs::warp_under_other_control",
 ]
 
 ["702.185b"]
@@ -7146,6 +7199,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/later_keywords.rs::warp",
+  "crates/cards/tests/rules/reviewed_instances.rs::warp_under_other_control",
 ]
 
 ["702.185c"]

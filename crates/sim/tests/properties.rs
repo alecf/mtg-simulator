@@ -1745,6 +1745,8 @@ const BONDS: &[(usize, &str)] = &[
     (3, "Entreat the Angels"),
     (4, "Impulsive Pilferer"),
     (3, "Coalition Skyknight"),
+    (3, "Guardian of New Benalia"),
+    (3, "Windbrisk Heights"),
     (3, "Scorn-Blade Berserker"),
     (3, "Saiba Cryptomancer"),
     (2, "Glorious Anthem"),

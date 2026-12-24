@@ -58,6 +58,8 @@ mod protecting;
 mod rare_keywords;
 mod replaced_events;
 mod replacing;
+mod reviewed_instances;
+mod reviewed_keywords;
 mod ring;
 mod setup;
 mod skipping;

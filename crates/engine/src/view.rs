@@ -252,10 +252,12 @@ impl Chars {
     /// [CR 113.3a, 115.1b, 303.4a]
     /// What it is announced with and does as it resolves, in this order.
     pub fn spells(&self) -> Vec<Arc<Body>> {
-        let written = self.abilities.iter().filter_map(|a| match a {
-            Ability::Spell(b) => Some(b.clone()),
+        let written = self.abilities.iter().enumerate().filter_map(|(i, a)| match a {
+            Ability::Spell(b) => Some(b.given_with(self.ability_id(i).link)),
             _ => None,
         });
+        let mut written: Vec<_> = written.collect();
+        written.sort_by_key(|b| !b.first); // [CR 702.174j]
         if self.is_aura() {
             let what = self.enchants();
             let target =
@@ -263,7 +265,7 @@ impl Chars {
             let aura = Arc::new(Body { targets: vec![target], ..Body::default() });
             return std::iter::once(aura).chain(written).collect();
         }
-        written.collect()
+        written
     }
     pub fn is_aura(&self) -> bool {
         self.types.contains(CardType::Enchantment) && self.subtypes.iter().any(|s| s.is_aura())

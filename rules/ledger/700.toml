@@ -53,7 +53,7 @@ hash = "f6ea53418c55"
 status = "implemented"
 code = [
   "crates/engine/src/announce.rs::step_announce",
-  "crates/engine/src/card.rs::zero",
+  "crates/engine/src/card.rs::is_none_given",
 ]
 tests = [
   "crates/cards/tests/rules/mode_keywords.rs::pawprints",
@@ -90,6 +90,7 @@ tests = [
 hash = "436e105b6bce"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::is_none_given",
   "crates/engine/src/card.rs::zero",
 ]
 tests = [

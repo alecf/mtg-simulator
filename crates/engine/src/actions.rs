@@ -124,6 +124,8 @@ pub enum Act {
     TimeTravel,
     /// "Saddles": `what` is tapped to saddle `to`. [CR 702.171c]
     Saddle,
+    /// "Enlists": `what` is tapped for an enlist ability of `to`. [CR 702.154c]
+    Enlist,
 }
 
 /// In the instructions, `Slot("#who")` is who does it, in turn order, `Slot("#it")` what does it

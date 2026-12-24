@@ -181,7 +181,7 @@ hash = "a83fcc4167e1"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::holds",
-  "crates/engine/src/face_down.rs::printed_like",
+  "crates/engine/src/face_down.rs::like_with",
 ]
 tests = [
   "crates/cards/tests/rules/face_down.rs::hauntwoods_shrieker",

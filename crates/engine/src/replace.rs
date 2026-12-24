@@ -341,7 +341,8 @@ impl Game {
                 else {
                     continue;
                 };
-                if of.contains(&Filter::This) {
+                // Those that work on the stack are looked for there.
+                if of.contains(&Filter::This) && what.zone != Zone::Stack {
                     let ability = c.ability_id(i);
                     // [CR 107.3m]
                     let x = self.obj(obj).announced.as_ref().and_then(|a| a.x).unwrap_or(0);
@@ -362,6 +363,26 @@ impl Game {
             _ => return out,
         };
         let Some(o) = self.present(obj) else { return out };
+        // What a spell says about how it enters, whatever the permanent will be. [CR 608.3g]
+        if let Event::Move(Move { entry: Some(x), .. }) = e
+            && o.zone == Zone::Stack
+        {
+            let c = self.chars(obj);
+            for (i, a) in c.abilities.iter().enumerate() {
+                if let Ability::Replace(what) = a
+                    && what.zone == Zone::Stack
+                    && matches!(what.would, Would::Enter { .. })
+                {
+                    let ability = c.ability_id(i);
+                    out.push(Shield {
+                        id: Applied { source: obj, ability, bearer: None },
+                        scope: self.own_scope(x.id).given(ability).of_static(),
+                        what: what.clone(),
+                        rule: None,
+                    });
+                }
+            }
+        }
         let on_battlefield = o.zone == Zone::Battlefield;
         if on_battlefield {
             for (n, (kind, what)) in COUNTERS.iter().enumerate() {

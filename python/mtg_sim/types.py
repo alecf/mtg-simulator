@@ -789,7 +789,8 @@ class Announced:
     targets: tuple[tuple[Entity, ...], ...]
     #: Shares of a divided amount, parallel to `targets`.
     divided: tuple[tuple[int, ...], ...]
-    #: How often each optional cost, such as "kicker", is paid.
+    #: How often each optional cost, such as "Kicker", is paid. If something else gave the
+    #: spell that ability, "@" and which effect that was follow.
     paid: dict[str, int]
 
 

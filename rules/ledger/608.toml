@@ -43,7 +43,7 @@ code = [
   "crates/engine/src/resolve.rs::begin_resolving",
   "crates/engine/src/resolve.rs::leave_stack",
   "crates/engine/src/resolve.rs::step_run",
-  "crates/engine/src/state.rs::triggered",
+  "crates/engine/src/state.rs::is_paid_as",
 ]
 tests = [
   "crates/cards/tests/rules/auras.rs::an_aura_without_a_target",
@@ -171,6 +171,7 @@ tests = [
   "crates/cards/tests/rules/counters.rs::losing_poison_counters",
   "crates/cards/tests/rules/mana.rs::an_amount_of_mana",
   "crates/cards/tests/rules/mana.rs::food_chain",
+  "crates/cards/tests/rules/reviewed_instances.rs::offspring_of_what_is_gone",
   "crates/cards/tests/rules/spells.rs::last_known_information",
   "crates/cards/tests/rules/tokens.rs::tokens_of_variable_size",
   "crates/cards/tests/rules/totals.rs::terror_of_the_peaks",
@@ -211,7 +212,7 @@ examples = [
 hash = "75457893901b"
 status = "implemented"
 code = [
-  "crates/engine/src/state.rs::triggered",
+  "crates/engine/src/state.rs::is_paid_as",
 ]
 tests = [
   "crates/cards/tests/rules/keeping.rs::wall_of_tears",
@@ -329,8 +330,11 @@ hash = "1c4c398f0b4a"
 status = "implemented"
 code = [
   "crates/engine/src/keywords.ron",
+  "crates/engine/src/replace.rs::own_shields",
 ]
 tests = [
   "crates/cards/tests/rules/casting_keywords.rs::blitz",
   "crates/cards/tests/rules/casting_keywords.rs::dash",
+  "crates/cards/tests/rules/reviewed_instances.rs::blitz_given_only_to_spells",
+  "crates/cards/tests/rules/reviewed_instances.rs::dash_given_to_a_spell",
 ]

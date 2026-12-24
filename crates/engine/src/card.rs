@@ -1169,6 +1169,29 @@ pub struct Body {
     /// "This ability can't be countered." It isn't part of the effect. [CR 603.1a]
     #[serde(default, skip_serializing_if = "is_false")]
     pub uncounterable: bool,
+    /// "This effect always happens before any other spell abilities of the card." [CR 702.174j]
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub first: bool,
+    /// See `AbilityId::link`, for a spell ability that something gave the spell. Not for cards.
+    #[serde(default, skip_serializing_if = "is_none_given")]
+    pub given: u64,
+}
+impl Body {
+    /// Of an ability with this `AbilityId::link`.
+    pub(crate) fn given_with(self: &Arc<Self>, link: u64) -> Arc<Self> {
+        if link == self.given {
+            return self.clone();
+        }
+        let mut b = (**self).clone();
+        b.given = link;
+        for m in b.modes.iter_mut().flat_map(|m| &mut m.options) {
+            *m = m.given_with(link);
+        }
+        Arc::new(b)
+    }
+}
+fn is_none_given(n: &u64) -> bool {
+    *n == 0
 }
 
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
@@ -2504,6 +2527,10 @@ pub enum Effect {
         /// "Any number of" them, one after the other in the order they choose. [CR 707.12a]
         #[serde(default)]
         any_number: bool,
+        /// "Play" rather than "cast", so it can be a land if they could play one now, whatever
+        /// the time. [CR 305.2a, 305.2b, 305.3]
+        #[serde(default, skip_serializing_if = "is_false")]
+        play: bool,
     },
     /// "You may cast [what] by paying [cost] rather than paying its mana cost" while this
     /// resolves. Whether it was cast like this is asked with `Paid(name)`. [CR 608.2g, 118.9]
@@ -2514,6 +2541,9 @@ pub enum Effect {
         cost: Vec<Cost>,
         #[serde(default)]
         name: Option<Slot>,
+        /// "Play" rather than "cast", as for `CastFree`.
+        #[serde(default, skip_serializing_if = "is_false")]
+        play: bool,
     },
     /// "After this phase, there is an additional ...". With `who`, "[who] gets", which
     /// does nothing in the turn of another player. [CR 500.8, 500.9, 500.10a]
@@ -3009,6 +3039,9 @@ pub enum Filter {
     /// The card itself is like this, whatever effects say and even if it is face down.
     /// [CR 708.12]
     Printed(Vec<Filter>),
+    /// It is like this with only copy effects, "ignoring any type-changing effects".
+    /// [CR 613.2c, 702.44a]
+    Copiable(Vec<Filter>),
     Attacking,
     /// In an attacking band with this, which isn't one of them itself. [CR 702.22c]
     BandedWith(Ref),

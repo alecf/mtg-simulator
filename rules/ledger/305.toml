@@ -4,6 +4,7 @@
 hash = "9ca432b7783e"
 status = "implemented"
 code = [
+  "crates/engine/src/announce.rs::play_land",
   "crates/engine/src/frame.rs::actions",
   "crates/engine/src/frame.rs::step_priority",
   "crates/engine/src/limits.rs::cant_play_land",
@@ -20,7 +21,7 @@ hash = "aec2bb6d8dee"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs",
-  "crates/engine/src/frame.rs::actions",
+  "crates/engine/src/limits.rs::could_play_land",
   "crates/engine/src/limits.rs::land_limit",
 ]
 tests = [
@@ -35,31 +36,45 @@ tests = [
 hash = "2db5e1909338"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/limits.rs::could_play_land",
   "crates/engine/src/limits.rs::land_limit",
 ]
 tests = [
   "crates/cards/tests/rules/for_a_time.rs::explore",
   "crates/cards/tests/rules/permissions.rs::more_than_one_land",
+  "crates/cards/tests/rules/reviewed_keywords.rs::playing_a_land_while_something_resolves",
+  "crates/cards/tests/rules/reviewed_keywords.rs::suspended_land",
 ]
 
 ["305.2b"]
 hash = "d1130b9aeb0a"
 status = "implemented"
 code = [
-  "crates/engine/src/frame.rs::actions",
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/limits.rs::could_play_land",
 ]
 tests = [
   "crates/cards/tests/rules/for_a_time.rs::explore",
+  "crates/cards/tests/rules/reviewed_keywords.rs::suspended_land_not_playable",
 ]
 
 ["305.3"]
 hash = "e74af8d7d7d0"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/limits.rs::could_play_land",
+]
+tests = [
+  "crates/cards/tests/rules/reviewed_keywords.rs::suspended_land_not_playable",
+]
 
 ["305.4"]
 hash = "99e1777a5d1e"
 status = "implemented"
 code = [
+  "crates/engine/src/announce.rs::play_land",
   "crates/engine/src/frame.rs::step_priority",
 ]
 tests = [

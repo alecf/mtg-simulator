@@ -163,6 +163,16 @@ impl StackAbility {
     }
 }
 
+/// What a cost is remembered as that belongs to an ability with this `AbilityId::link`: abilities
+/// that an effect gives refer only to each other. [CR 607.1, 607.5, 702.157b]
+pub(crate) fn paid_as(name: &Slot, link: u64) -> Slot {
+    if link == 0 { name.clone() } else { format!("{name}@{link:x}").into() }
+}
+/// Whether that is one with this name, whichever ability it belongs to.
+pub(crate) fn is_paid_as(paid: &Slot, name: &Slot) -> bool {
+    paid.strip_prefix(&**name).is_some_and(|rest| rest.is_empty() || rest.starts_with('@'))
+}
+
 /// What was announced for a spell or ability on the stack. [CR 601.2b, 601.2c, 601.2d]
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Default, Serialize, Deserialize)]
 pub struct Announced {
