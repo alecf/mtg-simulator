@@ -105,6 +105,7 @@ hash = "e74110efd09a"
 status = "todo"
 code = [
   "crates/engine/src/eval.rs::mana_value",
+  "crates/engine/src/faces.rs::front_of_back",
 ]
 tests = [
   "crates/cards/tests/rules/faces.rs::mana_value_of_a_back_face_that_is_a_copy",

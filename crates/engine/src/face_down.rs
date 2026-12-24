@@ -42,15 +42,18 @@ impl Game {
                 let announced = Announced { bestowed: true, ..Announced::default() };
                 o.announced = Some(Arc::new(announced));
             }
+            Form::Side(n) => (o.face_down, o.side) = (None, n),
         }
         g.apply_layers();
         g
     }
     /// The cards `p`, who has priority, could cast as something else than they are.
     /// [CR 702.37a, 702.37c, 702.37d, 702.103a, 702.103d, 702.168a, 702.168b, 702.168c]
+    /// [CR 601.3e, 709.3a, 712.8b, 712.8c, 716.3a, 719.3a, 721.3a]
     pub(crate) fn casts_as(&self, p: PlayerId) -> Vec<Choice> {
         let own = self.player(p);
-        let places = own.hand.iter().chain(&own.graveyard).chain(&self.exile);
+        let places = self.apnap().flat_map(|q| &self.player(q).graveyard);
+        let places = own.hand.iter().chain(places).chain(&self.exile);
         let castable = |card: ObjId, form| {
             let g = self.with_form(card, form);
             g.playable(p).contains(&card)
@@ -68,6 +71,12 @@ impl Game {
             };
             add(has_morph(self.chars(card)), Form::FaceDown);
             add(self.as_played(p, card).chars(card).with(Keyword::Bestow), Form::Bestowed);
+            for n in self.forms(card) {
+                add(true, Form::Side(n));
+            }
+            if self.is_sorcery_time(p) && self.could_play_back(p, card) {
+                out.push(Choice::PlayBack(card));
+            }
         }
         out
     }

@@ -3797,9 +3797,12 @@ code = [
 hash = "a7afab9a04a4"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/faces.rs::ways_to_cast",
   "crates/engine/src/keywords.ron",
 ]
 tests = [
+  "crates/cards/tests/rules/insets.rs::cascade_into_a_split_card",
   "crates/cards/tests/rules/spell_keywords.rs::cascade",
   "crates/cards/tests/rules/spell_keywords.rs::cascade_without_a_card",
   "crates/cards/tests/rules/spell_keywords.rs::the_first_sliver",
@@ -4389,28 +4392,53 @@ tests = [
 
 ["702.102"]
 hash = "8d2f97503969"
-status = "todo"
-note = "M7: split cards (709)."
+status = "definitional"
+note = "The heading of the rules for fuse, 702.102a to 702.102d."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.102a"]
 hash = "d5e63bae782e"
-status = "todo"
-note = "M7: split cards (709)."
+status = "implemented"
+code = [
+  "crates/engine/src/faces.rs::is_one_spell",
+]
+tests = [
+  "crates/cards/tests/rules/insets.rs::fuse",
+  "crates/cards/tests/rules/insets.rs::too_little_mana_to_fuse",
+]
 
 ["702.102b"]
 hash = "9ef93197741c"
-status = "todo"
-note = "M7: split cards (709)."
+status = "implemented"
+code = [
+  "crates/engine/src/view.rs::combined",
+]
+tests = [
+  "crates/cards/tests/rules/insets.rs::fuse",
+]
 
 ["702.102c"]
 hash = "8f49ca9eeca9"
-status = "todo"
-note = "M7: split cards (709)."
+status = "implemented"
+code = [
+  "crates/engine/src/view.rs::combined",
+]
+tests = [
+  "crates/cards/tests/rules/insets.rs::fuse",
+  "crates/cards/tests/rules/insets.rs::too_little_mana_to_fuse",
+]
 
 ["702.102d"]
 hash = "27bc42183766"
-status = "todo"
-note = "M7: split cards (709)."
+status = "implemented"
+code = [
+  "crates/engine/src/view.rs::combined",
+]
+tests = [
+  "crates/cards/tests/rules/insets.rs::fuse",
+]
 
 ["702.103"]
 hash = "8aca5e018a35"
@@ -5261,13 +5289,21 @@ tests = [
 
 ["702.127"]
 hash = "07ac3909faa3"
-status = "todo"
-note = "M7: split cards (709)."
+status = "definitional"
+note = "The heading of the rule for aftermath, 702.127a."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.127a"]
 hash = "e3c83773e991"
-status = "todo"
-note = "M7: split cards (709)."
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/insets.rs::aftermath",
+]
 
 ["702.128"]
 hash = "d899fdf302a8"
@@ -5292,7 +5328,7 @@ hash = "6d5f28f9ba51"
 status = "implemented"
 code = [
   "crates/engine/src/keywords.ron",
-  "crates/engine/src/layers.rs::copy_of",
+  "crates/engine/src/layers.rs::changed_copy",
   "crates/engine/src/layers.rs::modify",
 ]
 tests = [
@@ -5877,18 +5913,33 @@ note = "M7: day and night, double-faced cards."
 
 ["702.146"]
 hash = "426e3915ec5e"
-status = "todo"
-note = "M7: double-faced cards (712)."
+status = "definitional"
+note = "The heading of the rules for disturb, 702.146a and 702.146b."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.146a"]
 hash = "a8f7a5492dca"
-status = "todo"
-note = "M7: double-faced cards (712)."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::def",
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/insets.rs::disturb",
+  "crates/cards/tests/rules/insets.rs::disturb_is_for_the_graveyard",
+]
 
 ["702.146b"]
 hash = "1b8edbcaaa86"
-status = "todo"
-note = "M7: double-faced cards (712)."
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/insets.rs::disturb",
+]
 
 ["702.147"]
 hash = "8effbfa085b4"
@@ -6266,33 +6317,54 @@ note = "M7: Attractions (718)."
 
 ["702.160"]
 hash = "c570c5baee7a"
-status = "todo"
-note = "M7: prototype cards."
+status = "definitional"
+note = "The heading of the rule for prototype, 702.160a."
 
 ["702.160a"]
 hash = "c90880039bbc"
-status = "todo"
-note = "M7: prototype cards."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs",
+]
+tests = [
+  "crates/cards/tests/rules/insets.rs::a_prototype",
+]
 
 ["702.161"]
 hash = "7f832bdd89f5"
 status = "todo"
 note = "M7: living metal is only on double-faced Vehicles."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.161a"]
 hash = "9842e7bd5af4"
 status = "todo"
 note = "M7: living metal is only on double-faced Vehicles."
+code = [
+  "crates/engine/src/keywords.ron",
+]
 
 ["702.162"]
 hash = "3318e94a7eeb"
-status = "todo"
-note = "M7: converting needs double-faced cards (712)."
+status = "definitional"
+note = "The heading of the rule for More Than Meets the Eye, 702.162a."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.162a"]
 hash = "81fc2104ebf8"
-status = "todo"
-note = "M7: converting needs double-faced cards (712)."
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::casting_costs",
+  "crates/engine/src/card.rs::def",
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/insets.rs::more_than_meets_the_eye",
+]
 
 ["702.163"]
 hash = "21d8f4a584dd"

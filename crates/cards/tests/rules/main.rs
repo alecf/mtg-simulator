@@ -33,6 +33,7 @@ mod faces;
 mod fine_points;
 mod for_a_time;
 mod hidden_keywords;
+mod insets;
 mod interactions;
 mod interface;
 mod keeping;

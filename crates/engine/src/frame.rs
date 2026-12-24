@@ -843,9 +843,8 @@ impl Game {
         });
         match chosen {
             // [CR 116.2a, 305.1, 305.4, 701.18a]
-            Choice::PlayLand(obj) => {
-                self.play_land(player, obj);
-            }
+            Choice::PlayLand(obj) => self.play_land(player, obj, 0),
+            Choice::PlayBack(obj) => self.play_land(player, obj, 1),
             // [CR 116.2e, 116.2f, 116.2g, 116.2h, 116.2k]
             Choice::Special { obj, ability } => {
                 let a = &self.chars(obj).abilities[ability];

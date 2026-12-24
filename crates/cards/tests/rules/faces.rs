@@ -180,7 +180,7 @@ fn clone_of_a_back_face() {
         .unwrap();
     s.begin_cast(A, "Flip").answer(Answer::Select(vec![Entity::Object(copy)])).resolve();
     assert_eq!(&*s.game.chars(copy).name, "Ironfang");
-    assert!(!s.game.object(copy).unwrap().back_up);
+    assert_eq!(s.game.object(copy).unwrap().side, 0);
 }
 // Turned over it is still a copy; when that ends, its back face shows.
 // [CR 701.27a, 701.27d#2, 712.7]
@@ -235,7 +235,7 @@ fn never_turned_face_down() {
     assert_eq!(size(&s, "Village Messenger"), (1, 1));
     assert!(!s.game.object(s.permanent("Village Messenger")).unwrap().is_face_down());
 }
-// One that is face down can't transform, and is turned up with its front face. [CR 712.12a]
+// One that is face down can't transform, and is turned up with its front face. [CR 712.12, 712.12a]
 #[test]
 fn face_down_it_cannot_transform() {
     let s = scene().battlefield(A, "Village Messenger (manifested); Mountain").hand(A, "Flip");

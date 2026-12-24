@@ -28,6 +28,7 @@ tests = [
   "crates/cards/tests/rules/corners.rs::more_lands_for_someone_else",
   "crates/cards/tests/rules/for_a_time.rs::explore",
   "crates/cards/tests/rules/hidden_keywords.rs::mayhem_on_a_land",
+  "crates/cards/tests/rules/insets.rs::a_modal_land_is_a_land_play",
   "crates/cards/tests/rules/permissions.rs::more_than_one_land",
   "crates/cards/tests/rules/turns.rs::one_land_per_turn",
 ]

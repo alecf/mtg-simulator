@@ -77,8 +77,6 @@ pub struct Card {
     /// [CR 108.3]
     pub owner: PlayerId,
     pub(crate) printed: Arc<Chars>,
-    /// See `CardDef::other`.
-    pub(crate) other: Option<Arc<Chars>>,
     /// Stands for `def` in state hashes.
     pub(crate) digest: u64,
     /// It began the game in a sideboard.
@@ -90,8 +88,7 @@ impl Card {
         let mut h = StableHasher::default();
         def.hash(&mut h);
         Card {
-            printed: Arc::new(Chars::printed(&def)),
-            other: def.other.as_ref().map(|o| Arc::new(Chars::printed(o.def()))),
+            printed: Arc::new(Chars::of_card(&def)),
             digest: h.finish(),
             def,
             owner,
@@ -389,8 +386,10 @@ pub struct Object {
     /// printed wait underneath. In exile, it only means that the card is hidden.
     /// [CR 110.5a, 110.5d, 708.2]
     pub(crate) face_down: Option<FaceDown>,
-    /// Its back face is up. Only on the stack and the battlefield. [CR 712.6a, 712.6d]
-    pub back_up: bool,
+    /// Which of its sets of characteristics it has: 0 for the ordinary one, or n for the nth of
+    /// `Chars::other`, such as its back face. Only on the stack and the battlefield.
+    /// [CR 709.3b, 712.6a, 712.6d, 716.3b]
+    pub side: u8,
     /// When it last transformed. [CR 701.27g]
     pub(crate) turned_at: u64,
     /// Who knows which card this is, apart from what its zone reveals.
@@ -483,7 +482,7 @@ impl Object {
             current: None,
             copiable: None,
             face_down: None,
-            back_up: false,
+            side: 0,
             turned_at: 0,
             known_by: PlayerSet::NONE,
             used: vec![],
@@ -1157,16 +1156,22 @@ impl Game {
         o.copiable.as_ref().unwrap_or_else(|| self.own_chars(o))
     }
     /// Without any effects or counters. Only one face of a card counts.
-    /// [CR 712.6, 712.6a, 712.6c, 712.6d]
+    /// [CR 709.3b, 712.6, 712.6a, 712.6c, 712.6d, 712.6e, 716.3b, 716.4, 719.3b, 719.4]
+    /// [CR 721.3b, 721.4]
     pub(crate) fn own_chars<'a>(&'a self, o: &'a Object) -> &'a Arc<Chars> {
+        self.side_chars(o, o.side).unwrap_or_else(|| self.ordinary_chars(o))
+    }
+    /// What it is with side 0, and everything else it could be.
+    pub(crate) fn ordinary_chars<'a>(&'a self, o: &'a Object) -> &'a Arc<Chars> {
         match &o.kind {
-            ObjKind::Card(c) => {
-                let card = &self.cards[c.index()];
-                card.other.as_ref().filter(|_| o.back_up).unwrap_or(&card.printed)
-            }
+            ObjKind::Card(c) => &self.cards[c.index()].printed,
             ObjKind::Copy(c) | ObjKind::Token(c) | ObjKind::Emblem(c) => c,
             ObjKind::Ability(a) => &a.chars,
         }
+    }
+    /// The nth of its other sets of characteristics.
+    fn side_chars<'a>(&'a self, o: &'a Object, n: u8) -> Option<&'a Arc<Chars>> {
+        self.ordinary_chars(o).other.as_ref()?.each.get((n as usize).checked_sub(1)?)
     }
     /// The object, unless it has left its zone or is phased out.
     pub(crate) fn present(&self, id: ObjId) -> Option<&Object> {

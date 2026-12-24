@@ -669,7 +669,7 @@ impl Game {
         match e {
             Event::Move(m) if !m.counters.is_empty() => true,
             Event::Move(m) if m.face_down.is_some() => false,
-            Event::Move(m) if m.back_up => self.back(m.obj).is_some_and(|c| special(c)),
+            Event::Move(m) if m.side > 0 => self.back(m.obj).is_some_and(|c| special(c)),
             // Whatever it has lost where it is now.
             Event::Move(m) => {
                 special(self.face_up_chars(self.obj(m.obj))) || special(self.chars(m.obj))

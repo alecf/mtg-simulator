@@ -69,8 +69,10 @@ pub struct ObjectView {
     pub controller: Option<PlayerId>,
     pub chars: Arc<Chars>,
     pub face_down: bool,
-    /// The back face of a double-faced card is up. [CR 712.6d]
-    pub back_up: bool,
+    /// Which of its sets of characteristics it has: 0 for the ordinary one, or n for the nth
+    /// of `chars.other` as it is in other zones: a back face, an Adventure, or a half.
+    /// [CR 709.3b, 712.6d, 716.3b]
+    pub side: u8,
     /// What it would be face up, if it is face down and the viewer may know. [CR 708.5]
     pub face: Option<Arc<Chars>>,
     pub tapped: bool,
@@ -114,7 +116,7 @@ impl Game {
                 controller: o.controller,
                 chars: self.chars_arc(*id),
                 face_down: o.face_down.is_some(),
-                back_up: o.back_up,
+                side: o.side,
                 face: (o.face_down.is_some() && o.known_by.contains(viewer))
                     .then(|| self.face_up_chars(o).clone()),
                 tapped: o.tapped,

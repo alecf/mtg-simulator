@@ -2,7 +2,7 @@
 //! and filters. Nothing here changes anything.
 
 use crate::actions::Act;
-use crate::view::{AbilityId, Chars};
+use crate::view::{AbilityId, Chars, Layout};
 use crate::{
     card::{
         Ability, Activated, Chosen, Condition, Effect, Filter, Keyword, Palette, Ref, Slot,
@@ -565,15 +565,14 @@ impl Game {
         announced.and_then(|a| a.x).unwrap_or(0)
     }
     /// [CR 202.3e, 107.3g]
-    pub(crate) fn mana_value(&self, id: ObjId) -> i32 {
+    pub fn mana_value(&self, id: ObjId) -> i32 {
         // Of its front face, unless it is a copy of something. [CR 202.3b, 712.6d]
         let o = self.obj(id);
-        if let ObjKind::Card(c) = o.kind
-            && o.back_up
-            && o.face_down.is_none()
+        if o.face_down.is_none()
             && o.copiable.is_none()
+            && let Some(front) = self.front_of_back(o)
         {
-            return self.card(c).printed.mana_value(self.x_of(id) as u32) as i32;
+            return front.mana_value(self.x_of(id) as u32) as i32;
         }
         self.chars(id).mana_value(self.x_of(id) as u32) as i32
     }
@@ -746,7 +745,11 @@ impl Game {
                 self.obj(s.source).announced.as_ref().is_some_and(|a| a.own_time)
             }
             Condition::WasCastFrom(z) => {
-                self.obj(s.source).announced.as_deref().and_then(|a| a.cast_from) == Some(*z)
+                let o = self.obj(s.source);
+                // It isn't a spell yet, but would be cast from there.
+                let about_to = s.paying == Paying::Cast && o.zone != Zone::Stack;
+                let from = o.announced.as_deref().and_then(|a| a.cast_from);
+                from.or(about_to.then_some(o.zone)) == Some(*z)
             }
             Condition::Chose(slot, word) => {
                 matches!(self.chosen(slot, s), Some(Chosen::Named(w)) if w == word)
@@ -954,16 +957,16 @@ impl Game {
             }
             Filter::Multicolored => c.colors.len() > 1,
             // An object without a name shares it with nothing. [CR 201.2a]
-            Filter::Named(name) => c.name == *name,
+            Filter::Named(name) => c.is_named(name),
             Filter::Chosen(slot) => match self.chosen(slot, s) {
                 Some(Chosen::Word(Word::Color(x))) => c.colors.contains(*x),
                 Some(Chosen::Word(Word::Subtype(t))) => c.subtypes.contains(t),
-                Some(Chosen::Named(name)) => c.name == *name,
+                Some(Chosen::Named(name)) => c.is_named(name),
                 Some(Chosen::Copy(_)) | None => false,
             },
             Filter::NameOf(r) => {
                 let names = self.refs(r, s).into_iter().filter_map(Entity::object);
-                !c.name.is_empty() && names.into_iter().any(|o| self.chars(o).name == c.name)
+                names.into_iter().any(|o| self.chars(o).name.split(" // ").any(|n| c.is_named(n)))
             }
             Filter::ManaSpent(cmp, n) => {
                 let spent = o.announced.as_ref().map_or(0, |a| a.spent.len());
@@ -1073,6 +1076,9 @@ impl Game {
             Filter::HasCounter(None) => !o.counters.is_empty(),
             Filter::HasCounter(Some(kind)) => o.counters.contains_key(kind),
             Filter::Token => matches!(o.kind, ObjKind::Token(_)),
+            Filter::HasAdventure => self.has_inset(o, c, Layout::Adventure, "Adventure"),
+            Filter::HasOmen => self.has_inset(o, c, Layout::Omen, "Omen"),
+            Filter::Transformed => self.is_transformed(o),
             Filter::SpellCopy => matches!(o.kind, ObjKind::Copy(_)),
             Filter::TargetCount(cmp, n) => {
                 o.zone == Zone::Stack && cmp.holds(targets_of(o).count() as i32, *n)

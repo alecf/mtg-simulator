@@ -13,6 +13,7 @@ hash = "b0d266de49f4"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::you",
+  "crates/engine/src/view.rs::of_card",
   "crates/engine/src/view.rs::printed",
 ]
 tests = [

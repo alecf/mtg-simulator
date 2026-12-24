@@ -328,9 +328,32 @@ impl Game {
         }
     }
     /// What copies of this would have. [CR 613.2c, 707.2, 707.3]
+    /// Being double-faced isn't one of these. [CR 712.6d, 707.8, 716.2b, 719.2a, 721.2b]
+    /// A copy of something that is another side of a card is that side. [CR 716.3c, 719.3c, 719.3d, 721.3c]
     pub(crate) fn copiable(&self, id: ObjId) -> Chars {
         let base = (**self.base_chars(self.obj(id))).clone();
-        Chars { since: 0, designations: Designations::EMPTY, ..base }
+        let other = base.other.filter(|s| !s.layout.is_double_faced());
+        Chars { since: 0, designations: Designations::EMPTY, other, ..base }
+    }
+    /// What a token or another copy is made with, if it is made as a copy of this: both faces if
+    /// it is double-faced, with the same one up. `change` is what comes after "except".
+    /// [CR 707.8a, 707.10g, 707.12, 709.3c]
+    pub(crate) fn made_as_copy(&self, of: ObjId, change: impl Fn(Chars) -> Chars) -> Chars {
+        let (o, up) = (self.obj(of), self.copiable(of));
+        let sides = self.ordinary_chars(o).other.as_ref();
+        let sides = sides.filter(|s| s.layout.is_double_faced() && o.face_down.is_none());
+        let Some(sides) = sides else { return change(up) };
+        // A copy effect that applies to it applies whichever face is up.
+        let down = match &o.copiable {
+            Some(_) => up.clone(),
+            None if o.side > 0 => (**self.ordinary_chars(o)).clone(),
+            None => (*sides.each[0]).clone(),
+        };
+        let down = Chars { since: 0, designations: Designations::EMPTY, other: None, ..down };
+        let each = vec![Arc::new(change(down))];
+        let reversed = sides.reversed != (o.side > 0);
+        let other = Some(Arc::new(crate::view::Sides { layout: sides.layout, each, reversed }));
+        Chars { other, ..change(up) }
     }
     /// The copiable values of a copy of `of`, which `onto` becomes if it exists already,
     /// by means of the ability `this`.
@@ -342,7 +365,17 @@ impl Game {
         s: &Scope,
         (onto, this): (Option<ObjId>, Option<&Ability>),
     ) -> Chars {
-        let mut c = self.copiable(of);
+        self.changed_copy(self.copiable(of), of, except, s, (onto, this))
+    }
+    /// The same with these copiable values.
+    pub(crate) fn changed_copy(
+        &self,
+        mut c: Chars,
+        of: ObjId,
+        except: &[Except],
+        s: &Scope,
+        (onto, this): (Option<ObjId>, Option<&Ability>),
+    ) -> Chars {
         // An embalmed token stays that, whatever it copies. [CR 702.128b]
         if let Some(id) = onto {
             c.designations = self.base_chars(self.obj(id)).designations;

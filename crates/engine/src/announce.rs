@@ -345,9 +345,15 @@ impl Game {
         }
         let c = self.chars(card);
         let normal = c.mana_cost.clone().map(|m| plain(Choice::NormalCost, vec![Cost::Mana(m)]));
-        let alternatives = c.abilities.iter().enumerate().filter_map(|(i, a)| match a {
-            Ability::AlternativeCost { cost, name, only_if }
-                if only_if.as_ref().is_none_or(|c| self.holds(c, scope)) =>
+        // Those of the front face are for its back face if they say so. [CR 702.162a, 712.8d]
+        let front = self.abilities_to_turn(card);
+        let of_front = front.iter().flat_map(|c| c.abilities.iter().enumerate());
+        let all = c.abilities.iter().enumerate().map(|x| (c, x));
+        let all = all.chain(of_front.map(|x| (&***front.as_ref().expect("it has one"), x)));
+        let alternatives = all.filter_map(|(c, (i, a))| match a {
+            Ability::AlternativeCost { cost, name, only_if, transformed }
+                if *transformed == front.is_some_and(|f| std::ptr::eq(&**f, c))
+                    && only_if.as_ref().is_none_or(|c| self.holds(c, scope)) =>
             {
                 let paid = name.iter().map(|n| paid_as(n, c.ability_id(i).link)).collect();
                 Some(Way { paid, ..plain(Choice::AlternativeCost(i), cost.clone()) })
@@ -554,9 +560,10 @@ impl Game {
         }
     }
     /// [CR 305.1, 305.4]
-    pub(crate) fn play_land(&mut self, p: PlayerId, card: ObjId) {
+    /// With this side up. [CR 712.9]
+    pub(crate) fn play_land(&mut self, p: PlayerId, card: ObjId, side: u8) {
         self.turn_up_to_play(card);
-        let m = Move::new(card, Zone::Battlefield, MoveCause::PlayLand);
+        let m = Move { side, ..Move::new(card, Zone::Battlefield, MoveCause::PlayLand) };
         self.propose(vec![Event::Move(m.controlled(p))]);
     }
     /// Whether an instruction to cast it for what `permit` says can be followed. When it is
@@ -758,6 +765,9 @@ impl Game {
 
     pub(crate) fn announce(&mut self, player: PlayerId, what: What, before: Option<Arc<Game>>) {
         let permit = match &what {
+            What::Cast { card, form: Some(form @ Form::Side(_)), .. } => {
+                self.with_form(*card, *form).permit(player, *card)
+            }
             What::Cast { card, .. } => self.permit(player, *card),
             _ => Permit::USUAL,
         };
@@ -1471,6 +1481,7 @@ impl Game {
                 What::Cast { card, form, .. } => Event::Move(Move {
                     face_down: (*form == Some(Form::FaceDown)).then(|| as_cast(self.chars(*card))),
                     bestowed: *form == Some(Form::Bestowed),
+                    side: if let Some(Form::Side(n)) = form { *n } else { 0 },
                     ..Move::new(*card, Zone::Stack, MoveCause::Cast).controlled(f.player)
                 }),
                 What::Activate { source, which, ability } => {
@@ -1488,9 +1499,14 @@ impl Game {
             if let What::Activate { source, which, .. } = f.what {
                 events.extend(self.begins_to_activate(f.player, source, which));
             }
-            if let What::Cast { card, timing, .. } = f.what {
+            if let What::Cast { card, timing, form, .. } = f.what {
                 let s = Scope::new(card, f.player).paying(Paying::Cast);
-                f.announced.own_time = self.is_own_time(&s, timing);
+                f.announced.own_time = match form {
+                    Some(form @ Form::Side(_)) if timing != Timing::Normal => {
+                        self.with_form(card, form).is_own_time(&s, timing)
+                    }
+                    _ => self.is_own_time(&s, timing),
+                };
                 f.announced.cast_from = Some(self.obj(card).zone);
                 f.announced.was = self.chars(card).designations;
             }

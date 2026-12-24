@@ -26,7 +26,16 @@ class Player:
 #: Something that can be targeted or dealt damage: an object's id, or a player.
 Entity = int | Player
 
-Form = Literal["FaceDown", "Bestowed"]
+
+@dataclass(frozen=True, slots=True)
+class Side:
+    """One of the other things that are printed on a card, from 1: its back face, its Adventure,
+    or a half of a split card, the left one first."""
+
+    number: int
+
+
+Form = Literal["FaceDown", "Bestowed"] | Side
 
 
 def _entity(j: Json) -> Entity:
@@ -47,6 +56,13 @@ class Pass:
 
 @dataclass(frozen=True, slots=True)
 class PlayLand:
+    card: int
+
+
+@dataclass(frozen=True, slots=True)
+class PlayBack:
+    """Play a double-faced card as a land with its back face up."""
+
     card: int
 
 
@@ -101,7 +117,7 @@ class ChooseMode:
 @dataclass(frozen=True, slots=True)
 class CastAs:
     """Cast this card as something else than it is: face down with its morph or disguise
-    ability, or as an Aura with its bestow ability."""
+    ability, as an Aura with its bestow ability, or as something else that is printed on it."""
 
     card: int
     form: Form
@@ -316,6 +332,7 @@ class ChangeTarget:
 Choice = (
     Pass
     | PlayLand
+    | PlayBack
     | Cast
     | Activate
     | Pay
@@ -362,6 +379,8 @@ def _choice(j: Json) -> Choice:
             return Pay()
         case {"PlayLand": o}:
             return PlayLand(o)
+        case {"PlayBack": o}:
+            return PlayBack(o)
         case {"Cast": o}:
             return Cast(o)
         case {"Activate": {"obj": o, "ability": a}}:
@@ -405,7 +424,7 @@ def _choice(j: Json) -> Choice:
         case {"EndEffect": i}:
             return EndEffect(i)
         case {"CastAs": {"card": card, "form": form}}:
-            return CastAs(card, form)
+            return CastAs(card, Side(form["Side"]) if isinstance(form, dict) else form)
         case {"Splice": card}:
             return Splice(card)
         case {"TurnFaceUp": {"obj": o, "way": i}}:
@@ -605,6 +624,7 @@ Reason = Literal[
     "Discard",
     "Sacrifice",
     "CastNow",
+    "CastAs",
     "Search",
     "ChooseObjects",
     "NewTargets",
@@ -835,8 +855,9 @@ class Card:
     token: bool
     summoning_sick: bool
     face_down: bool
-    #: The back face of a double-faced card is up.
-    back_up: bool
+    #: 0, or which of the other things printed on the card it is now, from 1: its back face, its
+    #: Adventure, or a half of a split card, the left one first.
+    side: int
     #: What it would be face up, if it is face down and the viewer may look at it.
     face: Face | None
     #: Only for spells and abilities on the stack.
@@ -944,7 +965,7 @@ def _card(j: Json) -> Card:
         token=j["token"],
         summoning_sick=j["summoning_sick"],
         face_down=j["face_down"],
-        back_up=j["back_up"],
+        side=j["side"],
         face=j["face"] and _face(j["face"]),
         announced=j["announced"] and _announced(j["announced"]),
     )
