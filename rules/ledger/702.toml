@@ -2945,23 +2945,59 @@ tests = [
 
 ["702.62"]
 hash = "4948e134182f"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for suspend, 702.62a to 702.62d."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.62a"]
 hash = "3f4eeca464dc"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::could_begin_to_cast",
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/later_keywords.rs::epochrasite",
+  "crates/cards/tests/rules/later_keywords.rs::haste_until_another_player_controls_it",
+  "crates/cards/tests/rules/later_keywords.rs::jhoira",
+  "crates/cards/tests/rules/later_keywords.rs::not_cast_when_the_last_counter_is_removed",
+  "crates/cards/tests/rules/later_keywords.rs::suspend",
+  "crates/cards/tests/rules/later_keywords.rs::when_a_card_can_be_suspended",
+]
 
 ["702.62b"]
 hash = "cf56ff22c1e2"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/later_keywords.rs::jhoira",
+  "crates/cards/tests/rules/later_keywords.rs::not_cast_when_the_last_counter_is_removed",
+  "crates/cards/tests/rules/later_keywords.rs::suspend",
+]
 
 ["702.62c"]
 hash = "c7437d35515a"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::could_begin_to_cast",
+]
+tests = [
+  "crates/cards/tests/rules/later_keywords.rs::when_a_card_can_be_suspended",
+]
 
 ["702.62d"]
 hash = "bf887c8cc681"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/later_keywords.rs::suspend",
+]
 
 ["702.63"]
 hash = "59ca06f9b4ac"
@@ -5149,23 +5185,48 @@ tests = [
 
 ["702.139"]
 hash = "1dadb3284b8b"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for companion, 702.139a to 702.139d."
 
 ["702.139a"]
 hash = "d3d813914bfd"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs",
+  "crates/engine/src/frame.rs::step_setup",
+  "crates/engine/src/limits.rs::special_of",
+  "crates/engine/src/state.rs::retain",
+]
+tests = [
+  "crates/cards/tests/rules/later_keywords.rs::choosing_a_companion",
+  "crates/cards/tests/rules/later_keywords.rs::using_a_companion",
+]
 
 ["702.139b"]
 hash = "11d71d720e3a"
 status = "todo"
+note = "The starting deck without the sideboard is done; M8: before setting aside a commander."
+code = [
+  "crates/engine/src/limits.rs::companions",
+]
+tests = [
+  "crates/cards/tests/rules/later_keywords.rs::choosing_a_companion",
+]
 
 ["702.139c"]
 hash = "64f45f4e46cc"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/limits.rs::special_of",
+]
+tests = [
+  "crates/cards/tests/rules/later_keywords.rs::using_a_companion",
+]
 
 ["702.139d"]
 hash = "ac2a5e3cee1d"
 status = "todo"
+note = "M8: Commander games."
 
 ["702.140"]
 hash = "fa6ddadb5367"
@@ -5234,31 +5295,84 @@ tests = [
 
 ["702.143"]
 hash = "e1ae62a2fcb0"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for foretell, 702.143a to 702.143f."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.143a"]
 hash = "9be7623327eb"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::hand",
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/later_keywords.rs::a_foretold_card_is_turned_face_up_to_be_cast",
+  "crates/cards/tests/rules/later_keywords.rs::dream_devourer",
+  "crates/cards/tests/rules/later_keywords.rs::foretell",
+  "crates/cards/tests/rules/later_keywords.rs::foretelling_an_instant",
+]
 
 ["702.143b"]
 hash = "33e8ee0b97d8"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/later_keywords.rs::foretell",
+]
 
 ["702.143c"]
 hash = "1fa17c9f9473"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/actions.rs",
+  "crates/engine/src/card.rs::holds",
+  "crates/engine/src/keywords.ron",
+  "crates/engine/src/state.rs::triggered",
+]
+tests = [
+  "crates/cards/tests/rules/later_keywords.rs::dream_devourer",
+  "crates/cards/tests/rules/later_keywords.rs::poison_the_cup",
+  "crates/cards/tests/rules/later_keywords.rs::whenever_you_plot_or_foretell_a_card",
+]
 
 ["702.143d"]
 hash = "f17f84c68afc"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/actions.ron",
+  "crates/engine/src/actions.rs",
+  "crates/engine/src/card.rs::hand",
+  "crates/engine/src/limits.rs::permits_of_effects",
+]
+tests = [
+  "crates/cards/tests/rules/later_keywords.rs::ethereal_valkyrie",
+]
 
 ["702.143e"]
 hash = "0e0b48178ee2"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/observe.rs::observe",
+]
+tests = [
+  "crates/cards/tests/rules/later_keywords.rs::foretold_cards_are_shown_at_the_end",
+]
 
 ["702.143f"]
 hash = "b134eca5c016"
 status = "todo"
+note = "The end of the game is done; M8: a player leaving a game that goes on."
+code = [
+  "crates/engine/src/face_down.rs::show_face_down",
+]
+tests = [
+  "crates/cards/tests/rules/later_keywords.rs::foretold_cards_are_shown_at_the_end",
+]
 
 ["702.144"]
 hash = "ef1ee9906d0e"
@@ -5823,31 +5937,76 @@ status = "todo"
 
 ["702.170"]
 hash = "a0f0539ade59"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for plot, 702.170a to 702.170f."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.170a"]
 hash = "b3b04fa7707a"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/later_keywords.rs::plot",
+]
 
 ["702.170b"]
 hash = "6b24fde36613"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/later_keywords.rs::plot",
+]
 
 ["702.170c"]
 hash = "061bede565a9"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/actions.ron",
+  "crates/engine/src/actions.rs",
+]
+tests = [
+  "crates/cards/tests/rules/later_keywords.rs::an_effect_that_plots",
+]
 
 ["702.170d"]
 hash = "ce5b7696bdec"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/actions.ron",
+  "crates/engine/src/card.rs::hand",
+  "crates/engine/src/limits.rs::permits_of_effects",
+]
+tests = [
+  "crates/cards/tests/rules/later_keywords.rs::an_effect_that_plots",
+  "crates/cards/tests/rules/later_keywords.rs::plot",
+]
 
 ["702.170e"]
 hash = "94c9d4e85f94"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/actions.rs",
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/later_keywords.rs::whenever_you_plot_or_foretell_a_card",
+]
 
 ["702.170f"]
 hash = "fb2df1cbd748"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs",
+]
+tests = [
+  "crates/cards/tests/rules/later_keywords.rs::plotting_from_a_library",
+]
 
 ["702.171"]
 hash = "0ce4ab5f45d6"
@@ -6049,7 +6208,7 @@ hash = "25bd4cb50ed4"
 status = "implemented"
 code = [
   "crates/engine/src/announce.rs::is_spent",
-  "crates/engine/src/card.rs::one",
+  "crates/engine/src/card.rs::hand",
   "crates/engine/src/event.rs",
   "crates/engine/src/keywords.ron",
   "crates/engine/src/state.rs::new",
@@ -6216,19 +6375,46 @@ examples = [
 
 ["702.185"]
 hash = "3db7c958dfdf"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for warp, 702.185a to 702.185c."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.185a"]
 hash = "f5b904303c9e"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/actions.ron",
+  "crates/engine/src/card.rs::hand",
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/later_keywords.rs::warp",
+]
 
 ["702.185b"]
 hash = "7f81f2436295"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/actions.rs",
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/later_keywords.rs::warp",
+]
 
 ["702.185c"]
 hash = "91bb6656a7f2"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::paid_for",
+  "crates/engine/src/card.rs::holds",
+  "crates/engine/src/state.rs::plan",
+]
+tests = [
+  "crates/cards/tests/rules/later_keywords.rs::a_spell_was_warped",
+]
 
 ["702.186"]
 hash = "3ae6b3850391"

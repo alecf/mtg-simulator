@@ -694,6 +694,17 @@ impl Game {
                     && after.is_none_or(|step| self.is_after(step, *during))
                     && (!during || self.turn.step.is_combat())
             }
+            Condition::SorceryTime(who) => {
+                self.ref_players(who, s).into_iter().any(|p| self.is_sorcery_time(p))
+            }
+            Condition::Was(d) => {
+                let a = self.obj(s.source).announced.as_deref();
+                a.is_some_and(|a| a.was.contains(*d))
+            }
+            Condition::LeftNow { except } => {
+                self.turn.left.iter().any(|t| except.iter().all(|x| !t.contains(x)))
+            }
+            Condition::CastNow(k) => self.turn.cast_for.iter().any(|w| w.is(*k)),
             Condition::After(step) => {
                 let begun = &self.turn.begun;
                 begun.iter().position(|s| s.step == *step).is_some_and(|i| i + 1 < begun.len())

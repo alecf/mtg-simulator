@@ -437,6 +437,16 @@ pub enum Keyword {
     Boast,
     /// "Exhaust — [activated ability]". [CR 702.177]
     Exhaust,
+    /// "Suspend N—[cost]". [CR 702.62]
+    Suspend,
+    /// Suspend without a number or a cost, as effects give it to a card in exile.
+    SuspendOnly,
+    /// "Foretell [cost]". [CR 702.143]
+    Foretell,
+    /// "Plot [cost]". [CR 702.170]
+    Plot,
+    /// "Warp [cost]". [CR 702.185]
+    Warp,
     /// [CR 702.26]
     Phasing,
     /// [CR 702.22]
@@ -496,6 +506,7 @@ impl Keyword {
         Some(match self {
             Keyword::Typecycling => Keyword::Cycling,
             Keyword::Multikicker => Keyword::Kicker,
+            Keyword::SuspendOnly => Keyword::Suspend,
             Keyword::EmergeFrom => Keyword::Emerge,
             Keyword::MayhemFree => Keyword::Mayhem,
             Keyword::BandsWithOther => Keyword::Banding,

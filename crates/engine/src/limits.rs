@@ -2,22 +2,22 @@
 //! 614.17).
 
 use crate::{
-    announce::{OwnPermit, Permit},
+    announce::{Means, OwnPermit, Permit},
     card::{
         Ability, Affected, AsThoughFlash, Cant, Condition, Cost, Effect, Filter, HandSize, Keyword,
-        Ref, Value,
+        MayPlay, Ref, Special, SpecialTime, Value,
     },
     decision::Choice,
     eval::{Paying, Scope},
     event::{Event, Move},
     keywords,
-    layers::{IT, Lasting},
+    layers::{BEGAN, IT, Lasting},
     state::{Cause, Game, PlayerSet, Zone},
     types::{CardType, Entity, ObjId, PlayerId},
     view::AbilityId,
 };
 use serde::{Deserialize, Serialize};
-use std::ops::Range;
+use std::{borrow::Cow, ops::Range, sync::LazyLock};
 
 /// What can't be a target, and whatever is treated as though it lacked the ability that says so.
 /// [CR 702.11e]
@@ -224,7 +224,11 @@ impl Game {
         let affected = match (of, s.paying) {
             // Those of a spell itself work from wherever it is cast. [CR 113.6d, 113.6e]
             (Affected::This, Paying::Cast) => from.source == s.source,
-            (Affected::Spells { cast_by, what }, Paying::Cast) => by(cast_by) && like(what),
+            (Affected::Spells { cast_by, what, from: zones }, Paying::Cast) => {
+                let o = self.obj(s.source);
+                let cast_from = o.announced.as_ref().and_then(|a| a.cast_from).unwrap_or(o.zone);
+                by(cast_by) && like(what) && (zones.is_empty() || zones.contains(&cast_from))
+            }
             (Affected::Next { like: what }, Paying::Cast) => match from.slots.get(IT) {
                 Some(it) => it.contains(&s.source.into()),
                 None => from.you == s.you && like(what),
@@ -282,13 +286,17 @@ impl Game {
     /// for. Casting isn't playing a land. [CR 113.6f, 604.6, 701.18b]
     fn own_permits(&self, p: PlayerId, card: ObjId) -> Vec<OwnPermit> {
         let there = self.obj(card);
-        if there.owner != p || ![Zone::Graveyard, Zone::Exile].contains(&there.zone) {
+        if ![Zone::Graveyard, Zone::Exile].contains(&there.zone) {
             return vec![];
+        }
+        let mut out = self.permits_of_effects(p, card);
+        if there.owner != p {
+            return out;
         }
         let s = Scope::new(card, p);
         let abilities = &self.chars(card).abilities;
         let all = abilities.iter().enumerate();
-        all.filter_map(|(i, a)| match a {
+        out.extend(all.filter_map(|(i, a)| match a {
             Ability::MayCastFrom { zones, play, only_if, paying, plus, name }
                 if zones.contains(&there.zone)
                     && (*play || !self.chars(card).is(CardType::Land))
@@ -305,8 +313,140 @@ impl Game {
                 })
             }
             _ => None,
-        })
-        .collect()
+        }));
+        out
+    }
+    /// Whether an effect lets `p` play that exiled card now. If it is face down, what it has to be
+    /// like is about what it will be, and `p` must be allowed to look at it. [CR 406.3b, 601.3]
+    fn lets_play(&self, w: &Working, m: &MayPlay, p: PlayerId, card: ObjId) -> bool {
+        let there = self.present(card).filter(|o| o.zone == Zone::Exile);
+        let s = w.scope();
+        let may = there.is_some_and(|o| {
+            (if m.by_owner { o.owner == p } else { w.you == p })
+                && (o.face_down.is_none() || o.known_by.contains(p))
+        }) && s.numbers.get(BEGAN).is_none_or(|n| self.turn.number > *n as u32);
+        may && {
+            // What it will be matters only if it has to be like something.
+            let g = match m.what {
+                Ref::Those(..) | Ref::All(_) => self.as_played(card),
+                _ => Cow::Borrowed(self),
+            };
+            g.ref_objects(&m.what, &s).contains(&card)
+        } && m.only_if.as_ref().is_none_or(|c| self.holds(c, &Scope { you: p, ..s }))
+    }
+    /// What effects let `p` cast an exiled card for rather than its mana cost.
+    /// [CR 702.143d, 702.170d]
+    fn permits_of_effects(&self, p: PlayerId, card: ObjId) -> Vec<OwnPermit> {
+        let face = self.face_up_chars(self.obj(card));
+        if face.is(CardType::Land) {
+            return vec![];
+        }
+        let after = self.chars(card).abilities.len();
+        let mut out = vec![];
+        for w in self.working() {
+            let Ability::MayPlay(m) = w.ability else { continue };
+            if m.paying.is_none() && m.word.is_none() || !self.lets_play(&w, m, p, card) {
+                continue;
+            }
+            // The costs written on the card.
+            let of_word = keywords::written(&face.abilities).into_iter().filter_map(|a| match a {
+                Ability::Named(n) if m.word.is_some_and(|k| n.word.is(k)) => Some(n.cost.clone()),
+                _ => None,
+            });
+            for cost in m.paying.iter().cloned().chain(of_word) {
+                out.push(OwnPermit {
+                    ability: after + out.len(),
+                    written: None,
+                    paying: Some(cost),
+                    plus: vec![],
+                    name: m.name.clone(),
+                });
+            }
+        }
+        out
+    }
+    /// This game if that card, exiled face down, were face up, as it will be just before it is
+    /// played. [CR 406.3a]
+    pub(crate) fn as_played(&self, card: ObjId) -> Cow<'_, Game> {
+        let o = self.obj(card);
+        if o.zone != Zone::Exile || o.face_down.is_none() {
+            return Cow::Borrowed(self);
+        }
+        let mut g = self.clone();
+        g.objects.get_mut(card).face_down = None;
+        g.apply_layers();
+        Cow::Owned(g)
+    }
+    /// The special actions `p`, who has priority, could take with their cards. [CR 116.2]
+    pub(crate) fn specials(&self, p: PlayerId, means: &Means) -> Vec<Choice> {
+        let own = self.player(p);
+        // Of a card nobody has shown them, they can't tell.
+        let top = own.library.last().filter(|o| self.obj(**o).known_by.contains(p));
+        let cards = own.hand.iter().chain(top).chain(&own.companion);
+        let mut out = vec![];
+        for &obj in cards {
+            for (ability, a) in self.chars(obj).abilities.iter().enumerate() {
+                let Some(x) = self.special_of(p, obj, a) else { continue };
+                let s = Scope::new(obj, p);
+                let now = match x.when {
+                    SpecialTime::AnyTime => true,
+                    SpecialTime::YourTurn => self.turn.active == p,
+                    SpecialTime::Sorcery => self.is_sorcery_time(p),
+                    SpecialTime::ToCast => self.could_begin_to_cast(p, obj),
+                };
+                let cost = if now { self.concrete(&x.cost, &s) } else { None };
+                if cost.is_some_and(|cost| self.could_pay_with(p, &cost, &s, means)) {
+                    out.push(Choice::Special { obj, ability });
+                }
+            }
+        }
+        out
+    }
+    /// The special action this ability allows from where the card is.
+    pub(crate) fn special_of<'a>(
+        &self,
+        p: PlayerId,
+        obj: ObjId,
+        a: &'a Ability,
+    ) -> Option<&'a Special> {
+        // Once it isn't there any more, that is over. [CR 116.2g, 702.139a, 702.139c]
+        static COMPANION: LazyLock<Special> = LazyLock::new(|| Special {
+            cost: vec![Cost::Mana("{3}".parse().expect("valid"))],
+            when: SpecialTime::Sorcery,
+            zone: Zone::Outside,
+            effects: ron::from_str("[Move(what: This, to: Hand)]").expect("valid"),
+        });
+        let x = match a {
+            Ability::Special(x) => &**x,
+            Ability::Companion { .. } if self.player(p).companion == Some(obj) => &*COMPANION,
+            _ => return None,
+        };
+        let o = self.present(obj)?;
+        let elsewhere = || {
+            let all = &self.chars(obj).abilities;
+            let i = all.iter().position(|b| std::ptr::eq(a, b));
+            let word = i.and_then(|i| self.chars(obj).keyword_of(i));
+            self.working().any(|w| {
+                matches!(w.ability, Ability::SpecialFrom { word: k, zone, what }
+                    if w.you == p && *zone == o.zone && word.is_some_and(|w| w.is(*k))
+                        && self.has_qualities(obj.into(), what, &w.scope()))
+            })
+        };
+        (o.zone == x.zone || elsewhere()).then_some(x)
+    }
+    /// The cards from outside the game that could be the companion of `p`. [CR 103.2b, 702.139b]
+    pub(crate) fn companions(&self, p: PlayerId) -> Vec<ObjId> {
+        let fits = |card: &ObjId| {
+            let s = Scope::new(*card, p);
+            self.chars(*card).abilities.iter().any(|a| match a {
+                Ability::Companion { each, is } => self.player(p).library.iter().all(|c| {
+                    !self.has_qualities((*c).into(), each, &s)
+                        || self.has_qualities((*c).into(), is, &s)
+                }),
+                _ => false,
+            })
+        };
+        self.player(p).outside.iter().copied().filter(fits).collect()
     }
     /// The cards `p` might play now, going only by where they are. [CR 601.2a, 701.18b]
     pub(crate) fn playable(&self, p: PlayerId) -> Vec<ObjId> {
@@ -341,11 +481,11 @@ impl Game {
                 }
             }
         }
-        for w in self.working().filter(|w| w.you == p) {
-            if let Ability::MayPlay(what) = w.ability {
-                let cards = self.ref_objects(what, &w.scope());
-                let there = |c: &ObjId| self.present(*c).is_some_and(|o| o.zone == Zone::Exile);
-                out.extend(cards.into_iter().filter(there));
+        for w in self.working() {
+            let Ability::MayPlay(m) = w.ability else { continue };
+            if m.paying.is_none() && m.word.is_none() {
+                let cards = self.exile.iter().copied();
+                out.extend(cards.filter(|c| self.lets_play(&w, m, p, *c)));
             }
         }
         out

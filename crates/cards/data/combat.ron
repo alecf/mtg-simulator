@@ -502,7 +502,7 @@
     (name: "Circling Vultures", mana_cost: "{B}", types: [Creature], subtypes: ["Bird"],
      power: 3, toughness: 2, abilities: [
         Keyword(Flying),
-        DiscardAnyTime,
+        Special(when: AnyTime, cost: [Discard(what: [This])]),
         Triggered(
             when: Step(step: Upkeep, whose: You),
             body: (effects: [MayPay(

@@ -27,19 +27,27 @@ tests = [
 
 ["406.3a"]
 hash = "18074d7ac113"
-status = "todo"
-note = "M6: playing a card exiled face down."
+status = "implemented"
 code = [
+  "crates/engine/src/announce.rs::turn_up_to_play",
   "crates/engine/src/face_down.rs::put_face_down",
+  "crates/engine/src/limits.rs::as_played",
 ]
 tests = [
   "crates/cards/tests/rules/face_down.rs::bane_alley_broker",
+  "crates/cards/tests/rules/later_keywords.rs::a_foretold_card_is_turned_face_up_to_be_cast",
+  "crates/cards/tests/rules/later_keywords.rs::foretell",
 ]
 
 ["406.3b"]
 hash = "3e576d53c45c"
-status = "todo"
-note = "M6: casting face-down cards from exile."
+status = "implemented"
+code = [
+  "crates/engine/src/limits.rs::lets_play",
+]
+tests = [
+  "crates/cards/tests/rules/later_keywords.rs::creature_spells_from_among_face_down_cards",
+]
 
 ["406.4"]
 hash = "2bc471604948"

@@ -129,9 +129,13 @@ impl Game {
         g.has_qualities(id.into(), like, s)
     }
 
-    /// At the end of the game, everything face down is shown. [CR 708.9]
+    /// At the end of the game, everything face down is shown, and what was foretold.
+    /// [CR 702.143f, 708.9]
     pub(crate) fn show_face_down(&mut self) {
-        for id in [&self.battlefield[..], &self.stack].concat() {
+        let foretold =
+            |o: &ObjId| self.chars(*o).designations.contains(crate::types::Designation::Foretold);
+        let foretold: Vec<_> = self.exile.iter().copied().filter(foretold).collect();
+        for id in [&self.battlefield[..], &self.stack, &foretold].concat() {
             let o = self.objects.get_mut(id);
             if o.face_down.is_some() {
                 o.known_by = PlayerSet::ALL;

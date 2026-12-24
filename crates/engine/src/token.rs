@@ -3,8 +3,8 @@
 use crate::{
     actions::Act,
     card::{
-        Ability, Activated, Body, Cmp, Condition, Cost, Effect, Except, Filter, Keyword, Modify,
-        Palette, Pick, Ref, Slot, Spending, Static, Triggered, Under, Until, Value, When,
+        Ability, Activated, Body, Cmp, Condition, Cost, Effect, Except, Filter, Keyword, MayPlay,
+        Modify, Palette, Pick, Ref, Slot, Spending, Static, Triggered, Under, Until, Value, When,
     },
     state::Zone,
     types::{CardType, CardTypes, Color, ColorSet, CounterKind, ManaType, Subtype, Supertypes},
@@ -323,7 +323,15 @@ impl Predefined {
                 };
                 let play = Effect::Rules {
                     each: None,
-                    rules: vec![Ability::MayPlay(Ref::Slot("it".into()))],
+                    rules: vec![Ability::MayPlay(Arc::new(MayPlay {
+                        what: Ref::Slot("it".into()),
+                        by_owner: false,
+                        later: false,
+                        only_if: None,
+                        paying: None,
+                        word: None,
+                        name: None,
+                    }))],
                     until: Until::EndOfTurn,
                 };
                 let body = Body { effects: [exile, play].into(), ..Body::default() };

@@ -411,8 +411,7 @@ fn circling_vultures() {
         .hand(B, "Shock")
         .battlefield(B, "Mountain")
         .start(B, PrecombatMain);
-    let vultures = s.game.player(A).hand[0];
-    s.cast_at(B, "Shock", "A").priority(A).choose(Choice::Discard(vultures));
+    s.cast_at(B, "Shock", "A").priority(A).special("Circling Vultures").pay();
     assert_eq!(s.names(A, Zone::Graveyard), ["Circling Vultures"]);
     assert_eq!(s.stack().len(), 1);
     s.expects(A, Reason::Priority);

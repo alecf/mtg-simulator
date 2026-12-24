@@ -303,6 +303,7 @@ code = [
   "crates/engine/src/announce.rs::pays_for",
   "crates/engine/src/card.rs",
   "crates/engine/src/card.rs::any",
+  "crates/engine/src/card.rs::hand",
   "crates/engine/src/limits.rs::permit",
   "crates/engine/src/resolve.rs::carry_out",
 ]

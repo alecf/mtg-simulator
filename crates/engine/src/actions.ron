@@ -413,4 +413,69 @@
     CollectEvidence: [],
     Forage: [],
     VillainousChoice: [],
+
+    // Its owner may look at it, too. [CR 702.143d]
+    BecomeForetold: [ForEach(what: Slot("#it"), slot: "#card", do: [
+        Reveal(what: Slot("#card"), to: Owner(Slot("#card"))),
+        Lasting(what: Slot("#card"), does: [Become(Foretold)], until: Forever),
+        Rules(
+            rules: [MayPlay(what: Slot("#card"), by_owner: true, later: true, word: Foretell)],
+            until: While(Exists([In(Exile), Among(Slot("#card"))])),
+        ),
+        Did(act: BecomeForetold, who: Slot("#who"), what: Slot("#card")),
+    ])],
+    Foretell: [],
+
+    // [CR 702.170c, 702.170d]
+    BecomePlotted: [ForEach(what: Slot("#it"), slot: "#card", do: [
+        Lasting(what: Slot("#card"), does: [Become(Plotted)], until: Forever),
+        Rules(
+            rules: [MayPlay(
+                what: Slot("#card"), by_owner: true, later: true, paying: [],
+                only_if: SorceryTime(You),
+            )],
+            until: While(Exists([In(Exile), Among(Slot("#card"))])),
+        ),
+        Did(act: BecomePlotted, who: Slot("#who"), what: Slot("#card")),
+    ])],
+    Plot: [],
+
+    // [CR 702.185a]
+    BecomeWarped: [ForEach(what: Slot("#it"), slot: "#card", do: [
+        Lasting(what: Slot("#card"), does: [Become(Warped)], until: Forever),
+        Rules(
+            rules: [MayPlay(what: Slot("#card"), by_owner: true, later: true)],
+            until: While(Exists([In(Exile), Among(Slot("#card"))])),
+        ),
+    ])],
+
+    // [CR 701.56a]
+    TimeTravel: [ForEach(what: Slot("#who"), slot: "#p", do: [
+        Choose(
+            who: Slot("#p"), from: [ControlledBy(Slot("#p")), HasCounter("time")], min: N(0),
+            max: Count(All([ControlledBy(Slot("#p")), HasCounter("time")])), slot: "#more",
+        ),
+        Choose(
+            who: Slot("#p"), min: N(0),
+            from: [ControlledBy(Slot("#p")), HasCounter("time"), Not(Among(Slot("#more")))],
+            max: Count(All([ControlledBy(Slot("#p")), HasCounter("time")])), slot: "#less",
+        ),
+        Choose(
+            who: Slot("#p"), min: N(0),
+            from: [In(Exile), OwnedBy(Slot("#p")), Has(Suspend), HasCounter("time")],
+            max: Count(All([In(Exile), OwnedBy(Slot("#p"))])), slot: "#later",
+        ),
+        Choose(
+            who: Slot("#p"), min: N(0), from: [
+                In(Exile), OwnedBy(Slot("#p")), Has(Suspend), HasCounter("time"),
+                Not(Among(Slot("#later"))),
+            ],
+            max: Count(All([In(Exile), OwnedBy(Slot("#p"))])), slot: "#sooner",
+        ),
+        PutCounters(kind: "time", on: Slot("#more")),
+        PutCounters(kind: "time", on: Slot("#later")),
+        RemoveCounters(kind: "time", count: N(1), from: Slot("#less")),
+        RemoveCounters(kind: "time", count: N(1), from: Slot("#sooner")),
+        Did(act: TimeTravel, who: Slot("#p")),
+    ])],
 }

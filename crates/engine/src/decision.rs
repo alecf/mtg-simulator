@@ -116,6 +116,8 @@ pub enum Reason {
     WhichDamage,
     /// A source of damage. [CR 609.7a]
     DamageSource,
+    /// Which card from outside the game to have as a companion, if any. [CR 103.2b]
+    Companion,
     /// Order cards put into a graveyard together, lowest first. [CR 404.3]
     GraveyardOrder,
 }
@@ -163,8 +165,11 @@ pub enum Choice {
     },
     /// Pay to end a continuous effect of yours: the nth of those in force. [CR 116.2c]
     EndEffect(usize),
-    /// Discard this card as a special action. [CR 116.2e]
-    Discard(ObjId),
+    /// Take the special action that this ability of a card allows. [CR 116.2e]
+    Special {
+        obj: ObjId,
+        ability: usize,
+    },
     /// Take the action that this ability of a card in the opening hand allows.
     /// [CR 103.6]
     OpeningHand {
@@ -175,7 +180,8 @@ pub enum Choice {
     Done,
     /// Pay the mana cost.
     NormalCost,
-    /// The alternative or optional cost that is this ability of the card.
+    /// The alternative or optional cost that is this ability of the card. Numbers after its last
+    /// ability are what effects allow it to be cast for.
     AlternativeCost(usize),
     /// The alternative cost `cost`, for casting it as the ability `by` allows.
     CastWith {

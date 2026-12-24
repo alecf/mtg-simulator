@@ -11,8 +11,8 @@ use crate::{
     replace::{Aftermath, Applied, Asked, Item, PLACED_AT_BOTTOM, PLACED_ON_TOP, Settled, skip},
     state::*,
     types::{
-        CardType, CounterKind, Counters, DEFENSE, Designation, Entity, LOYALTY, ManaType, ObjId,
-        POISON, PlayerId, Subtype,
+        CardType, CounterKind, Counters, DEFENSE, Designation, Designations, Entity, LOYALTY,
+        ManaType, ObjId, POISON, PlayerId, Subtype,
     },
     view::{AbilityId, Chars},
 };
@@ -449,6 +449,11 @@ pub enum Event {
     Reselect {
         obj: ObjId,
         target: Entity,
+    },
+    /// This is their companion, which everybody sees. [CR 103.2b]
+    Companion {
+        player: PlayerId,
+        card: ObjId,
     },
     SpellCast {
         spell: ObjId,
@@ -1056,12 +1061,8 @@ impl Game {
         self.apply_layers();
         // Effects whose duration is over don't begin again. [CR 611.2b, 702.26f]
         loop {
-            let over = |e: &Lasting| match &e.lasts {
-                Lasts::While(c) => !self.holds(c, &e.scope),
-                _ => false,
-            };
             let n = self.lasting.len();
-            let left: Vec<_> = self.lasting.iter().filter(|e| !over(e)).cloned().collect();
+            let left: Vec<_> = self.lasting.iter().filter(|e| !self.is_over(e)).cloned().collect();
             if left.len() == n {
                 break;
             }
@@ -1143,6 +1144,8 @@ impl Game {
                 self.turn.number += 1;
                 self.turn.cast.clear();
                 self.turn.buried = 0;
+                self.turn.left.clear();
+                self.turn.cast_for.clear();
                 self.turn.hits.clear();
                 self.turn.discarded.clear();
                 self.turn.worked.clear();
@@ -1404,6 +1407,7 @@ impl Game {
                     announced: Some(Arc::new(Announced {
                         cast_by: None,
                         cast_from: None,
+                        was: Designations::EMPTY,
                         ..(**announced).clone()
                     })),
                     known_by: PlayerSet::ALL,
@@ -1553,9 +1557,15 @@ impl Game {
                 self.turn.struck = None;
                 self.turn.fought = false;
             }
+            Event::Companion { player, card } => {
+                self.players[player.index()].companion = Some(*card);
+                self.show(&[*card], PlayerSet::ALL);
+            }
             Event::SpellCast { spell } => {
                 let by = self.obj(*spell).controller;
                 self.turn.cast.extend(by.map(|p| (p, *spell)));
+                let words = self.paid_for(*spell);
+                self.turn.cast_for.extend(words);
                 if let Some(a) = &mut self.objects.get_mut(*spell).announced {
                     Arc::make_mut(a).cast_by = by;
                 }
@@ -1638,6 +1648,7 @@ impl Game {
             }
         }
         let chars = self.chars_arc(id);
+        let chars_before = chars.clone();
         let new = m.became.unwrap_or_else(|| self.new_id());
         self.next_obj = self.next_obj.max(new.0);
         self.zone_mut(from, owner).retain(|x| *x != id);
@@ -1659,6 +1670,10 @@ impl Game {
         if from == Zone::Battlefield {
             self.remove_from_combat(id);
             self.turn.buried += u32::from(to == Zone::Graveyard);
+            let types = self.chars(id).types;
+            if !self.turn.left.contains(&types) {
+                self.turn.left.push(types);
+            }
         }
         // While something is being cast or activated, nobody sees a card that is drawn.
         // [CR 121.8]
@@ -1680,6 +1695,11 @@ impl Game {
                 FaceDown { chars, ..f }
             }),
             announced: match (from, to) {
+                (_, Zone::Stack) if cause == MoveCause::Cast => Some(Arc::new(Announced {
+                    cast_from: Some(from),
+                    was: chars_before.designations,
+                    ..Announced::default()
+                })),
                 (_, Zone::Stack) => Some(Arc::default()),
                 (Zone::Stack, Zone::Battlefield) => announced,
                 _ => None,

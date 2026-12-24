@@ -73,6 +73,7 @@ tests = [
   "crates/cards/tests/rules/details.rs::the_card_that_was_drawn",
   "crates/cards/tests/rules/details.rs::to_the_bottom_of_a_library",
   "crates/cards/tests/rules/hidden_keywords.rs::ninjutsu_without_the_card",
+  "crates/cards/tests/rules/later_keywords.rs::epochrasite",
   "crates/cards/tests/rules/spells.rs::a_returned_creature_is_not_the_target",
   "crates/cards/tests/rules/spells.rs::the_only_target_is_gone",
   "crates/cards/tests/rules/triggers.rs::a_delayed_trigger_finds_only_its_object",

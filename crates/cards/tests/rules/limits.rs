@@ -409,7 +409,7 @@ fn flash_under_a_condition() {
                     AsThoughFlash(of: This, only_if: Exists([Type(Artifact), ControlledBy(You)])),
                     Spell(effects: [GainLife(who: You, amount: N(1))])]),
                 (name: "Thief", types: [Enchantment], abilities: [
-                    MayPlay(All([In(Exile)]))])]"#,
+                    MayPlay(what: All([In(Exile)]))])]"#,
             )
             .hand(A, hand)
             .exile(B, "Rush On")

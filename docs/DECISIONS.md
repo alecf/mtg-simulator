@@ -125,3 +125,9 @@ decklist) until a card has been brought in without being shown.
   observation never forgets what a player knew.
 - **A card with recover that dies as a creature** isn't in the graveyard before the event. Its own
   ability functions only there and doesn't look back, so the reminder text's "another" is left out.
+- **A copy of a foretold spell** wasn't foretold: 702.143c speaks of "a spell that was a foretold
+  card before it was cast", and a copy never was a card.
+- **Suspend** (702.62c): whether the card "could begin to be cast" goes by its type and by effects
+  that forbid it, not by whether it has targets or could be paid for.
+- **The foretell cost of another player's card** isn't shown, as it would tell which card it is.
+  Two cards foretold by one player can be told apart by their order (702.143e).

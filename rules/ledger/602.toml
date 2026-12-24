@@ -5,7 +5,7 @@ hash = "53658e3c62fe"
 status = "definitional"
 note = "Describes how activated abilities are written: a cost and an effect (Activated in card.rs)."
 code = [
-  "crates/engine/src/card.rs::one",
+  "crates/engine/src/card.rs::hand",
 ]
 tests = [
   "crates/cards/tests/rules/abilities.rs::activating_an_ability",
@@ -29,7 +29,7 @@ examples = [
 hash = "cdf6f1e073e2"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs::one",
+  "crates/engine/src/card.rs::hand",
 ]
 tests = [
   "crates/cards/tests/rules/abilities.rs::only_as_a_sorcery",
@@ -146,7 +146,7 @@ status = "implemented"
 code = [
   "crates/engine/src/announce.rs::activations",
   "crates/engine/src/announce.rs::may_use",
-  "crates/engine/src/card.rs::one",
+  "crates/engine/src/card.rs::hand",
   "crates/engine/src/limits.rs::is_forbidden",
 ]
 tests = [
@@ -173,7 +173,7 @@ hash = "ea52f84b61db"
 status = "implemented"
 code = [
   "crates/engine/src/announce.rs::may_use",
-  "crates/engine/src/card.rs::one",
+  "crates/engine/src/card.rs::hand",
   "crates/engine/src/event.rs",
   "crates/engine/src/state.rs::new",
 ]
@@ -197,7 +197,7 @@ tests = [
 hash = "2430794f48a1"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs::one",
+  "crates/engine/src/card.rs::hand",
 ]
 tests = [
   "crates/cards/tests/rules/abilities.rs::only_as_a_sorcery",
@@ -210,7 +210,7 @@ hash = "2f368dd49f88"
 status = "implemented"
 code = [
   "crates/engine/src/announce.rs::instant_mana",
-  "crates/engine/src/card.rs::one",
+  "crates/engine/src/card.rs::hand",
 ]
 tests = [
   "crates/cards/tests/rules/abilities.rs::only_as_an_instant",

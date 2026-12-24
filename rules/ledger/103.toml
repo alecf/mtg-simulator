@@ -41,8 +41,16 @@ note = "M9: sideboards."
 
 ["103.2b"]
 hash = "dbfa7c9b4ade"
-status = "todo"
-note = "M6: companion."
+status = "implemented"
+code = [
+  "crates/engine/src/decision.rs",
+  "crates/engine/src/event.rs",
+  "crates/engine/src/frame.rs::step_setup",
+  "crates/engine/src/limits.rs::companions",
+]
+tests = [
+  "crates/cards/tests/rules/later_keywords.rs::choosing_a_companion",
+]
 
 ["103.2c"]
 hash = "1ead146af7bd"

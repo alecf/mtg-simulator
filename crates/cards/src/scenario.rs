@@ -287,6 +287,19 @@ impl Play {
         let obj = self.permanent(permanent);
         self.choose(Choice::TurnFaceUp { obj, way: 0 })
     }
+
+    /// Take the special action that a card allows, without paying yet.
+    #[track_caller]
+    pub fn special(&mut self, name: &str) -> &mut Self {
+        let all = self.options();
+        let is = |c: &&Choice| matches!(c, Choice::Special { obj, .. } if self.name(*obj) == name);
+        let choice = all.iter().find(is).copied();
+        self.choose(choice.unwrap_or_else(|| panic!("{name} allows none: {all:?}")))
+    }
+    pub fn allows_special(&self, name: &str) -> bool {
+        let is = |c: &Choice| matches!(c, Choice::Special { obj, .. } if self.name(*obj) == name);
+        self.options().iter().any(is)
+    }
     /// Whether the player with priority may turn it face up.
     #[track_caller]
     pub fn can_turn_up(&self, permanent: &str) -> bool {
@@ -637,7 +650,7 @@ impl Play {
     #[track_caller]
     pub fn offers(&self, card: &str) -> bool {
         self.options().iter().any(|c| match c {
-            Choice::Cast(o) | Choice::PlayLand(o) => &*self.game.chars(*o).name == card,
+            Choice::Cast(o) | Choice::PlayLand(o) => self.card_name(*o) == card,
             _ => false,
         })
     }

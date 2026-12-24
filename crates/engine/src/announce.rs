@@ -365,9 +365,16 @@ impl Game {
         // be paid. [CR 118.6, 202.1]
         out.retain_mut(|w| {
             w.cost.iter_mut().all(|c| match c {
-                Cost::ManaCostOf { of: Ref::This, less: 0 } => match &self.chars(card).mana_cost {
+                Cost::ManaCostOf { of: Ref::This, less } => match &self.chars(card).mana_cost {
                     Some(m) => {
-                        *c = Cost::Mana(m.clone());
+                        let mut m = m.clone();
+                        for symbol in &mut m.0 {
+                            if let ManaSymbol::Generic(n) = symbol {
+                                let off = (*n).min(*less);
+                                (*n, *less) = (*n - off, *less - off);
+                            }
+                        }
+                        *c = Cost::Mana(m);
                         true
                     }
                     None => false,
@@ -483,9 +490,39 @@ impl Game {
                 })
             })
     }
+    /// Whether nothing would stop `p`, who has priority, from beginning to cast this from their
+    /// hand. Whether they could go through with it doesn't matter. [CR 116.2f, 702.62a, 702.62c]
+    pub(crate) fn could_begin_to_cast(&self, p: PlayerId, card: ObjId) -> bool {
+        let scope = Scope::new(card, p).paying(Paying::Cast);
+        !self.chars(card).is(CardType::Land)
+            && self.casting_time(&scope, self.is_sorcery_time(p)).is_some()
+            && self.may_begin(&scope, &self.cants_for(p))
+    }
+    /// The keyword abilities for whose costs this spell is cast. [CR 702.185c]
+    pub(crate) fn paid_for(&self, spell: ObjId) -> Vec<Keyword> {
+        let c = self.chars(spell);
+        let Some(a) = &self.obj(spell).announced else { return vec![] };
+        let words = c.abilities.iter().enumerate().filter_map(|(i, x)| match x {
+            Ability::AlternativeCost { name: Some(name), .. } if a.paid.contains_key(name) => {
+                c.keyword_of(i)
+            }
+            _ => None,
+        });
+        words.collect()
+    }
+    /// A card exiled face down is turned face up just before it is played. [CR 406.3a]
+    pub(crate) fn turn_up_to_play(&mut self, card: ObjId) {
+        let o = self.obj(card);
+        if o.zone == Zone::Exile && o.face_down.is_some() {
+            self.commit(vec![Event::TurnFaceUp { obj: card, x: None }]);
+        }
+    }
     /// Whether an instruction to cast it for what `permit` says can be followed. When it is
     /// cast doesn't matter. [CR 608.2g]
     pub(crate) fn could_cast_as(&self, p: PlayerId, card: ObjId, permit: &Permit) -> bool {
+        if let Cow::Owned(g) = self.as_played(card) {
+            return g.could_cast_as(p, card, permit);
+        }
         let scope = Scope::new(card, p).paying(Paying::Cast);
         let means = self.means(p);
         !self.chars(card).is(CardType::Land)
@@ -501,6 +538,9 @@ impl Game {
     }
     /// Without paying the mana cost. [CR 118.9d, 608.2g]
     pub(crate) fn could_cast_free(&self, p: PlayerId, card: ObjId) -> bool {
+        if let Cow::Owned(g) = self.as_played(card) {
+            return g.could_cast_free(p, card);
+        }
         let scope = Scope::new(card, p).paying(Paying::Cast);
         !self.chars(card).is(CardType::Land)
             && self.may_begin(&scope, &self.cants_for(p))
@@ -669,6 +709,9 @@ impl Game {
         before: Option<Arc<Game>>,
         permit: Permit,
     ) {
+        if let What::Cast { card, face_down: false, .. } = what {
+            self.turn_up_to_play(card);
+        }
         let announced = match &what {
             What::Trigger(t) => Announced {
                 cause: Some(t.cause.clone()),
@@ -1292,6 +1335,7 @@ impl Game {
             }
             if let What::Cast { card, .. } = f.what {
                 f.announced.cast_from = Some(self.obj(card).zone);
+                f.announced.was = self.chars(card).designations;
             }
             f.stage = Stage::Modes;
             self.frames.push(Frame::Announce(f));

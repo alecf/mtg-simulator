@@ -123,10 +123,15 @@ class EndEffect:
 
 
 @dataclass(frozen=True, slots=True)
-class DiscardCard:
-    """Discard this card, which its own text allows at any time."""
+class SpecialAction:
+    """Take the special action that this ability of a card allows.
+
+    That is suspending, foretelling, or plotting it, putting a companion into the hand, or
+    whatever else the card says can be done without using the stack.
+    """
 
     card: int
+    ability: int
 
 
 @dataclass(frozen=True, slots=True)
@@ -311,7 +316,7 @@ Choice = (
     | CastFaceDown
     | EndEffect
     | TurnFaceUp
-    | DiscardCard
+    | SpecialAction
     | UseOpeningHand
     | DoneChoosing
     | PayNormalCost
@@ -383,8 +388,8 @@ def _choice(j: Json) -> Choice:
             return CounterOn(o, k)
         case {"PayPart": i}:
             return PayPart(i)
-        case {"Discard": card}:
-            return DiscardCard(card)
+        case {"Special": {"obj": card, "ability": i}}:
+            return SpecialAction(card, i)
         case {"EndEffect": i}:
             return EndEffect(i)
         case {"CastFaceDown": card}:
@@ -584,6 +589,7 @@ Reason = Literal[
     "NewTargets",
     "CopyOrder",
     "WhichTarget",
+    "Companion",
     "GraveyardOrder",
     "Replacement",
     "WhichDamage",

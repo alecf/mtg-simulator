@@ -17,6 +17,11 @@ tests = [
 hash = "7988ac9f78d8"
 status = "definitional"
 note = "Introduces the list 116.2a-m."
+code = [
+  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::one",
+  "crates/engine/src/limits.rs::specials",
+]
 
 ["116.2a"]
 hash = "53aca04fca4f"
@@ -78,7 +83,7 @@ tests = [
 hash = "91c426ca9fb9"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::hand",
   "crates/engine/src/decision.rs",
   "crates/engine/src/frame.rs::step_priority",
 ]
@@ -88,18 +93,40 @@ tests = [
 
 ["116.2f"]
 hash = "2fd091c72544"
-status = "todo"
-note = "M6: suspend."
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::could_begin_to_cast",
+  "crates/engine/src/card.rs::hand",
+  "crates/engine/src/frame.rs::step_priority",
+]
+tests = [
+  "crates/cards/tests/rules/later_keywords.rs::suspend",
+  "crates/cards/tests/rules/later_keywords.rs::when_a_card_can_be_suspended",
+]
 
 ["116.2g"]
 hash = "220c50e846ad"
-status = "todo"
-note = "M6: companion."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::hand",
+  "crates/engine/src/frame.rs::step_priority",
+  "crates/engine/src/limits.rs::special_of",
+]
+tests = [
+  "crates/cards/tests/rules/later_keywords.rs::using_a_companion",
+]
 
 ["116.2h"]
 hash = "ee6bea0d6b98"
-status = "todo"
-note = "M6: foretell."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::hand",
+  "crates/engine/src/frame.rs::step_priority",
+]
+tests = [
+  "crates/cards/tests/rules/later_keywords.rs::foretell",
+  "crates/cards/tests/rules/later_keywords.rs::foretelling_an_instant",
+]
 
 ["116.2i"]
 hash = "cab700622db1"
@@ -113,8 +140,14 @@ note = "M8: Conspiracy Draft."
 
 ["116.2k"]
 hash = "68ca4d5968a1"
-status = "todo"
-note = "M6: plot."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::hand",
+  "crates/engine/src/frame.rs::step_priority",
+]
+tests = [
+  "crates/cards/tests/rules/later_keywords.rs::plot",
+]
 
 ["116.2m"]
 hash = "7bf0cdd6938d"

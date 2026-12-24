@@ -151,6 +151,16 @@ the `name` that the card gives if it has several ("kicker {1}{B} and/or {G}").
 | "Whenever this creature crews a Vehicle", "whenever this Vehicle becomes crewed" | `Does(act: Crew, what: [This])` with the Vehicle as `TriggeringOther`, `Does(act: BecomeCrewed, what: [This])` with the number of creatures as `TriggeringAmount` |
 | "Creature that crewed it this turn", "attacks while saddled", "can't crew Vehicles" | `TappedFor(Crew, This)`, `Attacks(what: [This, Designated(Saddled)])`, `Cant(what: BeTappedFor(what: [..], act: Crew))` |
 | "Impending 4—{2}{R}{R}", "Squad {2}", "Offspring {2}", "Reconfigure {R}" | `Named(word: Impending, n: N(4), cost: [..])`, `Named(word: Squad, cost: [..])`, and so on |
+| "Suspend 4—{U}", "it gains suspend" | `Named(word: Suspend, n: N(4), cost: [Mana("{U}")])`; without number and cost it is `Keyword(SuspendOnly)`; "suspended" is `[In(Exile), Has(Suspend), HasCounter("time")]` |
+| "Foretell {1}{U}", "plot {3}{R}", "warp {1}{W}" | `Named(word: Foretell, cost: [..])`, and so on; "whenever you foretell a card" is `Does(act: Foretell, who: You)` |
+| "It becomes foretold/plotted"; "if this spell was foretold"; "a spell was warped this turn" | `Act(act: BecomePlotted, what: Slot("it"))`; `Was(Foretold)`; `CastNow(Warp)` |
+| "Void — if a nonland permanent left the battlefield this turn or a spell was warped this turn" | `AnyOf([LeftNow(except: [Land]), CastNow(Warp)])` |
+| "Until end of turn, you may play that card" (in exile) | `Rules(rules: [MayPlay(what: Slot("it"))])`; "creature spells from among those" is `what: Those(Slot("it"), [Type(Creature)])` |
+| "You may plot nonland cards from the top of your library" | `SpecialFrom(word: Plot, zone: Library, what: [..])` |
+| "Companion — Each nonland card in your starting deck has an odd mana value" | `Companion(each: [Not(Type(Land))], is: [Not(EvenManaValue)])` |
+| "Any time you could cast an instant, you may discard this card" and other special actions | `Special(when: AnyTime, cost: [Discard(what: [This])])` |
+| "Until you lose control of the spell or the permanent it becomes" | `until: While(Is(Slot("#those"), [ControlledBy(You)]))` |
+| "Time travel" | `Act(act: TimeTravel)` |
 | "Boast — {4}{R}: ...", "Exhaust — {R}: ..." | `Named(word: Boast, ability: Activated(cost: [Mana("{4}{R}")], body: (..)))`; "whenever you activate a boast ability" is `Activates(who: You, word: Boast)` |
 
 A permanent that is chosen with the cost and changes what the rest costs is

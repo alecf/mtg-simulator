@@ -161,6 +161,7 @@ impl Game {
             battlefield: all(&self.battlefield),
             phased_out: all(&self.phased_out),
             stack: all(&self.stack),
+            // In the order in which they were exiled, each its own object. [CR 702.143e]
             exile: all(&self.exile),
             command: all(&self.command),
             combat: self.turn.attackers.clone(),

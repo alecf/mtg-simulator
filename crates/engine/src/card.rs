@@ -260,7 +260,7 @@ pub enum Ability {
         what: Vec<Filter>,
     },
     /// "You may play [these cards]", which something has exiled. [CR 601.3]
-    MayPlay(Ref),
+    MayPlay(Arc<MayPlay>),
     /// "[This] can't have more than N [kind] counters on it." [CR 122.4]
     MaxCounters {
         kind: CounterKind,
@@ -305,8 +305,21 @@ pub enum Ability {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         only_if: Option<Condition>,
     },
-    /// "You may discard this card any time you could cast an instant." [CR 116.2e]
-    DiscardAnyTime,
+    /// "Any time you have priority, you may [pay cost and do this]", without using the stack.
+    /// [CR 116.2]
+    Special(Arc<Special>),
+    /// "You may [plot] these cards from [the top of your library]", as though they were in your
+    /// hand. [CR 702.170f]
+    SpecialFrom {
+        word: Keyword,
+        zone: Zone,
+        what: Vec<Filter>,
+    },
+    /// "Companion — Each [each] card in your starting deck is [is]." [CR 702.139a]
+    Companion {
+        each: Vec<Filter>,
+        is: Vec<Filter>,
+    },
     /// "Cast this spell only [if ...]." [CR 601.3]
     CastOnlyIf(Condition),
     /// "[You] may cast [something] as though it had flash." [CR 601.3b]
@@ -625,6 +638,9 @@ pub enum Affected {
         cast_by: Option<Ref>,
         #[serde(default)]
         what: Vec<Filter>,
+        /// "Cast from graveyards or from exile": from any zone if it doesn't say.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        from: Vec<Zone>,
     },
     /// The spell that `Effect::NextSpell` is about: any that it could be, until one has
     /// been cast. [CR 611.2f]
@@ -849,7 +865,8 @@ pub enum Until {
     AfterUntap(Ref),
     /// "Until the end of [their] next turn".
     EndOfNextTurn(Ref),
-    /// "For as long as". [CR 611.2b]
+    /// "For as long as". What the effect affects is `Slot("#those")`, be it a spell or the
+    /// permanent it becomes. [CR 611.2b]
     While(Condition),
     /// It says nothing about that. [CR 611.2a]
     Forever,
@@ -1162,6 +1179,61 @@ impl Target {
     pub fn one(what: Vec<Filter>) -> Self {
         Target { what, min: value_one(), max: value_one(), divide: None, by: None }
     }
+}
+
+/// A special action that an ability allows. [CR 116.2]
+#[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Special {
+    #[serde(default)]
+    pub cost: Vec<Cost>,
+    pub when: SpecialTime,
+    /// Where the card has to be.
+    #[serde(default = "hand")]
+    pub zone: Zone,
+    #[serde(default)]
+    pub effects: Effects,
+}
+fn hand() -> Zone {
+    Zone::Hand
+}
+
+/// When a player who has priority can take a special action.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+pub enum SpecialTime {
+    /// [CR 116.2e]
+    AnyTime,
+    /// During their turn. [CR 116.2h]
+    YourTurn,
+    /// In a main phase of theirs while the stack is empty. [CR 116.2g, 116.2k]
+    Sorcery,
+    /// If they could begin to cast this card. [CR 116.2f]
+    ToCast,
+}
+
+/// "[Until ...,] you may play [these exiled cards]". [CR 601.3]
+#[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MayPlay {
+    pub what: Ref,
+    /// "Its owner may", whoever says so.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub by_owner: bool,
+    /// Only after the turn in which this effect began. [CR 702.143a, 702.170d, 702.185a]
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub later: bool,
+    /// With the player who would play it as `You`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub only_if: Option<Condition>,
+    /// "By paying [cost] rather than its mana cost": only this way. [CR 118.9]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub paying: Option<Vec<Cost>>,
+    /// "For any [foretell] cost it has". [CR 702.143d]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub word: Option<Keyword>,
+    /// Whether it was cast like this is asked with `Condition::Paid(name)`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name: Option<Slot>,
 }
 
 /// "[Cost]: [Effect.]" [CR 602.1]
@@ -2659,6 +2731,20 @@ pub enum Condition {
     TurnOf(Ref),
     /// They have discarded a card this turn.
     Discarded(Ref),
+    /// They could cast a sorcery now if they had priority. [CR 307.5]
+    SorceryTime(Ref),
+    /// The card that this spell was, or that became this permanent, was "foretold" and the
+    /// like before it was cast. A copy never was. [CR 702.143c]
+    Was(Designation),
+    /// "If a permanent left the battlefield this turn" that was none of these types:
+    /// "nonland".
+    LeftNow {
+        #[serde(default)]
+        except: CardTypes,
+    },
+    /// "If a spell was [warped] this turn": it was cast for the cost of an ability like this.
+    /// [CR 702.185c]
+    CastNow(Keyword),
     /// They have begun to activate an ability like this this turn. [CR 702.177b]
     HasActivated(Ref, Keyword),
     /// It is this step.

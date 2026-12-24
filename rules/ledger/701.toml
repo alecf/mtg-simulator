@@ -940,7 +940,7 @@ status = "definitional"
 note = "Heading; see 701.23a-701.23j."
 code = [
   "crates/engine/src/card.rs::any",
-  "crates/engine/src/resolve.rs",
+  "crates/engine/src/resolve.rs::from",
 ]
 tests = [
   "crates/cards/tests/rules/details.rs::panglacial_wurm",
@@ -2199,11 +2199,21 @@ tests = [
 
 ["701.56"]
 hash = "47db7c254d18"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for time travel, 701.56a."
+code = [
+  "crates/engine/src/actions.rs",
+]
 
 ["701.56a"]
 hash = "14d4abd9e167"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/actions.ron",
+]
+tests = [
+  "crates/cards/tests/rules/later_keywords.rs::time_travel",
+]
 
 ["701.57"]
 hash = "d4a33d5b78bc"

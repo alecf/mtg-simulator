@@ -86,6 +86,8 @@
   Then 14 used from a hand or a graveyard (`hidden_keywords.rs`): ninjutsu to web-slinging.
   Then 15 of Equipment, Vehicles, and Mounts, that bring more creatures, or that add rules to an
   activated ability (`crew_keywords.rs`). Living metal waits for double-faced cards (M7).
+  Then cards set aside for later (`later_keywords.rs`): suspend, foretell, plot, warp, time travel,
+  companions; one `Ability::Special` for special actions with cards, `MayPlay` for permissions.
 
 ## Next step
 M5 is finished: rules, independent review, and mutation testing of `replace.rs` and `event.rs`
@@ -99,7 +101,8 @@ review, mutation testing, and tag of M6.
   players uncertain which card moved; `known_by` handles only hand to hidden.
 - `Game::means` is the hot spot of random games: what a player could pay with. Next is looking
   for active abilities (`Game::working`) once per question; an index would help (M9). Simple
-  decks: about 130 games per second on one thread, with anthems 85.
+  decks: about 130 games per second on one thread, with anthems 85. A card exiled face down
+  is judged in a copy of the game (`Game::as_played`), which is slow with many foretold cards.
 - CR examples waiting for keywords (M6): 607.5a#2, 707.5#1 (fading), 614.13a#2 (devour).
 
 - `CastFree` for discover (701.57a) and cascade has to check the resulting spell's mana value once

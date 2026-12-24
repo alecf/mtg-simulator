@@ -175,6 +175,9 @@ pub struct Announced {
     pub cast_by: Option<PlayerId>,
     /// The zone it was cast from.
     pub cast_from: Option<Zone>,
+    /// What the card was designated as before. [CR 702.143c]
+    #[serde(default)]
+    pub was: crate::types::Designations,
     /// Optional costs paid, and how often. [CR 118.8b]
     pub paid: std::collections::BTreeMap<Slot, u32>,
     /// Mana spent on it.
@@ -546,6 +549,8 @@ pub struct Player {
     pub outside: Vec<ObjId>,
     pub mana: Vec<Mana>,
     pub lands_played: u32,
+    /// Their chosen companion, while it is outside the game or even after that. [CR 702.139a]
+    pub companion: Option<ObjId>,
     /// Whether they discarded a card this turn.
     pub(crate) discarded: bool,
     /// Cards drawn this turn.
@@ -680,10 +685,14 @@ pub struct Turn {
     /// What was tapped to crew or saddle something this turn, or became crewed.
     /// [CR 702.122c, 702.171c]
     pub(crate) worked: Vec<(Act, ObjId, Option<ObjId>)>,
+    /// The abilities for whose costs spells were cast this turn. [CR 702.185c]
+    pub(crate) cast_for: Vec<Keyword>,
     /// Who has begun to activate which keyword abilities this turn. [CR 702.177b]
     pub(crate) activated: Vec<(PlayerId, Keyword)>,
     /// How many permanents have been put into a graveyard this turn.
     pub(crate) buried: u32,
+    /// The types of the permanents that have left the battlefield this turn, each only once.
+    pub(crate) left: Vec<crate::types::CardTypes>,
     /// The sources that dealt combat damage to players this turn, as they were then, and who
     /// controlled them. [CR 702.76a]
     pub(crate) hits: Vec<Hit>,

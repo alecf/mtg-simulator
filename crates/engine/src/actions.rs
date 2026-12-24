@@ -100,6 +100,18 @@ pub enum Act {
     /// "Becomes crewed", when the ability resolves. The number is how many creatures crewed it.
     /// [CR 702.122e]
     BecomeCrewed,
+    /// "Foretells a card": the special action. [CR 702.143c]
+    Foretell,
+    /// "[That] becomes foretold", of a card in exile. [CR 702.143d]
+    BecomeForetold,
+    /// "Plots a card": the special action. [CR 702.170e]
+    Plot,
+    /// "[That] becomes plotted", of a card in exile. [CR 702.170c]
+    BecomePlotted,
+    /// Only for the cards that a warp ability has exiled. [CR 702.185b]
+    BecomeWarped,
+    /// "Time travel". [CR 701.56]
+    TimeTravel,
     /// "Saddles": `what` is tapped to saddle `to`. [CR 702.171c]
     Saddle,
 }

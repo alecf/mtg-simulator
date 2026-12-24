@@ -120,7 +120,7 @@ note = "\"Cards in an opponent's hand\" counts all opponents, which is the same 
 code = [
   "crates/engine/src/announce.rs::defines_x",
   "crates/engine/src/announce.rs::stack_scope",
-  "crates/engine/src/card.rs::one",
+  "crates/engine/src/card.rs::hand",
   "crates/engine/src/state.rs::new",
 ]
 tests = [

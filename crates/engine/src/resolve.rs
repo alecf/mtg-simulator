@@ -79,13 +79,13 @@ enum Doing {
     Acting(Act, Option<Slot>),
     /// A special action is being paid for, which does this. [CR 116.1]
     /// If that fails, the game goes back to before it.
-    Special(Vec<Event>, Option<Arc<Game>>),
+    Special(SpecialDoes, Option<Arc<Game>>),
     /// The same before X has been chosen, if the cost has any, and before paying.
     /// [CR 107.3a]
     BeginSpecial {
         player: PlayerId,
         cost: Vec<Cost>,
-        does: Vec<Event>,
+        does: SpecialDoes,
         before: Option<Arc<Game>>,
     },
     /// A payment was made or not. If it failed halfway, the game goes back to before it
@@ -111,6 +111,18 @@ enum Doing {
         left: Vec<(Option<ObjKind>, Retarget)>,
         done: Vec<Event>,
     },
+}
+
+/// What a special action does once its cost is paid.
+#[derive(Clone, Hash, Debug, Serialize, Deserialize)]
+pub enum SpecialDoes {
+    Events(Vec<Event>),
+    Effects(Effects),
+}
+impl From<Vec<Event>> for SpecialDoes {
+    fn from(all: Vec<Event>) -> Self {
+        SpecialDoes::Events(all)
+    }
 }
 
 /// Progress of a search. [CR 701.23]
@@ -173,7 +185,7 @@ impl Game {
         player: PlayerId,
         cost: Vec<Cost>,
         scope: Scope,
-        does: Vec<Event>,
+        does: SpecialDoes,
         before: Arc<Game>,
     ) {
         let doing = Doing::BeginSpecial { player, cost, does, before: Some(before) };
@@ -325,7 +337,12 @@ impl Game {
             }
             Doing::Special(does, before) => {
                 return match (self.paid.take(), before) {
-                    (Some(_), _) => self.propose(does),
+                    (Some(_), _) => match does {
+                        SpecialDoes::Events(does) => self.propose(does),
+                        SpecialDoes::Effects(all) => {
+                            self.frames.push(Frame::Run(Box::new(Run::afterwards(f.scope, all))));
+                        }
+                    },
                     (None, Some(before)) => self.go_back_to(before),
                     (None, None) => {}
                 };
@@ -339,9 +356,11 @@ impl Game {
                         return self.ask(player, Reason::X, Kind::Number { min: 0, max });
                     };
                     f.scope.x = x as i32;
-                    for e in &mut does {
-                        if let Event::TurnFaceUp { x, .. } = e {
-                            *x = Some(f.scope.x);
+                    if let SpecialDoes::Events(does) = &mut does {
+                        for e in does {
+                            if let Event::TurnFaceUp { x, .. } = e {
+                                *x = Some(f.scope.x);
+                            }
                         }
                     }
                 }
@@ -2375,9 +2394,10 @@ impl Game {
         })
     }
 
-    /// Players do, and objects as long as they are where they were.
+    /// Players do, and objects as long as they are where they were, be it exile.
+    /// [CR 122.1]
     pub(crate) fn can_have_counters(&self, e: Entity) -> bool {
-        e.object().is_none_or(|o| self.present(o).is_some_and(|o| o.zone == Zone::Battlefield))
+        e.object().is_none_or(|o| self.present(o).is_some())
     }
 
     /// The counters an instruction talks about, of one player or object.

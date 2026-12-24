@@ -28,6 +28,13 @@ use std::sync::Arc;
 /// power equal to its mana value".
 pub(crate) const IT: &str = "it";
 
+/// The turn in which an effect began that matters only later, in its numbers.
+pub(crate) const BEGAN: &str = "#began";
+
+/// What the effect affects, in the condition for how long it lasts: a spell, and then the
+/// permanent it becomes.
+const THOSE: &str = "#those";
+
 /// Layers and sublayers, in order. Copy effects come before all of these, see
 /// `Game::base_chars`. [CR 613.1, 613.1a, 613.2, 613.4, 611.1, 110.3, 112.3]
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
@@ -594,6 +601,13 @@ impl Game {
         }
     }
 
+    /// Whether it lasts for as long as something that is no longer so. [CR 611.2b]
+    pub(crate) fn is_over(&self, e: &Lasting) -> bool {
+        let Lasts::While(c) = &e.lasts else { return false };
+        let mut scope = e.scope.clone();
+        scope.slots.insert(THOSE.into(), e.on.iter().map(|o| (*o).into()).collect());
+        !self.holds(c, &scope)
+    }
     /// None if it is over already. [CR 611.2a, 611.2b]
     fn how_long(&self, until: &Until, s: &Scope) -> Option<Lasts> {
         let who = |r: &Ref| self.ref_players(r, s).first().copied();
@@ -637,9 +651,14 @@ impl Game {
     ) -> Vec<Event> {
         let Some(lasts) = self.how_long(until, s) else { return vec![] };
         // [CR 611.2d]
-        let fixed = |v: &mut Value| *v = Value::N(self.value(v, s, None));
+        let given = s;
+        let fixed = |v: &mut Value| *v = Value::N(self.value(v, given, None));
         let mut rules = rules.to_vec();
+        let mut s = s.clone();
         for a in &mut rules {
+            if matches!(a, Ability::MayPlay(m) if m.later) {
+                s.numbers.insert(BEGAN.into(), self.turn.number as i32);
+            }
             let of = match a {
                 Ability::CostChange(c) => Some(&mut Arc::make_mut(c).of),
                 Ability::AsThoughFlash(f) => Some(&mut Arc::make_mut(f).of),
@@ -666,7 +685,7 @@ impl Game {
         }
         vec![Event::Lasting(Box::new(Lasting {
             timestamp: 0,
-            scope: s.clone(),
+            scope: s,
             on: vec![],
             does: does.to_vec(),
             rules,
@@ -716,7 +735,11 @@ impl Game {
         until: &Until,
         s: &Scope,
     ) -> Vec<Event> {
-        let Some(lasts) = self.how_long(until, s) else { return vec![] };
+        let mut about = s.clone();
+        if matches!(until, Until::While(_)) {
+            about.slots.insert(THOSE.into(), on.iter().map(|o| (*o).into()).collect());
+        }
+        let Some(lasts) = self.how_long(until, &about) else { return vec![] };
         // Who gets control is settled too.
         let mut out: Vec<Lasting> = vec![];
         for id in on {

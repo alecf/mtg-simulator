@@ -1642,6 +1642,42 @@ fn games_with_crews_and_exhaustion_break_no_rule_of_the_game() {
     check_many(&m, 60, games(100), 12, None).unwrap();
 }
 
+const LATER_BLUE_RED: &[(usize, &str)] = &[
+    (12, "Island"),
+    (11, "Mountain"),
+    (4, "Rift Bolt"),
+    (4, "Ancestral Vision"),
+    (3, "Riftwing Cloudskate"),
+    (3, "Jhoira of the Ghitu"),
+    (3, "Epochrasite"),
+    (4, "Wibbly-wobbly, Timey-wimey"),
+    (3, "Augury Raven"),
+    (3, "Saw It Coming"),
+    (3, "Djinn of Fool's Fall"),
+    (4, "Longhorn Sharpshooter"),
+    (3, "Fblthp, Lost on the Range"),
+];
+const LATER_WHITE_BLACK: &[(usize, &str)] = &[
+    (9, "Plains"),
+    (10, "Swamp"),
+    (4, "Island"),
+    (4, "Mountain"),
+    (4, "Poison the Cup"),
+    (4, "Dream Devourer"),
+    (3, "Ethereal Valkyrie"),
+    (4, "Aven Interrupter"),
+    (4, "Knight Luminary"),
+    (3, "Plasma Bolt"),
+    (4, "Insatiable Skittermaw"),
+    (4, "Kaheera, the Orphanguard"),
+    (3, "Obosh, the Preypiercer"),
+];
+#[test]
+fn games_with_cards_set_aside_for_later_break_no_rule_of_the_game() {
+    let m = matchup(LATER_BLUE_RED, LATER_WHITE_BLACK);
+    check_many(&m, 61, games(100), 12, None).unwrap();
+}
+
 /// So that the tests above really cover every card.
 #[test]
 fn every_card_with_an_ability_is_played() {
@@ -1678,6 +1714,8 @@ fn every_card_with_an_ability_is_played() {
         HIDDEN_BLACK_RED_GREEN,
         CREWS_WHITE_RED,
         EXHAUSTS_GREEN_BLUE_RED,
+        LATER_BLUE_RED,
+        LATER_WHITE_BLACK,
         KEYWORDS_WHITE_RED,
         KEYWORDS_BLUE_BLACK_GREEN,
         WHITE_BLACK_GREEN,

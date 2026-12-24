@@ -1,0 +1,188 @@
+// Cards that are set aside to be cast later, and companions: suspend, foretell, plot, warp.
+// CR 702.62, 702.139, 702.143, 702.170, 702.185.
+[
+    (name: "Rift Bolt", mana_cost: "{2}{R}", types: [Sorcery], abilities: [
+        Spell(targets: [(what: [AnyTarget])], effects: [Damage(to: Target(0), amount: N(3))]),
+        Named(word: Suspend, n: N(1), cost: [Mana("{R}")]),
+    ]),
+    (name: "Ancestral Vision", color_indicator: [Blue], types: [Sorcery], abilities: [
+        Named(word: Suspend, n: N(4), cost: [Mana("{U}")]),
+        Spell(targets: [(what: [Player])], effects: [Draw(who: Target(0), count: N(3))]),
+    ]),
+    (name: "Riftwing Cloudskate", mana_cost: "{3}{U}{U}", types: [Creature],
+     subtypes: ["Illusion"], power: 2, toughness: 2, abilities: [
+        Keyword(Flying),
+        Triggered(when: Moves(what: [This], to: Battlefield), body: (
+            targets: [(what: [])], effects: [Move(what: Target(0), to: Hand)],
+        )),
+        Named(word: Suspend, n: N(3), cost: [Mana("{1}{U}")]),
+    ]),
+    (name: "Jhoira of the Ghitu", mana_cost: "{1}{U}{R}", supertypes: [Legendary],
+     types: [Creature], subtypes: ["Human", "Wizard"], power: 2, toughness: 2, abilities: [
+        Activated(
+            cost: [
+                Mana("{2}"),
+                Exile(what: [In(Hand), OwnedBy(You), Not(Type(Land))], slot: "it"),
+            ],
+            body: (effects: [
+                PutCounters(kind: "time", count: N(4), on: Now(Slot("it"))),
+                Lasting(
+                    what: Those(Now(Slot("it")), [Not(Has(Suspend))]), until: Forever,
+                    does: [Gain([Keyword(SuspendOnly)])],
+                ),
+            ]),
+        ),
+    ]),
+    (name: "Epochrasite", mana_cost: "{2}", types: [Artifact, Creature], subtypes: ["Construct"],
+     power: 1, toughness: 1, abilities: [
+        Replace(
+            would: Enter(what: [This]), only_if: Not(AllOf([WasCast(You), WasCastFrom(Hand)])),
+            does: [Counters(kind: "+1/+1", count: N(3))],
+        ),
+        Triggered(when: Moves(what: [This], from: Battlefield, to: Graveyard), body: (effects: [
+            Move(what: Now(This), to: Exile, slot: "it"),
+            PutCounters(kind: "time", count: N(3), on: Slot("it")),
+            Lasting(
+                what: Slot("it"), until: Forever,
+                does: [Gain([Keyword(SuspendOnly)])],
+            ),
+        ])),
+    ]),
+    (name: "Wibbly-wobbly, Timey-wimey", mana_cost: "{1}{U}", types: [Sorcery], abilities: [
+        Spell(effects: [Act(act: TimeTravel), Draw(who: You)]),
+    ]),
+
+    (name: "Augury Raven", mana_cost: "{3}{U}", types: [Creature], subtypes: ["Bird"],
+     power: 3, toughness: 3, abilities: [
+        Keyword(Flying), Named(word: Foretell, cost: [Mana("{1}{U}")]),
+    ]),
+    (name: "Saw It Coming", mana_cost: "{1}{U}{U}", types: [Instant], abilities: [
+        Spell(targets: [(what: [In(Stack), Spell])], effects: [Counter(Target(0))]),
+        Named(word: Foretell, cost: [Mana("{1}{U}")]),
+    ]),
+    (name: "Poison the Cup", mana_cost: "{1}{B}{B}", types: [Instant], abilities: [
+        Spell(targets: [(what: [Type(Creature)])], effects: [
+            Destroy(Target(0)),
+            If(cond: Was(Foretold), then: [Act(act: Scry, count: N(2))]),
+        ]),
+        Named(word: Foretell, cost: [Mana("{1}{B}")]),
+    ]),
+    (name: "Dream Devourer", mana_cost: "{1}{B}", types: [Creature],
+     subtypes: ["Demon", "Cleric"], power: 0, toughness: 3, abilities: [
+        Static(what: [In(Hand), OwnedBy(You), Not(Type(Land)), Not(Has(Foretell))], does: [Gain([
+            Named(word: Foretell, cost: [ManaCostOf(of: This, less: 2)]),
+        ])]),
+        Triggered(when: Does(act: Foretell, who: You), body: (effects: [
+            Lasting(what: This, does: [Boost(power: N(2))]),
+        ])),
+    ]),
+    (name: "Ethereal Valkyrie", mana_cost: "{4}{W}{U}", types: [Creature],
+     subtypes: ["Spirit", "Angel"], power: 4, toughness: 4, abilities: [
+        Keyword(Flying),
+        Triggered(
+            when: AnyOf([Moves(what: [This], to: Battlefield), Attacks(what: [This])]),
+            body: (effects: [
+                Draw(who: You),
+                Choose(from: [In(Hand), OwnedBy(You)], slot: "card"),
+                Move(what: Slot("card"), to: Exile, face_down: (), slot: "it"),
+                Act(act: BecomeForetold, what: Slot("it")),
+                Rules(
+                    rules: [MayPlay(
+                        what: Slot("it"), by_owner: true, later: true,
+                        paying: [ManaCostOf(of: This, less: 2)],
+                    )],
+                    until: While(Exists([In(Exile), Among(Slot("it"))])),
+                ),
+            ]),
+        ),
+    ]),
+
+    (name: "Djinn of Fool's Fall", mana_cost: "{4}{U}", types: [Creature], subtypes: ["Djinn"],
+     power: 4, toughness: 3, abilities: [
+        Keyword(Flying), Named(word: Plot, cost: [Mana("{3}{U}")]),
+    ]),
+    (name: "Longhorn Sharpshooter", mana_cost: "{2}{R}", types: [Creature],
+     subtypes: ["Minotaur", "Rogue"], power: 3, toughness: 3, abilities: [
+        Keyword(Reach),
+        Triggered(when: Does(act: BecomePlotted, what: [This]), zone: Exile, body: (
+            targets: [(what: [AnyTarget])], effects: [Damage(to: Target(0), amount: N(2))],
+        )),
+        Named(word: Plot, cost: [Mana("{3}{R}")]),
+    ]),
+    (name: "Aven Interrupter", mana_cost: "{1}{W}{W}", types: [Creature],
+     subtypes: ["Bird", "Rogue"], power: 2, toughness: 2, abilities: [
+        Keyword(Flash), Keyword(Flying),
+        Triggered(when: Moves(what: [This], to: Battlefield), body: (
+            targets: [(what: [In(Stack), Spell])],
+            effects: [
+                Move(what: Target(0), to: Exile, slot: "it"),
+                Act(act: BecomePlotted, what: Slot("it")),
+            ],
+        )),
+        CostChange(
+            of: Spells(cast_by: Opponents, from: [Graveyard, Exile]), by: More([Mana("{2}")]),
+        ),
+    ]),
+    (name: "Fblthp, Lost on the Range", mana_cost: "{1}{U}{U}", supertypes: [Legendary],
+     types: [Creature], subtypes: ["Homunculus"], power: 1, toughness: 1, abilities: [
+        Named(word: Ward, cost: [Mana("{2}")]),
+        Shows(what: Top(), to: You),
+        Static(what: [In(Library), OwnedBy(You), Topmost([])], does: [Gain([
+            Named(word: Plot, cost: [ManaCostOf(of: This)]),
+        ])]),
+        SpecialFrom(word: Plot, zone: Library, what: [OwnedBy(You), Not(Type(Land))]),
+    ]),
+
+    (name: "Knight Luminary", mana_cost: "{3}{W}", types: [Creature],
+     subtypes: ["Human", "Knight"], power: 3, toughness: 2, abilities: [
+        Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [
+            Create(token: New(
+                colors: [White], types: [Creature], subtypes: ["Human", "Soldier"],
+                power: N(1), toughness: N(1),
+            )),
+        ])),
+        Named(word: Warp, cost: [Mana("{1}{W}")]),
+    ]),
+    (name: "Plasma Bolt", mana_cost: "{R}", types: [Sorcery], abilities: [
+        Spell(targets: [(what: [AnyTarget])], effects: [If(
+            cond: AnyOf([LeftNow(except: [Land]), CastNow(Warp)]),
+            then: [Damage(to: Target(0), amount: N(3))],
+            or_else: [Damage(to: Target(0), amount: N(2))],
+        )]),
+    ]),
+    (name: "Insatiable Skittermaw", mana_cost: "{2}{B}", types: [Creature],
+     subtypes: ["Insect", "Horror"], power: 2, toughness: 2, abilities: [
+        Keyword(Menace),
+        Triggered(
+            when: Step(step: End, whose: You),
+            only_if: AnyOf([LeftNow(except: [Land]), CastNow(Warp)]),
+            body: (effects: [PutCounters(kind: "+1/+1", on: This)]),
+        ),
+    ]),
+
+    (name: "Obosh, the Preypiercer", mana_cost: "{3}{B/R}{B/R}", supertypes: [Legendary],
+     types: [Creature], subtypes: ["Hellion", "Horror"], power: 3, toughness: 5, abilities: [
+        Companion(each: [Not(Type(Land))], is: [Not(EvenManaValue)]),
+        Replace(
+            would: Damage(by: [ControlledBy(You), Not(EvenManaValue)]),
+            does: [Amount(Times(2, TriggeringAmount))],
+        ),
+    ]),
+    (name: "Kaheera, the Orphanguard", mana_cost: "{1}{G/W}{G/W}", supertypes: [Legendary],
+     types: [Creature], subtypes: ["Cat", "Beast"], power: 3, toughness: 2, abilities: [
+        Companion(each: [Type(Creature)], is: [OneOf([
+            Subtype("Cat"), Subtype("Elemental"), Subtype("Nightmare"), Subtype("Dinosaur"),
+            Subtype("Beast"),
+        ])]),
+        Static(
+            what: [
+                Type(Creature), ControlledBy(You), Other,
+                OneOf([
+                    Subtype("Cat"), Subtype("Elemental"), Subtype("Nightmare"),
+                    Subtype("Dinosaur"), Subtype("Beast"),
+                ]),
+            ],
+            does: [Boost(power: N(1), toughness: N(1)), Gain([Keyword(Vigilance)])],
+        ),
+    ]),
+]

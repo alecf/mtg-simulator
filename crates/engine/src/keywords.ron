@@ -1039,4 +1039,83 @@
 
     // [CR 702.177a]
     Exhaust: [Activated(cost: [], once: true, body: (effects: []))],
+
+    // ---- Set aside in exile, to be cast later ----
+
+    // [CR 702.62a, 702.62b, 702.62d]
+    Suspend: [
+        Special(when: ToCast, cost: [Given], effects: [
+            Move(what: This, to: Exile, slot: "#it"),
+            PutCounters(kind: "time", count: Given, on: Slot("#it")),
+        ]),
+        Triggered(
+            when: Step(step: Upkeep, whose: You), zone: Exile,
+            only_if: Exists([In(Exile), Among(This), HasCounter("time")]),
+            body: (effects: [RemoveCounters(kind: "time", count: N(1), from: This)]),
+        ),
+        Triggered(
+            when: LastCounterRemoved(what: [This], kind: "time"), zone: Exile,
+            only_if: Exists([In(Exile), Among(This)]),
+            body: (effects: [
+                CastFor(what: This, cost: []),
+                Lasting(
+                    what: Those(Now(This), [In(Stack), Type(Creature)]),
+                    does: [Gain([Keyword(Haste)])],
+                    until: While(Is(Slot("#those"), [ControlledBy(You)])),
+                ),
+            ]),
+        ),
+    ],
+    SuspendOnly: [
+        Triggered(
+            when: Step(step: Upkeep, whose: You), zone: Exile,
+            only_if: Exists([In(Exile), Among(This), HasCounter("time")]),
+            body: (effects: [RemoveCounters(kind: "time", count: N(1), from: This)]),
+        ),
+        Triggered(
+            when: LastCounterRemoved(what: [This], kind: "time"), zone: Exile,
+            only_if: Exists([In(Exile), Among(This)]),
+            body: (effects: [
+                CastFor(what: This, cost: []),
+                Lasting(
+                    what: Those(Now(This), [In(Stack), Type(Creature)]),
+                    does: [Gain([Keyword(Haste)])],
+                    until: While(Is(Slot("#those"), [ControlledBy(You)])),
+                ),
+            ]),
+        ),
+    ],
+
+    // What the card costs from exile is settled as it is foretold, unless the card itself says it.
+    // [CR 702.143a, 702.143b, 702.143c]
+    Foretell: [Special(when: YourTurn, cost: [Mana("{2}")], effects: [
+        Move(what: This, to: Exile, face_down: (), slot: "#it"),
+        If(cond: Not(Is(Slot("#it"), [Printed([Has(Foretell)])])), then: [Rules(
+            rules: [MayPlay(what: Slot("#it"), by_owner: true, later: true, paying: [Given])],
+            until: While(Exists([In(Exile), Among(Slot("#it"))])),
+        )]),
+        Act(act: BecomeForetold, what: Slot("#it")),
+        Did(act: Foretell, who: You, what: Slot("#it")),
+    ])],
+
+    // [CR 702.170a, 702.170b, 702.170e]
+    Plot: [Special(when: Sorcery, cost: [Given], effects: [
+        Move(what: This, to: Exile, slot: "#it"),
+        Act(act: BecomePlotted, what: Slot("#it")),
+        Did(act: Plot, who: You, what: Slot("#it")),
+    ])],
+
+    // [CR 702.185a, 702.185b]
+    Warp: [
+        AlternativeCost(
+            cost: [Given], name: "#name", only_if: AnyOf([Is(This, [In(Hand)]), WasCastFrom(Hand)]),
+        ),
+        Replace(would: Enter(what: [This]), only_if: Paid("#name"), does: [Also([Delayed(ability: (
+            when: Step(step: End, whose: Players),
+            body: (effects: [
+                Move(what: This, to: Exile, slot: "#it"),
+                Act(act: BecomeWarped, what: Slot("#it")),
+            ]),
+        ))])]),
+    ],
 }

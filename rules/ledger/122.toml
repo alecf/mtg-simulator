@@ -6,6 +6,7 @@ status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
   "crates/engine/src/event.rs",
+  "crates/engine/src/resolve.rs::can_have_counters",
   "crates/engine/src/resolve.rs::carry_out",
   "crates/engine/src/state.rs::new",
   "crates/engine/src/state.rs::retain",

@@ -9,7 +9,7 @@ use crate::{
     eval::{Paying, Scope},
     event::{DestroyedBy, Event, EventsFrame, Move, MoveCause, simple_move},
     replace::{Aftermath, Applied},
-    resolve::Run,
+    resolve::{Run, SpecialDoes},
     state::*,
     types::{CardType, CounterKind, Entity, ObjId, POISON, PlayerId, Supertype},
 };
@@ -66,6 +66,8 @@ pub enum Setup {
     Start,
     /// This player chooses who goes first.
     Choose(PlayerId),
+    /// Of the nth player, counted from the one who starts.
+    Companions(usize),
     Shuffle,
     Draw,
     Mulligan,
@@ -219,7 +221,7 @@ impl Game {
                 let chooser = match self.config.first {
                     First::Player(p) => {
                         self.turn.active = p;
-                        return next(self, Setup::Shuffle);
+                        return next(self, Setup::Companions(0));
                     }
                     First::Chooser(p) => p,
                     First::RandomChooser => PlayerId(self.rng.below(self.players.len()) as u8),
@@ -230,12 +232,29 @@ impl Game {
                 let players: Vec<_> = self.players_from(chooser).collect();
                 if let Some(i) = self.take_choice() {
                     self.turn.active = players[i];
-                    return next(self, Setup::Shuffle);
+                    return next(self, Setup::Companions(0));
                 }
                 next(self, Setup::Choose(chooser));
                 let options = players.into_iter().map(Choice::Player).collect();
                 let kind = Kind::Choose { options, reverses: None };
                 self.ask(chooser, Reason::StartingPlayer, kind);
+            }
+            // [CR 103.2b, 702.139a]
+            Setup::Companions(i) => {
+                let Some(p) = self.apnap().nth(i) else { return next(self, Setup::Shuffle) };
+                let from = self.companions(p);
+                if from.is_empty() {
+                    return next(self, Setup::Companions(i + 1));
+                }
+                if let Some(chosen) = self.take_objects() {
+                    next(self, Setup::Companions(i + 1));
+                    let event = |card: &ObjId| Event::Companion { player: p, card: *card };
+                    return self.propose(chosen.iter().map(event).collect());
+                }
+                next(self, Setup::Companions(i));
+                let from = from.into_iter().map(Entity::Object).collect();
+                let kind = Kind::Select { from, min: 0, max: 1, ordered: false };
+                self.ask(p, Reason::Companion, kind);
             }
             Setup::Shuffle => {
                 self.turn.starting = self.turn.active;
@@ -672,7 +691,8 @@ impl Game {
         let what = match chosen {
             Choice::Cast(card) => {
                 let s = Scope::new(card, player).paying(Paying::Cast);
-                let timing = self.casting_time(&s, self.is_sorcery_time(player));
+                let g = self.as_played(card);
+                let timing = g.casting_time(&s, self.is_sorcery_time(player));
                 let timing = timing.unwrap_or_default();
                 Some(What::Cast { card, free: false, face_down: false, timing })
             }
@@ -694,7 +714,10 @@ impl Game {
         };
         let special = matches!(
             chosen,
-            Choice::Ignore { .. } | Choice::EndEffect(_) | Choice::TurnFaceUp { .. }
+            Choice::Ignore { .. }
+                | Choice::EndEffect(_)
+                | Choice::Special { .. }
+                | Choice::TurnFaceUp { .. }
         )
         .then(|| self.snapshot());
         let announce = what.map(|w| (w, self.snapshot()));
@@ -709,12 +732,19 @@ impl Game {
         match chosen {
             // [CR 116.2a, 305.1, 305.4, 701.18a]
             Choice::PlayLand(obj) => {
+                self.turn_up_to_play(obj);
                 let m = Move::new(obj, Zone::Battlefield, MoveCause::PlayLand);
                 self.propose(vec![Event::Move(m.controlled(player))]);
             }
-            // [CR 116.2e]
-            Choice::Discard(card) => {
-                self.propose(vec![simple_move(card, Zone::Graveyard, MoveCause::Discard)]);
+            // [CR 116.2e, 116.2f, 116.2g, 116.2h, 116.2k]
+            Choice::Special { obj, ability } => {
+                let a = &self.chars(obj).abilities[ability];
+                let x = self.special_of(player, obj, a).expect("it was offered");
+                let given = self.chars(obj).ability_id(ability);
+                let scope = Scope::new(obj, player).given(given);
+                let cost = self.concrete(&x.cost, &scope).expect("it was offered");
+                let does = SpecialDoes::Effects(x.effects.clone());
+                self.special(player, cost, scope, does, special.expect("just made"));
             }
             // The same player has priority afterward. [CR 116.1, 116.2d, 116.3]
             Choice::Ignore { obj, ability } => {
@@ -726,13 +756,13 @@ impl Game {
                 let (cost, scope) = (cost.clone(), Scope::new(obj, player));
                 let ability = self.chars(obj).ability_id(ability);
                 let event = Event::Ignore { player, obj, ability };
-                self.special(player, cost, scope, vec![event], special.expect("just made"));
+                self.special(player, cost, scope, vec![event].into(), special.expect("just made"));
             }
             // [CR 116.2c]
             Choice::EndEffect(i) => {
                 let e = &self.lasting[i];
                 let (cost, scope) = (e.end.clone().expect("it was offered"), e.scope.clone());
-                let does = vec![Event::EndEffect { at: e.timestamp }];
+                let does = vec![Event::EndEffect { at: e.timestamp }].into();
                 self.special(player, cost, scope, does, special.expect("just made"));
             }
             // [CR 116.2b, 701.40b, 702.37e]
@@ -756,7 +786,7 @@ impl Game {
                     player,
                     cost,
                     Scope::new(obj, player),
-                    events,
+                    events.into(),
                     special.expect("just made"),
                 );
             }
@@ -856,7 +886,8 @@ impl Game {
         // [CR 117.1a, 302.1, 306.1, 307.1, 310.1, 702.8a]
         let sorcery_time = self.is_sorcery_time(p);
         for o in self.playable(p) {
-            let c = self.chars(o);
+            let g = self.as_played(o);
+            let c = g.chars(o);
             if c.is(CardType::Land) {
                 // [CR 305.1, 305.2, 305.2b, 305.9]
                 if sorcery_time
@@ -865,7 +896,7 @@ impl Game {
                 {
                     out.push(Choice::PlayLand(o));
                 }
-            } else if self.could_cast(p, o, sorcery_time, &means, &cants) {
+            } else if g.could_cast(p, o, sorcery_time, &means, &cants) {
                 out.push(Choice::Cast(o));
             }
         }
@@ -880,8 +911,7 @@ impl Game {
                 out.push(Choice::EndEffect(i));
             }
         }
-        let any_time = |o: &&ObjId| self.chars(**o).abilities.contains(&Ability::DiscardAnyTime);
-        out.extend(self.player(p).hand.iter().filter(any_time).map(|o| Choice::Discard(*o)));
+        out.extend(self.specials(p, &means));
         out.extend(self.instant_mana(p, &means));
         out.extend(means.abilities);
         out
