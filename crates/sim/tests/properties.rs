@@ -1730,6 +1730,28 @@ fn games_with_the_newest_keywords_keep_all_invariants() {
     check_many(&m, 62, games(100), 12, None).unwrap();
 }
 
+const DISGUISES: &[(usize, &str)] = &[
+    (9, "Island"),
+    (8, "Swamp"),
+    (4, "Forest"),
+    (3, "Plains"),
+    (4, "Nightdrinker Moroii"),
+    (4, "Dog Walker"),
+    (4, "Bubble Smuggler"),
+    (3, "Ransom Note"),
+    (3, "Cryptic Coat"),
+    (3, "Hide in Plain Sight"),
+    (3, "Ethereal Ambush"),
+    (3, "Exalted Angel"),
+    (3, "Grinning Demon"),
+    (3, "Soul Summons"),
+    (3, "Shock"),
+];
+#[test]
+fn games_with_disguises_keep_all_invariants() {
+    check_many(&matchup(DISGUISES, NEWEST_RED_GREEN), 63, games(100), 12, None).unwrap();
+}
+
 /// So that the tests above really cover every card.
 #[test]
 fn every_card_with_an_ability_is_played() {
@@ -1770,6 +1792,7 @@ fn every_card_with_an_ability_is_played() {
         LATER_WHITE_BLACK,
         NEWEST_WHITE_BLUE_BLACK,
         NEWEST_RED_GREEN,
+        DISGUISES,
         KEYWORDS_WHITE_RED,
         KEYWORDS_BLUE_BLACK_GREEN,
         WHITE_BLACK_GREEN,

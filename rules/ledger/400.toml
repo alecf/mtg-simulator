@@ -105,7 +105,7 @@ status = "implemented"
 code = [
   "crates/engine/src/card.rs::holds",
   "crates/engine/src/eval.rs::paid_costs",
-  "crates/engine/src/state.rs::new",
+  "crates/engine/src/state.rs::cast_with",
 ]
 tests = [
   "crates/cards/tests/rules/costs.rs::an_optional_cost",

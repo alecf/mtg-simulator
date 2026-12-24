@@ -71,6 +71,9 @@ enum Doing {
     Facing(Effect),
     /// Store the new objects of the batch just committed.
     Store(Option<Slot>),
+    /// The same if these events happen one after another: those still to come, and the new
+    /// objects so far. [CR 701.40e, 701.58e]
+    OneByOne(Vec<Event>, Vec<Entity>, Option<Slot>),
     /// The same for cards that were discarded. [CR 701.9c]
     Discarded(Slot),
     /// The same for cards that were milled. [CR 701.17c]
@@ -289,13 +292,18 @@ impl Game {
         match std::mem::replace(&mut f.doing, Doing::Nothing) {
             Doing::Store(slot) => {
                 if let Some(slot) = slot {
-                    let new = self.committed.iter().filter_map(|e| match e {
-                        Event::Move(Move { became, .. })
-                        | Event::CopyCard { became, .. }
-                        | Event::CreateToken { became, .. } => became.map(Entity::Object),
-                        _ => None,
-                    });
-                    f.scope.slots.insert(slot, new.collect::<Vec<_>>());
+                    f.scope.slots.insert(slot, self.just_made());
+                }
+            }
+            Doing::OneByOne(mut left, mut made, slot) => {
+                made.extend(self.just_made());
+                if !left.is_empty() {
+                    let next = left.remove(0);
+                    f.doing = Doing::OneByOne(left, made, slot);
+                    return self.go_on(f, vec![next]);
+                }
+                if let Some(slot) = slot {
+                    f.scope.slots.insert(slot, made);
                 }
             }
             Doing::Acting(act, slot) => f.blocks.extend(self.begin_acts(act, slot)),
@@ -1061,6 +1069,17 @@ impl Game {
                         f.scope.slots.insert(slot.clone(), vec![]);
                     }
                     return self.frames.push(Frame::Run(f));
+                }
+                // [CR 701.40e, 701.58e]
+                let from_library = |e: &Event| matches!(e, Event::Move(m) if self.obj(m.obj).zone == Zone::Library);
+                let by_one = face_down.as_ref().is_some_and(|f| f.manifest || f.cloak)
+                    && events.len() > 1
+                    && events.iter().all(from_library);
+                if by_one {
+                    let mut events = events;
+                    let first = events.remove(0);
+                    f.doing = Doing::OneByOne(events, vec![], slot.clone());
+                    return self.go_on(f, vec![first]);
                 }
                 f.doing = Doing::Store(slot.clone());
                 self.go_on(f, events);
@@ -2458,6 +2477,17 @@ impl Game {
     }
 
     /// Continue with the next instruction after these events.
+    /// The new objects of the batch just committed.
+    fn just_made(&self) -> Vec<Entity> {
+        let new = self.committed.iter().filter_map(|e| match e {
+            Event::Move(Move { became, .. })
+            | Event::CopyCard { became, .. }
+            | Event::CreateToken { became, .. } => became.map(Entity::Object),
+            _ => None,
+        });
+        new.collect()
+    }
+
     fn go_on(&mut self, f: Box<Run>, events: Vec<Event>) {
         self.frames.push(Frame::Run(f));
         if !events.is_empty() {

@@ -601,3 +601,179 @@ fn dermoplasm_and_break_open() {
     s.cast_at(A, "Break Open", "B's Grinning Demon").resolve();
     assert_eq!(pt(&s, "B's Grinning Demon"), (6, 6));
 }
+
+// ---- Disguise ----
+
+/// Whether it is a 2/2 creature with ward and nothing else.
+fn is_warded(s: &Play, id: ObjId) -> bool {
+    let c = s.game.chars(id);
+    c.name.is_empty()
+        && c.mana_cost.is_none()
+        && c.subtypes.is_empty()
+        && c.with(Keyword::Ward)
+        && c.abilities.iter().filter_map(|a| a.word()).count() == 1
+        && c.types.iter().collect::<Vec<_>>() == [CardType::Creature]
+        && (c.power, c.toughness) == (Some(2), Some(2))
+}
+
+// Like morph, but with ward {2}, on the stack as well. Turned face up, it doesn't enter.
+// [CR 702.168a, 702.168b, 702.168c, 702.168d]
+#[test]
+fn disguise() {
+    let s = scene("5 Swamp", "Mountain").hand(A, "Nightdrinker Moroii").hand(B, "Shock");
+    let mut s = s.start(A, PrecombatMain);
+    s.cast_face_down(A, "Nightdrinker Moroii").pay();
+    assert!(is_warded(&s, s.game.zone(Zone::Stack, A)[0]));
+    s.resolve();
+    let it = s.permanent("Nightdrinker Moroii");
+    assert!(is_warded(&s, it));
+    assert_eq!(face(&s, B, it), None);
+    s.turn_up("Nightdrinker Moroii").pay();
+    assert!(s.stack().is_empty());
+    s.priority(A);
+    assert_eq!((pt(&s, "Nightdrinker Moroii"), s.life(A)), ((4, 2), 20));
+    assert!(!s.game.chars(it).with(Keyword::Ward));
+}
+// Ward works while it is face down. [CR 702.168a, 702.21a]
+#[test]
+fn ward_of_a_disguised_creature() {
+    for (lands, dies) in [("2 Mountain", false), ("3 Mountain", true)] {
+        let s = scene("Nightdrinker Moroii (face down)", lands).hand(B, "Shock");
+        let mut s = s.start(A, PrecombatMain);
+        s.priority(B).cast_at(B, "Shock", "Nightdrinker Moroii");
+        assert_eq!(s.stack().len(), 2);
+        s.pass().pass();
+        if dies {
+            s.yes_no(B, Reason::MayPay, true).pay().resolve();
+        } else if s.decision().reason == Reason::MayPay {
+            s.yes_no(B, Reason::MayPay, false);
+        }
+        assert_eq!(s.names(A, Zone::Graveyard).len(), usize::from(dies));
+    }
+}
+// [CR 702.168d, 708.8, 708.11]
+#[test]
+fn as_and_when_it_is_turned_up() {
+    let s = scene("Bubble Smuggler (face down); Dog Walker (face down); 6 Island; 2 Plains", "");
+    let mut s = s.start(A, PrecombatMain);
+    s.turn_up("Bubble Smuggler").pay().priority(A);
+    assert_eq!(pt(&s, "Bubble Smuggler"), (6, 5));
+    s.turn_up("Dog Walker").pay().priority(A).resolve();
+    assert_eq!(s.names(A, Zone::Battlefield).iter().filter(|n| *n == "Dog Token").count(), 2);
+}
+// X in the disguise cost is X for its other abilities. [CR 702.168e, 107.3a]
+#[test]
+fn x_in_a_disguise_cost() {
+    let define = r#"[(name: "Swell", mana_cost: "{G}", types: [Creature], power: 1, toughness: 1,
+        abilities: [Morph(cost: [Mana("{X}{G}")], disguise: true),
+        Triggered(when: TurnedFaceUp(what: [This]),
+            body: (effects: [GainLife(who: You, amount: X)]))])]"#;
+    let s = Scenario::new().define(define).battlefield(A, "Swell (face down); 4 Forest");
+    let mut s = s.start(A, PrecombatMain);
+    s.turn_up("Swell").x(3).pay().priority(A).resolve();
+    assert_eq!(s.life(A), 23);
+}
+// Everybody can see which of the two abilities it was cast with. [CR 702.168c, 708.6]
+#[test]
+fn sampling_with_disguise() {
+    let s = scene("6 Swamp", "").hand(A, "Bubble Smuggler; Exalted Angel; Grinning Demon");
+    let mut s = s.library(A, "Dog Walker; 20 Plains").start(A, PrecombatMain);
+    s.cast_face_down(A, "Bubble Smuggler").pay().resolve();
+    s.cast_face_down(A, "Exalted Angel").pay().resolve();
+    let mut seen = [std::collections::BTreeSet::new(), Default::default()];
+    let both = ["Bubble Smuggler", "Exalted Angel"].map(|n| s.permanent(n));
+    for i in 0..60 {
+        let g = s.game.sample(B, i);
+        for (seen, it) in seen.iter_mut().zip(both) {
+            seen.insert(g.printed(it).name.to_string());
+        }
+    }
+    let seen = seen.map(|v| v.into_iter().collect::<Vec<_>>());
+    assert_eq!(seen[0], ["Bubble Smuggler", "Dog Walker"]);
+    assert_eq!(seen[1], ["Exalted Angel", "Grinning Demon"]);
+}
+
+// ---- Cloak ----
+
+// A 2/2 with ward {2}. A creature card can be turned face up for its mana cost, or for what its
+// morph or disguise ability says. [CR 701.58a, 701.58b, 701.58c, 701.58d, 701.40d]
+#[test]
+fn cloak() {
+    let s = scene("Ransom Note; 6 Forest", "").library(A, "Runeclaw Bear; 9 Forest");
+    let mut s = s.start(A, PrecombatMain);
+    s.activate("Ransom Note").mode(0).pay().resolve();
+    let bear = s.permanent("Runeclaw Bear");
+    assert!(is_warded(&s, bear));
+    assert_eq!((face(&s, A, bear).as_deref(), face(&s, B, bear)), (Some("Runeclaw Bear"), None));
+    s.turn_up("Runeclaw Bear").pay().priority(A);
+    assert!(!s.game.chars(bear).with(Keyword::Ward));
+
+    let ways = |s: &Play, name: &str| {
+        let it = s.permanent(name);
+        let is = |c: &&Choice| matches!(c, Choice::TurnFaceUp { obj, .. } if *obj == it);
+        s.options().iter().filter(is).count()
+    };
+    let all = "Nightdrinker Moroii (cloaked); Grinning Demon (cloaked); Bubble Smuggler \
+        (manifested); Forest (cloaked)";
+    let s = scene(all, "").battlefield(A, "10 Swamp; 10 Island").start(A, PrecombatMain);
+    for name in ["Nightdrinker Moroii", "Grinning Demon", "Bubble Smuggler"] {
+        assert_eq!(ways(&s, name), 2, "{name}");
+    }
+    assert_eq!(ways(&s, "Forest"), 0);
+}
+// The Equipment is attached to what was cloaked. [CR 701.58a]
+#[test]
+fn cryptic_coat() {
+    let s = scene("5 Island", "Hill Giant").hand(A, "Cryptic Coat").library(A, "9 Runeclaw Bear");
+    let mut s = s.start(A, PrecombatMain);
+    s.cast(A, "Cryptic Coat").resolve().resolve();
+    let bear = s.permanent("Runeclaw Bear");
+    let coat = s.permanent("Cryptic Coat");
+    assert_eq!(s.game.object(coat).unwrap().attached, Some(bear.into()));
+    assert_eq!(pt(&s, "Runeclaw Bear"), (3, 2));
+}
+// One at a time: the first is there before the second enters, so each is an event of its own.
+// [CR 701.58e, 701.40e]
+#[test]
+fn one_at_a_time() {
+    let enters = |s: &Play| {
+        let to = |e: &&Event| matches!(e, Event::Move(m) if m.to == Zone::Battlefield);
+        s.batches().map(|b| b.iter().filter(to).count()).filter(|n| *n > 0).collect::<Vec<_>>()
+    };
+    let s = scene("4 Forest", "").hand(A, "Hide in Plain Sight");
+    let mut s = s.library(A, "2 Hill Giant; 3 Runeclaw Bear; 9 Forest").start(A, PrecombatMain);
+    s.cast(A, "Hide in Plain Sight").pass().pass();
+    s.select(&["Hill Giant#1", "Runeclaw Bear#1"]);
+    assert_eq!(enters(&s), [1, 1]);
+    assert!(["Hill Giant", "Runeclaw Bear"].iter().all(|n| is_warded(&s, s.permanent(n))));
+    assert_eq!(s.game.zone(Zone::Library, A).len(), 12);
+
+    let s = scene("5 Forest; Island", "").hand(A, "Ethereal Ambush").library(A, "9 Runeclaw Bear");
+    let mut s = s.start(A, PrecombatMain);
+    s.cast(A, "Ethereal Ambush").resolve();
+    assert_eq!(enters(&s), [1, 1]);
+    assert_eq!(s.names(A, Zone::Battlefield).len(), 8);
+}
+// What can't enter stays where it is. [CR 701.58f, 701.40f]
+#[test]
+fn a_cloaked_card_that_cannot_enter() {
+    let define = r#"[(name: "Ward Off", types: [Enchantment], abilities: [
+        Cant(what: Enter(what: [Type(Creature)]))])]"#;
+    let s = Scenario::new().define(define).battlefield(A, "Ransom Note; 2 Forest; Ward Off");
+    let mut s = s.library(A, "Runeclaw Bear; 3 Forest").start(A, PrecombatMain);
+    s.activate("Ransom Note").mode(0).pay().resolve();
+    assert_eq!(s.game.zone(Zone::Library, A).len(), 4);
+    assert_eq!(s.game.exile().len(), 0);
+}
+// An instant card is only shown. [CR 701.58g]
+#[test]
+fn turning_up_a_cloaked_instant() {
+    let define = r#"[(name: "Peel", mana_cost: "{0}", types: [Instant], abilities: [
+        Spell(effects: [TurnFaceUp(All([Type(Creature)]))])])]"#;
+    let s = Scenario::new().define(define).battlefield(A, "Shock (cloaked)").hand(A, "Peel");
+    let mut s = s.start(A, PrecombatMain);
+    s.cast(A, "Peel").resolve();
+    let it = s.permanent("Shock");
+    assert!(is_warded(&s, it));
+    assert_eq!(face(&s, B, it).as_deref(), Some("Shock"));
+}

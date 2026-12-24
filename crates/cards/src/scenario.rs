@@ -21,7 +21,7 @@
 //! object is referred to by name; `#2` picks the second with that name, and
 //! `"B's Hill Giant"` the one belonging to B.
 //!
-//! A face-down permanent is noted as "face down" or "manifested", and goes by the name on
+//! A face-down permanent is noted as "face down", "manifested", or "cloaked", and goes by the name on
 //! the card.
 //!
 //! While moving forward, players pass priority and decline to attack or block
@@ -115,6 +115,7 @@ impl Scenario {
                     None if note == "manifested" => {
                         p.face_down = Some(PlacedFaceDown::Manifested);
                     }
+                    None if note == "cloaked" => p.face_down = Some(PlacedFaceDown::Cloaked),
                     None if note == "sick" => p.sick = true,
                     Some(("on", host)) => p.on = Some(self.host(host)),
                     Some(("damage", n)) => p.damage = n.parse().unwrap(),

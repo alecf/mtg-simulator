@@ -90,7 +90,7 @@ impl Game {
                 // [CR 107.3m]
                 let to_field = |w| matches!(w, &&When::Moves { to: Some(Zone::Battlefield), .. });
                 let enters = when.iter().any(to_field);
-                // [CR 702.37f]
+                // [CR 702.37f, 702.168e]
                 let turned = events.iter().find_map(|e| match e {
                     Event::TurnFaceUp { obj, x } if *obj == source => *x,
                     _ => None,

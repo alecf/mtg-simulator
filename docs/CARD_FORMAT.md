@@ -34,7 +34,7 @@ Basic lands need no ability: a basic land type brings its own (305.6).
 | "attacks if able" | `Must` |
 | "cost {1} less" | `CostChange` |
 | "Enchant [quality]" | `Enchant(filters)` |
-| "Morph [cost]" | `Morph(cost)` |
+| "Morph [cost]", "disguise [cost]" | `Morph(cost)`, `Morph(cost, disguise: true)` |
 | A keyword | `Keyword(Flying)` |
 | "Cycling {2}", "equip legendary creature {3}" | `Named(word: Cycling, cost: [..])`, see below |
 
@@ -445,7 +445,7 @@ way, exile it instead of putting it into its owner's graveyard" is
 ## Face down
 
 `Morph(cost)` covers casting face down and turning up. An effect that puts cards onto the
-battlefield face down has `face_down`, with `manifest: true` for "manifest", or `being`
+battlefield face down has `face_down`, with `manifest: true` for "manifest", `cloak: true` for "cloak", or `being`
 if it says what the card is.
 
 ```ron

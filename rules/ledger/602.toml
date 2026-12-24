@@ -175,7 +175,7 @@ code = [
   "crates/engine/src/announce.rs::may_use",
   "crates/engine/src/card.rs::hand",
   "crates/engine/src/event.rs",
-  "crates/engine/src/state.rs::new",
+  "crates/engine/src/state.rs::cast_with",
 ]
 tests = [
   "crates/cards/tests/rules/abilities.rs::only_once_each_turn",

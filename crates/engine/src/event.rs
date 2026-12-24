@@ -96,7 +96,7 @@ pub enum Event {
     /// Something face down on the battlefield is turned face up. [CR 708.8]
     TurnFaceUp {
         obj: ObjId,
-        /// The value of X in the cost paid for that. [CR 702.37f]
+        /// The value of X in the cost paid for that. [CR 702.37f, 702.168e]
         x: Option<i32>,
     },
     /// It becomes a 2/2 creature with no other characteristics. [CR 708.2a]

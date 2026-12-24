@@ -92,6 +92,7 @@ tests = [
   "crates/cards/tests/rules/details.rs::paying_the_x_of_the_spell",
   "crates/cards/tests/rules/details.rs::when_you_do_remembers",
   "crates/cards/tests/rules/face_down.rs::warbreak_trumpeter",
+  "crates/cards/tests/rules/face_down.rs::x_in_a_disguise_cost",
   "crates/cards/tests/rules/layers.rs::numbers_are_settled_on_resolution",
   "crates/cards/tests/rules/paying_instead.rs::waterbending_for_x",
   "crates/cards/tests/rules/planeswalkers.rs::negative_costs",

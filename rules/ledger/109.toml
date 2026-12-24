@@ -47,7 +47,7 @@ hash = "e150aa25269a"
 status = "implemented"
 code = [
   "crates/engine/src/eval.rs::all_refs",
-  "crates/engine/src/state.rs::new",
+  "crates/engine/src/state.rs::cast_with",
 ]
 tests = [
   "crates/cards/tests/rules/casting.rs::a_new_object_in_every_zone",

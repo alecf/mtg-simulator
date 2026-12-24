@@ -115,12 +115,15 @@ pub enum Ability {
     /// Only in the definition of a keyword: what the card says after it.
     Given,
     /// "Morph [cost]", or if `mega`, "megamorph [cost]": you may cast this card face down
-    /// as a 2/2 creature for {3}, and turn it face up for its morph cost.
-    /// [CR 702.37a, 702.37b]
+    /// as a 2/2 creature for {3}, and turn it face up for its morph cost. If `disguise`,
+    /// "disguise [cost]": the same, but it has ward {2} face down.
+    /// [CR 702.37a, 702.37b, 702.168a]
     Morph {
         cost: Vec<Cost>,
         #[serde(default)]
         mega: bool,
+        #[serde(default, skip_serializing_if = "is_false")]
+        disguise: bool,
     },
     /// "[Those] cost {1} less to cast." [CR 601.2f]
     CostChange(Arc<CostChange>),
@@ -2831,6 +2834,9 @@ pub struct PutFaceDown {
     /// [CR 701.40a]
     #[serde(default)]
     pub manifest: bool,
+    /// "Cloak": the same, but it has ward {2}. [CR 701.58a]
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub cloak: bool,
 }
 
 /// A quality an object or player may have. A list means all of them.

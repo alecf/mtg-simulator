@@ -10,7 +10,7 @@ hash = "594b044a0287"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
-  "crates/engine/src/state.rs::new",
+  "crates/engine/src/state.rs::cast_with",
 ]
 tests = [
   "crates/cards/tests/rules/casting.rs::a_new_object_in_every_zone",
@@ -89,7 +89,7 @@ status = "todo"
 note = "M7: flipped status."
 code = [
   "crates/engine/src/phasing.rs",
-  "crates/engine/src/state.rs::new",
+  "crates/engine/src/state.rs::cast_with",
 ]
 tests = [
   "crates/cards/tests/rules/phasing.rs::a_spell_doesnt_count_it",
@@ -99,7 +99,7 @@ tests = [
 hash = "5e862f8522fc"
 status = "implemented"
 code = [
-  "crates/engine/src/state.rs::new",
+  "crates/engine/src/state.rs::cast_with",
 ]
 tests = [
   "crates/cards/tests/rules/face_down.rs::morph",
@@ -131,7 +131,7 @@ examples = [
 hash = "1ffdecaceca7"
 status = "implemented"
 code = [
-  "crates/engine/src/state.rs::new",
+  "crates/engine/src/state.rs::cast_with",
 ]
 tests = [
   "crates/cards/tests/rules/face_down.rs::bane_alley_broker",

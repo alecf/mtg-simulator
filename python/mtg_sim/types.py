@@ -107,8 +107,8 @@ class CastFaceDown:
 class TurnFaceUp:
     """Turn a face-down permanent face up.
 
-    `way` tells apart the costs that allow it: first those of its morph abilities, then
-    its mana cost if it is manifested.
+    `way` tells apart the costs that allow it: first those of its morph and disguise
+    abilities, then its mana cost if it is manifested or cloaked.
     """
 
     permanent: int

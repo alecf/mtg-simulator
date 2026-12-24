@@ -133,7 +133,7 @@ status = "implemented"
 code = [
   "crates/engine/src/layers.rs::copiable",
   "crates/engine/src/state.rs::base_chars",
-  "crates/engine/src/state.rs::new",
+  "crates/engine/src/state.rs::cast_with",
 ]
 tests = [
   "crates/cards/tests/rules/copies.rs::a_copy_of_an_animated_staff",
@@ -314,7 +314,7 @@ status = "implemented"
 code = [
   "crates/engine/src/event.rs::apply",
   "crates/engine/src/layers.rs::keyword_counters",
-  "crates/engine/src/state.rs::new",
+  "crates/engine/src/state.rs::cast_with",
 ]
 tests = [
   "crates/cards/tests/rules/fine_points.rs::two_kinds_of_keyword_counters",
@@ -328,7 +328,7 @@ status = "implemented"
 code = [
   "crates/engine/src/event.rs::arrival",
   "crates/engine/src/layers.rs",
-  "crates/engine/src/state.rs::new",
+  "crates/engine/src/state.rs::cast_with",
 ]
 tests = [
   "crates/cards/tests/rules/layers.rs::an_aura_that_moves_is_the_latest",

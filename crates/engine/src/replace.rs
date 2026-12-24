@@ -581,7 +581,7 @@ impl Game {
     }
     /// Work out what the things that enter would be, those that can be special in some way.
     /// Whatever can't enter stays where it is, or is put into the graveyard if it was a
-    /// spell. [CR 614.12, 614.17c, 614.17d, 608.3e, 111.5]
+    /// spell. [CR 614.12, 614.17c, 614.17d, 608.3e, 111.5, 701.40f, 701.58f]
     fn prepare(&mut self, f: &mut EventsFrame) {
         let any = self.working().any(|w| about_entering(w.ability));
         let mut i = 0;

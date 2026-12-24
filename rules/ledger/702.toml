@@ -88,7 +88,7 @@ status = "implemented"
 code = [
   "crates/engine/src/event.rs",
   "crates/engine/src/frame.rs::state_based_actions",
-  "crates/engine/src/state.rs::new",
+  "crates/engine/src/state.rs::cast_with",
 ]
 tests = [
   "crates/cards/tests/rules/keywords.rs::deathtouch",
@@ -1224,6 +1224,7 @@ code = [
   "crates/engine/src/keywords.ron",
 ]
 tests = [
+  "crates/cards/tests/rules/face_down.rs::ward_of_a_disguised_creature",
   "crates/cards/tests/rules/keyword_costs.rs::ward",
 ]
 
@@ -1533,7 +1534,7 @@ code = [
   "crates/engine/src/observe.rs",
   "crates/engine/src/phasing.rs::is_there",
   "crates/engine/src/phasing.rs::phased_out",
-  "crates/engine/src/state.rs::new",
+  "crates/engine/src/state.rs::cast_with",
 ]
 tests = [
   "crates/cards/tests/rules/phasing.rs::a_spell_doesnt_count_it",
@@ -2117,7 +2118,7 @@ code = [
   "crates/engine/src/announce.rs::casting_costs",
   "crates/engine/src/announce.rs::only",
   "crates/engine/src/decision.rs",
-  "crates/engine/src/face_down.rs::as_morph",
+  "crates/engine/src/face_down.rs::as_cast",
   "crates/engine/src/face_down.rs::face_down_casts",
   "crates/engine/src/face_down.rs::with_face_down",
   "crates/engine/src/game.rs::sample",
@@ -2134,6 +2135,7 @@ hash = "0493ee580401"
 status = "implemented"
 code = [
   "crates/engine/src/face_down.rs::face_down_casts",
+  "crates/engine/src/face_down.rs::has_morph",
   "crates/engine/src/game.rs::sample",
 ]
 tests = [
@@ -5922,31 +5924,77 @@ status = "todo"
 
 ["702.168"]
 hash = "03bf10496520"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for disguise, 702.168a to 702.168f."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.168a"]
 hash = "19e73f4c36b4"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs",
+  "crates/engine/src/face_down.rs::face_down_casts",
+  "crates/engine/src/view.rs::disguised",
+]
+tests = [
+  "crates/cards/tests/rules/face_down.rs::disguise",
+  "crates/cards/tests/rules/face_down.rs::ward_of_a_disguised_creature",
+]
 
 ["702.168b"]
 hash = "b166938ceb10"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/decision.rs",
+  "crates/engine/src/face_down.rs::as_cast",
+  "crates/engine/src/face_down.rs::face_down_casts",
+  "crates/engine/src/state.rs::new",
+]
+tests = [
+  "crates/cards/tests/rules/face_down.rs::disguise",
+]
 
 ["702.168c"]
 hash = "a2b8adc09254"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/face_down.rs::face_down_casts",
+  "crates/engine/src/face_down.rs::has_morph",
+  "crates/engine/src/game.rs::sample",
+]
+tests = [
+  "crates/cards/tests/rules/face_down.rs::disguise",
+  "crates/cards/tests/rules/face_down.rs::sampling_with_disguise",
+]
 
 ["702.168d"]
 hash = "a7d65ebc9446"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/face_down.rs::ways_up",
+]
+tests = [
+  "crates/cards/tests/rules/face_down.rs::as_and_when_it_is_turned_up",
+  "crates/cards/tests/rules/face_down.rs::disguise",
+]
 
 ["702.168e"]
 hash = "4adc7bc2dffd"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs",
+  "crates/engine/src/trigger.rs::notice_triggers",
+]
+tests = [
+  "crates/cards/tests/rules/face_down.rs::x_in_a_disguise_cost",
+]
 
 ["702.168f"]
 hash = "675d7730f69b"
-status = "todo"
+status = "definitional"
+note = "About casting cards face down in general; the behavior is in 708."
 
 ["702.169"]
 hash = "eb858c458b64"
@@ -6324,7 +6372,7 @@ code = [
   "crates/engine/src/card.rs::hand",
   "crates/engine/src/event.rs",
   "crates/engine/src/keywords.ron",
-  "crates/engine/src/state.rs::new",
+  "crates/engine/src/state.rs::cast_with",
 ]
 tests = [
   "crates/cards/tests/rules/crew_keywords.rs::exhaust",
@@ -6420,7 +6468,7 @@ hash = "c002e77a2c43"
 status = "implemented"
 code = [
   "crates/engine/src/rules.ron",
-  "crates/engine/src/state.rs::new",
+  "crates/engine/src/state.rs::cast_with",
   "crates/engine/src/trigger.rs::notice_triggers",
 ]
 tests = [

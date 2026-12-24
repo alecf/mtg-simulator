@@ -51,7 +51,7 @@ tests = [
 hash = "7a23ae1275ee"
 status = "implemented"
 code = [
-  "crates/engine/src/state.rs::new",
+  "crates/engine/src/state.rs::cast_with",
 ]
 tests = [
   "crates/cards/tests/rules/layers.rs::act_of_treason",

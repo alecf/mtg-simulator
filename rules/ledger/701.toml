@@ -36,7 +36,7 @@ code = [
   "crates/engine/src/card.rs::any",
   "crates/engine/src/event.rs",
   "crates/engine/src/resolve.rs::carry_out",
-  "crates/engine/src/state.rs::new",
+  "crates/engine/src/state.rs::cast_with",
 ]
 tests = [
   "crates/cards/tests/rules/auras.rs::attaching_an_aura_to_something_else",
@@ -1697,21 +1697,34 @@ tests = [
 
 ["701.40d"]
 hash = "3456e289ab9f"
-status = "todo"
-note = "M6: disguise."
+status = "implemented"
+code = [
+  "crates/engine/src/face_down.rs::ways_up",
+]
+tests = [
+  "crates/cards/tests/rules/face_down.rs::cloak",
+]
 
 ["701.40e"]
 hash = "e13bd01fa0a2"
-status = "todo"
-note = "M6: several cards one at a time."
+status = "implemented"
+code = [
+  "crates/engine/src/resolve.rs",
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/face_down.rs::one_at_a_time",
+]
 
 ["701.40f"]
 hash = "b716056e2c2f"
 status = "implemented"
 code = [
   "crates/engine/src/limits.rs::cant_happen",
+  "crates/engine/src/replace.rs::prepare",
 ]
 tests = [
+  "crates/cards/tests/rules/face_down.rs::a_cloaked_card_that_cannot_enter",
   "crates/cards/tests/rules/replaced_events.rs::manifesting_what_cant_enter",
 ]
 
@@ -2262,39 +2275,89 @@ tests = [
 
 ["701.58"]
 hash = "8d77768365dd"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for cloak, 701.58a to 701.58h."
 
 ["701.58a"]
 hash = "ce29e2f40b12"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::holds",
+  "crates/engine/src/game.rs",
+  "crates/engine/src/state.rs::new",
+  "crates/engine/src/view.rs::disguised",
+]
+tests = [
+  "crates/cards/tests/rules/face_down.rs::cloak",
+  "crates/cards/tests/rules/face_down.rs::cryptic_coat",
+]
 
 ["701.58b"]
 hash = "371c9d1a6c1b"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/face_down.rs::ways_up",
+  "crates/engine/src/state.rs::new",
+]
+tests = [
+  "crates/cards/tests/rules/face_down.rs::cloak",
+]
 
 ["701.58c"]
 hash = "3c93da36e36f"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/face_down.rs::ways_up",
+]
+tests = [
+  "crates/cards/tests/rules/face_down.rs::cloak",
+]
 
 ["701.58d"]
 hash = "850e6bde0271"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/face_down.rs::ways_up",
+]
+tests = [
+  "crates/cards/tests/rules/face_down.rs::cloak",
+]
 
 ["701.58e"]
 hash = "24febdaae2ea"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/resolve.rs",
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/face_down.rs::one_at_a_time",
+]
 
 ["701.58f"]
 hash = "515e32c2fe25"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/replace.rs::prepare",
+]
+tests = [
+  "crates/cards/tests/rules/face_down.rs::a_cloaked_card_that_cannot_enter",
+]
 
 ["701.58g"]
 hash = "15262270a416"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/face_down.rs::turning_up",
+]
+tests = [
+  "crates/cards/tests/rules/face_down.rs::turning_up_a_cloaked_instant",
+]
 
 ["701.58h"]
 hash = "a3e40439d255"
-status = "todo"
+status = "definitional"
+note = "About face-down permanents in general; the behavior is in 708."
 
 ["701.59"]
 hash = "51deb0142989"

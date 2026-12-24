@@ -10,7 +10,7 @@ use crate::{
     decision::{Choice, Kind, Reason},
     eval::{Paying, Producers, Scope},
     event::{Event, Move, MoveCause, simple_move},
-    face_down::{MORPH, as_morph},
+    face_down::{MORPH, as_cast},
     frame::Frame,
     limits::Timing,
     resolve::{Run, put_counters},
@@ -1321,7 +1321,7 @@ impl Game {
             let event = match &f.what {
                 // Turned face down before it is put there. [CR 708.4]
                 What::Cast { card, face_down, .. } => Event::Move(Move {
-                    face_down: face_down.then(as_morph),
+                    face_down: face_down.then(|| as_cast(self.chars(*card))),
                     ..Move::new(*card, Zone::Stack, MoveCause::Cast).controlled(f.player)
                 }),
                 What::Activate { source, which, ability } => {

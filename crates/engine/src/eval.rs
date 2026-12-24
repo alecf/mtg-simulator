@@ -925,7 +925,9 @@ impl Game {
                 c.base_power_toughness().1.is_some_and(|t| cmp.holds(t, self.value(v, s, None)))
             }
             Filter::FaceDown => o.face_down.is_some(),
-            Filter::HasMorph => c.abilities.iter().any(|a| matches!(a, Ability::Morph { .. })),
+            Filter::HasMorph => {
+                c.abilities.iter().any(|a| matches!(a, Ability::Morph { disguise: false, .. }))
+            }
             Filter::Printed(like) => self.printed_like(id, like, s),
             Filter::BandedWith(r) => self
                 .refs(r, s)

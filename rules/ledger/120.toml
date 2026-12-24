@@ -234,7 +234,7 @@ examples = [
 hash = "b8f698f62ee6"
 status = "implemented"
 code = [
-  "crates/engine/src/state.rs::new",
+  "crates/engine/src/state.rs::cast_with",
 ]
 tests = [
   "crates/cards/tests/rules/combat.rs::earlier_damage_adds_up",

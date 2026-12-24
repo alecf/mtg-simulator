@@ -135,4 +135,8 @@ decklist) until a card has been brought in without being shown.
   it although the creature has left. 604.7 forbids last-known information, not that.
 - **A paradigm spell's copy** (702.192a) is made from the object as it last was, wherever its card is
   by then: the text says "this object", not "the exiled card".
+- **Morph and disguise on one card** don't occur together. If they did, it would be cast with
+  disguise.
+- **Several cards cloaked or manifested from a library** (701.40e, 701.58e) enter one after another;
+  those from exile, as in "cloak those cards", at the same time.
 - **Abilities without a source** (speed, 702.179d) belong to a hidden object that is in no zone.

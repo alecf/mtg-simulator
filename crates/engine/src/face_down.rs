@@ -15,11 +15,16 @@ use std::sync::{Arc, LazyLock};
 /// What casting something face down costs. [CR 702.37a]
 pub(crate) static MORPH: LazyLock<ManaCost> = LazyLock::new(|| "{3}".parse().expect("valid"));
 
-/// How a card is face down while it is cast with a morph ability. [CR 702.37c]
-pub(crate) fn as_morph() -> FaceDown {
-    FaceDown { chars: Arc::new(Chars::face_down()), cast: true, manifested: false }
+/// How this card is face down while it is cast with its morph or disguise ability. No card
+/// has both. [CR 702.37c, 702.168b]
+pub(crate) fn as_cast(card: &Chars) -> FaceDown {
+    let disguise =
+        card.abilities.iter().any(|a| matches!(a, Ability::Morph { disguise: true, .. }));
+    let chars = if disguise { Chars::disguised() } else { Chars::face_down() };
+    FaceDown { chars: Arc::new(chars), cast: true, manifested: false }
 }
 
+/// Whether it can be cast face down. [CR 702.37d, 702.168c]
 pub(crate) fn has_morph(c: &Chars) -> bool {
     c.abilities.iter().any(|a| matches!(a, Ability::Morph { .. }))
 }
@@ -29,11 +34,11 @@ impl Game {
     /// what it would be then. [CR 702.37c, 708.4]
     pub(crate) fn with_face_down(&self, card: ObjId) -> Game {
         let mut g = self.clone();
-        g.objects.get_mut(card).face_down = Some(as_morph());
+        g.objects.get_mut(card).face_down = Some(as_cast(self.chars(card)));
         g.apply_layers();
         g
     }
-    /// The cards `p`, who has priority, could cast face down. [CR 702.37a, 702.37c, 702.37d]
+    /// The cards `p`, who has priority, could cast face down. [CR 702.37a, 702.37c, 702.37d, 702.168a, 702.168b, 702.168c]
     pub(crate) fn face_down_casts(&self, p: PlayerId) -> Vec<ObjId> {
         let own = self.player(p);
         let places = own.hand.iter().chain(&own.graveyard).chain(&self.exile);
@@ -48,16 +53,16 @@ impl Game {
     }
 
     /// What can be paid to turn this permanent face up, and whether that is a megamorph
-    /// cost: the morph costs it would have face up, and its mana cost if it is a manifested
-    /// creature card.
-    /// [CR 701.40b, 701.40c, 702.37e, 708.7]
+    /// cost: the morph and disguise costs it would have face up, and its mana cost if it is a
+    /// manifested or cloaked creature card.
+    /// [CR 701.40b, 701.40c, 701.40d, 701.58b, 701.58c, 701.58d, 702.37e, 702.168d, 708.7]
     pub(crate) fn ways_up(&self, obj: ObjId) -> Vec<(Vec<Cost>, bool)> {
         let Some(f) = &self.obj(obj).face_down else { return vec![] };
         let mut g = self.clone();
         g.objects.get_mut(obj).face_down = None;
         g.apply_layers();
         let morphs = g.chars(obj).abilities.iter().filter_map(|a| match a {
-            Ability::Morph { cost, mega } => Some((cost.clone(), *mega)),
+            Ability::Morph { cost, mega, .. } => Some((cost.clone(), *mega)),
             _ => None,
         });
         // That goes by the card, without any effects.
@@ -89,7 +94,7 @@ impl Game {
         o.is_there() && o.zone == Zone::Battlefield && o.face_down.is_none()
     }
     /// What happens if an effect turns this face up. An instant or sorcery card is only
-    /// shown. [CR 701.40g]
+    /// shown. [CR 701.40g, 701.58g]
     pub(crate) fn turning_up(&self, obj: ObjId) -> Option<Event> {
         let o = self.present(obj).filter(|o| o.zone == Zone::Battlefield)?;
         o.face_down.as_ref()?;
@@ -103,16 +108,17 @@ impl Game {
     /// A card exiled face down has no characteristics. [CR 406.3a, 708.2, 708.2a]
     pub(crate) fn put_face_down(&self, how: &PutFaceDown, to: Zone, s: &Scope) -> FaceDown {
         let mut chars = match to {
+            Zone::Battlefield if how.cloak => Chars::disguised(),
             Zone::Battlefield if how.being.is_empty() => Chars::face_down(),
             _ => Chars::none(),
         };
-        if to == Zone::Battlefield {
+        if to == Zone::Battlefield && !how.being.is_empty() {
             for m in &how.being {
                 chars.modify(&self.settle(m, s, s.source), AbilityId::new(0, 0));
             }
             chars.ids = None;
         }
-        let manifested = how.manifest;
+        let manifested = how.manifest || how.cloak;
         FaceDown { chars: Arc::new(chars), cast: false, manifested }
     }
 

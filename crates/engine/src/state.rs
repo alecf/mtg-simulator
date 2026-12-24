@@ -299,11 +299,20 @@ pub struct Return {
 pub struct FaceDown {
     /// The characteristics listed by what allowed it: its copiable values. [CR 708.2]
     pub(crate) chars: Arc<Chars>,
-    /// It was cast with a morph ability, so there is one on the card. [CR 702.37c]
+    /// It was cast with a morph or disguise ability, so there is one on the card.
+    /// [CR 702.37c, 702.168b]
     pub cast: bool,
     /// It may be turned face up for its mana cost if it is a creature card.
-    /// [CR 701.40a, 701.40b]
+    /// [CR 701.40a, 701.40b, 701.58a, 701.58b]
     pub manifested: bool,
+}
+impl FaceDown {
+    /// Whether what it is like comes from a disguise ability, or a morph ability, if it was
+    /// cast face down.
+    pub(crate) fn cast_with(&self) -> Option<Keyword> {
+        let ward = !self.chars.abilities.is_empty();
+        self.cast.then_some(if ward { Keyword::Disguise } else { Keyword::Morph })
+    }
 }
 
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]

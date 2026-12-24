@@ -156,4 +156,70 @@
             Move(what: Slot("it"), to: Hand),
         ])),
     ]),
+
+    // ---- Disguise and cloak. CR 701.58, 702.168 ----
+
+    (name: "Nightdrinker Moroii", mana_cost: "{3}{B}", types: [Creature], subtypes: ["Vampire"],
+     power: 4, toughness: 2, abilities: [
+        Keyword(Flying),
+        Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [
+            LoseLife(who: You, amount: N(3)),
+        ])),
+        Morph(cost: [Mana("{B}{B}")], disguise: true),
+    ]),
+    (name: "Dog Walker", mana_cost: "{R}{W}", types: [Creature], subtypes: ["Human", "Citizen"],
+     power: 3, toughness: 1, abilities: [
+        Keyword(Vigilance),
+        Morph(cost: [Mana("{R/W}{R/W}")], disguise: true),
+        Triggered(when: TurnedFaceUp(what: [This]), body: (effects: [Create(
+            count: N(2), tapped: true,
+            token: New(
+                colors: [White], types: [Creature], subtypes: ["Dog"],
+                power: N(1), toughness: N(1),
+            ),
+        )])),
+    ]),
+    (name: "Bubble Smuggler", mana_cost: "{1}{U}", types: [Creature],
+     subtypes: ["Octopus", "Fish"], power: 2, toughness: 1, abilities: [
+        Morph(cost: [Mana("{5}{U}")], disguise: true),
+        Replace(would: TurnFaceUp(), does: [Counters(kind: "+1/+1", count: N(4))]),
+    ]),
+    (name: "Ransom Note", mana_cost: "{1}", types: [Artifact], subtypes: ["Clue"], abilities: [
+        Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [
+            Act(act: Surveil, count: N(1)),
+        ])),
+        Activated(cost: [Mana("{2}"), Sacrifice(what: [This])], body: (modes: (options: [
+            (effects: [Move(what: Top(), to: Battlefield, face_down: (cloak: true))]),
+            (targets: [(what: [Type(Creature)])], effects: [
+                Lasting(what: Target(0), does: [Goaded], until: NextTurn(You)),
+            ]),
+            (effects: [Draw(who: You)]),
+        ]))),
+    ]),
+    (name: "Cryptic Coat", mana_cost: "{2}{U}", types: [Artifact], subtypes: ["Equipment"],
+     abilities: [
+        Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [
+            Move(what: Top(), to: Battlefield, face_down: (cloak: true), slot: "it"),
+            Attach(what: This, to: Slot("it")),
+        ])),
+        Static(what: [Among(Host(This))], does: [Boost(power: N(1))]),
+        Cant(what: Block(whom: [Among(Host(This))])),
+        Activated(cost: [Mana("{1}{U}")], body: (effects: [Move(what: This, to: Hand)])),
+    ]),
+    (name: "Hide in Plain Sight", mana_cost: "{3}{G}", types: [Sorcery], abilities: [
+        Spell(effects: [
+            Note(what: Top(count: N(5)), slot: "them"),
+            Reveal(what: Slot("them"), to: You),
+            Choose(
+                from: [In(Library), Among(Slot("them"))], min: N(2), max: N(2), slot: "two",
+            ),
+            Move(what: Slot("two"), to: Battlefield, face_down: (cloak: true)),
+            Move(what: Those(Slot("them"), [In(Library)]), to: Library, bottom: true, random: true),
+        ]),
+    ]),
+    (name: "Ethereal Ambush", mana_cost: "{3}{G}{U}", types: [Instant], abilities: [
+        Spell(effects: [Move(
+            what: Top(count: N(2)), to: Battlefield, face_down: (manifest: true),
+        )]),
+    ]),
 ]

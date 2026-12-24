@@ -142,6 +142,7 @@ impl Ability {
             Ability::Named(n) => Some(n.word),
             Ability::Landwalk(_) => Some(Keyword::Landwalk),
             Ability::Enchant(_) => Some(Keyword::Enchant),
+            Ability::Morph { disguise: true, .. } => Some(Keyword::Disguise),
             Ability::Morph { mega: false, .. } => Some(Keyword::Morph),
             Ability::Morph { mega: true, .. } => Some(Keyword::Megamorph),
             _ => None,
@@ -508,6 +509,8 @@ pub enum Keyword {
     Morph,
     /// A variant of morph. [CR 702.37b]
     Megamorph,
+    /// Written as `Ability::Morph`, too. [CR 702.168]
+    Disguise,
     /// "Ward [cost]". [CR 702.21]
     Ward,
     /// [CR 702.36]

@@ -127,11 +127,11 @@ pub enum Choice {
     Pass,
     PlayLand(ObjId),
     Cast(ObjId),
-    /// Cast this card face down with its morph ability. [CR 702.37c]
+    /// Cast this card face down with its morph or disguise ability. [CR 702.37c, 702.168b]
     CastFaceDown(ObjId),
     /// Turn a face-down permanent face up as a special action, for this one of the costs
-    /// that allow it: first those of its morph abilities, then its mana cost if it is
-    /// manifested. [CR 116.2b]
+    /// that allow it: first those of its morph and disguise abilities, then its mana cost
+    /// if it is manifested or cloaked. [CR 116.2b]
     TurnFaceUp {
         obj: ObjId,
         way: usize,

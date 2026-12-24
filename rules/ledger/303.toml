@@ -59,7 +59,7 @@ code = [
   "crates/engine/src/card.rs::you",
   "crates/engine/src/eval.rs::all_refs",
   "crates/engine/src/observe.rs",
-  "crates/engine/src/state.rs::new",
+  "crates/engine/src/state.rs::cast_with",
 ]
 tests = [
   "crates/cards/tests/rules/auras.rs::casting_an_aura",

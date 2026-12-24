@@ -1,10 +1,10 @@
 //! Creating games and driving them.
 
 use crate::{
-    card::CardDef,
+    card::{CardDef, Keyword},
     decision::{Answer, Decision},
     event::Event,
-    face_down::has_morph,
+    face_down::{as_cast, has_morph},
     frame::{Frame, Setup},
     rng::Rng,
     state::*,
@@ -40,8 +40,11 @@ pub struct Placement {
 /// How something was put face down.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum PlacedFaceDown {
+    /// With the morph or disguise ability of the card.
     Cast,
     Manifested,
+    /// [CR 701.58a]
+    Cloaked,
 }
 
 /// What a placed Aura enchants.
@@ -268,10 +271,12 @@ impl GameBuilder {
                     Some(Entity::Object(*placed.get(i).ok_or("attached to something not placed")?))
                 }
             };
-            let face_down = p.face_down.filter(|_| on_battlefield).map(|how| FaceDown {
-                chars: Arc::new(Chars::face_down()),
-                cast: how == PlacedFaceDown::Cast,
-                manifested: how == PlacedFaceDown::Manifested,
+            let as_manifested =
+                |c: Chars| FaceDown { chars: Arc::new(c), cast: false, manifested: true };
+            let face_down = p.face_down.filter(|_| on_battlefield).map(|how| match how {
+                PlacedFaceDown::Cast => as_cast(&cards[card.0 as usize].printed),
+                PlacedFaceDown::Manifested => as_manifested(Chars::face_down()),
+                PlacedFaceDown::Cloaked => as_manifested(Chars::disguised()),
             });
             let since = if p.sick { recent } else { settled };
 
@@ -408,11 +413,11 @@ impl Game {
             let ids = public.filter(owned).chain(&p.library).chain(&p.hand).filter(unknown);
             let known_card = |id: &ObjId| match self.obj(*id) {
                 Object { kind: ObjKind::Card(c), face_down, .. } => {
-                    Some((*c, face_down.as_ref().is_some_and(|f| f.cast)))
+                    Some((*c, face_down.as_ref().and_then(FaceDown::cast_with)))
                 }
                 _ => None,
             };
-            let inside: Vec<(CardId, bool)> = ids.filter_map(known_card).collect();
+            let inside: Vec<(CardId, Option<Keyword>)> = ids.filter_map(known_card).collect();
             let outside: Vec<_> = p.outside.iter().filter(unknown).filter_map(known_card).collect();
             // Which cards come from the sideboard is no secret unless one has been brought
             // in without showing it.
@@ -422,10 +427,14 @@ impl Game {
             for mut cards in pools {
                 let mut rest: Vec<CardId> = cards.iter().map(|c| c.0).collect();
                 rng.shuffle(&mut rest);
-                // What was cast face down has a morph ability. [CR 702.37c, 702.37d, 708.6]
-                cards.sort_by_key(|(_, morph)| !morph);
-                for (to, morph) in cards {
-                    let fits = |c: &CardId| !morph || has_morph(&self.card(*c).printed);
+                // What was cast face down has a morph or disguise ability, and it shows which.
+                // [CR 702.37c, 702.37d, 702.168c, 708.6]
+                cards.sort_by_key(|(_, with)| with.is_none());
+                for (to, with) in cards {
+                    let fits = |c: &CardId| {
+                        let c = &self.card(*c).printed;
+                        with.is_none() || has_morph(c) && as_cast(c).cast_with() == with
+                    };
                     let from = rest.iter().position(fits).unwrap_or(0);
                     table[to.index()] = self.card(rest.remove(from)).clone();
                 }
