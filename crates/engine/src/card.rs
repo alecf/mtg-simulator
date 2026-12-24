@@ -1646,6 +1646,11 @@ pub enum When {
         #[serde(default)]
         nth: Option<u32>,
     },
+    /// "When [what] becomes level N". [CR 717.2a]
+    BecomesLevel {
+        what: Vec<Filter>,
+        n: u32,
+    },
     /// "When [by] removes the last [kind] counter from [what]".
     LastCounterRemoved {
         kind: CounterKind,
@@ -1975,6 +1980,12 @@ pub enum Effect {
     /// Only for the Ring: it has tempted them once more. [CR 701.54c]
     CountTempting {
         who: Ref,
+    },
+    /// "[This]'s level becomes N." [CR 717.2a, 717.2b]
+    BecomeLevel {
+        #[serde(default = "this")]
+        what: Ref,
+        to: Value,
     },
     /// "Increase [who]'s speed by [by]". [CR 702.179c]
     IncreaseSpeed {
@@ -2916,6 +2927,10 @@ pub enum Value {
     /// How many times this ability has resolved this turn, including now. [CR 603.7h]
     TimesResolved,
     /// 0 without any. [CR 702.179f]
+    /// Of a Class. Whatever has none is level 1. [CR 717.2b, 717.2d]
+    Level(Ref),
+    /// Of a Saga: the greatest number among its chapter abilities, or 0. [CR 715.2d]
+    FinalChapter(Ref),
     Speed(Ref),
     /// "[N] times" of "the Ring has tempted you [N] times this game". [CR 701.54c]
     TimesTempted(Ref),

@@ -390,6 +390,8 @@ pub struct Object {
     /// `Chars::other`, such as its back face. Only on the stack and the battlefield.
     /// [CR 709.3b, 712.6a, 712.6d, 716.3b]
     pub side: u8,
+    /// Its class level, or 0 if it has none. It isn't copied. [CR 717.2b]
+    pub level: u32,
     /// When it last transformed. [CR 701.27g]
     pub(crate) turned_at: u64,
     /// Who knows which card this is, apart from what its zone reveals.
@@ -483,6 +485,7 @@ impl Object {
             copiable: None,
             face_down: None,
             side: 0,
+            level: 0,
             turned_at: 0,
             known_by: PlayerSet::NONE,
             used: vec![],

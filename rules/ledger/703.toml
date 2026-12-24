@@ -54,7 +54,13 @@ status = "todo"
 
 ["703.4f"]
 hash = "1c27f29bf890"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/sagas.rs::lore_counters",
+]
+tests = [
+  "crates/cards/tests/rules/frames.rs::a_saga",
+]
 
 ["703.4g"]
 hash = "cab6a49d207d"

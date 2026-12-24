@@ -347,7 +347,7 @@ impl Game {
                     continue;
                 };
                 // Those that work on the stack are looked for there.
-                if of.contains(&Filter::This) && what.zone != Zone::Stack {
+                if of.contains(&Filter::This) && what.zone != Zone::Stack && !c.reads_again(i) {
                     let ability = c.ability_id(i);
                     // [CR 107.3m]
                     let x = self.obj(obj).announced.as_ref().and_then(|a| a.x).unwrap_or(0);
@@ -659,11 +659,12 @@ impl Game {
         }
     }
     /// Whether there is something about how this one enters. Loyalty and defense are counters
-    /// it enters with.
+    /// it enters with, and a Saga has a lore counter.
     fn enters_specially(&self, e: &Event) -> bool {
         let special = |c: &Chars| {
             c.is(CardType::Planeswalker)
                 || c.is(CardType::Battle)
+                || c.is_a("Saga")
                 || c.abilities.iter().any(about_entering)
         };
         match e {

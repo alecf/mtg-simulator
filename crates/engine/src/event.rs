@@ -11,7 +11,7 @@ use crate::{
     replace::{Aftermath, Applied, Asked, Item, PLACED_AT_BOTTOM, PLACED_ON_TOP, Settled, skip},
     state::*,
     types::{
-        CardType, CounterKind, Counters, DEFENSE, Designation, Designations, Entity, LOYALTY,
+        CardType, CounterKind, Counters, DEFENSE, Designation, Designations, Entity, LORE, LOYALTY,
         ManaType, ObjId, POISON, PlayerId, Subtype,
     },
     view::{AbilityId, Chars},
@@ -186,6 +186,11 @@ pub enum Event {
     /// Their emblem gains its next ability. [CR 701.54c]
     Tempted {
         player: PlayerId,
+    },
+    /// [CR 717.2a]
+    Level {
+        obj: ObjId,
+        to: u32,
     },
     /// [CR 702.131c, 702.195b]
     Get {
@@ -1005,6 +1010,11 @@ impl Game {
                 add(kind, n as u32);
             }
         }
+        // [CR 715.3a]
+        let c = self.chars(x.id);
+        if c.is_a("Saga") && !c.with(Keyword::ReadAhead) {
+            add(&LORE, 1);
+        }
         let by = o.controller.unwrap_or(o.owner);
         let one = |(kind, count)| {
             let on = Entity::Object(x.id);
@@ -1595,6 +1605,11 @@ impl Game {
                 self.players[player.index()].mana.retain(|m| !lost(m));
             }
             Event::Tempted { player } => self.players[player.index()].tempted += 1,
+            Event::Level { obj, to } => {
+                if self.present(*obj).is_some() {
+                    self.objects.get_mut(*obj).level = *to;
+                }
+            }
             Event::Speed { player, to } => self.players[player.index()].speed = Some(*to),
             Event::Get { player, what } => {
                 self.players[player.index()].designations.insert(*what);

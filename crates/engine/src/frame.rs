@@ -646,6 +646,12 @@ impl Game {
                     Step::Untap => {
                         self.frames.push(Frame::Untap(UntapFrame::default()));
                     }
+                    Step::PrecombatMain => {
+                        let events = self.lore_counters(active);
+                        if !events.is_empty() {
+                            self.propose(events);
+                        }
+                    }
                     // Then the active player gets priority. [CR 504.1, 504.2]
                     Step::Draw => self.frames.push(Frame::DrawCards { player: active, count: 1 }),
                     Step::DeclareAttackers => self.frames.push(Frame::Attack(Declare::Choose)),
@@ -1063,6 +1069,10 @@ impl Game {
                 if self.player(player).speed.is_none() && !out.contains(&starts) {
                     out.push(starts);
                 }
+            }
+            if let Some(over) = self.finished_saga(obj) {
+                out.push(over);
+                continue;
             }
             // [CR 704.5q, 122.3]
             let counters = &self.obj(obj).counters;

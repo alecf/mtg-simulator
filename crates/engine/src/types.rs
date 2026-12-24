@@ -178,8 +178,8 @@ flags! {
     Supertype { Basic, Legendary, Ongoing, Snow, World }
 
     /// Something a permanent can be that isn't a characteristic, and that isn't copied.
-    /// [CR 701.37b, 701.54b, 701.60b, 701.64b, 702.112b, 702.171b]
-    Designation { Monstrous, Suspected, Harnessed, Renowned, Embalmed, Saddled, Foretold, Plotted, Warped, RingBearer, CitysBlessing, EnduringStory }
+    /// [CR 701.37b, 701.54b, 701.60b, 701.64b, 702.112b, 702.171b, 720.3b]
+    Designation { Monstrous, Suspected, Harnessed, Renowned, Embalmed, Saddled, Foretold, Plotted, Warped, RingBearer, Solved, CitysBlessing, EnduringStory }
 }
 
 pub type ColorSet = EnumSet<Color>;
@@ -324,6 +324,8 @@ impl CounterKind {
 }
 
 /// The kinds the rules themselves use.
+/// [CR 715.3]
+pub(crate) static LORE: LazyLock<CounterKind> = LazyLock::new(|| CounterKind::new("lore"));
 pub(crate) static LOYALTY: LazyLock<CounterKind> = LazyLock::new(|| CounterKind::new("loyalty"));
 pub(crate) static DEFENSE: LazyLock<CounterKind> = LazyLock::new(|| CounterKind::new("defense"));
 pub(crate) static SHIELD: LazyLock<CounterKind> = LazyLock::new(|| CounterKind::new("shield"));

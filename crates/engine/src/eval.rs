@@ -479,6 +479,15 @@ impl Game {
                 of.map(spent).sum::<usize>() as i32
             }
             // [CR 702.179f]
+            Value::Level(r) => {
+                let all = self.ref_objects(r, s).into_iter();
+                all.map(|o| self.obj(o).level.max(1) as i32).sum()
+            }
+            Value::FinalChapter(r) => {
+                // Also of one that is just entering.
+                let all = self.refs(r, s).into_iter().filter_map(Entity::object);
+                all.map(|o| self.chars(o).final_chapter() as i32).sum()
+            }
             Value::Speed(who) => {
                 let who = self.ref_players(who, s).into_iter();
                 who.map(|p| self.player(p).speed.unwrap_or(0) as i32).sum()
@@ -557,6 +566,10 @@ impl Game {
         self.counters(on).get(kind).copied().unwrap_or(0)
     }
 
+    /// Whether it entered the battlefield this turn.
+    pub(crate) fn entered_now(&self, o: &Object) -> bool {
+        o.zone == Zone::Battlefield && o.arrived >= self.player(self.turn.active).turn_began
+    }
     /// The value of X of something on the stack. Anywhere else it is 0.
     /// [CR 107.3e, 107.3g]
     pub(crate) fn x_of(&self, id: ObjId) -> i32 {
@@ -982,9 +995,7 @@ impl Game {
             Filter::Tapped => o.tapped,
             Filter::Untapped => !o.tapped,
             Filter::Goaded => c.goaded_by != PlayerSet::NONE,
-            Filter::EnteredNow => {
-                o.zone == Zone::Battlefield && o.arrived >= self.player(self.turn.active).turn_began
-            }
+            Filter::EnteredNow => self.entered_now(o),
             Filter::Designated(d) => c.designations.contains(*d),
             Filter::BasePower(cmp, v) => {
                 c.base_power_toughness().0.is_some_and(|p| cmp.holds(p, self.value(v, s, None)))

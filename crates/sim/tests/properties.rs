@@ -1804,6 +1804,28 @@ fn games_with_cards_that_can_be_cast_as_several_things_keep_all_invariants() {
     check_many(&matchup(INSETS, INSETS), 70, games(100), 12, None).unwrap();
 }
 
+const FRAMES: &[(usize, &str)] = &[
+    (9, "Plains"),
+    (7, "Island"),
+    (4, "Swamp"),
+    (4, "Mountain"),
+    (4, "History of Benalia"),
+    (3, "The Eldest Reborn"),
+    (4, "Love Song of Night and Day"),
+    (4, "Wizard Class"),
+    (4, "Student of Warfare"),
+    (3, "Case of the Crimson Pulse"),
+    (3, "Debris Field Crusher"),
+    (3, "Memnite"),
+    (3, "Hill Giant"),
+    (3, "Elite Vanguard"),
+    (2, "Clone"),
+];
+#[test]
+fn games_with_sagas_classes_and_levels_keep_all_invariants() {
+    check_many(&matchup(FRAMES, FRAMES), 71, games(100), 12, None).unwrap();
+}
+
 const EXAMPLES_BLUE_BLACK: &[(usize, &str)] = &[
     (8, "Island"),
     (8, "Swamp"),
@@ -2021,6 +2043,7 @@ fn every_card_with_an_ability_is_played() {
         BONDS,
         FACES,
         INSETS,
+        FRAMES,
         EXAMPLES_BLUE_BLACK,
         EXAMPLES_RED_GREEN_WHITE,
         RARITIES,

@@ -694,6 +694,36 @@
     ],
     // [CR 702.162a]
     MoreThanMeetsTheEye: [AlternativeCost(cost: [Given], name: "#name", transformed: true)],
+    // [CR 702.87a]
+    LevelUp: [Activated(
+        cost: [Given], sorcery_speed: true, body: (effects: [PutCounters(kind: "level", on: This)]),
+    )],
+    // [CR 717.2a, 717.2c]
+    ClassLevel: [Activated(
+        cost: [Given], sorcery_speed: true,
+        only_if: Compare(Level(This), Eq, Sum([Given, N(-1)])),
+        body: (effects: [BecomeLevel(to: Given)]),
+    )],
+    // [CR 702.169a, 702.169b, 702.169c, 702.169d, 720.3c]
+    Solved: [Static(what: [This], only_if: Is(This, [Designated(Solved)]), does: [Gain([Given])])],
+    // [CR 702.184a]
+    Station: [Activated(
+        cost: [TapUntapped(what: [Type(Creature), ControlledBy(You), Other], slot: "#name")],
+        sorcery_speed: true,
+        body: (effects: [
+            PutCounters(kind: "charge", on: This, count: Power(Slot("#name"))),
+        ]),
+    )],
+    // What it does and its number are filled in by `keywords.rs`. [CR 715.2, 715.2b]
+    Chapter: [Triggered(when: CountersPut(kind: "lore", what: [This]), body: (effects: []))],
+    // [CR 702.155b, 715.3b]
+    ReadAhead: [Replace(
+        would: Enter(what: [This]), only_if: Is(This, [Subtype("Saga")]),
+        does: [First([
+            ChooseNumber(min: 1, max: FinalChapter(This), slot: "#name"),
+            Change([Counters(kind: "lore", count: Stored("#name"))]),
+        ])],
+    )],
     // [CR 702.161a]
     LivingMetal: [Static(
         what: [This], only_if: TurnOf(You), does: [CardTypes(types: [Artifact, Creature], keep: true)],

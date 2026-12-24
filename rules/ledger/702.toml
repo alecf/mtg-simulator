@@ -3861,23 +3861,31 @@ tests = [
 
 ["702.87"]
 hash = "46cc8f367eea"
-status = "todo"
-note = "M7: leveler cards (711)."
+status = "definitional"
+note = "The heading of the rules for level up, 702.87a to 702.87c."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.87a"]
 hash = "b61e44ac598b"
-status = "todo"
-note = "M7: leveler cards (711)."
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/frames.rs::a_leveler",
+]
 
 ["702.87b"]
 hash = "1d4d7d7d79d6"
-status = "todo"
-note = "M7: leveler cards (711)."
+status = "definitional"
+note = "Which cards are called leveler cards."
 
 ["702.87c"]
 hash = "b242b8aa5433"
-status = "todo"
-note = "M7: leveler cards (711)."
+status = "definitional"
+note = "A pointer: Classes have levels of their own (717), not level counters."
 
 ["702.88"]
 hash = "1cf887c6e6bb"
@@ -6202,23 +6210,42 @@ tests = [
 
 ["702.155"]
 hash = "e4dfa2f0b4f9"
-status = "todo"
-note = "M7: Sagas (715)."
+status = "definitional"
+note = "The heading of the rules for read ahead, 702.155a to 702.155c."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.155a"]
 hash = "81cacb16cc83"
-status = "todo"
-note = "M7: Sagas (715)."
+status = "implemented"
+code = [
+  "crates/engine/src/sagas.rs::chapter_can_trigger",
+]
+tests = [
+  "crates/cards/tests/rules/frames.rs::read_ahead",
+]
 
 ["702.155b"]
 hash = "ac419557f29d"
-status = "todo"
-note = "M7: Sagas (715)."
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/frames.rs::read_ahead",
+]
 
 ["702.155c"]
 hash = "3e555c56c212"
-status = "todo"
-note = "M7: Sagas (715)."
+status = "implemented"
+code = [
+  "crates/engine/src/sagas.rs::chapter_can_trigger",
+  "crates/engine/src/sagas.rs::reads_again",
+]
+tests = [
+  "crates/cards/tests/rules/frames.rs::other_solved_abilities",
+]
 
 ["702.156"]
 hash = "4197769291ad"
@@ -6625,28 +6652,52 @@ note = "About casting cards face down in general; the behavior is in 708."
 
 ["702.169"]
 hash = "eb858c458b64"
-status = "todo"
-note = "M7: Case cards (720)."
+status = "definitional"
+note = "The heading of the rules for solved, 702.169a to 702.169d."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.169a"]
 hash = "98a6c6ecf7fd"
-status = "todo"
-note = "M7: Case cards (720)."
+status = "definitional"
+note = "What follows \"Solved —\" on a Case; 702.169b to 702.169d say how it works."
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/frames.rs::a_case",
+]
 
 ["702.169b"]
 hash = "7e9401491430"
-status = "todo"
-note = "M7: Case cards (720)."
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/frames.rs::other_solved_abilities",
+]
 
 ["702.169c"]
 hash = "ac72aed064a7"
-status = "todo"
-note = "M7: Case cards (720)."
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/frames.rs::a_case",
+]
 
 ["702.169d"]
 hash = "aa5950e2f124"
-status = "todo"
-note = "M7: Case cards (720)."
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/frames.rs::other_solved_abilities",
+]
 
 ["702.170"]
 hash = "a0f0539ade59"
@@ -7224,18 +7275,26 @@ tests = [
 
 ["702.184"]
 hash = "115ccf961065"
-status = "todo"
-note = "M7: station cards (722)."
+status = "definitional"
+note = "The heading of the rules for station, 702.184a to 702.184c."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.184a"]
 hash = "03ad551c06d0"
-status = "todo"
-note = "M7: station cards (722)."
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/frames.rs::a_station_card",
+]
 
 ["702.184b"]
 hash = "cd9b1035a2f5"
-status = "todo"
-note = "M7: station cards (722)."
+status = "definitional"
+note = "Which cards are called station cards."
 
 ["702.184c"]
 hash = "f8e2604acb0f"
