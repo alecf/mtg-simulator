@@ -107,6 +107,22 @@ fn a_token_does_not_come_back() {
     assert!(s.game.exile().is_empty());
 }
 
+// Not even to be asked how it would enter. [CR 111.8, 614.12]
+#[test]
+fn a_token_that_would_enter_specially_does_not_come_back() {
+    let mut s = Scenario::new()
+        .define(
+            r#"[(name: "Slow", types: [Enchantment], abilities: [
+            Replace(would: Enter(what: [Type(Creature)]), does: [Tapped])])]"#,
+        )
+        .hand(A, "Dragon Fodder; Cloudshift")
+        .battlefield(A, "2 Mountain; Plains; Slow")
+        .start(A, PrecombatMain);
+    s.cast_and_resolve(A, "Dragon Fodder").cast_at(A, "Cloudshift", "Goblin Token").resolve();
+    assert_eq!(tokens(&s, A), ["Goblin Token"]);
+    assert!(s.game.exile().is_empty());
+}
+
 // [CR 111.10a, 111.10b, 111.10c, 605.1a]
 #[test]
 fn treasure_food_and_gold() {

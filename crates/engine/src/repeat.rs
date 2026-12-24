@@ -374,6 +374,7 @@ macro_rules! structs {
                     "timestamp"
                         | "at"
                         | "controlled_since"
+                        | "arrived"
                         | "turn_began"
                         | "upkeep_began"
                         | "last_upkeep_began"

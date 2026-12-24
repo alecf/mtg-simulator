@@ -45,6 +45,7 @@ mod mana;
 mod markers;
 mod mode_keywords;
 mod newer;
+mod newest_keywords;
 mod outside;
 mod paying_instead;
 mod permissions;

@@ -74,8 +74,22 @@ impl std::ops::Deref for Named {
     }
 }
 
-/// An activated ability with what its keyword adds to it.
+/// An activated ability with what its keyword adds to it. What gives the object an ability works
+/// where that would. [CR 702.178b]
 fn together(keyword: Ability, own: Option<&Ability>) -> Ability {
+    if let (Ability::Static(k), Some(own)) = (&keyword, own)
+        && let Some(zone) = match own {
+            Ability::Activated(a) => Some(a.zone),
+            Ability::Triggered(a) => Some(a.zone),
+            Ability::Static(a) => Some(a.zone),
+            _ => None,
+        }
+    {
+        let mut k = (**k).clone();
+        k.zone = zone;
+        k.what.push(Filter::In(zone));
+        return Ability::Static(Arc::new(k));
+    }
     let (Ability::Activated(k), Some(Ability::Activated(own))) = (&keyword, own) else {
         return keyword;
     };
@@ -437,6 +451,33 @@ pub enum Keyword {
     Boast,
     /// "Exhaust — [activated ability]". [CR 702.177]
     Exhaust,
+    /// [CR 702.131]
+    Ascend,
+    /// [CR 702.195]
+    Storied,
+    /// "Start your engines!" [CR 702.179]
+    StartYourEngines,
+    /// "Max speed — [ability]". [CR 702.178]
+    MaxSpeed,
+    /// "∞ — [ability]". [CR 702.186]
+    Infinity,
+    /// "Firebending N". [CR 702.189]
+    Firebending,
+    /// "Sneak [cost]". [CR 702.190]
+    Sneak,
+    /// [CR 702.191]
+    Increment,
+    /// [CR 702.192]
+    Paradigm,
+    /// "Power-up — [activated ability]". [CR 702.193]
+    PowerUp,
+    /// "Teamwork N". [CR 702.194]
+    Teamwork,
+    /// "Beam me up [cost]". [CR 702.196]
+    BeamMeUp,
+    /// "Gift a [something]", with what the promised player, `PaidWith("Gift")`, gets as the effects
+    /// of `ability`. [CR 702.174]
+    Gift,
     /// "Suspend N—[cost]". [CR 702.62]
     Suspend,
     /// Suspend without a number or a cost, as effects give it to a card in exile.

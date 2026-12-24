@@ -478,4 +478,7 @@
         RemoveCounters(kind: "time", count: N(1), from: Slot("#sooner")),
         Did(act: TimeTravel, who: Slot("#p")),
     ])],
+    Firebend: [],
+    BeamUp: [],
+    Gift: [],
 }

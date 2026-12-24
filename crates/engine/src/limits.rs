@@ -63,6 +63,11 @@ impl Working<'_> {
     }
 }
 
+/// The conditions that it consists of.
+fn all_of(c: &Condition) -> &[Condition] {
+    if let Condition::AllOf(v) = c { v } else { std::slice::from_ref(c) }
+}
+
 impl Game {
     /// Abilities that work all the time, on the battlefield or as emblems, and what
     /// effects have changed about the rules for a time.
@@ -756,13 +761,14 @@ impl Game {
         let is_open =
             |c: &Condition| self.is_open_condition(c, s.source) || matches!(c, Condition::Paid(_));
         let holds = |c: &Condition| open && is_open(c) || self.holds(c, &scope);
-        f.only_if.as_ref().is_none_or(holds).then_some(f)
+        f.only_if.iter().flat_map(all_of).all(holds).then_some(f)
     }
     fn permission_is_open(&self, f: &AsThoughFlash, spell: ObjId) -> bool {
         f.of.like().iter().any(|f| self.is_open(f, spell))
-            || f.only_if.as_ref().is_some_and(|c| {
-                self.is_open_condition(c, spell) || matches!(c, Condition::Paid(_))
-            })
+            || f.only_if
+                .iter()
+                .flat_map(all_of)
+                .any(|c| self.is_open_condition(c, spell) || matches!(c, Condition::Paid(_)))
     }
 
     /// When `p` can cast this card now with priority, if at all.
@@ -790,16 +796,18 @@ impl Game {
         cheapest.map(|f| f.cost.clone()).unwrap_or_default()
     }
 
-    /// The optional costs of which one has to be paid to cast it at this time, if nothing else
+    /// The optional or alternative costs of which one has to be paid to cast it at this time, if nothing else
     /// would do. [CR 702.48a]
     pub(crate) fn costs_for_timing(&self, s: &Scope, t: Timing) -> Option<Vec<crate::card::Slot>> {
         if t != Timing::MaybeAsThoughFlash {
             return None;
         }
         let ways = self.flash_permissions(s, true).into_iter();
-        ways.map(|f| match &f.only_if {
-            Some(Condition::Paid(name)) => Some(name.clone()),
-            _ => None,
+        ways.map(|f| {
+            f.only_if.iter().flat_map(all_of).find_map(|c| match c {
+                Condition::Paid(name) => Some(name.clone()),
+                _ => None,
+            })
         })
         .collect()
     }

@@ -5,7 +5,7 @@ hash = "658bf7344e7d"
 status = "implemented"
 code = [
   "crates/engine/src/frame.rs::step_step",
-  "crates/engine/src/state.rs::retain",
+  "crates/engine/src/state.rs::wears_off",
 ]
 tests = [
   "crates/cards/tests/rules/damage.rs::first_strike",

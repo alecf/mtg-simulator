@@ -1,0 +1,314 @@
+// The city's blessing and an enduring story, speed, ∞, and keywords of recent sets.
+// CR 702.131, 702.174, 702.178, 702.179, 702.186, 702.189-702.196.
+[
+    (name: "Skymarcher Aspirant", mana_cost: "{W}", types: [Creature],
+     subtypes: ["Vampire", "Soldier"], power: 2, toughness: 1, abilities: [
+        Keyword(Ascend),
+        Static(
+            what: [This], only_if: Is(You, [Designated(CitysBlessing)]),
+            does: [Gain([Keyword(Flying)])],
+        ),
+    ]),
+    (name: "Secrets of the Golden City", mana_cost: "{1}{U}{U}", types: [Sorcery], abilities: [
+        Keyword(Ascend),
+        Spell(effects: [If(
+            cond: Is(You, [Designated(CitysBlessing)]),
+            then: [Draw(who: You, count: N(3))], or_else: [Draw(who: You, count: N(2))],
+        )]),
+    ]),
+    (name: "Ori, Keeper of Songs", mana_cost: "{2}{W}", supertypes: [Legendary],
+     types: [Creature], subtypes: ["Dwarf", "Bard"], power: 3, toughness: 3, abilities: [
+        Keyword(Storied),
+        Static(
+            what: [This], only_if: Is(You, [Designated(EnduringStory)]),
+            does: [Boost(power: N(1)), Gain([Keyword(Vigilance)])],
+        ),
+    ]),
+    (name: "Thorin Oakenshield", mana_cost: "{R}{W}", supertypes: [Legendary],
+     types: [Creature], subtypes: ["Dwarf", "Noble"], power: 3, toughness: 2, abilities: [
+        Keyword(Trample), Keyword(Storied),
+        Static(
+            what: [OneOf([Type(Artifact), Type(Creature)]), ControlledBy(You)],
+            only_if: Is(You, [Designated(EnduringStory)]),
+            does: [Gain([Named(word: Ward, cost: [Mana("{1}")])])],
+        ),
+    ]),
+
+    (name: "Endrider Catalyzer", mana_cost: "{1}{R}", types: [Creature],
+     subtypes: ["Human", "Warrior"], power: 3, toughness: 1, abilities: [
+        Keyword(StartYourEngines),
+        Named(word: MaxSpeed, ability: Activated(
+            cost: [Tap], body: (effects: [AddMana([Red, Red])]),
+        )),
+    ]),
+    (name: "Walking Sarcophagus", mana_cost: "{2}", types: [Artifact, Creature],
+     subtypes: ["Zombie", "Cat"], power: 2, toughness: 1, abilities: [
+        Keyword(StartYourEngines),
+        Named(word: MaxSpeed, ability: Static(does: [Boost(power: N(1), toughness: N(2))])),
+    ]),
+    (name: "Loxodon Surveyor", mana_cost: "{2}{G}", types: [Creature],
+     subtypes: ["Elephant", "Scout"], power: 3, toughness: 3, abilities: [
+        Keyword(StartYourEngines),
+        Named(word: MaxSpeed, ability: Activated(
+            cost: [Mana("{3}"), Exile(what: [This, In(Graveyard)])], zone: Graveyard,
+            body: (effects: [Draw(who: You)]),
+        )),
+    ]),
+    (name: "Momentum Breaker", mana_cost: "{1}{B}", types: [Enchantment], abilities: [
+        Keyword(StartYourEngines),
+        Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [
+            ForEach(what: Opponents, slot: "p", do: [If(
+                cond: Exists([
+                    ControlledBy(Slot("p")), OneOf([Type(Creature), Subtype("Vehicle")]),
+                ]),
+                then: [Sacrifice(
+                    who: Slot("p"), what: [OneOf([Type(Creature), Subtype("Vehicle")])],
+                )],
+                or_else: [Discard(who: Slot("p"))],
+            )]),
+        ])),
+        Activated(
+            cost: [Mana("{2}"), Sacrifice(what: [This])],
+            body: (effects: [GainLife(who: You, amount: Speed(You))]),
+        ),
+    ]),
+
+    (name: "The Mind Stone", mana_cost: "{1}{W}", supertypes: [Legendary], types: [Artifact],
+     subtypes: ["Infinity", "Stone"], abilities: [
+        Keyword(Indestructible),
+        Activated(cost: [Tap], body: (effects: [AddMana([White])])),
+        Activated(
+            cost: [Mana("{5}{W}"), Tap], body: (effects: [Act(act: Harness, what: This)]),
+        ),
+        Named(word: Infinity, ability: Triggered(
+            when: Step(step: End, whose: You),
+            body: (
+                targets: [(what: [Not(Type(Land)), ControlledBy(You), Other], min: N(0))],
+                effects: [
+                    Move(what: Target(0), to: Exile, slot: "it"),
+                    Move(what: Slot("it"), to: Battlefield, under: Owner),
+                ],
+            ),
+        )),
+    ]),
+
+    (name: "Fire Sages", mana_cost: "{1}{R}", types: [Creature], subtypes: ["Human", "Cleric"],
+     power: 2, toughness: 2, abilities: [
+        Named(word: Firebending, n: N(1)),
+        Activated(
+            cost: [Mana("{1}{R}{R}")], body: (effects: [PutCounters(kind: "+1/+1", on: This)]),
+        ),
+    ]),
+    (name: "Mai and Zuko", mana_cost: "{1}{U}{B}{R}", supertypes: [Legendary], types: [Creature],
+     subtypes: ["Human", "Noble", "Ally"], power: 3, toughness: 5, abilities: [
+        Named(word: Firebending, n: N(3)),
+        AsThoughFlash(of: Spells(
+            cast_by: You, what: [OneOf([Subtype("Ally"), Type(Artifact)])],
+        )),
+    ]),
+
+    (name: "Donatello's Technique", mana_cost: "{2}{U}", types: [Sorcery], abilities: [
+        Named(word: Sneak, cost: [Mana("{U}")]),
+        Spell(effects: [Draw(who: You, count: N(2))]),
+    ]),
+    (name: "Jennika's Technique", mana_cost: "{2}{R}", types: [Instant], abilities: [
+        Named(word: Sneak, cost: [Mana("{R}")]),
+        Spell(effects: [Damage(to: All([Type(Creature)]), amount: N(2))]),
+    ]),
+    (name: "Leonardo, Big Brother", mana_cost: "{2}{W}", supertypes: [Legendary],
+     types: [Creature], subtypes: ["Mutant", "Ninja", "Turtle"], power: 1, toughness: 3,
+     abilities: [
+        Named(word: Sneak, cost: [Mana("{W}")]),
+        Static(what: [This], does: [
+            Boost(power: Count(All([Type(Creature), ControlledBy(You), Other]))),
+        ]),
+    ]),
+
+    (name: "Hungry Graffalon", mana_cost: "{3}{G}", types: [Creature], subtypes: ["Giraffe"],
+     power: 3, toughness: 4, abilities: [Keyword(Reach), Keyword(Increment)]),
+    (name: "Cuboid Colony", mana_cost: "{G}{U}", types: [Creature], subtypes: ["Insect"],
+     power: 1, toughness: 1, abilities: [
+        Keyword(Flash), Keyword(Flying), Keyword(Trample), Keyword(Increment),
+    ]),
+
+    (name: "Decorum Dissertation", mana_cost: "{3}{B}{B}", types: [Sorcery],
+     subtypes: ["Lesson"], abilities: [
+        Spell(targets: [(what: [Player])], effects: [
+            Draw(who: Target(0), count: N(2)), LoseLife(who: Target(0), amount: N(2)),
+        ]),
+        Keyword(Paradigm),
+    ]),
+    (name: "Germination Practicum", mana_cost: "{3}{G}{G}", types: [Sorcery],
+     subtypes: ["Lesson"], abilities: [
+        Spell(effects: [PutCounters(
+            kind: "+1/+1", count: N(2), on: All([Type(Creature), ControlledBy(You)]),
+        )]),
+        Keyword(Paradigm),
+    ]),
+
+    (name: "Volcanic Villain", mana_cost: "{2}{R}", types: [Creature],
+     subtypes: ["Elemental", "Villain"], power: 3, toughness: 2, abilities: [
+        Keyword(Haste),
+        Named(word: PowerUp, ability: Activated(
+            cost: [Mana("{5}{R}")],
+            body: (effects: [PutCounters(kind: "+1/+1", count: N(2), on: This)]),
+        )),
+    ]),
+    (name: "Marvel Boy, Noh-Varr", mana_cost: "{1}{R/W}", supertypes: [Legendary],
+     types: [Creature], subtypes: ["Kree", "Soldier", "Hero"], power: 1, toughness: 1,
+     abilities: [Triggered(
+        when: AnyOf([
+            Moves(what: [Type(Creature), ControlledBy(You), Other], to: Battlefield),
+            Activates(who: You, word: PowerUp),
+        ]),
+        body: (effects: [PutCounters(kind: "+1/+1", on: This)]),
+    )]),
+
+    (name: "Beast Mode", mana_cost: "{1}{G}", types: [Instant], abilities: [
+        Named(word: Teamwork, n: N(1)),
+        Spell(targets: [(what: [Type(Creature)])], effects: [
+            Lasting(what: Target(0), does: [
+                Boost(power: N(2), toughness: N(2)), Gain([Keyword(Trample)]),
+            ]),
+            If(cond: Paid("Teamwork"), then: [PutCounters(kind: "+1/+1", on: Target(0))]),
+        ]),
+    ]),
+    (name: "Cruel Alliance", mana_cost: "{2}{B}", types: [Sorcery], abilities: [
+        Named(word: Teamwork, n: N(2)),
+        Spell(
+            targets: [
+                (
+                    what: [Type(Creature), ManaValue(Le, N(3))],
+                    min: Sum([N(1), Times(-1, TimesPaid("Teamwork"))]),
+                    max: Sum([N(1), Times(-1, TimesPaid("Teamwork"))]),
+                ),
+                (what: [Type(Creature)], min: TimesPaid("Teamwork"), max: TimesPaid("Teamwork")),
+            ],
+            effects: [
+                Move(what: Each([Target(0), Target(1)]), to: Exile),
+                If(cond: Paid("Teamwork"), then: [GainLife(who: You, amount: N(3))]),
+            ],
+        ),
+    ]),
+
+    (name: "Open Communications", mana_cost: "{U}", types: [Sorcery], abilities: [
+        Spell(effects: [Draw(who: You)]),
+        Named(word: BeamMeUp, cost: [Mana("{2}{U}")]),
+    ]),
+    (name: "Energize", mana_cost: "{1}{U}", types: [Sorcery], abilities: [
+        Spell(
+            targets: [(what: [Type(Creature), ControlledBy(Opponents)])],
+            effects: [Move(what: Target(0), to: Hand)],
+        ),
+        Named(word: BeamMeUp, cost: [Mana("{3}{U}")]),
+    ]),
+    (name: "Marooned", mana_cost: "{U}", types: [Enchantment], subtypes: ["Aura"], abilities: [
+        Enchant([OneOf([Type(Artifact), Type(Creature)])]),
+        Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [
+            MayPay(cost: [Mana("{3}")], then: [Tap(Host(This))]),
+        ])),
+        Cant(what: UntapInStep([Among(Host(This))])),
+        Cant(what: BeUsedFor(what: [Among(Host(This))], act: BeamUp)),
+    ]),
+
+    (name: "Scrapshooter", mana_cost: "{1}{G}{G}", types: [Creature],
+     subtypes: ["Raccoon", "Archer"], power: 4, toughness: 4, abilities: [
+        Named(word: Gift, ability: Spell(effects: [Draw(who: PaidWith("Gift"))])),
+        Keyword(Reach),
+        Triggered(when: Moves(what: [This], to: Battlefield), only_if: Paid("Gift"), body: (
+            targets: [(what: [
+                OneOf([Type(Artifact), Type(Enchantment)]), ControlledBy(Opponents),
+            ])],
+            effects: [Destroy(Target(0))],
+        )),
+    ]),
+    (name: "Wear Down", mana_cost: "{1}{G}", types: [Sorcery], abilities: [
+        Named(word: Gift, ability: Spell(effects: [Draw(who: PaidWith("Gift"))])),
+        Spell(
+            targets: [(
+                what: [OneOf([Type(Artifact), Type(Enchantment)])],
+                min: Sum([N(1), TimesPaid("Gift")]), max: Sum([N(1), TimesPaid("Gift")]),
+            )],
+            effects: [Destroy(Target(0))],
+        ),
+    ]),
+    (name: "Crumb and Get It", mana_cost: "{W}", types: [Instant], abilities: [
+        Named(word: Gift, ability: Spell(effects: [
+            Create(who: PaidWith("Gift"), token: Named(Food)),
+        ])),
+        Spell(targets: [(what: [Type(Creature), ControlledBy(You)])], effects: [
+            Lasting(what: Target(0), does: [Boost(power: N(2), toughness: N(2))]),
+            If(cond: Paid("Gift"), then: [
+                Lasting(what: Target(0), does: [Gain([Keyword(Indestructible)])]),
+            ]),
+        ]),
+    ]),
+    (name: "Longstalk Brawl", mana_cost: "{G}", types: [Sorcery], abilities: [
+        Named(word: Gift, ability: Spell(effects: [Create(
+            who: PaidWith("Gift"), tapped: true,
+            token: New(
+                colors: [Blue], types: [Creature], subtypes: ["Fish"],
+                power: N(1), toughness: N(1),
+            ),
+        )])),
+        Spell(
+            targets: [
+                (what: [Type(Creature), ControlledBy(You)]),
+                (what: [Type(Creature), Not(ControlledBy(You))]),
+            ],
+            effects: [
+                If(cond: Paid("Gift"), then: [PutCounters(kind: "+1/+1", on: Target(0))]),
+                Fight(Target(0), Target(1)),
+            ],
+        ),
+    ]),
+    (name: "Blooming Blast", mana_cost: "{1}{R}", types: [Instant], abilities: [
+        Named(word: Gift, ability: Spell(effects: [
+            Create(who: PaidWith("Gift"), token: Named(Treasure)),
+        ])),
+        Spell(targets: [(what: [Type(Creature)])], effects: [
+            Damage(to: Target(0), amount: N(2)),
+            If(cond: Paid("Gift"), then: [
+                Damage(to: Controller(Target(0)), amount: N(3)),
+            ]),
+        ]),
+    ]),
+    (name: "Octomancer", mana_cost: "{3}{G}{U}", types: [Creature], subtypes: ["Frog", "Druid"],
+     power: 3, toughness: 3, abilities: [
+        Named(word: Gift, ability: Spell(effects: [Create(
+            who: PaidWith("Gift"),
+            token: New(
+                colors: [Blue], types: [Creature], subtypes: ["Octopus"],
+                power: N(8), toughness: N(8),
+            ),
+        )])),
+        Triggered(when: Step(step: End, whose: Players), body: (
+            targets: [(what: [Type(Creature), Token, EnteredNow])],
+            effects: [Create(token: CopyOf(of: Target(0)))],
+        )),
+    ]),
+    (name: "Jolly Gerbils", mana_cost: "{1}{W}", types: [Creature],
+     subtypes: ["Hamster", "Citizen"], power: 2, toughness: 3, abilities: [
+        Triggered(when: Does(act: Gift, who: You), body: (effects: [Draw(who: You)])),
+    ]),
+    (name: "Perch Protection", mana_cost: "{4}{W}{W}", types: [Instant], abilities: [
+        Named(word: Gift, ability: Spell(effects: [ExtraTurn(who: PaidWith("Gift"))])),
+        Spell(effects: [
+            Create(count: N(4), token: New(
+                colors: [Blue], types: [Creature], subtypes: ["Bird"],
+                power: N(2), toughness: N(2), abilities: [Keyword(Flying)],
+            )),
+            If(cond: Paid("Gift"), then: [
+                Phase(out: All([ControlledBy(You)])),
+                Rules(
+                    rules: [
+                        Cant(what: GainLife(You)), Cant(what: LoseLife(You)),
+                        PlayersHave(have: [Named(word: Protection)]),
+                    ],
+                    until: NextTurn(You),
+                ),
+            ]),
+            Move(what: This, to: Exile),
+        ]),
+    ]),
+]

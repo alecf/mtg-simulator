@@ -5,7 +5,7 @@ hash = "4355624f206c"
 status = "definitional"
 note = "All values are integers by type (i32, u32); how fractions are avoided is 107.1a."
 code = [
-  "crates/engine/src/state.rs::retain",
+  "crates/engine/src/state.rs::wears_off",
 ]
 tests = [
   "crates/cards/tests/rules/mana.rs::half_rounded_up",

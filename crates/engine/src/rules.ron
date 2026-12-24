@@ -1,0 +1,11 @@
+// Abilities that no object has, only the rules of the game. Each player controls their own.
+[
+    // [CR 702.179d]
+    Triggered(
+        when: LosesLife(who: Opponents), together: true, per_turn: 1,
+        only_if: AllOf([
+            TurnOf(You), Compare(Speed(You), Ge, N(1)), Compare(Speed(You), Le, N(3)),
+        ]),
+        body: (effects: [IncreaseSpeed()]),
+    ),
+]

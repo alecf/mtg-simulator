@@ -131,3 +131,8 @@ decklist) until a card has been brought in without being shown.
   that forbid it, not by whether it has targets or could be paid for.
 - **The foretell cost of another player's card** isn't shown, as it would tell which card it is.
   Two cards foretold by one player can be told apart by their order (702.143e).
+- **What a creature was attacking** (702.190b) is a record of the past, so a static ability may use
+  it although the creature has left. 604.7 forbids last-known information, not that.
+- **A paradigm spell's copy** (702.192a) is made from the object as it last was, wherever its card is
+  by then: the text says "this object", not "the exiled card".
+- **Abilities without a source** (speed, 702.179d) belong to a hidden object that is in no zone.

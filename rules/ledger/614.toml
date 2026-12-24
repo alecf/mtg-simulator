@@ -323,6 +323,7 @@ tests = [
   "crates/cards/tests/rules/fine_points.rs::entering_with_counters_and_so_tapped",
   "crates/cards/tests/rules/fine_points.rs::the_order_of_a_copy",
   "crates/cards/tests/rules/interactions.rs::entering_under_humility",
+  "crates/cards/tests/rules/tokens.rs::a_token_that_would_enter_specially_does_not_come_back",
 ]
 examples = [
   { hash = "a3349a53e7f8", tests = ["crates/cards/tests/rules/protecting.rs::tokens_of_voice_of_all"] },

@@ -54,7 +54,7 @@ status = "implemented"
 code = [
   "crates/engine/src/game.rs::new",
   "crates/engine/src/game.rs::sideboard",
-  "crates/engine/src/state.rs::retain",
+  "crates/engine/src/state.rs::wears_off",
 ]
 tests = [
   "crates/cards/tests/rules/outside.rs::sideboards_are_private",

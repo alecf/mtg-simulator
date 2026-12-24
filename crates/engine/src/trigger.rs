@@ -110,6 +110,20 @@ impl Game {
                 }));
             }
         }
+        // Those that nothing has. [CR 702.179d]
+        let rules = self.chars_arc(Object::RULES);
+        for you in self.apnap().collect::<Vec<_>>() {
+            for (index, a) in rules.triggered() {
+                let id = rules.ability_id(index);
+                let scope = Scope::new(Object::RULES, you).given(id);
+                let when: Vec<_> = a.when.parts().iter().collect();
+                let causes = self.all_causes(a, &when, events, &scope, &|_| None);
+                found.extend(causes.into_iter().map(|(from, cause)| {
+                    let ability = StackAbility::triggered(Object::RULES, a, Some(id));
+                    (from, Pending::new(you, ability, cause))
+                }));
+            }
+        }
         // Delayed ones trigger once, unless they have a duration. [CR 603.7b]
         let mut i = 0;
         while i < self.delayed.len() {
@@ -131,7 +145,7 @@ impl Game {
                     ..Pending::new(d.controller, ability, cause)
                 }
             };
-            if d.this_turn && !d.next {
+            if (d.this_turn || d.always) && !d.next {
                 found.extend(causes.into_iter().map(|(from, c)| (from, pending(c, vec![]))));
                 i += 1;
             } else if causes.is_empty() {

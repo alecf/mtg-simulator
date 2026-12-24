@@ -244,6 +244,7 @@ tests = [
   "crates/cards/tests/rules/keeping.rs::a_young_hero",
   "crates/cards/tests/rules/limits.rs::an_effect_says_someone_wins",
   "crates/cards/tests/rules/limits.rs::no_mana_was_spent",
+  "crates/cards/tests/rules/newest_keywords.rs::two_instances_of_increment",
   "crates/cards/tests/rules/triggers.rs::an_intervening_if",
   "crates/cards/tests/rules/triggers.rs::howling_mine",
   "crates/cards/tests/rules/triggers.rs::two_kicker_costs",
@@ -412,7 +413,7 @@ hash = "1b82ab59a096"
 status = "implemented"
 code = [
   "crates/engine/src/resolve.rs::carry_out",
-  "crates/engine/src/state.rs::retain",
+  "crates/engine/src/state.rs::wears_off",
 ]
 tests = [
   "crates/cards/tests/rules/triggers.rs::a_delayed_trigger",

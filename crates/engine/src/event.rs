@@ -171,6 +171,18 @@ pub enum Event {
     },
     EmptyMana {
         player: PlayerId,
+        /// Only what is lost as this step ends.
+        after: Option<Step>,
+    },
+    /// [CR 702.179a, 702.179c]
+    Speed {
+        player: PlayerId,
+        to: u32,
+    },
+    /// [CR 702.131c, 702.195b]
+    Get {
+        player: PlayerId,
+        what: Designation,
     },
     /// Contains its results. By an object, in combat or as an effect.
     /// [CR 120.1, 120.2a, 120.2b, 120.3]
@@ -237,6 +249,7 @@ pub enum Event {
     CopyCard {
         card: ObjId,
         by: PlayerId,
+        to: Option<Zone>,
         became: Option<ObjId>,
     },
     /// [CR 114.1]
@@ -907,7 +920,11 @@ impl Game {
     pub(crate) fn enters(&self, e: &Event) -> bool {
         match e {
             Event::Move(m) => {
-                m.to == Zone::Battlefield && self.present(m.obj).is_some_and(|o| o.zone != m.to)
+                // A token that has left can't come back. [CR 111.8]
+                m.to == Zone::Battlefield
+                    && self
+                        .present(m.obj)
+                        .is_some_and(|o| o.zone != m.to && !matches!(o.kind, ObjKind::Token(_)))
             }
             Event::CreateToken { .. } => true,
             _ => false,
@@ -1021,6 +1038,16 @@ impl Game {
         // Before anything can trigger from what has entered. [CR 603.6b]
         let changed = self.refresh();
         events.extend(changed);
+        // Before anything is checked for having triggered. [CR 702.131d, 702.195c]
+        let got = self.due();
+        if !got.is_empty() {
+            for mut e in got {
+                self.apply(&mut e);
+                events.push(e);
+            }
+            let changed = self.refresh();
+            events.extend(changed);
+        }
         for e in &events {
             if let Event::Move(Move {
                 to: Zone::Stack,
@@ -1047,6 +1074,22 @@ impl Game {
         }
     }
 
+    /// What players get because something is so at any time. [CR 702.131b, 702.195a]
+    fn due(&self) -> Vec<Event> {
+        let mut out = vec![];
+        for &o in &self.battlefield {
+            for a in &self.chars(o).abilities {
+                let Ability::AnyTime { only_if, get } = a else { continue };
+                let player = self.obj(o).controller.expect("it is a permanent");
+                if !self.player(player).designations.contains(*get)
+                    && self.holds(only_if, &Scope::new(o, player))
+                {
+                    out.push(Event::Get { player, what: *get });
+                }
+            }
+        }
+        out
+    }
     /// Work out the characteristics of everything again, before anything sees what has
     /// happened. [CR 611.3c, 613.5]
     fn refresh(&mut self) -> Vec<Event> {
@@ -1135,7 +1178,9 @@ impl Game {
             Event::TurnBegins { player, skips } => {
                 // Forget last-known information that nothing can refer to.
                 let keep = self.remembered();
-                self.objects.retain(|o| o.departed.is_none() || keep.contains(&o.id));
+                self.objects.retain(|o| {
+                    o.departed.is_none() || o.id == Object::RULES || keep.contains(&o.id)
+                });
                 let used: Vec<_> =
                     self.objects.iter().filter(|o| !o.used.is_empty()).map(|o| o.id).collect();
                 for o in used {
@@ -1380,8 +1425,8 @@ impl Game {
                 }
             }
             // [CR 112.1b, 112.2a, 707.12]
-            Event::CopyCard { card, by, became } => {
-                let (id, zone) = (self.new_id(), self.obj(*card).zone);
+            Event::CopyCard { card, by, to, became } => {
+                let (id, zone) = (self.new_id(), to.unwrap_or(self.obj(*card).zone));
                 let kind = ObjKind::Copy(Arc::new(self.copiable(*card)));
                 let known_by = PlayerSet::ALL;
                 self.objects.insert(Object { known_by, ..Object::new(id, kind, zone, *by, now) });
@@ -1477,7 +1522,14 @@ impl Game {
                     pool.remove(i);
                 }
             }
-            Event::EmptyMana { player } => self.players[player.index()].mana.clear(),
+            Event::EmptyMana { player, after } => {
+                let lost = |m: &Mana| after.is_none_or(|step| m.wears_off(step));
+                self.players[player.index()].mana.retain(|m| !lost(m));
+            }
+            Event::Speed { player, to } => self.players[player.index()].speed = Some(*to),
+            Event::Get { player, what } => {
+                self.players[player.index()].designations.insert(*what);
+            }
             Event::LoseLife { player, amount, .. } => {
                 let p = &mut self.players[player.index()];
                 p.life -= *amount as i32;

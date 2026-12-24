@@ -8,7 +8,7 @@ use crate::{
     frame::{Frame, Setup},
     rng::Rng,
     state::*,
-    types::{CardId, Counters, DEFENSE, Entity, LOYALTY, ObjId, PlayerId},
+    types::{CardId, Counters, DEFENSE, Designations, Entity, LOYALTY, ObjId, PlayerId},
     view::Chars,
 };
 use std::{collections::VecDeque, sync::Arc};
@@ -175,6 +175,9 @@ impl GameBuilder {
                     drawn_in_step: 0,
                     discarded: false,
                     companion: None,
+                    speed: None,
+                    designations: Designations::EMPTY,
+                    resolved: Default::default(),
                     lost: None,
                 })
                 .collect(),
@@ -234,6 +237,7 @@ impl GameBuilder {
             decisions: 0,
             log: vec![],
         };
+        g.objects.insert(Object::rules());
         let mut cards = vec![];
         let mut placed: Vec<ObjId> = vec![];
         let mut add = |g: &mut Game, p: Placement, placed: &[ObjId]| {

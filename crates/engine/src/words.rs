@@ -96,6 +96,11 @@ pub(crate) fn fill(t: &Ability, with: &Written) -> Result<Ability, String> {
         spares: nodes(spares.serialize(Writer)),
         cost: nodes(with.cost.serialize(Writer)),
         what: nodes(with.what.serialize(Writer)),
+        effects: match with.ability.as_deref() {
+            Some(Ability::Spell(b)) => nodes(b.effects.serialize(Writer)),
+            _ => vec![],
+        },
+        ability: with.ability.as_ref().map(|a| a.serialize(Writer).expect("it can be written")),
         n: with.n.as_ref().map(|n| n.serialize(Writer).expect("a number can be written")),
         name: Node::Text(name.to_string()),
     };
@@ -107,6 +112,12 @@ pub(crate) fn fill(t: &Ability, with: &Written) -> Result<Ability, String> {
     if all.any(&|n| n.is_given("Value")) && given.n.is_none() {
         return Err(missing("a number"));
     }
+    if all.any(&|n| n.is_given("Ability")) && given.ability.is_none() {
+        return Err(missing("an ability"));
+    }
+    if all.any(&|n| n.is_given("Effect")) && given.effects.is_empty() {
+        return Err(missing("effects"));
+    }
     all.fill(&given);
     Ability::deserialize(all).map_err(|e| format!("{:?}: {e}", with.word))
 }
@@ -114,6 +125,8 @@ struct Given {
     spares: Vec<Node>,
     cost: Vec<Node>,
     what: Vec<Node>,
+    effects: Vec<Node>,
+    ability: Option<Node>,
     n: Option<Node>,
     name: Node,
 }
@@ -155,6 +168,10 @@ impl Node {
             *self = given.n.clone().expect("it has been checked");
             return;
         }
+        if self.is_given("Ability") {
+            *self = given.ability.clone().expect("it has been checked");
+            return;
+        }
         match self {
             Node::Text(s) if s == "#name" => *self = given.name.clone(),
             Node::Some(n) | Node::Newtype(n) | Node::Variant { with: Some(n), .. } => n.fill(given),
@@ -164,6 +181,8 @@ impl Node {
                         v.extend(given.cost.iter().cloned());
                     } else if n.is_given("Filter") {
                         v.extend(given.what.iter().cloned());
+                    } else if n.is_given("Effect") {
+                        v.extend(given.effects.iter().cloned());
                     } else if matches!(n, Node::Variant { of: "Filter", name: "Spared", .. }) {
                         v.extend(given.spares.iter().cloned());
                     } else {

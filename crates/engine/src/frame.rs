@@ -3,7 +3,7 @@
 
 use crate::{
     announce::{Announce, ManaAbility, Pay, What},
-    card::{Ability, Cant},
+    card::{Ability, Cant, Keyword},
     combat::{CombatDamage, Declare},
     decision::{Choice, Kind, Reason},
     eval::{Paying, Scope},
@@ -561,8 +561,8 @@ impl Game {
                 }
                 let mut events: Vec<_> = self
                     .apnap()
-                    .filter(|p| !self.player(*p).mana.is_empty())
-                    .map(|player| Event::EmptyMana { player })
+                    .filter(|p| self.player(*p).mana.iter().any(|m| m.wears_off(step)))
+                    .map(|player| Event::EmptyMana { player, after: Some(step) })
                     .collect();
                 if step == Step::EndCombat {
                     events.push(Event::CombatEnds);
@@ -950,6 +950,14 @@ impl Game {
         }
         for &obj in &self.battlefield {
             let c = self.chars(obj);
+            // [CR 702.179a, 704.5aa]
+            if c.has(Keyword::StartYourEngines) {
+                let player = self.obj(obj).controller.expect("it is a permanent");
+                let starts = Event::Speed { player, to: 1 };
+                if self.player(player).speed.is_none() && !out.contains(&starts) {
+                    out.push(starts);
+                }
+            }
             // [CR 704.5q, 122.3]
             let counters = &self.obj(obj).counters;
             if counters.len() > 1 {

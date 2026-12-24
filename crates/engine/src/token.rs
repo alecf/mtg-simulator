@@ -161,6 +161,7 @@ impl Predefined {
             same: false,
             only: vec![],
             when_spent: None,
+            keep: None,
             choices: Palette::These(of.iter().map(|c| ManaType::from(*c)).collect()),
             count: Value::N(1),
         };
@@ -261,6 +262,7 @@ impl Predefined {
                     same: false,
                     only: vec![not],
                     when_spent: None,
+                    keep: None,
                     choices: Palette::These(vec![ManaType::Colorless]),
                     count: Value::N(1),
                 };

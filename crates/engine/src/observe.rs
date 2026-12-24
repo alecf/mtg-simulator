@@ -51,6 +51,10 @@ pub struct PlayerView {
     pub sideboard: Vec<ObjectView>,
     /// Unspent mana, which everybody knows. [CR 106.4a, 106.4b]
     pub mana: Vec<ManaType>,
+    /// [CR 702.179b]
+    pub speed: Option<u32>,
+    /// "CitysBlessing", "EnduringStory". [CR 702.131c, 702.195b]
+    pub designations: crate::types::Designations,
     pub lands_played: u32,
     pub mulligans: u32,
     pub lost: Option<LossReason>,
@@ -153,6 +157,8 @@ impl Game {
                     graveyard: all(&p.graveyard),
                     sideboard: p.outside.iter().filter(|o| known(o)).map(view).collect(),
                     mana: p.mana.iter().map(|m| m.kind).collect(),
+                    speed: p.speed,
+                    designations: p.designations,
                     lands_played: p.lands_played,
                     mulligans: p.mulligans,
                     lost: p.lost,

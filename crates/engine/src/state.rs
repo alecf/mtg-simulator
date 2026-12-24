@@ -275,6 +275,8 @@ pub struct Delayed {
     pub x: Option<i32>,
     /// Lasts until cleanup, however often it triggers. [CR 603.7b]
     pub this_turn: bool,
+    /// For the rest of the game.
+    pub always: bool,
     /// Only once even so: "when you next".
     pub next: bool,
 }
@@ -318,6 +320,8 @@ pub struct Object {
     pub timestamp: u64,
     /// When the current controller's unbroken control began. [CR 302.6]
     pub controlled_since: u64,
+    /// When it came to where it is.
+    pub(crate) arrived: u64,
     pub tapped: bool,
     /// What it is attached to, even if that has left. [CR 303.4b, 701.3a]
     pub attached: Option<Entity>,
@@ -360,6 +364,25 @@ pub struct Object {
 }
 
 impl Object {
+    /// Stands in for the source of abilities that have none, but belong to the rules. It is
+    /// nowhere, just like an object that has left. [CR 702.179d]
+    pub(crate) const RULES: ObjId = ObjId(0);
+    pub(crate) fn rules() -> Self {
+        static ABILITIES: std::sync::LazyLock<Arc<Chars>> = std::sync::LazyLock::new(|| {
+            let read = ron::Options::default()
+                .with_default_extension(ron::extensions::Extensions::IMPLICIT_SOME)
+                .with_default_extension(ron::extensions::Extensions::UNWRAP_VARIANT_NEWTYPES)
+                .from_str(include_str!("rules.ron"));
+            let abilities = read.unwrap_or_else(|e| panic!("rules.ron: {e}"));
+            Arc::new(Chars { abilities, ..Chars::none() })
+        });
+        let chars = ABILITIES.clone();
+        let kind = ObjKind::Emblem(chars.clone());
+        Object {
+            departed: Some(Departed { chars, became: None, followed: false }),
+            ..Object::new(Self::RULES, kind, Zone::Command, PlayerId(0), 0)
+        }
+    }
     pub fn is_face_down(&self) -> bool {
         self.face_down.is_some()
     }
@@ -373,6 +396,7 @@ impl Object {
             first_controller: None,
             timestamp: now,
             controlled_since: now,
+            arrived: now,
             tapped: false,
             attached: None,
             protector: None,
@@ -506,6 +530,19 @@ pub struct Mana {
     pub snow: bool,
     /// [CR 106.6]
     pub rider: Option<Arc<Rider>>,
+    /// It isn't lost before then.
+    pub keep: Option<crate::card::Keep>,
+}
+impl Mana {
+    /// Whether it is lost as this step ends. [CR 106.4, 500.5, 511.3, 514.2]
+    pub(crate) fn wears_off(&self, step: Step) -> bool {
+        use crate::card::Keep;
+        match self.keep {
+            None => true,
+            Some(Keep::EndOfCombat) => step < Step::BeginCombat || step >= Step::EndCombat,
+            Some(Keep::EndOfTurn) => step == Step::Cleanup,
+        }
+    }
 }
 
 /// What comes with mana. [CR 106.6]
@@ -551,6 +588,13 @@ pub struct Player {
     pub lands_played: u32,
     /// Their chosen companion, while it is outside the game or even after that. [CR 702.139a]
     pub companion: Option<ObjId>,
+    /// None until something sets it. [CR 702.179b]
+    pub speed: Option<u32>,
+    /// The city's blessing and an enduring story. [CR 702.131c, 702.195b]
+    pub designations: crate::types::Designations,
+    /// The names of the spells they controlled that have resolved, with whether that happened
+    /// more than once.
+    pub(crate) resolved: std::collections::BTreeMap<Arc<str>, bool>,
     /// Whether they discarded a card this turn.
     pub(crate) discarded: bool,
     /// Cards drawn this turn.

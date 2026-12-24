@@ -1818,7 +1818,7 @@ status = "implemented"
 code = [
   "crates/engine/src/card.rs::holds",
   "crates/engine/src/keywords.ron",
-  "crates/engine/src/state.rs::retain",
+  "crates/engine/src/state.rs::wears_off",
 ]
 tests = [
   "crates/cards/tests/rules/keyword_costs.rs::echo",
@@ -4974,23 +4974,56 @@ tests = [
 
 ["702.131"]
 hash = "6a19d16c5d8b"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for ascend, 702.131a to 702.131d."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.131a"]
 hash = "900a4f1cb2cd"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/newest_keywords.rs::secrets_of_the_golden_city",
+]
 
 ["702.131b"]
 hash = "f062e8228438"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs",
+  "crates/engine/src/event.rs::due",
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/newest_keywords.rs::ascend",
+]
 
 ["702.131c"]
 hash = "975e9931e065"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs",
+  "crates/engine/src/observe.rs",
+  "crates/engine/src/state.rs::wears_off",
+]
+tests = [
+  "crates/cards/tests/rules/newest_keywords.rs::ascend",
+]
 
 ["702.131d"]
 hash = "9836f88670a9"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::carry_out_batch",
+]
+tests = [
+  "crates/cards/tests/rules/newest_keywords.rs::the_blessing_comes_before_triggers",
+]
 
 ["702.132"]
 hash = "ac9e2cacfba0"
@@ -5195,7 +5228,7 @@ code = [
   "crates/engine/src/card.rs",
   "crates/engine/src/frame.rs::step_setup",
   "crates/engine/src/limits.rs::special_of",
-  "crates/engine/src/state.rs::retain",
+  "crates/engine/src/state.rs::wears_off",
 ]
 tests = [
   "crates/cards/tests/rules/later_keywords.rs::choosing_a_companion",
@@ -6097,55 +6130,135 @@ tests = [
 
 ["702.174"]
 hash = "1a596a091cc5"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for gift, 702.174a to 702.174m."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.174a"]
 hash = "a02c2f0f85c7"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::step_pay",
+  "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/newest_keywords.rs::scrapshooter",
+]
 
 ["702.174b"]
 hash = "56c65dc76cfa"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/newest_keywords.rs::scrapshooter",
+  "crates/cards/tests/rules/newest_keywords.rs::wear_down",
+]
 
 ["702.174c"]
 hash = "f0e2266bd092"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/actions.rs",
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/newest_keywords.rs::giving_a_gift_with_an_instant",
+]
 
 ["702.174d"]
 hash = "2c67ca5debbc"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/newest_keywords.rs::tokens_as_gifts",
+]
 
 ["702.174e"]
 hash = "0cca7f3e2910"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/newest_keywords.rs::scrapshooter",
+]
 
 ["702.174f"]
 hash = "6bddb75c7367"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/newest_keywords.rs::tokens_as_gifts",
+]
 
 ["702.174g"]
 hash = "b6df17488726"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/newest_keywords.rs::perch_protection",
+]
 
 ["702.174h"]
 hash = "a4507c135fd6"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/newest_keywords.rs::tokens_as_gifts",
+]
 
 ["702.174i"]
 hash = "f5b6653d721b"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/newest_keywords.rs::tokens_as_gifts",
+]
 
 ["702.174j"]
 hash = "456298bd8b49"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/newest_keywords.rs::wear_down",
+]
 
 ["702.174k"]
 hash = "e2fe1e59aebf"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/newest_keywords.rs::scrapshooter",
+]
 
 ["702.174m"]
 hash = "7136d5eb8d8e"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/newest_keywords.rs::wear_down",
+]
 
 ["702.175"]
 hash = "9c6e4b6ca546"
@@ -6233,43 +6346,108 @@ examples = [
 
 ["702.178"]
 hash = "460f4c80020d"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for max speed, 702.178a and 702.178b."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.178a"]
 hash = "08ee0963d947"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/newest_keywords.rs::max_speed",
+]
 
 ["702.178b"]
 hash = "99466e409046"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+  "crates/engine/src/keywords.rs::together",
+]
+tests = [
+  "crates/cards/tests/rules/newest_keywords.rs::max_speed",
+]
 
 ["702.179"]
 hash = "51a26e58bb00"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for start your engines!, 702.179a to 702.179f."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.179a"]
 hash = "a2d0283a6e8e"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs",
+  "crates/engine/src/frame.rs::state_based_actions",
+]
+tests = [
+  "crates/cards/tests/rules/newest_keywords.rs::start_your_engines",
+]
 
 ["702.179b"]
 hash = "3a8ba7186264"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/observe.rs",
+  "crates/engine/src/state.rs::wears_off",
+]
+tests = [
+  "crates/cards/tests/rules/newest_keywords.rs::start_your_engines",
+]
 
 ["702.179c"]
 hash = "a8ff6d5b0b49"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/event.rs",
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/newest_keywords.rs::increasing_no_speed",
+]
 
 ["702.179d"]
 hash = "c002e77a2c43"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/rules.ron",
+  "crates/engine/src/state.rs::new",
+  "crates/engine/src/trigger.rs::notice_triggers",
+]
+tests = [
+  "crates/cards/tests/rules/newest_keywords.rs::speed_stays",
+  "crates/cards/tests/rules/newest_keywords.rs::start_your_engines",
+]
 
 ["702.179e"]
 hash = "747a37fb9c24"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/newest_keywords.rs::start_your_engines",
+]
 
 ["702.179f"]
 hash = "4f847dc18550"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::you",
+  "crates/engine/src/eval.rs::value",
+]
+tests = [
+  "crates/cards/tests/rules/newest_keywords.rs::momentum_breaker",
+]
 
 ["702.180"]
 hash = "5d815169fcad"
@@ -6418,15 +6596,31 @@ tests = [
 
 ["702.186"]
 hash = "3ae6b3850391"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for ∞, 702.186a and 702.186b."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.186a"]
 hash = "a77fad18747c"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/newest_keywords.rs::the_mind_stone",
+]
 
 ["702.186b"]
 hash = "a2f36b0871f3"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/newest_keywords.rs::the_mind_stone",
+]
 
 ["702.187"]
 hash = "f3612c197849"
@@ -6488,100 +6682,250 @@ tests = [
 
 ["702.189"]
 hash = "e5620c4e8b56"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for firebending, 702.189a and 702.189b."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.189a"]
 hash = "9dbd88109b59"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/newest_keywords.rs::firebending",
+]
 
 ["702.189b"]
 hash = "e72380eeaeeb"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/actions.rs",
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/newest_keywords.rs::firebending",
+]
 
 ["702.190"]
 hash = "376453811042"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for sneak, 702.190a and 702.190b."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.190a"]
 hash = "6561bfa24812"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::could_pay_for_spell",
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/newest_keywords.rs::sneaking_a_sorcery",
+  "crates/cards/tests/rules/newest_keywords.rs::when_sneaking_is_impossible",
+]
 
 ["702.190b"]
 hash = "4156f1fbb9f0"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/eval.rs::all_refs",
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/newest_keywords.rs::leonardo",
+  "crates/cards/tests/rules/newest_keywords.rs::leonardo_without_sneaking",
+]
 
 ["702.191"]
 hash = "c7b1c3c93ff8"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for increment, 702.191a and 702.191b."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.191a"]
 hash = "a807116fa61b"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/newest_keywords.rs::increment",
+]
 
 ["702.191b"]
 hash = "f51f0be59140"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/newest_keywords.rs::two_instances_of_increment",
+]
 
 ["702.192"]
 hash = "12c150d5d000"
-status = "todo"
+status = "definitional"
+note = "The heading of the rule for paradigm, 702.192a."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.192a"]
 hash = "6de9ea55217a"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::holds",
+  "crates/engine/src/keywords.ron",
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/newest_keywords.rs::paradigm",
+  "crates/cards/tests/rules/newest_keywords.rs::the_first_to_resolve",
+]
 
 ["702.193"]
 hash = "14b8d9f9fe44"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for power-up, 702.193a and 702.193b."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.193a"]
 hash = "ad67fa16c03a"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/newest_keywords.rs::power_up",
+  "crates/cards/tests/rules/newest_keywords.rs::power_up_later",
+]
 
 ["702.193b"]
 hash = "cb26ef01d360"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/newest_keywords.rs::colored_mana_reduces_generic",
+  "crates/cards/tests/rules/newest_keywords.rs::power_up",
+]
 
 ["702.194"]
 hash = "4a84556e7fd0"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for teamwork, 702.194a to 702.194c."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.194a"]
 hash = "163982e8d55b"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/newest_keywords.rs::teamwork",
+]
 
 ["702.194b"]
 hash = "8df261fbf2bf"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/newest_keywords.rs::teamwork",
+]
 
 ["702.194c"]
 hash = "a3e0be3a6acc"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/newest_keywords.rs::cruel_alliance",
+]
 
 ["702.195"]
 hash = "468959922f0f"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for storied, 702.195a to 702.195c."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.195a"]
 hash = "e696b7012c87"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs",
+  "crates/engine/src/event.rs::due",
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/newest_keywords.rs::storied_creatures",
+]
 
 ["702.195b"]
 hash = "ccee3254d447"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs",
+  "crates/engine/src/observe.rs",
+  "crates/engine/src/state.rs::wears_off",
+]
+tests = [
+  "crates/cards/tests/rules/newest_keywords.rs::storied_creatures",
+]
 
 ["702.195c"]
 hash = "4a825744ab8c"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::carry_out_batch",
+]
+tests = [
+  "crates/cards/tests/rules/newest_keywords.rs::storied_creatures",
+]
 
 ["702.196"]
 hash = "97463101a719"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for beam me up, 702.196a and 702.196b."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.196a"]
 hash = "a987356eb283"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/newest_keywords.rs::beam_me_up",
+]
 
 ["702.196b"]
 hash = "7bade23c3d46"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/actions.rs",
+  "crates/engine/src/announce.rs::payment_candidates",
+  "crates/engine/src/card.rs::zero",
+]
+tests = [
+  "crates/cards/tests/rules/newest_keywords.rs::what_cant_be_beamed_up",
+]

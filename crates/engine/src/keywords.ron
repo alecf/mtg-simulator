@@ -1118,4 +1118,115 @@
             ]),
         ))])]),
     ],
+
+    // ---- What a player has for the rest of the game ----
+
+    // [CR 702.131a, 702.131b]
+    Ascend: [
+        AnyTime(only_if: Compare(Count(All([ControlledBy(You)])), Ge, N(10)), get: CitysBlessing),
+        Spell(effects: [If(
+            cond: Compare(Count(All([ControlledBy(You)])), Ge, N(10)),
+            then: [Get(what: CitysBlessing)],
+        )]),
+    ],
+    // [CR 702.195a]
+    Storied: [AnyTime(
+        only_if: Compare(
+            Count(All([
+                ControlledBy(You), OneOf([Type(Artifact), Subtype("Saga"), Supertype(Legendary)]),
+            ])),
+            Ge, N(3),
+        ),
+        get: EnduringStory,
+    )],
+    // [CR 702.178a, 702.178b, 702.179e]
+    MaxSpeed: [Static(
+        what: [This], only_if: Compare(Speed(You), Eq, N(4)), does: [Gain([Given])],
+    )],
+    // [CR 702.186a, 702.186b]
+    Infinity: [Static(
+        what: [This], only_if: Is(This, [Designated(Harnessed)]), does: [Gain([Given])],
+    )],
+
+    // ---- Others ----
+
+    // [CR 702.189a, 702.189b]
+    Firebending: [Triggered(when: Attacks(what: [This]), body: (effects: [
+        AddManaOf(choices: These([Red]), count: Given, same: true, keep: EndOfCombat),
+        Did(act: Firebend, who: You, what: This),
+    ]))],
+    // [CR 702.190a, 702.190b]
+    Sneak: [
+        AlternativeCost(
+            cost: [
+                Given, Return(what: [Type(Creature), Unblocked, ControlledBy(You)], slot: "#name"),
+            ],
+            name: "#name", only_if: AllOf([During(DeclareBlockers), TurnOf(You)]),
+        ),
+        AsThoughFlash(
+            of: This, only_if: AllOf([During(DeclareBlockers), TurnOf(You), Paid("#name")]),
+        ),
+        Replace(would: Enter(what: [This]), only_if: Paid("#name"), does: [
+            Tapped, Joins(Attacking(whom: WhomAttacked(PaidWith("#name")))),
+        ]),
+    ],
+    // [CR 702.191a, 702.191b]
+    Increment: [Triggered(
+        when: Casts(who: You),
+        only_if: AllOf([
+            Is(This, [Type(Creature)]),
+            AnyOf([
+                Compare(SpentOn(Triggering), Ge, Sum([Power(This), N(1)])),
+                Compare(SpentOn(Triggering), Ge, Sum([Toughness(This), N(1)])),
+            ]),
+        ]),
+        body: (effects: [PutCounters(kind: "+1/+1", on: This)]),
+    )],
+    // [CR 702.192a]
+    Paradigm: [Spell(effects: [
+        If(cond: FirstOfItsName, then: [Delayed(always: true, ability: (
+            when: Step(step: PrecombatMain, whose: You),
+            body: (effects: [
+                CopyCard(what: This, to: Exile, slot: "#it"), CastFree(what: Slot("#it")),
+            ]),
+        ))]),
+        Move(what: This, to: Exile),
+    ])],
+    // [CR 702.193a, 702.193b]
+    PowerUp: [
+        Activated(cost: [], once: true, body: (effects: [])),
+        CostChange(
+            of: Abilities(of: [This], word: PowerUp), by: LessLike(This),
+            only_if: Is(This, [EnteredNow]),
+        ),
+    ],
+    // [CR 702.194a, 702.194b, 702.194c]
+    Teamwork: [OptionalCost(name: "#name", cost: [
+        TapUntapped(what: [Type(Creature), ControlledBy(You)], total: (Power, Given)),
+    ])],
+    // [CR 702.196a]
+    BeamMeUp: [
+        MayCastFrom(
+            zones: [Graveyard], name: "#name",
+            paying: [Given, Return(what: [Type(Creature), ControlledBy(You)], act: BeamUp)],
+            only_if: Is(This, [OneOf([Type(Instant), Type(Sorcery)])]),
+        ),
+        Replace(
+            would: Move(what: [This], from: Stack), zone: Stack,
+            only_if: Paid("#name"), does: [To(zone: Exile)],
+        ),
+    ],
+    // The spell ability is one of instants and sorceries only, and the other one of permanents.
+    // [CR 702.174a, 702.174b, 702.174c, 702.174d, 702.174e, 702.174f, 702.174g, 702.174h]
+    // [CR 702.174i, 702.174j, 702.174k, 702.174m]
+    Gift: [
+        OptionalCost(name: "#name", cost: [ChooseOpponent("#name")]),
+        Spell(effects: [
+            If(cond: Paid("#name"), then: [Given, Did(act: Gift, who: You, what: This)]),
+        ]),
+        Triggered(
+            when: Moves(what: [This], to: Battlefield), only_if: Paid("#name"),
+            body: (effects: [Given, Did(act: Gift, who: You, what: This)]),
+        ),
+    ],
 }

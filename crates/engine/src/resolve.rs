@@ -231,6 +231,12 @@ impl Game {
         if targeted && !legal {
             return self.leave_stack(obj, MoveCause::NoTargets);
         }
+        let o = self.obj(obj);
+        if let (false, Some(p)) = (matches!(o.kind, ObjKind::Ability(_)), o.controller) {
+            let name = self.chars(obj).name.clone();
+            let resolved = &mut self.players[p.index()].resolved;
+            resolved.entry(name).and_modify(|again| *again = true).or_insert(false);
+        }
         // [CR 303.2, 306.2, 310.2, 608.3, 608.3a]
         if self.chars(obj).types.is_permanent() {
             let controller = self.obj(obj).controller;
@@ -575,7 +581,7 @@ impl Game {
                 self.add_mana(f, vec![Event::AddMana { player: you, mana, tapped: None }]);
             }
             // [CR 106.1a, 106.5, 106.6, 106.7]
-            Effect::AddManaOf { who, choices, count, same, only, when_spent } => {
+            Effect::AddManaOf { who, choices, count, same, only, when_spent, keep } => {
                 let Some(player) = self.ref_players(who, s).first().copied() else {
                     return self.frames.push(Frame::Run(f));
                 };
@@ -597,13 +603,13 @@ impl Game {
                     let kind = Kind::Choose { options, reverses: None };
                     return self.ask(player, Reason::ManaColor, kind);
                 }
-                let source = f.scope.source;
+                let (source, keep) = (f.scope.source, *keep);
                 let rider = (!only.is_empty() || when_spent.is_some()).then(|| {
                     let only = self.settled_spending(only, &f.scope);
                     let when_spent = when_spent.clone();
                     Arc::new(Rider { controller: player, only, when_spent })
                 });
-                let one = |k| Mana { rider: rider.clone(), ..self.mana_from(k, source) };
+                let one = |k| Mana { rider: rider.clone(), keep, ..self.mana_from(k, source) };
                 let mana: Vec<_> = picked.into_iter().map(one).collect();
                 self.add_mana(f, vec![Event::AddMana { player, mana, tapped: None }]);
             }
@@ -644,6 +650,22 @@ impl Game {
                     }
                 }
             }
+            Effect::Get { who, what } => {
+                let mut who = self.ref_players(who, s);
+                who.retain(|p| !self.player(*p).designations.contains(*what));
+                let events = who.into_iter().map(|player| Event::Get { player, what: *what });
+                let events = events.collect();
+                self.go_on(f, events);
+            }
+            // [CR 702.179c]
+            Effect::IncreaseSpeed { who, by } => {
+                let by = self.count(by, s) as u32;
+                let to = |p: PlayerId| self.player(p).speed.unwrap_or(0) + by;
+                let who = self.ref_players(who, s).into_iter().filter(|_| by > 0);
+                let events = who.map(|p| Event::Speed { player: p, to: to(p) }).collect();
+                self.go_on(f, events);
+            }
+            Effect::Given => unreachable!("it has been filled in"),
             // [CR 106.13]
             Effect::TakeMana { from, to } => {
                 let mut events = vec![];
@@ -651,7 +673,7 @@ impl Game {
                 for player in self.ref_players(from, s) {
                     let mana = self.player(player).mana.clone();
                     if !mana.is_empty() {
-                        events.push(Event::EmptyMana { player });
+                        events.push(Event::EmptyMana { player, after: None });
                         events.extend(to.map(|to| Event::AddMana {
                             player: to,
                             mana,
@@ -1436,9 +1458,14 @@ impl Game {
                 }
                 self.go_on(f, events);
             }
-            Effect::CopyCard { what, slot } => {
-                let cards = self.ref_objects(what, s).into_iter();
-                let one = |card| Event::CopyCard { card, by: you, became: None };
+            Effect::CopyCard { what, to, slot } => {
+                // If it says where the copy is, the object itself may have left. [CR 702.192a]
+                let cards = match to {
+                    Some(_) => self.refs(what, s).into_iter().filter_map(Entity::object).collect(),
+                    None => self.ref_objects(what, s),
+                };
+                let cards = cards.into_iter();
+                let one = |card| Event::CopyCard { card, by: you, to: *to, became: None };
                 let events = cards.map(one).collect();
                 f.doing = Doing::Store(Some(slot.clone()));
                 self.go_on(f, events);
@@ -2090,7 +2117,7 @@ impl Game {
                 self.go_on(f, event.into_iter().collect());
             }
             // [CR 603.7a, 603.7c, 603.7d, 603.7e, 603.7f, 107.3n]
-            Effect::Delayed { ability, this_turn, next } => {
+            Effect::Delayed { ability, this_turn, next, always } => {
                 let d = Delayed {
                     given: s.given,
                     source: s.source,
@@ -2099,6 +2126,7 @@ impl Game {
                     slots: s.slots.clone(),
                     x: Some(s.x),
                     this_turn: *this_turn,
+                    always: *always,
                     next: *next,
                 };
                 self.go_on(f, vec![Event::CreateDelayed(Box::new(d))]);

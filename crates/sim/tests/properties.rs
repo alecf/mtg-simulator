@@ -1678,6 +1678,58 @@ fn games_with_cards_set_aside_for_later_break_no_rule_of_the_game() {
     check_many(&m, 61, games(100), 12, None).unwrap();
 }
 
+const NEWEST_WHITE_BLUE_BLACK: &[(usize, &str)] = &[
+    (8, "Plains"),
+    (9, "Island"),
+    (8, "Swamp"),
+    (3, "Skymarcher Aspirant"),
+    (3, "Secrets of the Golden City"),
+    (3, "Ori, Keeper of Songs"),
+    (3, "Momentum Breaker"),
+    (3, "The Mind Stone"),
+    (3, "Donatello's Technique"),
+    (3, "Leonardo, Big Brother"),
+    (2, "Decorum Dissertation"),
+    (3, "Cruel Alliance"),
+    (2, "Open Communications"),
+    (2, "Energize"),
+    (2, "Marooned"),
+    (3, "Crumb and Get It"),
+    (2, "Perch Protection"),
+    (3, "Jolly Gerbils"),
+    (2, "Walking Sarcophagus"),
+];
+const NEWEST_RED_GREEN: &[(usize, &str)] = &[
+    (9, "Mountain"),
+    (9, "Forest"),
+    (4, "Island"),
+    (2, "Plains"),
+    (1, "Swamp"),
+    (3, "Endrider Catalyzer"),
+    (3, "Walking Sarcophagus"),
+    (3, "Loxodon Surveyor"),
+    (3, "Fire Sages"),
+    (1, "Mai and Zuko"),
+    (2, "Thorin Oakenshield"),
+    (2, "Jennika's Technique"),
+    (2, "Hungry Graffalon"),
+    (2, "Cuboid Colony"),
+    (2, "Germination Practicum"),
+    (3, "Volcanic Villain"),
+    (2, "Marvel Boy, Noh-Varr"),
+    (3, "Beast Mode"),
+    (3, "Scrapshooter"),
+    (2, "Wear Down"),
+    (2, "Longstalk Brawl"),
+    (2, "Blooming Blast"),
+    (1, "Octomancer"),
+];
+#[test]
+fn games_with_the_newest_keywords_keep_all_invariants() {
+    let m = matchup(NEWEST_WHITE_BLUE_BLACK, NEWEST_RED_GREEN);
+    check_many(&m, 62, games(100), 12, None).unwrap();
+}
+
 /// So that the tests above really cover every card.
 #[test]
 fn every_card_with_an_ability_is_played() {
@@ -1716,6 +1768,8 @@ fn every_card_with_an_ability_is_played() {
         EXHAUSTS_GREEN_BLUE_RED,
         LATER_BLUE_RED,
         LATER_WHITE_BLACK,
+        NEWEST_WHITE_BLUE_BLACK,
+        NEWEST_RED_GREEN,
         KEYWORDS_WHITE_RED,
         KEYWORDS_BLUE_BLACK_GREEN,
         WHITE_BLACK_GREEN,

@@ -53,7 +53,7 @@ hash = "d2a65bc75a61"
 status = "implemented"
 code = [
   "crates/engine/src/frame.rs::state_based_actions",
-  "crates/engine/src/state.rs::retain",
+  "crates/engine/src/state.rs::wears_off",
 ]
 tests = [
   "crates/cards/tests/rules/ending.rs::drawing_from_an_empty_library_loses",
@@ -288,7 +288,13 @@ tests = [
 
 ["704.5aa"]
 hash = "4684d64c5610"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::state_based_actions",
+]
+tests = [
+  "crates/cards/tests/rules/newest_keywords.rs::start_your_engines",
+]
 
 ["704.6"]
 hash = "a33a65fb6b8e"

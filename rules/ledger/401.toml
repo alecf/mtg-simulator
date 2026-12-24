@@ -4,7 +4,7 @@
 hash = "f1af92b9e85c"
 status = "implemented"
 code = [
-  "crates/engine/src/state.rs::retain",
+  "crates/engine/src/state.rs::wears_off",
 ]
 tests = [
   "crates/cards/tests/rules/details.rs::to_the_bottom_of_a_library",
@@ -16,7 +16,7 @@ hash = "14632fce0a96"
 status = "implemented"
 code = [
   "crates/engine/src/observe.rs::observe",
-  "crates/engine/src/state.rs::retain",
+  "crates/engine/src/state.rs::wears_off",
 ]
 tests = [
   "crates/cards/tests/rules/interface.rs::a_known_card_put_back_unseen",

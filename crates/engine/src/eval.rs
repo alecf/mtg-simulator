@@ -311,6 +311,8 @@ impl Game {
             }
             Ref::WhomAttacked(r) => {
                 let by = |o: &ObjId| self.turn.defenders.iter().rev().find(|x| x.0 == *o);
+                // About the past, so this is no last-known information. [CR 702.190b]
+                let s = &Scope { of_static: false, ..s.clone() };
                 self.refs(r, s)
                     .iter()
                     .filter_map(|e| e.object())
@@ -443,6 +445,16 @@ impl Game {
             Value::TimesPaid(name) => self.times_paid(name, s),
             Value::ManaSpent(kind) => self
                 .paid_costs(s, |a| Some(a.spent.iter().filter(|m| m.kind == *kind).count() as u32)),
+            Value::SpentOn(r) => {
+                let of = self.refs(r, s).into_iter().filter_map(Entity::object);
+                let spent = |o| self.obj(o).announced.as_ref().map_or(0, |a| a.spent.len());
+                of.map(spent).sum::<usize>() as i32
+            }
+            // [CR 702.179f]
+            Value::Speed(who) => {
+                let who = self.ref_players(who, s).into_iter();
+                who.map(|p| self.player(p).speed.unwrap_or(0) as i32).sum()
+            }
             Value::ColorsSpent => self.paid_costs(s, |a| {
                 let spent = |c: &Color| a.spent.iter().any(|m| m.kind == (*c).into());
                 Some(Color::ALL.iter().filter(|c| spent(c)).count() as u32)
@@ -522,7 +534,7 @@ impl Game {
     // [CR 106.3, 107.4h]
     pub(crate) fn mana_from(&self, kind: ManaType, source: ObjId) -> Mana {
         let snow = self.chars(source).supertypes.contains(Supertype::Snow);
-        Mana { kind, source, snow, rider: None }
+        Mana { kind, source, snow, rider: None, keep: None }
     }
 
     /// With "the chosen type" filled in, since the mana can outlast its source. [CR 106.6]
@@ -701,6 +713,10 @@ impl Game {
                 let a = self.obj(s.source).announced.as_deref();
                 a.is_some_and(|a| a.was.contains(*d))
             }
+            Condition::FirstOfItsName => {
+                let name = &self.chars(s.source).name;
+                self.player(s.you).resolved.get(name) == Some(&false)
+            }
             Condition::LeftNow { except } => {
                 self.turn.left.iter().any(|t| except.iter().all(|x| !t.contains(x)))
             }
@@ -780,7 +796,11 @@ impl Game {
                 | Filter::Among(..)
                 | Filter::Life(..)
                 | Filter::AttackedBy(..)
-                | Filter::SpellsCast(..) => true,
+                | Filter::SpellsCast(..)
+                | Filter::Designated(
+                    crate::types::Designation::CitysBlessing
+                    | crate::types::Designation::EnduringStory,
+                ) => true,
                 Filter::OneOf(v) => v.iter().any(about_players),
                 _ => false,
             }
@@ -807,6 +827,7 @@ impl Game {
                     Filter::Life(cmp, v) => cmp.holds(self.player(p).life, self.value(v, s, None)),
                     Filter::HasCounter(None) => !self.player(p).counters.is_empty(),
                     Filter::HasCounter(Some(kind)) => self.player(p).counters.contains_key(kind),
+                    Filter::Designated(d) => self.player(p).designations.contains(*d),
                     Filter::SpellsCast(cmp, n) => cmp.holds(self.spells_cast(p) as i32, *n),
                     // [CR 102.2]
                     Filter::Opponent => p != s.you,
@@ -893,6 +914,9 @@ impl Game {
             Filter::Tapped => o.tapped,
             Filter::Untapped => !o.tapped,
             Filter::Goaded => c.goaded_by != PlayerSet::NONE,
+            Filter::EnteredNow => {
+                o.zone == Zone::Battlefield && o.arrived >= self.player(self.turn.active).turn_began
+            }
             Filter::Designated(d) => c.designations.contains(*d),
             Filter::BasePower(cmp, v) => {
                 c.base_power_toughness().0.is_some_and(|p| cmp.holds(p, self.value(v, s, None)))

@@ -41,7 +41,7 @@ note = "M8: Planechase."
 hash = "12aa794af213"
 status = "implemented"
 code = [
-  "crates/engine/src/state.rs::retain",
+  "crates/engine/src/state.rs::wears_off",
 ]
 tests = [
   "crates/cards/tests/rules/outside.rs::living_wish",

@@ -106,6 +106,14 @@ pub enum Ability {
         #[serde(default)]
         only_if: Option<Condition>,
     },
+    /// "Any time [only_if] and you don't have [this], you get it for the rest of the game."
+    /// [CR 702.131b, 702.195a]
+    AnyTime {
+        only_if: Condition,
+        get: Designation,
+    },
+    /// Only in the definition of a keyword: what the card says after it.
+    Given,
     /// "Morph [cost]", or if `mega`, "megamorph [cost]": you may cast this card face down
     /// as a 2/2 creature for {3}, and turn it face up for its morph cost.
     /// [CR 702.37a, 702.37b]
@@ -904,8 +912,9 @@ pub enum Cant {
     },
     /// [CR 701.19c]
     BeRegenerated(Vec<Filter>),
-    /// "[what] can't crew Vehicles": it can't be tapped for that. [CR 702.122d]
-    BeTappedFor {
+    /// "[what] can't crew Vehicles" or "be beamed up": that can't be paid for with it.
+    /// [CR 702.122d, 702.196b]
+    BeUsedFor {
         what: Vec<Filter>,
         act: Act,
     },
@@ -1620,6 +1629,8 @@ pub enum Cost {
     Draw(Value),
     /// "Add {R}" as a cost.
     AddMana(Vec<ManaType>),
+    /// "Choose an opponent". [CR 702.174a]
+    ChooseOpponent(Slot),
     /// "[cost] for each ...": all of it that many times. [CR 702.24a]
     Repeat(Value, Vec<Cost>),
 }
@@ -1792,7 +1803,26 @@ pub enum Effect {
         /// "When that mana is spent to". [CR 106.6]
         #[serde(default)]
         when_spent: Option<Arc<WhenSpent>>,
+        /// "Until [then], you don't lose this mana as steps and phases end."
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        keep: Option<Keep>,
     },
+    /// "[who] gets the city's blessing", if they don't have it. [CR 702.131a]
+    Get {
+        #[serde(default = "you")]
+        who: Ref,
+        what: Designation,
+    },
+    /// "Increase [who]'s speed by [by]". [CR 702.179c]
+    IncreaseSpeed {
+        #[serde(default = "you")]
+        who: Ref,
+        #[serde(default = "value_one")]
+        by: Value,
+    },
+    /// Only in the definition of a keyword: what the card says the effect is. It takes its place
+    /// among the others.
+    Given,
     /// "[who] activates a mana ability of each [what] they control."
     ActivateMana {
         who: Ref,
@@ -2110,6 +2140,9 @@ pub enum Effect {
     /// are, and in `slot`. [CR 707.12]
     CopyCard {
         what: Ref,
+        /// "In exile": where the object is if it doesn't say.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        to: Option<Zone>,
         slot: Slot,
     },
     /// "Attach [what] to [to]". [CR 701.3a]
@@ -2369,6 +2402,9 @@ pub enum Effect {
         /// "When you next": only once even so.
         #[serde(default)]
         next: bool,
+        /// "For the rest of the game", every time.
+        #[serde(default, skip_serializing_if = "is_false")]
+        always: bool,
     },
     /// "[who] may cast one of [what]" (or `any_number`) "without paying its mana cost" while this
     /// resolves. [CR 608.2g]
@@ -2485,6 +2521,13 @@ pub enum Spending {
     Activate(Vec<Filter>),
     /// Anything else: "this mana can't be spent to ...".
     Except(Box<Spending>),
+}
+
+/// How long mana isn't lost. [CR 106.4, 500.5]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+pub enum Keep {
+    EndOfCombat,
+    EndOfTurn,
 }
 
 /// "When that mana is spent to [on], [body]." The spell, or the source of the
@@ -2646,6 +2689,10 @@ pub enum Value {
     TypesAmong(Ref),
     /// How much of this mana was spent to cast this. [CR 601.2h]
     ManaSpent(ManaType),
+    /// "The amount of mana spent to cast [that]", or activate it.
+    SpentOn(Ref),
+    /// 0 without any. [CR 702.179f]
+    Speed(Ref),
     /// How many spells anybody cast before this one this turn. [CR 702.40a]
     CastBefore(Ref),
     /// How many permanents were put into graveyards this turn. [CR 702.69a]
@@ -2736,6 +2783,9 @@ pub enum Condition {
     /// The card that this spell was, or that became this permanent, was "foretold" and the
     /// like before it was cast. A copy never was. [CR 702.143c]
     Was(Designation),
+    /// "If this is the first time a spell you control with this spell's name has resolved this
+    /// game", while it does. [CR 702.192a]
+    FirstOfItsName,
     /// "If a permanent left the battlefield this turn" that was none of these types:
     /// "nonland".
     LeftNow {
@@ -2843,6 +2893,8 @@ pub enum Filter {
     Attacking,
     /// In an attacking band with this, which isn't one of them itself. [CR 702.22c]
     BandedWith(Ref),
+    /// "That entered this turn".
+    EnteredNow,
     /// Attacking one of these: "attacking you".
     AttackingWhom(Ref),
     /// An attacking creature that is, or isn't, blocked. [CR 509.1h]

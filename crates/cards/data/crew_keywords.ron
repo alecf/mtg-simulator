@@ -110,7 +110,7 @@
         Enchant([Type(Creature)]),
         Cant(what: Attack(what: [Among(Host(This))])),
         Cant(what: Block(what: [Among(Host(This))], whom: [])),
-        Cant(what: BeTappedFor(what: [Among(Host(This))], act: Crew)),
+        Cant(what: BeUsedFor(what: [Among(Host(This))], act: Crew)),
     ]),
     (name: "Quilled Charger", mana_cost: "{3}{R}", types: [Creature],
      subtypes: ["Porcupine", "Mount"], power: 4, toughness: 3, abilities: [

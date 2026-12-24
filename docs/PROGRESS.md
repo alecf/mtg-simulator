@@ -88,6 +88,8 @@
   activated ability (`crew_keywords.rs`). Living metal waits for double-faced cards (M7).
   Then cards set aside for later (`later_keywords.rs`): suspend, foretell, plot, warp, time travel,
   companions; one `Ability::Special` for special actions with cards, `MayPlay` for permissions.
+  Then the newest ones (`newest_keywords.rs`): ascend, storied, speed, ∞, firebending, sneak,
+  increment, paradigm, power-up, teamwork, beam me up, gift; `rules.ron` for abilities without a source.
 
 ## Next step
 M5 is finished: rules, independent review, and mutation testing of `replace.rs` and `event.rs`

@@ -835,6 +835,10 @@ class PlayerView:
     #: Cards outside the game that the viewer knows: their own sideboard.
     sideboard: tuple[Card, ...]
     mana: tuple[str, ...]
+    #: `None` until the player starts their engines.
+    speed: int | None
+    #: "CitysBlessing", "EnduringStory".
+    designations: frozenset[str]
     lands_played: int
     mulligans: int
     lost: str | None
@@ -945,6 +949,8 @@ def _player(j: Json) -> PlayerView:
         graveyard=_cards(j["graveyard"]),
         sideboard=_cards(j["sideboard"]),
         mana=tuple(j["mana"]),
+        speed=j["speed"],
+        designations=frozenset(j["designations"]),
         lands_played=j["lands_played"],
         mulligans=j["mulligans"],
         lost=j["lost"],

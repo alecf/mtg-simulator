@@ -192,6 +192,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/mode_keywords.rs::offering_with_other_costs",
+  "crates/cards/tests/rules/newest_keywords.rs::colored_mana_reduces_generic",
   "crates/engine/src/announce.rs::reducing_a_cost",
 ]
 

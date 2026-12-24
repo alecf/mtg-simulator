@@ -62,7 +62,7 @@ status = "implemented"
 code = [
   "crates/engine/src/game.rs::concede",
   "crates/engine/src/limits.rs::cant_happen",
-  "crates/engine/src/state.rs::retain",
+  "crates/engine/src/state.rs::wears_off",
 ]
 tests = [
   "crates/cards/tests/rules/ending.rs::conceding",
@@ -74,7 +74,7 @@ hash = "086d10120163"
 status = "implemented"
 code = [
   "crates/engine/src/frame.rs::state_based_actions",
-  "crates/engine/src/state.rs::retain",
+  "crates/engine/src/state.rs::wears_off",
 ]
 tests = [
   "crates/cards/tests/rules/ending.rs::negative_life_loses",
@@ -86,7 +86,7 @@ tests = [
 hash = "e0c8a97e459f"
 status = "implemented"
 code = [
-  "crates/engine/src/state.rs::retain",
+  "crates/engine/src/state.rs::wears_off",
 ]
 tests = [
   "crates/cards/tests/rules/ending.rs::drawing_from_an_empty_library_loses",
@@ -97,7 +97,7 @@ tests = [
 hash = "fc72267a8324"
 status = "implemented"
 code = [
-  "crates/engine/src/state.rs::retain",
+  "crates/engine/src/state.rs::wears_off",
 ]
 tests = [
   "crates/cards/tests/rules/counters.rs::ten_poison_counters",
@@ -109,7 +109,7 @@ status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
   "crates/engine/src/resolve.rs::carry_out",
-  "crates/engine/src/state.rs::retain",
+  "crates/engine/src/state.rs::wears_off",
 ]
 tests = [
   "crates/cards/tests/rules/corners.rs::a_player_who_cant_lose_to_an_effect",

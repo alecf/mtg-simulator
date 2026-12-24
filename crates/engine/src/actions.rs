@@ -110,6 +110,12 @@ pub enum Act {
     BecomePlotted,
     /// Only for the cards that a warp ability has exiled. [CR 702.185b]
     BecomeWarped,
+    /// "Firebends": the ability has resolved. [CR 702.189b]
+    Firebend,
+    /// "Is beamed up": it is returned to a hand to pay for that. [CR 702.196b]
+    BeamUp,
+    /// "Gives a gift". [CR 702.174c]
+    Gift,
     /// "Time travel". [CR 701.56]
     TimeTravel,
     /// "Saddles": `what` is tapped to saddle `to`. [CR 702.171c]

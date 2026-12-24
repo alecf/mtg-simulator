@@ -99,10 +99,12 @@ tests = [
 hash = "e01a1c8d7a82"
 status = "implemented"
 code = [
+  "crates/engine/src/event.rs::enters",
   "crates/engine/src/event.rs::move_object",
 ]
 tests = [
   "crates/cards/tests/rules/tokens.rs::a_token_does_not_come_back",
+  "crates/cards/tests/rules/tokens.rs::a_token_that_would_enter_specially_does_not_come_back",
 ]
 
 ["111.9"]

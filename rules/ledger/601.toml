@@ -90,6 +90,7 @@ tests = [
   "crates/cards/tests/rules/details.rs::the_objects_involved",
   "crates/cards/tests/rules/mode_keywords.rs::entwine_needs_targets_for_every_mode",
   "crates/cards/tests/rules/mode_keywords.rs::overload_without_any_target",
+  "crates/cards/tests/rules/newest_keywords.rs::cruel_alliance",
   "crates/cards/tests/rules/spell_keywords.rs::targets_of_a_bargained_spell",
   "crates/cards/tests/rules/spells.rs::any_target",
   "crates/cards/tests/rules/spells.rs::choosing_a_mode",

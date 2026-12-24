@@ -27,6 +27,7 @@ hash = "ad38066de0f1"
 status = "implemented"
 code = [
   "crates/engine/src/frame.rs::step_step",
+  "crates/engine/src/state.rs::wears_off",
 ]
 tests = [
   "crates/cards/tests/rules/combat.rs::combat_ends",
