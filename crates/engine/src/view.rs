@@ -310,7 +310,7 @@ impl Chars {
             same_as: def.same_as.clone(),
             prepare: false,
             mana_cost: def.mana_cost.clone(),
-            // [CR 105.2, 105.2a, 105.2c, 202.2]
+            // [CR 105.2, 105.2a, 105.2c, 202.2, 202.2a, 202.2b, 202.2c, 202.2d, 202.2e, 204.2]
             colors: def
                 .mana_cost
                 .as_ref()

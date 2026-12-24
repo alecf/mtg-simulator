@@ -102,10 +102,11 @@ code = [
 tests = [
   "crates/cards/tests/rules/insets.rs::cascade_into_a_split_card",
   "crates/cards/tests/rules/insets.rs::halves_of_a_split_card",
+  "crates/cards/tests/rules/layout_examples.rs::assault_and_battery",
 ]
 examples = [
-  { hash = "3f99b8183c49", tests = [] },
-  { hash = "48ef0a84c78f", tests = [] },
+  { hash = "3f99b8183c49", tests = ["crates/cards/tests/rules/layout_examples.rs::assault_and_battery"] },
+  { hash = "48ef0a84c78f", tests = [], note = "Nothing here compares whole mana costs or asks for a repeated symbol (Jegantha's companion ability); that generic symbols stay apart is in halves_of_a_split_card." },
 ]
 
 ["709.4c"]

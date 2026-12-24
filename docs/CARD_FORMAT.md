@@ -336,6 +336,11 @@ Some have code of their own:
 | "Airbend target creature"; "earthbend 2" | `Act(act: Airbend, what: Target(0))`; a target land you control and `Act(act: Earthbend, what: Target(0), count: N(2))` |
 | "Its owner may cast it for {2} rather than its mana cost" | `Lasting(..., does: [Gain([MayCastFrom(zones: [Exile], paying: [Mana("{2}")])])], until: Forever)` |
 | "Return it to the battlefield with a +1/+1 counter on it" | `Move(..., to: Battlefield, counters: [("+1/+1", N(1))])` |
+| "Put it into its owner's library third from the top" (401.7) | `Move(..., to: Library, nth: 3)` |
+| "Create a Tarmogoyf token" (111.11) | `Create(token: OfCard("Tarmogoyf"))` |
+| "With a name originally printed in the Homelands expansion" (206.3) | the filter `FirstPrintedIn(Homelands)`; also `ArabianNights`, `Antiquities` |
+| "Players can't play lands with ..." | `Cant(what: PlayLandsLike([...]))` |
+| "As this Aura is turned face up, you may attach it to a creature" (303.4k) | `Replace(would: TurnFaceUp(), does: [Also([Choose(from: [Type(Creature), HostFor(This)], min: N(0), slot: "it"), Attach(to: Slot("it"))])])` |
 | "All damage already dealt to it is healed" | `Heal(Target(0))` |
 | "Double target creature's power and toughness" | `Lasting(what: Target(0), does: [Multiply(power: 2, toughness: 2)])` |
 | "Double target player's life total" | `SetLife(who: Target(0), to: Times(2, Life(Target(0))))` |

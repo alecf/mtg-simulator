@@ -178,11 +178,12 @@ code = [
   "crates/engine/src/trigger.rs::causes",
 ]
 tests = [
+  "crates/cards/tests/rules/layout_examples.rs::one_creature_and_two_cards",
   "crates/cards/tests/rules/melding.rs::dying",
   "crates/cards/tests/rules/mutating.rs::melded_and_merged",
 ]
 examples = [
-  { hash = "cc406078b127", tests = [] },
+  { hash = "cc406078b127", tests = ["crates/cards/tests/rules/layout_examples.rs::one_creature_and_two_cards"] },
 ]
 
 ["713.8a"]
@@ -215,7 +216,7 @@ tests = [
   "crates/cards/tests/rules/melding.rs::coming_back_apart",
 ]
 examples = [
-  { hash = "dbe11b8347bc", tests = [] },
+  { hash = "dbe11b8347bc", tests = [], note = "Duplicant isn't among the cards; that whoever exiles the permanent orders its cards is in coming_back_apart." },
 ]
 
 ["713.8c"]
@@ -226,12 +227,15 @@ code = [
   "crates/engine/src/merged.rs::all_new",
 ]
 tests = [
+  "crates/cards/tests/rules/layout_examples.rs::false_demise",
+  "crates/cards/tests/rules/layout_examples.rs::mimic_vat_and_a_melded_permanent",
+  "crates/cards/tests/rules/layout_examples.rs::otherworldly_journey",
   "crates/cards/tests/rules/melding.rs::coming_back_apart",
 ]
 examples = [
-  { hash = "e2017a5feb06", tests = [] },
-  { hash = "a712fddb0fd8", tests = [] },
-  { hash = "73f5e394e920", tests = [] },
+  { hash = "e2017a5feb06", tests = ["crates/cards/tests/rules/layout_examples.rs::otherworldly_journey"] },
+  { hash = "a712fddb0fd8", tests = ["crates/cards/tests/rules/layout_examples.rs::false_demise"] },
+  { hash = "73f5e394e920", tests = ["crates/cards/tests/rules/layout_examples.rs::mimic_vat_and_a_melded_permanent"] },
 ]
 
 ["713.8d"]
@@ -241,10 +245,11 @@ code = [
   "crates/engine/src/merged.rs::arrange_parts",
 ]
 tests = [
+  "crates/cards/tests/rules/layout_examples.rs::two_replacements_for_both",
   "crates/cards/tests/rules/melding.rs::replaced_for_both",
 ]
 examples = [
-  { hash = "69d32ee8c85a", tests = [] },
+  { hash = "69d32ee8c85a", tests = ["crates/cards/tests/rules/layout_examples.rs::two_replacements_for_both"] },
 ]
 
 ["713.8e"]

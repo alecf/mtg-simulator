@@ -108,7 +108,7 @@ tests = [
   "crates/cards/tests/rules/new_games.rs::sideboards_in_subgames",
 ]
 examples = [
-  { hash = "3cd99b948c20", tests = [] },
+  { hash = "3cd99b948c20", tests = [], note = "A card from outside is in sideboards_in_subgames; bringing in one from the main game waits for 730.4a." },
 ]
 
 ["730.5a"]

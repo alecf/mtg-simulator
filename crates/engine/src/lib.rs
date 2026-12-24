@@ -20,6 +20,7 @@ pub mod dungeons;
 pub mod ending;
 pub mod eval;
 pub mod event;
+pub mod expansions;
 mod face_down;
 mod faces;
 mod frame;

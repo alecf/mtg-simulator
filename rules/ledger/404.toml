@@ -2,11 +2,20 @@
 
 ["404.1"]
 hash = "24af12ea059c"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/state.rs::wears_off",
+]
+tests = [
+  "crates/cards/tests/rules/zones.rs::the_graveyard",
+]
 
 ["404.2"]
 hash = "a77c444addca"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/state.rs::wears_off",
+]
 tests = [
   "crates/cards/tests/rules/battles.rs::the_top_creature_card_of_a_graveyard",
   "crates/cards/tests/rules/setup.rs::public_zones_are_public",

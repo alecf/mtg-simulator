@@ -84,7 +84,11 @@ tests = [
 
 ["305.5"]
 hash = "1c3145f19ddc"
-status = "todo"
+status = "definitional"
+note = "How land types are written; the list is 205.3i."
+tests = [
+  "crates/cards/tests/rules/card_parts.rs::subtypes_belong_to_card_types",
+]
 examples = [
   { hash = "76d2e57ba704", tests = [] },
 ]
@@ -131,8 +135,12 @@ tests = [
 
 ["305.8"]
 hash = "b0342a6dbcba"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/eval.rs::quality",
+]
 tests = [
+  "crates/cards/tests/rules/card_parts.rs::basic_and_snow_lands",
   "crates/cards/tests/rules/casting.rs::dryad_arbor",
 ]
 

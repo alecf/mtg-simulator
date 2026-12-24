@@ -685,7 +685,7 @@ pub struct Player {
     /// Bottom card first, top card last. [CR 401.1, 401.2]
     pub library: Vec<ObjId>,
     pub hand: Vec<ObjId>,
-    /// Oldest first; the last is on top.
+    /// Oldest first; the last is on top. [CR 400.5, 404.1, 404.2]
     pub graveyard: Vec<ObjId>,
     /// The cards they own outside the game, which only they may look at.
     /// Effects apply to them only if they look for cards in `Zone::Outside`.
@@ -1018,11 +1018,13 @@ pub struct Game {
     pub(crate) players: Vec<Player>,
     pub(crate) objects: Objects,
     /// Without those that are phased out.
+    /// Shared by all players, and empty as the game begins. [CR 403.1]
     pub(crate) battlefield: Vec<ObjId>,
     pub(crate) phased_out: Vec<ObjId>,
     /// [CR 732.1]
     pub(crate) time: Option<TimeOfDay>,
-    /// The Oracle card reference, if a card of this game has a player choose a card name.
+    /// The Oracle card reference, if a card of this game has a player choose a card name or
+    /// creates a token by the name of a card.
     /// [CR 108.1, 201.4]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) reference: Option<Arc<Vec<Arc<CardDef>>>>,

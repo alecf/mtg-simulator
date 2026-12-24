@@ -24,7 +24,7 @@ fn starting_loyalty() {
 }
 
 // Paid when activating, whatever becomes of the ability. Once each turn among all
-// of them. [CR 606.2, 606.3, 606.4, 306.5d, 107.7]
+// of them. [CR 606.2, 606.3, 606.4, 306.5d, 107.7, 209.1, 209.2]
 #[test]
 fn one_loyalty_ability_each_turn() {
     let mut s = Scenario::new()

@@ -196,7 +196,7 @@ impl Scope {
     }
 }
 
-/// Zones a filter names. None means the battlefield. [CR 109.2, 115.2]
+/// Zones a filter names. None means the battlefield. [CR 109.2, 115.2, 403.2]
 fn zones(filters: &[Filter], out: &mut Vec<Zone>) {
     for f in filters {
         match f {
@@ -368,7 +368,7 @@ impl Game {
             Ref::Slot(name) => s.slots.get(name).cloned().unwrap_or_default(),
         }
     }
-    /// What the source knows from abilities linked to this one. [CR 607.1, 607.5]
+    /// What the source knows from abilities linked to this one. [CR 607.1, 607.5, 406.6]
     fn links(&self, s: &Scope) -> Option<&Links> {
         self.obj(s.source).linked.get(&s.given)
     }
@@ -772,6 +772,7 @@ impl Game {
             Condition::HasHit(what) => self.turn.hits.iter().any(|h| {
                 h.by == s.you && self.with_past(h).has_qualities(h.source.into(), what, s)
             }),
+            // [CR 307.5a]
             Condition::CastAtOwnTime => {
                 self.obj(s.source).announced.as_ref().is_some_and(|a| a.own_time)
             }
@@ -973,7 +974,9 @@ impl Game {
                         .any(|t| c.is(t))
             }
             Filter::In(z) => o.zone == *z,
+            // [CR 205.2b, 205.2c, 300.2]
             Filter::Type(t) => c.is(*t),
+            // [CR 205.4c, 205.4g, 305.8]
             Filter::Supertype(t) => c.supertypes.contains(*t),
             Filter::Subtype(t) => c.subtypes.contains(t),
             // Other colors don't matter. [CR 608.2j]
@@ -998,6 +1001,11 @@ impl Game {
             Filter::Multicolored => c.colors.len() > 1,
             // An object without a name shares it with nothing. [CR 201.2a]
             Filter::Named(name) => c.is_named(name),
+            Filter::FirstPrintedIn(set) => c.names().any(|n| set.has(n)),
+            Filter::HostFor(r) => {
+                let mut what = self.refs(r, s).into_iter().filter_map(Entity::object);
+                what.any(|o| self.can_attach(o, id.into(), s.you))
+            }
             Filter::Chosen(slot) => match self.chosen(slot, s) {
                 Some(Chosen::Word(Word::Color(x))) => c.colors.contains(*x),
                 Some(Chosen::Word(Word::Subtype(t))) => c.subtypes.contains(t),

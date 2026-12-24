@@ -74,7 +74,7 @@ pub enum Reason {
     /// Which of several simultaneous events a delayed ability triggers from.
     /// [CR 603.7b]
     WhichEvent,
-    /// Which of a player's triggered abilities goes on the stack next. [CR 603.3b]
+    /// Which of a player's triggered abilities goes on the stack next. [CR 603.3b, 405.3]
     TriggerOrder,
     /// What this Aura, entering the battlefield, will enchant. [CR 303.4f]
     Enchant,

@@ -205,7 +205,7 @@ fn shuffled_with_nothing() {
     start(&["Memnite", "Island"]);
 }
 
-// Timetwister itself is still on the stack. [CR 608.2n, 701.24a]
+// Timetwister itself is still on the stack. [CR 608.2n, 701.24a, 400.12]
 #[test]
 fn timetwister() {
     let mut s = Scenario::new()

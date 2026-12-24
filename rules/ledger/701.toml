@@ -1951,10 +1951,11 @@ code = [
   "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [
+  "crates/cards/tests/rules/layout_examples.rs::a_token_of_graf_rats",
   "crates/cards/tests/rules/melding.rs::what_cannot_be_melded",
 ]
 examples = [
-  { hash = "24bbd5a0d101", tests = [] },
+  { hash = "24bbd5a0d101", tests = ["crates/cards/tests/rules/layout_examples.rs::a_token_of_graf_rats"] },
 ]
 
 ["701.43"]

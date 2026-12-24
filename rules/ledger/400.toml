@@ -2,9 +2,12 @@
 
 ["400.1"]
 hash = "ee16e62fcbea"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/state.rs",
+]
+tests = [
+  "crates/cards/tests/rules/setup.rs::opening_hands_and_life",
 ]
 
 ["400.2"]
@@ -25,7 +28,13 @@ tests = [
 
 ["400.3"]
 hash = "19bf45572162"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::move_object",
+]
+tests = [
+  "crates/cards/tests/rules/zones.rs::cards_go_to_their_owner",
+]
 
 ["400.4"]
 hash = "22dc2cc14a54"
@@ -33,9 +42,12 @@ status = "todo"
 
 ["400.4a"]
 hash = "2cba36e970d0"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/card_parts.rs::instants_and_sorceries_stay_where_they_are",
 ]
 
 ["400.4b"]
@@ -44,7 +56,13 @@ status = "todo"
 
 ["400.5"]
 hash = "917f10be5e1a"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/state.rs::wears_off",
+]
+tests = [
+  "crates/cards/tests/rules/zones.rs::the_graveyard",
+]
 
 ["400.6"]
 hash = "5a70ab7bc2b8"
@@ -179,7 +197,13 @@ status = "todo"
 
 ["400.8"]
 hash = "74ca7005720d"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs",
+]
+tests = [
+  "crates/cards/tests/rules/zones.rs::exiling_an_exiled_card",
+]
 
 ["400.9"]
 hash = "890d008c1be3"
@@ -235,4 +259,10 @@ tests = [
 
 ["400.12"]
 hash = "6358fb2caa27"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::you",
+]
+tests = [
+  "crates/cards/tests/rules/libraries.rs::timetwister",
+]

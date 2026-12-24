@@ -28,10 +28,11 @@ code = [
   "crates/engine/src/new_games.rs::restart",
 ]
 tests = [
+  "crates/cards/tests/rules/layout_examples.rs::living_wish_and_a_restart",
   "crates/cards/tests/rules/new_games.rs::restart",
 ]
 examples = [
-  { hash = "4d9269721975", tests = [] },
+  { hash = "4d9269721975", tests = ["crates/cards/tests/rules/layout_examples.rs::living_wish_and_a_restart"] },
 ]
 
 ["728.3"]

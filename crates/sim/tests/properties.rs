@@ -583,6 +583,30 @@ const FACE_DOWN: &[(usize, &str)] = &[
     (1, "Cytoshape"),
     (1, "Mirrorweave"),
 ];
+/// Legendary sorceries, tokens of cards, and cards about old expansions. CR 2, 4.
+const PARTS: &[(usize, &str)] = &[
+    (14, "City of Brass"),
+    (4, "Seat of the Synod"),
+    (4, "Forest"),
+    (2, "Urza's Ruinous Blast"),
+    (3, "Oust"),
+    (3, "Tarmogoyf"),
+    (3, "Disa the Restless"),
+    (3, "Gutter Grime"),
+    (3, "Gift of Doom"),
+    (1, "City in a Bottle"),
+    (2, "Golgothian Sylex"),
+    (2, "Apocalypse Chime"),
+    (2, "Millstone"),
+    (2, "Sorceress Queen"),
+    (3, "Skithiryx, the Blight Dragon"),
+    (3, "The Ever-Changing 'Dane"),
+    (3, "Kodama's Reach"),
+    (3, "Glacial Ray"),
+    (3, "Assault"),
+    (3, "Akki Lavarunner"),
+    (3, "Encouraging Aviator"),
+];
 const KEEPING: &[(usize, &str)] = &[
     (14, "City of Brass"),
     (5, "Forest"),
@@ -2334,6 +2358,7 @@ fn every_card_with_an_ability_is_played() {
         TEXT,
         FACE_DOWN,
         KEEPING,
+        PARTS,
     ];
     let played = |name: &str| decks.iter().any(|d| d.iter().any(|(_, n)| *n == name));
     let missing: Vec<_> = db
@@ -2399,6 +2424,11 @@ fn games_with_face_down_cards_keep_every_promise() {
 #[test]
 fn games_with_roles_and_stolen_creatures_keep_every_promise() {
     check_many(&matchup(KEEPING, KEEPING), 31, games(60), 15, None).unwrap();
+}
+
+#[test]
+fn games_with_parts_of_cards_keep_every_promise() {
+    check_many(&matchup(PARTS, PARTS), 47, games(60), 15, None).unwrap();
 }
 
 #[test]

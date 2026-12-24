@@ -59,9 +59,10 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/ending_turns.rs::control_a_player",
+  "crates/cards/tests/rules/layout_examples.rs::seeing_what_they_see",
 ]
 examples = [
-  { hash = "bbb1ce6a9dc0", tests = [] },
+  { hash = "bbb1ce6a9dc0", tests = ["crates/cards/tests/rules/layout_examples.rs::seeing_what_they_see"] },
 ]
 
 ["724.5"]
@@ -73,10 +74,12 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/ending_turns.rs::control_a_player",
+  "crates/cards/tests/rules/layout_examples.rs::attacking_for_them",
+  "crates/cards/tests/rules/layout_examples.rs::casting_for_them",
 ]
 examples = [
-  { hash = "41190f7a6b62", tests = [] },
-  { hash = "34a0b44d52d8", tests = [] },
+  { hash = "41190f7a6b62", tests = ["crates/cards/tests/rules/layout_examples.rs::casting_for_them"] },
+  { hash = "34a0b44d52d8", tests = ["crates/cards/tests/rules/layout_examples.rs::attacking_for_them"] },
 ]
 
 ["724.5a"]
@@ -87,9 +90,10 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/ending_turns.rs::control_a_player",
+  "crates/cards/tests/rules/layout_examples.rs::casting_for_them",
 ]
 examples = [
-  { hash = "80ab8328fe40", tests = [] },
+  { hash = "80ab8328fe40", tests = ["crates/cards/tests/rules/layout_examples.rs::casting_for_them"] },
 ]
 
 ["724.5b"]

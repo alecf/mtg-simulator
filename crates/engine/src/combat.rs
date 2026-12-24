@@ -328,7 +328,7 @@ impl Game {
     }
 
     // It stays that way whatever happens to what allowed it. [CR 506.4a, 506.4b]
-    // [CR 508.1, 508.1a, 508.1f, 508.1h, 508.1i, 508.1j, 508.1k, 508.1m, 734.1]
+    // [CR 508.1, 508.1a, 508.1f, 508.1h, 508.1i, 508.1j, 508.1k, 508.1m, 734.1, 302.5]
     pub(crate) fn step_attack(&mut self, f: Declare<Entity>) {
         let active = self.turn.active;
         match f {
@@ -997,7 +997,7 @@ impl Game {
             })
     }
 
-    // [CR 510.1, 510.1a, 510.1c, 510.1d, 510.1e, 510.2]
+    // [CR 510.1, 510.1a, 510.1c, 510.1d, 510.1e, 510.2, 302.4a]
     pub(crate) fn step_combat_damage(&mut self, mut f: CombatDamage) {
         let Some(&source) = f.left.last() else {
             if !f.events.is_empty() {

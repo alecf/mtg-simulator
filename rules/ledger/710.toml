@@ -51,9 +51,10 @@ code = [
 tests = [
   "crates/cards/tests/rules/halves.rs::a_flip_card",
   "crates/cards/tests/rules/halves.rs::copies_of_flip_cards",
+  "crates/cards/tests/rules/layout_examples.rs::akki_lavarunner",
 ]
 examples = [
-  { hash = "092d639699d1", tests = [] },
+  { hash = "092d639699d1", tests = ["crates/cards/tests/rules/layout_examples.rs::akki_lavarunner"] },
 ]
 
 ["710.3"]

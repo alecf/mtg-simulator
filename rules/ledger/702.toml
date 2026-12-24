@@ -2532,6 +2532,7 @@ code = [
   "crates/engine/src/state.rs::is_paid_as",
 ]
 tests = [
+  "crates/cards/tests/rules/card_parts.rs::a_spliced_ability_means_the_spell",
   "crates/cards/tests/rules/rare_keywords.rs::a_blue_glacial_ray",
   "crates/cards/tests/rules/rare_keywords.rs::copying_a_spliced_spell",
 ]
