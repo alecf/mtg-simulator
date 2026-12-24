@@ -319,6 +319,18 @@ impl Play {
         self.choose(Choice::TurnFaceUp { obj, way: 0 })
     }
 
+    /// Unlock half `n` of a Room as a special action, or choose it for an effect.
+    #[track_caller]
+    pub fn door(&mut self, room: &str, half: u8) -> &mut Self {
+        let obj = self.permanent(room);
+        self.choose(Choice::Door { obj, half })
+    }
+    /// Which halves of which Rooms there are to choose now.
+    pub fn doors(&self) -> Vec<(ObjId, u8)> {
+        let door = |c| if let Choice::Door { obj, half } = c { Some((obj, half)) } else { None };
+        self.options().into_iter().filter_map(door).collect()
+    }
+
     /// Take the special action that a card allows, without paying yet.
     #[track_caller]
     pub fn special(&mut self, name: &str) -> &mut Self {

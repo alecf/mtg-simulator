@@ -2281,18 +2281,32 @@ note = "M7: Attractions (718)."
 
 ["701.53"]
 hash = "d7f1f7f92924"
-status = "todo"
-note = "M7: Incubator tokens are double-faced (111.10i)."
+status = "definitional"
+note = "The heading of the rules for incubate, 701.53a and 701.53b."
+code = [
+  "crates/engine/src/actions.rs",
+]
 
 ["701.53a"]
 hash = "94e297f03c3d"
-status = "todo"
-note = "M7: Incubator tokens are double-faced (111.10i)."
+status = "implemented"
+code = [
+  "crates/engine/src/actions.ron",
+  "crates/engine/src/card.rs::any",
+]
+tests = [
+  "crates/cards/tests/rules/halves.rs::incubate",
+]
 
 ["701.53b"]
 hash = "00cf80e58abe"
-status = "todo"
-note = "M7: Incubator tokens are double-faced (111.10i)."
+status = "implemented"
+code = [
+  "crates/engine/src/token.rs",
+]
+tests = [
+  "crates/cards/tests/rules/halves.rs::incubate",
+]
 
 ["701.54"]
 hash = "2d252aae8937"

@@ -18,7 +18,7 @@ use crate::{
         CardType, CardTypes, Color, DEFENSE, Designations, Entity, HONE, LOYALTY, ObjId, PlayerId,
         Subtype, SubtypeKind,
     },
-    view::{AbilityId, Chars, tap_for},
+    view::{AbilityId, Chars, Layout, Sides, tap_for},
     words::{self, Word},
 };
 use serde::{Deserialize, Serialize};
@@ -296,7 +296,7 @@ impl Game {
         let copy = |g: &mut Game, id: ObjId, since: u64, c: &Chars| {
             let o = g.objects.get(id).filter(|o| o.is_there());
             if o.is_some_and(|o| o.copiable.as_ref().is_none_or(|c| c.since <= since)) {
-                g.objects.get_mut(id).copiable = Some(Arc::new(Chars { since, ..c.clone() }));
+                g.objects.get_mut(id).copiable = Some(Arc::new(c.clone().begun(since)));
             }
         };
         let lasting: Vec<_> = self
@@ -331,7 +331,15 @@ impl Game {
     /// Being double-faced isn't one of these. [CR 712.6d, 707.8, 716.2b, 719.2a, 721.2b]
     /// A copy of something that is another side of a card is that side. [CR 716.3c, 719.3c, 719.3d, 721.3c]
     pub(crate) fn copiable(&self, id: ObjId) -> Chars {
-        let base = (**self.base_chars(self.obj(id))).clone();
+        let o = self.obj(id);
+        let whole = self.ordinary_chars(o);
+        let base = match (&o.face_down, &o.copiable) {
+            (Some(f), _) => &f.chars,
+            // Also of a spell that is one half. [CR 709.5b]
+            (None, None) if whole.other.as_ref().is_some_and(|s| s.layout == Layout::Room) => whole,
+            _ => self.before_status(o),
+        };
+        let base = (**base).clone();
         let other = base.other.filter(|s| !s.layout.is_double_faced());
         Chars { since: 0, designations: Designations::EMPTY, other, ..base }
     }
@@ -352,7 +360,7 @@ impl Game {
         let down = Chars { since: 0, designations: Designations::EMPTY, other: None, ..down };
         let each = vec![Arc::new(change(down))];
         let reversed = sides.reversed != (o.side > 0);
-        let other = Some(Arc::new(crate::view::Sides { layout: sides.layout, each, reversed }));
+        let other = Some(Arc::new(Sides { layout: sides.layout, each, reversed }));
         Chars { other, ..change(up) }
     }
     /// The copiable values of a copy of `of`, which `onto` becomes if it exists already,
@@ -376,6 +384,16 @@ impl Game {
         s: &Scope,
         (onto, this): (Option<ObjId>, Option<&Ability>),
     ) -> Chars {
+        // What is said of the copy is so whether or not it is flipped or unlocked.
+        if let Some(sides) = c.other.clone().filter(|x| x.layout.goes_by_status())
+            && !except.is_empty()
+        {
+            let change = |c: &Arc<Chars>| {
+                Arc::new(self.changed_copy((**c).clone(), of, except, s, (onto, this)))
+            };
+            let each = sides.each.iter().map(change).collect();
+            c.other = Some(Arc::new(Sides { each, ..(*sides).clone() }.numbered()));
+        }
         // An embalmed token stays that, whatever it copies. [CR 702.128b]
         if let Some(id) = onto {
             c.designations = self.base_chars(self.obj(id)).designations;

@@ -122,6 +122,8 @@ pub enum Reason {
     Search,
     /// Choose without targeting. [CR 608.2d]
     ChooseObjects,
+    /// Which half of a Room to unlock or lock. [CR 709.5f, 709.5g]
+    WhichDoor,
     /// Whether to choose new targets for a copy. [CR 707.10c]
     NewTargets,
     /// Which target to change, if only one may be. [CR 115.7b]
@@ -201,6 +203,12 @@ pub enum Choice {
     },
     /// Pay to end a continuous effect of yours: the nth of those in force. [CR 116.2c]
     EndEffect(usize),
+    /// Unlock this half of a Room, 0 for the left one, or lock it if it is unlocked. When a player
+    /// has priority, it is a special action. [CR 116.2m, 709.5e, 709.5f, 709.5g]
+    Door {
+        obj: ObjId,
+        half: u8,
+    },
     /// Take the special action that this ability of a card allows. [CR 116.2e]
     Special {
         obj: ObjId,

@@ -14,7 +14,7 @@ use crate::{
     replace::Aftermath,
     rng::Rng,
     types::{CardId, CardType, CounterKind, Counters, Entity, ManaType, ObjId, PlayerId},
-    view::{AbilityId, Chars},
+    view::{AbilityId, Chars, Layout, Sides},
 };
 use serde::{Deserialize, Serialize};
 use std::{
@@ -390,6 +390,11 @@ pub struct Object {
     /// `Chars::other`, such as its back face. Only on the stack and the battlefield.
     /// [CR 709.3b, 712.6a, 712.6d, 716.3b]
     pub side: u8,
+    /// [CR 110.5, 110.5c, 710.2]
+    pub flipped: bool,
+    /// Which halves of a Room are unlocked: 1 for the left one and 2 for the right one.
+    /// [CR 709.5c]
+    pub doors: u8,
     /// Its class level, or 0 if it has none. It isn't copied. [CR 717.2b]
     pub level: u32,
     /// When it last transformed. [CR 701.27g]
@@ -485,6 +490,8 @@ impl Object {
             copiable: None,
             face_down: None,
             side: 0,
+            flipped: false,
+            doors: 0,
             level: 0,
             turned_at: 0,
             known_by: PlayerSet::NONE,
@@ -1156,6 +1163,23 @@ impl Game {
     }
     /// The same if it were face up. [CR 708.8]
     pub(crate) fn face_up_chars<'a>(&'a self, o: &'a Object) -> &'a Arc<Chars> {
+        let c = self.before_status(o);
+        if o.zone != Zone::Battlefield {
+            return c;
+        }
+        match c.other.as_deref() {
+            Some(Sides { layout: Layout::Flip, each, .. }) if o.flipped => &each[0],
+            Some(Sides { layout: Layout::Room, each, .. }) => match o.doors {
+                0 => &each[2],
+                3 => c,
+                one => &each[one as usize - 1],
+            },
+            _ => c,
+        }
+    }
+    /// The same as if it weren't flipped and all of it were unlocked. Copies are made of this, but
+    /// what they are depends on their own status. [CR 707.3, 709.5b, 710.2]
+    pub(crate) fn before_status<'a>(&'a self, o: &'a Object) -> &'a Arc<Chars> {
         o.copiable.as_ref().unwrap_or_else(|| self.own_chars(o))
     }
     /// Without any effects or counters. Only one face of a card counts.

@@ -64,6 +64,10 @@ pub enum Other {
     Omen(CardDef),
     /// The right half of a split card. The rest of the definition is the left half. [CR 709.1]
     Split(CardDef),
+    /// The bottom half of a flip card, without its color and mana cost. [CR 710.1b, 710.1c]
+    Flip(CardDef),
+    /// The right half of a split card with a shared type line, such as a Room. [CR 709.5]
+    Room(CardDef),
     /// What a prototype card has instead if it is cast prototyped. [CR 719.2, 702.160a]
     Prototype { mana_cost: ManaCost, power: i32, toughness: i32 },
 }
@@ -75,7 +79,9 @@ impl Other {
             | Other::Modal(c)
             | Other::Adventure(c)
             | Other::Omen(c)
-            | Other::Split(c) => Some(c),
+            | Other::Split(c)
+            | Other::Flip(c)
+            | Other::Room(c) => Some(c),
             Other::Prototype { .. } => None,
         }
     }
@@ -1646,6 +1652,24 @@ pub enum When {
         #[serde(default)]
         nth: Option<u32>,
     },
+    /// "When you unlock this door": the half that this ability is on. [CR 709.5h]
+    UnlocksThis {
+        /// Which half that is, from 0. Filled in when the card is read.
+        #[serde(default)]
+        half: u8,
+    },
+    /// "Whenever [who] unlocks a door". [CR 709.5h]
+    UnlocksDoor {
+        #[serde(default = "you")]
+        who: Ref,
+    },
+    /// "Whenever [who] fully unlocks [what]". [CR 709.5i]
+    FullyUnlocks {
+        #[serde(default = "you")]
+        who: Ref,
+        #[serde(default)]
+        what: Vec<Filter>,
+    },
     /// "When [what] becomes level N". [CR 717.2a]
     BecomesLevel {
         what: Vec<Filter>,
@@ -1980,6 +2004,17 @@ pub enum Effect {
     /// Only for the Ring: it has tempted them once more. [CR 701.54c]
     CountTempting {
         who: Ref,
+    },
+    /// "Flip [this]." [CR 710.4]
+    Flip(Ref),
+    /// "Unlock" or "lock a door of [what]", or whichever they like: half of a Room.
+    /// [CR 709.5f, 709.5g, 709.5j]
+    Door {
+        what: Ref,
+        #[serde(default, skip_serializing_if = "is_false")]
+        unlock: bool,
+        #[serde(default, skip_serializing_if = "is_false")]
+        lock: bool,
     },
     /// "[This]'s level becomes N." [CR 717.2a, 717.2b]
     BecomeLevel {
@@ -2401,6 +2436,9 @@ pub enum Effect {
         attached: Option<Ref>,
         #[serde(default)]
         combat: Option<InCombat>,
+        /// "With [N] [kind] counters on it." [CR 122.6, 701.53a]
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        counters: Vec<(CounterKind, Value)>,
         #[serde(default)]
         slot: Option<Slot>,
     },

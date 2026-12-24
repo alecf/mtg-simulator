@@ -1826,6 +1826,24 @@ fn games_with_sagas_classes_and_levels_keep_all_invariants() {
     check_many(&matchup(FRAMES, FRAMES), 71, games(100), 12, None).unwrap();
 }
 
+const HALVES: &[(usize, &str)] = &[
+    (12, "Island"),
+    (7, "Swamp"),
+    (5, "Plains"),
+    (4, "Bottomless Pool"),
+    (3, "Ghostly Dancers"),
+    (4, "Nezumi Shortfang"),
+    (4, "Jushi Apprentice"),
+    (4, "Eyes of Gitaxias"),
+    (3, "Clone"),
+    (4, "Memnite"),
+    (3, "Hill Giant"),
+];
+#[test]
+fn games_with_rooms_and_flip_cards_keep_all_invariants() {
+    check_many(&matchup(HALVES, HALVES), 72, games(100), 12, None).unwrap();
+}
+
 const EXAMPLES_BLUE_BLACK: &[(usize, &str)] = &[
     (8, "Island"),
     (8, "Swamp"),
@@ -2044,6 +2062,7 @@ fn every_card_with_an_ability_is_played() {
         FACES,
         INSETS,
         FRAMES,
+        HALVES,
         EXAMPLES_BLUE_BLACK,
         EXAMPLES_RED_GREEN_WHITE,
         RARITIES,

@@ -151,8 +151,16 @@ tests = [
 
 ["116.2m"]
 hash = "7bf0cdd6938d"
-status = "todo"
-note = "M7: Rooms."
+status = "implemented"
+code = [
+  "crates/engine/src/decision.rs",
+  "crates/engine/src/faces.rs::unlockable",
+  "crates/engine/src/frame.rs::step_priority",
+]
+tests = [
+  "crates/cards/tests/rules/halves.rs::a_room",
+  "crates/cards/tests/rules/halves.rs::when_to_unlock",
+]
 
 ["116.3"]
 hash = "72c95530237c"

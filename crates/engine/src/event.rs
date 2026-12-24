@@ -14,7 +14,7 @@ use crate::{
         CardType, CounterKind, Counters, DEFENSE, Designation, Designations, Entity, LORE, LOYALTY,
         ManaType, ObjId, POISON, PlayerId, Subtype,
     },
-    view::{AbilityId, Chars},
+    view::{AbilityId, Chars, Layout},
 };
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
@@ -187,6 +187,17 @@ pub enum Event {
     Tempted {
         player: PlayerId,
     },
+    /// [CR 710.4]
+    Flip {
+        obj: ObjId,
+    },
+    /// Half of a Room, 0 for the left one, is unlocked or locked. [CR 709.5c]
+    Door {
+        obj: ObjId,
+        half: u8,
+        by: PlayerId,
+        unlock: bool,
+    },
     /// [CR 717.2a]
     Level {
         obj: ObjId,
@@ -247,6 +258,9 @@ pub enum Event {
         tapped: bool,
         attached: Option<Entity>,
         joins: Option<Joins>,
+        /// They enter with these. [CR 122.6]
+        #[serde(default, skip_serializing_if = "Counters::is_empty")]
+        counters: Counters,
     },
     /// [CR 111.1]
     CreateToken {
@@ -256,6 +270,8 @@ pub enum Event {
         /// Of an Aura, something it can't enchant means that it isn't created.
         attached: Option<Entity>,
         joins: Option<Joins>,
+        #[serde(default, skip_serializing_if = "Counters::is_empty")]
+        counters: Counters,
         became: Option<ObjId>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         entry: Option<Box<Entry>>,
@@ -313,6 +329,9 @@ pub enum Event {
         kind: ObjKind,
         controller: PlayerId,
         announced: Arc<Announced>,
+        /// Which half a copy of a Room is. [CR 709.5b]
+        #[serde(default, skip_serializing_if = "is_ordinary")]
+        side: u8,
         /// The new object. Filled in when the event is committed, unless it is
         /// known already.
         became: Option<ObjId>,
@@ -844,13 +863,14 @@ impl Game {
                 (true, vec![simple_move(*obj, Zone::Graveyard, MoveCause::Destroy)])
             }
             // [CR 701.7a]
-            Event::CreateTokens { token, count, by, tapped, attached, joins } => {
+            Event::CreateTokens { token, count, by, tapped, attached, joins, counters } => {
                 let one = Event::CreateToken {
                     token: token.clone(),
                     by: *by,
                     tapped: *tapped,
                     attached: *attached,
                     joins: *joins,
+                    counters: counters.clone(),
                     became: None,
                     entry: None,
                 };
@@ -958,6 +978,7 @@ impl Game {
     pub(crate) fn expect(&mut self, e: &mut Event) {
         let with = match e {
             Event::Move(m) => m.counters.clone(),
+            Event::CreateToken { counters, .. } => counters.clone(),
             _ => Counters::new(),
         };
         let (became, entry) = match e {
@@ -1475,7 +1496,7 @@ impl Game {
                 }
             }
             // [CR 111.2, 111.5]
-            Event::CreateToken { token, by, tapped, attached, joins, became, entry } => {
+            Event::CreateToken { token, by, tapped, attached, joins, became, entry, .. } => {
                 let copy = entry.as_ref().and_then(|x| x.copy.as_ref());
                 if copy.unwrap_or(token).types.is_permanent() {
                     let id = became.unwrap_or_else(|| self.new_id());
@@ -1519,7 +1540,7 @@ impl Game {
                 self.command.push(id);
             }
             // [CR 112.1a, 112.2]
-            Event::PutOnStack { kind, controller, announced, became } => {
+            Event::PutOnStack { kind, controller, announced, side, became } => {
                 let id = became.unwrap_or_else(|| self.new_id());
                 self.objects.insert(Object {
                     owner: *controller,
@@ -1531,6 +1552,7 @@ impl Game {
                         ..(**announced).clone()
                     })),
                     known_by: PlayerSet::ALL,
+                    side: *side,
                     ..Object::new(id, kind.clone(), Zone::Stack, *controller, now)
                 });
                 self.stack.push(id);
@@ -1605,6 +1627,17 @@ impl Game {
                 self.players[player.index()].mana.retain(|m| !lost(m));
             }
             Event::Tempted { player } => self.players[player.index()].tempted += 1,
+            Event::Flip { obj } => {
+                if self.present(*obj).is_some() {
+                    self.objects.get_mut(*obj).flipped = true;
+                }
+            }
+            Event::Door { obj, half, unlock, .. } => {
+                if self.present(*obj).is_some() {
+                    let doors = &mut self.objects.get_mut(*obj).doors;
+                    *doors = if *unlock { *doors | 1 << *half } else { *doors & !(1 << *half) };
+                }
+            }
             Event::Level { obj, to } => {
                 if self.present(*obj).is_some() {
                     self.objects.get_mut(*obj).level = *to;
@@ -1756,6 +1789,8 @@ impl Game {
             Zone::Battlefield if carried && layout.is_some_and(|l| l.lasts()) => old.side,
             _ => 0,
         };
+        // [CR 709.5d]
+        let doors = if carried && layout == Some(Layout::Room) { old.side } else { 0 };
         let face_down = old.face_down.clone().filter(|_| carried).or_else(|| m.face_down.clone());
         // Shown to everybody as it leaves. [CR 708.9]
         let turned_over =
@@ -1850,6 +1885,7 @@ impl Game {
                 _ => None,
             },
             side,
+            doors,
             tapped: tapped && to == Zone::Battlefield,
             attached: attached.filter(|_| to == Zone::Battlefield),
             linked: m.entry.as_ref().map(|x| self.links_of(x.id)).unwrap_or_default(),

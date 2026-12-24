@@ -62,6 +62,8 @@ pub enum Act {
     /// "Harness [this]". [CR 701.64]
     Harness,
     /// [CR 701.16]
+    /// [CR 701.53]
+    Incubate,
     Investigate,
     /// [CR 701.48]
     Learn,

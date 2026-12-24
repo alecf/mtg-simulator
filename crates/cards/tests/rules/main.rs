@@ -33,6 +33,7 @@ mod faces;
 mod fine_points;
 mod for_a_time;
 mod frames;
+mod halves;
 mod hidden_keywords;
 mod insets;
 mod interactions;
