@@ -175,7 +175,9 @@ an Adventure, each half of a split card), and `Object::side` says which it is: 0
 one, n for the nth of those. Moving resets it, except where a face or prototype stays from the stack to
 the battlefield. A card is offered as `CastAs { form: Side(n) }` when a copy of the game in which it
 is that (`Game::with_form`) would let it be cast. Being double-faced isn't copiable, so `copiable()`
-leaves the faces out; `made_as_copy()` keeps both for tokens and copies made as copies.
+leaves the faces out; `made_as_copy()` keeps both for tokens and copies made as copies. For flip
+cards and Rooms the permanent's `flipped` and `doors` choose instead (`Game::face_up_chars`), after
+copy effects have applied, so a copy goes by its own status.
 
 ## 6. The effect language
 

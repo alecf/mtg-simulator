@@ -1474,6 +1474,7 @@ impl Game {
                 kind: ObjKind::Ability(Arc::new(ability)),
                 controller: f.player,
                 announced: Arc::new(f.announced.clone()),
+                side: 0,
                 became,
             };
             let event = match &f.what {

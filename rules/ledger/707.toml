@@ -77,6 +77,8 @@ status = "todo"
 note = "M7: flip cards (example 2). The rest is done."
 code = [
   "crates/engine/src/layers.rs::copiable",
+  "crates/engine/src/state.rs::before_status",
+  "crates/engine/src/view.rs::goes_by_status",
 ]
 tests = [
   "crates/cards/tests/rules/copies.rs::mirage_mirror",
@@ -85,7 +87,7 @@ tests = [
 ]
 examples = [
   { hash = "9f842ae291e3", tests = ["crates/cards/tests/rules/entering.rs::a_clone_of_vesuvan_doppelganger"] },
-  { hash = "e8a144a2d368", tests = [] },
+  { hash = "e8a144a2d368", tests = ["crates/cards/tests/rules/halves.rs::copies_of_flip_cards"] },
   { hash = "e4f0df3315eb", tests = ["crates/cards/tests/rules/face_down.rs::a_face_down_demon_becomes_a_lorian"] },
   { hash = "ae915174b2be", tests = ["crates/cards/tests/rules/face_down.rs::a_face_down_demon_becomes_wandering_ones"] },
 ]
@@ -308,6 +310,7 @@ status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
   "crates/engine/src/event.rs",
+  "crates/engine/src/faces.rs::copied_side",
   "crates/engine/src/replace.rs::would",
   "crates/engine/src/resolve.rs::carry_out",
   "crates/engine/src/resolve.rs::put_copies",

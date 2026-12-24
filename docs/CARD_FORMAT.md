@@ -167,6 +167,8 @@ the definition is the front face, the left half, or the card's normal characteri
 | Nonmodal double-faced (712.2) | `Back(name: .., types: [..], ..)`, with a color indicator and no mana cost. Its mana value is that of the front face without the card saying so (202.3b) |
 | Modal double-faced (712.3) | `Modal(name: .., ..)` |
 | Split (709) | `Split(name: .., ..)`, the right half. Fuse is `Keyword(Fuse)` on both; `Keyword(Aftermath)` is on the right one only |
+| Room (709.5) | `Room(name: .., ..)`, the right half, with the shared types written on both. "When you unlock this door" is `UnlocksThis()`, "unlock a door of" is `Door(what: .., unlock: true)`, "whenever you fully unlock a Room" is `FullyUnlocks(what: [Subtype("Room")])` |
+| Flip (710) | `Flip(name: .., ..)`, the bottom half, without a mana cost. "Flip this" is the effect `Flip(This)` |
 | Adventurer (716), omen (721) | `Adventure(.., subtypes: ["Adventure"], ..)`, `Omen(.., subtypes: ["Omen"], ..)`. Exiling or shuffling it is a rule, not an ability |
 | Prototype (719) | `Prototype(mana_cost: "{2}{R}", power: 3, toughness: 2)`, which is all there is to the ability |
 

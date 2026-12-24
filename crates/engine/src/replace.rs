@@ -669,6 +669,7 @@ impl Game {
         };
         match e {
             Event::Move(m) if !m.counters.is_empty() => true,
+            Event::CreateToken { counters, .. } if !counters.is_empty() => true,
             Event::Move(m) if m.face_down.is_some() => false,
             Event::Move(m) if m.side > 0 => self.back(m.obj).is_some_and(|c| special(c)),
             // Whatever it has lost where it is now.
@@ -1070,7 +1071,7 @@ impl Game {
                 }
                 Instead::Tokens(new) => {
                     used = 1;
-                    let new = new.chars(|v| self.value(v, &scope, None));
+                    let new = new.chars(&|v| self.value(v, &scope, None));
                     if let Event::CreateTokens { token, .. } = &mut item.event {
                         *token = Arc::new(new);
                     }

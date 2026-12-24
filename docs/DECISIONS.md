@@ -177,3 +177,7 @@ decklist) until a card has been brought in without being shown.
   The time was found in the builds instead: `.cargo/config.toml` gives the tests the linker flags
   that maturin uses, so the engine isn't compiled a second time for Python (macOS only; there an
   undefined symbol shows when a program starts, not when it is linked).
+- **A copy of a Room spell** becomes a token with the same half unlocked. By the letter of 709.5d
+  neither half of it "was cast", but the release notes for Duskmourn say that the copy keeps which door
+  was cast and that the token enters with it unlocked. A Room that is put onto the battlefield, or a
+  token that copies a Room permanent, has both halves locked.

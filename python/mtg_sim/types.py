@@ -143,6 +143,14 @@ class TurnFaceUp:
 
 
 @dataclass(frozen=True, slots=True)
+class Door:
+    """Unlock this half of a Room, 0 for the left one, or lock it if it is unlocked."""
+
+    permanent: int
+    half: int
+
+
+@dataclass(frozen=True, slots=True)
 class EndEffect:
     """Pay to end this one of the continuous effects in force, which allows it."""
 
@@ -345,6 +353,7 @@ Choice = (
     | Splice
     | EndEffect
     | TurnFaceUp
+    | Door
     | SpecialAction
     | UseOpeningHand
     | DoneChoosing
@@ -429,6 +438,8 @@ def _choice(j: Json) -> Choice:
             return Splice(card)
         case {"TurnFaceUp": {"obj": o, "way": i}}:
             return TurnFaceUp(o, i)
+        case {"Door": {"obj": o, "half": n}}:
+            return Door(o, n)
         case {"Ignore": {"obj": s, "ability": i}}:
             return IgnoreEffect(s, i)
         case {"OpeningHand": {"obj": s, "ability": i}}:
@@ -627,6 +638,7 @@ Reason = Literal[
     "CastAs",
     "Search",
     "ChooseObjects",
+    "WhichDoor",
     "NewTargets",
     "CopyOrder",
     "WhichTarget",
@@ -858,6 +870,12 @@ class Card:
     #: 0, or which of the other things printed on the card it is now, from 1: its back face, its
     #: Adventure, or a half of a split card, the left one first.
     side: int
+    #: Whether a flip card has been flipped.
+    flipped: bool
+    #: Whether the left and the right half of a Room are unlocked.
+    unlocked: tuple[bool, bool]
+    #: All of a Room or flip card on the battlefield, whatever is locked or flipped.
+    whole: Face | None
     #: What it would be face up, if it is face down and the viewer may look at it.
     face: Face | None
     #: Only for spells and abilities on the stack.
@@ -966,6 +984,9 @@ def _card(j: Json) -> Card:
         summoning_sick=j["summoning_sick"],
         face_down=j["face_down"],
         side=j["side"],
+        flipped=j["flipped"],
+        unlocked=(bool(j["doors"] & 1), bool(j["doors"] & 2)),
+        whole=j["whole"] and _face(j["whole"]),
         face=j["face"] and _face(j["face"]),
         announced=j["announced"] and _announced(j["announced"]),
     )

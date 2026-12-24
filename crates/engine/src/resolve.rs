@@ -71,7 +71,7 @@ enum Doing {
     /// Who still votes, and the votes so far, as positions on the ballot. [CR 701.38]
     Voting(Vec<PlayerId>, Vec<(PlayerId, usize)>),
     /// A player is about to face a villainous choice. [CR 701.55c]
-    Facing(Effect),
+    Facing(Box<Effect>),
     /// Store the new objects of the batch just committed.
     Store(Option<Slot>),
     /// The same if these events happen one after another: those still to come, and the new
@@ -338,7 +338,7 @@ impl Game {
                     Event::Do { act: Act::VillainousChoice, amount, .. } => Some(*amount),
                     _ => None,
                 });
-                let all = std::iter::repeat_n(once, times.unwrap_or(0) as usize);
+                let all = std::iter::repeat_n(*once, times.unwrap_or(0) as usize);
                 f.blocks.push(Block::new(all.collect()));
             }
             // Several, if several were milled. [CR 701.17d]
@@ -705,6 +705,46 @@ impl Game {
                 let events = self.ref_objects(what, s).into_iter();
                 let events = events.map(|obj| Event::Level { obj, to }).collect();
                 self.go_on(f, events);
+            }
+            // Those that are flipped stay so, and nothing happens. [CR 710.4]
+            Effect::Flip(what) => {
+                let all = self.ref_objects(what, s).into_iter();
+                let all = all.filter(|o| self.obj(*o).zone == Zone::Battlefield);
+                let events = all.map(|obj| Event::Flip { obj }).collect();
+                self.go_on(f, events);
+            }
+            // [CR 709.5f, 709.5g]
+            Effect::Door { what, unlock, lock } => {
+                let mut all = vec![];
+                for obj in self.ref_objects(what, s) {
+                    for locked in [true, false] {
+                        if if locked { *unlock } else { *lock } {
+                            all.extend(
+                                self.doors(obj, locked).into_iter().map(|h| (obj, h, locked)),
+                            );
+                        }
+                    }
+                }
+                all.sort();
+                let i = match all.len() {
+                    0 => return self.frames.push(Frame::Run(f)),
+                    1 => 0,
+                    _ => match self.take_choice() {
+                        Some(i) => i,
+                        None => {
+                            let options = all.iter();
+                            let options = options
+                                .map(|(obj, half, _)| Choice::Door { obj: *obj, half: *half });
+                            let options = options.collect();
+                            let source = s.source;
+                            self.frames.push(again(f, Doing::Nothing));
+                            let kind = Kind::Choose { options, reverses: None };
+                            return self.ask_about(you, Reason::WhichDoor, kind, Some(source));
+                        }
+                    },
+                };
+                let (obj, half, unlock) = all[i];
+                self.go_on(f, vec![Event::Door { obj, half, by: you, unlock }]);
             }
             Effect::IncreaseSpeed { who, by } => {
                 let by = self.count(by, s) as u32;
@@ -1375,7 +1415,7 @@ impl Game {
                 if let [p] = who[..]
                     && f.scope.slots.get(slot).is_some_and(|v| *v == [p.into()])
                 {
-                    f.doing = Doing::Facing(one(true));
+                    f.doing = Doing::Facing(Box::new(one(true)));
                     let (act, player) = (Act::VillainousChoice, p);
                     self.go_on(
                         f,
@@ -1783,7 +1823,7 @@ impl Game {
                 self.go_on(f, events);
             }
             // [CR 111.1, 111.2, 111.3]
-            Effect::Create { who, count, token, tapped, attached, combat, slot } => {
+            Effect::Create { who, count, token, tapped, attached, combat, counters, slot } => {
                 let joins = self.joins(combat.as_ref(), s);
                 let new = |def: &TokenDef| {
                     let of = def.chosen_type.as_ref().and_then(|slot| self.chosen(slot, s));
@@ -1795,7 +1835,7 @@ impl Game {
                         kind.into_iter().copied().chain(def.subtypes.iter().copied()).collect();
                     let abilities = crate::words::made_by(&def.abilities, s.source);
                     let def = TokenDef { subtypes, abilities, ..def.clone() };
-                    vec![Arc::new(def.chars(|v| self.value(v, s, None)))]
+                    vec![Arc::new(def.chars(&|v| self.value(v, s, None)))]
                 };
                 let tokens = match token {
                     Token::New(def) => new(def),
@@ -1816,6 +1856,8 @@ impl Game {
                 let mut events = vec![];
                 for by in self.in_turn_order(self.ref_players(who, s)) {
                     let count = self.value(count, s, Some(by.into())).max(0) as u32;
+                    let with = counters.iter().map(|(k, n)| (k.clone(), self.count(n, s) as u32));
+                    let with: Counters = with.filter(|(_, n)| *n > 0).collect();
                     if count == 0 {
                         continue;
                     }
@@ -1827,6 +1869,7 @@ impl Game {
                             tapped: *tapped,
                             attached,
                             joins,
+                            counters: with.clone(),
                         };
                         match &to {
                             Some(v) if !v.is_empty() => {
@@ -2093,6 +2136,7 @@ impl Game {
                     done.push(Event::PutOnStack {
                         kind: kind.expect("set above"),
                         controller: you,
+                        side: self.copied_side(r.obj),
                         announced: Arc::new(r.announced),
                         became: None,
                     });
@@ -2773,6 +2817,7 @@ impl Game {
             Event::PutOnStack {
                 kind: kind.expect("a copy"),
                 controller: you,
+                side: self.copied_side(r.obj),
                 announced: Arc::new(r.announced),
                 became: None,
             }

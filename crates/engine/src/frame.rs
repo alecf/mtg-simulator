@@ -836,6 +836,7 @@ impl Game {
                 | Choice::EndEffect(_)
                 | Choice::Special { .. }
                 | Choice::TurnFaceUp { .. }
+                | Choice::Door { .. }
         )
         .then(|| self.snapshot());
         let announce = what.map(|w| (w, self.snapshot()));
@@ -878,6 +879,13 @@ impl Game {
                 let e = &self.lasting[i];
                 let (cost, scope) = (e.end.clone().expect("it was offered"), e.scope.clone());
                 let does = vec![Event::EndEffect { at: e.timestamp }].into();
+                self.special(player, cost, scope, does, special.expect("just made"));
+            }
+            // [CR 116.2m, 709.5e]
+            Choice::Door { obj, half } => {
+                let cost = self.unlock_cost(obj, half).expect("it was offered");
+                let does = vec![Event::Door { obj, half, by: player, unlock: true }].into();
+                let scope = Scope::new(obj, player);
                 self.special(player, cost, scope, does, special.expect("just made"));
             }
             // [CR 116.2b, 701.40b, 702.37e]
@@ -1016,6 +1024,7 @@ impl Game {
         out.extend(self.activations(p, sorcery_time, &means, &cants));
         out.extend(self.ignorable(p));
         out.extend(self.turnable(p, &means));
+        out.extend(self.unlockable(p, &means));
         for (i, e) in self.lasting.iter().enumerate().filter(|(_, e)| e.scope.you == p) {
             if let Some(cost) = &e.end
                 && self.could_pay_with(p, cost, &e.scope, &means)

@@ -123,44 +123,142 @@ tests = [
 
 ["709.5"]
 hash = "3cff770241be"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs",
+  "crates/engine/src/faces.rs::halves",
+  "crates/engine/src/faces.rs::whole",
+  "crates/engine/src/view.rs::goes_by_status",
+  "crates/engine/src/view.rs::of_card",
+  "crates/engine/src/view.rs::tap_for",
+]
+tests = [
+  "crates/cards/tests/rules/halves.rs::a_room",
+  "crates/cards/tests/rules/halves.rs::abilities_of_halves",
+]
 
 ["709.5a"]
 hash = "7a2fe625e1b5"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/view.rs::of_card",
+]
+tests = [
+  "crates/cards/tests/rules/halves.rs::a_room",
+  "crates/cards/tests/rules/halves.rs::an_uncast_room",
+]
 
 ["709.5b"]
 hash = "9119ed25ab36"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs",
+  "crates/engine/src/faces.rs::copied_side",
+  "crates/engine/src/layers.rs::copiable",
+  "crates/engine/src/state.rs::before_status",
+  "crates/engine/src/view.rs::goes_by_status",
+  "crates/engine/src/view.rs::of_card",
+]
+tests = [
+  "crates/cards/tests/rules/halves.rs::copies_of_rooms",
+]
 
 ["709.5c"]
 hash = "73bccc82697f"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs",
+  "crates/engine/src/faces.rs::doors",
+  "crates/engine/src/observe.rs",
+  "crates/engine/src/state.rs::cast_with",
+]
+tests = [
+  "crates/cards/tests/rules/halves.rs::a_room",
+]
 
 ["709.5d"]
 hash = "95db7e4f4e45"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::move_object",
+  "crates/engine/src/faces.rs::unlocks",
+]
+tests = [
+  "crates/cards/tests/rules/halves.rs::a_room",
+  "crates/cards/tests/rules/halves.rs::an_uncast_room",
+  "crates/cards/tests/rules/halves.rs::copies_of_rooms",
+]
 
 ["709.5e"]
 hash = "1df3d80a1311"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/decision.rs",
+  "crates/engine/src/faces.rs::unlock_cost",
+  "crates/engine/src/faces.rs::unlockable",
+  "crates/engine/src/frame.rs::step_priority",
+]
+tests = [
+  "crates/cards/tests/rules/halves.rs::a_room",
+  "crates/cards/tests/rules/halves.rs::when_to_unlock",
+]
 
 ["709.5f"]
 hash = "b535b5ac76e3"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/decision.rs",
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/halves.rs::doors_of_a_room",
+]
 
 ["709.5g"]
 hash = "2fbe33493e8e"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/decision.rs",
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/halves.rs::doors_of_a_room",
+]
 
 ["709.5h"]
 hash = "bd9d2de03fbc"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/faces.rs::unlocks",
+  "crates/engine/src/trigger.rs::causes",
+  "crates/engine/src/view.rs::on_half",
+]
+tests = [
+  "crates/cards/tests/rules/halves.rs::a_room",
+  "crates/cards/tests/rules/halves.rs::doors_of_a_room",
+]
 
 ["709.5i"]
 hash = "0a2e90749211"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/trigger.rs::causes",
+]
+tests = [
+  "crates/cards/tests/rules/halves.rs::doors_of_a_room",
+]
 
 ["709.5j"]
 hash = "3b6815997ff8"
-status = "todo"
+status = "definitional"
+note = "A door is another word for a half of a Room."
+code = [
+  "crates/engine/src/card.rs::any",
+]
+tests = [
+  "crates/cards/tests/rules/halves.rs::doors_of_a_room",
+]

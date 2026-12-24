@@ -184,6 +184,7 @@ code = [
   "crates/engine/src/card.rs::any",
   "crates/engine/src/card.rs::battlefield",
   "crates/engine/src/card.rs::def",
+  "crates/engine/src/event.rs",
   "crates/engine/src/event.rs::entering_counters",
   "crates/engine/src/event.rs::lower",
   "crates/engine/src/event.rs::simple_move",

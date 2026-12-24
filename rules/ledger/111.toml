@@ -210,8 +210,13 @@ tests = [
 
 ["111.10i"]
 hash = "95684cb3ab47"
-status = "todo"
-note = "M7: Incubator tokens are double-faced."
+status = "implemented"
+code = [
+  "crates/engine/src/token.rs",
+]
+tests = [
+  "crates/cards/tests/rules/halves.rs::incubate",
+]
 
 ["111.10j"]
 hash = "a50fbcd043b6"
@@ -383,5 +388,6 @@ code = [
   "crates/engine/src/event.rs::move_object",
 ]
 tests = [
+  "crates/cards/tests/rules/halves.rs::copies_of_rooms",
   "crates/cards/tests/rules/tokens.rs::a_copy_of_a_permanent_spell",
 ]

@@ -73,6 +73,13 @@ pub struct ObjectView {
     /// of `chars.other` as it is in other zones: a back face, an Adventure, or a half.
     /// [CR 709.3b, 712.6d, 716.3b]
     pub side: u8,
+    /// [CR 110.5, 710.3]
+    pub flipped: bool,
+    /// Which halves of a Room are unlocked: 1 for the left one and 2 for the right one.
+    /// [CR 709.5c]
+    pub doors: u8,
+    /// All of a Room or flip card on the battlefield, whatever is locked or flipped.
+    pub whole: Option<Arc<Chars>>,
     /// What it would be face up, if it is face down and the viewer may know. [CR 708.5]
     pub face: Option<Arc<Chars>>,
     pub tapped: bool,
@@ -117,6 +124,9 @@ impl Game {
                 chars: self.chars_arc(*id),
                 face_down: o.face_down.is_some(),
                 side: o.side,
+                flipped: o.flipped,
+                doors: o.doors,
+                whole: self.whole(o).cloned(),
                 face: (o.face_down.is_some() && o.known_by.contains(viewer))
                     .then(|| self.face_up_chars(o).clone()),
                 tapped: o.tapped,

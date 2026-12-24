@@ -442,6 +442,32 @@ impl Game {
                     out.push(object(*obj));
                 }
             }
+            // [CR 709.5h]
+            (When::UnlocksThis { half }, e) => {
+                if let Some((obj, doors, by)) = self.unlocks(e)
+                    && (obj, by) == (s.source, s.you)
+                    && doors & 1 << half != 0
+                {
+                    out.push(Cause { player: Some(by), ..object(obj) });
+                }
+            }
+            (When::UnlocksDoor { who }, e) => {
+                if let Some((obj, _, by)) = self.unlocks(e)
+                    && self.ref_players(who, s).contains(&by)
+                {
+                    out.push(Cause { player: Some(by), ..object(obj) });
+                }
+            }
+            // [CR 709.5i]
+            (When::FullyUnlocks { who, what }, e) => {
+                if let Some((obj, _, by)) = self.unlocks(e)
+                    && self.obj(obj).doors == 3
+                    && self.ref_players(who, s).contains(&by)
+                    && is(obj, what)
+                {
+                    out.push(Cause { player: Some(by), ..object(obj) });
+                }
+            }
             // Not if it has begun already. [CR 511.2, 513.2]
             (When::Step { step, whose, first }, Event::StepBegins { step: now, .. })
                 if step == now =>

@@ -225,6 +225,14 @@
     ])],
 
     // [CR 701.16a]
+    // [CR 701.53a]
+    Incubate: [ForEach(what: Slot("#who"), slot: "#p", do: [
+        Create(
+            who: Slot("#p"), token: Named(Incubator), counters: [("+1/+1", Stored("#n"))],
+        ),
+        Did(act: Incubate, who: Slot("#p"), count: Stored("#n")),
+    ])],
+
     Investigate: [ForEach(what: Slot("#who"), slot: "#p", do: [
         Create(who: Slot("#p"), count: Stored("#n"), token: Named(Clue)),
         Did(act: Investigate, who: Slot("#p")),

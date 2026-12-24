@@ -1,13 +1,14 @@
 //! Objects with several sets of characteristics: double-faced cards, split cards, and those with
-//! an inset frame. CR 701.27, 701.28, 709, 712, 716, 719, 721.
+//! an inset frame, flip cards, and Rooms. CR 701.27, 701.28, 709, 710, 712, 716, 719, 721.
 
 use std::sync::{Arc, LazyLock};
 
 use crate::{
-    announce::{Permit, What},
-    card::{Ability, Cant, Effects, Filter, Keyword},
+    announce::{Means, Permit, What},
+    card::{Ability, Cant, Cost, Effects, Filter, Keyword},
     decision::{Choice, Form},
     eval::Scope,
+    event::{Event, Move},
     limits::Timing,
     state::{Game, ObjKind, Object, Zone},
     types::{CardType, ObjId, PlayerId},
@@ -103,7 +104,7 @@ impl Game {
             {
                 1..1
             }
-            Some(s) => 1..s.each.len() as u8 + 1,
+            Some(s) => 1..s.castable() + 1,
             None => 1..1,
         }
     }
@@ -114,7 +115,7 @@ impl Game {
         o.zone == Zone::Stack
             || o.side > 0
             || o.face_down.is_some()
-            || self.sides(card).is_none_or(|s| s.layout != Layout::Split)
+            || self.sides(card).is_none_or(|s| !matches!(s.layout, Layout::Split | Layout::Room))
             || o.zone == Zone::Hand && self.chars(card).with(Keyword::Fuse)
     }
 
@@ -140,7 +141,7 @@ impl Game {
                 out.push(Choice::PlayLand(card));
             }
         }
-        let faces = self.sides(card).map(|s| (s.layout, s.each.len() as u8));
+        let faces = self.sides(card).map(|s| (s.layout, s.castable()));
         for n in 1..=faces.map_or(0, |(_, n)| n) {
             if faces.is_some_and(|(l, _)| (l == Layout::Back) != how.transformed) {
                 continue;
@@ -185,6 +186,63 @@ impl Game {
     pub(crate) fn has_inset(&self, o: &Object, c: &Chars, layout: Layout, word: &str) -> bool {
         let has = |c: &Chars| c.other.as_ref().is_some_and(|s| s.layout == layout);
         has(c) || o.side > 0 && has(self.ordinary_chars(o)) || c.is_a(word)
+    }
+
+    /// Which side a copy of this spell begins with: the same half of a Room. [CR 709.5b, 707.10]
+    pub(crate) fn copied_side(&self, spell: ObjId) -> u8 {
+        let is_room = self.sides(spell).is_some_and(|s| s.layout == Layout::Room);
+        if is_room { self.obj(spell).side } else { 0 }
+    }
+    /// Everything on a permanent of which only a part counts at a time. [CR 709.5, 710.2]
+    pub(crate) fn whole<'a>(&'a self, o: &'a Object) -> Option<&'a Arc<Chars>> {
+        let whole = Some(self.before_status(o));
+        let is = |c: &&Arc<Chars>| c.other.as_ref().is_some_and(|s| s.layout.goes_by_status());
+        whole.filter(is).filter(|_| o.zone == Zone::Battlefield && o.face_down.is_none())
+    }
+    /// The halves of a Room, if this permanent has them. [CR 709.5]
+    fn halves<'a>(&'a self, o: &'a Object) -> Option<&'a Arc<Sides>> {
+        let sides = self.whole(o).filter(|_| o.is_there())?.other.as_ref();
+        sides.filter(|s| s.layout == Layout::Room)
+    }
+    /// The halves of this permanent that are locked, or those that are unlocked. [CR 709.5c]
+    pub(crate) fn doors(&self, obj: ObjId, locked: bool) -> Vec<u8> {
+        let o = self.obj(obj);
+        let is = |n: &u8| (o.doors & 1 << n == 0) == locked;
+        if self.halves(o).is_some() { (0..2).filter(is).collect() } else { vec![] }
+    }
+    /// What it costs to unlock that half. [CR 709.5e]
+    pub(crate) fn unlock_cost(&self, obj: ObjId, half: u8) -> Option<Vec<Cost>> {
+        let cost = self.halves(self.obj(obj))?.each[half as usize].mana_cost.clone()?;
+        Some(vec![Cost::Mana(cost)])
+    }
+    /// The special actions of `p` that unlock half of a permanent. [CR 116.2m, 709.5e]
+    pub(crate) fn unlockable(&self, p: PlayerId, means: &Means) -> Vec<Choice> {
+        let mut out = vec![];
+        if !self.is_sorcery_time(p) {
+            return out;
+        }
+        let own = self.battlefield.iter().filter(|o| self.obj(**o).controller == Some(p));
+        for &obj in own {
+            for half in self.doors(obj, true) {
+                let cost = self.unlock_cost(obj, half);
+                if cost.is_some_and(|c| self.could_pay_with(p, &c, &Scope::new(obj, p), means)) {
+                    out.push(Choice::Door { obj, half });
+                }
+            }
+        }
+        out
+    }
+    /// What this event unlocks, if anything: the permanent, its halves as in `Object::doors`, and
+    /// who does it. A Room can enter with one unlocked. [CR 709.5d, 709.5h]
+    pub(crate) fn unlocks(&self, e: &Event) -> Option<(ObjId, u8, PlayerId)> {
+        match e {
+            Event::Door { obj, half, by, unlock: true } => Some((*obj, 1 << half, *by)),
+            Event::Move(Move { to: Zone::Battlefield, became: Some(id), .. }) => {
+                let o = self.obj(*id);
+                (o.doors > 0).then_some((*id, o.doors, o.controller?))
+            }
+            _ => None,
+        }
     }
 
     /// Do one of these. If it proves illegal, the game goes back to `before`.

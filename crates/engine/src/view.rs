@@ -6,7 +6,7 @@
 use crate::{
     card::{
         Ability, Activated, Body, CardDef, Cost, Effect, Filter, Keyword, Other, Target, Triggered,
-        Value,
+        Value, When,
     },
     keywords::{self, Named},
     state::PlayerSet,
@@ -101,12 +101,21 @@ pub enum Layout {
     Split,
     /// [CR 719.2]
     Prototype,
+    /// The one that a flipped permanent has. [CR 710.1b, 710.2]
+    Flip,
+    /// The halves by themselves, and what a permanent has while both are locked. [CR 709.5]
+    Room,
 }
 impl Layout {
     /// Whether it is double-faced. That isn't something that a copy has, unless it is made as one.
     /// [CR 707.8, 712.1]
     pub fn is_double_faced(self) -> bool {
         matches!(self, Layout::Back | Layout::Modal)
+    }
+    /// Whether the status or the designations of a permanent say which of them it has. Then all of
+    /// them are among the copiable values. [CR 707.3, 709.5, 709.5b, 710.2]
+    pub(crate) fn goes_by_status(self) -> bool {
+        matches!(self, Layout::Flip | Layout::Room)
     }
     /// Whether what a spell was cast as is what the permanent will be. [CR 712.10, 719.3b]
     pub(crate) fn lasts(self) -> bool {
@@ -126,8 +135,38 @@ pub struct Sides {
     #[serde(default, skip_serializing_if = "crate::card::is_false")]
     pub reversed: bool,
 }
+impl Sides {
+    /// How many of them, from the first one, the object can be cast as.
+    pub(crate) fn castable(&self) -> u8 {
+        match self.layout {
+            Layout::Flip => 0,
+            Layout::Room => 2,
+            _ => self.each.len() as u8,
+        }
+    }
+    /// Give the abilities of the right half of a Room other numbers than those of the left half
+    /// have, so that they stay the same ones whatever is unlocked.
+    pub(crate) fn numbered(mut self) -> Self {
+        if self.layout == Layout::Room {
+            let first = self.each[0].abilities.len() as u16;
+            let right = Arc::make_mut(&mut self.each[1]);
+            let n = right.abilities.len() as u16;
+            right.ids = Some((first..first + n).map(|n| AbilityId::new(right.since, n)).collect());
+        }
+        self
+    }
+}
 
 impl Chars {
+    /// The same as copiable values that something has since then.
+    pub(crate) fn begun(mut self, since: u64) -> Self {
+        self.since = since;
+        if let Some(s) = self.other.as_ref().filter(|s| s.layout.goes_by_status()) {
+            let each = s.each.iter().map(|c| Arc::new(Chars { since, ..(**c).clone() })).collect();
+            self.other = Some(Arc::new(Sides { each, ..(**s).clone() }.numbered()));
+        }
+        self
+    }
     /// With everything that is printed on the card, which is one card. [CR 709.2, 716.2c, 721.2c]
     /// [CR 709.4, 712.6, 716.2, 719.2, 721.2]
     pub fn of_card(def: &CardDef) -> Self {
@@ -146,6 +185,26 @@ impl Chars {
                 let sides = Sides { layout: Layout::Split, each, reversed: false };
                 return Chars { other: Some(Arc::new(sides)), ..both };
             }
+            // [CR 710.1a, 710.1b, 710.1c]
+            Other::Flip(d) => {
+                let bottom = Self::printed(d);
+                let (mana_cost, colors) = (own.mana_cost.clone(), own.colors);
+                (Layout::Flip, vec![Arc::new(Chars { mana_cost, colors, ..bottom })])
+            }
+            // [CR 709.5, 709.5a, 709.5b]
+            Other::Room(d) => {
+                let halves = [own.on_half(0), Self::printed(d).on_half(1)];
+                let both = halves[0].combined(&halves[1]);
+                let neither = Chars {
+                    types: both.types,
+                    supertypes: both.supertypes,
+                    subtypes: both.subtypes.clone(),
+                    ..Chars::none()
+                };
+                let each = halves.into_iter().chain([neither]).map(Arc::new).collect();
+                let sides = Sides { layout: Layout::Room, each, reversed: false };
+                return Chars { other: Some(Arc::new(sides.numbered())), ..both };
+            }
             // [CR 719.3b, 719.5, 105.2]
             Other::Prototype { mana_cost, power, toughness } => {
                 let def = CardDef {
@@ -158,6 +217,17 @@ impl Chars {
             }
         };
         Chars { other: Some(Arc::new(Sides { layout, each, reversed: false })), ..own }
+    }
+    /// This half of a Room, with abilities that know which one they are on. [CR 709.5h]
+    fn on_half(mut self, n: u8) -> Self {
+        for a in &mut self.abilities {
+            if let Ability::Triggered(t) = a
+                && let When::UnlocksThis { half } = &mut Arc::make_mut(t).when
+            {
+                *half = n;
+            }
+        }
+        self
     }
     /// Both halves of a split card together, this one the left. It has two names, which are
     /// told apart by " // ". A fused spell is this too, so that it does what the left half says first.
