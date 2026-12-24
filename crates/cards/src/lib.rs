@@ -41,6 +41,7 @@ const FILES: &[(&str, &str)] = &[
     ("turning.ron", include_str!("../data/turning.ron")),
     ("names.ron", include_str!("../data/names.ron")),
     ("preparing.ron", include_str!("../data/preparing.ron")),
+    ("melding.ron", include_str!("../data/melding.ron")),
     ("face_down.ron", include_str!("../data/face_down.ron")),
     ("keeping.ron", include_str!("../data/keeping.ron")),
     ("keywords.ron", include_str!("../data/keywords.ron")),

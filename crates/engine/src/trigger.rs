@@ -317,18 +317,19 @@ impl Game {
         let object = |o: ObjId| Cause { objects: vec![o], ..Cause::default() };
         let is = |o: ObjId, what: &[_]| self.has_qualities(Entity::Object(o), what, s);
         match (when, e) {
-            (
-                When::Moves { what, from, to, resolving },
-                Event::Move(Move { obj, became: Some(new), cause, .. }),
-            ) if !resolving || *cause == MoveCause::Done => {
-                let (old, new) = (self.obj(*obj), self.obj(*new));
-                if from.is_none_or(|z| z == old.zone) && to.is_none_or(|z| z == new.zone) {
-                    // Whichever object the ability is about, before or after.
-                    let o = if when.looks_back() { old.id } else { new.id };
-                    if is(o, what) {
-                        out.push(object(o));
-                    }
-                }
+            (When::Moves { what, from, to, resolving }, Event::Move(m))
+                if !resolving || m.cause == MoveCause::Done =>
+            {
+                let old = self.obj(m.obj);
+                let fits = |new: &ObjId| {
+                    from.is_none_or(|z| z == old.zone)
+                        && to.is_none_or(|z| z == self.obj(*new).zone)
+                };
+                let new: Vec<_> = m.all_new().filter(fits).collect();
+                // Whichever object the ability is about, before or after. One permanent leaves, but
+                // it can be several cards that are put somewhere. [CR 713.8, 713.8e]
+                let about = if when.looks_back() { vec![old.id; new.len().min(1)] } else { new };
+                out.extend(about.into_iter().filter(|o| is(*o, what)).map(object));
             }
             // [CR 701.9a]
             (When::Discards { who, what }, Event::Move(Move { obj, became, cause, .. }))
@@ -774,6 +775,8 @@ impl Game {
             o.announced.iter().for_each(|a| slots(&a.slots));
         }
         out.extend(self.objects.iter().filter_map(|o| o.tied));
+        // What a permanent was before several cards became one. [CR 713.5c]
+        out.extend(self.objects.iter().flat_map(|o| self.parts(o)).map(|p| p.was));
         for p in &self.triggered {
             out.push(p.ability.source);
             for c in p.or.iter().chain([&p.cause]) {

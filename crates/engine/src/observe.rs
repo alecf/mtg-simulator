@@ -77,6 +77,9 @@ pub struct ObjectView {
     pub side: u8,
     /// [CR 110.5, 710.3]
     pub flipped: bool,
+    /// The names of the cards that represent it, if there are several. [CR 713.5c]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub parts: Vec<Arc<str>>,
     /// It is prepared: a copy of its prepare spell is in exile. [CR 723.3a]
     pub prepared: bool,
     /// Which halves of a Room are unlocked: 1 for the left one and 2 for the right one.
@@ -129,6 +132,11 @@ impl Game {
                 face_down: o.face_down.is_some(),
                 side: o.side,
                 flipped: o.flipped,
+                parts: self
+                    .parts(o)
+                    .iter()
+                    .map(|p| self.base_chars(self.obj(p.was)).name.clone())
+                    .collect(),
                 prepared: o.prepared.is_some(),
                 doors: o.doors,
                 whole: self.whole(o).cloned(),

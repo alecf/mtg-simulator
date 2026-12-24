@@ -70,6 +70,13 @@ pub enum Other {
     Prepare(CardDef),
     /// The right half of a split card. The rest of the definition is the left half. [CR 709.1]
     Split(CardDef),
+    /// One card of a meld pair, with the name of its counterpart. One of the two also says what they
+    /// are together. [CR 713.1, 713.1a]
+    Meld {
+        with: Arc<str>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        into: Option<CardDef>,
+    },
     /// The bottom half of a flip card, without its color and mana cost. [CR 710.1b, 710.1c]
     Flip(CardDef),
     /// The right half of a split card with a shared type line, such as a Room. [CR 709.5]
@@ -89,6 +96,7 @@ impl Other {
             | Other::Split(c)
             | Other::Flip(c)
             | Other::Room(c) => Some(c),
+            Other::Meld { into, .. } => into.as_ref(),
             Other::Prototype { .. } => None,
         }
     }
@@ -2047,6 +2055,8 @@ pub enum Effect {
     BecomeTime(TimeOfDay),
     /// "Flip [this]." [CR 710.4]
     Flip(Ref),
+    /// "Meld them." [CR 701.42a]
+    Meld(Ref),
     /// "[What] becomes prepared." [CR 723.3a]
     Prepare(Ref),
     /// "[What] becomes unprepared." [CR 723.3b]

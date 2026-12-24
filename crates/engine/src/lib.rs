@@ -25,6 +25,7 @@ mod game;
 pub mod keywords;
 pub mod layers;
 mod limits;
+pub mod merged;
 pub mod names;
 pub mod observe;
 pub mod pairing;

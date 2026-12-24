@@ -119,7 +119,15 @@ examples = [
 
 ["202.3c"]
 hash = "8e5da5b4bc6b"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/eval.rs::mana_value",
+]
+tests = [
+  "crates/cards/tests/rules/melding.rs::a_turn_later",
+  "crates/cards/tests/rules/melding.rs::chittering_host",
+  "crates/cards/tests/rules/melding.rs::copying_it",
+]
 
 ["202.3d"]
 hash = "56a26bd8b83e"

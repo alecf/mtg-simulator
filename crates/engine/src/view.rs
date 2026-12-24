@@ -182,6 +182,9 @@ impl Chars {
         let Some(other) = &def.other else { return own };
         let one = |d: &CardDef| vec![Arc::new(Self::printed(d))];
         let (layout, each) = match &**other {
+            // Only the front face counts, unless they are melded, so there is nothing to turn to.
+            // [CR 713.1b, 713.1c, 713.5, 713.5a, 713.5b]
+            Other::Meld { .. } => return own,
             Other::Back(d) => (Layout::Back, one(d)),
             Other::Modal(d) => (Layout::Modal, one(d)),
             Other::Adventure(d) => (Layout::Adventure, one(d)),

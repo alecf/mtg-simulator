@@ -192,3 +192,8 @@ decklist) until a card has been brought in without being shown.
   (723.3c), before triggers are looked for, from what the permanent is then.
 - **Card data with a field that doesn't exist is refused.** Four fixtures had one, which
   had been ignored and made them do something else than their text.
+- **A melded permanent is one object of its own kind** (`ObjKind::Merged`), which holds its
+  characteristics and its cards. Each card is known by the object it was before, so that its owner can
+  put them in an order (713.8a). One event moves them all; the cards it becomes are the event's
+  `became` and `also`. In a graveyard they can lie apart (404.3).
+- **An order in exile is asked for only with `ask_timestamp_order`** (713.8b): it is about timestamps.

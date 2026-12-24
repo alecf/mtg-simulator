@@ -453,10 +453,11 @@ impl Game {
             }
             // If that has left as well, they return at once.
             Doing::ExiledUntil(host) => {
-                let moved = self.committed.iter().filter_map(|e| match e {
-                    Event::Move(m) => m.became.map(|new| (new, self.obj(m.obj).zone)),
+                let moves = self.committed.iter().filter_map(|e| match e {
+                    Event::Move(m) => Some(m),
                     _ => None,
                 });
+                let moved = moves.flat_map(|m| m.all_new().map(|new| (new, self.obj(m.obj).zone)));
                 let objects = moved.collect();
                 return self.go_on(
                     f,
@@ -721,6 +722,20 @@ impl Game {
             Effect::Prepare(what) => {
                 let all = self.ref_objects(what, s).into_iter().filter(|o| self.can_prepare(*o));
                 let events = all.map(|obj| Event::Prepare { obj, on: true }).collect();
+                self.go_on(f, events);
+            }
+            // They stay where they are if they can't be melded. [CR 701.42a, 701.42c, 713.6]
+            Effect::Meld(what) => {
+                let pair = self.ref_objects(what, s);
+                let events = match pair[..] {
+                    [a, b] if self.melded(a, b).is_some() => vec![Event::Move(Move {
+                        melds: Some(b),
+                        controller: Some(you),
+                        by: Some(you),
+                        ..Move::new(a, Zone::Battlefield, MoveCause::Effect)
+                    })],
+                    _ => vec![],
+                };
                 self.go_on(f, events);
             }
             Effect::Unprepare(what) => {
@@ -2342,7 +2357,10 @@ impl Game {
                 let on_field =
                     |o: &ObjId| self.present(*o).is_some_and(|o| o.zone == Zone::Battlefield);
                 let host = self.ref_objects(host, s).into_iter().find(on_field);
-                let moves = |o| simple_move(o, Zone::Exile, MoveCause::Effect);
+                let moves = |o| {
+                    let to = Move::new(o, Zone::Exile, MoveCause::Effect);
+                    Event::Move(Move { by: Some(you), ..to })
+                };
                 let events: Vec<_> = self.ref_objects(what, s).into_iter().map(moves).collect();
                 if let Some(host) = host.filter(|_| !events.is_empty()) {
                     f.doing = Doing::ExiledUntil(host);
@@ -2710,11 +2728,12 @@ impl Game {
     /// Continue with the next instruction after these events.
     /// The new objects of the batch just committed.
     fn just_made(&self) -> Vec<Entity> {
-        let new = self.committed.iter().filter_map(|e| match e {
-            Event::Move(Move { became, .. })
-            | Event::CopyCard { became, .. }
-            | Event::CreateToken { became, .. } => became.map(Entity::Object),
-            _ => None,
+        let new = self.committed.iter().flat_map(|e| match e {
+            Event::Move(m) => m.all_new().map(Entity::Object).collect(),
+            Event::CopyCard { became, .. } | Event::CreateToken { became, .. } => {
+                became.map(Entity::Object).into_iter().collect()
+            }
+            _ => vec![],
         });
         new.collect()
     }

@@ -1348,14 +1348,14 @@ tests = [
 
 ["701.27h"]
 hash = "9c463358b126"
-status = "todo"
-note = "M7: transforming needs double-faced cards (712)."
+status = "implemented"
 code = [
   "crates/engine/src/card.rs::holds",
   "crates/engine/src/faces.rs::is_transformed",
 ]
 tests = [
   "crates/cards/tests/rules/insets.rs::disturb",
+  "crates/cards/tests/rules/melding.rs::not_transformed",
 ]
 
 ["701.27i"]
@@ -1914,23 +1914,42 @@ tests = [
 
 ["701.42"]
 hash = "029d7af17ca2"
-status = "todo"
-note = "M7: melding needs meld cards (712)."
+status = "definitional"
+note = "Heading; the parts of the rule say what melding is."
 
 ["701.42a"]
 hash = "4fd984969cd5"
-status = "todo"
-note = "M7: melding needs meld cards (712)."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/event.rs::simple_move",
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/melding.rs::brisela",
+  "crates/cards/tests/rules/melding.rs::chittering_host",
+  "crates/cards/tests/rules/melding.rs::hanweir",
+]
 
 ["701.42b"]
 hash = "d1338427a1bb"
-status = "todo"
-note = "M7: melding needs meld cards (712)."
+status = "implemented"
+code = [
+  "crates/engine/src/merged.rs::melded",
+]
+tests = [
+  "crates/cards/tests/rules/melding.rs::what_cannot_be_melded",
+]
 
 ["701.42c"]
 hash = "484a83e07c54"
-status = "todo"
-note = "M7: melding needs meld cards (712)."
+status = "implemented"
+code = [
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/melding.rs::what_cannot_be_melded",
+]
 examples = [
   { hash = "24bbd5a0d101", tests = [] },
 ]

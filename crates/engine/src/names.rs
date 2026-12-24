@@ -3,7 +3,7 @@
 use std::{collections::BTreeMap, sync::Arc};
 
 use crate::{
-    card::{CardDef, Filter},
+    card::{CardDef, Filter, Other},
     eval::Scope,
     state::{Game, ObjKind, Object, Zone},
     types::PlayerId,
@@ -51,6 +51,11 @@ impl Reference {
 /// [CR 201.4b, 201.4c, 201.4d, 201.4f, 709.4a, 710.5, 712.16, 716.5, 721.5, 723.5]
 fn names_on(def: &CardDef) -> Vec<Arc<Chars>> {
     let c = Chars::of_card(def);
+    // [CR 201.4e, 713.9]
+    if let Some(Other::Meld { into, .. }) = def.other.as_deref() {
+        let both = into.iter().map(|d| Arc::new(Chars::of_card(d)));
+        return [Arc::new(c)].into_iter().chain(both).collect();
+    }
     let Some(sides) = c.other.clone() else { return vec![Arc::new(c)] };
     match sides.layout {
         Layout::Split => sides.each.clone(),

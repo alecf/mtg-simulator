@@ -653,6 +653,7 @@ Reason = Literal[
     "WhichTarget",
     "Companion",
     "GraveyardOrder",
+    "PartsOrder",
     "Replacement",
     "WhichDamage",
     "DamageSource",
@@ -883,6 +884,8 @@ class Card:
     side: int
     #: Whether a flip card has been flipped.
     flipped: bool
+    #: The names of the cards that represent it, if there are several, as for a melded permanent.
+    parts: tuple[str, ...]
     #: Whether it is prepared: a copy of its prepare spell is in exile, for its controller to cast.
     prepared: bool
     #: Whether the left and the right half of a Room are unlocked.
@@ -1000,6 +1003,7 @@ def _card(j: Json) -> Card:
         face_down=j["face_down"],
         side=j["side"],
         flipped=j["flipped"],
+        parts=tuple(j.get("parts", ())),
         prepared=j["prepared"],
         unlocked=(bool(j["doors"] & 1), bool(j["doors"] & 2)),
         whole=j["whole"] and _face(j["whole"]),

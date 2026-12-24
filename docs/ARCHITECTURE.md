@@ -70,9 +70,9 @@ can construct any legal answer by picking from short lists.
 every zone change allocates a fresh one (400.7). Ids are never reused.
 
 **Object.** `{ id, zone, owner, controller, components, status, counters,
-timestamp, entered_turn, ... }`. `components` is a list even though it nearly
-always has one element: a card, a token definition, or a copy. Merged permanents
-(731) and melded permanents (713) are simply objects with several components.
+timestamp, entered_turn, ... }`. An object is nearly always one thing: a card, a
+token, or a copy (`ObjKind`). A melded permanent (713) is an `ObjKind::Merged`
+(`merged.rs`), which holds several of those; merged permanents (731) are to be too.
 Abilities on the stack and emblems are objects with an ability payload and no
 component, so card, token, copy, ability, and emblem stay distinct.
 
@@ -301,9 +301,9 @@ the resolving effect is carried over as a frame placed before the first untap st
 (728.4).
 
 **Merged and melded permanents changing zones.** One object departs, one `Move`
-event is committed, and `became` lists one new object per component. "A creature
+event is committed, and `became` and `also` list one new object per component. "A creature
 dies" matches the event once; "a card is put into a graveyard" counts components.
-Effects that follow the object get every element of `became` (713.8c, 731.3c).
+Effects that follow the object get all of them (713.8c, 731.3c).
 A replacement applies to the event and so to all components (713.8d); 731.3e
 (token and card components) splits the destination per component.
 

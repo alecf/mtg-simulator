@@ -107,6 +107,8 @@ pub enum ObjKind {
     Copy(Arc<Chars>),
     /// A permanent like any other, but not a card. [CR 111.1, 111.6]
     Token(Arc<Chars>),
+    /// A permanent represented by several cards. [CR 713.5c]
+    Merged(Arc<crate::merged::Merged>),
     /// Neither a card nor a permanent. [CR 114.1, 114.5]
     Emblem(Arc<Chars>),
     /// An activated or triggered ability on the stack. [CR 113.1c]
@@ -437,7 +439,7 @@ impl Object {
         let chars = ABILITIES.clone();
         let kind = ObjKind::Emblem(chars.clone());
         Object {
-            departed: Some(Departed { chars, became: None, followed: false }),
+            departed: Some(Departed { chars, became: None, also: vec![], followed: false }),
             ..Object::new(Self::RULES, kind, Zone::Command, PlayerId(0), 0)
         }
     }
@@ -525,6 +527,9 @@ pub struct Departed {
     pub chars: Arc<Chars>,
     /// The object it became, unless it ceased to exist. [CR 400.7]
     pub became: Option<ObjId>,
+    /// The others, if several cards represented it. [CR 713.8]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub also: Vec<ObjId>,
     /// Effects that refer to this find what it became instead. [CR 400.7k]
     pub followed: bool,
 }
@@ -1209,6 +1214,7 @@ impl Game {
     pub(crate) fn ordinary_chars<'a>(&'a self, o: &'a Object) -> &'a Arc<Chars> {
         match &o.kind {
             ObjKind::Card(c) => &self.cards[c.index()].printed,
+            ObjKind::Merged(m) => &m.chars,
             ObjKind::Copy(c) | ObjKind::Token(c) | ObjKind::Emblem(c) => c,
             ObjKind::Ability(a) => &a.chars,
         }
@@ -1297,13 +1303,29 @@ impl Game {
     /// Structural invariants, for tests. Describes the first violation found.
     pub fn check_invariants(&self) -> Result<(), String> {
         let mut seen = vec![false; self.cards.len()];
-        let mut extra = 0;
+        // Objects that aren't cards, and cards that share an object with another one.
+        let (mut extra, mut inside) = (0, 0);
         for o in self.objects.iter().filter(|o| o.departed.is_none()) {
             match o.kind {
                 ObjKind::Card(c) if std::mem::replace(&mut seen[c.index()], true) => {
                     return Err(format!("card {c:?} is in two places"));
                 }
                 ObjKind::Card(_) => {}
+                ObjKind::Merged(ref m) => {
+                    if o.zone != Zone::Battlefield || m.parts.len() < 2 {
+                        return Err(format!("{:?} can't be merged in {:?}", o.id, o.zone));
+                    }
+                    inside += m.parts.len() - 1;
+                    for p in &m.parts {
+                        match p.kind {
+                            ObjKind::Card(c) if std::mem::replace(&mut seen[c.index()], true) => {
+                                return Err(format!("card {c:?} is in two places"));
+                            }
+                            ObjKind::Card(_) => {}
+                            _ => extra += 1,
+                        }
+                    }
+                }
                 ObjKind::Copy(_) if o.zone == Zone::Battlefield => {
                     return Err(format!("{:?} should have become a token", o.id));
                 }
@@ -1361,7 +1383,7 @@ impl Game {
         if !expected.eq(listed.iter().copied()) {
             return Err(format!("the zones' lists disagree with the objects: {listed:?}"));
         }
-        if listed.len() != self.cards.len() + extra {
+        if listed.len() + inside != self.cards.len() + extra {
             let (n, cards) = (listed.len(), self.cards.len());
             return Err(format!("{n} objects for {cards} cards and {extra} others"));
         }
