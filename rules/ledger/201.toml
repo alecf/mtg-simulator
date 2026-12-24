@@ -149,7 +149,13 @@ tests = [
 
 ["201.4e"]
 hash = "7acc07843686"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/names.rs::names_on",
+]
+tests = [
+  "crates/cards/tests/rules/melding.rs::naming_it",
+]
 
 ["201.4f"]
 hash = "f0992818fc2e"

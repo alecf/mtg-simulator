@@ -171,6 +171,7 @@ the definition is the front face, the left half, or the card's normal characteri
 | Flip (710) | `Flip(name: .., ..)`, the bottom half, without a mana cost. "Flip this" is the effect `Flip(This)` |
 | Adventurer (716), omen (721) | `Adventure(.., subtypes: ["Adventure"], ..)`, `Omen(.., subtypes: ["Omen"], ..)`. Exiling or shuffling it is a rule, not an ability |
 | Preparation (723) | `Prepare(name: .., ..)`, the prepare spell. "Enters prepared" is `[Prepared]` in a `Replace` of entering; "becomes prepared" and "becomes unprepared" are `Prepare(..)` and `Unprepare(..)`. The copy in exile is a rule, not an ability |
+| Meld (713) | `Meld(with: "Midnight Scavengers", into: (name: "Chittering Host", ..))` on the card that melds them, `Meld(with: "Graf Rats")` on its counterpart. "Exile them, then meld them" is `Move(.., to: Exile, slot: "pair")` and `Meld(Slot("pair"))` |
 | Prototype (719) | `Prototype(mana_cost: "{2}{R}", power: 3, toughness: 2)`, which is all there is to the ability |
 
 A split card is called "Fire // Ice" in the game and by its left half in decklists. Effects:

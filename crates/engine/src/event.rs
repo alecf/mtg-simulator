@@ -554,6 +554,11 @@ pub struct EventsFrame {
     order: Option<Vec<PlayerId>>,
     /// Players who still order what enters under their control. [CR 613.7m]
     entering: Option<Vec<PlayerId>>,
+    /// Permanents whose cards are still to be put in an order, with who does that.
+    /// [CR 713.8a, 713.8b]
+    apart: Option<Vec<(PlayerId, Vec<ObjId>)>>,
+    /// Graveyard orders that include the cards of such permanents.
+    arranged: Vec<Vec<ObjId>>,
 }
 
 impl EventsFrame {
@@ -569,6 +574,8 @@ impl EventsFrame {
             events: vec![],
             order: None,
             entering: None,
+            apart: None,
+            arranged: vec![],
         }
     }
 }
@@ -646,6 +653,22 @@ impl Game {
             };
             order.pop();
             sort_moves(&mut f.events, &chosen);
+            self.arrange_parts(&mut f.events, &chosen);
+            if f.events.iter().any(|e| matches!(e, Event::Move(m) if !m.order.is_empty())) {
+                f.arranged.push(chosen);
+            }
+            self.frames.push(Frame::Events(f));
+            return;
+        }
+        let apart = f.apart.get_or_insert_with(|| self.to_arrange(&f.events));
+        if let Some((by, parts)) = apart.last().cloned() {
+            let Some(chosen) = self.take_objects() else {
+                self.frames.push(Frame::Events(f));
+                self.ask_order(by, Reason::PartsOrder, &parts);
+                return;
+            };
+            apart.pop();
+            self.arrange_parts(&mut f.events, &chosen);
             self.frames.push(Frame::Events(f));
             return;
         }
@@ -653,6 +676,9 @@ impl Game {
         let count = |e: &Event| matches!(e, Event::PutCounters { .. });
         f.events.sort_by_key(count);
         self.commit(f.events);
+        for chosen in &f.arranged {
+            self.interleave(chosen);
+        }
         // What is put into a library by its position stays there if the library is shuffled
         // because of something else that moves at the same time. [CR 701.24g]
         if f.after.iter().any(Aftermath::shuffles) {
@@ -665,7 +691,7 @@ impl Game {
                     .filter(|m| {
                         m.to == Zone::Library && m.bottom == bottom && (bottom || !m.random)
                     })
-                    .filter_map(|m| m.became.map(Entity::Object))
+                    .flat_map(|m| m.all_new().map(Entity::Object))
                     .collect()
             };
             let (top, bottom) = (placed(false), placed(true));
@@ -1022,7 +1048,7 @@ impl Game {
         let chars = g.chars_arc(entry.id);
         let o = g.objects.get(entry.id).expect("it has entered").clone();
         self.objects.insert(Object {
-            departed: Some(Departed { chars, became: None, followed: false }),
+            departed: Some(Departed { chars, became: None, also: vec![], followed: false }),
             ..o
         });
     }
@@ -1587,7 +1613,7 @@ impl Game {
                 let (zone, owner) = (o.zone, o.owner);
                 self.zone_mut(zone, owner).retain(|x| x != obj);
                 self.objects.get_mut(*obj).departed =
-                    Some(Departed { chars, became: None, followed: false });
+                    Some(Departed { chars, became: None, also: vec![], followed: false });
             }
             Event::Did { act, player, what, to, .. } => {
                 if !self.turn.done.contains(&(*player, *act)) {
@@ -1776,7 +1802,7 @@ impl Game {
     }
 
     /// [CR 400.7]
-    fn move_object(&mut self, m: &Move) -> Option<ObjId> {
+    fn move_object(&mut self, m: &mut Move) -> Option<ObjId> {
         let Move {
             obj: id,
             to,
@@ -1796,7 +1822,31 @@ impl Game {
             return None; // Already moved by another part of the same batch.
         }
         let (owner, from) = (old.owner, old.zone);
+        let melded = m.melds.and_then(|with| self.melded(id, with));
+        if m.melds.is_some() && melded.is_none() {
+            return None; // One of them has moved already.
+        }
+        let parts: Vec<ObjKind> = match &old.kind {
+            // [CR 713.8, 713.8a]
+            ObjKind::Merged(x) => {
+                let of =
+                    |was: &ObjId| x.parts.iter().find(|p| p.was == *was).map(|p| p.kind.clone());
+                let mut all: Vec<_> = if m.order.is_empty() {
+                    x.parts.iter().map(|p| p.kind.clone()).collect()
+                } else {
+                    m.order.iter().filter_map(of).collect()
+                };
+                // The last one is put at the very bottom.
+                if bottom {
+                    all.reverse();
+                }
+                all
+            }
+            _ => vec![],
+        };
         let kind = match &old.kind {
+            _ if melded.is_some() => ObjKind::Merged(Arc::new(melded.expect("it is there"))),
+            ObjKind::Merged(_) => parts[0].clone(),
             // [CR 111.8]
             ObjKind::Token(_) if from != Zone::Battlefield => return None,
             // A copy of a permanent spell becomes a token. [CR 111.13, 608.3f, 707.10f]
@@ -1847,6 +1897,12 @@ impl Game {
             let known = old.known_by.both(followed_by);
             if to == Zone::Hand { known.and(owner) } else { known }
         };
+        // Which of them is on top isn't revealed. [CR 713.8a]
+        let known_by = if !parts.is_empty() && to == Zone::Library && !random {
+            PlayerSet::one(owner)
+        } else {
+            known_by
+        };
         // Others no longer know which cards are left if one goes unseen.
         if from.is_hidden() && unseen_after && !from_top && !shown {
             for o in self.zone(from, owner).to_vec() {
@@ -1860,7 +1916,19 @@ impl Game {
         self.next_obj = self.next_obj.max(new.0);
         self.zone_mut(from, owner).retain(|x| *x != id);
         let followed = cause == MoveCause::Followed && !to.is_hidden();
-        self.objects.get_mut(id).departed = Some(Departed { chars, became: Some(new), followed });
+        let also: Vec<_> = parts.iter().skip(1).map(|_| self.new_id()).collect();
+        for (new, kind) in also.iter().zip(parts.into_iter().skip(1)) {
+            self.objects
+                .insert(Object { known_by, ..Object::new(*new, kind, to, owner, self.clock) });
+        }
+        self.objects.get_mut(id).departed =
+            Some(Departed { chars, became: Some(new), also: also.clone(), followed });
+        if let Some(with) = m.melds {
+            let (from, chars) = (self.obj(with).zone, self.chars_arc(with));
+            self.zone_mut(from, owner).retain(|x| *x != with);
+            self.objects.get_mut(with).departed =
+                Some(Departed { chars, became: Some(new), also: vec![], followed: false });
+        }
         // What changed a permanent spell still applies to the permanent.
         // [CR 110.2b, 112.4, 400.7a]
         if (from, to) == (Zone::Stack, Zone::Battlefield) {
@@ -1928,11 +1996,14 @@ impl Game {
         }
         self.begin_as(m.entry.clone().filter(|_| to == Zone::Battlefield));
         let list = self.zone_mut(to, owner);
-        if bottom {
-            list.insert(0, new);
-        } else {
-            list.push(new);
+        for new in [new].into_iter().chain(also.iter().copied()) {
+            if bottom {
+                list.insert(0, new);
+            } else {
+                list.push(new);
+            }
         }
+        m.also = also;
         // [CR 701.9a]
         if cause == MoveCause::Discard {
             self.players[owner.index()].discarded = true;
@@ -2147,6 +2218,15 @@ pub struct Move {
     /// The new object. Filled in when the event is committed, or before if there is an
     /// `entry`.
     pub became: Option<ObjId>,
+    /// The other new objects, if several cards represented it. [CR 713.8]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub also: Vec<ObjId>,
+    /// In which order those cards are put there, as what they were before. [CR 713.8a, 713.8b]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub order: Vec<ObjId>,
+    /// This enters the battlefield together with it, as one permanent. [CR 701.42a, 713.6]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub melds: Option<ObjId>,
     /// What effects have made of how it enters the battlefield, if there can be any.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub entry: Option<Box<Entry>>,
@@ -2196,6 +2276,9 @@ impl Move {
             by: None,
             shown: false,
             became: None,
+            also: vec![],
+            order: vec![],
+            melds: None,
             entry: None,
         }
     }
@@ -2261,9 +2344,12 @@ fn to_graveyard(g: &Game, events: &[Event], owner: PlayerId) -> Vec<ObjId> {
     events
         .iter()
         .filter_map(|e| match e {
-            Event::Move(m) if m.to == Zone::Graveyard && g.obj(m.obj).owner == owner => Some(m.obj),
+            Event::Move(m) if m.to == Zone::Graveyard && g.obj(m.obj).owner == owner => {
+                Some(g.each_part(m.obj))
+            }
             _ => None,
         })
+        .flatten()
         .collect()
 }
 

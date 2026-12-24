@@ -14,8 +14,11 @@ import urllib.request
 
 ours = json.load(sys.stdin)
 theirs = {}
-for i in range(0, len(ours), 75):
-    body = {"identifiers": [{"name": c["name"]} for c in ours[i : i + 75]]}
+# The combined face of a meld pair is an entry of its own.
+melded = [c.get("other", {}).get("Meld", {}).get("into") for c in ours]
+wanted = [c["name"] for c in ours + [m for m in melded if m]]
+for i in range(0, len(wanted), 75):
+    body = {"identifiers": [{"name": n} for n in wanted[i : i + 75]]}
     req = urllib.request.Request(
         "https://api.scryfall.com/cards/collection",
         json.dumps(body).encode(),
@@ -36,6 +39,10 @@ for c in ours:
     for layout, other in c.get("other", {}).items():
         if layout == "Prototype":
             continue  # Oracle data has it only as text.
+        if layout == "Meld":
+            if other.get("into"):
+                faces.append((other["into"], theirs.get(other["into"]["name"])))
+            continue
         faces.append((other, t and t["card_faces"][1]))
 
 bad = 0

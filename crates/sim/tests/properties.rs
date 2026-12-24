@@ -1904,6 +1904,25 @@ fn games_with_chosen_names_keep_all_invariants() {
     check_many(&matchup(NAMES, NAMES), 75, games(60), 20, None).unwrap();
 }
 
+const MELDING: &[(usize, &str)] = &[
+    (7, "Swamp"),
+    (5, "Mountain"),
+    (6, "Plains"),
+    (4, "Hanweir Battlements"),
+    (4, "Hanweir Garrison"),
+    (4, "Graf Rats"),
+    (4, "Midnight Scavengers"),
+    (3, "Gisela, the Broken Blade"),
+    (3, "Bruna, the Fading Light"),
+    (2, "Pithing Needle"),
+    (2, "Banisher Priest"),
+    (3, "Day of Judgment"),
+];
+#[test]
+fn games_with_melding_keep_all_invariants() {
+    check_many(&matchup(MELDING, MELDING), 76, games(60), 20, None).unwrap();
+}
+
 const EXAMPLES_BLUE_BLACK: &[(usize, &str)] = &[
     (8, "Island"),
     (8, "Swamp"),
@@ -2126,6 +2145,7 @@ fn every_card_with_an_ability_is_played() {
         TURNING,
         PREPARING,
         NAMES,
+        MELDING,
         EXAMPLES_BLUE_BLACK,
         EXAMPLES_RED_GREEN_WHITE,
         RARITIES,

@@ -260,6 +260,7 @@ tests = [
   "crates/cards/tests/rules/keeping.rs::a_young_hero",
   "crates/cards/tests/rules/limits.rs::an_effect_says_someone_wins",
   "crates/cards/tests/rules/limits.rs::no_mana_was_spent",
+  "crates/cards/tests/rules/melding.rs::someone_elses_card",
   "crates/cards/tests/rules/newest_keywords.rs::two_instances_of_increment",
   "crates/cards/tests/rules/triggers.rs::an_intervening_if",
   "crates/cards/tests/rules/triggers.rs::howling_mine",

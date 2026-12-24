@@ -1,0 +1,137 @@
+// Meld cards. CR 701.42, 713.
+[
+    (name: "Graf Rats", mana_cost: "{1}{B}", types: [Creature], subtypes: ["Rat"],
+     power: 2, toughness: 1, abilities: [
+        Triggered(
+            when: Step(step: BeginCombat, whose: You),
+            only_if: AllOf([
+                Is(This, [OwnedBy(You), ControlledBy(You)]),
+                Exists([Type(Creature), Named("Midnight Scavengers"), OwnedBy(You), ControlledBy(You)]),
+            ]),
+            body: (effects: [
+                Choose(from: [
+                    Type(Creature), Named("Midnight Scavengers"), OwnedBy(You), ControlledBy(You),
+                ], slot: "other"),
+                Move(what: Each([This, Slot("other")]), to: Exile, slot: "pair"),
+                Meld(Slot("pair")),
+            ]),
+        ),
+    ], other: Meld(with: "Midnight Scavengers", into: (
+        name: "Chittering Host", types: [Creature], subtypes: ["Eldrazi", "Horror"],
+        power: 5, toughness: 6, abilities: [
+            Keyword(Haste),
+            Keyword(Menace),
+            Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [
+                Lasting(what: All([Type(Creature), ControlledBy(You), Other]), does: [
+                    Boost(power: N(1), toughness: N(0)), Gain([Keyword(Menace)]),
+                ]),
+            ])),
+        ],
+    ))),
+    (name: "Midnight Scavengers", mana_cost: "{4}{B}", types: [Creature],
+     subtypes: ["Human", "Rogue"], power: 3, toughness: 3, abilities: [
+        Triggered(when: Moves(what: [This], to: Battlefield), body: (
+            targets: [(what: [
+                In(Graveyard), OwnedBy(You), Type(Creature), ManaValue(Le, N(3)),
+            ])],
+            effects: [May(then: [Move(what: Target(0), to: Hand)])],
+        )),
+    ], other: Meld(with: "Graf Rats")),
+    (name: "Hanweir Garrison", mana_cost: "{2}{R}", types: [Creature],
+     subtypes: ["Human", "Soldier"], power: 2, toughness: 3, abilities: [
+        Triggered(when: Attacks(what: [This]), body: (effects: [
+            Create(
+                count: N(2),
+                token: New(
+                    colors: [Red], types: [Creature], subtypes: ["Human"],
+                    power: N(1), toughness: N(1),
+                ),
+                tapped: true,
+                combat: Some(Attacking()),
+            ),
+        ])),
+    ], other: Meld(with: "Hanweir Battlements")),
+    (name: "Hanweir Battlements", types: [Land], abilities: [
+        Activated(cost: [Tap], body: (effects: [AddMana([Colorless])])),
+        Activated(cost: [Mana("{R}"), Tap], body: (
+            targets: [(what: [Type(Creature)])],
+            effects: [Lasting(what: Target(0), does: [Gain([Keyword(Haste)])])],
+        )),
+        Activated(cost: [Mana("{3}{R}{R}"), Tap], body: (effects: [
+            If(
+                cond: AllOf([
+                    Is(This, [OwnedBy(You), ControlledBy(You)]),
+                    Exists([
+                        Type(Creature), Named("Hanweir Garrison"), OwnedBy(You), ControlledBy(You),
+                    ]),
+                ]),
+                then: [
+                    Choose(from: [
+                        Type(Creature), Named("Hanweir Garrison"), OwnedBy(You), ControlledBy(You),
+                    ], slot: "other"),
+                    Move(what: Each([This, Slot("other")]), to: Exile, slot: "pair"),
+                    Meld(Slot("pair")),
+                ],
+            ),
+        ])),
+    ], other: Meld(with: "Hanweir Garrison", into: (
+        name: "Hanweir, the Writhing Township", supertypes: [Legendary], types: [Creature],
+        subtypes: ["Eldrazi", "Ooze"], power: 7, toughness: 4, abilities: [
+            Keyword(Trample),
+            Keyword(Haste),
+            Triggered(when: Attacks(what: [This]), body: (effects: [
+                Create(
+                    count: N(2),
+                    token: New(
+                        types: [Creature], subtypes: ["Eldrazi", "Horror"],
+                        power: N(3), toughness: N(2),
+                    ),
+                    tapped: true,
+                    combat: Some(Attacking()),
+                ),
+            ])),
+        ],
+    ))),
+    (name: "Gisela, the Broken Blade", mana_cost: "{2}{W}{W}", supertypes: [Legendary],
+     types: [Creature], subtypes: ["Angel", "Horror"], power: 4, toughness: 3, abilities: [
+        Keyword(Flying),
+        Keyword(FirstStrike),
+        Keyword(Lifelink),
+        Triggered(
+            when: Step(step: End, whose: You),
+            only_if: AllOf([
+                Is(This, [OwnedBy(You), ControlledBy(You)]),
+                Exists([
+                    Type(Creature), Named("Bruna, the Fading Light"), OwnedBy(You), ControlledBy(You),
+                ]),
+            ]),
+            body: (effects: [
+                Choose(from: [
+                    Type(Creature), Named("Bruna, the Fading Light"), OwnedBy(You), ControlledBy(You),
+                ], slot: "other"),
+                Move(what: Each([This, Slot("other")]), to: Exile, slot: "pair"),
+                Meld(Slot("pair")),
+            ]),
+        ),
+    ], other: Meld(with: "Bruna, the Fading Light", into: (
+        name: "Brisela, Voice of Nightmares", supertypes: [Legendary], types: [Creature],
+        subtypes: ["Eldrazi", "Angel"], power: 9, toughness: 10, abilities: [
+            Keyword(Flying),
+            Keyword(FirstStrike),
+            Keyword(Vigilance),
+            Keyword(Lifelink),
+            Cant(what: Use(Spells(cast_by: Opponents, what: [ManaValue(Le, N(3))]))),
+        ],
+    ))),
+    (name: "Bruna, the Fading Light", mana_cost: "{5}{W}{W}", supertypes: [Legendary],
+     types: [Creature], subtypes: ["Angel", "Horror"], power: 5, toughness: 7, abilities: [
+        Triggered(when: Casts(who: You, what: [This]), zone: Stack, body: (
+            targets: [(what: [
+                In(Graveyard), OwnedBy(You), OneOf([Subtype("Angel"), Subtype("Human")]), Type(Creature),
+            ])],
+            effects: [May(then: [Move(what: Target(0), to: Battlefield)])],
+        )),
+        Keyword(Flying),
+        Keyword(Vigilance),
+    ], other: Meld(with: "Gisela, the Broken Blade")),
+]

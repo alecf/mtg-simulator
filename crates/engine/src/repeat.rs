@@ -43,6 +43,7 @@ fn is_forced(r: Reason) -> bool {
         Targets
             | TriggerOrder
             | GraveyardOrder
+            | PartsOrder
             | WhichEvent
             | Mode
             | DivideAmongTargets

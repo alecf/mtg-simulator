@@ -305,16 +305,17 @@ impl Game {
             Ref::Triggering => s.cause.objects.iter().map(|o| Entity::Object(*o)).collect(),
             Ref::Now(r) => {
                 let now = |e: Entity| match e {
-                    Entity::Player(_) => Some(e),
+                    Entity::Player(_) => vec![e],
                     // Only in the first zone it went to. [CR 400.7e, 400.7f, 603.6c]
+                    // Every card that it was. [CR 713.8c]
                     Entity::Object(o) => match &self.obj(o).departed {
-                        Some(d) => d.became.map(Entity::Object),
-                        None => Some(e),
+                        Some(d) => d.became.iter().chain(&d.also).map(|o| (*o).into()).collect(),
+                        None => vec![e],
                     },
                 };
                 // Where something went isn't last-known information. [CR 604.7]
                 let s = &Scope { of_static: false, ..s.clone() };
-                self.refs(r, s).into_iter().filter_map(now).collect()
+                self.refs(r, s).into_iter().flat_map(now).collect()
             }
             // Whatever kind of permanent it is. [CR 301.5f, 303.4b, 303.4m]
             Ref::Host(r) => {
@@ -586,6 +587,14 @@ impl Game {
     pub fn mana_value(&self, id: ObjId) -> i32 {
         // Of its front face, unless it is a copy of something. [CR 202.3b, 712.6d]
         let o = self.obj(id);
+        // Of the front faces of all its cards, with no X. [CR 202.3c, 713.5c]
+        if let ObjKind::Merged(m) = &o.kind
+            && o.face_down.is_none()
+            && o.copiable.is_none()
+        {
+            let front = |p: &crate::merged::Part| self.base_chars(self.obj(p.was)).mana_value(0);
+            return m.parts.iter().map(front).sum::<u32>() as i32;
+        }
         if o.face_down.is_none()
             && o.copiable.is_none()
             && let Some(front) = self.front_of_back(o)

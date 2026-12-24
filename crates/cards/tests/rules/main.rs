@@ -49,6 +49,7 @@ mod limits;
 mod making;
 mod mana;
 mod markers;
+mod melding;
 mod mode_keywords;
 mod names;
 mod newer;

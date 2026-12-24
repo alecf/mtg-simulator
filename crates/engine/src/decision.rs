@@ -139,6 +139,9 @@ pub enum Reason {
     Companion,
     /// Order cards put into a graveyard together, lowest first. [CR 404.3]
     GraveyardOrder,
+    /// Order the cards that represented a permanent, in a library or exile, lowest or first one
+    /// first. [CR 713.8a, 713.8b]
+    PartsOrder,
 }
 
 /// What a card is turned into as it is cast. It is judged by that whether it can be.

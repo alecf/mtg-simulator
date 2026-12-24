@@ -121,7 +121,8 @@ impl Game {
     pub(crate) fn can_turn_down(&self, obj: ObjId) -> bool {
         let o = self.obj(obj);
         let there = o.is_there() && o.zone == Zone::Battlefield;
-        there && o.face_down.is_none() && self.back(obj).is_none() // [CR 712.13]
+        // [CR 712.13, 713.7]
+        there && o.face_down.is_none() && self.back(obj).is_none() && !self.is_meld_card(&o.kind)
     }
     /// What happens if an effect turns this face up. An instant or sorcery card is only
     /// shown. [CR 701.40g, 701.58g]
