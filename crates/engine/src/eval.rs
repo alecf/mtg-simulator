@@ -174,7 +174,7 @@ impl Scope {
             | Ref::OpponentsOf(r)
             | Ref::Now(r)
             | Ref::PairedWith(r)
-            | Ref::HauntedBy(r)
+            | Ref::TiedTo(r)
             | Ref::Host(r) => self.about_lost(r),
             Ref::Each(v) => v.iter().any(|r| self.about_lost(r)),
             _ => false,
@@ -315,9 +315,9 @@ impl Game {
                 let objects = self.refs(r, s).into_iter().filter_map(Entity::object);
                 objects.filter_map(|o| self.obj(o).paired).map(Entity::Object).collect()
             }
-            Ref::HauntedBy(r) => {
+            Ref::TiedTo(r) => {
                 let objects = self.refs(r, s).into_iter().filter_map(Entity::object);
-                objects.filter_map(|o| self.obj(o).haunts).map(Entity::Object).collect()
+                objects.filter_map(|o| self.obj(o).tied).map(Entity::Object).collect()
             }
             Ref::WhomAttacked(r) => {
                 let by = |o: &ObjId| self.turn.defenders.iter().rev().find(|x| x.0 == *o);
@@ -465,6 +465,7 @@ impl Game {
                 let who = self.ref_players(who, s).into_iter();
                 who.map(|p| self.player(p).speed.unwrap_or(0) as i32).sum()
             }
+            Value::PaidWithLife => self.paid_costs(s, |a| Some(a.for_life)),
             Value::ColorsSpent => self.paid_costs(s, |a| {
                 let spent = |c: &Color| a.spent.iter().any(|m| m.kind == (*c).into());
                 Some(Color::ALL.iter().filter(|c| spent(c)).count() as u32)
@@ -824,6 +825,7 @@ impl Game {
     fn quality(&self, e: Entity, f: &Filter, s: &Scope) -> bool {
         match f {
             Filter::OneOf(v) => return v.iter().any(|f| self.quality(e, f, s)),
+            Filter::Bracketed(v) => return v.iter().all(|f| self.quality(e, f, s)),
             Filter::Not(f) => return !self.quality(e, f, s),
             Filter::Among(r) => return self.refs(r, s).contains(&e),
             _ => {}
@@ -859,6 +861,7 @@ impl Game {
         let is_ability = matches!(o.kind, ObjKind::Ability(_));
         match f {
             Filter::OneOf(_)
+            | Filter::Bracketed(_)
             | Filter::Not(_)
             | Filter::Among(_)
             | Filter::Player

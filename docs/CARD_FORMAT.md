@@ -71,9 +71,12 @@ way" use the `slot` of `LoseLife` and `PutCounters`.
 
 "Both creatures" of a soulbond pair are `Each([This, PairedWith(This)])`, "as long as this creature
 is paired" is `Is(This, [Paired])`. "The creature it haunts dies" is
-`Moves(what: [Among(HauntedBy(This))], from: Battlefield, to: Graveyard)`, which works in exile.
+`Moves(what: [Among(TiedTo(This))], from: Battlefield, to: Graveyard)`, which works in exile.
 The card exiled with hideaway is `Linked("exiled")`. Backup gives what is written below it on the
 card, so the order of the abilities matters there.
+
+What a card has in square brackets because of cleave is `Bracketed([ManaValue(Le, N(2))])` among the
+filters.
 
 Vanishing without a number is `n: N(0)`. "Bloodthirst X" is `n: DamageTaken(Opponents)`, and
 "modular—sunburst" is `n: ColorsSpent`. "It devoured" is `Linked("devoured")`, and "if tribute

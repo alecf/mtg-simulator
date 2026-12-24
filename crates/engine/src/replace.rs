@@ -305,6 +305,11 @@ impl Game {
     pub(crate) fn may_change_mana(&self) -> bool {
         self.has_shield(|w| matches!(w, Would::Mana { .. }))
     }
+    /// Whether this is what something that has yet to enter the battlefield will be.
+    fn is_entering(&self, o: ObjId) -> bool {
+        let gone = |o: &Object| o.departed.as_ref().is_some_and(|d| d.became.is_none());
+        self.objects.get(o).is_some_and(|o| o.zone == Zone::Battlefield && gone(o))
+    }
     /// Those that come with the object that an event is about.
     fn own_shields(&self, e: &Event) -> Vec<Shield> {
         // How something enters is said by what it will be. [CR 113.6h, 614.12]
@@ -319,6 +324,10 @@ impl Game {
                 expected = self.chars(x.id);
                 (Some(x.id), Some(expected))
             }
+            Event::PutCounters { on: Entity::Object(o), .. } if self.is_entering(*o) => {
+                expected = self.chars(*o);
+                (Some(*o), Some(expected))
+            }
             _ => (None, None),
         };
         let mut out = vec![];
@@ -326,7 +335,9 @@ impl Game {
             for (i, a) in c.abilities.iter().enumerate() {
                 let Ability::Replace(what) = a else { continue };
                 // Not those about others as well. [CR 614.12]
-                let (Would::Enter { what: of, .. } | Would::TurnFaceUp { what: of }) = &what.would
+                let (Would::Enter { what: of, .. }
+                | Would::TurnFaceUp { what: of }
+                | Would::PutCounters { on: of, entering: true, .. }) = &what.would
                 else {
                     continue;
                 };
@@ -511,11 +522,12 @@ impl Game {
                 theirs(who, *player, *amount)
             }
             (
-                Would::PutCounters { on: what, kind, by_effect },
+                Would::PutCounters { on: what, kind, by_effect, entering },
                 Event::PutCounters { on: target, kind: k, count, effect, .. },
             ) => {
                 let fits = *count > 0
                     && (*effect || !by_effect)
+                    && (!entering || target.object().is_some_and(|o| self.is_entering(o)))
                     && kind.as_ref().is_none_or(|kind| kind == k);
                 (fits && self.has_qualities(*target, what, s)).then(|| Cause {
                     objects: target.object().into_iter().collect(),

@@ -2586,15 +2586,33 @@ status = "todo"
 
 ["702.50"]
 hash = "a93d389804ee"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for epic, 702.50a and 702.50b."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.50a"]
 hash = "6a23525cca4c"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/rare_keywords.rs::enduring_ideal",
+  "crates/cards/tests/rules/rare_keywords.rs::epic",
+]
 
 ["702.50b"]
 hash = "f1b4a0479c6d"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/rare_keywords.rs::epic",
+]
 
 ["702.51"]
 hash = "81698bebb4a5"
@@ -2793,7 +2811,7 @@ tests = [
 hash = "136d191b9f6f"
 status = "implemented"
 code = [
-  "crates/engine/src/trigger.rs::is_haunting",
+  "crates/engine/src/trigger.rs::is_tied",
 ]
 tests = [
   "crates/cards/tests/rules/bonding_keywords.rs::haunt_on_a_creature",
@@ -3111,18 +3129,36 @@ tests = [
 
 ["702.65"]
 hash = "748cf0780947"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for aura swap, 702.65a and 702.65b."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.65a"]
 hash = "535bfb1a45b6"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/rare_keywords.rs::aura_swap",
+]
 
 ["702.65b"]
 hash = "bc7544d3225c"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/rare_keywords.rs::an_aura_of_somebody_else",
+  "crates/cards/tests/rules/rare_keywords.rs::an_aura_that_does_not_fit",
+]
 examples = [
-  { hash = "cbb25e49a957", tests = [] },
-  { hash = "4be1f653bf68", tests = [] },
+  { hash = "cbb25e49a957", tests = ["crates/cards/tests/rules/rare_keywords.rs::an_aura_that_does_not_fit"] },
+  { hash = "4be1f653bf68", tests = ["crates/cards/tests/rules/rare_keywords.rs::an_aura_of_somebody_else"] },
 ]
 
 ["702.66"]
@@ -4138,19 +4174,49 @@ tests = [
 
 ["702.99"]
 hash = "8c3e467dc5c8"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for cipher, 702.99a to 702.99c."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.99a"]
 hash = "02098481ed60"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/event.rs::simple_move",
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/rare_keywords.rs::a_copy_is_not_encoded",
+  "crates/cards/tests/rules/rare_keywords.rs::cipher",
+  "crates/cards/tests/rules/rare_keywords.rs::encoded_whatever_happens",
+  "crates/cards/tests/rules/rare_keywords.rs::not_encoded",
+]
 
 ["702.99b"]
 hash = "3a27a4073601"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::you",
+  "crates/engine/src/keywords.ron",
+  "crates/engine/src/state.rs::cast_with",
+]
+tests = [
+  "crates/cards/tests/rules/rare_keywords.rs::cipher",
+]
 
 ["702.99c"]
 hash = "0bd76e5d1880"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/rare_keywords.rs::encoded_whatever_happens",
+  "crates/cards/tests/rules/rare_keywords.rs::the_creature_leaves",
+]
 
 ["702.100"]
 hash = "ebeb9bde8b6e"
@@ -5617,15 +5683,37 @@ tests = [
 
 ["702.148"]
 hash = "e946abd159c3"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for cleave, 702.148a and 702.148b."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.148a"]
 hash = "578c7e7e6650"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::bodies",
+  "crates/engine/src/card.rs::holds",
+  "crates/engine/src/card.rs::itself",
+  "crates/engine/src/keywords.ron",
+  "crates/engine/src/words.rs::unbracket",
+]
+tests = [
+  "crates/cards/tests/rules/rare_keywords.rs::cleave",
+  "crates/cards/tests/rules/rare_keywords.rs::cleaving_a_choice",
+]
 
 ["702.148b"]
 hash = "916bedbd22e5"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::bodies",
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/rare_keywords.rs::cleave",
+]
 
 ["702.149"]
 hash = "36a798e3f392"
@@ -5669,11 +5757,25 @@ tests = [
 
 ["702.150"]
 hash = "74e3d8bbe044"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for compleated, 702.150a."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.150a"]
 hash = "4ca8de0a2c32"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::you",
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/rare_keywords.rs::compleated",
+  "crates/cards/tests/rules/rare_keywords.rs::compleated_and_doubled",
+  "crates/cards/tests/rules/rare_keywords.rs::compleated_later",
+]
 
 ["702.151"]
 hash = "7458d4f300eb"

@@ -465,6 +465,9 @@ pub enum Would {
         /// "If an effect would": not to pay a cost.
         #[serde(default)]
         by_effect: bool,
+        /// "If it would enter with counters on it". [CR 122.6, 702.150a]
+        #[serde(default, skip_serializing_if = "is_false")]
+        entering: bool,
     },
     /// One or more tokens would be created under the control of [who]. [CR 614.16]
     CreateTokens {
@@ -757,6 +760,8 @@ pub enum Modify {
     },
     /// It says "each" where it says "target". [CR 702.96a, 702.96c]
     EachTarget,
+    /// Without what is in square brackets: `Filter::Bracketed`. [CR 702.148a]
+    NoBrackets,
     /// Its rules text is this. [CR 612.5]
     Text(Vec<Ability>),
     /// "It has the full text of [of] and has the text [and]". [CR 612.6]
@@ -1883,7 +1888,8 @@ pub enum Effect {
     /// "Exchange your life total with this creature's power". [CR 701.12g]
     ExchangeNumbers(Number, Number),
     /// Exchange cards in one zone with cards in another, which works even if there are none in
-    /// one of them. [CR 701.12d, 701.12f]
+    /// one of them, unless it is a permanent that is exchanged. If that is attached to
+    /// something, the other card will be. [CR 701.12d, 701.12e, 701.12f]
     ExchangeCards {
         what: Ref,
         from: Zone,
@@ -2044,9 +2050,9 @@ pub enum Effect {
         /// Whose control they enter the battlefield under.
         #[serde(default)]
         under: Under,
-        /// "Exile it haunting [that]". [CR 702.55a]
+        /// "Exile it haunting [that]", or "encoded on [that]". [CR 702.55a, 702.99a]
         #[serde(default, skip_serializing_if = "Option::is_none")]
-        haunting: Option<Ref>,
+        tied_to: Option<Ref>,
         /// They enter the battlefield tapped.
         #[serde(default)]
         tapped: bool,
@@ -2651,8 +2657,9 @@ pub enum Ref {
     WhomAttacked(Box<Ref>),
     /// The creatures paired with these. [CR 702.95b]
     PairedWith(Box<Ref>),
-    /// What these cards haunt: "the creature it haunts". [CR 702.55b]
-    HauntedBy(Box<Ref>),
+    /// What these cards haunt or are encoded on: "the creature it haunts".
+    /// [CR 702.55b, 702.99b]
+    TiedTo(Box<Ref>),
     /// What gave its source this ability: "enchanted creature has "... [this Aura]"".
     /// [CR 201.5a]
     Giver,
@@ -2712,6 +2719,9 @@ pub enum Value {
     ManaSpent(ManaType),
     /// "The amount of mana spent to cast [that]", or activate it.
     SpentOn(Ref),
+    /// How many Phyrexian mana symbols in the cost of the source were paid for with life.
+    /// [CR 702.150a]
+    PaidWithLife,
     /// 0 without any. [CR 702.179f]
     Speed(Ref),
     /// How many spells anybody cast before this one this turn. [CR 702.40a]
@@ -2948,6 +2958,9 @@ pub enum Filter {
     TappedFor(Act, Ref),
     /// A card that its owner discarded this turn. [CR 702.187b]
     DiscardedNow,
+    /// "[with mana value 2 or less]": all of these, unless the text in square brackets has been
+    /// removed. Not for the zone something is in. [CR 702.148a]
+    Bracketed(Vec<Filter>),
     /// Only in `keywords.ron`: the filters that a card gives.
     Given,
     /// Only in `keywords.ron`: what the card says the ability doesn't remove. [CR 702.16n]
@@ -3016,7 +3029,7 @@ impl Ref {
             | Ref::OpponentsOf(r)
             | Ref::Now(r)
             | Ref::PairedWith(r)
-            | Ref::HauntedBy(r)
+            | Ref::TiedTo(r)
             | Ref::Host(r) => r.about_targets(),
             Ref::All(f) => f.iter().any(Filter::about_targets),
             Ref::Top { of, count } => of.about_targets() || count.about_targets(),

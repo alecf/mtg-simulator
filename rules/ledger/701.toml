@@ -443,12 +443,19 @@ code = [
 tests = [
   "crates/cards/tests/rules/doing.rs::cards_of_two_players",
   "crates/cards/tests/rules/doing.rs::harness_infinity",
+  "crates/cards/tests/rules/rare_keywords.rs::an_aura_of_somebody_else",
 ]
 
 ["701.12e"]
 hash = "e984f890d950"
-status = "todo"
-note = "M6: exchanging a card that is attached."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/rare_keywords.rs::aura_swap",
+]
 
 ["701.12f"]
 hash = "546c429bb112"

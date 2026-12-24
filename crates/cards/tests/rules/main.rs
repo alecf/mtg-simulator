@@ -54,6 +54,7 @@ mod phasing;
 mod planeswalkers;
 mod preventing;
 mod protecting;
+mod rare_keywords;
 mod replaced_events;
 mod replacing;
 mod setup;

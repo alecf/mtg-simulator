@@ -21,7 +21,6 @@ use crate::{
         ObjId, PlayerId,
     },
     view::AbilityId,
-    words::each_target,
 };
 use serde::{Deserialize, Serialize};
 use std::{borrow::Cow, collections::BTreeMap, sync::Arc};
@@ -998,7 +997,7 @@ impl Game {
             }
             // [CR 601.2b, 107.4e, 107.4f, 118.13a]
             Stage::Symbols => {
-                if self.settle_symbols(player, &mut f.cost, &scope) {
+                if self.settle_symbols(player, &mut f.cost, &mut f.announced.for_life, &scope) {
                     // Its text may depend on what is paid. [CR 702.96a]
                     f.announced = self.with_current_text(obj, &f.announced);
                     f.stage = Stage::Targets(0, 0);
@@ -1283,7 +1282,13 @@ impl Game {
 
     /// Settle how to pay for symbols that can be paid in several ways, one at a
     /// time. False if a question has been asked. [CR 107.4e, 107.4f]
-    fn settle_symbols(&mut self, p: PlayerId, cost: &mut Vec<Cost>, s: &Scope) -> bool {
+    fn settle_symbols(
+        &mut self,
+        p: PlayerId,
+        cost: &mut Vec<Cost>,
+        for_life: &mut u32,
+        s: &Scope,
+    ) -> bool {
         loop {
             unfold(cost);
             let Some((c, i, all)) = open_part(cost) else { return true };
@@ -1297,15 +1302,17 @@ impl Game {
             if options.is_empty() {
                 options = all; // It will turn out to be illegal.
             }
-            match self.take_choice() {
-                Some(i) => *cost = settled(options[i]),
-                None if options.len() == 1 => *cost = settled(options[0]),
+            let way = match self.take_choice() {
+                Some(i) => options[i],
+                None if options.len() == 1 => options[0],
                 None => {
                     let kind = Kind::Choose { options, reverses: None };
                     self.ask(p, Reason::HowToPay, kind);
                     return false;
                 }
-            }
+            };
+            *for_life += u32::from(way == Choice::PayLife);
+            *cost = settled(way);
         }
     }
 
@@ -1377,16 +1384,23 @@ impl Game {
             ObjKind::Ability(a) => vec![a.body.clone()],
             _ => self.chars(obj).spells(),
         };
-        // [CR 702.96a, 702.96b]
-        let each = !assumed.is_empty()
-            && self.chars(obj).abilities.iter().any(|a| match a {
-                Ability::Static(s) => {
-                    matches!(&s.only_if, Some(Condition::Paid(name)) if assumed.contains(name))
-                        && s.does.contains(&Modify::EachTarget)
-                }
-                _ => false,
-            });
-        let all = all.into_iter().map(|b| if each { Arc::new(each_target(&b)) } else { b });
+        // [CR 702.96a, 702.96b, 702.148a, 702.148b]
+        let changes = self.chars(obj).abilities.iter().filter_map(|a| match a {
+            Ability::Static(s) => {
+                matches!(&s.only_if, Some(Condition::Paid(name)) if assumed.contains(name))
+                    .then_some(&s.does)
+            }
+            _ => None,
+        });
+        let changes: Vec<_> = if assumed.is_empty() {
+            vec![]
+        } else {
+            let textual = |m: &&Modify| matches!(m, Modify::EachTarget | Modify::NoBrackets);
+            changes.flatten().filter(textual).collect()
+        };
+        let change =
+            |b: Arc<Body>| changes.iter().fold(b, |b, m| Arc::new(crate::words::changed(&b, m)));
+        let all = all.into_iter().map(change);
         all.flat_map(|b| match &b.modes {
             Some(m) if !modes.is_empty() => modes.iter().map(|i| m.options[*i].clone()).collect(),
             _ => vec![b],
@@ -1509,7 +1523,7 @@ impl Game {
         match &mut f.stage {
             // [CR 118.13b]
             PayStage::Symbols => {
-                if self.settle_symbols(player, &mut f.cost, &f.scope) {
+                if self.settle_symbols(player, &mut f.cost, &mut 0, &f.scope) {
                     // From here on the total is fixed, whatever happens to the things
                     // that change it. [CR 601.2f, 601.8, 602.4]
                     let mut left = vec![];

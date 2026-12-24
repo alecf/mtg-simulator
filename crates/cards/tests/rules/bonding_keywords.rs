@@ -152,7 +152,7 @@ fn haunt_on_a_creature() {
     s.cast_at(A, "Kill", "Absolver Thrull").resolve();
     s.target(&["Hill Giant"]).resolve();
     let [card] = s.game.exile()[..] else { panic!("it is exiled") };
-    assert_eq!(s.game.object(card).unwrap().haunts, Some(s.permanent("Hill Giant")));
+    assert_eq!(s.game.object(card).unwrap().tied, Some(s.permanent("Hill Giant")));
     // Another creature dies.
     s.cast_at(A, "Kill", "Sprite").resolve();
     assert!(s.stack().is_empty());

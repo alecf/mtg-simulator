@@ -468,17 +468,63 @@
     Haunt: [
         Triggered(when: Moves(what: [This], from: Battlefield, to: Graveyard), body: (
             targets: [(what: [Type(Creature)])],
-            effects: [Move(what: Now(This), to: Exile, haunting: Target(0))],
+            effects: [Move(what: Now(This), to: Exile, tied_to: Target(0))],
         )),
         Triggered(
             when: Moves(what: [This], from: Stack, to: Graveyard, resolving: true),
             zone: Graveyard,
             body: (
                 targets: [(what: [Type(Creature)])],
-                effects: [Move(what: This, to: Exile, haunting: Target(0))],
+                effects: [Move(what: This, to: Exile, tied_to: Target(0))],
             ),
         ),
     ],
+
+    // A copy of a spell isn't represented by a card. [CR 702.99a, 702.99b, 702.99c]
+    Cipher: [
+        Spell(effects: [If(cond: Is(This, [Not(SpellCopy)]), then: [
+            Choose(from: [Type(Creature), ControlledBy(You)], min: N(0), slot: "#on"),
+            If(cond: Exists([Among(Slot("#on"))]), then: [
+                Move(what: This, to: Exile, tied_to: Slot("#on")),
+            ]),
+        ])]),
+        Static(what: [Among(TiedTo(This))], zone: Exile, does: [Gain([Triggered(
+            when: Damage(source: [This], to: [Player], combat_only: true),
+            body: (effects: [
+                CopyCard(what: Giver, to: Exile, slot: "#it"), CastFree(what: Slot("#it")),
+            ]),
+        )])]),
+    ],
+
+    // [CR 702.148a, 702.148b]
+    Cleave: [
+        AlternativeCost(cost: [Given], name: "#name"),
+        Static(what: [In(Stack), This], zone: Stack, only_if: Paid("#name"), does: [NoBrackets]),
+    ],
+
+    // [CR 702.150a]
+    Compleated: [Replace(
+        would: PutCounters(on: [This], kind: "loyalty", entering: true),
+        only_if: Compare(PaidWithLife, Ge, N(1)),
+        does: [Amount(Sum([TriggeringAmount, Times(-2, PaidWithLife)]))],
+    )],
+
+    // [CR 702.50a, 702.50b]
+    Epic: [Spell(effects: [
+        Rules(rules: [Cant(what: Use(Spells(cast_by: You)))], until: Forever),
+        Delayed(always: true, ability: (
+            when: Step(step: Upkeep, whose: You),
+            body: (effects: [
+                Copy(what: This, new_targets: true, except: [Is([Lose([Epic])])]),
+            ]),
+        )),
+    ])],
+
+    // [CR 702.65a, 702.65b]
+    AuraSwap: [Activated(cost: [Given], body: (effects: [
+        Choose(from: [In(Hand), OwnedBy(You), Subtype("Aura")], min: N(0), slot: "#it"),
+        ExchangeCards(what: This, from: Battlefield, with: Slot("#it"), in_zone: Hand),
+    ]))],
 
     // Whoever controls the permanent may look at the card: this shows it to them. "The exiled
     // card" is `Linked("exiled")`. [CR 702.75a]

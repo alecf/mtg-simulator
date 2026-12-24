@@ -139,4 +139,6 @@ decklist) until a card has been brought in without being shown.
   disguise.
 - **Several cards cloaked or manifested from a library** (701.40e, 701.58e) enter one after another;
   those from exile, as in "cloak those cards", at the same time.
+- **Compleated** (702.150a) changes how many loyalty counters are put on the permanent as it enters,
+  so its controller orders it with other effects about counters (616.1).
 - **Abilities without a source** (speed, 702.179d) belong to a hidden object that is in no zone.

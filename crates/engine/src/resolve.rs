@@ -849,8 +849,28 @@ impl Game {
                 let to = |v: Vec<ObjId>, z: Zone| {
                     v.into_iter().map(move |o| simple_move(o, z, MoveCause::Effect))
                 };
-                let mut events: Vec<_> = to(a, *in_zone).chain(to(b, *from)).collect();
-                if owners.len() > 1 {
+                // What takes the place of something attached is attached there instead.
+                // [CR 701.12e, 702.65b]
+                let host = match a[..] {
+                    [a] if *from == Zone::Battlefield => self.obj(a).attached,
+                    _ => None,
+                };
+                let yours = a.iter().all(|a| self.obj(*a).controller.is_none_or(|p| p == you));
+                let fits = |b: &ObjId| host.is_none_or(|h| self.can_attach(*b, h, you));
+                let possible = owners.len() <= 1
+                    && yours
+                    && b.iter().all(fits)
+                    && (*from != Zone::Battlefield || a.len() == b.len());
+                let mut events: Vec<_> = to(a, *in_zone).collect();
+                events.extend(b.into_iter().map(|o| {
+                    let there = *from == Zone::Battlefield;
+                    Event::Move(Move {
+                        attached: host,
+                        controller: there.then_some(you),
+                        ..Move::new(o, *from, MoveCause::Effect)
+                    })
+                }));
+                if !possible {
                     events.clear();
                 }
                 self.go_on(f, events);
@@ -1010,7 +1030,7 @@ impl Game {
                 bottom,
                 random,
                 under,
-                haunting,
+                tied_to,
                 tapped,
                 attached,
                 combat,
@@ -1019,8 +1039,7 @@ impl Game {
                 counters,
                 slot,
             } => {
-                let haunts =
-                    haunting.as_ref().and_then(|r| self.ref_objects(r, s).first().copied());
+                let tied = tied_to.as_ref().and_then(|r| self.ref_objects(r, s).first().copied());
                 let joins = self.joins(combat.as_ref(), s);
                 let number =
                     |(kind, n): &(CounterKind, Value)| (kind.clone(), self.count(n, s) as u32);
@@ -1056,7 +1075,7 @@ impl Game {
                             tapped: *tapped,
                             counters: with.clone(),
                             attached: host.flatten(),
-                            haunts,
+                            tied,
                             being: self
                                 .begin_lasting(vec![obj], being, &Until::Forever, s)
                                 .into_iter()
@@ -1939,11 +1958,22 @@ impl Game {
                     _ => {
                         let copy = |e: Entity| {
                             let o = self.obj(e.object()?);
-                            let announced = self.with_current_text(o.id, o.announced.as_deref()?);
+                            let mut announced =
+                                self.with_current_text(o.id, o.announced.as_deref()?);
                             let kind = match &o.kind {
                                 ObjKind::Ability(a) => ObjKind::Ability(a.clone()),
                                 _ => {
                                     let copy = self.copy_of(o.id, except, &f.scope, (None, None));
+                                    if !except.is_empty() {
+                                        // Without what it doesn't say. [CR 702.50a]
+                                        let all = copy.spells();
+                                        let says = |p: &Part| {
+                                            let modes = all.iter().filter_map(|b| b.modes.as_ref());
+                                            let mut modes = modes.flat_map(|m| &m.options);
+                                            all.contains(&p.body) || modes.any(|m| *m == p.body)
+                                        };
+                                        announced.parts.retain(says);
+                                    }
                                     ObjKind::Copy(Arc::new(copy))
                                 }
                             };

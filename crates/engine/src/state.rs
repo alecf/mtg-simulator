@@ -180,6 +180,9 @@ pub struct Announced {
     pub was: crate::types::Designations,
     /// Optional costs paid, and how often. [CR 118.8b]
     pub paid: std::collections::BTreeMap<Slot, u32>,
+    /// Phyrexian mana symbols in its cost that life was paid for. [CR 107.4f]
+    #[serde(default)]
+    pub for_life: u32,
     /// Mana spent on it.
     pub spent: Vec<Mana>,
     /// Information the ability was created with.
@@ -336,8 +339,9 @@ pub struct Object {
     pub attached: Option<Entity>,
     /// [CR 702.95b]
     pub paired: Option<ObjId>,
-    /// The creature that this card in exile haunts, even if that has left. [CR 702.55b]
-    pub haunts: Option<ObjId>,
+    /// The creature that this card in exile haunts or is encoded on, even if that has left.
+    /// [CR 702.55b, 702.99b]
+    pub tied: Option<ObjId>,
     /// The player who protects a battle, whatever else it is now. [CR 310.9, 310.9g]
     pub protector: Option<PlayerId>,
     /// [CR 120.6]
@@ -413,7 +417,7 @@ impl Object {
             tapped: false,
             attached: None,
             paired: None,
-            haunts: None,
+            tied: None,
             protector: None,
             damage: 0,
             touched: false,

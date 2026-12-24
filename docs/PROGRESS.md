@@ -91,7 +91,8 @@
   Then the newest ones (`newest_keywords.rs`): ascend, storied, speed, ∞, firebending, sneak,
   increment, paradigm, power-up, teamwork, beam me up, gift; `rules.ron` for abilities without a source.
   Then disguise and cloak (`face_down.rs`), and soulbond, haunt, hideaway, miracle, encore, enlist,
-  and backup (`bonding_keywords.rs`; `Object.paired`, `Object.haunts`, `Frame::AsDrawn`).
+  and backup (`bonding_keywords.rs`; `Object.paired`, `Object.tied`, `Frame::AsDrawn`).
+  Then cipher, cleave, compleated, epic, and aura swap (`rare_keywords.rs`).
 
 ## Next step
 M5 is finished: rules, independent review, and mutation testing of `replace.rs` and `event.rs`

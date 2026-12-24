@@ -1754,6 +1754,27 @@ fn games_with_bonds_keep_all_invariants() {
     check_many(&matchup(BONDS, DISGUISES), 64, games(100), 12, None).unwrap();
 }
 
+const RARITIES: &[(usize, &str)] = &[
+    (10, "Island"),
+    (8, "Swamp"),
+    (6, "Plains"),
+    (4, "Last Thoughts"),
+    (4, "Path of Peril"),
+    (3, "Dread Fugue"),
+    (4, "Jace, the Perfected Mind"),
+    (2, "Enduring Ideal"),
+    (2, "Neverending Torment"),
+    (4, "Arcanum Wings"),
+    (2, "Glorious Anthem"),
+    (4, "Watcher for Tomorrow"),
+    (4, "Saiba Cryptomancer"),
+    (3, "Scorn-Blade Berserker"),
+];
+#[test]
+fn games_with_rarities_keep_all_invariants() {
+    check_many(&matchup(RARITIES, BONDS), 65, games(100), 12, None).unwrap();
+}
+
 const DISGUISES: &[(usize, &str)] = &[
     (9, "Island"),
     (8, "Swamp"),
@@ -1818,6 +1839,7 @@ fn every_card_with_an_ability_is_played() {
         NEWEST_RED_GREEN,
         DISGUISES,
         BONDS,
+        RARITIES,
         KEYWORDS_WHITE_RED,
         KEYWORDS_BLUE_BLACK_GREEN,
         WHITE_BLACK_GREEN,

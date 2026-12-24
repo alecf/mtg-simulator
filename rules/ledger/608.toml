@@ -239,6 +239,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/libraries.rs::timetwister",
+  "crates/cards/tests/rules/rare_keywords.rs::not_encoded",
   "crates/cards/tests/rules/spells.rs::any_target",
 ]
 

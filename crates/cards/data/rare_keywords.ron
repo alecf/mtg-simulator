@@ -1,0 +1,86 @@
+// Keywords of a few spells and Auras that need rules of their own.
+[
+    // ---- Cipher. CR 702.99 ----
+
+    (name: "Last Thoughts", mana_cost: "{3}{U}", types: [Sorcery], abilities: [
+        Spell(effects: [Draw(who: You)]),
+        Keyword(Cipher),
+    ]),
+
+    // ---- Cleave. CR 702.148 ----
+
+    (name: "Path of Peril", mana_cost: "{1}{B}{B}", types: [Sorcery], abilities: [
+        Named(word: Cleave, cost: [Mana("{4}{W}{B}")]),
+        Spell(effects: [Destroy(All([Type(Creature), Bracketed([ManaValue(Le, N(2))])]))]),
+    ]),
+    (name: "Dread Fugue", mana_cost: "{B}", types: [Sorcery], abilities: [
+        Named(word: Cleave, cost: [Mana("{2}{B}")]),
+        Spell(targets: [(what: [Player])], effects: [
+            Reveal(what: All([In(Hand), OwnedBy(Target(0))])),
+            Choose(
+                from: [
+                    In(Hand), OwnedBy(Target(0)), Not(Type(Land)),
+                    Bracketed([ManaValue(Le, N(2))]),
+                ],
+                slot: "it",
+            ),
+            Discard(who: Target(0), these: Slot("it")),
+        ]),
+    ]),
+
+    // ---- Compleated. CR 702.150 ----
+
+    (name: "Jace, the Perfected Mind", mana_cost: "{2}{U}{U/P}", supertypes: [Legendary],
+     types: [Planeswalker], subtypes: ["Jace"], loyalty: 5, abilities: [
+        Keyword(Compleated),
+        Activated(cost: [Loyalty(N(1))], body: (
+            targets: [(what: [Type(Creature)], min: N(0))],
+            effects: [Lasting(
+                what: Target(0), does: [Boost(power: N(-3), toughness: N(0))],
+                until: NextTurn(You),
+            )],
+        )),
+        Activated(cost: [Loyalty(N(-2))], body: (targets: [(what: [Player])], effects: [
+            Mill(who: Target(0), count: N(3)),
+            ForEach(what: Players, slot: "p", do: [If(
+                cond: Compare(CardsIn(Graveyard, Slot("p")), Ge, N(20)),
+                then: [Remember(value: N(1), slot: "full")],
+            )]),
+            If(
+                cond: Compare(Stored("full"), Ge, N(1)),
+                then: [Draw(who: You, count: N(3))], or_else: [Draw(who: You)],
+            ),
+        ])),
+        Activated(cost: [Loyalty(Times(-1, X))], body: (
+            targets: [(what: [Player])], effects: [Mill(who: Target(0), count: Times(3, X))],
+        )),
+    ]),
+
+    // ---- Epic. CR 702.50 ----
+
+    (name: "Enduring Ideal", mana_cost: "{5}{W}{W}", types: [Sorcery], abilities: [
+        Spell(effects: [
+            Search(what: [Type(Enchantment)], slot: "it"),
+            Move(what: Slot("it"), to: Battlefield),
+            Shuffle(),
+        ]),
+        Keyword(Epic),
+    ]),
+    (name: "Neverending Torment", mana_cost: "{4}{B}{B}", types: [Sorcery], abilities: [
+        Spell(targets: [(what: [Player])], effects: [
+            Search(of: Target(0), max: CardsIn(Hand, You), slot: "them"),
+            Move(what: Slot("them"), to: Exile),
+            Shuffle(who: Target(0)),
+        ]),
+        Keyword(Epic),
+    ]),
+
+    // ---- Aura swap. CR 702.65 ----
+
+    (name: "Arcanum Wings", mana_cost: "{1}{U}", types: [Enchantment], subtypes: ["Aura"],
+     abilities: [
+        Enchant([Type(Creature)]),
+        Static(what: [Among(Host(This))], does: [Gain([Keyword(Flying)])]),
+        Named(word: AuraSwap, cost: [Mana("{2}{U}")]),
+    ]),
+]

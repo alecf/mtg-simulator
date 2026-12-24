@@ -80,6 +80,7 @@ impl Modify {
             Modify::Name(_)
             | Modify::Reword { .. }
             | Modify::EachTarget
+            | Modify::NoBrackets
             | Modify::Text(_)
             | Modify::FullText { .. } => Layer::Text,
             Modify::CardTypes { .. }
@@ -1029,7 +1030,7 @@ fn is_fixed(v: &Value, layer: Layer) -> bool {
 /// Whether nothing applied in this layer, one after that for types, can change what matches.
 fn is_settled(f: &Filter, layer: Layer) -> bool {
     match f {
-        Filter::OneOf(v) => v.iter().all(|f| is_settled(f, layer)),
+        Filter::OneOf(v) | Filter::Bracketed(v) => v.iter().all(|f| is_settled(f, layer)),
         Filter::Not(f) => is_settled(f, layer),
         Filter::This | Filter::Other | Filter::In(_) | Filter::Token | Filter::Tapped => true,
         Filter::Among(r) => matches!(r, Ref::Host(h) if **h == Ref::This),
@@ -1063,10 +1064,10 @@ impl Chars {
             }
             Modify::Name(name) => self.name = name.clone(), // [CR 612.8]
             Modify::Reword { from, to } => self.reword(*from, *to),
-            Modify::EachTarget => {
+            Modify::EachTarget | Modify::NoBrackets => {
                 for a in &mut self.abilities {
                     if let Ability::Spell(b) = a {
-                        *b = Arc::new(words::each_target(b));
+                        *b = Arc::new(words::changed(b, m));
                     }
                 }
             }

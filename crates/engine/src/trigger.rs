@@ -32,9 +32,9 @@ impl When {
             if what[..] == [Filter::This])
     }
     /// "When the creature it haunts dies": that works in exile. [CR 702.55c]
-    fn is_haunting(&self) -> bool {
+    fn is_tied(&self) -> bool {
         matches!(self, When::Moves { what, .. }
-            if what.iter().any(|f| matches!(f, Filter::Among(crate::card::Ref::HauntedBy(_)))))
+            if what.iter().any(|f| matches!(f, Filter::Among(crate::card::Ref::TiedTo(_)))))
     }
     /// Whether the ability is looked for as things were before the event.
     /// [CR 603.10, 603.10a, 603.10b, 603.10c, 603.10e]
@@ -79,8 +79,8 @@ impl Game {
                     there.contains(&source)
                 };
                 let when: Vec<_> = a.when.parts().iter().filter(there).collect();
-                let haunts = o.zone == Zone::Exile && when.iter().any(|w| w.is_haunting());
-                let works = o.works_in(a.zone) || haunts || when.iter().any(|w| w.is_discarded());
+                let tied = o.zone == Zone::Exile && when.iter().any(|w| w.is_tied());
+                let works = o.works_in(a.zone) || tied || when.iter().any(|w| w.is_discarded());
                 if !works || when.is_empty() {
                     continue;
                 }
@@ -729,7 +729,7 @@ impl Game {
         for o in self.objects.iter() {
             o.announced.iter().for_each(|a| slots(&a.slots));
         }
-        out.extend(self.objects.iter().filter_map(|o| o.haunts));
+        out.extend(self.objects.iter().filter_map(|o| o.tied));
         for p in &self.triggered {
             out.push(p.ability.source);
             for c in p.or.iter().chain([&p.cause]) {

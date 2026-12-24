@@ -6,7 +6,7 @@
 
 use crate::types::{Color, Flag, Subtype, SubtypeKind};
 use crate::{
-    card::{Ability, Body, Filter, Ref},
+    card::{Ability, Body, Filter, Modify, Ref},
     keywords::Written,
 };
 use serde::{
@@ -199,6 +199,18 @@ impl Node {
             _ => {}
         }
     }
+    /// Remove everything in square brackets. [CR 702.148a]
+    fn unbracket(&mut self) {
+        match self {
+            Node::Some(n) | Node::Newtype(n) | Node::Variant { with: Some(n), .. } => n.unbracket(),
+            Node::List(v) => {
+                v.retain(|n| !matches!(n, Node::Variant { of: "Filter", name: "Bracketed", .. }));
+                v.iter_mut().for_each(Node::unbracket);
+            }
+            Node::Fields(v) => v.iter_mut().for_each(|(_, n)| n.unbracket()),
+            _ => {}
+        }
+    }
     fn bind(&mut self, chosen: &impl Fn(&str) -> Filter) {
         if let Node::Variant { of: "Filter", name: "Chosen", with: Some(slot) } = self {
             let Node::Text(slot) = &**slot else { unreachable!("a slot is a name") };
@@ -230,9 +242,22 @@ impl Node {
     }
 }
 
+/// What a spell says when it has been changed like this.
+pub(crate) fn changed(b: &Body, m: &Modify) -> Body {
+    match m {
+        Modify::EachTarget => each_target(b),
+        Modify::NoBrackets => {
+            let written = "everything in an ability can be written";
+            let mut all = b.serialize(Writer).expect(written);
+            all.unbracket();
+            Body::deserialize(all).expect("it was one before")
+        }
+        _ => b.clone(),
+    }
+}
 /// With "each" in the place of "target": what could have been a target is what it is about.
 /// [CR 702.96a]
-pub(crate) fn each_target(b: &Body) -> Body {
+fn each_target(b: &Body) -> Body {
     let mut out = b.clone();
     for (i, t) in b.targets.iter().enumerate() {
         out = swap(&out, &Ref::Target(i), &Ref::All(t.what.clone()));

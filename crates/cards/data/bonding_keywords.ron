@@ -27,7 +27,7 @@
         Triggered(
             when: AnyOf([
                 Moves(what: [This], to: Battlefield),
-                Moves(what: [Among(HauntedBy(This))], from: Battlefield, to: Graveyard),
+                Moves(what: [Among(TiedTo(This))], from: Battlefield, to: Graveyard),
             ]),
             body: (targets: [(what: [Type(Enchantment)])], effects: [Destroy(Target(0))]),
         ),
@@ -36,7 +36,7 @@
         Spell(targets: [(what: [Player])], effects: [Discard(who: Target(0))]),
         Keyword(Haunt),
         Triggered(
-            when: Moves(what: [Among(HauntedBy(This))], from: Battlefield, to: Graveyard),
+            when: Moves(what: [Among(TiedTo(This))], from: Battlefield, to: Graveyard),
             zone: Exile,
             body: (targets: [(what: [Player])], effects: [Discard(who: Target(0))]),
         ),

@@ -1788,7 +1788,7 @@ impl Game {
             attached: attached.filter(|_| to == Zone::Battlefield),
             linked: m.entry.as_ref().map(|x| self.links_of(x.id)).unwrap_or_default(),
             protector: protector.filter(|_| to == Zone::Battlefield),
-            haunts: m.haunts.filter(|_| to == Zone::Exile),
+            tied: m.tied.filter(|_| to == Zone::Exile),
             // It has no counters. [CR 122.2]
             ..Object::new(new, kind, to, owner, self.clock)
         });
@@ -2000,9 +2000,9 @@ pub struct Move {
     /// It is face down in its new zone. [CR 406.3, 708.3, 708.4]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub face_down: Option<FaceDown>,
-    /// What it haunts in exile. [CR 702.55a]
+    /// What it haunts or is encoded on in exile. [CR 702.55a, 702.99a]
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub haunts: Option<ObjId>,
+    pub tied: Option<ObjId>,
     pub cause: MoveCause,
     /// Who picked it, if somebody did.
     pub by: Option<PlayerId>,
@@ -2046,7 +2046,7 @@ impl Move {
             counters: Counters::new(),
             attached: None,
             protector: None,
-            haunts: None,
+            tied: None,
             random: false,
             joins: None,
             being: None,
