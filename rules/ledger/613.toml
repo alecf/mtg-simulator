@@ -113,10 +113,12 @@ code = [
   "crates/engine/src/card.rs::def",
   "crates/engine/src/layers.rs::apply_first_layer",
   "crates/engine/src/layers.rs::layer",
+  "crates/engine/src/merged.rs::merge_with_copy",
 ]
 tests = [
   "crates/cards/tests/rules/copies.rs::unstable_shapeshifter",
   "crates/cards/tests/rules/entering.rs::metamorphic_alteration",
+  "crates/cards/tests/rules/mutating.rs::merging_and_copy_effects",
 ]
 
 ["613.2b"]
@@ -135,6 +137,7 @@ status = "implemented"
 code = [
   "crates/engine/src/card.rs::holds",
   "crates/engine/src/layers.rs::copiable",
+  "crates/engine/src/merged.rs::merge_with_copy",
   "crates/engine/src/state.rs::base_chars",
   "crates/engine/src/state.rs::cast_with",
 ]

@@ -105,7 +105,7 @@ impl Game {
         let mut out = vec![];
         for &obj in &self.battlefield {
             let o = self.obj(obj);
-            if o.face_down.is_none() || o.controller != Some(p) {
+            if o.face_down.is_none() || o.controller != Some(p) || self.stays_down(o) {
                 continue;
             }
             for (way, (cost, _)) in self.ways_up(obj).iter().enumerate() {
@@ -122,14 +122,18 @@ impl Game {
         let o = self.obj(obj);
         let there = o.is_there() && o.zone == Zone::Battlefield;
         // [CR 712.13, 713.7]
-        there && o.face_down.is_none() && self.back(obj).is_none() && !self.is_meld_card(&o.kind)
+        there
+            && o.face_down.is_none()
+            && self.back(obj).is_none()
+            && !self.has_two_faced_part(o) // [CR 731.2j]
+            && !self.is_meld_card(&o.kind)
     }
     /// What happens if an effect turns this face up. An instant or sorcery card is only
     /// shown. [CR 701.40g, 701.58g]
     pub(crate) fn turning_up(&self, obj: ObjId) -> Option<Event> {
         let o = self.present(obj).filter(|o| o.zone == Zone::Battlefield)?;
         o.face_down.as_ref()?;
-        Some(if self.printed(obj).types.is_permanent() {
+        Some(if self.printed(obj).types.is_permanent() && !self.stays_down(o) {
             Event::TurnFaceUp { obj, x: None }
         } else {
             Event::Reveal { cards: vec![obj], to: PlayerSet::ALL }

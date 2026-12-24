@@ -951,6 +951,18 @@
         AlternativeCost(cost: [Given], name: "#name"),
         Static(what: [In(Stack), This], zone: Stack, only_if: Paid("#name"), does: [EachTarget]),
     ],
+    // The spell has a target only if it is mutating. Then this is how it resolves.
+    // [CR 702.140a, 702.140c]
+    Mutate: [
+        AlternativeCost(cost: [Given], name: "#name"),
+        Spell(
+            targets: [(
+                what: [Type(Creature), Not(Subtype("Human")), OwnedBy(Owner(This))],
+                min: TimesPaid("#name"), max: TimesPaid("#name"),
+            )],
+            effects: [Merge(Target(0))],
+        ),
+    ],
     // [CR 702.113a, 702.113b]
     Awaken: [
         AlternativeCost(cost: [Given], name: "#name"),

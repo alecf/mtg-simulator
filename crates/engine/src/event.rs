@@ -99,6 +99,12 @@ pub enum Event {
         /// The value of X in the cost paid for that. [CR 702.37f, 702.168e]
         x: Option<i32>,
     },
+    /// A spell merges with a permanent, over or under it. [CR 702.140c, 702.140d, 731.2]
+    Merge {
+        spell: ObjId,
+        onto: ObjId,
+        over: bool,
+    },
     /// Turn it so that its other face is up. [CR 701.27a, 701.28a]
     Transform {
         obj: ObjId,
@@ -1468,18 +1474,24 @@ impl Game {
             Event::TurnFaceUp { obj, .. } => {
                 let o = self.objects.get_mut(*obj);
                 (o.face_down, o.known_by, o.timestamp) = (None, PlayerSet::ALL, now);
+                self.each_component(*obj, |p| p.face_down = None); // [CR 731.2f]
             }
+            Event::Merge { spell, onto, over } => self.merge(*spell, *onto, *over),
             // It is still the same object. [CR 613.7g, 701.27c, 701.28c, 712.15]
             Event::Transform { obj } => {
+                self.turn_over(*obj);
                 let o = self.objects.get_mut(*obj);
-                o.side = 1 - o.side;
                 (o.timestamp, o.turned_at) = (now, now);
             }
             Event::TurnFaceDown { obj } => {
                 let chars = Arc::new(Chars { since: now, ..Chars::face_down() });
+                let down = FaceDown { chars, cast: false, manifested: false };
                 let o = self.objects.get_mut(*obj);
-                o.face_down = Some(FaceDown { chars, cast: false, manifested: false });
-                o.timestamp = now;
+                (o.face_down, o.timestamp) = (Some(down.clone()), now);
+                // Each that isn't already. [CR 731.2f]
+                self.each_component(*obj, |p| {
+                    p.face_down.get_or_insert_with(|| down.clone());
+                });
             }
             Event::EndEffect { at } => {
                 self.lasting.retain(|e| e.timestamp != *at || e.end.is_none());
@@ -1683,6 +1695,7 @@ impl Game {
             Event::Flip { obj } => {
                 if self.present(*obj).is_some() {
                     self.objects.get_mut(*obj).flipped = true;
+                    self.remerge(*obj); // [CR 731.2h]
                 }
             }
             Event::Door { obj, half, unlock, .. } => {
@@ -1827,18 +1840,21 @@ impl Game {
             return None; // One of them has moved already.
         }
         let parts: Vec<ObjKind> = match &old.kind {
-            // [CR 713.8, 713.8a]
-            ObjKind::Merged(x) => {
-                let of =
-                    |was: &ObjId| x.parts.iter().find(|p| p.was == *was).map(|p| p.kind.clone());
+            // [CR 713.8, 713.8a, 731.3, 731.3a, 731.3b]
+            ObjKind::Merged(_) => {
+                let parts = self.parts(old);
+                let of = |was: &ObjId| parts.iter().find(|p| p.was == *was).map(|p| p.kind.clone());
                 let mut all: Vec<_> = if m.order.is_empty() {
-                    x.parts.iter().map(|p| p.kind.clone()).collect()
+                    parts.iter().map(|p| p.kind.clone()).collect()
                 } else {
                     m.order.iter().filter_map(of).collect()
                 };
                 // The last one is put at the very bottom.
                 if bottom {
                     all.reverse();
+                }
+                if m.cards_to.is_some() {
+                    all.sort_by_key(|kind| !kind.is_token());
                 }
                 all
             }
@@ -1918,6 +1934,7 @@ impl Game {
         let followed = cause == MoveCause::Followed && !to.is_hidden();
         let also: Vec<_> = parts.iter().skip(1).map(|_| self.new_id()).collect();
         for (new, kind) in also.iter().zip(parts.into_iter().skip(1)) {
+            let to = m.cards_to.filter(|_| !kind.is_token()).unwrap_or(to);
             self.objects
                 .insert(Object { known_by, ..Object::new(*new, kind, to, owner, self.clock) });
         }
@@ -1995,8 +2012,8 @@ impl Game {
             self.lasting.push(Lasting { on: vec![new], timestamp, ..(**e).clone() });
         }
         self.begin_as(m.entry.clone().filter(|_| to == Zone::Battlefield));
-        let list = self.zone_mut(to, owner);
         for new in [new].into_iter().chain(also.iter().copied()) {
+            let list = self.zone_mut(self.obj(new).zone, owner);
             if bottom {
                 list.insert(0, new);
             } else {
@@ -2224,6 +2241,9 @@ pub struct Move {
     /// In which order those cards are put there, as what they were before. [CR 713.8a, 713.8b]
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub order: Vec<ObjId>,
+    /// Where the cards in a merged token go instead. [CR 731.3e]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cards_to: Option<Zone>,
     /// This enters the battlefield together with it, as one permanent. [CR 701.42a, 713.6]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub melds: Option<ObjId>,
@@ -2278,6 +2298,7 @@ impl Move {
             became: None,
             also: vec![],
             order: vec![],
+            cards_to: None,
             melds: None,
             entry: None,
         }

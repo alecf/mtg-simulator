@@ -237,7 +237,19 @@ impl Game {
                 }
             }
         }
-        if targeted && !legal && o.is_bestowed() {
+        // [CR 702.140a, 702.140b]
+        let merges = parts.iter().any(|p| {
+            !p.targets.concat().is_empty()
+                && p.body.effects.iter().any(|e| matches!(e, Effect::Merge(_)))
+        });
+        let mutating = o.announced.as_ref().is_some_and(|a| {
+            let targets = |p: &Part| !p.targets.concat().is_empty();
+            let merge = |e: &Effect| matches!(e, Effect::Merge(_));
+            a.parts.iter().any(|p| targets(p) && p.body.effects.iter().any(merge))
+        });
+        if targeted && !legal && mutating {
+            // It is an ordinary creature spell from now on. [CR 608.3b, 702.140b]
+        } else if targeted && !legal && o.is_bestowed() {
             // It goes on as a creature spell. [CR 608.3b, 702.103e]
             self.commit(vec![Event::EndBestowed { obj }]);
         } else if targeted && !legal {
@@ -260,7 +272,7 @@ impl Game {
             }
         }
         // [CR 303.2, 306.2, 310.2, 608.3, 608.3a]
-        if self.chars(obj).types.is_permanent() {
+        if self.chars(obj).types.is_permanent() && !merges {
             let controller = self.obj(obj).controller;
             let m = Move::new(obj, Zone::Battlefield, MoveCause::Resolve);
             // An Aura spell's target. [CR 303.4, 608.3b, 608.3c]
@@ -723,6 +735,17 @@ impl Game {
                 let all = self.ref_objects(what, s).into_iter().filter(|o| self.can_prepare(*o));
                 let events = all.map(|obj| Event::Prepare { obj, on: true }).collect();
                 self.go_on(f, events);
+            }
+            Effect::Merge(what) => {
+                let (spell, onto) = (f.obj, self.ref_objects(what, s).first().copied());
+                let (Some(spell), Some(onto)) = (spell, onto) else {
+                    return self.frames.push(Frame::Run(f));
+                };
+                let Some(over) = self.take_yes() else {
+                    self.frames.push(again(f, Doing::Nothing));
+                    return self.ask(you, Reason::MergeOver, Kind::YesNo);
+                };
+                self.go_on(f, vec![Event::Merge { spell, onto, over }]);
             }
             // They stay where they are if they can't be melded. [CR 701.42a, 701.42c, 713.6]
             Effect::Meld(what) => {

@@ -315,6 +315,7 @@ impl Game {
             words.any(|w| matches!(w, Chosen::Copy(_)))
         });
         from.sort_by_key(|id| self.obj(*id).timestamp);
+        self.merge_with_copies();
         for id in from {
             let (c, at) = (self.base_chars(self.obj(id)).clone(), self.obj(id).timestamp);
             for (i, a) in c.abilities.iter().enumerate() {
@@ -323,8 +324,18 @@ impl Game {
                 let Some(Chosen::Copy(of)) = self.chosen(slot, &scope).cloned() else { continue };
                 for id in self.ref_objects(what, &scope) {
                     copy(self, id, at, &of);
+                    if let Some(c) = self.merge_with_copy(self.obj(id)) {
+                        self.objects.get_mut(id).copiable = Some(c);
+                    }
                 }
             }
+        }
+    }
+    fn merge_with_copies(&mut self) {
+        let merged = self.battlefield.iter().chain(&self.phased_out);
+        let merged = merged.filter_map(|o| Some((*o, self.merge_with_copy(self.obj(*o))?)));
+        for (id, c) in merged.collect::<Vec<_>>() {
+            self.objects.get_mut(id).copiable = Some(c);
         }
     }
     /// What copies of this would have. [CR 613.2c, 707.2, 707.3]

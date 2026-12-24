@@ -638,6 +638,7 @@ Reason = Literal[
     "OldWord",
     "NewWord",
     "ChooseWord",
+    "MergeOver",
     "May",
     "MayPay",
     "RevealDrawn",

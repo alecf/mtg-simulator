@@ -197,3 +197,11 @@ decklist) until a card has been brought in without being shown.
   put them in an order (713.8a). One event moves them all; the cards it becomes are the event's
   `became` and `also`. In a graveyard they can lie apart (404.3).
 - **An order in exile is asked for only with `ask_timestamp_order`** (713.8b): it is about timestamps.
+- **What a merged permanent is, is worked out from its components** (`Game::remerge`) whenever one of
+  them changes: it merges, turns over, or is flipped. Each knows when it merged, and whether over or
+  under what was there, so a copy effect from between two mergings replaces only what was there
+  (731.2a, 613.2a). The object's own status is that of the topmost component.
+- **A mutating creature spell has its target from a spell ability** of the keyword, which is there only
+  if the mutate cost was paid, and resolves by doing what that says. If the target is illegal, it
+  goes on as a creature spell (702.140b).
+- **Observations name the face-down components of a permanent only to its controller** (708.5).

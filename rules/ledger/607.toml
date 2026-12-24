@@ -284,6 +284,7 @@ code = [
   "crates/engine/src/resolve.rs::step_run",
   "crates/engine/src/state.rs::paid_as",
   "crates/engine/src/view.rs",
+  "crates/engine/src/view.rs::begun",
 ]
 tests = [
   "crates/cards/tests/rules/copies.rs::linked_abilities_of_a_copy",

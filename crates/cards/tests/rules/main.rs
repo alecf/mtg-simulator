@@ -51,6 +51,7 @@ mod mana;
 mod markers;
 mod melding;
 mod mode_keywords;
+mod mutating;
 mod names;
 mod newer;
 mod newest_keywords;

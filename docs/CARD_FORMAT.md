@@ -178,7 +178,11 @@ A split card is called "Fire // Ice" in the game and by its left half in decklis
 `Named(word: Disturb, cost: [..])` and `Named(word: MoreThanMeetsTheEye, cost: [..])` are on the
 front face; in general `MayCastFrom` and `AlternativeCost` have `transformed: true` for "you may cast
 this card transformed", as `CastFree` and `Move` do. `CastFree(only: [..])` is "if the resulting spell
-is ...". Filters: `HasAdventure`, `HasOmen`,
+is ...". Mutate is `Named(word: Mutate, cost: [..])`, and "whenever this creature mutates" is
+`Mutates(what: [This])`. A replacement effect about "a card" says `Not(Token)`, and then applies to the
+cards in a merged token as well.
+
+Filters: `HasAdventure`, `HasOmen`,
 `HasPrepareSpell`, `Prepared`, `PrepareSpell` (a spell cast as one), and `Transformed` ("a transformed
 permanent").
 

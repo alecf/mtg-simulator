@@ -100,6 +100,9 @@ pub enum Reason {
     NewWord,
     /// A color, a type, or another word. [CR 607.2d]
     ChooseWord,
+    /// Whether to put a mutating creature spell on top of the creature, not under it.
+    /// [CR 702.140c]
+    MergeOver,
     /// "You may". [CR 603.5, 608.2d]
     May,
     /// "You may pay". [CR 118.12]

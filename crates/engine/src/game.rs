@@ -456,7 +456,15 @@ impl Game {
                 }
                 _ => None,
             };
-            let inside: Vec<(CardId, Option<Keyword>)> = ids.filter_map(known_card).collect();
+            // Face-down cards in merged permanents as well. [CR 708.5, 731.2e]
+            let merged = self.battlefield.iter().chain(&self.phased_out).map(|o| self.obj(*o));
+            let merged = merged.filter(|o| o.owner.index() == i && !self.sees_parts(o, viewer));
+            let hidden = merged.flat_map(|o| self.parts(o)).filter_map(|p| match p.kind {
+                ObjKind::Card(c) => Some((c, p.face_down?.cast_with())),
+                _ => None,
+            });
+            let inside: Vec<(CardId, Option<Keyword>)> =
+                ids.filter_map(known_card).chain(hidden).collect();
             let outside: Vec<_> = p.outside.iter().filter(unknown).filter_map(known_card).collect();
             // Which cards come from the sideboard is no secret unless one has been brought
             // in without showing it.
@@ -482,6 +490,9 @@ impl Game {
         }
         g.rng = Rng::new(rng.next_u64(), STREAM_GAME);
         g.pending.take_if(|d| d.decider != viewer);
+        for o in [&self.battlefield[..], &self.phased_out].concat() {
+            g.remerge(o);
+        }
         g.apply_layers();
         g
     }

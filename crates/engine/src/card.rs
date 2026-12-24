@@ -1610,6 +1610,10 @@ pub enum When {
     TurnedFaceUp {
         what: Vec<Filter>,
     },
+    /// "Whenever [what] mutates". [CR 702.140d]
+    Mutates {
+        what: Vec<Filter>,
+    },
     /// "Whenever [what] transforms", or "transforms into [what]": what it is afterwards.
     /// [CR 701.27f]
     Transforms {
@@ -2055,6 +2059,8 @@ pub enum Effect {
     BecomeTime(TimeOfDay),
     /// "Flip [this]." [CR 710.4]
     Flip(Ref),
+    /// This spell merges with [what], on top of it or under it. [CR 702.140c, 731.2]
+    Merge(Ref),
     /// "Meld them." [CR 701.42a]
     Meld(Ref),
     /// "[What] becomes prepared." [CR 723.3a]

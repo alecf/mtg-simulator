@@ -1267,6 +1267,7 @@ status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
   "crates/engine/src/event.rs",
+  "crates/engine/src/merged.rs::turn_over",
 ]
 tests = [
   "crates/cards/tests/rules/faces.rs::clone_of_a_back_face",
@@ -1356,6 +1357,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/insets.rs::disturb",
   "crates/cards/tests/rules/melding.rs::not_transformed",
+  "crates/cards/tests/rules/mutating.rs::double_faced_components",
 ]
 
 ["701.27i"]

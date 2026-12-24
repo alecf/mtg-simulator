@@ -480,7 +480,8 @@ impl Game {
                     && to.is_none_or(|z| z == m.to)
                     && (!resolving || m.cause == MoveCause::Done)
                     && (!discard || m.cause == MoveCause::Discard);
-                (fits && now != m.to && is(m.obj, what)).then(|| object(m.obj))
+                let is = |o| is(o, what) || m.cards_to.is_none() && self.cards_of_token(o, what, s);
+                (fits && now != m.to && is(m.obj)).then(|| object(m.obj))
             }
             (Would::Destroy { what, by_effect }, Event::Destroy { obj, by }) => {
                 let fits = !by_effect || *by != DestroyedBy::Damage;
@@ -1024,6 +1025,13 @@ impl Game {
                 Instead::To { zone, reveal, bottom, shuffle } => {
                     let Event::Move(m) = &mut item.event else { continue };
                     used = 1;
+                    // [CR 731.3e]
+                    if let Would::Move { what: moving, .. } = &what.would
+                        && self.cards_of_token(m.obj, moving, &scope)
+                    {
+                        m.cards_to = Some(*zone);
+                        continue;
+                    }
                     *m = Move {
                         by: m.by,
                         shown: m.shown || *reveal,

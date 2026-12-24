@@ -166,9 +166,18 @@ impl Sides {
 }
 
 impl Chars {
+    /// Whether it is that of a nonmodal double-faced card. [CR 712.2]
+    pub(crate) fn is_nonmodal(&self) -> bool {
+        self.other.as_ref().is_some_and(|s| s.layout == Layout::Back)
+    }
     /// The same as copiable values that something has since then.
     pub(crate) fn begun(mut self, since: u64) -> Self {
         self.since = since;
+        // Abilities of several components are still linked only to those of the same one.
+        // [CR 607.5, 702.140e]
+        for (n, id) in self.ids.iter_mut().flatten().enumerate() {
+            *id = AbilityId { at: since, n: n as u16, ..AbilityId::given(since, 0, id.by) };
+        }
         if let Some(s) = self.other.as_ref().filter(|s| s.layout.goes_by_status()) {
             let each = s.each.iter().map(|c| Arc::new(Chars { since, ..(**c).clone() })).collect();
             self.other = Some(Arc::new(Sides { each, ..(**s).clone() }.numbered()));
