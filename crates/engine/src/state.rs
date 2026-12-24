@@ -334,6 +334,10 @@ pub struct Object {
     pub tapped: bool,
     /// What it is attached to, even if that has left. [CR 303.4b, 701.3a]
     pub attached: Option<Entity>,
+    /// [CR 702.95b]
+    pub paired: Option<ObjId>,
+    /// The creature that this card in exile haunts, even if that has left. [CR 702.55b]
+    pub haunts: Option<ObjId>,
     /// The player who protects a battle, whatever else it is now. [CR 310.9, 310.9g]
     pub protector: Option<PlayerId>,
     /// [CR 120.6]
@@ -408,6 +412,8 @@ impl Object {
             arrived: now,
             tapped: false,
             attached: None,
+            paired: None,
+            haunts: None,
             protector: None,
             damage: 0,
             touched: false,
@@ -934,6 +940,9 @@ pub struct Game {
     pub(crate) returns: Vec<Return>,
     /// Cards drawn while something was being cast, which nobody has seen yet. [CR 121.8]
     pub(crate) unseen: Vec<ObjId>,
+    /// Cards that were just drawn as the first of a turn, until it is settled whether they are
+    /// revealed. [CR 121.9]
+    pub(crate) first_drawn: Vec<ObjId>,
     /// Effects of spells and abilities that have resolved. [CR 611.2]
     pub(crate) lasting: Vec<Lasting>,
     pub(crate) quiet: Quiet,
@@ -971,6 +980,7 @@ impl Hash for Game {
             returns,
             lasting,
             unseen,
+            first_drawn,
             quiet,
             result,
             decisions: _,
@@ -979,7 +989,7 @@ impl Hash for Game {
         cards.iter().for_each(|c| (c.digest, c.owner).hash(h));
         (players, objects, battlefield, phased_out, stack, exile, command, turn).hash(h);
         (next_obj, clock, rng, shufflers, frames, pending, answer, committed, paid, result).hash(h);
-        (chosen, triggered, delayed, returns, lasting, unseen, quiet).hash(h);
+        (chosen, triggered, delayed, returns, lasting, unseen, first_drawn, quiet).hash(h);
     }
 }
 

@@ -89,6 +89,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/abilities.rs::an_ability_with_x",
+  "crates/cards/tests/rules/bonding_keywords.rs::miracle_with_x",
   "crates/cards/tests/rules/details.rs::paying_the_x_of_the_spell",
   "crates/cards/tests/rules/details.rs::when_you_do_remembers",
   "crates/cards/tests/rules/face_down.rs::warbreak_trumpeter",

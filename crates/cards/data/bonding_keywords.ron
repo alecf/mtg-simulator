@@ -1,0 +1,103 @@
+// Keywords that tie one card to another, or that care about how a card arrives.
+[
+    // ---- Soulbond. CR 702.95 ----
+
+    (name: "Lightning Mauler", mana_cost: "{1}{R}", types: [Creature],
+     subtypes: ["Human", "Berserker"], power: 2, toughness: 1, abilities: [
+        Keyword(Soulbond),
+        Static(
+            what: [Among(Each([This, PairedWith(This)]))], only_if: Is(This, [Paired]),
+            does: [Gain([Keyword(Haste)])],
+        ),
+    ]),
+    (name: "Druid's Familiar", mana_cost: "{3}{G}", types: [Creature], subtypes: ["Bear"],
+     power: 2, toughness: 2, abilities: [
+        Keyword(Soulbond),
+        Static(
+            what: [Among(Each([This, PairedWith(This)]))], only_if: Is(This, [Paired]),
+            does: [Boost(power: N(2), toughness: N(2))],
+        ),
+    ]),
+
+    // ---- Haunt. CR 702.55 ----
+
+    (name: "Absolver Thrull", mana_cost: "{3}{W}", types: [Creature],
+     subtypes: ["Thrull", "Cleric"], power: 2, toughness: 3, abilities: [
+        Keyword(Haunt),
+        Triggered(
+            when: AnyOf([
+                Moves(what: [This], to: Battlefield),
+                Moves(what: [Among(HauntedBy(This))], from: Battlefield, to: Graveyard),
+            ]),
+            body: (targets: [(what: [Type(Enchantment)])], effects: [Destroy(Target(0))]),
+        ),
+    ]),
+    (name: "Cry of Contrition", mana_cost: "{B}", types: [Sorcery], abilities: [
+        Spell(targets: [(what: [Player])], effects: [Discard(who: Target(0))]),
+        Keyword(Haunt),
+        Triggered(
+            when: Moves(what: [Among(HauntedBy(This))], from: Battlefield, to: Graveyard),
+            zone: Exile,
+            body: (targets: [(what: [Player])], effects: [Discard(who: Target(0))]),
+        ),
+    ]),
+
+    // ---- Hideaway. CR 702.75 ----
+
+    (name: "Watcher for Tomorrow", mana_cost: "{1}{U}", types: [Creature],
+     subtypes: ["Human", "Wizard"], power: 2, toughness: 1, abilities: [
+        Named(word: Hideaway, n: N(4)),
+        Replace(would: Enter(what: [This]), does: [Tapped]),
+        Triggered(when: Moves(what: [This], from: Battlefield), body: (effects: [
+            Move(what: Linked("exiled"), to: Hand),
+        ])),
+    ]),
+
+    // ---- Miracle. CR 702.94 ----
+
+    (name: "Vanishment", mana_cost: "{4}{U}", types: [Instant], abilities: [
+        Spell(
+            targets: [(what: [Not(Type(Land))])],
+            effects: [Move(what: Target(0), to: Library)],
+        ),
+        Named(word: Miracle, cost: [Mana("{U}")]),
+    ]),
+    (name: "Entreat the Angels", mana_cost: "{X}{X}{W}{W}{W}", types: [Sorcery], abilities: [
+        Spell(effects: [Create(count: X, token: New(
+            colors: [White], types: [Creature], subtypes: ["Angel"],
+            power: N(4), toughness: N(4), abilities: [Keyword(Flying)],
+        ))]),
+        Named(word: Miracle, cost: [Mana("{X}{W}{W}")]),
+    ]),
+
+    // ---- Encore. CR 702.141 ----
+
+    (name: "Impulsive Pilferer", mana_cost: "{R}", types: [Creature],
+     subtypes: ["Goblin", "Pirate"], power: 1, toughness: 1, abilities: [
+        Triggered(when: Moves(what: [This], from: Battlefield, to: Graveyard), body: (effects: [
+            Create(token: Named(Treasure)),
+        ])),
+        Named(word: Encore, cost: [Mana("{3}{R}")]),
+    ]),
+
+    // ---- Enlist. CR 702.154 ----
+
+    (name: "Coalition Skyknight", mana_cost: "{3}{W}", types: [Creature],
+     subtypes: ["Human", "Knight"], power: 2, toughness: 2, abilities: [
+        Keyword(Flying), Keyword(Enlist),
+    ]),
+
+    // ---- Backup. CR 702.165 ----
+
+    (name: "Scorn-Blade Berserker", mana_cost: "{B}", types: [Creature],
+     subtypes: ["Human", "Berserker"], power: 0, toughness: 1, abilities: [
+        Named(word: Backup, n: N(1)),
+        Activated(cost: [Mana("{1}"), Sacrifice(what: [This])], body: (effects: [Draw(who: You)])),
+    ]),
+    (name: "Saiba Cryptomancer", mana_cost: "{1}{U}", types: [Creature],
+     subtypes: ["Moonfolk", "Ninja"], power: 0, toughness: 1, abilities: [
+        Keyword(Flash),
+        Named(word: Backup, n: N(1)),
+        Keyword(Hexproof),
+    ]),
+]

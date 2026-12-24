@@ -504,6 +504,19 @@ impl Game {
         }
         out
     }
+    /// Whether it is among the creatures of an attack that is still being paid for.
+    pub(crate) fn is_chosen_to_attack(&self, id: ObjId) -> bool {
+        self.frames.iter().any(|f| {
+            let Frame::Attack(d) = f else { return false };
+            let (Declare::Options { chosen, .. }
+            | Declare::Pay { chosen, .. }
+            | Declare::Finish { chosen, .. }) = d
+            else {
+                return false;
+            };
+            chosen.iter().any(|(o, _)| *o == id)
+        })
+    }
     /// Whether that has just been paid. "When you do" triggers now, and goes on the stack
     /// together with what triggers from attacking. [CR 508.1i, 508.2, 603.11]
     fn has_paid(&mut self, player: PlayerId, now: Option<ToPay>) -> bool {

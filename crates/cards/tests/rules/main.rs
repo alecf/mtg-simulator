@@ -6,6 +6,7 @@ mod auras;
 mod banding;
 mod basics;
 mod battles;
+mod bonding_keywords;
 mod casting;
 mod casting_keywords;
 mod characteristics;

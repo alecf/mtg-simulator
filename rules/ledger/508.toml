@@ -70,6 +70,7 @@ code = [
   "crates/engine/src/combat.rs::attacks",
 ]
 tests = [
+  "crates/cards/tests/rules/bonding_keywords.rs::the_token_has_to_attack",
   "crates/cards/tests/rules/combat_corners.rs::attacking_again_if_able",
   "crates/cards/tests/rules/combat_corners.rs::the_most_requirements_for_attackers",
   "crates/cards/tests/rules/conditional_combat.rs::attacks_on_a_condition",
@@ -116,12 +117,14 @@ hash = "bc0a91b4f022"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::holds",
   "crates/engine/src/combat.rs",
   "crates/engine/src/combat.rs::attack_with",
   "crates/engine/src/combat.rs::optional_attack_costs",
   "crates/engine/src/combat.rs::step_attack",
 ]
 tests = [
+  "crates/cards/tests/rules/bonding_keywords.rs::enlist",
   "crates/cards/tests/rules/markers.rs::watchful_naga",
 ]
 

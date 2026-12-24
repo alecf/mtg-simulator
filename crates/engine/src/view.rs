@@ -83,7 +83,7 @@ pub struct Chars {
 impl Chars {
     /// [CR 107.13]
     pub fn printed(def: &CardDef) -> Self {
-        let mut abilities = keywords::spelled_out(&def.abilities);
+        let mut abilities = keywords::printed(&def.abilities);
         // A land with a basic land type has a mana ability for it. [CR 305.6]
         if def.types.contains(CardType::Land) {
             let colors = def.subtypes.iter().filter_map(|s| s.basic_land_color());
@@ -167,6 +167,7 @@ impl Chars {
                 what: vec![],
                 spares: vec![],
                 ability: None,
+                below: vec![],
                 name: None,
             };
             let ward = Named::try_from(ward).expect("ward needs only a cost");

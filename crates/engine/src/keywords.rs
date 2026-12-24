@@ -47,6 +47,10 @@ pub struct Written {
     /// "Forecast — [ability]": what the keyword is a part of. [CR 702.57a]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ability: Option<Arc<Ability>>,
+    /// What is printed below it, if that matters. Filled in when the card is read.
+    /// [CR 702.165a]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub below: Vec<Ability>,
     /// Tells it apart from others with the same word on this object, for `Condition::Paid`
     /// and the like. The word itself if it isn't there.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -126,6 +130,7 @@ static PLAIN: LazyLock<BTreeMap<Keyword, Vec<Ability>>> = LazyLock::new(|| {
             what: vec![],
             spares: vec![],
             ability: None,
+            below: vec![],
             name: None,
         };
         let v: Result<_, _> = v.iter().map(|a| words::fill(a, &none)).collect();
@@ -172,6 +177,20 @@ pub(crate) fn meant(all: &[Ability], i: usize) -> usize {
         }
     }
     n
+}
+/// What is printed on something, where backup abilities know what is below them. Not for what
+/// it gains. [CR 702.165a, 702.165b, 702.165c]
+pub(crate) fn printed(all: &[Ability]) -> Vec<Ability> {
+    let filled = all.iter().enumerate().map(|(i, a)| match a {
+        Ability::Named(n) if n.word == Keyword::Backup => {
+            let others = all[i + 1..].iter().filter(|a| !a.is(Keyword::Backup));
+            let written = Written { below: others.cloned().collect(), ..n.written.clone() };
+            let n = Named::try_from(written).expect("it could be read without that");
+            Ability::Named(Arc::new(n))
+        }
+        a => a.clone(),
+    });
+    spelled_out(&filled.collect::<Vec<_>>())
 }
 /// With what the keyword abilities mean after each of them.
 pub(crate) fn spelled_out(all: &[Ability]) -> Vec<Ability> {
@@ -298,6 +317,20 @@ pub enum Keyword {
     Graft,
     /// [CR 702.73]
     Changeling,
+    /// [CR 702.55]
+    Haunt,
+    /// "Hideaway N". [CR 702.75]
+    Hideaway,
+    /// "Miracle [cost]". [CR 702.94]
+    Miracle,
+    /// [CR 702.95]
+    Soulbond,
+    /// "Encore [cost]". [CR 702.141]
+    Encore,
+    /// [CR 702.154]
+    Enlist,
+    /// "Backup N". The abilities below it are what it gives to another creature. [CR 702.165]
+    Backup,
     /// "Champion [object]". [CR 702.72]
     Champion,
     /// "Devour N". [CR 702.82]
@@ -657,6 +690,7 @@ mod tests {
             what: vec![],
             spares: vec![],
             ability: None,
+            below: vec![],
             name: None,
         }
         .try_into()

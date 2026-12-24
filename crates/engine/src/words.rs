@@ -100,6 +100,7 @@ pub(crate) fn fill(t: &Ability, with: &Written) -> Result<Ability, String> {
             Some(Ability::Spell(b)) => nodes(b.effects.serialize(Writer)),
             _ => vec![],
         },
+        below: nodes(with.below.serialize(Writer)),
         ability: with.ability.as_ref().map(|a| a.serialize(Writer).expect("it can be written")),
         n: with.n.as_ref().map(|n| n.serialize(Writer).expect("a number can be written")),
         name: Node::Text(name.to_string()),
@@ -126,6 +127,7 @@ struct Given {
     cost: Vec<Node>,
     what: Vec<Node>,
     effects: Vec<Node>,
+    below: Vec<Node>,
     ability: Option<Node>,
     n: Option<Node>,
     name: Node,
@@ -183,6 +185,8 @@ impl Node {
                         v.extend(given.what.iter().cloned());
                     } else if n.is_given("Effect") {
                         v.extend(given.effects.iter().cloned());
+                    } else if matches!(n, Node::Variant { of: "Ability", name: "Below", .. }) {
+                        v.extend(given.below.iter().cloned());
                     } else if matches!(n, Node::Variant { of: "Filter", name: "Spared", .. }) {
                         v.extend(given.spares.iter().cloned());
                     } else {

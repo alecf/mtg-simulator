@@ -64,6 +64,7 @@ hash = "978ff61bf0ee"
 status = "implemented"
 code = [
   "crates/engine/src/announce.rs::may_tap_or_untap",
+  "crates/engine/src/card.rs::holds",
   "crates/engine/src/game.rs",
   "crates/engine/src/state.rs::cast_with",
   "crates/engine/src/state.rs::is_summoning_sick",

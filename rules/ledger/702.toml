@@ -2754,19 +2754,51 @@ tests = [
 
 ["702.55"]
 hash = "ced82aa494f6"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for haunt, 702.55a to 702.55c."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.55a"]
 hash = "1617acfa63ab"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/event.rs::simple_move",
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/bonding_keywords.rs::haunt_on_a_creature",
+  "crates/cards/tests/rules/bonding_keywords.rs::haunt_on_a_sorcery",
+  "crates/cards/tests/rules/bonding_keywords.rs::haunting_nothing",
+]
 
 ["702.55b"]
 hash = "926508778bb0"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::you",
+  "crates/engine/src/keywords.ron",
+  "crates/engine/src/state.rs::cast_with",
+]
+tests = [
+  "crates/cards/tests/rules/bonding_keywords.rs::haunt_on_a_creature",
+  "crates/cards/tests/rules/bonding_keywords.rs::haunting_in_vain",
+  "crates/cards/tests/rules/bonding_keywords.rs::haunting_what_is_no_creature",
+]
 
 ["702.55c"]
 hash = "136d191b9f6f"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/trigger.rs::is_haunting",
+]
+tests = [
+  "crates/cards/tests/rules/bonding_keywords.rs::haunt_on_a_creature",
+  "crates/cards/tests/rules/bonding_keywords.rs::haunt_on_a_sorcery",
+]
 
 ["702.56"]
 hash = "e014d9622f4d"
@@ -3352,15 +3384,30 @@ tests = [
 
 ["702.75"]
 hash = "3390e0957d10"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for hideaway, 702.75a and 702.75b."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.75a"]
 hash = "e5def791e3bc"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/bonding_keywords.rs::hideaway",
+  "crates/cards/tests/rules/bonding_keywords.rs::hideaway_under_new_control",
+]
 
 ["702.75b"]
 hash = "42d2e39abf6b"
-status = "todo"
+status = "definitional"
+note = "About how older cards were printed; the behavior is in 702.75a and the cards' own \"enters tapped\"."
+tests = [
+  "crates/cards/tests/rules/bonding_keywords.rs::hideaway",
+]
 
 ["702.76"]
 hash = "a1c335317372"
@@ -3905,39 +3952,105 @@ tests = [
 
 ["702.94"]
 hash = "8428a9269972"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for miracle, 702.94a and 702.94b."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.94a"]
 hash = "4f50038ecb28"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs",
+  "crates/engine/src/event.rs::move_object",
+  "crates/engine/src/frame.rs::step_as_drawn",
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/bonding_keywords.rs::miracle",
+  "crates/cards/tests/rules/bonding_keywords.rs::miracle_with_x",
+  "crates/cards/tests/rules/bonding_keywords.rs::no_miracle",
+  "crates/cards/tests/rules/bonding_keywords.rs::only_the_first_card",
+]
 
 ["702.94b"]
 hash = "0c5d1ce98002"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::step_as_drawn",
+]
+tests = [
+  "crates/cards/tests/rules/bonding_keywords.rs::miracle",
+]
 
 ["702.95"]
 hash = "2aefede348a5"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for soulbond, 702.95a to 702.95e."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.95a"]
 hash = "2b7f2f93aa69"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/event.rs::part_pairs",
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/bonding_keywords.rs::soulbond_alone",
+  "crates/cards/tests/rules/bonding_keywords.rs::soulbond_as_another_enters",
+  "crates/cards/tests/rules/bonding_keywords.rs::soulbond_as_it_enters",
+]
 
 ["702.95b"]
 hash = "9516ed33702e"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::holds",
+  "crates/engine/src/card.rs::you",
+  "crates/engine/src/event.rs",
+  "crates/engine/src/state.rs::cast_with",
+]
+tests = [
+  "crates/cards/tests/rules/bonding_keywords.rs::soulbond_as_it_enters",
+]
 
 ["702.95c"]
 hash = "ab67032ebd92"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/bonding_keywords.rs::soulbond_too_late",
+]
 
 ["702.95d"]
 hash = "e4172c67dd58"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+]
+tests = [
+  "crates/cards/tests/rules/bonding_keywords.rs::soulbond_as_another_enters",
+]
 
 ["702.95e"]
 hash = "d89c9541d968"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::part_pairs",
+  "crates/engine/src/event.rs::refresh",
+]
+tests = [
+  "crates/cards/tests/rules/bonding_keywords.rs::a_pair_without_soulbond",
+  "crates/cards/tests/rules/bonding_keywords.rs::pairs_come_apart",
+]
 
 ["702.96"]
 hash = "3b782428828d"
@@ -5293,11 +5406,23 @@ status = "todo"
 
 ["702.141"]
 hash = "3812004b1ace"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for encore, 702.141a."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.141a"]
 hash = "efdca86ba9d5"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/bonding_keywords.rs::encore",
+  "crates/cards/tests/rules/bonding_keywords.rs::encore_only_as_a_sorcery",
+  "crates/cards/tests/rules/bonding_keywords.rs::the_token_has_to_attack",
+]
 
 ["702.142"]
 hash = "c074e58d7a52"
@@ -5637,23 +5762,53 @@ tests = [
 
 ["702.154"]
 hash = "54e3cf83ea4c"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for enlist, 702.154a to 702.154d."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.154a"]
 hash = "cc40a5caed41"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/bonding_keywords.rs::enlist",
+  "crates/cards/tests/rules/bonding_keywords.rs::enlisting_nobody",
+]
 
 ["702.154b"]
 hash = "eb09726a7f4a"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/bonding_keywords.rs::enlist",
+]
 
 ["702.154c"]
 hash = "5bc650386c52"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/bonding_keywords.rs::enlist",
+  "crates/cards/tests/rules/bonding_keywords.rs::enlisting_nobody",
+]
 
 ["702.154d"]
 hash = "81c14441187e"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/bonding_keywords.rs::enlisting_twice",
+]
 
 ["702.155"]
 hash = "e4dfa2f0b4f9"
@@ -5837,23 +5992,54 @@ tests = [
 
 ["702.165"]
 hash = "838557924a5c"
-status = "todo"
+status = "definitional"
+note = "The heading of the rules for backup, 702.165a to 702.165d."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.165a"]
 hash = "2dfffb3f14df"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+  "crates/engine/src/keywords.rs",
+  "crates/engine/src/keywords.rs::printed",
+]
+tests = [
+  "crates/cards/tests/rules/bonding_keywords.rs::backing_itself_up",
+  "crates/cards/tests/rules/bonding_keywords.rs::backup",
+]
 
 ["702.165b"]
 hash = "4cd1696415b9"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.rs::printed",
+]
+tests = [
+  "crates/cards/tests/rules/bonding_keywords.rs::a_copy_with_backup",
+]
 
 ["702.165c"]
 hash = "1cec631d53c7"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.rs::printed",
+]
+tests = [
+  "crates/cards/tests/rules/bonding_keywords.rs::what_backup_gives",
+]
 
 ["702.165d"]
 hash = "72827b96c24c"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/bonding_keywords.rs::what_backup_gives",
+]
 
 ["702.166"]
 hash = "d2f1b255f66b"

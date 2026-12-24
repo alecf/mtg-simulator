@@ -173,6 +173,8 @@ impl Scope {
             | Ref::Owner(r)
             | Ref::OpponentsOf(r)
             | Ref::Now(r)
+            | Ref::PairedWith(r)
+            | Ref::HauntedBy(r)
             | Ref::Host(r) => self.about_lost(r),
             Ref::Each(v) => v.iter().any(|r| self.about_lost(r)),
             _ => false,
@@ -308,6 +310,14 @@ impl Game {
             Ref::Host(r) => {
                 let objects = self.refs(r, s).into_iter().filter_map(Entity::object);
                 objects.filter_map(|o| self.obj(o).attached).collect()
+            }
+            Ref::PairedWith(r) => {
+                let objects = self.refs(r, s).into_iter().filter_map(Entity::object);
+                objects.filter_map(|o| self.obj(o).paired).map(Entity::Object).collect()
+            }
+            Ref::HauntedBy(r) => {
+                let objects = self.refs(r, s).into_iter().filter_map(Entity::object);
+                objects.filter_map(|o| self.obj(o).haunts).map(Entity::Object).collect()
             }
             Ref::WhomAttacked(r) => {
                 let by = |o: &ObjId| self.turn.defenders.iter().rev().find(|x| x.0 == *o);
@@ -936,6 +946,9 @@ impl Game {
                 .any(|o| o != id && self.band(o).contains(&id)),
             Filter::Attacking => self.turn.attackers.iter().any(|a| a.obj == id),
             Filter::Blocking => self.turn.blockers.contains(&id),
+            Filter::ChosenToAttack => self.is_chosen_to_attack(id),
+            Filter::SummoningSick => self.is_summoning_sick(id),
+            Filter::Paired => o.paired.is_some(),
             Filter::AttackingWhom(r) => {
                 let whom = self.refs(r, s);
                 let at = |t: Entity| whom.contains(&t);

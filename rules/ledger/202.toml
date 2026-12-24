@@ -124,6 +124,7 @@ code = [
   "crates/engine/src/types.rs::mana_value",
 ]
 tests = [
+  "crates/cards/tests/rules/bonding_keywords.rs::miracle_with_x",
   "crates/cards/tests/rules/spells.rs::choosing_x",
   "crates/engine/src/types.rs::mana_value",
 ]

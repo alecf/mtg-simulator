@@ -58,6 +58,8 @@ pub enum Frame {
     Aftermath(Vec<Aftermath>),
     /// Makes these the events most recently committed again.
     Committed(Vec<Event>),
+    /// Whether each of these cards is revealed as it is drawn, last first. [CR 121.9]
+    AsDrawn(Vec<ObjId>),
 }
 
 #[derive(Clone, Copy, Hash, Debug, Serialize, Deserialize)]
@@ -160,6 +162,16 @@ impl Game {
             let cards = unseen.into_iter().filter(there).collect();
             return self.propose(vec![Event::SeeDrawn { cards }]);
         }
+        // [CR 121.8, 121.9]
+        if !self.first_drawn.is_empty() && !self.is_announcing() {
+            let cards = std::mem::take(&mut self.first_drawn);
+            let can = |o: &ObjId| self.present(*o).is_some() && self.is_revealed_as_drawn(*o);
+            let cards: Vec<_> = cards.into_iter().filter(can).collect();
+            if !cards.is_empty() {
+                self.frames.push(Frame::Committed(self.committed.clone()));
+                self.frames.push(Frame::AsDrawn(cards));
+            }
+        }
         match self.frames.pop().expect("a game always has work left") {
             Frame::Setup(s) => self.step_setup(s),
             Frame::Mulligan(f) => self.step_mulligan(f),
@@ -208,7 +220,38 @@ impl Game {
             Frame::Instead(_) => {}
             Frame::Aftermath(left) => self.step_aftermath(left),
             Frame::Committed(events) => self.committed = events,
+            Frame::AsDrawn(cards) => self.step_as_drawn(cards),
         }
+    }
+
+    fn is_revealed_as_drawn(&self, card: ObjId) -> bool {
+        self.chars(card).abilities.iter().any(|a| matches!(a, Ability::MayRevealAsDrawn(_)))
+    }
+    /// Each of these may be revealed. "When you reveal this card this way" triggers then.
+    // [CR 121.9, 702.94a, 702.94b]
+    fn step_as_drawn(&mut self, mut cards: Vec<ObjId>) {
+        let Some(&card) = cards.last() else { return };
+        let owner = self.obj(card).owner;
+        let Some(yes) = self.take_yes() else {
+            self.frames.push(Frame::AsDrawn(cards));
+            return self.ask_about(owner, Reason::RevealDrawn, Kind::YesNo, Some(card));
+        };
+        cards.pop();
+        self.frames.push(Frame::AsDrawn(cards));
+        if !yes {
+            return;
+        }
+        let chars = self.chars_arc(card);
+        for (index, a) in chars.abilities.iter().enumerate() {
+            let Ability::MayRevealAsDrawn(body) = a else { continue };
+            let which = chars.ability_id(index);
+            let ability = StackAbility::new(card, body.clone(), None, Some(which));
+            let cause = Cause { objects: vec![card], ..Cause::default() };
+            let now = Pending::new(owner, ability, cause);
+            let id = self.new_id();
+            self.triggered.push(Pending { id, ..now });
+        }
+        self.propose(vec![Event::Reveal { cards: vec![card], to: PlayerSet::ALL }]);
     }
 
     // ---- Starting the game ----

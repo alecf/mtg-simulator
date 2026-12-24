@@ -114,6 +114,8 @@ pub enum Ability {
     },
     /// Only in the definition of a keyword: what the card says after it.
     Given,
+    /// Only in the definition of a keyword: all abilities printed below it.
+    Below,
     /// "Morph [cost]", or if `mega`, "megamorph [cost]": you may cast this card face down
     /// as a 2/2 creature for {3}, and turn it face up for its morph cost. If `disguise`,
     /// "disguise [cost]": the same, but it has ward {2} face down.
@@ -169,6 +171,9 @@ pub enum Ability {
         #[serde(default)]
         body: Arc<Body>,
     },
+    /// "You may reveal this card from your hand as you draw it if it's the first card you've
+    /// drawn this turn. When you reveal this card this way, [body]". [CR 121.9, 702.94a]
+    MayRevealAsDrawn(Arc<Body>),
     /// "[what] can't block [whom] unless their controller pays [cost]."
     /// [CR 509.1c, 509.1d]
     BlockCost {
@@ -1322,6 +1327,9 @@ pub enum When {
         from: Option<Zone>,
         #[serde(default)]
         to: Option<Zone>,
+        /// "During its resolution", of an instant or sorcery. [CR 702.55a]
+        #[serde(default, skip_serializing_if = "is_false")]
+        resolving: bool,
     },
     /// "At the beginning of [whose] [step]". [CR 603.2b]
     Step {
@@ -2036,6 +2044,9 @@ pub enum Effect {
         /// Whose control they enter the battlefield under.
         #[serde(default)]
         under: Under,
+        /// "Exile it haunting [that]". [CR 702.55a]
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        haunting: Option<Ref>,
         /// They enter the battlefield tapped.
         #[serde(default)]
         tapped: bool,
@@ -2488,6 +2499,9 @@ pub enum Effect {
     WinGame(Ref),
     /// [CR 104.3e]
     LoseGame(Ref),
+    /// Pair these two creatures, as long as both are creatures that you control. Nothing
+    /// happens if that isn't so now, or if one is paired. [CR 702.95a, 702.95c, 702.95d]
+    Pair(Ref, Ref),
     /// "When you do, ..." [CR 603.12]
     Reflexive {
         body: Arc<Body>,
@@ -2635,6 +2649,10 @@ pub enum Ref {
     TriggeringOther,
     /// What this attacks, or attacked last this turn. [CR 702.49c]
     WhomAttacked(Box<Ref>),
+    /// The creatures paired with these. [CR 702.95b]
+    PairedWith(Box<Ref>),
+    /// What these cards haunt: "the creature it haunts". [CR 702.55b]
+    HauntedBy(Box<Ref>),
     /// What gave its source this ability: "enchanted creature has "... [this Aura]"".
     /// [CR 201.5a]
     Giver,
@@ -2901,6 +2919,13 @@ pub enum Filter {
     BandedWith(Ref),
     /// "That entered this turn".
     EnteredNow,
+    /// A player has just chosen to attack with it, and pays what that costs. [CR 508.1g]
+    ChosenToAttack,
+    /// It can't attack because its controller hasn't controlled it since their turn began.
+    /// [CR 302.6]
+    SummoningSick,
+    /// [CR 702.95b]
+    Paired,
     /// Attacking one of these: "attacking you".
     AttackingWhom(Ref),
     /// An attacking creature that is, or isn't, blocked. [CR 509.1h]
@@ -2990,6 +3015,8 @@ impl Ref {
             | Ref::Owner(r)
             | Ref::OpponentsOf(r)
             | Ref::Now(r)
+            | Ref::PairedWith(r)
+            | Ref::HauntedBy(r)
             | Ref::Host(r) => r.about_targets(),
             Ref::All(f) => f.iter().any(Filter::about_targets),
             Ref::Top { of, count } => of.about_targets() || count.about_targets(),

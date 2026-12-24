@@ -90,12 +90,12 @@
   companions; one `Ability::Special` for special actions with cards, `MayPlay` for permissions.
   Then the newest ones (`newest_keywords.rs`): ascend, storied, speed, ∞, firebending, sneak,
   increment, paradigm, power-up, teamwork, beam me up, gift; `rules.ron` for abilities without a source.
-  Then disguise and cloak (`face_down.rs`).
+  Then disguise and cloak (`face_down.rs`), and soulbond, haunt, hideaway, miracle, encore, enlist,
+  and backup (`bonding_keywords.rs`; `Object.paired`, `Object.haunts`, `Frame::AsDrawn`).
 
 ## Next step
 M5 is finished: rules, independent review, and mutation testing of `replace.rs` and `event.rs`
-(what survives there changes nothing that could be seen). If tag `m5` is missing, run
-`./verify --milestone 5` and tag. M6: the keyword actions (701) are done but for those that need
+(what survives there changes nothing that could be seen). It has tag `m5`. M6: the keyword actions (701) are done but for those that need
 later milestones; go on with the keyword abilities (702) that are `todo` in the ledger, then the
 review, mutation testing, and tag of M6.
 
@@ -108,6 +108,8 @@ review, mutation testing, and tag of M6.
   is judged in a copy of the game (`Game::as_played`), which is slow with many foretold cards.
 - CR examples waiting for keywords (M6): 607.5a#2, 707.5#1 (fading), 614.13a#2 (devour).
 
+- "You may play the exiled card without paying its mana cost" (Windbrisk Heights) while something
+  resolves can't be a land yet: `CastFree` only casts.
 - `CastFree` for discover (701.57a) and cascade has to check the resulting spell's mana value once
   cards have several sets of characteristics (M7).
 

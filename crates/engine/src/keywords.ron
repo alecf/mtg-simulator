@@ -464,6 +464,109 @@
         ]),
     )],
 
+    // [CR 702.55a, 702.55b]
+    Haunt: [
+        Triggered(when: Moves(what: [This], from: Battlefield, to: Graveyard), body: (
+            targets: [(what: [Type(Creature)])],
+            effects: [Move(what: Now(This), to: Exile, haunting: Target(0))],
+        )),
+        Triggered(
+            when: Moves(what: [This], from: Stack, to: Graveyard, resolving: true),
+            zone: Graveyard,
+            body: (
+                targets: [(what: [Type(Creature)])],
+                effects: [Move(what: This, to: Exile, haunting: Target(0))],
+            ),
+        ),
+    ],
+
+    // Whoever controls the permanent may look at the card: this shows it to them. "The exiled
+    // card" is `Linked("exiled")`. [CR 702.75a]
+    Hideaway: [
+        Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [
+            Note(what: Top(count: Given), slot: "#them"),
+            Reveal(what: Slot("#them"), to: You),
+            Choose(from: [In(Library), Among(Slot("#them"))], slot: "#one"),
+            Move(what: Slot("#one"), to: Exile, face_down: (), slot: "exiled"),
+            Link("exiled"),
+            Move(
+                what: Those(Slot("#them"), [In(Library)]), to: Library, bottom: true, random: true,
+            ),
+        ])),
+        Shows(what: Linked("exiled"), to: You),
+    ],
+
+    // [CR 702.94a]
+    Miracle: [MayRevealAsDrawn(effects: [CastFor(what: This, cost: [Given], name: "#name")])],
+
+    // [CR 702.95a, 702.95c]
+    Soulbond: [
+        Triggered(
+            when: Moves(what: [This], to: Battlefield),
+            only_if: AllOf([
+                Exists([Among(This), Type(Creature), ControlledBy(You), Not(Paired)]),
+                Exists([Type(Creature), Other, ControlledBy(You), Not(Paired)]),
+            ]),
+            body: (effects: [
+                Choose(
+                    from: [Type(Creature), Other, ControlledBy(You), Not(Paired)],
+                    min: N(0), slot: "#it",
+                ),
+                Pair(This, Slot("#it")),
+            ]),
+        ),
+        Triggered(
+            when: Moves(what: [Type(Creature), Other, ControlledBy(You)], to: Battlefield),
+            only_if: AllOf([
+                Exists([Among(This), Type(Creature), ControlledBy(You), Not(Paired)]),
+                Exists([Among(Triggering), Type(Creature), ControlledBy(You), Not(Paired)]),
+            ]),
+            body: (effects: [May(then: [Pair(Triggering, This)])]),
+        ),
+    ],
+
+    // [CR 702.141a]
+    Encore: [Activated(
+        cost: [Given, Exile(what: [This, In(Graveyard)])], zone: Graveyard, sorcery_speed: true,
+        body: (effects: [
+            ForEach(what: Opponents, slot: "#p", do: [
+                Create(token: CopyOf(of: This), slot: "#it"),
+                Lasting(what: Slot("#it"), does: [Gain([Keyword(Haste)])], until: Forever),
+                Rules(rules: [
+                    Must(what: Attack(what: [Among(Slot("#it"))], whom: Slot("#p"))),
+                ]),
+                Delayed(ability: (
+                    when: Step(step: End, whose: Players),
+                    body: (effects: [Sacrifice(
+                        who: You, what: [Among(Slot("#it"))], count: Count(Slot("#it")),
+                    )]),
+                )),
+            ]),
+        ]),
+    )],
+
+    // The power it had if it has left. [CR 702.154a, 702.154b, 702.154c, 702.154d]
+    Enlist: [MayAsAttacks(
+        cost: [TapUntapped(
+            what: [Type(Creature), ControlledBy(You), Not(ChosenToAttack), Not(SummoningSick)],
+            slot: "#enlisted",
+        )],
+        body: (effects: [
+            Lasting(what: This, does: [Boost(power: Power(Slot("#enlisted")), toughness: N(0))]),
+        ]),
+    )],
+
+    // [CR 702.165a, 702.165d]
+    Backup: [Triggered(when: Moves(what: [This], to: Battlefield), body: (
+        targets: [(what: [Type(Creature)])],
+        effects: [
+            PutCounters(kind: "+1/+1", count: Given, on: Target(0)),
+            If(cond: Is(Target(0), [Not(This)]), then: [
+                Lasting(what: Target(0), does: [Gain([Below])]),
+            ]),
+        ],
+    ))],
+
     // The abilities are linked. [CR 702.72a, 702.72b, 702.72c]
     Champion: [
         Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [MayPay(

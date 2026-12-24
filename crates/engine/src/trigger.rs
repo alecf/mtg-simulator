@@ -31,6 +31,11 @@ impl When {
         matches!(self, When::Does { act: Act::Cycle, what, .. } | When::Discards { what, .. }
             if what[..] == [Filter::This])
     }
+    /// "When the creature it haunts dies": that works in exile. [CR 702.55c]
+    fn is_haunting(&self) -> bool {
+        matches!(self, When::Moves { what, .. }
+            if what.iter().any(|f| matches!(f, Filter::Among(crate::card::Ref::HauntedBy(_)))))
+    }
     /// Whether the ability is looked for as things were before the event.
     /// [CR 603.10, 603.10a, 603.10b, 603.10c, 603.10e]
     fn looks_back(&self) -> bool {
@@ -74,7 +79,8 @@ impl Game {
                     there.contains(&source)
                 };
                 let when: Vec<_> = a.when.parts().iter().filter(there).collect();
-                let works = o.works_in(a.zone) || when.iter().any(|w| w.is_discarded());
+                let haunts = o.zone == Zone::Exile && when.iter().any(|w| w.is_haunting());
+                let works = o.works_in(a.zone) || haunts || when.iter().any(|w| w.is_discarded());
                 if !works || when.is_empty() {
                     continue;
                 }
@@ -308,7 +314,10 @@ impl Game {
         let object = |o: ObjId| Cause { objects: vec![o], ..Cause::default() };
         let is = |o: ObjId, what: &[_]| self.has_qualities(Entity::Object(o), what, s);
         match (when, e) {
-            (When::Moves { what, from, to }, Event::Move(Move { obj, became: Some(new), .. })) => {
+            (
+                When::Moves { what, from, to, resolving },
+                Event::Move(Move { obj, became: Some(new), cause, .. }),
+            ) if !resolving || *cause == MoveCause::Done => {
                 let (old, new) = (self.obj(*obj), self.obj(*new));
                 if from.is_none_or(|z| z == old.zone) && to.is_none_or(|z| z == new.zone) {
                     // Whichever object the ability is about, before or after.
@@ -389,7 +398,7 @@ impl Game {
             }
             // A token enters without having been anywhere. [CR 111.1, 603.6a]
             (
-                When::Moves { what, from: None, to: None | Some(Zone::Battlefield) },
+                When::Moves { what, from: None, to: None | Some(Zone::Battlefield), .. },
                 Event::CreateToken { became: Some(o), .. },
             ) if is(*o, what) => out.push(object(*o)),
             // [CR 122.6, 122.7]
@@ -720,6 +729,7 @@ impl Game {
         for o in self.objects.iter() {
             o.announced.iter().for_each(|a| slots(&a.slots));
         }
+        out.extend(self.objects.iter().filter_map(|o| o.haunts));
         for p in &self.triggered {
             out.push(p.ability.source);
             for c in p.or.iter().chain([&p.cause]) {

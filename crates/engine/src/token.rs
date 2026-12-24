@@ -112,7 +112,7 @@ impl TokenDef {
             supertypes: self.supertypes,
             types: self.types,
             subtypes: self.subtypes.clone(),
-            abilities: crate::keywords::spelled_out(&self.abilities),
+            abilities: crate::keywords::printed(&self.abilities),
             ids: None,
             cant_have: vec![],
             power: self.power.as_ref().map(&value),
@@ -282,6 +282,7 @@ impl Predefined {
             }
             Predefined::WickedRole => {
                 let when = When::Moves {
+                    resolving: false,
                     what: vec![Filter::This],
                     from: Some(Zone::Battlefield),
                     to: Some(Zone::Graveyard),
@@ -309,6 +310,7 @@ impl Predefined {
             }
             Predefined::Junk => {
                 let exile = Effect::Move {
+                    haunting: None,
                     still: false,
                     combat: None,
                     being: vec![],
@@ -353,6 +355,7 @@ impl Predefined {
                     slot: "it".into(),
                 };
                 let put = Effect::Move {
+                    haunting: None,
                     still: false,
                     combat: None,
                     being: vec![],

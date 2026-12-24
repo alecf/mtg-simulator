@@ -1730,6 +1730,30 @@ fn games_with_the_newest_keywords_keep_all_invariants() {
     check_many(&m, 62, games(100), 12, None).unwrap();
 }
 
+const BONDS: &[(usize, &str)] = &[
+    (5, "Plains"),
+    (4, "Island"),
+    (5, "Swamp"),
+    (6, "Mountain"),
+    (4, "Forest"),
+    (3, "Lightning Mauler"),
+    (3, "Druid's Familiar"),
+    (3, "Absolver Thrull"),
+    (3, "Cry of Contrition"),
+    (3, "Watcher for Tomorrow"),
+    (3, "Vanishment"),
+    (3, "Entreat the Angels"),
+    (4, "Impulsive Pilferer"),
+    (3, "Coalition Skyknight"),
+    (3, "Scorn-Blade Berserker"),
+    (3, "Saiba Cryptomancer"),
+    (2, "Glorious Anthem"),
+];
+#[test]
+fn games_with_bonds_keep_all_invariants() {
+    check_many(&matchup(BONDS, DISGUISES), 64, games(100), 12, None).unwrap();
+}
+
 const DISGUISES: &[(usize, &str)] = &[
     (9, "Island"),
     (8, "Swamp"),
@@ -1793,6 +1817,7 @@ fn every_card_with_an_ability_is_played() {
         NEWEST_WHITE_BLUE_BLACK,
         NEWEST_RED_GREEN,
         DISGUISES,
+        BONDS,
         KEYWORDS_WHITE_RED,
         KEYWORDS_BLUE_BLACK_GREEN,
         WHITE_BLACK_GREEN,

@@ -91,6 +91,8 @@ pub enum Reason {
     May,
     /// "You may pay". [CR 118.12]
     MayPay,
+    /// "You may reveal this card as you draw it". [CR 121.9]
+    RevealDrawn,
     Discard,
     Sacrifice,
     /// Which spell to cast without paying its mana cost, if any. [CR 608.2g]

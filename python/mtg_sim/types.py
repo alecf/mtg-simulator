@@ -581,6 +581,7 @@ Reason = Literal[
     "ChooseWord",
     "May",
     "MayPay",
+    "RevealDrawn",
     "Discard",
     "Sacrifice",
     "CastNow",

@@ -766,6 +766,15 @@ impl Game {
                 self.go_on(f, events);
             }
             // [CR 701.14a, 701.14b, 701.14c, 701.14d]
+            Effect::Pair(a, b) => {
+                let one = |r| self.ref_objects(r, s).first().copied();
+                let pair = one(a).zip(one(b)).filter(|(a, b)| {
+                    let free = |o| self.obj(o).paired.is_none();
+                    let yours = self.obj(*a).controller == Some(you);
+                    self.can_be_paired(*a, *b) && yours && free(*a) && free(*b)
+                });
+                self.go_on(f, pair.map(|(a, b)| Event::Pair { a, b }).into_iter().collect());
+            }
             Effect::Fight(a, b) => {
                 let creature = |r| {
                     let o = self.ref_objects(r, s).first().copied()?;
@@ -1001,6 +1010,7 @@ impl Game {
                 bottom,
                 random,
                 under,
+                haunting,
                 tapped,
                 attached,
                 combat,
@@ -1009,6 +1019,8 @@ impl Game {
                 counters,
                 slot,
             } => {
+                let haunts =
+                    haunting.as_ref().and_then(|r| self.ref_objects(r, s).first().copied());
                 let joins = self.joins(combat.as_ref(), s);
                 let number =
                     |(kind, n): &(CounterKind, Value)| (kind.clone(), self.count(n, s) as u32);
@@ -1044,6 +1056,7 @@ impl Game {
                             tapped: *tapped,
                             counters: with.clone(),
                             attached: host.flatten(),
+                            haunts,
                             being: self
                                 .begin_lasting(vec![obj], being, &Until::Forever, s)
                                 .into_iter()

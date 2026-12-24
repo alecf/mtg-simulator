@@ -69,6 +69,12 @@ be a trigger: `Does(act: Exploit, what: [This])`, and `Evolve`, `Mentor`, `Renow
 the same way. "Gain life equal to the life lost this way" and "if counters were put on it this
 way" use the `slot` of `LoseLife` and `PutCounters`.
 
+"Both creatures" of a soulbond pair are `Each([This, PairedWith(This)])`, "as long as this creature
+is paired" is `Is(This, [Paired])`. "The creature it haunts dies" is
+`Moves(what: [Among(HauntedBy(This))], from: Battlefield, to: Graveyard)`, which works in exile.
+The card exiled with hideaway is `Linked("exiled")`. Backup gives what is written below it on the
+card, so the order of the abilities matters there.
+
 Vanishing without a number is `n: N(0)`. "Bloodthirst X" is `n: DamageTaken(Opponents)`, and
 "modular—sunburst" is `n: ColorsSpent`. "It devoured" is `Linked("devoured")`, and "if tribute
 wasn't paid" is `Compare(Stored("tribute"), Eq, N(0))`. The cost of cumulative upkeep can be

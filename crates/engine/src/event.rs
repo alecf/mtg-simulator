@@ -432,6 +432,11 @@ pub enum Event {
         /// What it was attached to. Filled in when the event is committed.
         from: Option<Entity>,
     },
+    /// [CR 702.95b]
+    Pair {
+        a: ObjId,
+        b: ObjId,
+    },
     /// A continuous effect begins. [CR 611.2]
     Lasting(Box<Lasting>),
     /// A battle has another protector. [CR 310.9f]
@@ -1102,11 +1107,12 @@ impl Game {
         let of = |o: &Object| (o.id, o.controller);
         let before: Vec<_> = self.battlefield.iter().map(|o| of(self.obj(*o))).collect();
         self.apply_layers();
-        // Effects whose duration is over don't begin again. [CR 611.2b, 702.26f]
+        // Effects whose duration is over don't begin again, and pairs that have come apart
+        // don't come together again. [CR 611.2b, 702.26f, 702.95e]
         loop {
             let n = self.lasting.len();
             let left: Vec<_> = self.lasting.iter().filter(|e| !self.is_over(e)).cloned().collect();
-            if left.len() == n {
+            if left.len() == n && !self.part_pairs() {
                 break;
             }
             self.lasting = left;
@@ -1124,6 +1130,24 @@ impl Game {
         }
         self.leave_combat();
         changed
+    }
+    /// Whether creatures became unpaired. [CR 702.95a, 702.95e]
+    fn part_pairs(&mut self) -> bool {
+        let all = self.battlefield.iter().chain(&self.phased_out);
+        let pairs = all.filter_map(|o| Some((*o, self.obj(*o).paired?)));
+        let apart: Vec<_> = pairs.filter(|(a, b)| !self.can_be_paired(*a, *b)).collect();
+        for (a, _) in &apart {
+            self.objects.get_mut(*a).paired = None;
+        }
+        !apart.is_empty()
+    }
+    /// Whether both are creatures on the battlefield under the same player's control.
+    pub(crate) fn can_be_paired(&self, a: ObjId, b: ObjId) -> bool {
+        let is_there = |o| {
+            let there = self.present(o).is_some_and(|o| o.zone == Zone::Battlefield);
+            there && self.chars(o).is(CardType::Creature)
+        };
+        a != b && is_there(a) && is_there(b) && self.obj(a).controller == self.obj(b).controller
     }
     /// What isn't of the right type any more is removed from combat, as far as that type
     /// is what kept it there. [CR 506.4, 506.4d, 506.4e]
@@ -1297,6 +1321,10 @@ impl Game {
             // It gets a new timestamp. [CR 701.3c]
             Event::Lasting(effect) => {
                 self.lasting.push(Lasting { timestamp: now, ..(**effect).clone() });
+            }
+            Event::Pair { a, b } => {
+                self.objects.get_mut(*a).paired = Some(*b);
+                self.objects.get_mut(*b).paired = Some(*a);
             }
             Event::Unattach { obj, from } => *from = self.objects.get_mut(*obj).attached.take(),
             // [CR 613.7e, 701.3c]
@@ -1760,6 +1788,7 @@ impl Game {
             attached: attached.filter(|_| to == Zone::Battlefield),
             linked: m.entry.as_ref().map(|x| self.links_of(x.id)).unwrap_or_default(),
             protector: protector.filter(|_| to == Zone::Battlefield),
+            haunts: m.haunts.filter(|_| to == Zone::Exile),
             // It has no counters. [CR 122.2]
             ..Object::new(new, kind, to, owner, self.clock)
         });
@@ -1778,6 +1807,10 @@ impl Game {
         if cause == MoveCause::Discard {
             self.players[owner.index()].discarded = true;
             self.turn.discarded.push(new);
+        }
+        // [CR 121.9, 702.94a]
+        if cause == MoveCause::Draw && self.players[owner.index()].drawn == 1 {
+            self.first_drawn.push(new);
         }
         if cause == MoveCause::PlayLand
             && let Some(p) = controller
@@ -1967,6 +2000,9 @@ pub struct Move {
     /// It is face down in its new zone. [CR 406.3, 708.3, 708.4]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub face_down: Option<FaceDown>,
+    /// What it haunts in exile. [CR 702.55a]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub haunts: Option<ObjId>,
     pub cause: MoveCause,
     /// Who picked it, if somebody did.
     pub by: Option<PlayerId>,
@@ -2010,6 +2046,7 @@ impl Move {
             counters: Counters::new(),
             attached: None,
             protector: None,
+            haunts: None,
             random: false,
             joins: None,
             being: None,

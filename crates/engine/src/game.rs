@@ -223,6 +223,7 @@ impl GameBuilder {
             },
             lasting: vec![],
             unseen: vec![],
+            first_drawn: vec![],
             next_obj: 0,
             clock: recent,
             frames: vec![Frame::Setup(Setup::Start)],
