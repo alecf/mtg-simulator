@@ -224,7 +224,13 @@ tests = [
 
 ["704.5s"]
 hash = "b5f575330992"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/sagas.rs::finished_saga",
+]
+tests = [
+  "crates/cards/tests/rules/frames.rs::a_saga",
+]
 
 ["704.5t"]
 hash = "dab92941115e"

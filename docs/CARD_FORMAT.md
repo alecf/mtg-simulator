@@ -176,6 +176,20 @@ front face; in general `MayCastFrom` and `AlternativeCost` have `transformed: tr
 this card transformed", as `CastFree` and `Move` do. `CastFree(only: [..])` is "if the resulting spell
 is ...". Filters: `HasAdventure`, `HasOmen`, and `Transformed` ("a transformed permanent").
 
+### Sagas, Classes, levels, Cases, and station cards
+
+| Oracle text | Card data |
+|---|---|
+| "I, II — [Effect]" (715.2) | `Named(word: Chapter, n: N(1), ability: Spell(..))`, and the same for 2. The lore counters and the sacrifice are rules |
+| "Read ahead" (702.155) | `Keyword(ReadAhead)` |
+| "{2}{U}: Level 2" of a Class (717.2) | `Named(word: ClassLevel, n: N(2), cost: [..])` |
+| what a Class has from that level on | `Static(what: [This], only_if: Compare(Level(This), Ge, N(2)), does: [Gain([..])])` |
+| "When this Class becomes level 2" | `Triggered(when: BecomesLevel(what: [This], n: 2), ..)`, inside that `Gain` |
+| "Level up {W}", "LEVEL 2-6 3/3 First strike" (711.2) | `Named(word: LevelUp, cost: [..])`; `Static(.., only_if: AllOf([Compare(Counters("level", This), Ge, N(2)), ..]), does: [Base(..), Gain([..])])` |
+| "Station", "8+ \| Flying, 1/5" (722.2) | `Keyword(Station)`; `Static(.., only_if: Compare(Counters("charge", This), Ge, N(8)), does: [CardTypes(types: [Creature], keep: true), Base(..), Gain([..])])`. The card itself has no power or toughness |
+| "To solve — [condition]" (720.3a) | `Triggered(when: Step(step: End, whose: You), only_if: AllOf([.., Not(Is(This, [Designated(Solved)]))]), body: (effects: [Lasting(what: This, does: [Become(Solved)], until: Forever)]))` |
+| "Solved — [ability]" (702.169) | `Named(word: Solved, ability: ..)` |
+
 ### What a spell is cast for, and from where
 
 Kicker, buyback, flashback, escape, evoke, dash, blitz, spectacle, surge, and the like are

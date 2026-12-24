@@ -700,6 +700,12 @@ impl Game {
                 self.go_on(f, events);
             }
             // [CR 702.179c]
+            Effect::BecomeLevel { what, to } => {
+                let to = self.count(to, s) as u32;
+                let events = self.ref_objects(what, s).into_iter();
+                let events = events.map(|obj| Event::Level { obj, to }).collect();
+                self.go_on(f, events);
+            }
             Effect::IncreaseSpeed { who, by } => {
                 let by = self.count(by, s) as u32;
                 let to = |p: PlayerId| self.player(p).speed.unwrap_or(0) + by;

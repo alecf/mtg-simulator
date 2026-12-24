@@ -84,6 +84,9 @@ impl Game {
                 if !works || when.is_empty() {
                     continue;
                 }
+                if !self.chapter_can_trigger(source, index) {
+                    continue;
+                }
                 // [CR 603.3a, 109.4b, 113.8]
                 // [CR 603.10d]
                 let lost = events.iter().find_map(|e| match e {
@@ -432,6 +435,11 @@ impl Game {
                         amount: *count as i32,
                         ..Cause::default()
                     });
+                }
+            }
+            (When::BecomesLevel { what, n }, Event::Level { obj, to }) if n == to => {
+                if is(*obj, what) {
+                    out.push(object(*obj));
                 }
             }
             // Not if it has begun already. [CR 511.2, 513.2]

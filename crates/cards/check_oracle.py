@@ -50,6 +50,9 @@ for c, t in faces:
     same = lambda a, b: set(a.split()) == set(b.split())  # noqa: E731
     pt = lambda v: None if v is None else str(v)  # noqa: E731
     star = lambda v: v and {"*": "0", "1+*": "1", "*+1": "1"}.get(v, v)  # noqa: E731
+    if "Spacecraft" in c.get("subtypes", []) and "Creature" not in c["types"]:
+        # Only what a static ability gives it on the battlefield (CR 722.2c).
+        t = {k: v for k, v in t.items() if k not in ("power", "toughness")}
     checks = {
         "mana cost": (c.get("mana_cost", ""), t.get("mana_cost", "")),
         "types": (line, t["type_line"]) if not same(line, t["type_line"]) else (0, 0),

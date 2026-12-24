@@ -107,9 +107,9 @@ changes since tag `m5`. Then tests for real gaps, `./verify --milestone 6`, and 
 M7 has begun. One mechanism (`Chars::other`, `Object::side`, `faces.rs`) covers every card that has
 several sets of characteristics: double-faced ones (also tokens and copies, cast transformed, modal),
 split cards with fuse and aftermath, adventurer, omen, and prototype cards (`insets.rs`).
+Sagas (`sagas.rs`), Classes, Cases, levelers, and station cards are done too (`frames.rs`).
 Next: Rooms (709.5) and flip cards (710) on the same mechanism, incubate (701.53, 111.10i), choosing
-card names (201.4, 709.4a, 712.16, 716.5, 721.5), then Sagas (715), Classes (717), Cases, levelers,
-preparation and station cards; day and night (702.145, 732) with 701.27j, craft, Sieges (310.12b);
+card names (201.4, 709.4a, 712.16, 716.5, 721.5), preparation cards; day and night (702.145, 732) with 701.27j, craft, Sieges (310.12b);
 meld and mutate; then dungeons and the other game-altering effects.
 
 ## Working quickly
