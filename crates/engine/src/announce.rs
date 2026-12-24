@@ -309,6 +309,17 @@ impl Announce {
     }
 }
 
+/// Reduce the generic mana in a cost by this much, as far as there is any. [CR 118.7a]
+fn take_generic(cost: &mut ManaCost, mut less: u32) {
+    for symbol in &mut cost.0 {
+        if let ManaSymbol::Generic(n) = symbol {
+            let off = less.min(*n);
+            *n -= off;
+            less -= off;
+        }
+    }
+}
+
 impl Game {
     pub(crate) fn mana_ability(&self, player: PlayerId, obj: ObjId, ability: u32) -> ManaAbility {
         let i = ability as usize;
@@ -399,12 +410,7 @@ impl Game {
                 Cost::ManaCostOf { of: Ref::This, less } => match &self.chars(card).mana_cost {
                     Some(m) => {
                         let mut m = m.clone();
-                        for symbol in &mut m.0 {
-                            if let ManaSymbol::Generic(n) = symbol {
-                                let off = (*n).min(*less);
-                                (*n, *less) = (*n - off, *less - off);
-                            }
-                        }
+                        take_generic(&mut m, *less);
                         *c = Cost::Mana(m);
                         true
                     }
@@ -1361,17 +1367,12 @@ impl Game {
             let mut cost = self.chars(of).mana_cost.clone()?;
             let on_stack = self.obj(of).zone == Zone::Stack;
             let x = if on_stack { self.x_of(of) } else { 0 };
-            let mut less = *less;
             for symbol in &mut cost.0 {
                 if *symbol == ManaSymbol::X {
                     *symbol = ManaSymbol::Generic(x as u32);
                 }
-                if let ManaSymbol::Generic(n) = symbol {
-                    let off = less.min(*n);
-                    *n -= off;
-                    less -= off;
-                }
             }
+            take_generic(&mut cost, *less);
             Some(Cost::Mana(cost))
         };
         let mut out = vec![];
@@ -3071,6 +3072,21 @@ fn covers(cost: &[Need], sources: &[Vec<Mana>], helpers: &[Helper]) -> bool {
 mod tests {
     use super::*;
     use ManaType::*;
+
+    // Both halves of a split card can have generic mana. [CR 118.7a]
+    #[test]
+    fn taking_generic_mana_off_a_cost() {
+        for (cost, less, left) in [
+            ("{5}{R}", 2, "{3}{R}"),
+            ("{1}{R}", 2, "{0}{R}"),
+            ("{3}{R}{3}{U}", 4, "{0}{R}{2}{U}"),
+            ("{3}{R}{3}{U}", 1, "{2}{R}{3}{U}"),
+        ] {
+            let mut c: ManaCost = cost.parse().unwrap();
+            take_generic(&mut c, less);
+            assert_eq!(c, left.parse().unwrap(), "{cost} less {less}");
+        }
+    }
 
     // Colored mana that isn't asked for reduces the generic part instead.
     // [CR 118.7a, 118.7b, 118.7c, 118.7d]

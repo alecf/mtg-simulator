@@ -84,6 +84,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/mode_keywords.rs::spree",
   "crates/cards/tests/rules/mode_keywords.rs::tiered",
+  "crates/cards/tests/rules/newest_keywords.rs::sneaking_a_spell_with_modes",
 ]
 
 ["700.2i"]

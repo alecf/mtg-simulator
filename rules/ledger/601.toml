@@ -63,6 +63,7 @@ tests = [
   "crates/cards/tests/rules/costs.rs::hybrid_mana",
   "crates/cards/tests/rules/markers.rs::wild_unraveling",
   "crates/cards/tests/rules/mode_keywords.rs::emerge_chooses_early",
+  "crates/cards/tests/rules/newest_keywords.rs::sneaking_a_spell_with_modes",
   "crates/cards/tests/rules/odds.rs::skeletal_scrying",
   "crates/cards/tests/rules/rare_keywords.rs::splicing",
   "crates/cards/tests/rules/spells.rs::choosing_a_mode",

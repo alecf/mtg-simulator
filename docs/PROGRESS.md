@@ -103,7 +103,8 @@ those of layouts (M7) and multiplayer (M8), and the findings of two independent 
 Every CR example of an implemented rule has a test (`examples.rs`). Left for M6: its mutation run,
 paused after 247 of 811 mutants with 35 survivors, mostly in `announce.rs` and `card.rs`; it lives
 outside the repo, so start it again if it is gone: `cargo mutants --in-diff` with the engine's
-changes since tag `m5`. Then tests for real gaps, `./verify --milestone 6`, and the tag.
+changes since tag `m5`. Those it found in `announce.rs` have tests now, except `turn_up_to_play`:
+without it nothing visible changes, since moving the card shows it too. Then tests for other gaps, `./verify --milestone 6`, and the tag.
 M7 has begun. One mechanism (`Chars::other`, `Object::side`, `faces.rs`) covers every card that has
 several sets of characteristics: double-faced ones (also tokens and copies, cast transformed, modal),
 split cards with fuse and aftermath, adventurer, omen, and prototype cards (`insets.rs`).
