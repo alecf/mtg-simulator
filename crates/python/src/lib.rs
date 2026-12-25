@@ -196,6 +196,32 @@ mod _native {
         mtg_cards::sticker_sheets().keys().map(|name| name.to_string()).collect()
     }
 
+    /// What is wrong with a deck for a format, made from the cards of `pool` if that matters.
+    #[pyfunction]
+    fn deck_problems(
+        deck: Deck,
+        format: &str,
+        pool: List,
+        boosters: Vec<String>,
+    ) -> PyResult<Vec<String>> {
+        use mtg_engine::decks::{Format, problems};
+        let pool = || {
+            let names: Vec<_> = pool.iter().map(|(name, n)| (*n, name.as_str())).collect();
+            CardDb::fixtures().deck(&names).map_err(error)
+        };
+        let format = match format {
+            "Constructed" => Format::Constructed,
+            "Limited" => Format::Limited { pool: pool()? },
+            "Commander" => Format::Commander,
+            "Brawl" => Format::Brawl,
+            "CommanderDraft" => {
+                Format::CommanderDraft { pool: pool()?, boosters: parse(&json(&boosters)?)? }
+            }
+            _ => return Err(error(format!("no format {format}"))),
+        };
+        Ok(problems(&decks(&[deck])?[0], &format))
+    }
+
     /// Play a series of games in parallel, without holding the GIL. If `check` is
     /// not 0, verify the engine's promises at one in `check` decisions.
     #[pyfunction]

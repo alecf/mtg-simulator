@@ -473,8 +473,8 @@ pub enum Ability {
         zone: Zone,
         what: Vec<Filter>,
     },
-    /// "[This] can be your commander." That is for whoever checks a deck. [CR 113.6n, 903.3a]
-    CanBeCommander,
+    /// It changes the rules for making decks, and does nothing in a game. [CR 113.6n]
+    DeckRule(crate::decks::DeckRule),
     /// "Companion — Each [each] card in your starting deck is [is]." [CR 702.139a]
     Companion {
         each: Vec<Filter>,

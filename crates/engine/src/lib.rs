@@ -18,6 +18,7 @@ mod combat;
 pub mod commanders;
 mod daytime;
 pub mod decision;
+pub mod decks;
 pub mod dungeons;
 pub mod ending;
 pub mod eval;

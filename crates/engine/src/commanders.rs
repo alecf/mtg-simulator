@@ -34,6 +34,17 @@ impl From<Arc<CardDef>> for Leader {
 /// How much combat damage from one commander is too much. [CR 903.10a]
 const TOO_MUCH: u32 = 21;
 
+/// A commander, by its owner and its number among theirs. What is known of it is kept under this and
+/// not under its `CardId`, because a sampled game exchanges the cards that nobody can see.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Debug, Serialize, Deserialize)]
+pub(crate) struct LeaderId(u16);
+
+impl Card {
+    pub(crate) fn leader(&self) -> Option<LeaderId> {
+        self.leads.map(|n| LeaderId(u16::from(self.owner.0) << 8 | u16::from(n)))
+    }
+}
+
 /// The colors of the mana symbols on a card, of its color indicator, and of what defines its
 /// colors, on all of its faces. [CR 903.4, 903.4c, 903.4d, 903.4e]
 pub fn color_identity(card: &CardDef) -> ColorSet {
@@ -93,9 +104,9 @@ impl Config {
 impl Game {
     /// The commanders among the cards that represent this object. A copy of one isn't one itself.
     /// [CR 903.3, 903.3b, 903.3c, 903.3d]
-    pub(crate) fn commanders_in(&self, o: &Object) -> Vec<CardId> {
+    pub(crate) fn commanders_in(&self, o: &Object) -> Vec<LeaderId> {
         let of = |kind: &ObjKind| match kind {
-            ObjKind::Card(c) if self.leads(kind) => Some(*c),
+            ObjKind::Card(c) => self.card(*c).leader(),
             _ => None,
         };
         match &o.kind {
@@ -105,7 +116,7 @@ impl Game {
         }
     }
     pub(crate) fn leads(&self, kind: &ObjKind) -> bool {
-        matches!(kind, ObjKind::Card(c) if self.card(*c).leads)
+        matches!(kind, ObjKind::Card(c) if self.card(*c).leads.is_some())
     }
     pub(crate) fn is_commander(&self, o: ObjId) -> bool {
         !self.commanders_in(self.obj(o)).is_empty()
@@ -116,19 +127,27 @@ impl Game {
         let all = any.then(|| self.objects.iter()).into_iter().flatten();
         all.filter(move |o| o.owner == p && self.is_commander(o.id)).map(|o| o.id)
     }
-    /// The commanders of a player's deck, wherever they are.
-    pub(crate) fn leaders(&self, p: PlayerId) -> impl Iterator<Item = CardId> + use<'_> {
-        let all = self.cards.iter().enumerate();
-        let theirs = all.filter(move |(_, c)| c.leads && c.owner == p);
-        theirs.map(|(i, _)| CardId(i as u32))
+    /// The commanders of a player's deck, wherever they are, in the order of their numbers.
+    pub(crate) fn leaders(&self, p: PlayerId) -> Vec<&Card> {
+        let mut all: Vec<_> =
+            self.cards.iter().filter(|c| c.leads.is_some() && c.owner == p).collect();
+        all.sort_by_key(|c| c.leads);
+        all
     }
     /// The colors that a deck's commanders stand for together, unless it has none.
     /// [CR 702.124c, 903.4, 903.4a, 903.4f]
     pub(crate) fn identity(&self, p: PlayerId) -> Option<ColorSet> {
-        let each: Vec<_> = self.leaders(p).map(|c| self.card(c).identity).collect();
+        let each: Vec<_> = self.leaders(p).iter().map(|c| c.identity).collect();
         (!each.is_empty()).then(|| each.iter().flat_map(|c| c.iter()).collect())
     }
 
+    /// The color identity of a card, as established before the game. [CR 903.4a]
+    pub(crate) fn identity_of(&self, o: ObjId) -> ColorSet {
+        match &self.obj(o).kind {
+            ObjKind::Card(c) => self.card(*c).identity,
+            _ => ColorSet::EMPTY,
+        }
+    }
     /// Whether a card from outside the game may be brought into it at all. In a Commander game it
     /// has to fit the deck. [CR 702.139d, 903.11, 903.11a]
     pub(crate) fn may_come_in(&self, o: &Object) -> bool {
@@ -185,7 +204,7 @@ impl Game {
             return 0;
         }
         let casts = &self.player(p).casts;
-        let of = |c: &CardId| casts.get(c).map_or(0, |n| *n as usize);
+        let of = |c: &LeaderId| casts.get(c).map_or(0, |n| *n as usize);
         self.commanders_in(o).iter().map(of).sum()
     }
     /// It has been cast. [CR 903.8]

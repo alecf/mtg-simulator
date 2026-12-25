@@ -253,11 +253,22 @@ picks one of them; without numbers it is the first. They are given to a game as 
 | "the number of colors in your commanders' color identity" | `CommanderColors`; a cost with it can't be paid without a commander |
 | "for each time you've cast your commander from the command zone this game" | `CommanderCasts` |
 | "If [this] is your commander, choose a color before the game begins. [This] is the chosen color." | `Defines([CommanderColor])` |
-| "[This] can be your commander." | `CanBeCommander` |
 | "Partner", "Partner—Friends forever", "Choose a Background", "Doctor's companion" | `Keyword(Partner)`, `Keyword(FriendsForever)`, `Keyword(ChooseABackground)`, `Keyword(DoctorsCompanion)` |
 | "Partner with [name]" | `Named(word: PartnerWith, what: [Named("Toothy, Imaginary Friend")])` |
 | "Commander ninjutsu {U}{B}" | `Named(word: CommanderNinjutsu, cost: [Mana("{U}{B}")])` |
 | "if [this] is in the command zone or on the battlefield" | two triggers, one of them with `zone: Command` |
+
+### Making decks
+
+These do nothing in a game. The deck checker (`decks.rs`) reads them.
+
+| Text | Data |
+|---|---|
+| "[This] can be your commander." (903.3a) | `DeckRule(CanBeCommander)` |
+| "A deck can have any number of cards named [this].", "up to seven" | `DeckRule(Copies(None))`, `DeckRule(Copies(Some(7)))` |
+| "A deck with this commander can have Angel cards of any color identity" (903.5e) | `DeckRule(AnyIdentity([Subtype("Angel")]))` |
+| "The color identity of instant and sorcery cards in your deck can include one color of your choice not in your commander's color identity" | `DeckRule(OneMoreColor([OneOf([Type(Instant), Type(Sorcery)])]))` |
+| "A deck with this commander has no maximum deck size." | `DeckRule(NoMaximum)` |
 
 ### Rules about single cards
 

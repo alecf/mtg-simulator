@@ -25,14 +25,15 @@ tests = [
 
 ["123.2a"]
 hash = "3dd5e727e5b8"
-status = "todo"
-note = "M9: at least ten sheets, all different, is for checking decklists; the random three are done."
+status = "implemented"
 code = [
+  "crates/engine/src/decks.rs::supplementary",
   "crates/engine/src/game.rs::new",
   "crates/engine/src/game.rs::stickers",
   "crates/engine/src/stickers.rs::choose_sheets",
 ]
 tests = [
+  "crates/cards/tests/rules/decks.rs::attraction_decks_and_stickers",
   "crates/cards/tests/rules/stickers.rs::three_sheets_at_random",
 ]
 
@@ -40,10 +41,12 @@ tests = [
 hash = "ab26fa51bfb5"
 status = "implemented"
 code = [
+  "crates/engine/src/decks.rs::supplementary",
   "crates/engine/src/game.rs::new",
   "crates/engine/src/stickers.rs::choose_sheets",
 ]
 tests = [
+  "crates/cards/tests/rules/decks.rs::attraction_decks_and_stickers",
   "crates/cards/tests/rules/stickers.rs::three_sheets_at_random",
 ]
 

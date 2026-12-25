@@ -25,7 +25,7 @@ from __future__ import annotations
 import json
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Literal
 
 from . import _native, types
 from .types import Answer, Decision, Observation, Outcome
@@ -40,6 +40,7 @@ __all__ = [
     "Outcome",
     "attraction_names",
     "card_names",
+    "deck_problems",
     "parse_decklist",
     "play",
     "random_agent",
@@ -137,6 +138,31 @@ def _config(options: Mapping[str, Any]) -> str:
     if unknown := options.keys() - config.keys():
         raise TypeError(f"unknown options {sorted(unknown)}; known are {sorted(config)}")
     return json.dumps(config | options)
+
+
+Format = Literal["Constructed", "Limited", "Commander", "Brawl", "CommanderDraft"]
+Boosters = Literal["CommanderLegends", "CommanderMasters", "BattleForBaldursGate"]
+
+
+def deck_problems(
+    deck: Deck,
+    format: Format,
+    *,
+    pool: Mapping[str, int] | str = "",
+    boosters: Sequence[Boosters] = (),
+) -> list[str]:
+    """What is wrong with a deck by the rules for making decks (CR 100.2, 100.4, 903.5).
+
+    The list is empty if the deck is fine. Games can be played with any deck; they don't
+    ask this. Which cards a format bans or restricts isn't in the rules, so it isn't
+    checked.
+
+    For limited play and Commander Draft, `pool` is the player's card pool without basic
+    lands that were added. For a Commander Draft, `boosters` names those kinds of draft
+    boosters that make a difference for the decks, if any were used.
+    """
+    [(cards, *_)] = _decks([pool])
+    return _native.deck_problems(_decks([deck])[0], format, cards, list(boosters))
 
 
 class Game:

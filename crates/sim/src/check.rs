@@ -116,6 +116,14 @@ fn ensure(ok: bool, what: impl FnOnce() -> String) -> Result<(), String> {
     if ok { Ok(()) } else { Err(what()) }
 }
 
+/// Where two texts first differ, with a few lines around that.
+fn difference(a: &str, b: &str) -> String {
+    let (a, b): (Vec<_>, Vec<_>) = (a.lines().collect(), b.lines().collect());
+    let at = a.iter().zip(&b).take_while(|(a, b)| a == b).count();
+    let near = |x: &[&str]| x[at.saturating_sub(12)..(at + 6).min(x.len())].join("\n");
+    format!("{}\n--- and not ---\n{}", near(&a), near(&b))
+}
+
 /// The checks at one decision.
 fn check_decision(game: &mut Game, rng: &mut Rng) -> Result<(), String> {
     let d = game.decision().expect("a decision is pending").clone();
@@ -142,8 +150,13 @@ fn check_decision(game: &mut Game, rng: &mut Rng) -> Result<(), String> {
         let seen = game.observe(viewer);
         let mut other = game.sample(viewer, rng.next_u64());
         other.check_invariants().map_err(|e| format!("in a sampled game: {e}"))?;
-        ensure(other.observe(viewer) == seen, || {
-            format!("{viewer:?} can tell a sampled game from the real one")
+        let sampled = other.observe(viewer);
+        ensure(sampled == seen, || {
+            let how = difference(&format!("{seen:#?}"), &format!("{sampled:#?}"));
+            format!(
+                "{viewer:?} can tell a sampled game from the real one at {:?}:\n{how}",
+                d.reason
+            )
         })?;
         // It must also be playable.
         for _ in 0..5 {

@@ -254,6 +254,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/commander.rs::the_prismatic_piper",
+  "crates/cards/tests/rules/decks.rs::choosing_a_color",
 ]
 
 ["607.2q"]

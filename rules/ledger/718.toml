@@ -40,13 +40,23 @@ tests = [
 
 ["718.2a"]
 hash = "61a65fe5fa10"
-status = "todo"
-note = "M9: checking decklists."
+status = "implemented"
+code = [
+  "crates/engine/src/decks.rs::supplementary",
+]
+tests = [
+  "crates/cards/tests/rules/decks.rs::attraction_decks_and_stickers",
+]
 
 ["718.2b"]
 hash = "2a1dbf477bfd"
-status = "todo"
-note = "M9: checking decklists."
+status = "implemented"
+code = [
+  "crates/engine/src/decks.rs::supplementary",
+]
+tests = [
+  "crates/cards/tests/rules/decks.rs::attraction_decks_and_stickers",
+]
 
 ["718.3"]
 hash = "b5677cbb225c"

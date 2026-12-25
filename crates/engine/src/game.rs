@@ -256,7 +256,7 @@ impl GameBuilder {
                 (p.turn_began, p.upkeep_began) = (began, began);
             }
         }
-        let mut cards = vec![];
+        let mut cards: Vec<Card> = vec![];
         let mut placed: Vec<ObjId> = vec![];
         let mut add = |g: &mut Game, p: Placement, placed: &[ObjId]| {
             let back = p.card.other.as_deref().filter(|_| p.transformed).and_then(|o| match o {
@@ -287,7 +287,8 @@ impl GameBuilder {
             let card = CardId(cards.len() as u32);
             let mut card_now = Card::new(p.card, p.player, p.zone == Zone::Outside);
             if g.config.commander.is_some() {
-                card_now.leads = p.leads.is_some();
+                let before = cards.iter().filter(|c| c.leads.is_some() && c.owner == p.player);
+                card_now.leads = p.leads.map(|_| before.count() as u8);
                 card_now.color = p.leads.and_then(|l| l.0);
                 card_now.identity = color_identity(&card_now.def);
                 card_now.identity.extend(card_now.color);
