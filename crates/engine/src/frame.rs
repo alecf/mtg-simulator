@@ -5,6 +5,7 @@ use crate::{
     announce::{Announce, ManaAbility, Pay, What},
     card::{Ability, Cant, Keyword},
     combat::{CombatDamage, Declare},
+    commanders::CommanderGame,
     decision::{Choice, Kind, Reason},
     ending::Ending,
     eval::{Paying, Scope},
@@ -136,8 +137,15 @@ pub enum StepStage {
 /// legendary permanent to keep, or who will protect a battle.
 struct Unsettled {
     player: PlayerId,
-    battle: Option<ObjId>,
+    about: About,
     from: Vec<Entity>,
+}
+#[derive(Clone, Copy)]
+enum About {
+    Legends,
+    Protector(ObjId),
+    /// Those that may go to the command zone. [CR 903.9a]
+    Commanders,
 }
 
 /// Determining what untaps. [CR 502.3]
@@ -165,8 +173,25 @@ pub struct Priority {
     kept: Vec<ObjId>,
     /// New protectors of battles that have been chosen. [CR 704.5x, 704.5y]
     protect: Vec<(ObjId, PlayerId)>,
+    /// Players who have chosen which of their commanders go to the command zone. [CR 903.9a]
+    returning: Vec<(PlayerId, Vec<ObjId>)>,
     /// The sectors chosen for creatures. [CR 704.5u]
     sectors: Vec<(ObjId, Sector)>,
+}
+
+impl Priority {
+    fn new(holder: PlayerId) -> Self {
+        Priority {
+            holder,
+            passes: 0,
+            ask: false,
+            only_check: false,
+            kept: vec![],
+            returning: vec![],
+            protect: vec![],
+            sectors: vec![],
+        }
+    }
 }
 
 impl Game {
@@ -346,7 +371,11 @@ impl Game {
             }
             // [CR 103.2b, 702.139a]
             Setup::Companions(i) => {
-                let Some(p) = self.apnap().nth(i) else { return next(self, Setup::Shuffle) };
+                let Some(p) = self.apnap().nth(i) else {
+                    // After the starting decks have been looked at. [CR 103.2c, 702.139b]
+                    next(self, Setup::Shuffle);
+                    return self.propose(self.set_out());
+                };
                 let from = self.companions(p);
                 if from.is_empty() {
                     return next(self, Setup::Companions(i + 1));
@@ -439,9 +468,10 @@ impl Game {
         }
     }
 
-    /// Cards to put on the bottom after this many mulligans. [CR 103.5, 103.5c, 800.6]
+    /// Cards to put on the bottom after this many mulligans. [CR 103.5, 103.5c, 800.6, 903.12g]
     fn mulligan_penalty(&self, mulligans: u32) -> u32 {
-        if self.players.len() > 2 { mulligans.saturating_sub(1) } else { mulligans }
+        let free = self.players.len() > 2 || self.config.commander == Some(CommanderGame::Brawl);
+        mulligans.saturating_sub(free.into())
     }
 
     /// What they may do before they say whether they take a mulligan. [CR 103.5b]
@@ -776,7 +806,9 @@ impl Game {
             // [CR 514.3, 514.3a]
             StepStage::CleanupCheck => {
                 self.frames.push(Frame::Step(StepStage::End));
-                let due = self.state_based_actions(&[], &[]).map_or(true, |v| !v.is_empty());
+                let due = self
+                    .state_based_actions(&Priority::new(self.turn.active))
+                    .map_or(true, |v| !v.is_empty());
                 // [CR 704.5u]
                 let due = due || self.without_sector(&[]).is_some();
                 if due || !self.triggered.is_empty() {
@@ -797,15 +829,7 @@ impl Game {
     pub(crate) fn push_check(&mut self, only_check: bool) {
         // The next one if there is no active player. [CR 800.4j]
         let holder = self.apnap().next().unwrap_or(self.turn.active);
-        self.frames.push(Frame::Priority(Priority {
-            holder,
-            passes: 0,
-            ask: false,
-            only_check,
-            kept: vec![],
-            protect: vec![],
-            sectors: vec![],
-        }));
+        self.frames.push(Frame::Priority(Priority { only_check, ..Priority::new(holder) }));
     }
 
     // Spells and abilities resolve, and are announced, in frames above this one, so nobody
@@ -825,22 +849,31 @@ impl Game {
                 f.sectors.push((creature, Sector::ALL[i]));
                 return self.frames.push(Frame::Priority(f));
             }
-            let mut events = self.state_based_actions(&f.kept, &f.protect);
+            let mut events = self.state_based_actions(&f);
             // The answer is to the question that comes up again.
             if let (Err(q), Some(v)) = (&events, self.take_entities()) {
-                match (q.battle, v[0]) {
-                    (Some(battle), Entity::Player(p)) => f.protect.push((battle, p)),
-                    (_, e) => f.kept.extend(e.object()),
+                match q.about {
+                    About::Protector(battle) => {
+                        f.protect.extend(v[0].player().map(|p| (battle, p)));
+                    }
+                    About::Legends => f.kept.extend(v[0].object()),
+                    About::Commanders => {
+                        f.returning
+                            .push((q.player, v.into_iter().filter_map(Entity::object).collect()));
+                    }
                 }
-                events = self.state_based_actions(&f.kept, &f.protect);
+                events = self.state_based_actions(&f);
             }
             let events = match events {
                 Ok(v) => v,
-                Err(Unsettled { player, battle, from }) => {
+                Err(Unsettled { player, about, from }) => {
                     self.frames.push(Frame::Priority(f));
-                    let kind = Kind::Select { from, min: 1, max: 1, ordered: false };
-                    let reason =
-                        if battle.is_some() { Reason::Protector } else { Reason::LegendRule };
+                    let (reason, min, max, battle) = match about {
+                        About::Legends => (Reason::LegendRule, 1, 1, None),
+                        About::Protector(battle) => (Reason::Protector, 1, 1, Some(battle)),
+                        About::Commanders => (Reason::CommandZone, 0, from.len(), None),
+                    };
+                    let kind = Kind::Select { from, min, max, ordered: false };
                     return self.ask_about(player, reason, kind, battle);
                 }
             };
@@ -849,6 +882,8 @@ impl Game {
             events.extend(chosen.map(|(obj, s)| Event::Sector { obj, sector: Some(s) }));
             f.kept.clear();
             f.protect.clear();
+            f.returning.clear();
+            self.settle_fallen();
             self.players.iter_mut().for_each(|p| p.drew_from_empty = false);
             for id in [&self.battlefield[..], &self.phased_out].concat() {
                 if self.obj(id).touched {
@@ -929,15 +964,7 @@ impl Game {
         .then(|| self.snapshot());
         let announce = what.map(|w| (w, self.snapshot()));
         // The same player gets priority again. [CR 117.3c]
-        *self.frames.last_mut().unwrap() = Frame::Priority(Priority {
-            holder: player,
-            passes: 0,
-            only_check: false,
-            ask: false,
-            kept: vec![],
-            protect: vec![],
-            sectors: vec![],
-        });
+        *self.frames.last_mut().unwrap() = Frame::Priority(Priority::new(player));
         match chosen {
             // [CR 116.2a, 305.1, 305.4, 701.18a]
             Choice::PlayLand(card) => self.frames.push(Frame::Land { player, card, side: 0 }),
@@ -1142,8 +1169,7 @@ impl Game {
     // [CR 119.6, 121.4, 704.3, 704.5a, 704.5b, 704.5c, 704.5f, 704.5g, 704.5i, 728.3, 730.3, 302.7, 405.6f, 704.1, 704.2, 704.4]
     fn state_based_actions(
         &self,
-        kept: &[ObjId],
-        protect: &[(ObjId, PlayerId)],
+        Priority { kept, protect, returning, .. }: &Priority,
     ) -> Result<Vec<Event>, Unsettled> {
         let mut out = vec![];
         for player in self.apnap() {
@@ -1157,6 +1183,8 @@ impl Game {
             } else if self.counters_on(player.into(), &POISON) >= 10 {
                 // [CR 122.1f, 704.5c]
                 out.push(Event::LoseGame { player, reason: LossReason::Poison });
+            } else if self.is_overrun(player) {
+                out.push(Event::LoseGame { player, reason: LossReason::CommanderDamage });
             }
             out.extend(self.finished_dungeon(player));
         }
@@ -1234,7 +1262,7 @@ impl Game {
                     }
                     _ => {
                         let from = can.into_iter().map(Entity::Player).collect();
-                        return Err(Unsettled { player: you, battle: Some(obj), from });
+                        return Err(Unsettled { player: you, about: About::Protector(obj), from });
                     }
                 }
             }
@@ -1297,7 +1325,7 @@ impl Game {
             for ((_, _), same) in legends.iter().filter(|(k, _)| k.0 == p) {
                 let Some(keep) = same.iter().find(|o| kept.contains(o)) else {
                     let from = same.iter().map(|o| Entity::Object(*o)).collect();
-                    return Err(Unsettled { player: p, battle: None, from });
+                    return Err(Unsettled { player: p, about: About::Legends, from });
                 };
                 for &obj in same.iter().filter(|o| *o != keep) {
                     leave(obj, &mut out);
@@ -1337,6 +1365,18 @@ impl Game {
             let gone = matches!(self.obj(obj).kind, ObjKind::Copy(_) | ObjKind::Token(_));
             if gone && !self.is_kept_ready(obj) {
                 out.push(Event::Cease { obj });
+            }
+        }
+        // [CR 704.6d, 903.9a]
+        for player in self.apnap() {
+            let from = self.fallen(player);
+            match returning.iter().find(|(p, _)| *p == player) {
+                _ if from.is_empty() => {}
+                Some((_, chosen)) => {
+                    let go = |o: &ObjId| simple_move(*o, Zone::Command, MoveCause::StateBased);
+                    out.extend(chosen.iter().map(go));
+                }
+                None => return Err(Unsettled { player, about: About::Commanders, from }),
             }
         }
         Ok(out)

@@ -473,6 +473,8 @@ pub enum Ability {
         zone: Zone,
         what: Vec<Filter>,
     },
+    /// "[This] can be your commander." That is for whoever checks a deck. [CR 113.6n, 903.3a]
+    CanBeCommander,
     /// "Companion — Each [each] card in your starting deck is [is]." [CR 702.139a]
     Companion {
         each: Vec<Filter>,
@@ -991,6 +993,9 @@ pub enum Modify {
         #[serde(default)]
         keep: bool,
     },
+    /// "If [this] is your commander, choose a color before the game begins. [This] is the chosen
+    /// color." It stays that wherever it goes. [CR 607.2p, 903.4b]
+    CommanderColor,
     /// Its color is the chosen one, or it has that in addition.
     ChosenColor {
         slot: Slot,
@@ -3185,6 +3190,8 @@ pub enum Palette {
     Triggering,
     /// "A color of a permanent you control".
     ColorsOf(Ref),
+    /// "Any color in your commander's color identity". Nothing without one. [CR 903.4f]
+    CommanderIdentity,
     /// "Any type that a land you control could produce", or only "any color".
     /// [CR 106.7]
     CouldProduce {
@@ -3276,6 +3283,8 @@ pub enum Ref {
     /// "That player's opponents".
     OpponentsOf(Box<Ref>),
     Players,
+    /// "Your commander", wherever it is and as it is there. [CR 702.124e, 903.3e]
+    Commanders,
     /// "The exiled cards used to craft" this. [CR 702.167c]
     CraftedWith,
     /// Those that are still legal. [CR 608.2b]
@@ -3407,6 +3416,11 @@ pub enum Value {
     OrMore(Box<Value>),
     /// "Your starting life total". [CR 103.4]
     StartingLife,
+    /// "The number of colors in your commander's color identity". What refers to it can't be
+    /// paid without one. [CR 903.4f]
+    CommanderColors,
+    /// "The number of times you've cast your commander from the command zone this game".
+    CommanderCasts,
     /// Their total power, or toughness for those that station with it. [CR 702.184a, 702.184c]
     StationPower(Ref),
     /// Their devotion to these colors, or to the color chosen as `chosen`. [CR 700.5]
@@ -3708,6 +3722,8 @@ pub enum Filter {
     AttackedWhom(Ref),
     /// The player who has this. [CR 726.1, 727.1]
     Holds(Title),
+    /// It is a commander: "your commander" is that and `OwnedBy(You)`. [CR 903.3d]
+    Commander,
     /// A player whom this player attacked with a creature this combat.
     AttackedBy(Ref),
     /// The same in this combat phase, and it had to. [CR 506.7]

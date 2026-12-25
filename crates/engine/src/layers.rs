@@ -95,7 +95,9 @@ impl Modify {
             | Modify::ChosenType { .. }
             | Modify::LoseSubtypes(_)
             | Modify::Supertypes { .. } => Layer::Type,
-            Modify::Colors { .. } | Modify::ChosenColor { .. } => Layer::Color,
+            Modify::Colors { .. } | Modify::ChosenColor { .. } | Modify::CommanderColor => {
+                Layer::Color
+            }
             Modify::Gain(_)
             | Modify::GainLike { .. }
             | Modify::GainActivated(_)
@@ -1071,6 +1073,13 @@ impl Game {
                 }
                 _ => Modify::Subtypes { types: vec![], keep: true },
             },
+            Modify::CommanderColor => {
+                let color = match &self.obj(on).kind {
+                    ObjKind::Card(c) => self.card(*c).color,
+                    _ => None,
+                };
+                Modify::Colors { colors: color.into_iter().collect(), keep: color.is_none() }
+            }
             Modify::ChosenColor { slot, keep } => match self.chosen(slot, s) {
                 Some(Chosen::Word(Word::Color(c))) => {
                     Modify::Colors { colors: vec![*c], keep: *keep }
@@ -1314,6 +1323,7 @@ fn is_one_question(f: &Filter) -> bool {
         Filter::OneOf(v) | Filter::AllOf(v) => v.iter().all(is_one_question),
         Filter::Not(f) => is_one_question(f),
         Filter::This | Filter::Other | Filter::In(_) | Filter::Token | Filter::Tapped => true,
+        Filter::Commander => true,
         Filter::Type(_) | Filter::Subtype(_) | Filter::Supertype(_) | Filter::Color(_) => true,
         Filter::OwnedBy(r) | Filter::ControlledBy(r) => matches!(r, Ref::You | Ref::Opponents),
         _ => false,
@@ -1343,6 +1353,7 @@ fn is_settled(f: &Filter, layer: Layer) -> bool {
         }
         Filter::Not(f) => is_settled(f, layer),
         Filter::This | Filter::Other | Filter::In(_) | Filter::Token | Filter::Tapped => true,
+        Filter::Commander => true,
         Filter::Stickered(_) => true,
         Filter::Topmost(v) => v.iter().all(|f| is_settled(f, layer)),
         Filter::Among(r) => matches!(r, Ref::Host(h) if **h == Ref::This),
@@ -1380,6 +1391,7 @@ impl Chars {
             Modify::FullText { .. } => unreachable!("needs another object"),
             Modify::ChosenType { .. }
             | Modify::ChosenColor { .. }
+            | Modify::CommanderColor
             | Modify::GainLike { .. }
             | Modify::GainStickers(_)
             | Modify::GainActivated(_) => unreachable!("worked out"),

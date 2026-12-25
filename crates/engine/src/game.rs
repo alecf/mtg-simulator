@@ -4,6 +4,7 @@ use crate::stickers::StickerSheet;
 use crate::{
     Shared,
     card::{CardDef, Keyword, Other},
+    commanders::{Leader, color_identity},
     decision::{Answer, Decision},
     dungeons::is_dungeon,
     event::Event,
@@ -12,7 +13,7 @@ use crate::{
     names::Reference,
     rng::Rng,
     state::*,
-    types::{CardId, Counters, DEFENSE, Designations, Entity, LOYALTY, ObjId, PlayerId},
+    types::{CardId, Color, Counters, DEFENSE, Designations, Entity, LOYALTY, ObjId, PlayerId},
     view::Chars,
 };
 use std::{collections::VecDeque, sync::Arc};
@@ -41,7 +42,12 @@ pub struct Placement {
     pub transformed: bool,
     /// What an Aura on the battlefield is attached to. [CR 303.4]
     pub on: Option<PlacedOn>,
+    /// It is a commander, with the color chosen for it if it needs one. [CR 903.3]
+    pub leads: Option<Leads>,
 }
+/// See `Leader::color`.
+#[derive(Clone, Copy, Debug)]
+pub struct Leads(pub Option<Color>);
 
 /// How something was put face down.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -74,6 +80,7 @@ impl Placement {
             face_down: None,
             transformed: false,
             on: None,
+            leads: None,
         }
     }
 }
@@ -88,6 +95,8 @@ pub struct Deck {
     pub attractions: Vec<Arc<CardDef>>,
     /// Sticker sheets. Of more than three, three are chosen at random. [CR 103.2d, 123.2a, 123.2b]
     pub stickers: Vec<Arc<StickerSheet>>,
+    /// Cards of the deck besides those of `main` that are its commanders. [CR 903.3, 702.124a]
+    pub commanders: Vec<Leader>,
 }
 
 impl From<Vec<Arc<CardDef>>> for Deck {
@@ -160,6 +169,12 @@ impl GameBuilder {
         self.decks[p.index()].stickers.extend(sheets);
         self
     }
+    /// A commander of their deck. When starting from a position, it is in the command zone.
+    /// [CR 903.3]
+    pub fn commander(mut self, p: PlayerId, leader: Leader) -> Self {
+        self.decks[p.index()].commanders.push(leader);
+        self
+    }
     pub fn place(mut self, placement: Placement) -> Self {
         self.placed.push(placement);
         self
@@ -211,8 +226,19 @@ impl GameBuilder {
         if let Some(c) = supplementary.clone().find(|c| !c.is_attraction()) {
             return Err(format!("{} can't be in an Attraction deck", c.name));
         }
+        // [CR 903.3, 702.124g]
+        for d in self.decks.iter().filter(|d| !d.commanders.is_empty()) {
+            if self.config.commander.is_none() {
+                return Err("there are commanders only in Commander games".into());
+            }
+            if d.commanders.len() > 2 {
+                return Err("a deck can't have more than two commanders".into());
+            }
+        }
+        let leaders = self.decks.iter().flat_map(|d| d.commanders.iter().map(|l| &l.card));
         let dungeons = self.reference.dungeons.clone();
-        let all = brought.chain(supplementary).chain(self.placed.iter().map(|p| &p.card));
+        let all =
+            brought.chain(leaders).chain(supplementary).chain(self.placed.iter().map(|p| &p.card));
         let synonyms = self.reference.synonyms(all.clone());
         let reference = self.reference.needed_by(all);
         let mut counters = self.counters;
@@ -249,6 +275,7 @@ impl GameBuilder {
                 Zone::Library | Zone::Hand | Zone::Graveyard | Zone::Outside => {
                     p.card.is_attraction()
                 }
+                Zone::Command if p.leads.is_some() => false,
                 Zone::Command | Zone::Attractions => !p.card.is_attraction(),
                 Zone::Battlefield | Zone::Exile => false,
             };
@@ -258,7 +285,14 @@ impl GameBuilder {
             let on_battlefield = p.zone == Zone::Battlefield;
             let printed = [(&LOYALTY, p.card.loyalty), (&DEFENSE, p.card.defense)];
             let card = CardId(cards.len() as u32);
-            cards.push(Card::new(p.card, p.player, p.zone == Zone::Outside));
+            let mut card_now = Card::new(p.card, p.player, p.zone == Zone::Outside);
+            if g.config.commander.is_some() {
+                card_now.leads = p.leads.is_some();
+                card_now.color = p.leads.and_then(|l| l.0);
+                card_now.identity = color_identity(&card_now.def);
+                card_now.identity.extend(card_now.color);
+            }
+            cards.push(card_now);
             g.next_obj += 1;
             let id = ObjId(g.next_obj);
             let mut counters = if on_battlefield { p.counters } else { Counters::new() };
@@ -308,6 +342,12 @@ impl GameBuilder {
             for card in deck.main.into_iter().rev() {
                 add(&mut g, Placement::new(p, Zone::Library, card), &[])?;
             }
+            for Leader { card, color } in deck.commanders {
+                let leads = Some(Leads(color));
+                let there = self.position.is_some();
+                let zone = if there { Zone::Command } else { Zone::Library };
+                add(&mut g, Placement { leads, ..Placement::new(p, zone, card) }, &[])?;
+            }
             for card in deck.sideboard {
                 add(&mut g, Placement::new(p, Zone::Outside, card), &[])?;
             }
@@ -354,7 +394,7 @@ impl Game {
             players: (0..n)
                 .map(|_| Player {
                     reach: PlayerSet::ALL,
-                    life: config.starting_life,
+                    life: config.life(n),
                     counters: Counters::new(),
                     library: vec![],
                     hand: vec![],
@@ -370,6 +410,8 @@ impl Game {
                     upkeep_began: 0,
                     last_upkeep_began: 0,
                     drew_from_empty: false,
+                    casts: Default::default(),
+                    dealt_by: Default::default(),
                     drawn: 0,
                     hurt: 0,
                     life_lost: 0,

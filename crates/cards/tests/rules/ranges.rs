@@ -396,7 +396,7 @@ fn a_loop_within_range() {
     s.to_turn(E, Upkeep);
 }
 
-// Everybody is in the new game, and what stays in exile does so for everybody. [CR 801.17]
+// Everybody is in the new game, and what stays in exile does so for everybody. [CR 728.7, 801.17]
 #[test]
 fn restarting_out_of_range() {
     let s = scene(4).hand(A, "Again").battlefield(C, "Memnite").exile(C, "Hill Giant");
@@ -429,7 +429,7 @@ fn attacking_left_or_right() {
 }
 
 // The active player chooses who is the defending player as combat begins. What they attack can only
-// be changed to something of the same player. [CR 506.2a, 507.1, 508.7d]
+// be changed to something of the same player. [CR 506.2a, 507.1, 508.7d, 703.4h]
 #[test]
 fn one_defending_player() {
     let s = scene_with(3, |c| c.attacks = Attacks::One).battlefield(A, "Memnite");
@@ -445,4 +445,16 @@ fn one_defending_player() {
     s.answer(Answer::Attack(vec![(it, B.into())]));
     begin(s.cast_at(A, "Turn Aside", "Memnite")).expects(A, Reason::AttackWhat);
     assert_eq!(s.candidates(), ["B", "Karn Liberated"]);
+}
+
+// Somebody who sees farther can't turn the attack to what is out of range of the attacker's
+// controller. [CR 508.7e]
+#[test]
+fn turning_an_attack_aside() {
+    let s = scene_with(5, |c| c.ranges = vec![1, 2, 2, 2, 2]).battlefield(A, "Memnite");
+    let s = s.battlefield(C, "Karn Liberated").battlefield(E, "Karn Liberated");
+    let mut s = s.hand(B, "Turn Aside").start(A, BeginCombat);
+    s.attack_at(&[("Memnite", "B")]).priority(B).cast_at(B, "Turn Aside", "Memnite");
+    begin(&mut s).expects(B, Reason::AttackWhat);
+    assert_eq!(s.candidates(), ["B", "E", "Karn Liberated"]);
 }

@@ -7,6 +7,7 @@ use crate::{
         Ability, Body, CardDef, Chosen, Condition, Filter, Keyword, Modify, Phase, Slot, Spending,
         Triggered, Value, WhenSpent,
     },
+    commanders::CommanderGame,
     decision::{Answer, Choice, Decision, Reason},
     dungeons::Marker,
     event::Event,
@@ -18,8 +19,8 @@ use crate::{
     replace::Aftermath,
     rng::Rng,
     types::{
-        CardId, CardType, CounterKind, Counters, Entity, ManaType, ObjId, PlayerId, Sector,
-        TimeOfDay, Title,
+        CardId, CardType, Color, ColorSet, CounterKind, Counters, Entity, ManaType, ObjId,
+        PlayerId, Sector, TimeOfDay, Title,
     },
     view::{AbilityId, Chars, Layout, Sides},
 };
@@ -92,6 +93,15 @@ pub struct Card {
     pub(crate) digest: u64,
     /// It began the game in a sideboard.
     pub(crate) from_outside: bool,
+    /// It is a commander, whatever happens to it. [CR 903.3]
+    #[serde(default)]
+    pub(crate) leads: bool,
+    /// The color chosen for it before the game began. [CR 607.2p, 903.4b]
+    #[serde(default)]
+    pub(crate) color: Option<Color>,
+    /// Its color identity. Only in Commander games. [CR 903.4a]
+    #[serde(default)]
+    pub(crate) identity: ColorSet,
     /// Nothing printed on it has a continuous effect while it is off the battlefield. Most cards in
     /// libraries can be passed over because of that.
     #[serde(default)]
@@ -105,7 +115,9 @@ impl Card {
         let printed = Arc::new(Chars::of_card(&def));
         let sides = printed.other.iter().flat_map(|s| &s.each);
         let effects = sides.chain([&printed]).any(|c| c.has_effects_elsewhere());
-        Card { plain: !effects, printed, digest: h.finish(), def, owner, from_outside }
+        let (leads, color, identity) = (false, None, ColorSet::EMPTY);
+        let digest = h.finish();
+        Card { plain: !effects, printed, digest, def, owner, from_outside, leads, color, identity }
     }
 }
 
@@ -379,6 +391,10 @@ pub struct Object {
     pub(crate) world_since: Option<u64>,
     /// When it came to where it is.
     pub(crate) arrived: u64,
+    /// A commander that was put there since state-based actions were last performed.
+    /// [CR 903.9a]
+    #[serde(default, skip_serializing_if = "crate::card::is_false")]
+    pub(crate) fallen: bool,
     pub tapped: bool,
     /// What it is attached to, even if that has left. [CR 303.4b, 701.3a]
     pub attached: Option<Entity>,
@@ -518,6 +534,7 @@ impl Object {
             controlled_since: now,
             world_since: None,
             arrived: now,
+            fallen: false,
             tapped: false,
             attached: None,
             paired: None,
@@ -744,6 +761,8 @@ pub enum LossReason {
     Poison,
     /// [CR 104.3a]
     Conceded,
+    /// Too much combat damage from one commander. [CR 104.3j]
+    CommanderDamage,
     /// They haven't lost: the game was a draw for them, but goes on for others out of range.
     /// [CR 801.15, 801.16]
     Drawn,
@@ -816,6 +835,10 @@ pub struct Player {
     /// [CR 702.30a]
     pub(crate) upkeep_began: u64,
     pub(crate) last_upkeep_began: u64,
+    /// How often they have cast each commander from the command zone. [CR 903.8]
+    pub(crate) casts: BTreeMap<CardId, u32>,
+    /// How much combat damage each commander has dealt to them. [CR 903.10a]
+    pub(crate) dealt_by: BTreeMap<CardId, u32>,
     /// Tried to draw from an empty library since the last SBA check. [CR 704.5b]
     pub(crate) drew_from_empty: bool,
     pub lost: Option<LossReason>,
@@ -1047,7 +1070,7 @@ pub enum Attacks {
     /// All opponents at once. [CR 802.2]
     #[default]
     Several,
-    /// One opponent, chosen as combat begins. [CR 507.1]
+    /// One opponent, chosen as combat begins. [CR 507.1, 703.4h]
     One,
     /// Only the opponent next to them on the left, who also has the next turn. [CR 803.1a]
     Left,
@@ -1071,9 +1094,12 @@ pub enum First {
 pub struct Config {
     pub seed: u64,
     pub first: First,
-    /// [CR 103.4, 119.1]
-    pub starting_life: i32,
+    /// Unless the kind of game says how much: see `Config::life`. [CR 103.4, 119.1]
+    pub starting_life: Option<i32>,
     pub hand_size: u32,
+    /// Whether decks have commanders. What follows is by default as those games have it: players
+    /// can attack several others, whose distance doesn't matter. [CR 903.2]
+    pub commander: Option<CommanderGame>,
     pub attacks: Attacks,
     /// How many seats away the range of influence of each player reaches. One number counts for
     /// all of them, and none means that it isn't limited. [CR 801.2, 801.2a]
@@ -1102,8 +1128,9 @@ impl Default for Config {
         Config {
             seed: 0,
             first: First::RandomChooser,
-            starting_life: 20,
+            starting_life: None,
             hand_size: 7,
+            commander: None,
             attacks: Attacks::Several,
             ranges: vec![],
             auto_forced: true,

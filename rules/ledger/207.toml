@@ -55,5 +55,6 @@ code = [
   "crates/python/src/lib.rs::card_names",
 ]
 tests = [
+  "crates/cards/tests/rules/commander.rs::color_identities",
   "crates/cards/tests/rules/leftovers.rs::cryptic_spires",
 ]

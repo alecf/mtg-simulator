@@ -116,8 +116,13 @@ tests = [
 
 ["703.4h"]
 hash = "f84ef41fe1b3"
-status = "todo"
-note = "M8: one attacked player in a multiplayer game."
+status = "implemented"
+code = [
+  "crates/engine/src/state.rs::plan",
+]
+tests = [
+  "crates/cards/tests/rules/ranges.rs::one_defending_player",
+]
 
 ["703.4i"]
 hash = "2d2913d37549"

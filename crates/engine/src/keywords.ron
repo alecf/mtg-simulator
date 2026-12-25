@@ -1013,9 +1013,10 @@
     Prowl: [AlternativeCost(
         cost: [Given], name: "#name", only_if: HasHit([SharesCreatureType(This)]),
     )],
-    // There are no commanders yet. [CR 702.173a]
+    // [CR 702.173a]
     Freerunning: [AlternativeCost(
-        cost: [Given], name: "#name", only_if: HasHit([Type(Creature), Subtype("Assassin")]),
+        cost: [Given], name: "#name",
+        only_if: HasHit([OneOf([AllOf([Type(Creature), Subtype("Assassin")]), Commander])]),
     )],
     // Then the exiled card is cast, or has left, or goes to the graveyard.
     // [CR 702.35a, 702.35b, 702.35c]
@@ -1040,6 +1041,45 @@
             what: This, to: Battlefield, tapped: true,
             combat: Attacking(whom: WhomAttacked(Slot("#name"))),
         )]),
+    )],
+    // The same from another zone. [CR 702.49d]
+    CommanderNinjutsu: [
+        Activated(
+            cost: [
+                Given, Reveal(what: [This]),
+                Return(what: [Type(Creature), Unblocked, ControlledBy(You)], slot: "#name"),
+            ],
+            zone: Hand,
+            body: (effects: [Move(
+                what: This, to: Battlefield, tapped: true,
+                combat: Attacking(whom: WhomAttacked(Slot("#name"))),
+            )]),
+        ),
+        Activated(
+            cost: [
+                Given, Reveal(what: [This]),
+                Return(what: [Type(Creature), Unblocked, ControlledBy(You)], slot: "#name"),
+            ],
+            zone: Command,
+            body: (effects: [Move(
+                what: This, to: Battlefield, tapped: true,
+                combat: Attacking(whom: WhomAttacked(Slot("#name"))),
+            )]),
+        ),
+    ],
+    // The rest of it is about decks. [CR 702.124j]
+    PartnerWith: [Triggered(
+        when: Moves(what: [This], to: Battlefield),
+        body: (
+            targets: [(what: [Player])],
+            effects: [
+                Search(
+                    who: Target(0), optional: "searched", what: [Given], reveal: true, slot: "it",
+                ),
+                Move(what: Slot("it"), to: Hand),
+                Shuffle(who: Slot("searched")),
+            ],
+        ),
     )],
     // [CR 702.52a, 702.52b]
     Dredge: [Replace(

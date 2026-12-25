@@ -364,6 +364,7 @@ impl Game {
                 let linked = self.links(s);
                 linked.and_then(|l| l.things.get(name)).cloned().unwrap_or_default()
             }
+            Ref::Commanders => self.commanders_of(s.you).map(Entity::Object).collect(),
             // Only as long as they are in exile. [CR 702.167c]
             Ref::CraftedWith => {
                 let used = self.links(s).and_then(|l| l.things.get("#crafted"));
@@ -430,8 +431,10 @@ impl Game {
         };
         match v {
             Value::N(n) => *n,
-            Value::StartingLife => self.config.starting_life,
+            Value::StartingLife => self.config.life(self.players.len()),
             Value::OrMore(n) => self.value(n, s, it),
+            Value::CommanderColors => self.identity(s.you).map_or(0, |c| c.len() as i32),
+            Value::CommanderCasts => self.player(s.you).casts.values().sum::<u32>() as i32,
             Value::Given => unreachable!("only in templates"),
             // One value for the whole object. [CR 107.3i, 107.3k]
             Value::X => s.x,
@@ -735,6 +738,10 @@ impl Game {
         match p {
             Palette::These(v) => v.clone(),
             Palette::AnyColor => colors().map(ManaType::from).collect(),
+            Palette::CommanderIdentity => {
+                let all = self.identity(s.you).unwrap_or_default();
+                all.iter().map(ManaType::from).collect()
+            }
             Palette::Chosen(slot) => match self.chosen(slot, s) {
                 Some(Chosen::Word(Word::Color(c))) => vec![(*c).into()],
                 _ => vec![],
@@ -1062,6 +1069,7 @@ impl Game {
                         .into_iter()
                         .any(|t| c.is(t))
             }
+            Filter::In(Zone::Outside) => o.zone == Zone::Outside && self.may_come_in(o),
             Filter::In(z) => o.zone == *z,
             // [CR 205.2b, 205.2c, 300.2]
             Filter::Type(t) => c.is(*t),
@@ -1235,6 +1243,7 @@ impl Game {
             Filter::HasCounter(None) => !o.counters.is_empty(),
             Filter::HasCounter(Some(kind)) => o.counters.contains_key(kind),
             Filter::Token => o.kind.is_token(),
+            Filter::Commander => !self.commanders_in(o).is_empty(),
             Filter::CastFrom(z) => o.announced.as_deref().and_then(|a| a.cast_from) == Some(*z),
             Filter::HasAdventure => self.has_inset(o, c, Layout::Adventure, "Adventure"),
             Filter::HasOmen => self.has_inset(o, c, Layout::Omen, "Omen"),

@@ -246,8 +246,15 @@ note = "M8: Conspiracy Draft."
 
 ["607.2p"]
 hash = "e5929d23156b"
-status = "todo"
-note = "M8: a color chosen before the game begins, for a commander (The Prismatic Piper, Faceless One, Clara Oswald)."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::itself",
+  "crates/engine/src/commanders.rs",
+  "crates/engine/src/state.rs::contains",
+]
+tests = [
+  "crates/cards/tests/rules/commander.rs::the_prismatic_piper",
+]
 
 ["607.2q"]
 hash = "54b361b47d13"

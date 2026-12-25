@@ -155,8 +155,14 @@ note = "M8: Emperor."
 
 ["104.3j"]
 hash = "2850ccfc59b0"
-status = "todo"
-note = "M8: commander damage."
+status = "implemented"
+code = [
+  "crates/engine/src/commanders.rs::is_overrun",
+  "crates/engine/src/state.rs::wears_off",
+]
+tests = [
+  "crates/cards/tests/rules/commander.rs::commander_damage",
+]
 
 ["104.3k"]
 hash = "b838716954fa"

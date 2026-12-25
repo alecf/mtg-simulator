@@ -3,7 +3,7 @@
 
     cargo run -q -p mtg-cards --example dump | python3 crates/cards/check_oracle.py
 
-Mana cost, colors, types, and power/toughness are compared automatically. Oracle
+Mana cost, colors, color identity, types, and power/toughness are compared automatically. Oracle
 text is printed for cards that have any, to be compared by eye. So are the names, costs, and sizes
 on sticker sheets.
 """
@@ -13,7 +13,7 @@ import sys
 import time
 import urllib.request
 
-ours, sheets = json.load(sys.stdin)
+ours, sheets, identities = json.load(sys.stdin)
 theirs = {}
 # The combined face of a meld pair is an entry of its own.
 melded = [c.get("other", {}).get("Meld", {}).get("into") for c in ours]
@@ -83,6 +83,17 @@ for c, t in faces:
         bad += 1
     if t.get("oracle_text"):
         print(f"{c['name']}: {t['oracle_text']!r}")
+# There, basic land types count for the color identity (CR 903.5d has them apart from it).
+made = {"Plains": "White", "Island": "Blue", "Swamp": "Black", "Mountain": "Red", "Forest": "Green"}
+for c, identity in zip(ours, identities, strict=True):
+    sides = [c, *(o for k, o in c.get("other", {}).items() if k != "Meld")]
+    kinds = [t for side in sides if isinstance(side, dict) for t in side.get("subtypes", [])]
+    mine = {*identity, *(made[t] for t in kinds if t in made)}
+    letters = sorted("U" if x == "Blue" else x[0] for x in mine)
+    if c["name"] in theirs and letters != sorted(theirs[c["name"]]["color_identity"]):
+        print(f"MISMATCH {c['name']}: color identity: ours {letters}, "
+              f"Oracle {theirs[c['name']]['color_identity']}")
+        bad += 1
 for s in sheets:
     text = theirs[s["name"]]["oracle_text"].split("\n") if s["name"] in theirs else []
     lines = [line.partition(" — ") for line in text]

@@ -760,7 +760,7 @@ impl Game {
                 self.go_on(f, events);
             }
             Effect::Restart { leaving } => {
-                // However far away. [CR 801.17]
+                // However far away. [CR 728.7, 801.17]
                 let kept = self.ref_objects(leaving, &Scope { beyond: true, ..s.clone() });
                 self.restart(you, &kept, f);
             }
@@ -2351,7 +2351,7 @@ impl Game {
                 let events = all.map(|obj| Event::RemoveFromCombat { obj }).collect();
                 self.go_on(f, events);
             }
-            // [CR 508.7, 508.7a, 508.7b, 508.7c, 508.7d, 801.5a]
+            // [CR 508.7, 508.7a, 508.7b, 508.7c, 508.7d, 508.7e, 801.5a]
             Effect::Reselect { who, what } => {
                 let p = self.ref_players(who, s).first().copied();
                 let what = self.ref_objects(what, s).first().copied();

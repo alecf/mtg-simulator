@@ -884,6 +884,8 @@ impl Game {
             let all = s.targets.iter().chain(s.slots.values()).flatten();
             out.extend(all.filter_map(|e| e.object()).chain(s.cause.objects.iter().copied()));
         }
+        // What players had when they left. [CR 800.4i]
+        out.extend(self.players.iter().filter_map(|p| p.left.as_ref()).flat_map(|l| &l.had));
         // An effect can find what something became. [CR 400.7]
         let mut i = 0;
         while let Some(o) = out.get(i) {

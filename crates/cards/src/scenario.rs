@@ -39,7 +39,12 @@ pub use mtg_engine::{
 };
 
 use crate::CardDb;
-use mtg_engine::{card::CardDef, types::Color, words::Word};
+use mtg_engine::{Leader, Leads};
+use mtg_engine::{
+    card::CardDef,
+    types::{Color, Flag},
+    words::Word,
+};
 use std::sync::Arc;
 
 pub const A: PlayerId = PlayerId(0);
@@ -144,6 +149,7 @@ impl Scenario {
                     None if note == "cloaked" => p.face_down = Some(PlacedFaceDown::Cloaked),
                     None if note == "transformed" => p.transformed = true,
                     None if note == "sick" => p.sick = true,
+                    None if note == "commander" => p.leads = Some(Leads(None)),
                     Some(("on", host)) => p.on = Some(self.host(host)),
                     Some(("damage", n)) => p.damage = n.parse().unwrap(),
                     Some((n, kind)) if n.parse::<u32>().is_ok() => {
@@ -207,6 +213,19 @@ impl Scenario {
         };
         let sheets: Vec<_> = list.split(';').map(|name| sheet(name).clone()).collect();
         self.builder = self.builder.stickers(p, sheets);
+        self
+    }
+    /// Commanders, in the command zone when starting from a position: `"The Prismatic Piper: Blue"`
+    /// with a color chosen for it.
+    pub fn commander(mut self, p: PlayerId, list: &str) -> Self {
+        for entry in list.split(';').map(str::trim) {
+            let (name, color) = entry.split_once(": ").unwrap_or((entry, ""));
+            let is = |c: &&Color| format!("{c:?}") == color;
+            let color = <Color as Flag>::ALL.iter().find(is).copied();
+            let leader = Leader { card: self.card(name), color };
+            self.builder = self.builder.commander(p, leader);
+            self.placed.push((p, name.to_string()));
+        }
         self
     }
     /// Cards outside the game.
@@ -668,7 +687,7 @@ impl Play {
     #[track_caller]
     pub fn activate_nth(&mut self, name: &str, n: usize) -> &mut Self {
         let who = self.decision().player;
-        let zones = [Zone::Battlefield, Zone::Hand, Zone::Graveyard];
+        let zones = [Zone::Battlefield, Zone::Hand, Zone::Graveyard, Zone::Command];
         let found = zones
             .into_iter()
             .find_map(|z| self.find_opt(z, (z != Zone::Battlefield).then_some(who), name));

@@ -778,6 +778,7 @@ Reason = Literal[
     "CopyOrder",
     "WhichTarget",
     "Companion",
+    "CommandZone",
     "GraveyardOrder",
     "PartsOrder",
     "Replacement",
@@ -1014,6 +1015,8 @@ class Card:
     flipped: bool
     #: The names of the cards that represent it, if there are several, as for a melded permanent.
     parts: tuple[str, ...]
+    #: Whether it is a commander, as far as the viewer can tell.
+    commander: bool
     #: Whether it is prepared: a copy of its prepare spell is in exile, for its controller to cast.
     prepared: bool
     #: The sector it is assigned to while there is a space sculptor.
@@ -1026,6 +1029,17 @@ class Card:
     face: Face | None
     #: Only for spells and abilities on the stack.
     announced: Announced | None
+
+
+@dataclass(frozen=True, slots=True)
+class CommanderView:
+    """What everybody knows about a commander."""
+
+    name: str
+    #: How often its owner has cast it from the command zone. Each time makes it cost {2} more.
+    casts: int
+    #: How much combat damage it has dealt to each player. In a Commander game, 21 is too much.
+    dealt: tuple[int, ...]
 
 
 StickerKind = Literal["Name", "Ability", "PowerToughness", "Art"]
@@ -1085,6 +1099,8 @@ class PlayerView:
     shown: tuple[str, ...]
     #: The players within their range of influence, themselves included.
     reach: tuple[int, ...]
+    #: The commanders of their deck, wherever those are.
+    commanders: tuple[CommanderView, ...]
 
 
 @dataclass(frozen=True, slots=True)
@@ -1176,6 +1192,7 @@ def _card(j: Json) -> Card:
         side=j["side"],
         flipped=j["flipped"],
         parts=tuple(j.get("parts", ())),
+        commander=j.get("commander", False),
         prepared=j["prepared"],
         sector=j.get("sector"),
         unlocked=(bool(j["doors"] & 1), bool(j["doors"] & 2)),
@@ -1247,6 +1264,9 @@ def _player(j: Json) -> PlayerView:
         lost=j["lost"],
         shown=tuple(j["shown"]),
         reach=tuple(j["reach"]),
+        commanders=tuple(
+            CommanderView(c["name"], c["casts"], tuple(c["dealt"])) for c in j.get("commanders", ())
+        ),
     )
 
 

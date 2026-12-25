@@ -390,6 +390,9 @@ fn what_the_departed_had() {
     assert_eq!(size(&s), (Some(2), Some(3)));
     // Those of the players who are still there are what they are now.
     assert_eq!(s.names(B, Zone::Battlefield), [""; 0]);
+    // Turns later that is still known.
+    s.to_turn(C, Upkeep).to_turn(A, Upkeep);
+    assert_eq!(size(&s), (Some(2), Some(3)));
 }
 
 // Players who have left aren't opponents any more. [CR 702.125b]

@@ -64,8 +64,13 @@ note = "M8: Vanguard."
 
 ["730.2c"]
 hash = "842f0daeb3f3"
-status = "todo"
-note = "M8: Commander."
+status = "implemented"
+code = [
+  "crates/engine/src/new_games.rs::begin_subgame",
+]
+tests = [
+  "crates/cards/tests/rules/commander.rs::a_subgame",
+]
 
 ["730.3"]
 hash = "cad442ff67ac"
@@ -145,8 +150,13 @@ note = "M8: Vanguard."
 
 ["730.5c"]
 hash = "f5de9a2ee339"
-status = "todo"
-note = "M8: Commander."
+status = "implemented"
+code = [
+  "crates/engine/src/new_games.rs::end_subgame",
+]
+tests = [
+  "crates/cards/tests/rules/commander.rs::a_subgame",
+]
 
 ["730.6"]
 hash = "a1a150bb53f4"

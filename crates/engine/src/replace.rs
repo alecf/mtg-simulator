@@ -203,6 +203,11 @@ static TO_JUNKYARD: LazyLock<Arc<Replace>> = LazyLock::new(|| {
     let command = Instead::To { zone: Zone::Command, reveal: false, bottom: false, shuffle: false };
     effect(moved, vec![command])
 });
+/// "If a commander would be put into its owner's hand or library from anywhere, its owner may put
+/// it into the command zone instead." [CR 903.9b]
+static HOME: LazyLock<Arc<Replace>> =
+    LazyLock::new(|| Arc::new(Replace { may: true, ..(**TO_JUNKYARD).clone() }));
+const TO_COMMAND: AbilityId = AbilityId::new(0, u16::MAX - 1);
 const JUNKYARD: AbilityId = AbilityId::new(0, u16::MAX);
 
 impl Game {
@@ -403,6 +408,18 @@ impl Game {
                 id: Applied { source: obj, ability: JUNKYARD, bearer: None },
                 scope: self.own_scope(obj),
                 what: TO_JUNKYARD.clone(),
+                rule: None,
+            });
+        }
+        if let Event::Move(m) = e
+            && matches!(m.to, Zone::Hand | Zone::Library)
+            && (m.to != o.zone && m.leaders_to.is_none())
+            && self.is_commander(obj)
+        {
+            out.push(Shield {
+                id: Applied { source: obj, ability: TO_COMMAND, bearer: None },
+                scope: Scope { you: o.owner, ..self.own_scope(obj) },
+                what: HOME.clone(),
                 rule: None,
             });
         }
@@ -1006,7 +1023,8 @@ impl Game {
     /// [CR 614.6, 614.9, 615.6]
     fn apply_to(&mut self, f: &mut EventsFrame, i: usize, by: &Shield, most: u32) -> u32 {
         let mut item = f.items.remove(i);
-        if !item.applied.contains(&by.id) {
+        // This one can be applied again if something changes where it goes. [CR 903.9b]
+        if !item.applied.contains(&by.id) && by.id.ability != TO_COMMAND {
             item.applied.push(by.id.clone());
         }
         let applied = item.applied.clone();
@@ -1085,6 +1103,14 @@ impl Game {
                 Instead::To { zone, reveal, bottom, shuffle } => {
                     let Event::Move(m) = &mut item.event else { continue };
                     used = 1;
+                    // The other cards go where they would have gone. [CR 903.9c]
+                    if by.id.ability == TO_COMMAND
+                        && self.parts(self.obj(m.obj)).iter().any(|p| !self.leads(&p.kind))
+                        && matches!(self.obj(m.obj).kind, ObjKind::Merged(_))
+                    {
+                        m.leaders_to = Some(*zone);
+                        continue;
+                    }
                     // [CR 731.3e]
                     if let Would::Move { what: moving, .. } = &what.would
                         && self.cards_of_token(m.obj, moving, &scope)

@@ -6,7 +6,7 @@ use crate::{
     eval::{Paying, Scope},
     kinds::Has,
     state::Game,
-    types::{ColorSet, Entity, ManaCost, ManaType, ObjId, PlayerId},
+    types::{ColorSet, Entity, ManaCost, ManaSymbol, ManaType, ObjId, PlayerId},
 };
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
@@ -105,6 +105,11 @@ impl Game {
     /// The increases, as additional parts of the cost. [CR 601.2f]
     pub(crate) fn increases(&self, all: &[Changer], s: &Scope, guess: bool) -> Vec<Cost> {
         let mut out = vec![];
+        if s.paying == Paying::Cast {
+            // The "commander tax". [CR 903.8]
+            let two = Cost::Mana(ManaCost(vec![ManaSymbol::Generic(2)]));
+            out.extend(std::iter::repeat_n(two, self.times_led(s.you, s.source)));
+        }
         for ((from, _, c), n) in self.changes_for(all, s, guess) {
             if let Adjust::More(more) = &c.by {
                 // Fixed now: "you" in them is the one with the ability.
