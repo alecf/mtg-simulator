@@ -108,10 +108,11 @@
   cards (`leftovers.rs`, `sectors.rs`).
 
 ## Next step
-M8, in stages: (1) free-for-all and players leaving (800, 802, 806), written but not in the repo yet;
-(2) limited range, attack left or right, one chosen defender (801, 803, 506.2a); (3) Commander (903,
-702.124); (4) teams (805, 804, 807 to 811); (5) the casual variants. Rules that wait for it have a
-note "M8: ..." in the ledger. Then its criteria in `rules/milestones.py`.
+M8, in stages. (1) Free-for-all and players leaving (800, 802, 806) is done: `leaving.rs`, tests in
+`multiplayer.rs`. (2) Limited range, attack left or right, one chosen defender (801, 803, 506.2a):
+written, not in the repo yet; (3) Commander (903, 702.124); (4) teams (805, 804, 807 to 811); (5) the
+casual variants. Rules that wait have a note "M8: ..." in the ledger. Then its criteria in
+`rules/milestones.py`. Still open for M7: its mutation run (`git diff bf23399` in the engine) and tag.
 
 ## Working quickly
 - Rules tests while editing: `CARGO_TARGET_DIR=target/fast cargo test --profile fast -p mtg-cards
@@ -132,19 +133,14 @@ note "M8: ..." in the ledger. Then its criteria in `rules/milestones.py`.
   test with `MTG_ENDS=1 … -- --nocapture`: it prints what stands for all final states, which has to stay
   the same. What is left is spread thinly: applying the layers (a third of it for the invariant
   check), working out which actions are possible, and copying the game for `with_form`/`as_played`.
-- Mutation run of M6 (844 mutants): 32 survive. All but two make no difference that can be seen, or
+- Mutation run of M6 (844 mutants): 32 survived. All but two make no difference that can be seen, or
   only for combinations no real card is known to have (costs of two abilities with one name, 607.5;
-  a copy of a modal epic spell). The two are about choosing among opponents for a cost (`Cost::
-  ChooseOpponent`), which M8 has to test.
+  a copy of a modal epic spell). The two were about a gift with several opponents; there is a test now.
 - Each example of an `implemented` rule needs a test with the tag `RULE#n`, or a reason
   (`ledger.py set` with "RULE#n reason"). `rules/milestones.py examples` checks it, and has to be
   among the criteria of every milestone from M6 on.
 
 ## Known problems
-- Choosing a protector among several opponents (310.9a, 704.5x) is written but can't
-  be tested before M8.
-- Only two-player games (multiplayer is M8). Redistributing life totals (119.7, 119.8) waits
-  for it too.
 - Casting face down isn't offered when an effect lets a player cast a certain card while
   something resolves or while searching.
 - `Boost` counts a computed amount below zero as zero (107.1b); doubling is `Multiply`.

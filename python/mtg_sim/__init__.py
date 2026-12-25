@@ -198,6 +198,7 @@ class Game:
         return types.answer_from_json(json.loads(self._game.suggest(agent, seed)))
 
     def concede(self, player: int) -> None:
+        """Give up. The game goes on if at least two others are still in it."""
         self._game.concede(player)
 
     def copy(self) -> Game:

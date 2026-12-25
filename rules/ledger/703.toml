@@ -133,7 +133,7 @@ tests = [
 hash = "e3cab7cd042f"
 status = "implemented"
 code = [
-  "crates/engine/src/combat.rs::step_block",
+  "crates/engine/src/combat.rs::begin_blocks",
 ]
 tests = [
   "crates/cards/tests/rules/combat.rs::illegal_declarations_are_refused",

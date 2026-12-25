@@ -281,3 +281,23 @@ decklist) until a card has been brought in without being shown.
   to be added to the list there.
 - **Dependencies are built with full optimisation for tests**: that happens once, and makes the random
   games about 4% faster. More for the engine or the tests costs as much in building as it saves.
+
+## Several players (8xx)
+- **Whoever leaves in the middle of something** (800.4a): what they were casting, activating, paying for,
+  attacking, or blocking with isn't finished, and their spells and abilities stop resolving where they
+  are. If another player is in the middle of casting or paying for something at that moment, they
+  finish that first, and what was about to happen at once happens.
+- **Last known information about a player beats old rulings** (800.4i): an old ruling makes Entropic
+  Specter 0/0 when the chosen player leaves. The rule now says that effects use what was last known
+  about that player, so it keeps the size of their hand. That goes for the cards in their hand,
+  library, and graveyard, and for the permanents they controlled.
+- **Who answers for somebody who has left** (800.4g, 800.4h): for a spell or ability, its controller chooses
+  another opponent, or answers if there is none; for a rule, the next player in turn order does.
+- **Cards that were face down are named to everybody as their owner leaves** (702.143f, 708.9):
+  `PlayerView.shown` lists them, since the cards themselves aren't in the game any more.
+- **Redistributing life totals** (119.7, 119.8): each player gets one of the totals, and a player is only
+  offered those they can get, so that everybody can have one in the end.
+- **"Nobody else blocks" is known once the last defending player has declared blockers** (802.4a), so
+  "blocks alone" triggers only then, although defending players block one after another.
+- **Players sit in the order in which they are given** (800.5). Seating them at random (806.3) is up to
+  whoever makes the game, later the batch runner.

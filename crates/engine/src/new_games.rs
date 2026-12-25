@@ -55,6 +55,7 @@ impl Game {
         // Everybody keeps the sheets they have. [CR 123.2c]
         for (new, old) in g.players.iter_mut().zip(&self.players) {
             new.stickers.clone_from(&old.stickers);
+            (new.lost, new.left) = (old.lost, old.left.clone()); // Those who have left stay away.
         }
         g.carry_on(self);
         g
@@ -143,7 +144,8 @@ impl Game {
                 (new.known_by, new.in_main) = (known_by, Some(id));
             }
         }
-        g.turn.active = PlayerId(g.rng.below(g.players.len()) as u8);
+        let there: Vec<_> = g.players_from(PlayerId(0)).collect();
+        g.turn.active = there[g.rng.below(there.len())];
         g.frames = vec![Frame::Setup(Setup::Companions(0))];
         g.apply_layers();
         let game = std::mem::replace(self, g);
@@ -180,9 +182,13 @@ impl Game {
     pub(crate) fn end_subgame(&mut self) {
         let main = self.main.take().expect("this is a subgame");
         let MainGame { mut game, winners } = *main;
-        for (card, o) in self.cards_there() {
+        // Also those of players who have left only the subgame.
+        let away = self.players.iter().zip(&game.players).filter(|(_, p)| p.left.is_none());
+        let away = away.filter_map(|(p, _)| p.left.as_ref()).flat_map(|l| l.cards.clone());
+        let there = self.cards_there().into_iter().map(|(c, o)| (c, o.zone));
+        for (card, zone) in there.chain(away).collect::<Vec<_>>() {
             // [CR 730.5a]
-            let zone = if o.zone == Zone::Outside { o.zone } else { self.deck_of(card) };
+            let zone = if zone == Zone::Outside { zone } else { self.deck_of(card) };
             // The numbers used in the subgame aren't used again.
             game.next_obj = game.next_obj.max(self.next_obj);
             game.put_card(card, zone);

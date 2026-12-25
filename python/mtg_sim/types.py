@@ -328,6 +328,14 @@ class ChooseWord:
 
 
 @dataclass(frozen=True, slots=True)
+class ChooseLifeTotal:
+    """Have this player get the life total that the player `of` has now."""
+
+    player: int
+    of: int
+
+
+@dataclass(frozen=True, slots=True)
 class ChangeTarget:
     """Change this target: of the `part`th mode, for the `target`th instance of
     the word "target", the `nth` one. All count from 0."""
@@ -452,6 +460,7 @@ Choice = (
     | AddMana
     | ChooseWord
     | ChangeTarget
+    | ChooseLifeTotal
     | ChangeRoll
     | RerollDie
     | ChooseSticker
@@ -554,6 +563,8 @@ def _choice(j: Json) -> Choice:
             return AddMana(m)
         case {"Word": {"Color": w} | {"Subtype": w}}:
             return ChooseWord(w)
+        case {"LifeTotal": {"player": p, "of": o}}:
+            return ChooseLifeTotal(p, o)
         case {"ChangeTarget": {"part": p, "target": t, "nth": n}}:
             return ChangeTarget(p, t, n)
     raise ValueError(f"unknown choice {j!r}")
@@ -725,6 +736,7 @@ Reason = Literal[
     "Untap",
     "TimestampOrder",
     "Protector",
+    "StandIn",
     "Amount",
     "ReductionOrder",
     "PaymentOrder",
@@ -745,6 +757,7 @@ Reason = Literal[
     "WhereInName",
     "KeepStickers",
     "WhoChooses",
+    "LifeTotal",
     "Separate",
     "ChoosePile",
     "Permission",
@@ -1067,6 +1080,8 @@ class PlayerView:
     lands_played: int
     mulligans: int
     lost: str | None
+    #: The names of the cards they had face down when they left the game.
+    shown: tuple[str, ...]
 
 
 @dataclass(frozen=True, slots=True)
@@ -1225,6 +1240,7 @@ def _player(j: Json) -> PlayerView:
         lands_played=j["lands_played"],
         mulligans=j["mulligans"],
         lost=j["lost"],
+        shown=tuple(j["shown"]),
     )
 
 

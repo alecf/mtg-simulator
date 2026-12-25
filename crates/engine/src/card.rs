@@ -1342,6 +1342,9 @@ pub enum InCombat {
         #[serde(default)]
         whom: Option<Ref>,
     },
+    /// For tokens: that many for each of these players, attacking "that player or a planeswalker
+    /// they control". [CR 702.116a]
+    AttackingEach(Ref),
     Blocking {
         #[serde(default)]
         what: Option<Ref>,
@@ -1429,6 +1432,9 @@ pub struct OtherNumber {
     pub max: u32,
 }
 
+fn a_player() -> Vec<Filter> {
+    vec![Filter::Player]
+}
 fn players() -> Ref {
     Ref::Players
 }
@@ -1452,6 +1458,10 @@ pub struct Target {
     /// [CR 601.7, 602.3]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub by: Option<Ref>,
+    /// "For each opponent, ... target ... that player controls": this many for each of these
+    /// players, at most one. All of them are `Target(n)`. [CR 608.2f]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub each: Option<Ref>,
 }
 
 fn library() -> Vec<Zone> {
@@ -1470,7 +1480,7 @@ fn only_this() -> Vec<Filter> {
 impl Target {
     /// "Target [what]".
     pub fn one(what: Vec<Filter>) -> Self {
-        Target { what, min: value_one(), max: value_one(), divide: None, by: None }
+        Target { what, min: value_one(), max: value_one(), divide: None, by: None, each: None }
     }
 }
 
@@ -1629,6 +1639,11 @@ pub enum When {
         who: Ref,
         #[serde(default)]
         what: Vec<Filter>,
+    },
+    /// "Whenever a player loses the game." [CR 603.9]
+    Loses {
+        #[serde(default = "a_player")]
+        who: Vec<Filter>,
     },
     /// "Whenever [who] discards [what]", which is where it was put by then. Cycling one is
     /// discarding it. [CR 701.9, 702.29d]
@@ -2423,6 +2438,9 @@ pub enum Effect {
     },
     /// Two players exchange life totals. [CR 119.7, 119.8]
     ExchangeLife(Ref),
+    /// "Redistribute any number of [these] players' life totals": each of them gets one of those.
+    /// [CR 119.7, 119.8]
+    RedistributeLife(Ref),
     Draw {
         who: Ref,
         #[serde(default = "value_one")]

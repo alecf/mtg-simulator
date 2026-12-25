@@ -77,6 +77,8 @@ tests = [
   "crates/cards/tests/rules/fine_points.rs::who_chooses_first_whatever_is_older",
   "crates/cards/tests/rules/interactions.rs::each_player_chooses",
   "crates/cards/tests/rules/libraries.rs::everybody_searches",
+  "crates/cards/tests/rules/multiplayer.rs::blocks_of_several_players",
+  "crates/cards/tests/rules/multiplayer.rs::combat_damage_in_turn_order",
   "crates/cards/tests/rules/spells.rs::each_player_sacrifices",
   "crates/cards/tests/rules/triggers.rs::the_order_of_triggers",
 ]

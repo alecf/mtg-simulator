@@ -774,7 +774,8 @@ impl Game {
         Some(on.iter().map(does).collect())
     }
     fn new_controller(&self, r: &Ref, s: &Scope, of: ObjId) -> Option<PlayerId> {
-        self.ref_players(r, &s.about(of.into())).first().copied()
+        let to = self.ref_players(r, &s.about(of.into())).first().copied();
+        to.filter(|p| self.is_playing(*p)) // [CR 800.4b]
     }
     fn keep(&self, objects: &[ObjId]) -> Before {
         let one = |id: &ObjId| {

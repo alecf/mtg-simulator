@@ -22,6 +22,19 @@ def test_python_agents_play_a_whole_game() -> None:
         assert again == outcome
 
 
+def test_a_game_goes_on_when_somebody_has_lost() -> None:
+    """With three players, two have lost before the last one wins (CR 800.4, 104.2a)."""
+    for seed in range(3):
+        game = Game([GREEN, RED, GREEN], seed=seed, check_invariants=True)
+        assert len(game.observe(2).players) == 3
+        game.concede(1)
+        assert game.outcome is None
+        outcome = play(game, [random_agent(n) for n in range(3)])
+        assert outcome.winner in (0, 2)
+        assert outcome.lost[1] == "Conceded"
+        assert [reason is None for reason in outcome.lost].count(True) == 1
+
+
 def test_types_match_the_engine() -> None:
     assert set(get_args(types.Reason)) == set(_native.variants("Reason"))
     assert len(get_args(types.Choice)) == len(_native.variants("Choice"))
@@ -298,8 +311,9 @@ def test_mistakes_are_reported() -> None:
         Game([GREEN, GREEN], starting_live=3)
     with pytest.raises(ValueError, match="unknown agents"):
         simulate([GREEN, RED], games=1, agents="Perfect")
-    with pytest.raises(ValueError, match="two-player"):
-        Game([GREEN] * 3)
+    for players in (1, 17):
+        with pytest.raises(ValueError, match="2 to 16 players"):
+            Game([GREEN] * players)
     with pytest.raises(ValueError, match="count"):
         mtg_sim.parse_decklist("Forest")
 

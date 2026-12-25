@@ -146,15 +146,18 @@ tests = [
 
 ["708.9"]
 hash = "fdb4fc89649d"
-status = "todo"
-note = "M8: a player who leaves a multiplayer game (M7: components of merged permanents). The rest is done."
+status = "implemented"
 code = [
   "crates/engine/src/event.rs::move_object",
   "crates/engine/src/face_down.rs::show_face_down",
+  "crates/engine/src/leaving.rs",
+  "crates/engine/src/leaving.rs::leave",
+  "crates/engine/src/observe.rs",
 ]
 tests = [
   "crates/cards/tests/rules/face_down.rs::revealed_when_it_leaves",
   "crates/cards/tests/rules/face_down.rs::who_may_look",
+  "crates/cards/tests/rules/multiplayer.rs::face_down_cards_of_somebody_who_leaves",
 ]
 
 ["708.10"]

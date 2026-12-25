@@ -39,8 +39,13 @@ tests = [
 
 ["726.4"]
 hash = "611417aef357"
-status = "todo"
-note = "M8: a player leaving a multiplayer game."
+status = "implemented"
+code = [
+  "crates/engine/src/leaving.rs::see_off",
+]
+tests = [
+  "crates/cards/tests/rules/multiplayer.rs::the_monarch_leaves",
+]
 
 ["726.5"]
 hash = "8abb63801838"

@@ -321,14 +321,14 @@ tests = [
 
 ["704.5x"]
 hash = "100d4adfee32"
-status = "todo"
-note = "M8: a protector who has left the game."
+status = "implemented"
 code = [
   "crates/engine/src/frame.rs",
   "crates/engine/src/frame.rs::state_based_actions",
 ]
 tests = [
   "crates/cards/tests/rules/battles.rs::a_battle_without_a_protector",
+  "crates/cards/tests/rules/multiplayer.rs::a_siege_among_several",
 ]
 
 ["704.5y"]

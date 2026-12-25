@@ -351,6 +351,9 @@ knows nothing of a bargain ability that something else gave the spell (607.5).
 | "The player plays that card if able. They can activate mana abilities only if the mana is spent on it" | `CastPaying(who: .., what: .., play: true, must: true, spend_all: true)` |
 | "At the beginning of your second main phase" | `when: MainPhase(whose: You, nth: 2)` |
 | "Your life total becomes equal to your starting life total" | `SetLife(who: You, to: StartingLife)` |
+| "Redistribute any number of players' life totals" | `RedistributeLife(Players)` |
+| "For each opponent, gain control of target permanent that player controls" | `targets: [(what: [..], each: Opponents)]`: one for each of them, all of them `Target(0)` |
+| "For each of them, exile ..., then ..." (several targets, one after the other) | `ForEach(what: Target(0), slot: "it", do: [..])` |
 | "As you put this into your deck, circle two colors"; "one mana of either of the circled colors" | `circles: 2` beside the name; `AddManaOf(choices: Circled)`. In a deck list the card is "Cryptic Spires (W U)" |
 | "You may plot nonland cards from the top of your library" | `SpecialFrom(word: Plot, zone: Library, what: [..])` |
 | "Companion — Each nonland card in your starting deck has an odd mana value" | `Companion(each: [Not(Type(Land))], is: [Not(EvenManaValue)])` |
@@ -399,7 +402,8 @@ keyword action made of known instructions is an entry there and in `Act`.
 | "Clash with an opponent. If you win, ..." | `Act(act: Clash, who: Each([You, Slot("opponent")]), slot: "won")` |
 
 `ForEach(what, slot, do)` carries out instructions for one after another of several objects or
-players, in the order that 701.44d describes.
+players: those of one player after another in turn order, and among those of one player in the order
+that the controller of the spell or ability chooses (608.2f).
 
 Some have code of their own:
 

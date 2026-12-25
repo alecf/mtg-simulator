@@ -2,24 +2,36 @@
 
 ["806.1"]
 hash = "2dc3e1d93ea9"
-status = "todo"
+status = "definitional"
+note = "Describes the variant: more than two players without teams, which is how a game is played unless its options say otherwise."
+tests = [
+  "crates/cards/tests/rules/multiplayer.rs::the_last_one_in_the_game_wins",
+]
 
 ["806.2"]
 hash = "2df345c98d14"
-status = "todo"
+status = "definitional"
+note = "The options are fields of `Config`, which doesn't change once a game is made. The default ones are in 806.2a to 806.2c."
 
 ["806.2a"]
 hash = "3fa31b483e38"
 status = "todo"
+note = "M8: limited range of influence."
 
 ["806.2b"]
 hash = "a019d1e912ef"
 status = "todo"
+note = "M8: attacking left or right."
+tests = [
+  "crates/cards/tests/rules/multiplayer.rs::attacking_two_players",
+]
 
 ["806.2c"]
 hash = "8f536ed1f9b2"
 status = "todo"
+note = "M8: deploying creatures."
 
 ["806.3"]
 hash = "71fa88f7c9c1"
 status = "todo"
+note = "M9: the batch runner has to seat the players at random."

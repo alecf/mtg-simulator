@@ -38,8 +38,13 @@ tests = [
 
 ["727.4"]
 hash = "749bcf6cb88a"
-status = "todo"
-note = "M8: a player leaving a multiplayer game with the initiative."
+status = "implemented"
+code = [
+  "crates/engine/src/leaving.rs::see_off",
+]
+tests = [
+  "crates/cards/tests/rules/multiplayer.rs::the_initiative_goes_to_somebody_else",
+]
 
 ["727.5"]
 hash = "c8c41a33156c"

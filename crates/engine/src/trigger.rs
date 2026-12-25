@@ -38,7 +38,7 @@ impl When {
             if what.iter().any(|f| matches!(f, Filter::Among(crate::card::Ref::TiedTo(_)))))
     }
     /// Whether the ability is looked for as things were before the event.
-    /// [CR 603.10, 603.10a, 603.10b, 603.10c, 603.10e]
+    /// [CR 603.10, 603.10a, 603.10b, 603.10c, 603.10e, 603.10f]
     fn looks_back(&self) -> bool {
         match self {
             // "When this enters from a graveyard" is about what is there now. [CR 603.6a]
@@ -49,6 +49,7 @@ impl When {
             | When::Unattached { .. }
             | When::PhasesOut { .. }
             | When::LosesControl { .. }
+            | When::Loses { .. }
             // What sacrifices itself has exploited itself. [CR 702.110b]
             | When::Does { act: Act::Exploit, .. } => true,
             // Of something everybody could see.
@@ -331,6 +332,17 @@ impl Game {
                 // it can be several cards that are put somewhere. [CR 713.8, 713.8e]
                 let about = if when.looks_back() { vec![old.id; new.len().min(1)] } else { new };
                 out.extend(about.into_iter().filter(|o| is(*o, what)).map(object));
+            }
+            // Also what leaves with its owner. [CR 603.6c, 800.4a]
+            (
+                When::Moves { what, from: Some(Zone::Battlefield), to: None, .. },
+                Event::Leave { gone, .. },
+            ) => out.extend(gone.iter().filter(|o| is(**o, what)).copied().map(object)),
+            // Whatever the reason. [CR 603.9]
+            (When::Loses { who }, Event::LoseGame { player, .. }) => {
+                if self.has_qualities(Entity::Player(*player), who, s) {
+                    out.push(Cause { player: Some(*player), ..Cause::default() });
+                }
             }
             // [CR 701.9a]
             (
@@ -625,7 +637,14 @@ impl Game {
                 // Those declared, and one that an effect has block. Not what enters the
                 // battlefield blocking. [CR 509.1i, 509.3, 509.3a, 509.3b, 509.3e, 509.3f, 509.4]
                 let (blocks, before): (Vec<_>, _) = match e {
-                    Event::Block { blocks } => (blocks.clone(), true),
+                    // Which one blocks alone is known once every defending player has declared
+                    // blocks. [CR 506.5, 802.4]
+                    Event::Block { last: false, .. } if *alone => return out,
+                    Event::Block { .. } if *alone => {
+                        let all = self.turn.attackers.iter();
+                        (all.flat_map(|a| a.blockers.iter().map(|b| (*b, a.obj))).collect(), true)
+                    }
+                    Event::Block { blocks, .. } => (blocks.clone(), true),
                     Event::Join { obj, joins: Some(Joins::Block { attacker, fresh, .. }) } => {
                         let band = self.band(attacker.expect("it blocks something"));
                         (band.into_iter().map(|a| (*obj, a)).collect(), *fresh)
@@ -656,7 +675,7 @@ impl Game {
             (When::BecomesBlocked { what, by, each, least }, _) => {
                 // [CR 509.3c, 509.3d, 509.3e]
                 let (blocks, before): (Vec<_>, _) = match e {
-                    Event::Block { blocks } => (blocks.clone(), true),
+                    Event::Block { blocks, .. } => (blocks.clone(), true),
                     Event::BecomeBlocked { obj } => {
                         if !each && by.is_empty() && *least == 1 && is(*obj, what) {
                             out.push(object(*obj));
@@ -689,8 +708,9 @@ impl Game {
                 }
             }
             // [CR 508.3f, 509.3g]
-            (When::Unblocked { what }, Event::Block { .. }) => {
-                let free = self.turn.attackers.iter().filter(|a| a.blocked == Some(false));
+            (When::Unblocked { what }, Event::Block { by, .. }) => {
+                let of = |a: &&Attacker| a.blocked == Some(false) && a.defender == *by;
+                let free = self.turn.attackers.iter().filter(of);
                 for a in free.filter(|a| is(a.obj, what)) {
                     let (player, other) = (Some(a.defender), a.target);
                     out.push(Cause { player, other, ..object(a.obj) });

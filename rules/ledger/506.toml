@@ -23,6 +23,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/combat.rs::unblocked_attackers_damage_the_player",
   "crates/cards/tests/rules/declaring.rs::attacking_planeswalkers",
+  "crates/cards/tests/rules/multiplayer.rs::attacking_two_players",
 ]
 
 ["506.2a"]
@@ -139,6 +140,7 @@ tests = [
   "crates/cards/tests/rules/keeping.rs::an_attacker_becomes_a_battle",
   "crates/cards/tests/rules/keeping.rs::the_protector_takes_the_siege",
   "crates/cards/tests/rules/layers.rs::control_changes_during_combat",
+  "crates/cards/tests/rules/multiplayer.rs::attacking_somebody_who_leaves",
   "crates/cards/tests/rules/phasing.rs::removed_from_combat",
   "crates/cards/tests/rules/replacing.rs::regenerating_in_combat",
 ]

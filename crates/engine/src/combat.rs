@@ -107,14 +107,14 @@ impl Rule<'_> {
 }
 
 impl Game {
-    /// "Defending player" for what this scope is about. [CR 508.5]
+    /// "Defending player" for what this scope is about. [CR 508.5, 508.5a, 802.2a]
     pub(crate) fn defender_of(&self, s: &Scope) -> Option<PlayerId> {
         let of = |o: &ObjId| self.turn.defenders.iter().rev().find(|x| x.0 == *o).map(|x| x.1);
         s.defender.or_else(|| s.cause.objects.iter().chain([&s.source]).find_map(of))
     }
 
     /// What the active player's creatures could attack, and who defends it.
-    /// [CR 506.2, 508.1b, 306.6, 310.5]
+    /// [CR 506.2, 508.1b, 306.6, 310.5, 802.1, 802.2, 802.3]
     pub(crate) fn attackable(&self) -> Vec<(Entity, PlayerId)> {
         let defending = |p: &PlayerId| *p != self.turn.active;
         let players = self.apnap().filter(defending).map(|p| (p.into(), p));
@@ -125,13 +125,13 @@ impl Game {
     /// Who defends this if it is attacked, if it can be. [CR 506.3, 508.5]
     pub(crate) fn defended_by(&self, e: Entity) -> Option<PlayerId> {
         match e {
-            Entity::Player(p) => Some(p),
+            Entity::Player(p) => Some(p).filter(|p| self.is_playing(*p)),
             Entity::Object(o) => {
                 let there = self.present(o).filter(|o| o.zone == Zone::Battlefield)?;
                 let c = self.chars(o);
                 // [CR 310.5, 310.9b, 310.9c, 310.9d]
                 if c.is(CardType::Battle) {
-                    return there.protector;
+                    return there.protector.filter(|p| self.is_playing(*p));
                 }
                 c.is(CardType::Planeswalker).then_some(there.controller?)
             }
@@ -181,7 +181,7 @@ impl Game {
     // ---- Attacking ----
 
     /// The attacks there are to choose from.
-    // Restrictions and requirements of all kinds. [CR 508.1a, 508.1b, 508.1c, 508.1d]
+    // Restrictions and requirements of all kinds. [CR 508.1a, 508.1b, 508.1c, 508.1d, 802.3a]
     fn attacks(&self) -> Pairing {
         let active = self.turn.active;
         let able = |o: &ObjId| {
@@ -376,7 +376,7 @@ impl Game {
                 }
                 let now = bands.last().expect("it is open").clone();
                 let target = |o: ObjId| chosen.iter().find(|x| x.0 == o).map(|x| x.1);
-                // [CR 702.22c, 702.22d]
+                // [CR 702.22c, 702.22d, 802.3b]
                 let could = |o: &ObjId| {
                     let in_one = |b: &Vec<ObjId>| b.contains(o) && b.len() > 1;
                     target(*o) == target(now[0])
@@ -572,6 +572,18 @@ impl Game {
             Joins::Attack(None) if you == self.turn.active && self.turn.step.is_combat() => {
                 (self.attackable().into_iter().map(|x| x.0).collect(), Reason::AttackWhat)
             }
+            Joins::AttackNear(p) if you == self.turn.active && self.turn.step.is_combat() => {
+                let theirs = |(e, by): &(Entity, PlayerId)| {
+                    let battle = |o| self.chars(o).is(CardType::Battle);
+                    by == p && !e.object().is_some_and(battle)
+                };
+                let all = self.attackable().into_iter().filter(theirs);
+                (all.map(|x| x.0).collect(), Reason::AttackWhat)
+            }
+            Joins::AttackNear(_) => {
+                *joins = None;
+                return true;
+            }
             Joins::Block { attacker: None, .. } => {
                 let against = self.turn.attackers.iter().filter(|a| a.defender == you);
                 (against.map(|a| a.obj.into()).collect(), Reason::BlockWhat)
@@ -592,7 +604,7 @@ impl Game {
             }
         };
         *joins = Some(match joins {
-            Some(Joins::Attack(_)) => Joins::Attack(Some(chosen)),
+            Some(Joins::Attack(_) | Joins::AttackNear(_)) => Joins::Attack(Some(chosen)),
             _ => Joins::Block { attacker: chosen.object(), unblocked: false, fresh: false },
         });
         true
@@ -613,6 +625,8 @@ impl Game {
         let there = |g: &Game| g.turn.attackers.iter().any(|a| a.obj == obj);
         let done = match join {
             _ if !self.can_join(obj) || !step.is_combat() => false,
+            // Not known yet, while it is only considered how it would enter.
+            Joins::AttackNear(_) => false,
             Joins::Attack(target) => {
                 let target =
                     target.filter(|t| self.defended_by(*t).is_some_and(|p| Some(p) != you));
@@ -801,12 +815,24 @@ impl Game {
     }
 
     // [CR 509.1, 509.1d, 509.1e, 509.1f, 509.1g, 509.1h, 509.1i, 734.1, 703.4j]
-    pub(crate) fn step_block(&mut self, f: Declare<ObjId>) {
-        let player = self.next_player(self.turn.active);
+    /// Each player whose attackers there are, in turn order. [CR 802.4, 802.4a, 802.4b]
+    pub(crate) fn begin_blocks(&mut self) {
+        let mut each: Vec<_> = self.turn.attackers.iter().map(|a| a.defender).collect();
+        let (n, active) = (self.players.len(), self.turn.active.index());
+        each.sort_by_key(|p| (p.index() + n - active) % n);
+        each.dedup();
+        for p in each.into_iter().rev() {
+            self.frames.push(Frame::Block(p, Declare::Choose));
+        }
+    }
+    pub(crate) fn step_block(&mut self, player: PlayerId, f: Declare<ObjId>) {
+        if !self.is_playing(player) {
+            return self.blocks_are(player, vec![]);
+        }
         match f {
             Declare::Choose => {
                 let answer = self.answer.take();
-                self.frames.push(Frame::Block(Declare::Choose));
+                self.frames.push(Frame::Block(player, Declare::Choose));
                 let Some(answer) = answer else {
                     let kind = Kind::Block(self.blocks(player));
                     return self.ask(player, Reason::Blockers, kind);
@@ -826,7 +852,7 @@ impl Game {
                     let costs = ToPay::all(cost, chosen[0].0);
                     Declare::Pay { chosen, with, now: None, costs, before: self.snapshot() }
                 };
-                *self.frames.last_mut().expect("just pushed") = Frame::Block(next);
+                *self.frames.last_mut().expect("just pushed") = Frame::Block(player, next);
             }
             Declare::Band { .. } | Declare::Options { .. } => unreachable!("only for attacking"),
             Declare::Pay { chosen, with, now, mut costs, before } => {
@@ -838,16 +864,20 @@ impl Game {
                     None => Declare::Finish { chosen, with },
                     now => Declare::Pay { chosen, with, now, costs, before },
                 };
-                self.frames.push(Frame::Block(next));
+                self.frames.push(Frame::Block(player, next));
                 if let Some(now) = now {
                     self.pay(player, &now.cost, Scope::new(now.of, player));
                 }
             }
             Declare::Finish { mut chosen, .. } => {
                 chosen.retain(|(o, _)| self.controls(player, *o));
-                self.propose(vec![Event::Block { blocks: chosen }]);
+                self.blocks_are(player, chosen);
             }
         }
+    }
+    fn blocks_are(&mut self, by: PlayerId, blocks: Vec<(ObjId, ObjId)>) {
+        let last = !self.frames.iter().any(|f| matches!(f, Frame::Block(..)));
+        self.propose(vec![Event::Block { by, last, blocks }]);
     }
 
     // ---- Damage ----
@@ -866,7 +896,11 @@ impl Game {
             let has = |k| has(o, k) && self.divided_by_other(*o).is_none();
             (has(Keyword::TrampleOverPlaneswalkers), has(Keyword::Trample))
         });
-        all.extend(&self.turn.blockers);
+        // [CR 802.5]
+        let mut blockers = self.turn.blockers.clone();
+        let turn: Vec<_> = self.apnap().map(Some).collect();
+        blockers.sort_by_key(|o| turn.iter().position(|p| *p == self.obj(*o).controller));
+        all.extend(blockers);
         if let Some(before) = before {
             all.retain(|o| !before.contains(o) || has(o, Keyword::DoubleStrike));
         } else {
@@ -1023,6 +1057,8 @@ impl Game {
 
     // [CR 510.1, 510.1a, 510.1c, 510.1d, 510.1e, 510.2, 302.4a]
     pub(crate) fn step_combat_damage(&mut self, mut f: CombatDamage) {
+        // Somebody may have left with them.
+        f.left.retain(|o| self.present(*o).is_some());
         let Some(&source) = f.left.last() else {
             if !f.events.is_empty() {
                 self.propose(f.events);

@@ -25,6 +25,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/ending.rs::conceding",
   "crates/cards/tests/rules/ending.rs::zero_life_loses",
+  "crates/cards/tests/rules/multiplayer.rs::the_last_one_in_the_game_wins",
 ]
 
 ["104.2b"]
@@ -174,6 +175,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/ending.rs::losing_together_is_a_draw",
   "crates/cards/tests/rules/limits.rs::an_effect_says_someone_loses",
+  "crates/cards/tests/rules/multiplayer.rs::everybody_at_once",
 ]
 
 ["104.4b"]
@@ -238,8 +240,14 @@ note = "An agreement between players in a tournament."
 
 ["104.5"]
 hash = "a24fd6993d82"
-status = "todo"
-note = "M8: a game that goes on without a player who has lost."
+status = "implemented"
+code = [
+  "crates/engine/src/leaving.rs::is_playing",
+  "crates/engine/src/leaving.rs::see_off",
+]
+tests = [
+  "crates/cards/tests/rules/multiplayer.rs::the_last_one_in_the_game_wins",
+]
 
 ["104.6"]
 hash = "e31a0ba91806"

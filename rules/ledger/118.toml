@@ -494,7 +494,7 @@ tests = [
 hash = "132c464770a2"
 status = "implemented"
 code = [
-  "crates/engine/src/announce.rs::only",
+  "crates/engine/src/announce.rs::player",
   "crates/engine/src/announce.rs::step_pay",
 ]
 tests = [

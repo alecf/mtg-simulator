@@ -119,8 +119,14 @@ tests = [
 
 ["602.3a"]
 hash = "11795a4f0bfe"
-status = "todo"
-note = "M8: several opponents."
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::step_announce",
+  "crates/engine/src/announce.rs::who_chooses",
+]
+tests = [
+  "crates/cards/tests/rules/multiplayer.rs::cuombajj_witches",
+]
 
 ["602.3b"]
 hash = "9bb8e1598ae8"

@@ -54,6 +54,9 @@ pub struct Announce {
     spends_all: bool,
 }
 impl Announce {
+    pub(crate) fn player(&self) -> PlayerId {
+        self.player
+    }
     pub(crate) fn spend_all(&mut self) {
         self.spends_all = true;
     }
@@ -165,6 +168,17 @@ pub struct Pay {
     #[serde(default)]
     assisted_by: Option<PlayerId>,
     stage: PayStage,
+}
+
+impl Pay {
+    pub(crate) fn player(&self) -> PlayerId {
+        self.player
+    }
+}
+impl ManaAbility {
+    pub(crate) fn player(&self) -> PlayerId {
+        self.player
+    }
 }
 
 #[derive(Clone, Hash, Debug, Serialize, Deserialize)]
@@ -308,6 +322,11 @@ struct Way {
 }
 
 /// [CR 107.3c]
+/// Where it is remembered which targets were chosen for which player, if there is one for each of
+/// several: each player, followed by the target.
+pub(crate) fn targets_of_each(part: usize, target: usize) -> Slot {
+    format!("#for {part} {target}").as_str().into()
+}
 fn defines_x(what: &What) -> bool {
     matches!(what, What::Activate { ability, .. } if ability.x.is_some())
 }
@@ -818,6 +837,43 @@ impl Game {
         }
         v
     }
+    fn is_controlled(&self, e: Entity, by: PlayerId) -> bool {
+        e.object().is_some_and(|o| self.obj(o).controller.unwrap_or(self.obj(o).owner) == by)
+    }
+    /// Of the targets of a spell or ability that has one for each of several players, those that
+    /// the player they were chosen for doesn't control any more are illegal. [CR 608.2b]
+    pub(crate) fn is_still_theirs(&self, e: Entity, chosen: Option<&Vec<Entity>>) -> bool {
+        let Some(chosen) = chosen else { return true };
+        let theirs = |x: &Entity| x.player().is_some_and(|p| self.is_controlled(e, p));
+        match chosen.iter().position(|x| *x == e) {
+            Some(i) => chosen[..i].iter().rfind(|x| x.player().is_some()).is_some_and(theirs),
+            // The target has been changed.
+            None => chosen.iter().any(theirs),
+        }
+    }
+    /// Which of these players makes a choice for what somebody announces. If there are several,
+    /// these are the options they have. [CR 601.7a, 602.3a, 700.2e]
+    fn who_chooses(
+        &mut self,
+        a: &mut Announced,
+        slot: Slot,
+        by: &Ref,
+        s: &Scope,
+    ) -> Result<PlayerId, Vec<Choice>> {
+        let settled = a.slots.get(&slot).and_then(|v| v.first()?.player());
+        if let Some(who) = settled {
+            return Ok(who);
+        }
+        let all = self.ref_players(by, s);
+        let who = match all[..] {
+            [one] => Some(one),
+            _ => self.take_choice().and_then(|i| all.get(i).copied()),
+        };
+        let who = who.ok_or_else(|| all.into_iter().map(Choice::Player).collect::<Vec<_>>())?;
+        a.slots.insert(slot, vec![who.into()]);
+        Ok(who)
+    }
+
     /// Whether something that is a target already still can be. [CR 608.2b]
     pub(crate) fn is_legal_target(&self, e: Entity, what: &[Filter], s: &Scope) -> bool {
         self.matches(e, what, s) && !self.is_hidden(e, &self.hidden_from(s))
@@ -935,28 +991,16 @@ impl Game {
                 // [CR 700.2e]
                 let mut player = player;
                 if m.by != Ref::You && !m.options.is_empty() {
-                    let slot: Slot = "chooser".into();
-                    let who = f.announced.slots.get(&slot).and_then(|v| v.first()?.player());
-                    let who = who.or_else(|| {
-                        let all = self.ref_players(&m.by, &scope);
-                        match all[..] {
-                            [one] => Some(one),
-                            _ => self.take_choice().and_then(|i| all.get(i).copied()),
+                    match self.who_chooses(&mut f.announced, "chooser".into(), &m.by, &scope) {
+                        Ok(who) => player = who,
+                        Err(none) if none.is_empty() => return self.fail(*f),
+                        Err(options) => {
+                            f.stage = Stage::Modes;
+                            self.frames.push(Frame::Announce(f));
+                            let kind = Kind::Choose { options, reverses: None };
+                            return self.ask(player, Reason::WhoChooses, kind);
                         }
-                    });
-                    let Some(who) = who else {
-                        let all = self.ref_players(&m.by, &scope);
-                        if all.is_empty() {
-                            return self.fail(*f);
-                        }
-                        f.stage = Stage::Modes;
-                        self.frames.push(Frame::Announce(f));
-                        let options = all.into_iter().map(Choice::Player).collect();
-                        let kind = Kind::Choose { options, reverses: None };
-                        return self.ask(player, Reason::WhoChooses, kind);
-                    };
-                    f.announced.slots.insert(slot, vec![who.into()]);
-                    player = who;
+                    }
                 }
                 let chosen = &f.announced.modes;
                 let n = chosen.len() as u32;
@@ -1266,20 +1310,48 @@ impl Game {
                     f.stage = Stage::Targets(p, t + 1);
                     return self.frames.push(Frame::Announce(f));
                 }
-                if let Some(chosen) = self.take_entities() {
-                    f.announced.parts[p].targets.push(chosen);
-                    f.stage = Stage::Divide(p, t);
+                // [CR 601.7, 601.7a, 601.7b, 602.3, 602.3a, 602.3b]
+                let slot = format!("#chooser {p} {t}").as_str().into();
+                let by = spec.by.as_ref();
+                let by = by.map(|by| self.who_chooses(&mut f.announced, slot, by, &scope));
+                if let Some(Err(options)) = &by
+                    && !options.is_empty()
+                {
+                    let kind = Kind::Choose { options: options.clone(), reverses: None };
                     self.frames.push(Frame::Announce(f));
-                } else {
+                    return self.ask(player, Reason::WhoChooses, kind);
+                }
+                let by = by.and_then(Result::ok).unwrap_or(player);
+                // One after the other for each of several players. [CR 608.2f]
+                let slot = targets_of_each(p, t);
+                let mut one_each = f.announced.slots.get(&slot).cloned().unwrap_or_default();
+                if let Some(who) = &spec.each {
+                    let mut who = self.ref_players(who, &scope);
+                    who.retain(|q| !one_each.contains(&(*q).into()));
+                    who.retain(|q| from.iter().any(|e| self.is_controlled(*e, *q)));
+                    let Some(q) = who.first() else {
+                        let chosen = one_each.into_iter().filter(|e| e.object().is_some());
+                        f.announced.parts[p].targets.push(chosen.collect());
+                        f.stage = Stage::Divide(p, t);
+                        return self.frames.push(Frame::Announce(f));
+                    };
+                    from.retain(|e| self.is_controlled(*e, *q));
+                    one_each.push((*q).into());
+                    max = max.min(1);
+                }
+                let Some(chosen) = self.take_entities() else {
                     self.frames.push(Frame::Announce(f));
                     let kind = Kind::Select { from, min, max, ordered: false };
-                    // [CR 601.7, 601.7b, 602.3, 602.3b]
-                    let by = spec
-                        .by
-                        .as_ref()
-                        .and_then(|by| self.ref_players(by, &scope).first().copied());
-                    self.ask(by.unwrap_or(player), Reason::Targets, kind);
+                    return self.ask(by, Reason::Targets, kind);
+                };
+                if spec.each.is_some() {
+                    one_each.extend(chosen);
+                    f.announced.slots.insert(slot, one_each);
+                } else {
+                    f.announced.parts[p].targets.push(chosen);
+                    f.stage = Stage::Divide(p, t);
                 }
+                self.frames.push(Frame::Announce(f));
             }
             // [CR 601.2d]
             Stage::Divide(p, t) => {
@@ -1851,6 +1923,9 @@ impl Game {
     /// Start paying; `Game::paid` says how it went once this is done.
     pub(crate) fn pay(&mut self, player: PlayerId, cost: &[Cost], scope: Scope) {
         self.paid = None;
+        if !self.is_playing(player) {
+            return; // [CR 800.4f]
+        }
         self.frames.push(Frame::Pay(Box::new(Pay {
             player,
             scope,
@@ -1909,8 +1984,7 @@ impl Game {
             }
             // [CR 702.132a]
             PayStage::WhoAssists => {
-                let others =
-                    self.apnap().filter(|p| *p != player && self.player(*p).lost.is_none());
+                let others = self.apnap().filter(|p| *p != player);
                 let others: Vec<_> = others.collect();
                 f.stage = match self.take_choice() {
                     Some(i) => others.get(i).map_or(PayStage::Window, |p| PayStage::AssistMana(*p)),
@@ -2666,7 +2740,7 @@ impl Game {
         if !self.has_assist(s) {
             return 0;
         }
-        let others = self.apnap().filter(|q| *q != p && self.player(*q).lost.is_none());
+        let others = self.apnap().filter(|q| *q != p);
         let most = others.map(|q| match self.means_among(q, true).sources {
             Sources::Exact(v) => self.usable(&v, s).len(),
             Sources::AtMost(n) => n,

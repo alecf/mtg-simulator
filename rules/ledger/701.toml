@@ -272,7 +272,7 @@ tests = [
 hash = "0956a258e77c"
 status = "implemented"
 code = [
-  "crates/engine/src/announce.rs::only",
+  "crates/engine/src/announce.rs::player",
   "crates/engine/src/card.rs::any",
   "crates/engine/src/resolve.rs",
 ]
@@ -585,6 +585,7 @@ tests = [
   "crates/cards/tests/rules/doing.rs::goaded_by_both",
   "crates/cards/tests/rules/doing.rs::goaded_twice",
   "crates/cards/tests/rules/doing.rs::jeering_homunculus",
+  "crates/cards/tests/rules/multiplayer.rs::goaded_among_several",
 ]
 
 ["701.15c"]

@@ -9,6 +9,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/combat.rs::dividing_damage_among_blockers",
+  "crates/cards/tests/rules/multiplayer.rs::combat_damage_in_turn_order",
 ]
 
 ["510.1a"]

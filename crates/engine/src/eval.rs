@@ -451,7 +451,15 @@ impl Game {
             Value::Unspent(kind, r) => {
                 players(r, &|p| p.mana.iter().filter(|m| m.kind == *kind).count() as i32)
             }
-            Value::Count(r) => self.refs(r, s).len() as i32,
+            Value::Count(r) => {
+                let mut all = self.refs(r, s);
+                // [CR 800.4i]
+                if let Ref::All(what) = r {
+                    let had = self.had_by_the_departed(what, s).into_iter().map(Entity::Object);
+                    all.extend(had.filter(|o| !all.contains(o)).collect::<Vec<_>>());
+                }
+                all.len() as i32
+            }
             Value::DifferentNames(r) => {
                 let all = self.refs(r, s).into_iter().filter_map(Entity::object);
                 let names = all.map(|o| self.chars(o).names().collect::<Vec<_>>());
@@ -475,7 +483,7 @@ impl Game {
             Value::Lowest(stat, r) => self.stats(*stat, r, s).min().unwrap_or(0),
             Value::ColorCount(r) => objects(r, &|o| self.chars(o).colors.len() as i32),
             Value::Life(r) => players(r, &|p| p.life),
-            Value::HandSize(r) => players(r, &|p| p.hand.len() as i32),
+            Value::HandSize(r) => players(r, &|p| self.hand_size(p) as i32),
             Value::Counters(kind, r) => {
                 let all = self.refs(r, s).into_iter();
                 all.map(|e| self.counters_on(e, kind) as i32).sum()
@@ -930,6 +938,11 @@ impl Game {
 
     /// Whether a present object or player matches, zone included.
     pub(crate) fn matches(&self, e: Entity, filters: &[Filter], s: &Scope) -> bool {
+        if let Entity::Player(p) = e
+            && !self.is_playing(p)
+        {
+            return false;
+        }
         if let Entity::Object(o) = e {
             let mut ok = vec![];
             zones(filters, &mut ok);

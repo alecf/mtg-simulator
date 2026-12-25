@@ -41,7 +41,7 @@
         ]),
     ]),
     (name: "Blatant Thievery", mana_cost: "{4}{U}{U}{U}", types: [Sorcery], abilities: [
-        Spell(targets: [(what: [Not(Player), ControlledBy(Opponents)])], effects: [
+        Spell(targets: [(what: [Not(Player), ControlledBy(Opponents)], each: Opponents)], effects: [
             Lasting(what: Target(0), does: [Control(You)], until: Forever),
         ]),
     ]),
