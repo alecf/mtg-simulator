@@ -131,5 +131,10 @@ tests = [
 
 ["405.6h"]
 hash = "b91fea45326c"
-status = "todo"
-note = "M8: players leaving a multiplayer game."
+status = "implemented"
+code = [
+  "crates/engine/src/leaving.rs::see_off",
+]
+tests = [
+  "crates/cards/tests/rules/multiplayer.rs::what_is_on_the_stack",
+]

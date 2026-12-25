@@ -1297,6 +1297,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/banding.rs::attacking_the_same_thing",
+  "crates/cards/tests/rules/multiplayer.rs::a_band_attacks_one_player",
 ]
 
 ["702.22e"]
@@ -1651,8 +1652,13 @@ tests = [
 
 ["702.26k"]
 hash = "3a9165b8502d"
-status = "todo"
-note = "M8: players leaving the game."
+status = "implemented"
+code = [
+  "crates/engine/src/leaving.rs::leave",
+]
+tests = [
+  "crates/cards/tests/rules/multiplayer.rs::phased_out_with_its_owner",
+]
 
 ["702.26m"]
 hash = "4b234ae97e3d"
@@ -1666,8 +1672,16 @@ tests = [
 
 ["702.26n"]
 hash = "7c79f557659b"
-status = "todo"
-note = "M8: phased out under the control of a player who has left."
+status = "implemented"
+code = [
+  "crates/engine/src/leaving.rs",
+  "crates/engine/src/leaving.rs::leave",
+  "crates/engine/src/phasing.rs::untap_step_phasing",
+]
+tests = [
+  "crates/cards/tests/rules/multiplayer.rs::phased_out_and_exiled",
+  "crates/cards/tests/rules/multiplayer.rs::phased_out_under_the_control_of_the_departed",
+]
 
 ["702.26p"]
 hash = "1fa3c372c2e6"
@@ -4912,18 +4926,34 @@ tests = [
 
 ["702.116"]
 hash = "2b1fded3cfff"
-status = "todo"
-note = "M8: myriad does nothing with one opponent."
+status = "definitional"
+note = "The heading of the rules for myriad, 702.116a and 702.116b."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.116a"]
 hash = "e7cb398ded80"
-status = "todo"
-note = "M8: myriad does nothing with one opponent."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::zero",
+  "crates/engine/src/keywords.ron",
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/multiplayer.rs::broodbirth_viper",
+  "crates/cards/tests/rules/multiplayer.rs::myriad_with_counters",
+]
 
 ["702.116b"]
 hash = "f3399a73c002"
-status = "todo"
-note = "M8: myriad does nothing with one opponent."
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/multiplayer.rs::myriad_twice",
+]
 
 ["702.117"]
 hash = "4082237fd31a"
@@ -5257,8 +5287,13 @@ tests = [
 
 ["702.125b"]
 hash = "edc130053f18"
-status = "todo"
-note = "M8: players who have left the game."
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/multiplayer.rs::counting_opponents",
+]
 
 ["702.125c"]
 hash = "d839f2cbe62c"
@@ -5473,6 +5508,7 @@ status = "implemented"
 code = [
   "crates/engine/src/announce.rs::help_in_sight",
   "crates/engine/src/announce.rs::only",
+  "crates/engine/src/announce.rs::player",
   "crates/engine/src/announce.rs::step_pay",
   "crates/engine/src/announce.rs::without_generic",
   "crates/engine/src/decision.rs",
@@ -5919,13 +5955,16 @@ tests = [
 
 ["702.143f"]
 hash = "b134eca5c016"
-status = "todo"
-note = "M8: a player leaving a game that goes on. The end of the game is done."
+status = "implemented"
 code = [
   "crates/engine/src/face_down.rs::show_face_down",
+  "crates/engine/src/leaving.rs",
+  "crates/engine/src/leaving.rs::leave",
+  "crates/engine/src/observe.rs",
 ]
 tests = [
   "crates/cards/tests/rules/later_keywords.rs::foretold_cards_are_shown_at_the_end",
+  "crates/cards/tests/rules/multiplayer.rs::face_down_cards_of_somebody_who_leaves",
 ]
 
 ["702.144"]
@@ -7076,6 +7115,7 @@ code = [
   "crates/engine/src/keywords.ron",
 ]
 tests = [
+  "crates/cards/tests/rules/multiplayer.rs::a_gift_for_one_of_two_opponents",
   "crates/cards/tests/rules/newest_keywords.rs::scrapshooter",
 ]
 
@@ -7086,6 +7126,7 @@ code = [
   "crates/engine/src/keywords.ron",
 ]
 tests = [
+  "crates/cards/tests/rules/multiplayer.rs::a_gift_for_one_of_two_opponents",
   "crates/cards/tests/rules/newest_keywords.rs::scrapshooter",
   "crates/cards/tests/rules/newest_keywords.rs::wear_down",
   "crates/cards/tests/rules/reviewed_instances.rs::gift_given",

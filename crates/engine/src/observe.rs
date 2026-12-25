@@ -79,6 +79,9 @@ pub struct PlayerView {
     pub lands_played: u32,
     pub mulligans: u32,
     pub lost: Option<LossReason>,
+    /// The names of the cards that they had face down when they left the game, which everybody
+    /// saw then. [CR 702.143f, 708.9]
+    pub shown: Vec<Arc<str>>,
 }
 
 #[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
@@ -235,6 +238,7 @@ impl Game {
                     lands_played: p.lands_played,
                     mulligans: p.mulligans,
                     lost: p.lost,
+                    shown: p.left.as_ref().map(|l| l.shown.clone()).unwrap_or_default(),
                 })
                 .collect(),
             battlefield: all(&self.battlefield),

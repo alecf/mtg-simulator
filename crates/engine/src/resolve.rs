@@ -3,7 +3,7 @@
 
 use crate::{
     actions::{Act, Block, Group},
-    announce::{Permit, What, uses_x, ways},
+    announce::{Permit, What, targets_of_each, uses_x, ways},
     card::{
         Ability, After, Ballot, Body, Change, Chosen, Cost, Effect, Effects, Extra, InCombat,
         Keyword, Modify, Number, Ref, Slot, Under, Until, Value, Words,
@@ -75,6 +75,8 @@ enum Doing {
     OldWord(Word),
     /// How many symbols of a mana cost are done, and their mana.
     ManaOfCost(usize, Vec<ManaType>),
+    /// Whose life totals the first of the players get.
+    Redistributing(Vec<PlayerId>),
     Searching(Search),
     /// What has been exiled so far, and whether the last of them is still on its way.
     Digging(Vec<Entity>),
@@ -205,6 +207,9 @@ impl Run {
     pub fn resolving(&self) -> Option<ObjId> {
         self.obj
     }
+    pub(crate) fn you(&self) -> PlayerId {
+        self.scope.you
+    }
 }
 
 impl Game {
@@ -240,15 +245,16 @@ impl Game {
         let mut parts = self.with_current_text(obj, &announced).parts;
         let (mut targeted, mut legal) = (false, false);
         let given = scope.given;
-        for part in &mut parts {
+        for (p, part) in parts.iter_mut().enumerate() {
             scope.targets = part.targets.clone();
             scope.given = given.max(part.body.given);
             part.lost.clear();
             for (i, spec) in part.body.targets.iter().enumerate() {
-                let keep: Vec<bool> = part.targets[i]
-                    .iter()
-                    .map(|t| self.is_legal_target(*t, &spec.what, &scope))
-                    .collect();
+                let each = announced.slots.get(&targets_of_each(p, i));
+                let legal_still = |t: &Entity| {
+                    self.is_legal_target(*t, &spec.what, &scope) && self.is_still_theirs(*t, each)
+                };
+                let keep: Vec<bool> = part.targets[i].iter().map(legal_still).collect();
                 targeted |= !keep.is_empty();
                 legal |= keep.contains(&true);
                 if keep.contains(&false) {
@@ -574,9 +580,8 @@ impl Game {
             (Some(v), _) => v[0],
             (None, [one]) => *one,
             _ => {
-                let whose = can[0].object().expect("no player is there twice");
-                let o = self.obj(whose);
-                let p = o.controller.unwrap_or(o.owner);
+                // Whoever controls the spell or ability chooses the order. [CR 608.2f]
+                let p = f.scope.you;
                 self.frames.push(Frame::Run(f));
                 let kind = Kind::Select { from: can, min: 1, max: 1, ordered: false };
                 return self.ask(p, Reason::ChooseObjects, kind);
@@ -997,6 +1002,40 @@ impl Game {
                 if events.iter().any(|e| self.cant_happen(e)) {
                     events.clear();
                 }
+                self.go_on(f, events);
+            }
+            // Each of them in turn order gets one of those that are left, as long as everybody can get
+            // one in the end. [CR 119.7, 119.8]
+            Effect::RedistributeLife(who) => {
+                let who = self.ref_players(who, s);
+                let mut from = match std::mem::replace(&mut f.doing, Doing::Nothing) {
+                    Doing::Redistributing(v) => v,
+                    _ => vec![],
+                };
+                if let Some(player) = who.get(from.len()).copied() {
+                    let left: Vec<_> = who.iter().filter(|q| !from.contains(q)).copied().collect();
+                    let works = |of: &PlayerId| {
+                        let rest: Vec<_> = left.iter().filter(|q| *q != of).copied().collect();
+                        self.can_get_life_of(player, *of)
+                            && self.can_share_out(&who[from.len() + 1..], &rest)
+                    };
+                    let can: Vec<_> = left.iter().filter(|q| works(q)).copied().collect();
+                    let of = match (&can[..], self.take_choice()) {
+                        (_, Some(i)) => can[i],
+                        ([one], None) => *one,
+                        _ => {
+                            let option = |of| Choice::LifeTotal { player, of };
+                            let options = can.into_iter().map(option).collect();
+                            self.frames.push(again(f, Doing::Redistributing(from)));
+                            let kind = Kind::Choose { options, reverses: None };
+                            return self.ask(you, Reason::LifeTotal, kind);
+                        }
+                    };
+                    from.push(of);
+                    return self.frames.push(again(f, Doing::Redistributing(from)));
+                }
+                let new = who.iter().zip(from).map(|(p, of)| (*p, self.player(of).life));
+                let events = new.filter_map(|(p, to)| self.life_becomes(p, to)).collect();
                 self.go_on(f, events);
             }
             // [CR 701.14a, 701.14b, 701.14c, 701.14d]
@@ -1825,6 +1864,28 @@ impl Game {
                 }
             }
             Effect::Piles { what, by, chooser, slot, other } => {
+                let who = self.ref_players(by, s);
+                if who.len() > 1 {
+                    // You choose which of them.
+                    let slot: Slot = "#by".into();
+                    let from = vec![crate::card::Filter::Among(by.clone())];
+                    let one = || Value::N(1);
+                    let choose = Effect::Choose {
+                        who: Ref::You,
+                        from,
+                        min: one(),
+                        max: one(),
+                        ordered: false,
+                        random: false,
+                        slot: slot.clone(),
+                    };
+                    let mut piles = effect.clone();
+                    if let Effect::Piles { by, .. } = &mut piles {
+                        *by = Ref::Slot(slot);
+                    }
+                    f.blocks.push(Block::new([choose, piles].into()));
+                    return self.frames.push(Frame::Run(f));
+                }
                 let all = self.refs(what, s);
                 let first = |g: &Game, r| g.ref_players(r, s).first().copied();
                 let (Some(by), Some(chooser), false) =
@@ -2130,7 +2191,14 @@ impl Game {
             }
             // [CR 111.1, 111.2, 111.3]
             Effect::Create { who, count, token, tapped, attached, combat, counters, slot } => {
-                let joins = self.joins(combat.as_ref(), s);
+                // One for each of several players. [CR 702.116a]
+                let each = match combat {
+                    Some(InCombat::AttackingEach(whom)) => {
+                        let all = self.ref_players(whom, s).into_iter();
+                        all.map(|p| Some(Joins::AttackNear(p))).collect()
+                    }
+                    how => vec![self.joins(how.as_ref(), s)],
+                };
                 let new = |def: &TokenDef| {
                     let of = def.chosen_type.as_ref().and_then(|slot| self.chosen(slot, s));
                     let kind = match of {
@@ -2168,7 +2236,8 @@ impl Game {
                     if count == 0 {
                         continue;
                     }
-                    for token in &tokens {
+                    let all = each.iter().flat_map(|j| tokens.iter().map(move |t| (*j, t)));
+                    for (joins, token) in all {
                         let some = |attached| Event::CreateTokens {
                             token: token.clone(),
                             count,
@@ -3004,6 +3073,20 @@ impl Game {
     }
 
     /// Gaining or losing what it takes. [CR 119.5]
+    /// Nobody gets a life total for which they would have to gain or lose life that they can't.
+    /// [CR 119.7, 119.8]
+    fn can_get_life_of(&self, player: PlayerId, of: PlayerId) -> bool {
+        let e = self.life_becomes(player, self.player(of).life);
+        e.is_none_or(|e| !self.cant_happen(&e))
+    }
+    /// Whether each of these players can get one of these life totals.
+    fn can_share_out(&self, players: &[PlayerId], left: &[PlayerId]) -> bool {
+        let Some((first, others)) = players.split_first() else { return true };
+        left.iter().filter(|of| self.can_get_life_of(*first, **of)).any(|of| {
+            let rest: Vec<_> = left.iter().filter(|q| *q != of).copied().collect();
+            self.can_share_out(others, &rest)
+        })
+    }
     fn life_becomes(&self, player: PlayerId, to: i32) -> Option<Event> {
         let now = self.player(player).life;
         let amount = now.abs_diff(to);
@@ -3029,6 +3112,9 @@ impl Game {
         };
         Some(match how? {
             InCombat::Attacking { whom } => Joins::Attack(given(whom)?),
+            InCombat::AttackingEach(whom) => {
+                Joins::AttackNear(self.ref_players(whom, s).first().copied()?)
+            }
             InCombat::Blocking { what } => {
                 let attacker = given(what)?.and_then(|e| e.object());
                 Joins::Block { attacker, unblocked: false, fresh: false }

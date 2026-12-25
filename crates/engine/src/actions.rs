@@ -269,7 +269,9 @@ impl Game {
             Entity::Player(p) => *p,
             Entity::Object(o) => whose(*o),
         };
+        // Those of a player who has left meanwhile come last. [CR 800.4]
         let first = self.apnap().find(|p| left.iter().any(|e| of(e) == *p));
+        let first = first.or_else(|| left.first().map(of));
         let all = left.iter().filter(|e| Some(of(e)) == first).copied();
         all.collect()
     }

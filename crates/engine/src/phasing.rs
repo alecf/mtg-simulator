@@ -94,7 +94,9 @@ impl Game {
         let out: Vec<_> = self.controlled_by(active).filter(phasing).collect();
         let back = |o: &&ObjId| {
             let it = self.obj(**o);
-            it.controller == Some(active)
+            let gone = it.controller.and_then(|p| self.player(p).left.as_ref());
+            // [CR 702.26n]
+            (it.controller == Some(active) || gone.is_some_and(|l| l.turn_passed))
                 && it.phased.as_ref().is_some_and(|p| p.with.is_none() && !p.held)
         };
         let back: Vec<_> = self.phased_out.iter().filter(back).copied().collect();
@@ -123,7 +125,7 @@ impl Game {
         // It isn't attached to something that isn't there. [CR 702.26i]
         let host = self.obj(id).attached.filter(|e| match e {
             Entity::Object(o) => self.present(*o).is_some_and(|o| o.zone == Zone::Battlefield),
-            Entity::Player(p) => self.player(*p).lost.is_none(),
+            Entity::Player(p) => self.is_playing(*p),
         });
         let o = self.objects.get_mut(id);
         (o.phased, o.attached) = (None, host);

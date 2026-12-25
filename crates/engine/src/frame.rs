@@ -51,7 +51,8 @@ pub enum Frame {
     ManaAbility(ManaAbility),
     Run(Box<Run>),
     Attack(Declare<Entity>),
-    Block(Declare<ObjId>),
+    /// The blocks of this player. [CR 802.4]
+    Block(PlayerId, Declare<ObjId>),
     CombatDamage(CombatDamage),
     Events(EventsFrame),
     Untap(UntapFrame),
@@ -152,10 +153,10 @@ pub struct UntapFrame {
 
 #[derive(Clone, Hash, Debug, Serialize, Deserialize)]
 pub struct Priority {
-    holder: PlayerId,
+    pub(crate) holder: PlayerId,
     /// Consecutive passes. [CR 117.4, 405.5]
-    passes: usize,
-    ask: bool,
+    pub(crate) passes: usize,
+    pub(crate) ask: bool,
     /// State-based actions only: nobody gets priority afterwards. [CR 725.1c, 725.2c]
     only_check: bool,
     /// Chosen to stay under the "legend rule". [CR 704.5j]
@@ -173,6 +174,10 @@ impl Game {
     }
     /// Advance the top frame.
     pub(crate) fn step(&mut self) {
+        self.settle_stand_in();
+        if self.see_off() {
+            return;
+        }
         // [CR 121.8, 601.2i]
         if !self.unseen.is_empty() && !self.is_announcing() {
             let unseen = std::mem::take(&mut self.unseen);
@@ -241,7 +246,7 @@ impl Game {
             Frame::ManaAbility(f) => self.step_mana_ability(f),
             Frame::Run(f) => self.step_run(f),
             Frame::Attack(f) => self.step_attack(f),
-            Frame::Block(f) => self.step_block(f),
+            Frame::Block(player, f) => self.step_block(player, f),
             Frame::CombatDamage(f) => self.step_combat_damage(f),
             Frame::Events(f) => self.step_events(f),
             Frame::Untap(f) => self.step_untap(f),
@@ -431,7 +436,7 @@ impl Game {
         }
     }
 
-    /// Cards to put on the bottom after this many mulligans. [CR 103.5, 103.5c]
+    /// Cards to put on the bottom after this many mulligans. [CR 103.5, 103.5c, 800.6]
     fn mulligan_penalty(&self, mulligans: u32) -> u32 {
         if self.players.len() > 2 { mulligans.saturating_sub(1) } else { mulligans }
     }
@@ -526,7 +531,10 @@ impl Game {
                         stage,
                     }));
                 };
-                if let Some(cards) = self.take_objects() {
+                if self.mulligan_penalty(self.player(player).mulligans) == 0 {
+                    f.stage = MulliganStage::Bottom(i + 1);
+                    self.frames.push(Frame::Mulligan(f));
+                } else if let Some(cards) = self.take_objects() {
                     f.stage = MulliganStage::Bottom(i + 1);
                     self.frames.push(Frame::Mulligan(f));
                     let bottom = |obj| {
@@ -565,10 +573,18 @@ impl Game {
         let extra = self.turn.extra.pop();
         // Even if it is then skipped, that was this player's turn. [CR 614.10]
         let ExtraTurn { player, skips } = extra.unwrap_or_else(|| {
-            self.turn.regular =
-                if first { self.turn.active } else { self.next_player(self.turn.regular) };
+            if first {
+                self.turn.regular = self.turn.active;
+            } else {
+                let next = (self.turn.regular.index() + 1) % self.players.len();
+                self.turn.regular = PlayerId(next as u8);
+            }
             ExtraTurn { player: self.turn.regular, skips: vec![] }
         });
+        // [CR 800.4k]
+        if !self.is_playing(player) {
+            return self.turn_passes(player);
+        }
         self.propose(vec![Event::TurnBegins { player, skips }]);
     }
 
@@ -695,7 +711,7 @@ impl Game {
                     // Then the active player gets priority. [CR 504.1, 504.2, 405.6, 405.6e, 703.4d]
                     Step::Draw => self.frames.push(Frame::DrawCards { player: active, count: 1 }),
                     Step::DeclareAttackers => self.frames.push(Frame::Attack(Declare::Choose)),
-                    Step::DeclareBlockers => self.frames.push(Frame::Block(Declare::Choose)),
+                    Step::DeclareBlockers => self.begin_blocks(),
                     Step::CombatDamage => self.begin_combat_damage(),
                     _ => {}
                 }
@@ -774,7 +790,8 @@ impl Game {
     }
     /// State-based actions, and then priority unless there is to be `only_check`.
     pub(crate) fn push_check(&mut self, only_check: bool) {
-        let holder = self.turn.active;
+        // The next one if there is no active player. [CR 800.4j]
+        let holder = self.apnap().next().unwrap_or(self.turn.active);
         self.frames.push(Frame::Priority(Priority {
             holder,
             passes: 0,
@@ -1196,7 +1213,7 @@ impl Game {
                 let you = o.controller.expect("it is a permanent");
                 let can = self.protectors(c, you);
                 let attacked = self.turn.attackers.iter().any(|a| a.target == Some(obj.into()));
-                let settled = match o.protector.filter(|p| self.player(*p).lost.is_none()) {
+                let settled = match o.protector.filter(|p| self.is_playing(*p)) {
                     Some(p) => can.contains(&p),
                     None => attacked,
                 };

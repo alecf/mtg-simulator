@@ -7,6 +7,7 @@ code = [
   "crates/engine/src/state.rs::plan",
 ]
 tests = [
+  "crates/cards/tests/rules/multiplayer.rs::the_last_one_in_the_game_wins",
   "crates/cards/tests/rules/setup.rs::chosen_player_takes_the_first_turn",
 ]
 

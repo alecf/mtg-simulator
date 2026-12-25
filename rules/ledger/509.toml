@@ -4,7 +4,7 @@
 hash = "e452f7187c67"
 status = "implemented"
 code = [
-  "crates/engine/src/combat.rs::step_block",
+  "crates/engine/src/combat.rs::begin_blocks",
 ]
 tests = [
   "crates/cards/tests/rules/combat.rs::illegal_declarations_are_refused",
@@ -77,8 +77,8 @@ hash = "210622edf504"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::def",
+  "crates/engine/src/combat.rs::begin_blocks",
   "crates/engine/src/combat.rs::block_cost",
-  "crates/engine/src/combat.rs::step_block",
 ]
 tests = [
   "crates/cards/tests/rules/combat_corners.rs::the_cost_is_for_each_blocker",
@@ -90,7 +90,7 @@ tests = [
 hash = "df82a3766c97"
 status = "implemented"
 code = [
-  "crates/engine/src/combat.rs::step_block",
+  "crates/engine/src/combat.rs::begin_blocks",
 ]
 tests = [
   "crates/cards/tests/rules/combat_corners.rs::a_blocker_that_taps_to_pay",
@@ -101,7 +101,7 @@ tests = [
 hash = "f03538755ad7"
 status = "implemented"
 code = [
-  "crates/engine/src/combat.rs::step_block",
+  "crates/engine/src/combat.rs::begin_blocks",
 ]
 tests = [
   "crates/cards/tests/rules/declaring.rs::paying_to_block",
@@ -113,7 +113,7 @@ status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
   "crates/engine/src/card.rs::holds",
-  "crates/engine/src/combat.rs::step_block",
+  "crates/engine/src/combat.rs::begin_blocks",
   "crates/engine/src/event.rs",
   "crates/engine/src/state.rs::plan",
 ]
@@ -131,7 +131,7 @@ status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
   "crates/engine/src/card.rs::holds",
-  "crates/engine/src/combat.rs::step_block",
+  "crates/engine/src/combat.rs::begin_blocks",
   "crates/engine/src/event.rs",
   "crates/engine/src/resolve.rs::carry_out",
   "crates/engine/src/state.rs::plan",
@@ -150,7 +150,7 @@ tests = [
 hash = "384d458e1f3e"
 status = "implemented"
 code = [
-  "crates/engine/src/combat.rs::step_block",
+  "crates/engine/src/combat.rs::begin_blocks",
   "crates/engine/src/trigger.rs::causes",
 ]
 tests = [

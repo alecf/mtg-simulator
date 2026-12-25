@@ -10,6 +10,7 @@ code = [
   "crates/engine/src/state.rs::plan",
 ]
 tests = [
+  "crates/cards/tests/rules/multiplayer.rs::whoever_chooses_the_first_player_leaves",
   "crates/cards/tests/rules/setup.rs::chosen_player_takes_the_first_turn",
   "crates/cards/tests/rules/setup.rs::either_player_may_be_picked_to_choose",
 ]
@@ -174,11 +175,13 @@ tests = [
 
 ["103.5c"]
 hash = "95c7e2407728"
-status = "todo"
-note = "M8: free first mulligan."
+status = "implemented"
 code = [
   "crates/engine/src/frame.rs::mulligan_penalty",
   "crates/engine/src/frame.rs::step_mulligan",
+]
+tests = [
+  "crates/cards/tests/rules/multiplayer.rs::a_free_mulligan",
 ]
 
 ["103.5d"]
@@ -258,5 +261,10 @@ note = "M8: Two-Headed Giant."
 
 ["103.8c"]
 hash = "f84e98c6b953"
-status = "todo"
-note = "M8: the first draw in multiplayer games."
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::apply",
+]
+tests = [
+  "crates/cards/tests/rules/multiplayer.rs::the_first_draw",
+]

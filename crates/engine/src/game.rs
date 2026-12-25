@@ -109,6 +109,9 @@ pub struct GameBuilder {
     reference: Reference,
 }
 
+/// As many as `PlayerSet` can hold.
+pub const MOST_PLAYERS: usize = 16;
+
 impl GameBuilder {
     pub fn new(config: Config, players: usize) -> Self {
         GameBuilder {
@@ -184,8 +187,8 @@ impl GameBuilder {
 
     pub fn build(self) -> Result<Game, String> {
         let n = self.decks.len();
-        if n != 2 {
-            return Err(format!("only two-player games are supported so far, not {n}"));
+        if !(2..=MOST_PLAYERS).contains(&n) {
+            return Err(format!("a game has 2 to {MOST_PLAYERS} players, not {n}"));
         }
         if self.position.is_none() && !self.placed.is_empty() {
             return Err("cards can only be placed when starting from a position".into());
@@ -383,6 +386,7 @@ impl Game {
                     designations: Designations::EMPTY,
                     resolved: Default::default(),
                     lost: None,
+                    left: None,
                 })
                 .collect(),
             rng: Rng::new(seed, STREAM_GAME),
@@ -455,6 +459,7 @@ impl Game {
             reference: None,
             quiet: Default::default(),
             stir: Default::default(),
+            stand_in: None,
             result: None,
             decisions: 0,
             log: Shared::default(),
@@ -526,6 +531,8 @@ impl Game {
     pub fn concede(&mut self, player: PlayerId) {
         if self.result.is_none() && self.player(player).lost.is_none() {
             self.commit(vec![Event::LoseGame { player, reason: LossReason::Conceded }]);
+            // Whatever was being asked comes up again if it still matters. [CR 800.4a]
+            (self.pending, self.chosen) = (None, None);
         }
     }
 

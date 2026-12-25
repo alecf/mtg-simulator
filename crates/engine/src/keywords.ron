@@ -142,6 +142,19 @@
         body: (effects: [PutCounters(kind: "+1/+1", on: This)]),
     )],
 
+    // You choose the opponents first, and then the tokens enter together.
+    // [CR 702.116a, 702.116b, 608.2f]
+    Myriad: [Triggered(when: Attacks(what: [This]), body: (effects: [
+        Choose(
+            from: [Opponent, Not(Among(Defender))], min: N(0), max: Count(Opponents), slot: "#p",
+        ),
+        Create(token: CopyOf(of: This), tapped: true, combat: Some(AttackingEach(Slot("#p"))), slot: "#it"),
+        If(cond: Exists([Among(Slot("#it"))]), then: [Delayed(ability: (
+            when: Step(step: EndCombat, whose: Players),
+            body: (effects: [Move(what: Slot("#it"), to: Exile)]),
+        ))]),
+    ]))],
+
     // [CR 702.121a, 702.121b]
     Melee: [Triggered(when: Attacks(what: [This]), body: (effects: [
         Lasting(what: This, does: [Boost(
@@ -909,7 +922,7 @@
     Affinity: [CostChange(
         of: This, by: Less(mana: "{1}"), times: Count(All([Given, ControlledBy(You)])),
     )],
-    // [CR 702.125a, 702.125c]
+    // [CR 702.125a, 702.125b, 702.125c]
     Undaunted: [CostChange(of: This, by: Less(mana: "{1}"), times: Count(Opponents))],
     // Which ones convoked it is `PaidWith("Convoke")`. [CR 702.51a, 702.51b, 702.51c, 702.51d]
     Convoke: [PayInstead(

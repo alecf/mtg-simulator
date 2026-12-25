@@ -59,6 +59,7 @@ mod mana;
 mod markers;
 mod melding;
 mod mode_keywords;
+mod multiplayer;
 mod mutating;
 mod names;
 mod new_games;

@@ -46,6 +46,8 @@ pub enum MoveCause {
     /// What refers to it goes on finding it. [CR 400.7k]
     Followed,
     Mulligan,
+    /// Who controlled it left the game. [CR 800.4a]
+    Left,
 }
 
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
@@ -564,6 +566,12 @@ pub enum Event {
     },
     /// The cleanup step's simultaneous actions. [CR 514.2]
     CleanupEffects,
+    /// These players, who have lost, leave the game with all they own. [CR 800.4a]
+    Leave {
+        players: Vec<PlayerId>,
+        /// The permanents that leave with them.
+        gone: Vec<ObjId>,
+    },
     LoseGame {
         player: PlayerId,
         reason: LossReason,
@@ -574,6 +582,10 @@ pub enum Event {
     },
     /// Pairs of blocker and attacker; settles which attackers are blocked.
     Block {
+        /// The player who blocks, for what attacks them.
+        by: PlayerId,
+        /// No other player does so after this. [CR 802.4]
+        last: bool,
         blocks: Vec<(ObjId, ObjId)>,
     },
     CombatEnds,
@@ -1533,7 +1545,7 @@ impl Game {
                 self.turn.active = *player;
                 self.turn.entered = None;
                 self.turn.queue = Step::Untap.plan();
-                // [CR 103.8a]
+                // In games with more than two players nobody skips it. [CR 103.8a, 103.8c, 800.7]
                 if self.turn.number == 1 && self.players.len() == 2 {
                     self.turn.queue.retain(|s| s.step != Step::Draw);
                 }
@@ -1983,6 +1995,11 @@ impl Game {
                     self.objects.get_mut(o).damage = 0;
                 }
             }
+            Event::Leave { players, gone } => {
+                for p in players {
+                    gone.extend(self.leave(*p));
+                }
+            }
             Event::LoseGame { player, reason } => {
                 self.players[player.index()].lost.get_or_insert(*reason);
             }
@@ -1998,7 +2015,7 @@ impl Game {
                     a.band = a.band.or(band.map(|i| i as u32));
                 }
             }
-            Event::Block { blocks } => {
+            Event::Block { by, blocks, .. } => {
                 // What blocks one of a band blocks all of it. [CR 702.22h]
                 for (b, a) in blocks.clone() {
                     for other in self.band(a) {
@@ -2007,7 +2024,7 @@ impl Game {
                         }
                     }
                 }
-                for a in &mut self.turn.attackers {
+                for a in self.turn.attackers.iter_mut().filter(|a| a.defender == *by) {
                     let blockers = blocks.iter().filter(|(_, x)| *x == a.obj).map(|(b, _)| *b);
                     a.blockers.extend(blockers);
                     a.blocked = Some(a.blocked == Some(true) || !a.blockers.is_empty());
@@ -2047,7 +2064,7 @@ impl Game {
     }
 
     /// [CR 400.7]
-    fn move_object(&mut self, m: &mut Move) -> Option<ObjId> {
+    pub(crate) fn move_object(&mut self, m: &mut Move) -> Option<ObjId> {
         let Move {
             obj: id,
             to,
@@ -2428,11 +2445,15 @@ impl Game {
     /// The permanents that these events take from the battlefield, as they are before that, and
     /// whether each is modified.
     fn leaving(&self, events: &[Event]) -> Vec<(ObjId, Object, bool)> {
-        let moved = events.iter().filter_map(|e| match e {
-            Event::Move(m) => Some([Some(m.obj), m.melds]),
-            _ => None,
+        let moved = events.iter().flat_map(|e| match e {
+            Event::Move(m) => [Some(m.obj), m.melds].into_iter().flatten().collect(),
+            Event::Leave { players, .. } => {
+                let theirs = |o: &&ObjId| players.contains(&self.obj(**o).owner);
+                self.battlefield.iter().filter(theirs).copied().collect()
+            }
+            _ => vec![],
         });
-        let there = moved.flatten().flatten().filter(|o| self.obj(*o).zone == Zone::Battlefield);
+        let there = moved.filter(|o| self.obj(*o).zone == Zone::Battlefield);
         there.map(|o| (o, self.obj(o).clone(), self.is_modified(o))).collect()
     }
 
@@ -2496,7 +2517,7 @@ impl Game {
 
     /// [CR 104.2a, 104.4a]
     fn check_game_over(&mut self) {
-        if self.result.is_some() || self.players.iter().all(|p| p.lost.is_none()) {
+        if self.result.is_some() || self.players.iter().all(Player::is_playing) {
             return;
         }
         let mut left = self.players_from(PlayerId(0));
@@ -2519,6 +2540,8 @@ pub(crate) fn simple_move(obj: ObjId, to: Zone, cause: MoveCause) -> Event {
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
 pub enum Joins {
     Attack(Option<Entity>),
+    /// That player or a planeswalker they control, still to be chosen.
+    AttackNear(PlayerId),
     Block {
         attacker: Option<ObjId>,
         /// Whether the attacker wasn't blocked, and the blocker not blocking, before.

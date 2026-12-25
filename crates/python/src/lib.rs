@@ -94,6 +94,7 @@ mod _native {
         fn concede(&mut self, player: u8) -> PyResult<()> {
             let p = self.player(player)?;
             self.0.concede(p);
+            self.0.run();
             Ok(())
         }
         fn observe(&self, player: u8) -> PyResult<String> {

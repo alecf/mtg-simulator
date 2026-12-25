@@ -1170,14 +1170,18 @@ fn games(n: u64) -> u64 {
 }
 
 fn matchup(a: &[(usize, &str)], b: &[(usize, &str)]) -> Matchup {
+    table(&[a, b])
+}
+/// One player with each of these decks.
+fn table(decks: &[&[(usize, &str)]]) -> Matchup {
     let db = CardDb::fixtures();
     // City of Brass, tapped at random, kills its player before anything expensive is cast.
     let hurts =
         |d: &[(usize, &str)]| d.iter().any(|(n, card)| *n >= 12 && *card == "City of Brass");
-    let starting_life = if hurts(a) || hurts(b) { 100 } else { 20 };
+    let starting_life = if decks.iter().any(|d| hurts(d)) { 100 } else { 20 };
     Matchup {
-        decks: vec![db.deck(a).unwrap().into(), db.deck(b).unwrap().into()],
-        agents: vec![AgentKind::Random; 2],
+        decks: decks.iter().map(|d| db.deck(d).unwrap().into()).collect(),
+        agents: vec![AgentKind::Random; decks.len()],
         config: Config { starting_life, ..Config::default() },
         alternate_first: false,
         reference: CardDb::reference(),
@@ -2425,108 +2429,159 @@ fn games_with_disguises_keep_all_invariants() {
     check_many(&matchup(DISGUISES, NEWEST_RED_GREEN), 63, games(100), 12, None).unwrap();
 }
 
+/// All decks with cards that have abilities.
+const DECKS: &[&[(usize, &str)]] = &[
+    SEVERAL_WHITE_BLUE,
+    SEVERAL_BLACK,
+    BLUE_RED,
+    ACTIONS_BLUE_GREEN,
+    ACTIONS_THE_REST,
+    VISITING,
+    ATTRACTIONS,
+    STICKERS,
+    TERMS,
+    LEFTOVERS,
+    PERMITTING,
+    DOING_WHITE_BLUE_BLACK,
+    DOING_RED_GREEN,
+    MARKERS_WHITE_BLUE,
+    MARKERS_THE_REST,
+    NEWER_BLACK_RED_GREEN,
+    NEWER_WHITE_BLUE_BLACK,
+    WISHES,
+    WATERBENDING,
+    PROTECTING_WHITE_GREEN,
+    PROTECTING_BLUE_BLACK_RED,
+    PHASING_BLUE,
+    PHASING_WHITE_BLACK,
+    BANDING_WHITE,
+    BANDING_GREEN,
+    FIGHTING_WHITE_BLUE_BLACK,
+    FIGHTING_RED_GREEN,
+    ARRIVING_ARTIFACTS_BLUE_WHITE,
+    ARRIVING_GREEN_RED_BLACK,
+    CASTING_BLUE_RED,
+    CASTING_BLACK_GREEN,
+    COPYING_RED_WHITE_BLACK,
+    CASCADING_ALL_COLORS,
+    MODES_RED_WHITE_BLACK,
+    TRICKS_BLUE_BLACK_GREEN,
+    HIDDEN_WHITE_BLUE_BLACK,
+    HIDDEN_BLACK_RED_GREEN,
+    CREWS_WHITE_RED,
+    EXHAUSTS_GREEN_BLUE_RED,
+    LATER_BLUE_RED,
+    LATER_WHITE_BLACK,
+    NEWEST_WHITE_BLUE_BLACK,
+    NEWEST_RED_GREEN,
+    DISGUISES,
+    BONDS,
+    FACES,
+    INSETS,
+    FRAMES,
+    HALVES,
+    TURNING,
+    PREPARING,
+    NAMES,
+    MELDING,
+    MUTATING,
+    DUNGEONS,
+    TITLES,
+    ENDING_BLUE,
+    ENDING_BLACK_RED,
+    NEW_GAMES,
+    EXAMPLES_BLUE_BLACK,
+    EXAMPLES_RED_GREEN_WHITE,
+    RARITIES,
+    RING_WHITE_BLUE,
+    RING_WHITE_BLACK,
+    ODDS_RED_GREEN,
+    ODDS_BLUE_BLACK,
+    BESTOWERS,
+    KEYWORDS_WHITE_RED,
+    KEYWORDS_BLUE_BLACK_GREEN,
+    WHITE_BLACK_GREEN,
+    COUNTERS,
+    MANA,
+    COSTS,
+    LIMITS,
+    LIBRARIES,
+    PERMISSIONS,
+    AURAS,
+    EXES,
+    TRIGGERS,
+    EVASION,
+    REQUIREMENTS,
+    ATTACKS,
+    LAYERS_WHITE_BLUE,
+    LAYERS_BLACK_RED_GREEN,
+    COPIES,
+    PREVENTING,
+    REPLACING,
+    ENTERING,
+    ENTERING_NOT,
+    SKIPPING,
+    MAKING,
+    TAKING,
+    FOR_A_TIME,
+    TEXT,
+    FACE_DOWN,
+    KEEPING,
+    PARTS,
+    CHANCE,
+];
+
+// Cards that care about how many opponents there are.
+const SEVERAL_WHITE_BLUE: &[(usize, &str)] = &[
+    (10, "Plains"),
+    (10, "Island"),
+    (4, "Assault Griffin"),
+    (3, "Mind Control"),
+    (3, "Genesis Chamber"),
+    (3, "Astral Slide"),
+    (4, "Broodbirth Viper"),
+    (3, "Eternal Dragon"),
+    (2, "Reverse the Sands"),
+];
+const SEVERAL_BLACK: &[(usize, &str)] = &[
+    (13, "City of Brass"),
+    (7, "Swamp"),
+    (4, "Blood Tyrant"),
+    (4, "Entropic Specter"),
+    (3, "Soulfire Eruption"),
+    (4, "Broodbirth Viper"),
+    (3, "Mind Control"),
+    (3, "Genesis Chamber"),
+];
+// [CR 800.4]
+#[test]
+fn games_with_three_players_keep_every_promise() {
+    let m = table(&[SEVERAL_WHITE_BLUE, SEVERAL_BLACK, DOING_RED_GREEN]);
+    check_many(&m, 90, games(100), 12, None).unwrap();
+}
+// [CR 800.4]
+#[test]
+fn games_with_four_players_keep_every_promise() {
+    let m = table(&[SEVERAL_BLACK, NEWER_WHITE_BLUE_BLACK, SEVERAL_WHITE_BLUE, TERMS]);
+    check_many(&m, 91, games(60), 12, None).unwrap();
+}
+/// Every deck of the other tests, at tables of five.
+// [CR 800.4]
+#[test]
+fn games_with_five_players_keep_every_promise() {
+    // Attractions have a deck of their own.
+    let decks: Vec<_> = DECKS.iter().copied().filter(|d| *d != ATTRACTIONS).collect();
+    for (i, decks) in decks.chunks(5).enumerate() {
+        let m = table(decks);
+        check_many(&m, 92 + i as u64, games(6).max(1), 40, None).unwrap();
+    }
+}
+
 /// So that the tests above really cover every card.
 #[test]
 fn every_card_with_an_ability_is_played() {
     let db = CardDb::fixtures();
-    let decks = [
-        BLUE_RED,
-        ACTIONS_BLUE_GREEN,
-        ACTIONS_THE_REST,
-        VISITING,
-        ATTRACTIONS,
-        STICKERS,
-        TERMS,
-        LEFTOVERS,
-        PERMITTING,
-        DOING_WHITE_BLUE_BLACK,
-        DOING_RED_GREEN,
-        MARKERS_WHITE_BLUE,
-        MARKERS_THE_REST,
-        NEWER_BLACK_RED_GREEN,
-        NEWER_WHITE_BLUE_BLACK,
-        WISHES,
-        WATERBENDING,
-        PROTECTING_WHITE_GREEN,
-        PROTECTING_BLUE_BLACK_RED,
-        PHASING_BLUE,
-        PHASING_WHITE_BLACK,
-        BANDING_WHITE,
-        BANDING_GREEN,
-        FIGHTING_WHITE_BLUE_BLACK,
-        FIGHTING_RED_GREEN,
-        ARRIVING_ARTIFACTS_BLUE_WHITE,
-        ARRIVING_GREEN_RED_BLACK,
-        CASTING_BLUE_RED,
-        CASTING_BLACK_GREEN,
-        COPYING_RED_WHITE_BLACK,
-        CASCADING_ALL_COLORS,
-        MODES_RED_WHITE_BLACK,
-        TRICKS_BLUE_BLACK_GREEN,
-        HIDDEN_WHITE_BLUE_BLACK,
-        HIDDEN_BLACK_RED_GREEN,
-        CREWS_WHITE_RED,
-        EXHAUSTS_GREEN_BLUE_RED,
-        LATER_BLUE_RED,
-        LATER_WHITE_BLACK,
-        NEWEST_WHITE_BLUE_BLACK,
-        NEWEST_RED_GREEN,
-        DISGUISES,
-        BONDS,
-        FACES,
-        INSETS,
-        FRAMES,
-        HALVES,
-        TURNING,
-        PREPARING,
-        NAMES,
-        MELDING,
-        MUTATING,
-        DUNGEONS,
-        TITLES,
-        ENDING_BLUE,
-        ENDING_BLACK_RED,
-        NEW_GAMES,
-        EXAMPLES_BLUE_BLACK,
-        EXAMPLES_RED_GREEN_WHITE,
-        RARITIES,
-        RING_WHITE_BLUE,
-        RING_WHITE_BLACK,
-        ODDS_RED_GREEN,
-        ODDS_BLUE_BLACK,
-        BESTOWERS,
-        KEYWORDS_WHITE_RED,
-        KEYWORDS_BLUE_BLACK_GREEN,
-        WHITE_BLACK_GREEN,
-        COUNTERS,
-        MANA,
-        COSTS,
-        LIMITS,
-        LIBRARIES,
-        PERMISSIONS,
-        AURAS,
-        EXES,
-        TRIGGERS,
-        EVASION,
-        REQUIREMENTS,
-        ATTACKS,
-        LAYERS_WHITE_BLUE,
-        LAYERS_BLACK_RED_GREEN,
-        COPIES,
-        PREVENTING,
-        REPLACING,
-        ENTERING,
-        ENTERING_NOT,
-        SKIPPING,
-        MAKING,
-        TAKING,
-        FOR_A_TIME,
-        TEXT,
-        FACE_DOWN,
-        KEEPING,
-        PARTS,
-        CHANCE,
-    ];
+    let decks = DECKS;
     // Without the numbers lit up on an Attraction.
     let is = |n: &str, name: &str| {
         n.strip_prefix(name).is_some_and(|rest| rest.is_empty() || rest.starts_with(" ("))

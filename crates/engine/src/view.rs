@@ -6,7 +6,7 @@
 use crate::{
     card::{
         Ability, Activated, Body, CardDef, Cost, Effect, Filter, Keyword, Other, Target, Triggered,
-        Value, When,
+        When,
     },
     keywords::{self, Named},
     shared::Shared,
@@ -492,8 +492,7 @@ impl Chars {
         written.sort_by_key(|b| !b.first); // [CR 702.174j]
         if self.is_aura() {
             let what = self.enchants();
-            let target =
-                Target { what, min: Value::N(1), max: Value::N(1), divide: None, by: None };
+            let target = Target::one(what);
             let aura = Arc::new(Body { targets: vec![target], ..Body::default() });
             return std::iter::once(aura).chain(written).collect();
         }

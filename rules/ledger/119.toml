@@ -93,8 +93,8 @@ hash = "4cde71598ae5"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
+  "crates/engine/src/resolve.rs::can_get_life_of",
   "crates/engine/src/resolve.rs::carry_out",
-  "crates/engine/src/resolve.rs::life_becomes",
 ]
 tests = [
   "crates/cards/tests/rules/limits.rs::setting_a_life_total",
@@ -112,13 +112,14 @@ tests = [
 
 ["119.7"]
 hash = "671190ac3d19"
-status = "todo"
-note = "M8: redistributing life totals (Reverse the Sands). The rest is done."
+status = "implemented"
 code = [
   "crates/engine/src/announce.rs::can_pay_one",
   "crates/engine/src/card.rs::any",
   "crates/engine/src/card.rs::battlefield",
   "crates/engine/src/card.rs::zero",
+  "crates/engine/src/decision.rs",
+  "crates/engine/src/resolve.rs::can_get_life_of",
   "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [
@@ -127,16 +128,18 @@ tests = [
   "crates/cards/tests/rules/doing.rs::tree_of_perdition",
   "crates/cards/tests/rules/interactions.rs::exchanging_life_one_way",
   "crates/cards/tests/rules/limits.rs::exchanging_life_totals",
+  "crates/cards/tests/rules/multiplayer.rs::reverse_the_sands",
 ]
 
 ["119.8"]
 hash = "b46466b76dd7"
-status = "todo"
-note = "M8: redistributing life totals (Reverse the Sands). The rest is done."
+status = "implemented"
 code = [
   "crates/engine/src/announce.rs::can_pay_one",
   "crates/engine/src/card.rs::any",
   "crates/engine/src/card.rs::zero",
+  "crates/engine/src/decision.rs",
+  "crates/engine/src/resolve.rs::can_get_life_of",
   "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [
@@ -145,6 +148,7 @@ tests = [
   "crates/cards/tests/rules/interactions.rs::exchanging_life_one_way",
   "crates/cards/tests/rules/limits.rs::a_life_total_that_cant_change",
   "crates/cards/tests/rules/limits.rs::exchanging_life_totals",
+  "crates/cards/tests/rules/multiplayer.rs::reverse_the_sands",
 ]
 
 ["119.9"]

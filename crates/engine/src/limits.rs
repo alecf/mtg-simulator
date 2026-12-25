@@ -822,6 +822,9 @@ impl Game {
     }
     /// Whether an effect says that this can't happen. [CR 101.2, 614.17]
     pub(crate) fn cant_happen(&self, e: &Event) -> bool {
+        if self.concerns_nobody(e) {
+            return true;
+        }
         match e {
             Event::GainLife { player, .. } => self.cant_gain_life(*player),
             Event::LoseLife { player, .. } => self.cant_lose_life(*player),

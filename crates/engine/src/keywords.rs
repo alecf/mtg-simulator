@@ -355,6 +355,8 @@ pub enum Keyword {
     Devoid,
     /// [CR 702.115]
     Ingest,
+    /// [CR 702.116]
+    Myriad,
     /// [CR 702.121]
     Melee,
     /// "Fabricate N". [CR 702.123]

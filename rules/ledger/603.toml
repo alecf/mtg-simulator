@@ -329,12 +329,13 @@ examples = [
 
 ["603.6c"]
 hash = "bc98ffbf4645"
-status = "todo"
-note = "M8: permanents of a player who leaves. The rest is done."
+status = "implemented"
 code = [
   "crates/engine/src/eval.rs::all_refs",
+  "crates/engine/src/trigger.rs::causes",
 ]
 tests = [
+  "crates/cards/tests/rules/multiplayer.rs::leaving_the_battlefield",
   "crates/cards/tests/rules/replacing.rs::rest_in_peace",
   "crates/cards/tests/rules/tokens.rs::a_token_dies",
   "crates/cards/tests/rules/triggers.rs::dying_together",
@@ -504,8 +505,14 @@ examples = [
 
 ["603.9"]
 hash = "a60402569882"
-status = "todo"
-note = "M8: players losing while the game goes on."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/trigger.rs::causes",
+]
+tests = [
+  "crates/cards/tests/rules/multiplayer.rs::blood_tyrant",
+]
 
 ["603.10"]
 hash = "7569473024de"
@@ -591,8 +598,13 @@ tests = [
 
 ["603.10f"]
 hash = "752ebedf9cb7"
-status = "todo"
-note = "M8: players losing while the game goes on."
+status = "implemented"
+code = [
+  "crates/engine/src/trigger.rs::looks_back",
+]
+tests = [
+  "crates/cards/tests/rules/multiplayer.rs::blood_tyrant",
+]
 
 ["603.10g"]
 hash = "372bf32533ab"

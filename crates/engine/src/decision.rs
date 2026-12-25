@@ -93,6 +93,8 @@ pub enum Reason {
     UndoMana,
     /// Cards or permanents to pay a cost with. [CR 118.3]
     PayCost,
+    /// Who makes a choice instead of a player who has left the game. [CR 800.4g]
+    StandIn,
     /// Which mana to add. [CR 106.1]
     ManaColor,
     /// Which dungeon to enter: a `Kind::Name`. [CR 701.49a]
@@ -129,6 +131,8 @@ pub enum Reason {
     AssignSector,
     /// Which player chooses the modes. [CR 700.2e]
     WhoChooses,
+    /// Whose life total one of the players gets. [CR 119.7, 119.8]
+    LifeTotal,
     /// What goes into the first of two piles. The rest is the second. [CR 700.3]
     Separate,
     /// One of two piles, which `Observation::piles` shows.
@@ -338,6 +342,11 @@ pub enum Choice {
     Word(Word),
     /// Change this target: of which mode, which instance of the word "target", and
     /// which of its targets.
+    /// This player gets the life total that `of` has.
+    LifeTotal {
+        player: PlayerId,
+        of: PlayerId,
+    },
     ChangeTarget {
         part: usize,
         target: usize,
@@ -707,6 +716,7 @@ impl Game {
         about: Option<ObjId>,
     ) {
         debug_assert!(self.answer.is_none() && self.pending.is_none());
+        let Some(player) = self.answers_for(player, reason) else { return };
         self.decisions += 1;
         if self.decisions > self.config.decision_limit {
             self.result = Some(GameResult::Aborted(AbortReason::DecisionLimit));

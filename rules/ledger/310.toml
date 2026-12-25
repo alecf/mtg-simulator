@@ -122,8 +122,7 @@ tests = [
 
 ["310.9a"]
 hash = "8916ff8db3bd"
-status = "todo"
-note = "M8: choosing among several opponents."
+status = "implemented"
 code = [
   "crates/engine/src/decision.rs",
   "crates/engine/src/event.rs::protectors",
@@ -133,6 +132,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/battles.rs::casting_a_siege",
   "crates/cards/tests/rules/battles.rs::who_can_attack_a_battle",
+  "crates/cards/tests/rules/multiplayer.rs::a_siege_among_several",
 ]
 
 ["310.9b"]
@@ -209,14 +209,14 @@ tests = [
 
 ["310.11"]
 hash = "bf2eb3ddfcaa"
-status = "todo"
-note = "M8: choosing among several opponents, and one who has left."
+status = "implemented"
 code = [
   "crates/engine/src/frame.rs::state_based_actions",
 ]
 tests = [
   "crates/cards/tests/rules/battles.rs::a_battle_without_a_protector",
   "crates/cards/tests/rules/keeping.rs::the_protector_takes_the_siege",
+  "crates/cards/tests/rules/multiplayer.rs::a_siege_among_several",
 ]
 
 ["310.12"]
@@ -236,6 +236,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/battles.rs::casting_a_siege",
+  "crates/cards/tests/rules/multiplayer.rs::a_siege_among_several",
 ]
 
 ["310.12b"]

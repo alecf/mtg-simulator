@@ -44,6 +44,13 @@ use std::sync::Arc;
 
 pub const A: PlayerId = PlayerId(0);
 pub const B: PlayerId = PlayerId(1);
+pub const C: PlayerId = PlayerId(2);
+pub const D: PlayerId = PlayerId(3);
+
+/// The player a test calls that.
+fn player_named(name: &str) -> Option<PlayerId> {
+    ["A", "B", "C", "D"].iter().position(|n| *n == name).map(|i| PlayerId(i as u8))
+}
 
 /// The position a test starts from.
 #[derive(Clone, Debug)]
@@ -89,7 +96,15 @@ impl Scenario {
         Self::with(|_| {})
     }
 
+    /// The same with this many players, who are called A, B, C, and D.
+    pub fn of(players: usize) -> Self {
+        Self::of_with(players, |_| {})
+    }
+
     pub fn with(change: impl FnOnce(&mut Config)) -> Self {
+        Self::of_with(2, change)
+    }
+    pub fn of_with(players: usize, change: impl FnOnce(&mut Config)) -> Self {
         let mut config = Config {
             first: First::Player(A),
             auto_forced: false,
@@ -98,7 +113,7 @@ impl Scenario {
             ..Config::default()
         };
         change(&mut config);
-        let builder = GameBuilder::new(config, 2);
+        let builder = GameBuilder::new(config, players);
         Scenario { builder, placed: vec![], own: CardDb::default() }
     }
 
@@ -143,10 +158,8 @@ impl Scenario {
     }
     /// What "(on [name])" means for an Aura: a player, or something placed before it.
     fn host(&self, name: &str) -> PlacedOn {
-        match name {
-            "A" => return PlacedOn::Player(A),
-            "B" => return PlacedOn::Player(B),
-            _ => {}
+        if let Some(p) = player_named(name) {
+            return PlacedOn::Player(p);
         }
         let (owner, card) = whose(name);
         let is = |(p, n): &(PlayerId, String)| n == card && owner.is_none_or(|o| o == *p);
@@ -226,9 +239,8 @@ impl Scenario {
 
 /// `"B's Hill Giant"` as the player and the rest.
 fn whose(name: &str) -> (Option<PlayerId>, &str) {
-    match name.split_once("'s ") {
-        Some(("A", rest)) => (Some(A), rest),
-        Some(("B", rest)) => (Some(B), rest),
+    match name.split_once("'s ").map(|(who, rest)| (player_named(who), rest)) {
+        Some((Some(p), rest)) => (Some(p), rest),
         _ => (None, name),
     }
 }
@@ -571,6 +583,9 @@ impl Play {
                 else {
                     return g.stack().len() >= depth;
                 };
+                if options.iter().any(|o| matches!(o, Choice::Player(_))) {
+                    return true;
+                }
                 if d.reason == Reason::SpendMana || reverses.is_none() {
                     let i = options.iter().position(|o| *o == Choice::Pay).unwrap_or(0);
                     g.submit(Answer::Choose(i)).unwrap();
@@ -685,19 +700,13 @@ impl Play {
     }
     fn entity_name(&self, e: Entity) -> String {
         match e {
-            Entity::Player(A) => "A".into(),
-            Entity::Player(B) => "B".into(),
-            Entity::Player(p) => format!("{p:?}"),
+            Entity::Player(p) => ["A", "B", "C", "D"][p.index()].into(),
             Entity::Object(o) => self.name(o),
         }
     }
     #[track_caller]
     fn entity(&self, name: &str) -> Entity {
-        match name {
-            "A" => A.into(),
-            "B" => B.into(),
-            _ => self.permanent(name).into(),
-        }
+        player_named(name).map_or_else(|| self.permanent(name).into(), Entity::Player)
     }
     /// The candidate of the pending selection with this name. `#2` is the second
     /// among the candidates, and `B's` means its controller, or else its owner.
@@ -890,7 +899,9 @@ impl Play {
         let (who, name) = whose(name);
         let (who, (name, nth)) = (who.or(owner), numbered(name));
         let players: Vec<_> = match (zone, who) {
-            (Zone::Library | Zone::Hand | Zone::Graveyard, None) => vec![A, B],
+            (Zone::Library | Zone::Hand | Zone::Graveyard, None) => {
+                (0..self.game.players().len()).map(|i| PlayerId(i as u8)).collect()
+            }
             (_, w) => vec![w.unwrap_or(A)],
         };
         let mut ids: Vec<ObjId> =

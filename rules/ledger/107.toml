@@ -122,8 +122,8 @@ hash = "904bbe1e8055"
 status = "implemented"
 note = "\"Cards in an opponent's hand\" counts all opponents, which is the same with two players; choosing one comes with M8."
 code = [
-  "crates/engine/src/announce.rs::defines_x",
   "crates/engine/src/announce.rs::stack_scope",
+  "crates/engine/src/announce.rs::targets_of_each",
   "crates/engine/src/card.rs::hand",
   "crates/engine/src/state.rs::new",
 ]

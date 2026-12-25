@@ -814,6 +814,8 @@ pub struct Player {
     /// Tried to draw from an empty library since the last SBA check. [CR 704.5b]
     pub(crate) drew_from_empty: bool,
     pub lost: Option<LossReason>,
+    /// Set once they and what they own have left the game. [CR 800.4a]
+    pub(crate) left: Option<crate::leaving::Left>,
 }
 
 /// Steps, with each main phase counted as one. [CR 500.1]
@@ -1171,6 +1173,8 @@ pub struct Game {
     pub(crate) lasting: Shared<Lasting>,
     pub(crate) quiet: Quiet,
     pub(crate) stir: Stir,
+    /// Who answers instead of a player who has left. [CR 800.4g]
+    pub(crate) stand_in: Option<crate::leaving::StandIn>,
     pub(crate) result: Option<GameResult>,
     pub(crate) decisions: u64,
     pub(crate) log: Shared<LogEntry>,
@@ -1217,6 +1221,7 @@ impl Hash for Game {
             first_drawn,
             quiet,
             stir,
+            stand_in,
             result,
             decisions: _,
             log: _,
@@ -1225,6 +1230,7 @@ impl Hash for Game {
         (players, objects, battlefield, phased_out, stack, exile, command, turn).hash(h);
         (next_obj, clock, rng, shufflers, frames, pending, answer, committed, paid, result).hash(h);
         (chosen, triggered, delayed, returns, lasting, unseen, first_drawn, quiet, stir).hash(h);
+        stand_in.hash(h);
         (time, titles, in_control, to_control, resolving, main).hash(h);
     }
 }
@@ -1375,7 +1381,7 @@ impl Game {
         let n = self.players.len();
         (0..n)
             .map(move |i| PlayerId(((from.index() + i) % n) as u8))
-            .filter(|p| self.player(*p).lost.is_none())
+            .filter(|p| self.is_playing(*p))
     }
     /// Active player, then the others in turn order. [CR 101.4]
     pub fn apnap(&self) -> impl Iterator<Item = PlayerId> + use<'_> {
@@ -1448,6 +1454,13 @@ impl Game {
                 if std::mem::replace(&mut seen[card.index()], true) {
                     return Err(format!("card {card:?} is in two games"));
                 }
+            }
+        }
+        // Those of players who have left. [CR 800.4a]
+        for (card, _) in self.players.iter().flat_map(|p| &p.left).flat_map(|l| &l.cards) {
+            elsewhere += 1;
+            if std::mem::replace(&mut seen[card.index()], true) {
+                return Err(format!("card {card:?} hasn't left"));
             }
         }
         for o in self.objects.iter().filter(|o| o.departed.is_none()) {

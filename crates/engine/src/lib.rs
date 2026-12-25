@@ -29,6 +29,7 @@ mod game;
 pub mod keywords;
 mod kinds;
 pub mod layers;
+pub mod leaving;
 mod limits;
 pub mod merged;
 pub mod names;

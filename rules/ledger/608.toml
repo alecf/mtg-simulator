@@ -36,6 +36,7 @@ hash = "a26c350f155f"
 status = "implemented"
 code = [
   "crates/engine/src/announce.rs::is_legal_target",
+  "crates/engine/src/announce.rs::is_still_theirs",
   "crates/engine/src/card.rs::you",
   "crates/engine/src/eval.rs",
   "crates/engine/src/eval.rs::unknown",
@@ -102,6 +103,7 @@ tests = [
   "crates/cards/tests/rules/copies.rs::cytoshape",
   "crates/cards/tests/rules/corners.rs::choosing_to_discard_or_mill",
   "crates/cards/tests/rules/costs.rs::an_impossible_option_during_resolution",
+  "crates/cards/tests/rules/multiplayer.rs::fact_or_fiction",
   "crates/cards/tests/rules/spells.rs::divided_damage",
   "crates/cards/tests/rules/spells.rs::putting_cards_back",
   "crates/cards/tests/rules/text.rs::which_words",
@@ -124,15 +126,21 @@ tests = [
 
 ["608.2f"]
 hash = "029880ed317e"
-status = "todo"
-note = "M8: several opponents, and actions for each target in turn (example 2)."
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::step_announce",
+  "crates/engine/src/card.rs::one",
+  "crates/engine/src/keywords.ron",
+  "crates/engine/src/resolve.rs::end_block",
+]
 tests = [
   "crates/cards/tests/rules/keeping.rs::blatant_thievery",
+  "crates/cards/tests/rules/multiplayer.rs::soulfire_eruption",
   "crates/cards/tests/rules/spells.rs::destroying_all_creatures",
 ]
 examples = [
-  { hash = "9500e3b40dde", tests = [] },
-  { hash = "b1e8c49185a3", tests = [] },
+  { hash = "9500e3b40dde", tests = ["crates/cards/tests/rules/multiplayer.rs::blatant_thievery"] },
+  { hash = "b1e8c49185a3", tests = ["crates/cards/tests/rules/multiplayer.rs::soulfire_eruption"] },
 ]
 
 ["608.2g"]
