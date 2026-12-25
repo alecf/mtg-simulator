@@ -12,7 +12,7 @@ use crate::{
     state::*,
     types::{
         CardType, CardTypes, Color, CounterKind, Counters, Entity, EnumSet, Flag, ManaSymbol,
-        ManaType, ObjId, PlayerId, SubtypeKind, Supertype,
+        ManaType, ObjId, POISON, PlayerId, SubtypeKind, Supertype,
     },
     words::Word,
 };
@@ -53,6 +53,8 @@ pub struct Scope {
     pub shown: Vec<ObjId>,
     /// The defending player, while someone declares attackers or blockers.
     pub defender: Option<PlayerId>,
+    /// Who controls the creature that somebody considers to block. [CR 805.10c]
+    pub attacker: Option<PlayerId>,
     /// Objects that are treated as though they had a keyword, or didn't. [CR 609.4]
     pub as_though: Vec<(ObjId, Keyword, bool)>,
     /// Costs of the source that are treated as paid, to find out whether there would be
@@ -124,6 +126,7 @@ impl Scope {
             of_static: false,
             shown: vec![],
             defender: None,
+            attacker: None,
             as_though: vec![],
             assumed: vec![],
             modes: None,
@@ -388,6 +391,7 @@ impl Game {
                 paid.or_else(|| s.slots.get(name)).cloned().unwrap_or_default()
             }
             Ref::Defender => self.defender_of(s).map(Entity::Player).into_iter().collect(),
+            Ref::AttackingPlayer => s.attacker.map(Entity::Player).into_iter().collect(),
             Ref::TriggeringPlayer => s.cause.player.map(Entity::Player).into_iter().collect(),
             Ref::Slot(name) => s.slots.get(name).cloned().unwrap_or_default(),
         }
@@ -496,6 +500,11 @@ impl Game {
             Value::ColorCount(r) => objects(r, &|o| self.chars(o).colors.len() as i32),
             Value::Life(r) => players(r, &|p| p.life),
             Value::HandSize(r) => players(r, &|p| self.hand_size(p) as i32),
+            // Those that a team shares count once. [CR 810.10a]
+            Value::Counters(kind, r) if self.config.shared_life && *kind == *POISON => {
+                let teams = self.pools(&self.ref_players(r, s));
+                teams.iter().map(|v| self.counters_on(v[0].into(), kind) as i32).sum()
+            }
             Value::Counters(kind, r) => {
                 let all = self.refs(r, s).into_iter();
                 all.map(|e| self.counters_on(e, kind) as i32).sum()
@@ -869,7 +878,7 @@ impl Game {
             Condition::Chose(slot, word) => {
                 matches!(self.chosen(slot, s), Some(Chosen::Named(w)) if w == word)
             }
-            Condition::TurnOf(r) => self.ref_players(r, s).contains(&self.turn.active),
+            Condition::TurnOf(r) => self.active_among(&self.ref_players(r, s)).is_some(),
             Condition::During(step) => self.turn.step == *step,
             Condition::Combat { during, before, after } => {
                 before.is_none_or(|step| self.is_before(step, *during))
@@ -979,6 +988,7 @@ impl Game {
                 Filter::Player
                 | Filter::Opponent
                 | Filter::Teammate
+                | Filter::ActivePlayer
                 | Filter::AnyTarget
                 | Filter::This
                 | Filter::Among(..)
@@ -1034,6 +1044,7 @@ impl Game {
                     // [CR 102.2, 102.3]
                     Filter::Opponent => self.are_opponents(s.you, p),
                     Filter::Teammate => self.are_teammates(s.you, p),
+                    Filter::ActivePlayer => self.is_active(p),
                     // [CR 726.5]
                     Filter::Holds(title) => self.titles.get(title) == Some(&p),
                     // [CR 702.121a]
@@ -1061,6 +1072,7 @@ impl Game {
             | Filter::Player
             | Filter::Opponent
             | Filter::Teammate
+            | Filter::ActivePlayer
             | Filter::Life(..)
             | Filter::SpellsCast(..)
             | Filter::SpellsCastLastTurn(..)

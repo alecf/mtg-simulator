@@ -23,8 +23,8 @@ use crate::{
     stickers::{self, Sticking},
     token::{Token, TokenDef},
     types::{
-        CardType, CounterKind, Counters, Entity, ManaSymbol, ManaType, ObjId, PlayerId, Sector,
-        Title,
+        CardType, CounterKind, Counters, Entity, ManaSymbol, ManaType, ObjId, POISON, PlayerId,
+        Sector, Title,
     },
     view::{AbilityId, Chars},
     words::{Word, WordKind},
@@ -75,8 +75,10 @@ enum Doing {
     OldWord(Word),
     /// How many symbols of a mana cost are done, and their mana.
     ManaOfCost(usize, Vec<ManaType>),
-    /// Whose life totals the first of the players get.
-    Redistributing(Vec<PlayerId>),
+    /// Between which players life totals are redistributed, and whose the first of them get.
+    Redistributing(Vec<PlayerId>, Vec<PlayerId>),
+    /// The one of each team chosen so far, of those that share a life total. [CR 810.9d]
+    OnePerTeam(Vec<PlayerId>),
     Searching(Search),
     /// What has been exiled so far, and whether the last of them is still on its way.
     Digging(Vec<Entity>),
@@ -989,14 +991,25 @@ impl Game {
                 }
                 self.go_on(f, events);
             }
-            // They gain or lose the difference. [CR 119.5, 701.10d]
+            // They gain or lose the difference, and with them their team. [CR 119.5, 701.10d, 810.9c]
             Effect::SetLife { who, to } => {
+                let who = self.ref_players(who, s);
+                let doing = std::mem::replace(&mut f.doing, Doing::Nothing);
+                let who = match self.one_per_team(who, None, doing) {
+                    Ok(who) => who,
+                    Err((chosen, asked, options)) => {
+                        self.frames.push(again(f, Doing::OnePerTeam(chosen)));
+                        let kind = Kind::Choose { options, reverses: None };
+                        return self.ask(asked, Reason::OneOfTeam, kind);
+                    }
+                };
                 let set = |p| (p, self.value(to, s, Some(Entity::Player(p))));
-                let totals = self.ref_players(who, s).into_iter().map(set);
+                let totals = who.into_iter().map(set);
                 let events = totals.filter_map(|(p, to)| self.life_becomes(p, to)).collect();
                 self.go_on(f, events);
             }
-            // All of it or nothing. [CR 119.7, 119.8, 701.12a, 701.12c]
+            // All of it or nothing, and nothing between teammates who share a life total.
+            // [CR 119.7, 119.8, 701.12a, 701.12c, 810.9e]
             Effect::ExchangeLife(who) => {
                 let who = self.ref_players(who, s);
                 let mut events = vec![];
@@ -1013,10 +1026,20 @@ impl Game {
             // Each of them in turn order gets one of those that are left, as long as everybody can get
             // one in the end. [CR 119.7, 119.8]
             Effect::RedistributeLife(who) => {
-                let who = self.ref_players(who, s);
-                let mut from = match std::mem::replace(&mut f.doing, Doing::Nothing) {
-                    Doing::Redistributing(v) => v,
-                    _ => vec![],
+                let (who, mut from) = match std::mem::replace(&mut f.doing, Doing::Nothing) {
+                    Doing::Redistributing(who, from) => (who, from),
+                    doing => {
+                        // Only one of each team. [CR 810.9f]
+                        let who = self.ref_players(who, s);
+                        match self.one_per_team(who, Some(you), doing) {
+                            Ok(who) => (who, vec![]),
+                            Err((chosen, asked, options)) => {
+                                self.frames.push(again(f, Doing::OnePerTeam(chosen)));
+                                let kind = Kind::Choose { options, reverses: None };
+                                return self.ask(asked, Reason::OneOfTeam, kind);
+                            }
+                        }
+                    }
                 };
                 if let Some(player) = who.get(from.len()).copied() {
                     let left: Vec<_> = who.iter().filter(|q| !from.contains(q)).copied().collect();
@@ -1032,13 +1055,13 @@ impl Game {
                         _ => {
                             let option = |of| Choice::LifeTotal { player, of };
                             let options = can.into_iter().map(option).collect();
-                            self.frames.push(again(f, Doing::Redistributing(from)));
+                            self.frames.push(again(f, Doing::Redistributing(who, from)));
                             let kind = Kind::Choose { options, reverses: None };
                             return self.ask(you, Reason::LifeTotal, kind);
                         }
                     };
                     from.push(of);
-                    return self.frames.push(again(f, Doing::Redistributing(from)));
+                    return self.frames.push(again(f, Doing::Redistributing(who, from)));
                 }
                 let new = who.iter().zip(from).map(|(p, of)| (*p, self.player(of).life));
                 let events = new.filter_map(|(p, to)| self.life_becomes(p, to)).collect();
@@ -1665,13 +1688,29 @@ impl Game {
                 self.frames.push(Frame::Run(f));
             }
             Effect::OneMoreOfEach(on) => {
+                // Only one player of a team gets another poison counter. [CR 701.34b]
+                let poisoned = |p: &PlayerId| self.counters_on((*p).into(), &POISON) > 0;
+                let who = self.ref_players(on, s).into_iter().filter(poisoned).collect();
+                let doing = std::mem::replace(&mut f.doing, Doing::Nothing);
+                let who = match self.one_per_team(who, Some(you), doing) {
+                    Ok(who) => who,
+                    Err((chosen, asked, options)) => {
+                        self.frames.push(again(f, Doing::OnePerTeam(chosen)));
+                        let kind = Kind::Choose { options, reverses: None };
+                        return self.ask(asked, Reason::OneOfTeam, kind);
+                    }
+                };
                 let mut events = vec![];
                 for on in self.refs(on, s) {
                     let kinds: Vec<_> = match on {
                         Entity::Player(p) => self.player(p).counters.keys().cloned().collect(),
                         Entity::Object(o) => self.obj(o).counters.keys().cloned().collect(),
                     };
-                    events.extend(kinds.iter().filter_map(|k| put_counters(on, k, 1, you)));
+                    let gets = |k: &&CounterKind| {
+                        **k != *POISON || on.player().is_none_or(|p| who.contains(&p))
+                    };
+                    let kinds = kinds.iter().filter(gets);
+                    events.extend(kinds.filter_map(|k| put_counters(on, k, 1, you)));
                 }
                 self.go_on(f, events);
             }
@@ -2281,8 +2320,7 @@ impl Game {
             }
             // [CR 500.8, 500.9, 500.10, 500.10a]
             Effect::Extra { what, after, count, who } => {
-                let active = self.turn.active;
-                let theirs = |r: &Ref| self.ref_players(r, s).contains(&active);
+                let theirs = |r: &Ref| self.active_among(&self.ref_players(r, s)).is_some();
                 let n = if who.as_ref().is_none_or(theirs) { self.count(count, s) } else { 0 };
                 let steps = |e: &Extra| match e {
                     Extra::Combat => Step::COMBAT.to_vec(),
@@ -2296,10 +2334,13 @@ impl Game {
                 };
                 self.go_on(f, vec![event]);
             }
-            // One at a time, in turn order. [CR 500.7]
+            // One at a time, in turn order. Several players of a team take one together.
+            // [CR 500.7, 805.8]
             Effect::ExtraTurn { who, count, skips } => {
                 let n = self.count(count, s);
-                let who = self.ref_players(who, s);
+                let who = self.ref_players(who, s).into_iter().map(|p| self.primary(p));
+                let mut who: Vec<_> = who.collect();
+                who.dedup();
                 let all = std::iter::repeat_n(who, n).flatten();
                 let extra = |player| Event::ExtraTurn { player, skips: skips.clone() };
                 self.go_on(f, all.map(extra).collect());
@@ -3097,6 +3138,28 @@ impl Game {
     fn can_get_life_of(&self, player: PlayerId, of: PlayerId) -> bool {
         let e = self.life_becomes(player, self.player(of).life);
         e.is_none_or(|e| !self.cant_happen(&e))
+    }
+    /// These players, but only one of each team that shares its life total and poison counters:
+    /// whom `by` chooses, or else the team. If that has to be asked first: those chosen before,
+    /// whom to ask, and what. [CR 701.34b, 810.9d, 810.9f]
+    fn one_per_team(
+        &mut self,
+        who: Vec<PlayerId>,
+        by: Option<PlayerId>,
+        doing: Doing,
+    ) -> Result<Vec<PlayerId>, (Vec<PlayerId>, PlayerId, Vec<Choice>)> {
+        let mut chosen = if let Doing::OnePerTeam(v) = doing { v } else { vec![] };
+        let teams = self.pools(&who);
+        while let Some(team) = teams.get(chosen.len()) {
+            let i = if team.len() == 1 { Some(0) } else { self.take_choice() };
+            let Some(i) = i else {
+                let options = team.iter().map(|p| Choice::Player(*p)).collect();
+                let asked = by.unwrap_or_else(|| self.primary(team[0]));
+                return Err((chosen, asked, options));
+            };
+            chosen.push(team[i]);
+        }
+        Ok(chosen)
     }
     /// Whether each of these players can get one of these life totals.
     fn can_share_out(&self, players: &[PlayerId], left: &[PlayerId]) -> bool {

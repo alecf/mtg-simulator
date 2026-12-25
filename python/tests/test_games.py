@@ -102,6 +102,12 @@ def test_teams() -> None:
     assert game.outcome is not None
     assert game.outcome.winners == (0, 1, 2)
     assert game.outcome.winner is None and not game.outcome.draw
+    game = Game([GREEN] * 4, seed=1, first=2, **mtg_sim.team_options("TwoHeadedGiant", [2, 2]))
+    view = game.observe(0)
+    assert view.active == 2
+    assert [p.life for p in view.players] == [30] * 4
+    game.concede(3)
+    assert game.outcome is not None and game.outcome.winners == (0, 1)
     with pytest.raises(ValueError, match="at least three"):
         mtg_sim.team_options("Emperor", [2, 2])
 

@@ -561,7 +561,7 @@ impl Game {
             }
             (Would::Draw { who, but_first }, Event::Draw { player }) => {
                 let first = self.turn.step == Step::Draw
-                    && self.turn.active == *player
+                    && self.is_active(*player)
                     && self.player(*player).drawn_in_step == 0;
                 if *but_first && first { None } else { theirs(who, *player, 1) }
             }
@@ -579,12 +579,15 @@ impl Game {
                 (count >= *at_least && is(*obj, from))
                     .then(|| Cause { objects: vec![*obj], ..cause })
             }
-            (Would::Turn { who }, Event::TurnBegins { player, .. }) => theirs(who, *player, 1),
+            // Also if it is that of the player's team. [CR 805.8]
+            (Would::Turn { who }, Event::TurnBegins { player, .. }) => {
+                self.side(*player).into_iter().find_map(|p| theirs(who, p, 1))
+            }
             (Would::Phase { phase, whose }, Event::PhaseBegins { kind, .. }) if phase == kind => {
-                theirs(whose, self.turn.active, 1)
+                self.active_players().into_iter().find_map(|p| theirs(whose, p, 1))
             }
             (Would::Step { step, whose }, Event::StepBegins { step: now, .. }) if step == now => {
-                theirs(whose, self.turn.active, 1)
+                self.active_players().into_iter().find_map(|p| theirs(whose, p, 1))
             }
             (Would::GainLife { who }, Event::GainLife { player, amount, .. }) if *amount > 0 => {
                 theirs(who, *player, *amount)
@@ -910,7 +913,8 @@ impl Game {
         for (i, x) in f.items.iter_mut().enumerate() {
             let Event::LoseLife { player, .. } = x.event else { continue };
             let others = all.iter().enumerate().filter(|(j, _)| *j != i).filter_map(|(_, c)| *c);
-            let sum: i32 = others.filter(|c| c.0 == player).map(|c| c.1).sum();
+            let same = self.sharers(player);
+            let sum: i32 = others.filter(|c| same.contains(&c.0)).map(|c| c.1).sum();
             x.life = self.player(player).life + sum;
         }
     }

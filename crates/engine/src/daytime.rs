@@ -4,7 +4,7 @@ use crate::{
     card::Keyword,
     event::Event,
     state::Game,
-    types::{ObjId, TimeOfDay},
+    types::{ObjId, PlayerId, TimeOfDay},
 };
 
 impl Game {
@@ -16,10 +16,12 @@ impl Game {
     pub(crate) fn becomes(&self, to: TimeOfDay) -> Option<Event> {
         (self.time != Some(to)).then_some(Event::TimeOfDay { to, was: self.time })
     }
-    /// The second part of the untap step. [CR 502.2, 732.2, 732.2a, 732.2b, 732.2c]
+    /// The second part of the untap step. For a team that shares its turns, it matters how many
+    /// spells any one of its players has cast. [CR 502.2, 502.2a, 732.2, 732.2a, 732.2b, 732.2c]
     pub(crate) fn check_time(&self) -> Option<Event> {
         let before = self.turn.active_before?;
-        let spells = self.turn.cast_before.iter().filter(|p| **p == before).count();
+        let by = |p: &PlayerId| self.turn.cast_before.iter().filter(|q| *q == p).count();
+        let spells = self.side(before).iter().map(by).max().unwrap_or(0);
         match (self.time?, spells) {
             (TimeOfDay::Day, 0) => self.becomes(TimeOfDay::Night),
             (TimeOfDay::Night, 2..) => self.becomes(TimeOfDay::Day),

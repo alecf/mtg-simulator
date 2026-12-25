@@ -167,7 +167,8 @@ def deck_problems(
 
 
 def team_options(
-    variant: Literal["TeamVsTeam", "Emperor", "AlternatingTeams"], sizes: Sequence[int]
+    variant: Literal["TeamVsTeam", "Emperor", "AlternatingTeams", "TwoHeadedGiant"],
+    sizes: Sequence[int],
 ) -> dict[str, Any]:
     """Options for a game between teams of these sizes, as the variant is usually played.
 
@@ -191,7 +192,7 @@ class Game:
 
         - `commander=None`: "Commander" or "Brawl" for games in which decks have
           commanders
-        - `starting_life=None`: 20 unless `commander` says otherwise
+        - `starting_life=None`: 20 unless `commander` or `shared_life` says otherwise
         - `hand_size=7`
         - `attacks="Several"`: whom a player can attack in a multiplayer game: several
           opponents at once, or only "One", chosen as combat begins, or only the
@@ -202,6 +203,9 @@ class Game:
           without any, everybody plays for themselves
         - `emperors=False`: whether each team has an emperor in its middle
         - `deploy_creatures=False`: whether players can give creatures to teammates
+        - `shared_turns=False`: whether teammates take their turns together
+        - `shared_life=False`: whether teams have one life total and share their
+          poison counters
 
         `team_options` has the options for the usual games between teams.
 

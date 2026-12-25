@@ -265,6 +265,9 @@ picks one of them; without numbers it is the first. They are given to a game as 
 | "your team", "creatures your team controls" (102.4) | `Team`: `Type(Creature), ControlledBy(Team)`; without teams that is `You` |
 | "each of your teammates" (102.3) | `Those(Team, [Teammate])` |
 | "target teammate" | the filter `Teammate` |
+| "You don't lose the game for having 0 or less life" | `Cant(what: LoseForLife(You))` |
+| "the active player" (805.9) | first `Choose(from: [ActivePlayer], slot: "it")`, which asks only if a team shares the turn |
+| "unless you control more creatures than attacking player" (805.10c) | the reference `AttackingPlayer`, for whether something can block |
 | "[Two creatures] each deal damage equal to their power" | `Damage(source: Target(0), to: Target(1), amount: Power(Slot("source")))` |
 
 ### Making decks

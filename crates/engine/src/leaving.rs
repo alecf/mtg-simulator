@@ -164,19 +164,13 @@ impl Game {
 
     /// If they had priority, the next player gets it. [CR 800.4a]
     fn pass_on_priority(&mut self) {
-        let n = self.players.len();
-        // Those who are leaving still count as having passed.
-        let there: Vec<_> = self.players.iter().map(|p| p.left.is_none()).collect();
-        let playing: Vec<_> = self.players.iter().map(Player::is_playing).collect();
-        for f in &mut self.frames {
+        let mut frames = std::mem::take(&mut self.frames);
+        for f in &mut frames {
             let Frame::Priority(f) = f else { continue };
-            let holder = f.holder.index();
-            let before = (1..n).map(|i| (holder + n - i) % n).filter(|i| there[*i]);
-            f.passes = before.take(f.passes).filter(|i| playing[*i]).count();
-            let next = (0..n).map(|i| (holder + i) % n).find(|i| playing[*i]);
-            f.holder = PlayerId(next.unwrap_or(holder) as u8);
+            f.holder = self.next_to_act(f.holder, PlayerSet::NONE).unwrap_or(f.holder);
             f.ask = false;
         }
+        self.frames = frames;
     }
 
     /// Everything they own leaves the game, and what they alone made possible ends. Returns the
@@ -240,6 +234,10 @@ impl Game {
         for a in &mut self.turn.attackers {
             a.target.take_if(|t| *t == Entity::Player(p));
         }
+        // The rest of a team goes on with a turn that they share.
+        if p == self.turn.active {
+            self.turn.active = self.primary(p);
+        }
         self.in_control = self.in_control.filter(|(by, _)| *by != p);
         self.to_control.retain(|(who, by, _)| *by != p && *who != p);
         self.triggered.retain(|t| t.controller != p); // [CR 800.4d]
@@ -250,14 +248,18 @@ impl Game {
     /// A turn that somebody who has left would have begun doesn't begin, and neither do things
     /// last until then any longer. [CR 800.4k, 800.4m]
     pub(crate) fn turn_passes(&mut self, p: PlayerId) {
-        if let Some(left) = &mut self.players[p.index()].left {
-            left.turn_passed = true;
+        let team: Vec<_> = (0..self.players.len()).map(|i| PlayerId(i as u8)).collect();
+        let team: Vec<_> = team.into_iter().filter(|q| self.same_side(p, *q)).collect();
+        for q in &team {
+            if let Some(left) = &mut self.players[q.index()].left {
+                left.turn_passed = true;
+            }
         }
         self.lasting.retain(|e| match e.lasts {
             Lasts::NextTurnOf(q)
             | Lasts::NextStepOf(_, q)
             | Lasts::AfterUntapOf(q)
-            | Lasts::EndOfTurnOf(q, _) => p != q,
+            | Lasts::EndOfTurnOf(q, _) => !team.contains(&q),
             _ => true,
         });
     }

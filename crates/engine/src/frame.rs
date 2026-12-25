@@ -127,7 +127,8 @@ pub enum StepStage {
     Actions,
     Priority,
     End,
-    CleanupDiscard,
+    /// So many players of the active team have discarded.
+    CleanupDiscard(usize),
     CleanupDamage,
     /// [CR 514.3a]
     CleanupCheck,
@@ -159,13 +160,16 @@ pub struct UntapFrame {
     staying: Option<Vec<Entity>>,
     /// Picked so far, of those that can't all untap.
     chosen: Vec<ObjId>,
+    /// How many players of the active team are done, and what they untap. [CR 805.4]
+    done: usize,
+    ready: Vec<ObjId>,
 }
 
 #[derive(Clone, Hash, Debug, Serialize, Deserialize)]
 pub struct Priority {
     pub(crate) holder: PlayerId,
-    /// Consecutive passes. [CR 117.4, 405.5]
-    pub(crate) passes: usize,
+    /// Who has passed since anybody has done something. [CR 117.4, 405.5]
+    pub(crate) passed: PlayerSet,
     pub(crate) ask: bool,
     /// State-based actions only: nobody gets priority afterwards. [CR 725.1c, 725.2c]
     only_check: bool,
@@ -183,7 +187,7 @@ impl Priority {
     fn new(holder: PlayerId) -> Self {
         Priority {
             holder,
-            passes: 0,
+            passed: PlayerSet::NONE,
             ask: false,
             only_check: false,
             kept: vec![],
@@ -350,22 +354,29 @@ impl Game {
             Setup::Start => {
                 let chooser = match self.config.first {
                     First::Player(p) => {
-                        self.turn.active = p;
+                        self.turn.active = self.primary(p);
                         return next(self, Setup::Companions(0));
                     }
-                    First::Chooser(p) => p,
+                    First::Chooser(p) => self.primary(p),
                     // The middle of a random team, if teams sit together. [CR 808.4, 809.4]
-                    First::RandomChooser if !self.config.middles().is_empty() => {
+                    First::RandomChooser
+                        if !self.config.shared_turns && !self.config.middles().is_empty() =>
+                    {
                         let middles = self.config.middles();
                         self.turn.active = middles[self.rng.below(middles.len())];
                         return next(self, Setup::Companions(0));
                     }
-                    First::RandomChooser => PlayerId(self.rng.below(self.players.len()) as u8),
+                    First::RandomChooser => {
+                        let any = PlayerId(self.rng.below(self.players.len()) as u8);
+                        self.primary(any)
+                    }
                 };
                 next(self, Setup::Choose(chooser));
             }
+            // A team begins if teams share their turns. [CR 103.1a, 805.3]
             Setup::Choose(chooser) => {
-                let players: Vec<_> = self.players_from(chooser).collect();
+                let players = self.players_from(chooser);
+                let players: Vec<_> = players.filter(|p| self.primary(*p) == *p).collect();
                 if let Some(i) = self.take_choice() {
                     self.turn.active = players[i];
                     return next(self, Setup::Companions(0));
@@ -405,6 +416,7 @@ impl Game {
                 next(self, Setup::Mulligan);
                 self.draw_opening_hands(self.apnap().collect());
             }
+            // Each team in turn order. [CR 103.5d, 805.3a]
             Setup::Mulligan => {
                 next(self, Setup::Opening);
                 let undeclared = self.apnap().collect();
@@ -416,6 +428,7 @@ impl Game {
                     stage,
                 }));
             }
+            // [CR 103.6c, 805.3b]
             Setup::Opening => {
                 next(self, Setup::Begin);
                 let left = self.apnap().collect();
@@ -615,11 +628,12 @@ impl Game {
             if first {
                 self.turn.regular = self.turn.active;
             } else {
-                let next = (self.turn.regular.index() + 1) % self.players.len();
-                self.turn.regular = PlayerId(next as u8);
+                self.turn.regular = self.next_regular();
             }
             ExtraTurn { player: self.turn.regular, skips: vec![] }
         });
+        // It is the turn of the whole team if it shares its turns. [CR 805.4, 805.8]
+        let player = self.primary(player);
         // [CR 800.4k]
         if !self.is_playing(player) {
             return self.turn_passes(player);
@@ -644,7 +658,11 @@ impl Game {
             self.frames.push(Frame::Untap(f));
             return self.propose(vec![event]);
         }
-        let active = self.turn.active;
+        let team = self.active_players();
+        let Some(&active) = team.get(f.done) else {
+            let events = f.ready.into_iter().map(|obj| Event::Untap { obj }).collect();
+            return self.propose(events);
+        };
         let cants = self.cants();
         let mut all: Vec<_> = self.controlled_by(active).filter(|o| self.obj(*o).tapped).collect();
         all.retain(|o| {
@@ -704,13 +722,14 @@ impl Game {
             let kind = Kind::Select { from, min: 1, max: 1, ordered: false };
             return self.ask(active, Reason::Untap, kind);
         }
-        let all = free.into_iter().chain(left).chain(f.chosen);
-        let events = all.map(|obj| Event::Untap { obj }).collect();
-        self.propose(events);
+        f.ready.extend(free.into_iter().chain(left).chain(f.chosen.drain(..)));
+        f.done += 1;
+        f.staying = None;
+        self.frames.push(Frame::Untap(f));
     }
 
     fn step_step(&mut self, stage: StepStage) {
-        let active = self.turn.active;
+        let team = self.active_players();
         let step = self.turn.step;
         match stage {
             // Nothing happens in a step that is skipped. [CR 500.11, 614.10, 614.10a]
@@ -723,7 +742,7 @@ impl Game {
                 self.frames.push(Frame::Step(match step {
                     // Nobody gets priority. [CR 502.4, 514.3]
                     Step::Untap => StepStage::End,
-                    Step::Cleanup => StepStage::CleanupDiscard,
+                    Step::Cleanup => StepStage::CleanupDiscard(0),
                     _ => StepStage::Priority,
                 }));
                 match step {
@@ -733,8 +752,9 @@ impl Game {
                     }
                     Step::PrecombatMain => {
                         // Then they roll. [CR 505.5, 703.4g, 718.4]
-                        if self.controls_attractions(active) {
-                            let scope = Scope::new(Object::RULES, active);
+                        let visits = |p: &&PlayerId| self.controls_attractions(**p);
+                        for &p in team.iter().rev().filter(visits).collect::<Vec<_>>() {
+                            let scope = Scope::new(Object::RULES, p);
                             let roll = crate::token::act(
                                 crate::actions::Act::RollToVisit,
                                 crate::card::Ref::You,
@@ -742,13 +762,19 @@ impl Game {
                             let run = Run::afterwards(scope, [roll].into());
                             self.frames.push(Frame::Run(Box::new(run)));
                         }
-                        let events = self.lore_counters(active);
+                        let events: Vec<_> =
+                            team.iter().flat_map(|p| self.lore_counters(*p)).collect();
                         if !events.is_empty() {
                             self.propose(events);
                         }
                     }
                     // Then the active player gets priority. [CR 504.1, 504.2, 405.6, 405.6e, 703.4d]
-                    Step::Draw => self.frames.push(Frame::DrawCards { player: active, count: 1 }),
+                    // Each player of the active team draws. [CR 121.2d, 805.4b, 805.6a]
+                    Step::Draw => {
+                        let draws = team.iter().rev();
+                        self.frames
+                            .extend(draws.map(|p| Frame::DrawCards { player: *p, count: 1 }));
+                    }
                     // [CR 506.2a, 507.1]
                     Step::BeginCombat => self.frames.push(Frame::Defender),
                     Step::DeclareAttackers => self.frames.push(Frame::Attack(Declare::Choose)),
@@ -787,21 +813,24 @@ impl Game {
                 }
             }
             // [CR 402.2, 514.1, 703.4n]
-            StepStage::CleanupDiscard => {
+            StepStage::CleanupDiscard(i) => {
+                let Some(&active) = team.get(i) else {
+                    return self.frames.push(Frame::Step(StepStage::CleanupDamage));
+                };
                 let from: Vec<_> =
                     self.player(active).hand.iter().map(|o| Entity::Object(*o)).collect();
                 let limit = self.hand_limit(active);
                 let n = limit.map_or(0, |limit| from.len().saturating_sub(limit));
                 if let Some(cards) = self.take_objects() {
-                    self.frames.push(Frame::Step(StepStage::CleanupDamage));
+                    self.frames.push(Frame::Step(StepStage::CleanupDiscard(i + 1)));
                     let discard = |o| simple_move(o, Zone::Graveyard, MoveCause::Discard);
                     self.propose(cards.into_iter().map(discard).collect());
                 } else if n > 0 {
-                    self.frames.push(Frame::Step(StepStage::CleanupDiscard));
+                    self.frames.push(Frame::Step(StepStage::CleanupDiscard(i)));
                     let kind = Kind::Select { from, min: n, max: n, ordered: false };
                     self.ask(active, Reason::HandSize, kind);
                 } else {
-                    self.frames.push(Frame::Step(StepStage::CleanupDamage));
+                    self.frames.push(Frame::Step(StepStage::CleanupDiscard(i + 1)));
                 }
             }
             // [CR 514.2, 703.4p]
@@ -921,10 +950,11 @@ impl Game {
         let player = f.holder;
         self.answer = None;
         if chosen == Choice::Pass {
-            f.passes += 1;
-            f.holder = self.next_player(player);
+            f.passed = f.passed.and(player);
             f.ask = false;
-            if f.passes < self.players_from(player).count() {
+            // A team has passed when all of its players have. [CR 117.6, 805.5, 805.5a, 805.5b]
+            if let Some(next) = self.next_to_act(player, f.passed) {
+                f.holder = next;
                 return self.frames.push(Frame::Priority(f));
             }
             if let Some(&top) = self.stack.last() {
@@ -969,7 +999,7 @@ impl Game {
         )
         .then(|| self.snapshot());
         let announce = what.map(|w| (w, self.snapshot()));
-        // The same player gets priority again. [CR 117.3c]
+        // The same player gets priority again, and after them their team. [CR 117.3c, 805.5a]
         *self.frames.last_mut().unwrap() = Frame::Priority(Priority::new(player));
         match chosen {
             // [CR 116.2a, 305.1, 305.4, 701.18a]
@@ -1098,7 +1128,11 @@ impl Game {
             // Those of players who have left the game never do. [CR 800.4d]
             return self.triggered.retain(|t| t.id > last);
         };
-        let now = |t: &Pending| t.id <= last && t.second == second && t.controller == player;
+        // A team orders all of theirs together. [CR 805.7]
+        let player = self.primary(player);
+        let now = |t: &Pending| {
+            t.id <= last && t.second == second && self.same_side(t.controller, player)
+        };
         let waiting = self.triggered.iter().enumerate().filter(|(_, t)| now(t));
         let options: Vec<_> = waiting
             .map(|(i, t)| Choice::Trigger { source: t.ability.source, waiting: i })
@@ -1114,13 +1148,13 @@ impl Game {
         };
         let Choice::Trigger { waiting, .. } = options[i] else { unreachable!() };
         let t = self.triggered.remove(waiting);
-        self.announce(player, What::Trigger(Box::new(t)), None);
+        self.announce(t.controller, What::Trigger(Box::new(t)), None);
     }
 
     /// Whether a player with priority could cast a sorcery. [CR 307.1, 307.5]
     // [CR 505.6a, 505.6b]
     pub(crate) fn is_sorcery_time(&self, p: PlayerId) -> bool {
-        self.turn.step.is_main() && self.turn.active == p && self.stack.is_empty()
+        self.turn.step.is_main() && self.is_active(p) && self.stack.is_empty()
     }
 
     /// What a player with priority may do. [CR 117.1]
@@ -1182,11 +1216,12 @@ impl Game {
             let p = self.player(player);
             if self.cant_lose(player) {
                 // Nothing happens, so these aren't actions to repeat. [CR 104.3b, 704.3]
-            } else if p.life <= 0 {
+            } else if p.life <= 0 && !self.outlives(player) {
+                // Of a team, if it shares its life total. [CR 704.6a, 810.8c]
                 out.push(Event::LoseGame { player, reason: LossReason::Life });
             } else if p.drew_from_empty {
                 out.push(Event::LoseGame { player, reason: LossReason::EmptyLibrary });
-            } else if self.counters_on(player.into(), &POISON) >= 10 {
+            } else if self.counters_on(player.into(), &POISON) >= self.config.deadly_poison() {
                 // [CR 122.1f, 704.5c]
                 out.push(Event::LoseGame { player, reason: LossReason::Poison });
             } else if self.is_overrun(player) {

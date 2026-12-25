@@ -1134,6 +1134,8 @@ pub enum Cant {
     /// [CR 119.8]
     LoseLife(Ref),
     LoseGame(Ref),
+    /// "[who] don't lose the game for having 0 or less life." [CR 104.3b]
+    LoseForLife(Ref),
     WinGame(Ref),
     /// Spells or abilities like this can't be countered.
     BeCountered(Vec<Filter>),
@@ -3332,6 +3334,9 @@ pub enum Ref {
     /// The defending player: whom the attacking creature that this is about attacks, or
     /// whose planeswalker, or who protects the battle. [CR 508.5, 508.5a]
     Defender,
+    /// The attacking player, for abilities about who can block: whoever controls the creature that
+    /// would be blocked. [CR 805.10c]
+    AttackingPlayer,
     /// The other party to the trigger event: what was dealt damage, or the spell
     /// or ability doing the targeting.
     TriggeringOther,
@@ -3642,6 +3647,9 @@ pub enum Filter {
     Opponent,
     /// [CR 102.3]
     Teammate,
+    /// "The active player": if several players share a turn, `Choose` one of them first.
+    /// [CR 805.9]
+    ActivePlayer,
     /// "Any target": a creature, player, planeswalker, or battle. [CR 115.4]
     AnyTarget,
     /// A player with that much life.

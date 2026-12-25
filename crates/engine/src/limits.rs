@@ -14,7 +14,7 @@ use crate::{
     kinds::{Has, Kinds},
     layers::{BEGAN, IT, Lasting},
     state::{Announced, Cause, Game, PlayerSet, Zone, paid_as},
-    types::{CardType, Entity, ObjId, PlayerId},
+    types::{CardType, Entity, ObjId, POISON, PlayerId},
     view::AbilityId,
 };
 use serde::{Deserialize, Serialize};
@@ -478,7 +478,7 @@ impl Game {
                 let s = Scope::new(obj, p);
                 let now = match x.when {
                     SpecialTime::AnyTime => true,
-                    SpecialTime::YourTurn => self.turn.active == p,
+                    SpecialTime::YourTurn => self.is_active(p),
                     SpecialTime::Sorcery => self.is_sorcery_time(p),
                     SpecialTime::ToCast => self.could_begin_to_cast(p, obj),
                 };
@@ -609,7 +609,7 @@ impl Game {
     }
     /// "Once during each of your turns".
     fn may_use_again(&self, w: &Working) -> bool {
-        self.turn.active == w.you && !self.turn.used.contains(&(w.source, w.this))
+        self.is_active(w.you) && !self.turn.used.contains(&(w.source, w.this))
     }
     /// The effects that let `p` play this card from where it is, if it matters which: one can be
     /// used only once each turn, or the card gains something by it. [CR 601.3, 611.3d]
@@ -766,21 +766,31 @@ impl Game {
             .into_iter()
             .any(|(s, c)| of(c).is_some_and(|who| self.ref_players(who, &s).contains(&p)))
     }
+    /// The same for a player and those who share a life total with them.
+    /// [CR 810.8a, 810.9g, 810.9h]
+    fn stops_team(&self, p: PlayerId, of: impl Fn(&Cant) -> Option<&Ref>) -> bool {
+        self.sharers(p).into_iter().any(|q| self.stops(q, &of))
+    }
     pub(crate) fn cant_gain_life(&self, p: PlayerId) -> bool {
-        self.stops(p, |c| if let Cant::GainLife(who) = c { Some(who) } else { None })
+        self.stops_team(p, |c| if let Cant::GainLife(who) = c { Some(who) } else { None })
     }
     pub(crate) fn cant_lose_life(&self, p: PlayerId) -> bool {
-        self.stops(p, |c| if let Cant::LoseLife(who) = c { Some(who) } else { None })
+        self.stops_team(p, |c| if let Cant::LoseLife(who) = c { Some(who) } else { None })
     }
     pub(crate) fn cant_lose(&self, p: PlayerId) -> bool {
-        self.stops(p, |c| if let Cant::LoseGame(who) = c { Some(who) } else { None })
+        self.stops_team(p, |c| if let Cant::LoseGame(who) = c { Some(who) } else { None })
+    }
+    /// "You don't lose the game for having 0 or less life." [CR 104.3b, 810.8a]
+    pub(crate) fn outlives(&self, p: PlayerId) -> bool {
+        self.stops_team(p, |c| if let Cant::LoseForLife(who) = c { Some(who) } else { None })
     }
     pub(crate) fn cant_play_lands(&self, p: PlayerId) -> bool {
         self.stops(p, |c| if let Cant::PlayLands(who) = c { Some(who) } else { None })
     }
     /// Whether they could play this land if it were the time for it. [CR 305.2, 305.2a, 305.2b, 305.3]
     pub(crate) fn could_play_land(&self, p: PlayerId, card: ObjId) -> bool {
-        self.turn.active == p
+        // Each player of the active team can. [CR 805.4c]
+        self.is_active(p)
             && self.as_played(p, card).chars(card).is(CardType::Land)
             && self.player(p).lands_played < self.land_limit(p)
             && !self.cant_play_land(p, card)
@@ -847,9 +857,11 @@ impl Game {
             Event::LoseGame { player, .. } => self.cant_lose(*player),
             Event::WinGame { player } => self.cant_win(*player),
             // [CR 113.6i, 614.17d]
-            Event::PutCounters { on, .. } => {
-                !self.can_get(*on)
+            // No player of a team that shares poison counters gets any if one can't. [CR 810.10c]
+            Event::PutCounters { on: Entity::Player(p), kind, .. } if *kind == *POISON => {
+                self.sharers(*p).into_iter().any(|q| !self.can_get(q.into()))
             }
+            Event::PutCounters { on, .. } => !self.can_get(*on),
             // [CR 110.4, 111.5, 614.17d, 701.40f]
             Event::Move(Move { entry: Some(x), .. })
             | Event::CreateToken { entry: Some(x), .. } => {

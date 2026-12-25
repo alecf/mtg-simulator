@@ -1,10 +1,10 @@
-//! Teams: who is on whose side, and what that changes. CR 102.3, 102.4, 804, 808, 809, 811.
+//! Teams: who is on whose side, and what that changes. CR 102.3, 102.4, 804, 805, 808 to 811.
 
 use crate::{
     card::{Ability, Activated, Modify},
     game::Deck,
     state::*,
-    types::{Entity, ObjId, PlayerId},
+    types::{CounterKind, Entity, ObjId, POISON, PlayerId},
 };
 use std::{
     collections::BTreeMap,
@@ -71,11 +71,29 @@ impl Config {
             ..Config::default()
         }
     }
+    /// Two teams that share their turns, their life totals, and their poison counters.
+    /// [CR 810.1, 810.2, 810.3, 810.4, 810.7, 810.11]
+    pub fn two_headed_giant(size: usize) -> Config {
+        Config { shared_turns: true, shared_life: true, ..Config::team_vs_team(&[size; 2]) }
+    }
+    /// How many players each team has beyond two, if teams share their life totals.
+    /// [CR 810.11]
+    pub(crate) fn more_heads(&self) -> i32 {
+        let first = self.teams.iter().filter(|t| **t == self.teams[0]).count() as i32;
+        (first - 2).max(0)
+    }
+    /// How many poison counters it takes to lose. [CR 104.3d, 704.5c, 704.6b, 810.8d, 810.11]
+    pub(crate) fn deadly_poison(&self) -> u32 {
+        if self.shared_life { 15 + 5 * self.more_heads() as u32 } else { 10 }
+    }
 
     /// Whether these teams can play like this.
     pub(crate) fn check_teams(&self, players: usize) -> Result<(), String> {
         if self.teams.is_empty() {
             return match (self.emperors, self.deploy_creatures) {
+                _ if self.shared_turns || self.shared_life => {
+                    Err("only teams share turns or life totals".into())
+                }
                 (true, _) => Err("only teams have emperors".into()),
                 // [CR 804.1, 806.2c, 807.2c]
                 (_, true) => Err("creatures can only be deployed to teammates".into()),
@@ -88,6 +106,21 @@ impl Config {
         let ends = right_ends(&self.teams);
         if ends.len() < 2 {
             return Err("a game needs at least two teams".into());
+        }
+        // [CR 805.1, 805.10a]
+        if self.shared_turns {
+            if ends.values().any(|e| e.len() != 1) {
+                return Err("teams that share their turns sit together".into());
+            }
+            if self.attacks != Attacks::Several {
+                return Err("teams that share their turns can attack any opponents".into());
+            }
+        }
+        if self.shared_life {
+            let size = |t: &u8| self.teams.iter().filter(|x| *x == t).count();
+            if ends.keys().any(|t| size(t) != size(&self.teams[0])) {
+                return Err("teams that share their life totals have the same size".into());
+            }
         }
         if self.emperors {
             let size = |t: &u8| self.teams.iter().filter(|x| *x == t).count();
@@ -140,6 +173,86 @@ impl Game {
         self.config.emperors && self.config.middles().contains(&p)
     }
 
+    // ---- Sharing turns ----
+
+    /// Whether these players have their turns together, or are the same. [CR 805.4]
+    pub(crate) fn same_side(&self, p: PlayerId, q: PlayerId) -> bool {
+        p == q || self.config.shared_turns && !self.are_opponents(p, q)
+    }
+    /// Whether it is this player's turn, perhaps together with their team. [CR 102.1, 805.4a]
+    pub fn is_active(&self, p: PlayerId) -> bool {
+        self.same_side(p, self.turn.active)
+    }
+    /// A player and those who share their turns, in the order of their seats. Whenever they could
+    /// do things in any order they like, they do them in this one. [CR 805.4, 805.6]
+    pub(crate) fn side(&self, p: PlayerId) -> Vec<PlayerId> {
+        if !self.config.shared_turns {
+            return vec![p];
+        }
+        let team = self.config.team_of(p).expect("everybody has one");
+        let first = right_ends(&self.config.teams)[&team][0];
+        let all = self.players_from(PlayerId(first as u8));
+        all.filter(|q| self.same_side(p, *q)).collect()
+    }
+    /// The primary player of a team that shares its turns, or else the player. [CR 805.2]
+    pub(crate) fn primary(&self, p: PlayerId) -> PlayerId {
+        self.side(p).first().copied().unwrap_or(p)
+    }
+    /// Whose turn it is. [CR 102.1, 805.4a]
+    pub(crate) fn active_players(&self) -> Vec<PlayerId> {
+        self.side(self.turn.active)
+    }
+    /// The first of these players whose turn it is.
+    pub(crate) fn active_among(&self, who: &[PlayerId]) -> Option<PlayerId> {
+        self.active_players().into_iter().find(|p| who.contains(p))
+    }
+    /// The seat whose turn comes after the last one that wasn't extra. [CR 500.7, 805.4]
+    pub(crate) fn next_regular(&self) -> PlayerId {
+        let (here, n) = (self.turn.regular, self.players.len());
+        let mut seats = (1..n).map(|i| PlayerId(((here.index() + i) % n) as u8));
+        seats.find(|q| !self.same_side(here, *q)).unwrap_or(here)
+    }
+    /// Who gets priority once this player has passed: first the rest of their team, and then the
+    /// next one. Nobody, if everybody has passed. [CR 117.3d, 805.5, 805.5b]
+    pub(crate) fn next_to_act(&self, after: PlayerId, passed: PlayerSet) -> Option<PlayerId> {
+        let left: Vec<_> = self.players_from(after).filter(|q| !passed.contains(*q)).collect();
+        let same = left.iter().find(|q| self.same_side(after, **q));
+        same.or(left.first()).copied()
+    }
+
+    // ---- Sharing life totals and poison counters ----
+
+    /// Those who have the same life total and poison counters as this player, who is one of them.
+    /// Each of them has the total of the team. [CR 810.4, 810.9, 810.9a, 810.10]
+    pub(crate) fn sharers(&self, p: PlayerId) -> Vec<PlayerId> {
+        if !self.config.shared_life {
+            return vec![p];
+        }
+        let all = (0..self.players.len()).map(|i| PlayerId(i as u8));
+        all.filter(|q| !self.are_opponents(p, *q)).collect()
+    }
+    /// Everybody who has the counters of this kind that this one has. [CR 810.10, 810.10d]
+    pub(crate) fn sharing(&self, on: Entity, kind: &CounterKind) -> Vec<Entity> {
+        match on {
+            Entity::Player(p) if *kind == *POISON => {
+                self.sharers(p).into_iter().map(Entity::Player).collect()
+            }
+            _ => vec![on],
+        }
+    }
+    /// These players, those of each team that shares a life total together.
+    pub(crate) fn pools(&self, who: &[PlayerId]) -> Vec<Vec<PlayerId>> {
+        let mut out: Vec<Vec<PlayerId>> = vec![];
+        for p in who {
+            let same = |v: &&mut Vec<PlayerId>| self.sharers(*p).contains(&v[0]);
+            match out.iter_mut().find(same) {
+                Some(v) => v.push(*p),
+                None => out.push(vec![*p]),
+            }
+        }
+        out
+    }
+
     /// The game is won by this player, and by everybody on their team, even those who had lost
     /// it. [CR 104.2a, 104.2c, 104.2d, 809.5a]
     pub(crate) fn won_by(&self, p: PlayerId) -> GameResult {
@@ -151,25 +264,24 @@ impl Game {
             }
         }
     }
-    /// An emperor's team loses with them, or it is a draw for all of them.
-    /// [CR 104.3i, 104.4h, 809.5, 809.5b, 809.5c]
+    /// An emperor's team loses with them, or it is a draw for all of them. A team that shares a life
+    /// total loses together. [CR 104.3i, 104.4h, 809.5, 809.5b, 809.5c, 810.8, 810.8a, 810.8b]
     pub(crate) fn falls_with(
         &self,
         p: PlayerId,
         reason: LossReason,
     ) -> Vec<(PlayerId, LossReason)> {
-        if !self.is_emperor(p) {
-            return vec![];
-        }
         let reason = match reason {
+            _ if !self.is_emperor(p) && !self.config.shared_life => return vec![],
             LossReason::Drawn => reason,
+            _ if self.config.shared_life => LossReason::Teammate,
             _ => LossReason::Emperor,
         };
         self.team(p).filter(|q| *q != p).map(|q| (q, reason)).collect()
     }
 
     /// Who may look at a player's hand at any time: themselves and their teammates, but not those
-    /// who sit apart from them. [CR 808.5, 809.7, 811.5]
+    /// who sit apart from them. [CR 808.5, 809.7, 810.5, 811.5]
     pub(crate) fn hand_seen_by(&self, owner: PlayerId) -> PlayerSet {
         let own = PlayerSet::one(owner);
         if self.config.teams.is_empty() {

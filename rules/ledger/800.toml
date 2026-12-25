@@ -213,11 +213,11 @@ tests = [
 
 ["800.7"]
 hash = "dad00db09c40"
-status = "todo"
-note = "M8: Two-Headed Giant. The rest is done."
+status = "implemented"
 code = [
   "crates/engine/src/event.rs::apply",
 ]
 tests = [
   "crates/cards/tests/rules/multiplayer.rs::the_first_draw",
+  "crates/cards/tests/rules/two_headed.rs::turns_of_teams",
 ]

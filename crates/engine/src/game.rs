@@ -13,7 +13,9 @@ use crate::{
     names::Reference,
     rng::Rng,
     state::*,
-    types::{CardId, Color, Counters, DEFENSE, Designations, Entity, LOYALTY, ObjId, PlayerId},
+    types::{
+        CardId, Color, Counters, DEFENSE, Designations, Entity, LOYALTY, ObjId, POISON, PlayerId,
+    },
     view::Chars,
 };
 use std::{collections::VecDeque, sync::Arc};
@@ -250,9 +252,15 @@ impl GameBuilder {
         g.reference = reference;
         g.dungeons = dungeons;
         g.synonyms = synonyms;
+        // What one player of a team has that shares it, they all have. [CR 810.4, 810.10]
+        let pools: Vec<_> = (0..n).map(|i| g.sharers(PlayerId(i as u8))).collect();
+        let poisoned = |p: &PlayerId| counters[p.index()].get(&*POISON).copied();
+        let poison: Vec<_> = pools.iter().map(|v| v.iter().find_map(poisoned)).collect();
         for (i, p) in g.players.iter_mut().enumerate() {
-            p.life = self.life[i].unwrap_or(p.life);
+            let life = pools[i].iter().find_map(|p| self.life[p.index()]);
+            p.life = life.unwrap_or(p.life);
             p.counters = std::mem::take(&mut counters[i]);
+            p.counters.extend(poison[i].map(|k| (POISON.clone(), k)));
             if self.position.is_some() {
                 (p.turn_began, p.upkeep_began) = (began, began);
             }

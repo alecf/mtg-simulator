@@ -42,8 +42,13 @@ tests = [
 
 ["506.2b"]
 hash = "892115c08f2e"
-status = "todo"
-note = "M8: shared team turns."
+status = "implemented"
+code = [
+  "crates/engine/src/combat.rs::attacks",
+]
+tests = [
+  "crates/cards/tests/rules/two_headed.rs::combat_between_teams",
+]
 
 ["506.3"]
 hash = "35f4eaff9223"

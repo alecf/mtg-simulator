@@ -212,6 +212,11 @@ mod _native {
                 }
                 Config::emperor(teams, size)
             }
+            // [CR 810.1, 810.11]
+            "TwoHeadedGiant" => match same()? {
+                (2, size) => Config::two_headed_giant(size),
+                _ => return Err(error("there are two teams")),
+            },
             "AlternatingTeams" => {
                 same().map(|(teams, size)| Config::alternating_teams(teams, size))?
             }
@@ -219,6 +224,7 @@ mod _native {
         };
         json(&serde_json::json!({
             "teams": c.teams, "emperors": c.emperors, "deploy_creatures": c.deploy_creatures,
+            "shared_turns": c.shared_turns, "shared_life": c.shared_life,
             "attacks": c.attacks, "ranges": c.ranges,
         }))
     }

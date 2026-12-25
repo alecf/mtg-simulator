@@ -91,9 +91,11 @@ pub fn color_identity(card: &CardDef) -> ColorSet {
 
 impl Config {
     /// How much life each of so many players starts with.
-    /// [CR 103.4, 103.4c, 103.4d, 119.1, 119.1c, 119.1d, 903.7, 903.12f]
+    /// For a team that shares it, that is the life total of the team.
+    /// [CR 103.4, 103.4a, 103.4c, 103.4d, 119.1, 119.1a, 119.1c, 119.1d, 810.4, 810.11, 903.7, 903.12f]
     pub fn life(&self, players: usize) -> i32 {
         self.starting_life.unwrap_or(match self.commander {
+            None if self.shared_life => 30 + 15 * self.more_heads(),
             None => 20,
             Some(CommanderGame::Commander) => 40,
             Some(CommanderGame::Brawl) => 25 + 5 * i32::from(players > 2),

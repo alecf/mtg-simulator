@@ -14,8 +14,13 @@ tests = [
 
 ["119.1a"]
 hash = "3cd6511c49e2"
-status = "todo"
-note = "M8: Two-Headed Giant."
+status = "implemented"
+code = [
+  "crates/engine/src/commanders.rs::life",
+]
+tests = [
+  "crates/cards/tests/rules/two_headed.rs::starting_life_of_a_team",
+]
 
 ["119.1b"]
 hash = "23fbfa0e9deb"
@@ -85,8 +90,14 @@ tests = [
 
 ["119.4a"]
 hash = "e674aaf1ef99"
-status = "todo"
-note = "M8: Two-Headed Giant."
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::apply",
+]
+tests = [
+  "crates/cards/tests/rules/two_headed.rs::both_pay_life",
+  "crates/cards/tests/rules/two_headed.rs::lurking_evil",
+]
 
 ["119.4b"]
 hash = "5263882b8bfc"

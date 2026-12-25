@@ -768,6 +768,8 @@ pub enum LossReason {
     Drawn,
     /// The emperor of their team has. [CR 809.5b]
     Emperor,
+    /// Somebody else on their team has, and they lose together. [CR 810.8a]
+    Teammate,
 }
 
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
@@ -1117,6 +1119,10 @@ pub struct Config {
     pub emperors: bool,
     /// Whether players can give their creatures to teammates. [CR 804.1]
     pub deploy_creatures: bool,
+    /// Whether the players of a team take their turns together. [CR 805.1]
+    pub shared_turns: bool,
+    /// Whether they have one life total and share their poison counters. [CR 810.4, 810.10]
+    pub shared_life: bool,
     /// Take choices with a single legal answer without asking. They are logged.
     pub auto_forced: bool,
     /// Ask owners to order cards put into a graveyard together [CR 404.3].
@@ -1149,6 +1155,8 @@ impl Default for Config {
             teams: vec![],
             emperors: false,
             deploy_creatures: false,
+            shared_turns: false,
+            shared_life: false,
             auto_forced: true,
             ask_graveyard_order: true,
             ask_timestamp_order: true,

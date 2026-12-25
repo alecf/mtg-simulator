@@ -2649,6 +2649,7 @@ impl Game {
                 let n = self.value(v, s, None);
                 // [CR 903.4f]
                 let undefined = *v == Value::CommanderColors && self.identity(p).is_none();
+                // What a teammate has paid is gone from the total that they share. [CR 810.9b]
                 !undefined && (n <= 0 || self.player(p).life >= n && !self.cant_lose_life(p))
             }
             // [CR 119.7]

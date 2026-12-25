@@ -66,8 +66,14 @@ tests = [
 
 ["121.2d"]
 hash = "7eff21d74022"
-status = "todo"
-note = "M8: shared team turns."
+status = "implemented"
+note = "Where the team may choose the order of its players, they go by seats."
+code = [
+  "crates/engine/src/frame.rs::step_step",
+]
+tests = [
+  "crates/cards/tests/rules/two_headed.rs::everybody_in_the_order_of_teams",
+]
 
 ["121.3"]
 hash = "4fc5d97ab8be"

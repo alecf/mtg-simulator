@@ -2437,6 +2437,7 @@ const DECKS: &[&[(usize, &str)]] = &[
     SEVERAL_BLACK,
     WITHIN_RANGE,
     TEAMS,
+    HEADS,
     LED_BY_ANYBODY,
     LED_BY_BIRDS,
     LED_BY_VAMPIRES,
@@ -2612,6 +2613,42 @@ const TEAMS: &[(usize, &str)] = &[
     (3, "Mutavault"),
     (3, "Mind Control"),
 ];
+// Where the shared life total matters.
+const HEADS: &[(usize, &str)] = &[
+    (24, "City of Brass"),
+    (3, "Transcendence"),
+    (4, "Flame Rift"),
+    (3, "Lurking Evil"),
+    (3, "Repay in Kind"),
+    (4, "Goblin Goon"),
+    (3, "Beacon of Immortality"),
+    (2, "Reverse the Sands"),
+    (3, "Mindslaver"),
+    (3, "Time Walk"),
+    (4, "Rushblade Commander"),
+];
+// [CR 805.1, 810.1, 810.4, 810.11]
+#[test]
+fn games_of_two_headed_giants_keep_every_promise() {
+    let decks = [HEADS, TEAMS, SEVERAL_WHITE_BLUE, HEADS, SEVERAL_BLACK, WITHIN_RANGE];
+    for (i, heads) in [2, 3].into_iter().enumerate() {
+        let mut m = table(&decks[..2 * heads]);
+        m.config = Config { starting_life: Some(60), ..Config::two_headed_giant(heads) };
+        let out = check_many(&m, 150 + i as u64, games(if heads == 2 { 60 } else { 20 }), 12, None);
+        assert!(!out.unwrap().iter().any(|o| matches!(o.result, GameResult::Win(_))));
+    }
+}
+// Players of a team can lose one by one if they don't share a life total. [CR 805.1, 805.4]
+#[test]
+fn games_with_shared_turns_keep_every_promise() {
+    let decks = [SEVERAL_BLACK, TEAMS, HEADS, WITHIN_RANGE, SEVERAL_WHITE_BLUE, TERMS];
+    for (i, sizes) in [vec![3, 1], vec![2, 2, 2]].into_iter().enumerate() {
+        let rules = Config { shared_turns: true, ..Config::team_vs_team(&sizes) };
+        let mut m = table(&decks[..rules.teams.len()]);
+        m.config = Config { starting_life: Some(40), ..rules };
+        check_many(&m, 160 + i as u64, games(20), 12, None).unwrap();
+    }
+}
 // [CR 102.3, 104.2c, 808.1, 809.1, 811.1]
 #[test]
 fn games_between_teams_keep_every_promise() {

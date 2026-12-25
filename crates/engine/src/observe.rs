@@ -15,6 +15,7 @@ use std::{collections::BTreeMap, sync::Arc};
 pub struct Observation {
     pub viewer: PlayerId,
     pub turn: u32,
+    /// Whose turn it is. If a team shares it, the team's primary player. [CR 805.2, 805.4a]
     pub active: PlayerId,
     pub step: Step,
     /// Whether it is day or night, if it is either. [CR 732.1]
