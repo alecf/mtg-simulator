@@ -14,6 +14,9 @@ code = [
   "crates/engine/src/names.rs::has_name",
   "crates/engine/src/view.rs::is_named",
 ]
+tests = [
+  "crates/cards/tests/rules/decks.rs::rats_and_dwarves",
+]
 
 ["201.2a"]
 hash = "86644db4cfb8"
@@ -83,8 +86,14 @@ tests = [
 
 ["201.3b"]
 hash = "115d87ca4270"
-status = "todo"
-note = "M9: checking decklists."
+status = "implemented"
+code = [
+  "crates/engine/src/decks.rs::copies",
+  "crates/engine/src/decks.rs::name",
+]
+tests = [
+  "crates/cards/tests/rules/decks.rs::constructed_decks",
+]
 
 ["201.3c"]
 hash = "417b01466c5a"

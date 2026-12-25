@@ -24,6 +24,7 @@ mod costs;
 mod counters;
 mod crew_keywords;
 mod damage;
+mod decks;
 mod declaring;
 mod details;
 mod doing;

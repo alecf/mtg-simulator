@@ -7,7 +7,7 @@ use crate::{
         Ability, Body, CardDef, Chosen, Condition, Filter, Keyword, Modify, Phase, Slot, Spending,
         Triggered, Value, WhenSpent,
     },
-    commanders::CommanderGame,
+    commanders::{CommanderGame, LeaderId},
     decision::{Answer, Choice, Decision, Reason},
     dungeons::Marker,
     event::Event,
@@ -93,9 +93,9 @@ pub struct Card {
     pub(crate) digest: u64,
     /// It began the game in a sideboard.
     pub(crate) from_outside: bool,
-    /// It is a commander, whatever happens to it. [CR 903.3]
+    /// It is a commander, whatever happens to it: which one of its owner's. [CR 903.3]
     #[serde(default)]
-    pub(crate) leads: bool,
+    pub(crate) leads: Option<u8>,
     /// The color chosen for it before the game began. [CR 607.2p, 903.4b]
     #[serde(default)]
     pub(crate) color: Option<Color>,
@@ -115,7 +115,7 @@ impl Card {
         let printed = Arc::new(Chars::of_card(&def));
         let sides = printed.other.iter().flat_map(|s| &s.each);
         let effects = sides.chain([&printed]).any(|c| c.has_effects_elsewhere());
-        let (leads, color, identity) = (false, None, ColorSet::EMPTY);
+        let (leads, color, identity) = (None, None, ColorSet::EMPTY);
         let digest = h.finish();
         Card { plain: !effects, printed, digest, def, owner, from_outside, leads, color, identity }
     }
@@ -836,9 +836,9 @@ pub struct Player {
     pub(crate) upkeep_began: u64,
     pub(crate) last_upkeep_began: u64,
     /// How often they have cast each commander from the command zone. [CR 903.8]
-    pub(crate) casts: BTreeMap<CardId, u32>,
+    pub(crate) casts: BTreeMap<LeaderId, u32>,
     /// How much combat damage each commander has dealt to them. [CR 903.10a]
-    pub(crate) dealt_by: BTreeMap<CardId, u32>,
+    pub(crate) dealt_by: BTreeMap<LeaderId, u32>,
     /// Tried to draw from an empty library since the last SBA check. [CR 704.5b]
     pub(crate) drew_from_empty: bool,
     pub lost: Option<LossReason>,

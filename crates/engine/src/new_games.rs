@@ -198,7 +198,7 @@ impl Game {
             // [CR 730.5a, 730.5c]
             let zone = match zone {
                 Zone::Outside => zone,
-                Zone::Command if self.card(card).leads => zone,
+                Zone::Command if self.card(card).leads.is_some() => zone,
                 _ => self.deck_of(card),
             };
             // The numbers used in the subgame aren't used again.

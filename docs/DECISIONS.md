@@ -312,6 +312,18 @@ decklist) until a card has been brought in without being shown.
 - **Who is part of a loop** (801.16): the controllers of what is next to resolve while the states come round
   again. What waits below on the stack all the while isn't part of it.
 
+## Making decks (100.2, 100.4, 903.5)
+- **Checking a deck is apart from playing** (`decks.rs`, `deck_problems` in Python): games take any deck,
+  so that experiments can be made with any cards. The checker lists everything that is wrong.
+- **What a format bans or restricts isn't checked**: that is in no rule of the Comprehensive Rules, and
+  neither is which cards belong to Standard (903.12b).
+- **A card pool is given without added basic lands.** What a limited deck doesn't use has to be in its
+  sideboard (100.4b). Drafting itself (903.13b to d) isn't part of the engine.
+- **A Commander deck can name a companion as its sideboard** of one card, because it comes from outside the
+  game. It has to fit the commander (903.11a).
+- **Faceless One can be the only commander**, although it is a Background: 702.124k asks for a commander with
+  "choose a Background", and it has that itself.
+
 ## Commander (903)
 - **A deck's commanders are given apart from its other cards** (`Deck.commanders`), each perhaps with
   the color chosen for it (607.2p), since that choice applies while the deck is made. A game only refuses

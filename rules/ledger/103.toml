@@ -37,8 +37,13 @@ note = "M8: steps for variants before the game."
 
 ["103.2a"]
 hash = "2402a5550c52"
-status = "todo"
-note = "M9: sideboards."
+status = "implemented"
+code = [
+  "crates/engine/src/decks.rs::sideboard",
+]
+tests = [
+  "crates/cards/tests/rules/decks.rs::constructed_decks",
+]
 
 ["103.2b"]
 hash = "dbfa7c9b4ade"

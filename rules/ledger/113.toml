@@ -271,10 +271,14 @@ examples = [
 
 ["113.6n"]
 hash = "0b55255764a3"
-status = "todo"
-note = "M9: deck construction."
+status = "implemented"
 code = [
   "crates/engine/src/card.rs::def",
+  "crates/engine/src/decks.rs",
+]
+tests = [
+  "crates/cards/tests/rules/decks.rs::cards_with_a_limit_of_their_own",
+  "crates/cards/tests/rules/decks.rs::commanders_that_break_the_rules",
 ]
 
 ["113.6p"]

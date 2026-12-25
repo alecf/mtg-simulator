@@ -22,10 +22,12 @@ tests = [
 
 ["903.3"]
 hash = "005b057eeef3"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/commanders.rs",
   "crates/engine/src/commanders.rs::commanders_in",
+  "crates/engine/src/decks.rs::can_lead",
+  "crates/engine/src/decks.rs::commanders",
   "crates/engine/src/game.rs",
   "crates/engine/src/game.rs::build",
   "crates/engine/src/game.rs::commander",
@@ -38,6 +40,7 @@ tests = [
   "crates/cards/tests/rules/commander.rs::a_copy_of_a_commander",
   "crates/cards/tests/rules/commander.rs::damage_before_and_after_it_died",
   "crates/cards/tests/rules/commander.rs::restarting",
+  "crates/cards/tests/rules/decks.rs::who_can_be_a_commander",
 ]
 examples = [
   { hash = "026d21b8128f", tests = ["crates/cards/tests/rules/commander.rs::a_commander_that_looks_different"] },
@@ -45,9 +48,13 @@ examples = [
 
 ["903.3a"]
 hash = "373a2f20171d"
-status = "todo"
+status = "implemented"
 code = [
-  "crates/engine/src/card.rs::def",
+  "crates/engine/src/decks.rs",
+  "crates/engine/src/decks.rs::can_lead",
+]
+tests = [
+  "crates/cards/tests/rules/decks.rs::who_can_be_a_commander",
 ]
 
 ["903.3b"]
@@ -113,6 +120,7 @@ hash = "fa49489c1826"
 status = "implemented"
 code = [
   "crates/engine/src/commanders.rs::identity",
+  "crates/engine/src/commanders.rs::identity_of",
   "crates/engine/src/state.rs::contains",
 ]
 tests = [
@@ -125,10 +133,13 @@ status = "implemented"
 code = [
   "crates/engine/src/card.rs::itself",
   "crates/engine/src/commanders.rs",
+  "crates/engine/src/decks.rs::commanders",
+  "crates/engine/src/decks.rs::identity",
   "crates/engine/src/state.rs::contains",
 ]
 tests = [
   "crates/cards/tests/rules/commander.rs::the_prismatic_piper",
+  "crates/cards/tests/rules/decks.rs::choosing_a_color",
 ]
 
 ["903.4c"]
@@ -179,40 +190,89 @@ tests = [
 
 ["903.5"]
 hash = "b686f5322de6"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/decks.rs",
+  "crates/engine/src/decks.rs::commanders",
+]
+tests = [
+  "crates/cards/tests/rules/decks.rs::commander_decks",
+]
 
 ["903.5a"]
 hash = "73e1e9bf2a22"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/decks.rs::size",
+]
+tests = [
+  "crates/cards/tests/rules/decks.rs::commander_decks",
+]
 
 ["903.5b"]
 hash = "d8ded19d72b3"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/decks.rs::copies",
+]
+tests = [
+  "crates/cards/tests/rules/decks.rs::commander_decks",
+]
 
 ["903.5c"]
 hash = "cd71ad8b04cc"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/decks.rs::commanders",
+  "crates/engine/src/decks.rs::identity",
+]
+tests = [
+  "crates/cards/tests/rules/decks.rs::cards_have_to_fit_the_commander",
+]
 examples = [
-  { hash = "7f2bc9ef77ac", tests = [] },
+  { hash = "7f2bc9ef77ac", tests = ["crates/cards/tests/rules/decks.rs::cards_have_to_fit_the_commander"] },
 ]
 
 ["903.5d"]
 hash = "9af3e576c0ed"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/decks.rs::commanders",
+  "crates/engine/src/decks.rs::identity",
+  "crates/engine/src/decks.rs::makes",
+]
+tests = [
+  "crates/cards/tests/rules/decks.rs::cards_have_to_fit_the_commander",
+]
 examples = [
-  { hash = "68f87879028f", tests = [] },
+  { hash = "68f87879028f", tests = ["crates/cards/tests/rules/decks.rs::cards_have_to_fit_the_commander"] },
 ]
 
 ["903.5e"]
 hash = "1b630a10148f"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/decks.rs",
+  "crates/engine/src/decks.rs::identity",
+  "crates/engine/src/decks.rs::led_by",
+]
+tests = [
+  "crates/cards/tests/rules/decks.rs::commanders_that_break_the_rules",
+  "crates/cards/tests/rules/decks.rs::seluma_in_a_game",
+]
 examples = [
-  { hash = "8ed68b06424f", tests = [] },
+  { hash = "8ed68b06424f", tests = ["crates/cards/tests/rules/decks.rs::commanders_that_break_the_rules"] },
 ]
 
 ["903.5f"]
 hash = "4bc630707168"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/decks.rs::sideboard",
+]
+tests = [
+  "crates/cards/tests/rules/decks.rs::commander_decks",
+]
 
 ["903.6"]
 hash = "45c529ff1970"
@@ -247,6 +307,7 @@ code = [
   "crates/engine/src/total.rs::increases",
 ]
 tests = [
+  "crates/cards/tests/rules/commander.rs::commanders_in_a_hidden_zone",
   "crates/cards/tests/rules/commander.rs::commanders_insignia",
   "crates/cards/tests/rules/commander.rs::only_its_owner_can_cast_it",
   "crates/cards/tests/rules/commander.rs::the_commander_tax",
@@ -323,6 +384,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/commander.rs::commander_damage",
+  "crates/cards/tests/rules/commander.rs::commanders_in_a_hidden_zone",
   "crates/cards/tests/rules/commander.rs::damage_before_and_after_it_died",
 ]
 
@@ -341,6 +403,7 @@ hash = "e86784f34c3d"
 status = "implemented"
 code = [
   "crates/engine/src/commanders.rs::may_come_in",
+  "crates/engine/src/decks.rs::identity",
 ]
 tests = [
   "crates/cards/tests/rules/commander.rs::cards_from_outside_the_game",
@@ -363,19 +426,43 @@ tests = [
 
 ["903.12b"]
 hash = "86896b5d1fe9"
-status = "todo"
+status = "not_applicable"
+note = "About which cards people usually pick: \"usually\" sets no requirement, and which sets are in Standard is in the tournament rules."
 
 ["903.12c"]
 hash = "6a07c8b0ada0"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/decks.rs",
+  "crates/engine/src/decks.rs::can_lead",
+  "crates/engine/src/decks.rs::commanders",
+]
+tests = [
+  "crates/cards/tests/rules/decks.rs::who_can_be_a_commander",
+]
 
 ["903.12d"]
 hash = "6a82ca0e283e"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/decks.rs",
+  "crates/engine/src/decks.rs::size",
+]
+tests = [
+  "crates/cards/tests/rules/decks.rs::brawl_decks",
+]
 
 ["903.12e"]
 hash = "7c52bbb25313"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/decks.rs",
+  "crates/engine/src/decks.rs::commanders",
+  "crates/engine/src/decks.rs::identity",
+]
+tests = [
+  "crates/cards/tests/rules/decks.rs::brawl_decks",
+]
 
 ["903.12f"]
 hash = "4b32e7202dbc"
@@ -414,28 +501,49 @@ note = "The heading of the rules for Commander Draft, 903.13a to 903.13g."
 
 ["903.13a"]
 hash = "4a1616806c4d"
-status = "todo"
+status = "definitional"
+note = "Says what the Commander Draft option is made of: a draft (903.13b to 903.13d) and a game (903.13g)."
 
 ["903.13b"]
 hash = "edb0c1171e16"
-status = "todo"
+status = "not_applicable"
+note = "How people open boosters and pass them on (\"typically\"). It happens before there are decks, and the engine starts from decks."
 
 ["903.13c"]
 hash = "c39b685f3b2f"
-status = "todo"
+status = "not_applicable"
+note = "The direction in which boosters are passed at a table during a draft, before there are decks."
 
 ["903.13d"]
 hash = "9afc0f2e5c71"
-status = "todo"
+status = "not_applicable"
+note = "What people may look at during a draft, before there are decks and a game."
 
 ["903.13e"]
 hash = "e990bc57f16e"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/decks.rs",
+  "crates/engine/src/decks.rs::copies",
+]
+tests = [
+  "crates/cards/tests/rules/decks.rs::commander_draft_decks",
+]
 
 ["903.13f"]
 hash = "1a9da8df4518"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/decks.rs",
+  "crates/engine/src/decks.rs::copies",
+  "crates/engine/src/decks.rs::go_together",
+  "crates/engine/src/decks.rs::size",
+]
+tests = [
+  "crates/cards/tests/rules/decks.rs::commander_draft_decks",
+]
 
 ["903.13g"]
 hash = "39430ca1d95e"
-status = "todo"
+status = "definitional"
+note = "Says that these games follow 903.6 to 903.11, which are implemented by themselves."

@@ -71,7 +71,7 @@
         Activated(cost: [Loyalty(N(-6))], body: (effects: [
             Draw(who: You, count: Count(All([Type(Creature), Color(Green), ControlledBy(You)]))),
         ])),
-        CanBeCommander,
+        DeckRule(CanBeCommander),
     ]),
 
     // ---- In the command zone ----
@@ -139,6 +139,31 @@
             ),
         ),
     ]),
+    (name: "Wort, the Raidmother", mana_cost: "{4}{R/G}{R/G}", supertypes: [Legendary],
+     types: [Creature], subtypes: ["Goblin", "Shaman"], power: 3, toughness: 3, abilities: [
+        Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [
+            Create(count: N(2), token: New(
+                colors: [Red, Green], types: [Creature], subtypes: ["Goblin", "Warrior"],
+                power: N(1), toughness: N(1),
+            )),
+        ])),
+        Static(
+            what: [
+                In(Stack), Spell, ControlledBy(You), OneOf([Color(Red), Color(Green)]),
+                OneOf([Type(Instant), Type(Sorcery)]),
+            ],
+            does: [Gain([Keyword(Conspire)])],
+        ),
+    ]),
+    (name: "Seluma, Light of Aysen", mana_cost: "{4}{W}", supertypes: [Legendary],
+     types: [Creature], subtypes: ["Angel", "Warrior"], power: 4, toughness: 4, abilities: [
+        DeckRule(AnyIdentity([OneOf([Subtype("Angel"), AllOf([Supertype(Basic), Type(Land)])])])),
+        Keyword(Flying),
+        Triggered(when: Damage(source: [This], to: [Player], combat_only: true), body: (
+            targets: [(what: [In(Graveyard), OwnedBy(You), Type(Creature), Subtype("Angel")])],
+            effects: [Move(what: Target(0), to: Battlefield)],
+        )),
+    ]),
     (name: "Civilized Scholar", mana_cost: "{2}{U}", types: [Creature],
      subtypes: ["Human", "Advisor"], power: 0, toughness: 1, abilities: [
         Activated(cost: [Tap], body: (effects: [
@@ -172,6 +197,41 @@
             Choose(from: [In(Graveyard), Type(Creature)], min: N(0), slot: "it"),
             Change([CopyOf(of: Slot("it"))]),
         ])]),
+    ]),
+
+    // ---- Making decks ----
+    (name: "Relentless Rats", mana_cost: "{1}{B}{B}", types: [Creature], subtypes: ["Rat"],
+     power: 2, toughness: 2, abilities: [
+        Static(does: [Boost(
+            power: Count(All([Type(Creature), Named("Relentless Rats"), Other])),
+            toughness: Count(All([Type(Creature), Named("Relentless Rats"), Other])),
+        )]),
+        DeckRule(Copies(None)),
+    ]),
+    (name: "Seven Dwarves", mana_cost: "{1}{R}", types: [Creature], subtypes: ["Dwarf"],
+     power: 2, toughness: 2, abilities: [
+        Static(does: [Boost(
+            power: Count(All([Type(Creature), Named("Seven Dwarves"), Other, ControlledBy(You)])),
+            toughness: Count(All([Type(Creature), Named("Seven Dwarves"), Other, ControlledBy(You)])),
+        )]),
+        DeckRule(Copies(Some(7))),
+    ]),
+    (name: "Faceless One", mana_cost: "{5}", supertypes: [Legendary],
+     types: [Enchantment, Creature], subtypes: ["Background"], power: 3, toughness: 3, abilities: [
+        Defines([CommanderColor]),
+        Keyword(ChooseABackground),
+    ]),
+    (name: "Tolabow, Loch Rascal", mana_cost: "{2}{U}{U}", supertypes: [Legendary],
+     types: [Creature], subtypes: ["Otter"], power: 3, toughness: 2, abilities: [
+        DeckRule(OneMoreColor([OneOf([Type(Instant), Type(Sorcery)])])),
+        DeckRule(AnyIdentity([Supertype(Basic), Type(Land)])),
+        Triggered(
+            when: Casts(who: You, what: [OneOf([Type(Instant), Type(Sorcery)])]),
+            body: (effects: [Create(token: New(
+                colors: [Blue, Red], types: [Creature], subtypes: ["Otter"],
+                abilities: [Keyword(Prowess)], power: N(1), toughness: N(1),
+            ))]),
+        ),
     ]),
 
     // ---- What refers to commanders ----

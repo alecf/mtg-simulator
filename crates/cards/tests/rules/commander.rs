@@ -23,6 +23,9 @@ const CARDS: &str = r#"[
   (name: "Tuck", mana_cost: "{0}", types: [Instant], abilities: [
     Spell(targets: [(what: [In(Battlefield)])],
       effects: [Move(what: Target(0), to: Library, bottom: true)])]),
+  (name: "Lose", mana_cost: "{0}", types: [Instant], abilities: [
+    Spell(targets: [(what: [In(Battlefield)])],
+      effects: [Move(what: Target(0), to: Library), Shuffle()])]),
   (name: "Tuck Away", mana_cost: "{0}", types: [Instant], abilities: [
     Spell(effects: [Choose(from: [In(Hand), OwnedBy(You), Supertype(Legendary)], slot: "it"),
       Move(what: Slot("it"), to: Library)])]),
@@ -278,6 +281,23 @@ fn commander_damage() {
     }
     assert_eq!((s.life(B), s.result()), (5, Some(&GameResult::Win(A))));
     assert_eq!(s.game.player(B).lost, Some(LossReason::CommanderDamage));
+}
+
+// What everybody knows about commanders stays true of them where they can't be seen. Once, a sampled
+// game could give the damage dealt by one to another card. [CR 903.8, 903.10a]
+#[test]
+fn commanders_in_a_hidden_zone() {
+    let s = scene().battlefield(A, "Lead (commander); Second (commander)");
+    let mut s = s.hand(A, "2 Lose").start(A, BeginCombat);
+    s.attack(&["Lead"]).to_turn(A, PostcombatMain);
+    for name in ["Lead", "Second"] {
+        begin(s.cast_at(A, "Lose", name)).yes_no(A, Reason::May, false);
+    }
+    let seen = s.game.observe(B);
+    assert_eq!(seen.players[0].commanders[0].dealt, [0, 7]);
+    for i in 0..20 {
+        assert_eq!(s.game.sample(B, i).observe(B), seen);
+    }
 }
 
 // It is the same commander after it has been somewhere else. [CR 903.3, 903.10a]

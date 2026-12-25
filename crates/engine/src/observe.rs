@@ -263,12 +263,13 @@ impl Game {
                     mulligans: p.mulligans,
                     lost: p.lost,
                     shown: p.left.as_ref().map(|l| l.shown.clone()).unwrap_or_default(),
-                    commanders: (self.leaders(PlayerId(n as u8)))
-                        .map(|c| LeaderView {
-                            name: self.card(c).def.name.clone(),
-                            casts: p.casts.get(&c).copied().unwrap_or(0),
+                    commanders: (self.leaders(PlayerId(n as u8)).iter())
+                        .filter_map(|c| Some((c, c.leader()?)))
+                        .map(|(c, id)| LeaderView {
+                            name: c.def.name.clone(),
+                            casts: p.casts.get(&id).copied().unwrap_or(0),
                             dealt: (self.players.iter())
-                                .map(|q| q.dealt_by.get(&c).copied().unwrap_or(0))
+                                .map(|q| q.dealt_by.get(&id).copied().unwrap_or(0))
                                 .collect(),
                         })
                         .collect(),

@@ -3621,6 +3621,7 @@ code = [
   "crates/engine/src/keywords.ron",
 ]
 tests = [
+  "crates/cards/tests/rules/decks.rs::wort_gives_conspire",
   "crates/cards/tests/rules/spell_keywords.rs::conspire",
 ]
 
@@ -4715,6 +4716,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/combat_keywords.rs::prowess",
+  "crates/cards/tests/rules/decks.rs::tolabow_in_a_game",
 ]
 
 ["702.108b"]
@@ -5211,17 +5213,26 @@ note = "The heading of the rules for partner, 702.124a to 702.124n."
 
 ["702.124a"]
 hash = "16700e29fb39"
-status = "todo"
-note = "M8: Commander."
+status = "implemented"
 code = [
+  "crates/engine/src/decks.rs::commanders",
+  "crates/engine/src/decks.rs::go_together",
   "crates/engine/src/game.rs::new",
   "crates/engine/src/keywords.rs::written",
+]
+tests = [
+  "crates/cards/tests/rules/decks.rs::two_commanders",
 ]
 
 ["702.124b"]
 hash = "821b521feae4"
-status = "todo"
-note = "M8: Commander."
+status = "implemented"
+code = [
+  "crates/engine/src/decks.rs::size",
+]
+tests = [
+  "crates/cards/tests/rules/decks.rs::commander_decks",
+]
 
 ["702.124c"]
 hash = "a01989d3dbd0"
@@ -5257,62 +5268,85 @@ tests = [
 
 ["702.124f"]
 hash = "3a7fdde49a80"
-status = "todo"
-note = "M8: Commander."
+status = "implemented"
 code = [
+  "crates/engine/src/decks.rs::go_together",
   "crates/engine/src/keywords.rs::written",
+]
+tests = [
+  "crates/cards/tests/rules/decks.rs::two_commanders",
 ]
 
 ["702.124g"]
 hash = "36196de7966b"
-status = "todo"
-note = "M8: Commander."
+status = "implemented"
 code = [
+  "crates/engine/src/decks.rs::commanders",
+  "crates/engine/src/decks.rs::go_together",
   "crates/engine/src/game.rs::build",
+]
+tests = [
+  "crates/cards/tests/rules/decks.rs::two_commanders",
 ]
 
 ["702.124h"]
 hash = "13a1652f9fff"
-status = "todo"
-note = "M8: Commander."
+status = "implemented"
 code = [
+  "crates/engine/src/decks.rs::go_together",
   "crates/engine/src/keywords.rs::written",
+]
+tests = [
+  "crates/cards/tests/rules/decks.rs::two_commanders",
 ]
 
 ["702.124i"]
 hash = "be54224c8286"
-status = "todo"
-note = "M8: Commander."
+status = "implemented"
 code = [
+  "crates/engine/src/decks.rs::go_together",
   "crates/engine/src/keywords.rs::written",
+]
+tests = [
+  "crates/cards/tests/rules/decks.rs::two_commanders",
 ]
 
 ["702.124j"]
 hash = "3842530fd5c5"
-status = "todo"
-note = "M8: Commander."
+status = "implemented"
 code = [
+  "crates/engine/src/decks.rs::go_together",
   "crates/engine/src/keywords.ron",
   "crates/engine/src/keywords.rs::written",
 ]
 tests = [
   "crates/cards/tests/rules/commander.rs::partner_with",
+  "crates/cards/tests/rules/decks.rs::two_commanders",
 ]
 
 ["702.124k"]
 hash = "2410eb9b9e81"
-status = "todo"
-note = "M8: Commander."
+status = "implemented"
 code = [
+  "crates/engine/src/decks.rs::designation",
+  "crates/engine/src/decks.rs::go_together",
+  "crates/engine/src/decks.rs::is_background",
   "crates/engine/src/keywords.rs::written",
+]
+tests = [
+  "crates/cards/tests/rules/decks.rs::two_commanders",
 ]
 
 ["702.124m"]
 hash = "c369983576cc"
-status = "todo"
-note = "M8: Commander."
+status = "implemented"
 code = [
+  "crates/engine/src/decks.rs::go_together",
+  "crates/engine/src/decks.rs::is_the_doctor",
   "crates/engine/src/keywords.rs::written",
+]
+tests = [
+  "crates/cards/tests/rules/decks.rs::two_commanders",
 ]
 
 ["702.124n"]
@@ -5790,6 +5824,7 @@ tests = [
 hash = "11d71d720e3a"
 status = "implemented"
 code = [
+  "crates/engine/src/decks.rs::sideboard",
   "crates/engine/src/frame.rs::step_setup",
   "crates/engine/src/limits.rs::companions",
 ]

@@ -2943,6 +2943,10 @@ const LED_BY_ANYBODY: &[(usize, &str)] = &[
     (2, "Ixidron"),
     (2, "Bosh, Iron Golem"),
     (3, "Civilized Scholar"),
+    (2, "Wort, the Raidmother"),
+    (2, "Faceless One"),
+    (2, "Tolabow, Loch Rascal"),
+    (3, "Seven Dwarves"),
     (3, "Fierce Guardianship"),
     (4, "Memnite"),
 ];
@@ -2959,6 +2963,7 @@ const LED_BY_BIRDS: &[(usize, &str)] = &[
     (4, "Llanowar Elves"),
     (4, "Runeclaw Bear"),
     (4, "Assault Griffin"),
+    (3, "Seluma, Light of Aysen"),
 ];
 const LED_BY_VAMPIRES: &[(usize, &str)] = &[
     (12, "Command Tower"),
@@ -2969,6 +2974,7 @@ const LED_BY_VAMPIRES: &[(usize, &str)] = &[
     (2, "Yuriko, the Tiger's Shadow"),
     (4, "Achilles Davenport"),
     (4, "Hired Poisoner"),
+    (5, "Relentless Rats"),
     (4, "Nightdrinker Moroii"),
     (4, "Terror"),
     (4, "Lightning Bolt"),

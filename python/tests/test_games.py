@@ -74,6 +74,20 @@ def test_commanders() -> None:
         Game([DeckWithSideboard(GREEN, commanders=["Memnite"] * 3)] * 2, commander="Brawl")
 
 
+def test_deck_problems() -> None:
+    """The rules for making decks (CR 100.2a, 100.2b, 903.5)."""
+    assert mtg_sim.deck_problems({"Forest": 56, "Runeclaw Bear": 4}, "Constructed") == []
+    assert (
+        mtg_sim.deck_problems(GREEN, "Limited", pool="12 Runeclaw Bear\n11 Centaur Courser") == []
+    )
+    assert len(mtg_sim.deck_problems(GREEN, "Constructed")) == 3
+    deck = DeckWithSideboard({"Mountain": 99}, commanders=["Wilson, Refined Grizzly"])
+    assert mtg_sim.deck_problems(deck, "Commander") == ["Mountain is Red, and the commander isn't"]
+    drafted = DeckWithSideboard("60 Island", commanders=[("The Prismatic Piper", "Blue")])
+    problems = mtg_sim.deck_problems(drafted, "CommanderDraft", boosters=["CommanderLegends"])
+    assert problems == []
+
+
 def test_types_match_the_engine() -> None:
     assert set(get_args(types.Reason)) == set(_native.variants("Reason"))
     assert len(get_args(types.Choice)) == len(_native.variants("Choice"))
