@@ -56,7 +56,7 @@ impl Game {
         let places = own.hand.iter().chain(places).chain(&self.exile);
         let castable = |card: ObjId, form| {
             let g = self.with_form(card, form);
-            g.playable(p).contains(&card)
+            g.is_playable(p, card)
                 && g.could_cast(p, card, g.is_sorcery_time(p), &g.means(p), &g.cants_for(p))
         };
         let mut out = vec![];

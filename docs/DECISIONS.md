@@ -271,3 +271,9 @@ decklist) until a card has been brought in without being shown.
 - **There are no shortcuts** (733.1, 733.2): agents make every choice, which a shortcut only announces.
 - **Circled colors are part of a card's name in a deck list** (207.5): "Cryptic Spires (W U)". The plain
   name is refused with a hint, since the colors are chosen as the deck is made.
+- **Questions about abilities name the kinds they are about** (`Game::working(&[Has::Cant])`, `kinds.rs`), so
+  that objects without any are passed over. `Objects` remembers the kinds of each object until it
+  changes; the invariant check compares them with the real ones. A new kind that is asked about has
+  to be added to the list there.
+- **Dependencies are built with full optimisation for tests**: that happens once, and makes the random
+  games about 4% faster. More for the engine or the tests costs as much in building as it saves.

@@ -27,6 +27,7 @@ mod faces;
 mod frame;
 mod game;
 pub mod keywords;
+mod kinds;
 pub mod layers;
 mod limits;
 pub mod merged;

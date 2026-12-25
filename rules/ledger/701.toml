@@ -1277,6 +1277,7 @@ tests = [
   "crates/cards/tests/rules/faces.rs::clone_of_a_back_face",
   "crates/cards/tests/rules/faces.rs::copy_of_a_human_transforms",
   "crates/cards/tests/rules/faces.rs::transforming",
+  "crates/cards/tests/rules/gaps.rs::only_this_one_transforms",
   "crates/cards/tests/rules/insets.rs::a_token_that_transforms",
   "crates/cards/tests/rules/insets.rs::tokens_with_two_faces",
 ]

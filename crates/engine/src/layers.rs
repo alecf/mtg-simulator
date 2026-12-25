@@ -13,6 +13,7 @@ use crate::{
     eval::{Paying, Scope},
     event::Event,
     keywords::{self, spelled_out, written},
+    kinds::Has,
     state::{Game, ObjKind, Object, Step, Zone},
     types::{
         CardType, CardTypes, Color, DEFENSE, Designations, Entity, HONE, LOYALTY, ObjId, PlayerId,
@@ -265,7 +266,10 @@ impl Game {
         let mut other = Other { stored: self.stored(), of_objects: vec![] };
         for id in self.unusual_objects() {
             let o = self.obj(id);
-            if self.base_chars(o).has_effects() {
+            let anywhere = o.zone == Zone::Battlefield
+                || matches!(o.kind, ObjKind::Emblem(_) | ObjKind::Dungeon(_));
+            let c = self.base_chars(o);
+            if if anywhere { c.has_effects() } else { c.has_effects_elsewhere() } {
                 sources.push(id);
             }
             if o.zone == Zone::Battlefield || !o.counters.is_empty() {
@@ -334,8 +338,8 @@ impl Game {
         };
         all.map(one).collect()
     }
-    /// Whether this is a card that nothing has happened to and that has no continuous effects, in
-    /// a zone where nothing else can make a difference. The layers leave it alone.
+    /// Whether this is a card that nothing has happened to and that has no continuous effects off
+    /// the battlefield, in a zone where nothing else can make a difference. The layers leave it alone.
     fn is_plain(&self, o: &Object) -> bool {
         o.zone != Zone::Battlefield
             && matches!(o.kind, ObjKind::Card(c) if self.card(c).plain)
@@ -694,7 +698,9 @@ impl Game {
         }
         // `on[a]` has b if a depends on b.
         let mut on: Vec<Vec<usize>> = vec![vec![]; n];
-        let now: Vec<_> = left.iter().map(|e| self.footprint(layer, e)).collect();
+        // Only of those that could change.
+        let now = left.iter().zip(&free).map(|(e, f)| (!f).then(|| self.footprint(layer, e)));
+        let now: Vec<_> = now.collect();
         for b in 0..n {
             let others: Vec<_> = (0..n).filter(|a| *a != b && !free[*a]).collect();
             if others.is_empty() {
@@ -704,7 +710,7 @@ impl Game {
             let before = self.keep(&to);
             self.apply_effect(layer, &left[b], &to);
             for a in others {
-                if self.footprint(layer, &left[a]) != now[a] {
+                if Some(self.footprint(layer, &left[a])) != now[a] {
                     on[a].push(b);
                 }
             }
@@ -743,10 +749,12 @@ impl Game {
                 return None;
             }
         }
+        let on = self.applies_to(e);
+        let parts = self.settled_for_all(e.parts(layer), &scope, &on);
         let does = |o: &ObjId| {
             let mut types = self.chars(*o).types;
             let (mut to, mut v) = (None, vec![]);
-            for m in e.parts(layer) {
+            for m in &parts {
                 match &self.settle(m, &scope, *o) {
                     Modify::Control(r) => to = self.new_controller(r, &scope, *o),
                     // [CR 205.3d]
@@ -763,7 +771,7 @@ impl Game {
             }
             (*o, to, v)
         };
-        Some(self.applies_to(e).iter().map(does).collect())
+        Some(on.iter().map(does).collect())
     }
     fn new_controller(&self, r: &Ref, s: &Scope, of: ObjId) -> Option<PlayerId> {
         self.ref_players(r, &s.about(of.into())).first().copied()
@@ -897,13 +905,12 @@ impl Game {
     }
     /// What abilities give to this spell as it is cast, unless they have. [CR 610.5]
     fn gained_as_cast(&self, spell: ObjId, by: PlayerId) -> Vec<Lasting> {
-        let is_one = |a: &Ability| matches!(a, Ability::AsCast { .. });
         let mut there = self.battlefield.iter().chain(&self.command);
-        if !there.any(|o| self.chars(*o).abilities.iter().any(is_one)) {
+        if !there.any(|o| self.has_kind(*o, Has::AsCast)) {
             return vec![];
         }
         let casting = Scope::new(spell, by).paying(Paying::Cast);
-        let gains = self.working().filter_map(|w| {
+        let gains = self.working(&[Has::AsCast]).filter_map(|w| {
             let Ability::AsCast { of, gain } = w.ability else { return None };
             let scope =
                 Scope { of_static: false, ..self.affects(of, &w.scope(), &casting, false)? };
@@ -1014,6 +1021,19 @@ impl Game {
     fn bound(&self, a: &Ability, s: &Scope) -> Ability {
         words::bind(a, &|slot| self.chosen_quality(&slot.into(), s))
     }
+    /// With those numbers worked out that are the same for all of these.
+    fn settled_for_all<'a>(
+        &self,
+        parts: impl Iterator<Item = &'a Modify>,
+        s: &Scope,
+        on: &[ObjId],
+    ) -> Vec<Cow<'a, Modify>> {
+        let one = |m: &'a Modify| match on {
+            [first, _, ..] if is_same_for_all(m) => Cow::Owned(self.settle(m, s, *first)),
+            _ => Cow::Borrowed(m),
+        };
+        parts.map(one).collect()
+    }
     /// With its numbers worked out for this object. [CR 611.2d]
     pub(crate) fn settle(&self, m: &Modify, s: &Scope, on: ObjId) -> Modify {
         let n = |v: &Value| match v {
@@ -1109,16 +1129,17 @@ impl Game {
     /// continuous effect.
     fn apply_effect(&mut self, layer: Layer, e: &Active, on: &[ObjId]) -> Vec<ObjId> {
         let scope = e.scope(self);
+        let parts = self.settled_for_all(e.parts(layer), &scope, on);
         // The numbers and players are those from before any of this is applied.
         let each = |g: &Game, o: &ObjId| {
-            let one = |m: &Modify| {
-                let to = match m {
+            let one = |m: &Cow<Modify>| {
+                let to = match &**m {
                     Modify::Control(r) => g.new_controller(r, &scope, *o),
                     _ => None,
                 };
                 (g.settle(m, &scope, *o), to)
             };
-            (*o, e.parts(layer).map(one).collect::<Vec<_>>())
+            (*o, parts.iter().map(one).collect::<Vec<_>>())
         };
         let all: Vec<_> = on.iter().map(|o| each(self, o)).collect();
         let mut gained = vec![];
@@ -1263,6 +1284,38 @@ fn could_depend(e: &Active, layer: Layer) -> bool {
         || !e.parts(layer).all(plain)
         || e.on.is_none() && !s.what.iter().all(|f| is_settled(f, layer))
 }
+/// Whether its numbers can't depend on which object it changes. If in doubt, they do.
+fn is_same_for_all(m: &Modify) -> bool {
+    match m {
+        Modify::Boost { power, toughness } => is_one_number(power) && is_one_number(toughness),
+        Modify::Base { power, toughness } => power.iter().chain(toughness).all(is_one_number),
+        _ => false,
+    }
+}
+fn is_one_number(v: &Value) -> bool {
+    let same = |r: &Ref| match r {
+        Ref::All(what) => what.iter().all(is_one_question),
+        r => matches!(r, Ref::This | Ref::You | Ref::Opponents | Ref::Players),
+    };
+    match v {
+        Value::N(_) => true,
+        Value::Count(r) | Value::Life(r) | Value::HandSize(r) | Value::CardsIn(_, r) => same(r),
+        Value::Sum(all) | Value::Product(all) => all.iter().all(is_one_number),
+        Value::Times(_, v) | Value::Half { of: v, .. } => is_one_number(v),
+        _ => false,
+    }
+}
+/// Whether it is about the same things whatever an effect applies to.
+fn is_one_question(f: &Filter) -> bool {
+    match f {
+        Filter::OneOf(v) | Filter::AllOf(v) => v.iter().all(is_one_question),
+        Filter::Not(f) => is_one_question(f),
+        Filter::This | Filter::Other | Filter::In(_) | Filter::Token | Filter::Tapped => true,
+        Filter::Type(_) | Filter::Subtype(_) | Filter::Supertype(_) | Filter::Color(_) => true,
+        Filter::OwnedBy(r) | Filter::ControlledBy(r) => matches!(r, Ref::You | Ref::Opponents),
+        _ => false,
+    }
+}
 /// Whether nothing applied in this layer can change this number.
 fn is_fixed(v: &Value, layer: Layer) -> bool {
     let same = |r: &Ref| match r {
@@ -1287,6 +1340,8 @@ fn is_settled(f: &Filter, layer: Layer) -> bool {
         }
         Filter::Not(f) => is_settled(f, layer),
         Filter::This | Filter::Other | Filter::In(_) | Filter::Token | Filter::Tapped => true,
+        Filter::Stickered(_) => true,
+        Filter::Topmost(v) => v.iter().all(|f| is_settled(f, layer)),
         Filter::Among(r) => matches!(r, Ref::Host(h) if **h == Ref::This),
         Filter::Type(_) | Filter::Subtype(_) | Filter::Supertype(_) => layer > Layer::Type,
         Filter::Color(_) => layer > Layer::Color,
@@ -1306,6 +1361,13 @@ impl Chars {
     /// Whether any of its abilities may have a continuous effect of this kind.
     pub(crate) fn has_effects(&self) -> bool {
         self.abilities.iter().any(|a| matches!(a, Ability::Static(_) | Ability::Defines(_)))
+    }
+    /// Whether any of them may have one while it isn't on the battlefield. [CR 113.6, 604.3]
+    pub(crate) fn has_effects_elsewhere(&self) -> bool {
+        self.abilities.iter().any(|a| match a {
+            Ability::Static(s) => s.zone != Zone::Battlefield || s.elsewhere,
+            a => matches!(a, Ability::Defines(_)),
+        })
     }
     /// Apply one part of an effect, with its numbers worked out.
     pub(crate) fn modify(&mut self, m: &Modify, from: AbilityId) {

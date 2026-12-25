@@ -43,6 +43,7 @@ tests = [
   "crates/cards/tests/rules/details.rs::becoming_a_target_by_a_change",
   "crates/cards/tests/rules/details.rs::the_objects_involved",
   "crates/cards/tests/rules/details.rs::the_player_and_the_amount",
+  "crates/cards/tests/rules/gaps.rs::only_this_one_transforms",
   "crates/cards/tests/rules/hidden_keywords.rs::what_recover_is_about",
   "crates/cards/tests/rules/main.rs::flowerfoot_swordmaster",
   "crates/cards/tests/rules/skipping.rs::eon_hub",

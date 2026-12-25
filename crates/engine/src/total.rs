@@ -4,6 +4,7 @@ use crate::{
     announce::{Need, reduce, split_cost},
     card::{Ability, Adjust, Affected, Condition, Cost, CostChange, Value},
     eval::{Paying, Scope},
+    kinds::Has,
     state::Game,
     types::{ColorSet, Entity, ManaCost, ManaType, ObjId, PlayerId},
 };
@@ -59,7 +60,7 @@ impl Game {
     /// The abilities that change costs of other things.
     pub(crate) fn cost_changers(&self) -> Changers {
         let mut out = Changers::default();
-        for w in self.working() {
+        for w in self.working(&[Has::AnyMana, Has::CostChange]) {
             out.any_mana |= matches!(w.ability, Ability::AnyMana { .. });
             let c = changer(w.ability, w.index, || w.scope());
             out.costs.extend(c.filter(|(_, _, c)| c.of != Affected::This));
@@ -178,7 +179,7 @@ impl Game {
     /// Mana spent as though it were of any color or type. This changes only what can be
     /// spent, so what was spent remains what it was. [CR 609.4b, 118.14]
     pub(crate) fn loosen(&self, mana: &mut [Need], s: &Scope) {
-        for w in self.working() {
+        for w in self.working(&[Has::AnyMana]) {
             let Ability::AnyMana { of, colors_only } = w.ability else { continue };
             let applies = w.you == s.you
                 && of.as_ref().is_none_or(|of| self.affects(of, &w.scope(), s, false).is_some());

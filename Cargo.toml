@@ -31,6 +31,11 @@ opt-level = 1
 [profile.dev.package.mtg-engine]
 opt-level = 3
 
+# Built only once.
+[profile.dev.package."*"]
+opt-level = 3
+debug = false
+
 # For everyday runs of the rules tests: quick to build after a change to the engine.
 #   CARGO_TARGET_DIR=target/fast cargo test --profile fast -p mtg-cards --test rules
 [profile.fast]

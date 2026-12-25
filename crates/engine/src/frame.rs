@@ -9,6 +9,7 @@ use crate::{
     ending::Ending,
     eval::{Paying, Scope},
     event::{DestroyedBy, Event, EventsFrame, Move, MoveCause, simple_move},
+    kinds::Has,
     replace::{Aftermath, Applied},
     resolve::{Run, SpecialDoes},
     state::*,
@@ -262,7 +263,7 @@ impl Game {
         let (mut shown, mut now) = (vec![], vec![]);
         for &card in cards.iter().filter(|o| self.present(**o).is_some()) {
             let owner = self.obj(card).owner;
-            for w in self.working().filter(|w| w.you == owner) {
+            for w in self.working(&[Has::RevealsFirstDrawn]).filter(|w| w.you == owner) {
                 let Ability::RevealsFirstDrawn { what, body } = w.ability else { continue };
                 if !shown.contains(&card) {
                     shown.push(card);
@@ -610,7 +611,7 @@ impl Game {
         let optional: Vec<Entity> = all
             .iter()
             .filter(|o| {
-                self.working().any(|w| {
+                self.working(&[Has::MayStayTapped]).any(|w| {
                     matches!(w.ability, Ability::MayStayTapped(what)
                         if w.you == active && self.has_qualities((**o).into(), what, &w.scope()))
                 })

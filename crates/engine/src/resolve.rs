@@ -16,6 +16,7 @@ use crate::{
     event::{DestroyedBy, Event, Joins, Move, MoveCause, simple_move},
     faces::Offer,
     frame::Frame,
+    kinds::Has,
     limits::Timing,
     replace::{PLACED_AT_BOTTOM, PLACED_ON_TOP, REGENERATE},
     state::*,
@@ -1524,9 +1525,11 @@ impl Game {
                     && let Some(&p) = left.first()
                 {
                     let more =
-                        self.working().filter(|w| w.you == p).filter_map(|w| match w.ability {
-                            Ability::MoreVotes { may } => Some(*may),
-                            _ => None,
+                        self.working(&[Has::MoreVotes]).filter(|w| w.you == p).filter_map(|w| {
+                            match w.ability {
+                                Ability::MoreVotes { may } => Some(*may),
+                                _ => None,
+                            }
                         });
                     let (may, must): (Vec<bool>, _) = more.partition(|may| *may);
                     let cast = votes.iter().filter(|(q, _)| *q == p).count();

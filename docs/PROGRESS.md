@@ -130,11 +130,10 @@ that is left of M7 is `./verify --milestone 7` and the tag, once M6 has its own.
 ## Notes for later
 - A known card moving from one hidden zone to another unrevealed makes other
   players uncertain which card moved; `known_by` handles only hand to hidden.
-- Nearly all the time of `./verify` goes to the random games of `properties.rs`; the slowest are those
-  with cards set aside, cards cast as several things, and waterbending. Next to speed up:
-  `Game::working` runs through all abilities for each question, so an index of the active ones
-  would help (M9), and `Game::as_played` copies the game for each card exiled face down. Simple
-  decks: about 130 games per second on one thread, with anthems 85.
+- Nearly all the time of `./verify` goes to the random games of `properties.rs`. To speed them up, run a
+  test with `MTG_ENDS=1 … -- --nocapture`: it prints what stands for all final states, which has to stay
+  the same. What is left is spread thinly: applying the layers (a third of it for the invariant
+  check), working out which actions are possible, and copying the game for `with_form`/`as_played`.
 - Each example of an `implemented` rule needs a test with the tag `RULE#n`, or a reason
   (`ledger.py set` with "RULE#n reason"). `rules/milestones.py examples` checks it, and has to be
   among the criteria of every milestone from M6 on.

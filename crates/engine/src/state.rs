@@ -1,6 +1,7 @@
 //! The game state. Read it freely; only `event::commit` changes it.
 
 use crate::{
+    Shared,
     actions::Act,
     card::{
         Ability, Body, CardDef, Chosen, Condition, Filter, Keyword, Modify, Phase, Slot, Spending,
@@ -10,6 +11,7 @@ use crate::{
     dungeons::Marker,
     event::Event,
     frame::Frame,
+    kinds::Known,
     layers::Lasting,
     new_games::MainGame,
     repeat::{Quiet, Stir},
@@ -90,8 +92,8 @@ pub struct Card {
     pub(crate) digest: u64,
     /// It began the game in a sideboard.
     pub(crate) from_outside: bool,
-    /// Nothing printed on it has a continuous effect. Most cards in libraries can be passed over
-    /// because of that.
+    /// Nothing printed on it has a continuous effect while it is off the battlefield. Most cards in
+    /// libraries can be passed over because of that.
     #[serde(default)]
     pub(crate) plain: bool,
 }
@@ -102,7 +104,7 @@ impl Card {
         def.hash(&mut h);
         let printed = Arc::new(Chars::of_card(&def));
         let sides = printed.other.iter().flat_map(|s| &s.each);
-        let effects = sides.chain([&printed]).any(|c| c.has_effects());
+        let effects = sides.chain([&printed]).any(|c| c.has_effects_elsewhere());
         Card { plain: !effects, printed, digest: h.finish(), def, owner, from_outside }
     }
 }
@@ -582,6 +584,9 @@ pub(crate) struct Objects {
     /// For each in the list, whether the layers can pass over it. Any change makes that open
     /// again.
     settled: Vec<bool>,
+    /// For each in the list, what kinds of abilities it has, once that has been asked. Any change
+    /// makes that unknown again.
+    known: Vec<Known>,
 }
 
 impl PartialEq for Objects {
@@ -607,7 +612,12 @@ impl From<Objects> for Vec<Arc<Object>> {
 }
 impl From<Vec<Arc<Object>>> for Objects {
     fn from(list: Vec<Arc<Object>>) -> Self {
-        let mut all = Objects { settled: vec![false; list.len()], list, index: vec![] };
+        let mut all = Objects {
+            settled: vec![false; list.len()],
+            known: vec![Known::default(); list.len()],
+            list,
+            index: vec![],
+        };
         all.reindex(0);
         all
     }
@@ -633,6 +643,7 @@ impl Objects {
     pub fn get_mut(&mut self, id: ObjId) -> &mut Object {
         let i = self.position(id).expect("no such object");
         self.settled[i] = false;
+        self.known[i] = Known::default();
         Arc::make_mut(&mut self.list[i])
     }
     pub fn insert(&mut self, mut o: Object) {
@@ -642,10 +653,12 @@ impl Objects {
             debug_assert!(x.departed.is_some());
             *x = Arc::new(o); // Until now it was only expected.
             self.settled[i] = false;
+            self.known[i] = Known::default();
             return;
         }
         self.list.insert(i, Arc::new(o));
         self.settled.insert(i, false);
+        self.known.insert(i, Known::default());
         self.reindex(i);
     }
     pub fn iter(&self) -> impl Iterator<Item = &Object> {
@@ -662,6 +675,10 @@ impl Objects {
     }
     pub fn unsettle(&mut self) {
         self.settled.fill(false);
+        self.known.fill(Known::default());
+    }
+    pub(crate) fn known(&self, id: ObjId) -> Option<&Known> {
+        self.position(id).map(|i| &self.known[i])
     }
     pub fn retain(&mut self, mut f: impl FnMut(&Object) -> bool) {
         let before = self.list.len();
@@ -670,6 +687,8 @@ impl Objects {
         self.list.retain(|_| *keep.next().expect("one for each"));
         let mut keep = kept.iter();
         self.settled.retain(|_| *keep.next().expect("one for each"));
+        let mut keep = kept.iter();
+        self.known.retain(|_| *keep.next().expect("one for each"));
         // Ids of those that are gone have to be cleared too.
         if self.list.len() < before {
             self.index.clear();
@@ -1088,7 +1107,7 @@ pub enum LogEntry {
 pub struct Game {
     pub(crate) config: Arc<Config>,
     pub(crate) cards: Arc<Vec<Card>>,
-    pub(crate) players: Vec<Player>,
+    pub(crate) players: Shared<Player>,
     pub(crate) objects: Objects,
     /// Without those that are phased out.
     /// Shared by all players, and empty as the game begins. [CR 403.1]
@@ -1147,12 +1166,12 @@ pub struct Game {
     /// revealed. [CR 121.9]
     pub(crate) first_drawn: Vec<ObjId>,
     /// Effects of spells and abilities that have resolved. [CR 611.2]
-    pub(crate) lasting: Vec<Lasting>,
+    pub(crate) lasting: Shared<Lasting>,
     pub(crate) quiet: Quiet,
     pub(crate) stir: Stir,
     pub(crate) result: Option<GameResult>,
     pub(crate) decisions: u64,
-    pub(crate) log: Vec<LogEntry>,
+    pub(crate) log: Shared<LogEntry>,
 }
 
 /// Everything that affects how the game continues; not the log, the config, or the card reference.
@@ -1491,6 +1510,9 @@ impl Game {
             if o.zone != Zone::Battlefield && (o.tapped || o.damage > 0) {
                 return Err(format!("{:?} has status outside the battlefield", o.id));
             }
+        }
+        if let Some(id) = self.misremembered() {
+            return Err(format!("the kinds of abilities of {id:?} are out of date"));
         }
         let mut fresh = self.clone();
         fresh.objects.unsettle(); // Don't take anything for granted.

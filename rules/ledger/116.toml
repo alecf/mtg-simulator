@@ -113,6 +113,7 @@ code = [
   "crates/engine/src/limits.rs::special_of",
 ]
 tests = [
+  "crates/cards/tests/rules/gaps.rs::a_companion_in_hand",
   "crates/cards/tests/rules/later_keywords.rs::using_a_companion",
 ]
 

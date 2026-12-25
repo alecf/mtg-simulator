@@ -6,6 +6,7 @@ use crate::{
     eval::Scope,
     event::{Event, Joins},
     frame::Frame,
+    kinds::Has,
     pairing::{Least, Most, Pair, Pairing},
     state::*,
     types::{CardType, Entity, ObjId, PlayerId},
@@ -139,7 +140,17 @@ impl Game {
 
     fn rules(&self) -> Vec<Rule<'_>> {
         let mut out = vec![];
-        for w in self.working() {
+        for w in self.working(&[
+            Has::Keyword,
+            Has::Must,
+            Has::Cant,
+            Has::AttackCost,
+            Has::BlockCost,
+            Has::MoreBlocks,
+            Has::AttackAsThough,
+            Has::BlockAsThough,
+            Has::Landwalk,
+        ]) {
             let (ability, scope) = (w.ability, || w.scope());
             match ability {
                 Ability::Keyword(k) => {
@@ -494,7 +505,7 @@ impl Game {
     fn optional_attack_costs(&self, chosen: &[(ObjId, Entity)]) -> Vec<ToPay> {
         let mut out = vec![];
         for (of, _) in chosen.iter().rev() {
-            let all = self.working().filter(|w| w.source == *of);
+            let all = self.working(&[Has::MayAsAttacks]).filter(|w| w.source == *of);
             out.extend(all.filter_map(|w| match w.ability {
                 Ability::MayAsAttacks { cost, body } => {
                     Some(ToPay { of: *of, cost: cost.clone(), then: Some(body.clone()) })
@@ -995,7 +1006,7 @@ impl Game {
     }
     /// Its power, or its toughness if it uses that instead. [CR 510.1a, 702.184c]
     pub(crate) fn strength(&self, o: ObjId, to: PowerUse) -> i32 {
-        let tough = self.working().any(|w| {
+        let tough = self.working(&[Has::UsesToughness]).any(|w| {
             let Ability::UsesToughness { what, to: uses } = w.ability else { return false };
             uses.contains(&to) && self.is_like(o, what, &w.scope())
         });
@@ -1004,7 +1015,7 @@ impl Game {
     }
     fn may_assign_as_unblocked(&self, o: ObjId) -> bool {
         self.turn.attackers.iter().any(|a| a.obj == o && a.blocked == Some(true))
-            && self.working().any(|w| {
+            && self.working(&[Has::AssignsAsUnblocked]).any(|w| {
                 let Ability::AssignsAsUnblocked(what) = w.ability else { return false };
                 self.is_like(o, what, &w.scope())
             })

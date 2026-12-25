@@ -58,6 +58,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/abilities.rs::mana_abilities_resolve_at_once",
+  "crates/cards/tests/rules/gaps.rs::mana_that_stays",
   "crates/cards/tests/rules/newest_keywords.rs::firebending",
   "crates/cards/tests/rules/turns.rs::both_mana_pools_empty",
   "crates/cards/tests/rules/turns.rs::unspent_mana_empties_after_a_main_phase",
