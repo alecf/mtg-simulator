@@ -111,8 +111,8 @@ done too: `reach.rs`, `ranges.rs`. (3) Commander and Brawl (903, 702.124) are do
 `commander.rs`, and `decks.rs` for whether a deck is legal in any format. (4a) Teams whose
 players take their own turns (804, 808, 809, 811) are done: `teams.rs`; (4b) shared team turns and
 Two-Headed Giant (805, 810) too: `two_headed.rs`; Grand Melee (807): `markers.rs`. (5a) Vanguard,
-Archenemy, and conspiracies (902, 904, 905.3 to 905.6) are done: `casual.rs`. Next: (5b) Planechase (901),
-then (5c) ante, drafting, and the rest. Rules that wait have a note "M8: ..." in the ledger. Then its criteria
+Archenemy, and conspiracies (902, 904, 905.3 to 905.6) are done: `casual.rs`; (5b) Planechase (901) too:
+`planes.rs`. Next: (5c) ante, drafting, and the rest. Rules that wait have a note "M8: ..." in the ledger. Then its criteria
 in `rules/milestones.py`. Still open for M7: its mutation run (`git diff bf23399` in the engine) and tag.
 
 ## Working quickly

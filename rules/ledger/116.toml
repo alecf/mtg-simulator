@@ -131,8 +131,17 @@ tests = [
 
 ["116.2i"]
 hash = "cab700622db1"
-status = "todo"
-note = "M8: Planechase."
+status = "implemented"
+code = [
+  "crates/engine/src/decision.rs",
+  "crates/engine/src/frame.rs::step_priority",
+  "crates/engine/src/planes.rs::planar_rolls",
+  "crates/engine/src/state.rs::wears_off",
+]
+tests = [
+  "crates/cards/tests/rules/planes.rs::rolling_because_of_an_effect",
+  "crates/cards/tests/rules/planes.rs::rolling_the_planar_die",
+]
 
 ["116.2j"]
 hash = "645a4b0744ca"

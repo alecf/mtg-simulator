@@ -1577,8 +1577,10 @@ impl Game {
                     Doing::Voting(left, votes) => (left, votes),
                     _ => {
                         // [CR 801.10]
-                        let mut all: Vec<_> =
-                            self.apnap().filter(|p| self.in_range(you, (*p).into())).collect();
+                        let mut all: Vec<_> = self
+                            .apnap()
+                            .filter(|p| self.reaches(you, s.source, (*p).into()))
+                            .collect();
                         let first = all.iter().position(|p| *p == you).unwrap_or(0);
                         all.rotate_left(first);
                         (all, vec![])
@@ -1609,7 +1611,9 @@ impl Game {
                     }
                     // [CR 801.5a, 801.5b]
                     let mut near: Vec<_> = (0..n).collect();
-                    near.retain(|i| on.get(*i).is_none_or(|o| self.in_range(p, (*o).into())));
+                    near.retain(|i| {
+                        on.get(*i).is_none_or(|o| self.reaches(p, s.source, (*o).into()))
+                    });
                     if near.is_empty() {
                         left.remove(0);
                         continue;
@@ -1886,7 +1890,10 @@ impl Game {
                 f.doing = Doing::Store(Some(slot.clone()));
                 self.go_on(f, made.into_iter().collect());
             }
-            Effect::FlipCoin { .. } | Effect::RollDice { .. } | Effect::RerollStored => {
+            Effect::FlipCoin { .. }
+            | Effect::RollDice { .. }
+            | Effect::RollPlanarDie { .. }
+            | Effect::RerollStored => {
                 let doing = match std::mem::replace(&mut f.doing, Doing::Nothing) {
                     Doing::Chance(c) => Some(c),
                     _ => None,
@@ -2404,7 +2411,7 @@ impl Game {
                 let what = what.filter(|o| self.turn.attackers.iter().any(|a| a.obj == *o));
                 let (Some(p), Some(obj)) = (p, what) else { return self.go_on(f, vec![]) };
                 let from = self.attackable().into_iter().map(|x| x.0);
-                let from: Vec<_> = from.filter(|e| self.in_range(p, *e)).collect();
+                let from: Vec<_> = from.filter(|e| self.reaches(p, s.source, *e)).collect();
                 let target = match self.take_entities() {
                     Some(v) => v[0],
                     None if from.is_empty() => return self.go_on(f, vec![]),
@@ -2752,7 +2759,7 @@ impl Game {
                 from.retain(|e| e.object().is_none_or(|o| !self.is_moving(o)));
                 let p = self.choosers(who, s).first().copied();
                 // They have to be able to reach it as well. [CR 801.5a]
-                from.retain(|e| p.is_none_or(|p| self.in_range(p, *e)));
+                from.retain(|e| p.is_none_or(|p| self.reaches(p, s.source, *e)));
                 let max = self.count(max, s).min(from.len());
                 let min = self.count(min, s).min(max);
                 let p = p.filter(|_| max > 0);

@@ -99,6 +99,14 @@ pub enum Act {
     SetInMotion,
     /// "Abandon this scheme". [CR 701.33]
     Abandon,
+    /// "Planeswalk", or "planeswalk to [that]", which is in the planar deck. As something that
+    /// triggers, "planeswalks to [that]", which is also how phenomena are encountered.
+    /// [CR 312.5, 701.31]
+    Planeswalk,
+    /// "Planeswalks away from [that]". Only as something that triggers. [CR 701.31d]
+    PlaneswalkAway,
+    /// "Chaos ensues", for all planes, or "for [that]". [CR 311.7]
+    ChaosEnsues,
     /// "Commits a crime". Only as something that triggers, or that has been done. [CR 700.13]
     CommitCrime,
     /// "Faces a dilemma". Only as something that triggers, or that has been done. [CR 700.17]
@@ -224,6 +232,7 @@ impl Game {
         let amount = self.value(count, s, None).max(0) as u32;
         // Without an object, it is the top scheme of their deck. [CR 701.32b]
         let top = act == Act::SetInMotion && *what == Ref::This;
+        let top = top || act == Act::Planeswalk && *what == Ref::This;
         let it = if top { vec![] } else { self.refs(what, s) };
         if act.by_permanents() {
             let one = |e: Entity| {
@@ -234,6 +243,18 @@ impl Game {
             return it.into_iter().filter_map(one).collect();
         }
         let players = self.ref_players(who, s);
+        // [CR 701.31a, 901.12d]
+        let players = if act == Act::Planeswalk {
+            players.into_iter().filter_map(|p| self.planeswalker(p)).collect()
+        } else {
+            players
+        };
+        let it = if act == Act::ChaosEnsues && *what == Ref::This {
+            let near = |o: &ObjId| players.iter().any(|p| self.reaches_plane(*p, *o));
+            self.face_up_planes().filter(near).map(Entity::Object).collect()
+        } else {
+            it
+        };
         let players = self.apnap().filter(|p| players.contains(p));
         players.map(|player| Event::Do { act, player, what: it.clone(), amount, kind }).collect()
     }

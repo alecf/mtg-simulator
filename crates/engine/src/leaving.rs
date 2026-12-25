@@ -113,8 +113,18 @@ impl Game {
             let titles: Vec<_> = titles
                 .filter_map(|(title, _)| Some(Event::Take { player: next?, title: *title }))
                 .collect();
+            // The next planar controller is settled before that. [CR 800.4p, 901.10]
+            let planes = self.planes_leaving(&leaving);
+            for p in &leaving {
+                self.before_leaving(*p);
+            }
+            let away = self.away_from(&planes);
             let leave = Event::Leave { players: leaving, gone: vec![] };
-            self.commit_aside([vec![leave], titles].concat());
+            self.commit_aside([vec![leave], away, titles].concat());
+            let over = self.after_leaving(planes);
+            if !over.is_empty() {
+                self.commit_aside(over);
+            }
             return true;
         }
         let exile: Vec<_> = self
@@ -202,7 +212,9 @@ impl Game {
         self.show(&hidden, PlayerSet::ALL);
         let name = |o: &ObjId| self.face_up_chars(self.obj(*o)).name.clone();
         let shown = hidden.iter().map(name).collect();
-        let own = self.cards_there().into_iter().filter(|(c, _)| self.card(*c).owner == p);
+        // Somebody else owns a planar deck that everybody uses now. [CR 901.15b]
+        let own = self.cards_there().into_iter();
+        let own = own.filter(|(c, o)| self.card(*c).owner == p && o.owner == p);
         let cards = own.map(|(c, o)| (c, o.zone)).collect();
         let mut had: Vec<_> = self.controlled_by(p).collect();
         let player = &mut self.players[p.index()];

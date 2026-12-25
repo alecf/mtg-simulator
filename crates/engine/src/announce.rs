@@ -1339,7 +1339,7 @@ impl Game {
                 }
                 let by = by.and_then(Result::ok).unwrap_or(player);
                 // [CR 801.5a]
-                from.retain(|e| self.in_range(by, *e));
+                from.retain(|e| self.reaches(by, scope.source, *e));
                 max = max.min(from.len());
                 if min > max {
                     return self.fail(*f);

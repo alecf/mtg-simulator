@@ -60,6 +60,9 @@ note = "Cross-reference to sections on supplementary decks (718, 901, 904)."
 code = [
   "crates/engine/src/game.rs::attractions",
 ]
+tests = [
+  "crates/cards/tests/rules/planes.rs::how_planar_decks_are_made",
+]
 
 ["100.3"]
 hash = "3fe2d6ca69a5"

@@ -195,8 +195,15 @@ note = "M8: ante, among the casual variants."
 
 ["800.4p"]
 hash = "b65c11a9925e"
-status = "todo"
-note = "M8: Planechase."
+status = "implemented"
+code = [
+  "crates/engine/src/leaving.rs::see_off",
+  "crates/engine/src/planes.rs::before_leaving",
+  "crates/engine/src/planes.rs::planar_controller",
+]
+tests = [
+  "crates/cards/tests/rules/planes.rs::the_planar_controller_leaves",
+]
 
 ["800.5"]
 hash = "005fcda72f49"

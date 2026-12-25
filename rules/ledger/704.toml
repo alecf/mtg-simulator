@@ -422,8 +422,16 @@ tests = [
 
 ["704.6f"]
 hash = "641a9feec619"
-status = "todo"
-note = "M8: Planechase."
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::step_priority",
+  "crates/engine/src/planes.rs::leaves_phenomenon",
+  "crates/engine/src/planes.rs::planeswalk",
+]
+tests = [
+  "crates/cards/tests/rules/planes.rs::encountering_a_phenomenon",
+  "crates/cards/tests/rules/planes.rs::what_phenomena_do",
+]
 
 ["704.7"]
 hash = "486666a9d24f"

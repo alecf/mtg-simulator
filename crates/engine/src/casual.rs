@@ -107,10 +107,10 @@ impl Game {
         matches!(kind, ObjKind::Card(c) if self.card(*c).def.stays_in_command_zone())
     }
     /// Those moves out of the command zone don't happen. A scheme deck is a part of it.
-    /// [CR 313.2, 314.2, 315.3, 400.4b]
+    /// [CR 311.2, 312.2, 313.2, 314.2, 315.3, 400.4b]
     pub(crate) fn must_stay(&self, m: &Move) -> bool {
         let o = self.obj(m.obj);
-        let within = |z| matches!(z, Zone::Command | Zone::Schemes);
+        let within = |z| matches!(z, Zone::Command | Zone::Schemes | Zone::Planes);
         within(o.zone) && !within(m.to) && self.stays_in_command_zone(&o.kind)
     }
 

@@ -1,9 +1,10 @@
 """The compiled engine. Structured values are JSON; use `mtg_sim` instead."""
 
-#: The cards of a deck, of its sideboard, of its Attraction deck, and of its scheme deck, its
-#: vanguard, its sticker sheets, and its commanders, each perhaps with a color chosen for it.
+#: The cards of a deck, of its sideboard, and of its Attraction deck, scheme deck, and planar deck,
+#: its vanguard, its sticker sheets, and its commanders, each perhaps with a color chosen for it.
 _List = list[tuple[str, int]]
-_Deck = tuple[_List, _List, _List, _List, str | None, list[str], list[tuple[str, str | None]]]
+_Leader = tuple[str, str | None]
+_Deck = tuple[_List, _List, _List, _List, _List, str | None, list[str], list[_Leader]]
 
 class Game:
     def __new__(cls, lists: list[_Deck], config: str) -> Game: ...

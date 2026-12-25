@@ -608,8 +608,13 @@ tests = [
 
 ["603.10g"]
 hash = "372bf32533ab"
-status = "todo"
-note = "M8: Planechase."
+status = "implemented"
+code = [
+  "crates/engine/src/trigger.rs::looks_back",
+]
+tests = [
+  "crates/cards/tests/rules/planes.rs::planeswalking_away",
+]
 
 ["603.11"]
 hash = "a48afc8f8990"

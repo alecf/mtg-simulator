@@ -95,8 +95,14 @@ tests = [
 
 ["109.4d"]
 hash = "e9da9194a74d"
-status = "todo"
-note = "M8: Planechase."
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::move_object",
+  "crates/engine/src/planes.rs::hand_over_planes",
+]
+tests = [
+  "crates/cards/tests/rules/planes.rs::what_a_plane_does",
+]
 
 ["109.4e"]
 hash = "49854eb325bc"

@@ -9,6 +9,7 @@ use crate::{
     card::Slot,
     event::{Event, MoveCause, simple_move},
     frame::{Frame, Setup},
+    planes::PlanarDecks,
     resolve::Run,
     state::{Departed, Game, GameResult, ObjKind, Object, PlayerSet, Zone},
     types::{CardId, CardType, Entity, ObjId, PlayerId},
@@ -73,6 +74,9 @@ impl Game {
     fn put_card(&mut self, card: CardId, zone: Zone) {
         let id = self.new_id();
         let owner = self.card(card).owner;
+        // [CR 108.3a]
+        let one = zone == Zone::Planes && self.config.planechase == Some(PlanarDecks::One);
+        let owner = self.planar_controller().filter(|_| one).unwrap_or(owner);
         let known_by = match zone {
             Zone::Outside => PlayerSet::one(owner),
             Zone::Command => PlayerSet::ALL,
@@ -139,7 +143,9 @@ impl Game {
             _ => false,
         };
         let goes = |o: &Object| match o.zone {
-            Zone::Library | Zone::Outside | Zone::Attractions | Zone::Schemes => true,
+            Zone::Library | Zone::Outside | Zone::Attractions | Zone::Schemes | Zone::Planes => {
+                true
+            }
             Zone::Command => self.leads(&o.kind) || is_vanguard(&o.kind),
             _ => false,
         };
@@ -255,6 +261,8 @@ impl Game {
             Zone::Attractions
         } else if def.types.contains(CardType::Scheme) {
             Zone::Schemes
+        } else if def.types.contains(CardType::Plane) || def.types.contains(CardType::Phenomenon) {
+            Zone::Planes
         } else if def.stays_in_command_zone() {
             Zone::Command
         } else {
@@ -268,6 +276,7 @@ impl Game {
         let decks = self.apnap().flat_map(|p| decks.map(|z| (p, z)));
         let supplementary = decks.filter(|(p, z)| !self.zone(*z, *p).is_empty());
         let supplementary = supplementary.map(|(player, zone)| Event::ShuffleDeck { player, zone });
+        let supplementary = supplementary.chain(self.shuffle_planes());
         self.apnap().map(shuffle).chain(supplementary).collect()
     }
 }

@@ -214,6 +214,14 @@ impl Scenario {
         }
         self
     }
+    /// A planar deck, top card first. Not shuffled when starting from a position.
+    pub fn planes(mut self, p: PlayerId, list: &str) -> Self {
+        for (n, name, _) in parse_list(list) {
+            let cards = vec![self.card(name); n];
+            self.builder = self.builder.planes(p, cards);
+        }
+        self
+    }
     pub fn vanguard(mut self, p: PlayerId, name: &str) -> Self {
         let card = self.card(name);
         self.builder = self.builder.vanguard(p, card);

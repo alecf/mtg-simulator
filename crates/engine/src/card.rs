@@ -481,6 +481,8 @@ pub enum Ability {
     },
     /// It changes the rules for making decks, and does nothing in a game. [CR 113.6n]
     DeckRule(crate::decks::DeckRule),
+    /// "Each blank roll of the planar die is a {CHAOS} roll." [CR 901.3a]
+    BlankIsChaos,
     /// "You are the starting player." [CR 103.1c]
     StartingPlayer,
     /// "Hidden agenda", or "double agenda". What is chosen is `Chosen("name")`, and for the second one
@@ -1120,6 +1122,10 @@ pub enum Until {
     While(Condition),
     /// "Until another player gains control of it", which this one controls now. [CR 701.54a]
     TakenFrom(Ref),
+    /// "Until a player planeswalks". [CR 901.11]
+    Planeswalk,
+    /// "Until a player planeswalks away from a plane", not only from a phenomenon. [CR 901.11]
+    LeavesPlane,
     /// It says nothing about that. [CR 611.2a]
     Forever,
 }
@@ -1840,6 +1846,12 @@ pub enum When {
         #[serde(default)]
         result: Option<i32>,
     },
+    /// "Whenever [who] rolls [face] on the planar die". [CR 901.8]
+    RollsPlanarDie {
+        who: Ref,
+        #[serde(default)]
+        face: Option<crate::planes::PlanarFace>,
+    },
     /// "Whenever [who] expends [n]". [CR 700.14]
     Expends {
         who: Ref,
@@ -2526,6 +2538,13 @@ pub enum Effect {
         #[serde(default, skip_serializing_if = "is_false")]
         store: bool,
         slot: Slot,
+    },
+    /// "Roll the planar die." As the special action, the next one costs more. [CR 901.9]
+    RollPlanarDie {
+        #[serde(default = "you")]
+        who: Ref,
+        #[serde(default, skip_serializing_if = "is_false")]
+        special: bool,
     },
     /// "Reroll any number of this creature's stored results". [CR 706.8b]
     RerollStored,
@@ -3276,6 +3295,9 @@ pub enum Change {
 fn this() -> Ref {
     Ref::This
 }
+fn one_boxed() -> Box<Value> {
+    Box::new(Value::N(1))
+}
 fn you_boxed() -> Box<Ref> {
     Box::new(Ref::You)
 }
@@ -3350,6 +3372,17 @@ pub enum Ref {
     /// The top card of their supplementary deck in this part of the command zone.
     /// [CR 701.32b, 701.51b]
     TopOf(Zone, Box<Ref>),
+    /// So many from the top of such a deck, or if it says so, from there down to the last of so many
+    /// that are like this: "until you reveal five plane cards".
+    TopCards {
+        deck: Zone,
+        #[serde(default = "you_boxed")]
+        of: Box<Ref>,
+        #[serde(default = "one_boxed")]
+        count: Box<Value>,
+        #[serde(default)]
+        until: Vec<Filter>,
+    },
     /// The player the trigger event was about.
     TriggeringPlayer,
     /// The defending player: whom the attacking creature that this is about attacks, or

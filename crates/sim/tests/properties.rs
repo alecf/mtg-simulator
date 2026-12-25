@@ -6,6 +6,7 @@ use mtg_engine::{
     card::CardDef,
     commanders::CommanderGame,
     event::Event,
+    planes::PlanarDecks,
     state::*,
     types::{CardType, Color, PlayerId},
 };
@@ -673,6 +674,40 @@ const SCHEMES: &[(usize, &str)] = &[
     (2, "Plots That Span Centuries"),
     (2, "The Very Soil Shall Shake"),
     (2, "My Laughter Echoes"),
+];
+const PLANES: &[(usize, &str)] = &[
+    (1, "Academy at Tolaria West"),
+    (1, "Shiv"),
+    (1, "Bloodhill Bastion"),
+    (1, "Fields of Summer"),
+    (1, "Goldmeadow"),
+    (1, "Krosa"),
+    (1, "Lethe Lake"),
+    (1, "Naar Isle"),
+    (1, "Panopticon"),
+    (1, "Sanctum of Serra"),
+    (1, "Eloren Wilds"),
+    (1, "Aretopolis"),
+    (1, "Pools of Becoming"),
+    (1, "Stairs to Infinity"),
+    (1, "Mutual Epiphany"),
+    (1, "Planewide Disaster"),
+    (1, "Interplanar Tunnel"),
+    (1, "Spatial Merging"),
+    (1, "Chaotic Aether"),
+    (1, "Reality Shaping"),
+];
+/// Things to spend mana on besides the planar die.
+const ROLLING: &[(usize, &str)] = &[
+    (12, "Mountain"),
+    (12, "Forest"),
+    (8, "Runeclaw Bear"),
+    (8, "Lightning Bolt"),
+    (4, "Fractured Powerstone"),
+    (4, "Giant Growth"),
+    (4, "Hill Giant"),
+    (4, "Llanowar Elves"),
+    (4, "Shivan Dragon"),
 ];
 const CONSPIRACIES: &[(usize, &str)] = &[
     (1, "Power Play"),
@@ -2734,7 +2769,7 @@ fn every_card_with_an_ability_is_played() {
     let is = |n: &str, name: &str| {
         n.strip_prefix(name).is_some_and(|rest| rest.is_empty() || rest.starts_with(" ("))
     };
-    let others = [VANGUARDS, SCHEMES, CONSPIRACIES];
+    let others = [VANGUARDS, SCHEMES, CONSPIRACIES, PLANES, ROLLING];
     let played =
         |name: &str| decks.iter().chain(&others).any(|d| d.iter().any(|(_, n)| is(n, name)));
     let missing: Vec<_> = db
@@ -2847,6 +2882,30 @@ fn games_with_schemes_keep_every_promise() {
         }
         m.config = rules;
         check_many(&m, 190 + i as u64, games(30), 12, None).unwrap();
+    }
+}
+// [CR 901.2, 901.12, 901.14, 901.15]
+#[test]
+fn games_with_planes_keep_every_promise() {
+    let one = Config { planechase: Some(PlanarDecks::One), ..Config::default() };
+    let each = |rules| Config { planechase: Some(PlanarDecks::Each), ..rules };
+    let variants = [
+        (2, one.clone()),
+        (4, one),
+        (2, each(Config::default())),
+        (4, each(Config::default())),
+        (4, each(Config::two_headed_giant(2))),
+        (4, each(Config { ranges: vec![1], ..Config::default() })),
+        (8, each(Config::grand_melee())),
+    ];
+    let decks = [ROLLING, KEEPING, ROLLING, TERMS, ROLLING, BEARS, ROLLING, TEAMS];
+    for (i, (players, rules)) in variants.into_iter().enumerate() {
+        let mut m = table(&decks[..players]);
+        for d in &mut m.decks {
+            d.planes = CardDb::fixtures().deck(PLANES).unwrap();
+        }
+        m.config = rules;
+        check_many(&m, 210 + i as u64, games(if players > 4 { 8 } else { 25 }), 12, None).unwrap();
     }
 }
 // [CR 315.2, 905.4]

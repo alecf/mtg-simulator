@@ -367,6 +367,24 @@ decklist) until a card has been brought in without being shown.
 - **What others know about a face-down conspiracy** is that it is one with hidden agenda. `Game::sample` guesses the card
   and its names; it draws names from the owner's deck, since any other would be pointless.
 
+## Planechase (901)
+- **`Config.planechase` says whether each player has a planar deck or everybody shares one.** For a shared deck, the
+  cards the players bring along are put together. It is kept in the first player's list, and its cards change owners
+  with the planar controller (901.15b).
+- **A teammate who may planeswalk does so for the planar controller** (901.12): the ability belongs to whoever rolled
+  (901.8), but only the planar controller can planeswalk (701.31a), and the die would do nothing otherwise.
+- **"You" on a plane is both teammates** for effects and triggers (901.12c).
+- **A planeswalking ability ends when a plane leaves the game** if it is on the stack right then (901.10a). One that
+  triggers later isn't affected. A phenomenon that leaves doesn't end it.
+- **In Grand Melee, there is a plane for each turn marker.** A planar controller who leaves takes their plane along
+  if a marker goes too (901.14b), but the rules may designate another player's marker. When that one is removed, its plane
+  stays for the turn that has none. If no turn needs it, it is put away without planeswalking.
+- **The planar die isn't affected by "roll that many dice plus one and ignore the lowest"**, which compares numbers (706.7).
+- **In a subgame the planar decks are used without what is face up**, and if a deck has no plane left there is no
+  starting plane, because looking for one would never end (103.7).
+- **Not covered:** cards that change what rolling results in as a whole, such as Fixed Point in Time, and a second
+  planar deck such as that of Norn's Seedcore.
+
 ## Making decks (100.2, 100.4, 903.5)
 - **Checking a deck is apart from playing** (`decks.rs`, `deck_problems` in Python): games take any deck,
   so that experiments can be made with any cards. The checker lists everything that is wrong.

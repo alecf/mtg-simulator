@@ -235,7 +235,7 @@ pub enum SubtypeKind {
 
 impl SubtypeKind {
     /// Whether an object with these card types can have such subtypes. Vanguards, schemes, and
-    /// conspiracies have none at all. [CR 205.1a, 205.3d, 313.3, 314.3, 315.4]
+    /// conspiracies have none at all. [CR 205.1a, 205.3d, 205.3r, 311.3, 312.3, 313.3, 314.3, 315.4]
     pub(crate) fn fits(self, types: CardTypes) -> bool {
         let one = |t| types.contains(t);
         match self {

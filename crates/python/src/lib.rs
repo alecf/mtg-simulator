@@ -19,12 +19,12 @@ mod _native {
     use serde::{Serialize, de::DeserializeOwned};
     use std::sync::Arc;
 
-    /// The cards of a deck, of its sideboard, of its Attraction deck, and of its scheme deck, its
-    /// vanguard, and the names of its sticker sheets.
+    /// The cards of a deck, of its sideboard, and of its Attraction deck, scheme deck, and planar
+    /// deck, its vanguard, and the names of its sticker sheets.
     type List = Vec<(String, usize)>;
     /// And its commanders, each perhaps with the color chosen for it.
     type Deck =
-        (List, List, List, List, Option<String>, Vec<String>, Vec<(String, Option<String>)>);
+        (List, List, List, List, List, Option<String>, Vec<String>, Vec<(String, Option<String>)>);
 
     fn error(e: impl ToString) -> PyErr {
         PyValueError::new_err(e.to_string())
@@ -51,18 +51,27 @@ mod _native {
         let leader = |(name, color): &(String, Option<String>)| {
             Ok(mtg_engine::Leader { card: card(name)?, color: parse(&json(color)?)? })
         };
-        let deck =
-            |(main, sideboard, attractions, schemes, vanguard, stickers, commanders): &Deck| {
-                Ok(mtg_engine::Deck {
-                    main: cards(main)?,
-                    sideboard: cards(sideboard)?,
-                    attractions: cards(attractions)?,
-                    schemes: cards(schemes)?,
-                    vanguard: vanguard.as_ref().map(card).transpose()?,
-                    stickers: stickers.iter().map(sheet).collect::<PyResult<_>>()?,
-                    commanders: commanders.iter().map(leader).collect::<PyResult<_>>()?,
-                })
-            };
+        let deck = |(
+            main,
+            sideboard,
+            attractions,
+            schemes,
+            planes,
+            vanguard,
+            stickers,
+            commanders,
+        ): &Deck| {
+            Ok(mtg_engine::Deck {
+                main: cards(main)?,
+                sideboard: cards(sideboard)?,
+                attractions: cards(attractions)?,
+                schemes: cards(schemes)?,
+                planes: cards(planes)?,
+                vanguard: vanguard.as_ref().map(card).transpose()?,
+                stickers: stickers.iter().map(sheet).collect::<PyResult<_>>()?,
+                commanders: commanders.iter().map(leader).collect::<PyResult<_>>()?,
+            })
+        };
         lists.iter().map(deck).collect()
     }
 

@@ -309,6 +309,12 @@ anything controlled in that zone work. `must_stay` stops every move out of it. S
 `Zone::Schemes`; a scheme is set in motion by a template in `actions.ron`, and a state-based action
 puts it back.
 
+**Planechase** (`planes.rs`). Planar decks are `Zone::Planes`. Nobody stores who the planar controller
+is: it follows from the active player, and `hand_over_planes` changes the controller of what is face up
+as a turn begins and before a player leaves. Planeswalking is a template in `actions.ron`. The
+planeswalking ability is in `rules.ron`, like other abilities without a source. The planar die has an
+event of its own, `Event::PlanarDie`, so nothing that asks for a number sees it.
+
 **Restarting** (`new_games.rs`). A new game takes the place of the old one, with objects for all
 cards but the exempted ones, which keep theirs. The rest of the resolving effect is a frame
 between the setup and the first turn (728.4).

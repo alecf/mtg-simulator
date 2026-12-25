@@ -154,8 +154,14 @@ tests = [
 
 ["706.7"]
 hash = "d51e15b706e0"
-status = "todo"
-note = "M8: the planar die of Planechase."
+status = "implemented"
+code = [
+  "crates/engine/src/trigger.rs::causes",
+]
+tests = [
+  "crates/cards/tests/rules/planes.rs::it_is_a_die_without_numbers",
+  "crates/cards/tests/rules/planes.rs::stairs_to_infinity",
+]
 
 ["706.8"]
 hash = "ef97995a8fe5"

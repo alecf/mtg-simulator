@@ -43,6 +43,7 @@ __all__ = [
     "conspiracy_names",
     "deck_problems",
     "parse_decklist",
+    "planar_names",
     "play",
     "random_agent",
     "scheme_names",
@@ -65,7 +66,7 @@ class DeckWithSideboard:
     as with The Prismatic Piper, give its name and the color: `("The Prismatic Piper", "Blue")`.
 
     A vanguard can be used in any game. Only an archenemy has a scheme deck; `team_options` has
-    the options for that. Conspiracies are part of the sideboard: as a game begins, the player
+    the options for that. Planar decks are for games with the option `planechase`. Conspiracies are part of the sideboard: as a game begins, the player
     chooses which to use."""
 
     main: Mapping[str, int] | str
@@ -75,6 +76,7 @@ class DeckWithSideboard:
     commanders: Sequence[str | tuple[str, str]] = ()
     schemes: Mapping[str, int] | str = ""
     vanguard: str | None = None
+    planes: Mapping[str, int] | str = ""
 
 
 #: How many of each card, or lines such as `17 Forest`.
@@ -104,6 +106,11 @@ def attraction_names() -> list[str]:
 def conspiracy_names() -> list[str]:
     """Names of all conspiracies, which can be in a sideboard."""
     return _native.names_of("Conspiracy")
+
+
+def planar_names() -> list[str]:
+    """Names of all planes and phenomena, which can be in a planar deck."""
+    return _native.names_of("Plane") + _native.names_of("Phenomenon")
 
 
 def scheme_names() -> list[str]:
@@ -136,7 +143,8 @@ def parse_decklist(text: str) -> dict[str, int]:
 
 
 _List = list[tuple[str, int]]
-_Deck = tuple[_List, _List, _List, _List, str | None, list[str], list[tuple[str, str | None]]]
+_Leaders = list[tuple[str, str | None]]
+_Deck = tuple[_List, _List, _List, _List, _List, str | None, list[str], _Leaders]
 
 
 def _decks(decks: Iterable[Deck]) -> list[_Deck]:
@@ -148,12 +156,10 @@ def _decks(decks: Iterable[Deck]) -> list[_Deck]:
 
     def one(d: Deck) -> _Deck:
         if isinstance(d, DeckWithSideboard):
-            leaders: list[tuple[str, str | None]] = [
-                (c, None) if isinstance(c, str) else c for c in d.commanders
-            ]
-            others = cards(d.sideboard), cards(d.attractions), cards(d.schemes)
+            leaders: _Leaders = [(c, None) if isinstance(c, str) else c for c in d.commanders]
+            others = cards(d.sideboard), cards(d.attractions), cards(d.schemes), cards(d.planes)
             return cards(d.main), *others, d.vanguard, list(d.stickers), leaders
-        return cards(d), [], [], [], None, [], []
+        return cards(d), [], [], [], [], None, [], []
 
     return [one(d) for d in decks]
 
@@ -243,6 +249,8 @@ class Game:
           poison counters
         - `archenemies=[]`: the players who have scheme decks: one against a team of
           all others, or everybody
+        - `planechase=None`: "Each" for a game in which each player has a planar deck, or
+          "One" if everybody uses the same one: those of all decks together
         - `turn_markers=False`: whether several players take their turns at the same
           time, one for every four players. A Grand Melee game also has `ranges=[1]`
           and `attacks="Left"`

@@ -133,6 +133,7 @@ code = [
   "crates/engine/src/event.rs",
   "crates/engine/src/event.rs::shuffle_deck",
   "crates/engine/src/new_games.rs::shuffle_all",
+  "crates/engine/src/planes.rs::shuffle_planes",
 ]
 tests = [
   "crates/cards/tests/rules/attractions.rs::a_shuffled_attraction_deck",
@@ -313,8 +314,18 @@ tests = [
 
 ["103.7"]
 hash = "d5b726f304f3"
-status = "todo"
-note = "M8: Planechase."
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs",
+  "crates/engine/src/planes.rs::check_planes",
+  "crates/engine/src/planes.rs::check_starting_plane",
+  "crates/engine/src/planes.rs::first_controllers",
+  "crates/engine/src/planes.rs::turn_up_starting_plane",
+]
+tests = [
+  "crates/cards/tests/rules/planes.rs::starting_a_game",
+  "crates/cards/tests/rules/planes.rs::starting_with_a_communal_deck",
+]
 
 ["103.8"]
 hash = "51efcd5c55e2"

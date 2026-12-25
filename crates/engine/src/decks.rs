@@ -59,6 +59,25 @@ pub enum DeckRule {
     FewerCards(u32),
 }
 
+/// What is wrong with a planar deck that so many players use together. [CR 901.15a]
+pub fn check_communal_planes(planes: &[Arc<CardDef>], players: usize) -> Vec<String> {
+    planar_deck(planes, (10 * players).min(40), 2 * players)
+}
+fn planar_deck(planes: &[Arc<CardDef>], least: usize, most: usize) -> Vec<String> {
+    let mut out = vec![];
+    let n = planes.len();
+    if n < least {
+        out.push(format!("a planar deck needs {least} cards and this one has {n}"));
+    }
+    let n = planes.iter().filter(|c| c.types.contains(CardType::Phenomenon)).count();
+    if n > most {
+        out.push(format!("a planar deck can have {most} phenomena and this one has {n}"));
+    }
+    let twice = count(planes).into_iter().filter(|(_, n)| *n > 1);
+    out.extend(twice.map(|(name, n)| format!("{n} {name} in the planar deck, and there can be 1")));
+    out
+}
+
 /// The one deck that is looked at.
 const OWNER: PlayerId = PlayerId(0);
 
@@ -252,9 +271,17 @@ impl Check<'_> {
         }
     }
 
+    /// [CR 901.3]
+    fn planes(&mut self) {
+        if !self.deck.planes.is_empty() {
+            self.out.extend(planar_deck(&self.deck.planes, 10, 2));
+        }
+    }
+
     /// Attraction decks and sticker sheets, for those who have any.
     /// [CR 123.2a, 123.2b, 718.2a, 718.2b]
     fn supplementary(&mut self) {
+        self.planes();
         let limited = matches!(self.format, Format::Limited { .. } | Format::CommanderDraft { .. });
         let Deck { attractions, schemes, stickers, .. } = self.deck;
         let least = if limited { 3 } else { 10 };

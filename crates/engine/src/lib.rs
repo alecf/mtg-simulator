@@ -41,6 +41,7 @@ pub mod new_games;
 pub mod observe;
 pub mod pairing;
 pub mod phasing;
+pub mod planes;
 mod prepare;
 mod reach;
 mod repeat;

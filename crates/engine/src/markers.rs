@@ -63,6 +63,7 @@ struct Counts {
     hurt: u32,
     life_lost: u32,
     drawn_in_step: u32,
+    planar_rolls: u32,
 }
 impl Counts {
     fn exchange(&mut self, p: &mut Player) {
@@ -77,6 +78,7 @@ impl Counts {
         swap(&mut self.hurt, &mut p.hurt);
         swap(&mut self.life_lost, &mut p.life_lost);
         swap(&mut self.drawn_in_step, &mut p.drawn_in_step);
+        swap(&mut self.planar_rolls, &mut p.planar_rolls);
     }
 }
 
@@ -157,10 +159,14 @@ impl Game {
         (0..self.markers.len()).min_by_key(|i| far(&self.markers[*i]))
     }
 
+    /// Who has the first markers. [CR 807.4a]
+    pub(crate) fn first_holders(&self) -> Vec<PlayerId> {
+        let seats: Vec<_> = self.apnap().collect();
+        (0..markers_for(seats.len())).map(|i| seats[SEATS * i]).collect()
+    }
     /// The first markers are handed out: to the starting player, to whoever sits four seats to
     /// their left, and so on. All begin their turns. [CR 807.4a, 807.4b]
     pub(crate) fn hand_out_markers(&mut self) {
-        let seats: Vec<_> = self.apnap().collect();
         let going = self.turn.number > 0;
         let blank = Away {
             turn: Turn { starting: self.turn.starting, ..Turn::before(self.turn.active) },
@@ -170,8 +176,7 @@ impl Game {
             counts: vec![Counts::default(); self.players.len()],
             used: vec![],
         };
-        for i in 0..markers_for(seats.len()) {
-            let holder = seats[SEATS * i];
+        for (i, holder) in self.first_holders().into_iter().enumerate() {
             let mut away = blank.clone();
             (away.turn.active, away.turn.regular) = (holder, holder);
             self.markers.push(TurnMarker {
@@ -263,8 +268,7 @@ impl Game {
         }
         self.owed.retain(|e| !players.contains(&e.player));
         let left = self.players.iter().filter(|p| p.is_playing()).count();
-        let designated: usize = self.markers.iter().map(|m| m.removals as usize).sum();
-        let too_many = (self.markers.len() - designated).saturating_sub(markers_for(left));
+        let too_many = self.markers_too_many(left);
         // The one next to each of them; those with the lowest numbers go first.
         let mut near: Vec<_> = players.iter().filter_map(|p| self.marker_to_right(*p)).collect();
         near.sort_unstable();
@@ -284,12 +288,26 @@ impl Game {
             self.remove_marker(i);
         }
     }
+    /// Whether a marker will be removed now that somebody has left the game. [CR 901.14b]
+    pub(crate) fn takes_a_marker_along(&self) -> bool {
+        let left = self.players.iter().filter(|p| p.is_playing()).count();
+        !self.markers.is_empty() && self.markers_too_many(left) > 0
+    }
+    /// How many markers there are that so few players don't need, besides those that will be removed
+    /// anyway. [CR 807.4e]
+    fn markers_too_many(&self, left: usize) -> usize {
+        let designated: usize = self.markers.iter().map(|m| m.removals as usize).sum();
+        (self.markers.len() - designated).saturating_sub(markers_for(left))
+    }
     /// If it was designated more than once, so is the next one to its right. [CR 807.4g]
     fn remove_marker(&mut self, i: usize) {
         if i == self.at_marker {
             self.change_turn();
         }
         let gone = self.markers.remove(i);
+        if let Some(a) = &gone.away {
+            self.planes_of_a_marker(a.turn.active);
+        }
         if self.at_marker > i {
             self.at_marker -= 1;
         }

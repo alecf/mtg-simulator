@@ -72,6 +72,7 @@ mod outside;
 mod paying_instead;
 mod permissions;
 mod phasing;
+mod planes;
 mod planeswalkers;
 mod preparing;
 mod preventing;

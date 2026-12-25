@@ -92,6 +92,10 @@ pub enum Setup {
     Draw,
     Mulligan,
     Opening,
+    /// The nth of the players who begin with a plane turns up the top card of their planar deck, and
+    /// again if it is a phenomenon. [CR 103.7]
+    Planes(usize),
+    StartingPlane(usize),
     Begin,
 }
 
@@ -466,10 +470,17 @@ impl Game {
             }
             // [CR 103.6c, 805.3b]
             Setup::Opening => {
-                next(self, Setup::Begin);
+                next(self, Setup::Planes(0));
                 let left = self.apnap().collect();
                 self.frames.push(Frame::Opening(Opening { left, done: vec![] }));
             }
+            // [CR 901.5]
+            Setup::Planes(n) => {
+                if !self.turn_up_starting_plane(n) {
+                    next(self, Setup::Begin);
+                }
+            }
+            Setup::StartingPlane(n) => self.check_starting_plane(n),
             // It is there already if the effect that restarted the game comes first. [CR 728.4]
             Setup::Begin => {
                 if !self.frames.iter().any(|f| matches!(f, Frame::Turn)) {
@@ -897,6 +908,7 @@ impl Game {
                     .map_or(true, |v| !v.is_empty());
                 // [CR 704.5u]
                 let due = due || self.without_sector(&[]).is_some();
+                let due = due || self.leaves_phenomenon().is_some();
                 if due || !self.triggered.is_empty() {
                     self.turn.queue.push_front(Planned { step, phase: self.turn.phase });
                     self.push_priority();
@@ -977,10 +989,12 @@ impl Game {
                     self.objects.get_mut(id).touched = false;
                 }
             }
-            if f.only_check && events.is_empty() {
+            // [CR 312.7, 704.6f]
+            let walks = self.leaves_phenomenon();
+            if f.only_check && events.is_empty() && walks.is_none() {
                 return;
             }
-            f.ask = events.is_empty() && self.triggered.is_empty();
+            f.ask = events.is_empty() && walks.is_none() && self.triggered.is_empty();
             // Everything has been settled, but it is again once the game comes back to this turn.
             if f.ask && std::mem::take(&mut f.yields) {
                 f.ask = false;
@@ -988,8 +1002,12 @@ impl Game {
                 return self.change_turn();
             }
             self.frames.push(Frame::Priority(f));
+            if let Some(p) = walks {
+                self.planeswalk(p);
+            }
             if !events.is_empty() {
                 self.propose(events);
+            } else if walks.is_some() {
             } else if let Some(last) = self.triggered.iter().map(|t| t.id).max() {
                 self.frames.push(Frame::Triggers(last));
             } else {
@@ -1054,6 +1072,7 @@ impl Game {
                 | Choice::Special { .. }
                 | Choice::TurnFaceUp { .. }
                 | Choice::Door { .. }
+                | Choice::RollPlanarDie { .. }
         )
         .then(|| self.snapshot());
         let announce = what.map(|w| (w, self.snapshot()));
@@ -1097,6 +1116,15 @@ impl Game {
                 let cost = self.unlock_cost(obj, half).expect("it was offered");
                 let does = vec![Event::Door { obj, half, by: player, unlock: true }].into();
                 let scope = Scope::new(obj, player);
+                self.special(player, cost, scope, does, special.expect("just made"));
+            }
+            // [CR 116.2i, 901.9]
+            Choice::RollPlanarDie { cost } => {
+                let who = crate::card::Ref::You;
+                let roll = crate::card::Effect::RollPlanarDie { who, special: true };
+                let does = SpecialDoes::Effects([roll].into());
+                let scope = Scope::new(Object::RULES, player);
+                let cost = Self::planar_cost(cost);
                 self.special(player, cost, scope, does, special.expect("just made"));
             }
             // [CR 116.2b, 701.40b, 702.37e]
@@ -1240,6 +1268,7 @@ impl Game {
         out.extend(self.ignorable(p));
         out.extend(self.turnable(p, &means));
         out.extend(self.unlockable(p, &means));
+        out.extend(self.planar_rolls(p, &means));
         for (i, e) in self.lasting.iter().enumerate().filter(|(_, e)| e.scope.you == p) {
             if let Some(cost) = &e.end
                 && self.could_pay_with(p, cost, &e.scope, &means)
