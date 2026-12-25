@@ -42,7 +42,7 @@ impl Game {
     }
 
     /// Who is within whose range is settled as each turn begins. Those who have left the game have
-    /// no seat any more. [CR 801.2a, 801.2c]
+    /// no seat any more, but others move closer only then. [CR 801.2a, 801.2c, 807.4h]
     pub(crate) fn settle_ranges(&mut self) {
         let ranges = &self.config.ranges;
         let Some(first) = ranges.first() else { return };

@@ -14,6 +14,7 @@ use crate::{
     frame::Frame,
     kinds::Known,
     layers::Lasting,
+    markers::TurnMarker,
     new_games::MainGame,
     repeat::{Quiet, Stir},
     replace::Aftermath,
@@ -334,6 +335,9 @@ pub struct Delayed {
     pub this_turn: bool,
     /// For the rest of the game.
     pub always: bool,
+    /// Of which marker "this turn" is. [CR 807.4]
+    #[serde(default)]
+    pub marker: u8,
     /// Only once even so: "when you next".
     pub next: bool,
 }
@@ -993,6 +997,48 @@ pub struct Turn {
     pub(crate) ignored: Vec<(PlayerId, ObjId, AbilityId)>,
 }
 
+impl Turn {
+    /// Before the first turn, which this player will have.
+    pub(crate) fn before(player: PlayerId) -> Turn {
+        Turn {
+            defending: None,
+            entered: None,
+            postponed: vec![],
+            ignored: vec![],
+            number: 0,
+            active: player,
+            starting: player,
+            step: Step::Untap,
+            active_before: None,
+            cast_before: vec![],
+            regular: player,
+            extra: vec![],
+            queue: VecDeque::new(),
+            attackers: vec![],
+            defenders: vec![],
+            phase: 0,
+            begun: vec![],
+            blockers: vec![],
+            attacked: vec![],
+            fought: false,
+            struck: None,
+            cast: vec![],
+            buried: 0,
+            sources: vec![],
+            used: vec![],
+            left: vec![],
+            hits: vec![],
+            discarded: vec![],
+            worked: vec![],
+            visited: vec![],
+            done: vec![],
+            resolutions: vec![],
+            activated: vec![],
+            cast_for: vec![],
+        }
+    }
+}
+
 /// An extra turn to come.
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
 pub struct ExtraTurn {
@@ -1123,6 +1169,9 @@ pub struct Config {
     pub shared_turns: bool,
     /// Whether they have one life total and share their poison counters. [CR 810.4, 810.10]
     pub shared_life: bool,
+    /// Whether several players take their turns at the same time, one for every four players.
+    /// [CR 807.4]
+    pub turn_markers: bool,
     /// Take choices with a single legal answer without asking. They are logged.
     pub auto_forced: bool,
     /// Ask owners to order cards put into a graveyard together [CR 404.3].
@@ -1157,6 +1206,7 @@ impl Default for Config {
             deploy_creatures: false,
             shared_turns: false,
             shared_life: false,
+            turn_markers: false,
             auto_forced: true,
             ask_graveyard_order: true,
             ask_timestamp_order: true,
@@ -1223,6 +1273,15 @@ pub struct Game {
     pub(crate) exile: Vec<ObjId>,
     pub(crate) command: Vec<ObjId>,
     pub(crate) turn: Turn,
+    /// Those of a Grand Melee game, by their numbers, and with which of them it goes on now.
+    /// [CR 807.4]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(crate) markers: Vec<TurnMarker>,
+    #[serde(default)]
+    pub(crate) at_marker: usize,
+    /// Extra turns that players take before their next one. [CR 807.4i, 807.4j]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(crate) owed: Vec<ExtraTurn>,
     pub(crate) next_obj: u32,
     pub(crate) clock: u64,
     pub(crate) rng: Rng,
@@ -1281,6 +1340,9 @@ impl Hash for Game {
             exile,
             command,
             turn,
+            markers,
+            at_marker,
+            owed,
             next_obj,
             clock,
             rng,
@@ -1310,6 +1372,7 @@ impl Hash for Game {
         (chosen, triggered, delayed, returns, lasting, unseen, first_drawn, quiet, stir).hash(h);
         stand_in.hash(h);
         (time, titles, in_control, to_control, resolving, main).hash(h);
+        (markers, at_marker, owed).hash(h);
     }
 }
 
@@ -1624,6 +1687,9 @@ impl Game {
         for z in [Zone::Battlefield, Zone::Stack, Zone::Exile, Zone::Command] {
             listed.extend(self.zone(z, PlayerId(0)).iter().map(|o| (*o, z, None)));
         }
+        for (_, a) in self.turns_away() {
+            listed.extend(a.stack.iter().map(|o| (*o, Zone::Stack, None)));
+        }
         listed.extend(self.phased_out.iter().map(|o| (*o, Zone::Battlefield, None)));
         for (i, p) in self.players.iter().enumerate() {
             let owner = Some(PlayerId(i as u8));
@@ -1645,7 +1711,8 @@ impl Game {
             let (n, cards) = (listed.len(), self.cards.len());
             return Err(format!("{n} objects for {cards} cards and {extra} others"));
         }
-        for a in &self.turn.attackers {
+        let away = self.turns_away().flat_map(|(_, a)| &a.turn.attackers);
+        for a in self.turn.attackers.iter().chain(away) {
             for id in std::iter::once(&a.obj).chain(&a.blockers) {
                 if self.present(*id).is_none() {
                     return Err(format!("{id:?} is in combat but not on the battlefield"));

@@ -28,7 +28,7 @@ code = [
   "crates/engine/src/decision.rs",
   "crates/engine/src/event.rs",
   "crates/engine/src/merged.rs::interleave",
-  "crates/engine/src/state.rs::plan",
+  "crates/engine/src/state.rs::before",
 ]
 tests = [
   "crates/cards/tests/rules/interface.rs::no_order_for_a_single_card",

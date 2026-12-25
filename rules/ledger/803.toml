@@ -14,7 +14,7 @@ hash = "bd185f6f3466"
 status = "implemented"
 code = [
   "crates/engine/src/reach.rs::may_be_attacked",
-  "crates/engine/src/state.rs::plan",
+  "crates/engine/src/state.rs::before",
 ]
 tests = [
   "crates/cards/tests/rules/ranges.rs::attacking_left_or_right",
@@ -26,7 +26,7 @@ hash = "4211bfc992e7"
 status = "implemented"
 code = [
   "crates/engine/src/reach.rs::may_be_attacked",
-  "crates/engine/src/state.rs::plan",
+  "crates/engine/src/state.rs::before",
 ]
 tests = [
   "crates/cards/tests/rules/ranges.rs::attacking_left_or_right",

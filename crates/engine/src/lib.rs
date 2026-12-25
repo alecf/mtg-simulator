@@ -33,6 +33,7 @@ mod kinds;
 pub mod layers;
 pub mod leaving;
 mod limits;
+pub mod markers;
 pub mod merged;
 pub mod names;
 pub mod new_games;

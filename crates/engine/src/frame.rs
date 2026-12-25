@@ -171,6 +171,8 @@ pub struct Priority {
     /// Who has passed since anybody has done something. [CR 117.4, 405.5]
     pub(crate) passed: PlayerSet,
     pub(crate) ask: bool,
+    /// Another turn that goes on at the same time comes first. [CR 807.4]
+    yields: bool,
     /// State-based actions only: nobody gets priority afterwards. [CR 725.1c, 725.2c]
     only_check: bool,
     /// Chosen to stay under the "legend rule". [CR 704.5j]
@@ -189,6 +191,7 @@ impl Priority {
             holder,
             passed: PlayerSet::NONE,
             ask: false,
+            yields: false,
             only_check: false,
             kept: vec![],
             returning: vec![],
@@ -611,6 +614,9 @@ impl Game {
     // [CR 500.1, 500.2, 500.3, 500.7, 500.12, 505.1, 505.2, 103.8a]
     fn step_turn(&mut self) {
         self.frames.push(Frame::Turn);
+        if self.config.turn_markers && self.markers.is_empty() {
+            self.hand_out_markers();
+        }
         if let Some(&Planned { step, phase }) = self.turn.queue.front() {
             if self.turn.entered != Some(phase) {
                 self.frames.push(Frame::Phase(phase));
@@ -619,6 +625,9 @@ impl Game {
             self.turn.queue.pop_front();
             self.frames.push(Frame::Step(StepStage::Begins));
             return self.propose(vec![Event::StepBegins { step, phase }]);
+        }
+        if self.config.turn_markers {
+            return self.step_marker();
         }
         let first = self.turn.number == 0;
         // [CR 500.7]
@@ -863,8 +872,9 @@ impl Game {
     /// State-based actions, and then priority unless there is to be `only_check`.
     pub(crate) fn push_check(&mut self, only_check: bool) {
         // The next one if there is no active player. [CR 800.4j]
-        let holder = self.apnap().next().unwrap_or(self.turn.active);
-        self.frames.push(Frame::Priority(Priority { only_check, ..Priority::new(holder) }));
+        let holder = self.first_with_say().unwrap_or(self.turn.active);
+        let yields = !only_check && self.yields();
+        self.frames.push(Frame::Priority(Priority { only_check, yields, ..Priority::new(holder) }));
     }
 
     // Spells and abilities resolve, and are announced, in frames above this one, so nobody
@@ -929,6 +939,12 @@ impl Game {
                 return;
             }
             f.ask = events.is_empty() && self.triggered.is_empty();
+            // Everything has been settled, but it is again once the game comes back to this turn.
+            if f.ask && std::mem::take(&mut f.yields) {
+                f.ask = false;
+                self.frames.push(Frame::Priority(f));
+                return self.change_turn();
+            }
             self.frames.push(Frame::Priority(f));
             if !events.is_empty() {
                 self.propose(events);
@@ -953,7 +969,7 @@ impl Game {
             f.passed = f.passed.and(player);
             f.ask = false;
             // A team has passed when all of its players have. [CR 117.6, 805.5, 805.5a, 805.5b]
-            if let Some(next) = self.next_to_act(player, f.passed) {
+            if let Some(next) = self.next_to_act(player, f.passed.or(self.without_say())) {
                 f.holder = next;
                 return self.frames.push(Frame::Priority(f));
             }

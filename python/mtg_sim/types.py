@@ -1122,6 +1122,19 @@ class Attacker:
 
 
 @dataclass(frozen=True, slots=True)
+class OtherTurn:
+    """In a Grand Melee game, a turn that goes on at the same time, or waits to begin."""
+
+    #: The number of its turn marker.
+    marker: int
+    player: int
+    waits: bool
+    step: str
+    stack: tuple[Card, ...]
+    combat: tuple[Attacker, ...]
+
+
+@dataclass(frozen=True, slots=True)
 class Observation:
     """Everything one player is allowed to know."""
 
@@ -1147,6 +1160,10 @@ class Observation:
     #: Emblems and dungeons.
     command: tuple[Card, ...]
     combat: tuple[Attacker, ...]
+    #: In a Grand Melee game (option `turn_markers=True`), the number of the turn marker
+    #: whose turn, stack, and combat these are. Otherwise 0.
+    marker: int
+    other_turns: tuple[OtherTurn, ...]
     #: Objects players have chosen so far for something that will then happen to all
     #: of them at once. A card the viewer can't identify is left out.
     chosen: tuple[int, ...]
@@ -1156,6 +1173,20 @@ class Observation:
     decision: Decision | None
     #: If this is a subgame, the game that goes on after it.
     main: Observation | None
+
+
+def _combat(j: Json) -> tuple[Attacker, ...]:
+    return tuple(
+        Attacker(
+            a["obj"],
+            None if a["target"] is None else _entity(a["target"]),
+            a["defender"],
+            a["blocked"],
+            tuple(a["blockers"]),
+            a["band"],
+        )
+        for a in j
+    )
 
 
 def _announced(j: Json) -> Announced:
@@ -1293,16 +1324,18 @@ def observation_from_json(j: Json) -> Observation:
         stack=_cards(j["stack"]),
         exile=_cards(j["exile"]),
         command=_cards(j["command"]),
-        combat=tuple(
-            Attacker(
-                a["obj"],
-                None if a["target"] is None else _entity(a["target"]),
-                a["defender"],
-                a["blocked"],
-                tuple(a["blockers"]),
-                a["band"],
+        combat=_combat(j["combat"]),
+        marker=j.get("marker", 0),
+        other_turns=tuple(
+            OtherTurn(
+                marker=t["marker"],
+                player=t["player"],
+                waits=t["waits"],
+                step=t["step"],
+                stack=_cards(t["stack"]),
+                combat=_combat(t["combat"]),
             )
-            for a in j["combat"]
+            for t in j.get("other_turns", ())
         ),
         chosen=tuple(j["chosen"]),
         piles=tuple(tuple(p) for p in j["piles"]),

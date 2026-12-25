@@ -51,7 +51,7 @@ hash = "7c602b36a136"
 status = "implemented"
 code = [
   "crates/engine/src/event.rs::check_game_over",
-  "crates/engine/src/state.rs::plan",
+  "crates/engine/src/state.rs::before",
   "crates/engine/src/teams.rs::won_by",
 ]
 tests = [
@@ -213,7 +213,7 @@ hash = "1d3766ff3fda"
 status = "implemented"
 code = [
   "crates/engine/src/event.rs::check_game_over",
-  "crates/engine/src/state.rs::plan",
+  "crates/engine/src/state.rs::before",
 ]
 tests = [
   "crates/cards/tests/rules/ending.rs::losing_together_is_a_draw",
@@ -229,7 +229,7 @@ code = [
   "crates/engine/src/repeat.rs",
   "crates/engine/src/repeat.rs::check_for_loop",
   "crates/engine/src/repeat.rs::shape",
-  "crates/engine/src/state.rs::plan",
+  "crates/engine/src/state.rs::before",
 ]
 tests = [
   "crates/cards/tests/rules/corners.rs::a_loop_with_forced_choices",

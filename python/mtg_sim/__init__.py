@@ -206,6 +206,9 @@ class Game:
         - `shared_turns=False`: whether teammates take their turns together
         - `shared_life=False`: whether teams have one life total and share their
           poison counters
+        - `turn_markers=False`: whether several players take their turns at the same
+          time, one for every four players. A Grand Melee game also has `ranges=[1]`
+          and `attacks="Left"`
 
         `team_options` has the options for the usual games between teams.
 

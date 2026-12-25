@@ -10,6 +10,7 @@ code = [
   "crates/engine/src/frame.rs::step_step",
   "crates/engine/src/observe.rs",
   "crates/engine/src/reach.rs::step_defender",
+  "crates/engine/src/state.rs::before",
   "crates/engine/src/state.rs::plan",
 ]
 tests = [

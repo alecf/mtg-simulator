@@ -22,7 +22,7 @@ note = "An option that usually isn't used, and `Config::ranges` is empty by defa
 hash = "a019d1e912ef"
 status = "implemented"
 code = [
-  "crates/engine/src/state.rs::plan",
+  "crates/engine/src/state.rs::before",
 ]
 tests = [
   "crates/cards/tests/rules/multiplayer.rs::attacking_two_players",

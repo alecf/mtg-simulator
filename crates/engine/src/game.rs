@@ -18,7 +18,7 @@ use crate::{
     },
     view::Chars,
 };
-use std::{collections::VecDeque, sync::Arc};
+use std::sync::Arc;
 
 /// Random streams. Each player's shuffles have their own, so changing one deck
 /// does not disturb anything else that is random.
@@ -208,6 +208,7 @@ impl GameBuilder {
             return Err(format!("a game has 2 to {MOST_PLAYERS} players, not {n}"));
         }
         self.config.check_teams(n)?;
+        self.config.check_markers()?;
         if self.position.is_none() && !self.placed.is_empty() {
             return Err("cards can only be placed when starting from a position".into());
         }
@@ -452,42 +453,10 @@ impl Game {
             stack: vec![],
             exile: vec![],
             command: vec![],
-            turn: Turn {
-                defending: None,
-                entered: None,
-                postponed: vec![],
-                ignored: vec![],
-                number: 0,
-                active: PlayerId(0),
-                starting: PlayerId(0),
-                step: Step::Untap,
-                active_before: None,
-                cast_before: vec![],
-                regular: PlayerId(0),
-                extra: vec![],
-                queue: VecDeque::new(),
-                attackers: vec![],
-                defenders: vec![],
-                phase: 0,
-                begun: vec![],
-                blockers: vec![],
-                attacked: vec![],
-                fought: false,
-                struck: None,
-                cast: vec![],
-                buried: 0,
-                sources: vec![],
-                used: vec![],
-                left: vec![],
-                hits: vec![],
-                discarded: vec![],
-                worked: vec![],
-                visited: vec![],
-                done: vec![],
-                resolutions: vec![],
-                activated: vec![],
-                cast_for: vec![],
-            },
+            turn: Turn::before(PlayerId(0)),
+            markers: vec![],
+            at_marker: 0,
+            owed: vec![],
             lasting: Shared::default(),
             unseen: vec![],
             first_drawn: vec![],

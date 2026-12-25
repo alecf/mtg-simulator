@@ -36,6 +36,12 @@ pub struct Observation {
     /// Emblems and dungeons. [CR 114.1, 309.2b]
     pub command: Vec<ObjectView>,
     pub combat: Vec<Attacker>,
+    /// The number of the turn marker whose turn all of this is about, if there are several turns
+    /// at the same time, and the turns of the others. [CR 807.4]
+    #[serde(default, skip_serializing_if = "crate::card::is_zero")]
+    pub marker: u32,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub other_turns: Vec<TurnView>,
     /// What players have chosen so far for something that will happen to all of it at
     /// the same time, as far as the viewer can tell which it is. [CR 101.4a, 101.4b]
     pub chosen: Vec<ObjId>,
@@ -97,6 +103,17 @@ pub struct PlayerView {
     pub emperor: bool,
     /// The players within their range of influence, themselves included. [CR 801.2]
     pub reach: Vec<PlayerId>,
+}
+
+/// Another turn that goes on at the same time, or waits to begin. [CR 807.4, 807.4d, 807.5]
+#[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
+pub struct TurnView {
+    pub marker: u8,
+    pub player: PlayerId,
+    pub waits: bool,
+    pub step: Step,
+    pub stack: Vec<ObjectView>,
+    pub combat: Vec<Attacker>,
 }
 
 #[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
@@ -295,6 +312,17 @@ impl Game {
             exile: all(&self.exile),
             command: all(&self.command),
             combat: self.turn.attackers.clone(),
+            marker: self.marker().into(),
+            other_turns: (self.turns_away())
+                .map(|(m, a)| TurnView {
+                    marker: m.number,
+                    player: m.holder,
+                    waits: !m.going,
+                    step: a.turn.step,
+                    stack: all(&a.stack),
+                    combat: a.turn.attackers.clone(),
+                })
+                .collect(),
             chosen: self.chosen_so_far().iter().copied().filter(known).collect(),
             piles: (self.piles().iter())
                 .map(|p| p.iter().filter_map(|e| e.object()).filter(known).collect())

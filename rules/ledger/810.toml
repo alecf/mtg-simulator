@@ -38,7 +38,7 @@ status = "implemented"
 code = [
   "crates/engine/src/commanders.rs::life",
   "crates/engine/src/game.rs::build",
-  "crates/engine/src/state.rs::plan",
+  "crates/engine/src/state.rs::before",
   "crates/engine/src/teams.rs::sharers",
   "crates/engine/src/teams.rs::two_headed_giant",
 ]
@@ -257,7 +257,7 @@ status = "implemented"
 code = [
   "crates/engine/src/event.rs::apply",
   "crates/engine/src/game.rs::build",
-  "crates/engine/src/state.rs::plan",
+  "crates/engine/src/state.rs::before",
   "crates/engine/src/teams.rs::sharers",
   "crates/engine/src/teams.rs::sharing",
 ]

@@ -1292,6 +1292,7 @@ impl Game {
             next: None,
             becomes: Some(copy),
             lasts: Lasts::Forever,
+            marker: 0,
             end: None,
         });
     }
@@ -1505,6 +1506,7 @@ impl Game {
         let (chars, o) = (self.chars_arc(obj), self.obj(obj));
         let (zone, owner) = (o.zone, o.owner);
         self.zone_mut(zone, owner).retain(|x| *x != obj);
+        self.off_other_stacks(obj);
         self.objects.get_mut(obj).departed =
             Some(Departed { chars, became: None, also: vec![], followed: false, modified: false });
     }
@@ -1516,18 +1518,22 @@ impl Game {
             Event::TurnBegins { player, skips } => {
                 // Forget last-known information that nothing can refer to.
                 let keep = self.remembered();
+                let needed = self.needed_in_other_turns();
                 self.objects.retain(|o| {
-                    o.departed.is_none() || o.id == Object::RULES || keep.contains(&o.id)
+                    let id = o.id;
+                    let kept = id == Object::RULES || keep.contains(&id) || needed(id);
+                    o.departed.is_none() || kept
                 });
                 let used: Vec<_> =
                     self.objects.iter().filter(|o| !o.used.is_empty()).map(|o| o.id).collect();
                 for o in used {
                     self.objects.get_mut(o).used.clear();
                 }
-                self.turn.number += 1;
+                let earlier = self.turn.number > 0;
+                self.turn.number = self.last_number() + 1;
                 self.stir = Default::default();
                 let cast = std::mem::take(&mut self.turn.cast);
-                self.turn.active_before = (self.turn.number > 1).then_some(self.turn.active);
+                self.turn.active_before = earlier.then_some(self.turn.active);
                 self.turn.cast_before = cast.into_iter().map(|(by, _)| by).collect();
                 self.turn.buried = 0;
                 self.turn.sources.clear();
@@ -1573,6 +1579,7 @@ impl Game {
                     p.flipped = false;
                     (p.expended, p.descended, p.dilemmas) = (0, 0, 0);
                 }
+                let marker = self.marker();
                 for step in skips {
                     let source = self.battlefield.first().copied().unwrap_or(ObjId(0));
                     self.lasting.push(Lasting {
@@ -1584,6 +1591,7 @@ impl Game {
                         next: None,
                         becomes: None,
                         lasts: Lasts::ThisTurn,
+                        marker,
                         end: None,
                     });
                 }
@@ -1604,11 +1612,13 @@ impl Game {
                 }
                 (self.turn.step, self.turn.phase) = (*step, *phase);
                 self.players.iter_mut().for_each(|p| p.drawn_in_step = 0);
+                let marker = self.marker();
                 // [CR 500.4]
                 self.lasting.retain(|e| {
                     let theirs =
                         matches!(e.lasts, Lasts::NextStepOf(s, p) if s == *step && team.contains(&p));
-                    e.lasts != Lasts::NextStep(*step) && !theirs
+                    let next = e.lasts == Lasts::NextStep(*step) && e.marker == marker;
+                    !next && !theirs
                 });
                 self.turn.begun.push(Planned { step: *step, phase: *phase });
             }
@@ -1659,7 +1669,8 @@ impl Game {
             }
             // It gets a new timestamp. [CR 701.3c]
             Event::Lasting(effect) => {
-                self.lasting.push(Lasting { timestamp: now, ..(**effect).clone() });
+                let marker = self.marker();
+                self.lasting.push(Lasting { timestamp: now, marker, ..(**effect).clone() });
             }
             Event::Pair { a, b } => {
                 self.objects.get_mut(*a).paired = Some(*b);
@@ -2007,10 +2018,11 @@ impl Game {
             Event::CreateTokens { .. } => unreachable!("they are created one by one"),
             Event::UseShield { at, rule, amount } => self.use_shield(*at, *rule, *amount),
             Event::CleanupEffects => {
-                self.delayed.retain(|d| !d.this_turn);
+                let marker = self.marker();
+                self.delayed.retain(|d| !d.this_turn || d.marker != marker);
                 let (team, turn) = (self.active_players(), self.turn.number);
                 self.lasting.retain(|e| match e.lasts {
-                    Lasts::ThisTurn => false,
+                    Lasts::ThisTurn => e.marker != marker,
                     Lasts::EndOfTurnOf(p, after) => !team.contains(&p) || turn <= after,
                     _ => true,
                 });
@@ -2026,9 +2038,10 @@ impl Game {
                 }
             }
             Event::Leave { players, gone } => {
-                for p in players {
+                for p in players.iter() {
                     gone.extend(self.leave(*p));
                 }
+                self.leave_markers(players);
                 self.share_hands();
             }
             Event::LoseGame { player, reason } => {
@@ -2076,7 +2089,8 @@ impl Game {
             }
             Event::CombatEnds => {
                 // [CR 500.5a]
-                self.lasting.retain(|e| e.lasts != Lasts::ThisCombat);
+                let marker = self.marker();
+                self.lasting.retain(|e| e.lasts != Lasts::ThisCombat || e.marker != marker);
                 self.turn.attackers.clear();
                 self.turn.blockers.clear();
                 self.turn.struck = None;
@@ -2566,12 +2580,14 @@ impl Game {
     }
     /// [CR 506.4, 506.4c]
     pub(crate) fn remove_from_combat(&mut self, id: ObjId) {
-        self.turn.attackers.retain(|a| a.obj != id);
-        self.turn.blockers.retain(|b| *b != id);
-        for a in &mut self.turn.attackers {
-            a.blockers.retain(|b| *b != id);
-            a.target.take_if(|t| *t == id.into());
-        }
+        self.in_each_turn(|turn| {
+            turn.attackers.retain(|a| a.obj != id);
+            turn.blockers.retain(|b| *b != id);
+            for a in &mut turn.attackers {
+                a.blockers.retain(|b| *b != id);
+                a.target.take_if(|t| *t == id.into());
+            }
+        });
     }
 
     /// [CR 104.2a, 104.2c, 104.3g, 104.4a, 104.4d, 104.4g]

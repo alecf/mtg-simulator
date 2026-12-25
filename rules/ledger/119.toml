@@ -5,7 +5,7 @@ hash = "d174fa031c3e"
 status = "implemented"
 code = [
   "crates/engine/src/commanders.rs::life",
-  "crates/engine/src/state.rs::plan",
+  "crates/engine/src/state.rs::before",
   "crates/engine/src/state.rs::wears_off",
 ]
 tests = [

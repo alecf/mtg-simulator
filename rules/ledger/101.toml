@@ -66,6 +66,7 @@ hash = "3bbf782e80a9"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
+  "crates/engine/src/markers.rs::first_with_say",
   "crates/engine/src/replace.rs::replace_all",
   "crates/engine/src/resolve.rs",
   "crates/engine/src/resolve.rs::carry_out",

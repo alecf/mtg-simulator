@@ -16,7 +16,7 @@ status = "implemented"
 code = [
   "crates/engine/src/combat.rs::attackable",
   "crates/engine/src/reach.rs::may_be_attacked",
-  "crates/engine/src/state.rs::plan",
+  "crates/engine/src/state.rs::before",
 ]
 tests = [
   "crates/cards/tests/rules/multiplayer.rs::attacking_two_players",
