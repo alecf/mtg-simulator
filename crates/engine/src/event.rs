@@ -1548,17 +1548,22 @@ impl Game {
                 self.turn.ignored.clear();
                 self.take_control(*player);
                 self.turn.active = *player;
+                let team = self.active_players();
                 self.settle_ranges();
                 self.turn.entered = None;
                 self.turn.queue = Step::Untap.plan();
-                // In games with more than two players nobody skips it. [CR 103.8a, 103.8c, 800.7]
-                if self.turn.number == 1 && self.players.len() == 2 {
+                // In games with more than two players nobody skips it, except for the first of two
+                // teams with shared life totals. [CR 103.8a, 103.8b, 103.8c, 800.7, 810.6]
+                let skips_one = self.players.len() == 2 || self.config.shared_life;
+                if self.turn.number == 1 && skips_one {
                     self.turn.queue.retain(|s| s.step != Step::Draw);
                 }
                 // [CR 500.4]
-                self.lasting.retain(|e| e.lasts != Lasts::NextTurnOf(*player));
-                let p = &mut self.players[player.index()];
-                p.turn_began = now;
+                let begins = |p: &PlayerId| Lasts::NextTurnOf(*p);
+                self.lasting.retain(|e| !team.iter().map(begins).any(|x| x == e.lasts));
+                for p in &team {
+                    self.players[p.index()].turn_began = now;
+                }
                 for p in &mut self.players {
                     p.lands_played = 0;
                     p.drawn = 0;
@@ -1585,19 +1590,26 @@ impl Game {
             }
             Event::PhaseBegins { phase, .. } => self.turn.entered = Some(*phase),
             Event::StepBegins { step, phase } => {
+                let team = self.active_players();
                 if *step == Step::Upkeep {
-                    let p = &mut self.players[self.turn.active.index()];
-                    p.last_upkeep_began = std::mem::replace(&mut p.upkeep_began, self.clock);
+                    for p in &team {
+                        let p = &mut self.players[p.index()];
+                        p.last_upkeep_began = std::mem::replace(&mut p.upkeep_began, self.clock);
+                    }
                 }
                 if self.turn.step == Step::Untap {
-                    let over = Lasts::AfterUntapOf(self.turn.active);
-                    self.lasting.retain(|e| e.lasts != over);
+                    self.lasting.retain(
+                        |e| !matches!(e.lasts, Lasts::AfterUntapOf(p) if team.contains(&p)),
+                    );
                 }
                 (self.turn.step, self.turn.phase) = (*step, *phase);
                 self.players.iter_mut().for_each(|p| p.drawn_in_step = 0);
                 // [CR 500.4]
-                let theirs = Lasts::NextStepOf(*step, self.turn.active);
-                self.lasting.retain(|e| e.lasts != Lasts::NextStep(*step) && e.lasts != theirs);
+                self.lasting.retain(|e| {
+                    let theirs =
+                        matches!(e.lasts, Lasts::NextStepOf(s, p) if s == *step && team.contains(&p));
+                    e.lasts != Lasts::NextStep(*step) && !theirs
+                });
                 self.turn.begun.push(Planned { step: *step, phase: *phase });
             }
             // The most recently added ones come first. [CR 500.8]
@@ -1760,9 +1772,12 @@ impl Game {
                 self.objects.get_mut(*battle).protector = Some(*by);
             }
             Event::PutCounters { on, kind, count, had, .. } => {
-                let n = self.counters_mut(*on).entry(kind.clone()).or_default();
-                *had = *n;
-                *n += *count;
+                // The poison counters of a team are those of each of its players. [CR 810.10]
+                for on in self.sharing(*on, kind) {
+                    let n = self.counters_mut(on).entry(kind.clone()).or_default();
+                    *had = *n;
+                    *n += *count;
+                }
                 // [CR 613.7c]
                 if let Entity::Object(o) = on
                     && Keyword::from_counter(kind).is_some()
@@ -1773,13 +1788,16 @@ impl Game {
                 }
             }
             Event::RemoveCounters { from, kind, count, .. } => {
-                let on = self.counters_mut(*from);
-                let n = on.get(kind).copied().unwrap_or(0);
-                *count = n.min(*count);
-                if n > *count {
-                    on.insert(kind.clone(), n - *count);
-                } else {
-                    on.remove(kind);
+                // [CR 810.10b]
+                for from in self.sharing(*from, kind) {
+                    let on = self.counters_mut(from);
+                    let n = on.get(kind).copied().unwrap_or(0);
+                    *count = n.min(*count);
+                    if n > *count {
+                        on.insert(kind.clone(), n - *count);
+                    } else {
+                        on.remove(kind);
+                    }
                 }
             }
             // [CR 111.2, 111.5]
@@ -1966,12 +1984,16 @@ impl Game {
                 self.players[player.index()].designations.insert(*what);
             }
             Event::LoseLife { player, amount, .. } => {
-                let p = &mut self.players[player.index()];
-                p.life -= *amount as i32;
-                p.life_lost += *amount;
+                // It happens to one player, but to the life total of the team. [CR 119.4a, 810.9]
+                for p in self.sharers(*player) {
+                    self.players[p.index()].life -= *amount as i32;
+                }
+                self.players[player.index()].life_lost += *amount;
             }
             Event::GainLife { player, amount, .. } => {
-                self.players[player.index()].life += *amount as i32;
+                for p in self.sharers(*player) {
+                    self.players[p.index()].life += *amount as i32;
+                }
             }
             Event::MarkDamage { obj, amount, deathtouch } => {
                 let o = self.objects.get_mut(*obj);
@@ -1986,10 +2008,10 @@ impl Game {
             Event::UseShield { at, rule, amount } => self.use_shield(*at, *rule, *amount),
             Event::CleanupEffects => {
                 self.delayed.retain(|d| !d.this_turn);
-                let (active, turn) = (self.turn.active, self.turn.number);
+                let (team, turn) = (self.active_players(), self.turn.number);
                 self.lasting.retain(|e| match e.lasts {
                     Lasts::ThisTurn => false,
-                    Lasts::EndOfTurnOf(p, after) => p != active || turn <= after,
+                    Lasts::EndOfTurnOf(p, after) => !team.contains(&p) || turn <= after,
                     _ => true,
                 });
                 let hurt: Vec<_> = self
@@ -2013,12 +2035,18 @@ impl Game {
                 for (p, reason) in self.falls_with(*player, *reason) {
                     self.players[p.index()].lost.get_or_insert(reason);
                 }
-                self.players[player.index()].lost.get_or_insert(*reason);
+                let lost = &mut self.players[player.index()].lost;
+                // Its own reason rather than that of a teammate at the same time.
+                if matches!(lost, None | Some(LossReason::Teammate)) {
+                    *lost = Some(*reason);
+                }
             }
             Event::Attack { attackers, with } => {
-                let (by, phase) = (self.turn.active, self.turn.phase);
+                let phase = self.turn.phase;
                 for &(obj, target) in attackers.iter() {
                     let had_to = with.had_to.contains(&obj);
+                    // One of the attacking players. [CR 805.10a, 805.10c]
+                    let by = self.obj(obj).controller.unwrap_or(self.turn.active);
                     self.turn.attacked.push(Attacked { obj, by, target, phase, had_to });
                     self.now_attacks(obj, target, None);
                 }
@@ -2036,7 +2064,8 @@ impl Game {
                         }
                     }
                 }
-                for a in self.turn.attackers.iter_mut().filter(|a| a.defender == *by) {
+                let team = self.side(*by);
+                for a in self.turn.attackers.iter_mut().filter(|a| team.contains(&a.defender)) {
                     let blockers = blocks.iter().filter(|(_, x)| *x == a.obj).map(|(b, _)| *b);
                     a.blockers.extend(blockers);
                     a.blocked = Some(a.blocked == Some(true) || !a.blockers.is_empty());

@@ -89,14 +89,16 @@ impl Game {
     /// What happens first in the active player's untap step. A permanent phases in under
     /// whoever controlled it when it phased out. [CR 502.1, 702.26a, 702.26p, 703.4a]
     pub(crate) fn untap_step_phasing(&self) -> Vec<Event> {
-        let active = self.turn.active;
         let phasing = |o: &ObjId| self.chars(*o).with(Keyword::Phasing);
-        let out: Vec<_> = self.controlled_by(active).filter(phasing).collect();
+        let team = self.active_players();
+        let out: Vec<_> =
+            team.iter().flat_map(|p| self.controlled_by(*p)).filter(phasing).collect();
         let back = |o: &&ObjId| {
             let it = self.obj(**o);
             let gone = it.controller.and_then(|p| self.player(p).left.as_ref());
             // [CR 702.26n]
-            (it.controller == Some(active) || gone.is_some_and(|l| l.turn_passed))
+            (it.controller.is_some_and(|p| self.is_active(p))
+                || gone.is_some_and(|l| l.turn_passed))
                 && it.phased.as_ref().is_some_and(|p| p.with.is_none() && !p.held)
         };
         let back: Vec<_> = self.phased_out.iter().filter(back).copied().collect();

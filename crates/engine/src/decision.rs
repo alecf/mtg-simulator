@@ -138,6 +138,9 @@ pub enum Reason {
     CommandZone,
     /// Whose life total one of the players gets. [CR 119.7, 119.8]
     LifeTotal,
+    /// Which player of a team that shares its life total and its poison counters something
+    /// happens to. [CR 701.34b, 810.9d, 810.9f]
+    OneOfTeam,
     /// What goes into the first of two piles. The rest is the second. [CR 700.3]
     Separate,
     /// One of two piles, which `Observation::piles` shows.

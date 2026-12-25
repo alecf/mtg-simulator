@@ -48,6 +48,7 @@ tests = [
   "crates/cards/tests/rules/for_a_time.rs::enter_the_infinite",
   "crates/cards/tests/rules/layers.rs::until_your_next_turn_and_until_its_end",
   "crates/cards/tests/rules/skipping.rs::until_a_turn_that_is_skipped",
+  "crates/cards/tests/rules/two_headed.rs::until_the_next_turn_of_the_team",
 ]
 
 ["500.5"]
@@ -102,6 +103,7 @@ code = [
   "crates/engine/src/frame.rs::step_turn",
   "crates/engine/src/resolve.rs::carry_out",
   "crates/engine/src/state.rs::plan",
+  "crates/engine/src/teams.rs::next_regular",
 ]
 tests = [
   "crates/cards/tests/rules/entering_combat.rs::an_extra_turn_for_each_player",

@@ -112,8 +112,8 @@ M8, in stages. (1) Free-for-all and players leaving (800, 802, 806) is done: `le
 `multiplayer.rs`. (2) Limited range, attack left or right, one chosen defender (801, 803, 506.2a) is
 done too: `reach.rs`, `ranges.rs`. (3) Commander and Brawl (903, 702.124) are done: `commanders.rs`,
 `commander.rs`, and `decks.rs` for whether a deck is legal in any format. (4a) Teams whose
-players take their own turns (804, 808, 809, 811) are done: `teams.rs`. Next: (4b) shared team turns and
-Two-Headed Giant (805, 810), then Grand Melee (807); (5) the casual variants. Rules that wait have a note "M8: ..." in the ledger. Then its criteria in
+players take their own turns (804, 808, 809, 811) are done: `teams.rs`; (4b) shared team turns and
+Two-Headed Giant (805, 810) too: `two_headed.rs`. Next: Grand Melee (807); (5) the casual variants. Rules that wait have a note "M8: ..." in the ledger. Then its criteria in
 `rules/milestones.py`. Still open for M7: its mutation run (`git diff bf23399` in the engine) and tag.
 
 ## Working quickly
@@ -143,6 +143,7 @@ Two-Headed Giant (805, 810), then Grand Melee (807); (5) the casual variants. Ru
   among the criteria of every milestone from M6 on.
 
 ## Known problems
+- Teammates who share a turn can't choose who of them acts first; they go by seats (805.6).
 - Casting face down isn't offered when an effect lets a player cast a certain card while
   something resolves or while searching.
 - `Boost` counts a computed amount below zero as zero (107.1b); doubling is `Multiply`.

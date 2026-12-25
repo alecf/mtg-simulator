@@ -758,6 +758,7 @@ Reason = Literal[
     "KeepStickers",
     "WhoChooses",
     "LifeTotal",
+    "OneOfTeam",
     "DefendingPlayer",
     "Separate",
     "ChoosePile",
@@ -1126,6 +1127,7 @@ class Observation:
 
     viewer: int
     turn: int
+    #: If a team shares its turns, its first player still in the game.
     active: int
     step: str
     #: "Day" or "Night" once it has become one of them.

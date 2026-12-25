@@ -32,4 +32,52 @@
         ),
         PlayersHave(have: [Keyword(Hexproof)]),
     ]),
+
+    // Life totals that a team shares. CR 810.8, 810.9.
+    (name: "Transcendence", mana_cost: "{3}{W}{W}{W}", types: [Enchantment], abilities: [
+        Cant(what: LoseForLife(You)),
+        Triggered(
+            when: State(Compare(Life(You), Ge, N(20))),
+            body: (effects: [LoseGame(You)]),
+        ),
+        Triggered(
+            when: LosesLife(who: You),
+            body: (effects: [GainLife(who: You, amount: Times(2, TriggeringAmount))]),
+        ),
+    ]),
+    (name: "Flame Rift", mana_cost: "{1}{R}", types: [Sorcery], abilities: [
+        Spell(effects: [Damage(to: Players, amount: N(4))]),
+    ]),
+    (name: "Lurking Evil", mana_cost: "{B}{B}{B}", types: [Enchantment], abilities: [
+        Activated(cost: [Life(Half(of: Life(You), up: true))], body: (effects: [
+            Lasting(what: This, does: [
+                CardTypes(types: [Creature]),
+                Subtypes(types: ["Phyrexian", "Horror"]),
+                Base(power: N(4), toughness: N(4)),
+                Gain([Keyword(Flying)]),
+            ], until: Forever),
+        ])),
+    ]),
+    (name: "Repay in Kind", mana_cost: "{5}{B}{B}", types: [Sorcery], abilities: [
+        Spell(effects: [SetLife(who: Players, to: Lowest(Life, Players))]),
+    ]),
+    (name: "Goblin Goon", mana_cost: "{3}{R}", types: [Creature], subtypes: ["Goblin", "Mutant"],
+     power: 6, toughness: 6, abilities: [
+        Cant(
+            what: Attack(what: [This]),
+            only_if: Compare(
+                Count(All([Type(Creature), ControlledBy(You)])),
+                Le,
+                Count(All([Type(Creature), ControlledBy(Defender)])),
+            ),
+        ),
+        Cant(
+            what: Block(what: [This]),
+            only_if: Compare(
+                Count(All([Type(Creature), ControlledBy(You)])),
+                Le,
+                Count(All([Type(Creature), ControlledBy(AttackingPlayer)])),
+            ),
+        ),
+    ]),
 ]

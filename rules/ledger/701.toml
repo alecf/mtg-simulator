@@ -1636,8 +1636,15 @@ tests = [
 
 ["701.34b"]
 hash = "be4be3af3fdf"
-status = "todo"
-note = "M8: Two-Headed Giant."
+status = "implemented"
+code = [
+  "crates/engine/src/decision.rs",
+  "crates/engine/src/resolve.rs::carry_out",
+  "crates/engine/src/resolve.rs::one_per_team",
+]
+tests = [
+  "crates/cards/tests/rules/two_headed.rs::proliferating_for_a_team",
+]
 
 ["701.35"]
 hash = "16de3a65e37c"

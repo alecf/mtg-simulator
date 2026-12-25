@@ -70,16 +70,18 @@ impl Game {
 
     /// Who makes the choices of this player. Nothing else changes: costs are paid with what that
     /// player has. The last effect to be created counts.
-    /// [CR 724.1, 724.1a, 724.2, 724.3, 724.5a, 724.5, 724.8, 724.9]
+    /// Who controls a player controls their team if it shares its turns.
+    /// [CR 724.1, 724.1a, 724.2, 724.3, 724.5a, 724.5, 724.8, 724.9, 805.8]
     pub fn decider(&self, p: PlayerId) -> PlayerId {
-        let turn = self.in_control.filter(|_| p == self.turn.active).map(|(by, at)| (at, by));
+        let turn = self.in_control.filter(|_| self.is_active(p)).map(|(by, at)| (at, by));
         let others = self.working(&[Has::ControlPlayers]).filter_map(|w| {
             let Ability::ControlPlayers { who, searching, only_if } = w.ability else {
                 return None;
             };
             let s = w.scope();
-            let so = (!searching || self.is_searching(p))
-                && self.ref_players(who, &s).contains(&p)
+            let whom = self.ref_players(who, &s);
+            let about = |q: &PlayerId| (!searching || self.is_searching(*q)) && whom.contains(q);
+            let so = self.side(p).iter().any(about)
                 && only_if.as_ref().is_none_or(|c| self.holds(c, &s));
             let since = w.lasting.map_or_else(|| self.obj(w.source).timestamp, |e| e.timestamp);
             so.then_some((since, w.you))
@@ -90,9 +92,10 @@ impl Game {
     /// begins: the last one, if there are several. [CR 724.1, 724.1a, 724.1b]
     pub(crate) fn take_control(&mut self, active: PlayerId) {
         self.share_knowledge();
-        let mine = |(who, ..): &&(PlayerId, PlayerId, u64)| *who == active;
+        let team = self.side(active);
+        let mine = |(who, ..): &&(PlayerId, PlayerId, u64)| team.contains(who);
         self.in_control = self.to_control.iter().rfind(mine).map(|(_, by, at)| (*by, *at));
-        self.to_control.retain(|(who, ..)| *who != active);
+        self.to_control.retain(|(who, ..)| !team.contains(who));
     }
     /// Who controls another player sees what that player sees in the game, and then knows it.
     /// [CR 724.4]

@@ -17,8 +17,13 @@ tests = [
 
 ["103.1a"]
 hash = "c9410377b9f8"
-status = "todo"
-note = "M8: shared team turns."
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::step_setup",
+]
+tests = [
+  "crates/cards/tests/rules/two_headed.rs::the_starting_team",
+]
 
 ["103.1b"]
 hash = "9397a605d20b"
@@ -123,8 +128,13 @@ tests = [
 
 ["103.4a"]
 hash = "64a36e01c6e6"
-status = "todo"
-note = "M8: Two-Headed Giant."
+status = "implemented"
+code = [
+  "crates/engine/src/commanders.rs::life",
+]
+tests = [
+  "crates/cards/tests/rules/two_headed.rs::starting_life_of_a_team",
+]
 
 ["103.4b"]
 hash = "96ec64d0febc"
@@ -208,8 +218,13 @@ tests = [
 
 ["103.5d"]
 hash = "74697091a99a"
-status = "todo"
-note = "M8: shared team turns."
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::step_setup",
+]
+tests = [
+  "crates/cards/tests/rules/two_headed.rs::mulligans_of_teams",
+]
 
 ["103.6"]
 hash = "89cd0f5e6542"
@@ -247,8 +262,14 @@ tests = [
 
 ["103.6c"]
 hash = "d72ccd3c049c"
-status = "todo"
-note = "M8: shared team turns."
+status = "implemented"
+note = "Where the team may choose the order of its players, they go by seats."
+code = [
+  "crates/engine/src/frame.rs::step_setup",
+]
+tests = [
+  "crates/cards/tests/rules/two_headed.rs::beginning_with_cards_on_the_battlefield",
+]
 
 ["103.7"]
 hash = "d5b726f304f3"
@@ -279,8 +300,13 @@ tests = [
 
 ["103.8b"]
 hash = "ceab76e730dc"
-status = "todo"
-note = "M8: Two-Headed Giant."
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::apply",
+]
+tests = [
+  "crates/cards/tests/rules/two_headed.rs::turns_of_teams",
+]
 
 ["103.8c"]
 hash = "f84e98c6b953"

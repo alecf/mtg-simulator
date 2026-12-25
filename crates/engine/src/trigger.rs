@@ -2,7 +2,7 @@
 
 use crate::{
     actions::Act,
-    card::{Ability, Filter, Triggered, When},
+    card::{Ability, Filter, Ref, Triggered, When},
     eval::Scope,
     event::{Event, Joins, Move, MoveCause},
     frame::Frame,
@@ -285,6 +285,14 @@ impl Game {
         let of = |e| when.iter().flat_map(move |w| self.causes(w, e, events, s));
         let each = events.iter().enumerate().flat_map(|(i, e)| of(e).map(move |c| (vec![i], c)));
         let mut all: Vec<_> = each.filter(|(_, c)| holds(c)).collect();
+        // The step of several players. [CR 805.4d]
+        let of_steps = |w: &&When| matches!(w, When::Step { .. } | When::MainPhase { .. });
+        if self.config.shared_turns && all.len() > 1 && when.iter().any(of_steps) {
+            let text = format!("{:?} {:?}", a.only_if, a.body);
+            if !text.contains("TriggeringPlayer") {
+                all.dedup_by_key(|(i, _)| i.clone());
+            }
+        }
         if a.together && all.len() > 1 {
             let (mut from, mut merged) = all.remove(0);
             for (i, c) in all.drain(..) {
@@ -297,6 +305,12 @@ impl Game {
         all
     }
 
+    /// Those of these players whose step begins. [CR 805.4d]
+    fn whose_step(&self, whose: &Ref, s: &Scope) -> Vec<Cause> {
+        let whose = self.ref_players(whose, s);
+        let theirs = self.active_players().into_iter().filter(|p| whose.contains(p));
+        theirs.map(|p| Cause { player: Some(p), ..Cause::default() }).collect()
+    }
     /// How often this was crewed, for example, this turn.
     fn times_worked(&self, act: Act, what: ObjId) -> usize {
         self.turn.worked.iter().filter(|(a, o, _)| (*a, *o) == (act, what)).count()
@@ -523,15 +537,14 @@ impl Game {
                 if step == now =>
             {
                 let times = self.turn.begun.iter().filter(|s| s.step == *step).count();
-                if self.ref_players(whose, s).contains(&self.turn.active) && (!first || times == 1)
-                {
-                    out.push(Cause { player: Some(self.turn.active), ..Cause::default() });
+                if !first || times == 1 {
+                    out.extend(self.whose_step(whose, s));
                 }
             }
             (When::MainPhase { whose, nth }, Event::StepBegins { step, .. }) if step.is_main() => {
                 let times = self.turn.begun.iter().filter(|s| s.step.is_main()).count();
-                if times == *nth && self.ref_players(whose, s).contains(&self.turn.active) {
-                    out.push(Cause { player: Some(self.turn.active), ..Cause::default() });
+                if times == *nth {
+                    out.extend(self.whose_step(whose, s));
                 }
             }
             (When::Casts { who, what }, Event::SpellCast { spell }) => {
@@ -610,26 +623,27 @@ impl Game {
             }
             // [CR 508.3b, 508.3d, 508.3e]
             (When::AttacksWith { who, what, whom, least }, Event::Attack { attackers, .. }) => {
-                let active = self.turn.active;
-                if !self.ref_players(who, s).contains(&active) {
-                    return out;
-                }
-                let all = attackers.iter().filter(|(o, _)| is(*o, what));
-                let mut groups: Vec<(Option<Entity>, Vec<ObjId>)> = vec![];
-                for (o, target) in all {
-                    if !whom.is_empty() && !self.has_qualities(*target, whom, s) {
-                        continue;
+                // Each attacking player attacks with their own creatures. [CR 805.10c]
+                let who = self.ref_players(who, s);
+                for active in self.active_players().into_iter().filter(|p| who.contains(p)) {
+                    let by = |o| self.obj(o).controller == Some(active);
+                    let all = attackers.iter().filter(|(o, _)| is(*o, what) && by(*o));
+                    let mut groups: Vec<(Option<Entity>, Vec<ObjId>)> = vec![];
+                    for (o, target) in all {
+                        if !whom.is_empty() && !self.has_qualities(*target, whom, s) {
+                            continue;
+                        }
+                        let key = (!whom.is_empty()).then_some(*target);
+                        match groups.iter_mut().find(|g| g.0 == key) {
+                            Some((_, objects)) => objects.push(*o),
+                            None => groups.push((key, vec![*o])),
+                        }
                     }
-                    let key = (!whom.is_empty()).then_some(*target);
-                    match groups.iter_mut().find(|g| g.0 == key) {
-                        Some((_, objects)) => objects.push(*o),
-                        None => groups.push((key, vec![*o])),
-                    }
-                }
-                for (other, objects) in groups {
-                    if objects.len() >= *least as usize {
-                        let (player, amount) = (Some(active), objects.len() as i32);
-                        out.push(Cause { objects, player, other, amount, ..Cause::default() });
+                    for (other, objects) in groups {
+                        if objects.len() >= *least as usize {
+                            let (player, amount) = (Some(active), objects.len() as i32);
+                            out.push(Cause { objects, player, other, amount, ..Cause::default() });
+                        }
                     }
                 }
             }
@@ -711,7 +725,8 @@ impl Game {
             }
             // [CR 508.3f, 509.3g]
             (When::Unblocked { what }, Event::Block { by, .. }) => {
-                let of = |a: &&Attacker| a.blocked == Some(false) && a.defender == *by;
+                let of =
+                    |a: &&Attacker| a.blocked == Some(false) && self.same_side(a.defender, *by);
                 let free = self.turn.attackers.iter().filter(of);
                 for a in free.filter(|a| is(a.obj, what)) {
                     let (player, other) = (Some(a.defender), a.target);

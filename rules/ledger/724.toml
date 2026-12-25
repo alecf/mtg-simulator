@@ -12,6 +12,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/ending_turns.rs::control_a_player",
+  "crates/cards/tests/rules/two_headed.rs::controlling_a_team",
 ]
 
 ["724.1a"]

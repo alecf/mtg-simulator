@@ -323,6 +323,22 @@ decklist) until a card has been brought in without being shown.
 - **The creatures' ability to be deployed** (804.2) is given in layer 6 before all other effects there, so
   "loses all abilities" takes it away.
 
+## Shared turns and Two-Headed Giant (805, 810)
+- **`turn.active` is the first player of the active team** in the order of seats who is still in the game (the
+  primary player, 805.2). `is_active` says whether it is somebody's turn, and `side` who shares it. Because a team
+  sits together, turn order already goes through one team after the other.
+- **The primary player makes the team's joint choices**: attacks, blocks, and the order of all abilities that the
+  team puts on the stack (805.7, 805.10b, 805.10d). The team can't be asked to agree.
+- **Where a team may act in any order it likes** (mulligans, opening hands, draws, simultaneous choices: 805.3a,
+  805.3b, 805.6, 805.6a) its players act in the order of their seats. The choice isn't offered.
+- **A team has priority as long as one of its players hasn't passed** since anybody has done something (805.5). Whoever
+  has just done something is asked first, then their teammates.
+- **Each player has the life total and poison counters of the team** (810.4, 810.10); what happens to one player is
+  applied to all of them, but counts as life lost or gained only for that player (810.9).
+- **An ability about "each player's upkeep" triggers once for each active player** if its text has
+  `TriggeringPlayer`, and once otherwise (805.4d).
+- **Shared turns and shared life are two options**, since Archenemy uses only the first (805.1, 904).
+
 ## Making decks (100.2, 100.4, 903.5)
 - **Checking a deck is apart from playing** (`decks.rs`, `deck_problems` in Python): games take any deck,
   so that experiments can be made with any cards. The checker lists everything that is wrong.

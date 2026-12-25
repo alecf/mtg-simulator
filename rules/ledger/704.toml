@@ -92,6 +92,7 @@ hash = "51d3e046a64b"
 status = "implemented"
 code = [
   "crates/engine/src/frame.rs::state_based_actions",
+  "crates/engine/src/teams.rs::deadly_poison",
 ]
 tests = [
   "crates/cards/tests/rules/counters.rs::ten_poison_counters",
@@ -369,13 +370,23 @@ note = "Heading of 704.6a to 704.6f."
 
 ["704.6a"]
 hash = "232a71b2908b"
-status = "todo"
-note = "M8: Two-Headed Giant."
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::state_based_actions",
+]
+tests = [
+  "crates/cards/tests/rules/two_headed.rs::no_life_left",
+]
 
 ["704.6b"]
 hash = "370d25eeb06d"
-status = "todo"
-note = "M8: Two-Headed Giant."
+status = "implemented"
+code = [
+  "crates/engine/src/teams.rs::deadly_poison",
+]
+tests = [
+  "crates/cards/tests/rules/two_headed.rs::deadly_poison",
+]
 
 ["704.6c"]
 hash = "485d27325596"

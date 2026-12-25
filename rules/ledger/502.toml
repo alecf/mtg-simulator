@@ -26,8 +26,13 @@ tests = [
 
 ["502.2a"]
 hash = "871d04609528"
-status = "todo"
-note = "M8: shared team turns."
+status = "implemented"
+code = [
+  "crates/engine/src/daytime.rs::check_time",
+]
+tests = [
+  "crates/cards/tests/rules/two_headed.rs::day_and_night_for_teams",
+]
 
 ["502.3"]
 hash = "21b6771ca352"

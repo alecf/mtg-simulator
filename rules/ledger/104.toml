@@ -96,7 +96,9 @@ tests = [
 hash = "086d10120163"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::zero",
   "crates/engine/src/frame.rs::state_based_actions",
+  "crates/engine/src/limits.rs::outlives",
   "crates/engine/src/state.rs::wears_off",
 ]
 tests = [
@@ -121,6 +123,7 @@ hash = "fc72267a8324"
 status = "implemented"
 code = [
   "crates/engine/src/state.rs::wears_off",
+  "crates/engine/src/teams.rs::deadly_poison",
 ]
 tests = [
   "crates/cards/tests/rules/counters.rs::ten_poison_counters",
