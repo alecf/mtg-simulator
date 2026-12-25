@@ -1702,6 +1702,7 @@ impl Game {
             ..Arc::unwrap_or_clone(before)
         };
         // The cards can be others in a sampled game.
+        self.objects.unsettle();
         self.apply_layers();
     }
 

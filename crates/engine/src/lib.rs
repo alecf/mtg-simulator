@@ -42,6 +42,7 @@ mod resolve;
 pub mod rng;
 mod sagas;
 mod sectors;
+mod shared;
 pub mod state;
 pub mod stickers;
 mod subtypes;
@@ -54,4 +55,5 @@ pub mod view;
 pub mod words;
 
 pub use game::{Deck, GameBuilder, PlacedFaceDown, PlacedOn, Placement};
+pub use shared::Shared;
 pub use state::Game;

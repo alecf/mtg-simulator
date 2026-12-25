@@ -175,7 +175,9 @@ pub fn check_game(m: &Matchup, series: u64, index: u64, every: usize) -> Result<
     m.config.check_invariants = true;
     let fail = |e: String| format!("game {index} (seed {}): {e}", game_seed(series, index));
     let (mut game, mut agents) = m.game(series, index)?;
-    let mut start = game.clone();
+    // The replay goes through the same states, which have been checked by then.
+    m.config.check_invariants = false;
+    let (mut start, _) = m.game(series, index)?;
     let mut rng = Rng::new(game_seed(series, index), 2 << 32);
     let mut answers = vec![];
     while game.run().is_some() {
@@ -192,8 +194,13 @@ pub fn check_game(m: &Matchup, series: u64, index: u64, every: usize) -> Result<
     ensure(start.state_hash() == game.state_hash(), || {
         fail("the replay ended in a different state".into())
     })?;
+    HASH.fetch_xor(
+        game.state_hash().rotate_left(index as u32 % 64) ^ series.wrapping_mul(0x9E3779B97F4A7C15),
+        std::sync::atomic::Ordering::Relaxed,
+    );
     Ok(outcome(&game, index))
 }
+pub static HASH: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
 /// Check games `0..games` in parallel and report the first failure.
 pub fn check_many(

@@ -11,6 +11,10 @@ use mtg_sim::{AgentKind, Matchup, check::check_many, run::play};
 use rayon::prelude::*;
 use std::{collections::BTreeSet, sync::Arc};
 
+/// Much of the time goes to small allocations, and this is quicker at them.
+#[global_allocator]
+static ALLOCATOR: mimalloc::MiMalloc = mimalloc::MiMalloc;
+
 const BEARS: &[(usize, &str)] =
     &[(17, "Forest"), (12, "Runeclaw Bear"), (11, "Centaur Courser"), (4, "Dryad Arbor")];
 const ALL: &[(usize, &str)] = &[

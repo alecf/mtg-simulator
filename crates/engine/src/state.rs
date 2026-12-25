@@ -89,19 +89,20 @@ pub struct Card {
     pub(crate) digest: u64,
     /// It began the game in a sideboard.
     pub(crate) from_outside: bool,
+    /// Nothing printed on it has a continuous effect. Most cards in libraries can be passed over
+    /// because of that.
+    #[serde(default)]
+    pub(crate) plain: bool,
 }
 
 impl Card {
     pub(crate) fn new(def: Arc<CardDef>, owner: PlayerId, from_outside: bool) -> Self {
         let mut h = StableHasher::default();
         def.hash(&mut h);
-        Card {
-            printed: Arc::new(Chars::of_card(&def)),
-            digest: h.finish(),
-            def,
-            owner,
-            from_outside,
-        }
+        let printed = Arc::new(Chars::of_card(&def));
+        let sides = printed.other.iter().flat_map(|s| &s.each);
+        let effects = sides.chain([&printed]).any(|c| c.has_effects());
+        Card { plain: !effects, printed, digest: h.finish(), def, owner, from_outside }
     }
 }
 
@@ -573,6 +574,9 @@ pub(crate) struct Objects {
     list: Vec<Arc<Object>>,
     /// For each id, one more than its place in the list, or 0.
     index: Vec<u32>,
+    /// For each in the list, whether the layers can pass over it. Any change makes that open
+    /// again.
+    settled: Vec<bool>,
 }
 
 impl PartialEq for Objects {
@@ -598,7 +602,7 @@ impl From<Objects> for Vec<Arc<Object>> {
 }
 impl From<Vec<Arc<Object>>> for Objects {
     fn from(list: Vec<Arc<Object>>) -> Self {
-        let mut all = Objects { list, index: vec![] };
+        let mut all = Objects { settled: vec![false; list.len()], list, index: vec![] };
         all.reindex(0);
         all
     }
@@ -623,6 +627,7 @@ impl Objects {
     }
     pub fn get_mut(&mut self, id: ObjId) -> &mut Object {
         let i = self.position(id).expect("no such object");
+        self.settled[i] = false;
         Arc::make_mut(&mut self.list[i])
     }
     pub fn insert(&mut self, mut o: Object) {
@@ -631,17 +636,35 @@ impl Objects {
         if let Some(x) = self.list.get_mut(i).filter(|x| x.id == o.id) {
             debug_assert!(x.departed.is_some());
             *x = Arc::new(o); // Until now it was only expected.
+            self.settled[i] = false;
             return;
         }
         self.list.insert(i, Arc::new(o));
+        self.settled.insert(i, false);
         self.reindex(i);
     }
     pub fn iter(&self) -> impl Iterator<Item = &Object> {
         self.list.iter().map(|o| &**o)
     }
+    /// Settle those of which this is so.
+    pub fn settle(&mut self, is: impl Fn(&Object) -> bool) {
+        for (o, settled) in self.list.iter().zip(&mut self.settled) {
+            *settled = *settled || is(o);
+        }
+    }
+    pub fn unsettled(&self) -> impl Iterator<Item = &Object> {
+        self.list.iter().zip(&self.settled).filter(|(_, s)| !**s).map(|(o, _)| &**o)
+    }
+    pub fn unsettle(&mut self) {
+        self.settled.fill(false);
+    }
     pub fn retain(&mut self, mut f: impl FnMut(&Object) -> bool) {
         let before = self.list.len();
-        self.list.retain(|o| f(o));
+        let kept: Vec<_> = self.list.iter().map(|o| f(o)).collect();
+        let mut keep = kept.iter();
+        self.list.retain(|_| *keep.next().expect("one for each"));
+        let mut keep = kept.iter();
+        self.settled.retain(|_| *keep.next().expect("one for each"));
         // Ids of those that are gone have to be cleared too.
         if self.list.len() < before {
             self.index.clear();
@@ -1445,6 +1468,7 @@ impl Game {
             }
         }
         let mut fresh = self.clone();
+        fresh.objects.unsettle(); // Don't take anything for granted.
         fresh.apply_layers();
         for (o, now) in self.objects.iter().zip(fresh.objects.iter()) {
             if (&o.current, o.controller) != (&now.current, now.controller) {

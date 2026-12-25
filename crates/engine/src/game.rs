@@ -316,6 +316,7 @@ impl GameBuilder {
             placed.push(id);
         }
         g.cards = Arc::new(cards);
+        g.objects.unsettle();
         g.apply_layers();
         if let Some((active, step, number)) = self.position {
             g.turn.active = active;
@@ -611,6 +612,7 @@ impl Game {
     /// Exchange the cards, here and in the main games.
     fn relabel(&mut self, table: &Arc<Vec<Card>>) {
         self.cards = table.clone();
+        self.objects.unsettle(); // Other cards may be what they are now.
         for o in [&self.battlefield[..], &self.phased_out].concat() {
             self.remerge(o);
         }

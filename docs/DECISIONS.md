@@ -246,3 +246,8 @@ decklist) until a card has been brought in without being shown.
   the player owns. In a restarted game they are all free again.
 - **How big an Attraction deck has to be isn't checked by a game**, like the size of a deck. That it
   has only Attractions, and that other decks have none, is (108.5, 718.2).
+- **The layers pass over cards nothing has happened to** (`Objects::settled`, `Card::plain`): most cards
+  in libraries, hands, and graveyards. Any change to an object lifts that; a change of the card
+  table has to call `Objects::unsettle`. The invariant check works everything out without it.
+- **The property tests use the allocator mimalloc** (a dev-dependency), which makes them about an eighth
+  faster. The engine and the Python module don't.
