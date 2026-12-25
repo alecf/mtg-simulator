@@ -18,11 +18,13 @@ tests = [
 hash = "4d36d2c11e94"
 status = "implemented"
 code = [
+  "crates/engine/src/ending.rs::decider",
   "crates/engine/src/ending.rs::take_control",
   "crates/engine/src/state.rs::default",
 ]
 tests = [
   "crates/cards/tests/rules/ending_turns.rs::several_controllers",
+  "crates/cards/tests/rules/leftovers.rs::an_agent_in_a_controlled_turn",
 ]
 
 ["724.1b"]
@@ -38,8 +40,16 @@ tests = [
 
 ["724.2"]
 hash = "15192ebcde6b"
-status = "todo"
-note = "M7: Opposition Agent and Word of Command."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::def",
+  "crates/engine/src/ending.rs::decider",
+]
+tests = [
+  "crates/cards/tests/rules/leftovers.rs::an_agent_in_a_controlled_turn",
+  "crates/cards/tests/rules/leftovers.rs::opposition_agent",
+  "crates/cards/tests/rules/leftovers.rs::word_of_command",
+]
 
 ["724.3"]
 hash = "163ffacd9136"
@@ -60,6 +70,8 @@ code = [
 tests = [
   "crates/cards/tests/rules/ending_turns.rs::control_a_player",
   "crates/cards/tests/rules/layout_examples.rs::seeing_what_they_see",
+  "crates/cards/tests/rules/leftovers.rs::opposition_agent",
+  "crates/cards/tests/rules/leftovers.rs::word_of_command",
 ]
 examples = [
   { hash = "bbb1ce6a9dc0", tests = ["crates/cards/tests/rules/layout_examples.rs::seeing_what_they_see"] },
@@ -76,6 +88,7 @@ tests = [
   "crates/cards/tests/rules/ending_turns.rs::control_a_player",
   "crates/cards/tests/rules/layout_examples.rs::attacking_for_them",
   "crates/cards/tests/rules/layout_examples.rs::casting_for_them",
+  "crates/cards/tests/rules/leftovers.rs::word_of_command",
 ]
 examples = [
   { hash = "41190f7a6b62", tests = ["crates/cards/tests/rules/layout_examples.rs::casting_for_them"] },
@@ -91,6 +104,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/ending_turns.rs::control_a_player",
   "crates/cards/tests/rules/layout_examples.rs::casting_for_them",
+  "crates/cards/tests/rules/leftovers.rs::word_of_command",
 ]
 examples = [
   { hash = "80ab8328fe40", tests = ["crates/cards/tests/rules/layout_examples.rs::casting_for_them"] },
@@ -116,8 +130,16 @@ tests = [
 
 ["724.7"]
 hash = "f16756f9cbea"
-status = "todo"
-note = "M7: effects that restrict what a controlled player does (Word of Command)."
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs",
+  "crates/engine/src/card.rs::any",
+]
+tests = [
+  "crates/cards/tests/rules/leftovers.rs::word_of_command",
+  "crates/cards/tests/rules/leftovers.rs::word_of_command_and_too_much_mana",
+  "crates/cards/tests/rules/leftovers.rs::word_of_command_for_a_land",
+]
 
 ["724.8"]
 hash = "2da8f3798f4f"

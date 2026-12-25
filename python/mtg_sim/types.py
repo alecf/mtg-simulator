@@ -381,6 +381,37 @@ class ChooseSector:
     sector: Sector
 
 
+@dataclass(frozen=True, slots=True)
+class UsePermission:
+    """Play a card because this ability of a permanent, or of the card itself, says you may.
+
+    The ability is a position among those of `source`.
+    """
+
+    source: int
+    ability: int
+
+
+Zone = Literal[
+    "Library",
+    "Hand",
+    "Battlefield",
+    "Graveyard",
+    "Stack",
+    "Exile",
+    "Command",
+    "Attractions",
+    "Outside",
+]
+
+
+@dataclass(frozen=True, slots=True)
+class ChooseZone:
+    """What would be put into two zones at the same time goes to this one."""
+
+    zone: Zone
+
+
 Choice = (
     Pass
     | PlayLand
@@ -426,6 +457,8 @@ Choice = (
     | ChooseSticker
     | ChoosePile
     | ChooseSector
+    | UsePermission
+    | ChooseZone
 )
 
 
@@ -457,6 +490,10 @@ def _choice(j: Json) -> Choice:
             return ChoosePile(i)
         case {"Sector": s}:
             return ChooseSector(s)
+        case {"Because": {"obj": o, "ability": i}}:
+            return UsePermission(o, i)
+        case {"ToZone": z}:
+            return ChooseZone(z)
         case {"Mode": i}:
             return ChooseMode(i)
         case "AllModes":
@@ -710,6 +747,8 @@ Reason = Literal[
     "WhoChooses",
     "Separate",
     "ChoosePile",
+    "Permission",
+    "WhereTo",
     "AssignSector",
     "May",
     "MayPay",

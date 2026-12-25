@@ -2,7 +2,7 @@
 
 pub mod scenario;
 
-use mtg_engine::{card::CardDef, names::Reference, stickers::StickerSheet};
+use mtg_engine::{card::CardDef, names::Reference, stickers::StickerSheet, types::Color};
 use ron::extensions::Extensions;
 use std::{collections::BTreeMap, sync::Arc, sync::LazyLock};
 
@@ -124,12 +124,26 @@ impl CardDb {
     }
 
     /// The same, also for an Attraction with these numbers lit up: "Fortune Teller (2 4 6)".
-    /// There has to be one like that. [CR 718.1]
+    /// There has to be one like that. Or for a card with these colors circled, which have to be
+    /// given: "Cryptic Spires (W U)". [CR 207.5, 718.1]
     pub fn find(&self, name: &str) -> Option<Arc<CardDef>> {
         if let Some(c) = self.get(name) {
-            return Some(c.clone());
+            return (c.circles == 0).then(|| c.clone());
         }
         let (name, lights) = name.strip_suffix(')')?.split_once(" (")?;
+        if let Some(c) = self.get(name).filter(|c| c.circles > 0) {
+            let color = |l: &str| {
+                <Color as mtg_engine::types::Flag>::ALL
+                    .iter()
+                    .copied()
+                    .find(|c| l == c.letter().to_string())
+            };
+            let mut circled: Vec<_> = lights.split(' ').map(color).collect::<Option<_>>()?;
+            circled.sort();
+            circled.dedup();
+            let right = circled.len() == c.circles;
+            return right.then(|| Arc::new(CardDef { circled, ..(**c).clone() }));
+        }
         let lights: Vec<u8> = lights.split(' ').map(|n| n.parse().ok()).collect::<Option<_>>()?;
         let c = self.get(name).filter(|c| c.lights.contains(&lights))?;
         Some(Arc::new(CardDef { lights: vec![lights], ..(**c).clone() }))
@@ -143,7 +157,12 @@ impl CardDb {
     pub fn deck(&self, list: &[(usize, &str)]) -> Result<Vec<Arc<CardDef>>, String> {
         let mut out = vec![];
         for (n, name) in list {
-            let c = self.find(name).ok_or_else(|| format!("unknown card {name:?}"))?;
+            let c = self.find(name).ok_or_else(|| match self.get(name) {
+                Some(c) => {
+                    format!("{name:?} needs {} colors to circle, as in \"{name} (W U)\"", c.circles)
+                }
+                None => format!("unknown card {name:?}"),
+            })?;
             out.extend(std::iter::repeat_n(c, *n));
         }
         Ok(out)

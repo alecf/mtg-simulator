@@ -3,7 +3,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    card::Phase,
+    card::{Ability, Phase},
     event::{Event, MoveCause, simple_move},
     frame::{Frame, StepStage},
     resolve::Run,
@@ -68,26 +68,44 @@ impl Game {
     }
 
     /// Who makes the choices of this player. Nothing else changes: costs are paid with what that
-    /// player has. [CR 724.1, 724.3, 724.5a, 724.5, 724.8, 724.9]
+    /// player has. The last effect to be created counts.
+    /// [CR 724.1, 724.1a, 724.2, 724.3, 724.5a, 724.5, 724.8, 724.9]
     pub fn decider(&self, p: PlayerId) -> PlayerId {
-        self.in_control.filter(|_| p == self.turn.active).unwrap_or(p)
+        let turn = self.in_control.filter(|_| p == self.turn.active).map(|(by, at)| (at, by));
+        let others = self.working().filter_map(|w| {
+            let Ability::ControlPlayers { who, searching, only_if } = w.ability else {
+                return None;
+            };
+            let s = w.scope();
+            let so = (!searching || self.is_searching(p))
+                && self.ref_players(who, &s).contains(&p)
+                && only_if.as_ref().is_none_or(|c| self.holds(c, &s));
+            let since = w.lasting.map_or_else(|| self.obj(w.source).timestamp, |e| e.timestamp);
+            so.then_some((since, w.you))
+        });
+        others.chain(turn).max_by_key(|(at, _)| *at).map_or(p, |(_, by)| by)
     }
     /// This player's turn begins. Whoever was to control them does now, until the next turn
     /// begins: the last one, if there are several. [CR 724.1, 724.1a, 724.1b]
     pub(crate) fn take_control(&mut self, active: PlayerId) {
         self.share_knowledge();
-        let mine = |(who, _): &&(PlayerId, PlayerId)| *who == active;
-        self.in_control = self.to_control.iter().rfind(mine).map(|(_, by)| *by);
-        self.to_control.retain(|(who, _)| *who != active);
+        let mine = |(who, ..): &&(PlayerId, PlayerId, u64)| *who == active;
+        self.in_control = self.to_control.iter().rfind(mine).map(|(_, by, at)| (*by, *at));
+        self.to_control.retain(|(who, ..)| *who != active);
     }
     /// Who controls another player sees what that player sees in the game, and then knows it.
     /// [CR 724.4]
     pub(crate) fn share_knowledge(&mut self) {
-        let (Some(by), who) = (self.in_control, self.turn.active) else { return };
-        let new = |o: &&crate::state::Object| {
-            o.zone != Zone::Outside && o.known_by.contains(who) && !o.known_by.contains(by)
-        };
-        let new: Vec<_> = self.objects.iter().filter(new).map(|o| o.id).collect();
-        self.show(&new, PlayerSet::one(by));
+        for who in self.apnap().collect::<Vec<_>>() {
+            let by = self.decider(who);
+            if by == who {
+                continue;
+            }
+            let new = |o: &&crate::state::Object| {
+                o.zone != Zone::Outside && o.known_by.contains(who) && !o.known_by.contains(by)
+            };
+            let new: Vec<_> = self.objects.iter().filter(new).map(|o| o.id).collect();
+            self.show(&new, PlayerSet::one(by));
+        }
     }
 }

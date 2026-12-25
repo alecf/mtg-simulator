@@ -343,6 +343,13 @@ knows nothing of a bargain ability that something else gave the spell (607.5).
 | "It becomes foretold/plotted"; "if this spell was foretold"; "a spell was warped this turn" | `Act(act: BecomePlotted, what: Slot("it"))`; `Was(Foretold)`; `CastNow(Warp)` |
 | "Void — if a nonland permanent left the battlefield this turn or a spell was warped this turn" | `AnyOf([LeftNow(except: [Land]), CastNow(Warp)])` |
 | "Until end of turn, you may play that card" (in exile) | `Rules(rules: [MayPlay(what: Slot("it"))])`; "creature spells from among those" is `what: Those(Slot("it"), [Type(Creature)])` |
+| "Once during each of your turns, you may play a land from your graveyard. If you do, it gains [ability]" | `MayPlayFrom(from: Graveyard, what: [Type(Land)], once: true, gains: [Gain([..])])` |
+| "You control your opponents while they're searching their libraries" | `ControlPlayers(who: Opponents, searching: true)`; for a time it is one of the `rules` of `Rules`, perhaps with `only_if: IsResolving(..)` |
+| "While an opponent is searching their library, they exile each card they find" | `Replace(would: Find(who: Opponents), does: [Do([Move(what: Triggering, to: Exile, slot: "it"), ..])])` |
+| "The player plays that card if able. They can activate mana abilities only if the mana is spent on it" | `CastPaying(who: .., what: .., play: true, must: true, spend_all: true)` |
+| "At the beginning of your second main phase" | `when: MainPhase(whose: You, nth: 2)` |
+| "Your life total becomes equal to your starting life total" | `SetLife(who: You, to: StartingLife)` |
+| "As you put this into your deck, circle two colors"; "one mana of either of the circled colors" | `circles: 2` beside the name; `AddManaOf(choices: Circled)`. In a deck list the card is "Cryptic Spires (W U)" |
 | "You may plot nonland cards from the top of your library" | `SpecialFrom(word: Plot, zone: Library, what: [..])` |
 | "Companion — Each nonland card in your starting deck has an odd mana value" | `Companion(each: [Not(Type(Land))], is: [Not(EvenManaValue)])` |
 | "Whenever this becomes untapped" (inspired) | `Untapped(what: [This])` |

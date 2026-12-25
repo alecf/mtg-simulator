@@ -5,7 +5,7 @@ use crate::{
     announce::{Means, OwnPermit, Permit},
     card::{
         Ability, Affected, AsThoughFlash, Cant, Condition, Cost, Effect, Filter, HandSize, Keyword,
-        MayPlay, Ref, Special, SpecialTime, Value,
+        MayPlay, Modify, Ref, Special, SpecialTime, Until, Value,
     },
     decision::Choice,
     eval::{Paying, Scope},
@@ -22,6 +22,35 @@ use std::{borrow::Cow, ops::Range, sync::LazyLock};
 /// What can't be a target, and whatever is treated as though it lacked the ability that says so.
 /// [CR 702.11e]
 pub(crate) type Bar<'a> = (Scope, &'a [Filter], Vec<(Scope, &'a [Filter])>);
+
+/// An effect that lets a player play a card, and what else it does then. [CR 601.3]
+pub(crate) struct Permission {
+    pub source: ObjId,
+    /// Which of its abilities it is, as `Working` counts them.
+    pub index: usize,
+    /// If it can be used only once each turn: the ability.
+    pub once: Option<AbilityId>,
+    pub gains: Vec<Modify>,
+    pub scope: Scope,
+}
+impl Permission {
+    pub fn choice(&self) -> Choice {
+        Choice::Because { obj: self.source, ability: self.index }
+    }
+    /// That it is used now, and what this card gains by it. [CR 400.7b, 400.7i, 611.3d]
+    pub fn used(&self, g: &Game, card: ObjId) -> (Option<Event>, Option<Box<Lasting>>) {
+        let using = self.once.map(|this| Event::UsePermission { source: self.source, this });
+        if self.gains.is_empty() {
+            return (using, None);
+        }
+        let gain = g.begin_lasting(vec![card], &self.gains, &Until::Forever, &self.scope);
+        let gain = gain.into_iter().find_map(|e| match e {
+            Event::Lasting(e) => Some(e),
+            _ => None,
+        });
+        (using, gain)
+    }
+}
 
 /// Why a spell can be cast at this time.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Default, Serialize, Deserialize)]
@@ -508,7 +537,10 @@ impl Game {
     fn allowed(&self, p: PlayerId) -> Vec<ObjId> {
         let mut out = vec![];
         for w in self.working().filter(|w| w.you == p) {
-            let Ability::MayPlayFrom { from, what } = w.ability else { continue };
+            let Ability::MayPlayFrom { from, what, once, .. } = w.ability else { continue };
+            if *once && !self.may_use_again(&w) {
+                continue;
+            }
             let cards = self.zone(*from, p);
             let mut cards = match from {
                 Zone::Library => cards[cards.len().saturating_sub(1)..].to_vec(),
@@ -537,6 +569,45 @@ impl Game {
                 out.extend(cards.filter(|c| self.lets_play(&w, m, p, *c)));
             }
         }
+        out
+    }
+    /// "Once during each of your turns".
+    fn may_use_again(&self, w: &Working) -> bool {
+        self.turn.active == w.you && !self.turn.used.contains(&(w.source, w.this))
+    }
+    /// The effects that let `p` play this card from where it is, if it matters which: one can be
+    /// used only once each turn, or the card gains something by it. [CR 601.3, 611.3d]
+    pub(crate) fn permissions(&self, p: PlayerId, card: ObjId) -> Vec<Permission> {
+        let matters = |a: &Ability| matches!(a, Ability::MayPlayFrom { once, gains, .. } if *once || !gains.is_empty());
+        let zone = self.obj(card).zone;
+        if zone == Zone::Hand || !self.working().any(|w| w.you == p && matters(w.ability)) {
+            return vec![];
+        }
+        let mut out = vec![];
+        for w in self.working().filter(|w| w.you == p) {
+            let Ability::MayPlayFrom { from, what, once, gains } = w.ability else { continue };
+            let s = w.scope();
+            let own = self.obj(card).owner == p || self.borrows(p, zone);
+            let fits = *from == zone && own && self.has_qualities(card.into(), what, &s);
+            if !fits || *once && !self.may_use_again(&w) {
+                continue;
+            }
+            out.push(Permission {
+                source: w.source,
+                index: w.index,
+                once: once.then_some(w.this),
+                gains: gains.clone(),
+                scope: s,
+            });
+        }
+        let plain = |p: &Permission| p.once.is_none() && p.gains.is_empty();
+        // It doesn't matter which one of those is used that do nothing else.
+        let first = out.iter().position(plain);
+        let mut i = 0;
+        out.retain(|p| {
+            i += 1;
+            !plain(p) || Some(i - 1) == first
+        });
         out
     }
     /// Cards in hidden zones that some players may see all the time. [CR 401.5]

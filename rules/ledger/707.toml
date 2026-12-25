@@ -76,8 +76,7 @@ tests = [
 
 ["707.3"]
 hash = "63f448f007dd"
-status = "todo"
-note = "M7: flip cards (example 2). The rest is done."
+status = "implemented"
 code = [
   "crates/engine/src/layers.rs::copiable",
   "crates/engine/src/state.rs::before_status",
@@ -154,8 +153,7 @@ tests = [
 
 ["707.8"]
 hash = "0ce909aa9ee0"
-status = "todo"
-note = "M7: double-faced and melded permanents."
+status = "implemented"
 code = [
   "crates/engine/src/layers.rs::copiable",
   "crates/engine/src/view.rs::is_double_faced",

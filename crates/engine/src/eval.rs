@@ -311,7 +311,7 @@ impl Game {
             Ref::Now(r) => {
                 let now = |e: Entity| match e {
                     Entity::Player(_) => vec![e],
-                    // Only in the first zone it went to. [CR 400.7e, 400.7f, 603.6c]
+                    // Only in the first zone it went to. [CR 400.7e, 400.7f, 400.7h, 603.6c]
                     // Every card that it was. [CR 713.8c]
                     Entity::Object(o) => match &self.obj(o).departed {
                         Some(d) => d.became.iter().chain(&d.also).map(|o| (*o).into()).collect(),
@@ -423,6 +423,7 @@ impl Game {
         };
         match v {
             Value::N(n) => *n,
+            Value::StartingLife => self.config.starting_life,
             Value::OrMore(n) => self.value(n, s, it),
             Value::Given => unreachable!("only in templates"),
             // One value for the whole object. [CR 107.3i, 107.3k]
@@ -723,6 +724,7 @@ impl Game {
                 Some(Chosen::Word(Word::Color(c))) => vec![(*c).into()],
                 _ => vec![],
             },
+            Palette::Circled => self.chars(s.source).circled.iter().map(|c| (*c).into()).collect(),
             Palette::Triggering => {
                 let made = |k: &ManaType| s.cause.mana.contains(k);
                 <ManaType as Flag>::ALL.iter().copied().filter(made).collect()
@@ -817,6 +819,10 @@ impl Game {
             }
             // [CR 607.2i, 607.4]
             Condition::Paid(name) => self.times_paid(name, s) > 0,
+            Condition::IsResolving(what) => {
+                let now = self.resolving.filter(|o| self.present(*o).is_some());
+                now.is_some_and(|o| self.ref_objects(what, s).contains(&o))
+            }
             Condition::WasCast(by) => {
                 let by = self.ref_players(by, s);
                 let of = self.obj(s.source).announced.as_deref().and_then(|a| a.cast_by);

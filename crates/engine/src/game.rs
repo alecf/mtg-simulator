@@ -354,6 +354,7 @@ impl Game {
                     hand: vec![],
                     graveyard: vec![],
                     outside: vec![],
+                    tops: vec![],
                     attractions: vec![],
                     stickers: vec![],
                     mana: vec![],
@@ -415,6 +416,7 @@ impl Game {
                 cast: vec![],
                 buried: 0,
                 sources: vec![],
+                used: vec![],
                 left: vec![],
                 hits: vec![],
                 discarded: vec![],
@@ -444,6 +446,7 @@ impl Game {
             titles: Default::default(),
             in_control: None,
             to_control: vec![],
+            resolving: None,
             dungeons: Arc::default(),
             main: None,
             reference: None,
@@ -607,7 +610,9 @@ impl Game {
             _ => None,
         });
         inside.extend(ids.filter_map(known_card).chain(hidden));
-        outside.extend(p.outside.iter().filter(unknown).filter_map(known_card));
+        // Those that are in the main game are among the cards there.
+        let own = |id: &&ObjId| self.obj(**id).in_main.is_none();
+        outside.extend(p.outside.iter().filter(own).filter(unknown).filter_map(known_card));
     }
     /// Exchange the cards, here and in the main games.
     fn relabel(&mut self, table: &Arc<Vec<Card>>) {

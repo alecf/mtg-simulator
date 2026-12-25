@@ -46,7 +46,8 @@ fn knights(s: &Play) -> usize {
 
 // A lore counter as it enters and one in each precombat main phase; then it is sacrificed, but
 // not before its last chapter has left the stack.
-// [CR 703.4f, 704.5s, 715.2, 715.2a, 715.2b, 715.2c, 715.2d, 715.2e, 715.3, 715.3a, 715.3c, 715.4]
+// [CR 107.15, 107.15a, 107.15b, 505.4, 703.4f, 704.5s]
+// [CR 715.2, 715.2a, 715.2b, 715.2c, 715.2d, 715.2e, 715.3, 715.3a, 715.3c, 715.4]
 #[test]
 fn a_saga() {
     let s = scene().battlefield(A, "3 Plains").hand(A, "History of Benalia");
@@ -104,7 +105,8 @@ fn read_ahead() {
 
 // ---- Classes ----
 
-// Each level once, in order, as a sorcery. [CR 717.2, 717.2a, 717.2b, 717.2c, 717.2d, 717.3]
+// Each level once, in order, as a sorcery.
+// [CR 107.16, 107.16a, 717.2, 717.2a, 717.2b, 717.2c, 717.2d, 717.3]
 #[test]
 fn a_class() {
     let s = scene().battlefield(A, "Wizard Class; Memnite; 8 Island").library(A, "9 Forest");

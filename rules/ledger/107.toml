@@ -467,28 +467,53 @@ tests = [
 
 ["107.15"]
 hash = "4c65fc47d932"
-status = "todo"
-note = "M7: Sagas."
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
+tests = [
+  "crates/cards/tests/rules/frames.rs::a_saga",
+]
 
 ["107.15a"]
 hash = "99e8bf8b1e39"
-status = "todo"
-note = "M7: Sagas."
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.rs::chapter",
+]
+tests = [
+  "crates/cards/tests/rules/frames.rs::a_saga",
+]
 
 ["107.15b"]
 hash = "3f253f08e573"
-status = "todo"
-note = "M7: Sagas."
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.rs::chapter",
+]
+tests = [
+  "crates/cards/tests/rules/frames.rs::a_saga",
+]
 
 ["107.16"]
 hash = "e86cb43e75cd"
-status = "todo"
-note = "M7: Classes."
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
+tests = [
+  "crates/cards/tests/rules/frames.rs::a_class",
+]
 
 ["107.16a"]
 hash = "b7f005e8a50c"
-status = "todo"
-note = "M7: Classes."
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
+tests = [
+  "crates/cards/tests/rules/frames.rs::a_class",
+]
 
 ["107.17"]
 hash = "750a299d48ca"

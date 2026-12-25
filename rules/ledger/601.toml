@@ -260,17 +260,22 @@ status = "implemented"
 code = [
   "crates/engine/src/announce.rs",
   "crates/engine/src/announce.rs::could_cast",
+  "crates/engine/src/announce.rs::spend_all",
   "crates/engine/src/card.rs::def",
   "crates/engine/src/card.rs::hand",
+  "crates/engine/src/decision.rs",
+  "crates/engine/src/limits.rs",
   "crates/engine/src/limits.rs::casting_time",
   "crates/engine/src/limits.rs::is_forbidden",
   "crates/engine/src/limits.rs::lets_play",
   "crates/engine/src/limits.rs::may_be_cast_now",
+  "crates/engine/src/limits.rs::permissions",
   "crates/engine/src/limits.rs::permit",
 ]
 tests = [
   "crates/cards/tests/rules/corners.rs::a_known_card_below_the_top",
   "crates/cards/tests/rules/hidden_keywords.rs::mayhem_at_another_time",
+  "crates/cards/tests/rules/leftovers.rs::which_permission",
   "crates/cards/tests/rules/libraries.rs::lands_from_the_graveyard",
   "crates/cards/tests/rules/limits.rs::a_free_spell_forbidden",
   "crates/cards/tests/rules/limits.rs::one_spell_each_turn",
@@ -300,9 +305,9 @@ status = "implemented"
 code = [
   "crates/engine/src/card.rs::def",
   "crates/engine/src/card.rs::zero",
-  "crates/engine/src/limits.rs",
   "crates/engine/src/limits.rs::flash_permissions",
   "crates/engine/src/limits.rs::is_own_time",
+  "crates/engine/src/limits.rs::used",
   "crates/engine/src/state.rs::is_paid_as",
 ]
 tests = [
@@ -333,8 +338,8 @@ tests = [
 hash = "681ef3b763fb"
 status = "implemented"
 code = [
-  "crates/engine/src/limits.rs",
   "crates/engine/src/limits.rs::flash_permissions",
+  "crates/engine/src/limits.rs::used",
 ]
 tests = [
   "crates/cards/tests/rules/limits.rs::as_though_they_had_flash",
@@ -401,7 +406,7 @@ tests = [
 hash = "5b62f063126b"
 status = "implemented"
 code = [
-  "crates/engine/src/limits.rs",
+  "crates/engine/src/limits.rs::used",
 ]
 tests = [
   "crates/cards/tests/rules/limits.rs::flash_that_is_gone_while_casting",

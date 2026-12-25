@@ -61,13 +61,21 @@ code = [
 tests = [
   "crates/cards/tests/rules/fine_points.rs::finding_the_top_card_unseen",
   "crates/cards/tests/rules/fine_points.rs::manifesting_what_was_the_top_card",
+  "crates/cards/tests/rules/leftovers.rs::a_revealed_card_that_was_covered",
   "crates/cards/tests/rules/libraries.rs::casting_the_top_card",
   "crates/cards/tests/rules/libraries.rs::the_top_card_revealed",
 ]
 
 ["401.6"]
 hash = "45d7f289e5f4"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::revealed_again",
+  "crates/engine/src/state.rs::wears_off",
+]
+tests = [
+  "crates/cards/tests/rules/leftovers.rs::a_revealed_card_that_was_covered",
+]
 
 ["401.7"]
 hash = "3280fa2cce8f"

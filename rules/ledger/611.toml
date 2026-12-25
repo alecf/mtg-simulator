@@ -201,5 +201,15 @@ examples = [
 
 ["611.3d"]
 hash = "b5be2b060a1e"
-status = "todo"
-note = "M7: abilities given along with the permission to cast something."
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::step_land",
+  "crates/engine/src/card.rs::def",
+  "crates/engine/src/limits.rs::permissions",
+  "crates/engine/src/limits.rs::used",
+]
+tests = [
+  "crates/cards/tests/rules/leftovers.rs::a_land_played_with_serra_paragon",
+  "crates/cards/tests/rules/leftovers.rs::a_spell_cast_with_serra_paragon",
+  "crates/cards/tests/rules/leftovers.rs::which_permission",
+]

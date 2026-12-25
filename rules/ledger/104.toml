@@ -239,8 +239,10 @@ note = "M8: a game that goes on without a player who has lost."
 
 ["104.6"]
 hash = "e31a0ba91806"
-status = "todo"
-note = "M7: Karn Liberated."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+]
 tests = [
   "crates/cards/tests/rules/new_games.rs::restart",
 ]

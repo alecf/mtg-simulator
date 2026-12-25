@@ -414,6 +414,9 @@ pub struct Object {
     /// Which halves of a Room are unlocked: 1 for the left one and 2 for the right one.
     /// [CR 709.5c]
     pub doors: u8,
+    /// Outside a subgame: the object that this card is in a main game. [CR 730.4, 730.4a]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) in_main: Option<ObjId>,
     /// It is prepared, and this is the copy of its prepare spell in exile, once that has been
     /// created. [CR 723.3a, 723.3c]
     pub prepared: Option<Option<ObjId>>,
@@ -529,6 +532,7 @@ impl Object {
             side: 0,
             flipped: false,
             prepared: None,
+            in_main: None,
             doors: 0,
             level: 0,
             turned_at: 0,
@@ -737,6 +741,10 @@ pub struct Player {
     /// Effects apply to them only if they look for cards in `Zone::Outside`.
     /// [CR 100.4, 108.3b, 400.11a, 400.11c]
     pub outside: Vec<ObjId>,
+    /// The cards of their library that have been revealed on top of it by an effect, and whether
+    /// they no longer are. [CR 401.6]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(crate) tops: Vec<(ObjId, bool)>,
     /// Their Attraction deck, the top card last. Nobody knows the order. [CR 718.2]
     pub attractions: Vec<ObjId>,
     /// The stickers they have access to, which everybody knows. [CR 123.2c]
@@ -916,6 +924,8 @@ pub struct Turn {
     pub(crate) activated: Vec<(PlayerId, Keyword)>,
     /// The sources of the abilities activated this turn. [CR 700.10]
     pub(crate) sources: Vec<ObjId>,
+    /// The permissions used this turn that work only once each turn: whose abilities they are.
+    pub(crate) used: Vec<(ObjId, AbilityId)>,
     /// How many permanents have been put into a graveyard this turn.
     pub(crate) buried: u32,
     /// The types of the permanents that have left the battlefield this turn, each only once.
@@ -1096,10 +1106,14 @@ pub struct Game {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) main: Option<Box<MainGame>>,
     /// Who controls the player whose turn it is, if somebody else or an effect does. [CR 724.1]
-    pub(crate) in_control: Option<PlayerId>,
+    /// Since when that has been settled goes along with it.
+    pub(crate) in_control: Option<(PlayerId, u64)>,
     /// Who will control whom during that player's next turn, in the order of the effects: first
     /// the player who is controlled. [CR 724.1, 724.1a, 724.1b]
-    pub(crate) to_control: Vec<(PlayerId, PlayerId)>,
+    /// The last number says when the effect was created.
+    pub(crate) to_control: Vec<(PlayerId, PlayerId, u64)>,
+    /// The spell or ability that began to resolve last. It has finished once it isn't there.
+    pub(crate) resolving: Option<ObjId>,
     /// Who the monarch is and who has the initiative. [CR 726.1, 727.1]
     pub(crate) titles: BTreeMap<Title, PlayerId>,
     /// Bottom first; the last resolves next.
@@ -1150,6 +1164,7 @@ impl Hash for Game {
             main,
             in_control,
             to_control,
+            resolving,
             cards,
             players,
             objects,
@@ -1185,7 +1200,7 @@ impl Hash for Game {
         (players, objects, battlefield, phased_out, stack, exile, command, turn).hash(h);
         (next_obj, clock, rng, shufflers, frames, pending, answer, committed, paid, result).hash(h);
         (chosen, triggered, delayed, returns, lasting, unseen, first_drawn, quiet).hash(h);
-        (time, titles, in_control, to_control, main).hash(h);
+        (time, titles, in_control, to_control, resolving, main).hash(h);
     }
 }
 
@@ -1412,6 +1427,13 @@ impl Game {
         }
         for o in self.objects.iter().filter(|o| o.departed.is_none()) {
             match o.kind {
+                // It stands for one that is in the main game. [CR 730.4]
+                ObjKind::Card(c) if o.in_main.is_some() => {
+                    if o.zone != Zone::Outside || !seen[c.index()] {
+                        return Err(format!("{:?} stands for nothing", o.id));
+                    }
+                    extra += 1;
+                }
                 ObjKind::Card(c) if std::mem::replace(&mut seen[c.index()], true) => {
                     return Err(format!("card {c:?} is in two places"));
                 }

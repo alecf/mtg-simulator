@@ -251,3 +251,15 @@ decklist) until a card has been brought in without being shown.
   table has to call `Objects::unsettle`. The invariant check works everything out without it.
 - **The property tests use the allocator mimalloc** (a dev-dependency), which makes them about an eighth
   faster. The engine and the Python module don't.
+- **Which permission a card is played with is asked** (601.3, 611.3d) only if it matters: if one of them
+  can be used once a turn or gives the card something (Serra Paragon) and there is another.
+- **What would be put into two zones at once** (400.6) is asked of its controller, or of its owner if
+  it has none, as part of the event in which it happens.
+- **"Plays that card if able" (Word of Command) is tried once** (724.7): if what the controlling player
+  chooses turns out to be illegal, the game goes back and nobody has to try again. All mana from
+  abilities activated along the way has to be spent on it, or the attempt is illegal.
+- **A subgame can fetch cards from the main game only if their owner knows which they are** (730.4,
+  730.4a): those in public zones, and those the owner has seen. A permanent made of several cards
+  can't be fetched yet.
+- **Circled colors are part of a card's name in a deck list** (207.5): "Cryptic Spires (W U)". The plain
+  name is refused with a hint, since the colors are chosen as the deck is made.

@@ -101,6 +101,7 @@ tests = [
 hash = "d174fa031c3e"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::you",
   "crates/engine/src/state.rs::plan",
 ]
 tests = [

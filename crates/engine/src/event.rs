@@ -4,7 +4,7 @@ use crate::combat::With;
 use crate::{
     actions::Act,
     card::{Ability, Cant, Chosen, Condition, Filter, Keyword, Modify, Phase, Ref, Slot},
-    decision::{Kind, Reason},
+    decision::{Choice, Kind, Reason},
     dungeons::Marker,
     eval::Scope,
     frame::Frame,
@@ -384,6 +384,17 @@ pub enum Event {
         by: PlayerId,
         became: Option<ObjId>,
     },
+    /// A player finds this card as they search their library. Only if an effect could do
+    /// something about it. [CR 701.23]
+    Find {
+        player: PlayerId,
+        card: ObjId,
+    },
+    /// A player plays a card because this ability says that they may, once each turn.
+    UsePermission {
+        source: ObjId,
+        this: AbilityId,
+    },
     /// It is assigned to a sector, or there are none any more. [CR 702.158b]
     Sector {
         obj: ObjId,
@@ -661,6 +672,8 @@ pub struct EventsFrame {
     apart: Option<Vec<(PlayerId, Vec<ObjId>)>>,
     /// Graveyard orders that include the cards of such permanents.
     arranged: Vec<Vec<ObjId>>,
+    /// What could have gone to two zones at once, once that is settled. [CR 400.6]
+    crossed: Vec<ObjId>,
 }
 
 impl EventsFrame {
@@ -678,7 +691,17 @@ impl EventsFrame {
             entering: None,
             apart: None,
             arranged: vec![],
+            crossed: vec![],
         }
+    }
+}
+
+/// Where this event moves the object, if it does.
+fn goes_to(e: &Event, obj: ObjId) -> Option<Zone> {
+    match e {
+        Event::Move(m) if m.obj == obj => Some(m.to),
+        Event::Destroy { obj: o, .. } if *o == obj => Some(Zone::Graveyard),
+        _ => None,
     }
 }
 
@@ -697,6 +720,19 @@ impl Game {
         self.frames.push(Frame::Events(EventsFrame::new(events, &applied)));
     }
 
+    /// Something that goes to one zone, and to another by what happens instead of something else
+    /// at the same time: its controller chooses which. Also both zones.
+    /// [CR 400.6]
+    fn crossing(&self, f: &EventsFrame) -> Option<(PlayerId, ObjId, [Zone; 2])> {
+        f.after.iter().find_map(|a| {
+            let (obj, to) = (a.scope.source, a.moves_source()?);
+            let other = f.items.iter().find_map(|i| goes_to(&i.event, obj))?;
+            let o = self.obj(obj);
+            (other != to && !f.crossed.contains(&obj))
+                .then(|| (o.controller.unwrap_or(o.owner), obj, [other, to]))
+        })
+    }
+
     /// Whether several different objects with continuous effects enter or become attached under
     /// this player's control at the same time, so that their order can matter. [CR 613.7m]
     fn order_matters(&self, events: &[Event], p: PlayerId) -> bool {
@@ -713,6 +749,18 @@ impl Game {
                     self.frames.push(Frame::Aftermath(first));
                 }
                 return;
+            }
+            while let Some((player, obj, zones)) = self.crossing(&f) {
+                let Some(i) = self.take_choice() else {
+                    self.frames.push(Frame::Events(f));
+                    let options = zones.map(Choice::ToZone).to_vec();
+                    let kind = Kind::Choose { options, reverses: None };
+                    return self.ask_about(player, Reason::WhereTo, kind, Some(obj));
+                };
+                if i == 1 {
+                    f.items.retain(|i| goes_to(&i.event, obj).is_none());
+                }
+                f.crossed.push(obj);
             }
             f.events = std::mem::take(&mut f.items).into_iter().map(|i| i.event).collect();
             let shared = |p: &PlayerId| to_graveyard(self, &f.events, *p).len() > 1;
@@ -1466,6 +1514,7 @@ impl Game {
                 self.turn.cast_before = cast.into_iter().map(|(by, _)| by).collect();
                 self.turn.buried = 0;
                 self.turn.sources.clear();
+                self.turn.used.clear();
                 self.turn.left.clear();
                 self.turn.cast_for.clear();
                 self.turn.hits.clear();
@@ -1854,7 +1903,7 @@ impl Game {
             Event::Take { player, title } => {
                 self.titles.insert(*title, *player);
             }
-            Event::ControlNextTurn { player, by } => self.to_control.push((*player, *by)),
+            Event::ControlNextTurn { player, by } => self.to_control.push((*player, *by, now)),
             Event::EnterDungeon { player, card, became } => {
                 *became = Some(self.enter_dungeon(*player, card));
             }
@@ -1887,6 +1936,8 @@ impl Game {
             }
             Event::Speed { player, to } => self.players[player.index()].speed = Some(*to),
             Event::Activated { source, .. } => self.turn.sources.push(*source),
+            Event::Find { .. } => {}
+            Event::UsePermission { source, this } => self.turn.used.push((*source, *this)),
             Event::Expend { player, now, .. } => self.players[player.index()].expended = *now,
             Event::Get { player, what } => {
                 self.players[player.index()].designations.insert(*what);
@@ -2015,6 +2066,7 @@ impl Game {
         }
         // Hands, libraries, and graveyards are always the owner's. [CR 400.3]
         let (owner, from) = (old.owner, old.zone);
+        let in_main = old.in_main;
         let melded = m.melds.and_then(|with| self.melded(id, with));
         if m.melds.is_some() && melded.is_none() {
             return None; // One of them has moved already.
@@ -2151,7 +2203,7 @@ impl Game {
         if (from, to) == (Zone::Stack, Zone::Battlefield) {
             let on = self.lasting.iter_mut().flat_map(|e| &mut e.on);
             on.filter(|o| **o == id).for_each(|o| *o = new);
-            // As is a chosen source of damage. [CR 609.7a]
+            // As is a chosen source of damage. [CR 400.7c, 609.7a]
             let rules = self.lasting.iter_mut().filter(|e| !e.rules.is_empty());
             for e in rules.flat_map(|e| e.scope.slots.values_mut().flatten()) {
                 if *e == Entity::Object(id) {
@@ -2177,6 +2229,9 @@ impl Game {
         } else {
             (known_by, face_down)
         };
+        if let Some(obj) = in_main {
+            self.leaves_main_game(obj);
+        }
         // What the abilities it has now are linked by: see `Chars::since`.
         let own = if face_down.is_some() { self.clock } else { 0 };
         self.objects.insert(Object {
@@ -2215,7 +2270,8 @@ impl Game {
             // It has no counters. [CR 122.2]
             ..Object::new(new, kind, to, owner, self.clock)
         });
-        if let Some(e) = m.being.as_ref().filter(|_| to == Zone::Battlefield) {
+        let begins = to == Zone::Battlefield || cause == MoveCause::Cast;
+        if let Some(e) = m.being.as_ref().filter(|_| begins) {
             let timestamp = self.clock;
             self.lasting.push(Lasting { on: vec![new], timestamp, ..(**e).clone() });
         }
@@ -2325,9 +2381,40 @@ impl Game {
         if self.frames.iter().any(|f| matches!(f, Frame::Announce(_))) {
             return;
         }
-        for (what, to) in self.open_to() {
+        let mut open: Vec<ObjId> = vec![];
+        for (mut what, to) in self.open_to() {
+            if self.apnap().all(|p| to.contains(p)) {
+                let now: Vec<_> = what.iter().map(|o| self.revealed_again(*o)).collect();
+                if now != what {
+                    self.apply_layers();
+                }
+                open.extend(&now);
+                what = now;
+            }
             self.show(&what, to);
         }
+        for i in 0..self.players.len() {
+            let mut tops = std::mem::take(&mut self.players[i].tops);
+            let own = |o: &&ObjId| self.obj(**o).zone == Zone::Library;
+            let mine = |o: &&ObjId| self.obj(**o).owner.index() == i;
+            let now: Vec<_> = open.iter().filter(own).filter(mine).copied().collect();
+            tops.retain(|(o, _)| self.present(*o).is_some());
+            tops.iter_mut().for_each(|(o, covered)| *covered = !now.contains(o));
+            let new: Vec<_> =
+                now.into_iter().filter(|o| tops.iter().all(|(t, _)| t != o)).collect();
+            tops.extend(new.into_iter().map(|o| (o, false)));
+            self.players[i].tops = tops;
+        }
+    }
+    /// What this card is if it is revealed on top of a library now: another object if it had been
+    /// before, and then no longer was. [CR 401.6]
+    fn revealed_again(&mut self, card: ObjId) -> ObjId {
+        let o = self.obj(card);
+        let tops = &self.player(o.owner).tops;
+        if o.zone != Zone::Library || !tops.contains(&(card, true)) {
+            return card;
+        }
+        self.move_object(&mut Move::new(card, Zone::Library, MoveCause::Effect)).unwrap_or(card)
     }
 
     /// Who can protect a battle that `you` control. [CR 310.9a, 310.12a]

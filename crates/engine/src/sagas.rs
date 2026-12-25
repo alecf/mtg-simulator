@@ -47,7 +47,7 @@ impl Game {
         !self.entered_now(self.obj(obj)) || self.counters_on(Entity::Object(obj), &LORE) == n
     }
     /// A lore counter on each Saga of the active player as their precombat main phase begins.
-    /// [CR 703.4f, 715.3, 715.3c]
+    /// [CR 505.4, 703.4f, 715.3, 715.3c]
     pub(crate) fn lore_counters(&self, by: PlayerId) -> Vec<Event> {
         let theirs = self.battlefield.iter().filter(|o| {
             let c = self.chars(**o);

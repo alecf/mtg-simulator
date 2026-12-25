@@ -313,10 +313,10 @@ tests = [
 hash = "cfa2eac8a3c9"
 status = "implemented"
 code = [
-  "crates/engine/src/announce.rs",
   "crates/engine/src/announce.rs::casting_costs",
   "crates/engine/src/announce.rs::only",
   "crates/engine/src/announce.rs::pays_for",
+  "crates/engine/src/announce.rs::spend_all",
   "crates/engine/src/card.rs::any",
   "crates/engine/src/card.rs::def",
   "crates/engine/src/card.rs::hand",

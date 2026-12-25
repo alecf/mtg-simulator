@@ -515,6 +515,12 @@ impl Game {
                     out.push(Cause { player: Some(self.turn.active), ..Cause::default() });
                 }
             }
+            (When::MainPhase { whose, nth }, Event::StepBegins { step, .. }) if step.is_main() => {
+                let times = self.turn.begun.iter().filter(|s| s.step.is_main()).count();
+                if times == *nth && self.ref_players(whose, s).contains(&self.turn.active) {
+                    out.push(Cause { player: Some(self.turn.active), ..Cause::default() });
+                }
+            }
             (When::Casts { who, what }, Event::SpellCast { spell }) => {
                 let by = self.obj(*spell).controller;
                 if by.is_some_and(|p| self.ref_players(who, s).contains(&p)) && is(*spell, what) {
@@ -854,6 +860,15 @@ impl Game {
             out.push(s.source);
             let all = s.targets.iter().chain(s.slots.values()).flatten();
             out.extend(all.filter_map(|e| e.object()).chain(s.cause.objects.iter().copied()));
+        }
+        // An effect can find what something became. [CR 400.7]
+        let mut i = 0;
+        while let Some(o) = out.get(i) {
+            let gone = self.objects.get(*o).and_then(|o| o.departed.as_ref());
+            let became = gone.into_iter().flat_map(|d| d.became.iter().chain(&d.also));
+            let new: Vec<_> = became.filter(|o| !out.contains(o)).copied().collect();
+            out.extend(new);
+            i += 1;
         }
         out
     }

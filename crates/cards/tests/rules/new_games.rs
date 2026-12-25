@@ -16,6 +16,9 @@ const CARDS: &str = r#"[
     Spell(effects: [WinGame(You)])]),
   (name: "Tie", mana_cost: "{0}", types: [Instant], abilities: [
     Spell(effects: [DrawGame])]),
+  (name: "Watched", mana_cost: "{0}", types: [Artifact], abilities: [
+    Triggered(when: Moves(what: [This], from: Battlefield),
+      body: (effects: [GainLife(who: You, amount: N(3))]))]),
   (name: "Fetch", mana_cost: "{0}", types: [Instant], abilities: [
     Spell(effects: [Choose(from: [In(Outside), OwnedBy(You)], slot: "it"),
       Move(what: Slot("it"), to: Hand)])]),
@@ -233,5 +236,37 @@ fn sideboards_in_subgames() {
     s.priority(B).cast(B, "Win").pass().pass();
     assert_eq!(s.names(A, Zone::Library).len(), 13);
     assert_eq!(s.names(A, Zone::Outside), ["Shock"]);
+    s.game.check_invariants().unwrap();
+}
+
+// The other cards of the main game are outside the subgame too. What triggers when one leaves its zone
+// waits until the main game goes on. [CR 730.4, 730.4a, 730.5]
+#[test]
+fn cards_brought_in_from_the_main_game() {
+    let s = scene().library(A, "12 Fetch").library(B, "12 Win").graveyard(A, "Shock");
+    let s = s.battlefield(A, "Watched; Hill Giant").battlefield(B, "Memnite").hand(B, "Opt");
+    let mut s = in_subgame(s.exile(A, "Craw Wurm"));
+    s.priority(A).cast(A, "Fetch").pass().pass().expects(A, Reason::ChooseObjects);
+    let mut there = s.candidates();
+    there.sort();
+    // Also the spell that began it.
+    assert_eq!(there, ["Craw Wurm", "Hill Giant", "Shock", "Subgame", "Watched"]);
+    s.select(&["Watched"]);
+    assert!(s.stack().is_empty());
+    let seen = s.game.observe(A);
+    assert_eq!(seen.main.as_ref().unwrap().battlefield.len(), 2);
+    s.game.check_invariants().unwrap();
+    s.priority(A).cast(A, "Fetch").pass().pass().select(&["Subgame"]);
+    s.game.check_invariants().unwrap();
+    s.priority(B).cast(B, "Win").pass().pass();
+    // The rest of the spell has been followed, though its card isn't on the stack any more.
+    assert_eq!((s.life(A), s.life(B)), (15, 21));
+    assert_eq!(s.stack(), ["Watched ability"]);
+    assert_eq!(
+        (s.names(A, Zone::Library).len(), s.names(A, Zone::Graveyard)),
+        (14, vec!["Shock".into()])
+    );
+    s.pass().pass();
+    assert_eq!(s.life(A), 18);
     s.game.check_invariants().unwrap();
 }
