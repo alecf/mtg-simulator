@@ -209,9 +209,9 @@ impl GameBuilder {
             return Err(format!("{} can't be in an Attraction deck", c.name));
         }
         let dungeons = self.reference.dungeons.clone();
-        let reference = self
-            .reference
-            .needed_by(brought.chain(supplementary).chain(self.placed.iter().map(|p| &p.card)));
+        let all = brought.chain(supplementary).chain(self.placed.iter().map(|p| &p.card));
+        let synonyms = self.reference.synonyms(all.clone());
+        let reference = self.reference.needed_by(all);
         let mut counters = self.counters;
         // Controlled since 1 < turn began 2 < came in this turn 3.
         let (settled, began, recent) = (1, 2, 3);
@@ -219,6 +219,7 @@ impl GameBuilder {
         g.clock = recent;
         g.reference = reference;
         g.dungeons = dungeons;
+        g.synonyms = synonyms;
         for (i, p) in g.players.iter_mut().enumerate() {
             p.life = self.life[i].unwrap_or(p.life);
             p.counters = std::mem::take(&mut counters[i]);
@@ -449,6 +450,7 @@ impl Game {
             to_control: vec![],
             resolving: None,
             dungeons: Arc::default(),
+            synonyms: Arc::default(),
             main: None,
             reference: None,
             quiet: Default::default(),

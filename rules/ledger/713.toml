@@ -165,6 +165,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/melding.rs::neither_transformed_nor_face_down",
+  "crates/cards/tests/rules/reviewed_cards.rs::a_meld_card_enters_face_down",
 ]
 
 ["713.8"]

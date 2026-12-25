@@ -1647,7 +1647,11 @@ impl Game {
                 *from = o.attached;
                 (o.attached, o.timestamp) = (Some(*to), now);
             }
-            Event::Shuffle { player, except, under } => self.shuffle(*player, except, under),
+            Event::Shuffle { player, except, under } => {
+                self.note_chance();
+                self.shuffle(*player, except, under);
+            }
+            Event::FlipCoin { .. } | Event::RollDice { .. } => self.note_chance(),
             Event::ShuffleAttractions { player } => self.shuffle_attractions(*player),
             Event::Arrange { player, by, cards } => self.arrange(*player, *by, cards),
             Event::Reveal { cards, to } => self.show(cards, *to),
@@ -1718,8 +1722,6 @@ impl Game {
             Event::Damage { .. }
             | Event::Destroy { .. }
             | Event::Mill { .. }
-            | Event::FlipCoin { .. }
-            | Event::RollDice { .. }
             | Event::Die { .. }
             | Event::Regenerated { .. }
             | Event::Prevented { .. }
@@ -2290,11 +2292,13 @@ impl Game {
         }
         let also_new = also.clone();
         m.also = also;
-        // Each card counts, whatever becomes of it. [CR 700.11]
+        // Each card that is put there counts, whatever becomes of it. [CR 700.11, 731.3e]
         if to == Zone::Graveyard {
             let cards = [new].into_iter().chain(also_new);
             let permanent = cards.filter(|o| {
-                matches!(self.obj(*o).kind, ObjKind::Card(_))
+                let there = self.obj(*o);
+                there.zone == Zone::Graveyard
+                    && matches!(there.kind, ObjKind::Card(_))
                     && self.printed(*o).types.is_permanent()
             });
             let n = permanent.count() as u32;

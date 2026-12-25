@@ -54,6 +54,7 @@ code = [
   "crates/engine/src/daytime.rs::check_time",
 ]
 tests = [
+  "crates/cards/tests/rules/reviewed_cards.rs::spells_cast_at_night",
   "crates/cards/tests/rules/turning.rs::day_and_night",
   "crates/cards/tests/rules/turning.rs::night_becomes_day",
 ]

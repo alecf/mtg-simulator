@@ -1064,7 +1064,7 @@ impl Game {
             }
             Filter::Multicolored => c.colors.len() > 1,
             // An object without a name shares it with nothing. [CR 201.2a]
-            Filter::Named(name) => c.is_named(name),
+            Filter::Named(name) => self.has_name(c, name),
             Filter::FirstPrintedIn(set) => c.names().any(|n| set.has(n)),
             Filter::HostFor(r) => {
                 let mut what = self.refs(r, s).into_iter().filter_map(Entity::object);

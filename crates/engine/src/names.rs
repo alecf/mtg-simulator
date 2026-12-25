@@ -19,6 +19,16 @@ pub struct Reference {
     asks: Arc<BTreeMap<Arc<str>, bool>>,
     /// The dungeon cards among them. Each player owns one of each outside the game. [CR 309.2]
     pub(crate) dungeons: Arc<Vec<Arc<Chars>>>,
+    /// The names that stand for others. [CR 201.3a]
+    synonyms: Synonyms,
+}
+/// Each name that is interchangeable with that of another card, and the one that counts for both.
+/// [CR 201.3, 201.3a]
+pub(crate) type Synonyms = Arc<BTreeMap<Arc<str>, Arc<str>>>;
+fn add_synonym(all: &mut Synonyms, c: &CardDef) {
+    if let Some(other) = &c.same_as {
+        Arc::make_mut(all).insert(c.name.clone(), other.clone());
+    }
 }
 /// Whether its text has a player choose a card name or creates a token by the name of a card, or
 /// gives something that does.
@@ -37,12 +47,19 @@ impl Reference {
         let (cards, known) = (Arc::make_mut(&mut self.cards), Arc::make_mut(&mut self.asks));
         for c in more {
             known.insert(c.name.clone(), asks(&c));
+            add_synonym(&mut self.synonyms, &c);
             if is_dungeon(&c) {
                 Arc::make_mut(&mut self.dungeons).push(Arc::new(Chars::of_card(&c)));
             }
             cards.push(c);
         }
         self
+    }
+    /// Those of these cards as well.
+    pub(crate) fn synonyms<'a>(&self, more: impl Iterator<Item = &'a Arc<CardDef>>) -> Synonyms {
+        let mut all = self.synonyms.clone();
+        more.for_each(|c| add_synonym(&mut all, c));
+        all
     }
     /// The cards, if one of these needs them.
     pub(crate) fn needed_by<'a>(
@@ -89,6 +106,11 @@ pub(crate) fn different(all: &[Vec<&str>]) -> i32 {
 }
 
 impl Game {
+    /// Whether something is "named [name]". It doesn't matter which of several interchangeable names
+    /// that is. [CR 201.2, 201.3a]
+    pub(crate) fn has_name(&self, c: &Chars, name: &str) -> bool {
+        c.is_named(name) || self.synonyms.get(name).is_some_and(|other| c.is_named(other))
+    }
     /// What the Oracle card reference says about the card with this name. [CR 111.11]
     pub(crate) fn oracle(&self, name: &str) -> Option<Arc<Chars>> {
         let own = self.cards.iter().map(|c| &c.def);

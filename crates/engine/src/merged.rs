@@ -6,7 +6,7 @@ use std::sync::Arc;
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    card::{Filter, Other},
+    card::{Filter, Keyword, Other},
     eval::Scope,
     event::{Event, Move},
     state::{Departed, FaceDown, Game, ObjKind, Object, PlayerSet, Zone},
@@ -124,7 +124,8 @@ impl Game {
         let Some(sides) = &whole.other else { return (**whole).clone() };
         let c = match sides.layout {
             Layout::Flip if flipped => &sides.each[0],
-            l if l.is_double_faced() && p.side > 0 => &sides.each[0],
+            // It is still the face that is up, or prototyped. [CR 719.3b]
+            l if l.lasts() && p.side > 0 => &sides.each[0],
             _ => whole,
         };
         let gone = sides.layout.is_double_faced() || sides.layout == Layout::Flip;
@@ -256,6 +257,19 @@ impl Game {
             let o = self.objects.get_mut(obj);
             o.side = 1 - o.side;
         }
+    }
+    /// Whether a permanent that daybound or nightbound may turn is "back face up". Of a merged
+    /// permanent that is said of the double-faced component the ability is printed on, or else of
+    /// any one that it has. [CR 702.145c, 702.145f, 731.2i]
+    pub(crate) fn is_back_up(&self, obj: ObjId) -> bool {
+        let o = self.obj(obj);
+        let faces = || self.merged_parts(o).iter().filter(|p| self.other_face(p).is_some());
+        let turns = |p: &&Part| {
+            let c = self.part_chars(p, false);
+            c.has(Keyword::Daybound) || c.has(Keyword::Nightbound)
+        };
+        let part = faces().find(turns).or_else(|| faces().next());
+        part.map_or_else(|| self.is_transformed(o), |p| p.side > 0)
     }
     /// The face of a component that isn't up, if it can transform to that.
     pub(crate) fn other_face(&self, p: &Part) -> Option<Chars> {

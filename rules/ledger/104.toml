@@ -181,7 +181,9 @@ hash = "d347802e9752"
 status = "implemented"
 code = [
   "crates/engine/src/event.rs",
+  "crates/engine/src/repeat.rs",
   "crates/engine/src/repeat.rs::check_for_loop",
+  "crates/engine/src/repeat.rs::shape",
   "crates/engine/src/state.rs::plan",
 ]
 tests = [
@@ -189,6 +191,8 @@ tests = [
   "crates/cards/tests/rules/ending.rs::a_loop_goes_on_if_everyone_passes",
   "crates/cards/tests/rules/ending.rs::a_loop_of_mandatory_actions_is_a_draw",
   "crates/cards/tests/rules/ending.rs::a_loop_with_a_choice_goes_on",
+  "crates/cards/tests/rules/reviewed_cards.rs::a_loop_that_chance_ends",
+  "crates/cards/tests/rules/reviewed_cards.rs::a_loop_that_uses_something_up",
 ]
 
 ["104.4c"]

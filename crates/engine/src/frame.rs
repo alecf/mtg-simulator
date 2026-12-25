@@ -756,6 +756,8 @@ impl Game {
             StepStage::CleanupCheck => {
                 self.frames.push(Frame::Step(StepStage::End));
                 let due = self.state_based_actions(&[], &[]).map_or(true, |v| !v.is_empty());
+                // [CR 704.5u]
+                let due = due || self.without_sector(&[]).is_some();
                 if due || !self.triggered.is_empty() {
                     self.turn.queue.push_front(Planned { step, phase: self.turn.phase });
                     self.push_priority();
@@ -1256,13 +1258,16 @@ impl Game {
             }
         };
         // [CR 704.5j]
+        // It is enough to have one name in common, and what has none has nothing in common.
+        // [CR 201.2a, 201.3a]
         let mut legends: BTreeMap<(PlayerId, &str), Vec<ObjId>> = BTreeMap::new();
         for &obj in &self.battlefield {
             let c = self.chars(obj);
             if c.supertypes.contains(Supertype::Legendary) {
                 let p = self.obj(obj).controller.expect("it is a permanent");
-                let name = c.same_as.as_ref().unwrap_or(&c.name); // [CR 201.3a]
-                legends.entry((p, name)).or_default().push(obj);
+                for name in c.names() {
+                    legends.entry((p, name)).or_default().push(obj);
+                }
             }
         }
         legends.retain(|_, v| v.len() > 1);

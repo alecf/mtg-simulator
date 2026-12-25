@@ -40,6 +40,7 @@ tests = [
   "crates/cards/tests/rules/ending.rs::losing_together_is_a_draw",
   "crates/cards/tests/rules/ending.rs::zero_life_loses",
   "crates/cards/tests/rules/planeswalkers.rs::keeping_a_dying_legend",
+  "crates/cards/tests/rules/reviewed_cards.rs::sectors_in_the_cleanup_step",
 ]
 
 ["704.4"]
@@ -187,6 +188,7 @@ tests = [
   "crates/cards/tests/rules/copies.rs::double_major",
   "crates/cards/tests/rules/planeswalkers.rs::keeping_a_dying_legend",
   "crates/cards/tests/rules/planeswalkers.rs::two_legendary_permanents_with_one_name",
+  "crates/cards/tests/rules/reviewed_cards.rs::legends_without_names",
   "crates/cards/tests/rules/stickers.rs::different_names",
   "crates/cards/tests/rules/x.rs::a_legendary_token",
 ]
@@ -288,10 +290,12 @@ status = "implemented"
 code = [
   "crates/engine/src/frame.rs",
   "crates/engine/src/frame.rs::step_priority",
+  "crates/engine/src/frame.rs::step_step",
   "crates/engine/src/sectors.rs::without_sector",
 ]
 tests = [
   "crates/cards/tests/rules/leftovers.rs::assigning_creatures_to_sectors",
+  "crates/cards/tests/rules/reviewed_cards.rs::sectors_in_the_cleanup_step",
 ]
 
 ["704.5v"]

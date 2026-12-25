@@ -1,6 +1,6 @@
 # Progress
 
-**Milestone:** M8 (multiplayer and variants). M0 to M7 are done and tagged.
+**Milestone:** M8. M0 to M6 are done and tagged; M7 is done but for its mutation run and tag.
 
 ## Done
 - M0: CR pinned and parsed (3,183 rules, 278 examples), ledger with generated

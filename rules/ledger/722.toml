@@ -41,6 +41,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/frames.rs::a_station_card",
+  "crates/cards/tests/rules/reviewed_cards.rs::sizes_in_other_zones",
 ]
 
 ["722.3"]

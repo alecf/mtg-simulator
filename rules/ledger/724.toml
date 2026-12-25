@@ -49,6 +49,7 @@ tests = [
   "crates/cards/tests/rules/leftovers.rs::an_agent_in_a_controlled_turn",
   "crates/cards/tests/rules/leftovers.rs::opposition_agent",
   "crates/cards/tests/rules/leftovers.rs::word_of_command",
+  "crates/cards/tests/rules/reviewed_cards.rs::converted_by_word_of_command",
 ]
 
 ["724.3"]

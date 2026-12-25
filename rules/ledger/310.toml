@@ -30,6 +30,9 @@ note = "The list of battle types is in 205.3q; Siege is handled by 310.12a."
 hash = "e2b8185531d2"
 status = "definitional"
 note = "Defined by 310.4a-c."
+code = [
+  "crates/engine/src/layers.rs::finish",
+]
 
 ["310.4a"]
 hash = "923e28d49811"

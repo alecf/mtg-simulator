@@ -31,7 +31,7 @@ impl Game {
     pub(crate) fn day_and_night(&self) -> Vec<Event> {
         let with = |k| self.battlefield.iter().copied().filter(move |o| self.chars(*o).has(k));
         let turns = |k| with(k).filter(move |o| self.can_transform_by(*o, Some(k)));
-        let is_back = |o: &ObjId| self.is_transformed(self.obj(*o));
+        let is_back = |o: &ObjId| self.is_back_up(*o);
         let turn = |obj| Event::Transform { obj };
         match self.time {
             None if with(Keyword::Daybound).next().is_some() => {

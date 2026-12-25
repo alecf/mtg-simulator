@@ -6,6 +6,7 @@
 //! timestamps by their rank.
 
 use crate::{
+    card::Ability,
     decision::{Answer, Choice, Decision, Next, Reason},
     event::Event,
     state::*,
@@ -26,6 +27,9 @@ const PATIENCE: u32 = 50;
 /// The same state this many times is a loop. Players who passed although they
 /// could have done something get a second chance.
 const TIMES: u32 = 3;
+/// The same if something in it is up to chance: if there is a way out that chance can take, it has
+/// practically always been taken by then. [CR 104.4b]
+const TIMES_WITH_CHANCE: u32 = 1000;
 
 /// What is counted for a turn, such as the life a player lost, grows in a loop, although nothing
 /// may care. From here on it is just a lot.
@@ -38,6 +42,8 @@ pub(crate) struct Quiet {
     seen: BTreeMap<u64, u32>,
     /// Somebody had to choose something.
     chose: bool,
+    /// Something was up to chance.
+    chance: bool,
     /// The question is whether to pay so that something else doesn't happen.
     pub(crate) unless: bool,
     /// This is a copy of the game, made to find out where choices lead.
@@ -132,6 +138,11 @@ impl Game {
         }
     }
 
+    /// Coins, dice, or the order of a library decide what happens next.
+    pub(crate) fn note_chance(&mut self) {
+        self.quiet.chance = true;
+    }
+
     /// Remember what a player does with priority.
     fn note_act(&mut self, p: PlayerId, i: usize) {
         let act = (i != 0).then_some(i);
@@ -194,7 +205,7 @@ impl Game {
             let state = self.shape(false);
             let n = self.quiet.seen.entry(state).or_default();
             *n += 1;
-            if *n == TIMES {
+            if *n >= if self.quiet.chance { TIMES_WITH_CHANCE } else { TIMES } {
                 if self.quiet.chose && !self.no_way_out() {
                     self.quiet = Quiet::default();
                 } else {
@@ -264,6 +275,13 @@ impl Game {
             .and_then(|()| (&t.struck, t.regular, &t.extra).serialize(&mut s))
             .and_then(|()| (&self.triggered, &self.delayed).serialize(&mut s))
             .expect("hashing can't fail");
+        // How much is left of what is used up, which ends some day. [CR 104.4b, 615.7]
+        let rules = self.lasting.iter().flat_map(|e| &e.rules);
+        let shields = rules.filter_map(|a| match a {
+            Ability::Replace(r) => r.next.as_ref(),
+            _ => None,
+        });
+        shields.for_each(|next| next.hash(&mut s.hash));
         while let Some(id) = s.todo.pop() {
             self.object(id).serialize(&mut s).expect("hashing can't fail");
         }

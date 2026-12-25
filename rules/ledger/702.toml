@@ -4461,6 +4461,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/insets.rs::fuse",
+  "crates/cards/tests/rules/reviewed_cards.rs::fused_from_left_to_right",
 ]
 
 ["702.103"]
@@ -5326,6 +5327,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/insets.rs::aftermath",
+  "crates/cards/tests/rules/reviewed_cards.rs::aftermath_that_does_not_resolve",
 ]
 
 ["702.128"]
@@ -5965,6 +5967,7 @@ code = [
   "crates/engine/src/replace.rs::apply_to",
 ]
 tests = [
+  "crates/cards/tests/rules/reviewed_cards.rs::modal_cards_enter_transformed",
   "crates/cards/tests/rules/turning.rs::copies_stay_as_they_are",
   "crates/cards/tests/rules/turning.rs::daybound",
 ]
@@ -5975,8 +5978,10 @@ status = "implemented"
 code = [
   "crates/engine/src/daytime.rs::day_and_night",
   "crates/engine/src/keywords.rs::written",
+  "crates/engine/src/merged.rs::is_back_up",
 ]
 tests = [
+  "crates/cards/tests/rules/reviewed_cards.rs::a_merged_werewolf",
   "crates/cards/tests/rules/turning.rs::copies_stay_as_they_are",
   "crates/cards/tests/rules/turning.rs::day_and_night",
 ]
@@ -6010,8 +6015,10 @@ status = "implemented"
 code = [
   "crates/engine/src/daytime.rs::day_and_night",
   "crates/engine/src/keywords.rs::written",
+  "crates/engine/src/merged.rs::is_back_up",
 ]
 tests = [
+  "crates/cards/tests/rules/reviewed_cards.rs::a_merged_werewolf",
   "crates/cards/tests/rules/turning.rs::day_and_night",
   "crates/cards/tests/rules/turning.rs::night_becomes_day",
 ]
@@ -6519,6 +6526,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/insets.rs::a_prototype",
+  "crates/cards/tests/rules/reviewed_cards.rs::mutating_under_a_prototype",
 ]
 
 ["702.161"]
@@ -6553,10 +6561,12 @@ status = "implemented"
 code = [
   "crates/engine/src/announce.rs::casting_costs",
   "crates/engine/src/card.rs::def",
+  "crates/engine/src/faces.rs::ways_to_cast",
   "crates/engine/src/keywords.ron",
 ]
 tests = [
   "crates/cards/tests/rules/insets.rs::more_than_meets_the_eye",
+  "crates/cards/tests/rules/reviewed_cards.rs::converted_by_word_of_command",
 ]
 
 ["702.163"]

@@ -36,6 +36,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/frames.rs::a_case",
+  "crates/cards/tests/rules/reviewed_cards.rs::solved_for_good",
 ]
 
 ["720.3c"]

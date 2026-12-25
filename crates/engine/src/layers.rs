@@ -1207,11 +1207,13 @@ impl Game {
             (p, t) = (p.or(Some(0)), t.or(Some(0))); // [CR 208.5]
         }
         let count = |kind| Some(o.counters.get(kind).map_or(0, |n| *n as i32));
+        // Of a permanent that isn't one, there is no such characteristic. [CR 306.5, 310.4]
         // [CR 306.5c, 310.4c]
         let walker = on_battlefield && now.is(CardType::Planeswalker);
         let battle = on_battlefield && now.is(CardType::Battle);
-        let loyalty = if walker { count(&*LOYALTY) } else { now.loyalty };
-        let defense = if battle { count(&*DEFENSE) } else { now.defense };
+        let elsewhere = |printed: Option<i32>| printed.filter(|_| !on_battlefield);
+        let loyalty = if walker { count(&*LOYALTY) } else { elsewhere(now.loyalty) };
+        let defense = if battle { count(&*DEFENSE) } else { elsewhere(now.defense) };
         if (p, t, loyalty, defense) != (now.power, now.toughness, now.loyalty, now.defense) {
             let c = self.working_on(id);
             (c.power, c.toughness, c.loyalty, c.defense) = (p, t, loyalty, defense);

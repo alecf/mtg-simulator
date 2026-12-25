@@ -1384,6 +1384,7 @@ code = [
   "crates/engine/src/replace.rs::apply_to",
 ]
 tests = [
+  "crates/cards/tests/rules/reviewed_cards.rs::modal_cards_enter_transformed",
   "crates/cards/tests/rules/turning.rs::the_back_is_a_sorcery",
 ]
 examples = [

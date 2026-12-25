@@ -38,10 +38,12 @@ tests = [
 hash = "bb2b208243d9"
 status = "implemented"
 code = [
+  "crates/engine/src/layers.rs::finish",
   "crates/engine/src/view.rs::tap_for",
 ]
 tests = [
   "crates/cards/tests/rules/card_parts.rs::numbers_of_creatures_and_planeswalkers",
+  "crates/cards/tests/rules/reviewed_cards.rs::no_loyalty_without_a_planeswalker",
 ]
 
 ["306.5a"]

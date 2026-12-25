@@ -107,12 +107,13 @@ pub(crate) enum Next {
     Ask(PlayerId, Reason, Kind, Option<Sticking>),
 }
 
-/// The words of a name. A blank line isn't one. [CR 123.6a]
+/// The words of a name. A blank line isn't one, nor is what is written between two names.
+/// [CR 123.6a, 709.4a]
 pub(crate) fn words(name: &str) -> usize {
     name.split(' ').filter(|w| is_word(w)).count()
 }
 fn is_word(w: &str) -> bool {
-    !w.is_empty() && w.chars().any(|c| c != '_')
+    !w.is_empty() && w != "//" && w.chars().any(|c| c != '_')
 }
 /// With this added after so many of its words, or at the end if it has fewer. A blank line there is
 /// where it is written. [CR 123.6, 123.6b, 123.6c]
@@ -339,7 +340,7 @@ mod tests {
     fn words_in_names() {
         assert_eq!(words("It That Betrays"), 3);
         assert_eq!((words("Wolf in _____ Clothing"), words("_____-o-saurus")), (3, 1));
-        assert_eq!(words(""), 0);
+        assert_eq!((words(""), words("Bottomless Pool // Locker Room")), (0, 4));
         let add = |n| add_word("Bear Cub", "Dark", n);
         assert_eq!([add(0), add(1), add(2)], ["Dark Bear Cub", "Bear Dark Cub", "Bear Cub Dark"]);
         assert_eq!(add(5), "Bear Cub Dark");

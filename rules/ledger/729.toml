@@ -8,6 +8,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/dungeons.rs::rad_counters",
+  "crates/cards/tests/rules/reviewed_cards.rs::who_controls_the_rad_ability",
 ]
 
 ["729.1a"]
