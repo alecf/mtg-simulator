@@ -16,6 +16,7 @@ mod characteristics;
 mod combat;
 mod combat_corners;
 mod combat_keywords;
+mod commander;
 mod conditional_combat;
 mod copies;
 mod corners;

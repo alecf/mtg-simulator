@@ -506,7 +506,11 @@ impl Game {
         });
         let x = match a {
             Ability::Special(x) => &**x,
-            Ability::Companion { .. } if self.player(p).companion == Some(obj) => &*COMPANION,
+            Ability::Companion { .. }
+                if self.player(p).companion == Some(obj) && self.may_come_in(self.obj(obj)) =>
+            {
+                &*COMPANION
+            }
             _ => return None,
         };
         let o = self.present(obj)?;
@@ -540,6 +544,7 @@ impl Game {
     pub(crate) fn playable(&self, p: PlayerId) -> Vec<ObjId> {
         let mut out = self.player(p).hand.clone();
         out.extend(self.allowed(p));
+        out.extend(self.castable_leaders(p));
         let others = self.borrows(p, Zone::Graveyard).then(|| self.apnap().filter(|q| *q != p));
         let others = others.into_iter().flatten().flat_map(|q| &self.player(q).graveyard);
         let own = self.player(p).graveyard.iter().chain(&self.exile);
@@ -556,6 +561,7 @@ impl Game {
         let o = self.obj(card);
         let own = match o.zone {
             Zone::Hand if o.owner == p => return true,
+            Zone::Command => return self.is_castable_leader(p, card),
             Zone::Graveyard => o.owner == p || self.borrows(p, Zone::Graveyard),
             Zone::Exile => true,
             _ => false,

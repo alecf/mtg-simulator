@@ -15,6 +15,7 @@ mod announce;
 pub mod card;
 mod chance;
 mod combat;
+pub mod commanders;
 mod daytime;
 pub mod decision;
 pub mod dungeons;
@@ -57,6 +58,7 @@ pub mod types;
 pub mod view;
 pub mod words;
 
-pub use game::{Deck, GameBuilder, PlacedFaceDown, PlacedOn, Placement};
+pub use commanders::Leader;
+pub use game::{Deck, GameBuilder, Leads, PlacedFaceDown, PlacedOn, Placement};
 pub use shared::Shared;
 pub use state::Game;

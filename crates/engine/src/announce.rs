@@ -770,13 +770,16 @@ impl Game {
     fn usable_by(&self, p: PlayerId) -> impl Iterator<Item = ObjId> + use<'_> {
         let own = [&self.player(p).hand, &self.player(p).graveyard];
         let emblems = self.command.iter().filter(move |o| self.obj(**o).controller == Some(p));
+        // Cards that say so can be used in the command zone, by their owner. [CR 113.6b, 109.4]
+        let there = |o: &&ObjId| matches!(self.obj(**o).kind, ObjKind::Card(_));
+        let leaders = self.command.iter().filter(there).filter(move |o| self.obj(**o).owner == p);
         let anybodys = move |o: &ObjId| {
             self.obj(*o).controller != Some(p)
                 && self.chars(*o).activated().any(|(_, a)| a.anybody)
                 && self.in_range(p, (*o).into())
         };
         let others = self.battlefield.iter().copied().filter(anybodys);
-        let own = own.into_iter().flatten().chain(emblems).copied();
+        let own = own.into_iter().flatten().chain(emblems).chain(leaders).copied();
         self.controlled_by(p).chain(own).chain(others)
     }
 
@@ -2510,6 +2513,10 @@ impl Game {
                 && !self.is_moving(*o)
         };
         match cost {
+            // "Reveal this card from your hand or from the command zone". [CR 702.49d]
+            Cost::Reveal(_) if self.obj(s.source).zone == Zone::Command => {
+                Some(s.source).into_iter().filter(ok).collect()
+            }
             Cost::Discard(_) | Cost::Reveal(_) => {
                 self.player(p).hand.iter().copied().filter(ok).collect()
             }
@@ -2640,7 +2647,9 @@ impl Game {
             Cost::Life(v) => {
                 // [CR 119.4, 119.4b, 119.8]
                 let n = self.value(v, s, None);
-                n <= 0 || self.player(p).life >= n && !self.cant_lose_life(p)
+                // [CR 903.4f]
+                let undefined = *v == Value::CommanderColors && self.identity(p).is_none();
+                !undefined && (n <= 0 || self.player(p).life >= n && !self.cant_lose_life(p))
             }
             // [CR 119.7]
             Cost::GainLife { who, amount } => {

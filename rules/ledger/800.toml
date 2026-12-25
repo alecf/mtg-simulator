@@ -144,6 +144,7 @@ code = [
   "crates/engine/src/leaving.rs",
   "crates/engine/src/leaving.rs::had_by_the_departed",
   "crates/engine/src/leaving.rs::hand_size",
+  "crates/engine/src/trigger.rs::remembered",
 ]
 tests = [
   "crates/cards/tests/rules/multiplayer.rs::entropic_specter",

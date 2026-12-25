@@ -55,8 +55,14 @@ tests = [
 
 ["103.2c"]
 hash = "1ead146af7bd"
-status = "todo"
-note = "M8: Commander."
+status = "implemented"
+code = [
+  "crates/engine/src/commanders.rs::set_out",
+  "crates/engine/src/frame.rs::step_setup",
+]
+tests = [
+  "crates/cards/tests/rules/commander.rs::starting_a_game",
+]
 
 ["103.2d"]
 hash = "0dc4db7145f8"
@@ -103,6 +109,7 @@ hash = "d174fa031c3e"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::you",
+  "crates/engine/src/commanders.rs::life",
   "crates/engine/src/state.rs::plan",
 ]
 tests = [
@@ -121,13 +128,23 @@ note = "M8: Vanguard."
 
 ["103.4c"]
 hash = "7cfe873914a4"
-status = "todo"
-note = "M8: Commander."
+status = "implemented"
+code = [
+  "crates/engine/src/commanders.rs::life",
+]
+tests = [
+  "crates/cards/tests/rules/commander.rs::starting_a_game",
+]
 
 ["103.4d"]
 hash = "4b32e7202dbc"
-status = "todo"
-note = "M8: Brawl."
+status = "implemented"
+code = [
+  "crates/engine/src/commanders.rs::life",
+]
+tests = [
+  "crates/cards/tests/rules/commander.rs::starting_a_game_of_brawl",
+]
 
 ["103.4e"]
 hash = "c3d8f54bed58"

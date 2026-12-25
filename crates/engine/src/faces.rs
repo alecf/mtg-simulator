@@ -292,6 +292,7 @@ impl Game {
         self.sides(card).is_some_and(|s| s.layout == Layout::Modal && s.each[0].is(CardType::Land))
             && {
                 let g = self.with_form(card, Form::Side(1));
+                // One in the command zone can only be cast. [CR 903.8]
                 g.playable(p).contains(&card) && g.could_play_land(p, card)
             }
     }

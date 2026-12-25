@@ -124,6 +124,7 @@ code = [
   "crates/engine/src/state.rs::works_in",
 ]
 tests = [
+  "crates/cards/tests/rules/commander.rs::only_its_owner_can_cast_it",
   "crates/cards/tests/rules/replacing.rs::from_anywhere",
   "crates/cards/tests/rules/triggers.rs::abilities_work_on_the_battlefield",
 ]
@@ -142,10 +143,12 @@ tests = [
 hash = "ce5bb9717364"
 status = "implemented"
 code = [
+  "crates/engine/src/announce.rs::usable_by",
   "crates/engine/src/card.rs::def",
   "crates/engine/src/card.rs::hand",
 ]
 tests = [
+  "crates/cards/tests/rules/commander.rs::abilities_in_the_command_zone",
   "crates/cards/tests/rules/outside.rs::retriever_phoenix",
   "crates/cards/tests/rules/x.rs::a_trigger_in_the_graveyard",
 ]
@@ -270,6 +273,9 @@ examples = [
 hash = "0b55255764a3"
 status = "todo"
 note = "M9: deck construction."
+code = [
+  "crates/engine/src/card.rs::def",
+]
 
 ["113.6p"]
 hash = "ae500473246c"

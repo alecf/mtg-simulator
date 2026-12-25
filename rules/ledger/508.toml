@@ -499,8 +499,13 @@ tests = [
 
 ["508.7e"]
 hash = "b80755b645b8"
-status = "todo"
-note = "M8: limited range of influence."
+status = "implemented"
+code = [
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/ranges.rs::turning_an_attack_aside",
+]
 
 ["508.8"]
 hash = "d1874fb42eca"

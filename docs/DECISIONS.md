@@ -311,3 +311,19 @@ decklist) until a card has been brought in without being shown.
   The game's result is that of the players who go on.
 - **Who is part of a loop** (801.16): the controllers of what is next to resolve while the states come round
   again. What waits below on the stack all the while isn't part of it.
+
+## Commander (903)
+- **A deck's commanders are given apart from its other cards** (`Deck.commanders`), each perhaps with
+  the color chosen for it (607.2p), since that choice applies while the deck is made. A game only refuses
+  more than two. Whether a deck is legal is for the deck checker, so that experiments can bend it.
+- **Color identity is worked out from the card data** (903.4): mana symbols in costs and abilities, color
+  indicators, and what defines colors, on every face. `check_oracle.py` compares it with Scryfall for
+  every card. Basic land types are apart from it (903.5d).
+- **The state-based action asks once** (903.9a): one question to the owner for all of their commanders that
+  have just been put into a graveyard or exile. An owner who can't know that a face-down exiled card
+  is their commander isn't asked, because the question would tell them.
+- **Going to the command zone instead of a hand or library** (903.9b) is an ordinary replacement effect
+  without a source. It alone can apply again to the same event.
+- **Cards from outside a Commander game** (903.11a) that don't fit the commander, or that share a name
+  with a card their owner has in the game, aren't among those that can be chosen. For a companion, its
+  special action isn't offered.

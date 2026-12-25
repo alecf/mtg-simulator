@@ -49,11 +49,13 @@ note = "The list of characteristics, which is the struct Chars."
 hash = "e150aa25269a"
 status = "implemented"
 code = [
+  "crates/engine/src/announce.rs::usable_by",
   "crates/engine/src/eval.rs::all_refs",
   "crates/engine/src/state.rs::cast_with",
 ]
 tests = [
   "crates/cards/tests/rules/casting.rs::a_new_object_in_every_zone",
+  "crates/cards/tests/rules/commander.rs::abilities_in_the_command_zone",
 ]
 
 ["109.4a"]

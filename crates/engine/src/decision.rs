@@ -133,6 +133,9 @@ pub enum Reason {
     WhoChooses,
     /// Which opponent is the defending player. [CR 507.1]
     DefendingPlayer,
+    /// Which of their commanders to put into the command zone from where they are now.
+    /// [CR 903.9a]
+    CommandZone,
     /// Whose life total one of the players gets. [CR 119.7, 119.8]
     LifeTotal,
     /// What goes into the first of two piles. The rest is the second. [CR 700.3]

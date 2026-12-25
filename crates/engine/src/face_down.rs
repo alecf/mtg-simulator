@@ -53,7 +53,7 @@ impl Game {
     pub(crate) fn casts_as(&self, p: PlayerId) -> Vec<Choice> {
         let own = self.player(p);
         let places = self.apnap().flat_map(|q| &self.player(q).graveyard);
-        let places = own.hand.iter().chain(places).chain(&self.exile);
+        let places = own.hand.iter().chain(places).chain(&self.exile).chain(&self.command);
         let castable = |card: ObjId, form| {
             let g = self.with_form(card, form);
             g.is_playable(p, card)

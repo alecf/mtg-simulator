@@ -22,7 +22,8 @@ mod _native {
     /// The cards of a deck, of its sideboard, and of its Attraction deck, and the names of its
     /// sticker sheets.
     type List = Vec<(String, usize)>;
-    type Deck = (List, List, List, Vec<String>);
+    /// And its commanders, each perhaps with the color chosen for it.
+    type Deck = (List, List, List, Vec<String>, Vec<(String, Option<String>)>);
 
     fn error(e: impl ToString) -> PyErr {
         PyValueError::new_err(e.to_string())
@@ -42,12 +43,18 @@ mod _native {
             let found = mtg_cards::sticker_sheets().get(name.as_str()).cloned();
             found.ok_or_else(|| error(format!("unknown sticker sheet {name}")))
         };
-        let deck = |(main, sideboard, attractions, stickers): &Deck| {
+        let leader = |(name, color): &(String, Option<String>)| {
+            let unknown = || error(format!("unknown card {name}"));
+            let card = CardDb::fixtures().find(name).ok_or_else(unknown)?;
+            Ok(mtg_engine::Leader { card, color: parse(&json(color)?)? })
+        };
+        let deck = |(main, sideboard, attractions, stickers, commanders): &Deck| {
             Ok(mtg_engine::Deck {
                 main: cards(main)?,
                 sideboard: cards(sideboard)?,
                 attractions: cards(attractions)?,
                 stickers: stickers.iter().map(sheet).collect::<PyResult<_>>()?,
+                commanders: commanders.iter().map(leader).collect::<PyResult<_>>()?,
             })
         };
         lists.iter().map(deck).collect()

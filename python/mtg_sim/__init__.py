@@ -54,12 +54,16 @@ class DeckWithSideboard:
     """A deck, the cards that effects may bring in from outside the game, and perhaps an
     Attraction deck and the names of sticker sheets. An Attraction with certain numbers lit up is
     `Fortune Teller (2 4 6)`. If there are more than three sheets, each game picks three of them
-    at random."""
+    at random.
+
+    The commanders are cards besides those of `main`. For one that a color has to be chosen for,
+    as with The Prismatic Piper, give its name and the color: `("The Prismatic Piper", "Blue")`."""
 
     main: Mapping[str, int] | str
-    sideboard: Mapping[str, int] | str
+    sideboard: Mapping[str, int] | str = ""
     attractions: Mapping[str, int] | str = ""
     stickers: Sequence[str] = ()
+    commanders: Sequence[str | tuple[str, str]] = ()
 
 
 #: How many of each card, or lines such as `17 Forest`.
@@ -106,19 +110,24 @@ def parse_decklist(text: str) -> dict[str, int]:
 
 
 _List = list[tuple[str, int]]
+_Deck = tuple[_List, _List, _List, list[str], list[tuple[str, str | None]]]
 
 
-def _decks(decks: Iterable[Deck]) -> list[tuple[_List, _List, _List, list[str]]]:
+def _decks(decks: Iterable[Deck]) -> list[_Deck]:
     def cards(d: Mapping[str, int] | str) -> _List:
         cards = parse_decklist(d) if isinstance(d, str) else d
         if any(n < 0 for n in cards.values()):
             raise ValueError("a deck can't have a negative number of a card")
         return list(cards.items())
 
-    def one(d: Deck) -> tuple[_List, _List, _List, list[str]]:
+    def one(d: Deck) -> _Deck:
         if isinstance(d, DeckWithSideboard):
-            return cards(d.main), cards(d.sideboard), cards(d.attractions), list(d.stickers)
-        return cards(d), [], [], []
+            leaders: list[tuple[str, str | None]] = [
+                (c, None) if isinstance(c, str) else c for c in d.commanders
+            ]
+            others = cards(d.sideboard), cards(d.attractions), list(d.stickers)
+            return cards(d.main), *others, leaders
+        return cards(d), [], [], [], []
 
     return [one(d) for d in decks]
 
@@ -141,7 +150,10 @@ class Game:
         `first` is who takes the first turn; by default a random player gets to
         choose. Further options, with their defaults:
 
-        - `starting_life=20`, `hand_size=7`
+        - `commander=None`: "Commander" or "Brawl" for games in which decks have
+          commanders
+        - `starting_life=None`: 20 unless `commander` says otherwise
+        - `hand_size=7`
         - `attacks="Several"`: whom a player can attack in a multiplayer game: several
           opponents at once, or only "One", chosen as combat begins, or only the
           opponent to the "Left" or to the "Right"

@@ -73,7 +73,11 @@ impl Game {
     fn put_card(&mut self, card: CardId, zone: Zone) {
         let id = self.new_id();
         let owner = self.card(card).owner;
-        let known_by = if zone == Zone::Outside { PlayerSet::one(owner) } else { PlayerSet::NONE };
+        let known_by = match zone {
+            Zone::Outside => PlayerSet::one(owner),
+            Zone::Command => PlayerSet::ALL,
+            _ => PlayerSet::NONE,
+        };
         let object = Object::new(id, ObjKind::Card(card), zone, owner, self.clock);
         self.objects.insert(Object { known_by, ..object });
         self.zone_mut(zone, owner).push(id);
@@ -122,9 +126,13 @@ impl Game {
     pub(crate) fn begin_subgame(&mut self, winners: Slot) {
         let mut g = self.another();
         // Attraction decks go along, and Attractions that lie face up don't. [CR 730.2a]
-        let hidden =
-            |o: &Object| matches!(o.zone, Zone::Library | Zone::Outside | Zone::Attractions);
-        let cards = self.cards_there().into_iter().filter(|(_, o)| hidden(o));
+        // Commanders do, from the command zone. [CR 730.2c]
+        let goes = |o: &Object| match o.zone {
+            Zone::Library | Zone::Outside | Zone::Attractions => true,
+            Zone::Command => self.leads(&o.kind),
+            _ => false,
+        };
+        let cards = self.cards_there().into_iter().filter(|(_, o)| goes(o));
         let cards: Vec<_> = cards.map(|(c, o)| (c, o.id, o.zone)).collect();
         for (card, id, zone) in cards {
             self.ceases(id);
@@ -187,8 +195,12 @@ impl Game {
         let away = away.filter_map(|(p, _)| p.left.as_ref()).flat_map(|l| l.cards.clone());
         let there = self.cards_there().into_iter().map(|(c, o)| (c, o.zone));
         for (card, zone) in there.chain(away).collect::<Vec<_>>() {
-            // [CR 730.5a]
-            let zone = if zone == Zone::Outside { zone } else { self.deck_of(card) };
+            // [CR 730.5a, 730.5c]
+            let zone = match zone {
+                Zone::Outside => zone,
+                Zone::Command if self.card(card).leads => zone,
+                _ => self.deck_of(card),
+            };
             // The numbers used in the subgame aren't used again.
             game.next_obj = game.next_obj.max(self.next_obj);
             game.put_card(card, zone);
@@ -218,7 +230,8 @@ impl Game {
         self.apply_layers();
         self.propose(self.shuffle_all());
     }
-    /// The deck that a card begins the game in.
+    /// The deck that a card begins the game in. Commanders are put into the command zone from
+    /// there, unless they have stayed in exile. [CR 728.5a]
     fn deck_of(&self, card: CardId) -> Zone {
         if self.card(card).def.is_attraction() { Zone::Attractions } else { Zone::Library }
     }

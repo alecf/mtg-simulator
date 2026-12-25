@@ -72,8 +72,13 @@ tests = [
 
 ["728.5a"]
 hash = "3567740774cd"
-status = "todo"
-note = "M8: Commander."
+status = "implemented"
+code = [
+  "crates/engine/src/new_games.rs::deck_of",
+]
+tests = [
+  "crates/cards/tests/rules/commander.rs::restarting",
+]
 
 ["728.6"]
 hash = "c33b3e588466"
@@ -87,5 +92,10 @@ tests = [
 
 ["728.7"]
 hash = "0a7df15f8499"
-status = "todo"
-note = "M8: limited range of influence."
+status = "implemented"
+code = [
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/ranges.rs::restarting_out_of_range",
+]

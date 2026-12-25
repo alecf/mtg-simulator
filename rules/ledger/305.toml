@@ -150,6 +150,7 @@ tests = [
 hash = "7a9839c14df0"
 status = "implemented"
 code = [
+  "crates/engine/src/commanders.rs::castable_leaders",
   "crates/engine/src/frame.rs::actions",
 ]
 tests = [

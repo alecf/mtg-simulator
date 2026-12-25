@@ -85,6 +85,9 @@ pub struct PlayerView {
     /// The names of the cards that they had face down when they left the game, which everybody
     /// saw then. [CR 702.143f, 708.9]
     pub shown: Vec<Arc<str>>,
+    /// The commanders of their deck. [CR 903.3]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub commanders: Vec<LeaderView>,
     /// The players within their range of influence, themselves included. [CR 801.2]
     pub reach: Vec<PlayerId>,
 }
@@ -94,6 +97,16 @@ pub struct StickerView {
     pub sticker: Arc<Sticker>,
     /// What it is on.
     pub on: Option<ObjId>,
+}
+
+/// What everybody knows about a commander.
+#[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
+pub struct LeaderView {
+    pub name: Arc<str>,
+    /// How often its owner has cast it from the command zone. [CR 903.8]
+    pub casts: u32,
+    /// How much combat damage it has dealt to each player. [CR 903.10a]
+    pub dealt: Vec<u32>,
 }
 
 #[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
@@ -112,6 +125,9 @@ pub struct ObjectView {
     /// The names of the cards that represent it, if there are several. [CR 713.5c]
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub parts: Vec<Arc<str>>,
+    /// A commander, as far as the viewer can tell. [CR 903.3]
+    #[serde(default, skip_serializing_if = "crate::card::is_false")]
+    pub commander: bool,
     /// It is prepared: a copy of its prepare spell is in exile. [CR 723.3a]
     pub prepared: bool,
     /// The sector it is in. [CR 702.158b]
@@ -173,6 +189,8 @@ impl Game {
                 dice: o.linked.values().flat_map(|l| l.dice.iter().copied()).collect(),
                 flipped: o.flipped,
                 parts: self.parts(o).iter().map(|p| self.part_name(o, p, viewer)).collect(),
+                commander: self.is_commander(o.id)
+                    && (o.face_down.is_none() || o.known_by.contains(viewer)),
                 prepared: o.prepared.is_some(),
                 sector: o.sector,
                 doors: o.doors,
@@ -245,6 +263,15 @@ impl Game {
                     mulligans: p.mulligans,
                     lost: p.lost,
                     shown: p.left.as_ref().map(|l| l.shown.clone()).unwrap_or_default(),
+                    commanders: (self.leaders(PlayerId(n as u8)))
+                        .map(|c| LeaderView {
+                            name: self.card(c).def.name.clone(),
+                            casts: p.casts.get(&c).copied().unwrap_or(0),
+                            dealt: (self.players.iter())
+                                .map(|q| q.dealt_by.get(&c).copied().unwrap_or(0))
+                                .collect(),
+                        })
+                        .collect(),
                     reach: {
                         let all = (0..self.players.len()).map(|i| PlayerId(i as u8));
                         all.filter(|q| p.reach.contains(*q)).collect()

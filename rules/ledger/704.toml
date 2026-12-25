@@ -379,13 +379,24 @@ note = "M8: Two-Headed Giant."
 
 ["704.6c"]
 hash = "485d27325596"
-status = "todo"
-note = "M8: Commander."
+status = "implemented"
+code = [
+  "crates/engine/src/commanders.rs::is_overrun",
+]
+tests = [
+  "crates/cards/tests/rules/commander.rs::commander_damage",
+]
 
 ["704.6d"]
 hash = "ec84c935abe6"
-status = "todo"
-note = "M8: Commander."
+status = "implemented"
+code = [
+  "crates/engine/src/commanders.rs::fallen",
+  "crates/engine/src/frame.rs::state_based_actions",
+]
+tests = [
+  "crates/cards/tests/rules/commander.rs::from_a_graveyard_or_exile",
+]
 
 ["704.6e"]
 hash = "d525eea58757"

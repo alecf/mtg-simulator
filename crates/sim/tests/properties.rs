@@ -2,10 +2,12 @@
 
 use mtg_cards::CardDb;
 use mtg_engine::{
+    Leader,
     card::CardDef,
+    commanders::CommanderGame,
     event::Event,
     state::*,
-    types::{CardType, PlayerId},
+    types::{CardType, Color, PlayerId},
 };
 use mtg_sim::{AgentKind, Matchup, check::check_many, run::play};
 use rayon::prelude::*;
@@ -1182,7 +1184,7 @@ fn table(decks: &[&[(usize, &str)]]) -> Matchup {
     Matchup {
         decks: decks.iter().map(|d| db.deck(d).unwrap().into()).collect(),
         agents: vec![AgentKind::Random; decks.len()],
-        config: Config { starting_life, ..Config::default() },
+        config: Config { starting_life: Some(starting_life), ..Config::default() },
         alternate_first: false,
         reference: CardDb::reference(),
     }
@@ -2434,6 +2436,9 @@ const DECKS: &[&[(usize, &str)]] = &[
     SEVERAL_WHITE_BLUE,
     SEVERAL_BLACK,
     WITHIN_RANGE,
+    LED_BY_ANYBODY,
+    LED_BY_BIRDS,
+    LED_BY_VAMPIRES,
     BLUE_RED,
     ACTIONS_BLUE_GREEN,
     ACTIONS_THE_REST,
@@ -2601,8 +2606,9 @@ fn games_with_limited_range_keep_every_promise() {
 fn games_with_five_players_keep_every_promise() {
     // Attractions have a deck of their own.
     let decks: Vec<_> = DECKS.iter().copied().filter(|d| *d != ATTRACTIONS).collect();
-    for (i, decks) in decks.chunks(5).enumerate() {
-        let m = table(decks);
+    for (i, some) in decks.chunks(5).enumerate() {
+        // The first decks play again to fill the last table.
+        let m = table(&[some, &decks[..5 - some.len()]].concat());
         check_many(&m, 92 + i as u64, games(6).max(1), 40, None).unwrap();
     }
 }
@@ -2910,4 +2916,100 @@ fn opening_hands_and_draws_match_the_hypergeometric_distribution() {
     }
     let p: Vec<f64> = (0..=10).map(|k| hypergeometric(40, 17, 10, k)).collect();
     assert!(plausible(chi_square(&later, &p)), "{later:?}");
+}
+
+// Commanders, and cards that refer to them. The commanders are in the decks as well, so that all
+// that the tests of single cards need is here.
+const LED_BY_ANYBODY: &[(usize, &str)] = &[
+    (8, "Command Tower"),
+    (4, "War Room"),
+    (3, "Command Beacon"),
+    (6, "Forest"),
+    (4, "Island"),
+    (4, "Mountain"),
+    (2, "Isamaru, Hound of Konda"),
+    (2, "Rograkh, Son of Rohgahh"),
+    (2, "The Prismatic Piper"),
+    (2, "Pir, Imaginative Rascal"),
+    (3, "Toothy, Imaginary Friend"),
+    (2, "Bjorna, Nightfall Alchemist"),
+    (2, "Wilson, Refined Grizzly"),
+    (3, "Raised by Giants"),
+    (2, "Clara Oswald"),
+    (2, "Freyalise, Llanowar's Fury"),
+    (4, "Loyal Drake"),
+    (4, "Clone"),
+    (2, "Body Double"),
+    (2, "Ixidron"),
+    (2, "Bosh, Iron Golem"),
+    (3, "Civilized Scholar"),
+    (3, "Fierce Guardianship"),
+    (4, "Memnite"),
+];
+const LED_BY_BIRDS: &[(usize, &str)] = &[
+    (12, "Command Tower"),
+    (4, "Plains"),
+    (4, "Forest"),
+    (4, "Island"),
+    (2, "Derevi, Empyrial Tactician"),
+    (4, "Commander's Insignia"),
+    (4, "Loyal Drake"),
+    (4, "Mind Control"),
+    (4, "Unsummon"),
+    (4, "Llanowar Elves"),
+    (4, "Runeclaw Bear"),
+    (4, "Assault Griffin"),
+];
+const LED_BY_VAMPIRES: &[(usize, &str)] = &[
+    (12, "Command Tower"),
+    (6, "Swamp"),
+    (3, "Path of Ancestry"),
+    (3, "Command Beacon"),
+    (2, "Edgar Markov"),
+    (2, "Yuriko, the Tiger's Shadow"),
+    (4, "Achilles Davenport"),
+    (4, "Hired Poisoner"),
+    (4, "Nightdrinker Moroii"),
+    (4, "Terror"),
+    (4, "Lightning Bolt"),
+    (4, "Memnite"),
+];
+
+type Leaders<'a> = &'a [(&'a str, Option<Color>)];
+
+/// Each deck with its commanders.
+fn led(kind: CommanderGame, decks: &[(&[(usize, &str)], Leaders)]) -> Matchup {
+    let lists: Vec<_> = decks.iter().map(|(list, _)| *list).collect();
+    let mut m = table(&lists);
+    m.config = Config { commander: Some(kind), starting_life: Some(25), ..Config::default() };
+    for (deck, (_, leaders)) in m.decks.iter_mut().zip(decks) {
+        let leader = |(name, color): &(&str, Option<Color>)| Leader {
+            card: CardDb::fixtures().find(name).unwrap(),
+            color: *color,
+        };
+        deck.commanders = leaders.iter().map(leader).collect();
+    }
+    m
+}
+
+#[test]
+fn games_with_commanders_keep_every_promise() {
+    let birds = [("Derevi, Empyrial Tactician", None)];
+    let vampires = [("Edgar Markov", None)];
+    let partners = [("The Prismatic Piper", Some(Color::Blue)), ("Rograkh, Son of Rohgahh", None)];
+    let friends = [("Pir, Imaginative Rascal", None), ("Toothy, Imaginary Friend", None)];
+    let m = led(
+        CommanderGame::Commander,
+        &[
+            (LED_BY_ANYBODY, &partners),
+            (LED_BY_BIRDS, &birds),
+            (LED_BY_VAMPIRES, &vampires),
+            (LED_BY_ANYBODY, &friends),
+        ],
+    );
+    let out = check_many(&m, 210, games(30), 15, None).unwrap();
+    assert!(out.iter().all(|o| !matches!(o.result, GameResult::Aborted(_))));
+    let ninja = [("Yuriko, the Tiger's Shadow", None)];
+    let m = led(CommanderGame::Brawl, &[(LED_BY_BIRDS, &birds), (LED_BY_VAMPIRES, &ninja)]);
+    check_many(&m, 211, games(60), 15, None).unwrap();
 }

@@ -1729,6 +1729,7 @@ impl Game {
             Event::Damage { source, target: Entity::Player(p), amount, combat } => {
                 self.players[p.index()].hurt += *amount;
                 if *combat && *amount > 0 {
+                    self.note_leader_damage(*source, *p, *amount);
                     let it = self.obj(*source);
                     let (by, chars) = (it.controller.unwrap_or(it.owner), self.chars_arc(*source));
                     let hit = Hit { source: *source, by, chars };
@@ -2055,6 +2056,9 @@ impl Game {
             Event::SpellCast { spell } => {
                 let by = self.obj(*spell).controller;
                 self.turn.cast.extend(by.map(|p| (p, *spell)));
+                if let Some(p) = by {
+                    self.note_leader_cast(p, *spell);
+                }
                 let words = self.paid_for(*spell);
                 self.turn.cast_for.extend(words);
                 self.use_up(*spell);
@@ -2122,6 +2126,9 @@ impl Game {
                 }
                 if m.cards_to.is_some() {
                     all.sort_by_key(|p| !p.kind.is_token());
+                }
+                if m.leaders_to.is_some() {
+                    all.sort_by_key(|p| self.leads(&p.kind));
                 }
                 let keeps = |p: &&crate::merged::Part| Some(p.was) == m.stickers_to;
                 stuck_to = all.iter().position(keeps).unwrap_or(0);
@@ -2203,6 +2210,8 @@ impl Game {
         let also: Vec<_> = parts.iter().skip(1).map(|_| self.new_id()).collect();
         for (new, kind) in also.iter().zip(parts.into_iter().skip(1)) {
             let to = m.cards_to.filter(|_| !kind.is_token()).unwrap_or(to);
+            let to = m.leaders_to.filter(|_| self.leads(&kind)).unwrap_or(to);
+            let known_by = if to == Zone::Command { PlayerSet::ALL } else { known_by };
             self.objects
                 .insert(Object { known_by, ..Object::new(*new, kind, to, owner, self.clock) });
         }
@@ -2308,6 +2317,12 @@ impl Game {
             } else {
                 // At the bottom if there are fewer cards. [CR 401.7]
                 list.insert(list.len().saturating_sub((nth as usize).saturating_sub(1)), new);
+            }
+        }
+        for o in [new].iter().chain(&also).copied() {
+            let there = matches!(self.obj(o).zone, Zone::Graveyard | Zone::Exile);
+            if there && self.is_commander(o) {
+                self.objects.get_mut(o).fallen = true; // [CR 903.9a]
             }
         }
         let stuck = [new].iter().chain(&also).nth(stuck_to).copied().expect("one of them");
@@ -2599,6 +2614,9 @@ pub struct Move {
     /// What it haunts or is encoded on in exile. [CR 702.55a, 702.99a]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tied: Option<ObjId>,
+    /// If several cards represent it, where those of them go that are commanders. [CR 903.9c]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub leaders_to: Option<Zone>,
     pub cause: MoveCause,
     /// Who picked it, if somebody did.
     pub by: Option<PlayerId>,
@@ -2669,6 +2687,7 @@ impl Move {
             random: false,
             joins: None,
             being: None,
+            leaders_to: None,
             face_down: None,
             side: 0,
             cause,

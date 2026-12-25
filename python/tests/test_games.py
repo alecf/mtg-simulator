@@ -5,7 +5,7 @@ from typing import get_args
 import pytest
 
 import mtg_sim
-from mtg_sim import Game, _native, play, random_agent, simulate, types
+from mtg_sim import DeckWithSideboard, Game, _native, play, random_agent, simulate, types
 
 GREEN = {"Forest": 17, "Runeclaw Bear": 12, "Centaur Courser": 11}
 RED = "17 Mountain\n12 Goblin Piker  # not a bear\n\n11 Hill Giant\n"
@@ -50,6 +50,28 @@ def test_limited_range() -> None:
             assert view.defending in view.players[view.active].reach
         game.submit(agents[d.decider](view))
     assert len(defending) > 4
+
+
+def test_commanders() -> None:
+    """Commanders begin in the command zone, and everybody sees them (CR 903.6, 903.7)."""
+    piper = DeckWithSideboard(GREEN, commanders=[("The Prismatic Piper", "Green")])
+    wilson = DeckWithSideboard(GREEN, commanders=["Wilson, Refined Grizzly", "Raised by Giants"])
+    game = Game([piper, wilson], seed=3, first=0, commander="Commander")
+    view = game.observe(1)
+    assert [p.life for p in view.players] == [40, 40]
+    assert len(view.command) == 3 and all(o.commander for o in view.command)
+    assert [c.name for c in view.players[1].commanders] == [
+        "Wilson, Refined Grizzly",
+        "Raised by Giants",
+    ]
+    agents = [random_agent(5), random_agent(6)]
+    play(game, agents)
+    assert sum(c.casts for p in game.observe(0).players for c in p.commanders) > 0
+    assert Game([piper, wilson], first=0, commander="Brawl").observe(0).players[0].life == 25
+    with pytest.raises(ValueError, match="only in Commander games"):
+        Game([piper, wilson])
+    with pytest.raises(ValueError, match="more than two"):
+        Game([DeckWithSideboard(GREEN, commanders=["Memnite"] * 3)] * 2, commander="Brawl")
 
 
 def test_types_match_the_engine() -> None:

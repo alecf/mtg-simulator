@@ -2672,8 +2672,15 @@ tests = [
 
 ["702.49d"]
 hash = "fefe9cf57114"
-status = "todo"
-note = "M8: Commander."
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::payment_candidates",
+  "crates/engine/src/keywords.ron",
+  "crates/engine/src/keywords.rs::written",
+]
+tests = [
+  "crates/cards/tests/rules/commander.rs::commander_ninjutsu",
+]
 
 ["702.50"]
 hash = "a93d389804ee"
@@ -5199,13 +5206,17 @@ tests = [
 
 ["702.124"]
 hash = "29035e784f93"
-status = "todo"
-note = "M8: Commander."
+status = "definitional"
+note = "The heading of the rules for partner, 702.124a to 702.124n."
 
 ["702.124a"]
 hash = "16700e29fb39"
 status = "todo"
 note = "M8: Commander."
+code = [
+  "crates/engine/src/game.rs::new",
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.124b"]
 hash = "821b521feae4"
@@ -5214,58 +5225,105 @@ note = "M8: Commander."
 
 ["702.124c"]
 hash = "a01989d3dbd0"
-status = "todo"
-note = "M8: Commander."
+status = "implemented"
+code = [
+  "crates/engine/src/commanders.rs::identity",
+]
+tests = [
+  "crates/cards/tests/rules/commander.rs::the_identity_of_two_commanders",
+  "crates/cards/tests/rules/commander.rs::the_prismatic_piper",
+]
 
 ["702.124d"]
 hash = "3ea1e3434eb3"
-status = "todo"
-note = "M8: Commander."
+status = "implemented"
+code = [
+  "crates/engine/src/commanders.rs::note_leader_damage",
+  "crates/engine/src/commanders.rs::times_led",
+]
+tests = [
+  "crates/cards/tests/rules/commander.rs::commander_damage",
+]
 
 ["702.124e"]
 hash = "186271471801"
-status = "todo"
-note = "M8: Commander."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::you",
+]
+tests = [
+  "crates/cards/tests/rules/commander.rs::command_beacon",
+]
 
 ["702.124f"]
 hash = "3a7fdde49a80"
 status = "todo"
 note = "M8: Commander."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.124g"]
 hash = "36196de7966b"
 status = "todo"
 note = "M8: Commander."
+code = [
+  "crates/engine/src/game.rs::build",
+]
 
 ["702.124h"]
 hash = "13a1652f9fff"
 status = "todo"
 note = "M8: Commander."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.124i"]
 hash = "be54224c8286"
 status = "todo"
 note = "M8: Commander."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.124j"]
 hash = "3842530fd5c5"
 status = "todo"
 note = "M8: Commander."
+code = [
+  "crates/engine/src/keywords.ron",
+  "crates/engine/src/keywords.rs::written",
+]
+tests = [
+  "crates/cards/tests/rules/commander.rs::partner_with",
+]
 
 ["702.124k"]
 hash = "2410eb9b9e81"
 status = "todo"
 note = "M8: Commander."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.124m"]
 hash = "c369983576cc"
 status = "todo"
 note = "M8: Commander."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.124n"]
 hash = "928930a6eebe"
-status = "todo"
-note = "M8: Commander."
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.rs::variant_of",
+]
+tests = [
+  "crates/cards/tests/rules/commander.rs::creatures_with_partner",
+]
 
 ["702.125"]
 hash = "05449b2ba3fb"
@@ -5730,12 +5788,13 @@ tests = [
 
 ["702.139b"]
 hash = "11d71d720e3a"
-status = "todo"
-note = "M8: before setting aside a commander. The starting deck without the sideboard is done."
+status = "implemented"
 code = [
+  "crates/engine/src/frame.rs::step_setup",
   "crates/engine/src/limits.rs::companions",
 ]
 tests = [
+  "crates/cards/tests/rules/commander.rs::a_companion_and_a_commander",
   "crates/cards/tests/rules/later_keywords.rs::choosing_a_companion",
 ]
 
@@ -5751,8 +5810,13 @@ tests = [
 
 ["702.139d"]
 hash = "ac2a5e3cee1d"
-status = "todo"
-note = "M8: Commander games."
+status = "implemented"
+code = [
+  "crates/engine/src/commanders.rs::may_come_in",
+]
+tests = [
+  "crates/cards/tests/rules/commander.rs::a_companion_and_a_commander",
+]
 
 ["702.140"]
 hash = "fa6ddadb5367"
@@ -7088,13 +7152,13 @@ code = [
 
 ["702.173a"]
 hash = "a5e055b65b6e"
-status = "todo"
-note = "M8: a commander counts as well; the rest is done."
+status = "implemented"
 code = [
   "crates/engine/src/card.rs::holds",
   "crates/engine/src/keywords.ron",
 ]
 tests = [
+  "crates/cards/tests/rules/commander.rs::freerunning_after_a_commander_has_hit",
   "crates/cards/tests/rules/mode_keywords.rs::freerunning",
 ]
 

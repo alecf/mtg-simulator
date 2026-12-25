@@ -563,6 +563,21 @@ pub enum Keyword {
     Madness,
     /// "Ninjutsu [cost]". [CR 702.49]
     Ninjutsu,
+    /// "Commander ninjutsu [cost]". [CR 702.49d]
+    CommanderNinjutsu,
+    /// How a deck can have two commanders. These are the ones without a name of their own, those
+    /// with the name of another card as `what`, and those of the form "partner—[text]".
+    /// [CR 702.124a, 702.124f, 702.124h, 702.124i, 702.124j]
+    Partner,
+    PartnerWith,
+    CharacterSelect,
+    FatherAndSon,
+    FriendsForever,
+    Survivors,
+    /// [CR 702.124k]
+    ChooseABackground,
+    /// [CR 702.124m]
+    DoctorsCompanion,
     /// "Dredge N". [CR 702.52]
     Dredge,
     /// "Transmute [cost]". [CR 702.53]
@@ -727,6 +742,13 @@ impl Keyword {
             Keyword::BandsWithOther => Keyword::Banding,
             Keyword::HexproofFrom => Keyword::Hexproof,
             Keyword::Megamorph => Keyword::Morph,
+            Keyword::CommanderNinjutsu => Keyword::Ninjutsu,
+            // [CR 702.124n]
+            Keyword::PartnerWith
+            | Keyword::CharacterSelect
+            | Keyword::FatherAndSon
+            | Keyword::FriendsForever
+            | Keyword::Survivors => Keyword::Partner,
             Keyword::EquipPlaneswalker => Keyword::Equip,
             Keyword::TrampleOverPlaneswalkers => Keyword::Trample,
             _ => return None,
