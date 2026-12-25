@@ -2,21 +2,42 @@
 
 ["703.1"]
 hash = "b93db19bb8b9"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs",
+]
+tests = [
+  "crates/cards/tests/rules/terms.rs::actions_of_the_game_itself",
+]
 
 ["703.1a"]
 hash = "e6a4ce0074b3"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::battlefield",
+]
+tests = [
+  "crates/cards/tests/rules/terms.rs::actions_of_the_game_itself",
+]
 
 ["703.2"]
 hash = "d564e4bf9cb3"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs",
+]
+tests = [
+  "crates/cards/tests/rules/terms.rs::actions_of_the_game_itself",
+]
 
 ["703.3"]
 hash = "ba65354fee75"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/frame.rs",
+]
+tests = [
+  "crates/cards/tests/rules/terms.rs::actions_of_the_game_itself",
 ]
 
 ["703.4"]
@@ -45,14 +66,23 @@ tests = [
 
 ["703.4c"]
 hash = "63af9b6e6314"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::step_untap",
+]
 tests = [
   "crates/cards/tests/rules/turns.rs::untap_step_untaps_only_the_active_players_permanents",
 ]
 
 ["703.4d"]
 hash = "ab0550b5d044"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::step_step",
+]
+tests = [
+  "crates/cards/tests/rules/turns.rs::draw_step_draws_before_priority",
+]
 
 ["703.4e"]
 hash = "1dced956fbb4"
@@ -88,27 +118,60 @@ status = "todo"
 
 ["703.4i"]
 hash = "2d2913d37549"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/combat.rs::step_attack",
+]
+tests = [
+  "crates/cards/tests/rules/combat.rs::illegal_declarations_are_refused",
+]
 
 ["703.4j"]
 hash = "e3cab7cd042f"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/combat.rs::step_block",
+]
+tests = [
+  "crates/cards/tests/rules/combat.rs::illegal_declarations_are_refused",
+]
 
 ["703.4k"]
 hash = "1e4513b70c2c"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/combat.rs::begin_combat_damage",
+]
+tests = [
+  "crates/cards/tests/rules/combat.rs::blocked_creatures_fight",
+]
 
 ["703.4m"]
 hash = "8e515caa2d90"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/combat.rs::begin_combat_damage",
+]
+tests = [
+  "crates/cards/tests/rules/combat.rs::blocked_creatures_fight",
+]
 
 ["703.4n"]
 hash = "648b669293df"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::step_step",
+]
+tests = [
+  "crates/cards/tests/rules/turns.rs::discard_down_to_seven",
+]
 
 ["703.4p"]
 hash = "c919a5c2dbfa"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::step_step",
+]
 tests = [
   "crates/cards/tests/rules/turns.rs::damage_wears_off_in_cleanup",
   "crates/cards/tests/rules/turns.rs::discard_down_to_seven",
@@ -116,7 +179,10 @@ tests = [
 
 ["703.4q"]
 hash = "2e479013699a"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::step_step",
+]
 tests = [
   "crates/cards/tests/rules/turns.rs::unspent_mana_empties_between_steps",
 ]

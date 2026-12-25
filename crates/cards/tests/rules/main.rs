@@ -82,6 +82,7 @@ mod skipping;
 mod spell_keywords;
 mod spells;
 mod stickers;
+mod terms;
 mod text;
 mod tokens;
 mod totals;

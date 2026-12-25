@@ -763,6 +763,12 @@ impl Game {
                     out.push(Cause { player: Some(*by), ..object(*obj) });
                 }
             }
+            // [CR 700.14]
+            (When::Expends { who, n }, Event::Expend { player, before, now })
+                if before < n && n <= now && self.ref_players(who, s).contains(player) =>
+            {
+                out.push(Cause { player: Some(*player), ..Cause::default() });
+            }
             // [CR 701.24a, 701.24e]
             (When::Shuffles { who }, Event::Shuffle { player, .. }) => {
                 if self.ref_players(who, s).contains(player) {

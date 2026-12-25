@@ -90,7 +90,13 @@ impl Game {
             // The effect can still refer to what there was.
             if o.departed.is_none() && !stays(&o) {
                 let chars = self.chars_arc(o.id);
-                o.departed = Some(Departed { chars, became: None, also: vec![], followed: false });
+                o.departed = Some(Departed {
+                    chars,
+                    became: None,
+                    also: vec![],
+                    followed: false,
+                    modified: false,
+                });
             }
             g.objects.insert(o);
         }

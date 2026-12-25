@@ -268,7 +268,9 @@ impl Game {
                 self.has_qualities(spell.into(), &[Filter::HasX], &Scope::new(spell, PlayerId(0)))
             }
             Filter::Not(f) => self.is_open(f, spell),
-            Filter::OneOf(v) | Filter::Bracketed(v) => v.iter().any(|f| self.is_open(f, spell)),
+            Filter::OneOf(v) | Filter::AllOf(v) | Filter::Bracketed(v) => {
+                v.iter().any(|f| self.is_open(f, spell))
+            }
             _ => false,
         }
     }

@@ -44,6 +44,7 @@ mod sagas;
 pub mod state;
 pub mod stickers;
 mod subtypes;
+mod terms;
 pub mod token;
 mod total;
 mod trigger;

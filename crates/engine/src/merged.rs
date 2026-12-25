@@ -217,8 +217,13 @@ impl Game {
         m.parts.push(part);
         let chars = self.chars_arc(spell);
         self.stack.retain(|o| *o != spell);
-        self.objects.get_mut(spell).departed =
-            Some(Departed { chars, became: Some(onto), also: vec![], followed: true });
+        self.objects.get_mut(spell).departed = Some(Departed {
+            chars,
+            became: Some(onto),
+            also: vec![],
+            followed: true,
+            modified: false,
+        });
         // The stickers on it come along, in their order. [CR 123.5b, 613.7k]
         let mut stickers = self.obj(spell).stickers.clone();
         stickers.iter_mut().for_each(|s| s.timestamp = self.clock);

@@ -723,7 +723,7 @@ impl Game {
     }
 
     /// Whether there are enough legal targets, as far as can be told before X is
-    /// chosen. [CR 601.2c, 700.2a]
+    /// chosen. [CR 601.2c, 700.2a, 700.2c]
     /// `not` is the spell or ability itself, once it is on the stack. [CR 115.5]
     fn can_announce(&self, body: &Body, s: &Scope, not: Option<ObjId>) -> bool {
         let own = Scope { targets: vec![], ..s.clone() }.for_body(body);
@@ -871,6 +871,32 @@ impl Game {
                     f.announced.parts = all.into_iter().map(part).collect();
                     return self.frames.push(Frame::Announce(f));
                 };
+                // [CR 700.2e]
+                let mut player = player;
+                if m.by != Ref::You && !m.options.is_empty() {
+                    let slot: Slot = "chooser".into();
+                    let who = f.announced.slots.get(&slot).and_then(|v| v.first()?.player());
+                    let who = who.or_else(|| {
+                        let all = self.ref_players(&m.by, &scope);
+                        match all[..] {
+                            [one] => Some(one),
+                            _ => self.take_choice().and_then(|i| all.get(i).copied()),
+                        }
+                    });
+                    let Some(who) = who else {
+                        let all = self.ref_players(&m.by, &scope);
+                        if all.is_empty() {
+                            return self.fail(*f);
+                        }
+                        f.stage = Stage::Modes;
+                        self.frames.push(Frame::Announce(f));
+                        let options = all.into_iter().map(Choice::Player).collect();
+                        let kind = Kind::Choose { options, reverses: None };
+                        return self.ask(player, Reason::WhoChooses, kind);
+                    };
+                    f.announced.slots.insert(slot, vec![who.into()]);
+                    player = who;
+                }
                 let chosen = &f.announced.modes;
                 let n = chosen.len() as u32;
                 let abilities = &self.chars(obj).abilities;
@@ -1208,7 +1234,8 @@ impl Game {
             // [CR 601.2f]
             Stage::Cost => {
                 match f.what {
-                    What::Trigger(_) => return, // It is on the stack.
+                    // It is on the stack.
+                    What::Trigger(_) => return self.propose(self.deeds(player, obj, &f.announced)),
                     // [CR 601.2e, 601.6]
                     What::Cast { timing, .. } if !self.is_legal_spell(&scope, timing) => {
                         return self.fail(*f);
@@ -1227,14 +1254,23 @@ impl Game {
                 self.trigger_on_spending(&receipt.spent, &scope);
                 f.announced.spent = receipt.spent;
                 f.announced.slots.extend(receipt.slots);
+                let deeds = self.deeds(player, obj, &f.announced);
+                let spent = f.announced.spent.len() as u32;
                 let (what, announced) = (f.what, Arc::new(f.announced));
                 let mut events = vec![Event::Announce { obj, announced, targets: vec![] }];
                 match what {
-                    What::Cast { .. } => events.push(Event::SpellCast { spell: obj }),
+                    What::Cast { .. } => {
+                        events.push(Event::SpellCast { spell: obj });
+                        let before = self.player(player).expended;
+                        if spent > 0 {
+                            events.push(Event::Expend { player, before, now: before + spent });
+                        }
+                    }
                     What::Activate { source, which, ability } => {
                         let word = self.word_for(source, which);
                         events.push(Event::Activated { player, source, word });
                         if self.present(source).is_none() {
+                            events.extend(deeds);
                             return self.propose(events);
                         }
                         let once = ability.once;
@@ -1246,6 +1282,7 @@ impl Game {
                     }
                     _ => {}
                 }
+                events.extend(deeds);
                 self.propose(events);
             }
         }

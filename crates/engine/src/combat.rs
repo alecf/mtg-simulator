@@ -328,7 +328,7 @@ impl Game {
     }
 
     // It stays that way whatever happens to what allowed it. [CR 506.4a, 506.4b]
-    // [CR 508.1, 508.1a, 508.1f, 508.1h, 508.1i, 508.1j, 508.1k, 508.1m, 734.1, 302.5]
+    // [CR 508.1, 508.1a, 508.1f, 508.1h, 508.1i, 508.1j, 508.1k, 508.1m, 734.1, 302.5, 703.4i]
     pub(crate) fn step_attack(&mut self, f: Declare<Entity>) {
         let active = self.turn.active;
         match f {
@@ -785,7 +785,7 @@ impl Game {
         out
     }
 
-    // [CR 509.1, 509.1d, 509.1e, 509.1f, 509.1g, 509.1h, 509.1i, 734.1]
+    // [CR 509.1, 509.1d, 509.1e, 509.1f, 509.1g, 509.1h, 509.1i, 734.1, 703.4j]
     pub(crate) fn step_block(&mut self, f: Declare<ObjId>) {
         let player = self.next_player(self.turn.active);
         match f {
@@ -840,7 +840,7 @@ impl Game {
     /// Begin the combat damage step. If a creature has first or double strike as it
     /// begins, only those deal damage in it, and there is a second one for the others and
     /// for those with double strike.
-    // [CR 510.1, 510.4, 702.4b, 702.4c, 702.4d, 702.4e, 702.7b, 702.7c, 702.7d]
+    // [CR 510.1, 510.4, 702.4b, 702.4c, 702.4d, 702.4e, 702.7b, 702.7c, 702.7d, 703.4k, 703.4m]
     pub(crate) fn begin_combat_damage(&mut self) {
         let before = self.turn.struck.take();
         let has = |o: &ObjId, k| self.chars(*o).has(k);

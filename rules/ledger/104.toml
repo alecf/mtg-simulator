@@ -60,6 +60,7 @@ note = "The ways to lose are 104.3a to 104.3k."
 hash = "0288b7513abc"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/game.rs::concede",
   "crates/engine/src/limits.rs::cant_happen",
   "crates/engine/src/state.rs::wears_off",
@@ -69,6 +70,7 @@ tests = [
   "crates/cards/tests/rules/ending_turns.rs::a_controlled_player_concedes",
   "crates/cards/tests/rules/limits.rs::a_player_who_cant_lose",
   "crates/cards/tests/rules/new_games.rs::a_short_subgame",
+  "crates/cards/tests/rules/terms.rs::lichs_mirror_and_other_ways_to_lose",
 ]
 
 ["104.3b"]

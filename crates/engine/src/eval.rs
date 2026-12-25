@@ -202,7 +202,7 @@ fn zones(filters: &[Filter], out: &mut Vec<Zone>) {
     for f in filters {
         match f {
             Filter::In(z) if !out.contains(z) => out.push(*z),
-            Filter::OneOf(v) => zones(v, out),
+            Filter::OneOf(v) | Filter::AllOf(v) => zones(v, out),
             _ => {}
         }
     }
@@ -559,6 +559,21 @@ impl Game {
             Value::ModesChosen => {
                 let chosen = || self.paid_costs(s, |a| Some(a.modes.len() as u32));
                 s.modes.map_or_else(chosen, |n| n as i32)
+            }
+            Value::Devotion { to, chosen, who } => {
+                let of = match chosen.as_ref().and_then(|slot| self.chosen(slot, s)) {
+                    Some(Chosen::Word(Word::Color(c))) => vec![*c],
+                    _ => to.clone(),
+                };
+                let of = crate::types::EnumSet::of(&of);
+                self.ref_players(who, s).iter().map(|p| self.devotion(*p, of)).sum()
+            }
+            Value::Party(who) => self.ref_players(who, s).iter().map(|p| self.party(*p)).sum(),
+            Value::Descended(who) => {
+                self.ref_players(who, s).iter().map(|p| self.player(*p).descended as i32).sum()
+            }
+            Value::Dilemmas(who) => {
+                self.ref_players(who, s).iter().map(|p| self.player(*p).dilemmas as i32).sum()
             }
             Value::Buried => self.turn.buried as i32,
             Value::TurnNumber => self.turn.number as i32,
@@ -929,7 +944,7 @@ impl Game {
                     crate::types::Designation::CitysBlessing
                     | crate::types::Designation::EnduringStory,
                 ) => true,
-                Filter::OneOf(v) => v.iter().any(about_players),
+                Filter::OneOf(v) | Filter::AllOf(v) => v.iter().any(about_players),
                 _ => false,
             }
         }
@@ -942,7 +957,9 @@ impl Game {
     fn quality(&self, e: Entity, f: &Filter, s: &Scope) -> bool {
         match f {
             Filter::OneOf(v) => return v.iter().any(|f| self.quality(e, f, s)),
-            Filter::Bracketed(v) => return v.iter().all(|f| self.quality(e, f, s)),
+            Filter::AllOf(v) | Filter::Bracketed(v) => {
+                return v.iter().all(|f| self.quality(e, f, s));
+            }
             Filter::Not(f) => return !self.quality(e, f, s),
             Filter::Among(r) => return self.refs(r, s).contains(&e),
             _ => {}
@@ -984,6 +1001,7 @@ impl Game {
         let is_ability = matches!(o.kind, ObjKind::Ability(_));
         match f {
             Filter::OneOf(_)
+            | Filter::AllOf(_)
             | Filter::Bracketed(_)
             | Filter::Not(_)
             | Filter::Among(_)
@@ -1153,6 +1171,11 @@ impl Game {
             Filter::WordsInName(cmp, v) => {
                 cmp.holds(crate::stickers::words(&c.name) as i32, self.value(v, s, None))
             }
+            Filter::Historic => c.is_historic(),
+            Filter::Outlaw => c.is_outlaw(),
+            Filter::Worthy => c.is_worthy(),
+            Filter::Modified => self.is_modified(id),
+            Filter::ActivatedNow => self.turn.sources.contains(&id),
             Filter::Stickered(None) => !o.stickers.is_empty(),
             Filter::Stickered(Some(k)) => self.stickers_on(id).any(|s| s.what.kind() == *k),
             Filter::LitUp(v) => {

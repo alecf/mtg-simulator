@@ -78,6 +78,8 @@ enum Doing {
     Voting(Vec<PlayerId>, Vec<(PlayerId, usize)>),
     /// Coins are flipped or dice rolled.
     Chance(Chance),
+    /// One of these two piles is being chosen. [CR 700.3]
+    Piles([Vec<Entity>; 2]),
     /// A sticker is being chosen.
     Sticking(Sticking),
     /// A player is about to face a villainous choice. [CR 701.55c]
@@ -1788,6 +1790,41 @@ impl Game {
                     Next::GoBack(before) => self.go_back_to(before),
                 }
             }
+            Effect::Piles { what, by, chooser, slot, other } => {
+                let all = self.refs(what, s);
+                let first = |g: &Game, r| g.ref_players(r, s).first().copied();
+                let (Some(by), Some(chooser), false) =
+                    (first(self, by), first(self, chooser), all.is_empty())
+                else {
+                    f.scope.slots.insert(slot.clone(), vec![]);
+                    f.scope.slots.insert(other.clone(), vec![]);
+                    return self.frames.push(Frame::Run(f));
+                };
+                if let Doing::Piles(piles) = &f.doing {
+                    let Some(n) = self.take_choice() else {
+                        let piles = piles.clone();
+                        self.frames.push(again(f, Doing::Piles(piles)));
+                        let options = vec![Choice::Pile(0), Choice::Pile(1)];
+                        let kind = Kind::Choose { options, reverses: None };
+                        return self.ask(chooser, Reason::ChoosePile, kind);
+                    };
+                    let [a, b] = piles.clone();
+                    let (chosen, rest) = if n == 0 { (a, b) } else { (b, a) };
+                    f.scope.slots.insert(slot.clone(), chosen);
+                    f.scope.slots.insert(other.clone(), rest);
+                    f.doing = Doing::Nothing;
+                    return self.frames.push(Frame::Run(f));
+                }
+                let Some(v) = self.take_entities() else {
+                    self.frames.push(again(f, Doing::Nothing));
+                    let (min, max) = (0, all.len());
+                    let kind = Kind::Select { from: all, min, max, ordered: false };
+                    return self.ask(by, Reason::Separate, kind);
+                };
+                // Each is in one of them, in the order in which they were. [CR 700.3a, 700.3c]
+                let piles = all.into_iter().partition(|e| v.contains(e));
+                self.frames.push(again(f, Doing::Piles(piles.into())));
+            }
             Effect::PutSticker { slot, .. } => {
                 let doing = match std::mem::replace(&mut f.doing, Doing::Nothing) {
                     Doing::Sticking(d) => Some(d),
@@ -2679,6 +2716,16 @@ impl Game {
         }
     }
 
+    /// The two piles while a player chooses one of them. [CR 700.3]
+    pub(crate) fn piles(&self) -> &[Vec<Entity>] {
+        match self.frames.last() {
+            Some(Frame::Run(run)) => match &run.doing {
+                Doing::Piles(piles) => piles,
+                _ => &[],
+            },
+            _ => &[],
+        }
+    }
     /// For what is resolving. [CR 101.4b]
     pub(crate) fn chosen_so_far(&self) -> &[ObjId] {
         let run = self.frames.iter().rev().find_map(|f| match f {

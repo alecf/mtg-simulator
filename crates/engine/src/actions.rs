@@ -94,6 +94,10 @@ pub enum Act {
     RollToVisit,
     /// "Visits an Attraction", which is the object. [CR 701.52a]
     Visit,
+    /// "Commits a crime". Only as something that triggers, or that has been done. [CR 700.13]
+    CommitCrime,
+    /// "Faces a dilemma". Only as something that triggers, or that has been done. [CR 700.17]
+    FaceDilemma,
     /// Begun by `Effect::VillainousChoice`, so that it can be replaced. [CR 701.55c]
     VillainousChoice,
     /// "Evolves", when counters are put on it that way. [CR 702.100b]
