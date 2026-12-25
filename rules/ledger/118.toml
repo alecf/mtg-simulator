@@ -294,6 +294,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/odds.rs::not_that_able",
   "crates/cards/tests/rules/odds.rs::which_costs_show_something",
+  "crates/engine/src/card.rs::costs_that_ask_for_a_hidden_quality",
   "crates/sim/tests/properties.rs::games_with_odds_and_ends",
 ]
 

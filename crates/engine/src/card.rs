@@ -4077,4 +4077,16 @@ mod tests {
         let count = Target { max: power(), ..Target::one(vec![]) };
         assert!(count.depends());
     }
+
+    // [CR 118.8c]
+    #[test]
+    fn costs_that_ask_for_a_hidden_quality() {
+        let creature: Cost = ron::from_str("Discard((what: [In(Hand), Type(Creature)]))").unwrap();
+        let any: Cost = ron::from_str("Discard((what: [In(Hand)]))").unwrap();
+        let twice = |c: &Cost| Cost::Repeat(Value::N(2), vec![Cost::Tap, c.clone()]);
+        for (cost, asks) in [(creature, true), (any, false)] {
+            assert_eq!(cost.asks_for_hidden_quality(), asks);
+            assert_eq!(twice(&cost).asks_for_hidden_quality(), asks);
+        }
+    }
 }
