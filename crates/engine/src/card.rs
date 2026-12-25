@@ -2390,7 +2390,8 @@ pub enum Effect {
         #[serde(default = "you")]
         to: Ref,
     },
-    /// The source deals damage. [CR 120.2b]
+    /// The source deals damage. If "each of them deals damage equal to its power", `amount` is
+    /// `Power(Slot("source"))`. [CR 120.2b]
     Damage {
         #[serde(default = "this")]
         source: Ref,
@@ -3280,6 +3281,8 @@ pub enum Ref {
     #[default]
     You,
     Opponents,
+    /// "Your team": you and your teammates. [CR 102.4]
+    Team,
     /// "That player's opponents".
     OpponentsOf(Box<Ref>),
     Players,
@@ -3637,6 +3640,8 @@ pub enum Filter {
     /// Players match only filters that mention them.
     Player,
     Opponent,
+    /// [CR 102.3]
+    Teammate,
     /// "Any target": a creature, player, planeswalker, or battle. [CR 115.4]
     AnyTarget,
     /// A player with that much life.

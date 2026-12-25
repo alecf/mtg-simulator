@@ -2385,7 +2385,7 @@ impl Game {
                     }
                     // [CR 702.174a]
                     Cost::ChooseOpponent(slot) => {
-                        let from = self.apnap().filter(|p| *p != player);
+                        let from = self.opponents_of(player);
                         // [CR 801.5a]
                         let near = |p: &PlayerId| self.in_range(player, (*p).into());
                         let from: Vec<_> = from.filter(near).collect();
@@ -2610,7 +2610,7 @@ impl Game {
         match cost {
             Cost::Mana(_) | Cost::Waterbend(_) => true,
             Cost::AddMana(_) => true,
-            Cost::ChooseOpponent(_) => self.apnap().any(|o| o != p && self.in_range(p, o.into())),
+            Cost::ChooseOpponent(_) => self.opponents_of(p).any(|o| self.in_range(p, o.into())),
             // [CR 121.3]
             Cost::Draw(n) => {
                 let n = self.count(n, s) as u32;

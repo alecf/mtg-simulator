@@ -354,6 +354,12 @@ impl Game {
                         return next(self, Setup::Companions(0));
                     }
                     First::Chooser(p) => p,
+                    // The middle of a random team, if teams sit together. [CR 808.4, 809.4]
+                    First::RandomChooser if !self.config.middles().is_empty() => {
+                        let middles = self.config.middles();
+                        self.turn.active = middles[self.rng.below(middles.len())];
+                        return next(self, Setup::Companions(0));
+                    }
                     First::RandomChooser => PlayerId(self.rng.below(self.players.len()) as u8),
                 };
                 next(self, Setup::Choose(chooser));

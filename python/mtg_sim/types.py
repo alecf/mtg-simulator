@@ -1097,6 +1097,9 @@ class PlayerView:
     lost: str | None
     #: The names of the cards they had face down when they left the game.
     shown: tuple[str, ...]
+    #: Their team, if there are teams.
+    team: int | None
+    emperor: bool
     #: The players within their range of influence, themselves included.
     reach: tuple[int, ...]
     #: The commanders of their deck, wherever those are.
@@ -1263,6 +1266,8 @@ def _player(j: Json) -> PlayerView:
         mulligans=j["mulligans"],
         lost=j["lost"],
         shown=tuple(j["shown"]),
+        team=j.get("team"),
+        emperor=j.get("emperor", False),
         reach=tuple(j["reach"]),
         commanders=tuple(
             CommanderView(c["name"], c["casts"], tuple(c["dealt"])) for c in j.get("commanders", ())
@@ -1315,8 +1320,10 @@ class Outcome:
     seed: int
     #: Who took the first turn.
     first: int
-    #: `None` for a draw or an aborted game.
+    #: `None` for a draw or an aborted game, and if a team won.
     winner: int | None
+    #: Everybody who won: one player, or all of a team, even those who had lost before.
+    winners: tuple[int, ...]
     #: The simulation was cut short, for this reason. Not a draw.
     aborted: str | None
     #: Why each player lost, if they did.
@@ -1328,17 +1335,20 @@ class Outcome:
 
     @property
     def draw(self) -> bool:
-        return self.winner is None and self.aborted is None
+        return not self.winners and self.aborted is None
 
 
 def outcome_from_json(j: Json) -> Outcome:
     result = j["result"]
     won = isinstance(result, dict)
+    winner = result.get("Win") if won else None
+    team = result.get("TeamWin", ()) if won else ()
     return Outcome(
         index=j["index"],
         seed=j["seed"],
         first=j["first"],
-        winner=result.get("Win") if won else None,
+        winner=winner,
+        winners=tuple(team) if winner is None else (winner,),
         aborted=result.get("Aborted") if won else None,
         lost=tuple(j["lost"]),
         life=tuple(j["life"]),

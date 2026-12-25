@@ -5,7 +5,7 @@ use crate::{
     card::Ability,
     event::Event,
     state::{Announced, Game, Zone},
-    types::{CardType, Color, ColorSet, Entity, ObjId, PlayerId, Supertype},
+    types::{CardType, Color, ColorSet, ObjId, PlayerId, Supertype},
     view::Chars,
 };
 
@@ -91,19 +91,9 @@ impl Game {
             Event::Did { act, player, what, to: None, amount: 1 }
         };
         // As they last were, if they have been used for the cost since.
-        let criminal = |e: &Entity| match e {
-            Entity::Player(p) => *p != player,
-            Entity::Object(o) => {
-                let o = self.obj(*o);
-                match o.zone {
-                    Zone::Battlefield | Zone::Stack => o.controller.is_some_and(|p| p != player),
-                    Zone::Graveyard => o.owner != player,
-                    _ => false,
-                }
-            }
-        };
         let mut targets = a.parts.iter().flat_map(|p| p.targets.iter().flatten());
-        let crime = targets.any(criminal).then(|| did(Act::CommitCrime, player));
+        let crime =
+            targets.any(|e| self.is_against(player, e)).then(|| did(Act::CommitCrime, player));
         let chooser = a.slots.get("chooser").and_then(|v| v.first()?.player());
         let dilemma =
             (!a.modes.is_empty()).then(|| did(Act::FaceDilemma, chooser.unwrap_or(player)));

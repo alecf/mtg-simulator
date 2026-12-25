@@ -217,6 +217,7 @@ impl Game {
         }
         let won = match self.result.take() {
             Some(GameResult::Win(p)) => vec![Entity::Player(p)],
+            Some(GameResult::TeamWin(all)) => all.into_iter().map(Entity::Player).collect(),
             Some(GameResult::Aborted(why)) => {
                 game.result = Some(GameResult::Aborted(why));
                 vec![]

@@ -70,6 +70,7 @@ code = [
   "crates/engine/src/resolve.rs",
   "crates/engine/src/resolve.rs::carry_out",
   "crates/engine/src/state.rs::apnap",
+  "crates/engine/src/teams.rs::opponents_of",
 ]
 tests = [
   "crates/cards/tests/rules/corners.rs::two_actions_of_each_player",

@@ -30,7 +30,7 @@ use crate::{
     words::{Word, WordKind},
 };
 use serde::{Deserialize, Serialize};
-use std::{cmp::Ordering, sync::Arc};
+use std::{borrow::Cow, cmp::Ordering, sync::Arc};
 
 /// Instructions being carried out.
 #[derive(Clone, Hash, Debug, Serialize, Deserialize)]
@@ -931,10 +931,15 @@ impl Game {
                 };
                 let elsewhere = excess_to.as_ref().map(|r| self.refs(r, s));
                 let mut dealt: Vec<(ObjId, u32)> = vec![];
+                let from_others = *source != Ref::This;
                 for source in self.refs(source, s).into_iter().filter_map(Entity::object) {
+                    let mut own = Cow::Borrowed(s);
+                    if from_others {
+                        own.to_mut().slots.insert("source".into(), vec![source.into()]);
+                    }
                     let deathtouch = self.chars(source).has(Keyword::Deathtouch);
                     for target in self.refs(to, s) {
-                        let mut amount = self.value(amount, s, Some(target)).max(0) as u32;
+                        let mut amount = self.value(amount, &own, Some(target)).max(0) as u32;
                         // [CR 120.4a]
                         if let (Some(others), Some(o)) = (&elsewhere, target.object())
                             && let Some(most) = self.can_take(o, deathtouch)

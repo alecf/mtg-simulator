@@ -51,6 +51,7 @@ mod shared;
 pub mod state;
 pub mod stickers;
 mod subtypes;
+pub mod teams;
 mod terms;
 pub mod token;
 mod total;

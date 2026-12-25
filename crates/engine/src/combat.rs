@@ -629,8 +629,10 @@ impl Game {
             // Not known yet, while it is only considered how it would enter.
             Joins::AttackNear(_) => false,
             Joins::Attack(target) => {
-                let target =
-                    target.filter(|t| self.defended_by(*t).is_some_and(|p| Some(p) != you));
+                let target = target.filter(|t| {
+                    let by = self.defended_by(*t);
+                    by.zip(you).is_some_and(|(p, you)| self.are_opponents(you, p))
+                });
                 match target {
                     Some(target) if active && !there(self) => {
                         let blocked = (step > Step::DeclareAttackers).then_some(false);

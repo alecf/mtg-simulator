@@ -121,9 +121,11 @@ code = [
   "crates/engine/src/leaving.rs::answers_for",
   "crates/engine/src/leaving.rs::is_playing",
   "crates/engine/src/state.rs::default",
+  "crates/engine/src/teams.rs::stand_ins",
 ]
 tests = [
   "crates/cards/tests/rules/multiplayer.rs::choices_are_made_by_somebody_else",
+  "crates/cards/tests/rules/teams.rs::choices_of_departed_opponents_and_teammates",
 ]
 
 ["800.4h"]

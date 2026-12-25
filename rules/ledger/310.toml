@@ -237,6 +237,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/battles.rs::casting_a_siege",
   "crates/cards/tests/rules/multiplayer.rs::a_siege_among_several",
+  "crates/cards/tests/rules/teams.rs::a_siege_among_teams",
 ]
 
 ["310.12b"]

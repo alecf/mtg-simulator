@@ -88,6 +88,24 @@ def test_deck_problems() -> None:
     assert problems == []
 
 
+def test_teams() -> None:
+    """A team wins and loses together (CR 102.3, 104.2c, 809.2)."""
+    options = mtg_sim.team_options("Emperor", [3, 3])
+    assert options["teams"] == [0, 0, 0, 1, 1, 1]
+    assert options["ranges"] == [1, 2, 1, 1, 2, 1]
+    game = Game([GREEN] * 6, seed=1, **options)
+    view = game.observe(0)
+    assert [p.team for p in view.players] == options["teams"]
+    assert [p.emperor for p in view.players] == [False, True, False] * 2
+    assert [len(p.hand) for p in view.players] == [7, 7, 7, 0, 0, 0]
+    game.concede(4)
+    assert game.outcome is not None
+    assert game.outcome.winners == (0, 1, 2)
+    assert game.outcome.winner is None and not game.outcome.draw
+    with pytest.raises(ValueError, match="at least three"):
+        mtg_sim.team_options("Emperor", [2, 2])
+
+
 def test_types_match_the_engine() -> None:
     assert set(get_args(types.Reason)) == set(_native.variants("Reason"))
     assert len(get_args(types.Choice)) == len(_native.variants("Choice"))

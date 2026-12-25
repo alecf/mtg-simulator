@@ -1,0 +1,35 @@
+// Cards that speak of teams. CR 102.3, 102.4.
+[
+    (name: "Rushblade Commander", mana_cost: "{B}{R}", types: [Creature],
+     subtypes: ["Azra", "Warrior"], power: 2, toughness: 2, abilities: [
+        Static(what: [Type(Creature), Subtype("Warrior"), ControlledBy(Team)],
+               does: [Gain([Keyword(Haste)])]),
+    ]),
+    (name: "Aurora Champion", mana_cost: "{2}{W}", types: [Creature],
+     subtypes: ["Elf", "Warrior"], power: 3, toughness: 2, abilities: [
+        Triggered(
+            when: Attacks(what: [This]),
+            only_if: Exists([Subtype("Warrior"), Other, ControlledBy(Team)]),
+            body: (targets: [(what: [Type(Creature)])], effects: [Tap(Target(0))]),
+        ),
+    ]),
+    (name: "Combo Attack", mana_cost: "{2}{G}", types: [Sorcery], abilities: [
+        Spell(
+            targets: [
+                (what: [Type(Creature), ControlledBy(Team)], min: N(2), max: N(2)),
+                (what: [Type(Creature)]),
+            ],
+            effects: [Damage(source: Target(0), to: Target(1), amount: Power(Slot("source")))],
+        ),
+    ]),
+    (name: "Imperial Mask", mana_cost: "{4}{W}", types: [Enchantment], abilities: [
+        Triggered(
+            when: Moves(what: [This], to: Battlefield),
+            only_if: Not(Is(This, [Token])),
+            body: (effects: [
+                Create(who: Those(Team, [Teammate]), token: CopyOf(of: This)),
+            ]),
+        ),
+        PlayersHave(have: [Keyword(Hexproof)]),
+    ]),
+]
