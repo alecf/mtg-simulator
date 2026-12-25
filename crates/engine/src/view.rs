@@ -9,6 +9,7 @@ use crate::{
         Value, When,
     },
     keywords::{self, Named},
+    shared::Shared,
     state::PlayerSet,
     types::{
         CardType, CardTypes, Color, ColorSet, Designations, ManaCost, ObjId, Subtype, Supertypes,
@@ -70,8 +71,8 @@ pub struct Chars {
     pub colors: ColorSet,
     pub supertypes: Supertypes,
     pub types: CardTypes,
-    pub subtypes: Vec<Subtype>,
-    pub abilities: Vec<Ability>,
+    pub subtypes: Shared<Subtype>,
+    pub abilities: Shared<Ability>,
     /// Which each of the abilities is, if effects have changed them.
     pub(crate) ids: Option<Vec<AbilityId>>,
     /// When it began to be a copy, or 0. Its own abilities are from then. [CR 613.7a]
@@ -272,7 +273,7 @@ impl Chars {
             types: self.types.union(right.types),
             supertypes: self.supertypes.union(right.supertypes),
             subtypes: self.subtypes.iter().chain(more).copied().collect(),
-            abilities: [&self.abilities[..], &right.abilities[..]].concat(),
+            abilities: [&self.abilities[..], &right.abilities[..]].concat().into(),
             ..self.clone()
         }
     }
@@ -322,8 +323,8 @@ impl Chars {
                 .union(def.color_indicator.unwrap_or_default()),
             supertypes: def.supertypes,
             types: def.types,
-            subtypes: def.subtypes.clone(),
-            abilities,
+            subtypes: def.subtypes.clone().into(),
+            abilities: abilities.into(),
             ids: None,
             since: 0,
             cant_have: vec![],
@@ -361,8 +362,8 @@ impl Chars {
             colors: ColorSet::EMPTY,
             supertypes: Supertypes::EMPTY,
             types: CardTypes::EMPTY,
-            subtypes: vec![],
-            abilities: vec![],
+            subtypes: vec![].into(),
+            abilities: vec![].into(),
             ids: None,
             since: 0,
             cant_have: vec![],
@@ -388,14 +389,14 @@ impl Chars {
     pub fn disguised() -> Self {
         static WARD: LazyLock<Vec<Ability>> =
             LazyLock::new(|| keywords::spelled_out(&[Named::ward(2)]));
-        Chars { abilities: WARD.clone(), ..Self::face_down() }
+        Chars { abilities: WARD.clone().into(), ..Self::face_down() }
     }
 
     /// Of an emblem. [CR 114.3]
     pub fn emblem(name: Option<Arc<str>>, abilities: &[Ability]) -> Self {
         Chars {
             name: name.unwrap_or_default(),
-            abilities: keywords::spelled_out(abilities),
+            abilities: keywords::spelled_out(abilities).into(),
             ..Self::none()
         }
     }
@@ -433,7 +434,7 @@ impl Chars {
                 left.extend_from_slice(&ids[i]);
             }
         }
-        (self.abilities, self.ids) = (abilities, Some(left));
+        (self.abilities, self.ids) = (abilities.into(), Some(left));
     }
     /// The keyword ability that the one here is what is meant by. [CR 702.29f]
     pub(crate) fn keyword_of(&self, i: usize) -> Option<Keyword> {

@@ -1352,12 +1352,12 @@ impl Game {
         // Effects whose duration is over don't begin again, and pairs that have come apart
         // don't come together again. [CR 611.2b, 702.26f, 702.95e]
         loop {
-            let n = self.lasting.len();
-            let left: Vec<_> = self.lasting.iter().filter(|e| !self.is_over(e)).cloned().collect();
-            if left.len() == n && !self.part_pairs() {
+            let over: Vec<_> = self.lasting.iter().map(|e| self.is_over(e)).collect();
+            if !over.contains(&true) && !self.part_pairs() {
                 break;
             }
-            self.lasting = left;
+            let mut over = over.into_iter();
+            self.lasting.retain(|_| over.next() == Some(false));
             self.apply_layers();
         }
         let mut changed = vec![];

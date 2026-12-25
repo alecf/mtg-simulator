@@ -13,7 +13,7 @@ use crate::{
     eval::{Paying, Scope},
     event::Event,
     keywords::{self, spelled_out, written},
-    state::{Game, Object, Step, Zone},
+    state::{Game, ObjKind, Object, Step, Zone},
     types::{
         CardType, CardTypes, Color, DEFENSE, Designations, Entity, HONE, LOYALTY, ObjId, PlayerId,
         Subtype, SubtypeKind,
@@ -22,7 +22,7 @@ use crate::{
     words::{self, Word},
 };
 use serde::{Deserialize, Serialize};
-use std::sync::Arc;
+use std::{borrow::Cow, sync::Arc};
 
 /// What the object is called in numbers that differ between those affected: "each has
 /// power equal to its mana value".
@@ -202,6 +202,13 @@ struct Active {
     on: Option<Vec<ObjId>>,
 }
 
+/// The effects that aren't from abilities, which don't change while the layers are applied.
+struct Other {
+    stored: Vec<Arc<Active>>,
+    /// Those that have some because of how they were cast, or because of stickers or counters.
+    of_objects: Vec<ObjId>,
+}
+
 impl Active {
     fn defining(&self) -> bool {
         matches!(self.source, Source::Defines(_))
@@ -213,13 +220,15 @@ impl Active {
         all().filter(|m| sets_types(m)).chain(all().filter(|m| !sets_types(m)))
     }
     /// The scope now that its source may have another controller. [CR 109.5]
-    fn scope(&self, g: &Game) -> Scope {
-        let mut s = self.scope.clone();
+    fn scope(&self, g: &Game) -> Cow<'_, Scope> {
         if let Key::Static(id, _) = self.key {
             let o = g.obj(id);
-            s.you = o.controller.unwrap_or(o.owner);
+            let you = o.controller.unwrap_or(o.owner);
+            if you != self.scope.you {
+                return Cow::Owned(Scope { you, ..self.scope.clone() });
+            }
         }
-        s
+        Cow::Borrowed(&self.scope)
     }
 }
 
@@ -248,32 +257,38 @@ impl Game {
     }
     fn apply_layers_through(&mut self, last: Layer) {
         self.apply_first_layer();
-        // Those that may have continuous effects.
+        // Those whose own abilities may have continuous effects.
         let mut sources = vec![];
         // Those whose characteristics can differ from the base values without any.
         let mut special = vec![];
         let mut changed = vec![];
-        // Whether anything else has effects that aren't from abilities.
-        let mut others = false;
-        for o in self.objects.iter().filter(|o| o.is_there()) {
-            let base = self.base_chars(o);
-            if base.has_effects() {
-                sources.push(o.id);
+        let mut other = Other { stored: self.stored(), of_objects: vec![] };
+        for id in self.unusual_objects() {
+            let o = self.obj(id);
+            if self.base_chars(o).has_effects() {
+                sources.push(id);
             }
             if o.zone == Zone::Battlefield || !o.counters.is_empty() {
-                special.push(o.id);
-                others |= keyword_counters(o).next().is_some();
+                special.push(id);
             }
-            others |= o.cast_as().is_some() || !o.stickers.is_empty();
+            if o.cast_as().is_some()
+                || !o.stickers.is_empty()
+                || keyword_counters(o).next().is_some()
+            {
+                other.of_objects.push(id);
+            }
             if o.current.is_some() || o.controller != o.first_controller {
-                changed.push(o.id);
+                changed.push(id);
             }
         }
         for id in &changed {
             let o = self.objects.get_mut(*id);
             (o.current, o.controller) = (None, o.first_controller);
         }
-        if sources.is_empty() && self.lasting.iter().all(|e| e.on.is_empty()) && !others {
+        if sources.is_empty()
+            && other.of_objects.is_empty()
+            && self.lasting.iter().all(|e| e.on.is_empty())
+        {
             for id in special {
                 self.apply_counters(id);
                 self.finish(id);
@@ -286,21 +301,57 @@ impl Game {
             if layer == Layer::Boost {
                 special.iter().for_each(|id| self.apply_counters(*id));
             }
-            self.apply_layer(layer, &mut sources, &mut begun);
+            self.apply_layer(layer, &mut sources, &mut begun, &other);
         }
         // Anything can have changed.
-        let there = self.objects.iter().filter(|o| o.is_there());
-        let there = there.filter(|o| o.zone == Zone::Battlefield || o.current.is_some());
-        for id in there.map(|o| o.id).collect::<Vec<_>>() {
-            self.finish(id);
+        for id in self.unusual_objects() {
+            let o = self.obj(id);
+            if o.zone == Zone::Battlefield || o.current.is_some() {
+                self.finish(id);
+            }
         }
+    }
+    /// All objects that are there but for cards that are plain. Those found to be so are passed
+    /// over until something happens to them.
+    fn unusual_objects(&mut self) -> Vec<ObjId> {
+        let mut objects = std::mem::take(&mut self.objects);
+        objects.settle(|o| !o.is_there() || self.is_plain(o));
+        let ids = objects.unsettled().map(|o| o.id).collect();
+        self.objects = objects;
+        ids
+    }
+    /// The effects of resolved spells and abilities on certain objects.
+    fn stored(&self) -> Vec<Arc<Active>> {
+        let all = self.lasting.iter().enumerate().filter(|(_, e)| !e.does.is_empty());
+        let one = |(i, e): (usize, &Lasting)| {
+            Arc::new(Active {
+                key: Key::Stored(i),
+                order: (e.timestamp, true, ObjId(0), 0, 0),
+                scope: e.scope.clone(),
+                source: Source::Stored(Arc::new(e.does.clone())),
+                on: Some(e.on.clone()),
+            })
+        };
+        all.map(one).collect()
+    }
+    /// Whether this is a card that nothing has happened to and that has no continuous effects, in
+    /// a zone where nothing else can make a difference. The layers leave it alone.
+    fn is_plain(&self, o: &Object) -> bool {
+        o.zone != Zone::Battlefield
+            && matches!(o.kind, ObjKind::Card(c) if self.card(c).plain)
+            && o.current.is_none()
+            && o.copiable.is_none()
+            && o.face_down.is_none()
+            && o.announced.is_none()
+            && o.counters.is_empty()
+            && o.stickers.is_empty()
+            && o.controller == o.first_controller
     }
     /// Copy effects set all copiable values to what was settled when they began, so only
     /// the last one matters, and none of them depends on another. [CR 613.2, 613.2a]
     fn apply_first_layer(&mut self) {
-        let copies: Vec<_> = self.objects.iter().filter(|o| o.is_there()).collect();
-        let copies: Vec<_> =
-            copies.into_iter().filter(|o| o.copiable.is_some()).map(|o| o.id).collect();
+        let mut copies = self.unusual_objects();
+        copies.retain(|id| self.obj(*id).copiable.is_some());
         for id in copies {
             self.objects.get_mut(id).copiable = None;
         }
@@ -485,12 +536,13 @@ impl Game {
         layer: Layer,
         sources: &mut Vec<ObjId>,
         begun: &mut Vec<Arc<Active>>,
+        other: &Other,
     ) {
         let mut done: Vec<Key> = vec![];
         loop {
             // Looked for again each time, since the last one may have changed what there is.
             // [CR 613.8c]
-            let mut left = self.active(layer, sources, begun);
+            let mut left = self.active(layer, sources, begun, other);
             left.retain(|e| !done.contains(&e.key));
             // [CR 613.3]
             if left.iter().any(|e| e.defining()) {
@@ -516,23 +568,18 @@ impl Game {
     }
 
     /// The effects with something to do in this layer.
-    fn active(&self, layer: Layer, sources: &[ObjId], begun: &[Arc<Active>]) -> Vec<Arc<Active>> {
+    fn active(
+        &self,
+        layer: Layer,
+        sources: &[ObjId],
+        begun: &[Arc<Active>],
+        other: &Other,
+    ) -> Vec<Arc<Active>> {
         let here = |does: &[Modify], defining| does.iter().any(|m| m.layer(defining) == layer);
         // Those that have begun go on even if the ability is gone. [CR 613.6]
+        let known = begun.iter().chain(&other.stored);
         let mut out: Vec<Arc<Active>> =
-            begun.iter().filter(|e| here(e.source.all(), e.defining())).cloned().collect();
-        for (i, e) in self.lasting.iter().enumerate().filter(|(_, e)| here(&e.does, false)) {
-            let key = Key::Stored(i);
-            if out.iter().all(|x| x.key != key) {
-                out.push(Arc::new(Active {
-                    key,
-                    order: (e.timestamp, true, ObjId(0), 0, 0),
-                    scope: e.scope.clone(),
-                    source: Source::Stored(Arc::new(e.does.clone())),
-                    on: Some(e.on.clone()),
-                }));
-            }
-        }
+            known.filter(|e| here(e.source.all(), e.defining())).cloned().collect();
         for &id in sources {
             let (o, c) = (self.obj(id), self.chars(id));
             let you = o.controller.unwrap_or(o.owner);
@@ -563,7 +610,8 @@ impl Game {
                 out.push(Arc::new(Active { key, order, scope, source, on: None }));
             }
         }
-        for o in self.objects.iter().filter(|o| o.is_there()) {
+        let odd = || other.of_objects.iter().map(|id| self.obj(*id));
+        for o in odd() {
             let Some(does) = o.cast_as().filter(|does| here(does, false)) else { continue };
             out.push(Arc::new(Active {
                 key: Key::Cast(o.id),
@@ -574,7 +622,7 @@ impl Game {
             }));
         }
         // Those on one object are in the order in which they were put there. [CR 613.7k]
-        for o in self.objects.iter().filter(|o| o.is_there() && !o.stickers.is_empty()) {
+        for o in odd().filter(|o| !o.stickers.is_empty()) {
             for (n, (sticker, at, does)) in self.sticker_effects(o).into_iter().enumerate() {
                 let key = Key::Sticker(o.id, sticker);
                 if does.layer(false) == layer && out.iter().all(|x| x.key != key) {
@@ -589,7 +637,7 @@ impl Game {
             }
         }
         if layer == Layer::Ability {
-            for o in self.objects.iter().filter(|o| o.is_there()) {
+            for o in odd() {
                 for (k, at) in keyword_counters(o) {
                     out.push(Arc::new(Active {
                         key: Key::Counter(o.id, k),
@@ -1412,8 +1460,8 @@ impl Chars {
         let of = |i: usize| (self.abilities[i].clone(), self.ability_id(i));
         let new = (AbilityId::TEXT..).map(|n| AbilityId::new(self.since, n));
         let all = spelled_out(text).into_iter().zip(new).chain(left.into_iter().map(of));
-        let (abilities, ids) = all.unzip();
-        (self.abilities, self.ids) = (abilities, Some(ids));
+        let (abilities, ids): (Vec<_>, _) = all.unzip();
+        (self.abilities, self.ids) = (abilities.into(), Some(ids));
     }
     /// Everything that is written on `card`, and `more`. What it doesn't have stays as it
     /// is. [CR 612.6]

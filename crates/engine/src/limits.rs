@@ -288,7 +288,7 @@ impl Game {
     /// Whether `p` can cast this from where it is for its usual costs, and which other costs
     /// something allows instead. [CR 118.9, 601.3]
     pub(crate) fn permit(&self, p: PlayerId, card: ObjId) -> Permit {
-        let own = self.own_permits(p, card);
+        let own = self.own_permits(p, card, &self.special_permissions());
         let special = |o: &OwnPermit| o.paying.is_some() || !o.plus.is_empty() || o.name.is_some();
         let usual = own.is_empty()
             || !own.iter().all(special)
@@ -298,19 +298,22 @@ impl Game {
     }
     /// The abilities of a card in a graveyard or in exile that let its owner cast it, and what
     /// for. Casting isn't playing a land. [CR 113.6f, 604.6, 701.18b]
-    fn own_permits(&self, p: PlayerId, card: ObjId) -> Vec<OwnPermit> {
+    /// `effects` are the `special_permissions`.
+    fn own_permits(&self, p: PlayerId, card: ObjId, effects: &[Working]) -> Vec<OwnPermit> {
         let there = self.obj(card);
         if ![Zone::Graveyard, Zone::Exile].contains(&there.zone) {
             return vec![];
         }
-        let mut out = self.permits_of_effects(p, card);
-        if there.owner != p && !self.borrows(p, there.zone) {
-            return out;
-        }
-        let s = Scope::new(card, p);
+        let mut out = self.permits_of_effects(p, card, effects);
         let turned = self.abilities_to_turn(card);
         let c = turned.map_or_else(|| self.chars(card), |c| c);
         let abilities = &c.abilities;
+        if !abilities.iter().any(|a| matches!(a, Ability::MayCastFrom { .. }))
+            || there.owner != p && !self.borrows(p, there.zone)
+        {
+            return out;
+        }
+        let s = Scope::new(card, p);
         let all = abilities.iter().enumerate();
         out.extend(all.filter_map(|(i, a)| match a {
             Ability::MayCastFrom { zones, play, only_if, paying, plus, name, transformed }
@@ -352,18 +355,26 @@ impl Game {
             g.ref_objects(&m.what, &s).contains(&card)
         } && m.only_if.as_ref().is_none_or(|c| self.holds(c, &Scope { you: p, ..s }))
     }
+    /// The effects that let players cast exiled cards for something else than their mana cost.
+    fn special_permissions(&self) -> Vec<Working<'_>> {
+        let special = |w: &Working| matches!(w.ability, Ability::MayPlay(m) if m.paying.is_some() || m.word.is_some());
+        self.working().filter(special).collect()
+    }
     /// What effects let `p` cast an exiled card for rather than its mana cost.
     /// [CR 702.143d, 702.170d]
-    fn permits_of_effects(&self, p: PlayerId, card: ObjId) -> Vec<OwnPermit> {
+    fn permits_of_effects(&self, p: PlayerId, card: ObjId, all: &[Working]) -> Vec<OwnPermit> {
+        if all.is_empty() {
+            return vec![];
+        }
         let face = self.face_up_chars(self.obj(card));
         if face.is(CardType::Land) {
             return vec![];
         }
         let after = self.chars(card).abilities.len();
         let mut out = vec![];
-        for w in self.working() {
+        for w in all {
             let Ability::MayPlay(m) = w.ability else { continue };
-            if m.paying.is_none() && m.word.is_none() || !self.lets_play(&w, m, p, card) {
+            if !self.lets_play(w, m, p, card) {
                 continue;
             }
             // The costs written on the card.
@@ -485,8 +496,9 @@ impl Game {
         let others = self.borrows(p, Zone::Graveyard).then(|| self.apnap().filter(|q| *q != p));
         let others = others.into_iter().flatten().flat_map(|q| &self.player(q).graveyard);
         let own = self.player(p).graveyard.iter().chain(&self.exile);
+        let effects = self.special_permissions();
         for c in own.chain(others) {
-            if !out.contains(c) && !self.own_permits(p, *c).is_empty() {
+            if !out.contains(c) && !self.own_permits(p, *c, &effects).is_empty() {
                 out.push(*c);
             }
         }

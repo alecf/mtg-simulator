@@ -129,10 +129,11 @@ Left of CR 2 to 4: 207.5 (Cryptic Spires), 400.7b/611.3d, 400.7c/h/i/j, 401.6, 4
 ## Notes for later
 - A known card moving from one hidden zone to another unrevealed makes other
   players uncertain which card moved; `known_by` handles only hand to hidden.
-- `Game::means` is the hot spot of random games: what a player could pay with. Next is looking
-  for active abilities (`Game::working`) once per question; an index would help (M9). Simple
-  decks: about 130 games per second on one thread, with anthems 85. A card exiled face down
-  is judged in a copy of the game (`Game::as_played`), which is slow with many foretold cards.
+- Nearly all the time of `./verify` goes to the random games of `properties.rs`; the slowest are those
+  with cards set aside, cards cast as several things, and waterbending. Next to speed up:
+  `Game::working` runs through all abilities for each question, so an index of the active ones
+  would help (M9), and `Game::as_played` copies the game for each card exiled face down. Simple
+  decks: about 130 games per second on one thread, with anthems 85.
 - Each example of an `implemented` rule needs a test with the tag `RULE#n`, or a reason
   (`ledger.py set` with "RULE#n reason"). `rules/milestones.py examples` checks it, and has to be
   among the criteria of every milestone from M6 on.

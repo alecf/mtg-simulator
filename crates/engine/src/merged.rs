@@ -61,7 +61,7 @@ impl ObjKind {
 fn joined(top: &Chars, under: &Chars) -> Chars {
     let ids = |c: &Chars| (0..c.abilities.len()).map(|i| c.ability_id(i)).collect::<Vec<_>>();
     Chars {
-        abilities: [&top.abilities[..], &under.abilities[..]].concat(),
+        abilities: [&top.abilities[..], &under.abilities[..]].concat().into(),
         ids: Some([ids(top), ids(under)].concat()),
         ..top.clone()
     }
