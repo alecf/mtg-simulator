@@ -158,6 +158,9 @@ pub struct Lasting {
     /// A copy effect: the copiable values they have now. [CR 613.2a, 707.2b]
     pub becomes: Option<Arc<Chars>>,
     pub lasts: Lasts,
+    /// Of which marker "this turn" is. [CR 807.4]
+    #[serde(default)]
+    pub marker: u8,
     /// What its controller may pay to end it. [CR 116.2c]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub end: Option<Vec<Cost>>,
@@ -907,6 +910,7 @@ impl Game {
             next: next.map(<[_]>::to_vec),
             becomes: None,
             lasts,
+            marker: 0,
             end: None,
         }))]
     }
@@ -945,6 +949,7 @@ impl Game {
                 next: None,
                 becomes: None,
                 lasts: Lasts::Forever,
+                marker: 0,
                 end: None,
             })
         });
@@ -1025,6 +1030,7 @@ impl Game {
                     next: None,
                     becomes: None,
                     lasts: lasts.clone(),
+                    marker: 0,
                     end: None,
                 }),
             }

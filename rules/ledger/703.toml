@@ -118,7 +118,7 @@ tests = [
 hash = "f84ef41fe1b3"
 status = "implemented"
 code = [
-  "crates/engine/src/state.rs::plan",
+  "crates/engine/src/state.rs::before",
 ]
 tests = [
   "crates/cards/tests/rules/ranges.rs::one_defending_player",

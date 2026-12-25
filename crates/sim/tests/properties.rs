@@ -2649,6 +2649,17 @@ fn games_with_shared_turns_keep_every_promise() {
         check_many(&m, 160 + i as u64, games(20), 12, None).unwrap();
     }
 }
+// [CR 807.1, 807.4, 807.5]
+#[test]
+fn grand_melees_keep_every_promise() {
+    let decks = [WITHIN_RANGE, SEVERAL_BLACK, SEVERAL_WHITE_BLUE, HEADS];
+    for (i, (players, n)) in [(8, 12), (12, 4)].into_iter().enumerate() {
+        let lists: Vec<_> = (0..players).map(|p| decks[p % decks.len()]).collect();
+        let mut m = table(&lists);
+        m.config = Config::grand_melee();
+        check_many(&m, 170 + i as u64, games(n), 12, None).unwrap();
+    }
+}
 // [CR 102.3, 104.2c, 808.1, 809.1, 811.1]
 #[test]
 fn games_between_teams_keep_every_promise() {

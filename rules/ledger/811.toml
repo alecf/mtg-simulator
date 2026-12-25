@@ -69,7 +69,7 @@ hash = "533e342deae5"
 status = "implemented"
 code = [
   "crates/engine/src/reach.rs::may_be_attacked",
-  "crates/engine/src/state.rs::plan",
+  "crates/engine/src/state.rs::before",
   "crates/engine/src/teams.rs::alternating_teams",
   "crates/engine/src/teams.rs::are_neighbors",
 ]

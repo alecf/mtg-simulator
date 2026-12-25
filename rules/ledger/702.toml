@@ -1304,7 +1304,7 @@ tests = [
 hash = "139440170d41"
 status = "implemented"
 code = [
-  "crates/engine/src/state.rs::plan",
+  "crates/engine/src/state.rs::before",
 ]
 tests = [
   "crates/cards/tests/rules/banding.rs::how_long_a_band_lasts",
@@ -1314,7 +1314,7 @@ tests = [
 hash = "af3354427e18"
 status = "implemented"
 code = [
-  "crates/engine/src/state.rs::plan",
+  "crates/engine/src/state.rs::before",
 ]
 tests = [
   "crates/cards/tests/rules/banding.rs::how_long_a_band_lasts",
@@ -1324,7 +1324,7 @@ tests = [
 hash = "52e3f262f2d3"
 status = "implemented"
 code = [
-  "crates/engine/src/state.rs::plan",
+  "crates/engine/src/state.rs::before",
 ]
 tests = [
   "crates/cards/tests/rules/banding.rs::blocking_one_of_them",

@@ -14,7 +14,7 @@ tests = [
 hash = "44aa4cd008c1"
 status = "implemented"
 code = [
-  "crates/engine/src/state.rs::plan",
+  "crates/engine/src/state.rs::before",
 ]
 tests = [
   "crates/cards/tests/rules/commander.rs::starting_a_game",

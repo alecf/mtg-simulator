@@ -73,7 +73,7 @@ impl Game {
     /// Who controls a player controls their team if it shares its turns.
     /// [CR 724.1, 724.1a, 724.2, 724.3, 724.5a, 724.5, 724.8, 724.9, 805.8]
     pub fn decider(&self, p: PlayerId) -> PlayerId {
-        let turn = self.in_control.filter(|_| self.is_active(p)).map(|(by, at)| (at, by));
+        let turn = self.turn_control(p).map(|(by, at)| (at, by));
         let others = self.working(&[Has::ControlPlayers]).filter_map(|w| {
             let Ability::ControlPlayers { who, searching, only_if } = w.ability else {
                 return None;

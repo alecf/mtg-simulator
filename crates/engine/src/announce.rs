@@ -842,7 +842,7 @@ impl Game {
     /// `not` is the spell or ability itself. [CR 115.5]
     pub(crate) fn legal_targets(&self, t: &Target, s: &Scope, not: Option<ObjId>) -> Vec<Entity> {
         let mut v = self.find(&t.what, s);
-        v.retain(|e| not.is_none_or(|o| *e != Entity::Object(o)));
+        v.retain(|e| not.is_none_or(|o| *e != Entity::Object(o)) && !self.is_on_other_stack(*e));
         if !v.is_empty() {
             let hidden = self.hidden_from(s);
             v.retain(|e| !self.is_hidden(*e, &hidden));
@@ -888,7 +888,8 @@ impl Game {
 
     /// Whether something that is a target already still can be. [CR 608.2b]
     pub(crate) fn is_legal_target(&self, e: Entity, what: &[Filter], s: &Scope) -> bool {
-        self.matches(e, what, s) && !self.is_hidden(e, &self.hidden_from(s))
+        let there = self.matches(e, what, s) && !self.is_on_other_stack(e);
+        there && !self.is_hidden(e, &self.hidden_from(s))
     }
 
     // ---- Announcing ----

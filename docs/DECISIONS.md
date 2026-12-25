@@ -339,6 +339,18 @@ decklist) until a card has been brought in without being shown.
   `TriggeringPlayer`, and once otherwise (805.4d).
 - **Shared turns and shared life are two options**, since Archenemy uses only the first (805.1, 904).
 
+## Grand Melee (807)
+- **The game goes on with one turn at a time** (`markers.rs`). `Game::turn` and `Game::stack` belong to that turn; the
+  others are put away with everything that is counted per turn. Every time players would begin to pass, another turn
+  goes on. So the turns take place at the same time, but each question still has one definite place in an order.
+- **Which stack something goes on** (807.5b) is the one the player has priority for when casting it. Somebody with
+  priority for two of them is asked for each in turn, which is how they choose.
+- **"This turn" is the turn in which an effect began.** Damage is removed from all permanents in every cleanup step,
+  as 514.2 says.
+- **"It's your turn" is true during any turn of that player**, but sorceries wait for the player's own turn to go on.
+- **There is always one marker**, even with fewer than four players (807.4a would give none).
+- **The game doesn't change turns while there may be a loop**, or the loop would never be noticed.
+
 ## Making decks (100.2, 100.4, 903.5)
 - **Checking a deck is apart from playing** (`decks.rs`, `deck_problems` in Python): games take any deck,
   so that experiments can be made with any cards. The checker lists everything that is wrong.

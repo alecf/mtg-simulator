@@ -88,6 +88,18 @@ def test_deck_problems() -> None:
     assert problems == []
 
 
+def test_grand_melee() -> None:
+    """Several turns go on at the same time (CR 807.4)."""
+    game = Game([GREEN] * 8, seed=1, first=0, turn_markers=True, ranges=[1], attacks="Left")
+    while (d := game.decision) is not None and d.reason == "Mulligan":
+        game.submit(types.YesNo(False))
+    view = game.observe(0)
+    assert (view.marker, view.active) == (1, 0)
+    [other] = view.other_turns
+    assert (other.marker, other.player, other.waits) == (2, 4, False)
+    assert not other.stack and not other.combat
+
+
 def test_teams() -> None:
     """A team wins and loses together (CR 102.3, 104.2c, 809.2)."""
     options = mtg_sim.team_options("Emperor", [3, 3])

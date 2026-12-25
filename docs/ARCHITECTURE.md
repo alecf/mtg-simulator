@@ -295,6 +295,14 @@ exchanges unknown cards across both, since a player doesn't know which cards the
 in the main game keeps out of the subgame. When the subgame has a result, `run` puts the main
 game back, with the cards in its libraries, and goes on with the effect.
 
+**Teams** (`teams.rs`). `Config::teams` says who plays together. If they share their turns,
+`turn.active` is the first of them, and `is_active` is true for all; if they share a life total,
+events change it for each of them.
+
+**Several turns at once** (`markers.rs`). In a Grand Melee game, `Game::turn`, `stack`, and `frames`
+belong to one of the turn markers. `change_turn` puts them away and goes on with the next one, which
+happens only where players would begin to pass, so that nothing is unfinished.
+
 **Restarting** (`new_games.rs`). A new game takes the place of the old one, with objects for all
 cards but the exempted ones, which keep theirs. The rest of the resolving effect is a frame
 between the setup and the first turn (728.4).

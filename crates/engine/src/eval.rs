@@ -878,7 +878,7 @@ impl Game {
             Condition::Chose(slot, word) => {
                 matches!(self.chosen(slot, s), Some(Chosen::Named(w)) if w == word)
             }
-            Condition::TurnOf(r) => self.active_among(&self.ref_players(r, s)).is_some(),
+            Condition::TurnOf(r) => self.ref_players(r, s).into_iter().any(|p| self.has_turn(p)),
             Condition::During(step) => self.turn.step == *step,
             Condition::Combat { during, before, after } => {
                 before.is_none_or(|step| self.is_before(step, *during))

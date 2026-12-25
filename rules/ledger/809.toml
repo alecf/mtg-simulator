@@ -17,7 +17,7 @@ hash = "c96c45633fe6"
 status = "implemented"
 code = [
   "crates/engine/src/observe.rs",
-  "crates/engine/src/state.rs::plan",
+  "crates/engine/src/state.rs::before",
   "crates/engine/src/teams.rs::check_teams",
   "crates/engine/src/teams.rs::emperor",
   "crates/engine/src/teams.rs::is_emperor",
@@ -64,7 +64,7 @@ hash = "298b5dfe5e83"
 status = "implemented"
 code = [
   "crates/engine/src/reach.rs::may_be_attacked",
-  "crates/engine/src/state.rs::plan",
+  "crates/engine/src/state.rs::before",
   "crates/engine/src/teams.rs::are_neighbors",
   "crates/engine/src/teams.rs::emperor",
 ]

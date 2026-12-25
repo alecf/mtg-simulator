@@ -197,6 +197,11 @@ impl Game {
         h.finish()
     }
 
+    /// Whether so much has happened without anything new that it could go on forever.
+    pub(crate) fn may_be_loop(&self) -> bool {
+        self.quiet.checks > PATIENCE
+    }
+
     /// The game is a draw if the state keeps coming round with only mandatory actions
     /// in between. To be called whenever a player would get priority.
     /// [CR 104.4b, 733.4, 733.6]
@@ -283,6 +288,7 @@ impl Game {
             .and_then(|()| self.phased_out.serialize(&mut s))
             .and_then(|()| (t.active, t.step, queue, &t.attackers, &t.blockers).serialize(&mut s))
             .and_then(|()| (&t.struck, t.regular, &t.extra).serialize(&mut s))
+            .and_then(|()| (&self.markers, &self.owed).serialize(&mut s))
             .and_then(|()| (&self.triggered, &self.delayed).serialize(&mut s))
             .expect("hashing can't fail");
         // How much is left of what is used up, which ends some day. [CR 104.4b, 615.7]

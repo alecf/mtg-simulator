@@ -136,7 +136,7 @@ code = [
   "crates/engine/src/combat.rs::begin_blocks",
   "crates/engine/src/event.rs",
   "crates/engine/src/resolve.rs::carry_out",
-  "crates/engine/src/state.rs::plan",
+  "crates/engine/src/state.rs::before",
 ]
 tests = [
   "crates/cards/tests/rules/combat.rs::blocked_creatures_fight",

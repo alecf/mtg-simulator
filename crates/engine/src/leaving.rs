@@ -163,11 +163,11 @@ impl Game {
     }
 
     /// If they had priority, the next player gets it. [CR 800.4a]
-    fn pass_on_priority(&mut self) {
+    pub(crate) fn pass_on_priority(&mut self) {
         let mut frames = std::mem::take(&mut self.frames);
         for f in &mut frames {
             let Frame::Priority(f) = f else { continue };
-            f.holder = self.next_to_act(f.holder, PlayerSet::NONE).unwrap_or(f.holder);
+            f.holder = self.next_to_act(f.holder, self.without_say()).unwrap_or(f.holder);
             f.ask = false;
         }
         self.frames = frames;
@@ -231,9 +231,11 @@ impl Game {
             self.move_object(&mut Move::new(id, Zone::Exile, MoveCause::Left));
         }
         // What attacks them goes on attacking nobody. [CR 800.4e]
-        for a in &mut self.turn.attackers {
-            a.target.take_if(|t| *t == Entity::Player(p));
-        }
+        self.in_each_turn(|turn| {
+            for a in &mut turn.attackers {
+                a.target.take_if(|t| *t == Entity::Player(p));
+            }
+        });
         // The rest of a team goes on with a turn that they share.
         if p == self.turn.active {
             self.turn.active = self.primary(p);

@@ -893,7 +893,9 @@ impl Game {
             }
         }
         out.extend(self.delayed.iter().map(|d| d.source));
-        let postponed = self.turn.postponed.iter().map(|(_, a)| &a.scope);
+        let away = self.turns_away().map(|(_, a)| &a.turn);
+        let turns = std::iter::once(&self.turn).chain(away);
+        let postponed = turns.flat_map(|t| &t.postponed).map(|(_, a)| &a.scope);
         for s in self.lasting.iter().map(|e| &e.scope).chain(postponed) {
             out.push(s.source);
             let all = s.targets.iter().chain(s.slots.values()).flatten();

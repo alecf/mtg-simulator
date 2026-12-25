@@ -2810,6 +2810,7 @@ impl Game {
                     slots: s.slots.clone(),
                     x: Some(s.x),
                     this_turn: *this_turn,
+                    marker: self.marker(),
                     always: *always,
                     next: *next,
                 };
