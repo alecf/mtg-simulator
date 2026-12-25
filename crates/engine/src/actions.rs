@@ -87,6 +87,13 @@ pub enum Act {
     Tempt,
     /// "Choose a creature as your Ring-bearer". Only as something that triggers. [CR 701.54a]
     ChooseRingBearer,
+    /// "Open an Attraction". The object is the Attraction. [CR 701.51]
+    OpenAttraction,
+    /// "Roll to visit your Attractions". As something that triggers, once that has been done; the
+    /// number is the result. [CR 701.52]
+    RollToVisit,
+    /// "Visits an Attraction", which is the object. [CR 701.52a]
+    Visit,
     /// Begun by `Effect::VillainousChoice`, so that it can be replaced. [CR 701.55c]
     VillainousChoice,
     /// "Evolves", when counters are put on it that way. [CR 702.100b]

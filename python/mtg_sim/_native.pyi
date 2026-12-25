@@ -1,7 +1,8 @@
 """The compiled engine. Structured values are JSON; use `mtg_sim` instead."""
 
-#: The cards of a deck and of its sideboard.
-_Deck = tuple[list[tuple[str, int]], list[tuple[str, int]]]
+#: The cards of a deck, of its sideboard, and of its Attraction deck.
+_List = list[tuple[str, int]]
+_Deck = tuple[_List, _List, _List]
 
 class Game:
     def __new__(cls, lists: list[_Deck], config: str) -> Game: ...
@@ -22,6 +23,7 @@ class Game:
 
 def default_config() -> str: ...
 def card_names() -> list[str]: ...
+def attraction_names() -> list[str]: ...
 def variants(name: str) -> list[str]: ...
 def play_many(
     lists: list[_Deck],

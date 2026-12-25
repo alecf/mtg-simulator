@@ -113,7 +113,7 @@ Rooms, flip cards, and incubate too (`halves.rs`), and day and night (`daytime.r
 (`turning.rs`). Left of craft: cards that count what was used for it (702.167c).
 Choosing card names (`names.rs`, from the `Reference` a game is given), preparation cards (`prepare.rs`), meld and mutate (`merged.rs`), dungeons, the monarch, the initiative, and rad counters (`dungeons.rs`, `rules.ron`), ending turns and controlling players (`ending.rs`), restarting and subgames (`new_games.rs`), the world rule; the
 parts of cards, card types, and zones (`card_parts.rs`, `zones.rs`, `layout_examples.rs`).
-Left of CR 2 to 4: 207.5 (Cryptic Spires), 400.7b/611.3d, 400.7c/h/i/j, 401.6, 400.6. Coins and dice too (`chance.rs`). Next: attractions and stickers, 707.13, 707.14, 724.2 (Opposition Agent, Word of Command), 729.1a, 730.4a (cards brought into a subgame from the main game).
+Left of CR 2 to 4: 207.5 (Cryptic Spires), 400.7b/611.3d, 400.7c/h/i/j, 401.6, 400.6. Coins and dice (`chance.rs`) and Attractions (`attractions.rs`) too. Next: stickers, 707.13, 707.14, 724.2 (Opposition Agent, Word of Command), 729.1a, 730.4a (cards brought into a subgame from the main game).
 
 ## Working quickly
 - Rules tests while editing: `CARGO_TARGET_DIR=target/fast cargo test --profile fast -p mtg-cards

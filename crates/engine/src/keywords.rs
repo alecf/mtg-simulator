@@ -95,6 +95,7 @@ impl TryFrom<Written> for Named {
             let meant = words::fill(a, &written)?;
             Ok(match written.word {
                 Keyword::Chapter => chapter(meant, &written)?,
+                Keyword::Visit => visit(meant, &written)?,
                 _ => together(meant, written.ability.as_deref()),
             })
         };
@@ -123,6 +124,13 @@ fn chapter(meant: Ability, w: &Written) -> Result<Ability, String> {
     }
     t.body = body.clone();
     Ok(Ability::Triggered(Arc::new(t)))
+}
+/// A visit ability: what the card says it does. [CR 702.159a, 702.159b, 718.5]
+fn visit(meant: Ability, w: &Written) -> Result<Ability, String> {
+    let (Ability::Triggered(t), Some(Ability::Spell(body))) = (&meant, w.ability.as_deref()) else {
+        return Err("Visit needs a spell ability".into());
+    };
+    Ok(Ability::Triggered(Arc::new(crate::card::Triggered { body: body.clone(), ..(**t).clone() })))
 }
 /// An activated ability with what its keyword adds to it. What gives the object an ability works
 /// where that would. [CR 702.178b]
@@ -470,6 +478,8 @@ pub enum Keyword {
     /// "{rN} — [effect]", with that as the spell ability `ability`. One for each number.
     /// [CR 715.2, 715.2c]
     Chapter,
+    /// [CR 702.159]
+    Visit,
     /// [CR 702.155]
     ReadAhead,
     /// [CR 702.161]

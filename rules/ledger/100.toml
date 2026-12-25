@@ -42,6 +42,9 @@ note = "Cross-reference; the restrictions are rule 903.5."
 hash = "fdf13d0677d6"
 status = "definitional"
 note = "Cross-reference to sections on supplementary decks (718, 901, 904)."
+code = [
+  "crates/engine/src/game.rs::attractions",
+]
 
 ["100.3"]
 hash = "3fe2d6ca69a5"

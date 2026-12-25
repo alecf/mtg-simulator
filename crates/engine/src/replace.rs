@@ -188,6 +188,15 @@ static COUNTERS: LazyLock<Vec<(CounterKind, Arc<Replace>)>> = LazyLock::new(|| {
     ]
 });
 
+/// What the rules say about cards with an Astrotorium card back. [CR 718.6]
+static TO_JUNKYARD: LazyLock<Arc<Replace>> = LazyLock::new(|| {
+    let moved =
+        Would::Move { what: itself(), from: None, to: None, resolving: false, discard: false };
+    let command = Instead::To { zone: Zone::Command, reveal: false, bottom: false, shuffle: false };
+    effect(moved, vec![command])
+});
+const JUNKYARD: AbilityId = AbilityId::new(0, u16::MAX);
+
 impl Game {
     /// [CR 609.6, 609.7c]
     /// Apply replacement and prevention effects to events, find out what else has to be
@@ -371,6 +380,17 @@ impl Game {
             _ => return out,
         };
         let Some(o) = self.present(obj) else { return out };
+        if let (Event::Move(m), ObjKind::Card(c)) = (e, &o.kind)
+            && !matches!(m.to, Zone::Battlefield | Zone::Exile | Zone::Command)
+            && self.card(*c).def.is_attraction()
+        {
+            out.push(Shield {
+                id: Applied { source: obj, ability: JUNKYARD, bearer: None },
+                scope: self.own_scope(obj),
+                what: TO_JUNKYARD.clone(),
+                rule: None,
+            });
+        }
         // What a spell says about how it enters, whatever the permanent will be. [CR 608.3g]
         if let Event::Move(Move { entry: Some(x), .. }) = e
             && o.zone == Zone::Stack
@@ -617,7 +637,9 @@ impl Game {
         }
         let own = self.own_shields(&item.event);
         let fits = |s: &Shield| {
-            if item.applied.contains(&s.id) || s.left() == Some(0) {
+            // One of them can be applied again. [CR 614.5, 718.6]
+            let done = item.applied.contains(&s.id) && s.id.ability != JUNKYARD;
+            if done || s.left() == Some(0) {
                 return None;
             }
             let cause = self.would(&s.what.would, &item.event, &s.scope)?;

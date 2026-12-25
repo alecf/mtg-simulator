@@ -21,6 +21,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/actions.rs::niko_light_of_hope",
+  "crates/cards/tests/rules/attractions.rs::copies_of_attractions",
   "crates/cards/tests/rules/copies.rs::a_copy_of_a_sacrificed_creature",
   "crates/cards/tests/rules/copies.rs::a_copy_of_an_animated_staff",
   "crates/cards/tests/rules/copies.rs::cytoshape",

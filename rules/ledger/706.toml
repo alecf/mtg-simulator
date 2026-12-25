@@ -41,6 +41,7 @@ code = [
   "crates/engine/src/trigger.rs::causes",
 ]
 tests = [
+  "crates/cards/tests/rules/attractions.rs::a_lifetime_pass",
   "crates/cards/tests/rules/chance.rs::a_row_without_an_end",
   "crates/cards/tests/rules/chance.rs::as_many_treasures_as_the_result",
   "crates/cards/tests/rules/chance.rs::increasing_and_decreasing",

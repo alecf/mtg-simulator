@@ -6423,18 +6423,35 @@ note = "M7: sector designations."
 
 ["702.159"]
 hash = "1c8ac867f052"
-status = "todo"
-note = "M7: Attractions (718)."
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
+tests = [
+  "crates/cards/tests/rules/attractions.rs::visiting_at_the_beginning_of_the_main_phase",
+]
 
 ["702.159a"]
 hash = "b375054a67df"
-status = "todo"
-note = "M7: Attractions (718)."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::holds",
+  "crates/engine/src/keywords.ron",
+  "crates/engine/src/keywords.rs::visit",
+]
+tests = [
+  "crates/cards/tests/rules/attractions.rs::visiting_at_the_beginning_of_the_main_phase",
+]
 
 ["702.159b"]
 hash = "ab4bb4a48e9d"
-status = "todo"
-note = "M7: Attractions (718)."
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.rs::visit",
+]
+tests = [
+  "crates/cards/tests/rules/attractions.rs::claiming_a_prize",
+]
 
 ["702.160"]
 hash = "c570c5baee7a"
@@ -6445,7 +6462,7 @@ note = "The heading of the rule for prototype, 702.160a."
 hash = "c90880039bbc"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::is_attraction",
 ]
 tests = [
   "crates/cards/tests/rules/insets.rs::a_prototype",

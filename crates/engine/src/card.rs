@@ -52,6 +52,16 @@ pub struct CardDef {
     /// [CR 201.3, 201.3c]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub same_as: Option<Arc<str>>,
+    /// The numbers that are lit up on an Attraction card. Cards with the same name can have
+    /// different ones: this lists what there is, and the card has the first of them. [CR 718.1]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub lights: Vec<Vec<u8>>,
+}
+impl CardDef {
+    /// It has an Astrotorium card back. [CR 718.1, 718.6]
+    pub fn is_attraction(&self) -> bool {
+        self.subtypes.iter().any(|s| s.name() == "Attraction")
+    }
 }
 
 /// Another set of characteristics on the same card.
@@ -3110,6 +3120,8 @@ pub enum Ref {
     /// What this spell was paid for with, or the spell that this permanent was, as far as it is
     /// there still: "each creature that convoked it" is `PaidWith("Convoke")`. [CR 702.51c]
     PaidWith(Slot),
+    /// The top card of their Attraction deck. [CR 701.51b]
+    TopAttraction(Box<Ref>),
     /// The player the trigger event was about.
     TriggeringPlayer,
     /// The defending player: whom the attacking creature that this is about attacks, or
@@ -3170,6 +3182,8 @@ pub enum Value {
     AllCounters(Ref),
     /// A number remembered earlier while resolving.
     Stored(Slot),
+    /// "The number of Attractions [they] have visited this turn". [CR 701.52a]
+    Visited(Ref),
     /// "The greatest number of stored results on it of the same value". [CR 706.8a, 706.8c]
     MostStoredAlike,
     /// Only in `keywords.ron`: the number that a card gives.
@@ -3498,6 +3512,8 @@ pub enum Filter {
     FirstPrintedIn(crate::expansions::Expansion),
     /// What this could be attached to. [CR 303.4k]
     HostFor(Ref),
+    /// This number is lit up on it. [CR 718.1, 702.159a]
+    LitUp(Value),
     /// With the same name as this. [CR 201.2]
     NameOf(Ref),
     /// With a different name than each of these. Something without a name has none that is

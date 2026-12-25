@@ -82,11 +82,13 @@ pub struct Deck {
     pub main: Vec<Arc<CardDef>>,
     /// Outside the game, for effects that bring such cards in.
     pub sideboard: Vec<Arc<CardDef>>,
+    /// The supplementary deck of Attraction cards, for players who have one. [CR 718.2]
+    pub attractions: Vec<Arc<CardDef>>,
 }
 
 impl From<Vec<Arc<CardDef>>> for Deck {
     fn from(main: Vec<Arc<CardDef>>) -> Self {
-        Deck { main, sideboard: vec![] }
+        Deck { main, ..Deck::default() }
     }
 }
 
@@ -133,6 +135,15 @@ impl GameBuilder {
         self.decks[p.index()].sideboard.extend(cards);
         self
     }
+    /// A supplementary deck of Attraction cards. [CR 100.2d, 718.2]
+    pub fn attractions(
+        mut self,
+        p: PlayerId,
+        cards: impl IntoIterator<Item = Arc<CardDef>>,
+    ) -> Self {
+        self.decks[p.index()].attractions.extend(cards);
+        self
+    }
     pub fn place(mut self, placement: Placement) -> Self {
         self.placed.push(placement);
         self
@@ -175,9 +186,19 @@ impl GameBuilder {
         {
             return Err(format!("{} can't be in a deck or a sideboard", c.name));
         }
+        // [CR 108.5, 718.2]
+        let brought_in = |d: &Deck| [&d.main[..], &d.sideboard].concat();
+        if let Some(c) = self.decks.iter().flat_map(brought_in).find(|c| c.is_attraction()) {
+            return Err(format!("{} can only be in an Attraction deck", c.name));
+        }
+        let supplementary = self.decks.iter().flat_map(|d| &d.attractions);
+        if let Some(c) = supplementary.clone().find(|c| !c.is_attraction()) {
+            return Err(format!("{} can't be in an Attraction deck", c.name));
+        }
         let dungeons = self.reference.dungeons.clone();
-        let reference =
-            self.reference.needed_by(brought.chain(self.placed.iter().map(|p| &p.card)));
+        let reference = self
+            .reference
+            .needed_by(brought.chain(supplementary).chain(self.placed.iter().map(|p| &p.card)));
         let mut counters = self.counters;
         // Controlled since 1 < turn began 2 < came in this turn 3.
         let (settled, began, recent) = (1, 2, 3);
@@ -206,7 +227,15 @@ impl GameBuilder {
             if p.zone == Zone::Battlefield && p.face_down.is_none() && !types.is_permanent() {
                 return Err(format!("{} can't be on the battlefield", p.card.name));
             }
-            if matches!(p.zone, Zone::Stack | Zone::Command) {
+            let nowhere = match p.zone {
+                Zone::Stack => true,
+                Zone::Library | Zone::Hand | Zone::Graveyard | Zone::Outside => {
+                    p.card.is_attraction()
+                }
+                Zone::Command | Zone::Attractions => !p.card.is_attraction(),
+                Zone::Battlefield | Zone::Exile => false,
+            };
+            if nowhere {
                 return Err(format!("can't start a card in {:?}", p.zone));
             }
             let on_battlefield = p.zone == Zone::Battlefield;
@@ -246,7 +275,7 @@ impl GameBuilder {
                 counters,
                 known_by: match p.zone {
                     Zone::Battlefield if face_down.is_some() => PlayerSet::one(p.player),
-                    Zone::Library => PlayerSet::NONE,
+                    Zone::Library | Zone::Attractions => PlayerSet::NONE,
                     Zone::Hand | Zone::Outside => PlayerSet::one(p.player),
                     _ => PlayerSet::ALL,
                 },
@@ -265,6 +294,9 @@ impl GameBuilder {
             for card in deck.sideboard {
                 add(&mut g, Placement::new(p, Zone::Outside, card), &[])?;
             }
+            for card in deck.attractions.into_iter().rev() {
+                add(&mut g, Placement::new(p, Zone::Attractions, card), &[])?;
+            }
         }
         for p in self.placed {
             let id = add(&mut g, p, &placed)?;
@@ -280,14 +312,7 @@ impl GameBuilder {
             g.turn.queue = step.plan();
             g.frames = vec![Frame::Turn];
             if !self.keep_library_order {
-                let all = (0..n)
-                    .map(|i| Event::Shuffle {
-                        player: PlayerId(i as u8),
-                        except: vec![],
-                        under: vec![],
-                    })
-                    .collect();
-                g.propose(all);
+                g.propose(g.shuffle_all());
             }
         }
         Ok(g)
@@ -315,6 +340,7 @@ impl Game {
                     hand: vec![],
                     graveyard: vec![],
                     outside: vec![],
+                    attractions: vec![],
                     mana: vec![],
                     lands_played: 0,
                     mulligans: 0,
@@ -374,6 +400,7 @@ impl Game {
                 hits: vec![],
                 discarded: vec![],
                 worked: vec![],
+                visited: vec![],
                 done: vec![],
                 resolutions: vec![],
                 activated: vec![],
@@ -490,15 +517,23 @@ impl Game {
         let games: Vec<&Game> = self.with_main_games().collect();
         let mut rng = Rng::new(seed, STREAM_GAME);
         for i in 0..self.players.len() {
-            let (mut inside, mut outside) = (vec![], vec![]);
+            let (mut inside, mut outside, mut attractions) = (vec![], vec![], vec![]);
             for game in &games {
                 game.unknown_cards(viewer, i, &mut inside, &mut outside);
+                let deck =
+                    game.players[i].attractions.iter().filter_map(|o| match game.obj(*o).kind {
+                        ObjKind::Card(c) => Some((c, None)),
+                        _ => None,
+                    });
+                attractions.extend(deck);
             }
             // Which cards come from the sideboard is no secret unless one has been brought
             // in without showing it.
             let mixed = inside.iter().any(|(c, _)| self.card(*c).from_outside);
-            let pools =
+            let mut pools =
                 if mixed { vec![[inside, outside].concat()] } else { vec![inside, outside] };
+            // These have a card back of their own.
+            pools.push(attractions);
             for mut cards in pools {
                 let mut rest: Vec<CardId> = cards.iter().map(|c| c.0).collect();
                 rng.shuffle(&mut rest);

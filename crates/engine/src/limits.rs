@@ -74,6 +74,12 @@ impl Game {
     /// [CR 113.6, 113.6p, 611.2c, 613.11]
     pub(crate) fn working(&self) -> impl Iterator<Item = Working<'_>> {
         let all = self.battlefield.iter().chain(&self.command).chain(&self.stack);
+        // Attraction cards that lie in the command zone do nothing there. [CR 113.6]
+        let card = |o: &ObjId| {
+            let o = self.obj(*o);
+            o.zone == Zone::Command && matches!(o.kind, crate::state::ObjKind::Card(_))
+        };
+        let all = all.filter(move |o| !card(o));
         let all = all.flat_map(|o| {
             let it = self.obj(*o);
             let you = it.controller.unwrap_or(it.owner);

@@ -47,6 +47,8 @@ pub struct PlayerView {
     pub hand_size: usize,
     /// [CR 401.3]
     pub library_size: usize,
+    /// How many cards there are in their Attraction deck. [CR 718.2]
+    pub attraction_deck_size: usize,
     /// The cards in hand the viewer knows; all of them, for their own hand.
     /// Unknown cards are only counted, because their ids would show how long
     /// each has been there.
@@ -192,6 +194,7 @@ impl Game {
                     counters: p.counters.clone(),
                     hand_size: p.hand.len(),
                     library_size: p.library.len(),
+                    attraction_deck_size: p.attractions.len(),
                     hand: p.hand.iter().filter(|o| known(o)).map(view).collect(),
                     library: (p.library.iter().rev().enumerate())
                         .filter(|(_, o)| known(o))

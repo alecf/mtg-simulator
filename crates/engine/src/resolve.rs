@@ -1421,9 +1421,17 @@ impl Game {
                 let what: Vec<_> = what.into_iter().filter_map(Entity::object).collect();
                 let amount = self.value(count, s, None).max(0) as u32;
                 let players = self.ref_players(who, s).into_iter();
-                let event =
-                    |player| Event::Did { act: *act, player, what: what.clone(), amount, to };
-                let events = players.map(event).collect();
+                // Attractions are visited together, but one by one for what triggers on it.
+                // [CR 701.52a]
+                let what = match act {
+                    Act::Visit => what.into_iter().map(|o| vec![o]).collect(),
+                    _ => vec![what],
+                };
+                let done = |player| {
+                    let each = what.iter().cloned();
+                    each.map(move |what| Event::Did { act: *act, player, what, amount, to })
+                };
+                let events = players.flat_map(done).collect();
                 self.go_on(f, events);
             }
             Effect::ExileUntil { who, until, slot, all } => {

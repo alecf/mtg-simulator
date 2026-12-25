@@ -2308,33 +2308,73 @@ tests = [
 
 ["701.51"]
 hash = "6ff8b308b81d"
-status = "todo"
-note = "M7: Attractions (718)."
+status = "implemented"
+code = [
+  "crates/engine/src/actions.rs",
+]
+tests = [
+  "crates/cards/tests/rules/attractions.rs::opening_attractions",
+]
 
 ["701.51a"]
 hash = "57510401f98f"
-status = "todo"
-note = "M7: Attractions (718)."
+status = "implemented"
+code = [
+  "crates/engine/src/actions.ron",
+]
+tests = [
+  "crates/cards/tests/rules/attractions.rs::opening_attractions",
+]
 
 ["701.51b"]
 hash = "bcd069635dff"
-status = "todo"
-note = "M7: Attractions (718)."
+status = "implemented"
+code = [
+  "crates/engine/src/actions.ron",
+  "crates/engine/src/card.rs::you",
+]
+tests = [
+  "crates/cards/tests/rules/attractions.rs::opening_attractions",
+]
 
 ["701.51c"]
 hash = "b5a26664a983"
-status = "todo"
-note = "M7: Attractions (718)."
+status = "implemented"
+code = [
+  "crates/engine/src/actions.ron",
+]
+tests = [
+  "crates/cards/tests/rules/attractions.rs::an_attraction_that_does_not_enter",
+  "crates/cards/tests/rules/attractions.rs::opening_attractions",
+]
 
 ["701.52"]
 hash = "e96125c325d7"
-status = "todo"
-note = "M7: Attractions (718)."
+status = "implemented"
+code = [
+  "crates/engine/src/actions.rs",
+]
+tests = [
+  "crates/cards/tests/rules/attractions.rs::a_lifetime_pass",
+  "crates/cards/tests/rules/attractions.rs::visiting_at_the_beginning_of_the_main_phase",
+]
 
 ["701.52a"]
 hash = "211d2ec7cdb4"
-status = "todo"
-note = "M7: Attractions (718)."
+status = "implemented"
+code = [
+  "crates/engine/src/actions.ron",
+  "crates/engine/src/actions.rs",
+  "crates/engine/src/card.rs::you",
+  "crates/engine/src/resolve.rs::carry_out",
+  "crates/engine/src/state.rs::plan",
+]
+tests = [
+  "crates/cards/tests/rules/attractions.rs::as_many_as_were_visited",
+  "crates/cards/tests/rules/attractions.rs::rolling_to_visit_as_an_instruction",
+  "crates/cards/tests/rules/attractions.rs::several_attractions_and_one_roll",
+  "crates/cards/tests/rules/attractions.rs::visiting_at_the_beginning_of_the_main_phase",
+]
 
 ["701.53"]
 hash = "d7f1f7f92924"

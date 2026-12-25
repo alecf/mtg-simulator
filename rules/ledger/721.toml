@@ -9,7 +9,7 @@ note = "The frame of omen cards."
 hash = "d196b49f5e75"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::is_attraction",
   "crates/engine/src/view.rs::of_card",
   "crates/engine/src/view.rs::tap_for",
 ]

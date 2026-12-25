@@ -38,6 +38,7 @@ __all__ = [
     "Game",
     "Observation",
     "Outcome",
+    "attraction_names",
     "card_names",
     "parse_decklist",
     "play",
@@ -49,10 +50,12 @@ __all__ = [
 
 @dataclass(frozen=True, slots=True)
 class DeckWithSideboard:
-    """A deck, and the cards that effects may bring in from outside the game."""
+    """A deck, the cards that effects may bring in from outside the game, and perhaps an
+    Attraction deck. An Attraction with certain numbers lit up is `Fortune Teller (2 4 6)`."""
 
     main: Mapping[str, int] | str
     sideboard: Mapping[str, int] | str
+    attractions: Mapping[str, int] | str = ""
 
 
 #: How many of each card, or lines such as `17 Forest`.
@@ -68,6 +71,11 @@ BUILT_IN_AGENTS = ("Random",)
 def card_names() -> list[str]:
     """Names of all cards that can be in a deck or sideboard."""
     return _native.card_names()
+
+
+def attraction_names() -> list[str]:
+    """Names of all cards that can be in an Attraction deck."""
+    return _native.attraction_names()
 
 
 def parse_decklist(text: str) -> dict[str, int]:
@@ -87,17 +95,17 @@ def parse_decklist(text: str) -> dict[str, int]:
 _List = list[tuple[str, int]]
 
 
-def _decks(decks: Iterable[Deck]) -> list[tuple[_List, _List]]:
+def _decks(decks: Iterable[Deck]) -> list[tuple[_List, _List, _List]]:
     def cards(d: Mapping[str, int] | str) -> _List:
         cards = parse_decklist(d) if isinstance(d, str) else d
         if any(n < 0 for n in cards.values()):
             raise ValueError("a deck can't have a negative number of a card")
         return list(cards.items())
 
-    def one(d: Deck) -> tuple[_List, _List]:
+    def one(d: Deck) -> tuple[_List, _List, _List]:
         if isinstance(d, DeckWithSideboard):
-            return cards(d.main), cards(d.sideboard)
-        return cards(d), []
+            return cards(d.main), cards(d.sideboard), cards(d.attractions)
+        return cards(d), [], []
 
     return [one(d) for d in decks]
 

@@ -2,6 +2,7 @@
 
 mod abilities;
 mod actions;
+mod attractions;
 mod auras;
 mod banding;
 mod basics;

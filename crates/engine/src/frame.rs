@@ -346,11 +346,7 @@ impl Game {
             Setup::Shuffle => {
                 self.turn.starting = self.turn.active;
                 next(self, Setup::Draw);
-                let all = self
-                    .apnap()
-                    .map(|player| Event::Shuffle { player, except: vec![], under: vec![] })
-                    .collect();
-                self.propose(all);
+                self.propose(self.shuffle_all());
             }
             Setup::Draw => {
                 next(self, Setup::Mulligan);
@@ -671,6 +667,16 @@ impl Game {
                         self.frames.push(Frame::Untap(UntapFrame::default()));
                     }
                     Step::PrecombatMain => {
+                        // Then they roll. [CR 505.5, 703.4g, 718.4]
+                        if self.controls_attractions(active) {
+                            let scope = Scope::new(Object::RULES, active);
+                            let roll = crate::token::act(
+                                crate::actions::Act::RollToVisit,
+                                crate::card::Ref::You,
+                            );
+                            let run = Run::afterwards(scope, [roll].into());
+                            self.frames.push(Frame::Run(Box::new(run)));
+                        }
                         let events = self.lore_counters(active);
                         if !events.is_empty() {
                             self.propose(events);

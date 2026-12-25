@@ -631,6 +631,36 @@ const CHANCE: &[(usize, &str)] = &[
     (3, "Night Shift of the Living Dead"),
     (3, "Xenosquirrels"),
 ];
+const VISITING: &[(usize, &str)] = &[
+    (18, "City of Brass"),
+    (4, "Step Right Up"),
+    (4, "Complaints Clerk"),
+    (4, "\"Lifetime\" Pass Holder"),
+    (3, "Line Cutter"),
+    (4, "Monitor Monitor"),
+    (4, "Draconian Gate-Bot"),
+    (3, "Black Hole"),
+    (3, "Motion Sickness"),
+    (3, "Clone"),
+    (3, "Pixie Guide"),
+    (3, "Disenchant"),
+];
+const ATTRACTIONS: &[(usize, &str)] = &[
+    (1, "Balloon Stand"),
+    (1, "Bumper Cars (3 5 6)"),
+    (1, "Clown Extruder (5 6)"),
+    (1, "Concession Stand (3 6)"),
+    (1, "Foam Weapons Kiosk (4 6)"),
+    (1, "Fortune Teller (2 4 6)"),
+    (1, "Haunted House"),
+    (1, "Information Booth (5 6)"),
+    (1, "Kiddie Coaster (3 4 6)"),
+    (1, "Merry-Go-Round (5 6)"),
+    (1, "Pick-a-Beeble (4 5 6)"),
+    (1, "Roller Coaster"),
+    (1, "Spinny Ride (2 5 6)"),
+    (1, "Trash Bin (3 6)"),
+];
 const KEEPING: &[(usize, &str)] = &[
     (14, "City of Brass"),
     (5, "Forest"),
@@ -2297,6 +2327,8 @@ fn every_card_with_an_ability_is_played() {
         BLUE_RED,
         ACTIONS_BLUE_GREEN,
         ACTIONS_THE_REST,
+        VISITING,
+        ATTRACTIONS,
         DOING_WHITE_BLUE_BLACK,
         DOING_RED_GREEN,
         MARKERS_WHITE_BLUE,
@@ -2385,7 +2417,11 @@ fn every_card_with_an_ability_is_played() {
         PARTS,
         CHANCE,
     ];
-    let played = |name: &str| decks.iter().any(|d| d.iter().any(|(_, n)| *n == name));
+    // Without the numbers lit up on an Attraction.
+    let is = |n: &str, name: &str| {
+        n.strip_prefix(name).is_some_and(|rest| rest.is_empty() || rest.starts_with(" ("))
+    };
+    let played = |name: &str| decks.iter().any(|d| d.iter().any(|(_, n)| is(n, name)));
     let missing: Vec<_> = db
         .iter()
         // Dungeons are in no deck; `games_in_dungeons_keep_all_invariants` visits them.
@@ -2454,6 +2490,14 @@ fn games_with_roles_and_stolen_creatures_keep_every_promise() {
 #[test]
 fn games_with_parts_of_cards_keep_every_promise() {
     check_many(&matchup(PARTS, PARTS), 47, games(60), 15, None).unwrap();
+}
+#[test]
+fn games_with_attractions_keep_every_promise() {
+    let mut m = matchup(VISITING, VISITING);
+    for d in &mut m.decks {
+        d.attractions = CardDb::fixtures().deck(ATTRACTIONS).unwrap();
+    }
+    check_many(&m, 49, games(60), 15, None).unwrap();
 }
 #[test]
 fn games_of_chance() {

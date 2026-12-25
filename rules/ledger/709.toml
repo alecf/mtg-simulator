@@ -5,7 +5,7 @@ hash = "1f812032893c"
 status = "definitional"
 note = "What a split card looks like."
 code = [
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::is_attraction",
 ]
 
 ["709.2"]
@@ -133,7 +133,7 @@ tests = [
 hash = "3cff770241be"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::is_attraction",
   "crates/engine/src/faces.rs::halves",
   "crates/engine/src/faces.rs::whole",
   "crates/engine/src/view.rs::goes_by_status",

@@ -210,6 +210,20 @@ permanent").
 | "To solve — [condition]" (720.3a) | `Triggered(when: Step(step: End, whose: You), only_if: AllOf([.., Not(Is(This, [Designated(Solved)]))]), body: (effects: [Lasting(what: This, does: [Become(Solved)], until: Forever)]))` |
 | "Solved — [ability]" (702.169) | `Named(word: Solved, ability: ..)` |
 
+### Attractions
+
+An Attraction card has the subtype, and `lights`, which lists the combinations of numbers that are lit
+up on cards with this name (718.1). `CardDb::find("Fortune Teller (2 4 6)")`, and a list of cards,
+picks one of them; without numbers it is the first. They are given to a game as `Deck.attractions`.
+
+| Card text | Here |
+|---|---|
+| "Visit — [Effect]", with "claim the prize!" and "Prize — ..." | `Named(word: Visit, ability: Spell(...))`; what the prize does is an `If` at its end |
+| "Open an Attraction", "roll to visit your Attractions" | `Act(act: OpenAttraction)`, `Act(act: RollToVisit)` |
+| "Whenever you visit an Attraction" | `Triggered(when: Does(act: Visit, who: You), ...)` |
+| "Whenever you roll to visit your Attractions, if the result is 6" | `when: Does(act: RollToVisit, who: You), only_if: Compare(TriggeringAmount, Eq, N(6))` |
+| "The number of Attractions you've visited this turn" | `Visited(You)` |
+
 ### Day and night, craft, and Sieges
 
 | Oracle text | Card data |
