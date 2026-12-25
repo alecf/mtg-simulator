@@ -241,6 +241,21 @@ picks one of them; without numbers it is the first. They are given to a game as 
 | "a planeswalker or a legendary creature" | `OneOf([Type(Planeswalker), AllOf([Supertype(Legendary), Type(Creature)])])` |
 | "If you would lose the game, instead" (704.7) | `Replace(would: LoseGame(who: You), does: [Do([..])])` |
 
+### Rules about single cards
+
+| Text | Data |
+|---|---|
+| "Choose a card name that hasn't been chosen from among ..." (707.13) | `ChooseWord(from: Fresh(["Terror", ..]), slot: "name")` |
+| "Create a copy of the card with the chosen name. You may cast the copy." (707.13) | `CopyNamedCard(name: "name", slot: "copy")`, `CastPaying(what: Slot("copy"))` |
+| "Note the name of [it]. Put it onto the battlefield face down. It's a 3/3 creature with [abilities]" (707.14) | `Note(what: .., slot: "noted")`, `Move(.., remembers: ["noted"], face_down: (being: [..]))`; those abilities find it as `Linked("noted")` |
+| "Space sculptor", "the sector of your choice" (702.158) | `Keyword(SpaceSculptor)`, `ChooseWord(from: AnySector, slot: "sector")`, the filter `InSector("sector")` |
+| "can be blocked this turn only by creatures in the same sector" | `Cant(what: BlockAcrossSectors)` |
+| "the exiled cards used to craft it" (702.167c) | `CraftedWith` |
+| "Craft with one or more Dinosaurs" | `n: OrMore(N(1))` |
+| "assigns combat damage equal to its toughness rather than its power and stations permanents using its toughness" | `UsesToughness(what: .., to: [AssignDamage, Station])` |
+| "with toughness greater than its power" | the filter `TougherThanStrong` |
+| "lose life from radiation" (729.1a) | `LoseLife(who: You, radiation: true)` as what would happen |
+
 ### Stickers
 
 Sticker sheets are in `crates/cards/data/sheets.ron`: the words on the name stickers, how many art

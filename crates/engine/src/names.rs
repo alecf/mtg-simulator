@@ -25,7 +25,7 @@ pub struct Reference {
 fn asks(def: &CardDef) -> bool {
     // Nothing else in a definition is written like this.
     let text = format!("{def:?}");
-    text.contains("CardNames(") || text.contains("OfCard(")
+    ["CardNames(", "OfCard(", "CopyNamedCard"].iter().any(|x| text.contains(x))
 }
 
 impl Reference {

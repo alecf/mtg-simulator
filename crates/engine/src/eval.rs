@@ -6,8 +6,8 @@ use crate::stickers::StickerKind;
 use crate::view::{AbilityId, Chars, Layout};
 use crate::{
     card::{
-        Ability, Activated, Chosen, Condition, Effect, Filter, Keyword, Palette, Ref, Slot,
-        Spending, Stat, Value,
+        Ability, Activated, Chosen, Condition, Effect, Filter, Keyword, Palette, PowerUse, Ref,
+        Slot, Spending, Stat, Value,
     },
     state::*,
     types::{
@@ -357,6 +357,15 @@ impl Game {
                 let linked = self.links(s);
                 linked.and_then(|l| l.things.get(name)).cloned().unwrap_or_default()
             }
+            // Only as long as they are in exile. [CR 702.167c]
+            Ref::CraftedWith => {
+                let used = self.links(s).and_then(|l| l.things.get("#crafted"));
+                let there = |e: &&Entity| {
+                    e.object()
+                        .is_some_and(|o| self.present(o).is_some_and(|o| o.zone == Zone::Exile))
+                };
+                used.into_iter().flatten().filter(there).copied().collect()
+            }
             Ref::PaidWith(name) => {
                 let announced = self.obj(s.source).announced.as_ref();
                 // Not if it was the cost of another ability with that name. [CR 607.5]
@@ -374,7 +383,7 @@ impl Game {
         }
     }
     /// What the source knows from abilities linked to this one. [CR 607.1, 607.5, 406.6]
-    fn links(&self, s: &Scope) -> Option<&Links> {
+    pub(crate) fn links(&self, s: &Scope) -> Option<&Links> {
         self.obj(s.source).linked.get(&s.given)
     }
     /// The word chosen, if there is one. [CR 607.2d, 607.5a]
@@ -390,7 +399,7 @@ impl Game {
             Some(Chosen::Word(Word::Subtype(t))) => Filter::Subtype(*t),
             Some(Chosen::Word(Word::Color(c))) => Filter::Color(*c),
             Some(Chosen::Named(name)) => Filter::Named(name.clone()),
-            Some(Chosen::Copy(_)) | None => Filter::OneOf(vec![]),
+            Some(Chosen::Copy(_) | Chosen::Sector(_)) | None => Filter::OneOf(vec![]),
         }
     }
     pub(crate) fn ref_players(&self, r: &Ref, s: &Scope) -> Vec<PlayerId> {
@@ -414,6 +423,7 @@ impl Game {
         };
         match v {
             Value::N(n) => *n,
+            Value::OrMore(n) => self.value(n, s, it),
             Value::Given => unreachable!("only in templates"),
             // One value for the whole object. [CR 107.3i, 107.3k]
             Value::X => s.x,
@@ -560,6 +570,7 @@ impl Game {
                 let chosen = || self.paid_costs(s, |a| Some(a.modes.len() as u32));
                 s.modes.map_or_else(chosen, |n| n as i32)
             }
+            Value::StationPower(r) => objects(r, &|o| self.strength(o, PowerUse::Station)),
             Value::Devotion { to, chosen, who } => {
                 let of = match chosen.as_ref().and_then(|slot| self.chosen(slot, s)) {
                     Some(Chosen::Word(Word::Color(c))) => vec![*c],
@@ -1057,7 +1068,7 @@ impl Game {
                 Some(Chosen::Word(Word::Color(x))) => c.colors.contains(*x),
                 Some(Chosen::Word(Word::Subtype(t))) => c.subtypes.contains(t),
                 Some(Chosen::Named(name)) => c.is_named(name),
-                Some(Chosen::Copy(_)) | None => false,
+                Some(Chosen::Copy(_) | Chosen::Sector(_)) | None => false,
             },
             Filter::OtherNameThan(r) => {
                 let mut others = self.refs(r, s).into_iter().filter_map(Entity::object);
@@ -1171,6 +1182,11 @@ impl Game {
             Filter::WordsInName(cmp, v) => {
                 cmp.holds(crate::stickers::words(&c.name) as i32, self.value(v, s, None))
             }
+            Filter::TougherThanStrong => c.toughness.unwrap_or(0) > c.power.unwrap_or(0),
+            Filter::InSector(slot) => match self.chosen(slot, s) {
+                Some(Chosen::Sector(x)) => o.sector == Some(*x),
+                _ => false,
+            },
             Filter::Historic => c.is_historic(),
             Filter::Outlaw => c.is_outlaw(),
             Filter::Worthy => c.is_worthy(),

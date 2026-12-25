@@ -34,7 +34,7 @@
         body: (effects: [
             Mill(who: You, count: Counters("rad", You), slot: "milled"),
             Note(what: Those(Slot("milled"), [Not(Type(Land))]), slot: "those"),
-            LoseLife(who: You, amount: Count(Slot("those"))),
+            LoseLife(who: You, amount: Count(Slot("those")), radiation: true),
             RemoveCounters(kind: "rad", count: Count(Slot("those")), from: You),
         ]),
     ),

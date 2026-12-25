@@ -2135,7 +2135,13 @@ impl Game {
                     Cost::Life(v) => match self.count(v, &f.scope) as u32 {
                         0 => vec![],
                         amount => {
-                            vec![Event::LoseLife { player, amount, damage: false, paid: true }]
+                            vec![Event::LoseLife {
+                                player,
+                                amount,
+                                damage: false,
+                                paid: true,
+                                radiation: false,
+                            }]
                         }
                     },
                     Cost::AddMana(kinds) => {
@@ -2179,9 +2185,10 @@ impl Game {
                         let from = self.payment_candidates(player, &cost, pick, &f.scope);
                         let total = pick.total.as_ref();
                         let total = total.map(|(stat, n)| (*stat, self.count(n, &f.scope) as u32));
-                        let (n, least) = match pick.optional {
-                            true => (n.min(from.len()), 0),
-                            false => (n, n),
+                        let (n, least) = match pick.count {
+                            _ if pick.optional => (n.min(from.len()), 0),
+                            Value::OrMore(_) => (n.max(from.len()), n),
+                            _ => (n, n),
                         };
                         let chosen = if from.len() == n && total.is_none() && least == n {
                             from

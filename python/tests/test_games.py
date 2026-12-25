@@ -223,6 +223,33 @@ def test_piles() -> None:
     assert seen
 
 
+def test_sectors() -> None:
+    deck = {"City of Brass": 24, "Space Beleren": 12, "Memnite": 24}
+    choose = random_agent(5)
+    asked = 0
+    seen: set[str | None] = set()
+
+    def agent(view: mtg_sim.Observation) -> types.Answer:
+        nonlocal asked
+        d = view.decision
+        assert d is not None
+        seen.update(c.sector for c in view.battlefield)
+        if d.reason == "AssignSector":
+            assert isinstance(d.kind, types.ChooseOne)
+            assert [o.sector for o in d.kind.options if isinstance(o, types.ChooseSector)] == [
+                "Alpha",
+                "Beta",
+                "Gamma",
+            ]
+            asked += 1
+        return choose(view)
+
+    for seed in range(15):
+        # City of Brass hurts.
+        play(Game([deck, deck], seed=seed, starting_life=100), [agent, agent])
+    assert asked and seen == {None, "Alpha", "Beta", "Gamma"}
+
+
 def test_mistakes_are_reported() -> None:
     with pytest.raises(ValueError, match="unknown card"):
         Game([{"Black Lotuss": 1}, GREEN])

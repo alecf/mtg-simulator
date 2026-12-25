@@ -115,6 +115,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/copies.rs::isochron_scepter",
+  "crates/cards/tests/rules/leftovers.rs::garth_one_eye",
   "crates/cards/tests/rules/preparing.rs::adventurous_eater",
   "crates/cards/tests/rules/preparing.rs::the_copy_stays_as_long_as_it",
   "crates/cards/tests/rules/spells.rs::copying_a_spell",
@@ -282,7 +283,15 @@ tests = [
 
 ["704.5u"]
 hash = "bb37c3dec806"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs",
+  "crates/engine/src/frame.rs::step_priority",
+  "crates/engine/src/sectors.rs::without_sector",
+]
+tests = [
+  "crates/cards/tests/rules/leftovers.rs::assigning_creatures_to_sectors",
+]
 
 ["704.5v"]
 hash = "74eb2a0214d2"

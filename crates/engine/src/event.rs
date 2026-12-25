@@ -13,7 +13,7 @@ use crate::{
     state::*,
     types::{
         CardType, CounterKind, Counters, DEFENSE, Designation, Designations, Entity, LORE, LOYALTY,
-        ManaType, ObjId, POISON, PlayerId, Subtype, TimeOfDay, Title,
+        ManaType, ObjId, POISON, PlayerId, Sector, Subtype, TimeOfDay, Title,
     },
     view::{AbilityId, Chars, Layout},
 };
@@ -310,6 +310,9 @@ pub enum Event {
         damage: bool,
         /// It is a payment. [CR 119.4]
         paid: bool,
+        /// [CR 729.1a]
+        #[serde(default, skip_serializing_if = "crate::card::is_false")]
+        radiation: bool,
     },
     GainLife {
         player: PlayerId,
@@ -374,6 +377,17 @@ pub enum Event {
         by: PlayerId,
         to: Option<Zone>,
         became: Option<ObjId>,
+    },
+    /// A copy of a card that isn't in the game, outside it. [CR 707.13]
+    CopyNamedCard {
+        card: Arc<Chars>,
+        by: PlayerId,
+        became: Option<ObjId>,
+    },
+    /// It is assigned to a sector, or there are none any more. [CR 702.158b]
+    Sector {
+        obj: ObjId,
+        sector: Option<Sector>,
     },
     /// [CR 114.1]
     CreateEmblem {
@@ -1050,7 +1064,13 @@ impl Game {
                         results.push(if has(Keyword::Infect) {
                             counters(*target, POISON.clone(), amount)
                         } else {
-                            Event::LoseLife { player, amount, damage: true, paid: false }
+                            Event::LoseLife {
+                                player,
+                                amount,
+                                damage: true,
+                                paid: false,
+                                radiation: false,
+                            }
                         });
                         // [CR 120.3g, 702.164b, 702.164c]
                         let toxic = self.total_toxic(source);
@@ -1314,6 +1334,7 @@ impl Game {
                 }
             }
         }
+        out.extend(self.sectors_over());
         out
     }
     /// Work out the characteristics of everything again, before anything sees what has
@@ -1724,6 +1745,15 @@ impl Game {
                 self.zone_mut(zone, *by).push(id);
                 *became = Some(id);
             }
+            Event::CopyNamedCard { card, by, became } => {
+                let (id, kind) = (self.new_id(), ObjKind::Copy(card.clone()));
+                let known_by = PlayerSet::ALL;
+                let copy = Object::new(id, kind, Zone::Outside, *by, now);
+                self.objects.insert(Object { known_by, ..copy });
+                self.zone_mut(Zone::Outside, *by).push(id);
+                *became = Some(id);
+            }
+            Event::Sector { obj, sector } => self.objects.get_mut(*obj).sector = *sector,
             // [CR 109.4c, 114.2]
             Event::CreateEmblem { emblem, player } => {
                 let id = self.new_id();
@@ -2147,6 +2177,8 @@ impl Game {
         } else {
             (known_by, face_down)
         };
+        // What the abilities it has now are linked by: see `Chars::since`.
+        let own = if face_down.is_some() { self.clock } else { 0 };
         self.objects.insert(Object {
             controller,
             first_controller: first_controller.filter(|_| to == Zone::Battlefield),
@@ -2171,7 +2203,13 @@ impl Game {
             doors,
             tapped: tapped && to == Zone::Battlefield,
             attached: attached.filter(|_| to == Zone::Battlefield),
-            linked: m.entry.as_ref().map(|x| self.links_of(x.id)).unwrap_or_default(),
+            linked: {
+                let mut all = m.entry.as_ref().map(|x| self.links_of(x.id)).unwrap_or_default();
+                if !m.remembers.is_empty() {
+                    all.entry(own).or_default().things.extend(m.remembers.clone());
+                }
+                all
+            },
             protector: protector.filter(|_| to == Zone::Battlefield),
             tied: m.tied.filter(|_| to == Zone::Exile),
             // It has no counters. [CR 122.2]
@@ -2445,6 +2483,9 @@ pub struct Move {
     pub by: Option<PlayerId>,
     /// It is revealed, so that everybody knows which card it is even in a hidden zone.
     pub shown: bool,
+    /// What its abilities know from the start: see `Links`.
+    #[serde(default, skip_serializing_if = "Slots::is_empty")]
+    pub remembers: Slots,
     /// The new object. Filled in when the event is committed, or before if there is an
     /// `entry`.
     pub became: Option<ObjId>,
@@ -2512,6 +2553,7 @@ impl Move {
             cause,
             by: None,
             shown: false,
+            remembers: Slots::new(),
             became: None,
             also: vec![],
             order: vec![],

@@ -46,7 +46,7 @@ fn knights(s: &Play) -> usize {
 
 // A lore counter as it enters and one in each precombat main phase; then it is sacrificed, but
 // not before its last chapter has left the stack.
-// [CR 703.4f, 704.5s, 715.2, 715.2a, 715.2b, 715.2c, 715.2d, 715.3, 715.3a, 715.3c, 715.4]
+// [CR 703.4f, 704.5s, 715.2, 715.2a, 715.2b, 715.2c, 715.2d, 715.2e, 715.3, 715.3a, 715.3c, 715.4]
 #[test]
 fn a_saga() {
     let s = scene().battlefield(A, "3 Plains").hand(A, "History of Benalia");

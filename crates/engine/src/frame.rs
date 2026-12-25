@@ -12,7 +12,7 @@ use crate::{
     replace::{Aftermath, Applied},
     resolve::{Run, SpecialDoes},
     state::*,
-    types::{CardType, CounterKind, Entity, ObjId, POISON, PlayerId, Supertype},
+    types::{CardType, CounterKind, Entity, ObjId, POISON, PlayerId, Sector, Supertype},
 };
 use serde::{Deserialize, Serialize};
 use std::{collections::BTreeMap, sync::Arc};
@@ -155,6 +155,8 @@ pub struct Priority {
     kept: Vec<ObjId>,
     /// New protectors of battles that have been chosen. [CR 704.5x, 704.5y]
     protect: Vec<(ObjId, PlayerId)>,
+    /// The sectors chosen for creatures. [CR 704.5u]
+    sectors: Vec<(ObjId, Sector)>,
 }
 
 impl Game {
@@ -770,6 +772,7 @@ impl Game {
             only_check,
             kept: vec![],
             protect: vec![],
+            sectors: vec![],
         }));
     }
 
@@ -779,6 +782,17 @@ impl Game {
     // [CR 117.3, 117.4, 117.5]
     fn step_priority(&mut self, mut f: Priority) {
         if !f.ask {
+            // [CR 702.158c, 704.5u]
+            if let Some((player, creature)) = self.without_sector(&f.sectors) {
+                let Some(i) = self.take_choice() else {
+                    self.frames.push(Frame::Priority(f));
+                    let options = Sector::ALL.map(Choice::Sector).to_vec();
+                    let kind = Kind::Choose { options, reverses: None };
+                    return self.ask_about(player, Reason::AssignSector, kind, Some(creature));
+                };
+                f.sectors.push((creature, Sector::ALL[i]));
+                return self.frames.push(Frame::Priority(f));
+            }
             let mut events = self.state_based_actions(&f.kept, &f.protect);
             // The answer is to the question that comes up again.
             if let (Err(q), Some(v)) = (&events, self.take_entities()) {
@@ -798,6 +812,9 @@ impl Game {
                     return self.ask_about(player, reason, kind, battle);
                 }
             };
+            let mut events = events;
+            let chosen = f.sectors.drain(..);
+            events.extend(chosen.map(|(obj, s)| Event::Sector { obj, sector: Some(s) }));
             f.kept.clear();
             f.protect.clear();
             self.players.iter_mut().for_each(|p| p.drew_from_empty = false);
@@ -886,6 +903,7 @@ impl Game {
             ask: false,
             kept: vec![],
             protect: vec![],
+            sectors: vec![],
         });
         match chosen {
             // [CR 116.2a, 305.1, 305.4, 701.18a]
@@ -1278,7 +1296,8 @@ impl Game {
         }
         // [CR 111.7, 704.5d, 704.5e, 707.10a]
         let elsewhere = self.players.iter().flat_map(|p| [&p.library, &p.hand, &p.graveyard]);
-        for &obj in elsewhere.chain([&self.exile]).flatten() {
+        let outside = self.players.iter().map(|p| &p.outside); // [CR 707.13]
+        for &obj in elsewhere.chain([&self.exile]).chain(outside).flatten() {
             let gone = matches!(self.obj(obj).kind, ObjKind::Copy(_) | ObjKind::Token(_));
             if gone && !self.is_kept_ready(obj) {
                 out.push(Event::Cease { obj });

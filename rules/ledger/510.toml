@@ -15,12 +15,15 @@ tests = [
 hash = "41e0c90c6e87"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/combat.rs::step_combat_damage",
+  "crates/engine/src/combat.rs::strength",
 ]
 tests = [
   "crates/cards/tests/rules/characteristics.rs::power_below_zero",
   "crates/cards/tests/rules/combat.rs::zero_power_attackers",
   "crates/cards/tests/rules/combat.rs::zero_power_deals_no_damage",
+  "crates/cards/tests/rules/leftovers.rs::tapestry_warden",
 ]
 
 ["510.1b"]

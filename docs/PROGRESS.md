@@ -109,15 +109,16 @@ several sets of characteristics: double-faced ones (also tokens and copies, cast
 split cards with fuse and aftermath, adventurer, omen, and prototype cards (`insets.rs`).
 Sagas (`sagas.rs`), Classes, Cases, levelers, and station cards are done too (`frames.rs`).
 Rooms, flip cards, and incubate too (`halves.rs`), and day and night (`daytime.rs`), craft, and Sieges
-(`turning.rs`). Left of craft: cards that count what was used for it (702.167c).
+(`turning.rs`).
 Choosing card names (`names.rs`, from the `Reference` a game is given), preparation cards (`prepare.rs`), meld and mutate (`merged.rs`), dungeons, the monarch, the initiative, and rad counters (`dungeons.rs`, `rules.ron`), ending turns and controlling players (`ending.rs`), restarting and subgames (`new_games.rs`), the world rule; the
 parts of cards, card types, and zones (`card_parts.rs`, `zones.rs`, `layout_examples.rs`).
-Left of CR 2 to 4: 207.5 (Cryptic Spires), 400.7b/611.3d, 400.7c/h/i/j, 401.6, 400.6. Coins and dice (`chance.rs`), Attractions (`attractions.rs`), stickers (`stickers.rs`, `sheets.ron`), and the terms of CR 700 (`terms.rs`) too. Next: 707.13, 707.14, 724.2 (Opposition Agent, Word of Command), 729.1a, 730.4a (cards brought into a subgame from the main game).
+Left of CR 2 to 4: 207.5 (Cryptic Spires), 400.7b/611.3d, 400.7c/h/i/j, 401.6, 400.6. Coins and dice (`chance.rs`), Attractions (`attractions.rs`), stickers (`stickers.rs`, `sheets.ron`), the terms of CR 700 (`terms.rs`), and rules about single cards (`leftovers.rs`, `sectors.rs`) too. Next: 400.7b/611.3d (a permission that gives an ability along with it), 724.2 (Opposition Agent, Word of Command), 730.4a (cards brought into a subgame from the main game).
 
 ## Working quickly
 - Rules tests while editing: `CARGO_TARGET_DIR=target/fast cargo test --profile fast -p mtg-cards
   --test rules -- FILTER` (40 s for all of them, with the build). Property tests of one deck: the
-  dev profile, not `--release`.
+  dev profile, not `--release`. A deck there on 12 or more City of Brass starts at 100 life, or its
+  expensive cards never get cast.
 - Plain `./verify` for each commit, in the background; `--milestone N` to close a milestone. At most
   two commits wait unverified. One heavy job at a time, under `nice`; mutants with 3 jobs at most.
 - At a milestone's end: the fresh reviewer first, then one mutation run on the core code changed in

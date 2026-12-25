@@ -371,6 +371,16 @@ class ChoosePile:
     index: int
 
 
+Sector = Literal["Alpha", "Beta", "Gamma"]
+
+
+@dataclass(frozen=True, slots=True)
+class ChooseSector:
+    """Choose a sector of the battlefield, for a creature or for an effect."""
+
+    sector: Sector
+
+
 Choice = (
     Pass
     | PlayLand
@@ -415,6 +425,7 @@ Choice = (
     | RerollDie
     | ChooseSticker
     | ChoosePile
+    | ChooseSector
 )
 
 
@@ -444,6 +455,8 @@ def _choice(j: Json) -> Choice:
             return ChooseSticker(i)
         case {"Pile": i}:
             return ChoosePile(i)
+        case {"Sector": s}:
+            return ChooseSector(s)
         case {"Mode": i}:
             return ChooseMode(i)
         case "AllModes":
@@ -697,6 +710,7 @@ Reason = Literal[
     "WhoChooses",
     "Separate",
     "ChoosePile",
+    "AssignSector",
     "May",
     "MayPay",
     "RevealDrawn",
@@ -949,6 +963,8 @@ class Card:
     parts: tuple[str, ...]
     #: Whether it is prepared: a copy of its prepare spell is in exile, for its controller to cast.
     prepared: bool
+    #: The sector it is assigned to while there is a space sculptor.
+    sector: Sector | None
     #: Whether the left and the right half of a Room are unlocked.
     unlocked: tuple[bool, bool]
     #: All of a Room or flip card on the battlefield, whatever is locked or flipped.
@@ -1102,6 +1118,7 @@ def _card(j: Json) -> Card:
         flipped=j["flipped"],
         parts=tuple(j.get("parts", ())),
         prepared=j["prepared"],
+        sector=j.get("sector"),
         unlocked=(bool(j["doors"] & 1), bool(j["doors"] & 2)),
         whole=j["whole"] and _face(j["whole"]),
         face=j["face"] and _face(j["face"]),

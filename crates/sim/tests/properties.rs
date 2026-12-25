@@ -694,6 +694,24 @@ const TERMS: &[(usize, &str)] = &[
     (1, "Ral Zarek"),
     (1, "Emerald Charm"),
 ];
+const LEFTOVERS: &[(usize, &str)] = &[
+    (24, "City of Brass"),
+    (3, "Garth One-Eye"),
+    (1, "Disenchant"),
+    (1, "Braingeyser"),
+    (2, "Terror"),
+    (1, "Shivan Dragon"),
+    (1, "Regrowth"),
+    (3, "Black Lotus"),
+    (3, "Magar of the Magic Strings"),
+    (4, "Space Beleren"),
+    (2, "Optimus Prime, Hero"),
+    (3, "Jade Seedstones"),
+    (3, "Saheeli's Lattice"),
+    (3, "Tapestry Warden"),
+    (2, "Debris Field Crusher"),
+    (3, "Strong, the Brutish Thespian"),
+];
 const STICKERS: &[(usize, &str)] = &[
     (20, "City of Brass"),
     (2, "Ambassador Blorpityblorpboop"),
@@ -1128,10 +1146,14 @@ fn games(n: u64) -> u64 {
 
 fn matchup(a: &[(usize, &str)], b: &[(usize, &str)]) -> Matchup {
     let db = CardDb::fixtures();
+    // City of Brass, tapped at random, kills its player before anything expensive is cast.
+    let hurts =
+        |d: &[(usize, &str)]| d.iter().any(|(n, card)| *n >= 12 && *card == "City of Brass");
+    let starting_life = if hurts(a) || hurts(b) { 100 } else { 20 };
     Matchup {
         decks: vec![db.deck(a).unwrap().into(), db.deck(b).unwrap().into()],
         agents: vec![AgentKind::Random; 2],
-        config: Config::default(),
+        config: Config { starting_life, ..Config::default() },
         alternate_first: false,
         reference: CardDb::reference(),
     }
@@ -2387,6 +2409,7 @@ fn every_card_with_an_ability_is_played() {
         ATTRACTIONS,
         STICKERS,
         TERMS,
+        LEFTOVERS,
         DOING_WHITE_BLUE_BLACK,
         DOING_RED_GREEN,
         MARKERS_WHITE_BLUE,
@@ -2569,6 +2592,10 @@ fn games_with_stickers_keep_every_promise() {
 #[test]
 fn games_with_defined_terms_keep_every_promise() {
     check_many(&matchup(TERMS, TERMS), 51, games(60), 15, None).unwrap();
+}
+#[test]
+fn games_with_sectors_and_named_copies() {
+    check_many(&matchup(LEFTOVERS, LEFTOVERS), 52, games(60), 15, None).unwrap();
 }
 #[test]
 fn games_of_chance() {

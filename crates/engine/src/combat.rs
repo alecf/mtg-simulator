@@ -1,7 +1,7 @@
 //! The turn-based actions of the combat phase (CR 508.1, 509.1, 510.1, 510.2).
 
 use crate::{
-    card::{Ability, Body, Cant, Condition, Cost, Filter, Keyword, Must, Ref, Value},
+    card::{Ability, Body, Cant, Condition, Cost, Filter, Keyword, Must, PowerUse, Ref, Value},
     decision::{Answer, Kind, Rank, Reason},
     eval::Scope,
     event::{Event, Joins},
@@ -760,6 +760,10 @@ impl Game {
                         && self.is_like(a, whom, &s)
                         && only_if.as_ref().is_none_or(|c| self.holds(c, &s))
                 }
+                // [CR 702.158e]
+                Ability::Cant { what: Cant::BlockAcrossSectors, .. } => {
+                    self.obj(a).sector.is_some() && self.obj(a).sector != self.obj(b).sector
+                }
                 // [CR 702.14c]
                 // [CR 702.14c, 702.14d, 702.14e]
                 Ability::Landwalk(land) => {
@@ -936,7 +940,7 @@ impl Game {
             if self.may_assign_as_unblocked(*o) {
                 continue;
             }
-            let mut power = self.chars(*o).power.unwrap_or(0).max(0) as u32;
+            let mut power = self.strength(*o, PowerUse::AssignDamage).max(0) as u32;
             let deathtouch = self.chars(*o).has(Keyword::Deathtouch);
             let can = self.recipients(*o, false);
             for (e, need) in of.iter().zip(&mut needs).filter(|(e, _)| can.contains(e)) {
@@ -989,6 +993,15 @@ impl Game {
             }
         }
     }
+    /// Its power, or its toughness if it uses that instead. [CR 510.1a, 702.184c]
+    pub(crate) fn strength(&self, o: ObjId, to: PowerUse) -> i32 {
+        let tough = self.working().any(|w| {
+            let Ability::UsesToughness { what, to: uses } = w.ability else { return false };
+            uses.contains(&to) && self.is_like(o, what, &w.scope())
+        });
+        let c = self.chars(o);
+        if tough { c.toughness.unwrap_or(0) } else { c.power.unwrap_or(0) }
+    }
     fn may_assign_as_unblocked(&self, o: ObjId) -> bool {
         self.turn.attackers.iter().any(|a| a.obj == o && a.blocked == Some(true))
             && self.working().any(|w| {
@@ -1005,7 +1018,7 @@ impl Game {
             }
             return;
         };
-        let amount = self.chars(source).power.unwrap_or(0).max(0) as u32;
+        let amount = self.strength(source, PowerUse::AssignDamage).max(0) as u32;
         let through = match f.through {
             Some(through) => through,
             None if amount == 0 || !self.may_assign_as_unblocked(source) => false,
