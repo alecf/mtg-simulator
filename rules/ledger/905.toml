@@ -38,20 +38,55 @@ status = "todo"
 
 ["905.3"]
 hash = "a544646bbf72"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/casual.rs",
+]
+tests = [
+  "crates/cards/tests/rules/conspiracies.rs::the_usual_game",
+]
 
 ["905.4"]
 hash = "40f9b44d8b56"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/casual.rs::conspiracies",
+  "crates/engine/src/casual.rs::conspire",
+  "crates/engine/src/frame.rs::step_setup",
+]
+tests = [
+  "crates/cards/tests/rules/conspiracies.rs::putting_conspiracies_into_the_command_zone",
+  "crates/sim/tests/properties.rs::games_with_conspiracies_keep_every_promise",
+]
 
 ["905.4a"]
 hash = "2ab2334b7be9"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/casual.rs::conspire",
+  "crates/engine/src/face_down.rs::turnable",
+]
+tests = [
+  "crates/cards/tests/rules/conspiracies.rs::hidden_agenda",
+]
 
 ["905.5"]
 hash = "3b524d0cd23d"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/casual.rs::agendas",
+  "crates/engine/src/event.rs::move_object",
+]
+tests = [
+  "crates/cards/tests/rules/conspiracies.rs::putting_conspiracies_into_the_command_zone",
+]
 
 ["905.6"]
 hash = "c42c6f3e4f6f"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/casual.rs",
+]
+tests = [
+  "crates/cards/tests/rules/conspiracies.rs::the_usual_game",
+]

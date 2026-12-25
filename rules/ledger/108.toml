@@ -84,6 +84,8 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/attractions.rs::only_attractions_are_in_an_attraction_deck",
+  "crates/cards/tests/rules/conspiracies.rs::where_conspiracies_belong",
+  "crates/cards/tests/rules/vanguards.rs::where_vanguards_belong",
 ]
 
 ["108.6"]

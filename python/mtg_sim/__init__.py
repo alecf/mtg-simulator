@@ -40,14 +40,17 @@ __all__ = [
     "Outcome",
     "attraction_names",
     "card_names",
+    "conspiracy_names",
     "deck_problems",
     "parse_decklist",
     "play",
     "random_agent",
+    "scheme_names",
     "simulate",
     "sticker_sheet_names",
     "team_options",
     "types",
+    "vanguard_names",
 ]
 
 
@@ -59,13 +62,19 @@ class DeckWithSideboard:
     at random.
 
     The commanders are cards besides those of `main`. For one that a color has to be chosen for,
-    as with The Prismatic Piper, give its name and the color: `("The Prismatic Piper", "Blue")`."""
+    as with The Prismatic Piper, give its name and the color: `("The Prismatic Piper", "Blue")`.
+
+    A vanguard can be used in any game. Only an archenemy has a scheme deck; `team_options` has
+    the options for that. Conspiracies are part of the sideboard: as a game begins, the player
+    chooses which to use."""
 
     main: Mapping[str, int] | str
     sideboard: Mapping[str, int] | str = ""
     attractions: Mapping[str, int] | str = ""
     stickers: Sequence[str] = ()
     commanders: Sequence[str | tuple[str, str]] = ()
+    schemes: Mapping[str, int] | str = ""
+    vanguard: str | None = None
 
 
 #: How many of each card, or lines such as `17 Forest`.
@@ -79,7 +88,7 @@ BUILT_IN_AGENTS = ("Random",)
 
 
 def card_names() -> list[str]:
-    """Names of all cards that can be in a deck or sideboard.
+    """Names of all cards that can be in a deck or sideboard, except for conspiracies.
 
     A card on which colors are circled as the deck is made has them after its name:
     "Cryptic Spires (W U)" is there, and any other two colors will do as well.
@@ -90,6 +99,21 @@ def card_names() -> list[str]:
 def attraction_names() -> list[str]:
     """Names of all cards that can be in an Attraction deck."""
     return _native.attraction_names()
+
+
+def conspiracy_names() -> list[str]:
+    """Names of all conspiracies, which can be in a sideboard."""
+    return _native.names_of("Conspiracy")
+
+
+def scheme_names() -> list[str]:
+    """Names of all cards that can be in a scheme deck."""
+    return _native.names_of("Scheme")
+
+
+def vanguard_names() -> list[str]:
+    """Names of all cards that can be a player's vanguard."""
+    return _native.names_of("Vanguard")
 
 
 def sticker_sheet_names() -> list[str]:
@@ -112,7 +136,7 @@ def parse_decklist(text: str) -> dict[str, int]:
 
 
 _List = list[tuple[str, int]]
-_Deck = tuple[_List, _List, _List, list[str], list[tuple[str, str | None]]]
+_Deck = tuple[_List, _List, _List, _List, str | None, list[str], list[tuple[str, str | None]]]
 
 
 def _decks(decks: Iterable[Deck]) -> list[_Deck]:
@@ -127,9 +151,9 @@ def _decks(decks: Iterable[Deck]) -> list[_Deck]:
             leaders: list[tuple[str, str | None]] = [
                 (c, None) if isinstance(c, str) else c for c in d.commanders
             ]
-            others = cards(d.sideboard), cards(d.attractions), list(d.stickers)
-            return cards(d.main), *others, leaders
-        return cards(d), [], [], [], []
+            others = cards(d.sideboard), cards(d.attractions), cards(d.schemes)
+            return cards(d.main), *others, d.vanguard, list(d.stickers), leaders
+        return cards(d), [], [], [], None, [], []
 
     return [one(d) for d in decks]
 
@@ -167,13 +191,24 @@ def deck_problems(
 
 
 def team_options(
-    variant: Literal["TeamVsTeam", "Emperor", "AlternatingTeams", "TwoHeadedGiant"],
+    variant: Literal[
+        "TeamVsTeam",
+        "Emperor",
+        "AlternatingTeams",
+        "TwoHeadedGiant",
+        "Archenemy",
+        "ArchenemyCommander",
+        "SupervillainRumble",
+    ],
     sizes: Sequence[int],
 ) -> dict[str, Any]:
     """Options for a game between teams of these sizes, as the variant is usually played.
 
     Players sit in the order of the decks: `Game(decks, **team_options("Emperor", [3, 3]))`
     has the first three as one team, with the second deck for its emperor.
+
+    The archenemy sits first, as in `team_options("Archenemy", [1, 3])`. In a Supervillain
+    Rumble everybody is one and plays alone: `team_options("SupervillainRumble", [1, 1, 1])`.
     """
     options: dict[str, Any] = json.loads(_native.team_options(variant, list(sizes)))
     return options
@@ -206,6 +241,8 @@ class Game:
         - `shared_turns=False`: whether teammates take their turns together
         - `shared_life=False`: whether teams have one life total and share their
           poison counters
+        - `archenemies=[]`: the players who have scheme decks: one against a team of
+          all others, or everybody
         - `turn_markers=False`: whether several players take their turns at the same
           time, one for every four players. A Grand Melee game also has `ranges=[1]`
           and `attacks="Left"`

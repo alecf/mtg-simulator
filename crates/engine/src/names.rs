@@ -35,7 +35,7 @@ fn add_synonym(all: &mut Synonyms, c: &CardDef) {
 fn asks(def: &CardDef) -> bool {
     // Nothing else in a definition is written like this.
     let text = format!("{def:?}");
-    ["CardNames(", "OfCard(", "CopyNamedCard"].iter().any(|x| text.contains(x))
+    ["CardNames(", "OfCard(", "CopyNamedCard", "HiddenAgenda"].iter().any(|x| text.contains(x))
 }
 
 impl Reference {

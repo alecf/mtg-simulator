@@ -1579,38 +1579,78 @@ note = "M8: Planechase (901)."
 
 ["701.32"]
 hash = "bf47dd04f0b8"
-status = "todo"
-note = "M8: Archenemy (904)."
+status = "implemented"
+code = [
+  "crates/engine/src/actions.rs",
+]
+tests = [
+  "crates/cards/tests/rules/schemes.rs::a_scheme_each_turn",
+  "crates/cards/tests/rules/schemes.rs::schemes_that_cannot_be_set_in_motion",
+]
 
 ["701.32a"]
 hash = "0a1f2a738e2a"
-status = "todo"
-note = "M8: Archenemy (904)."
+status = "implemented"
+code = [
+  "crates/engine/src/casual.rs::cant_scheme",
+]
+tests = [
+  "crates/cards/tests/rules/schemes.rs::only_the_archenemy",
+  "crates/cards/tests/rules/schemes.rs::who_can_be_the_archenemy",
+]
 
 ["701.32b"]
 hash = "276b313639a0"
-status = "todo"
-note = "M8: Archenemy (904)."
+status = "implemented"
+code = [
+  "crates/engine/src/actions.ron",
+  "crates/engine/src/actions.rs::acts",
+  "crates/engine/src/card.rs::you",
+]
+tests = [
+  "crates/cards/tests/rules/schemes.rs::a_scheme_each_turn",
+  "crates/cards/tests/rules/schemes.rs::setting_a_scheme_in_motion_again",
+]
 
 ["701.32c"]
 hash = "ca3178e7e3f9"
-status = "todo"
-note = "M8: Archenemy (904)."
+status = "implemented"
+code = [
+  "crates/engine/src/actions.rs::begin_acts",
+]
+tests = [
+  "crates/cards/tests/rules/schemes.rs::several_schemes",
+]
 
 ["701.33"]
 hash = "d09252c46a7b"
-status = "todo"
-note = "M8: Archenemy (904)."
+status = "implemented"
+code = [
+  "crates/engine/src/actions.rs",
+]
+tests = [
+  "crates/cards/tests/rules/schemes.rs::ongoing_schemes",
+]
 
 ["701.33a"]
 hash = "b5e3ff22e425"
-status = "todo"
-note = "M8: Archenemy (904)."
+status = "implemented"
+code = [
+  "crates/engine/src/casual.rs::cant_scheme",
+]
+tests = [
+  "crates/cards/tests/rules/schemes.rs::only_ongoing_schemes_are_abandoned",
+]
 
 ["701.33b"]
 hash = "3f93cec005a4"
-status = "todo"
-note = "M8: Archenemy (904)."
+status = "implemented"
+code = [
+  "crates/engine/src/actions.ron",
+]
+tests = [
+  "crates/cards/tests/rules/schemes.rs::ongoing_schemes",
+]
 
 ["701.34"]
 hash = "4b4e9ce7875b"

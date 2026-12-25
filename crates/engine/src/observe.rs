@@ -2,7 +2,7 @@
 
 use crate::stickers::Sticker;
 use crate::{
-    card::Slot,
+    card::{Chosen, Slot},
     decision::Decision,
     state::*,
     types::{CardType, Counters, Entity, ManaType, ObjId, PlayerId, Sector, TimeOfDay, Title},
@@ -62,6 +62,9 @@ pub struct PlayerView {
     pub library_size: usize,
     /// How many cards there are in their Attraction deck. [CR 718.2]
     pub attraction_deck_size: usize,
+    /// How many cards there are in their scheme deck. [CR 904.3]
+    #[serde(default, skip_serializing_if = "is_none_there")]
+    pub scheme_deck_size: usize,
     /// The cards in hand the viewer knows; all of them, for their own hand.
     /// Unknown cards are only counted, because their ids would show how long
     /// each has been there.
@@ -172,6 +175,10 @@ pub struct ObjectView {
     pub protector: Option<PlayerId>,
     pub damage: u32,
     pub counters: Counters,
+    /// The card names that have been chosen for it. Of a conspiracy that is face down, only
+    /// its controller knows them. [CR 702.106b]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub names: Vec<Arc<str>>,
     /// The results stored on it: how many sides each die had, and its result. [CR 706.8a]
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub dice: Vec<(u32, i32)>,
@@ -198,6 +205,10 @@ pub struct AnnouncedView {
     pub paid: BTreeMap<Slot, u32>,
 }
 
+fn is_none_there(n: &usize) -> bool {
+    *n == 0
+}
+
 impl Game {
     /// Everything `viewer` is allowed to know. [CR 400.2, 401.2, 402.3]
     pub fn observe(&self, viewer: PlayerId) -> Observation {
@@ -210,6 +221,10 @@ impl Game {
                 chars: self.chars_arc(*id),
                 face_down: o.face_down.is_some(),
                 side: o.side,
+                names: (o.linked.values().flat_map(|l| l.words.values()))
+                    .filter(|_| o.face_down.is_none() || o.known_by.contains(viewer))
+                    .filter_map(|w| if let Chosen::Named(n) = w { Some(n.clone()) } else { None })
+                    .collect(),
                 dice: o.linked.values().flat_map(|l| l.dice.iter().copied()).collect(),
                 flipped: o.flipped,
                 parts: self.parts(o).iter().map(|p| self.part_name(o, p, viewer)).collect(),
@@ -264,6 +279,7 @@ impl Game {
                     hand_size: p.hand.len(),
                     library_size: p.library.len(),
                     attraction_deck_size: p.attractions.len(),
+                    scheme_deck_size: p.schemes.len(),
                     hand: p.hand.iter().filter(|o| known(o)).map(view).collect(),
                     library: (p.library.iter().rev().enumerate())
                         .filter(|(_, o)| known(o))

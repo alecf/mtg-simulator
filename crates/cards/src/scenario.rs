@@ -206,6 +206,23 @@ impl Scenario {
         self.builder = self.builder.attractions(p, cards);
         self
     }
+    /// A scheme deck, top card first. Not shuffled when starting from a position.
+    pub fn schemes(mut self, p: PlayerId, list: &str) -> Self {
+        for (n, name, _) in parse_list(list) {
+            let cards = vec![self.card(name); n];
+            self.builder = self.builder.schemes(p, cards);
+        }
+        self
+    }
+    pub fn vanguard(mut self, p: PlayerId, name: &str) -> Self {
+        let card = self.card(name);
+        self.builder = self.builder.vanguard(p, card);
+        self
+    }
+    /// Face-up cards that are always in the command zone.
+    pub fn command(self, p: PlayerId, list: &str) -> Self {
+        self.place(p, Zone::Command, list)
+    }
     /// Sticker sheets.
     pub fn stickers(mut self, p: PlayerId, list: &str) -> Self {
         let sheet = |name: &str| {

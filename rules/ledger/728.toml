@@ -29,8 +29,11 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/attractions.rs::restarting_with_attractions",
+  "crates/cards/tests/rules/conspiracies.rs::restarting",
   "crates/cards/tests/rules/layout_examples.rs::living_wish_and_a_restart",
   "crates/cards/tests/rules/new_games.rs::restart",
+  "crates/cards/tests/rules/schemes.rs::restarting",
+  "crates/cards/tests/rules/vanguards.rs::restarting",
 ]
 examples = [
   { hash = "4d9269721975", tests = ["crates/cards/tests/rules/layout_examples.rs::living_wish_and_a_restart"] },

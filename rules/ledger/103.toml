@@ -27,18 +27,35 @@ tests = [
 
 ["103.1b"]
 hash = "9397a605d20b"
-status = "todo"
-note = "M8: Archenemy."
+status = "implemented"
+code = [
+  "crates/engine/src/casual.rs::only_archenemy",
+  "crates/engine/src/frame.rs::step_setup",
+]
+tests = [
+  "crates/cards/tests/rules/schemes.rs::starting_a_game",
+]
 
 ["103.1c"]
 hash = "f241846810b5"
-status = "todo"
-note = "M8: Power Play."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::def",
+  "crates/engine/src/casual.rs::makes_itself_start",
+]
+tests = [
+  "crates/cards/tests/rules/conspiracies.rs::power_play",
+]
 
 ["103.2"]
 hash = "b29e05e16aa9"
-status = "todo"
-note = "M8: steps for variants before the game."
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::step_setup",
+]
+tests = [
+  "crates/cards/tests/rules/conspiracies.rs::putting_conspiracies_into_the_command_zone",
+]
 
 ["103.2a"]
 hash = "2402a5550c52"
@@ -87,8 +104,15 @@ tests = [
 
 ["103.2e"]
 hash = "753d71a92f50"
-status = "todo"
-note = "M8: Conspiracy Draft."
+status = "implemented"
+code = [
+  "crates/engine/src/casual.rs::conspiracies",
+  "crates/engine/src/decision.rs",
+  "crates/engine/src/frame.rs::step_setup",
+]
+tests = [
+  "crates/cards/tests/rules/conspiracies.rs::putting_conspiracies_into_the_command_zone",
+]
 
 ["103.3"]
 hash = "c02344bd7743"
@@ -107,7 +131,7 @@ hash = "be8d6a97986d"
 status = "implemented"
 code = [
   "crates/engine/src/event.rs",
-  "crates/engine/src/event.rs::shuffle_attractions",
+  "crates/engine/src/event.rs::shuffle_deck",
   "crates/engine/src/new_games.rs::shuffle_all",
 ]
 tests = [
@@ -138,8 +162,13 @@ tests = [
 
 ["103.4b"]
 hash = "96ec64d0febc"
-status = "todo"
-note = "M8: Vanguard."
+status = "implemented"
+code = [
+  "crates/engine/src/casual.rs::starting_life",
+]
+tests = [
+  "crates/cards/tests/rules/vanguards.rs::starting_a_game",
+]
 
 ["103.4c"]
 hash = "7cfe873914a4"
@@ -163,8 +192,13 @@ tests = [
 
 ["103.4e"]
 hash = "c3d8f54bed58"
-status = "todo"
-note = "M8: Archenemy."
+status = "implemented"
+code = [
+  "crates/engine/src/casual.rs::life_of",
+]
+tests = [
+  "crates/cards/tests/rules/schemes.rs::starting_a_game",
+]
 
 ["103.5"]
 hash = "7d66915ea53f"
@@ -182,13 +216,19 @@ tests = [
   "crates/cards/tests/rules/setup.rs::mulligans_go_in_rounds",
   "crates/cards/tests/rules/setup.rs::no_mulligan_below_zero_cards",
   "crates/cards/tests/rules/setup.rs::opening_hands_and_life",
+  "crates/cards/tests/rules/vanguards.rs::as_many_mulligans_as_cards",
   "crates/sim/tests/properties.rs::opening_hands_and_draws_match_the_hypergeometric_distribution",
 ]
 
 ["103.5a"]
 hash = "509acbdad9fc"
-status = "todo"
-note = "M8: Vanguard."
+status = "implemented"
+code = [
+  "crates/engine/src/casual.rs::starting_hand",
+]
+tests = [
+  "crates/cards/tests/rules/vanguards.rs::starting_a_game",
+]
 
 ["103.5b"]
 hash = "9c1e5cc64f4c"

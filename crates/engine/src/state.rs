@@ -46,6 +46,8 @@ pub enum Zone {
     /// The part of the command zone where a player's Attraction deck is, in a random order that
     /// nobody knows. Attraction cards that lie there face up are in `Command`. [CR 718.2, 718.6a]
     Attractions,
+    /// The part of it where a player's scheme deck is. [CR 314.2, 904.4]
+    Schemes,
     /// Outside the game, where sideboards are. No zone at all by the rules, but a place
     /// for cards that effects can bring in. [CR 400.11, 400.11a]
     Outside,
@@ -54,7 +56,10 @@ pub enum Zone {
 impl Zone {
     /// [CR 400.2]
     pub fn is_hidden(self) -> bool {
-        matches!(self, Zone::Library | Zone::Hand | Zone::Outside | Zone::Attractions)
+        matches!(
+            self,
+            Zone::Library | Zone::Hand | Zone::Outside | Zone::Attractions | Zone::Schemes
+        )
     }
 }
 
@@ -118,7 +123,8 @@ impl Card {
         let effects = sides.chain([&printed]).any(|c| c.has_effects_elsewhere());
         let (leads, color, identity) = (None, None, ColorSet::EMPTY);
         let digest = h.finish();
-        Card { plain: !effects, printed, digest, def, owner, from_outside, leads, color, identity }
+        let plain = !effects && !def.stays_in_command_zone();
+        Card { plain, printed, digest, def, owner, from_outside, leads, color, identity }
     }
 }
 
@@ -572,11 +578,13 @@ impl Object {
 }
 
 impl Object {
-    /// Whether abilities that work in `zone` do now. Those of emblems and dungeons work in the
-    /// command zone. [CR 113.6, 114.4, 309.4c]
+    /// Whether abilities that work in `zone` do now. Those of dungeons and of what somebody
+    /// controls in the command zone work there: emblems, vanguards, schemes, and conspiracies.
+    /// [CR 113.6, 113.6p, 114.4, 309.4c, 313.4, 314.4, 315.5, 902.7, 904.8]
     // [CR 113.6j, 113.6m]
     pub(crate) fn works_in(&self, zone: Zone) -> bool {
-        self.zone == zone || matches!(self.kind, ObjKind::Emblem(_) | ObjKind::Dungeon(_))
+        let commands = self.zone == Zone::Command && self.controller.is_some();
+        self.zone == zone || commands || matches!(self.kind, ObjKind::Dungeon(_))
     }
 }
 
@@ -799,6 +807,9 @@ pub struct Player {
     pub(crate) tops: Vec<(ObjId, bool)>,
     /// Their Attraction deck, the top card last. Nobody knows the order. [CR 718.2]
     pub attractions: Vec<ObjId>,
+    /// Their scheme deck, the top one last. [CR 904.3]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub schemes: Vec<ObjId>,
     /// The stickers they have access to, which everybody knows. [CR 123.2c]
     pub stickers: Vec<Arc<crate::stickers::Sticker>>,
     pub mana: Vec<Mana>,
@@ -1172,6 +1183,9 @@ pub struct Config {
     /// Whether several players take their turns at the same time, one for every four players.
     /// [CR 807.4]
     pub turn_markers: bool,
+    /// Those who have schemes: one player against a team, or everybody.
+    /// See `Config::archenemy` and `Config::supervillain_rumble`. [CR 904.2a, 904.12b]
+    pub archenemies: Vec<PlayerId>,
     /// Take choices with a single legal answer without asking. They are logged.
     pub auto_forced: bool,
     /// Ask owners to order cards put into a graveyard together [CR 404.3].
@@ -1207,6 +1221,7 @@ impl Default for Config {
             shared_turns: false,
             shared_life: false,
             turn_markers: false,
+            archenemies: vec![],
             auto_forced: true,
             ask_graveyard_order: true,
             ask_timestamp_order: true,
@@ -1562,6 +1577,7 @@ impl Game {
             Zone::Graveyard => &p.graveyard,
             Zone::Outside => &p.outside,
             Zone::Attractions => &p.attractions,
+            Zone::Schemes => &p.schemes,
             Zone::Battlefield => &self.battlefield,
             Zone::Stack => &self.stack,
             Zone::Exile => &self.exile,
@@ -1576,6 +1592,7 @@ impl Game {
             Zone::Graveyard => &mut p.graveyard,
             Zone::Outside => &mut p.outside,
             Zone::Attractions => &mut p.attractions,
+            Zone::Schemes => &mut p.schemes,
             Zone::Battlefield => &mut self.battlefield,
             Zone::Stack => &mut self.stack,
             Zone::Exile => &mut self.exile,
@@ -1653,8 +1670,9 @@ impl Game {
             if o.zone == Zone::Stack && o.announced.is_none() {
                 return Err(format!("{:?} in {:?} has the wrong kind of data", o.id, o.zone));
             }
-            let controlled = matches!(o.zone, Zone::Battlefield | Zone::Stack)
-                || matches!(o.kind, ObjKind::Emblem(_));
+            let commands = matches!(o.kind, ObjKind::Emblem(_))
+                || o.zone == Zone::Command && self.stays_in_command_zone(&o.kind);
+            let controlled = matches!(o.zone, Zone::Battlefield | Zone::Stack) || commands;
             if controlled != o.controller.is_some() {
                 return Err(format!(
                     "{:?} in {:?} has controller {:?}",
@@ -1698,6 +1716,7 @@ impl Game {
             listed.extend(p.graveyard.iter().map(|o| (*o, Zone::Graveyard, owner)));
             listed.extend(p.outside.iter().map(|o| (*o, Zone::Outside, owner)));
             listed.extend(p.attractions.iter().map(|o| (*o, Zone::Attractions, owner)));
+            listed.extend(p.schemes.iter().map(|o| (*o, Zone::Schemes, owner)));
         }
         listed.sort_unstable();
         let shared = [Zone::Battlefield, Zone::Stack, Zone::Exile, Zone::Command];

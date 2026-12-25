@@ -192,6 +192,7 @@ tests = [
   "crates/cards/tests/rules/corners.rs::instant_mana_that_cannot_be_used",
   "crates/cards/tests/rules/halves.rs::abilities_of_halves",
   "crates/cards/tests/rules/layer_corners.rs::gifts_are_different_abilities",
+  "crates/cards/tests/rules/vanguards.rs::chronatog_avatar",
 ]
 
 ["602.5c"]

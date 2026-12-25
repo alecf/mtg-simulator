@@ -13,6 +13,7 @@
 pub mod actions;
 mod announce;
 pub mod card;
+pub mod casual;
 mod chance;
 mod combat;
 pub mod commanders;

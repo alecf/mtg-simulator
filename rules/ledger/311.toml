@@ -9,6 +9,9 @@ note = "M8: plane cards, in Planechase."
 hash = "3a6552744209"
 status = "todo"
 note = "M8: plane cards, in Planechase."
+code = [
+  "crates/engine/src/casual.rs::stays_in_command_zone",
+]
 
 ["311.3"]
 hash = "f59b61090266"

@@ -411,8 +411,14 @@ tests = [
 
 ["704.6e"]
 hash = "d525eea58757"
-status = "todo"
-note = "M8: Archenemy."
+status = "implemented"
+code = [
+  "crates/engine/src/casual.rs::finished_schemes",
+]
+tests = [
+  "crates/cards/tests/rules/schemes.rs::a_scheme_each_turn",
+  "crates/cards/tests/rules/schemes.rs::schemes_without_any_effect",
+]
 
 ["704.6f"]
 hash = "641a9feec619"

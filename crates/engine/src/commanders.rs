@@ -154,6 +154,10 @@ impl Game {
     /// has to fit the deck. [CR 702.139d, 903.11, 903.11a]
     pub(crate) fn may_come_in(&self, o: &Object) -> bool {
         let ObjKind::Card(card) = &o.kind else { return true };
+        // Conspiracies can only be put into the command zone before the game. [CR 315.3]
+        if self.stays_in_command_zone(&o.kind) {
+            return false;
+        }
         if self.config.commander.is_none() || o.zone != Zone::Outside {
             return true;
         }

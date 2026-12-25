@@ -87,6 +87,9 @@ impl Game {
     /// [CR 701.40b, 701.40c, 701.40d, 701.58b, 701.58c, 701.58d, 702.37e, 702.168d, 708.7]
     pub(crate) fn ways_up(&self, obj: ObjId) -> Vec<(Vec<Cost>, bool)> {
         let Some(f) = &self.obj(obj).face_down else { return vec![] };
+        if self.obj(obj).zone == Zone::Command {
+            return vec![(vec![], false)]; // [CR 116.2j, 702.106c]
+        }
         let mut g = self.clone();
         g.objects.get_mut(obj).face_down = None;
         g.apply_layers();
@@ -102,7 +105,9 @@ impl Game {
     }
     /// The special actions of `p` that turn something face up. [CR 116.2b]
     pub(crate) fn turnable(&self, p: PlayerId, means: &Means) -> Vec<Choice> {
-        let mut out = vec![];
+        // [CR 116.2j, 702.106c, 905.4a]
+        let mut out: Vec<_> =
+            self.agendas(p).map(|obj| Choice::TurnFaceUp { obj, way: 0 }).collect();
         for &obj in &self.battlefield {
             let o = self.obj(obj);
             if o.face_down.is_none() || o.controller != Some(p) || self.stays_down(o) {
@@ -171,12 +176,12 @@ impl Game {
     }
 
     /// At the end of the game, everything face down is shown, and what was foretold.
-    /// [CR 702.143f, 708.9]
+    /// [CR 702.106e, 702.143f, 708.9]
     pub(crate) fn show_face_down(&mut self) {
         let foretold =
             |o: &ObjId| self.chars(*o).designations.contains(crate::types::Designation::Foretold);
         let foretold: Vec<_> = self.exile.iter().copied().filter(foretold).collect();
-        for id in [&self.battlefield[..], &self.stack, &foretold].concat() {
+        for id in [&self.battlefield[..], &self.stack, &self.command, &foretold].concat() {
             let o = self.objects.get_mut(id);
             if o.face_down.is_some() {
                 o.known_by = PlayerSet::ALL;

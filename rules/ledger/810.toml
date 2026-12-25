@@ -259,6 +259,7 @@ code = [
   "crates/engine/src/game.rs::build",
   "crates/engine/src/state.rs::before",
   "crates/engine/src/teams.rs::sharers",
+  "crates/engine/src/teams.rs::shares_poison",
   "crates/engine/src/teams.rs::sharing",
 ]
 tests = [

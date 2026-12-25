@@ -55,6 +55,8 @@ pub enum DeckRule {
     OneMoreColor(Vec<Filter>),
     /// "A deck with this commander has no maximum deck size."
     NoMaximum,
+    /// "Your minimum deck size is reduced by [this many]." [CR 315.5a]
+    FewerCards(u32),
 }
 
 /// The one deck that is looked at.
@@ -146,6 +148,11 @@ impl Check<'_> {
             Format::Brawl => (60, true),
             Format::CommanderDraft { .. } => (60, false),
         };
+        let fewer = self.deck.sideboard.iter().flat_map(|c| rules(c)).map(|r| match r {
+            DeckRule::FewerCards(n) => *n as usize,
+            _ => 0,
+        });
+        let least = least - fewer.sum::<usize>().min(least);
         if n < least {
             self.out.push(format!("a deck needs {least} cards and this one has {n}"));
         } else if n > least && exact && !self.led_by().any(|r| *r == DeckRule::NoMaximum) {
@@ -209,6 +216,10 @@ impl Check<'_> {
     /// [CR 100.4a, 100.4b, 103.2a, 702.139b, 903.5f]
     fn sideboard(&mut self) {
         let side = &self.deck.sideboard;
+        let limited = matches!(self.format, Format::Limited { .. } | Format::CommanderDraft { .. });
+        if !limited && side.iter().any(|c| c.types.contains(CardType::Conspiracy)) {
+            self.out.push("conspiracies are only for limited play".into()); // [CR 315.1]
+        }
         match self.format {
             Format::Constructed => {
                 if side.len() > 15 {
@@ -245,7 +256,7 @@ impl Check<'_> {
     /// [CR 123.2a, 123.2b, 718.2a, 718.2b]
     fn supplementary(&mut self) {
         let limited = matches!(self.format, Format::Limited { .. } | Format::CommanderDraft { .. });
-        let Deck { attractions, stickers, .. } = self.deck;
+        let Deck { attractions, schemes, stickers, .. } = self.deck;
         let least = if limited { 3 } else { 10 };
         if !attractions.is_empty() && attractions.len() < least {
             let n = attractions.len();
@@ -255,6 +266,16 @@ impl Check<'_> {
             for (name, n) in count(attractions).into_iter().filter(|(_, n)| *n > 1) {
                 self.out.push(format!("{n} {name} in the Attraction deck, and there can be 1"));
             }
+        }
+        // [CR 904.3, 904.13d]
+        let commander = !self.deck.commanders.is_empty();
+        let (least, most) = if commander { (10, 1) } else { (20, 2) };
+        if !schemes.is_empty() && schemes.len() < least {
+            let n = schemes.len();
+            self.out.push(format!("a scheme deck needs {least} cards and this one has {n}"));
+        }
+        for (name, n) in count(schemes).into_iter().filter(|(_, n)| *n > most) {
+            self.out.push(format!("{n} {name} in the scheme deck, and there can be {most}"));
         }
         let n = stickers.len();
         if limited && n > 3 {

@@ -182,6 +182,8 @@ pub enum Reason {
     DamageSource,
     /// Which card from outside the game to have as a companion, if any. [CR 103.2b]
     Companion,
+    /// Which conspiracies from the sideboard to put into the command zone. [CR 103.2e]
+    Conspiracies,
     /// Order cards put into a graveyard together, lowest first. [CR 404.3]
     GraveyardOrder,
     /// Order the cards that represented a permanent, in a library or exile, lowest or first one

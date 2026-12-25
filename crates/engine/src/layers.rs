@@ -273,8 +273,7 @@ impl Game {
         let mut other = Other { stored: self.stored(), of_objects: vec![] };
         for id in self.unusual_objects() {
             let o = self.obj(id);
-            let anywhere = o.zone == Zone::Battlefield
-                || matches!(o.kind, ObjKind::Emblem(_) | ObjKind::Dungeon(_));
+            let anywhere = o.works_in(Zone::Battlefield);
             let c = self.base_chars(o);
             if if anywhere { c.has_effects() } else { c.has_effects_elsewhere() } {
                 sources.push(id);

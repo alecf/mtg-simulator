@@ -113,10 +113,12 @@ impl Game {
         let asked = move |a: &Ability| kinds.is_none_or(|k| k.has(a));
         let may_have = move |o: &ObjId| kinds.is_none_or(|k| self.kinds(*o).meets(k.and(INDIRECT)));
         let all = self.battlefield.iter().chain(&self.command).chain(&self.stack);
-        // Attraction cards that lie in the command zone do nothing there. [CR 113.6]
+        // Commanders and Attraction cards that lie in the command zone do nothing there.
+        // [CR 113.6]
         let card = |o: &ObjId| {
             let o = self.obj(*o);
-            o.zone == Zone::Command && matches!(o.kind, crate::state::ObjKind::Card(_))
+            let card = matches!(o.kind, crate::state::ObjKind::Card(_));
+            o.zone == Zone::Command && card && o.controller.is_none()
         };
         let all = all.filter(move |o| may_have(o) && !card(o));
         let all = all.flat_map(|o| {
@@ -710,7 +712,7 @@ impl Game {
         // [CR 613.7a]
         let own = |w: &Working| (self.obj(w.source).timestamp.max(w.this.at), w.source);
         all.sort_by_key(|(w, ..)| w.lasting.map_or_else(|| own(w), |e| (e.timestamp, w.source)));
-        let mut limit = Some(7);
+        let mut limit = Some(7 + self.hand_modifier(p));
         for (w, who, to) in all {
             let s = w.scope();
             if self.ref_players(who, &s).contains(&p) {
@@ -845,6 +847,11 @@ impl Game {
             Event::GainLife { player, .. } => self.cant_gain_life(*player),
             Event::LoseLife { player, .. } => self.cant_lose_life(*player),
             Event::Draw { player } => self.draws_left(*player) == 0,
+            Event::Move(m) if self.must_stay(m) => true,
+            Event::Do { act, player, what, .. } => {
+                let says = |(_, c): (Scope, &Cant)| matches!(c, Cant::Do(a) if a == act);
+                self.cant_scheme(*act, *player, what) || self.cants().into_iter().any(says)
+            }
             Event::PhaseOut { obj, .. } => self.cants().into_iter().any(|(s, c)| {
                 matches!(c, Cant::PhaseOut(what) if self.has_qualities((*obj).into(), what, &s))
             }),

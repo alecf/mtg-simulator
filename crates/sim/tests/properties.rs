@@ -651,6 +651,38 @@ const VISITING: &[(usize, &str)] = &[
     (3, "Pixie Guide"),
     (3, "Disenchant"),
 ];
+// Cards that are never in a deck. Each has a place of its own in the variant it is for.
+const VANGUARDS: &[(usize, &str)] = &[
+    (1, "Gerrard"),
+    (1, "Ertai"),
+    (1, "Barrin"),
+    (1, "Hanna"),
+    (1, "Crovax"),
+    (1, "Chronatog Avatar"),
+];
+const SCHEMES: &[(usize, &str)] = &[
+    (2, "Behold the Power of Destruction"),
+    (2, "Look Skyward and Despair"),
+    (2, "Roots of All Evil"),
+    (1, "The Iron Guardian Stirs"),
+    (2, "This World Belongs to Me"),
+    (2, "Tooth, Claw, and Tail"),
+    (2, "There Is No Refuge"),
+    (1, "I Delight in Your Convulsions"),
+    (1, "Time Bends to My Will"),
+    (2, "Plots That Span Centuries"),
+    (2, "The Very Soil Shall Shake"),
+    (2, "My Laughter Echoes"),
+];
+const CONSPIRACIES: &[(usize, &str)] = &[
+    (1, "Power Play"),
+    (1, "Advantageous Proclamation"),
+    (1, "Weight Advantage"),
+    (2, "Brago's Favor"),
+    (2, "Immediate Action"),
+    (1, "Iterative Analysis"),
+    (2, "Summoner's Bond"),
+];
 const ATTRACTIONS: &[(usize, &str)] = &[
     (1, "Balloon Stand"),
     (1, "Bumper Cars (3 5 6)"),
@@ -2702,7 +2734,9 @@ fn every_card_with_an_ability_is_played() {
     let is = |n: &str, name: &str| {
         n.strip_prefix(name).is_some_and(|rest| rest.is_empty() || rest.starts_with(" ("))
     };
-    let played = |name: &str| decks.iter().any(|d| d.iter().any(|(_, n)| is(n, name)));
+    let others = [VANGUARDS, SCHEMES, CONSPIRACIES];
+    let played =
+        |name: &str| decks.iter().chain(&others).any(|d| d.iter().any(|(_, n)| is(n, name)));
     let missing: Vec<_> = db
         .iter()
         // Dungeons are in no deck; `games_in_dungeons_keep_all_invariants` visits them.
@@ -2779,6 +2813,52 @@ fn games_with_attractions_keep_every_promise() {
         d.attractions = CardDb::fixtures().deck(ATTRACTIONS).unwrap();
     }
     check_many(&m, 49, games(60), 15, None).unwrap();
+}
+// [CR 902.1, 902.3]
+#[test]
+fn games_with_vanguards_keep_every_promise() {
+    let all = CardDb::fixtures().deck(VANGUARDS).unwrap();
+    for (i, two) in all.chunks(2).enumerate() {
+        for (j, list) in [BEARS, KEEPING, TERMS].into_iter().enumerate() {
+            let mut m = matchup(list, list);
+            m.config.starting_life = None;
+            for (d, card) in m.decks.iter_mut().zip(two) {
+                d.vanguard = Some(card.clone());
+            }
+            check_many(&m, 180 + (3 * i + j) as u64, games(20), 15, None).unwrap();
+        }
+    }
+}
+// [CR 904.1, 904.12, 904.13]
+#[test]
+fn games_with_schemes_keep_every_promise() {
+    let variants = [
+        Config::archenemy(1),
+        Config::archenemy(3),
+        Config::supervillain_rumble(3),
+        Config::archenemy_commander(2),
+    ];
+    let decks = [BEARS, TEAMS, KEEPING, SEVERAL_BLACK];
+    for (i, rules) in variants.into_iter().enumerate() {
+        let players = if rules.teams.is_empty() { 3 } else { rules.teams.len() };
+        let mut m = table(&decks[..players]);
+        for p in &rules.archenemies {
+            m.decks[p.index()].schemes = CardDb::fixtures().deck(SCHEMES).unwrap();
+        }
+        m.config = rules;
+        check_many(&m, 190 + i as u64, games(30), 12, None).unwrap();
+    }
+}
+// [CR 315.2, 905.4]
+#[test]
+fn games_with_conspiracies_keep_every_promise() {
+    for (i, list) in [BEARS, KEEPING, TERMS, SKIPPING].into_iter().enumerate() {
+        let mut m = matchup(list, list);
+        for d in &mut m.decks {
+            d.sideboard.extend(CardDb::fixtures().deck(CONSPIRACIES).unwrap());
+        }
+        check_many(&m, 200 + i as u64, games(25), 12, None).unwrap();
+    }
 }
 #[test]
 fn games_with_stickers_keep_every_promise() {

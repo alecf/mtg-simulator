@@ -351,6 +351,22 @@ decklist) until a card has been brought in without being shown.
 - **There is always one marker**, even with fewer than four players (807.4a would give none).
 - **The game doesn't change turns while there may be a loop**, or the loop would never be noticed.
 
+## Vanguard, Archenemy, and conspiracies (902, 904, 905)
+- **Their cards are given apart from the deck** (`Deck.vanguard`, `Deck.schemes`); conspiracies are in the
+  sideboard, and their owner is asked which to use. A vanguard works in any game, so that experiments can mix them.
+- **A scheme deck is a zone of its own** (`Zone::Schemes`), although it is a part of the command zone (904.4). That way
+  hidden schemes are treated like the cards of any other deck.
+- **"Set a scheme in motion" means the top one** unless the instruction names one that is face up.
+- **An archenemy goes first in subgames and restarted games too** (103.1b). Power Play applies there as well (103.1c).
+- **Vanguards go into a subgame, conspiracies stay behind** (730.2b says so only for vanguards); more conspiracies can
+  be put into the subgame's command zone from the sideboard, and they go back there afterwards.
+- **In a restarted game conspiracies are there from the start** and new names are chosen, since the old choice belongs
+  to the game that ended (728.2).
+- **In Archenemy Commander, one player with ten poison counters loses the game for the team** (904.13c): the shared life
+  total brings the rules of 810.8 along, by which a team loses together.
+- **What others know about a face-down conspiracy** is that it is one with hidden agenda. `Game::sample` guesses the card
+  and its names; it draws names from the owner's deck, since any other would be pointless.
+
 ## Making decks (100.2, 100.4, 903.5)
 - **Checking a deck is apart from playing** (`decks.rs`, `deck_problems` in Python): games take any deck,
   so that experiments can be made with any cards. The checker lists everything that is wrong.

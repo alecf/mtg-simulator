@@ -11,7 +11,7 @@ use crate::{
     frame::{Frame, Setup},
     resolve::Run,
     state::{Departed, Game, GameResult, ObjKind, Object, PlayerSet, Zone},
-    types::{CardId, Entity, ObjId, PlayerId},
+    types::{CardId, CardType, Entity, ObjId, PlayerId},
 };
 
 /// A game that waits for a subgame to end.
@@ -78,8 +78,14 @@ impl Game {
             Zone::Command => PlayerSet::ALL,
             _ => PlayerSet::NONE,
         };
-        let object = Object::new(id, ObjKind::Card(card), zone, owner, self.clock);
-        self.objects.insert(Object { known_by, ..object });
+        let kind = ObjKind::Card(card);
+        let commands = zone == Zone::Command && self.stays_in_command_zone(&kind);
+        let controller = commands.then_some(owner);
+        // Names are chosen anew. [CR 702.106a]
+        let face_down = self.agenda_down(&self.card(card).printed).filter(|_| commands);
+        let known_by = if face_down.is_some() { PlayerSet::one(owner) } else { known_by };
+        let object = Object::new(id, kind, zone, owner, self.clock);
+        self.objects.insert(Object { known_by, controller, face_down, ..object });
         self.zone_mut(zone, owner).push(id);
     }
 
@@ -115,6 +121,7 @@ impl Game {
             let zone = self.deck_of(card);
             g.put_card(card, zone);
         }
+        g.set_starting_life();
         g.turn.active = by;
         g.frames = vec![Frame::Turn, Frame::Run(f), Frame::Setup(Setup::Companions(0))];
         g.apply_layers();
@@ -125,11 +132,15 @@ impl Game {
     /// it as well. [CR 730.1, 730.2, 730.4, 730.6]
     pub(crate) fn begin_subgame(&mut self, winners: Slot) {
         let mut g = self.another();
-        // Attraction decks go along, and Attractions that lie face up don't. [CR 730.2a]
-        // Commanders do, from the command zone. [CR 730.2c]
+        // Supplementary decks go along, and cards of them that lie face up don't. [CR 730.2a]
+        // Commanders and vanguards do, from the command zone. [CR 730.2b, 730.2c]
+        let is_vanguard = |k: &ObjKind| match k {
+            ObjKind::Card(c) => self.card(*c).printed.is(CardType::Vanguard),
+            _ => false,
+        };
         let goes = |o: &Object| match o.zone {
-            Zone::Library | Zone::Outside | Zone::Attractions => true,
-            Zone::Command => self.leads(&o.kind),
+            Zone::Library | Zone::Outside | Zone::Attractions | Zone::Schemes => true,
+            Zone::Command => self.leads(&o.kind) || is_vanguard(&o.kind),
             _ => false,
         };
         let cards = self.cards_there().into_iter().filter(|(_, o)| goes(o));
@@ -152,8 +163,10 @@ impl Game {
                 (new.known_by, new.in_main) = (known_by, Some(id));
             }
         }
+        g.set_starting_life();
         let there: Vec<_> = g.players_from(PlayerId(0)).collect();
-        g.turn.active = there[g.rng.below(there.len())];
+        let first = there[g.rng.below(there.len())];
+        g.turn.active = g.config.only_archenemy().filter(|p| there.contains(p)).unwrap_or(first);
         g.frames = vec![Frame::Setup(Setup::Companions(0))];
         g.apply_layers();
         let game = std::mem::replace(self, g);
@@ -199,6 +212,8 @@ impl Game {
             let zone = match zone {
                 Zone::Outside => zone,
                 Zone::Command if self.card(card).leads.is_some() => zone,
+                // One that was put there in the subgame. [CR 315.3]
+                _ if self.card(card).printed.is(CardType::Conspiracy) => Zone::Outside,
                 _ => self.deck_of(card),
             };
             // The numbers used in the subgame aren't used again.
@@ -231,16 +246,28 @@ impl Game {
         self.apply_layers();
         self.propose(self.shuffle_all());
     }
-    /// The deck that a card begins the game in. Commanders are put into the command zone from
-    /// there, unless they have stayed in exile. [CR 728.5a]
+    /// The deck that a card begins the game in, or the command zone for one that begins there.
+    /// Commanders are put into the command zone from their deck, unless they have stayed in exile.
+    /// [CR 728.5a, 730.5a, 730.5b]
     fn deck_of(&self, card: CardId) -> Zone {
-        if self.card(card).def.is_attraction() { Zone::Attractions } else { Zone::Library }
+        let def = &self.card(card).def;
+        if def.is_attraction() {
+            Zone::Attractions
+        } else if def.types.contains(CardType::Scheme) {
+            Zone::Schemes
+        } else if def.stays_in_command_zone() {
+            Zone::Command
+        } else {
+            Zone::Library
+        }
     }
     /// All players shuffle their decks. [CR 103.3, 103.3a, 718.2]
     pub(crate) fn shuffle_all(&self) -> Vec<Event> {
         let shuffle = |player| Event::Shuffle { player, except: vec![], under: vec![] };
-        let supplementary = self.apnap().filter(|p| !self.player(*p).attractions.is_empty());
-        let supplementary = supplementary.map(|player| Event::ShuffleAttractions { player });
+        let decks = [Zone::Attractions, Zone::Schemes];
+        let decks = self.apnap().flat_map(|p| decks.map(|z| (p, z)));
+        let supplementary = decks.filter(|(p, z)| !self.zone(*z, *p).is_empty());
+        let supplementary = supplementary.map(|(player, zone)| Event::ShuffleDeck { player, zone });
         self.apnap().map(shuffle).chain(supplementary).collect()
     }
 }

@@ -164,6 +164,52 @@ fn limited_decks() {
     check("33 Mountain; 7 Memnite", "Hill Giant", f, &[left]);
 }
 
+// Conspiracies are only for limited play, and never in the deck itself. Advantageous Proclamation
+// makes the smallest deck five cards smaller, and two of them ten. [CR 315.1, 315.3, 315.5a]
+#[test]
+fn conspiracies_beside_a_deck() {
+    let one = "1 Advantageous Proclamation";
+    let f = &Format::Limited { pool: cards("7 Memnite; 2 Advantageous Proclamation") };
+    check("33 Mountain; 7 Memnite", &format!("2{}", &one[1..]), f, &[]);
+    check("23 Mountain; 7 Memnite", &format!("2{}", &one[1..]), f, &[]);
+    let few = "a deck needs 30 cards and this one has 29";
+    check("22 Mountain; 7 Memnite", &format!("2{}", &one[1..]), f, &[few]);
+    let only = "conspiracies are only for limited play";
+    let fewer = "a deck needs 55 cards and this one has 54";
+    check("54 Forest", one, &Format::Constructed, &[fewer, only]);
+}
+// Twenty schemes, up to two with the same name; or ten in a Commander game, all different.
+// [CR 904.3, 904.13d]
+#[test]
+fn scheme_decks() {
+    let all = cards(
+        "Behold the Power of Destruction; Look Skyward and Despair; Roots of All Evil; \
+         The Iron Guardian Stirs; This World Belongs to Me; There Is No Refuge; \
+         I Delight in Your Convulsions; Time Bends to My Will; Plots That Span Centuries; \
+         The Very Soil Shall Shake",
+    );
+    let of = |schemes: Vec<Arc<CardDef>>, led: bool| {
+        let (main, commanders) = match led {
+            true => (cards("99 Things"), leaders("Lead")),
+            false => (cards("60 Forest"), vec![]),
+        };
+        let f = if led { Format::Commander } else { Format::Constructed };
+        problems(&Deck { main, commanders, schemes, ..Deck::default() }, &f)
+    };
+    let twice = [all.clone(), all.clone()].concat();
+    assert_eq!(of(twice.clone(), false), [""; 0]);
+    let few = "a scheme deck needs 20 cards and this one has 19";
+    assert_eq!(of(twice[1..].to_vec(), false), [few]);
+    let many = "3 Roots of All Evil in the scheme deck, and there can be 2";
+    assert_eq!(of([twice.clone(), cards("Roots of All Evil")].concat(), false), [many]);
+
+    assert_eq!(of(all.clone(), true), [""; 0]);
+    let few = "a scheme deck needs 10 cards and this one has 9";
+    assert_eq!(of(all[1..].to_vec(), true), [few]);
+    let many = "2 Roots of All Evil in the scheme deck, and there can be 1";
+    assert_eq!(of([all, cards("Roots of All Evil")].concat(), true), [many]);
+}
+
 // [CR 123.2a, 123.2b, 718.2a, 718.2b]
 #[test]
 fn attraction_decks_and_stickers() {

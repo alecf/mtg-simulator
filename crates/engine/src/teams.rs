@@ -82,9 +82,13 @@ impl Config {
         let first = self.teams.iter().filter(|t| **t == self.teams[0]).count() as i32;
         (first - 2).max(0)
     }
+    /// Whether the players of a team do. They don't against an archenemy. [CR 810.10, 904.13c]
+    pub(crate) fn shares_poison(&self) -> bool {
+        self.shared_life && self.archenemies.is_empty()
+    }
     /// How many poison counters it takes to lose. [CR 104.3d, 704.5c, 704.6b, 810.8d, 810.11]
     pub(crate) fn deadly_poison(&self) -> u32 {
-        if self.shared_life { 15 + 5 * self.more_heads() as u32 } else { 10 }
+        if self.shares_poison() { 15 + 5 * self.more_heads() as u32 } else { 10 }
     }
 
     /// Whether these teams can play like this.
@@ -116,7 +120,7 @@ impl Config {
                 return Err("teams that share their turns can attack any opponents".into());
             }
         }
-        if self.shared_life {
+        if self.shared_life && self.archenemies.is_empty() {
             let size = |t: &u8| self.teams.iter().filter(|x| *x == t).count();
             if ends.keys().any(|t| size(t) != size(&self.teams[0])) {
                 return Err("teams that share their life totals have the same size".into());
@@ -234,7 +238,7 @@ impl Game {
     /// Everybody who has the counters of this kind that this one has. [CR 810.10, 810.10d]
     pub(crate) fn sharing(&self, on: Entity, kind: &CounterKind) -> Vec<Entity> {
         match on {
-            Entity::Player(p) if *kind == *POISON => {
+            Entity::Player(p) if *kind == *POISON && self.config.shares_poison() => {
                 self.sharers(p).into_iter().map(Entity::Player).collect()
             }
             _ => vec![on],

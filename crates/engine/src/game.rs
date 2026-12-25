@@ -14,7 +14,8 @@ use crate::{
     rng::Rng,
     state::*,
     types::{
-        CardId, Color, Counters, DEFENSE, Designations, Entity, LOYALTY, ObjId, POISON, PlayerId,
+        CardId, CardType, Color, Counters, DEFENSE, Designations, Entity, LOYALTY, ObjId, POISON,
+        PlayerId,
     },
     view::Chars,
 };
@@ -95,6 +96,10 @@ pub struct Deck {
     pub sideboard: Vec<Arc<CardDef>>,
     /// The supplementary deck of Attraction cards, for players who have one. [CR 718.2]
     pub attractions: Vec<Arc<CardDef>>,
+    /// The scheme deck of an archenemy. [CR 904.3]
+    pub schemes: Vec<Arc<CardDef>>,
+    /// Their vanguard card. [CR 902.3]
+    pub vanguard: Option<Arc<CardDef>>,
     /// Sticker sheets. Of more than three, three are chosen at random. [CR 103.2d, 123.2a, 123.2b]
     pub stickers: Vec<Arc<StickerSheet>>,
     /// Cards of the deck besides those of `main` that are its commanders. [CR 903.3, 702.124a]
@@ -162,6 +167,16 @@ impl GameBuilder {
         self.decks[p.index()].attractions.extend(cards);
         self
     }
+    /// The scheme deck of an archenemy. [CR 904.3]
+    pub fn schemes(mut self, p: PlayerId, cards: impl IntoIterator<Item = Arc<CardDef>>) -> Self {
+        self.decks[p.index()].schemes.extend(cards);
+        self
+    }
+    /// [CR 902.3]
+    pub fn vanguard(mut self, p: PlayerId, card: Arc<CardDef>) -> Self {
+        self.decks[p.index()].vanguard = Some(card);
+        self
+    }
     /// Sticker sheets, of which three are chosen at random if there are more. [CR 123.2a]
     pub fn stickers(
         mut self,
@@ -209,6 +224,7 @@ impl GameBuilder {
         }
         self.config.check_teams(n)?;
         self.config.check_markers()?;
+        self.config.check_archenemies(n)?;
         if self.position.is_none() && !self.placed.is_empty() {
             return Err("cards can only be placed when starting from a position".into());
         }
@@ -227,8 +243,28 @@ impl GameBuilder {
             return Err(format!("{} can only be in an Attraction deck", c.name));
         }
         let supplementary = self.decks.iter().flat_map(|d| &d.attractions);
+        let casual = self.decks.iter().flat_map(|d| d.schemes.iter().chain(&d.vanguard));
         if let Some(c) = supplementary.clone().find(|c| !c.is_attraction()) {
             return Err(format!("{} can't be in an Attraction deck", c.name));
+        }
+        // [CR 108.5, 315.1, 315.3, 902.3, 904.3]
+        for (i, d) in self.decks.iter().enumerate() {
+            let is = |c: &CardDef, t| c.types.contains(t);
+            let conspiracy = |c: &Arc<CardDef>| is(c, CardType::Conspiracy);
+            let odd = |c: &&Arc<CardDef>| c.stays_in_command_zone();
+            let side = d.sideboard.iter().filter(|c| !conspiracy(c));
+            if let Some(c) = d.main.iter().chain(side).find(odd) {
+                return Err(format!("{} can't be in a deck", c.name));
+            }
+            if let Some(c) = d.vanguard.iter().find(|c| !is(c, CardType::Vanguard)) {
+                return Err(format!("{} isn't a vanguard", c.name));
+            }
+            if let Some(c) = d.schemes.iter().find(|c| !is(c, CardType::Scheme)) {
+                return Err(format!("{} can't be in a scheme deck", c.name));
+            }
+            if !d.schemes.is_empty() && !self.config.archenemies.contains(&PlayerId(i as u8)) {
+                return Err("only an archenemy has a scheme deck".into());
+            }
         }
         // [CR 903.3, 702.124g]
         for d in self.decks.iter().filter(|d| !d.commanders.is_empty()) {
@@ -241,8 +277,11 @@ impl GameBuilder {
         }
         let leaders = self.decks.iter().flat_map(|d| d.commanders.iter().map(|l| &l.card));
         let dungeons = self.reference.dungeons.clone();
-        let all =
-            brought.chain(leaders).chain(supplementary).chain(self.placed.iter().map(|p| &p.card));
+        let all = brought
+            .chain(leaders)
+            .chain(supplementary)
+            .chain(casual)
+            .chain(self.placed.iter().map(|p| &p.card));
         let synonyms = self.reference.synonyms(all.clone());
         let reference = self.reference.needed_by(all);
         let mut counters = self.counters;
@@ -280,7 +319,12 @@ impl GameBuilder {
             if p.zone == Zone::Battlefield && p.face_down.is_none() && !types.is_permanent() {
                 return Err(format!("{} can't be on the battlefield", p.card.name));
             }
+            let is = |t| p.card.types.contains(t);
             let nowhere = match p.zone {
+                Zone::Schemes => !is(CardType::Scheme),
+                Zone::Command if p.card.stays_in_command_zone() => false,
+                Zone::Outside if is(CardType::Conspiracy) => false,
+                _ if p.card.stays_in_command_zone() => true,
                 Zone::Stack => true,
                 Zone::Library | Zone::Hand | Zone::Graveyard | Zone::Outside => {
                     p.card.is_attraction()
@@ -293,6 +337,7 @@ impl GameBuilder {
                 return Err(format!("can't start a card in {:?}", p.zone));
             }
             let on_battlefield = p.zone == Zone::Battlefield;
+            let commands = p.card.stays_in_command_zone() && p.zone == Zone::Command;
             let printed = [(&LOYALTY, p.card.loyalty), (&DEFENSE, p.card.defense)];
             let card = CardId(cards.len() as u32);
             let mut card_now = Card::new(p.card, p.player, p.zone == Zone::Outside);
@@ -330,14 +375,14 @@ impl GameBuilder {
             let since = if p.sick { recent } else { settled };
 
             g.objects.insert(Object {
-                controller: on_battlefield.then_some(p.player),
+                controller: (on_battlefield || commands).then_some(p.player),
                 tapped: on_battlefield && p.tapped,
                 attached,
                 damage: if on_battlefield { p.damage } else { 0 },
                 counters,
                 known_by: match p.zone {
                     Zone::Battlefield if face_down.is_some() => PlayerSet::one(p.player),
-                    Zone::Library | Zone::Attractions => PlayerSet::NONE,
+                    Zone::Library | Zone::Attractions | Zone::Schemes => PlayerSet::NONE,
                     Zone::Hand => g.hand_seen_by(p.player),
                     Zone::Outside => PlayerSet::one(p.player),
                     _ => PlayerSet::ALL,
@@ -366,6 +411,13 @@ impl GameBuilder {
             for card in deck.attractions.into_iter().rev() {
                 add(&mut g, Placement::new(p, Zone::Attractions, card), &[])?;
             }
+            for card in deck.schemes.into_iter().rev() {
+                add(&mut g, Placement::new(p, Zone::Schemes, card), &[])?;
+            }
+            // [CR 613.7i, 902.3]
+            if let Some(card) = deck.vanguard {
+                add(&mut g, Placement::new(p, Zone::Command, card), &[])?;
+            }
             g.choose_sheets(p, deck.stickers);
         }
         for p in self.placed {
@@ -375,6 +427,11 @@ impl GameBuilder {
         g.cards = Arc::new(cards);
         g.objects.unsettle();
         g.apply_layers();
+        for (i, team) in pools.iter().enumerate() {
+            if team.iter().all(|p| self.life[p.index()].is_none()) {
+                g.players[i].life = g.starting_life(PlayerId(i as u8));
+            }
+        }
         if let Some((active, step, number)) = self.position {
             g.turn.active = active;
             g.turn.regular = active;
@@ -414,6 +471,7 @@ impl Game {
                     outside: vec![],
                     tops: vec![],
                     attractions: vec![],
+                    schemes: vec![],
                     stickers: vec![],
                     mana: vec![],
                     lands_played: 0,
@@ -575,23 +633,30 @@ impl Game {
         let games: Vec<&Game> = self.with_main_games().collect();
         let mut rng = Rng::new(seed, STREAM_GAME);
         for i in 0..self.players.len() {
-            let (mut inside, mut outside, mut attractions) = (vec![], vec![], vec![]);
+            let (mut inside, mut outside) = (vec![], vec![]);
+            let (mut attractions, mut schemes, mut agendas) = (vec![], vec![], vec![]);
             for game in &games {
                 game.unknown_cards(viewer, i, &mut inside, &mut outside);
-                let deck =
-                    game.players[i].attractions.iter().filter_map(|o| match game.obj(*o).kind {
+                let p = &game.players[i];
+                for (deck, all) in [(&p.attractions, &mut attractions), (&p.schemes, &mut schemes)]
+                {
+                    let unknown = deck.iter().map(|o| game.obj(*o));
+                    let unknown = unknown.filter(|o| !o.known_by.contains(viewer));
+                    all.extend(unknown.filter_map(|o| match o.kind {
                         ObjKind::Card(c) => Some((c, None)),
                         _ => None,
-                    });
-                attractions.extend(deck);
+                    }));
+                }
+                agendas.extend(game.unknown_agendas(viewer, i).into_iter().map(|c| (c, None)));
             }
             // Which cards come from the sideboard is no secret unless one has been brought
             // in without showing it.
             let mixed = inside.iter().any(|(c, _)| self.card(*c).from_outside);
             let mut pools =
                 if mixed { vec![[inside, outside].concat()] } else { vec![inside, outside] };
-            // These have a card back of their own.
-            pools.push(attractions);
+            // These have card backs of their own, and only a conspiracy with hidden agenda is face
+            // down in the command zone.
+            pools.extend([attractions, schemes, agendas]);
             for mut cards in pools {
                 let mut rest: Vec<CardId> = cards.iter().map(|c| c.0).collect();
                 rng.shuffle(&mut rest);
@@ -612,6 +677,7 @@ impl Game {
         g.rng = Rng::new(rng.next_u64(), STREAM_GAME);
         g.pending.take_if(|d| d.decider != viewer);
         g.relabel(&Arc::new(table));
+        g.guess_names(viewer, &mut rng);
         g
     }
     /// The cards of the player with this number that `viewer` can't identify, with what each was
@@ -648,7 +714,9 @@ impl Game {
         inside.extend(ids.filter_map(known_card).chain(hidden));
         // Those that are in the main game are among the cards there.
         let own = |id: &&ObjId| self.obj(**id).in_main.is_none();
-        outside.extend(p.outside.iter().filter(own).filter(unknown).filter_map(known_card));
+        let usual = |id: &&ObjId| !self.stays_in_command_zone(&self.obj(**id).kind);
+        let there = p.outside.iter().filter(own).filter(unknown).filter(usual);
+        outside.extend(there.filter_map(known_card));
     }
     /// Exchange the cards, here and in the main games.
     fn relabel(&mut self, table: &Arc<Vec<Card>>) {

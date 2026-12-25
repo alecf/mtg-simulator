@@ -92,9 +92,10 @@ pub enum Event {
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         under: Vec<ObjId>,
     },
-    /// Randomize an Attraction deck. [CR 103.3a, 718.2]
-    ShuffleAttractions {
+    /// Randomize a supplementary deck. [CR 103.3a, 718.2]
+    ShuffleDeck {
         player: PlayerId,
+        zone: Zone,
     },
     /// These players see these cards. [CR 701.20a, 701.20e]
     Reveal {
@@ -1693,7 +1694,7 @@ impl Game {
                 self.shuffle(*player, except, under);
             }
             Event::FlipCoin { .. } | Event::RollDice { .. } => self.note_chance(),
-            Event::ShuffleAttractions { player } => self.shuffle_attractions(*player),
+            Event::ShuffleDeck { player, zone } => self.shuffle_deck(*player, *zone),
             Event::Arrange { player, by, cards } => self.arrange(*player, *by, cards),
             Event::Reveal { cards, to } => self.show(cards, *to),
             Event::Search { player, whose, zones, top } => {
@@ -1719,7 +1720,7 @@ impl Game {
                 p.drawn_in_step += 1;
             }
             // Its own values and those it has copied are there again, and effects still
-            // apply. [CR 613.7f, 708.8]
+            // apply. [CR 613.7f, 613.7j, 708.8]
             Event::TurnFaceUp { obj, .. } => {
                 let o = self.objects.get_mut(*obj);
                 (o.face_down, o.known_by, o.timestamp) = (None, PlayerSet::ALL, now);
@@ -2156,6 +2157,9 @@ impl Game {
             stickers.extend(self.obj(with).stickers.iter().cloned());
             stickers.sort_by_key(|s| s.timestamp);
         }
+        // [CR 109.4e, 109.4f, 109.4g, 313.5, 314.5, 315.6, 902.6, 904.7, 905.5]
+        let commands = to == Zone::Command && self.stays_in_command_zone(&old.kind);
+        let controller = if commands { Some(owner) } else { controller };
         let mut stuck_to = 0;
         let parts: Vec<ObjKind> = match &old.kind {
             // [CR 713.8, 713.8a, 731.3, 731.3a, 731.3b]
@@ -2434,16 +2438,16 @@ impl Game {
         self.players[player.index()].library.extend(rest);
     }
 
-    /// The same for an Attraction deck. [CR 103.3a, 718.2]
-    fn shuffle_attractions(&mut self, player: PlayerId) {
-        let mut ids = std::mem::take(&mut self.players[player.index()].attractions);
+    /// The same for a supplementary deck. [CR 103.3a, 718.2]
+    fn shuffle_deck(&mut self, player: PlayerId, zone: Zone) {
+        let mut ids = std::mem::take(self.zone_mut(zone, player));
         self.shufflers[player.index()].shuffle(&mut ids);
         for old in ids {
             let o = self.obj(old).clone();
             self.objects.retain(|o| o.id != old);
             let id = self.new_id();
             self.objects.insert(Object { id, known_by: PlayerSet::NONE, ..o });
-            self.players[player.index()].attractions.push(id);
+            self.zone_mut(zone, player).push(id);
         }
     }
 

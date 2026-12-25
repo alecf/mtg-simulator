@@ -384,16 +384,32 @@ tests = [
 hash = "e7cc0dfb9a09"
 status = "todo"
 note = "M8: planes and schemes."
+code = [
+  "crates/engine/src/actions.ron",
+]
+tests = [
+  "crates/cards/tests/rules/schemes.rs::timestamps",
+]
 
 ["613.7i"]
 hash = "01477fe0a6da"
-status = "todo"
-note = "M8: vanguard cards."
+status = "implemented"
+code = [
+  "crates/engine/src/game.rs::build",
+]
+tests = [
+  "crates/cards/tests/rules/vanguards.rs::timestamps",
+]
 
 ["613.7j"]
 hash = "d825a3f5cc13"
-status = "todo"
-note = "M8: conspiracies."
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::apply",
+]
+tests = [
+  "crates/cards/tests/rules/conspiracies.rs::timestamps",
+]
 
 ["613.7k"]
 hash = "37f63bc20109"

@@ -124,6 +124,49 @@ def test_teams() -> None:
         mtg_sim.team_options("Emperor", [2, 2])
 
 
+def test_casual_variants() -> None:
+    """Vanguards, schemes, and conspiracies (CR 902, 904, 905.4)."""
+    vanguards, schemes = mtg_sim.vanguard_names(), mtg_sim.scheme_names()
+    conspiracies = mtg_sim.conspiracy_names()
+    assert "Gerrard" in vanguards and "Power Play" in conspiracies
+    assert not {*vanguards, *schemes, *conspiracies} & set(mtg_sim.card_names())
+
+    game = Game([mtg_sim.DeckWithSideboard(GREEN, vanguard="Gerrard"), GREEN], first=1)
+    view = game.observe(1)
+    [card] = view.command
+    assert (card.name, card.life_modifier, card.hand_modifier) == ("Gerrard", 0, -4)
+    assert [p.hand_size for p in view.players] == [3, 7]
+
+    villain = mtg_sim.DeckWithSideboard(
+        GREEN, dict.fromkeys(conspiracies, 1), schemes=dict.fromkeys(schemes, 2)
+    )
+    decks: list[mtg_sim.Deck] = [villain, GREEN, GREEN]
+    seen: set[str] = set()
+    choose = random_agent(5)
+    for options in (
+        mtg_sim.team_options("Archenemy", [1, 2]),
+        mtg_sim.team_options("SupervillainRumble", [1, 1, 1]),
+    ):
+        game = Game(decks, seed=3, first=0, check_invariants=True, **options)
+        assert game.decision is not None and game.decision.reason == "Conspiracies"
+        assert game.observe(0).players[0].scheme_deck_size == 2 * len(schemes)
+        seen.clear()
+        while game.outcome is None:
+            assert game.decision is not None
+            view = game.observe(game.decision.player)
+            seen.update(t for card in view.command for t in card.types)
+            game.submit(choose(view))
+        assert seen == {"Scheme", "Conspiracy"}
+    commander = mtg_sim.team_options("ArchenemyCommander", [1, 2])
+    assert commander["commander"] == "Commander"
+    assert [p.life for p in Game([GREEN] * 3, **commander).observe(0).players] == [60] * 3
+    for sizes in [2, 2], [1]:
+        with pytest.raises(ValueError, match="one archenemy"):
+            mtg_sim.team_options("Archenemy", sizes)
+    with pytest.raises(ValueError):
+        Game([villain, GREEN])
+
+
 def test_types_match_the_engine() -> None:
     assert set(get_args(types.Reason)) == set(_native.variants("Reason"))
     assert len(get_args(types.Choice)) == len(_native.variants("Choice"))

@@ -87,8 +87,13 @@ tests = [
 
 ["703.4e"]
 hash = "1dced956fbb4"
-status = "todo"
-note = "M8: Archenemy."
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::step_step",
+]
+tests = [
+  "crates/cards/tests/rules/schemes.rs::a_scheme_each_turn",
+]
 
 ["703.4f"]
 hash = "1c27f29bf890"

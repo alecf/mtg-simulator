@@ -24,3 +24,11 @@ tests = [
 hash = "009d4573a2e3"
 status = "todo"
 note = "M8: the cards of casual variants that begin in the command zone."
+code = [
+  "crates/engine/src/casual.rs::stays_in_command_zone",
+]
+tests = [
+  "crates/cards/tests/rules/conspiracies.rs::putting_conspiracies_into_the_command_zone",
+  "crates/cards/tests/rules/schemes.rs::starting_a_game",
+  "crates/cards/tests/rules/vanguards.rs::starting_a_game",
+]

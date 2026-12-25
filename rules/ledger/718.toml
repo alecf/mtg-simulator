@@ -21,7 +21,7 @@ hash = "88b1d2fc54e1"
 status = "implemented"
 code = [
   "crates/engine/src/event.rs",
-  "crates/engine/src/event.rs::shuffle_attractions",
+  "crates/engine/src/event.rs::shuffle_deck",
   "crates/engine/src/game.rs::attractions",
   "crates/engine/src/game.rs::build",
   "crates/engine/src/game.rs::new",

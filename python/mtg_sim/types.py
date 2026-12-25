@@ -409,6 +409,7 @@ Zone = Literal[
     "Exile",
     "Command",
     "Attractions",
+    "Schemes",
     "Outside",
 ]
 
@@ -779,6 +780,7 @@ Reason = Literal[
     "CopyOrder",
     "WhichTarget",
     "Companion",
+    "Conspiracies",
     "CommandZone",
     "GraveyardOrder",
     "PartsOrder",
@@ -995,6 +997,9 @@ class Card:
     toughness: int | None
     loyalty: int | None
     defense: int | None
+    #: Of a vanguard: how it changes the starting life total and the hand sizes.
+    life_modifier: int
+    hand_modifier: int
     tapped: bool
     #: What it is attached to, for Auras.
     attached: Entity | None
@@ -1018,6 +1023,9 @@ class Card:
     parts: tuple[str, ...]
     #: Whether it is a commander, as far as the viewer can tell.
     commander: bool
+    #: The card names chosen for it. Of a conspiracy with hidden agenda that is face down, only its
+    #: controller knows them.
+    names: tuple[str, ...]
     #: Whether it is prepared: a copy of its prepare spell is in exile, for its controller to cast.
     prepared: bool
     #: The sector it is assigned to while there is a space sculptor.
@@ -1073,6 +1081,8 @@ class PlayerView:
     library_size: int
     #: How many cards there are in their Attraction deck.
     attraction_deck_size: int
+    #: How many cards there are in their scheme deck.
+    scheme_deck_size: int
     #: The stickers they have access to, which everybody knows.
     stickers: tuple[StickerView, ...]
     #: Cards in hand that the viewer knows: all of them, for their own hand.
@@ -1216,6 +1226,8 @@ def _card(j: Json) -> Card:
         toughness=c["toughness"],
         loyalty=c["loyalty"],
         defense=c["defense"],
+        life_modifier=c.get("life_modifier", 0),
+        hand_modifier=c.get("hand_modifier", 0),
         tapped=j["tapped"],
         attached=j["attached"] and _entity(j["attached"]),
         protector=j["protector"],
@@ -1229,6 +1241,7 @@ def _card(j: Json) -> Card:
         flipped=j["flipped"],
         parts=tuple(j.get("parts", ())),
         commander=j.get("commander", False),
+        names=tuple(j.get("names", ())),
         prepared=j["prepared"],
         sector=j.get("sector"),
         unlocked=(bool(j["doors"] & 1), bool(j["doors"] & 2)),
@@ -1284,6 +1297,7 @@ def _player(j: Json) -> PlayerView:
         hand_size=j["hand_size"],
         library_size=j["library_size"],
         attraction_deck_size=j["attraction_deck_size"],
+        scheme_deck_size=j.get("scheme_deck_size", 0),
         stickers=tuple(map(_sticker, j["stickers"])),
         hand=_cards(j["hand"]),
         library={depth: _card(c) for depth, c in j["library"]},
