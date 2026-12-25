@@ -16,8 +16,8 @@ use crate::{
     replace::Aftermath,
     rng::Rng,
     types::{
-        CardId, CardType, CounterKind, Counters, Entity, ManaType, ObjId, PlayerId, TimeOfDay,
-        Title,
+        CardId, CardType, CounterKind, Counters, Entity, ManaType, ObjId, PlayerId, Sector,
+        TimeOfDay, Title,
     },
     view::{AbilityId, Chars, Layout, Sides},
 };
@@ -432,6 +432,9 @@ pub struct Object {
     /// The stickers on it, those put there first first. Its owner has them. [CR 123.1]
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub stickers: Vec<crate::stickers::Stuck>,
+    /// Its sector designation. It isn't copied. [CR 702.158b]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sector: Option<Sector>,
     /// What its abilities have put aside for abilities linked to them. [CR 607.1]
     pub linked: std::collections::BTreeMap<u64, Links>,
     /// Set while it is phased out. [CR 110.5, 702.26b]
@@ -518,6 +521,7 @@ impl Object {
             counters: Counters::new(),
             stamps: vec![],
             stickers: vec![],
+            sector: None,
             current: None,
             copiable: None,
             face_down: None,

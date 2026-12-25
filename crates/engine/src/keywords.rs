@@ -701,6 +701,8 @@ pub enum Keyword {
     Shadow,
     /// [CR 702.118]
     Skulk,
+    /// [CR 702.158]
+    SpaceSculptor,
     /// [CR 702.19]
     Trample,
     /// [CR 702.19c]

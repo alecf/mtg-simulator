@@ -12,5 +12,12 @@ tests = [
 
 ["729.1a"]
 hash = "2d72b1183c52"
-status = "todo"
-note = "M7: life lost \"from radiation\"."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/card.rs::def",
+  "crates/engine/src/event.rs",
+]
+tests = [
+  "crates/cards/tests/rules/leftovers.rs::life_lost_from_radiation",
+]

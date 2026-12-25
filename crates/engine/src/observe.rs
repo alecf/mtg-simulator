@@ -5,7 +5,7 @@ use crate::{
     card::Slot,
     decision::Decision,
     state::*,
-    types::{CardType, Counters, Entity, ManaType, ObjId, PlayerId, TimeOfDay, Title},
+    types::{CardType, Counters, Entity, ManaType, ObjId, PlayerId, Sector, TimeOfDay, Title},
     view::Chars,
 };
 use serde::{Deserialize, Serialize};
@@ -106,12 +106,16 @@ pub struct ObjectView {
     pub parts: Vec<Arc<str>>,
     /// It is prepared: a copy of its prepare spell is in exile. [CR 723.3a]
     pub prepared: bool,
+    /// The sector it is in. [CR 702.158b]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sector: Option<Sector>,
     /// Which halves of a Room are unlocked: 1 for the left one and 2 for the right one.
     /// [CR 709.5c]
     pub doors: u8,
     /// All of a Room or flip card on the battlefield, whatever is locked or flipped.
     pub whole: Option<Arc<Chars>>,
-    /// What it would be face up, if it is face down and the viewer may know. [CR 708.5]
+    /// What it would be face up, if it is face down and the viewer may know, with all its
+    /// faces. [CR 708.5, 712.4]
     pub face: Option<Arc<Chars>>,
     pub tapped: bool,
     /// What it is attached to. [CR 303.4b]
@@ -162,6 +166,7 @@ impl Game {
                 flipped: o.flipped,
                 parts: self.parts(o).iter().map(|p| self.part_name(o, p, viewer)).collect(),
                 prepared: o.prepared.is_some(),
+                sector: o.sector,
                 doors: o.doors,
                 whole: self.whole(o).cloned(),
                 face: (o.face_down.is_some() && o.known_by.contains(viewer))

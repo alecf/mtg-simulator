@@ -22,7 +22,8 @@ impl Chars {
         self.keyword_of(i) == Some(Keyword::ReadAhead)
             && self.abilities[..i].iter().filter(|a| a.is(Keyword::ReadAhead)).count() > 1
     }
-    /// The greatest number among its chapter abilities, or 0. [CR 715.2d]
+    /// The greatest number among its chapter abilities, or 0: that of its final chapter ability.
+    /// [CR 715.2d, 715.2e]
     pub(crate) fn final_chapter(&self) -> u32 {
         self.abilities.iter().filter_map(chapter_number).max().unwrap_or(0)
     }

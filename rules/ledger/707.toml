@@ -472,10 +472,24 @@ tests = [
 
 ["707.13"]
 hash = "a09de9a745ca"
-status = "todo"
-note = "M7: Garth One-Eye, a card named by an effect."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/event.rs",
+  "crates/engine/src/frame.rs::state_based_actions",
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/leftovers.rs::garth_chooses_each_name_once",
+  "crates/cards/tests/rules/leftovers.rs::garth_one_eye",
+]
 
 ["707.14"]
 hash = "d1a88e864e41"
-status = "todo"
-note = "M7: Magar of the Magic Strings."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+]
+tests = [
+  "crates/cards/tests/rules/leftovers.rs::magar_of_the_magic_strings",
+]

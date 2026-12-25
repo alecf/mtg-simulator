@@ -69,7 +69,13 @@ tests = [
 
 ["715.2e"]
 hash = "5bc732f1b4dd"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/sagas.rs::final_chapter",
+]
+tests = [
+  "crates/cards/tests/rules/frames.rs::a_saga",
+]
 
 ["715.3"]
 hash = "008d88d5a57d"

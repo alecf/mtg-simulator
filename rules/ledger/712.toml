@@ -62,7 +62,13 @@ note = "The hint bar of modal cards is reminder text."
 
 ["712.4"]
 hash = "de1bfdf82599"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/observe.rs",
+]
+tests = [
+  "crates/cards/tests/rules/leftovers.rs::a_double_faced_card_exiled_face_down",
+]
 
 ["712.5"]
 hash = "2e54a6dcad29"
@@ -271,7 +277,10 @@ tests = [
 
 ["712.12"]
 hash = "4038a625a699"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/face_down.rs::put_face_down",
+]
 tests = [
   "crates/cards/tests/rules/faces.rs::face_down_it_cannot_transform",
 ]
@@ -298,7 +307,14 @@ tests = [
 
 ["712.14"]
 hash = "1c755cd3825b"
-status = "todo"
+status = "implemented"
+note = "The substitute card itself is a physical matter: what the engine keeps hidden is here."
+code = [
+  "crates/engine/src/face_down.rs::put_face_down",
+]
+tests = [
+  "crates/cards/tests/rules/leftovers.rs::a_double_faced_card_exiled_face_down",
+]
 
 ["712.15"]
 hash = "757be5f78ff9"

@@ -579,9 +579,11 @@ impl Game {
                 fits.then_some(Cause { objects, ..cause })
             }
             (
-                Would::LoseLife { who, from_damage },
-                Event::LoseLife { player, amount, damage, .. },
-            ) if *amount > 0 && (*damage || !from_damage) => theirs(who, *player, *amount),
+                Would::LoseLife { who, from_damage, radiation: only },
+                Event::LoseLife { player, amount, damage, radiation, .. },
+            ) if *amount > 0 && (*damage || !from_damage) && (*radiation || !only) => {
+                theirs(who, *player, *amount)
+            }
             // For whatever reasons they would lose now. [CR 704.7]
             (Would::LoseGame { who }, Event::LoseGame { player, .. }) => theirs(who, *player, 1),
             // [CR 119.4]

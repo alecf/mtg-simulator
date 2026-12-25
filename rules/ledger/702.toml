@@ -6401,33 +6401,72 @@ tests = [
 
 ["702.158"]
 hash = "ec4585346a2b"
-status = "todo"
-note = "M7: sector designations."
+status = "definitional"
+note = "The heading of the rules for space sculptor, 702.158a to 702.158e."
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
 
 ["702.158a"]
 hash = "0d59e61810eb"
-status = "todo"
-note = "M7: sector designations."
+status = "implemented"
+code = [
+  "crates/engine/src/sectors.rs::sculpts",
+]
+tests = [
+  "crates/cards/tests/rules/leftovers.rs::assigning_creatures_to_sectors",
+]
 
 ["702.158b"]
 hash = "91c8daf9b7b1"
-status = "todo"
-note = "M7: sector designations."
+status = "implemented"
+code = [
+  "crates/engine/src/decision.rs",
+  "crates/engine/src/event.rs",
+  "crates/engine/src/observe.rs",
+  "crates/engine/src/sectors.rs::sectors_over",
+  "crates/engine/src/state.rs::cast_with",
+  "crates/engine/src/types.rs::is_permanent",
+]
+tests = [
+  "crates/cards/tests/rules/leftovers.rs::assigning_creatures_to_sectors",
+  "crates/cards/tests/rules/leftovers.rs::sectors_while_an_ability_waits",
+]
 
 ["702.158c"]
 hash = "3eb32deb2f60"
-status = "todo"
-note = "M7: sector designations."
+status = "implemented"
+code = [
+  "crates/engine/src/decision.rs",
+  "crates/engine/src/frame.rs::step_priority",
+  "crates/engine/src/sectors.rs::without_sector",
+]
+tests = [
+  "crates/cards/tests/rules/leftovers.rs::assigning_creatures_to_sectors",
+]
 
 ["702.158d"]
 hash = "fd34672d6e1a"
-status = "todo"
-note = "M7: sector designations."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/card.rs::holds",
+]
+tests = [
+  "crates/cards/tests/rules/leftovers.rs::destroying_a_sector",
+]
 
 ["702.158e"]
 hash = "bb0ce972c320"
-status = "todo"
-note = "M7: sector designations."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::holds",
+  "crates/engine/src/card.rs::zero",
+  "crates/engine/src/combat.rs::cant_block",
+]
+tests = [
+  "crates/cards/tests/rules/leftovers.rs::blocking_within_a_sector",
+]
 
 ["702.159"]
 hash = "1c8ac867f052"
@@ -6478,18 +6517,20 @@ tests = [
 
 ["702.161"]
 hash = "7f832bdd89f5"
-status = "todo"
-note = "M7: living metal is only on double-faced Vehicles."
+status = "definitional"
+note = "The heading of the rules for living metal, 702.161a."
 code = [
   "crates/engine/src/keywords.rs::written",
 ]
 
 ["702.161a"]
 hash = "9842e7bd5af4"
-status = "todo"
-note = "M7: living metal is only on double-faced Vehicles."
+status = "implemented"
 code = [
   "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/leftovers.rs::living_metal",
 ]
 
 ["702.162"]
@@ -6687,9 +6728,11 @@ code = [
 hash = "c7172b8ae7be"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::you",
   "crates/engine/src/keywords.ron",
 ]
 tests = [
+  "crates/cards/tests/rules/leftovers.rs::crafting_with_one_or_more",
   "crates/cards/tests/rules/turning.rs::craft",
 ]
 
@@ -6705,8 +6748,15 @@ tests = [
 
 ["702.167c"]
 hash = "04278add1966"
-status = "todo"
-note = "M7: craft returns a double-faced card transformed."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::you",
+  "crates/engine/src/eval.rs::all_refs",
+]
+tests = [
+  "crates/cards/tests/rules/leftovers.rs::crafting_with_one_or_more",
+  "crates/cards/tests/rules/leftovers.rs::what_was_used_to_craft",
+]
 
 ["702.168"]
 hash = "03bf10496520"
@@ -7417,6 +7467,7 @@ code = [
 hash = "03ad551c06d0"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::you",
   "crates/engine/src/keywords.ron",
 ]
 tests = [
@@ -7430,10 +7481,17 @@ note = "Which cards are called station cards."
 
 ["702.184c"]
 hash = "f8e2604acb0f"
-status = "todo"
-note = "M7: station cards (722)."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::def",
+  "crates/engine/src/card.rs::you",
+  "crates/engine/src/combat.rs::strength",
+]
+tests = [
+  "crates/cards/tests/rules/leftovers.rs::tapestry_warden",
+]
 examples = [
-  { hash = "762b569fc9aa", tests = [] },
+  { hash = "762b569fc9aa", tests = ["crates/cards/tests/rules/leftovers.rs::tapestry_warden"] },
 ]
 
 ["702.185"]

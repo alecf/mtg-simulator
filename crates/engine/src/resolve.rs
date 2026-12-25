@@ -22,7 +22,8 @@ use crate::{
     stickers::{self, Sticking},
     token::{Token, TokenDef},
     types::{
-        CardType, CounterKind, Counters, Entity, ManaSymbol, ManaType, ObjId, PlayerId, Title,
+        CardType, CounterKind, Counters, Entity, ManaSymbol, ManaType, ObjId, PlayerId, Sector,
+        Title,
     },
     view::{AbilityId, Chars},
     words::{Word, WordKind},
@@ -952,7 +953,15 @@ impl Game {
                         events.push(if gain {
                             Event::GainLife { player, amount, lifelink: None }
                         } else {
-                            Event::LoseLife { player, amount, damage: false, paid: false }
+                            let radiation =
+                                matches!(effect, Effect::LoseLife { radiation: true, .. });
+                            Event::LoseLife {
+                                player,
+                                amount,
+                                damage: false,
+                                paid: false,
+                                radiation,
+                            }
                         });
                     }
                 }
@@ -1255,6 +1264,7 @@ impl Game {
                 being,
                 face_down,
                 transformed,
+                remembers,
                 counters,
                 slot,
             } => {
@@ -1313,6 +1323,10 @@ impl Game {
                             by: Some(you),
                             face_down: face_down.as_ref().map(|f| self.put_face_down(f, *to, s)),
                             shown: s.shown.contains(&obj),
+                            remembers: remembers
+                                .iter()
+                                .map(|x| (x.clone(), s.slots.get(x).cloned().unwrap_or_default()))
+                                .collect(),
                             side: u8::from(*transformed),
                             ..Move::new(
                                 obj,
@@ -1760,6 +1774,16 @@ impl Game {
                 let events = cards.map(one).collect();
                 f.doing = Doing::Store(Some(slot.clone()));
                 self.go_on(f, events);
+            }
+            // [CR 707.13]
+            Effect::CopyNamedCard { name, slot } => {
+                let card = match self.chosen(name, s) {
+                    Some(Chosen::Named(name)) => self.oracle(name),
+                    _ => None,
+                };
+                let made = card.map(|card| Event::CopyNamedCard { card, by: you, became: None });
+                f.doing = Doing::Store(Some(slot.clone()));
+                self.go_on(f, made.into_iter().collect());
             }
             Effect::FlipCoin { .. } | Effect::RollDice { .. } | Effect::RerollStored => {
                 let doing = match std::mem::replace(&mut f.doing, Doing::Nothing) {
@@ -2281,15 +2305,22 @@ impl Game {
                     // [CR 205.3e]
                     Words::Any(kind) => Word::all(*kind),
                     Words::These(v) => v.clone(),
-                    Words::Named(_) | Words::CardNames(_) => vec![],
+                    _ => vec![],
                 };
                 let mut all: Vec<_> =
                     words.into_iter().map(|w| (Choice::Word(w), Chosen::Word(w))).collect();
-                if let Words::Named(v) = from {
-                    let named = v.iter().enumerate();
+                if *from == Words::AnySector {
+                    all.extend(Sector::ALL.map(|x| (Choice::Sector(x), Chosen::Sector(x))));
+                }
+                if let Words::Named(v) | Words::Fresh(v) = from {
+                    let fresh = matches!(from, Words::Fresh(_));
+                    let named = v.iter().enumerate().filter(|(_, w)| {
+                        !fresh || self.links(s).is_none_or(|l| !l.numbers.contains_key(*w))
+                    });
                     all.extend(named.map(|(i, w)| (Choice::Mode(i), Chosen::Named(w.clone()))));
                 }
-                let Some(p) = self.ref_players(who, s).first().copied() else {
+                let p = self.ref_players(who, s).first().copied().filter(|_| !all.is_empty());
+                let Some(p) = p else {
                     return self.frames.push(Frame::Run(f));
                 };
                 let Some(i) = self.take_choice() else {
@@ -2299,7 +2330,16 @@ impl Game {
                     let kind = Kind::Choose { options, reverses: None };
                     return self.ask_about(p, Reason::ChooseWord, kind, Some(source));
                 };
-                f.scope.words.insert(slot.clone(), all.swap_remove(i).1);
+                let word = all.swap_remove(i).1;
+                let (obj, given, fresh) = (s.source, s.given, matches!(from, Words::Fresh(_)));
+                f.scope.words.insert(slot.clone(), word.clone());
+                if let (true, Chosen::Named(name)) = (fresh, word) {
+                    // Under its own name, so that it isn't chosen again.
+                    let number = Some(1);
+                    let e =
+                        Event::Link { obj, given, slot: name, what: vec![], number, word: None };
+                    return self.go_on(f, vec![e]);
+                }
                 self.frames.push(Frame::Run(f));
             }
             // [CR 107.1b, 107.1c]
@@ -2629,7 +2669,9 @@ impl Game {
                 self.go_on(f, events);
             }
             // [CR 608.2g, 118.9, 702.35b]
-            Effect::CastFree { who, .. } | Effect::CastFor { who, .. } => {
+            Effect::CastFree { who, .. }
+            | Effect::CastFor { who, .. }
+            | Effect::CastPaying { who, .. } => {
                 let Some(p) = self.ref_players(who, s).first().copied() else {
                     return self.frames.push(Frame::Run(f));
                 };
@@ -2645,6 +2687,11 @@ impl Game {
                         let how =
                             Offer { permit: None, play: *play, transformed: false, only: nothing };
                         (what, Some(permit), how)
+                    }
+                    Effect::CastPaying { what, .. } => {
+                        let how =
+                            Offer { permit: None, play: false, transformed: false, only: nothing };
+                        (what, Some(Permit::USUAL), how)
                     }
                     _ => unreachable!(),
                 };
@@ -2893,7 +2940,13 @@ impl Game {
         let amount = now.abs_diff(to);
         match to.cmp(&now) {
             Ordering::Greater => Some(Event::GainLife { player, amount, lifelink: None }),
-            Ordering::Less => Some(Event::LoseLife { player, amount, damage: false, paid: false }),
+            Ordering::Less => Some(Event::LoseLife {
+                player,
+                amount,
+                damage: false,
+                paid: false,
+                radiation: false,
+            }),
             Ordering::Equal => None,
         }
     }
@@ -2954,9 +3007,9 @@ impl Game {
     fn just_made(&self) -> Vec<Entity> {
         let new = self.committed.iter().flat_map(|e| match e {
             Event::Move(m) => m.all_new().map(Entity::Object).collect(),
-            Event::CopyCard { became, .. } | Event::CreateToken { became, .. } => {
-                became.map(Entity::Object).into_iter().collect()
-            }
+            Event::CopyCard { became, .. }
+            | Event::CopyNamedCard { became, .. }
+            | Event::CreateToken { became, .. } => became.map(Entity::Object).into_iter().collect(),
             _ => vec![],
         });
         new.collect()

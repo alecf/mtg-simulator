@@ -331,6 +331,12 @@ pub enum Ability {
     /// "You may have [what] assign its combat damage as though it weren't blocked."
     /// [CR 510.1c]
     AssignsAsUnblocked(Vec<Filter>),
+    /// "[what] assigns combat damage equal to its toughness rather than its power", and
+    /// "stations permanents using its toughness rather than its power". [CR 510.1a, 702.184c]
+    UsesToughness {
+        what: Vec<Filter>,
+        to: Vec<PowerUse>,
+    },
     /// "[Type]walk": it can't be blocked as long as the defending player controls a land
     /// like this. [CR 702.14a, 702.14c]
     Landwalk(Vec<Filter>),
@@ -573,6 +579,9 @@ pub enum Would {
         /// "Damage that would reduce [their] life total". [CR 120.4c]
         #[serde(default)]
         from_damage: bool,
+        /// "Lose life from radiation". [CR 729.1a]
+        #[serde(default, skip_serializing_if = "is_false")]
+        radiation: bool,
     },
     /// "If you would pay life". The amount is `Value::TriggeringAmount`. What happens instead
     /// still pays the cost. [CR 118.11, 119.4]
@@ -1073,6 +1082,9 @@ pub enum Until {
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub enum Cant {
+    /// "Creatures in each sector can be blocked only by creatures in the same sector".
+    /// [CR 702.158e]
+    BlockAcrossSectors,
     /// These spells can't be cast, or these abilities can't be activated.
     Use(Affected),
     /// "[who] can't cast more than one spell each turn."
@@ -2126,8 +2138,19 @@ pub enum Words {
     /// Words without a meaning of their own, such as anchor words.
     /// [CR 607.2f, 607.2m, 614.12c]
     Named(Vec<Arc<str>>),
+    /// "That hasn't been chosen" by this ability before. [CR 607.2d]
+    Fresh(Vec<Arc<str>>),
+    /// One of the three sectors. [CR 702.158d]
+    AnySector,
     /// "Choose a [nonland] card name": of a card like this. [CR 201.4, 201.4a]
     CardNames(Vec<Filter>),
+}
+
+/// What a creature's power is used for.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+pub enum PowerUse {
+    AssignDamage,
+    Station,
 }
 
 /// What somebody has chosen. [CR 607.2d]
@@ -2138,6 +2161,7 @@ pub enum Chosen {
     Named(Arc<str>),
     /// What copies of an object had at that time. [CR 707.2c]
     Copy(Arc<crate::view::Chars>),
+    Sector(crate::types::Sector),
 }
 
 /// Names something an effect stores for later instructions.
@@ -2321,6 +2345,9 @@ pub enum Effect {
     LoseLife {
         who: Ref,
         amount: Value,
+        /// "From radiation": because of the ability that comes with rad counters. [CR 729.1a]
+        #[serde(default, skip_serializing_if = "is_false")]
+        radiation: bool,
         /// How much life is lost this way in all.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         slot: Option<Slot>,
@@ -2564,6 +2591,10 @@ pub enum Effect {
         /// They enter the battlefield transformed, or converted. [CR 712.11a]
         #[serde(default, skip_serializing_if = "is_false")]
         transformed: bool,
+        /// What is stored in these slots is `Linked` to the permanent, before it enters:
+        /// a copy of it is made from what it was in the graveyard. [CR 607.2, 707.14]
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        remembers: Vec<Slot>,
         /// What an Aura enters the battlefield attached to. If that is missing or
         /// can't be enchanted, the Aura stays where it is. [CR 303.4i]
         #[serde(default)]
@@ -2658,6 +2689,12 @@ pub enum Effect {
         /// "In exile": where the object is if it doesn't say.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         to: Option<Zone>,
+        slot: Slot,
+    },
+    /// "Create a copy of the card with the chosen name", which the card reference knows. The copy is
+    /// outside the game. [CR 707.13]
+    CopyNamedCard {
+        name: Slot,
         slot: Slot,
     },
     /// "Attach [what] to [to]". [CR 701.3a]
@@ -2980,6 +3017,12 @@ pub enum Effect {
         #[serde(default, skip_serializing_if = "is_false")]
         play: bool,
     },
+    /// "[who] may cast [what]" now, for what it costs. [CR 608.2g]
+    CastPaying {
+        #[serde(default = "you")]
+        who: Ref,
+        what: Ref,
+    },
     /// "After this phase, there is an additional ...". With `who`, "[who] gets", which
     /// does nothing in the turn of another player. [CR 500.8, 500.9, 500.10a]
     Extra {
@@ -3155,6 +3198,8 @@ pub enum Ref {
     /// "That player's opponents".
     OpponentsOf(Box<Ref>),
     Players,
+    /// "The exiled cards used to craft" this. [CR 702.167c]
+    CraftedWith,
     /// Those that are still legal. [CR 608.2b]
     Target(usize),
     Controller(Box<Ref>),
@@ -3280,6 +3325,10 @@ pub enum Value {
     TimesPaid(Slot),
     /// How many modes were chosen for this.
     ModesChosen,
+    /// "One or more", as the count of a cost: that many or any greater number. [CR 702.167a]
+    OrMore(Box<Value>),
+    /// Their total power, or toughness for those that station with it. [CR 702.184a, 702.184c]
+    StationPower(Ref),
     /// Their devotion to these colors, or to the color chosen as `chosen`. [CR 700.5]
     Devotion {
         #[serde(default)]
@@ -3615,6 +3664,10 @@ pub enum Filter {
     FirstPrintedIn(crate::expansions::Expansion),
     /// What this could be attached to. [CR 303.4k]
     HostFor(Ref),
+    /// "With toughness greater than its power".
+    TougherThanStrong,
+    /// It is in the sector chosen as this. [CR 702.158d, 702.158e]
+    InSector(Slot),
     /// It is legendary, an artifact, or a Saga. [CR 700.6]
     Historic,
     /// It has counters, is equipped, or is enchanted by an Aura of its controller's. [CR 700.9]

@@ -62,6 +62,9 @@ tests = [
 hash = "95d7ba72681f"
 status = "definitional"
 note = "Introduces the kinds of linked abilities listed in 607.2a and following."
+code = [
+  "crates/engine/src/card.rs::any",
+]
 tests = [
   "crates/cards/tests/rules/hidden_keywords.rs::spiders_man",
 ]
@@ -125,6 +128,7 @@ tests = [
   "crates/cards/tests/rules/entering.rs::metamorphic_alteration",
   "crates/cards/tests/rules/entering.rs::shifting_sky",
   "crates/cards/tests/rules/entering.rs::the_chosen_player",
+  "crates/cards/tests/rules/leftovers.rs::garth_chooses_each_name_once",
   "crates/cards/tests/rules/making.rs::cavern_of_souls",
   "crates/cards/tests/rules/phasing.rs::shimmer",
 ]

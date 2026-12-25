@@ -210,6 +210,14 @@ impl CardTypes {
     }
 }
 
+/// What a creature is assigned to while there is a space sculptor. [CR 702.158b]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, PartialOrd, Ord, Serialize, Deserialize)]
+pub enum Sector {
+    Alpha,
+    Beta,
+    Gamma,
+}
+
 /// Which card type a subtype belongs to. Instants and sorceries share `Spell`,
 /// creatures and kindreds share `Creature`.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]

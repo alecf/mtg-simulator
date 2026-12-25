@@ -41,6 +41,7 @@ pub mod replace;
 mod resolve;
 pub mod rng;
 mod sagas;
+mod sectors;
 pub mod state;
 pub mod stickers;
 mod subtypes;

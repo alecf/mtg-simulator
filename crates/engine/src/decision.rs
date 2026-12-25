@@ -3,7 +3,7 @@
 use crate::{
     pairing::{Pair, Pairing},
     state::{AbortReason, Game, GameResult, LogEntry},
-    types::{Entity, ManaType, ObjId, PlayerId},
+    types::{Entity, ManaType, ObjId, PlayerId, Sector},
     words::Word,
 };
 use serde::{Deserialize, Serialize};
@@ -121,6 +121,8 @@ pub enum Reason {
     WhereInName,
     /// Which of the cards of a permanent keeps the stickers. [CR 123.5c]
     KeepStickers,
+    /// The sector a creature is assigned to. [CR 702.158c]
+    AssignSector,
     /// Which player chooses the modes. [CR 700.2e]
     WhoChooses,
     /// What goes into the first of two piles. The rest is the second. [CR 700.3]
@@ -288,6 +290,8 @@ pub enum Choice {
     Sticker(usize),
     /// The first or the second pile. [CR 700.3]
     Pile(usize),
+    /// [CR 702.158b]
+    Sector(Sector),
     /// One of several things a cost allows, by position.
     PayWith(usize),
     /// A part of a cost: 0 is the mana, and n the nth other cost.

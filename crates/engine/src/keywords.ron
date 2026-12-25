@@ -710,11 +710,15 @@
                 OneOf([ControlledBy(You), In(Graveyard)]),
                 OneOf([OwnedBy(You), In(Battlefield)]),
                 Other, Given,
-            ], count: Given),
+            ], count: Given, slot: "#used"),
         ],
         sorcery_speed: true,
         body: (effects: [
-            Move(what: Now(This), to: Battlefield, under: Owner, transformed: true),
+            Note(what: Now(Slot("#used")), slot: "#crafted"),
+            Move(
+                what: Now(This), to: Battlefield, under: Owner, transformed: true,
+                remembers: ["#crafted"],
+            ),
         ]),
     )],
     // [CR 702.162a]
@@ -736,7 +740,7 @@
         cost: [TapUntapped(what: [Type(Creature), ControlledBy(You), Other], slot: "#name")],
         sorcery_speed: true,
         body: (effects: [
-            PutCounters(kind: "charge", on: This, count: Power(Slot("#name"))),
+            PutCounters(kind: "charge", on: This, count: StationPower(Slot("#name"))),
         ]),
     )],
     // What it does and its number are filled in by `keywords.rs`. [CR 715.2, 715.2b]

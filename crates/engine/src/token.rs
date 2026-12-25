@@ -337,8 +337,12 @@ impl Predefined {
                     from: Some(Zone::Battlefield),
                     to: Some(Zone::Graveyard),
                 };
-                let lose =
-                    Effect::LoseLife { who: Ref::Opponents, amount: Value::N(1), slot: None };
+                let lose = Effect::LoseLife {
+                    who: Ref::Opponents,
+                    amount: Value::N(1),
+                    radiation: false,
+                    slot: None,
+                };
                 let dies = triggered(when, None, does(lose));
                 role("Wicked", vec![boost(Value::N(1))], vec![dies])
             }
@@ -360,6 +364,7 @@ impl Predefined {
             }
             Predefined::Junk => {
                 let exile = Effect::Move {
+                    remembers: vec![],
                     tied_to: None,
                     still: false,
                     combat: None,
@@ -407,6 +412,7 @@ impl Predefined {
                     slot: "it".into(),
                 };
                 let put = Effect::Move {
+                    remembers: vec![],
                     tied_to: None,
                     still: false,
                     combat: None,

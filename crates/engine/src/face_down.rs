@@ -140,7 +140,8 @@ impl Game {
         })
     }
 
-    /// A card exiled face down has no characteristics. [CR 406.3a, 708.2, 708.2a]
+    /// A card exiled face down has no characteristics, whatever its faces are like.
+    /// [CR 406.3a, 708.2, 708.2a, 712.12, 712.14]
     pub(crate) fn put_face_down(&self, how: &PutFaceDown, to: Zone, s: &Scope) -> FaceDown {
         let mut chars = match to {
             Zone::Battlefield if how.cloak => Chars::disguised(),
