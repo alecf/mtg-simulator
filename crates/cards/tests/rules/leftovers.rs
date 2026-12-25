@@ -47,6 +47,17 @@ const CARDS: &str = r#"[
   (name: "Lift", mana_cost: "{0}", types: [Instant], abilities: [
     Spell(effects: [Mill(who: You)])]),
   (name: "Hull", types: [Artifact], subtypes: ["Spacecraft"], abilities: [Keyword(Station)]),
+  (name: "Growth", mana_cost: "{0}", types: [Sorcery], abilities: [
+    AdditionalCost([Sacrifice(what: [Type(Creature)], slot: "it")]),
+    Spell(targets: [(what: [In(Battlefield)])], effects: [
+      Destroy(Target(0)),
+      Move(what: Now(Slot("it")), to: Hand),
+      Move(what: Now(Target(0)), to: Exile)])]),
+  (name: "Jailer", types: [Creature], power: 1, toughness: 1, abilities: [
+    Activated(cost: [], body: (targets: [(what: [Type(Creature), Other])], effects: [
+      Move(what: Target(0), to: Exile, slot: "jailed"), Link("jailed"), Transform(This)]))],
+   other: Back(name: "Open Jail", types: [Artifact], abilities: [
+    Activated(cost: [], body: (effects: [Move(what: Linked("jailed"), to: Hand)]))])),
 ]"#;
 
 fn scene() -> Scenario {
@@ -628,4 +639,95 @@ fn cryptic_spires() {
     {
         assert!(all.deck(&[(1, name)]).is_err(), "{name}");
     }
+}
+
+// ---- Choices that depend on others ----
+
+// Chop Down is an instant, and Giant Killer isn't. With Garruk's Horde it is the other way round.
+// [CR 601.3e, 601.3e#2, 716.3a]
+#[test]
+fn an_adventure_on_top_of_the_library() {
+    let start = |with: &str| {
+        let s = Scenario::new().define(CARDS);
+        let s = s.battlefield(A, &format!("{with}; 3 Plains; Rex"));
+        s.library(A, "Giant Killer; Forest").start(A, PrecombatMain)
+    };
+    let ways = |s: &Play| (s.offers("Giant Killer"), s.offers_as("Giant Killer", Form::Side(1)));
+    let start = |with| {
+        let s = start(with);
+        (ways(&s), s)
+    };
+    let (melek, mut s) = start("Melek, Izzet Paragon");
+    assert_eq!(melek, (false, true));
+    assert_eq!(start("Garruk's Horde").0, (true, false));
+    assert_eq!(start("Memnite").0, (false, false));
+    // It was cast from the library, so there is a copy.
+    s.cast_side(A, "Giant Killer", 1).target(&["Rex"]).pay();
+    assert_eq!(s.stack().len(), 2);
+    s.resolve(); // Without choosing another target.
+    if s.decision().reason != Reason::Priority {
+        s.pass_or_decline();
+    }
+    s.resolve();
+    assert_eq!((s.names(A, Zone::Graveyard), s.stack().len()), (vec!["Rex".into()], 1));
+}
+
+fn inscription(lands: &str) -> Play {
+    let s = Scenario::new().define(CARDS).battlefield(A, &format!("Hatchling; {lands}"));
+    let s = s.battlefield(B, "Memnite").hand(A, "Inscription of Abundance");
+    let mut s = s.start(A, PrecombatMain);
+    s.begin_cast(A, "Inscription of Abundance");
+    s
+}
+// All modes can be chosen before the kicker cost, which then has to be paid.
+// [CR 601.4, 601.4#1, 601.2b, 700.2d]
+#[test]
+fn modes_of_a_kicked_spell() {
+    let mut s = inscription("5 Forest");
+    assert!(s.options().contains(&Choice::Done)); // Any number may be none.
+    s.mode(0).mode(1).mode(2);
+    if s.decision().reason == Reason::OptionalCosts {
+        assert_eq!(s.options().len(), 1);
+        s.answer(Answer::Choose(0));
+    }
+    s.target(&["Hatchling"]).target(&["A"]).target(&["Hatchling"]).target(&["Memnite"]).pay();
+    assert!(
+        s.game.battlefield().iter().filter(|o| s.game.object(**o).unwrap().tapped).count() == 5
+    );
+    s.resolve();
+    assert_eq!(s.life(A), 24);
+    assert_eq!(s.names(B, Zone::Graveyard), ["Memnite"]);
+}
+// Without the mana for it there is just one, and with one mode it isn't needed. [CR 601.4]
+#[test]
+fn modes_of_a_spell_that_is_not_kicked() {
+    let mut s = inscription("4 Forest");
+    assert!(!s.options().contains(&Choice::Done));
+    s.mode(1).target(&["A"]).pay().resolve();
+    assert_eq!(s.life(A), 22);
+    let mut s = inscription("5 Forest");
+    s.mode(1).choose(Choice::Done).expects(A, Reason::OptionalCosts);
+    assert!(s.options().contains(&Choice::Done));
+    s.choose(Choice::Done).target(&["A"]).pay().resolve();
+    assert_eq!(s.life(A), 22);
+}
+
+// What was sacrificed for the spell is found, and what it destroyed itself. [CR 400.7j]
+#[test]
+fn finding_what_the_spell_moved() {
+    let s = Scenario::new().define(CARDS).battlefield(A, "Hatchling").battlefield(B, "Memnite");
+    let mut s = s.hand(A, "Growth").start(A, PrecombatMain);
+    s.cast_at(A, "Growth", "Memnite").resolve();
+    assert_eq!(s.names(A, Zone::Hand), ["Hatchling"]);
+    assert_eq!(s.names(B, Zone::Exile), ["Memnite"]);
+}
+// Abilities of the two faces of a card can be linked. [CR 607.1b, 712.8]
+#[test]
+fn linked_abilities_on_both_faces() {
+    let s = Scenario::new().define(CARDS).battlefield(A, "Jailer").battlefield(B, "Memnite; Rex");
+    let mut s = s.exile(B, "Hatchling").start(A, PrecombatMain);
+    s.activate("Jailer").target(&["Memnite"]).resolve();
+    assert_eq!(s.names(B, Zone::Exile).len(), 2);
+    s.activate("Open Jail").resolve();
+    assert_eq!(s.names(B, Zone::Hand), ["Memnite"]);
 }

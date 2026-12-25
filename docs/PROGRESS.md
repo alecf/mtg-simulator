@@ -112,8 +112,8 @@ cards, incubate (`halves.rs`), day and night (`daytime.rs`), craft, and Sieges (
 Choosing card names (`names.rs`, from the `Reference` a game is given), preparation cards (`prepare.rs`), meld and mutate (`merged.rs`), dungeons, the monarch, the initiative, and rad counters (`dungeons.rs`, `rules.ron`), ending turns and controlling players (`ending.rs`), restarting and subgames (`new_games.rs`), the world rule; the
 parts of cards, card types, and zones (`card_parts.rs`, `zones.rs`, `layout_examples.rs`).
 Coins and dice (`chance.rs`), Attractions (`attractions.rs`), stickers (`stickers.rs`, `sheets.ron`), the
-terms of CR 700 (`terms.rs`), and rules about single cards (`leftovers.rs`, `sectors.rs`) too. Next, the
-last of M7: 400.7j, 107.8, 601.3e and f, 601.4#1, 607.1b, 714, 733; then its criteria in `rules/milestones.py`.
+terms of CR 700 (`terms.rs`), and rules about single cards (`leftovers.rs`, `sectors.rs`) too. All
+that is left of M7 is `./verify --milestone 7` and the tag, once M6 has its own.
 
 ## Working quickly
 - Rules tests while editing: `CARGO_TARGET_DIR=target/fast cargo test --profile fast -p mtg-cards

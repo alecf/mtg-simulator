@@ -12,7 +12,7 @@ use crate::{
     frame::Frame,
     layers::Lasting,
     new_games::MainGame,
-    repeat::Quiet,
+    repeat::{Quiet, Stir},
     replace::Aftermath,
     rng::Rng,
     types::{
@@ -37,6 +37,7 @@ pub enum Zone {
     Graveyard,
     Stack,
     Exile,
+    /// [CR 408.1, 408.2]
     Command,
     /// The part of the command zone where a player's Attraction deck is, in a random order that
     /// nobody knows. Attraction cards that lie there face up are in `Command`. [CR 718.2, 718.6a]
@@ -431,7 +432,7 @@ pub struct Object {
     /// Abilities it has used that can be activated only once. [CR 702.177a]
     pub(crate) spent: Vec<AbilityId>,
     /// Set while on the stack, and kept by the permanent a spell becomes.
-    /// [CR 400.7d, 607.2p]
+    /// [CR 400.7d, 607.2i, 607.2q]
     pub announced: Option<Arc<Announced>>,
     /// The stickers on it, those put there first first. Its owner has them. [CR 123.1]
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -1148,6 +1149,7 @@ pub struct Game {
     /// Effects of spells and abilities that have resolved. [CR 611.2]
     pub(crate) lasting: Vec<Lasting>,
     pub(crate) quiet: Quiet,
+    pub(crate) stir: Stir,
     pub(crate) result: Option<GameResult>,
     pub(crate) decisions: u64,
     pub(crate) log: Vec<LogEntry>,
@@ -1192,6 +1194,7 @@ impl Hash for Game {
             unseen,
             first_drawn,
             quiet,
+            stir,
             result,
             decisions: _,
             log: _,
@@ -1199,7 +1202,7 @@ impl Hash for Game {
         cards.iter().for_each(|c| (c.digest, c.owner).hash(h));
         (players, objects, battlefield, phased_out, stack, exile, command, turn).hash(h);
         (next_obj, clock, rng, shufflers, frames, pending, answer, committed, paid, result).hash(h);
-        (chosen, triggered, delayed, returns, lasting, unseen, first_drawn, quiet).hash(h);
+        (chosen, triggered, delayed, returns, lasting, unseen, first_drawn, quiet, stir).hash(h);
         (time, titles, in_control, to_control, resolving, main).hash(h);
     }
 }

@@ -61,6 +61,7 @@ tests = [
   "crates/cards/tests/rules/costs.rs::an_alternative_cost",
   "crates/cards/tests/rules/costs.rs::an_optional_cost",
   "crates/cards/tests/rules/costs.rs::hybrid_mana",
+  "crates/cards/tests/rules/leftovers.rs::modes_of_a_kicked_spell",
   "crates/cards/tests/rules/markers.rs::wild_unraveling",
   "crates/cards/tests/rules/mode_keywords.rs::emerge_chooses_early",
   "crates/cards/tests/rules/newest_keywords.rs::sneaking_a_spell_with_modes",
@@ -348,33 +349,45 @@ tests = [
 
 ["601.3e"]
 hash = "ee06597aed55"
-status = "todo"
-note = "M7: alternative sets of characteristics."
+status = "implemented"
 code = [
   "crates/engine/src/face_down.rs::casts_as",
 ]
 tests = [
   "crates/cards/tests/rules/face_down.rs::from_the_library",
+  "crates/cards/tests/rules/leftovers.rs::an_adventure_on_top_of_the_library",
 ]
 examples = [
-  { hash = "2d49d0af8d4d", tests = [] },
-  { hash = "0c714270836a", tests = [] },
+  { hash = "2d49d0af8d4d", tests = ["crates/cards/tests/rules/face_down.rs::from_the_library"] },
+  { hash = "0c714270836a", tests = ["crates/cards/tests/rules/leftovers.rs::an_adventure_on_top_of_the_library"] },
 ]
 
 ["601.3f"]
 hash = "49c31509c4e4"
-status = "todo"
-note = "M7: casting from among face-down cards."
+status = "implemented"
 code = [
   "crates/engine/src/limits.rs::allowed",
+  "crates/engine/src/limits.rs::lets_play",
+]
+tests = [
+  "crates/cards/tests/rules/later_keywords.rs::creature_spells_from_among_face_down_cards",
 ]
 
 ["601.4"]
 hash = "bfe846110259"
-status = "todo"
-note = "M7: choices that depend on alternative characteristics."
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::other_number",
+  "crates/engine/src/announce.rs::owed",
+  "crates/engine/src/announce.rs::step_announce",
+  "crates/engine/src/card.rs::is_none_given",
+]
+tests = [
+  "crates/cards/tests/rules/leftovers.rs::modes_of_a_kicked_spell",
+  "crates/cards/tests/rules/leftovers.rs::modes_of_a_spell_that_is_not_kicked",
+]
 examples = [
-  { hash = "be5a0e250d76", tests = [] },
+  { hash = "be5a0e250d76", tests = ["crates/cards/tests/rules/leftovers.rs::modes_of_a_kicked_spell"] },
 ]
 
 ["601.5"]

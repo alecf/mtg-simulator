@@ -149,7 +149,7 @@ fn what_applies_to_a_face_down_spell() {
 }
 
 // "From any zone from which you could normally cast it": the top card of the library, as
-// a creature spell. [CR 702.37c, 601.3e]
+// a creature spell. [CR 702.37c, 601.3e, 601.3e#1]
 #[test]
 fn from_the_library() {
     let s = scene("Vizier of the Menagerie; 3 Forest", "")

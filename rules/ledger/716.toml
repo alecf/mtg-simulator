@@ -68,6 +68,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/insets.rs::an_adventure",
+  "crates/cards/tests/rules/leftovers.rs::an_adventure_on_top_of_the_library",
 ]
 
 ["716.3b"]

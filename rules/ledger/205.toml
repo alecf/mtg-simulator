@@ -49,7 +49,8 @@ examples = [
 
 ["205.2"]
 hash = "17136b4ad4d8"
-status = "todo"
+status = "definitional"
+note = "Heading of 205.2a to 205.2c."
 
 ["205.2a"]
 hash = "7a02274e68d6"
@@ -83,7 +84,8 @@ tests = [
 
 ["205.3"]
 hash = "280b31be6e58"
-status = "todo"
+status = "definitional"
+note = "Heading of 205.3a to 205.3r."
 
 ["205.3a"]
 hash = "354ebbed7fb1"
@@ -249,10 +251,12 @@ tests = [
 ["205.3r"]
 hash = "1053a4d88191"
 status = "todo"
+note = "M8: planes, phenomena, schemes, vanguards, and conspiracies."
 
 ["205.4"]
 hash = "2d394b709440"
-status = "todo"
+status = "definitional"
+note = "Heading of 205.4a to 205.4h."
 
 ["205.4a"]
 hash = "c810b7af95b6"
@@ -330,3 +334,4 @@ tests = [
 ["205.4h"]
 hash = "3fd1ae41c87f"
 status = "todo"
+note = "M8: ongoing schemes."

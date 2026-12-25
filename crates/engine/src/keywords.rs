@@ -467,7 +467,7 @@ pub enum Keyword {
     Craft,
     /// "Level up [cost]". The level symbols of the card are `Ability::Static`, with the abilities,
     /// power, and toughness beside them; everything else works as on any card.
-    /// [CR 702.87, 711.2a, 711.2b, 711.4, 711.5, 711.6]
+    /// [CR 107.8, 107.8a, 107.8b, 702.87, 711.2a, 711.2b, 711.4, 711.5, 711.6]
     LevelUp,
     /// "[Cost]: Level N": the activated ability. What the Class has from that level on is
     /// `Ability::Static`, and what it always has is written like on any card. [CR 107.16, 107.16a, 717.2, 717.3]

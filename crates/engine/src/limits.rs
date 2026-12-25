@@ -367,7 +367,7 @@ impl Game {
         out
     }
     /// Whether an effect lets `p` play that exiled card now. If it is face down, what it has to be
-    /// like is about what it will be, and `p` must be allowed to look at it. [CR 406.3b, 601.3]
+    /// like is about what it will be, and `p` must be allowed to look at it. [CR 406.3b, 601.3, 601.3f]
     fn lets_play(&self, w: &Working, m: &MayPlay, p: PlayerId, card: ObjId) -> bool {
         let there = self.present(card).filter(|o| o.zone == Zone::Exile);
         let s = w.scope();

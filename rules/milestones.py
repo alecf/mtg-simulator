@@ -119,6 +119,8 @@ def criteria(n: int) -> list[tuple[str, list[str]]]:
              [*me, "later", "6", "1", "5", "6", "701", "702", "707", "708"]),
             ("each keyword on a fixture card", [*me, "fixtures"]),
             ("examples tested", [*me, "examples"])],
+        7: [("sections 1 to 7 done or for later", [*me, "later", "7", *"1234567"]),
+            ("examples tested", [*me, "examples"])],
     }.get(n, [("criteria not written yet", ["false"])])
 
 

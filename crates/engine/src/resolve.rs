@@ -2589,6 +2589,7 @@ impl Game {
                     Some(p) => match self.take_yes() {
                         Some(yes) => yes,
                         None => {
+                            self.quiet.unless = then.is_empty() && !or_else.is_empty();
                             self.frames.push(again(f, Doing::Nothing));
                             return self.ask(p, Reason::MayPay, Kind::YesNo);
                         }

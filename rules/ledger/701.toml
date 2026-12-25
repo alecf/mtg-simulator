@@ -1262,8 +1262,8 @@ tests = [
 
 ["701.27"]
 hash = "d2d68041b53d"
-status = "todo"
-note = "M7: transforming needs double-faced cards (712)."
+status = "definitional"
+note = "Heading of the keyword action transform."
 
 ["701.27a"]
 hash = "6c627a320a8d"
@@ -1391,8 +1391,8 @@ examples = [
 
 ["701.28"]
 hash = "5cd425f518c2"
-status = "todo"
-note = "M7: converting needs double-faced cards (712)."
+status = "definitional"
+note = "Heading of the keyword action convert."
 
 ["701.28a"]
 hash = "968f5a5b5b0a"

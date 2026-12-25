@@ -140,7 +140,7 @@ fn the_level_is_not_copied() {
 
 // ---- Levelers ----
 
-// [CR 702.87a, 711.2, 711.2a, 711.2b, 711.4, 711.5, 711.6]
+// [CR 107.8, 107.8a, 107.8b, 702.87a, 711.2, 711.2a, 711.2b, 711.4, 711.5, 711.6]
 #[test]
 fn a_leveler() {
     let s = scene().battlefield(A, "Student of Warfare; 9 Plains").start(A, PrecombatMain);

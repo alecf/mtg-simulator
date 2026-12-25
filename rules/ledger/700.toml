@@ -66,6 +66,7 @@ code = [
   "crates/engine/src/card.rs::is_none_given",
 ]
 tests = [
+  "crates/cards/tests/rules/leftovers.rs::modes_of_a_kicked_spell",
   "crates/cards/tests/rules/mode_keywords.rs::pawprints",
   "crates/cards/tests/rules/spells.rs::choosing_two_modes",
   "crates/cards/tests/rules/spells.rs::repeating_a_mode",

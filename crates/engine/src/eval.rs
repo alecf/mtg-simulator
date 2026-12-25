@@ -311,7 +311,7 @@ impl Game {
             Ref::Now(r) => {
                 let now = |e: Entity| match e {
                     Entity::Player(_) => vec![e],
-                    // Only in the first zone it went to. [CR 400.7e, 400.7f, 400.7h, 603.6c]
+                    // Only in the first zone it went to. [CR 400.7e, 400.7f, 400.7h, 400.7j, 603.6c]
                     // Every card that it was. [CR 713.8c]
                     Entity::Object(o) => match &self.obj(o).departed {
                         Some(d) => d.became.iter().chain(&d.also).map(|o| (*o).into()).collect(),
@@ -382,7 +382,7 @@ impl Game {
             Ref::Slot(name) => s.slots.get(name).cloned().unwrap_or_default(),
         }
     }
-    /// What the source knows from abilities linked to this one. [CR 607.1, 607.5, 406.6]
+    /// What the source knows from abilities linked to this one. [CR 607.1, 607.1b, 607.5, 406.6]
     pub(crate) fn links(&self, s: &Scope) -> Option<&Links> {
         self.obj(s.source).linked.get(&s.given)
     }
@@ -602,7 +602,7 @@ impl Game {
         let more = s.assumed.iter().filter(|n| **n == name).count() as i32;
         self.paid_costs(s, |a| a.paid.get(&name).copied()) + more
     }
-    /// Something about how the source was cast. [CR 607.2p, 400.7d]
+    /// Something about how the source was cast. [CR 607.2i, 607.2j, 400.7d]
     fn paid_costs(&self, s: &Scope, f: impl Fn(&Announced) -> Option<u32>) -> i32 {
         self.obj(s.source).announced.as_deref().and_then(f).unwrap_or(0) as i32
     }
@@ -1210,6 +1210,7 @@ impl Game {
             Filter::HasCounter(None) => !o.counters.is_empty(),
             Filter::HasCounter(Some(kind)) => o.counters.contains_key(kind),
             Filter::Token => o.kind.is_token(),
+            Filter::CastFrom(z) => o.announced.as_deref().and_then(|a| a.cast_from) == Some(*z),
             Filter::HasAdventure => self.has_inset(o, c, Layout::Adventure, "Adventure"),
             Filter::HasOmen => self.has_inset(o, c, Layout::Omen, "Omen"),
             Filter::HasPrepareSpell => self.has_inset(o, c, Layout::Prepare, ""),

@@ -261,5 +261,13 @@ decklist) until a card has been brought in without being shown.
 - **A subgame can fetch cards from the main game only if their owner knows which they are** (730.4,
   730.4a): those in public zones, and those the owner has seen. A permanent made of several cards
   can't be fetched yet.
+- **Modes that need a kicker** (601.4): a player chooses modes first, as in 601.2b. If their number is
+  only allowed with the kicker, that has to be paid later, so they are offered only if it can be.
+- **Players who keep undoing each other's actions** (733.3): after 40 actions in a turn, the game
+  compares states whenever a player gets priority. If several players led it back to one, the first of
+  them in turn order can't do the same thing in it again. How often an ability was used doesn't count,
+  nor how much life was lost this turn and the like once it is over 30; the same goes for draws by
+  a mandatory loop. One player alone may go on up to the decision limit.
+- **There are no shortcuts** (733.1, 733.2): agents make every choice, which a shortcut only announces.
 - **Circled colors are part of a card's name in a deck list** (207.5): "Cryptic Spires (W U)". The plain
   name is refused with a hint, since the colors are chosen as the deck is made.

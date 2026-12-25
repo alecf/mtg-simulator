@@ -323,6 +323,8 @@ knows nothing of a bargain ability that something else gave the spell (607.5).
 | "As you cascade, ..." | `Replace(would: Act(act: Cascade, who: You), does: [Also([..])])`; `Triggering` is the exiled cards |
 | "Spree", "Tiered", "+ {2} — Destroy target artifact" | `Keyword(Spree)` and `modes: (max: 2, options: [(cost: [Mana("{2}")], targets: [..], effects: [..]), ..])` |
 | "Entwine {1}", "Escalate {2}" | `Named(word: Entwine, cost: [Mana("{1}")])`; the modes are written as usual, with `max: 2` for "one or both" |
+| "Choose one. If this spell was kicked, choose any number instead" | `modes: (if_paid: (name: "Kicker", min: 0, max: 3), options: [..])` |
+| "Whenever you cast a spell from your library" | `Casts(who: You, what: [CastFrom(Library)])` |
 | "Choose up to five {P} worth of modes" | `modes: (min: 0, max: 5, repeat: true, paws: 5, options: [(paws: 1, ..), ..])` |
 | "Overload {4}{R}" | `Named(word: Overload, cost: [..])`; the spell is written with its target |
 | "Awaken 4—{5}{U}" | `Named(word: Awaken, n: N(4), cost: [Mana("{5}{U}")])` |

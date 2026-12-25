@@ -57,7 +57,8 @@ examples = [
 
 ["704.5"]
 hash = "50859f570835"
-status = "todo"
+status = "definitional"
+note = "Heading of the list of state-based actions, 704.5a and on."
 
 ["704.5a"]
 hash = "e8dc386bf032"
@@ -359,31 +360,38 @@ tests = [
 
 ["704.6"]
 hash = "a33a65fb6b8e"
-status = "todo"
+status = "definitional"
+note = "Heading of 704.6a to 704.6f."
 
 ["704.6a"]
 hash = "232a71b2908b"
 status = "todo"
+note = "M8: Two-Headed Giant."
 
 ["704.6b"]
 hash = "370d25eeb06d"
 status = "todo"
+note = "M8: Two-Headed Giant."
 
 ["704.6c"]
 hash = "485d27325596"
 status = "todo"
+note = "M8: Commander."
 
 ["704.6d"]
 hash = "ec84c935abe6"
 status = "todo"
+note = "M8: Commander."
 
 ["704.6e"]
 hash = "d525eea58757"
 status = "todo"
+note = "M8: Archenemy."
 
 ["704.6f"]
 hash = "641a9feec619"
 status = "todo"
+note = "M8: Planechase."
 
 ["704.7"]
 hash = "486666a9d24f"

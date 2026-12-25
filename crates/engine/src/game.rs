@@ -451,6 +451,7 @@ impl Game {
             main: None,
             reference: None,
             quiet: Default::default(),
+            stir: Default::default(),
             result: None,
             decisions: 0,
             log: vec![],

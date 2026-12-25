@@ -244,4 +244,51 @@
         Replace(would: Enter(what: [This]), does: [Tapped]),
         Activated(cost: [Tap], body: (effects: [AddManaOf(choices: Circled)])),
     ]),
+    // ---- One part of a card from a library. CR 601.3e ----
+    (name: "Melek, Izzet Paragon", mana_cost: "{4}{U}{R}", supertypes: [Legendary],
+     types: [Creature], subtypes: ["Weird", "Wizard"], power: 2, toughness: 4, abilities: [
+        Shows(what: Top()),
+        MayPlayFrom(from: Library, what: [OneOf([Type(Instant), Type(Sorcery)])]),
+        Triggered(
+            when: Casts(
+                who: You, what: [OneOf([Type(Instant), Type(Sorcery)]), CastFrom(Library)],
+            ),
+            body: (effects: [Copy(what: Triggering, new_targets: true)]),
+        ),
+    ]),
+    (name: "Giant Killer", mana_cost: "{W}", types: [Creature], subtypes: ["Human", "Peasant"],
+     power: 1, toughness: 2, abilities: [
+        Activated(cost: [Mana("{1}{W}"), Tap], body: (
+            targets: [(what: [Type(Creature)])], effects: [Tap(Target(0))],
+        )),
+    ], other: Adventure(
+        name: "Chop Down", mana_cost: "{2}{W}", types: [Instant], subtypes: ["Adventure"],
+        abilities: [
+            Spell(
+                targets: [(what: [Type(Creature), Power(Ge, N(4))])],
+                effects: [Destroy(Target(0))],
+            ),
+        ],
+    )),
+    // ---- A number of modes that depends on a later choice. CR 601.4 ----
+    (name: "Inscription of Abundance", mana_cost: "{1}{G}", types: [Instant], abilities: [
+        Named(word: Kicker, cost: [Mana("{2}{G}")]),
+        Spell(modes: (if_paid: (name: "Kicker", min: 0, max: 3), options: [
+            (targets: [(what: [Type(Creature)])], effects: [
+                PutCounters(kind: "+1/+1", count: N(2), on: Target(0)),
+            ]),
+            (targets: [(what: [Player])], effects: [
+                GainLife(who: Target(0), amount: Highest(
+                    Power, All([Type(Creature), ControlledBy(Target(0))]),
+                )),
+            ]),
+            (
+                targets: [
+                    (what: [Type(Creature), ControlledBy(You)]),
+                    (what: [Type(Creature), Not(ControlledBy(You))]),
+                ],
+                effects: [Fight(Target(0), Target(1))],
+            ),
+        ])),
+    ]),
 ]

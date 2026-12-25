@@ -132,3 +132,4 @@ tests = [
 ["405.6h"]
 hash = "b91fea45326c"
 status = "todo"
+note = "M8: players leaving a multiplayer game."
