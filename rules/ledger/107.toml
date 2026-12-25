@@ -492,13 +492,24 @@ note = "M7: Classes."
 
 ["107.17"]
 hash = "750a299d48ca"
-status = "todo"
-note = "M7: tickets."
+status = "implemented"
+code = [
+  "crates/engine/src/stickers.rs",
+]
+tests = [
+  "crates/cards/tests/rules/stickers.rs::stickers_and_tickets",
+]
 
 ["107.17a"]
 hash = "580e4466c582"
-status = "todo"
-note = "M7: tickets."
+status = "implemented"
+code = [
+  "crates/engine/src/stickers.rs",
+  "crates/engine/src/stickers.rs::put_sticker",
+]
+tests = [
+  "crates/cards/tests/rules/stickers.rs::stickers_and_tickets",
+]
 
 ["107.18"]
 hash = "3469fed599f8"

@@ -51,6 +51,10 @@ impl Game {
         g.cards = self.cards.clone();
         g.reference = self.reference.clone();
         g.dungeons = self.dungeons.clone();
+        // Everybody keeps the sheets they have. [CR 123.2c]
+        for (new, old) in g.players.iter_mut().zip(&self.players) {
+            new.stickers.clone_from(&old.stickers);
+        }
         g.carry_on(self);
         g
     }

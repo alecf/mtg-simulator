@@ -144,6 +144,19 @@ fn interchangeable_names() {
     s.cast(A, "Second Hero").pass().pass().select(&["Second Hero"]);
     assert_eq!(s.names(A, Zone::Battlefield), ["Second Hero"]);
 }
+// Not while it has another name. [CR 201.3a, 612.8]
+#[test]
+fn a_renamed_card_with_an_interchangeable_name() {
+    let s = scene().hand(A, "Witness Protection; First Hero").battlefield(A, "Island; Second Hero");
+    let mut s = s.start(A, PrecombatMain);
+    s.cast_at(A, "Witness Protection", "Second Hero").resolve().cast_and_resolve(A, "First Hero");
+    // The legend rule doesn't apply.
+    s.expects(A, Reason::Priority);
+    let all = s.names(A, Zone::Battlefield);
+    assert!(
+        all.contains(&"Legitimate Businessperson".into()) && all.contains(&"First Hero".into())
+    );
+}
 
 // ---- Different names ----
 

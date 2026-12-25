@@ -661,6 +661,29 @@ const ATTRACTIONS: &[(usize, &str)] = &[
     (1, "Spinny Ride (2 5 6)"),
     (1, "Trash Bin (3 6)"),
 ];
+const STICKERS: &[(usize, &str)] = &[
+    (20, "City of Brass"),
+    (2, "Ambassador Blorpityblorpboop"),
+    (2, "Angelic Harold"),
+    (2, "Baaallerina"),
+    (2, "_____ Balls of Fire"),
+    (2, "Big Winner"),
+    (3, "Clandestine Chameleon"),
+    (2, "Command Performance"),
+    (2, "_____ Goblin"),
+    (2, "Lineprancers"),
+    (2, "Pin Collection"),
+    (2, "Prize Wall"),
+    (2, "Roxi, Publicist to the Stars"),
+    (2, "Scampire"),
+    (3, "Ticketomaton"),
+    (2, "Tusk and Whiskers"),
+    (2, "Unlawful Entry"),
+    (2, "Wicker Picker"),
+    (2, "Wolf in _____ Clothing"),
+    (2, "Dreamtail Heron"),
+    (2, "Clone"),
+];
 const KEEPING: &[(usize, &str)] = &[
     (14, "City of Brass"),
     (5, "Forest"),
@@ -2329,6 +2352,7 @@ fn every_card_with_an_ability_is_played() {
         ACTIONS_THE_REST,
         VISITING,
         ATTRACTIONS,
+        STICKERS,
         DOING_WHITE_BLUE_BLACK,
         DOING_RED_GREEN,
         MARKERS_WHITE_BLUE,
@@ -2498,6 +2522,15 @@ fn games_with_attractions_keep_every_promise() {
         d.attractions = CardDb::fixtures().deck(ATTRACTIONS).unwrap();
     }
     check_many(&m, 49, games(60), 15, None).unwrap();
+}
+#[test]
+fn games_with_stickers_keep_every_promise() {
+    let mut m = matchup(STICKERS, STICKERS);
+    for d in &mut m.decks {
+        d.stickers = mtg_cards::sticker_sheets().values().cloned().collect();
+        d.attractions = CardDb::fixtures().deck(ATTRACTIONS).unwrap();
+    }
+    check_many(&m, 50, games(60), 15, None).unwrap();
 }
 #[test]
 fn games_of_chance() {

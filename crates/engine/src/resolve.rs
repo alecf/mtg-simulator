@@ -19,6 +19,7 @@ use crate::{
     limits::Timing,
     replace::{PLACED_AT_BOTTOM, PLACED_ON_TOP, REGENERATE},
     state::*,
+    stickers::{self, Sticking},
     token::{Token, TokenDef},
     types::{
         CardType, CounterKind, Counters, Entity, ManaSymbol, ManaType, ObjId, PlayerId, Title,
@@ -77,6 +78,8 @@ enum Doing {
     Voting(Vec<PlayerId>, Vec<(PlayerId, usize)>),
     /// Coins are flipped or dice rolled.
     Chance(Chance),
+    /// A sticker is being chosen.
+    Sticking(Sticking),
     /// A player is about to face a villainous choice. [CR 701.55c]
     Facing(Box<Effect>),
     /// Store the new objects of the batch just committed.
@@ -1785,6 +1788,29 @@ impl Game {
                     Next::GoBack(before) => self.go_back_to(before),
                 }
             }
+            Effect::PutSticker { slot, .. } => {
+                let doing = match std::mem::replace(&mut f.doing, Doing::Nothing) {
+                    Doing::Sticking(d) => Some(d),
+                    _ => None,
+                };
+                match self.step_sticker(effect, doing, s) {
+                    stickers::Next::Ask(player, reason, kind, doing) => {
+                        let doing = doing.map_or(Doing::Nothing, Doing::Sticking);
+                        self.frames.push(again(f, doing));
+                        self.ask(player, reason, kind);
+                    }
+                    stickers::Next::Done(put) => {
+                        if let Some(slot) = slot {
+                            let on = put.iter().map(|(o, ..)| Entity::Object(*o)).collect();
+                            f.scope.slots.insert(slot.clone(), on);
+                            let which = put.map_or(-1, |(_, n, _)| n as i32);
+                            f.scope.numbers.insert(slot.clone(), which);
+                        }
+                        let events = put.map(|on| self.put_sticker(effect, you, on));
+                        self.go_on(f, events.unwrap_or_default());
+                    }
+                }
+            }
             // [CR 706.3a]
             Effect::Table { of, rows } => {
                 let n = self.value(of, s, None);
@@ -2638,12 +2664,13 @@ impl Game {
             }
             // It has triggered already, so it only has to be put on the stack.
             // [CR 603.12]
-            Effect::Reflexive { body } => {
+            Effect::Reflexive { body, x } => {
+                let x = x.as_ref().map_or(s.x, |x| self.value(x, s, None));
                 let ability = StackAbility::new(s.source, body.clone(), None, None);
                 let now = Pending {
                     id: self.new_id(),
                     slots: s.slots.clone(),
-                    x: Some(s.x),
+                    x: Some(x),
                     ..Pending::new(you, ability, s.cause.clone())
                 };
                 self.triggered.push(now);

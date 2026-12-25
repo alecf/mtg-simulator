@@ -756,6 +756,13 @@ impl Game {
                     out.push(Cause { player: Some(*player), amount, ..Cause::default() });
                 }
             }
+            (When::PutsSticker { who, kind, on }, Event::PutSticker { obj, sticker, by, .. }) => {
+                let what = self.player(*by).stickers[*sticker].what.kind();
+                let fits = kind.is_none_or(|k| k == what) && is(*obj, on);
+                if fits && self.ref_players(who, s).contains(by) {
+                    out.push(Cause { player: Some(*by), ..object(*obj) });
+                }
+            }
             // [CR 701.24a, 701.24e]
             (When::Shuffles { who }, Event::Shuffle { player, .. }) => {
                 if self.ref_players(who, s).contains(player) {

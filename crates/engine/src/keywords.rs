@@ -443,6 +443,8 @@ pub enum Keyword {
     Buyback,
     /// "Kicker [cost]". [CR 702.33]
     Kicker,
+    /// "Sticker kicker [cost]", a variant of kicker. [CR 702.33h]
+    StickerKicker,
     /// "Multikicker [cost]", a variant of kicker. [CR 702.33c]
     Multikicker,
     /// "Flashback [cost]". [CR 702.34]
@@ -713,7 +715,7 @@ impl Keyword {
     pub fn variant_of(self) -> Option<Self> {
         Some(match self {
             Keyword::Typecycling => Keyword::Cycling,
-            Keyword::Multikicker => Keyword::Kicker,
+            Keyword::Multikicker | Keyword::StickerKicker => Keyword::Kicker,
             Keyword::SuspendOnly => Keyword::Suspend,
             Keyword::EmergeFrom => Keyword::Emerge,
             Keyword::MayhemFree => Keyword::Mayhem,

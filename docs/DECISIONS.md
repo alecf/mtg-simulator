@@ -237,5 +237,12 @@ decklist) until a card has been brought in without being shown.
   junkyard is the owner's cards in the ordinary command zone (718.6a). They do nothing there.
 - **Attractions are visited together** (701.52a): one event for each, at the same time, so that
   "whenever you visit an Attraction" triggers for each and nobody orders the visits.
+- **A sticker goes where a blank line is, if its place is chosen there** (123.6a, 123.6b): "Wolf in
+  _____ Clothing" with "Minotaur" after two words is "Wolf in Minotaur Clothing", as the card is meant.
+  The rules only say that the line isn't a word.
+- **The game picks three sticker sheets at random itself** if a player brings more (103.2d). Fewer are
+  allowed: that there are at least ten different ones (123.2a) is a matter of deck checking.
+- **Stickers on things in the main game are in use during a subgame** (123.3): they are on objects that
+  the player owns. In a restarted game they are all free again.
 - **How big an Attraction deck has to be isn't checked by a game**, like the size of a deck. That it
   has only Attractions, and that other decks have none, is (108.5, 718.2).

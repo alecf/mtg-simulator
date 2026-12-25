@@ -643,6 +643,8 @@
     // `min: TimesPaid("Kicker"), max: TimesPaid("Kicker")`.
     // [CR 702.33a, 702.33b, 702.33d, 702.33e, 702.33f]
     Kicker: [OptionalCost(name: "#name", cost: [Given])],
+    // [CR 702.33h]
+    StickerKicker: [OptionalCost(name: "#name", cost: [Given, StickerOnThis])],
     // [CR 702.33c]
     Multikicker: [OptionalCost(name: "#name", cost: [Given], repeat: true)],
 

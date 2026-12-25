@@ -19,9 +19,10 @@ mod _native {
     use serde::{Serialize, de::DeserializeOwned};
     use std::sync::Arc;
 
-    /// The cards of a deck, of its sideboard, and of its Attraction deck.
+    /// The cards of a deck, of its sideboard, and of its Attraction deck, and the names of its
+    /// sticker sheets.
     type List = Vec<(String, usize)>;
-    type Deck = (List, List, List);
+    type Deck = (List, List, List, Vec<String>);
 
     fn error(e: impl ToString) -> PyErr {
         PyValueError::new_err(e.to_string())
@@ -37,9 +38,17 @@ mod _native {
             let names: Vec<_> = d.iter().map(|(name, n)| (*n, name.as_str())).collect();
             CardDb::fixtures().deck(&names).map_err(error)
         };
-        let deck = |(main, sideboard, attractions): &Deck| {
-            let (main, sideboard) = (cards(main)?, cards(sideboard)?);
-            Ok(mtg_engine::Deck { main, sideboard, attractions: cards(attractions)? })
+        let sheet = |name: &String| {
+            let found = mtg_cards::sticker_sheets().get(name.as_str()).cloned();
+            found.ok_or_else(|| error(format!("unknown sticker sheet {name}")))
+        };
+        let deck = |(main, sideboard, attractions, stickers): &Deck| {
+            Ok(mtg_engine::Deck {
+                main: cards(main)?,
+                sideboard: cards(sideboard)?,
+                attractions: cards(attractions)?,
+                stickers: stickers.iter().map(sheet).collect::<PyResult<_>>()?,
+            })
         };
         lists.iter().map(deck).collect()
     }
@@ -167,6 +176,11 @@ mod _native {
     fn attraction_names() -> Vec<String> {
         let all = CardDb::fixtures().iter().filter(|c| c.is_attraction());
         all.map(|c| c.name.to_string()).collect()
+    }
+
+    #[pyfunction]
+    fn sticker_sheet_names() -> Vec<String> {
+        mtg_cards::sticker_sheets().keys().map(|name| name.to_string()).collect()
     }
 
     /// Play a series of games in parallel, without holding the GIL. If `check` is

@@ -59,8 +59,14 @@ note = "M8: Commander."
 
 ["103.2d"]
 hash = "0dc4db7145f8"
-status = "todo"
-note = "M7: stickers."
+status = "implemented"
+code = [
+  "crates/engine/src/game.rs::new",
+  "crates/engine/src/stickers.rs::choose_sheets",
+]
+tests = [
+  "crates/cards/tests/rules/stickers.rs::three_sheets_at_random",
+]
 
 ["103.2e"]
 hash = "753d71a92f50"

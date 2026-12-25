@@ -2,7 +2,7 @@
 
 pub mod scenario;
 
-use mtg_engine::{card::CardDef, names::Reference};
+use mtg_engine::{card::CardDef, names::Reference, stickers::StickerSheet};
 use ron::extensions::Extensions;
 use std::{collections::BTreeMap, sync::Arc, sync::LazyLock};
 
@@ -65,6 +65,7 @@ const FILES: &[(&str, &str)] = &[
     ("parts.ron", include_str!("../data/parts.ron")),
     ("attractions.ron", include_str!("../data/attractions.ron")),
     ("chance.ron", include_str!("../data/chance.ron")),
+    ("stickers.ron", include_str!("../data/stickers.ron")),
 ];
 
 static FIXTURES: LazyLock<CardDb> = LazyLock::new(|| {
@@ -74,6 +75,23 @@ static FIXTURES: LazyLock<CardDb> = LazyLock::new(|| {
     }
     db
 });
+
+static SHEETS: LazyLock<BTreeMap<Arc<str>, Arc<StickerSheet>>> = LazyLock::new(|| {
+    let all: Vec<StickerSheet> = options()
+        .from_str(include_str!("../data/sheets.ron"))
+        .unwrap_or_else(|e| panic!("sheets.ron: {e}"));
+    all.into_iter().map(|s| (s.name.clone(), Arc::new(s))).collect()
+});
+
+/// The sticker sheets that come with this crate, by name. [CR 123.2]
+pub fn sticker_sheets() -> &'static BTreeMap<Arc<str>, Arc<StickerSheet>> {
+    &SHEETS
+}
+
+fn options() -> ron::Options {
+    ron::Options::default()
+        .with_default_extension(Extensions::IMPLICIT_SOME | Extensions::UNWRAP_VARIANT_NEWTYPES)
+}
 
 static REFERENCE: LazyLock<Reference> = LazyLock::new(|| Reference::new(FIXTURES.iter().cloned()));
 
@@ -89,10 +107,7 @@ impl CardDb {
 
     /// Add a RON list of card definitions. `Some(...)` may be left out.
     pub fn add_ron(&mut self, text: &str) -> Result<(), String> {
-        let options = ron::Options::default().with_default_extension(
-            Extensions::IMPLICIT_SOME | Extensions::UNWRAP_VARIANT_NEWTYPES,
-        );
-        let cards: Vec<CardDef> = options.from_str(text).map_err(|e| e.to_string())?;
+        let cards: Vec<CardDef> = options().from_str(text).map_err(|e| e.to_string())?;
         for c in cards {
             let name = c.name.clone();
             if self.0.insert(name.clone(), Arc::new(c)).is_some() {

@@ -176,6 +176,14 @@ pub enum Event {
         natural: u32,
         result: i32,
     },
+    /// Its owner puts one of their stickers on it, for a name sticker after so many words.
+    /// [CR 123.3]
+    PutSticker {
+        obj: ObjId,
+        sticker: usize,
+        after: usize,
+        by: PlayerId,
+    },
     /// These are now the stored results of an object. [CR 706.8a]
     StoreDice {
         obj: ObjId,
@@ -730,6 +738,23 @@ impl Game {
             self.arrange_parts(&mut f.events, &chosen);
             if f.events.iter().any(|e| matches!(e, Event::Move(m) if !m.order.is_empty())) {
                 f.arranged.push(chosen);
+            }
+            self.frames.push(Frame::Events(f));
+            return;
+        }
+        if let Some((owner, obj, parts)) = self.who_keeps_stickers(&f.events) {
+            let Some(chosen) = self.take_objects() else {
+                self.frames.push(Frame::Events(f));
+                let from = parts.into_iter().map(Entity::Object).collect();
+                let kind = Kind::Select { from, min: 1, max: 1, ordered: false };
+                return self.ask(owner, Reason::KeepStickers, kind);
+            };
+            for e in &mut f.events {
+                if let Event::Move(m) = e
+                    && m.obj == obj
+                {
+                    m.stickers_to = Some(chosen[0]);
+                }
             }
             self.frames.push(Frame::Events(f));
             return;
@@ -1607,6 +1632,7 @@ impl Game {
             | Event::Do { .. }
             | Event::Activated { .. }
             | Event::Excess { .. } => {}
+            Event::PutSticker { obj, sticker, after, .. } => self.stick(*obj, *sticker, *after),
             Event::Heal { obj } => self.objects.get_mut(*obj).damage = 0,
             Event::NoLonger { obj, is } => {
                 let made = |e: &Lasting| e.does.contains(&Modify::Become(*is));
@@ -1937,13 +1963,21 @@ impl Game {
         if m.melds.is_some() && melded.is_none() {
             return None; // One of them has moved already.
         }
+        // Stickers stay on it in another public zone, and on one of several objects.
+        // [CR 123.5, 123.5a, 123.5c, 400.7m]
+        let mut stickers = old.stickers.clone();
+        if let Some(with) = m.melds {
+            stickers.extend(self.obj(with).stickers.iter().cloned());
+            stickers.sort_by_key(|s| s.timestamp);
+        }
+        let mut stuck_to = 0;
         let parts: Vec<ObjKind> = match &old.kind {
             // [CR 713.8, 713.8a, 731.3, 731.3a, 731.3b]
             ObjKind::Merged(_) => {
                 let parts = self.parts(old);
-                let of = |was: &ObjId| parts.iter().find(|p| p.was == *was).map(|p| p.kind.clone());
+                let of = |was: &ObjId| parts.iter().find(|p| p.was == *was);
                 let mut all: Vec<_> = if m.order.is_empty() {
-                    parts.iter().map(|p| p.kind.clone()).collect()
+                    parts.iter().collect()
                 } else {
                     m.order.iter().filter_map(of).collect()
                 };
@@ -1952,9 +1986,11 @@ impl Game {
                     all.reverse();
                 }
                 if m.cards_to.is_some() {
-                    all.sort_by_key(|kind| !kind.is_token());
+                    all.sort_by_key(|p| !p.kind.is_token());
                 }
-                all
+                let keeps = |p: &&crate::merged::Part| Some(p.was) == m.stickers_to;
+                stuck_to = all.iter().position(keeps).unwrap_or(0);
+                all.into_iter().map(|p| p.kind.clone()).collect()
             }
             _ => vec![],
         };
@@ -2118,6 +2154,10 @@ impl Game {
                 // At the bottom if there are fewer cards. [CR 401.7]
                 list.insert(list.len().saturating_sub((nth as usize).saturating_sub(1)), new);
             }
+        }
+        let stuck = [new].iter().chain(&also).nth(stuck_to).copied().expect("one of them");
+        if !self.obj(stuck).zone.is_hidden() {
+            self.objects.get_mut(stuck).stickers = stickers;
         }
         m.also = also;
         // [CR 701.9a]
@@ -2353,6 +2393,9 @@ pub struct Move {
     /// The other new objects, if several cards represented it. [CR 713.8]
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub also: Vec<ObjId>,
+    /// Which of those cards keeps the stickers that are on it, as what it was before. [CR 123.5c]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stickers_to: Option<ObjId>,
     /// In which order those cards are put there, as what they were before. [CR 713.8a, 713.8b]
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub order: Vec<ObjId>,
@@ -2414,6 +2457,7 @@ impl Move {
             became: None,
             also: vec![],
             order: vec![],
+            stickers_to: None,
             cards_to: None,
             melds: None,
             entry: None,

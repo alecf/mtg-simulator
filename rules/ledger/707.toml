@@ -33,6 +33,7 @@ tests = [
   "crates/cards/tests/rules/mutating.rs::copying_a_merged_permanent",
   "crates/cards/tests/rules/rare_keywords.rs::a_clone_is_not_bestowed",
   "crates/cards/tests/rules/reviewed_keywords.rs::clone_of_animated_sunburst",
+  "crates/cards/tests/rules/stickers.rs::copies_have_no_stickers",
   "crates/cards/tests/rules/text.rs::copies_are_not_changed",
 ]
 examples = [

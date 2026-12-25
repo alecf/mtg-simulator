@@ -44,6 +44,7 @@ __all__ = [
     "play",
     "random_agent",
     "simulate",
+    "sticker_sheet_names",
     "types",
 ]
 
@@ -51,11 +52,14 @@ __all__ = [
 @dataclass(frozen=True, slots=True)
 class DeckWithSideboard:
     """A deck, the cards that effects may bring in from outside the game, and perhaps an
-    Attraction deck. An Attraction with certain numbers lit up is `Fortune Teller (2 4 6)`."""
+    Attraction deck and the names of sticker sheets. An Attraction with certain numbers lit up is
+    `Fortune Teller (2 4 6)`. If there are more than three sheets, each game picks three of them
+    at random."""
 
     main: Mapping[str, int] | str
     sideboard: Mapping[str, int] | str
     attractions: Mapping[str, int] | str = ""
+    stickers: Sequence[str] = ()
 
 
 #: How many of each card, or lines such as `17 Forest`.
@@ -78,6 +82,11 @@ def attraction_names() -> list[str]:
     return _native.attraction_names()
 
 
+def sticker_sheet_names() -> list[str]:
+    """Names of all sticker sheets."""
+    return _native.sticker_sheet_names()
+
+
 def parse_decklist(text: str) -> dict[str, int]:
     """Read lines such as `17 Forest`. Blank lines and `#` comments are skipped."""
     deck: dict[str, int] = {}
@@ -95,17 +104,17 @@ def parse_decklist(text: str) -> dict[str, int]:
 _List = list[tuple[str, int]]
 
 
-def _decks(decks: Iterable[Deck]) -> list[tuple[_List, _List, _List]]:
+def _decks(decks: Iterable[Deck]) -> list[tuple[_List, _List, _List, list[str]]]:
     def cards(d: Mapping[str, int] | str) -> _List:
         cards = parse_decklist(d) if isinstance(d, str) else d
         if any(n < 0 for n in cards.values()):
             raise ValueError("a deck can't have a negative number of a card")
         return list(cards.items())
 
-    def one(d: Deck) -> tuple[_List, _List, _List]:
+    def one(d: Deck) -> tuple[_List, _List, _List, list[str]]:
         if isinstance(d, DeckWithSideboard):
-            return cards(d.main), cards(d.sideboard), cards(d.attractions)
-        return cards(d), [], []
+            return cards(d.main), cards(d.sideboard), cards(d.attractions), list(d.stickers)
+        return cards(d), [], [], []
 
     return [one(d) for d in decks]
 

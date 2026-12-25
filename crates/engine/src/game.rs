@@ -1,5 +1,6 @@
 //! Creating games and driving them.
 
+use crate::stickers::StickerSheet;
 use crate::{
     card::{CardDef, Keyword, Other},
     decision::{Answer, Decision},
@@ -84,6 +85,8 @@ pub struct Deck {
     pub sideboard: Vec<Arc<CardDef>>,
     /// The supplementary deck of Attraction cards, for players who have one. [CR 718.2]
     pub attractions: Vec<Arc<CardDef>>,
+    /// Sticker sheets. Of more than three, three are chosen at random. [CR 103.2d, 123.2a, 123.2b]
+    pub stickers: Vec<Arc<StickerSheet>>,
 }
 
 impl From<Vec<Arc<CardDef>>> for Deck {
@@ -142,6 +145,15 @@ impl GameBuilder {
         cards: impl IntoIterator<Item = Arc<CardDef>>,
     ) -> Self {
         self.decks[p.index()].attractions.extend(cards);
+        self
+    }
+    /// Sticker sheets, of which three are chosen at random if there are more. [CR 123.2a]
+    pub fn stickers(
+        mut self,
+        p: PlayerId,
+        sheets: impl IntoIterator<Item = Arc<StickerSheet>>,
+    ) -> Self {
+        self.decks[p.index()].stickers.extend(sheets);
         self
     }
     pub fn place(mut self, placement: Placement) -> Self {
@@ -297,6 +309,7 @@ impl GameBuilder {
             for card in deck.attractions.into_iter().rev() {
                 add(&mut g, Placement::new(p, Zone::Attractions, card), &[])?;
             }
+            g.choose_sheets(p, deck.stickers);
         }
         for p in self.placed {
             let id = add(&mut g, p, &placed)?;
@@ -341,6 +354,7 @@ impl Game {
                     graveyard: vec![],
                     outside: vec![],
                     attractions: vec![],
+                    stickers: vec![],
                     mana: vec![],
                     lands_played: 0,
                     mulligans: 0,

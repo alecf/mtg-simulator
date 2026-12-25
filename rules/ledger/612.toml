@@ -110,13 +110,20 @@ code = [
   "crates/engine/src/layers.rs::modify",
 ]
 tests = [
+  "crates/cards/tests/rules/names.rs::a_renamed_card_with_an_interchangeable_name",
   "crates/cards/tests/rules/text.rs::witness_protection",
 ]
 
 ["612.9"]
 hash = "a1ee8e74eb4a"
-status = "todo"
-note = "M7: name stickers (123.6)."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::itself",
+  "crates/engine/src/stickers.rs::sticker_effects",
+]
+tests = [
+  "crates/cards/tests/rules/stickers.rs::a_word_in_a_name",
+]
 
 ["612.10"]
 hash = "b88ec0ebfe42"

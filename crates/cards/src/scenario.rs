@@ -28,6 +28,8 @@
 //! unless the test says otherwise. Any other choice that comes up unscripted is
 //! a test failure, so nothing is decided silently.
 
+use crate::sticker_sheets;
+use mtg_engine::stickers::Printed;
 pub use mtg_engine::{
     Game, GameBuilder, PlacedFaceDown, PlacedOn, Placement,
     decision::{Answer, Choice, Decision, Form, Kind, Next, Reason},
@@ -178,6 +180,15 @@ impl Scenario {
     pub fn attractions(mut self, p: PlayerId, list: &str) -> Self {
         let cards: Vec<_> = list.split(';').map(|name| self.card(name.trim())).collect();
         self.builder = self.builder.attractions(p, cards);
+        self
+    }
+    /// Sticker sheets.
+    pub fn stickers(mut self, p: PlayerId, list: &str) -> Self {
+        let sheet = |name: &str| {
+            sticker_sheets().get(name.trim()).unwrap_or_else(|| panic!("no sheet {name:?}"))
+        };
+        let sheets: Vec<_> = list.split(';').map(|name| sheet(name).clone()).collect();
+        self.builder = self.builder.stickers(p, sheets);
         self
     }
     /// Cards outside the game.
@@ -406,6 +417,37 @@ impl Play {
         self.choose(Choice::Word(word(chosen)))
     }
 
+    /// Put a sticker on this, or on nothing for "".
+    pub fn sticker_on(&mut self, name: &str) -> &mut Self {
+        let reason = self.decision().reason;
+        assert_eq!(reason, Reason::StickerOn);
+        if name.is_empty() { self.select(&[]) } else { self.select(&[name]) }
+    }
+    /// Which sticker: the word on it, "8/6", "art", or "ability 2" for the one with that cost.
+    pub fn sticker(&mut self, what: &str) -> &mut Self {
+        let d = self.decision();
+        assert_eq!(d.reason, Reason::WhichSticker);
+        let theirs = self.game.observe(d.player).players[d.player.index()].stickers.clone();
+        let is = |c: &Choice| {
+            let Choice::Sticker(n) = c else { return false };
+            let s = &theirs[*n].sticker;
+            let called = match &s.what {
+                Printed::Name(word) => word.to_string(),
+                Printed::PowerToughness(p, t) => format!("{p}/{t}"),
+                Printed::Ability(_) => format!("ability {}", s.cost),
+                Printed::Art => "art".into(),
+            };
+            called == what
+        };
+        let options = self.options();
+        let found = options.iter().position(is).unwrap_or_else(|| panic!("no {what}: {options:?}"));
+        self.answer(Answer::Choose(found))
+    }
+    /// After how many words of the name it goes.
+    pub fn after_words(&mut self, n: u32) -> &mut Self {
+        assert_eq!(self.decision().reason, Reason::WhereInName);
+        self.answer(Answer::Number(n))
+    }
     pub fn yes_no(&mut self, p: PlayerId, reason: Reason, yes: bool) -> &mut Self {
         self.expects(p, reason);
         self.answer(Answer::YesNo(yes))

@@ -429,6 +429,9 @@ pub struct Object {
     /// Set while on the stack, and kept by the permanent a spell becomes.
     /// [CR 400.7d, 607.2p]
     pub announced: Option<Arc<Announced>>,
+    /// The stickers on it, those put there first first. Its owner has them. [CR 123.1]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub stickers: Vec<crate::stickers::Stuck>,
     /// What its abilities have put aside for abilities linked to them. [CR 607.1]
     pub linked: std::collections::BTreeMap<u64, Links>,
     /// Set while it is phased out. [CR 110.5, 702.26b]
@@ -508,6 +511,7 @@ impl Object {
             touched: false,
             counters: Counters::new(),
             stamps: vec![],
+            stickers: vec![],
             current: None,
             copiable: None,
             face_down: None,
@@ -699,6 +703,8 @@ pub struct Player {
     pub outside: Vec<ObjId>,
     /// Their Attraction deck, the top card last. Nobody knows the order. [CR 718.2]
     pub attractions: Vec<ObjId>,
+    /// The stickers they have access to, which everybody knows. [CR 123.2c]
+    pub stickers: Vec<Arc<crate::stickers::Sticker>>,
     pub mana: Vec<Mana>,
     pub lands_played: u32,
     /// Their chosen companion, while it is outside the game or even after that. [CR 702.139a]

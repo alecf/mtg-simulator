@@ -65,9 +65,11 @@ hash = "64a51317c157"
 status = "implemented"
 code = [
   "crates/engine/src/frame.rs::state_based_actions",
+  "crates/engine/src/layers.rs::modify",
   "crates/engine/src/view.rs::names",
 ]
 tests = [
+  "crates/cards/tests/rules/names.rs::a_renamed_card_with_an_interchangeable_name",
   "crates/cards/tests/rules/names.rs::interchangeable_names",
 ]
 
