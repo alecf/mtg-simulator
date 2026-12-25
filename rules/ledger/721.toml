@@ -83,10 +83,12 @@ tests = [
 hash = "314abed59c71"
 status = "implemented"
 code = [
+  "crates/engine/src/faces.rs::instead_of_graveyard",
   "crates/engine/src/layers.rs::copiable",
 ]
 tests = [
   "crates/cards/tests/rules/insets.rs::copies_of_an_omen",
+  "crates/cards/tests/rules/reviewed_cards.rs::the_copy_of_an_omen_shuffles",
 ]
 
 ["721.3d"]
@@ -97,6 +99,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/insets.rs::an_omen",
+  "crates/cards/tests/rules/reviewed_cards.rs::the_copy_of_an_omen_shuffles",
 ]
 
 ["721.4"]

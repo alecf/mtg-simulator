@@ -36,6 +36,7 @@ tests = [
   "crates/cards/tests/rules/mutating.rs::copying_a_merged_permanent",
   "crates/cards/tests/rules/mutating.rs::merging_and_copy_effects",
   "crates/cards/tests/rules/mutating.rs::over_and_under",
+  "crates/cards/tests/rules/reviewed_cards.rs::mutating_under_a_prototype",
 ]
 
 ["731.2b"]
@@ -119,11 +120,13 @@ status = "implemented"
 code = [
   "crates/engine/src/faces.rs::can_transform_by",
   "crates/engine/src/merged.rs::has_two_faced_part",
+  "crates/engine/src/merged.rs::is_back_up",
   "crates/engine/src/merged.rs::part_chars",
   "crates/engine/src/merged.rs::turn_over",
 ]
 tests = [
   "crates/cards/tests/rules/mutating.rs::double_faced_components",
+  "crates/cards/tests/rules/reviewed_cards.rs::a_merged_werewolf",
 ]
 
 ["731.2j"]
@@ -193,6 +196,7 @@ tests = [
 hash = "205a7adb75b7"
 status = "implemented"
 code = [
+  "crates/engine/src/event.rs::move_object",
   "crates/engine/src/event.rs::simple_move",
   "crates/engine/src/merged.rs::cards_of_token",
   "crates/engine/src/replace.rs::apply_to",

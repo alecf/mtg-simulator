@@ -40,6 +40,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/frames.rs::a_class",
   "crates/cards/tests/rules/frames.rs::the_level_is_not_copied",
+  "crates/cards/tests/rules/reviewed_cards.rs::a_class_that_is_a_land_for_a_turn",
 ]
 
 ["717.2c"]

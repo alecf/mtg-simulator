@@ -76,6 +76,7 @@ mod protecting;
 mod rare_keywords;
 mod replaced_events;
 mod replacing;
+mod reviewed_cards;
 mod reviewed_instances;
 mod reviewed_keywords;
 mod ring;

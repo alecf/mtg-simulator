@@ -128,4 +128,5 @@ code = [
 tests = [
   "crates/cards/tests/rules/frames.rs::a_saga",
   "crates/cards/tests/rules/frames.rs::a_saga_without_chapters",
+  "crates/cards/tests/rules/reviewed_cards.rs::a_saga_that_goes_on",
 ]

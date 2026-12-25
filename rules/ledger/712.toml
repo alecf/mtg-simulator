@@ -194,6 +194,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/insets.rs::a_modal_card",
   "crates/cards/tests/rules/insets.rs::cast_free_as_an_adventure",
+  "crates/cards/tests/rules/reviewed_cards.rs::a_copied_card_with_two_faces",
 ]
 
 ["712.8c"]
@@ -267,6 +268,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/faces.rs::putting_a_face_onto_the_battlefield",
   "crates/cards/tests/rules/faces.rs::returning_transformed",
+  "crates/cards/tests/rules/reviewed_cards.rs::modal_cards_enter_transformed",
 ]
 
 ["712.11b"]

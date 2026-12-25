@@ -461,7 +461,7 @@ fn melded_and_merged() {
 fn leyline_and_merged_tokens() {
     for over in [true, false] {
         let s = scene().hand(A, "Twin; Dreamtail Heron; Zap Away").library(A, "9 Forest");
-        let s = s.battlefield(A, "Craw Wurm; 4 Island; Mourner");
+        let s = s.battlefield(A, "Craw Wurm; 4 Island; Mourner; Ruin-Lurker Bat");
         let mut s = s.battlefield(B, "Leyline of the Void").start(A, PrecombatMain);
         s.cast_at(A, "Twin", "Craw Wurm").resolve();
         mutate(&mut s, "Dreamtail Heron", "Craw Wurm#2");
@@ -478,5 +478,8 @@ fn leyline_and_merged_tokens() {
         assert!(s.names(A, Zone::Exile).contains(&"Dreamtail Heron".into()), "{over}");
         assert_eq!(s.life(A), if over { 20 } else { 21 });
         s.game.check_invariants().unwrap();
+        // No card has been put into the graveyard, so nobody has descended. [CR 700.11]
+        s.to(End);
+        assert!(s.stack().is_empty());
     }
 }

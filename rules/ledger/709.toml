@@ -83,6 +83,7 @@ hash = "42be6e0930f8"
 status = "implemented"
 code = [
   "crates/engine/src/names.rs::names_on",
+  "crates/engine/src/stickers.rs::words",
   "crates/engine/src/view.rs::combined",
   "crates/engine/src/view.rs::is_named",
   "crates/engine/src/view.rs::names",

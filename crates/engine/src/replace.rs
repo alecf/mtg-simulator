@@ -18,7 +18,7 @@ use crate::{
     resolve::Run,
     state::*,
     types::{CardType, CounterKind, Counters, Entity, FINALITY, ObjId, PlayerId, SHIELD, STUN},
-    view::{AbilityId, Chars, Layout},
+    view::{AbilityId, Chars},
 };
 use serde::{Deserialize, Serialize};
 use std::sync::{Arc, LazyLock};
@@ -1193,9 +1193,9 @@ impl Game {
                     let Event::Move(m) = &mut item.event else { continue };
                     let is_card = matches!(self.obj(m.obj).kind, ObjKind::Card(_));
                     let sides = self.sides(m.obj);
-                    let Some(back) = sides.filter(|s| is_card && s.layout == Layout::Back) else {
-                        continue;
-                    };
+                    // Modal ones are double-faced as well.
+                    let two = sides.filter(|s| is_card && s.layout.is_double_faced());
+                    let Some(back) = two else { continue };
                     if back.each[0].types.is_permanent() {
                         m.side = 1;
                         self.expect(&mut item.event);

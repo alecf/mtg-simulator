@@ -268,6 +268,10 @@ decklist) until a card has been brought in without being shown.
   them in turn order can't do the same thing in it again. How often an ability was used doesn't count,
   nor how much life was lost this turn and the like once it is over 30; the same goes for draws by
   a mandatory loop. One player alone may go on up to the decision limit.
+- **A mandatory loop that can end by itself isn't a draw** (104.4b, 733.4): what is left of a "prevent the
+  next N damage" shield is part of the state that is compared, and if coins, dice, or shuffling play
+  a part, the same state has to come up 1000 times instead of 3. A way out that chance can take is
+  then as good as certain to have been taken.
 - **There are no shortcuts** (733.1, 733.2): agents make every choice, which a shortcut only announces.
 - **Circled colors are part of a card's name in a deck list** (207.5): "Cryptic Spires (W U)". The plain
   name is refused with a hint, since the colors are chosen as the deck is made.

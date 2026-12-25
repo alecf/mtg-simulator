@@ -627,6 +627,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/counters.rs::the_nth_counter",
   "crates/cards/tests/rules/details.rs::when_you_do_remembers",
+  "crates/cards/tests/rules/reviewed_cards.rs::a_saga_that_goes_on",
   "crates/cards/tests/rules/triggers.rs::a_reflexive_trigger",
 ]
 examples = [

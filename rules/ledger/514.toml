@@ -50,4 +50,5 @@ code = [
 tests = [
   "crates/cards/tests/rules/corners.rs::a_trigger_during_cleanup",
   "crates/cards/tests/rules/keeping.rs::ray_of_command",
+  "crates/cards/tests/rules/reviewed_cards.rs::sectors_in_the_cleanup_step",
 ]

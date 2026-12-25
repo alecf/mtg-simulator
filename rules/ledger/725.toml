@@ -98,6 +98,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/ending_turns.rs::end_the_combat_phase",
+  "crates/cards/tests/rules/reviewed_cards.rs::triggers_while_combat_ends",
 ]
 
 ["725.2b"]
@@ -119,6 +120,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/ending_turns.rs::end_the_combat_phase",
+  "crates/cards/tests/rules/reviewed_cards.rs::dying_while_combat_ends",
 ]
 
 ["725.2d"]
@@ -129,6 +131,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/ending_turns.rs::end_the_combat_phase",
+  "crates/cards/tests/rules/reviewed_cards.rs::everything_leaves_combat",
 ]
 
 ["725.2e"]

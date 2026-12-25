@@ -11,6 +11,7 @@ status = "definitional"
 note = "Names in card data are always the English ones."
 code = [
   "crates/engine/src/card.rs::holds",
+  "crates/engine/src/names.rs::has_name",
   "crates/engine/src/view.rs::is_named",
 ]
 
@@ -19,10 +20,12 @@ hash = "86644db4cfb8"
 status = "implemented"
 code = [
   "crates/engine/src/eval.rs::quality",
+  "crates/engine/src/frame.rs::state_based_actions",
   "crates/engine/src/view.rs::names",
 ]
 tests = [
   "crates/cards/tests/rules/names.rs::different_names",
+  "crates/cards/tests/rules/reviewed_cards.rs::legends_without_names",
 ]
 
 ["201.2b"]
@@ -54,6 +57,7 @@ hash = "67e7015f9225"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs",
+  "crates/engine/src/names.rs",
   "crates/engine/src/view.rs::tap_for",
 ]
 tests = [
@@ -66,11 +70,15 @@ status = "implemented"
 code = [
   "crates/engine/src/frame.rs::state_based_actions",
   "crates/engine/src/layers.rs::modify",
+  "crates/engine/src/names.rs",
+  "crates/engine/src/names.rs::has_name",
+  "crates/engine/src/state.rs::default",
   "crates/engine/src/view.rs::names",
 ]
 tests = [
   "crates/cards/tests/rules/names.rs::a_renamed_card_with_an_interchangeable_name",
   "crates/cards/tests/rules/names.rs::interchangeable_names",
+  "crates/cards/tests/rules/reviewed_cards.rs::named_like_either_hero",
 ]
 
 ["201.3b"]

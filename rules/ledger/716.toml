@@ -87,6 +87,7 @@ tests = [
 hash = "b45d70b2c3a7"
 status = "implemented"
 code = [
+  "crates/engine/src/faces.rs::instead_of_graveyard",
   "crates/engine/src/layers.rs::copiable",
 ]
 tests = [

@@ -87,9 +87,10 @@ impl Game {
             _ => None,
         });
         on_stack.chain(self.triggered.iter().map(|t| &t.ability)).any(|a| {
-            // One that it has lost since can't be told from the others.
-            let place = a.index.and_then(|i| c.position(i));
-            a.source == obj && place.is_none_or(|i| c.chapter(i).is_some())
+            // One that it has lost since can't be told from the others. One that a chapter has
+            // created, "when you do", isn't a chapter ability.
+            let chapter = |i| c.position(i).is_none_or(|n| c.chapter(n).is_some());
+            a.source == obj && a.index.is_some_and(chapter)
         })
     }
 }

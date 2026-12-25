@@ -155,7 +155,11 @@ impl Game {
         }
         let faces = self.sides(card).map(|s| (s.layout, s.castable()));
         for n in 1..=faces.map_or(0, |(_, n)| n) {
-            if faces.is_some_and(|(l, _)| (l == Layout::Back) != how.transformed) {
+            let turned = faces.is_some_and(|(l, _)| l == Layout::Back);
+            // Converted for a cost that an ability of the card gives, if its costs are to be paid.
+            // [CR 702.162a]
+            let by_itself = how.permit.is_some_and(|p| p.usual) && self.forms(card).contains(&n);
+            if turned != how.transformed && !(turned && by_itself) {
                 continue;
             }
             let form = Form::Side(n);
@@ -163,7 +167,7 @@ impl Game {
             if able(&g) {
                 out.push(Choice::CastAs { card, form });
             }
-            if how.play && g.could_play_land(p, card) {
+            if how.play && !turned && g.could_play_land(p, card) {
                 out.push(Choice::PlayBack(card));
             }
         }
@@ -185,10 +189,15 @@ impl Game {
                 .expect("valid")
         });
         let o = self.obj(spell);
-        if o.side == 0 || !matches!(o.kind, ObjKind::Card(_)) {
-            return None;
-        }
-        match self.sides(spell)?.layout {
+        let layout = match &o.kind {
+            ObjKind::Card(_) if o.side > 0 => self.sides(spell)?.layout,
+            // A copy of one is one too. Only a spell cast as such has that type. The copy ceases to
+            // exist where it goes, but the library is shuffled. [CR 716.3c, 721.3c]
+            ObjKind::Copy(c) if c.is_a("Adventure") => Layout::Adventure,
+            ObjKind::Copy(c) if c.is_a("Omen") => Layout::Omen,
+            _ => return None,
+        };
+        match layout {
             Layout::Adventure => Some(ADVENTURE.clone()),
             Layout::Omen => Some(OMEN.clone()),
             _ => None,

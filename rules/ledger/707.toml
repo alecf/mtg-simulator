@@ -350,6 +350,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/copies.rs::isochron_scepter",
+  "crates/cards/tests/rules/reviewed_cards.rs::the_copy_of_an_omen_shuffles",
   "crates/cards/tests/rules/spells.rs::copying_a_spell",
 ]
 
@@ -456,6 +457,7 @@ tests = [
   "crates/cards/tests/rules/characteristics.rs::casting_some_of_the_copies",
   "crates/cards/tests/rules/copies.rs::isochron_scepter",
   "crates/cards/tests/rules/insets.rs::casting_a_copy_of_a_split_card",
+  "crates/cards/tests/rules/reviewed_cards.rs::a_copied_card_with_two_faces",
 ]
 
 ["707.12a"]

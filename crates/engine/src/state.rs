@@ -1122,6 +1122,8 @@ pub struct Game {
     pub(crate) reference: Option<Arc<Vec<Arc<CardDef>>>>,
     /// The dungeon cards that each player owns outside the game. [CR 309.2]
     pub(crate) dungeons: Arc<Vec<Arc<Chars>>>,
+    /// [CR 201.3a]
+    pub(crate) synonyms: crate::names::Synonyms,
     /// The main game, if this is a subgame. [CR 730.1a]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) main: Option<Box<MainGame>>,
@@ -1181,6 +1183,7 @@ impl Hash for Game {
             config: _,
             reference: _,
             dungeons: _,
+            synonyms: _,
             titles,
             main,
             in_control,
