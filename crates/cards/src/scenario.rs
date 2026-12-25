@@ -47,9 +47,12 @@ pub const B: PlayerId = PlayerId(1);
 pub const C: PlayerId = PlayerId(2);
 pub const D: PlayerId = PlayerId(3);
 
+/// What tests call the players.
+const PLAYERS: [&str; 6] = ["A", "B", "C", "D", "E", "F"];
+
 /// The player a test calls that.
 fn player_named(name: &str) -> Option<PlayerId> {
-    ["A", "B", "C", "D"].iter().position(|n| *n == name).map(|i| PlayerId(i as u8))
+    PLAYERS.iter().position(|n| *n == name).map(|i| PlayerId(i as u8))
 }
 
 /// The position a test starts from.
@@ -700,7 +703,7 @@ impl Play {
     }
     fn entity_name(&self, e: Entity) -> String {
         match e {
-            Entity::Player(p) => ["A", "B", "C", "D"][p.index()].into(),
+            Entity::Player(p) => PLAYERS[p.index()].into(),
             Entity::Object(o) => self.name(o),
         }
     }

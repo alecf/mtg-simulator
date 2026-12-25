@@ -531,6 +531,10 @@ impl Game {
                 Event::Damage { source, target, amount, combat: now },
             ) => {
                 let fits = *amount > 0 && combat.is_none_or(|c| c == *now);
+                // Without a word about either, both have to be within range. [CR 801.13b]
+                let near = |e| self.in_range(s.you, e);
+                let any = by.is_empty() && to.is_empty();
+                let fits = fits && (!any || near((*source).into()) && near(*target));
                 (fits && on((*source).into(), by) && on(*target, to)).then(|| Cause {
                     player: target.player(),
                     other: Some(*target),

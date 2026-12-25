@@ -760,7 +760,8 @@ impl Game {
                 self.go_on(f, events);
             }
             Effect::Restart { leaving } => {
-                let kept = self.ref_objects(leaving, s);
+                // However far away. [CR 801.17]
+                let kept = self.ref_objects(leaving, &Scope { beyond: true, ..s.clone() });
                 self.restart(you, &kept, f);
             }
             Effect::Subgame { winners } => {
@@ -1547,7 +1548,9 @@ impl Game {
                 let (mut left, mut votes) = match std::mem::replace(&mut f.doing, Doing::Nothing) {
                     Doing::Voting(left, votes) => (left, votes),
                     _ => {
-                        let mut all: Vec<_> = self.apnap().collect();
+                        // [CR 801.10]
+                        let mut all: Vec<_> =
+                            self.apnap().filter(|p| self.in_range(you, (*p).into())).collect();
                         let first = all.iter().position(|p| *p == you).unwrap_or(0);
                         all.rotate_left(first);
                         (all, vec![])
@@ -1576,15 +1579,20 @@ impl Game {
                         left.remove(0);
                         continue;
                     }
-                    let mut options: Vec<_> = match ballot {
-                        Ballot::Words(_) => (0..n).map(Choice::Mode).collect(),
-                        Ballot::Objects { .. } => on.iter().map(|o| Choice::Object(*o)).collect(),
-                    };
+                    // [CR 801.5a, 801.5b]
+                    let mut near: Vec<_> = (0..n).collect();
+                    near.retain(|i| on.get(*i).is_none_or(|o| self.in_range(p, (*o).into())));
+                    if near.is_empty() {
+                        left.remove(0);
+                        continue;
+                    }
+                    let vote = |i: usize| on.get(i).map_or(Choice::Mode(i), |o| Choice::Object(*o));
+                    let mut options: Vec<_> = near.iter().map(|i| vote(*i)).collect();
                     if cast > must.len() {
                         options.push(Choice::Done);
                     }
                     match self.take_choice() {
-                        Some(i) if i < n => votes.push((p, i)),
+                        Some(i) if i < near.len() => votes.push((p, near[i])),
                         Some(_) => drop(left.remove(0)),
                         None => {
                             let about = Some(s.source);
@@ -1864,7 +1872,7 @@ impl Game {
                 }
             }
             Effect::Piles { what, by, chooser, slot, other } => {
-                let who = self.ref_players(by, s);
+                let who = self.choosers(by, s);
                 if who.len() > 1 {
                     // You choose which of them.
                     let slot: Slot = "#by".into();
@@ -1887,7 +1895,7 @@ impl Game {
                     return self.frames.push(Frame::Run(f));
                 }
                 let all = self.refs(what, s);
-                let first = |g: &Game, r| g.ref_players(r, s).first().copied();
+                let first = |g: &Game, r| g.choosers(r, s).first().copied();
                 let (Some(by), Some(chooser), false) =
                     (first(self, by), first(self, chooser), all.is_empty())
                 else {
@@ -2343,15 +2351,17 @@ impl Game {
                 let events = all.map(|obj| Event::RemoveFromCombat { obj }).collect();
                 self.go_on(f, events);
             }
-            // [CR 508.7, 508.7a, 508.7b, 508.7c]
+            // [CR 508.7, 508.7a, 508.7b, 508.7c, 508.7d, 801.5a]
             Effect::Reselect { who, what } => {
                 let p = self.ref_players(who, s).first().copied();
                 let what = self.ref_objects(what, s).first().copied();
                 let what = what.filter(|o| self.turn.attackers.iter().any(|a| a.obj == *o));
                 let (Some(p), Some(obj)) = (p, what) else { return self.go_on(f, vec![]) };
-                let from: Vec<_> = self.attackable().into_iter().map(|x| x.0).collect();
+                let from = self.attackable().into_iter().map(|x| x.0);
+                let from: Vec<_> = from.filter(|e| self.in_range(p, *e)).collect();
                 let target = match self.take_entities() {
                     Some(v) => v[0],
+                    None if from.is_empty() => return self.go_on(f, vec![]),
                     None if from.len() == 1 => from[0],
                     None => {
                         self.frames.push(again(f, Doing::Nothing));
@@ -2694,9 +2704,12 @@ impl Game {
             Effect::Choose { who, from, min, max, ordered, random, slot } => {
                 let mut from = self.find(from, s);
                 from.retain(|e| e.object().is_none_or(|o| !self.is_moving(o)));
+                let p = self.choosers(who, s).first().copied();
+                // They have to be able to reach it as well. [CR 801.5a]
+                from.retain(|e| p.is_none_or(|p| self.in_range(p, *e)));
                 let max = self.count(max, s).min(from.len());
                 let min = self.count(min, s).min(max);
-                let p = self.ref_players(who, s).first().copied().filter(|_| max > 0);
+                let p = p.filter(|_| max > 0);
                 let chosen = match (p, self.take_entities()) {
                     (_, Some(v)) => v,
                     (None, None) => vec![],
@@ -2766,10 +2779,11 @@ impl Game {
             }
             // [CR 104.2b, 104.3e]
             // [CR 104.4c]
-            Effect::DrawGame => self.go_on(f, vec![Event::DrawGame]),
+            // [CR 104.4c, 801.15]
+            Effect::DrawGame => self.go_on(f, self.drawn_for(&[you])),
             Effect::WinGame(who) => {
                 let who = self.ref_players(who, s).into_iter();
-                let events = who.map(|player| Event::WinGame { player }).collect();
+                let events = who.flat_map(|player| self.wins(player)).collect();
                 self.go_on(f, events);
             }
             Effect::LoseGame(who) => {

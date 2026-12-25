@@ -109,8 +109,8 @@
 
 ## Next step
 M8, in stages. (1) Free-for-all and players leaving (800, 802, 806) is done: `leaving.rs`, tests in
-`multiplayer.rs`. (2) Limited range, attack left or right, one chosen defender (801, 803, 506.2a):
-written, not in the repo yet; (3) Commander (903, 702.124); (4) teams (805, 804, 807 to 811); (5) the
+`multiplayer.rs`. (2) Limited range, attack left or right, one chosen defender (801, 803, 506.2a) is
+done too: `reach.rs`, `ranges.rs`. Next: (3) Commander (903, 702.124); (4) teams (805, 804, 807 to 811); (5) the
 casual variants. Rules that wait have a note "M8: ..." in the ledger. Then its criteria in
 `rules/milestones.py`. Still open for M7: its mutation run (`git diff bf23399` in the engine) and tag.
 

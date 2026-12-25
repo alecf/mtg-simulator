@@ -1553,6 +1553,9 @@ pub struct Activated {
     /// otherwise be activated without priority. [CR 602.5e]
     #[serde(default)]
     pub as_instant: bool,
+    /// "Any player may activate this ability." [CR 602.2]
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub anybody: bool,
     /// "Activate only once each turn" and the like. [CR 602.5b]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub per_turn: Option<u32>,
@@ -4023,6 +4026,7 @@ impl Activated {
     pub fn new(cost: Vec<Cost>, body: Arc<Body>) -> Self {
         let zone = battlefield();
         Activated {
+            anybody: false,
             cost,
             body,
             sorcery_speed: false,

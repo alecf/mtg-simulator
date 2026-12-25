@@ -744,10 +744,15 @@ pub enum LossReason {
     Poison,
     /// [CR 104.3a]
     Conceded,
+    /// They haven't lost: the game was a draw for them, but goes on for others out of range.
+    /// [CR 801.15, 801.16]
+    Drawn,
 }
 
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
 pub struct Player {
+    /// Who is within their range of influence this turn. [CR 801.2]
+    pub(crate) reach: PlayerSet,
     /// [CR 107.1, 119.1]
     pub life: i32,
     /// Poison, energy, and so on. [CR 122.1]
@@ -889,6 +894,8 @@ impl Step {
 
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
 pub struct Turn {
+    /// The opponent who was chosen to be attacked. [CR 507.1]
+    pub(crate) defending: Option<PlayerId>,
     /// 1 for the first turn of the game; 0 while the game is being set up.
     pub number: u32,
     /// [CR 102.1]
@@ -1034,6 +1041,20 @@ pub enum AbortReason {
     DecisionLimit,
 }
 
+/// Whom a player can attack in a game with more than two players. [CR 506.2a, 806.2b]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Default, Serialize, Deserialize)]
+pub enum Attacks {
+    /// All opponents at once. [CR 802.2]
+    #[default]
+    Several,
+    /// One opponent, chosen as combat begins. [CR 507.1]
+    One,
+    /// Only the opponent next to them on the left, who also has the next turn. [CR 803.1a]
+    Left,
+    /// Only the opponent next to them on the right. [CR 803.1b]
+    Right,
+}
+
 /// Who takes the first turn. [CR 103.1]
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
 pub enum First {
@@ -1053,6 +1074,10 @@ pub struct Config {
     /// [CR 103.4, 119.1]
     pub starting_life: i32,
     pub hand_size: u32,
+    pub attacks: Attacks,
+    /// How many seats away the range of influence of each player reaches. One number counts for
+    /// all of them, and none means that it isn't limited. [CR 801.2, 801.2a]
+    pub ranges: Vec<u8>,
     /// Take choices with a single legal answer without asking. They are logged.
     pub auto_forced: bool,
     /// Ask owners to order cards put into a graveyard together [CR 404.3].
@@ -1079,6 +1104,8 @@ impl Default for Config {
             first: First::RandomChooser,
             starting_life: 20,
             hand_size: 7,
+            attacks: Attacks::Several,
+            ranges: vec![],
             auto_forced: true,
             ask_graveyard_order: true,
             ask_timestamp_order: true,

@@ -353,6 +353,7 @@ impl Game {
         let mut g = Game {
             players: (0..n)
                 .map(|_| Player {
+                    reach: PlayerSet::ALL,
                     life: config.starting_life,
                     counters: Counters::new(),
                     library: vec![],
@@ -399,6 +400,7 @@ impl Game {
             exile: vec![],
             command: vec![],
             turn: Turn {
+                defending: None,
                 entered: None,
                 postponed: vec![],
                 ignored: vec![],
@@ -465,6 +467,7 @@ impl Game {
             log: Shared::default(),
         };
         g.objects.insert(Object::rules());
+        g.settle_ranges();
         g
     }
     /// A game from decklists, starting with shuffling and opening hands.

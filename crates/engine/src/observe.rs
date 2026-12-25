@@ -22,6 +22,9 @@ pub struct Observation {
     /// [CR 726.1, 727.1]
     pub monarch: Option<PlayerId>,
     pub initiative: Option<PlayerId>,
+    /// The one opponent who can be attacked this combat, if the active player has to choose one.
+    /// [CR 507.1]
+    pub defending: Option<PlayerId>,
     pub players: Vec<PlayerView>,
     pub battlefield: Vec<ObjectView>,
     /// Permanents that are phased out. [CR 702.26b]
@@ -82,6 +85,8 @@ pub struct PlayerView {
     /// The names of the cards that they had face down when they left the game, which everybody
     /// saw then. [CR 702.143f, 708.9]
     pub shown: Vec<Arc<str>>,
+    /// The players within their range of influence, themselves included. [CR 801.2]
+    pub reach: Vec<PlayerId>,
 }
 
 #[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
@@ -206,6 +211,7 @@ impl Game {
             time: self.time,
             monarch: self.titles.get(&Title::Monarch).copied(),
             initiative: self.titles.get(&Title::Initiative).copied(),
+            defending: self.turn.defending,
             players: self
                 .players
                 .iter()
@@ -239,6 +245,10 @@ impl Game {
                     mulligans: p.mulligans,
                     lost: p.lost,
                     shown: p.left.as_ref().map(|l| l.shown.clone()).unwrap_or_default(),
+                    reach: {
+                        let all = (0..self.players.len()).map(|i| PlayerId(i as u8));
+                        all.filter(|q| p.reach.contains(*q)).collect()
+                    },
                 })
                 .collect(),
             battlefield: all(&self.battlefield),

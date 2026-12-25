@@ -50,6 +50,8 @@ pub enum Frame {
     Pay(Box<Pay>),
     ManaAbility(ManaAbility),
     Run(Box<Run>),
+    /// The active player chooses who will be attacked. [CR 507.1]
+    Defender,
     Attack(Declare<Entity>),
     /// The blocks of this player. [CR 802.4]
     Block(PlayerId, Declare<ObjId>),
@@ -208,6 +210,7 @@ impl Game {
             Frame::Setup(s) => self.step_setup(s),
             Frame::Mulligan(f) => self.step_mulligan(f),
             Frame::Opening(f) => self.step_opening(f),
+            Frame::Defender => self.step_defender(),
             // Effects can change how many there are, before any single draw. [CR 121.2a]
             Frame::DrawCards { player, count } => {
                 if self.may_change_draws() {
@@ -710,6 +713,8 @@ impl Game {
                     }
                     // Then the active player gets priority. [CR 504.1, 504.2, 405.6, 405.6e, 703.4d]
                     Step::Draw => self.frames.push(Frame::DrawCards { player: active, count: 1 }),
+                    // [CR 506.2a, 507.1]
+                    Step::BeginCombat => self.frames.push(Frame::Defender),
                     Step::DeclareAttackers => self.frames.push(Frame::Attack(Declare::Choose)),
                     Step::DeclareBlockers => self.begin_blocks(),
                     Step::CombatDamage => self.begin_combat_damage(),
@@ -1300,14 +1305,14 @@ impl Game {
             }
         }
         // Of those that have been one for the shortest time, only a single one stays.
-        // [CR 704.5k, 205.4f]
+        // Only those within the range of its controller matter for one. [CR 704.5k, 205.4f, 801.12]
         let worlds = self.battlefield.iter();
         let worlds: Vec<_> = worlds.filter_map(|o| Some((self.obj(*o).world_since?, *o))).collect();
-        let newest = worlds.iter().map(|w| w.0).max();
-        let tied = worlds.iter().filter(|w| Some(w.0) == newest).count() > 1;
-        for (since, obj) in worlds {
-            if Some(since) != newest || tied {
-                leave(obj, &mut out);
+        for (since, obj) in &worlds {
+            let you = self.obj(*obj).controller.unwrap_or(self.turn.active);
+            let near = |other: ObjId| self.in_range(you, other.into());
+            if worlds.iter().any(|(s, o)| o != obj && s >= since && near(*o)) {
+                leave(*obj, &mut out);
             }
         }
         // [CR 303.7a, 704.5z]

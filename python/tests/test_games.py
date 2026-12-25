@@ -35,6 +35,23 @@ def test_a_game_goes_on_when_somebody_has_lost() -> None:
         assert [reason is None for reason in outcome.lost].count(True) == 1
 
 
+def test_limited_range() -> None:
+    """Who is within range, and one defending player at a time (CR 801.2, 507.1)."""
+    game = Game([GREEN] * 4, seed=2, first=0, ranges=[1], attacks="One")
+    view = game.observe(2)
+    assert [p.reach for p in view.players] == [(0, 1, 3), (0, 1, 2), (1, 2, 3), (0, 2, 3)]
+    assert view.defending is None
+    defending = set()
+    agents = [random_agent(n) for n in range(4)]
+    while (d := game.decision) is not None:
+        view = game.observe(d.decider)
+        if view.defending is not None:
+            defending.add((view.active, view.defending))
+            assert view.defending in view.players[view.active].reach
+        game.submit(agents[d.decider](view))
+    assert len(defending) > 4
+
+
 def test_types_match_the_engine() -> None:
     assert set(get_args(types.Reason)) == set(_native.variants("Reason"))
     assert len(get_args(types.Choice)) == len(_native.variants("Choice"))

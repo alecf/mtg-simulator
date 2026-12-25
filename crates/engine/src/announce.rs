@@ -766,17 +766,26 @@ impl Game {
         out
     }
 
-    /// Objects whose abilities `p` may activate if they work there. [CR 301.5d, 602.2]
+    /// Objects whose abilities `p` may activate if they work there. [CR 301.5d, 602.2, 801.6]
     fn usable_by(&self, p: PlayerId) -> impl Iterator<Item = ObjId> + use<'_> {
         let own = [&self.player(p).hand, &self.player(p).graveyard];
         let emblems = self.command.iter().filter(move |o| self.obj(**o).controller == Some(p));
-        self.controlled_by(p).chain(own.into_iter().flatten().chain(emblems).copied())
+        let anybodys = move |o: &ObjId| {
+            self.obj(*o).controller != Some(p)
+                && self.chars(*o).activated().any(|(_, a)| a.anybody)
+                && self.in_range(p, (*o).into())
+        };
+        let others = self.battlefield.iter().copied().filter(anybodys);
+        let own = own.into_iter().flatten().chain(emblems).copied();
+        self.controlled_by(p).chain(own).chain(others)
     }
 
     /// Whether its instructions about when and where allow it now. [CR 602.5, 602.5b, 602.5c]
     fn may_use(&self, s: &Scope, index: usize, a: &Activated) -> bool {
         let used = self.times_used(s.source, self.chars(s.source).ability_id(index));
-        self.obj(s.source).works_in(a.zone)
+        let o = self.obj(s.source);
+        o.works_in(a.zone)
+            && (a.anybody || o.controller.is_none_or(|p| p == s.you))
             && a.per_turn.is_none_or(|limit| used < limit)
             && (!a.once || !self.is_spent(s, index))
             && a.only_if.as_ref().is_none_or(|c| self.holds(c, s))
@@ -864,7 +873,7 @@ impl Game {
         if let Some(who) = settled {
             return Ok(who);
         }
-        let all = self.ref_players(by, s);
+        let all = self.choosers(by, s);
         let who = match all[..] {
             [one] => Some(one),
             _ => self.take_choice().and_then(|i| all.get(i).copied()),
@@ -1322,6 +1331,12 @@ impl Game {
                     return self.ask(player, Reason::WhoChooses, kind);
                 }
                 let by = by.and_then(Result::ok).unwrap_or(player);
+                // [CR 801.5a]
+                from.retain(|e| self.in_range(by, *e));
+                max = max.min(from.len());
+                if min > max {
+                    return self.fail(*f);
+                }
                 // One after the other for each of several players. [CR 608.2f]
                 let slot = targets_of_each(p, t);
                 let mut one_each = f.announced.slots.get(&slot).cloned().unwrap_or_default();
@@ -1984,8 +1999,9 @@ impl Game {
             }
             // [CR 702.132a]
             PayStage::WhoAssists => {
-                let others = self.apnap().filter(|p| *p != player);
-                let others: Vec<_> = others.collect();
+                // [CR 801.5a]
+                let near = |p: &PlayerId| *p != player && self.in_range(player, (*p).into());
+                let others: Vec<_> = self.apnap().filter(near).collect();
                 f.stage = match self.take_choice() {
                     Some(i) => others.get(i).map_or(PayStage::Window, |p| PayStage::AssistMana(*p)),
                     None => {
@@ -2366,7 +2382,10 @@ impl Game {
                     }
                     // [CR 702.174a]
                     Cost::ChooseOpponent(slot) => {
-                        let from: Vec<_> = self.apnap().filter(|p| *p != player).collect();
+                        let from = self.apnap().filter(|p| *p != player);
+                        // [CR 801.5a]
+                        let near = |p: &PlayerId| self.in_range(player, (*p).into());
+                        let from: Vec<_> = from.filter(near).collect();
                         let chosen = match (&from[..], self.take_choice()) {
                             ([one], _) => *one,
                             (_, Some(i)) => from[i],
@@ -2584,7 +2603,7 @@ impl Game {
         match cost {
             Cost::Mana(_) | Cost::Waterbend(_) => true,
             Cost::AddMana(_) => true,
-            Cost::ChooseOpponent(_) => self.apnap().any(|o| o != p),
+            Cost::ChooseOpponent(_) => self.apnap().any(|o| o != p && self.in_range(p, o.into())),
             // [CR 121.3]
             Cost::Draw(n) => {
                 let n = self.count(n, s) as u32;

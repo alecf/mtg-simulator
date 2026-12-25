@@ -142,6 +142,11 @@ class Game:
         choose. Further options, with their defaults:
 
         - `starting_life=20`, `hand_size=7`
+        - `attacks="Several"`: whom a player can attack in a multiplayer game: several
+          opponents at once, or only "One", chosen as combat begins, or only the
+          opponent to the "Left" or to the "Right"
+        - `ranges=[]`: how many seats away each player's range of influence
+          reaches. One number counts for everybody; without any it is unlimited
         - `auto_forced=True`: take choices with one legal answer without asking
         - `ask_graveyard_order=True`: let owners order cards that go to a
           graveyard together

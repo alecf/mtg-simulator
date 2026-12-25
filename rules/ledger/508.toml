@@ -489,8 +489,13 @@ tests = [
 
 ["508.7d"]
 hash = "bf991ecf23b3"
-status = "todo"
-note = "M8: several opponents."
+status = "implemented"
+code = [
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/ranges.rs::one_defending_player",
+]
 
 ["508.7e"]
 hash = "b80755b645b8"
