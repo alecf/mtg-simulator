@@ -155,6 +155,7 @@ tests = [
 ["706.7"]
 hash = "d51e15b706e0"
 status = "todo"
+note = "M8: the planar die of Planechase."
 
 ["706.8"]
 hash = "ef97995a8fe5"

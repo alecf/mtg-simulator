@@ -3,15 +3,19 @@
 ["407.1"]
 hash = "2ea30c28f061"
 status = "todo"
+note = "M8: playing for ante, an optional variation."
 
 ["407.2"]
 hash = "db855ee533d6"
 status = "todo"
+note = "M8: playing for ante, an optional variation."
 
 ["407.3"]
 hash = "786b5be277c5"
 status = "todo"
+note = "M8: cards that are about ante."
 
 ["407.4"]
 hash = "34510eb9918d"
 status = "todo"
+note = "M8: anteing an object."

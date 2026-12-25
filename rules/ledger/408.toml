@@ -2,12 +2,25 @@
 
 ["408.1"]
 hash = "098156a6604c"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/state.rs",
+]
+tests = [
+  "crates/cards/tests/rules/planeswalkers.rs::an_emblem",
+]
 
 ["408.2"]
 hash = "14e30cef793f"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/state.rs",
+]
+tests = [
+  "crates/cards/tests/rules/planeswalkers.rs::an_emblem",
+]
 
 ["408.3"]
 hash = "009d4573a2e3"
 status = "todo"
+note = "M8: the cards of casual variants that begin in the command zone."

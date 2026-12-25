@@ -1414,7 +1414,19 @@ pub struct Modes {
     /// "An opponent chooses one": that player is then in the slot `chooser`. [CR 700.2e]
     #[serde(default = "you", skip_serializing_if = "is_you")]
     pub by: Ref,
+    /// "If this spell was kicked, choose [another number] instead." [CR 601.4]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub if_paid: Option<OtherNumber>,
     pub options: Vec<Arc<Body>>,
+}
+/// How many modes are chosen if an optional cost of the spell is paid.
+#[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct OtherNumber {
+    /// The name of that cost.
+    pub name: Slot,
+    pub min: u32,
+    pub max: u32,
 }
 
 fn players() -> Ref {
@@ -3599,6 +3611,8 @@ pub enum Filter {
     /// The same for the turn before this one.
     SpellsCastLastTurn(Cmp, i32),
     In(Zone),
+    /// A spell that was cast from there.
+    CastFrom(Zone),
     Type(CardType),
     Supertype(Supertype),
     Subtype(Subtype),

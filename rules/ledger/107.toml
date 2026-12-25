@@ -411,18 +411,33 @@ tests = [
 
 ["107.8"]
 hash = "16f66428c820"
-status = "todo"
-note = "M7: leveler cards."
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
+tests = [
+  "crates/cards/tests/rules/frames.rs::a_leveler",
+]
 
 ["107.8a"]
 hash = "430a208f9ceb"
-status = "todo"
-note = "M7: leveler cards."
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
+tests = [
+  "crates/cards/tests/rules/frames.rs::a_leveler",
+]
 
 ["107.8b"]
 hash = "2078ee6a7f10"
-status = "todo"
-note = "M7: leveler cards."
+status = "implemented"
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
+tests = [
+  "crates/cards/tests/rules/frames.rs::a_leveler",
+]
 
 ["107.9"]
 hash = "6d6cebb553a3"

@@ -1509,6 +1509,7 @@ impl Game {
                     self.objects.get_mut(o).used.clear();
                 }
                 self.turn.number += 1;
+                self.stir = Default::default();
                 let cast = std::mem::take(&mut self.turn.cast);
                 self.turn.active_before = (self.turn.number > 1).then_some(self.turn.active);
                 self.turn.cast_before = cast.into_iter().map(|(by, _)| by).collect();

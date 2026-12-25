@@ -42,7 +42,8 @@ tests = [
 
 ["703.4"]
 hash = "db399f9b76c4"
-status = "todo"
+status = "definitional"
+note = "Heading of the list of turn-based actions, 703.4a to 703.4r."
 
 ["703.4a"]
 hash = "a09d0d9f28ac"
@@ -87,6 +88,7 @@ tests = [
 ["703.4e"]
 hash = "1dced956fbb4"
 status = "todo"
+note = "M8: Archenemy."
 
 ["703.4f"]
 hash = "1c27f29bf890"
@@ -115,6 +117,7 @@ tests = [
 ["703.4h"]
 hash = "f84ef41fe1b3"
 status = "todo"
+note = "M8: one attacked player in a multiplayer game."
 
 ["703.4i"]
 hash = "2d2913d37549"

@@ -37,4 +37,10 @@ tests = [
 
 ["734.2"]
 hash = "2ebfd0bc78cb"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::only",
+]
+tests = [
+  "crates/cards/tests/rules/abilities.rs::a_mana_ability_reversed",
+]

@@ -846,9 +846,10 @@ impl Game {
         }
         let Some(chosen) = self.chosen.take() else {
             self.show_what_is_open();
-            let options = self.actions(f.holder);
+            let mut options = self.actions(f.holder);
             let holder = f.holder;
             self.frames.push(Frame::Priority(f));
+            self.leave_the_circle(holder, &mut options);
             return self.ask(holder, Reason::Priority, Kind::Choose { options, reverses: None });
         };
         let player = f.holder;

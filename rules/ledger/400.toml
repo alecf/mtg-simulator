@@ -38,7 +38,8 @@ tests = [
 
 ["400.4"]
 hash = "22dc2cc14a54"
-status = "todo"
+status = "definitional"
+note = "Heading of 400.4a and 400.4b."
 
 ["400.4a"]
 hash = "2cba36e970d0"
@@ -53,6 +54,7 @@ tests = [
 ["400.4b"]
 hash = "771839031e46"
 status = "todo"
+note = "M8: conspiracies, phenomena, planes, schemes, and vanguards."
 
 ["400.5"]
 hash = "917f10be5e1a"
@@ -214,7 +216,13 @@ tests = [
 
 ["400.7j"]
 hash = "5bc40e92dfdd"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/eval.rs::all_refs",
+]
+tests = [
+  "crates/cards/tests/rules/leftovers.rs::finding_what_the_spell_moved",
+]
 
 ["400.7k"]
 hash = "340b33788607"
@@ -253,10 +261,12 @@ tests = [
 ["400.9"]
 hash = "890d008c1be3"
 status = "todo"
+note = "M8: face-down objects in the command zone, such as schemes and commanders."
 
 ["400.10"]
 hash = "e4cdada65459"
 status = "todo"
+note = "M8: planes and schemes, and commanders put into the command zone from there."
 
 ["400.11"]
 hash = "8a7f35107bb2"

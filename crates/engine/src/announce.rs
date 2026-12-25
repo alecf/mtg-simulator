@@ -5,7 +5,7 @@ use crate::{
     actions::Act,
     card::{
         Ability, Activated, Adjust, Body, Cant, Condition, Cost, Effect, Filter, Keyword, Modify,
-        Pick, Ref, Slot, Stat, Target, Until, Value,
+        OtherNumber, Pick, Ref, Slot, Stat, Target, Until, Value,
     },
     decision::{Choice, Form, Kind, Reason},
     eval::{Paying, Producers, Scope},
@@ -143,7 +143,7 @@ enum Stage {
     Divide(usize, usize),
     Cost,
     Paid,
-    /// It has failed. Players choose which mana abilities to undo. [CR 734.1]
+    /// It has failed. Players choose which mana abilities to undo. [CR 734.1, 734.2]
     Undo,
 }
 
@@ -503,11 +503,19 @@ impl Game {
             })
     }
     /// Whether these modes can be paid for.
-    fn could_pay_modes(&self, f: &Announce, obj: ObjId, modes: &[usize], s: &Scope) -> bool {
+    /// `extra` is what has to be paid for this many of them.
+    fn could_pay_modes(
+        &self,
+        f: &Announce,
+        obj: ObjId,
+        modes: &[usize],
+        s: &Scope,
+        extra: &[Cost],
+    ) -> bool {
         let What::Cast { free, timing, .. } = f.what else { return true };
         let s = Scope { modes: Some(modes.len() as u32), ..s.clone() };
-        let more = [self.additional_costs(obj, modes, &s), self.cost_of_timing(&s, timing)];
-        let more = more.concat();
+        let more = self.additional_costs(obj, modes, &s);
+        let more = [&more[..], &self.cost_of_timing(&s, timing)[..], extra].concat();
         let means = self.means(f.player);
         let needs = self.costs_for_timing(&s, timing);
         let pays = |c: &[Cost], paid| {
@@ -944,13 +952,23 @@ impl Game {
                 let costs_vary = m.options.iter().any(|b| !b.cost.is_empty())
                     || m.max > 1 && abilities.iter().any(more);
                 // Only as far as they can be paid for. [CR 700.2h, 702.120a]
+                // Choices that are only possible with a cost that is chosen later. [CR 601.4]
+                let other = self.other_number(&f, obj);
+                let with_cost = |modes: &[usize]| {
+                    other.as_ref().is_some_and(|(number, name, cost)| {
+                        let n = modes.len() as u32;
+                        let s = Scope { assumed: vec![name.clone()], ..scope.clone() };
+                        n <= number.max && self.could_pay_modes(&f, obj, modes, &s, cost)
+                    })
+                };
                 let affordable = |i: &usize| {
                     let modes: Vec<_> = chosen.iter().copied().chain([*i]).collect();
-                    !costs_vary || self.could_pay_modes(&f, obj, &modes, &scope)
+                    n < m.max && (!costs_vary || self.could_pay_modes(&f, obj, &modes, &scope, &[]))
+                        || with_cost(&modes)
                 };
                 let legal = |i: &usize| self.can_announce(&m.options[*i], &scope, Some(obj));
                 let mut options: Vec<_> = (0..m.options.len())
-                    .filter(|i| n < m.max && (m.repeat || !chosen.contains(i)))
+                    .filter(|i| m.repeat || !chosen.contains(i))
                     .filter(|i| {
                         let paws = chosen.iter().chain([i]).map(|i| m.options[*i].paws);
                         m.paws.is_none_or(|most| paws.sum::<u32>() <= most)
@@ -965,7 +983,7 @@ impl Game {
                         let name = paid_as(name, self.chars(obj).ability_id(i).link);
                         let s = Scope { assumed: vec![name.clone()], ..scope.clone() };
                         let able = matches!(f.what, What::Cast { .. })
-                            && self.could_pay_modes(&f, obj, &every, &s);
+                            && self.could_pay_modes(&f, obj, &every, &s, &[]);
                         able.then_some(name)
                     }
                     _ => None,
@@ -973,13 +991,15 @@ impl Game {
                 if all_for.is_some() {
                     options.push(Choice::AllModes);
                 }
-                if n < m.min && options.is_empty() {
+                let enough = n >= m.min
+                    || other.as_ref().is_some_and(|(o, ..)| n >= o.min) && with_cost(chosen);
+                if !enough && options.is_empty() {
                     return self.fail(*f);
                 }
                 let choice = if options.is_empty() {
                     Choice::Done
                 } else {
-                    if n >= m.min {
+                    if enough {
                         options.push(Choice::Done);
                     }
                     let Some(i) = self.take_choice() else {
@@ -1128,6 +1148,9 @@ impl Game {
                             self.frames.push(Frame::Announce(f));
                             return self.propose(vec![known]);
                         }
+                    }
+                    if self.owed(&f, obj).is_some() {
+                        return self.fail(*f);
                     }
                     f.cost.extend(self.further_costs(&f, obj, &scope));
                     f.cost.extend(self.cost_of_timing(&scope, timing));
@@ -1349,7 +1372,9 @@ impl Game {
         s: &Scope,
     ) -> bool {
         let paid = |name: &Slot| f.announced.paid.contains_key(name);
-        if self.costs_for_timing(s, timing).is_some_and(|v| !v.iter().any(paid)) {
+        if self.costs_for_timing(s, timing).is_some_and(|v| !v.iter().any(paid))
+            || self.owed(f, obj).is_some()
+        {
             return false;
         }
         let more = || {
@@ -1376,8 +1401,31 @@ impl Game {
     /// Its additional costs, and those of the cards spliced onto it. [CR 601.2f, 702.47a]
     fn further_costs(&self, f: &Announce, obj: ObjId, s: &Scope) -> Vec<Cost> {
         let mut out = self.additional_costs(obj, &f.announced.modes, s);
+        out.extend(self.owed(f, obj).into_iter().flat_map(|(_, cost)| cost));
         out.extend(f.spliced.iter().flat_map(|(_, cost)| cost.clone()));
         out
+    }
+    /// The other number of modes that can be chosen for this spell if an optional cost will be
+    /// paid, and that cost. [CR 601.4]
+    fn other_number(&self, f: &Announce, obj: ObjId) -> Option<(OtherNumber, Slot, Vec<Cost>)> {
+        let What::Cast { .. } = f.what else { return None };
+        let number = self.modal(obj)?.modes.as_ref()?.if_paid.clone()?;
+        let c = self.chars(obj);
+        c.abilities.iter().enumerate().find_map(|(i, a)| match a {
+            Ability::OptionalCost { name, cost, .. } if *name == number.name => {
+                Some((number.clone(), paid_as(name, c.ability_id(i).link), cost.clone()))
+            }
+            _ => None,
+        })
+    }
+    /// The optional cost that has to be paid because of how many modes were chosen, until it is.
+    /// [CR 601.4]
+    fn owed(&self, f: &Announce, obj: ObjId) -> Option<(Slot, Vec<Cost>)> {
+        let (_, name, cost) = self.other_number(f, obj)?;
+        let body = self.modal(obj)?;
+        let usual = body.modes.as_ref().map(|m| m.min..=m.max)?;
+        let as_usual = usual.contains(&(f.announced.modes.len() as u32));
+        (!as_usual && !f.announced.paid.contains_key(&name)).then_some((name, cost))
     }
     /// The cards that can still be spliced onto a spell, and for what.
     /// [CR 612.10, 702.47a, 702.47b]
@@ -1419,12 +1467,16 @@ impl Game {
         scope: &Scope,
     ) -> Vec<(usize, crate::card::Slot, Vec<Cost>)> {
         let more = self.further_costs(f, obj, scope);
+        let owed = self.owed(f, obj);
         let abilities = self.chars(obj).abilities.iter().enumerate();
         abilities
             .filter_map(|(i, a)| match a {
                 Ability::OptionalCost { name, cost, repeat } => {
                     let name = paid_as(name, self.chars(obj).ability_id(i).link);
-                    let all = [&f.cost[..], &more[..], &cost[..]].concat();
+                    let mut all = [&f.cost[..], &more[..]].concat();
+                    if owed.as_ref().is_none_or(|(owed, _)| *owed != name) {
+                        all.extend(cost.clone());
+                    }
                     let assumed = Scope { assumed: vec![name.clone()], ..scope.clone() };
                     let able = (*repeat || !f.announced.paid.contains_key(&name))
                         && self.targets_exist(f, obj, &assumed)

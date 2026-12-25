@@ -72,7 +72,8 @@ tests = [
 
 ["712.5"]
 hash = "2e54a6dcad29"
-status = "todo"
+status = "not_applicable"
+note = "Sleeves and stand-ins. In the game nobody sees anything of a card in a hidden zone."
 
 ["712.6"]
 hash = "5083c0dc76c5"
@@ -159,6 +160,9 @@ tests = [
 hash = "18da694188d5"
 status = "definitional"
 note = "The default that 712.8a to 712.8d depart from; every ordinary cast follows it."
+tests = [
+  "crates/cards/tests/rules/leftovers.rs::linked_abilities_on_both_faces",
+]
 
 ["712.8a"]
 hash = "4feaa09140e3"

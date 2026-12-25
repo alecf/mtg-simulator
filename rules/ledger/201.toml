@@ -76,6 +76,7 @@ tests = [
 ["201.3b"]
 hash = "115d87ca4270"
 status = "todo"
+note = "M9: checking decklists."
 
 ["201.3c"]
 hash = "417b01466c5a"
