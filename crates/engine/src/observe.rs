@@ -35,6 +35,8 @@ pub struct Observation {
     /// What players have chosen so far for something that will happen to all of it at
     /// the same time, as far as the viewer can tell which it is. [CR 101.4a, 101.4b]
     pub chosen: Vec<ObjId>,
+    /// The two piles that a player chooses from now, as far as the viewer can tell. [CR 700.3]
+    pub piles: Vec<Vec<ObjId>>,
     /// The pending decision, if it is this player's to make.
     pub decision: Option<Decision>,
     /// If this is a subgame, the game that goes on after it. [CR 730.1a]
@@ -238,6 +240,9 @@ impl Game {
             command: all(&self.command),
             combat: self.turn.attackers.clone(),
             chosen: self.chosen_so_far().iter().copied().filter(known).collect(),
+            piles: (self.piles().iter())
+                .map(|p| p.iter().filter_map(|e| e.object()).filter(known).collect())
+                .collect(),
             decision: self.decision().filter(|d| d.decider == viewer).cloned(),
             main: self.main.as_ref().map(|m| Box::new(m.game.observe(viewer))),
         }

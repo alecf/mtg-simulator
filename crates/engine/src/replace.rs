@@ -461,6 +461,7 @@ impl Game {
             | Event::TurnBegins { player, .. }
             | Event::GainLife { player, .. }
             | Event::LoseLife { player, .. }
+            | Event::LoseGame { player, .. }
             | Event::Do { player, .. }
             | Event::CreateTokens { by: player, .. } => *player,
             Event::Damage { target: on, .. } | Event::PutCounters { on, .. } => match on {
@@ -581,6 +582,8 @@ impl Game {
                 Would::LoseLife { who, from_damage },
                 Event::LoseLife { player, amount, damage, .. },
             ) if *amount > 0 && (*damage || !from_damage) => theirs(who, *player, *amount),
+            // For whatever reasons they would lose now. [CR 704.7]
+            (Would::LoseGame { who }, Event::LoseGame { player, .. }) => theirs(who, *player, 1),
             // [CR 119.4]
             (Would::PayLife { who }, Event::LoseLife { player, amount, paid: true, .. })
                 if *amount > 0 =>

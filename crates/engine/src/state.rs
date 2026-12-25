@@ -456,7 +456,13 @@ impl Object {
         let chars = ABILITIES.clone();
         let kind = ObjKind::Emblem(chars.clone());
         Object {
-            departed: Some(Departed { chars, became: None, also: vec![], followed: false }),
+            departed: Some(Departed {
+                chars,
+                became: None,
+                also: vec![],
+                followed: false,
+                modified: false,
+            }),
             ..Object::new(Self::RULES, kind, Zone::Command, PlayerId(0), 0)
         }
     }
@@ -551,6 +557,9 @@ pub struct Departed {
     pub also: Vec<ObjId>,
     /// Effects that refer to this find what it became instead. [CR 400.7k]
     pub followed: bool,
+    /// It was a modified permanent. [CR 700.9]
+    #[serde(default)]
+    pub modified: bool,
 }
 
 /// Objects sorted by id. New ids are nearly always the largest.
@@ -724,6 +733,12 @@ pub struct Player {
     pub(crate) resolved: std::collections::BTreeMap<Arc<str>, bool>,
     /// Whether they discarded a card this turn.
     pub(crate) discarded: bool,
+    /// How much mana they have spent this turn to cast spells. [CR 700.14]
+    pub(crate) expended: u32,
+    /// How many permanent cards have been put into their graveyard this turn. [CR 700.11]
+    pub(crate) descended: u32,
+    /// For how many spells and abilities they have chosen modes this turn. [CR 700.17]
+    pub(crate) dilemmas: u32,
     /// Whether they flipped a coin this turn.
     pub(crate) flipped: bool,
     /// Cards drawn this turn.
@@ -872,6 +887,8 @@ pub struct Turn {
     pub(crate) cast_for: Vec<Keyword>,
     /// Who has begun to activate which keyword abilities this turn. [CR 702.177b]
     pub(crate) activated: Vec<(PlayerId, Keyword)>,
+    /// The sources of the abilities activated this turn. [CR 700.10]
+    pub(crate) sources: Vec<ObjId>,
     /// How many permanents have been put into a graveyard this turn.
     pub(crate) buried: u32,
     /// The types of the permanents that have left the battlefield this turn, each only once.

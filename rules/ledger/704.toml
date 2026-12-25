@@ -2,15 +2,33 @@
 
 ["704.1"]
 hash = "ba238baf0732"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::state_based_actions",
+]
+tests = [
+  "crates/cards/tests/rules/terms.rs::actions_of_the_game_itself",
+]
 
 ["704.1a"]
 hash = "d1c594b7d549"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::battlefield",
+]
+tests = [
+  "crates/cards/tests/rules/terms.rs::actions_of_the_game_itself",
+]
 
 ["704.2"]
 hash = "dfcef5644077"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::state_based_actions",
+]
+tests = [
+  "crates/cards/tests/rules/terms.rs::actions_of_the_game_itself",
+]
 
 ["704.3"]
 hash = "a836b0ece832"
@@ -26,9 +44,15 @@ tests = [
 
 ["704.4"]
 hash = "5afdfd093149"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::state_based_actions",
+]
+tests = [
+  "crates/cards/tests/rules/terms.rs::maro_with_an_empty_hand_for_a_moment",
+]
 examples = [
-  { hash = "31a7797f15f1", tests = [] },
+  { hash = "31a7797f15f1", tests = ["crates/cards/tests/rules/terms.rs::maro_with_an_empty_hand_for_a_moment"] },
 ]
 
 ["704.5"]
@@ -98,7 +122,7 @@ tests = [
 
 ["704.5f"]
 hash = "97c2fbf5531e"
-status = "todo"
+status = "implemented"
 code = [
   "crates/engine/src/event.rs",
   "crates/engine/src/frame.rs::state_based_actions",
@@ -354,14 +378,28 @@ status = "todo"
 
 ["704.7"]
 hash = "486666a9d24f"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::def",
+  "crates/engine/src/replace.rs::would",
+]
+tests = [
+  "crates/cards/tests/rules/terms.rs::lichs_mirror",
+  "crates/cards/tests/rules/terms.rs::lichs_mirror_and_other_ways_to_lose",
+]
 examples = [
-  { hash = "a115e2d38918", tests = [] },
+  { hash = "a115e2d38918", tests = ["crates/cards/tests/rules/terms.rs::lichs_mirror"] },
 ]
 
 ["704.8"]
 hash = "97daf8d1b89a"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::carry_out_batch",
+]
+tests = [
+  "crates/cards/tests/rules/terms.rs::young_wolf",
+]
 examples = [
-  { hash = "8197823c11bb", tests = [] },
+  { hash = "8197823c11bb", tests = ["crates/cards/tests/rules/terms.rs::young_wolf"] },
 ]

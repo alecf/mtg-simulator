@@ -661,6 +661,39 @@ const ATTRACTIONS: &[(usize, &str)] = &[
     (1, "Spinny Ride (2 5 6)"),
     (1, "Trash Bin (3 6)"),
 ];
+const TERMS: &[(usize, &str)] = &[
+    (22, "City of Brass"),
+    (1, "Nykthos, Shrine to Nyx"),
+    (2, "Gray Merchant of Asphodel"),
+    (1, "Purphoros, God of the Forge"),
+    (2, "Altar of the Pantheon"),
+    (2, "Archpriest of Iona"),
+    (1, "Stick Together"),
+    (2, "Cabal Paladin"),
+    (2, "Envoy of the Ancestors"),
+    (2, "Akki Ember-Keeper"),
+    (1, "Cut Short"),
+    (2, "Ruin-Lurker Bat"),
+    (1, "The Mycotyrant"),
+    (1, "Shoot the Sheriff"),
+    (2, "At Knifepoint"),
+    (1, "Mjölnir, Hammer of Thor"),
+    (2, "Blood Hustler"),
+    (2, "Omenport Vigilante"),
+    (2, "Forsaken Miner"),
+    (2, "Bark-Knuckle Boxer"),
+    (2, "Melkotian Adjudicator"),
+    (1, "Captain Benjamin Sisko"),
+    (2, "Fatal Lore"),
+    (1, "Library of Lat-Nam"),
+    (2, "Fact or Fiction"),
+    (2, "Do or Die"),
+    (2, "Make an Example"),
+    (1, "Lich's Mirror"),
+    (2, "Young Wolf"),
+    (1, "Ral Zarek"),
+    (1, "Emerald Charm"),
+];
 const STICKERS: &[(usize, &str)] = &[
     (20, "City of Brass"),
     (2, "Ambassador Blorpityblorpboop"),
@@ -2353,6 +2386,7 @@ fn every_card_with_an_ability_is_played() {
         VISITING,
         ATTRACTIONS,
         STICKERS,
+        TERMS,
         DOING_WHITE_BLUE_BLACK,
         DOING_RED_GREEN,
         MARKERS_WHITE_BLUE,
@@ -2531,6 +2565,10 @@ fn games_with_stickers_keep_every_promise() {
         d.attractions = CardDb::fixtures().deck(ATTRACTIONS).unwrap();
     }
     check_many(&m, 50, games(60), 15, None).unwrap();
+}
+#[test]
+fn games_with_defined_terms_keep_every_promise() {
+    check_many(&matchup(TERMS, TERMS), 51, games(60), 15, None).unwrap();
 }
 #[test]
 fn games_of_chance() {

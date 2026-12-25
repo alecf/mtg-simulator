@@ -198,6 +198,31 @@ def test_stickers() -> None:
         Game([mtg_sim.DeckWithSideboard(GREEN, "", stickers=["Hot Dog"]), GREEN])
 
 
+def test_piles() -> None:
+    deck = {"Island": 24, "Fact or Fiction": 36}
+    choose = random_agent(4)
+    seen: list[tuple[int, ...]] = []
+
+    def agent(view: mtg_sim.Observation) -> types.Answer:
+        d = view.decision
+        assert d is not None
+        if d.reason == "ChoosePile":
+            one, two = view.piles
+            # The top five cards, or all of a smaller library.
+            me = view.players[d.player]
+            assert len(one) + len(two) == min(5, me.library_size) and not set(one) & set(two)
+            known = {c.id for c in me.library.values()}
+            assert set(one + two) <= known
+            seen.append(one)
+        else:
+            assert view.piles == ()
+        return choose(view)
+
+    for seed in range(5):
+        play(Game([deck, deck], seed=seed), [agent, agent])
+    assert seen
+
+
 def test_mistakes_are_reported() -> None:
     with pytest.raises(ValueError, match="unknown card"):
         Game([{"Black Lotuss": 1}, GREEN])

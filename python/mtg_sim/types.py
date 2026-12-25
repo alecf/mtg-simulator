@@ -364,6 +364,13 @@ class ChooseSticker:
     index: int
 
 
+@dataclass(frozen=True, slots=True)
+class ChoosePile:
+    """Choose one of the two piles in `Observation.piles`, 0 or 1."""
+
+    index: int
+
+
 Choice = (
     Pass
     | PlayLand
@@ -407,6 +414,7 @@ Choice = (
     | ChangeRoll
     | RerollDie
     | ChooseSticker
+    | ChoosePile
 )
 
 
@@ -434,6 +442,8 @@ def _choice(j: Json) -> Choice:
             return RerollDie(d, r)
         case {"Sticker": i}:
             return ChooseSticker(i)
+        case {"Pile": i}:
+            return ChoosePile(i)
         case {"Mode": i}:
             return ChooseMode(i)
         case "AllModes":
@@ -684,6 +694,9 @@ Reason = Literal[
     "WhichSticker",
     "WhereInName",
     "KeepStickers",
+    "WhoChooses",
+    "Separate",
+    "ChoosePile",
     "May",
     "MayPay",
     "RevealDrawn",
@@ -1041,6 +1054,8 @@ class Observation:
     #: Objects players have chosen so far for something that will then happen to all
     #: of them at once. A card the viewer can't identify is left out.
     chosen: tuple[int, ...]
+    #: The two piles a player chooses from now, or nothing.
+    piles: tuple[tuple[int, ...], ...]
     #: The pending decision, if it is the viewer's.
     decision: Decision | None
     #: If this is a subgame, the game that goes on after it.
@@ -1184,6 +1199,7 @@ def observation_from_json(j: Json) -> Observation:
             for a in j["combat"]
         ),
         chosen=tuple(j["chosen"]),
+        piles=tuple(tuple(p) for p in j["piles"]),
         decision=j["decision"] and decision_from_json(j["decision"]),
         main=j["main"] and observation_from_json(j["main"]),
     )

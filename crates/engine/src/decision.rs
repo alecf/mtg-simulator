@@ -121,6 +121,12 @@ pub enum Reason {
     WhereInName,
     /// Which of the cards of a permanent keeps the stickers. [CR 123.5c]
     KeepStickers,
+    /// Which player chooses the modes. [CR 700.2e]
+    WhoChooses,
+    /// What goes into the first of two piles. The rest is the second. [CR 700.3]
+    Separate,
+    /// One of two piles, which `Observation::piles` shows.
+    ChoosePile,
     /// "You may". [CR 603.5, 608.2d]
     May,
     /// "You may pay". [CR 118.12]
@@ -280,6 +286,8 @@ pub enum Choice {
     },
     /// Put this one of the player's stickers on something, by position. [CR 123.3]
     Sticker(usize),
+    /// The first or the second pile. [CR 700.3]
+    Pile(usize),
     /// One of several things a cost allows, by position.
     PayWith(usize),
     /// A part of a cost: 0 is the mana, and n the nth other cost.

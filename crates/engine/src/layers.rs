@@ -1234,7 +1234,9 @@ fn is_fixed(v: &Value, layer: Layer) -> bool {
 /// Whether nothing applied in this layer, one after that for types, can change what matches.
 fn is_settled(f: &Filter, layer: Layer) -> bool {
     match f {
-        Filter::OneOf(v) | Filter::Bracketed(v) => v.iter().all(|f| is_settled(f, layer)),
+        Filter::OneOf(v) | Filter::AllOf(v) | Filter::Bracketed(v) => {
+            v.iter().all(|f| is_settled(f, layer))
+        }
         Filter::Not(f) => is_settled(f, layer),
         Filter::This | Filter::Other | Filter::In(_) | Filter::Token | Filter::Tapped => true,
         Filter::Among(r) => matches!(r, Ref::Host(h) if **h == Ref::This),

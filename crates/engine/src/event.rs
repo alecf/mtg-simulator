@@ -606,6 +606,12 @@ pub enum Event {
     SpellCast {
         spell: ObjId,
     },
+    /// They spent mana to cast a spell: how much this turn before that, and with it. [CR 700.14]
+    Expend {
+        player: PlayerId,
+        before: u32,
+        now: u32,
+    },
 }
 
 /// What would destroy a permanent.
@@ -1147,7 +1153,13 @@ impl Game {
         let chars = g.chars_arc(entry.id);
         let o = g.objects.get(entry.id).expect("it has entered").clone();
         self.objects.insert(Object {
-            departed: Some(Departed { chars, became: None, also: vec![], followed: false }),
+            departed: Some(Departed {
+                chars,
+                became: None,
+                also: vec![],
+                followed: false,
+                modified: false,
+            }),
             ..o
         });
     }
@@ -1221,8 +1233,18 @@ impl Game {
         events.sort_by_key(|e| matches!(e, Event::WinGame { .. }));
         events.extend(self.excess(&events));
         self.sort_arrivals(&mut events);
+        let leaving = self.leaving(&events);
         for e in &mut events {
             self.apply(e);
+        }
+        // Whatever else happened to them at the same time isn't known of them. [CR 608.2h, 704.8]
+        for (id, last, modified) in leaving {
+            let o = self.objects.get_mut(id);
+            let Object { counters, stamps, attached, tapped, .. } = last;
+            (o.counters, o.stamps, o.attached, o.tapped) = (counters, stamps, attached, tapped);
+            if let Some(d) = &mut o.departed {
+                d.modified = modified;
+            }
         }
         // What moved together arrived together. [CR 406.4]
         for e in &events {
@@ -1399,7 +1421,7 @@ impl Game {
         let (zone, owner) = (o.zone, o.owner);
         self.zone_mut(zone, owner).retain(|x| *x != obj);
         self.objects.get_mut(obj).departed =
-            Some(Departed { chars, became: None, also: vec![], followed: false });
+            Some(Departed { chars, became: None, also: vec![], followed: false, modified: false });
     }
     fn apply(&mut self, e: &mut Event) {
         // No two timestamps are the same. [CR 613.7, 613.7m]
@@ -1422,6 +1444,7 @@ impl Game {
                 self.turn.active_before = (self.turn.number > 1).then_some(self.turn.active);
                 self.turn.cast_before = cast.into_iter().map(|(by, _)| by).collect();
                 self.turn.buried = 0;
+                self.turn.sources.clear();
                 self.turn.left.clear();
                 self.turn.cast_for.clear();
                 self.turn.hits.clear();
@@ -1454,6 +1477,7 @@ impl Game {
                     p.life_lost = 0;
                     p.discarded = false;
                     p.flipped = false;
+                    (p.expended, p.descended, p.dilemmas) = (0, 0, 0);
                 }
                 for step in skips {
                     let source = self.battlefield.first().copied().unwrap_or(ObjId(0));
@@ -1630,7 +1654,6 @@ impl Game {
             | Event::Prevented { .. }
             | Event::Counter { .. }
             | Event::Do { .. }
-            | Event::Activated { .. }
             | Event::Excess { .. } => {}
             Event::PutSticker { obj, sticker, after, .. } => self.stick(*obj, *sticker, *after),
             Event::Heal { obj } => self.objects.get_mut(*obj).damage = 0,
@@ -1738,6 +1761,7 @@ impl Game {
                 if !self.turn.done.contains(&(*player, *act)) {
                     self.turn.done.push((*player, *act));
                 }
+                self.players[player.index()].dilemmas += u32::from(*act == Act::FaceDilemma);
                 if *act == Act::Visit {
                     self.turn.visited.extend(what.iter().map(|o| (*player, *o)));
                 }
@@ -1832,6 +1856,8 @@ impl Game {
                 }
             }
             Event::Speed { player, to } => self.players[player.index()].speed = Some(*to),
+            Event::Activated { source, .. } => self.turn.sources.push(*source),
+            Event::Expend { player, now, .. } => self.players[player.index()].expended = *now,
             Event::Get { player, what } => {
                 self.players[player.index()].designations.insert(*what);
             }
@@ -2072,13 +2098,23 @@ impl Game {
             self.objects
                 .insert(Object { known_by, ..Object::new(*new, kind, to, owner, self.clock) });
         }
-        self.objects.get_mut(id).departed =
-            Some(Departed { chars, became: Some(new), also: also.clone(), followed });
+        self.objects.get_mut(id).departed = Some(Departed {
+            chars,
+            became: Some(new),
+            also: also.clone(),
+            followed,
+            modified: false,
+        });
         if let Some(with) = m.melds {
             let (from, chars) = (self.obj(with).zone, self.chars_arc(with));
             self.zone_mut(from, owner).retain(|x| *x != with);
-            self.objects.get_mut(with).departed =
-                Some(Departed { chars, became: Some(new), also: vec![], followed: false });
+            self.objects.get_mut(with).departed = Some(Departed {
+                chars,
+                became: Some(new),
+                also: vec![],
+                followed: false,
+                modified: false,
+            });
         }
         // What changed a permanent spell still applies to the permanent.
         // [CR 110.2b, 112.4, 400.7a]
@@ -2159,7 +2195,18 @@ impl Game {
         if !self.obj(stuck).zone.is_hidden() {
             self.objects.get_mut(stuck).stickers = stickers;
         }
+        let also_new = also.clone();
         m.also = also;
+        // Each card counts, whatever becomes of it. [CR 700.11]
+        if to == Zone::Graveyard {
+            let cards = [new].into_iter().chain(also_new);
+            let permanent = cards.filter(|o| {
+                matches!(self.obj(*o).kind, ObjKind::Card(_))
+                    && self.printed(*o).types.is_permanent()
+            });
+            let n = permanent.count() as u32;
+            self.players[owner.index()].descended += n;
+        }
         // [CR 701.9a]
         if cause == MoveCause::Discard {
             self.players[owner.index()].discarded = true;
@@ -2248,6 +2295,17 @@ impl Game {
     /// Who can protect a battle that `you` control. [CR 310.9a, 310.12a]
     pub(crate) fn protectors(&self, battle: &Chars, you: PlayerId) -> Vec<PlayerId> {
         if battle.is_siege() { self.apnap().filter(|p| *p != you).collect() } else { vec![you] }
+    }
+
+    /// The permanents that these events take from the battlefield, as they are before that, and
+    /// whether each is modified.
+    fn leaving(&self, events: &[Event]) -> Vec<(ObjId, Object, bool)> {
+        let moved = events.iter().filter_map(|e| match e {
+            Event::Move(m) => Some([Some(m.obj), m.melds]),
+            _ => None,
+        });
+        let there = moved.flatten().flatten().filter(|o| self.obj(*o).zone == Zone::Battlefield);
+        there.map(|o| (o, self.obj(o).clone(), self.is_modified(o))).collect()
     }
 
     /// The damage beyond what these permanents could take, before it is dealt.

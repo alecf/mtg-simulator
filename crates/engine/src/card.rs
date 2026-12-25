@@ -413,6 +413,9 @@ pub enum Ability {
     /// "While you're searching your library, you may cast this card from your library."
     /// [CR 608.2g, 113.6e]
     CastWhileSearching,
+    /// "Your devotion to each color and each combination of colors is increased by one."
+    /// [CR 700.5a]
+    MoreDevotion,
     /// "Play with the top card of your library revealed", "your opponents play with
     /// their hands revealed", or `to: You` for "you may look at ... any time".
     /// [CR 401.5]
@@ -574,6 +577,10 @@ pub enum Would {
     /// "If you would pay life". The amount is `Value::TriggeringAmount`. What happens instead
     /// still pays the cost. [CR 118.11, 119.4]
     PayLife {
+        who: Ref,
+    },
+    /// "If you would lose the game". It doesn't apply to conceding. [CR 104.3a, 704.7]
+    LoseGame {
         who: Ref,
     },
     /// Counters would be put on [on]. [CR 614.16]
@@ -1344,6 +1351,9 @@ impl Body {
         Arc::new(b)
     }
 }
+fn is_you(r: &Ref) -> bool {
+    *r == Ref::You
+}
 fn is_none_given(n: &u64) -> bool {
     *n == 0
 }
@@ -1362,6 +1372,9 @@ pub struct Modes {
     /// [CR 700.2i]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub paws: Option<u32>,
+    /// "An opponent chooses one": that player is then in the slot `chooser`. [CR 700.2e]
+    #[serde(default = "you", skip_serializing_if = "is_you")]
+    pub by: Ref,
     pub options: Vec<Arc<Body>>,
 }
 
@@ -1526,14 +1539,15 @@ pub struct Triggered {
     pub do_once: bool,
 }
 
-/// A trigger event. Filters are matched with the ability's controller as "you".
+/// A trigger event. Filters are matched with the ability's controller as "you". What happens
+/// can be one event for one ability and several for another. [CR 700.1]
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub enum When {
     /// "Whenever [this] or [that]": a single ability that any of these triggers. Not for
     /// state triggers, mana abilities, and those that trigger on other abilities.
     AnyOf(Vec<When>),
-    /// An object changes zones: enters, dies, leaves. [CR 603.6]
+    /// An object changes zones: enters, dies, leaves. [CR 603.6, 700.4, 700.15]
     Moves {
         #[serde(default)]
         what: Vec<Filter>,
@@ -1545,7 +1559,7 @@ pub enum When {
         #[serde(default, skip_serializing_if = "is_false")]
         resolving: bool,
     },
-    /// "At the beginning of [whose] [step]". [CR 603.2b]
+    /// "At the beginning of [whose] [step]". [CR 603.2b, 703.1a]
     Step {
         step: Step,
         whose: Ref,
@@ -1728,6 +1742,11 @@ pub enum When {
         #[serde(default)]
         result: Option<i32>,
     },
+    /// "Whenever [who] expends [n]". [CR 700.14]
+    Expends {
+        who: Ref,
+        n: u32,
+    },
     /// "Whenever [who] puts a sticker on [that]", of this kind if it says so. [CR 123.3]
     PutsSticker {
         who: Ref,
@@ -1842,7 +1861,7 @@ pub enum When {
         what: Vec<Filter>,
         word: Keyword,
     },
-    /// A state trigger. [CR 603.8]
+    /// A state trigger. [CR 603.8, 704.1a]
     State(Condition),
     /// "Whenever [event] causes a triggered ability to trigger". [CR 603.3b]
     Triggers(Box<When>),
@@ -2162,6 +2181,17 @@ pub enum Effect {
         /// "Until [then], you don't lose this mana as steps and phases end."
         #[serde(default, skip_serializing_if = "Option::is_none")]
         keep: Option<Keep>,
+    },
+    /// [by] separates these into two piles, and [chooser] chooses one of them, which goes into
+    /// `slot`. The other goes into `other`. [CR 700.3, 700.3a, 700.3b, 700.3c, 700.3d]
+    Piles {
+        what: Ref,
+        #[serde(default = "you")]
+        by: Ref,
+        #[serde(default = "you")]
+        chooser: Ref,
+        slot: Slot,
+        other: Slot,
     },
     /// "Put a sticker on" one of these that you own, which you choose, and "you may". `slot` is then
     /// what it was put on, and for `UniqueVowels` the sticker. [CR 123.3, 123.3b, 123.3c]
@@ -2788,7 +2818,7 @@ pub enum Effect {
         max: Value,
         slot: Slot,
     },
-    /// "Copy [spell or ability]. You may choose new targets." [CR 707.10]
+    /// "Copy [spell or ability]. You may choose new targets." [CR 707.10, 700.2g]
     Copy {
         /// Who copies it, and controls the copy.
         #[serde(default = "you")]
@@ -2808,7 +2838,7 @@ pub enum Effect {
         #[serde(default)]
         except: Vec<Except>,
     },
-    /// "Change the target(s) of" or "choose new targets for". [CR 115.7]
+    /// "Change the target(s) of" or "choose new targets for". [CR 115.7, 700.2f]
     ChangeTargets {
         what: Ref,
         how: Change,
@@ -2860,7 +2890,7 @@ pub enum Effect {
         #[serde(default)]
         or_else: Effects,
     },
-    /// Choose objects without targeting; store them in `slot`. [CR 608.2d]
+    /// Choose objects without targeting; store them in `slot`. [CR 608.2d, 700.8d]
     Choose {
         #[serde(default = "you")]
         who: Ref,
@@ -3112,7 +3142,8 @@ fn you() -> Ref {
     Ref::You
 }
 
-/// A set of objects and players.
+/// A set of objects and players. An object found earlier is meant whatever it has become.
+/// [CR 700.7]
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Default, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub enum Ref {
@@ -3249,6 +3280,21 @@ pub enum Value {
     TimesPaid(Slot),
     /// How many modes were chosen for this.
     ModesChosen,
+    /// Their devotion to these colors, or to the color chosen as `chosen`. [CR 700.5]
+    Devotion {
+        #[serde(default)]
+        to: Vec<Color>,
+        #[serde(default)]
+        chosen: Option<Slot>,
+        #[serde(default = "you")]
+        who: Ref,
+    },
+    /// "The number of creatures in [their] party"; four is a full party. [CR 700.8, 700.8c]
+    Party(Ref),
+    /// "The number of times [they] descended this turn". [CR 700.11]
+    Descended(Ref),
+    /// "The number of dilemmas [they've] faced this turn". [CR 700.17]
+    Dilemmas(Ref),
     /// How many cards are in their graveyards, libraries, and so on.
     CardsIn(Zone, Ref),
     /// How many targets this spell has, as chosen.
@@ -3569,6 +3615,16 @@ pub enum Filter {
     FirstPrintedIn(crate::expansions::Expansion),
     /// What this could be attached to. [CR 303.4k]
     HostFor(Ref),
+    /// It is legendary, an artifact, or a Saga. [CR 700.6]
+    Historic,
+    /// It has counters, is equipped, or is enchanted by an Aura of its controller's. [CR 700.9]
+    Modified,
+    /// "That was activated this turn". [CR 700.10]
+    ActivatedNow,
+    /// It is an Assassin, Mercenary, Pirate, Rogue, or Warlock. [CR 700.12, 700.12a]
+    Outlaw,
+    /// A creature that is legendary, isn't a Villain, and is red or white. [CR 700.16]
+    Worthy,
     /// It is "stickered", or has a sticker of this kind on it. [CR 123.4]
     Stickered(Option<StickerKind>),
     /// "With three or more words in its name". [CR 123.6a]
@@ -3618,6 +3674,8 @@ pub enum Filter {
     Among(Ref),
     Not(Box<Filter>),
     OneOf(Vec<Filter>),
+    /// Within `OneOf` or `Not`: all of these.
+    AllOf(Vec<Filter>),
 }
 
 impl Default for Value {
@@ -3689,6 +3747,7 @@ impl Filter {
             }
             Filter::Not(f) => f.about_targets(),
             Filter::OneOf(v)
+            | Filter::AllOf(v)
             | Filter::Targets(v)
             | Filter::TargetsOnly(v)
             | Filter::AttachedTo(v) => v.iter().any(Filter::about_targets),

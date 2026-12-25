@@ -224,6 +224,23 @@ picks one of them; without numbers it is the first. They are given to a game as 
 | "Whenever you roll to visit your Attractions, if the result is 6" | `when: Does(act: RollToVisit, who: You), only_if: Compare(TriggeringAmount, Eq, N(6))` |
 | "The number of Attractions you've visited this turn" | `Visited(You)` |
 
+### Terms of CR 700
+
+| Text | Data |
+|---|---|
+| "your devotion to black", "... to that color" (700.5) | `Devotion(to: [Black])`, `Devotion(chosen: "color")` |
+| "separates those cards into two piles" (700.3) | `Piles(what: .., by: Opponents, chooser: You, slot: "one", other: "two")`; `slot` is the chosen one |
+| "An opponent chooses one —" (700.2e) | `modes: (by: Opponents, options: [..])`; "that player" is `Slot("chooser")` |
+| "historic", "modified", "outlaw", "worthy" | the filters `Historic`, `Modified`, `Outlaw`, `Worthy` |
+| "that was activated this turn" (700.10) | the filter `ActivatedNow` |
+| "the number of creatures in your party", "a full party" (700.8) | `Party(You)`, `Compare(Party(You), Eq, N(4))` |
+| "the number of times you descended this turn", "if you descended this turn" (700.11) | `Descended(You)`, `Compare(Descended(You), Ge, N(1))` |
+| "Whenever you commit a crime", "if you've committed a crime this turn" (700.13) | `Does(act: CommitCrime, who: You)`, `HasDone(You, [CommitCrime])` |
+| "Whenever you expend 4" (700.14) | `Expends(who: You, n: 4)` |
+| "Whenever you face a dilemma", "dilemmas you've faced this turn" (700.17) | `Does(act: FaceDilemma, who: You)`, `Dilemmas(You)` |
+| "a planeswalker or a legendary creature" | `OneOf([Type(Planeswalker), AllOf([Supertype(Legendary), Type(Creature)])])` |
+| "If you would lose the game, instead" (704.7) | `Replace(would: LoseGame(who: You), does: [Do([..])])` |
+
 ### Stickers
 
 Sticker sheets are in `crates/cards/data/sheets.ron`: the words on the name stickers, how many art

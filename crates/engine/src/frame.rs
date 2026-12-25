@@ -112,7 +112,7 @@ enum MulliganStage {
 pub enum StepStage {
     /// It was about to begin.
     Begins,
-    /// Turn-based actions. [CR 703.3]
+    /// Turn-based actions. [CR 703.3, 703.1, 703.2]
     Actions,
     Priority,
     End,
@@ -564,7 +564,7 @@ impl Game {
 
     /// The active player determines what untaps, as far as there is a choice: first what
     /// they leave tapped, then one permanent after another where only some can untap. All
-    /// of them untap at the same time. [CR 502.3]
+    /// of them untap at the same time. [CR 502.3, 703.4c]
     fn step_untap(&mut self, mut f: UntapFrame) {
         if !std::mem::replace(&mut f.phased, true) {
             let events = self.untap_step_phasing();
@@ -682,7 +682,7 @@ impl Game {
                             self.propose(events);
                         }
                     }
-                    // Then the active player gets priority. [CR 504.1, 504.2, 405.6, 405.6e]
+                    // Then the active player gets priority. [CR 504.1, 504.2, 405.6, 405.6e, 703.4d]
                     Step::Draw => self.frames.push(Frame::DrawCards { player: active, count: 1 }),
                     Step::DeclareAttackers => self.frames.push(Frame::Attack(Declare::Choose)),
                     Step::DeclareBlockers => self.frames.push(Frame::Block(Declare::Choose)),
@@ -697,7 +697,7 @@ impl Game {
                 self.frames.push(Frame::Step(StepStage::End));
                 self.push_priority();
             }
-            // [CR 500.5, 511.3]
+            // [CR 500.5, 511.3, 703.4q]
             StepStage::End => {
                 // Not those of a later phase. [CR 506.1, 508.8]
                 if step == Step::DeclareAttackers && !self.turn.fought {
@@ -719,7 +719,7 @@ impl Game {
                     self.propose(events);
                 }
             }
-            // [CR 402.2, 514.1]
+            // [CR 402.2, 514.1, 703.4n]
             StepStage::CleanupDiscard => {
                 let from: Vec<_> =
                     self.player(active).hand.iter().map(|o| Entity::Object(*o)).collect();
@@ -737,7 +737,7 @@ impl Game {
                     self.frames.push(Frame::Step(StepStage::CleanupDamage));
                 }
             }
-            // [CR 514.2]
+            // [CR 514.2, 703.4p]
             StepStage::CleanupDamage => {
                 self.frames.push(Frame::Step(StepStage::CleanupCheck));
                 self.propose(vec![Event::CleanupEffects]);
@@ -1088,7 +1088,7 @@ impl Game {
     /// What has to happen now, or first a choice which of several legendary
     /// permanents to keep, unless one is in `kept`.
     // Before anyone receives priority. [CR 117.2d]
-    // [CR 119.6, 121.4, 704.3, 704.5a, 704.5b, 704.5c, 704.5f, 704.5g, 704.5i, 728.3, 730.3, 302.7, 405.6f]
+    // [CR 119.6, 121.4, 704.3, 704.5a, 704.5b, 704.5c, 704.5f, 704.5g, 704.5i, 728.3, 730.3, 302.7, 405.6f, 704.1, 704.2, 704.4]
     fn state_based_actions(
         &self,
         kept: &[ObjId],
