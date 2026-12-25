@@ -12,6 +12,7 @@ use crate::{
     event::{Event, Move, MoveCause, simple_move},
     face_down::{MORPH, as_cast},
     frame::Frame,
+    kinds::Has,
     limits::Timing,
     resolve::{Run, put_counters},
     state::*,
@@ -756,7 +757,7 @@ impl Game {
         let c = self.chars(s.source);
         let word = c.keyword_of(index);
         self.obj(s.source).spent.contains(&c.ability_id(index))
-            && !self.working().any(|w| {
+            && !self.working(&[Has::AsThoughUnused]).any(|w| {
                 matches!(w.ability, Ability::AsThoughUnused { word: like, only_if }
                     if word.is_some_and(|w| w.is(*like))
                         && w.scope().you == s.you
@@ -768,7 +769,7 @@ impl Game {
     /// chosen. [CR 601.2c, 700.2a, 700.2c]
     /// `not` is the spell or ability itself, once it is on the stack. [CR 115.5]
     fn can_announce(&self, body: &Body, s: &Scope, not: Option<ObjId>) -> bool {
-        let own = Scope { targets: vec![], ..s.clone() }.for_body(body);
+        let own = s.clone().for_body(body);
         self.can_target(&body.targets, &own, not)
             && body.modes.as_ref().is_none_or(|m| {
                 let legal = m.options.iter().filter(|b| self.can_announce(b, s, not)).count();

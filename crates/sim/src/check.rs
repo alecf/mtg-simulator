@@ -21,6 +21,7 @@ use mtg_engine::{
     types::{Entity, ObjId, PlayerId},
 };
 use rayon::prelude::*;
+use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
 
 /// Attacks or blocks that are possible one by one, but not together.
 fn unpaired(p: &Pairing) -> Vec<Vec<Pair>> {
@@ -194,15 +195,15 @@ pub fn check_game(m: &Matchup, series: u64, index: u64, every: usize) -> Result<
     ensure(start.state_hash() == game.state_hash(), || {
         fail("the replay ended in a different state".into())
     })?;
-    HASH.fetch_xor(
-        game.state_hash().rotate_left(index as u32 % 64) ^ series.wrapping_mul(0x9E3779B97F4A7C15),
-        std::sync::atomic::Ordering::Relaxed,
-    );
+    let end = game.state_hash().rotate_left(index as u32 % 64);
+    ENDS.fetch_xor(end ^ series.wrapping_mul(0x9E3779B97F4A7C15), Relaxed);
     Ok(outcome(&game, index))
 }
-pub static HASH: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+/// The final states of all games so far.
+static ENDS: AtomicU64 = AtomicU64::new(0);
 
-/// Check games `0..games` in parallel and report the first failure.
+/// Check games `0..games` in parallel and report the first failure. With `MTG_ENDS` set, it prints
+/// what stands for all final states, which a change that only makes things faster leaves alone.
 pub fn check_many(
     m: &Matchup,
     series: u64,
@@ -210,7 +211,11 @@ pub fn check_many(
     every: usize,
     threads: Option<usize>,
 ) -> Result<Vec<Outcome>, String> {
-    in_pool(threads, || {
+    let all = in_pool(threads, || {
         (0..games).into_par_iter().map(|i| check_game(m, series, i, every)).collect()
-    })
+    });
+    if std::env::var("MTG_ENDS").is_ok() {
+        println!("ENDS {:016x}", ENDS.load(Relaxed));
+    }
+    all
 }

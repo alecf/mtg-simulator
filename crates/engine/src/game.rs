@@ -2,6 +2,7 @@
 
 use crate::stickers::StickerSheet;
 use crate::{
+    Shared,
     card::{CardDef, Keyword, Other},
     decision::{Answer, Decision},
     dungeons::is_dungeon,
@@ -427,7 +428,7 @@ impl Game {
                 activated: vec![],
                 cast_for: vec![],
             },
-            lasting: vec![],
+            lasting: Shared::default(),
             unseen: vec![],
             first_drawn: vec![],
             next_obj: 0,
@@ -454,7 +455,7 @@ impl Game {
             stir: Default::default(),
             result: None,
             decisions: 0,
-            log: vec![],
+            log: Shared::default(),
         };
         g.objects.insert(Object::rules());
         g

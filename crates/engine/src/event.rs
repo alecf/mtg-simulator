@@ -1266,10 +1266,10 @@ impl Game {
         }
         let Some(copy) = x.as_ref().and_then(|x| x.copy.clone()) else { return };
         let id = x.expect("it has a copy").id;
-        let o = self.obj(id);
+        let scope = self.own_scope(id);
         self.lasting.push(Lasting {
             timestamp: copy.since,
-            scope: Scope::new(id, o.controller.unwrap_or(o.owner)),
+            scope,
             on: vec![id],
             does: vec![],
             rules: vec![],
@@ -2170,7 +2170,6 @@ impl Game {
             }
         }
         let chars = self.chars_arc(id);
-        let chars_before = chars.clone();
         let new = m.became.unwrap_or_else(|| self.new_id());
         self.next_obj = self.next_obj.max(new.0);
         self.zone_mut(from, owner).retain(|x| *x != id);
@@ -2247,7 +2246,6 @@ impl Game {
             announced: match (from, to) {
                 (_, Zone::Stack) if cause == MoveCause::Cast => Some(Arc::new(Announced {
                     cast_from: Some(from),
-                    was: chars_before.designations,
                     bestowed: m.bestowed,
                     ..Announced::default()
                 })),

@@ -6,6 +6,7 @@ use crate::{
     card::{Ability, Phase},
     event::{Event, MoveCause, simple_move},
     frame::{Frame, StepStage},
+    kinds::Has,
     resolve::Run,
     state::{Game, ObjKind, Planned, PlayerSet, Step, Zone},
     types::PlayerId,
@@ -72,7 +73,7 @@ impl Game {
     /// [CR 724.1, 724.1a, 724.2, 724.3, 724.5a, 724.5, 724.8, 724.9]
     pub fn decider(&self, p: PlayerId) -> PlayerId {
         let turn = self.in_control.filter(|_| p == self.turn.active).map(|(by, at)| (at, by));
-        let others = self.working().filter_map(|w| {
+        let others = self.working(&[Has::ControlPlayers]).filter_map(|w| {
             let Ability::ControlPlayers { who, searching, only_if } = w.ability else {
                 return None;
             };

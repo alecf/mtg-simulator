@@ -58,6 +58,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/counters.rs::moving_any_number",
+  "crates/cards/tests/rules/gaps.rs::paying_any_number_of_times_with_a_limit",
 ]
 
 ["107.2"]

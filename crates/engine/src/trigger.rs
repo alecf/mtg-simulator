@@ -6,6 +6,7 @@ use crate::{
     eval::Scope,
     event::{Event, Joins, Move, MoveCause},
     frame::Frame,
+    kinds::Has,
     limits::Working,
     resolve::Run,
     state::*,
@@ -246,7 +247,7 @@ impl Game {
         let graveyards = self.players.iter().flat_map(|p| &p.graveyard);
         let all = [&self.battlefield, &self.stack, &self.exile, &self.command];
         let all = all.into_iter().flatten().chain(graveyards);
-        all.copied().filter(|o| self.chars(*o).triggered().next().is_some()).collect()
+        all.copied().filter(|o| self.has_kind(*o, Has::Triggered)).collect()
     }
 
     /// How often effects make an ability that has triggered do so again. That is about
@@ -262,7 +263,7 @@ impl Game {
                 |w: &When| from.iter().any(|i| !self.causes(w, &events[*i], events, &s).is_empty());
             self.has_qualities(p.ability.source.into(), of, &s) && when.as_ref().is_none_or(causes)
         };
-        self.working().filter(again).count()
+        self.working(&[Has::TriggersAgain]).filter(again).count()
     }
 
     /// What makes an ability trigger, each with the positions of its events. One for

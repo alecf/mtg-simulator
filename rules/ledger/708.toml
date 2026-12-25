@@ -23,6 +23,7 @@ tests = [
   "crates/cards/tests/rules/face_down.rs::a_copy_of_a_face_down_creature",
   "crates/cards/tests/rules/face_down.rs::morph",
   "crates/cards/tests/rules/face_down.rs::yedora",
+  "crates/cards/tests/rules/gaps.rs::only_permanents_are_turned_face_down",
 ]
 
 ["708.2a"]

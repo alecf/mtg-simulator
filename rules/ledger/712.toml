@@ -19,6 +19,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/faces.rs::transforming",
+  "crates/cards/tests/rules/gaps.rs::a_transformed_card_in_a_hand",
 ]
 
 ["712.2a"]

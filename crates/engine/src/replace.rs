@@ -13,6 +13,7 @@ use crate::{
     eval::Scope,
     event::{DestroyedBy, Entry, Event, EventsFrame, Joins, Move, MoveCause, simple_move},
     frame::Frame,
+    kinds::Has,
     limits::Working,
     resolve::Run,
     state::*,
@@ -294,10 +295,13 @@ impl Game {
                 rule: w.lasting.map(|e| (e.timestamp, w.index)),
             })
         };
-        let mut out: Vec<Shield> = self.working().filter_map(one).collect();
+        let mut out: Vec<Shield> = self.working(&[Has::Replace]).filter_map(one).collect();
         // Abilities on the stack have none.
         let elsewhere = self.players.iter().flat_map(|p| &p.graveyard).chain(&self.stack);
         for &obj in elsewhere {
+            if !self.has_kind(obj, Has::Replace) {
+                continue;
+            }
             let c = self.chars(obj);
             for (i, a) in c.abilities.iter().enumerate() {
                 if let Ability::Replace(what) = a
@@ -316,7 +320,8 @@ impl Game {
         out
     }
     fn has_shield(&self, about: impl Fn(&Would) -> bool) -> bool {
-        self.working().any(|w| matches!(w.ability, Ability::Replace(r) if about(&r.would)))
+        self.working(&[Has::Replace])
+            .any(|w| matches!(w.ability, Ability::Replace(r) if about(&r.would)))
     }
     pub(crate) fn may_change_draws(&self) -> bool {
         self.has_shield(|w| matches!(w, Would::DrawCards { .. }))
@@ -683,7 +688,7 @@ impl Game {
     /// Whatever can't enter stays where it is, or is put into the graveyard if it was a
     /// spell. [CR 614.12, 614.17c, 614.17d, 608.3e, 111.5, 701.40f, 701.58f]
     fn prepare(&mut self, f: &mut EventsFrame) {
-        let any = self.working().any(|w| about_entering(w.ability));
+        let any = self.all_working().any(|w| about_entering(w.ability));
         let mut i = 0;
         while i < f.items.len() {
             let Item { event, done, .. } = &f.items[i];

@@ -5,6 +5,7 @@ use crate::{
     decision::{Choice, Kind, Reason},
     eval::Scope,
     event::Event,
+    kinds::Has,
     state::Game,
     types::{Entity, ObjId, PlayerId},
 };
@@ -234,7 +235,7 @@ impl Game {
         p: PlayerId,
     ) -> Vec<(Choice, Vec<Cost>, Scope, Option<Event>)> {
         let mut out = vec![];
-        for w in self.working().filter(|w| w.you == p && w.lasting.is_none()) {
+        for w in self.working(&[Has::AfterRoll]).filter(|w| w.you == p && w.lasting.is_none()) {
             let Ability::AfterRoll { cost, reroll, once } = w.ability else { continue };
             let (obj, ability) = (w.source, w.index);
             if *reroll == f.rerolled || *once && self.times_used(obj, w.this) > 0 {
