@@ -63,6 +63,9 @@ pub struct Chars {
     /// These are the characteristics of a prepare spell. [CR 723.2a, 723.3d]
     #[serde(default, skip_serializing_if = "crate::card::is_false")]
     pub prepare: bool,
+    /// The numbers that are lit up on an Attraction. [CR 718.1]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub lights: Vec<u8>,
     pub mana_cost: Option<ManaCost>,
     pub colors: ColorSet,
     pub supertypes: Supertypes,
@@ -308,6 +311,7 @@ impl Chars {
         Chars {
             name: def.name.clone(),
             same_as: def.same_as.clone(),
+            lights: def.lights.first().cloned().unwrap_or_default(),
             prepare: false,
             mana_cost: def.mana_cost.clone(),
             // [CR 105.2, 105.2a, 105.2c, 202.2, 202.2a, 202.2b, 202.2c, 202.2d, 202.2e, 204.2]
@@ -351,6 +355,7 @@ impl Chars {
         Chars {
             name: "".into(),
             same_as: None,
+            lights: vec![],
             prepare: false,
             mana_cost: None,
             colors: ColorSet::EMPTY,

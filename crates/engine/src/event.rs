@@ -90,6 +90,10 @@ pub enum Event {
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         under: Vec<ObjId>,
     },
+    /// Randomize an Attraction deck. [CR 103.3a, 718.2]
+    ShuffleAttractions {
+        player: PlayerId,
+    },
     /// These players see these cards. [CR 701.20a, 701.20e]
     Reveal {
         cards: Vec<ObjId>,
@@ -1398,6 +1402,7 @@ impl Game {
                 self.turn.hits.clear();
                 self.turn.discarded.clear();
                 self.turn.worked.clear();
+                self.turn.visited.clear();
                 self.turn.done.clear();
                 self.turn.resolutions.clear();
                 self.turn.activated.clear();
@@ -1523,6 +1528,7 @@ impl Game {
                 (o.attached, o.timestamp) = (Some(*to), now);
             }
             Event::Shuffle { player, except, under } => self.shuffle(*player, except, under),
+            Event::ShuffleAttractions { player } => self.shuffle_attractions(*player),
             Event::Arrange { player, by, cards } => self.arrange(*player, *by, cards),
             Event::Reveal { cards, to } => self.show(cards, *to),
             Event::Search { player, whose, zones, top } => {
@@ -1705,6 +1711,9 @@ impl Game {
             Event::Did { act, player, what, to, .. } => {
                 if !self.turn.done.contains(&(*player, *act)) {
                     self.turn.done.push((*player, *act));
+                }
+                if *act == Act::Visit {
+                    self.turn.visited.extend(what.iter().map(|o| (*player, *o)));
                 }
                 if matches!(act, Act::Crew | Act::BecomeCrewed | Act::Saddle) {
                     self.turn.worked.extend(what.iter().map(|o| (*act, *o, *to)));
@@ -2150,6 +2159,19 @@ impl Game {
             self.players[player.index()].library.push(id);
         }
         self.players[player.index()].library.extend(rest);
+    }
+
+    /// The same for an Attraction deck. [CR 103.3a, 718.2]
+    fn shuffle_attractions(&mut self, player: PlayerId) {
+        let mut ids = std::mem::take(&mut self.players[player.index()].attractions);
+        self.shufflers[player.index()].shuffle(&mut ids);
+        for old in ids {
+            let o = self.obj(old).clone();
+            self.objects.retain(|o| o.id != old);
+            let id = self.new_id();
+            self.objects.insert(Object { id, known_by: PlayerSet::NONE, ..o });
+            self.players[player.index()].attractions.push(id);
+        }
     }
 
     /// Only the player who does it knows which card is where, so they become new objects

@@ -65,12 +65,22 @@ code = [
   "crates/engine/src/sagas.rs::lore_counters",
 ]
 tests = [
+  "crates/cards/tests/rules/attractions.rs::after_the_lore_counters",
   "crates/cards/tests/rules/frames.rs::a_saga",
 ]
 
 ["703.4g"]
 hash = "cab6a49d207d"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::step_step",
+  "crates/engine/src/sagas.rs::controls_attractions",
+]
+tests = [
+  "crates/cards/tests/rules/attractions.rs::after_the_lore_counters",
+  "crates/cards/tests/rules/attractions.rs::no_attractions_no_roll",
+  "crates/cards/tests/rules/attractions.rs::visiting_at_the_beginning_of_the_main_phase",
+]
 
 ["703.4h"]
 hash = "f84ef41fe1b3"

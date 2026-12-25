@@ -76,6 +76,10 @@ for c, t in faces:
         if a != b:
             print(f"MISMATCH {c['name']}: {what}: ours {a!r}, Oracle {b!r}")
             bad += 1
+    lights = t.get("attraction_lights")
+    if lights is not None and lights not in c.get("lights", []):
+        print(f"MISMATCH {c['name']}: no lights {lights}")
+        bad += 1
     if t.get("oracle_text"):
         print(f"{c['name']}: {t['oracle_text']!r}")
 print(f"{len(ours)} cards checked, {bad} problems")

@@ -63,6 +63,7 @@ const FILES: &[(&str, &str)] = &[
     ("ending.ron", include_str!("../data/ending.ron")),
     ("restarting.ron", include_str!("../data/restarting.ron")),
     ("parts.ron", include_str!("../data/parts.ron")),
+    ("attractions.ron", include_str!("../data/attractions.ron")),
     ("chance.ron", include_str!("../data/chance.ron")),
 ];
 
@@ -105,6 +106,18 @@ impl CardDb {
         self.0.get(name)
     }
 
+    /// The same, also for an Attraction with these numbers lit up: "Fortune Teller (2 4 6)".
+    /// There has to be one like that. [CR 718.1]
+    pub fn find(&self, name: &str) -> Option<Arc<CardDef>> {
+        if let Some(c) = self.get(name) {
+            return Some(c.clone());
+        }
+        let (name, lights) = name.strip_suffix(')')?.split_once(" (")?;
+        let lights: Vec<u8> = lights.split(' ').map(|n| n.parse().ok()).collect::<Option<_>>()?;
+        let c = self.get(name).filter(|c| c.lights.contains(&lights))?;
+        Some(Arc::new(CardDef { lights: vec![lights], ..(**c).clone() }))
+    }
+
     pub fn iter(&self) -> impl Iterator<Item = &Arc<CardDef>> {
         self.0.values()
     }
@@ -113,8 +126,8 @@ impl CardDb {
     pub fn deck(&self, list: &[(usize, &str)]) -> Result<Vec<Arc<CardDef>>, String> {
         let mut out = vec![];
         for (n, name) in list {
-            let c = self.get(name).ok_or_else(|| format!("unknown card {name:?}"))?;
-            out.extend(std::iter::repeat_n(c.clone(), *n));
+            let c = self.find(name).ok_or_else(|| format!("unknown card {name:?}"))?;
+            out.extend(std::iter::repeat_n(c, *n));
         }
         Ok(out)
     }

@@ -12,7 +12,7 @@ code = [
 hash = "377cf9774c8b"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::is_attraction",
   "crates/engine/src/token.rs",
   "crates/engine/src/view.rs::is_nonmodal",
   "crates/engine/src/view.rs::tap_for",
@@ -41,7 +41,7 @@ hash = "fb23b6fde6fc"
 status = "definitional"
 note = "What modal double-faced cards are."
 code = [
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::is_attraction",
   "crates/engine/src/view.rs::tap_for",
 ]
 

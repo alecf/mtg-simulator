@@ -19,9 +19,9 @@ mod _native {
     use serde::{Serialize, de::DeserializeOwned};
     use std::sync::Arc;
 
-    /// The cards of a deck and of its sideboard.
+    /// The cards of a deck, of its sideboard, and of its Attraction deck.
     type List = Vec<(String, usize)>;
-    type Deck = (List, List);
+    type Deck = (List, List, List);
 
     fn error(e: impl ToString) -> PyErr {
         PyValueError::new_err(e.to_string())
@@ -37,8 +37,9 @@ mod _native {
             let names: Vec<_> = d.iter().map(|(name, n)| (*n, name.as_str())).collect();
             CardDb::fixtures().deck(&names).map_err(error)
         };
-        let deck = |(main, sideboard): &Deck| {
-            Ok(mtg_engine::Deck { main: cards(main)?, sideboard: cards(sideboard)? })
+        let deck = |(main, sideboard, attractions): &Deck| {
+            let (main, sideboard) = (cards(main)?, cards(sideboard)?);
+            Ok(mtg_engine::Deck { main, sideboard, attractions: cards(attractions)? })
         };
         lists.iter().map(deck).collect()
     }
@@ -156,9 +157,16 @@ mod _native {
 
     #[pyfunction]
     fn card_names() -> Vec<String> {
-        // Dungeon cards are in no deck. [CR 309.2]
-        let in_decks = |c: &&Arc<CardDef>| !c.types.contains(CardType::Dungeon);
+        // Dungeon cards are in no deck, and Attractions in one of their own. [CR 309.2, 718.2]
+        let in_decks =
+            |c: &&Arc<CardDef>| !c.types.contains(CardType::Dungeon) && !c.is_attraction();
         CardDb::fixtures().iter().filter(in_decks).map(|c| c.name.to_string()).collect()
+    }
+
+    #[pyfunction]
+    fn attraction_names() -> Vec<String> {
+        let all = CardDb::fixtures().iter().filter(|c| c.is_attraction());
+        all.map(|c| c.name.to_string()).collect()
     }
 
     /// Play a series of games in parallel, without holding the GIL. If `check` is

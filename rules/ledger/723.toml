@@ -9,7 +9,7 @@ note = "What the frame of a preparation card looks like."
 hash = "85dfa2fdddd0"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::is_attraction",
   "crates/engine/src/view.rs::of_card",
   "crates/engine/src/view.rs::tap_for",
 ]

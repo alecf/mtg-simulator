@@ -282,6 +282,10 @@ impl Game {
                 v.retain(|e| self.has_qualities(*e, f, s));
                 v
             }
+            Ref::TopAttraction(of) => {
+                let top = |p| self.player(p).attractions.last().map(|o| Entity::Object(*o));
+                self.ref_players(of, s).into_iter().filter_map(top).collect()
+            }
             Ref::Top { of, count } => {
                 let n = self.count(count, s);
                 let there = |o: &&ObjId| !self.is_moving(**o);
@@ -471,6 +475,11 @@ impl Game {
                     Entity::Player(p) => &self.player(p).counters,
                 };
                 all.map(|e| of(e).values().sum::<u32>() as i32).sum()
+            }
+            Value::Visited(r) => {
+                let who = self.ref_players(r, s);
+                let theirs = self.turn.visited.iter().filter(|(p, _)| who.contains(p));
+                theirs.map(|(_, o)| o).collect::<std::collections::BTreeSet<_>>().len() as i32
             }
             // [CR 607.2e, 706.8c]
             Value::MostStoredAlike => {
@@ -862,9 +871,11 @@ impl Game {
         }
         for z in look {
             let lists: Vec<&[ObjId]> = match z {
-                Zone::Library | Zone::Hand | Zone::Graveyard | Zone::Outside => {
-                    self.apnap().map(|p| self.zone(z, p)).collect()
-                }
+                Zone::Library
+                | Zone::Hand
+                | Zone::Graveyard
+                | Zone::Outside
+                | Zone::Attractions => self.apnap().map(|p| self.zone(z, p)).collect(),
                 _ => vec![self.zone(z, s.you)],
             };
             let ids = lists.into_iter().flatten().map(|o| Entity::Object(*o));
@@ -1126,6 +1137,10 @@ impl Game {
             Filter::Power(cmp, v) => c.power.is_some_and(|p| cmp.holds(p, self.value(v, s, None))),
             Filter::Toughness(cmp, v) => {
                 c.toughness.is_some_and(|t| cmp.holds(t, self.value(v, s, None)))
+            }
+            Filter::LitUp(v) => {
+                let n = self.value(v, s, None);
+                c.lights.iter().any(|l| i32::from(*l) == n)
             }
             Filter::ManaValue(cmp, v) => cmp.holds(self.mana_value(id), self.value(v, s, None)),
             Filter::EvenManaValue => self.mana_value(id) % 2 == 0,

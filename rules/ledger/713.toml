@@ -5,7 +5,7 @@ hash = "823b9daaa66d"
 status = "definitional"
 note = "What a meld card looks like; `Other::Meld` in the card data marks one."
 code = [
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::is_attraction",
   "crates/engine/src/merged.rs::is_meld_card",
 ]
 
@@ -13,7 +13,7 @@ code = [
 hash = "afd192ef3cc7"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::is_attraction",
   "crates/engine/src/merged.rs::melded",
 ]
 tests = [

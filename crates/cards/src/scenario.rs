@@ -62,10 +62,14 @@ impl Default for Scenario {
 /// `"2 Forest; Hill Giant (tapped)"` as counts, names, and notes.
 fn parse_list(list: &str) -> Vec<(usize, &str, Vec<&str>)> {
     let entries = list.split(';').map(str::trim).filter(|e| !e.is_empty());
+    // The numbers lit up on an Attraction are part of what `CardDb::find` takes.
+    let lights = |notes: &str| notes.split(' ').all(|n| n.parse::<u8>().is_ok());
     let parse = |e| {
         let (e, notes) = match str::strip_suffix(e, ')').and_then(|e| e.rsplit_once(" (")) {
-            Some((name, notes)) => (name, notes.split(',').map(str::trim).collect()),
-            None => (e, vec![]),
+            Some((name, notes)) if !lights(notes) => {
+                (name, notes.split(',').map(str::trim).collect())
+            }
+            _ => (e, vec![]),
         };
         match e.split_once(' ').map(|(n, name)| (n.parse(), name)) {
             Some((Ok(n), name)) if CardDb::fixtures().get(e).is_none() => (n, name, notes),
@@ -101,8 +105,8 @@ impl Scenario {
         self
     }
     fn card(&self, name: &str) -> Arc<CardDef> {
-        let card = self.own.get(name).or_else(|| CardDb::fixtures().get(name));
-        card.unwrap_or_else(|| panic!("no card {name:?}")).clone()
+        let card = self.own.find(name).or_else(|| CardDb::fixtures().find(name));
+        card.unwrap_or_else(|| panic!("no card {name:?}"))
     }
 
     fn place(mut self, player: PlayerId, zone: Zone, list: &str) -> Self {
@@ -168,6 +172,12 @@ impl Scenario {
             cards.extend(vec![self.card(name); n]);
         }
         self.builder = self.builder.deck(p, cards);
+        self
+    }
+    /// An Attraction deck, top card first. Not shuffled when starting from a position.
+    pub fn attractions(mut self, p: PlayerId, list: &str) -> Self {
+        let cards: Vec<_> = list.split(';').map(|name| self.card(name.trim())).collect();
+        self.builder = self.builder.attractions(p, cards);
         self
     }
     /// Cards outside the game.

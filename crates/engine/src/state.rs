@@ -38,6 +38,9 @@ pub enum Zone {
     Stack,
     Exile,
     Command,
+    /// The part of the command zone where a player's Attraction deck is, in a random order that
+    /// nobody knows. Attraction cards that lie there face up are in `Command`. [CR 718.2, 718.6a]
+    Attractions,
     /// Outside the game, where sideboards are. No zone at all by the rules, but a place
     /// for cards that effects can bring in. [CR 400.11, 400.11a]
     Outside,
@@ -46,7 +49,7 @@ pub enum Zone {
 impl Zone {
     /// [CR 400.2]
     pub fn is_hidden(self) -> bool {
-        matches!(self, Zone::Library | Zone::Hand | Zone::Outside)
+        matches!(self, Zone::Library | Zone::Hand | Zone::Outside | Zone::Attractions)
     }
 }
 
@@ -694,6 +697,8 @@ pub struct Player {
     /// Effects apply to them only if they look for cards in `Zone::Outside`.
     /// [CR 100.4, 108.3b, 400.11a, 400.11c]
     pub outside: Vec<ObjId>,
+    /// Their Attraction deck, the top card last. Nobody knows the order. [CR 718.2]
+    pub attractions: Vec<ObjId>,
     pub mana: Vec<Mana>,
     pub lands_played: u32,
     /// Their chosen companion, while it is outside the game or even after that. [CR 702.139a]
@@ -851,6 +856,8 @@ pub struct Turn {
     /// What was tapped to crew or saddle something this turn, or became crewed.
     /// [CR 702.122c, 702.171c]
     pub(crate) worked: Vec<(Act, ObjId, Option<ObjId>)>,
+    /// The Attractions that players have visited this turn. [CR 701.52a]
+    pub(crate) visited: Vec<(PlayerId, ObjId)>,
     /// The keyword actions that players have done this turn. [CR 603.1b]
     pub(crate) done: Vec<(PlayerId, Act)>,
     /// How many times abilities have resolved this turn. [CR 603.7h]
@@ -1317,6 +1324,7 @@ impl Game {
             Zone::Hand => &p.hand,
             Zone::Graveyard => &p.graveyard,
             Zone::Outside => &p.outside,
+            Zone::Attractions => &p.attractions,
             Zone::Battlefield => &self.battlefield,
             Zone::Stack => &self.stack,
             Zone::Exile => &self.exile,
@@ -1330,6 +1338,7 @@ impl Game {
             Zone::Hand => &mut p.hand,
             Zone::Graveyard => &mut p.graveyard,
             Zone::Outside => &mut p.outside,
+            Zone::Attractions => &mut p.attractions,
             Zone::Battlefield => &mut self.battlefield,
             Zone::Stack => &mut self.stack,
             Zone::Exile => &mut self.exile,
@@ -1430,9 +1439,11 @@ impl Game {
             listed.extend(p.hand.iter().map(|o| (*o, Zone::Hand, owner)));
             listed.extend(p.graveyard.iter().map(|o| (*o, Zone::Graveyard, owner)));
             listed.extend(p.outside.iter().map(|o| (*o, Zone::Outside, owner)));
+            listed.extend(p.attractions.iter().map(|o| (*o, Zone::Attractions, owner)));
         }
         listed.sort_unstable();
-        let private = |z| matches!(z, Zone::Library | Zone::Hand | Zone::Graveyard | Zone::Outside);
+        let shared = [Zone::Battlefield, Zone::Stack, Zone::Exile, Zone::Command];
+        let private = |z| !shared.contains(&z);
         let present = self.objects.iter().filter(|o| o.departed.is_none());
         let expected = present.map(|o| (o.id, o.zone, private(o.zone).then_some(o.owner)));
         if !expected.eq(listed.iter().copied()) {

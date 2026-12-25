@@ -32,7 +32,10 @@ def test_python_understands_every_card() -> None:
     """Games with all cards never show Python something it can't read."""
     names = mtg_sim.card_names()
     lands = ["Mountain", "Island", "City of Brass", "Plains", "Swamp"]
-    deck = dict.fromkeys(names, 1) | dict.fromkeys(lands, len(names) // 12)
+    main = dict.fromkeys(names, 1) | dict.fromkeys(lands, len(names) // 12)
+    attractions = dict.fromkeys(mtg_sim.attraction_names(), 1)
+    assert attractions and not attractions.keys() & main.keys()
+    deck = mtg_sim.DeckWithSideboard(main, "", attractions)
     seen: set[str] = set()
     choose = random_agent(1)
 
@@ -160,6 +163,15 @@ def test_sideboards() -> None:
     assert view.players[1].sideboard == ()
     results = simulate([deck, deck], games=4, check=10)
     assert len(results) == 4
+
+
+def test_attractions() -> None:
+    rides = "1 Fortune Teller (2 4 6)\n1 Trash Bin\n1 Clown Extruder"
+    deck = mtg_sim.DeckWithSideboard({"Swamp": 40}, "", rides)
+    view = Game([deck, GREEN]).observe(1)
+    assert [p.attraction_deck_size for p in view.players] == [3, 0]
+    with pytest.raises(ValueError, match="unknown card"):
+        Game([mtg_sim.DeckWithSideboard(GREEN, "", "1 Trash Bin (1 2)"), GREEN])
 
 
 def test_mistakes_are_reported() -> None:

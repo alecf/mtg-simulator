@@ -96,7 +96,8 @@ impl Game {
             new.outside.clone_from(&old.outside);
         }
         for (card, _) in self.cards_there().into_iter().filter(|(_, o)| !stays(o)) {
-            g.put_card(card, Zone::Library);
+            let zone = self.deck_of(card);
+            g.put_card(card, zone);
         }
         g.turn.active = by;
         g.frames = vec![Frame::Turn, Frame::Run(f), Frame::Setup(Setup::Companions(0))];
@@ -108,7 +109,9 @@ impl Game {
     /// it as well. [CR 730.1, 730.2, 730.4, 730.6]
     pub(crate) fn begin_subgame(&mut self, winners: Slot) {
         let mut g = self.another();
-        let hidden = |o: &Object| matches!(o.zone, Zone::Library | Zone::Outside);
+        // Attraction decks go along, and Attractions that lie face up don't. [CR 730.2a]
+        let hidden =
+            |o: &Object| matches!(o.zone, Zone::Library | Zone::Outside | Zone::Attractions);
         let cards = self.cards_there().into_iter().filter(|(_, o)| hidden(o));
         let cards: Vec<_> = cards.map(|(c, o)| (c, o.id, o.zone)).collect();
         for (card, id, zone) in cards {
@@ -128,7 +131,8 @@ impl Game {
         let main = self.main.take().expect("this is a subgame");
         let MainGame { mut game, winners } = *main;
         for (card, o) in self.cards_there() {
-            let zone = if o.zone == Zone::Outside { Zone::Outside } else { Zone::Library };
+            // [CR 730.5a]
+            let zone = if o.zone == Zone::Outside { o.zone } else { self.deck_of(card) };
             // The numbers used in the subgame aren't used again.
             game.next_obj = game.next_obj.max(self.next_obj);
             game.put_card(card, zone);
@@ -156,7 +160,17 @@ impl Game {
         }
         *self = game;
         self.apply_layers();
+        self.propose(self.shuffle_all());
+    }
+    /// The deck that a card begins the game in.
+    fn deck_of(&self, card: CardId) -> Zone {
+        if self.card(card).def.is_attraction() { Zone::Attractions } else { Zone::Library }
+    }
+    /// All players shuffle their decks. [CR 103.3, 103.3a, 718.2]
+    pub(crate) fn shuffle_all(&self) -> Vec<Event> {
         let shuffle = |player| Event::Shuffle { player, except: vec![], under: vec![] };
-        self.propose(self.apnap().map(shuffle).collect());
+        let supplementary = self.apnap().filter(|p| !self.player(*p).attractions.is_empty());
+        let supplementary = supplementary.map(|player| Event::ShuffleAttractions { player });
+        self.apnap().map(shuffle).chain(supplementary).collect()
     }
 }

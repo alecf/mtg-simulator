@@ -48,8 +48,13 @@ tests = [
 
 ["730.2a"]
 hash = "cd007775fd43"
-status = "todo"
-note = "M8: supplementary decks."
+status = "implemented"
+code = [
+  "crates/engine/src/new_games.rs::begin_subgame",
+]
+tests = [
+  "crates/cards/tests/rules/attractions.rs::attractions_in_a_subgame",
+]
 
 ["730.2b"]
 hash = "c236d081473a"
@@ -113,8 +118,13 @@ examples = [
 
 ["730.5a"]
 hash = "c7abca761754"
-status = "todo"
-note = "M8: supplementary decks."
+status = "implemented"
+code = [
+  "crates/engine/src/new_games.rs::end_subgame",
+]
+tests = [
+  "crates/cards/tests/rules/attractions.rs::attractions_in_a_subgame",
+]
 
 ["730.5b"]
 hash = "5470fa260e45"

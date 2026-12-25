@@ -28,6 +28,7 @@ code = [
   "crates/engine/src/new_games.rs::restart",
 ]
 tests = [
+  "crates/cards/tests/rules/attractions.rs::restarting_with_attractions",
   "crates/cards/tests/rules/layout_examples.rs::living_wish_and_a_restart",
   "crates/cards/tests/rules/new_games.rs::restart",
 ]

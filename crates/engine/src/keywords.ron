@@ -739,6 +739,11 @@
     )],
     // What it does and its number are filled in by `keywords.rs`. [CR 715.2, 715.2b]
     Chapter: [Triggered(when: CountersPut(kind: "lore", what: [This]), body: (effects: []))],
+    // What it does is filled in by `keywords.rs`. [CR 702.159a, 718.5]
+    Visit: [Triggered(
+        when: Does(act: RollToVisit, who: You), only_if: Is(This, [LitUp(TriggeringAmount)]),
+        body: (effects: []),
+    )],
     // [CR 702.155b, 715.3b]
     ReadAhead: [Replace(
         would: Enter(what: [This]), only_if: Is(This, [Subtype("Saga")]),

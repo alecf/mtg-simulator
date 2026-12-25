@@ -939,6 +939,8 @@ class PlayerView:
     counters: Mapping[str, int]
     hand_size: int
     library_size: int
+    #: How many cards there are in their Attraction deck.
+    attraction_deck_size: int
     #: Cards in hand that the viewer knows: all of them, for their own hand.
     hand: tuple[Card, ...]
     #: Known cards in the library by distance from the top.
@@ -1076,6 +1078,7 @@ def _player(j: Json) -> PlayerView:
         counters=j["counters"],
         hand_size=j["hand_size"],
         library_size=j["library_size"],
+        attraction_deck_size=j["attraction_deck_size"],
         hand=_cards(j["hand"]),
         library={depth: _card(c) for depth, c in j["library"]},
         graveyard=_cards(j["graveyard"]),

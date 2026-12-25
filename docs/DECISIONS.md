@@ -232,3 +232,10 @@ decklist) until a card has been brought in without being shown.
   abilities trigger, once nobody changes anything any more. A rerolled die is still the same roll.
 - **An action in which a coin was flipped or a die rolled isn't taken back**, like one that revealed a
   card (734.1 names only libraries): otherwise players could try again until the result suits them.
+- **Attraction decks are a zone of their own here** (`Zone::Attractions`), though the rules put them in
+  the command zone (718.2): face down, in an order nobody knows, and never touched by effects. The
+  junkyard is the owner's cards in the ordinary command zone (718.6a). They do nothing there.
+- **Attractions are visited together** (701.52a): one event for each, at the same time, so that
+  "whenever you visit an Attraction" triggers for each and nobody orders the visits.
+- **How big an Attraction deck has to be isn't checked by a game**, like the size of a deck. That it
+  has only Attractions, and that other decks have none, is (108.5, 718.2).

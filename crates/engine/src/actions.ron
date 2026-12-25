@@ -549,6 +549,24 @@
     ])],
     ChooseRingBearer: [],
 
+    // Nothing if there is none. [CR 701.51a, 701.51b, 701.51c, 718.3]
+    OpenAttraction: [ForEach(what: Slot("#who"), slot: "#p", do: [
+        Move(
+            what: TopAttraction(Slot("#p")), to: Battlefield, under: Owner, slot: "#out",
+        ),
+        If(cond: Exists([Among(Slot("#out"))]), then: [
+            Did(act: OpenAttraction, who: Slot("#p"), what: Slot("#out")),
+        ]),
+    ])],
+    // They have been visited together with that, before anything can trigger. [CR 701.52a]
+    RollToVisit: [ForEach(what: Slot("#who"), slot: "#p", do: [
+        RollDice(who: Slot("#p"), sides: 6, slot: "#roll"),
+        Did(act: RollToVisit, who: Slot("#p"), count: Stored("#roll")),
+        Did(act: Visit, who: Slot("#p"), what: All([
+            Subtype("Attraction"), ControlledBy(Slot("#p")), LitUp(Stored("#roll")),
+        ])),
+    ])],
+    Visit: [],
     Firebend: [],
     BeamUp: [],
     Gift: [],

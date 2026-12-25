@@ -47,8 +47,15 @@ note = "M7: Sagas."
 
 ["505.5"]
 hash = "700453bbb7db"
-status = "todo"
-note = "M7: Attractions."
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::step_step",
+  "crates/engine/src/sagas.rs::controls_attractions",
+]
+tests = [
+  "crates/cards/tests/rules/attractions.rs::no_attractions_no_roll",
+  "crates/cards/tests/rules/attractions.rs::visiting_at_the_beginning_of_the_main_phase",
+]
 
 ["505.6"]
 hash = "9f1762f6da5f"

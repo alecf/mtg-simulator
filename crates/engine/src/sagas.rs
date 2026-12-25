@@ -62,6 +62,11 @@ impl Game {
         };
         theirs.map(put).collect()
     }
+    /// Whether they roll to visit their Attractions then. [CR 505.5, 703.4g, 718.4]
+    pub(crate) fn controls_attractions(&self, p: PlayerId) -> bool {
+        let theirs = |o: &&ObjId| self.obj(**o).controller == Some(p);
+        self.battlefield.iter().filter(theirs).any(|o| self.chars(*o).is_a("Attraction"))
+    }
     /// The sacrifice of a Saga whose last chapter is over. [CR 704.5s, 715.4]
     pub(crate) fn finished_saga(&self, obj: ObjId) -> Option<Event> {
         let c = self.chars(obj);
