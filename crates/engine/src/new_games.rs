@@ -81,7 +81,7 @@ impl Game {
 
     /// The game ends and a new one begins, with all cards but those in `kept`, which stay in
     /// exile. `f` goes on just before the first turn.
-    /// [CR 728.1, 728.1a, 728.2, 728.4, 728.5, 728.6]
+    /// [CR 728.1, 728.1a, 728.2, 728.4, 728.5, 728.6, 801.17]
     pub(crate) fn restart(&mut self, by: PlayerId, kept: &[ObjId], f: Box<Run>) {
         let mut g = self.another();
         g.main = self.main.take();

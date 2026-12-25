@@ -27,6 +27,7 @@ Basic lands need no ability: a basic land type brings its own (305.6).
 |---|---|
 | What an instant or sorcery does | `Spell(body)` |
 | "[Cost]: [effect]" | `Activated(cost, body, ...)` |
+| "Any player may activate this ability" | `Activated(cost, anybody: true, body)`; `You` is whoever activates it |
 | "When/Whenever/At ..." | `Triggered(when, only_if, body, ...)`; `only_if` is an intervening "if" |
 | "[These] get/have/are/lose ..." | `Static(what, does, only_if)` |
 | "[This]'s power is equal to ...", changeling | `Defines(does)` (characteristic-defining, 604.3) |

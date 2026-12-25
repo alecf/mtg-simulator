@@ -131,6 +131,8 @@ pub enum Reason {
     AssignSector,
     /// Which player chooses the modes. [CR 700.2e]
     WhoChooses,
+    /// Which opponent is the defending player. [CR 507.1]
+    DefendingPlayer,
     /// Whose life total one of the players gets. [CR 119.7, 119.8]
     LifeTotal,
     /// What goes into the first of two piles. The rest is the second. [CR 700.3]

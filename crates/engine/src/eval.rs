@@ -60,6 +60,8 @@ pub struct Scope {
     pub assumed: Vec<Slot>,
     /// The same for how many modes are chosen.
     pub modes: Option<u32>,
+    /// Range of influence doesn't matter for this. [CR 801.5c]
+    pub beyond: bool,
 }
 
 /// What is known about the mana that permanents could produce. [CR 106.7]
@@ -125,6 +127,7 @@ impl Scope {
             as_though: vec![],
             assumed: vec![],
             modes: None,
+            beyond: false,
         }
     }
     pub(crate) fn paying(self, paying: Paying) -> Self {
@@ -228,6 +231,10 @@ impl Game {
         if s.of_static {
             let there = |o| o == s.source || self.present(o).is_some();
             out.retain(|e| e.object().is_none_or(there));
+        }
+        // [CR 801.10, 801.11]
+        if !s.beyond && self.is_limited(s.you) {
+            out.retain(|e| self.in_range(s.you, *e));
         }
         out
     }
@@ -979,6 +986,11 @@ impl Game {
             }
         }
         if e.player().is_some() && !filters.iter().any(about_players) {
+            return false;
+        }
+        // For targets, choices, effects, and what triggers or is replaced alike.
+        // [CR 801.4, 801.5a, 801.7, 801.7a, 801.8, 801.9, 801.10, 801.11, 801.13b]
+        if !s.beyond && !self.in_range(s.you, e) {
             return false;
         }
         filters.iter().all(|f| self.quality(e, f, s))

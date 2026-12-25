@@ -74,6 +74,7 @@ mod planeswalkers;
 mod preparing;
 mod preventing;
 mod protecting;
+mod ranges;
 mod rare_keywords;
 mod replaced_events;
 mod replacing;

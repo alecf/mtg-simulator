@@ -693,15 +693,17 @@ impl Game {
                     },
                     _ => return out,
                 };
+                // If it says nothing about the blockers, they can be out of range. [CR 801.7]
+                let any = !each && by.is_empty() && *least == 1;
                 for a in self.turn.attackers.iter().filter(|a| is(a.obj, what)) {
                     let new = blocks.iter().filter(|x| x.1 == a.obj).map(|x| x.0);
-                    let new: Vec<_> = new.filter(|b| is(*b, by)).collect();
+                    let new: Vec<_> = new.filter(|b| any || is(*b, by)).collect();
                     if *each {
                         let one = |b: ObjId| Cause { other: Some(b.into()), ..object(a.obj) };
                         out.extend(new.into_iter().map(one));
                         continue;
                     }
-                    let now = a.blockers.iter().filter(|b| is(**b, by)).count();
+                    let now = a.blockers.iter().filter(|b| any || is(**b, by)).count();
                     if reaches(*least, now, new.len(), before) {
                         out.push(Cause { amount: now as i32, ..object(a.obj) });
                     }

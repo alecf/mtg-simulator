@@ -2433,6 +2433,7 @@ fn games_with_disguises_keep_all_invariants() {
 const DECKS: &[&[(usize, &str)]] = &[
     SEVERAL_WHITE_BLUE,
     SEVERAL_BLACK,
+    WITHIN_RANGE,
     BLUE_RED,
     ACTIONS_BLUE_GREEN,
     ACTIONS_THE_REST,
@@ -2564,6 +2565,35 @@ fn games_with_three_players_keep_every_promise() {
 fn games_with_four_players_keep_every_promise() {
     let m = table(&[SEVERAL_BLACK, NEWER_WHITE_BLUE_BLACK, SEVERAL_WHITE_BLUE, TERMS]);
     check_many(&m, 91, games(60), 12, None).unwrap();
+}
+// Whose effects reach whom matters for these.
+const WITHIN_RANGE: &[(usize, &str)] = &[
+    (24, "City of Brass"),
+    (3, "Lava Axe"),
+    (4, "Captain's Maneuver"),
+    (3, "Coat of Arms"),
+    (4, "Extractor Demon"),
+    (3, "Aether Storm"),
+    (4, "Memnite"),
+    (3, "Pyroclasm"),
+    (3, "Cuombajj Witches"),
+    (3, "Fact or Fiction"),
+];
+// [CR 801.2a, 801.2c, 803.1, 507.1]
+#[test]
+fn games_with_limited_range_keep_every_promise() {
+    let several = [
+        (Attacks::Several, vec![1], 5),
+        (Attacks::One, vec![1, 2, 0], 4),
+        (Attacks::Left, vec![1], 4),
+        (Attacks::Right, vec![], 3),
+    ];
+    let decks = [WITHIN_RANGE, SEVERAL_BLACK, SEVERAL_WHITE_BLUE, WITHIN_RANGE, TERMS];
+    for (i, (attacks, ranges, players)) in several.into_iter().enumerate() {
+        let mut m = table(&decks[..players]);
+        m.config = Config { attacks, ranges, ..m.config };
+        check_many(&m, 120 + i as u64, games(30), 12, None).unwrap();
+    }
 }
 /// Every deck of the other tests, at tables of five.
 // [CR 800.4]

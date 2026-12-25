@@ -19,6 +19,7 @@ hash = "6570c9c147af"
 status = "implemented"
 code = [
   "crates/engine/src/combat.rs::attackable",
+  "crates/engine/src/reach.rs::may_be_attacked",
 ]
 tests = [
   "crates/cards/tests/rules/combat.rs::unblocked_attackers_damage_the_player",
@@ -28,8 +29,16 @@ tests = [
 
 ["506.2a"]
 hash = "40f5f7890799"
-status = "todo"
-note = "M8: several opponents."
+status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::step_step",
+  "crates/engine/src/reach.rs::may_be_attacked",
+  "crates/engine/src/reach.rs::step_defender",
+  "crates/engine/src/state.rs::plan",
+]
+tests = [
+  "crates/cards/tests/rules/ranges.rs::one_defending_player",
+]
 
 ["506.2b"]
 hash = "892115c08f2e"

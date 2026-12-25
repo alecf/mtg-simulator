@@ -62,10 +62,12 @@ status = "implemented"
 code = [
   "crates/engine/src/announce.rs::activations",
   "crates/engine/src/announce.rs::usable_by",
+  "crates/engine/src/card.rs::hand",
 ]
 tests = [
   "crates/cards/tests/rules/abilities.rs::activating_an_ability",
   "crates/cards/tests/rules/abilities.rs::an_ability_in_the_graveyard",
+  "crates/cards/tests/rules/ranges.rs::aether_storm",
 ]
 
 ["602.2a"]

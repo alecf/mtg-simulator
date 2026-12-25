@@ -822,7 +822,7 @@ impl Game {
     }
     /// Whether an effect says that this can't happen. [CR 101.2, 614.17]
     pub(crate) fn cant_happen(&self, e: &Event) -> bool {
-        if self.concerns_nobody(e) {
+        if self.concerns_nobody(e) || self.is_out_of_reach(e) {
             return true;
         }
         match e {
@@ -837,6 +837,7 @@ impl Game {
                 matches!(c, Cant::BeDestroyed(what) if self.has_qualities((*obj).into(), what, &s))
             }),
             // Conceding doesn't come here: it works no matter what. [CR 101.1, 104.3a]
+            Event::LoseGame { reason: crate::state::LossReason::Drawn, .. } => false,
             Event::LoseGame { player, .. } => self.cant_lose(*player),
             Event::WinGame { player } => self.cant_win(*player),
             // [CR 113.6i, 614.17d]

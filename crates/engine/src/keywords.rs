@@ -153,6 +153,7 @@ fn together(keyword: Ability, own: Option<&Ability>) -> Ability {
     };
     let conditions: Vec<_> = k.only_if.iter().chain(&own.only_if).cloned().collect();
     Ability::Activated(Arc::new(Activated {
+        anybody: false,
         cost: [&k.cost[..], &own.cost[..]].concat(),
         body: own.body.clone(),
         sorcery_speed: k.sorcery_speed || own.sorcery_speed,

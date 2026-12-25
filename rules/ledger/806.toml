@@ -15,15 +15,18 @@ note = "The options are fields of `Config`, which doesn't change once a game is 
 
 ["806.2a"]
 hash = "3fa31b483e38"
-status = "todo"
-note = "M8: limited range of influence."
+status = "definitional"
+note = "An option that usually isn't used, and `Config::ranges` is empty by default. One number in it gives each player the same range."
 
 ["806.2b"]
 hash = "a019d1e912ef"
-status = "todo"
-note = "M8: attacking left or right."
+status = "implemented"
+code = [
+  "crates/engine/src/state.rs::plan",
+]
 tests = [
   "crates/cards/tests/rules/multiplayer.rs::attacking_two_players",
+  "crates/cards/tests/rules/ranges.rs::attacking_left_or_right",
 ]
 
 ["806.2c"]

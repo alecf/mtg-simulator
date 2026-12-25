@@ -484,6 +484,10 @@ pub enum Event {
     },
     /// [CR 104.4b]
     DrawGame,
+    /// Somebody is the defending player in this combat. [CR 507.1]
+    Defending {
+        player: PlayerId,
+    },
     /// An ability, or a copy outside the stack, ceases to exist. [CR 608.2n, 704.5e]
     Cease {
         obj: ObjId,
@@ -1538,11 +1542,13 @@ impl Game {
                 self.turn.resolutions.clear();
                 self.turn.activated.clear();
                 self.turn.defenders.clear();
+                self.turn.defending = None;
                 self.turn.attacked.clear();
                 self.turn.begun.clear();
                 self.turn.ignored.clear();
                 self.take_control(*player);
                 self.turn.active = *player;
+                self.settle_ranges();
                 self.turn.entered = None;
                 self.turn.queue = Step::Untap.plan();
                 // In games with more than two players nobody skips it. [CR 103.8a, 103.8c, 800.7]
@@ -1888,6 +1894,7 @@ impl Game {
                     self.result = Some(GameResult::Win(*player));
                 }
             }
+            Event::Defending { player } => self.turn.defending = Some(*player),
             Event::DrawGame => {
                 self.result.get_or_insert(GameResult::Draw);
             }
@@ -2439,7 +2446,8 @@ impl Game {
 
     /// Who can protect a battle that `you` control. [CR 310.9a, 310.12a]
     pub(crate) fn protectors(&self, battle: &Chars, you: PlayerId) -> Vec<PlayerId> {
-        if battle.is_siege() { self.apnap().filter(|p| *p != you).collect() } else { vec![you] }
+        let near = |p: &PlayerId| *p != you && self.in_range(you, (*p).into());
+        if battle.is_siege() { self.apnap().filter(near).collect() } else { vec![you] }
     }
 
     /// The permanents that these events take from the battlefield, as they are before that, and

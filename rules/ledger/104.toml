@@ -35,6 +35,7 @@ code = [
   "crates/engine/src/card.rs::any",
   "crates/engine/src/event.rs",
   "crates/engine/src/event.rs::apply",
+  "crates/engine/src/reach.rs::wins",
   "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [
@@ -139,8 +140,13 @@ note = "M8: teams."
 
 ["104.3h"]
 hash = "e7493e940d9b"
-status = "todo"
-note = "M8: limited range of influence."
+status = "implemented"
+code = [
+  "crates/engine/src/reach.rs::wins",
+]
+tests = [
+  "crates/cards/tests/rules/ranges.rs::winning_within_range",
+]
 
 ["104.3i"]
 hash = "ea5f93cf70f1"
@@ -215,13 +221,23 @@ note = "M8: teams."
 
 ["104.4e"]
 hash = "60713f6fd8bd"
-status = "todo"
-note = "M8: limited range of influence."
+status = "implemented"
+code = [
+  "crates/engine/src/reach.rs::drawn_for",
+]
+tests = [
+  "crates/cards/tests/rules/ranges.rs::a_draw_within_range",
+]
 
 ["104.4f"]
 hash = "2355a77cb338"
-status = "todo"
-note = "M8: limited range of influence."
+status = "implemented"
+code = [
+  "crates/engine/src/reach.rs::drawn_for",
+]
+tests = [
+  "crates/cards/tests/rules/ranges.rs::a_loop_within_range",
+]
 
 ["104.4g"]
 hash = "20edc2250b39"

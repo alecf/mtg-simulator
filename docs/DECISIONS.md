@@ -301,3 +301,13 @@ decklist) until a card has been brought in without being shown.
   "blocks alone" triggers only then, although defending players block one after another.
 - **Players sit in the order in which they are given** (800.5). Seating them at random (806.3) is up to
   whoever makes the game, later the batch runner.
+- **Limited range of influence works in one place** (801): `has_qualities` says no to whatever is out of range
+  of the controller of a spell or ability. Targets, choices, effects, triggers, and prevention all ask it.
+  Named objects such as "that player" are checked as an effect looks them up (`refs`). Combat damage
+  isn't limited, since creatures can only attack within range anyway.
+- **Seats close up as the next turn begins** (801.2c). Attacking left or right (803.1a, 803.1b) goes by the
+  next player who is still in the game, at once.
+- **Players for whom the game is a draw, while others go on** (104.4e, 104.4f), leave it with the reason `Drawn`.
+  The game's result is that of the players who go on.
+- **Who is part of a loop** (801.16): the controllers of what is next to resolve while the states come round
+  again. What waits below on the stack all the while isn't part of it.

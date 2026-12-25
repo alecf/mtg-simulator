@@ -758,6 +758,7 @@ Reason = Literal[
     "KeepStickers",
     "WhoChooses",
     "LifeTotal",
+    "DefendingPlayer",
     "Separate",
     "ChoosePile",
     "Permission",
@@ -1082,6 +1083,8 @@ class PlayerView:
     lost: str | None
     #: The names of the cards they had face down when they left the game.
     shown: tuple[str, ...]
+    #: The players within their range of influence, themselves included.
+    reach: tuple[int, ...]
 
 
 @dataclass(frozen=True, slots=True)
@@ -1111,6 +1114,8 @@ class Observation:
     monarch: int | None
     #: Who has the initiative.
     initiative: int | None
+    #: The opponent chosen as the defending player this combat (option `attacks="One"`).
+    defending: int | None
     players: tuple[PlayerView, ...]
     battlefield: tuple[Card, ...]
     #: Permanents that are phased out, so that nothing sees them.
@@ -1241,6 +1246,7 @@ def _player(j: Json) -> PlayerView:
         mulligans=j["mulligans"],
         lost=j["lost"],
         shown=tuple(j["shown"]),
+        reach=tuple(j["reach"]),
     )
 
 
@@ -1253,6 +1259,7 @@ def observation_from_json(j: Json) -> Observation:
         time=j["time"],
         monarch=j["monarch"],
         initiative=j["initiative"],
+        defending=j["defending"],
         players=tuple(map(_player, j["players"])),
         battlefield=_cards(j["battlefield"]),
         phased_out=_cards(j["phased_out"]),

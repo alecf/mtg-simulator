@@ -110,13 +110,14 @@ impl Game {
     /// "Defending player" for what this scope is about. [CR 508.5, 508.5a, 802.2a]
     pub(crate) fn defender_of(&self, s: &Scope) -> Option<PlayerId> {
         let of = |o: &ObjId| self.turn.defenders.iter().rev().find(|x| x.0 == *o).map(|x| x.1);
-        s.defender.or_else(|| s.cause.objects.iter().chain([&s.source]).find_map(of))
+        let attacked = || s.cause.objects.iter().chain([&s.source]).find_map(of);
+        s.defender.or_else(attacked).or(self.turn.defending)
     }
 
     /// What the active player's creatures could attack, and who defends it.
     /// [CR 506.2, 508.1b, 306.6, 310.5, 802.1, 802.2, 802.3]
     pub(crate) fn attackable(&self) -> Vec<(Entity, PlayerId)> {
-        let defending = |p: &PlayerId| *p != self.turn.active;
+        let defending = |p: &PlayerId| self.may_be_attacked(*p);
         let players = self.apnap().filter(defending).map(|p| (p.into(), p));
         let permanents = self.battlefield.iter().map(|o| Entity::Object(*o));
         let permanents = permanents.filter_map(|e| Some((e, self.defended_by(e)?)));

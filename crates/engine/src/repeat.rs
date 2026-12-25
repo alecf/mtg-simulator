@@ -8,7 +8,6 @@
 use crate::{
     card::Ability,
     decision::{Answer, Choice, Decision, Next, Reason},
-    event::Event,
     state::*,
     types::{ObjId, PlayerId},
 };
@@ -39,6 +38,8 @@ const PLENTY: u64 = 30;
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Default, Serialize, Deserialize)]
 pub(crate) struct Quiet {
     checks: u32,
+    /// Who controlled what was on the stack since it began to look like a loop.
+    who: PlayerSet,
     seen: BTreeMap<u64, u32>,
     /// Somebody had to choose something.
     chose: bool,
@@ -203,13 +204,22 @@ impl Game {
         self.quiet.checks += 1;
         if self.quiet.checks > PATIENCE && !self.quiet.exploring {
             let state = self.shape(false);
+            let next = self.stack.last().and_then(|o| self.obj(*o).controller);
             let n = self.quiet.seen.entry(state).or_default();
             *n += 1;
+            // Whatever is part of the loop is the next thing to resolve at some time. [CR 801.16]
+            if *n > 1 {
+                self.quiet.who = next.into_iter().fold(self.quiet.who, PlayerSet::and);
+            }
             if *n >= if self.quiet.chance { TIMES_WITH_CHANCE } else { TIMES } {
                 if self.quiet.chose && !self.no_way_out() {
                     self.quiet = Quiet::default();
                 } else {
-                    self.propose(vec![Event::DrawGame]);
+                    // [CR 801.16]
+                    let who: Vec<_> =
+                        self.apnap().filter(|p| self.quiet.who.contains(*p)).collect();
+                    self.quiet = Quiet::default();
+                    self.propose(self.drawn_for(&who));
                 }
             }
         }
