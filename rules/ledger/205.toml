@@ -333,5 +333,10 @@ tests = [
 
 ["205.4h"]
 hash = "3fd1ae41c87f"
-status = "todo"
-note = "M8: ongoing schemes."
+status = "implemented"
+code = [
+  "crates/engine/src/casual.rs::finished_schemes",
+]
+tests = [
+  "crates/cards/tests/rules/schemes.rs::ongoing_schemes",
+]

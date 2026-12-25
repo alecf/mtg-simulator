@@ -93,6 +93,11 @@ pub struct Chars {
     /// [CR 306.5]
     pub loyalty: Option<i32>,
     pub defense: Option<i32>,
+    /// Of a vanguard. [CR 211.1, 212.1]
+    #[serde(default, skip_serializing_if = "crate::card::is_unmodified")]
+    pub hand_modifier: i32,
+    #[serde(default, skip_serializing_if = "crate::card::is_unmodified")]
+    pub life_modifier: i32,
     /// What else this object could be.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub other: Option<Arc<Sides>>,
@@ -339,6 +344,8 @@ impl Chars {
             base: None,
             loyalty: def.loyalty,
             defense: def.defense,
+            hand_modifier: def.hand_modifier,
+            life_modifier: def.life_modifier,
             other: None,
         }
     }
@@ -379,6 +386,8 @@ impl Chars {
             base: None,
             loyalty: None,
             defense: None,
+            hand_modifier: 0,
+            life_modifier: 0,
             other: None,
         }
     }

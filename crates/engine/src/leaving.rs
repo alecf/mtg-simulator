@@ -178,9 +178,9 @@ impl Game {
     // Phased-out ones don't make anything trigger. [CR 800.4a, 702.26k]
     pub(crate) fn leave(&mut self, p: PlayerId) -> Vec<ObjId> {
         let all: Vec<_> = self.objects.iter().filter(|o| o.departed.is_none()).collect();
-        // [CR 702.143f, 708.9]
+        // [CR 702.106e, 702.143f, 708.9]
         let hidden = all.iter().filter(|o| {
-            let public = matches!(o.zone, Zone::Battlefield | Zone::Stack | Zone::Exile);
+            let public = !o.zone.is_hidden();
             o.owner == p && o.face_down.is_some() && public
         });
         let hidden: Vec<_> = hidden.map(|o| o.id).collect();

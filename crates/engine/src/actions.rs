@@ -94,6 +94,11 @@ pub enum Act {
     RollToVisit,
     /// "Visits an Attraction", which is the object. [CR 701.52a]
     Visit,
+    /// "Sets a scheme in motion": the top one of their deck, or `what` again (which can't be `This`). If it is several, one at
+    /// a time. The object is the scheme. [CR 701.32]
+    SetInMotion,
+    /// "Abandon this scheme". [CR 701.33]
+    Abandon,
     /// "Commits a crime". Only as something that triggers, or that has been done. [CR 700.13]
     CommitCrime,
     /// "Faces a dilemma". Only as something that triggers, or that has been done. [CR 700.17]
@@ -217,7 +222,9 @@ impl Game {
         s: &Scope,
     ) -> Vec<Event> {
         let amount = self.value(count, s, None).max(0) as u32;
-        let it = self.refs(what, s);
+        // Without an object, it is the top scheme of their deck. [CR 701.32b]
+        let top = act == Act::SetInMotion && *what == Ref::This;
+        let it = if top { vec![] } else { self.refs(what, s) };
         if act.by_permanents() {
             let one = |e: Entity| {
                 let o = self.obj(e.object()?);
@@ -254,7 +261,12 @@ impl Game {
         let note = |slot| Effect::Note { what: Ref::Slot("#out".into()), slot };
         let after = Block::new(slot.into_iter().map(note).collect());
         let meaning = |g| Block { group: Some(g), ..Block::new(act.meaning().clone()) };
-        std::iter::once(after).chain(groups.into_iter().rev().map(meaning)).collect()
+        // [CR 701.32c]
+        let times = |g: Group| {
+            let n = if act == Act::SetInMotion { g.number as usize } else { 1 };
+            std::iter::repeat_n(meaning(g), n)
+        };
+        std::iter::once(after).chain(groups.into_iter().rev().flat_map(times)).collect()
     }
 
     /// Those that the next of several objects is chosen from: of the first player in turn

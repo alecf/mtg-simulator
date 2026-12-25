@@ -129,6 +129,7 @@ code = [
   "crates/engine/src/words.rs::bind",
 ]
 tests = [
+  "crates/cards/tests/rules/conspiracies.rs::hidden_agenda",
   "crates/cards/tests/rules/entering.rs::cloned_automaton",
   "crates/cards/tests/rules/entering.rs::hall_of_triumph",
   "crates/cards/tests/rules/entering.rs::metamorphic_alteration",

@@ -84,6 +84,10 @@ pub enum Setup {
     Choose(PlayerId),
     /// Of the nth player, counted from the one who starts.
     Companions(usize),
+    /// They put conspiracies into the command zone, or secretly choose names for them.
+    /// [CR 315.2, 702.106a]
+    Conspiracies(usize),
+    Agendas(PlayerId),
     Shuffle,
     Draw,
     Mulligan,
@@ -355,6 +359,11 @@ impl Game {
         let next = |g: &mut Game, s| g.frames.push(Frame::Setup(s));
         match s {
             Setup::Start => {
+                // [CR 103.1b, 904.6]
+                if let Some(p) = self.config.only_archenemy() {
+                    self.turn.active = p;
+                    return next(self, Setup::Companions(0));
+                }
                 let chooser = match self.config.first {
                     First::Player(p) => {
                         self.turn.active = self.primary(p);
@@ -393,7 +402,7 @@ impl Game {
             Setup::Companions(i) => {
                 let Some(p) = self.apnap().nth(i) else {
                     // After the starting decks have been looked at. [CR 103.2c, 702.139b]
-                    next(self, Setup::Shuffle);
+                    next(self, Setup::Conspiracies(0));
                     return self.propose(self.set_out());
                 };
                 let from = self.companions(p);
@@ -410,6 +419,30 @@ impl Game {
                 let kind = Kind::Select { from, min: 0, max: 1, ordered: false };
                 self.ask(p, Reason::Companion, kind);
             }
+            // [CR 103.2, 103.2e, 315.2, 905.4]
+            Setup::Conspiracies(i) => {
+                let Some(p) = self.apnap().nth(i) else {
+                    self.turn.active = self.makes_itself_start().unwrap_or(self.turn.active);
+                    return next(self, Setup::Shuffle);
+                };
+                let from = self.conspiracies(p);
+                if from.is_empty() {
+                    next(self, Setup::Conspiracies(i + 1));
+                    // Those that are there already as a game restarts need names too.
+                    return next(self, Setup::Agendas(p));
+                }
+                if let Some(chosen) = self.take_objects() {
+                    next(self, Setup::Conspiracies(i + 1));
+                    next(self, Setup::Agendas(p));
+                    return self.propose(self.conspire(&chosen));
+                }
+                next(self, Setup::Conspiracies(i));
+                let max = from.len();
+                let from = from.into_iter().map(Entity::Object).collect();
+                let kind = Kind::Select { from, min: 0, max, ordered: false };
+                self.ask(p, Reason::Conspiracies, kind);
+            }
+            Setup::Agendas(p) => self.name_agendas(p),
             Setup::Shuffle => {
                 self.turn.starting = self.turn.active;
                 next(self, Setup::Draw);
@@ -486,7 +519,7 @@ impl Game {
     /// [CR 402.1]
     fn draw_opening_hands(&mut self, players: Vec<PlayerId>) {
         for player in players.into_iter().rev() {
-            self.frames.push(Frame::Draws { player, left: self.config.hand_size });
+            self.frames.push(Frame::Draws { player, left: self.starting_hand(player) });
         }
     }
 
@@ -521,9 +554,9 @@ impl Game {
                     }
                 }
                 // Not once the opening hand would be zero cards.
-                let hand = self.config.hand_size;
-                f.undeclared
-                    .retain(|p| self.mulligan_penalty(self.players[p.index()].mulligans) < hand);
+                f.undeclared.retain(|p| {
+                    self.mulligan_penalty(self.player(*p).mulligans) < self.starting_hand(*p)
+                });
                 if let Some(&p) = f.undeclared.first() {
                     let could = if f.ready { vec![] } else { self.could_mulligan(p) };
                     let could = could.into_iter().chain([Choice::Done]).collect::<Vec<_>>();
@@ -775,6 +808,15 @@ impl Game {
                             team.iter().flat_map(|p| self.lore_counters(*p)).collect();
                         if !events.is_empty() {
                             self.propose(events);
+                        }
+                        // Before all that. [CR 505.3, 703.4e, 904.9]
+                        let villains = |p: &&PlayerId| self.config.archenemies.contains(p);
+                        for &p in team.iter().rev().filter(villains).collect::<Vec<_>>() {
+                            let scope = Scope::new(Object::RULES, p);
+                            let act = crate::actions::Act::SetInMotion;
+                            let set = crate::token::act(act, crate::card::Ref::This);
+                            let run = Run::afterwards(scope, [set].into());
+                            self.frames.push(Frame::Run(Box::new(run)));
                         }
                     }
                     // Then the active player gets priority. [CR 504.1, 504.2, 405.6, 405.6e, 703.4d]
@@ -1245,6 +1287,7 @@ impl Game {
             }
             out.extend(self.finished_dungeon(player));
         }
+        out.extend(self.finished_schemes());
         for &obj in &self.battlefield {
             let c = self.chars(obj);
             // [CR 702.179a, 704.5aa]

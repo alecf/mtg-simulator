@@ -771,7 +771,10 @@ impl Game {
         let own = [&self.player(p).hand, &self.player(p).graveyard];
         let emblems = self.command.iter().filter(move |o| self.obj(**o).controller == Some(p));
         // Cards that say so can be used in the command zone, by their owner. [CR 113.6b, 109.4]
-        let there = |o: &&ObjId| matches!(self.obj(**o).kind, ObjKind::Card(_));
+        let there = |o: &&ObjId| {
+            let o = self.obj(**o);
+            matches!(o.kind, ObjKind::Card(_)) && o.controller.is_none()
+        };
         let leaders = self.command.iter().filter(there).filter(move |o| self.obj(**o).owner == p);
         let anybodys = move |o: &ObjId| {
             self.obj(*o).controller != Some(p)

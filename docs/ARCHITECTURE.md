@@ -303,6 +303,12 @@ events change it for each of them.
 belong to one of the turn markers. `change_turn` puts them away and goes on with the next one, which
 happens only where players would begin to pass, so that nothing is unfinished.
 
+**Cards that stay in the command zone** (`casual.rs`). Vanguards, schemes, and conspiracies are
+controlled by their owners while they are face up there, and `Object::works_in` lets the abilities of
+anything controlled in that zone work. `must_stay` stops every move out of it. Scheme decks are
+`Zone::Schemes`; a scheme is set in motion by a template in `actions.ron`, and a state-based action
+puts it back.
+
 **Restarting** (`new_games.rs`). A new game takes the place of the old one, with objects for all
 cards but the exempted ones, which keep theirs. The rest of the resolving effect is a frame
 between the setup and the first turn (728.4).

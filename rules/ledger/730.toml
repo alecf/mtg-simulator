@@ -55,12 +55,19 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/attractions.rs::attractions_in_a_subgame",
+  "crates/cards/tests/rules/conspiracies.rs::subgames",
+  "crates/cards/tests/rules/schemes.rs::subgames",
 ]
 
 ["730.2b"]
 hash = "c236d081473a"
-status = "todo"
-note = "M8: Vanguard."
+status = "implemented"
+code = [
+  "crates/engine/src/new_games.rs::begin_subgame",
+]
+tests = [
+  "crates/cards/tests/rules/vanguards.rs::subgames",
+]
 
 ["730.2c"]
 hash = "842f0daeb3f3"
@@ -125,6 +132,7 @@ code = [
   "crates/engine/src/new_games.rs::end_subgame",
 ]
 tests = [
+  "crates/cards/tests/rules/conspiracies.rs::subgames",
   "crates/cards/tests/rules/new_games.rs::a_subgame",
   "crates/cards/tests/rules/new_games.rs::cards_brought_in_from_the_main_game",
   "crates/cards/tests/rules/new_games.rs::sideboards_in_subgames",
@@ -137,16 +145,23 @@ examples = [
 hash = "c7abca761754"
 status = "implemented"
 code = [
+  "crates/engine/src/new_games.rs::deck_of",
   "crates/engine/src/new_games.rs::end_subgame",
 ]
 tests = [
   "crates/cards/tests/rules/attractions.rs::attractions_in_a_subgame",
+  "crates/cards/tests/rules/schemes.rs::subgames",
 ]
 
 ["730.5b"]
 hash = "5470fa260e45"
-status = "todo"
-note = "M8: Vanguard."
+status = "implemented"
+code = [
+  "crates/engine/src/new_games.rs::deck_of",
+]
+tests = [
+  "crates/cards/tests/rules/vanguards.rs::subgames",
+]
 
 ["730.5c"]
 hash = "f5de9a2ee339"

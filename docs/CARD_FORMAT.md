@@ -225,6 +225,20 @@ picks one of them; without numbers it is the first. They are given to a game as 
 | "Whenever you roll to visit your Attractions, if the result is 6" | `when: Does(act: RollToVisit, who: You), only_if: Compare(TriggeringAmount, Eq, N(6))` |
 | "The number of Attractions you've visited this turn" | `Visited(You)` |
 
+### Vanguards, schemes, and conspiracies
+
+They have the types `Vanguard`, `Scheme`, and `Conspiracy`, and are described in `casual.ron`.
+
+| Card text | Here |
+|---|---|
+| "Hand +1, life -5" of a vanguard | `hand_modifier: 1, life_modifier: -5` |
+| "When you set this scheme in motion" | `Triggered(when: Does(act: SetInMotion, who: You, what: [This]), ...)` |
+| "Abandon this scheme", "set that scheme in motion again" | `Act(act: Abandon, what: This)`, `Act(act: SetInMotion, what: Triggering)` |
+| "Schemes can't be set in motion" | `Cant(what: Do(SetInMotion))` |
+| "Hidden agenda", "double agenda" | `HiddenAgenda()`, `HiddenAgenda(double: true)`; "the chosen name" is `Chosen("name")`, and the second one `Chosen("other name")` |
+| "Start the game with this conspiracy face up. You are the starting player." | `StartingPlayer` |
+| "Your minimum deck size is reduced by five." | `DeckRule(FewerCards(5))` |
+
 ### Terms of CR 700
 
 | Text | Data |

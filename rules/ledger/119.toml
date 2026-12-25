@@ -24,8 +24,13 @@ tests = [
 
 ["119.1b"]
 hash = "23fbfa0e9deb"
-status = "todo"
-note = "M8: Vanguard."
+status = "implemented"
+code = [
+  "crates/engine/src/casual.rs::starting_life",
+]
+tests = [
+  "crates/cards/tests/rules/vanguards.rs::starting_a_game",
+]
 
 ["119.1c"]
 hash = "a0d5a06ee1f3"
@@ -49,8 +54,13 @@ tests = [
 
 ["119.1e"]
 hash = "8a7c3fe79b06"
-status = "todo"
-note = "M8: Archenemy."
+status = "implemented"
+code = [
+  "crates/engine/src/casual.rs::life_of",
+]
+tests = [
+  "crates/cards/tests/rules/schemes.rs::starting_a_game",
+]
 
 ["119.2"]
 hash = "7cb27dff3de0"

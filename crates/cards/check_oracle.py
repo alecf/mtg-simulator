@@ -69,6 +69,9 @@ for c, t in faces:
         "toughness": (pt(c.get("toughness")), star(t.get("toughness"))),
         "loyalty": (pt(c.get("loyalty")), t.get("loyalty")),
         "defense": (pt(c.get("defense")), t.get("defense")),
+        # Of vanguards. [CR 211.1, 212.1]
+        "hand modifier": (c.get("hand_modifier", 0), int(t.get("hand_modifier") or 0)),
+        "life modifier": (c.get("life_modifier", 0), int(t.get("life_modifier") or 0)),
         "color indicator": ("".join(sorted(x[0] if x != "Blue" else "U"
                                            for x in c.get("color_indicator", []))),
                             "".join(sorted(t.get("color_indicator", [])))),

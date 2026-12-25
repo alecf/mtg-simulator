@@ -26,7 +26,6 @@
   - Casting while searching (608.2g), several spells during one resolution, cards
     castable from other zones (113.6f).
   - 360 fixture cards; compare with Oracle text by `cards/check_oracle.py`.
-
 - M3:
   - Declaring attackers and blockers with the maximum of requirements
     (`pairing.rs`, `combat.rs`), costs to attack and block, evasion, "as though".
@@ -35,7 +34,6 @@
     508.3 and 509.3.
   - Battles with defense and protectors (tested with invented single-faced cards;
     the Siege trigger 310.12b is M7), excess damage, combined loyalty costs.
-
 - M4:
   - `layers.rs`: copy effects and layers 2 to 7d with dependency and timestamps
     (613), static abilities, abilities that define characteristics (604.3), lasting
@@ -45,7 +43,6 @@
   - Face-down spells and permanents (`face_down.rs`, 708): morph, megamorph, manifest.
   - What doesn't untap (502.3), losing control (603.10d), ending an effect for a cost
     (116.2c), base power (208.4b), Roles and Junk (111.10), limits on counters (122.4).
-
 - M5: `replace.rs`: replacement and prevention effects on damage, draws, life,
   destruction (regeneration), zone changes, counters, tokens, and untapping; shield, stun,
   and finality counters; damage that can't be prevented; choosing a source (609.7);
@@ -113,8 +110,10 @@ M8, in stages. (1) Free-for-all and players leaving (800, 802, 806) is done: `le
 done too: `reach.rs`, `ranges.rs`. (3) Commander and Brawl (903, 702.124) are done: `commanders.rs`,
 `commander.rs`, and `decks.rs` for whether a deck is legal in any format. (4a) Teams whose
 players take their own turns (804, 808, 809, 811) are done: `teams.rs`; (4b) shared team turns and
-Two-Headed Giant (805, 810) too: `two_headed.rs`; Grand Melee (807): `markers.rs`. Next: (5) the casual variants. Rules that wait have a note "M8: ..." in the ledger. Then its criteria in
-`rules/milestones.py`. Still open for M7: its mutation run (`git diff bf23399` in the engine) and tag.
+Two-Headed Giant (805, 810) too: `two_headed.rs`; Grand Melee (807): `markers.rs`. (5a) Vanguard,
+Archenemy, and conspiracies (902, 904, 905.3 to 905.6) are done: `casual.rs`. Next: (5b) Planechase (901),
+then (5c) ante, drafting, and the rest. Rules that wait have a note "M8: ..." in the ledger. Then its criteria
+in `rules/milestones.py`. Still open for M7: its mutation run (`git diff bf23399` in the engine) and tag.
 
 ## Working quickly
 - Rules tests while editing: `CARGO_TARGET_DIR=target/fast cargo test --profile fast -p mtg-cards

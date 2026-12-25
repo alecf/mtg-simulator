@@ -4649,38 +4649,89 @@ tests = [
 
 ["702.106"]
 hash = "a762f316239b"
-status = "todo"
-note = "M8: conspiracies (Conspiracy Draft)."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::def",
+]
+tests = [
+  "crates/cards/tests/rules/conspiracies.rs::hidden_agenda",
+]
 
 ["702.106a"]
 hash = "a33a3a345099"
-status = "todo"
-note = "M8: conspiracies (Conspiracy Draft)."
+status = "implemented"
+code = [
+  "crates/engine/src/casual.rs::agenda",
+  "crates/engine/src/casual.rs::conspire",
+  "crates/engine/src/casual.rs::name_agendas",
+  "crates/engine/src/casual.rs::unnamed",
+  "crates/engine/src/frame.rs",
+  "crates/engine/src/new_games.rs::put_card",
+]
+tests = [
+  "crates/cards/tests/rules/conspiracies.rs::hidden_agenda",
+]
 
 ["702.106b"]
 hash = "98c706b3a98e"
-status = "todo"
-note = "M8: conspiracies (Conspiracy Draft)."
+status = "implemented"
+code = [
+  "crates/engine/src/casual.rs::guess_names",
+  "crates/engine/src/casual.rs::name_agendas",
+  "crates/engine/src/casual.rs::unnamed",
+  "crates/engine/src/observe.rs",
+]
+tests = [
+  "crates/cards/tests/rules/conspiracies.rs::guessing_agendas",
+  "crates/cards/tests/rules/conspiracies.rs::hidden_agenda",
+]
 
 ["702.106c"]
 hash = "402d79743829"
-status = "todo"
-note = "M8: conspiracies (Conspiracy Draft)."
+status = "implemented"
+code = [
+  "crates/engine/src/face_down.rs::turnable",
+  "crates/engine/src/face_down.rs::ways_up",
+]
+tests = [
+  "crates/cards/tests/rules/conspiracies.rs::hidden_agenda",
+  "crates/cards/tests/rules/conspiracies.rs::iterative_analysis",
+]
 
 ["702.106d"]
 hash = "74e2a4eb1a49"
-status = "todo"
-note = "M8: conspiracies (Conspiracy Draft)."
+status = "implemented"
+code = [
+  "crates/engine/src/casual.rs",
+]
+tests = [
+  "crates/cards/tests/rules/conspiracies.rs::bragos_favor",
+  "crates/cards/tests/rules/conspiracies.rs::each_has_its_own_name",
+  "crates/cards/tests/rules/conspiracies.rs::hidden_agenda",
+]
 
 ["702.106e"]
 hash = "3a6e4d8c9b09"
-status = "todo"
-note = "M8: conspiracies (Conspiracy Draft)."
+status = "implemented"
+code = [
+  "crates/engine/src/face_down.rs::show_face_down",
+  "crates/engine/src/leaving.rs::leave",
+]
+tests = [
+  "crates/cards/tests/rules/conspiracies.rs::revealing_agendas",
+]
 
 ["702.106f"]
 hash = "37cf230c0f2c"
-status = "todo"
-note = "M8: conspiracies (Conspiracy Draft)."
+status = "implemented"
+code = [
+  "crates/engine/src/casual.rs::agenda",
+  "crates/engine/src/casual.rs::name_agendas",
+  "crates/engine/src/casual.rs::unnamed",
+]
+tests = [
+  "crates/cards/tests/rules/conspiracies.rs::double_agenda",
+]
 
 ["702.107"]
 hash = "8318416e784e"

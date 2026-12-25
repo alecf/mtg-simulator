@@ -63,6 +63,12 @@ pub struct CardDef {
     /// Those that have been, for a card in a deck: "Cryptic Spires (W U)". [CR 207.5]
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub circled: Vec<Color>,
+    /// Of a vanguard. [CR 211.1]
+    #[serde(default, skip_serializing_if = "is_unmodified")]
+    pub hand_modifier: i32,
+    /// [CR 212.1]
+    #[serde(default, skip_serializing_if = "is_unmodified")]
+    pub life_modifier: i32,
 }
 impl CardDef {
     /// It has an Astrotorium card back. [CR 718.1, 718.6]
@@ -475,6 +481,14 @@ pub enum Ability {
     },
     /// It changes the rules for making decks, and does nothing in a game. [CR 113.6n]
     DeckRule(crate::decks::DeckRule),
+    /// "You are the starting player." [CR 103.1c]
+    StartingPlayer,
+    /// "Hidden agenda", or "double agenda". What is chosen is `Chosen("name")`, and for the second one
+    /// `Chosen("other name")`. [CR 702.106]
+    HiddenAgenda {
+        #[serde(default)]
+        double: bool,
+    },
     /// "Companion — Each [each] card in your starting deck is [is]." [CR 702.139a]
     Companion {
         each: Vec<Filter>,
@@ -1156,6 +1170,8 @@ pub enum Cant {
         what: Vec<Filter>,
         act: Act,
     },
+    /// Nobody can do this keyword action: "schemes can't be set in motion".
+    Do(Act),
     /// "[what] can't phase out".
     PhaseOut(Vec<Filter>),
     /// "[what] can't be destroyed". [CR 702.12b]
@@ -3263,6 +3279,9 @@ fn this() -> Ref {
 fn you_boxed() -> Box<Ref> {
     Box::new(Ref::You)
 }
+pub(crate) fn is_unmodified(n: &i32) -> bool {
+    *n == 0
+}
 pub(crate) fn is_zero(n: &u32) -> bool {
     *n == 0
 }
@@ -3278,7 +3297,8 @@ fn you() -> Ref {
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Default, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub enum Ref {
-    /// The spell, or the source of the ability. [CR 113.7, 707.11, 201.5, 201.5b]
+    /// The spell, or the source of the ability, which can be a scheme.
+    /// [CR 109.2d, 113.7, 201.5, 201.5b, 314.7, 707.11]
     This,
     #[default]
     You,
@@ -3327,8 +3347,9 @@ pub enum Ref {
     /// What this spell was paid for with, or the spell that this permanent was, as far as it is
     /// there still: "each creature that convoked it" is `PaidWith("Convoke")`. [CR 702.51c]
     PaidWith(Slot),
-    /// The top card of their Attraction deck. [CR 701.51b]
-    TopAttraction(Box<Ref>),
+    /// The top card of their supplementary deck in this part of the command zone.
+    /// [CR 701.32b, 701.51b]
+    TopOf(Zone, Box<Ref>),
     /// The player the trigger event was about.
     TriggeringPlayer,
     /// The defending player: whom the attacking creature that this is about attacks, or

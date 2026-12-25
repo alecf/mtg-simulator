@@ -136,8 +136,14 @@ note = "M8: Planechase."
 
 ["116.2j"]
 hash = "645a4b0744ca"
-status = "todo"
-note = "M8: Conspiracy Draft."
+status = "implemented"
+code = [
+  "crates/engine/src/face_down.rs::turnable",
+  "crates/engine/src/face_down.rs::ways_up",
+]
+tests = [
+  "crates/cards/tests/rules/conspiracies.rs::hidden_agenda",
+]
 
 ["116.2k"]
 hash = "68ca4d5968a1"

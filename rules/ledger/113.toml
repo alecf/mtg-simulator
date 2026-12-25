@@ -287,6 +287,12 @@ status = "todo"
 note = "M8: planes, vanguards, schemes, conspiracies. Emblems are done."
 code = [
   "crates/engine/src/limits.rs::working",
+  "crates/engine/src/state.rs::works_in",
+]
+tests = [
+  "crates/cards/tests/rules/conspiracies.rs::never_leaving",
+  "crates/cards/tests/rules/schemes.rs::activated_abilities",
+  "crates/cards/tests/rules/vanguards.rs::abilities_in_the_command_zone",
 ]
 
 ["113.7"]

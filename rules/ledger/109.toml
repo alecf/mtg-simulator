@@ -37,8 +37,13 @@ note = "How to read card text; sources are 113.7 and 609.7."
 
 ["109.2d"]
 hash = "6b43e1364191"
-status = "todo"
-note = "M8: schemes."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::you",
+]
+tests = [
+  "crates/cards/tests/rules/schemes.rs::this_scheme",
+]
 
 ["109.3"]
 hash = "85125d87a87c"
@@ -95,18 +100,36 @@ note = "M8: Planechase."
 
 ["109.4e"]
 hash = "49854eb325bc"
-status = "todo"
-note = "M8: Vanguard."
+status = "implemented"
+code = [
+  "crates/engine/src/casual.rs::vanguards",
+  "crates/engine/src/event.rs::move_object",
+]
+tests = [
+  "crates/cards/tests/rules/vanguards.rs::activating_a_vanguard",
+  "crates/cards/tests/rules/vanguards.rs::starting_a_game",
+]
 
 ["109.4f"]
 hash = "8c84be5b2147"
-status = "todo"
-note = "M8: Archenemy."
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::move_object",
+]
+tests = [
+  "crates/cards/tests/rules/schemes.rs::a_scheme_each_turn",
+]
 
 ["109.4g"]
 hash = "414073287b75"
-status = "todo"
-note = "M8: Conspiracy Draft."
+status = "implemented"
+code = [
+  "crates/engine/src/casual.rs::agendas",
+  "crates/engine/src/event.rs::move_object",
+]
+tests = [
+  "crates/cards/tests/rules/conspiracies.rs::putting_conspiracies_into_the_command_zone",
+]
 
 ["109.5"]
 hash = "428e0aeca2cf"

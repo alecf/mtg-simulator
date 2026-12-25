@@ -19,11 +19,12 @@ mod _native {
     use serde::{Serialize, de::DeserializeOwned};
     use std::sync::Arc;
 
-    /// The cards of a deck, of its sideboard, and of its Attraction deck, and the names of its
-    /// sticker sheets.
+    /// The cards of a deck, of its sideboard, of its Attraction deck, and of its scheme deck, its
+    /// vanguard, and the names of its sticker sheets.
     type List = Vec<(String, usize)>;
     /// And its commanders, each perhaps with the color chosen for it.
-    type Deck = (List, List, List, Vec<String>, Vec<(String, Option<String>)>);
+    type Deck =
+        (List, List, List, List, Option<String>, Vec<String>, Vec<(String, Option<String>)>);
 
     fn error(e: impl ToString) -> PyErr {
         PyValueError::new_err(e.to_string())
@@ -43,20 +44,25 @@ mod _native {
             let found = mtg_cards::sticker_sheets().get(name.as_str()).cloned();
             found.ok_or_else(|| error(format!("unknown sticker sheet {name}")))
         };
-        let leader = |(name, color): &(String, Option<String>)| {
+        let card = |name: &String| {
             let unknown = || error(format!("unknown card {name}"));
-            let card = CardDb::fixtures().find(name).ok_or_else(unknown)?;
-            Ok(mtg_engine::Leader { card, color: parse(&json(color)?)? })
+            CardDb::fixtures().find(name).ok_or_else(unknown)
         };
-        let deck = |(main, sideboard, attractions, stickers, commanders): &Deck| {
-            Ok(mtg_engine::Deck {
-                main: cards(main)?,
-                sideboard: cards(sideboard)?,
-                attractions: cards(attractions)?,
-                stickers: stickers.iter().map(sheet).collect::<PyResult<_>>()?,
-                commanders: commanders.iter().map(leader).collect::<PyResult<_>>()?,
-            })
+        let leader = |(name, color): &(String, Option<String>)| {
+            Ok(mtg_engine::Leader { card: card(name)?, color: parse(&json(color)?)? })
         };
+        let deck =
+            |(main, sideboard, attractions, schemes, vanguard, stickers, commanders): &Deck| {
+                Ok(mtg_engine::Deck {
+                    main: cards(main)?,
+                    sideboard: cards(sideboard)?,
+                    attractions: cards(attractions)?,
+                    schemes: cards(schemes)?,
+                    vanguard: vanguard.as_ref().map(card).transpose()?,
+                    stickers: stickers.iter().map(sheet).collect::<PyResult<_>>()?,
+                    commanders: commanders.iter().map(leader).collect::<PyResult<_>>()?,
+                })
+            };
         lists.iter().map(deck).collect()
     }
 
@@ -174,9 +180,12 @@ mod _native {
 
     #[pyfunction]
     fn card_names() -> Vec<String> {
-        // Dungeon cards are in no deck, and Attractions in one of their own. [CR 309.2, 718.2]
-        let in_decks =
-            |c: &&Arc<CardDef>| !c.types.contains(CardType::Dungeon) && !c.is_attraction();
+        // Dungeon cards are in no deck, and Attractions in one of their own. Others are only for
+        // certain variants. [CR 309.2, 315.1, 718.2, 902.3, 904.3]
+        let in_decks = |c: &&Arc<CardDef>| {
+            let elsewhere = c.types.contains(CardType::Dungeon) || c.is_attraction();
+            !elsewhere && !c.stays_in_command_zone()
+        };
         // One with circled colors needs some. [CR 207.5]
         let name = |c: &Arc<CardDef>| match c.circles {
             0 => c.name.to_string(),
@@ -189,6 +198,14 @@ mod _native {
     fn attraction_names() -> Vec<String> {
         let all = CardDb::fixtures().iter().filter(|c| c.is_attraction());
         all.map(|c| c.name.to_string()).collect()
+    }
+
+    /// The names of all cards of a type, such as "Scheme".
+    #[pyfunction]
+    fn names_of(kind: &str) -> PyResult<Vec<String>> {
+        let kind: CardType = parse(&format!("{kind:?}"))?;
+        let all = CardDb::fixtures().iter().filter(|c| c.types.contains(kind));
+        Ok(all.map(|c| c.name.to_string()).collect())
     }
 
     #[pyfunction]
@@ -220,13 +237,29 @@ mod _native {
             "AlternatingTeams" => {
                 same().map(|(teams, size)| Config::alternating_teams(teams, size))?
             }
+            // [CR 904.2, 904.13]
+            "Archenemy" | "ArchenemyCommander" => match sizes[..] {
+                [1, others] if others > 0 && variant == "Archenemy" => Config::archenemy(others),
+                [1, others] if others > 0 => Config::archenemy_commander(others),
+                _ => return Err(error("there are one archenemy and a team of others")),
+            },
+            // [CR 904.12]
+            "SupervillainRumble" => match same()? {
+                (players, 1) => Config::supervillain_rumble(players),
+                _ => return Err(error("everybody plays for themselves")),
+            },
             _ => return Err(error(format!("no variant {variant}"))),
         };
-        json(&serde_json::json!({
+        let mut options = serde_json::json!({
             "teams": c.teams, "emperors": c.emperors, "deploy_creatures": c.deploy_creatures,
             "shared_turns": c.shared_turns, "shared_life": c.shared_life,
-            "attacks": c.attacks, "ranges": c.ranges,
-        }))
+            "attacks": c.attacks, "ranges": c.ranges, "archenemies": c.archenemies,
+        });
+        // Otherwise it can be chosen besides these.
+        if c.commander.is_some() {
+            options["commander"] = serde_json::json!(c.commander);
+        }
+        json(&options)
     }
 
     /// What is wrong with a deck for a format, made from the cards of `pool` if that matters.

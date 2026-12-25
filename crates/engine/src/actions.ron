@@ -552,7 +552,7 @@
     // Nothing if there is none. [CR 701.51a, 701.51b, 701.51c, 718.3]
     OpenAttraction: [ForEach(what: Slot("#who"), slot: "#p", do: [
         Move(
-            what: TopAttraction(Slot("#p")), to: Battlefield, under: Owner, slot: "#out",
+            what: TopOf(Attractions, Slot("#p")), to: Battlefield, under: Owner, slot: "#out",
         ),
         If(cond: Exists([Among(Slot("#out"))]), then: [
             Did(act: OpenAttraction, who: Slot("#p"), what: Slot("#out")),
@@ -567,6 +567,24 @@
         ])),
     ])],
     Visit: [],
+    // One that is face up already is considered to be set in motion again. The others become new
+    // objects, with a new timestamp. [CR 613.7h, 701.32b]
+    SetInMotion: [ForEach(what: Slot("#who"), slot: "#p", do: [
+        If(cond: Compare(Count(Slot("#it")), Ge, N(1)),
+            then: [Note(what: Slot("#it"), slot: "#scheme")],
+            or_else: [Move(
+                what: TopOf(Schemes, Slot("#p")), to: Command, under: Owner, slot: "#scheme",
+            )],
+        ),
+        If(cond: Compare(Count(Slot("#scheme")), Ge, N(1)), then: [
+            Did(act: SetInMotion, who: Slot("#p"), what: Slot("#scheme")),
+        ]),
+    ])],
+    // [CR 701.33b]
+    Abandon: [
+        Did(act: Abandon, who: Slot("#who"), what: Slot("#it")),
+        Move(what: Slot("#it"), to: Schemes, bottom: true),
+    ],
     CommitCrime: [],
     FaceDilemma: [],
     Firebend: [],

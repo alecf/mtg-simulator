@@ -295,8 +295,8 @@ impl Game {
                 v.retain(|e| self.has_qualities(*e, f, s));
                 v
             }
-            Ref::TopAttraction(of) => {
-                let top = |p| self.player(p).attractions.last().map(|o| Entity::Object(*o));
+            Ref::TopOf(deck, of) => {
+                let top = |p| self.zone(*deck, p).last().map(|o| Entity::Object(*o));
                 self.ref_players(of, s).into_iter().filter_map(top).collect()
             }
             Ref::Top { of, count } => {
@@ -437,7 +437,7 @@ impl Game {
         };
         match v {
             Value::N(n) => *n,
-            Value::StartingLife => self.config.life(self.players.len()),
+            Value::StartingLife => self.starting_life(s.you),
             Value::OrMore(n) => self.value(n, s, it),
             Value::CommanderColors => self.identity(s.you).map_or(0, |c| c.len() as i32),
             Value::CommanderCasts => self.player(s.you).casts.values().sum::<u32>() as i32,
@@ -952,7 +952,8 @@ impl Game {
                 | Zone::Hand
                 | Zone::Graveyard
                 | Zone::Outside
-                | Zone::Attractions => self.apnap().map(|p| self.zone(z, p)).collect(),
+                | Zone::Attractions
+                | Zone::Schemes => self.apnap().map(|p| self.zone(z, p)).collect(),
                 _ => vec![self.zone(z, s.you)],
             };
             let ids = lists.into_iter().flatten().map(|o| Entity::Object(*o));
