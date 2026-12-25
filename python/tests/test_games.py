@@ -35,7 +35,7 @@ def test_python_understands_every_card() -> None:
     main = dict.fromkeys(names, 1) | dict.fromkeys(lands, len(names) // 12)
     attractions = dict.fromkeys(mtg_sim.attraction_names(), 1)
     assert attractions and not attractions.keys() & main.keys()
-    deck = mtg_sim.DeckWithSideboard(main, "", attractions)
+    deck = mtg_sim.DeckWithSideboard(main, "", attractions, mtg_sim.sticker_sheet_names())
     seen: set[str] = set()
     choose = random_agent(1)
 
@@ -172,6 +172,30 @@ def test_attractions() -> None:
     assert [p.attraction_deck_size for p in view.players] == [3, 0]
     with pytest.raises(ValueError, match="unknown card"):
         Game([mtg_sim.DeckWithSideboard(GREEN, "", "1 Trash Bin (1 2)"), GREEN])
+
+
+def test_stickers() -> None:
+    sheets = mtg_sim.sticker_sheet_names()
+    assert "Ancestral Hot Dog Minotaur" in sheets
+    deck = mtg_sim.DeckWithSideboard({"Swamp": 20, "Ticketomaton": 20}, "", stickers=sheets)
+    seen: set[str] = set()
+    choose = random_agent(3)
+
+    def agent(view: mtg_sim.Observation) -> types.Answer:
+        stickers = view.players[0].stickers
+        assert len(stickers) == 30 and len({s.sheet for s in stickers}) == 3
+        assert view.players[1].stickers == ()
+        seen.update(s.kind for s in stickers if s.on is not None)
+        for s in stickers:
+            assert (s.word is not None) == (s.kind == "Name")
+            assert (s.power is not None) == (s.kind == "PowerToughness")
+        return choose(view)
+
+    for seed in range(5):
+        play(Game([deck, GREEN], seed=seed), [agent, agent])
+    assert {"Name", "Art"} <= seen
+    with pytest.raises(ValueError, match="unknown sticker sheet"):
+        Game([mtg_sim.DeckWithSideboard(GREEN, "", stickers=["Hot Dog"]), GREEN])
 
 
 def test_mistakes_are_reported() -> None:

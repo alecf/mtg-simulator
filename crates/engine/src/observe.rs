@@ -1,5 +1,6 @@
 //! What one player can see. Agents get this, never the `Game`.
 
+use crate::stickers::Sticker;
 use crate::{
     card::Slot,
     decision::Decision,
@@ -58,6 +59,9 @@ pub struct PlayerView {
     pub graveyard: Vec<ObjectView>,
     /// The cards outside the game that the viewer knows: their own sideboard.
     pub sideboard: Vec<ObjectView>,
+    /// The stickers they have access to, which everybody knows, in the order of
+    /// `Choice::Sticker`. [CR 123.2c]
+    pub stickers: Vec<StickerView>,
     /// Unspent mana, which everybody knows. [CR 106.4a, 106.4b]
     pub mana: Vec<ManaType>,
     /// [CR 702.179b]
@@ -73,6 +77,13 @@ pub struct PlayerView {
     pub lands_played: u32,
     pub mulligans: u32,
     pub lost: Option<LossReason>,
+}
+
+#[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
+pub struct StickerView {
+    pub sticker: Arc<Sticker>,
+    /// What it is on.
+    pub on: Option<ObjId>,
 }
 
 #[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
@@ -202,6 +213,12 @@ impl Game {
                         .collect(),
                     graveyard: all(&p.graveyard),
                     sideboard: p.outside.iter().filter(|o| known(o)).map(view).collect(),
+                    stickers: (p.stickers.iter().enumerate())
+                        .map(|(i, sticker)| StickerView {
+                            sticker: sticker.clone(),
+                            on: self.stuck_on(PlayerId(n as u8), i),
+                        })
+                        .collect(),
                     mana: p.mana.iter().map(|m| m.kind).collect(),
                     speed: p.speed,
                     tempted: p.tempted,

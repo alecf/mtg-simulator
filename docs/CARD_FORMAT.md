@@ -224,6 +224,28 @@ picks one of them; without numbers it is the first. They are given to a game as 
 | "Whenever you roll to visit your Attractions, if the result is 6" | `when: Does(act: RollToVisit, who: You), only_if: Compare(TriggeringAmount, Eq, N(6))` |
 | "The number of Attractions you've visited this turn" | `Visited(You)` |
 
+### Stickers
+
+Sticker sheets are in `crates/cards/data/sheets.ron`: the words on the name stickers, how many art
+stickers there are, and the ability stickers and the power and toughness stickers, each with its ticket
+cost first. `mtg_cards::sticker_sheets()` finds them, and they are given to a game as `Deck.stickers`.
+
+| Card text | Here |
+|---|---|
+| "You get {TK}{TK}" | `PutCounters(kind: "ticket", count: N(2), on: You)` |
+| "You may put a name sticker on a nonland permanent you own" | `PutSticker(on: All([..]), kinds: [Name], optional: true)`. Without `kinds` it can be any sticker |
+| "... with ticket cost X or less without paying that cost" | `PutSticker(.., free: X)` |
+| "Whenever you put an art sticker on a creature" | `Triggered(when: PutsSticker(who: You, kind: Art, on: [Type(Creature)]), ..)` |
+| "Move a sticker from [that] onto [this]" (123.3d) | `PutSticker(from: .., on: ..)` |
+| "stickered", "with a name sticker on it" | `Stickered(None)`, `Stickered(Name)` |
+| "three or more words in its name" | `WordsInName(Ge, N(3))` |
+| "the number of o's on name stickers on it" | `StickerLetters(letters: "o", on: ..)` |
+| "the number of unique vowels on that sticker" | `UniqueVowels("it")` after `PutSticker(.., slot: "it")` |
+| "has all abilities of ability stickers on [those]" | `GainStickers(..)` in a `Static` |
+| the total power, or toughness, of stickers on [those] | `StickerPower(..)`, `StickerToughness(..)` |
+| "Sticker kicker {1}" (702.33h) | `Named(word: StickerKicker, cost: [..])` |
+| "When you do, up to X target ..., where X is ..." | `Reflexive(x: .., body: ..)` |
+
 ### Day and night, craft, and Sieges
 
 | Oracle text | Card data |

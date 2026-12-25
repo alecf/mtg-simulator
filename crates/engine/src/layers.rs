@@ -84,6 +84,7 @@ impl Modify {
             | Modify::EachTarget
             | Modify::NoBrackets
             | Modify::AddText(_)
+            | Modify::AddWord { .. }
             | Modify::Text(_)
             | Modify::FullText { .. } => Layer::Text,
             Modify::CardTypes { .. }
@@ -97,6 +98,7 @@ impl Modify {
             Modify::Gain(_)
             | Modify::GainLike { .. }
             | Modify::GainActivated(_)
+            | Modify::GainStickers(_)
             | Modify::LoseAbilities
             | Modify::LoseThis
             | Modify::LoseAbility(_)
@@ -166,6 +168,8 @@ enum Key {
     Counter(ObjId, Keyword),
     /// How it was cast. [CR 702.47c, 702.103b]
     Cast(ObjId),
+    /// One of the stickers its owner has.
+    Sticker(ObjId, usize),
 }
 
 #[derive(Clone)]
@@ -260,7 +264,7 @@ impl Game {
                 special.push(o.id);
                 others |= keyword_counters(o).next().is_some();
             }
-            others |= o.cast_as().is_some();
+            others |= o.cast_as().is_some() || !o.stickers.is_empty();
             if o.current.is_some() || o.controller != o.first_controller {
                 changed.push(o.id);
             }
@@ -568,6 +572,21 @@ impl Game {
                 source: Source::Stored(does),
                 on: Some(vec![o.id]),
             }));
+        }
+        // Those on one object are in the order in which they were put there. [CR 613.7k]
+        for o in self.objects.iter().filter(|o| o.is_there() && !o.stickers.is_empty()) {
+            for (n, (sticker, at, does)) in self.sticker_effects(o).into_iter().enumerate() {
+                let key = Key::Sticker(o.id, sticker);
+                if does.layer(false) == layer && out.iter().all(|x| x.key != key) {
+                    out.push(Arc::new(Active {
+                        key,
+                        order: (at, true, o.id, 0, n as u16),
+                        scope: Scope::new(o.id, o.controller.unwrap_or(o.owner)),
+                        source: Source::Stored(Arc::new(vec![does])),
+                        on: Some(vec![o.id]),
+                    }));
+                }
+            }
         }
         if layer == Layer::Ability {
             for o in self.objects.iter().filter(|o| o.is_there()) {
@@ -1029,6 +1048,10 @@ impl Game {
                 }
                 Modify::Gain(all)
             }
+            Modify::GainStickers(on) => {
+                let on = self.refs(on, s).into_iter().filter_map(Entity::object);
+                Modify::Gain(on.flat_map(|o| self.sticker_abilities(o)).collect())
+            }
             Modify::LoseThis => s.this.map_or(Modify::LoseThis, Modify::LoseAbility),
             m => m.clone(),
         }
@@ -1243,8 +1266,14 @@ impl Chars {
             Modify::ChosenType { .. }
             | Modify::ChosenColor { .. }
             | Modify::GainLike { .. }
+            | Modify::GainStickers(_)
             | Modify::GainActivated(_) => unreachable!("worked out"),
-            Modify::Name(name) => self.name = name.clone(), // [CR 612.8]
+            // What other name it could have been given goes with it. [CR 201.3a, 612.8]
+            Modify::Name(name) => (self.name, self.same_as) = (name.clone(), None),
+            Modify::AddWord { word, after } => {
+                self.name = crate::stickers::add_word(&self.name, word, *after).into();
+                self.same_as = None;
+            }
             Modify::Reword { from, to } => self.reword(*from, *to),
             Modify::EachTarget | Modify::NoBrackets => {
                 for a in &mut self.abilities {

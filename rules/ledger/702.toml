@@ -1984,8 +1984,16 @@ tests = [
 
 ["702.33h"]
 hash = "28c13ee13f0d"
-status = "todo"
-note = "M7: stickers (123)."
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::step_pay",
+  "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/keywords.ron",
+  "crates/engine/src/keywords.rs::written",
+]
+tests = [
+  "crates/cards/tests/rules/stickers.rs::sticker_kicker",
+]
 
 ["702.34"]
 hash = "99ccd44c96cc"

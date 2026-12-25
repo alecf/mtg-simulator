@@ -219,7 +219,11 @@ impl Game {
         self.stack.retain(|o| *o != spell);
         self.objects.get_mut(spell).departed =
             Some(Departed { chars, became: Some(onto), also: vec![], followed: true });
+        // The stickers on it come along, in their order. [CR 123.5b, 613.7k]
+        let mut stickers = self.obj(spell).stickers.clone();
+        stickers.iter_mut().for_each(|s| s.timestamp = self.clock);
         let o = self.objects.get_mut(onto);
+        o.stickers.extend(stickers);
         (o.kind, o.side) = (ObjKind::Merged(Arc::new(m)), 0);
         self.remerge(onto);
         // [CR 702.140f]

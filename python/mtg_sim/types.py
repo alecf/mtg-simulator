@@ -357,6 +357,13 @@ class RerollDie:
     result: int
 
 
+@dataclass(frozen=True, slots=True)
+class ChooseSticker:
+    """Put the `index`th of the player's stickers there, as in `PlayerView.stickers`."""
+
+    index: int
+
+
 Choice = (
     Pass
     | PlayLand
@@ -399,6 +406,7 @@ Choice = (
     | ChangeTarget
     | ChangeRoll
     | RerollDie
+    | ChooseSticker
 )
 
 
@@ -424,6 +432,8 @@ def _choice(j: Json) -> Choice:
             return ChangeRoll(o, a, d, r, c)
         case {"Reroll": {"die": d, "result": r}}:
             return RerollDie(d, r)
+        case {"Sticker": i}:
+            return ChooseSticker(i)
         case {"Mode": i}:
             return ChooseMode(i)
         case "AllModes":
@@ -670,6 +680,10 @@ Reason = Literal[
     "AfterRoll",
     "Reroll",
     "KeepCoin",
+    "StickerOn",
+    "WhichSticker",
+    "WhereInName",
+    "KeepStickers",
     "May",
     "MayPay",
     "RevealDrawn",
@@ -932,6 +946,27 @@ class Card:
     announced: Announced | None
 
 
+StickerKind = Literal["Name", "Ability", "PowerToughness", "Art"]
+
+
+@dataclass(frozen=True, slots=True)
+class StickerView:
+    """A sticker that a player can put on things, or has put on something."""
+
+    #: The name of its sheet.
+    sheet: str
+    kind: StickerKind
+    #: The word on a name sticker.
+    word: str | None
+    #: What a power and toughness sticker says.
+    power: int | None
+    toughness: int | None
+    #: How many ticket counters it takes to put it on something.
+    cost: int
+    #: What it is on.
+    on: int | None
+
+
 @dataclass(frozen=True, slots=True)
 class PlayerView:
     life: int
@@ -941,6 +976,8 @@ class PlayerView:
     library_size: int
     #: How many cards there are in their Attraction deck.
     attraction_deck_size: int
+    #: The stickers they have access to, which everybody knows.
+    stickers: tuple[StickerView, ...]
     #: Cards in hand that the viewer knows: all of them, for their own hand.
     hand: tuple[Card, ...]
     #: Known cards in the library by distance from the top.
@@ -1072,6 +1109,30 @@ def _cards(j: Json) -> tuple[Card, ...]:
     return tuple(map(_card, j))
 
 
+def _sticker(j: Json) -> StickerView:
+    sticker = j["sticker"]
+    kind: StickerKind
+    word, power, toughness = None, None, None
+    match sticker["what"]:
+        case {"Name": word}:
+            kind = "Name"
+        case {"PowerToughness": [power, toughness]}:
+            kind = "PowerToughness"
+        case {"Ability": _}:
+            kind = "Ability"
+        case _:
+            kind = "Art"
+    return StickerView(
+        sheet=sticker["sheet"],
+        kind=kind,
+        word=word,
+        power=power,
+        toughness=toughness,
+        cost=sticker["cost"],
+        on=j["on"],
+    )
+
+
 def _player(j: Json) -> PlayerView:
     return PlayerView(
         life=j["life"],
@@ -1079,6 +1140,7 @@ def _player(j: Json) -> PlayerView:
         hand_size=j["hand_size"],
         library_size=j["library_size"],
         attraction_deck_size=j["attraction_deck_size"],
+        stickers=tuple(map(_sticker, j["stickers"])),
         hand=_cards(j["hand"]),
         library={depth: _card(c) for depth, c in j["library"]},
         graveyard=_cards(j["graveyard"]),

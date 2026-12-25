@@ -4,7 +4,8 @@
     cargo run -q -p mtg-cards --example dump | python3 crates/cards/check_oracle.py
 
 Mana cost, colors, types, and power/toughness are compared automatically. Oracle
-text is printed for cards that have any, to be compared by eye.
+text is printed for cards that have any, to be compared by eye. So are the names, costs, and sizes
+on sticker sheets.
 """
 
 import json
@@ -12,11 +13,11 @@ import sys
 import time
 import urllib.request
 
-ours = json.load(sys.stdin)
+ours, sheets = json.load(sys.stdin)
 theirs = {}
 # The combined face of a meld pair is an entry of its own.
 melded = [c.get("other", {}).get("Meld", {}).get("into") for c in ours]
-wanted = [c["name"] for c in ours + [m for m in melded if m]]
+wanted = [c["name"] for c in ours + [m for m in melded if m] + sheets]
 for i in range(0, len(wanted), 75):
     body = {"identifiers": [{"name": n} for n in wanted[i : i + 75]]}
     req = urllib.request.Request(
@@ -82,5 +83,16 @@ for c, t in faces:
         bad += 1
     if t.get("oracle_text"):
         print(f"{c['name']}: {t['oracle_text']!r}")
-print(f"{len(ours)} cards checked, {bad} problems")
+for s in sheets:
+    text = theirs[s["name"]]["oracle_text"].split("\n") if s["name"] in theirs else []
+    lines = [line.partition(" — ") for line in text]
+    costs = [cost.count("{TK}") for cost, _, _ in lines]
+    abilities = [cost for cost, _ in s["abilities"]]
+    sizes = [f"{p}/{t}" for _, p, t in s["sizes"]]
+    mine = (" ".join(s["names"]), abilities + [cost for cost, _, _ in s["sizes"]], sizes)
+    if mine != (s["name"], costs, [what for _, _, what in lines[len(abilities):]]):
+        print(f"MISMATCH {s['name']}: ours {mine}, Oracle {text}")
+        bad += 1
+    print(f"{s['name']}: {text}")
+print(f"{len(ours)} cards and {len(sheets)} sticker sheets checked, {bad} problems")
 sys.exit(bool(bad))

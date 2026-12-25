@@ -114,6 +114,13 @@ pub enum Reason {
     /// Of coins of which some were won and some lost, or some heads and some tails, one counts:
     /// yes for one that was won, or came up heads. [CR 705.2]
     KeepCoin,
+    /// What to put a sticker on. [CR 123.3]
+    StickerOn,
+    WhichSticker,
+    /// After how many words of the name a name sticker goes. [CR 123.6b]
+    WhereInName,
+    /// Which of the cards of a permanent keeps the stickers. [CR 123.5c]
+    KeepStickers,
     /// "You may". [CR 603.5, 608.2d]
     May,
     /// "You may pay". [CR 118.12]
@@ -271,6 +278,8 @@ pub enum Choice {
         die: usize,
         result: i32,
     },
+    /// Put this one of the player's stickers on something, by position. [CR 123.3]
+    Sticker(usize),
     /// One of several things a cost allows, by position.
     PayWith(usize),
     /// A part of a cost: 0 is the mana, and n the nth other cost.

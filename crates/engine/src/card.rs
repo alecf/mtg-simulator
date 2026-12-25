@@ -4,6 +4,7 @@
 //! here is immutable data; nothing refers to a running game.
 
 pub use crate::keywords::{Keyword, Named};
+use crate::stickers::StickerKind;
 use crate::{
     actions::Act,
     state::{Step, Zone},
@@ -971,6 +972,13 @@ pub enum Modify {
         #[serde(default)]
         keep: bool,
     },
+    /// The word of a name sticker, after so many of the words of its name. [CR 123.6, 612.9]
+    AddWord {
+        word: Arc<str>,
+        after: usize,
+    },
+    /// "It has all abilities of ability stickers on [these]". [CR 123.7a]
+    GainStickers(Ref),
     /// It has or gains these abilities. [CR 113.10]
     Gain(Vec<Ability>),
     /// "It has flying if [one of from] has flying. The same is true for" these keywords: all
@@ -1720,6 +1728,14 @@ pub enum When {
         #[serde(default)]
         result: Option<i32>,
     },
+    /// "Whenever [who] puts a sticker on [that]", of this kind if it says so. [CR 123.3]
+    PutsSticker {
+        who: Ref,
+        #[serde(default)]
+        kind: Option<StickerKind>,
+        #[serde(default)]
+        on: Vec<Filter>,
+    },
     /// "Whenever [who] shuffles their library". [CR 701.24e]
     Shuffles {
         who: Ref,
@@ -1854,6 +1870,8 @@ pub enum Cost {
     Loyalty(Value),
     /// `{E}`, this many times. [CR 107.14]
     Energy(Value),
+    /// "You get a ticket counter and you may put a sticker on this spell." [CR 702.33h]
+    StickerOnThis,
     /// "Put a -1/-1 counter on this creature", or on one of `on`, which is chosen while paying.
     PutCounters {
         kind: CounterKind,
@@ -2144,6 +2162,24 @@ pub enum Effect {
         /// "Until [then], you don't lose this mana as steps and phases end."
         #[serde(default, skip_serializing_if = "Option::is_none")]
         keep: Option<Keep>,
+    },
+    /// "Put a sticker on" one of these that you own, which you choose, and "you may". `slot` is then
+    /// what it was put on, and for `UniqueVowels` the sticker. [CR 123.3, 123.3b, 123.3c]
+    PutSticker {
+        on: Ref,
+        /// All kinds if there are none here.
+        #[serde(default)]
+        kinds: Vec<StickerKind>,
+        #[serde(default)]
+        optional: bool,
+        /// "With ticket cost N or less, without paying that sticker's ticket cost."
+        #[serde(default)]
+        free: Option<Value>,
+        #[serde(default)]
+        slot: Option<Slot>,
+        /// "Move a sticker from [that] onto [on]". Nothing is paid for it. [CR 123.3d]
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        from: Option<Ref>,
     },
     /// "[who] gets the city's blessing", if they don't have it. [CR 702.131a]
     Get {
@@ -2979,6 +3015,9 @@ pub enum Effect {
     /// "When you do, ..." [CR 603.12]
     Reflexive {
         body: Arc<Body>,
+        /// "Where X is [value]", as it is now.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        x: Option<Value>,
     },
 }
 
@@ -3182,6 +3221,24 @@ pub enum Value {
     AllCounters(Ref),
     /// A number remembered earlier while resolving.
     Stored(Slot),
+    /// The number of stickers on them, of this kind if it says so. [CR 123.1]
+    Stickers {
+        #[serde(default)]
+        kind: Option<StickerKind>,
+        on: Ref,
+    },
+    /// "The number of o's in name stickers on [that]". Give the letters in lower case.
+    /// [CR 123.6d]
+    StickerLetters {
+        letters: String,
+        on: Ref,
+    },
+    /// "The number of unique vowels on that sticker": the one that the instruction with this slot
+    /// put on something. [CR 123.6e]
+    UniqueVowels(Slot),
+    /// The total power, or toughness, of the stickers on them. [CR 123.8a]
+    StickerPower(Ref),
+    StickerToughness(Ref),
     /// "The number of Attractions [they] have visited this turn". [CR 701.52a]
     Visited(Ref),
     /// "The greatest number of stored results on it of the same value". [CR 706.8a, 706.8c]
@@ -3512,6 +3569,10 @@ pub enum Filter {
     FirstPrintedIn(crate::expansions::Expansion),
     /// What this could be attached to. [CR 303.4k]
     HostFor(Ref),
+    /// It is "stickered", or has a sticker of this kind on it. [CR 123.4]
+    Stickered(Option<StickerKind>),
+    /// "With three or more words in its name". [CR 123.6a]
+    WordsInName(Cmp, Value),
     /// This number is lit up on it. [CR 718.1, 702.159a]
     LitUp(Value),
     /// With the same name as this. [CR 201.2]
@@ -3729,6 +3790,7 @@ impl Effect {
             | Effect::Act { count, .. }
             | Effect::Remember { value: count, .. }
             | Effect::ChooseNumber { max: count, .. }
+            | Effect::PutSticker { free: Some(count), .. }
             | Effect::Search { max: count, .. } => vec![count],
             Effect::Choose { min, max, .. } => vec![min, max],
             Effect::If { cond: Condition::Compare(a, _, b), .. } => vec![a, b],

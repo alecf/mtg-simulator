@@ -1990,6 +1990,29 @@ impl Game {
                         self.frames.push(Frame::Run(Box::new(Run::afterwards(scope, does))));
                         return;
                     }
+                    // [CR 702.33h]
+                    Cost::StickerOnThis => {
+                        let scope = Scope { you: player, ..f.scope.clone() };
+                        let ticket = Effect::PutCounters {
+                            kind: crate::stickers::TICKET.clone(),
+                            count: Value::N(1),
+                            on: Ref::You,
+                            slot: None,
+                        };
+                        let put = Effect::PutSticker {
+                            on: Ref::This,
+                            kinds: vec![],
+                            optional: true,
+                            free: None,
+                            slot: None,
+                            from: None,
+                        };
+                        f.stage = PayStage::Parts(left);
+                        self.frames.push(Frame::Pay(f));
+                        let run = Run::afterwards(scope, [ticket, put].into());
+                        self.frames.push(Frame::Run(Box::new(run)));
+                        return;
+                    }
                     Cost::OneOf(_) | Cost::CollectEvidence(_) | Cost::Forage => {
                         unreachable!("settled when it was announced")
                     }
@@ -2327,6 +2350,7 @@ impl Game {
             }
             // [CR 701.43b, 701.43c]
             Cost::Exert => source().is_some(),
+            Cost::StickerOnThis => true,
             Cost::OneOf(v) => v.iter().any(|c| self.can_pay_others(p, c, s)),
             // [CR 701.59b]
             Cost::CollectEvidence(_) | Cost::Forage => {
@@ -2876,7 +2900,12 @@ pub(crate) fn uses_x(c: &Cost) -> bool {
         | Cost::Return(p)
         | Cost::Reveal(p)
         | Cost::Behold(p) => x(&p.count),
-        Cost::Tap | Cost::Untap | Cost::Exert | Cost::Forage | Cost::ChooseOpponent(_) => false,
+        Cost::Tap
+        | Cost::Untap
+        | Cost::Exert
+        | Cost::StickerOnThis
+        | Cost::Forage
+        | Cost::ChooseOpponent(_) => false,
     }
 }
 

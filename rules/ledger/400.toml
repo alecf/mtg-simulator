@@ -193,7 +193,14 @@ tests = [
 
 ["400.7m"]
 hash = "643dba4801cc"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::move_object",
+]
+tests = [
+  "crates/cards/tests/rules/stickers.rs::granted_a_word",
+  "crates/cards/tests/rules/stickers.rs::stickers_and_zones",
+]
 
 ["400.8"]
 hash = "74ca7005720d"

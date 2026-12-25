@@ -42,6 +42,7 @@ mod resolve;
 pub mod rng;
 mod sagas;
 pub mod state;
+pub mod stickers;
 mod subtypes;
 pub mod token;
 mod total;

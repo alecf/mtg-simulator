@@ -2,6 +2,7 @@
 //! and filters. Nothing here changes anything.
 
 use crate::actions::Act;
+use crate::stickers::StickerKind;
 use crate::view::{AbilityId, Chars, Layout};
 use crate::{
     card::{
@@ -476,6 +477,17 @@ impl Game {
                 };
                 all.map(|e| of(e).values().sum::<u32>() as i32).sum()
             }
+            Value::Stickers { kind, on } => objects(on, &|o| {
+                let of =
+                    |k: &StickerKind| self.stickers_on(o).filter(|s| s.what.kind() == *k).count();
+                kind.as_ref().map_or(self.obj(o).stickers.len(), of) as i32
+            }),
+            Value::StickerLetters { letters, on } => objects(on, &|o| self.letters_on(o, letters)),
+            Value::UniqueVowels(slot) => {
+                s.numbers.get(slot).map_or(0, |n| self.unique_vowels(s.you, *n as usize))
+            }
+            Value::StickerPower(on) => objects(on, &|o| self.sticker_size(o).0),
+            Value::StickerToughness(on) => objects(on, &|o| self.sticker_size(o).1),
             Value::Visited(r) => {
                 let who = self.ref_players(r, s);
                 let theirs = self.turn.visited.iter().filter(|(p, _)| who.contains(p));
@@ -1138,6 +1150,11 @@ impl Game {
             Filter::Toughness(cmp, v) => {
                 c.toughness.is_some_and(|t| cmp.holds(t, self.value(v, s, None)))
             }
+            Filter::WordsInName(cmp, v) => {
+                cmp.holds(crate::stickers::words(&c.name) as i32, self.value(v, s, None))
+            }
+            Filter::Stickered(None) => !o.stickers.is_empty(),
+            Filter::Stickered(Some(k)) => self.stickers_on(id).any(|s| s.what.kind() == *k),
             Filter::LitUp(v) => {
                 let n = self.value(v, s, None);
                 c.lights.iter().any(|l| i32::from(*l) == n)
