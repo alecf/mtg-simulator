@@ -2,7 +2,7 @@
 
 use crate::{
     pairing::{Pair, Pairing},
-    state::{AbortReason, Game, GameResult, LogEntry},
+    state::{AbortReason, Game, GameResult, LogEntry, Zone},
     types::{Entity, ManaType, ObjId, PlayerId, Sector},
     words::Word,
 };
@@ -121,6 +121,10 @@ pub enum Reason {
     WhereInName,
     /// Which of the cards of a permanent keeps the stickers. [CR 123.5c]
     KeepStickers,
+    /// Which of several permissions a card is played with. [CR 601.3]
+    Permission,
+    /// Where something goes that would be put into two zones at once. [CR 400.6]
+    WhereTo,
     /// The sector a creature is assigned to. [CR 702.158c]
     AssignSector,
     /// Which player chooses the modes. [CR 700.2e]
@@ -292,6 +296,14 @@ pub enum Choice {
     Pile(usize),
     /// [CR 702.158b]
     Sector(Sector),
+    /// Play it because this ability says that you may, or because of an ability of its own.
+    /// [CR 601.3]
+    Because {
+        obj: ObjId,
+        ability: usize,
+    },
+    /// [CR 400.6]
+    ToZone(Zone),
     /// One of several things a cost allows, by position.
     PayWith(usize),
     /// A part of a cost: 0 is the mana, and n the nth other cost.

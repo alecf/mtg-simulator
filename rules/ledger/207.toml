@@ -45,5 +45,15 @@ note = "The chaos symbol has no meaning of its own; the ability next to it is 90
 
 ["207.5"]
 hash = "fd7162c74e27"
-status = "todo"
-note = "The colors circled on Cryptic Spires belong to its printed text."
+status = "implemented"
+note = "Color identity comes with Commander (903.4)."
+code = [
+  "crates/cards/src/lib.rs::find",
+  "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/view.rs::tap_for",
+  "crates/python/src/lib.rs::card_names",
+]
+tests = [
+  "crates/cards/tests/rules/leftovers.rs::cryptic_spires",
+]

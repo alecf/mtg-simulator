@@ -1468,6 +1468,7 @@ impl Chars {
     fn set_all_text(&mut self, card: &Chars, more: &[Ability]) {
         (self.name, self.same_as) = (card.name.clone(), card.same_as.clone());
         self.lights = card.lights.clone();
+        self.circled = card.circled.clone();
         self.mana_cost = card.mana_cost.clone();
         self.colors = card.colors;
         (self.supertypes, self.types) = (card.supertypes, card.types);

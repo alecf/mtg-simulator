@@ -49,7 +49,7 @@ fn all_named(s: &Play, name: &str) -> Vec<ObjId> {
 // ---- Split cards ----
 
 // It is one card with everything of both halves, but only a half can be cast, and only that half
-// counts then. [CR 709.2, 709.3, 709.3a, 709.3b, 709.4, 709.4b, 709.4c]
+// counts then. [CR 202.3d, 709.2, 709.3, 709.3a, 709.3b, 709.4, 709.4b, 709.4c]
 #[test]
 fn halves_of_a_split_card() {
     let s = scene().battlefield(A, "2 Island; Hill Giant").hand(A, "Fire").library(A, "Forest");
@@ -72,7 +72,7 @@ fn halves_of_a_split_card() {
     assert_eq!(s.names(A, Zone::Hand), ["Forest"]);
 }
 // Both halves at once from the hand, the left one first, for both costs. Not from elsewhere.
-// [CR 702.102a, 702.102b, 702.102c, 702.102d, 709.4d]
+// [CR 202.3d, 702.102a, 702.102b, 702.102c, 702.102d, 709.4d]
 #[test]
 fn fuse() {
     let s = scene().battlefield(A, "2 Mountain; Plains").battlefield(B, "Memnite; Glorious Anthem");

@@ -27,6 +27,25 @@ const CARDS: &str = r#"[
     Spell(targets: [(what: [In(Exile)])], effects: [Move(what: Target(0), to: Graveyard)])]),
   (name: "Rex", mana_cost: "{0}", types: [Creature], subtypes: ["Dinosaur"], power: 5, toughness: 5),
   (name: "Hatchling", mana_cost: "{0}", types: [Creature], subtypes: ["Dinosaur"], power: 2, toughness: 1),
+  (name: "Seek", mana_cost: "{0}", types: [Sorcery], abilities: [
+    Spell(effects: [Search(slot: "it"), Move(what: Slot("it"), to: Hand), Shuffle()])]),
+  (name: "Look", mana_cost: "{0}", types: [Sorcery], abilities: [
+    Spell(effects: [Search(of: Opponents, slot: "it"), Shuffle(who: Opponents)])]),
+  (name: "Mine", mana_cost: "{0}", types: [Sorcery], abilities: [
+    Spell(targets: [(what: [Player])], effects: [ControlNextTurn(who: Target(0))])]),
+  (name: "Tomb", types: [Land], abilities: [
+    Activated(cost: [Tap], body: (effects: [AddMana([Colorless, Colorless])]))]),
+  (name: "Double", mana_cost: "{0}", types: [Instant], abilities: [
+    Spell(targets: [(what: [In(Battlefield)])], effects: [Create(token: CopyOf(of: Target(0)))])]),
+  (name: "Quake", mana_cost: "{0}", types: [Sorcery], abilities: [
+    Spell(effects: [Damage(to: Each([All([Type(Creature)]), Players]), amount: N(5))])]),
+  (name: "Mark", mana_cost: "{0}", types: [Instant], abilities: [
+    Spell(effects: [Note(what: Top(), slot: "it"), Delayed(ability: (
+      when: Step(step: End, whose: Players), body: (effects: [Move(what: Slot("it"), to: Exile)])))])]),
+  (name: "Cover", mana_cost: "{0}", types: [Instant], abilities: [
+    Spell(targets: [(what: [In(Graveyard)])], effects: [Move(what: Target(0), to: Library)])]),
+  (name: "Lift", mana_cost: "{0}", types: [Instant], abilities: [
+    Spell(effects: [Mill(who: You)])]),
   (name: "Hull", types: [Artifact], subtypes: ["Spacecraft"], abilities: [Keyword(Station)]),
 ]"#;
 
@@ -298,4 +317,315 @@ fn life_lost_from_radiation() {
         s.answer(Answer::Select(from));
     }
     assert_eq!((s.life(A), s.names(A, Zone::Graveyard).len()), (20, 4));
+}
+
+// ---- Finding what a card became ----
+
+// A land played because an effect says so gains an ability by that, and keeps it without the effect.
+// [CR 400.7i, 611.3d]
+#[test]
+fn a_land_played_with_serra_paragon() {
+    let s = scene().battlefield(A, "Serra Paragon").graveyard(A, "Plains; Swamp; Memnite");
+    let mut s = s.hand(A, "2 Kill").start(A, PrecombatMain);
+    let swamp = s.find(Zone::Graveyard, A, "Swamp");
+    s.choose(Choice::PlayLand(swamp));
+    // Only once in this turn, for a land or a spell.
+    assert!(!s.options().iter().any(|c| matches!(c, Choice::PlayLand(_))));
+    assert_eq!(s.options().iter().filter(|c| matches!(c, Choice::Cast(_))).count(), 2);
+    s.cast_at(A, "Kill", "Serra Paragon").pass().pass();
+    s.cast_at(A, "Kill", "Swamp").pass().pass();
+    assert_eq!(s.stack(), ["Swamp ability"]);
+    s.pass().pass();
+    assert_eq!((s.names(A, Zone::Exile), s.life(A)), (vec!["Swamp".to_string()], 22));
+}
+// So does a permanent spell, and the permanent it becomes. [CR 400.7b, 400.7h, 611.3d]
+#[test]
+fn a_spell_cast_with_serra_paragon() {
+    let s =
+        scene().battlefield(A, "Serra Paragon; 9 Swamp").graveyard(A, "Memnite; Hill Giant; Shock");
+    let s = s.library(A, "9 Swamp").library(B, "9 Swamp").hand(A, "2 Kill");
+    let mut s = s.start(A, PrecombatMain);
+    // Hill Giant costs too much, and Shock isn't a permanent spell.
+    let casts = s.options().into_iter().filter(|c| matches!(c, Choice::Cast(_)));
+    let names: Vec<_> = casts
+        .filter_map(|c| if let Choice::Cast(o) = c { Some(s.name(o)) } else { None })
+        .filter(|n| n != "Kill")
+        .collect();
+    assert_eq!(names, ["Memnite"]);
+    s.cast(A, "Memnite").pass().pass().cast_at(A, "Kill", "Memnite").pass().pass().pass().pass();
+    assert_eq!((s.names(A, Zone::Exile), s.life(A)), (vec!["Memnite".to_string()], 22));
+    // Not in the turns of others, and again in the next of one's own.
+    s.to_turn(A, PrecombatMain);
+    assert!(s.options().iter().all(|c| !matches!(c, Choice::Cast(o) if s.name(*o) == "Memnite")));
+}
+// With another effect that lets them play it, they say which one they use. [CR 601.3, 611.3d]
+#[test]
+fn which_permission() {
+    let start = || {
+        let s = scene().battlefield(A, "Serra Paragon; Crucible of Worlds").graveyard(A, "Swamp");
+        s.hand(A, "Kill").start(A, PrecombatMain)
+    };
+    for (by, life) in [("Serra Paragon", 22), ("Crucible of Worlds", 20)] {
+        let mut s = start();
+        let land = s.options().into_iter().find(|c| matches!(c, Choice::PlayLand(_))).unwrap();
+        s.choose(land).expects(A, Reason::Permission);
+        let from = s.permanent(by);
+        let because = |c: &Choice| matches!(c, Choice::Because { obj, .. } if *obj == from);
+        let i = s.options().iter().position(because).unwrap();
+        let choice = s.options()[i];
+        s.choose(choice);
+        s.cast_at(A, "Kill", "Swamp").pass().pass();
+        if life > 20 {
+            s.pass().pass();
+        }
+        assert_eq!(s.expects(A, Reason::Priority).life(A), life);
+    }
+}
+// The rest of the effect finds the spell that the card became. [CR 400.7h]
+#[test]
+fn torrential_gearhulk() {
+    let s = scene().battlefield(A, "6 Island").graveyard(A, "Opt").library(A, "9 Island");
+    let mut s = s.hand(A, "Torrential Gearhulk").start(A, PrecombatMain);
+    s.cast(A, "Torrential Gearhulk").pass().pass().target(&["Opt"]).pass().pass();
+    s.expects(A, Reason::CastNow).select(&["Opt"]);
+    assert_eq!(s.stack(), ["Opt"]);
+    s.pass().pass();
+    while s.decision().reason != Reason::Priority {
+        let Kind::Select { from, min, .. } = s.decision().kind.clone() else { panic!() };
+        s.answer(Answer::Select(from[..min].to_vec()));
+    }
+    assert_eq!(s.names(A, Zone::Exile), ["Opt"]);
+    // If it isn't cast, it stays where it is.
+    let s = scene().battlefield(A, "6 Island").graveyard(A, "Opt").library(A, "9 Island");
+    let mut s = s.hand(A, "Torrential Gearhulk").start(A, PrecombatMain);
+    s.cast(A, "Torrential Gearhulk").pass().pass().target(&["Opt"]).pass().pass().select(&[]);
+    assert_eq!(s.names(A, Zone::Graveyard), ["Opt"]);
+}
+// Damage from a spell chosen as the source is prevented when it is a permanent. [CR 400.7c, 609.7a]
+#[test]
+fn a_permanent_spell_as_a_source() {
+    let s = scene().battlefield(A, "4 Mountain").hand(A, "Raging Goblin");
+    let mut s = s.battlefield(B, "Circle of Protection: Red; Plains").start(A, PrecombatMain);
+    s.cast(A, "Raging Goblin").pass();
+    s.priority(B).activate("Circle of Protection: Red").pay().pass().pass();
+    s.select(&["Raging Goblin"]).pass().pass();
+    s.attack(&["Raging Goblin"]).block(&[]).pass().pass();
+    assert_eq!(s.life(B), 20);
+}
+
+// ---- Cards revealed on top of a library ----
+
+// What was revealed and then covered is another object once it is revealed again. [CR 401.6, 401.5]
+#[test]
+fn a_revealed_card_that_was_covered() {
+    let run = |steps: &[&str]| {
+        let s = scene().battlefield(A, "Future Sight").library(A, "Hill Giant; Opt; 8 Swamp");
+        let s = s.graveyard(A, "Memnite").hand(A, "Mark; Cover; Lift");
+        let mut s = s.start(A, PrecombatMain);
+        for card in steps {
+            match *card {
+                "Cover" => s.cast_at(A, card, "Memnite"),
+                _ => s.cast(A, card),
+            };
+            s.pass().pass();
+        }
+        s.to(End).pass().pass();
+        s.names(A, Zone::Exile)
+    };
+    assert_eq!(run(&["Mark"]), ["Hill Giant"]);
+    // Still below another one, it is the same.
+    assert_eq!(run(&["Mark", "Cover"]), ["Hill Giant"]);
+    assert!(run(&["Mark", "Cover", "Lift"]).is_empty());
+}
+
+// ---- Two zones at once ----
+
+// The player goes on with 20 life, and says whether it is exiled or destroyed. [CR 400.6, 400.6#1]
+#[test]
+fn exquisite_archangel() {
+    for (to, zone) in [(Zone::Graveyard, "Graveyard"), (Zone::Exile, "Exile")] {
+        let s = scene().battlefield(A, "Exquisite Archangel").hand(A, "Quake").life(A, 5);
+        let mut s = s.start(A, PrecombatMain);
+        s.cast(A, "Quake").pass().pass().expects(A, Reason::WhereTo);
+        assert_eq!(s.options(), [Choice::ToZone(Zone::Graveyard), Choice::ToZone(Zone::Exile)]);
+        s.choose(Choice::ToZone(to)).expects(A, Reason::Priority);
+        assert!(s.names(A, to).contains(&"Exquisite Archangel".to_string()), "{zone}");
+        assert_eq!((s.life(A), s.names(A, Zone::Battlefield).len()), (20, 0));
+    }
+    // Nothing else happens to it here. The starting life total isn't always 20.
+    let s = scene().battlefield(A, "Exquisite Archangel").hand(A, "Pain").life(A, 2);
+    let mut s = s.start(A, PrecombatMain);
+    s.cast(A, "Pain").pass().pass().expects(A, Reason::Priority);
+    assert_eq!((s.life(A), s.names(A, Zone::Exile)), (20, vec!["Exquisite Archangel".to_string()]));
+}
+
+// ---- Main phases ----
+
+// Counted in this turn, whichever kind they are. [CR 505.1b]
+#[test]
+fn the_second_main_phase() {
+    let s = scene().battlefield(A, "Cautious Survivor (tapped); 4 Mountain");
+    let mut s = s.hand(A, "Relentless Assault").start(A, PrecombatMain);
+    s.to(PostcombatMain);
+    assert_eq!(s.stack(), ["Cautious Survivor ability"]);
+    s.pass().pass();
+    assert_eq!(s.life(A), 22);
+    // An additional one after the second is the third.
+    s.cast(A, "Relentless Assault").pass().pass().to(BeginCombat).to(PostcombatMain);
+    assert!(s.stack().is_empty());
+}
+
+// ---- Controlling a player for a while ----
+
+fn decider(s: &Play) -> (PlayerId, PlayerId) {
+    (s.decision().player, s.decision().decider)
+}
+// Only while they search their own library. What they find is exiled, and the other player may play
+// it with any mana. [CR 724.2, 724.4, 701.23]
+#[test]
+fn opposition_agent() {
+    let s = scene().battlefield(A, "3 Island").battlefield(B, "Opposition Agent; 6 Swamp");
+    let s = s.library(A, "Hill Giant; Forest; Opt").library(B, "9 Swamp").hand(A, "Seek; Look");
+    let mut s = s.hand(B, "Hill Giant").start(A, PrecombatMain);
+    s.cast(A, "Seek");
+    assert_eq!(decider(&s), (A, A));
+    s.pass().pass().expects(A, Reason::Search);
+    assert_eq!(decider(&s), (A, B));
+    let sees = s.game.observe(B);
+    let known = sees.players[0].library.len();
+    assert_eq!(known, 3);
+    s.select(&["Hill Giant"]);
+    // Nothing is left for the spell to put into a hand.
+    assert_eq!((s.names(A, Zone::Exile), decider(&s)), (vec!["Hill Giant".into()], (A, A)));
+    assert_eq!(s.names(A, Zone::Hand), ["Look"]);
+    // Searching the library of another player isn't searching one's own.
+    s.cast(A, "Look").pass().pass().expects(A, Reason::Search);
+    assert_eq!(decider(&s), (A, A));
+    s.select(&["Swamp"]);
+    assert_eq!(s.names(A, Zone::Exile), ["Hill Giant"]);
+    s.to_turn(B, PrecombatMain).cast(B, "Hill Giant").pay().pass().pass();
+    assert!(s.names(B, Zone::Battlefield).contains(&"Hill Giant".to_string()));
+    // The effect on how it is paid for still knows which spell that was in later turns, and
+    // doesn't help with others.
+    s.to_turn(A, PrecombatMain).to_turn(B, PrecombatMain);
+    assert!(!s.options().iter().any(|c| matches!(c, Choice::Cast(_))));
+}
+// The effect that was created last is the one that works, here that of the permanent that came
+// last. [CR 724.1a, 724.2]
+#[test]
+fn an_agent_in_a_controlled_turn() {
+    let s = scene().library(B, "Forest; 5 Opt").battlefield(A, "Opposition Agent");
+    let s = s.hand(A, "Mine").hand(B, "Seek");
+    let mut s = s.start(A, PrecombatMain);
+    s.cast(A, "Mine").target(&["B"]).pass().pass().to_turn(B, PrecombatMain);
+    assert_eq!(decider(&s), (B, A));
+    s.cast(B, "Seek").pass().pass().expects(B, Reason::Search);
+    assert_eq!(decider(&s), (B, A));
+}
+// The chosen card is played with the player's own lands, and the player is controlled again as it
+// resolves. [CR 724.2, 724.7, 724.4, 724.5, 724.5a]
+#[test]
+fn word_of_command() {
+    let s = scene().battlefield(A, "2 Swamp").hand(A, "Word of Command");
+    let s = s.battlefield(B, "Mountain; Forest; Llanowar Elves").hand(B, "Rampant Growth; Shock");
+    let mut s = s.library(B, "3 Plains").start(A, PrecombatMain);
+    s.begin_cast(A, "Word of Command").target(&["B"]).pay().pass();
+    assert_eq!(decider(&s), (B, B));
+    s.pass().expects(A, Reason::ChooseObjects).select(&["Rampant Growth"]);
+    s.expects(B, Reason::CastNow);
+    assert_eq!(decider(&s), (B, A));
+    // It has to be this card.
+    assert!(s.game.submit(Answer::Select(vec![])).is_err());
+    s.select(&["Rampant Growth"]).expects(B, Reason::ManaAbilities);
+    let sources = s.options().into_iter().filter_map(|c| match c {
+        Choice::Activate { obj, .. } => Some(s.name(obj)),
+        _ => None,
+    });
+    let mut sources = sources.collect::<Vec<_>>();
+    sources.sort();
+    assert_eq!(sources, ["Forest", "Mountain"]);
+    s.pay();
+    // Word of Command has finished.
+    assert_eq!((s.stack(), decider(&s)), (vec!["Rampant Growth".to_string()], (A, A)));
+    s.pass();
+    assert_eq!(decider(&s), (B, B));
+    s.pass().expects(B, Reason::Search);
+    assert_eq!(decider(&s), (B, A));
+    s.select(&["Plains"]);
+    assert_eq!(s.priority(B).decision().decider, B);
+}
+// A land is played if they could play one, and nothing happens if the card can't be played.
+// [CR 724.7, 305.3]
+#[test]
+fn word_of_command_for_a_land() {
+    for (turn, there) in [(A, 0), (B, 1)] {
+        let s = scene().battlefield(A, "2 Swamp").hand(A, "Word of Command").hand(B, "Forest; Opt");
+        let mut s = s.library(A, "9 Swamp").library(B, "9 Swamp").start(A, PrecombatMain);
+        if turn == B {
+            s.to_turn(B, PrecombatMain).priority(A);
+        }
+        s.begin_cast(A, "Word of Command").target(&["B"]).pay();
+        while !s.stack().is_empty() && s.decision().reason == Reason::Priority {
+            s.pass();
+        }
+        s.expects(A, Reason::ChooseObjects).select(&["Forest"]);
+        if turn == B {
+            s.expects(B, Reason::CastNow).select(&["Forest"]);
+            assert_eq!(s.game.player(B).lands_played, 1);
+        }
+        s.expects(turn, Reason::Priority);
+        assert_eq!(s.names(B, Zone::Battlefield).len(), there);
+    }
+}
+// Mana that would be left over makes it illegal. [CR 724.7, 734.1]
+#[test]
+fn word_of_command_and_too_much_mana() {
+    let s = scene().battlefield(A, "2 Swamp").hand(A, "Word of Command");
+    let mut s = s.battlefield(B, "Tomb").hand(B, "Sol Ring").start(A, PrecombatMain);
+    s.begin_cast(A, "Word of Command").target(&["B"]).pay().pass().pass();
+    s.expects(A, Reason::ChooseObjects).select(&["Sol Ring"]).select(&["Sol Ring"]);
+    s.pay();
+    while s.decision().reason == Reason::UndoMana {
+        s.answer(Answer::Choose(0));
+    }
+    assert_eq!((s.names(B, Zone::Hand), s.game.player(B).mana.len()), (vec!["Sol Ring".into()], 0));
+    // They need not try again.
+    s.expects(B, Reason::CastNow).select(&[]).expects(A, Reason::Priority);
+}
+
+// ---- Circled colors ----
+
+// [CR 207.5]
+#[test]
+fn cryptic_spires() {
+    let s = scene().battlefield(A, "Cryptic Spires (W U)").battlefield(B, "Cryptic Spires (B G)");
+    let s = s.library(A, "9 Forest").library(B, "9 Forest");
+    let mut s = s.battlefield(A, "Memnite").hand(A, "Double").start(A, PrecombatMain);
+    let colors = |s: &mut Play, name: &str| {
+        s.activate(name).expects(A, Reason::ManaColor);
+        let all = s.options();
+        s.answer(Answer::Choose(0));
+        all.into_iter().map(|c| if let Choice::Mana(k) = c { k } else { panic!("{c:?}") }).collect()
+    };
+    let these: Vec<ManaType> = colors(&mut s, "Cryptic Spires");
+    assert_eq!(these, [ManaType::White, ManaType::Blue]);
+    // They are copied.
+    s.begin_cast(A, "Double");
+    let theirs = s.game.battlefield().iter().find(|o| s.game.object(**o).unwrap().owner == B);
+    let theirs = *theirs.unwrap();
+    s.answer(Answer::Select(vec![theirs.into()])).pass().pass();
+    let copy = s.game.battlefield().iter().rfind(|o| s.name(**o) == "Cryptic Spires");
+    let copy = *copy.unwrap();
+    // It enters tapped.
+    s.to_turn(B, Upkeep).to_turn(A, PrecombatMain);
+    s.choose(Choice::Activate { obj: copy, ability: 1 }).expects(A, Reason::ManaColor);
+    assert_eq!(s.options(), [Choice::Mana(ManaType::Black), Choice::Mana(ManaType::Green)]);
+    s.answer(Answer::Choose(0));
+    // The colors have to be given, and two of them.
+    let all = mtg_cards::CardDb::fixtures();
+    for name in
+        ["Cryptic Spires", "Cryptic Spires (W)", "Cryptic Spires (W W)", "Cryptic Spires (X Y)"]
+    {
+        assert!(all.deck(&[(1, name)]).is_err(), "{name}");
+    }
 }

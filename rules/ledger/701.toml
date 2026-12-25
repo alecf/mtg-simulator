@@ -952,11 +952,14 @@ status = "definitional"
 note = "Heading; see 701.23a-701.23j."
 code = [
   "crates/engine/src/card.rs::any",
+  "crates/engine/src/card.rs::def",
+  "crates/engine/src/event.rs",
   "crates/engine/src/resolve.rs::from",
 ]
 tests = [
   "crates/cards/tests/rules/details.rs::panglacial_wurm",
   "crates/cards/tests/rules/details.rs::the_player_and_the_amount",
+  "crates/cards/tests/rules/leftovers.rs::opposition_agent",
   "crates/cards/tests/rules/libraries.rs::searching_for_a_basic_land",
 ]
 

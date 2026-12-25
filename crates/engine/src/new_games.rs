@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     card::Slot,
-    event::Event,
+    event::{Event, MoveCause, simple_move},
     frame::{Frame, Setup},
     resolve::Run,
     state::{Departed, Game, GameResult, ObjKind, Object, PlayerSet, Zone},
@@ -29,7 +29,7 @@ impl Game {
     }
     /// The cards in this game or outside it, with the objects they are or are part of.
     pub(crate) fn cards_there(&self) -> Vec<(CardId, &Object)> {
-        let there = self.objects.iter().filter(|o| o.departed.is_none());
+        let there = self.objects.iter().filter(|o| o.departed.is_none() && o.in_main.is_none());
         let mut out: Vec<_> = there
             .flat_map(|o| {
                 let kinds: Vec<_> = match &o.kind {
@@ -128,11 +128,50 @@ impl Game {
             self.ceases(id);
             g.put_card(card, zone);
         }
+        // The other cards of this game are outside the subgame too, if their owners can tell
+        // which they are. [CR 730.4]
+        let here = self.objects.iter().filter(|o| o.departed.is_none());
+        for o in here {
+            let (ObjKind::Card(card), id) = (&o.kind, o.in_main.unwrap_or(o.id)) else { continue };
+            let hidden = o.zone.is_hidden() || o.face_down.is_some();
+            let known_by = if hidden { o.known_by } else { PlayerSet::ALL };
+            if known_by.contains(o.owner) {
+                g.put_card(*card, Zone::Outside);
+                let new = *g.player(o.owner).outside.last().expect("just put there");
+                let new = g.objects.get_mut(new);
+                (new.known_by, new.in_main) = (known_by, Some(id));
+            }
+        }
         g.turn.active = PlayerId(g.rng.below(g.players.len()) as u8);
         g.frames = vec![Frame::Setup(Setup::Companions(0))];
         g.apply_layers();
         let game = std::mem::replace(self, g);
         self.main = Some(Box::new(MainGame { game, winners }));
+    }
+
+    /// A card that was this object in a main game has been brought into the subgame. What
+    /// triggers on that waits until the main game goes on. [CR 730.4a]
+    pub(crate) fn leaves_main_game(&mut self, obj: ObjId) {
+        let Some(mut main) = self.main.take() else { return };
+        let mut outer = Some(&mut *main);
+        while let Some(m) = outer {
+            let g = &mut m.game;
+            (g.next_obj, g.clock) = (self.next_obj, self.clock);
+            let same = |o: &&Object| o.departed.is_none() && o.in_main == Some(obj);
+            let shown = g.objects.iter().find(same).map(|o| o.id);
+            if let Some(o) = shown {
+                g.ceases(o);
+            }
+            if g.present(obj).is_some() {
+                g.commit(vec![simple_move(obj, Zone::Outside, MoveCause::Effect)]);
+                let new = g.obj(obj).departed.as_ref().and_then(|d| d.became);
+                g.ceases(new.expect("a card is always something"));
+            }
+            (self.next_obj, self.clock) = (g.next_obj, g.clock);
+            self.log.append(&mut g.log);
+            outer = g.main.as_deref_mut();
+        }
+        self.main = Some(main);
     }
 
     /// The main game goes on. The cards of the subgame, wherever they were in it, go into the

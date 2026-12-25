@@ -147,4 +147,101 @@
             Do([GainLife(who: You, amount: TriggeringAmount)]),
         ]),
     ]),
+    // ---- Finding what a card became. CR 400.7 ----
+    (name: "Serra Paragon", mana_cost: "{2}{W}{W}", types: [Creature], subtypes: ["Angel"],
+     power: 3, toughness: 4, abilities: [
+        Keyword(Flying),
+        MayPlayFrom(
+            from: Graveyard, once: true,
+            what: [OneOf([
+                Type(Land),
+                AllOf([
+                    OneOf([
+                        Type(Artifact), Type(Battle), Type(Creature), Type(Enchantment),
+                        Type(Planeswalker),
+                    ]),
+                    ManaValue(Le, N(3)),
+                ]),
+            ])],
+            gains: [Gain([
+                Triggered(
+                    when: Moves(what: [This], from: Battlefield, to: Graveyard),
+                    body: (effects: [
+                        Move(what: Now(Triggering), to: Exile), GainLife(who: You, amount: N(2)),
+                    ]),
+                ),
+            ])],
+        ),
+    ]),
+    (name: "Torrential Gearhulk", mana_cost: "{4}{U}{U}", types: [Artifact, Creature],
+     subtypes: ["Construct"], power: 5, toughness: 6, abilities: [
+        Keyword(Flash),
+        Triggered(when: Moves(what: [This], to: Battlefield), body: (
+            targets: [(what: [In(Graveyard), OwnedBy(You), Type(Instant)])],
+            effects: [
+                CastFree(what: Target(0)),
+                Note(what: Now(Target(0)), slot: "spell"),
+                Rules(rules: [Replace(
+                    would: Move(what: [Among(Slot("spell"))], from: Stack, to: Graveyard),
+                    does: [To(zone: Exile)],
+                )], until: Forever),
+            ],
+        )),
+    ]),
+    // ---- To two zones at once. CR 400.6 ----
+    (name: "Exquisite Archangel", mana_cost: "{5}{W}{W}", types: [Creature], subtypes: ["Angel"],
+     power: 5, toughness: 5, abilities: [
+        Keyword(Flying),
+        Replace(would: LoseGame(who: You), does: [
+            Do([Move(what: This, to: Exile), SetLife(who: You, to: StartingLife)]),
+        ]),
+    ]),
+    // ---- The second main phase. CR 505.1b ----
+    (name: "Cautious Survivor", mana_cost: "{3}{G}", types: [Creature], subtypes: ["Elf", "Survivor"],
+     power: 4, toughness: 4, abilities: [
+        Triggered(
+            when: MainPhase(whose: You, nth: 2), only_if: Is(This, [Tapped]),
+            body: (effects: [GainLife(who: You, amount: N(2))]),
+        ),
+    ]),
+    // ---- Controlling players for a while. CR 724.2 ----
+    (name: "Opposition Agent", mana_cost: "{2}{B}", types: [Creature], subtypes: ["Human", "Rogue"],
+     power: 3, toughness: 2, abilities: [
+        Keyword(Flash),
+        ControlPlayers(who: Opponents, searching: true),
+        Replace(would: Find(who: Opponents), does: [Do([
+            Move(what: Triggering, to: Exile, slot: "it"),
+            Rules(rules: [
+                MayPlay(what: Slot("it")),
+                AnyMana(
+                    of: Spells(cast_by: You, what: [Among(Now(Slot("it")))]), colors_only: true,
+                ),
+            ], until: Forever),
+        ])]),
+    ]),
+    (name: "Word of Command", mana_cost: "{B}{B}", types: [Instant], abilities: [
+        Spell(targets: [(what: [Opponent])], effects: [
+            Reveal(what: All([In(Hand), OwnedBy(Target(0))]), to: You),
+            Choose(from: [In(Hand), OwnedBy(Target(0))], slot: "it"),
+            Rules(rules: [
+                ControlPlayers(who: Target(0)),
+                Cant(what: Use(Abilities(
+                    activated_by: Target(0),
+                    of: [Not(AllOf([Type(Land), ControlledBy(Target(0))]))],
+                ))),
+            ], until: While(IsResolving(This))),
+            CastPaying(
+                who: Target(0), what: Slot("it"), play: true, must: true, spend_all: true,
+            ),
+            Rules(
+                rules: [ControlPlayers(who: Target(0), only_if: IsResolving(Now(Slot("it"))))],
+                until: While(Exists([In(Stack), Among(Now(Slot("it")))])),
+            ),
+        ]),
+    ]),
+    // ---- Circled colors. CR 207.5 ----
+    (name: "Cryptic Spires", types: [Land], circles: 2, abilities: [
+        Replace(would: Enter(what: [This]), does: [Tapped]),
+        Activated(cost: [Tap], body: (effects: [AddManaOf(choices: Circled)])),
+    ]),
 ]

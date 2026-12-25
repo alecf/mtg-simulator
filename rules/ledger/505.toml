@@ -22,8 +22,13 @@ tests = [
 
 ["505.1b"]
 hash = "f83b24f10886"
-status = "todo"
-note = "M7: a card that counts main phases."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::battlefield",
+]
+tests = [
+  "crates/cards/tests/rules/leftovers.rs::the_second_main_phase",
+]
 
 ["505.2"]
 hash = "48c21cac5fd3"
@@ -42,8 +47,13 @@ note = "M8: Archenemy."
 
 ["505.4"]
 hash = "ab14cbdb7e68"
-status = "todo"
-note = "M7: Sagas."
+status = "implemented"
+code = [
+  "crates/engine/src/sagas.rs::lore_counters",
+]
+tests = [
+  "crates/cards/tests/rules/frames.rs::a_saga",
+]
 
 ["505.5"]
 hash = "700453bbb7db"

@@ -716,6 +716,27 @@ const LEFTOVERS: &[(usize, &str)] = &[
     (2, "Debris Field Crusher"),
     (3, "Strong, the Brutish Thespian"),
 ];
+/// Permissions to play cards, and players who make choices for each other.
+const PERMITTING: &[(usize, &str)] = &[
+    (12, "City of Brass"),
+    (4, "Cryptic Spires (W U)"),
+    (4, "Cryptic Spires (B R)"),
+    (3, "Evolving Wilds"),
+    (3, "Swamp"),
+    (4, "Serra Paragon"),
+    (3, "Torrential Gearhulk"),
+    (2, "Exquisite Archangel"),
+    (4, "Cautious Survivor"),
+    (4, "Opposition Agent"),
+    (4, "Word of Command"),
+    (3, "Dark Ritual"),
+    (3, "Terror"),
+    (3, "Raging Goblin"),
+    (2, "Disenchant"),
+    // Something that can be cast without any lands left, for Word of Command.
+    (6, "Memnite"),
+    (2, "Diabolic Tutor"),
+];
 const STICKERS: &[(usize, &str)] = &[
     (20, "City of Brass"),
     (2, "Ambassador Blorpityblorpboop"),
@@ -2414,6 +2435,7 @@ fn every_card_with_an_ability_is_played() {
         STICKERS,
         TERMS,
         LEFTOVERS,
+        PERMITTING,
         DOING_WHITE_BLUE_BLACK,
         DOING_RED_GREEN,
         MARKERS_WHITE_BLUE,
@@ -2600,6 +2622,10 @@ fn games_with_defined_terms_keep_every_promise() {
 #[test]
 fn games_with_sectors_and_named_copies() {
     check_many(&matchup(LEFTOVERS, LEFTOVERS), 52, games(60), 15, None).unwrap();
+}
+#[test]
+fn games_with_permissions_and_choices_for_others() {
+    check_many(&matchup(PERMITTING, PERMITTING), 53, games(60), 15, None).unwrap();
 }
 #[test]
 fn games_of_chance() {

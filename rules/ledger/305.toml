@@ -68,6 +68,7 @@ code = [
   "crates/engine/src/limits.rs::could_play_land",
 ]
 tests = [
+  "crates/cards/tests/rules/leftovers.rs::word_of_command_for_a_land",
   "crates/cards/tests/rules/reviewed_keywords.rs::suspended_land_not_playable",
 ]
 

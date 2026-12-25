@@ -64,8 +64,10 @@ impl Default for Scenario {
 /// `"2 Forest; Hill Giant (tapped)"` as counts, names, and notes.
 fn parse_list(list: &str) -> Vec<(usize, &str, Vec<&str>)> {
     let entries = list.split(';').map(str::trim).filter(|e| !e.is_empty());
-    // The numbers lit up on an Attraction are part of what `CardDb::find` takes.
-    let lights = |notes: &str| notes.split(' ').all(|n| n.parse::<u8>().is_ok());
+    // The numbers lit up on an Attraction and circled colors are part of what `CardDb::find` takes.
+    let lights = |notes: &str| {
+        notes.split(' ').all(|n| n.parse::<u8>().is_ok() || ["W", "U", "B", "R", "G"].contains(&n))
+    };
     let parse = |e| {
         let (e, notes) = match str::strip_suffix(e, ')').and_then(|e| e.rsplit_once(" (")) {
             Some((name, notes)) if !lights(notes) => {

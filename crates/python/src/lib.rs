@@ -169,7 +169,12 @@ mod _native {
         // Dungeon cards are in no deck, and Attractions in one of their own. [CR 309.2, 718.2]
         let in_decks =
             |c: &&Arc<CardDef>| !c.types.contains(CardType::Dungeon) && !c.is_attraction();
-        CardDb::fixtures().iter().filter(in_decks).map(|c| c.name.to_string()).collect()
+        // One with circled colors needs some. [CR 207.5]
+        let name = |c: &Arc<CardDef>| match c.circles {
+            0 => c.name.to_string(),
+            n => format!("{} ({})", c.name, ["W", "U", "B", "R", "G"][..n].join(" ")),
+        };
+        CardDb::fixtures().iter().filter(in_decks).map(name).collect()
     }
 
     #[pyfunction]

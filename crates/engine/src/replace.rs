@@ -66,6 +66,13 @@ pub(crate) const PLACED_ON_TOP: &str = "#top";
 pub(crate) const PLACED_AT_BOTTOM: &str = "#bottom";
 
 impl Aftermath {
+    /// Where it moves its source, if it does that instead of an event. [CR 400.6]
+    pub(crate) fn moves_source(&self) -> Option<Zone> {
+        self.does.iter().find_map(|e| match e {
+            crate::card::Effect::Move { what: Ref::This, to, .. } => Some(*to),
+            _ => None,
+        })
+    }
     pub(crate) fn shuffles(&self) -> bool {
         self.does.iter().any(|e| matches!(e, crate::card::Effect::Shuffle { .. }))
     }
@@ -314,6 +321,9 @@ impl Game {
     pub(crate) fn may_change_draws(&self) -> bool {
         self.has_shield(|w| matches!(w, Would::DrawCards { .. }))
     }
+    pub(crate) fn may_change_finding(&self) -> bool {
+        self.has_shield(|w| matches!(w, Would::Find { .. }))
+    }
     pub(crate) fn may_change_mana(&self) -> bool {
         self.has_shield(|w| matches!(w, Would::Mana { .. }))
     }
@@ -457,6 +467,7 @@ impl Game {
             | Event::FlipCoin { player, .. }
             | Event::RollDice { player, .. }
             | Event::Search { player, .. }
+            | Event::Find { player, .. }
             | Event::AddMana { player, .. }
             | Event::TurnBegins { player, .. }
             | Event::GainLife { player, .. }
@@ -562,6 +573,9 @@ impl Game {
             }
             (Would::RollDice { who }, Event::RollDice { player, count, .. }) => {
                 theirs(who, *player, *count)
+            }
+            (Would::Find { who }, Event::Find { player, card }) => {
+                theirs(who, *player, 1).map(|c| Cause { objects: vec![*card], ..c })
             }
             (Would::Search { who }, Event::Search { player, zones, .. })
                 if zones.contains(&Zone::Library) =>

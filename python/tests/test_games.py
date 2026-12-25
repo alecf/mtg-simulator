@@ -250,6 +250,47 @@ def test_sectors() -> None:
     assert asked and seen == {None, "Alpha", "Beta", "Gamma"}
 
 
+def test_permissions() -> None:
+    # City of Brass hurts. Wilds are put into the graveyard, and two angels let them be played.
+    deck = {"City of Brass": 24, "Evolving Wilds": 12, "Serra Paragon": 24}
+    choose = random_agent(6)
+    asked = 0
+
+    def agent(view: mtg_sim.Observation) -> types.Answer:
+        nonlocal asked
+        d = view.decision
+        assert d is not None
+        if d.reason == "Permission":
+            assert isinstance(d.kind, types.ChooseOne)
+            names = {c.id: c.name for c in view.battlefield}
+            of = [o.source for o in d.kind.options if isinstance(o, types.UsePermission)]
+            assert len(of) > 1 and {names[o] for o in of} == {"Serra Paragon"}
+            asked += 1
+        if d.reason == "Priority" and isinstance(d.kind, types.ChooseOne):
+            # Tapping lands for nothing would leave too little for angels.
+            wilds = {c.id for c in view.battlefield if c.name == "Evolving Wilds"}
+            for i, o in enumerate(d.kind.options):
+                if (
+                    isinstance(o, types.PlayLand | types.Cast)
+                    or isinstance(o, types.Activate)
+                    and o.source in wilds
+                ):
+                    return types.Choose(i)
+            return types.Choose(d.kind.options.index(types.Pass()))
+        return choose(view)
+
+    for seed in range(5):
+        play(Game([deck, deck], seed=seed, starting_life=100), [agent, agent])
+    assert asked
+
+
+def test_circled_colors() -> None:
+    assert "Cryptic Spires (W U)" in mtg_sim.card_names()
+    Game([{"Cryptic Spires (B G)": 60}, GREEN])
+    with pytest.raises(ValueError, match="Cryptic Spires"):
+        Game([{"Cryptic Spires": 60}, GREEN])
+
+
 def test_mistakes_are_reported() -> None:
     with pytest.raises(ValueError, match="unknown card"):
         Game([{"Black Lotuss": 1}, GREEN])

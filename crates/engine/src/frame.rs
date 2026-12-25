@@ -63,6 +63,12 @@ pub enum Frame {
     Committed(Vec<Event>),
     /// Whether each of these cards is revealed as it is drawn, last first. [CR 121.9]
     AsDrawn(Vec<ObjId>),
+    /// A player with priority plays this card as a land.
+    Land {
+        player: PlayerId,
+        card: ObjId,
+        side: u8,
+    },
 }
 
 #[derive(Clone, Copy, Hash, Debug, Serialize, Deserialize)]
@@ -242,6 +248,7 @@ impl Game {
             Frame::Aftermath(left) => self.step_aftermath(left),
             Frame::Committed(events) => self.committed = events,
             Frame::AsDrawn(cards) => self.step_as_drawn(cards),
+            Frame::Land { player, card, side } => self.step_land(player, card, side),
         }
     }
 
@@ -907,8 +914,8 @@ impl Game {
         });
         match chosen {
             // [CR 116.2a, 305.1, 305.4, 701.18a]
-            Choice::PlayLand(obj) => self.play_land(player, obj, 0),
-            Choice::PlayBack(obj) => self.play_land(player, obj, 1),
+            Choice::PlayLand(card) => self.frames.push(Frame::Land { player, card, side: 0 }),
+            Choice::PlayBack(card) => self.frames.push(Frame::Land { player, card, side: 1 }),
             // [CR 116.2e, 116.2f, 116.2g, 116.2h, 116.2k]
             Choice::Special { obj, ability } => {
                 let a = &self.chars(obj).abilities[ability];

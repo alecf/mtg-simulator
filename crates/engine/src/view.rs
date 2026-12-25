@@ -67,6 +67,9 @@ pub struct Chars {
     /// The numbers that are lit up on an Attraction. [CR 718.1]
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub lights: Vec<u8>,
+    /// The colors circled on it. [CR 207.5]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub circled: Vec<Color>,
     pub mana_cost: Option<ManaCost>,
     pub colors: ColorSet,
     pub supertypes: Supertypes,
@@ -261,7 +264,7 @@ impl Chars {
     /// Both halves of a split card together, this one the left. It has two names, which are
     /// told apart by " // ". A fused spell is this too, so that it does what the left half says first.
     /// [CR 702.102b, 702.102c, 702.102d, 709.4d]
-    /// [CR 709.4, 709.4a, 709.4b, 709.4c]
+    /// [CR 202.3d, 709.4, 709.4a, 709.4b, 709.4c]
     fn combined(&self, right: &Chars) -> Self {
         let costs = [&self.mana_cost, &right.mana_cost].into_iter().flatten();
         let symbols: Vec<_> = costs.flat_map(|c| c.0.iter().copied()).collect();
@@ -313,6 +316,7 @@ impl Chars {
             name: def.name.clone(),
             same_as: def.same_as.clone(),
             lights: def.lights.first().cloned().unwrap_or_default(),
+            circled: def.circled.clone(),
             prepare: false,
             mana_cost: def.mana_cost.clone(),
             // [CR 105.2, 105.2a, 105.2c, 202.2, 202.2a, 202.2b, 202.2c, 202.2d, 202.2e, 204.2]
@@ -357,6 +361,7 @@ impl Chars {
             name: "".into(),
             same_as: None,
             lights: vec![],
+            circled: vec![],
             prepare: false,
             mana_cost: None,
             colors: ColorSet::EMPTY,

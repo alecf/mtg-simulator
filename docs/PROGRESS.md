@@ -102,17 +102,18 @@ M5 is finished and has tag `m5`. M6: the keyword actions (701) and abilities (70
 those of layouts (M7) and multiplayer (M8), and the findings of two independent reviews are fixed.
 Every CR example of an implemented rule has a test (`examples.rs`). Left for M6: its mutation run,
 which is done (844 mutants, 98 missed): try those 98 again on the current code, under a memory limit,
-and write tests for what can be observed. Those it found in `announce.rs` have tests now, except `turn_up_to_play`:
-without it nothing visible changes, since moving the card shows it too. Then tests for other gaps, `./verify --milestone 6`, and the tag.
+and write tests for what can be observed. `turn_up_to_play` is known to change nothing visible.
+Then tests for other gaps, `./verify --milestone 6`, and the tag.
 M7 has begun. One mechanism (`Chars::other`, `Object::side`, `faces.rs`) covers every card that has
 several sets of characteristics: double-faced ones (also tokens and copies, cast transformed, modal),
 split cards with fuse and aftermath, adventurer, omen, and prototype cards (`insets.rs`).
-Sagas (`sagas.rs`), Classes, Cases, levelers, and station cards are done too (`frames.rs`).
-Rooms, flip cards, and incubate too (`halves.rs`), and day and night (`daytime.rs`), craft, and Sieges
-(`turning.rs`).
+Sagas (`sagas.rs`), Classes, Cases, levelers, and station cards are done too (`frames.rs`); Rooms, flip
+cards, incubate (`halves.rs`), day and night (`daytime.rs`), craft, and Sieges (`turning.rs`).
 Choosing card names (`names.rs`, from the `Reference` a game is given), preparation cards (`prepare.rs`), meld and mutate (`merged.rs`), dungeons, the monarch, the initiative, and rad counters (`dungeons.rs`, `rules.ron`), ending turns and controlling players (`ending.rs`), restarting and subgames (`new_games.rs`), the world rule; the
 parts of cards, card types, and zones (`card_parts.rs`, `zones.rs`, `layout_examples.rs`).
-Left of CR 2 to 4: 207.5 (Cryptic Spires), 400.7b/611.3d, 400.7c/h/i/j, 401.6, 400.6. Coins and dice (`chance.rs`), Attractions (`attractions.rs`), stickers (`stickers.rs`, `sheets.ron`), the terms of CR 700 (`terms.rs`), and rules about single cards (`leftovers.rs`, `sectors.rs`) too. Next: 400.7b/611.3d (a permission that gives an ability along with it), 724.2 (Opposition Agent, Word of Command), 730.4a (cards brought into a subgame from the main game).
+Coins and dice (`chance.rs`), Attractions (`attractions.rs`), stickers (`stickers.rs`, `sheets.ron`), the
+terms of CR 700 (`terms.rs`), and rules about single cards (`leftovers.rs`, `sectors.rs`) too. Next, the
+last of M7: 400.7j, 107.8, 601.3e and f, 601.4#1, 607.1b, 714, 733; then its criteria in `rules/milestones.py`.
 
 ## Working quickly
 - Rules tests while editing: `CARGO_TARGET_DIR=target/fast cargo test --profile fast -p mtg-cards

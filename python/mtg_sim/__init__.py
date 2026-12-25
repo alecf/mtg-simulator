@@ -73,7 +73,11 @@ BUILT_IN_AGENTS = ("Random",)
 
 
 def card_names() -> list[str]:
-    """Names of all cards that can be in a deck or sideboard."""
+    """Names of all cards that can be in a deck or sideboard.
+
+    A card on which colors are circled as the deck is made has them after its name:
+    "Cryptic Spires (W U)" is there, and any other two colors will do as well.
+    """
     return _native.card_names()
 
 

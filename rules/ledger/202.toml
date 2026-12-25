@@ -168,7 +168,14 @@ tests = [
 
 ["202.3d"]
 hash = "56a26bd8b83e"
-status = "todo"
+status = "implemented"
+code = [
+  "crates/engine/src/view.rs::combined",
+]
+tests = [
+  "crates/cards/tests/rules/insets.rs::fuse",
+  "crates/cards/tests/rules/insets.rs::halves_of_a_split_card",
+]
 
 ["202.3e"]
 hash = "f75bbb9f1210"

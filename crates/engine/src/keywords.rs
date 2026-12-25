@@ -111,7 +111,7 @@ impl std::ops::Deref for Named {
 }
 
 /// A chapter ability: what the card says it does, when there are as many lore counters.
-/// [CR 715.2a, 715.2b]
+/// [CR 107.15a, 107.15b, 715.2a, 715.2b]
 fn chapter(meant: Ability, w: &Written) -> Result<Ability, String> {
     let (Ability::Triggered(t), Some(Value::N(n)), Some(Ability::Spell(body))) =
         (&meant, &w.n, w.ability.as_deref())
@@ -470,7 +470,7 @@ pub enum Keyword {
     /// [CR 702.87, 711.2a, 711.2b, 711.4, 711.5, 711.6]
     LevelUp,
     /// "[Cost]: Level N": the activated ability. What the Class has from that level on is
-    /// `Ability::Static`, and what it always has is written like on any card. [CR 717.2, 717.3]
+    /// `Ability::Static`, and what it always has is written like on any card. [CR 107.16, 107.16a, 717.2, 717.3]
     ClassLevel,
     /// "Solved — [ability]". "To solve" is a triggered ability that makes it `Designation::Solved`.
     /// [CR 702.169, 720.3a]
@@ -478,7 +478,7 @@ pub enum Keyword {
     /// The station symbols are `Ability::Static`. [CR 702.184, 722.2a, 722.2b, 722.2c, 722.4]
     Station,
     /// "{rN} — [effect]", with that as the spell ability `ability`. One for each number.
-    /// [CR 715.2, 715.2c]
+    /// [CR 107.15, 715.2, 715.2c]
     Chapter,
     /// [CR 702.159]
     Visit,

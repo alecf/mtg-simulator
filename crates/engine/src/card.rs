@@ -57,6 +57,12 @@ pub struct CardDef {
     /// different ones: this lists what there is, and the card has the first of them. [CR 718.1]
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub lights: Vec<Vec<u8>>,
+    /// How many colors are to be circled on it as a deck is made. [CR 207.5]
+    #[serde(default)]
+    pub circles: usize,
+    /// Those that have been, for a card in a deck: "Cryptic Spires (W U)". [CR 207.5]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub circled: Vec<Color>,
 }
 impl CardDef {
     /// It has an Astrotorium card back. [CR 718.1, 718.6]
@@ -377,6 +383,13 @@ pub enum Ability {
     MayPlayFrom {
         from: Zone,
         what: Vec<Filter>,
+        /// "Once during each of your turns".
+        #[serde(default, skip_serializing_if = "is_false")]
+        once: bool,
+        /// "If you do, it gains [...]": the land, or the spell and the permanent it becomes. It
+        /// lasts whatever happens to this. [CR 400.7b, 400.7i, 611.3d]
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        gains: Vec<Modify>,
     },
     /// "You may play lands and cast spells from other players' [graveyards] as though those cards
     /// were in your [graveyard]": they still need something that says so there. [CR 609.4a]
@@ -389,6 +402,15 @@ pub enum Ability {
     },
     /// "You may play [these cards]", which something has exiled. [CR 601.3]
     MayPlay(Arc<MayPlay>),
+    /// "You control [who]", as long as something is so, or only "while they're searching their
+    /// libraries". [CR 724.2]
+    ControlPlayers {
+        who: Ref,
+        #[serde(default, skip_serializing_if = "is_false")]
+        searching: bool,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        only_if: Option<Condition>,
+    },
     /// "[This] can't have more than N [kind] counters on it." [CR 122.4]
     MaxCounters {
         kind: CounterKind,
@@ -631,6 +653,11 @@ pub enum Would {
     },
     /// [who] would roll one or more dice. [CR 706.1]
     RollDice {
+        who: Ref,
+    },
+    /// [who] would find a card while searching their library, there or in another zone.
+    /// [CR 701.23]
+    Find {
         who: Ref,
     },
     /// [who] would search a library. [CR 701.23f]
@@ -1579,6 +1606,12 @@ pub enum When {
         #[serde(default)]
         first: bool,
     },
+    /// "At the beginning of [whose] [second] main phase", counting those of this turn, whatever
+    /// kind they are. [CR 505.1b]
+    MainPhase {
+        whose: Ref,
+        nth: usize,
+    },
     /// "Whenever [who] casts [what]". [CR 601.2i]
     Casts {
         who: Ref,
@@ -2252,7 +2285,7 @@ pub enum Effect {
         title: Title,
     },
     /// "Restart the game, leaving in exile" these. The instructions after it are followed just
-    /// before the first turn. [CR 728.1, 728.4, 728.5]
+    /// before the first turn. [CR 104.6, 728.1, 728.4, 728.5]
     Restart {
         leaving: Ref,
     },
@@ -3022,6 +3055,16 @@ pub enum Effect {
         #[serde(default = "you")]
         who: Ref,
         what: Ref,
+        /// "Play" rather than "cast", as for `CastFree`.
+        #[serde(default, skip_serializing_if = "is_false")]
+        play: bool,
+        /// "If able", they have to. If it proves illegal, they need not try again.
+        #[serde(default, skip_serializing_if = "is_false")]
+        must: bool,
+        /// They can activate mana abilities "only if mana they produce is spent" on it, or on
+        /// others of those. [CR 724.7]
+        #[serde(default, skip_serializing_if = "is_false")]
+        spend_all: bool,
     },
     /// "After this phase, there is an additional ...". With `who`, "[who] gets", which
     /// does nothing in the turn of another player. [CR 500.8, 500.9, 500.10a]
@@ -3103,6 +3146,8 @@ pub enum Palette {
     AnyColor,
     /// "The chosen color". Nothing if none was chosen. [CR 607.5a]
     Chosen(Slot),
+    /// "Either of the circled colors": those on this card, or whatever it copies. [CR 207.5]
+    Circled,
     /// "Any type that land produced", in an ability that triggers on that.
     Triggering,
     /// "A color of a permanent you control".
@@ -3327,6 +3372,8 @@ pub enum Value {
     ModesChosen,
     /// "One or more", as the count of a cost: that many or any greater number. [CR 702.167a]
     OrMore(Box<Value>),
+    /// "Your starting life total". [CR 103.4]
+    StartingLife,
     /// Their total power, or toughness for those that station with it. [CR 702.184a, 702.184c]
     StationPower(Ref),
     /// Their devotion to these colors, or to the color chosen as `chosen`. [CR 700.5]
@@ -3467,6 +3514,8 @@ pub enum Condition {
     /// It was cast "any time a sorcery couldn't have been cast", as its own ability allowed.
     /// [CR 603.7g]
     CastAtOwnTime,
+    /// This spell or ability is resolving now.
+    IsResolving(Ref),
     /// They could cast a sorcery now if they had priority. [CR 307.5]
     SorceryTime(Ref),
     /// The card that this spell was, or that became this permanent, was "foretold" and the

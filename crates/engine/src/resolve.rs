@@ -57,6 +57,8 @@ enum Doing {
     Nothing,
     /// They will cast this card, and choose as what. [CR 709.3, 712.8b]
     CastingAs(ObjId),
+    /// They have to cast something if they can, and trying it has proved illegal.
+    Tried,
     /// Players choose in turn; the choices so far. [CR 101.4, 608.2e]
     Choosing {
         left: Vec<PlayerId>,
@@ -153,6 +155,8 @@ struct Search {
     /// Players who search.
     who: Vec<PlayerId>,
     found: Vec<ObjId>,
+    /// Those who search their own library, perhaps among other zones.
+    own: Vec<PlayerId>,
 }
 
 #[derive(Clone, Copy, Hash, Debug, Default, Serialize, Deserialize)]
@@ -164,6 +168,8 @@ enum SearchStage {
     Look,
     /// They choose what to find.
     Find,
+    /// All have, and effects do something about it.
+    Found,
 }
 
 impl Run {
@@ -219,6 +225,7 @@ impl Game {
 
     /// Start resolving the top object of the stack. [CR 608.1]
     pub(crate) fn begin_resolving(&mut self, obj: ObjId) {
+        self.resolving = Some(obj);
         let o = self.obj(obj);
         let announced = o.announced.clone().expect("it is on the stack");
         let mut scope = self.stack_scope(obj, &announced);
@@ -1980,16 +1987,46 @@ impl Game {
                                 };
                             }
                         }
+                        let library = self.searchable(p, zones).contains(&Zone::Library);
+                        if p == whose && library && !now.own.contains(&p) {
+                            now.own.push(p);
+                        }
                         self.look(p, whose, effect, now, again(f, Doing::Nothing));
                     }
                     (SearchStage::Find, Some(p), Some(whose)) => {
-                        let Some(found) = self.find_cards(p, whose, effect, &f.scope) else {
-                            return self.frames.push(again(f, Doing::Searching(now)));
+                        let found = match self.find_cards(p, whose, effect, &f.scope) {
+                            Ok(found) => found,
+                            Err(kind) => {
+                                self.frames.push(again(f, Doing::Searching(now)));
+                                return self.ask(p, Reason::Search, *kind);
+                            }
                         };
                         now.found.extend(found);
                         now.left.remove(0);
                         now.stage = SearchStage::Look;
                         self.frames.push(again(f, Doing::Searching(now)));
+                    }
+                    (SearchStage::Found, ..) => {
+                        let theirs = |o: &ObjId| now.own.contains(&self.obj(*o).owner);
+                        let still = |o: &ObjId| {
+                            let is = |e: &Event| matches!(e, Event::Find { card, .. } if card == o);
+                            !theirs(o) || self.committed.iter().any(is)
+                        };
+                        let found = now.found.iter().copied().filter(still).collect();
+                        self.searched(f, effect, Search { found, ..now });
+                    }
+                    (_, _, _) if self.may_change_finding() => {
+                        let find = |card: &ObjId| {
+                            let player = self.obj(*card).owner;
+                            now.own.contains(&player).then_some(Event::Find { player, card: *card })
+                        };
+                        let events: Vec<_> = now.found.iter().filter_map(find).collect();
+                        if events.is_empty() {
+                            return self.searched(f, effect, now);
+                        }
+                        now.stage = SearchStage::Found;
+                        self.frames.push(again(f, Doing::Searching(now)));
+                        self.propose(events);
                     }
                     (_, _, _) => self.searched(f, effect, now),
                 }
@@ -2688,9 +2725,9 @@ impl Game {
                             Offer { permit: None, play: *play, transformed: false, only: nothing };
                         (what, Some(permit), how)
                     }
-                    Effect::CastPaying { what, .. } => {
+                    Effect::CastPaying { what, play, .. } => {
                         let how =
-                            Offer { permit: None, play: false, transformed: false, only: nothing };
+                            Offer { permit: None, play: *play, transformed: false, only: nothing };
                         (what, Some(Permit::USUAL), how)
                     }
                     _ => unreachable!(),
@@ -2699,6 +2736,12 @@ impl Game {
                 let ways = |g: &Game, c: ObjId| g.ways_to_cast(p, c, &how);
                 let (must, any_number) = match effect {
                     Effect::CastFree { must, any_number, .. } => (*must, *any_number),
+                    _ => (false, false),
+                };
+                let (first, spend_all) = match effect {
+                    Effect::CastPaying { must, spend_all, .. } => {
+                        (*must && !matches!(f.doing, Doing::Tried), *spend_all)
+                    }
                     _ => (false, false),
                 };
                 let casting =
@@ -2723,8 +2766,10 @@ impl Game {
                             return self.frames.push(Frame::Run(f));
                         }
                         let Some(chosen) = self.take_objects() else {
-                            let must = must && cards.iter().all(|c| self.must_cast_free(p, *c));
-                            self.frames.push(again(f, Doing::Nothing));
+                            let must =
+                                first || must && cards.iter().all(|c| self.must_cast_free(p, *c));
+                            let doing = f.doing.clone();
+                            self.frames.push(again(f, doing));
                             return self.ask_to_cast(p, cards, must);
                         };
                         let Some(card) = chosen.first() else {
@@ -2738,13 +2783,18 @@ impl Game {
                     }
                 };
                 // If it proves illegal, they may choose again. [CR 734.1]
-                self.frames.push(again(f.clone(), Doing::Nothing));
+                let tried = matches!(effect, Effect::CastPaying { must: true, .. });
+                let doing = if tried { Doing::Tried } else { Doing::Nothing };
+                self.frames.push(again(f.clone(), doing));
                 let before = self.snapshot();
                 if !any_number {
                     self.frames.pop();
                     self.frames.push(Frame::Run(Box::new(Run { doing: Doing::Nothing, ..*f })));
                 }
                 self.cast_or_play(p, chosen, permit, before);
+                if let (true, Some(Frame::Announce(f))) = (spend_all, self.frames.last_mut()) {
+                    f.spend_all();
+                }
             }
             // It has triggered already, so it only has to be put on the stack.
             // [CR 603.12]
@@ -2863,8 +2913,8 @@ impl Game {
         whose: PlayerId,
         effect: &Effect,
         s: &Scope,
-    ) -> Option<Vec<ObjId>> {
-        let Effect::Search { zones, what, max, .. } = effect else { return Some(vec![]) };
+    ) -> Result<Vec<ObjId>, Box<Kind>> {
+        let Effect::Search { zones, what, max, .. } = effect else { return Ok(vec![]) };
         let zones = self.searchable(p, zones);
         let top = s.numbers.get(&top_of(p)).map(|n| *n as u32);
         let all = zones.iter().flat_map(|z| self.seen_in(*z, whose, top));
@@ -2885,16 +2935,31 @@ impl Game {
         let in_the_open = from.iter().filter(|o| !self.obj(**o).zone.is_hidden()).count();
         let min = if what.is_empty() { max } else { in_the_open.min(max) };
         if max == 0 {
-            return Some(sure);
+            return Ok(sure);
         }
         match self.take_objects() {
-            Some(more) => Some([sure, more].concat()),
+            Some(more) => Ok([sure, more].concat()),
             None => {
                 let from = from.into_iter().map(Entity::Object).collect();
-                self.ask(p, Reason::Search, Kind::Select { from, min, max, ordered: false });
-                None
+                Err(Box::new(Kind::Select { from, min, max, ordered: false }))
             }
         }
+    }
+    /// Whether this player is searching their library now, whatever else happens meanwhile.
+    pub(crate) fn is_searching(&self, p: PlayerId) -> bool {
+        self.frames.iter().any(|f| match f {
+            Frame::Run(run) => match &run.doing {
+                Doing::Searching(now) => match now.stage {
+                    SearchStage::Who => false,
+                    SearchStage::Look | SearchStage::Find => {
+                        now.left.first() == Some(&p) && now.own.contains(&p)
+                    }
+                    SearchStage::Found => now.own.contains(&p),
+                },
+                _ => false,
+            },
+            _ => false,
+        })
     }
 
     fn searched(&mut self, mut f: Box<Run>, effect: &Effect, now: Search) {

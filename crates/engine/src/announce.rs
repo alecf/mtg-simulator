@@ -46,6 +46,16 @@ pub struct Announce {
     spliced: Vec<(ObjId, Vec<Cost>)>,
     /// Those settled so far, and whether they are kept.
     settled: BTreeMap<u64, bool>,
+    /// By a player with priority, so an effect has to say that they may unless the card is in
+    /// their hand.
+    seeks: bool,
+    /// It is legal only if all mana made on the way is spent on it. [CR 724.7]
+    spends_all: bool,
+}
+impl Announce {
+    pub(crate) fn spend_all(&mut self) {
+        self.spends_all = true;
+    }
 }
 
 /// One batch of events caused by a mana ability.
@@ -572,6 +582,30 @@ impl Game {
         let m = Move { side, ..Move::new(card, Zone::Battlefield, MoveCause::PlayLand) };
         self.propose(vec![Event::Move(m.controlled(p))]);
     }
+    /// The same for a player with priority, whom an effect may let play it from where it is.
+    /// [CR 400.7i, 611.3d]
+    pub(crate) fn step_land(&mut self, player: PlayerId, card: ObjId, side: u8) {
+        let all = match side {
+            0 => self.permissions(player, card),
+            n => self.with_form(card, Form::Side(n)).permissions(player, card),
+        };
+        let i = match self.take_choice() {
+            Some(i) => i,
+            None if all.len() < 2 => 0,
+            None => {
+                self.frames.push(Frame::Land { player, card, side });
+                let options = all.iter().map(|p| p.choice()).collect();
+                let kind = Kind::Choose { options, reverses: None };
+                return self.ask_about(player, Reason::Permission, kind, Some(card));
+            }
+        };
+        let Some(by) = all.get(i) else { return self.play_land(player, card, side) };
+        let (used, being) = by.used(self, card);
+        self.turn_up_to_play(card);
+        let m = Move { side, being, ..Move::new(card, Zone::Battlefield, MoveCause::PlayLand) };
+        let played = Event::Move(m.controlled(player));
+        self.propose([played].into_iter().chain(used).collect());
+    }
     /// Whether an instruction to cast it for what `permit` says can be followed. When it is
     /// cast doesn't matter. [CR 608.2g]
     pub(crate) fn could_cast_as(&self, p: PlayerId, card: ObjId, permit: &Permit) -> bool {
@@ -778,7 +812,11 @@ impl Game {
             What::Cast { card, .. } => self.permit(player, *card),
             _ => Permit::USUAL,
         };
+        let casts = matches!(what, What::Cast { free: false, .. });
         self.announce_as(player, what, before, permit);
+        if let Some(Frame::Announce(f)) = self.frames.last_mut() {
+            f.seeks = casts;
+        }
     }
     pub(crate) fn announce_as(
         &mut self,
@@ -817,6 +855,8 @@ impl Game {
             spliced: vec![],
             journal: vec![],
             settled: BTreeMap::new(),
+            seeks: false,
+            spends_all: false,
         })));
     }
 
@@ -1251,6 +1291,10 @@ impl Game {
             // [CR 601.2i]
             Stage::Paid => {
                 let Some(receipt) = self.paid.take() else { return self.fail(*f) };
+                let made = |m: &Mana| f.journal.iter().any(|e| e.source == m.source);
+                if f.spends_all && self.player(player).mana.iter().any(made) {
+                    return self.fail(*f);
+                }
                 self.trigger_on_spending(&receipt.spent, &scope);
                 f.announced.spent = receipt.spent;
                 f.announced.slots.extend(receipt.slots);
@@ -1510,6 +1554,35 @@ impl Game {
     /// [CR 112.1, 601.2a, 602.2a, 603.3, 701.5a, 701.5b, 405.1, 405.2, 405.4]
     fn propose_object(&mut self, mut f: Box<Announce>) {
         if let Stage::Propose = f.stage {
+            let mut because = (None, None);
+            if let (true, What::Cast { card, form, .. }) = (f.seeks, &f.what) {
+                let (card, form) = (*card, *form);
+                let all = match form {
+                    Some(form) => self.with_form(card, form).permissions(f.player, card),
+                    None => self.permissions(f.player, card),
+                };
+                let mut options: Vec<_> = all.iter().map(|p| p.choice()).collect();
+                if !options.is_empty() && !f.permit.own.is_empty() {
+                    options.push(Choice::Cast(card));
+                }
+                let i = match self.take_choice() {
+                    Some(i) => i,
+                    None if options.len() < 2 => 0,
+                    None => {
+                        let kind = Kind::Choose { options, reverses: None };
+                        let player = f.player;
+                        self.frames.push(Frame::Announce(f));
+                        return self.ask_about(player, Reason::Permission, kind, Some(card));
+                    }
+                };
+                match all.get(i) {
+                    Some(by) => {
+                        f.permit = Permit::USUAL;
+                        because = by.used(self, card);
+                    }
+                    None => f.permit.usual &= options.is_empty(),
+                }
+            }
             let on_stack = |ability: StackAbility, became| Event::PutOnStack {
                 kind: ObjKind::Ability(Arc::new(ability)),
                 controller: f.player,
@@ -1523,6 +1596,7 @@ impl Game {
                     face_down: (*form == Some(Form::FaceDown)).then(|| as_cast(self.chars(*card))),
                     bestowed: *form == Some(Form::Bestowed),
                     side: if let Some(Form::Side(n)) = form { *n } else { 0 },
+                    being: because.1,
                     ..Move::new(*card, Zone::Stack, MoveCause::Cast).controlled(f.player)
                 }),
                 What::Activate { source, which, ability } => {
@@ -1537,6 +1611,7 @@ impl Game {
                 What::Trigger(t) => on_stack(t.ability.clone(), Some(t.id)),
             };
             let mut events = vec![event];
+            events.extend(because.0);
             if let What::Activate { source, which, .. } = f.what {
                 events.extend(self.begins_to_activate(f.player, source, which));
             }

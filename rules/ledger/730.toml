@@ -81,16 +81,26 @@ hash = "11071f58e9a1"
 status = "implemented"
 code = [
   "crates/engine/src/new_games.rs::begin_subgame",
+  "crates/engine/src/state.rs::cast_with",
+  "crates/engine/src/state.rs::check_invariants",
 ]
 tests = [
   "crates/cards/tests/rules/new_games.rs::a_subgame",
+  "crates/cards/tests/rules/new_games.rs::cards_brought_in_from_the_main_game",
   "crates/cards/tests/rules/new_games.rs::sideboards_in_subgames",
 ]
 
 ["730.4a"]
 hash = "16eab553027b"
-status = "todo"
-note = "M7: cards brought into a subgame from the main game."
+status = "implemented"
+note = "Permanents made of several cards cannot be brought in yet."
+code = [
+  "crates/engine/src/new_games.rs::leaves_main_game",
+  "crates/engine/src/state.rs::cast_with",
+]
+tests = [
+  "crates/cards/tests/rules/new_games.rs::cards_brought_in_from_the_main_game",
+]
 
 ["730.4b"]
 hash = "e63590126aa1"
@@ -110,6 +120,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/new_games.rs::a_subgame",
+  "crates/cards/tests/rules/new_games.rs::cards_brought_in_from_the_main_game",
   "crates/cards/tests/rules/new_games.rs::sideboards_in_subgames",
 ]
 examples = [

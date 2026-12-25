@@ -539,8 +539,8 @@ code = [
   "crates/engine/src/eval.rs",
   "crates/engine/src/eval.rs::quality",
   "crates/engine/src/keywords.ron",
-  "crates/engine/src/limits.rs",
   "crates/engine/src/limits.rs::players_have",
+  "crates/engine/src/limits.rs::used",
 ]
 tests = [
   "crates/cards/tests/rules/protecting.rs::a_player_with_hexproof",

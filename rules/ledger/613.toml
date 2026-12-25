@@ -372,10 +372,12 @@ tests = [
 
 ["613.7g"]
 hash = "e6ec5a901c68"
-status = "todo"
-note = "M7: transforming."
+status = "implemented"
 code = [
   "crates/engine/src/event.rs::apply",
+]
+tests = [
+  "crates/cards/tests/rules/faces.rs::a_new_timestamp_when_it_transforms",
 ]
 
 ["613.7h"]
