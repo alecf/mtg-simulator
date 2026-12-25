@@ -580,8 +580,9 @@
             Did(act: SetInMotion, who: Slot("#p"), what: Slot("#scheme")),
         ]),
     ])],
-    // [CR 701.33b]
+    // Only ongoing ones that are face up. [CR 701.33a, 701.33b]
     Abandon: [
+        Note(what: Those(Slot("#it"), [In(Command), Type(Scheme), Supertype(Ongoing)]), slot: "#it"),
         Did(act: Abandon, who: Slot("#who"), what: Slot("#it")),
         Move(what: Slot("#it"), to: Schemes, bottom: true),
     ],
@@ -602,6 +603,13 @@
         ]),
     ],
     PlaneswalkAway: [],
+    // [CR 407.4]
+    Ante: [
+        Move(what: Those(Slot("#it"), [OwnedBy(Slot("#who"))]), to: Ante, slot: "#out"),
+        If(cond: Compare(Count(Slot("#out")), Ge, N(1)), then: [
+            Did(act: Ante, who: Slot("#who"), what: Slot("#out")),
+        ]),
+    ],
     // [CR 311.7]
     ChaosEnsues: [Did(act: ChaosEnsues, who: Slot("#who"), what: Slot("#it"))],
     CommitCrime: [],

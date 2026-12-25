@@ -143,7 +143,7 @@ fn cards_with_a_limit_of_their_own() {
     led("Yuriko, the Tiger's Shadow", "30 Relentless Rats", &Format::Commander, &[]);
 }
 
-// Any basic lands, and as much of the rest as there is. [CR 100.2b, 100.4b]
+// Any basic lands, and as much of the rest as there is. [CR 100.2b, 100.4b, 905.1d]
 #[test]
 fn limited_decks() {
     let f = &Format::Limited { pool: cards("7 Memnite; 2 Hill Giant; Forest") };
@@ -334,17 +334,23 @@ fn two_commanders() {
         (rograkh, "Lead"),
         (friend, "Survivor"),
         (pir, rograkh),
-        (pir, pir),
         (wilson, "Lead"),
         (wilson, rograkh),
         (clara, "The Human Doctor"),
         (clara, "Lead"),
     ];
-    for (a, b) in bad.into_iter().filter(|(a, b)| a != b) {
+    for (a, b) in bad {
         let name = |x: &str| x.split(": ").next().unwrap().to_string();
         let no = format!("{} and {} can't be commanders together", name(a), name(b));
         led(&format!("{a}; {b}"), "", f, &[&no]);
     }
+    // Not twice the same one.
+    let deck = Deck {
+        main: cards("98 Things"),
+        commanders: leaders(&format!("{pir}; {pir}")),
+        ..Deck::default()
+    };
+    assert!(!problems(&deck, f).is_empty());
     // Faceless One chooses a Background, but doesn't need one.
     led("Faceless One: Red", "", f, &[]);
     // A Background needs a commander that chooses it.

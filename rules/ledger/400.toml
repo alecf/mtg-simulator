@@ -7,6 +7,7 @@ code = [
   "crates/engine/src/state.rs",
 ]
 tests = [
+  "crates/cards/tests/rules/ante.rs::starting_a_game_for_ante",
   "crates/cards/tests/rules/setup.rs::opening_hands_and_life",
 ]
 
@@ -18,6 +19,7 @@ code = [
   "crates/engine/src/state.rs::is_hidden",
 ]
 tests = [
+  "crates/cards/tests/rules/ante.rs::starting_a_game_for_ante",
   "crates/cards/tests/rules/corners.rs::following_the_cards_of_a_hand",
   "crates/cards/tests/rules/interface.rs::a_known_card_put_back_unseen",
   "crates/cards/tests/rules/interface.rs::who_knows_a_card_in_hand",
@@ -30,6 +32,7 @@ tests = [
 hash = "19bf45572162"
 status = "implemented"
 code = [
+  "crates/engine/src/ante.rs::now_owned_by",
   "crates/engine/src/event.rs::move_object",
 ]
 tests = [
@@ -269,13 +272,23 @@ tests = [
 
 ["400.9"]
 hash = "890d008c1be3"
-status = "todo"
-note = "M8: face-down objects in the command zone, such as schemes and commanders."
+status = "implemented"
+code = [
+  "crates/engine/src/casual.rs::finished_schemes",
+]
+tests = [
+  "crates/cards/tests/rules/schemes.rs::ongoing_schemes",
+]
 
 ["400.10"]
 hash = "e4cdada65459"
-status = "todo"
-note = "M8: planes and schemes, and commanders put into the command zone from there."
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs",
+]
+tests = [
+  "crates/cards/tests/rules/ante.rs::from_the_command_zone_to_the_command_zone",
+]
 
 ["400.11"]
 hash = "8a7f35107bb2"

@@ -418,6 +418,7 @@ Zone = Literal[
     "Attractions",
     "Schemes",
     "Planes",
+    "Ante",
     "Outside",
 ]
 
@@ -792,6 +793,8 @@ Reason = Literal[
     "WhichTarget",
     "Companion",
     "Conspiracies",
+    "RevealFromDeck",
+    "SetAside",
     "CommandZone",
     "GraveyardOrder",
     "PartsOrder",
@@ -1100,6 +1103,8 @@ class PlayerView:
     planar_rolls: int
     #: The stickers they have access to, which everybody knows.
     stickers: tuple[StickerView, ...]
+    #: What they noted while they drafted: for cards with which name, and a number or a word.
+    notes: tuple[tuple[str, int | str], ...]
     #: Cards in hand that the viewer knows: all of them, for their own hand.
     hand: tuple[Card, ...]
     #: Known cards in the library by distance from the top.
@@ -1182,6 +1187,8 @@ class Observation:
     #: Bottom first; the last resolves next.
     stack: tuple[Card, ...]
     exile: tuple[Card, ...]
+    #: The ante zone, if the game is played for ante.
+    ante: tuple[Card, ...]
     #: Emblems and dungeons.
     command: tuple[Card, ...]
     combat: tuple[Attacker, ...]
@@ -1316,6 +1323,7 @@ def _player(j: Json) -> PlayerView:
         planar_deck_size=j.get("planar_deck_size", 0),
         planar_rolls=j.get("planar_rolls", 0),
         stickers=tuple(map(_sticker, j["stickers"])),
+        notes=tuple((n["card"], *n["noted"].values()) for n in j.get("notes", [])),
         hand=_cards(j["hand"]),
         library={depth: _card(c) for depth, c in j["library"]},
         graveyard=_cards(j["graveyard"]),
@@ -1354,6 +1362,7 @@ def observation_from_json(j: Json) -> Observation:
         phased_out=_cards(j["phased_out"]),
         stack=_cards(j["stack"]),
         exile=_cards(j["exile"]),
+        ante=_cards(j.get("ante", [])),
         command=_cards(j["command"]),
         combat=_combat(j["combat"]),
         marker=j.get("marker", 0),

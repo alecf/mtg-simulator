@@ -308,6 +308,7 @@ tests = [
   "crates/cards/tests/rules/costs.rs::sacrificing_a_creature_to_cast",
   "crates/cards/tests/rules/newer.rs::additional_costs_of_what_was_airbent",
   "crates/cards/tests/rules/totals.rs::costing_more",
+  "crates/cards/tests/rules/variant_corners.rs::taxes_of_commanders",
 ]
 
 ["118.9"]

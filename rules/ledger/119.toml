@@ -117,6 +117,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/corners.rs::paying_no_life",
+  "crates/cards/tests/rules/leaving_corners.rs::paying_no_life",
   "crates/cards/tests/rules/limits.rs::a_life_total_that_cant_change",
 ]
 

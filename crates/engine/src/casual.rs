@@ -165,7 +165,7 @@ impl Game {
     }
     /// The schemes that are over: all that aren't ongoing, once no triggered ability of any scheme
     /// is on the stack or waits to be put there.
-    /// [CR 205.4h, 314.6, 704.6e, 904.10, 904.11]
+    /// [CR 205.4h, 314.6, 400.9, 704.6e, 904.10, 904.11]
     pub(crate) fn finished_schemes(&self) -> Vec<Event> {
         let over = |o: &&ObjId| self.is_scheme(**o) && !self.is_ongoing(**o);
         let over: Vec<_> = self.command.iter().filter(over).collect();

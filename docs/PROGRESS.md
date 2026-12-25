@@ -112,8 +112,9 @@ done too: `reach.rs`, `ranges.rs`. (3) Commander and Brawl (903, 702.124) are do
 players take their own turns (804, 808, 809, 811) are done: `teams.rs`; (4b) shared team turns and
 Two-Headed Giant (805, 810) too: `two_headed.rs`; Grand Melee (807): `markers.rs`. (5a) Vanguard,
 Archenemy, and conspiracies (902, 904, 905.3 to 905.6) are done: `casual.rs`; (5b) Planechase (901) too:
-`planes.rs`. Next: (5c) ante, drafting, and the rest. Rules that wait have a note "M8: ..." in the ledger. Then its criteria
-in `rules/milestones.py`. Still open for M7: its mutation run (`git diff bf23399` in the engine) and tag.
+`planes.rs`; (5c) ante (407) and what a draft leaves behind (905.1, 905.2, 607.2n): `ante.rs`, `drafts.rs`. With that
+every rule for M8 is done, and what a fresh review found is fixed. Next: the mutation run of M8, `./verify --milestone 8`, tag. Still open
+for M7: its mutation run (`git diff bf23399` in the engine) and tag.
 
 ## Working quickly
 - Rules tests while editing: `CARGO_TARGET_DIR=target/fast cargo test --profile fast -p mtg-cards

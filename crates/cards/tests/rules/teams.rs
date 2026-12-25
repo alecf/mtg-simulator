@@ -306,7 +306,7 @@ fn hands_of_teammates() {
 // ---- Emperor ----
 
 // Emperors reach two seats far and generals one, and everybody attacks only those next to them.
-// [CR 809.1, 809.2, 809.3, 809.3a, 809.3c]
+// [CR 809.1, 809.2, 809.3, 809.3a, 809.3c, 809.3c#1]
 #[test]
 fn reach_in_an_emperor_game() {
     let mut s = emperors().battlefield(A, "Memnite").start(A, BeginCombat);
@@ -316,9 +316,11 @@ fn reach_in_an_emperor_game() {
     s.to(DeclareAttackers).expects(A, Reason::Attackers);
     assert_eq!(out_of_reach(&s, "Memnite"), [A, B, C, D, E]);
     // The emperor's range is farther than they can attack.
-    let mut s = emperors().battlefield(B, "Memnite").start(B, BeginCombat);
-    s.to(DeclareAttackers).expects(B, Reason::Attackers);
-    assert_eq!(out_of_reach(&s, "Memnite"), ALL);
+    for emperor in [B, E] {
+        let mut s = emperors().battlefield(emperor, "Memnite").start(emperor, BeginCombat);
+        s.to(DeclareAttackers).expects(emperor, Reason::Attackers);
+        assert_eq!(out_of_reach(&s, "Memnite"), ALL);
+    }
 }
 
 // Generals can lose, but without its emperor a team has lost. [CR 104.3i, 809.5, 809.5b]
@@ -435,9 +437,10 @@ fn creatures_that_cant_be_deployed() {
 // ---- Alternating Teams ----
 
 // Nobody sits next to a teammate, and one attacks only those next to them.
-// [CR 811.1, 811.2, 811.2a, 811.2b, 811.3, 811.4]
+// [CR 811.1, 811.2, 811.2a, 811.2b, 811.3, 811.3#1, 811.4]
 #[test]
 fn attacking_in_alternating_teams() {
+    assert_eq!(Config::alternating_teams(3, 3).teams, [0, 1, 2, 0, 1, 2, 0, 1, 2]);
     let six = || scene(Config::alternating_teams(2, 3));
     let mut s = six().battlefield(A, "Memnite").start(A, BeginCombat);
     s.to(DeclareAttackers).expects(A, Reason::Attackers);

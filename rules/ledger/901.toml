@@ -210,10 +210,12 @@ tests = [
 hash = "603a400253a3"
 status = "implemented"
 code = [
-  "crates/engine/src/planes.rs::before_leaving",
+  "crates/engine/src/planes.rs::hand_over_phenomena",
+  "crates/engine/src/resolve.rs::now_by",
 ]
 tests = [
   "crates/cards/tests/rules/planes.rs::abilities_of_phenomena_stay",
+  "crates/cards/tests/rules/variant_corners.rs::leaving_while_an_ability_of_a_phenomenon_resolves",
 ]
 
 ["901.11"]
@@ -402,6 +404,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/planes.rs::a_communal_deck",
+  "crates/cards/tests/rules/variant_corners.rs::a_communal_deck_when_somebody_else_leaves",
 ]
 
 ["901.15c"]

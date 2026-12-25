@@ -52,6 +52,7 @@ code = [
   "crates/engine/src/combat.rs::attacks",
 ]
 tests = [
+  "crates/cards/tests/rules/leaving_corners.rs::a_limit_for_the_whole_attack",
   "crates/cards/tests/rules/multiplayer.rs::restrictions_for_one_player",
 ]
 
@@ -72,9 +73,11 @@ code = [
   "crates/engine/src/combat.rs::begin_blocks",
   "crates/engine/src/event.rs",
   "crates/engine/src/frame.rs",
+  "crates/engine/src/leaving.rs::others_declare",
   "crates/engine/src/trigger.rs::causes",
 ]
 tests = [
+  "crates/cards/tests/rules/leaving_corners.rs::another_defending_player_leaves",
   "crates/cards/tests/rules/multiplayer.rs::blocks_of_several_players",
 ]
 

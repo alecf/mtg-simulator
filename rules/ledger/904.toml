@@ -140,6 +140,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/schemes.rs::a_scheme_each_turn",
   "crates/cards/tests/rules/schemes.rs::schemes_without_any_effect",
+  "crates/cards/tests/rules/variant_corners.rs::schemes_of_two_archenemies",
 ]
 
 ["904.11"]
@@ -215,6 +216,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/schemes.rs::archenemy_commander",
+  "crates/cards/tests/rules/variant_corners.rs::commanders_of_an_archenemy",
 ]
 
 ["904.13b"]

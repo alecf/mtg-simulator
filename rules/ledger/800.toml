@@ -37,11 +37,17 @@ code = [
   "crates/engine/src/leaving.rs::leave",
   "crates/engine/src/leaving.rs::pass_on_priority",
   "crates/engine/src/leaving.rs::see_off",
+  "crates/engine/src/markers.rs::controls_no_other_turn",
   "crates/engine/src/state.rs::check_invariants",
   "crates/engine/src/state.rs::wears_off",
   "crates/engine/src/trigger.rs::causes",
+  "crates/sim/src/check.rs::check_decision",
 ]
 tests = [
+  "crates/cards/tests/rules/leaving_corners.rs::an_attacked_player_leaves_during_the_declaration",
+  "crates/cards/tests/rules/leaving_corners.rs::another_defending_player_leaves",
+  "crates/cards/tests/rules/leaving_corners.rs::conceding_while_a_spell_is_cast",
+  "crates/cards/tests/rules/leaving_corners.rs::leaving_as_cards_are_set_aside",
   "crates/cards/tests/rules/multiplayer.rs::conceding_with_priority",
   "crates/cards/tests/rules/multiplayer.rs::leaving_the_battlefield",
   "crates/cards/tests/rules/multiplayer.rs::phased_out_with_its_owner",
@@ -62,6 +68,7 @@ code = [
   "crates/engine/src/leaving.rs::concerns_nobody",
 ]
 tests = [
+  "crates/cards/tests/rules/leaving_corners.rs::a_turn_that_somebody_who_left_would_control",
   "crates/cards/tests/rules/multiplayer.rs::nothing_for_the_departed",
 ]
 
@@ -72,6 +79,7 @@ code = [
   "crates/engine/src/leaving.rs::see_off",
 ]
 tests = [
+  "crates/cards/tests/rules/leaving_corners.rs::control_ends_when_nobody_else_has_it",
   "crates/cards/tests/rules/multiplayer.rs::bribery",
   "crates/cards/tests/rules/multiplayer.rs::phased_out_and_exiled",
 ]
@@ -95,10 +103,14 @@ examples = [
 hash = "0c29d09c65b8"
 status = "implemented"
 code = [
+  "crates/engine/src/combat.rs::step_attack",
   "crates/engine/src/leaving.rs::concerns_nobody",
   "crates/engine/src/leaving.rs::leave",
 ]
 tests = [
+  "crates/cards/tests/rules/leaving_corners.rs::an_attacked_player_leaves_during_the_declaration",
+  "crates/cards/tests/rules/leaving_corners.rs::another_defending_player_leaves",
+  "crates/cards/tests/rules/leaving_corners.rs::trampling_over_nobody",
   "crates/cards/tests/rules/multiplayer.rs::attacking_somebody_who_leaves",
 ]
 
@@ -111,6 +123,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/multiplayer.rs::costs_arent_paid",
+  "crates/cards/tests/rules/variant_corners.rs::leaving_while_an_ability_of_a_phenomenon_resolves",
 ]
 
 ["800.4g"]
@@ -161,6 +174,7 @@ code = [
   "crates/engine/src/frame.rs::push_check",
 ]
 tests = [
+  "crates/cards/tests/rules/leaving_corners.rs::the_active_player_leaves",
   "crates/cards/tests/rules/multiplayer.rs::a_turn_without_an_active_player",
 ]
 
@@ -173,6 +187,7 @@ code = [
   "crates/engine/src/markers.rs::pass_marker",
 ]
 tests = [
+  "crates/cards/tests/rules/leaving_corners.rs::the_starting_player_leaves_before_the_game_begins",
   "crates/cards/tests/rules/multiplayer.rs::until_a_turn_that_never_begins",
 ]
 
@@ -185,13 +200,19 @@ code = [
   "crates/engine/src/markers.rs::pass_marker",
 ]
 tests = [
+  "crates/cards/tests/rules/leaving_corners.rs::until_a_turn_that_never_begins",
   "crates/cards/tests/rules/multiplayer.rs::until_a_turn_that_never_begins",
 ]
 
 ["800.4n"]
 hash = "cbde7d0b8859"
-status = "todo"
-note = "M8: ante, among the casual variants."
+status = "implemented"
+code = [
+  "crates/engine/src/leaving.rs::leave",
+]
+tests = [
+  "crates/cards/tests/rules/ante.rs::a_player_leaves_their_ante",
+]
 
 ["800.4p"]
 hash = "b65c11a9925e"
@@ -200,6 +221,7 @@ code = [
   "crates/engine/src/leaving.rs::see_off",
   "crates/engine/src/planes.rs::before_leaving",
   "crates/engine/src/planes.rs::planar_controller",
+  "crates/engine/src/planes.rs::planar_controller_after",
 ]
 tests = [
   "crates/cards/tests/rules/planes.rs::the_planar_controller_leaves",

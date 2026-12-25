@@ -5,6 +5,7 @@ use mtg_engine::{
     Leader,
     card::CardDef,
     commanders::CommanderGame,
+    drafts::{DraftNote, Noted},
     event::Event,
     planes::PlanarDecks,
     state::*,
@@ -708,6 +709,31 @@ const ROLLING: &[(usize, &str)] = &[
     (4, "Hill Giant"),
     (4, "Llanowar Elves"),
     (4, "Shivan Dragon"),
+];
+// Played for ante, with cards from a draft.
+const WAGERS: &[(usize, &str)] = &[
+    (6, "Swamp"),
+    (5, "Mountain"),
+    (4, "Forest"),
+    (5, "Plains"),
+    (6, "Island"),
+    (2, "Contract from Below"),
+    (2, "Demonic Attorney"),
+    (4, "Jeweled Bird"),
+    (3, "Darkpact"),
+    (2, "Rebirth"),
+    (3, "Bronze Tablet"),
+    (3, "Tempest Efreet"),
+    (2, "Arcane Savant"),
+    (2, "Caller of the Untamed"),
+    (2, "Volatile Chimera"),
+    (2, "Lurking Automaton"),
+    (2, "Garbage Fire"),
+    (2, "Regicide"),
+    (2, "Noble Banneret"),
+    (2, "Paliano Vanguard"),
+    (2, "Smuggler Captain"),
+    (4, "Runeclaw Bear"),
 ];
 const CONSPIRACIES: &[(usize, &str)] = &[
     (1, "Power Play"),
@@ -2769,7 +2795,7 @@ fn every_card_with_an_ability_is_played() {
     let is = |n: &str, name: &str| {
         n.strip_prefix(name).is_some_and(|rest| rest.is_empty() || rest.starts_with(" ("))
     };
-    let others = [VANGUARDS, SCHEMES, CONSPIRACIES, PLANES, ROLLING];
+    let others = [VANGUARDS, SCHEMES, CONSPIRACIES, PLANES, ROLLING, WAGERS];
     let played =
         |name: &str| decks.iter().chain(&others).any(|d| d.iter().any(|(_, n)| is(n, name)));
     let missing: Vec<_> = db
@@ -2906,6 +2932,28 @@ fn games_with_planes_keep_every_promise() {
         }
         m.config = rules;
         check_many(&m, 210 + i as u64, games(if players > 4 { 8 } else { 25 }), 12, None).unwrap();
+    }
+}
+// [CR 407.2, 607.2n, 905.2b]
+#[test]
+fn games_for_ante_keep_every_promise() {
+    let note = |card: &str, noted| DraftNote { card: card.into(), noted };
+    for (i, players) in [2, 3].into_iter().enumerate() {
+        let mut m = table(&vec![WAGERS; players]);
+        m.config.ante = true;
+        for d in &mut m.decks {
+            let others = [(2, "Lightning Bolt"), (2, "Divination"), (4, "Hill Giant")];
+            d.sideboard.extend(CardDb::fixtures().deck(&others).unwrap());
+            d.notes = vec![
+                note("Lurking Automaton", Noted::Number(3)),
+                note("Garbage Fire", Noted::Number(4)),
+                note("Regicide", Noted::Word("Green".into())),
+                note("Noble Banneret", Noted::Word("Runeclaw Bear".into())),
+                note("Paliano Vanguard", Noted::Word("Bear".into())),
+                note("Smuggler Captain", Noted::Word("Jeweled Bird".into())),
+            ];
+        }
+        check_many(&m, 220 + i as u64, games(60), 15, None).unwrap();
     }
 }
 // [CR 315.2, 905.4]

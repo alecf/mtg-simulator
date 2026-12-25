@@ -4,8 +4,9 @@ use crate::stickers::StickerSheet;
 use crate::{
     Shared,
     card::{CardDef, Keyword, Other},
-    commanders::{Leader, color_identity},
+    commanders::{Leader, LeaderId, color_identity},
     decision::{Answer, Decision},
+    drafts::DraftNote,
     dungeons::is_dungeon,
     event::Event,
     face_down::{as_cast, has_morph},
@@ -104,6 +105,8 @@ pub struct Deck {
     pub vanguard: Option<Arc<CardDef>>,
     /// Sticker sheets. Of more than three, three are chosen at random. [CR 103.2d, 123.2a, 123.2b]
     pub stickers: Vec<Arc<StickerSheet>>,
+    /// What was noted during the draft that the cards are from. [CR 905.2b]
+    pub notes: Vec<DraftNote>,
     /// Cards of the deck besides those of `main` that are its commanders. [CR 903.3, 702.124a]
     pub commanders: Vec<Leader>,
 }
@@ -182,6 +185,11 @@ impl GameBuilder {
     /// [CR 902.3]
     pub fn vanguard(mut self, p: PlayerId, card: Arc<CardDef>) -> Self {
         self.decks[p.index()].vanguard = Some(card);
+        self
+    }
+    /// What they noted while they drafted. [CR 905.2b]
+    pub fn notes(mut self, p: PlayerId, notes: impl IntoIterator<Item = DraftNote>) -> Self {
+        self.decks[p.index()].notes.extend(notes);
         self
     }
     /// Sticker sheets, of which three are chosen at random if there are more. [CR 123.2a]
@@ -291,6 +299,10 @@ impl GameBuilder {
             .chain(supplementary)
             .chain(casual)
             .chain(self.placed.iter().map(|p| &p.card));
+        // [CR 407.3]
+        if let Some(c) = all.clone().find(|c| !self.config.ante && c.is_for_ante()) {
+            return Err(format!("{} is only for games that are played for ante", c.name));
+        }
         let synonyms = self.reference.synonyms(all.clone());
         let reference = self.reference.needed_by(all);
         let mut counters = self.counters;
@@ -341,6 +353,7 @@ impl GameBuilder {
                 }
                 Zone::Command if p.leads.is_some() => false,
                 Zone::Command | Zone::Attractions => !p.card.is_attraction(),
+                Zone::Ante => !g.config.ante,
                 Zone::Battlefield | Zone::Exile => false,
             };
             if nowhere {
@@ -353,7 +366,7 @@ impl GameBuilder {
             let mut card_now = Card::new(p.card, p.player, p.zone == Zone::Outside);
             if g.config.commander.is_some() {
                 let before = cards.iter().filter(|c| c.leads.is_some() && c.owner == p.player);
-                card_now.leads = p.leads.map(|_| before.count() as u8);
+                card_now.leads = p.leads.map(|_| LeaderId::new(p.player, before.count()));
                 card_now.color = p.leads.and_then(|l| l.0);
                 card_now.identity = color_identity(&card_now.def);
                 card_now.identity.extend(card_now.color);
@@ -434,6 +447,7 @@ impl GameBuilder {
                 add(&mut g, Placement::new(p, Zone::Command, card), &[])?;
             }
             g.choose_sheets(p, deck.stickers);
+            g.players[i].notes = deck.notes;
         }
         for p in self.placed {
             let id = add(&mut g, p, &placed)?;
@@ -493,6 +507,7 @@ impl Game {
                     planes: vec![],
                     planar_rolls: 0,
                     stickers: vec![],
+                    notes: vec![],
                     mana: vec![],
                     lands_played: 0,
                     mulligans: 0,
@@ -530,6 +545,7 @@ impl Game {
             battlefield: vec![],
             stack: vec![],
             exile: vec![],
+            ante: vec![],
             command: vec![],
             turn: Turn::before(PlayerId(0)),
             markers: vec![],

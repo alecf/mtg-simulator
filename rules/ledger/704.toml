@@ -106,6 +106,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/tokens.rs::a_token_dies",
+  "crates/cards/tests/rules/variant_corners.rs::anteing_a_token",
 ]
 
 ["704.5e"]

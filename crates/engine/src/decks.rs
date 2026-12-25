@@ -20,7 +20,7 @@ use std::{collections::BTreeMap, sync::Arc};
 pub enum Format {
     /// [CR 100.2a, 100.4a]
     Constructed,
-    /// Made from these cards and basic lands. [CR 100.2b, 100.4b]
+    /// Made from these cards and basic lands. [CR 100.2b, 100.4b, 905.1d]
     Limited { pool: Vec<Arc<CardDef>> },
     /// [CR 903.5]
     Commander,
@@ -47,6 +47,8 @@ pub enum DeckRule {
     CanBeCommander,
     /// "A deck can have any number of cards named [this]", or up to so many.
     Copies(Option<u32>),
+    /// "Remove this card from your deck before playing if you're not playing for ante." [CR 407.3]
+    OnlyForAnte,
     // The rest only counts for a commander. [CR 903.5e]
     /// "A deck with this commander can have [these] cards of any color identity."
     AnyIdentity(Vec<Filter>),
@@ -88,7 +90,7 @@ fn name(card: &CardDef) -> &Arc<str> {
 fn is_basic(card: &CardDef) -> bool {
     card.supertypes.contains(Supertype::Basic) && card.types.contains(CardType::Land)
 }
-fn rules(card: &CardDef) -> impl Iterator<Item = &DeckRule> {
+pub(crate) fn rules(card: &CardDef) -> impl Iterator<Item = &DeckRule> {
     card.abilities.iter().filter_map(|a| match a {
         Ability::DeckRule(r) => Some(r),
         _ => None,
@@ -115,6 +117,7 @@ pub fn problems(deck: &Deck, format: &Format) -> Vec<String> {
     check.copies();
     check.sideboard();
     check.supplementary();
+    check.ante();
     match format {
         Format::Constructed | Format::Limited { .. } if deck.commanders.is_empty() => {}
         Format::Constructed | Format::Limited { .. } => {
@@ -229,6 +232,15 @@ impl Check<'_> {
             if n > most {
                 self.out.push(format!("{n} {what}, and there can be {most}"));
             }
+        }
+    }
+
+    /// No format is played for ante. [CR 407.1, 407.3]
+    fn ante(&mut self) {
+        let all = self.deck.main.iter().chain(&self.deck.sideboard);
+        let all = all.chain(self.deck.commanders.iter().map(|l| &l.card));
+        for (name, _) in count(all.filter(|c| c.is_for_ante())) {
+            self.out.push(format!("{name} is only for games that are played for ante"));
         }
     }
 

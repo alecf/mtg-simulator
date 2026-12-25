@@ -143,6 +143,22 @@ fn check_decision(game: &mut Game, rng: &mut Rng) -> Result<(), String> {
         g.submit(a.clone()).map_err(|e| format!("{a:?} was refused for {d:?}: {e}"))?;
         g.run();
     }
+    // Somebody can concede at any time, and the others play on. [CR 104.3a, 800.4a]
+    if game.players().len() > 2 {
+        let mut g = game.clone();
+        let who = PlayerId(rng.below(g.players().len()) as u8);
+        g.concede(who);
+        for _ in 0..12 {
+            let Some(d) = g.run().cloned() else { break };
+            let a = random_answer(&d, rng);
+            g.submit(a.clone()).map_err(|e| format!("{a:?} after {who:?} conceded: {e}"))?;
+        }
+        // Whoever concedes a subgame still plays the main game. [CR 730.5]
+        let over = g.with_main_games().count() < game.with_main_games().count();
+        let lost = g.players()[who.index()].lost.is_some();
+        ensure(lost || over, || format!("{who:?} is back at {d:?}"))?;
+        g.check_invariants().map_err(|e| format!("after {who:?} conceded at {d:?}: {e}"))?;
+    }
     ensure(game.state_hash() == hash, || "playing on a clone changed the original".into())?;
 
     for i in 0..game.players().len() {

@@ -33,6 +33,9 @@ pub struct Observation {
     /// Bottom first; the last resolves next.
     pub stack: Vec<ObjectView>,
     pub exile: Vec<ObjectView>,
+    /// [CR 407.2]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub ante: Vec<ObjectView>,
     /// Emblems and dungeons. [CR 114.1, 309.2b]
     pub command: Vec<ObjectView>,
     pub combat: Vec<Attacker>,
@@ -83,6 +86,9 @@ pub struct PlayerView {
     /// The stickers they have access to, which everybody knows, in the order of
     /// `Choice::Sticker`. [CR 123.2c]
     pub stickers: Vec<StickerView>,
+    /// What they noted while they drafted. [CR 905.2b]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub notes: Vec<crate::drafts::DraftNote>,
     /// Unspent mana, which everybody knows. [CR 106.4a, 106.4b]
     pub mana: Vec<ManaType>,
     /// [CR 702.179b]
@@ -295,6 +301,7 @@ impl Game {
                         .collect(),
                     graveyard: all(&p.graveyard),
                     sideboard: p.outside.iter().filter(|o| known(o)).map(view).collect(),
+                    notes: p.notes.clone(),
                     stickers: (p.stickers.iter().enumerate())
                         .map(|(i, sticker)| StickerView {
                             sticker: sticker.clone(),
@@ -312,7 +319,7 @@ impl Game {
                     lost: p.lost,
                     shown: p.left.as_ref().map(|l| l.shown.clone()).unwrap_or_default(),
                     commanders: (self.leaders(PlayerId(n as u8)).iter())
-                        .filter_map(|c| Some((c, c.leader()?)))
+                        .filter_map(|c| Some((c, c.leads?)))
                         .map(|(c, id)| LeaderView {
                             name: c.def.name.clone(),
                             casts: p.casts.get(&id).copied().unwrap_or(0),
@@ -334,6 +341,7 @@ impl Game {
             stack: all(&self.stack),
             // In the order in which they were exiled, each its own object. [CR 702.143e]
             exile: all(&self.exile),
+            ante: all(&self.ante),
             command: all(&self.command),
             combat: self.turn.attackers.clone(),
             marker: self.marker().into(),

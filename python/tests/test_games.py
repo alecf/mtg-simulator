@@ -197,6 +197,36 @@ def test_planechase() -> None:
         Game([decks[0], GREEN])
 
 
+def test_ante_and_drafts() -> None:
+    """Cards for ante (CR 407), and what was noted or set aside in a draft (CR 607.2n, 905.2b)."""
+    names = mtg_sim.ante_names()
+    assert "Jeweled Bird" in names and not set(names) & set(mtg_sim.card_names())
+    lands = dict.fromkeys(("Swamp", "Forest", "Mountain", "Island"), 8)
+    drafted = mtg_sim.DeckWithSideboard(
+        lands | dict.fromkeys(names, 1) | {"Arcane Savant": 1, "Lurking Automaton": 1},
+        "2 Divination",
+        notes={"Lurking Automaton": [3, 5], "Regicide": ["Red"]},
+    )
+    with pytest.raises(ValueError, match="ante"):
+        Game([drafted, GREEN])
+    game = Game([drafted, GREEN], ante=True, first=0, seed=2, check_invariants=True)
+    assert game.decision is not None and game.decision.reason == "RevealFromDeck"
+    view = game.observe(1)
+    assert view.players[0].notes == (
+        ("Lurking Automaton", 3),
+        ("Lurking Automaton", 5),
+        ("Regicide", "Red"),
+    )
+    choose = random_agent(3)
+    while game.outcome is None:
+        assert game.decision is not None
+        view = game.observe(game.decision.player)
+        game.submit(choose(view))
+    # The winner owns the ante.
+    owners = {card.owner for card in game.observe(0).ante}
+    assert owners == {game.outcome.winner}
+
+
 def test_types_match_the_engine() -> None:
     assert set(get_args(types.Reason)) == set(_native.variants("Reason"))
     assert len(get_args(types.Choice)) == len(_native.variants("Choice"))

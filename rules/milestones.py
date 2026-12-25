@@ -37,7 +37,7 @@ SPELLED = {
     "701.38": r"Vote\(", "701.40": r"manifested: true|Manifest", "701.41": r"// Support \d",
     "701.54": r"act: Tempt", "701.55": r"VillainousChoice\(", "701.58": r"Cloak|cloak",
     "701.67": r"Waterbend\(", "701.69": r"Heal\(", "702.5": r"Enchant\(",
-    "702.14": r"Landwalk\(", "702.37": r"Morph\(", "702.139": r"Companion\(",
+    "702.14": r"Landwalk\(", "702.37": r"Morph\(", "702.106": r"HiddenAgenda\(", "702.139": r"Companion\(",
     "701.27": r"Transform\(", "701.28": r"MoreThanMeetsTheEye", "701.42": r"Meld\(",
     "701.49": r"Venture\(", "701.51": r"act: OpenAttraction", "701.52": r"word: Visit",
     "702.145": r"Keyword\(Daybound\)", "702.160": r"Prototype\(",
@@ -123,6 +123,8 @@ def criteria(n: int) -> list[tuple[str, list[str]]]:
             ("each keyword on a fixture card", [*me, "fixtures"]),
             ("examples tested", [*me, "examples"])],
         7: [("sections 1 to 7 done or for later", [*me, "later", "7", *"1234567"]),
+            ("examples tested", [*me, "examples"])],
+        8: [("all rules done or for later", [*me, "later", "8", *"123456789"]),
             ("examples tested", [*me, "examples"])],
     }.get(n, [("criteria not written yet", ["false"])])
 

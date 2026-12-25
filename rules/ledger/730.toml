@@ -43,6 +43,7 @@ code = [
   "crates/engine/src/state.rs::check_invariants",
 ]
 tests = [
+  "crates/cards/tests/rules/ante.rs::other_games_for_ante",
   "crates/cards/tests/rules/new_games.rs::a_drawn_subgame",
   "crates/cards/tests/rules/new_games.rs::a_subgame",
 ]
@@ -131,8 +132,10 @@ hash = "1f8cbc222fbf"
 status = "implemented"
 code = [
   "crates/engine/src/new_games.rs::end_subgame",
+  "crates/sim/src/check.rs::check_decision",
 ]
 tests = [
+  "crates/cards/tests/rules/ante.rs::other_games_for_ante",
   "crates/cards/tests/rules/conspiracies.rs::subgames",
   "crates/cards/tests/rules/new_games.rs::a_subgame",
   "crates/cards/tests/rules/new_games.rs::cards_brought_in_from_the_main_game",

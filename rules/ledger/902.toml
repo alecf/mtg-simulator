@@ -48,7 +48,7 @@ tests = [
   "crates/cards/tests/rules/vanguards.rs::starting_a_game",
 ]
 examples = [
-  { hash = "3a434f81aac4", tests = [] },
+  { hash = "3a434f81aac4", tests = ["crates/cards/tests/rules/vanguards.rs::less_life_and_more_cards"] },
 ]
 
 ["902.5"]
@@ -72,7 +72,7 @@ tests = [
   "crates/cards/tests/rules/vanguards.rs::starting_a_game",
 ]
 examples = [
-  { hash = "e35432c19176", tests = [] },
+  { hash = "e35432c19176", tests = ["crates/cards/tests/rules/vanguards.rs::less_life_and_more_cards"] },
 ]
 
 ["902.5b"]
@@ -85,7 +85,7 @@ tests = [
   "crates/cards/tests/rules/vanguards.rs::maximum_hand_size",
 ]
 examples = [
-  { hash = "7977057955c9", tests = [] },
+  { hash = "7977057955c9", tests = ["crates/cards/tests/rules/vanguards.rs::maximum_hand_size"] },
 ]
 
 ["902.6"]

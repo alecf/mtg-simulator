@@ -61,7 +61,7 @@ tests = [
   "crates/cards/tests/rules/teams.rs::attacking_in_alternating_teams",
 ]
 examples = [
-  { hash = "27c141689d70", tests = [] },
+  { hash = "27c141689d70", tests = ["crates/cards/tests/rules/teams.rs::attacking_in_alternating_teams"] },
 ]
 
 ["811.4"]

@@ -81,7 +81,7 @@ pub enum Event {
         skips: Vec<Step>,
     },
     /// An object changes zones and becomes a new one.
-    /// [CR 400.7, 406.1, 701.13a, 403.4, 406.2, 406.7, 400.8]
+    /// [CR 400.7, 400.8, 400.10, 403.4, 406.1, 406.2, 406.7, 701.13a]
     Move(Move),
     /// Randomize a library, except these cards, which end up on top of it.
     /// [CR 701.24a, 701.24b]
@@ -255,6 +255,11 @@ pub enum Event {
     Take {
         player: PlayerId,
         title: Title,
+    },
+    /// This player owns this from now on. [CR 407.3]
+    Own {
+        player: PlayerId,
+        obj: ObjId,
     },
     /// `by` will control this player during their next turn. [CR 724.1]
     ControlNextTurn {
@@ -1945,8 +1950,10 @@ impl Game {
             Event::WinGame { player } => {
                 if self.player(*player).lost.is_none() && self.result.is_none() {
                     self.result = Some(self.won_by(*player));
+                    self.win_ante();
                 }
             }
+            Event::Own { player, obj } => self.now_owned_by(*obj, *player),
             Event::Defending { player } => self.turn.defending = Some(*player),
             Event::DrawGame => {
                 self.result.get_or_insert(GameResult::Draw);
@@ -2385,6 +2392,7 @@ impl Game {
             },
             protector: protector.filter(|_| to == Zone::Battlefield),
             tied: m.tied.filter(|_| to == Zone::Exile),
+            set_aside: m.set_aside.clone().filter(|_| to == Zone::Exile),
             // It has no counters. [CR 122.2]
             ..Object::new(new, kind, to, owner, self.clock)
         });
@@ -2637,6 +2645,7 @@ impl Game {
         };
         drop(left);
         self.result = Some(result);
+        self.win_ante();
     }
 }
 
@@ -2700,6 +2709,9 @@ pub struct Move {
     /// What it haunts or is encoded on in exile. [CR 702.55a, 702.99a]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tied: Option<ObjId>,
+    /// The name of the card for which it is set aside before the game. [CR 607.2n]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub set_aside: Option<Arc<str>>,
     /// If several cards represent it, where those of them go that are commanders. [CR 903.9c]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub leaders_to: Option<Zone>,
@@ -2769,6 +2781,7 @@ impl Move {
             attached: None,
             protector: None,
             tied: None,
+            set_aside: None,
             bestowed: false,
             random: false,
             joins: None,

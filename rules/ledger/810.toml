@@ -92,17 +92,20 @@ tests = [
 hash = "817c3a7439bb"
 status = "implemented"
 code = [
+  "crates/engine/src/limits.rs::cant_win",
   "crates/engine/src/limits.rs::outlives",
   "crates/engine/src/limits.rs::stops_team",
   "crates/engine/src/state.rs::wears_off",
   "crates/engine/src/teams.rs::falls_with",
 ]
 tests = [
+  "crates/cards/tests/rules/leaving_corners.rs::a_team_that_cant_win",
   "crates/cards/tests/rules/two_headed.rs::an_empty_library",
   "crates/cards/tests/rules/two_headed.rs::no_life_left",
   "crates/cards/tests/rules/two_headed.rs::one_player_wins_for_the_team",
   "crates/cards/tests/rules/two_headed.rs::platinum_angel",
   "crates/cards/tests/rules/two_headed.rs::transcendence",
+  "crates/cards/tests/rules/variant_corners.rs::commanders_of_an_archenemy",
 ]
 examples = [
   { hash = "e0835250e124", tests = ["crates/cards/tests/rules/two_headed.rs::transcendence"] },
@@ -248,6 +251,7 @@ code = [
   "crates/engine/src/limits.rs::stops_team",
 ]
 tests = [
+  "crates/cards/tests/rules/leaving_corners.rs::paying_no_life",
   "crates/cards/tests/rules/two_headed.rs::no_gaining_or_losing_for_the_team",
 ]
 

@@ -233,29 +233,31 @@ impl Game {
         })
         .collect()
     }
-    /// Before a player leaves: somebody else is the planar controller then, and also controls the
-    /// abilities of phenomena. But if there will be fewer turn markers, what they control is put
-    /// away, and nobody has planeswalked. [CR 800.4p, 901.10b, 901.14b]
-    pub(crate) fn before_leaving(&mut self, p: PlayerId) {
-        if self.config.planechase.is_none() {
-            return;
-        }
-        let next = self.players_from(p).next().map(|q| self.primary(q));
-        let theirs = |o: &ObjId| self.obj(*o).controller == Some(p);
-        let theirs: Vec<_> = self.face_up_planes().filter(theirs).collect();
-        if !theirs.is_empty() && self.takes_a_marker_along() {
-            return self.put_planes_away(p);
-        }
-        let Some(next) = next else { return };
+    /// Who the planar controller is once this player has left. [CR 311.5, 800.4p]
+    fn planar_controller_after(&self, p: PlayerId) -> Option<PlayerId> {
+        let next = || self.players_from(p).next().map(|q| self.primary(q));
+        if self.config.turn_markers { next() } else { self.planar_controller() }
+    }
+    /// Somebody who is about to leave controls the abilities of phenomena no longer. The new planar
+    /// controller does, even of one that is resolving. [CR 901.10b]
+    pub(crate) fn hand_over_phenomena(&mut self, p: PlayerId) {
+        let theirs = |o: ObjId| self.obj(o).controller == Some(p);
+        let away = self.face_up_planes().any(theirs) && self.takes_a_marker_along();
+        let next = self.planar_controller_after(p).filter(|_| self.config.planechase.is_some());
+        let Some(next) = next.filter(|_| !away) else { return };
         let of_phenomenon = |g: &Game, o: ObjId| g.chars(o).is(CardType::Phenomenon);
         for id in self.stack.clone() {
             let o = self.obj(id);
             let ObjKind::Ability(a) = &o.kind else { continue };
-            // One that is resolving can't go on without them.
-            let here = o.controller == Some(p) && self.resolving != Some(id);
-            if here && of_phenomenon(self, a.source) {
+            if o.controller == Some(p) && of_phenomenon(self, a.source) {
                 let o = self.objects.get_mut(id);
                 (o.controller, o.first_controller, o.owner) = (Some(next), Some(next), next);
+                for f in &mut self.frames {
+                    match f {
+                        Frame::Run(r) if r.resolving() == Some(id) => r.now_by(next),
+                        _ => {}
+                    }
+                }
             }
         }
         let waiting = |t: &Pending| t.controller == p && of_phenomenon(self, t.ability.source);
@@ -265,7 +267,20 @@ impl Game {
                 t.controller = next;
             }
         }
-        self.hand_over_planes(Some(p), Some(next));
+    }
+    /// Before a player leaves: somebody else is the planar controller then. But if there will be
+    /// fewer turn markers, what they control is put away, and nobody has planeswalked.
+    /// [CR 800.4p, 901.14b]
+    pub(crate) fn before_leaving(&mut self, p: PlayerId) {
+        if self.config.planechase.is_none() {
+            return;
+        }
+        let theirs = |o: &ObjId| self.obj(*o).controller == Some(p);
+        let theirs: Vec<_> = self.face_up_planes().filter(theirs).collect();
+        if !theirs.is_empty() && self.takes_a_marker_along() {
+            return self.put_planes_away(p);
+        }
+        self.hand_over_planes(Some(p), self.planar_controller_after(p));
     }
     /// What the planar controller of this player's turn has face up is put on the bottom of a planar
     /// deck, but nobody planeswalks. [CR 901.14b]

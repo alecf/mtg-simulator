@@ -34,14 +34,18 @@ impl From<Arc<CardDef>> for Leader {
 /// How much combat damage from one commander is too much. [CR 903.10a]
 const TOO_MUCH: u32 = 21;
 
-/// A commander, by its owner and its number among theirs. What is known of it is kept under this and
-/// not under its `CardId`, because a sampled game exchanges the cards that nobody can see.
+/// A commander, by the player whose deck it is of and its number among theirs, whoever owns it later.
+/// What is known of it is kept under this and not under its `CardId`, because a sampled game exchanges
+/// the cards that nobody can see. [CR 407.3, 903.3]
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Debug, Serialize, Deserialize)]
 pub(crate) struct LeaderId(u16);
 
-impl Card {
-    pub(crate) fn leader(&self) -> Option<LeaderId> {
-        self.leads.map(|n| LeaderId(u16::from(self.owner.0) << 8 | u16::from(n)))
+impl LeaderId {
+    pub(crate) fn new(of: PlayerId, number: usize) -> Self {
+        LeaderId(u16::from(of.0) << 8 | number as u16)
+    }
+    pub(crate) fn of(self) -> PlayerId {
+        PlayerId((self.0 >> 8) as u8)
     }
 }
 
@@ -108,7 +112,7 @@ impl Game {
     /// [CR 903.3, 903.3b, 903.3c, 903.3d]
     pub(crate) fn commanders_in(&self, o: &Object) -> Vec<LeaderId> {
         let of = |kind: &ObjKind| match kind {
-            ObjKind::Card(c) => self.card(*c).leader(),
+            ObjKind::Card(c) => self.card(*c).leads,
             _ => None,
         };
         match &o.kind {
@@ -130,9 +134,10 @@ impl Game {
         all.filter(move |o| o.owner == p && self.is_commander(o.id)).map(|o| o.id)
     }
     /// The commanders of a player's deck, wherever they are, in the order of their numbers.
+    /// Even if somebody else owns them now. [CR 407.3]
     pub(crate) fn leaders(&self, p: PlayerId) -> Vec<&Card> {
         let mut all: Vec<_> =
-            self.cards.iter().filter(|c| c.leads.is_some() && c.owner == p).collect();
+            self.cards.iter().filter(|c| c.leads.is_some_and(|l| l.of() == p)).collect();
         all.sort_by_key(|c| c.leads);
         all
     }

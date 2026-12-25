@@ -508,7 +508,7 @@ impl Game {
         });
         let x = match a {
             Ability::Special(x) => &**x,
-            Ability::Companion { .. }
+            Ability::Companion { .. } | Ability::SetsAside { .. }
                 if self.player(p).companion == Some(obj) && self.may_come_in(self.obj(obj)) =>
             {
                 &*COMPANION
@@ -810,8 +810,9 @@ impl Game {
                 _ => false,
             })
     }
+    /// [CR 104.2b, 810.8a]
     fn cant_win(&self, p: PlayerId) -> bool {
-        self.stops(p, |c| if let Cant::WinGame(who) = c { Some(who) } else { None })
+        self.stops_team(p, |c| if let Cant::WinGame(who) = c { Some(who) } else { None })
     }
     /// Which of these zones a player can search. [CR 101.2]
     pub(crate) fn searchable(&self, p: PlayerId, zones: &[Zone]) -> Vec<Zone> {

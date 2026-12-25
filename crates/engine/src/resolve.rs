@@ -212,6 +212,10 @@ impl Run {
     pub(crate) fn you(&self) -> PlayerId {
         self.scope.you
     }
+    /// Somebody else controls the ability from now on. [CR 901.10b]
+    pub(crate) fn now_by(&mut self, p: PlayerId) {
+        self.scope.you = p;
+    }
 }
 
 impl Game {
@@ -1139,6 +1143,10 @@ impl Game {
                 self.go_on(f, events);
             }
             // [CR 701.12d, 701.12f]
+            Effect::Own { who, what } => {
+                let events = self.own(who, what, s);
+                self.go_on(f, events);
+            }
             Effect::ExchangeCards { what, from, with, in_zone } => {
                 let cards = |r, z: &Zone| {
                     let mut v = self.ref_objects(r, s);
