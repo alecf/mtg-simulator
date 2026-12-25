@@ -83,6 +83,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/bonding_keywords.rs::hideaway",
   "crates/cards/tests/rules/corners.rs::asking_about_several_linked_cards",
+  "crates/cards/tests/rules/gaps.rs::what_a_given_ability_exiled_comes_back",
   "crates/cards/tests/rules/new_games.rs::karn_liberated",
   "crates/cards/tests/rules/newer.rs::assimilated_with_this",
   "crates/cards/tests/rules/triggers.rs::exiled_until_it_leaves",
@@ -304,6 +305,7 @@ tests = [
   "crates/cards/tests/rules/copies.rs::linked_abilities_of_a_new_copy",
   "crates/cards/tests/rules/examples.rs::abilities_gained_together_are_linked",
   "crates/cards/tests/rules/gaps.rs::activated_abilities_of_a_leveler",
+  "crates/cards/tests/rules/gaps.rs::what_a_given_ability_exiled_comes_back",
   "crates/cards/tests/rules/reviewed_instances.rs::bargain_given",
   "crates/cards/tests/rules/reviewed_instances.rs::blitz_printed_and_given",
   "crates/cards/tests/rules/reviewed_instances.rs::casualty_given_twice",

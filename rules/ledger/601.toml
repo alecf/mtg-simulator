@@ -61,6 +61,7 @@ tests = [
   "crates/cards/tests/rules/costs.rs::an_alternative_cost",
   "crates/cards/tests/rules/costs.rs::an_optional_cost",
   "crates/cards/tests/rules/costs.rs::hybrid_mana",
+  "crates/cards/tests/rules/gaps.rs::affordable_only_if_bargained",
   "crates/cards/tests/rules/leftovers.rs::modes_of_a_kicked_spell",
   "crates/cards/tests/rules/markers.rs::wild_unraveling",
   "crates/cards/tests/rules/mode_keywords.rs::emerge_chooses_early",
@@ -153,6 +154,7 @@ status = "implemented"
 code = [
   "crates/engine/src/announce.rs",
   "crates/engine/src/announce.rs::further_costs",
+  "crates/engine/src/announce.rs::helpful_costs",
   "crates/engine/src/announce.rs::only",
   "crates/engine/src/announce.rs::step_announce",
   "crates/engine/src/announce.rs::step_pay",
@@ -168,6 +170,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/costs.rs::sacrificing_a_creature_to_cast",
   "crates/cards/tests/rules/for_a_time.rs::kaza",
+  "crates/cards/tests/rules/gaps.rs::affordable_only_if_bargained",
   "crates/cards/tests/rules/gaps.rs::whose_creatures_count_for_the_cost",
   "crates/cards/tests/rules/spell_keywords.rs::a_bargain_that_costs_less",
   "crates/cards/tests/rules/spell_keywords.rs::siege_wurm",

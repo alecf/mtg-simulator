@@ -1,6 +1,6 @@
 # Progress
 
-**Milestone:** M6 (every keyword). M0 to M5 are done and tagged.
+**Milestone:** M8 (multiplayer and variants). M0 to M7 are done and tagged.
 
 ## Done
 - M0: CR pinned and parsed (3,183 rules, 278 examples), ledger with generated
@@ -46,7 +46,7 @@
   - What doesn't untap (502.3), losing control (603.10d), ending an effect for a cost
     (116.2c), base power (208.4b), Roles and Junk (111.10), limits on counters (122.4).
 
-- M5 so far: `replace.rs`: replacement and prevention effects on damage, draws, life,
+- M5: `replace.rs`: replacement and prevention effects on damage, draws, life,
   destruction (regeneration), zone changes, counters, tokens, and untapping; shield, stun,
   and finality counters; damage that can't be prevented; choosing a source (609.7);
   entering the battlefield (614.1c-e, 614.12, 614.13, 616.1b-c, 707.5-707.9): tapped, with
@@ -54,7 +54,7 @@
   (614.10); mana (106.12b), numbers of cards drawn (121.2a), what mana does to what it is
   spent on (106.6), life after a whole damage event (120.4d), drawn games (104.4c).
 
-- M6 so far: 14 keyword actions as templates (`actions.ron`): adapt, bolster, clash, connive,
+- M6: 14 keyword actions as templates (`actions.ron`): adapt, bolster, clash, connive,
   endure, explore, fateseal, investigate, manifest dread, populate, proliferate, recruit, scry,
   surveil; effects that replace them; Shard, Map, and Sorcerer Role tokens; "until the next end step".
   Then 701.2-701.26 (`doing.rs`): double, triple, exchange, fight, goad, behold, random discards,
@@ -68,21 +68,18 @@
   graveyard (`Replace.zone`, for dredge too), "if you cast it" (`WasCast`).
   Then (`paying_instead.rs`): waterbend; tapping or exiling things rather than paying mana
   (`Helper` in `announce.rs`, `Ability::PayInstead`: for convoke, improvise, delve too).
-  Then keyword abilities (`keywords.rs`, `keywords.ron`, tests in `keyword_costs.rs`): templates with
-  the card's cost, number, or quality; cycling, equip, flanking, ward, echo.
+  Then keyword abilities as templates (`keywords.rs`, `keywords.ron`, tests in `keyword_costs.rs`).
   Then (`protecting.rs`): hexproof, shroud, indestructible, protection (all plain `Cant`s and a
   prevention effect in `keywords.ron`), also for players (`PlayersHave`); lifelink, wither, infect,
   toxic in `Game::lower`; `GainLike` ("the same is true for").
   Then phasing (`phasing.rs`), also "until this leaves" (610.4); banding (`Declare::Band`, `band`,
   and `divided_by_other` in `combat.rs`).
-  Then 27 keywords about combat, dying, and growing (`combat_keywords.rs`), all templates; myriad
-  waits for M8 (it does nothing with one opponent).
+  Then 27 about combat, dying, and growing (`combat_keywords.rs`); myriad waits for M8.
   Then 15 about entering, counters, and staying (`entering_keywords.rs`).
   Then 13 about what a spell is cast for and from where (`casting_keywords.rs`): named costs,
   `Way` and `OwnPermit` in `announce.rs`.
   Then 15 that copy the spell, cast others, or change its cost (`spell_keywords.rs`).
-  Then 12 about modes and their costs, changed text, sacrifices chosen early, combat damage dealt
-  before, and madness (`mode_keywords.rs`); also pawprints (700.2i).
+  Then 12 about modes, changed text, early sacrifices, and madness (`mode_keywords.rs`).
   Then 14 used from a hand or a graveyard (`hidden_keywords.rs`): ninjutsu to web-slinging.
   Then 15 of Equipment, Vehicles, and Mounts, that bring more creatures, or that add rules to an
   activated ability (`crew_keywords.rs`).
@@ -94,26 +91,27 @@
   and backup (`bonding_keywords.rs`; `Object.paired`, `Object.tied`, `Frame::AsDrawn`).
   Then cipher, cleave, compleated, epic, aura swap, bestow, splice, and assist (`rare_keywords.rs`;
   `Choice::CastAs{card, form}` for what is cast as something else: M7 adds forms to `Form`).
-  Then the rules outside 701 and 702 that waited for M6 (`odds.rs`): see "Less common wordings" in
-  `CARD_FORMAT.md`; the Ring (`ring.rs`, `Act::Tempt` in `actions.ron`). `Game::as_played` is how a card would be once it is on the stack (610.5).
+  Then what waited outside 701 and 702 (`odds.rs`): "Less common wordings" in `CARD_FORMAT.md`; the
+  Ring (`ring.rs`). `Game::as_played` is how a card would be once it is on the stack (610.5).
+
+- M7: one mechanism (`Chars::other`, `Object::side`, `faces.rs`) covers every card that has several
+  sets of characteristics: double-faced ones (also tokens and copies, cast transformed, modal),
+  split cards with fuse and aftermath, adventurer, omen, and prototype cards (`insets.rs`).
+  Sagas (`sagas.rs`), Classes, Cases, levelers, and station cards (`frames.rs`); Rooms, flip cards,
+  incubate (`halves.rs`), day and night (`daytime.rs`), craft, and Sieges (`turning.rs`).
+  Card names (`names.rs`, from the `Reference` a game is given), preparation cards (`prepare.rs`), meld
+  and mutate (`merged.rs`), dungeons, the monarch, the initiative, and rad counters (`dungeons.rs`,
+  `rules.ron`), ending turns and controlling players (`ending.rs`), restarting and subgames
+  (`new_games.rs`), the world rule; the parts of cards, card types, and zones (`card_parts.rs`,
+  `zones.rs`, `layout_examples.rs`); coins and dice (`chance.rs`), Attractions (`attractions.rs`),
+  stickers (`stickers.rs`, `sheets.ron`), the terms of CR 700 (`terms.rs`), and rules about single
+  cards (`leftovers.rs`, `sectors.rs`).
 
 ## Next step
-M5 is finished and has tag `m5`. M6: the keyword actions (701) and abilities (702) are done but for
-those of layouts (M7) and multiplayer (M8), and the findings of two independent reviews are fixed.
-Every CR example of an implemented rule has a test (`examples.rs`). Left for M6: its mutation run,
-which is done (844 mutants, 98 missed): try those 98 again on the current code, under a memory limit,
-and write tests for what can be observed. `turn_up_to_play` is known to change nothing visible.
-Then tests for other gaps, `./verify --milestone 6`, and the tag.
-M7 has begun. One mechanism (`Chars::other`, `Object::side`, `faces.rs`) covers every card that has
-several sets of characteristics: double-faced ones (also tokens and copies, cast transformed, modal),
-split cards with fuse and aftermath, adventurer, omen, and prototype cards (`insets.rs`).
-Sagas (`sagas.rs`), Classes, Cases, levelers, and station cards are done too (`frames.rs`); Rooms, flip
-cards, incubate (`halves.rs`), day and night (`daytime.rs`), craft, and Sieges (`turning.rs`).
-Choosing card names (`names.rs`, from the `Reference` a game is given), preparation cards (`prepare.rs`), meld and mutate (`merged.rs`), dungeons, the monarch, the initiative, and rad counters (`dungeons.rs`, `rules.ron`), ending turns and controlling players (`ending.rs`), restarting and subgames (`new_games.rs`), the world rule; the
-parts of cards, card types, and zones (`card_parts.rs`, `zones.rs`, `layout_examples.rs`).
-Coins and dice (`chance.rs`), Attractions (`attractions.rs`), stickers (`stickers.rs`, `sheets.ron`), the
-terms of CR 700 (`terms.rs`), and rules about single cards (`leftovers.rs`, `sectors.rs`) too. All
-that is left of M7 is `./verify --milestone 7` and the tag, once M6 has its own.
+M8, in stages: (1) free-for-all and players leaving (800, 802, 806), written but not in the repo yet;
+(2) limited range, attack left or right, one chosen defender (801, 803, 506.2a); (3) Commander (903,
+702.124); (4) teams (805, 804, 807 to 811); (5) the casual variants. Rules that wait for it have a
+note "M8: ..." in the ledger. Then its criteria in `rules/milestones.py`.
 
 ## Working quickly
 - Rules tests while editing: `CARGO_TARGET_DIR=target/fast cargo test --profile fast -p mtg-cards
@@ -134,6 +132,10 @@ that is left of M7 is `./verify --milestone 7` and the tag, once M6 has its own.
   test with `MTG_ENDS=1 … -- --nocapture`: it prints what stands for all final states, which has to stay
   the same. What is left is spread thinly: applying the layers (a third of it for the invariant
   check), working out which actions are possible, and copying the game for `with_form`/`as_played`.
+- Mutation run of M6 (844 mutants): 32 survive. All but two make no difference that can be seen, or
+  only for combinations no real card is known to have (costs of two abilities with one name, 607.5;
+  a copy of a modal epic spell). The two are about choosing among opponents for a cost (`Cost::
+  ChooseOpponent`), which M8 has to test.
 - Each example of an `implemented` rule needs a test with the tag `RULE#n`, or a reason
   (`ledger.py set` with "RULE#n reason"). `rules/milestones.py examples` checks it, and has to be
   among the criteria of every milestone from M6 on.

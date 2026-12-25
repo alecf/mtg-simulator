@@ -2,7 +2,10 @@
 
 use Step::*;
 use mtg_cards::scenario::*;
-use mtg_engine::{decision::Reason, keywords::Keyword};
+use mtg_engine::{
+    decision::{Answer, Reason},
+    keywords::Keyword,
+};
 
 const CARDS: &str = r#"[
   (name: "Digger", types: [Artifact], abilities: [MayPlayFrom(from: Graveyard, what: [Type(Land)])]),
@@ -36,6 +39,18 @@ const CARDS: &str = r#"[
     Keyword(StartYourEngines),
     Named(word: MaxSpeed, ability: Static(
       zone: Graveyard, what: [Type(Artifact)], does: [Gain([Keyword(Indestructible)])]))]),
+  (name: "Spy", types: [Enchantment], abilities: [
+    Activated(cost: [], body: (effects: [
+      Move(what: Top(of: Opponents, count: N(3)), to: Exile, face_down: (), slot: "it"),
+      Reveal(what: Slot("it"), to: You)]))]),
+  (name: "No Rush", mana_cost: "{0}", types: [Instant], abilities: [
+    Spell(effects: [IncreaseSpeed(by: N(0))])]),
+  (name: "Lending Rod", types: [Artifact], abilities: [
+    Static(what: [Type(Creature), ControlledBy(You)], does: [Gain([Activated(cost: [], body: (effects: [
+      Move(what: Top(), to: Exile, slot: "it"),
+      Link("it"),
+      Delayed(ability: (when: Step(step: End, whose: Players), body: (effects: [
+        Move(what: Linked("it"), to: Hand)])))]))])])]),
   (name: "Rush", mana_cost: "{0}", types: [Instant], abilities: [
     Spell(effects: [IncreaseSpeed(by: N(4))])]),
   (name: "Bind", mana_cost: "{0}", types: [Sorcery], abilities: [
@@ -241,4 +256,54 @@ fn a_transformed_card_in_a_hand() {
 #[should_panic(expected = "can't be transformed there")]
 fn a_transformed_card_with_one_face() {
     scene("Memnite (transformed)", "").start(A, PrecombatMain);
+}
+
+// Whoever may look at the cards of a pile chooses one of them, not just the pile. [CR 406.4]
+#[test]
+fn choosing_from_a_pile_they_know() {
+    let mut got = std::collections::BTreeSet::new();
+    for seed in 0..12 {
+        let s = Scenario::with(|c| c.seed = seed).define(CARDS);
+        let s = s.battlefield(A, "Cryptic Cruiser; 3 Island; Memnite; Spy");
+        let s = s.library(A, "20 Plains").library(B, "Opt; Murder; Forest; 9 Plains");
+        let mut s = s.start(A, PrecombatMain);
+        s.activate("Spy").resolve().activate("Cryptic Cruiser").target(&["Memnite"]).pay();
+        let second = s.game.exile()[1];
+        assert!(s.game.object(second).unwrap().is_face_down());
+        s.answer(Answer::Select(vec![second.into()]));
+        got.extend(s.names(B, Zone::Graveyard));
+    }
+    assert_eq!(got.len(), 1, "{got:?}");
+}
+
+// Speed that increases by nothing isn't set to anything. [CR 702.179b, 702.179c]
+#[test]
+fn increasing_speed_by_nothing() {
+    let mut s = Scenario::new().define(CARDS).hand(A, "No Rush").start(A, PrecombatMain);
+    s.cast_and_resolve(A, "No Rush");
+    assert_eq!(s.game.player(A).speed, None);
+}
+
+// A cost that depends on another one is known before that is paid. [CR 601.2b, 601.2f, 702.166c]
+#[test]
+fn affordable_only_if_bargained() {
+    let offered = |on: &str| {
+        let s = Scenario::new().battlefield(A, on).hand(A, "Ice Out; Memnite");
+        s.start(A, PrecombatMain).cast(A, "Memnite").offers("Ice Out")
+    };
+    assert!(offered("3 Island"));
+    assert!(offered("2 Island; Memnite"));
+    assert!(!offered("2 Island") && !offered("Island; Memnite"));
+}
+
+// A delayed triggered ability created by an ability that something was given still refers to
+// what that ability did. [CR 603.7, 607.2a, 607.5]
+#[test]
+fn what_a_given_ability_exiled_comes_back() {
+    let s = Scenario::new().define(CARDS).battlefield(A, "Lending Rod; Memnite");
+    let mut s = s.library(A, "Opt; 5 Plains").start(A, PrecombatMain);
+    s.activate("Memnite").resolve();
+    assert_eq!(s.names(A, Zone::Exile), ["Opt"]);
+    s.to(End).resolve();
+    assert_eq!(s.names(A, Zone::Hand), ["Opt"]);
 }

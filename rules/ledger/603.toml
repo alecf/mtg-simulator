@@ -375,6 +375,7 @@ code = [
   "crates/engine/src/trigger.rs::notice_triggers",
 ]
 tests = [
+  "crates/cards/tests/rules/gaps.rs::what_a_given_ability_exiled_comes_back",
   "crates/cards/tests/rules/triggers.rs::a_delayed_trigger",
 ]
 

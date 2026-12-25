@@ -94,7 +94,7 @@ impl Working<'_> {
 }
 
 /// The conditions that it consists of.
-fn all_of(c: &Condition) -> &[Condition] {
+pub(crate) fn all_of(c: &Condition) -> &[Condition] {
     if let Condition::AllOf(v) = c { v } else { std::slice::from_ref(c) }
 }
 

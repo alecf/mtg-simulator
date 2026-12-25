@@ -4,8 +4,8 @@
 use crate::{
     actions::Act,
     card::{
-        Ability, Activated, Adjust, Body, Cant, Condition, Cost, Effect, Filter, Keyword, Modify,
-        OtherNumber, Pick, Ref, Slot, Stat, Target, Until, Value,
+        Ability, Activated, Adjust, Affected, Body, Cant, Condition, Cost, Effect, Filter, Keyword,
+        Modify, OtherNumber, Pick, Ref, Slot, Stat, Target, Until, Value,
     },
     decision::{Choice, Form, Kind, Reason},
     eval::{Paying, Producers, Scope},
@@ -13,7 +13,7 @@ use crate::{
     face_down::{MORPH, as_cast},
     frame::Frame,
     kinds::Has,
-    limits::Timing,
+    limits::{Timing, all_of},
     resolve::{Run, put_counters},
     state::*,
     total::{Changers, Reduction, cheapest, order_matters, pad},
@@ -477,9 +477,21 @@ impl Game {
             }
             _ => None,
         });
+        // "It costs {2} less if it's bargained." [CR 601.2f]
+        let makes_cheaper = |name: &Slot| {
+            c.abilities.iter().enumerate().any(|(i, a)| {
+                let Ability::CostChange(change) = a else { return false };
+                let link = c.ability_id(i).link;
+                let is =
+                    |c: &Condition| matches!(c, Condition::Paid(n) if paid_as(n, link) == *name);
+                change.of == Affected::This
+                    && matches!(change.by, Adjust::Less { .. } | Adjust::LessLike(_))
+                    && change.only_if.iter().flat_map(all_of).any(is)
+            })
+        };
         let helps = |(name, cost): &(Slot, Vec<Cost>)| match timing {
             Some(names) => names.contains(name),
-            None => cost.iter().any(is_early),
+            None => cost.iter().any(is_early) || makes_cheaper(name),
         };
         all.filter(helps).collect()
     }

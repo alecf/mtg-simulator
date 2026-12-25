@@ -65,6 +65,7 @@ code = [
   "crates/engine/src/event.rs::carry_out_batch",
 ]
 tests = [
+  "crates/cards/tests/rules/gaps.rs::choosing_from_a_pile_they_know",
   "crates/cards/tests/rules/odds.rs::choosing_among_cards_exiled_face_up",
   "crates/cards/tests/rules/odds.rs::choosing_from_a_pile",
   "crates/sim/tests/properties.rs::games_with_odds_and_ends",
