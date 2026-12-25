@@ -239,6 +239,23 @@ They have the types `Vanguard`, `Scheme`, and `Conspiracy`, and are described in
 | "Start the game with this conspiracy face up. You are the starting player." | `StartingPlayer` |
 | "Your minimum deck size is reduced by five." | `DeckRule(FewerCards(5))` |
 
+### Planes, phenomena, and the planar die
+
+They have the types `Plane` and `Phenomenon`, and are described in `planes.ron`. "You" is the planar
+controller, and in Two-Headed Giant both players of the team.
+
+| Card text | Here |
+|---|---|
+| "Whenever chaos ensues" | `Triggered(when: Does(act: ChaosEnsues, who: Players, what: [This]), ...)` |
+| "When you planeswalk to", "when you encounter" | `Triggered(when: Does(act: Planeswalk, who: You, what: [This]), ...)` |
+| "When you planeswalk away from" | the same with `PlaneswalkAway` |
+| "Planeswalk", "planeswalk to that card" | `Act(act: Planeswalk)`, `Act(act: Planeswalk, what: Slot("x"))` |
+| "Chaos ensues", "chaos ensues on that card" | `Act(act: ChaosEnsues)`, `Act(act: ChaosEnsues, what: Slot("x"))` |
+| "Roll the planar die", "whenever you roll the planar die" | `RollPlanarDie()`, `RollsPlanarDie(who: You)`, with `face: Chaos` for one face |
+| "Reveal cards from the top of your planar deck until you reveal two plane cards" | `TopCards(deck: Planes, count: N(2), until: [Type(Plane)])` |
+| "Until a player planeswalks", "until a player planeswalks away from a plane" | `until: Planeswalk`, `until: LeavesPlane` |
+| "Each blank roll of the planar die is a {CHAOS} roll" | the rule `BlankIsChaos` |
+
 ### Terms of CR 700
 
 | Text | Data |

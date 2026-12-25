@@ -32,6 +32,7 @@ tests = [
   "crates/cards/tests/rules/conspiracies.rs::restarting",
   "crates/cards/tests/rules/layout_examples.rs::living_wish_and_a_restart",
   "crates/cards/tests/rules/new_games.rs::restart",
+  "crates/cards/tests/rules/planes.rs::restarting",
   "crates/cards/tests/rules/schemes.rs::restarting",
   "crates/cards/tests/rules/vanguards.rs::restarting",
 ]

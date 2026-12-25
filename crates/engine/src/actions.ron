@@ -585,6 +585,25 @@
         Did(act: Abandon, who: Slot("#who"), what: Slot("#it")),
         Move(what: Slot("#it"), to: Schemes, bottom: true),
     ],
+    // What goes to the bottom is a new object there. [CR 311.6, 312.6, 701.31b, 901.7a, 901.11b, 901.11c]
+    Planeswalk: [
+        Note(what: All([In(Command), OneOf([Type(Plane), Type(Phenomenon)])]), slot: "#from"),
+        If(cond: Compare(Count(Slot("#from")), Ge, N(1)), then: [
+            Did(act: PlaneswalkAway, who: Slot("#who"), what: Slot("#from")),
+            Move(what: Slot("#from"), to: Planes, bottom: true),
+        ]),
+        If(cond: Compare(Count(Slot("#it")), Ge, N(1)),
+            then: [Move(what: Slot("#it"), to: Command, slot: "#to")],
+            or_else: [Move(what: TopOf(Planes, Slot("#who")), to: Command, slot: "#to")],
+        ),
+        // [CR 901.11]
+        If(cond: Compare(Count(Slot("#to")), Ge, N(1)), then: [
+            Did(act: Planeswalk, who: Slot("#who"), what: Slot("#to")),
+        ]),
+    ],
+    PlaneswalkAway: [],
+    // [CR 311.7]
+    ChaosEnsues: [Did(act: ChaosEnsues, who: Slot("#who"), what: Slot("#it"))],
     CommitCrime: [],
     FaceDilemma: [],
     Firebend: [],

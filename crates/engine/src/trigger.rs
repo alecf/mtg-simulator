@@ -51,7 +51,9 @@ impl When {
             | When::LosesControl { .. }
             | When::Loses { .. }
             // What sacrifices itself has exploited itself. [CR 702.110b]
-            | When::Does { act: Act::Exploit, .. } => true,
+            | When::Does { act: Act::Exploit, .. }
+            // [CR 603.10g]
+            | When::Does { act: Act::PlaneswalkAway, .. } => true,
             // Of something everybody could see.
             When::Moves { from: Some(from), to: Some(Zone::Hand | Zone::Library), .. } => {
                 !from.is_hidden()
@@ -68,7 +70,8 @@ impl Game {
     // They wait until a player would receive priority. Nothing here asks whether abilities
     // can be activated. [CR 117.2a, 603.2, 603.2a, 603.7]
     pub(crate) fn notice_triggers(&mut self, events: &[Event], before: &[ObjId], again: bool) {
-        let now = self.trigger_sources();
+        let mut now = self.trigger_sources();
+        now.extend(self.revealed_planes(events));
         // With the events that made them trigger.
         let mut found: Vec<(Vec<usize>, Pending)> = vec![];
         let sources = before.iter().chain(now.iter().filter(|o| !before.contains(o)));
@@ -82,7 +85,9 @@ impl Game {
                 };
                 let when: Vec<_> = a.when.parts().iter().filter(there).collect();
                 let tied = o.zone == Zone::Exile && when.iter().any(|w| w.is_tied());
-                let works = o.works_in(a.zone) || tied || when.iter().any(|w| w.is_discarded());
+                let revealed = o.zone == Zone::Planes;
+                let works = o.works_in(a.zone) || revealed || tied;
+                let works = works || when.iter().any(|w| w.is_discarded());
                 if !works || when.is_empty() {
                     continue;
                 }
@@ -799,6 +804,18 @@ impl Game {
                     let amount = *result;
                     out.push(Cause { player: Some(*player), amount, ..Cause::default() });
                 }
+            }
+            // It has no numerical result. [CR 706.7, 901.9d]
+            (When::Rolls { who, result: None }, Event::PlanarDie { player, .. })
+                if self.ref_players(who, s).contains(player) =>
+            {
+                out.push(Cause { player: Some(*player), ..Cause::default() });
+            }
+            (When::RollsPlanarDie { who, face: asked }, Event::PlanarDie { player, face, .. })
+                if asked.is_none_or(|a| a == *face)
+                    && self.ref_players(who, s).contains(player) =>
+            {
+                out.push(Cause { player: Some(*player), ..Cause::default() });
             }
             (When::PutsSticker { who, kind, on }, Event::PutSticker { obj, sticker, by, .. }) => {
                 let what = self.player(*by).stickers[*sticker].what.kind();

@@ -137,6 +137,9 @@ pub enum Lasts {
     While(Condition),
     /// Until another player than this one controls it. [CR 701.54a]
     TakenFrom(PlayerId),
+    /// Until a player planeswalks, or does so away from a plane. [CR 901.11]
+    UntilPlaneswalk,
+    OnPlane,
     Forever,
 }
 
@@ -837,6 +840,8 @@ impl Game {
             Until::EndOfNextTurn(r) => who(r).map(|p| Lasts::EndOfTurnOf(p, self.turn.number)),
             Until::While(c) => self.holds(c, s).then(|| Lasts::While(c.clone())),
             Until::TakenFrom(r) => who(r).map(Lasts::TakenFrom),
+            Until::Planeswalk => Some(Lasts::UntilPlaneswalk),
+            Until::LeavesPlane => Some(Lasts::OnPlane),
             Until::Forever => Some(Lasts::Forever),
         }
     }

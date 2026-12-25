@@ -65,6 +65,12 @@ pub struct PlayerView {
     /// How many cards there are in their scheme deck. [CR 904.3]
     #[serde(default, skip_serializing_if = "is_none_there")]
     pub scheme_deck_size: usize,
+    /// In the one that everybody uses if there is only one.
+    #[serde(default, skip_serializing_if = "is_none_there")]
+    pub planar_deck_size: usize,
+    /// How often they have rolled the planar die as a special action this turn.
+    #[serde(default, skip_serializing_if = "crate::card::is_zero")]
+    pub planar_rolls: u32,
     /// The cards in hand the viewer knows; all of them, for their own hand.
     /// Unknown cards are only counted, because their ids would show how long
     /// each has been there.
@@ -280,6 +286,8 @@ impl Game {
                     library_size: p.library.len(),
                     attraction_deck_size: p.attractions.len(),
                     scheme_deck_size: p.schemes.len(),
+                    planar_deck_size: self.zone(Zone::Planes, PlayerId(n as u8)).len(),
+                    planar_rolls: p.planar_rolls,
                     hand: p.hand.iter().filter(|o| known(o)).map(view).collect(),
                     library: (p.library.iter().rev().enumerate())
                         .filter(|(_, o)| known(o))

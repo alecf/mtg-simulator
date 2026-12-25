@@ -25,7 +25,7 @@ macro_rules! kinds {
 }
 kinds! {
     AfterRoll AnyMana AsCast AssignsAsUnblocked AsThoughFlash AsThoughOwn AsThoughUnused AttackAsThough
-    AttackCost BlockAsThough BlockCost Cant ControlPlayers CostChange DamageAsThough Defines HandSize
+    AttackCost BlankIsChaos BlockAsThough BlockCost Cant ControlPlayers CostChange DamageAsThough Defines HandSize
     Keyword Landwalk MayAsAttacks MayPlay MayPlayFrom MayStayTapped MoreBlocks MoreLands MoreVotes Must
     PlayersHave Replace RevealsFirstDrawn Shows SpecialFrom Static TargetAsThough Triggered
     TriggersAgain UsesToughness

@@ -19,6 +19,7 @@ tests = [
   "crates/cards/tests/rules/counters.rs::losing_poison_counters",
   "crates/cards/tests/rules/counters.rs::power_and_toughness",
   "crates/cards/tests/rules/details.rs::counters_on_something_that_is_gone",
+  "crates/cards/tests/rules/planes.rs::aretopolis",
 ]
 
 ["122.1a"]

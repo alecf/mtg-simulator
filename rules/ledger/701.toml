@@ -1554,28 +1554,56 @@ tests = [
 
 ["701.31"]
 hash = "2bb56d049738"
-status = "todo"
-note = "M8: Planechase (901)."
+status = "definitional"
+note = "Only the title of 701.31a to 701.31d."
+code = [
+  "crates/engine/src/actions.rs",
+]
 
 ["701.31a"]
 hash = "a2d02a14fd54"
-status = "todo"
-note = "M8: Planechase (901)."
+status = "implemented"
+code = [
+  "crates/engine/src/actions.rs::acts",
+  "crates/engine/src/planes.rs::planeswalker",
+]
+tests = [
+  "crates/cards/tests/rules/planes.rs::only_the_planar_controller",
+]
 
 ["701.31b"]
 hash = "19eba77e4893"
-status = "todo"
-note = "M8: Planechase (901)."
+status = "implemented"
+code = [
+  "crates/engine/src/actions.ron",
+]
+tests = [
+  "crates/cards/tests/rules/planes.rs::spatial_merging",
+  "crates/cards/tests/rules/planes.rs::the_planeswalking_ability",
+]
 
 ["701.31c"]
 hash = "842178e9ab17"
-status = "todo"
-note = "M8: Planechase (901)."
+status = "implemented"
+code = [
+  "crates/engine/src/planes.rs::after_leaving",
+]
+tests = [
+  "crates/cards/tests/rules/planes.rs::the_owner_of_a_plane_leaves",
+  "crates/cards/tests/rules/planes.rs::the_planeswalking_ability",
+]
 
 ["701.31d"]
 hash = "3aedd3ec11b4"
-status = "todo"
-note = "M8: Planechase (901)."
+status = "implemented"
+code = [
+  "crates/engine/src/actions.rs",
+  "crates/engine/src/planes.rs::after_leaving",
+  "crates/engine/src/planes.rs::away_from",
+]
+tests = [
+  "crates/cards/tests/rules/planes.rs::the_planeswalking_ability",
+]
 
 ["701.32"]
 hash = "bf47dd04f0b8"

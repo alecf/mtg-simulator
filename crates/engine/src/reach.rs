@@ -8,7 +8,7 @@ use crate::{
     event::Event,
     frame::Frame,
     state::{Attacks, Game, LossReason, PlayerSet},
-    types::{Entity, PlayerId},
+    types::{Entity, ObjId, PlayerId},
 };
 
 /// The players no more than this many seats away from the nth of `n`, by their place among them.
@@ -35,6 +35,10 @@ impl Game {
                 protector || reach.contains(o.controller.unwrap_or(o.owner))
             }),
         }
+    }
+    /// The same for something that an ability of `source`, or its effect, has to do with.
+    pub(crate) fn reaches(&self, p: PlayerId, source: ObjId, e: Entity) -> bool {
+        self.in_range(p, e) || self.reaches_all(source)
     }
     /// Whether some players are out of this one's range of influence, as the game goes.
     pub(crate) fn is_limited(&self, p: PlayerId) -> bool {
@@ -76,7 +80,7 @@ impl Game {
     pub(crate) fn is_out_of_reach(&self, e: &Event) -> bool {
         let Event::Damage { source, target, combat: false, .. } = e else { return false };
         let by = self.obj(*source);
-        !self.in_range(by.controller.unwrap_or(by.owner), *target)
+        !self.reaches(by.controller.unwrap_or(by.owner), *source, *target)
     }
 
     /// The game is a draw for these players and for all within their range. The others go on.

@@ -151,6 +151,13 @@ class Door:
 
 
 @dataclass(frozen=True, slots=True)
+class RollPlanarDie:
+    """Roll the planar die for so much generic mana."""
+
+    cost: int
+
+
+@dataclass(frozen=True, slots=True)
 class EndEffect:
     """Pay to end this one of the continuous effects in force, which allows it."""
 
@@ -410,6 +417,7 @@ Zone = Literal[
     "Command",
     "Attractions",
     "Schemes",
+    "Planes",
     "Outside",
 ]
 
@@ -438,6 +446,7 @@ Choice = (
     | EndEffect
     | TurnFaceUp
     | Door
+    | RollPlanarDie
     | SpecialAction
     | UseOpeningHand
     | DoneChoosing
@@ -546,6 +555,8 @@ def _choice(j: Json) -> Choice:
             return TurnFaceUp(o, i)
         case {"Door": {"obj": o, "half": n}}:
             return Door(o, n)
+        case {"RollPlanarDie": {"cost": n}}:
+            return RollPlanarDie(n)
         case {"Ignore": {"obj": s, "ability": i}}:
             return IgnoreEffect(s, i)
         case {"OpeningHand": {"obj": s, "ability": i}}:
@@ -1083,6 +1094,10 @@ class PlayerView:
     attraction_deck_size: int
     #: How many cards there are in their scheme deck.
     scheme_deck_size: int
+    #: How many cards there are in the planar deck that they use.
+    planar_deck_size: int
+    #: How often they have paid to roll the planar die this turn, or done so for free.
+    planar_rolls: int
     #: The stickers they have access to, which everybody knows.
     stickers: tuple[StickerView, ...]
     #: Cards in hand that the viewer knows: all of them, for their own hand.
@@ -1298,6 +1313,8 @@ def _player(j: Json) -> PlayerView:
         library_size=j["library_size"],
         attraction_deck_size=j["attraction_deck_size"],
         scheme_deck_size=j.get("scheme_deck_size", 0),
+        planar_deck_size=j.get("planar_deck_size", 0),
+        planar_rolls=j.get("planar_rolls", 0),
         stickers=tuple(map(_sticker, j["stickers"])),
         hand=_cards(j["hand"]),
         library={depth: _card(c) for depth, c in j["library"]},

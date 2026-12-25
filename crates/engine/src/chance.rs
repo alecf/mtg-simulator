@@ -98,6 +98,16 @@ impl Game {
                 events.retain(|e| !matches!(e, Event::RollDice { count: 0, .. }));
                 propose(events, Chance::Throw)
             }
+            // [CR 901.9, 901.9a, 901.9b]
+            (Effect::RollPlanarDie { who, special }, None) => {
+                let who = self.ref_players(who, s);
+                let who: Vec<_> = self.apnap().filter(|p| who.contains(p)).collect();
+                let rolls = who.into_iter().map(|p| self.planar_roll(p, *special)).collect();
+                propose(rolls, Chance::Count)
+            }
+            (Effect::RollPlanarDie { .. }, Some(Chance::Count)) => {
+                propose(self.after_planar_roll(), Chance::Stored)
+            }
             // [CR 705.2, 705.3]
             (Effect::FlipCoin { .. }, Some(Chance::Throw)) => {
                 let (mut mixed, mut kept) = (vec![], vec![]);

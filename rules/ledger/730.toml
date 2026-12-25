@@ -56,6 +56,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/attractions.rs::attractions_in_a_subgame",
   "crates/cards/tests/rules/conspiracies.rs::subgames",
+  "crates/cards/tests/rules/planes.rs::subgames",
   "crates/cards/tests/rules/schemes.rs::subgames",
 ]
 

@@ -2,8 +2,13 @@
 
 use Step::*;
 use mtg_cards::{CardDb, scenario::*};
-use mtg_engine::{Deck, card::Keyword, state::Attacks};
-use std::collections::BTreeSet;
+use mtg_engine::{
+    Deck,
+    card::{CardDef, Keyword},
+    state::Attacks,
+    types::CardType,
+};
+use std::{collections::BTreeSet, sync::Arc};
 
 const CARDS: &str = r#"[
   (name: "Grab", mana_cost: "{0}", types: [Instant], abilities: [
@@ -141,7 +146,9 @@ fn never_leaving() {
 // [CR 313.3, 314.3, 315.4]
 #[test]
 fn no_subtypes() {
-    let all: Vec<_> = CardDb::fixtures().iter().filter(|c| c.stays_in_command_zone()).collect();
+    let types = [CardType::Vanguard, CardType::Scheme, CardType::Conspiracy];
+    let one = |c: &&Arc<CardDef>| types.iter().any(|t| c.types.contains(*t));
+    let all: Vec<_> = CardDb::fixtures().iter().filter(one).collect();
     assert!(all.len() > 20 && all.iter().all(|c| c.subtypes.is_empty()));
     let disguise = r#"[
       (name: "Disguise", types: [Enchantment], abilities: [

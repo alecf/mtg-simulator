@@ -16,6 +16,7 @@ use crate::{
     layers::Lasting,
     markers::TurnMarker,
     new_games::MainGame,
+    planes::PlanarDecks,
     repeat::{Quiet, Stir},
     replace::Aftermath,
     rng::Rng,
@@ -48,6 +49,8 @@ pub enum Zone {
     Attractions,
     /// The part of it where a player's scheme deck is. [CR 314.2, 904.4]
     Schemes,
+    /// The part of it where a player's planar deck is, or the one that everybody uses. [CR 901.4]
+    Planes,
     /// Outside the game, where sideboards are. No zone at all by the rules, but a place
     /// for cards that effects can bring in. [CR 400.11, 400.11a]
     Outside,
@@ -58,7 +61,12 @@ impl Zone {
     pub fn is_hidden(self) -> bool {
         matches!(
             self,
-            Zone::Library | Zone::Hand | Zone::Outside | Zone::Attractions | Zone::Schemes
+            Zone::Library
+                | Zone::Hand
+                | Zone::Outside
+                | Zone::Attractions
+                | Zone::Schemes
+                | Zone::Planes
         )
     }
 }
@@ -579,8 +587,8 @@ impl Object {
 
 impl Object {
     /// Whether abilities that work in `zone` do now. Those of dungeons and of what somebody
-    /// controls in the command zone work there: emblems, vanguards, schemes, and conspiracies.
-    /// [CR 113.6, 113.6p, 114.4, 309.4c, 313.4, 314.4, 315.5, 902.7, 904.8]
+    /// controls in the command zone work there: emblems, planes, vanguards, schemes, conspiracies.
+    /// [CR 113.6, 113.6p, 114.4, 309.4c, 311.4, 313.4, 314.4, 315.5, 901.7, 902.7, 904.8]
     // [CR 113.6j, 113.6m]
     pub(crate) fn works_in(&self, zone: Zone) -> bool {
         let commands = self.zone == Zone::Command && self.controller.is_some();
@@ -810,6 +818,14 @@ pub struct Player {
     /// Their scheme deck, the top one last. [CR 904.3]
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub schemes: Vec<ObjId>,
+    /// Their planar deck, the top one last. If everybody uses the same one, the first player has it
+    /// here. [CR 901.3, 901.15a]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub planes: Vec<ObjId>,
+    /// How often they have taken the special action of rolling the planar die this turn.
+    /// [CR 116.2i]
+    #[serde(default, skip_serializing_if = "crate::card::is_zero")]
+    pub planar_rolls: u32,
     /// The stickers they have access to, which everybody knows. [CR 123.2c]
     pub stickers: Vec<Arc<crate::stickers::Sticker>>,
     pub mana: Vec<Mana>,
@@ -1186,6 +1202,8 @@ pub struct Config {
     /// Those who have schemes: one player against a team, or everybody.
     /// See `Config::archenemy` and `Config::supervillain_rumble`. [CR 904.2a, 904.12b]
     pub archenemies: Vec<PlayerId>,
+    /// Whether it is a Planechase game, and whether each player has a planar deck. [CR 901.1]
+    pub planechase: Option<PlanarDecks>,
     /// Take choices with a single legal answer without asking. They are logged.
     pub auto_forced: bool,
     /// Ask owners to order cards put into a graveyard together [CR 404.3].
@@ -1222,6 +1240,7 @@ impl Default for Config {
             shared_life: false,
             turn_markers: false,
             archenemies: vec![],
+            planechase: None,
             auto_forced: true,
             ask_graveyard_order: true,
             ask_timestamp_order: true,
@@ -1578,6 +1597,7 @@ impl Game {
             Zone::Outside => &p.outside,
             Zone::Attractions => &p.attractions,
             Zone::Schemes => &p.schemes,
+            Zone::Planes => &self.players[self.planar_deck_of(owner).index()].planes,
             Zone::Battlefield => &self.battlefield,
             Zone::Stack => &self.stack,
             Zone::Exile => &self.exile,
@@ -1585,6 +1605,7 @@ impl Game {
         }
     }
     pub(crate) fn zone_mut(&mut self, zone: Zone, owner: PlayerId) -> &mut Vec<ObjId> {
+        let owner = if zone == Zone::Planes { self.planar_deck_of(owner) } else { owner };
         let p = &mut self.players[owner.index()];
         match zone {
             Zone::Library => &mut p.library,
@@ -1593,6 +1614,7 @@ impl Game {
             Zone::Outside => &mut p.outside,
             Zone::Attractions => &mut p.attractions,
             Zone::Schemes => &mut p.schemes,
+            Zone::Planes => &mut p.planes,
             Zone::Battlefield => &mut self.battlefield,
             Zone::Stack => &mut self.stack,
             Zone::Exile => &mut self.exile,
@@ -1717,6 +1739,10 @@ impl Game {
             listed.extend(p.outside.iter().map(|o| (*o, Zone::Outside, owner)));
             listed.extend(p.attractions.iter().map(|o| (*o, Zone::Attractions, owner)));
             listed.extend(p.schemes.iter().map(|o| (*o, Zone::Schemes, owner)));
+            // The owner of a deck that everybody uses changes. [CR 901.15b]
+            let one = self.config.planechase == Some(PlanarDecks::One);
+            let owner = |o: &ObjId| if one { Some(self.obj(*o).owner) } else { owner };
+            listed.extend(p.planes.iter().map(|o| (*o, Zone::Planes, owner(o))));
         }
         listed.sort_unstable();
         let shared = [Zone::Battlefield, Zone::Stack, Zone::Exile, Zone::Command];

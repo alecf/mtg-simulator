@@ -452,13 +452,23 @@ note = "The rule says that the icon has no effect on game play."
 
 ["107.11"]
 hash = "718bc1b34c37"
-status = "todo"
-note = "M8: Planechase."
+status = "implemented"
+code = [
+  "crates/engine/src/planes.rs",
+]
+tests = [
+  "crates/cards/tests/rules/planes.rs::rolling_the_planar_die",
+]
 
 ["107.12"]
 hash = "6f2766201e98"
-status = "todo"
-note = "M8: Planechase."
+status = "implemented"
+code = [
+  "crates/engine/src/planes.rs",
+]
+tests = [
+  "crates/cards/tests/rules/planes.rs::rolling_the_planar_die",
+]
 
 ["107.13"]
 hash = "0c9e16693b65"

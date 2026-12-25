@@ -179,6 +179,12 @@ pub enum Event {
         natural: u32,
         result: i32,
     },
+    /// The planar die was rolled, perhaps as a special action. [CR 901.9]
+    PlanarDie {
+        player: PlayerId,
+        face: crate::planes::PlanarFace,
+        special: bool,
+    },
     /// Its owner puts one of their stickers on it, for a name sticker after so many words.
     /// [CR 123.3]
     PutSticker {
@@ -1554,7 +1560,9 @@ impl Game {
                 self.turn.begun.clear();
                 self.turn.ignored.clear();
                 self.take_control(*player);
+                let planar = self.planar_controller();
                 self.turn.active = *player;
+                self.hand_over_planes(planar, self.planar_controller());
                 let team = self.active_players();
                 self.settle_ranges();
                 self.turn.entered = None;
@@ -1573,6 +1581,7 @@ impl Game {
                 }
                 for p in &mut self.players {
                     p.lands_played = 0;
+                    p.planar_rolls = 0;
                     p.drawn = 0;
                     p.hurt = 0;
                     p.life_lost = 0;
@@ -1705,6 +1714,10 @@ impl Game {
                 self.objects.get_mut(*obj).linked.entry(*given).or_default().dice = dice.clone();
             }
             Event::Coin { player, .. } => self.players[player.index()].flipped = true,
+            Event::PlanarDie { player, special, .. } => {
+                self.players[player.index()].planar_rolls += u32::from(*special);
+                self.note_chance();
+            }
             // The draws themselves come after this. [CR 121.2a]
             Event::DrawCards { .. } => {}
             // [CR 121.8]
@@ -1893,6 +1906,15 @@ impl Game {
                     self.turn.done.push((*player, *act));
                 }
                 self.players[player.index()].dilemmas += u32::from(*act == Act::FaceDilemma);
+                // [CR 901.11]
+                if *act == Act::PlaneswalkAway {
+                    let plane = what.iter().any(|o| self.chars(*o).is(CardType::Plane));
+                    self.lasting.retain(|e| match e.lasts {
+                        Lasts::OnPlane => !plane,
+                        Lasts::UntilPlaneswalk => false,
+                        _ => true,
+                    });
+                }
                 if *act == Act::Visit {
                     self.turn.visited.extend(what.iter().map(|o| (*player, *o)));
                 }
@@ -2159,7 +2181,15 @@ impl Game {
         }
         // [CR 109.4e, 109.4f, 109.4g, 313.5, 314.5, 315.6, 902.6, 904.7, 905.5]
         let commands = to == Zone::Command && self.stays_in_command_zone(&old.kind);
-        let controller = if commands { Some(owner) } else { controller };
+        // [CR 109.4d, 311.5, 312.4, 901.6]
+        let controller = if commands && self.is_planar(id) {
+            let by = controller.or(by).unwrap_or(owner);
+            self.planeswalker(by).or_else(|| self.planar_controller())
+        } else if commands {
+            Some(owner)
+        } else {
+            controller
+        };
         let mut stuck_to = 0;
         let parts: Vec<ObjKind> = match &old.kind {
             // [CR 713.8, 713.8a, 731.3, 731.3a, 731.3b]
@@ -2227,7 +2257,7 @@ impl Game {
         let hand_seen_by = self.hand_seen_by(owner);
         let through_hand = [from, to].contains(&Zone::Hand);
         let followed_by = if through_hand { followed_by.or(hand_seen_by) } else { followed_by };
-        let known_by = if random && to == Zone::Library {
+        let known_by = if random && matches!(to, Zone::Library | Zone::Planes) {
             PlayerSet::NONE
         } else if carried {
             old.known_by

@@ -236,7 +236,7 @@ impl Game {
             out.retain(|e| e.object().is_none_or(there));
         }
         // [CR 801.10, 801.11]
-        if !s.beyond && self.is_limited(s.you) {
+        if !s.beyond && self.is_limited(s.you) && !self.reaches_all(s.source) {
             out.retain(|e| self.in_range(s.you, *e));
         }
         out
@@ -264,6 +264,9 @@ impl Game {
         };
         match r {
             Ref::This => vec![s.source.into()],
+            Ref::You if self.config.shared_turns => {
+                self.you(s).into_iter().map(Entity::Player).collect()
+            }
             Ref::You => vec![Entity::Player(s.you)],
             Ref::Opponents => self.opponents_of(s.you).map(Entity::Player).collect(),
             // [CR 102.4]
@@ -298,6 +301,21 @@ impl Game {
             Ref::TopOf(deck, of) => {
                 let top = |p| self.zone(*deck, p).last().map(|o| Entity::Object(*o));
                 self.ref_players(of, s).into_iter().filter_map(top).collect()
+            }
+            Ref::TopCards { deck, of, count, until } => {
+                let n = self.count(count, s);
+                let mut out = vec![];
+                for p in self.ref_players(of, s) {
+                    let mut left = n;
+                    for o in self.zone(*deck, p).iter().rev() {
+                        if left == 0 {
+                            break;
+                        }
+                        out.push(Entity::Object(*o));
+                        left -= usize::from(self.has_qualities((*o).into(), until, s));
+                    }
+                }
+                out
             }
             Ref::Top { of, count } => {
                 let n = self.count(count, s);
@@ -954,6 +972,12 @@ impl Game {
                 | Zone::Outside
                 | Zone::Attractions
                 | Zone::Schemes => self.apnap().map(|p| self.zone(z, p)).collect(),
+                // There may be only one. [CR 901.15c]
+                Zone::Planes => {
+                    let mut decks: Vec<_> = self.apnap().map(|p| self.planar_deck_of(p)).collect();
+                    decks.dedup();
+                    decks.into_iter().map(|p| self.zone(z, p)).collect()
+                }
                 _ => vec![self.zone(z, s.you)],
             };
             let ids = lists.into_iter().flatten().map(|o| Entity::Object(*o));
@@ -1011,7 +1035,7 @@ impl Game {
         }
         // For targets, choices, effects, and what triggers or is replaced alike.
         // [CR 801.4, 801.5a, 801.7, 801.7a, 801.8, 801.9, 801.10, 801.11, 801.13b]
-        if !s.beyond && !self.in_range(s.you, e) {
+        if !s.beyond && !self.reaches(s.you, s.source, e) {
             return false;
         }
         filters.iter().all(|f| self.quality(e, f, s))

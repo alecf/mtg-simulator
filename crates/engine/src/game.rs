@@ -98,6 +98,8 @@ pub struct Deck {
     pub attractions: Vec<Arc<CardDef>>,
     /// The scheme deck of an archenemy. [CR 904.3]
     pub schemes: Vec<Arc<CardDef>>,
+    /// The planar deck, or a part of the one that everybody uses. [CR 901.3, 901.15a]
+    pub planes: Vec<Arc<CardDef>>,
     /// Their vanguard card. [CR 902.3]
     pub vanguard: Option<Arc<CardDef>>,
     /// Sticker sheets. Of more than three, three are chosen at random. [CR 103.2d, 123.2a, 123.2b]
@@ -172,6 +174,11 @@ impl GameBuilder {
         self.decks[p.index()].schemes.extend(cards);
         self
     }
+    /// A planar deck. [CR 901.3]
+    pub fn planes(mut self, p: PlayerId, cards: impl IntoIterator<Item = Arc<CardDef>>) -> Self {
+        self.decks[p.index()].planes.extend(cards);
+        self
+    }
     /// [CR 902.3]
     pub fn vanguard(mut self, p: PlayerId, card: Arc<CardDef>) -> Self {
         self.decks[p.index()].vanguard = Some(card);
@@ -225,6 +232,7 @@ impl GameBuilder {
         self.config.check_teams(n)?;
         self.config.check_markers()?;
         self.config.check_archenemies(n)?;
+        self.config.check_planes(&self.decks, self.position.is_none())?;
         if self.position.is_none() && !self.placed.is_empty() {
             return Err("cards can only be placed when starting from a position".into());
         }
@@ -243,7 +251,8 @@ impl GameBuilder {
             return Err(format!("{} can only be in an Attraction deck", c.name));
         }
         let supplementary = self.decks.iter().flat_map(|d| &d.attractions);
-        let casual = self.decks.iter().flat_map(|d| d.schemes.iter().chain(&d.vanguard));
+        let casual =
+            self.decks.iter().flat_map(|d| d.schemes.iter().chain(&d.planes).chain(&d.vanguard));
         if let Some(c) = supplementary.clone().find(|c| !c.is_attraction()) {
             return Err(format!("{} can't be in an Attraction deck", c.name));
         }
@@ -322,6 +331,7 @@ impl GameBuilder {
             let is = |t| p.card.types.contains(t);
             let nowhere = match p.zone {
                 Zone::Schemes => !is(CardType::Scheme),
+                Zone::Planes => !is(CardType::Plane) && !is(CardType::Phenomenon),
                 Zone::Command if p.card.stays_in_command_zone() => false,
                 Zone::Outside if is(CardType::Conspiracy) => false,
                 _ if p.card.stays_in_command_zone() => true,
@@ -382,7 +392,9 @@ impl GameBuilder {
                 counters,
                 known_by: match p.zone {
                     Zone::Battlefield if face_down.is_some() => PlayerSet::one(p.player),
-                    Zone::Library | Zone::Attractions | Zone::Schemes => PlayerSet::NONE,
+                    Zone::Library | Zone::Attractions | Zone::Schemes | Zone::Planes => {
+                        PlayerSet::NONE
+                    }
                     Zone::Hand => g.hand_seen_by(p.player),
                     Zone::Outside => PlayerSet::one(p.player),
                     _ => PlayerSet::ALL,
@@ -414,6 +426,9 @@ impl GameBuilder {
             for card in deck.schemes.into_iter().rev() {
                 add(&mut g, Placement::new(p, Zone::Schemes, card), &[])?;
             }
+            for card in deck.planes.into_iter().rev() {
+                add(&mut g, Placement::new(p, Zone::Planes, card), &[])?;
+            }
             // [CR 613.7i, 902.3]
             if let Some(card) = deck.vanguard {
                 add(&mut g, Placement::new(p, Zone::Command, card), &[])?;
@@ -438,6 +453,9 @@ impl GameBuilder {
             g.turn.number = number;
             g.turn.step = step;
             g.turn.queue = step.plan();
+            for i in 0..n {
+                g.hand_over_planes(Some(PlayerId(i as u8)), g.planar_controller());
+            }
             g.frames = vec![Frame::Turn];
             if !self.keep_library_order {
                 g.propose(g.shuffle_all());
@@ -472,6 +490,8 @@ impl Game {
                     tops: vec![],
                     attractions: vec![],
                     schemes: vec![],
+                    planes: vec![],
+                    planar_rolls: 0,
                     stickers: vec![],
                     mana: vec![],
                     lands_played: 0,
@@ -634,12 +654,17 @@ impl Game {
         let mut rng = Rng::new(seed, STREAM_GAME);
         for i in 0..self.players.len() {
             let (mut inside, mut outside) = (vec![], vec![]);
-            let (mut attractions, mut schemes, mut agendas) = (vec![], vec![], vec![]);
+            let (mut attractions, mut schemes, mut planes) = (vec![], vec![], vec![]);
+            let mut agendas = vec![];
             for game in &games {
                 game.unknown_cards(viewer, i, &mut inside, &mut outside);
                 let p = &game.players[i];
-                for (deck, all) in [(&p.attractions, &mut attractions), (&p.schemes, &mut schemes)]
-                {
+                let decks = [
+                    (&p.attractions, &mut attractions),
+                    (&p.schemes, &mut schemes),
+                    (&p.planes, &mut planes),
+                ];
+                for (deck, all) in decks {
                     let unknown = deck.iter().map(|o| game.obj(*o));
                     let unknown = unknown.filter(|o| !o.known_by.contains(viewer));
                     all.extend(unknown.filter_map(|o| match o.kind {
@@ -656,7 +681,7 @@ impl Game {
                 if mixed { vec![[inside, outside].concat()] } else { vec![inside, outside] };
             // These have card backs of their own, and only a conspiracy with hidden agenda is face
             // down in the command zone.
-            pools.extend([attractions, schemes, agendas]);
+            pools.extend([attractions, schemes, planes, agendas]);
             for mut cards in pools {
                 let mut rest: Vec<CardId> = cards.iter().map(|c| c.0).collect();
                 rng.shuffle(&mut rest);

@@ -382,12 +382,12 @@ tests = [
 
 ["613.7h"]
 hash = "e7cc0dfb9a09"
-status = "todo"
-note = "M8: planes and schemes."
+status = "implemented"
 code = [
   "crates/engine/src/actions.ron",
 ]
 tests = [
+  "crates/cards/tests/rules/planes.rs::the_timestamp_of_a_plane",
   "crates/cards/tests/rules/schemes.rs::timestamps",
 ]
 

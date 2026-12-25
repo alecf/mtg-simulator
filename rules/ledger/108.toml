@@ -42,8 +42,15 @@ tests = [
 
 ["108.3a"]
 hash = "b59c4e38a8cc"
-status = "todo"
-note = "M8: Planechase."
+status = "implemented"
+code = [
+  "crates/engine/src/new_games.rs::put_card",
+  "crates/engine/src/planes.rs::hand_over_planes",
+]
+tests = [
+  "crates/cards/tests/rules/planes.rs::a_communal_deck",
+  "crates/cards/tests/rules/planes.rs::the_planeswalking_ability",
+]
 
 ["108.3b"]
 hash = "12aa794af213"

@@ -226,6 +226,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/card_parts.rs::the_lists_of_subtypes",
+  "crates/cards/tests/rules/planes.rs::planar_types",
 ]
 
 ["205.3p"]
@@ -250,8 +251,13 @@ tests = [
 
 ["205.3r"]
 hash = "1053a4d88191"
-status = "todo"
-note = "M8: planes, phenomena, schemes, vanguards, and conspiracies."
+status = "implemented"
+code = [
+  "crates/engine/src/types.rs::fits",
+]
+tests = [
+  "crates/cards/tests/rules/planes.rs::abilities_of_phenomena_stay",
+]
 
 ["205.4"]
 hash = "2d394b709440"

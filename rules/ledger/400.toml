@@ -53,14 +53,14 @@ tests = [
 
 ["400.4b"]
 hash = "771839031e46"
-status = "todo"
-note = "M8: conspiracies, phenomena, planes, schemes, and vanguards."
+status = "implemented"
 code = [
   "crates/engine/src/casual.rs::must_stay",
   "crates/engine/src/casual.rs::stays_in_command_zone",
 ]
 tests = [
   "crates/cards/tests/rules/conspiracies.rs::never_leaving",
+  "crates/cards/tests/rules/planes.rs::what_a_plane_does",
   "crates/cards/tests/rules/schemes.rs::never_leaving",
   "crates/cards/tests/rules/vanguards.rs::never_leaving",
 ]

@@ -328,5 +328,11 @@ tests = [
 
 ["801.18"]
 hash = "ac72c814a837"
-status = "todo"
-note = "M8: Planechase."
+status = "implemented"
+code = [
+  "crates/engine/src/planes.rs::reaches_all",
+]
+tests = [
+  "crates/cards/tests/rules/planes.rs::grand_melee",
+  "crates/cards/tests/rules/planes.rs::range_of_influence",
+]

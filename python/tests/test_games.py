@@ -167,6 +167,36 @@ def test_casual_variants() -> None:
         Game([villain, GREEN])
 
 
+def test_planechase() -> None:
+    """A planar deck for each player, or one for all (CR 901)."""
+    names = mtg_sim.planar_names()
+    assert {"Panopticon", "Mutual Epiphany"} <= set(names)
+    assert not set(names) & set(mtg_sim.card_names())
+
+    def traveler(share: int) -> mtg_sim.DeckWithSideboard:
+        return mtg_sim.DeckWithSideboard(GREEN, planes=dict.fromkeys(names[share::3], 1))
+
+    decks: list[mtg_sim.Deck] = [traveler(i) for i in range(3)]
+    size = sum(len(names[i::3]) for i in range(3))
+    choose = random_agent(7)
+    for option, deck_size in ("Each", len(names[::3])), ("One", size):
+        game = Game(decks, seed=4, check_invariants=True, planechase=option)
+        assert game.observe(1).players[0].planar_deck_size == deck_size
+        seen: set[str] = set()
+        rolls = 0
+        while game.outcome is None:
+            assert game.decision is not None
+            view = game.observe(game.decision.player)
+            seen.update(card.name for card in view.command)
+            rolls = max(rolls, *(p.planar_rolls for p in view.players))
+            game.submit(choose(view))
+        assert len(seen & set(names)) > 1 and rolls > 0
+    with pytest.raises(ValueError):
+        Game([decks[0], GREEN], planechase="Each")
+    with pytest.raises(ValueError):
+        Game([decks[0], GREEN])
+
+
 def test_types_match_the_engine() -> None:
     assert set(get_args(types.Reason)) == set(_native.variants("Reason"))
     assert len(get_args(types.Choice)) == len(_native.variants("Choice"))

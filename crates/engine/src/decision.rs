@@ -260,6 +260,10 @@ pub enum Choice {
         obj: ObjId,
         half: u8,
     },
+    /// Roll the planar die, a special action that costs so much generic mana. [CR 116.2i, 901.9]
+    RollPlanarDie {
+        cost: u32,
+    },
     /// Take the special action that this ability of a card allows. [CR 116.2e]
     Special {
         obj: ObjId,

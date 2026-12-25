@@ -46,4 +46,9 @@
         ]),
         body: (effects: [IncreaseSpeed()]),
     ),
+    // [CR 901.8, 901.9c]
+    Triggered(
+        when: RollsPlanarDie(who: You, face: Planeswalker),
+        body: (effects: [Act(act: Planeswalk)]),
+    ),
 ]
