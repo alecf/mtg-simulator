@@ -2,6 +2,7 @@
 
 mod abilities;
 mod actions;
+mod ante;
 mod attractions;
 mod auras;
 mod banding;
@@ -53,6 +54,7 @@ mod later_keywords;
 mod layer_corners;
 mod layers;
 mod layout_examples;
+mod leaving_corners;
 mod leftovers;
 mod libraries;
 mod limits;
@@ -162,4 +164,5 @@ fn flowerfoot_swordmaster() {
 mod conspiracies;
 mod schemes;
 mod vanguards;
+mod variant_corners;
 mod worlds;

@@ -42,6 +42,7 @@ use crate::CardDb;
 use mtg_engine::{Leader, Leads};
 use mtg_engine::{
     card::CardDef,
+    drafts::{DraftNote, Noted},
     types::{Color, Flag},
     words::Word,
 };
@@ -221,6 +222,19 @@ impl Scenario {
             self.builder = self.builder.planes(p, cards);
         }
         self
+    }
+    /// What a player noted as they drafted cards with this name: numbers, or words. [CR 905.2b]
+    pub fn notes(mut self, p: PlayerId, card: &str, notes: &str) -> Self {
+        let notes = notes.split(';').map(str::trim).map(|n| DraftNote {
+            card: card.into(),
+            noted: n.parse().map_or_else(|_| Noted::Word(n.into()), Noted::Number),
+        });
+        self.builder = self.builder.notes(p, notes);
+        self
+    }
+    /// Cards in the ante zone.
+    pub fn ante(self, p: PlayerId, list: &str) -> Self {
+        self.place(p, Zone::Ante, list)
     }
     pub fn vanguard(mut self, p: PlayerId, name: &str) -> Self {
         let card = self.card(name);

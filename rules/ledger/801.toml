@@ -159,6 +159,7 @@ code = [
   "crates/engine/src/trigger.rs::causes",
 ]
 tests = [
+  "crates/cards/tests/rules/leaving_corners.rs::events_that_are_partly_in_range",
   "crates/cards/tests/rules/ranges.rs::becoming_blocked_out_of_range",
 ]
 examples = [

@@ -24,7 +24,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Callable, Iterable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, Literal
 
 from . import _native, types
@@ -38,6 +38,7 @@ __all__ = [
     "Game",
     "Observation",
     "Outcome",
+    "ante_names",
     "attraction_names",
     "card_names",
     "conspiracy_names",
@@ -66,8 +67,12 @@ class DeckWithSideboard:
     as with The Prismatic Piper, give its name and the color: `("The Prismatic Piper", "Blue")`.
 
     A vanguard can be used in any game. Only an archenemy has a scheme deck; `team_options` has
-    the options for that. Planar decks are for games with the option `planechase`. Conspiracies are part of the sideboard: as a game begins, the player
-    chooses which to use."""
+    the options for that. Planar decks are for games with the option `planechase`. Conspiracies are
+    part of the sideboard: as a game begins, the player chooses which to use.
+
+    `notes` is what was noted during the draft that the cards are from, by the name of the card
+    that asked for it: `{"Lurking Automaton": [3], "Regicide": ["Red", "Black", "Green"]}`. Colors,
+    creature types, and names of cards are words."""
 
     main: Mapping[str, int] | str
     sideboard: Mapping[str, int] | str = ""
@@ -77,6 +82,7 @@ class DeckWithSideboard:
     schemes: Mapping[str, int] | str = ""
     vanguard: str | None = None
     planes: Mapping[str, int] | str = ""
+    notes: Mapping[str, Sequence[int | str]] = field(default_factory=dict)
 
 
 #: How many of each card, or lines such as `17 Forest`.
@@ -90,12 +96,18 @@ BUILT_IN_AGENTS = ("Random",)
 
 
 def card_names() -> list[str]:
-    """Names of all cards that can be in a deck or sideboard, except for conspiracies.
+    """Names of all cards that can be in a deck or sideboard, except for conspiracies and those
+    of `ante_names`.
 
     A card on which colors are circled as the deck is made has them after its name:
     "Cryptic Spires (W U)" is there, and any other two colors will do as well.
     """
     return _native.card_names()
+
+
+def ante_names() -> list[str]:
+    """Names of the cards that can be in a deck only in games with the option `ante`."""
+    return _native.ante_names()
 
 
 def attraction_names() -> list[str]:
@@ -144,7 +156,8 @@ def parse_decklist(text: str) -> dict[str, int]:
 
 _List = list[tuple[str, int]]
 _Leaders = list[tuple[str, str | None]]
-_Deck = tuple[_List, _List, _List, _List, _List, str | None, list[str], _Leaders]
+_Notes = list[tuple[str, int | None, str | None]]
+_Deck = tuple[_List, _List, _List, _List, _List, str | None, list[str], _Leaders, _Notes]
 
 
 def _decks(decks: Iterable[Deck]) -> list[_Deck]:
@@ -158,8 +171,13 @@ def _decks(decks: Iterable[Deck]) -> list[_Deck]:
         if isinstance(d, DeckWithSideboard):
             leaders: _Leaders = [(c, None) if isinstance(c, str) else c for c in d.commanders]
             others = cards(d.sideboard), cards(d.attractions), cards(d.schemes), cards(d.planes)
-            return cards(d.main), *others, d.vanguard, list(d.stickers), leaders
-        return cards(d), [], [], [], [], None, [], []
+            notes: _Notes = [
+                (name, n, None) if isinstance(n, int) else (name, None, n)
+                for name, all_of_them in d.notes.items()
+                for n in all_of_them
+            ]
+            return cards(d.main), *others, d.vanguard, list(d.stickers), leaders, notes
+        return cards(d), [], [], [], [], None, [], [], []
 
     return [one(d) for d in decks]
 
@@ -249,6 +267,7 @@ class Game:
           poison counters
         - `archenemies=[]`: the players who have scheme decks: one against a team of
           all others, or everybody
+        - `ante=False`: whether the game is played for ante. The cards of `ante_names` need it.
         - `planechase=None`: "Each" for a game in which each player has a planar deck, or
           "One" if everybody uses the same one: those of all decks together
         - `turn_markers=False`: whether several players take their turns at the same

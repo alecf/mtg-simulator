@@ -496,6 +496,16 @@ pub enum Ability {
         each: Vec<Filter>,
         is: Vec<Filter>,
     },
+    /// "Before you shuffle your deck to start the game, you may reveal this card from your deck and
+    /// exile" so many of these "you drafted that aren't in your deck." [CR 607.2n]
+    SetsAside {
+        what: Vec<Filter>,
+        #[serde(default = "one", skip_serializing_if = "is_one")]
+        min: u32,
+        /// Any number if it is `None`.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        max: Option<u32>,
+    },
     /// "Cast this spell only [if ...]." [CR 601.3]
     CastOnlyIf(Condition),
     /// "[You] may cast [something] as though it had flash." [CR 601.3b]
@@ -1469,6 +1479,9 @@ fn players() -> Ref {
 }
 fn one() -> u32 {
     1
+}
+fn is_one(n: &u32) -> bool {
+    *n == 1
 }
 
 /// One instance of the word "target". [CR 115.1, 601.2c]
@@ -2456,6 +2469,12 @@ pub enum Effect {
         who: Ref,
         to: Value,
     },
+    /// "[who] owns [what]" from now on, as cards for ante say. [CR 407.3]
+    Own {
+        #[serde(default = "you")]
+        who: Ref,
+        what: Ref,
+    },
     /// "Those creatures fight each other". [CR 701.14]
     Fight(Ref, Ref),
     /// "Exchange your life total with this creature's power". [CR 701.12g]
@@ -3417,6 +3436,8 @@ pub enum Ref {
 #[serde(deny_unknown_fields)]
 pub enum Value {
     N(i32),
+    /// "The highest number you noted for cards named [this]" as you drafted them. [CR 905.2b]
+    Noted(Arc<str>),
     /// The announced value of X. An X or Y that the text defines isn't this but what it
     /// is defined as. [CR 107.3a, 107.3p]
     X,
@@ -3843,6 +3864,13 @@ pub enum Filter {
     ActivatedNow,
     /// It is an Assassin, Mercenary, Pirate, Rogue, or Warlock. [CR 700.12, 700.12a]
     Outlaw,
+    /// "Exiled with cards named [this]" by you, before the game began. [CR 607.2n]
+    SetAsideFor(Arc<str>),
+    /// Of a color, with a name, or of a creature type that you noted as you drafted cards named
+    /// [this]. [CR 905.2b]
+    NotedColor(Arc<str>),
+    NotedName(Arc<str>),
+    NotedType(Arc<str>),
     /// A creature that is legendary, isn't a Villain, and is red or white. [CR 700.16]
     Worthy,
     /// It is "stickered", or has a sticker of this kind on it. [CR 123.4]

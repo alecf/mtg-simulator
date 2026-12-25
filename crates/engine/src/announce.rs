@@ -1927,6 +1927,11 @@ impl Game {
     /// Everything is undone, except that it took decisions. Random numbers are not
     /// reused, and `sample` may have changed the cards.
     pub(crate) fn go_back_to(&mut self, before: Arc<Game>) {
+        // Whoever has conceded since then has left for good. [CR 104.3a]
+        let conceded = |p: &PlayerId| {
+            self.player(*p).lost == Some(LossReason::Conceded) && before.player(*p).lost.is_none()
+        };
+        let conceded: Vec<_> = self.each_seat().filter(conceded).collect();
         *self = Game {
             log: std::mem::take(&mut self.log),
             decisions: self.decisions,
@@ -1938,6 +1943,9 @@ impl Game {
         // The cards can be others in a sampled game.
         self.objects.unsettle();
         self.apply_layers();
+        for player in conceded {
+            self.commit(vec![Event::LoseGame { player, reason: LossReason::Conceded }]);
+        }
     }
 
     // ---- Paying ----

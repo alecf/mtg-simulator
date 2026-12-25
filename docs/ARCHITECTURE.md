@@ -315,6 +315,13 @@ as a turn begins and before a player leaves. Planeswalking is a template in `act
 planeswalking ability is in `rules.ron`, like other abilities without a source. The planar die has an
 event of its own, `Event::PlanarDie`, so nothing that asks for a number sees it.
 
+**Ante** (`ante.rs`). `Zone::Ante` is a shared zone like exile. The owner of a card can change
+(`Event::Own`), in `Game::cards` as well as in the object, and then it changes hands if each player has
+such a zone of their own.
+
+**What a draft leaves behind** (`drafts.rs`). `Player::notes` holds what a player noted, which everybody
+can see. `Object::set_aside` of a card in exile is the name of the card it was exiled for before the game.
+
 **Restarting** (`new_games.rs`). A new game takes the place of the old one, with objects for all
 cards but the exempted ones, which keep theirs. The rest of the resolving effect is a frame
 between the setup and the first turn (728.4).

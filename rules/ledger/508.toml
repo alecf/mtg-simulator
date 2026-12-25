@@ -10,6 +10,7 @@ tests = [
   "crates/cards/tests/rules/combat.rs::illegal_declarations_are_refused",
   "crates/cards/tests/rules/declaring.rs::staying_home_is_illegal",
   "crates/cards/tests/rules/declaring.rs::unable_to_pay_for_all",
+  "crates/cards/tests/rules/leaving_corners.rs::an_attacked_player_leaves_during_the_declaration",
 ]
 
 ["508.1a"]

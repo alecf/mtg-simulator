@@ -125,6 +125,12 @@ impl Game {
         let away = self.turns_away().find(|(m, a)| m.going && a.turn.active == p);
         self.in_control.filter(|_| self.is_active(p)).or(away.and_then(|(_, a)| a.in_control))
     }
+    /// Whoever leaves doesn't control another player's turn any longer. [CR 800.4a]
+    pub(crate) fn controls_no_other_turn(&mut self, p: PlayerId) {
+        for away in self.markers.iter_mut().filter_map(|m| m.away.as_deref_mut()) {
+            away.in_control.take_if(|(by, _)| *by == p);
+        }
+    }
     /// Who gets priority for this stack: those within whose range its marker is or the controller
     /// of something on it. [CR 807.5a]
     pub(crate) fn has_say(&self, p: PlayerId) -> bool {
@@ -135,10 +141,13 @@ impl Game {
         near(self.turn.active) || self.stack.iter().any(|o| self.in_range(p, (*o).into()))
     }
 
-    /// How many seats further to the left this player sits, not counting those who have left the
-    /// game.
+    /// How many seats further to the left this player sits, not counting those between them who have
+    /// left the game. The two may have left it themselves, and still have a marker.
     fn seats_to(&self, from: PlayerId, to: PlayerId) -> usize {
-        self.players_from(from).position(|p| p == to).unwrap_or(0)
+        let n = self.players.len();
+        let far = (to.index() + n - from.index()) % n;
+        let there = |i: &usize| self.players[(from.index() + i) % n].is_playing();
+        if far == 0 { 0 } else { 1 + (1..far).filter(there).count() }
     }
     /// Whether another marker is within three seats to this player's left. [CR 807.4d]
     fn is_near_left(&self, i: usize) -> bool {

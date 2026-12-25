@@ -94,7 +94,7 @@ tests = [
   "crates/cards/tests/rules/turn_markers.rs::handing_out_markers",
 ]
 examples = [
-  { hash = "6b6e273592d3", tests = [] },
+  { hash = "6b6e273592d3", tests = ["crates/cards/tests/rules/turn_markers.rs::handing_out_markers"] },
 ]
 
 ["807.4b"]
@@ -211,7 +211,7 @@ tests = [
   "crates/cards/tests/rules/turn_markers.rs::an_extra_turn_of_somebody_else",
 ]
 examples = [
-  { hash = "7e4a8986953a", tests = [] },
+  { hash = "7e4a8986953a", tests = ["crates/cards/tests/rules/turn_markers.rs::an_extra_turn_without_a_marker"] },
 ]
 
 ["807.5"]

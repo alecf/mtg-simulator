@@ -72,7 +72,7 @@ tests = [
   "crates/cards/tests/rules/teams.rs::reach_in_an_emperor_game",
 ]
 examples = [
-  { hash = "5815f8e5ef7d", tests = [] },
+  { hash = "5815f8e5ef7d", tests = ["crates/cards/tests/rules/teams.rs::reach_in_an_emperor_game"] },
 ]
 
 ["809.4"]
@@ -150,7 +150,7 @@ tests = [
   "crates/engine/src/teams.rs::ranges_of_emperors_and_generals",
 ]
 examples = [
-  { hash = "9b1cd9c30f82", tests = [] },
+  { hash = "9b1cd9c30f82", tests = ["crates/engine/src/teams.rs::ranges_of_emperors_and_generals"] },
 ]
 
 ["809.7"]

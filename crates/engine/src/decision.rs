@@ -184,6 +184,11 @@ pub enum Reason {
     Companion,
     /// Which conspiracies from the sideboard to put into the command zone. [CR 103.2e]
     Conspiracies,
+    /// Whether to reveal a card from the deck before the game, to set aside others for it.
+    /// [CR 607.2n]
+    RevealFromDeck,
+    /// Which cards from outside the game to exile for it. [CR 607.2n]
+    SetAside,
     /// Order cards put into a graveyard together, lowest first. [CR 404.3]
     GraveyardOrder,
     /// Order the cards that represented a permanent, in a library or exile, lowest or first one

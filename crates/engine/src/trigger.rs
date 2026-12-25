@@ -678,14 +678,16 @@ impl Game {
                 }
                 for b in blockers.into_iter().filter(|b| is(*b, what)) {
                     let new = blocks.iter().filter(|x| x.0 == b).map(|x| x.1);
-                    let new: Vec<_> = new.filter(|a| is(*a, whom)).collect();
+                    // As for "becomes blocked" below. [CR 801.7]
+                    let any = !each && whom.is_empty() && *least == 1;
+                    let new: Vec<_> = new.filter(|a| any || is(*a, whom)).collect();
                     if *each {
                         let one = |a: ObjId| Cause { other: Some(a.into()), ..object(b) };
                         out.extend(new.into_iter().map(one));
                         continue;
                     }
                     let now = self.turn.attackers.iter().filter(|a| a.blockers.contains(&b));
-                    let now = now.filter(|a| is(a.obj, whom)).count();
+                    let now = now.filter(|a| any || is(a.obj, whom)).count();
                     if reaches(*least, now, new.len(), before) {
                         out.push(Cause { amount: now as i32, ..object(b) });
                     }
@@ -742,8 +744,9 @@ impl Game {
                 When::Damage { source, to, combat_only },
                 Event::Damage { source: by, target, amount, combat },
             ) => {
+                // What it doesn't mention can be out of range. [CR 801.7]
                 if (*combat || !combat_only)
-                    && is(*by, source)
+                    && (source.is_empty() || is(*by, source))
                     && (to.is_empty() || self.has_qualities(*target, to, s))
                 {
                     out.push(Cause {

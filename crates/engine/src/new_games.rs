@@ -25,7 +25,7 @@ pub struct MainGame {
 
 impl Game {
     /// This game, the main game if it is a subgame, that one's if it is one too, and so on.
-    pub(crate) fn with_main_games(&self) -> impl Iterator<Item = &Game> {
+    pub fn with_main_games(&self) -> impl Iterator<Item = &Game> {
         std::iter::successors(Some(self), |g| g.main.as_ref().map(|m| &m.game))
     }
     /// The cards in this game or outside it, with the objects they are or are part of.
@@ -56,6 +56,7 @@ impl Game {
         // Everybody keeps the sheets they have. [CR 123.2c]
         for (new, old) in g.players.iter_mut().zip(&self.players) {
             new.stickers.clone_from(&old.stickers);
+            new.notes.clone_from(&old.notes);
             (new.lost, new.left) = (old.lost, old.left.clone()); // Those who have left stay away.
         }
         g.carry_on(self);
@@ -209,6 +210,8 @@ impl Game {
     pub(crate) fn end_subgame(&mut self) {
         let main = self.main.take().expect("this is a subgame");
         let MainGame { mut game, winners } = *main;
+        // They may have other owners now. [CR 407.3]
+        game.cards = self.cards.clone();
         // Also those of players who have left only the subgame.
         let away = self.players.iter().zip(&game.players).filter(|(_, p)| p.left.is_none());
         let away = away.filter_map(|(p, _)| p.left.as_ref()).flat_map(|l| l.cards.clone());

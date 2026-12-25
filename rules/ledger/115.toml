@@ -4,7 +4,7 @@
 hash = "724dc5e160d0"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs::one",
+  "crates/engine/src/card.rs::is_one",
 ]
 tests = [
   "crates/cards/tests/rules/details.rs::a_player_becomes_the_target",

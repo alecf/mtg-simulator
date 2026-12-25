@@ -107,6 +107,8 @@ pub enum Act {
     PlaneswalkAway,
     /// "Chaos ensues", for all planes, or "for [that]". [CR 311.7]
     ChaosEnsues,
+    /// "Antes [that]", which only its owner can do. [CR 407.4]
+    Ante,
     /// "Commits a crime". Only as something that triggers, or that has been done. [CR 700.13]
     CommitCrime,
     /// "Faces a dilemma". Only as something that triggers, or that has been done. [CR 700.17]

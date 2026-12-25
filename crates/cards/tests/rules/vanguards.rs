@@ -64,6 +64,22 @@ fn starting_a_game() {
         assert_eq!(hand(&s, A), if n == 2 { 2 } else { 3 });
     }
 }
+// [CR 902.4#1, 902.5a#1]
+#[test]
+fn less_life_and_more_cards() {
+    let frail = r#"[(name: "Frail", types: [Vanguard], hand_modifier: 2, life_modifier: -3)]"#;
+    let mut s = scene_of(2).define(frail).vanguard(A, "Frail").new_game();
+    assert_eq!((s.life(A), hand(&s, A)), (17, 9));
+    s.yes_no(A, Reason::Mulligan, true).yes_no(B, Reason::Mulligan, false);
+    for bottom in 1..=3 {
+        assert_eq!(hand(&s, A), 9);
+        let all = ["Wastes", "Wastes#2", "Wastes#3"];
+        s.expects(A, Reason::MulliganBottom).select(&all[..bottom]);
+        assert_eq!(hand(&s, A), 9 - bottom);
+        s.yes_no(A, Reason::Mulligan, bottom < 3);
+    }
+    s.expects(A, Reason::Priority);
+}
 // Nobody can go on until they would have no cards. [CR 103.5, 902.5a]
 #[test]
 fn as_many_mulligans_as_cards() {
@@ -79,10 +95,13 @@ fn as_many_mulligans_as_cards() {
     }
     s.expects(A, Reason::Priority);
 }
-// The maximum hand size is changed as well, unless there is none. [CR 211.1, 313.6, 902.5b]
+// The maximum hand size is changed as well, unless there is none.
+// [CR 211.1, 313.6, 902.5b, 902.5b#1]
 #[test]
 fn maximum_hand_size() {
-    for (who, most) in [("Gerrard", 3), ("Crovax", 9), ("Barrin", 7), ("Chronatog Avatar", 12)] {
+    for (who, most) in
+        [("Gerrard", 3), ("Ertai", 6), ("Crovax", 9), ("Barrin", 7), ("Chronatog Avatar", 12)]
+    {
         let mut s = scene_of(2).vanguard(A, who).hand(A, "12 Wastes").start(A, End);
         s.pass().pass();
         if most < 12 {
@@ -158,7 +177,13 @@ fn chronatog_avatar() {
     s.resolve();
     assert_eq!(hand(&s, A), 3);
     assert!(!s.options().contains(&ability));
-    s.to_turn(B, Upkeep).to_turn(B, Upkeep);
+    let n = s.game.turn().number;
+    s.to_turn(B, Upkeep).to(End);
+    // The next turn is B's again.
+    while s.game.turn().number == n + 1 {
+        s.pass_or_decline();
+    }
+    assert_eq!((s.game.turn().active, s.game.turn().number), (B, n + 2));
 }
 
 // It stays where it is, whatever happens. [CR 313.2, 400.4b, 902.3]

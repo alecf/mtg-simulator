@@ -51,6 +51,8 @@ pub enum Zone {
     Schemes,
     /// The part of it where a player's planar deck is, or the one that everybody uses. [CR 901.4]
     Planes,
+    /// Only when playing for ante. [CR 400.1, 407.1]
+    Ante,
     /// Outside the game, where sideboards are. No zone at all by the rules, but a place
     /// for cards that effects can bring in. [CR 400.11, 400.11a]
     Outside,
@@ -107,9 +109,9 @@ pub struct Card {
     pub(crate) digest: u64,
     /// It began the game in a sideboard.
     pub(crate) from_outside: bool,
-    /// It is a commander, whatever happens to it: which one of its owner's. [CR 903.3]
+    /// It is a commander, whatever happens to it. [CR 903.3]
     #[serde(default)]
-    pub(crate) leads: Option<u8>,
+    pub(crate) leads: Option<LeaderId>,
     /// The color chosen for it before the game began. [CR 607.2p, 903.4b]
     #[serde(default)]
     pub(crate) color: Option<Color>,
@@ -421,6 +423,9 @@ pub struct Object {
     /// The creature that this card in exile haunts or is encoded on, even if that has left.
     /// [CR 702.55b, 702.99b]
     pub tied: Option<ObjId>,
+    /// A card in exile was set aside before the game for cards with this name. [CR 607.2n]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub set_aside: Option<Arc<str>>,
     /// The player who protects a battle, whatever else it is now. [CR 310.9, 310.9g]
     pub protector: Option<PlayerId>,
     /// [CR 120.6]
@@ -557,6 +562,7 @@ impl Object {
             attached: None,
             paired: None,
             tied: None,
+            set_aside: None,
             protector: None,
             damage: 0,
             touched: false,
@@ -874,6 +880,9 @@ pub struct Player {
     pub(crate) casts: BTreeMap<LeaderId, u32>,
     /// How much combat damage each commander has dealt to them. [CR 903.10a]
     pub(crate) dealt_by: BTreeMap<LeaderId, u32>,
+    /// What they noted while they drafted, which everybody may look at. [CR 905.2b]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub notes: Vec<crate::drafts::DraftNote>,
     /// Tried to draw from an empty library since the last SBA check. [CR 704.5b]
     pub(crate) drew_from_empty: bool,
     pub lost: Option<LossReason>,
@@ -1202,6 +1211,8 @@ pub struct Config {
     /// Those who have schemes: one player against a team, or everybody.
     /// See `Config::archenemy` and `Config::supervillain_rumble`. [CR 904.2a, 904.12b]
     pub archenemies: Vec<PlayerId>,
+    /// Whether it is played for ante, and cards about that can be in the decks. [CR 407.1]
+    pub ante: bool,
     /// Whether it is a Planechase game, and whether each player has a planar deck. [CR 901.1]
     pub planechase: Option<PlanarDecks>,
     /// Take choices with a single legal answer without asking. They are logged.
@@ -1240,6 +1251,7 @@ impl Default for Config {
             shared_life: false,
             turn_markers: false,
             archenemies: vec![],
+            ante: false,
             planechase: None,
             auto_forced: true,
             ask_graveyard_order: true,
@@ -1305,6 +1317,9 @@ pub struct Game {
     /// Bottom first; the last resolves next.
     pub(crate) stack: Vec<ObjId>,
     pub(crate) exile: Vec<ObjId>,
+    /// [CR 407.1]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(crate) ante: Vec<ObjId>,
     pub(crate) command: Vec<ObjId>,
     pub(crate) turn: Turn,
     /// Those of a Grand Melee game, by their numbers, and with which of them it goes on now.
@@ -1372,6 +1387,7 @@ impl Hash for Game {
             time,
             stack,
             exile,
+            ante,
             command,
             turn,
             markers,
@@ -1401,7 +1417,7 @@ impl Hash for Game {
             log: _,
         } = self;
         cards.iter().for_each(|c| (c.digest, c.owner).hash(h));
-        (players, objects, battlefield, phased_out, stack, exile, command, turn).hash(h);
+        (players, objects, battlefield, phased_out, stack, exile, ante, command, turn).hash(h);
         (next_obj, clock, rng, shufflers, frames, pending, answer, committed, paid, result).hash(h);
         (chosen, triggered, delayed, returns, lasting, unseen, first_drawn, quiet, stir).hash(h);
         stand_in.hash(h);
@@ -1558,9 +1574,19 @@ impl Game {
             .map(move |i| PlayerId(((from.index() + i) % n) as u8))
             .filter(|p| self.is_playing(*p))
     }
+    /// Everybody, whether or not they are still playing.
+    pub(crate) fn each_seat(&self) -> impl Iterator<Item = PlayerId> + use<> {
+        (0..self.players.len()).map(|i| PlayerId(i as u8))
+    }
     /// Active player, then the others in turn order. [CR 101.4]
     pub fn apnap(&self) -> impl Iterator<Item = PlayerId> + use<'_> {
         self.players_from(self.turn.active)
+    }
+    /// The nth seat from the starting player's, as the game is set up. It stays the same if somebody
+    /// leaves meanwhile, and nothing is found to do for them then. [CR 103.2]
+    pub(crate) fn setup_seat(&self, n: usize) -> Option<PlayerId> {
+        let all = self.players.len();
+        (n < all).then(|| PlayerId(((self.turn.active.index() + n) % all) as u8))
     }
     pub fn next_player(&self, after: PlayerId) -> PlayerId {
         self.players_from(after).find(|p| *p != after).unwrap_or(after)
@@ -1601,6 +1627,7 @@ impl Game {
             Zone::Battlefield => &self.battlefield,
             Zone::Stack => &self.stack,
             Zone::Exile => &self.exile,
+            Zone::Ante => &self.ante,
             Zone::Command => &self.command,
         }
     }
@@ -1618,6 +1645,7 @@ impl Game {
             Zone::Battlefield => &mut self.battlefield,
             Zone::Stack => &mut self.stack,
             Zone::Exile => &mut self.exile,
+            Zone::Ante => &mut self.ante,
             Zone::Command => &mut self.command,
         }
     }
@@ -1724,7 +1752,8 @@ impl Game {
         }
         // Every object is in the list of its zone, once, and nothing else is.
         let mut listed = vec![];
-        for z in [Zone::Battlefield, Zone::Stack, Zone::Exile, Zone::Command] {
+        let shared = [Zone::Battlefield, Zone::Stack, Zone::Exile, Zone::Command, Zone::Ante];
+        for z in shared {
             listed.extend(self.zone(z, PlayerId(0)).iter().map(|o| (*o, z, None)));
         }
         for (_, a) in self.turns_away() {
@@ -1745,7 +1774,6 @@ impl Game {
             listed.extend(p.planes.iter().map(|o| (*o, Zone::Planes, owner(o))));
         }
         listed.sort_unstable();
-        let shared = [Zone::Battlefield, Zone::Stack, Zone::Exile, Zone::Command];
         let private = |z| !shared.contains(&z);
         let present = self.objects.iter().filter(|o| o.departed.is_none());
         let expected = present.map(|o| (o.id, o.zone, private(o.zone).then_some(o.owner)));

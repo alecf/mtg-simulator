@@ -66,6 +66,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/schemes.rs::a_scheme_each_turn",
   "crates/cards/tests/rules/schemes.rs::schemes_without_any_effect",
+  "crates/cards/tests/rules/variant_corners.rs::schemes_of_two_archenemies",
 ]
 
 ["314.7"]

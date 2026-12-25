@@ -1664,10 +1664,12 @@ tests = [
 hash = "b5e3ff22e425"
 status = "implemented"
 code = [
+  "crates/engine/src/actions.ron",
   "crates/engine/src/casual.rs::cant_scheme",
 ]
 tests = [
   "crates/cards/tests/rules/schemes.rs::only_ongoing_schemes_are_abandoned",
+  "crates/cards/tests/rules/variant_corners.rs::abandoning_several_schemes",
 ]
 
 ["701.33b"]

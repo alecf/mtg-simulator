@@ -242,8 +242,24 @@ tests = [
 
 ["607.2n"]
 hash = "1af1ce09e251"
-status = "todo"
-note = "M8: Conspiracy Draft."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::def",
+  "crates/engine/src/card.rs::holds",
+  "crates/engine/src/decision.rs",
+  "crates/engine/src/drafts.rs::set_aside",
+  "crates/engine/src/drafts.rs::sets_aside",
+  "crates/engine/src/event.rs::simple_move",
+  "crates/engine/src/frame.rs",
+  "crates/engine/src/frame.rs::step_setup",
+  "crates/engine/src/state.rs::cast_with",
+]
+tests = [
+  "crates/cards/tests/rules/ante.rs::cards_set_aside_before_the_game",
+  "crates/cards/tests/rules/ante.rs::what_is_done_with_them",
+  "crates/cards/tests/rules/leaving_corners.rs::leaving_as_cards_are_set_aside",
+  "crates/sim/tests/properties.rs::games_for_ante_keep_every_promise",
+]
 
 ["607.2p"]
 hash = "e5929d23156b"

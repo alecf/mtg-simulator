@@ -80,7 +80,7 @@ fn turns(s: &mut Play, n: usize) -> Vec<PlayerId> {
     out
 }
 
-// [CR 807.1, 807.2, 807.2a, 807.2b, 807.4, 807.4a, 807.4b]
+// [CR 807.1, 807.2, 807.2a, 807.2b, 807.4, 807.4a, 807.4a#1, 807.4b]
 #[test]
 fn handing_out_markers() {
     let forest = CardDb::fixtures().deck(&[(60, "Forest")]).unwrap();
@@ -90,6 +90,8 @@ fn handing_out_markers() {
         (11, 9, vec![9, 2]),
         (12, 0, vec![0, 4, 8]),
         (3, 1, vec![1]),
+        (15, 0, vec![0, 4, 8]),
+        (16, 0, vec![0, 4, 8, 12]),
     ] {
         let first = First::Player(PlayerId(first));
         let config = Config { first, auto_forced: false, ..Config::grand_melee() };
@@ -267,6 +269,23 @@ fn an_extra_turn_of_somebody_else() {
     assert_eq!(first(&mut s, 4), [B, B, C, D]);
 }
 
+// Their marker is removed after the turn, so the extra turn has to wait until they have one again.
+// [CR 807.4j#1]
+#[test]
+fn an_extra_turn_without_a_marker() {
+    let mut s = scene(8).hand(A, "Again").start(A, PrecombatMain);
+    until(&mut s, |s| now(s).0 == A);
+    s.cast_and_resolve(A, "Again");
+    leave(&mut s, B);
+    let got = turns(&mut s, 9);
+    let turn_of_a: Vec<_> = got.iter().enumerate().filter(|(_, p)| **p == A).map(|x| x.0).collect();
+    // E's turn was going on as well. Everybody from F to H has one before A has two.
+    assert_eq!(turn_of_a.len(), 2, "{got:?}");
+    assert_eq!(turn_of_a[1], turn_of_a[0] + 1, "{got:?}");
+    assert_eq!(got[..turn_of_a[0]], [F, G, H], "{got:?}");
+    assert_eq!(s.game.markers().len(), 1);
+}
+
 // [CR 807.4c]
 #[test]
 fn holders_who_leave() {
@@ -322,8 +341,10 @@ fn several_players_leave() {
     for p in [B, C, D, F, G] {
         leave(&mut s, p);
     }
+    // The marker to the right of B is A's, and that to the right of G is E's.
+    assert_eq!(s.game.markers().len(), 3);
     until(&mut s, |s| s.game.markers().len() == 1);
-    assert_eq!(s.game.markers().len(), 1);
+    assert_eq!(markers(&s)[0].0, 3);
 }
 
 // Who is next to whom is settled again as the next turn begins. [CR 807.4h]

@@ -52,6 +52,7 @@ hash = "b29e05e16aa9"
 status = "implemented"
 code = [
   "crates/engine/src/frame.rs::step_setup",
+  "crates/engine/src/state.rs::setup_seat",
 ]
 tests = [
   "crates/cards/tests/rules/conspiracies.rs::putting_conspiracies_into_the_command_zone",
@@ -78,6 +79,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/later_keywords.rs::choosing_a_companion",
+  "crates/cards/tests/rules/leaving_corners.rs::leaving_as_the_game_is_set_up",
 ]
 
 ["103.2c"]
@@ -211,6 +213,7 @@ code = [
   "crates/engine/src/frame.rs::step_setup",
 ]
 tests = [
+  "crates/cards/tests/rules/leaving_corners.rs::leaving_as_the_game_is_set_up",
   "crates/cards/tests/rules/odds.rs::serum_powder_after_a_mulligan",
   "crates/cards/tests/rules/setup.rs::a_mulligan_gives_a_random_new_hand",
   "crates/cards/tests/rules/setup.rs::bottomed_cards_are_remembered",

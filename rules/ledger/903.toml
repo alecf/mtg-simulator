@@ -26,6 +26,7 @@ status = "implemented"
 code = [
   "crates/engine/src/commanders.rs",
   "crates/engine/src/commanders.rs::commanders_in",
+  "crates/engine/src/commanders.rs::from",
   "crates/engine/src/decks.rs::can_lead",
   "crates/engine/src/decks.rs::commanders",
   "crates/engine/src/game.rs",
@@ -41,6 +42,8 @@ tests = [
   "crates/cards/tests/rules/commander.rs::damage_before_and_after_it_died",
   "crates/cards/tests/rules/commander.rs::restarting",
   "crates/cards/tests/rules/decks.rs::who_can_be_a_commander",
+  "crates/cards/tests/rules/variant_corners.rs::a_commander_with_a_new_owner",
+  "crates/cards/tests/rules/variant_corners.rs::damage_that_doesnt_count",
 ]
 examples = [
   { hash = "026d21b8128f", tests = ["crates/cards/tests/rules/commander.rs::a_commander_that_looks_different"] },
@@ -65,6 +68,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/commander.rs::a_melded_commander",
+  "crates/cards/tests/rules/variant_corners.rs::a_melded_commander_dies",
 ]
 
 ["903.3c"]
@@ -110,6 +114,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/commander.rs::color_identities",
+  "crates/cards/tests/rules/variant_corners.rs::more_color_identities",
 ]
 examples = [
   { hash = "8b4b2b74474c", tests = ["crates/cards/tests/rules/commander.rs::color_identities"] },
@@ -150,6 +155,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/commander.rs::color_identities",
+  "crates/cards/tests/rules/variant_corners.rs::more_color_identities",
 ]
 
 ["903.4d"]
@@ -173,6 +179,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/commander.rs::color_identities",
+  "crates/cards/tests/rules/variant_corners.rs::more_color_identities",
 ]
 
 ["903.4f"]
@@ -311,6 +318,8 @@ tests = [
   "crates/cards/tests/rules/commander.rs::commanders_insignia",
   "crates/cards/tests/rules/commander.rs::only_its_owner_can_cast_it",
   "crates/cards/tests/rules/commander.rs::the_commander_tax",
+  "crates/cards/tests/rules/variant_corners.rs::commanders_of_an_archenemy",
+  "crates/cards/tests/rules/variant_corners.rs::taxes_of_commanders",
 ]
 
 ["903.9"]
@@ -338,6 +347,8 @@ code = [
 tests = [
   "crates/cards/tests/rules/commander.rs::a_commander_that_dies_is_in_the_graveyard_first",
   "crates/cards/tests/rules/commander.rs::from_a_graveyard_or_exile",
+  "crates/cards/tests/rules/variant_corners.rs::a_melded_commander_dies",
+  "crates/cards/tests/rules/variant_corners.rs::a_taken_commander_dies",
 ]
 
 ["903.9b"]
@@ -386,6 +397,10 @@ tests = [
   "crates/cards/tests/rules/commander.rs::commander_damage",
   "crates/cards/tests/rules/commander.rs::commanders_in_a_hidden_zone",
   "crates/cards/tests/rules/commander.rs::damage_before_and_after_it_died",
+  "crates/cards/tests/rules/variant_corners.rs::a_commander_that_was_taken",
+  "crates/cards/tests/rules/variant_corners.rs::a_commander_with_a_new_owner",
+  "crates/cards/tests/rules/variant_corners.rs::commanders_of_an_archenemy",
+  "crates/cards/tests/rules/variant_corners.rs::damage_that_doesnt_count",
 ]
 
 ["903.11"]

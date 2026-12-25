@@ -201,7 +201,9 @@ fn hidden_agenda() {
 // Only creatures with that name. Each conspiracy has its own. [CR 702.106d]
 #[test]
 fn each_has_its_own_name() {
-    let s = scene_of(2, "10 Runner; 10 Walker; 10 Think");
+    // All but two cards are in A's hand.
+    let s = Scenario::of_with(2, |c| c.hand_size = 28).define(CARDS);
+    let s = s.library(A, "10 Runner; 10 Walker; 10 Think").library(B, "30 Think");
     let mut s = s.sideboard(A, "Immediate Action; Iterative Analysis").new_game();
     s.select(&["Immediate Action", "Iterative Analysis"]);
     name(&mut s, A, "Walker");
@@ -209,6 +211,25 @@ fn each_has_its_own_name() {
     keep(&mut s);
     let named: Vec<_> = s.game.observe(A).command.iter().map(|o| o.names[0].to_string()).collect();
     assert_eq!(named, ["Walker", "Think"]);
+    // Face up, each works for its own name.
+    for obj in s.game.command().to_vec() {
+        s.choose(Choice::TurnFaceUp { obj, way: 0 });
+    }
+    s.to(PrecombatMain);
+    let mut on_stack = |card: &str| {
+        s.cast(A, card);
+        let n = s.stack().len();
+        while !s.stack().is_empty() {
+            if s.decision().reason == Reason::May {
+                s.answer(Answer::YesNo(false));
+            } else {
+                s.pass();
+            }
+        }
+        n
+    };
+    assert_eq!(["Walker", "Runner", "Think"].map(&mut on_stack), [1, 1, 2]);
+    assert!(has(&s, "Walker", Keyword::Haste) && !has(&s, "Runner", Keyword::Haste));
 }
 // A triggered ability works once it is face up. [CR 315.5, 702.106c]
 #[test]
@@ -227,11 +248,24 @@ fn iterative_analysis() {
 // It costs less because of a name. [CR 702.106d]
 #[test]
 fn bragos_favor() {
-    let mut s = begun("10 Hill Giant; 10 Mountain", "Brago's Favor", &["Hill Giant"]);
+    let s = Scenario::of_with(2, |c| c.hand_size = 5).library(B, "30 Wastes");
+    let s = s.library(A, "5 Hill Giant; 5 Gray Ogre; 20 Mountain").sideboard(A, "Brago's Favor");
+    let mut s = s.new_game();
+    s.select(&["Brago's Favor"]);
+    name(&mut s, A, "Hill Giant");
+    keep(&mut s);
     let obj = s.game.command()[0];
-    s.priority(A).choose(Choice::TurnFaceUp { obj, way: 0 });
-    let mine = s.game.zone(Zone::Hand, A).iter().find(|o| s.name(**o) == "Hill Giant");
-    assert!(mine.is_some());
+    for lands in 1..=3 {
+        s.to(PrecombatMain).play_land(A, "Mountain");
+        let offers = (s.offers("Hill Giant"), s.offers("Gray Ogre"));
+        assert_eq!(offers, (false, lands == 3));
+        if lands < 3 {
+            s.to_turn(B, Upkeep).to_turn(A, Upkeep);
+        }
+    }
+    s.choose(Choice::TurnFaceUp { obj, way: 0 });
+    assert!(s.offers("Hill Giant"));
+    s.pass_or_decline();
 }
 // With double agenda, two different names. Nobody is told that there are two.
 // [CR 702.106f]

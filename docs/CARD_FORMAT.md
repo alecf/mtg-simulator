@@ -256,6 +256,22 @@ controller, and in Two-Headed Giant both players of the team.
 | "Until a player planeswalks", "until a player planeswalks away from a plane" | `until: Planeswalk`, `until: LeavesPlane` |
 | "Each blank roll of the planar die is a {CHAOS} roll" | the rule `BlankIsChaos` |
 
+### Ante and cards from a draft
+
+They are in `ante.ron`.
+
+| Card text | Here |
+|---|---|
+| "Remove this card from your deck before playing if you're not playing for ante." | `DeckRule(OnlyForAnte)` |
+| "Ante the top card of your library" | `Act(act: Ante, what: Top())`; "each card in the ante" is `All([In(Ante)])` |
+| "You own that card", "exchange ownership" | `Own(what: Slot("x"))`, `Own(who: Target(0), what: This)` |
+| "Before you shuffle your deck to start the game, you may reveal this card from your deck and exile a creature card you drafted that isn't in your deck" | `SetsAside(what: [Type(Creature)], max: 1)` |
+| "A card you exiled with cards named X" | `In(Exile), SetAsideFor("X")` |
+| "The highest number you noted for cards named X" | `Noted("X")` |
+| "A color (name, creature type) you noted for cards named X" | the filters `NotedColor("X")`, `NotedName("X")`, `NotedType("X")` |
+
+What a card says about the draft itself isn't described; the notes are given with the deck.
+
 ### Terms of CR 700
 
 | Text | Data |

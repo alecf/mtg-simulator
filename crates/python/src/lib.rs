@@ -11,6 +11,7 @@ mod _native {
     use mtg_engine::{
         card::CardDef,
         decision::{Answer, Decision, Next},
+        drafts::{DraftNote, Noted},
         state::{Config, First, LogEntry},
         types::{CardType, PlayerId},
     };
@@ -22,9 +23,19 @@ mod _native {
     /// The cards of a deck, of its sideboard, and of its Attraction deck, scheme deck, and planar
     /// deck, its vanguard, and the names of its sticker sheets.
     type List = Vec<(String, usize)>;
-    /// And its commanders, each perhaps with the color chosen for it.
-    type Deck =
-        (List, List, List, List, List, Option<String>, Vec<String>, Vec<(String, Option<String>)>);
+    /// And its commanders, each perhaps with the color chosen for it, and what was noted in a draft: a
+    /// number or a word, for cards with a certain name.
+    type Deck = (
+        List,
+        List,
+        List,
+        List,
+        List,
+        Option<String>,
+        Vec<String>,
+        Vec<(String, Option<String>)>,
+        Vec<(String, Option<u32>, Option<String>)>,
+    );
 
     fn error(e: impl ToString) -> PyErr {
         PyValueError::new_err(e.to_string())
@@ -51,6 +62,14 @@ mod _native {
         let leader = |(name, color): &(String, Option<String>)| {
             Ok(mtg_engine::Leader { card: card(name)?, color: parse(&json(color)?)? })
         };
+        let note = |(card, number, word): &(String, Option<u32>, Option<String>)| {
+            let noted = match (number, word) {
+                (Some(n), None) => Noted::Number(*n),
+                (None, Some(w)) => Noted::Word(w.as_str().into()),
+                _ => return Err(error("a note is a number or a word")),
+            };
+            Ok(DraftNote { card: card.as_str().into(), noted })
+        };
         let deck = |(
             main,
             sideboard,
@@ -60,6 +79,7 @@ mod _native {
             vanguard,
             stickers,
             commanders,
+            notes,
         ): &Deck| {
             Ok(mtg_engine::Deck {
                 main: cards(main)?,
@@ -70,6 +90,7 @@ mod _native {
                 vanguard: vanguard.as_ref().map(card).transpose()?,
                 stickers: stickers.iter().map(sheet).collect::<PyResult<_>>()?,
                 commanders: commanders.iter().map(leader).collect::<PyResult<_>>()?,
+                notes: notes.iter().map(note).collect::<PyResult<_>>()?,
             })
         };
         lists.iter().map(deck).collect()
@@ -187,13 +208,19 @@ mod _native {
         }
     }
 
+    /// Those that can be in a deck only if the game is played for ante. [CR 407.3]
+    #[pyfunction]
+    fn ante_names() -> Vec<String> {
+        let all = CardDb::fixtures().iter().filter(|c| c.is_for_ante());
+        all.map(|c| c.name.to_string()).collect()
+    }
     #[pyfunction]
     fn card_names() -> Vec<String> {
         // Dungeon cards are in no deck, and Attractions in one of their own. Others are only for
         // certain variants. [CR 309.2, 315.1, 718.2, 902.3, 904.3]
         let in_decks = |c: &&Arc<CardDef>| {
             let elsewhere = c.types.contains(CardType::Dungeon) || c.is_attraction();
-            !elsewhere && !c.stays_in_command_zone()
+            !elsewhere && !c.stays_in_command_zone() && !c.is_for_ante()
         };
         // One with circled colors needs some. [CR 207.5]
         let name = |c: &Arc<CardDef>| match c.circles {

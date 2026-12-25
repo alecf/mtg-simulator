@@ -379,10 +379,12 @@ pub(crate) fn together(decks: &[Deck]) -> Deck {
 mod tests {
     use super::*;
 
-    // [CR 809.3a, 809.6a]
+    // [CR 809.3a, 809.6a, 809.6a#1]
     #[test]
     fn ranges_of_emperors_and_generals() {
         assert_eq!(Config::emperor(2, 3).ranges, [1, 2, 1, 1, 2, 1]);
+        // The example goes around the table the other way.
+        assert_eq!(Config::emperor(2, 4).ranges, [1, 2, 3, 1, 1, 2, 3, 1]);
         assert_eq!(Config::emperor(2, 5).ranges, [1, 2, 3, 2, 1, 1, 2, 3, 2, 1]);
         assert_eq!(Config::emperor(3, 3).ranges, [1, 2, 1, 1, 2, 1, 1, 2, 1]);
     }

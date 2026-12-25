@@ -546,6 +546,7 @@ impl Game {
             }
             Value::StickerPower(on) => objects(on, &|o| self.sticker_size(o).0),
             Value::StickerToughness(on) => objects(on, &|o| self.sticker_size(o).1),
+            Value::Noted(card) => self.highest_noted(s.you, card),
             Value::Visited(r) => {
                 let who = self.ref_players(r, s);
                 let theirs = self.turn.visited.iter().filter(|(p, _)| who.contains(p));
@@ -1270,6 +1271,15 @@ impl Game {
             },
             Filter::Historic => c.is_historic(),
             Filter::Outlaw => c.is_outlaw(),
+            Filter::SetAsideFor(name) => o.owner == s.you && o.set_aside.as_ref() == Some(name),
+            Filter::NotedColor(card) => self
+                .words_noted(s.you, card)
+                .any(|w| c.colors.iter().any(|x| format!("{x:?}") == **w)),
+            Filter::NotedName(card) => self.words_noted(s.you, card).any(|w| self.has_name(c, w)),
+            Filter::NotedType(card) => {
+                let is = |w: &std::sync::Arc<str>| c.subtypes.iter().any(|t| t.to_string() == **w);
+                self.words_noted(s.you, card).any(is)
+            }
             Filter::Worthy => c.is_worthy(),
             Filter::Modified => self.is_modified(id),
             Filter::ActivatedNow => self.turn.sources.contains(&id),

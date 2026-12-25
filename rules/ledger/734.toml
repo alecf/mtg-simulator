@@ -29,6 +29,7 @@ tests = [
   "crates/cards/tests/rules/costs.rs::backing_out",
   "crates/cards/tests/rules/declaring.rs::unable_to_pay_for_all",
   "crates/cards/tests/rules/interface.rs::reversal_in_a_sampled_game",
+  "crates/cards/tests/rules/leaving_corners.rs::conceding_while_a_spell_is_cast",
   "crates/cards/tests/rules/leftovers.rs::word_of_command_and_too_much_mana",
   "crates/cards/tests/rules/limits.rs::forbidden_for_some_x",
   "crates/cards/tests/rules/rare_keywords.rs::help_that_does_not_come",

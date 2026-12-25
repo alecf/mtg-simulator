@@ -447,6 +447,8 @@ impl Game {
             Declare::Finish { mut chosen, with } => {
                 let team = self.active_players();
                 chosen.retain(|(o, _)| team.iter().any(|p| self.controls(*p, *o)));
+                // Whom it was to attack may have left while the costs were paid. [CR 800.4e]
+                chosen.retain(|(_, whom)| self.defended_by(*whom).is_some());
                 self.propose(vec![Event::Attack { attackers: chosen, with }]);
             }
         }

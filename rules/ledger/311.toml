@@ -51,6 +51,7 @@ status = "implemented"
 code = [
   "crates/engine/src/event.rs::move_object",
   "crates/engine/src/planes.rs::planar_controller",
+  "crates/engine/src/planes.rs::planar_controller_after",
 ]
 tests = [
   "crates/cards/tests/rules/planes.rs::the_planar_controller_leaves",

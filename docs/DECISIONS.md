@@ -287,6 +287,11 @@ decklist) until a card has been brought in without being shown.
   attacking, or blocking with isn't finished, and their spells and abilities stop resolving where they
   are. If another player is in the middle of casting or paying for something at that moment, they
   finish that first, and what was about to happen at once happens.
+- **A concession can't be undone** (104.3a): if casting a spell is taken back (734.1), whoever conceded
+  meanwhile has still left.
+- **Who declares again when somebody leaves** (508.1, 509.1, 805.10): the rest of a team that was attacking or
+  blocking begins its declaration anew. Other defending players keep what they have declared.
+- **If the starting player leaves before the first turn**, the next player has that turn, and nobody skips a draw.
 - **Last known information about a player beats old rulings** (800.4i): an old ruling makes Entropic
   Specter 0/0 when the chosen player leaves. The rule now says that effects use what was last known
   about that player, so it keeps the size of their hand. That goes for the cards in their hand,
@@ -304,7 +309,8 @@ decklist) until a card has been brought in without being shown.
 - **Limited range of influence works in one place** (801): `has_qualities` says no to whatever is out of range
   of the controller of a spell or ability. Targets, choices, effects, triggers, and prevention all ask it.
   Named objects such as "that player" are checked as an effect looks them up (`refs`). Combat damage
-  isn't limited, since creatures can only attack within range anyway.
+  isn't limited, since creatures can only attack within range anyway. Other damage is limited by the range of
+  its source's controller (801.2, 801.10).
 - **Seats close up as the next turn begins** (801.2c). Attacking left or right (803.1a, 803.1b) goes by the
   next player who is still in the game, at once.
 - **Players for whom the game is a draw, while others go on** (104.4e, 104.4f), leave it with the reason `Drawn`.
@@ -375,7 +381,8 @@ decklist) until a card has been brought in without being shown.
   (901.8), but only the planar controller can planeswalk (701.31a), and the die would do nothing otherwise.
 - **"You" on a plane is both teammates** for effects and triggers (901.12c).
 - **A planeswalking ability ends when a plane leaves the game** if it is on the stack right then (901.10a). One that
-  triggers later isn't affected. A phenomenon that leaves doesn't end it.
+  triggers later isn't affected. A phenomenon that leaves doesn't end it. An ability of a phenomenon goes on under the
+  next planar controller (901.10b), also if it is resolving right then.
 - **In Grand Melee, there is a plane for each turn marker.** A planar controller who leaves takes their plane along
   if a marker goes too (901.14b), but the rules may designate another player's marker. When that one is removed, its plane
   stays for the turn that has none. If no turn needs it, it is put away without planeswalking.
@@ -384,6 +391,15 @@ decklist) until a card has been brought in without being shown.
   starting plane, because looking for one would never end (103.7).
 - **Not covered:** cards that change what rolling results in as a whole, such as Fixed Point in Time, and a second
   planar deck such as that of Norn's Seedcore.
+
+## Ante and drafting (407, 905.1, 905.2)
+- **A game is played for ante only if `Config.ante` says so.** Otherwise a deck with cards about ante is refused,
+  although other illegal decks aren't: 407.3 says that these can't be brought into the game at all.
+- **Changes of ownership last**, also from a subgame to its main game and into a restarted game. In a subgame, everybody
+  antes again, and its winner owns what is there (407.2, 730.2).
+- **When a team wins, the ante stays with its owners**: 407.2 knows only one winner.
+- **A draft isn't simulated.** Games start from decks, and what was noted (905.2b) is part of a deck (`Deck.notes`). The
+  cards that were drafted and aren't played are the sideboard, from which cards are set aside before the game (607.2n).
 
 ## Making decks (100.2, 100.4, 903.5)
 - **Checking a deck is apart from playing** (`decks.rs`, `deck_problems` in Python): games take any deck,

@@ -256,6 +256,7 @@ fn several_schemes() {
 // ---- Ongoing schemes ----
 
 // They stay until something has them abandoned. [CR 205.4h, 314.4, 701.33, 701.33b, 904.8, 904.11]
+// [CR 400.9]
 #[test]
 fn ongoing_schemes() {
     let s = scene().schemes(A, "The Very Soil Shall Shake; Roots of All Evil");
@@ -277,7 +278,7 @@ fn ongoing_schemes() {
     assert_eq!(s.stack(), ["The Very Soil Shall Shake ability"]);
     s.resolve();
     assert_eq!((face_up(&s).len(), stats(&s, "Saproling Token")), (0, (1, 1)));
-    // It is a new object there, on the bottom. [CR 400.9]
+    // It is a new object there, on the bottom.
     assert_eq!(deck(&s), ["Roots of All Evil", "The Very Soil Shall Shake"]);
     assert!(!s.game.zone(Zone::Schemes, A).contains(&before));
     finish(&mut s);

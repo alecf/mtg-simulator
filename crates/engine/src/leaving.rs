@@ -2,6 +2,7 @@
 
 use crate::{
     card::Filter,
+    combat::Declare,
     decision::{Choice, Kind, Reason},
     eval::Scope,
     event::{Event, Move, MoveCause},
@@ -89,6 +90,9 @@ impl Game {
             return false;
         }
         if self.players.iter().any(|p| p.lost.is_some() && p.left.is_none()) {
+            for p in self.each_seat().filter(|p| !self.is_playing(*p)).collect::<Vec<_>>() {
+                self.hand_over_phenomena(p);
+            }
             self.drop_their_work();
             // Another player finishes casting or activating something, or paying, and what is
             // about to happen happens.
@@ -150,6 +154,7 @@ impl Game {
     /// What somebody who has lost was doing isn't finished, and their spells and abilities don't
     /// go on resolving, unless another player is in the middle of an action because of them.
     fn drop_their_work(&mut self) {
+        self.others_declare();
         let gone = |p: PlayerId| !self.is_playing(p);
         let whose = |f: &Frame| match f {
             Frame::Announce(f) => Some(f.player()),
@@ -159,8 +164,6 @@ impl Game {
         };
         let theirs = |f: &Frame| match f {
             Frame::Run(f) => gone(f.you()),
-            Frame::Attack(_) => gone(self.turn.active),
-            Frame::Block(p, _) => gone(*p),
             f => whose(f).is_some_and(gone),
         };
         let busy = self.frames.iter().rposition(|f| whose(f).is_some_and(|p| !gone(p)));
@@ -169,6 +172,43 @@ impl Game {
             self.frames.truncate(from + i);
             self.paid = None;
             (self.pending, self.answer, self.chosen) = (None, None, None);
+        }
+    }
+
+    /// The rest of a team whose primary player leaves while they declare attackers or blockers does it
+    /// afresh. If there is nobody else, nothing is declared. That is no matter for the other players who
+    /// are about to block. [CR 802.4, 805.10b, 805.10d]
+    fn others_declare(&mut self) {
+        let mut i = 0;
+        while i < self.frames.len() {
+            let begun = match &self.frames[i] {
+                Frame::Attack(f) if !self.is_playing(self.turn.active) => {
+                    let new = self.primary(self.turn.active);
+                    let next = self.is_playing(new).then_some(Frame::Attack(Declare::Choose));
+                    Some((next, matches!(f, Declare::Choose)))
+                }
+                // Whoever is to be attacked may be the one who leaves.
+                Frame::Attack(Declare::Band { .. }) => {
+                    Some((Some(Frame::Attack(Declare::Choose)), false))
+                }
+                Frame::Block(p, f) if !self.is_playing(*p) => {
+                    let next = Frame::Block(self.primary(*p), Declare::Choose);
+                    Some((Some(next), matches!(f, Declare::Choose)))
+                }
+                _ => None,
+            };
+            if let Some((next, fresh)) = begun {
+                if !fresh || next.is_none() {
+                    self.frames.truncate(i + 1);
+                    self.paid = None;
+                    (self.pending, self.answer, self.chosen) = (None, None, None);
+                }
+                match next {
+                    Some(f) => self.frames[i] = f,
+                    None => self.frames.truncate(i),
+                }
+            }
+            i += 1;
         }
     }
 
@@ -198,7 +238,7 @@ impl Game {
         let theirs = all.iter().filter(|o| {
             // Their abilities and copies cease to exist.
             let ceases = o.zone == Zone::Stack && o.controller == Some(p) && !is_card(&o.kind);
-            o.owner == p || ceases
+            o.owner == p && o.zone != Zone::Ante || ceases
         });
         let theirs: Vec<_> = theirs.map(|o| o.id).collect();
         // Phased out, and nobody else's before they had it.
@@ -214,6 +254,8 @@ impl Game {
         let shown = hidden.iter().map(name).collect();
         // Somebody else owns a planar deck that everybody uses now. [CR 901.15b]
         let own = self.cards_there().into_iter();
+        // What is in the ante zone stays. [CR 800.4n]
+        let own = own.filter(|(_, o)| o.zone != Zone::Ante);
         let own = own.filter(|(c, o)| self.card(*c).owner == p && o.owner == p);
         let cards = own.map(|(c, o)| (c, o.zone)).collect();
         let mut had: Vec<_> = self.controlled_by(p).collect();
@@ -253,6 +295,7 @@ impl Game {
             self.turn.active = self.primary(p);
         }
         self.in_control = self.in_control.filter(|(by, _)| *by != p);
+        self.controls_no_other_turn(p);
         self.to_control.retain(|(who, by, _)| *by != p && *who != p);
         self.triggered.retain(|t| t.controller != p); // [CR 800.4d]
         self.titles.retain(|_, who| *who != p);
@@ -305,6 +348,7 @@ impl Game {
             | Event::AddMana { player, .. }
             | Event::Get { player, .. }
             | Event::Take { player, .. }
+            | Event::Own { player, .. }
             | Event::Tempted { player }
             | Event::Speed { player, .. }
             | Event::EnterDungeon { player, .. }

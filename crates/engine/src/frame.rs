@@ -88,7 +88,13 @@ pub enum Setup {
     /// [CR 315.2, 702.106a]
     Conspiracies(usize),
     Agendas(PlayerId),
+    /// The nth player may exile cards from outside the game for the next such card of their deck,
+    /// from this place on, and which ones for the card that is there. [CR 607.2n]
+    SetAside(usize, usize),
+    Exile(usize, usize),
     Shuffle,
+    /// [CR 407.2]
+    Ante,
     Draw,
     Mulligan,
     Opening,
@@ -404,7 +410,7 @@ impl Game {
             }
             // [CR 103.2b, 702.139a]
             Setup::Companions(i) => {
-                let Some(p) = self.apnap().nth(i) else {
+                let Some(p) = self.setup_seat(i) else {
                     // After the starting decks have been looked at. [CR 103.2c, 702.139b]
                     next(self, Setup::Conspiracies(0));
                     return self.propose(self.set_out());
@@ -425,9 +431,9 @@ impl Game {
             }
             // [CR 103.2, 103.2e, 315.2, 905.4]
             Setup::Conspiracies(i) => {
-                let Some(p) = self.apnap().nth(i) else {
+                let Some(p) = self.setup_seat(i) else {
                     self.turn.active = self.makes_itself_start().unwrap_or(self.turn.active);
-                    return next(self, Setup::Shuffle);
+                    return next(self, Setup::SetAside(0, 0));
                 };
                 let from = self.conspiracies(p);
                 if from.is_empty() {
@@ -447,10 +453,53 @@ impl Game {
                 self.ask(p, Reason::Conspiracies, kind);
             }
             Setup::Agendas(p) => self.name_agendas(p),
+            // [CR 607.2n]
+            Setup::SetAside(i, from) => {
+                let Some(p) = self.setup_seat(i) else { return next(self, Setup::Shuffle) };
+                let Some((at, min, _, those)) = self.sets_aside(p, from) else {
+                    return next(self, Setup::SetAside(i + 1, 0));
+                };
+                if those.len() < min {
+                    return next(self, Setup::SetAside(i, at + 1));
+                }
+                let card = self.player(p).library[at];
+                if let Some(yes) = self.take_yes() {
+                    if !yes {
+                        return next(self, Setup::SetAside(i, at + 1));
+                    }
+                    next(self, Setup::Exile(i, at));
+                    let cards = vec![card];
+                    return self.propose(vec![Event::Reveal { cards, to: PlayerSet::ALL }]);
+                }
+                // They know their deck, whose order means nothing yet.
+                self.show(&[card], PlayerSet::one(p));
+                next(self, Setup::SetAside(i, at));
+                self.ask_about(p, Reason::RevealFromDeck, Kind::YesNo, Some(card));
+            }
+            Setup::Exile(i, at) => {
+                let found = self.setup_seat(i).and_then(|p| Some((p, self.sets_aside(p, at)?)));
+                // Unless they have left meanwhile.
+                let Some((p, (_, min, max, from))) = found else {
+                    return next(self, Setup::SetAside(i + 1, 0));
+                };
+                let card = self.player(p).library[at];
+                if let Some(chosen) = self.take_objects() {
+                    next(self, Setup::SetAside(i, at + 1));
+                    return self.propose(self.set_aside(p, card, &chosen));
+                }
+                next(self, Setup::Exile(i, at));
+                let kind = Kind::Select { from, min, max, ordered: false };
+                self.ask_about(p, Reason::SetAside, kind, Some(card));
+            }
             Setup::Shuffle => {
                 self.turn.starting = self.turn.active;
-                next(self, Setup::Draw);
+                next(self, Setup::Ante);
                 self.propose(self.shuffle_all());
+            }
+            Setup::Ante => {
+                next(self, Setup::Draw);
+                let events = self.play_for_ante();
+                self.propose(events);
             }
             Setup::Draw => {
                 next(self, Setup::Mulligan);
@@ -564,11 +613,15 @@ impl Game {
                         f.taking.push(p);
                     }
                 }
+                let asked = f.undeclared.first().copied();
                 // Not once the opening hand would be zero cards.
                 f.undeclared.retain(|p| {
-                    self.mulligan_penalty(self.player(*p).mulligans) < self.starting_hand(*p)
+                    self.is_playing(*p)
+                        && self.mulligan_penalty(self.player(*p).mulligans) < self.starting_hand(*p)
                 });
                 if let Some(&p) = f.undeclared.first() {
+                    // Whoever has left leaves the question to the next one.
+                    f.ready &= asked == Some(p);
                     let could = if f.ready { vec![] } else { self.could_mulligan(p) };
                     let could = could.into_iter().chain([Choice::Done]).collect::<Vec<_>>();
                     let chosen = self.take_choice().map(|i| could[i]);
@@ -689,6 +742,9 @@ impl Game {
         let player = self.primary(player);
         // [CR 800.4k]
         if !self.is_playing(player) {
+            if first {
+                self.turn.active = self.next_player(player);
+            }
             return self.turn_passes(player);
         }
         self.propose(vec![Event::TurnBegins { player, skips }]);
@@ -1487,10 +1543,10 @@ impl Game {
             same.pop();
             same.iter().for_each(|o| leave(o.id, &mut out));
         }
-        // [CR 111.7, 704.5d, 704.5e, 707.10a]
+        // [CR 111.7, 407.4, 704.5d, 704.5e, 707.10a]
         let elsewhere = self.players.iter().flat_map(|p| [&p.library, &p.hand, &p.graveyard]);
         let outside = self.players.iter().map(|p| &p.outside); // [CR 707.13]
-        for &obj in elsewhere.chain([&self.exile]).chain(outside).flatten() {
+        for &obj in elsewhere.chain([&self.exile, &self.ante]).chain(outside).flatten() {
             let gone = matches!(self.obj(obj).kind, ObjKind::Copy(_) | ObjKind::Token(_));
             if gone && !self.is_kept_ready(obj) {
                 out.push(Event::Cease { obj });

@@ -740,6 +740,15 @@ fn a_phenomenon_leaves() {
     assert_eq!(deck(&s, B), ["Blank Space", "Omen"]);
     s.cast_and_resolve(A, "Riot");
     assert_eq!(s.stack(), ["Fountain ability"]);
+    // The ability of the die stays.
+    let s = scene(3).command(B, "Omen").command(A, "Fountain").planes(A, "Void");
+    let s = s.planes(B, "Blank Space").planes(C, "Third Place");
+    let mut s = s.start(A, PrecombatMain);
+    roll(&mut s, WALK);
+    assert_eq!(s.stack().len(), 1);
+    s.game.concede(B);
+    s.game.run();
+    assert_eq!(s.stack().len(), 1);
 }
 
 // Planes reach everybody, whatever the range of influence. [CR 801.18, 901.13]
