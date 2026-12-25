@@ -1892,7 +1892,7 @@ impl Game {
             // [CR 104.1, 104.2b]
             Event::WinGame { player } => {
                 if self.player(*player).lost.is_none() && self.result.is_none() {
-                    self.result = Some(GameResult::Win(*player));
+                    self.result = Some(self.won_by(*player));
                 }
             }
             Event::Defending { player } => self.turn.defending = Some(*player),
@@ -2007,8 +2007,12 @@ impl Game {
                 for p in players {
                     gone.extend(self.leave(*p));
                 }
+                self.share_hands();
             }
             Event::LoseGame { player, reason } => {
+                for (p, reason) in self.falls_with(*player, *reason) {
+                    self.players[p.index()].lost.get_or_insert(reason);
+                }
                 self.players[player.index()].lost.get_or_insert(*reason);
             }
             Event::Attack { attackers, with } => {
@@ -2173,6 +2177,9 @@ impl Game {
             cause == MoveCause::Draw || is_top && face_down.as_ref().is_some_and(|f| f.manifested);
         // Who can tell which card it is that moves from one hidden zone to another.
         let followed_by = by.map_or(PlayerSet::NONE, PlayerSet::one).and(owner);
+        let hand_seen_by = self.hand_seen_by(owner);
+        let through_hand = [from, to].contains(&Zone::Hand);
+        let followed_by = if through_hand { followed_by.or(hand_seen_by) } else { followed_by };
         let known_by = if random && to == Zone::Library {
             PlayerSet::NONE
         } else if carried {
@@ -2182,12 +2189,12 @@ impl Game {
         } else if cause == MoveCause::Mulligan && to == Zone::Library && !bottom {
             PlayerSet::NONE // About to be shuffled.
         } else if from_top {
-            if to == Zone::Hand { old.known_by.and(owner) } else { old.known_by }
+            if to == Zone::Hand { old.known_by.or(hand_seen_by) } else { old.known_by }
         } else if shown {
             PlayerSet::ALL
         } else {
             let known = old.known_by.both(followed_by);
-            if to == Zone::Hand { known.and(owner) } else { known }
+            if to == Zone::Hand { known.or(hand_seen_by) } else { known }
         };
         // Which of them is on top isn't revealed. [CR 713.8a]
         let known_by = if !parts.is_empty() && to == Zone::Library && !random {
@@ -2461,8 +2468,8 @@ impl Game {
 
     /// Who can protect a battle that `you` control. [CR 310.9a, 310.12a]
     pub(crate) fn protectors(&self, battle: &Chars, you: PlayerId) -> Vec<PlayerId> {
-        let near = |p: &PlayerId| *p != you && self.in_range(you, (*p).into());
-        if battle.is_siege() { self.apnap().filter(near).collect() } else { vec![you] }
+        let near = |p: &PlayerId| self.in_range(you, (*p).into());
+        if battle.is_siege() { self.opponents_of(you).filter(near).collect() } else { vec![you] }
     }
 
     /// The permanents that these events take from the battlefield, as they are before that, and
@@ -2538,16 +2545,16 @@ impl Game {
         }
     }
 
-    /// [CR 104.2a, 104.4a]
+    /// [CR 104.2a, 104.2c, 104.3g, 104.4a, 104.4d, 104.4g]
     fn check_game_over(&mut self) {
         if self.result.is_some() || self.players.iter().all(Player::is_playing) {
             return;
         }
         let mut left = self.players_from(PlayerId(0));
-        let result = match (left.next(), left.next()) {
-            (None, _) => GameResult::Draw,
-            (Some(p), None) => GameResult::Win(p),
-            _ => return,
+        let result = match left.next() {
+            None => GameResult::Draw,
+            Some(p) if left.any(|q| self.are_opponents(p, q)) => return,
+            Some(p) => self.won_by(p),
         };
         drop(left);
         self.result = Some(result);

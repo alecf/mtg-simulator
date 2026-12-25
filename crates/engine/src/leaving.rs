@@ -323,10 +323,7 @@ impl Game {
             self.stand_in = None;
             return Some(by);
         }
-        let mut from: Vec<_> = self.players_from(you).collect();
-        if from.len() > 1 {
-            from.retain(|q| *q != you); // Another opponent, if there is one.
-        }
+        let from = self.stand_ins(you, p);
         if let [one] = from[..] {
             return Some(one);
         }
@@ -344,7 +341,7 @@ impl Game {
             _ => None,
         });
         if let (Some(you), Some(i)) = (you, self.take_choice()) {
-            let by = self.players_from(you).filter(|q| *q != you).nth(i);
+            let by = self.stand_ins(you, of).get(i).copied();
             self.stand_in = Some(StandIn { of, by });
         }
     }

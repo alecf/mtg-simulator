@@ -111,8 +111,9 @@
 M8, in stages. (1) Free-for-all and players leaving (800, 802, 806) is done: `leaving.rs`, tests in
 `multiplayer.rs`. (2) Limited range, attack left or right, one chosen defender (801, 803, 506.2a) is
 done too: `reach.rs`, `ranges.rs`. (3) Commander and Brawl (903, 702.124) are done: `commanders.rs`,
-`commander.rs`, and `decks.rs` for whether a deck is legal in any format. Next: (4) teams (805, 804, 807 to
-811); (5) the casual variants. Rules that wait have a note "M8: ..." in the ledger. Then its criteria in
+`commander.rs`, and `decks.rs` for whether a deck is legal in any format. (4a) Teams whose
+players take their own turns (804, 808, 809, 811) are done: `teams.rs`. Next: (4b) shared team turns and
+Two-Headed Giant (805, 810), then Grand Melee (807); (5) the casual variants. Rules that wait have a note "M8: ..." in the ledger. Then its criteria in
 `rules/milestones.py`. Still open for M7: its mutation run (`git diff bf23399` in the engine) and tag.
 
 ## Working quickly

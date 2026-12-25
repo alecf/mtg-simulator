@@ -31,8 +31,13 @@ tests = [
 
 ["806.2c"]
 hash = "8f536ed1f9b2"
-status = "todo"
-note = "M8: deploying creatures."
+status = "implemented"
+code = [
+  "crates/engine/src/teams.rs::check_teams",
+]
+tests = [
+  "crates/cards/tests/rules/teams.rs::teams_that_cant_play",
+]
 
 ["806.3"]
 hash = "71fa88f7c9c1"

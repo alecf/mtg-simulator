@@ -88,6 +88,12 @@ pub struct PlayerView {
     /// The commanders of their deck. [CR 903.3]
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub commanders: Vec<LeaderView>,
+    /// Their team, if there are teams. [CR 102.3]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub team: Option<u8>,
+    /// [CR 809.2]
+    #[serde(default, skip_serializing_if = "crate::card::is_false")]
+    pub emperor: bool,
     /// The players within their range of influence, themselves included. [CR 801.2]
     pub reach: Vec<PlayerId>,
 }
@@ -273,6 +279,8 @@ impl Game {
                                 .collect(),
                         })
                         .collect(),
+                    team: self.config.team_of(PlayerId(n as u8)),
+                    emperor: self.is_emperor(PlayerId(n as u8)),
                     reach: {
                         let all = (0..self.players.len()).map(|i| PlayerId(i as u8));
                         all.filter(|q| p.reach.contains(*q)).collect()

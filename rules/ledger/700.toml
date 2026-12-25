@@ -372,9 +372,11 @@ hash = "0bf63139cda7"
 status = "implemented"
 code = [
   "crates/engine/src/actions.rs",
+  "crates/engine/src/teams.rs::is_against",
   "crates/engine/src/terms.rs::deeds",
 ]
 tests = [
+  "crates/cards/tests/rules/teams.rs::crimes_are_against_opponents",
   "crates/cards/tests/rules/terms.rs::crimes",
   "crates/cards/tests/rules/terms.rs::crimes_with_abilities",
   "crates/cards/tests/rules/terms.rs::crimes_with_spells",

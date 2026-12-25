@@ -2436,6 +2436,7 @@ const DECKS: &[&[(usize, &str)]] = &[
     SEVERAL_WHITE_BLUE,
     SEVERAL_BLACK,
     WITHIN_RANGE,
+    TEAMS,
     LED_BY_ANYBODY,
     LED_BY_BIRDS,
     LED_BY_VAMPIRES,
@@ -2598,6 +2599,37 @@ fn games_with_limited_range_keep_every_promise() {
         let mut m = table(&decks[..players]);
         m.config = Config { attacks, ranges, ..m.config };
         check_many(&m, 120 + i as u64, games(30), 12, None).unwrap();
+    }
+}
+// Cards that speak of teams, and creatures to give to teammates.
+const TEAMS: &[(usize, &str)] = &[
+    (24, "City of Brass"),
+    (4, "Rushblade Commander"),
+    (4, "Aurora Champion"),
+    (4, "Combo Attack"),
+    (3, "Imperial Mask"),
+    (4, "Memnite"),
+    (3, "Mutavault"),
+    (3, "Mind Control"),
+];
+// [CR 102.3, 104.2c, 808.1, 809.1, 811.1]
+#[test]
+fn games_between_teams_keep_every_promise() {
+    let variants = [
+        Config::team_vs_team(&[2, 2]),
+        Config::team_vs_team(&[1, 2]),
+        Config::emperor(2, 3),
+        Config::alternating_teams(2, 2),
+        Config { attacks: Attacks::Right, ..Config::alternating_teams(3, 2) },
+    ];
+    let decks = [TEAMS, SEVERAL_BLACK, WITHIN_RANGE, TEAMS, SEVERAL_WHITE_BLUE, TERMS];
+    for (i, rules) in variants.into_iter().enumerate() {
+        let mut m = table(&decks[..rules.teams.len()]);
+        // Enough for City of Brass, and not so much that six players take forever.
+        m.config = Config { starting_life: Some(40), ..rules };
+        let out = check_many(&m, 140 + i as u64, games(20), 12, None).unwrap();
+        // Nobody wins alone.
+        assert!(!out.iter().any(|o| matches!(o.result, GameResult::Win(_))));
     }
 }
 /// Every deck of the other tests, at tables of five.

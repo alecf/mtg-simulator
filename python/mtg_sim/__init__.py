@@ -46,6 +46,7 @@ __all__ = [
     "random_agent",
     "simulate",
     "sticker_sheet_names",
+    "team_options",
     "types",
 ]
 
@@ -165,6 +166,18 @@ def deck_problems(
     return _native.deck_problems(_decks([deck])[0], format, cards, list(boosters))
 
 
+def team_options(
+    variant: Literal["TeamVsTeam", "Emperor", "AlternatingTeams"], sizes: Sequence[int]
+) -> dict[str, Any]:
+    """Options for a game between teams of these sizes, as the variant is usually played.
+
+    Players sit in the order of the decks: `Game(decks, **team_options("Emperor", [3, 3]))`
+    has the first three as one team, with the second deck for its emperor.
+    """
+    options: dict[str, Any] = json.loads(_native.team_options(variant, list(sizes)))
+    return options
+
+
 class Game:
     """One game, always waiting for a decision or finished."""
 
@@ -182,9 +195,16 @@ class Game:
         - `hand_size=7`
         - `attacks="Several"`: whom a player can attack in a multiplayer game: several
           opponents at once, or only "One", chosen as combat begins, or only the
-          opponent to the "Left" or to the "Right"
+          opponent to the "Left" or to the "Right", or the "Neighbors" on both sides
         - `ranges=[]`: how many seats away each player's range of influence
           reaches. One number counts for everybody; without any it is unlimited
+        - `teams=[]`: the number of each player's team, in the order of their seats;
+          without any, everybody plays for themselves
+        - `emperors=False`: whether each team has an emperor in its middle
+        - `deploy_creatures=False`: whether players can give creatures to teammates
+
+        `team_options` has the options for the usual games between teams.
+
         - `auto_forced=True`: take choices with one legal answer without asking
         - `ask_graveyard_order=True`: let owners order cards that go to a
           graveyard together

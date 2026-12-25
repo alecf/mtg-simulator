@@ -258,6 +258,15 @@ picks one of them; without numbers it is the first. They are given to a game as 
 | "Commander ninjutsu {U}{B}" | `Named(word: CommanderNinjutsu, cost: [Mana("{U}{B}")])` |
 | "if [this] is in the command zone or on the battlefield" | two triggers, one of them with `zone: Command` |
 
+### Teams
+
+| Text | Data |
+|---|---|
+| "your team", "creatures your team controls" (102.4) | `Team`: `Type(Creature), ControlledBy(Team)`; without teams that is `You` |
+| "each of your teammates" (102.3) | `Those(Team, [Teammate])` |
+| "target teammate" | the filter `Teammate` |
+| "[Two creatures] each deal damage equal to their power" | `Damage(source: Target(0), to: Target(1), amount: Power(Slot("source")))` |
+
 ### Making decks
 
 These do nothing in a game. The deck checker (`decks.rs`) reads them.

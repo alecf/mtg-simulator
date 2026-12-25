@@ -196,6 +196,33 @@ mod _native {
         mtg_cards::sticker_sheets().keys().map(|name| name.to_string()).collect()
     }
 
+    /// What makes a game one between teams, as part of the options.
+    #[pyfunction]
+    fn team_options(variant: &str, sizes: Vec<usize>) -> PyResult<String> {
+        let same = || match sizes.first() {
+            Some(first) if sizes.iter().all(|n| n == first && *n > 0) => Ok((sizes.len(), *first)),
+            _ => Err(error("these teams need to have the same size")),
+        };
+        let c = match variant {
+            "TeamVsTeam" => Config::team_vs_team(&sizes),
+            "Emperor" => {
+                let (teams, size) = same()?;
+                if teams < 2 || size < 3 {
+                    return Err(error("teams with emperors have at least three players"));
+                }
+                Config::emperor(teams, size)
+            }
+            "AlternatingTeams" => {
+                same().map(|(teams, size)| Config::alternating_teams(teams, size))?
+            }
+            _ => return Err(error(format!("no variant {variant}"))),
+        };
+        json(&serde_json::json!({
+            "teams": c.teams, "emperors": c.emperors, "deploy_creatures": c.deploy_creatures,
+            "attacks": c.attacks, "ranges": c.ranges,
+        }))
+    }
+
     /// What is wrong with a deck for a format, made from the cards of `pool` if that matters.
     #[pyfunction]
     fn deck_problems(

@@ -18,6 +18,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/ranges.rs::attacking_left_or_right",
+  "crates/cards/tests/rules/teams.rs::a_teammate_in_between",
 ]
 
 ["803.1b"]
@@ -29,4 +30,5 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/ranges.rs::attacking_left_or_right",
+  "crates/cards/tests/rules/teams.rs::a_teammate_in_between",
 ]

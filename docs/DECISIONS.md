@@ -312,6 +312,17 @@ decklist) until a card has been brought in without being shown.
 - **Who is part of a loop** (801.16): the controllers of what is next to resolve while the states come round
   again. What waits below on the stack all the while isn't part of it.
 
+## Teams (804, 808, 809, 811)
+- **Teams, ranges, and whom one can attack are separate options** (`Config`), and `teams.rs` sets them as
+  each variant usually does. Seats are in the order of the decks, so a team decides its order that way.
+- **A team wins with everybody on it** (104.2c), also those who had lost before: `TeamWin` lists them all.
+- **If an effect says that a player wins**, that player's opponents lose (104.2b, 801.14), and so the whole
+  team wins unless an opponent was out of range.
+- **Teammates always know each other's hands** (808.5, 809.7), instead of asking to look. In Alternating Teams
+  only those who sit next to each other do (811.5), and that includes two whose neighbor in between has left.
+- **The creatures' ability to be deployed** (804.2) is given in layer 6 before all other effects there, so
+  "loses all abilities" takes it away.
+
 ## Making decks (100.2, 100.4, 903.5)
 - **Checking a deck is apart from playing** (`decks.rs`, `deck_problems` in Python): games take any deck,
   so that experiments can be made with any cards. The checker lists everything that is wrong.

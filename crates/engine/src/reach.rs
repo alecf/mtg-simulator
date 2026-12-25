@@ -98,7 +98,7 @@ impl Game {
         if self.cant_happen(&win) {
             return vec![];
         }
-        let lose = self.apnap().filter(|q| *q != player && self.in_range(player, (*q).into()));
+        let lose = self.opponents_of(player).filter(|q| self.in_range(player, (*q).into()));
         lose.map(|player| Event::LoseGame { player, reason: LossReason::Effect }).collect()
     }
 
@@ -114,8 +114,10 @@ impl Game {
             // Turns go to the left. [CR 103.8]
             Attacks::Left => self.next_player(active) == p,
             Attacks::Right => self.next_player(p) == active,
+            // [CR 809.3c, 811.4]
+            Attacks::Neighbors => self.are_neighbors(active, p),
         };
-        p != active && seated && self.in_range(active, p.into())
+        self.are_opponents(active, p) && seated && self.in_range(active, p.into())
     }
 
     /// The active player chooses who will be the defending player, if that isn't everybody.
@@ -125,8 +127,8 @@ impl Game {
         if self.config.attacks != Attacks::One || !self.is_playing(active) {
             return;
         }
-        let near = |p: &PlayerId| *p != active && self.in_range(active, (*p).into());
-        let from: Vec<_> = self.apnap().filter(near).collect();
+        let near = |p: &PlayerId| self.in_range(active, (*p).into());
+        let from: Vec<_> = self.opponents_of(active).filter(near).collect();
         let player = match self.take_choice() {
             Some(i) => Some(from[i]),
             None if from.len() > 1 => {

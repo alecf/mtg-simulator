@@ -21,11 +21,14 @@ hash = "22309ff7e5b8"
 status = "implemented"
 code = [
   "crates/engine/src/event.rs::check_game_over",
+  "crates/engine/src/teams.rs::won_by",
 ]
 tests = [
   "crates/cards/tests/rules/ending.rs::conceding",
   "crates/cards/tests/rules/ending.rs::zero_life_loses",
   "crates/cards/tests/rules/multiplayer.rs::the_last_one_in_the_game_wins",
+  "crates/cards/tests/rules/teams.rs::a_team_wins",
+  "crates/cards/tests/rules/teams.rs::both_players_of_a_team_are_left",
 ]
 
 ["104.2b"]
@@ -45,13 +48,27 @@ tests = [
 
 ["104.2c"]
 hash = "7c602b36a136"
-status = "todo"
-note = "M8: teams."
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::check_game_over",
+  "crates/engine/src/state.rs::plan",
+  "crates/engine/src/teams.rs::won_by",
+]
+tests = [
+  "crates/cards/tests/rules/teams.rs::a_team_wins",
+  "crates/cards/tests/rules/teams.rs::both_players_of_a_team_are_left",
+  "crates/sim/tests/properties.rs::games_between_teams_keep_every_promise",
+]
 
 ["104.2d"]
 hash = "2b9e34208473"
-status = "todo"
-note = "M8: Emperor."
+status = "implemented"
+code = [
+  "crates/engine/src/teams.rs::won_by",
+]
+tests = [
+  "crates/cards/tests/rules/teams.rs::an_emperor_wins",
+]
 
 ["104.3"]
 hash = "af139fb430a3"
@@ -135,8 +152,13 @@ tests = [
 
 ["104.3g"]
 hash = "74a2ec6fcd2d"
-status = "todo"
-note = "M8: teams."
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::check_game_over",
+]
+tests = [
+  "crates/cards/tests/rules/teams.rs::a_team_wins",
+]
 
 ["104.3h"]
 hash = "e7493e940d9b"
@@ -150,8 +172,14 @@ tests = [
 
 ["104.3i"]
 hash = "ea5f93cf70f1"
-status = "todo"
-note = "M8: Emperor."
+status = "implemented"
+code = [
+  "crates/engine/src/teams.rs::falls_with",
+]
+tests = [
+  "crates/cards/tests/rules/teams.rs::an_emperor_loses",
+  "crates/cards/tests/rules/teams.rs::one_of_three_emperors_loses",
+]
 
 ["104.3j"]
 hash = "2850ccfc59b0"
@@ -222,8 +250,13 @@ tests = [
 
 ["104.4d"]
 hash = "f9f4ac4c3fd7"
-status = "todo"
-note = "M8: teams."
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::check_game_over",
+]
+tests = [
+  "crates/cards/tests/rules/teams.rs::all_teams_lose_at_once",
+]
 
 ["104.4e"]
 hash = "60713f6fd8bd"
@@ -233,6 +266,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/ranges.rs::a_draw_within_range",
+  "crates/cards/tests/rules/teams.rs::a_draw_for_a_team",
 ]
 
 ["104.4f"]
@@ -247,13 +281,23 @@ tests = [
 
 ["104.4g"]
 hash = "20edc2250b39"
-status = "todo"
-note = "M8: teams."
+status = "implemented"
+code = [
+  "crates/engine/src/event.rs::check_game_over",
+]
+tests = [
+  "crates/cards/tests/rules/teams.rs::a_draw_for_a_team",
+]
 
 ["104.4h"]
 hash = "e800851b3c95"
-status = "todo"
-note = "M8: Emperor."
+status = "implemented"
+code = [
+  "crates/engine/src/teams.rs::falls_with",
+]
+tests = [
+  "crates/cards/tests/rules/teams.rs::a_draw_for_an_emperor",
+]
 
 ["104.4i"]
 hash = "e7d78f89041e"

@@ -766,6 +766,8 @@ pub enum LossReason {
     /// They haven't lost: the game was a draw for them, but goes on for others out of range.
     /// [CR 801.15, 801.16]
     Drawn,
+    /// The emperor of their team has. [CR 809.5b]
+    Emperor,
 }
 
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
@@ -1052,6 +1054,8 @@ pub struct Attacker {
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
 pub enum GameResult {
     Win(PlayerId),
+    /// All players of a team have won. [CR 104.2c]
+    TeamWin(Vec<PlayerId>),
     /// All remaining players lost at once, or nothing can stop a loop.
     /// [CR 104.4a, 104.4b]
     Draw,
@@ -1076,6 +1080,8 @@ pub enum Attacks {
     Left,
     /// Only the opponent next to them on the right. [CR 803.1b]
     Right,
+    /// Every opponent next to them. [CR 809.3c, 811.4]
+    Neighbors,
 }
 
 /// Who takes the first turn. [CR 103.1]
@@ -1104,6 +1110,13 @@ pub struct Config {
     /// How many seats away the range of influence of each player reaches. One number counts for
     /// all of them, and none means that it isn't limited. [CR 801.2, 801.2a]
     pub ranges: Vec<u8>,
+    /// The team of each player, in the order of the seats, or nothing if all play for themselves.
+    /// See `Config::team_vs_team` and so on for how the usual variants are played. [CR 102.3]
+    pub teams: Vec<u8>,
+    /// Whether each team has an emperor, who sits in the middle. [CR 809.2]
+    pub emperors: bool,
+    /// Whether players can give their creatures to teammates. [CR 804.1]
+    pub deploy_creatures: bool,
     /// Take choices with a single legal answer without asking. They are logged.
     pub auto_forced: bool,
     /// Ask owners to order cards put into a graveyard together [CR 404.3].
@@ -1133,6 +1146,9 @@ impl Default for Config {
             commander: None,
             attacks: Attacks::Several,
             ranges: vec![],
+            teams: vec![],
+            emperors: false,
+            deploy_creatures: false,
             auto_forced: true,
             ask_graveyard_order: true,
             ask_timestamp_order: true,

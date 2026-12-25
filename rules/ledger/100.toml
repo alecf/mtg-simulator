@@ -102,13 +102,23 @@ tests = [
 
 ["100.4c"]
 hash = "0fcfc6e980f2"
-status = "todo"
-note = "M8: sideboards of a Two-Headed Giant team."
+status = "implemented"
+code = [
+  "crates/engine/src/decks.rs::team_problems",
+]
+tests = [
+  "crates/cards/tests/rules/teams.rs::limited_decks_of_a_team",
+]
 
 ["100.4d"]
 hash = "75e80fb58cd8"
-status = "todo"
-note = "M8: sideboards of other teams."
+status = "implemented"
+code = [
+  "crates/engine/src/decks.rs::team_problems",
+]
+tests = [
+  "crates/cards/tests/rules/teams.rs::limited_decks_of_a_team",
+]
 
 ["100.5"]
 hash = "681a618e561f"

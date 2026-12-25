@@ -262,10 +262,12 @@ impl Game {
         match r {
             Ref::This => vec![s.source.into()],
             Ref::You => vec![Entity::Player(s.you)],
-            Ref::Opponents => self.apnap().filter(|p| *p != s.you).map(Entity::Player).collect(),
+            Ref::Opponents => self.opponents_of(s.you).map(Entity::Player).collect(),
+            // [CR 102.4]
+            Ref::Team => self.team(s.you).map(Entity::Player).collect(),
             Ref::OpponentsOf(r) => {
                 let of = self.ref_players(r, s);
-                let against = |p: &PlayerId| of.iter().any(|q| q != p);
+                let against = |p: &PlayerId| of.iter().any(|q| self.are_opponents(*q, *p));
                 self.apnap().filter(against).map(Entity::Player).collect()
             }
             Ref::Players => self.apnap().map(Entity::Player).collect(),
@@ -976,6 +978,7 @@ impl Game {
             match f {
                 Filter::Player
                 | Filter::Opponent
+                | Filter::Teammate
                 | Filter::AnyTarget
                 | Filter::This
                 | Filter::Among(..)
@@ -1028,8 +1031,9 @@ impl Game {
                         let theirs = self.turn.cast_before.iter().filter(|by| **by == p);
                         cmp.holds(theirs.count() as i32, *n)
                     }
-                    // [CR 102.2]
-                    Filter::Opponent => p != s.you,
+                    // [CR 102.2, 102.3]
+                    Filter::Opponent => self.are_opponents(s.you, p),
+                    Filter::Teammate => self.are_teammates(s.you, p),
                     // [CR 726.5]
                     Filter::Holds(title) => self.titles.get(title) == Some(&p),
                     // [CR 702.121a]
@@ -1056,6 +1060,7 @@ impl Game {
             | Filter::Among(_)
             | Filter::Player
             | Filter::Opponent
+            | Filter::Teammate
             | Filter::Life(..)
             | Filter::SpellsCast(..)
             | Filter::SpellsCastLastTurn(..)

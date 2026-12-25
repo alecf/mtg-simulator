@@ -104,6 +104,23 @@ pub fn problems(deck: &Deck, format: &Format) -> Vec<String> {
     check.out
 }
 
+/// The same for the decks of a team that was made from one card pool. A card that no deck uses can be
+/// in the sideboard of any of them. [CR 100.4c, 100.4d]
+pub fn team_problems(decks: &[Deck], pool: Vec<Arc<CardDef>>) -> Vec<String> {
+    let format = &Format::Limited { pool };
+    let mut out = vec![];
+    for (i, deck) in decks.iter().enumerate() {
+        let mut check = Check { deck, format, out: vec![] };
+        check.size();
+        check.supplementary();
+        out.extend(check.out.into_iter().map(|e| format!("deck {}: {e}", i + 1)));
+    }
+    let mut all = Check { deck: &crate::teams::together(decks), format, out };
+    all.copies();
+    all.sideboard();
+    all.out
+}
+
 struct Check<'a> {
     deck: &'a Deck,
     format: &'a Format,

@@ -205,6 +205,7 @@ impl GameBuilder {
         if !(2..=MOST_PLAYERS).contains(&n) {
             return Err(format!("a game has 2 to {MOST_PLAYERS} players, not {n}"));
         }
+        self.config.check_teams(n)?;
         if self.position.is_none() && !self.placed.is_empty() {
             return Err("cards can only be placed when starting from a position".into());
         }
@@ -328,7 +329,8 @@ impl GameBuilder {
                 known_by: match p.zone {
                     Zone::Battlefield if face_down.is_some() => PlayerSet::one(p.player),
                     Zone::Library | Zone::Attractions => PlayerSet::NONE,
-                    Zone::Hand | Zone::Outside => PlayerSet::one(p.player),
+                    Zone::Hand => g.hand_seen_by(p.player),
+                    Zone::Outside => PlayerSet::one(p.player),
                     _ => PlayerSet::ALL,
                 },
                 face_down,

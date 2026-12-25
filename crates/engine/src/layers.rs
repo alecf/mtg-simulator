@@ -173,6 +173,8 @@ enum Key {
     Cast(ObjId),
     /// One of the stickers its owner has.
     Sticker(ObjId, usize),
+    /// What all creatures have if they can be deployed. [CR 804.2]
+    Deploying,
 }
 
 #[derive(Clone)]
@@ -294,6 +296,7 @@ impl Game {
         if sources.is_empty()
             && other.of_objects.is_empty()
             && self.lasting.iter().all(|e| e.on.is_empty())
+            && !self.config.deploy_creatures
         {
             for id in special {
                 self.apply_counters(id);
@@ -643,6 +646,16 @@ impl Game {
             }
         }
         if layer == Layer::Ability {
+            let on = self.deployable();
+            if !on.is_empty() {
+                out.push(Arc::new(Active {
+                    key: Key::Deploying,
+                    order: (1, false, Object::RULES, 0, 0), // Before anything else.
+                    scope: Scope::new(Object::RULES, PlayerId(0)),
+                    source: Source::Stored(Game::deploying()),
+                    on: Some(on),
+                }));
+            }
             for o in odd() {
                 for (k, at) in keyword_counters(o) {
                     out.push(Arc::new(Active {
@@ -1307,7 +1320,7 @@ fn is_same_for_all(m: &Modify) -> bool {
 fn is_one_number(v: &Value) -> bool {
     let same = |r: &Ref| match r {
         Ref::All(what) => what.iter().all(is_one_question),
-        r => matches!(r, Ref::This | Ref::You | Ref::Opponents | Ref::Players),
+        r => matches!(r, Ref::This | Ref::You | Ref::Team | Ref::Opponents | Ref::Players),
     };
     match v {
         Value::N(_) => true,
@@ -1325,7 +1338,9 @@ fn is_one_question(f: &Filter) -> bool {
         Filter::This | Filter::Other | Filter::In(_) | Filter::Token | Filter::Tapped => true,
         Filter::Commander => true,
         Filter::Type(_) | Filter::Subtype(_) | Filter::Supertype(_) | Filter::Color(_) => true,
-        Filter::OwnedBy(r) | Filter::ControlledBy(r) => matches!(r, Ref::You | Ref::Opponents),
+        Filter::OwnedBy(r) | Filter::ControlledBy(r) => {
+            matches!(r, Ref::You | Ref::Team | Ref::Opponents)
+        }
         _ => false,
     }
 }
@@ -1333,7 +1348,7 @@ fn is_one_question(f: &Filter) -> bool {
 fn is_fixed(v: &Value, layer: Layer) -> bool {
     let same = |r: &Ref| match r {
         Ref::All(what) => what.iter().all(|f| is_settled(f, layer)),
-        r => matches!(r, Ref::This | Ref::You | Ref::Opponents | Ref::Players),
+        r => matches!(r, Ref::This | Ref::You | Ref::Team | Ref::Opponents | Ref::Players),
     };
     match v {
         Value::N(_) => true,
@@ -1359,8 +1374,10 @@ fn is_settled(f: &Filter, layer: Layer) -> bool {
         Filter::Among(r) => matches!(r, Ref::Host(h) if **h == Ref::This),
         Filter::Type(_) | Filter::Subtype(_) | Filter::Supertype(_) => layer > Layer::Type,
         Filter::Color(_) => layer > Layer::Color,
-        Filter::OwnedBy(r) => matches!(r, Ref::You | Ref::Opponents),
-        Filter::ControlledBy(r) => layer > Layer::Control && matches!(r, Ref::You | Ref::Opponents),
+        Filter::OwnedBy(r) => matches!(r, Ref::You | Ref::Team | Ref::Opponents),
+        Filter::ControlledBy(r) => {
+            layer > Layer::Control && matches!(r, Ref::You | Ref::Team | Ref::Opponents)
+        }
         _ => false,
     }
 }
