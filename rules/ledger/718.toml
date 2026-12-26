@@ -103,6 +103,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/attractions.rs::attractions_go_to_the_junkyard",
   "crates/cards/tests/rules/attractions.rs::exiled_or_junked",
+  "crates/cards/tests/rules/mutating.rs::an_attraction_inside",
 ]
 
 ["718.6a"]

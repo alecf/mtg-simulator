@@ -295,6 +295,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/entering_combat.rs::cards_that_trigger_on_attacks",
   "crates/cards/tests/rules/entering_combat.rs::whenever_a_player_attacks",
+  "crates/cards/tests/rules/unnoticed.rs::whom_they_attacked",
 ]
 
 ["508.3e"]

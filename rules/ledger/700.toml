@@ -398,9 +398,10 @@ tests = [
   "crates/cards/tests/rules/second_look.rs::assistance_is_not_expended",
   "crates/cards/tests/rules/terms.rs::expending_four",
   "crates/cards/tests/rules/terms.rs::what_is_not_expended",
+  "crates/cards/tests/rules/unnoticed.rs::expending_more_than_enough",
 ]
 examples = [
-  { hash = "d670660b3c99", tests = ["crates/cards/tests/rules/terms.rs::expending_four"] },
+  { hash = "d670660b3c99", tests = ["crates/cards/tests/rules/terms.rs::expending_four", "crates/cards/tests/rules/unnoticed.rs::expending_more_than_enough"] },
 ]
 
 ["700.15"]

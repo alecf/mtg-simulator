@@ -30,6 +30,8 @@ tests = [
   "crates/cards/tests/rules/libraries.rs::deranged_assistant",
   "crates/cards/tests/rules/second_look.rs::whenever_an_ability_is_activated",
   "crates/cards/tests/rules/tokens.rs::treasure_food_and_gold",
+  "crates/cards/tests/rules/unnoticed.rs::a_mana_ability_once_each_turn",
+  "crates/cards/tests/rules/unnoticed.rs::two_mana_of_a_color_are_enough",
   "crates/cards/tests/rules/x.rs::an_ability_in_the_hand",
 ]
 

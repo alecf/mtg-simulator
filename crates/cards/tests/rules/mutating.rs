@@ -413,6 +413,91 @@ fn effects_on_the_spell() {
     assert_eq!(view(&s, "Memnite").0, Some(4));
 }
 
+// An Attraction card in it goes to the junkyard, unless it can go where the rest goes. [CR 718.6]
+#[test]
+fn an_attraction_inside() {
+    let more = r#"[
+      (name: "Toys", types: [Enchantment], abilities: [Static(what: [Type(Artifact)],
+        does: [CardTypes(types: [Creature], keep: true), Base(power: N(2), toughness: N(2))])]),
+      (name: "Banish", mana_cost: "{0}", types: [Instant], abilities: [
+        Spell(targets: [(what: [Type(Creature)])], effects: [Move(what: Target(0), to: Exile)])]),
+    ]"#;
+    for (spell, zone) in [("Zap Away", Zone::Command), ("Banish", Zone::Exile)] {
+        let s = scene().define(more).battlefield(A, "Toys; Clown Extruder (3 6); 4 Island");
+        let s = s.hand(A, &format!("Dreamtail Heron; {spell}")).library(A, "9 Forest");
+        let mut s = s.start(A, PrecombatMain);
+        // What the Attractions do as this step begins.
+        settle(&mut s);
+        mutate(&mut s, "Dreamtail Heron", "Clown Extruder");
+        merge(&mut s, true);
+        settle(&mut s);
+        s.cast_at(A, spell, "Dreamtail Heron").pass().pass();
+        while matches!(s.decision().reason, Reason::PartsOrder | Reason::GraveyardOrder) {
+            let Kind::Select { from, .. } = s.decision().kind.clone() else { panic!() };
+            s.answer(Answer::Select(from));
+        }
+        assert!(s.names(A, zone).contains(&"Clown Extruder".into()), "{spell}");
+        let rest = if zone == Zone::Exile { Zone::Exile } else { Zone::Graveyard };
+        assert!(s.names(A, rest).contains(&"Dreamtail Heron".into()), "{spell}");
+    }
+}
+
+// If there is no card in it, nothing is said about it. [CR 731.3e]
+#[test]
+fn leyline_and_nothing_but_tokens() {
+    let s = scene().hand(A, "Twin; Dreamtail Heron; Echo; Zap Away").library(A, "9 Forest");
+    let s = s.battlefield(A, "Memnite; 4 Island; Mourner").battlefield(B, "Leyline of the Void");
+    let mut s = s.start(A, PrecombatMain);
+    s.cast_at(A, "Twin", "Memnite").resolve();
+    mutate(&mut s, "Dreamtail Heron", "Memnite#2");
+    s.cast_at(A, "Echo", "Dreamtail Heron").resolve();
+    merge(&mut s, false);
+    while s.stack().len() > 1 {
+        s.pass_or_decline();
+    }
+    s.cast_at(A, "Zap Away", "Memnite#2").pass().pass();
+    while matches!(s.decision().reason, Reason::PartsOrder | Reason::GraveyardOrder) {
+        let Kind::Select { from, .. } = s.decision().kind.clone() else { panic!() };
+        s.answer(Answer::Select(from));
+    }
+    settle(&mut s);
+    assert_eq!(s.life(A), 21, "it died");
+}
+
+// Also if they remember it by themselves. [CR 702.140f]
+#[test]
+fn effects_that_remember_the_spell() {
+    let more = r#"[(name: "Halt", mana_cost: "{0}", types: [Instant], abilities: [
+        Spell(effects: [Choose(from: [In(Stack), Type(Creature)], slot: "it"),
+          Rules(rules: [Cant(what: Attack(what: [Among(Slot("it"))]))])])])]"#;
+    for halted in [false, true] {
+        let s = scene().define(more).hand(A, "Dreamtail Heron; Halt").library(A, "9 Forest");
+        let mut s = s.battlefield(A, "Memnite; 4 Island").start(A, PrecombatMain);
+        mutate(&mut s, "Dreamtail Heron", "Memnite");
+        if halted {
+            s.cast(A, "Halt").pass().pass().select(&["Dreamtail Heron"]);
+        }
+        merge(&mut s, false);
+        settle(&mut s);
+        s.to(DeclareAttackers);
+        assert_eq!(s.decision().reason == Reason::Attackers && !s.can_attack().is_empty(), !halted);
+    }
+}
+// A component whose other face is no permanent stays as it is. [CR 731.2i]
+#[test]
+fn a_component_that_can_not_transform() {
+    let more = r#"[(name: "Scholar", mana_cost: "{1}", types: [Creature], power: 1, toughness: 1,
+        other: Modal(name: "Lesson", mana_cost: "{0}", types: [Sorcery], abilities: [
+          Spell(effects: [Draw(who: You)])]))]"#;
+    let s = scene().define(more).hand(A, "Dreamtail Heron; Turn").library(A, "9 Forest");
+    let mut s = s.battlefield(A, "Scholar; 4 Island").start(A, PrecombatMain);
+    mutate(&mut s, "Dreamtail Heron", "Scholar");
+    merge(&mut s, false);
+    settle(&mut s);
+    s.cast_at(A, "Turn", "Scholar").resolve();
+    assert_eq!(view(&s, "Scholar").0, Some(1));
+}
+
 // An opponent can't tell which card is the face-down part. [CR 708.5, 731.2e]
 #[test]
 fn guessing_a_component() {

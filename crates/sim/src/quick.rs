@@ -202,9 +202,12 @@ fn play(g: &Game, options: &[Choice], rng: &mut Rng) -> Option<usize> {
 fn outcome(g: &Game, me: PlayerId, first: Answer, pace: Pace, rng: &mut Rng) -> f64 {
     let mut then = g.clone();
     let mut next = Some(first);
+    let step = |g: &Game| (g.turn().number, g.turn().step);
     for _ in 0..40 {
         let Some(d) = then.decision() else { break };
-        let quiet = then.stack().is_empty() && d.reason == Reason::Priority;
+        // If nobody can do anything, the game goes on by itself, and what lasts for a turn ends.
+        let quiet =
+            then.stack().is_empty() && (d.reason == Reason::Priority || step(&then) != step(g));
         let a = match next.take() {
             Some(a) => a,
             None if quiet => break,

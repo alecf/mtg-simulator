@@ -10,6 +10,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/stickers.rs::copies_have_no_stickers",
+  "crates/cards/tests/rules/unnoticed.rs::counting_stickers_of_one_kind",
 ]
 
 ["123.2"]
@@ -91,6 +92,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/stickers.rs::stickers_and_tickets",
+  "crates/cards/tests/rules/unnoticed.rs::moving_a_sticker_is_free",
 ]
 
 ["123.3b"]
@@ -117,6 +119,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/stickers.rs::a_pin_collection",
   "crates/cards/tests/rules/stickers.rs::stickers_and_tickets",
+  "crates/cards/tests/rules/unnoticed.rs::moving_a_sticker_is_free",
 ]
 
 ["123.3d"]

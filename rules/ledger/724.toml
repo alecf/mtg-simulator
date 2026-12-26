@@ -13,6 +13,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/ending_turns.rs::control_a_player",
+  "crates/cards/tests/rules/turn_markers.rs::controlling_one_of_two_turns",
   "crates/cards/tests/rules/two_headed.rs::controlling_a_team",
 ]
 
@@ -92,6 +93,7 @@ tests = [
   "crates/cards/tests/rules/layout_examples.rs::attacking_for_them",
   "crates/cards/tests/rules/layout_examples.rs::casting_for_them",
   "crates/cards/tests/rules/leftovers.rs::word_of_command",
+  "crates/cards/tests/rules/turn_markers.rs::controlling_one_of_two_turns",
 ]
 examples = [
   { hash = "41190f7a6b62", tests = ["crates/cards/tests/rules/layout_examples.rs::casting_for_them"] },

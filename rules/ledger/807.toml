@@ -80,7 +80,9 @@ code = [
   "crates/engine/src/state.rs::new",
 ]
 tests = [
+  "crates/cards/tests/rules/turn_markers.rs::a_new_turn_elsewhere",
   "crates/cards/tests/rules/turn_markers.rs::combats_at_the_same_time",
+  "crates/cards/tests/rules/turn_markers.rs::controlling_one_of_two_turns",
   "crates/cards/tests/rules/turn_markers.rs::handing_out_markers",
   "crates/cards/tests/rules/turn_markers.rs::this_turn",
   "crates/cards/tests/rules/turn_markers.rs::turns_at_the_same_time",
@@ -174,6 +176,7 @@ code = [
   "crates/engine/src/markers.rs::step_marker",
 ]
 tests = [
+  "crates/cards/tests/rules/turn_markers.rs::one_of_two_removals_is_passed_on",
   "crates/cards/tests/rules/turn_markers.rs::removing_a_marker",
   "crates/cards/tests/rules/turn_markers.rs::several_players_leave",
 ]

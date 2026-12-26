@@ -334,6 +334,7 @@ tests = [
   "crates/cards/tests/rules/spells.rs::a_copy_refers_to_what_was_sacrificed",
   "crates/cards/tests/rules/spells.rs::copying_a_spell",
   "crates/cards/tests/rules/triggers.rs::a_copied_linked_ability",
+  "crates/cards/tests/rules/unnoticed.rs::a_copy_that_does_not_shuffle",
   "crates/cards/tests/rules/x.rs::x_of_a_delayed_trigger",
 ]
 examples = [

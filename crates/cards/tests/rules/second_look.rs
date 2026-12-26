@@ -1100,3 +1100,19 @@ fn symbols_with_several_ways_in_what_makes_a_spell_cost_more() {
     s.choose(Choice::PayLife).choose(Choice::PayMana(ManaType::Blue)).pay();
     assert_eq!((s.life(A), s.stack().len(), s.tapped("Island")), (18, 1, true));
 }
+// "Devour Food" is a variant of devour, so what loses devour loses it as well. [CR 113.10b, 702.82c]
+#[test]
+fn nothing_devours_food_any_more() {
+    let sated = r#"[
+      (name: "Snack", types: [Artifact], subtypes: ["Food"]),
+      (name: "Sated", types: [Enchantment], abilities: [
+        Static(what: [Type(Creature)], does: [Lose([Devour])])]),
+    ]"#;
+    for (more, asks) in [("", true), ("; Sated", false)] {
+        let there = format!("2 Forest; Snack{more}");
+        let s = scene().define(sated).battlefield(A, &there).hand(A, "Feasting Hobbit");
+        let mut s = s.start(A, PrecombatMain);
+        s.cast(A, "Feasting Hobbit").pay().pass().pass();
+        assert_eq!(s.decision().reason != Reason::Priority, asks);
+    }
+}

@@ -16,6 +16,7 @@ tests = [
   "crates/cards/tests/rules/corners.rs::a_known_card_below_the_top",
   "crates/cards/tests/rules/libraries.rs::lands_from_the_graveyard",
   "crates/cards/tests/rules/turns.rs::one_land_per_turn",
+  "crates/cards/tests/rules/unnoticed.rs::who_played_a_land",
 ]
 
 ["305.2"]

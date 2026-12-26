@@ -3775,6 +3775,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/entering_keywords.rs::devour_food",
+  "crates/cards/tests/rules/second_look.rs::nothing_devours_food_any_more",
 ]
 
 ["702.83"]
@@ -6001,6 +6002,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/mutating.rs::effects_on_the_spell",
+  "crates/cards/tests/rules/mutating.rs::effects_that_remember_the_spell",
 ]
 
 ["702.141"]

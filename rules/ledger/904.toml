@@ -22,6 +22,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/schemes.rs::starting_a_game",
   "crates/cards/tests/rules/schemes.rs::who_can_be_the_archenemy",
+  "crates/cards/tests/rules/unnoticed.rs::who_can_be_the_archenemies",
 ]
 
 ["904.2a"]
@@ -185,6 +186,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/schemes.rs::supervillain_rumble",
   "crates/cards/tests/rules/schemes.rs::who_can_be_the_archenemy",
+  "crates/cards/tests/rules/unnoticed.rs::who_can_be_the_archenemies",
 ]
 
 ["904.12c"]

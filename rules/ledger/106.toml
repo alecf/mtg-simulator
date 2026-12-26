@@ -7,6 +7,9 @@ note = "What mana is; it is paid with under 601.2g-h and 605."
 code = [
   "crates/engine/src/decision.rs",
 ]
+tests = [
+  "crates/cards/tests/rules/unnoticed.rs::two_mana_of_a_color_are_enough",
+]
 
 ["106.1a"]
 hash = "3030a317623b"
@@ -256,6 +259,7 @@ tests = [
   "crates/cards/tests/rules/making.rs::mana_of_another_type",
   "crates/cards/tests/rules/making.rs::only_tapping_for_mana",
   "crates/cards/tests/rules/making.rs::twice_as_much_mana",
+  "crates/cards/tests/rules/unnoticed.rs::two_mana_at_once_are_replaced",
 ]
 
 ["106.13"]
