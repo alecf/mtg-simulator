@@ -102,11 +102,14 @@ status = "implemented"
 code = [
   "crates/engine/src/combat.rs::needs",
   "crates/engine/src/event.rs::excess",
+  "crates/engine/src/lethal.rs::touch",
+  "crates/engine/src/lethal.rs::works",
 ]
 tests = [
   "crates/cards/tests/rules/battles.rs::excess_damage",
   "crates/cards/tests/rules/combat_corners.rs::trample_beside_deathtouch",
   "crates/cards/tests/rules/conditional_combat.rs::a_trampler_before_deathtouch",
+  "crates/cards/tests/rules/conditional_combat.rs::every_shared_division",
   "crates/cards/tests/rules/conditional_combat.rs::excess_damage_of_two_sources",
   "crates/cards/tests/rules/damage.rs::trample_and_deathtouch",
   "crates/cards/tests/rules/entering_combat.rs::deathtouch_twice",
@@ -1089,19 +1092,22 @@ tests = [
 hash = "6cf9462bb4c1"
 status = "implemented"
 code = [
-  "crates/engine/src/combat.rs::left_over",
+  "crates/engine/src/combat.rs::limits",
   "crates/engine/src/combat.rs::needs",
   "crates/engine/src/combat.rs::recipients",
   "crates/engine/src/decision.rs",
+  "crates/engine/src/lethal.rs",
 ]
 tests = [
   "crates/cards/tests/rules/battles.rs::trampling_over_a_blocker_to_a_battle",
   "crates/cards/tests/rules/combat_corners.rs::trample_beside_deathtouch",
   "crates/cards/tests/rules/combat_corners.rs::trample_with_two_blockers",
   "crates/cards/tests/rules/conditional_combat.rs::a_trampler_before_deathtouch",
+  "crates/cards/tests/rules/conditional_combat.rs::every_shared_division",
   "crates/cards/tests/rules/conditional_combat.rs::relying_on_the_second_trampler",
   "crates/cards/tests/rules/conditional_combat.rs::two_tramplers_blocked_by_one",
   "crates/cards/tests/rules/conditional_combat.rs::two_tramplers_blocked_by_two",
+  "crates/cards/tests/rules/conditional_combat.rs::two_tramplers_share_two_blockers",
   "crates/cards/tests/rules/damage.rs::lethal_damage_from_several",
   "crates/cards/tests/rules/damage.rs::lethal_damage_shared_by_two_with_trample",
   "crates/cards/tests/rules/damage.rs::trample",
@@ -1119,14 +1125,18 @@ examples = [
 hash = "edbd73031035"
 status = "implemented"
 code = [
+  "crates/engine/src/combat.rs::limits",
   "crates/engine/src/combat.rs::needs",
   "crates/engine/src/combat.rs::recipients",
   "crates/engine/src/decision.rs",
   "crates/engine/src/keywords.rs::variant_of",
   "crates/engine/src/keywords.rs::written",
+  "crates/engine/src/lethal.rs::beyond",
 ]
 tests = [
   "crates/cards/tests/rules/combat_corners.rs::deathtouch_and_a_planeswalker",
+  "crates/cards/tests/rules/conditional_combat.rs::every_shared_division",
+  "crates/cards/tests/rules/conditional_combat.rs::relying_on_one_that_is_blocked",
   "crates/cards/tests/rules/damage.rs::trample_over_planeswalkers",
   "crates/engine/src/decision.rs::picks_reach_every_division_with_ranks",
 ]

@@ -48,10 +48,10 @@ Interpretations of the CR and significant engineering choices, newest last.
   the player who arranged them.
 - **Invented cards in tests** are allowed only where no real card was found that shows
   what a rule says (`Scenario::define`); the test says so.
-- **Two blockers that each block the same two attackers with trample**: what has to be
-  left for the second attacker is worked out blocker by blocker, so in a few such
-  cases a legal division of the first one's damage isn't offered (702.19b). An illegal
-  one never is.
+- **Several attackers with trample assign their damage one after the other**, although only the
+  total has to be right (510.1e). A division is accepted if those that come later can still
+  do what is left of the lethal damage (`lethal.rs`). One that may assign its damage as though it
+  weren't blocked isn't relied on for that, since its controller has yet to decide.
 - **"The next time" covers all the damage dealt at once** that the effect applies to, by one
   source or several, to one recipient or several (615.8). What else the effect does counts all
   of it. A shield for an amount is divided by the affected player in one decision (615.7).

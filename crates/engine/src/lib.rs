@@ -36,6 +36,7 @@ pub mod keywords;
 mod kinds;
 pub mod layers;
 pub mod leaving;
+pub mod lethal;
 mod limits;
 pub mod markers;
 pub mod merged;

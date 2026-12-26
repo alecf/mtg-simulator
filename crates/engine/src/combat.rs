@@ -7,6 +7,7 @@ use crate::{
     event::{Event, Joins},
     frame::Frame,
     kinds::Has,
+    lethal::{Later, Need, Shared},
     pairing::{Least, Most, Pair, Pairing},
     state::*,
     types::{CardType, Entity, ObjId, PlayerId},
@@ -1075,49 +1076,78 @@ impl Game {
         }
         (enough.unwrap_or(0).max(0) as u32).saturating_sub(there)
     }
-    /// How much of what these need can't be left to the creatures that assign theirs
-    /// after `source`. The damage of all of them together has to be lethal, not that of
-    /// each. [CR 510.1e, 702.19b]
-    fn left_over(&self, of: &[(Entity, u32)], f: &CombatDamage) -> Vec<u32> {
-        let mut needs: Vec<_> = of.iter().map(|e| self.needs(*e, &f.events)).collect();
+    /// The limits on how this creature's damage is divided. The damage of all of them together
+    /// has to be lethal, not that of each, so it can leave some to others. [CR 510.1e, 702.19b]
+    fn limits(
+        &self,
+        source: ObjId,
+        to: &[(Entity, u32)],
+        f: &CombatDamage,
+    ) -> (Vec<Rank>, Option<Shared>) {
+        let highest = to.iter().map(|(_, rank)| *rank).max().unwrap_or(0);
+        if highest == 0 && f.owed.is_empty() {
+            return (vec![], None);
+        }
         // Blockers assign last, and to others. The rest of the attackers have trample.
+        let mut later = vec![];
         for o in &f.left[..f.left.len() - 1] {
             // It might not assign any to those that block it.
-            if self.may_assign_as_unblocked(*o) {
+            let attacks = self.turn.attackers.iter().any(|a| a.obj == *o);
+            if !attacks || self.may_assign_as_unblocked(*o) {
                 continue;
             }
-            let mut power = self.strength(*o, PowerUse::AssignDamage).max(0) as u32;
-            let deathtouch = self.chars(*o).has(Keyword::Deathtouch);
-            let can = self.recipients(*o, false);
-            for (e, need) in of.iter().zip(&mut needs).filter(|(e, _)| can.contains(e)) {
-                let all = if deathtouch && e.1 == 0 { (*need).min(1) } else { *need };
-                let n = all.min(power);
-                *need = if n == all { 0 } else { *need - n };
-                power -= n;
+            let power = self.strength(*o, PowerUse::AssignDamage).max(0) as u32;
+            later.push((
+                power,
+                self.chars(*o).has(Keyword::Deathtouch),
+                self.recipients(*o, false),
+            ));
+        }
+        let mut all = to.to_vec();
+        all.extend(f.owed.iter().filter(|e| !to.contains(e)));
+        later.retain(|(power, _, whom)| *power > 0 && whom.iter().any(|e| all.contains(e)));
+        // One that is to help with a planeswalker has to deal with its own blockers first.
+        for e in later.iter().flat_map(|l| &l.2).filter(|(_, rank)| *rank == 0) {
+            if !all.contains(e) {
+                all.push(*e);
             }
         }
-        needs
-    }
-    /// The limits on how this creature's damage is divided.
-    fn ranks(&self, source: ObjId, to: &[(Entity, u32)], f: &CombatDamage) -> Vec<Rank> {
-        let own = |need: u32, rank| {
-            let one = rank == 0 && self.chars(source).has(Keyword::Deathtouch);
-            if one { need.min(1) } else { need }
-        };
-        let owed = self.left_over(&f.owed, f);
-        let mut all = f.owed.clone();
-        all.extend(to.iter().filter(|e| !f.owed.contains(e)));
-        let lethal = self.left_over(&all, f);
-        let find = |of: &[(Entity, u32)], needs: &[u32], e: &(Entity, u32)| {
-            of.iter().position(|x| x == e).map_or(0, |i| own(needs[i], e.1))
-        };
-        let highest = to.iter().map(|(_, rank)| *rank).max().unwrap_or(0);
-        let rank = |e: &(Entity, u32)| Rank {
+        let need = |e: &(Entity, u32)| Need {
             rank: e.1,
-            lethal: if e.1 < highest { find(&all, &lethal, e) } else { 0 },
-            least: find(&f.owed, &owed, e),
+            amount: self.needs(*e, &f.events),
+            owed: f.owed.contains(e),
         };
-        to.iter().map(rank).collect()
+        let needs: Vec<_> = all.iter().map(need).collect();
+        let at = |e: &(Entity, u32)| all.iter().position(|x| x == e);
+        let later: Vec<_> = later
+            .into_iter()
+            .map(|(power, deathtouch, whom)| {
+                let to = whom.iter().filter_map(at).filter(|i| needs[*i].amount > 0).collect();
+                Later { power, deathtouch, to }
+            })
+            .filter(|l| !l.to.is_empty())
+            .collect();
+        let deathtouch = self.chars(source).has(Keyword::Deathtouch);
+        // What the others can't do even if they do nothing else.
+        let least = |(i, need): (usize, &Need)| {
+            let others = later.iter().filter(|l| l.to.contains(&i));
+            let by = |l: &Later| if l.deathtouch && need.rank == 0 { u32::MAX } else { l.power };
+            let left = others.fold(need.amount, |n, l| n.saturating_sub(by(l)));
+            let least = if deathtouch && need.rank == 0 { left.min(1) } else { left };
+            Rank {
+                rank: need.rank,
+                lethal: if need.rank < highest { least } else { 0 },
+                least: if need.owed { least } else { 0 },
+            }
+        };
+        let mut ranks: Vec<_> = needs[..to.len()].iter().enumerate().map(least).collect();
+        // To get to a planeswalker that needs it, it has to go beyond the blockers. [CR 702.19c]
+        let goes = ranks.iter().filter(|r| r.least > 0).map(|r| r.rank).max().unwrap_or(0);
+        for r in ranks.iter_mut().filter(|r| r.rank < goes) {
+            r.least = r.lethal;
+        }
+        let shared = Shared { deathtouch, own: to.len(), needs, later };
+        (ranks, Some(shared).filter(|s| !s.later.is_empty()))
     }
     /// Who chooses how this creature's combat damage is divided, if that isn't its controller
     /// because of banding: the player whose creatures it fights. [CR 702.22j, 702.22k]
@@ -1183,7 +1213,7 @@ impl Game {
             }
         };
         let to = if amount > 0 { self.recipients(source, through) } else { vec![] };
-        let ranks = self.ranks(source, &to, &f);
+        let (ranks, shared) = self.limits(source, &to, &f);
         let amounts = match to.len() {
             0 => vec![],
             1 => vec![amount],
@@ -1194,10 +1224,14 @@ impl Game {
                     let player = self.divided_by_other(source).unwrap_or(own);
                     self.frames.push(Frame::CombatDamage(f));
                     let among = to.into_iter().map(|(e, _)| e).collect();
-                    let plain = ranks.iter().all(|r| r.rank == 0 && r.least == 0);
-                    let ranks = if plain { vec![] } else { ranks };
-                    let kind =
-                        Kind::Divide { total: amount, among, min_each: 0, ranks, most: vec![] };
+                    let kind = Kind::Divide {
+                        total: amount,
+                        among,
+                        min_each: 0,
+                        ranks,
+                        most: vec![],
+                        shared,
+                    };
                     return self.ask_about(player, Reason::CombatDamage, kind, Some(source));
                 }
             },

@@ -1476,6 +1476,7 @@ impl Game {
                                 min_each: 1,
                                 ranks: vec![],
                                 most: vec![],
+                                shared: None,
                             };
                             return self.ask(player, Reason::DivideAmongTargets, kind);
                         }

@@ -696,6 +696,10 @@ class DivideAmount:
     ranks: tuple[tuple[int, int, int], ...]
     #: The most that each of them can be given. Empty if there is no such limit.
     most: tuple[int, ...]
+    #: Whether creatures that assign damage later can do part of what `ranks` asks for. Those
+    #: amounts are then only what can't be left to them, and not every division that keeps to
+    #: them is legal: `Decision.allows` tells, and `Decision.next_picks` offers only legal ones.
+    shared: bool = False
 
 
 Kind = (
@@ -873,7 +877,8 @@ def _kind(j: Json) -> Kind:
         case {"Divide": k}:
             ranks = tuple((r["rank"], r["lethal"], r["least"]) for r in k["ranks"])
             among = tuple(map(_entity, k["among"]))
-            return DivideAmount(k["total"], among, k["min_each"], ranks, tuple(k["most"]))
+            most, shared = tuple(k["most"]), k["shared"] is not None
+            return DivideAmount(k["total"], among, k["min_each"], ranks, most, shared)
     raise ValueError(f"unknown decision {j!r}")
 
 

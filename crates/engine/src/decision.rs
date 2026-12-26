@@ -1,6 +1,7 @@
 //! Choices the engine needs from players, as data.
 
 use crate::{
+    lethal::Shared,
     pairing::{Pair, Pairing},
     state::{AbortReason, Game, GameResult, LogEntry, Zone},
     types::{Entity, ManaType, ObjId, PlayerId, Sector},
@@ -427,6 +428,9 @@ pub enum Kind {
         ranks: Vec<Rank>,
         /// The most that each of them can get; empty if there is no such limit.
         most: Vec<u32>,
+        /// If creatures that assign damage later can do part of what `ranks` is about: then those
+        /// amounts are only the least that can't be left to them, and this has to work out too.
+        shared: Option<Shared>,
     },
 }
 
@@ -548,7 +552,7 @@ impl Decision {
                 let v: Vec<_> = v.iter().map(|(b, a)| (*b, Entity::Object(*a))).collect();
                 p.check(&v).map_err(str::to_string)
             }
-            (Kind::Divide { total, among, min_each, ranks, most }, Answer::Divide(v)) => {
+            (Kind::Divide { total, among, min_each, ranks, most, shared }, Answer::Divide(v)) => {
                 ensure(most.iter().zip(v).all(|(m, n)| n <= m), "an amount is too large")?;
                 ensure(v.iter().all(|n| n >= min_each), "an amount is too small")?;
                 ensure(v.len() == among.len(), "one amount per object is needed")?;
@@ -557,7 +561,9 @@ impl Decision {
                 let ok = |(r, n): (&Rank, &u32)| *n == 0 || may_give(ranks, r.rank, v);
                 ensure(ranks.iter().zip(v).all(ok), "others need lethal damage first")?;
                 let ok = |(r, n): (&Rank, &u32)| *n >= r.least;
-                ensure(ranks.iter().zip(v).all(ok), "it needs more damage")
+                ensure(ranks.iter().zip(v).all(ok), "it needs more damage")?;
+                let ok = shared.as_ref().is_none_or(|s| s.allows(v));
+                ensure(ok, "the others can't assign the rest of the lethal damage")
             }
             _ => Err("the answer is of the wrong kind".to_string()),
         }
@@ -660,7 +666,7 @@ impl Decision {
                 };
                 steps.into_iter().map(pick).collect()
             }
-            Kind::Divide { total, among, min_each, ranks, most } => {
+            Kind::Divide { total, among, min_each, ranks, most, shared } => {
                 let amount = |p: &Pick| if let Pick::Assign(_, x) = p { *x } else { 0 };
                 let mut given: Vec<u32> = taken.iter().map(amount).collect();
                 if n == among.len() {
@@ -673,6 +679,9 @@ impl Decision {
                 let mut works = |x: u32| {
                     given.truncate(n);
                     given.push(x);
+                    if let Some(s) = shared {
+                        return s.can_finish(&given, left - x);
+                    }
                     let can = |r: &Rank| may_give(ranks, r.rank, &given);
                     ranks.is_empty()
                         || (x == 0 || can(&ranks[n]))
@@ -944,6 +953,7 @@ mod tests {
             min_each: 1,
             ranks: vec![],
             most: vec![],
+            shared: None,
         });
         assert_eq!(reachable(&d).len(), 3);
         assert!(d.check(&Answer::Divide(vec![4, 0, 0])).is_err());
@@ -953,6 +963,7 @@ mod tests {
             min_each: 0,
             ranks: vec![],
             most: vec![],
+            shared: None,
         });
         assert_eq!(reachable(&d).len(), 15);
         assert!(reachable(&d).contains(&Answer::Divide(vec![1, 0, 3])));
@@ -966,6 +977,7 @@ mod tests {
             min_each: 0,
             ranks: vec![],
             most: vec![2, 1, 2],
+            shared: None,
         };
         let ways = [[2, 1, 0], [2, 0, 1], [1, 1, 1], [1, 0, 2], [0, 1, 2]];
         let ways: HashSet<_> = ways.map(|v| Answer::Divide(v.to_vec())).into();
@@ -986,6 +998,7 @@ mod tests {
                 min_each: 0,
                 ranks: ranks.clone(),
                 most: vec![],
+                shared: None,
             };
             let found = reachable(&decision(kind));
             let to = |n: u32| (0..=total).filter(move |x| x + n <= total);

@@ -969,7 +969,7 @@ impl Game {
         let total = by.left().expect("it is a shield for some amount");
         let player = self.affected(&f.items[from[0]].event);
         f.asked = Some(Asked::Share(from, by.id.clone()));
-        let kind = Kind::Divide { total, among, min_each: 0, ranks: vec![], most };
+        let kind = Kind::Divide { total, among, min_each: 0, ranks: vec![], most, shared: None };
         self.ask_about(player, Reason::WhichDamage, kind, Some(by.id.source));
     }
     /// The events that an effect applies to at the same time as to this one, each with the
