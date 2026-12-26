@@ -41,6 +41,8 @@ static DB: LazyLock<CardDb> = LazyLock::new(|| {
        abilities: [Keyword(Survivors)]),
       (name: "Both", mana_cost: "{B}", supertypes: [Legendary], types: [Creature],
        abilities: [Keyword(Partner), Keyword(FriendsForever)]),
+      (name: "Admirer", mana_cost: "{G}", supertypes: [Legendary], types: [Creature],
+       abilities: [Named(word: PartnerWith, what: [Named("Lead")])]),
       (name: "Endless Library", mana_cost: "{U}", supertypes: [Legendary], types: [Creature],
        abilities: [DeckRule(NoMaximum)]),
       (name: "Small Friend", mana_cost: "{1}", types: [Creature], abilities: [
@@ -330,6 +332,8 @@ fn two_commanders() {
     }
     let bad = [
         ("Lead", "Red Lead"),
+        // Each has to name the other one.
+        ("Admirer", "Lead"),
         (rograkh, friend),
         (rograkh, "Lead"),
         (friend, "Survivor"),

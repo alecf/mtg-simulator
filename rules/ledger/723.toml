@@ -57,6 +57,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/preparing.rs::adventurous_eater",
+  "crates/cards/tests/rules/unnoticed.rs::a_flip_card_has_one_way_to_be_cast",
 ]
 
 ["723.3a"]

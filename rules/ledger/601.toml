@@ -125,6 +125,8 @@ tests = [
   "crates/cards/tests/rules/totals.rs::cheaper_for_some_targets",
   "crates/cards/tests/rules/totals.rs::more_for_each_target",
   "crates/cards/tests/rules/triggers.rs::a_trigger_with_a_target",
+  "crates/cards/tests/rules/unnoticed.rs::one_target_for_two_requirements",
+  "crates/cards/tests/rules/unnoticed.rs::one_target_of_two_is_required",
   "crates/cards/tests/rules/x.rs::x_defined_by_the_target",
   "crates/engine/src/card.rs::targets_that_depend_on_other_targets",
 ]
@@ -223,6 +225,7 @@ tests = [
   "crates/cards/tests/rules/making.rs::casting_with_more_mana",
   "crates/cards/tests/rules/mana.rs::restricted_mana_is_not_offered",
   "crates/cards/tests/rules/rare_keywords.rs::assist",
+  "crates/cards/tests/rules/unnoticed.rs::advice_about_paying",
 ]
 
 ["601.2h"]

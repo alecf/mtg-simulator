@@ -427,6 +427,7 @@ code = [
   "crates/engine/src/decks.rs::identity",
 ]
 tests = [
+  "crates/cards/tests/rules/commander.rs::another_one_of_a_component",
   "crates/cards/tests/rules/commander.rs::cards_from_outside_the_game",
   "crates/cards/tests/rules/second_look.rs::a_card_of_the_starting_deck_from_outside",
 ]

@@ -1,6 +1,6 @@
 # Progress
 
-**Milestone:** M10. M0 to M6 are done and tagged; M7 to M9 are done but for one mutation run and tags.
+**Milestone:** M0 to M10 are done and tagged. What is left is under "Next step".
 
 ## Done
 - M0: CR pinned and parsed (3,183 rules, 278 examples), ledger with generated
@@ -115,18 +115,16 @@
   (`rules/gen_reference.py`), and a test reads the phrases of the first as card data.
 
 ## Next step
-Close M7 to M9: one mutation run on the engine's changes since `bf23399` and on `crates/sim`, tests
-for real gaps, and the tags. Then `./verify --milestone 10` and its tag.
+What could follow: the four deferred rules (713.2d-g, meld pairs that aren't fixtures), and more mutants.
 
 ## Working quickly
 - Rules tests while editing: `CARGO_TARGET_DIR=target/fast cargo test --profile fast -p mtg-cards
   --test rules -- FILTER` (40 s for all of them, with the build). Property tests of one deck: the
   dev profile, not `--release`. A deck there on 12 or more City of Brass starts at 100 life, or its
   expensive cards never get cast.
-- Plain `./verify` for each commit, in the background; `--milestone N` to close a milestone. At most
-  two commits wait unverified. One heavy job at a time, under `nice`; mutants with 3 jobs at most.
-- At a milestone's end: the fresh reviewer first, then one mutation run on the core code changed in
-  it (try a few mutants first), then only the survivors again.
+- Plain `./verify` for each commit, in the background; `--milestone N` to close a milestone. One heavy
+  job at a time, under `nice`. A mutation run must stop whole process groups when time is up.
+- At a milestone's end: the fresh reviewer, a mutation run (a few first), then only the survivors again.
 - Write the cards, tests, and engine changes of a group before its first full test run; bigger
   groups where rules share machinery.
 
@@ -137,9 +135,11 @@ for real gaps, and the tags. Then `./verify --milestone 10` and its tag.
   test with `MTG_ENDS=1 … -- --nocapture`: it prints what stands for all final states, which has to stay
   the same. What is left is spread thinly: applying the layers (a third of it for the invariant
   check), working out which actions are possible, and copying the game for `with_form`/`as_played`.
-- Mutation run of M6 (844 mutants): 32 survived. All but two make no difference that can be seen, or
-  only for combinations no real card is known to have (costs of two abilities with one name, 607.5;
-  a copy of a modal epic spell). The two were about a gift with several opponents; there is a test now.
+- Mutation runs: M6 had 2 real gaps among 844 mutants. For M7 to M10, a random sample of 480 of 5,357:
+  49 didn't compile, 328 were caught, 103 weren't. New tests (`unnoticed.rs`, `judgement.rs`) catch 34
+  of the 51 in the engine, and 22 of the 52 in `crates/sim`. The other 17 in the engine only skip a
+  shortcut or make no difference found with real cards; the other 30 are weights, ties, and messages
+  of the players. More gaps like the 34 are to be expected among the mutants not tried.
 - Each example of an `implemented` rule needs a test with the tag `RULE#n`, or a reason
   (`ledger.py set` with "RULE#n reason"). `rules/milestones.py examples` checks it.
 

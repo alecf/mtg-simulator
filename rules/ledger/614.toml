@@ -29,6 +29,7 @@ tests = [
   "crates/cards/tests/rules/replacing.rs::losing_life_instead",
   "crates/cards/tests/rules/replacing.rs::rest_in_peace",
   "crates/cards/tests/rules/replacing.rs::worship",
+  "crates/cards/tests/rules/unnoticed.rs::two_mana_at_once_are_replaced",
 ]
 
 ["614.1b"]

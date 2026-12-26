@@ -17,6 +17,7 @@ code = [
   "crates/engine/src/merged.rs::merge",
 ]
 tests = [
+  "crates/cards/tests/rules/commander.rs::another_one_of_a_component",
   "crates/cards/tests/rules/mutating.rs::a_copy_of_the_spell",
   "crates/cards/tests/rules/mutating.rs::over_and_under",
 ]
@@ -125,6 +126,7 @@ code = [
   "crates/engine/src/merged.rs::turn_over",
 ]
 tests = [
+  "crates/cards/tests/rules/mutating.rs::a_component_that_can_not_transform",
   "crates/cards/tests/rules/mutating.rs::double_faced_components",
   "crates/cards/tests/rules/reviewed_cards.rs::a_merged_werewolf",
 ]
@@ -203,4 +205,6 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/mutating.rs::leyline_and_merged_tokens",
+  "crates/cards/tests/rules/mutating.rs::leyline_and_nothing_but_tokens",
+  "crates/cards/tests/rules/unnoticed.rs::a_token_is_no_card",
 ]

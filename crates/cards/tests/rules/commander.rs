@@ -262,6 +262,26 @@ fn a_merged_commander() {
     assert_eq!(s.names(A, Zone::Hand), ["Gemrazer"]);
 }
 
+// A card with the name of one of its components can't come in. [CR 903.11a, 731.2]
+#[test]
+fn another_one_of_a_component() {
+    let s = scene().battlefield(A, "Runeclaw Bear; 4 Forest").hand(A, "2 Fetch");
+    let mut s = s.sideboard(A, "2 Gemrazer; Memnite").start(A, PrecombatMain);
+    begin(s.cast(A, "Fetch"));
+    assert_eq!(s.candidates(), ["Gemrazer", "Gemrazer", "Memnite"]);
+    let one = s.find(Zone::Outside, A, "Gemrazer");
+    s.answer(Answer::Select(vec![one.into()])).begin_cast(A, "Gemrazer");
+    s.expects(A, Reason::WhichCost);
+    let mutate = |c: &Choice| matches!(c, Choice::AlternativeCost(_));
+    let way = s.options().into_iter().find(mutate).unwrap();
+    begin(s.choose(way).target(&["Runeclaw Bear"]).pay()).yes_no(A, Reason::MergeOver, true);
+    while !s.stack().is_empty() {
+        s.pass_or_decline();
+    }
+    begin(s.to_turn(A, Upkeep).cast(A, "Fetch"));
+    assert_eq!(s.candidates(), ["Memnite"]);
+}
+
 // ---- Combat damage ----
 
 // 21 from one of them over the whole game, whoever controls it. Two count separately.

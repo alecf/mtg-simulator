@@ -57,6 +57,7 @@ tests = [
   "crates/cards/tests/rules/triggers.rs::gaining_life",
   "crates/cards/tests/rules/triggers.rs::leaving_is_not_dying",
   "crates/cards/tests/rules/triggers.rs::triggering_once_each_turn",
+  "crates/cards/tests/rules/unnoticed.rs::who_played_a_land",
 ]
 
 ["603.2a"]

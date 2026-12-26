@@ -77,6 +77,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/insets.rs::halves_of_a_split_card",
+  "crates/cards/tests/rules/unnoticed.rs::the_types_of_two_halves",
 ]
 
 ["709.4a"]
@@ -249,6 +250,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/halves.rs::a_room",
   "crates/cards/tests/rules/halves.rs::doors_of_a_room",
+  "crates/cards/tests/rules/unnoticed.rs::unlocking_the_right_half",
 ]
 
 ["709.5i"]

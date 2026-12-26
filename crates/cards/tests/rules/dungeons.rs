@@ -17,6 +17,9 @@ const CARDS: &str = r#"[
     Spell(effects: [PutCounters(kind: "rad", count: N(3), on: You)])]),
   (name: "Fight On", mana_cost: "{0}", types: [Instant], abilities: [
     Spell(targets: [(what: [Type(Creature)])], effects: [Damage(to: You, amount: N(1))])]),
+  (name: "Toll", types: [Enchantment], abilities: [
+    Triggered(when: CompletesDungeon(who: Players), body: (effects: [
+      LoseLife(who: TriggeringPlayer, amount: N(1))]))]),
   (name: "Banner", types: [Enchantment], abilities: [
     Static(what: [Type(Creature), ControlledBy(All([Holds(Monarch)]))],
       does: [Boost(power: N(1))])]),
@@ -75,7 +78,8 @@ fn scry(s: &mut Play) {
 // [CR 309.5, 309.5a, 309.6, 309.7, 701.49a, 701.49b, 704.5t]
 #[test]
 fn through_a_dungeon() {
-    let mut s = scene().hand(A, "4 Venture").start(A, PrecombatMain);
+    let s = scene().hand(A, "4 Venture").battlefield(B, "Toll");
+    let mut s = s.start(A, PrecombatMain);
     assert_eq!((room(&s), s.names(A, Zone::Command).len()), (None, 0));
     enter(&mut s, "Lost Mine of Phandelver");
     assert_eq!(room(&s).unwrap(), "Cave Entrance");
@@ -99,6 +103,8 @@ fn through_a_dungeon() {
     assert_eq!(s.names(A, Zone::Hand), ["Plains"]);
     assert_eq!((room(&s), completed(&s)), (None, vec!["Lost Mine of Phandelver".to_string()]));
     assert!(s.names(A, Zone::Command).is_empty());
+    s.resolve();
+    assert_eq!((s.life(A), s.life(B)), (20, 19));
     s.game.check_invariants().unwrap();
 }
 

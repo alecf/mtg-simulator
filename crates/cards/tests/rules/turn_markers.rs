@@ -347,6 +347,19 @@ fn several_players_leave() {
     assert_eq!(markers(&s)[0].0, 3);
 }
 
+// That of A was designated twice, so that of I, which is to its right, goes as well, and no other.
+// [CR 807.4g]
+#[test]
+fn one_of_two_removals_is_passed_on() {
+    let mut s = scene(12).start(A, PrecombatMain);
+    for p in [B, F, G, H, C] {
+        leave(&mut s, p);
+    }
+    until(&mut s, |s| s.game.markers().len() == 1);
+    turns(&mut s, 4);
+    assert_eq!(markers(&s).iter().map(|m| m.0).collect::<Vec<_>>(), [2]);
+}
+
 // Who is next to whom is settled again as the next turn begins. [CR 807.4h]
 #[test]
 fn ranges_after_somebody_left() {
@@ -375,6 +388,42 @@ fn this_turn() {
     assert_eq!(s.game.chars(s.permanent("Memnite")).power, Some(3));
     until(&mut s, |s| markers(s)[0].1 == B);
     assert_eq!(s.game.chars(s.permanent("Memnite")).power, Some(1));
+}
+
+// The next turn of another marker begins during this one, and nothing is forgotten because of
+// that. [CR 807.4]
+#[test]
+fn a_new_turn_elsewhere() {
+    let mut s = scene(9).hand(A, "2 Forest; 60 Rise").start(A, PrecombatMain);
+    until(&mut s, |s| now(s).0 == A && s.decision().player == A);
+    s.play_land(A, "Forest");
+    while markers(&s)[1] != (2, F, true) {
+        until(&mut s, |s| now(s).0 == A && s.stack().is_empty() && s.decision().player == A);
+        s.cast(A, "Rise").pass();
+    }
+    until(&mut s, |s| now(s).0 == A && s.stack().is_empty() && s.decision().player == A);
+    assert_eq!((now(&s).1, markers(&s)[1].1), (PrecombatMain, F));
+    assert!(!s.offers("Forest"));
+}
+// Who controls one of the players whose turns these are has no say in the turn of the other.
+// [CR 724.1, 724.5, 807.4]
+#[test]
+fn controlling_one_of_two_turns() {
+    let control = r#"[(name: "Enslave", mana_cost: "{0}", types: [Instant], abilities: [
+      Spell(targets: [(what: [Player])], effects: [ControlNextTurn(who: Target(0))])])]"#;
+    let mut s = scene(8).define(control).hand(A, "Enslave").start(A, PrecombatMain);
+    until(&mut s, |s| now(s).0 == A && s.decision().player == A);
+    s.begin_cast(A, "Enslave").target(&["B"]).pay();
+    let mut seen = [0, 0];
+    until(&mut s, |s| markers(s)[0] == (1, B, true));
+    while markers(&s)[0].1 == B {
+        let d = s.decision();
+        let decides = if d.player == B { A } else { d.player };
+        assert_eq!(d.decider, decides, "in the turn of {:?}", now(&s).0);
+        seen[usize::from(d.player == B)] += 1;
+        s.pass_or_decline();
+    }
+    assert!(seen[0] > 0 && seen[1] > 0);
 }
 
 // Two combats at once, each to the left. [CR 807.2b, 807.4]

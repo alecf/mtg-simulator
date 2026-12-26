@@ -11,6 +11,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/new_games.rs::restart",
+  "crates/cards/tests/rules/unnoticed.rs::records_of_a_game_that_begins_again",
 ]
 
 ["728.1a"]

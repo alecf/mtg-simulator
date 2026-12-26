@@ -89,6 +89,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/insets.rs::copies_of_an_omen",
   "crates/cards/tests/rules/reviewed_cards.rs::the_copy_of_an_omen_shuffles",
+  "crates/cards/tests/rules/unnoticed.rs::a_copy_that_does_not_shuffle",
 ]
 
 ["721.3d"]

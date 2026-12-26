@@ -33,6 +33,7 @@ tests = [
   "crates/cards/tests/rules/counters.rs::power_and_toughness",
   "crates/cards/tests/rules/counters.rs::toughness_zero",
   "crates/cards/tests/rules/layers.rs::setting_comes_before_adding",
+  "crates/cards/tests/rules/unnoticed.rs::counters_on_a_card_in_exile",
   "crates/engine/src/types.rs::counters_with_power_and_toughness",
 ]
 

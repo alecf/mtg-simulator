@@ -83,6 +83,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/leaving_corners.rs::another_defending_player_leaves",
   "crates/cards/tests/rules/multiplayer.rs::blocks_of_several_players",
+  "crates/cards/tests/rules/unnoticed.rs::blocks_in_turn_order_from_anywhere",
 ]
 
 ["802.4a"]
