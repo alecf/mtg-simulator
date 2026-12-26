@@ -112,7 +112,10 @@ impl Game {
         const INDIRECT: Kinds = Kinds::these(&[Has::PlayersHave]);
         let asked = move |a: &Ability| kinds.is_none_or(|k| k.has(a));
         let may_have = move |o: &ObjId| kinds.is_none_or(|k| self.kinds(*o).meets(k.and(INDIRECT)));
-        let all = self.battlefield.iter().chain(&self.command).chain(&self.stack);
+        let any = kinds.is_none_or(|k| self.kinds_at_work().meets(k.and(INDIRECT)));
+        let field = if any { &self.battlefield[..] } else { &[] };
+        let others = if any { [&self.command[..], &self.stack] } else { [&[][..]; 2] };
+        let all = field.iter().chain(others.into_iter().flatten());
         // Commanders and Attraction cards that lie in the command zone do nothing there.
         // [CR 113.6]
         let card = |o: &ObjId| {

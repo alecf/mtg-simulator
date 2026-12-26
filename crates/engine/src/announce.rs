@@ -350,6 +350,9 @@ fn take_generic(cost: &mut ManaCost, mut less: u32) {
     }
 }
 
+/// Abilities of one permanent that can pay for something, with what each mana they make can be.
+type Ways = Vec<(Choice, Vec<Vec<Mana>>)>;
+
 impl Game {
     pub(crate) fn mana_ability(&self, player: PlayerId, obj: ObjId, ability: u32) -> ManaAbility {
         let i = ability as usize;
@@ -2892,7 +2895,8 @@ impl Game {
     /// Perhaps only with what everybody can see.
     fn means_among(&self, p: PlayerId, in_sight: bool) -> Means {
         // Mana added by triggered abilities each time a permanent is tapped for mana.
-        let on_field = self.battlefield.iter().flat_map(|o| self.chars(*o).triggered());
+        let on_field = self.battlefield.iter().filter(|o| self.has_kind(**o, Has::Triggered));
+        let on_field = on_field.flat_map(|o| self.chars(*o).triggered());
         let extra: usize = on_field
             .map(|(_, a)| a)
             .chain(self.delayed.iter().map(|d| &d.ability))
@@ -3005,6 +3009,71 @@ impl Game {
             }
         }
         Sources::Exact(all)
+    }
+
+    /// While mana abilities can be activated to pay for something, a good choice of what to do next:
+    /// it leaves creatures untapped if it can, and then what makes the most types of mana. `None`
+    /// if nothing is being paid, or if this can't tell. It only uses what the player who pays can
+    /// see. [CR 601.2g, 602.2b]
+    pub fn payment_advice(&self) -> Option<Choice> {
+        let Some(Frame::Pay(f)) = self.frames.last() else { return None };
+        if !matches!(f.stage, PayStage::Window) {
+            return None;
+        }
+        let p = f.player;
+        // What each ability of a permanent makes, for the permanents that matter least first.
+        let mut makers: Vec<(ObjId, Ways)> = vec![];
+        for c in self.mana_abilities(p) {
+            let Choice::Activate { obj, ability } = c else { continue };
+            let chars = self.chars(obj);
+            let (_, a) = chars.activated().find(|(i, _)| *i == ability as usize)?;
+            let made = self.mana_made(obj, p, a, &mut Producers::new());
+            let Some(made) = made.filter(|_| a.cost == [Cost::Tap]) else { continue };
+            let made = self.usable(&made, &f.scope).into_owned();
+            match makers.iter_mut().find(|m| m.0 == obj) {
+                Some(m) => m.1.push((c, made)),
+                None => makers.push((obj, vec![(c, made)])),
+            }
+        }
+        makers.sort_by_cached_key(|(obj, ways)| {
+            let mut kinds: Vec<_> =
+                ways.iter().flat_map(|w| w.1.iter().flatten()).map(|m| m.kind).collect();
+            kinds.sort();
+            kinds.dedup();
+            (self.chars(*obj).is(CardType::Creature), kinds.len())
+        });
+        let helpers = self.helpers(p, &f.cost, &f.scope);
+        let pool = self.usable(&self.pool(p), &f.scope).into_owned();
+        // Any one of the abilities of a permanent can be used.
+        let any = |ways: &Ways| {
+            let most = ways.iter().map(|w| w.1.len()).max().unwrap_or(0);
+            vec![ways.iter().flat_map(|w| w.1.iter().flatten().cloned()).collect::<Vec<_>>(); most]
+        };
+        let enough = |now: &[Vec<Mana>], rest: &[(ObjId, Ways)]| {
+            let all = pool.iter().chain(now).cloned();
+            let all: Vec<_> = all.chain(rest.iter().flat_map(|m| any(&m.1))).collect();
+            covers(&f.mana, &all, &helpers)
+        };
+        if !enough(&[], &makers) {
+            return None;
+        }
+        // Do without as many as possible, beginning with those that matter most.
+        for i in (0..makers.len()).rev() {
+            let one = makers.remove(i);
+            if !enough(&[], &makers) {
+                makers.insert(i, one);
+            }
+        }
+        if makers.is_empty() {
+            return Some(Choice::Pay);
+        }
+        let (_, ways) = makers.remove(0);
+        ways.iter().find(|w| enough(&w.1, &makers)).map(|w| w.0)
+    }
+    /// Whether what is being paid for at this moment can still be paid for, if mana abilities can be
+    /// activated for it. [CR 601.2g]
+    pub fn payment_in_sight(&self) -> bool {
+        self.payment_advice().is_some()
     }
 
     /// "When that mana is spent". Each mana triggers by itself. [CR 106.6]

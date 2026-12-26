@@ -605,8 +605,8 @@ impl Game {
     /// Calling it again without answering returns the same decision.
     pub fn run(&mut self) -> Option<&Decision> {
         loop {
-            // [CR 730.1a]
-            if self.result.is_some() && self.main.is_some() {
+            // Several at once if the simulation was cut short. [CR 730.1a]
+            while self.result.is_some() && self.main.is_some() {
                 self.end_subgame();
             }
             if self.result.is_some() || self.pending.is_some() {
@@ -660,6 +660,8 @@ impl Game {
     /// separately for each owner, and future randomness is reseeded. Work in progress stays, but a
     /// question for someone else is withdrawn, since its options depend on what
     /// they hold; `run` asks it afresh.
+    ///
+    /// Games that `viewer` can't tell apart have the same samples.
     pub fn sample(&self, viewer: PlayerId, seed: u64) -> Game {
         let mut g = self.clone();
         // The cards are relabelled, not the objects, so everything that refers to
@@ -700,6 +702,8 @@ impl Game {
             pools.extend([attractions, schemes, planes, agendas]);
             for mut cards in pools {
                 let mut rest: Vec<CardId> = cards.iter().map(|c| c.0).collect();
+                // Whatever order they are really in makes no difference.
+                rest.sort_by_key(|c| (self.card(*c).digest, *c));
                 rng.shuffle(&mut rest);
                 // What was cast face down has a morph or disguise ability, and it shows which.
                 // [CR 702.37c, 702.37d, 702.168c, 708.6]

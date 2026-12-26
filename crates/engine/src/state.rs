@@ -630,6 +630,8 @@ pub(crate) struct Objects {
     /// For each in the list, what kinds of abilities it has, once that has been asked. Any change
     /// makes that unknown again.
     known: Vec<Known>,
+    /// See `Game::kinds_at_work`.
+    pub(crate) at_work: Known,
 }
 
 impl PartialEq for Objects {
@@ -660,6 +662,7 @@ impl From<Vec<Arc<Object>>> for Objects {
             known: vec![Known::default(); list.len()],
             list,
             index: vec![],
+            at_work: Known::default(),
         };
         all.reindex(0);
         all
@@ -687,10 +690,12 @@ impl Objects {
         let i = self.position(id).expect("no such object");
         self.settled[i] = false;
         self.known[i] = Known::default();
+        self.at_work = Known::default();
         Arc::make_mut(&mut self.list[i])
     }
     pub fn insert(&mut self, mut o: Object) {
         o.first_controller = o.first_controller.or(o.controller);
+        self.at_work = Known::default();
         let i = self.list.partition_point(|x| x.id < o.id);
         if let Some(x) = self.list.get_mut(i).filter(|x| x.id == o.id) {
             debug_assert!(x.departed.is_some());
@@ -719,6 +724,7 @@ impl Objects {
     pub fn unsettle(&mut self) {
         self.settled.fill(false);
         self.known.fill(Known::default());
+        self.at_work = Known::default();
     }
     pub(crate) fn known(&self, id: ObjId) -> Option<&Known> {
         self.position(id).map(|i| &self.known[i])
@@ -734,6 +740,7 @@ impl Objects {
         self.known.retain(|_| *keep.next().expect("one for each"));
         // Ids of those that are gone have to be cleared too.
         if self.list.len() < before {
+            self.at_work = Known::default();
             self.index.clear();
             self.reindex(0);
         }

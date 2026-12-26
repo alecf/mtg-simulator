@@ -26,6 +26,24 @@ impl When {
     fn parts(&self) -> &[When] {
         if let When::AnyOf(v) = self { v } else { std::slice::from_ref(self) }
     }
+    /// Whether one of these events is of a kind that this can be about. Most events are about nothing
+    /// that is being waited for, so this saves looking closer.
+    fn could_be_one_of(&self, events: &[Event]) -> bool {
+        events.iter().any(|e| match self {
+            When::Step { step, .. } => matches!(e, Event::StepBegins { step: s, .. } if s == step),
+            When::MainPhase { .. } => matches!(e, Event::StepBegins { step, .. } if step.is_main()),
+            When::Moves { .. } => {
+                matches!(e, Event::Move(_) | Event::Leave { .. } | Event::CreateToken { .. })
+            }
+            When::Damage { .. } => matches!(e, Event::Damage { .. }),
+            When::LosesLife { .. } => matches!(e, Event::LoseLife { .. }),
+            When::Takes { .. } => matches!(e, Event::Take { .. }),
+            When::RollsPlanarDie { .. } => matches!(e, Event::PlanarDie { .. }),
+            When::Casts { .. } => matches!(e, Event::SpellCast { .. }),
+            When::Attacks { .. } => matches!(e, Event::Attack { .. }),
+            _ => true,
+        })
+    }
     /// "When you cycle this card", "when you discard this card": that works wherever the card is
     /// then. [CR 702.29c]
     fn is_discarded(&self) -> bool {
@@ -88,7 +106,7 @@ impl Game {
                 let revealed = o.zone == Zone::Planes;
                 let works = o.works_in(a.zone) || revealed || tied;
                 let works = works || when.iter().any(|w| w.is_discarded());
-                if !works || when.is_empty() {
+                if !works || !when.iter().any(|w| w.could_be_one_of(events)) {
                     continue;
                 }
                 if !self.chapter_can_trigger(source, index) {
@@ -128,8 +146,10 @@ impl Game {
         }
         // Those that nothing has. [CR 702.179d]
         let rules = self.chars_arc(Object::RULES);
+        let could = |a: &Triggered| a.when.parts().iter().any(|w| w.could_be_one_of(events));
+        let could: Vec<_> = rules.triggered().filter(|(_, a)| could(a)).collect();
         for you in self.apnap().collect::<Vec<_>>() {
-            for (index, a) in rules.triggered() {
+            for &(index, a) in &could {
                 let id = rules.ability_id(index);
                 let scope = Scope::new(Object::RULES, you).given(id);
                 let when: Vec<_> = a.when.parts().iter().collect();
@@ -150,6 +170,10 @@ impl Game {
                 ..Scope::new(d.source, d.controller)
             };
             let when: Vec<_> = d.ability.when.parts().iter().collect();
+            if !when.iter().any(|w| w.could_be_one_of(events)) {
+                i += 1;
+                continue;
+            }
             let mut causes = self.all_causes(&d.ability, &when, events, &scope, &|_| d.x);
             let pending = |cause, or| {
                 let ability = StackAbility::triggered(d.source, &d.ability, None);

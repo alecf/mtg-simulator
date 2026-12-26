@@ -3,6 +3,7 @@
 use crate::{
     card::Keyword,
     event::Event,
+    kinds::{Has, Kinds},
     state::Game,
     types::{ObjId, PlayerId, TimeOfDay},
 };
@@ -31,7 +32,13 @@ impl Game {
     /// What daybound and nightbound do any time something is so. A permanent that has one of them
     /// is turned without anything that could replace that. [CR 702.145c, 702.145d, 702.145f, 702.145g]
     pub(crate) fn day_and_night(&self) -> Vec<Event> {
-        let with = |k| self.battlefield.iter().copied().filter(move |o| self.chars(*o).has(k));
+        if self.time.is_none() && !self.kinds_at_work().meets(Kinds::these(&[Has::Keyword])) {
+            return vec![];
+        }
+        let with = |k| {
+            let has = move |o: &ObjId| self.has_kind(*o, Has::Keyword) && self.chars(*o).has(k);
+            self.battlefield.iter().copied().filter(has)
+        };
         let turns = |k| with(k).filter(move |o| self.can_transform_by(*o, Some(k)));
         let is_back = |o: &ObjId| self.is_back_up(*o);
         let turn = |obj| Event::Transform { obj };

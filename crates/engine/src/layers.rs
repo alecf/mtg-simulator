@@ -13,7 +13,7 @@ use crate::{
     eval::{Paying, Scope},
     event::Event,
     keywords::{self, spelled_out, written},
-    kinds::Has,
+    kinds::{Has, Kinds},
     state::{Game, ObjKind, Object, Step, Zone},
     types::{
         CardType, CardTypes, Color, DEFENSE, Designations, Entity, HONE, LOYALTY, ObjId, PlayerId,
@@ -929,8 +929,7 @@ impl Game {
     }
     /// What abilities give to this spell as it is cast, unless they have. [CR 610.5]
     fn gained_as_cast(&self, spell: ObjId, by: PlayerId) -> Vec<Lasting> {
-        let mut there = self.battlefield.iter().chain(&self.command);
-        if !there.any(|o| self.has_kind(*o, Has::AsCast)) {
+        if !self.kinds_at_work().meets(Kinds::these(&[Has::AsCast])) {
             return vec![];
         }
         let casting = Scope::new(spell, by).paying(Paying::Cast);

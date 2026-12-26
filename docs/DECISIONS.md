@@ -428,3 +428,18 @@ decklist) until a card has been brought in without being shown.
 - **Cards from outside a Commander game** (903.11a) that don't fit the commander, or that share a name
   with a card their owner has in the game, aren't among those that can be chosen. For a companion, its
   special action isn't offered.
+
+## Built-in players (brief, section 8)
+- **Only what the player can see.** An agent gets a `Seat`, which gives it the question, an
+  observation, and sampled games, never the true one. `Game::sample` sorts the unknown cards before it
+  shuffles them, so games a player can't tell apart have the same samples, and the same agent gives
+  the same answer in them. A test plays both and compares every answer.
+- **The heuristic player tries things out** in one sampled game per decision and takes what `worth`
+  likes best once the stack is empty, or after combat damage. Rules of thumb decide about mulligans,
+  paying, attacks, and blocks. So it needs no knowledge of single cards, but it never plans for a later
+  turn, holds nothing back, and doesn't play around what an opponent could have.
+- **A budget in answers, not in time.** Each decision may go through a fixed number of answers, so
+  that results are the same on any computer. On crowded boards it looks less far.
+- **What fails isn't tried again.** An attack or a spell whose costs can't be paid after all is taken
+  back (734.1). Whoever then chose the same again would go on forever, so it remembers for the step.
+- **The idle player** keeps and passes: the opponent for goldfishing.

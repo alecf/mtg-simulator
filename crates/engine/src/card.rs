@@ -4014,7 +4014,7 @@ impl Target {
 }
 
 impl Body {
-    pub(crate) fn all_effects(&self) -> impl Iterator<Item = &Effect> {
+    pub fn all_effects(&self) -> impl Iterator<Item = &Effect> {
         let modes = self.modes.iter().flat_map(|m| &m.options);
         self.effects.iter().chain(modes.flat_map(|b| b.effects.iter()))
     }
