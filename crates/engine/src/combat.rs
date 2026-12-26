@@ -803,6 +803,16 @@ impl Game {
         p.settle();
         p
     }
+    /// Which untapped creatures of this player could block which of these creatures, each pair by
+    /// itself, whether or not these are attacking. [CR 509.1a, 509.1b]
+    pub fn possible_blocks(&self, attackers: &[ObjId], by: PlayerId) -> Vec<Pair> {
+        let able = |o: &ObjId| self.chars(*o).is(CardType::Creature) && !self.obj(*o).tapped;
+        let rules = self.rules();
+        let blockers = self.controlled_by(by).filter(able);
+        let with = |b| attackers.iter().map(move |a| (b, *a));
+        let could = |x: &(ObjId, ObjId)| !self.cant_block(&rules, x.0, x.1, by);
+        blockers.flat_map(with).filter(could).map(|(b, a)| (b, a.into())).collect()
+    }
     /// Whether a restriction stops this by itself, evasion abilities included.
     fn cant_block(&self, rules: &[Rule], b: ObjId, a: ObjId, defender: PlayerId) -> bool {
         // [CR 609.4]

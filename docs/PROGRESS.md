@@ -1,6 +1,6 @@
 # Progress
 
-**Milestone:** M8. M0 to M6 are done and tagged; M7 is done but for its mutation run and tag.
+**Milestone:** M9. M0 to M6 are done and tagged; M7 and M8 are done but for one mutation run and tags.
 
 ## Done
 - M0: CR pinned and parsed (3,183 rules, 278 examples), ledger with generated
@@ -103,18 +103,19 @@
   `zones.rs`, `layout_examples.rs`); coins and dice (`chance.rs`), Attractions (`attractions.rs`),
   stickers (`stickers.rs`, `sheets.ron`), the terms of CR 700 (`terms.rs`), and rules about single
   cards (`leftovers.rs`, `sectors.rs`).
+- M8: players who leave (`leaving.rs`), limited range and whom one can attack (`reach.rs`), Commander
+  and Brawl (`commanders.rs`; `decks.rs` for whether a deck is legal in a format), teams (`teams.rs`),
+  shared turns, Grand Melee (`markers.rs`), vanguards, schemes, conspiracies (`casual.rs`), Planechase
+  (`planes.rs`), ante and drafts (`ante.rs`, `drafts.rs`). `./verify --milestone 8` passed.
+- M9, so far: the heuristic and the idle player (`crates/sim`: `heuristic.rs`, `quick.rs`, `worth.rs`);
+  random games at 120 to 140 per second per core (`cargo run --release -p mtg-sim --example speed`).
 
 ## Next step
-M8, in stages. (1) Free-for-all and players leaving (800, 802, 806) is done: `leaving.rs`, tests in
-`multiplayer.rs`. (2) Limited range, attack left or right, one chosen defender (801, 803, 506.2a) is
-done too: `reach.rs`, `ranges.rs`. (3) Commander and Brawl (903, 702.124) are done: `commanders.rs`,
-`commander.rs`, and `decks.rs` for whether a deck is legal in any format. (4a) Teams whose
-players take their own turns (804, 808, 809, 811) are done: `teams.rs`; (4b) shared team turns and
-Two-Headed Giant (805, 810) too: `two_headed.rs`; Grand Melee (807): `markers.rs`. (5a) Vanguard,
-Archenemy, and conspiracies (902, 904, 905.3 to 905.6) are done: `casual.rs`; (5b) Planechase (901) too:
-`planes.rs`; (5c) ante (407) and what a draft leaves behind (905.1, 905.2, 607.2n): `ante.rs`, `drafts.rs`. With that
-every rule for M8 is done, and what a fresh review found is fixed. Next: the mutation run of M8, `./verify --milestone 8`, tag. Still open
-for M7: its mutation run (`git diff bf23399` in the engine) and tag.
+M9, in this order: games from any position (`GameBuilder` has most of it) with random hidden cards;
+results as tables for pandas, with confidence intervals, metrics per turn, and event logs; comparing
+two versions of a deck on the same random numbers; random seats (806.3, 807.3); a Monte Carlo player
+(playouts with `quick::Pace::Play` in sampled games); five worked examples; `criteria(9)`.
+Still open for M7 and M8: a mutation run on the engine's changes since `bf23399`, and the tags.
 
 ## Working quickly
 - Rules tests while editing: `CARGO_TARGET_DIR=target/fast cargo test --profile fast -p mtg-cards

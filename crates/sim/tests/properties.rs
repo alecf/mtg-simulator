@@ -11,7 +11,7 @@ use mtg_engine::{
     state::*,
     types::{CardType, Color, PlayerId},
 };
-use mtg_sim::{AgentKind, Matchup, check::check_many, run::play};
+use mtg_sim::{AgentKind, Matchup, Outcome, check, run::play};
 use rayon::prelude::*;
 use std::{collections::BTreeSet, sync::Arc};
 
@@ -1262,6 +1262,23 @@ const DOING_RED_GREEN: &[(usize, &str)] = &[
 
 fn games(n: u64) -> u64 {
     if std::env::var("MTG_QUICK").is_ok() { n / 10 } else { n }
+}
+
+/// Random games, and a few with players who know what they want. Those take many times as long.
+fn check_many(
+    m: &Matchup,
+    series: u64,
+    games: u64,
+    every: usize,
+    threads: Option<usize>,
+) -> Result<Vec<Outcome>, String> {
+    let out = check::check_many(m, series, games, every, threads)?;
+    let agents = vec![AgentKind::Heuristic; m.decks.len()];
+    // On crowded boards they think for long.
+    let config = Config { decision_limit: 1500, ..m.config.clone() };
+    let m = Matchup { agents, config, ..m.clone() };
+    check::check_many(&m, series, games.div_ceil(60), 100, threads)?;
+    Ok(out)
 }
 
 fn matchup(a: &[(usize, &str)], b: &[(usize, &str)]) -> Matchup {

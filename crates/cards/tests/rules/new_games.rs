@@ -225,6 +225,21 @@ fn shahrazad() {
     assert_eq!((s.life(A), s.life(B)), (20, 7));
 }
 
+/// Not a rule: when the simulation's own limit cuts short a subgame, that ends the games around it
+/// too, however many there are.
+#[test]
+fn the_decision_limit_in_a_subgame_of_a_subgame() {
+    let s = Scenario::with(|c| c.decision_limit = 40).define(CARDS);
+    let mut s = in_subgame(s.library(A, "40 Subgame").library(B, "40 Plains"));
+    s.priority(A).cast(A, "Subgame").pass().pass();
+    keep(&mut s);
+    assert_eq!(s.game.with_main_games().count(), 3);
+    while s.game.decision().is_some() {
+        s.pass_or_decline();
+    }
+    assert!(matches!(s.result(), Some(GameResult::Aborted(_))));
+}
+
 // A sideboard is outside the subgame too. What was brought in from it is one of the cards in the
 // library afterwards. [CR 730.4, 730.5]
 #[test]

@@ -16,6 +16,7 @@ status = "implemented"
 code = [
   "crates/engine/src/card.rs::def",
   "crates/engine/src/combat.rs::blocks",
+  "crates/engine/src/combat.rs::possible_blocks",
 ]
 tests = [
   "crates/cards/tests/rules/battles.rs::a_battle_that_is_a_creature",
@@ -31,6 +32,7 @@ status = "implemented"
 code = [
   "crates/engine/src/card.rs::zero",
   "crates/engine/src/combat.rs::blocks",
+  "crates/engine/src/combat.rs::possible_blocks",
 ]
 tests = [
   "crates/cards/tests/rules/combat_corners.rs::flying_after_blocks",

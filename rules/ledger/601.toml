@@ -195,6 +195,8 @@ tests = [
 hash = "430c72d20a62"
 status = "implemented"
 code = [
+  "crates/engine/src/announce.rs::payment_advice",
+  "crates/engine/src/announce.rs::payment_in_sight",
   "crates/engine/src/announce.rs::player",
   "crates/engine/src/announce.rs::step_pay",
   "crates/engine/src/decision.rs",

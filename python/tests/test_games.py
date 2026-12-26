@@ -22,6 +22,20 @@ def test_python_agents_play_a_whole_game() -> None:
         assert again == outcome
 
 
+def test_built_in_agents() -> None:
+    """Each can play against each, and the heuristic one plays much better than a random one."""
+    for agent in mtg_sim.BUILT_IN_AGENTS:
+        game = Game([GREEN, RED], seed=1)
+        while (d := game.decision) is not None and game.observe(0).turn < 4:
+            game.submit(game.suggest(agent, seed=d.decider))
+    games = simulate([GREEN, RED], games=40, seed=2, agents=["Heuristic", "Random"])
+    assert sum(g.winner == 0 for g in games) >= 38
+    games = simulate([GREEN, RED], games=10, seed=2, agents=["Heuristic", "Idle"])
+    assert all(g.winner == 0 and g.life[0] == 20 for g in games)
+    with pytest.raises(ValueError, match="unknown agents"):
+        simulate([GREEN, RED], games=1, agents="Perfect")
+
+
 def test_a_game_goes_on_when_somebody_has_lost() -> None:
     """With three players, two have lost before the last one wins (CR 800.4, 104.2a)."""
     for seed in range(3):

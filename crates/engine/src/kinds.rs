@@ -1,7 +1,11 @@
 //! Which kinds of abilities an object has, so that questions about one kind can pass over
 //! everything else that is in the game.
 
-use crate::{card::Ability, state::Game, types::ObjId};
+use crate::{
+    card::Ability,
+    state::{Game, Object, Zone},
+    types::ObjId,
+};
 use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
 
 macro_rules! kinds {
@@ -95,8 +99,26 @@ impl Game {
     pub(crate) fn has_kind(&self, id: ObjId, kind: Has) -> bool {
         self.kinds(id).meets(Kinds::these(&[kind]))
     }
+    /// The kinds of abilities that anything has on the battlefield, on the stack, or in the command
+    /// zone. If a kind isn't there, nothing has to be asked about it. What has just left can be
+    /// included.
+    pub(crate) fn kinds_at_work(&self) -> Kinds {
+        self.objects.at_work.get().unwrap_or_else(|| {
+            let all = self.kinds_on_the_table();
+            self.objects.at_work.set(all);
+            all
+        })
+    }
+    fn kinds_on_the_table(&self) -> Kinds {
+        let there = |o: &&Object| matches!(o.zone, Zone::Battlefield | Zone::Stack | Zone::Command);
+        let all = self.objects.iter().filter(there);
+        all.fold(Kinds(0), |all, o| all.and(self.kinds(o.id)))
+    }
     /// The first object of which something wrong is remembered, for tests.
     pub(crate) fn misremembered(&self) -> Option<ObjId> {
+        if self.objects.at_work.get().is_some_and(|k| k != self.kinds_on_the_table()) {
+            return Some(ObjId(0));
+        }
         let wrong = |id: &ObjId| {
             let known = self.objects.known(*id).and_then(Known::get);
             known.is_some_and(|k| k != Kinds::among(&self.chars(*id).abilities))

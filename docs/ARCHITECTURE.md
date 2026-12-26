@@ -230,7 +230,8 @@ zone, and owner only. It includes what a player controlled by `p` can see (724.4
 `sample(p, seed)` returns a full game consistent with `observe(p)`: relabel the
 cards unknown to `p`, within each owner, and reseed the RNG. It changes the card
 table, not the objects, so saved states inside frames stay consistent. A pending
-question for another player is withdrawn, because its options show their hand. Drawing uniformly is exact for unseen libraries and hands but ignores
+question for another player is withdrawn, because its options show their hand. Games that `p` can't tell apart have the
+same samples. Drawing uniformly is exact for unseen libraries and hands but ignores
 inference from behavior; that limit is documented for users.
 
 ## 9. Ending and loops

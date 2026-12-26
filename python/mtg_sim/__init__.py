@@ -6,7 +6,7 @@ Play many games between built-in agents, in parallel::
 
     bears = {"Forest": 17, "Runeclaw Bear": 23}
     giants = {"Mountain": 17, "Hill Giant": 23}
-    results = simulate([bears, giants], games=1000, seed=1)
+    results = simulate([bears, giants], games=1000, seed=1, agents="Heuristic")
     print(sum(r.winner == 0 for r in results))
 
 Or drive a single game yourself::
@@ -92,7 +92,13 @@ Deck = Mapping[str, int] | str | DeckWithSideboard
 #: `observation.decision` is the question.
 Agent = Callable[[Observation], Answer]
 
-BUILT_IN_AGENTS = ("Random",)
+#: The players that `simulate` and `Game.suggest` know, which are written in Rust:
+#:
+#: - "Random" makes any legal choice.
+#: - "Heuristic" plays a land each turn, tries out what it could do and takes what leaves it best
+#:   off, and attacks and blocks sensibly. It doesn't plan ahead or keep anything back.
+#: - "Idle" keeps its hand and passes, which makes it the opponent for goldfishing.
+BUILT_IN_AGENTS = ("Random", "Heuristic", "Idle")
 
 
 def card_names() -> list[str]:
@@ -328,7 +334,7 @@ class Game:
         return types.observation_from_json(json.loads(self._game.observe(player)))
 
     def suggest(self, agent: str = "Random", seed: int = 0) -> Answer:
-        """What a built-in agent would answer now."""
+        """What a built-in agent would answer now, from what its player can see."""
         return types.answer_from_json(json.loads(self._game.suggest(agent, seed)))
 
     def concede(self, player: int) -> None:
