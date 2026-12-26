@@ -52,6 +52,7 @@ tests = [
   "crates/cards/tests/rules/multiplayer.rs::leaving_the_battlefield",
   "crates/cards/tests/rules/multiplayer.rs::phased_out_with_its_owner",
   "crates/cards/tests/rules/multiplayer.rs::what_is_on_the_stack",
+  "crates/cards/tests/rules/second_look.rs::phased_out_under_somebody_elses_control",
 ]
 examples = [
   { hash = "d68a98230889", tests = ["crates/cards/tests/rules/multiplayer.rs::mind_control"] },
@@ -76,12 +77,14 @@ tests = [
 hash = "aed6b03ff403"
 status = "implemented"
 code = [
+  "crates/engine/src/leaving.rs::leave",
   "crates/engine/src/leaving.rs::see_off",
 ]
 tests = [
   "crates/cards/tests/rules/leaving_corners.rs::control_ends_when_nobody_else_has_it",
   "crates/cards/tests/rules/multiplayer.rs::bribery",
   "crates/cards/tests/rules/multiplayer.rs::phased_out_and_exiled",
+  "crates/cards/tests/rules/second_look.rs::phased_out_under_somebody_elses_control",
 ]
 
 ["800.4d"]

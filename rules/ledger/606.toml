@@ -4,6 +4,12 @@
 hash = "134aa902879c"
 status = "definitional"
 note = "The special rules are 606.2 to 606.6."
+code = [
+  "crates/engine/src/card.rs::battlefield",
+]
+tests = [
+  "crates/cards/tests/rules/second_look.rs::whenever_an_ability_is_activated",
+]
 
 ["606.2"]
 hash = "09dabadfd921"

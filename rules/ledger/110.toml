@@ -65,13 +65,23 @@ tests = [
 
 ["110.4a"]
 hash = "9b0127879424"
-status = "definitional"
-note = "Meaning of \"permanent card\"."
+status = "implemented"
+code = [
+  "crates/engine/src/types.rs::is_permanent",
+]
+tests = [
+  "crates/cards/tests/rules/second_look.rs::creatures_and_creature_cards_and_creature_spells",
+]
 
 ["110.4b"]
 hash = "491b2e771391"
-status = "definitional"
-note = "Meaning of \"permanent spell\"."
+status = "implemented"
+code = [
+  "crates/engine/src/types.rs::is_permanent",
+]
+tests = [
+  "crates/cards/tests/rules/second_look.rs::creatures_and_creature_cards_and_creature_spells",
+]
 
 ["110.4c"]
 hash = "f926f95fc691"

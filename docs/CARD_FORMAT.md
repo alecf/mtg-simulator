@@ -1,13 +1,288 @@
 # The card format
 
-For whoever writes cards by hand or generates them from Oracle text. It covers what the
-engine knows so far (milestones 1 to 4); replacement and prevention effects, most
-keywords, and unusual card shapes follow, and M10 turns this into a full specification.
+For whoever writes cards by hand, and for the author of a program that generates them from Oracle
+text. It has three parts:
 
-The types in [`card.rs`](../crates/engine/src/card.rs) *are* the format, with a comment on
-each part. This document says how to choose among them. Files are lists of cards in
-[RON](https://github.com/ron-rs/ron); as JSON the structure is the same. Every example
-here is a fixture card, and a test checks that it still means the same.
+- this document: how to translate a card, everyday phrases, and then one topic after another;
+- [`CARD_REFERENCE.md`](CARD_REFERENCE.md): every type with all its parts, generated from the code;
+- the fixture cards in [`crates/cards/data`](../crates/cards/data): real cards under their Oracle
+  names. Together with their Oracle text, looked up by name, they are examples to test a compiler
+  against.
+
+The types in [`card.rs`](../crates/engine/src/card.rs) *are* the format. Files are lists of cards in
+[RON](https://github.com/ron-rs/ron), and unknown fields are errors. Within the tables, `..` stands for
+something left out.
+
+## Translating a card
+
+1. **The frame.** Name, mana cost, color indicator, types, power and so on are copied. Leave out what
+   isn't printed. More than one face or half: see "Cards with something else printed on them".
+2. **Paragraphs.** Each paragraph of the text is one ability, or several for a list of keywords.
+   Reminder text (in parentheses) and ability words ("Landfall —") mean nothing and are left out
+   (207.2). For an instant or sorcery, everything that isn't another kind of ability goes into one
+   `Spell`, in the order of the text (608.2c).
+3. **The kind of ability** follows from its form (113.3): a colon outside quotation marks makes it
+   `Activated`; "when", "whenever", or "at" at its beginning `Triggered`; "if ... would ... instead",
+   "prevent", "as ... enters", "enters with", and "skip" `Replace`; everything else on a permanent
+   is static: `Static` for what objects are or have, and `Cant`, `Must`, `CostChange`, or
+   one of the other abilities for what players and creatures may do.
+4. **Targets.** Every use of the word "target" becomes an entry in `targets`, in the order of the text,
+   and the effects call them `Target(0)`, `Target(1)`. What the text says about the target ("target
+   creature you control") is its `what`. Without the word "target" nothing is a target: "choose a
+   creature" is the effect `Choose`, made as the spell resolves.
+5. **Effects** are one entry for each instruction. Things that happen at the same time, such as "each
+   creature gets", "destroy all", or "each player discards", are one entry about several objects.
+   "Then" and a new sentence are a new entry. "Each player ..., then ..." for one after the other is
+   `ForEach`.
+6. **Pronouns** have to be resolved:
+
+   | Text | Meaning |
+   |---|---|
+   | the card's own name, "this creature" | `This` |
+   | "you", "your" | `You` |
+   | "it", "that creature", after a target | `Target(0)` |
+   | "it", after something an earlier effect made, moved, or chose | give that effect a `slot: "it"` and say `Slot("it")` |
+   | "it", "that player", "that much", in a triggered ability | `Triggering`, `TriggeringPlayer`, `TriggeringAmount`; for the other party, such as what was dealt the damage, `TriggeringOther` |
+   | "return it", "exile it", about something that has changed zones as the ability triggered | `Now(Triggering)`, or `Now(This)` (400.7) |
+   | "enchanted creature", "equipped creature" | `Host(This)` |
+   | "its controller", "its owner" | `Controller(..)`, `Owner(..)` |
+   | "the exiled card", from another ability of this card | `Link("x")` there and `Linked("x")` here (607) |
+   | "they", for each of several players in turn | the slot of `ForEach` |
+   | "this way" | the slot of the effect that did it, or `Stored("..")` for a number |
+
+7. **Durations.** `Lasting` and `Rules` end at the end of the turn. If the text says no duration, write
+   `until: Forever`.
+8. **Defaults.** Filters are about permanents on the battlefield unless they name a zone. `ControlledBy`
+   and `OwnedBy` aren't implied by "your graveyard": that is `In(Graveyard), OwnedBy(You)`.
+9. **Check it.** Reading a definition finds misspelled words and fields. It doesn't find a `Target(1)`
+   where there is one target, or a `Slot` that nothing fills: these are simply empty in a game. A
+   compiler should look for them itself, and compare a few cards of each pattern with a test like those
+   in `crates/cards/tests/rules`.
+
+What can't be written this way needs a new part in `card.rs`. Better refuse such a card than
+leave out a sentence: a card without one of its abilities makes every simulation with it wrong
+without a sign of that.
+
+## Everyday phrases
+
+A test reads every entry on the right, so they can be copied as they are. In these tables `Target(0)` is
+a target from `targets: [(what: [Type(Creature)])]`, or whatever else the text says.
+
+### Everyday abilities
+
+| Oracle text | Ability |
+|---|---|
+| "Flying, vigilance" | `Keyword(Flying), Keyword(Vigilance)` |
+| "Ward {2}" | `Named(word: Ward, cost: [Mana("{2}")])` |
+| "{T}: Add {G}." | `Activated(cost: [Tap], body: (effects: [AddMana([Green])]))` |
+| "{T}: Add one mana of any color." | `Activated(cost: [Tap], body: (effects: [AddManaOf(choices: AnyColor)]))` |
+| "{1}{R}, Sacrifice this creature: It deals 2 damage to any target." | `Activated(cost: [Mana("{1}{R}"), Sacrifice(what: [This])], body: (targets: [(what: [AnyTarget])], effects: [Damage(to: Target(0), amount: N(2))]))` |
+| "[Cost]: [effect]. Activate only as a sorcery and only once each turn." | `Activated(cost: [Tap], sorcery_speed: true, per_turn: 1, body: (effects: [Draw(who: You)]))` |
+| "+1: Draw a card." of a planeswalker | `Activated(cost: [Loyalty(N(1))], body: (effects: [Draw(who: You)]))` |
+| "When this creature enters, draw a card." | `Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [Draw(who: You)]))` |
+| "When this creature enters, you may destroy target artifact." | `Triggered(when: Moves(what: [This], to: Battlefield), body: (targets: [(what: [Type(Artifact)])], effects: [May(then: [Destroy(Target(0))])]))` |
+| "At the beginning of your upkeep, if you control no creatures, you lose 1 life." | `Triggered(when: Step(step: Upkeep, whose: You), only_if: Not(Exists([Type(Creature), ControlledBy(You)])), body: (effects: [LoseLife(who: You, amount: N(1))]))` |
+| "Creatures you control get +1/+1." | `Static(what: [Type(Creature), ControlledBy(You)], does: [Boost(power: N(1), toughness: N(1))])` |
+| "Other Goblins you control have haste." | `Static(what: [Subtype("Goblin"), ControlledBy(You), Other], does: [Gain([Keyword(Haste)])])` |
+| "As long as you control an Island, this creature has flying." | `Static(what: [This], only_if: Exists([Subtype("Island"), ControlledBy(You)]), does: [Gain([Keyword(Flying)])])` |
+| "Enchant creature", "Enchanted creature gets +2/+2." | `Enchant([Type(Creature)]), Static(what: [Among(Host(This))], does: [Boost(power: N(2), toughness: N(2))])` |
+| "Equipped creature has trample.", "Equip {3}" | `Static(what: [Among(Host(This))], does: [Gain([Keyword(Trample)])]), Named(word: Equip, cost: [Mana("{3}")])` |
+| "This land enters tapped." | `Replace(would: Enter(), does: [Tapped])` |
+| "This creature enters with X +1/+1 counters on it." | `Replace(would: Enter(), does: [Counters(kind: "+1/+1", count: X)])` |
+| "As an additional cost to cast this spell, sacrifice a creature." | `AdditionalCost([Sacrifice(what: [Type(Creature)])])` |
+| "If [condition], you may cast this spell without paying its mana cost." | `AlternativeCost(cost: [], only_if: Exists([Type(Creature), ControlledBy(You)]))` |
+| "This spell costs {1} less to cast for each creature you control." | `CostChange(of: This, by: Less(mana: "{1}"), times: Count(All([Type(Creature), ControlledBy(You)])))` |
+| "Creature spells you cast cost {1} less to cast." | `CostChange(of: Spells(cast_by: You, what: [Type(Creature)]), by: Less(mana: "{1}"))` |
+| "You may play an additional land on each of your turns." | `MoreLands(1)` |
+| "You have no maximum hand size." | `HandSize(who: You, to: Unlimited)` |
+| "Choose one — Draw a card. / You gain 3 life." | `Spell(modes: (options: [(effects: [Draw(who: You)]), (effects: [GainLife(who: You, amount: N(3))])]))` |
+
+### Everyday effects
+
+| Oracle text | Effects |
+|---|---|
+| "[This] deals 3 damage to any target." | `Damage(to: Target(0), amount: N(3))` |
+| "[This] deals 2 damage to each creature and each player." | `Damage(to: Each([All([Type(Creature)]), Players]), amount: N(2))` |
+| "Target creature deals damage equal to its power to target creature." | `Damage(source: Target(0), to: Target(1), amount: Power(Target(0)))` |
+| "Destroy target creature." | `Destroy(Target(0))` |
+| "Destroy all creatures. They can't be regenerated." | `DestroyForGood(All([Type(Creature)]))` |
+| "Exile target creature." | `Move(what: Target(0), to: Exile)` |
+| "Exile target creature until this leaves the battlefield." | `ExileUntilLeaves(what: Target(0))` |
+| "Return target creature to its owner's hand." | `Move(what: Target(0), to: Hand)` |
+| "Put target creature on top of its owner's library." | `Move(what: Target(0), to: Library)` |
+| "... on the bottom of its owner's library." | `Move(what: Target(0), to: Library, bottom: true)` |
+| "Its owner shuffles it into their library." | `Move(what: Target(0), to: Library), Shuffle(who: Owner(Target(0)))` |
+| "Return target creature card from your graveyard to the battlefield." | `Move(what: Target(0), to: Battlefield)` |
+| "Put [it] onto the battlefield under your control." | `Move(what: Target(0), to: Battlefield, under: You)` |
+| "Exile target creature, then return it to the battlefield under its owner's control." | `Move(what: Target(0), to: Exile, slot: "it"), Move(what: Slot("it"), to: Battlefield, under: Owner)` |
+| "Return it to the battlefield at the beginning of the next end step." | `Move(what: Target(0), to: Exile, slot: "it"), Delayed(ability: (when: Step(step: End, whose: Players), body: (effects: [Move(what: Slot("it"), to: Battlefield, under: Owner)])))` |
+| "Counter target spell." | `Counter(Target(0))` |
+| "Counter target spell unless its controller pays {3}." | `MayPay(who: Controller(Target(0)), cost: [Mana("{3}")], or_else: [Counter(Target(0))])` |
+| "Draw two cards." | `Draw(who: You, count: N(2))` |
+| "Draw two cards, then discard a card." | `Draw(who: You, count: N(2)), Discard(who: You)` |
+| "Each player discards their hand." | `Discard(who: Players, these: All([In(Hand)]))` |
+| "Target opponent reveals their hand. You choose a nonland card from it. That player discards that card." | `Reveal(what: All([In(Hand), OwnedBy(Target(0))])), Choose(from: [In(Hand), OwnedBy(Target(0)), Not(Type(Land))], slot: "it"), Discard(who: Target(0), these: Slot("it"))` |
+| "Mill three cards." | `Mill(who: You, count: N(3))` |
+| "Scry 2." "Surveil 1." | `Act(act: Scry, count: N(2)), Act(act: Surveil, count: N(1))` |
+| "Look at the top three cards of your library. Put one of them into your hand and the rest on the bottom in any order." | `Note(what: Top(count: N(3)), slot: "top"), Reveal(what: Slot("top"), to: You), Choose(from: [In(Library), Among(Slot("top"))], slot: "it"), Move(what: Slot("it"), to: Hand), Move(what: Those(Slot("top"), [Not(Among(Slot("it")))]), to: Library, bottom: true)` |
+| "Search your library for a basic land card, put it onto the battlefield tapped, then shuffle." | `Search(what: [Type(Land), Supertype(Basic)], slot: "it"), Move(what: Slot("it"), to: Battlefield, tapped: true), Shuffle()` |
+| "Search your library for a creature card, reveal it, put it into your hand, then shuffle." | `Search(what: [Type(Creature)], reveal: true, slot: "it"), Move(what: Slot("it"), to: Hand), Shuffle()` |
+| "You gain 3 life and each opponent loses 3 life." | `GainLife(who: You, amount: N(3)), LoseLife(who: Opponents, amount: N(3))` |
+| "You gain life equal to the life lost this way." | `LoseLife(who: Opponents, amount: N(1), slot: "lost"), GainLife(who: You, amount: Stored("lost"))` |
+| "Target creature gets +3/+3 and gains trample until end of turn." | `Lasting(what: Target(0), does: [Boost(power: N(3), toughness: N(3)), Gain([Keyword(Trample)])])` |
+| "Creatures you control gain indestructible until end of turn." | `Lasting(what: All([Type(Creature), ControlledBy(You)]), does: [Gain([Keyword(Indestructible)])])` |
+| "Gain control of target creature until end of turn. Untap it." | `Lasting(what: Target(0), does: [Control(You)]), Untap(Target(0))` |
+| "Gain control of target creature." | `Lasting(what: Target(0), does: [Control(You)], until: Forever)` |
+| "Put a +1/+1 counter on each creature you control." | `PutCounters(kind: "+1/+1", on: All([Type(Creature), ControlledBy(You)]))` |
+| "Each opponent gets a poison counter." | `PutCounters(kind: "poison", on: Opponents)` |
+| "Proliferate." | `Act(act: Proliferate)` |
+| "Tap target creature. It doesn't untap during its controller's next untap step." | `Tap(Target(0)), Rules(rules: [Cant(what: UntapInStep([Among(Target(0))]))], until: AfterUntap(Controller(Target(0))))` |
+| "Create two 1/1 white Soldier creature tokens with vigilance." | `Create(count: N(2), token: New(types: [Creature], subtypes: ["Soldier"], colors: [White], power: N(1), toughness: N(1), abilities: [Keyword(Vigilance)]))` |
+| "Create a Treasure token." | `Create(token: Named(Treasure))` |
+| "Create a token that's a copy of target creature." | `Create(token: CopyOf(of: Target(0)))` |
+| "Each player sacrifices a creature of their choice." | `Sacrifice(who: Players, what: [Type(Creature)])` |
+| "Sacrifice this creature at the beginning of the next end step." | `Delayed(ability: (when: Step(step: End, whose: Players), body: (effects: [Sacrifice(who: You, what: [This])])))` |
+| "Copy target spell. You may choose new targets for the copy." | `Copy(what: Target(0), new_targets: true)` |
+| "You may pay {2}. If you do, draw a card." | `MayPay(cost: [Mana("{2}")], then: [Draw(who: You)])` |
+| "You may sacrifice a creature. If you don't, you lose 2 life." | `MayPay(cost: [Sacrifice(what: [Type(Creature)])], or_else: [LoseLife(who: You, amount: N(2))])` |
+| "If you control an artifact, draw a card. Otherwise, scry 1." | `If(cond: Exists([Type(Artifact), ControlledBy(You)]), then: [Draw(who: You)], or_else: [Act(act: Scry, count: N(1))])` |
+| "When you do, ..." | `MayPay(cost: [Discard(count: N(1), what: [])], then: [Reflexive(body: (targets: [(what: [AnyTarget])], effects: [Damage(to: Target(0), amount: N(2))]))])` |
+| "Creatures can't block this turn." | `Rules(rules: [Cant(what: Block(what: [Type(Creature)]))])` |
+| "Prevent all combat damage that would be dealt this turn." | `Rules(rules: [Replace(would: Damage(combat: true), does: [Prevent(None)])])` |
+| "Target creature can't be blocked this turn." | `Rules(rules: [Cant(what: Block(whom: [Among(Target(0))]))])` |
+| "Take an extra turn after this one." | `ExtraTurn()` |
+| "You get an emblem with [ability]." | `Emblem(abilities: [Static(what: [Type(Creature), ControlledBy(You)], does: [Boost(power: N(1), toughness: N(1))])])` |
+| "Target player loses the game." | `LoseGame(Target(0))` |
+| "For each player, ..., one after the other" | `ForEach(what: Players, slot: "they", do: [Sacrifice(who: Slot("they"), what: [Type(Creature)])])` |
+
+### Everyday costs
+
+| Oracle text | Cost |
+|---|---|
+| "{2}{G}, {T}" | `Mana("{2}{G}"), Tap` |
+| "Pay 2 life" | `Life(N(2))` |
+| "Sacrifice this artifact" | `Sacrifice(what: [This])` |
+| "Sacrifice another creature" | `Sacrifice(what: [Type(Creature), Other])` |
+| "Discard a card", "discard this card" | `Discard(what: []), Discard(what: [This])` |
+| "Exile two cards from your graveyard" | `Exile(what: [In(Graveyard), OwnedBy(You)], count: N(2))` |
+| "Tap two untapped creatures you control" | `TapUntapped(what: [Type(Creature)], count: N(2))` |
+| "Remove a charge counter from this" | `RemoveCounters(kinds: ["charge"])` |
+| "Return a land you control to its owner's hand" | `Return(what: [Type(Land)])` |
+
+### Everyday triggers
+
+| Oracle text | `when` |
+|---|---|
+| "When this creature enters" | `Moves(what: [This], to: Battlefield)` |
+| "Whenever another creature you control enters" | `Moves(what: [Type(Creature), ControlledBy(You), Other], to: Battlefield)` |
+| "Whenever a land you control enters" (landfall) | `Moves(what: [Type(Land), ControlledBy(You)], to: Battlefield)` |
+| "When this creature dies" | `Moves(what: [This], from: Battlefield, to: Graveyard)` |
+| "Whenever this creature enters or attacks" | `AnyOf([Moves(what: [This], to: Battlefield), Attacks(what: [This])])` |
+| "When this leaves the battlefield" | `Moves(what: [This], from: Battlefield)` |
+| "At the beginning of your upkeep", "of each end step" | `AnyOf([Step(step: Upkeep, whose: You), Step(step: End, whose: Players)])` |
+| "At the beginning of combat on your turn" | `Step(step: BeginCombat, whose: You)` |
+| "Whenever this creature attacks" | `Attacks(what: [This])` |
+| "Whenever you attack" | `AttacksWith(who: You)` |
+| "Whenever this creature blocks", "becomes blocked" | `AnyOf([Blocks(what: [This]), BecomesBlocked(what: [This])])` |
+| "Whenever this creature deals combat damage to a player" | `Damage(source: [This], to: [Player], combat_only: true)` |
+| "Whenever this creature is dealt damage" | `Damage(source: [], to: [This])` |
+| "Whenever you cast a noncreature spell" | `Casts(who: You, what: [Not(Type(Creature))])` |
+| "Whenever this becomes the target of a spell or ability an opponent controls" | `Targeted(what: [This], by: [ControlledBy(Opponents)])` |
+| "Whenever you draw a card" | `Draws(who: You)` |
+| "Whenever an opponent discards a card" | `Discards(who: Opponents)` |
+| "Whenever you gain life", "whenever a player loses life" | `AnyOf([GainsLife(who: You), LosesLife(who: Players)])` |
+| "Whenever you sacrifice a permanent" | `Sacrifices(who: You, what: [])` |
+| "Whenever this becomes tapped" | `Tapped(what: [This])` |
+| "Whenever one or more +1/+1 counters are put on this" | `CountersPut(kind: "+1/+1", what: [This])` |
+| "Whenever you tap a land for mana" | `TappedForMana(what: [Type(Land), ControlledBy(You)])` |
+| "When you control no Islands" (a state) | `State(Not(Exists([Subtype("Island"), ControlledBy(You)])))` |
+
+"Whenever one or more creatures ..." is the trigger for one with `together: true` beside `when`, and "this
+ability triggers only once each turn" is `per_turn: 1`.
+
+### Everyday conditions
+
+| Oracle text | Condition |
+|---|---|
+| "if you control a Forest" | `Exists([Subtype("Forest"), ControlledBy(You)])` |
+| "if you control three or more artifacts" | `Compare(Count(All([Type(Artifact), ControlledBy(You)])), Ge, N(3))` |
+| "if an opponent controls more lands than you" | `Exists([Opponent, Controls([Type(Land)], Gt, Count(All([Type(Land), ControlledBy(You)])))])` |
+| "if you have 5 or less life" | `Compare(Life(You), Le, N(5))` |
+| "if you have no cards in hand" | `Compare(HandSize(You), Eq, N(0))` |
+| "if there are seven or more cards in your graveyard" (threshold) | `Compare(CardsIn(Graveyard, You), Ge, N(7))` |
+| "if it's your turn", "if it's not your turn" | `AnyOf([TurnOf(You), Not(TurnOf(You))])` |
+| "if you attacked this turn" (raid) | `Compare(AttackedWith(You), Ge, N(1))` |
+| "if it has a +1/+1 counter on it" | `Is(Triggering, [HasCounter("+1/+1")])` |
+| "as long as this creature is tapped" | `Is(This, [Tapped])` |
+| "if you cast it" | `WasCast(You)` |
+| "if this spell was kicked" | `Paid("Kicker")` |
+
+"If an opponent controls more" with several opponents compares with all of them together when it is
+written like that; "if any one opponent does" is `Exists` with a player filter, or `ForEach`.
+
+### Everyday numbers
+
+| Oracle text | Value |
+|---|---|
+| "X" of the cost | `X` |
+| "the number of creatures you control" | `Count(All([Type(Creature), ControlledBy(You)]))` |
+| "twice the number of cards in your hand" | `Times(2, HandSize(You))` |
+| "its power", "that spell's mana value" | `Sum([Power(Target(0)), ManaValue(Target(0))])` |
+| "half their life, rounded up" | `Half(of: Life(Target(0)), up: true)` |
+| "the number of cards in all graveyards" | `CardsIn(Graveyard, Players)` |
+| "the number of charge counters on this" | `Counters("charge", This)` |
+| "the greatest power among creatures you control" | `Highest(Power, All([Type(Creature), ControlledBy(You)]))` |
+| "the number of card types among cards in all graveyards" | `TypesAmong(All([In(Graveyard)]))` |
+| "that much" | `TriggeringAmount` |
+| "1 plus the number of ..." | `Sum([N(1), Count(All([Type(Land)]))])` |
+
+### Everyday descriptions
+
+| Oracle text | Filters |
+|---|---|
+| "nonland permanent an opponent controls" | `Not(Type(Land)), ControlledBy(Opponents)` |
+| "artifact or enchantment" | `OneOf([Type(Artifact), Type(Enchantment)])` |
+| "nonblack, nonartifact creature" | `Type(Creature), Not(Color(Black)), Not(Type(Artifact))` |
+| "creature with flying", "without flying" | `OneOf([Has(Flying), Not(Has(Flying))])` |
+| "creature with power 4 or greater" | `Type(Creature), Power(Ge, N(4))` |
+| "permanent with mana value 3 or less" | `ManaValue(Le, N(3))` |
+| "attacking or blocking creature" | `Type(Creature), OneOf([Attacking, Blocking])` |
+| "tapped creature", "nontoken creature" | `Type(Creature), Tapped, Not(Token)` |
+| "legendary Elf", "basic land" | `OneOf([AllOf([Supertype(Legendary), Subtype("Elf")]), AllOf([Supertype(Basic), Type(Land)])])` |
+| "creature card in your graveyard" | `Type(Creature), In(Graveyard), OwnedBy(You)` |
+| "instant or sorcery spell" | `In(Stack), Spell, OneOf([Type(Instant), Type(Sorcery)])` |
+| "activated or triggered ability" | `In(Stack), OneOf([ActivatedAbility, TriggeredAbility])` |
+| "creature named Llanowar Elves" | `Type(Creature), Named("Llanowar Elves")` |
+| "player or planeswalker" | `OneOf([Player, Type(Planeswalker)])` |
+| "another target creature", with this as the source | `Type(Creature), Other` |
+| "another target creature", beside a first target | `Type(Creature), Not(Among(Target(0)))` |
+
+### Everyday restrictions
+
+| Oracle text | Ability |
+|---|---|
+| "This creature can't block." | `Cant(what: Block(what: [This]))` |
+| "This creature can't be blocked." | `Cant(what: Block(whom: [This]))` |
+| "... can't be blocked except by two or more creatures." | `Cant(what: BeBlockedByFewerThan(n: 2, what: [This]))` |
+| "This creature attacks each combat if able." | `Must(what: Attack(what: [This]))` |
+| "Enchanted creature can't attack or block, and its activated abilities can't be activated." | `Cant(what: Attack(what: [Among(Host(This))])), Cant(what: Block(what: [Among(Host(This))])), Cant(what: Use(Abilities(of: [Among(Host(This))], mana: true)))` |
+| "Creatures can't attack you unless their controller pays {2} for each creature they control that's attacking you." | `AttackCost(whom: You, cost: [Mana("{2}")])` |
+| "This spell can't be countered." | `Cant(what: BeCountered([This]))` |
+| "Players can't gain life." | `Cant(what: GainLife(Players))` |
+| "Your opponents can't cast more than one spell each turn." | `Cant(what: CastMoreThan(who: Opponents, each_turn: 1))` |
+| "You may cast spells as though they had flash." | `AsThoughFlash(of: Spells(cast_by: You))` |
+| "If a creature would die, exile it instead." | `Replace(would: Move(what: [Type(Creature)], from: Battlefield, to: Graveyard), does: [To(zone: Exile)])` |
+| "If an effect would create tokens, it creates twice that many instead." | `Replace(would: CreateTokens(who: Players), does: [Amount(Times(2, TriggeringAmount))])` |
+
+### Everyday durations
+
+| Oracle text | `until` |
+|---|---|
+| "until end of turn", "this turn" | `EndOfTurn` |
+| "until your next turn" | `NextTurn(You)` |
+| "until the end of your next turn" | `EndOfNextTurn(You)` |
+| "for as long as you control this" | `While(Exists([This, ControlledBy(You)]))` |
+| no duration | `Forever` |
 
 ## A card
 

@@ -116,8 +116,8 @@ decklist) until a card has been brought in without being shown.
 - **Modes that can't be paid for aren't offered** (700.2h, 702.120a): with {R} and four more mana,
   a spell with spree gets only one mode for {2}. The same goes for entwining and for declining an
   offering that is the only way to pay, or to cast the spell now.
-- **Reducing a cost by hybrid mana** (118.7e): the engine takes the half whose color the cost has,
-  if there is one, instead of asking. The other half never takes off more.
+- **Reducing a cost by hybrid mana** (118.7e): the payer is asked for a half (`Reason::ReduceBy`) if
+  more than one would take something off.
 - **A card discarded with madness** that isn't cast is found by effects that refer to it (400.7k),
   also when a replacement effect puts it somewhere else than the graveyard, if that is public.
 - **"Remains revealed"** (702.49b, 702.57b): once revealed, a card in a hand stays known to everybody
@@ -216,7 +216,6 @@ decklist) until a card has been brought in without being shown.
   the control ends, as with revealed cards. Their sideboard stays hidden.
 - **Sideboards go along into a subgame** and stay outside it (730.4), so that cards from there can be
   brought in. What has been brought in is one of the cards that go into the main library (730.5).
-  Cards in the main game can't be brought in yet (730.4a).
 - **Conceding during a subgame** concedes the subgame, as the game that is being played (104.3a).
 - **Names "originally printed in" an expansion** (206.3) are generated from the lists in the rules by
   `rules/gen_expansions.py`, like the subtypes. No other card data has an expansion.
@@ -260,7 +259,7 @@ decklist) until a card has been brought in without being shown.
   abilities activated along the way has to be spent on it, or the attempt is illegal.
 - **A subgame can fetch cards from the main game only if their owner knows which they are** (730.4,
   730.4a): those in public zones, and those the owner has seen. A permanent made of several cards
-  can't be fetched yet.
+  isn't offered: no rule says which of its cards would come, or whether all of them would.
 - **Modes that need a kicker** (601.4): a player chooses modes first, as in 601.2b. If their number is
   only allowed with the kicker, that has to be paid later, so they are offered only if it can be.
 - **Players who keep undoing each other's actions** (733.3): after 40 actions in a turn, the game
@@ -335,8 +334,11 @@ decklist) until a card has been brought in without being shown.
   sits together, turn order already goes through one team after the other.
 - **The primary player makes the team's joint choices**: attacks, blocks, and the order of all abilities that the
   team puts on the stack (805.7, 805.10b, 805.10d). The team can't be asked to agree.
-- **Where a team may act in any order it likes** (mulligans, opening hands, draws, simultaneous choices: 805.3a,
-  805.3b, 805.6, 805.6a) its players act in the order of their seats. The choice isn't offered.
+- **Where a team may act in any order it likes**, the primary player says who goes first
+  (`Reason::TeamOrder`) for actions with opening hands (103.6c, 805.3b), and for draws if an effect that
+  everybody can see may let them choose something as they draw (121.2d). Otherwise the order of draws makes
+  no difference. For mulligans and simultaneous choices (805.3a, 805.6) they go by their seats; teammates
+  see what the others have chosen before they choose, which is all that the order could be used for.
 - **A team has priority as long as one of its players hasn't passed** since anybody has done something (805.5). Whoever
   has just done something is asked first, then their teammates.
 - **Each player has the life total and poison counters of the team** (810.4, 810.10); what happens to one player is
@@ -461,3 +463,18 @@ decklist) until a card has been brought in without being shown.
 - **A position begins a turn of its active player**, so that turn is their first in `own_turn`.
 - **Recording is part of the config** but not of the state: it changes neither hashes nor results, and
   sampled games have none of it, since the log can name hidden cards.
+
+## From the last reading of the rules (M10)
+- **"Defending player" where there are several** (508.5a, 802.2a): `Ref::Defender` is the player that the
+  creature attacks, or the only one there is. A card that lets its controller choose says
+  `Choose(from: [Defending], …)`, and one that targets says `ControlledBy(All([Defending]))`.
+- **What a permanent could produce** (106.7) follows every replacement effect that applies if it is tapped
+  for mana. If several do, any of them could be the last, and each one's mana counts.
+- **A commander that comes back from a subgame** (730.5, 903.9b) waits in the main game's command zone while
+  its owner is asked whether it stays there. If not, it goes to the library before that is shuffled.
+- **Dungeons and emblems never leave the command zone** (309.2c), whatever an effect says. For emblems no
+  rule says so, but none says where else one could be.
+- **"Up to one target" and something that must be a target** (601.2c): the number of targets is announced
+  first and can be none. Whoever chooses at least one has to choose what must be one.
+- **An option that begins with choosing something** (608.2d) can't be chosen if there are fewer things to
+  choose from than it says, also if nobody else can see that.

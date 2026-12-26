@@ -10,25 +10,38 @@ code = [
 
 ["109.2"]
 hash = "840d71a89629"
-status = "definitional"
-note = "How to read card text. In a definition, filters without a zone mean the battlefield."
+status = "implemented"
+note = "In a definition, filters without a zone mean the battlefield."
 code = [
   "crates/engine/src/card.rs::holds",
   "crates/engine/src/eval.rs::zones",
 ]
 tests = [
   "crates/cards/tests/rules/corners.rs::each_nonland_permanent",
+  "crates/cards/tests/rules/second_look.rs::creatures_and_creature_cards_and_creature_spells",
 ]
 
 ["109.2a"]
 hash = "a96f68506ebc"
-status = "definitional"
-note = "How to read card text. A definition says In(zone)."
+status = "implemented"
+note = "A definition says In(zone)."
+code = [
+  "crates/engine/src/card.rs::holds",
+]
+tests = [
+  "crates/cards/tests/rules/second_look.rs::creatures_and_creature_cards_and_creature_spells",
+]
 
 ["109.2b"]
 hash = "edb665b678bd"
-status = "definitional"
-note = "How to read card text. A definition says In(Stack), Spell."
+status = "implemented"
+note = "A definition says In(Stack), Spell."
+code = [
+  "crates/engine/src/card.rs::holds",
+]
+tests = [
+  "crates/cards/tests/rules/second_look.rs::creatures_and_creature_cards_and_creature_spells",
+]
 
 ["109.2c"]
 hash = "b8aeb422d9a0"

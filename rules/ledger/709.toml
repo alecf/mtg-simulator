@@ -54,6 +54,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/insets.rs::halves_of_a_split_card",
+  "crates/cards/tests/rules/second_look.rs::flashback_for_half_a_card",
 ]
 
 ["709.3c"]

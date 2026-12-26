@@ -144,7 +144,7 @@ pub enum ObjKind {
     Card(CardId),
     /// A copy of a spell, with the copied characteristics. [CR 707.10]
     Copy(Arc<Chars>),
-    /// A permanent like any other, but not a card. [CR 111.1, 111.6]
+    /// A permanent like any other, but not a card. [CR 108.2b, 111.1, 111.6]
     Token(Arc<Chars>),
     /// A permanent represented by several cards. [CR 713.5c]
     Merged(Arc<crate::merged::Merged>),
@@ -261,6 +261,9 @@ pub struct Announced {
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Default, Serialize, Deserialize)]
 pub struct Receipt {
     pub spent: Vec<Mana>,
+    /// How much of that another player spent. [CR 702.132a]
+    #[serde(default)]
+    pub helped: u32,
     /// Objects used, by the name the cost gives them. [CR 608.2k]
     pub slots: Slots,
 }
@@ -977,6 +980,13 @@ pub struct Turn {
     /// Who took the first turn of the game.
     pub starting: PlayerId,
     pub step: Step,
+    /// The tokens created "for each" of several players, with the player each is for.
+    #[serde(default)]
+    pub(crate) made_for: Vec<(ObjId, PlayerId)>,
+    /// Whether state-based actions have been performed while it was checked if there are any.
+    /// [CR 514.3a]
+    #[serde(default)]
+    pub(crate) acted: bool,
     /// Whose turn the one before this one was. [CR 502.2]
     pub(crate) active_before: Option<PlayerId>,
     /// Who cast each of the spells of the turn before this one.
@@ -1029,6 +1039,9 @@ pub struct Turn {
     pub(crate) sources: Vec<ObjId>,
     /// The permissions used this turn that work only once each turn: whose abilities they are.
     pub(crate) used: Vec<(ObjId, AbilityId)>,
+    /// Who has done what an ability says to do only once each turn. [CR 603.2h]
+    #[serde(default)]
+    pub(crate) done_once: Vec<(ObjId, AbilityId, PlayerId)>,
     /// How many permanents have been put into a graveyard this turn.
     pub(crate) buried: u32,
     /// The types of the permanents that have left the battlefield this turn, each only once.
@@ -1044,6 +1057,9 @@ impl Turn {
     /// Before the first turn, which this player will have.
     pub(crate) fn before(player: PlayerId) -> Turn {
         Turn {
+            made_for: vec![],
+            acted: false,
+            done_once: vec![],
             defending: None,
             entered: None,
             postponed: vec![],
@@ -1134,6 +1150,9 @@ pub struct Attacker {
     pub target: Option<Entity>,
     /// [CR 508.5]
     pub defender: PlayerId,
+    /// Whether what it attacks is a planeswalker, or was one. [CR 702.19e]
+    #[serde(default)]
+    pub(crate) walker: bool,
     /// `None` until blockers are declared. Stays true if the blockers leave. [CR 509.1h]
     pub blocked: Option<bool>,
     pub blockers: Vec<ObjId>,
@@ -1199,7 +1218,8 @@ pub struct Config {
     pub commander: Option<CommanderGame>,
     pub attacks: Attacks,
     /// How many seats away the range of influence of each player reaches. One number counts for
-    /// all of them, and none means that it isn't limited. [CR 801.2, 801.2a]
+    /// all of them, and none means that it isn't limited.
+    /// [CR 801.2, 801.2a, 806.2, 806.2a]
     pub ranges: Vec<u8>,
     /// The team of each player, in the order of the seats, or nothing if all play for themselves.
     /// See `Config::team_vs_team` and so on for how the usual variants are played. [CR 102.3]
@@ -1313,6 +1333,9 @@ pub struct Game {
     pub(crate) dungeons: Arc<Vec<Arc<Chars>>>,
     /// [CR 201.3a]
     pub(crate) synonyms: crate::names::Synonyms,
+    /// Those of all nonlegendary creature cards, if something needs them. [CR 612.7]
+    #[serde(default)]
+    pub(crate) creature_names: Arc<crate::names::Names>,
     /// The main game, if this is a subgame. [CR 730.1a]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) main: Option<Box<MainGame>>,
@@ -1390,6 +1413,7 @@ impl Hash for Game {
             reference: _,
             dungeons: _,
             synonyms: _,
+            creature_names: _,
             titles,
             main,
             in_control,

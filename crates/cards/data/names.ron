@@ -38,6 +38,12 @@
         ]),
         Named(word: Flashback, cost: [Sacrifice(what: [Type(Creature)])]),
     ]),
+    (name: "Spy Kit", mana_cost: "{2}", types: [Artifact], subtypes: ["Equipment"], abilities: [
+        Static(what: [Among(Host(This))], does: [
+            Boost(power: N(1), toughness: N(1)), CreatureNames,
+        ]),
+        Named(word: Equip, cost: [Mana("{2}")]),
+    ]),
     (name: "Petra Sphinx", mana_cost: "{2}{W}{W}{W}", types: [Creature], subtypes: ["Sphinx"],
      power: 3, toughness: 4, abilities: [
         Activated(cost: [Tap], body: (targets: [(what: [Player])], effects: [

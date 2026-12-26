@@ -203,7 +203,7 @@ impl From<Color> for ManaType {
 }
 
 impl CardTypes {
-    /// The types a permanent can have. [CR 110.4, 300.2b, 301.2, 302.2, 308.1, 403.3]
+    /// The types a permanent can have. [CR 110.4, 110.4a, 110.4b, 300.2b, 301.2, 302.2, 308.1, 403.3]
     pub fn is_permanent(self) -> bool {
         use CardType::*;
         self.intersects(EnumSet::of(&[Artifact, Battle, Creature, Enchantment, Land, Planeswalker]))
@@ -394,23 +394,17 @@ impl ManaSymbol {
         }
     }
 
-    /// What it takes off a cost with mana symbols of the colors `of`. Of a hybrid symbol
-    /// that is a half that such a cost has, if there is one: the other would take off less.
-    /// [CR 118.7e, 118.7f, 118.7g]
-    pub(crate) fn as_reduction(self, of: ColorSet) -> ManaSymbol {
+    /// What it takes off a cost: one of these, which the player chooses. [CR 118.7e, 118.7f, 118.7g]
+    pub(crate) fn as_reduction(self) -> Vec<ManaSymbol> {
         use ManaSymbol::*;
         match self {
-            Hybrid(a, b) | HybridPhyrexian(a, b) => {
-                Colored(if of.contains(a) || !of.contains(b) { a } else { b })
-            }
-            MonoHybrid(_, c) if of.contains(c) => Colored(c),
-            MonoHybrid(n, _) => Generic(n),
-            ColorlessHybrid(c) if of.contains(c) => Colored(c),
-            ColorlessHybrid(_) => Colorless,
-            Phyrexian(c) => Colored(c),
-            Snow => Generic(1),
-            X => Generic(0),
-            Generic(_) | Colored(_) | Colorless => self,
+            Hybrid(a, b) | HybridPhyrexian(a, b) => vec![Colored(a), Colored(b)],
+            MonoHybrid(n, c) => vec![Colored(c), Generic(n)],
+            ColorlessHybrid(c) => vec![Colorless, Colored(c)],
+            Phyrexian(c) => vec![Colored(c)],
+            Snow => vec![Generic(1)],
+            X => vec![Generic(0)],
+            Generic(_) | Colored(_) | Colorless => vec![self],
         }
     }
 

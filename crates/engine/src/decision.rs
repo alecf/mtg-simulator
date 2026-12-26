@@ -84,6 +84,9 @@ pub enum Reason {
     Protector,
     /// A number, such as "any number of" counters. [CR 107.1c]
     Amount,
+    /// Which half of a hybrid mana symbol a cost is reduced by: the options are those for paying
+    /// such a symbol. [CR 118.7e]
+    ReduceBy,
     /// Which cost reduction to apply next. [CR 601.2f]
     ReductionOrder,
     /// Which part of a cost to pay next. [CR 601.2h]
@@ -131,6 +134,8 @@ pub enum Reason {
     AssignSector,
     /// Which player chooses the modes. [CR 700.2e]
     WhoChooses,
+    /// The opponent that an ability is about, as it is activated. [CR 602.2b]
+    Opponent,
     /// Which opponent is the defending player. [CR 507.1]
     DefendingPlayer,
     /// Which of their commanders to put into the command zone from where they are now.
@@ -141,6 +146,9 @@ pub enum Reason {
     /// Which player of a team that shares its life total and its poison counters something
     /// happens to. [CR 701.34b, 810.9d, 810.9f]
     OneOfTeam,
+    /// Which player of a team that takes its turns together does something first.
+    /// [CR 103.6c, 121.2d]
+    TeamOrder,
     /// What goes into the first of two piles. The rest is the second. [CR 700.3]
     Separate,
     /// One of two piles, which `Observation::piles` shows.

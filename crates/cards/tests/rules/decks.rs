@@ -108,7 +108,7 @@ fn led(by: &str, main: &str, format: &Format, expected: &[&str]) {
 
 // ---- Constructed and limited ----
 
-// [CR 100.2a, 100.4a, 103.2a, 201.3b]
+// [CR 100.2a, 100.4a, 100.5, 103.2a, 201.3b]
 #[test]
 fn constructed_decks() {
     let f = &Format::Constructed;

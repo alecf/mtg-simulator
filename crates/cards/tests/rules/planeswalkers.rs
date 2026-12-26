@@ -43,7 +43,7 @@ fn one_loyalty_ability_each_turn() {
     assert!(s.can_activate("Chandra Nalaar"));
 }
 
-// Only in one's own main phase with an empty stack. [CR 606.3]
+// Only in one's own main phase with an empty stack. [CR 113.5, 606.3]
 #[test]
 fn when_loyalty_abilities_can_be_activated() {
     let start = |step| Scenario::new().battlefield(A, "Professor Dellian Fel").start(A, step);

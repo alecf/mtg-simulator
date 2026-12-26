@@ -11,6 +11,20 @@ const CARDS: &str = r#"[
    toughness: 1),
   (name: "Second Hero", mana_cost: "{0}", supertypes: [Legendary], types: [Creature], power: 1,
    toughness: 1, same_as: "First Hero"),
+  (name: "First Twin", mana_cost: "{0}", types: [Creature], power: 1, toughness: 1),
+  (name: "Second Twin", mana_cost: "{0}", types: [Creature], power: 1, toughness: 1,
+   same_as: "First Twin"),
+  (name: "Other Hero", mana_cost: "{0}", supertypes: [Legendary], types: [Creature], power: 1,
+   toughness: 1),
+  (name: "Spare Kit", types: [Artifact], subtypes: ["Equipment"], abilities: [
+    Static(what: [Among(Host(This))], does: [CreatureNames]),
+    Named(word: Equip, cost: [Mana("{2}")])]),
+  (name: "Roll Call", mana_cost: "{0}", types: [Instant], abilities: [Spell(effects: [
+    GainLife(who: You, amount: Count(All([ControlledBy(You), Named("Wing Shredder")]))),
+    GainLife(who: You, amount: Times(10, Count(All([ControlledBy(You), Named("First Hero")])))),
+    GainLife(who: You, amount: Times(100, Count(All([ControlledBy(You), Named("Treasure")])))),
+    GainLife(who: You, amount: Times(1000, Count(All([ControlledBy(You), Named("Mutavault")])))),
+  ])]),
   (name: "Census", mana_cost: "{0}", types: [Instant], abilities: [
     Spell(effects: [GainLife(who: You, amount: DifferentNames(All([Type(Creature)])))])]),
   (name: "Stranger", mana_cost: "{0}", types: [Instant], abilities: [
@@ -176,4 +190,52 @@ fn a_different_name() {
     let mut s = s.start(A, PrecombatMain);
     s.cast_and_resolve(A, "Stranger");
     assert_eq!(s.names(B, Zone::Graveyard), ["Hill Giant"]);
+}
+
+// ---- All names of nonlegendary creature cards ----
+
+// Also those on the back of a card, but not those of legendary creatures, tokens, or lands, even
+// if these can become creatures. [CR 612.7, 108.1]
+#[test]
+fn spy_kit() {
+    let s = scene().hand(A, "Roll Call; Stranger").battlefield(A, "Memnite; Spy Kit; 2 Plains");
+    let s = s.battlefield(B, "Hill Giant; Second Twin; First Hero; Runeclaw Bear (face down)");
+    let mut s = s.start(A, PrecombatMain);
+    s.activate("Spy Kit").target(&["Memnite"]).pay().resolve().cast_and_resolve(A, "Roll Call");
+    assert_eq!(s.life(A), 21);
+    s.cast_and_resolve(A, "Stranger");
+    assert_eq!(s.names(B, Zone::Graveyard), ["First Hero"]);
+}
+// Two legends have names in common if both are equipped, although neither name is among them.
+// [CR 612.7, 704.5j, 201.2a]
+#[test]
+fn spy_kit_and_the_legend_rule() {
+    let s = scene().battlefield(A, "First Hero; Other Hero; Spy Kit; Spare Kit; 4 Plains");
+    let mut s = s.start(A, PrecombatMain);
+    s.activate("Spy Kit").target(&["First Hero"]).pay().resolve().expects(A, Reason::Priority);
+    s.activate("Spare Kit")
+        .target(&["Other Hero"])
+        .pay()
+        .pass()
+        .pass()
+        .select(&["Other Hero"])
+        .expects(A, Reason::Priority);
+    assert_eq!(s.names(A, Zone::Graveyard), ["First Hero"]);
+}
+// In the order of their timestamps with effects that set the name. [CR 612.7, 612.8, 613.7]
+#[test]
+fn spy_kit_and_another_name() {
+    for (first, life) in [(true, 20), (false, 21)] {
+        let s = scene().hand(A, "Witness Protection; Roll Call");
+        let mut s = s.battlefield(A, "Memnite; Spy Kit; 3 Island").start(A, PrecombatMain);
+        if first {
+            s.activate("Spy Kit").target(&["Memnite"]).pay().resolve();
+        }
+        s.cast_at(A, "Witness Protection", "Memnite").resolve();
+        if !first {
+            s.activate("Spy Kit").target(&["Legitimate Businessperson"]).pay().resolve();
+        }
+        s.cast_and_resolve(A, "Roll Call");
+        assert_eq!(s.life(A), life);
+    }
 }

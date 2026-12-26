@@ -118,7 +118,6 @@ tests = [
 ["303.4g"]
 hash = "824256f5735c"
 status = "implemented"
-note = "Auras already existing or entering as cards; Role tokens come with M6."
 code = [
   "crates/engine/src/event.rs::settle_host",
 ]

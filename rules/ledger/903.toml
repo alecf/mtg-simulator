@@ -342,11 +342,13 @@ code = [
   "crates/engine/src/event.rs::move_object",
   "crates/engine/src/frame.rs",
   "crates/engine/src/frame.rs::state_based_actions",
+  "crates/engine/src/frame.rs::step_step",
   "crates/engine/src/state.rs::cast_with",
 ]
 tests = [
   "crates/cards/tests/rules/commander.rs::a_commander_that_dies_is_in_the_graveyard_first",
   "crates/cards/tests/rules/commander.rs::from_a_graveyard_or_exile",
+  "crates/cards/tests/rules/second_look.rs::discarding_a_commander_in_the_cleanup_step",
   "crates/cards/tests/rules/variant_corners.rs::a_melded_commander_dies",
   "crates/cards/tests/rules/variant_corners.rs::a_taken_commander_dies",
 ]
@@ -355,12 +357,16 @@ tests = [
 hash = "82c932654677"
 status = "implemented"
 code = [
+  "crates/engine/src/frame.rs",
+  "crates/engine/src/new_games.rs::end_subgame",
+  "crates/engine/src/new_games.rs::step_home_from_subgame",
   "crates/engine/src/replace.rs::apply_to",
   "crates/engine/src/replace.rs::itself",
 ]
 tests = [
   "crates/cards/tests/rules/commander.rs::a_hand_that_becomes_a_library",
   "crates/cards/tests/rules/commander.rs::instead_of_a_hand_or_library",
+  "crates/cards/tests/rules/second_look.rs::a_commander_comes_back_from_a_subgame",
 ]
 
 ["903.9c"]
@@ -422,6 +428,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/commander.rs::cards_from_outside_the_game",
+  "crates/cards/tests/rules/second_look.rs::a_card_of_the_starting_deck_from_outside",
 ]
 
 ["903.12"]

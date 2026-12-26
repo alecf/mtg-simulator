@@ -213,7 +213,10 @@ impl Game {
     /// In games with more than two players nobody skips the first draw step, except for the first of
     /// two teams with shared life totals. [CR 103.8a, 103.8b, 103.8c, 800.7, 810.6]
     pub(crate) fn skip_first_draw(&mut self) {
-        let skips_one = self.players.len() == 2 || self.config.shared_life;
+        // Those who play against an archenemy share life totals, but that is all.
+        // [CR 904.13a, 904.13b]
+        let heads = self.config.shared_life && self.config.archenemies.is_empty();
+        let skips_one = self.players.len() == 2 || heads;
         if self.turn.number == 1 && skips_one {
             self.turn.queue.retain(|s| s.step != Step::Draw);
         }

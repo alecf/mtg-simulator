@@ -104,6 +104,22 @@ def later(n: str, *prefixes: str) -> int:
     return bool(left)
 
 
+def finished() -> int:
+    """Nothing is `todo`, and what is `deferred` says what is missing and why."""
+    sys.path.insert(0, str(ROOT / "rules"))
+    import ledger
+
+    entries = ledger.read_ledger()
+    todo = [r for r, e in entries.items() if e["status"] == "todo"]
+    deferred = {r: e.get("note", "") for r, e in entries.items() if e["status"] == "deferred"}
+    vague = [r for r, note in deferred.items() if len(note) < 60]
+    print("still to do:", todo)
+    for rule, note in deferred.items():
+        print(f"deferred {rule}: {note}")
+    print("deferred without a specific reason:", vague)
+    return bool(todo or vague)
+
+
 def criteria(n: int) -> list[tuple[str, list[str]]]:
     me = [PY, str(Path(__file__).resolve())]
     return {
@@ -130,6 +146,10 @@ def criteria(n: int) -> list[tuple[str, list[str]]]:
             ("100 random games per second and core",
              ["cargo", "run", "--quiet", "--release", "-p", "mtg-sim", "--example", "speed",
               "--", "100"])],
+        10: [("no rule left to do, and a reason for each deferred one", [*me, "finished"]),
+             ("examples tested", [*me, "examples"]),
+             ("each keyword on a fixture card", [*me, "fixtures"]),
+             ("card reference up to date", [PY, "rules/gen_reference.py", "--check"])],
     }.get(n, [("criteria not written yet", ["false"])])
 
 

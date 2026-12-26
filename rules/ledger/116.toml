@@ -21,6 +21,7 @@ code = [
   "crates/engine/src/card.rs::def",
   "crates/engine/src/card.rs::one",
   "crates/engine/src/limits.rs::specials",
+  "crates/engine/src/resolve.rs::is_special_action",
 ]
 
 ["116.2a"]

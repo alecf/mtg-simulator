@@ -215,10 +215,15 @@ tests = [
 hash = "1da6912a40ae"
 status = "implemented"
 code = [
+  "crates/engine/src/announce.rs::step_pay",
+  "crates/engine/src/decision.rs",
+  "crates/engine/src/total.rs::halves",
+  "crates/engine/src/total.rs::least_left",
   "crates/engine/src/types.rs::as_reduction",
 ]
 tests = [
   "crates/cards/tests/rules/mode_keywords.rs::offering_with_other_costs",
+  "crates/cards/tests/rules/second_look.rs::reducing_by_a_hybrid_symbol",
 ]
 
 ["118.7f"]
@@ -476,6 +481,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/corners.rs::rarer_hybrid_symbols",
   "crates/cards/tests/rules/costs.rs::hybrid_mana",
+  "crates/cards/tests/rules/second_look.rs::symbols_with_several_ways_in_what_makes_a_spell_cost_more",
   "crates/cards/tests/rules/spells.rs::changing_one_of_several_targets",
 ]
 

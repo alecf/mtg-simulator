@@ -220,7 +220,8 @@ pub enum Ability {
     },
     /// "[Those] cost {1} less to cast." [CR 601.2f]
     CostChange(Arc<CostChange>),
-    /// "[If only_if,] [something] can't [happen]." [CR 101.2, 614.17]
+    /// "[If only_if,] [something] can't [happen]." It says nothing about gaining
+    /// and losing abilities. [CR 101.2, 101.2a, 614.17]
     Cant {
         what: Cant,
         #[serde(default)]
@@ -829,6 +830,34 @@ pub enum Instead {
     First(Effects),
 }
 impl Instead {
+    /// What types of mana this produces instead, and whether that is a color of somebody's choice.
+    pub(crate) fn mana_instead(&self) -> Vec<(&Palette, bool)> {
+        fn within<'a>(e: &'a Effect, picks: &[&Slot], out: &mut Vec<(&'a Palette, bool)>) {
+            if let Effect::Change(all) = e {
+                for (p, _) in all.iter().flat_map(Instead::mana_instead) {
+                    let picked = matches!(p, Palette::Chosen(s) if picks.contains(&s));
+                    out.push((p, picked));
+                }
+            }
+            e.nested().for_each(|e| within(e, picks, out));
+        }
+        let mut out = vec![];
+        match self {
+            Instead::ManaOf { of, .. } => out.push((of, false)),
+            Instead::First(effects) => {
+                let picks = effects.iter().filter_map(|e| match e {
+                    Effect::ChooseWord { from: Words::Any(WordKind::Color), slot, .. } => {
+                        Some(slot)
+                    }
+                    _ => None,
+                });
+                let picks: Vec<_> = picks.collect();
+                effects.iter().for_each(|e| within(e, &picks, &mut out));
+            }
+            _ => {}
+        }
+        out
+    }
     /// Whether it does this somewhere.
     pub(crate) fn includes(&self, what: &dyn Fn(&Instead) -> bool) -> bool {
         fn within(e: &Effect, what: &dyn Fn(&Instead) -> bool) -> bool {
@@ -921,7 +950,7 @@ fn everybody() -> Ref {
     Ref::Players
 }
 
-/// "[what] [does this] as long as [only_if]". [CR 604.1, 611.3, 405.6b]
+/// "[what] [does this] as long as [only_if]". [CR 113.3d, 604.1, 611.3, 405.6b]
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Static {
@@ -978,6 +1007,8 @@ pub enum Modify {
     Control(Ref),
     /// It has only this name. [CR 612.8]
     Name(Arc<str>),
+    /// "Has all names of nonlegendary creature cards in addition to its name." [CR 612.7]
+    CreatureNames,
     /// Each `from` in its own text is `to` instead. [CR 612.2]
     Reword {
         from: Word,
@@ -1241,9 +1272,11 @@ pub enum Cant {
         #[serde(default)]
         whom: Option<Ref>,
     },
-    /// "No more than [n] [what] can attack [whom] each combat."
+    /// "No more than [n] [what] can attack [whom] each combat", or "each turn".
     AttackMoreThan {
         n: u32,
+        #[serde(default, skip_serializing_if = "is_false")]
+        each_turn: bool,
         #[serde(default)]
         what: Vec<Filter>,
         #[serde(default)]
@@ -1317,6 +1350,15 @@ pub enum Must {
     },
     /// "[what] must be blocked."
     BeBlocked { what: Vec<Filter> },
+    /// "While choosing targets as part of casting a spell or activating an ability, [who] must
+    /// choose at least one [what] if able." [CR 601.2c]
+    Target {
+        who: Ref,
+        what: Vec<Filter>,
+        /// Also as part of putting a triggered ability on the stack. [CR 603.3d]
+        #[serde(default, skip_serializing_if = "is_false")]
+        triggers: bool,
+    },
 }
 
 /// "You may cast [of] as though it had flash [if only_if / if you pay {2} more]."
@@ -1370,6 +1412,8 @@ pub enum After {
     #[default]
     ThisPhase,
     ThisStep,
+    /// Directly before the next one of these this turn. [CR 500.9]
+    Before(Step),
 }
 
 /// How something enters combat by an effect. Its controller chooses what it attacks or
@@ -1582,7 +1626,7 @@ pub struct MayPlay {
     pub name: Option<Slot>,
 }
 
-/// "[Cost]: [Effect.]" [CR 602.1]
+/// "[Cost]: [Effect.]" [CR 113.3b, 602.1]
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Activated {
@@ -1614,6 +1658,9 @@ pub struct Activated {
     /// targets. [CR 107.3c]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub x: Option<Value>,
+    /// "An opponent", chosen as it is activated, and referred to as this slot.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub opponent: Option<Slot>,
 }
 
 fn is_battlefield(z: &Zone) -> bool {
@@ -1623,7 +1670,7 @@ fn battlefield() -> Zone {
     Zone::Battlefield
 }
 
-/// "When/Whenever/At [event], if [condition], [effect]." [CR 603.1]
+/// "When/Whenever/At [event], if [condition], [effect]." [CR 113.3c, 603.1]
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Triggered {
@@ -1637,6 +1684,9 @@ pub struct Triggered {
     /// "One or more": simultaneous events make it trigger once. [CR 603.2c]
     #[serde(default)]
     pub together: bool,
+    /// "One or more [creatures] a player controls": once for each of these players.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub by_controller: bool,
     /// "This ability triggers only once each turn."
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub per_turn: Option<u32>,
@@ -1762,6 +1812,10 @@ pub enum When {
         each: bool,
         #[serde(default = "one")]
         least: u32,
+        /// "Blocks exactly [n] creatures", instead of `least`. That can also come about because
+        /// one is removed. [CR 509.3e]
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        exactly: Option<u32>,
         /// "Blocks alone": no other creature was declared as a blocker. [CR 506.5]
         #[serde(default)]
         alone: bool,
@@ -1776,6 +1830,10 @@ pub enum When {
         each: bool,
         #[serde(default = "one")]
         least: u32,
+        /// "By exactly [n] creatures", instead of `least`. That can also come about because one
+        /// is removed. [CR 509.3e]
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        exactly: Option<u32>,
     },
     /// "Whenever [what] attacks and isn't blocked". [CR 508.3f, 509.3g]
     Unblocked {
@@ -1810,6 +1868,17 @@ pub enum When {
     TappedForMana {
         what: Vec<Filter>,
         /// "For {U}", if it says so.
+        #[serde(default)]
+        kind: Option<ManaType>,
+    },
+    /// "Whenever a spell or ability of [what] causes [who] to add mana", whether or not anything
+    /// was tapped for it. [CR 605.1b]
+    AddsMana {
+        #[serde(default = "players")]
+        who: Ref,
+        #[serde(default)]
+        what: Vec<Filter>,
+        /// "Of the chosen color", "one or more {U}", if it says so.
         #[serde(default)]
         kind: Option<ManaType>,
     },
@@ -1976,13 +2045,26 @@ pub enum When {
         first: bool,
     },
     /// "Whenever [who] activates a [boast] ability", or "whenever [what] boasts". The object is
-    /// its source. [CR 602.2b, 702.142b]
+    /// its source. Without a `word`, "an ability that isn't a mana ability".
+    /// [CR 602.1c, 602.2b, 702.142b]
     Activates {
         #[serde(default = "players")]
         who: Ref,
         #[serde(default)]
         what: Vec<Filter>,
-        word: Keyword,
+        #[serde(default)]
+        word: Option<Keyword>,
+        /// "A loyalty ability". [CR 606.1]
+        #[serde(default)]
+        loyalty: bool,
+    },
+    /// "Whenever [who] plays [a land that is what]". Together with `Casts` that is "plays a
+    /// card". [CR 305.1, 601.1a]
+    PlaysLand {
+        #[serde(default = "players")]
+        who: Ref,
+        #[serde(default)]
+        what: Vec<Filter>,
     },
     /// A state trigger. [CR 603.8, 704.1a]
     State(Condition),
@@ -2151,12 +2233,23 @@ impl Cost {
             _ => None,
         }
     }
+    /// Whether it is paid after the others: it involves chance, or cards from a library.
+    /// [CR 601.2h]
+    pub(crate) fn comes_last(&self) -> bool {
+        let random = match self {
+            Cost::OneOf(v) => v.iter().flatten().any(Cost::comes_last),
+            Cost::Repeat(_, all) => all.iter().any(Cost::comes_last),
+            c => c.pick().is_some_and(|p| p.random),
+        };
+        random || self.moves_library_cards()
+    }
     /// Whether paying it moves cards from a library. [CR 601.2h, 605.1a]
     pub(crate) fn moves_library_cards(&self) -> bool {
         match self {
             Cost::Exile(pick) => pick.what.contains(&Filter::In(Zone::Library)),
-            Cost::Mill(_) => true,
+            Cost::Mill(_) | Cost::Draw(_) => true,
             Cost::OneOf(v) => v.iter().flatten().any(Cost::moves_library_cards),
+            Cost::Repeat(_, all) => all.iter().any(Cost::moves_library_cards),
             _ => false,
         }
     }
@@ -2217,6 +2310,9 @@ pub struct Pick {
     /// "Up to" that many.
     #[serde(default, skip_serializing_if = "is_false")]
     pub optional: bool,
+    /// "At random". Such a cost is paid after the others. [CR 601.2h]
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub random: bool,
 }
 
 impl Pick {
@@ -2234,6 +2330,7 @@ impl Pick {
             slot: None,
             early: false,
             optional: false,
+            random: false,
         }
     }
 }
@@ -2405,7 +2502,8 @@ pub enum Effect {
         #[serde(default, skip_serializing_if = "is_false")]
         lock: bool,
     },
-    /// "[This]'s level becomes N." [CR 717.2a, 717.2b]
+    /// "[This]'s level becomes N." It isn't what level counters count.
+    /// [CR 702.87c, 717.2a, 717.2b]
     BecomeLevel {
         #[serde(default = "this")]
         what: Ref,
@@ -2630,7 +2728,8 @@ pub enum Effect {
     Unattach(Ref),
     /// "All damage already dealt to it is healed." [CR 701.69a]
     Heal(Ref),
-    /// "Starting with you, each player votes for". [CR 701.38a, 701.38b]
+    /// "Starting with you, each player votes for". No other choice is a vote.
+    /// [CR 701.38a, 701.38b, 701.38c]
     Vote(Ballot),
     /// "[who] faces a villainous choice — [this], or [that]". That player is in `slot` then.
     /// [CR 701.55a]
@@ -2898,6 +2997,10 @@ pub enum Effect {
         attached: Option<Ref>,
         #[serde(default)]
         combat: Option<InCombat>,
+        /// "For each [opponent]": that many for each of these players. `Filter::MadeFor` tells
+        /// them apart. [CR 702.141a]
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        for_each: Option<Ref>,
         /// "With [N] [kind] counters on it." [CR 122.6, 701.53a]
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         counters: Vec<(CounterKind, Value)>,
@@ -3604,6 +3707,10 @@ pub enum Cmp {
     Eq,
     Le,
     Ge,
+    /// Less than.
+    Lt,
+    /// More than.
+    Gt,
 }
 
 impl Cmp {
@@ -3611,6 +3718,8 @@ impl Cmp {
         match self {
             Cmp::Eq => a == b,
             Cmp::Le => a <= b,
+            Cmp::Lt => a < b,
+            Cmp::Gt => a > b,
             Cmp::Ge => a >= b,
         }
     }
@@ -3725,14 +3834,22 @@ pub enum Filter {
     /// "The active player": if several players share a turn, `Choose` one of them first.
     /// [CR 805.9]
     ActivePlayer,
+    /// "Defending player", where it could be any of several: `Choose` one of them first, or name
+    /// what they control with `ControlledBy(All([Defending]))`. `Ref::Defender` is the one that a
+    /// creature attacks. [CR 508.5a, 802.2a]
+    Defending,
     /// "Any target": a creature, player, planeswalker, or battle. [CR 115.4]
     AnyTarget,
     /// A player with that much life.
     Life(Cmp, Value),
+    /// A player who controls so many permanents like that: "an opponent who controls more lands
+    /// than you" is `Controls([Type(Land)], Gt, Count(..))`.
+    Controls(Vec<Filter>, Cmp, Value),
     /// A player who has cast that many spells this turn.
     SpellsCast(Cmp, i32),
     /// The same for the turn before this one.
     SpellsCastLastTurn(Cmp, i32),
+    /// "[Something] card in [zone]". Without this, it is a permanent. [CR 109.2, 109.2a]
     In(Zone),
     /// A spell that was cast from there.
     CastFrom(Zone),
@@ -3751,7 +3868,7 @@ pub enum Filter {
     Multicolored,
     /// "With [keyword]".
     Has(Keyword),
-    /// A spell, as opposed to an ability on the stack. [CR 113.9]
+    /// A spell, as opposed to an ability on the stack. [CR 109.2b, 113.9]
     Spell,
     /// An ability on the stack.
     TriggeredAbility,
@@ -3916,6 +4033,9 @@ pub enum Filter {
     This,
     /// "Another": anything but the source.
     Other,
+    /// A token that was created "for each" of these players this turn: the one that is for them.
+    /// [CR 702.141a]
+    MadeFor(Ref),
     /// Attached to something like this. [CR 303.4b]
     AttachedTo(Vec<Filter>),
     /// One of these. "Any other target" is `Not(Among(Target(0)))`.
@@ -4037,7 +4157,7 @@ impl Body {
         }
         self.modes.is_none().then_some(n)
     }
-    /// [CR 605.1, 605.1a, 605.2, 605.5, 605.5a, 605.5b]
+    /// [CR 113.4, 605.1, 605.1a, 605.2, 605.5, 605.5a, 605.5b]
     pub(crate) fn adds_mana(&self) -> bool {
         self.all_effects().any(|e| e.any(&Effect::is_mana))
     }
@@ -4049,6 +4169,7 @@ impl Body {
             | Effect::Search { .. }
             | Effect::Shuffle { .. }
             | Effect::Arrange(_)
+            | Effect::ExileUntil { .. }
             | Effect::CounterTo { to: Zone::Library, .. }
             | Effect::Move { to: Zone::Library, .. } => true,
             Effect::Move { what, .. } | Effect::ExileUntilLeaves { what, .. } => {
@@ -4065,7 +4186,7 @@ impl Ref {
     /// Whether it can be about cards in a library.
     fn is_in_library(&self) -> bool {
         match self {
-            Ref::Top { .. } => true,
+            Ref::Top { .. } | Ref::TopUntil { .. } | Ref::TopCards { .. } => true,
             Ref::All(what) => what.contains(&Filter::In(Zone::Library)),
             Ref::Each(v) => v.iter().any(Ref::is_in_library),
             Ref::Now(r) | Ref::Those(r, _) => r.is_in_library(),
@@ -4147,6 +4268,7 @@ impl Activated {
             only_if: None,
             zone,
             x: None,
+            opponent: None,
         }
     }
     /// [CR 606.2]
@@ -4166,7 +4288,7 @@ impl Activated {
 impl Triggered {
     /// [CR 605.1b, 605.5a]
     pub fn is_mana_ability(&self) -> bool {
-        matches!(self.when, When::TappedForMana { .. })
+        matches!(self.when, When::TappedForMana { .. } | When::AddsMana { .. })
             && !self.body.requires_target()
             && self.body.adds_mana()
     }

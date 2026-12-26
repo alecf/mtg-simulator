@@ -181,7 +181,8 @@ impl Game {
         let foretold =
             |o: &ObjId| self.chars(*o).designations.contains(crate::types::Designation::Foretold);
         let foretold: Vec<_> = self.exile.iter().copied().filter(foretold).collect();
-        for id in [&self.battlefield[..], &self.stack, &self.command, &foretold].concat() {
+        let field = [&self.battlefield[..], &self.phased_out].concat();
+        for id in [&field[..], &self.stack, &self.command, &foretold].concat() {
             let o = self.objects.get_mut(id);
             if o.face_down.is_some() {
                 o.known_by = PlayerSet::ALL;

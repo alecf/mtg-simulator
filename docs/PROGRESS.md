@@ -1,6 +1,6 @@
 # Progress
 
-**Milestone:** M9. M0 to M6 are done and tagged; M7 and M8 are done but for one mutation run and tags.
+**Milestone:** M10. M0 to M6 are done and tagged; M7 to M9 are done but for one mutation run and tags.
 
 ## Done
 - M0: CR pinned and parsed (3,183 rules, 278 examples), ledger with generated
@@ -25,15 +25,14 @@
     (603.2d); targets an opponent chooses (601.7); "activate only as an instant".
   - Casting while searching (608.2g), several spells during one resolution, cards
     castable from other zones (113.6f).
-  - 360 fixture cards; compare with Oracle text by `cards/check_oracle.py`.
+  - Fixture cards; compare with Oracle text by `crates/cards/check_oracle.py`.
 - M3:
   - Declaring attackers and blockers with the maximum of requirements
     (`pairing.rs`, `combat.rs`), costs to attack and block, evasion, "as though".
   - First and double strike, trample (also over planeswalkers).
   - Extra phases, steps, and turns; entering and leaving combat; all triggers of
     508.3 and 509.3.
-  - Battles with defense and protectors (tested with invented single-faced cards;
-    the Siege trigger 310.12b is M7), excess damage, combined loyalty costs.
+  - Battles with defense and protectors, excess damage, combined loyalty costs.
 - M4:
   - `layers.rs`: copy effects and layers 2 to 7d with dependency and timestamps
     (613), static abilities, abilities that define characteristics (604.3), lasting
@@ -71,8 +70,8 @@
   toxic in `Game::lower`; `GainLike` ("the same is true for").
   Then phasing (`phasing.rs`), also "until this leaves" (610.4); banding (`Declare::Band`, `band`,
   and `divided_by_other` in `combat.rs`).
-  Then 27 about combat, dying, and growing (`combat_keywords.rs`); myriad waits for M8.
-  Then 15 about entering, counters, and staying (`entering_keywords.rs`).
+  Then 27 about combat, dying, and growing (`combat_keywords.rs`), and 15 about entering, counters,
+  and staying (`entering_keywords.rs`).
   Then 13 about what a spell is cast for and from where (`casting_keywords.rs`): named costs,
   `Way` and `OwnPermit` in `announce.rs`.
   Then 15 that copy the spell, cast others, or change its cost (`spell_keywords.rs`).
@@ -106,14 +105,18 @@
 - M8: players who leave (`leaving.rs`), limited range and whom one can attack (`reach.rs`), Commander
   and Brawl (`commanders.rs`; `decks.rs` for whether a deck is legal in a format), teams (`teams.rs`),
   shared turns, Grand Melee (`markers.rs`), vanguards, schemes, conspiracies (`casual.rs`), Planechase
-  (`planes.rs`), ante and drafts (`ante.rs`, `drafts.rs`). `./verify --milestone 8` passed.
+  (`planes.rs`), ante and drafts (`ante.rs`, `drafts.rs`).
 - M9: the players (`crates/sim`: `heuristic.rs`, `quick.rs`, `worth.rs`, `search.rs`), series of games
   with random seats and from positions (`run.rs`), records (`engine/src/history.rs`), and in Python
   `positions.py`, `results.py`, `compare`, and five examples. See `docs/EXPERIMENTS.md`.
+- M10: the rules read again from start to finish against the code, by reviewers who had not seen
+  it. What they found is fixed and tested (`second_look.rs`), and statuses and notes are corrected.
+  `docs/CARD_FORMAT.md` is a specification, `docs/CARD_REFERENCE.md` is made from the code
+  (`rules/gen_reference.py`), and a test reads the phrases of the first as card data.
 
 ## Next step
-Close M7 to M9 (M9 was reviewed, and the findings are fixed): one mutation run on the engine's
-changes since `bf23399` and on `crates/sim`, tests for real gaps, and the tags. Then M10.
+Close M7 to M9: one mutation run on the engine's changes since `bf23399` and on `crates/sim`, tests
+for real gaps, and the tags. Then `./verify --milestone 10` and its tag.
 
 ## Working quickly
 - Rules tests while editing: `CARGO_TARGET_DIR=target/fast cargo test --profile fast -p mtg-cards
@@ -138,11 +141,10 @@ changes since `bf23399` and on `crates/sim`, tests for real gaps, and the tags. 
   only for combinations no real card is known to have (costs of two abilities with one name, 607.5;
   a copy of a modal epic spell). The two were about a gift with several opponents; there is a test now.
 - Each example of an `implemented` rule needs a test with the tag `RULE#n`, or a reason
-  (`ledger.py set` with "RULE#n reason"). `rules/milestones.py examples` checks it, and has to be
-  among the criteria of every milestone from M6 on.
+  (`ledger.py set` with "RULE#n reason"). `rules/milestones.py examples` checks it.
 
 ## Known problems
-- Teammates who share a turn can't choose who of them acts first; they go by seats (805.6).
+- Teammates who share a turn go by seats in mulligans and simultaneous choices (805.3a, 805.6).
 - Casting face down isn't offered when an effect lets a player cast a certain card while
   something resolves or while searching.
 - `Boost` counts a computed amount below zero as zero (107.1b); doubling is `Multiply`.

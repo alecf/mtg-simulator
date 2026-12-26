@@ -46,10 +46,13 @@ tests = [
 
 ["309.2c"]
 hash = "fe437c48046e"
-status = "definitional"
-note = "Holds because a dungeon is an ObjKind of its own that only exists in the command zone; no effect moves it and no permission to cast looks there."
+status = "implemented"
 code = [
+  "crates/engine/src/casual.rs::must_stay",
   "crates/engine/src/state.rs::new",
+]
+tests = [
+  "crates/cards/tests/rules/second_look.rs::a_dungeon_stays_where_it_is",
 ]
 
 ["309.2d"]

@@ -120,14 +120,14 @@ tests = [
 ["107.3c"]
 hash = "904bbe1e8055"
 status = "implemented"
-note = "\"Cards in an opponent's hand\" counts all opponents, which is the same with two players; choosing one comes with M8."
 code = [
+  "crates/engine/src/announce.rs::defines_x",
   "crates/engine/src/announce.rs::stack_scope",
-  "crates/engine/src/announce.rs::targets_of_each",
   "crates/engine/src/card.rs::hand",
   "crates/engine/src/state.rs::new",
 ]
 tests = [
+  "crates/cards/tests/rules/second_look.rs::an_opponent_chosen_for_x",
   "crates/cards/tests/rules/x.rs::x_defined_by_the_ability",
   "crates/cards/tests/rules/x.rs::x_defined_by_the_target",
 ]
@@ -262,11 +262,13 @@ tests = [
 
 ["107.4"]
 hash = "db0403aee6bc"
-status = "definitional"
-note = "The list of mana symbols; what each means is 107.4a-107.4h. They are read by ManaCost."
+status = "implemented"
 code = [
   "crates/engine/src/announce.rs::is_characteristic",
   "crates/engine/src/types.rs::power_toughness",
+]
+tests = [
+  "crates/cards/tests/rules/corners.rs::rarer_hybrid_symbols",
 ]
 
 ["107.4a"]
@@ -327,6 +329,7 @@ tests = [
   "crates/cards/tests/rules/corners.rs::rarer_hybrid_symbols",
   "crates/cards/tests/rules/costs.rs::hybrid_mana",
   "crates/cards/tests/rules/costs.rs::monocolored_hybrid_mana",
+  "crates/cards/tests/rules/second_look.rs::symbols_with_several_ways_in_what_makes_a_spell_cost_more",
   "crates/engine/src/types.rs::colors_come_from_mana_symbols",
 ]
 examples = [
@@ -349,6 +352,7 @@ tests = [
   "crates/cards/tests/rules/costs.rs::saving_after_choosing_to_pay_life",
   "crates/cards/tests/rules/examples.rs::two_phyrexian_mana",
   "crates/cards/tests/rules/rare_keywords.rs::compleated",
+  "crates/cards/tests/rules/second_look.rs::symbols_with_several_ways_in_what_makes_a_spell_cost_more",
   "crates/engine/src/types.rs::colors_come_from_mana_symbols",
 ]
 examples = [

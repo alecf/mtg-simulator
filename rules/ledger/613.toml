@@ -92,8 +92,13 @@ tests = [
 
 ["613.1g"]
 hash = "ae1acafb8d65"
-status = "definitional"
-note = "The heading for the sublayers, see 613.4."
+status = "implemented"
+code = [
+  "crates/engine/src/layers.rs",
+]
+tests = [
+  "crates/cards/tests/rules/layers.rs::switching_power_and_toughness",
+]
 
 ["613.2"]
 hash = "a1956d3e91c0"
@@ -287,6 +292,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/layers.rs::gaining_and_losing_flying",
+  "crates/cards/tests/rules/names.rs::spy_kit_and_another_name",
 ]
 
 ["613.7a"]
@@ -485,6 +491,7 @@ tests = [
   "crates/cards/tests/rules/layer_corners.rs::depending_on_power",
   "crates/cards/tests/rules/layers.rs::blood_moon_and_conversion",
   "crates/cards/tests/rules/layers.rs::blood_moon_and_urborg",
+  "crates/cards/tests/rules/second_look.rs::having_what_another_was_given",
   "crates/cards/tests/rules/upheaval.rs::a_creature_is_no_forest",
   "crates/cards/tests/rules/upheaval.rs::a_land_is_no_vampire",
   "crates/cards/tests/rules/upheaval.rs::a_stolen_thief",

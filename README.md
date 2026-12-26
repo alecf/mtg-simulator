@@ -35,6 +35,5 @@ hash is checked against `rules/PINNED.toml`.
 - `docs/BRIEF.md`: what is being built, and how
 - `docs/PROGRESS.md`: what is done, the next step, known problems
 - `docs/ARCHITECTURE.md`, `docs/DECISIONS.md`: the design, and choices where the rules are unclear
-- `docs/CARD_FORMAT.md`: how to define cards
-- `docs/EXPERIMENTS.md`: how to simulate games and compare decks, and what the results mean
+- `docs/CARD_FORMAT.md`: how to define cards, and `docs/CARD_REFERENCE.md`, every part of the format
 - `rules/ledger/`: the status, code, and tests of every rule

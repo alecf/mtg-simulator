@@ -181,6 +181,7 @@ tests = [
   "crates/cards/tests/rules/counters.rs::counters_with_nowhere_to_go",
   "crates/cards/tests/rules/counters.rs::moving_all_counters",
   "crates/cards/tests/rules/counters.rs::moving_any_number",
+  "crates/cards/tests/rules/second_look.rs::moving_counters_onto_something_that_cant_have_any",
 ]
 
 ["122.6"]
@@ -209,6 +210,7 @@ tests = [
 ["122.6a"]
 hash = "ec368d465f00"
 status = "implemented"
+note = "The object's controller puts them, or whoever the effect that lets it enter says. No card in the reference names somebody else."
 code = [
   "crates/engine/src/event.rs::entering_counters",
   "crates/engine/src/event.rs::lower",

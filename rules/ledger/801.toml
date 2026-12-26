@@ -28,6 +28,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/ranges.rs::ranges_of_different_players",
+  "crates/cards/tests/rules/second_look.rs::free_for_all_has_no_limited_range",
   "crates/sim/tests/properties.rs::games_with_limited_range_keep_every_promise",
 ]
 examples = [
@@ -106,6 +107,7 @@ code = [
   "crates/engine/src/announce.rs::step_pay",
   "crates/engine/src/eval.rs::about_players",
   "crates/engine/src/resolve.rs::carry_out",
+  "crates/engine/src/resolve.rs::choosable",
 ]
 tests = [
   "crates/cards/tests/rules/ranges.rs::cuombajj_witches",

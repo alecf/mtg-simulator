@@ -124,9 +124,13 @@ impl Game {
         // It needs another copy of its prepare spell. [CR 723.3c]
         let prepared = &mut self.objects.get_mut(id).prepared;
         *prepared = prepared.map(|_| None);
-        // It isn't attached to something that isn't there. [CR 702.26i]
+        // It isn't attached to something that isn't there. What is still phased out is, and may
+        // phase in with it; if it doesn't, state-based actions see to that. [CR 702.26i]
         let host = self.obj(id).attached.filter(|e| match e {
-            Entity::Object(o) => self.present(*o).is_some_and(|o| o.zone == Zone::Battlefield),
+            Entity::Object(o) => self
+                .objects
+                .get(*o)
+                .is_some_and(|o| o.zone == Zone::Battlefield && o.departed.is_none()),
             Entity::Player(p) => self.is_playing(*p),
         });
         let o = self.objects.get_mut(id);

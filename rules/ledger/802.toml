@@ -15,6 +15,8 @@ hash = "a53d5781f818"
 status = "implemented"
 code = [
   "crates/engine/src/combat.rs::attackable",
+  "crates/engine/src/combat.rs::is_defending",
+  "crates/engine/src/eval.rs::quality",
   "crates/engine/src/reach.rs::may_be_attacked",
   "crates/engine/src/state.rs::before",
 ]
@@ -26,10 +28,12 @@ tests = [
 hash = "35cef7c17e2c"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::holds",
   "crates/engine/src/combat.rs::defender_of",
 ]
 tests = [
   "crates/cards/tests/rules/multiplayer.rs::mountainwalk_among_several",
+  "crates/cards/tests/rules/second_look.rs::one_of_several_defending_players",
 ]
 examples = [
   { hash = "2ad8cae028e3", tests = ["crates/cards/tests/rules/multiplayer.rs::mountainwalk_among_several"] },

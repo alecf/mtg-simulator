@@ -64,6 +64,7 @@ tests = [
   "crates/cards/tests/rules/leftovers.rs::a_revealed_card_that_was_covered",
   "crates/cards/tests/rules/libraries.rs::casting_the_top_card",
   "crates/cards/tests/rules/libraries.rs::the_top_card_revealed",
+  "crates/cards/tests/rules/second_look.rs::the_top_card_during_a_special_action",
 ]
 
 ["401.6"]

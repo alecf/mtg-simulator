@@ -45,8 +45,13 @@ examples = [
 
 ["101.2a"]
 hash = "2c66ac78308b"
-status = "definitional"
-note = "Limits 101.2; adding and removing abilities is 113.10."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::def",
+]
+tests = [
+  "crates/cards/tests/rules/second_look.rs::gaining_what_was_lost",
+]
 
 ["101.3"]
 hash = "fcd83f5076d8"

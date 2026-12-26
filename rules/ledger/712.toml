@@ -159,8 +159,10 @@ tests = [
 
 ["712.8"]
 hash = "18da694188d5"
-status = "definitional"
-note = "The default that 712.8a to 712.8d depart from; every ordinary cast follows it."
+status = "implemented"
+code = [
+  "crates/engine/src/faces.rs::abilities_to_turn",
+]
 tests = [
   "crates/cards/tests/rules/leftovers.rs::linked_abilities_on_both_faces",
 ]

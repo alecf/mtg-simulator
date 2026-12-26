@@ -920,6 +920,9 @@ impl Game {
                 let has = |p| self.controlled_by(p).filter(|o| fits(o)).count();
                 self.ref_players(who, s).into_iter().all(|p| n <= has(p))
             }
+            Some(Effect::Choose { who, from, min, .. }) => {
+                self.count(min, s) <= self.choosable(who, from, s).len()
+            }
             _ => true,
         };
         there
@@ -1003,8 +1006,9 @@ impl Game {
         if t == Timing::Normal {
             return vec![];
         }
-        let ways = self.flash_permissions(s, true);
-        let cheapest = ways.into_iter().map(|(f, _)| f).min_by_key(|f| f.cost.len());
+        // Those that certainly apply come first, and of the others the one that costs least.
+        let ways = self.flash_permissions(s, true).into_iter().map(|(f, _)| f);
+        let cheapest = ways.min_by_key(|f| (self.permission_is_open(f, s.source), f.cost.len()));
         cheapest.map(|f| f.cost.clone()).unwrap_or_default()
     }
 

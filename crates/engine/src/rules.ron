@@ -21,6 +21,7 @@
             source: [Type(Creature)], to: [Holds(Initiative), Among(You)], combat_only: true,
         ),
         together: true,
+        by_controller: true,
         body: (effects: [Take(who: Controller(Triggering), title: Initiative)]),
     ),
     Triggered(

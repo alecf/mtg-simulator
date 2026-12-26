@@ -73,7 +73,7 @@ tests = [
 
 ["406.5"]
 hash = "e51e9e01f647"
-status = "definitional"
+status = "not_applicable"
 note = "How to pile up exiled cards on a table; the engine links them to their effects (607)."
 
 ["406.6"]

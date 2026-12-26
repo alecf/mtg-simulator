@@ -7,11 +7,12 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     card::Slot,
+    decision::{Kind, Reason},
     event::{Event, MoveCause, simple_move},
     frame::{Frame, Setup},
     planes::PlanarDecks,
     resolve::Run,
-    state::{Departed, Game, GameResult, ObjKind, Object, PlayerSet, Zone},
+    state::{Card, Departed, Game, GameResult, ObjKind, Object, PlayerSet, Zone},
     types::{CardId, CardType, Entity, ObjId, PlayerId},
 };
 
@@ -53,6 +54,7 @@ impl Game {
         g.reference = self.reference.clone();
         g.dungeons = self.dungeons.clone();
         g.synonyms = self.synonyms.clone();
+        g.creature_names = self.creature_names.clone();
         // Everybody keeps the sheets they have. [CR 123.2c]
         for (new, old) in g.players.iter_mut().zip(&self.players) {
             new.stickers.clone_from(&old.stickers);
@@ -72,7 +74,7 @@ impl Game {
         self.log = std::mem::take(&mut from.log);
     }
     /// A new object for this card, in its owner's library or outside the game.
-    fn put_card(&mut self, card: CardId, zone: Zone) {
+    fn put_card(&mut self, card: CardId, zone: Zone) -> ObjId {
         let id = self.new_id();
         let owner = self.card(card).owner;
         // [CR 108.3a]
@@ -92,6 +94,7 @@ impl Game {
         let object = Object::new(id, kind, zone, owner, self.clock);
         self.objects.insert(Object { known_by, controller, face_down, ..object });
         self.zone_mut(zone, owner).push(id);
+        id
     }
 
     /// The game ends and a new one begins, with all cards but those in `kept`, which stay in
@@ -218,6 +221,7 @@ impl Game {
         let away = self.players.iter().zip(&game.players).filter(|(_, p)| p.left.is_none());
         let away = away.filter_map(|(p, _)| p.left.as_ref()).flat_map(|l| l.cards.clone());
         let there = self.cards_there().into_iter().map(|(c, o)| (c, o.zone));
+        let mut leaders = vec![];
         for (card, zone) in there.chain(away).collect::<Vec<_>>() {
             // [CR 730.5a, 730.5c]
             let zone = match zone {
@@ -229,7 +233,18 @@ impl Game {
             };
             // The numbers used in the subgame aren't used again.
             game.next_obj = game.next_obj.max(self.next_obj);
-            game.put_card(card, zone);
+            let Card { leads, owner, .. } = self.card(card);
+            // It may be put into the command zone instead. It is there until that is settled.
+            // [CR 903.9b]
+            let may_stay = zone == Zone::Library
+                && leads.is_some()
+                && game.config.commander.is_some()
+                && game.is_playing(*owner);
+            if may_stay {
+                leaders.push(game.put_card(card, Zone::Command));
+            } else {
+                game.put_card(card, zone);
+            }
         }
         self.next_obj = self.next_obj.max(game.next_obj);
         game.carry_on(self);
@@ -255,7 +270,32 @@ impl Game {
         }
         *self = game;
         self.apply_layers();
-        self.propose(self.shuffle_all());
+        self.frames.push(Frame::HomeFromSubgame(leaders));
+    }
+    /// Which of these commanders stay in the command zone instead of being put into the library,
+    /// as their owners like. Then everything is shuffled. [CR 730.5, 903.9b]
+    pub(crate) fn step_home_from_subgame(&mut self, mut left: Vec<ObjId>) {
+        let Some(first) = left.first() else {
+            return self.propose(self.shuffle_all());
+        };
+        let owner = self.obj(*first).owner;
+        let (theirs, others) = left.iter().partition::<Vec<_>, _>(|o| self.obj(**o).owner == owner);
+        if let Some(stay) = self.take_objects() {
+            for obj in theirs.into_iter().filter(|o| !stay.contains(o)) {
+                self.zone_mut(Zone::Command, owner).retain(|o| *o != obj);
+                self.zone_mut(Zone::Library, owner).push(obj);
+                let o = self.objects.get_mut(obj);
+                (o.zone, o.controller, o.known_by) = (Zone::Library, None, PlayerSet::NONE);
+            }
+            left = others;
+            self.frames.push(Frame::HomeFromSubgame(left));
+        } else {
+            let max = theirs.len();
+            let from = theirs.into_iter().map(Entity::Object).collect();
+            self.frames.push(Frame::HomeFromSubgame(left));
+            let kind = Kind::Select { from, min: 0, max, ordered: false };
+            self.ask(owner, Reason::CommandZone, kind);
+        }
     }
     /// The deck that a card begins the game in, or the command zone for one that begins there.
     /// Commanders are put into the command zone from their deck, unless they have stayed in exile.

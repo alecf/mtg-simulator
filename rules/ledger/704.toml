@@ -35,6 +35,7 @@ hash = "a836b0ece832"
 status = "implemented"
 code = [
   "crates/engine/src/frame.rs::state_based_actions",
+  "crates/engine/src/frame.rs::step_step",
 ]
 tests = [
   "crates/cards/tests/rules/ending.rs::losing_together_is_a_draw",
@@ -188,6 +189,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/copies.rs::double_major",
+  "crates/cards/tests/rules/names.rs::spy_kit_and_the_legend_rule",
   "crates/cards/tests/rules/planeswalkers.rs::keeping_a_dying_legend",
   "crates/cards/tests/rules/planeswalkers.rs::two_legendary_permanents_with_one_name",
   "crates/cards/tests/rules/reviewed_cards.rs::legends_without_names",

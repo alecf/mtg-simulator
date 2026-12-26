@@ -123,6 +123,43 @@ fn documented_cards() {
     assert_eq!(n, 12);
 }
 
+/// The tables of everyday phrases can be read as they are.
+#[test]
+fn documented_phrases() {
+    let text = include_str!("../../../../docs/CARD_FORMAT.md");
+    let two = "targets: [(what: [Type(Creature)]), (what: [Type(Creature)])]";
+    let kinds = [
+        ("abilities", "@".into(), 24),
+        ("restrictions", "@".into(), 12),
+        ("effects", format!("Spell({two}, effects: [@])"), 53),
+        ("costs", "Activated(cost: [@], body: (effects: []))".into(), 9),
+        ("triggers", "Triggered(when: @, body: (effects: []))".into(), 23),
+        ("conditions", "Static(only_if: @, does: [])".into(), 12),
+        ("numbers", "Spell(effects: [GainLife(who: You, amount: @)])".into(), 11),
+        ("descriptions", "Static(what: [@], does: [])".into(), 16),
+        ("durations", "Spell(effects: [Lasting(does: [], until: @)])".into(), 5),
+    ];
+    let mut wrong = vec![];
+    for (kind, form, count) in kinds {
+        let part = text.split(&format!("### Everyday {kind}\n")).nth(1).unwrap();
+        let rows = part.split("\n##").next().unwrap().lines().filter(|l| l.ends_with("` |"));
+        let mut n = 0;
+        for row in rows.filter(|l| !l.starts_with("| Oracle")) {
+            let written = row.rsplit("| `").next().unwrap().trim_end_matches("` |");
+            let card = form.replace('@', written);
+            let card = format!(r#"[(name: "X", types: [Creature], abilities: [{card}])]"#);
+            if let Err(e) = mtg_cards::CardDb::default().add_ron(&card) {
+                wrong.push(format!("{e}: {written}"));
+            }
+            n += 1;
+        }
+        if n != count {
+            wrong.push(format!("{kind}: {n} rows"));
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
 // A misspelled field would otherwise change what a card does without anyone noticing.
 #[test]
 fn unknown_fields_are_refused() {
@@ -163,6 +200,7 @@ fn flowerfoot_swordmaster() {
 }
 mod conspiracies;
 mod schemes;
+mod second_look;
 mod vanguards;
 mod variant_corners;
 mod worlds;
