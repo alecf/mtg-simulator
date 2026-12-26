@@ -592,23 +592,21 @@
         ),
     ],
 
-    // [CR 702.141a]
+    // The tokens enter together. [CR 702.141a, 608.2f]
     Encore: [Activated(
         cost: [Given, Exile(what: [This, In(Graveyard)])], zone: Graveyard, sorcery_speed: true,
         body: (effects: [
-            ForEach(what: Opponents, slot: "#p", do: [
-                Create(token: CopyOf(of: This), slot: "#it"),
-                Lasting(what: Slot("#it"), does: [Gain([Keyword(Haste)])], until: Forever),
-                Rules(rules: [
-                    Must(what: Attack(what: [Among(Slot("#it"))], whom: Slot("#p"))),
-                ]),
-                Delayed(ability: (
-                    when: Step(step: End, whose: Players),
-                    body: (effects: [Sacrifice(
-                        who: You, what: [Among(Slot("#it"))], count: Count(Slot("#it")),
-                    )]),
-                )),
-            ]),
+            Create(token: CopyOf(of: This), for_each: Opponents, slot: "#it"),
+            ForEach(what: Opponents, slot: "#p", do: [Rules(rules: [Must(what: Attack(
+                what: [Among(Slot("#it")), MadeFor(Slot("#p"))], whom: Slot("#p"),
+            ))])]),
+            Lasting(what: Slot("#it"), does: [Gain([Keyword(Haste)])], until: Forever),
+            Delayed(ability: (
+                when: Step(step: End, whose: Players),
+                body: (effects: [Sacrifice(
+                    who: You, what: [Among(Slot("#it"))], count: Count(Slot("#it")),
+                )]),
+            )),
         ]),
     )],
 
@@ -825,9 +823,9 @@
         cost: [Given], name: "#name", only_if: Compare(LifeLost(Opponents), Ge, N(1)),
     )],
 
-    // There are no teammates yet. [CR 702.117a]
+    // [CR 702.117a]
     Surge: [AlternativeCost(
-        cost: [Given], name: "#name", only_if: Exists([Player, Among(You), SpellsCast(Ge, 1)]),
+        cost: [Given], name: "#name", only_if: Exists([Player, Among(Team), SpellsCast(Ge, 1)]),
     )],
 
     // [CR 702.88a, 702.88b, 702.88c]
@@ -1205,10 +1203,10 @@
 
     // ---- Equipment, Vehicles, Mounts, and Auras ----
 
-    // From each source by itself, since all that it deals to this is one event.
-    // [CR 702.64a, 702.64b, 702.64c]
+    // From each source by itself, since all that it deals to this is one event. "This creature" is
+    // this, whatever it is by then. [CR 700.7, 702.64a, 702.64b, 702.64c]
     Absorb: [Replace(
-        would: Damage(to: [This, Type(Creature)]), does: [Prevent(Given)],
+        would: Damage(to: [This]), does: [Prevent(Given)],
     )],
 
     // [CR 702.67a, 702.67c]
@@ -1338,9 +1336,9 @@
 
     // ---- Rules for the ability that follows ----
 
-    // [CR 702.142a, 702.142b]
+    // [CR 702.142a, 702.142b, 700.7]
     Boast: [Activated(
-        cost: [], per_turn: 1, only_if: Is(This, [Type(Creature), Attacked]), body: (effects: []),
+        cost: [], per_turn: 1, only_if: Is(This, [Attacked]), body: (effects: []),
     )],
 
     // [CR 702.177a]

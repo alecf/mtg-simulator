@@ -10,8 +10,7 @@ code = [
 
 ["106.1a"]
 hash = "3030a317623b"
-status = "definitional"
-note = "The five colors of mana are those of ManaType, whose six types are 106.1b."
+status = "implemented"
 code = [
   "crates/engine/src/resolve.rs::carry_out",
 ]
@@ -91,6 +90,7 @@ status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
   "crates/engine/src/eval.rs::palette",
+  "crates/engine/src/replace.rs::apply_to",
   "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [
@@ -152,10 +152,12 @@ code = [
   "crates/engine/src/card.rs::any",
   "crates/engine/src/eval.rs",
   "crates/engine/src/eval.rs::find_producers",
+  "crates/engine/src/eval.rs::replace_what_is_produced",
   "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [
   "crates/cards/tests/rules/mana.rs::what_a_land_could_produce",
+  "crates/cards/tests/rules/second_look.rs::replacing_what_a_land_could_produce",
 ]
 examples = [
   { hash = "c5f65070386c", tests = ["crates/cards/tests/rules/mana.rs::what_a_land_could_produce"] },
@@ -164,13 +166,13 @@ examples = [
 ["106.8"]
 hash = "e79686963f62"
 status = "implemented"
-note = "The generic half of {2/W} works the same way, but no fixture permanent has one yet."
 code = [
   "crates/engine/src/card.rs::any",
   "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [
   "crates/cards/tests/rules/auras.rs::mana_equal_to_a_mana_cost",
+  "crates/cards/tests/rules/second_look.rs::mana_for_a_generic_half",
 ]
 
 ["106.9"]
@@ -241,6 +243,7 @@ status = "implemented"
 code = [
   "crates/engine/src/announce.rs::means_among",
   "crates/engine/src/card.rs::def",
+  "crates/engine/src/eval.rs::replace_what_is_produced",
   "crates/engine/src/event.rs",
   "crates/engine/src/resolve.rs::step_run",
 ]

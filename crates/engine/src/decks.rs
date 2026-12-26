@@ -18,7 +18,7 @@ use std::{collections::BTreeMap, sync::Arc};
 /// What a deck is for.
 #[derive(Clone, Debug)]
 pub enum Format {
-    /// [CR 100.2a, 100.4a]
+    /// [CR 100.2a, 100.4a, 100.5]
     Constructed,
     /// Made from these cards and basic lands. [CR 100.2b, 100.4b, 905.1d]
     Limited { pool: Vec<Arc<CardDef>> },

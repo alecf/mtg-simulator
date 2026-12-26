@@ -319,6 +319,7 @@ code = [
   "crates/engine/src/eval.rs::all_refs",
   "crates/engine/src/eval.rs::links",
   "crates/engine/src/event.rs",
+  "crates/engine/src/layers.rs::apply_effect",
   "crates/engine/src/layers.rs::settle",
   "crates/engine/src/resolve.rs::step_run",
   "crates/engine/src/state.rs::paid_as",
@@ -336,6 +337,7 @@ tests = [
   "crates/cards/tests/rules/reviewed_instances.rs::casualty_given_twice",
   "crates/cards/tests/rules/reviewed_instances.rs::gift_given",
   "crates/cards/tests/rules/reviewed_instances.rs::squad_given_twice",
+  "crates/cards/tests/rules/second_look.rs::linked_abilities_of_two_others",
 ]
 examples = [
   { hash = "dcf5e5d32835", tests = ["crates/cards/tests/rules/examples.rs::abilities_gained_together_are_linked"] },

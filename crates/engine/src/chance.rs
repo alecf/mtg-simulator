@@ -256,7 +256,7 @@ impl Game {
             if !self.could_pay(p, &cost, &scope) {
                 continue;
             }
-            let event = Event::Used { obj, ability: w.this, once: false };
+            let event = Event::Used { obj, ability: w.this, once: false, done: None };
             let changes: &[i32] = if *reroll { &[0] } else { &[1, -1] };
             for (die, d) in f.dice.iter().enumerate().filter(|(_, d)| d.player == p) {
                 if f.used.contains(&(obj, ability, die)) {

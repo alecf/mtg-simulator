@@ -211,7 +211,7 @@ fn the_card_is_no_longer_there() {
 
 // ---- Mana abilities ----
 
-// [CR 605.1a, 605.3a, 605.3b, 106.4, 106.1b, 109.4a]
+// [CR 113.4, 605.1a, 605.3a, 605.3b, 106.4, 106.1b, 109.4a]
 #[test]
 fn mana_abilities_resolve_at_once() {
     let mut s = Scenario::new()

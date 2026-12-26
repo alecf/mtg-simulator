@@ -9,6 +9,7 @@ use crate::{
         When,
     },
     keywords::{self, Named},
+    names::Names,
     shared::Shared,
     state::PlayerSet,
     types::{
@@ -61,6 +62,9 @@ pub struct Chars {
     /// Another name that counts as the same one. [CR 201.3]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub same_as: Option<Arc<str>>,
+    /// Names that it has as well. [CR 612.7]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) more_names: Option<Arc<Names>>,
     /// These are the characteristics of a prepare spell. [CR 723.2a, 723.3d]
     #[serde(default, skip_serializing_if = "crate::card::is_false")]
     pub prepare: bool,
@@ -287,12 +291,17 @@ impl Chars {
     }
     /// Whether this is one of its names. [CR 201.2, 709.4a]
     pub fn is_named(&self, name: &str) -> bool {
-        !name.is_empty() && (&*self.name == name || self.names().any(|n| n == name))
+        let own = self.same_as.as_ref().unwrap_or(&self.name);
+        !name.is_empty()
+            && (&*self.name == name
+                || own.split(" // ").any(|n| n == name)
+                || self.more_names.as_ref().is_some_and(|all| all.contains(name)))
     }
     /// Its names; of those that are interchangeable, always the same one. [CR 201.2a, 201.3a, 709.4a]
     pub fn names(&self) -> impl Iterator<Item = &str> {
         let own = self.same_as.as_ref().unwrap_or(&self.name);
-        own.split(" // ").filter(|n| !n.is_empty())
+        let more = self.more_names.iter().flat_map(|all| all.iter().map(|n| &**n));
+        own.split(" // ").filter(|n| !n.is_empty()).chain(more)
     }
     /// [CR 107.13]
     pub fn printed(def: &CardDef) -> Self {
@@ -320,6 +329,7 @@ impl Chars {
         Chars {
             name: def.name.clone(),
             same_as: def.same_as.clone(),
+            more_names: None,
             lights: def.lights.first().cloned().unwrap_or_default(),
             circled: def.circled.clone(),
             prepare: false,
@@ -367,6 +377,7 @@ impl Chars {
         Chars {
             name: "".into(),
             same_as: None,
+            more_names: None,
             lights: vec![],
             circled: vec![],
             prepare: false,

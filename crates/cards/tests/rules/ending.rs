@@ -123,7 +123,11 @@ fn forced_choices_can_be_automatic() {
 /// Two Oblivion Rings, the second of which has exiled the first, and a third in
 /// hand. `more` is on Bob's side.
 fn rings(more: &str) -> Play {
+    let ground = r#"[(name: "Cleansing Ground", types: [Land], abilities: [
+      Activated(cost: [Sacrifice(what: [This])], body: (
+        targets: [(what: [OneOf([Type(Artifact), Type(Enchantment)])])], effects: [Destroy(Target(0))]))])]"#;
     let mut s = Scenario::with(|c| c.auto_forced = true)
+        .define(ground)
         .hand(A, "3 Oblivion Ring")
         .library(A, "9 Forest")
         .library(B, "9 Forest")
@@ -169,7 +173,7 @@ fn a_loop_with_a_choice_goes_on() {
     assert_eq!(s.result(), None);
 }
 
-// Being able to do something doesn't end the loop, only doing it. [CR 104.4b]
+// Being able to do something doesn't end the loop, only doing it. [CR 104.4b, 733.5]
 #[test]
 fn a_loop_goes_on_if_everyone_passes() {
     let mut s = rings("Forest; Forest");
@@ -181,6 +185,23 @@ fn a_loop_goes_on_if_everyone_passes() {
     }
     assert_eq!(s.result(), Some(&GameResult::Draw));
     assert!(passes < 200, "{passes}");
+}
+
+// Bob could end it by sacrificing a land (which no ring can exile), and nobody makes them.
+// [CR 733.5, 733.5#1]
+#[test]
+fn nobody_has_to_end_a_loop() {
+    let mut s = rings("Cleansing Ground");
+    s.cast(A, "Oblivion Ring");
+    let (mut passes, mut could) = (0, false);
+    while s.result().is_none() {
+        could |= s.decision().player == B && s.can_activate("Cleansing Ground");
+        s.pass();
+        passes += 1;
+    }
+    assert!(could);
+    assert_eq!((s.result(), passes < 200), (Some(&GameResult::Draw), true));
+    assert!(s.names(B, Zone::Battlefield).contains(&"Cleansing Ground".to_string()));
 }
 
 // Alice's creature gains flying, Bob makes it lose that, and nothing has changed. Sooner or later

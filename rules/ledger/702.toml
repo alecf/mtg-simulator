@@ -38,10 +38,11 @@ code = [
 tests = [
   "crates/cards/tests/rules/combat_keywords.rs::bushido_x",
   "crates/cards/tests/rules/keyword_costs.rs::ward_with_a_variable_cost",
+  "crates/cards/tests/rules/second_look.rs::flashback_for_half_a_card",
 ]
 examples = [
   { hash = "3cd531b60671", tests = ["crates/cards/tests/rules/keyword_costs.rs::echo_with_a_variable_cost"] },
-  { hash = "9249bcb6a409", tests = [], note = "M7: needs split cards (709) and a spell that has only one of its halves." },
+  { hash = "9249bcb6a409", tests = ["crates/cards/tests/rules/second_look.rs::flashback_for_half_a_card"] },
 ]
 
 ["702.1c"]
@@ -602,6 +603,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/protecting.rs::glaring_spotlight",
+  "crates/cards/tests/rules/second_look.rs::hexproof_twice",
 ]
 
 ["702.12"]
@@ -1074,8 +1076,10 @@ code = [
 
 ["702.19a"]
 hash = "e1aa48ffbcf3"
-status = "definitional"
-note = "Trample has its effect in 702.19b."
+status = "implemented"
+code = [
+  "crates/engine/src/combat.rs::recipients",
+]
 tests = [
   "crates/cards/tests/rules/damage.rs::trample",
   "crates/cards/tests/rules/damage.rs::trample_while_blocking",
@@ -1147,11 +1151,13 @@ hash = "f5754f888ced"
 status = "implemented"
 code = [
   "crates/engine/src/combat.rs::recipients",
+  "crates/engine/src/state.rs::before",
 ]
 tests = [
   "crates/cards/tests/rules/combat_corners.rs::blocked_without_its_planeswalker",
   "crates/cards/tests/rules/damage.rs::the_planeswalker_is_gone",
   "crates/cards/tests/rules/leaving_corners.rs::trampling_over_nobody",
+  "crates/cards/tests/rules/second_look.rs::trampling_over_planeswalkers_at_a_battle",
 ]
 
 ["702.19f"]
@@ -1638,6 +1644,7 @@ tests = [
   "crates/cards/tests/rules/phasing.rs::aura_that_phased_out_directly",
   "crates/cards/tests/rules/phasing.rs::equipment_that_phased_out_directly",
   "crates/cards/tests/rules/rare_keywords.rs::bestowed_and_phased_in",
+  "crates/cards/tests/rules/second_look.rs::equipment_and_creature_phase_in_together",
 ]
 
 ["702.26j"]
@@ -3763,6 +3770,7 @@ hash = "b8d4f62bc5bf"
 status = "implemented"
 code = [
   "crates/engine/src/keywords.ron",
+  "crates/engine/src/keywords.rs::variant_of",
   "crates/engine/src/keywords.rs::written",
 ]
 tests = [
@@ -3919,8 +3927,13 @@ note = "Which cards are called leveler cards."
 
 ["702.87c"]
 hash = "b242b8aa5433"
-status = "definitional"
-note = "A pointer: Classes have levels of their own (717), not level counters."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+]
+tests = [
+  "crates/cards/tests/rules/second_look.rs::level_counters_on_a_class",
+]
 
 ["702.88"]
 hash = "1cf887c6e6bb"
@@ -5032,6 +5045,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/casting_keywords.rs::surge",
+  "crates/cards/tests/rules/second_look.rs::surge_after_a_teammate",
 ]
 
 ["702.118"]
@@ -5654,9 +5668,11 @@ code = [
   "crates/engine/src/announce.rs::help_in_sight",
   "crates/engine/src/announce.rs::only",
   "crates/engine/src/announce.rs::player",
+  "crates/engine/src/announce.rs::step_announce",
   "crates/engine/src/announce.rs::step_pay",
   "crates/engine/src/announce.rs::without_generic",
   "crates/engine/src/decision.rs",
+  "crates/engine/src/state.rs::is_paid_as",
 ]
 tests = [
   "crates/cards/tests/rules/gaps.rs::assisting_with_two_colors",
@@ -5667,6 +5683,7 @@ tests = [
   "crates/cards/tests/rules/rare_keywords.rs::help_that_does_not_come",
   "crates/cards/tests/rules/rare_keywords.rs::hidden_help",
   "crates/cards/tests/rules/rare_keywords.rs::without_assistance",
+  "crates/cards/tests/rules/second_look.rs::assistance_is_not_expended",
 ]
 
 ["702.133"]
@@ -5998,12 +6015,17 @@ code = [
 hash = "efdca86ba9d5"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/card.rs::holds",
+  "crates/engine/src/event.rs::simple_move",
   "crates/engine/src/keywords.ron",
+  "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [
   "crates/cards/tests/rules/bonding_keywords.rs::encore",
   "crates/cards/tests/rules/bonding_keywords.rs::encore_only_as_a_sorcery",
   "crates/cards/tests/rules/bonding_keywords.rs::the_token_has_to_attack",
+  "crates/cards/tests/rules/second_look.rs::encore_against_two_opponents",
 ]
 
 ["702.142"]
@@ -6022,6 +6044,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/crew_keywords.rs::boast",
+  "crates/cards/tests/rules/second_look.rs::boasting_as_an_artifact",
 ]
 
 ["702.142b"]
@@ -6393,10 +6416,12 @@ hash = "5539bbc7a161"
 status = "implemented"
 code = [
   "crates/engine/src/event.rs::lower",
+  "crates/engine/src/event.rs::no_creature_while_attached",
 ]
 tests = [
   "crates/cards/tests/rules/crew_keywords.rs::reconfigure",
   "crates/cards/tests/rules/crew_keywords.rs::reconfigure_without_abilities",
+  "crates/cards/tests/rules/second_look.rs::reconfigure_entering_attached",
 ]
 
 ["702.152"]
@@ -6910,6 +6935,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/gaps.rs::affordable_only_if_bargained",
   "crates/cards/tests/rules/reviewed_instances.rs::bargain_given",
+  "crates/cards/tests/rules/second_look.rs::casting_what_only_a_bargain_makes_affordable",
   "crates/cards/tests/rules/spell_keywords.rs::bargain",
   "crates/cards/tests/rules/spell_keywords.rs::candy_grapple",
 ]

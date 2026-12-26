@@ -77,13 +77,17 @@ tests = [
 
 ["733.5"]
 hash = "cb285a1a5e38"
-status = "definitional"
-note = "Loops end only by choices players make of their own accord; see 104.4b, where passing never counts as breaking one."
+status = "implemented"
+code = [
+  "crates/engine/src/repeat.rs",
+]
 tests = [
+  "crates/cards/tests/rules/ending.rs::a_loop_goes_on_if_everyone_passes",
   "crates/cards/tests/rules/ending.rs::a_loop_of_mandatory_actions_is_a_draw",
+  "crates/cards/tests/rules/ending.rs::nobody_has_to_end_a_loop",
 ]
 examples = [
-  { hash = "abe11c5195d0", tests = [] },
+  { hash = "abe11c5195d0", tests = ["crates/cards/tests/rules/ending.rs::nobody_has_to_end_a_loop"] },
 ]
 
 ["733.6"]

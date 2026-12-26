@@ -66,6 +66,10 @@ pub enum Frame {
     Aftermath(Vec<Aftermath>),
     /// Makes these the events most recently committed again.
     Committed(Vec<Event>),
+    /// Commanders that would go from a subgame to a library. [CR 903.9b]
+    HomeFromSubgame(Vec<ObjId>),
+    /// Players who each draw this many cards.
+    TeamDraws(Vec<(PlayerId, u32)>),
     /// Whether each of these cards is revealed as it is drawn, last first. [CR 121.9]
     AsDrawn(Vec<ObjId>),
     /// A player with priority plays this card as a land.
@@ -109,6 +113,9 @@ pub enum Setup {
 #[derive(Clone, Hash, Debug, Serialize, Deserialize)]
 pub struct Opening {
     left: Vec<PlayerId>,
+    /// The first of them has been chosen among their team, if that was necessary.
+    #[serde(default)]
+    going: bool,
     /// What has been done with which cards.
     done: Vec<(ObjId, usize)>,
 }
@@ -257,6 +264,8 @@ impl Game {
             Frame::Mulligan(f) => self.step_mulligan(f),
             Frame::Opening(f) => self.step_opening(f),
             Frame::Defender => self.step_defender(),
+            Frame::TeamDraws(left) => self.step_team_draws(left),
+            Frame::HomeFromSubgame(left) => self.step_home_from_subgame(left),
             // Effects can change how many there are, before any single draw. [CR 121.2a]
             Frame::DrawCards { player, count } => {
                 if self.may_change_draws() {
@@ -521,7 +530,7 @@ impl Game {
             Setup::Opening => {
                 next(self, Setup::Planes(0));
                 let left = self.apnap().collect();
-                self.frames.push(Frame::Opening(Opening { left, done: vec![] }));
+                self.frames.push(Frame::Opening(Opening { left, going: false, done: vec![] }));
             }
             // [CR 901.5]
             Setup::Planes(n) => {
@@ -542,17 +551,28 @@ impl Game {
     /// Each player in turn takes all of these actions they like, in any order.
     // [CR 103.6, 103.6a, 103.6b, 101.4e]
     fn step_opening(&mut self, mut f: Opening) {
-        let Some(&p) = f.left.first() else { return };
-        let mut options = vec![];
-        for &obj in &self.player(p).hand {
-            for (_, ability, a) in self.abilities_of(obj) {
-                if matches!(a, Ability::OpeningHand(_)) && !f.done.contains(&(obj, ability)) {
-                    options.push(Choice::OpeningHand { obj, ability });
+        // Teammates in the order they like. [CR 103.6c]
+        if !f.going {
+            f.left.retain(|p| !self.could_open(*p, &f.done).is_empty());
+            let i = match self.who_goes_first(&f.left) {
+                Ok(i) => i,
+                Err((asked, options)) => {
+                    self.frames.push(Frame::Opening(f));
+                    let kind = Kind::Choose { options, reverses: None };
+                    return self.ask(asked, Reason::TeamOrder, kind);
                 }
+            };
+            if f.left.is_empty() {
+                return;
             }
+            f.left[..=i].rotate_right(1);
+            f.going = true;
         }
+        let Some(&p) = f.left.first() else { return };
+        let mut options = self.could_open(p, &f.done);
         if options.is_empty() {
             f.left.remove(0);
+            f.going = false;
             return self.frames.push(Frame::Opening(f));
         }
         options.push(Choice::Done);
@@ -567,11 +587,64 @@ impl Game {
             }
             Some(_) => {
                 f.left.remove(0);
+                f.going = false;
                 self.frames.push(Frame::Opening(f));
             }
             None => {
                 self.frames.push(Frame::Opening(f));
                 self.ask(p, Reason::OpeningHand, Kind::Choose { options, reverses: None });
+            }
+        }
+    }
+
+    /// What they may still do with the cards in their opening hand.
+    fn could_open(&self, p: PlayerId, done: &[(ObjId, usize)]) -> Vec<Choice> {
+        let mut out = vec![];
+        for &obj in &self.player(p).hand {
+            for (_, ability, a) in self.abilities_of(obj) {
+                if matches!(a, Ability::OpeningHand(_)) && !done.contains(&(obj, ability)) {
+                    out.push(Choice::OpeningHand { obj, ability });
+                }
+            }
+        }
+        out
+    }
+    /// Which of these players, who are in turn order, does something first. If there are several of
+    /// the first one's team, the team chooses.
+    pub(crate) fn who_goes_first(
+        &mut self,
+        left: &[PlayerId],
+    ) -> Result<usize, (PlayerId, Vec<Choice>)> {
+        let Some(first) = left.first() else { return Ok(0) };
+        let team: Vec<_> = (0..left.len()).filter(|i| self.same_side(*first, left[*i])).collect();
+        match self.take_choice() {
+            Some(i) => Ok(team[i]),
+            None if team.len() > 1 => {
+                let options = team.iter().map(|i| Choice::Player(left[*i])).collect();
+                Err((self.primary(*first), options))
+            }
+            None => Ok(0),
+        }
+    }
+    /// These players draw this many cards, one player after another. A team chooses who of them
+    /// goes first if there is an effect that lets the players choose something as they draw.
+    /// [CR 121.2c, 121.2d]
+    fn step_team_draws(&mut self, mut left: Vec<(PlayerId, u32)>) {
+        if left.is_empty() {
+            return;
+        }
+        let who: Vec<_> = left.iter().map(|d| d.0).collect();
+        let first = if self.may_replace_draws() { self.who_goes_first(&who) } else { Ok(0) };
+        match first {
+            Ok(i) => {
+                let (player, count) = left.remove(i);
+                self.frames.push(Frame::TeamDraws(left));
+                self.frames.push(Frame::DrawCards { player, count });
+            }
+            Err((asked, options)) => {
+                self.frames.push(Frame::TeamDraws(left));
+                let kind = Kind::Choose { options, reverses: None };
+                self.ask(asked, Reason::TeamOrder, kind);
             }
         }
     }
@@ -889,9 +962,8 @@ impl Game {
                     // Then the active player gets priority. [CR 504.1, 504.2, 405.6, 405.6e, 703.4d]
                     // Each player of the active team draws. [CR 121.2d, 805.4b, 805.6a]
                     Step::Draw => {
-                        let draws = team.iter().rev();
-                        self.frames
-                            .extend(draws.map(|p| Frame::DrawCards { player: *p, count: 1 }));
+                        let draws = team.iter().map(|p| (*p, 1)).collect();
+                        self.frames.push(Frame::TeamDraws(draws));
                     }
                     // [CR 506.2a, 507.1]
                     Step::BeginCombat => self.frames.push(Frame::Defender),
@@ -953,15 +1025,21 @@ impl Game {
             }
             // [CR 514.2, 703.4p]
             StepStage::CleanupDamage => {
+                self.turn.acted = false;
                 self.frames.push(Frame::Step(StepStage::CleanupCheck));
                 self.propose(vec![Event::CleanupEffects]);
             }
             // [CR 514.3, 514.3a]
             StepStage::CleanupCheck => {
+                let actions = self.state_based_actions(&Priority::new(self.turn.active));
+                // Whether there are any depends on a choice, such as to leave a commander where it
+                // is. [CR 704.3, 903.9a]
+                let Ok(actions) = actions else {
+                    self.frames.push(Frame::Step(StepStage::CleanupCheck));
+                    return self.push_check(true);
+                };
                 self.frames.push(Frame::Step(StepStage::End));
-                let due = self
-                    .state_based_actions(&Priority::new(self.turn.active))
-                    .map_or(true, |v| !v.is_empty());
+                let due = std::mem::take(&mut self.turn.acted) || !actions.is_empty();
                 // [CR 704.5u]
                 let due = due || self.without_sector(&[]).is_some();
                 let due = due || self.leaves_phenomenon().is_some();
@@ -1062,6 +1140,7 @@ impl Game {
                 self.planeswalk(p);
             }
             if !events.is_empty() {
+                self.turn.acted = true;
                 self.propose(events);
             } else if walks.is_some() {
             } else if let Some(last) = self.triggered.iter().map(|t| t.id).max() {

@@ -74,6 +74,9 @@ pub enum Event {
     },
     AddSteps {
         steps: Vec<Step>,
+        /// Directly before the next one of these instead.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        before: Option<Step>,
     },
     /// An extra turn, directly after this one. [CR 500.7]
     ExtraTurn {
@@ -232,6 +235,9 @@ pub enum Event {
         player: PlayerId,
         obj: ObjId,
         kinds: Vec<ManaType>,
+        /// Not that: another spell or ability has. [CR 605.1b]
+        #[serde(default, skip_serializing_if = "crate::card::is_false")]
+        otherwise: bool,
     },
     SpendMana {
         player: PlayerId,
@@ -518,6 +524,9 @@ pub enum Event {
         /// It can't be activated again at all. [CR 702.177a]
         #[serde(default)]
         once: bool,
+        /// This player has done what it says to do only once each turn. [CR 603.2h]
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        done: Option<PlayerId>,
     },
     /// A player begins to activate a keyword ability. [CR 702.177b]
     Activating {
@@ -529,6 +538,8 @@ pub enum Event {
         player: PlayerId,
         source: ObjId,
         word: Option<Keyword>,
+        #[serde(default, skip_serializing_if = "crate::card::is_false")]
+        loyalty: bool,
     },
     CreateDelayed(Box<Delayed>),
     /// [CR 610.3]
@@ -1026,6 +1037,21 @@ impl Game {
     pub(crate) fn can_attach(&self, obj: ObjId, host: Entity, you: PlayerId) -> bool {
         self.could_attach(self.chars(obj), Some(obj), host, you)
     }
+    fn is_no_creature(&self, obj: ObjId) -> Vec<Event> {
+        let does = Modify::LoseCardTypes(vec![CardType::Creature]);
+        let attached = Condition::Is(Ref::This, vec![Filter::AttachedTo(vec![])]);
+        self.lasting_while(obj, does, attached, self.own_scope(obj))
+    }
+    /// The same if it has entered the battlefield attached to a creature. [CR 702.151b]
+    fn no_creature_while_attached(&self, obj: ObjId) -> Vec<Event> {
+        let host = self.present(obj).and_then(|o| o.attached?.object());
+        let creature = host.is_some_and(|o| self.chars(o).is(CardType::Creature));
+        if creature && self.chars(obj).with(Keyword::Reconfigure) {
+            self.is_no_creature(obj)
+        } else {
+            vec![]
+        }
+    }
     /// The same for something with these characteristics, such as a token to be created.
     fn could_attach(&self, c: &Chars, obj: Option<ObjId>, host: Entity, you: PlayerId) -> bool {
         if c.is(CardType::Creature) && !c.with(Keyword::Reconfigure)
@@ -1084,10 +1110,7 @@ impl Game {
                 if self.chars(*obj).with(Keyword::Reconfigure)
                     && to.object().is_some_and(|o| self.chars(o).is(CardType::Creature)) =>
             {
-                let does = Modify::LoseCardTypes(vec![CardType::Creature]);
-                let scope = self.own_scope(*obj);
-                let attached = Condition::Is(Ref::This, vec![Filter::AttachedTo(vec![])]);
-                (true, self.lasting_while(*obj, does, attached, scope))
+                (true, self.is_no_creature(*obj))
             }
             // [CR 701.8a, 701.8b, 701.8c]
             Event::Destroy { obj, .. } => {
@@ -1325,7 +1348,7 @@ impl Game {
     }
     fn carry_out_batch(&mut self, mut events: Vec<Event>, again: bool) {
         self.clock += 1;
-        let before = self.trigger_sources();
+        let before = self.before_events();
         // Whoever would both win and lose loses. [CR 104.3f]
         events.sort_by_key(|e| matches!(e, Event::WinGame { .. }));
         events.extend(self.excess(&events));
@@ -1354,6 +1377,20 @@ impl Game {
         // Before anything can trigger from what has entered. [CR 603.6b]
         let changed = self.refresh();
         events.extend(changed);
+        let entered = events.iter().filter_map(|e| match e {
+            Event::Move(Move { became, attached: Some(_), .. })
+            | Event::CreateToken { became, attached: Some(_), .. } => *became,
+            _ => None,
+        });
+        let entered: Vec<_> = entered.flat_map(|o| self.no_creature_while_attached(o)).collect();
+        if !entered.is_empty() {
+            for mut e in entered {
+                self.apply(&mut e);
+                events.push(e);
+            }
+            let changed = self.refresh();
+            events.extend(changed);
+        }
         self.copy_prepare_spells(&events);
         // Before anything is checked for having triggered. [CR 702.131d, 702.195c]
         // One thing can lead to another: it becomes night, and then something is turned.
@@ -1552,6 +1589,7 @@ impl Game {
                 self.turn.buried = 0;
                 self.turn.sources.clear();
                 self.turn.used.clear();
+                self.turn.done_once.clear();
                 self.turn.left.clear();
                 self.turn.cast_for.clear();
                 self.turn.hits.clear();
@@ -1650,9 +1688,17 @@ impl Game {
             Event::ExtraTurn { player, skips } => {
                 self.turn.extra.push(ExtraTurn { player: *player, skips: skips.clone() });
             }
-            Event::AddSteps { steps } => {
-                for &step in steps.iter().rev() {
-                    self.turn.queue.push_front(Planned { step, phase: self.turn.phase });
+            Event::AddSteps { steps, before } => {
+                let queue = &mut self.turn.queue;
+                let (at, phase) = match before {
+                    None => (Some(0), self.turn.phase),
+                    Some(s) => {
+                        let at = queue.iter().position(|x| x.step == *s);
+                        (at, at.map_or(0, |i| queue[i].phase))
+                    }
+                };
+                for &step in steps.iter().rev().filter(|_| at.is_some()) {
+                    queue.insert(at.unwrap_or(0), Planned { step, phase });
                 }
             }
             Event::Move(m) => {
@@ -1673,8 +1719,9 @@ impl Game {
             // It hasn't attacked again. [CR 508.7a]
             Event::Reselect { obj, target } => {
                 if let Some(defender) = self.defended_by(*target) {
+                    let walker = self.is_walker(*target);
                     for a in self.turn.attackers.iter_mut().filter(|a| a.obj == *obj) {
-                        (a.target, a.defender) = (Some(*target), defender);
+                        (a.target, a.defender, a.walker) = (Some(*target), defender, walker);
                     }
                     self.turn.defenders.push((*obj, defender, *target));
                 }
@@ -1848,6 +1895,9 @@ impl Game {
                     });
                     self.battlefield.push(id);
                     self.begin_as(entry.clone());
+                    if let Some(Joins::For(p)) = joins {
+                        self.turn.made_for.push((id, *p));
+                    }
                     self.join_combat(id, joins);
                     *became = Some(id);
                 }
@@ -1929,8 +1979,9 @@ impl Game {
                     self.turn.activated.push((*player, *word));
                 }
             }
-            Event::Used { obj, ability, once } => {
+            Event::Used { obj, ability, once, done } => {
                 self.count_use(*obj, *ability);
+                self.turn.done_once.extend(done.map(|p| (*obj, *ability, p)));
                 let spent = &mut self.objects.get_mut(*obj).spent;
                 if *once && !spent.contains(ability) {
                     spent.push(*ability);
@@ -2194,7 +2245,15 @@ impl Game {
         } else {
             controller
         };
-        let mut stuck_to = 0;
+        let (mut stuck_to, mut face_downs) = (0, vec![]);
+        // An Attraction card in it goes to the junkyard, unless all of it goes somewhere that it can.
+        // [CR 718.6]
+        let elsewhere = !matches!(to, Zone::Battlefield | Zone::Exile | Zone::Command);
+        let cards = self.cards.clone();
+        let to_junkyard = |kind: &ObjKind| match kind {
+            ObjKind::Card(c) => elsewhere && cards[c.index()].def.is_attraction(),
+            _ => false,
+        };
         let parts: Vec<ObjKind> = match &old.kind {
             // [CR 713.8, 713.8a, 731.3, 731.3a, 731.3b]
             ObjKind::Merged(_) => {
@@ -2215,12 +2274,16 @@ impl Game {
                 if m.leaders_to.is_some() {
                     all.sort_by_key(|p| self.leads(&p.kind));
                 }
+                all.sort_by_key(|p| to_junkyard(&p.kind));
                 let keeps = |p: &&crate::merged::Part| Some(p.was) == m.stickers_to;
                 stuck_to = all.iter().position(keeps).unwrap_or(0);
+                face_downs = all.iter().map(|p| p.face_down.is_some()).collect();
                 all.into_iter().map(|p| p.kind.clone()).collect()
             }
             _ => vec![],
         };
+        // The components that were face down are shown to everybody. [CR 708.9]
+        let is_shown = |i: usize| face_downs.get(i) == Some(&true);
         let kind = match &old.kind {
             _ if melded.is_some() => ObjKind::Merged(Arc::new(melded.expect("it is there"))),
             ObjKind::Merged(_) => parts[0].clone(),
@@ -2296,10 +2359,12 @@ impl Game {
         self.zone_mut(from, owner).retain(|x| *x != id);
         let followed = cause == MoveCause::Followed && !to.is_hidden();
         let also: Vec<_> = parts.iter().skip(1).map(|_| self.new_id()).collect();
-        for (new, kind) in also.iter().zip(parts.into_iter().skip(1)) {
+        for (i, (new, kind)) in also.iter().zip(parts.into_iter().skip(1)).enumerate() {
             let to = m.cards_to.filter(|_| !kind.is_token()).unwrap_or(to);
             let to = m.leaders_to.filter(|_| self.leads(&kind)).unwrap_or(to);
-            let known_by = if to == Zone::Command { PlayerSet::ALL } else { known_by };
+            let to = if to_junkyard(&kind) { Zone::Command } else { to };
+            let known = to == Zone::Command || is_shown(i + 1);
+            let known_by = if known { PlayerSet::ALL } else { known_by };
             self.objects
                 .insert(Object { known_by, ..Object::new(*new, kind, to, owner, self.clock) });
         }
@@ -2345,6 +2410,7 @@ impl Game {
         // While something is being cast or activated, nobody sees a card that is drawn.
         // [CR 121.8]
         let unseen = cause == MoveCause::Draw && self.is_announcing();
+        let known_by = if is_shown(0) { PlayerSet::ALL } else { known_by };
         let (known_by, face_down) = if unseen {
             self.unseen.push(new);
             let chars = Arc::new(Chars::none());
@@ -2509,7 +2575,13 @@ impl Game {
     /// Reveal what is played with revealed. Not while something is being cast or
     /// activated. [CR 401.5, 601.2i]
     pub(crate) fn show_what_is_open(&mut self) {
-        if self.frames.iter().any(|f| matches!(f, Frame::Announce(_))) {
+        // [CR 401.5]
+        let busy = |f: &Frame| match f {
+            Frame::Announce(_) => true,
+            Frame::Run(r) => r.is_special_action(),
+            _ => false,
+        };
+        if self.frames.iter().any(busy) {
             return;
         }
         let mut open: Vec<ObjId> = vec![];
@@ -2605,17 +2677,22 @@ impl Game {
     /// A creature becomes an attacker. [CR 508.1k, 508.4]
     pub(crate) fn now_attacks(&mut self, obj: ObjId, target: Entity, blocked: Option<bool>) {
         let Some(defender) = self.defended_by(target) else { return };
+        let walker = self.is_walker(target);
         let target = Some(target);
         self.turn.fought = true;
         self.turn.attackers.push(Attacker {
             obj,
             target,
             defender,
+            walker,
             blocked,
             blockers: vec![],
             band: None,
         });
         self.turn.defenders.extend(target.map(|t| (obj, defender, t)));
+    }
+    pub(crate) fn is_walker(&self, e: Entity) -> bool {
+        e.object().is_some_and(|o| self.chars(o).is(CardType::Planeswalker))
     }
     /// [CR 506.4, 506.4c]
     pub(crate) fn remove_from_combat(&mut self, id: ObjId) {
@@ -2657,6 +2734,8 @@ pub enum Joins {
     Attack(Option<Entity>),
     /// That player or a planeswalker they control, still to be chosen.
     AttackNear(PlayerId),
+    /// Not at all: it is only created for that player. [CR 702.141a]
+    For(PlayerId),
     Block {
         attacker: Option<ObjId>,
         /// Whether the attacker wasn't blocked, and the blocker not blocking, before.

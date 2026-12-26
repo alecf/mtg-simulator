@@ -241,17 +241,22 @@ impl Game {
             o.owner == p && o.zone != Zone::Ante || ceases
         });
         let theirs: Vec<_> = theirs.map(|o| o.id).collect();
-        // Phased out, and nobody else's before they had it.
+        // Phased out, with nobody left who would control it. If somebody else has it now, that goes on
+        // until the effect ends. [CR 800.4a, 800.4c]
         let mut held = vec![];
         for o in &self.phased_out {
             let o = self.obj(*o);
-            if o.owner != p && o.first_controller == Some(p) {
+            let stays = |q: Option<PlayerId>| q.is_some_and(|q| q != p && self.is_playing(q));
+            if o.owner != p && !stays(o.first_controller) && !stays(o.controller) {
                 held.push(o.id);
             }
         }
         self.show(&hidden, PlayerSet::ALL);
-        let name = |o: &ObjId| self.face_up_chars(self.obj(*o)).name.clone();
-        let shown = hidden.iter().map(name).collect();
+        let whole = hidden.iter().map(|o| self.obj(*o)).filter(|o| self.parts(o).is_empty());
+        let whole = whole.map(|o| self.face_up_chars(o).name.clone());
+        let theirs_there = self.objects.iter().filter(|o| o.departed.is_none() && o.owner == p);
+        let parts = theirs_there.flat_map(|o| self.hidden_parts(o));
+        let shown = whole.chain(parts).collect();
         // Somebody else owns a planar deck that everybody uses now. [CR 901.15b]
         let own = self.cards_there().into_iter();
         // What is in the ante zone stays. [CR 800.4n]
@@ -397,7 +402,7 @@ impl Game {
         let Some(StandIn { of, by: None }) = self.stand_in else { return };
         self.stand_in = None;
         let you = self.frames.iter().find_map(|f| match f {
-            Frame::Run(f) => Some(f.you()),
+            Frame::Run(f) if self.is_playing(f.you()) => Some(f.you()),
             _ => None,
         });
         if let (Some(you), Some(i)) = (you, self.take_choice()) {

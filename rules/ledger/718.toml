@@ -96,6 +96,7 @@ hash = "fa37bf0eeffd"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::is_attraction",
+  "crates/engine/src/event.rs::move_object",
   "crates/engine/src/replace.rs::applicable",
   "crates/engine/src/replace.rs::itself",
 ]

@@ -107,10 +107,13 @@ status = "implemented"
 code = [
   "crates/engine/src/card.rs::def",
   "crates/engine/src/trigger.rs::additional_times",
+  "crates/engine/src/trigger.rs::notice_states",
   "crates/engine/src/trigger.rs::notice_triggers",
 ]
 tests = [
   "crates/cards/tests/rules/corners.rs::what_triggers_an_additional_time",
+  "crates/cards/tests/rules/second_look.rs::a_state_trigger_an_additional_time",
+  "crates/cards/tests/rules/second_look.rs::an_additional_time_from_something_that_died_too",
   "crates/cards/tests/rules/triggers.rs::attacking_twice_as_hard",
   "crates/cards/tests/rules/triggers.rs::triggering_an_additional_time",
 ]
@@ -164,11 +167,14 @@ code = [
   "crates/engine/src/event.rs",
   "crates/engine/src/resolve.rs::once_each_turn",
   "crates/engine/src/state.rs::new",
+  "crates/engine/src/state.rs::plan",
+  "crates/engine/src/trigger.rs::has_done",
   "crates/engine/src/trigger.rs::notice_triggers",
 ]
 tests = [
   "crates/cards/tests/rules/details.rs::a_limited_number_of_times_each_turn",
   "crates/cards/tests/rules/details.rs::once_each_turn_or_not",
+  "crates/cards/tests/rules/second_look.rs::doing_it_once_for_each_controller",
   "crates/cards/tests/rules/triggers.rs::doing_it_once_each_turn",
 ]
 
@@ -237,9 +243,12 @@ hash = "c15931bc7138"
 status = "implemented"
 code = [
   "crates/engine/src/announce.rs::fail",
+  "crates/engine/src/announce.rs::needed_targets",
   "crates/engine/src/announce.rs::step_announce",
+  "crates/engine/src/card.rs::zero",
 ]
 tests = [
+  "crates/cards/tests/rules/second_look.rs::a_trigger_and_a_flagbearer",
   "crates/cards/tests/rules/triggers.rs::a_modal_trigger",
   "crates/cards/tests/rules/triggers.rs::a_trigger_with_a_target",
   "crates/cards/tests/rules/x.rs::a_target_before_x",
@@ -497,6 +506,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/corners.rs::a_momentary_state",
   "crates/cards/tests/rules/details.rs::state_triggers_of_two_permanents",
+  "crates/cards/tests/rules/second_look.rs::a_state_trigger_an_additional_time",
   "crates/cards/tests/rules/triggers.rs::a_state_trigger",
 ]
 examples = [
@@ -518,9 +528,12 @@ tests = [
 hash = "7569473024de"
 status = "implemented"
 code = [
+  "crates/engine/src/trigger.rs::before_events",
   "crates/engine/src/trigger.rs::looks_back",
+  "crates/engine/src/trigger.rs::notice_triggers",
 ]
 tests = [
+  "crates/cards/tests/rules/second_look.rs::an_ability_lost_in_the_same_event",
   "crates/cards/tests/rules/totals.rs::terror_of_the_peaks",
   "crates/cards/tests/rules/triggers.rs::dying_together",
   "crates/cards/tests/rules/triggers.rs::sacrificing",
@@ -531,6 +544,7 @@ hash = "5c794df037ee"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/trigger.rs::additional_times",
   "crates/engine/src/trigger.rs::looks_back",
 ]
 tests = [
@@ -539,6 +553,8 @@ tests = [
   "crates/cards/tests/rules/details.rs::a_spell_returned_to_its_owners_hand",
   "crates/cards/tests/rules/details.rs::the_card_that_was_drawn",
   "crates/cards/tests/rules/hidden_keywords.rs::recover_on_what_dies",
+  "crates/cards/tests/rules/second_look.rs::an_ability_lost_in_the_same_event",
+  "crates/cards/tests/rules/second_look.rs::an_additional_time_from_something_that_died_too",
   "crates/cards/tests/rules/triggers.rs::dying_together",
   "crates/cards/tests/rules/triggers.rs::one_or_more",
   "crates/cards/tests/rules/triggers.rs::returned_to_the_hand",
@@ -661,4 +677,5 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/odds.rs::primal_adversary",
+  "crates/cards/tests/rules/second_look.rs::a_reflexive_trigger_for_each_time",
 ]

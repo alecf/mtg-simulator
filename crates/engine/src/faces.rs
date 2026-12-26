@@ -93,7 +93,7 @@ impl Game {
     }
 
     /// The abilities of the front face that let a player cast it with its back face up. They count
-    /// although only that face is cast. [CR 712.8c, 712.8d]
+    /// although only that face is cast. Otherwise it is the front face. [CR 712.8, 712.8c, 712.8d]
     pub(crate) fn abilities_to_turn(&self, card: ObjId) -> Option<&Arc<Chars>> {
         let o = self.obj(card);
         let own = self.ordinary_chars(o);

@@ -7,12 +7,12 @@ use crate::{
     event::{Event, Joins, Move, MoveCause},
     frame::Frame,
     kinds::Has,
-    limits::Working,
     resolve::Run,
     state::*,
-    types::{Entity, ObjId},
-    view::AbilityId,
+    types::{Entity, ObjId, PlayerId},
+    view::{AbilityId, Chars},
 };
+use std::sync::Arc;
 
 /// Whether `new` more creatures bring their number to `least` or beyond. For a single one,
 /// it matters whether there were none `before` in this combat. [CR 509.3e]
@@ -81,26 +81,50 @@ impl When {
     }
 }
 
+/// What triggers that look back ask about: the objects that had triggered abilities, as they were,
+/// and what made abilities trigger additional times. [CR 603.10]
+pub(crate) struct Before {
+    sources: Vec<(ObjId, Arc<Chars>)>,
+    again: Vec<(Option<When>, Vec<Filter>, Scope)>,
+    /// The attacking creatures that are blocked, each with the blocking ones.
+    blocks: Vec<(ObjId, Vec<ObjId>)>,
+}
+impl Before {
+    fn chars(&self, o: ObjId) -> Option<&Arc<Chars>> {
+        self.sources.iter().find(|x| x.0 == o).map(|x| &x.1)
+    }
+}
+
 impl Game {
-    /// Find everything that triggers from a batch just committed. `before` lists
-    /// the objects that had triggered abilities beforehand. Mana abilities don't
-    /// trigger `again`.
+    /// Find everything that triggers from a batch just committed. `before` is what there was
+    /// beforehand. Mana abilities don't trigger `again`.
     // They wait until a player would receive priority. Nothing here asks whether abilities
     // can be activated. [CR 117.2a, 603.2, 603.2a, 603.7]
-    pub(crate) fn notice_triggers(&mut self, events: &[Event], before: &[ObjId], again: bool) {
+    pub(crate) fn notice_triggers(&mut self, events: &[Event], before: &Before, again: bool) {
         let mut now = self.trigger_sources();
         now.extend(self.revealed_planes(events));
-        // With the events that made them trigger.
-        let mut found: Vec<(Vec<usize>, Pending)> = vec![];
-        let sources = before.iter().chain(now.iter().filter(|o| !before.contains(o)));
-        for &source in sources {
+        // With the events that made them trigger, and whether they look back.
+        let mut found: Vec<(Vec<usize>, Pending, bool)> = vec![];
+        let new = now.iter().filter(|o| before.chars(**o).is_none());
+        let sources: Vec<_> = before.sources.iter().map(|x| &x.0).chain(new).copied().collect();
+        for source in sources {
             let o = self.obj(source);
-            let which = |i| self.chars(source).ability_id(i);
-            for (index, a) in self.chars(source).triggered() {
-                let there = |w: &&When| {
-                    let there = if w.looks_back() { before } else { &now };
-                    there.contains(&source)
-                };
+            // The abilities it has now, and those that it had until then. [CR 603.10]
+            let (had, has) = (before.chars(source), self.chars(source));
+            let had = had.filter(|c| !std::ptr::eq(&***c, has));
+            let still = |c: &Chars, id: AbilityId| c.position(id).is_some();
+            let is_now = now.contains(&source);
+            let was = before.chars(source).is_some();
+            let lost = had.into_iter().flat_map(|c| {
+                let all = c.triggered().map(move |(i, a)| (c.ability_id(i), i, a));
+                all.filter(|(id, ..)| !still(has, *id)).map(|(id, i, a)| (id, i, a, true, false))
+            });
+            let kept = has.triggered().map(|(i, a)| {
+                let id = has.ability_id(i);
+                (id, i, a, was && had.is_none_or(|c| still(c, id)), is_now)
+            });
+            for (id, index, a, was, is_now) in kept.chain(lost) {
+                let there = |w: &&When| if w.looks_back() { was } else { is_now };
                 let when: Vec<_> = a.when.parts().iter().filter(there).collect();
                 let tied = o.zone == Zone::Exile && when.iter().any(|w| w.is_tied());
                 let revealed = o.zone == Zone::Planes;
@@ -120,7 +144,8 @@ impl Game {
                 });
                 let lost = lost.filter(|_| when.iter().all(|w| w.looks_back()));
                 let controller = lost.or(o.controller).unwrap_or(o.owner);
-                let scope = Scope::new(source, controller).given(which(index));
+                let scope = Scope::new(source, controller).given(id);
+                let back = when.iter().all(|w| w.looks_back());
                 // [CR 107.3m]
                 let to_field = |w| matches!(w, &&When::Moves { to: Some(Zone::Battlefield), .. });
                 let enters = when.iter().any(to_field);
@@ -139,11 +164,12 @@ impl Game {
                 let causes = self.all_causes(a, &when, events, &scope, &x);
                 found.extend(causes.into_iter().map(|(from, cause)| {
                     let x = x(&cause);
-                    let ability = StackAbility::triggered(source, a, Some(which(index)));
-                    (from, Pending { x, ..Pending::new(controller, ability, cause) })
+                    let ability = StackAbility::triggered(source, a, Some(id));
+                    (from, Pending { x, ..Pending::new(controller, ability, cause) }, back)
                 }));
             }
         }
+        found.extend(self.notice_numbers(&now, before).into_iter().map(|p| (vec![], p, false)));
         // Those that nothing has. [CR 702.179d]
         let rules = self.chars_arc(Object::RULES);
         let could = |a: &Triggered| a.when.parts().iter().any(|w| w.could_be_one_of(events));
@@ -156,7 +182,7 @@ impl Game {
                 let causes = self.all_causes(a, &when, events, &scope, &|_| None);
                 found.extend(causes.into_iter().map(|(from, cause)| {
                     let ability = StackAbility::triggered(Object::RULES, a, Some(id));
-                    (from, Pending::new(you, ability, cause))
+                    (from, Pending::new(you, ability, cause), false)
                 }));
             }
         }
@@ -186,26 +212,27 @@ impl Game {
                 }
             };
             if (d.this_turn || d.always) && !d.next {
-                found.extend(causes.into_iter().map(|(from, c)| (from, pending(c, vec![]))));
+                let each = causes.into_iter().map(|(from, c)| (from, pending(c, vec![]), false));
+                found.extend(each);
                 i += 1;
             } else if causes.is_empty() {
                 i += 1;
             } else {
                 let (from, first) = causes.remove(0);
                 let or = causes.into_iter().map(|(_, c)| c).collect();
-                found.push((from, pending(first, or)));
+                found.push((from, pending(first, or), false));
                 self.delayed.remove(i);
             }
         }
         // "Triggers only once each turn", "do this only once each turn". [CR 603.2h]
-        found.retain(|(_, p)| {
+        found.retain(|(_, p, _)| {
             let (source, Some(index)) = (p.ability.source, p.ability.index) else { return true };
             let c = self.chars(source);
             let limit = match c.position(index).map(|i| &c.abilities[i]) {
                 Some(Ability::Triggered(a)) => a.per_turn,
                 _ => None,
             };
-            if p.ability.do_once && self.times_used(source, index) > 0 {
+            if p.ability.do_once && self.has_done(source, index, p.controller) {
                 return false;
             }
             let Some(limit) = limit else { return true };
@@ -216,11 +243,11 @@ impl Game {
             ok
         });
         // [CR 603.2d]
-        for (from, p) in std::mem::take(&mut found) {
-            let n = self.additional_times(&from, &p, events);
-            found.extend(vec![(from, p); n + 1]);
+        for (from, p, back) in std::mem::take(&mut found) {
+            let n = self.additional_times(&from, &p, events, before, back);
+            found.extend(vec![(from, p, back); n + 1]);
         }
-        for (_, p) in &mut found {
+        for (_, p, _) in &mut found {
             p.id = self.new_id();
         }
         // Those that trigger from abilities triggering. [CR 603.3b]
@@ -233,21 +260,22 @@ impl Game {
             for (index, a) in self.chars(source).triggered() {
                 let When::Triggers(by) = &a.when else { continue };
                 let relevant = |i: &usize| !self.causes(by, &events[*i], events, &scope).is_empty();
-                let hit = found.iter().filter(|(from, _)| from.iter().any(relevant));
-                for (_, p) in hit.filter(|_| o.works_in(a.zone)) {
+                let hit = found.iter().filter(|(from, ..)| from.iter().any(relevant));
+                for (_, p, _) in hit.filter(|_| o.works_in(a.zone)) {
                     let ability = StackAbility::triggered(source, a, Some(which(index)));
                     let cause = Cause { objects: vec![p.id], ..Cause::default() };
-                    second
-                        .push(Pending { second: true, ..Pending::new(controller, ability, cause) });
+                    let p = Pending { second: true, ..Pending::new(controller, ability, cause) };
+                    let n = self.additional_times(&[], &p, events, before, false);
+                    second.extend(vec![p; n + 1]);
                 }
             }
         }
         for mut p in second {
             p.id = self.new_id();
-            found.push((vec![], p));
+            found.push((vec![], p, false));
         }
         // Triggered mana abilities don't use the stack. [CR 605.4, 605.4a]
-        for (_, p) in found {
+        for (_, p, _) in found {
             // Those that trigger on a permanent being tapped for mana, delayed or not.
             // [CR 605.1b]
             let mana = !p.cause.mana.is_empty()
@@ -269,7 +297,84 @@ impl Game {
                 self.triggered.push(p);
             }
         }
-        self.notice_states(&now);
+        self.notice_states(&now, before);
+    }
+
+    /// What is asked about later, once events have changed it. [CR 603.10]
+    pub(crate) fn before_events(&self) -> Before {
+        let sources = self.trigger_sources().into_iter().map(|o| (o, self.chars_arc(o)));
+        let again = self.working(&[Has::TriggersAgain]).filter_map(|w| match w.ability {
+            Ability::TriggersAgain { when, of } => Some((when.clone(), of.clone(), w.scope())),
+            _ => None,
+        });
+        let blocks = self.turn.attackers.iter().filter(|a| !a.blockers.is_empty());
+        Before {
+            sources: sources.collect(),
+            again: again.collect(),
+            blocks: blocks.map(|a| (a.obj, a.blockers.clone())).collect(),
+        }
+    }
+
+    /// What triggers when something blocks, or is blocked by, exactly so many creatures: that is so
+    /// now, and wasn't until now, because one has been added or removed. [CR 509.3e]
+    fn notice_numbers(&self, sources: &[ObjId], before: &Before) -> Vec<Pending> {
+        let mut out = vec![];
+        let after = self.turn.attackers.iter().filter(|a| !a.blockers.is_empty());
+        let after: Vec<_> = after.map(|a| (a.obj, a.blockers.clone())).collect();
+        if after == before.blocks {
+            return out;
+        }
+        type Blocks = [(ObjId, Vec<ObjId>)];
+        for &source in sources {
+            let (o, c) = (self.obj(source), self.chars(source));
+            let you = o.controller.unwrap_or(o.owner);
+            for (index, a) in c.triggered().filter(|(_, a)| o.works_in(a.zone)) {
+                let id = c.ability_id(index);
+                let s = Scope::new(source, you).given(id);
+                let is = |o: ObjId, what: &[Filter]| self.has_qualities(o.into(), what, &s);
+                for w in a.when.parts() {
+                    // Each of them, with how many there are for it.
+                    let count = |all: &Blocks, who: ObjId| match w {
+                        When::Blocks { whom, .. } => {
+                            let theirs = all.iter().filter(|(_, by)| by.contains(&who));
+                            theirs.filter(|(a, _)| is(*a, whom)).count()
+                        }
+                        When::BecomesBlocked { by, .. } => {
+                            let theirs = all.iter().filter(|(a, _)| *a == who);
+                            theirs.flat_map(|(_, b)| b).filter(|b| is(**b, by)).count()
+                        }
+                        _ => 0,
+                    };
+                    let (what, n, mut who) = match w {
+                        When::Blocks { what, exactly: Some(n), .. } => (
+                            what,
+                            *n,
+                            after.iter().flat_map(|(_, b)| b.clone()).collect::<Vec<_>>(),
+                        ),
+                        When::BecomesBlocked { what, exactly: Some(n), .. } => {
+                            (what, *n, after.iter().map(|(a, _)| *a).collect())
+                        }
+                        _ => continue,
+                    };
+                    who.sort();
+                    who.dedup();
+                    let n = n as usize;
+                    who.retain(|x| {
+                        is(*x, what) && count(&after, *x) == n && count(&before.blocks, *x) != n
+                    });
+                    for x in who {
+                        let objects = vec![x];
+                        let cause = Cause { objects, amount: n as i32, ..Cause::default() };
+                        let scope = Scope { cause: cause.clone(), ..s.clone() };
+                        if a.only_if.as_ref().is_none_or(|c| self.holds(c, &scope)) {
+                            let ability = StackAbility::triggered(source, a, Some(id));
+                            out.push(Pending::new(you, ability, cause));
+                        }
+                    }
+                }
+            }
+        }
+        out
     }
 
     /// Objects in public zones that have triggered abilities. [CR 113.6k, 603.2f]
@@ -282,18 +387,31 @@ impl Game {
 
     /// How often effects make an ability that has triggered do so again. That is about
     /// abilities the object has, not about delayed or reflexive ones. [CR 603.2d]
-    fn additional_times(&self, from: &[usize], p: &Pending, events: &[Event]) -> usize {
+    /// Those that look `back` look at what there was `before`. [CR 603.10a]
+    fn additional_times(
+        &self,
+        from: &[usize],
+        p: &Pending,
+        events: &[Event],
+        before: &Before,
+        back: bool,
+    ) -> usize {
         if p.ability.index.is_none() {
             return 0;
         }
-        let again = |w: &Working| {
-            let Ability::TriggersAgain { when, of } = w.ability else { return false };
-            let s = w.scope();
+        let again = |when: &Option<When>, of: &[Filter], s: &Scope| {
             let causes =
-                |w: &When| from.iter().any(|i| !self.causes(w, &events[*i], events, &s).is_empty());
-            self.has_qualities(p.ability.source.into(), of, &s) && when.as_ref().is_none_or(causes)
+                |w: &When| from.iter().any(|i| !self.causes(w, &events[*i], events, s).is_empty());
+            self.has_qualities(p.ability.source.into(), of, s) && when.as_ref().is_none_or(causes)
         };
-        self.working(&[Has::TriggersAgain]).filter(again).count()
+        if back {
+            return before.again.iter().filter(|(when, of, s)| again(when, of, s)).count();
+        }
+        let now = self.working(&[Has::TriggersAgain]).filter(|w| match w.ability {
+            Ability::TriggersAgain { when, of } => again(when, of, &w.scope()),
+            _ => false,
+        });
+        now.count()
     }
 
     /// What makes an ability trigger, each with the positions of its events. One for
@@ -323,13 +441,22 @@ impl Game {
             }
         }
         if a.together && all.len() > 1 {
-            let (mut from, mut merged) = all.remove(0);
-            for (i, c) in all.drain(..) {
-                from.extend(i);
-                merged.objects.extend(c.objects);
-                merged.amount += c.amount;
+            let whose = |c: &Cause| {
+                let first = c.objects.first().filter(|_| a.by_controller)?;
+                Some(self.obj(*first).controller)
+            };
+            let mut merged: Vec<(Vec<usize>, Cause)> = vec![];
+            for (i, c) in all {
+                match merged.iter_mut().find(|(_, m)| whose(m) == whose(&c)) {
+                    Some((from, m)) => {
+                        from.extend(i);
+                        m.objects.extend(c.objects);
+                        m.amount += c.amount;
+                    }
+                    None => merged.push((i, c)),
+                }
             }
-            all.push((from, merged));
+            all = merged;
         }
         all
     }
@@ -346,6 +473,10 @@ impl Game {
     }
     pub(crate) fn times_used(&self, obj: ObjId, index: AbilityId) -> u32 {
         self.obj(obj).used.iter().find(|(i, _)| *i == index).map_or(0, |(_, n)| *n)
+    }
+    /// Whether this player has done what an ability says to do only once each turn. [CR 603.2h]
+    pub(crate) fn has_done(&self, obj: ObjId, index: AbilityId, player: PlayerId) -> bool {
+        self.turn.done_once.contains(&(obj, index, player))
     }
     pub(crate) fn count_use(&mut self, obj: ObjId, index: AbilityId) {
         let used = &mut self.objects.get_mut(obj).used;
@@ -456,10 +587,13 @@ impl Game {
                 let other = to.map(Entity::Object);
                 out.push(Cause { objects, player, amount, other, ..Cause::default() });
             }
-            (When::Activates { who, what, word }, Event::Activated { player, source, word: w })
-                if w.is_some_and(|w| w.is(*word))
-                    && self.ref_players(who, s).contains(player)
-                    && is(*source, what) =>
+            (
+                When::Activates { who, what, word, loyalty },
+                Event::Activated { player, source, word: w, loyalty: l },
+            ) if word.is_none_or(|word| w.is_some_and(|w| w.is(word)))
+                && (*l || !loyalty)
+                && self.ref_players(who, s).contains(player)
+                && is(*source, what) =>
             {
                 out.push(Cause { player: Some(*player), ..object(*source) });
             }
@@ -625,11 +759,33 @@ impl Game {
                 out.push(object(*obj));
             }
             // Once, however many instructions added mana. [CR 106.12a, 603.2c]
-            (When::TappedForMana { what, kind }, Event::TappedForMana { player, obj, kinds })
-                if is(*obj, what) && kind.is_none_or(|k| kinds.contains(&k)) =>
+            (
+                When::TappedForMana { what, kind },
+                Event::TappedForMana { player, obj, kinds, otherwise: false },
+            ) if is(*obj, what) && kind.is_none_or(|k| kinds.contains(&k)) => {
+                let mana = kinds.clone();
+                out.push(Cause { player: Some(*player), mana, ..object(*obj) });
+            }
+            // [CR 605.1b]
+            (
+                When::AddsMana { who, what, kind },
+                Event::TappedForMana { player, obj, kinds, .. },
+            ) if is(*obj, what)
+                && self.ref_players(who, s).contains(player)
+                && kind.is_none_or(|k| kinds.contains(&k)) =>
             {
                 let mana = kinds.clone();
                 out.push(Cause { player: Some(*player), mana, ..object(*obj) });
+            }
+            // [CR 305.1, 601.1a]
+            (
+                When::PlaysLand { who, what },
+                Event::Move(Move { cause: MoveCause::PlayLand, became: Some(id), .. }),
+            ) => {
+                let player = self.obj(*id).controller;
+                if is(*id, what) && player.is_some_and(|p| self.ref_players(who, s).contains(&p)) {
+                    out.push(Cause { player, ..object(*id) });
+                }
             }
             // [CR 506.5, 506.6, 508.1m, 508.2a, 508.3, 508.3a, 508.3c]
             (
@@ -676,7 +832,13 @@ impl Game {
                     }
                 }
             }
-            (When::Blocks { what, whom, each, least, alone }, _) => {
+            // That is about how many there are, whatever has happened: see `notice_numbers`.
+            (
+                When::Blocks { exactly: Some(_), .. }
+                | When::BecomesBlocked { exactly: Some(_), .. },
+                _,
+            ) => {}
+            (When::Blocks { what, whom, each, least, alone, .. }, _) => {
                 // Those declared, and one that an effect has block. Not what enters the
                 // battlefield blocking. [CR 509.1i, 509.3, 509.3a, 509.3b, 509.3e, 509.3f, 509.4]
                 let (blocks, before): (Vec<_>, _) = match e {
@@ -717,7 +879,7 @@ impl Game {
                     }
                 }
             }
-            (When::BecomesBlocked { what, by, each, least }, _) => {
+            (When::BecomesBlocked { what, by, each, least, .. }, _) => {
                 // [CR 509.3c, 509.3d, 509.3e]
                 let (blocks, before): (Vec<_>, _) = match e {
                     Event::Block { blocks, .. } => (blocks.clone(), true),
@@ -887,7 +1049,7 @@ impl Game {
     }
 
     /// State triggers. Not again while one is waiting or on the stack. [CR 603.8]
-    fn notice_states(&mut self, sources: &[ObjId]) {
+    fn notice_states(&mut self, sources: &[ObjId], before: &Before) {
         for &source in sources {
             let chars = self.chars_arc(source);
             let which = |i| chars.ability_id(i);
@@ -906,9 +1068,12 @@ impl Game {
                     && self.holds(condition, &Scope::new(source, controller).given(which(index)))
                 {
                     let ability = StackAbility::triggered(source, a, Some(which(index)));
-                    let id = self.new_id();
                     let p = Pending::new(controller, ability, Cause::default());
-                    self.triggered.push(Pending { id, ..p });
+                    // [CR 603.2d]
+                    for _ in 0..=self.additional_times(&[], &p, &[], before, false) {
+                        let id = self.new_id();
+                        self.triggered.push(Pending { id, ..p.clone() });
+                    }
                 }
             }
         }

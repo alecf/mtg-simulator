@@ -834,7 +834,7 @@ fn counters_to_remove() {
 
 // ---- Paying ----
 
-// {C/W} and {G/W/P}. [CR 107.4e, 107.4f, 118.13]
+// {C/W} and {G/W/P}. [CR 107.4, 107.4e, 107.4f, 118.13]
 #[test]
 fn rarer_hybrid_symbols() {
     let start = |cost: &str, lands: &str| {

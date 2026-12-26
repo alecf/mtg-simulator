@@ -73,43 +73,65 @@ code = [
 
 ["113.3a"]
 hash = "70364b79fb07"
-status = "definitional"
-note = "Meaning of \"spell ability\"; following it is 608.2c."
+status = "implemented"
 code = [
   "crates/engine/src/card.rs::def",
   "crates/engine/src/view.rs::spells",
 ]
+tests = [
+  "crates/cards/tests/rules/libraries.rs::revealing_cards_from_a_library",
+]
 
 ["113.3b"]
 hash = "4f8f4b21cc57"
-status = "definitional"
-note = "Meaning of \"activated ability\"; the behavior is in 602."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::hand",
+]
 tests = [
   "crates/cards/tests/rules/abilities.rs::activating_an_ability",
 ]
 
 ["113.3c"]
 hash = "c5b2b4b31f54"
-status = "definitional"
-note = "Meaning of \"triggered ability\"; the behavior is in 603."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::battlefield",
+]
 tests = [
   "crates/cards/tests/rules/abilities.rs::copying_an_ability",
+  "crates/cards/tests/rules/triggers.rs::enters_the_battlefield",
 ]
 
 ["113.3d"]
 hash = "bed50251baa7"
-status = "definitional"
-note = "Meaning of \"static ability\"; the behavior is in 604 and 611."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::everybody",
+]
+tests = [
+  "crates/cards/tests/rules/layers.rs::a_creature_becomes_white_and_then_red",
+]
 
 ["113.4"]
 hash = "6f3cb5347112"
-status = "definitional"
-note = "Meaning of \"mana ability\"; the behavior is in 605."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::adds_mana",
+]
+tests = [
+  "crates/cards/tests/rules/abilities.rs::mana_abilities_resolve_at_once",
+]
 
 ["113.5"]
 hash = "13fa3c306ae8"
-status = "definitional"
-note = "Meaning of \"loyalty ability\"; the behavior is in 606."
+status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::is_characteristic",
+]
+tests = [
+  "crates/cards/tests/rules/planeswalkers.rs::when_loyalty_abilities_can_be_activated",
+]
 
 ["113.6"]
 hash = "f5a9040190d5"
@@ -355,6 +377,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/layers.rs::imprisoned_in_the_moon",
   "crates/cards/tests/rules/layers.rs::losing_all_abilities",
+  "crates/cards/tests/rules/second_look.rs::gaining_what_was_lost",
 ]
 
 ["113.10a"]

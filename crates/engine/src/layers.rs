@@ -37,7 +37,7 @@ pub(crate) const BEGAN: &str = "#began";
 const THOSE: &str = "#those";
 
 /// Layers and sublayers, in order. Copy effects come before all of these, see
-/// `Game::base_chars`. [CR 613.1, 613.1a, 613.2, 613.4, 611.1, 110.3, 112.3]
+/// `Game::base_chars`. [CR 613.1, 613.1a, 613.1g, 613.2, 613.4, 611.1, 110.3, 112.3]
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
 pub(crate) enum Layer {
     /// [CR 613.1b, 613.7d]
@@ -81,6 +81,7 @@ impl Modify {
             // Not a characteristic, so it is there for all layers to see. [CR 701.54b, 701.60b]
             Modify::Become(_) => Layer::Control,
             Modify::Name(_)
+            | Modify::CreatureNames
             | Modify::Reword { .. }
             | Modify::EachTarget
             | Modify::NoBrackets
@@ -1134,17 +1135,7 @@ impl Game {
             Modify::GainActivated(from) => {
                 let mut all: Vec<Ability> = vec![];
                 for o in self.refs(from, s).into_iter().filter_map(Entity::object) {
-                    let c = self.chars(o);
-                    let mut i = 0;
-                    while let Some(a) = c.abilities.get(i) {
-                        // What a keyword means comes after it, and again with it.
-                        let means = a.means();
-                        let is = |a: &Ability| matches!(a, Ability::Activated(_));
-                        if is(a) || means.iter().any(is) {
-                            all.push(a.clone());
-                        }
-                        i += 1 + means.len();
-                    }
+                    all.extend(self.activated_of(o));
                 }
                 Modify::Gain(all)
             }
@@ -1157,6 +1148,21 @@ impl Game {
         }
     }
 
+    fn activated_of(&self, o: ObjId) -> Vec<Ability> {
+        let c = self.chars(o);
+        let (mut all, mut i) = (vec![], 0);
+        while let Some(a) = c.abilities.get(i) {
+            // What a keyword means comes after it, and again with it.
+            let means = a.means();
+            let is = |a: &Ability| matches!(a, Ability::Activated(_));
+            if is(a) || means.iter().any(is) {
+                all.push(a.clone());
+            }
+            i += 1 + means.len();
+        }
+        all
+    }
+
     /// Apply what it does in this layer. Returns objects that now have an ability with a
     /// continuous effect.
     fn apply_effect(&mut self, layer: Layer, e: &Active, on: &[ObjId]) -> Vec<ObjId> {
@@ -1167,16 +1173,22 @@ impl Game {
             let one = |m: &Cow<Modify>| {
                 let to = match &**m {
                     Modify::Control(r) => g.new_controller(r, &scope, *o),
+                    // Those of one object can be linked, but not to those of another. [CR 607.5]
+                    Modify::GainActivated(from) => {
+                        let from = g.refs(from, &scope).into_iter().filter_map(Entity::object);
+                        let each = from.map(|o| (Modify::Gain(g.activated_of(o)), None, Some(o)));
+                        return each.collect();
+                    }
                     _ => None,
                 };
-                (g.settle(m, &scope, *o), to)
+                vec![(g.settle(m, &scope, *o), to, None)]
             };
-            (*o, parts.iter().map(one).collect::<Vec<_>>())
+            (*o, parts.iter().flat_map(one).collect::<Vec<_>>())
         };
         let all: Vec<_> = on.iter().map(|o| each(self, o)).collect();
         let mut gained = vec![];
         for (id, does) in all {
-            for (i, (m, to)) in does.iter().enumerate() {
+            for (i, (m, to, of)) in does.iter().enumerate() {
                 if let Modify::Control(_) = m {
                     let to = *to;
                     let o = self.objects.get_mut(id);
@@ -1194,6 +1206,12 @@ impl Game {
                     self.working_on(id).designations.insert(*d);
                     continue;
                 }
+                // [CR 612.7]
+                if let Modify::CreatureNames = m {
+                    let all = self.creature_names.clone();
+                    self.working_on(id).more_names = Some(all);
+                    continue;
+                }
                 let at = e.order.0;
                 if let Modify::FullText { of, and } = m {
                     if let Some(of) = self.ref_objects(of, &e.scope).first() {
@@ -1209,6 +1227,9 @@ impl Game {
                 let mut from = AbilityId::given(at, (i * 100) as u16, e.scope.source);
                 if own {
                     from.link = e.scope.given;
+                }
+                if let Some(of) = of {
+                    from.link = at << 32 | u64::from(of.0);
                 }
                 c.modify(m, from);
                 if c.has_effects() {
@@ -1306,7 +1327,8 @@ fn could_depend(e: &Active, layer: Layer) -> bool {
             power.iter().chain(toughness).all(|v| is_fixed(v, layer))
         }
         Modify::Boost { power, toughness } => is_fixed(power, layer) && is_fixed(toughness, layer),
-        Modify::Name(_) | Modify::Reword { .. } | Modify::Text(_) => true,
+        // What it gives is what other objects have by then. [CR 613.8a]
+        Modify::GainLike { .. } | Modify::GainActivated(_) => false,
         _ => true,
     };
     // Who "you" are can change. [CR 109.5]
@@ -1415,6 +1437,7 @@ impl Chars {
         match m {
             Modify::Control(_) => unreachable!("isn't a characteristic"),
             Modify::FullText { .. } => unreachable!("needs another object"),
+            Modify::CreatureNames => unreachable!("needs the card reference"),
             Modify::ChosenType { .. }
             | Modify::ChosenColor { .. }
             | Modify::CommanderColor
@@ -1422,7 +1445,9 @@ impl Chars {
             | Modify::GainStickers(_)
             | Modify::GainActivated(_) => unreachable!("worked out"),
             // What other name it could have been given goes with it. [CR 201.3a, 612.8]
-            Modify::Name(name) => (self.name, self.same_as) = (name.clone(), None),
+            Modify::Name(name) => {
+                (self.name, self.same_as, self.more_names) = (name.clone(), None, None);
+            }
             Modify::AddWord { word, after } => {
                 self.name = crate::stickers::add_word(&self.name, word, *after).into();
                 self.same_as = None;
@@ -1570,6 +1595,7 @@ impl Chars {
     /// is. [CR 612.6]
     fn set_all_text(&mut self, card: &Chars, more: &[Ability]) {
         (self.name, self.same_as) = (card.name.clone(), card.same_as.clone());
+        self.more_names = None;
         self.lights = card.lights.clone();
         self.circled = card.circled.clone();
         self.mana_cost = card.mana_cost.clone();

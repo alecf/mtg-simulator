@@ -2197,6 +2197,7 @@ const NAMES: &[(usize, &str)] = &[
     (4, "Island"),
     (3, "Pithing Needle"),
     (3, "Phyrexian Revoker"),
+    (3, "Spy Kit"),
     (4, "Meddling Mage"),
     (3, "Runed Halo"),
     (4, "Cabal Therapy"),

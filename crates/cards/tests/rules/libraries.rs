@@ -295,7 +295,7 @@ fn looking_at_a_hand() {
 }
 
 // Everybody sees these. The lands go to the hand face up, so to speak.
-// [CR 701.20a, 608.2c]
+// [CR 113.3a, 701.20a, 608.2c]
 #[test]
 fn revealing_cards_from_a_library() {
     let mut s = Scenario::new()

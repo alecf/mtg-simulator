@@ -174,7 +174,13 @@ impl Game {
         };
         let within = |o: &&Object| o.zone != Zone::Outside;
         let mut theirs = self.objects.iter().filter(|x| x.owner == o.owner).filter(within);
+        // The deck that a subgame begins with is what the library was. [CR 730.1b]
+        let began = |c: &&crate::state::Card| c.owner == o.owner && !c.from_outside;
+        let deck = self.cards.iter().filter(began).filter(|_| self.main.is_none());
+        let named =
+            |c: &crate::state::Card| new.printed.names().any(|n| c.printed.names().any(|m| m == n));
         self.identity(o.owner).is_none_or(fits)
+            && !deck.into_iter().any(named)
             && !theirs.any(|x| match &x.kind {
                 ObjKind::Card(c) => same(c),
                 ObjKind::Merged(_) => self.parts(x).iter().any(|part| match &part.kind {

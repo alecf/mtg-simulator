@@ -133,14 +133,16 @@ tests = [
 ["500.9"]
 hash = "af126d8b55ce"
 status = "implemented"
-note = "No card adds a step before another one, so the effect language only has \"after\"."
 code = [
   "crates/engine/src/card.rs::any",
+  "crates/engine/src/card.rs::zero",
   "crates/engine/src/event.rs",
   "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [
   "crates/cards/tests/rules/entering_combat.rs::an_additional_upkeep_step",
+  "crates/cards/tests/rules/second_look.rs::additional_steps_in_reverse_order",
+  "crates/cards/tests/rules/second_look.rs::an_additional_step_before_another",
 ]
 
 ["500.10"]

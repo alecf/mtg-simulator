@@ -241,7 +241,7 @@ fn the_decision_limit_in_a_subgame_of_a_subgame() {
 }
 
 // A sideboard is outside the subgame too. What was brought in from it is one of the cards in the
-// library afterwards. [CR 730.4, 730.5]
+// library afterwards. [CR 730.4, 730.5, 730.5#1]
 #[test]
 fn sideboards_in_subgames() {
     let s = scene().library(A, "12 Fetch").library(B, "12 Win").sideboard(A, "Memnite; Shock");
@@ -255,7 +255,7 @@ fn sideboards_in_subgames() {
 }
 
 // The other cards of the main game are outside the subgame too. What triggers when one leaves its zone
-// waits until the main game goes on. [CR 730.4, 730.4a, 730.5]
+// waits until the main game goes on. [CR 730.4, 730.4a, 730.5, 730.5#1]
 #[test]
 fn cards_brought_in_from_the_main_game() {
     let s = scene().library(A, "12 Fetch").library(B, "12 Win").graveyard(A, "Shock");

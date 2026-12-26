@@ -1,13 +1,16 @@
 //! Names of cards (CR 201), and the Oracle card reference that players choose them from.
 
-use std::{collections::BTreeMap, sync::Arc};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    sync::{Arc, OnceLock},
+};
 
 use crate::{
     card::{CardDef, Filter, Other},
     dungeons::is_dungeon,
     eval::Scope,
     state::{Game, ObjKind, Object, Zone},
-    types::PlayerId,
+    types::{CardType, PlayerId, Supertype},
     view::{Chars, Layout},
 };
 
@@ -15,13 +18,17 @@ use crate::{
 #[derive(Clone, Default, Debug)]
 pub struct Reference {
     cards: Arc<Vec<Arc<CardDef>>>,
-    /// Whether each of them has a player choose a card name.
-    asks: Arc<BTreeMap<Arc<str>, bool>>,
+    /// What each of them needs from here.
+    needs: Arc<BTreeMap<Arc<str>, Needs>>,
     /// The dungeon cards among them. Each player owns one of each outside the game. [CR 309.2]
     pub(crate) dungeons: Arc<Vec<Arc<Chars>>>,
     /// The names that stand for others. [CR 201.3a]
     synonyms: Synonyms,
+    /// The names of the nonlegendary creature cards among them, once a game has needed them.
+    creatures: Arc<OnceLock<Arc<Names>>>,
 }
+/// Names of cards; of those that are interchangeable, always the same one.
+pub(crate) type Names = BTreeSet<Arc<str>>;
 /// Each name that is interchangeable with that of another card, and the one that counts for both.
 /// [CR 201.3, 201.3a]
 pub(crate) type Synonyms = Arc<BTreeMap<Arc<str>, Arc<str>>>;
@@ -30,12 +37,25 @@ fn add_synonym(all: &mut Synonyms, c: &CardDef) {
         Arc::make_mut(all).insert(c.name.clone(), other.clone());
     }
 }
-/// Whether its text has a player choose a card name or creates a token by the name of a card, or
-/// gives something that does.
-fn asks(def: &CardDef) -> bool {
-    // Nothing else in a definition is written like this.
-    let text = format!("{def:?}");
-    ["CardNames(", "OfCard(", "CopyNamedCard", "HiddenAgenda"].iter().any(|x| text.contains(x))
+/// What the text of a card needs to know about all cards.
+#[derive(Clone, Copy, Debug)]
+struct Needs {
+    /// It has a player choose a card name or creates a token by the name of a card, or gives
+    /// something that does.
+    cards: bool,
+    /// It gives the names of all nonlegendary creature cards.
+    creatures: bool,
+}
+impl Needs {
+    fn of(def: &CardDef) -> Needs {
+        // Nothing else in a definition is written like this.
+        let text = format!("{def:?}");
+        let has = |all: &[&str]| all.iter().any(|x| text.contains(x));
+        Needs {
+            cards: has(&["CardNames(", "OfCard(", "CopyNamedCard", "HiddenAgenda"]),
+            creatures: has(&["CreatureNames"]),
+        }
+    }
 }
 
 impl Reference {
@@ -44,9 +64,10 @@ impl Reference {
     }
     /// With these as well.
     pub fn and(mut self, more: impl IntoIterator<Item = Arc<CardDef>>) -> Self {
-        let (cards, known) = (Arc::make_mut(&mut self.cards), Arc::make_mut(&mut self.asks));
+        self.creatures = Arc::default();
+        let (cards, known) = (Arc::make_mut(&mut self.cards), Arc::make_mut(&mut self.needs));
         for c in more {
-            known.insert(c.name.clone(), asks(&c));
+            known.insert(c.name.clone(), Needs::of(&c));
             add_synonym(&mut self.synonyms, &c);
             if is_dungeon(&c) {
                 Arc::make_mut(&mut self.dungeons).push(Arc::new(Chars::of_card(&c)));
@@ -61,13 +82,29 @@ impl Reference {
         more.for_each(|c| add_synonym(&mut all, c));
         all
     }
+    /// The names of all nonlegendary creature cards, if one of these cards needs them. Without a
+    /// reference, only of those among these cards. [CR 612.7]
+    pub(crate) fn creature_names<'a>(
+        &self,
+        these: impl Iterator<Item = &'a Arc<CardDef>> + Clone,
+    ) -> Arc<Names> {
+        if !these.clone().any(|c| self.needs(c).creatures) {
+            return Arc::default();
+        }
+        if self.cards.is_empty() {
+            return Arc::new(creature_names(these));
+        }
+        self.creatures.get_or_init(|| Arc::new(creature_names(self.cards.iter()))).clone()
+    }
     /// The cards, if one of these needs them.
     pub(crate) fn needed_by<'a>(
         &self,
         mut these: impl Iterator<Item = &'a Arc<CardDef>>,
     ) -> Option<Arc<Vec<Arc<CardDef>>>> {
-        let needs = |c: &Arc<CardDef>| self.asks.get(&c.name).copied().unwrap_or_else(|| asks(c));
-        (!self.cards.is_empty() && these.any(needs)).then(|| self.cards.clone())
+        (!self.cards.is_empty() && these.any(|c| self.needs(c).cards)).then(|| self.cards.clone())
+    }
+    fn needs(&self, c: &CardDef) -> Needs {
+        self.needs.get(&c.name).copied().unwrap_or_else(|| Needs::of(c))
     }
 }
 
@@ -88,6 +125,15 @@ fn names_on(def: &CardDef) -> Vec<Arc<Chars>> {
         Layout::Prototype => vec![Arc::new(c)],
         _ => [vec![Arc::new(c)], sides.each.clone()].concat(),
     }
+}
+
+/// Those of what is a creature and not legendary on these cards, also on their other faces.
+/// [CR 612.7]
+fn creature_names<'a>(cards: impl Iterator<Item = &'a Arc<CardDef>>) -> Names {
+    let fits =
+        |c: &Arc<Chars>| c.is(CardType::Creature) && !c.supertypes.contains(Supertype::Legendary);
+    let all = cards.flat_map(|c| names_on(c)).filter(fits);
+    all.map(|c| c.same_as.as_ref().unwrap_or(&c.name).clone()).collect()
 }
 
 /// The most of these objects, given by their names, no two of which have a name in common.

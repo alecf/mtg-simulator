@@ -202,6 +202,7 @@ impl Predefined {
                 body: Arc::new(body),
                 zone: Zone::Battlefield,
                 together: false,
+                by_controller: false,
                 per_turn: None,
                 do_once: false,
             }))

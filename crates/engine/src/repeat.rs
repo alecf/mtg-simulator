@@ -27,7 +27,7 @@ const PATIENCE: u32 = 50;
 /// could have done something get a second chance.
 const TIMES: u32 = 3;
 /// The same if something in it is up to chance: if there is a way out that chance can take, it has
-/// practically always been taken by then. [CR 104.4b]
+/// practically always been taken by then. [CR 104.4b, 733.5]
 const TIMES_WITH_CHANCE: u32 = 1000;
 
 /// What is counted for a turn, such as the life a player lost, grows in a loop, although nothing

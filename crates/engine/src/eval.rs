@@ -2,6 +2,8 @@
 //! and filters. Nothing here changes anything.
 
 use crate::actions::Act;
+use crate::card::{Body, Cost, Instead, Would};
+use crate::kinds::Has;
 use crate::stickers::StickerKind;
 use crate::view::{AbilityId, Chars, Layout};
 use crate::{
@@ -519,7 +521,7 @@ impl Game {
             Value::Life(r) => players(r, &|p| p.life),
             Value::HandSize(r) => players(r, &|p| self.hand_size(p) as i32),
             // Those that a team shares count once. [CR 810.10a]
-            Value::Counters(kind, r) if self.config.shared_life && *kind == *POISON => {
+            Value::Counters(kind, r) if self.config.shares_poison() && *kind == *POISON => {
                 let teams = self.pools(&self.ref_players(r, s));
                 teams.iter().map(|v| self.counters_on(v[0].into(), kind) as i32).sum()
             }
@@ -827,29 +829,90 @@ impl Game {
         let c = self.chars(id);
         let o = self.obj(id);
         let s = Scope::new(id, o.controller.unwrap_or(o.owner));
-        let bodies = c.activated().map(|(_, a)| &a.body).chain(c.triggered().map(|(_, a)| &a.body));
-        let mut todo: Vec<&Effect> = bodies.flat_map(|b| b.all_effects()).collect();
         let mut out = Producer { makes: EnumSet::EMPTY, from: vec![] };
+        let tapped = c.activated().map(|(_, a)| (&a.body, a.cost.contains(&Cost::Tap)));
+        for (body, taps) in tapped.chain(c.triggered().map(|(_, a)| (&a.body, false))) {
+            let (mut one, count) = self.produced_by(body, &s, known);
+            if taps && count > 0 {
+                self.replace_what_is_produced(&mut one, id, &s, count, known);
+            }
+            out.makes.extend(one.makes.iter());
+            out.from.extend(one.from);
+        }
+        out
+    }
+    /// The effects that say what is produced instead when this is tapped for that much mana. All of
+    /// them apply, in any order, and what the last one says is what is produced. [CR 106.7, 106.12b]
+    fn replace_what_is_produced(
+        &self,
+        made: &mut Producer,
+        id: ObjId,
+        s: &Scope,
+        mut count: usize,
+        known: &mut Producers,
+    ) {
+        let mut all = vec![];
+        for w in self.working(&[Has::Replace]) {
+            let Ability::Replace(r) = w.ability else { continue };
+            let Would::Mana { from, who, at_least } = &r.would else { continue };
+            let scope = w.scope();
+            let applies = self.ref_players(who, &scope).contains(&s.you)
+                && self.has_qualities(id.into(), from, &scope)
+                && r.only_if.as_ref().is_none_or(|c| self.holds(c, &scope));
+            if applies {
+                for does in &r.does {
+                    if let Instead::ManaTimes(n) = does {
+                        count *= *n as usize;
+                    }
+                }
+                all.push((*at_least, &r.does, scope));
+            }
+        }
+        let mut instead: Option<Producer> = None;
+        for (_, does, scope) in all.iter().filter(|x| count >= x.0 as usize) {
+            for (palette, chosen) in does.iter().flat_map(Instead::mana_instead) {
+                let to = instead.get_or_insert(Producer { makes: EnumSet::EMPTY, from: vec![] });
+                match palette {
+                    _ if chosen => to.makes.extend(self.palette(&Palette::AnyColor, scope)),
+                    Palette::CouldProduce { what, colors_only } => {
+                        let from = self.refs(what, scope).into_iter().filter_map(Entity::object);
+                        to.from.push((from.collect(), *colors_only));
+                    }
+                    _ => to.makes.extend(self.palette_with(palette, scope, known)),
+                }
+            }
+        }
+        if let Some(instead) = instead {
+            *made = instead;
+        }
+    }
+    /// What this adds and how much, before anything replaces it.
+    fn produced_by(&self, body: &Body, s: &Scope, known: &mut Producers) -> (Producer, usize) {
+        let mut todo: Vec<&Effect> = body.all_effects().collect();
+        let mut out = Producer { makes: EnumSet::EMPTY, from: vec![] };
+        let mut n = 0;
         while let Some(e) = todo.pop() {
             match e {
                 Effect::AddMana(v) | Effect::AddManaTo { mana: v, .. } => {
+                    n += v.len();
                     out.makes.extend(v.iter().copied());
                 }
-                Effect::AddManaOf { choices, count, .. } if self.count(count, &s) > 0 => {
+                Effect::AddManaOf { choices, count, .. } if self.count(count, s) > 0 => {
+                    n += self.count(count, s);
                     if let Palette::CouldProduce { what, colors_only } = choices {
-                        let from = self.refs(what, &s).into_iter().filter_map(Entity::object);
+                        let from = self.refs(what, s).into_iter().filter_map(Entity::object);
                         out.from.push((from.collect(), *colors_only));
                     } else {
-                        out.makes.extend(self.palette_with(choices, &s, known));
+                        out.makes.extend(self.palette_with(choices, s, known));
                     }
                 }
                 Effect::If { cond, then, or_else } => {
-                    todo.extend(if self.holds(cond, &s) { &**then } else { &**or_else });
+                    todo.extend(if self.holds(cond, s) { &**then } else { &**or_else });
                 }
                 _ => todo.extend(e.nested()),
             }
         }
-        out
+        (out, n)
     }
 
     pub(crate) fn holds(&self, c: &Condition, s: &Scope) -> bool {
@@ -1015,10 +1078,12 @@ impl Game {
                 | Filter::Opponent
                 | Filter::Teammate
                 | Filter::ActivePlayer
+                | Filter::Defending
                 | Filter::AnyTarget
                 | Filter::This
                 | Filter::Among(..)
                 | Filter::Life(..)
+                | Filter::Controls(..)
                 | Filter::AttackedBy(..)
                 | Filter::Holds(..)
                 | Filter::SpellsCast(..)
@@ -1059,6 +1124,11 @@ impl Game {
                     // It has the ability itself. [CR 702.11c]
                     Filter::This => s.bearer == Some(p),
                     Filter::Life(cmp, v) => cmp.holds(self.player(p).life, self.value(v, s, None)),
+                    Filter::Controls(what, cmp, v) => {
+                        let theirs = self.controlled_by(p);
+                        let n = theirs.filter(|o| self.has_qualities((*o).into(), what, s)).count();
+                        cmp.holds(n as i32, self.value(v, s, None))
+                    }
                     Filter::HasCounter(None) => !self.player(p).counters.is_empty(),
                     Filter::HasCounter(Some(kind)) => self.player(p).counters.contains_key(kind),
                     Filter::Designated(d) => self.player(p).designations.contains(*d),
@@ -1071,6 +1141,8 @@ impl Game {
                     Filter::Opponent => self.are_opponents(s.you, p),
                     Filter::Teammate => self.are_teammates(s.you, p),
                     Filter::ActivePlayer => self.is_active(p),
+                    // [CR 506.2, 802.2]
+                    Filter::Defending => self.is_defending(p),
                     // [CR 726.5]
                     Filter::Holds(title) => self.titles.get(title) == Some(&p),
                     // [CR 702.121a]
@@ -1099,7 +1171,9 @@ impl Game {
             | Filter::Opponent
             | Filter::Teammate
             | Filter::ActivePlayer
+            | Filter::Defending
             | Filter::Life(..)
+            | Filter::Controls(..)
             | Filter::SpellsCast(..)
             | Filter::SpellsCastLastTurn(..)
             | Filter::AttackedBy(..)
@@ -1213,6 +1287,10 @@ impl Game {
                 let what = self.refs(r, s);
                 let mut all = self.turn.attackers.iter().filter(|a| a.obj == id);
                 all.any(|a| a.blockers.iter().any(|b| what.contains(&(*b).into())))
+            }
+            Filter::MadeFor(r) => {
+                let who = self.ref_players(r, s);
+                self.turn.made_for.iter().any(|(o, p)| *o == id && who.contains(p))
             }
             Filter::BlockingWhat(r) => {
                 let what = self.refs(r, s);

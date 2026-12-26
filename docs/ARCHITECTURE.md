@@ -1,8 +1,7 @@
 # Architecture
 
-Written in M0, before engine code, from CR sections 1, 4, 5, 6 and the parts of
-7 and 8 that the hard cases depend on. Parts not built yet are design, not
-description; `PROGRESS.md` says what exists.
+Written before the engine, and kept up with it since. It describes what exists.
+Section 10 says how each of the hard cases of the brief works.
 
 ## 1. Shape
 
@@ -36,15 +35,17 @@ question can be withdrawn and asked afresh. Results pass to the parent through
 
 | Frame | Rules | Notes |
 |---|---|---|
-| `Setup`, `Mulligan` | 103 | |
-| `Turn`, `Step` | 500–514 | bottom of the stack for the whole game |
-| `Priority` | 117 | SBA → triggers → SBA loop, then the decision |
-| `Cast`, `Activate` | 601.2, 602.2 | one enum state per lettered step |
-| `Pay` | 118, 601.2g–h | mana window, then payment |
-| `Resolve` | 608 | |
-| `Effect` | 608.2c | interpreter: `Arc<[Effect]>`, program counter, bindings |
+| `Setup`, `Mulligan`, `Opening` | 103 | |
+| `Turn`, `Phase`, `Step`, `Untap`, `Ending` | 500–514, 725 | `Turn` is the bottom of the stack for the whole game |
+| `Priority`, `Triggers` | 117, 603.3 | SBA → triggers → SBA loop, then the decision |
+| `Announce` | 601.2, 602.2, 603.3c–d | one enum state per lettered step |
+| `Pay` | 118, 601.2f–h | total cost, mana window, then payment |
+| `ManaAbility` | 605 | |
+| `Defender`, `Attack`, `Block`, `CombatDamage` | 507–510 | |
+| `Run` | 608 | what an ability says: its effects, how far it has got, and its slots |
 | `Events` | 614–616, 120.4 | one batch being replaced, then committed |
-| `Search` | 701.23 | its own frame because actions can be taken during it |
+| `Instead`, `Aftermath` | 614.5, 615.5 | what has been applied, and what is done afterwards |
+| `TeamDraws`, `DrawCards`, `Draws` | 121.2 | each player's draws, one at a time |
 
 Consequences: cloning mid-resolution is `clone()`; saving is serialization;
 nothing special is needed for tree search.
@@ -202,7 +203,7 @@ supplied the pair, so pairs acquired separately cannot mix (607.5).
 
 ## 7. Casting, activating, and reversing
 
-`Cast` walks 601.2a–i. Its first step stores `before: Arc<Game>`, the state just
+`Announce` walks 601.2a–i. Its first step stores `before: Arc<Game>`, the state just
 before the proposal, frames included. Mana abilities activated along the way are
 journaled as their *committed* batches.
 
@@ -241,9 +242,9 @@ inference from behavior; that limit is documented for users.
 - **Mandatory loop (104.4b).** Since the last time any player had a real
   alternative, record a canonical hash at each priority (ids renumbered by
   position, timestamps by rank). A repeat proves a loop: draw.
-- A mandatory sequence that keeps growing never repeats exactly. A step limit
-  ends it as `Aborted { MandatoryLimit }`, because the engine has not proved a loop.
-- The decision limit gives `Aborted { DecisionLimit }`.
+- A mandatory sequence that keeps growing never repeats exactly. The decision limit
+  ends it as `Aborted { DecisionLimit }`, because the engine has not proved a loop. The same
+  limit ends games in which players go on forever by choice.
 
 ## 10. Hard cases
 
@@ -270,10 +271,10 @@ field and overwritten with it.
 **Several replacements on one event, each at most once.** §4 step 2: `applied`
 travels with the event and everything derived from it.
 
-**Panglacial Wurm.** `Search` is a frame with a decision. While it waits, objects
+**Panglacial Wurm.** A search is a decision of the `Run` frame. While it waits, objects
 whose abilities allow casting "while searching" are offered beside the search
-choices. Choosing one pushes `Cast` on top. When it finishes, or is reversed to
-`before` (which includes the `Search` frame), the search is still there. The spell
+choices. Choosing one pushes `Announce` on top. When it finishes, or is reversed to
+`before` (which includes the `Run` frame), the search is still there. The spell
 goes on the stack above the resolving one, and nobody gets priority (608.2g).
 
 **A mana ability that reveals or draws, during an illegal cast.** Under the
@@ -374,7 +375,8 @@ place each: entering or creating under an absent player (800.4b, d), `ask`
 - *Forced choices skipped silently.* They would be missing from replays and from
   loop detection, so `ask` records them as automatic.
 - *Known weakness: rebuild cost.* Computing dependency by trial is quadratic in
-  the effects of a layer. The read/write test should keep it rare; measure in M4.
+  the effects of a layer. The read/write test keeps it rare enough: `PROGRESS.md` has the
+  number of games per second.
 - *Known weakness: arbitrary-depth lookahead in 601.4–601.5* ("may consider any
   other choices"). The legality check for an early choice must search later ones.
   Plan: a bounded search over the remaining announcement, on clones.

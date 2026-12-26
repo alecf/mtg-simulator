@@ -248,8 +248,10 @@ hash = "d077ffb0c397"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::you",
+  "crates/engine/src/keywords.ron",
 ]
 tests = [
+  "crates/cards/tests/rules/second_look.rs::boasting_as_an_artifact",
   "crates/cards/tests/rules/terms.rs::that_creature_is_no_creature_now",
 ]
 examples = [
@@ -386,12 +388,14 @@ tests = [
 hash = "4a3431fc9340"
 status = "implemented"
 code = [
+  "crates/engine/src/announce.rs::step_announce",
   "crates/engine/src/card.rs::battlefield",
   "crates/engine/src/event.rs",
   "crates/engine/src/state.rs::wears_off",
   "crates/engine/src/trigger.rs::causes",
 ]
 tests = [
+  "crates/cards/tests/rules/second_look.rs::assistance_is_not_expended",
   "crates/cards/tests/rules/terms.rs::expending_four",
   "crates/cards/tests/rules/terms.rs::what_is_not_expended",
 ]

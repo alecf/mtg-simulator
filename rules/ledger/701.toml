@@ -31,7 +31,6 @@ note = "The heading; 701.3a-d hold the rules about attaching."
 ["701.3a"]
 hash = "6b48052f00c1"
 status = "implemented"
-note = "Equipment and Fortifications come with M7 (301.5, 301.6)."
 code = [
   "crates/engine/src/card.rs::any",
   "crates/engine/src/event.rs",
@@ -1852,8 +1851,13 @@ tests = [
 
 ["701.38c"]
 hash = "dd44aee66386"
-status = "definitional"
-note = "Says which effects \"voting\" refers to: only those with Effect::Vote ask with Reason::Vote and are changed by MoreVotes."
+status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+]
+tests = [
+  "crates/cards/tests/rules/second_look.rs::an_additional_vote_for_no_vote",
+]
 
 ["701.38d"]
 hash = "19093fc14ee7"
@@ -2237,7 +2241,7 @@ tests = [
 
 ["701.47d"]
 hash = "48f22eac658f"
-status = "not_applicable"
+status = "definitional"
 note = "About the wording of older cards; the Oracle text used for definitions already says the subtype."
 
 ["701.48"]

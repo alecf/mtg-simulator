@@ -181,15 +181,25 @@ fn abilities_of_halves() {
     assert_eq!(s.life(A), 121);
     assert!(!s.can_activate("Cell // Block"));
 }
-#[test] // [CR 709.5i]
+#[test] // [CR 709.5i, 608.2d]
 fn ghostly_dancers() {
-    let s = scene().battlefield(A, "10 Plains; Keys; Cell").hand(A, "Ghostly Dancers");
-    let mut s = s.start(A, PrecombatMain);
-    let obj = room(&s);
-    s.choose(Choice::Door { obj, half: 0 }).pay();
-    s.cast(A, "Ghostly Dancers").pay().pass().pass().pass().pass();
-    s.answer(Answer::YesNo(false)).select(&["Cell"]).resolve();
-    assert_eq!(s.names(A, Zone::Battlefield).iter().filter(|n| *n == "Spirit Token").count(), 1);
+    // With an enchantment card in the graveyard there is a choice, and otherwise there isn't.
+    for there in ["Listener", "Memnite"] {
+        let s = scene().battlefield(A, "10 Plains; Keys; Cell").hand(A, "Ghostly Dancers");
+        let mut s = s.graveyard(A, there).start(A, PrecombatMain);
+        let obj = room(&s);
+        s.choose(Choice::Door { obj, half: 0 }).pay();
+        s.cast(A, "Ghostly Dancers").pay().pass().pass().pass().pass();
+        if there == "Listener" {
+            let mut back = s.clone();
+            back.yes_no(A, Reason::May, true).select(&["Listener"]);
+            assert_eq!(back.names(A, Zone::Hand), ["Listener"]);
+            s.yes_no(A, Reason::May, false);
+        }
+        s.expects(A, Reason::ChooseObjects).select(&["Cell"]).resolve();
+        let tokens = s.names(A, Zone::Battlefield);
+        assert_eq!(tokens.iter().filter(|n| *n == "Spirit Token").count(), 1);
+    }
 }
 
 // ---- Flip cards ----

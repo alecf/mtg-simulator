@@ -149,7 +149,7 @@ tests = [
 ["104.3f"]
 hash = "13dd89abe9fe"
 status = "implemented"
-note = "Tested with both events in one batch; no fixture card does it yet."
+note = "Tested with both events in one batch."
 code = [
   "crates/engine/src/event.rs::carry_out_batch",
 ]

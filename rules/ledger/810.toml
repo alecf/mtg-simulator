@@ -267,6 +267,7 @@ code = [
   "crates/engine/src/teams.rs::sharing",
 ]
 tests = [
+  "crates/cards/tests/rules/second_look.rs::what_players_against_an_archenemy_share",
   "crates/cards/tests/rules/two_headed.rs::deadly_poison",
   "crates/cards/tests/rules/two_headed.rs::poison_counters_of_a_team",
 ]

@@ -33,12 +33,14 @@ code = [
   "crates/engine/src/event.rs",
   "crates/engine/src/event.rs::apply",
   "crates/engine/src/frame.rs::step",
+  "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [
   "crates/cards/tests/rules/interactions.rs::one_card_becomes_two_becomes_one",
   "crates/cards/tests/rules/making.rs::alms_collector",
   "crates/cards/tests/rules/making.rs::drawing_more_cards",
   "crates/cards/tests/rules/making.rs::drawing_more_in_the_draw_step",
+  "crates/cards/tests/rules/second_look.rs::drawing_cards_that_are_remembered",
 ]
 
 ["121.2b"]
@@ -58,6 +60,7 @@ tests = [
 hash = "9f25bbbef878"
 status = "implemented"
 code = [
+  "crates/engine/src/frame.rs::step_team_draws",
   "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [
@@ -67,11 +70,15 @@ tests = [
 ["121.2d"]
 hash = "7eff21d74022"
 status = "implemented"
-note = "Where the team may choose the order of its players, they go by seats."
+note = "The team is asked who draws first if a visible effect could let them choose something as they draw. Otherwise they go by seats, which makes no difference."
 code = [
+  "crates/engine/src/decision.rs",
   "crates/engine/src/frame.rs::step_step",
+  "crates/engine/src/frame.rs::step_team_draws",
+  "crates/engine/src/resolve.rs",
 ]
 tests = [
+  "crates/cards/tests/rules/second_look.rs::which_teammate_draws_first",
   "crates/cards/tests/rules/two_headed.rs::everybody_in_the_order_of_teams",
 ]
 

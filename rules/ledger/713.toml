@@ -72,23 +72,23 @@ tests = [
 
 ["713.2d"]
 hash = "f6c209c77de3"
-status = "definitional"
-note = "Card data: Phyrexian Dragon Engine and Mishra, Claimed by Gix are not among the fixtures."
+status = "deferred"
+note = "Card data: Phyrexian Dragon Engine and Mishra, Claimed by Gix are not among the fixtures. Melding itself is done; three other pairs show it (713.2a to 713.2c)."
 
 ["713.2e"]
 hash = "ad0ce1da811c"
-status = "definitional"
-note = "Card data: The Mightstone and Weakstone and Urza, Lord Protector are not among the fixtures."
+status = "deferred"
+note = "Card data: The Mightstone and Weakstone and Urza, Lord Protector are not among the fixtures. Melding itself is done; three other pairs show it (713.2a to 713.2c)."
 
 ["713.2f"]
 hash = "3d766ea97ad0"
-status = "definitional"
-note = "Card data: Argoth, Sanctum of Nature and Titania, Voice of Gaea are not among the fixtures."
+status = "deferred"
+note = "Card data: Argoth, Sanctum of Nature and Titania, Voice of Gaea are not among the fixtures. Melding itself is done; three other pairs show it (713.2a to 713.2c)."
 
 ["713.2g"]
 hash = "639d23c3f7ed"
-status = "definitional"
-note = "Card data: Fang, Fearless l'Cie and Vanille, Cheerful l'Cie are not among the fixtures."
+status = "deferred"
+note = "Card data: Fang, Fearless l'Cie and Vanille, Cheerful l'Cie are not among the fixtures. Melding itself is done; three other pairs show it (713.2a to 713.2c)."
 
 ["713.3"]
 hash = "0c949ee8fa47"
@@ -97,7 +97,7 @@ note = "Looking at both sides: an observer who sees a card knows its definition,
 
 ["713.4"]
 hash = "c14e2e4d0bb1"
-status = "definitional"
+status = "not_applicable"
 note = "Sleeves and substitute cards; hidden meld cards are never identified to other players here."
 
 ["713.5"]

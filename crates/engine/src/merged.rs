@@ -312,7 +312,13 @@ impl Game {
 
     /// Whether this player can look at the face-down components of a permanent. [CR 708.5]
     pub(crate) fn sees_parts(&self, o: &Object, viewer: PlayerId) -> bool {
-        o.controller == Some(viewer)
+        o.controller == Some(viewer) || self.result.is_some() // [CR 708.9]
+    }
+    /// The names of the components that are face down. [CR 708.9]
+    pub(crate) fn hidden_parts(&self, o: &Object) -> Vec<Arc<str>> {
+        let parts = self.parts(o);
+        let hidden = parts.iter().filter(|p| p.face_down.is_some() || o.face_down.is_some());
+        hidden.map(|p| self.part_chars(p, o.flipped).name.clone()).collect()
     }
     /// The name of a component, unless `viewer` can't look at it. [CR 708.5, 731.2e]
     pub(crate) fn part_name(&self, o: &Object, p: &Part, viewer: PlayerId) -> Arc<str> {

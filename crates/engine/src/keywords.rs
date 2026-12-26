@@ -163,6 +163,7 @@ fn together(keyword: Ability, own: Option<&Ability>) -> Ability {
         only_if: (!conditions.is_empty()).then_some(Condition::AllOf(conditions)),
         zone: k.zone,
         x: own.x.clone(),
+        opponent: own.opponent.clone(),
     }))
 }
 
@@ -738,6 +739,7 @@ impl Keyword {
             Keyword::Multikicker | Keyword::StickerKicker => Keyword::Kicker,
             Keyword::SuspendOnly => Keyword::Suspend,
             Keyword::EmergeFrom => Keyword::Emerge,
+            Keyword::DevourQuality => Keyword::Devour, // [CR 702.82c]
             Keyword::MayhemFree => Keyword::Mayhem,
             Keyword::BandsWithOther => Keyword::Banding,
             Keyword::HexproofFrom => Keyword::Hexproof,

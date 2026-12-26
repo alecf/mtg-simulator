@@ -55,8 +55,7 @@ note = "Cross-reference; the restrictions are rule 903.5."
 
 ["100.2d"]
 hash = "fdf13d0677d6"
-status = "definitional"
-note = "Cross-reference to sections on supplementary decks (718, 901, 904)."
+status = "implemented"
 code = [
   "crates/engine/src/game.rs::attractions",
 ]
@@ -125,8 +124,13 @@ tests = [
 
 ["100.5"]
 hash = "681a618e561f"
-status = "definitional"
-note = "Defines \"minimum deck size\", which 100.2 uses."
+status = "implemented"
+code = [
+  "crates/engine/src/decks.rs",
+]
+tests = [
+  "crates/cards/tests/rules/decks.rs::constructed_decks",
+]
 
 ["100.6"]
 hash = "52a56e948e71"

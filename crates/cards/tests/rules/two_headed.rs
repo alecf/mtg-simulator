@@ -211,7 +211,13 @@ fn beginning_with_cards_on_the_battlefield() {
         let p = s.decision().player;
         s.yes_no(p, Reason::Mulligan, false);
     }
-    for p in [C, D, A, B] {
+    // Each team in the order it likes.
+    s.expects(C, Reason::TeamOrder).choose(Choice::Player(D));
+    for p in [D, C] {
+        s.expects(p, Reason::OpeningHand).choose(Choice::Done);
+    }
+    s.expects(A, Reason::TeamOrder).choose(Choice::Player(A));
+    for p in [A, B] {
         s.expects(p, Reason::OpeningHand).choose(Choice::Done);
     }
 }
@@ -420,7 +426,7 @@ fn until_the_next_turn_of_the_team() {
 }
 
 // It becomes night if nobody on the team has cast a spell, and day if one of them has cast two.
-// [CR 502.2a]
+// [CR 502.2a, 732.2a, 732.2b]
 #[test]
 fn day_and_night_for_teams() {
     let s = scene().battlefield(D, "Wolf").hand(C, "Hit").hand(D, "Hit").hand(B, "3 Hit");

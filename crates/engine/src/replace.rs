@@ -331,6 +331,12 @@ impl Game {
     pub(crate) fn may_change_draws(&self) -> bool {
         self.has_shield(|w| matches!(w, Would::DrawCards { .. }))
     }
+    /// Whether an effect may apply to somebody's draws, also one that works in a graveyard.
+    pub(crate) fn may_replace_draws(&self) -> bool {
+        let about =
+            |s: &Shield| matches!(s.what.would, Would::Draw { .. } | Would::DrawCards { .. });
+        self.shields().iter().any(about)
+    }
     pub(crate) fn may_change_finding(&self) -> bool {
         self.has_shield(|w| matches!(w, Would::Find { .. }))
     }
@@ -1217,7 +1223,11 @@ impl Game {
                         if let (Some(n), Some(first)) = (count, mana.first().cloned()) {
                             *mana = vec![first; n];
                         }
-                        mana.iter_mut().for_each(|m| m.kind = kind.unwrap_or(m.kind));
+                        match kind {
+                            Some(kind) => mana.iter_mut().for_each(|m| m.kind = kind),
+                            // [CR 106.5]
+                            None => mana.clear(),
+                        }
                     }
                 }
                 // Only what is represented by such a card. If the other face can't be a permanent,
@@ -1395,7 +1405,10 @@ impl Game {
 
     /// [CR 614.9]
     fn can_be_dealt_damage(&self, e: Entity) -> bool {
-        let Entity::Object(o) = e else { return true };
+        let o = match e {
+            Entity::Object(o) => o,
+            Entity::Player(p) => return self.is_playing(p),
+        };
         let types = [CardType::Creature, CardType::Planeswalker, CardType::Battle];
         self.present(o).is_some_and(|o| o.zone == Zone::Battlefield)
             && types.iter().any(|t| self.chars(o).is(*t))

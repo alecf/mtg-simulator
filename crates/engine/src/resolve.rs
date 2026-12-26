@@ -39,7 +39,7 @@ pub struct Run {
     obj: Option<ObjId>,
     /// It is a mana ability with {T} in its cost. [CR 106.12]
     tapped: bool,
-    /// The mana such an ability has made so far, and for whom.
+    /// The mana it has made so far, and for whom.
     made: Vec<(PlayerId, ManaType)>,
     /// Which activation of a mana ability it is.
     serial: Option<u64>,
@@ -67,10 +67,13 @@ enum Doing {
     },
     /// Colors chosen so far.
     Mana(Vec<ManaType>),
-    /// Mana has been added by an ability of a permanent tapped for it.
+    /// Mana has been added.
     CountMana,
     /// Who still draws a card.
-    Drawing(Vec<PlayerId>),
+    /// How many cards each of these still draws, and whether it is settled that it is so many.
+    Drawing(Vec<(PlayerId, u32, bool)>),
+    /// The same, while a team chooses who goes first. [CR 121.2d]
+    DrawOrder(Vec<(PlayerId, u32, bool)>),
     /// The word to be replaced in a text.
     OldWord(Word),
     /// How many symbols of a mana cost are done, and their mana.
@@ -204,6 +207,10 @@ impl Run {
     /// The activation, its source, and whose it is.
     pub fn serial(&self) -> Option<(u64, ObjId, PlayerId)> {
         self.serial.map(|s| (s, self.scope.source, self.scope.you))
+    }
+    /// Whether it is a special action that is being taken. [CR 116.2]
+    pub fn is_special_action(&self) -> bool {
+        matches!(self.doing, Doing::BeginSpecial { .. } | Doing::Special(..))
     }
     /// What is resolving, unless it is a mana ability.
     pub fn resolving(&self) -> Option<ObjId> {
@@ -538,10 +545,11 @@ impl Game {
                 // [CR 106.12a, 605.4a]
                 None if !f.made.is_empty() => {
                     let (obj, made) = (f.scope.source, std::mem::take(&mut f.made));
+                    let otherwise = !f.tapped;
                     let who = self.apnap().filter(|p| made.iter().any(|(q, _)| p == q));
                     let event = |player| {
                         let kinds = made.iter().filter(|(p, _)| *p == player).map(|(_, k)| *k);
-                        Event::TappedForMana { player, obj, kinds: kinds.collect() }
+                        Event::TappedForMana { player, obj, kinds: kinds.collect(), otherwise }
                     };
                     let events = who.map(event).collect();
                     self.go_on(f, events);
@@ -1200,8 +1208,22 @@ impl Game {
             // The active player draws all of theirs first. [CR 121.2, 121.2c]
             // One after another, to know which cards were drawn. [CR 121.6c, 614.11b]
             Effect::Draw { who, count, slot: Some(slot) } => {
+                let mut going = false;
                 let mut left = match std::mem::replace(&mut f.doing, Doing::Nothing) {
-                    Doing::Drawing(left) => {
+                    Doing::DrawOrder(mut left) => {
+                        let who: Vec<_> = left.iter().map(|d| d.0).collect();
+                        let i = self.who_goes_first(&who).unwrap_or(0);
+                        left[..=i].rotate_right(1);
+                        going = true;
+                        left
+                    }
+                    Doing::Drawing(mut left) => {
+                        // [CR 121.2a]
+                        let settled = self.committed.iter().filter_map(|e| match e {
+                            Event::DrawCards { player, count } => Some((*player, *count, true)),
+                            _ => None,
+                        });
+                        left.splice(0..0, settled.collect::<Vec<_>>());
                         let drawn = self.committed.iter().filter_map(|e| match e {
                             Event::Move(m) if m.cause == MoveCause::Draw => m.became,
                             _ => None,
@@ -1214,28 +1236,39 @@ impl Game {
                         f.scope.slots.insert(slot.clone(), vec![]);
                         let s = &f.scope;
                         let all = self.in_turn_order(self.ref_players(who, s)).into_iter();
-                        let n = |p| self.value(count, s, Some(Entity::Player(p))).max(0) as usize;
-                        all.flat_map(|p| std::iter::repeat_n(p, n(p))).collect::<Vec<_>>()
+                        let n = |p| self.value(count, s, Some(Entity::Player(p))).max(0) as u32;
+                        all.map(|p| (p, n(p), false)).collect::<Vec<_>>()
                     }
                 };
-                if left.is_empty() {
-                    return self.frames.push(Frame::Run(f));
+                left.retain(|(_, n, _)| *n > 0);
+                if !going && left.first().is_some_and(|d| !d.2) && self.may_replace_draws() {
+                    let who: Vec<_> = left.iter().map(|d| d.0).collect();
+                    if let Err((asked, options)) = self.who_goes_first(&who) {
+                        self.frames.push(again(f, Doing::DrawOrder(left)));
+                        let kind = Kind::Choose { options, reverses: None };
+                        return self.ask(asked, Reason::TeamOrder, kind);
+                    }
                 }
-                let player = left.remove(0);
-                self.frames.push(again(f, Doing::Drawing(left)));
-                self.propose(vec![Event::Draw { player }]);
+                let Some((player, count, settled)) = left.first_mut() else {
+                    return self.frames.push(Frame::Run(f));
+                };
+                let (player, count) = (*player, std::mem::replace(count, *count - 1));
+                if *settled || !self.may_change_draws() {
+                    *settled = true;
+                    self.frames.push(again(f, Doing::Drawing(left)));
+                    self.propose(vec![Event::Draw { player }]);
+                } else {
+                    left.remove(0);
+                    self.frames.push(again(f, Doing::Drawing(left)));
+                    self.propose(vec![Event::DrawCards { player, count }]);
+                }
             }
             Effect::Draw { who, count, slot: None } => {
                 let who = self.in_turn_order(self.ref_players(who, s));
-                let draws: Vec<_> = who
-                    .into_iter()
-                    .rev()
-                    .map(|p| (p, self.value(count, s, Some(Entity::Player(p))).max(0) as u32))
-                    .collect();
+                let n = |p| self.value(count, s, Some(Entity::Player(p))).max(0) as u32;
+                let draws = who.into_iter().map(|p| (p, n(p))).filter(|d| d.1 > 0).collect();
                 self.frames.push(Frame::Run(f));
-                for (player, count) in draws.into_iter().filter(|d| d.1 > 0) {
-                    self.frames.push(Frame::DrawCards { player, count });
-                }
+                self.frames.push(Frame::TeamDraws(draws));
             }
             // Chosen in turn order, then all at once. [CR 101.4, 608.2e, 701.9b, 701.21a]
             Effect::Discard { who, count, .. } | Effect::Sacrifice { who, count, .. } => {
@@ -1702,9 +1735,12 @@ impl Game {
             Effect::OneMoreOfEach(on) => {
                 // Only one player of a team gets another poison counter. [CR 701.34b]
                 let poisoned = |p: &PlayerId| self.counters_on((*p).into(), &POISON) > 0;
-                let who = self.ref_players(on, s).into_iter().filter(poisoned).collect();
+                let who: Vec<_> = self.ref_players(on, s).into_iter().filter(poisoned).collect();
+                let poisoned_players = who.clone();
                 let doing = std::mem::replace(&mut f.doing, Doing::Nothing);
                 let who = match self.one_per_team(who, Some(you), doing) {
+                    // They don't share them against an archenemy. [CR 904.13c]
+                    _ if !self.config.shares_poison() => poisoned_players,
                     Ok(who) => who,
                     Err((chosen, asked, options)) => {
                         self.frames.push(again(f, Doing::OnePerTeam(chosen)));
@@ -2226,7 +2262,7 @@ impl Game {
                 }
                 self.go_on(f, events);
             }
-            // Both or neither. [CR 122.5]
+            // Both or neither, also if the other can't get any. [CR 122.5, 614.17d]
             Effect::MoveCounters { kind, count, from, onto } => {
                 let here = |r| {
                     let first = self.refs(r, s).into_iter().next();
@@ -2235,6 +2271,7 @@ impl Game {
                 let mut events = vec![];
                 if let (Some(from), Some(onto)) = (here(from), here(onto))
                     && from != onto
+                    && self.can_get(onto)
                 {
                     for (kind, count) in self.taken(from, kind, count, s) {
                         events.extend(put_counters(onto, &kind, count, you));
@@ -2257,9 +2294,23 @@ impl Game {
                 self.go_on(f, events);
             }
             // [CR 111.1, 111.2, 111.3]
-            Effect::Create { who, count, token, tapped, attached, combat, counters, slot } => {
-                // One for each of several players. [CR 702.116a]
+            Effect::Create {
+                who,
+                count,
+                token,
+                tapped,
+                attached,
+                combat,
+                for_each,
+                counters,
+                slot,
+            } => {
+                // One for each of several players. [CR 702.116a, 702.141a]
                 let each = match combat {
+                    None if for_each.is_some() => {
+                        let all = for_each.iter().flat_map(|r| self.ref_players(r, s));
+                        all.map(|p| Some(Joins::For(p))).collect()
+                    }
                     Some(InCombat::AttackingEach(whom)) => {
                         let all = self.ref_players(whom, s).into_iter();
                         all.map(|p| Some(Joins::AttackNear(p))).collect()
@@ -2345,7 +2396,12 @@ impl Game {
                 let all = std::iter::repeat_n(what.iter().map(steps), n).flatten();
                 let event = match after {
                     After::ThisPhase => Event::AddPhases { phases: all.collect() },
-                    After::ThisStep => Event::AddSteps { steps: all.flatten().collect() },
+                    After::ThisStep => {
+                        Event::AddSteps { steps: all.flatten().collect(), before: None }
+                    }
+                    After::Before(step) => {
+                        Event::AddSteps { steps: all.flatten().collect(), before: Some(*step) }
+                    }
                 };
                 self.go_on(f, vec![event]);
             }
@@ -2620,6 +2676,7 @@ impl Game {
                     }
                     let (kind, mut r) = left.remove(0);
                     r.announced.spent.clear(); // Mana isn't an object. [CR 707.10]
+                    self.settle_for_whom(&mut r.announced);
                     done.push(Event::PutOnStack {
                         kind: kind.expect("set above"),
                         controller: you,
@@ -2656,7 +2713,9 @@ impl Game {
                     let before = r.old.iter().flatten().flatten().copied().collect::<Vec<_>>();
                     let now = r.announced.parts.iter().flat_map(|p| p.targets.iter().flatten());
                     let targets = now.filter(|t| !before.contains(t)).copied().collect();
-                    let announced = Arc::new(r.announced);
+                    let mut announced = r.announced;
+                    self.settle_for_whom(&mut announced);
+                    let announced = Arc::new(announced);
                     done.push(Event::Announce { obj: r.obj, announced, targets });
                 }
                 self.go_on(f, done);
@@ -2678,7 +2737,7 @@ impl Game {
             // [CR 603.5, 608.2d]
             Effect::May { who, then, or_else } => {
                 let once = self.once_each_turn(&f);
-                let done = once.is_some_and(|(o, i)| self.times_used(o, i) > 0);
+                let done = once.is_some_and(|(o, i)| self.has_done(o, i, f.scope.you));
                 let able = !done && self.may_choose(then, &f.scope);
                 let Some(p) = self.ref_players(who, &f.scope).first().copied().filter(|_| able)
                 else {
@@ -2694,8 +2753,9 @@ impl Game {
                     Some(yes) => {
                         f.blocks.push(Block::new(if yes { then } else { or_else }.clone()));
                         let used = once.filter(|_| yes);
-                        let once = false;
-                        let used = used.map(|(obj, ability)| Event::Used { obj, ability, once });
+                        let (once, done) = (false, Some(f.scope.you));
+                        let used =
+                            used.map(|(obj, ability)| Event::Used { obj, ability, once, done });
                         self.go_on(f, used.into_iter().collect());
                     }
                 }
@@ -2763,11 +2823,8 @@ impl Game {
             }
             // [CR 608.2d]
             Effect::Choose { who, from, min, max, ordered, random, slot } => {
-                let mut from = self.find(from, s);
-                from.retain(|e| e.object().is_none_or(|o| !self.is_moving(o)));
+                let mut from = self.choosable(who, from, s);
                 let p = self.choosers(who, s).first().copied();
-                // They have to be able to reach it as well. [CR 801.5a]
-                from.retain(|e| p.is_none_or(|p| self.reaches(p, s.source, *e)));
                 let max = self.count(max, s).min(from.len());
                 let min = self.count(min, s).min(max);
                 let p = p.filter(|_| max > 0);
@@ -3244,8 +3301,8 @@ impl Game {
     /// Add some mana, unless it is none, and go on.
     fn add_mana(&mut self, mut f: Box<Run>, mut events: Vec<Event>) {
         events.retain(|e| !matches!(e, Event::AddMana { mana, .. } if mana.is_empty()));
-        if f.tapped && !events.is_empty() {
-            for e in &mut events {
+        if !events.is_empty() {
+            for e in events.iter_mut().filter(|_| f.tapped) {
                 if let Event::AddMana { tapped, .. } = e {
                     *tapped = Some(f.scope.source);
                 }
@@ -3301,6 +3358,15 @@ pub(crate) fn put_counters(
     })
 }
 
+/// Whether each of these old targets could be changed to another one of those that are left.
+fn all_others(left: &[Entity], old: &[Entity]) -> bool {
+    let Some((first, old)) = old.split_first() else { return true };
+    left.iter().filter(|c| *c != first).any(|c| {
+        let rest: Vec<_> = left.iter().filter(|x| *x != c).copied().collect();
+        all_others(&rest, old)
+    })
+}
+
 /// Changing the targets of one spell or ability, a "target" at a time.
 #[derive(Clone, Hash, Debug, Serialize, Deserialize)]
 struct Retarget {
@@ -3317,6 +3383,8 @@ struct Retarget {
     announced: Announced,
     old: Vec<Vec<Vec<Entity>>>,
     at: (usize, usize),
+    /// How many of several targets among which something is divided have been changed.
+    nth: usize,
 }
 
 impl Retarget {
@@ -3328,15 +3396,35 @@ impl Retarget {
         announced: Announced,
     ) -> Self {
         let old = announced.parts.iter().map(|p| p.targets.clone()).collect();
-        Retarget { obj, not, scope, how, to: None, only: None, announced, old, at: (0, 0) }
+        Retarget { obj, not, scope, how, to: None, only: None, announced, old, at: (0, 0), nth: 0 }
     }
 
     fn scope_with(&self, targets: Vec<Vec<Entity>>) -> Scope {
         Scope { targets, ..self.scope.clone() }
     }
+    fn change_nothing(&mut self) {
+        for (part, old) in self.announced.parts.iter_mut().zip(&self.old) {
+            part.targets.clone_from(old);
+        }
+    }
 }
 
 impl Game {
+    /// What this player can choose from.
+    pub(crate) fn choosable(
+        &self,
+        who: &Ref,
+        from: &[crate::card::Filter],
+        s: &Scope,
+    ) -> Vec<Entity> {
+        let mut from = self.find(from, s);
+        from.retain(|e| e.object().is_none_or(|o| !self.is_moving(o)));
+        let p = self.choosers(who, s).first().copied();
+        // They have to be able to reach it as well. [CR 801.5a]
+        from.retain(|e| p.is_none_or(|p| self.reaches(p, s.source, *e)));
+        from
+    }
+
     /// Continue choosing. False if a question has been asked.
     // The modes stay as they were chosen. [CR 115.8]
     // [CR 115.7a, 115.7d, 115.7e, 115.7f]
@@ -3352,7 +3440,47 @@ impl Game {
                 continue;
             };
             let new = part.targets[..t].to_vec();
-            if let Some(v) = self.take_entities() {
+            // Each share needs another target, and so does each player. [CR 115.7a, 115.7f]
+            let for_each = part.body.targets[t].each.is_some();
+            let shares = r.how == Change::All && old.len() > 1 && !part.divided[t].is_empty();
+            if for_each || shares {
+                if let Some(v) = self.take_entities() {
+                    r.announced.parts[p].targets[t][r.nth] = v[0];
+                    r.nth += 1;
+                }
+                let (all, was) = (self.candidates(r, p, &new), &r.old[p][t]);
+                if r.nth < was.len() {
+                    let now = &r.announced.parts[p].targets[t][..r.nth];
+                    let left: Vec<_> = all.into_iter().filter(|c| !now.contains(c)).collect();
+                    let fits = |c: &Entity, nth: usize| match r.how {
+                        Change::New if *c == was[nth] => true,
+                        Change::All if *c == was[nth] => false,
+                        _ => self.is_for_them(&r.announced, (p, t, nth), *c),
+                    };
+                    let works = |c: &Entity| {
+                        let rest: Vec<_> = left.iter().filter(|x| *x != c).copied().collect();
+                        let mut later = r.nth + 1..was.len();
+                        fits(c, r.nth)
+                            && match for_each {
+                                true => later.all(|n| rest.iter().any(|x| fits(x, n))),
+                                false => all_others(&rest, &was[r.nth + 1..]),
+                            }
+                    };
+                    let from: Vec<_> = left.iter().filter(|c| works(c)).copied().collect();
+                    if from.is_empty() {
+                        r.change_nothing();
+                        return true;
+                    }
+                    if from == [was[r.nth]] {
+                        r.nth += 1;
+                        continue;
+                    }
+                    let kind = Kind::Select { from, min: 1, max: 1, ordered: false };
+                    self.ask(who, Reason::NewTargets, kind);
+                    return false;
+                }
+                r.nth = 0;
+            } else if let Some(v) = self.take_entities() {
                 r.announced.parts[p].targets[t] = v;
             } else {
                 let mut from = self.candidates(r, p, &new);
@@ -3365,10 +3493,8 @@ impl Game {
                     }
                 });
                 if from.len() < old.len() {
-                    // It can't be done, so nothing changes. [CR 115.7a]
-                    for (part, old) in r.announced.parts.iter_mut().zip(&r.old) {
-                        part.targets.clone_from(old);
-                    }
+                    // It can't be done. [CR 115.7a]
+                    r.change_nothing();
                     return true;
                 }
                 if !old.is_empty() && from != old {
@@ -3402,6 +3528,7 @@ impl Game {
         let you = f.scope.you;
         let put = |(kind, mut r): (Option<ObjKind>, Retarget)| {
             r.announced.spent.clear(); // Mana isn't an object. [CR 707.10]
+            self.settle_for_whom(&mut r.announced);
             Event::PutOnStack {
                 kind: kind.expect("a copy"),
                 controller: you,
@@ -3465,6 +3592,7 @@ impl Game {
             new[t][i] = *c;
             let mut later = part.body.targets.iter().zip(old).enumerate().skip(t + 1);
             !old[t].contains(c)
+                && self.is_for_them(&r.announced, (p, t, i), *c)
                 && r.to.as_ref().is_none_or(|to| to.contains(c))
                 && later.all(|(n, (spec, list))| {
                     let legal = |all: &[Vec<Entity>]| {
@@ -3486,6 +3614,8 @@ impl Game {
         let mut from = self.legal_targets(spec, &r.scope_with(new.to_vec()), r.not);
         from.retain(|c| r.to.as_ref().is_none_or(|to| to.contains(c)));
         match r.how {
+            // Several can also change places. [CR 115.7e]
+            Change::All if old[t].len() > 1 => {}
             Change::All => from.retain(|c| !old[t].contains(c)),
             // An unchanged target may already be illegal, but not become so.
             Change::New | Change::One => {

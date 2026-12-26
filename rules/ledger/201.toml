@@ -28,6 +28,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/names.rs::different_names",
+  "crates/cards/tests/rules/names.rs::spy_kit_and_the_legend_rule",
   "crates/cards/tests/rules/reviewed_cards.rs::legends_without_names",
 ]
 

@@ -10,13 +10,23 @@ tests = [
 
 ["806.2"]
 hash = "2df345c98d14"
-status = "definitional"
-note = "The options are fields of `Config`, which doesn't change once a game is made. The default ones are in 806.2a to 806.2c."
+status = "implemented"
+code = [
+  "crates/engine/src/state.rs::before",
+]
+tests = [
+  "crates/cards/tests/rules/second_look.rs::free_for_all_has_no_limited_range",
+]
 
 ["806.2a"]
 hash = "3fa31b483e38"
-status = "definitional"
-note = "An option that usually isn't used, and `Config::ranges` is empty by default. One number in it gives each player the same range."
+status = "implemented"
+code = [
+  "crates/engine/src/state.rs::before",
+]
+tests = [
+  "crates/cards/tests/rules/second_look.rs::free_for_all_has_no_limited_range",
+]
 
 ["806.2b"]
 hash = "a019d1e912ef"

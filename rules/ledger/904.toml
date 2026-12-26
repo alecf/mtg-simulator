@@ -205,6 +205,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/schemes.rs::archenemy_commander",
+  "crates/cards/tests/rules/second_look.rs::what_players_against_an_archenemy_share",
   "crates/sim/tests/properties.rs::games_with_schemes_keep_every_promise",
 ]
 
@@ -213,6 +214,7 @@ hash = "6c5e19c21641"
 status = "implemented"
 code = [
   "crates/engine/src/casual.rs::archenemy_commander",
+  "crates/engine/src/teams.rs::skip_first_draw",
 ]
 tests = [
   "crates/cards/tests/rules/schemes.rs::archenemy_commander",
@@ -225,6 +227,7 @@ status = "implemented"
 code = [
   "crates/engine/src/casual.rs::archenemy_commander",
   "crates/engine/src/casual.rs::life_of",
+  "crates/engine/src/teams.rs::skip_first_draw",
 ]
 tests = [
   "crates/cards/tests/rules/schemes.rs::archenemy_commander",
@@ -234,6 +237,7 @@ tests = [
 hash = "5a2b4f571952"
 status = "implemented"
 code = [
+  "crates/engine/src/resolve.rs::carry_out",
   "crates/engine/src/teams.rs::shares_poison",
 ]
 tests = [
