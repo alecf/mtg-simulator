@@ -7,6 +7,8 @@ run `./verify`, then continue from "Next step" in `PROGRESS.md`.
 - Rule text: `python3 rules/ledger.py show 601.2` (never work from memory).
 - Tag code with `// [CR 104.3a]` and tests with the same above `#[test]`, then
   `python3 rules/ledger.py sync`. Set statuses with `ledger.py set`.
-- `./verify` must pass before every commit.
+- `./verify --quick` (5 minutes) must pass before every commit, and the full `./verify`
+  (over 20 minutes) before every push. After a single change, run only the rules tests
+  ("Working quickly" in `PROGRESS.md`).
 
 The parent directories' CLAUDE.md files are about an unrelated coding course.

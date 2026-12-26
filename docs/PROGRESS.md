@@ -122,7 +122,8 @@ Nothing is left to do: no rule is `todo` or `deferred`. What could follow is mor
   --test rules -- FILTER` (40 s for all of them, with the build). Property tests of one deck: the
   dev profile, not `--release`. A deck there on 12 or more City of Brass starts at 100 life, or its
   expensive cards never get cast.
-- Plain `./verify` for each commit, in the background; `--milestone N` to close a milestone. One heavy
+- `./verify --quick` for each commit and plain `./verify` before a push, in the background; `--milestone N`
+  to close a milestone. One heavy
   job at a time, under `nice`. A mutation run must stop whole process groups when time is up.
 - At a milestone's end: the fresh reviewer, a mutation run (a few first), then only the survivors again.
 - Write the cards, tests, and engine changes of a group before its first full test run; bigger
