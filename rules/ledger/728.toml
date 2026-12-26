@@ -5,6 +5,8 @@ hash = "e0a27ae42cbe"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
+  "crates/engine/src/history.rs",
+  "crates/engine/src/history.rs::record_restart",
   "crates/engine/src/new_games.rs::restart",
 ]
 tests = [

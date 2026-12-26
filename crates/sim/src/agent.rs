@@ -100,6 +100,8 @@ pub enum AgentKind {
     Heuristic,
     /// Does nothing it doesn't have to.
     Idle,
+    /// See [`MonteCarlo`](crate::search::MonteCarlo). How many games it plays for a decision.
+    MonteCarlo(u32),
 }
 
 impl AgentKind {
@@ -108,6 +110,7 @@ impl AgentKind {
             AgentKind::Random => Box::new(RandomAgent::new(seed)),
             AgentKind::Heuristic => Box::new(crate::heuristic::Heuristic::new(seed)),
             AgentKind::Idle => Box::new(Idle(Rng::new(seed, 0))),
+            AgentKind::MonteCarlo(n) => Box::new(crate::search::MonteCarlo::new(seed, n)),
         }
     }
 }

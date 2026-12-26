@@ -1237,6 +1237,10 @@ pub struct Config {
     /// End the game as `Aborted` after this many decisions.
     pub decision_limit: u64,
     pub record_log: bool,
+    /// Keep how things were at the end of each turn, for `Game::turn_ends`.
+    pub record_turns: bool,
+    /// Keep what players play, cast, and activate, for `Game::plays`.
+    pub record_plays: bool,
     /// Check structural invariants after every event and panic if one fails.
     pub check_invariants: bool,
 }
@@ -1266,6 +1270,8 @@ impl Default for Config {
             ask_payment_order: false,
             decision_limit: 50_000,
             record_log: false,
+            record_turns: false,
+            record_plays: false,
             check_invariants: false,
         }
     }
@@ -1371,9 +1377,12 @@ pub struct Game {
     pub(crate) result: Option<GameResult>,
     pub(crate) decisions: u64,
     pub(crate) log: Shared<LogEntry>,
+    #[serde(default)]
+    pub(crate) history: Arc<crate::history::History>,
 }
 
-/// Everything that affects how the game continues; not the log, the config, or the card reference.
+/// Everything that affects how the game continues; not the log or the history, the config, or the card
+/// reference.
 impl Hash for Game {
     fn hash<H: Hasher>(&self, h: &mut H) {
         let Game {
@@ -1422,6 +1431,7 @@ impl Hash for Game {
             result,
             decisions: _,
             log: _,
+            history: _,
         } = self;
         cards.iter().for_each(|c| (c.digest, c.owner).hash(h));
         (players, objects, battlefield, phased_out, stack, exile, ante, command, turn).hash(h);
@@ -1467,6 +1477,13 @@ impl Game {
     }
     pub fn turn(&self) -> &Turn {
         &self.turn
+    }
+    /// The players whose turn the first one was: several if they share their turns. [CR 805.4a]
+    /// Also those who have left since.
+    pub fn first_players(&self) -> Vec<PlayerId> {
+        let first = self.turn.starting;
+        let all = (0..self.players.len()).map(|i| PlayerId(i as u8));
+        all.filter(|p| self.same_side(first, *p)).collect()
     }
     /// Who took the first turn. Settled once the opening hands are drawn.
     pub fn first_player(&self) -> PlayerId {

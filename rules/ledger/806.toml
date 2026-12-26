@@ -41,5 +41,11 @@ tests = [
 
 ["806.3"]
 hash = "71fa88f7c9c1"
-status = "todo"
-note = "M9: the batch runner has to seat the players at random."
+status = "implemented"
+note = "Matchup::random_seats, for each game of a series."
+code = [
+  "crates/sim/src/run.rs::replay",
+]
+tests = [
+  "crates/sim/tests/series.rs::random_seats",
+]

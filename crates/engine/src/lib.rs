@@ -31,6 +31,7 @@ mod face_down;
 mod faces;
 mod frame;
 mod game;
+pub mod history;
 pub mod keywords;
 mod kinds;
 pub mod layers;

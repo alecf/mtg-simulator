@@ -98,7 +98,9 @@ impl Game {
     /// exile. `f` goes on just before the first turn.
     /// [CR 728.1, 728.1a, 728.2, 728.4, 728.5, 728.6, 801.17]
     pub(crate) fn restart(&mut self, by: PlayerId, kept: &[ObjId], f: Box<Run>) {
+        self.record_restart();
         let mut g = self.another();
+        g.history = std::mem::take(&mut self.history);
         g.main = self.main.take();
         let stays =
             |o: &Object| o.zone == Zone::Outside || o.zone == Zone::Exile && kept.contains(&o.id);

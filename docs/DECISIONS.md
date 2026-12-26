@@ -443,3 +443,21 @@ decklist) until a card has been brought in without being shown.
 - **What fails isn't tried again.** An attack or a spell whose costs can't be paid after all is taken
   back (734.1). Whoever then chose the same again would go on forever, so it remembers for the step.
 - **The idle player** keeps and passes: the opponent for goldfishing.
+- **The Monte Carlo player** compares what the heuristic player would do with other answers, all in
+  the same sampled games and with the same luck. It takes another one only if that is better by more
+  than a standard error. When the heuristic player passes, it passes too: the rules of thumb that play
+  on use up cards too early, which made it look good to waste one, and it lost more than it won.
+
+## Experiments (brief, section 8)
+- **Paired comparisons** pair single games: both versions get the same seed and the same first player,
+  who changes from game to game. Playing each seed with everybody going first in turn was tried: 92%
+  of those games had the same winner, so it doubled the cost and added little.
+- **The interval of a comparison** is that of Bonett and Price for paired shares. Student's, which came
+  first, contained the true difference in only 75% of cases when few pairs differ.
+- **Who went first in a position** is worked out from the turn number, as if everybody had taken their
+  turns in order.
+- **Results have the numbers of the decks**, also with random seats (806.3, 807.3). Only the raw log has
+  those of the seats. Teams, ranges, and archenemies go by seats, so random seats are refused there.
+- **A position begins a turn of its active player**, so that turn is their first in `own_turn`.
+- **Recording is part of the config** but not of the state: it changes neither hashes nor results, and
+  sampled games have none of it, since the log can name hidden cards.

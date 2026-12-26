@@ -1393,8 +1393,14 @@ class Outcome:
 
     index: int
     seed: int
-    #: Who took the first turn.
+    #: Who took the first turn. If a game started from a `Position`, that is who must have, if
+    #: everybody has taken their turns in order.
     first: int
+    #: Everybody whose turn the first one was: a whole team if it shares its turns.
+    began: tuple[int, ...]
+    #: Who sat in each seat, in the order of the seats. In the results of `simulate`, players have the
+    #: numbers of their decks, and this can be another order if they were seated at random.
+    seats: tuple[int, ...]
     #: `None` for a draw or an aborted game, and if a team won.
     winner: int | None
     #: Everybody who won: one player, or all of a team, even those who had lost before.
@@ -1422,6 +1428,8 @@ def outcome_from_json(j: Json) -> Outcome:
         index=j["index"],
         seed=j["seed"],
         first=j["first"],
+        began=tuple(j["began"]),
+        seats=tuple(j["seats"]),
         winner=winner,
         winners=tuple(team) if winner is None else (winner,),
         aborted=result.get("Aborted") if won else None,
