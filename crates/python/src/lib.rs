@@ -9,15 +9,16 @@ use pyo3::prelude::*;
 mod _native {
     use mtg_cards::CardDb;
     use mtg_engine::{
+        Leads, PlacedFaceDown, PlacedOn, Placement,
         card::CardDef,
         decision::{Answer, Decision, Next},
         drafts::{DraftNote, Noted},
-        state::{Config, First, LogEntry},
-        types::{CardType, PlayerId},
+        state::{Config, First, LogEntry, Step, Zone},
+        types::{CardType, Counters, PlayerId},
     };
     use mtg_sim::{AgentKind, Matchup, Outcome, Seat, agent::Agent, check};
     use pyo3::{exceptions::PyValueError, prelude::*};
-    use serde::{Serialize, de::DeserializeOwned};
+    use serde::{Deserialize, Serialize, de::DeserializeOwned};
     use std::sync::Arc;
 
     /// The cards of a deck, of its sideboard, and of its Attraction deck, scheme deck, and planar
@@ -96,6 +97,100 @@ mod _native {
         lists.iter().map(deck).collect()
     }
 
+    /// How a series is set up, apart from the decks, the agents, and the config.
+    #[derive(Deserialize)]
+    struct Setup {
+        alternate_first: bool,
+        always_first: Option<PlayerId>,
+        random_seats: bool,
+        position: Option<Position>,
+    }
+    /// `mtg_sim::Position` with the names of the cards. See `mtg_sim/positions.py`.
+    #[derive(Deserialize)]
+    struct Position {
+        placed: Vec<Placed>,
+        active: PlayerId,
+        step: Step,
+        turn: u32,
+        life: Vec<Option<i32>>,
+        counters: Vec<Counters>,
+        random_hand: Vec<usize>,
+        lands_played: Vec<u32>,
+    }
+    #[derive(Deserialize)]
+    struct Placed {
+        player: PlayerId,
+        zone: Zone,
+        card: String,
+        #[serde(default)]
+        tapped: bool,
+        #[serde(default)]
+        sick: bool,
+        #[serde(default)]
+        damage: u32,
+        #[serde(default)]
+        counters: Counters,
+        #[serde(default)]
+        face_down: Option<PlacedFaceDown>,
+        #[serde(default)]
+        transformed: bool,
+        #[serde(default)]
+        on: Option<PlacedOn>,
+        #[serde(default)]
+        commander: bool,
+    }
+    fn position(at: &Position, players: usize) -> PyResult<mtg_sim::Position> {
+        if at.active.index() >= players {
+            return Err(error(format!("no player {}", at.active.0)));
+        }
+        let place = |p: &Placed| {
+            let card = CardDb::fixtures().find(&p.card);
+            let card = card.ok_or_else(|| error(format!("unknown card {}", p.card)))?;
+            let aura = card.subtypes.iter().any(|s| s.is_aura());
+            if aura && p.zone == Zone::Battlefield && p.on.is_none() && p.face_down.is_none() {
+                return Err(error(format!("{} has to be on something", p.card)));
+            }
+            Ok(Placement {
+                leads: p.commander.then_some(Leads(None)),
+                tapped: p.tapped,
+                sick: p.sick,
+                damage: p.damage,
+                counters: p.counters.clone(),
+                face_down: p.face_down,
+                transformed: p.transformed,
+                on: p.on,
+                ..Placement::new(p.player, p.zone, card)
+            })
+        };
+        Ok(mtg_sim::Position {
+            placed: at.placed.iter().map(place).collect::<PyResult<_>>()?,
+            active: at.active,
+            step: at.step,
+            turn: at.turn,
+            life: at.life.clone(),
+            counters: at.counters.clone(),
+            random_hand: at.random_hand.clone(),
+            lands_played: at.lands_played.clone(),
+        })
+    }
+    fn matchup(
+        lists: &[Deck],
+        agents: Vec<AgentKind>,
+        config: Config,
+        setup: &str,
+    ) -> PyResult<Matchup> {
+        let setup: Setup = parse(setup)?;
+        let at = setup.position.as_ref().map(|at| position(at, lists.len()));
+        Ok(Matchup {
+            config,
+            alternate_first: setup.alternate_first,
+            always_first: setup.always_first,
+            random_seats: setup.random_seats,
+            position: at.transpose()?,
+            ..Matchup::new(decks(lists)?, agents, CardDb::reference())
+        })
+    }
+
     /// A game in progress, always at a decision or finished.
     #[pyclass]
     struct Game(mtg_engine::Game);
@@ -110,11 +205,10 @@ mod _native {
     #[pymethods]
     impl Game {
         #[new]
-        fn new(lists: Vec<Deck>, config: &str) -> PyResult<Self> {
-            let config: Config = parse(config)?;
-            let all = CardDb::reference();
-            let g = mtg_engine::Game::with_reference(config, decks(&lists)?, all);
-            let mut g = g.map_err(error)?;
+        fn new(lists: Vec<Deck>, config: &str, setup: &str) -> PyResult<Self> {
+            let agents = vec![AgentKind::Random; lists.len()];
+            let m = matchup(&lists, agents, parse(config)?, setup)?;
+            let mut g = m.begin(m.config.seed).map_err(error)?;
             g.run();
             Ok(Game(g))
         }
@@ -128,7 +222,7 @@ mod _native {
         }
         /// The answer a built-in agent would give.
         fn suggest(&self, agent: &str, seed: u64) -> PyResult<String> {
-            let kind: AgentKind = parse(&format!("{agent:?}"))?;
+            let kind: AgentKind = parse(agent)?;
             let seat = Seat::deciding(&self.0).ok_or_else(|| error("the game is over"))?;
             let mut agent: Box<dyn Agent> = kind.build(seed);
             let answer: Answer = agent.decide(&seat);
@@ -327,23 +421,22 @@ mod _native {
     /// Play a series of games in parallel, without holding the GIL. If `check` is
     /// not 0, verify the engine's promises at one in `check` decisions.
     #[pyfunction]
-    #[pyo3(signature = (lists, agents, config, alternate_first, games, seed, threads, check))]
+    #[pyo3(signature = (lists, agents, config, setup, games, seed, threads, check))]
     #[allow(clippy::too_many_arguments)]
     fn play_many(
         py: Python<'_>,
         lists: Vec<Deck>,
-        agents: Vec<String>,
+        agents: &str,
         config: &str,
-        alternate_first: bool,
+        setup: &str,
         games: u64,
         seed: u64,
         threads: Option<usize>,
         check: usize,
     ) -> PyResult<String> {
-        let agents: Vec<AgentKind> = parse(&json(&agents)?)?;
+        let agents: Vec<AgentKind> = parse(agents)?;
         let config = Config { first: First::RandomChooser, ..parse(config)? };
-        let reference = CardDb::reference();
-        let m = Matchup { decks: decks(&lists)?, agents, config, alternate_first, reference };
+        let m = matchup(&lists, agents, config, setup)?;
         let out: Result<Vec<Outcome>, String> = py.detach(|| match check {
             0 => m.play_many(seed, games, threads),
             every => check::check_many(&m, seed, games, every, threads),

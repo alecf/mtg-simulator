@@ -1291,12 +1291,12 @@ fn table(decks: &[&[(usize, &str)]]) -> Matchup {
     let hurts =
         |d: &[(usize, &str)]| d.iter().any(|(n, card)| *n >= 12 && *card == "City of Brass");
     let starting_life = if decks.iter().any(|d| hurts(d)) { 100 } else { 20 };
+    let agents = vec![AgentKind::Random; decks.len()];
+    let decks = decks.iter().map(|d| db.deck(d).unwrap().into()).collect();
     Matchup {
-        decks: decks.iter().map(|d| db.deck(d).unwrap().into()).collect(),
-        agents: vec![AgentKind::Random; decks.len()],
         config: Config { starting_life: Some(starting_life), ..Config::default() },
         alternate_first: false,
-        reference: CardDb::reference(),
+        ..Matchup::new(decks, agents, CardDb::reference())
     }
 }
 

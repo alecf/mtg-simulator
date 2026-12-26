@@ -345,8 +345,8 @@ tests = [
 hash = "27637e730253"
 status = "implemented"
 code = [
-  "crates/engine/src/event.rs::apply",
   "crates/engine/src/frame.rs::step_turn",
+  "crates/engine/src/teams.rs::skip_first_draw",
 ]
 tests = [
   "crates/cards/tests/rules/setup.rs::first_player_skips_their_first_draw_step",
@@ -356,7 +356,7 @@ tests = [
 hash = "ceab76e730dc"
 status = "implemented"
 code = [
-  "crates/engine/src/event.rs::apply",
+  "crates/engine/src/teams.rs::skip_first_draw",
 ]
 tests = [
   "crates/cards/tests/rules/two_headed.rs::turns_of_teams",
@@ -366,7 +366,7 @@ tests = [
 hash = "f84e98c6b953"
 status = "implemented"
 code = [
-  "crates/engine/src/event.rs::apply",
+  "crates/engine/src/teams.rs::skip_first_draw",
 ]
 tests = [
   "crates/cards/tests/rules/multiplayer.rs::the_first_draw",

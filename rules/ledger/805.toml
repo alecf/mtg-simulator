@@ -81,6 +81,7 @@ hash = "ad5cbd1078f2"
 status = "implemented"
 code = [
   "crates/engine/src/observe.rs",
+  "crates/engine/src/state.rs::first_players",
   "crates/engine/src/teams.rs::active_players",
   "crates/engine/src/teams.rs::is_active",
 ]

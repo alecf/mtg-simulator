@@ -210,6 +210,25 @@ impl Game {
     pub(crate) fn active_among(&self, who: &[PlayerId]) -> Option<PlayerId> {
         self.active_players().into_iter().find(|p| who.contains(p))
     }
+    /// In games with more than two players nobody skips the first draw step, except for the first of
+    /// two teams with shared life totals. [CR 103.8a, 103.8b, 103.8c, 800.7, 810.6]
+    pub(crate) fn skip_first_draw(&mut self) {
+        let skips_one = self.players.len() == 2 || self.config.shared_life;
+        if self.turn.number == 1 && skips_one {
+            self.turn.queue.retain(|s| s.step != Step::Draw);
+        }
+    }
+    /// Who had the first turn if this player has turn `number`, and everybody has had a turn when it
+    /// was theirs.
+    pub(crate) fn first_before(&self, active: PlayerId, number: u32) -> PlayerId {
+        let all = (0..self.players.len()).map(|i| PlayerId(i as u8));
+        let mut takers: Vec<_> = all.map(|p| self.side(p)[0]).collect();
+        takers.sort();
+        takers.dedup();
+        let at = takers.iter().position(|p| *p == self.side(active)[0]).unwrap_or(0);
+        let back = (number as usize).saturating_sub(1) % takers.len();
+        takers[(at + takers.len() - back) % takers.len()]
+    }
     /// The seat whose turn comes after the last one that wasn't extra. [CR 500.7, 805.4]
     pub(crate) fn next_regular(&self) -> PlayerId {
         let (here, n) = (self.turn.regular, self.players.len());

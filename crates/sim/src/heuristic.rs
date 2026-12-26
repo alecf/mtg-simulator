@@ -12,11 +12,12 @@ use crate::{
 };
 use mtg_engine::{
     Game,
-    card::{Body, Effect, Modify, Until},
+    card::{Body, Effect, Modify, Palette, Until},
     decision::{Answer, Choice, Decision, Kind, Next, Reason},
     rng::Rng,
-    state::Step,
-    types::{CardType, ObjId, PlayerId},
+    state::{Step, Zone},
+    types::{CardType, Color, Flag, ManaSymbol, ObjId, PlayerId},
+    view::Chars,
 };
 use std::collections::VecDeque;
 
@@ -39,6 +40,8 @@ pub struct Heuristic {
     plan: VecDeque<(Decision, Answer)>,
     /// What it has activated in this turn.
     activated: (u32, Vec<(ObjId, u32)>),
+    /// Whether its last answer is among those.
+    noted_activation: bool,
     memory: Memory,
     /// What is left of the budget for what it is trying out now.
     left: usize,
@@ -56,20 +59,32 @@ impl Heuristic {
             rng: Rng::new(seed, 0),
             plan: VecDeque::new(),
             activated: (0, vec![]),
+            noted_activation: false,
             memory: Memory::default(),
             left: 0,
         }
     }
 
     /// The answers to try out for this question, or `None` if a rule of thumb will do.
-    fn candidates(&mut self, g: &Game, d: &Decision) -> Option<Vec<Answer>> {
+    pub(crate) fn candidates(&mut self, g: &Game, d: &Decision) -> Option<Vec<Answer>> {
         let mut out = match (d.reason, &d.kind) {
             (Reason::Priority, Kind::Choose { options, .. }) => {
                 let useful = |c: &Choice| {
                     self.is_worth_trying(g, d.decider, c) && !self.memory.has_failed(c)
                 };
-                let useful = options.iter().enumerate().filter(|(_, c)| useful(c));
-                return Some(useful.map(|(i, _)| Answer::Choose(i)).collect());
+                // The same card again is no other choice.
+                let mut names = vec![];
+                let mut is_new = |c: &Choice| {
+                    let Choice::Cast(o) = c else { return true };
+                    let name = &g.chars(*o).name;
+                    let new =
+                        !names.contains(name) || g.object(*o).is_none_or(|o| o.zone != Zone::Hand);
+                    names.push(name.clone());
+                    new
+                };
+                let all = options.iter().enumerate();
+                let some = all.filter(|(_, c)| useful(c) && is_new(c));
+                return Some(some.map(|(i, _)| Answer::Choose(i)).collect());
             }
             (
                 Reason::StartingPlayer
@@ -138,6 +153,35 @@ impl Heuristic {
         Some(out)
     }
 
+    /// Whether it had to declare attackers or blockers again in this step.
+    pub(crate) fn is_repeating(&self) -> bool {
+        self.memory.is_repeating()
+    }
+    /// What it means to answer after what it has just said, as far as it can tell.
+    pub(crate) fn plan(&self) -> Vec<(Decision, Answer)> {
+        self.plan.iter().cloned().collect()
+    }
+    /// What was answered is this, and not what it has just said.
+    pub(crate) fn correct(&mut self, d: &Decision, answer: &Answer) {
+        self.plan.clear();
+        if self.noted_activation {
+            self.activated.1.pop();
+        }
+        self.memory.forget_last(d);
+        self.note(d, answer);
+    }
+    fn note(&mut self, d: &Decision, answer: &Answer) {
+        self.memory.note(d, answer);
+        self.noted_activation = false;
+        if let (Kind::Choose { options, .. }, Answer::Choose(i)) = (&d.kind, answer)
+            && let Choice::Activate { obj, ability } = options[*i]
+            && d.reason == Reason::Priority
+        {
+            self.activated.1.push((obj, ability));
+            self.noted_activation = true;
+        }
+    }
+
     /// Whether to look into this now that the player has priority.
     fn is_worth_trying(&self, g: &Game, me: PlayerId, c: &Choice) -> bool {
         let fights = matches!(g.turn().step, Step::DeclareAttackers | Step::DeclareBlockers);
@@ -161,7 +205,8 @@ impl Heuristic {
                     return false;
                 };
                 let times = self.activated.1.iter().filter(|x| **x == (*obj, *ability)).count();
-                times < REPEATS && !passing(&a.body)
+                // Mana is made when something has to be paid.
+                times < REPEATS && !a.is_mana_ability() && !passing(&a.body)
             }
             Choice::Pass => false,
             _ => true,
@@ -227,7 +272,8 @@ impl Heuristic {
         best.expect("there is something to try")
     }
 
-    /// Which land to play, if any: one that lets it cast the most now, or that makes a new color.
+    /// Which land to play, if any: one that lets it cast the most now, or else what is in its hand
+    /// soon.
     fn land(&mut self, g: &Game, me: PlayerId, options: &[Choice]) -> Option<usize> {
         let mut best = None;
         for (i, c) in options.iter().enumerate() {
@@ -253,13 +299,11 @@ impl Heuristic {
                 _ => None,
             });
             let most = f64::from(cast.max().unwrap_or(0));
-            let mut kinds = std::collections::BTreeSet::new();
-            let mut tapped = 0.0;
-            for o in then.controlled_by(me).filter(|o| then.chars(*o).is(CardType::Land)) {
-                kinds.extend(then.chars(o).subtypes.iter().map(|s| format!("{s:?}")));
-                tapped += if then.object(o).is_some_and(|o| o.tapped) { 0.1 } else { 0.0 };
-            }
-            let score = most + 0.3 * kinds.len() as f64 + tapped;
+            let lands = then.controlled_by(me).filter(|o| then.chars(*o).is(CardType::Land));
+            let lands: Vec<_> = lands.collect();
+            // One that enters tapped costs nothing if there is nothing to cast.
+            let tapped = lands.iter().filter(|o| then.object(**o).is_some_and(|o| o.tapped));
+            let score = most + 0.1 * tapped.count() as f64 - missing(&then, me, &lands);
             if best.as_ref().is_none_or(|b| score > b.1) {
                 best = Some((i, score, before));
             }
@@ -288,6 +332,47 @@ impl Heuristic {
         let best = self.best(g, me, tries, 0);
         if best.worth > now + GAIN { best } else { only(pass) }
     }
+}
+
+/// How far these lands are from making the colors for what is in this player's hand. What costs less
+/// counts for much more: there is time left for the rest.
+fn missing(g: &Game, me: PlayerId, lands: &[ObjId]) -> f64 {
+    let makes: Vec<Vec<Color>> = lands.iter().map(|o| colors_made(g.chars(*o))).collect();
+    let mut sum = 0.0;
+    for o in &g.player(me).hand {
+        let c = g.chars(*o);
+        let Some(cost) = &c.mana_cost else { continue };
+        let mut lacks = 0;
+        for color in <Color as Flag>::ALL {
+            let needed = cost.0.iter().filter(|s| **s == ManaSymbol::Colored(*color)).count();
+            let made = makes.iter().filter(|m| m.contains(color)).count();
+            lacks += needed.saturating_sub(made);
+        }
+        sum += lacks as f64 / f64::from(c.mana_value(0).max(1)).powi(2);
+    }
+    // All else being equal, another color is good for what will be drawn.
+    let colors = <Color as Flag>::ALL.iter().filter(|c| makes.iter().any(|m| m.contains(c)));
+    0.5 * sum - 0.05 * colors.count() as f64
+}
+
+/// The colors of mana that a land with these characteristics can make, as far as that is easy to see.
+fn colors_made(c: &Chars) -> Vec<Color> {
+    let abilities = c.activated().filter(|(_, a)| a.is_mana_ability());
+    let effects: Vec<_> = abilities.flat_map(|(_, a)| a.body.all_effects()).collect();
+    let makes = |color: &Color| {
+        effects.iter().any(|e| match e {
+            Effect::AddMana(all) | Effect::AddManaTo { mana: all, .. } => {
+                all.contains(&(*color).into())
+            }
+            Effect::AddManaOf { choices: Palette::These(all), .. } => {
+                all.contains(&(*color).into())
+            }
+            Effect::AddManaOf { choices: Palette::Circled, .. } => c.circled.contains(color),
+            Effect::AddManaOf { .. } => true,
+            _ => false,
+        })
+    };
+    <Color as Flag>::ALL.iter().filter(|c| makes(c)).copied().collect()
 }
 
 fn these_only(v: &[&(f64, mtg_engine::types::Entity)]) -> Answer {
@@ -347,6 +432,7 @@ impl Horizon {
 impl Agent for Heuristic {
     fn decide(&mut self, seat: &Seat) -> Answer {
         let d = seat.decision();
+        self.noted_activation = false;
         if let Next::Done(only) = d.next(&[]) {
             return only;
         }
@@ -380,13 +466,7 @@ impl Agent for Heuristic {
         };
         let (_, answer) = line.answers.remove(0);
         self.plan = line.answers.into();
-        self.memory.note(d, &answer);
-        if let (Kind::Choose { options, .. }, Answer::Choose(i)) = (&d.kind, &answer)
-            && let Choice::Activate { obj, ability } = options[*i]
-            && d.reason == Reason::Priority
-        {
-            self.activated.1.push((obj, ability));
-        }
+        self.note(d, &answer);
         answer
     }
 }

@@ -126,6 +126,10 @@ def criteria(n: int) -> list[tuple[str, list[str]]]:
             ("examples tested", [*me, "examples"])],
         8: [("all rules done or for later", [*me, "later", "8", *"123456789"]),
             ("examples tested", [*me, "examples"])],
+        9: [("all rules done or for later", [*me, "later", "9", *"123456789"]),
+            ("100 random games per second and core",
+             ["cargo", "run", "--quiet", "--release", "-p", "mtg-sim", "--example", "speed",
+              "--", "100"])],
     }.get(n, [("criteria not written yet", ["false"])])
 
 

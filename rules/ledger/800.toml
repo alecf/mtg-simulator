@@ -246,7 +246,7 @@ tests = [
 hash = "dad00db09c40"
 status = "implemented"
 code = [
-  "crates/engine/src/event.rs::apply",
+  "crates/engine/src/teams.rs::skip_first_draw",
 ]
 tests = [
   "crates/cards/tests/rules/multiplayer.rs::the_first_draw",

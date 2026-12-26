@@ -54,3 +54,6 @@ opt-level = 1
 [profile.release]
 lto = "thin"
 codegen-units = 1
+# Stripping can leave the table of names at an address that macOS 27 refuses to load ("mis-aligned
+# LINKEDIT string pool"), depending on how many names there are.
+strip = "none"

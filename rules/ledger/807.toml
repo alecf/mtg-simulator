@@ -56,8 +56,14 @@ tests = [
 
 ["807.3"]
 hash = "7210181ae0ee"
-status = "todo"
-note = "M9: random seats, like 806.3."
+status = "implemented"
+note = "Matchup::random_seats, for each game of a series."
+code = [
+  "crates/sim/src/run.rs::replay",
+]
+tests = [
+  "crates/sim/tests/series.rs::random_seats",
+]
 
 ["807.4"]
 hash = "e4766b06fc2c"

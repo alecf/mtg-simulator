@@ -107,15 +107,13 @@
   and Brawl (`commanders.rs`; `decks.rs` for whether a deck is legal in a format), teams (`teams.rs`),
   shared turns, Grand Melee (`markers.rs`), vanguards, schemes, conspiracies (`casual.rs`), Planechase
   (`planes.rs`), ante and drafts (`ante.rs`, `drafts.rs`). `./verify --milestone 8` passed.
-- M9, so far: the heuristic and the idle player (`crates/sim`: `heuristic.rs`, `quick.rs`, `worth.rs`);
-  random games at 120 to 140 per second per core (`cargo run --release -p mtg-sim --example speed`).
+- M9: the players (`crates/sim`: `heuristic.rs`, `quick.rs`, `worth.rs`, `search.rs`), series of games
+  with random seats and from positions (`run.rs`), records (`engine/src/history.rs`), and in Python
+  `positions.py`, `results.py`, `compare`, and five examples. See `docs/EXPERIMENTS.md`.
 
 ## Next step
-M9, in this order: games from any position (`GameBuilder` has most of it) with random hidden cards;
-results as tables for pandas, with confidence intervals, metrics per turn, and event logs; comparing
-two versions of a deck on the same random numbers; random seats (806.3, 807.3); a Monte Carlo player
-(playouts with `quick::Pace::Play` in sampled games); five worked examples; `criteria(9)`.
-Still open for M7 and M8: a mutation run on the engine's changes since `bf23399`, and the tags.
+Close M7 to M9 (M9 was reviewed, and the findings are fixed): one mutation run on the engine's
+changes since `bf23399` and on `crates/sim`, tests for real gaps, and the tags. Then M10.
 
 ## Working quickly
 - Rules tests while editing: `CARGO_TARGET_DIR=target/fast cargo test --profile fast -p mtg-cards

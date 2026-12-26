@@ -20,12 +20,15 @@ use crate::{
     },
     view::Chars,
 };
+use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 
 /// Random streams. Each player's shuffles have their own, so changing one deck
 /// does not disturb anything else that is random.
 const STREAM_GAME: u64 = 0;
 const STREAM_SHUFFLE: u64 = 1;
+/// For the random part of a hand in a position. Agents have those from 1 << 32 on.
+const STREAM_HAND: u64 = 1 << 16;
 
 /// A card starting somewhere other than a shuffled library.
 #[derive(Clone, Debug)]
@@ -54,7 +57,7 @@ pub struct Placement {
 pub struct Leads(pub Option<Color>);
 
 /// How something was put face down.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize)]
 pub enum PlacedFaceDown {
     /// With the morph or disguise ability of the card.
     Cast,
@@ -63,8 +66,8 @@ pub enum PlacedFaceDown {
     Cloaked,
 }
 
-/// What a placed Aura enchants.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+/// What a placed Aura enchants, or what a placed Equipment is attached to.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize)]
 pub enum PlacedOn {
     Player(PlayerId),
     /// Something placed earlier, by its position among everything placed.
@@ -127,6 +130,8 @@ pub struct GameBuilder {
     counters: Vec<Counters>,
     position: Option<(PlayerId, Step, u32)>,
     keep_library_order: bool,
+    random_hand: Vec<usize>,
+    lands_played: Vec<u32>,
     reference: Reference,
 }
 
@@ -143,6 +148,8 @@ impl GameBuilder {
             counters: vec![Counters::new(); players],
             position: None,
             keep_library_order: false,
+            random_hand: vec![0; players],
+            lands_played: vec![0; players],
             reference: Reference::default(),
         }
     }
@@ -151,6 +158,11 @@ impl GameBuilder {
     /// that each player can venture into. [CR 201.4, 309.2]
     pub fn reference(mut self, all: Reference) -> Self {
         self.reference = all;
+        self
+    }
+    /// Everything that the players bring, instead of what they had so far.
+    pub fn decks(mut self, decks: Vec<Deck>) -> Self {
+        self.decks = decks;
         self
     }
     /// Cards that start in a player's library.
@@ -232,6 +244,18 @@ impl GameBuilder {
         self
     }
 
+    /// For positions: the player has this many random cards of their library in hand, besides those
+    /// that are placed there. Which ones depends on the seed of the game.
+    pub fn random_hand(mut self, p: PlayerId, cards: usize) -> Self {
+        self.random_hand[p.index()] = cards;
+        self
+    }
+    /// For positions: how many lands the player has already played in this turn. [CR 305.2]
+    pub fn lands_played(mut self, p: PlayerId, lands: u32) -> Self {
+        self.lands_played[p.index()] = lands;
+        self
+    }
+
     pub fn build(self) -> Result<Game, String> {
         let n = self.decks.len();
         if !(2..=MOST_PLAYERS).contains(&n) {
@@ -241,7 +265,8 @@ impl GameBuilder {
         self.config.check_markers()?;
         self.config.check_archenemies(n)?;
         self.config.check_planes(&self.decks, self.position.is_none())?;
-        if self.position.is_none() && !self.placed.is_empty() {
+        let some = |v: &[usize]| v.iter().any(|n| *n > 0);
+        if self.position.is_none() && (!self.placed.is_empty() || some(&self.random_hand)) {
             return Err("cards can only be placed when starting from a position".into());
         }
         let brought = self.decks.iter().flat_map(|d| d.main.iter().chain(&d.sideboard));
@@ -322,6 +347,7 @@ impl GameBuilder {
             p.life = life.unwrap_or(p.life);
             p.counters = std::mem::take(&mut counters[i]);
             p.counters.extend(poison[i].map(|k| (POISON.clone(), k)));
+            p.lands_played = self.lands_played[i];
             if self.position.is_some() {
                 (p.turn_began, p.upkeep_began) = (began, began);
             }
@@ -383,7 +409,8 @@ impl GameBuilder {
             }
             let attached = match p.on.filter(|_| on_battlefield) {
                 None => None,
-                Some(PlacedOn::Player(p)) => Some(Entity::Player(p)),
+                Some(PlacedOn::Player(p)) if p.index() < n => Some(Entity::Player(p)),
+                Some(PlacedOn::Player(p)) => return Err(format!("no player {}", p.0)),
                 Some(PlacedOn::Placed(i)) => {
                     Some(Entity::Object(*placed.get(i).ok_or("attached to something not placed")?))
                 }
@@ -421,8 +448,22 @@ impl GameBuilder {
         };
         for (i, deck) in self.decks.into_iter().enumerate() {
             let p = PlayerId(i as u8);
-            for card in deck.main.into_iter().rev() {
+            let mut library = deck.main;
+            let mut dealt = vec![];
+            if self.random_hand[i] > library.len() {
+                return Err(format!(
+                    "player {i} can't have that many cards of their library in hand"
+                ));
+            }
+            let mut rng = Rng::new(g.config.seed, STREAM_HAND + i as u64);
+            for _ in 0..self.random_hand[i] {
+                dealt.push(library.remove(rng.below(library.len())));
+            }
+            for card in library.into_iter().rev() {
                 add(&mut g, Placement::new(p, Zone::Library, card), &[])?;
+            }
+            for card in dealt {
+                add(&mut g, Placement::new(p, Zone::Hand, card), &[])?;
             }
             for Leader { card, color } in deck.commanders {
                 let leads = Some(Leads(color));
@@ -466,7 +507,10 @@ impl GameBuilder {
             g.turn.regular = active;
             g.turn.number = number;
             g.turn.step = step;
+            g.turn.starting = g.first_before(active, number);
             g.turn.queue = step.plan();
+            g.skip_first_draw();
+            g.count_turn(active);
             for i in 0..n {
                 g.hand_over_planes(Some(PlayerId(i as u8)), g.planar_controller());
             }
@@ -581,6 +625,7 @@ impl Game {
             result: None,
             decisions: 0,
             log: Shared::default(),
+            history: Arc::default(),
         };
         g.objects.insert(Object::rules());
         g.settle_ranges();
@@ -721,6 +766,7 @@ impl Game {
         }
         g.rng = Rng::new(rng.next_u64(), STREAM_GAME);
         g.pending.take_if(|d| d.decider != viewer);
+        g.forget(&mut rng);
         g.relabel(&Arc::new(table));
         g.guess_names(viewer, &mut rng);
         g
@@ -762,6 +808,16 @@ impl Game {
         let usual = |id: &&ObjId| !self.stays_in_command_zone(&self.obj(**id).kind);
         let there = p.outside.iter().filter(own).filter(unknown).filter(usual);
         outside.extend(there.filter_map(known_card));
+    }
+    /// Leave out what says what has really happened, or how the real game was shuffled, here and in
+    /// the main games.
+    fn forget(&mut self, rng: &mut Rng) {
+        (self.log, self.history) = (Shared::default(), Arc::default());
+        Arc::make_mut(&mut self.config).seed = rng.next_u64();
+        if let Some(outer) = &mut self.main {
+            outer.game.rng = Rng::new(rng.next_u64(), STREAM_GAME);
+            outer.game.forget(rng);
+        }
     }
     /// Exchange the cards, here and in the main games.
     fn relabel(&mut self, table: &Arc<Vec<Card>>) {

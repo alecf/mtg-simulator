@@ -22,7 +22,7 @@ type Has<'a> = (&'a [&'a str], &'a [&'a str]);
 /// all Wastes, which are of no use to anybody.
 fn position(a: Has, b: Has, life: [i32; 2]) -> Game {
     let db = CardDb::fixtures();
-    let card = |n: &str| db.get(n).unwrap_or_else(|| panic!("no card {n}")).clone();
+    let card = |n: &str| db.find(n).unwrap_or_else(|| panic!("no card {n}"));
     let mut g = GameBuilder::new(Config::default(), 2).start_at(A, Step::PrecombatMain, 9);
     for (p, (field, hand)) in [(A, a), (B, b)] {
         g = g.life(p, life[p.index()]).deck(p, vec![card("Wastes"); 20]);
@@ -128,6 +128,26 @@ fn it_removes_the_best_creature() {
     assert!(has(&g, Zone::Hand, A, "Terror"));
 }
 
+/// It thinks of what its spells will need: with two white mana to make in the next turn, a Forest
+/// would be the wrong land now.
+#[test]
+fn it_plays_the_land_it_will_need() {
+    for land in ["Plains", "Forest"] {
+        let hand = ["Forest", land, "Plains", "White Knight"];
+        let g = sensible(position((&[], &hand), (&[], &[]), [20, 20]));
+        assert!(has(&g, Zone::Battlefield, A, "Plains"), "{hand:?}");
+    }
+    // Not even for many that cost more.
+    let hand =
+        ["Forest", "Plains", "Plains", "White Knight", "Craw Wurm", "Craw Wurm", "Craw Wurm"];
+    let g = sensible(position((&[], &hand), (&[], &[]), [20, 20]));
+    assert!(has(&g, Zone::Battlefield, A, "Plains"));
+    // One that enters tapped comes first if there is nothing to cast yet.
+    let hand = ["Forest", "Cryptic Spires (W G)", "Watchwolf"];
+    let g = sensible(position((&[], &hand), (&[], &[]), [20, 20]));
+    assert!(has(&g, Zone::Battlefield, A, "Cryptic Spires"));
+}
+
 #[test]
 fn it_sees_that_a_spell_wins() {
     let mine: Has = (&["Mountain"], &["Lightning Bolt"]);
@@ -166,13 +186,8 @@ fn it_keeps_what_is_for_combat_until_then() {
 }
 
 fn matchup(cards: &[(usize, &str)], agents: [AgentKind; 2]) -> Matchup {
-    Matchup {
-        decks: vec![Deck::from(CardDb::fixtures().deck(cards).unwrap()); 2],
-        agents: agents.to_vec(),
-        config: Config::default(),
-        alternate_first: true,
-        reference: CardDb::reference(),
-    }
+    let decks = vec![Deck::from(CardDb::fixtures().deck(cards).unwrap()); 2];
+    Matchup::new(decks, agents.to_vec(), CardDb::reference())
 }
 const MIXED: &[(usize, &str)] = &[
     (9, "Mountain"),
@@ -229,9 +244,10 @@ fn it_beats_a_random_player() {
 /// same ones.
 #[test]
 fn it_does_not_look_at_hidden_cards() {
-    for kind in [AgentKind::Heuristic, AgentKind::Idle, AgentKind::Random] {
+    let few = AgentKind::MonteCarlo(4);
+    for kind in [AgentKind::Heuristic, AgentKind::Idle, AgentKind::Random, few] {
         let m = matchup(MIXED, [kind; 2]);
-        for i in 0..6 {
+        for i in 0..if kind == few { 2 } else { 6 } {
             let (mut g, mut agents) = m.game(3, i).unwrap();
             let (_, mut others) = m.game(3, i).unwrap();
             let mut asked = 0;
@@ -247,6 +263,25 @@ fn it_does_not_look_at_hidden_cards() {
             }
         }
     }
+}
+
+/// Playing games to the end in one's head is better than looking one step ahead.
+#[test]
+fn searching_beats_looking_one_step_ahead() {
+    let creatures = [(17, "Forest"), (12, "Runeclaw Bear"), (11, "Centaur Courser")];
+    let m = matchup(&creatures, [AgentKind::MonteCarlo(40), AgentKind::Heuristic]);
+    let games = m.play_many(1, 100, None).unwrap();
+    let won = games.iter().filter(|g| g.result == GameResult::Win(A)).count();
+    // 65 expected, with a standard deviation of 5.
+    assert!(won > 52, "it won {won} of 100");
+}
+
+#[test]
+fn searching_finds_what_wins_now() {
+    let search = || AgentKind::MonteCarlo(20).build(1);
+    let mine: Has = (&["Mountain"], &["Lightning Bolt"]);
+    let g = position(mine, (&["Hill Giant"], &[]), [20, 3]);
+    assert_eq!(finish_turn(g, [search(), search()]).result(), Some(&GameResult::Win(A)));
 }
 
 #[test]

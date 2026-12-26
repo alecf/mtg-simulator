@@ -1386,6 +1386,7 @@ impl Game {
         if !again {
             self.note_mana_events(&events);
         }
+        self.record(&events);
         if self.config.record_log && !events.is_empty() {
             self.log.push(LogEntry::Events(events.clone()));
         }
@@ -1528,6 +1529,7 @@ impl Game {
         let now = self.clock;
         match e {
             Event::TurnBegins { player, skips } => {
+                self.record_turn(*player);
                 // Forget last-known information that nothing can refer to.
                 let keep = self.remembered();
                 let needed = self.needed_in_other_turns();
@@ -1572,12 +1574,7 @@ impl Game {
                 self.settle_ranges();
                 self.turn.entered = None;
                 self.turn.queue = Step::Untap.plan();
-                // In games with more than two players nobody skips it, except for the first of two
-                // teams with shared life totals. [CR 103.8a, 103.8b, 103.8c, 800.7, 810.6]
-                let skips_one = self.players.len() == 2 || self.config.shared_life;
-                if self.turn.number == 1 && skips_one {
-                    self.turn.queue.retain(|s| s.step != Step::Draw);
-                }
+                self.skip_first_draw();
                 // [CR 500.4]
                 let begins = |p: &PlayerId| Lasts::NextTurnOf(*p);
                 self.lasting.retain(|e| !team.iter().map(begins).any(|x| x == e.lasts));

@@ -17,11 +17,16 @@ use mtg_engine::{
     types::{CardType, Entity, ObjId, PlayerId},
 };
 
+/// How many targets of others it looks at.
+const AIMS: usize = 4;
+
 /// What to do with priority.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Pace {
     /// Pass, always.
     Pass,
+    /// Pass too, but try out whom to target.
+    Aim,
     /// Play lands and cast anything, preferring what costs more.
     Play,
 }
@@ -48,6 +53,18 @@ impl Memory {
             (Kind::Choose { options, .. }, Answer::Choose(i)) if d.reason == Reason::Priority => {
                 self.begun.push(options[*i]);
             }
+            _ => {}
+        }
+    }
+    /// Whether attackers or blockers have been declared more than once.
+    pub fn is_repeating(&self) -> bool {
+        self.declared.len() > 1
+    }
+    /// The last answer that was noted, to a question like this one, wasn't given after all.
+    pub fn forget_last(&mut self, d: &Decision) {
+        match d.kind {
+            Kind::Attack(_) | Kind::Block(_) => drop(self.declared.pop()),
+            _ if d.reason == Reason::Priority => drop(self.begun.pop()),
             _ => {}
         }
     }
@@ -84,7 +101,7 @@ pub fn answer(g: &Game, pace: Pace, rng: &mut Rng) -> Answer {
         }
         (Reason::Mulligan, _) => Answer::YesNo(!is_keepable(g, d.player)),
         (Reason::Priority, Kind::Choose { options, .. }) => Answer::Choose(match pace {
-            Pace::Pass => pass(options),
+            Pace::Pass | Pace::Aim => pass(options),
             Pace::Play => play(g, options, rng).unwrap_or(pass(options)),
         }),
         (Reason::ManaAbilities, Kind::Choose { options, reverses }) => {
@@ -93,6 +110,9 @@ pub fn answer(g: &Game, pace: Pace, rng: &mut Rng) -> Answer {
                 Some(i) => Answer::Choose(i),
                 None => random_answer(d, rng),
             }
+        }
+        (Reason::Targets, Kind::Select { from, min, max, .. }) if pace != Pace::Pass => {
+            aim(g, d, from, *min, *max, rng)
         }
         (Reason::ManaColor, _) => mana_color(g, d, rng),
         (Reason::SpendMana, _) => Answer::Choose(0),
@@ -147,7 +167,9 @@ fn play(g: &Game, options: &[Choice], rng: &mut Rng) -> Option<usize> {
     if let Some(i) = options.iter().position(land) {
         return Some(i);
     }
-    if !g.stack().is_empty() {
+    // Most of the time goes to looking at spells, so it is done only when most of them are cast.
+    let me = g.decision().expect("it is asked for").decider;
+    if !g.stack().is_empty() || !g.turn().step.is_main() || !g.is_active(me) {
         return None;
     }
     let mut weights = vec![];
@@ -160,14 +182,69 @@ fn play(g: &Game, options: &[Choice], rng: &mut Rng) -> Option<usize> {
         return None;
     }
     let mut at = rng.below(all);
-    weights
-        .into_iter()
-        .find(|w| {
-            let here = at < w.1;
-            at = at.saturating_sub(w.1);
-            here
-        })
-        .map(|w| w.0)
+    let chosen = weights.into_iter().find(|w| {
+        let here = at < w.1;
+        at = at.saturating_sub(w.1);
+        here
+    });
+    let i = chosen?.0;
+    // It can be that there are only bad targets.
+    let (Choice::Cast(card) | Choice::CastAs { card, .. }) = options[i] else { return None };
+    if g.chars(card).spells().iter().any(|b| b.requires_target())
+        && outcome(g, me, Answer::Choose(i), Pace::Aim, rng) <= worth::worth(g, me)
+    {
+        return None;
+    }
+    Some(i)
+}
+
+/// What a position is worth in which this answer was given and what is on the stack has resolved.
+fn outcome(g: &Game, me: PlayerId, first: Answer, pace: Pace, rng: &mut Rng) -> f64 {
+    let mut then = g.clone();
+    let mut next = Some(first);
+    for _ in 0..40 {
+        let Some(d) = then.decision() else { break };
+        let quiet = then.stack().is_empty() && d.reason == Reason::Priority;
+        let a = match next.take() {
+            Some(a) => a,
+            None if quiet => break,
+            None => answer(&then, pace, rng),
+        };
+        if then.submit(a).is_err() {
+            break;
+        }
+        then.run();
+    }
+    worth::worth(&then, me)
+}
+
+/// Some of what the player likes least, or what they like most: whatever turns out best.
+fn aim(g: &Game, d: &Decision, from: &[Entity], min: usize, max: usize, rng: &mut Rng) -> Answer {
+    let mut all: Vec<_> = from.iter().map(|e| (likes(g, d.decider, *e), *e)).collect();
+    all.sort_by(|a, b| a.0.total_cmp(&b.0));
+    let bad = all.iter().filter(|x| x.0 < 0.0).count();
+    let mut tries = vec![];
+    if max == 1 {
+        tries.extend(all.iter().take(bad.min(AIMS)).map(|x| vec![x.1]));
+        tries.extend(all.last().filter(|x| x.0 >= 0.0).map(|x| vec![x.1]));
+    } else {
+        tries.push(all.iter().take(bad.clamp(min, max)).map(|x| x.1).collect());
+        let good = (all.len() - bad).clamp(min, max);
+        tries.push(all.iter().rev().take(good).map(|x| x.1).collect());
+        tries.dedup();
+    }
+    let mut best = (f64::NEG_INFINITY, Answer::Select(vec![]));
+    let only = tries.len() == 1;
+    for a in tries.into_iter().map(Answer::Select) {
+        if only {
+            return a;
+        }
+        let value = outcome(g, d.decider, a.clone(), Pace::Pass, rng);
+        if value > best.0 {
+            best = (value, a);
+        }
+    }
+    best.1
 }
 
 /// One with which what is being paid for can still be paid.

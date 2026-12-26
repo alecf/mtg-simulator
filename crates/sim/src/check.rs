@@ -11,7 +11,7 @@
 
 use crate::{
     agent::random_answer,
-    run::{Matchup, Outcome, game_seed, in_pool, outcome, replay},
+    run::{Matchup, Outcome, game_seed, in_pool, replay},
 };
 use mtg_engine::{
     Game,
@@ -226,7 +226,7 @@ pub fn check_game(m: &Matchup, series: u64, index: u64, every: usize) -> Result<
     })?;
     let end = game.state_hash().rotate_left(index as u32 % 64);
     ENDS.fetch_xor(end ^ series.wrapping_mul(0x9E3779B97F4A7C15), Relaxed);
-    Ok(outcome(&game, index))
+    Ok(m.outcome(&game, index))
 }
 /// The final states of all games so far.
 static ENDS: AtomicU64 = AtomicU64::new(0);
