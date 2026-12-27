@@ -456,6 +456,44 @@ def chosen_and_moved(t: Text, does: list[Tree]) -> tuple[list[Tree], list[Tree]]
     return [choose, as_well(name, it)], [move]
 
 
+def in_steps(who: str, found: list[Tree]) -> list[Tree] | None:
+    """ "Discards their hand, then draws that many cards": first all discard. [CR 608.2e]"""
+    names: list[Tree] = []
+    out: list[Tree] = []
+    for e in found:
+        assert isinstance(e, Node)
+        name = e.get("slot")
+        alone = Node(e.name, [f for f in e.fields or [] if f[0] != "slot"])
+        asks = [n for n in nodes(e) if n.name == "Slot" and n != THEY]
+        if name is not None and (e.name not in ("Discard", "Move") or asks or not at_once([alone])):
+            return None
+        if asks:
+            if any(n.fields is None or n.fields[0][1] not in names for n in asks):
+                return None
+            if e.name not in ("Draw", "Mill", "Create", "GainLife", "LoseLife"):
+                return None
+            do = each_ones(e, names)
+            out.append(
+                Node("ForEach", [("what", read(who)), ("slot", Node('"they"')), ("do", [do])])
+            )
+        elif at_once([alone]):
+            out.append(for_all(e, read(who)))
+        else:
+            return None
+        if name is not None:
+            names.append(name)
+    return out
+
+
+def each_ones(v: Tree, names: list[Tree]) -> Tree:
+    """Of what is in these slots, only that of the player who it is about."""
+    if isinstance(v, list):
+        return [each_ones(x, names) for x in v]
+    if v.name == "Slot" and v.fields and v.fields[0][1] in names:
+        return Node("Those", [("", v), ("", [Node("OwnedBy", [("", THEY)])])])
+    return Node(v.name, v.fields and [(k, each_ones(x, names)) for k, x in v.fields])
+
+
 def for_all(v: Tree, who: Tree) -> Tree:
     """The same with all of them in place of one."""
     if isinstance(v, list):
@@ -469,6 +507,8 @@ def for_all(v: Tree, who: Tree) -> Tree:
 
 def they_each(t: Text, who: str, text: str, theirs: bool) -> list[str]:
     """What each of several players does. [CR 101.4, 608.2e]"""
+    if re.search(r"(?:^|\. (?:then )?|, then |,? and )thou (?!control|own)", text, re.I):
+        raise Refused(f"you do it once: {text!r}")
     found = done_by(t, write(THEY), text, theirs=theirs)
     t.subject = who
     # Nothing that one of them did is left to talk about.
@@ -476,7 +516,7 @@ def they_each(t: Text, who: str, text: str, theirs: bool) -> list[str]:
     if all_search(found) or at_once(found):
         return [write(for_all(e, read(who))) for e in found]
     t.unclear, t.seen = True, None
-    if first := decided_first(t, who, found):
+    if first := decided_first(t, who, found) or in_steps(who, found):
         return [write(e) for e in first]
     return [write(Node("ForEach", [("what", read(who)), ("slot", Node('"they"')), ("do", found)]))]
 
