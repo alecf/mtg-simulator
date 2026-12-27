@@ -5,8 +5,7 @@
 me: Urza's Mine; Urza's Tower; Urza's Power Plant
 me lands: none
 me hand: Meteor Golem; Ulamog's Crusher
-cast Ulamog's Crusher
-= me hand Meteor Golem; Ulamog's Crusher
+= me cant cast Ulamog's Crusher
 cast Meteor Golem
 = me hand Ulamog's Crusher
 
@@ -15,8 +14,7 @@ me: Urza's Mine; Urza's Tower
 me lands: none
 me hand: Mind Stone; Manalith
 opp: Urza's Power Plant
-cast Manalith
-= me hand Manalith; Mind Stone
+= me cant cast Manalith
 cast Mind Stone
 = me hand Manalith
 
@@ -25,7 +23,6 @@ me: Urza's Mine; Urza's Power Plant
 me lands: none
 me hand: Mind Stone; Manalith
 opp: Urza's Tower
-cast Manalith
-= me hand Manalith; Mind Stone
+= me cant cast Manalith
 cast Mind Stone
 = me hand Manalith
