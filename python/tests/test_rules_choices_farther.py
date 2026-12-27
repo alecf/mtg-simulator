@@ -371,7 +371,7 @@ def test_an_ambush() -> None:
     a = "Auditore Ambush"
     e = "Ezio, Blade of Vengeance"
     t = Chooser([], [a], [BEAR], library={e: 1, "Forest": 5})
-    t.cast(a, Mode(0), Mode(1), BEAR, ME, e)
+    t.cast(a, Mode(0), Mode(1), BEAR, ME, Mode(0), e)
     assert t.names("hand") == [e] and t.names("hand", 1) == [BEAR]
 
 
