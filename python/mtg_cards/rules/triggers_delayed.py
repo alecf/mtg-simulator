@@ -78,8 +78,11 @@ def kept(t: Text, *parts: str) -> tuple[list[str], list[str]]:
     return notes, [THINGS.sub(lambda m: f'Slot("{slots[m[0]]}")', p) for p in parts]
 
 
-def of_this(found: str) -> str:
-    """Only a card can be put onto the battlefield, so that isn't this permanent but what it became."""
+def of_this(t: Text, found: str) -> str:
+    """Only a card can be put onto the battlefield, so that isn't this permanent but what it became.
+    A card that is in the graveyard has to stay there until then. [CR 400.7]"""
+    if t.works_in == "Graveyard":
+        return found
     return found.replace(
         "Move(what: This, to: Battlefield", "Move(what: Now(This), to: Battlefield"
     )
@@ -119,7 +122,7 @@ def do_it_then(t: Text, m: re.Match[str]) -> list[str]:
     found = t.effects(f"{m[1]}{m[3]}.") if (m.lastindex or 0) > 2 else t.clause(m[1])
     if len(found) != 1 and " and " in m[1]:
         raise Refused("which of these is for later")
-    notes, (when, body) = kept(t, when, of_this(listing(found)))
+    notes, (when, body) = kept(t, when, of_this(t, listing(found)))
     done(t)
     return [*notes, f"Delayed(ability: (when: {when}, body: (effects: {body})))"]
 
@@ -157,7 +160,7 @@ def then_do_it(t: Text, m: re.Match[str]) -> list[str]:
             break
         else:
             raise Refused(m[0])
-    found = of_this(listing(u.effects(effect + ".")))
+    found = of_this(u, listing(u.effects(effect + ".")))
     new = u.targets[len(t.targets) :]
     if new:
         # They are chosen then, not now.
@@ -214,7 +217,8 @@ def later(t: Text, word: str, event: str, effect: str, how: str) -> list[str]:
         if u.it not in ("This", None) or re.search(r"\bOther\b|Now\(|Host\(", when):
             raise Refused(event)
         ref = f'Slot("{slot}")'
-        when = when.replace("[This]", f"[Among({ref})]")
+        when = re.sub(r"\[This\b", f"[Among({ref})", when)
+        u.this_left = False  # It is something else that has left.
         if re.search(r"\bThis\b", when) or ref not in when:
             raise Refused(event)
         if u.provided:
@@ -325,7 +329,7 @@ def some_day(t: Text, event: str, effect: str) -> list[str]:
         raise Refused(event)
     u = deepcopy(t)
     u.begun = False
-    found = of_this(listing(u.effects(effect[:1].lower() + effect[1:] + ".")))
+    found = of_this(u, listing(u.effects(effect[:1].lower() + effect[1:] + ".")))
     if len(u.targets) > len(t.targets):
         raise Refused("targets of two abilities")
     notes, (found,) = kept(u, found)
