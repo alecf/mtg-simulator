@@ -179,9 +179,15 @@ def one_spell(t: Text, p: str) -> str:
             what.append(f"Color({COLORS[m2[1]]})")  # "Red instant or sorcery": both are red.
             said = m2[2]
         if said:
+            if said.startswith("kicked"):
+                what.append('PaidFor("Kicker")')
+                said = said.removeprefix("kicked").strip()
+            if said.startswith("monocolored"):
+                what += ["Not(Colorless)", "Not(Multicolored)"]
+                said = said.removeprefix("monocolored").strip()
             if re.search(r"\bkicked\b", said):
                 raise Refused("kicked spells")
-            what += t.noun(said, card=True)
+            what += kind_of(t, said) if said else []
     if m2 := re.fullmatch(r"(.*?) ?of the chosen (type|color)", rest):
         if m2[1]:
             raise Refused(rest)
@@ -197,6 +203,10 @@ def one_spell(t: Text, p: str) -> str:
         what.append("Not(CastFrom(Hand))")
     elif rest == "that shares a creature type with your commander":
         what.append("SharesCreatureType(Commanders)")
+    elif rest == "with no abilities":
+        what.append("NoAbilities")
+    elif rest == "that's one or more colors without {X} in its mana cost":
+        what += ["Not(Colorless)", "Not(HasX)"]
     elif rest == "you don't own":
         what.append("Not(OwnedBy(You))")
     elif m2 := re.fullmatch(r"from (your graveyard|exile|your hand)", rest):
@@ -207,6 +217,11 @@ def one_spell(t: Text, p: str) -> str:
     elif rest:
         raise Refused(f"spells {p!r}")
     return "; ".join(what)
+
+
+def kind_of(t: Text, p: str) -> list[str]:
+    """Of cards, wherever they are."""
+    return ["Outlaw"] if p == "outlaw" else t.noun(p, card=True)
 
 
 def has(word: str) -> str:
@@ -249,17 +264,22 @@ def activating(t: Text, p: str) -> str:
         return f"Activate({listing([*kinds, chosen_type(t)])})"
     if not m:
         raise Refused(f"abilities {p!r}")
-    if m[2] and (sort := t.noun(m[1], card=True)):
+    if m[2] and (sort := kind_of(t, m[1])):
         return f"Activate({listing(sort)})"
     return f"Activate({listing(t.filters(m[1]))})"
 
 
 def spending(t: Text, p: str) -> list[str]:
     """ "To cast artifact spells or activate abilities of artifacts"."""
+    if re.fullmatch(r"(?:to pay|on) costs that (?:contain|include) \{X\}", p):
+        return ["ForX"]
     out = []
-    for part in re.split(r",? (?:or|and) (?:to )?(?=(?:cast|activate) )", p.removeprefix("to ")):
+    verbs = "cast|activate|turn|foretell|unlock|gain"
+    for part in re.split(rf",? (?:or|and) (?:to )?(?=(?:{verbs}) )", p.removeprefix("to ")):
         verb, _, what = part.partition(" ")
-        if verb == "cast":
+        if part in ACTIONS:
+            out.append(ACTIONS[part])
+        elif verb == "cast":
             out += cast_filters(t, what)
         elif verb == "activate":
             out.append(activating(t, what))
@@ -267,6 +287,18 @@ def spending(t: Text, p: str) -> list[str]:
             raise Refused(f"spend it to {part!r}")
     return out
 
+
+#: What isn't casting, or is an ability of a keyword.
+ACTIONS = {
+    "turn permanents face up": "Special(of: TurnFaceUp)",
+    "turn creatures face up": "Special(of: TurnFaceUp, what: [Type(Creature)])",
+    "foretell cards": "Special(of: Foretell)",
+    "foretell a card from your hand": "Special(of: Foretell)",
+    "unlock doors": "Special(of: Unlock)",
+    "activate an equip ability": "Word(Equip)",
+    "activate equip abilities": "Word(Equip)",
+    "gain a Class level": "Word(ClassLevel)",
+}
 
 HARD = "Rules(rules: [Cant(what: BeCountered([Among(Triggering)]))], until: Forever)"
 #: What is done "if that mana is spent on" something, rather than when it is.
@@ -327,7 +359,7 @@ def riders(t: Text, text: str) -> list[str]:
                 break
         else:
             if m := re.fullmatch(
-                r"Spend this mana only (to .+?)(, and that spell can't be countered)?", s
+                r"Spend this mana only ((?:to|on) .+?)(, and that spell can't be countered)?", s
             ):
                 only = spending(t, m[1])
                 add("only", f"only: {listing(only)}")

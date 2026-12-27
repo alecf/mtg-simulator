@@ -19,7 +19,13 @@ def those(t: Text, done: str, noun: str) -> str:
     if cost is None:
         raise Refused(f"nothing was {done}")
     if noun.rstrip("s") not in ("card", "permanent"):
-        # "The sacrificed creature": every one of them has to be that.
+        if noun == "creature" and "sacrifice enchanted creature:" in t.cards.about.lower():
+            return f'Slot("{done}")'
+        all_creatures = re.search(r"(?:source|what): \[Type\(Creature\)", t.when or "")
+        if noun == "creature" and all_creatures and "[Among(Triggering)]" in cost:
+            return f'Slot("{done}")'
+        # "The sacrificed creature": every one of them has to be that, whatever else is asked.
+        cost = re.sub(r", OneOf\(\[(?:Color\(\w+\)|Type\(\w+\)|, )+\]\)", "", cost)
         wanted = [f for f in t.filters(noun) if f not in ("In(Battlefield)",)]
         if noun == "creature" and re.search(r"\bSubtype\(", cost) and "OneOf(" not in cost:
             wanted = []  # "Sacrifice a Goblin" is a cost of creatures too.
