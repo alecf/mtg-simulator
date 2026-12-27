@@ -351,7 +351,12 @@ def as_it_enters(p: Parser, m: re.Match[str]) -> list[str]:
     found = re.fullmatch(r"\(effects: \[(.+)\]\)", body, re.S)
     if not found or t.targets or "This" in re.findall(r"\bThis\b", body):
         raise Refused(m[0])
-    return [f"Replace(would: Enter(), does: [First([{found[1]}])])"]
+    # A word or a number that is chosen then is asked for later. [CR 607.2d]
+    words = re.findall(
+        r'\bChoose(?:Word|Number)\(.*?slot: "([^"]+)"\)', body.partition("ForEach(")[0]
+    )
+    kept = "".join(f', Link("{w}")' for w in words if f'Link("{w}")' not in body)
+    return [f"Replace(would: Enter(), does: [First([{found[1]}{kept}])])"]
 
 
 # ---- Before the game ----
