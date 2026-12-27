@@ -151,8 +151,12 @@ LINES: dict[str, list[str]] = {
         activated(
             'Mana("{1}"), Tap',
             "AddManaOf(choices: CommanderIdentity, when_spent: (at_once: true, on: Cast([Commander, OwnedBy(You)]), "
-            "body: (effects: [Rules(until: Forever, rules: [Replace(would: Enter(what: [Among(Triggering)]), "
-            'does: [Counters(kind: "+1/+1", count: TimesLed(Triggering))])])])))',
+            # One after another, as what the spell gets knows no numbers from here.
+            'body: (effects: [Remember(slot: "left", value: TimesLed(Triggering)), '
+            'If(cond: Compare(Stored("left"), Ge, N(1)), then: [Process(does: [Lasting(until: Forever, '
+            'what: Triggering, does: [Gain([Replace(would: Enter(), does: [Counters(kind: "+1/+1")])])]), '
+            'Remember(slot: "left", value: Sum([Stored("left"), N(-1)]))], '
+            'again: Compare(Stored("left"), Ge, N(1)))])])))',
         )
     ],
     # Spelunking
