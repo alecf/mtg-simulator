@@ -76,9 +76,6 @@ def test_words(text: str, types: str, expected: str) -> None:
         ("Destroy target creature with total power and toughness 5 or less.", SPELL),
         # Nobody attacks.
         ("When ~ enters, that attacking player may draw a card.", ENCHANTMENT),
-        # Those that were lands can still be regenerated.
-        ("Destroy all lands or all creatures. Creatures destroyed this way can't be regenerated.",
-         SORCERY),
     ],
 )  # fmt: skip
 def test_refused(text: str, types: str) -> None:

@@ -1,0 +1,18 @@
+// Dark Deal | 0178d3f1
+(name: "Dark Deal", mana_cost: "{2}{B}", types: [Sorcery], abilities: [Spell(effects: [Discard(who: Players, these: All([In(Hand)]), slot: "gone"), ForEach(what: Players, slot: "they", do: [Draw(who: Slot("they"), count: Sum([Count(Those(Slot("gone"), [OwnedBy(Slot("they"))])), N(-1)]))])])])
+
+- three and one
+me hand: Dark Deal; Shock; Memnite; Hill Giant
+opp hand: Shock
+cast Dark Deal
+= me hand Wastes; Wastes
+= opp hand none
+= me graveyard Dark Deal; Hill Giant; Memnite; Shock
+= opp graveyard Shock
+
+- nothing there
+me hand: Dark Deal
+opp hand: Shock; Memnite
+cast Dark Deal
+= me hand none
+= opp hand Wastes

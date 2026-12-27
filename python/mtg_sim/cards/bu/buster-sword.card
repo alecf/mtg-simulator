@@ -1,0 +1,20 @@
+// Buster Sword | 4436f111
+// despite: CastFree is an offer
+(name: "Buster Sword", mana_cost: "{3}", types: [Artifact], subtypes: ["Equipment"], abilities: [Static(what: [Among(Host(This))], does: [Boost(power: N(3), toughness: N(2))]), Triggered(when: Damage(source: [Among(Host(This))], to: [Player], combat_only: true), body: (effects: [Draw(who: You), CastFree(what: All([In(Hand), OwnedBy(You), Not(Type(Land))]), only: [ManaValue(Le, TriggeringAmount)])])), Named(word: Equip, cost: [Mana("{2}")])])
+
+- up to the damage
+me: Memnite; Buster Sword (on Memnite)
+me hand: Hill Giant; Craw Wurm
+me library: Shock
+attack Memnite -> Hill Giant
+= opp life 16
+= me board Buster Sword; Hill Giant; Memnite
+= me hand Craw Wurm; Shock
+= me untapped 20
+
+- what was drawn, or nothing
+me: Memnite; Buster Sword (on Memnite)
+me hand: Craw Wurm
+me library: Hill Giant
+attack Memnite -> none
+= me hand Craw Wurm; Hill Giant

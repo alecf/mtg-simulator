@@ -1,0 +1,20 @@
+// Cultivator Colossus | 6615c8cd
+(name: "Cultivator Colossus", mana_cost: "{4}{G}{G}{G}", types: [Creature], subtypes: ["Plant", "Beast"], power: 0, toughness: 0, abilities: [Keyword(Trample), Defines([Base(power: Count(All([Type(Land), ControlledBy(You)])), toughness: Count(All([Type(Land), ControlledBy(You)])))]), Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [Process(does: [Choose(from: [In(Hand), OwnedBy(You), Type(Land)], min: N(0), slot: "it"), If(cond: Compare(Count(Slot("it")), Ge, N(1)), then: [Move(what: Slot("it"), to: Battlefield, tapped: true), Draw(who: You)])], again: Compare(Count(Slot("it")), Ge, N(1)))]))])
+
+- three lands
+me lands: 7 Forest
+me hand: Cultivator Colossus; Mishra's Factory; Shock
+me library: Tolaria West; Desert; Shock; Mishra's Factory
+cast Cultivator Colossus -> Mishra's Factory; Tolaria West; Desert
+= me board Cultivator Colossus; Desert; Mishra's Factory; Tolaria West
+= Desert tapped
+= Tolaria West tapped
+= Cultivator Colossus 10/10
+= me hand Shock; Shock
+
+- it may stop
+me lands: 7 Forest
+me hand: Cultivator Colossus; Mishra's Factory; Desert
+cast Cultivator Colossus -> Desert; none
+= me board Cultivator Colossus; Desert
+= me hand Mishra's Factory; Wastes

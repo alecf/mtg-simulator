@@ -32,7 +32,10 @@ def pay_so_much(t: Text, m: re.Match[str]) -> list[str]:
         return pay_up_to(t, m[1], n[1], m[3])
     much = t.value(m[2])
     slot = t.new_slot()
-    then = X.sub(lambda _: f'Stored("{slot}")', listing(with_x(t, m[3] + ".")))
+    does = listing(with_x(t, m[3] + "."))
+    if re.search(r"\b(?:Delayed|Emblem)\(", does):
+        raise Refused("X later on")  # The number isn't taken along.
+    then = X.sub(lambda _: f'Stored("{slot}")', does)
     cost = f'Life(Stored("{slot}"))' if m[1] == "X life" else f'Generic(Stored("{slot}"))'
     return [f'Remember(slot: "{slot}", value: {much})', f"MayPay(cost: [{cost}], then: {then})"]
 

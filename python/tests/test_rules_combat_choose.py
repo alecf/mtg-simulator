@@ -217,3 +217,18 @@ def test_let_go() -> None:
     t.to("PostcombatMain")
     assert t.life() == (20, 20)
     assert (t.names(), t.the("Hill Giant").tapped) == (["Hill Giant"], False)
+
+
+def test_sacrificed_if_it_is_small_by_then() -> None:
+    loan = new(
+        "Odd Loan",
+        "Gain control of target creature until end of turn. Untap it. It gains haste until end of "
+        "turn. Sacrifice it at the beginning of the next end step if it has mana value 3 or less.",
+        SORCERY,
+    )
+    for name, stays in (("Gray Ogre", []), ("Hill Giant", ["Hill Giant"])):
+        t = Table([], [loan], [name])
+        t.cast(loan, name)
+        assert t.names() == [name]
+        t.to("Upkeep")
+        assert (t.names(), t.names(player=1)) == ([], stays)

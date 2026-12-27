@@ -32,8 +32,6 @@ BOLT = "Lightning Bolt"
             "If that creature was dealt excess damage this turn, you get X {E}, where X is that excess damage.",
             SPELL,
         ),
-        # Is that all at once, or from each of them?
-        ("Whenever ~ is dealt 3 or more damage, draw a card.", "Creature"),
         ("Equip {2}. Activate only once each turn.", "Artifact — Equipment"),
     ],
 )

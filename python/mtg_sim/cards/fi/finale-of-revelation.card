@@ -1,0 +1,28 @@
+// Finale of Revelation | fe85146c
+// untested: a sixth land would only be offered
+(name: "Finale of Revelation", mana_cost: "{X}{U}{U}", types: [Sorcery], abilities: [Spell(effects: [If(cond: Compare(X, Ge, N(10)), then: [Move(what: All([In(Graveyard), OwnedBy(You)]), to: Library), Shuffle(), Draw(who: You, count: X), Choose(from: [Type(Land)], min: N(0), max: N(5), slot: "lands"), Untap(Slot("lands")), Rules(rules: [HandSize(who: You, to: Unlimited)], until: Forever)], or_else: [Draw(who: You, count: X)]), Move(what: This, to: Exile)])])
+
+- two
+me hand: Finale of Revelation
+me graveyard: Shock
+cast Finale of Revelation -> 2
+= me hand Wastes; Wastes
+= me exile Finale of Revelation
+= me graveyard Shock
+
+- ten
+me hand: Finale of Revelation
+me graveyard: Memnite; Shock; Ornithopter; Mind Stone
+cast Finale of Revelation -> 10; Plains; Plains; Plains; Plains; Island
+= me graveyard none
+= me library 24
+= me untapped 13
+= me exile Finale of Revelation
+= me hand lacks Memnite
+to opp upkeep
+= me graveyard none
+
+- ten, and no lands
+me hand: Finale of Revelation
+cast Finale of Revelation -> 10; none
+= me untapped 8

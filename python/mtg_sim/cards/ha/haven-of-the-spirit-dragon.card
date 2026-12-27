@@ -1,0 +1,11 @@
+// Haven of the Spirit Dragon | ff7f2e31
+(name: "Haven of the Spirit Dragon", types: [Land], abilities: [Activated(cost: [Tap], body: (effects: [AddMana([Colorless])])), Activated(cost: [Tap], body: (effects: [AddManaOf(choices: AnyColor, only: [Cast([Type(Creature), Subtype("Dragon")])])])), Activated(cost: [Mana("{2}"), Tap, Sacrifice(what: [This])], body: (targets: [(what: [In(Graveyard), OwnedBy(You), OneOf([AllOf([Type(Creature), Subtype("Dragon")]), AllOf([Type(Planeswalker), Subtype("Ugin")])])])], effects: [Move(what: Target(0), to: Hand)]))])
+
+- a Dragon
+me: Haven of the Spirit Dragon
+me graveyard: Shivan Dragon; Hill Giant; Dragon Fodder
+opp graveyard: Shivan Dragon
+activate Haven of the Spirit Dragon -> Shivan Dragon
+= me hand Shivan Dragon
+= me graveyard Dragon Fodder; Haven of the Spirit Dragon; Hill Giant
+= me untapped 18
