@@ -1236,6 +1236,9 @@ def pick(
     else:
         most = t.amount(m[2] or m[3])
         many = most != "N(1)"
+        if may and many and not m[1]:
+            # "You may put two cards": both or neither, and not one of them. [CR 608.2d]
+            raise Refused(f"all of them or none: {p!r}")
         least = "N(0)" if m[1] or may else most
     cards = Cards(f'Slot("{slot}")', many, zone, of, "chosen")
     take(t, pile, [cards.ref], cards)

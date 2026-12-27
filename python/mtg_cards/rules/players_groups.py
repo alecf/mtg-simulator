@@ -8,10 +8,11 @@ from copy import deepcopy
 
 from ..parse import MADE, NUM, Refused, Text, last_rule, listing, more, number, rule
 from ..ron import Node, nodes, read, write
+from ..several import THEY, everybody
 from .choices_players import who_chose
 from .for_each import DID, IN_TURN, THEIRS, those_done, times
 from .library import Cards, Seen, first_rule, name_later
-from .persons import ABOUT_THEM, THEY, as_you, they_each
+from .persons import ABOUT_THEM, as_you, they_each
 
 # ---- "Each opponent who controls more lands than you" ----
 
@@ -188,7 +189,7 @@ def for_each_of_these(t: Text, m: re.Match[str]) -> list[str]:
             "Damage",
         }:
             raise Refused(m[0])
-    return [f'ForEach(what: {who}, slot: "they", do: {listing(does)})']
+    return [write(e) for e in everybody(t, who, [read(e) for e in does])]
 
 
 # ---- "... that's tapped and attacking that player" ----

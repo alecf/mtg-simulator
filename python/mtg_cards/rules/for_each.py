@@ -8,6 +8,7 @@ from dataclasses import replace
 
 from ..parse import Refused, Text, last_rule, listing
 from ..ron import Node, Tree, read, write
+from ..several import everybody
 from .library import Cards, Seen, kind_of, name_later, seen
 from .library_play import done_to
 
@@ -54,7 +55,7 @@ def in_turn(t: Text, m: re.Match[str]) -> list[str]:
             raise Refused(m[0])
     who = "Opponents" if m[1] == "opponent" else "Players"
     t.unclear, t.made = True, None
-    return [f'ForEach(what: {who}, slot: "they", do: {listing(does)})']
+    return [write(e) for e in everybody(t, who, [read(e) for e in does])]
 
 
 # ---- "For each creature destroyed this way, its controller ..." ----
@@ -201,6 +202,8 @@ def for_those(t: Text, those: str, kind: str, text: str) -> list[str]:
     t.seen = Seen(pile=pile, taken=("In(Library)",), new=True) if there else Seen()
     if 'slot: "paid"' in str(does):
         does = ['Note(what: Each([]), slot: "paid")', *does]  # Whoever paid for the one before.
+    if re.search(r'Each\(\[Slot\("(it[^"]*)"\), [^\]]*\]\), slot: "\1"', str(does)):
+        raise Refused("what was chosen for the one before")
     if together := all_at_once(does):
         return [f'ForEach(what: {those}, slot: "one", do: {listing(together[0])})', *together[1]]
     return [f'ForEach(what: {those}, slot: "one", do: {listing(does)})']

@@ -264,6 +264,9 @@ def keep(t: Text, u: Text) -> dict[str, str]:
     ):
         # Where it is now is where it was as this triggered.
         u.it = slot(t.it or "")
+    if len(things) == 1 and re.search(r"In\(Graveyard\)(?!.*max)", t.targets[things[0]]):
+        # As it was there, and not what the other ability targets.
+        u.known_as["that card"] = slot(f"Target({things[0]})")
     for word, of in t.known_as.items():
         u.known_as[word] = slot(of)
     return kept
