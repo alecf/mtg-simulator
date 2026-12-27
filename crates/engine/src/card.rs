@@ -4193,6 +4193,8 @@ pub enum During {
     Combat,
     /// "During your last turn": the one before this one, or if this is yours, before it.
     YourLastTurn,
+    /// "Since your last turn": after that one, or since the game began.
+    SinceYourLastTurn,
 }
 
 /// What a die shows.
@@ -4779,6 +4781,9 @@ pub enum Filter {
         #[serde(default, skip_serializing_if = "is_false")]
         but_mana: bool,
     },
+    /// "That that spell could target": it could be the target each time the spell says "target".
+    /// [CR 707.10d]
+    CouldTarget(Ref),
     /// [CR 702.95b]
     Paired,
     /// Attacking one of these: "attacking you".
@@ -5006,6 +5011,7 @@ impl Filter {
             | Filter::NameOf(r)
             | Filter::OtherNameThan(r)
             | Filter::Among(r)
+            | Filter::CouldTarget(r)
             | Filter::BelongsTo(r)
             | Filter::OlderThan(r) => r.about_targets(),
             Filter::Power(_, v) | Filter::Toughness(_, v) | Filter::ManaValue(_, v) => {

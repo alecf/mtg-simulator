@@ -1210,7 +1210,7 @@ pub struct Turn {
     pub(crate) past: Shared<Arc<crate::past::Past>>,
     #[serde(default)]
     pub(crate) past_before: Shared<Arc<crate::past::Past>>,
-    /// The same of the last turn that each player had.
+    /// The same of all turns since the last one of each player, that one too.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub(crate) past_of: Vec<(PlayerId, Shared<Arc<crate::past::Past>>)>,
     /// Effects of static abilities that players ignore this turn. [CR 116.2d]

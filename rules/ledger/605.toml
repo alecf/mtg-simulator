@@ -3,206 +3,57 @@
 ["605.1"]
 hash = "e17fa82d1191"
 status = "implemented"
-code = [
-  "crates/engine/src/card.rs::adds_mana",
-  "crates/engine/src/card.rs::holds",
-  "crates/engine/src/card.rs::is_mana_ability",
-]
-tests = [
-  "crates/cards/tests/rules/abilities.rs::a_mana_ability_that_adds_nothing",
-]
 
 ["605.1a"]
 hash = "bba810b7a9ef"
 status = "implemented"
-code = [
-  "crates/engine/src/card.rs::adds_mana",
-  "crates/engine/src/card.rs::holds",
-  "crates/engine/src/card.rs::is_mana_ability",
-  "crates/engine/src/card.rs::moves_library_cards",
-]
-tests = [
-  "crates/cards/tests/rules/abilities.rs::mana_abilities_resolve_at_once",
-  "crates/cards/tests/rules/abilities.rs::not_mana_abilities",
-  "crates/cards/tests/rules/casting.rs::basic_lands_tap_for_mana",
-  "crates/cards/tests/rules/corners.rs::mana_and_the_top_card",
-  "crates/cards/tests/rules/corners.rs::mana_for_each_of_them",
-  "crates/cards/tests/rules/corners.rs::mana_from_the_stack",
-  "crates/cards/tests/rules/doing.rs::doubling_cube",
-  "crates/cards/tests/rules/libraries.rs::deranged_assistant",
-  "crates/cards/tests/rules/more_ways.rs::a_mana_ability_is_an_ability",
-  "crates/cards/tests/rules/more_ways.rs::life_only_for_mana_abilities",
-  "crates/cards/tests/rules/more_ways.rs::small_questions",
-  "crates/cards/tests/rules/second_look.rs::whenever_an_ability_is_activated",
-  "crates/cards/tests/rules/small_words.rs::with_an_activated_ability",
-  "crates/cards/tests/rules/tokens.rs::treasure_food_and_gold",
-  "crates/cards/tests/rules/unnoticed.rs::a_mana_ability_once_each_turn",
-  "crates/cards/tests/rules/unnoticed.rs::two_mana_of_a_color_are_enough",
-  "crates/cards/tests/rules/wanted_too.rs::one_type_or_the_chosen_one",
-  "crates/cards/tests/rules/x.rs::an_ability_in_the_hand",
-]
 
 ["605.1b"]
 hash = "ef007d1bf1c9"
 status = "implemented"
-code = [
-  "crates/engine/src/announce.rs::mana_added_to",
-  "crates/engine/src/card.rs::battlefield",
-  "crates/engine/src/card.rs::is_mana_ability",
-  "crates/engine/src/event.rs",
-  "crates/engine/src/trigger.rs::causes",
-  "crates/engine/src/trigger.rs::notice_triggers",
-  "crates/engine/src/trigger.rs::triggered_by_mana",
-]
-tests = [
-  "crates/cards/tests/rules/abilities.rs::a_triggered_mana_ability",
-  "crates/cards/tests/rules/corners.rs::a_delayed_mana_ability",
-  "crates/cards/tests/rules/corners.rs::mana_from_the_stack",
-  "crates/cards/tests/rules/corners.rs::tapped_for_mana_with_a_target",
-  "crates/cards/tests/rules/second_look.rs::mana_from_a_sacrifice",
-]
 
 ["605.2"]
 hash = "860e819807ff"
 status = "implemented"
-code = [
-  "crates/engine/src/card.rs::adds_mana",
-  "crates/engine/src/card.rs::is_mana_ability",
-]
-tests = [
-  "crates/cards/tests/rules/abilities.rs::a_mana_ability_that_adds_nothing",
-]
 examples = [
-  { hash = "c51fcf1e5f6e", tests = ["crates/cards/tests/rules/abilities.rs::a_mana_ability_that_adds_nothing"] },
+  { hash = "c51fcf1e5f6e", tests = [] },
 ]
 
 ["605.3"]
 hash = "11d107dcf1c6"
 status = "implemented"
-code = [
-  "crates/engine/src/announce.rs::is_characteristic",
-  "crates/engine/src/announce.rs::step_mana_ability",
-  "crates/engine/src/card.rs::battlefield",
-  "crates/engine/src/card.rs::you",
-]
-tests = [
-  "crates/cards/tests/rules/abilities.rs::a_mana_ability_that_adds_nothing",
-  "crates/cards/tests/rules/abilities.rs::a_mana_ability_with_x",
-  "crates/cards/tests/rules/more_ways.rs::the_first_ability_of_a_turn",
-]
 
 ["605.3a"]
 hash = "bf0a9c292820"
 status = "implemented"
-code = [
-  "crates/engine/src/announce.rs::is_characteristic",
-  "crates/engine/src/announce.rs::mana_abilities",
-  "crates/engine/src/announce/autotap.rs::autotap",
-  "crates/engine/src/means.rs",
-]
-tests = [
-  "crates/cards/tests/rules/abilities.rs::a_mana_ability_inside_another",
-  "crates/cards/tests/rules/abilities.rs::a_mana_ability_that_never_pays_for_a_spell",
-  "crates/cards/tests/rules/abilities.rs::mana_abilities_resolve_at_once",
-  "crates/cards/tests/rules/abilities.rs::only_as_an_instant",
-  "crates/cards/tests/rules/autotap.rs::mana_for_making_mana",
-  "crates/cards/tests/rules/corners.rs::mana_on_a_condition",
-  "crates/cards/tests/rules/costs.rs::mana_abilities_during_resolution",
-  "crates/cards/tests/rules/limits.rs::abilities_that_cant_be_activated",
-  "crates/cards/tests/rules/mana.rs::drain_power",
-  "crates/cards/tests/rules/more_ways.rs::only_what_can_be_paid_for_is_offered",
-  "crates/cards/tests/rules/more_ways.rs::what_lands_that_count_can_pay_for",
-  "crates/cards/tests/rules/turns.rs::both_mana_pools_empty",
-  "crates/sim/tests/properties.rs::games_with_mana_for_mana_keep_every_promise",
-]
 
 ["605.3b"]
 hash = "edb5aea1e190"
 status = "implemented"
-code = [
-  "crates/engine/src/announce.rs::step_mana_ability",
-  "crates/engine/src/trigger.rs::causes",
-]
-tests = [
-  "crates/cards/tests/rules/abilities.rs::countering_an_ability",
-  "crates/cards/tests/rules/abilities.rs::mana_abilities_resolve_at_once",
-  "crates/cards/tests/rules/casting.rs::basic_lands_tap_for_mana",
-  "crates/cards/tests/rules/corners.rs::mana_and_the_top_card",
-  "crates/cards/tests/rules/more_ways.rs::a_mana_ability_is_an_ability",
-  "crates/cards/tests/rules/wanted.rs::x_in_a_mana_ability",
-]
 
 ["605.3c"]
 hash = "100dd12af4df"
 status = "implemented"
-code = [
-  "crates/engine/src/announce.rs::means_among",
-]
-tests = [
-  "crates/cards/tests/rules/abilities.rs::a_mana_ability_inside_another",
-]
 
 ["605.4"]
 hash = "7f3317a0ad03"
 status = "implemented"
-code = [
-  "crates/engine/src/trigger.rs::notice_triggers",
-]
-tests = [
-  "crates/cards/tests/rules/abilities.rs::a_triggered_mana_ability",
-]
 
 ["605.4a"]
 hash = "ddf6cb0fe280"
 status = "implemented"
-code = [
-  "crates/engine/src/resolve.rs::step_run",
-  "crates/engine/src/trigger.rs::notice_triggers",
-]
-tests = [
-  "crates/cards/tests/rules/abilities.rs::a_triggered_mana_ability",
-  "crates/cards/tests/rules/abilities.rs::keeping_what_a_triggered_mana_ability_added",
-  "crates/cards/tests/rules/corners.rs::a_delayed_mana_ability",
-  "crates/cards/tests/rules/corners.rs::an_ability_that_makes_mana_twice",
-  "crates/cards/tests/rules/second_look.rs::mana_from_a_sacrifice",
-  "crates/cards/tests/rules/wanted_ways.rs::mana_that_comes_along",
-]
 examples = [
-  { hash = "c6ee0a2d016b", tests = ["crates/cards/tests/rules/abilities.rs::a_triggered_mana_ability"] },
+  { hash = "c6ee0a2d016b", tests = [] },
 ]
 
 ["605.5"]
 hash = "62837bd78091"
 status = "implemented"
-code = [
-  "crates/engine/src/card.rs::adds_mana",
-  "crates/engine/src/card.rs::is_mana_ability",
-]
-tests = [
-  "crates/cards/tests/rules/abilities.rs::a_spell_that_adds_mana",
-]
 
 ["605.5a"]
 hash = "671d39e126cf"
 status = "implemented"
-code = [
-  "crates/engine/src/card.rs::adds_mana",
-  "crates/engine/src/card.rs::is_mana_ability",
-]
-tests = [
-  "crates/cards/tests/rules/abilities.rs::a_trigger_that_makes_no_mana",
-  "crates/cards/tests/rules/abilities.rs::not_mana_abilities",
-  "crates/cards/tests/rules/corners.rs::mana_from_the_stack",
-  "crates/cards/tests/rules/corners.rs::tapped_for_mana_with_a_target",
-]
 
 ["605.5b"]
 hash = "92f706d08855"
 status = "implemented"
-code = [
-  "crates/engine/src/card.rs::adds_mana",
-  "crates/engine/src/card.rs::is_mana_ability",
-]
-tests = [
-  "crates/cards/tests/rules/abilities.rs::a_spell_that_adds_mana",
-]

@@ -3,103 +3,39 @@
 ["505.1"]
 hash = "864fec42ed4b"
 status = "implemented"
-code = [
-  "crates/engine/src/frame.rs::step_turn",
-]
-tests = [
-  "crates/cards/tests/rules/turns.rs::one_land_per_turn",
-]
 
 ["505.1a"]
 hash = "fb6947183d36"
 status = "implemented"
-code = [
-  "crates/engine/src/card.rs::zero",
-]
-tests = [
-  "crates/cards/tests/rules/entering_combat.rs::another_combat_and_main_phase",
-]
 
 ["505.1b"]
 hash = "f83b24f10886"
 status = "implemented"
-code = [
-  "crates/engine/src/card.rs::battlefield",
-]
-tests = [
-  "crates/cards/tests/rules/leftovers.rs::the_second_main_phase",
-  "crates/cards/tests/rules/meld_pairs.rs::ragnarok",
-]
 
 ["505.2"]
 hash = "48c21cac5fd3"
 status = "implemented"
-code = [
-  "crates/engine/src/frame.rs::step_turn",
-]
-tests = [
-  "crates/cards/tests/rules/entering_combat.rs::who_gets_priority_when",
-]
 
 ["505.3"]
 hash = "99f8e8dda13b"
 status = "implemented"
-code = [
-  "crates/engine/src/frame.rs::step_step",
-]
-tests = [
-  "crates/cards/tests/rules/schemes.rs::a_scheme_each_turn",
-]
 
 ["505.4"]
 hash = "ab14cbdb7e68"
 status = "implemented"
-code = [
-  "crates/engine/src/sagas.rs::lore_counters",
-]
-tests = [
-  "crates/cards/tests/rules/frames.rs::a_saga",
-]
 
 ["505.5"]
 hash = "700453bbb7db"
 status = "implemented"
-code = [
-  "crates/engine/src/frame.rs::step_step",
-  "crates/engine/src/sagas.rs::controls_attractions",
-]
-tests = [
-  "crates/cards/tests/rules/attractions.rs::no_attractions_no_roll",
-  "crates/cards/tests/rules/attractions.rs::visiting_at_the_beginning_of_the_main_phase",
-]
 
 ["505.6"]
 hash = "9f1762f6da5f"
 status = "implemented"
-code = [
-  "crates/engine/src/frame.rs::step_step",
-]
-tests = [
-  "crates/cards/tests/rules/entering_combat.rs::who_gets_priority_when",
-]
 
 ["505.6a"]
 hash = "3582611dc4d4"
 status = "implemented"
-code = [
-  "crates/engine/src/frame.rs::is_sorcery_time",
-]
-tests = [
-  "crates/cards/tests/rules/casting.rs::creatures_and_lands_need_an_empty_stack_in_your_main_phase",
-  "crates/cards/tests/rules/casting.rs::what_needs_a_main_phase",
-]
 
 ["505.6b"]
 hash = "cd61a43fd740"
 status = "implemented"
-code = [
-  "crates/engine/src/frame.rs::is_sorcery_time",
-]
-tests = [
-  "crates/cards/tests/rules/turns.rs::one_land_per_turn",
-]

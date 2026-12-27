@@ -3,33 +3,15 @@
 ["302.1"]
 hash = "ee1287c78da7"
 status = "implemented"
-code = [
-  "crates/engine/src/frame.rs::actions",
-  "crates/engine/src/limits.rs::casting_time",
-]
-tests = [
-  "crates/cards/tests/rules/casting.rs::casting_a_creature",
-  "crates/cards/tests/rules/casting.rs::creatures_and_lands_need_an_empty_stack_in_your_main_phase",
-  "crates/cards/tests/rules/casting.rs::no_creatures_on_the_opponents_turn",
-]
 
 ["302.2"]
 hash = "bf76fdc32a2f"
 status = "implemented"
-code = [
-  "crates/engine/src/types.rs::is_permanent",
-]
-tests = [
-  "crates/cards/tests/rules/casting.rs::casting_a_creature",
-]
 
 ["302.3"]
 hash = "85d40261a30e"
 status = "definitional"
 note = "How creature types are written; the list is 205.3m."
-tests = [
-  "crates/cards/tests/rules/card_parts.rs::subtypes_belong_to_card_types",
-]
 examples = [
   { hash = "3780d06c2b6c", tests = [] },
 ]
@@ -37,95 +19,30 @@ examples = [
 ["302.4"]
 hash = "36acea75ea44"
 status = "implemented"
-code = [
-  "crates/engine/src/layers.rs::finish",
-]
-tests = [
-  "crates/cards/tests/rules/card_parts.rs::numbers_of_creatures_and_planeswalkers",
-]
 
 ["302.4a"]
 hash = "e1200b940f0f"
 status = "implemented"
-code = [
-  "crates/engine/src/combat.rs::step_combat_damage",
-]
-tests = [
-  "crates/cards/tests/rules/combat.rs::unblocked_attackers_damage_the_player",
-]
 
 ["302.4b"]
 hash = "e02cc1c45f58"
 status = "implemented"
-code = [
-  "crates/engine/src/event.rs",
-]
-tests = [
-  "crates/cards/tests/rules/combat.rs::blocked_creatures_fight",
-]
 
 ["302.4c"]
 hash = "7525b6774ed1"
 status = "implemented"
-code = [
-  "crates/engine/src/layers.rs::finish",
-]
-tests = [
-  "crates/cards/tests/rules/card_parts.rs::numbers_of_creatures_and_planeswalkers",
-]
 
 ["302.5"]
 hash = "2c6b5e52fad3"
 status = "implemented"
-code = [
-  "crates/engine/src/combat.rs::step_attack",
-]
-tests = [
-  "crates/cards/tests/rules/combat.rs::who_can_attack",
-]
 
 ["302.6"]
 hash = "978ff61bf0ee"
 status = "implemented"
-code = [
-  "crates/engine/src/announce.rs::may_tap_or_untap",
-  "crates/engine/src/card.rs::def",
-  "crates/engine/src/card.rs::holds",
-  "crates/engine/src/combat.rs::is_held_back",
-  "crates/engine/src/game.rs",
-  "crates/engine/src/state.rs::cast_with",
-  "crates/engine/src/state.rs::is_summoning_sick",
-  "crates/engine/src/state.rs::wears_off",
-]
 tests = [
-  "crates/cards/tests/rules/abilities.rs::summoning_sickness",
-  "crates/cards/tests/rules/abilities.rs::tapping_another_creature",
-  "crates/cards/tests/rules/casting.rs::a_new_land_can_be_tapped_at_once",
-  "crates/cards/tests/rules/casting.rs::dryad_arbor",
-  "crates/cards/tests/rules/combat.rs::a_creature_cast_this_turn_cannot_attack",
-  "crates/cards/tests/rules/combat.rs::a_new_creature_can_block",
-  "crates/cards/tests/rules/combat.rs::summoning_sickness_ends_on_your_next_turn",
-  "crates/cards/tests/rules/combat.rs::who_can_attack",
-  "crates/cards/tests/rules/corners.rs::tapping_right_away",
-  "crates/cards/tests/rules/counters.rs::the_untap_symbol",
-  "crates/cards/tests/rules/crew_keywords.rs::crew",
-  "crates/cards/tests/rules/keywords.rs::defender_and_haste",
-  "crates/cards/tests/rules/layers.rs::act_of_treason",
-  "crates/cards/tests/rules/layers.rs::control_magic",
-  "crates/cards/tests/rules/layers.rs::living_lands",
-  "crates/cards/tests/rules/more_ways.rs::small_questions",
-  "crates/cards/tests/rules/rare_keywords.rs::the_bestowed_creature_leaves",
-  "crates/cards/tests/rules/wanted.rs::as_though_haste",
   "python/tests/test_rules_statics_newer.py::test_abilities_that_need_no_haste",
 ]
 
 ["302.7"]
 hash = "9f4276b1db1f"
 status = "implemented"
-code = [
-  "crates/engine/src/frame.rs::state_based_actions",
-]
-tests = [
-  "crates/cards/tests/rules/combat.rs::blocked_creatures_fight",
-  "crates/cards/tests/rules/turns.rs::damage_wears_off_in_cleanup",
-]
