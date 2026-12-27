@@ -1,0 +1,59 @@
+// Throne of the Grim Captain | c839e19a
+(name: "Throne of the Grim Captain", mana_cost: "{2}", supertypes: [Legendary], types: [Artifact], abilities: [Activated(cost: [Tap], body: (effects: [Mill(who: You, count: N(2))])), Activated(cost: [Mana("{4}"), Exile(what: [This]), Exile(what: [OneOf([In(Battlefield), In(Graveyard)]), OneOf([ControlledBy(You), In(Graveyard)]), OneOf([OwnedBy(You), In(Battlefield)]), Other], count: N(4), together: [OneEach([[Subtype("Dinosaur")], [Subtype("Merfolk")], [Subtype("Pirate")], [Subtype("Vampire")]])], slot: "#used")], sorcery_speed: true, body: (effects: [Note(what: Now(Slot("#used")), slot: "#crafted"), Move(what: Now(This), to: Battlefield, under: Owner, transformed: true, remembers: ["#crafted"])]))], other: Back(name: "The Grim Captain", color_indicator: [Black], supertypes: [Legendary], types: [Creature], subtypes: ["Skeleton", "Spirit", "Pirate"], power: 7, toughness: 7, abilities: [Keyword(Menace), Keyword(Trample), Keyword(Lifelink), Keyword(Hexproof), Triggered(when: Attacks(what: [This]), body: (effects: [Sacrifice(who: Opponents, what: [Not(Type(Land))]), Choose(from: [Type(Creature), In(Exile), Among(CraftedWith)], min: N(0), slot: "it"), Move(what: Slot("it"), to: Battlefield, under: You, tapped: true, combat: Attacking())]))]))
+
+- mill
+me: Throne of the Grim Captain
+activate Throne of the Grim Captain
+= me library 28
+
+- crafted with four
+me: Throne of the Grim Captain; Gigantosaurus; Merfolk of the Pearl Trident
+me graveyard: Siren Stormtamer; Child of Night; Memnite
+opp: Mind Stone; Hill Giant
+activate Throne of the Grim Captain #2
+= me board The Grim Captain
+= me graveyard Memnite
+= me exile Gigantosaurus; Merfolk of the Pearl Trident; Siren Stormtamer; Child of Night
+= The Grim Captain 7/7
+to opp main
+to my main
+attack The Grim Captain -> Mind Stone; Gigantosaurus
+= opp board Hill Giant
+= opp life 3
+= me life 27
+= Gigantosaurus tapped
+= me exile Merfolk of the Pearl Trident; Siren Stormtamer; Child of Night
+
+- or nobody
+me: Throne of the Grim Captain; Gigantosaurus; Merfolk of the Pearl Trident; Siren Stormtamer; Child of Night
+activate Throne of the Grim Captain #2
+to opp main
+to my main
+attack The Grim Captain
+= me board The Grim Captain
+
+- nobody from exile
+me: Throne of the Grim Captain (transformed)
+opp: Hill Giant; Pacifism (on Hill Giant)
+attack The Grim Captain -> Hill Giant
+= opp graveyard Hill Giant; Pacifism
+= opp life 13
+
+- three aren't enough
+me: Throne of the Grim Captain; Gigantosaurus; Merfolk of the Pearl Trident; Siren Stormtamer; Memnite
+= me cant activate Throne of the Grim Captain #2
+
+- not one twice
+me: Throne of the Grim Captain; Gigantosaurus; Merfolk of the Pearl Trident; Siren Stormtamer; Siren Stormtamer
+opp graveyard: Child of Night
+= me cant activate Throne of the Grim Captain #2
+
+- nor theirs
+me: Throne of the Grim Captain; Gigantosaurus; Merfolk of the Pearl Trident; Siren Stormtamer
+opp: Child of Night
+= me cant activate Throne of the Grim Captain #2
+
+- only as a sorcery
+me: Throne of the Grim Captain; Gigantosaurus; Merfolk of the Pearl Trident; Siren Stormtamer; Child of Night
+start: opp main
+= me cant activate Throne of the Grim Captain #2
