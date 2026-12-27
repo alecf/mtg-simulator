@@ -1,0 +1,30 @@
+// Borg Cube | 1e873efb
+(name: "Borg Cube", mana_cost: "{5}{W}{B}", types: [Artifact], subtypes: ["Spacecraft"], abilities: [Named(word: Affinity, what: [Type(Creature), Type(Artifact)]), Triggered(when: AnyOf([Moves(what: [This], to: Battlefield), Attacks(what: [This])]), body: (targets: [(what: [Type(Creature)], min: N(0))], effects: [Choose(from: [Type(Creature), In(Exile), Among(Linked("exiled"))], slot: "it"), If(cond: Compare(Count(Slot("it")), Ge, N(1)), then: [Act(act: Assimilate, what: Slot("it"))], or_else: [Move(what: Target(0), to: Exile, slot: "exiled"), Link("exiled")])])), Keyword(Station), Static(what: [This], only_if: Compare(Counters("charge", This), Ge, N(12)), does: [CardTypes(types: [Creature], keep: true), Base(power: N(6), toughness: N(6)), Gain([Static(what: [Type(Creature), Type(Artifact), ControlledBy(You)], does: [Gain([Keyword(Flying)])])])])])
+
+- first exiled, then ours
+me: Memnite; Hill Giant; Craw Wurm; Ornithopter; Mind Stone; Mind Stone
+me hand: Borg Cube
+opp: Goblin Piker; Serra Angel
+cast Borg Cube -> Goblin Piker
+= opp exile Goblin Piker
+
+- when it attacks
+me: Borg Cube (charge 12)
+opp: Goblin Piker; Serra Angel
+attack Borg Cube -> Goblin Piker
+= opp exile Goblin Piker
+to opp main
+to my main
+attack Borg Cube -> Serra Angel; Goblin Piker
+= opp exile none
+= opp board Serra Angel
+= me board Borg Cube; Goblin Piker
+= Goblin Piker is Borg
+= Goblin Piker 3/2
+
+- nothing chosen
+me: Borg Cube (charge 12)
+opp: Goblin Piker
+attack Borg Cube
+= opp exile none
+= me board Borg Cube

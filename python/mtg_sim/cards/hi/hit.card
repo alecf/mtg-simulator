@@ -1,0 +1,30 @@
+// Hit | cbb3ac3c
+(name: "Hit", mana_cost: "{1}{B}{R}", types: [Instant], abilities: [Spell(targets: [(what: [Player])], effects: [Sacrifice(who: Target(0), what: [OneOf([Type(Artifact), Type(Creature)])], slot: "it"), Damage(to: Target(0), amount: ManaValue(Slot("it")))])], other: Split(name: "Run", mana_cost: "{3}{R}{G}", types: [Instant], abilities: [Spell(effects: [Lasting(what: All([Type(Creature), Attacking, ControlledBy(You)]), does: [Boost(power: Sum([Count(All([Type(Creature), Attacking])), N(-1)]), toughness: N(0))])])]))
+
+- they give up a creature
+me hand: Hit
+opp: Craw Wurm; Pacifism (on Craw Wurm)
+cast Hit -> opp
+= opp graveyard Craw Wurm; Pacifism
+= opp life 14
+
+- or an artifact, and nothing else
+me hand: Hit
+opp: Mind Stone; Glorious Anthem
+cast Hit -> opp
+= opp board Glorious Anthem
+= opp life 18
+
+- there is nothing
+me hand: Hit
+opp: Glorious Anthem
+cast Hit -> opp
+= opp life 20
+
+- run
+me: Hill Giant; Memnite; Ornithopter
+me hand: Hit
+attack Hill Giant; Memnite; Ornithopter ...
+cast Run
+= Hill Giant 5/3
+= Memnite 3/1

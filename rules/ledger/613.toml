@@ -188,6 +188,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/layer_corners.rs::defined_before_set",
   "crates/cards/tests/rules/layer_corners.rs::many_that_count_names",
+  "crates/cards/tests/rules/layer_corners.rs::many_that_look_into_graveyards",
   "crates/cards/tests/rules/layers.rs::a_star_without_its_ability",
   "crates/cards/tests/rules/layers.rs::abilities_that_define_characteristics",
   "crates/cards/tests/rules/layers.rs::defined_characteristics_come_first",
@@ -499,6 +500,7 @@ tests = [
   "crates/cards/tests/rules/layer_corners.rs::depending_on_existence",
   "crates/cards/tests/rules/layer_corners.rs::depending_on_power",
   "crates/cards/tests/rules/layer_corners.rs::many_that_count_names",
+  "crates/cards/tests/rules/layer_corners.rs::many_that_look_into_graveyards",
   "crates/cards/tests/rules/layer_corners.rs::one_clan_after_another",
   "crates/cards/tests/rules/layers.rs::blood_moon_and_conversion",
   "crates/cards/tests/rules/layers.rs::blood_moon_and_urborg",
