@@ -17,7 +17,9 @@ def flip(t: Text, m: re.Match[str]) -> list[str]:
     if "flip" in t.notes:
         raise Refused("another flip")
     sides = bool(re.search(r"\bcomes? up (?:heads|tails)\b", t.cards.about))
-    if sides and re.search(r"\b(?:win|lose|won|lost)\b", t.cards.about):
+    if sides and re.search(
+        r"\b(?:wins?|loses?|won|lost) (?:the|a|both|that|this) flips?\b", t.cards.about
+    ):
         raise Refused("whether somebody calls it")
     n = "N(1)" if m[1] == "a coin" else t.amount(m[1].partition(" ")[0])
     many = "" if n == "N(1)" else f"count: {n}, "
