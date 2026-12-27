@@ -1,5 +1,5 @@
 // Aetherspouts | 6d17b6dc
-(name: "Aetherspouts", mana_cost: "{3}{U}{U}", types: [Instant], abilities: [Spell(effects: [ForEach(what: Players, slot: "each", do: [Choose(who: Slot("each"), from: [Type(Creature), Attacking, OwnedBy(Slot("each"))], min: N(0), max: N(99), slot: "theirs"), Note(what: Each([Slot("up"), Slot("theirs")]), slot: "up")]), Note(what: All([Type(Creature), Attacking, Not(Among(Slot("up")))]), slot: "down"), Move(what: Slot("up"), to: Library), Move(what: Slot("down"), to: Library, bottom: true)])])
+(name: "Aetherspouts", mana_cost: "{3}{U}{U}", types: [Instant], abilities: [Spell(effects: [ForEach(what: Players, slot: "each", do: [Choose(who: Slot("each"), from: [Type(Creature), Attacking, OwnedBy(Slot("each"))], min: N(0), max: N(99), slot: "theirs"), Note(what: Each([Slot("up"), Slot("theirs")]), slot: "up")]), Note(what: All([Type(Creature), Attacking, Not(Among(Slot("up")))]), slot: "down"), Move(what: Each([Slot("up"), Slot("down")]), to: Library), Move(what: Those(Now(Slot("down")), [In(Library)]), to: Library, bottom: true)])])
 
 - top and bottom
 me: Hill Giant

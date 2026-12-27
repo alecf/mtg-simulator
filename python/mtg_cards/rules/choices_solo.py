@@ -176,7 +176,7 @@ SOLO: Table = {
         ],
     ),
     # ---- Tokens ----
-    "then for each Rat you control, create a Wicked Role token attached to that Rat": (
+    "for each Rat you control, create a Wicked Role token attached to that Rat": (
         "also",
         [],
         [
