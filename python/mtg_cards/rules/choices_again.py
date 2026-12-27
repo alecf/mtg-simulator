@@ -209,9 +209,10 @@ KEPT = 'Note(what: Each([Slot("kept"), Slot("foe\'s")]), slot: "kept")'
 #: What friends or foes do that isn't said of all players anywhere.
 SIDES = {
     "Each friend discards all cards from their hand, then draws that many cards plus one": [
+        # First all of them discard, and then they draw. [CR 608.2e]
+        'Discard(who: Slot("friends"), these: All([In(Hand), OwnedBy(Slot("friends"))]), slot: "gone")',
         'ForEach(what: Slot("friends"), slot: "each", do: ['
-        'Discard(who: Slot("each"), count: HandSize(Slot("each")), slot: "gone"), '
-        'Draw(who: Slot("each"), count: Sum([Count(Slot("gone")), N(1)]))])'
+        'Draw(who: Slot("each"), count: Sum([Count(Those(Slot("gone"), [OwnedBy(Slot("each"))])), N(1)]))])',
     ],
     "Each foe chooses one untapped creature they control, then taps the rest": [
         f'ForEach(what: Slot("foes"), slot: "each", do: [{theirs("foe", "Untapped")}, {KEPT}])',
@@ -243,15 +244,15 @@ def friends_and_foes(t: Text, m: re.Match[str]) -> list[str]:
         if said in SIDES:
             out += SIDES[said]
             continue
-        # What each player does, for these players only.
-        found = t.effects(re.sub(rf"\b([Ee])ach {who}\b", r"\1ach player", said) + ".")
+        # What each opponent does, for these players only.
+        found = t.effects(re.sub(rf"\b([Ee])ach {who}\b", r"\1ach opponent", said) + ".")
         if t.targets:
             raise Refused(said)
         new = [
-            re.sub(r"\b(who: |what: |to: |ControlledBy\()Players\b", rf'\1Slot("{who}s")', f)
+            re.sub(r"\b(who: |what: |to: |ControlledBy\()Opponents\b", rf'\1Slot("{who}s")', f)
             for f in found
         ]
-        if any("Players" in f for f in new) or not any(f'Slot("{who}s")' in f for f in new):
+        if any("Opponents" in f for f in new) or not any(f'Slot("{who}s")' in f for f in new):
             raise Refused(said)
         out += new
     return out

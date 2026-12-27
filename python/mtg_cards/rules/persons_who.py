@@ -7,7 +7,8 @@ from copy import deepcopy
 
 from ..parse import AFTER, Refused, Text, last_rule, listing, more, rule
 from ..ron import Node, Tree, nodes, read, write
-from .persons import THEY, as_well, as_you, chosen_and_moved, done_by, for_all, slot, they_each
+from ..several import THEY, as_well, chosen_and_moved, for_all, offered, slot, still_can
+from .persons import as_you, done_by, they_each
 
 # ---- "Each opponent discards a card. Each opponent who can't loses 3 life" ----
 
@@ -17,7 +18,7 @@ AGAIN = {
     "Sacrifice": r"sacrificed (?:a |an )?[a-z ]+", "Shuffle": r"shuffled",
 }  # fmt: skip
 #: These happen for all of them at the same time, and what became of whose is known after that.
-AT_ONCE = {"Discard": "OwnedBy", "Sacrifice": "ControlledBy"}
+AT_ONCE = {"Discard": "OwnedBy", "Sacrifice": "ControlledBy", "Draw": "OwnedBy"}
 WHO = r"[Ee]ach (?:player|opponent|other player)"
 
 
@@ -56,9 +57,9 @@ def who_did(t: Text, m: re.Match[str]) -> list[str]:
         steps = found
         if len(steps) == 1 and isinstance(only := steps[0], Node) and only.name == "May":
             # "May return a creature card": who takes none hasn't.
-            offered = only.get("then")
-            if not only.get("or_else") and isinstance(offered, list) and len(offered) == 2:
-                steps = deepcopy(offered)
+            inside = only.get("then")
+            if not only.get("or_else") and isinstance(inside, list) and len(inside) == 2:
+                steps = deepcopy(inside)
                 if isinstance(first := steps[0], Node) and first.get("min") is None:
                     first.set("min", read("N(0)"))
         chosen = chosen_and_moved(t, steps)
@@ -87,18 +88,14 @@ def who_did(t: Text, m: re.Match[str]) -> list[str]:
             alone = about = Node("ControlledBy", [("", THEY)]) in nodes(last)
         if alone and about and last.get("slot") is None:
             # First everybody decides, and then it happens. [CR 101.4]
-            out = [
-                in_turn(read(who), [Node("May", [("who", THEY), ("then", [mark])])]),
-                for_all(last, did),
-            ]
-        elif len(does) == 1 and last.name in AT_ONCE and last.get("slot") is None:
-            wants = t.new_slot()
-            out = [
-                in_turn(
-                    read(who), [Node("May", [("who", THEY), ("then", [as_well(wants, THEY)])])]
-                ),
-                *at_once(t, last, slot(wants), name, []),
-            ]
+            drew = last.name == "Draw" and m[4].startswith("drew ")
+            wants = t.new_slot() if drew else name
+            want = [as_well(wants, THEY), *still_can([last], wants)]
+            out = [in_turn(read(who), [Node("May", [("who", THEY), ("then", want)])])]
+            # Whoever wants to draw doesn't always: there may be no card. [CR 121.3]
+            out += at_once(t, last, slot(wants), name, []) if drew else [for_all(last, did)]
+        elif len(does) == 1 and (all_ := offered(t, who, first, name)):
+            out = all_
         else:
             raise Refused(m[0])
     else:
@@ -137,6 +134,12 @@ def who_did(t: Text, m: re.Match[str]) -> list[str]:
         t.that_player = None
         return [*map(write, out), write(in_turn(read(group), [read(e) for e in then]))]
     return [*map(write, out), *they_each(t, group, as_you(m[5], True, True), False)]
+
+
+@last_rule(rf"({WHO}) ((?!may )[^.]+)\. If they can't, they ([^.]+)")
+def each_who_cant(t: Text, m: re.Match[str]) -> list[str]:
+    """ "Each player sacrifices a creature. If they can't, they lose 3 life"."""
+    return t.clause(f"{m[1]} {m[2]}. {m[1][:1].upper()}{m[1][1:]} who can't {m[3]}")
 
 
 def which(t: Text, said: str, name: str) -> list[str]:
