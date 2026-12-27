@@ -60,6 +60,10 @@ def limited(t: Text, text: str) -> list[str]:
     if len(new) + len(chosen) != 1:
         raise Refused(f"which of them are to be so: {m[0]!r}")
     if new:
+        # Of "exile A and B with different names", only B may have been given here.
+        sentence = next((x for x in re.split(r"[.\n]", t.cards.about) if m[0] in x), "")
+        if known and re.search(r"\btarget\b.*\btarget\b", sentence[: sentence.find(m[0])]):
+            raise Refused(f"which of the targets: {m[0]!r}")
         target = t.targets[known]
         if not several(target) or "together" in target:
             raise Refused(m[0])
