@@ -1,0 +1,25 @@
+// Dack Fayden | 3d223847
+(name: "Dack Fayden", mana_cost: "{1}{U}{R}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Dack"], loyalty: 3, abilities: [Activated(cost: [Loyalty(N(1))], body: (targets: [(what: [Player])], effects: [Draw(who: Target(0), count: N(2)), Discard(who: Target(0), count: N(2))])), Activated(cost: [Loyalty(N(-2))], body: (targets: [(what: [Type(Artifact)])], effects: [Lasting(what: Target(0), does: [Control(You)], until: Forever)])), Activated(cost: [Loyalty(N(-6))], body: (effects: [Emblem(abilities: [Triggered(when: Casts(who: You, what: [Targets([In(Battlefield)])]), body: (effects: [Lasting(what: Those(TargetsOf(Triggering), [In(Battlefield)]), does: [Control(You)], until: Forever)]))])]))])
+
+- all that is targeted
+me: Dack Fayden (loyalty 7)
+me hand: Twisted Image; Seeds of Strength; Lava Spike; Shock
+opp: Hill Giant; Craw Wurm; Serra Angel
+activate Dack Fayden #2
+= Dack Fayden loyalty 1
+cast Lava Spike -> opp
+= me board Dack Fayden
+cast Seeds of Strength -> Craw Wurm; Serra Angel; Serra Angel
+= me board Dack Fayden; Craw Wurm; Serra Angel
+= opp board Hill Giant
+to opp main
+to my main
+= me board has Craw Wurm
+
+- not for the spells of others
+me: Dack Fayden (loyalty 7); Hill Giant
+opp hand: Giant Growth
+activate Dack Fayden #2
+to opp main
+opp cast Giant Growth -> Hill Giant
+= me board Dack Fayden; Hill Giant
