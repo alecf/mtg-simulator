@@ -1939,7 +1939,10 @@ class Text(State):
             # Of one of several objects, it would be the first time for each of them.
             if not re.match(r"(?:~|you|enchanted creature|equipped creature) ", p):
                 raise Refused(p)
+            so = len(self.provided)
             when = self.event(m[1])
+            if len(self.provided) > so:
+                raise Refused(p)  # The times when that wasn't so would be counted too.
             before = f"HowOften(when: {when}, during: Earlier)"
             self.provided.append(f"Compare({before}, Eq, N(0))")
             self.per_turn = True
