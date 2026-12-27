@@ -4,6 +4,9 @@
 hash = "45855a4a6fe2"
 status = "definitional"
 note = "Meaning of \"permanent\"; entering and leaving are in 400.7 and 603.6."
+tests = [
+  "python/tests/test_audit_read4.py::test_an_enchanted_player_is_no_permanent",
+]
 
 ["110.2"]
 hash = "594b044a0287"
@@ -73,6 +76,7 @@ tests = [
 hash = "9b0127879424"
 status = "implemented"
 code = [
+  "crates/engine/src/face_down.rs::comes_up",
   "crates/engine/src/types.rs::is_permanent",
 ]
 tests = [

@@ -24,6 +24,7 @@ from ..parse import (
     subtypes,
     words,
 )
+from .effects_values import one
 
 #: Those that the core doesn't read.
 ALSO_PREDEFINED = {"Powerstone", "Mutagen", "Vibranium", "Heartwood", "Walker"}
@@ -36,7 +37,7 @@ KIND = re.compile(
     rf"(?:(?P<p>\d+|X)/(?P<t>\d+|X) )?(?:(?P<colors>{COLOR_WORDS}(?:(?:, |,? and ){COLOR_WORDS})*|"
     r"colorless) )?(?P<legend2>legendary )?(?P<snow2>snow )?(?P<names>(?:[A-Z][\w'-]* )*)"
     r"(?P<types>(?:(?:artifact|enchantment|creature|land|snow) )*)tokens?"
-    r"(?: named (?P<name>(?:~'s |[A-Z])(?:(?! for each )[\w' ,-])*?))?(?P<all> that's all colors)?"
+    r"(?: named (?P<name>(?:~'s |[A-Z])(?:(?! for each | that's )[\w' ,-])*?))?(?P<all> that's all colors)?"
     r"(?P<rest>(?: (?:with|that's|that are|for each|equal to|under|attached) .+)?)"
 )
 #: What can follow the description of a token, from the last to the first.
@@ -56,12 +57,10 @@ class Order:
     def __init__(self, t: Text, who: str, many: str, rest: str) -> None:
         self.t, self.who, self.held = t, who, ""
         self.tapped = self.attacks = False
-        self.counters: list[str] = []
+        self.whom, self.counters = "", list[str]()
         per = None
         while rest:
             if m := re.fullmatch(rf"(.*?) {WHERE}", rest):
-                if m["whom"] and "DealsCombat" not in t.when and "Attacks(" not in t.when:
-                    raise Refused(rest)
                 self.enters(m["state"], m["whom"])
             elif m := re.fullmatch(r"(.*?) under your control", rest):
                 if who != "You":
@@ -104,16 +103,27 @@ class Order:
         self.attacks |= "attacking" in state
         if whom:
             # Attacking whom is their controller's choice otherwise. [CR 508.4]
-            raise Refused(f"attacking{whom}")
+            self.whom = attacked(self.t, whom.strip())
 
     def create(self, token: str) -> str:
         return (
             f"Create({'' if self.who == 'You' else f'who: {self.who}, '}"
             f"{'' if self.count == 'N(1)' else f'count: {self.count}, '}token: {token}"
             f"{', tapped: true' if self.tapped else ''}"
-            f"{', combat: Attacking()' if self.attacks else ''}"
+            f"{f', combat: Attacking({self.whom})' if self.attacks else ''}"
             f"{f', counters: {listing(self.counters)}' if self.counters else ''})"
         )
+
+
+def attacked(t: Text, who: str) -> str:
+    """Whom the token attacks, if that is said."""
+    if who == "that opponent":
+        if not re.match(r"AttacksWith\(who: (?:Players|Opponents), .*whom: \[Opponent\]", t.when):
+            raise Refused(f"attacking {who}")
+        return "whom: TriggeringOther"
+    if not re.match(r"Attacks\(|AttacksWith\(who: You|Damage\(", t.when):
+        raise Refused(f"attacking {who}")
+    return f"whom: {t.player(who)}"
 
 
 def own_name(t: Text, name: str) -> str:
@@ -220,7 +230,7 @@ def tokens(t: Text, m: re.Match[str]) -> list[str]:
 
 
 @rule(
-    rf"(?:({PLAYER}) )?(creates?) ({HOW_MANY}) (tapped |tapped and attacking )?tokens? (?:that's a copy|that're copies|"
+    rf"(?:({PLAYER}) )?(creates?) ({HOW_MANY}) (tapped and attacking |tapped )?tokens? (?:that's a copy|that're copies|"
     r"that are copies|that's copies) of (.+?)(?:,? except ((?s:.+)))?"
 )
 def copies(t: Text, m: re.Match[str]) -> list[str]:
@@ -244,6 +254,8 @@ def copied(t: Text, p: str) -> str:
         return "Host(This)"
     if m := re.fullmatch(r"each (.+)", p):
         return t.all_these(m[1])
+    if p == "that card" and re.match(r"Discards\(", t.when) and not t.together:
+        return one(t, p)
     found = t.thing(p)
     if found.startswith("All("):
         raise Refused(p)
