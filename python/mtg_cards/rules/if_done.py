@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import re
 from copy import deepcopy
+from dataclasses import replace
 
 from ..parse import (
     MADE,
@@ -71,6 +72,8 @@ def paid_with(t: Text, text: str, rest: str) -> tuple[list[str], bool]:
     if x and (t.has_x or not re.fullmatch(r"pay (?:\{[^}]+\})+", text)):
         raise Refused(f"X in {text!r}")
     t.paid_for = paid_things(cost)
+    if t.seen and {"exiled", "discarded", "revealed"} & {*t.paid_for}:
+        t.seen = replace(t.seen, one=None, fresh=False)  # "That card" is what was paid with.
     if t.paid_for and (words := set(re.findall(rf"\b(?:that ({KIND})|its)\b", rest))):
         # "That creature" is what was paid with, if that is one, and nothing else can be meant.
         [(done, one)] = t.paid_for.items() if len(t.paid_for) == 1 else [("", "count: ")]

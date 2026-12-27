@@ -190,3 +190,24 @@ def test_unless_they_do() -> None:
         t = Table(["Centaur Courser"], [name], theirs=["Runeclaw Bear"])
         t.cast(name, yes=pays)
         assert t.names() == ["Centaur Courser"] and t.names(player=1) == left
+
+
+def test_as_many_as_each_has() -> None:
+    """Folio of Fancies: each opponent mills another number of cards."""
+    name = new("Test Folio", "Each opponent mills cards equal to the number of cards in their hand.")
+    t = Table([], [name, "Forest"], their_hand=["Forest"] * 3)
+    t.cast(name)
+    assert (len(t.cards("graveyard", 1)), t.names("graveyard")) == (3, [name])
+
+
+def test_opponents_who_cannot() -> None:
+    """Whoever has no creature couldn't sacrifice one, and you aren't an opponent of yours."""
+    name = new(
+        "Test Toll", "Each player sacrifices a creature. Each opponent who can't loses 3 life."
+    )
+    t = Table([], [name])
+    t.cast(name)
+    assert t.life() == (20, 17)
+    t = Table(["Runeclaw Bear"], [name], ["Grizzly Bears"])
+    t.cast(name)
+    assert t.life() == (20, 20) and t.names(player=1) == []

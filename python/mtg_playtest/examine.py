@@ -185,7 +185,7 @@ def dangling(ron: str) -> list[str]:
                 continue  # Each of them, in the rules for it.
             if not re.search(made.replace("{}", re.escape(name)), ron):
                 out.append(f'{used}("{name}") is used, but nothing sets it')
-    for m in re.finditer(r"\btargets: \[", ron):
+    for m in re.finditer(r"\btargets: \[(?=\()", ron):
         # The effects are in the same brackets as the targets.
         depth, start = 0, m.start()
         while start and depth >= 0:
