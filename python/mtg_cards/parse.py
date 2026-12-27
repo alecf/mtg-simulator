@@ -7162,7 +7162,7 @@ class Parser(Card):
                 raise Refused(effect)  # It would have to be somewhere else for that.
             effect = t.from_graveyard(effect)
             zone = "Graveyard"
-        if "this card" in effect:
+        if "this card" in effect and zone != "Exile":
             raise Refused(effect)
         others = re.search(
             r"(?:Sacrifice|Discard|Exile|Tap|Return|Reveal) (?!~|this card|enchanted)", cost

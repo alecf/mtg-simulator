@@ -18,8 +18,8 @@ def compared_with(t: Text) -> str:
         if t.it is not None or "ax: " in t.targets[objects[0]] or "In(Stack)" in str(t.targets):
             raise Refused("than which")
         return f"Target({objects[0]})"
-    if t.it is None:
-        raise Refused("than what")
+    if t.it is None or t.it == "Triggering" and not t.when:
+        raise Refused("than what")  # While an event is matched, it isn't known what it is about.
     return t.it
 
 
