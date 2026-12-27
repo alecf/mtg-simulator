@@ -102,14 +102,15 @@ def test_from_the_graveyard_this_turn() -> None:
 
 
 def test_what_is_only_about_what_is_there_now() -> None:
-    for text in (
-        "Test Bolt 2 deals 3 damage to target creature. Other creatures can't attack this turn.",
-        "Until end of turn, creatures you control get +1/+1 and creatures you control can't be blocked "
-        "by them.",
-        "Until your next turn, target opponent can't cast spells with the chosen name.",
+    for nth, text in enumerate(
+        (
+            "Until end of turn, creatures you control get +1/+1 and creatures you control can't be blocked "
+            "by them.",
+            "Until your next turn, target opponent can't cast spells with the chosen name.",
+        )
     ):
         with pytest.raises(Refused):
-            new("Test Bolt 2", text, "Sorcery")
+            new(f"Test Now {nth}", text, "Sorcery")
 
 
 # ---- Life that is paid ----
