@@ -49,8 +49,8 @@ def meaning(text: str, types: str = "Sorcery") -> str:
         # A number of their own for each of them.
         (
             "Each opponent loses 1 life for each creature card in their graveyard.",
-            f'ForEach(what: Opponents, slot: "they", do: [LoseLife(who: {THEY}, amount: '
-            f"Count(All([Type(Creature), In(Graveyard), OwnedBy({THEY})])))])",
+            'ForEach(what: Opponents, slot: "each", do: [LoseLife(who: Slot("each"), amount: '
+            'Count(All([Type(Creature), In(Graveyard), OwnedBy(Slot("each"))])))])',
         ),
         # Who is who.
         (

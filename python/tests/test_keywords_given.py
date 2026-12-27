@@ -203,9 +203,6 @@ def test_spells(text: str, expected: str) -> None:
         # They aren't what they were called any more.
         "When this creature enters, gain control of all artifacts your opponents control until end "
         "of turn. Untap them.",
-        # Which rules there are for "them" would change as others enter.
-        "When this creature enters, goad all creatures your opponents control. Until your next "
-        "turn, those creatures can't block.",
         # What its power counts for isn't something the engine has for Mounts and Vehicles.
         'When this creature enters, create a 1/1 colorless Pilot creature token with "This token '
         'saddles Mounts and crews Vehicles as though its power were 2 greater."',

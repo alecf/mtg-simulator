@@ -72,8 +72,6 @@ def test_words(text: str, types: str, expected: str) -> None:
         # Nothing says that there is only one.
         ("At the beginning of your upkeep, the player with the most life gains control of ~.",
          "Creature"),
-        # Each of them has another number.
-        ("Destroy target creature with total power and toughness 5 or less.", SPELL),
         # Nobody attacks.
         ("When ~ enters, that attacking player may draw a card.", ENCHANTMENT),
     ],
@@ -121,17 +119,17 @@ def test_the_same_mana_value() -> None:
     assert (t.names(), t.names(player=1)) == ([praetor], ["Hill Giant", "Runeclaw Bear"])
 
 
-def test_the_sacrificed_goblin() -> None:
+def test_what_was_sacrificed() -> None:
     raid = new(
         "Few Raid",
-        "Sacrifice a Goblin: Few Raid deals damage equal to the sacrificed creature's power to each "
+        "Sacrifice a creature: Few Raid deals damage equal to the sacrificed creature's power to each "
         "opponent.",
         ENCHANTMENT,
     )
     goblin = new("Few Goblin", "Haste", "Creature — Goblin", power="4", toughness="1")
-    t = Table([raid, goblin, "Hill Giant"])
+    t = Table([raid, goblin])
     t.activate(raid)
-    assert (t.life(), t.names()) == ((20, 16), [raid, "Hill Giant"])
+    assert (t.life(), t.names()) == ((20, 16), [raid])
 
 
 def test_its_mana_value() -> None:

@@ -208,7 +208,8 @@ def all_like(t: Text, p: str) -> str:
         raise Refused("other than which")
     p = re.sub(r"^(?:all |the )", "", p)
     if p in ("those creatures", "them", "they"):
-        return t.thing("those creatures")
+        # Numbers are asked of them as they last were on the battlefield. [CR 608.2h]
+        return "Triggering" if t.group == "Now(Triggering)" else t.thing("those creatures")
     return f"All({listing(t.filters(p.removesuffix(' on the battlefield')))})"
 
 
