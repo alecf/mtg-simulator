@@ -218,6 +218,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/card_parts.rs::gutter_grime",
+  "python/tests/test_rules_statics.py::test_the_equipment_in_the_ability_that_it_gives",
 ]
 examples = [
   { hash = "7e00abcdee22", tests = ["crates/cards/tests/rules/card_parts.rs::gutter_grime"] },

@@ -162,6 +162,7 @@ tests = [
   "crates/cards/tests/rules/interactions.rs::exchanging_life_one_way",
   "crates/cards/tests/rules/limits.rs::exchanging_life_totals",
   "crates/cards/tests/rules/multiplayer.rs::reverse_the_sands",
+  "python/tests/test_rules_statics.py::test_life_that_cannot_change",
 ]
 
 ["119.8"]

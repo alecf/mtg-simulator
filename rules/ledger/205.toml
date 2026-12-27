@@ -23,6 +23,9 @@ tests = [
   "crates/cards/tests/rules/layers.rs::imprisoned_in_the_moon",
   "crates/cards/tests/rules/text.rs::witness_protection",
   "crates/cards/tests/rules/upheaval.rs::no_longer_a_forest",
+  "python/tests/test_rules_statics.py::test_a_god_without_enough_devotion",
+  "python/tests/test_rules_statics_rare.py::test_a_creature_that_becomes_a_land",
+  "python/tests/test_rules_statics_single.py::test_all_that_it_was_is_lost",
 ]
 
 ["205.1b"]
