@@ -1,0 +1,25 @@
+// Jace, Mirror Mage | e2447d96
+(name: "Jace, Mirror Mage", mana_cost: "{1}{U}{U}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Jace"], loyalty: 4, abilities: [Named(word: Kicker, cost: [Mana("{2}")]), Triggered(when: Moves(what: [This], to: Battlefield), only_if: Paid("Kicker"), body: (effects: [Create(token: CopyOf(of: This, except: [Is([Supertypes(lose: [Legendary])]), Loyalty(N(1))]))])), Activated(cost: [Loyalty(N(1))], body: (effects: [Act(act: Scry, count: N(2))])), Activated(cost: [Loyalty(N(0))], body: (effects: [Draw(who: You, slot: "it"), Reveal(what: Slot("it")), RemoveCounters(kind: "loyalty", count: ManaValue(Slot("it")), from: This)]))])
+
+- kicked
+me hand: Jace, Mirror Mage
+opp hand: Vindicate
+cast Jace, Mirror Mage -> kicked 2
+= me count Jace, Mirror Mage 2
+= me untapped 15
+to opp main
+opp cast Vindicate -> Jace, Mirror Mage
+= Jace, Mirror Mage loyalty 1
+
+- not
+me hand: Jace, Mirror Mage
+cast Jace, Mirror Mage
+= me count Jace, Mirror Mage 1
+
+- a card
+me: Jace, Mirror Mage (loyalty 4)
+me library: Mind Stone
+activate Jace, Mirror Mage #2
+= me hand Mind Stone
+= opp saw Mind Stone
+= Jace, Mirror Mage loyalty 2

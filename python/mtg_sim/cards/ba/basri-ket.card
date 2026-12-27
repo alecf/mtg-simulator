@@ -1,0 +1,13 @@
+// Basri Ket | 2aacc9b8
+(name: "Basri Ket", mana_cost: "{1}{W}{W}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Basri"], loyalty: 3, abilities: [Activated(cost: [Loyalty(N(1))], body: (targets: [(what: [Type(Creature)], min: N(0))], effects: [PutCounters(kind: "+1/+1", on: Target(0)), Lasting(what: Target(0), does: [Gain([Keyword(Indestructible)])])])), Activated(cost: [Loyalty(N(-2))], body: (effects: [Delayed(this_turn: true, ability: (when: AttacksWith(who: Players, what: [Type(Creature), Not(Token)]), body: (effects: [Create(count: TriggeringAmount, token: New(colors: [White], types: [Creature], subtypes: ["Soldier"], power: N(1), toughness: N(1)), tapped: true, combat: Attacking())])))])), Activated(cost: [Loyalty(N(-6))], body: (effects: [Emblem(abilities: [Triggered(when: Step(step: BeginCombat, whose: You), body: (effects: [Create(token: New(colors: [White], types: [Creature], subtypes: ["Soldier"], power: N(1), toughness: N(1))), PutCounters(kind: "+1/+1", on: All([Type(Creature), ControlledBy(You)]))]))])]))])
+
+- that many
+me: Basri Ket (loyalty 3); Hill Giant; Runeclaw Bear
+activate Basri Ket #2
+attack Hill Giant; Runeclaw Bear
+= opp life 13
+= me count Soldier 2
+= Soldier 1/1
+= Soldier is white
+= Soldier tapped
+= Basri Ket loyalty 1
