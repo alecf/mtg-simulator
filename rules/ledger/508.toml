@@ -64,6 +64,7 @@ tests = [
   "crates/cards/tests/rules/second_look.rs::one_attacker_each_turn",
   "crates/engine/src/pairing.rs::agrees_with_trying_everything",
   "python/tests/test_rules_statics_newer.py::test_one_condition_within_another",
+  "python/tests/test_rules_statics_tail.py::test_only_behind_a_greater_one",
 ]
 examples = [
   { hash = "9a3becdf5304", tests = ["crates/cards/tests/rules/declaring.rs::two_that_cant_attack_alone"] },
@@ -431,6 +432,7 @@ tests = [
   "crates/cards/tests/rules/declaring.rs::only_against_someone_with_an_island",
   "crates/cards/tests/rules/declaring.rs::unblockable_on_a_condition",
   "crates/cards/tests/rules/triggers.rs::attacking",
+  "python/tests/test_rules_statics_more.py::test_the_defending_player_is_still_that_player_after_combat",
 ]
 
 ["508.5a"]
