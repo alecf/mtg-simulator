@@ -1700,6 +1700,12 @@ impl Game {
                 let spent = o.announced.as_ref().map_or(0, |a| a.spent.len());
                 cmp.holds(spent as i32, *n)
             }
+            Filter::Emblem => matches!(o.kind, ObjKind::Emblem(_)),
+            Filter::Where(c) => {
+                let mut s = s.clone();
+                s.slots.insert("candidate".into(), vec![e]);
+                self.holds(c, &s)
+            }
             Filter::Spell => o.zone == Zone::Stack && !is_ability,
             Filter::TriggeredAbility => matches!(&o.kind, ObjKind::Ability(a) if a.triggered),
             Filter::ActivatedAbility => matches!(&o.kind, ObjKind::Ability(a) if !a.triggered),
