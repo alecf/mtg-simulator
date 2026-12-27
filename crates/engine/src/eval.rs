@@ -1051,7 +1051,8 @@ impl Game {
                 }
                 _ => vec![self.zone(z, s.you)],
             };
-            let ids = lists.into_iter().flatten().filter(|o| !self.is_only_a_copy(**o));
+            let is_one = |o: &&ObjId| z != Zone::Exile || !self.is_only_a_copy(**o);
+            let ids = lists.into_iter().flatten().filter(is_one);
             let ids = ids.map(|o| Entity::Object(*o));
             out.extend(ids.filter(|e| self.has_qualities(*e, filters, s)));
         }

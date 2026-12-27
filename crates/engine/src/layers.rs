@@ -1399,11 +1399,17 @@ fn is_one_question(f: &Filter) -> bool {
 fn is_fixed(v: &Value, layer: Layer) -> bool {
     let same = |r: &Ref| match r {
         Ref::All(what) => what.iter().all(|f| is_settled(f, layer)),
+        Ref::Host(h) => **h == Ref::This,
         r => matches!(r, Ref::This | Ref::You | Ref::Team | Ref::Opponents | Ref::Players),
     };
     match v {
         Value::N(_) => true,
         Value::Count(r) | Value::Life(r) | Value::HandSize(r) | Value::CardsIn(_, r) => same(r),
+        Value::Counters(_, r) | Value::AllCounters(r) => same(r),
+        // Names and mana costs. [CR 613.1c]
+        Value::DifferentNames(r) | Value::Devotion { who: r, .. } => layer > Layer::Text && same(r),
+        Value::Party(r) => layer > Layer::Type && same(r),
+        Value::ColorsAmong(r) => layer > Layer::Color && same(r),
         Value::TypesAmong(r) => layer > Layer::Type && same(r),
         Value::Sum(v) => v.iter().all(|v| is_fixed(v, layer)),
         Value::Times(_, v) | Value::Half { of: v, .. } => is_fixed(v, layer),
@@ -1419,12 +1425,18 @@ fn is_settled(f: &Filter, layer: Layer) -> bool {
         }
         Filter::Not(f) => is_settled(f, layer),
         Filter::This | Filter::Other | Filter::In(_) | Filter::Token | Filter::Tapped => true,
-        Filter::Commander => true,
+        Filter::Commander | Filter::Untapped | Filter::HasCounter(_) | Filter::FaceDown => true,
         Filter::Stickered(_) => true,
+        Filter::AttachedTo(v) => v.iter().all(|f| is_settled(f, layer)),
+        Filter::Named(_) => layer > Layer::Text,
+        Filter::Has(_) => layer > Layer::Ability,
         Filter::Topmost(v) => v.iter().all(|f| is_settled(f, layer)),
-        Filter::Among(r) => matches!(r, Ref::Host(h) if **h == Ref::This),
+        Filter::Among(r) => match r {
+            Ref::Host(h) => **h == Ref::This,
+            r => *r == Ref::This,
+        },
         Filter::Type(_) | Filter::Subtype(_) | Filter::Supertype(_) => layer > Layer::Type,
-        Filter::Color(_) => layer > Layer::Color,
+        Filter::Color(_) | Filter::Colorless => layer > Layer::Color,
         Filter::OwnedBy(r) => matches!(r, Ref::You | Ref::Team | Ref::Opponents),
         Filter::ControlledBy(r) => {
             layer > Layer::Control && matches!(r, Ref::You | Ref::Team | Ref::Opponents)
