@@ -125,6 +125,7 @@ tests = [
   "crates/cards/tests/rules/second_look.rs::an_additional_time_from_something_that_died_too",
   "crates/cards/tests/rules/triggers.rs::attacking_twice_as_hard",
   "crates/cards/tests/rules/triggers.rs::triggering_an_additional_time",
+  "python/tests/test_rules_statics.py::test_abilities_that_trigger_again",
 ]
 
 ["603.2e"]
