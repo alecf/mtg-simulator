@@ -201,6 +201,10 @@ impl Block {
     pub fn new(effects: Effects) -> Self {
         Block { effects, next: 0, each: None, group: None }
     }
+    /// Whether nothing is left to do, neither once nor for anything else.
+    pub fn is_done(&self) -> bool {
+        self.next >= self.effects.len() && self.each.as_ref().is_none_or(|e| e.left.is_empty())
+    }
     /// At its end, which is where the first of `left` is taken.
     pub fn for_each(effects: Effects, slot: Slot, left: Vec<Entity>) -> Self {
         Block {
