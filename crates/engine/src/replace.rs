@@ -975,8 +975,8 @@ impl Game {
             let Event::LoseLife { player, .. } = x.event else { continue };
             let others = all.iter().enumerate().filter(|(j, _)| *j != i).filter_map(|(_, c)| *c);
             let same = self.sharers(player);
-            let sum: i32 = others.filter(|c| same.contains(&c.0)).map(|c| c.1).sum();
-            x.life = self.player(player).life + sum;
+            let sum: i32 = others.filter(|c| same.contains(&c.0)).fold(0, |n, c| n.saturating_add(c.1));
+            x.life = self.player(player).life.saturating_add(sum);
         }
     }
     /// What an effect adds to the damage event itself: life for the damage it has prevented.
