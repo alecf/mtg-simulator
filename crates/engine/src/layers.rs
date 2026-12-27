@@ -6,6 +6,7 @@
 //! effect exists, what it applies to, and what it does.
 
 use crate::{
+    calm::Looks,
     card::{
         Ability, Affected, Cant, Chosen, Condition, Cost, Except, Filter, HandSize, Keyword,
         Modify, Ref, Slot, Static, Until, Value,
@@ -23,7 +24,7 @@ use crate::{
     words::{self, Word},
 };
 use serde::{Deserialize, Serialize};
-use std::{borrow::Cow, sync::Arc};
+use std::{borrow::Cow, cell::Cell, sync::Arc};
 
 /// What the object is called in numbers that differ between those affected: "each has
 /// power equal to its mana value".
@@ -223,6 +224,8 @@ struct Other {
     stored: Vec<Arc<Active>>,
     /// Those that have some because of how they were cast, or because of stickers or counters.
     of_objects: Vec<ObjId>,
+    /// What those that were found so far look at.
+    looks: Cell<Looks>,
 }
 
 impl Active {
@@ -262,7 +265,18 @@ impl Game {
     /// Work out the characteristics and controllers of everything from scratch.
     /// [CR 613.1, 613.5]
     pub(crate) fn apply_layers(&mut self) {
-        self.apply_layers_through(Layer::Switch);
+        if let Some((now, changed)) = self.objects.stirred() {
+            let (looks, seen) = now;
+            // Those that they passed over make no difference as long as they would again.
+            let passes = |id: &ObjId| self.present(*id).is_none_or(|o| self.is_plain(o));
+            if (changed.is_empty() || !looks.at(Looks::ELSEWHERE))
+                && changed.iter().all(passes)
+                && self.seen(looks) == seen
+            {
+                return self.objects.stay_calm(now, &changed);
+            }
+        }
+        let looks = self.apply_layers_through(Layer::Switch);
         for id in self.battlefield.clone() {
             let world = self.chars(id).supertypes.contains(crate::types::Supertype::World);
             if world != self.obj(id).world_since.is_some() {
@@ -270,15 +284,19 @@ impl Game {
                 self.objects.get_mut(id).world_since = world.then_some(now);
             }
         }
+        if looks != Looks::ANYTHING {
+            let now = (looks, self.seen(looks));
+            self.objects.stay_calm(now, &[]);
+        }
     }
-    fn apply_layers_through(&mut self, last: Layer) {
-        self.apply_first_layer();
+    fn apply_layers_through(&mut self, last: Layer) -> Looks {
+        let mut looks = self.apply_first_layer();
         // Those whose own abilities may have continuous effects.
         let mut sources = vec![];
         // Those whose characteristics can differ from the base values without any.
         let mut special = vec![];
         let mut changed = vec![];
-        let mut other = Other { stored: self.stored(), of_objects: vec![] };
+        let mut other = Other { stored: self.stored(), of_objects: vec![], looks: Cell::default() };
         for id in self.unusual_objects() {
             let o = self.obj(id);
             let anywhere = o.works_in(Zone::Battlefield);
@@ -298,6 +316,15 @@ impl Game {
             if o.current.is_some() || o.controller != o.first_controller {
                 changed.push(id);
             }
+            if !o.stickers.is_empty() {
+                looks = Looks::ANYTHING;
+            }
+        }
+        if self.config.deploy_creatures
+            || !self.config.ranges.is_empty()
+            || self.turns_away().next().is_some()
+        {
+            looks = Looks::ANYTHING;
         }
         for id in &changed {
             let o = self.objects.get_mut(*id);
@@ -312,7 +339,7 @@ impl Game {
                 self.apply_counters(id);
                 self.finish(id);
             }
-            return;
+            return looks;
         }
         // The effects that have begun, and what they apply to.
         let mut begun: Vec<Arc<Active>> = vec![];
@@ -329,6 +356,7 @@ impl Game {
                 self.finish(id);
             }
         }
+        looks.and(other.looks.get())
     }
     /// All objects that are there but for cards that are plain. Those found to be so are passed
     /// over until something happens to them.
@@ -353,22 +381,31 @@ impl Game {
         };
         all.map(one).collect()
     }
-    /// Whether this is a card that nothing has happened to and that has no continuous effects off
-    /// the battlefield, in a zone where nothing else can make a difference. The layers leave it alone.
+    /// Whether nothing has happened to this and it has no continuous effects, in a zone where nothing
+    /// else can make a difference. The layers leave it alone.
     fn is_plain(&self, o: &Object) -> bool {
-        o.zone != Zone::Battlefield
-            && matches!(o.kind, ObjKind::Card(c) if self.card(c).plain)
+        let quiet = match o.kind {
+            ObjKind::Card(c) if self.card(c).plain => true,
+            // Copies that aren't on the stack are looked for among the others.
+            ObjKind::Copy(_) if o.zone != Zone::Stack => false,
+            ObjKind::Card(_) | ObjKind::Copy(_) | ObjKind::Ability(_) => {
+                let works = o.zone == Zone::Command && o.controller.is_some();
+                !works && !self.base_chars(o).has_effects_elsewhere()
+            }
+            _ => false,
+        };
+        quiet
+            && o.zone != Zone::Battlefield
             && o.current.is_none()
             && o.copiable.is_none()
-            && o.face_down.is_none()
-            && o.announced.is_none()
+            && o.cast_as().is_none()
             && o.counters.is_empty()
             && o.stickers.is_empty()
             && o.controller == o.first_controller
     }
     /// Copy effects set all copiable values to what was settled when they began, so only
     /// the last one matters, and none of them depends on another. [CR 613.2, 613.2a]
-    fn apply_first_layer(&mut self) {
+    fn apply_first_layer(&mut self) -> Looks {
         let mut copies = self.unusual_objects();
         copies.retain(|id| self.obj(*id).copiable.is_some());
         for id in copies {
@@ -395,6 +432,7 @@ impl Game {
             let mut words = self.obj(*id).linked.values().flat_map(|l| l.words.values());
             words.any(|w| matches!(w, Chosen::Copy(_)))
         });
+        let looks = if from.is_empty() { Looks::NOTHING } else { Looks::ANYTHING };
         from.sort_by_key(|id| self.obj(*id).timestamp);
         self.merge_with_copies();
         for id in from {
@@ -411,6 +449,7 @@ impl Game {
                 }
             }
         }
+        looks
     }
     fn merge_with_copies(&mut self) {
         let merged = self.battlefield.iter().chain(&self.phased_out);
@@ -423,17 +462,20 @@ impl Game {
     /// Being double-faced isn't one of these. [CR 712.6d, 707.8, 716.2b, 719.2a, 721.2b]
     /// A copy of something that is another side of a card is that side. [CR 716.3c, 719.3c, 719.3d, 721.3c]
     pub(crate) fn copiable(&self, id: ObjId) -> Chars {
+        let base = (**self.copiable_base(id)).clone();
+        let other = base.other.filter(|s| !s.layout.is_double_faced());
+        Chars { since: 0, designations: Designations::EMPTY, other, ..base }
+    }
+    /// The same but for a few things that copies don't have. Its abilities are all there.
+    pub(crate) fn copiable_base(&self, id: ObjId) -> &Arc<Chars> {
         let o = self.obj(id);
         let whole = self.ordinary_chars(o);
-        let base = match (&o.face_down, &o.copiable) {
+        match (&o.face_down, &o.copiable) {
             (Some(f), _) => &f.chars,
             // Also of a spell that is one half. [CR 709.5b]
             (None, None) if whole.other.as_ref().is_some_and(|s| s.layout == Layout::Room) => whole,
             _ => self.before_status(o),
-        };
-        let base = (**base).clone();
-        let other = base.other.filter(|s| !s.layout.is_double_faced());
-        Chars { since: 0, designations: Designations::EMPTY, other, ..base }
+        }
     }
     /// What a token or another copy is made with, if it is made as a copy of this: both faces if
     /// it is double-faced, with the same one up. `change` is what comes after "except".
@@ -634,6 +676,10 @@ impl Game {
         let known = begun.iter().chain(&other.stored);
         let mut out: Vec<Arc<Active>> =
             known.filter(|e| here(e.source.all(), e.defining())).cloned().collect();
+        let look = |now: Looks| other.looks.set(other.looks.get().and(now));
+        for e in &out {
+            e.source.all().iter().for_each(|m| look(Looks::of(m)));
+        }
         for &id in sources {
             let (o, c) = (self.obj(id), self.chars(id));
             let you = o.controller.unwrap_or(o.owner);
@@ -643,9 +689,15 @@ impl Game {
                     Ability::Static(s)
                         if here(&s.does, false) && o.works_in(s.zone) != s.elsewhere =>
                     {
+                        look(s.only_if.as_ref().map_or(Looks::NOTHING, Looks::of_condition));
+                        look(Looks::of_filters(&s.what));
+                        s.does.iter().for_each(|m| look(Looks::of(m)));
                         Source::Static(s.clone())
                     }
-                    Ability::Defines(v) if here(v, true) => Source::Defines(v.clone()),
+                    Ability::Defines(v) if here(v, true) => {
+                        v.iter().for_each(|m| look(Looks::of(m)));
+                        Source::Defines(v.clone())
+                    }
                     _ => continue,
                 };
                 let which = c.ability_id(i);
@@ -667,6 +719,7 @@ impl Game {
         let odd = || other.of_objects.iter().map(|id| self.obj(*id));
         for o in odd() {
             let Some(does) = o.cast_as().filter(|does| here(does, false)) else { continue };
+            does.iter().for_each(|m| look(Looks::of(m)));
             out.push(Arc::new(Active {
                 key: Key::Cast(o.id),
                 order: (o.timestamp, true, o.id, 0, 0),
@@ -748,9 +801,18 @@ impl Game {
             return 0;
         }
         // Most effects can't depend on another in this layer, whatever that one does.
-        let taken = left.iter().any(|e| e.parts(layer).any(takes_abilities));
+        let takes = |e: &Active| {
+            e.parts(layer).any(|m| match m {
+                // Only that of a basic land takes any. [CR 305.7]
+                Modify::ChosenType { .. } => {
+                    takes_abilities(&self.settle(m, &e.scope(self), e.scope.source))
+                }
+                m => takes_abilities(m),
+            })
+        };
+        let taken = left.iter().any(|e| takes(e));
         let could = |e: &Arc<Active>| {
-            !settled(e) && (taken && e.on.is_none() || fits(e) || could_depend(e, layer))
+            !settled(e) && (taken && e.on.is_none() || fits(e) || could_depend(e, layer, types))
         };
         let free: Vec<_> = left.iter().map(|e| !could(e)).collect();
         if free.iter().all(|f| *f) {
@@ -1342,7 +1404,6 @@ fn takes_abilities(m: &Modify) -> bool {
         Modify::Subtypes { types, keep } => {
             !keep && types.iter().any(|t| t.basic_land_color().is_some())
         }
-        Modify::ChosenType { keep, .. } => !keep,
         _ => false,
     }
 }
@@ -1381,8 +1442,9 @@ fn types_after(now: CardTypes, m: &Modify) -> CardTypes {
     }
 }
 /// Whether what this effect applies to or does, or the condition for it, could be changed by
-/// something applied in this layer. It may say yes for no reason. [CR 613.8a]
-fn could_depend(e: &Active, layer: Layer) -> bool {
+/// something applied in this layer, where `types` says whether anything sets card types. It may
+/// say yes for no reason. [CR 613.8a]
+fn could_depend(e: &Active, layer: Layer, types: bool) -> bool {
     let plain = |m: &Modify| match m {
         Modify::Base { power, toughness } => {
             power.iter().chain(toughness).all(|v| is_fixed(v, layer))
@@ -1397,9 +1459,10 @@ fn could_depend(e: &Active, layer: Layer) -> bool {
         return true;
     }
     let Source::Static(s) = &e.source else { return !e.parts(layer).all(plain) };
+    let same = |f: &Filter| layer == Layer::Type && !types && matches!(f, Filter::Type(_));
     s.only_if.is_some()
         || !e.parts(layer).all(plain)
-        || e.on.is_none() && !s.what.iter().all(|f| is_settled(f, layer))
+        || e.on.is_none() && !s.what.iter().all(|f| same(f) || is_settled(f, layer))
 }
 /// Whether its numbers can't depend on which object it changes. If in doubt, they do.
 fn is_same_for_all(m: &Modify) -> bool {
@@ -1445,11 +1508,17 @@ fn is_one_question(f: &Filter) -> bool {
 fn is_fixed(v: &Value, layer: Layer) -> bool {
     let same = |r: &Ref| match r {
         Ref::All(what) => what.iter().all(|f| is_settled(f, layer)),
+        Ref::Host(h) => **h == Ref::This,
         r => matches!(r, Ref::This | Ref::You | Ref::Team | Ref::Opponents | Ref::Players),
     };
     match v {
         Value::N(_) => true,
         Value::Count(r) | Value::Life(r) | Value::HandSize(r) | Value::CardsIn(_, r) => same(r),
+        Value::Counters(_, r) | Value::AllCounters(r) => same(r),
+        // Names and mana costs. [CR 613.1c]
+        Value::DifferentNames(r) | Value::Devotion { who: r, .. } => layer > Layer::Text && same(r),
+        Value::Party(r) => layer > Layer::Type && same(r),
+        Value::ColorsAmong(r) => layer > Layer::Color && same(r),
         Value::TypesAmong(r) | Value::BasicLandTypes(r) => layer > Layer::Type && same(r),
         Value::Sum(v) | Value::Max(v) | Value::Min(v) => v.iter().all(|v| is_fixed(v, layer)),
         Value::Times(_, v) | Value::Half { of: v, .. } | Value::Share { of: v, .. } => {
@@ -1467,12 +1536,18 @@ fn is_settled(f: &Filter, layer: Layer) -> bool {
         }
         Filter::Not(f) => is_settled(f, layer),
         Filter::This | Filter::Other | Filter::In(_) | Filter::Token | Filter::Tapped => true,
-        Filter::Commander => true,
+        Filter::Commander | Filter::Untapped | Filter::HasCounter(_) | Filter::FaceDown => true,
         Filter::Stickered(_) => true,
+        Filter::AttachedTo(v) => v.iter().all(|f| is_settled(f, layer)),
+        Filter::Named(_) => layer > Layer::Text,
+        Filter::Has(_) => layer > Layer::Ability,
         Filter::Topmost(v) => v.iter().all(|f| is_settled(f, layer)),
-        Filter::Among(r) => matches!(r, Ref::Host(h) if **h == Ref::This),
+        Filter::Among(r) => match r {
+            Ref::Host(h) => **h == Ref::This,
+            r => *r == Ref::This,
+        },
         Filter::Type(_) | Filter::Subtype(_) | Filter::Supertype(_) => layer > Layer::Type,
-        Filter::Color(_) => layer > Layer::Color,
+        Filter::Color(_) | Filter::Colorless => layer > Layer::Color,
         Filter::OwnedBy(r) => matches!(r, Ref::You | Ref::Team | Ref::Opponents),
         Filter::ControlledBy(r) => {
             layer > Layer::Control && matches!(r, Ref::You | Ref::Team | Ref::Opponents)

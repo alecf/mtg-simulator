@@ -76,6 +76,7 @@ tests = [
   "crates/cards/tests/rules/more_ways.rs::an_ability_in_exile",
   "crates/cards/tests/rules/ranges.rs::aether_storm",
   "crates/cards/tests/rules/wanted_more.rs::an_ability_is_copied",
+  "crates/cards/tests/rules/x.rs::exiling_itself_from_the_graveyard",
 ]
 
 ["602.2a"]
@@ -127,6 +128,7 @@ tests = [
   "crates/cards/tests/rules/wanted.rs::x_cannot_be_zero",
   "crates/cards/tests/rules/wanted_costs.rs::an_ability_that_costs_less_for_each",
   "crates/cards/tests/rules/wanted_last.rs::not_the_target_of_abilities_only",
+  "crates/cards/tests/rules/x.rs::a_mode_and_an_ability_for_some_x",
   "crates/cards/tests/rules/x.rs::x_defined_by_the_ability",
 ]
 
