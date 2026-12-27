@@ -1226,7 +1226,8 @@ def either(t: Text, p: str) -> str | None:
         ):
             # "An opponent sacrifices a nontoken permanent or discards a permanent card".
             who = re.match(rf"(?:{WHO}) ", first)
-            if not who:
+            # "Play a land or cast a spell from exile": the land comes from there too.
+            if not who or (" from " in second and " from " not in first):
                 continue
             second = who[0] + second
         states = [deepcopy(t), deepcopy(t)]
