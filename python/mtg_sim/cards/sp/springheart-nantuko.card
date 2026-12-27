@@ -1,0 +1,40 @@
+// Springheart Nantuko | 6e82d029
+(name: "Springheart Nantuko", mana_cost: "{1}{G}", types: [Enchantment, Creature], subtypes: ["Insect", "Monk"], power: 1, toughness: 1, abilities: [Named(word: Bestow, cost: [Mana("{1}{G}")]), Static(what: [Among(Host(This))], does: [Boost(power: N(1), toughness: N(1))]), Triggered(when: Moves(what: [Type(Land), ControlledBy(You)], to: Battlefield), body: (effects: [If(cond: Is(Host(This), [Type(Creature), ControlledBy(You)]), then: [MayPay(cost: [Mana("{1}{G}")], then: [Create(token: CopyOf(of: Host(This)), slot: "made")])]), If(cond: Compare(Count(Slot("made")), Eq, N(0)), then: [Create(token: New(colors: [Green], types: [Creature], subtypes: ["Insect"], power: N(1), toughness: N(1)))])]))])
+
+- a copy of the creature
+me: Hill Giant
+me hand: Island; Springheart Nantuko
+cast Springheart Nantuko #2
+play Island -> yes
+= me count Giant 2
+= me count Insect 0
+= me untapped 17
+
+- not paid
+me: Hill Giant
+me hand: Island; Springheart Nantuko
+cast Springheart Nantuko #2
+play Island -> no
+= me count Giant 1
+= me count Insect 1
+= Insect 1/1
+= Insect is green
+
+- alone
+me: Springheart Nantuko
+me hand: Island
+play Island
+= me count Insect 2
+= me untapped 21
+
+- on a creature of an opponent, and not their land
+opp: Hill Giant
+me hand: Island; Springheart Nantuko
+opp hand: Island
+cast Springheart Nantuko #2
+play Island
+= me count Insect 1
+= me count Giant 0
+to opp main
+opp play Island
+= me count Insect 1
