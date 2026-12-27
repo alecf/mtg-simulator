@@ -4360,7 +4360,7 @@ def being(t: Text, p: str, own: bool, number_of: Callable[[str], str]) -> list[s
     if shown == "all colors" and not keep:
         return [f"Colors(colors: {listing(COLORS.values())})"]
     still = re.fullmatch(
-        r"(.+?) (?:that's|that is|that are) still (?:an? )?(lands?|artifacts?)", shown
+        r"(.+?) (?:that's|that is|that are) still (?:an? )?(lands?|artifacts?|planeswalkers?)", shown
     )
     if still:
         shown = still[1]
@@ -4470,7 +4470,7 @@ def lasting(t: Text, who: str, text: str, until: str, value: str | None = None) 
 
 
 CLAUSE_LASTS = re.compile(
-    rf"(?:({LASTS}), )?(.+?)(?: ({LASTS}))?(?:, where X is ([^.]+))?(\. (?:It's|They're) still (?:an? )?(?:lands?|artifacts?))?",
+    rf"(?:({LASTS}), )?(.+?)(?: ({LASTS}))?(?:, where X is ([^.]+))?(\. (?:It's|They're|~ is) still (?:an? )?(?:lands?|artifacts?|planeswalkers?))?",
     re.S,
 )
 
@@ -6036,6 +6036,14 @@ class Draft:
     holes: list[tuple[str, str]]
 
 
+#: Where the short name of a card isn't the card: "a Jace planeswalker", "a token named Ajani's
+#: Pridemate", "empower Jace 2".
+OTHER_USE = (
+    r"(?<!\ba )(?<!\ban )(?<!\bnon-)(?<!named )(?<!reate )(?<!mpower )(?<!other )",
+    r"(?! planeswalker)(?! sculptor)",
+)
+
+
 class Parser:
     """Needs to know all subtypes, to tell Elves from Merfolk."""
 
@@ -6408,13 +6416,18 @@ class Parser:
         stats = (
             ("loyalty",) if "Spacecraft" in names else ("power", "toughness", "loyalty", "defense")
         )
+        announced = c.get("loyalty") == "X"
         for stat in stats:
             if (v := c.get(stat)) is not None:
+                if announced and stat == "loyalty":
+                    v = "0"  # It enters with X counters, see below. [CR 306.5b]
                 if not v.isdigit():
                     v = self.hole(f"{stat} {v}", Refused(f"{stat} {v}"))
                 parts.append(f"{stat}: {v}")
         spell = bool({"Instant", "Sorcery"} & set(types))
         text, has_x = self.clean(c), "{X}" in c.get("mana_cost", "")
+        if announced:
+            text += "\n~ enters with X loyalty counters on it."
         self.about = text
         if re.search(r"^LEVEL \d", text, re.M):
             abilities = leveler(self, text)
@@ -6433,9 +6446,15 @@ class Parser:
         names = [c["name"]]
         if "Legendary" in c["type_line"] and "," in c["name"]:
             names.append(c["name"].partition(",")[0])
-        for n in names:
+        # "Sorin" for "Sorin the Mirthless". It can also be a planeswalker type, or part of a name.
+        first = c["name"].partition(" ")[0]
+        short = "Legendary" in c["type_line"] and len(first) > 3 and names == [c["name"]]
+        if short and ("Planeswalker" in c["type_line"] or first not in self.subtypes):
+            names.append(first)
+        for i, n in enumerate(names):
             # In quotation marks it isn't what has the ability, so that is left as it is.
-            text = re.sub(rf'"[^"]*"|(?<![\w-]){re.escape(n)}(?![\w-])',
+            alone = OTHER_USE if i else ("", "")
+            text = re.sub(rf'"[^"]*"|(?<![\w-]){alone[0]}{re.escape(n)}(?![\w-]){alone[1]}',
                           lambda m: m[0] if m[0].startswith('"') else "~", text)  # fmt: skip
             if " and " in n:  # "Whenever Aang and La attack".
                 text = re.sub(r"~ (attack|enter|leave|block)\b", r"~ \1s", text)
@@ -6455,7 +6474,9 @@ class Parser:
             # He and she are always the card itself.
             text = re.sub(r"\b(?:his|her) (owner|other types)", r"its \1", text)
             text = re.sub(r"\b(?:his|her) (power|toughness|mana value|loyalty)\b", r"~'s \1", text)
-            text = re.sub(r"\b(?:[Hh]e|[Ss]he|him|her)\b(?!')", "~", text)
+            text = re.sub(r"\b(?:his|her) (loyalty abilities)\b", r"~'s \1", text)
+            text = re.sub(r"\b(?:[Hh]e|[Ss]he)'s\b", "~ is", text)
+            text = re.sub(r"\b(?:[Hh]e|[Ss]he|him|her|himself|herself)\b(?!')", "~", text)
         # Not the spell that made it trigger.
         text = text.replace(
             "if ~ is an enchantment, it becomes", "if ~ is an enchantment, ~ becomes"
