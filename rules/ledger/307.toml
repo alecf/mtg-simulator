@@ -10,6 +10,8 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/card_parts.rs::kindred_sorceries",
+  "python/tests/test_rules_statics_late.py::test_only_fists_in_combat",
+  "python/tests/test_rules_statics_players.py::test_spells_only_as_sorceries",
 ]
 
 ["307.2"]
