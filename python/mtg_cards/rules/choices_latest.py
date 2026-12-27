@@ -177,7 +177,7 @@ LINES: dict[str, list[str]] = {
             'CastFree(what: Slot("two"))',
             'Choose(from: [In(Exile), Among(Slot("two"))], slot: "one")',
             'Move(what: Slot("one"), to: Hand)',
-            'Move(what: Those(Slot("all"), [In(Exile), Not(Among(Slot("two")))]), to: Library, bottom: true, random: true)',
+            'Move(what: Those(Slot("all"), [In(Exile), Not(Among(Slot("one")))]), to: Library, bottom: true, random: true)',
         )
     ],
     "~ is all colors.": ["Defines([Colors(colors: [White, Blue, Black, Red, Green])])"],
