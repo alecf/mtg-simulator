@@ -384,7 +384,8 @@ class Table:
         halves: list[str] = (o["face"] or o["chars"])["name"].split(" // ")
         form = option.get("form") if isinstance(option, dict) else None
         side = form.get("Side", 1) if isinstance(form, dict) else 1
-        return halves[side - 1] if side <= len(halves) else halves[0]
+        half = halves[side - 1] if side <= len(halves) else halves[0]
+        return half.removesuffix(" Token") if o["token"] else half
 
     def turn_to(self, player: int) -> None:
         """Let this player do something."""

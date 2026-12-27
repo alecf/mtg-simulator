@@ -1,0 +1,20 @@
+// Phyrexian Obliterator | 0719d6db
+(name: "Phyrexian Obliterator", mana_cost: "{B}{B}{B}{B}", types: [Creature], subtypes: ["Phyrexian", "Horror"], power: 5, toughness: 5, abilities: [Keyword(Trample), Triggered(when: Damage(source: [], to: [This]), body: (effects: [Sacrifice(who: Controller(Triggering), what: [], count: TriggeringAmount)]))])
+
+- a spell
+me: Phyrexian Obliterator
+opp: Hill Giant; Memnite; Mind Stone
+opp lands: 2 Mountain
+opp hand: Shock
+start: opp main
+opp cast Shock -> Phyrexian Obliterator; Memnite; Mind Stone
+= opp board Hill Giant
+= opp untapped 1
+
+- a creature
+me: Phyrexian Obliterator
+opp: Memnite; Mind Stone
+attack Phyrexian Obliterator | Memnite blocks Phyrexian Obliterator
+= opp life 16
+= opp board Mind Stone
+= opp untapped 19
