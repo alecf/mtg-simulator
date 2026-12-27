@@ -28,6 +28,7 @@ from .choices_far import (
 from .choices_lines import (
     CARDS,
     CREATURE,
+    ENTERS,
     HAND,
     IT,
     MINE,
