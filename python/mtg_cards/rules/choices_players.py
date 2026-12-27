@@ -387,11 +387,11 @@ def another_player(t: Text, m: re.Match[str]) -> list[str]:
     r"from their graveyard to the battlefield"
 )
 def all_of_these_types(t: Text, m: re.Match[str]) -> list[str]:
-    """Of any of the types, whoever chose it."""
+    """Of any of the types, whoever chose it. Everybody returns their own [CR 110.2a]."""
     return [
         'ForEach(what: Players, slot: "p", do: [ChooseWord(who: Slot("p"), from: Any(CreatureType), slot: "type"), '
         f'Note(what: Each([{CHOSEN}, All([Type(Creature), In(Graveyard), Chosen("type")])]), slot: "chosen")])',
-        f"Move(what: {CHOSEN}, to: Battlefield)",
+        f"Move(what: {CHOSEN}, to: Battlefield, under: Owner)",
     ]
 
 
