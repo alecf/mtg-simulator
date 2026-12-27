@@ -284,6 +284,7 @@ WAYS: list[Callable[[Parser, Event, str], str | None]] = []
 def outcome(p: Parser, e: Event, said: str) -> tuple[bool, list[str]]:
     """Whether they may, and what happens then."""
     first, stop, rest = said.partition(". ")
+    rest = rest if not stop or rest.endswith((".", '"')) else f"{rest}."
     if first.count("instead") != 1:
         raise Refused(f"instead of what: {said!r}")
     may = first.startswith("you may ")
