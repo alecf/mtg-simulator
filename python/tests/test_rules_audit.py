@@ -256,3 +256,55 @@ def test_what_follows_otherwise_is_done_in_either_case() -> None:
     )
     assert "Shuffle()])])" in ron.replace(" ", "")
     assert "to:Hand)]),Shuffle()" in ron.replace(" ", "")
+
+
+def test_an_aura_has_left_when_what_it_enchanted_has() -> None:
+    destiny = new(
+        "Test Destiny",
+        "Enchant creature\nWhen enchanted creature dies, return this card to its owner's hand.",
+        "Enchantment — Aura",
+    )
+    impetus = new(
+        "Test Impetus",
+        "Enchant creature\nWhen enchanted creature dies, return this card to the battlefield at "
+        "the beginning of the next end step.",
+        "Enchantment — Aura",
+    )
+    play(f"""
+      me: Hill Giant; {destiny} (on Hill Giant)
+      me hand: Murder
+      cast Murder -> Hill Giant
+      = me hand {destiny}
+    """)
+    play(f"""
+      me: Hill Giant; {impetus} (on Hill Giant); Grizzly Bears
+      me hand: Murder
+      cast Murder -> Hill Giant
+      = me graveyard has {impetus}
+      to end
+      = me board has {impetus}
+    """)
+
+
+def test_what_was_face_down_is_turned_face_up() -> None:
+    name = new(
+        "Test Sentry",
+        "Whenever a face-down permanent you control is turned face up, put a +1/+1 counter on it "
+        "and a +1/+1 counter on this creature.",
+    )
+    play(f"""
+      me: {name}; Hill Giant
+      me hand: Coral Trickster
+      cast Coral Trickster #2
+      activate Coral Trickster -> Hill Giant; no
+      = {name} +1/+1 1
+      = Coral Trickster +1/+1 1
+    """)
+
+
+def test_you_are_no_permanent() -> None:
+    refused(
+        "Destroy target permanent you control. You and each permanent you control gain hexproof "
+        "until end of turn.",
+        "Instant",
+    )
