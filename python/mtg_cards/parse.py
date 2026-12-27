@@ -1170,6 +1170,8 @@ class Text(State):
             o = re.sub(r"^[A-Z][\w' ,!-]+ — ", "", o)
             if m := re.fullmatch(rf"\+ ({MANA}) — (.+)", o):
                 bodies.append(f'(cost: [Mana("{m[1]}")], {t.body(m[2])[1:]}')
+            elif m := re.fullmatch(r"((?:\{P\})+) — (.+)", o):
+                bodies.append(f"(paws: {len(m[1]) // 3}, {t.body(m[2])[1:]}")
             else:
                 bodies.append(t.body(o))
             self.used_x |= t.used_x
@@ -1186,6 +1188,9 @@ class Text(State):
                 raise failed
             return f'if_paid: (name: "{name[0]}", min: {least}, max: {there}), '
         again = " You may choose the same mode more than once."
+        if m := re.fullmatch(rf"Choose up to ({NUM}) \{{P\}} worth of modes\.{again}", head):
+            most = NUMBERS[m[1]]
+            return f"min: 0, max: {most}, repeat: true, paws: {most}, "
         m = re.fullmatch(
             r"(Choose|An opponent chooses) ([a-z ]+?)(?: —|\.)", head.replace(again, "")
         )
@@ -3398,6 +3403,10 @@ def instead(t: Text, m: re.Match[str]) -> list[str]:
     if made and len(made) == len(too):
         for name, new in zip(too, made, strict=True):
             other = [e.replace(f'"{name}"', f'"{new}"') for e in other]
+    if " becomes " in m[1] and re.search(r"\b(?:it|that [a-z]+) has ", text):
+        raise Refused("what else it becomes")
+    if not usual or not other:  # Only a target is chosen.
+        raise Refused(m[0])
     kind = [re.match(r"\w+", e[0]) for e in (usual, other)]
     # It does the same with another number, or the same and then more. If it does something else,
     # it has to be clear how much of what was said before is replaced.
@@ -3421,6 +3430,8 @@ def instead(t: Text, m: re.Match[str]) -> list[str]:
     t.targets, t.players = then.targets, then.players
     t.slots, t.used_x = max(t.slots, then.slots), t.used_x or then.used_x
     t.gone |= any(f.startswith(LEAVES) for f in [*usual, *other])
+    # What was found or made is one thing or another from here on.
+    t.seen = t.these = t.made = None
     return [f"If(cond: {cond}, then: {listing(other)}, or_else: {listing(usual)})"]
 
 
@@ -3483,6 +3494,8 @@ def paid(p: str) -> tuple[str, bool] | None:
     if m := re.search(rf"with its ({MANA}) kicker", p):
         return f"{m[1]} kicker", yes
     if m := re.search(r" ([a-z-]+) cost ", p):
+        if m[1] == "additional":
+            return "extra", yes
         if m[1] not in WITH_COST:
             raise Refused(f"cost {m[1]!r}")
         return WITH_COST[m[1]], yes
@@ -3535,6 +3548,12 @@ def in_order(line: str) -> str:
 ROW = re.compile(r"(\d+)(?:[—–-](\d+)|(\+))? (?:\||—) (.+)")
 
 
+#: A paragraph that replaces what the one before it says.
+INSTEAD_IF = re.compile(
+    r"(?:[A-Z][\w' ]+ — )?(?!(?:If|When|Whenever|At|As) )[^.\"]+ instead if [^.\"]+\.(?: [^\n]+)?"
+)
+
+
 def lines_of(text: str) -> list[str]:
     """The abilities, each with its modes, which are written the same for all keywords."""
     text = re.sub(
@@ -3549,11 +3568,18 @@ def lines_of(text: str) -> list[str]:
         text,
         flags=re.M,
     )
+    text = re.sub(r"^(?=(?:\{P\})+ — )", "• ", text, flags=re.M)
+    if m := re.search(r"^As an additional cost to cast this spell, you may (collect evidence|behold an? \w+)", text, re.M):  # fmt: skip
+        done = "evidence was collected" if m[1][0] == "c" else rf"a{m[1][8:]} was beheld"
+        text = re.sub(rf"(?i)\b{done}\b", "this spell's additional cost was paid", text)
     lines: list[str] = []
     for line in filter(None, (x.strip() for x in text.split("\n"))):
         # Modes belong to what is before them.
         if (line.startswith("•") or ROW.fullmatch(line)) and lines:
             lines[-1] += "\n" + line
+        elif lines and INSTEAD_IF.fullmatch(line) and not re.search(r"[:\n]", lines[-1]):
+            # "Threshold — [Effect] instead if ..." is about the paragraph before it.
+            lines[-1] += " " + re.sub(r"^[A-Z][\w' ]+ — ", "", line)
         else:
             lines.append(line)
     return [x if "\n" in x else in_order(x) for x in lines]
@@ -4069,7 +4095,7 @@ def paid_is_there(found: list[str]) -> None:
         name = 'name: "extra"' if word == "extra" else f"word: {word},"
         if f'Paid("{word}")' in text and name not in text:
             raise Refused(f"{word} wasn't there to be paid")
-    if 'name: "extra"' in text and 'Paid("extra")' not in text:
+    if 'name: "extra"' in text and text.count('"extra"') < 2:
         raise Refused("what the optional cost is for")
     if "Was(Foretold)" in text and "word: Foretell" not in text:
         raise Refused("foretold")

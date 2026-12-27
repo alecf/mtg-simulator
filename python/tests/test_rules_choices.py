@@ -15,7 +15,7 @@ from mtg_sim import Game, Position, Side, _native
 from mtg_sim import types as T
 
 PARSER = Parser(
-    ["Aura", "Bear", "Dragon", "Elf", "Forest", "Goblin", "Human", "Island", "Saga", "Siege",
+    ["Aura", "Bear", "Dragon", "Elf", "Equipment", "Forest", "Goblin", "Human", "Island", "Saga", "Siege",
      "Soldier", "Spirit", "Swamp", "Warrior", "Zombie"]
 )  # fmt: skip
 
