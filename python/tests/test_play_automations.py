@@ -114,7 +114,7 @@ def test_lands_that_hurt() -> None:
 
 def test_floating_mana_is_used_first_and_what_was_made_can_be_used() -> None:
     s = paying(["Tundra", "Plains", "Plains"], ["Savannah Lions", "White Knight"])
-    click(s, "Tundra — {T}: add {W}")
+    click(s, "Tundra — {T}: Add {W}")
     cast(s, "Savannah Lions")
     assert tapped(s) == ["Tundra"]
 
