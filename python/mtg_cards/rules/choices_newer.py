@@ -1020,15 +1020,6 @@ PARTS: Table = {
             f"token: {token(2, 2, 'Black', 'Phyrexian')})])",
         ],
     ),
-    "another target nonland permanent phases out. It can't phase in for as long as you control ~": (
-        "",
-        [f"(what: [Not({LAND}), Other])"],
-        [
-            'Note(what: Target(0), slot: "it")',
-            f"Phase(out: {IT})",
-            f"Rules(rules: [Cant(what: PhaseIn([Among({IT})]))], until: While(Is(This, [{MINE}])))",
-        ],
-    ),
     # Avenge
     "destroy all creatures. You gain 1 life for each creature destroyed this way": (
         "",

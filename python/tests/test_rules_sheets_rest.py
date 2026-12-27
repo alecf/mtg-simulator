@@ -8,6 +8,9 @@ import pytest
 from test_library import Table
 from test_rules_sheets import add, card, refused, two
 
+from mtg_sim import DeckWithSideboard, Game
+from mtg_sim import types as T
+
 GONE = "If that spell would be put into a graveyard, exile it instead."
 FREE = "without paying its mana cost"
 
@@ -162,3 +165,106 @@ def test_what_stays_refused() -> None:
         "You may cast an instant spell from your graveyard.",
     ):
         assert refused(card("Fate Bear", text, "Sorcery")), text
+
+
+# ---- Conspiracies that find what they name ----
+
+
+def drafted(conspiracy: str, names: list[str]) -> Game:
+    """A game that begins with this conspiracy, which has been turned face up."""
+    deck = {"Free Cub": 20, "Free Bear": 20}
+    game = Game([DeckWithSideboard(deck, {conspiracy: 1}), {"Island": 40}], seed=2, first=0)
+    while (d := game.decision) and d.reason != "Priority":
+        if isinstance(d.kind, T.SelectObjects):
+            game.submit(T.Select(d.kind.candidates))
+        elif isinstance(d.kind, T.ChooseName):
+            game.submit(T.Choose(d.kind.names.index(names.pop(0))))
+        else:
+            game.submit(T.YesNo(False))
+    while game.observe(0).step != "PrecombatMain":
+        game.submit(T.Choose(0))
+    assert game.decision and isinstance(game.decision.kind, T.ChooseOne)
+    [up] = [i for i, o in enumerate(game.decision.kind.options) if isinstance(o, T.TurnFaceUp)]
+    game.submit(T.Choose(up))
+    return game
+
+
+def cast_drafted(game: Game, name: str, *, look: bool = True) -> list[str]:
+    """What the hand is after a spell with this name has resolved."""
+    view = game.observe(0)
+    ids = [c.id for c in view.players[0].hand or () if c.name == name]
+    assert game.decision and isinstance(game.decision.kind, T.ChooseOne)
+    options = game.decision.kind.options
+    game.submit(T.Choose(options.index(T.Cast(ids[0]))))
+    while (d := game.decision) and (d.reason != "Priority" or game.observe(0).stack):
+        if isinstance(d.kind, T.SelectObjects):
+            game.submit(T.Select(d.kind.candidates[: d.kind.max]))
+        elif isinstance(d.kind, T.AskYesNo):
+            game.submit(T.YesNo(look))
+        else:
+            game.submit(T.Choose(0))
+    return sorted(c.name for c in game.observe(0).players[0].hand or ())
+
+
+def add_drafted() -> None:
+    add(
+        card("Free Cub", "", mana_cost="{0}"),
+        card("Free Bear", "", mana_cost="{0}"),
+        card(
+            "Find Plan",
+            "Hidden agenda\nWhenever a creature you control with the chosen name enters, you may search your library "
+            "for any number of cards with that name, reveal them, put them into your hand, then shuffle.",
+            types="Conspiracy",
+            mana_cost="",
+        ),
+        card(
+            "Bond Plan",
+            "Double agenda\nWhenever you cast a creature spell with one of the chosen names, you may search your "
+            "library for a creature card with the other chosen name, reveal it, put it into your hand, then shuffle.",
+            types="Conspiracy",
+            mana_cost="",
+        ),
+    )
+
+
+def counted(hand: list[str]) -> tuple[int, int]:
+    return hand.count("Free Cub"), hand.count("Free Bear")
+
+
+def test_all_with_that_name() -> None:
+    """[CR 702.106]"""
+    add_drafted()
+    game = drafted("Find Plan", ["Free Cub"])
+    cubs, bears = counted([c.name for c in game.observe(0).players[0].hand or ()])
+    assert counted(cast_drafted(game, "Free Bear")) == (cubs, bears - 1)
+    assert counted(cast_drafted(game, "Free Cub", look=False)) == (cubs - 1, bears - 1)
+    assert counted(cast_drafted(game, "Free Cub")) == (18, bears - 1)
+
+
+def test_one_with_the_other_name() -> None:
+    """[CR 702.106]"""
+    add_drafted()
+    game = drafted("Bond Plan", ["Free Cub", "Free Bear"])
+    cubs, bears = counted([c.name for c in game.observe(0).players[0].hand or ()])
+    assert counted(cast_drafted(game, "Free Cub")) == (cubs - 1, bears + 1)
+    assert counted(cast_drafted(game, "Free Bear")) == (cubs, bears)
+    game = drafted("Bond Plan", ["Free Cub", "Runeclaw Bear"])
+    assert counted(cast_drafted(game, "Free Bear")) == (cubs, bears - 1)
+
+
+def test_names_that_nobody_chose() -> None:
+    find = "you may search your library for any number of cards with that name, reveal them, put them into your hand, then shuffle."
+    assert refused(card("Odd Bear", f"Whenever a creature you control enters, {find}"))
+
+
+def test_as_tough_as_it_is_there() -> None:
+    """The creature is another object than the card was. [CR 400.7]"""
+    text = "Return target creature card from your graveyard to the battlefield. You gain life equal to that creature's toughness."
+    add(
+        card("Kind Bear", text, "Sorcery"),
+        card("Big Den", "Creatures you control get +1/+1.", "Enchantment"),
+    )
+    for den, life in (([], 24), (["Big Den"], 25)):
+        t = Table(den, ["Kind Bear"], graveyard=["Craw Wurm"])
+        t.cast("Kind Bear")
+        assert t.life()[0] == life

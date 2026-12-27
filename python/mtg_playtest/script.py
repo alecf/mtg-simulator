@@ -29,7 +29,7 @@ Set up, before anything else (zones: board hand graveyard exile library):
   me life: 5      me lands: 2 Island   instead of 4 of each basic, untapped      start: opp upkeep   instead of my main phase
 Do. All of it resolves, unless the line ends with ` ...`; then `resolve` does:
   cast X    cast X -> A; opp; 3; yes    activate X    activate X #2 -> A (its second one)    cast Ice   (of Fire // Ice)    play X    opp cast Shock -> Hill Giant
-  attack X; Y    attack X | Wall blocks X   (or Wall cant block X)    attack X at Jace    to end   (also: my/opp upkeep draw main combat main2 end)
+  attack X; Y    attack X | Wall blocks X   (or Wall cant block X)    attack X at Jace    to end   (also: my/opp upkeep draw main combat blocks main2 end)
 After `->` come the answers to all questions, in order: a name, me, opp, yes, no, a number (X), mode 2, kicked, alt
 (another cost), red, or words of the option. Not given: yes to "may", the least of anything else, no kicker.
 Check:
@@ -47,6 +47,7 @@ STEPS = {
     "draw": "Draw",
     "main": "PrecombatMain",
     "combat": "BeginCombat",
+    "blocks": "DeclareBlockers",
     "main2": "PostcombatMain",
     "end": "End",
 }

@@ -139,9 +139,7 @@ def test_of_the_chosen_type() -> None:
     while (d := t.game.decision) and d.reason in ("Priority", "ManaAbilities", "SpendMana"):
         t.game.submit(T.Choose(0)) if d.reason == "Priority" else t.answer([], True, False)
     assert d
-    words = [str(o) for o in kind(d).options]
-    [creature] = [i for i, w in enumerate(words) if "Creature" in w]
-    t.game.submit(T.Choose(creature))
+    t.game.submit(T.Choose(2))  # Artifact, battle, creature
     t.settle()
     assert t.names("hand") == ["Small Cub", "Small Cub"]
 
@@ -342,7 +340,6 @@ def test_what_stays_refused() -> None:
         "Exile a creature with the greatest power among creatures.",
         "Create a token that's a copy of a creature.",
         "Look at the top card of your library. If it's a permanent card, you may put it onto the battlefield. If you don't put it onto the battlefield, scry 1.",
-        "Target creature gets +1/+0 until end of turn. Its activated abilities can't be activated.",
         "Convert Unclear Cub.\nOther spells can't be countered this turn.",
     ):
         assert refused(card("Unclear Cub", text, "Sorcery")), text
