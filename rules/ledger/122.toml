@@ -22,6 +22,9 @@ tests = [
   "crates/cards/tests/rules/details.rs::counters_on_something_that_is_gone",
   "crates/cards/tests/rules/planes.rs::aretopolis",
   "crates/cards/tests/rules/wanted_costs.rs::countered_and_put_off",
+  "crates/cards/tests/rules/wanted_last.rs::counters_from_among_several",
+  "crates/cards/tests/rules/wanted_last.rs::up_to_three_counters",
+  "crates/cards/tests/rules/wanted_more.rs::one_kind_of_counter_cannot_be_put",
 ]
 
 ["122.1a"]
@@ -179,12 +182,14 @@ status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
   "crates/engine/src/resolve.rs::carry_out",
+  "crates/engine/src/resolve.rs::pick_counters",
 ]
 tests = [
   "crates/cards/tests/rules/counters.rs::counters_with_nowhere_to_go",
   "crates/cards/tests/rules/counters.rs::moving_all_counters",
   "crates/cards/tests/rules/counters.rs::moving_any_number",
   "crates/cards/tests/rules/second_look.rs::moving_counters_onto_something_that_cant_have_any",
+  "crates/cards/tests/rules/wanted_last.rs::a_counter_of_a_chosen_kind_moves",
 ]
 
 ["122.6"]

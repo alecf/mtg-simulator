@@ -203,11 +203,16 @@ fn flowerfoot_swordmaster() {
     }
 }
 mod conspiracies;
+mod more_ways;
 mod schemes;
 mod second_look;
 mod vanguards;
 mod variant_corners;
 mod wanted;
 mod wanted_costs;
+mod wanted_extra;
+mod wanted_last;
+mod wanted_more;
 mod wanted_too;
+mod wanted_ways;
 mod worlds;

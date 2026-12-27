@@ -755,6 +755,7 @@ Reason = Literal[
     "Protector",
     "StandIn",
     "Amount",
+    "PickCounter",
     "ReduceBy",
     "ReductionOrder",
     "PaymentOrder",

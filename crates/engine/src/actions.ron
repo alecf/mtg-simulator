@@ -336,7 +336,8 @@
             Arrange(Those(Slot("#rest"), [OwnedBy(Slot("#p"))])),
         ]),
         ForEach(what: Slot("#who"), slot: "#p", do: [
-            Did(act: Scry, who: Slot("#p"), count: Stored("#n")),
+            // "The number of cards looked at while scrying this way": there may be fewer.
+            Did(act: Scry, who: Slot("#p"), count: Count(Top(of: Slot("#p"), count: Stored("#n")))),
         ]),
     ])],
 

@@ -87,11 +87,13 @@ hash = "3ca62adf6297"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::holds",
+  "crates/engine/src/card.rs::you",
   "crates/engine/src/view.rs::base_power_toughness",
   "crates/engine/src/view.rs::tap_for",
 ]
 tests = [
   "crates/cards/tests/rules/keeping.rs::base_power_and_toughness",
+  "crates/cards/tests/rules/more_ways.rs::base_power_as_a_number",
   "crates/cards/tests/rules/wanted_too.rs::base_power",
 ]
 
