@@ -10,10 +10,14 @@ from typing import Any
 
 import pytest
 
-from mtg_playtest.decks import Printing, read
+import mtg_sim
+from mtg_playtest.decks import Imported, Printing, read
 from mtg_playtest.images import LONGEST, Images, match, searches
 from mtg_playtest.server import make_server
 from mtg_playtest.session import Session
+from mtg_playtest.token_table import created_by, is_near, wanted_by
+from mtg_playtest.tokens import Look, Table, table
+from mtg_sim import _native, library
 
 
 def printed(name: str, set: str, number: str, **more: Any) -> dict[str, Any]:
@@ -207,3 +211,261 @@ def test_the_server_has_them_for_one_deck_only() -> None:
     finally:
         server.shutdown()
         server.server_close()
+
+
+# ---- Tokens ----
+
+
+def token_table() -> Table:
+    """Two sets with Soldiers, a promo set with neither, and an old set without token cards."""
+    return Table.of(
+        {
+            "kinds": [
+                ["Soldier", "Creature — Soldier", "W", "1/1", "", [["s-new", "tnew"], ["s-other", "tnew"], ["s-com", "tcom"], ["s-old", "told"]]],
+                ["Soldier", "Creature — Soldier", "W", "2/2", "Vigilance", [["big", "tnew"]]],
+                ["Spirit", "Creature — Spirit", "W", "1/1", "", [["walks", "tnew"]]],
+                ["Spirit", "Creature — Spirit", "W", "1/1", "Flying", [["flies", "tnew"]]],
+                ["Incubator", "Artifact — Incubator", "", "", "{2}: Transform this token.", [["dfc", "tnew"]]],
+                ["Phyrexian", "Artifact Creature — Phyrexian", "", "0/0", "", [["dfc", "tnew", 1]]],
+                ["Wurm", "Artifact Creature — Wurm", "", "3/3", "Deathtouch", [["wurm", "tnew"]]],
+                ["Ooze", "Creature — Ooze", "G", "*/*", "", [["ooze", "tnew"]]],
+                ["Kelp", "Creature — Plant Wall", "U", "0/1", "Defender", [["plant", "tnew"]], "Plant"],
+                ["Ajani Emblem", "Emblem — Ajani", "", "", "", [["emblem", "tnew"]]],
+                ["Test Dungeon", "Dungeon", "", "", "", [["dungeon", "tnew"]]],
+                ["The Monarch", "Card", "", "", "", [["monarch", "tnew"]]],
+                ["Grizzly Hero", "Creature — Zombie Bear", "B", "4/4", "", [["embalmed", "tnew"]]],
+                ["Copy", "", "", "", "", [["copy", "tnew"]]],
+                ["Goat", "Creature — Goat", "W", "0/1", "", [["goat", "told"], ["goat-com", "tcom"]]],
+            ],
+            "cards": {
+                "Maker": [0], "Other Maker": [0, 1], "Spirits": [2, 3], "Incubate": [4, 5],
+                "Engine": [6, 7], "Kelp Wall": [8], "Ajani": [9, 10, 11], "Grizzly Hero": [12],
+                "Cloner": [13],
+            },
+            "sets": {
+                "new": ["", "2020-01-01"], "tnew": ["new", "2020-01-01"],
+                "pnew": ["new", "2020-01-01"], "com": ["new", "2020-01-01"],
+                "tcom": ["com", "2020-01-01"], "old": ["", "2000-01-01"],
+                "told": ["old", "2000-01-01"], "bare": ["", "2001-01-01"],
+                "plst": ["", "2020-09-26"],
+            },
+        }
+    )  # fmt: skip
+
+
+@pytest.mark.parametrize(
+    ("card", "expected"),
+    [
+        ({"set": "new"}, "s-new"),
+        ({"set": "new", "all_parts": [{"id": "s-other"}]}, "s-other"),
+        # Scryfall names one of another set, but this set has its own.
+        ({"set": "com", "all_parts": [{"id": "s-new"}]}, "s-com"),
+        ({"set": "pnew"}, "s-new"),
+        ({"set": "bare"}, "s-old"),  # The nearest by date.
+        ({"set": "bare", "all_parts": [{"id": "s-com"}]}, "s-old"),
+        ({"set": "bare", "released_at": "2019-01-01"}, "s-new"),
+        ({"set": "plst", "collector_number": "OLD-12"}, "s-old"),
+        ({}, "s-old"),
+    ],
+)
+def test_which_printing_of_a_token_goes_with_a_card(card: dict[str, Any], expected: str) -> None:
+    table = token_table()
+    assert table.print_for(table.kinds[0], card).id == expected
+
+
+def test_a_token_as_it_was_called_when_its_set_came_out() -> None:
+    table = token_table()
+    now = ["Phyrexian Wurm", "Artifact Creature — Phyrexian Wurm", "", "3/3", "Deathtouch",
+           [["now", "tcom"]]]  # fmt: skip
+    [kind] = Table.of({"kinds": [now], "cards": {}, "sets": {}}).kinds
+    table.kinds.append(kind)
+    table.sets["tcom"] = table.sets["com"] = ("", "2024-01-01")
+    assert table.print_for(kind, {"set": "com"}).id == "now"
+    assert table.print_for(kind, {"set": "new"}).id == "wurm"
+
+
+def in_game(name: str, types: str, size: str = "", colors: str = "White", **more: Any) -> Any:
+    kinds, _, subtypes = types.partition(" — ")
+    power, toughness = map(int, size.split("/")) if size else (None, None)
+    chars = {"name": name, "supertypes": [], "types": kinds.split(), "subtypes": subtypes.split(),
+             "colors": colors.split(), "abilities": more.pop("abilities", []),
+             "power": power, "toughness": toughness}  # fmt: skip
+    return {"chars": chars, "token": True} | more
+
+
+def tokens_of(*cards: dict[str, Any]) -> Images:
+    def get(url: str, data: Any) -> bytes:
+        return json.dumps({"data": list(cards)}).encode() if "search" in url else url.encode()
+
+    images = Images({c["name"]: None for c in cards}, get, token_table())
+    images.load()
+    assert images.state == "ready"
+    return images
+
+
+def picture(images: Images, o: Any) -> str | None:
+    path, _ = images.token(o)
+    content = images.read(path) if path else None
+    return content.decode().rpartition("/")[2].removesuffix(".webp") if content else None
+
+
+FLYING: Any = {"abilities": [{"Keyword": "Flying"}]}
+
+
+@pytest.mark.parametrize(
+    ("maker", "token", "expected"),
+    [
+        ("Maker", in_game("Soldier Token", "Creature — Soldier", "1/1"), "s-new"),
+        ("Maker", in_game("Soldier Token", "Creature — Soldier", "2/2"), "s-new"),  # Pumped.
+        ("Other Maker", in_game("Soldier Token", "Creature — Soldier", "2/2"), "big"),
+        ("Spirits", in_game("Spirit Token", "Creature — Spirit", "1/1"), "walks"),
+        ("Spirits", in_game("Spirit Token", "Creature — Spirit", "1/1", **FLYING), "flies"),
+        ("Incubate", in_game("Incubator Token", "Artifact — Incubator", colors=""), "dfc"),
+        # Its types were changed after the card was printed.
+        ("Engine", in_game("Phyrexian Wurm Token", "Artifact Creature — Phyrexian Wurm", "3/3", "",
+                           abilities=[{"Keyword": "Deathtouch"}]), "wurm"),
+        ("Engine", in_game("Ooze Token", "Creature — Ooze", "7/7", "Green"), "ooze"),
+        ("Maker", in_game("Nobody Token", "Creature — Elf", "1/1", "Green"), None),
+        ("Cloner", in_game("Unheard Of", "Creature — Elf", "1/1", "Green"), "copy"),
+    ],
+)  # fmt: skip
+def test_which_token_is_shown(maker: str, token: Any, expected: str | None) -> None:
+    assert picture(tokens_of(printed(maker, "new", "1")), token) == expected
+
+
+def test_both_sides_of_a_token() -> None:
+    images = tokens_of(printed("Incubate", "new", "1"))
+    back = in_game("Phyrexian Token", "Artifact Creature — Phyrexian", "2/2", "")
+    path, _ = images.token(back)
+    assert path and images.read(path) == b"https://cards.scryfall.io/grid/back/d/f/dfc.webp"
+
+
+def test_the_maker_tells_apart_what_looks_the_same() -> None:
+    cards = [printed("Maker", "new", "1"), printed("Other Maker", "old", "1")]
+    images = tokens_of(*cards)
+    soldier = in_game("Soldier Token", "Creature — Soldier", "1/1")
+    assert picture(images, soldier | {"maker": "Maker"}) == "s-new"
+    assert picture(images, soldier | {"maker": "Other Maker"}) == "s-old"
+    # What it was when it was made counts, not what it has become.
+    big = in_game(
+        "Soldier Token", "Creature — Soldier", "2/2", abilities=[{"Keyword": "Vigilance"}]
+    )
+    assert picture(images, big | {"made": soldier["chars"], "maker": "Other Maker"}) == "s-old"
+
+
+def test_a_copy_looks_like_the_card_unless_a_token_card_is_for_it() -> None:
+    hero = printed("Grizzly Hero", "new", "1", type_line="Creature — Bear", colors=["W"],
+                   power="2", toughness="2")  # fmt: skip
+    images = tokens_of(hero)
+    path, _ = images.token(in_game("Grizzly Hero", "Creature — Bear", "2/2"))
+    assert path == images.path("Grizzly Hero") is not None
+    embalmed = in_game("Grizzly Hero", "Creature — Zombie Bear", "4/4", "Black")
+    assert picture(images, embalmed) == "embalmed"
+
+
+def test_a_stand_in_says_so() -> None:
+    images = tokens_of(printed("Kelp Wall", "new", "1"))
+    path, stand_in = images.token(in_game("Kelp", "Creature — Plant Wall", "0/1", "Blue"))
+    assert path and stand_in
+
+
+def test_a_token_that_nobody_expected_is_fetched_without_waiting() -> None:
+    images = tokens_of(printed("Maker", "com", "1"))
+    goat = in_game("Goat Token", "Creature — Goat", "0/1")
+    images.token(goat)
+    while images.state == "loading":
+        pass
+    assert picture(images, goat) == "goat-com"
+
+
+def test_emblems_and_helpers() -> None:
+    images = tokens_of(printed("Ajani", "new", "1"), printed("Maker", "new", "2"))
+    assert images.emblem(["Ajani"]) and not images.emblem(["Maker"])
+    assert images.helper("The Monarch") and images.helper("Test Dungeon")
+    assert images.helper("The Initiative") is None
+
+
+def test_a_token_without_a_picture_stops_nobody() -> None:
+    def get(url: str, data: Any) -> bytes:
+        if "scryfall.io" in url:
+            raise urllib.error.URLError("no answer")
+        return Scryfall()(url, data)
+
+    table = token_table()
+    table.cards["Shock"] = [0]
+    images = Images({"Shock": None}, get, table)
+    images.load()
+    assert images.state == "failed" and images.path("Shock") and images.missing == []
+    assert images.token(in_game("Soldier Token", "Creature — Soldier", "1/1")) == (None, False)
+
+
+def test_the_page_gets_the_picture_of_a_token() -> None:
+    side = mtg_sim.Side(
+        library={"Wastes": 9}, hand=["Raise the Alarm"], battlefield=["Plains", "Plains"]
+    )
+    position = mtg_sim.Position([side, mtg_sim.Side(library={"Wastes": 9})])
+    alarm = printed("Raise the Alarm", "m20", "34")
+    images = Images({"Raise the Alarm": None}, lambda url, _: (
+        json.dumps({"data": [alarm]}).encode() if "search" in url else url.encode()
+    ))  # fmt: skip
+    images.load()
+    s = Session(Imported(), seed=1, position=position, images=images)
+    for want in ("Cast Raise the Alarm", "Pass"):
+        options = s.view(0)["question"]["options"]
+        s.pick(0, next(i for i, o in enumerate(options) if o["text"] == want))
+    made = [c for c in s.view(0)["battlefield"] if c["token"]]
+    assert len(made) == 2
+    # Magic 2020 has a Soldier of its own.
+    assert images.read(made[0]["image"]) == (
+        b"https://cards.scryfall.io/grid/front/a/4/a491d9da-a58d-4423-b565-c5a99ef63132.webp"
+    )
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("Create two 1/1 white Soldier creature tokens.", ["Soldier 1/1 W Creature Soldier"]),
+        ("Create a Food token and a Treasure token.",
+         ["Food - - Artifact Food", "Treasure - - Artifact Treasure"]),
+        ("You get an emblem with \"At the beginning of your end step, create three 1/1 white Cat "
+         "creature tokens with lifelink.\"", ["Cat 1/1 W Cat Creature lifelink"]),
+        ("Create Voja, Friend to Elves, a legendary 3/3 green and white Wolf creature token.",
+         ["Voja, Friend to Elves 3/3 GW Creature Legendary Wolf"]),
+        ("Create a 0/1 blue Plant Wall creature token with defender named Kelp.",
+         ["Kelp 0/1 U Creature Plant Wall defender"]),
+        ("Create a 3/3 colorless Golem artifact creature token with flying, a 3/3 colorless Golem "
+         "artifact creature token with vigilance, and a Clue token.",
+         ["Golem 3/3 - Artifact Creature Golem flying",
+          "Golem 3/3 - Artifact Creature Golem vigilance", "Clue - - Artifact Clue"]),
+        ("Create a token that's a copy of target creature.", []),
+        ("Investigate.", ["Clue - - Artifact Clue"]),
+        ("Whenever you create a token, draw a card.", []),
+    ],
+)  # fmt: skip
+def test_which_tokens_a_text_creates(text: str, expected: list[str]) -> None:
+    def said(look: Look) -> str:
+        size, colors = "/".join(look.size or ()) or "-", "".join(sorted(look.colors)) or "-"
+        return " ".join([look.name, size, colors, *sorted(look.types), *sorted(look.keywords)])
+
+    assert [said(look) for look in wanted_by(text)] == expected
+
+
+def test_no_card_that_somebody_wrote_is_without_its_tokens() -> None:
+    """`mtg-cards tokens` goes over all others, and over the texts, for which it needs those."""
+    known = table()
+    whole = {n.split(" // ")[0]: n for n in known.cards}
+    lacking = [
+        d["name"]
+        for d in json.loads(_native.definitions())
+        if d["name"] in whole and d["name"] not in library.cards
+        for look in created_by(d)
+        if not any(is_near(look, k) for k in known.of_card(whole[d["name"]]))
+    ]
+    assert lacking == []
+
+
+def test_the_table_is_whole() -> None:
+    known = table()
+    assert len(known.cards) > 5000
+    assert all(k.prints and all(p.set in known.sets for p in k.prints) for k in known.kinds)
+    assert all(0 <= n < len(known.kinds) for numbers in known.cards.values() for n in numbers)
