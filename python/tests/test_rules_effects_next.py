@@ -152,6 +152,25 @@ def test_it_was_a_human_if_there_was_one() -> None:
         assert len(t.names()) == (1 if target else 2)
 
 
+def test_as_many_as_were_sacrificed() -> None:
+    name = new("Next Angel", "When this creature enters, you may sacrifice any number of other creatures. If you do, "
+               "draw that many cards.", "Creature — Angel")  # fmt: skip
+    t = Table([BEAR, GIANT, COURSER], [name])
+    t.cast(name, BEAR, GIANT)
+    assert (sorted(t.names()), len(t.cards("hand"))) == (sorted([name, COURSER]), 2)
+
+
+def test_what_attacks_that_player_is_sacrificed() -> None:
+    text = (
+        "Whenever you attack a player, choose target nontoken creature that's attacking that player. Create a "
+        "token that's a copy of that creature. The token enters tapped and attacking that player. Sacrifice it "
+        "at the beginning of the next end step."
+    )
+    assert 'whom: TriggeringOther), slot: "made"), Delayed(' in PARSER.card(
+        card(text, "Enchantment")
+    )
+
+
 def test_still_refused() -> None:
     for text in (
         "Remove X counters from target permanent.",

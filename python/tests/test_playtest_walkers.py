@@ -204,3 +204,20 @@ def test_which_counter_pays() -> None:
     s.pick(0, 1)
     [giant] = [c for c in s.view(0)["battlefield"] if c["name"] == "Hill Giant"]
     assert giant["counters"] == {"+1/+1": 1}
+
+
+def test_what_another_effect_lets_one_pay_instead() -> None:
+    """Chandra, Flame's Catalyst: "Until end of turn, you may cast spells from your hand without
+    paying their mana costs." [CR 118.9]"""
+    mine = mtg_sim.Side(
+        [walker("Chandra, Flame's Catalyst", 9), *["Mountain"] * 4], library={"Hill Giant": 30}
+    )
+    position = mtg_sim.Position([mine, mtg_sim.Side([], library={"Wastes": 30})])
+    s = Session(Imported(), seed=1, position=position, texts=TEXTS, stop_always=True)
+    click(s, "Chandra, Flame's Catalyst — −8")
+    resolve(s)
+    s.pick(0, next(i for i, t in enumerate(options(s)) if "Hill Giant" in t))
+    click(s, "Another cost")
+    resolve(s)
+    assert "Hill Giant" in names(s)
+    assert not any(c["tapped"] for c in s.view(0)["battlefield"])
