@@ -5,6 +5,7 @@ from test_keywords_given import meaning, new
 from test_library import Table
 
 from mtg_cards import Refused
+from mtg_cards.rules.triggers_moved import renamed
 
 BEAR, GIANT = "Runeclaw Bear", "Hill Giant"
 BEAR_CARD = "Creature — Bear"
@@ -218,4 +219,36 @@ def test_on_the_battlefield_attached_to_you() -> None:
         "Whenever an enchantment is put into your graveyard from the battlefield, return it to the battlefield attached "
         "to you at the beginning of the next end step.",
         BEAR_CARD,
+    )
+
+
+MOVED = "Triggered(when: Attacks(what: [This]), body: (effects: [{}]))"
+
+
+def test_who_controlled_what_is_in_exile_now() -> None:
+    """[CR 108.4] Nothing there has a controller, so that is about what it was; the rest is about the card."""
+    move = 'Move(what: Slot("it"), to: Exile{})'
+    power = 'Highest(Power, Those(Slot("it"), [ControlledBy(You)]))'
+    many = 'GainLife(who: You, amount: Count(Those(Slot("{}"), [Type(Creature)])))'
+    alone = MOVED.format(f"{move.format('')}, GainLife(who: You, amount: {power})")
+    assert renamed(alone) == alone
+    before = MOVED.format(
+        f"{move.format('')}, GainLife(who: You, amount: {power}), {many.format('it')}"
+    )
+    assert renamed(before) == MOVED.format(
+        f"{move.format(', slot: "it there"')}, GainLife(who: You, amount: {power}), "
+        + many.format("it there")
+    )
+
+
+def test_what_stayed_where_it_was() -> None:
+    """[CR 400.7] It may have been left in the library, and then it is still the card that was seen."""
+    may = 'May(then: [Move(what: Slot("it"), to: Battlefield{})])'
+    left = 'Move(what: Those(Slot("it"), [In(Library)]), to: Library, bottom: true)'
+    found = MOVED.format(f"{may.format('')}, {left}")
+    assert renamed(found) == found
+    # But this is about what was put there.
+    here = 'Untap(Those(Slot("{}"), [In(Battlefield)]))'
+    assert renamed(MOVED.format(f"{may.format('')}, {here.format('it')}")) == MOVED.format(
+        f"{may.format(', slot: "it there"')}, {here.format('it there')}"
     )
