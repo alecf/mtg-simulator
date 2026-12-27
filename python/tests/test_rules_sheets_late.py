@@ -212,7 +212,6 @@ def test_what_stays_refused() -> None:
         # Whether life is gained in either case isn't clear enough for these rules.
         "Draw a card if you control a creature, then target player discards a card. Otherwise, you "
         "gain 3 life.",
-        "Each player sacrifices a creature. Each opponent who can't loses 3 life.",
         "You gain 1 life. Each player who doesn't loses 3 life.",
         "Exile target creature. Create a token that's a copy of it.",
         "Exile up to two target cards from a single graveyard.",

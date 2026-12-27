@@ -1,0 +1,28 @@
+// Chandra, Torch of Defiance | 095b3e2b
+// despite: CastPaying is a may
+(name: "Chandra, Torch of Defiance", mana_cost: "{2}{R}{R}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Chandra"], loyalty: 4, abilities: [Activated(cost: [Loyalty(N(1))], body: (effects: [Move(what: Top(), to: Exile, slot: "it"), CastPaying(what: Slot("it")), If(cond: Is(Now(Slot("it")), [In(Stack)]), then: [], or_else: [Damage(to: Opponents, amount: N(2))])])), Activated(cost: [Loyalty(N(1))], body: (effects: [AddMana([Red, Red])])), Activated(cost: [Loyalty(N(-3))], body: (targets: [(what: [Type(Creature)])], effects: [Damage(to: Target(0), amount: N(4))])), Activated(cost: [Loyalty(N(-7))], body: (effects: [Emblem(abilities: [Triggered(when: Casts(who: You), body: (targets: [(what: [AnyTarget])], effects: [Damage(to: Target(0), amount: N(5))]))])]))])
+
+- it is cast
+me: Chandra, Torch of Defiance (loyalty 4)
+me lands: 1 Mountain
+me library: Lava Spike; Hill Giant
+activate Chandra, Torch of Defiance #1 -> Lava Spike; opp
+= opp life 17
+= me graveyard Lava Spike
+= Chandra, Torch of Defiance loyalty 5
+
+- it isn't
+me: Chandra, Torch of Defiance (loyalty 4)
+me lands: 1 Mountain
+me library: Lava Spike; Hill Giant
+activate Chandra, Torch of Defiance #1
+= opp life 18
+= me life 20
+= me exile Lava Spike
+
+- a land can't be
+me: Chandra, Torch of Defiance (loyalty 4)
+me library: Island; Hill Giant
+activate Chandra, Torch of Defiance #1
+= opp life 18
+= me exile Island
