@@ -535,6 +535,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/protecting.rs::hexproof",
+  "python/tests/test_rules_statics_single.py::test_hexproof_that_does_not_help",
 ]
 
 ["702.11c"]
@@ -730,6 +731,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/declaring.rs::landwalk",
   "crates/cards/tests/rules/wanted.rs::one_landwalk_is_lost",
+  "python/tests/test_rules_statics_newer.py::test_neither_wings_nor_islands",
 ]
 
 ["702.14d"]
@@ -783,6 +785,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/protecting.rs::lifelink",
   "crates/cards/tests/rules/protecting.rs::lifelink_from_a_graveyard",
+  "python/tests/test_rules_statics.py::test_spells_with_lifelink",
 ]
 
 ["702.15c"]
@@ -870,6 +873,9 @@ tests = [
   "crates/cards/tests/rules/protecting.rs::protection_in_response",
   "crates/cards/tests/rules/protecting.rs::the_one_ring",
   "crates/cards/tests/rules/wanted_too.rs::protection_from_a_card_type",
+  "python/tests/test_rules_statics_newer.py::test_protection_from_odd_or_even",
+  "python/tests/test_rules_statics_newer.py::test_protection_from_the_colors_that_you_have",
+  "python/tests/test_rules_statics_newer.py::test_the_one_number_that_hurts",
 ]
 
 ["702.16c"]
@@ -1253,6 +1259,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/face_down.rs::ward_of_a_disguised_creature",
   "crates/cards/tests/rules/keyword_costs.rs::ward",
+  "python/tests/test_rules_statics_newer.py::test_ward_for_what_there_is",
 ]
 
 ["702.21b"]
@@ -1795,6 +1802,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/keyword_costs.rs::cycling",
   "crates/cards/tests/rules/wanted_too.rs::how_often_a_card_with_that_name_was_cycled",
+  "python/tests/test_rules_statics.py::test_cards_in_hand_that_have_cycling",
 ]
 
 ["702.29b"]
@@ -1948,6 +1956,9 @@ status = "definitional"
 note = "The heading of the rules for kicker, 702.33a to 702.33h."
 code = [
   "crates/engine/src/keywords.rs::written",
+]
+tests = [
+  "python/tests/test_rules_statics_newer.py::test_cards_milled_as_it_enters",
 ]
 
 ["702.33a"]
@@ -3717,6 +3728,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/protecting.rs::boon_reflection_wither_and_lifelink",
   "crates/cards/tests/rules/protecting.rs::wither",
+  "python/tests/test_rules_statics_rare.py::test_damage_that_withers",
 ]
 
 ["702.80b"]
@@ -3883,6 +3895,7 @@ tests = [
   "crates/cards/tests/rules/spell_keywords.rs::cascade",
   "crates/cards/tests/rules/spell_keywords.rs::cascade_without_a_card",
   "crates/cards/tests/rules/spell_keywords.rs::the_first_sliver",
+  "python/tests/test_rules_statics_rare.py::test_the_first_spell_has_cascade",
 ]
 
 ["702.85b"]
