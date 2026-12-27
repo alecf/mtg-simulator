@@ -274,7 +274,9 @@ def mana_in(cost: list[Json]) -> list[str]:
     return sorted(SYMBOL.findall("".join(paid)) + [m for way in ways for m in mana_in(way)])
 
 
-NUMBERS = {n: w for n, w in enumerate(["six", "seven", "eight", "nine", "ten", "eleven", "twelve"], 6)}
+NUMBERS = {
+    n: w for n, w in enumerate(["six", "seven", "eight", "nine", "ten", "eleven", "twelve"], 6)
+}
 NUMBERS[50] = "fifty"
 
 
