@@ -146,6 +146,8 @@ def test_suspending_from_a_hand() -> None:
         ("you control a Goblin and a Wizard",
          'AllOf([Exists([Subtype("Goblin"), ControlledBy(You)]), '
          'Exists([Subtype("Wizard"), ControlledBy(You)])])'),
+        ("you control three or more creatures with different powers",
+         "Compare(Different(Power, All([Type(Creature), ControlledBy(You)])), Ge, N(3))"),
         ("you control a Goblin and it's your turn",
          'AllOf([Exists([Subtype("Goblin"), ControlledBy(You)]), TurnOf(You)])'),
     ],
