@@ -570,6 +570,108 @@ CARDS = {
         "When enchanted Forest is put into a graveyard, you may return this card from your graveyard to "
         "your hand.",
     ),
+    "First Contact": (
+        "Instant",
+        "{1}{G}",
+        "",
+        "Mill four cards. You may put a permanent card from among them into your hand. If this spell is "
+        "the first spell you've cast this game, you gain 2 life.",
+    ),
+    "Genju of the Fens": (
+        "Enchantment — Aura",
+        "{B}",
+        "",
+        "Enchant Swamp\n"
+        '{2}: Until end of turn, enchanted Swamp becomes a 2/2 black Spirit creature with "{B}: This '
+        "creature gets +1/+1 until end of turn.\" It's still a land.\n"
+        "When enchanted Swamp is put into a graveyard, you may return this card from your graveyard to "
+        "your hand.",
+    ),
+    "Genju of the Fields": (
+        "Enchantment — Aura",
+        "{W}",
+        "",
+        "Enchant Plains\n"
+        '{2}: Until end of turn, enchanted Plains becomes a 2/5 white Spirit creature with "Whenever this'
+        " creature deals damage, its controller gains that much life.\" It's still a land.\n"
+        "When enchanted Plains is put into a graveyard, you may return this card from your graveyard to "
+        "your hand.",
+    ),
+    "Lady Loki, Agent of Chaos": (
+        "Legendary Creature — God Sorcerer Villain",
+        "{5}{R}",
+        "5/5",
+        "Whenever you cast your first instant, sorcery, or Villain spell each turn, exile it, then exile "
+        "cards from the top of your library until you exile a nonland card. Lady Loki deals damage to "
+        "each opponent equal to the difference between that spell's mana value and that nonland card's "
+        "mana value. You may cast that card without paying its mana cost.",
+    ),
+    "Cavernous Maw": (
+        "Land — Cave",
+        "",
+        "",
+        "{T}: Add {C}.\n"
+        "{2}: This land becomes a 3/3 Elemental creature until end of turn. It's still a Cave land. "
+        "Activate only if the number of other Caves you control plus the number of Cave cards in your "
+        "graveyard is three or greater.",
+    ),
+    "Tasha Yar, Out of Time": (
+        "Legendary Creature — Human Officer",
+        "{1}{R}",
+        "2/1",
+        "Haste\n"
+        "When Tasha Yar dies, exile the top card of your library. Until the end of your next turn, you "
+        "may play that card.\n"
+        "{2}{R}, Exile this card from your graveyard: Create a token that's a copy of this card. "
+        "Sacrifice it at the beginning of the next end step. Activate only as a sorcery.",
+    ),
+    "Cycle of Life": (
+        "Enchantment",
+        "{1}{G}{G}",
+        "",
+        "Return this enchantment to its owner's hand: Target creature you cast this turn has base power "
+        "and toughness 0/1 until your next upkeep. At the beginning of your next upkeep, put a +1/+1 "
+        "counter on that creature.",
+    ),
+    "Tombstone Stairwell": (
+        "World Enchantment",
+        "{2}{B}{B}",
+        "",
+        "Cumulative upkeep {1}{B}\n"
+        "At the beginning of each upkeep, if this enchantment is on the battlefield, each player creates "
+        "a 2/2 black Zombie creature token with haste named Tombspawn for each creature card in their "
+        "graveyard.\n"
+        "At the beginning of each end step and when this enchantment leaves the battlefield, destroy all "
+        "tokens created with this enchantment. They can't be regenerated.",
+    ),
+    "Next of Kin": (
+        "Enchantment — Aura",
+        "{2}{G}",
+        "",
+        "Enchant creature\n"
+        "When enchanted creature dies, you may put a creature card you own with lesser mana value from "
+        "your hand or from the command zone onto the battlefield. If you do, return this card to the "
+        "battlefield attached to that creature at the beginning of the next end step.",
+    ),
+    "Fear of Abduction": (
+        "Enchantment Creature — Nightmare",
+        "{4}{W}{W}",
+        "5/5",
+        "As an additional cost to cast this spell, exile a creature you control.\n"
+        "Flying\n"
+        "When this creature enters, exile target creature an opponent controls.\n"
+        "When this creature leaves the battlefield, put each card exiled with it into its owner's hand.",
+    ),
+    "Redemptor Dreadnought": (
+        "Artifact Creature — Astartes Dreadnought",
+        "{5}",
+        "4/4",
+        "Fallen Warrior — As an additional cost to cast this spell, you may exile a creature card from "
+        "your graveyard.\n"
+        "Trample\n"
+        "Plasma Incinerator — Whenever this creature attacks, if a card is exiled with it, it gets +X/+X "
+        "until end of turn, where X is the power of the exiled card.",
+    ),
 }
 
 GAMES = {
@@ -1396,10 +1498,175 @@ GAMES = {
         = me count Beast 1
         = me exile Viral Spawning
     """,
+    "contact": """
+        me hand: First Contact; Opt; Shock
+        cast First Contact ...
+        cast Opt
+        resolve
+        = me life 22
+    """,
+    "contact second": """
+        me hand: First Contact; Shock
+        cast Shock -> opp
+        cast First Contact
+        = me life 20
+    """,
+    "fens": """
+        me: Snow-Covered Swamp; Genju of the Fens (on Snow-Covered Swamp)
+        me lands: 4 Swamp; 4 Mountain
+        me hand: Shock
+        activate Genju of the Fens
+        = Snow-Covered Swamp 2/2
+        activate Snow-Covered Swamp
+        = Snow-Covered Swamp 3/3
+        = Snow-Covered Swamp is land
+    """,
+    "fields": """
+        me: Plains; Genju of the Fields (on Plains)
+        me lands: 8 Forest
+        activate Genju of the Fields
+        attack Plains
+        = opp life 18
+        = me life 22
+    """,
+    "loki": """
+        me: Lady Loki, Agent of Chaos
+        me hand: Divination; Shock
+        me library: Island; Hill Giant; Opt; Opt; Opt
+        cast Divination -> Hill Giant
+        = opp life 19
+        = me board has Hill Giant
+        = me exile Divination; Island
+        cast Shock -> opp
+        = opp life 17
+        = me graveyard Shock
+    """,
+    "loki after a creature": """
+        me: Lady Loki, Agent of Chaos
+        me hand: Memnite; Shock
+        me library: Craw Wurm
+        cast Memnite
+        = me library 31
+        cast Shock -> opp; none
+        = opp life 15
+        = me exile Shock; Craw Wurm
+    """,
+    "maw": """
+        me: Cavernous Maw
+        me graveyard: 2 Hidden Volcano; Hidden Cataract
+        activate Cavernous Maw
+        = Cavernous Maw 3/3
+        = Cavernous Maw is land
+    """,
+    "maw with caves on the battlefield": """
+        me: 4 Cavernous Maw
+        activate Cavernous Maw
+        = me untapped 22
+    """,
+    "maw with too few": """
+        me: Cavernous Maw
+        me graveyard: 2 Hidden Volcano
+        = me cant activate Cavernous Maw #2
+    """,
+    "tasha": """
+        me graveyard: Tasha Yar, Out of Time
+        activate Tasha Yar, Out of Time
+        = me board Tasha Yar, Out of Time
+        = Tasha Yar, Out of Time has haste
+        = Tasha Yar, Out of Time is token
+        = me exile Tasha Yar, Out of Time
+        to end
+        = me board none
+    """,
+    "cycle": """
+        me: Cycle of Life; Hill Giant
+        me hand: Craw Wurm
+        = me cant activate Cycle of Life
+        cast Craw Wurm
+        activate Cycle of Life -> Craw Wurm
+        = me hand Cycle of Life
+        = Craw Wurm 0/1
+        to opp main
+        = Craw Wurm 0/1
+        to my main
+        = Craw Wurm 7/5
+    """,
+    "stairwell": """
+        me: Tombstone Stairwell
+        me graveyard: Hill Giant; Memnite; Shock
+        opp graveyard: Hill Giant
+        to opp main
+        = me count Zombie 2
+        = opp count Zombie 1
+        to end
+        = me count Zombie 0
+        = opp count Zombie 0
+    """,
+    "stairwell leaves": """
+        me: Tombstone Stairwell; Scathe Zombies
+        me graveyard: Hill Giant
+        me hand: Naturalize
+        to opp main
+        = me count Zombie 2
+        cast Naturalize -> Tombstone Stairwell
+        = me board Scathe Zombies
+    """,
+    "kin": """
+        me: Hill Giant; Next of Kin (on Hill Giant)
+        me hand: Murder; Grizzly Bears; Craw Wurm
+        cast Murder -> Hill Giant; Grizzly Bears
+        = me board Grizzly Bears
+        = me hand Craw Wurm
+        to end
+        = me board Grizzly Bears; Next of Kin
+    """,
+    "kin declined": """
+        me: Hill Giant; Next of Kin (on Hill Giant)
+        me hand: Murder; Grizzly Bears
+        cast Murder -> Hill Giant; none
+        to end
+        = me board none
+        = me hand Grizzly Bears
+    """,
+    "abduction": """
+        me: Memnite
+        me hand: Fear of Abduction; Murder
+        opp: Hill Giant
+        cast Fear of Abduction -> Hill Giant
+        = me exile Memnite
+        = opp exile Hill Giant
+        cast Murder -> Fear of Abduction
+        = me hand Memnite
+        = opp hand Hill Giant
+    """,
+    "abduction needs a creature": """
+        me hand: Fear of Abduction
+        opp: Hill Giant
+        = me cant cast Fear of Abduction
+    """,
+    "redemptor": """
+        me hand: Redemptor Dreadnought
+        me graveyard: Hill Giant; Shock
+        cast Redemptor Dreadnought -> kicked 1
+        to opp main
+        to my main
+        attack Redemptor Dreadnought
+        = opp life 13
+    """,
+    "redemptor bare": """
+        me hand: Redemptor Dreadnought
+        me graveyard: Hill Giant
+        cast Redemptor Dreadnought
+        to opp main
+        to my main
+        attack Redemptor Dreadnought
+        = opp life 16
+    """,
 }
 
 KINDS = [
     "Advisor",
+    "Astartes",
     "Aura",
     "Avatar",
     "Azra",
@@ -1407,12 +1674,14 @@ KINDS = [
     "Bird",
     "Bolas",
     "Cat",
+    "Cave",
     "Cleric",
     "Demon",
     "Detective",
     "Dinosaur",
     "Doctor",
     "Dragon",
+    "Dreadnought",
     "El-Aurian",
     "Eldrazi",
     "Elemental",
@@ -1421,6 +1690,7 @@ KINDS = [
     "Faerie",
     "Forest",
     "Giant",
+    "God",
     "Hero",
     "Human",
     "Hyena",
@@ -1430,7 +1700,9 @@ KINDS = [
     "Mercenary",
     "Mount",
     "Mutant",
+    "Nightmare",
     "Noble",
+    "Officer",
     "Ox",
     "Phyrexian",
     "Plains",
@@ -1441,11 +1713,15 @@ KINDS = [
     "Scientist",
     "Skeleton",
     "Soldier",
+    "Sorcerer",
     "Spirit",
+    "Swamp",
+    "Tasha",
     "Trap",
     "Treasure",
     "Vampire",
     "Vehicle",
+    "Villain",
     "Warlock",
     "Warrior",
     "Whale",
