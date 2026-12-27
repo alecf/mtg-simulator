@@ -39,6 +39,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/leftovers.rs::linked_abilities_on_both_faces",
+  "python/tests/test_audit_read8.py::test_the_back_can_use_what_the_front_exiled",
 ]
 
 ["607.1c"]

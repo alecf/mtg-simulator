@@ -908,6 +908,7 @@ tests = [
   "crates/cards/tests/rules/spells.rs::each_player_sacrifices",
   "crates/cards/tests/rules/triggers.rs::sacrificing",
   "crates/cards/tests/rules/wanted_more.rs::what_cannot_be_sacrificed",
+  "python/tests/test_audit_read8.py::test_an_artifact_land_is_not_sacrificed_as_both",
   "python/tests/test_rules_statics_players.py::test_what_cant_be_sacrificed",
 ]
 
