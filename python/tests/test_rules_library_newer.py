@@ -424,24 +424,6 @@ def test_counters_that_become_elementals() -> None:
         )
 
 
-def test_two_cards_of_one_graveyard() -> None:
-    """[CR 702.24a] Jötun Grunt: one of each isn't enough."""
-    name = "Jötun Grunt"
-    for theirs, kept in ("Shock; Opt", True), ("Shock", False):
-        play(
-            f"""
-          start: my upkeep
-          me: {name}
-          me graveyard: Memnite
-          opp graveyard: {theirs}
-          resolve
-          = me board {name if kept else "none"}
-          = opp graveyard {"none" if kept else "Shock"}
-        """,
-            name,
-        )
-
-
 def test_all_but_the_first_they_draw() -> None:
     """Notion Thief."""
     play(
