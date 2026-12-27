@@ -6,10 +6,12 @@ from __future__ import annotations
 import re
 
 from mtg_cards.parse import (
+    COLORS,
     COUNTERS,
     MANA,
     NUM,
     NUMBERS,
+    PLAIN,
     Parser,
     Refused,
     Text,
@@ -56,9 +58,9 @@ ZONES = {
 #: Everywhere but in a hand.
 ELSEWHERE = ["Library", "Graveyard", "Exile", "Command", "Outside"]
 FROM = (
-    r"(?:(?:your|their|a) (?:graveyards?|hands?|library|libraries)|graveyards|libraries|exile|"
-    r"graveyards or libraries|(?:your|their) graveyards? or (?:from )?exile|"
-    r"(?:graveyards or from exile)|anywhere other than (?:your|their) hands?)"
+    r"(?:graveyards or libraries|(?:(?:your|their) )?graveyards? or (?:from )?exile|"
+    r"(?:your|their|a) (?:graveyards?|hands?|library|libraries)|graveyards|libraries|exile|"
+    r"anywhere other than (?:your|their) hands?)"
 )
 
 
@@ -96,12 +98,16 @@ class Spells:
 
     def kind(self, k: str) -> list[str]:
         word = k.partition(" ")[0]
-        if word[:1].islower() and word.capitalize() in self.p.subtypes and len(k.split()) == 1:
-            k = k.capitalize()
+        if word[:1].islower() and word.capitalize() in self.p.subtypes:
+            k = k[:1].upper() + k[1:]
         down = k.startswith(("face-down ", "Face-down "))
         k = k[len("face-down ") :] if down else k
         if k == "historic":
             return ["Historic"]
+        two = re.fullmatch(r"(\w+) or (\w+) (instant or sorcery|\w+)", k)
+        if two and two[1] in COLORS and two[2] in COLORS:
+            colors = ", ".join(f"Color({COLORS[c]})" for c in (two[1], two[2]))
+            return [f"OneOf([{colors}])", *self.kind(two[3])]
         return [*(["FaceDown"] if down else []), *Text(self.p).noun(k, card=True)]
 
     def tail(self, tail: str) -> None:
@@ -128,6 +134,27 @@ class Spells:
                 self.what.append(f"Targets({listing(self.targeted(m[1]))})")
             elif m := re.match(r" that(?:'s| is| are|'re) (.+?)(?= you cast\b|$)", tail):
                 self.what += self.being(m[1])
+            elif m := re.match(r" that shares? a (creature type|color) with ~", tail):
+                shares = "SharesCreatureType" if "type" in m[1] else "SharesColor"
+                self.what.append(f"{shares}(This)")
+            elif m := re.match(r" with ([a-z]+) or ([a-z]+)$", tail):
+                if m[1] not in PLAIN or m[2] not in PLAIN:
+                    raise Refused(tail)
+                self.what.append(f"OneOf([Has({PLAIN[m[1]]}), Has({PLAIN[m[2]]})])")
+            elif m := re.match(r" with power or toughness (\d+) or (less|greater)\b", tail):
+                how = "Le" if m[2] == "less" else "Ge"
+                self.what.append(f"OneOf([Power({how}, N({m[1]})), Toughness({how}, N({m[1]}))])")
+            elif m := re.match(
+                r" with mana value (less than or equal to|equal to|less than|greater than) "
+                r"(the number of .+?)(?= from (?:your|exile)|$)",
+                tail,
+            ):
+                how = {"less than or equal to": "Le", "equal to": "Eq", "less than": "Lt"}.get(
+                    m[1], "Gt"
+                )
+                self.what.append(f"ManaValue({how}, {Text(self.p).value(m[2])})")
+            elif m := re.match(r" that (?:has|have) an Adventure\b", tail):
+                self.what.append("HasAdventure")
             elif m := re.match(rf" (?:with|without) .+?(?= {WHO} (?:casts?|controls?)\b| from |$)", tail):  # fmt: skip
                 found = Text(self.p).filters("card" + m[0], "card")
                 self.what += [f for f in found if not f.startswith("In(")]
@@ -515,7 +542,7 @@ def no_lands(spells: Spells) -> list[str]:
 
 
 @clause(
-    r"(once during each of your turns, )?you may (?:play ((?:[a-z]+ )?lands|Plains|Islands|Swamps|Mountains|Forests)"
+    r"(once during each of your turns, )?you may (?:play ((?:[A-Za-z]+ )?lands|Plains|Islands|Swamps|Mountains|Forests)"
     r"(?: and cast (.*?)spells([^.]*?))?|cast (.*?)spells(.*?)|(play) cards)"
     r" from (your graveyard|the top of your library)"
 )
@@ -611,6 +638,7 @@ CAST_WORDS = (
     "Affinity", "Convoke", "Delve", "Improvise", "Cascade", "Storm", "Replicate", "Casualty", "Conspire",
     "Demonstrate", "Buyback", "Rebound", "Kicker", "Splice", "Flash", "Gravestorm", "Evoke", "Emerge",
     "Bargain", "Offering", "Assist", "Offspring", "Waterbend",
+    "Prowl", "Freerunning", "Ripple", "Blitz", "WebSlinging",
 )  # fmt: skip
 
 
@@ -620,9 +648,9 @@ def spells_have(p: Parser, m: re.Match[str]) -> list[str]:
     spells = Spells(p, m[1])
     have = abilities_in(Text(p), m[2])
     if spells.controlled:
-        if any(
-            re.match(rf"(?:Keyword\(|Named\(word: )(?:{'|'.join(CAST_WORDS)})\b", h) for h in have
-        ):
+        # Rebound matters only as the spell resolves. [CR 702.88a]
+        early = "|".join(w for w in CAST_WORDS if w != "Rebound")
+        if any(re.match(rf"(?:Keyword\(|Named\(word: )(?:{early})\b", h) for h in have):
             raise Refused("too late to have that")
         return [
             f"Static(what: {listing(['In(Stack)', *spells.on_the_stack()])}, does: [Gain({listing(have)})])"

@@ -146,10 +146,30 @@ def framed(p: Parser, s: str) -> list[str]:
                 found = condition(p, cond, rest)
                 # Said first, it is about all that follows. "A and B as long as" may be about B only.
                 read = whole if m.start("rest") > m.start("if") else one
-                return when_so(read(p, show(rest, quotes)), f"Not({found})" if negate else found)
+                said = show(rest, quotes)
+                try:
+                    so = read(p, said)
+                except Refused:
+                    so = read(p, named_again(said, cond))
+                return when_so(so, f"Not({found})" if negate else found)
             except Refused:
                 continue
     raise Refused(f"condition of {s!r}")
+
+
+def named_again(rest: str, cond: str) -> str:
+    """ "As long as ~ is tapped, it has flying": "it" is what the condition is about."""
+    about = re.match(
+        r"(?:~|(?:enchanted|equipped) (?:creature|permanent|land|artifact))(?='s |s' | )", cond
+    )
+    if not about or '"' in rest.partition(" it")[2]:
+        raise Refused(f"what is it: {rest!r}")
+    who = about[0]
+    again = re.sub(r"^it's\b|(?<=and )it's\b", f"{who} is", rest)
+    again = re.sub(r"^it\b|(?<=and )it\b", who, again)
+    if again == rest or re.search(r"\bit(?:'s)?\b", again):
+        raise Refused(f"what is it: {rest!r}")
+    return again
 
 
 # ---- Clauses ----
@@ -190,7 +210,7 @@ def usual(p: Parser, s: str) -> list[str]:
 #: What a second clause can be about without saying so again.
 SUBJECT = re.compile(
     r"(~|you|your opponents|players|each player|each opponent|(?:enchanted|equipped) \w+|"
-    r"(?:other )?creatures you control|creatures your opponents control) (?=can't|have|has|get|gets|may|don't)"
+    r"(?:other )?creatures you control|creatures your opponents control) (?=can't|have|has|get|gets|may|don't|loses|lose)"
 )
 
 
@@ -245,8 +265,8 @@ def sentence(p: Parser, s: str) -> list[str]:
 
 #: Sentences that belong to the one before them.
 GOES_ON = re.compile(
-    r"(?:This effect|The same is true|If you do|If you don't|If it|If it's|As long as it's|Those|That|"
-    r"It|It's|They|This ability|Otherwise,|Then|Any player|You may spend|When you do|Its) "
+    r"(?:This effect|The same is true|If you do,|If you don't,|If you cast a(?: creature)? spell this way,|If a spell cast this way|If it|If it's|As long as it's|Those|That|"
+    r"It|It's|They|This ability|Otherwise,|Then|Any player|You may spend|When you do,|Its) "
 )
 
 
