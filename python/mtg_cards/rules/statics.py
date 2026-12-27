@@ -181,7 +181,7 @@ def usual(p: Parser, s: str) -> list[str]:
         for pattern, f in [*MORE["static"], *lines]:
             if f is not statics and (m := pattern.fullmatch(line)):
                 try:
-                    return f(p, m)  # type: ignore[no-any-return]
+                    return f(p, m)
                 except Refused:
                     continue
         raise e
