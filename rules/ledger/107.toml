@@ -85,6 +85,7 @@ tests = [
 hash = "4a260fd5fb00"
 status = "implemented"
 code = [
+  "crates/engine/src/announce.rs::for_some_x",
   "crates/engine/src/announce.rs::least_x",
   "crates/engine/src/announce.rs::pays_for",
   "crates/engine/src/announce.rs::step_announce",
@@ -114,6 +115,7 @@ tests = [
   "crates/cards/tests/rules/wanted.rs::x_cannot_be_zero",
   "crates/cards/tests/rules/wanted.rs::x_in_a_mana_ability",
   "crates/cards/tests/rules/wanted_too.rs::suspended_for_x",
+  "crates/cards/tests/rules/x.rs::a_target_for_some_x",
   "crates/cards/tests/rules/x.rs::two_activations_with_different_x",
 ]
 
@@ -121,6 +123,7 @@ tests = [
 hash = "e361da1cfcea"
 status = "implemented"
 code = [
+  "crates/engine/src/announce.rs::for_some_x",
   "crates/engine/src/announce.rs::step_announce",
 ]
 tests = [
