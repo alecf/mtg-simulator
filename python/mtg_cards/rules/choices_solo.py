@@ -520,8 +520,10 @@ SOLO: Table = {
         "Step(",
         [],
         [
+            # In what spells are like, `TriggeringPlayer` is whoever casts them.
+            f'Note(what: {HERS}, slot: "they")',
             f"May(who: {HERS}, then: [Draw(who: {HERS}), "
-            f'Rules(rules: [CostChange(of: Spells(cast_by: {HERS}), by: More([Mana("{{2}}")]))])])'
+            'Rules(rules: [CostChange(of: Spells(cast_by: Slot("they")), by: More([Mana("{2}")]))])])',
         ],
     ),
     "defending player sacrifices a creature of their choice that's blocking it": (
