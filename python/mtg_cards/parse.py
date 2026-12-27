@@ -940,6 +940,8 @@ class Text(State):
                     raise Refused(text)  # The rest would happen even if they don't.
                 if sep in (" and ", ", and ") and re.match(r"[^.]*\bunless\b", rest):
                     raise Refused(text)  # Perhaps only if both aren't to happen.
+                if sep not in (". ", ".", " ") and re.match(r"[Yy]ou and [^.]+? each ", clause):
+                    raise Refused(text)  # Each of them does what comes then, too.
                 time = OPENS.match(clause) if sep in (" and ", ", and ") else None
                 if time and not re.match(rf"[^.]* (?:{LASTS})\b", rest):
                     # "Until end of turn, this gets +1/+0 and creatures you control gain trample".

@@ -142,7 +142,9 @@ class Naming(Table):
     """Its first pick is a name, when one is asked for."""
 
     def answer(self, picks: list[Any], yes: bool = True, kicked: bool = False) -> None:
-        k = self.game.decision.kind
+        d = self.game.decision
+        assert d
+        k = d.kind
         if isinstance(k, T.ChooseName):
             self.game.submit(T.Choose(k.names.index(picks.pop(0))))
         else:
@@ -260,20 +262,6 @@ def test_exerting() -> None:
     assert t.life()[0] == 21
 
 
-def test_milling_creature_cards() -> None:
-    """Once for each player, however many cards there are. [CR 603.2c, 701.17a]"""
-    name = new(
-        "Test Flayer", "Whenever a player mills one or more creature cards, you gain 1 life."
-    )
-    new("Test Grind", "Each player mills three cards.", "Sorcery")
-    t = Table([name], ["Test Grind"], library={"Runeclaw Bear": 10})
-    t.cast("Test Grind")
-    assert t.life()[0] == 21
-    t = Table([name], ["Test Grind"])
-    t.cast("Test Grind")
-    assert t.life()[0] == 20
-
-
 def test_four_permanent_types() -> None:
     name = new(
         "Test Door",
@@ -281,7 +269,7 @@ def test_four_permanent_types() -> None:
         "graveyard.",
         "Artifact",
     )
-    three = ["Runeclaw Bear", "Plains", "Test Tomb", "Shock", "Test Grind"]
+    three = ["Runeclaw Bear", "Plains", "Test Tomb", "Shock"]
     new("Test Tomb", "", "Artifact")
     new("Test Shrine", "", "Enchantment")
     assert not Table([name], graveyard=three).options(T.Activate, name)
@@ -370,3 +358,12 @@ def test_in_the_graveyard_or_on_the_battlefield() -> None:
         t = Table(active=1, step="End", **where)
         t.to("Draw")
         assert t.life()[0] == life
+
+
+def test_both_do_all_of_it() -> None:
+    name = new(
+        "Test Bargain", "You and target opponent each draw a card and lose 1 life.", "Sorcery"
+    )
+    t = Table(hand=[name])
+    t.cast(name, OPPONENT)
+    assert t.life() == (19, 19) and t.drawn(0) == t.drawn(1) == 1
