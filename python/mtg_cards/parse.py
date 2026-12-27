@@ -61,7 +61,7 @@ SPELL_TYPES = TYPES | {"instant": "Type(Instant)", "sorcery": "Type(Sorcery)"}
 SUPERTYPES = {"legendary": "Legendary", "basic": "Basic", "snow": "Snow"}
 CARD_TYPES = {
     *("Creature", "Artifact", "Enchantment", "Land", "Planeswalker", "Instant", "Sorcery"),
-    "Kindred", "Battle",
+    "Kindred", "Battle", "Conspiracy",
 }  # fmt: skip
 
 #: Keywords that are one word in the format.
@@ -192,6 +192,16 @@ def rule(pattern: str) -> Callable[[Rule], Rule]:
 
     return add
 
+
+#: What can go on after a comma: one more thing that the same player does.
+LISTED = re.compile(r"(?:reveal|put|exile|attach|shuffle|discard|draw|lose|gain|return)(?:e?s)? ")
+
+#: Called with every clause that was read and what it means, to remember what the next one can refer to.
+AFTER: list[Callable[[Text, str, list[str]], None]] = []
+#: Given effects and those after them, they add the slots that the later ones refer to.
+NAMED_LATER: list[Callable[[list[str], list[str]], list[str]]] = []
+#: Given the abilities of a card, they add what one of them has to remember for another.
+TOGETHER: list[Callable[[Parser, list[str]], list[str]]] = []
 
 #: What the modules in `mtg_cards/rules` add to the methods of `Text`: by the name of a method, patterns
 #: and what they mean. They are tried where the method itself refuses.
@@ -372,6 +382,8 @@ class Text:
     chosen_color: bool = False
     #: What it triggers on, if it does.
     when: str = ""
+    #: The cards that were looked at, found, or moved: see `rules/library.py`.
+    seen: Any = None
     #: What the cost was paid with: "sacrificed", for "the sacrificed creature", and that cost.
     paid_for: dict[str, str] = field(default_factory=dict)
 
@@ -724,6 +736,11 @@ class Text:
         raise Refused(f"value {p!r}")
 
     @open_to_more
+    def excepted(self, p: str) -> str:
+        """What comes after "except" of a copy, which `rules.effects_copies` reads."""
+        raise Refused(f"except {p!r}")
+
+    @open_to_more
     def each(self, p: str) -> str:
         """What there is one of for each: "creature you control"."""
         if p in ("card in your hand", "card in your graveyard"):
@@ -796,8 +813,11 @@ class Text:
                 if "ControlledBy" in (state.group or "") and any("Control(" in f for f in found):
                     state.group = None  # It would be others now.
                 made = goes_on(state, clause, found, new)
+                for f in AFTER:
+                    f(state, clause, found)
                 if rest:
-                    if sep == ", ":
+                    # "Search your library for a card, reveal it, put it into your hand".
+                    if sep == ", " and not LISTED.match(rest):
                         raise Refused(clause)
                     if sep in (". ", "."):
                         rest = re.sub(r"^Then ", "", rest)
@@ -805,6 +825,8 @@ class Text:
                     more = state.effects(rest, sep in (". ", ".", " "))
                     if made and MADE in str(more):
                         found[-1] = found[-1][:-1] + ', slot: "made")'
+                    for name_it in NAMED_LATER:
+                        found = name_it(found, more)
                     found = found + more
             except Refused as e:
                 # The shortest clause that isn't understood says the most.
@@ -1639,6 +1661,8 @@ class Text:
                 self.that_player = "TriggeringPlayer"
             if p in ("~ is turned face up", "~ becomes tapped", "~ mutates"):
                 self.it = "This"
+            if p.endswith(" life"):
+                self.much = "TriggeringAmount"
             return fixed[p]
         # What casts a spell.
         if m := re.fullmatch(
@@ -1665,12 +1689,12 @@ class Text:
             to = {"a player": "Player", "an opponent": "Opponent", "a creature": "Type(Creature)"}[
                 m[2]
             ]
-            self.it = "This"
+            self.it, self.much = "This", "TriggeringAmount"
             if to != "Type(Creature)":
                 self.that_player = "TriggeringOther"
             return f"Damage(source: [This], to: [{to}]{', combat_only: true' if m[1] else ''})"
         if p == "~ is dealt damage":
-            self.it = "This"
+            self.it, self.much = "This", "TriggeringAmount"
             return "Damage(source: [], to: [This])"
         if p in ("equipped creature attacks", "enchanted creature attacks"):
             return "Attacks(what: [Among(Host(This))])"
@@ -2293,11 +2317,17 @@ def damage(t: Text, m: re.Match[str]) -> list[str]:
 def damage_equal(t: Text, m: re.Match[str]) -> list[str]:
     if m[1] == "it" and t.it != "This":
         raise Refused("what deals damage")
-    to = recipient(t, m[3])
     value = m[2] or m[4]
     if value.startswith("its "):
         raise Refused("whose power")
-    return [f"Damage(to: {to}, amount: {t.value(value)})"]
+    amount = None
+    if re.search(r"\bit\b", value) and m[1] == "~" and not t.targets:
+        # "~ deals damage equal to the number of counters on it to target creature".
+        state = deepcopy(t)
+        state.it = "This"
+        amount = state.value(value)
+    to = recipient(t, m[3])
+    return [f"Damage(to: {to}, amount: {amount or t.value(value)})"]
 
 
 def recipient(t: Text, p: str) -> str:
@@ -3008,7 +3038,12 @@ def conditional(t: Text, m: re.Match[str]) -> list[str]:
     if ". " in m[2] or re.search(r"\binstead\b", m[2]):
         raise Refused(m[2])
     cond, before = t.condition(m[1]), len(t.targets)
+    unclear = t.unclear
+    if re.match(r"~ (?:is|has|isn't|doesn't)\b", m[1]) and not (t.targets or t.spell):
+        # "It" is not something that was made before.
+        t.made, t.it, t.unclear = None, "This", False
     then = t.effects(spell_does(t, m[1], m[2]) + ".")
+    t.unclear |= unclear
     if said := paid(m[1]):
         # Those are chosen only if it was paid. [CR 702.33g, 702.174m, 702.194c]
         if t.spell:
@@ -4321,6 +4356,13 @@ def say(t: Text, text: str, *, own: bool = False, value: str | None = None) -> S
         one_thing(t, show(piece, quotes), out, own, value)
     # What it loses goes first: "loses all other abilities" isn't about what it gets here.
     out.does.sort(key=lambda d: not d.startswith("Lose"))
+    # Only what a card or a token has by itself defines a characteristic. [CR 604.3a]
+    out.does = [
+        d.replace("Defines([Base(", "Static(what: [This], does: [Base(")
+        if "Create(" not in d
+        else d
+        for d in out.does
+    ]
     return out
 
 
@@ -4811,16 +4853,25 @@ def described_token(t: Text, m: re.Match[str]) -> list[str]:
                 raise Refused(part)
             out += t.clause(f"create {part}")
             continue
-        n = TOKEN.fullmatch(part)
+        lands = " that is every basic land type"
+        n = TOKEN.fullmatch(part.removesuffix(lands))
         if not n:
             raise Refused(f"token {part!r}")
         held = show(n[11], quotes) if n[11] else ""
         name = own_name or n[9]
         if name:
+            # "Named Kobolds of Kher Keep", on Kher Keep.
+            name = name.replace("~", t.cards.name)
             held = re.sub(rf"\b{re.escape(name)}\b", "~", held)
         has = token_has(t, held, "Equipment" in n[7]) if held else []
         has += token_has(t, m[4], "Equipment" in n[7]) if m[4] else []
-        out.append(new_token(t, n, who, value, name, has))
+        made = new_token(t, n, who, value, name, has)
+        if part.endswith(lands):
+            if "types: [Land]" not in made or "subtypes" in made:
+                raise Refused(f"token {part!r}")
+            every = 'subtypes: ["Plains", "Island", "Swamp", "Mountain", "Forest"]'
+            made = made.replace("types: [Land]", f"types: [Land], {every}")
+        out.append(made)
     return out
 
 
@@ -4988,7 +5039,7 @@ def asked(t: Text, p: str) -> str | None:
     if ref == "Host(This)" and t.it:
         # "If enchanted creature is red, tap it."
         t.it = ref
-    elif m[1] == "~" and t.it == "Triggering":
+    elif m[1] == "~" and (t.it == "Triggering" or not (t.it or t.targets or t.spell)):
         # "If ~ isn't a creature, it becomes one", which isn't about what the event was about.
         t.it = "This"
     negate = m[2] in ("isn't", "doesn't have") or bool(m[4])
@@ -5257,6 +5308,8 @@ def clear_it(effect: str) -> bool:
     if not first:
         return True
     before = effect[: first.start()]
+    if re.fullmatch(r"(?:Transform|Untap|Tap) ~, then \w+ |Put an? \S+ counter on ~\. .*", before):
+        return first[0] == "it"
     named = re.search(
         r"\btarget (?!player|opponent)|^(?:[Cc]reate|[Ss]earch your library for) ", before
     )
@@ -5538,6 +5591,12 @@ def where_any_x(t: Text, m: re.Match[str]) -> list[str]:
     found = t.effects(f"{m[1]}{m[3] or ''}.")
     t.has_x = t.used_x = False
     x = r'(?<![\w"{])X(?![\w"}])'
+    if value != "X":
+        # What is paid as something resolves: "unless its controller pays {X}".
+        found = [s.replace('cost: [Mana("{X}")]', f"cost: [Generic({value})]")
+                 if s.startswith("MayPay(") else s for s in found]  # fmt: skip
+        if "{X}" in str(found) or "{X}" in str(t.targets[before:]):
+            raise Refused(m[0])
     t.targets[before:] = [re.sub(x, value, s) for s in t.targets[before:]]
     return [re.sub(x, value, s) for s in found]
 
@@ -5616,7 +5675,9 @@ def token_and_more(t: Text, m: re.Match[str]) -> list[str]:
         raise Refused(f"colors {m[7]!r}")
     kinds = [t.subtype(w) for w in subtypes(t, m[8].strip())]
     types = ([m[9].strip().title()] if m[9] else []) + ["Creature"]
-    parts = [f'name: "{m[10]}"'] if m[10] else []
+    # "Named Kobolds of Kher Keep", on Kher Keep.
+    called = m[10].replace("~", t.cards.name) if m[10] else None
+    parts = [f'name: "{called}"'] if called else []
     if colors:
         parts.append(f"colors: {listing(colors)}")
     if m[4]:
@@ -5661,23 +5722,7 @@ def copy_token(t: Text, m: re.Match[str]) -> list[str]:
 
 def exceptions(t: Text, text: str) -> str:
     """What comes after "except" of a copy."""
-    out = []
-    for part in re.split(r",? and (?=it|its|the)|, (?=it|its|the)", text):
-        # "It's" is said once for several.
-        p = re.sub(r"^(?:it|they|the token|the copy)(?='|\b)", "it", part)
-        if p == "it isn't legendary":
-            out.append("Supertypes(lose: [Legendary])")
-        elif p == "it's legendary":
-            out.append("Supertypes(add: [Legendary])")
-        elif m := re.fullmatch(r"it's an? (.+) in addition to its other types", p):
-            out += becoming(t, m[1])
-        elif m := re.fullmatch(r"it has ([a-z ,]+)", p):
-            out.append(f"Gain({gained(t, m[1])})")
-        elif p == "its power and toughness are equal to ~'s power and toughness":
-            out.append("Base(power: Power(This), toughness: Toughness(This))")
-        else:
-            raise Refused(f"except {part!r}")
-    return f"[Is({listing(out)})]"
+    return t.excepted(text)
 
 
 def becoming(t: Text, text: str, *, keep: bool = True) -> list[str]:
@@ -5812,6 +5857,8 @@ def if_done(t: Text, m: re.Match[str]) -> list[str]:
 
 @rule(r"if ([^.]+?), ([^.]+)\. Otherwise, (.+)")
 def otherwise(t: Text, m: re.Match[str]) -> list[str]:
+    if ". Then if " in m[3]:
+        raise Refused("where the other case ends")
     cond = t.condition(m[1])
     other = deepcopy(t)
     then, or_else = t.effects(m[2] + "."), other.effects(m[3] + ".")
@@ -6170,7 +6217,11 @@ class Parser:
         self.name = ""
         #: Why the rule for a line that looks like this one didn't take it.
         self.why: Refused | None = None
+        #: Of a card that melds: the name of the other one.
+        self.melds_with: str | None = None
         self.card_x = self.morph_x = False
+        #: Whether a rule for a line has used the X that the card is cast for.
+        self.x_said = False
 
     def __deepcopy__(self, memo: object) -> Parser:
         # Each `Text` that is tried has one, and copying all the subtypes took most of the time.
@@ -6286,7 +6337,10 @@ class Parser:
             if others and not clear_it(effect):
                 raise Refused("what is it")
             itself = "~" in cost or "this card" in cost
-            named = re.match(r"(?:Until end of turn, )?~ ", effect)
+            named = re.match(
+                r"(?:Until end of turn, )?~ |(?:Transform|Untap|Tap) ~, |Put an? \S+ counter on ~\.",
+                effect,
+            )
             t.it = "This" if "~" in cost or effect.startswith("It ") or (others and named) else None
             if effect.startswith("It ") and not itself:
                 raise Refused("what is it")
@@ -6470,6 +6524,8 @@ class Parser:
                 raise Refused(line)
             small = f'mana_cost: "{m[1]}", power: {m[2]}, toughness: {m[3]}'
             return f"({self.face(c | {'oracle_text': rest})}, other: Prototype({small}))"
+        if c["layout"] == "meld":
+            return self.meld(c)
         kind = LAYOUTS.get(c["layout"])
         if kind is None or len(c.get("card_faces", [])) != 2:
             raise Refused(f"layout {c['layout']}")
@@ -6479,6 +6535,22 @@ class Parser:
         if first["type_line"].endswith("Room"):
             kind = "Room"
         return f"({self.face(first)}, other: {kind}({self.face(second)}))"
+
+    def meld(self, c: Json) -> str:
+        """One of two that meld. The one that says how also says what becomes of them."""
+        if "meld" not in c:
+            raise Refused("what it melds with isn't known")
+        other, result = c["meld"]["with"], c["meld"]["into"]
+        self.melds_with = other
+        try:
+            # The name of what they become can begin like that of this card.
+            into = f" into {result['name']}." if result else "."
+            text = c["oracle_text"].replace(f"meld them{into}", "meld them.")
+            face = self.face(c | {"oracle_text": text})
+        finally:
+            self.melds_with = None
+        into = f", into: ({self.face(result)})" if result else ""
+        return f'({face}, other: Meld(with: "{other}"{into}))'
 
     def draft(self, c: Json) -> Draft:
         """As much of it as is understood, for somebody else to finish. Raises Refused if that
@@ -6658,7 +6730,7 @@ class Parser:
         used_x, at = False, 0
         self.card_x = has_x = has_x or bool(WITH_X.search(text))
         self.morph_x = bool(re.search(r"^(?:Morph|Megamorph|Disguise) \S*\{X\}", text, re.M))
-        turned_x = False
+        turned_x = self.x_said = False
         self.additional: list[str] = []
         for line in lines:
             before = len(out)
@@ -6738,10 +6810,14 @@ class Parser:
             raise Refused("a spell that says nothing")
         if self.holes is not None:
             return [x.replace("OncePaid(", "TimesPaid(") for x in out]
+        used_x |= self.x_said
         if has_x and not used_x and "Keyword(Ravenous)" not in out or self.morph_x and not turned_x:
             raise Refused("X means nothing")
         paid_is_there(out)
-        return linked(out)
+        out = linked(out)
+        for f in TOGETHER:
+            out = f(self, out)
+        return out
 
     def spell(self, said: list[str], has_x: bool) -> tuple[str, bool]:
         """What it does, and whether that has to do with X."""
