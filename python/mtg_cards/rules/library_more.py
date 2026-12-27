@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 from copy import deepcopy
+from dataclasses import replace
 
 from ..parse import COUNTERS, NUM, Parser, Refused, Text, line_rule, listing, more, rule
 from .library import (
@@ -11,6 +12,7 @@ from .library import (
     PLACE,
     WHO,
     Cards,
+    before,
     by_whom,
     first_rule,
     kind_of,
@@ -23,6 +25,7 @@ from .library import (
     whose,
 )
 from .library_hand import by
+from .library_play import done_to
 
 # ---- Whole graveyards ----
 
@@ -207,7 +210,8 @@ def may_show_and(t: Text, m: re.Match[str]) -> list[str]:
 # ---- For each of the cards ----
 
 COUNTABLE = re.compile(
-    r"(?:you |each opponent |each player )?(?:creates? an? |gains? \d+ life|loses? \d+ life|draws? an? card|put an? [+-])"
+    r"(?:(?:you |each opponent |each player )?(?:creates? an? |gains? \d+ life|loses? \d+ life|draws? an? card|put an? [+-])"
+    r"|(?:creatures you control|~) gets? [+-]\d+/[+-]\d+ until end of turn$)"
 )
 
 
@@ -216,9 +220,12 @@ COUNTABLE = re.compile(
 )
 def each_done(t: Text, m: re.Match[str]) -> list[str]:
     """The same as "... for each of them" at the end of the sentence."""
-    if not COUNTABLE.match(m[3]) or re.search(r"\b(?:its?|that|those|for each)\b", m[3]):
-        raise Refused(m[0])
-    return t.clause(f"{m[3]} for each {m[1]} {m[2]} this way")
+    out: list[str] = []
+    for part in re.split(r" and (?=you |each |~ )", m[3]):
+        if not COUNTABLE.match(part) or re.search(r"\b(?:its?|that|those|for each)\b", part):
+            raise Refused(m[0])
+        out += t.clause(f"{part} for each {m[1]} {m[2]} this way")
+    return out
 
 
 # ---- Casting them at once ----
@@ -284,13 +291,18 @@ def when_done(t: Text, m: re.Match[str]) -> list[str]:
             f"{'a' if m[2] != 'an' else 'an'} {m[3].removesuffix('s') if m[2] == 'one or more' else m[3]} was {done[m[1]]} this way"
         )
     else:
-        if not s.one or not s.chosen or not s.fresh:
+        # Even what you have to do can be impossible: to discard a card.
+        if not s.one or not (s.chosen or s.one.how == "discarded") or not s.fresh:
             raise Refused(m[0])
         cond = f"Is({s.did or s.one.ref}, [])"
     if t.targets or ". " in m[4]:
         raise Refused(m[0])
     u = Text(t.cards, it=t.it, that_player=t.that_player, that_other=t.that_other, spell=t.spell)
     u.has_x, u.slots, u.seen, u.begun = t.has_x, t.slots, t.seen, True
+    if m[1] and (did := next((c for c in reversed(before(s)) if c.how == done[m[1]]), None)):
+        # "That card" is what this is about, whatever was done since.
+        u.seen = replace(s, pile=did, one=did, taken=(), fresh=True, new=False, did="")
+        u.much = f"Count({done_to(t, m[3] if m[3].endswith('s') else m[3], done[m[1]])})"
     body = u.body(m[4] + ".")
     t.slots, t.used_x = u.slots, t.used_x or u.used_x
     return [f"If(cond: {cond}, then: [Reflexive(body: {body})])"]
@@ -411,3 +423,17 @@ def returns_itself(t: Text, m: re.Match[str]) -> list[str]:
     cards = Cards(f'Slot("{slot}")', False, zone, "You", "moved")
     remember(t, pile=None, taken=(), one=cards, chosen=bool(m[1]))
     return [f"May(then: {listing(out)})"] if m[1] else out
+
+
+@more("filters", r"(?:(.*?) )?cards (?:from|in) (?:all )?graveyards")
+def cards_in_graveyards(t: Text, m: re.Match[str]) -> list[str]:
+    return [*(kind_of(t, f"{m[1]} card") if m[1] else []), "In(Graveyard)"]
+
+
+@more("condition", r"you (?:don't|didn't) put (?:the|that) card onto the battlefield(?: this way)?")
+def not_put_there(t: Text, m: re.Match[str]) -> str:
+    """Of a card that you may have put there just before."""
+    s = seen(t)
+    if not s.one or s.one.many or not s.did.startswith('Slot("then') or not s.chosen:
+        raise Refused(m[0])
+    return f"Not(Is({s.did}, []))"

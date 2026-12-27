@@ -75,6 +75,8 @@ class Seen:
     did: str = ""
     #: Something was put into a hand: "if you didn't put a card into your hand this way".
     kept: bool = False
+    #: What was done before that: "for each card discarded this way", after others were drawn.
+    earlier: tuple[Cards, ...] = ()
     #: A library of yours may have been searched: "if you search your library this way, shuffle".
     searched: bool = False
     #: Set by the rule that has just been applied.
@@ -87,7 +89,14 @@ def seen(t: Text) -> Seen:
 
 
 def remember(t: Text, **what: object) -> None:
-    t.seen = replace(seen(t), **{"new": True, "did": "", **what})  # type: ignore[arg-type]
+    s = seen(t)
+    t.seen = replace(s, **{"new": True, "did": "", "earlier": before(s), **what})  # type: ignore[arg-type]
+
+
+def before(s: Seen) -> tuple[Cards, ...]:
+    """Only what has a name of its own: the others are named when that is needed, one after another."""
+    named = s.pile and not s.did and s.pile.ref.startswith("Slot(") and "then " not in s.pile.ref
+    return (*s.earlier, s.pile) if named and s.pile and s.pile not in s.earlier else s.earlier
 
 
 def first_rule(pattern: str) -> Callable[[Rule], Rule]:
@@ -137,6 +146,10 @@ COUNTED = ("discarded", "moved", "exiled", "milled", "chosen")
 
 def bring_up(t: Text, clause: str, found: list[str]) -> None:
     s = seen(t)
+    if found and found[-1].startswith("Delayed("):
+        # It isn't done yet, so nothing can depend on whether it was.
+        t.seen = replace(s, new=False, chosen=False)
+        return
     if s.new:
         t.seen = replace(s, new=False, fresh=True)
         # What it was about before is no longer what "it" is.
@@ -182,6 +195,7 @@ def bring_up(t: Text, clause: str, found: list[str]) -> None:
                 kept=s.kept,
                 searched=s.searched,
                 n=s.n + 1,
+                earlier=before(s),
             )
             return
         t.seen = Seen(
@@ -193,6 +207,7 @@ def bring_up(t: Text, clause: str, found: list[str]) -> None:
             kept=s.kept,
             searched=s.searched,
             n=s.n + 1,
+            earlier=before(s),
         )
         return
     if t.seen:

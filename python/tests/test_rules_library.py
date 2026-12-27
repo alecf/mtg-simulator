@@ -86,6 +86,21 @@ class Known(Table):
     def size_of(self, player: int = 0) -> int:
         return self.game.observe(0).players[player].library_size
 
+    #: Which word is chosen, where one is, and whether a search finds all that it can.
+    word = 0
+    all_of_them = False
+
+    def answer(self, picks: list[Any], yes: bool, kicked: bool) -> None:
+        d = self.game.decision
+        if d and d.reason == "ChooseWord":
+            self.game.submit(T.Choose(self.word))
+        elif (
+            d and d.reason == "Search" and self.all_of_them and isinstance(d.kind, T.SelectObjects)
+        ):
+            self.game.submit(T.Select(d.kind.candidates[: d.kind.max]))
+        else:
+            super().answer(picks, yes, kicked)
+
 
 def look(n: int) -> str:
     """A card that shows the top of a library by drawing it."""
@@ -896,3 +911,203 @@ def test_when_you_discard_a_card_like_that() -> None:
     t = Known([], [name, "Shock"], ["Memnite"])
     t.cast(name)
     assert t.size("Memnite") == (1, 1)
+
+
+# ---- Searches of several zones ----
+
+
+def test_library_and_or_graveyard() -> None:
+    name = new(
+        "Test Finder",
+        "Search your library and/or graveyard for a card named Runeclaw Bear, reveal it, and put "
+        "it into your hand. If you search your library this way, shuffle.",
+    )
+    for top, graveyard in ((["Runeclaw Bear"], []), ([], ["Runeclaw Bear"])):
+        for word, where in enumerate(("library", "graveyard")):
+            t = Known(top, [name], graveyard=graveyard)
+            t.word, t.all_of_them = word, True
+            t.cast(name)
+            found = bool(top) if where == "library" else bool(graveyard)
+            assert t.names("hand") == (["Runeclaw Bear"] if found else [])
+
+
+def test_all_cards_with_the_name_of_a_countered_spell() -> None:
+    name = new(
+        "Test Bore",
+        "Counter target spell. Search its controller's graveyard, hand, and library for all cards "
+        "with the same name as that spell and exile them. Then that player shuffles.",
+        "Instant",
+    )
+    t = Known(
+        ["Shock"],
+        [name],
+        their_top=["Shock", "Runeclaw Bear"],
+        their_hand=["Shock", "Shock"],
+        their_graveyard=["Memnite"],
+    )
+    t.game.submit(T.Choose(0))
+    theirs = t.options(T.Cast, "Shock")
+    t.game.submit(T.Choose(theirs[0]))
+    while (d := t.game.decision) and d.reason != "Priority":
+        t.answer([OPPONENT], True, False)
+    t.game.submit(T.Choose(0))
+    t.all_of_them = True
+    t.cast(name)
+    assert t.names("exile", 1) == ["Shock"] * 3 and t.names("exile") == []
+    assert t.names("graveyard", 1) == ["Memnite"] and t.life() == (20, 20)
+
+
+def test_more_if_something_is_so() -> None:
+    """What was found is spoken of in either case."""
+    name = new(
+        "Test Triumph",
+        "Search your library for up to two basic Forest cards. If you control a creature, instead "
+        "search your library for up to three land cards. Reveal those cards, put them into your "
+        "hand, then shuffle.",
+    )
+    for mine, n in (([], 1), (["Memnite"], 3)):
+        t = Known(["Forest", "Mountain", "Plains"], [name], mine)
+        t.cast(name, *["Forest", "Mountain", "Plains"][:n])
+        assert len(t.cards("hand")) == n
+
+
+# ---- Hands, wishes, and the next draw ----
+
+
+def test_a_new_hand_as_large_as_the_old() -> None:
+    name = new(
+        "Test Whirlpool",
+        "Each player shuffles the cards from their hand into their library, then draws that many "
+        "cards.",
+    )
+    t = Known([], [name, "Shock"], their_hand=["Shock", "Shock", "Shock"])
+    t.cast(name)
+    assert (len(t.cards("hand")), len(t.cards("hand", 1))) == (1, 3)
+    assert (t.size_of(), t.size_of(1)) == (len(REST), len(REST))
+
+
+def test_one_of_those_that_were_drawn_is_discarded() -> None:
+    name = new("Test Sift", "Draw two cards, then discard one of them.")
+    t = Known(["Memnite", "Forest"], [name, "Shock"])
+    t.cast(name, "Memnite")
+    assert sorted(c.name for c in t.cards("hand")) == ["Forest", "Shock"]
+    assert t.names("graveyard") == ["Memnite", name]
+    # Not a card that was in the hand before.
+    t = Known(["Memnite", "Forest"], [name, "Shock"])
+    with pytest.raises(AssertionError):
+        t.cast(name, "Shock")
+
+
+def test_a_card_from_outside_the_game() -> None:
+    """[CR 400.11]"""
+    ron = meaning(
+        "You may reveal an instant card you own from outside the game and put it into your hand."
+    )
+    assert "Choose(from: [In(Outside), OwnedBy(You), Type(Instant)], min: N(0)" in ron
+    assert ron.index("Reveal(") < ron.index("to: Hand")
+    assert "min: N(0)" not in meaning(
+        "Put a creature card you own from outside the game into your hand."
+    )
+
+
+def test_instead_of_the_next_draw() -> None:
+    """[CR 614.11]"""
+    name = new(
+        "Test Words",
+        "The next time you would draw a card this turn, you gain 3 life instead.",
+        "Instant",
+    )
+    t = Known([], [name, look(2)])
+    t.cast(name)
+    t.cast(look(2), T.Player(0))
+    assert t.life() == (23, 20) and len(t.cards("hand")) == 1
+
+
+def test_whose_it_was() -> None:
+    """[CR 608.2h]"""
+    name = new(
+        "Test Cleansing",
+        "Destroy target creature. If you controlled that permanent, draw a card.",
+    )
+    for mine, theirs, n in ((["Memnite"], [], 1), ([], ["Memnite"], 0)):
+        t = Known([], [name], mine, theirs)
+        t.cast(name, "Memnite")
+        assert len(t.cards("hand")) == n and t.names() + t.names(player=1) == []
+
+
+def test_as_many_as_are_missing() -> None:
+    name = new(
+        "Test Monument",
+        "At the beginning of your end step, if you have fewer than three cards in hand, draw "
+        "cards equal to the difference.",
+        "Enchantment",
+    )
+    for hand, n in ((["Shock"], 3), (["Shock"] * 4, 4)):
+        t = Known([], hand, [name])
+        t.to("End")
+        assert len(t.cards("hand")) == n
+
+
+def test_the_turn_ends() -> None:
+    """[CR 725.1]"""
+    name = new("Test Stop", "End the turn.", "Instant")
+    t = Known([], [name, "Shock"])
+    t.cast(name)
+    # The spell is exiled as it resolves.
+    assert t.names("exile") == [name] and t.game.observe(0).step in ("Cleanup", "Upkeep")
+
+
+def test_for_each_card_discarded() -> None:
+    name = new(
+        "Test Outburst",
+        "Discard any number of cards, then draw a card for each card discarded this way.",
+    )
+    t = Known([], [name, "Shock", "Memnite"])
+    t.cast(name, "Shock", "Memnite")
+    assert [c.name for c in t.cards("hand")] == ["Island", "Island"]
+
+
+def test_one_or_two_targets() -> None:
+    name = new(
+        "Test Pair", "Return one or two target creature cards from your graveyard to your hand."
+    )
+    t = Known([], [name], graveyard=["Memnite", "Runeclaw Bear", "Shock"])
+    t.cast(name, "Memnite", "Runeclaw Bear")
+    assert sorted(t.names("hand")) == ["Memnite", "Runeclaw Bear"]
+    assert not Known([], [name], graveyard=["Shock"]).options(T.Cast, name)
+
+
+def test_back_with_a_counter() -> None:
+    """[CR 122.1h]"""
+    name = new(
+        "Test Finality",
+        "{2}: Return this card from your graveyard to the battlefield tapped with a finality "
+        "counter on it.",
+        "Creature — Bear",
+    )
+    t = Known([], [], graveyard=[name])
+    t.activate(name)
+    assert t.the(name).tapped
+    shot = new("Test Shot", "Destroy target creature.", "Instant")
+    t = Known([], [shot], graveyard=[name])
+    t.activate(name)
+    t.cast(shot, name)
+    assert t.names("exile") == [name]
+
+
+def test_if_it_stays_where_it_is() -> None:
+    name = new(
+        "Test Explore",
+        "Look at the top card of your library. If it's a land card, you may put it onto the "
+        "battlefield. If you don't put the card onto the battlefield, put it into your hand.",
+    )
+    t = Known(["Shock"], [name])
+    t.cast(name)
+    assert t.names("hand") == ["Shock"]
+    t = Known(["Forest"], [name])
+    n = len(t.cards())
+    t.cast(name, yes=False)
+    assert [c.name for c in t.cards("hand")] == ["Forest"] and len(t.cards()) == n
+    t = Known(["Forest"], [name])
+    t.cast(name)
+    assert t.cards("hand") == [] and len(t.cards()) == n + 1
