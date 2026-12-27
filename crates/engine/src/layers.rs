@@ -749,9 +749,18 @@ impl Game {
             return 0;
         }
         // Most effects can't depend on another in this layer, whatever that one does.
-        let taken = left.iter().any(|e| e.parts(layer).any(takes_abilities));
+        let takes = |e: &Active| {
+            e.parts(layer).any(|m| match m {
+                // Only that of a basic land takes any. [CR 305.7]
+                Modify::ChosenType { .. } => {
+                    takes_abilities(&self.settle(m, &e.scope(self), e.scope.source))
+                }
+                m => takes_abilities(m),
+            })
+        };
+        let taken = left.iter().any(|e| takes(e));
         let could = |e: &Arc<Active>| {
-            !settled(e) && (taken && e.on.is_none() || fits(e) || could_depend(e, layer))
+            !settled(e) && (taken && e.on.is_none() || fits(e) || could_depend(e, layer, types))
         };
         let free: Vec<_> = left.iter().map(|e| !could(e)).collect();
         if free.iter().all(|f| *f) {
@@ -1342,7 +1351,6 @@ fn takes_abilities(m: &Modify) -> bool {
         Modify::Subtypes { types, keep } => {
             !keep && types.iter().any(|t| t.basic_land_color().is_some())
         }
-        Modify::ChosenType { keep, .. } => !keep,
         _ => false,
     }
 }
@@ -1381,8 +1389,9 @@ fn types_after(now: CardTypes, m: &Modify) -> CardTypes {
     }
 }
 /// Whether what this effect applies to or does, or the condition for it, could be changed by
-/// something applied in this layer. It may say yes for no reason. [CR 613.8a]
-fn could_depend(e: &Active, layer: Layer) -> bool {
+/// something applied in this layer, where `types` says whether anything sets card types. It may
+/// say yes for no reason. [CR 613.8a]
+fn could_depend(e: &Active, layer: Layer, types: bool) -> bool {
     let plain = |m: &Modify| match m {
         Modify::Base { power, toughness } => {
             power.iter().chain(toughness).all(|v| is_fixed(v, layer))
@@ -1397,9 +1406,10 @@ fn could_depend(e: &Active, layer: Layer) -> bool {
         return true;
     }
     let Source::Static(s) = &e.source else { return !e.parts(layer).all(plain) };
+    let same = |f: &Filter| layer == Layer::Type && !types && matches!(f, Filter::Type(_));
     s.only_if.is_some()
         || !e.parts(layer).all(plain)
-        || e.on.is_none() && !s.what.iter().all(|f| is_settled(f, layer))
+        || e.on.is_none() && !s.what.iter().all(|f| same(f) || is_settled(f, layer))
 }
 /// Whether its numbers can't depend on which object it changes. If in doubt, they do.
 fn is_same_for_all(m: &Modify) -> bool {
