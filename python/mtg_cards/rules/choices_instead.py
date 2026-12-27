@@ -149,6 +149,8 @@ def either(t: Text, usual: str, cond: str, other: str, rest: str) -> list[str]:
         does = then.effects(f"{said}.{after}")
     if again and then.targets != alone.targets:
         raise Refused(f"targets of {said!r}")
+    if not done or not does:
+        raise Refused("nothing is done")
     verbs = [re.match(r"\w+", e[0]) for e in (done, does)]
     alike = str(verbs[0] and verbs[0][0]) == str(verbs[1] and verbs[1][0])
     if t.begun and not alike and verb(usual) != verb(may[1] if may else other):
