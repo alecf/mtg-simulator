@@ -7463,7 +7463,7 @@ class Parser(Card):
                             and not low.startswith("enchant ")
                         ):
                             raise
-                if spell and line.startswith("When you cast this spell, "):
+                if spell and re.match(r"When you (?:cast this spell|cycle this card), ", line):
                     out.append(Text(self).trigger(line))
                 elif spell and (found := elsewhere(self, line)) is not None:
                     out += found
