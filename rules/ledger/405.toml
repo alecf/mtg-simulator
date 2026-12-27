@@ -49,7 +49,7 @@ tests = [
 hash = "24b264482d79"
 status = "implemented"
 code = [
-  "crates/engine/src/frame.rs",
+  "crates/engine/src/frame.rs::before",
 ]
 tests = [
   "crates/cards/tests/rules/spells.rs::responding",

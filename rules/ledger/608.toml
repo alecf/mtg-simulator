@@ -261,6 +261,7 @@ tests = [
   "crates/cards/tests/rules/past.rs::what_entered",
   "crates/cards/tests/rules/settled_doubts.rs::how_much_one_source_dealt",
   "crates/cards/tests/rules/settled_doubts.rs::since_your_last_turn",
+  "crates/cards/tests/rules/two_headed.rs::since_the_last_turn_of_the_team",
   "crates/cards/tests/rules/wanted_ways.rs::your_last_turn",
   "python/tests/test_audit_read3.py::test_three_sources_and_one_source_three_times",
   "python/tests/test_audit_read3.py::test_what_convoked_it_and_left",

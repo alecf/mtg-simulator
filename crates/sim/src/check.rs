@@ -134,6 +134,9 @@ fn difference(a: &str, b: &str) -> String {
 
 /// How many answers are tried to find a way to pay for something.
 const TRIES: usize = 300;
+/// How many copies of the game are kept meanwhile. Many games are checked at the same time, and a long
+/// one with several players is large.
+const COPIES: usize = 40;
 /// Of how many things that were offered a way to pay was looked for, and how often that was given up.
 static OFFERS: [AtomicU64; 2] = [AtomicU64::new(0), AtomicU64::new(0)];
 
@@ -167,11 +170,24 @@ fn possible_answers(game: &Game, d: &Decision, rng: &mut Rng) -> (Vec<Answer>, b
 fn can_be_finished(game: &Game, offered: Answer, rng: &mut Rng) -> Result<Option<bool>, String> {
     let before = game.state_hash();
     let mut seen = BTreeSet::new();
-    let mut open = vec![(game.clone(), offered)];
+    // The games on the way here, each with the answers that are still to be tried, the next one last.
+    let mut open = vec![(game.clone(), vec![offered])];
     let mut complete = true;
     for _ in 0..TRIES {
-        let Some((mut g, a)) = open.pop() else {
-            return Ok(complete.then_some(false));
+        let (mut g, a) = loop {
+            let Some((g, left)) = open.last_mut() else {
+                return Ok(complete.then_some(false));
+            };
+            let Some(a) = left.pop() else {
+                open.pop();
+                continue;
+            };
+            // The last one needs no copy.
+            break if left.is_empty() {
+                (open.pop().expect("it is there").0, a)
+            } else {
+                (g.clone(), a)
+            };
         };
         g.submit(a.clone()).map_err(|e| format!("{a:?} was refused: {e}"))?;
         let Some(d) = g.run().cloned() else { return Ok(Some(true)) };
@@ -182,9 +198,13 @@ fn can_be_finished(game: &Game, offered: Answer, rng: &mut Rng) -> Result<Option
         if d.reason == Reason::Priority {
             return Ok(Some(true));
         }
-        let (all, every) = possible_answers(&g, &d, rng);
+        if open.len() == COPIES {
+            return Ok(None);
+        }
+        let (mut all, every) = possible_answers(&g, &d, rng);
         complete &= every;
-        open.extend(all.into_iter().rev().map(|a| (g.clone(), a)));
+        all.reverse();
+        open.push((g, all));
     }
     Ok(None)
 }

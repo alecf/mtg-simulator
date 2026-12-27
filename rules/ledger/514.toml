@@ -46,7 +46,7 @@ tests = [
 hash = "c9ab2d501b64"
 status = "implemented"
 code = [
-  "crates/engine/src/frame.rs",
+  "crates/engine/src/frame.rs::before",
   "crates/engine/src/frame.rs::step_step",
   "crates/engine/src/state.rs::plan",
 ]
