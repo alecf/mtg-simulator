@@ -11,6 +11,7 @@ tests = [
   "crates/cards/tests/rules/preventing.rs::fog",
   "crates/cards/tests/rules/preventing.rs::may_prevent",
   "crates/cards/tests/rules/preventing.rs::the_next_damage",
+  "crates/cards/tests/rules/wanted.rs::all_damage_dealt_this_way",
 ]
 
 ["615.1a"]
@@ -109,6 +110,7 @@ tests = [
   "crates/cards/tests/rules/preventing.rs::dividing_a_shield",
   "crates/cards/tests/rules/preventing.rs::redirecting_an_amount",
   "crates/cards/tests/rules/preventing.rs::the_next_damage",
+  "crates/cards/tests/rules/wanted_costs.rs::prevention_that_is_divided",
 ]
 
 ["615.8"]

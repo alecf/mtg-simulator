@@ -23,6 +23,7 @@ tests = [
   "crates/cards/tests/rules/spells.rs::destroying_all_white_creatures",
   "crates/cards/tests/rules/triggers.rs::counting_colors",
   "crates/engine/src/types.rs::colors_come_from_mana_symbols",
+  "python/tests/test_rules_statics_newer.py::test_the_most_common_color",
 ]
 
 ["105.2a"]
