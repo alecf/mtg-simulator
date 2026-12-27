@@ -464,7 +464,7 @@ def defiler(p: Parser, m: re.Match[str]) -> list[str]:
 
 @line_rule(
     r"As an additional cost to cast this spell, (?:you may )?(exile|sacrifice|tap) any number of "
-    r"([^.]+?)( from your hand| you control)?\. "
+    r"([^.]+?)( from your hand| from your graveyard| you control)?\. "
     r"This spell costs (\{\d+\}) less to cast for each ([a-z]+) (exiled|sacrificed|tapped) this way\."
 )
 def any_number_for_less(p: Parser, m: re.Match[str]) -> list[str]:
@@ -475,6 +475,9 @@ def any_number_for_less(p: Parser, m: re.Match[str]) -> list[str]:
         "sacrifice": ("Sacrifice", "sacrificed", None, r"(.+)", []),
         "tap": ("TapUntapped", "tapped", " you control", r"untapped (.+)", ["ControlledBy(You)"]),
     }
+    if m[1] == "exile" and m[3] == " from your graveyard":
+        there = ["In(Graveyard)", *hand[1:]]
+        how["exile"] = ("Exile", "exiled", m[3], r"(.+) cards", there)
     cost, done, where, pattern, more_of_it = how[m[1]]
     kind = re.fullmatch(pattern, m[2])
     if not kind or where != m[3] or done != m[6]:
