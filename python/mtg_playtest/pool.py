@@ -148,7 +148,7 @@ def compare(old: Made, new: Made, texts: Texts, only: str = "", most: int = 400)
 
 
 def write(made: Made, texts: Texts) -> None:
-    """What the parser no longer understands stays as it was, and is named."""
+    """What the parser refuses (any more) goes: a missing card is better than a wrong one."""
     own = {str(c["name"]) for c in json.loads(_native.definitions())} - library.cards.keys()
     own |= (
         library.written.keys()
@@ -156,10 +156,11 @@ def write(made: Made, texts: Texts) -> None:
     was = {n: r for n, r in library.read(library.PATH).items() if n not in own}
     new = {engine_name(texts.cards[n]): r for n, r in made.items() if not r.startswith("!")}
     new = {n: r for n, r in new.items() if n not in own}
-    stay = sorted(was.keys() - new.keys())
-    library.write(was | new)
-    print(f"{len(new.keys() - was.keys())} cards added, {len(was | new)} in the library")
-    print(f"{len(stay)} stay that the parser doesn't understand (any more): {', '.join(stay[:50])}")
+    gone = {engine_name(texts.cards[n]) for n in made} & was.keys() - new.keys()
+    now = {n: r for n, r in was.items() if n not in gone} | new
+    library.write(now)
+    print(f"{len(new.keys() - was.keys())} cards added, {len(now)} in the library")
+    print(f"{len(gone)} taken out, which the parser refuses: {', '.join(sorted(gone)[:50])}")
 
 
 def main(args: list[str]) -> None:
