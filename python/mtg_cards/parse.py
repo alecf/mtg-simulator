@@ -780,6 +780,10 @@ class Text:
                     raise Refused(clause)  # The rest would happen in either case.
                 if sep in (" and ", ", and ") and re.match(r"[^.]*\bunless\b", rest):
                     raise Refused(text)  # Perhaps only if both aren't to happen.
+                time = OPENS.match(clause) if sep in (" and ", ", and ") else None
+                if time and not re.match(rf"[^.]* (?:{LASTS})\b", rest):
+                    # "Until end of turn, this gets +1/+0 and creatures you control gain trample".
+                    rest = time[0] + rest
                 found = state.clause(clause)
                 state.gone |= any(f.startswith(LEAVES) for f in found)
                 state.unclear |= any(f.startswith(OTHERS) for f in found)
@@ -4210,6 +4214,8 @@ DURATIONS = {
         "While(Exists([This, ControlledBy(You), Tapped]))",
 }  # fmt: skip
 LASTS = "|".join(sorted(DURATIONS, key=len, reverse=True))
+#: How a sentence begins that says first how long all of it lasts.
+OPENS = re.compile(rf"(?:{LASTS}), ", re.I)
 #: Keywords that a spell needs before it is paid for or as it is cast, so that having one later
 #: would be too late. The engine settles these as the spell is put on the stack.
 AS_CAST = {"Cascade", "Storm", "Convoke", "Delve", "Improvise", "Conspire", "Demonstrate"}
@@ -5534,6 +5540,10 @@ def where_any_x(t: Text, m: re.Match[str]) -> list[str]:
     found = t.effects(f"{m[1]}{m[3] or ''}.")
     t.has_x = t.used_x = False
     x = r'(?<![\w"{])X(?![\w"}])'
+    # "Unless its controller pays {X}": an X in a mana cost would be one that was announced.
+    found = [s.replace('Mana("{X}")', f"Generic({value})") for s in found]
+    if "{X}" in str(found):
+        raise Refused(m[0])
     t.targets[before:] = [re.sub(x, value, s) for s in t.targets[before:]]
     return [re.sub(x, value, s) for s in found]
 
