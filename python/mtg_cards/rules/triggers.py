@@ -649,6 +649,8 @@ def spells(t: Text, p: str) -> list[str]:
     kind = p.removesuffix("spell").strip()
     if kind == "permanent":
         out = ["Not(OneOf([Type(Instant), Type(Sorcery)]))", *out]
+    elif kind == "outlaw":
+        out = ["Outlaw", *out]
     elif kind:
         out = [*t.noun(kind, card=True), *out]
     if article == "another":
