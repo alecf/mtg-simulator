@@ -321,7 +321,8 @@ impl Game {
             Lasts::NextTurnOf(q)
             | Lasts::NextStepOf(_, q)
             | Lasts::AfterUntapOf(q)
-            | Lasts::EndOfTurnOf(q, _) => !team.contains(&q),
+            | Lasts::EndOfTurnOf(q, _)
+            | Lasts::DuringTurnOf(q, _) => !team.contains(&q),
             _ => true,
         });
     }

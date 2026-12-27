@@ -109,6 +109,7 @@ The general categories of abilities. [CR 113.3]
 | `StrongerFor(what?: [Filter], to: [PowerUse], by: Value)` | "[what] crews Vehicles as though its power were 2 greater." [CR 609.4, 702.122a] |
 | `AsThoughHaste(what?: [Filter], to: [HasteUse])` | "You may activate abilities of [what] as though those creatures had haste", and "[what] can attack as though it had haste". [CR 302.6, 609.4] |
 | `AlsoUntaps([Filter])` | "Untap [what] during each other player's untap step." [CR 502.3] |
+| `AlsoDraws(in_step_of: Ref)` | "You draw a card during each [opponent]'s draw step": as that player does, without a trigger. [CR 504.1] |
 | `Landwalk([Filter])` | "[Type]walk": it can't be blocked as long as the defending player controls a land like this. [CR 702.14a, 702.14c] |
 | `TriggersAgain(when?: When or None, of: [Filter])` | "If [when] causes a triggered ability of [of] to trigger, that ability triggers an additional time." Any cause will do if `when` is absent. [CR 603.2d] |
 | `HandSize(who: Ref, to: HandSize)` | "[who] has no maximum hand size", or one that is larger, smaller, or some number. [CR 402.2] |
@@ -735,6 +736,7 @@ A number computed from the game. [CR 608.2h]
 | `TriggeringAmount` | The amount of the trigger event: damage dealt, life gained. |
 | `LifeOtherwise` | In a replacement effect about losing life: what that player's life total would be after everything else that happens at the same time. [CR 120.4d] |
 | `AttackedWith(Ref)` | How many creatures they attacked with this turn. [CR 608.2i] |
+| `Activations(who?: Ref, what?: [Filter])` | How many activated abilities of [what] [who] have activated this turn, mana abilities among them. "The first activated ability of an artifact you activate each turn" is `Compare(Activations(..), Eq, N(0))`. [CR 602.2, 605.3] |
 | `HowOften(when: When, during?: During)` | How many times something has happened: "the number of [creatures that died] this turn", as they were then and wherever they are now. Whatever a triggered ability can wait for can be asked, except for what counts by itself (`first`, `exactly`) and for steps. [CR 608.2i] |
 | `HowMany(when: When, during?: During)` | How many different ones have done it, each counted once: "three or more sources you controlled dealt damage this turn". [CR 608.2i] |
 | `NumberOf(Slot, Ref)` | The number that this player chose secretly. See `Effect::ChooseNumber`. |
@@ -1094,6 +1096,7 @@ See [Filter](#filter), [Keyword](#keyword), [Ref](#ref), [Zone](#zone).
 | | |
 |---|---|
 | `what: Ref` |  |
+| `from?: Zone` | Where they are: in exile, if nothing else is said. "From among the milled cards" is `Graveyard`, whoever's it is. |
 | `by_owner?: true or false` | "Its owner may", whoever says so. |
 | `once?: true or false` | "You may cast *a* spell from among those cards": one, and then this lets them cast no other. For lasting effects. |
 | `later?: true or false` | Only after the turn in which this effect began. [CR 702.143a, 702.170d, 702.185a] |
@@ -1103,7 +1106,7 @@ See [Filter](#filter), [Keyword](#keyword), [Ref](#ref), [Zone](#zone).
 | `any_mana?: true or false` | "And mana of any type can be spent to cast it." [CR 609.4b] |
 | `name?: Slot or None` | Whether it was cast like this is asked with `Condition::Paid(name)`. |
 
-See [Condition](#condition), [Cost](#cost), [Keyword](#keyword), [Ref](#ref).
+See [Condition](#condition), [Cost](#cost), [Keyword](#keyword), [Ref](#ref), [Zone](#zone).
 
 ## Special
 
@@ -1874,6 +1877,7 @@ How long an effect lasts. [CR 611.2a]
 | `NextStepOf(Step, Ref)` | "Until [their] next upkeep". [CR 500.4] |
 | `AfterUntap(Ref)` | Until [their] next untap step has ended. Together with `Cant::UntapInStep` and `TurnOf` that is "it doesn't untap during your next untap step". [CR 701.43a] |
 | `EndOfNextTurn(Ref)` | "Until the end of [their] next turn". |
+| `DuringNextTurn(Ref)` | "During [their] next turn": it does nothing before that turn. Only for `Rules`. |
 | `While(Condition)` | "For as long as". What the effect affects is `Slot("#those")`, be it a spell or the permanent it becomes. [CR 611.2b] |
 | `TakenFrom(Ref)` | "Until another player gains control of it", which this one controls now. [CR 701.54a] |
 | `CastFromExile(Ref)` | "Until this card is cast from exile": where it is now. If it isn't there any more, it is over already. |
