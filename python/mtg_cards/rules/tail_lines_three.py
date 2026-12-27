@@ -407,20 +407,6 @@ LINES |= {
             targets=aim("Type(Creature)"),
         )
     ],
-    # Possibility Storm
-    "Whenever a player casts a spell from their hand, that player exiles it, then exiles cards from the top of their "
-    "library until they exile a card that shares a card type with it. That player may cast that card without paying "
-    "its mana cost. Then they put all cards exiled with ~ on the bottom of their library in a random order.": [
-        triggered(
-            "Casts(who: Players, what: [CastFrom(Hand)])",
-            'Move(what: Triggering, to: Exile, slot: "first")',
-            'ExileUntil(who: TriggeringPlayer, until: [SharesCardType(Triggering)], slot: "it", all: "rest")',
-            f"CastFree(who: TriggeringPlayer, what: {IT})",
-            'Note(what: Each([Slot("first"), Slot("rest")]), slot: "exiled")',
-            'Link("exiled")',
-            'Move(what: Those(Linked("exiled"), [In(Exile)]), to: Library, bottom: true, random: true)',
-        )
-    ],
     # Dream Devourer
     "Whenever you foretell a card, ~ gets +2/+0 until end of turn.": [
         triggered(
