@@ -13,7 +13,8 @@ import re
 from collections.abc import Callable, Iterable
 from copy import copy, deepcopy
 from dataclasses import dataclass, field
-from functools import wraps
+from functools import cache, wraps
+from inspect import signature
 from typing import Any, cast
 
 Json = dict[str, Any]
@@ -157,6 +158,8 @@ def is_name(word: str) -> bool:
     return not re.match(r"(?:When|Whenever|At|If|As|Then|Choose|Until) .+ .+", word)
 
 
+#: A power or toughness that an ability defines, and what is printed with it: "1+*".
+STAR = re.compile(r"(?:(\d+)[+-])?\*(?:\+(\d+))?")
 PREDEFINED = {"Treasure", "Food", "Clue", "Blood", "Map", "Gold", "Junk", "Lander", "Shard"}
 COUNTERS = r"[+-]\d/[+-]\d|[a-z]+(?: strike)?"
 PT = r"([+-])(\d+|X)/([+-])(\d+|X)"
@@ -198,7 +201,11 @@ MORE: dict[str, list[tuple[re.Pattern[str], Callable[..., Any]]]] = {}
 def more(method: str, pattern: str) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
     """More that a method of `Text` or `Parser` understands: `@more("event", r"you win a clash")`. The
     function gets what the method was called on and the match, and gives what the method gives.
-    It can raise `Refused`. What it changes in a `Text` is kept only if it doesn't."""
+    It can raise `Refused`. What it changes in a `Text` is kept only if it doesn't.
+
+    A function for "filters" can ask for the zone as well, with a third parameter. Two that aren't
+    methods are open, too: "subject", for what a static ability is about (as `those`), and "says",
+    for what is said about it: `f(t, m, out, own, number_of)` adds to a `Said`."""
     compiled = re.compile(pattern)
 
     def add(f: Callable[..., Any]) -> Callable[..., Any]:
@@ -206,6 +213,11 @@ def more(method: str, pattern: str) -> Callable[[Callable[..., Any]], Callable[.
         return f
 
     return add
+
+
+@cache
+def takes_more(f: Callable[..., Any]) -> bool:
+    return len(signature(f).parameters) > 2
 
 
 def open_to_more[Method: Callable[..., Any]](method: Method) -> Method:
@@ -224,7 +236,8 @@ def open_to_more[Method: Callable[..., Any]](method: Method) -> Method:
                     if state is not self:
                         state.__dict__.update(deepcopy(before))
                     try:
-                        found = f(state, m)
+                        more_args = (args or (None,)) if takes_more(f) else ()
+                        found = f(state, m, *more_args)
                     except Refused:
                         continue
                     if state is not self:
@@ -827,17 +840,9 @@ class Text:
         return f"({targets}effects: {listing(effects)})"
 
     def modal(self, head: str, options: list[str]) -> str:
-        limits = {
-            "Choose one —": "", "Choose two —": "min: 2, max: 2, ",
-            "Choose one or both —": "max: 2, ", "Choose one or more —": f"max: {len(options)}, ",
-        }  # fmt: skip
-        if self.spell and (m := MORE_MODES.fullmatch(head)):
-            name, few = paid(m[1]), "0" if m[2] == "any number" else "2"
-            if len(options) != 2 and few == "2" or not name or not name[1]:
-                raise Refused(f"modes {head!r}")
-            limits[head] = f'if_paid: (name: "{name[0]}", min: {few}, max: {len(options)}), '
-        if head not in limits or len(options) < 2:
-            raise Refused(f"modes {head!r}")
+        limits = self.how_many_modes(head, len(options))
+        if "by: " in limits:
+            self.that_player = 'Slot("chooser")'
         bodies = []
         for o in options:
             t = deepcopy(self)
@@ -847,7 +852,38 @@ class Text:
             else:
                 bodies.append(t.body(o))
             self.used_x |= t.used_x
-        return f"(modes: ({limits[head]}options: {listing(bodies)}))"
+        return f"(modes: ({limits}options: {listing(bodies)}))"
+
+    def how_many_modes(self, head: str, there: int) -> str:
+        """ "Choose one or more —" and the like, as the first parts of `Modes`."""
+        failed = Refused(f"modes {head!r}")
+        if there < 2:
+            raise failed
+        if self.spell and (m := MORE_MODES.fullmatch(head)):
+            name, least = paid(m[1]), "0" if m[2] == "any number" else "2"
+            if there != 2 and least == "2" or not name or not name[1]:
+                raise failed
+            return f'if_paid: (name: "{name[0]}", min: {least}, max: {there}), '
+        again = " You may choose the same mode more than once."
+        m = re.fullmatch(
+            r"(Choose|An opponent chooses) ([a-z ]+?)(?: —|\.)", head.replace(again, "")
+        )
+        if not m:
+            raise failed
+        few, most = {
+            "one or both": (1, 2), "one or more": (1, there), "any number": (0, there),
+        }.get(m[2], (0, 0))  # fmt: skip
+        if n := re.fullmatch(rf"(up to )?({NUM})", m[2]):
+            most = NUMBERS.get(n[2], 0)
+            few = 0 if n[1] else most
+        repeat = again in head
+        if not most or (most > there and not repeat) or (m[2] == "one or both" and there != 2):
+            raise failed
+        parts = ["by: Opponents"] if m[1] != "Choose" else []
+        parts += [f"min: {few}"] if few != 1 else []
+        parts += [f"max: {most}"] if most != 1 else []
+        parts += ["repeat: true"] if repeat else []
+        return "".join(p + ", " for p in parts)
 
     # ---- Costs ----
 
@@ -1513,7 +1549,7 @@ class Text:
     # ---- Triggers ----
 
     def trigger(self, text: str) -> str:
-        m = re.fullmatch(r"(When|Whenever|At) (.+)", text)
+        m = re.fullmatch(r"(When|Whenever|At) (.+)", text, re.S)
         if not m:
             raise Refused(text)
         rest, extra = m[2], ""
@@ -1525,7 +1561,7 @@ class Text:
                 rest, extra = rest.removesuffix(sentence), extra + meaning
         failed = Refused(f"trigger {text!r}")
         # Where the event ends isn't marked, since it can have commas of its own.
-        for comma in re.finditer(", ", rest):
+        for comma in re.finditer(", ", rest.partition("\n")[0]):
             event, effect = rest[: comma.start()], rest[comma.end() :]
             t = deepcopy(self)
             try:
@@ -1542,7 +1578,7 @@ class Text:
                 extra += "per_turn: 1, "
             only_if = ""
             if effect.startswith("if "):
-                for c in re.finditer(", ", effect):
+                for c in re.finditer(", ", effect.partition("\n")[0]):
                     u = deepcopy(t)
                     u.can_say_where = True
                     try:
@@ -4321,9 +4357,27 @@ def one_thing(t: Text, p: str, out: Said, own: bool, value: str | None) -> None:
     elif re.fullmatch(r"(?:is|are) goaded", p):
         out.does.append("Goaded")
     elif m := re.fullmatch(r"(?:is|are|becomes?) (.+)", p):
-        out.does += being(t, m[1], own, number_of)
-    else:
+        try:
+            out.does += being(t, m[1], own, number_of)
+        except Refused:
+            if not says_more(t, p, out, own, number_of):
+                raise
+    elif not says_more(t, p, out, own, number_of):
         raise Refused(f"says {p!r}")
+
+
+def says_more(t: Text, p: str, out: Said, own: bool, number_of: Callable[[str], str]) -> bool:
+    """Whether a module knows what this says. If so, it is in `out`."""
+    for pattern, f in MORE.get("says", ()):
+        if m := pattern.fullmatch(p):
+            tried = deepcopy(out)
+            try:
+                f(t, m, tried, own, number_of)
+            except Refused:
+                continue
+            out.__dict__.update(tried.__dict__)
+            return True
+    return False
 
 
 def negative(v: str) -> str:
@@ -5033,6 +5087,20 @@ def given_static(cards: Parser, line: str) -> list[str]:
 
 def those(cards: Parser, who: str, cond: str, about: re.Match[str] | None) -> str:
     """What a static ability is about, as filters."""
+    try:
+        return these(cards, who, cond, about)
+    except Refused:
+        low = who[:1].lower() + who[1:]
+        for pattern, f in MORE.get("subject", ()):
+            if m := pattern.fullmatch(low):
+                try:
+                    return cast(str, f(Text(cards), m))
+                except Refused:
+                    continue
+        raise
+
+
+def these(cards: Parser, who: str, cond: str, about: re.Match[str] | None) -> str:
     low = who[:1].lower() + who[1:]
     if about and low in ("it", "that creature", "that permanent"):
         low = about[1][:1].lower() + about[1][1:]
@@ -6144,7 +6212,11 @@ class Parser:
         if '"' in cost or not effect:
             raise Refused(line)
         t = Text(self)
-        effect, extra = limits(t, effect)
+        if modes := re.fullmatch(r"(Choose [^.]+\.) (Activate [^\n]+)\n(.+)", effect, re.S):
+            _, extra = limits(t, f"{modes[1]} {modes[2]}")
+            effect = f"{modes[1]}\n{modes[3]}"
+        else:
+            effect, extra = limits(t, effect)
         paid, zone = t.cost(cost)
         returning = {
             "Return this card from your graveyard to your hand.": "Move(what: This, to: Hand)",
@@ -6405,13 +6477,20 @@ class Parser:
             parts.append("subtypes: " + listing(f'"{n}"' for n in names))
         if "Battle" in types and "defense" not in c:
             raise Refused("its defense isn't known")
+        defined: list[tuple[int, str, str]] = []
         stats = (
             ("loyalty",) if "Spacecraft" in names else ("power", "toughness", "loyalty", "defense")
         )
         for stat in stats:
             if (v := c.get(stat)) is not None:
-                if not v.isdigit():
-                    v = self.hole(f"{stat} {v}", Refused(f"{stat} {v}"))
+                if not re.fullmatch(r"-?\d+", v):
+                    # An ability says what it is. Without that, the asterisk is 0. [CR 208.2]
+                    star = stat in ("power", "toughness") and STAR.fullmatch(v)
+                    if star:
+                        defined.append((len(parts), stat, v))
+                        v = star[1] or star[2] or "0"
+                    else:
+                        v = self.hole(f"{stat} {v}", Refused(f"{stat} {v}"))
                 parts.append(f"{stat}: {v}")
         spell = bool({"Instant", "Sorcery"} & set(types))
         text, has_x = self.clean(c), "{X}" in c.get("mana_cost", "")
@@ -6422,6 +6501,10 @@ class Parser:
             abilities = framed(self, c, names, text, has_x)
         else:
             abilities = self.abilities(text, spell, has_x)
+        for at, stat, v in defined:
+            says = rf"(?:Defines\(|Replace\(would: Enter\().*\bBase\([^\n]*\b{stat}: "
+            if not any(re.match(says, a) for a in abilities):
+                parts[at] = f"{stat}: {self.hole(f'{stat} {v}', Refused(f'{stat} {v}'))}"
         if abilities:
             parts.append(f"abilities: {listing(abilities)}")
         return ", ".join(parts)
@@ -6439,6 +6522,13 @@ class Parser:
                           lambda m: m[0] if m[0].startswith('"') else "~", text)  # fmt: skip
             if " and " in n:  # "Whenever Aang and La attack".
                 text = re.sub(r"~ (attack|enter|leave|block)\b", r"~ \1s", text)
+        if "," not in c["name"] and re.match(r"Legendary .*Creature", c["type_line"]):
+            # "Crovax the Cursed" is called "Crovax". [CR 201.5c]
+            first = c["name"].partition(" ")[0]
+            if first not in self.subtypes and first != "The" and "'" not in first:
+                called = rf"(?<!named )(?<![\w-]){re.escape(first)}(?![\w-]| the | [A-Z])"
+                text = re.sub(rf'"[^"]*"|{called}',
+                              lambda m: m[0] if m[0].startswith('"') else "~", text)  # fmt: skip
         text = QUOTE.sub(lambda m: m[0].replace("~", GIVER), text)
         # "The flashback cost is equal to its mana cost."
         text = re.sub(
