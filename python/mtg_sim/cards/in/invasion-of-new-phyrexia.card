@@ -1,0 +1,20 @@
+// Invasion of New Phyrexia | 7f7df6c1
+(name: "Invasion of New Phyrexia", mana_cost: "{X}{W}{U}", types: [Battle], subtypes: ["Siege"], defense: 6, abilities: [Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [Create(count: X, token: New(colors: [White, Blue], types: [Creature], subtypes: ["Knight"], power: N(2), toughness: N(2), abilities: [Keyword(Vigilance)]))]))], other: Back(name: "Teferi Akosa of Zhalfir", color_indicator: [Blue, White], supertypes: [Legendary], types: [Planeswalker], subtypes: ["Teferi"], loyalty: 4, abilities: [Activated(cost: [Loyalty(N(1))], body: (effects: [Draw(who: You, count: N(2)), MayPay(cost: [Discard(what: [Type(Creature)])], or_else: [Discard(who: You, count: N(2))])])), Activated(cost: [Loyalty(N(-2))], body: (effects: [Emblem(abilities: [Static(what: [Subtype("Knight"), ControlledBy(You)], does: [Boost(power: N(1)), Gain([Named(word: Ward, cost: [Mana("{1}")])])])])])), Activated(cost: [Loyalty(N(-3))], body: (effects: [Choose(from: [Type(Creature), Untapped, ControlledBy(You)], min: N(0), max: N(99), slot: "those"), Tap(Slot("those")), Reflexive(x: Count(Slot("those")), body: (targets: [(what: [Not(Type(Land)), ControlledBy(Opponents), ManaValue(Le, X)])], effects: [Note(what: Owner(Target(0)), slot: "owner"), Move(what: Target(0), to: Library), Shuffle(who: Slot("owner"))]))]))]))
+
+- two are tapped
+me: Invasion of New Phyrexia (transformed) (loyalty 4); Hill Giant; Runeclaw Bear; Craw Wurm; Serra Angel (tapped)
+opp: Runeclaw Bear; Hill Giant; Mind Stone
+activate Teferi Akosa of Zhalfir #3 -> Hill Giant; my Runeclaw Bear; Mind Stone
+= opp board Runeclaw Bear; Hill Giant
+= opp library 31
+= opp top Wastes
+= Craw Wurm untapped
+= my Hill Giant tapped
+= Teferi Akosa of Zhalfir loyalty 1
+
+- none are tapped
+me: Invasion of New Phyrexia (transformed) (loyalty 4); Hill Giant
+opp: Memnite; Mind Stone
+activate Teferi Akosa of Zhalfir #3 -> none; Memnite
+= opp board Mind Stone
+= Hill Giant untapped

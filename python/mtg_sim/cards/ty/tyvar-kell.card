@@ -1,0 +1,17 @@
+// Tyvar Kell | 2c403ace
+(name: "Tyvar Kell", mana_cost: "{2}{G}{G}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Tyvar"], loyalty: 3, abilities: [Static(what: [Subtype("Elf"), ControlledBy(You)], does: [Gain([Activated(cost: [Tap], body: (effects: [AddMana([Black])]))])]), Activated(cost: [Loyalty(N(1))], body: (targets: [(what: [Subtype("Elf")], min: N(0))], effects: [PutCounters(kind: "+1/+1", on: Target(0)), Untap(Target(0)), Lasting(what: Target(0), does: [Gain([Keyword(Deathtouch)])])])), Activated(cost: [Loyalty(N(0))], body: (effects: [Create(token: New(colors: [Green], types: [Creature], subtypes: ["Elf", "Warrior"], power: N(1), toughness: N(1)))])), Activated(cost: [Loyalty(N(-6))], body: (effects: [Emblem(abilities: [Triggered(when: Casts(who: You, what: [Subtype("Elf")]), body: (effects: [Lasting(what: Triggering, does: [Gain([Keyword(Haste)])]), Draw(who: You, count: N(2))]))])]))])
+
+- an Elf
+me: Tyvar Kell (loyalty 6)
+me hand: Llanowar Elves; Runeclaw Bear
+me lands: 3 Forest
+activate Tyvar Kell #3
+= me board none
+cast Runeclaw Bear
+= me hand Llanowar Elves
+= Runeclaw Bear lacks haste
+cast Llanowar Elves
+= me hand 2 Wastes
+= Llanowar Elves has haste
+to opp upkeep
+= Llanowar Elves lacks haste

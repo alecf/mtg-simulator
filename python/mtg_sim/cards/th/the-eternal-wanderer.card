@@ -1,0 +1,29 @@
+// The Eternal Wanderer | 85cde006
+(name: "The Eternal Wanderer", mana_cost: "{4}{W}{W}", supertypes: [Legendary], types: [Planeswalker], loyalty: 5, abilities: [Cant(what: AttackMoreThan(n: 1, whom: This)), Activated(cost: [Loyalty(N(1))], body: (targets: [(what: [OneOf([Type(Artifact), Type(Creature)])], min: N(0))], effects: [Note(what: Owner(Target(0)), slot: "owner"), Move(what: Target(0), to: Exile, slot: "it"), Delayed(ability: (when: Step(step: End, whose: Slot("owner")), body: (effects: [Move(what: Slot("it"), to: Battlefield, under: Owner)])))])), Activated(cost: [Loyalty(N(0))], body: (effects: [Create(token: New(colors: [White], types: [Creature], subtypes: ["Samurai"], power: N(2), toughness: N(2), abilities: [Keyword(DoubleStrike)]))])), Activated(cost: [Loyalty(N(-4))], body: (effects: [ForEach(what: Players, slot: "p", do: [Choose(from: [Type(Creature), ControlledBy(Slot("p"))], slot: "one"), Note(what: Each([Slot("kept"), Slot("one")]), slot: "kept")]), Sacrifice(who: Players, what: [Type(Creature), Not(Among(Slot("kept")))], count: N(1000))]))])
+
+- back at the end of its owner's turn
+me: The Eternal Wanderer (loyalty 5)
+opp: Hill Giant; Mind Stone
+= activate The Eternal Wanderer #1 targets Hill Giant; Mind Stone
+activate The Eternal Wanderer #1 -> Hill Giant
+= opp exile Hill Giant
+to my end
+= opp exile Hill Giant
+to opp main2
+= opp exile Hill Giant
+to opp end
+= opp board Hill Giant; Mind Stone
+= The Eternal Wanderer loyalty 6
+
+- nothing at all
+me: The Eternal Wanderer (loyalty 5)
+activate The Eternal Wanderer #1
+= The Eternal Wanderer loyalty 6
+
+- one for each player
+me: The Eternal Wanderer (loyalty 5); Hill Giant; Craw Wurm; Mind Stone
+opp: Hill Giant; Serra Angel; Craw Wurm; Mind Stone
+activate The Eternal Wanderer #3 -> Craw Wurm; Serra Angel
+= me board The Eternal Wanderer; Craw Wurm; Mind Stone
+= opp board Serra Angel; Mind Stone
+= The Eternal Wanderer loyalty 1

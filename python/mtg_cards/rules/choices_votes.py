@@ -210,8 +210,15 @@ def all_who_want(t: Text, who: str, does: str) -> list[str]:
     found = they.effects(f"that player {does}.")
     if not all(re.match(AT_ONCE, e) for e in found):
         raise Refused(f"not at once: {does!r}")
-    if re.search(r'(?:count|amount): [^,]*Slot\("p"\)', str(found)):
-        raise Refused(f"another number for each: {does!r}")
+    for i, e in enumerate(found):
+        # Theirs is what they discard. Any other number is another one for each of them.
+        whole_hand = 'these: All([In(Hand), OwnedBy(Slot("p"))])'
+        if e.replace(whole_hand, "").count('Slot("p")') > 1:
+            if not e.startswith("Draw("):
+                raise Refused(f"another number for each: {does!r}")
+            # One player draws after the other in any case. [CR 121.2c]
+            one = e.replace('Slot("p")', 'Slot("one")')
+            found[i] = f'ForEach(what: Slot("did"), slot: "one", do: [{one}])'
     if they.targets or t.targets:
         raise Refused("targets of an offer")
     want = 'May(who: Slot("p"), then: [Note(what: Each([Slot("did"), Slot("p")]), slot: "did")])'
