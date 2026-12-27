@@ -288,7 +288,9 @@ def rolled_now(t: Text, m: re.Match[str]) -> str:
 
 @more("event", r"you roll an? (\d+) or higher")
 def rolls_high(t: Text, m: re.Match[str]) -> str:
-    t.provided.append(f"Compare(TriggeringAmount, Ge, N({m[1]}))")
+    high = f"Compare(TriggeringAmount, Ge, N({m[1]}))"
+    if high not in t.provided:
+        t.provided.append(high)
     return "Rolls(who: You)"
 
 
