@@ -482,6 +482,10 @@ impl ManaCost {
     pub fn mana_value(&self, x: u32) -> u32 {
         self.0.iter().map(|m| m.mana_value(x)).sum()
     }
+    /// How many of its symbols are of any of these colors: one of two of them counts once.
+    pub fn symbols_of(&self, of: ColorSet) -> usize {
+        self.0.iter().filter(|m| m.colors().intersects(of)).count()
+    }
 }
 
 impl fmt::Display for ManaCost {

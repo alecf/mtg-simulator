@@ -513,6 +513,11 @@ impl GameBuilder {
             g.turn.queue = step.plan();
             g.skip_first_draw();
             g.count_turn(active);
+            // As many turns as there were, if each player took theirs in order.
+            for i in 0..n {
+                let since = (active.index() + n - i) % n;
+                g.players[i].turns = ((number as usize + n - 1 - since) / n) as u32;
+            }
             for i in 0..n {
                 g.hand_over_planes(Some(PlayerId(i as u8)), g.planar_controller());
             }
@@ -558,6 +563,7 @@ impl Game {
                     lands_played: 0,
                     mulligans: 0,
                     turn_began: 0,
+                    turns: 0,
                     upkeep_began: 0,
                     last_upkeep_began: 0,
                     drew_from_empty: false,
@@ -579,6 +585,10 @@ impl Game {
                     completed: vec![],
                     designations: Designations::EMPTY,
                     resolved: Default::default(),
+                    cast_names: Default::default(),
+                    cast_nameless: 0,
+                    cycled_names: Default::default(),
+                    extra_turns: 0,
                     lost: None,
                     left: None,
                 })

@@ -56,6 +56,9 @@ pub enum Event {
         player: PlayerId,
         /// Steps of it to be skipped.
         skips: Vec<Step>,
+        /// It is an extra turn. [CR 500.7]
+        #[serde(default)]
+        extra: bool,
     },
     /// The phases of a turn are numbered.
     PhaseBegins {
@@ -371,6 +374,9 @@ pub enum Event {
         /// They enter with these. [CR 122.6]
         #[serde(default, skip_serializing_if = "Counters::is_empty")]
         counters: Counters,
+        /// And so many of these others, because of a replacement effect. [CR 701.7b]
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        more: Vec<(Arc<Chars>, u32)>,
     },
     /// [CR 111.1]
     CreateToken {
@@ -1117,8 +1123,8 @@ impl Game {
                 (true, vec![simple_move(*obj, Zone::Graveyard, MoveCause::Destroy)])
             }
             // [CR 701.7a]
-            Event::CreateTokens { token, count, by, tapped, attached, joins, counters } => {
-                let one = Event::CreateToken {
+            Event::CreateTokens { token, count, by, tapped, attached, joins, counters, more } => {
+                let one = |token: &Arc<Chars>| Event::CreateToken {
                     token: token.clone(),
                     by: *by,
                     tapped: *tapped,
@@ -1128,7 +1134,9 @@ impl Game {
                     became: None,
                     entry: None,
                 };
-                (false, vec![one; *count as usize])
+                let mut all = vec![one(token); *count as usize];
+                all.extend(more.iter().flat_map(|(t, n)| vec![one(t); *n as usize]));
+                (false, all)
             }
             // Destroying is left to state-based actions. [CR 120.5]
             // [CR 119.2, 120.3a, 120.3e, 120.8]
@@ -1460,9 +1468,12 @@ impl Game {
     fn refresh(&mut self) -> Vec<Event> {
         let objects = &self.objects;
         let there = |o: &ObjId| objects.get(*o).is_some_and(|o| o.departed.is_none());
+        let delayed = &self.delayed;
+        let of_delayed = |e: &Lasting| delayed.iter().any(|d| d.with == Some(e.timestamp));
         // What changes the rules goes on, unless it is about a spell. [CR 611.2c]
         self.lasting.retain(|e| {
-            e.on.iter().any(there) || e.on.is_empty() && (e.next.is_some() || !e.rules.is_empty())
+            let of_rules = || e.next.is_some() || !e.rules.is_empty() || of_delayed(e);
+            e.on.iter().any(there) || e.on.is_empty() && of_rules()
         });
         let of = |o: &Object| (o.id, o.controller);
         let before: Vec<_> = self.battlefield.iter().map(|o| of(self.obj(*o))).collect();
@@ -1568,7 +1579,7 @@ impl Game {
         self.clock += 1;
         let now = self.clock;
         match e {
-            Event::TurnBegins { player, skips } => {
+            Event::TurnBegins { player, skips, extra } => {
                 self.record_turn(*player);
                 // Forget last-known information that nothing can refer to.
                 let keep = self.remembered();
@@ -1596,6 +1607,7 @@ impl Game {
                 self.turn.left.clear();
                 self.turn.cast_for.clear();
                 self.turn.hits.clear();
+                self.turn.last_blocks.clear();
                 self.turn.past_before = std::mem::take(&mut self.turn.past);
                 self.turn.discarded.clear();
                 self.turn.worked.clear();
@@ -1622,6 +1634,8 @@ impl Game {
                 self.lasting.retain(|e| !team.iter().map(begins).any(|x| x == e.lasts));
                 for p in &team {
                     self.players[p.index()].turn_began = now;
+                    self.players[p.index()].turns += 1;
+                    self.players[p.index()].extra_turns += u32::from(*extra);
                 }
                 for p in &mut self.players {
                     p.lands_played = 0;
@@ -1706,8 +1720,10 @@ impl Game {
                 }
             }
             Event::Move(m) => {
+                let allowed = self.cast_this_way(m);
                 m.became = self.move_object(m);
                 if let Some(new) = m.became {
+                    self.find_on_stack(&allowed, m.obj, new);
                     self.join_combat(new, &mut m.joins);
                 }
             }
@@ -1884,6 +1900,7 @@ impl Game {
                 if copy.unwrap_or(token).types.is_permanent() {
                     let id = became.unwrap_or_else(|| self.new_id());
                     self.objects.insert(Object {
+                        maker: self.maker(),
                         controller: entry.as_ref().and_then(|x| x.under).or(Some(*by)),
                         linked: self.links_of(id),
                         known_by: PlayerSet::ALL,
@@ -1928,6 +1945,7 @@ impl Game {
             Event::CreateEmblem { emblem, player } => {
                 let id = self.new_id();
                 self.objects.insert(Object {
+                    maker: self.maker(),
                     controller: Some(*player),
                     known_by: PlayerSet::ALL,
                     ..Object::new(id, ObjKind::Emblem(emblem.clone()), Zone::Command, *player, now)
@@ -1962,6 +1980,13 @@ impl Game {
                     self.turn.done.push((*player, *act));
                 }
                 self.players[player.index()].dilemmas += u32::from(*act == Act::FaceDilemma);
+                if *act == Act::Cycle {
+                    for o in what.iter() {
+                        let c = self.chars(*o);
+                        let name = c.same_as.as_ref().unwrap_or(&c.name).clone();
+                        *self.players[player.index()].cycled_names.entry(name).or_default() += 1;
+                    }
+                }
                 // [CR 901.11]
                 if *act == Act::PlaneswalkAway {
                     let plane = what.iter().any(|o| self.chars(*o).is(CardType::Plane));
@@ -2010,7 +2035,31 @@ impl Game {
             Event::DrawGame => {
                 self.result.get_or_insert(GameResult::Draw);
             }
-            Event::CreateDelayed(d) => self.delayed.push(*d.clone()),
+            Event::CreateDelayed(d) => {
+                let mut d = *d.clone();
+                if let Some(lasts) = d.lasts.take() {
+                    d.with = Some(now);
+                    let scope = Scope {
+                        slots: d.slots.clone(),
+                        given: d.given,
+                        ..Scope::new(d.source, d.controller)
+                    };
+                    let marker = self.marker();
+                    self.lasting.push(Lasting {
+                        timestamp: now,
+                        scope,
+                        on: vec![],
+                        does: vec![],
+                        rules: vec![],
+                        next: None,
+                        becomes: None,
+                        lasts,
+                        marker,
+                        end: None,
+                    });
+                }
+                self.delayed.push(d);
+            }
             Event::TappedForMana { .. } => {}
             Event::CreateReturn(r) => self.returns.push(r.clone()),
             Event::DrawFromEmpty { player } => {
@@ -2187,6 +2236,14 @@ impl Game {
                 self.turn.cast.extend(by.map(|p| (p, *spell)));
                 if let Some(p) = by {
                     self.note_leader_cast(p, *spell);
+                    let c = self.chars(*spell);
+                    let name = c.same_as.as_ref().unwrap_or(&c.name).clone();
+                    let who = &mut self.players[p.index()];
+                    if name.is_empty() {
+                        who.cast_nameless += 1;
+                    } else {
+                        *who.cast_names.entry(name).or_default() += 1;
+                    }
                 }
                 let words = self.paid_for(*spell);
                 self.turn.cast_for.extend(words);
@@ -2198,6 +2255,15 @@ impl Game {
         }
     }
 
+    /// The name of the source of what is being carried out. [CR 111.2, 114.1]
+    fn maker(&self) -> Option<Arc<str>> {
+        let source = self.frames.iter().rev().find_map(|f| match f {
+            Frame::Run(run) => Some(run.source()),
+            _ => None,
+        })?;
+        self.object(source)?;
+        Some(self.chars(source).name.clone()).filter(|n| !n.is_empty())
+    }
     pub(crate) fn new_id(&mut self) -> ObjId {
         self.next_obj += 1;
         ObjId(self.next_obj)
@@ -2404,6 +2470,10 @@ impl Game {
             }
         }
         if from == Zone::Battlefield {
+            for a in &self.turn.attackers {
+                let with = a.blockers.iter().filter(|b| a.obj == id || **b == id);
+                self.turn.last_blocks.extend(with.map(|b| (a.obj, *b)));
+            }
             self.fall(id);
             self.turn.buried += u32::from(to == Zone::Graveyard);
             let types = self.chars(id).types;
@@ -2508,6 +2578,9 @@ impl Game {
             self.turn.discarded.push(new);
         }
         // [CR 121.9, 702.94a]
+        if cause == MoveCause::Draw {
+            self.objects.get_mut(new).drawn = Some(self.turn.number);
+        }
         if cause == MoveCause::Draw && self.players[owner.index()].drawn == 1 {
             self.first_drawn.push(new);
         }

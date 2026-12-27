@@ -188,6 +188,7 @@ status = "implemented"
 code = [
   "crates/engine/src/announce.rs::can_pay_one",
   "crates/engine/src/card.rs::any",
+  "crates/engine/src/card.rs::holds",
   "crates/engine/src/card.rs::you",
   "crates/engine/src/commanders.rs::identity",
 ]

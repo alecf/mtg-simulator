@@ -23,6 +23,9 @@ tests = [
   "crates/cards/tests/rules/layers.rs::imprisoned_in_the_moon",
   "crates/cards/tests/rules/text.rs::witness_protection",
   "crates/cards/tests/rules/upheaval.rs::no_longer_a_forest",
+  "python/tests/test_rules_statics.py::test_a_god_without_enough_devotion",
+  "python/tests/test_rules_statics_rare.py::test_a_creature_that_becomes_a_land",
+  "python/tests/test_rules_statics_single.py::test_all_that_it_was_is_lost",
 ]
 
 ["205.1b"]
@@ -56,10 +59,14 @@ note = "Heading of 205.2a to 205.2c."
 hash = "7a02274e68d6"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::holds",
+  "crates/engine/src/card.rs::is_one",
   "crates/engine/src/types.rs::bit",
+  "crates/engine/src/words.rs",
 ]
 tests = [
   "crates/cards/tests/rules/card_parts.rs::the_card_types",
+  "crates/cards/tests/rules/wanted_too.rs::protection_from_a_card_type",
 ]
 
 ["205.2b"]
@@ -70,6 +77,8 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/card_parts.rs::several_card_types",
+  "crates/cards/tests/rules/wanted_too.rs::a_chosen_card_type",
+  "crates/cards/tests/rules/wanted_too.rs::sharing_a_card_type",
 ]
 
 ["205.2c"]
@@ -128,8 +137,8 @@ hash = "59baebfbe36b"
 status = "implemented"
 code = [
   "crates/engine/src/layers.rs::first_to_apply",
-  "crates/engine/src/layers.rs::fits_whatever_it_was",
   "crates/engine/src/layers.rs::footprint",
+  "crates/engine/src/layers.rs::has_its_types",
   "crates/engine/src/layers.rs::parts",
   "crates/engine/src/layers.rs::set_subtypes",
   "crates/engine/src/types.rs::fits",
@@ -167,6 +176,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/card_parts.rs::the_lists_of_subtypes",
+  "python/tests/test_rules_statics_newer.py::test_one_ability_for_each_kind",
 ]
 
 ["205.3h"]
@@ -187,6 +197,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/card_parts.rs::the_lists_of_subtypes",
+  "crates/cards/tests/rules/wanted_costs.rs::basic_land_types",
 ]
 
 ["205.3j"]
@@ -213,11 +224,13 @@ tests = [
 hash = "fa2fb1d9a6ac"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::you",
   "crates/engine/src/subtypes.rs",
 ]
 tests = [
   "crates/cards/tests/rules/card_parts.rs::choosing_a_creature_type",
   "crates/cards/tests/rules/card_parts.rs::the_lists_of_subtypes",
+  "crates/cards/tests/rules/wanted.rs::sharing_a_creature_type",
 ]
 
 ["205.3n"]

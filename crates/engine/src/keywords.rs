@@ -55,6 +55,9 @@ pub struct Written {
     /// and the like. The word itself if it isn't there.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub name: Option<Slot>,
+    /// "Equip {4}. This ability costs {1} less to activate for each ..." [CR 602.2b]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub costs: Vec<Arc<crate::card::CostChange>>,
 }
 
 impl Written {
@@ -68,6 +71,7 @@ impl Written {
             ability: None,
             below: vec![],
             name: None,
+            costs: vec![],
         }
     }
 }
@@ -99,8 +103,18 @@ impl TryFrom<Written> for Named {
                 _ => together(meant, written.ability.as_deref()),
             })
         };
-        let means = template.iter().map(fill).collect::<Result<_, String>>()?;
-        Ok(Named { means, written })
+        let mut means = template.iter().map(fill).collect::<Result<Vec<_>, String>>()?;
+        if !written.costs.is_empty() {
+            let mut all = means.iter_mut().filter_map(|a| match a {
+                Ability::Activated(a) => Some(a),
+                _ => None,
+            });
+            let (Some(one), None) = (all.next(), all.next()) else {
+                return Err(format!("{:?} isn't one activated ability", written.word));
+            };
+            Arc::make_mut(one).costs.clone_from(&written.costs);
+        }
+        Ok(Named { means: means.into(), written })
     }
 }
 impl std::ops::Deref for Named {
@@ -163,6 +177,8 @@ fn together(keyword: Ability, own: Option<&Ability>) -> Ability {
         only_if: (!conditions.is_empty()).then_some(Condition::AllOf(conditions)),
         zone: k.zone,
         x: own.x.clone(),
+        x_as_paid: own.x_as_paid,
+        costs: [&k.costs[..], &own.costs[..]].concat(),
         opponent: own.opponent.clone(),
     }))
 }
@@ -860,6 +876,7 @@ mod tests {
             ability: None,
             below: vec![],
             name: None,
+            costs: vec![],
         }
         .try_into()
     }
