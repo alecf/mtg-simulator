@@ -5964,7 +5964,8 @@ def if_done(t: Text, m: re.Match[str]) -> list[str]:
 
 @rule(r"if ([^.]+?), ([^.]+)\. Otherwise, (.+)")
 def otherwise(t: Text, m: re.Match[str]) -> list[str]:
-    if ". Then if " in m[3]:
+    if re.search(r"\. ", m[3]):
+        # What comes next is done in either case: "Otherwise, put it into your hand. Then shuffle."
         raise Refused("where the other case ends")
     cond = t.condition(m[1])
     other = deepcopy(t)

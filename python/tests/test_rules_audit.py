@@ -246,3 +246,13 @@ def test_under_target_players_control() -> None:
         "When ~ enters, you may search your library for a Forest card, put it onto the "
         "battlefield tapped under target player's control, then shuffle."
     )
+
+
+def test_what_follows_otherwise_is_done_in_either_case() -> None:
+    ron = meaning(
+        "Search your library for a basic Plains card and reveal it. If you control a Swamp, put "
+        "it onto the battlefield tapped. Otherwise, put it into your hand. Then shuffle.",
+        "Sorcery",
+    )
+    assert "Shuffle()])])" in ron.replace(" ", "")
+    assert "to:Hand)]),Shuffle()" in ron.replace(" ", "")
