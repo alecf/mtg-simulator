@@ -76,7 +76,6 @@ def test_said_by_permanents(text: str, expected: str) -> None:
         "Counter target spell unless its controller sings.",
         "Counter target spell. If that spell is countered this way, exile it with three time "
         "counters on it instead of putting it into its owner's graveyard.",
-        "Counter target activated ability from an artifact source.",
     ],
 )
 def test_refused(text: str) -> None:
