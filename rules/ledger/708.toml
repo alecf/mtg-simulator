@@ -115,6 +115,7 @@ tests = [
 hash = "8742444a0864"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::zero",
   "crates/engine/src/face_down.rs::ways_up",
 ]
 tests = [

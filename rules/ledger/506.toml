@@ -144,6 +144,7 @@ hash = "b1c310349eb0"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
+  "crates/engine/src/event.rs::fall",
   "crates/engine/src/event.rs::leave_combat",
   "crates/engine/src/event.rs::refresh",
   "crates/engine/src/event.rs::remove_from_combat",
@@ -152,6 +153,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/combat.rs::combat_ends",
+  "crates/cards/tests/rules/combat_corners.rs::what_died_was_attacking",
   "crates/cards/tests/rules/entering_combat.rs::removed_from_combat",
   "crates/cards/tests/rules/keeping.rs::a_blocking_planeswalker",
   "crates/cards/tests/rules/keeping.rs::an_attacker_becomes_a_battle",
@@ -225,6 +227,7 @@ hash = "6dd9f53f1407"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/card.rs::holds",
   "crates/engine/src/trigger.rs::causes",
 ]
 tests = [
@@ -232,6 +235,7 @@ tests = [
   "crates/cards/tests/rules/entering_combat.rs::attacking_alone",
   "crates/cards/tests/rules/entering_combat.rs::blocking_alone",
   "crates/cards/tests/rules/entering_combat.rs::cards_that_trigger_on_attacks",
+  "crates/cards/tests/rules/wanted_ways.rs::attacking_alone",
 ]
 
 ["506.6"]

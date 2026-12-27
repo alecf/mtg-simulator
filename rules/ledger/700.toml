@@ -35,6 +35,7 @@ hash = "02eb0f261db6"
 status = "implemented"
 code = [
   "crates/engine/src/announce.rs::can_announce",
+  "crates/engine/src/announce.rs::is_legal_mode",
   "crates/engine/src/announce.rs::step_announce",
 ]
 tests = [
@@ -42,6 +43,7 @@ tests = [
   "crates/cards/tests/rules/spells.rs::choosing_a_mode",
   "crates/cards/tests/rules/wanted.rs::an_activated_ability_runs_out_of_modes",
   "crates/cards/tests/rules/wanted.rs::both_if_it_is_so",
+  "crates/cards/tests/rules/x.rs::a_mode_and_an_ability_for_some_x",
 ]
 
 ["700.2b"]
@@ -158,6 +160,7 @@ tests = [
   "crates/cards/tests/rules/multiplayer.rs::fact_or_fiction",
   "crates/cards/tests/rules/terms.rs::fact_or_fiction",
   "crates/cards/tests/rules/terms.rs::make_an_example",
+  "crates/cards/tests/rules/wanted_ways.rs::a_pile_that_is_face_down",
 ]
 
 ["700.3a"]
