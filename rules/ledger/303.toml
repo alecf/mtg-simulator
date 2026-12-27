@@ -204,7 +204,7 @@ note = "Points to 717 for Classes."
 hash = "82aca5dc0d41"
 status = "implemented"
 code = [
-  "crates/engine/src/token.rs",
+  "crates/engine/src/token.rs::can_differ",
 ]
 tests = [
   "crates/cards/tests/rules/keeping.rs::roles_of_the_same_player",

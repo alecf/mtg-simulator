@@ -308,6 +308,8 @@ def all_but_one(t: Text, m: re.Match[str]) -> list[str]:
 )
 def brewed(t: Text, m: re.Match[str]) -> list[str]:
     (draw,) = t.clause(m[1])
+    if draw == 'ForEach(what: Target(0), slot: "it", do: [Draw(who: Slot("it"))])':
+        draw = "Draw(who: Target(0))"
     if not draw.startswith("Draw(") or "slot" in draw:
         raise Refused(m[0])
     return [

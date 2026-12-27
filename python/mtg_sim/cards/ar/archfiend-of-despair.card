@@ -1,5 +1,5 @@
 // Archfiend of Despair | d021e006
-(name: "Archfiend of Despair", mana_cost: "{6}{B}{B}", types: [Creature], subtypes: ["Demon"], power: 6, toughness: 6, abilities: [Keyword(Flying), Cant(what: GainLife(Opponents)), Triggered(when: Step(step: End, whose: Players), body: (effects: [ForEach(what: Opponents, slot: "they", do: [LoseLife(who: Slot("they"), amount: LifeLost(Slot("they")))])]))])
+(name: "Archfiend of Despair", mana_cost: "{6}{B}{B}", types: [Creature], subtypes: ["Demon"], power: 6, toughness: 6, abilities: [Keyword(Flying), Cant(what: GainLife(Opponents)), Triggered(when: Step(step: End, whose: Players), body: (effects: [LoseLife(who: Opponents, amount: LifeLost(Slot("them")))]))])
 
 - as much again
 me: Archfiend of Despair; Hill Giant

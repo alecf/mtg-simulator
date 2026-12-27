@@ -146,7 +146,7 @@ def fateseal(t: Text, m: re.Match[str]) -> list[str]:
 # ---- "Return any number of Plains you control ..." ----
 
 
-@rule(r"return any number of (.+ you control) to their owner's hand")
+@first_rule(r"return any number of (.+ you control) to their owner's hand")
 def any_number_back(t: Text, m: re.Match[str]) -> list[str]:
     if "target" in m[1]:
         raise Refused(m[0])

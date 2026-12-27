@@ -158,6 +158,11 @@ def process(t: Text, m: re.Match[str]) -> Costs:
     return [f"PutInGraveyard(what: [In(Exile), OwnedBy(Opponents)]{count(m[1])})"], HERE
 
 
+@more("cost", r"Put ~ on the bottom of its owner's library")
+def goes_under(t: Text, m: re.Match[str]) -> Costs:
+    return ["OnBottom(what: [This])"], HERE
+
+
 @more("cost", r"\[([+−-]?)(\d+|X)\]")
 def loyalty(t: Text, m: re.Match[str]) -> Costs:
     """The way it is written in a quotation."""
@@ -210,10 +215,10 @@ def total(t: Text, m: re.Match[str]) -> Costs:
 
 @more(
     "cost",
-    rf"Put ({NUM}) cards? exiled with ~ into (?:its owner's graveyard|their owners' graveyards)",
+    rf"Put ({NUM}) ((?:[a-z]+ )?card)s? exiled with ~ into (?:its owner's graveyard|their owners' graveyards)",
 )
 def back_from_exile(t: Text, m: re.Match[str]) -> Costs:
-    what = t.filters("card exiled with ~")
+    what = t.filters(f"{m[2]} exiled with ~")
     return [f"PutInGraveyard(what: {listing(what)}{count(m[1])})"], HERE
 
 

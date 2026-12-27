@@ -130,12 +130,17 @@ examples = [
 hash = "59ea65d7a814"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::any",
   "crates/engine/src/resolve.rs",
   "crates/engine/src/resolve.rs::carry_out",
   "crates/engine/src/resolve.rs::count_for",
 ]
 tests = [
   "crates/cards/tests/rules/corners.rs::two_actions_of_each_player",
+  "crates/cards/tests/rules/each_of_them.rs::a_copy_of_what_each_player_chose",
+  "crates/cards/tests/rules/each_of_them.rs::a_counter_from_each_player",
+  "crates/cards/tests/rules/each_of_them.rs::as_many_tokens_as_each_has_forests",
+  "crates/cards/tests/rules/each_of_them.rs::tokens_as_large_as_each_hand",
   "crates/cards/tests/rules/found_reading.rs::damage_to_both_at_once",
   "crates/cards/tests/rules/more_ways.rs::as_many_for_each_player_as_they_have",
   "crates/cards/tests/rules/spells.rs::each_player_sacrifices",
@@ -261,6 +266,7 @@ tests = [
   "crates/cards/tests/rules/past.rs::what_entered",
   "crates/cards/tests/rules/settled_doubts.rs::how_much_one_source_dealt",
   "crates/cards/tests/rules/settled_doubts.rs::since_your_last_turn",
+  "crates/cards/tests/rules/two_headed.rs::since_the_last_turn_of_the_team",
   "crates/cards/tests/rules/wanted_ways.rs::your_last_turn",
   "python/tests/test_audit_read3.py::test_three_sources_and_one_source_three_times",
   "python/tests/test_audit_read3.py::test_what_convoked_it_and_left",
