@@ -91,6 +91,7 @@ tests = [
   "crates/cards/tests/rules/spells.rs::choosing_two_modes",
   "crates/cards/tests/rules/spells.rs::last_known_information",
   "crates/cards/tests/rules/spells.rs::putting_cards_back",
+  "python/tests/test_audit_read8.py::test_several_creatures_deal_their_damage_at_once",
 ]
 
 ["608.2d"]
@@ -221,6 +222,7 @@ tests = [
   "crates/cards/tests/rules/wanted_last.rs::what_that_spell_targets",
   "crates/cards/tests/rules/wanted_more.rs::what_was_destroyed_this_way",
   "python/tests/test_audit_read5.py::test_as_much_life_as_cards",
+  "python/tests/test_audit_read8.py::test_the_exiled_card_is_not_what_the_second_ability_targets",
   "python/tests/test_rules_statics_late.py::test_what_others_have_is_found_out_once",
   "python/tests/test_rules_tail.py::test_a_permanent_becomes_another",
 ]
@@ -250,6 +252,7 @@ tests = [
   "crates/cards/tests/rules/wanted_ways.rs::your_last_turn",
   "python/tests/test_audit_read3.py::test_three_sources_and_one_source_three_times",
   "python/tests/test_audit_read3.py::test_what_convoked_it_and_left",
+  "python/tests/test_audit_read8.py::test_a_creature_that_crewed_and_has_died_counts",
 ]
 examples = [
   { hash = "f42e50e14e8f", tests = ["crates/cards/tests/rules/characteristics.rs::it_was_a_creature_when_it_attacked", "crates/cards/tests/rules/entering_combat.rs::creatures_you_attacked_with"] },

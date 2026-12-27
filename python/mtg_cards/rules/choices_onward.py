@@ -153,7 +153,7 @@ LINES: dict[str, list[str]] = {
                 some('Slot("made")'),
                 [
                     f"Delayed(next: true, ability: (when: {ANY_END}, body: (effects: ["
-                    'MayPay(cost: [Energy(ManaValue(Slot("made")))], or_else: [Sacrifice(who: You, what: [Among(Slot("made"))])])])))'
+                    'MayPay(cost: [Energy(ManaValue(Slot("made")))], or_else: [Sacrifice(who: You, what: [Among(Slot("made"))], count: N(1000))])])))'
                 ],
             ),
             targets=f"(what: [{CREATURE}, Not(Token), Other, {MINE}], min: N(0))",

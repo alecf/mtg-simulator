@@ -5287,6 +5287,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/crew_keywords.rs::getaway_car",
   "crates/cards/tests/rules/crew_keywords.rs::getaway_car_later",
+  "python/tests/test_audit_read8.py::test_a_creature_that_crewed_and_has_died_counts",
 ]
 
 ["702.122d"]
