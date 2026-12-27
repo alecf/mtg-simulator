@@ -11,7 +11,7 @@ import pytest
 from mtg_playtest.decks import Imported
 from mtg_playtest.oracle import Texts
 from mtg_playtest.session import Session, label, state, told_of
-from mtg_playtest.wording import DEFEATED
+from mtg_playtest.wording import DEFEATED, given
 from mtg_sim import Permanent, Position, Side, _native
 
 TEXTS = Texts()
@@ -58,14 +58,15 @@ def test_every_card_can_be_seen_and_says_what_it_does() -> None:
             # The halves of a split card are cast, and have words, one by one.
             if TEXTS.state != "ready" or " // " in c["name"]:
                 continue
+            assert not c["given"], c
             told = told_of(o, TEXTS)
             untold += [
                 f"{c['name']}: {told.say(i)}"
                 for i in told.own()
                 if told.lines[i] is None and "}: Add {" not in told.say(i)
             ]
-    # Only a few with unusual words don't.
-    assert len(untold) < 60, untold
+    # Only a few with unusual words, or with several sentences in one, don't.
+    assert len(untold) < len(names) / 200, untold
 
 
 def test_every_permanent_can_be_seen_on_the_battlefield() -> None:
@@ -162,6 +163,14 @@ def test_the_level_of_a_class() -> None:
                 break
             s.pick(0, 0)
         assert shown()["state"] == [f"level {wish[-1]}"]
+
+
+def test_only_keywords_that_were_given_are_told_beside_the_text() -> None:
+    of = {n: CARDS[n]["abilities"] for n in ("Anaconda", "Serra Angel", "Ascent of the Worthy")}
+    assert given(of["Anaconda"], "Swampwalk") == []
+    assert given(of["Anaconda"], "Haste") == ["Swampwalk"]
+    assert given(of["Serra Angel"], "Vigilance") == ["Flying"]
+    assert given(of["Ascent of the Worthy"], "") == []
 
 
 def test_a_changeling_is_everything() -> None:

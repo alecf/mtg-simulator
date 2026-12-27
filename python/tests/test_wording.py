@@ -60,6 +60,26 @@ def test_lines_are_those_of_the_ability() -> None:
     assert told("+2 Mace", mace) == ["Equipped creature gets +2/+2.", "Equip {3}"]
 
 
+def test_abilities_that_share_a_sentence() -> None:
+    shard = "{3}, {T} or {R}, {T}: This artifact deals 1 damage to any target."
+    assert told("Granite Shard", shard) == [shard]
+    ranger = (
+        "(Gain the next level as a sorcery to add its ability.)\nWhen this Class enters, create a 2/2 "
+        "green Wolf creature token.\n{1}{G}: Level 2\nWhenever you attack, put a +1/+1 counter on "
+        "target attacking creature.\n{3}{G}: Level 3\nYou may look at the top card of your library "
+        "any time.\nYou may cast creature spells from the top of your library."
+    )
+    assert told("Ranger Class", ranger) == ranger.split("\n")[1:6]
+    solved = (
+        "Solved — You may look at the top card of your library any time, and you may play lands."
+    )
+    hothouse = (
+        "You may play an additional land on each of your turns.\nTo solve — You control seven or "
+        f"more lands. (If unsolved, solve at the beginning of your end step.)\n{solved}"
+    )
+    assert told("Case of the Locked Hothouse", hothouse)[-2:] == [solved, solved]
+
+
 def test_a_gained_ability_never_gets_a_printed_line() -> None:
     printed = CARDS["Basking Rootwalla"]["abilities"]
     text = "{1}{G}: It gets +2/+2.\nMadness {0}"
