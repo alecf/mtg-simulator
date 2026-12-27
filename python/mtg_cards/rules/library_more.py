@@ -5,14 +5,16 @@ from __future__ import annotations
 import re
 from copy import deepcopy
 
-from ..parse import COUNTERS, NUM, Refused, Text, listing, more, rule
+from ..parse import COUNTERS, NUM, Parser, Refused, Text, line_rule, listing, more, rule
 from .library import (
+    KEPT,
     PLACE,
     WHO,
     Cards,
     by_whom,
     first_rule,
     kind_of,
+    known,
     place,
     plain_kind,
     put,
@@ -177,6 +179,15 @@ def each_may(t: Text, m: re.Match[str]) -> list[str]:
     ]
 
 
+@first_rule(r"you may ((?:reveal (?:it|that card) and|look at the top [^.]+, then put) [^.]+)")
+def may_show_and(t: Text, m: re.Match[str]) -> list[str]:
+    t.subject = None
+    found = t.effects(f"{m[1]}.")
+    if one := seen(t).one:
+        remember(t, one=one, chosen=True)
+    return [f"May(then: {listing(found)})"]
+
+
 # ---- For each of the cards ----
 
 COUNTABLE = re.compile(
@@ -269,12 +280,41 @@ def when_done(t: Text, m: re.Match[str]) -> list[str]:
     return [f"If(cond: {cond}, then: [Reflexive(body: {body})])"]
 
 
-@more("condition", r"you (didn't|don't) put (?:a|the|any) cards? into your hand(?: this way)?")
+@more("condition", r"you (didn't|don't) put (?:a|the|that|any) cards? into your hand(?: this way)?")
 def none_in_hand(t: Text, m: re.Match[str]) -> str:
     s = seen(t)
-    if not s.one or s.one.zone != "Hand" or not (s.chosen or s.one.how == "found"):
+    if not s.kept:
         raise Refused(m[0])
-    return f"Not(Is({s.one.ref}, []))"
+    return f"Not(Is({KEPT}, []))"
+
+
+@more(
+    "condition",
+    r"(it|that card|the (?:\w+ )?card)(?:'s| is| was| isn't| wasn't) (?:an? )?(.*?card)",
+)
+def like_that(t: Text, m: re.Match[str]) -> str:
+    """ "If it's a creature card", about a card that was just revealed or moved."""
+    cards = known(t, m[1])
+    if not cards or cards.many or not (f := kind_of(t, m[2])):
+        raise Refused(m[0])
+    if seen(t).did.startswith('Slot("then'):
+        raise Refused("whether that is asked of a card that may have been moved")
+    found = f"Is({cards.ref}, {listing(f)})"
+    return f"Not({found})" if "n't" in m[0] else found
+
+
+@more("player", r"defending player")
+def defending(t: Text, m: re.Match[str]) -> str:
+    t.subject = "Defender"
+    return t.subject
+
+
+@line_rule(
+    r"((?:When|Whenever|At) (?:you cycle this card\b|[^\"]*\breturn this card from your graveyard to )[^\"]*)"
+)
+def triggers_of_a_spell(p: Parser, m: re.Match[str]) -> list[str]:
+    """What works in a graveyard, or as it is cycled, isn't what an instant does as it resolves."""
+    return [Text(p).trigger(m[1])]
 
 
 # ---- Numbers ----
@@ -342,7 +382,7 @@ def returns_itself(t: Text, m: re.Match[str]) -> list[str]:
     if t.spell or "This" in t.when or not t.when or t.works_in not in (None, "Graveyard"):
         raise Refused(m[0])
     if not re.fullmatch(
-        rf"(?:to|onto) (?:your hand|the battlefield(?: tapped)?(?: with (?:an? |{NUM} )(?:{COUNTERS}) counters? on it)?)",
+        rf"(?:to|onto) (?:your hand|the battlefield(?: tapped)?(?: with (?:an? |{NUM} )(?:{COUNTERS}) counters? on it)?(?: attached to that creature)?)",
         m[3],
     ):
         raise Refused(m[0])

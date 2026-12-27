@@ -6,7 +6,19 @@ import re
 from copy import deepcopy
 
 from ..parse import NUM, Refused, Text, listing, rule
-from .library import ANY_NUMBER, WHO, Cards, by_whom, chooses, kind_of, known, remember
+from .library import (
+    ANY_NUMBER,
+    COUNTED,
+    WHO,
+    Cards,
+    by_whom,
+    chooses,
+    kind_of,
+    known,
+    remember,
+    seen,
+    several,
+)
 
 NEXT_UPKEEP = "when: Step(step: Upkeep, whose: Players), "
 
@@ -71,16 +83,22 @@ def discards(t: Text, m: re.Match[str]) -> list[str]:
         raise Refused(m[0])
     cards = Cards(f'Slot("{slot}")', many, "Graveyard", who, "discarded")
     remember(t, pile=cards, taken=(), one=cards, chosen=bool(m[2]))
-    t.much = much or None
+    t.much = None if several(who) else much or None
     if m[2]:
         return [f"May({by(who)}then: {listing(out)})"]
     return out
+
+
+MOST = r"cards equal to the greatest number of cards a player discarded this way"
 
 
 @rule(rf"(?:({WHO}) )?(may )?draws? (.+)")
 def draws(t: Text, m: re.Match[str]) -> list[str]:
     who, p = by_whom(t, m[1], m[0]), m[3]
     before: list[str] = []
+    did = seen(t).one
+    if did and several(who) and did.of == who and did.how in COUNTED and did.many and seen(t).fresh:
+        t.much = f"Count({did.ref})"
     if n := re.fullmatch(rf"({NUM}) (?:additional |more )?cards?", p):
         c = t.amount(n[1])
     elif re.fullmatch(r"an additional card", p):
@@ -95,12 +113,34 @@ def draws(t: Text, m: re.Match[str]) -> list[str]:
         slot = t.new_slot()
         before = [f'ChooseNumber({by(who)}max: {t.amount(n[1])}, slot: "{slot}")']
         c = f'Stored("{slot}")'
+    elif re.fullmatch(MOST, p):
+        if not did or did.how != "discarded" or not several(did.of):
+            raise Refused(m[0])
+        most, one = t.new_slot(), t.new_slot()
+        theirs = f'Count(Those({did.ref}, [OwnedBy(Slot("{one}"))]))'
+        more = f'Compare({theirs}, Gt, Stored("{most}"))'
+        keep = f'If(cond: {more}, then: [Remember(slot: "{most}", value: {theirs})])'
+        before = [
+            f'Remember(slot: "{most}", value: N(0))',
+            f'ForEach(what: {did.of}, slot: "{one}", do: [{keep}])',
+        ]
+        c = f'Stored("{most}")'
     elif n := re.fullmatch(r"(?:cards equal to|a number of cards equal to) (.+)", p):
         c = t.value(n[1])
     elif n := re.fullmatch(rf"({NUM}) cards? for each (.+)", p):
         c = times_each(t, n[1], n[2])
     else:
         raise Refused(m[0])
+    if several(who) and re.search(r"Slot\(", c):
+        # As many as each of them did it to.
+        ref = re.search(r"Count\((Slot\(\"[^\"]+\"\))\)", c)
+        if not ref or m[2]:
+            raise Refused(m[0])
+        slot = t.new_slot()
+        c = c.replace(ref[1], f'Those({ref[1]}, [OwnedBy(Slot("{slot}"))])')
+        return [
+            f'ForEach(what: {who}, slot: "{slot}", do: [Draw(who: Slot("{slot}"), count: {c})])'
+        ]
     out = [*before, f"Draw(who: {who}{'' if c == 'N(1)' else f', count: {c}'})"]
     if m[2]:
         return [f"May({by(who)}then: {listing(out)})"]
@@ -110,7 +150,7 @@ def draws(t: Text, m: re.Match[str]) -> list[str]:
 @rule(rf"((?:{WHO} )?(?:may )?draws? [^.]*?cards?) at the beginning of the next turn's upkeep")
 def draw_later(t: Text, m: re.Match[str]) -> list[str]:
     """The oldest way to draw a card."""
-    if t.much:
+    if re.search(r"\bthat (?:many|much)\b", m[1]):
         raise Refused(m[0])
     u = deepcopy(t)
     found = u.clause(m[1])

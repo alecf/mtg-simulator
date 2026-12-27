@@ -592,3 +592,139 @@ def test_one_back_on_top_and_the_rest_away() -> None:
     assert t.size_of() == len(REST) + 2
     t.cast("Test Look 2", T.Player(0))
     assert t.names("hand") == ["Opt"] and len(t.cards("hand")) == 2
+
+
+# ---- What is known of the card that was looked at ----
+
+
+def test_if_it_is_a_land_card() -> None:
+    name = new(
+        "Test Botanist",
+        "Look at the top card of your library. If it's a creature card, you may reveal it and put "
+        "it into your hand. If you don't put the card into your hand, you may put it into your "
+        "graveyard.",
+    )
+    t = Known(["Runeclaw Bear"], [name])
+    t.cast(name)
+    assert t.names("hand") == ["Runeclaw Bear"] and t.names("graveyard") == [name]
+    t = Known(["Shock"], [name])
+    t.cast(name)
+    assert t.names("hand") == [] and t.names("graveyard") == ["Shock", name]
+    t = Known(["Runeclaw Bear"], [name])
+    t.cast(name, yes=False)
+    assert t.names("hand") == [] and t.size_of() == len(REST) + 1
+
+
+def test_if_it_is_one_and_otherwise() -> None:
+    name = new(
+        "Test Familiar",
+        "Reveal the top card of your library. If it's an artifact card, put it into your hand. "
+        "Otherwise, put it into your graveyard.",
+    )
+    t = Known(["Sol Ring"], [name])
+    t.cast(name)
+    assert t.names("hand") == ["Sol Ring"]
+    t = Known(["Shock"], [name])
+    t.cast(name)
+    assert t.names("hand") == [] and t.names("graveyard") == ["Shock", name]
+
+
+def test_if_no_card_was_put_into_the_hand() -> None:
+    name = new(
+        "Test Prancer",
+        "Look at the top two cards of your library. You may reveal a creature card from among them "
+        "and put it into your hand. Put the rest on the bottom of your library in a random order. "
+        "If you didn't put a card into your hand this way, you gain 4 life.",
+    )
+    t = Known(["Shock", "Runeclaw Bear"], [name])
+    t.cast(name, "Runeclaw Bear")
+    assert t.names("hand") == ["Runeclaw Bear"] and t.life()[0] == 20
+    t = Known(["Shock", "Shock"], [name])
+    t.cast(name)
+    assert t.names("hand") == [] and t.life()[0] == 24
+    # Without such a card before it, nothing says what it is about.
+    with pytest.raises(Refused):
+        meaning("If you didn't put a card into your hand this way, you gain 4 life.")
+
+
+# ---- As many as were discarded ----
+
+
+def test_draw_as_many_as_were_discarded() -> None:
+    name = new("Test Winds", "Discard any number of cards, then draw that many cards.")
+    t = Known(["Opt", "Runeclaw Bear"], [name, "Shock", "Sol Ring"])
+    t.cast(name, "Shock")
+    assert t.names("hand") == ["Opt", "Sol Ring"]
+    t = Known(["Opt"], [name, "Shock"])
+    t.cast(name)
+    assert t.names("hand") == ["Shock"] and t.size_of() == len(REST) + 1
+
+
+def test_each_draws_as_many_as_they_discarded() -> None:
+    text = "Each player discards their hand, then draws "
+    name = new("Test Psyche", text + "that many cards.")
+    t = Known(["Opt", "Opt"], [name, "Shock"], their_top=["Opt", "Opt"], their_hand=["Shock"] * 2)
+    t.cast(name)
+    assert len(t.cards("hand")) == 1 and len(t.cards("hand", 1)) == 2
+    most = "cards equal to the greatest number of cards a player discarded this way."
+    name = new("Test Fall", text + most)
+    t = Known([], [name, "Shock"], their_hand=["Shock"] * 3)
+    t.cast(name)
+    assert len(t.cards("hand")) == 3 and len(t.cards("hand", 1)) == 3
+    # Tokens for each of them aren't counted for each yet, and all cards together would be wrong.
+    with pytest.raises(Refused):
+        meaning("Each player discards their hand, then creates that many Treasure tokens.")
+
+
+def test_when_a_spell_card_is_cycled() -> None:
+    name = new(
+        "Test Tethers",
+        "Draw two cards.\nCycling {1}\nWhen you cycle this card, you gain 2 life.",
+        "Instant",
+    )
+    t = Known(["Opt"], [name])
+    t.activate(name)
+    assert t.life()[0] == 22 and len(t.cards("hand")) == 1
+    t = Known(["Opt"], [name])
+    t.cast(name)
+    assert t.life()[0] == 20 and len(t.cards("hand")) == 2
+
+
+def test_hand_and_graveyard_shuffled_in() -> None:
+    name = new(
+        "Test Twister",
+        "Each player shuffles their hand and graveyard into their library, then draws seven cards.",
+    )
+    t = Known([], [name, "Shock"], their_graveyard=["Opt"] * 3)
+    t.cast(name)
+    assert len(t.cards("hand")) == 7 and t.names("graveyard") == [name]
+    assert t.names("graveyard", 1) == [] and t.size_of(1) == len(REST) + 3 - 7
+
+
+def test_from_hand_or_graveyard() -> None:
+    name = new(
+        "Test Slayer",
+        "You may put a creature card from your hand or graveyard onto the battlefield.",
+    )
+    for where in (
+        {"hand": [name, "Runeclaw Bear"]},
+        {"hand": [name], "graveyard": ["Runeclaw Bear"]},
+    ):
+        t = Known(**where)
+        t.cast(name, "Runeclaw Bear")
+        assert "Runeclaw Bear" in t.names("battlefield")
+
+
+def test_the_rest_after_casting_one() -> None:
+    name = new(
+        "Test Hierophant",
+        "Look at the top three cards of your library. You may cast a creature spell from among "
+        "them without paying its mana cost. Put the rest into your graveyard.",
+    )
+    t = Known(["Shock", "Runeclaw Bear", "Opt"], [name])
+    t.cast(name, "Runeclaw Bear")
+    assert "Runeclaw Bear" in t.names("battlefield")
+    assert t.names("graveyard") == ["Opt", "Shock", name] and t.size_of() == len(REST)
+    t = Known(["Shock", "Runeclaw Bear", "Opt"], [name])
+    t.cast(name, yes=False)
+    assert t.names("graveyard")[-1] == name and t.size_of() == len(REST)
