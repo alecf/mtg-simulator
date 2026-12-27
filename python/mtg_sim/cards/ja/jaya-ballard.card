@@ -1,0 +1,32 @@
+// Jaya Ballard | 9d22d784
+// untested: a test can't show that a fourth card can't be chosen; all else was changed in turn
+(name: "Jaya Ballard", mana_cost: "{2}{R}{R}{R}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Jaya"], loyalty: 5, abilities: [Activated(cost: [Loyalty(N(1))], body: (effects: [AddManaOf(choices: These([Red]), count: N(3), only: [Cast([OneOf([Type(Instant), Type(Sorcery)])])])])), Activated(cost: [Loyalty(N(1))], body: (effects: [Choose(from: [In(Hand), OwnedBy(You)], min: N(0), max: N(3), slot: "those"), Discard(who: You, these: Slot("those"), slot: "gone"), Draw(who: You, count: Count(Slot("those")))])), Activated(cost: [Loyalty(N(-8))], body: (effects: [Emblem(abilities: [MayPlayFrom(from: Graveyard, what: [OneOf([Type(Instant), Type(Sorcery)])]), Replace(would: Move(what: [Spell, CastFrom(Graveyard), ControlledBy(You), OneOf([Type(Instant), Type(Sorcery)])], from: Stack, to: Graveyard), does: [To(zone: Exile)])])]))])
+
+- three cards
+me: Jaya Ballard (loyalty 5)
+me hand: 3 Shock; Hill Giant
+activate Jaya Ballard #2 -> Shock; Shock; Shock
+= me hand Hill Giant; 3 Wastes
+= me graveyard 3 Shock
+= Jaya Ballard loyalty 6
+
+- none
+me: Jaya Ballard (loyalty 5)
+me hand: Shock
+activate Jaya Ballard #2
+= me hand Shock
+
+- the emblem
+me: Jaya Ballard (loyalty 9)
+me graveyard: Lava Spike; Hill Giant
+me hand: Shock
+me lands: 6 Mountain
+= me cant cast Lava Spike
+activate Jaya Ballard #3
+= me cant cast Hill Giant
+cast Lava Spike -> opp
+= opp life 17
+= me exile Lava Spike
+cast Shock -> opp
+= me graveyard Hill Giant; Shock
+= Jaya Ballard loyalty 1
