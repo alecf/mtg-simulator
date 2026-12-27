@@ -35,7 +35,9 @@ def paying(t: Table, name: str, *answers: bool) -> list[int]:
 
 def test_unless_they_pay_for_it() -> None:
     """Killing Wave: everybody for each of their own."""
-    name = new("Test Wave", "For each creature, its controller sacrifices it unless they pay 3 life.")
+    name = new(
+        "Test Wave", "For each creature, its controller sacrifices it unless they pay 3 life."
+    )
     t = Table(["Hill Giant", "Runeclaw Bear"], [name], ["Air Elemental"])
     asked = paying(t, name, True, False, True)
     assert sorted(asked) == [0, 0, 1]
@@ -129,10 +131,14 @@ def test_a_counter_of_your_choice() -> None:
     t.cast(name)
     counters = [c.counters for c in t.cards() if c.name == "Goblin Token"]
     assert len(counters) == 2
-    assert all(sum(c.values()) == 1 and c.keys() <= {"reach", "vigilance", "trample"} for c in counters)
+    assert all(
+        sum(c.values()) == 1 and c.keys() <= {"reach", "vigilance", "trample"} for c in counters
+    )
 
 
-@pytest.mark.parametrize(("theirs", "lands"), [([], 0), (["Hill Giant"], 1), (["Hill Giant"] * 2, 2)])
+@pytest.mark.parametrize(
+    ("theirs", "lands"), [([], 0), (["Hill Giant"], 1), (["Hill Giant"] * 2, 2)]
+)
 def test_each_searches(theirs: list[str], lands: int) -> None:
     """Winds of Abandon."""
     name = new(
