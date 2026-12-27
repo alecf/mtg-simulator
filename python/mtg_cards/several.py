@@ -598,6 +598,50 @@ def together(loop: Node) -> list[Tree]:
     ]
 
 
+#: A loop over things, for each of which its controller creates a token.
+CREATES = re.compile(
+    r'slot: "([^"]+)", do: \[(?:If\(cond: Not\(Exists\(\[In\(Battlefield\), Among\(Slot\("\1"\)\)\]\)\), '
+    r'then: \[)?Create\(who: Controller\(Slot\("\1"\)\)'
+)
+
+
+def created_at_once(loop: Node) -> list[Tree]:
+    """All these tokens are created at the same time: as many for each player as there are of those
+    that they control, or last did. [CR 608.2c, 608.2h, 111.2]"""
+    those, does, name = loop.get("what"), loop.get("do"), loop.get("slot")
+    if not (isinstance(those, Node) and isinstance(does, list) and isinstance(name, Node)):
+        return [loop]
+    one, still = Node("Slot", [("", name)]), False
+    here = read(f"If(cond: Not(Exists([In(Battlefield), Among({write(one)})])), then: [])")
+    if len(does) == 1 and isinstance(does[0], Node) and does[0].name == "If" and isinstance(here, Node):
+        if does[0].get("cond") != here.get("cond") or does[0].get("or_else"):
+            return [loop]
+        does, still = does[0].get("then"), True
+    if not (isinstance(does, list) and len(does) == 1 and isinstance(does[0], Node)):
+        return [loop]
+    act = does[0]
+    keys = {k for k, _ in act.fields or []}
+    if act.name != "Create" or act.get("who") != Node("Controller", [("", one)]) or loop.get("after_you"):
+        return [loop]
+    if keys - {"who", "token"} or one in nodes(act.get("token") or []):
+        return [loop]
+    if those.name not in ("Slot", "Target", "Those", "All") or not those.fields:
+        return [loop]
+    theirs = [read('ControlledBy(Slot("them"))')]
+    if still:
+        # Those that are still there weren't destroyed.
+        of = those.fields[0][1] if those.name == "Those" else those
+        theirs = [read(f"Not(Among(All([Among({write(of)})])))"), *theirs]
+    if those.name in ("Those", "All"):
+        k, filters = those.fields[-1]
+        assert isinstance(filters, list)
+        those = Node(those.name, [*those.fields[:-1], (k, [*filters, *theirs])])
+    else:
+        those = Node("Those", [("", those), ("", theirs)])
+    count = Node("Count", [("", those)])
+    return [Node("Create", [("who", read("Players")), ("count", count), *[(k, v) for k, v in act.fields or [] if k != "who"]])]
+
+
 def in_turn_of(loop: Node, do: list[Tree]) -> Node:
     return Node(loop.name, [(k, do if k == "do" else v) for k, v in loop.fields or []])
 
@@ -616,13 +660,18 @@ def all_together(v: Tree) -> Tree:
         found: list[Tree] = []
         for x in v:
             y = all_together(x)
-            found += together(y) if isinstance(y, Node) and y.name == "ForEach" else [y]
+            if isinstance(y, Node) and y.name == "ForEach":
+                at_once = together(y)
+                found += created_at_once(y) if at_once == [y] else at_once
+            else:
+                found.append(y)
         return found
     return Node(v.name, v.fields and [(k, all_together(x)) for k, x in v.fields])
 
 
 def not_in_turn(p: Parser, abilities: list[str]) -> list[str]:
-    return [write(all_together(read(a))) if ONE_THING.search(a) else a for a in abilities]
+    loops = (ONE_THING, CREATES)
+    return [write(all_together(read(a))) if any(x.search(a) for x in loops) else a for a in abilities]
 
 
 OF_FACE.append(not_in_turn)
