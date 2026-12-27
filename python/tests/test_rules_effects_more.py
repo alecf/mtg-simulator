@@ -52,6 +52,26 @@ def test_those_without_cards() -> None:
         assert t.life() == (20, life)
 
 
+def test_players_other_than_the_target() -> None:
+    dragons = new("Test Dragons", "Each player other than target player creates a 5/5 red Dragon "
+                  "creature token with flying.")  # fmt: skip
+    for target, mine, theirs in ((OPPONENT, ["Dragon Token"], []), (ME, [], ["Dragon Token"])):
+        t = Table(hand=[dragons])
+        t.cast(dragons, target)
+        assert (t.names("battlefield", 0), t.names("battlefield", 1)) == (mine, theirs)
+
+
+def test_those_who_lost_life() -> None:
+    hurt = new("Test Sting", "Target opponent loses 1 life.")
+    again = new("Test Salt", "Each opponent who lost life this turn loses 3 life.")
+    for before, life in (([hurt], 16), ([], 20)):
+        t = Table(hand=[*before, again])
+        if before:
+            t.cast(hurt, OPPONENT)
+        t.cast(again)
+        assert t.life() == (20, life)
+
+
 def test_life_totals_change_places() -> None:
     swap = new("Test Conduit", "Two target players exchange life totals.")
     hurt = new("Test Hurt", "You lose 5 life.")
