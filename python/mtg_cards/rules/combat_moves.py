@@ -259,6 +259,8 @@ def subject(t: Text, p: str) -> str:
     if re.match(r"(?:they|those)\b", p) and t.thing(p).startswith("All("):
         # A rule would count for later ones too, but these are the ones from before.
         raise Refused(p)
+    if re.search(r"^(?!target |up to ).* target (?:player|opponent) controls$", p):
+        return listing(t.filters(re.sub(r"^(?:each|all) ", "", p)))
     what = aim(t, p) if re.search(r"\btarget\b", p) and " controls" not in p else objects(t, p)
     if t.players and "target" in p and " controls" not in p and t.players[-1]:
         raise Refused(p)
@@ -480,11 +482,11 @@ END_OF_COMBAT = "Step(step: EndCombat, whose: Players)"
 KEEPS = r"Target\(\d+\)|TriggeringOther|\bTriggering\b|Host\(This\)"
 
 
-def postponed(t: Text, text: str, when: str) -> list[str]:
+def postponed(t: Text, text: str, when: str, both: bool = False) -> list[str]:
     """Does this later. What it is about now is what it will be about then. [CR 603.7]"""
     if re.match(r"(?:if|when|whenever|at|you may|the next) ", text):
         raise Refused(text)
-    effects = t.clause(text)
+    effects = t.effects(text) if both else t.clause(text)
     told = listing(effects)
     if re.search(r"Triggering(?:Amount|Player)|Stored\(|\bX\b|Paid\(|Defender|Now\(", told):
         raise Refused(f"what it is by then: {text!r}")
@@ -505,7 +507,7 @@ def when_combat_ends(t: Text, m: re.Match[str]) -> list[str]:
 
 @rule(r"at (?:this turn's next )?end of combat, ([^.\"]+)")
 def as_combat_ends(t: Text, m: re.Match[str]) -> list[str]:
-    return postponed(t, m[1], END_OF_COMBAT)
+    return postponed(t, m[1], END_OF_COMBAT, both=True)
 
 
 @rule(rf"remove ({NUM}) ({COUNTERS}) counters? from (it|that creature)")
