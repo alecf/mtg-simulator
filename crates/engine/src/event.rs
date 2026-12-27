@@ -809,6 +809,9 @@ impl Game {
     }
 
     pub(crate) fn step_events(&mut self, mut f: EventsFrame) {
+        if self.has_no_room(f.items.len()) {
+            return;
+        }
         if f.order.is_none() {
             if !self.settle_items(&mut f) {
                 let first = std::mem::take(&mut f.first);
@@ -2195,18 +2198,21 @@ impl Game {
             Event::LoseLife { player, amount, .. } => {
                 // It happens to one player, but to the life total of the team. [CR 119.4a, 810.9]
                 for p in self.sharers(*player) {
-                    self.players[p.index()].life -= *amount as i32;
+                    let life = &mut self.players[p.index()].life;
+                    *life = life.saturating_sub_unsigned(*amount);
                 }
-                self.players[player.index()].life_lost += *amount;
+                let lost = &mut self.players[player.index()].life_lost;
+                *lost = lost.saturating_add(*amount);
             }
             Event::GainLife { player, amount, .. } => {
                 for p in self.sharers(*player) {
-                    self.players[p.index()].life += *amount as i32;
+                    let life = &mut self.players[p.index()].life;
+                    *life = life.saturating_add_unsigned(*amount);
                 }
             }
             Event::MarkDamage { obj, amount, deathtouch } => {
                 let o = self.objects.aside(*obj);
-                o.damage += *amount;
+                o.damage = o.damage.saturating_add(*amount);
                 o.touched |= *deathtouch;
             }
             Event::HealDamage { obj } => {

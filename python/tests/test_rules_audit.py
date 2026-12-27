@@ -314,11 +314,13 @@ def test_what_was_face_down_is_turned_face_up() -> None:
 
 
 def test_you_are_no_permanent() -> None:
-    refused(
+    ron = meaning(
         "Destroy target permanent you control. You and each permanent you control gain hexproof "
         "until end of turn.",
         "Instant",
     )
+    assert "PlayersHave(have: [Keyword(Hexproof)])" in ron
+    assert "Lasting(what: All([ControlledBy(You)]), does: [Gain([Keyword(Hexproof)])])" in ron
 
 
 def test_what_is_in_the_graveyard_returns_itself() -> None:

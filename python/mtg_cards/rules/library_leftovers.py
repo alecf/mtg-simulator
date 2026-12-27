@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 
-from ..parse import Parser, Refused, Text, line_rule, rule
+from ..parse import TOGETHER, Parser, Refused, Text, line_rule, more, rule
 from .choices_lone import Table, any_of, as_said, when
 from .choices_solo import token
 from .library_extra import BURIED_THEN, HERS, HOST, SPELL, one_more
@@ -1036,3 +1036,219 @@ def genju_returns(p: Parser, m: re.Match[str]) -> list[str]:
             [f"May(then: [Move(what: {cards('Now(This)', 'In(Graveyard)')}, to: Hand)])"],
         )
     ]
+
+
+# ---- And a last dozen ----
+
+
+@more("condition", r"this spell is the first spell you've cast this game")
+def first_of_the_game(t: Text, m: re.Match[str]) -> str:
+    """Others may be cast before it resolves. As it is cast, it doesn't count yet. [CR 601.2i]"""
+    # Not above: the order in which the rules are loaded says which is tried first.
+    from .statics_more import noted
+
+    return noted(t, "came first", "Compare(SoFar(You, Casts), Eq, N(0))")
+
+
+def host_becomes(size: tuple[int, int], color: str, *abilities: str) -> str:
+    return (
+        'Activated(cost: [Mana("{2}")], body: (effects: [Lasting(what: Host(This), does: ['
+        'CardTypes(types: [Creature], keep: true), Subtypes(types: ["Spirit"], keep: true), '
+        f"Colors(colors: [{color}]), Base(power: N({size[0]}), toughness: N({size[1]})), "
+        f"Gain([{', '.join(abilities)}])])]))"
+    )
+
+
+CAVE = 'Subtype("Cave")'
+WIZARDRY = f'Casts(who: You, what: [OneOf([{SPELL}, Subtype("Villain")])])'
+CAVES = f"Count(All([{CAVE}, Other, ControlledBy(You)])), Count(All([{CAVE}, {YARD}]))"
+
+MORE_LINES: dict[str, tuple[str, list[str]]] = {
+    '{2}: Until end of turn, enchanted Swamp becomes a 2/2 black Spirit creature with "{B}: ~ gets +1/+1 until end of turn." '
+    "It's still a land.": (
+        "",
+        [
+            host_becomes(
+                (2, 2),
+                "Black",
+                'Activated(cost: [Mana("{B}")], body: (effects: [Lasting(what: This, '
+                "does: [Boost(power: N(1), toughness: N(1))])]))",
+            )
+        ],
+    ),
+    '{2}: Until end of turn, enchanted Plains becomes a 2/5 white Spirit creature with "Whenever ~ deals damage, its controller '
+    "gains that much life.\" It's still a land.": (
+        "",
+        [
+            host_becomes(
+                (2, 5),
+                "White",
+                triggered(
+                    "Damage(source: [This])",
+                    ["GainLife(who: Controller(This), amount: TriggeringAmount)"],
+                ),
+            )
+        ],
+    ),
+    "Whenever you cast your first instant, sorcery, or Villain spell each turn, exile it, then exile cards from the top of your "
+    "library until you exile a nonland card. ~ deals damage to each opponent equal to the difference between that spell's mana value "
+    "and that nonland card's mana value. You may cast that card without paying its mana cost.": (
+        "",
+        [
+            triggered(
+                WIZARDRY,
+                [
+                    'Remember(slot: "first", value: ManaValue(Triggering))',
+                    "Move(what: Triggering, to: Exile)",
+                    f'ExileUntil(until: [Not({LAND})], slot: "it", all: "all")',
+                    when(
+                        f"Compare(Count({IT}), Ge, N(1))",
+                        [
+                            f'Remember(slot: "second", value: ManaValue({IT}))',
+                            "Damage(to: Opponents, amount: Max(["
+                            'Sum([Stored("first"), Times(-1, Stored("second"))]), '
+                            'Sum([Stored("second"), Times(-1, Stored("first"))])]))',
+                            f"CastFree(what: {IT})",
+                        ],
+                    ),
+                ],
+                more_=f"provided: Compare(HowOften(when: {WIZARDRY}), Eq, N(1)), ",
+            )
+        ],
+    ),
+    "{2}: ~ becomes a 3/3 Elemental creature until end of turn. It's still a Cave land. Activate only if the number of other Caves "
+    "you control plus the number of Cave cards in your graveyard is three or greater.": (
+        "",
+        [
+            f'Activated(cost: [Mana("{{2}}")], only_if: Compare(Sum([{CAVES}]), Ge, N(3)), '
+            "body: (effects: [Lasting(what: This, does: [CardTypes(types: [Creature], keep: true), "
+            'Subtypes(types: ["Elemental"], keep: true), Base(power: N(3), toughness: N(3))])]))'
+        ],
+    ),
+    "{2}{R}, Exile this card from your graveyard: Create a token that's a copy of this card. Sacrifice it at the beginning of the next "
+    "end step. Activate only as a sorcery.": (
+        "",
+        [
+            'Activated(cost: [Mana("{2}{R}"), Exile(what: [This])], zone: Graveyard, sorcery_speed: true, '
+            'body: (effects: [Create(token: CopyOf(of: This), slot: "made"), '
+            + next_end(f"Sacrifice(who: You, what: [Among({MADE})])")
+            + "]))"
+        ],
+    ),
+    "Return ~ to its owner's hand: Target creature you cast this turn has base power and toughness 0/1 until your next upkeep. At the "
+    "beginning of your next upkeep, put a +1/+1 counter on that creature.": (
+        "",
+        [
+            f"Activated(cost: [Return(what: [This])], body: (targets: [(what: [{CREATURE}, WasCast(You), EnteredNow])], "
+            "effects: [Lasting(what: Target(0), does: [Base(power: N(0), toughness: N(1))], "
+            'until: NextStepOf(Upkeep, You)), Note(what: Target(0), slot: "it"), '
+            "Delayed(ability: (when: Step(step: Upkeep, whose: You), "
+            f'body: (effects: [PutCounters(kind: "+1/+1", on: {IT})])))]))'
+        ],
+    ),
+    "At the beginning of each upkeep, if ~ is on the battlefield, each player creates a 2/2 black Zombie creature token with haste "
+    "named Tombspawn for each creature card in their graveyard.": (
+        "destroy all tokens created with",
+        [
+            triggered(
+                "Step(step: Upkeep, whose: Players)",
+                [
+                    'ForEach(what: Players, slot: "each", do: [Create(who: Slot("each"), '
+                    f'count: Count(All([{CREATURE}, In(Graveyard), OwnedBy(Slot("each"))])), token: '
+                    + token(2, 2, "Black", "Zombie", "Keyword(Haste)").replace(
+                        "New(", 'New(name: "Tombspawn", '
+                    )
+                    + ', slot: "new"), Note(what: Each([Linked("made"), Slot("new")]), slot: "made"), '
+                    'Link("made")])'
+                ],
+                more_="only_if: Is(This, [In(Battlefield)]), ",
+            )
+        ],
+    ),
+    "At the beginning of each end step and when ~ leaves the battlefield, destroy all tokens created with ~. They can't be "
+    "regenerated.": (
+        "named Tombspawn",
+        [
+            triggered(
+                f"AnyOf([Step(step: End, whose: Players), {LEAVES}])",
+                ['DestroyForGood(Those(Now(Linked("made")), [In(Battlefield)]))'],
+            )
+        ],
+    ),
+    "When enchanted creature dies, you may put a creature card you own with lesser mana value from your hand or from the command zone "
+    "onto the battlefield. If you do, return this card to the battlefield attached to that creature at the beginning of the next end "
+    "step.": (
+        "",
+        [
+            triggered(
+                f"Moves(what: [{HOST}], from: Battlefield, to: Graveyard)",
+                [
+                    f"Choose(from: [{CREATURE}, OneOf([In(Hand), In(Command)]), OwnedBy(You), "
+                    'ManaValue(Lt, ManaValue(Triggering))], min: N(0), slot: "one")',
+                    f'Move(what: {ONE}, to: Battlefield, slot: "made")',
+                    'Note(what: Now(This), slot: "card")',
+                    when(
+                        f"Compare(Count({MADE}), Ge, N(1))",
+                        [next_end(f'Move(what: Slot("card"), to: Battlefield, attached: {MADE})')],
+                    ),
+                ],
+            )
+        ],
+    ),
+    "When ~ enters, exile target creature an opponent controls.": (
+        "put each card exiled with",
+        [
+            triggered(
+                ENTERS + ")",
+                ['Move(what: Target(0), to: Exile, slot: "new")', COPIED],
+                f"(what: [{CREATURE}, ControlledBy(Opponents)])",
+            )
+        ],
+    ),
+    "When ~ leaves the battlefield, put each card exiled with it into its owner's hand.": (
+        "As an additional cost to cast this spell, exile a creature you control",
+        [
+            triggered(
+                LEAVES,
+                ['Move(what: Each([Now(PaidWith("paid")), Now(Linked("made"))]), to: Hand)'],
+            )
+        ],
+    ),
+    "Whenever ~ attacks, if a card is exiled with it, it gets +X/+X until end of turn, where X is the power of the exiled card.": (
+        "you may exile a creature card from your graveyard",
+        [
+            triggered(
+                ATTACKS + ")",
+                [
+                    'Remember(slot: "x", value: Power(Now(PaidWith("paid"))))',
+                    'Lasting(what: This, does: [Boost(power: Stored("x"), toughness: Stored("x"))])',
+                ],
+                more_='only_if: AllOf([Paid("extra"), Exists([In(Exile), Among(Now(PaidWith("paid")))])]), ',
+            )
+        ],
+    ),
+}
+
+
+@line_rule("|".join(map(re.escape, MORE_LINES)))
+def another_whole(p: Parser, m: re.Match[str]) -> list[str]:
+    about, abilities = MORE_LINES[m[0]]
+    if about not in p.about:
+        raise Refused(m[0])
+    return abilities
+
+
+def paid_is_known(p: Parser, found: list[str]) -> list[str]:
+    """What was exiled as a cost, for an ability that asks for it as `PaidWith("paid")`."""
+    if 'PaidWith("paid")' not in str(found):
+        return found
+    cost = re.compile(
+        r"^((?:AdditionalCost\(|OptionalCost\(name: \"extra\", cost: )\[Exile\(what: \[.+\])(\)\]\))$"
+    )
+    out = [cost.sub(r'\1, slot: "paid"\2', a) for a in found]
+    if out == found:
+        raise Refused("what was exiled as a cost")
+    return out
+
+
+TOGETHER.append(paid_is_known)
