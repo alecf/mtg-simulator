@@ -444,7 +444,8 @@ class Table:
                 return
             else:
                 self.passes()
-        raise Wrong("the game is over")
+        if not any(re.fullmatch(r"= (?:me|opp) lost", line) for line in self.lines):
+            raise Wrong("the game is over")
 
     def attack(self, player: int, line: str, picks: list[str], hold: bool) -> None:
         """Up to the second main phase, or with ` ...` until attackers are declared."""

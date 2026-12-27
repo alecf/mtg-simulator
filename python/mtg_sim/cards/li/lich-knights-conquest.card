@@ -1,0 +1,18 @@
+// Lich-Knights' Conquest | 1a4f52c1
+(name: "Lich-Knights' Conquest", mana_cost: "{4}{B}", types: [Sorcery], abilities: [Spell(effects: [Choose(from: [ControlledBy(You), OneOf([Type(Artifact), Type(Enchantment), Token])], min: N(0), max: N(99), slot: "they"), Sacrifice(who: You, what: [Among(Slot("they"))], count: Count(Slot("they")), slot: "gone"), Choose(from: [In(Graveyard), OwnedBy(You), Type(Creature)], min: Count(Slot("gone")), max: Count(Slot("gone")), slot: "it"), Move(what: Slot("it"), to: Battlefield)])])
+
+- two
+me: Memnite; Bonesplitter; Hill Giant; Mind Stone
+me graveyard: Craw Wurm; Air Elemental; Shock
+opp: Bonesplitter
+me hand: Lich-Knights' Conquest
+cast Lich-Knights' Conquest -> Memnite; Bonesplitter; Memnite; Craw Wurm
+= me board Craw Wurm; Hill Giant; Memnite; Mind Stone
+= me graveyard Air Elemental; Bonesplitter; Lich-Knights' Conquest; Shock
+
+- none
+me: Bonesplitter
+me graveyard: Craw Wurm
+me hand: Lich-Knights' Conquest
+cast Lich-Knights' Conquest -> none
+= me board Bonesplitter
