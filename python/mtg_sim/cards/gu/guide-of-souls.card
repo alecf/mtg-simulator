@@ -1,0 +1,33 @@
+// Guide of Souls | 620b9b95
+// despite: its other types stay with keep
+(name: "Guide of Souls", mana_cost: "{W}", types: [Creature], subtypes: ["Human", "Cleric"], power: 1, toughness: 2, abilities: [Triggered(when: Moves(what: [Type(Creature), ControlledBy(You), Other], to: Battlefield), body: (effects: [GainLife(who: You, amount: N(1)), PutCounters(kind: "energy", on: You)])), Triggered(when: AttacksWith(who: You), body: (effects: [MayPay(cost: [Energy(N(3))], then: [Reflexive(body: (targets: [(what: [Type(Creature), Attacking])], effects: [PutCounters(kind: "+1/+1", count: N(2), on: Target(0)), PutCounters(kind: "flying", on: Target(0)), Lasting(what: Target(0), does: [Subtypes(types: ["Angel"], keep: true)], until: Forever)]))])]))])
+
+- three creatures
+me: Guide of Souls; Hill Giant
+me hand: Memnite; Ornithopter; Memnite; Memnite
+opp hand: Memnite
+cast Memnite
+cast Memnite
+cast Memnite
+= me life 23
+= me energy 3
+attack Hill Giant; Guide of Souls -> yes; Hill Giant
+= opp life 14
+= me energy 0
+= Hill Giant 5/5
+= Hill Giant has flying
+= Hill Giant is Angel
+= Hill Giant is Giant
+to opp main
+opp cast Memnite
+= me energy 0
+to my main
+= Hill Giant is Angel
+
+- too little energy
+me: Guide of Souls; Hill Giant
+me hand: Memnite
+cast Memnite
+attack Hill Giant
+= me energy 1
+= Hill Giant 3/3

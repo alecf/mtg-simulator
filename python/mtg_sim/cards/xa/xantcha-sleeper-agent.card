@@ -1,0 +1,22 @@
+// Xantcha, Sleeper Agent | 5cdfa5a5
+// parts: 2 1
+(name: "Xantcha, Sleeper Agent", mana_cost: "{1}{B}{R}", supertypes: [Legendary], types: [Creature], subtypes: ["Phyrexian", "Minion"], power: 5, toughness: 5, abilities: [Replace(would: Enter(), does: [First([Choose(from: [Opponent], slot: "opponent"), Change([Under(Slot("opponent"))])])]), Must(what: Attack(what: [This])), Cant(what: Attack(what: [This], whom: Each([Owner(This), All([Type(Planeswalker), ControlledBy(Owner(This))])]))), Activated(cost: [Mana("{3}")], anybody: true, body: (effects: [LoseLife(who: Controller(This), amount: N(2)), Draw(who: You)]))])
+
+- theirs
+me hand: Xantcha, Sleeper Agent
+cast Xantcha, Sleeper Agent
+= opp board Xantcha, Sleeper Agent
+activate Xantcha, Sleeper Agent
+= opp life 18
+= me hand Wastes
+= me untapped 14
+opp activate Xantcha, Sleeper Agent
+= opp life 16
+= opp hand Wastes
+to opp combat
+= opp cant attack Xantcha, Sleeper Agent
+
+- it has to attack others
+me: Xantcha, Sleeper Agent; Memnite
+to my main2
+= opp life 15

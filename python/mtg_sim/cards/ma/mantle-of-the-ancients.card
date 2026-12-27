@@ -1,0 +1,17 @@
+// Mantle of the Ancients | e37ccc24
+(name: "Mantle of the Ancients", mana_cost: "{3}{W}{W}", types: [Enchantment], subtypes: ["Aura"], abilities: [Enchant([Type(Creature), ControlledBy(You)]), Triggered(when: Moves(what: [This], to: Battlefield), body: (targets: [(what: [OneOf([Subtype("Aura"), Subtype("Equipment")]), In(Graveyard), OwnedBy(You)], min: N(0), max: N(99))], effects: [Move(what: Target(0), to: Battlefield, attached: Some(Host(This)))])), Static(what: [Among(Host(This))], does: [Boost(power: Count(All([OneOf([Subtype("Aura"), Subtype("Equipment")]), AttachedTo([Among(Host(This))])])), toughness: Count(All([OneOf([Subtype("Aura"), Subtype("Equipment")]), AttachedTo([Among(Host(This))])])))])])
+
+- back on it
+me: Hill Giant; Memnite; Bonesplitter
+me hand: Mantle of the Ancients
+me graveyard: Holy Strength; Vulshok Morningstar; Shock
+cast Mantle of the Ancients -> Hill Giant; Holy Strength; Vulshok Morningstar
+= me board Bonesplitter; Hill Giant; Holy Strength; Mantle of the Ancients; Memnite; Vulshok Morningstar
+= Hill Giant 9/10
+= me graveyard Shock
+
+- nothing there
+me: Hill Giant
+me hand: Mantle of the Ancients
+cast Mantle of the Ancients -> Hill Giant
+= Hill Giant 4/4

@@ -1,0 +1,33 @@
+// The Scarab God | c408d52f
+(name: "The Scarab God", mana_cost: "{3}{U}{B}", supertypes: [Legendary], types: [Creature], subtypes: ["God"], power: 5, toughness: 5, abilities: [Triggered(when: Step(step: Upkeep, whose: You), body: (effects: [LoseLife(who: Opponents, amount: Count(All([Subtype("Zombie"), ControlledBy(You)]))), Act(act: Scry, count: Count(All([Subtype("Zombie"), ControlledBy(You)])))])), Activated(cost: [Mana("{2}{U}{B}")], body: (targets: [(what: [In(Graveyard), Type(Creature)])], effects: [Move(what: Target(0), to: Exile, slot: "it"), Create(token: CopyOf(of: Slot("it"), except: [Is([Base(power: N(4), toughness: N(4)), Colors(colors: [Black]), Subtypes(types: ["Zombie"])])]))])), Triggered(when: Moves(what: [This], from: Battlefield, to: Graveyard), body: (effects: [Note(what: Now(This), slot: "it"), Delayed(ability: (when: Step(step: End, whose: Players), body: (effects: [Move(what: Slot("it"), to: Hand)])))]))])
+
+- upkeep
+me: The Scarab God; Scathe Zombies; Scathe Zombies
+opp: Scathe Zombies
+me library: Shock; Memnite; Hill Giant
+start: opp main
+to my upkeep -> Shock; Memnite
+= opp life 18
+to my main
+= me hand Hill Giant
+
+- a token
+me: The Scarab God
+opp graveyard: Serra Angel
+activate The Scarab God
+= opp exile Serra Angel
+= me board Serra Angel; The Scarab God
+= Serra Angel 4/4
+= Serra Angel is black
+= Serra Angel isnt white
+= Serra Angel is Zombie
+= Serra Angel isnt Angel
+= Serra Angel has flying
+
+- it dies
+me: The Scarab God
+me hand: Doom Blade; Murder
+cast Murder -> The Scarab God
+= me graveyard Murder; The Scarab God
+to my end
+= me hand Doom Blade; The Scarab God

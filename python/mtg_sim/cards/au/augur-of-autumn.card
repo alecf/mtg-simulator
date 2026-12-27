@@ -1,0 +1,25 @@
+// Augur of Autumn | 1585a01e
+// despite: what MayPlayFrom and Shows allow is an offer; there are different powers if one is neither the greatest nor the least
+(name: "Augur of Autumn", mana_cost: "{1}{G}{G}", types: [Creature], subtypes: ["Human", "Druid"], power: 2, toughness: 3, abilities: [Shows(what: Top(), to: You), MayPlayFrom(from: Library, what: [Type(Land)]), Static(what: [This], only_if: Exists([Type(Creature), ControlledBy(You), Power(Gt, Lowest(Power, All([Type(Creature), ControlledBy(You)]))), Power(Lt, Highest(Power, All([Type(Creature), ControlledBy(You)])))]), does: [Gain([MayPlayFrom(from: Library, what: [Type(Creature)])])])])
+
+- a land
+me: Augur of Autumn
+me library: Maze's End; Memnite
+= me saw Maze's End
+= opp unseen Maze's End
+play Maze's End
+= me board Augur of Autumn; Maze's End
+= me cant cast Memnite
+
+- three powers
+me: Augur of Autumn; Hill Giant; Ornithopter
+me library: Memnite; Mind Stone
+cast Memnite
+= me board Augur of Autumn; Hill Giant; Memnite; Ornithopter
+= me cant cast Mind Stone
+
+- two powers
+me: Augur of Autumn; Grizzly Bears; Hill Giant; Hill Giant
+opp: Ornithopter
+me library: Memnite
+= me cant cast Memnite

@@ -1,0 +1,32 @@
+// The Darkness Crystal | 6a17346a
+(name: "The Darkness Crystal", mana_cost: "{2}{B}{B}", supertypes: [Legendary], types: [Artifact], abilities: [CostChange(of: Spells(cast_by: You, what: [Color(Black)]), by: Less(mana: "{1}")), Replace(would: Move(what: [Type(Creature), Not(Token), ControlledBy(Opponents)], from: Battlefield, to: Graveyard), does: [Do([Move(what: Triggering, to: Exile, slot: "it"), Link("it"), GainLife(who: You, amount: N(2))])]), Activated(cost: [Mana("{4}{B}{B}"), Tap], body: (targets: [(what: [In(Exile), Type(Creature), Among(Linked("it"))])], effects: [Move(what: Target(0), to: Battlefield, tapped: true, under: You, counters: [("+1/+1", N(2))])]))])
+
+- theirs
+me: The Darkness Crystal; Memnite
+me hand: Shock; Shock; Shock
+opp: Goblin Piker; Mind Stone
+opp hand: Dragon Fodder
+cast Shock -> Goblin Piker
+= opp exile Goblin Piker
+= me life 22
+cast Shock -> Memnite
+= me graveyard Memnite; Shock; Shock
+= me life 22
+activate The Darkness Crystal
+= me board Goblin Piker; The Darkness Crystal
+= Goblin Piker +1/+1 2
+= Goblin Piker tapped
+
+- a token, and what another exiled
+me: The Darkness Crystal
+me hand: Shock; Swords to Plowshares
+opp: Memnite
+opp hand: Dragon Fodder
+start: opp main
+opp cast Dragon Fodder
+to my main
+cast Shock -> Goblin
+= me life 20
+cast Swords to Plowshares -> Memnite
+= opp exile Memnite
+= me cant activate The Darkness Crystal

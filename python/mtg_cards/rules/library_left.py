@@ -1001,7 +1001,7 @@ def life_for_snow(t: Text, m: re.Match[str]) -> list[str]:
 @more("event", r"a player mills one or more creature cards")
 def mills_some(t: Text, m: re.Match[str]) -> str:
     t.together = True
-    t.notes["by player"] = "true"
+    t.by_player = True
     return "Mills(who: Players, what: [Type(Creature)])"
 
 

@@ -1,0 +1,36 @@
+// Untimely Malfunction | d939212b
+// untested: a third blocker would only be offered
+(name: "Untimely Malfunction", mana_cost: "{1}{R}", types: [Instant], abilities: [Spell(modes: (options: [(targets: [(what: [Type(Artifact)])], effects: [Destroy(Target(0))]), (targets: [(what: [In(Stack), OneOf([Spell, TriggeredAbility, ActivatedAbility]), TargetCount(Eq, 1)])], effects: [ChangeTargets(what: Target(0), how: All)]), (targets: [(what: [Type(Creature)], max: N(2))], effects: [Rules(rules: [Cant(what: Block(what: [Among(Target(0))]))])])]))])
+
+- an artifact
+me hand: Untimely Malfunction
+opp: Mind Stone; Hill Giant
+cast Untimely Malfunction -> mode 1; Mind Stone
+= opp board Hill Giant
+
+- another target
+me: Hill Giant
+opp: Craw Wurm
+me hand: Untimely Malfunction
+opp hand: Murder
+opp cast Murder -> Hill Giant ...
+cast Untimely Malfunction -> mode 2; Murder; Craw Wurm
+= me board Hill Giant
+= opp board none
+
+- blockers
+me: Hill Giant
+opp: Craw Wurm; Memnite
+me hand: Untimely Malfunction
+cast Untimely Malfunction -> mode 3; Craw Wurm; Memnite
+attack Hill Giant
+= opp life 17
+
+- one
+me: Hill Giant; Grand Melee
+opp: Craw Wurm
+me hand: Untimely Malfunction
+cast Untimely Malfunction -> Craw Wurm
+attack Hill Giant
+= opp life 17
+= me board Grand Melee; Hill Giant
