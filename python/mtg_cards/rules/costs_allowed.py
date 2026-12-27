@@ -75,9 +75,10 @@ def more_for_abilities(p: Parser, m: re.Match[str]) -> list[str]:
     r"Equipment you control that are already attached to it\."
 )
 def spares_yours(p: Parser, m: re.Match[str]) -> list[str]:
-    """[CR 702.16n]"""
+    """Only what is attached at least as long as this gives protection. [CR 702.16p]"""
     chosen = f'Chosen("{Text(p).chosen("color")}")'
-    spares = 'OneOf([Subtype("Aura"), Subtype("Equipment")]), ControlledBy(Controller(Giver))'
+    spares = 'OneOf([Subtype("Aura"), Subtype("Equipment")]), ControlledBy(Controller(Giver)), '
+    spares += "OlderThan(Giver)"
     return [
         "Static(what: [Among(Host(This))], does: [Gain([Named(word: Protection, "
         f"what: [{chosen}], spares: [{spares}])])])"
