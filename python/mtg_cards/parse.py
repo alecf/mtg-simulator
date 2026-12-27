@@ -1347,10 +1347,21 @@ class Text(State):
                 return found
         raise Refused(f"clause {text!r}")
 
+    def this_host(self, found: list[str]) -> list[str]:
+        """ "Enchanted creature attacks this turn if able" stays about the creature that is enchanted
+        now, wherever the Aura goes. [CR 608.2h, 611.2c]"""
+        host = "Host(This)"
+        if not any(f.startswith("Rules(") and host in f for f in found):
+            return found
+        slot = self.new_slot()
+        now = [f.replace(host, f'Slot("{slot}")') if f.startswith("Rules(") else f for f in found]
+        return [f'Note(what: {host}, slot: "{slot}")', *now]
+
     def body(self, text: str) -> str:
         return self.finish(self.effects(text))
 
     def finish(self, effects: list[str]) -> str:
+        effects = self.this_host(effects)
         if not effects:
             raise Refused("it does nothing")
         for form in FINISH:
@@ -5909,6 +5920,17 @@ def goes_on(t: Text, clause: str, found: list[str], new: bool) -> bool:
         settled = False  # They aren't "artifacts your opponents control" any more.
     t.they = group[1] if group and settled else None
     return t.made is not None
+
+
+def destroyed(what: str, slot: str = "gone") -> list[str]:
+    """Destroy these, and keep those that really were: what can't be, or regenerates, is still there.
+    `ThisWay` would find what is tapped as it regenerates, too. [CR 701.19a]"""
+    ref = f'Slot("{slot}")'
+    return [
+        f'Note(what: {what}, slot: "{slot}")',
+        f"Destroy({ref})",
+        f'Note(what: Those({ref}, [Not(Among(All([Among({ref})])))]), slot: "{slot}")',
+    ]
 
 
 #: What was done to all of them, noting to which, is the only thing here that says "target".

@@ -23,6 +23,7 @@ from .choices_far import (
     chose,
     modes,
     one_of,
+    searched,
 )  # fmt: skip
 from .choices_lines import (
     CARDS,
@@ -318,11 +319,12 @@ PARTS: Table = {
     "If they search their library this way, they shuffle": (
         "",
         ["(what: [Player])"],
-        [
-            'Search(who: Target(0), zones: [Graveyard, Library], what: [Named("Ezio, Blade of Vengeance")], reveal: true, slot: "it")',
+        searched(
+            ("Library", "Graveyard"),
+            'what: [Named("Ezio, Blade of Vengeance")], reveal: true, slot: "it"',
             f"Move(what: {IT}, to: Hand)",
-            "Shuffle(who: Target(0))",
-        ],
+            who="Target(0)",
+        ),
     ),
     # Feral Encounter
     "look at the top five cards of your library. You may exile a creature card from among them. Put the rest on the bottom of your library in a "
