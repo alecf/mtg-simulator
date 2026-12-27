@@ -94,28 +94,6 @@ def cast_one_keep_one(t: Text, m: re.Match[str]) -> list[str]:
     ]
 
 
-@rule(
-    rf"reveal cards from the top of your library until you reveal ({NUM}) ([a-z ]*cards)\. Put those "
-    r"(?:[a-z]+ )?cards (into your hand|onto the battlefield|onto the battlefield tapped) and the rest on the bottom of "
-    r"your library in a random order"
-)
-def reveal_until_so_many(t: Text, m: re.Match[str]) -> list[str]:
-    """One more of the top cards is looked at, until there are enough among them."""
-    like, n, all_ = listing(kind_of(t, m[2])), t.new_slot(), t.new_slot()
-    there = f'Those(Top(count: Stored("{n}")), {like})'
-    to = {"into your hand": "Hand", "onto the battlefield": "Battlefield"}
-    where = to.get(m[3], "Battlefield, tapped: true")
-    return [
-        f'Remember(slot: "{n}", value: N(0))',
-        f'Process(does: [Remember(slot: "{n}", value: Sum([Stored("{n}"), N(1)]))], again: AllOf(['
-        f'Compare(Count({there}), Lt, {number(m[1])}), Compare(Stored("{n}"), Lt, CardsIn(Library, You))]))',
-        f'Note(what: Top(count: Stored("{n}")), slot: "{all_}")',
-        f'Reveal(what: Slot("{all_}"))',
-        f'Move(what: Those(Slot("{all_}"), {like}), to: {where})',
-        f'Move(what: Those(Slot("{all_}"), [In(Library)]), to: Library, bottom: true, random: true)',
-    ]
-
-
 # ---- Everybody ----
 
 
@@ -200,14 +178,6 @@ def one_from_each_hand(t: Text, m: re.Match[str]) -> list[str]:
 
 
 # ---- What is so ----
-
-
-@more("condition", rf"there are ({NUM}) or more permanent types among cards in your graveyard")
-def permanent_types(t: Text, m: re.Match[str]) -> str:
-    """An instant that is Kindred as well adds none."""
-    n = int(number(m[1])[2:-1])
-    there = {k: f"Exists([Type({k}), {YOURS}])" for k in PERMANENT}
-    return f"AnyOf([{', '.join('AllOf(' + listing(there[k] for k in some) + ')' for some in combinations(PERMANENT, n))}])"
 
 
 @more("condition", r"you've done all four this turn")
