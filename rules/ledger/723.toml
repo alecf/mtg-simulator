@@ -94,6 +94,7 @@ tests = [
 hash = "6dd8ebad9580"
 status = "implemented"
 code = [
+  "crates/engine/src/eval.rs::is_only_a_copy",
   "crates/engine/src/phasing.rs::phase_in",
   "crates/engine/src/prepare.rs::copy_prepare_spells",
   "crates/engine/src/prepare.rs::is_kept_ready",
@@ -107,6 +108,7 @@ tests = [
   "crates/cards/tests/rules/preparing.rs::a_countered_prepare_spell",
   "crates/cards/tests/rules/preparing.rs::adventurous_eater",
   "crates/cards/tests/rules/preparing.rs::phasing_in_prepared",
+  "crates/cards/tests/rules/preparing.rs::the_copy_is_no_card",
   "crates/cards/tests/rules/preparing.rs::the_copy_stays_as_long_as_it",
   "crates/cards/tests/rules/preparing.rs::under_new_control",
 ]
