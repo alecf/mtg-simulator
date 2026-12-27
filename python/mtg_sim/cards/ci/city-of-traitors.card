@@ -1,0 +1,22 @@
+// City of Traitors | 0596baae
+(name: "City of Traitors", types: [Land], abilities: [Triggered(when: PlaysLand(who: You, what: [Other]), body: (effects: [Sacrifice(who: You, what: [This])])), Activated(cost: [Tap], body: (effects: [AddMana([Colorless, Colorless])]))])
+
+- another land
+me: City of Traitors
+me hand: Island
+play Island
+= me board none
+= me graveyard City of Traitors
+
+- itself, and an opponent's
+me hand: City of Traitors
+opp hand: Island
+play City of Traitors
+to opp main
+opp play Island
+= me board City of Traitors
+
+- one that isn't played
+me: City of Traitors; Evolving Wilds
+activate Evolving Wilds
+= me board City of Traitors
