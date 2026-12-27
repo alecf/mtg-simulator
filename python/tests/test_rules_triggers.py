@@ -244,3 +244,21 @@ def test_damage_of_so_much() -> None:
     assert t.drawn() == 0
     t.cast("Lightning Bolt", OPPONENT)
     assert t.drawn() == 1
+
+
+# [CR 400.7]
+def test_the_rest_goes_before_what_is_put_back() -> None:
+    """On top of the library it is another object, which couldn't be told from the rest any more."""
+    text = (
+        "Look at the top three cards of your library. You may put one of those cards back on top "
+        "of your library. Put the rest into your graveyard."
+    )
+    made = meaning(PARSER.card(card(text, "Sorcery")))
+    assert made.index("to: Graveyard") < made.index("Arrange(")
+
+
+def test_another_spell_than_the_one_it_was() -> None:
+    with pytest.raises(Refused):
+        PARSER.card(
+            card("When this creature enters, if you've cast another spell this turn, draw a card.")
+        )
