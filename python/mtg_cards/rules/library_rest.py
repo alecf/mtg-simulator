@@ -495,14 +495,3 @@ def one_of_both(t: Text, m: re.Match[str]) -> list[str]:
         ),
         f"Sacrifice(who: {who}, what: [Among({both})], count: Count({both}))",
     ]
-
-
-@more("condition", r"you've cast another (white|blue|black|red|green) spell this turn")
-def another_cast(t: Text, m: re.Match[str]) -> str:
-    """Said by a permanent of that color as it enters. It isn't the spell that it was, which has to be left out. [CR 400.7]"""
-    if t.spell or t.it not in (None, "This"):
-        raise Refused(m[0])
-    color = f"Color({m[1].title()})"
-    many = f"HowOften(when: Casts(who: You, what: [{color}]))"
-    counted = f"AllOf([WasCast(You), Is(This, [{color}])])"
-    return f"AnyOf([Compare({many}, Ge, N(2)), AllOf([Not({counted}), Compare({many}, Ge, N(1))])])"
