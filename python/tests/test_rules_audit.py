@@ -429,9 +429,7 @@ def test_each_other_player_is_not_the_one_who_did_it() -> None:
         "Test Chronicler",
         "Whenever a player casts their first multicolored spell each turn, each other player "
         "draws a card.",
-        "Artifact Creature — Golem",
-        power="1",
-        toughness="1",
+        "Enchantment",
     )
     play(f"""
       me: {name}
@@ -439,4 +437,24 @@ def test_each_other_player_is_not_the_one_who_did_it() -> None:
       cast Lightning Helix -> opp
       = me library 30
       = opp library 29
+    """)
+
+
+def test_what_others_discarded_isnt_what_you_discarded() -> None:
+    name = new(
+        "Test Fanatic",
+        "Each player discards a card. If you discarded a card this way, draw a card.",
+        "Sorcery",
+    )
+    play(f"""
+      me hand: {name}
+      opp hand: Shock
+      cast {name}
+      = opp graveyard Shock
+      = me library 30
+    """)
+    play(f"""
+      me hand: {name}; Shock
+      cast {name}
+      = me library 29
     """)
