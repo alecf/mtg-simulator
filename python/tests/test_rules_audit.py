@@ -1,8 +1,10 @@
 """Mistakes that were found by reading cards against their text: each kind once, so that no rule
 makes it again."""
 
+import re
+
 import pytest
-from combat_texts import meaning, new, refused
+from combat_texts import meaning, new
 
 from mtg_playtest import script
 
@@ -145,7 +147,10 @@ def test_each_player_may_do_all_of_it() -> None:
     ],
 )
 def test_the_engine_asks_only_one_player(text: str) -> None:
-    refused(text, "Sorcery")
+    """So they are asked one after the other."""
+    ron = meaning(text, "Sorcery")
+    assert re.search(r'ForEach\(what: (Players|Opponents), slot: "they", do: \[May\(who: Slot', ron)
+    assert ron.count("Players") + ron.count("Opponents") == 1
 
 
 # ---- "Its" and "the rest" ----

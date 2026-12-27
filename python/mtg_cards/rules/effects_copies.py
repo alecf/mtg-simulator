@@ -234,7 +234,7 @@ def becomes_copy(t: Text, m: re.Match[str]) -> list[str]:
             raise Refused("other than which")
     else:
         of = t.thing(said)
-    if of.startswith("All("):
+    if of.startswith("All(") or of == what:  # "It" is something else than what is changed.
         raise Refused(said)
     but = f", except: {excepting(t, m[5])}" if m[5] else ""
     lasts = m[1] or m[4]
