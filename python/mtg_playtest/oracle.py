@@ -89,6 +89,25 @@ def texts_from(lines: Iterable[bytes]) -> dict[str, str]:
     return faces | cards
 
 
+def pair_up(cards: dict[str, dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    """Tells each card of a meld pair the name of the other one, and one of them what they are
+    together, which is no card of a deck."""
+    cards = dict(cards)
+    for name, c in list(cards.items()):
+        text = c.get("oracle_text", "")
+        m = re.search(r"meld them into (.+?)\.(?:\s|$)", text) if c["layout"] == "meld" else None
+        if not m:
+            continue
+        other = next(
+            (n for n, d in cards.items() if f"(Melds with {name}.)" in d.get("oracle_text", "")),
+            None,
+        )
+        if other and m[1] in cards:
+            cards[name] = c | {"meld": {"with": other, "into": cards.pop(m[1])}}
+            cards[other] = cards[other] | {"meld": {"with": name, "into": None}}
+    return cards
+
+
 class Texts:
     def __init__(self, path: Path | None = None, index: str = INDEX) -> None:
         self.path, self.index = path or cache_path(), index
@@ -109,7 +128,7 @@ class Texts:
         # Theme cards and the like can have the name of a real one.
         real = {n: c for n, c in cards.items() if "card_faces" not in c and "oracle_text" in c}
         self._texts = texts | {n: c["oracle_text"] for n, c in real.items()}
-        self.cards = cards
+        self.cards = pair_up(cards)
         self.outdated = not set(FRAME) <= set(bulk.get("frame", ()))
 
     def of(self, name: str) -> str | None:
