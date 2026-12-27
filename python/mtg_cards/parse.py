@@ -44,7 +44,7 @@ NUMBERS = {
             "thirteen",
         ]
     )
-} | {"a": 1, "an": 1, "fifteen": 15, "twenty": 20}
+} | {"a": 1, "an": 1, "fifteen": 15, "twenty": 20, "fifty": 50}
 NUM = r"(?:\d+|X|that much|that many|" + "|".join(sorted(NUMBERS, key=len, reverse=True)) + ")"
 #: "Two or more", "no": see `Text.how_many`.
 MANY = (
@@ -6584,14 +6584,6 @@ class Parser:
                 raise Refused(line)
             self.additional += found
             return [f"AdditionalCost({listing(found)})"]
-        if m := re.fullmatch(r"this spell costs (\{\d+\}) less to cast for each (.+)", s):
-            return [
-                f'CostChange(of: This, by: Less(mana: "{m[1]}"), times: {Text(self).each(m[2])})'
-            ]
-        if m := re.fullmatch(r"this spell costs (\{\d+\}) less to cast if (.+)", s):
-            return [
-                f'CostChange(of: This, by: Less(mana: "{m[1]}"), only_if: {Text(self, it="This").condition(m[2])})'
-            ]
         if m := re.fullmatch(
             rf"this spell costs ({MANA}) more to cast for each target beyond the first", s
         ):
