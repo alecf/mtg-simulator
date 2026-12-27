@@ -53,6 +53,10 @@ def if_so(t: Text, m: re.Match[str]) -> list[str]:
     """ "Draw a card if you control a Wizard"."""
     if re.search(r"\b(?:only|even|as|instead|unless|whether|except|may|then)\b|,", m[1]):
         raise Refused(m[0])
+    if re.search(r"\bat (?:the beginning|the end|end) of\b", m[1]):
+        raise Refused(
+            m[0]
+        )  # "Sacrifice it at the next end step if it's red" is asked at that time.
     if re.search(r"\b(?:instead|this way|unless)\b", m[2]) or (paid(m[2]) and "target" in m[1]):
         raise Refused(m[0])
     if not all_of_it(t, m[0]):

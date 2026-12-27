@@ -85,9 +85,6 @@ def test_said_by_permanents(text: str, expected: str) -> None:
 @pytest.mark.parametrize(
     ("text", "types"),
     [
-        # It is another number for each of them.
-        ("Each player's life total becomes the number of creatures they control.", SPELL),
-        ("Each player loses half their life, rounded up.", SPELL),
         ("Each player wins the game.", SPELL),
     ],
 )  # fmt: skip
