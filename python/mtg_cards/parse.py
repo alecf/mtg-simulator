@@ -457,6 +457,16 @@ def words(text: str) -> list[str]:
     return re.split(r",? (?:and/or|or|and) (?!from )|, (?!(?:and )?from )", text)
 
 
+#: The name that a mode can have.
+MODE_NAME = r"^[A-Z][\w' ,!-]+ — "
+
+#: Forms of modal texts: what the head and the modes mean together, as a whole body. [CR 700.2]
+MODAL: list[Callable[[Text, str, list[str]], str | None]] = []
+
+#: How many modes are chosen, as the first parts of `Modes`, for a head and so many modes.
+HOW_MANY: list[Callable[[Text, str, int], str | None]] = []
+
+
 @dataclass
 class Text(State):
     """What has been read of one spell or ability."""
@@ -1265,13 +1275,18 @@ class Text(State):
     def modal(self, head: str, options: list[str]) -> str:
         if all(ROW.fullmatch(o) for o in options):
             return self.finish(self.results(head, options))
+        for form in MODAL:
+            if found := form(self, head, options):
+                return found
         limits = self.how_many_modes(head, len(options))
         if "by: " in limits:
             self.that_player = 'Slot("chooser")'
         bodies = []
         for o in options:
             t = self.copy()
-            o = re.sub(r"^[A-Z][\w' ,!-]+ — ", "", o)
+            o = re.sub(MODE_NAME, "", o)
+            if self.spell:
+                o = re.sub(r"\bThis spell deals\b", "~ deals", o)
             if m := re.fullmatch(rf"\+ ({MANA}) — (.+)", o):
                 bodies.append(f'(cost: [Mana("{m[1]}")], {t.body(m[2])[1:]}')
             elif m := re.fullmatch(r"((?:\{P\})+) — (.+)", o):
@@ -1291,6 +1306,9 @@ class Text(State):
             if there != 2 and least == "2" or not name or not name[1]:
                 raise failed
             return f'if_paid: (name: "{name[0]}", min: {least}, max: {there}), '
+        for form in HOW_MANY:
+            if found := form(self, head, there):
+                return found
         again = " You may choose the same mode more than once."
         if m := re.fullmatch(rf"Choose up to ({NUM}) \{{P\}} worth of modes\.{again}", head):
             most = NUMBERS[m[1]]
@@ -5361,8 +5379,12 @@ def against(t: Text, p: str) -> list[str]:
     for `rule_about`."""
     if m := re.fullmatch(r"(.+) with (lesser|greater) power", p):
         cmp = "Lt" if m[2] == "lesser" else "Gt"
-        return [*Text(t.cards).filters(m[1]), f"Power({cmp}, Power(ITSELF))"]
-    return Text(t.cards).filters(p)
+        return [*against(t, m[1]), f"Power({cmp}, Power(ITSELF))"]
+    own = Text(t.cards)
+    found = own.filters(p)
+    if own.targets or own.players:
+        raise Refused(f"targets in {p!r}")
+    return found
 
 
 def rule_about(rule: str, what: str) -> str:
@@ -6109,7 +6131,7 @@ def not_paid(effect: str, paid: dict[str, str]) -> str:
     if not m or re.search(r"\bits?\b|\btarget\b|~ or\b|\ban? \w+ (?:card|creature)\b", m[1]):
         return effect
     if re.search(
-        r"(?i)\b(?:the top|cards? from|choose|create|search|reveal|exile|for each)\b", m[1]
+        r"(?i)\b(?:the top|cards? from|chooses?|create|search|reveal|exile|for each)\b", m[1]
     ):
         return effect  # That is one of these.
     if len(paid) != 1 or "that" in m[3]:
@@ -7685,9 +7707,17 @@ class Parser(Card):
                 [e for h, *rows in parts for e in (t.results(h, rows) if rows else t.effects(h))]
             )
         elif any("\n" in s for s in said):
+            at, *others = [i for i, s in enumerate(said) if "\n" in s]
+            head, options = split_modes(said[at])
             if len(said) > 1:
-                raise Refused("modes and more")
-            body = t.modal(*split_modes(said[0]))
+                # With a single mode, what is said around it is done with whichever it is.
+                if not re.fullmatch(r"Choose one(?: —|\.)", head) or others:
+                    raise Refused("modes and more")
+                options = [
+                    " ".join([*said[:at], re.sub(MODE_NAME, "", o), *said[at + 1 :]])
+                    for o in options
+                ]
+            body = t.modal(head, options)
         else:
             found: list[str] = []
             for s in said:

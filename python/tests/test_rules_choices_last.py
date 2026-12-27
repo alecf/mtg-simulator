@@ -1,6 +1,8 @@
 """Copies of cards that are cast, one thing for each player, mana values that decide, and exiled cards that
 weren't cast, from Oracle text. What is expected here was written from the text and the rules."""
 
+import re
+
 import pytest
 from test_library import LANDS, LIBRARY
 from test_rules_choices import Chooser, meaning, new, refused
@@ -102,6 +104,28 @@ def test_those_that_share_a_creature_type_stay() -> None:
     t = Chooser([ELF, "Elvish Visionary", BEAR], [name], [ELF, GIANT])
     t.cast(name, ELF, GIANT)
     assert sorted(t.names()) == ["Elvish Visionary", ELF] and t.names(player=1) == [GIANT]
+
+
+def test_the_greatest_power_is_among_theirs() -> None:
+    said = meaning(
+        "For each opponent, choose a creature with the greatest power among creatures that player "
+        "controls. Destroy those creatures.",
+        "Sorcery",
+    )
+    assert re.search(r"Highest\(Power, All\(\[[^\]]*ControlledBy\(Slot", said)
+
+
+def test_another_spell_is_not_this_one() -> None:
+    said = meaning(
+        "Destroy target nongreen creature. Its controller loses 3 life if you've cast another black spell "
+        "this turn.",
+        "Instant",
+    )
+    assert "Casts(who: You, what: [Color(Black), Other])" in said
+    said = meaning(
+        "Destroy target creature. If another creature died this turn, draw a card.", "Instant"
+    )
+    assert "Moves(what: [Type(Creature), Not(Among(Target(0)))]" in said
 
 
 # ---- Its mana value ----
@@ -218,3 +242,44 @@ def test_the_monarch_has_more_milled() -> None:
     t = Chooser([], [name])
     t.cast(name, THEM)
     assert len(t.cards("graveyard", 1)) == 10
+
+
+@pytest.mark.parametrize(
+    ("yes", "hand", "life"), [(True, [BEAR], 20), (False, [BEAR], 17), (True, [], 17)]
+)
+def test_who_has_nothing_to_discard_did_not(yes: bool, hand: list[str], life: int) -> None:
+    """[CR 608.2d]"""
+    name = new(
+        "Test Funeral",
+        "Each player may discard a card. Each player who doesn't loses 3 life.",
+        "Sorcery",
+    )
+    t = Chooser([], [name, *hand])
+    t.cast(name, yes=yes)
+    # The opponent has no hand at all.
+    assert t.life() == (life, 17)
+
+
+@pytest.mark.parametrize(("hand", "life"), [([BEAR, BEAR], 20), ([BEAR], 17)])
+def test_one_of_two_is_not_enough(hand: list[str], life: int) -> None:
+    """It is a cost, which is paid whole or not at all. [CR 118.12]"""
+    name = new(
+        "Test Great Funeral",
+        "Each player may discard two cards. Each player who doesn't loses 3 life.",
+        "Sorcery",
+    )
+    t = Chooser([], [name, *hand])
+    t.cast(name)
+    assert t.life() == (life, 17) and t.names("hand") == hand[: 20 - life]
+
+
+def test_exploring_twice_instead_of_once_ends() -> None:
+    """What replaces an event doesn't replace what comes of it again. [CR 614.5]"""
+    name = new(
+        "Test Tracker",
+        "If a creature you control would explore, instead it explores, then it explores again.",
+    )
+    scout = new("Test Scout", "When this creature enters, it explores.")
+    t = Chooser([name], [scout], library={"Forest": 10})
+    t.cast(scout)
+    assert len(t.cards("hand")) == 2 and t.size(scout) == (2, 2)

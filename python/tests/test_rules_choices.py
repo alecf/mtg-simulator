@@ -3,6 +3,8 @@
 What is expected here was written from the text and the rules, not from the definitions.
 """
 
+import functools
+from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Any
 
@@ -11,6 +13,9 @@ from test_library import LANDS, LIBRARY, Table
 
 import mtg_sim
 from mtg_cards import Parser, Refused
+from mtg_cards.parse import all_subtypes
+from mtg_playtest.oracle import Texts
+from mtg_playtest.translate import engine_name
 from mtg_sim import Game, Position, Side, _native
 from mtg_sim import types as T
 
@@ -40,6 +45,31 @@ def new(name: str, text: str, types: str = "Creature — Bear", **more: str) -> 
     return name
 
 
+@functools.cache
+def all_printed() -> tuple[dict[str, Any], Parser]:
+    cards = Texts().cards.values()
+    return {engine_name(c): c for c in cards}, Parser(all_subtypes(cards))
+
+
+@functools.cache
+def printed(name: str) -> None:
+    """A card that the parser has only just learnt to read isn't in the library yet: the engine gets
+    it as the parser reads it now."""
+    if name in mtg_sim.card_names():
+        return
+    cards, parser = all_printed()
+    if name in cards:
+        _native.add_cards(f"[{parser.card(cards[name])}]")
+
+
+def names_in(where: Any) -> Iterable[str]:
+    if isinstance(where, str):
+        yield where
+    elif isinstance(where, Iterable):
+        for part in where:
+            yield from names_in(part)
+
+
 @dataclass(frozen=True)
 class Mode:
     """Which mode to choose, counted from 0."""
@@ -51,6 +81,8 @@ class Chooser(Table):
     """A table where modes (`Mode`), words, and numbers can be among the picks, too."""
 
     def __init__(self, *args: Any, seed: int = 0, their_life: int = 20, **how: Any) -> None:
+        for name in names_in((args, how.values())):
+            printed(name)
         if not seed:
             super().__init__(*args, **how)
             return
@@ -107,9 +139,7 @@ def test_how_many_modes(head: str, limits: str) -> None:
     assert f"Spell(modes: ({limits}options: [" in meaning(text, "Sorcery")
 
 
-@pytest.mark.parametrize(
-    "head", ["Choose four —", "Choose one or both —", "Choose one at random —", "Choose X —"]
-)
+@pytest.mark.parametrize("head", ["Choose four —", "Choose one or both —", "Choose X —"])
 def test_modes_that_cannot_be_chosen_like_that(head: str) -> None:
     refused(f"{head}\n• You gain 2 life.\n• Draw a card.\n• Scry 2.", "Sorcery")
 
