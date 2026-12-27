@@ -136,7 +136,9 @@ def they_had_enter(t: Text, m: re.Match[str]) -> str:
     "condition", rf"an opponent had {COUNT} cards put into their graveyard from anywhere this turn"
 )
 def they_had_buried(t: Text, m: re.Match[str]) -> str:
-    return of_one('Moves(what: [OwnedBy(Slot("it")), Not(Token)], to: Graveyard)', m[1])
+    return of_one(
+        'Moves(what: [OwnedBy(Slot("it")), Not(Token), Not(SpellCopy)], to: Graveyard)', m[1]
+    )
 
 
 @more("condition", rf"an opponent drew {COUNT} cards this turn")
