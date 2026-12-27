@@ -1,0 +1,32 @@
+// Jeska, Thrice Reborn | 72ac4842
+// despite: only one kind of damage is about the number
+(name: "Jeska, Thrice Reborn", mana_cost: "{2}{R}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Jeska"], loyalty: 0, abilities: [Replace(would: Enter(), does: [Counters(kind: "loyalty", count: CommanderCasts)]), Activated(cost: [Loyalty(N(0))], body: (targets: [(what: [Type(Creature)])], effects: [Rules(rules: [Replace(would: Damage(by: [Among(Target(0))], to: [Opponent], combat: Some(true)), does: [Amount(Times(3, TriggeringAmount))])], until: NextTurn(You))])), Activated(cost: [Loyalty(Times(-1, X))], body: (targets: [(what: [AnyTarget], min: N(0), max: N(3))], effects: [Damage(to: Target(0), amount: X)])), DeckRule(CanBeCommander), Keyword(Partner)])
+
+- triple
+me: Jeska, Thrice Reborn (loyalty 3); Hill Giant; Runeclaw Bear
+activate Jeska, Thrice Reborn #1 -> Hill Giant
+attack Hill Giant; Runeclaw Bear
+= opp life 9
+= Jeska, Thrice Reborn loyalty 3
+
+- not for anything else
+me: Jeska, Thrice Reborn (loyalty 3); Prodigal Pyromancer; Hill Giant
+opp: Runeclaw Bear
+activate Jeska, Thrice Reborn #1 -> Prodigal Pyromancer
+activate Prodigal Pyromancer -> opp
+= opp life 19
+
+- until your next turn, and not to you
+me: Jeska, Thrice Reborn (loyalty 3)
+opp: Hill Giant
+activate Jeska, Thrice Reborn #1 -> Hill Giant
+to opp main
+opp attack Hill Giant
+= me life 17
+
+- not in your next turn
+me: Jeska, Thrice Reborn (loyalty 3); Hill Giant
+activate Jeska, Thrice Reborn #1 -> Hill Giant
+to my main
+attack Hill Giant
+= opp life 17

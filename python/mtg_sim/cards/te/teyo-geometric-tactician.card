@@ -1,0 +1,11 @@
+// Teyo, Geometric Tactician | 9b22862a
+// untested: with two players both directions lead to the other one
+(name: "Teyo, Geometric Tactician", mana_cost: "{2}{W}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Teyo"], loyalty: 3, abilities: [Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [Create(token: New(colors: [White], types: [Creature], subtypes: ["Wall"], power: N(0), toughness: N(4), abilities: [Keyword(Defender), Keyword(Flying)]))])), Activated(cost: [Loyalty(N(1))], body: (targets: [(what: [Opponent])], effects: [Draw(who: Each([You, Target(0)]))])), Activated(cost: [Loyalty(N(-2))], body: (effects: [ChooseWord(from: Named(["left", "right"]), slot: "way"), If(cond: Chose("way", "left"), then: [Rules(each: Players, rules: [Cant(what: Attack(what: [ControlledBy(Slot("it"))], whom: Some(All([OneOf([AllOf([Player, Not(Among(LeftOf(Slot("it"))))]), AllOf([OneOf([Type(Planeswalker), Type(Battle)]), Not(AllOf([Type(Planeswalker), ControlledBy(LeftOf(Slot("it")))]))])])]))))], until: NextTurn(You))], or_else: [Rules(each: Players, rules: [Cant(what: Attack(what: [ControlledBy(Slot("it"))], whom: Some(All([OneOf([AllOf([Player, Not(Among(RightOf(Slot("it"))))]), AllOf([OneOf([Type(Planeswalker), Type(Battle)]), Not(AllOf([Type(Planeswalker), ControlledBy(RightOf(Slot("it")))]))])])]))))], until: NextTurn(You))])]))])
+
+- the only opponent
+me: Teyo, Geometric Tactician (loyalty 5); Hill Giant
+opp: Jace Beleren (loyalty 3)
+activate Teyo, Geometric Tactician #2 -> mode 1
+= me can attack Hill Giant at Jace Beleren
+attack Hill Giant
+= opp life 17
