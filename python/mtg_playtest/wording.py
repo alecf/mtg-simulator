@@ -74,24 +74,41 @@ def only_makes_mana(ability: Json) -> bool:
     return bool(effects) and all(variant(e)[0].startswith("AddMana") for e in effects)
 
 
+def makes_mana(ability: Json) -> bool:
+    """Whether this is an activated mana ability. [CR 605.1a]"""
+    kind, a = variant(ability)
+    effects = [variant(e)[0] for e in a["body"].get("effects", [])] if kind == "Activated" else []
+    return any(n.startswith("AddMana") for n in effects) and not a["body"].get("targets")
+
+
 def is_just_mana(ability: Json) -> bool:
     """Whether nobody would use it but to pay for something, as with Treasures and lands that hurt.
-    Sacrificing something else for mana, or drawing a card with it, can be worth it by itself."""
-    kind, a = variant(ability)
-    if kind != "Activated" or a["body"].get("targets"):
+    Giving up something else for mana, or drawing a card with it, can be worth it by itself. So can
+    one that says "Activate only as an instant" (Lion's Eye Diamond): it can't be used while paying,
+    so one has to be asked for it."""
+    if not makes_mana(ability):
         return False
+    a = variant(ability)[1]
 
     def plain(cost: Json) -> bool:
         name, value = variant(cost)
-        itself = name == "Sacrifice" and value["what"] == ["This"]
+        this = name in ("Sacrifice", "Exile") and "This" in value["what"]
+        itself = this or (name == "RemoveCounters" and value["from"] == ["This"])
         return itself or name in ("Tap", "Mana", "Life", "TapUntapped")
 
-    effects = [variant(e) for e in a["body"].get("effects", [])]
+    def drawback(name: str, value: Json) -> bool:
+        if name == "If":
+            return all(drawback(*variant(e)) for e in value["then"] + value["or_else"])
+        if name == "Sacrifice":
+            return bool(value["what"] == ["This"])
+        return name in ("Damage", "LoseLife") and "You" in (value.get("to"), value.get("who"))
+
+    effects = [variant(e) for e in a["body"]["effects"]]
     others = [(n, v) for n, v in effects if not n.startswith("AddMana")]
     return (
-        len(others) < len(effects)
+        not a.get("as_instant")
         and all(map(plain, a["cost"]))
-        and all(n == "Damage" and v["to"] == "You" for n, v in others)
+        and all(drawback(n, v) for n, v in others)
     )
 
 

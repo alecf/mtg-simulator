@@ -1178,6 +1178,9 @@ class Observation:
 
     viewer: int
     turn: int
+    #: The turn as players count: each of them has their third one in round 3.
+    round: int
+    extra_turn: bool
     #: If a team shares its turns, its first player still in the game.
     active: int
     step: str
@@ -1359,6 +1362,8 @@ def observation_from_json(j: Json) -> Observation:
     return Observation(
         viewer=j["viewer"],
         turn=j["turn"],
+        round=j["round"],
+        extra_turn=j["extra_turn"],
         active=j["active"],
         step=j["step"],
         time=j["time"],

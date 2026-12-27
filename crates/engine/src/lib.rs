@@ -53,6 +53,7 @@ mod repeat;
 pub mod replace;
 mod resolve;
 pub mod rng;
+pub mod rounds;
 mod sagas;
 mod sectors;
 mod shared;

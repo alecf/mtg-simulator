@@ -276,6 +276,10 @@ mod _native {
         fn payment_advice(&self) -> PyResult<Option<String>> {
             self.0.payment_advice().map(|c| json(&c)).transpose()
         }
+        /// The answer of somebody who leaves paying mana to the engine, if it is only about that.
+        fn autotap(&self) -> PyResult<Option<String>> {
+            self.0.autotap().map(|a| json(&a)).transpose()
+        }
         fn concede(&mut self, player: u8) -> PyResult<()> {
             let p = self.player(player)?;
             self.0.concede(p);
@@ -290,6 +294,12 @@ mod _native {
         }
         fn sample(&self, player: u8, seed: u64) -> PyResult<Self> {
             let mut g = self.0.sample(self.player(player)?, seed);
+            g.run();
+            Ok(Game(g))
+        }
+        /// A sample that keeps a log.
+        fn imagine(&self, player: u8, seed: u64) -> PyResult<Self> {
+            let mut g = self.0.imagine(self.player(player)?, seed);
             g.run();
             Ok(Game(g))
         }

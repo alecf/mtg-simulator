@@ -487,16 +487,67 @@ decklist) until a card has been brought in without being shown.
   cards they are about. Nothing can get stuck because a kind of decision has no control of its own.
 - **Seats are a list** in `Session`, each "human" or "idle", and `view` and `pick` take a player. For two
   people, what is missing is that the server tells browsers apart: it always uses seat 0.
-- **What is answered without asking**: paying mana, by the engine's `payment_advice`, and passing where
-  there is nothing to do, over one's own spells, and in the opponent's turn. Both can be turned off.
-  Making mana that nothing can be done with counts as nothing (`is_just_mana`), also in a main phase, so
-  whole turns can go by. Space says yes wherever that can be said, except to a mulligan: it keeps the hand.
+- **What is answered without asking** is up to the settings under "Automations" (`Automations` in `session.py`),
+  which stay for the next game and deck, and in the browser: paying mana, attacking with everything (off at
+  first), putting triggered abilities on the stack in a random order, and passing where there is nothing to
+  do, over one's own spells, and in the opponent's turn. Undo goes back to the last answer that somebody gave, so it takes back
+  what was done without asking since. Space says yes wherever that can be said, except to a mulligan: it keeps the hand.
+  Whole turns can go by if there is nothing to do in them.
+- **What only makes mana** (`is_just_mana`) isn't something to do, and isn't listed unless "Show mana abilities" is on;
+  a click on the card uses it anyway, and then nothing is passed. It is an ability that costs no more than tapping,
+  mana, life, its own counters, or its own card, and does nothing else but harm: nobody uses a Treasure or a painland
+  except to pay. The others are listed, and passing stops for them:
+  those that give up something else (Ashnod's Altar, Phyrexian Altar), since a creature dying or a card
+  discarded can be the point, and those that also do something good, such as drawing a card. So are those
+  that say "Activate only as an instant" (Lion's Eye Diamond). By 605.1a these are mana
+  abilities, but by 602.5e they can't be used while paying, so nobody would ever be asked in time. For
+  them, passing stops even over one's own spells, because answering those is what they are for.
+- **Autotap** is `Game::autotap` (`announce/autotap.rs`). Wizards hasn't published how MTG Arena's works, so it
+  can't be the same in everything. What is documented, from patch notes unless it says otherwise:
+  1. It leaves open mana that can pay for more cards
+     ([April 2020](https://draftsim.com/mtga-updates-and-patch-notes/)), and thinks harder about tapping creatures so that something can be cast
+     ([2025.52.20](https://mtgarena-support.wizards.com/hc/en-us/articles/41752489132564-Patch-Notes-2025-52-20)).
+  2. It avoids losing life if it can, and players see it tap creatures before painlands for that
+     ([players](https://steamcommunity.com/app/2141910/discussions/0/4335357576655508263),
+     [players](https://steamcommunity.com/app/2141910/discussions/0/4695657593802077497)).
+  3. For generic mana it takes the colorless mana of a painland before other lands, and permanents that make a variable
+     amount later than others
+     ([2022.21.0](https://mtgarena-support.wizards.com/hc/en-us/articles/10838477467028-Patch-Notes-2022-21-0)).
+  4. It sacrifices two Treasures before it taps Mana Vault or Grim Monolith, but not three
+     ([2026.56.10](https://mtgarena-support.wizards.com/hc/en-us/articles/46389734064532-Patch-Notes-2026-56-10)).
+  5. It keeps a land with an Aura that matters (Old-Growth Troll) if it can, and a land that the ability is about to animate
+     ([Kaldheim](https://upcomer.com/here-are-your-magic-the-gathering-arena-patch-notes-for-kaldheim/),
+     [March 2019](https://www.tentonhammer.com/news/mtga-march-27th-patch-notes)).
+  6. It keeps lands with other abilities, players say too much
+     ([a guide](https://sites.google.com/view/asap-bg-to-mtga/playing-a-match)), and as many colors as possible
+     ([a player, in a thread where a developer answers](https://devtrackers.gg/magic-arena/p/cae667a9-psa-with-eld-releasing-soon-be-extra-careful-with-auto-tapper-when-dealing-with-spells-that-have-adamant)).
+
+  The support site refuses automatic reading, so its notes were read as a search engine quotes them.
+  The order in which these count is a judgment. First mana that is there already is used. Then, of the ways to
+  pay, the best one has, each only if the ones before are equal: the least lasting harm (life, what is
+  sacrificed or exiled, counters, what doesn't untap); the most other cards in hand that could each still be cast
+  this turn; the least burden (creatures weigh most, then a second ability, an Aura, and being an artifact);
+  the most mana left; the most colors left; and the least flexible sources. What each
+  ability does is found out by trying it in a copy of the game, not by its name. Basic lands aren't
+  preferred as such: they come first because they do least.
+- **What autotap leaves to the player**: which creature to sacrifice, which card to discard, or which
+  cards to exile for delve if not all of them go. Lands are tapped before creatures for convoke; cards are
+  exiled for delve before lands are tapped. If it finds no way, the player is asked, as they are with it turned off.
+  Costs of attacking and other abilities are paid like spells. Two ways of paying that differ in effect
+  (adamant) aren't offered as in Arena. Simulated games go on using `payment_advice`, which is quicker and simpler.
+- **Auto attack all** attacks players rather than what they control. If the same attack is asked about again, because its
+  cost wasn't paid, the player decides.
+- **The turn that is shown** counts rounds (`Game`'s `Rounds`): it goes up when somebody who has had a turn in this
+  round begins another one, so both players' first turns are turn 1. An extra turn belongs to the round it is in, and says "(extra)";
+  a turn that is skipped counts as had. Rules, records, and `Observation.turn` go on counting each turn.
+- **The button for passing says where the game stops next.** The session tries it out in a sample of the game
+  as this player sees it, never in the real one, so that the label can't give away a hidden card. If a card is drawn or
+  anything else turns up on the way that nobody knows yet, it says only "Pass to next turn", or "Pass" within a turn.
 - **Cards are put back only once a hand is kept**, although CR 103.5 has them put back after each mulligan. The
   session asks first and then gives the engine both answers; what goes back before another mulligan is
   shuffled in anyway. With Serum Powder in hand it matters, so then the order of the rule stays.
 - **Triggered abilities go on the stack in a random order** unless that is turned off. Then "Random order", or
   space, does it for those that are waiting.
-  If the engine has no advice, such as when only a source with a side effect would do, the player is asked.
 - **Graveyard order isn't asked** in the playtester.
 - **What cards say comes from Scryfall's bulk data**, because the engine knows what a card does but not its
   wording. The whole file (26 MB) is fetched at the first start and every 30 days, in the background, so no

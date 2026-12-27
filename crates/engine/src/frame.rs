@@ -818,6 +818,7 @@ impl Game {
         let first = self.turn.number == 0;
         // [CR 500.7]
         let extra = self.turn.extra.pop();
+        let is_extra = extra.is_some();
         // Even if it is then skipped, that was this player's turn. [CR 614.10]
         let ExtraTurn { player, skips } = extra.unwrap_or_else(|| {
             if first {
@@ -836,6 +837,7 @@ impl Game {
             }
             return self.turn_passes(player);
         }
+        self.turn.rounds.begin(player, is_extra);
         self.propose(vec![Event::TurnBegins { player, skips }]);
     }
 

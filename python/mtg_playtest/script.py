@@ -393,7 +393,7 @@ class Table:
             before = self.view()
             self.passes()
             after = self.view()
-            if (before["turn"], before["step"]) != (after["turn"], after["step"]):
+            if (before["turns"], before["step"]) != (after["turns"], after["step"]):
                 raise Wrong(f"{('me', 'opp')[player]} gets no chance to do that then")
 
     def do(self, line: str) -> None:
@@ -431,10 +431,10 @@ class Table:
         if not m or m[2] not in STEPS:
             raise Wrong(f"to: my or opp, and one of {', '.join(STEPS)}")
         first = self.view()
-        start = first["turn"], first["step"]
+        start = first["turns"], first["step"]
         while (d := self.decision()) is not None:
             v = self.view()
-            there = v["step"] == STEPS[m[2]] and (v["turn"], v["step"]) != start
+            there = v["step"] == STEPS[m[2]] and (v["turns"], v["step"]) != start
             if m[1]:
                 there = there and v["active"] == int(m[1] == "opp")
             if d["reason"] != "Priority":

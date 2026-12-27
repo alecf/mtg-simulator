@@ -226,11 +226,13 @@ impl Game {
             (None, Some(n)) => (Some(self.owed.remove(n)), true),
             (None, None) => (None, false),
         };
+        let is_extra = extra.is_some();
         let ExtraTurn { player, skips } = extra.unwrap_or_else(|| {
             self.turn.regular = holder;
             ExtraTurn { player: holder, skips: vec![] }
         });
         (self.markers[i].going, self.markers[i].before_own) = (true, before_own);
+        self.turn.rounds.begin(player, is_extra);
         self.propose(vec![Event::TurnBegins { player, skips }]);
     }
 

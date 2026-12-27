@@ -15,6 +15,12 @@ use std::{collections::BTreeMap, sync::Arc};
 pub struct Observation {
     pub viewer: PlayerId,
     pub turn: u32,
+    /// The turn as players count: each of them has their third one in round 3.
+    #[serde(default)]
+    pub round: u32,
+    /// [CR 500.7]
+    #[serde(default)]
+    pub extra_turn: bool,
     /// Whose turn it is. If a team shares it, the team's primary player. [CR 805.2, 805.4a]
     pub active: PlayerId,
     pub step: Step,
@@ -300,6 +306,8 @@ impl Game {
         Observation {
             viewer,
             turn: self.turn.number,
+            round: self.turn.rounds.now,
+            extra_turn: self.turn.rounds.extra,
             active: self.turn.active,
             step: self.turn.step,
             time: self.time,
