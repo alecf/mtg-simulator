@@ -30,7 +30,6 @@ def test_trailing_if() -> None:
     [
         # Is that about both?
         "{1}: You gain 2 life and draw a card if you control an artifact.",
-        "{1}: Draw a card if you control an artifact and you gain 2 life.",
         # What happens with an opponent's control isn't known.
         "{1}: Put target creature card from your graveyard onto the battlefield under an "
         "opponent's control.",

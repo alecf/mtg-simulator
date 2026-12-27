@@ -1,0 +1,13 @@
+// Sorin, Grim Nemesis | 84c2e499
+(name: "Sorin, Grim Nemesis", mana_cost: "{4}{W}{B}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Sorin"], loyalty: 6, abilities: [Activated(cost: [Loyalty(N(1))], body: (effects: [Note(what: Top(), slot: "it"), Reveal(what: Slot("it")), Move(what: Slot("it"), to: Hand), LoseLife(who: Opponents, amount: ManaValue(Slot("it")))])), Activated(cost: [Loyalty(Times(-1, X))], body: (targets: [(what: [OneOf([Type(Creature), Type(Planeswalker)])])], effects: [Damage(to: Target(0), amount: X), GainLife(who: You, amount: X)])), Activated(cost: [Loyalty(N(-9))], body: (effects: [Create(count: Highest(Life, Players), token: New(colors: [Black], types: [Creature], subtypes: ["Vampire", "Knight"], power: N(1), toughness: N(1), abilities: [Keyword(Lifelink)]))]))])
+
+- as many as the most life
+me: Sorin, Grim Nemesis (loyalty 10)
+me life: 5
+opp life: 7
+activate Sorin, Grim Nemesis #3
+= me count Vampire 7
+= Vampire Knight 1/1
+= Vampire Knight is black
+= Vampire Knight has lifelink
+= Sorin, Grim Nemesis loyalty 1

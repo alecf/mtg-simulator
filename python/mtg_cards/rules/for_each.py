@@ -8,7 +8,7 @@ from dataclasses import replace
 
 from ..parse import Refused, Text, last_rule, listing
 from ..ron import Node, Tree, read, write
-from .library import Cards, Seen, name_later, seen
+from .library import Cards, Seen, kind_of, name_later, seen
 from .library_play import done_to
 
 THEIRS = r"(?:that player|that opponent|they)"
@@ -151,34 +151,36 @@ def each_done(t: Text, m: re.Match[str]) -> list[str]:
         inner = read(f"[{may[1]}]")
         assert isinstance(inner, list)
         found, those = those_done(t, [write(e) for e in inner], m[2], m[3])
-        return [f"May(then: {listing([*found, *for_those(t, those, m)])})"]
+        return [f"May(then: {listing([*found, *for_those(t, those, m[2], m[4])])})"]
     found, those = those_done(t, first, m[2], m[3])
-    does = for_those(t, those, m)
+    does = for_those(t, those, m[2], m[4])
     return [*name_later(found, does), *does]
 
 
-def for_those(t: Text, those: str, m: re.Match[str]) -> list[str]:
+def for_those(t: Text, those: str, kind: str, text: str) -> list[str]:
+    """The same for each of those of a kind, one after the other."""
     one = deepcopy(t)
     one.it, one.that_other, one.unclear = 'Slot("one")', None, False
-    one.that_player = 'Controller(Slot("one"))' if "controller" in m[4] else None
+    one.that_player = 'Controller(Slot("one"))' if "controller" in text else None
     one.made = one.much = one.group = None
     for a_kind in ("one", "creature", "permanent", "artifact", "enchantment", "land", "token"):
         one.known_as[f"that {a_kind}"] = 'Slot("one")'
     one.known_as["it"] = 'Slot("one")'
     one.seen = Seen()
-    if m[2].endswith("card"):
+    if kind.endswith("card"):
         pile = seen(t).pile
         assert pile is not None
         one.seen = Seen(one=Cards('Slot("one")', zone=pile.zone, how=pile.how), fresh=True)
     does = one.effects(
-        re.sub(r"^then |^you (?=investigate|draw|create|put)", "", m[4]).removesuffix(".") + "."
+        re.sub(r"^then |^you (?=investigate|draw|create|put)", "", text).removesuffix(".") + "."
     )
     if len(one.targets) > len(t.targets):
-        raise Refused(m[0])
+        raise Refused(text)
+    t.used_x |= one.used_x
     if 'Slot("one")' not in str(does):
         t.unclear, t.made = True, None
         # The next sentence can be about others of them.
-        t.seen = replace(seen(t), new=True) if m[2].endswith("card") else Seen()
+        t.seen = replace(seen(t), new=True) if kind.endswith("card") else Seen()
         return [times(e, those) for e in does]
     for e in does:
         node = read(e)
@@ -186,7 +188,128 @@ def for_those(t: Text, those: str, m: re.Match[str]) -> list[str]:
             "Damage",
             "LoseLife",
             "GainLife",
+            "Attach",
+            "PutCounters",
+            "ChooseWord",
+            "ForEach",
         }:
-            raise Refused(m[0])
-    t.slots, t.unclear, t.made, t.seen = one.slots, True, None, Seen()
+            raise Refused(text)
+    t.slots, t.unclear, t.made = one.slots, True, None
+    # What wasn't moved is still there: "then exile the rest".
+    pile = seen(t).pile if kind.endswith("card") else None
+    there = pile and pile.zone == "Library"
+    t.seen = Seen(pile=pile, taken=("In(Library)",), new=True) if there else Seen()
+    if 'slot: "paid"' in str(does):
+        does = ['Note(what: Each([]), slot: "paid")', *does]  # Whoever paid for the one before.
+    if together := all_at_once(does):
+        return [f'ForEach(what: {those}, slot: "one", do: {listing(together[0])})', *together[1]]
     return [f'ForEach(what: {those}, slot: "one", do: {listing(does)})']
+
+
+@last_rule(
+    rf"([^.\"]+)\. For each ([^,.]+?) {DID} this way, its controller searches their library for an? "
+    r"([^,.\"]+ card)\. Those players put those cards onto the battlefield( tapped)?, then shuffle"
+)
+def each_searches(t: Text, m: re.Match[str]) -> list[str]:
+    """Winds of Abandon: whoever had two of them searches twice, and shuffles once."""
+    found, those = those_done(t, t.effects(m[1] + "."), m[2], m[3])
+    if m[2].endswith("card"):
+        raise Refused(m[0])
+    what = listing([*kind_of(t, m[4]), 'Not(Among(Slot("all found")))'])
+    one = 'Controller(Slot("one"))'
+    t.unclear, t.made = True, None
+    return [
+        *found,
+        f'ForEach(what: {those}, slot: "one", do: [Search(who: {one}, what: {what}, slot: "found"), '
+        'Note(what: Each([Slot("all found"), Slot("found")]), slot: "all found"), '
+        f'Note(what: Each([Slot("searched"), {one}]), slot: "searched")])',
+        f'Move(what: Slot("all found"), to: Battlefield{", tapped: true" if m[5] else ""}, under: Owner)',
+        'Shuffle(who: Slot("searched"))',
+    ]
+
+
+def all_at_once(does: list[str]) -> tuple[list[str], list[str]] | None:
+    """Who pays is asked one after the other, but what isn't paid for is sacrificed or destroyed
+    together."""
+    first, last = does[:-1], does[-1]
+    if len(first) > (2 if 'slot: "paid"' in str(first) else 0):
+        return None
+    one = 'Slot("one")'
+    unpaid = f'Note(what: Each([Slot("unpaid"), {one}]), slot: "unpaid")'
+    m = re.fullmatch(r"(.*(?:or_else|then): \[)(Sacrifice|Destroy)\((.+)\)\]\)", last)
+    if not m or re.search(r"Sacrifice|Destroy", m[1]):
+        return None
+    if m[2] == "Destroy":
+        return ([*first, f"{m[1]}{unpaid}])"], ['Destroy(Slot("unpaid"))']) if m[3] == one else None
+    gone = 'Sacrifice(who: Players, what: [Among(Slot("unpaid"))], count: N(1000))'
+    if m[3] == f"who: Controller({one}), what: [Among({one})]":
+        return [*first, f"{m[1]}{unpaid}])"], [gone]
+    if n := re.fullmatch(rf"who: Controller\({re.escape(one)}\), what: \[(.*)\]", m[3]):
+        # "A permanent of their choice", and another one for the next of their creatures.
+        like = listing(
+            [
+                x
+                for x in (n[1], f"ControlledBy(Controller({one}))", 'Not(Among(Slot("unpaid")))')
+                if x
+            ]
+        )
+        chosen = f'Choose(who: Controller({one}), from: {like}, slot: "theirs")'
+        noted = unpaid.replace(one, 'Slot("theirs")')
+        return [*first, f"{m[1]}{chosen}, {noted}])"], [gone]
+    return None
+
+
+# ---- "For each of them, ...", "for each creature, its controller ..." ----
+
+ABOUT_ONE = re.compile(
+    r"\b(?:it|its|itself|that (?:creature|permanent|artifact|enchantment|land|token|card))\b"
+)
+
+
+@last_rule(r"for each (?:of (?:them|those (\w+)s)|(card)), ([^.\"]+)")
+def for_each_of_them(t: Text, m: re.Match[str]) -> list[str]:
+    """Of the tokens that were made, the targets, or the cards that were looked at."""
+    kind, text = m[1] or m[2] or "one", m[3]
+    if not ABOUT_ONE.search(text) or "target" in text:
+        raise Refused(m[0])
+    pile = seen(t).pile
+    if kind in ("one", "card") and pile and pile.many and not seen(t).taken and not t.made:
+        return for_those(t, pile.ref, "card", text)
+    if kind == "card" and not (t.targets and "In(" in t.targets[0]):
+        raise Refused(m[0])
+    if t.made == "many" and kind in ("one", "token", "creature"):
+        return for_those(t, 'Slot("made")', "token", text)
+    if len(t.targets) == 1 and "max: " in t.targets[0] and not (t.players[0] or t.gone or t.made):
+        if kind not in ("one", "card") and f"type({kind})" not in t.targets[0].lower():
+            raise Refused(m[0])
+        return for_those(t, "Target(0)", "one", text)
+    raise Refused(m[0])
+
+
+@last_rule(rf"for each ([^,.\"]*\b{BEING}\b[^,.\"]*), ([^.\"]+)")
+def for_each_there_is(t: Text, m: re.Match[str]) -> list[str]:
+    """ "For each creature, its controller sacrifices it unless they pay X life"."""
+    if (
+        not ABOUT_ONE.search(m[2])
+        or "target" in m[0]
+        or re.search(r"\bthis way\b|\bcards?\b", m[1])
+    ):
+        raise Refused(m[0])
+    return for_those(t, t.all_these(m[1].removesuffix(" on the battlefield")), "one", m[2])
+
+
+@last_rule(
+    r"put your choice of (an? \S+ counter(?:, an? \S+ counter)*,? or an? \S+ counter) on ([^.\"]+)"
+)
+def counter_of_your_choice(t: Text, m: re.Match[str]) -> list[str]:
+    """[CR 122.1b]"""
+    kinds = re.findall(r"an? (\S+) counter", m[1])
+    where, slot = t.thing(m[2]), t.new_slot()
+    names = listing(f'"{k}"' for k in kinds)
+    return [
+        f'ChooseWord(from: Named({names}), slot: "{slot}")',
+        *(
+            f'If(cond: Chose("{slot}", "{k}"), then: [PutCounters(kind: "{k}", on: {where})])'
+            for k in kinds
+        ),
+    ]
