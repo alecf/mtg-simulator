@@ -197,13 +197,26 @@ def python_tests(uv, code, quick):
     data = set(files("python/mtg_sim/cards/**/*", "python/mtg_sim/library.ron"))
     # For the tests that name them.
     more = {"examples": "python/examples/**/*", "mtg_playtest": "python/mtg_[pc]*/**/*",  # It uses the other one.
-            "mtg_cards": "python/mtg_cards/**/*", "test_library import": "python/tests/test_library.py"}
+            "mtg_cards": "python/mtg_cards/**/*"}
+
+    def said(test):
+        """What a file of tests says, and the other files in its folder that it imports, by path."""
+        found, todo = {}, [test]
+        while todo:
+            path = todo.pop()
+            if path not in found and path.exists():
+                found[path] = path.read_text()
+                named = re.findall(r"^\s*(?:from|import) (\w+)", found[path], re.M)
+                todo += [test.with_name(f"{name}.py") for name in named]
+        return found
 
     def one(test):
+        says = said(test)
+        text = "\n".join(says.values())
         module = files("python/mtg_sim/*.so", "python/mtg_sim/*.pyd")
         inputs = files("python/mtg_sim/**/*", "pyproject.toml", "uv.lock", "rules/opened.py",
                        ".venv/pyvenv.cfg", "python/**/conftest.py", "conftest.py",
-                       *(d for word, d in more.items() if word in test.read_text())) + [test]
+                       *(d for word, d in more.items() if word in text), *(f"python/tests/{p.name}" for p in says))
         env = {}
         if test.stem in alone:
             inputs = [p for p in inputs if p not in data]
@@ -211,6 +224,8 @@ def python_tests(uv, code, quick):
         cmd = [*uv, "pytest", "-q", "-p", "opened", str(test.relative_to(ROOT))]
         reads = os.pathsep.join(map(str, inputs))
         key = code and digest(code, *installed, *(p for p in inputs if p not in module))
+        if key and "node" in text and (node := shutil.which("node")):
+            key = digest(key, subprocess.run([node, "--version"], capture_output=True, check=True).stdout)
         better = None
         if quick and "MTG_QUICK" in test.read_text():
             env["MTG_QUICK"] = "1"
