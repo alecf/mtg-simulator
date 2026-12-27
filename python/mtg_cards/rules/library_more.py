@@ -53,6 +53,11 @@ def exile_all_of(t: Text, m: re.Match[str]) -> list[str]:
     return [f'Move(what: {what}, to: Exile, slot: "{slot}")']
 
 
+@more("filters", r"(cards?) in a graveyard (other than a basic land card)")
+def not_a_basic_land(t: Text, m: re.Match[str]) -> list[str]:
+    return ["In(Graveyard)", *kind_of(t, f"{m[1]} {m[2]}")]
+
+
 @more("filters", r"(.+?cards?) (?:from|in) (?:graveyards|a graveyard|all graveyards)")
 def in_any_graveyard(t: Text, m: re.Match[str]) -> list[str]:
     return [*plain_kind(t, m[1]), "In(Graveyard)"]
@@ -275,7 +280,7 @@ def when_done(t: Text, m: re.Match[str]) -> list[str]:
         raise Refused(m[0])
     u = Text(t.cards, it=t.it, that_player=t.that_player, that_other=t.that_other, spell=t.spell)
     u.has_x, u.slots, u.seen, u.begun = t.has_x, t.slots, t.seen, True
-    body = u.body(m[4])
+    body = u.body(m[4] + ".")
     t.slots, t.used_x = u.slots, t.used_x or u.used_x
     return [f"If(cond: {cond}, then: [Reflexive(body: {body})])"]
 
