@@ -638,6 +638,9 @@ class Text(State):
         if m := re.fullmatch(rf"({'|'.join(COLORS)}) or ({'|'.join(COLORS)}) (.+)", p):
             front.append(f"OneOf([Color({COLORS[m[1]]}), Color({COLORS[m[2]]})])")
             p = m[3]
+        elif m := re.fullmatch(rf"({'|'.join(COLORS)}) or (artifact|enchantment) (creatures?)", p):
+            front.append(f"OneOf([Color({COLORS[m[1]]}), {TYPES[m[2]]}])")
+            p = m[3]
         while True:
             word, _, rest = p.partition(" ")
             low = word.lower().rstrip(",")
@@ -1939,6 +1942,8 @@ class Text(State):
             try:
                 when = t.when = t.event(event)
                 t.this_left = "Moves(what: [Among(Host(This))], from: Battlefield" in when
+                if t.together and t.group is None and (at_once := AT_ONCE.fullmatch(event)):
+                    t.group = "Now(Triggering)" if at_once["gone"] else "Triggering"
             except Refused as e:
                 failed = failed if str(failed).startswith("clause") else e
                 continue
@@ -5571,8 +5576,10 @@ BURIED = re.compile(r"\bthis card from your graveyard\b")
 
 
 def elsewhere(p: Parser, line: str) -> list[str] | None:
-    """An ability of an instant or sorcery that works while the card is in a graveyard or a hand."""
-    if re.match(r"(?:When|Whenever|At) ", line) and BURIED.search(line):
+    """An ability of an instant or sorcery that works while the card is in a graveyard, a hand, or exile."""
+    if re.match(r"(?:When|Whenever|At) ", line) and (
+        BURIED.search(line) or ", if this card is suspended, " in line
+    ):
         found = [Text(p).trigger(line)]
     elif re.match(r"[^\".]*\b(?:Exile|Discard) this card\b[^\".]*: ", line) or (
         BURIED.search(line) and re.match(r"[^\".]*?: ", line)
@@ -5580,7 +5587,7 @@ def elsewhere(p: Parser, line: str) -> list[str] | None:
         found = p.activated(line)
     else:
         return None
-    if not all(re.search(r"\bzone: (?:Graveyard|Hand), ", f.partition("body: ")[0]) for f in found):
+    if not all(re.search(r"\bzone: (?:Graveyard|Hand|Exile), ", f.partition("body: ")[0]) for f in found):
         raise Refused(line)
     return found
 
@@ -5916,7 +5923,10 @@ def limits(t: Text, effect: str) -> tuple[str, str]:
             elif part in TIMES:
                 conditions.append(TIMES[part])
             elif part.startswith("if "):
-                conditions.append(t.copy().condition(part.removeprefix("if ")))
+                u = t.copy()
+                conditions.append(u.condition(part.removeprefix("if ")))
+                if u.works_in == "Exile":
+                    raise Refused(part)  # The engine offers nothing to activate there.
             else:
                 raise Refused(f"limits {part!r}")
     order = ("sorcery_speed", "as_instant", "per_turn", "only_if", "once", "anybody")
@@ -6460,6 +6470,12 @@ def copy_cast(t: Text, m: re.Match[str]) -> list[str]:
 
 
 #: "They" is about what a cost or an effect before it chose.
+#: Several permanents do something at the same time: "them" are all of these.
+AT_ONCE = re.compile(
+    r"one or more (?:(?:other|another|attacking|nontoken|tapped) )*(?:[a-z]+s|[A-Z][a-z]+s?)"
+    r"(?: (?:you|an opponent|your opponents|a player) controls?)?"
+    r" (?:enter(?: the battlefield)?|attack(?: .+)?|deal (?:combat )?damage to a player|(?P<gone>die))"
+)
 REFERS = r"\b(?:it|its|that|those|them|they|this way)\b"
 
 
