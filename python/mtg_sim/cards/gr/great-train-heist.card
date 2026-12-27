@@ -1,0 +1,29 @@
+// Great Train Heist | c9aa03f6
+(name: "Great Train Heist", mana_cost: "{R}", types: [Instant], abilities: [Keyword(Spree), Spell(modes: (max: 3, options: [(cost: [Mana("{2}{R}")], effects: [Untap(All([Type(Creature), ControlledBy(You)])), If(cond: AllOf([TurnOf(You), Combat(during: true)]), then: [Extra(what: [Combat])])]), (cost: [Mana("{2}")], effects: [Lasting(what: All([Type(Creature), ControlledBy(You)]), does: [Boost(power: N(1)), Gain([Keyword(FirstStrike)])])]), (cost: [Mana("{R}")], targets: [(what: [Opponent])], effects: [Note(what: Target(0), slot: "they"), Delayed(ability: (when: Damage(source: [Type(Creature), ControlledBy(You)], to: [Among(Slot("they"))], combat_only: true), body: (effects: [Create(token: Named(Treasure), tapped: true)])), this_turn: true)])]))])
+
+- all of it
+me: Hill Giant; Memnite (tapped)
+me hand: Great Train Heist
+opp: Goblin Piker (tapped)
+attack Hill Giant ...
+cast Great Train Heist -> mode 1; mode 2; mode 3; opp
+= Hill Giant untapped
+= Memnite untapped
+= Goblin Piker tapped
+= Hill Giant 4/3
+= Hill Giant has first strike
+= Goblin Piker 2/1
+attack Hill Giant; Memnite
+= opp life 10
+= me board Hill Giant; Memnite; Treasure; Treasure; Treasure
+= Treasure tapped
+
+- outside combat
+me: Hill Giant (tapped)
+me hand: Great Train Heist
+cast Great Train Heist -> mode 1; Done
+= Hill Giant untapped
+attack Hill Giant
+= opp life 17
+= Hill Giant 3/3
+= me board Hill Giant

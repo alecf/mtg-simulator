@@ -1,0 +1,14 @@
+// Urza's Bauble | 232fb7f5
+(name: "Urza's Bauble", mana_cost: "{0}", types: [Artifact], abilities: [Activated(cost: [Tap, Sacrifice(what: [This])], body: (targets: [(what: [Player])], effects: [Choose(from: [In(Hand), OwnedBy(Target(0))], random: true, slot: "it"), Reveal(what: Slot("it"), to: You), Delayed(ability: (when: Step(step: Upkeep, whose: Players), body: (effects: [Draw(who: You)])))]))])
+
+- one card
+me: Urza's Bauble
+opp hand: Shock
+activate Urza's Bauble -> opp
+= me saw Shock
+= me board none
+= me hand none
+to opp upkeep
+= me hand Wastes
+to my upkeep
+= me hand Wastes

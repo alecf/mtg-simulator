@@ -1,0 +1,17 @@
+// Mutational Advantage | be1e6796
+(name: "Mutational Advantage", mana_cost: "{1}{G}{U}", types: [Instant], abilities: [Spell(effects: [Note(what: All([ControlledBy(You), HasCounter(None)]), slot: "those"), Lasting(what: Slot("those"), does: [Gain([Keyword(Hexproof), Keyword(Indestructible)])]), Rules(rules: [Replace(would: Damage(to: [Among(Slot("those"))]), does: [Prevent(None)])]), Act(act: Proliferate)])])
+
+- those with counters
+me: Hill Giant (+1/+1 1); Memnite; Mind Stone (charge 1)
+me hand: Mutational Advantage; Shock
+cast Mutational Advantage -> Hill Giant; Mind Stone
+= Hill Giant +1/+1 2
+= Mind Stone charge 2
+= Hill Giant has hexproof
+= Hill Giant has indestructible
+= Mind Stone has indestructible
+= Memnite lacks indestructible
+cast Shock -> Hill Giant
+= Hill Giant damage 0
+to opp main
+= Hill Giant lacks hexproof

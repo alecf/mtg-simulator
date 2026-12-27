@@ -1,0 +1,22 @@
+// Tasha's Hideous Laughter | fa5280f2
+(name: "Tasha's Hideous Laughter", mana_cost: "{1}{U}{U}", types: [Sorcery], abilities: [Spell(effects: [ForEach(what: Opponents, slot: "they", do: [Remember(slot: "total", value: N(0)), Process(does: [Move(what: Top(of: Slot("they")), to: Exile, slot: "one"), Remember(slot: "total", value: Sum([Stored("total"), ManaValue(Slot("one"))]))], again: AllOf([Compare(Stored("total"), Lt, N(20)), Compare(Count(Slot("one")), Ge, N(1))]))])])])
+
+- twenty
+opp library: Craw Wurm; Craw Wurm; Forest; Craw Wurm; Grizzly Bears; Shock
+me hand: Tasha's Hideous Laughter
+cast Tasha's Hideous Laughter
+= opp exile 3 Craw Wurm; Forest; Grizzly Bears
+= opp top Shock
+= me library 30
+
+- nineteen isn't enough
+opp library: Craw Wurm; Craw Wurm; Craw Wurm; Shock; Memnite; Shock; Shock
+me hand: Tasha's Hideous Laughter
+cast Tasha's Hideous Laughter
+= opp exile 3 Craw Wurm; Memnite; 2 Shock
+= opp top Shock
+
+- everything
+me hand: Tasha's Hideous Laughter
+cast Tasha's Hideous Laughter
+= opp library 0

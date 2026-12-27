@@ -1,0 +1,45 @@
+// Valgavoth, Terror Eater | d3a75fb6
+// parts: 1 2
+(name: "Valgavoth, Terror Eater", mana_cost: "{6}{B}{B}{B}", supertypes: [Legendary], types: [Creature], subtypes: ["Elder", "Demon"], power: 9, toughness: 9, abilities: [Keyword(Flying), Keyword(Lifelink), Named(word: Ward, cost: [Sacrifice(what: [Not(Type(Land))], count: N(3))]), Replace(would: Move(what: [Not(Token), Not(ControlledBy(You)), OwnedBy(Opponents)], to: Graveyard), does: [Do([Move(what: Triggering, to: Exile, slot: "it"), Link("it")])]), MayPlay(what: Those(Linked("it"), [In(Exile), Not(Type(Land))]), only_if: TurnOf(You), paying: [Life(ManaValue(This))]), MayPlay(what: Those(Linked("it"), [In(Exile), Type(Land)]))])
+
+- played for life
+me: Valgavoth, Terror Eater
+me hand: Shock
+opp: Hill Giant; Goblin Piker
+opp hand: Shock
+cast Shock -> Goblin Piker
+= opp exile Goblin Piker
+= me graveyard Shock
+cast Goblin Piker
+= me life 18
+= me board Valgavoth, Terror Eater; Goblin Piker
+
+- not in their turn
+me: Valgavoth, Terror Eater
+opp: Memnite
+opp hand: Shock; Mishra's Factory; Divination
+start: opp main
+opp cast Shock -> Memnite
+= opp exile Memnite; Shock
+= me cant cast Shock
+to my main
+= me can cast Shock
+
+- a land
+me: Valgavoth, Terror Eater
+me hand: Stone Rain
+opp: Mishra's Factory
+cast Stone Rain -> Mishra's Factory
+= opp exile Mishra's Factory
+play Mishra's Factory
+= me board Valgavoth, Terror Eater; Mishra's Factory
+= me life 20
+
+- what I controlled
+me: Valgavoth, Terror Eater
+me hand: Control Magic; Shock
+opp: Memnite
+cast Control Magic -> Memnite
+cast Shock -> Memnite
+= opp graveyard Memnite
+= opp exile none

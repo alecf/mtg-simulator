@@ -1,0 +1,22 @@
+// Whip of Erebos | 877bd72a
+(name: "Whip of Erebos", mana_cost: "{2}{B}{B}", supertypes: [Legendary], types: [Enchantment, Artifact], abilities: [Static(what: [Type(Creature), ControlledBy(You)], does: [Gain([Keyword(Lifelink)])]), Activated(cost: [Mana("{2}{B}{B}"), Tap], sorcery_speed: true, body: (targets: [(what: [Type(Creature), In(Graveyard), OwnedBy(You)])], effects: [Move(what: Target(0), to: Battlefield, slot: "it"), Lasting(what: Slot("it"), does: [Gain([Keyword(Haste)])], until: Forever), Delayed(ability: (when: Step(step: End, whose: Players), body: (effects: [Move(what: Slot("it"), to: Exile)]))), Rules(rules: [Replace(would: Move(what: [Among(Slot("it"))], from: Battlefield), does: [To(zone: Exile)])], until: Forever)]))])
+
+- until the end step
+me: Whip of Erebos
+me graveyard: Hill Giant
+activate Whip of Erebos -> Hill Giant
+attack Hill Giant
+= opp life 17
+= me life 23
+to my end
+= me exile Hill Giant
+= me board Whip of Erebos
+
+- it dies
+me: Whip of Erebos
+me graveyard: Hill Giant
+me hand: Murder
+activate Whip of Erebos -> Hill Giant
+cast Murder -> Hill Giant
+= me exile Hill Giant
+= me graveyard Murder

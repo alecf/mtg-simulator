@@ -1,0 +1,35 @@
+// Dance of the Manse | e31598e4
+(name: "Dance of the Manse", mana_cost: "{X}{W}{U}", types: [Sorcery], abilities: [Spell(targets: [(what: [In(Graveyard), OwnedBy(You), OneOf([Type(Artifact), AllOf([Type(Enchantment), Not(Subtype("Aura"))])]), ManaValue(Le, X)], min: N(0), max: X)], effects: [If(cond: Compare(X, Ge, N(6)), then: [Move(what: Target(0), to: Battlefield, being: [CardTypes(types: [Creature], keep: true), Base(power: N(4), toughness: N(4))])], or_else: [Move(what: Target(0), to: Battlefield)])])])
+
+- two
+me hand: Dance of the Manse
+me graveyard: Mind Stone; Memnite; Hill Giant; Nevinyrral's Disk; Pacifism; Grand Melee
+cast Dance of the Manse -> 2; Mind Stone; Memnite
+= me board Memnite; Mind Stone
+= Memnite 1/1
+= Mind Stone isnt Creature
+= me graveyard Dance of the Manse; Grand Melee; Hill Giant; Nevinyrral's Disk; Pacifism
+
+- six
+me hand: Dance of the Manse
+me graveyard: Mind Stone; Memnite; Hill Giant; Pacifism; Grand Melee
+cast Dance of the Manse -> 6; Mind Stone; Memnite; Grand Melee
+= Mind Stone 4/4
+= Mind Stone is Creature
+= Mind Stone is Artifact
+= Memnite 4/4
+= Grand Melee is Enchantment
+= me graveyard Dance of the Manse; Hill Giant; Pacifism
+
+- five, and fewer
+me hand: Dance of the Manse
+me graveyard: Mind Stone; Memnite
+cast Dance of the Manse -> 5; Mind Stone
+= Mind Stone isnt Creature
+= me board Mind Stone
+
+- none
+me hand: Dance of the Manse
+me graveyard: Mind Stone
+cast Dance of the Manse -> 5; none
+= me board none

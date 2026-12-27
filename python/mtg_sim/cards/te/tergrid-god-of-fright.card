@@ -1,0 +1,31 @@
+// Tergrid, God of Fright | 9b61fc96
+(name: "Tergrid, God of Fright", mana_cost: "{3}{B}{B}", supertypes: [Legendary], types: [Creature], subtypes: ["God"], power: 4, toughness: 5, abilities: [Keyword(Menace), Triggered(when: AnyOf([Sacrifices(who: Opponents, what: [Not(Token)]), Discards(who: Opponents, what: [Not(OneOf([Type(Instant), Type(Sorcery)]))])]), body: (effects: [If(cond: Is(Now(Triggering), [In(Graveyard)]), then: [May(then: [Move(what: Now(Triggering), to: Battlefield, under: You)])])]))], other: Modal(name: "Tergrid's Lantern", mana_cost: "{3}{B}", supertypes: [Legendary], types: [Artifact], abilities: [Activated(cost: [Tap], body: (targets: [(what: [Player])], effects: [MayPay(who: Target(0), cost: [OneOf([[Sacrifice(what: [Not(Type(Land))])], [Discard(what: [])]])], or_else: [LoseLife(who: Target(0), amount: N(3))])])), Activated(cost: [Mana("{3}{B}")], body: (effects: [Untap(This)]))]))
+
+- discarded
+me: Tergrid, God of Fright
+me hand: Mind Rot
+opp hand: Hill Giant; Shock; Mishra's Factory
+cast Mind Rot -> opp; Hill Giant; Shock; yes
+= me board Hill Giant; Tergrid, God of Fright
+= opp graveyard Shock
+
+- sacrificed
+me: Tergrid, God of Fright
+me hand: Diabolic Edict; Diabolic Edict; Diabolic Edict
+opp: Memnite
+cast Diabolic Edict -> opp; no
+= opp graveyard Memnite
+= me board Tergrid, God of Fright
+
+- the lantern
+me hand: Tergrid, God of Fright
+opp hand: Shock
+opp: Memnite
+cast Tergrid, God of Fright #2
+activate Tergrid's Lantern -> opp; no
+= opp life 17
+activate Tergrid's Lantern #1
+= Tergrid's Lantern untapped
+activate Tergrid's Lantern -> opp; yes; Pay with 2
+= opp life 17
+= opp hand none

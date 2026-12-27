@@ -1,0 +1,40 @@
+// Meathook Massacre II | bf91032c
+(name: "Meathook Massacre II", mana_cost: "{X}{X}{B}{B}{B}{B}", supertypes: [Legendary], types: [Enchantment], abilities: [Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [Sacrifice(who: Players, what: [Type(Creature)], count: X)])), Triggered(when: Moves(what: [Type(Creature), ControlledBy(You)], from: Battlefield, to: Graveyard), body: (effects: [MayPay(cost: [Life(N(3))], then: [Move(what: Now(Triggering), to: Battlefield, under: You, counters: [("finality", N(1))])])])), Triggered(when: Moves(what: [Type(Creature), ControlledBy(Opponents)], from: Battlefield, to: Graveyard), body: (effects: [MayPay(who: Controller(Triggering), cost: [Life(N(3))], or_else: [Move(what: Now(Triggering), to: Battlefield, under: You, counters: [("finality", N(1))])])]))])
+
+- mine
+me: Meathook Massacre II; Hill Giant
+me hand: Murder; Murder
+cast Murder -> Hill Giant; yes
+= me life 17
+= me board Hill Giant; Meathook Massacre II
+= Hill Giant finality 1
+cast Murder
+= me exile Hill Giant
+
+- declined
+me: Meathook Massacre II; Hill Giant
+me hand: Murder
+cast Murder -> Hill Giant; no
+= me life 20
+= me graveyard Hill Giant; Murder
+
+- theirs
+me: Meathook Massacre II
+opp: Hill Giant; Memnite
+me hand: Murder; Murder
+cast Murder -> Hill Giant; no
+= opp life 20
+= me board Hill Giant; Meathook Massacre II
+= Hill Giant finality 1
+cast Murder -> Memnite; yes
+= opp life 17
+= opp graveyard Memnite
+
+- as it enters
+me: Hill Giant; Memnite; Ornithopter
+me life: 2
+opp: Gray Ogre
+opp life: 2
+me hand: Meathook Massacre II
+cast Meathook Massacre II -> 2; Memnite; Ornithopter
+= me board Gray Ogre; Hill Giant; Meathook Massacre II

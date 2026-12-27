@@ -388,8 +388,10 @@ def suits(ability: Json, line: str) -> bool:
     return cost is None and not starts
 
 
-def is_choice(line: str) -> bool:
+def is_choice(ability: Json, line: str) -> bool:
     """What is chosen as it enters, or before the game, is no static ability."""
+    if variant(ability)[0] == "Replace":
+        return False
     return re.match(r"As [^,]+ enters?\b|If this card is in your opening hand", line) is not None
 
 
@@ -641,7 +643,7 @@ class Told:
             after = next((p for p in near[at:] if p is not None), len(parts) - 1)
             ability = self.abilities[i]
             for where in (parts[before : after + 1], parts):
-                fitting = [p for p in where if suits(ability, p) and not is_choice(p)]
+                fitting = [p for p in where if suits(ability, p) and not is_choice(ability, p)]
                 left = [p for p in fitting if p not in known]
                 if 1 < len(left) == len(given_by(ability)):
                     self.lines[i] = "\n".join(left)
@@ -655,7 +657,10 @@ class Told:
                 self.lines[i] = (
                     LOYALTY_X
                     if says_loyalty_x(ability)
-                    else most_alike(ability, [p for p in parts if could_be(ability, p)])
+                    else most_alike(
+                        ability,
+                        [p for p in parts if could_be(ability, p) and not is_choice(ability, p)],
+                    )
                 )
 
     def say(self, i: int) -> str:

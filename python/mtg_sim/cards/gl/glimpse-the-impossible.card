@@ -1,0 +1,27 @@
+// Glimpse the Impossible | 3df3408a
+(name: "Glimpse the Impossible", mana_cost: "{2}{R}", types: [Sorcery], abilities: [Spell(effects: [Move(what: Top(count: N(3)), to: Exile, slot: "it"), Rules(rules: [MayPlay(what: Slot("it"))]), Delayed(ability: (when: Step(step: End, whose: Players), body: (effects: [Move(what: Those(Slot("it"), [In(Exile)]), to: Graveyard, slot: "gone"), Create(count: Count(Slot("gone")), token: New(types: [Creature], subtypes: ["Eldrazi", "Spawn"], power: N(0), toughness: N(1), abilities: [Activated(cost: [Sacrifice(what: [This])], body: (effects: [AddMana([Colorless])]))]))])))])])
+
+- one of three
+me hand: Glimpse the Impossible; Thought-Knot Seer
+me library: Memnite; Shock; Hill Giant; Ornithopter
+cast Glimpse the Impossible
+= me exile Hill Giant; Memnite; Shock
+cast Memnite
+to my end
+= me graveyard Glimpse the Impossible; Hill Giant; Shock
+= me board Eldrazi Spawn; Eldrazi Spawn; Memnite
+= Eldrazi Spawn 0/1
+to my main
+activate Eldrazi Spawn
+cast Thought-Knot Seer
+= me board Eldrazi Spawn; Thought-Knot Seer; Memnite
+
+- all of them
+me hand: Glimpse the Impossible
+me library: Memnite; Memnite; Memnite
+cast Glimpse the Impossible
+cast Memnite
+cast Memnite
+cast Memnite
+to my end
+= me board Memnite; Memnite; Memnite

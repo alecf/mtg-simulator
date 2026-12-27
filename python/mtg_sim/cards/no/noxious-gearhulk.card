@@ -1,0 +1,28 @@
+// Noxious Gearhulk | fb0931fd
+(name: "Noxious Gearhulk", mana_cost: "{4}{B}{B}", types: [Artifact, Creature], subtypes: ["Construct"], power: 5, toughness: 4, abilities: [Keyword(Menace), Triggered(when: Moves(what: [This], to: Battlefield), body: (targets: [(what: [Type(Creature), Other])], effects: [May(then: [Destroy(Target(0)), If(cond: Not(Exists([Among(Target(0))])), then: [GainLife(who: You, amount: Toughness(Target(0)))])])]))])
+
+- destroyed
+me hand: Noxious Gearhulk
+opp: Air Elemental; Hill Giant
+cast Noxious Gearhulk -> Air Elemental; yes
+= opp board Hill Giant
+= me life 24
+
+- declined
+me hand: Noxious Gearhulk
+opp: Hill Giant
+cast Noxious Gearhulk -> no
+= opp board Hill Giant
+= me life 20
+
+- indestructible
+me hand: Noxious Gearhulk
+opp: Darksteel Myr
+cast Noxious Gearhulk -> yes
+= opp board Darksteel Myr
+= me life 20
+
+- not itself
+me hand: Noxious Gearhulk
+cast Noxious Gearhulk
+= me board Noxious Gearhulk

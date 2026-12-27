@@ -1,0 +1,23 @@
+// Parting Gust | f26c4233
+(name: "Parting Gust", mana_cost: "{W}{W}", types: [Instant], abilities: [Named(word: Gift, ability: Spell(effects: [Create(who: PaidWith("Gift"), tapped: true, token: New(colors: [Blue], types: [Creature], subtypes: ["Fish"], power: N(1), toughness: N(1)))])), Spell(targets: [(what: [Type(Creature), Not(Token)])], effects: [Move(what: Target(0), to: Exile, slot: "it"), If(cond: Not(Paid("Gift")), then: [Delayed(ability: (when: Step(step: End, whose: Players), body: (effects: [Move(what: Slot("it"), to: Battlefield, under: Owner, counters: [("+1/+1", N(1))])])))])])])
+
+- no gift
+opp: Hill Giant
+me hand: Parting Gust
+cast Parting Gust -> Hill Giant
+= opp exile Hill Giant
+= opp board none
+to my end
+= opp board Hill Giant
+= Hill Giant 4/4
+
+- a gift
+opp: Hill Giant
+me hand: Parting Gust
+cast Parting Gust -> Optional cost 2; Hill Giant
+= opp board Fish
+= Fish 1/1
+= Fish tapped
+to my end
+= opp board Fish
+= opp exile Hill Giant
