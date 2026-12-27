@@ -129,7 +129,7 @@ def time_left(t: Table, name: str) -> Any:
 
 
 def test_only_while_it_is_suspended() -> None:
-    """Greater Gargadon: as the last counter is removed, it is cast. [CR 702.62a]"""
+    """Greater Gargadon: as the last counter is removed, it may be cast. [CR 702.62a]"""
     name = new("Test Gargadon", GARGADON, "Creature — Goblin", mana_cost="{9}{R}")
     t = Table(["Hill Giant", "Runeclaw Bear"], [name])
     assert t.options(T.Activate, name) == []
@@ -139,7 +139,7 @@ def test_only_while_it_is_suspended() -> None:
     t.settle("Hill Giant")
     assert time_left(t, name) == 1 and t.names() == ["Runeclaw Bear"]
     t.game.submit(T.Choose(in_exile(t, name)[0]))
-    t.settle("Runeclaw Bear")
+    t.settle("Runeclaw Bear", name)
     assert t.names() == [name] and t.options(T.Activate, name) == []
 
 
@@ -233,8 +233,6 @@ def test_all_that_attack_and_no_others() -> None:
         "Whenever one or more creatures you control enter, tap it.",
         "Return one of them to its owner's hand.",
         "{T}: Remove a time counter from this card.",
-        # It isn't said that this can be suspended.
-        "Whenever an opponent casts a spell, if this card is suspended, draw a card.",
         # Which of the two is "the sacrificed creature"?
         "{T}, Sacrifice an artifact or creature: Draw cards equal to the sacrificed creature's power.",
     ],

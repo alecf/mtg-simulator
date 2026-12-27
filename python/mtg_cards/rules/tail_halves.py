@@ -69,15 +69,6 @@ def pay_with_one(t: Text, m: re.Match[str]) -> tuple[list[str], str]:
 # ---- Suspended ----
 
 
-@more("condition", r"this card is suspended")
-def is_suspended(t: Text, m: re.Match[str]) -> str:
-    """[CR 702.62b]"""
-    if not re.search(r"^Suspend ", t.cards.about, re.M):
-        raise Refused(m[0])
-    t.it, t.works_in = "This", "Exile"
-    return 'Compare(Counters("time", This), Ge, N(1))'
-
-
 @more("thing", r"this card")
 def itself_in_exile(t: Text, m: re.Match[str]) -> str:
     if t.works_in != "Exile":
