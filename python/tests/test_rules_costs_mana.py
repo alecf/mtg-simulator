@@ -98,3 +98,37 @@ def test_mana_of_that_type() -> None:
         t.activate(name, nth=1 - counters)  # The other one is offered only once.
         t.activate("Forest")
         assert t.can_cast("Centaur Courser") == enough
+
+
+def test_what_comes_after_instead_is_about_either() -> None:
+    text = (
+        "Search your library for up to two basic Forest cards. If you control a creature, instead "
+        "search your library for up to three land cards. Reveal those cards, put them into your "
+        "hand, then shuffle."
+    )
+    ron = meaning(text, "Sorcery")
+    for found in ("max: N(3)", "max: N(2)"):  # In the same slot, which is what is revealed.
+        assert f'{found}, slot: "it")' in ron
+    assert 'Reveal(what: Slot("it")), Move(what: Slot("it"), to: Hand)' in ron
+
+
+def test_the_rest_of_a_change_that_is_replaced() -> None:
+    text = (
+        "Until end of turn, target artifact or creature becomes an artifact creature with base "
+        "power and toughness 4/3. If you control a Bear, it has base power and toughness 1/1 "
+        "until end of turn instead."
+    )
+    with pytest.raises(Refused):  # Is it an artifact creature then?
+        PARSER.card(card(text, "Instant"))
+
+
+def test_an_additional_cost_that_was_paid() -> None:
+    text = (
+        "As an additional cost to cast this spell, you may collect evidence 3.\n"
+        "You gain 2 life. If evidence was collected, you gain 7 life instead."
+    )
+    name = new("Test Witness", text, "Sorcery", mana_cost="{G}")
+    for paid in (True, False):
+        t = Poor(["Forest"], [name], graveyard=["Centaur Courser"])
+        t.cast(name, kicked=paid)
+        assert t.life() == (27 if paid else 22, 20)
