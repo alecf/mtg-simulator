@@ -442,8 +442,15 @@ mod _native {
         let known = cards();
         // Of the others there is no need to read the definitions.
         let words = [
-            "Dungeon", "Attraction", "Conspiracy", "Plane", "Phenomenon", "Scheme", "Vanguard",
-            "OnlyForAnte", "circles",
+            "Dungeon",
+            "Attraction",
+            "Conspiracy",
+            "Plane",
+            "Phenomenon",
+            "Scheme",
+            "Vanguard",
+            "OnlyForAnte",
+            "circles",
         ];
         let (some, plain) = known.with_words(&words);
         let plain = plain.into_iter().map(|n| n.to_string());
