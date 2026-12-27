@@ -255,6 +255,9 @@ def thing_seen(t: Text, m: re.Match[str]) -> str:
     cards = known(t, m[0])
     if not cards:
         raise Refused(f"object {m[0]!r}")
+    if m[0] in ("it", "they", "them") and cards.zone not in ("", "Battlefield"):
+        # "Exile target creature. Untap it" can't be about that creature.
+        raise Refused(f"what {m[0]!r} is, if not the card")
     return cards.ref
 
 
