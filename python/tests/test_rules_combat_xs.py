@@ -433,11 +433,11 @@ def test_whoever_does_not_discard() -> None:
         "Sum Gwen", "Each player may discard a card. Each player who doesn't loses 3 life.", SORCERY
     )
     t = Table([], [gwen, "Shock"])
-    t.cast(gwen, "Shock")
+    t.cast(gwen)
     # The opponent has no card to discard.
     assert (t.names("graveyard"), t.life()) == (["Shock", gwen], (20, 17))
     t = Table([], [gwen, "Shock"])
-    t.cast(gwen)
+    t.cast(gwen, yes=False)
     assert (t.names("hand"), t.life()) == (["Shock"], (17, 17))
 
 
