@@ -1,0 +1,18 @@
+// Ugin, the Ineffable | 0c793014
+// untested: a test can't show that you have looked at it; all else was changed in turn
+(name: "Ugin, the Ineffable", mana_cost: "{6}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Ugin"], loyalty: 4, abilities: [CostChange(of: Spells(cast_by: You, what: [Colorless]), by: Less(mana: "{2}")), Activated(cost: [Loyalty(N(1))], body: (effects: [Move(what: Top(), to: Exile, face_down: (), slot: "it"), Reveal(what: Slot("it"), to: You), Create(token: New(types: [Creature], subtypes: ["Spirit"], power: N(2), toughness: N(2)), slot: "token"), Delayed(ability: (when: Moves(what: [Among(Slot("token"))], from: Battlefield), body: (effects: [Move(what: Slot("it"), to: Hand)])))])), Activated(cost: [Loyalty(N(-3))], body: (targets: [(what: [Not(Colorless)])], effects: [Destroy(Target(0))]))])
+
+- the Spirit dies
+me: Ugin, the Ineffable (loyalty 4); Hill Giant
+me hand: 2 Shock
+me library: Craw Wurm; Island
+activate Ugin, the Ineffable #1
+= me board Ugin, the Ineffable; Hill Giant; Spirit
+= Spirit 2/2
+= Spirit isnt red
+= me top Island
+= opp unseen Craw Wurm
+= Ugin, the Ineffable loyalty 5
+cast Shock -> Spirit
+= me hand Shock; Craw Wurm
+= me exile none

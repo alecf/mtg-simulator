@@ -1,0 +1,23 @@
+// Estrid, the Masked | 04bed51f
+// untested: whether the token says that it enchants a permanent can't be seen; all else was left out in turn
+(name: "Estrid, the Masked", mana_cost: "{1}{G}{W}{U}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Estrid"], loyalty: 3, abilities: [Activated(cost: [Loyalty(N(2))], body: (effects: [Untap(Those(Host(All([Subtype("Aura")])), [ControlledBy(You)]))])), Activated(cost: [Loyalty(N(-1))], body: (targets: [(what: [Other])], effects: [Create(token: New(name: Some("Mask"), colors: [White], types: [Enchantment], subtypes: ["Aura"], abilities: [Enchant([]), Keyword(UmbraArmor)]), attached: Some(Target(0)))])), Activated(cost: [Loyalty(N(-7))], body: (effects: [Mill(who: You, count: N(7)), Move(what: All([In(Graveyard), OwnedBy(You), Type(Enchantment), Not(Subtype("Aura"))]), to: Battlefield), Move(what: All([In(Graveyard), OwnedBy(You), Type(Enchantment), Subtype("Aura")]), to: Battlefield)])), DeckRule(CanBeCommander)])
+
+- a Mask
+me: Estrid, the Masked (loyalty 3); Hill Giant
+me hand: Murder
+activate Estrid, the Masked #2 -> Hill Giant
+= Mask is white
+= Mask is Aura
+= Estrid, the Masked loyalty 2
+cast Murder -> Hill Giant
+= me board Estrid, the Masked; Hill Giant
+
+- first those that aren't Auras
+me: Estrid, the Masked (loyalty 8)
+me graveyard: Pacifism; Opalescence; Hill Giant
+me library: 7 Glorious Anthem; Honor of the Pure
+activate Estrid, the Masked #3 -> Opalescence
+= me board Estrid, the Masked; Pacifism; Opalescence; 7 Glorious Anthem
+= me graveyard Hill Giant
+= me top Honor of the Pure
+= Estrid, the Masked loyalty 1

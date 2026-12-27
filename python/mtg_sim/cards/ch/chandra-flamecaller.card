@@ -1,0 +1,17 @@
+// Chandra, Flamecaller | ed08ffa2
+(name: "Chandra, Flamecaller", mana_cost: "{4}{R}{R}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Chandra"], loyalty: 4, abilities: [Activated(cost: [Loyalty(N(1))], body: (effects: [Create(count: N(2), token: New(colors: [Red], types: [Creature], subtypes: ["Elemental"], power: N(3), toughness: N(1), abilities: [Keyword(Haste)]), slot: "it"), Delayed(ability: (when: Step(step: End, whose: Players), body: (effects: [Move(what: Slot("it"), to: Exile)])))])), Activated(cost: [Loyalty(N(0))], body: (effects: [Remember(slot: "n", value: HandSize(You)), Discard(who: You, count: Stored("n")), Draw(who: You, count: Sum([Stored("n"), N(1)]))])), Activated(cost: [Loyalty(Times(-1, X))], body: (effects: [Damage(to: All([Type(Creature)]), amount: X)]))])
+
+- one more
+me: Chandra, Flamecaller (loyalty 4)
+me hand: Shock; Hill Giant
+opp hand: Shock
+activate Chandra, Flamecaller #2
+= me hand 3 Wastes
+= me graveyard Shock; Hill Giant
+= opp hand Shock
+= Chandra, Flamecaller loyalty 4
+
+- with an empty hand
+me: Chandra, Flamecaller (loyalty 4)
+activate Chandra, Flamecaller #2
+= me hand Wastes

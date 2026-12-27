@@ -1,0 +1,19 @@
+// Aminatou, the Fateshifter | df611f20
+(name: "Aminatou, the Fateshifter", mana_cost: "{W}{U}{B}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Aminatou"], loyalty: 3, abilities: [Activated(cost: [Loyalty(N(1))], body: (effects: [Draw(who: You), Choose(from: [In(Hand), OwnedBy(You)], slot: "it"), Move(what: Slot("it"), to: Library)])), Activated(cost: [Loyalty(N(-1))], body: (targets: [(what: [OwnedBy(You), Other])], effects: [Move(what: Target(0), to: Exile, slot: "it"), Move(what: Slot("it"), to: Battlefield, under: You)])), Activated(cost: [Loyalty(N(-6))], body: (effects: [ChooseWord(from: Named(["left", "right"]), slot: "way"), If(cond: Chose("way", "left"), then: [ForEach(what: Players, slot: "p", do: [Note(what: All([Not(Type(Land)), Other, ControlledBy(LeftOf(Slot("p"))), Not(Among(Slot("changed")))]), slot: "one"), Lasting(what: Slot("one"), does: [Control(Slot("p"))], until: Forever), Note(what: Each([Slot("changed"), Slot("one")]), slot: "changed")])], or_else: [ForEach(what: Players, slot: "p", do: [Note(what: All([Not(Type(Land)), Other, ControlledBy(RightOf(Slot("p"))), Not(Among(Slot("changed")))]), slot: "one"), Lasting(what: Slot("one"), does: [Control(Slot("p"))], until: Forever), Note(what: Each([Slot("changed"), Slot("one")]), slot: "changed")])])])), DeckRule(CanBeCommander)])
+
+- to the left
+me: Aminatou, the Fateshifter (loyalty 7); Craw Wurm; Evolving Wilds
+opp: Hill Giant; Mind Stone
+activate Aminatou, the Fateshifter #3 -> mode 1
+= Aminatou, the Fateshifter loyalty 1
+= me board Aminatou, the Fateshifter; Evolving Wilds; Hill Giant; Mind Stone
+= opp board Craw Wurm
+to my main
+= opp board Craw Wurm
+
+- to the right
+me: Aminatou, the Fateshifter (loyalty 7); Craw Wurm; Evolving Wilds
+opp: Hill Giant; Mind Stone
+activate Aminatou, the Fateshifter #3 -> mode 2
+= me board Aminatou, the Fateshifter; Evolving Wilds; Hill Giant; Mind Stone
+= opp board Craw Wurm

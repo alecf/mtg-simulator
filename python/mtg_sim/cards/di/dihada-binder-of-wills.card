@@ -1,0 +1,20 @@
+// Dihada, Binder of Wills | 60c17623
+(name: "Dihada, Binder of Wills", mana_cost: "{1}{R}{W}{B}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Dihada"], loyalty: 5, abilities: [Activated(cost: [Loyalty(N(2))], body: (targets: [(what: [Type(Creature), Supertype(Legendary)], min: N(0))], effects: [Lasting(what: Target(0), does: [Gain([Keyword(Vigilance), Keyword(Lifelink), Keyword(Indestructible)])], until: NextTurn(You))])), Activated(cost: [Loyalty(N(-3))], body: (effects: [Note(what: Top(count: N(4)), slot: "top"), Reveal(what: Slot("top")), Choose(from: [In(Library), Among(Slot("top")), Supertype(Legendary)], min: N(0), max: N(99), slot: "those"), Move(what: Slot("those"), to: Hand), Move(what: Those(Slot("top"), [Not(Among(Slot("those")))]), to: Graveyard, slot: "rest"), Create(count: Count(Those(Slot("rest"), [In(Graveyard)])), token: Named(Treasure))])), Activated(cost: [Loyalty(N(-11))], body: (effects: [Lasting(what: All([Not(Type(Land))]), does: [Control(You)]), Untap(All([Not(Type(Land))])), Lasting(what: All([Not(Type(Land))]), does: [Gain([Keyword(Haste)])])])), DeckRule(CanBeCommander)])
+
+- two of four
+me: Dihada, Binder of Wills (loyalty 5)
+me library: Shivan Dragon; Isamaru, Hound of Konda; Jhoira, Weatherlight Captain; Island; Tolsimir Wolfblood
+activate Dihada, Binder of Wills #2 -> Isamaru, Hound of Konda; Jhoira, Weatherlight Captain
+= me hand Isamaru, Hound of Konda; Jhoira, Weatherlight Captain
+= opp saw Isamaru, Hound of Konda
+= me graveyard Shivan Dragon; Island
+= me board Dihada, Binder of Wills; 2 Treasure
+= me top Tolsimir Wolfblood
+= Dihada, Binder of Wills loyalty 2
+
+- none, though there is one
+me: Dihada, Binder of Wills (loyalty 5)
+me library: Shivan Dragon; Isamaru, Hound of Konda; 2 Shock
+activate Dihada, Binder of Wills #2
+= me hand none
+= me count Treasure 4
