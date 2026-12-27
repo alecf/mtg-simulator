@@ -198,7 +198,7 @@ LINES: dict[str, list[str]] = {
         triggered(
             "Casts(who: You)",
             when(
-                "Is(Triggering, [Targets([OneOf([Player, Not(Player)])])])",
+                "Is(Triggering, [Targets([OneOf([Player, In(Battlefield)])])])",
                 ['Copy(what: Triggering, new_targets: true, slot: "copies")'],
                 ["Draw(who: You)"],
             ),
@@ -521,7 +521,7 @@ LINES: dict[str, list[str]] = {
         triggered(
             'AttacksWith(who: You, what: [Subtype("Sphinx")])',
             'Mill(who: Players, count: Count(Triggering), slot: "gone")',
-            'ForEach(what: Players, slot: "one", do: [CastFree(what: Those(Slot("gone"), [In(Graveyard), OwnedBy(Slot("one"))]))])',
+            'ForEach(what: Players, slot: "one", do: [CastFree(what: Those(Slot("gone"), [OneOf([In(Graveyard), In(Exile)]), OwnedBy(Slot("one"))]))])',
         )
     ],
     # Ria Ivor, Bane of Bladehold
