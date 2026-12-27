@@ -641,6 +641,37 @@ def that(t: Text) -> str | None:
         return None if not t.that_player and not any(t.players) else "unclear"
 
 
+# ---- "You may have target creature get +2/+0 until end of turn" ----
+
+WHOM = r"(?:up to \w+ )?target |enchanted |equipped |that |each |it |~ "
+
+
+@last_rule(rf"(you may )?have ((?:{WHOM})[^.\"]*)")
+def have_them(t: Text, m: re.Match[str]) -> list[str]:
+    """It is what they do, and whether they do is up to you."""
+    failed = Refused(m[0])
+    for n in re.finditer(rf"(?<= )(?:{PLAIN_VERB})\b", m[2]):
+        who, does = m[2][: n.start()].strip(), m[2][n.start() :]
+        several = re.match(r"(?:up to (?!one)\w+ )?target \w+s\b", who)
+        if not several:
+            does = re.sub(
+                rf"(^|\band |, |\bthen )({PLAIN_VERB})\b", lambda x: x[1] + verb_of_one(x[2]), does
+            )
+        state = deepcopy(t)
+        try:
+            found = state.clause(f"{who} {does}")
+        except Refused as e:
+            failed = e
+            continue
+        t.__dict__.update(state.__dict__)
+        return [f"May(then: {listing(found)})"] if m[1] else found
+    raise failed
+
+
+def verb_of_one(v: str) -> str:
+    return {"have": "has", "be": "is"}.get(v) or third(v)
+
+
 # ---- Which player ----
 
 KINDS = "creature|permanent|spell|land|card|artifact|enchantment|planeswalker|token|source"
