@@ -241,7 +241,7 @@ def all_named(parser: object, abilities: list[str]) -> list[str]:
 #: What only one player is asked for: with several, the engine takes the first.
 ASKED = re.compile(
     r"\b(?:Choose|ChooseNumber|ChooseWord|May|MayPay|AddManaOf|ActivateMana|ExileUntil|CastFree|"
-    r"CastFor|CastPaying|Copy)\([^()]*?who: (?:Players|Opponents|Each\(|All\()"
+    r"CastFor|CastPaying|Copy)\((?!secret: true)[^()]*?who: (?:Players|Opponents|Each\(|All\()"
 )
 
 
