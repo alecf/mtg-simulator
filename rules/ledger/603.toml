@@ -212,6 +212,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/abilities.rs::a_trigger_that_makes_no_mana",
   "crates/cards/tests/rules/mana.rs::a_trigger_on_spending_mana",
+  "crates/cards/tests/rules/more_ways.rs::a_mana_ability_is_an_ability",
   "crates/cards/tests/rules/triggers.rs::at_the_beginning_of_upkeep",
   "crates/cards/tests/rules/triggers.rs::casting_a_spell",
   "crates/cards/tests/rules/triggers.rs::enters_the_battlefield",
@@ -584,10 +585,13 @@ hash = "5c794df037ee"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/eval.rs",
+  "crates/engine/src/eval.rs::all_refs",
   "crates/engine/src/eval.rs::attacks_of",
   "crates/engine/src/event.rs::fall",
   "crates/engine/src/state.rs::plan",
   "crates/engine/src/trigger.rs::additional_times",
+  "crates/engine/src/trigger.rs::all_causes",
   "crates/engine/src/trigger.rs::looks_back",
 ]
 tests = [
@@ -596,6 +600,7 @@ tests = [
   "crates/cards/tests/rules/counters.rs::counters_of_something_that_died",
   "crates/cards/tests/rules/details.rs::a_spell_returned_to_its_owners_hand",
   "crates/cards/tests/rules/details.rs::the_card_that_was_drawn",
+  "crates/cards/tests/rules/found_reading.rs::the_greatest_of_those_that_died",
   "crates/cards/tests/rules/hidden_keywords.rs::recover_on_what_dies",
   "crates/cards/tests/rules/second_look.rs::an_ability_lost_in_the_same_event",
   "crates/cards/tests/rules/second_look.rs::an_additional_time_from_something_that_died_too",

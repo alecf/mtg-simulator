@@ -571,7 +571,7 @@ put on the stack (601.2a), and the spell keeps the ability when what gave it has
 | "The number of times it's been cast from the command zone this game" | `TimesLed(This)`; `CommanderCasts` is for all your commanders together |
 | "Choose two colors" | `ChooseWord(from: Any(Color), slot: "a"), ChooseWord(from: Any(Color), other_than: ["a"], slot: "b")` |
 | "Pay any amount of life" as an instruction, which isn't losing life | `ChooseNumber(max: Life(You), slot: "n"), MayPay(must: true, cost: [Life(Stored("n"))])` |
-| "Whenever you cast a kicked spell", "spend this mana only to cast kicked spells" | the filter `PaidFor("Kicker")`: `Casts(who: You, what: [PaidFor("Kicker")])`, `only: [Cast([PaidFor("Kicker")])]` |
+| "Whenever you cast a kicked spell", "spend this mana only to cast kicked spells" | the filter `PaidFor("Kicker")`, whichever kicker costs it has: `Casts(who: You, what: [PaidFor("Kicker")])`, `only: [Cast([PaidFor("Kicker")])]` |
 | "As long as it's attacking alone" | the filter `AttackingAlone` |
 | "A third of their life, rounded up" | `Share(of: Life(Slot("them")), parts: 3, up: true)` |
 | "Whenever you pay life" | `LosesLife(who: You, paid: true)` |
@@ -597,6 +597,25 @@ put on the stack (601.2a), and the spell keeps the ability when what gave it has
 | "Exile two creature cards from a single graveyard", "tap two creatures you control that share a creature type" as a cost | `Exile(what: [Type(Creature), In(Graveyard)], count: N(2), together: [SamePlayer])`, `TapUntapped(.., together: [ShareCreatureType])` |
 | "Can't attack you unless its controller pays {X}, where X is the number of counters on that creature" | `AttackCost(whom: You, cost: [Generic(AllCounters(Slot("it")))])`: `Slot("it")` is the creature, also in `BlockCost` |
 | "Whenever this creature is dealt 3 or more damage" | `Damage(source: [], to: [This])` with `together: true, least: 3`: all that is dealt at once counts together |
+| "Creatures you control can boast twice during each of your turns rather than once" | `MoreActivations(what: [Type(Creature), ControlledBy(You)], word: Boast)`: one more each turn, or `n: 2` |
+| "Turn target creature face down. It's a 2/2 Cyberman artifact creature" | `TurnFaceDownAs(what: Target(0), being: [CardTypes(types: [Artifact, Creature]), Subtypes(types: ["Cyberman"]), Base(power: N(2), toughness: N(2))])` |
+| "For each unlocked door among Rooms you control", "for each different name among" them | `UnlockedDoors(All([Subtype("Room"), ControlledBy(You)]))`, `DoorNames(All([..]))` |
+| "Equal to the number of colors of mana spent to cast that spell" | `ColorsSpentOn(Triggering)`, where `ColorsSpent` is about this |
+| "Each player mills cards equal to the number of cards in their hand" | `Mill(who: Players, count: HandSize(Slot("them")))`: also in the counts of `Create`, `PutCounters` and `Draw` |
+| "Proliferate. Destroy each permanent that got a counter this way" | `Act(act: Proliferate, slot: "got"), Destroy(Slot("got"))` |
+| "Return it to the battlefield. It's an Aura enchantment with enchant creature you control" | `Move(what: Now(This), to: Battlefield, being: [CardTypes(types: [Enchantment]), Subtypes(types: ["Aura"]), LoseAbilities, Gain([Enchant([..]), ..])])`; its controller chooses what it enchants |
+| "Choose X. You may choose the same mode more than once" | `modes: (number: (X, X), repeat: true, ..)`: X is announced first |
+| "You may cast this card from your graveyard using its warp ability" | `MayCastFrom(zones: [Graveyard], word: Warp)` |
+| "Plotting cards from your hand costs {2} less", "unlock costs you pay cost {1} less" | `CostChange(of: Special(of: Plot, by: You, what: [In(Hand)]), by: Less(mana: "{2}"))`, `Special(of: Unlock, by: You)` |
+| "Players can't pay life to cast spells or to activate abilities that aren't mana abilities" | `Cant(what: PayWith(life: true, but_mana: true))` |
+| "Buyback costs cost {2} less" | `CostChange(of: Spells(paid: "Buyback"), by: Less(mana: "{2}"))`: the name of an additional cost takes only from the generic mana in that cost |
+| "X damage divided evenly, rounded down, among any number of targets" | `Damage(to: Target(0), amount: Quotient(X, Count(Target(0))))` |
+| "It deals 2 damage to target creature and 1 damage to target opponent" | `Damage(to: Target(0), amount: N(2), and: [(Target(1), N(1))])`: all at the same time |
+| "Lands that could produce {C}" | the filter `CouldProduce(Colorless)` |
+| "Remove X counters from a creature you control", of whatever kinds | `RemoveCounters(count: X, from: [..], among: true, single: true)`: all from the same one |
+| "This creature can't be the target of abilities"; "creatures can't be the targets of spells" | `Cant(what: BeTargeted(what: [This], abilities: true))`; `BeTargeted(what: [Type(Creature)], from: [Spell])`, which isn't about abilities of spells |
+| "Whenever you activate an ability", if mana abilities count too | `Activates(who: You, mana: true)`; the trigger itself uses the stack |
+| "Rock has 'Equipped creature has "Sacrifice Rock: ..."'" | `Giver` is what gives an ability its text: `Gain([Activated(cost: [Sacrifice(what: [Among(Giver)])], ..)])` |
 | "The bottom card of your library" | `Bottom()`, or `Bottom(of: .., count: N(3))`, lowest first |
 | "Into its owner's library just beneath the top X cards" | `Move(what: Target(0), to: Library, beneath: X)` |
 | "Equal to its base power" | `BasePower(Target(0))`, `BaseToughness(..)` |

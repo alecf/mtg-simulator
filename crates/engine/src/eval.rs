@@ -50,6 +50,10 @@ pub struct Scope {
     pub paying: Paying,
     /// It belongs to a static ability, which can't use last-known information. [CR 604.7]
     pub of_static: bool,
+    /// What left the battlefield together with what made an ability trigger, while it is asked
+    /// whether it does. [CR 603.10a]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub along: Vec<ObjId>,
     /// What has been revealed while resolving, so that everybody can follow where it
     /// goes.
     pub shown: Vec<ObjId>,
@@ -120,9 +124,10 @@ impl Paying {
         let x = a.cost.iter().any(crate::announce::uses_x);
         Paying::Activate { mana: a.is_mana_ability(), loyalty: a.is_loyalty(), word, x }
     }
-    /// Whether this is a cost that is totaled: others can be added to it. [CR 601.2f, 602.2b]
+    /// Whether this is a cost that is totaled: others can be added to it, and it can be
+    /// reduced. [CR 601.2f, 602.2b, 118.7]
     pub(crate) fn is_total(self) -> bool {
-        matches!(self, Paying::Cast | Paying::Activate { .. })
+        self != Paying::Else
     }
 }
 
@@ -155,6 +160,7 @@ impl Scope {
             lost: vec![],
             paying: Paying::Else,
             of_static: false,
+            along: vec![],
             shown: vec![],
             defender: None,
             attacker: None,
@@ -222,6 +228,7 @@ impl Scope {
             }
             Value::Most { of, .. } | Value::SpentFrom { of, .. } => self.about_lost(of),
             Value::Sum(v) | Value::Max(v) | Value::Min(v) => v.iter().any(|v| self.unknown(v)),
+            Value::Quotient(a, b) => self.unknown(a) || self.unknown(b),
             // It couldn't be worked out before.
             Value::Stored(slot) => !self.numbers.contains_key(slot) && !self.lost.is_empty(),
             _ => false,
@@ -285,7 +292,11 @@ impl Game {
         // Not cards that were shuffled since, or put back in an order that others don't know.
         out.retain(|e| e.object().is_none_or(|o| self.object(o).is_some()));
         // [CR 604.7] What it is an ability of may still be entering. [CR 614.12]
-        if s.of_static {
+        // But how something was cast is about the past. [CR 608.2i, 702.51c]
+        fn is_past(r: &Ref) -> bool {
+            matches!(r, Ref::PaidWith(_)) || matches!(r, Ref::Those(r, _) if is_past(r))
+        }
+        if s.of_static && !is_past(r) {
             let there = |o| o == s.source || self.present(o).is_some();
             out.retain(|e| e.object().is_none_or(there));
         }
@@ -350,7 +361,16 @@ impl Game {
                 players(self.refs(r, s), &|o| Some(o.controller.unwrap_or(o.owner)))
             }
             Ref::Owner(r) => players(self.refs(r, s), &|o| Some(o.owner)),
-            Ref::All(f) => self.find(f, s),
+            Ref::All(f) => {
+                let mut out = self.find(f, s);
+                // What looks back sees what left together as it was. [CR 603.10a]
+                if !s.along.is_empty() && !f.iter().any(|f| matches!(f, Filter::In(_))) {
+                    let along = s.along.iter().map(|o| Entity::Object(*o));
+                    let along = along.filter(|e| !out.contains(e) && self.has_qualities(*e, f, s));
+                    out.extend(along.collect::<Vec<_>>());
+                }
+                out
+            }
             Ref::Each(v) => {
                 let mut out = vec![];
                 for e in v.iter().flat_map(|r| self.refs(r, s)) {
@@ -595,6 +615,9 @@ impl Game {
                 let (n, parts) = (self.value(of, s, it), (*parts).max(1) as i32);
                 (n + if *up { parts - 1 } else { 0 }).div_euclid(parts)
             }
+            Value::Quotient(of, by) => {
+                self.value(of, s, it).div_euclid(self.value(by, s, it).max(1))
+            }
             Value::NumberOf(slot, r) => {
                 let all = self.ref_players(r, s).into_iter();
                 all.filter_map(|p| s.numbers.get(&own_choice(slot, p))).sum()
@@ -611,6 +634,13 @@ impl Game {
                     all.extend(had.filter(|o| !all.contains(o)).collect::<Vec<_>>());
                 }
                 all.len() as i32
+            }
+            Value::UnlockedDoors(r) => objects(r, &|o| self.unlocked_names(o).len() as i32),
+            Value::DoorNames(r) => {
+                let all = self.refs(r, s).into_iter().filter_map(Entity::object);
+                let names: std::collections::BTreeSet<_> =
+                    all.flat_map(|o| self.unlocked_names(o)).collect();
+                names.len() as i32
             }
             Value::DifferentNames(r) => {
                 let all = self.refs(r, s).into_iter().filter_map(Entity::object);
@@ -781,6 +811,17 @@ impl Game {
                 let spent = |c: &Color| a.spent.iter().any(|m| m.kind == (*c).into());
                 Some(Color::ALL.iter().filter(|c| spent(c)).count() as u32)
             }),
+            Value::ColorsSpentOn(r) => {
+                let of = self.refs(r, s).into_iter().filter_map(Entity::object);
+                let colors = |o| {
+                    let a = self.obj(o).announced.as_ref();
+                    let spent = |c: &&Color| {
+                        a.is_some_and(|a| a.spent.iter().any(|m| m.kind == (**c).into()))
+                    };
+                    Color::ALL.iter().filter(spent).count()
+                };
+                of.map(colors).sum::<usize>() as i32
+            }
             Value::DamageTaken(who) => {
                 self.ref_players(who, s).iter().map(|p| self.player(*p).hurt as i32).sum()
             }
@@ -1065,6 +1106,12 @@ impl Game {
         }
     }
 
+    /// Whether a permanent could produce mana of this type. [CR 106.7]
+    fn could_produce(&self, id: ObjId, kind: ManaType) -> bool {
+        let mut known = Producers::new();
+        self.find_producers(&[id], &mut known);
+        known[&id].makes.contains(kind)
+    }
     /// Work out what these permanents could produce, and those they depend on. Begin
     /// with what each makes by itself, and go on until nothing changes, so that those
     /// that depend only on each other make nothing. [CR 106.7]
@@ -1764,6 +1811,7 @@ impl Game {
             }
             Filter::ManaValue(cmp, v) => cmp.holds(self.mana_value(id), self.own_value(v, s, id)),
             Filter::EvenManaValue => self.mana_value(id) % 2 == 0,
+            Filter::CouldProduce(kind) => self.could_produce(id, *kind),
             Filter::HasX => c.mana_cost.as_ref().is_some_and(|m| m.0.contains(&ManaSymbol::X)),
             Filter::CounterCount(kind, cmp, v) => {
                 cmp.holds(self.counters_on(o.id.into(), kind) as i32, self.value(v, s, None))

@@ -132,9 +132,12 @@ pub enum Event {
     Transform {
         obj: ObjId,
     },
-    /// It becomes a 2/2 creature with no other characteristics. [CR 708.2a]
+    /// It becomes a 2/2 creature with no other characteristics, or is what the effect lists.
+    /// [CR 708.2, 708.2a]
     TurnFaceDown {
         obj: ObjId,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        being: Option<Arc<Chars>>,
     },
     /// The continuous effect that began at this time ends. [CR 116.2c]
     EndEffect {
@@ -912,6 +915,8 @@ impl Game {
         }
         // What enters has to be there to have counters.
         let count = |e: &Event| matches!(e, Event::PutCounters { .. });
+        // None at all, if they were replaced. [CR 614.6]
+        f.events.retain(|e| !matches!(e, Event::PutCounters { count: 0, .. }));
         f.events.sort_by_key(count);
         self.commit(f.events);
         for chosen in &f.arranged {
@@ -1868,8 +1873,9 @@ impl Game {
                 let o = self.objects.get_mut(*obj);
                 (o.timestamp, o.turned_at) = (now, now);
             }
-            Event::TurnFaceDown { obj } => {
-                let chars = Arc::new(Chars { since: now, ..Chars::face_down() });
+            Event::TurnFaceDown { obj, being } => {
+                let like = being.as_ref().map_or_else(Chars::face_down, |c| (**c).clone());
+                let chars = Arc::new(Chars { since: now, ..like });
                 let down = FaceDown { chars, cast: false, manifested: false };
                 let o = self.objects.get_mut(*obj);
                 (o.face_down, o.timestamp) = (Some(down.clone()), now);
@@ -2544,8 +2550,13 @@ impl Game {
         // What changed a permanent spell still applies to the permanent.
         // [CR 110.2b, 112.4, 400.7a]
         if (from, to) == (Zone::Stack, Zone::Battlefield) {
-            let on = self.lasting.iter_mut().flat_map(|e| &mut e.on);
-            on.filter(|o| **o == id).for_each(|o| *o = new);
+            for e in self.lasting.iter_mut().filter(|e| e.on.contains(&id)) {
+                e.on.iter_mut().filter(|o| **o == id).for_each(|o| *o = new);
+                // What the card was given to be cast with, it still gives itself. [CR 400.7b, 611.3d]
+                if e.scope.source == id {
+                    e.scope.source = new;
+                }
+            }
             // As is a chosen source of damage. [CR 400.7c, 609.7a]
             let rules = self.lasting.iter_mut().filter(|e| !e.rules.is_empty());
             for e in rules.flat_map(|e| e.scope.slots.values_mut().flatten()) {

@@ -2,14 +2,14 @@
 
 use crate::{
     announce::{Need, reduce, split_cost},
-    card::{Ability, Adjust, Affected, Condition, Cost, CostChange, Value},
+    card::{Ability, Adjust, Affected, Condition, Cost, CostChange, Slot, Value},
     eval::{Paying, Scope},
     kinds::Has,
-    state::{Game, Zone},
+    state::{Game, Zone, is_paid_as, paid_as},
     types::{ColorSet, Entity, EnumSet, ManaCost, ManaSymbol, ManaType, ObjId, PlayerId},
 };
 use serde::{Deserialize, Serialize};
-use std::sync::Arc;
+use std::{collections::BTreeMap, sync::Arc};
 
 /// An ability or effect that changes costs: its scope and which one it is.
 pub(crate) type Changer = (Scope, usize, Arc<CostChange>);
@@ -204,9 +204,22 @@ impl Game {
     }
     /// [CR 118.7, 601.2f]
     pub(crate) fn reductions(&self, all: &[Changer], s: &Scope, guess: bool) -> Vec<Reduction> {
+        // "Buyback costs cost {2} less" takes nothing from the rest. [CR 118.7, 118.7a]
+        let mut generic: BTreeMap<Slot, u32> = BTreeMap::new();
         let one = |((from, ability, c), n): (Changer, usize)| match &c.by {
             Adjust::Less { mana, colored_only, leaves_one } => {
-                let mana = std::iter::repeat_n(&mana.0, n).flatten().copied().collect();
+                let mut mana: Vec<_> = std::iter::repeat_n(&mana.0, n).flatten().copied().collect();
+                if let Affected::Spells { paid: Some(name), .. } = &c.of
+                    && let Some(all) = self.generic_added(name, s)
+                {
+                    let left = generic.entry(name.clone()).or_insert(all);
+                    for m in &mut mana {
+                        if let ManaSymbol::Generic(n) = m {
+                            *n = (*n).min(*left);
+                            *left -= *n;
+                        }
+                    }
+                }
                 let (colored_only, leaves_one) = (*colored_only, *leaves_one);
                 let source = from.source;
                 Some(Reduction { source, ability, mana: ManaCost(mana), colored_only, leaves_one })
@@ -225,6 +238,25 @@ impl Game {
             _ => None,
         };
         self.changes_for(all, s, guess).into_iter().filter_map(one).collect()
+    }
+    /// The generic mana in this additional cost of a spell, as often as it is paid. `None` if that is
+    /// no additional cost of it.
+    fn generic_added(&self, name: &Slot, s: &Scope) -> Option<u32> {
+        let c = self.chars(s.source);
+        let paid = self.obj(s.source).announced.as_ref().map(|a| &a.paid);
+        let of_one = c.abilities.iter().enumerate().filter_map(|(i, a)| {
+            let Ability::OptionalCost { name: own, cost, .. } = a else { return None };
+            let own = paid_as(own, c.ability_id(i).link);
+            is_paid_as(&own, name).then(|| {
+                let times = paid.and_then(|p| p.get(&own)).copied().unwrap_or(0);
+                let times = times + u32::from(times == 0 && s.assumed.contains(&own));
+                let each =
+                    cost.iter().flat_map(|c| if let Cost::Mana(m) = c { &m.0[..] } else { &[] });
+                times
+                    * each.map(|m| if let ManaSymbol::Generic(n) = m { *n } else { 0 }).sum::<u32>()
+            })
+        });
+        of_one.fold(None, |sum, n| Some(sum.unwrap_or(0) + n))
     }
     /// "Each spell that would cost less than N mana costs N mana". Applied to the total
     /// cost after everything else. [CR 601.2f]

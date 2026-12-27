@@ -359,6 +359,14 @@ phased out directly rechecks its host (702.26i). No event is a zone change.
 exiles its target and writes to the same key. Nothing reads it again, so the card
 stays exiled. Storage outlives the permanent because it is in the game.
 
+**What is offered can be paid for** (`means.rs`). Each source of mana is known by itself: what its mana can
+be, what that can be spent on, what it takes, and what is used up for it, so that nothing is tapped or
+sacrificed twice. Whether a cost can be paid is a matching of its symbols with these; if some take mana
+themselves, a search over them. After a fixed number of tries it says yes: something offered that can't
+be paid for is undone (733.1), while something legal that isn't offered would be a wrong game. The property
+tests look for a way to pay for everything that is offered in a sample of the decisions
+(`can_be_finished` in `check.rs`), by trying out answers and without this code.
+
 **A source acting after it left.** Damage and values name the source by `ObjId`.
 Reading a departed object yields its last-known information (608.2h, 113.7a), so
 lifelink, color, power, and controller are right. A static ability cannot do this,

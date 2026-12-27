@@ -68,6 +68,7 @@ status = "implemented"
 code = [
   "crates/engine/src/announce.rs::activations",
   "crates/engine/src/announce.rs::usable_by",
+  "crates/engine/src/card.rs::battlefield",
   "crates/engine/src/card.rs::hand",
   "crates/engine/src/card.rs::you",
 ]
@@ -121,6 +122,7 @@ tests = [
   "crates/cards/tests/rules/main.rs::counters_of_another_kind_do_not_pay",
   "crates/cards/tests/rules/mana.rs::food_chain",
   "crates/cards/tests/rules/more_ways.rs::an_ability_that_costs_as_much_as_a_number",
+  "crates/cards/tests/rules/more_ways.rs::nothing_is_tapped_twice_for_one_cost",
   "crates/cards/tests/rules/more_ways.rs::x_says_what_to_discard",
   "crates/cards/tests/rules/second_look.rs::an_opponent_chosen_for_x",
   "crates/cards/tests/rules/totals.rs::abilities_costing_less",
@@ -210,6 +212,8 @@ hash = "ea52f84b61db"
 status = "implemented"
 code = [
   "crates/engine/src/announce.rs::may_use",
+  "crates/engine/src/announce.rs::more_activations",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/card.rs::hand",
   "crates/engine/src/event.rs",
   "crates/engine/src/keywords.rs",
@@ -220,6 +224,7 @@ tests = [
   "crates/cards/tests/rules/corners.rs::instant_mana_that_cannot_be_used",
   "crates/cards/tests/rules/halves.rs::abilities_of_halves",
   "crates/cards/tests/rules/layer_corners.rs::gifts_are_different_abilities",
+  "crates/cards/tests/rules/more_ways.rs::boasting_twice",
   "crates/cards/tests/rules/unnoticed.rs::a_mana_ability_once_each_turn",
   "crates/cards/tests/rules/vanguards.rs::chronatog_avatar",
   "crates/cards/tests/rules/wanted_extra.rs::equipping_once_each_turn",

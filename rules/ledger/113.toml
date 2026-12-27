@@ -338,12 +338,14 @@ code = [
   "crates/engine/src/card.rs::holds",
   "crates/engine/src/card.rs::you",
   "crates/engine/src/eval.rs",
+  "crates/engine/src/limits.rs::as_an_ability",
   "crates/engine/src/observe.rs",
   "crates/engine/src/state.rs::new",
 ]
 tests = [
   "crates/cards/tests/rules/abilities.rs::activating_an_ability",
   "crates/cards/tests/rules/details.rs::the_source_of_an_ability_on_the_stack",
+  "crates/cards/tests/rules/found_reading.rs::an_ability_of_a_spell_is_no_spell",
   "crates/cards/tests/rules/wanted_costs.rs::abilities_by_their_source",
 ]
 

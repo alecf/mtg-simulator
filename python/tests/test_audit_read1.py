@@ -5,7 +5,7 @@ from collections.abc import Sequence
 from typing import Any
 
 import pytest
-from combat_texts import meaning, new, refused
+from combat_texts import meaning, new
 from test_library import LANDS, LIBRARY
 
 from mtg_playtest import script
@@ -334,8 +334,3 @@ def test_the_damage_is_dealt_at_once() -> None:
         = opp life 4
         = me count Treasure 16
     """)
-
-
-def test_mana_for_kicked_spells_is_refused() -> None:
-    """A multikicked spell is kicked, too, and the engine would refuse it. [CR 702.33c, 702.33d]"""
-    refused("{T}: Add {G}{G}. Spend this mana only to cast kicked spells.")
