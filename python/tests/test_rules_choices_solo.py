@@ -395,7 +395,7 @@ def test_raptors() -> None:
             done = True
         elif d.reason == "Blockers":
             rat = t.the("Labyrinth Raptor").id
-            t.game.submit(T.Block({t.the(BEAR).id: [rat], t.the(GIANT).id: [rat]}))
+            t.game.submit(T.Block({t.the(BEAR).id: (rat,), t.the(GIANT).id: (rat,)}))
         elif d.reason == "Priority":
             t.game.submit(T.Choose(0))
         else:
