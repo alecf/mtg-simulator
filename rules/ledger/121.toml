@@ -4,10 +4,13 @@
 hash = "bc2b21bae045"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::holds",
   "crates/engine/src/event.rs",
 ]
 tests = [
   "crates/cards/tests/rules/turns.rs::draw_step_draws_before_priority",
+  "crates/cards/tests/rules/wanted_too.rs::a_card_drawn_this_turn",
+  "crates/cards/tests/rules/wanted_too.rs::every_draw_but_the_first",
 ]
 
 ["121.2"]

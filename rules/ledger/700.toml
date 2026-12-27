@@ -15,13 +15,19 @@ hash = "5782a855b79d"
 status = "implemented"
 code = [
   "crates/engine/src/announce.rs::step_announce",
+  "crates/engine/src/card.rs::is_none_given",
   "crates/engine/src/card.rs::zero",
+  "crates/engine/src/choosing.rs::how_many_modes",
+  "crates/engine/src/choosing.rs::is_used_mode",
   "crates/engine/src/decision.rs",
+  "crates/engine/src/state.rs::cast_with",
 ]
 tests = [
   "crates/cards/tests/rules/spells.rs::choosing_a_mode",
   "crates/cards/tests/rules/spells.rs::choosing_two_modes",
   "crates/cards/tests/rules/spells.rs::one_or_both_modes",
+  "crates/cards/tests/rules/wanted.rs::a_mode_at_random",
+  "crates/cards/tests/rules/wanted.rs::a_mode_never_chosen",
 ]
 
 ["700.2a"]
@@ -34,6 +40,8 @@ code = [
 tests = [
   "crates/cards/tests/rules/mode_keywords.rs::spree_with_three_modes",
   "crates/cards/tests/rules/spells.rs::choosing_a_mode",
+  "crates/cards/tests/rules/wanted.rs::an_activated_ability_runs_out_of_modes",
+  "crates/cards/tests/rules/wanted.rs::both_if_it_is_so",
 ]
 
 ["700.2b"]
@@ -46,6 +54,7 @@ tests = [
   "crates/cards/tests/rules/limits.rs::an_effect_says_someone_loses",
   "crates/cards/tests/rules/terms.rs::the_mode_of_a_trigger",
   "crates/cards/tests/rules/triggers.rs::a_modal_trigger",
+  "crates/cards/tests/rules/wanted.rs::a_mode_not_chosen_this_turn",
 ]
 
 ["700.2c"]
@@ -53,9 +62,11 @@ hash = "064ef434d94e"
 status = "implemented"
 code = [
   "crates/engine/src/announce.rs::can_announce",
+  "crates/engine/src/choosing.rs::can_spread",
 ]
 tests = [
   "crates/cards/tests/rules/terms.rs::targets_come_with_the_mode",
+  "crates/cards/tests/rules/wanted.rs::each_mode_another_player",
 ]
 
 ["700.2d"]
@@ -70,6 +81,7 @@ tests = [
   "crates/cards/tests/rules/mode_keywords.rs::pawprints",
   "crates/cards/tests/rules/spells.rs::choosing_two_modes",
   "crates/cards/tests/rules/spells.rs::repeating_a_mode",
+  "crates/cards/tests/rules/wanted.rs::as_many_modes_as_something",
 ]
 
 ["700.2e"]
