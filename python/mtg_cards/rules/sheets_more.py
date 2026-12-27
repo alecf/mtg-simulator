@@ -199,7 +199,7 @@ def permanent_went(t: Text, m: re.Match[str]) -> str:
     rf"({NUM}) or more (.+?) cards were put into graveyards from anywhere this turn",
 )
 def cards_went(t: Text, m: re.Match[str]) -> str:
-    what = listing([*t.noun(m[2], card=True), "Not(Token)"])
+    what = listing([*t.noun(m[2], card=True), "Not(Token)", "Not(SpellCopy)"])
     return f"Compare(HowOften(when: Moves(what: {what}, to: Graveyard)), Ge, {number(m[1])})"
 
 
@@ -347,7 +347,8 @@ def cast_in_their_turn(t: Text, m: re.Match[str]) -> str:
 @more("event", r"one or more (.+) cards are put into graveyards from anywhere")
 def cards_go(t: Text, m: re.Match[str]) -> str:
     t.together = True
-    return f"Moves(what: {listing([*t.noun(m[1], card=True), 'Not(Token)'])}, to: Graveyard)"
+    what = listing([*t.noun(m[1], card=True), "Not(Token)", "Not(SpellCopy)"])
+    return f"Moves(what: {what}, to: Graveyard)"
 
 
 @more("event", r"you create an? (\w+) token")
