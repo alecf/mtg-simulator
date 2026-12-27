@@ -310,3 +310,22 @@ def test_only_if_attacked() -> None:
     t = Table(["Gray Ogre"], [blade])
     swing(t, "Gray Ogre")
     assert not can(t)
+
+
+def test_unless_they_pay_for_each_counter() -> None:
+    viper = new(
+        "Test Viper",
+        "When Test Viper enters, put two blight counters on it. Then for each blight counter on it, "
+        "each opponent loses 4 life unless that player sacrifices a creature of their choice.",
+    )
+    for theirs, left, life in (
+        (["Gray Ogre", "Hill Giant", "Craw Wurm"], 1, 20),
+        (["Gray Ogre"], 0, 16),
+        ([], 0, 12),
+    ):
+        t = Table([], [viper], theirs)
+        t.cast(viper, yes=True)
+        assert (len(t.names(player=1)), t.life()) == (left, (20, life))
+    t = Table([], [viper], ["Gray Ogre"])
+    t.cast(viper, yes=False)
+    assert (t.names(player=1), t.life()) == (["Gray Ogre"], (20, 12))

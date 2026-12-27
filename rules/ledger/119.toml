@@ -162,6 +162,7 @@ tests = [
   "crates/cards/tests/rules/corners.rs::gaining_no_life",
   "crates/cards/tests/rules/doing.rs::tree_of_perdition",
   "crates/cards/tests/rules/interactions.rs::exchanging_life_one_way",
+  "crates/cards/tests/rules/leaving_corners.rs::leaving_as_life_totals_are_redistributed",
   "crates/cards/tests/rules/limits.rs::exchanging_life_totals",
   "crates/cards/tests/rules/multiplayer.rs::reverse_the_sands",
   "python/tests/test_rules_statics.py::test_life_that_cannot_change",

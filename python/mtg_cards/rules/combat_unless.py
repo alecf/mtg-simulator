@@ -50,6 +50,8 @@ def is_single(t: Text, does: str) -> None:
 def unless_they(t: Text, m: re.Match[str]) -> list[str]:
     """Whoever has to pay decides first, and pays only if they can. [CR 118.12a]"""
     is_single(t, m[1])
+    if re.match("[Ff]or each .+, each ", m[1]):
+        raise Refused(m[0])  # Each of them pays for each of those.
     t.subject = None
     does = t.clause(m[1])
     everybody = t.subject in ("Players", "Opponents") and re.match(
@@ -72,6 +74,26 @@ def unless_they(t: Text, m: re.Match[str]) -> list[str]:
         raise Refused("who pays")
     cost = what_it_costs(t, m[3], who)
     return [f"MayPay(who: {who}, cost: {listing(cost)}, or_else: {listing(does)})"]
+
+
+@rule(
+    r"for each (\w+ counter) on (it|~), (each (?:opponent|player) [^.\",]+ unless that player [^.\"]+)"
+)
+def once_for_each_counter(t: Text, m: re.Match[str]) -> list[str]:
+    """They decide anew for each of the counters."""
+    much = t.value(f"the number of {m[1]}s on {m[2]}")
+    left = t.new_slot()
+    less = f'Remember(slot: "{left}", value: Sum([Stored("{left}"), N(-1)]))'
+    again = f'Compare(Stored("{left}"), Ge, N(1))'
+    nobody = 'Note(what: Each([]), slot: "those")'
+    found = t.clause(m[3])
+    if not found[0].startswith("ForEach(") or re.search(r'slot: "(?!those"|p")', str(found)):
+        raise Refused(m[0])
+    does = listing([nobody, *found, less])
+    return [
+        f'Remember(slot: "{left}", value: {much})',
+        f"If(cond: {again}, then: [Process(does: {does}, again: {again})])",
+    ]
 
 
 def each_unless(t: Text, does: str, cost: list[str]) -> list[str]:
