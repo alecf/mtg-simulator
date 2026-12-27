@@ -273,6 +273,9 @@ def when_cast(t: Text, p: str) -> str:
         )
     if p == "you've cast another spell this turn":
         return "Compare(HowOften(when: Casts(who: You)), Ge, N(1))"
+    if m := re.fullmatch(r"you've cast another (instant or sorcery) spell this turn", p):
+        # It isn't cast yet while its cost is found out. [CR 601.2i]
+        return f"Compare(HowOften(when: Casts(who: You, what: {listing(t.filters(m[1] + ' card', 'card'))})), Ge, N(1))"
     if m := re.fullmatch(r"(?:it|this spell) targets (an? .+)", p):
         return f"Is(This, [Targets({listing(targeted(t, m[1]))})])"
     return t.condition(p)

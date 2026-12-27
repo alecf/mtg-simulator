@@ -336,7 +336,8 @@ VERBS = re.findall(
 #: What rules can say already and the engine can't yet: another rule may know a longer way.
 NOT_YET = re.compile(
     r"\b(?:OnTop|OnBottom|Max|Min)\(|\b(?:count|amount|value|power|max): If\(|"
-    r"\bTopUntil\([^\n]{0,200}?\], count: |ControlledBy\(You\), Not\(WasCast\("
+    r"\bTopUntil\([^\n]{0,200}?\], count: |ControlledBy\(You\), Not\(WasCast\(|"
+    r"\bDoubleFaced\b|\bThisWay\(|Triggering, \[WasCast\(|MayPlay\([^\n]{0,200}?, once: |CastFree\([^\n]{0,60}?, only: \[[^\n]{0,80}?\], slot: "
 )
 DO_IT = re.compile(rf"(?:{'|'.join(VERBS)})\b")
 
@@ -772,7 +773,10 @@ class Text(State):
         parts = words(p)
         kinds = [self.kind(x, types, card) for x in parts]
         # "Tapped artifact or creature": is the creature tapped? "Another" and "other" are clear.
-        if len(parts) > 1 and any(f != "Other" for f in front):
+        # "Red instant or sorcery": there is nothing else that both words could belong to.
+        both = {x.lower() for x in parts} <= {"instant", "instants", "sorcery", "sorceries"}
+        clear = r"Other$|Colorless$|Multicolored$|Color\(" if both else r"Other$"
+        if len(parts) > 1 and not all(re.match(clear, f) for f in front):
             raise Refused(f"what goes with what: {p!r}")
         if len(kinds) > 1:
             if "" in kinds:
@@ -2124,6 +2128,8 @@ class Text(State):
             only_if = ""
             if effect.startswith("if "):
                 for c in re.finditer(", ", effect.partition("\n")[0]):
+                    if re.match(r"there are [^,]+, and ", effect[c.end() :]):
+                        continue  # "If A, B, and C": that was only the first of them.
                     u = t.copy()
                     u.can_say_where = True
                     try:
@@ -2493,6 +2499,7 @@ class Text(State):
                 n = number(m[2])
                 if n != "N(1)":
                     f += f", least: {n[2:-1]}"
+            self.much = "TriggeringAmount"
             return f"AttacksWith(who: {who}{f})"
         acts = {
             "scry": "Scry", "surveil": "Surveil", "proliferate": "Proliferate", "investigate": "Investigate",
@@ -2862,6 +2869,12 @@ SUFFIXES: list[tuple[str, Any]] = [
         # The first is the text before.
         rf"with(out)? ({'|'.join(sorted(PLAIN, key=len, reverse=True))}|flashback|toxic|crew)",
         lambda m: [f"{'Not(' * bool(m[2])}Has({PLAIN.get(m[3], m[3].title())}){')' * bool(m[2])}"],
+    ),
+    (r"with (?:a cycling ability|cycling)", ["OneOf([Has(Cycling), Has(Typecycling)])"]),
+    (
+        # The first is the text before.
+        r"with an? (kicker|unearth|disturb) ability",
+        lambda m: [f"Has({m[2].title()})"],
     ),
     (r"you own", ["OwnedBy(You)"]),
     (r"other than ~", ["Other"]),
@@ -3431,6 +3444,8 @@ def instead(t: Text, m: re.Match[str]) -> list[str]:
             raise
     then, middle = t.copy(), len(t.targets)
     then.condition(m[2])  # Which "it" may be about.
+    if re.match(r"(?:search|exile|return|destroy|draw|discard)\b", m[3] or ""):
+        then.subject = None  # That is for you to do, whoever shuffled just before.
     cond, text = t.condition(m[2]), spell_does(t, m[2], m[3] or m[4])
     if n := re.fullmatch(rf"~ deals ({NUM}) damage", text):
         # To what it is dealt goes without saying.
@@ -7323,7 +7338,7 @@ class Parser(Card):
                 elif spell and (found := elsewhere(self, line)) is not None:
                     out += found
                 elif spell:
-                    if said and re.match(r"If [^.]+ instead\b", line):
+                    if said and re.match(r"(?:If|You may) [^.]+ instead\b", line):
                         said[-1] += " " + line
                         continue
                     line, some_x = NOT_ZERO.subn("", line)

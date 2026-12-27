@@ -10,6 +10,7 @@ from .library import (
     FROM_HAND,
     Cards,
     compared,
+    free_plays,
     kind_of,
     known,
     perhaps_taken,
@@ -55,8 +56,10 @@ def may_play(
 ) -> list[str]:
     f = [*like, *([] if lands else ["Not(Type(Land))"])]
     what = f"Those({cards.ref}, {listing(f)})" if f else cards.ref
-    paying = ", paying: Some([])" if free else ""
-    rules = [f"MayPlay(what: {what}{paying})"]
+    if free and lands:
+        rules = free_plays(cards.ref, like)
+    else:
+        rules = [f"MayPlay(what: {what}{', paying: Some([])' if free else ''})"]
     if mana:
         colors = ", colors_only: true" if mana == "color" else ""
         rules.append(
