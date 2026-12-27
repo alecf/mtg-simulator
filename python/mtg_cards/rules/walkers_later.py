@@ -1,5 +1,4 @@
-"""What planeswalkers do until your next turn, when their loyalty abilities can be activated and who
-else has them, and what can be done although it isn't the time for it."""
+"""What planeswalkers do until your next turn, and loyalty abilities of others."""
 
 from __future__ import annotations
 
@@ -37,28 +36,6 @@ def those(t: Text, what: str) -> str:
     return of
 
 
-AS_INSTANT = r"any time you could cast an instant"
-
-
-@more(
-    "static",
-    r"[Yy]ou may activate (?:the )?loyalty abilities of ([^.]+?) on any player's turn "
-    rf"{AS_INSTANT}\.",
-)
-def loyalty_as_instant(p: Parser, m: re.Match[str]) -> list[str]:
-    return [f"LoyaltyAsInstant({those(Text(p), m[1])})"]
-
-
-@line_rule(
-    rf"As long as ~ entered this turn, you may activate ~'s loyalty abilities {AS_INSTANT}\."
-)
-def loyalty_as_it_enters(p: Parser, m: re.Match[str]) -> list[str]:
-    return [
-        "Static(what: [This], only_if: Is(This, [EnteredNow]), "
-        "does: [Gain([LoyaltyAsInstant([This])])])"
-    ]
-
-
 @line_rule(r"~ has all loyalty abilities of all other planeswalkers on the battlefield\.")
 def has_loyalty_of_others(p: Parser, m: re.Match[str]) -> list[str]:
     return ["Static(what: [This], does: [GainLoyalty(All([Type(Planeswalker), Other]))])"]
@@ -76,44 +53,3 @@ def counters_removed(t: Text, m: re.Match[str]) -> str:
     if not each:
         t.much = "TriggeringAmount"
     return f'CountersRemoved(kind: "{m[2]}", what: {those(t, m[3])}{each})'
-
-
-# ---- What isn't usually possible, or isn't yet ----
-
-
-@more(
-    "static",
-    r"[Yy]ou may activate abilities of ((?:other )?creatures you control) "
-    r"as though those creatures had haste\.",
-)
-def activate_at_once(p: Parser, m: re.Match[str]) -> list[str]:
-    return [f"AsThoughHaste(what: {listing(Text(p).filters(m[1]))}, to: [Activate])"]
-
-
-@more("static", r"[Uu]ntap ([^.]+?) during each other player's untap step\.")
-def also_untaps(p: Parser, m: re.Match[str]) -> list[str]:
-    return [f"AlsoUntaps({those(Text(p), re.sub(r'^(?:all|each) ', '', m[1]))})"]
-
-
-@line_rule(r"You can't cast ~ during your first, second, or third turns of the game\.")
-def not_so_early(p: Parser, m: re.Match[str]) -> list[str]:
-    early = "AllOf([TurnOf(You), Compare(TurnsTaken(You), Le, N(3))])"
-    return [f"CastOnlyIf(Not({early}))"]
-
-
-CAUSED = {
-    "discard cards": "Discard",
-    "sacrifice permanents": "Sacrifice",
-    "search their library": "Search",
-}
-
-
-@more(
-    "static",
-    r"[Ss]pells and abilities your opponents control can't cause (you|their controller) to "
-    rf"({'|'.join(CAUSED)})(?: or ({'|'.join(CAUSED)}))?\.",
-)
-def causes_nothing(p: Parser, m: re.Match[str]) -> list[str]:
-    who = ", who: You" if m[1] == "you" else ""
-    to = listing(CAUSED[w] for w in (m[2], m[3]) if w)
-    return [f"Cant(what: Cause(by: Opponents{who}, to: {to}))"]

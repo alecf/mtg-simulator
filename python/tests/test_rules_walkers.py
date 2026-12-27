@@ -318,6 +318,11 @@ def test_attacking_a_planeswalker() -> None:
             "Until your next turn, creature spells you cast cost {1} less to cast.",
             "until: NextTurn(You)",
         ),
+        # Asked once, as it resolves. [CR 608.2c]
+        (
+            "If you control a creature with power 4 or greater, creatures can't block this turn.",
+            "then: [Rules(rules: [Cant(what: Block(what: [Type(Creature)]))])]",
+        ),
         (
             "Exile each opponent's graveyard.",
             "Move(what: All([In(Graveyard), OwnedBy(Opponents)]), to: Exile)",

@@ -147,6 +147,8 @@ def rule_for_a_time(t: Text, m: re.Match[str]) -> list[str]:
         unclear,
     ) or any(s in said for s in SPANS):
         raise Refused(m[0])
+    if re.match(r"(?:If|As long as|Unless|During)\b", said, re.I):
+        raise Refused(m[0])  # That is asked once, as it resolves. [CR 608.2c]
     # "Other creatures" than the target.
     others = said.startswith("Other ") and len(t.targets) == 1
     if said.startswith("Other ") and not others:

@@ -331,6 +331,45 @@ def test_opponents_cause_nothing() -> None:
     )
 
 
+def test_one_of_the_cards_it_exiled() -> None:
+    """[CR 607.2a] Only a card that it exiled itself, and with exactly that mana value."""
+    cards = {
+        "Test Dreamer": (
+            WALKER,
+            "+2: Exile the top three cards of target opponent's library.\n"
+            "\u2212X: Put a creature card with mana value X exiled with Test Dreamer onto the "
+            "battlefield under your control. That creature is a Nightmare in addition to its "
+            "other types.",
+        )
+    }
+    setup = """
+        me: Test Dreamer (loyalty 4)
+        opp library: Hill Giant; Craw Wurm; Shock
+        opp exile: Serra Angel
+        activate Test Dreamer #1 -> opp
+        to my main
+    """
+    play(
+        cards,
+        f"""{setup}
+        activate Test Dreamer #2 -> 4
+        = Test Dreamer loyalty 2
+        = opp exile Serra Angel; Craw Wurm; Shock
+        = me board Test Dreamer; Hill Giant
+        = Hill Giant is Nightmare
+        = Hill Giant is Giant
+        """,
+    )
+    play(
+        cards,
+        f"""{setup}
+        activate Test Dreamer #2 -> 5
+        = Test Dreamer loyalty 1
+        = me board Test Dreamer
+        """,
+    )
+
+
 # ---- Left and right ----
 
 
@@ -381,7 +420,6 @@ def test_attacks_in_one_direction(way: int) -> None:
 @pytest.mark.parametrize(
     "text",
     [
-        "Untap all permanents during each other player's untap step.",
         "Spells and abilities your opponents control can't cause you to lose life.",
         "+1: Until your next turn, whenever a creature attacks, it juggles.",
         # What was targeted before the trigger event is another thing than what it is about.
