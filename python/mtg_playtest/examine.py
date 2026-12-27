@@ -171,12 +171,17 @@ def dangling(ron: str) -> list[str]:
     """References to what nothing sets. In a game these are simply empty."""
     out = []
     for used, made in (
-        ("Slot", r'\b(?:slot|other|into|winners|as|called|dealt|excess|all|optional): "{}"'),
+        (
+            "Slot",
+            r'\b(?:slot|other|into|winners|as|called|dealt|excess|all|optional): "{}"|ChooseOpponent\("{}"\)',
+        ),
         ("Linked", r'Link\("{}"\)|link: "{}"'),
     ):
         for name in set(re.findall(rf'\b{used}\("([^"]+)"\)', ron)):
             if used == "Linked" and f"word: {KEEPS.get(name)}," in ron:
                 continue
+            if name == "it" and re.search(r"\bRules\(.*\beach: |\bNextSpell\(", ron):
+                continue  # The engine calls each of these so.
             if not re.search(made.replace("{}", re.escape(name)), ron):
                 out.append(f'{used}("{name}") is used, but nothing sets it')
     for m in re.finditer(r"\btargets: \[", ron):
