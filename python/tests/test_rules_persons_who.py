@@ -51,8 +51,7 @@ def meaning(text: str, types: str = "Sorcery") -> str:
         (
             "Put target creature card from a graveyard onto the battlefield under your control. "
             "It's a black Zombie in addition to its other colors and types.",
-            'does: [Subtypes(types: ["Zombie"], keep: true), Colors(colors: [Black], keep: true)], '
-            "until: Forever)",
+            'being: [Subtypes(types: ["Zombie"], keep: true), Colors(colors: [Black], keep: true)]',
         ),
         # Only as long as it is face down. [CR 708.2]
         (
