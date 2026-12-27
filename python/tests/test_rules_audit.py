@@ -482,3 +482,62 @@ def test_only_the_second_card_is_with_that() -> None:
       cast {name} -> Swamp
       = me hand Swamp
     """)
+
+
+def test_the_coin_that_is_flipped_later_decides_later() -> None:
+    ron = meaning(
+        "Whenever ~ attacks or blocks, flip a coin at end of combat. If you lose the flip, an "
+        "opponent gains control of ~."
+    )
+    assert ron.index("EndCombat") < ron.index("FlipCoin") < ron.index("Stored")
+    name = new(
+        "Test Efreet",
+        "Whenever ~ attacks or blocks, flip a coin at end of combat. If you lose the flip, an "
+        "opponent gains control of ~.",
+    )
+    # Not before the damage, however it lands.
+    play(f"""
+      me: {name}
+      attack {name}
+      = opp life 18
+    """)
+
+
+def test_what_was_put_there_is_found_again_later() -> None:
+    back = new(
+        "Test Rally",
+        "Return each creature card from your graveyard to the battlefield. Exile those creatures "
+        "at the beginning of your next upkeep.",
+        "Sorcery",
+    )
+    play(f"""
+      me hand: {back}
+      me graveyard: Hill Giant; Gray Ogre
+      cast {back}
+      = me board Gray Ogre; Hill Giant
+      to my main
+      = me board none
+      = me exile Gray Ogre; Hill Giant
+    """)
+    once = new(
+        "Test Race",
+        "You may put a creature card from your hand onto the battlefield. It gains haste. "
+        "Sacrifice it at the beginning of the next end step.",
+        "Sorcery",
+    )
+    play(f"""
+      me hand: {once}; Hill Giant
+      cast {once} -> Hill Giant
+      = me board Hill Giant
+      to opp upkeep
+      = me graveyard Hill Giant; {once}
+    """)
+
+
+def test_the_first_time_is_not_the_first_of_any_kind() -> None:
+    # An earlier attack with less power isn't the first time.
+    refused(
+        "Whenever you attack with creatures with total power 12 or greater for the first time each "
+        "turn, draw a card."
+    )
+    meaning("Whenever you attack for the first time each turn, draw a card.")
