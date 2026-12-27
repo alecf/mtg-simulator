@@ -1,0 +1,31 @@
+// Padeem, Consul of Innovation | b9b7d44b
+(name: "Padeem, Consul of Innovation", mana_cost: "{3}{U}", supertypes: [Legendary], types: [Creature], subtypes: ["Vedalken", "Artificer"], power: 1, toughness: 4, abilities: [Static(what: [Type(Artifact), ControlledBy(You)], does: [Gain([Keyword(Hexproof)])]), Triggered(when: Step(step: Upkeep, whose: You), only_if: Exists([Type(Artifact), ControlledBy(You), ManaValue(Ge, Highest(ManaValue, All([Type(Artifact)])))]), body: (effects: [Draw(who: You)]))])
+
+- the greatest
+me: Padeem, Consul of Innovation; Hill Giant; Mind Stone
+me library: Shock; Memnite
+opp: Memnite; Hill Giant
+start: opp main
+to my upkeep
+= me hand Shock
+
+- as great as another
+me: Padeem, Consul of Innovation; Mind Stone
+me library: Shock
+opp: Mind Stone
+start: opp main
+to my upkeep
+= me hand Shock
+
+- a greater one
+me: Padeem, Consul of Innovation; Memnite
+opp: Mind Stone
+start: opp main
+to my upkeep
+= me hand none
+
+- no artifact
+me: Padeem, Consul of Innovation
+start: opp main
+to my upkeep
+= me hand none
