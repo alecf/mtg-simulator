@@ -3197,6 +3197,8 @@ def instead(t: Text, m: re.Match[str]) -> list[str]:
         other = then.effects(text + ".") if m[3] else then.clause(text)
     if " becomes " in m[1] and re.search(r"\b(?:it|that [a-z]+) has ", text):
         raise Refused("what else it becomes")
+    if not usual or not other:  # Only a target is chosen.
+        raise Refused(m[0])
     kind = [re.match(r"\w+", e[0]) for e in (usual, other)]
     # It does the same with another number, or the same and then more. If it does something else,
     # it has to be clear how much of what was said before is replaced.
