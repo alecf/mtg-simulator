@@ -118,14 +118,6 @@ def feeds_on_them(t: Text, m: re.Match[str]) -> list[str]:
     ]
 
 
-@rule(r"(destroy all lands or all creatures)\. Creatures destroyed this way can't be regenerated")
-def either_kind(t: Text, m: re.Match[str]) -> list[str]:
-    [does] = t.clause(m[1])
-    if does.count("Destroy(All([Type(Creature)]))") != 1:
-        raise Refused(m[0])
-    return [does.replace("Destroy(All([Type(Creature)", "DestroyForGood(All([Type(Creature)")]
-
-
 # ---- Damage ----
 
 

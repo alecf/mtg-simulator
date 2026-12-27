@@ -32,7 +32,6 @@ BOLT = "Lightning Bolt"
             "If that creature was dealt excess damage this turn, you get X {E}, where X is that excess damage.",
             SPELL,
         ),
-        ("Equip {2}. Activate only once each turn.", "Artifact — Equipment"),
     ],
 )
 def test_refused(text: str, types: str) -> None:

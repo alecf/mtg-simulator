@@ -128,18 +128,6 @@ def to_who_has_more(t: Text, m: re.Match[str]) -> list[str]:
     return [each, made.replace("N(2)", 'Stored("all")')]
 
 
-@rule(
-    r"~ deals damage to target creature equal to the number of (creatures) you control in excess of the number of "
-    r"\1 target opponent controls"
-)
-def in_excess(t: Text, m: re.Match[str]) -> list[str]:
-    ref, who = aim(t, "target creature"), t.player("target opponent")
-    n = f"Count(All([Type(Creature), ControlledBy({who})]))"
-    return [
-        f"Damage(to: {ref}, amount: Sum([Count(All([Type(Creature), ControlledBy(You)])), Times(-1, {n})]))"
-    ]
-
-
 # ---- Excess damage ----
 
 GOES_OVER = r"excess damage (?:was|is) dealt to|is dealt excess damage"

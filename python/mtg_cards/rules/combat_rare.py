@@ -164,6 +164,8 @@ def goes_to_them(t: Text, m: re.Match[str]) -> list[str]:
 @rule(r"destroy all ([^.,\"]+?) or all ([^.,\"]+?)(\. They can't be regenerated)?")
 def one_kind(t: Text, m: re.Match[str]) -> list[str]:
     """You choose as it resolves. [CR 608.2d]"""
+    if "destroyed this way can't be regenerated" in t.cards.about:
+        raise Refused(m[0])  # That is about only one of the kinds.
     kinds = [listing(t.filters(k)) for k in (m[1], m[2])]
     destroy = "DestroyForGood" if m[3] else "Destroy"
     first, second = (f"[{destroy}(All({k}))]" for k in kinds)

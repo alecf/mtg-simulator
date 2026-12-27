@@ -27,8 +27,6 @@ def those(t: Text, done: str, noun: str) -> str:
         # "The sacrificed creature": every one of them has to be that, whatever else is asked.
         cost = re.sub(r", OneOf\(\[(?:Color\(\w+\)|Type\(\w+\)|, )+\]\)", "", cost)
         wanted = [f for f in t.filters(noun) if f not in ("In(Battlefield)",)]
-        if noun == "creature" and re.search(r"\bSubtype\(", cost) and "OneOf(" not in cost:
-            wanted = []  # "Sacrifice a Goblin" is a cost of creatures too.
         if any(f not in cost or f"Not({f}" in cost or "OneOf(" in cost for f in wanted):
             raise Refused(f"what was {done}: {noun!r}")
     return f'Slot("{done}")'

@@ -116,7 +116,7 @@ def unattach(t: Text, m: re.Match[str]) -> list[str]:
 
 @rule(r"exchange control of (two target .+|up to two target .+)")
 def exchange_two(t: Text, m: re.Match[str]) -> list[str]:
-    if " that share" in m[1] or m[1].startswith("up"):
+    if re.search(r" that share| controlled by ", m[1]) or m[1].startswith("up"):
         raise Refused(m[0])
     return [f"ExchangeControl(what: {t.thing(m[1])})"]
 
@@ -198,7 +198,8 @@ DOES = {
 )
 def and_as_many(t: Text, m: re.Match[str]) -> list[str]:
     """ "Destroy all enchantments. You gain 2 life for each enchantment destroyed this way"."""
-    if not re.match(r"(?:for each [^,]+, )?(?:destroy|sacrifice|tap|untap|exile|you may)\b", m[1]):
+    theirs = r"each (?:player|other player|opponent) sacrifices\b"
+    if not re.match(rf"(?:for each [^,]+, )?(?:(?:destroy|sacrifice|tap|untap|exile|you may)\b|{theirs})", m[1]):  # fmt: skip
         raise Refused(m[0])
     if t.much and re.search(r"\bthat (?:much|many)\b", m[2]):
         raise Refused("as much as the event was, or as was done")
@@ -206,7 +207,11 @@ def and_as_many(t: Text, m: re.Match[str]) -> list[str]:
     # If they don't want to, nothing is noted.
     may = re.fullmatch(r"May\(then: \[(Destroy(?:ForGood)?\([^,]+\))\]\)", first[-1])
     e = re.fullmatch(r"(Destroy|DestroyForGood|Tap|Untap)\((.+)\)", may[1] if may else first[-1])
-    s = re.fullmatch(r"Sacrifice\(who: You, .+\)", first[-1])
+    s = re.fullmatch(
+        r"Sacrifice\(who: (?:You|Players|Opponents|All\(\[Player, Not\(Among\(You\)\)\]\)), .+\)",
+        first[-1],
+    )
+    x = re.fullmatch(r"Move\(what: (All\(.+\)|Target\(\d+\)), to: Exile\)", first[-1])
     if e:
         what = e[2]
         noted = f'Note(what: {what}, slot: "done")'
@@ -221,6 +226,12 @@ def and_as_many(t: Text, m: re.Match[str]) -> list[str]:
         done = [noted, f"{e[1]}({what})"]
         first = [*first[:-1], *([f"May(then: {listing(done)})"] if may else done)]
         word = DOES[e[1]]
+    elif x and "In(" not in x[1]:
+        if x[1].startswith("Target(") and "In(" in t.targets[int(x[1][7:-1])]:
+            raise Refused(m[0])
+        what = x[1]
+        first = [*first[:-1], f'Note(what: {what}, slot: "done")', first[-1]]
+        count, gone, word = 'Count(Slot("done"))', True, "exiled"
     elif s and "slot:" not in first[-1]:
         first = [*first[:-1], first[-1][:-1] + ', slot: "done")']
         what = 'Slot("done")'
@@ -329,7 +340,10 @@ def later(t: Text, text: str, when: str, new: bool = False) -> list[str]:
 def stays_so(t: Text, m: re.Match[str]) -> list[str]:
     """[CR 502.3]"""
     first, what = on_what(t, m[1])
-    if m[3] == "your" and what != "This":
+    yours = re.fullmatch(r"Target\((\d+)\)", what)
+    if m[3] == "your" and not (
+        what == "This" or yours and "ControlledBy(You)" in t.targets[int(yours[1])]
+    ):
         raise Refused(m[0])
 
     def stay(ref: str, who: str) -> str:
