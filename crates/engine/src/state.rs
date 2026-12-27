@@ -219,7 +219,14 @@ pub(crate) fn paid_as(name: &Slot, link: u64) -> Slot {
 }
 /// Whether that is one with this name, whichever ability it belongs to.
 pub(crate) fn is_paid_as(paid: &Slot, name: &Slot) -> bool {
-    paid.strip_prefix(&**name).is_some_and(|rest| rest.is_empty() || rest.starts_with('@'))
+    let named = |name: &str| {
+        paid.strip_prefix(name).is_some_and(|rest| rest.is_empty() || rest.starts_with('@'))
+    };
+    // A multikicker cost is a kicker cost, and so is each if there are two. [CR 702.33c, 702.33d]
+    named(name)
+        || **name == *"Kicker"
+            && (named("Multikicker")
+                || paid.split('@').next().is_some_and(|n| n.ends_with(" kicker")))
 }
 
 /// What was announced for a spell or ability on the stack. [CR 601.2b, 601.2c, 601.2d]
@@ -1203,7 +1210,7 @@ pub struct Turn {
     pub(crate) past: Shared<Arc<crate::past::Past>>,
     #[serde(default)]
     pub(crate) past_before: Shared<Arc<crate::past::Past>>,
-    /// The same of the last turn that each player had.
+    /// The same of all turns since the last one of each player, that one too.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub(crate) past_of: Vec<(PlayerId, Shared<Arc<crate::past::Past>>)>,
     /// Effects of static abilities that players ignore this turn. [CR 116.2d]
@@ -1748,6 +1755,20 @@ impl Game {
     /// [CR 613.2b, 613.2c, 708.2, 708.10]
     pub(crate) fn base_chars<'a>(&'a self, o: &'a Object) -> &'a Arc<Chars> {
         o.face_down.as_ref().map_or_else(|| self.face_up_chars(o), |f| &f.chars)
+    }
+    /// The names of the doors of a Room that are unlocked. [CR 709.5c]
+    pub(crate) fn unlocked_names(&self, id: ObjId) -> Vec<String> {
+        let o = self.obj(id);
+        if o.zone != Zone::Battlefield || o.face_down.is_some() {
+            return vec![];
+        }
+        match self.before_status(o).other.as_deref() {
+            Some(Sides { layout: Layout::Room, each, .. }) => (0..2)
+                .filter(|i| o.doors >> i & 1 == 1)
+                .map(|i: usize| each[i].name.to_string())
+                .collect(),
+            _ => vec![],
+        }
     }
     /// The same if it were face up. [CR 708.8]
     pub(crate) fn face_up_chars<'a>(&'a self, o: &'a Object) -> &'a Arc<Chars> {

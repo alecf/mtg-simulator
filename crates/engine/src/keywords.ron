@@ -1265,9 +1265,13 @@
     Saddle: [Activated(
         cost: [TapUntapped(
             what: [Type(Creature), ControlledBy(You), Other], total: (Power, Given), act: Saddle,
+            slot: "#name",
         )],
         sorcery_speed: true,
-        body: (effects: [Lasting(what: This, does: [Become(Saddled)])]),
+        body: (effects: [
+            Lasting(what: This, does: [Become(Saddled)]),
+            Did(act: BecomeSaddled, who: You, what: This, count: Count(Slot("#name"))),
+        ]),
     )],
 
     // That it stops being a creature is seen to as it becomes attached. [CR 702.151a]
