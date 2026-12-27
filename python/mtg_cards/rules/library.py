@@ -233,6 +233,10 @@ def all_named(parser: object, abilities: list[str]) -> list[str]:
             )
             if added and added[2] == m[1]:
                 continue
+            # In the rules for it, that is the next spell itself.
+            of_next = m[1] == "it" and (at := before.rfind("NextSpell(")) >= 0
+            if of_next and closing(text, at + len("NextSpell")) > m.start():
+                continue
             if f': "{m[1]}"' not in before and not each:
                 raise Refused(f"what {m[1]!r} is")
     return abilities
