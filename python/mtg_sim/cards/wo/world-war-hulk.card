@@ -1,0 +1,45 @@
+// World War Hulk | 976161c1
+(name: "World War Hulk", mana_cost: "{3}{G}{G}", types: [Enchantment], subtypes: ["Saga"], abilities: [Named(word: Chapter, n: N(1), ability: Spell(effects: [Remember(slot: "turn", value: TurnNumber), Remember(slot: "cast", value: HowOften(when: Casts(who: You, what: [Type(Creature), OneOf([Color(Red), Color(Green)])]))), Rules(rules: [MayPayFor(who: You, what: [Type(Creature), OneOf([Color(Red), Color(Green)])], cost: [])], until: While(AllOf([Compare(TurnNumber, Eq, Stored("turn")), Compare(HowOften(when: Casts(who: You, what: [Type(Creature), OneOf([Color(Red), Color(Green)])])), Eq, Stored("cast"))])))])), Named(word: Chapter, n: N(2), ability: Spell(targets: [(what: [Type(Creature), ControlledBy(You)])], effects: [PutCounters(kind: "+1/+1", count: N(3), on: Target(0))])), Named(word: Chapter, n: N(3), ability: Spell(targets: [(what: [Type(Creature), ControlledBy(You)])], effects: [Lasting(what: Target(0), does: [Multiply(power: 2, toughness: 2)]), Lasting(what: Target(0), does: [Gain([Keyword(Trample)])])]))])
+
+- the next one is free, and only that one
+me hand: World War Hulk; Craw Wurm; Craw Wurm; Serra Angel; Shock
+me lands: 2 Mountain; 3 Forest
+cast World War Hulk
+= me cant cast Serra Angel
+= me cant cast Shock
+cast Craw Wurm
+= me board Craw Wurm; World War Hulk
+= me cant cast Craw Wurm
+
+- a red one, after one was cast already
+me hand: World War Hulk; Raging Goblin; Raging Goblin; Raging Goblin
+me lands: 1 Mountain; 5 Forest
+cast Raging Goblin
+= me cant cast Raging Goblin
+cast World War Hulk
+cast Raging Goblin
+= me cant cast Raging Goblin
+
+- only this turn
+me hand: World War Hulk; Craw Wurm; Raging Goblin
+me lands: 5 Forest
+cast World War Hulk
+= me can cast Craw Wurm
+= me can cast Raging Goblin
+to opp main
+to my upkeep
+to my main
+= me cant cast Craw Wurm
+
+- counters, and doubled
+me hand: World War Hulk
+me: Hill Giant
+cast World War Hulk
+to opp main
+to my main
+= Hill Giant 6/6
+to opp main
+to my main
+= Hill Giant 12/12
+= Hill Giant has trample
+= me graveyard World War Hulk

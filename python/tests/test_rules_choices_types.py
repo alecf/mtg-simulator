@@ -48,11 +48,12 @@ def test_spells_of_the_chosen_type_cost_less() -> None:
     assert paid == {"Creature": 1, "Sorcery": 2}
 
 
-def test_as_many_as_have_so_much_power() -> None:
+@pytest.mark.parametrize("others", ["all other creatures they control", "the rest"])
+def test_as_many_as_have_so_much_power(others: str) -> None:
     name = new(
-        "Test Slaughter",
+        f"Test Slaughter of {others.title()}",
         "Each player chooses any number of creatures they control with total power 4 or less, then "
-        "sacrifices all other creatures they control.",
+        f"sacrifices {others}.",
         "Sorcery",
     )
     # Two and one are three; with three more it would be too much.

@@ -40,3 +40,18 @@ me graveyard: Shock
 activate Tamiyo, Seasoned Scholar #2 -> Shock
 = me hand Shock; Llanowar Elves
 = me cant cast Llanowar Elves
+
+- a clue
+me: Tamiyo, Inquisitive Student
+opp: Hill Giant
+attack Tamiyo, Inquisitive Student
+= Tamiyo, Inquisitive Student has flying
+= me board Tamiyo, Inquisitive Student; Clue
+
+- half the library
+me: Tamiyo, Inquisitive Student (transformed) (loyalty 7)
+activate Tamiyo, Seasoned Scholar #2
+= me library 15
+to my end
+to opp main
+= me hand 15 Wastes
