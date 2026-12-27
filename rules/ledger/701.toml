@@ -229,9 +229,11 @@ hash = "2b67784947e2"
 status = "implemented"
 code = [
   "crates/engine/src/event.rs::lower",
+  "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [
   "crates/cards/tests/rules/doing.rs::not_destroyed",
+  "crates/cards/tests/rules/settled_doubts.rs::destroyed_this_way",
 ]
 
 ["701.8c"]
@@ -663,6 +665,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/libraries.rs::milling",
+  "crates/cards/tests/rules/more_ways.rs::as_many_for_each_player_as_they_have",
 ]
 
 ["701.17b"]
@@ -759,6 +762,7 @@ note = "The heading; 701.19a-c hold the rules."
 code = [
   "crates/engine/src/card.rs::def",
   "crates/engine/src/replace.rs::apply_to",
+  "crates/engine/src/resolve.rs::carry_out",
 ]
 
 ["701.19a"]
@@ -776,6 +780,7 @@ tests = [
   "crates/cards/tests/rules/replacing.rs::regenerating",
   "crates/cards/tests/rules/replacing.rs::regenerating_in_combat",
   "crates/cards/tests/rules/replacing.rs::regenerating_others",
+  "crates/cards/tests/rules/settled_doubts.rs::destroyed_this_way",
 ]
 
 ["701.19b"]
@@ -1015,6 +1020,7 @@ tests = [
   "crates/cards/tests/rules/details.rs::searching_two_zones_for_one_card",
   "crates/cards/tests/rules/libraries.rs::searching_for_a_basic_land",
   "crates/cards/tests/rules/libraries.rs::splinter",
+  "crates/cards/tests/rules/small_words.rs::finding_fewer_in_the_open",
   "crates/cards/tests/rules/tokens.rs::lander",
   "crates/cards/tests/rules/wanted.rs::cards_with_different_names",
 ]
@@ -1043,6 +1049,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/libraries.rs::searching_for_any_card",
+  "crates/cards/tests/rules/small_words.rs::finding_fewer_in_the_open",
 ]
 
 ["701.23e"]
@@ -1734,6 +1741,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/actions.rs::proliferate",
+  "crates/cards/tests/rules/more_ways.rs::what_got_counters_by_proliferating",
 ]
 
 ["701.34b"]

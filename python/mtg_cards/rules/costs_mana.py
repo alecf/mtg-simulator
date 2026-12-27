@@ -186,8 +186,9 @@ def one_spell(t: Text, p: str) -> str:
             said = m2[2]
         if said:
             if said.startswith("kicked"):
-                # `PaidFor` knows neither multikicker nor kickers that a card has two of. [CR 702.33c]
-                raise Refused("kicked spells")
+                # Also with multikicker, or with one of two kicker costs. [CR 702.33c, 702.33d]
+                what.append('PaidFor("Kicker")')
+                said = said.removeprefix("kicked").strip()
             if said.startswith("monocolored"):
                 what += ["Not(Colorless)", "Not(Multicolored)"]
                 said = said.removeprefix("monocolored").strip()

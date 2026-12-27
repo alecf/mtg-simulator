@@ -292,6 +292,7 @@
             min: N(0), max: N(1000000), slot: "#mine",
         ),
         OneMoreOfEach(Slot("#mine")),
+        ThisWay("#out"),
         Did(act: Proliferate, who: Slot("#who")),
     ],
 

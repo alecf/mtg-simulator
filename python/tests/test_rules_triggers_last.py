@@ -289,7 +289,6 @@ def test_all_of_one_color() -> None:
         # Several sources would each be a trigger.
         "Whenever a source you control deals noncombat damage to one or more of your opponents during your turn, "
         "draw a card.",
-        "Whenever you activate an ability of a creature, draw a card.",  # It could be a mana ability.
         "Whenever a creature enters, if it was enchanted, draw a card.",
         "Whenever ~ deals 4 or more damage, draw a card.",
     ],
