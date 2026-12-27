@@ -16,37 +16,65 @@
   #setup { max-width: 520px; margin: 0 auto; padding: 32px 16px; }
   #setup textarea { width: 100%; height: 52vh; padding: 10px; }
   #problem { color: #ffb4a0; white-space: pre-line; }
-  #game { height: 100vh; display: grid; grid-template-columns: 1fr 290px; }
+  #game { --hand: clamp(96px, 15.5vh, 170px); height: 100vh; display: grid; grid-template-columns: 1fr 290px; }
   #table { display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 10px; gap: 8px; }
   #bar { display: flex; gap: 4px 14px; align-items: baseline; align-content: start; flex-wrap: wrap; }
   #bar b { font-size: 16px; }
-  .player.active b { color: #ecba5b; }
   #top { display: grid; grid-template-columns: 1fr auto 1fr; gap: 14px; }
   #opponents { display: flex; gap: 14px; }
-  .opponent { display: flex; align-items: center; gap: 10px; padding: 3px 12px 3px 3px; border-radius: 40px; background: none; border: 2px solid transparent; }
-  .opponent:disabled { opacity: 1; } .opponent.can { border-color: #ffd36e; box-shadow: 0 0 0 3px #ffd36e66; }
-  .opponent .icon { position: relative; width: 60px; height: 60px; border-radius: 50%; background: #6b3f4c; border: 2px solid #a4aeb5; }
-  .opponent.active .icon { border-color: #ecba5b; }
-  .opponent svg { width: 100%; height: 100%; border-radius: 50%; display: block; }
-  .opponent .life { position: absolute; left: 50%; bottom: -5px; transform: translateX(-50%); min-width: 30px; padding: 0 6px; border-radius: 10px; background: #14181b; color: #fff; font-size: 17px; font-weight: 700; text-align: center; }
-  .opponent .about { font-size: 12px; color: #a4aeb5; } .opponent .about b { display: block; font-size: 14px; color: #e9e6de; }
-  .field { display: flex; flex-direction: column; gap: 6px; overflow: auto; background: #293137; border-radius: 8px; padding: 12px 16px; }
-  #mine { flex: 1; } #mine .row:first-child { margin-top: auto; }  /* At the bottom, but what is too much can be scrolled to. */
-  .field .row { flex: none; }
-  #theirs { max-height: 24vh; }
+  .player { display: flex; align-items: center; gap: 10px; padding: 3px 12px 3px 3px; border-radius: 40px; background: none; border: 0; }
+  .player:disabled { opacity: 1; }
+  .player .icon { position: relative; width: 60px; height: 60px; border-radius: 50%; background: #6b3f4c; border: 2px solid #a4aeb5; }
+  .player.active .icon { border-color: #ecba5b; }
+  .player svg { width: 100%; height: 100%; border-radius: 50%; display: block; }
+  .player .life { position: absolute; left: 50%; bottom: -5px; transform: translateX(-50%); min-width: 30px; padding: 0 6px; border-radius: 10px; background: #14181b; color: #fff; font-size: 17px; font-weight: 700; text-align: center; }
+  .player .about { font-size: 12px; color: #a4aeb5; } .player .about b { display: block; font-size: 14px; color: #e9e6de; }
+  #me .player { flex-direction: column; gap: 9px; width: 92px; padding: 4px 0 0; border-radius: 8px; text-align: center; }
+  #me .icon { background: #3f5a6b; width: 66px; height: 66px; } #me .mana { color: #e9e6de; font-weight: 600; }
+  /* The place of everything on it is computed by arrange(). */
+  #board { flex: 1; min-height: 0; position: relative; }
+  .field { position: absolute; left: 0; right: 0; background: #293137; border-radius: 8px; }
+  .band { position: absolute; border-radius: 6px; background: #20272c; }
+  .unit { position: absolute; transition: none; }
+  .unit:hover, .unit:focus-within { z-index: 2; }
+  .unit.forward { transform: translateY(-4px); } #theirs .unit.forward { transform: translateY(4px); }
+  .turn { position: absolute; inset: 0; } .turned > .turn { transform: rotate(8deg) scale(var(--turned)); }
+  .turned img { filter: brightness(.74) saturate(.75); } #board .turned .plain { background-image: linear-gradient(#14181b52, #14181b52); }
+  #board .unit .card, .layer { position: absolute; left: 0; width: var(--w); height: var(--h); }
+  .layer { border-radius: 6px; background: #4a555d; border: 1px solid #14181b; }
+  #board .unit .card { padding: 0; } .unit .card.plain { border: 1px solid #14181b66; } .unit .card.pictured img { border-radius: 0; object-position: 50% 0; transform: scale(1.04); }
+  /* Its name is written over it, and under that begins what is painted. */
+  .unit .card.named img { width: 116%; height: auto; margin: calc(16px - var(--w) * .17) 0 0 -8%; flex: none; }
+  .unit .card.pictured:not(.named) .middle { margin-top: calc(var(--w) * .12); }
+  /* What there is to know is written on the part that no other card covers. */
+  .over { position: absolute; left: 0; top: 0; bottom: 0; width: var(--seen); display: flex; flex-direction: column; padding: 3px; }
+  .over .plate { flex: none; font-size: 11px; line-height: 14px; font-weight: 600; padding: 0 2px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .pictured .plate { background: #14181be8; color: #f4f1ea; border-radius: 3px; }
+  .plain .plate.two { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .over .middle { display: flex; justify-content: space-between; align-items: flex-start; gap: 3px; margin-top: 2px; }
+  .over .chips { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; min-width: 0; }
+  .over .chips span { max-width: 100%; font-size: 10px; line-height: 13px; font-weight: 600; padding: 0 4px; border-radius: 3px; background: #14181be0; color: #fff; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .many-of { position: absolute; top: -8px; left: calc(var(--seen) + 5px); transform: translateX(-100%); padding: 0 5px; border-radius: 9px; background: #f4f1ea; color: #14181b; font-size: 13px; line-height: 18px; font-weight: 700; box-shadow: 0 0 0 1px #14181b; }
+  /* Where the next card begins, it would cover the name. */
+  .many-of.low { top: 19px; left: calc(var(--seen) - 2px); }
+  .over .type { font-size: 10px; line-height: 13px; order: -1; } .over .plate { order: -2; } .over .type { padding: 0 2px; } .over .text { padding: 2px 2px 0; }
+  .over .foot { margin-top: auto; display: flex; align-items: flex-end; justify-content: space-between; gap: 2px; }
+  .over .foot .size { margin: 0 0 0 auto; padding: 0 5px; border-radius: 4px; font-size: 13px; line-height: 17px; background: #14181be0; color: #fff; position: static; }
+  .marks { display: flex; gap: 2px; } .marks svg { width: 17px; height: 17px; padding: 2px; border-radius: 4px; display: block; }
+  .marks .attacking { background: #e8483a; } .marks .blocking { background: #3f7fc0; } .marks .targeted { background: #ff9a3c; }
   .row { display: flex; flex-wrap: wrap; gap: 6px; min-height: 0; }
   #bottom { display: flex; gap: 14px; align-items: flex-end; }
   /* Cards overlap when there are too many for the width. */
-  #hand { flex: 1; min-width: 0; min-height: 168px; display: flex; gap: 6px; padding: 2px; }
-  .slot { flex: 0 1 126px; min-width: 0; } .slot:last-child { flex-shrink: 0; }
+  #hand { flex: 1; min-width: 0; min-height: calc(var(--hand) * 1.4); display: flex; gap: 6px; padding: 2px; }
+  .slot { flex: 0 1 var(--hand); min-width: 0; } .slot:last-child { flex-shrink: 0; }
   .slot:hover, .slot:focus-within { z-index: 1; }
   #piles { display: flex; gap: 8px; }
-  .pile { width: 104px; padding: 0; background: none; border: 0; border-radius: 6px; font-size: 12px; }
+  .pile { width: calc(var(--hand) * .84); padding: 0; background: none; border: 0; border-radius: 6px; font-size: 12px; }
   .pile:hover:not(:disabled) { background: none; }
-  .pile .top { height: 140px; border-radius: 6px; }
+  .pile .top { height: calc(var(--hand) * 1.16); border-radius: 6px; }
   .pile .top.none { border: 2px dashed #56626b; }
-  .pile .top .card { width: 104px; height: 140px; box-shadow: 2px 2px 0 #56626b; }
-  .pile.can .top { outline: 2px solid #ffd36e; }
+  .pile .top .card { width: 100%; height: 100%; }
+  .pile .top { box-shadow: 2px 2px 0 #56626b; } .pile .top.none { box-shadow: none; }
   .pile .title { display: block; padding: 3px 0 0; font-size: 11px; color: #a4aeb5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .pile:hover:not(:disabled) .title { color: #e9e6de; }
   .pile:disabled { opacity: .6; }
@@ -71,20 +99,31 @@
   .card .small { font-size: 10px; } .card .text { flex: 0 1 auto; min-height: 0; margin-top: 3px; padding-top: 3px; border-top: 1px solid #1f1d1a33; font-size: 10px; line-height: 1.25; overflow: hidden; white-space: pre-line; overflow-wrap: anywhere; }
   .card .text.long { -webkit-mask: linear-gradient(#000 75%, transparent); mask: linear-gradient(#000 75%, transparent); }
   .card .notes { font-weight: 600; } .card .missing { font-style: italic; } .card .size { margin-top: auto; text-align: right; font-weight: 700; font-size: 14px; }
-  .card.tapped { opacity: .6; transform: rotate(10deg); } .card.tapped::after { content: "tapped"; position: absolute; left: 6px; bottom: 4px; font-size: 10px; font-weight: 600; }
-  .card.can { border-color: #ffd36e; box-shadow: 0 0 0 2px #ffd36e66; cursor: pointer; }
+  #hand .card .size { text-align: left; }
+  #hand .card.pictured .size { display: none; }  /* The next card would cover it, and the picture has it. */
+  #hand .card { width: var(--hand); height: calc(var(--hand) * 1.4); }
+  /* Soft edges that can be told apart, also when there are several, and not only by their colour:
+     yellow is thin and close, red is a wide even band, orange is dashed. */
+  .can, .attacking, .blocking, .chosen, .targeted { --none: 0 0 #0000; }
+  .can { --yellow: 0 0 0 2px #ffd36e, 0 0 6px 4px #ffd36e59; cursor: pointer; }
+  .attacking { --red: 0 0 0 5px #f0564899, 0 0 11px 7px #ff4b3a80; }
+  .blocking { --red: 0 0 0 5px #5aa3e899, 0 0 11px 7px #4d9be680; }
+  .chosen { --red: 0 0 0 5px #7fd6b199, 0 0 11px 7px #6fcaa566; }
+  .targeted { --orange: 0 0 11px 7px #ff8f2e80; }
+  .card.can, .card.attacking, .card.blocking, .card.chosen, .card.targeted, .pile.can .top, .pile.targeted .top, .stacked.can, .stacked.targeted,
+  .player.can .icon, .player.targeted .icon { box-shadow: var(--yellow, var(--none)), var(--red, var(--none)), var(--orange, var(--none)); }
+  .card.targeted, .pile.targeted .top, .stacked.targeted, .player.targeted .icon { outline: 2px dashed #ffa04a; outline-offset: 3px; }
+  .card.targeted.attacking, .card.targeted.blocking, .card.targeted.chosen { outline-offset: 6px; }
+  .stacked { border-radius: 4px; padding: 2px 4px; } .stacked.can, .stacked.targeted { margin: 8px 6px; }
   .card.pictured { height: 176px; padding: 0; border: 0; background: #14181b; }
   .card.pictured img { width: 100%; height: 100%; object-fit: cover; object-position: top; pointer-events: none; border-radius: 4.5% / 3.3%; }
-  .card.pictured.can { outline: 3px solid #ffd36e; } .card.pictured.attacking { outline: 3px solid #ff7657; }
   /* What the picture can't show: over it, or below it when large. */
-  .card.pictured .notes { position: absolute; left: 4px; right: 4px; top: 22px; } .card.pictured .notes span, .card.pictured .size, .card.pictured.tapped::after { background: #14181be0; color: #fff; padding: 1px 5px; border-radius: 4px; }
+  .card.pictured .notes { position: absolute; left: 4px; right: 4px; top: 22px; } .card.pictured .notes span, .card.pictured .size { background: #14181be0; color: #fff; padding: 1px 5px; border-radius: 4px; }
   .card.pictured .size { position: absolute; right: 4px; bottom: 4px; }
-  .pile .card.pictured { height: 145px; }
   #preview .card.pictured { height: auto; min-height: 0; padding: 0; overflow: auto; }
   #preview .card.pictured img { height: auto; aspect-ratio: 488 / 680; flex: none; }
   #preview .card.pictured .below { padding: 8px 12px 10px; background: #20262b; color: #e9e6de; }
   #preview .card.pictured .below > * { position: static; } #preview .card.pictured .below .text { border-color: #e9e6de33; }
-  .card.attacking { outline: 2px solid #ff7657; }
   #side { background: #181d21; padding: 12px; display: flex; flex-direction: column; gap: 10px; overflow: auto; }
   #question { font-size: 16px; font-weight: 600; }
   #options { display: flex; flex-direction: column; gap: 5px; }
@@ -121,9 +160,9 @@
 <div id="game" hidden>
   <div id="table">
     <div id="top"><div id="bar"></div><div id="opponents"></div></div>
-    <div id="theirs" class="field"></div>
-    <div id="mine" class="field"></div>
+    <div id="board"><div id="theirs" class="field"></div><div id="mine" class="field"></div></div>
     <div id="bottom">
+      <div id="me"></div>
       <div id="hand"></div>
       <div id="piles"></div>
     </div>
@@ -215,10 +254,12 @@ function askClaude(why = {}) {
 }
 
 /** What is true of it now and not printed on it. */
-function notesOf(c) {
-  const notes = [...describe(c).more, ...Object.entries(c.counters).map(([k, n]) => `${n} ${k}`)];
-  if (c.damage) notes.push(`${c.damage} damage`);
-  if (c.sick && !c.keywords.includes("Haste")) notes.push("summoning sick");
+function notesOf(c, short = false) {
+  const notes = Object.entries(c.counters).map(([k, n]) => `${n} ${k}`);
+  if (c.damage) notes.push(short ? `−${c.damage}` : `${c.damage} damage`);
+  notes.push(...describe(c).more);
+  // It matters only to creatures.
+  if (c.sick && c.types.includes("Creature") && !c.keywords.includes("Haste")) notes.push(short ? "sick" : "summoning sick");
   return notes;
 }
 
@@ -246,8 +287,6 @@ function face(c, large = false) {
   const land = c.types.includes("Land") && !c.types.includes("Creature");
   const color = c.colors.length > 1 ? "many" : c.colors[0] ?? "";
   const e = c.image ? pictured(c, large) : el("div", `card ${land ? "land" : color}`);
-  if (c.tapped) e.classList.add("tapped");
-  if (game.attacking.includes(c.id)) e.classList.add("attacking");
   if (c.image) return e;
   const name = el("div", "name");
   if (c.cost) name.append(el("span", "cost", c.cost));
@@ -316,7 +355,6 @@ function enlarges(e, c) {
 function enlarge(e, c, how) {
   shrink();
   const p = $("preview"), at = e.getBoundingClientRect(), large = face(c, true);
-  large.classList.remove("tapped", "attacking");
   p.replaceChildren(large);
   // While a dialog is open, only what is inside it can be clicked.
   ($("viewer").open ? $("viewer") : document.body).append(p);
@@ -338,33 +376,350 @@ function fade() {
     t.classList.toggle("long", t.scrollHeight > t.clientHeight + 1);
 }
 
+/** Makes this do something if an option is about it: that, or a choice from several. */
+function clickable(e, mine, where) {
+  if (!mine.length) return;
+  const act = ev => {
+    if (mine.length === 1) return call("pick", { index: mine[0].index });
+    menu = where; viewing = null; draw();
+  };
+  presses(e, act);
+}
+function presses(e, act) {
+  e.classList.add("can");
+  e.onclick = act;
+  if (e.tagName === "BUTTON") return;
+  e.tabIndex = 0;
+  e.setAttribute("role", "button");
+  e.onkeydown = ev => { if (ev.key === "Enter") act(ev); };
+}
+
+/** The attackers chosen on this page and not declared yet: what each attacks. */
+let attack = new Map(), attackFor = "";
+const pairsOf = id => (game.question?.pairs ?? []).filter(p => p.pair[0] === id);
+function startAttack() {
+  const now = game?.question?.pairs ? JSON.stringify([game.turn, game.question.pairs]) : "";
+  if (now !== attackFor) attack = new Map(game?.question?.must ?? []);
+  attackFor = now;
+}
+const declare = () => call("declare", { pairs: [...attack] });
+
+/** Of a stack, a click takes one creature, or with Shift all of them. */
+function attackWith(ids, all) {
+  const free = ids.filter(id => pairsOf(id).length), some = all ? free : free.slice(0, 1);
+  if (attack.has(free[0])) some.forEach(id => attack.delete(id));
+  else if (pairsOf(free[0]).length > 1) { menu = { attack: free }; draw(); return; }
+  else some.forEach(id => attack.set(...pairsOf(id)[0].pair));
+  draw();
+}
+
+/** What happens to objects and players now, by what they are: attacking, blocking, targeted, or chosen. */
+let going = null;
+function goingOn() {
+  const out = { attacking: new Map(), blocking: new Map(), targeted: new Set(), chosen: new Set(), players: new Set() };
+  const target = t => "Player" in t ? out.players.add(t.Player) : out.targeted.add(t.Object);
+  for (const c of game.stack) c.targets.forEach(target);
+  for (const { kind, what } of game.question?.picked ?? []) {
+    if (kind === "attack") out.attacking.set(what.Object, "");
+    else if (kind === "block") out.blocking.set(what.Object, "");
+    else if (game.question.targets) target(what);
+    else if ("Object" in what) out.chosen.add(what.Object);
+  }
+  for (const a of game.combat) {
+    out.attacking.set(a.card, JSON.stringify([a.target, a.blockers]));
+    for (const b of a.blockers) out.blocking.set(b, `${out.blocking.get(b) ?? ""} ${a.card}`);
+  }
+  for (const [id, what] of attack) out.attacking.set(id, JSON.stringify(what));
+  return out;
+}
+const STATES = ["attacking", "blocking", "targeted", "chosen"];
+const statesOf = id => STATES.filter(s => going[s].has(id));
+
 function drawCard(c) {
   const e = face(c);
-  const mine = options().filter(o => o.card === c.id);
   enlarges(e, c);
-  if (mine.length) {
-    e.classList.add("can");
-    e.tabIndex = 0;
-    e.setAttribute("role", "button");
-    e.onclick = () => {
-      if (mine.length === 1) return call("pick", { index: mine[0].index });
-      menu = c.id; viewing = null; draw();
-    };
-    e.onkeydown = ev => { if (ev.key === "Enter") e.onclick(); };
-  }
+  e.classList.add(...statesOf(c.id));
+  clickable(e, options().filter(o => o.card === c.id), { cards: [c.id] });
   return e;
 }
 
-function field(id, controller) {
-  const all = game.battlefield.filter(c => (c.controller === game.me) === controller);
-  const is = t => c => c.types.includes(t);
-  const creatures = all.filter(is("Creature"));
-  const lands = all.filter(c => is("Land")(c) && !creatures.includes(c));
-  const others = all.filter(c => !creatures.includes(c) && !lands.includes(c));
-  const rows = [creatures, others, lands].filter(r => r.length).map(cards => {
-    const row = el("div", "row"); row.append(...cards.map(drawCard)); return row; });
-  $(id).replaceChildren(...rows);
-  $(id).hidden = !controller && !rows.length;
+/* arrange:begin */
+const PAD = 14, GAP = 10, LINES = 10, ROAD = 24, BESIDE = 40, FIELDS = 8, PEEK = 17, LAYER = 3;
+
+/** Where everything on the battlefield goes. `sides` are the fields from the top, each with its rows
+ * from the top, each with its units: `{ behind, more }`, how many cards are attached to it and how many
+ * layers of a stack are seen. `side.scale` and `row.scale` make cards of it smaller and lower.
+ * Rows that are `back` can be beside each other. Cards first get smaller, then cover each other, at
+ * most so far that `seen` of their width stays visible, and then both. If nothing helps, everything is
+ * made smaller, with what is between the cards: nothing ever leaves its field. */
+function arrange(sides, width, height) {
+  const tries = [];
+  for (let w = Math.round(Math.max(126, Math.min(190, height * .19))); w >= 100; w -= 2) tries.push([w, 1.08, .9, false]);
+  for (let w = 112; w >= 84; w -= 2) tries.push([w, 1.08, .9, true], [w, 1.08, .9, false]);
+  const lower = (w, seen, low) => tries.push([w, seen, low, true], [w, seen, low, false]);
+  for (let seen = .94; seen >= .62; seen -= .04) lower(84, seen, .88);
+  for (let w = 82; w >= 60; w -= 2) lower(w, .62, .86);
+  for (let w = 58; w >= 40; w -= 2) lower(w, .55, .8);
+  const inner = Math.max(1, width - 2 * PAD);
+  for (const [w, seen, low, beside] of tries) {
+    const found = plan(sides, inner, w, seen, beside);
+    // How high cards can be, as a part of their width.
+    const tall = (height - found.fixed) / found.cards;
+    if (tall >= low) return place(sides, found, height, w, Math.min(1.4, tall));
+  }
+  const smaller = o => typeof o === "number" ? o * .85 : Array.isArray(o) ? o.map(smaller)
+    : Object.fromEntries(Object.entries(o).map(([k, v]) => [k, smaller(v)]));
+  return smaller(arrange(sides, width / .85, height / .85));
+}
+
+const peekOf = unit => unit.behind ? Math.min(PEEK, 3 * PEEK / unit.behind) : 0;
+const extraOf = line => Math.max(...line.map(u => u.behind * peekOf(u) + u.more * LAYER));
+
+/** The width for each of two rows beside each other, so that both have few lines. */
+function sharing(groups, room, least, most) {
+  const [a, b] = groups.map(g => g.units.length);
+  let best = null;
+  for (let i = 0; i <= 16; i++) {
+    const share = least + (room - 2 * least) * i / 16;
+    const lines = Math.max(a / most(share), b / most(room - share));
+    const cost = Math.ceil(lines) * 1000 + lines;
+    if (!best || cost < best.cost) best = { cost, share };
+  }
+  return [best.share, room - best.share];
+}
+
+/** In which lines everything goes with cards of this width, and the height that takes: `fixed`
+ * for what is between and behind the cards, and for the cards `cards` times their height. */
+function plan(sides, inner, w0, seen, beside) {
+  let fixed = -FIELDS, cards = 0;
+  const levels = sides.map(side => {
+    const w = w0 * side.scale;
+    const back = beside ? side.rows.filter(r => r.back) : [], rows = [];
+    for (const row of side.rows)
+      if (back.length < 2 || !row.back) rows.push([row]); else if (row === back[0]) rows.push(back);
+    fixed += FIELDS + 2 * PAD + Math.max(0, rows.length - 1) * ROAD;
+    return rows.map(groups => {
+      const room = inner - (groups.length - 1) * BESIDE;
+      // A single card next to many still needs its width.
+      const least = w + 2 * LAYER;
+      const most = share => Math.max(1, Math.floor((share - least) / (seen >= 1 ? w + GAP + 2 * LAYER : w * seen)) + 1);
+      const shares = groups.length < 2 ? [room] : sharing(groups, room, least, most);
+      let x = PAD, highest = 0, most_cards = 0;
+      const out = groups.map((row, i) => {
+        const share = shares[i];
+        const n = Math.ceil(row.units.length / most(share)), each = Math.ceil(row.units.length / n);
+        const lines = Array.from({ length: n }, (_, i) => row.units.slice(i * each, (i + 1) * each)).filter(l => l.length);
+        highest = Math.max(highest, (lines.length - 1) * LINES + lines.reduce((h, l) => h + extraOf(l), 0));
+        most_cards = Math.max(most_cards, lines.length * w * row.scale);
+        const group = { row, x, width: Math.max(1, share), lines };
+        x += share + BESIDE;
+        return group;
+      });
+      fixed += highest; cards += most_cards;
+      return out;
+    });
+  });
+  return { levels, fixed, cards: Math.max(1, cards) };
+}
+
+/** For each side `{ top, height, rows }`, with a row for each that was given. */
+function place(sides, { levels, fixed, cards }, height, w0, tall) {
+  // What is left over goes between the rows of the last side, but not too much of it.
+  const left = Math.max(0, height - fixed - cards * tall);
+  let at = 0;
+  return sides.map((side, i) => {
+    const w = w0 * side.scale, rows = new Map(), final = i === sides.length - 1;
+    const road = ROAD + (final ? Math.min(60, left / side.rows.length) : 0);
+    let y = PAD;
+    levels[i].forEach((groups, j) => {
+      if (j) y += road;
+      const bottoms = groups.map(({ row, x: from, width, lines }) => {
+        const units = [], h = w * row.scale * tall;
+        let bottom = y;
+        lines.forEach((line, k) => {
+          if (k) bottom += LINES;
+          const extra = extraOf(line), ends = w + line.at(-1).more * LAYER;
+          const wide = w + GAP + (line.some(u => u.more) ? 2 * LAYER : 0);
+          const step = line.length > 1 ? Math.max(0, Math.min(wide, (width - ends) / (line.length - 1))) : 0;
+          const x = from + Math.max(0, width - ends - step * (line.length - 1)) / 2;
+          line.forEach((u, n) => {
+            const peek = peekOf(u), own = u.behind * peek + u.more * LAYER;
+            units.push({ x: x + n * step, y: bottom + extra - own, w, h, peek, width: w + u.more * LAYER, height: h + own,
+              seen: n === line.length - 1 ? w : Math.max(1, Math.min(w, step - 2)) });
+          });
+          bottom += h + extra;
+        });
+        const x = Math.min(...units.map(u => u.x)), right = Math.max(...units.map(u => u.x + u.width));
+        rows.set(row, { x: groups.length > 1 ? x : from, width: groups.length > 1 ? right - x : width, top: y, height: bottom - y, units });
+        return bottom;
+      });
+      y = Math.max(...bottoms);
+    });
+    let tallness = y + PAD;
+    if (final) {
+      // It stands at the bottom, near its player.
+      const spare = height - at - tallness;
+      for (const r of rows.values()) { r.top += spare; for (const u of r.units) u.y += spare; }
+      tallness = height - at;
+    }
+    const out = { top: at, height: tallness, rows: side.rows.map(r => rows.get(r)) };
+    at += tallness + FIELDS;
+    return out;
+  });
+}
+/* arrange:end */
+
+/** What is on the battlefield, as it is shown: with what is attached behind it, and what is the same
+ * in every way in one stack. Cards other than lands and tokens are only stacked if `all` are. */
+function unitsOf(cards, all) {
+  const byId = new Map(cards.map(c => [c.id, c]));
+  const host = c => {
+    for (let n = 0; n < 20; n++) {
+      const on = byId.get(c.attached?.Object);
+      if (!on) return c;
+      c = on;
+    }
+    return c;
+  };
+  const units = new Map(cards.filter(c => host(c) === c).map(c => [c.id, { card: c, cards: [c], behind: [] }]));
+  for (const c of cards) if (host(c) !== c) (units.get(host(c).id) ?? units.values().next().value).behind.push(c);
+  const out = [], stacks = new Map();
+  for (const u of units.values()) {
+    const c = u.card, stacks_up = all || c.token || c.types.includes("Land");
+    const key = JSON.stringify([c.like, ...STATES.map(s => going[s].get?.(c.id) ?? going[s].has(c.id))]);
+    const same = stacks_up && !u.behind.length && stacks.get(key);
+    if (same) { same.cards.push(c); continue; }
+    if (stacks_up && !u.behind.length) stacks.set(key, u);
+    out.push(u);
+  }
+  return out;
+}
+
+const rowOf = c => c.types.includes("Creature") ? 0 : c.types.includes("Land") ? 2 : 1;
+
+function drawFields() {
+  const { width, height } = $("board").getBoundingClientRect();
+  if (!width || !height) return;
+  let sides, places;
+  for (const all of [false, true]) {
+    const rows = [[[], [], []], [[], [], []]];
+    // What is attached to something is where that is, whoever controls it.
+    for (const u of unitsOf(game.battlefield, all))
+      rows[u.card.controller === game.me ? 1 : 0][rowOf(u.card)].push(u);
+    rows[0].reverse();   // Creatures face each other.
+    sides = rows.map((side, i) => ({ id: i ? "mine" : "theirs", scale: i ? 1 : .88,
+      rows: side.filter(r => r.length).map(units => ({ units: units.map(u => Object.assign(u,
+        { shape: { behind: u.behind.length, more: Math.min(2, u.cards.length - 1) } })), land: rowOf(units[0].card) === 2, back: rowOf(units[0].card) > 0 })) }));
+    sides = sides.filter(s => s.id === "mine" || s.rows.length);
+    places = arrange(sides.map(s => ({ scale: s.scale, rows: s.rows.map(r => ({ scale: r.land ? .8 : 1, back: r.back, units: r.units.map(u => u.shape) })) })), width, height);
+    const roomy = places.every((side, i) => side.rows.every(r => r.units.every(u => u.w >= 84 * sides[i].scale && u.seen >= u.w * .98)));
+    if (roomy) break;
+  }
+  $("theirs").hidden = sides.length < 2;
+  sides.forEach((side, i) => {
+    const at = places[i], f = $(side.id);
+    f.style.top = at.top + "px"; f.style.height = at.height + "px";
+    f.replaceChildren(...side.rows.flatMap((row, j) => {
+      const { x, width, top, height, units } = at.rows[j], band = el("div", "band");
+      const px = { left: x - 9, width: width + 18, top: top - 9, height: height + 18 };
+      for (const [k, v] of Object.entries(px)) band.style[k] = v + "px";
+      return [...(row.land ? [band] : []), ...row.units.map((u, n) => drawUnit(u, units[n]))];
+    }));
+  });
+}
+
+const MARKS = {
+  attacking: '<path d="M2 2l9 9M14 2l-9 9M9 13l4-4M7 13 3 9"/>', blocking: '<path d="M8 2l5 2v4c0 3-2 5-5 6-3-1-5-3-5-6V4z"/>',
+  targeted: '<circle cx="8" cy="8" r="4.5"/><path d="M8 1v4M8 11v4M1 8h4M11 8h4"/>',
+};
+
+function drawUnit(u, at) {
+  at.theirs = u.card.controller !== game.me;
+  const states = statesOf(u.card.id), turned = u.card.tapped;
+  const e = el("div", "unit" + (turned ? " turned" : "") + (states.includes("attacking") ? " forward" : "") + (rowOf(u.card) === 2 ? " on-land" : "")), turn = el("div", "turn");
+  const px = { left: at.x, top: at.y, width: at.width, height: at.height, "--w": at.w, "--h": at.h, "--seen": at.seen };
+  for (const [k, v] of Object.entries(px)) e.style.setProperty(k, v + "px");
+  // Turned, it takes no more room than before, but for a part of the gaps.
+  const a = 8 * Math.PI / 180, [sin, cos] = [Math.sin(a), Math.cos(a)], { width: w, height: h } = at;
+  e.style.setProperty("--turned", Math.min(1, (w + 6) / (w * cos + h * sin), (h + 6) / (w * sin + h * cos)));
+  u.behind.forEach((c, i) => {
+    const b = drawPermanent(c, [c], at, true);
+    b.style.top = i * at.peek + "px";
+    turn.append(b);
+  });
+  const down = u.behind.length * at.peek;
+  for (let i = u.shape.more; i; i--) {
+    const l = el("div", "layer");
+    l.style.left = i * 3 + "px"; l.style.top = down + i * 3 + "px";
+    turn.append(l);
+  }
+  const front = drawPermanent(u.card, u.cards, at, false);
+  front.style.top = down + "px";
+  turn.append(front);
+  if (u.cards.length > 1) {
+    const many = el("div", "many-of" + (at.seen < at.w ? " low" : ""), `×${u.cards.length}`);
+    many.style.marginTop = down + "px";
+    turn.append(many);
+  }
+  e.append(turn);
+  return e;
+}
+
+/** A card on the battlefield, or the first of a stack: what the size leaves room for. */
+function drawPermanent(c, cards, at, behind) {
+  const land = rowOf(c) === 2, color = c.colors.length > 1 ? "many" : c.colors[0] ?? "";
+  const e = el("div", "card " + (c.image ? "pictured" : `plain ${land ? "land" : color}`)), over = el("div", "over");
+  if (c.image) {
+    const img = el("img");
+    img.decoding = "sync"; img.draggable = false; img.alt = ""; img.src = c.image;
+    e.append(img);
+  }
+  // Large pictures can be read themselves.
+  const named = !c.image || behind || at.w < 118 || at.seen < at.w;
+  if (named) {
+    e.classList.add("named");
+    const whose = behind && c.controller === game.me && at.theirs ? " (yours)" : "";
+    over.append(el("div", "plate" + (at.h > 74 && !behind ? " two" : ""), c.name + whose));
+  }
+  const states = statesOf(c.id), says = describe(c);
+  const middle = el("div", "middle"), chips = el("div", "chips"), foot = el("div", "foot");
+  if (!behind) {
+    const notes = notesOf(c, true), room = Math.max(1, Math.floor((at.h - 42) / 14));
+    const shown = notes.length > room ? [...notes.slice(0, room - 1), `+${notes.length - room + 1} more`] : notes;
+    chips.append(...shown.map(n => el("span", "", n)));
+    middle.append(chips);
+    over.append(middle);
+    if (!c.image && at.h > 74) {
+      over.append(el("div", "type", c.type));
+      if (says.text && at.h > 104) over.append(el("div", "text", says.text));
+    }
+    const marks = el("div", "marks");
+    marks.innerHTML = states.filter(s => MARKS[s]).map(s =>
+      `<svg class="${s}" viewBox="0 0 16 16" fill="none" stroke="#14181b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${MARKS[s]}</svg>`).join("");
+    foot.append(marks, ...(c.size ? [el("div", "size", c.size)] : []));
+    over.append(foot);
+  }
+  e.append(over);
+  e.classList.add(...states);
+  enlarges(e, c);
+  const ids = cards.map(x => x.id);
+  if (game.question?.pairs) {
+    if (ids.some(id => pairsOf(id).length)) presses(e, ev => attackWith(ids, ev.shiftKey));
+  } else clickable(e, unlike(options().filter(o => ids.includes(o.card))), { cards: ids });
+  if (cards.length > 1 && game.question?.pairs) e.title = "Click for one of them, Shift and click for all";
+  e.setAttribute("aria-label", [cards.length > 1 ? `${cards.length} ${c.name}` : c.name, c.size, ...notesOf(c),
+    ...(c.tapped ? ["tapped"] : []), ...states].filter(Boolean).join(", "));
+  return e;
+}
+
+/** Without those that say the same about something that is the same in every way. */
+function unlike(all) {
+  const objects = new Map([...game.battlefield, ...game.players[game.me].hand].map(c => [c.id, c.like])), seen = new Set();
+  return all.filter(o => {
+    if (o.card === null || !objects.has(o.card)) return true;
+    const key = JSON.stringify([o.text, objects.get(o.card), statesOf(o.card)]);
+    return !seen.has(key) && seen.add(key);
+  });
 }
 
 /** Everything that lies in a pile, the newest card last. Those that are always there come first. */
@@ -387,6 +742,7 @@ function drawPile(p) {
   const last = p.cards.at(-1);
   if (last) { top.append(face(last)); enlarges(top, last); }
   if (canPick(p)) e.classList.add("can");
+  if (p.cards.some(c => going.targeted.has(c.id))) e.classList.add("targeted");
   e.append(top, el("span", "title", `${p.title} ${p.cards.length}`));
   e.title = p.title;
   e.setAttribute("aria-label", `${p.title}, ${p.cards.length} cards` + (last ? `, ${last.name} on top` : ""));
@@ -421,23 +777,22 @@ function awaitMore() {
 }
 
 const aboutPlayer = p => [`hand ${p.hand_size}`, `library ${p.library_size}`,
-  ...Object.entries(p.counters).map(([k, n]) => `${n} ${k}`), ...(p.mana.length ? [`mana ${p.mana.join("")}`] : [])].join(" · ");
+  ...Object.entries(p.counters).map(([k, n]) => `${n} ${k}`)];
 
 /** An icon with the life total. It can be clicked when an option is about this player, such as a target. */
-function drawOpponent(p, i) {
-  const mine = options().filter(o => o.players.includes(i));
-  const e = el("button", "opponent" + (i === game.active ? " active" : "") + (mine.length ? " can" : ""));
-  const icon = el("span", "icon"), about = el("span", "about");
-  icon.innerHTML = '<svg viewBox="0 0 60 60" fill="#e0b9ad" aria-hidden="true"><circle cx="30" cy="22" r="11"/><path d="M8 60a22 22 0 0 1 44 0z"/></svg>';
+function drawPlayer(p, i) {
+  const me = i === game.me, name = me ? "You" : "Opponent", mine = options().filter(o => o.players.includes(i));
+  const e = el("button", "player" + (i === game.active ? " active" : "") + (going.players.has(i) ? " targeted" : ""));
+  const icon = el("span", "icon"), about = el("span", "about"), mana = p.mana.join("");
+  icon.innerHTML = `<svg viewBox="0 0 60 60" fill="${me ? "#b9d3e0" : "#e0b9ad"}" aria-hidden="true"><circle cx="30" cy="22" r="11"/><path d="M8 60a22 22 0 0 1 44 0z"/></svg>`;
   icon.append(el("span", "life", p.life));
-  about.append(el("b", "", "Opponent"), aboutPlayer(p));
+  about.append(el("b", "", name), ...aboutPlayer(p).slice(me ? 1 : 0).flatMap((a, n) => [...(n ? [me ? el("br") : " · "] : []), a]));
+  if (mana) about.append(el("div", "mana", `mana ${mana}`));
   e.append(icon, about);
-  e.setAttribute("aria-label", `Opponent, ${p.life} life, ${aboutPlayer(p)}` + (mine.length ? `. ${mine[0].text}` : ""));
+  clickable(e, mine, { player: i });
   e.disabled = !mine.length;
-  e.onclick = () => {
-    if (mine.length === 1) return call("pick", { index: mine[0].index });
-    menu = { player: i }; draw();
-  };
+  e.setAttribute("aria-label", [name, `${p.life} life`, ...aboutPlayer(p), ...(mana ? [`mana ${mana}`] : []),
+    ...(going.players.has(i) ? ["targeted"] : [])].join(", ") + (mine.length ? `. ${mine[0].text}` : ""));
   return e;
 }
 
@@ -445,30 +800,31 @@ function draw() {
   shrink();
   $("setup").hidden = !!game; $("game").hidden = !game;
   if (!game) { viewing = null; $("viewer").close(); return; }
-  const bar = [el("b", "", `Turn ${game.turn}${game.extra_turn ? " (extra)" : ""} · ${game.step}`)];
-  const me = game.players[game.me], line = el("span", "player" + (game.me === game.active ? " active" : ""));
-  line.append(el("b", "", `You ${me.life}`), " · " + aboutPlayer(me));
-  $("bar").replaceChildren(...bar, line);
-  $("opponents").replaceChildren(...game.players.flatMap((p, i) => i === game.me ? [] : [drawOpponent(p, i)]));
-  field("theirs", false); field("mine", true);
+  startAttack();
+  going = goingOn();
+  $("bar").replaceChildren(el("b", "", `Turn ${game.turn}${game.extra_turn ? " (extra)" : ""} · ${game.step}`));
+  $("opponents").replaceChildren(...game.players.flatMap((p, i) => i === game.me ? [] : [drawPlayer(p, i)]));
+  $("me").replaceChildren(drawPlayer(game.players[game.me], game.me));
   $("hand").replaceChildren(...game.players[game.me].hand.map(c => {
     const slot = el("div", "slot"); slot.append(drawCard(c)); return slot; }));
   $("piles").replaceChildren(...piles().map(drawPile));
   drawViewer();
+  drawFields();
   fade();
 
   const all = options();
-  const shown = menu === null ? all.filter(o => !o.mana || game.automations.show_mana) : all.filter(o => menu.player === undefined ? o.card === menu : o.players.includes(menu.player));
+  const shown = unlike(menu === null ? all.filter(o => !o.mana || game.automations.show_mana) : all.filter(o => menu.cards ? menu.cards.includes(o.card) : o.players.includes(menu.player)));
   $("question").textContent = game.over
     ? (game.winners.includes(game.me) ? `You won on turn ${game.turn}` : game.winners.length ? "You lost" : "The game is a draw")
     : game.question?.text ?? "Waiting for the other player";
   const quick = primary();
   const whole = game.question && shortcut();
   const all_at_once = el("button", "main", whole?.text);
-  all_at_once.onclick = () => call(whole.action);
-  $("options").replaceChildren(...(whole && menu === null ? [all_at_once] : []), ...shown.map(o => {
-    const b = el("button", o.index === quick ? "main" : "", (o.index === quick && game.question.passing) || o.text);
-    b.onclick = () => call("pick", { index: o.index });
+  all_at_once.onclick = () => whole.act();
+  $("options").replaceChildren(...(whole && menu === null ? [all_at_once] : []), ...(game.question?.pairs ? attackOptions() : shown).map(o => {
+    const main = o.index !== undefined && o.index === quick;
+    const b = el("button", main ? "main" : "", (main && game.question.passing) || o.text);
+    b.onclick = o.act ?? (() => call("pick", { index: o.index }));
     return b;
   }));
   if (menu !== null) {
@@ -486,6 +842,9 @@ function draw() {
       const at = c.targets.map(t => "Player" in t ? (t.Player === game.me ? "you" : "opponent") : known.get(t.Object) ?? "?");
       const line = el("div", "", (c.ability ? `${from ?? "Ability"} — ${c.ability}` : from ? `${from}'s ability` : c.name) + (at.length ? ` → ${at.join(", ")}` : ""));
       enlarges(line, objects.get(c.source) ?? c);
+      line.className += " stacked";
+      line.classList.add(...statesOf(c.id));
+      clickable(line, options().filter(o => o.card === c.id), { cards: [c.id] });
       return line;
     }));
     return [el("h3", "", `${title} (${cards.length})`), row];
@@ -502,8 +861,24 @@ function draw() {
 
 /** What answers the whole question at once, and what space does then. */
 function shortcut() {
-  if (game.question?.attack) return { text: "Attack all", action: "attack_all" };
-  if (game.question?.order) return { text: "Random order", action: "order_randomly" };
+  if (game.question?.pairs && attack.size) return { text: `Attack with ${attack.size}`, act: declare };
+  if (game.question?.attack) return { text: "Attack all", act: () => call("attack_all") };
+  if (game.question?.order) return { text: "Random order", act: () => call("order_randomly") };
+}
+
+/** Attackers are chosen by clicking them. This is the rest, or what the creatures clicked can attack. */
+function attackOptions() {
+  if (menu?.attack) {
+    const ids = menu.attack, put = (some, n) => () => {
+      some.forEach(id => attack.set(...pairsOf(id)[n].pair));
+      menu = null; draw();
+    };
+    return pairsOf(ids[0]).flatMap(({ text }, n) => [{ text, act: put(ids.slice(0, 1), n) },
+      ...(ids.length > 1 ? [{ text: `All ${ids.length}: ${text}`, act: put(ids, n) }] : [])]);
+  }
+  const clear = { text: "Choose none", act: () => { attackFor = ""; draw(); } };
+  return attack.size ? [{ text: "Attack all", act: () => call("attack_all") }, clear]
+    : [{ text: "Don't attack", act: declare }];
 }
 
 /** What space does otherwise. */
@@ -530,7 +905,11 @@ $("automations").onbeforetoggle = e => {
 $("automations").ontoggle = e => { if (e.newState === "open") boxes[0].focus(); };
 
 $("start").onclick = () => call("new", { deck: $("deck").value, images: $("images").checked, automations: chosen() });
-$("undo").onclick = () => call("undo");
+/** First what was chosen only on this page. */
+function undo() {
+  if (game.question?.pairs && attack.size !== game.question.must.length) { attackFor = ""; draw(); } else call("undo");
+}
+$("undo").onclick = undo;
 $("again").onclick = () => call("restart");
 $("same").onclick = () => call("restart", { same_shuffle: true });
 function closeViewer() { viewing = null; shrink(); $("viewer").close(); }
@@ -538,7 +917,7 @@ $("close").onclick = closeViewer;
 $("viewer").onclick = e => { if (e.target === $("viewer")) closeViewer(); };
 // With Escape.
 $("viewer").oncancel = e => { e.preventDefault(); closeViewer(); };
-addEventListener("resize", fade);
+new ResizeObserver(() => { if (game) { drawFields(); fade(); } }).observe($("board"));
 $("leave").onclick = () => { game = null; draw(); };
 addEventListener("keydown", e => {
   if (!game || $("viewer").open || e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
@@ -546,11 +925,11 @@ addEventListener("keydown", e => {
   if (e.target === $("automate") || $("automations").matches(":popover-open")) return;
   if (e.key === " ") {
     e.preventDefault();
-    if (shortcut()) call(shortcut().action);
+    if (shortcut()) shortcut().act();
     else if (primary() !== undefined) call("pick", { index: primary() });
   }
   if (e.key === "Escape") shrink();
-  if (e.key === "z") call("undo");
+  if (e.key === "z") undo();
   if (e.key === "r") call("restart");
 });
 call("state");
