@@ -1166,9 +1166,8 @@ class Text(State):
             act = "Crew" if m[1] == "crewed" else "Saddle"
             return f"HowMany(when: Does(act: {act}, what: [Type(Creature)], to: [This]))"
         if m := re.fullmatch(r"creatures? that convoked (~|this spell|it)", p):
-            # Those that have left the battlefield since have convoked it too [CR 608.2i], which the
-            # engine doesn't count for a static ability.
-            if m[1] == "it" and self.the("it") != "This" or not self.when and not self.spell:
+            # Those that have left the battlefield since have convoked it too. [CR 608.2i]
+            if m[1] == "it" and self.the("it") != "This":
                 raise Refused(p)
             return 'Count(PaidWith("Convoke"))'
         if re.fullmatch(r"cards? you(?:'ve| have) drawn this turn", p):
