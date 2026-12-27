@@ -405,18 +405,30 @@ class Session:
 
     def _markers(self, o: Json) -> list[Json]:
         """What players have that is neither a card nor a counter, with whose it is and a picture."""
-        found = [("The Monarch", o["monarch"]), ("The Initiative", o["initiative"])]
-        found = [(name, p) for name, p in found if p is not None]
+        found: list[tuple[str, int | None, int | None]] = [
+            (name, o[key], None)
+            for name, key in (("The Monarch", "monarch"), ("The Initiative", "initiative"))
+            if o[key] is not None
+        ]
         for i, p in enumerate(o["players"]):
-            found += [("City's Blessing", i)] * ("CitysBlessing" in p["designations"])
-            found += [("The Ring", i)] * bool(p["tempted"])
+            if "CitysBlessing" in p["designations"]:
+                found.append(("City's Blessing", i, None))
+            if p["tempted"]:
+                found.append(("The Ring", i, p["tempted"]))
             if p["speed"]:
-                found.append(("Max Speed" if p["speed"] == 4 else "Start Your Engines!", i))
+                name = "Max Speed" if p["speed"] == 4 else "Start Your Engines!"
+                found.append((name, i, p["speed"]))
         if o["time"]:
-            found.append((o["time"], None))
+            found.append((o["time"], None, None))
+        # `count` is how fast they are, or how often the Ring has tempted them.
         return [
-            {"name": n, "player": p, "image": self.images.helper(n) if self.images else None}
-            for n, p in found
+            {
+                "name": n,
+                "player": p,
+                "count": count,
+                "image": self.images.helper(n) if self.images else None,
+            }
+            for n, p, count in found
         ]
 
     def view(self, player: int) -> Json:
@@ -690,6 +702,11 @@ def label(pick: Json, cards: dict[int, Json], me: int, ask: Asked | None = None)
             known = by in cards and is_kind(cards[by], v["ability"], what)
             text = f": {ability(by, v['ability'])}" if known else ""
             return result(f"Because of {name(by)}{text}", by)
+        case "Counter":
+            # By its place among the kinds that are on it.
+            kinds = sorted(cards[v["on"]]["counters"]) if v["on"] in cards else []
+            which = f"{kinds[v['kind']]} " if v["kind"] < len(kinds) else ""
+            return result(f"{which}counter from {name(v['on'])}", v["on"])
         case "PayWith" if ask and v < len(ways := ask.ways()):
             return result(ways[v])
         case "Sector":
@@ -739,6 +756,11 @@ def label(pick: Json, cards: dict[int, Json], me: int, ask: Asked | None = None)
         case "Object" | "Instead" | "Splice" | "Undo" | "Keep":
             verb = "" if kind == "Object" else words(kind) + " "
             return result(verb + name(v), v)
+        case "Counter" if v["on"] in cards:
+            # What to remove as a cost. The kind is a number, in the order that they are shown in.
+            kinds = [*cards[v["on"]]["counters"]]
+            which = f"{kinds[v['kind']]} " if v["kind"] < len(kinds) else ""
+            return result(f"{which}counter on {name(v['on'])}", v["on"])
         case "Mana" | "PayMana":
             return result(f"{{{LETTERS[v]}}}")
         case "Spend":
