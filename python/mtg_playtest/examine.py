@@ -177,6 +177,8 @@ def dangling(ron: str) -> list[str]:
         for name in set(re.findall(rf'\b{used}\("([^"]+)"\)', ron)):
             if used == "Linked" and f"word: {KEEPS.get(name)}," in ron:
                 continue
+            if name == "it" and "Rules(each: " in ron:
+                continue  # Each of them, in the rules for it.
             if not re.search(made.replace("{}", re.escape(name)), ron):
                 out.append(f'{used}("{name}") is used, but nothing sets it')
     for m in re.finditer(r"\btargets: \[", ron):
