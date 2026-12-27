@@ -8,7 +8,6 @@ import re
 from mtg_cards.parse import COUNTERS, Parser, Refused, Text, line_rule, listing, more, rule
 
 from .statics import clause
-from .statics_combat import creatures
 from .statics_newer import beside
 from .statics_replace import FACTORS, WAYS, Event, event, replaced
 from .statics_spells import WHO, Spells, change, player
@@ -206,16 +205,6 @@ def all_basic_types(t: Text, m: re.Match[str]) -> list[str]:
     """In addition to theirs, as that says "gain"."""
     what = f"All({listing(t.filters(m[1]))})"
     return [f"Lasting(what: {what}, does: [Subtypes(types: {quoted(BASIC)}, keep: true)])"]
-
-
-# ---- What can be aimed at it ----
-
-
-@clause(r"(~|.+?) can't be the targets? of abilities your opponents control")
-def not_for_abilities(p: Parser, m: re.Match[str]) -> list[str]:
-    what = ["This"] if m[1] == "~" else creatures(p, m[1])
-    kinds = "OneOf([ActivatedAbility, TriggeredAbility])"
-    return [f"Cant(what: BeTargeted(what: {listing(what)}, from: [{kinds}], of: Opponents))"]
 
 
 # ---- Several sentences ----
