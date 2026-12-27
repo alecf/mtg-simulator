@@ -1,0 +1,16 @@
+// Portal to Phyrexia | 254a1cd6
+// despite: `keep: true` is "in addition to"
+(name: "Portal to Phyrexia", mana_cost: "{9}", types: [Artifact], abilities: [Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [Sacrifice(who: Opponents, what: [Type(Creature)], count: N(3))])), Triggered(when: Step(step: Upkeep, whose: You), body: (targets: [(what: [In(Graveyard), Type(Creature)])], effects: [Move(what: Target(0), to: Battlefield, under: You, being: [Subtypes(types: ["Phyrexian"], keep: true)])]))])
+
+- one from any graveyard
+me: Portal to Phyrexia
+me graveyard: Memnite; Shock
+opp graveyard: Hill Giant
+start: opp main
+to my upkeep -> Hill Giant
+= me board Portal to Phyrexia; Hill Giant
+= Hill Giant is Phyrexian
+= Hill Giant is Giant
+to opp main
+= me board Portal to Phyrexia; Hill Giant
+= Hill Giant is Phyrexian

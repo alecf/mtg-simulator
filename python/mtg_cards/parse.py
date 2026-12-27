@@ -167,6 +167,11 @@ COUNTERS = r"[+-]\d/[+-]\d|[a-z]+(?: strike)?"
 PT = r"([+-])(\d+|X)/([+-])(\d+|X)"
 MANA = r"(?:\{[^}]+\})+"
 SELF = r"(?:~|it)"
+#: Damage that is dealt to one object, or to a player, by whatever deals it.
+DEALT_ONCE = (
+    r"Damage\(source: \[\], to: \[(?:This|Player|Opponent|Among\((?:You|Host\(This\))\))\]"
+    r"(?:, combat_only: true)?\)"
+)
 PLAYER = (
     r"(?:you|target player|target opponent|each player|each opponent|that player|its controller|"
     r"its owner|that creature's controller)"
@@ -448,6 +453,14 @@ class Text(State):
     notes: dict[str, str] = field(default_factory=dict)
     #: What it triggers on, if it does.
     when: str = ""
+    #: The kind of counters that an effect has just removed, if later ones ask how many.
+    taken: str | None = None
+    #: What was done to `Slot("done")`, and whether those still there have to be left out.
+    done: tuple[str, bool] | None = None
+    #: "Those creatures" that were noted.
+    these: str | None = None
+    #: The one object that a static ability is about.
+    about: str | None = None
     #: The cards that were looked at, found, or moved: see `rules/library.py`.
     seen: Any = None
     #: What the cost was paid with: "sacrificed", for "the sacrificed creature", and that cost.
@@ -520,6 +533,12 @@ class Text(State):
             return [*only_the_last(kinds, [f for found in creatures[::-1] for f in found]), *out]
         return [*kinds, *out]
 
+    def by_host(self) -> bool:
+        """Whether this happens when the enchanted or equipped creature does something."""
+        return self.it == "Triggering" and bool(
+            re.match(r"(?:Attacks|Moves)\(what: \[Among\(Host", self.when or "")
+        )
+
     def noun(self, p: str, card: bool = False) -> list[str]:
         front: list[str] = []
         types = SPELL_TYPES if card else TYPES
@@ -536,12 +555,10 @@ class Text(State):
             f = self.adjective(low)
             if f is None or not rest:
                 break
+            if f == "Other" and not self.targets and self.by_host():
+                f = "Not(Among(Triggering))"  # Than the enchanted creature, not than the Aura.
             if f == "Other" and (self.spell or self.targets or self.it not in (None, "This")):
                 raise Refused("other than which")
-            if f == "Other" and re.match(
-                r"(?:Attacks|Moves)\(what: \[Among\(Host", self.when or ""
-            ):
-                f = "Not(Among(Triggering))"  # Than the enchanted creature, not than the Aura.
             front.append(f)
             p = rest
             if re.match(r"(?:or|and) ", p):
@@ -638,6 +655,8 @@ class Text(State):
             if "max" in self.targets[0]:
                 raise Refused("other than which")
             what.append("Not(Among(Target(0)))")
+        elif m[3] and not self.targets and self.by_host():
+            what.append("Not(Among(Triggering))")
         elif m[3]:
             if self.targets or self.spell or self.it not in (None, "This"):
                 raise Refused("other than which")
@@ -661,9 +680,11 @@ class Text(State):
         }  # fmt: skip
         if p in special:
             return special[p], True
-        if m := re.fullmatch(r"(creature|permanent|nonland permanent) or spell", p):
+        if m := re.fullmatch(
+            r"(creature|permanent|nonland permanent) or spell|spell or ((?:nonland )?permanent)", p
+        ):
             # Where nothing else is named, it would be the battlefield alone.
-            there = ["In(Battlefield)", *self.filters(m[1])]
+            there = ["In(Battlefield)", *self.filters(m[1] or m[2])]
             return [f"OneOf([{all_of(there)}, AllOf([In(Stack), Spell])])"], False
         if m := re.fullmatch(r"(?:(.+) )?spells?(?: with mana value (\d+) or (less|greater))?", p):
             out = ["In(Stack)", "Spell"]
@@ -727,8 +748,16 @@ class Text(State):
     def pronoun(self, p: str) -> str:
         if self.unclear:
             raise Refused(f"which one is {p!r}")
-        objects = [i for i, player in enumerate(self.players) if not player]
+        objects = [
+            i for i, player in enumerate(self.players)
+            if not player and not other_kind(p, self.targets[i])
+        ]  # fmt: skip
         if not objects and p != "it" and self.that_other:
+            return self.that_other
+        if not objects and self.that_other and self.last and self.that_other in self.last:
+            # "Tap that creature and it doesn't untap ...".
+            if self.last != {self.that_other}:
+                raise Refused("which one is 'it'")
             return self.that_other
         if objects:
             if len(objects) > 1 or "max" in self.targets[objects[0]]:
@@ -770,9 +799,10 @@ class Text(State):
             else:
                 raise Refused("which player")
         elif p in ("its controller", "that creature's controller"):
-            who = f"Controller({self.pronoun('that creature')})"
+            of = "that creature" if p.startswith("that") else "that one"
+            who = f"Controller({self.pronoun(of)})"
         elif p == "its owner":
-            who = f"Owner({self.pronoun('that creature')})"
+            who = f"Owner({self.pronoun('that one')})"
         else:
             raise Refused(f"player {p!r}")
         self.subject = who
@@ -917,7 +947,7 @@ class Text(State):
                     f(state, clause, found)
                 if rest:
                     # "Search your library for a card, reveal it, put it into your hand".
-                    if sep == ", " and not LISTED.match(rest):
+                    if sep == ", " and not (LISTED.match(rest) or in_a_row(clause, rest)):
                         raise Refused(clause)
                     if sep in (". ", "."):
                         rest = re.sub(r"^Then ", "", rest)
@@ -927,7 +957,7 @@ class Text(State):
                         found[-1] = found[-1][:-1] + ', slot: "made")'
                     for name_it in NAMED_LATER:
                         found = name_it(found, more)
-                    found = found + more
+                    found = rest_first(found + more)
             except Refused as e:
                 # The shortest clause that isn't understood says the most.
                 failed = e
@@ -1522,6 +1552,13 @@ class Text(State):
             raise Refused(p)
         if "Other" in event and self.it not in (None, "This"):
             raise Refused("other than which")
+        if (
+            "Other" in event
+            and "Casts(" in event
+            and not (self.spell or re.search(r"\bthis spell\b", self.cards.about))
+        ):
+            # A permanent isn't the spell that it was, which would count as another one. [CR 400.7]
+            raise Refused("another than which")
         if re.search(r"Step\(|MainPhase\(|State\(|Triggers|first:", event):
             raise Refused(p)
         if count != "N(1)":
@@ -1724,7 +1761,9 @@ class Text(State):
                 continue
             if t.provided:
                 extra += f"provided: {both(t.provided)}, "
-            extra += "together: true, " if t.together else ""
+            # What several sources deal to it at once is damage it is dealt once. [CR 603.2c]
+            once = " dealt " in event and re.fullmatch(DEALT_ONCE, when) and not t.provided
+            extra += "together: true, " if t.together or once else ""
             if t.per_turn:
                 if "per_turn" in extra:
                     raise Refused(text)
@@ -1818,13 +1857,17 @@ class Text(State):
             self.it, self.much = "This", "TriggeringAmount"
             if to != "Type(Creature)":
                 self.that_player = "TriggeringOther"
+            else:
+                self.that_other = "TriggeringOther"
             return f"Damage(source: [This], to: [{to}]{', combat_only: true' if m[1] else ''})"
         if p == "~ is dealt damage":
             self.it, self.much = "This", "TriggeringAmount"
             return "Damage(source: [], to: [This])"
         if p in ("equipped creature attacks", "enchanted creature attacks"):
+            self.it = "Triggering"
             return "Attacks(what: [Among(Host(This))])"
         if p in ("enchanted creature dies", "equipped creature dies"):
+            self.it, self.moved = "Triggering", True
             return "Moves(what: [Among(Host(This))], from: Battlefield, to: Graveyard)"
         for read in (Text.either_event, Text.while_so, Text.steps, Text.done_by, Text.happens_to):
             state = self.copy()
@@ -3120,6 +3163,10 @@ def transform(t: Text, m: re.Match[str]) -> list[str]:
 def may(t: Text, m: re.Match[str]) -> list[str]:
     if ". " in m[1] or re.match(r"(?:play|cast|pay|look|reveal|choose|have) ", m[1]):
         raise Refused(m[1])
+    if re.search(r"(?:, then|,? and) you may ", m[1]):
+        raise Refused(m[1])  # Another choice, whatever this one was.
+    if re.search(r" at the beginning of (?:the|your) next ", m[1]):
+        raise Refused("whether it is decided now or then")
     return [f"May(then: {listing(t.effects(m[1] + '.'))})"]
 
 
@@ -4354,10 +4401,12 @@ def other_condition(t: Text, p: str) -> str | None:
 TOKEN_ONLY = (
     "Army",
     "Balloon",
+    "Blinkmoth",
     "Camarid",
     "Caribou",
     "Deserter",
     "Graveborn",
+    "Llama",
     "Orb",
     "Pentavite",
     "Pincher",
@@ -4480,6 +4529,10 @@ def abilities_in(t: Text, text: str, own: bool = False) -> list[str]:
         elif item == "protection from the chosen color" and t.chose:
             t.chosen("color")
             out.append(CHOSEN_COLOR)
+        elif m := re.fullmatch(r"(protection|hexproof) from that color", item):
+            t.chosen("color", that=True)
+            word = "Protection" if m[1] == "protection" else "HexproofFrom"
+            out.append(CHOSEN_COLOR.replace("Protection", word))
         elif item == "protection from the color of your choice":
             raise Refused(item)  # See `choices`.
         else:
@@ -4567,6 +4620,8 @@ def one_thing(t: Text, p: str, out: Said, own: bool, value: str | None) -> None:
                 v = number_of(n)
                 parts.append(f"{name}: {v if sign == '+' else negative(v)}")
         out.does.append(f"Boost({', '.join(parts)})")
+    elif m := re.fullmatch(r"(gain|lose)s? all creature types", p):
+        out.does.append("EverySubtype(Creature)" if m[1] == "gain" else "LoseSubtypes(Creature)")
     elif m := re.fullmatch(r"(?:gains?|has|have) (.+)", p):
         base = re.fullmatch(r"base (.+)", m[1])
         if base:
@@ -4965,7 +5020,7 @@ def your_spells(t: Text, kind: str) -> str:
 TOKEN = re.compile(
     rf"({NUM}) (tapped )?(?:and attacking )?(legendary )?(?:(\d+|X)/(\d+|X) )?"
     rf"(?:({COLOR_WORDS}(?:(?:, |,? and ){COLOR_WORDS})*|colorless) )?((?:[A-Z][\w'-]* )*)"
-    r"((?:artifact |enchantment |creature |land )+)tokens?(?: named ([A-Z][\w' ,-]*?))?( that's all colors)?"
+    r"((?:artifact |enchantment |creature |land )+)tokens?(?: named ([A-Z](?:(?! for each )[\w' ,-])*?))?( that's all colors)?"
     r"(?: with (.+?))?( (?:that's|that are) tapped and attacking)?"
 )
 
@@ -5067,13 +5122,35 @@ def new_token(
 MADE = 'Slot("made")'
 
 
+def other_kind(p: str, target: str) -> bool:
+    """Whether "that land" can't be this target, as that is a creature."""
+    kind = p.removeprefix("that ").capitalize()
+    types = re.findall(r"Type\((\w+)\)", re.sub(r"Not\(Type\(\w+\)\)", "", target))
+    return kind in ("Land", "Artifact", "Creature") and bool(types) and kind not in types
+
+
 def refers(refs: str) -> set[str]:
-    return set(re.findall(r"Target\(\d+\)|\bThis\b|\bTriggering\b|Slot\(\"[^\"]+\"\)", refs))
+    return set(
+        re.findall(r"Target\(\d+\)|\bThis\b|\bTriggering(?:Other)?\b|Slot\(\"[^\"]+\"\)", refs)
+    )
 
 
 def about_these(found: list[str]) -> set[str]:
     """What effects are about, except for what they find or choose themselves."""
     return {x for x in refers(str(found)) if not x.startswith("Slot(")}
+
+
+def rest_first(effects: list[str]) -> list[str]:
+    """What is put on top of a library is another object from then on, so "the rest", which is what
+    isn't that, has to go first. [CR 400.7]"""
+    out = list(effects)
+    for i in range(len(out) - 1):
+        rest = re.match(
+            r"Move\(what: Those\(Slot\(.*, to: (?:Graveyard|Exile|Hand|Library, bottom)", out[i + 1]
+        )
+        if rest and re.fullmatch(r'Arrange\(Slot\("[^"]+"\)\)', out[i]):
+            out[i], out[i + 1] = out[i + 1], out[i]
+    return out
 
 
 def goes_on(t: Text, clause: str, found: list[str], new: bool) -> bool:
@@ -5115,6 +5192,17 @@ def goes_on(t: Text, clause: str, found: list[str], new: bool) -> bool:
         settled = False  # They aren't "artifacts your opponents control" any more.
     t.they = group[1] if group and settled else None
     return t.made is not None
+
+
+def in_a_row(clause: str, rest: str) -> bool:
+    """Whether a comma is between things to do: "remove those counters, untap it, and draw a card".
+    What only happens under a condition, or for a time, could be true of all of them."""
+    says = r"\b(?:may|if|when|whenever|unless|instead|until|for|as long|this turn|except|where)\b"
+    return (
+        re.match(r"(?:.*[^.], )?(?:and|then) |[^.]*, (?:and|then) ", rest) is not None
+        and not re.search(says, clause, re.I)
+        and not re.search(r"\b(?:unless|instead|if|where)\b", rest.split(". ")[0])
+    )
 
 
 #: Conditions that are asked about something: "it's attacking", "~ has a counter on it".
@@ -5291,6 +5379,7 @@ def given_static(cards: Parser, line: str) -> list[str]:
     for who, said in split_verb(show(shown, quotes)):
         try:
             what = those(cards, who, cond, subject_of_cond)
+            t.about = {"[This]": "This", "[Among(Host(This))]": "Host(This)"}.get(what)
             found = say(t, said, own=what == "[This]", value=value)
         except Refused as e:
             failed = e
@@ -6084,15 +6173,6 @@ def stun(t: Text, m: re.Match[str]) -> list[str]:
 @rule(rf"put ({NUM}) ({COUNTERS}) counters? on each of (.*target .+)")
 def counters_on_each(t: Text, m: re.Match[str]) -> list[str]:
     return [f'PutCounters(kind: "{m[2]}"{count(m[1])}, on: {t.thing(m[3])})']
-
-
-@rule(rf"put ({NUM}) ({COUNTERS}) counters? on an? ([a-z ]+ you control)")
-def counters_on_one(t: Text, m: re.Match[str]) -> list[str]:
-    slot = t.new_slot()
-    return [
-        f'Choose(from: {listing(t.filters(m[3]))}, slot: "{slot}")',
-        f'PutCounters(kind: "{m[2]}"{count(m[1])}, on: Slot("{slot}"))',
-    ]
 
 
 @rule(rf"manifest dread, then put ({NUM}) ({COUNTERS}) counters? on that creature")
