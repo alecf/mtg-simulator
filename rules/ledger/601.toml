@@ -59,6 +59,8 @@ code = [
   "crates/engine/src/announce.rs::pays_for",
   "crates/engine/src/announce.rs::step_announce",
   "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/card.rs::is_none_given",
+  "crates/engine/src/choosing.rs::how_many_modes",
   "crates/engine/src/decision.rs",
   "crates/engine/src/event.rs",
   "crates/engine/src/observe.rs",
@@ -80,6 +82,10 @@ tests = [
   "crates/cards/tests/rules/spells.rs::choosing_a_mode",
   "crates/cards/tests/rules/spells.rs::choosing_x",
   "crates/cards/tests/rules/spells.rs::one_or_both_modes",
+  "crates/cards/tests/rules/wanted.rs::as_many_modes_as_something",
+  "crates/cards/tests/rules/wanted.rs::both_if_it_is_so",
+  "crates/cards/tests/rules/wanted.rs::x_cannot_be_zero",
+  "crates/cards/tests/rules/wanted_costs.rs::less_for_each_card_exiled_to_cast_it",
 ]
 
 ["601.2c"]
@@ -94,6 +100,7 @@ code = [
   "crates/engine/src/card.rs::battlefield",
   "crates/engine/src/card.rs::is_one",
   "crates/engine/src/card.rs::zero",
+  "crates/engine/src/choosing.rs::can_spread",
   "crates/engine/src/decision.rs",
   "crates/engine/src/event.rs",
   "crates/engine/src/observe.rs",
@@ -131,6 +138,10 @@ tests = [
   "crates/cards/tests/rules/triggers.rs::a_trigger_with_a_target",
   "crates/cards/tests/rules/unnoticed.rs::one_target_for_two_requirements",
   "crates/cards/tests/rules/unnoticed.rs::one_target_of_two_is_required",
+  "crates/cards/tests/rules/wanted.rs::each_mode_another_player",
+  "crates/cards/tests/rules/wanted.rs::targets_of_different_players",
+  "crates/cards/tests/rules/wanted.rs::targets_with_a_total",
+  "crates/cards/tests/rules/wanted_costs.rs::an_equip_ability_that_costs_less_for_some_targets",
   "crates/cards/tests/rules/x.rs::x_defined_by_the_target",
   "crates/engine/src/card.rs::targets_that_depend_on_other_targets",
   "python/tests/test_rules_statics_rare.py::test_a_flagbearer_has_to_be_a_target",
@@ -153,6 +164,7 @@ tests = [
   "crates/cards/tests/rules/spells.rs::a_copy_keeps_the_division",
   "crates/cards/tests/rules/spells.rs::divided_damage",
   "crates/cards/tests/rules/spells.rs::dividing_x",
+  "crates/cards/tests/rules/wanted_costs.rs::prevention_that_is_divided",
 ]
 
 ["601.2e"]
@@ -181,9 +193,11 @@ code = [
   "crates/engine/src/announce.rs::step_announce",
   "crates/engine/src/announce.rs::step_pay",
   "crates/engine/src/card.rs::def",
+  "crates/engine/src/card.rs::hand",
   "crates/engine/src/card.rs::within",
   "crates/engine/src/decision.rs",
   "crates/engine/src/total.rs",
+  "crates/engine/src/total.rs::changes_said",
   "crates/engine/src/total.rs::increases",
   "crates/engine/src/total.rs::least_mana",
   "crates/engine/src/total.rs::order_matters",
@@ -211,6 +225,16 @@ tests = [
   "crates/cards/tests/rules/totals.rs::less_for_each_card",
   "crates/cards/tests/rules/totals.rs::more_for_each_target",
   "crates/cards/tests/rules/totals.rs::the_total_is_locked_in",
+  "crates/cards/tests/rules/wanted.rs::flashback_costs_change",
+  "crates/cards/tests/rules/wanted_costs.rs::a_card_that_costs_more_from_exile",
+  "crates/cards/tests/rules/wanted_costs.rs::abilities_that_target_this",
+  "crates/cards/tests/rules/wanted_costs.rs::an_ability_that_costs_less_by_a_targets_power",
+  "crates/cards/tests/rules/wanted_costs.rs::an_ability_that_costs_less_for_each",
+  "crates/cards/tests/rules/wanted_costs.rs::an_equip_ability_that_costs_less_for_some_targets",
+  "crates/cards/tests/rules/wanted_costs.rs::less_by_what_is_being_cast",
+  "crates/cards/tests/rules/wanted_costs.rs::less_for_each_card_exiled_to_cast_it",
+  "crates/cards/tests/rules/wanted_costs.rs::less_from_the_command_zone",
+  "crates/cards/tests/rules/wanted_costs.rs::only_the_ability_that_says_so",
   "crates/cards/tests/rules/x.rs::x_defined_by_the_target",
   "crates/engine/src/total.rs::the_order_of_reductions",
   "python/tests/test_rules_statics.py::test_the_first_creature_spell_each_turn",
@@ -239,6 +263,7 @@ tests = [
 hash = "34bc9bbece44"
 status = "implemented"
 code = [
+  "crates/engine/src/announce.rs::step_announce",
   "crates/engine/src/announce.rs::step_pay",
   "crates/engine/src/card.rs::comes_last",
   "crates/engine/src/card.rs::is_highest",
@@ -268,6 +293,7 @@ tests = [
   "crates/cards/tests/rules/spell_keywords.rs::siege_wurm",
   "crates/cards/tests/rules/totals.rs::costing_life",
   "crates/cards/tests/rules/totals.rs::the_total_is_locked_in",
+  "crates/cards/tests/rules/wanted_costs.rs::less_for_each_card_exiled_to_cast_it",
 ]
 examples = [
   { hash = "72ddd9dae2a6", tests = ["crates/cards/tests/rules/examples.rs::the_total_cost_is_locked_in"] },
@@ -278,6 +304,7 @@ hash = "c37bc46ba9c4"
 status = "implemented"
 code = [
   "crates/engine/src/announce.rs::step_announce",
+  "crates/engine/src/card.rs::any",
   "crates/engine/src/card.rs::battlefield",
   "crates/engine/src/event.rs::show_what_is_open",
   "crates/engine/src/frame.rs::step",
@@ -289,6 +316,8 @@ tests = [
   "crates/cards/tests/rules/totals.rs::cheaper_after_two_spells",
   "crates/cards/tests/rules/triggers.rs::becoming_a_target",
   "crates/cards/tests/rules/triggers.rs::casting_a_spell",
+  "crates/cards/tests/rules/wanted_too.rs::another_spell_with_that_name_this_game",
+  "crates/cards/tests/rules/wanted_too.rs::the_first_spell_of_the_game",
 ]
 
 ["601.3"]
@@ -306,6 +335,7 @@ code = [
   "crates/engine/src/limits.rs::is_forbidden",
   "crates/engine/src/limits.rs::lets_play",
   "crates/engine/src/limits.rs::may_be_cast_now",
+  "crates/engine/src/limits.rs::paid_permits",
   "crates/engine/src/limits.rs::permissions",
   "crates/engine/src/limits.rs::permit",
 ]
@@ -319,6 +349,7 @@ tests = [
   "crates/cards/tests/rules/limits.rs::only_at_some_time",
   "crates/cards/tests/rules/permissions.rs::a_card_without_a_mana_cost",
   "crates/cards/tests/rules/permissions.rs::casting_a_card_from_the_graveyard_or_exile",
+  "crates/cards/tests/rules/wanted_too.rs::spells_for_life_from_the_library",
   "python/tests/test_rules_statics.py::test_colorless_spells_are_not_lands",
   "python/tests/test_rules_statics.py::test_lands_from_the_graveyard",
   "python/tests/test_rules_statics.py::test_one_noncreature_spell_each_turn",

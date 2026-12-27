@@ -6,7 +6,9 @@ status = "implemented"
 code = [
   "crates/engine/src/casual.rs::must_stay",
   "crates/engine/src/event.rs",
+  "crates/engine/src/event.rs::maker",
   "crates/engine/src/observe.rs",
+  "crates/engine/src/state.rs::cast_with",
   "crates/engine/src/state.rs::new",
 ]
 tests = [
