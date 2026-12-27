@@ -190,7 +190,9 @@ def several_kinds(t: Text, m: re.Match[str]) -> str:
     if re.match(r"(?:each|all) (?:equipped|enchanted) ", m[0]):
         raise Refused(m[0])  # Not only the one that this is attached to.
     parts = [re.sub(r"^(?:each|all) ", "", p) for p in m.groups() if p]
-    if any(re.fullmatch(rf"{ONES}|~|it|you", p) for p in parts[:-1]):
+    if "you" in parts:
+        raise Refused(m[0])  # A player among permanents: not everything can be done to both.
+    if any(re.fullmatch(rf"{ONES}|~|it", p) for p in parts[:-1]):
         refs = [one(t, p) if p != "~" else "This" for p in parts[:-1]]
         last = t.filters(parts[-1])
         if any(f == "Other" for f in last) and refs != ["This"]:
