@@ -254,7 +254,7 @@ def cast_from_hand(t: Text, m: re.Match[str]) -> list[str]:
 INSTEAD = r"(?:\. If that (?:spell|card) would be put into (?:your|a|its owner's) graveyard( this turn)?, exile it instead)?"
 #: Only on its way from the stack: a creature that it becomes can die as usual.
 EXILED = (
-    "Replace(would: Move(what: [Among({})], from: Stack, to: Graveyard), does: [To(zone: Exile)])"
+    "Replace(would: Move(what: [Among(Now({}))], from: Stack, to: Graveyard), does: [To(zone: Exile)])"
 )
 
 
