@@ -419,6 +419,8 @@ class Text(State):
     per_turn: bool = False
     #: "It" has changed zones, so where it is now has to be asked for.
     moved: bool = False
+    #: Enchanted creature has left the battlefield: an Aura on it has too before anything resolves.
+    host_left: bool = False
     #: Something else has been mentioned since, which "it" could mean: a token, a card found.
     unclear: bool = False
     #: A target has changed zones, so "it" may be a new object. [CR 400.7]
@@ -430,7 +432,7 @@ class Text(State):
     has_x: bool = False
     used_x: bool = False
     spell: bool = False
-    # The cost of this spell is being found out, so that it isn't cast yet.
+    #: The cost of this spell is being found out, so that it isn't cast yet.
     cast_later: bool = False
     slots: int = 0
     #: Something has been said before this clause.
@@ -775,7 +777,7 @@ class Text(State):
     def moving(self, p: str) -> str:
         """The same, for something that is to be moved."""
         what = self.thing(p)
-        if self.moved and what == self.it:
+        if self.moved and what == self.it or self.host_left and what == "This":
             return f"Now({what})"
         return what
 
@@ -1758,6 +1760,7 @@ class Text(State):
             t = self.copy()
             try:
                 when = t.when = t.event(event)
+                t.host_left = "Moves(what: [Among(Host(This))], from: Battlefield" in when
             except Refused as e:
                 failed = failed if str(failed).startswith("clause") else e
                 continue
@@ -2373,6 +2376,11 @@ class Text(State):
             "becomes tapped": "Tapped", "becomes untapped": "Untapped", "is turned face up": "TurnedFaceUp",
             "mutates": "Mutates", "transforms": "Transforms", "becomes unattached": "Unattached",
         }  # fmt: skip
+        if p == "is turned face up" and "FaceDown" in what:
+            # That goes without saying, and by then it isn't any longer. Nor is its kind known.
+            w = listing([f for f in what if f != "FaceDown"])
+            if re.search(r"Type|Token|Color|Power|Toughness", w):
+                raise Refused(p)
         if name := simple.get(p):
             return f"{name}(what: {w})"
         if p == "transforms into ~" and this:
@@ -3192,7 +3200,7 @@ def instead(t: Text, m: re.Match[str]) -> list[str]:
         other = [f"Create(count: {then.amount(n[1])}, {d[1]}"]
     else:
         other = then.effects(text + ".") if m[3] else then.clause(text)
-        if text.startswith("you may "):
+        if m[4] and text.startswith("you may ") and not m[1].lower().startswith("you may "):
             # Whoever doesn't do the other thing does the usual one.
             if len(other) != 1 or not other[0].startswith("May(then: ") or "or_else" in other[0]:
                 raise Refused(m[0])
