@@ -207,6 +207,8 @@ AFTER: list[Callable[[Text, str, list[str]], None]] = []
 NAMED_LATER: list[Callable[[list[str], list[str]], list[str]]] = []
 #: Given the abilities of a card, they add what one of them has to remember for another.
 TOGETHER: list[Callable[[Parser, list[str]], list[str]]] = []
+#: The same for all abilities of a face, also those of chapters and levels.
+OF_FACE: list[Callable[[Parser, list[str]], list[str]]] = []
 
 #: What the modules in `mtg_cards/rules` add to the methods of `Text`: by the name of a method, patterns
 #: and what they mean. They are tried where the method itself refuses.
@@ -6734,6 +6736,9 @@ class Parser:
             abilities = framed(self, c, names, text, has_x)
         else:
             abilities = self.abilities(text, spell, has_x)
+        if self.holes is None:
+            for f in OF_FACE:
+                abilities = f(self, abilities)
         for at, stat, v in defined:
             says = rf"(?:Defines\(|Replace\(would: Enter\().*\bBase\([^\n]*\b{stat}: "
             if not any(re.match(says, a) for a in abilities):
