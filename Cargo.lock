@@ -123,6 +123,7 @@ dependencies = [
 name = "mtg-python"
 version = "0.1.0"
 dependencies = [
+ "mimalloc",
  "mtg-cards",
  "mtg-engine",
  "mtg-sim",
