@@ -642,6 +642,8 @@ impl Game {
             stand_in: None,
             result: None,
             decisions: 0,
+            steps: 0,
+            too_much: Default::default(),
             log: Shared::default(),
             history: Arc::default(),
         };
@@ -674,6 +676,9 @@ impl Game {
             }
             if self.result.is_some() || self.pending.is_some() {
                 break;
+            }
+            if self.is_too_much() {
+                continue;
             }
             let committing = matches!(self.frames.last(), Some(Frame::Events(_)));
             self.step();

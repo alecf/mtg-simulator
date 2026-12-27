@@ -190,6 +190,9 @@ impl Game {
                     let ability = StackAbility::triggered(source, a, Some(id));
                     (from, Pending { x, ..Pending::new(controller, ability, cause) }, back)
                 }));
+                if found.len() > self.config.object_limit {
+                    return self.too_much.note();
+                }
             }
         }
         found.extend(self.notice_numbers(&now, before).into_iter().map(|p| (vec![], p, false)));
@@ -279,6 +282,9 @@ impl Game {
         // [CR 603.2d]
         for (from, p, back) in std::mem::take(&mut found) {
             let n = self.additional_times(&from, &p, events, before, back);
+            if self.has_no_room(found.len() + n) {
+                return;
+            }
             found.extend(vec![(from, p, back); n + 1]);
         }
         for (_, p, _) in &mut found {
@@ -761,7 +767,7 @@ impl Game {
                     let (times, amount) = if *each { (*count, 1) } else { (1, *count) };
                     let (player, amount) = (from.player(), amount as i32);
                     let one = Cause { objects, player, amount, ..Cause::default() };
-                    out.extend(std::iter::repeat_n(one, times as usize));
+                    out.extend(std::iter::repeat_n(one, self.so_often(times as usize)));
                 }
             }
             (
@@ -795,7 +801,7 @@ impl Game {
                         amount: amount as i32,
                         ..Cause::default()
                     };
-                    out.extend(std::iter::repeat_n(one, times as usize));
+                    out.extend(std::iter::repeat_n(one, self.so_often(times as usize)));
                 }
             }
             (When::BecomesLevel { what, n }, Event::Level { obj, to }) if n == to => {

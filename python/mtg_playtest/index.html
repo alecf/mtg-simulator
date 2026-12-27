@@ -874,7 +874,7 @@ function draw() {
 
   const all = options();
   const shown = unlike(menu === null ? all.filter(o => !o.mana || game.automations.show_mana) : all.filter(o => menu.cards ? menu.cards.includes(o.card) : o.players.includes(menu.player)));
-  $("question").textContent = game.over
+  $("question").textContent = game.stopped ? game.stopped : game.over
     ? (game.winners.includes(game.me) ? `You won on turn ${game.turn}` : game.winners.length ? "You lost" : "The game is a draw")
     : game.question?.text ?? "Waiting for the other player";
   const quick = primary();
