@@ -719,7 +719,8 @@ SAID: list[tuple[str, list[str], list[str]]] = [
         [PLAYER],
         each_keeps(
             "Target(0)",
-            ["Type(Artifact), {}", "Type(Land), {}"],
+            # An artifact land is one of the two.
+            ["Type(Artifact), {}", 'Type(Land), Not(Among(Slot("kept 0"))), {}'],
             f'Sacrifice(who: Target(0), what: [Among(Slot("chosen"))], count: {ALL})',
         ),
     ),
