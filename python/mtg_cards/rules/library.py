@@ -554,6 +554,10 @@ def named(t: Text, p: str) -> str:
 
 def kind_of(t: Text, p: str) -> list[str]:
     """What "green creature cards with mana value X or less" are like. Without an article."""
+    # In "a land card or a card with {X} in its mana cost", only the second one is with that.
+    parts = re.split(r"(?<= card)(?:,? or an? )|(?<= cards)(?:,? and/or )", p)
+    if len(parts) > 1:
+        return [one_of([all_of(kind_of(t, x)) for x in parts])]
     out: list[str] = []
     while True:
         if m := re.fullmatch(
@@ -601,10 +605,6 @@ def name_chosen(t: Text, chosen: bool) -> str:
 def plain_kind(t: Text, p: str) -> list[str]:
     if p in ("card", "cards"):
         return []
-    # "Artifact card or a card with flash", "basic land cards and/or Gate cards".
-    parts = re.split(r"(?<= card)(?:,? or an? )|(?<= cards)(?:,? and/or )", p)
-    if len(parts) > 1:
-        return [one_of([all_of(kind_of(t, x)) for x in parts])]
     if m := re.fullmatch(r"basic ([A-Z]\w+)((?:, [A-Z]\w+)*),? or ([A-Z]\w+) (cards?)", p):
         names = [m[1], *re.findall(r"[A-Z]\w+", m[2]), m[3]]
         return ["Supertype(Basic)", one_of([t.subtype(n) for n in names])]
