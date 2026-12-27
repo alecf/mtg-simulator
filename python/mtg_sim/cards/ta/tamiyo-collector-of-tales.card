@@ -1,0 +1,22 @@
+// Tamiyo, Collector of Tales | 90606acb
+(name: "Tamiyo, Collector of Tales", mana_cost: "{2}{G}{U}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Tamiyo"], loyalty: 5, abilities: [Cant(what: Cause(by: Opponents, who: You, to: [Discard, Sacrifice])), Activated(cost: [Loyalty(N(1))], body: (effects: [ChooseWord(from: CardNames([Not(Type(Land))]), slot: "name"), Note(what: Top(count: N(4)), slot: "top"), Reveal(what: Slot("top")), Note(what: Those(Slot("top"), [Chosen("name")]), slot: "found"), Move(what: Slot("found"), to: Hand), Move(what: Those(Slot("top"), [Not(Among(Slot("found")))]), to: Graveyard)])), Activated(cost: [Loyalty(N(-3))], body: (targets: [(what: [In(Graveyard), OwnedBy(You)])], effects: [Move(what: Target(0), to: Hand)]))])
+
+- a name
+me: Tamiyo, Collector of Tales (loyalty 5)
+me library: Shock; Opt; Shock; Hill Giant; Shock
+activate Tamiyo, Collector of Tales #1 -> Shock
+= me hand 2 Shock
+= me graveyard Opt; Hill Giant
+= opp saw Shock
+= me top Shock
+= Tamiyo, Collector of Tales loyalty 6
+
+- theirs can't
+me: Tamiyo, Collector of Tales (loyalty 5); Hill Giant
+me hand: Shock
+opp hand: Mind Rot; Diabolic Edict
+to opp main
+opp cast Mind Rot -> me
+= me hand Shock
+opp cast Diabolic Edict -> me
+= me board Tamiyo, Collector of Tales; Hill Giant
