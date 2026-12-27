@@ -1,0 +1,32 @@
+// Noble Heritage | f7aec1cd
+(name: "Noble Heritage", mana_cost: "{1}{W}", supertypes: [Legendary], types: [Enchantment], subtypes: ["Background"], abilities: [Static(what: [Type(Creature), Commander, OwnedBy(You)], does: [Gain([Triggered(when: AnyOf([Moves(what: [This], to: Battlefield), Step(step: Upkeep, whose: You)]), body: (effects: [ForEach(what: Players, slot: "they", do: [Choose(who: Slot("they"), from: [Type(Creature), ControlledBy(Slot("they"))], min: N(0), slot: "it"), If(cond: Exists([Among(Slot("it"))]), then: [PutCounters(kind: "+1/+1", count: N(2), on: Slot("it")), If(cond: Is(Slot("they"), [Opponent]), then: [Rules(rules: [PlayersHave(have: [Named(word: Protection, what: [BelongsTo(Slot("they"))])])], until: NextTurn(You))])])])]))])])])
+
+- both grow, and I am safe
+me: Noble Heritage; Hill Giant (commander)
+opp: Goblin Piker
+opp hand: Shock
+start: opp main
+to my upkeep -> Hill Giant; Goblin Piker
+= Hill Giant 5/5
+= Goblin Piker 4/3
+to opp main
+opp attack Goblin Piker
+= me life 20
+
+- they don't
+me: Noble Heritage; Hill Giant (commander)
+opp: Goblin Piker
+start: opp main
+to my upkeep -> Hill Giant
+= Hill Giant 5/5
+= Goblin Piker 2/1
+to opp main
+opp attack Goblin Piker
+= me life 18
+
+- only until my turn, and as it enters
+me: Noble Heritage; Goblin Piker
+me hand: Memnite
+opp: Goblin Piker
+cast Memnite
+= Memnite 1/1

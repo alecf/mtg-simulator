@@ -154,7 +154,9 @@ def said_of_spells(t: Text, out: Spells, p: str) -> str:
 
 def chosen_name(t: Text) -> str:
     """ "The chosen name": the only one, chosen as this entered."""
-    if not re.search(r"\bchooses? an? (?:[a-z]+ )*(?:card )?name\b", t.cards.about.lower()):
+    if not re.search(
+        r"\bchooses? an? (?:[a-z]+ )*(?:card )?name\b|\bhidden agenda\b", t.cards.about.lower()
+    ):
         raise Refused("which name")
     return 'Chosen("name")'
 

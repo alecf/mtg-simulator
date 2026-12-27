@@ -413,6 +413,8 @@ impl GameBuilder {
                     counters.entry((*kind).clone()).or_insert(n as u32);
                 }
             }
+            // As when it enters: a loyalty of 0 is no counter at all. [CR 306.5b]
+            counters.retain(|_, n| *n > 0);
             let attached = match p.on.filter(|_| on_battlefield) {
                 None => None,
                 Some(PlacedOn::Player(p)) if p.index() < n => Some(Entity::Player(p)),

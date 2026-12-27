@@ -379,14 +379,6 @@ def of_the_sacrificed(t: Text, m: re.Match[str]) -> str:
 # ---- Others ----
 
 
-@more("event", r"an? (.*?)card is put into an opponent's graveyard from anywhere")
-def buried_there(t: Text, m: re.Match[str]) -> str:
-    kind = kind_of(t, f"{m[1]}card")
-    t.that_player = "Owner(Triggering)"
-    t.it, t.moved = "Triggering", True
-    return f"Moves(what: {listing([*kind, 'OwnedBy(Opponents)', 'Not(Token)'])}, to: Graveyard)"
-
-
 @first_rule(r"you may have that player lose (\d+) life\. If you do, you gain (\d+) life")
 def drain_if_you_like(t: Text, m: re.Match[str]) -> list[str]:
     """Nothing is gained if they can't lose life. [CR 119.8]"""

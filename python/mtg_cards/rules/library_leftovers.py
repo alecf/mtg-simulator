@@ -1246,7 +1246,7 @@ def paid_is_known(p: Parser, found: list[str]) -> list[str]:
         r"^((?:AdditionalCost\(|OptionalCost\(name: \"extra\", cost: )\[Exile\(what: \[.+\])(\)\]\))$"
     )
     out = [cost.sub(r'\1, slot: "paid"\2', a) for a in found]
-    if out == found:
+    if out == found and 'slot: "paid"' not in str(found):
         raise Refused("what was exiled as a cost")
     return out
 

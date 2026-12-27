@@ -25,8 +25,8 @@ def in_turn(who: Tree, do: list[Tree]) -> Node:
     return Node("ForEach", [("what", who), ("slot", Node('"they"')), ("do", do)])
 
 
-def count_of(what: str, whose: str) -> str:
-    return f"Compare(Count(Those({what}, {whose})), Ge, N(1))"
+def count_of(what: str, whose: str, least: str = "N(1)") -> str:
+    return f"Compare(Count(Those({what}, {whose})), Ge, {least})"
 
 
 @last_rule(
@@ -106,7 +106,8 @@ def who_did(t: Text, m: re.Match[str]) -> list[str]:
         if not isinstance(only, Node) or only.name not in AT_ONCE:
             raise Refused(m[0])
         kinds = which(t, m[4], only.name)
-        out = at_once(t, only, read(who), name, kinds)
+        # Who has one card can't discard two.
+        out = at_once(t, only, read(who), name, kinds, m[4] == "can't")
     if m[4].endswith("this way"):
         what = found[0]
         assert isinstance(what, Node)
@@ -156,7 +157,9 @@ def which(t: Text, said: str, name: str) -> list[str]:
     return t.filters(noun)
 
 
-def at_once(t: Text, effect: Node, who: Tree, name: str, kinds: list[str]) -> list[Tree]:
+def at_once(
+    t: Text, effect: Node, who: Tree, name: str, kinds: list[str], every: bool = False
+) -> list[Tree]:
     """All of them do it, and then it is noted who did."""
     # Perhaps there is a name for it already, which what was read knows.
     named = effect.get("slot")
@@ -165,7 +168,8 @@ def at_once(t: Text, effect: Node, who: Tree, name: str, kinds: list[str]) -> li
     assert isinstance(all_do, Node)
     all_do.set("slot", Node(f'"{done}"'))
     theirs = listing([*kinds, f"{AT_ONCE[effect.name]}({write(THEY)})"])
-    asked = count_of(f'Slot("{done}")', theirs)
+    least = write(effect.get("count") or read("N(1)")) if every else "N(1)"
+    asked = count_of(f'Slot("{done}")', theirs, least)
     noted = read(f"If(cond: {asked}, then: [{write(as_well(name, THEY))}])")
     return [all_do, in_turn(who, [noted])]
 

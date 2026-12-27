@@ -14,7 +14,20 @@ from mtg_cards import Parser, Refused
 from mtg_sim import _native
 
 PARSER = Parser(
-    ["Angel", "Aura", "Bear", "Equipment", "Forest", "Horror", "Human", "Rat", "Saga", "Spirit"]
+    [
+        "Angel",
+        "Aura",
+        "Bear",
+        "Equipment",
+        "Forest",
+        "Gideon",
+        "Horror",
+        "Human",
+        "Rat",
+        "Saga",
+        "Spirit",
+        "Vehicle",
+    ]
 )
 
 Json = dict[str, Any]
@@ -41,6 +54,11 @@ def add(*cards: Json) -> None:
     new = [PARSER.card(c) for c in cards if c["name"].split(" // ")[0] not in known]
     if new:
         _native.add_cards(f"[{', '.join(new)}]")
+
+
+def kind(d: mtg_sim.Decision) -> Any:
+    """What is asked, whatever kind of question it is."""
+    return d.kind
 
 
 def refused(c: Json) -> bool:

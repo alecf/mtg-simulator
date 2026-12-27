@@ -1,5 +1,5 @@
 // All Is Dust | 857e093c
-(name: "All Is Dust", mana_cost: "{7}", types: [Kindred, Sorcery], subtypes: ["Eldrazi"], abilities: [Spell(effects: [ForEach(what: Players, slot: "they", do: [Sacrifice(who: Slot("they"), what: [Not(Colorless)], count: Count(All([Not(Colorless), ControlledBy(Slot("they"))])))])])])
+(name: "All Is Dust", mana_cost: "{7}", types: [Kindred, Sorcery], subtypes: ["Eldrazi"], abilities: [Spell(effects: [Sacrifice(who: Players, what: [Not(Colorless)], count: Count(All([Not(Colorless)])))])])
 
 - all that has a color
 me: Hill Giant; Craw Wurm; Memnite; Mind Stone; Opalescence
@@ -8,3 +8,11 @@ opp: Goblin Piker; Fervor; Mishra's Factory
 cast All Is Dust
 = me board Memnite; Mind Stone
 = opp board Mishra's Factory
+
+- all at the same time
+me: Blood Artist; Hill Giant
+opp: Hill Giant; Hill Giant
+me hand: All Is Dust
+cast All Is Dust -> opp; opp; opp; opp
+= opp life 16
+= me life 24
