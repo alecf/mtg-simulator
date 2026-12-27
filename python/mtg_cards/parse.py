@@ -5542,7 +5542,7 @@ def your_spells(t: Text, kind: str) -> str:
 TOKEN = re.compile(
     rf"({NUM}) (tapped )?(?:and attacking )?(legendary )?(?:(\d+|X)/(\d+|X) )?"
     rf"(?:({COLOR_WORDS}(?:(?:, |,? and ){COLOR_WORDS})*|colorless) )?((?:[A-Z][\w'-]* )*)"
-    r"((?:artifact |enchantment |creature |land )+)tokens?(?: named ([A-Z](?:(?! for each )[\w' ,-])*?))?( that's all colors)?"
+    r"((?:artifact |enchantment |creature |land )+)tokens?(?: named ([A-Z](?:(?! for each |, then )[\w' ,-])*?))?( that's all colors)?"
     r"(?: with (.+?))?( (?:that's|that are) tapped and attacking)?"
 )
 
@@ -6521,7 +6521,7 @@ def gain_quoted(t: Text, m: re.Match[str]) -> list[str]:
 @rule(
     rf"(?:({PLAYER}) )?creates? ({NUM}) (tapped )?(legendary )?(\d+|X)/(\d+|X) ([a-z, ]+?) "
     r"((?:[A-Z][\w'-]+ )+)((?:artifact |enchantment )?)creature tokens?"
-    r"(?: named ([A-Z][^\".]+?))?"
+    r"(?: named ([A-Z](?:(?!, then )[^\".])+?))?"
     r"(?: with ((?:[a-z ,]+)?\"[^\"]+\"(?: and \"[^\"]+\")?|[a-z, ]+?))?"
     r"( that's tapped and attacking)?(?: for each ([^.\"]+))?"
 )
@@ -7369,8 +7369,10 @@ class Parser(Card):
             if zone != "Battlefield" or re.search(r"\bX\b", str(found)):
                 raise Refused(line)
             return [f'OptionalCost(name: "extra", cost: {listing(found)})']
-        if m := re.fullmatch(r"as an additional cost to cast this spell, ([^.]+)", s):
-            found, zone = Text(self).cost(m[1][:1].upper() + m[1][1:])
+        if m := re.fullmatch(
+            r"as an additional cost to cast this spell, (?!choose a number )([^.]+)", s
+        ):
+            found, zone = Text(self, has_x=self.card_x).cost(m[1][:1].upper() + m[1][1:])
             if zone != "Battlefield":
                 raise Refused(line)
             self.additional += found

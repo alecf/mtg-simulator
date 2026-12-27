@@ -36,7 +36,7 @@ KIND = re.compile(
     rf"(?:(?P<p>\d+|X)/(?P<t>\d+|X) )?(?:(?P<colors>{COLOR_WORDS}(?:(?:, |,? and ){COLOR_WORDS})*|"
     r"colorless) )?(?P<legend2>legendary )?(?P<snow2>snow )?(?P<names>(?:[A-Z][\w'-]* )*)"
     r"(?P<types>(?:(?:artifact|enchantment|creature|land|snow) )*)tokens?"
-    r"(?: named (?P<name>(?:~'s |[A-Z])(?:(?! for each )[\w' ,-])*?))?(?P<all> that's all colors)?"
+    r"(?: named (?P<name>(?:~'s |[A-Z])(?:(?! for each |, then )[\w' ,-])*?))?(?P<all> that's all colors)?"
     r"(?P<rest>(?: (?:with|that's|that are|for each|equal to|under|attached) .+)?)"
 )
 #: What can follow the description of a token, from the last to the first.
