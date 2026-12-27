@@ -182,6 +182,359 @@ def test_everybody_shuffles_what_they_own() -> None:
     assert "Shuffle(who: Each([Owner(This), Owner(Target(0))]))" in ron
 
 
+# ---- "Other spells" ----
+
+
+def test_a_permanent_does_not_count_its_own_spell() -> None:
+    # While it enters, it isn't the object that was cast.
+    refused("~ enters with a +1/+1 counter on it for each other spell cast this turn.")
+    assert "HowOften(when: Casts(who: Players))" in meaning(
+        "This spell costs {3} less to cast for each other spell cast this turn."
+    )
+
+
+# ---- Where one thing is said of two ----
+
+
+def test_whoever_declines_the_other_thing_gets_the_usual_one() -> None:
+    name = new(
+        "Test Sweep",
+        "Return target creature to its owner's hand. If that creature is red, you may put it on "
+        "top of its owner's library instead.",
+        "Instant",
+    )
+    for answer, hand in (("no", "Hill Giant"), ("yes", "none")):
+        play(f"""
+          opp: Hill Giant
+          me hand: {name}
+          cast {name} -> Hill Giant; {answer}
+          = opp hand {hand}
+        """)
+
+
+def test_where_it_is_played_from_is_said_of_lands_too() -> None:
+    refused(
+        "Whenever you play a land or cast a spell from anywhere other than your hand, ~ deals 1 "
+        "damage to each opponent."
+    )
+
+
+def test_what_is_found_either_way_goes_where_it_is_said() -> None:
+    name = new(
+        "Test Triumph",
+        "Search your library for up to two basic Forest cards. If you control a Swamp, instead "
+        "search your library for up to three land cards. Reveal those cards, put them into your "
+        "hand, then shuffle.",
+        "Sorcery",
+    )
+    ron = meaning(
+        "Exile the top two cards of your library. If you control a Swamp, exile the top four cards of "
+        "your library instead. You may play the exiled cards this turn.",
+        "Sorcery",
+    )
+    assert ron.count('slot: "it"') == 2 and 'MayPlay(what: Slot("it"))' in ron
+    play(f"""
+      me library: Island; Island
+      me hand: {name}
+      cast {name} -> Island; Island
+      = me hand Island; Island
+    """)
+
+
+def test_under_target_players_control() -> None:
+    refused(
+        "When ~ enters, you may search your library for a Forest card, put it onto the "
+        "battlefield tapped under target player's control, then shuffle."
+    )
+
+
+def test_what_follows_otherwise_is_done_in_either_case() -> None:
+    ron = meaning(
+        "Search your library for a basic Plains card and reveal it. If you control a Swamp, put "
+        "it onto the battlefield tapped. Otherwise, put it into your hand. Then shuffle.",
+        "Sorcery",
+    )
+    assert "Shuffle()])])" in ron.replace(" ", "")
+    assert "to:Hand)]),Shuffle()" in ron.replace(" ", "")
+
+
+def test_an_aura_has_left_when_what_it_enchanted_has() -> None:
+    destiny = new(
+        "Test Destiny",
+        "Enchant creature\nWhen enchanted creature dies, return this card to its owner's hand.",
+        "Enchantment — Aura",
+    )
+    impetus = new(
+        "Test Impetus",
+        "Enchant creature\nWhen enchanted creature dies, return this card to the battlefield at "
+        "the beginning of the next end step.",
+        "Enchantment — Aura",
+    )
+    play(f"""
+      me: Hill Giant; {destiny} (on Hill Giant)
+      me hand: Murder
+      cast Murder -> Hill Giant
+      = me hand {destiny}
+    """)
+    play(f"""
+      me: Hill Giant; {impetus} (on Hill Giant); Grizzly Bears
+      me hand: Murder
+      cast Murder -> Hill Giant
+      = me graveyard has {impetus}
+      to end
+      = me board has {impetus}
+    """)
+
+
+def test_what_was_face_down_is_turned_face_up() -> None:
+    name = new(
+        "Test Sentry",
+        "Whenever a face-down permanent you control is turned face up, put a +1/+1 counter on it "
+        "and a +1/+1 counter on this creature.",
+    )
+    play(f"""
+      me: {name}; Hill Giant
+      me hand: Coral Trickster
+      cast Coral Trickster #2
+      activate Coral Trickster -> Hill Giant; no
+      = {name} +1/+1 1
+      = Coral Trickster +1/+1 1
+    """)
+
+
+def test_you_are_no_permanent() -> None:
+    refused(
+        "Destroy target permanent you control. You and each permanent you control gain hexproof "
+        "until end of turn.",
+        "Instant",
+    )
+
+
+def test_what_is_in_the_graveyard_returns_itself() -> None:
+    ron = meaning(
+        "Whenever you attack with your commander, if this card is in your graveyard, you may "
+        "return it to your hand."
+    )
+    assert "Move(what: This, to: Hand)" in ron
+    ron = meaning(
+        "Whenever an opponent mills a nonland card, if this creature is in your graveyard, you "
+        "may return it to your hand."
+    )
+    assert "Move(what: This, to: Hand)" in ron
+
+
+def test_where_a_name_ends() -> None:
+    ron = meaning(
+        "Search your library for a card named Halvar, God of Battle or an Equipment card, reveal "
+        "it, put it into your hand, then shuffle.",
+        "Sorcery",
+    )
+    assert 'OneOf([Named("Halvar, God of Battle"), Subtype("Equipment")])' in ron
+    refused(
+        "Search your library and graveyard for a card named Forest, a card named Grizzly Bears, "
+        "and a card named Hill Giant. Reveal those cards, put them into your hand, then shuffle.",
+        "Sorcery",
+    )
+
+
+def test_twice_its_own_power() -> None:
+    name = new(
+        "Test Puncher", "{T}: ~ deals damage equal to twice its power to another target creature."
+    )
+    play(f"""
+      me: {name} (+1/+1 1); Serra Angel
+      activate {name} -> Serra Angel
+      = me graveyard Serra Angel
+    """)
+    play(f"""
+      me: {name}; Colossal Dreadmaw
+      activate {name} -> Colossal Dreadmaw
+      = Colossal Dreadmaw damage 4
+    """)
+
+
+def test_this_creature_is_another_object_once_it_was_exiled() -> None:
+    name = new(
+        "Test Skitter",
+        "Whenever another creature enters, exile this creature. Return this creature to the "
+        "battlefield under its owner's control at the beginning of the next end step.",
+    )
+    play(f"""
+      me: {name}
+      me hand: Grizzly Bears
+      cast Grizzly Bears
+      = me exile {name}
+      to opp upkeep
+      = me board has {name}
+    """)
+
+
+def test_what_comes_then_waits_as_long() -> None:
+    galleon = "When ~ attacks, exile it at end of combat, then return it to the battlefield."
+    assert "to: Battlefield)])))" in meaning(galleon)
+    refused("When ~ attacks, exile it at the beginning of the next end step, then draw a card.")
+
+
+def test_all_that_follows_if_you_do_needs_it() -> None:
+    text = (
+        "{1}: Sacrifice a creature. If you do, search your library for a creature card, reveal it, "
+        "put it into your hand, then shuffle."
+    )
+    assert "Shuffle()])]))])" in meaning(text)
+    refused(
+        "{1}: Sacrifice a creature. If you do, exile the top card of your library, then you may "
+        "play it this turn."
+    )
+
+
+def test_this_card_is_cycled_from_the_hand() -> None:
+    name = new(
+        "Test Drift",
+        "Whenever you cycle this card or cycle another card while this enchantment is on the "
+        "battlefield, you may exile target creature.\nCycling {2}{W}",
+        "Enchantment",
+    )
+    play(f"""
+      me hand: {name}
+      opp: Hill Giant
+      activate {name} -> Hill Giant; yes
+      = opp exile Hill Giant
+    """)
+    play(f"""
+      me hand: {name}; Angelsong
+      opp: Hill Giant
+      activate Angelsong
+      = opp board Hill Giant
+    """)
+
+
+def test_the_rest_goes_back_whatever_they_choose() -> None:
+    name = new(
+        "Test Kindred",
+        "At the beginning of your upkeep, you may look at the top five cards of your library. If "
+        "you do, you may put a creature card that shares a creature type with ~ from among them "
+        "onto the battlefield, then you put the rest of those cards on the bottom of your library "
+        "in any order.",
+    )
+    play(f"""
+      me: {name}
+      me library: Shock; Shock; Shock; Shock; Shock; Swamp; Swamp
+      to my upkeep -> yes
+      = me top Swamp
+    """)
+
+
+def test_each_other_player_is_not_the_one_who_did_it() -> None:
+    name = new(
+        "Test Chronicler",
+        "Whenever a player casts their first multicolored spell each turn, each other player "
+        "draws a card.",
+        "Enchantment",
+    )
+    play(f"""
+      me: {name}
+      me hand: Lightning Helix
+      cast Lightning Helix -> opp
+      = me library 30
+      = opp library 29
+    """)
+
+
+def test_what_others_discarded_isnt_what_you_discarded() -> None:
+    name = new(
+        "Test Fanatic",
+        "Each player discards a card. If you discarded a card this way, draw a card.",
+        "Sorcery",
+    )
+    play(f"""
+      me hand: {name}
+      opp hand: Shock
+      cast {name}
+      = opp graveyard Shock
+      = me library 30
+    """)
+    play(f"""
+      me hand: {name}; Shock
+      cast {name}
+      = me library 29
+    """)
+
+
+def test_only_the_second_card_is_with_that() -> None:
+    name = new(
+        "Test Surveyor",
+        "Look at the top five cards of your library. You may reveal a land card or a card with "
+        "{X} in its mana cost from among them and put it into your hand. Put the rest on the "
+        "bottom of your library in a random order.",
+        "Sorcery",
+    )
+    play(f"""
+      me hand: {name}
+      me library: Shock; Shock; Swamp; Shock; Shock; Island
+      cast {name} -> Swamp
+      = me hand Swamp
+    """)
+
+
+def test_the_coin_that_is_flipped_later_decides_later() -> None:
+    ron = meaning(
+        "Whenever ~ attacks or blocks, flip a coin at end of combat. If you lose the flip, an "
+        "opponent gains control of ~."
+    )
+    assert ron.index("EndCombat") < ron.index("FlipCoin") < ron.index("Stored")
+    name = new(
+        "Test Efreet",
+        "Whenever ~ attacks or blocks, flip a coin at end of combat. If you lose the flip, an "
+        "opponent gains control of ~.",
+    )
+    # Not before the damage, however it lands.
+    play(f"""
+      me: {name}
+      attack {name}
+      = opp life 18
+    """)
+
+
+def test_what_was_put_there_is_found_again_later() -> None:
+    back = new(
+        "Test Rally",
+        "Return each creature card from your graveyard to the battlefield. Exile those creatures "
+        "at the beginning of your next upkeep.",
+        "Sorcery",
+    )
+    play(f"""
+      me hand: {back}
+      me graveyard: Hill Giant; Gray Ogre
+      cast {back}
+      = me board Gray Ogre; Hill Giant
+      to my main
+      = me board none
+      = me exile Gray Ogre; Hill Giant
+    """)
+    once = new(
+        "Test Race",
+        "You may put a creature card from your hand onto the battlefield. It gains haste. "
+        "Sacrifice it at the beginning of the next end step.",
+        "Sorcery",
+    )
+    play(f"""
+      me hand: {once}; Hill Giant
+      cast {once} -> Hill Giant
+      = me board Hill Giant
+      to opp upkeep
+      = me graveyard Hill Giant; {once}
+    """)
+
+
+def test_the_first_time_is_not_the_first_of_any_kind() -> None:
+    # An earlier attack with less power isn't the first time.
+    refused(
+        "Whenever you attack with creatures with total power 12 or greater for the first time each "
+        "turn, draw a card."
+    )
+    meaning("Whenever you attack for the first time each turn, draw a card.")
+
+
 # ---- Who and what is meant ----
 
 
