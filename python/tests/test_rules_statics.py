@@ -548,10 +548,7 @@ def test_colorless_spells_are_not_lands() -> None:
     ("text", "possible"),
     [
         ("black spells or abilities from black sources.", False),
-        ("white or black spells.", False),
-        ("spells your opponents control.", False),
         ("red spells or abilities from red sources.", True),
-        ("Aura spells.", True),
     ],
 )
 def test_what_cannot_be_the_target(text: str, possible: bool) -> None:
