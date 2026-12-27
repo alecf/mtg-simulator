@@ -582,6 +582,7 @@ put on the stack (601.2a), and the spell keeps the ability when what gave it has
 | "Whenever you pay life" | `LosesLife(who: You, paid: true)` |
 | "Whenever this Equipment becomes attached to a creature", also as it enters | `Attached(what: [This], to: [Type(Creature)])`; the creature is `TriggeringOther` |
 | "During your last turn" | `during: YourLastTurn` |
+| "If you haven't been dealt combat damage since your last turn" | `Compare(HowOften(when: Damage(source: [], to: [Among(You)], combat: true), during: SinceYourLastTurn), Eq, N(0))` |
 | "Three or more sources you controlled dealt damage this turn" | `Compare(HowMany(when: Damage(source: [ControlledBy(You)])), Ge, N(3))`: each is counted once, unlike `HowOften` |
 | "Return target card to the battlefield. If a creature enters this way, it enters with a +1/+1 counter on it" | `Rules(rules: [Replace(would: Enter(what: [Among(Target(0)), Type(Creature)]), does: [Counters(kind: "+1/+1")])])` before the `Move` |
 | "Each player secretly chooses a number. The players with the highest number lose that much life" | `ChooseNumber(who: Players, max: .., secret: true, slot: "n")`; what each chose is `NumberOf("n", <player>)`, those who chose like this are `All([Player, ChoseNumber("n", Eq, Most(of: Players, each: NumberOf("n", Slot("it"))))])` |
@@ -627,6 +628,7 @@ put on the stack (601.2a), and the spell keeps the ability when what gave it has
 | "Equal to its base power" | `BasePower(Target(0))`, `BaseToughness(..)` |
 | "With a mana ability" | the filter `HasManaAbility` |
 | "With an activated ability", "with an activated ability that isn't a mana ability" | the filters `HasActivatedAbility()`, `HasActivatedAbility(but_mana: true)` |
+| "If you control one or more other creatures that spell could target" | `Exists([Type(Creature), Other, ControlledBy(You), CouldTarget(Triggering)])`: a filter; it could be each of the targets of that spell or ability |
 | "The number of creature types among ..." | `CreatureTypesAmong(All([..]))` |
 | "That its controller hasn't controlled continuously since the beginning of the turn", haste or not | the filter `NewlyControlled` |
 | "The total mana value of other spells you've cast this turn" | `HowMuch(when: Casts(who: You, what: [Other]))` |

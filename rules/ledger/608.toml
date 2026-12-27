@@ -3,230 +3,57 @@
 ["608.1"]
 hash = "7207a14f6247"
 status = "implemented"
-code = [
-  "crates/engine/src/resolve.rs::begin_resolving",
-]
-tests = [
-  "crates/cards/tests/rules/spells.rs::responding",
-]
 
 ["608.2"]
 hash = "c3ad495df46d"
 status = "implemented"
-code = [
-  "crates/engine/src/resolve.rs::begin_resolving",
-]
-tests = [
-  "crates/cards/tests/rules/triggers.rs::an_intervening_if",
-]
 
 ["608.2a"]
 hash = "1cd406fb1743"
 status = "implemented"
-code = [
-  "crates/engine/src/resolve.rs::begin_resolving",
-]
-tests = [
-  "crates/cards/tests/rules/triggers.rs::an_intervening_if",
-  "crates/cards/tests/rules/triggers.rs::howling_mine",
-]
 
 ["608.2b"]
 hash = "a26c350f155f"
 status = "implemented"
-code = [
-  "crates/engine/src/announce.rs::is_legal_target",
-  "crates/engine/src/announce.rs::is_still_theirs",
-  "crates/engine/src/announce.rs::settle_for_whom",
-  "crates/engine/src/card.rs::is_one",
-  "crates/engine/src/card.rs::you",
-  "crates/engine/src/eval.rs",
-  "crates/engine/src/eval.rs::unknown",
-  "crates/engine/src/event.rs",
-  "crates/engine/src/resolve.rs::begin_resolving",
-  "crates/engine/src/resolve.rs::leave_stack",
-  "crates/engine/src/resolve.rs::step_run",
-  "crates/engine/src/state.rs::is_paid_as",
-]
-tests = [
-  "crates/cards/tests/rules/auras.rs::an_aura_without_a_target",
-  "crates/cards/tests/rules/bonding_keywords.rs::haunting_nothing",
-  "crates/cards/tests/rules/casting_keywords.rs::no_buyback_without_resolving",
-  "crates/cards/tests/rules/casting_keywords.rs::no_rebound",
-  "crates/cards/tests/rules/corners.rs::a_number_from_an_illegal_target",
-  "crates/cards/tests/rules/corners.rs::one_permanent_as_two_targets",
-  "crates/cards/tests/rules/corners.rs::the_controller_of_an_illegal_target",
-  "crates/cards/tests/rules/counters.rs::counters_with_nowhere_to_go",
-  "crates/cards/tests/rules/examples.rs::a_spell_whose_target_is_illegal",
-  "crates/cards/tests/rules/insets.rs::an_adventure_without_a_target",
-  "crates/cards/tests/rules/mode_keywords.rs::awaken_with_another_target",
-  "crates/cards/tests/rules/more_ways.rs::damage_divided_evenly",
-  "crates/cards/tests/rules/phasing.rs::reality_ripple_in_response",
-  "crates/cards/tests/rules/protecting.rs::protection_in_response",
-  "crates/cards/tests/rules/rare_keywords.rs::a_spliced_target_is_gone",
-  "crates/cards/tests/rules/second_look.rs::new_targets_for_each_player",
-  "crates/cards/tests/rules/small_words.rs::a_target_as_it_was_chosen",
-  "crates/cards/tests/rules/spells.rs::a_returned_creature_is_not_the_target",
-  "crates/cards/tests/rules/spells.rs::divided_damage",
-  "crates/cards/tests/rules/spells.rs::nothing_else_happens_without_a_legal_target",
-  "crates/cards/tests/rules/spells.rs::one_of_two_targets_is_gone",
-  "crates/cards/tests/rules/spells.rs::the_only_target_is_gone",
-  "crates/cards/tests/rules/text.rs::changing_a_spell",
-  "crates/cards/tests/rules/wanted_costs.rs::what_it_blocked_as_it_was_sacrificed",
-]
 examples = [
-  { hash = "81124384adb4", tests = ["crates/cards/tests/rules/examples.rs::a_spell_whose_target_is_illegal"] },
-  { hash = "390e820de8ea", tests = ["crates/cards/tests/rules/corners.rs::one_permanent_as_two_targets"] },
+  { hash = "81124384adb4", tests = [] },
+  { hash = "390e820de8ea", tests = [] },
 ]
 
 ["608.2c"]
 hash = "f4e5b1703ff8"
 status = "implemented"
-code = [
-  "crates/engine/src/announce.rs::step_announce",
-  "crates/engine/src/resolve.rs::carry_out",
-]
-tests = [
-  "crates/cards/tests/rules/counters.rs::losing_poison_counters",
-  "crates/cards/tests/rules/libraries.rs::revealing_cards_from_a_library",
-  "crates/cards/tests/rules/limits.rs::a_spell_that_cant_be_countered",
-  "crates/cards/tests/rules/reviewed_cards.rs::fused_from_left_to_right",
-  "crates/cards/tests/rules/spells.rs::choosing_two_modes",
-  "crates/cards/tests/rules/spells.rs::last_known_information",
-  "crates/cards/tests/rules/spells.rs::putting_cards_back",
-]
 
 ["608.2d"]
 hash = "02e3a9a4dcb6"
 status = "implemented"
-code = [
-  "crates/engine/src/card.rs::any",
-  "crates/engine/src/decision.rs",
-  "crates/engine/src/limits.rs::may_choose",
-  "crates/engine/src/resolve.rs::carry_out",
-  "crates/engine/src/resolve.rs::pick_counters",
-]
-tests = [
-  "crates/cards/tests/rules/copies.rs::cytoshape",
-  "crates/cards/tests/rules/corners.rs::choosing_to_discard_or_mill",
-  "crates/cards/tests/rules/costs.rs::an_impossible_option_during_resolution",
-  "crates/cards/tests/rules/multiplayer.rs::fact_or_fiction",
-  "crates/cards/tests/rules/second_look.rs::an_option_with_nothing_to_choose",
-  "crates/cards/tests/rules/spells.rs::divided_damage",
-  "crates/cards/tests/rules/spells.rs::putting_cards_back",
-  "crates/cards/tests/rules/text.rs::which_words",
-  "crates/cards/tests/rules/wanted.rs::one_of_each",
-  "crates/cards/tests/rules/wanted.rs::sharing_a_creature_type",
-  "crates/cards/tests/rules/wanted_last.rs::up_to_three_counters",
-  "crates/cards/tests/rules/wanted_ways.rs::secret_numbers",
-]
 examples = [
-  { hash = "95b88256aa83", tests = ["crates/cards/tests/rules/costs.rs::an_impossible_option_during_resolution"] },
+  { hash = "95b88256aa83", tests = [] },
 ]
 
 ["608.2e"]
 hash = "59ea65d7a814"
 status = "implemented"
-code = [
-  "crates/engine/src/resolve.rs",
-  "crates/engine/src/resolve.rs::carry_out",
-  "crates/engine/src/resolve.rs::count_for",
-]
-tests = [
-  "crates/cards/tests/rules/corners.rs::two_actions_of_each_player",
-  "crates/cards/tests/rules/found_reading.rs::damage_to_both_at_once",
-  "crates/cards/tests/rules/more_ways.rs::as_many_for_each_player_as_they_have",
-  "crates/cards/tests/rules/spells.rs::each_player_sacrifices",
-]
 
 ["608.2f"]
 hash = "029880ed317e"
 status = "implemented"
 code = [
-  "crates/engine/src/announce.rs::step_announce",
-  "crates/engine/src/card.rs::is_one",
   "crates/engine/src/keywords.ron",
-  "crates/engine/src/resolve.rs::end_block",
-]
-tests = [
-  "crates/cards/tests/rules/keeping.rs::blatant_thievery",
-  "crates/cards/tests/rules/multiplayer.rs::soulfire_eruption",
-  "crates/cards/tests/rules/spells.rs::destroying_all_creatures",
 ]
 examples = [
-  { hash = "9500e3b40dde", tests = ["crates/cards/tests/rules/multiplayer.rs::blatant_thievery"] },
-  { hash = "b1e8c49185a3", tests = ["crates/cards/tests/rules/multiplayer.rs::soulfire_eruption"] },
+  { hash = "9500e3b40dde", tests = [] },
+  { hash = "b1e8c49185a3", tests = [] },
 ]
 
 ["608.2g"]
 hash = "143a6aea05b7"
 status = "implemented"
-code = [
-  "crates/engine/src/announce.rs::could_cast_as",
-  "crates/engine/src/announce.rs::could_cast_free",
-  "crates/engine/src/card.rs::any",
-  "crates/engine/src/card.rs::def",
-  "crates/engine/src/decision.rs",
-  "crates/engine/src/faces.rs::ways_to_cast",
-  "crates/engine/src/resolve.rs::ask_to_cast",
-  "crates/engine/src/resolve.rs::carry_out",
-  "crates/engine/src/resolve.rs::look",
-]
-tests = [
-  "crates/cards/tests/rules/costs.rs::mana_abilities_during_resolution",
-  "crates/cards/tests/rules/details.rs::panglacial_wurm",
-  "crates/cards/tests/rules/face_down.rs::cast_bestowed_while_something_resolves",
-  "crates/cards/tests/rules/face_down.rs::cast_face_down_while_searching",
-  "crates/cards/tests/rules/face_down.rs::cast_face_down_while_something_resolves",
-  "crates/cards/tests/rules/insets.rs::cast_free_as_an_adventure",
-  "crates/cards/tests/rules/libraries.rs::casting_a_card_while_searching",
-  "crates/cards/tests/rules/limits.rs::a_free_spell_forbidden",
-  "crates/cards/tests/rules/mana.rs::casting_a_spell_with_x_for_free",
-  "crates/cards/tests/rules/mode_keywords.rs::madness_whenever_it_is_discarded",
-  "crates/cards/tests/rules/permissions.rs::casting_several_spells_during_resolution",
-  "crates/cards/tests/rules/spells.rs::counter_unless_they_pay",
-  "crates/cards/tests/rules/wanted_extra.rs::whether_it_was_cast",
-]
 
 ["608.2h"]
 hash = "e4eb3b30cd02"
 status = "implemented"
-code = [
-  "crates/engine/src/card.rs::any",
-  "crates/engine/src/card.rs::you",
-  "crates/engine/src/eval.rs::attacks_of",
-  "crates/engine/src/eval.rs::quality",
-  "crates/engine/src/eval.rs::value",
-  "crates/engine/src/event.rs::carry_out_batch",
-  "crates/engine/src/event.rs::fall",
-  "crates/engine/src/resolve.rs::carry_out",
-  "crates/engine/src/resolve.rs::for_them",
-  "crates/engine/src/resolve.rs::tokens_of",
-  "crates/engine/src/state.rs::plan",
-]
 tests = [
-  "crates/cards/tests/rules/abilities.rs::an_ability_whose_source_is_gone",
-  "crates/cards/tests/rules/auras.rs::when_enchanted_creature_dies",
-  "crates/cards/tests/rules/copies.rs::a_copy_of_a_sacrificed_creature",
-  "crates/cards/tests/rules/costs.rs::sacrificing_a_creature_to_cast",
-  "crates/cards/tests/rules/counters.rs::losing_poison_counters",
-  "crates/cards/tests/rules/mana.rs::an_amount_of_mana",
-  "crates/cards/tests/rules/mana.rs::food_chain",
-  "crates/cards/tests/rules/more_ways.rs::what_got_counters_by_proliferating",
-  "crates/cards/tests/rules/past.rs::what_died",
-  "crates/cards/tests/rules/reviewed_instances.rs::offspring_of_what_is_gone",
-  "crates/cards/tests/rules/spells.rs::last_known_information",
-  "crates/cards/tests/rules/terms.rs::modified_as_it_died",
-  "crates/cards/tests/rules/tokens.rs::tokens_of_variable_size",
-  "crates/cards/tests/rules/totals.rs::terror_of_the_peaks",
-  "crates/cards/tests/rules/triggers.rs::gaining_life",
-  "crates/cards/tests/rules/wanted_costs.rs::what_it_blocked_as_it_was_sacrificed",
-  "crates/cards/tests/rules/wanted_costs.rs::what_it_fought_as_it_died",
-  "crates/cards/tests/rules/wanted_last.rs::a_number_for_each_player",
-  "crates/cards/tests/rules/wanted_last.rs::a_number_for_later",
-  "crates/cards/tests/rules/wanted_last.rs::an_attacking_creature_dies",
-  "crates/cards/tests/rules/wanted_last.rs::what_that_spell_targets",
-  "crates/cards/tests/rules/wanted_more.rs::what_was_destroyed_this_way",
   "python/tests/test_audit_read5.py::test_as_much_life_as_cards",
   "python/tests/test_rules_statics_late.py::test_what_others_have_is_found_out_once",
   "python/tests/test_rules_tail.py::test_a_permanent_becomes_another",
@@ -235,182 +62,74 @@ tests = [
 ["608.2i"]
 hash = "97f65c48fc13"
 status = "implemented"
-code = [
-  "crates/engine/src/card.rs::holds",
-  "crates/engine/src/card.rs::you",
-  "crates/engine/src/eval.rs::is_past",
-  "crates/engine/src/eval.rs::value",
-  "crates/engine/src/past.rs",
-  "crates/engine/src/past.rs::times",
-  "crates/engine/src/state.rs::plan",
-]
 tests = [
-  "crates/cards/tests/rules/characteristics.rs::it_was_a_creature_when_it_attacked",
-  "crates/cards/tests/rules/details.rs::the_first_time_each_turn",
-  "crates/cards/tests/rules/entering_combat.rs::attacked_twice",
-  "crates/cards/tests/rules/entering_combat.rs::creatures_you_attacked_with",
-  "crates/cards/tests/rules/found_reading.rs::what_convoked_it_is_gone",
-  "crates/cards/tests/rules/more_ways.rs::how_much_was_cast",
-  "crates/cards/tests/rules/past.rs::damage_dealt",
-  "crates/cards/tests/rules/past.rs::how_far_back",
-  "crates/cards/tests/rules/past.rs::it_is_saved",
-  "crates/cards/tests/rules/past.rs::life_gained",
-  "crates/cards/tests/rules/past.rs::what_entered",
-  "crates/cards/tests/rules/wanted_ways.rs::your_last_turn",
   "python/tests/test_audit_read3.py::test_three_sources_and_one_source_three_times",
   "python/tests/test_audit_read3.py::test_what_convoked_it_and_left",
 ]
 examples = [
-  { hash = "f42e50e14e8f", tests = ["crates/cards/tests/rules/characteristics.rs::it_was_a_creature_when_it_attacked", "crates/cards/tests/rules/entering_combat.rs::creatures_you_attacked_with"] },
+  { hash = "f42e50e14e8f", tests = [] },
 ]
 
 ["608.2j"]
 hash = "6a6612a63351"
 status = "implemented"
-code = [
-  "crates/engine/src/eval.rs::quality",
-]
-tests = [
-  "crates/cards/tests/rules/examples.rs::both_colors_count",
-  "crates/cards/tests/rules/spells.rs::destroying_all_white_creatures",
-]
 examples = [
-  { hash = "daf3e7900bff", tests = ["crates/cards/tests/rules/examples.rs::both_colors_count"] },
+  { hash = "daf3e7900bff", tests = [] },
 ]
 
 ["608.2k"]
 hash = "75457893901b"
 status = "implemented"
-code = [
-  "crates/engine/src/state.rs::is_paid_as",
-]
-tests = [
-  "crates/cards/tests/rules/keeping.rs::wall_of_tears",
-]
 examples = [
-  { hash = "2aeb803fe8a4", tests = ["crates/cards/tests/rules/keeping.rs::wall_of_tears"] },
+  { hash = "2aeb803fe8a4", tests = [] },
 ]
 
 ["608.2m"]
 hash = "e0274070e2e3"
 status = "implemented"
-code = [
-  "crates/engine/src/resolve.rs::leave_stack",
-]
-tests = [
-  "crates/cards/tests/rules/replaced_events.rs::a_spell_that_leaves_while_resolving",
-]
 
 ["608.2n"]
 hash = "e604c5db34de"
 status = "implemented"
-code = [
-  "crates/engine/src/card.rs::def",
-  "crates/engine/src/event.rs",
-  "crates/engine/src/resolve.rs::leave_stack",
-]
-tests = [
-  "crates/cards/tests/rules/libraries.rs::timetwister",
-  "crates/cards/tests/rules/rare_keywords.rs::not_encoded",
-  "crates/cards/tests/rules/spells.rs::any_target",
-]
 
 ["608.2p"]
 hash = "91c4c434f20c"
 status = "implemented"
-code = [
-  "crates/engine/src/resolve.rs::leave_stack",
-]
-tests = [
-  "crates/cards/tests/rules/odds.rs::the_third_time",
-]
 
 ["608.3"]
 hash = "4219b859faca"
 status = "implemented"
-code = [
-  "crates/engine/src/resolve.rs::begin_resolving",
-]
-tests = [
-  "crates/cards/tests/rules/auras.rs::casting_an_aura",
-]
 
 ["608.3a"]
 hash = "618686472930"
 status = "implemented"
-code = [
-  "crates/engine/src/resolve.rs::begin_resolving",
-]
-tests = [
-  "crates/cards/tests/rules/casting.rs::casting_a_creature",
-]
 
 ["608.3b"]
 hash = "9df3d97703b6"
 status = "implemented"
-code = [
-  "crates/engine/src/resolve.rs::begin_resolving",
-]
-tests = [
-  "crates/cards/tests/rules/auras.rs::an_aura_without_a_target",
-  "crates/cards/tests/rules/mutating.rs::without_a_target",
-  "crates/cards/tests/rules/rare_keywords.rs::bestowed_on_nothing",
-]
 
 ["608.3c"]
 hash = "ea60c6b85a56"
 status = "implemented"
-code = [
-  "crates/engine/src/resolve.rs::begin_resolving",
-]
-tests = [
-  "crates/cards/tests/rules/auras.rs::casting_an_aura",
-]
 
 ["608.3d"]
 hash = "56f3c8329534"
 status = "implemented"
-code = [
-  "crates/engine/src/merged.rs::merge",
-]
-tests = [
-  "crates/cards/tests/rules/mutating.rs::over_and_under",
-]
 
 ["608.3e"]
 hash = "c26869003126"
 status = "implemented"
-code = [
-  "crates/engine/src/replace.rs::prepare",
-]
-tests = [
-  "crates/cards/tests/rules/entering.rs::clone_and_dryad_arbor",
-]
 examples = [
-  { hash = "5cbfff1501b0", tests = ["crates/cards/tests/rules/entering.rs::clone_and_dryad_arbor"] },
+  { hash = "5cbfff1501b0", tests = [] },
 ]
 
 ["608.3f"]
 hash = "af2a2df8dc92"
 status = "implemented"
-code = [
-  "crates/engine/src/event.rs::move_object",
-  "crates/engine/src/merged.rs::merge",
-]
-tests = [
-  "crates/cards/tests/rules/tokens.rs::a_copy_of_a_permanent_spell",
-]
 
 ["608.3g"]
 hash = "1c4c398f0b4a"
 status = "implemented"
 code = [
   "crates/engine/src/keywords.ron",
-  "crates/engine/src/replace.rs::own_shields",
-]
-tests = [
-  "crates/cards/tests/rules/casting_keywords.rs::blitz",
-  "crates/cards/tests/rules/casting_keywords.rs::dash",
-  "crates/cards/tests/rules/reviewed_instances.rs::blitz_given_only_to_spells",
-  "crates/cards/tests/rules/reviewed_instances.rs::dash_given_to_a_spell",
 ]

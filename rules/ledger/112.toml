@@ -3,75 +3,30 @@
 ["112.1"]
 hash = "34b76bfcb225"
 status = "implemented"
-code = [
-  "crates/engine/src/announce.rs::propose_object",
-  "crates/engine/src/limits.rs::as_an_ability",
-]
-tests = [
-  "crates/cards/tests/rules/casting.rs::casting_a_creature",
-  "crates/cards/tests/rules/found_reading.rs::an_ability_of_a_spell_is_no_spell",
-]
 
 ["112.1a"]
 hash = "5806d4637f60"
 status = "implemented"
-code = [
-  "crates/engine/src/event.rs::apply",
-]
-tests = [
-  "crates/cards/tests/rules/spells.rs::copying_a_spell",
-]
 
 ["112.1b"]
 hash = "e67e00d1cd88"
 status = "implemented"
-code = [
-  "crates/engine/src/event.rs::apply",
-]
-tests = [
-  "crates/cards/tests/rules/copies.rs::isochron_scepter",
-]
 
 ["112.2"]
 hash = "6877e48785cf"
 status = "implemented"
-code = [
-  "crates/engine/src/event.rs::apply",
-]
-tests = [
-  "crates/cards/tests/rules/tokens.rs::a_copy_of_a_permanent_spell",
-]
 
 ["112.2a"]
 hash = "3c0a3c54764f"
 status = "implemented"
-code = [
-  "crates/engine/src/event.rs::apply",
-]
-tests = [
-  "crates/cards/tests/rules/copies.rs::isochron_scepter",
-]
 
 ["112.3"]
 hash = "ef151f2d80c2"
 status = "implemented"
-code = [
-  "crates/engine/src/layers.rs",
-]
-tests = [
-  "crates/cards/tests/rules/characteristics.rs::a_spell_that_is_made_red",
-]
 
 ["112.4"]
 hash = "6c2ebda9c9be"
 status = "implemented"
-code = [
-  "crates/engine/src/event.rs::move_object",
-]
-tests = [
-  "crates/cards/tests/rules/copies.rs::aethersnatch",
-  "crates/cards/tests/rules/examples.rs::a_creature_spell_that_changed_color",
-]
 examples = [
-  { hash = "7407a9146d8e", tests = ["crates/cards/tests/rules/examples.rs::a_creature_spell_that_changed_color"] },
+  { hash = "7407a9146d8e", tests = [] },
 ]

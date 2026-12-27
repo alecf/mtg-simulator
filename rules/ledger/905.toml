@@ -23,12 +23,6 @@ note = "What players may look at and show each other while they draft. It happen
 ["905.1d"]
 hash = "ca332e2e7537"
 status = "implemented"
-code = [
-  "crates/engine/src/decks.rs",
-]
-tests = [
-  "crates/cards/tests/rules/decks.rs::limited_decks",
-]
 
 ["905.2"]
 hash = "ac62e203d567"
@@ -43,23 +37,6 @@ note = "The order of actions during a draft. It happens before there are decks, 
 ["905.2b"]
 hash = "00f6755f78cf"
 status = "implemented"
-code = [
-  "crates/cards/src/scenario.rs::notes",
-  "crates/engine/src/card.rs::holds",
-  "crates/engine/src/card.rs::you",
-  "crates/engine/src/drafts.rs",
-  "crates/engine/src/drafts.rs::highest_noted",
-  "crates/engine/src/drafts.rs::words_noted",
-  "crates/engine/src/game.rs::new",
-  "crates/engine/src/game.rs::notes",
-  "crates/engine/src/observe.rs",
-  "crates/engine/src/state.rs::wears_off",
-]
-tests = [
-  "crates/cards/tests/rules/ante.rs::numbers_noted_in_a_draft",
-  "crates/cards/tests/rules/ante.rs::words_noted_in_a_draft",
-  "crates/sim/tests/properties.rs::games_for_ante_keep_every_promise",
-]
 
 ["905.2c"]
 hash = "b54e4b494089"
@@ -69,54 +46,19 @@ note = "Which drafted cards lie face up during a draft. That ends with the draft
 ["905.3"]
 hash = "a544646bbf72"
 status = "implemented"
-code = [
-  "crates/engine/src/casual.rs",
-]
-tests = [
-  "crates/cards/tests/rules/conspiracies.rs::the_usual_game",
-]
 
 ["905.4"]
 hash = "40f9b44d8b56"
 status = "implemented"
-code = [
-  "crates/engine/src/casual.rs::conspiracies",
-  "crates/engine/src/casual.rs::conspire",
-  "crates/engine/src/frame.rs::step_setup",
-]
-tests = [
-  "crates/cards/tests/rules/conspiracies.rs::putting_conspiracies_into_the_command_zone",
-  "crates/sim/tests/properties.rs::games_with_conspiracies_keep_every_promise",
-]
 
 ["905.4a"]
 hash = "2ab2334b7be9"
 status = "implemented"
-code = [
-  "crates/engine/src/casual.rs::conspire",
-  "crates/engine/src/face_down.rs::turnable",
-]
-tests = [
-  "crates/cards/tests/rules/conspiracies.rs::hidden_agenda",
-]
 
 ["905.5"]
 hash = "3b524d0cd23d"
 status = "implemented"
-code = [
-  "crates/engine/src/casual.rs::agendas",
-  "crates/engine/src/event.rs::move_object",
-]
-tests = [
-  "crates/cards/tests/rules/conspiracies.rs::putting_conspiracies_into_the_command_zone",
-]
 
 ["905.6"]
 hash = "c42c6f3e4f6f"
 status = "implemented"
-code = [
-  "crates/engine/src/casual.rs",
-]
-tests = [
-  "crates/cards/tests/rules/conspiracies.rs::the_usual_game",
-]

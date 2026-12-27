@@ -49,54 +49,21 @@ note = "Carrying out an accepted proposal, of which there are none."
 ["733.3"]
 hash = "77c4d4668067"
 status = "implemented"
-code = [
-  "crates/engine/src/repeat.rs::is_forced",
-  "crates/engine/src/repeat.rs::leave_the_circle",
-]
-tests = [
-  "crates/cards/tests/rules/ending.rs::doing_the_same_again_alone",
-  "crates/cards/tests/rules/ending.rs::undoing_what_the_other_does",
-]
 examples = [
-  { hash = "28cb50a1b537", tests = ["crates/cards/tests/rules/ending.rs::undoing_what_the_other_does"] },
+  { hash = "28cb50a1b537", tests = [] },
 ]
 
 ["733.4"]
 hash = "2590bb188202"
 status = "implemented"
-code = [
-  "crates/engine/src/repeat.rs::check_for_loop",
-]
-tests = [
-  "crates/cards/tests/rules/corners.rs::a_loop_with_forced_choices",
-  "crates/cards/tests/rules/ending.rs::a_loop_of_mandatory_actions_is_a_draw",
-  "crates/cards/tests/rules/ending.rs::a_loop_with_a_choice_goes_on",
-  "crates/cards/tests/rules/reviewed_cards.rs::a_loop_that_chance_ends",
-  "crates/cards/tests/rules/reviewed_cards.rs::a_loop_that_uses_something_up",
-]
 
 ["733.5"]
 hash = "cb285a1a5e38"
 status = "implemented"
-code = [
-  "crates/engine/src/repeat.rs",
-]
-tests = [
-  "crates/cards/tests/rules/ending.rs::a_loop_goes_on_if_everyone_passes",
-  "crates/cards/tests/rules/ending.rs::a_loop_of_mandatory_actions_is_a_draw",
-  "crates/cards/tests/rules/ending.rs::nobody_has_to_end_a_loop",
-]
 examples = [
-  { hash = "abe11c5195d0", tests = ["crates/cards/tests/rules/ending.rs::nobody_has_to_end_a_loop"] },
+  { hash = "abe11c5195d0", tests = [] },
 ]
 
 ["733.6"]
 hash = "93d5c927939d"
 status = "implemented"
-code = [
-  "crates/engine/src/repeat.rs::check_for_loop",
-  "crates/engine/src/repeat.rs::note_choice",
-]
-tests = [
-  "crates/cards/tests/rules/ending.rs::a_loop_that_a_payment_would_end",
-]

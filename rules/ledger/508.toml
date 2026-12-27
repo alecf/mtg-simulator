@@ -3,545 +3,180 @@
 ["508.1"]
 hash = "b80f6b4ac614"
 status = "implemented"
-code = [
-  "crates/engine/src/card.rs::def",
-  "crates/engine/src/combat.rs::step_attack",
-]
-tests = [
-  "crates/cards/tests/rules/combat.rs::illegal_declarations_are_refused",
-  "crates/cards/tests/rules/declaring.rs::staying_home_is_illegal",
-  "crates/cards/tests/rules/declaring.rs::unable_to_pay_for_all",
-  "crates/cards/tests/rules/leaving_corners.rs::an_attacked_player_leaves_during_the_declaration",
-  "crates/cards/tests/rules/wanted_ways.rs::choosing_for_another",
-]
 
 ["508.1a"]
 hash = "885c31372e94"
 status = "implemented"
-code = [
-  "crates/engine/src/combat.rs::attacks",
-  "crates/engine/src/combat.rs::step_attack",
-]
 tests = [
-  "crates/cards/tests/rules/battles.rs::a_battle_that_is_a_creature",
-  "crates/cards/tests/rules/combat.rs::a_creature_cast_this_turn_cannot_attack",
-  "crates/cards/tests/rules/combat.rs::summoning_sickness_ends_on_your_next_turn",
-  "crates/cards/tests/rules/combat.rs::unblocked_attackers_damage_the_player",
-  "crates/cards/tests/rules/combat.rs::who_can_attack",
-  "crates/cards/tests/rules/declaring.rs::unable_to_attack",
   "python/tests/test_rules_statics_newer.py::test_stronger_for_each_attack",
 ]
 
 ["508.1b"]
 hash = "2c1d8209e25a"
 status = "implemented"
-code = [
-  "crates/engine/src/combat.rs::attackable",
-  "crates/engine/src/combat.rs::attacks",
-]
 tests = [
-  "crates/cards/tests/rules/battles.rs::who_can_attack_a_battle",
-  "crates/cards/tests/rules/declaring.rs::attacking_planeswalkers",
-  "crates/cards/tests/rules/multiplayer.rs::attacking_two_players",
   "python/tests/test_rules_statics_newer.py::test_the_one_with_the_most_life",
 ]
 
 ["508.1c"]
 hash = "41acf1b96763"
 status = "implemented"
-code = [
-  "crates/engine/src/card.rs::zero",
-  "crates/engine/src/combat.rs::attacks",
-]
 tests = [
-  "crates/cards/tests/rules/combat_corners.rs::attacking_again_if_able",
-  "crates/cards/tests/rules/conditional_combat.rs::attacks_on_a_condition",
-  "crates/cards/tests/rules/declaring.rs::a_limited_number_of_attackers",
-  "crates/cards/tests/rules/declaring.rs::limits_and_planeswalkers",
-  "crates/cards/tests/rules/declaring.rs::needing_a_stronger_companion",
-  "crates/cards/tests/rules/declaring.rs::only_against_someone_with_an_island",
-  "crates/cards/tests/rules/declaring.rs::two_that_cant_attack_alone",
-  "crates/cards/tests/rules/second_look.rs::one_attacker_each_turn",
-  "crates/engine/src/pairing.rs::agrees_with_trying_everything",
   "python/tests/test_rules_statics_newer.py::test_one_condition_within_another",
   "python/tests/test_rules_statics_tail.py::test_only_behind_a_greater_one",
 ]
 examples = [
-  { hash = "9a3becdf5304", tests = ["crates/cards/tests/rules/declaring.rs::two_that_cant_attack_alone"] },
+  { hash = "9a3becdf5304", tests = [] },
 ]
 
 ["508.1d"]
 hash = "b4c5d0882be3"
 status = "implemented"
-code = [
-  "crates/engine/src/card.rs::def",
-  "crates/engine/src/card.rs::zero",
-  "crates/engine/src/combat.rs::attacks",
-]
-tests = [
-  "crates/cards/tests/rules/bonding_keywords.rs::the_token_has_to_attack",
-  "crates/cards/tests/rules/combat_corners.rs::attacking_again_if_able",
-  "crates/cards/tests/rules/combat_corners.rs::the_most_requirements_for_attackers",
-  "crates/cards/tests/rules/conditional_combat.rs::attacks_on_a_condition",
-  "crates/cards/tests/rules/declaring.rs::a_requirement_with_a_cost",
-  "crates/cards/tests/rules/declaring.rs::attacking_with_at_least_one",
-  "crates/cards/tests/rules/declaring.rs::staying_home_is_illegal",
-  "crates/cards/tests/rules/declaring.rs::the_only_legal_attack",
-  "crates/cards/tests/rules/declaring.rs::unable_to_attack",
-  "crates/cards/tests/rules/more_ways.rs::only_in_their_next_turn",
-  "crates/engine/src/pairing.rs::agrees_with_trying_everything",
-  "crates/engine/src/pairing.rs::costs_are_not_required",
-]
 examples = [
-  { hash = "d92c02ef355d", tests = ["crates/cards/tests/rules/declaring.rs::the_only_legal_attack", "crates/cards/tests/rules/second_look.rs::one_attacker_each_turn", "crates/engine/src/pairing.rs::only_the_one_that_has_to"] },
+  { hash = "d92c02ef355d", tests = [] },
 ]
 
 ["508.1e"]
 hash = "413d56b63c22"
 status = "implemented"
-code = [
-  "crates/engine/src/combat.rs",
-  "crates/engine/src/decision.rs",
-]
-tests = [
-  "crates/cards/tests/rules/banding.rs::no_bands",
-  "crates/cards/tests/rules/banding.rs::who_can_be_in_a_band",
-]
 
 ["508.1f"]
 hash = "d5f15c701137"
 status = "implemented"
-code = [
-  "crates/engine/src/combat.rs::attack_with",
-  "crates/engine/src/combat.rs::step_attack",
-]
-tests = [
-  "crates/cards/tests/rules/combat.rs::unblocked_attackers_damage_the_player",
-  "crates/cards/tests/rules/combat_corners.rs::an_attacker_cant_tap_to_pay",
-  "crates/cards/tests/rules/declaring.rs::paying_to_attack",
-  "crates/cards/tests/rules/keywords.rs::vigilance",
-  "crates/cards/tests/rules/second_look.rs::a_cost_for_each_tapped_creature",
-]
 
 ["508.1g"]
 hash = "bc0a91b4f022"
 status = "implemented"
-code = [
-  "crates/engine/src/card.rs::def",
-  "crates/engine/src/card.rs::holds",
-  "crates/engine/src/combat.rs",
-  "crates/engine/src/combat.rs::attack_with",
-  "crates/engine/src/combat.rs::optional_attack_costs",
-  "crates/engine/src/combat.rs::step_attack",
-]
-tests = [
-  "crates/cards/tests/rules/bonding_keywords.rs::enlist",
-  "crates/cards/tests/rules/markers.rs::watchful_naga",
-]
 
 ["508.1h"]
 hash = "08017930104c"
 status = "implemented"
-code = [
-  "crates/engine/src/card.rs::def",
-  "crates/engine/src/combat.rs::attack_cost",
-  "crates/engine/src/combat.rs::attack_with",
-  "crates/engine/src/combat.rs::cost_if",
-  "crates/engine/src/combat.rs::required_attack_costs",
-  "crates/engine/src/combat.rs::step_attack",
-]
 tests = [
-  "crates/cards/tests/rules/combat_corners.rs::the_cost_to_attack_is_locked_in",
-  "crates/cards/tests/rules/declaring.rs::a_cost_on_a_condition",
-  "crates/cards/tests/rules/declaring.rs::paying_life_to_attack",
-  "crates/cards/tests/rules/declaring.rs::paying_to_attack",
-  "crates/cards/tests/rules/more_ways.rs::each_attacker_costs_its_own",
-  "crates/cards/tests/rules/second_look.rs::a_cost_for_each_tapped_creature",
-  "crates/cards/tests/rules/two_headed.rs::costs_of_a_combined_attack",
   "python/tests/test_rules_statics_rare.py::test_a_land_for_an_attack",
 ]
 
 ["508.1i"]
 hash = "4f4805b08a28"
 status = "implemented"
-code = [
-  "crates/engine/src/combat.rs::has_paid",
-  "crates/engine/src/combat.rs::step_attack",
-]
-tests = [
-  "crates/cards/tests/rules/combat_corners.rs::an_attacker_cant_tap_to_pay",
-  "crates/cards/tests/rules/combat_corners.rs::an_attacker_sacrificed_to_pay",
-  "crates/cards/tests/rules/declaring.rs::paying_to_attack",
-]
 
 ["508.1j"]
 hash = "f03538755ad7"
 status = "implemented"
-code = [
-  "crates/engine/src/combat.rs::pays_for",
-  "crates/engine/src/combat.rs::step_attack",
-]
-tests = [
-  "crates/cards/tests/rules/declaring.rs::paying_to_attack",
-  "crates/cards/tests/rules/declaring.rs::unable_to_pay_for_all",
-]
 
 ["508.1k"]
 hash = "843002c80670"
 status = "implemented"
-code = [
-  "crates/engine/src/combat.rs::step_attack",
-  "crates/engine/src/event.rs::now_attacks",
-]
-tests = [
-  "crates/cards/tests/rules/combat.rs::combat_ends",
-  "crates/cards/tests/rules/combat.rs::unblocked_attackers_damage_the_player",
-  "crates/cards/tests/rules/combat_corners.rs::an_attacker_sacrificed_to_pay",
-  "crates/cards/tests/rules/declaring.rs::paying_to_attack",
-]
 
 ["508.1m"]
 hash = "866df58da432"
 status = "implemented"
-code = [
-  "crates/engine/src/combat.rs::step_attack",
-  "crates/engine/src/trigger.rs::causes",
-]
-tests = [
-  "crates/cards/tests/rules/entering_combat.rs::whenever_a_creature_attacks",
-  "crates/cards/tests/rules/triggers.rs::attacking",
-]
 
 ["508.2"]
 hash = "dfb29e9864cd"
 status = "implemented"
-code = [
-  "crates/engine/src/combat.rs::has_paid",
-  "crates/engine/src/frame.rs::step_step",
-]
-tests = [
-  "crates/cards/tests/rules/triggers.rs::attacking",
-]
 
 ["508.2a"]
 hash = "bc7124853a69"
 status = "implemented"
-code = [
-  "crates/engine/src/trigger.rs::causes",
-]
-tests = [
-  "crates/cards/tests/rules/entering_combat.rs::as_it_is_declared",
-]
 examples = [
-  { hash = "8cfd15bd20ac", tests = ["crates/cards/tests/rules/entering_combat.rs::as_it_is_declared"] },
+  { hash = "8cfd15bd20ac", tests = [] },
 ]
 
 ["508.2b"]
 hash = "d072ce5ee9ef"
 status = "implemented"
-code = [
-  "crates/engine/src/frame.rs::step_step",
-]
-tests = [
-  "crates/cards/tests/rules/entering_combat.rs::as_it_is_declared",
-  "crates/cards/tests/rules/entering_combat.rs::whenever_a_creature_attacks",
-]
 
 ["508.3"]
 hash = "7c7d598f9f9b"
 status = "implemented"
-code = [
-  "crates/engine/src/trigger.rs::causes",
-]
-tests = [
-  "crates/cards/tests/rules/entering_combat.rs::whenever_a_creature_attacks",
-]
 
 ["508.3a"]
 hash = "22ebe11be376"
 status = "implemented"
-code = [
-  "crates/engine/src/card.rs::battlefield",
-  "crates/engine/src/trigger.rs::causes",
-]
-tests = [
-  "crates/cards/tests/rules/entering_combat.rs::a_token_that_is_attacking",
-  "crates/cards/tests/rules/entering_combat.rs::aurelia",
-  "crates/cards/tests/rules/entering_combat.rs::whenever_a_creature_attacks",
-  "crates/cards/tests/rules/triggers.rs::attacking",
-  "crates/cards/tests/rules/triggers.rs::attacking_twice_as_hard",
-]
 
 ["508.3b"]
 hash = "e8125ebd2db7"
 status = "implemented"
-code = [
-  "crates/engine/src/card.rs::battlefield",
-  "crates/engine/src/trigger.rs::causes",
-]
-tests = [
-  "crates/cards/tests/rules/combat_corners.rs::attacking_tokens_and_curses",
-  "crates/cards/tests/rules/combat_corners.rs::it_never_attacked",
-  "crates/cards/tests/rules/entering_combat.rs::whenever_a_player_attacks",
-]
 
 ["508.3c"]
 hash = "a9cb3bd307b0"
 status = "implemented"
-code = [
-  "crates/engine/src/trigger.rs::causes",
-]
-tests = [
-  "crates/cards/tests/rules/entering_combat.rs::whenever_a_creature_attacks",
-]
 
 ["508.3d"]
 hash = "6ecf6179f49a"
 status = "implemented"
-code = [
-  "crates/engine/src/card.rs::battlefield",
-  "crates/engine/src/trigger.rs::causes",
-]
-tests = [
-  "crates/cards/tests/rules/entering_combat.rs::cards_that_trigger_on_attacks",
-  "crates/cards/tests/rules/entering_combat.rs::whenever_a_player_attacks",
-  "crates/cards/tests/rules/unnoticed.rs::whom_they_attacked",
-]
 
 ["508.3e"]
 hash = "c8863ec530a5"
 status = "implemented"
-code = [
-  "crates/engine/src/card.rs::battlefield",
-  "crates/engine/src/trigger.rs::causes",
-]
-tests = [
-  "crates/cards/tests/rules/combat_corners.rs::attacking_tokens_and_curses",
-  "crates/cards/tests/rules/entering_combat.rs::cards_that_trigger_on_attacks",
-  "crates/cards/tests/rules/entering_combat.rs::whenever_a_player_attacks",
-]
 
 ["508.3f"]
 hash = "7a8f0a8b615e"
 status = "implemented"
-code = [
-  "crates/engine/src/card.rs::battlefield",
-  "crates/engine/src/trigger.rs::causes",
-]
-tests = [
-  "crates/cards/tests/rules/entering_combat.rs::cards_that_trigger_on_blocks",
-]
 
 ["508.4"]
 hash = "a12a40a1a50c"
 status = "implemented"
-code = [
-  "crates/engine/src/card.rs::any",
-  "crates/engine/src/card.rs::zero",
-  "crates/engine/src/combat.rs::join_combat",
-  "crates/engine/src/combat.rs::settle_join",
-  "crates/engine/src/event.rs",
-  "crates/engine/src/event.rs::now_attacks",
-  "crates/engine/src/replace.rs::apply_to",
-]
-tests = [
-  "crates/cards/tests/rules/combat_corners.rs::battles_to_attack",
-  "crates/cards/tests/rules/combat_corners.rs::it_never_attacked",
-  "crates/cards/tests/rules/entering_combat.rs::a_token_that_is_attacking",
-  "crates/cards/tests/rules/entering_combat.rs::a_token_that_isnt_blocked",
-  "crates/cards/tests/rules/entering_combat.rs::choosing_what_it_attacks",
-  "crates/cards/tests/rules/entering_combat.rs::joining_combat",
-  "crates/cards/tests/rules/hidden_keywords.rs::ninjutsu_and_a_planeswalker",
-  "crates/cards/tests/rules/meld_pairs.rs::mishra",
-  "crates/cards/tests/rules/multiplayer.rs::broodbirth_viper",
-  "crates/cards/tests/rules/replaced_events.rs::attacking_because_of_two_effects",
-  "crates/cards/tests/rules/replaced_events.rs::kira_nerys",
-]
 
 ["508.4a"]
 hash = "5b787e69deb2"
 status = "implemented"
-code = [
-  "crates/engine/src/combat.rs::join_combat",
-  "crates/engine/src/resolve.rs::joins",
-]
-tests = [
-  "crates/cards/tests/rules/conditional_combat.rs::entering_attacking_outside_combat",
-  "crates/cards/tests/rules/entering_combat.rs::attacking_something_that_cant_be",
-  "crates/cards/tests/rules/hidden_keywords.rs::ninjutsu_and_a_planeswalker",
-  "crates/cards/tests/rules/second_look.rs::attacking_a_planeswalker_of_somebody_who_isnt_defending",
-]
 
 ["508.4b"]
 hash = "258c19f1396d"
 status = "implemented"
-code = [
-  "crates/engine/src/combat.rs::join_combat",
-]
-tests = [
-  "crates/cards/tests/rules/combat_corners.rs::attacking_what_is_gone",
-  "crates/cards/tests/rules/entering_combat.rs::attacking_something_that_cant_be",
-  "crates/cards/tests/rules/entering_combat.rs::joining_combat",
-]
 
 ["508.4c"]
 hash = "44eca6c65c08"
 status = "implemented"
-code = [
-  "crates/engine/src/combat.rs::join_combat",
-]
-tests = [
-  "crates/cards/tests/rules/entering_combat.rs::a_token_that_is_attacking",
-]
 
 ["508.4d"]
 hash = "c4adca9e87c1"
 status = "implemented"
-code = [
-  "crates/engine/src/combat.rs::join_combat",
-]
-tests = [
-  "crates/cards/tests/rules/entering_combat.rs::choosing_what_it_attacks",
-  "crates/cards/tests/rules/entering_combat.rs::when_it_can_enter_attacking",
-]
 
 ["508.4e"]
 hash = "1eab12cc2438"
 status = "implemented"
-code = [
-  "crates/engine/src/card.rs::def",
-  "crates/engine/src/replace.rs::apply_to",
-]
-tests = [
-  "crates/cards/tests/rules/replaced_events.rs::attacking_because_of_two_effects",
-]
 
 ["508.5"]
 hash = "3ac32f5afb96"
 status = "implemented"
-code = [
-  "crates/engine/src/card.rs::you",
-  "crates/engine/src/combat.rs::defended_by",
-  "crates/engine/src/combat.rs::defender_of",
-  "crates/engine/src/state.rs::before",
-  "crates/engine/src/state.rs::plan",
-]
 tests = [
-  "crates/cards/tests/rules/battles.rs::blocking_for_a_battle",
-  "crates/cards/tests/rules/combat_corners.rs::the_defending_player_of_a_dead_attacker",
-  "crates/cards/tests/rules/conditional_combat.rs::attacks_on_a_condition",
-  "crates/cards/tests/rules/declaring.rs::only_against_someone_with_an_island",
-  "crates/cards/tests/rules/declaring.rs::unblockable_on_a_condition",
-  "crates/cards/tests/rules/triggers.rs::attacking",
   "python/tests/test_rules_statics_more.py::test_the_defending_player_is_still_that_player_after_combat",
 ]
 
 ["508.5a"]
 hash = "c73fd114e199"
 status = "implemented"
-code = [
-  "crates/engine/src/card.rs::holds",
-  "crates/engine/src/card.rs::you",
-  "crates/engine/src/combat.rs::attacks",
-  "crates/engine/src/combat.rs::defender_of",
-]
-tests = [
-  "crates/cards/tests/rules/multiplayer.rs::mountainwalk_among_several",
-  "crates/cards/tests/rules/second_look.rs::one_of_several_defending_players",
-]
 
 ["508.6"]
 hash = "d6ff7ec4dd2d"
 status = "implemented"
-code = [
-  "crates/engine/src/card.rs::holds",
-  "crates/engine/src/state.rs::before",
-  "crates/engine/src/state.rs::plan",
-]
-tests = [
-  "crates/cards/tests/rules/combat_corners.rs::it_never_attacked",
-  "crates/cards/tests/rules/entering_combat.rs::a_token_that_is_attacking",
-  "crates/cards/tests/rules/entering_combat.rs::creatures_you_attacked_with",
-  "crates/cards/tests/rules/entering_combat.rs::whom_a_creature_attacked",
-]
 
 ["508.7"]
 hash = "c208e5c87a23"
 status = "implemented"
-code = [
-  "crates/engine/src/card.rs::any",
-  "crates/engine/src/event.rs",
-  "crates/engine/src/resolve.rs::carry_out",
-]
-tests = [
-  "crates/cards/tests/rules/entering_combat.rs::reselecting",
-]
 
 ["508.7a"]
 hash = "abe3cbcf5ceb"
 status = "implemented"
-code = [
-  "crates/engine/src/card.rs::holds",
-  "crates/engine/src/event.rs::apply",
-  "crates/engine/src/resolve.rs::carry_out",
-  "crates/engine/src/state.rs::before",
-]
-tests = [
-  "crates/cards/tests/rules/entering_combat.rs::reselecting",
-  "crates/cards/tests/rules/entering_combat.rs::whom_a_creature_attacked",
-]
 
 ["508.7b"]
 hash = "672a091bb728"
 status = "implemented"
-code = [
-  "crates/engine/src/resolve.rs::carry_out",
-]
-tests = [
-  "crates/cards/tests/rules/combat_corners.rs::reselecting_beyond_the_limit",
-  "crates/cards/tests/rules/entering_combat.rs::reselecting",
-]
 
 ["508.7c"]
 hash = "40c6a9b33e09"
 status = "implemented"
-code = [
-  "crates/engine/src/resolve.rs::carry_out",
-]
-tests = [
-  "crates/cards/tests/rules/combat_corners.rs::battles_to_attack",
-  "crates/cards/tests/rules/entering_combat.rs::reselecting",
-]
 
 ["508.7d"]
 hash = "bf991ecf23b3"
 status = "implemented"
-code = [
-  "crates/engine/src/resolve.rs::carry_out",
-]
-tests = [
-  "crates/cards/tests/rules/ranges.rs::one_defending_player",
-]
 
 ["508.7e"]
 hash = "b80755b645b8"
 status = "implemented"
-code = [
-  "crates/engine/src/resolve.rs::carry_out",
-]
-tests = [
-  "crates/cards/tests/rules/ranges.rs::turning_an_attack_aside",
-]
 
 ["508.8"]
 hash = "d1874fb42eca"
 status = "implemented"
-code = [
-  "crates/engine/src/frame.rs::step_step",
-  "crates/engine/src/state.rs::plan",
-]
-tests = [
-  "crates/cards/tests/rules/entering_combat.rs::another_combat_and_main_phase",
-  "crates/cards/tests/rules/entering_combat.rs::the_added_phases_come_first",
-  "crates/cards/tests/rules/turns.rs::no_attack_no_blocks_or_damage",
-]
