@@ -1,0 +1,13 @@
+// Marauding Raptor | b8ad77a2
+(name: "Marauding Raptor", mana_cost: "{1}{R}", types: [Creature], subtypes: ["Dinosaur"], power: 2, toughness: 3, abilities: [CostChange(of: Spells(cast_by: You, what: [Type(Creature)]), by: Less(mana: "{1}")), Triggered(when: Moves(what: [Type(Creature), ControlledBy(You), Other], to: Battlefield), body: (effects: [Damage(to: Triggering, amount: N(2), dealt: "it"), If(cond: Is(Slot("it"), [Subtype("Dinosaur")]), then: [Lasting(what: This, does: [Boost(power: N(2))])])]))])
+
+- a Dinosaur
+me: Marauding Raptor
+me hand: Colossal Dreadmaw; Hill Giant
+cast Colossal Dreadmaw
+= Marauding Raptor 4/3
+cast Hill Giant
+= Hill Giant damage 2
+= Marauding Raptor 4/3
+to opp main
+= Marauding Raptor 2/3

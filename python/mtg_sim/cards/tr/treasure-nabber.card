@@ -1,0 +1,19 @@
+// Treasure Nabber | bf154066
+(name: "Treasure Nabber", mana_cost: "{2}{R}", types: [Creature], subtypes: ["Goblin", "Rogue"], power: 3, toughness: 2, abilities: [Triggered(when: TappedForMana(what: [Type(Artifact), ControlledBy(Opponents)]), body: (effects: [Lasting(what: Triggering, does: [Control(You)], until: EndOfNextTurn(You))]))])
+
+- until the end of my next turn
+me: Treasure Nabber
+opp: Sol Ring; Hill Giant
+start: opp main
+opp activate Sol Ring
+= me board Sol Ring; Treasure Nabber
+to my main
+= Sol Ring untapped
+= me board Sol Ring; Treasure Nabber
+to opp upkeep
+= opp board Hill Giant; Sol Ring
+
+- mine
+me: Treasure Nabber; Sol Ring
+activate Sol Ring
+= me board Sol Ring; Treasure Nabber

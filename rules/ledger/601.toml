@@ -319,6 +319,7 @@ tests = [
   "crates/cards/tests/rules/wanted_costs.rs::less_for_each_card_exiled_to_cast_it",
   "crates/cards/tests/rules/wanted_ways.rs::only_black_for_x",
   "crates/cards/tests/rules/x.rs::discarding_the_rest_of_the_hand",
+  "python/tests/test_rules_triggers_tail.py::test_three_mana_of_one_color",
 ]
 examples = [
   { hash = "72ddd9dae2a6", tests = ["crates/cards/tests/rules/examples.rs::the_total_cost_is_locked_in"] },

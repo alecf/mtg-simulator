@@ -1,0 +1,19 @@
+// Proft's Eidetic Memory | cc965126
+// untested: without the condition it would put no counters
+(name: "Proft's Eidetic Memory", mana_cost: "{1}{U}", supertypes: [Legendary], types: [Enchantment], abilities: [Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [Draw(who: You)])), HandSize(who: You, to: Unlimited), Triggered(when: Step(step: BeginCombat, whose: You), only_if: Compare(HowOften(when: Draws(who: You)), Gt, N(1)), body: (targets: [(what: [Type(Creature), ControlledBy(You)])], effects: [PutCounters(kind: "+1/+1", count: Sum([HowOften(when: Draws(who: You)), N(-1)]), on: Target(0))]))])
+
+- three cards
+me: Memnite
+me hand: Proft's Eidetic Memory; Divination
+opp: Hill Giant
+cast Proft's Eidetic Memory
+cast Divination
+to my combat
+= Memnite 3/3
+
+- one card
+me: Memnite
+me hand: Proft's Eidetic Memory
+cast Proft's Eidetic Memory
+to my combat
+= Memnite 1/1

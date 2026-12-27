@@ -1,0 +1,36 @@
+// Ultron, Artificial Malevolence | 31a7eab7
+(name: "Ultron, Artificial Malevolence", mana_cost: "{3}", supertypes: [Legendary], types: [Artifact, Creature], subtypes: ["Robot", "Villain"], power: 2, toughness: 4, abilities: [Triggered(when: Moves(what: [Type(Artifact), Not(Token), ControlledBy(You), Other], to: Battlefield), body: (effects: [MayPay(cost: [Mana("{2}")], then: [Create(token: CopyOf(of: Triggering), slot: "it"), If(cond: Is(Slot("it"), [Not(Type(Creature))]), then: [Lasting(what: Slot("it"), does: [CardTypes(types: [Creature], keep: true), Subtypes(types: ["Robot", "Villain"], keep: true), Base(power: N(2), toughness: N(2))], until: Forever)])])]))])
+
+- not a creature
+me: Ultron, Artificial Malevolence
+me hand: Bonesplitter
+cast Bonesplitter -> yes
+= me board 2 Bonesplitter; Ultron, Artificial Malevolence
+= me count Villain 2
+= me count Robot 2
+= me untapped 17
+to my main
+= me count Villain 2
+
+- two toughness
+me: Ultron, Artificial Malevolence
+me hand: Bonesplitter; Pyroclasm
+cast Bonesplitter -> yes
+cast Pyroclasm
+= me board Bonesplitter; Ultron, Artificial Malevolence
+
+- a creature
+me: Ultron, Artificial Malevolence
+me hand: Memnite
+cast Memnite -> yes
+= me board 2 Memnite; Ultron, Artificial Malevolence
+= me count Villain 1
+= Memnite 1/1
+
+- a 2/2 in combat
+me: Ultron, Artificial Malevolence; Grand Melee
+me hand: Mind Stone
+cast Mind Stone -> yes
+to opp main
+to my main2
+= opp life 14
