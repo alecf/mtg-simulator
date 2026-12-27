@@ -394,8 +394,8 @@ pub enum Kind {
         options: Vec<Choice>,
         reverses: Option<usize>,
     },
-    /// Pick one of these card names, with the position of it as the answer. Among picks, it is
-    /// `Choice::Mode`. [CR 201.4]
+    /// Pick one of these card names, or of these words of the card's own, as for "tap or untap",
+    /// with the position of it as the answer. Among picks, it is `Choice::Mode`. [CR 201.4]
     Name {
         names: Vec<Arc<str>>,
     },

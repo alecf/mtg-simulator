@@ -319,7 +319,10 @@ class Table:
             options = step["Pick"]
             if kind == "Name":
                 texts = [str(n) for n in v["names"]]
-                fits = [bool(picks) and same(t, picks[0]) for t in texts]
+                fits = [
+                    bool(picks) and (same(t, picks[0]) or picks[0].lower() == f"mode {i}")
+                    for i, t in enumerate(texts, 1)
+                ]
             else:
                 texts = [label(p, cards, me)["text"] for p in options]
                 fits = [bool(picks) and self.fits(picks[0], p, cards, me) for p in options]
