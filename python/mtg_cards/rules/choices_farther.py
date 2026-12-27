@@ -20,7 +20,6 @@ from .choices_far import (
     ONE,
     THEIRS,
     THEM,
-    as_enters,
     chose,
     modes,
     one_of,
@@ -48,7 +47,8 @@ ALL = 'Slot("all")'
 #: "Starting with you, each player": the others come after you.
 YOU_FIRST = ("You", "Opponents")
 DIE = "from: Battlefield, to: Graveyard"
-FEUD = 'Linked("feud")'
+#: As `tail_lines_two` names them for Sower of Discord.
+FEUD = 'Linked("players")'
 STICKER = 'PutSticker(on: This, kinds: [Name], optional: true, slot: "sticker")'
 ADAPTED = (
     "Flying", "FirstStrike", "DoubleStrike", "Deathtouch", "Haste", "Hexproof", "Indestructible", "Lifelink",
@@ -112,9 +112,6 @@ def exchanged(what: str) -> str:
 
 LINES: dict[str, list[str]] = {
     # Bitter Feud
-    "As ~ enters, choose two players.": [
-        as_enters('Choose(from: [Player], min: N(2), max: N(2), slot: "feud")', 'Link("feud")')
-    ],
     "If a source controlled by one of the chosen players would deal damage to the other chosen player or a permanent that player controls, "
     "that source deals double that damage to that player or permanent instead.": [
         f"Replace(would: Damage(by: [ControlledBy({FEUD})], to: [OneOf([AllOf([Player, Among({FEUD})]), AllOf([Not(Player), ControlledBy({FEUD})])])]), "
