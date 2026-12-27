@@ -3210,6 +3210,11 @@ def in_order(line: str) -> str:
 ROW = re.compile(r"(\d+)(?:[—–-](\d+)|(\+))? (?:\||—) (.+)")
 
 
+def if_first(m: re.Match[str]) -> str:
+    """[ability word], [this] instead if [that]."""
+    return f"{m[1]}If {m[3]}, {m[2][:1].lower()}{m[2][1:]} instead."
+
+
 def lines_of(text: str) -> list[str]:
     """The abilities, each with its modes, which are written the same for all keywords."""
     text = re.sub(
@@ -3231,7 +3236,12 @@ def lines_of(text: str) -> list[str]:
             lines[-1] += "\n" + line
         else:
             lines.append(line)
-    return [x if "\n" in x else in_order(x) for x in lines]
+    # "Add {B}{B}{B}{B}{B} instead if there are seven or more cards in your graveyard."
+    turned = (
+        re.sub(r"^((?:[A-Z][a-z]+ — )?)([A-Z][^.:\"]*?) instead if ([^.\"]+)\.$", if_first, x)
+        for x in lines
+    )
+    return [x if "\n" in x else in_order(x) for x in turned]
 
 
 def bracketed(whole: str, less: str) -> str:

@@ -105,6 +105,9 @@ def how_much(t: Text, p: str) -> list[str]:
         if any(not re.fullmatch(ONE, x) for x in words(m[2].replace("and/or", "and"))):
             raise Refused(p)
         return [with_count(these(kinds), n)]
+    if m := re.fullmatch(r"one mana of (that color|the chosen color|[A-Z{].*) for each (.+)", p):
+        n = t.each(m[2])
+        return [with_count(f"choices: {palette(t, m[1], n)}", n, same=True)]
     if m := re.fullmatch(rf"({NUM}) mana of (.+)", p):
         n = t.amount(m[1])
         return [with_count(f"choices: {palette(t, m[2], n)}", n, same=True)]
@@ -123,6 +126,8 @@ def palette(t: Text, p: str, n: str) -> str:
         return "CommanderIdentity"
     if p in ("the chosen color", "that color"):
         return f'Chosen("{t.chosen("color", that=p == "that color")}")'
+    if p == "any of the exiled card's colors":
+        return f"ColorsOf({t.thing('the exiled card')})"
     if p == "any of ~'s colors":
         return "ColorsOf(This)"
     if m := re.fullmatch(r"any color among (.+)", p):
@@ -153,6 +158,9 @@ def one_spell(t: Text, p: str) -> str:
         said = re.sub(r"^face-down\b ?", "", m[1])
         if said != m[1]:
             what.append("FaceDown")
+        if m2 := re.fullmatch(rf"({'|'.join(COLORS)}) ([a-z]+ or [a-z]+)", said):
+            what.append(f"Color({COLORS[m2[1]]})")  # "Red instant or sorcery": both are red.
+            said = m2[2]
         if said:
             if re.search(r"\bkicked\b", said):
                 raise Refused("kicked spells")
@@ -166,6 +174,12 @@ def one_spell(t: Text, p: str) -> str:
         what.append(f"ManaValue({how}, N({m2[1]}))")
     elif re.fullmatch(r"with \{X\} in (?:its|their) mana costs?", rest):
         what.append("HasX")
+    elif rest == "of that color":
+        what.append(f'Chosen("{t.chosen("color")}")')
+    elif rest == "from anywhere other than your hand":
+        what.append("Not(CastFrom(Hand))")
+    elif rest == "that shares a creature type with your commander":
+        what.append("SharesCreatureType(Commanders)")
     elif rest == "you don't own":
         what.append("Not(OwnedBy(You))")
     elif m2 := re.fullmatch(r"from (your graveyard|exile|your hand)", rest):
@@ -187,7 +201,7 @@ def has(word: str) -> str:
 def spells(t: Text, p: str) -> list[str]:
     """What is said of the spells, each kind as filters in one string."""
     p = p.replace(" and/or ", " or ")
-    parts = re.split(r",? (?:or|and) (?=(?:an? )?[^,]*?\bspells?\b)", p)
+    parts = re.split(r",? (?:or|and) (?!greater|less)(?=(?:an? )?[^,]*?\bspells?\b)", p)
     if len(parts) > 1:
         try:
             return [one_spell(t, x) for x in parts]
@@ -201,11 +215,21 @@ def cast_filters(t: Text, p: str) -> list[str]:
     return [f"Cast({listing(x for x in s.split('; ') if x)})" for s in spells(t, p)]
 
 
+def chosen_type(t: Text) -> str:
+    return f'Chosen("{t.chosen("type")}")'
+
+
 def activating(t: Text, p: str) -> str:
     """ "Abilities of artifacts", "an ability of an Elf source"."""
     if p in ("abilities", "an ability"):
         return "Activate([])"
-    m = re.fullmatch(r"(?:abilities|an ability) of (?:an? )?(.+?)( sources?)?", p)
+    m = re.fullmatch(
+        r"(?:abilities|an ability) of (?:an? )?(.+?)( sources?)?( of the chosen type)?", p
+    )
+    if m and m[3]:
+        # A source can be a card anywhere.
+        kinds = [] if m[1] in ("source", "sources") else t.noun(m[1], card=bool(m[2]))
+        return f"Activate({listing([*kinds, chosen_type(t)])})"
     if not m:
         raise Refused(f"abilities {p!r}")
     if m[2] and (sort := t.noun(m[1], card=True)):
@@ -257,7 +281,7 @@ def spent(t: Text, how: str, on: str, then: str) -> str:
 
 SPENT = (
     r"(If|When) (?:(?:any of )?(?:this|that) mana is spent (?:to cast|on)|"
-    r"you spend this mana to cast) (.+?(?: spells?(?: with [^,]+)?| your commander|^your commander)), (.+)"
+    r"you spend this mana to cast) (.+?(?: spells?(?: with [^,]+| that shares a creature type with your commander)?| your commander|^your commander)), (.+)"
 )
 
 
