@@ -147,6 +147,10 @@ def witness(t: Text, found: list[str], text: str) -> str | None:
         last = found[-1] = f'{last[:-1]}, slot: "made")'
     if m := re.search(r', slot: "([^"]+)"\)$', last):
         slot = m[1]
+    elif m := re.fullmatch(r'Count\(Slot\("(gone \d+)"\)\)', t.much or ""):
+        slot = m[1]  # "That many" is already how many of these there are: see `that_many.py`.
+        t.slots += 1
+        found[-1] = f'{last[:-1]}, slot: "{slot}")'
     else:
         slot = named(t)
         found[-1] = f'{last[:-1]}, slot: "{slot}")'
