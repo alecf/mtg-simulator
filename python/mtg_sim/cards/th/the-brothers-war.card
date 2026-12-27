@@ -1,0 +1,37 @@
+// The Brothers' War | 556dab66
+(name: "The Brothers' War", mana_cost: "{3}{R}", types: [Enchantment], subtypes: ["Saga"], abilities: [Named(word: Chapter, n: N(1), ability: Spell(effects: [Create(count: N(2), token: Named(Powerstone), tapped: true)])), Named(word: Chapter, n: N(2), ability: Spell(targets: [(what: [Player]), (what: [Player, Not(Among(Target(0)))])], effects: [Rules(rules: [Must(what: Attack(what: [Type(Creature), ControlledBy(Target(0))], whom: Some(Target(1)))), Must(what: Attack(what: [Type(Creature), ControlledBy(Target(1))], whom: Some(Target(0))))], until: NextTurn(You))])), Named(word: Chapter, n: N(3), ability: Spell(targets: [(what: [AnyTarget]), (what: [AnyTarget, Not(Among(Target(0)))])], effects: [Damage(to: Target(0), amount: Count(All([Type(Artifact), ControlledBy(You)]))), Damage(to: Target(1), amount: Count(All([Type(Artifact), ControlledBy(You)])))]))])
+
+- they have to attack each other
+me hand: The Brothers' War
+me: Hill Giant
+opp: Craw Wurm; Serra Angel
+cast The Brothers' War
+= me count Powerstone 2
+= Powerstone tapped
+to opp main
+to my main -> me; opp
+to main2
+= Hill Giant tapped
+= opp life 17
+to opp main
+to opp main2
+= Craw Wurm tapped
+= me life 10
+
+- the other way round, and only until my turn
+me hand: The Brothers' War
+me: Hill Giant
+opp: Craw Wurm
+me lands: 4 Mountain
+cast The Brothers' War
+to opp main
+to my main -> opp; me
+to main2
+= opp life 17
+to opp main2
+= me life 14
+to my main -> opp; me
+= opp life 15
+= me life 12
+to main2
+= Hill Giant untapped

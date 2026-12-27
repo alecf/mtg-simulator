@@ -336,3 +336,16 @@ def test_the_library_leaves_out_what_was_written_by_hand(
     monkeypatch.setattr(library, "PATH", path)
     pool.write({}, Texts())
     assert library.read(path).keys() == {"Of the Parser"}
+
+
+def test_the_library_drops_what_the_parser_refuses(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """It was understood wrongly before. What the parser wasn't asked about stays."""
+    path, texts = tmp_path / "library.ron", Texts()
+    texts.cards = {n: {"name": n, "layout": "normal"} for n in ("Wrong", "Right")}
+    library.write({n: f'(name: "{n}")' for n in ("Wrong", "Right", "Unknown")}, path)
+    monkeypatch.setattr(library, "PATH", path)
+    right = '(name: "Right", mana_cost: "{1}")'
+    pool.write({"Wrong": "!some words", "Right": right}, texts)
+    assert library.read(path) == {"Right": right, "Unknown": '(name: "Unknown")'}

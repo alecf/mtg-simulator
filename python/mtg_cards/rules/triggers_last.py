@@ -654,9 +654,11 @@ def as_big_altogether(t: Text, m: re.Match[str]) -> list[str]:
 def draws_for_a_price(t: Text, m: re.Match[str]) -> list[str]:
     if t.that_player != "TriggeringPlayer":
         raise Refused(m[0])
-    slot = t.new_slot()
-    dearer = f'CostChange(of: Spells(cast_by: TriggeringPlayer), by: More([Mana("{m[1]}")]))'
+    slot, they = t.new_slot(), t.new_slot()
+    # In what spells are like, `TriggeringPlayer` is whoever casts them.
+    dearer = f'CostChange(of: Spells(cast_by: Slot("{they}")), by: More([Mana("{m[1]}")]))'
     return [
+        f'Note(what: TriggeringPlayer, slot: "{they}")',
         f'May(who: TriggeringPlayer, then: [Draw(who: TriggeringPlayer, slot: "{slot}")])',
         f'If(cond: Compare(Count(Slot("{slot}")), Ge, N(1)), then: [Rules(rules: [{dearer}])])',
     ]

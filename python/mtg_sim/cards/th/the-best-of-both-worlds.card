@@ -1,0 +1,22 @@
+// The Best of Both Worlds | 2ed412ca
+(name: "The Best of Both Worlds", mana_cost: "{4}{W}{U}", types: [Enchantment], subtypes: ["Saga"], abilities: [Named(word: Chapter, n: N(1), ability: Spell(targets: [(what: [Type(Creature), Not(Type(Artifact)), ControlledBy(Opponents)])], effects: [Act(act: Assimilate, what: Target(0)), Note(what: Target(0), slot: "borg"), Link("borg")])), Named(word: Chapter, n: N(2), ability: Spell(effects: [Lasting(what: All([Type(Creature), Type(Artifact), ControlledBy(You)]), does: [Boost(power: N(2), toughness: N(2))])])), Named(word: Chapter, n: N(3), ability: Spell(effects: [Move(what: All([Among(Linked("borg"))]), to: Exile, slot: "it"), Move(what: Slot("it"), to: Battlefield, under: Owner)]))])
+
+- resistance is futile, for two turns
+me hand: The Best of Both Worlds
+me: Memnite; Goblin Piker
+opp: Hill Giant; Ornithopter
+cast The Best of Both Worlds
+= Hill Giant is Borg
+= Hill Giant is artifact
+= Hill Giant 4/4
+= me board Goblin Piker; Hill Giant; Memnite; The Best of Both Worlds
+to opp main
+to my main
+= Hill Giant 6/6
+= Memnite 3/3
+= Goblin Piker 2/1
+to opp main
+to my main
+= opp board Hill Giant; Ornithopter
+= Hill Giant 3/3
+= Hill Giant isnt Borg
