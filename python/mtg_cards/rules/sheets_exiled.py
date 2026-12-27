@@ -127,8 +127,9 @@ def link_up(parser: Parser, abilities: list[str]) -> list[str]:
     if "face_down: " in text and OF_A_KIND.search(text):
         raise Refused("what a face-down card is like")
     if own := OWN_LINK.findall(text):
-        # Hideaway twice is the same link twice.
-        if len(set(own)) > 1 or "Hideaway" not in own[0] and len(own) > 1:
+        # Hideaway twice is the same link twice, unless only one of the two cards is meant.
+        twice = "Hideaway" in own[0] and "the exiled card" not in parser.about
+        if len(set(own)) > 1 or len(own) > 1 and not twice:
             raise Refused("which of them exiled it")
         return abilities
     if re.search(
