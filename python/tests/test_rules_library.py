@@ -179,6 +179,28 @@ def test_some_into_the_hand_and_the_rest_below() -> None:
     assert t.names("hand") == [] and t.size_of() == len(REST) + 3
 
 
+# [CR 701.20d] What is put back on top is another object by then, so it isn't of "the rest".
+@pytest.mark.parametrize(
+    ("rest", "graveyard"),
+    [
+        ("into your graveyard", ["Lightning Bolt", "Shock"]),
+        ("on the bottom of your library in a random order", []),
+    ],
+)
+def test_one_back_on_top_and_the_rest_elsewhere(rest: str, graveyard: list[str]) -> None:
+    name = new(
+        f"Test Atlas {rest}",
+        "Look at the top three cards of your library. You may put a creature card from among them "
+        f"on top of your library. Put the rest {rest}.",
+    )
+    t = Known(["Lightning Bolt", "Runeclaw Bear", "Shock"], [name, look(1)])
+    t.cast(name, "Runeclaw Bear")
+    assert t.names("graveyard") == sorted([*graveyard, name])
+    assert t.size_of() == len(REST) + 3 - len(graveyard)
+    t.cast("Test Look 1", T.Player(0))
+    assert t.names("hand") == ["Runeclaw Bear"]
+
+
 def test_all_lands_revealed_and_the_rest_into_the_graveyard() -> None:
     name = new(
         "Test Harvest",
