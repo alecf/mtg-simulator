@@ -103,6 +103,8 @@ tests = [
   "crates/cards/tests/rules/triggers.rs::drawing_cards",
   "crates/cards/tests/rules/triggers.rs::dying_together",
   "crates/cards/tests/rules/triggers.rs::one_or_more",
+  "crates/cards/tests/rules/wanted_costs.rs::each_creature_that_is_dealt_damage",
+  "crates/cards/tests/rules/wanted_too.rs::suspended_for_x",
 ]
 examples = [
   { hash = "5407c6182f83", tests = ["crates/cards/tests/rules/triggers.rs::dying_together"] },
@@ -244,9 +246,13 @@ status = "implemented"
 code = [
   "crates/engine/src/announce.rs::fail",
   "crates/engine/src/announce.rs::step_announce",
+  "crates/engine/src/card.rs::is_none_given",
+  "crates/engine/src/choosing.rs::how_many_modes",
 ]
 tests = [
   "crates/cards/tests/rules/triggers.rs::a_modal_trigger",
+  "crates/cards/tests/rules/wanted.rs::a_mode_never_chosen",
+  "crates/cards/tests/rules/wanted.rs::a_mode_not_chosen_this_turn",
 ]
 
 ["603.3d"]
@@ -434,6 +440,7 @@ tests = [
   "crates/cards/tests/rules/corners.rs::a_delayed_mana_ability",
   "crates/cards/tests/rules/triggers.rs::a_delayed_trigger",
   "crates/cards/tests/rules/triggers.rs::one_of_several_simultaneous_events",
+  "crates/cards/tests/rules/wanted_too.rs::a_delayed_ability_until_your_next_turn",
   "crates/cards/tests/rules/x.rs::a_delayed_trigger_that_never_triggers",
   "crates/cards/tests/rules/x.rs::x_of_a_delayed_trigger",
 ]
@@ -449,6 +456,7 @@ tests = [
   "crates/cards/tests/rules/details.rs::a_delayed_trigger_about_that_creature",
   "crates/cards/tests/rules/examples.rs::exiled_at_the_end_whatever_it_is",
   "crates/cards/tests/rules/triggers.rs::a_delayed_trigger_finds_only_its_object",
+  "crates/cards/tests/rules/wanted_too.rs::a_delayed_ability_until_your_next_turn",
   "crates/cards/tests/rules/x.rs::x_of_a_delayed_trigger",
 ]
 examples = [
@@ -572,6 +580,7 @@ tests = [
   "crates/cards/tests/rules/triggers.rs::one_or_more",
   "crates/cards/tests/rules/triggers.rs::returned_to_the_hand",
   "crates/cards/tests/rules/triggers.rs::sacrificing",
+  "crates/cards/tests/rules/wanted_costs.rs::what_it_fought_as_it_died",
 ]
 examples = [
   { hash = "54c32576f23c", tests = ["crates/cards/tests/rules/triggers.rs::dying_together"] },
