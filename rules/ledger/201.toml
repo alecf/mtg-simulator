@@ -16,6 +16,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/decks.rs::rats_and_dwarves",
+  "python/tests/test_rules_statics_newer.py::test_what_there_is_already",
 ]
 
 ["201.2a"]
@@ -225,6 +226,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/card_parts.rs::gutter_grime",
+  "python/tests/test_rules_statics.py::test_the_equipment_in_the_ability_that_it_gives",
 ]
 examples = [
   { hash = "7e00abcdee22", tests = ["crates/cards/tests/rules/card_parts.rs::gutter_grime"] },

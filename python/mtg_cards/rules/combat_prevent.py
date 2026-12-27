@@ -12,6 +12,7 @@ from copy import deepcopy
 from dataclasses import dataclass, field
 
 from mtg_cards.parse import (
+    COLORS,
     NUM,
     Parser,
     Refused,
@@ -24,7 +25,7 @@ from mtg_cards.parse import (
     rule,
 )
 
-from .combat import aim, whom
+from .combat import aim, either_quality, whom
 
 PREVENTED = 'Stored("prevented")'
 
@@ -69,7 +70,15 @@ def adjectives(t: Text, p: str) -> list[str]:
         return []
     if re.search(r"\b(?:attacking|blocking|tapped|other|another|token)\b", p):
         raise Refused(f"source {p!r}")
-    return t.noun(p, card=True)
+    try:
+        return t.noun(p, card=True)
+    except Refused:
+        pass
+    # "Red instant or sorcery", "red or artifact".
+    m = re.fullmatch(rf"({'|'.join(COLORS)}) ((?!or\b)[a-z]+(?: or [a-z]+)*)", p)
+    if m:
+        return [f"Color({COLORS[m[1]]})", *t.noun(m[2], card=True)]
+    return either_quality(t, p)
 
 
 def source(t: Text, p: str, e: Event) -> list[str]:
@@ -98,7 +107,7 @@ def source(t: Text, p: str, e: Event) -> list[str]:
     if m := re.fullmatch(
         r"(?:an? |any )?(another |other )?(?:(.+?) )?sources?"
         r"(?: (you control|you don't control|an opponent controls|your opponents control))?"
-        r"(?: of (the (?:last )?chosen color))?",
+        r"(?: of (the (?:last )?chosen (?:color|type)))?",
         p,
     ):
         what = adjectives(t, m[2]) if m[2] else []
@@ -109,7 +118,11 @@ def source(t: Text, p: str, e: Event) -> list[str]:
             "an opponent controls": ["ControlledBy(Opponents)"],
             "your opponents control": ["ControlledBy(Opponents)"],
         }.get(m[3], [])  # fmt: skip
-        if m[4]:
+        if m[4] and m[4].endswith("type"):
+            if not re.search(r"\bchoose a creature type\b", t.cards.about, re.I):
+                raise Refused("which type")
+            what.append('Chosen("type")')
+        elif m[4]:
             what.append(chosen_color(t))
         return what
     m = re.fullmatch(r"(?:an? )?(?:(.+) )?spells?(?: (you control|an opponent controls))?", p)
@@ -120,6 +133,10 @@ def source(t: Text, p: str, e: Event) -> list[str]:
             "an opponent controls": ["ControlledBy(Opponents)"],
         }
         return ["In(Stack)", "Spell", *what, *whose.get(m[2], [])]
+    if re.search(r"\btarget (?:player|opponent) controls$", p):
+        return t.filters(p)
+    if m := re.fullmatch(r"(.+) other than (target .+)", p):
+        return [*t.filters(m[1]), f"Not(Among({aim(t, m[2])}))"]
     if re.search(r"\btarget\b", p):
         return [f"Among({aim(t, p)})"]
     p = re.sub(r"^(?:an?|each|all) ", "", p)
@@ -190,9 +207,10 @@ def would(t: Text, p: str, static: bool = False) -> Event:
     e = Event(static=static)
     times = re.findall(r" this (?:turn|combat)\b", p)
     past = re.search(r"\b(?:dealt damage|entered|attacked|blocked|died)\b[^,]* this turn", p)
-    if len(times) > 1 or past:
+    # Of what is always so, the turn belongs to "that entered this turn".
+    if len(times) > 1 or past and not static:
         raise Refused(f"when: {p!r}")
-    if times:
+    if times and not past:
         e.until = NOW[times[0].strip()]
         p = p.replace(times[0], "", 1)
     if re.search(r"\bduring\b", p):
@@ -266,7 +284,7 @@ def instead(t: Text, p: str) -> list[str]:
         return [f"Prevent(Sum([{much}, N(-{number(m[1])[2:-1]})]))"]
     if m := re.fullmatch(r"prevent half that damage, rounded (up|down)", p):
         return [f"Prevent(Half(of: {much}{', up: true' if m[1] == 'up' else ''}))"]
-    whom_ = r"(?: to (?:that|the) (?:\w+)(?: or (?:that )?\w+)?| to you| to it)?"
+    whom_ = r"(?: to (?:that|the) (?:\w+)(?: or (?:that )?\w+)?| to you| to it| to ~)?"
     who = r"(?:it|that source|that creature|~|the source)"
     if m := re.fullmatch(
         rf"{who} deals (double|triple|twice) that(?: much)? damage{whom_} instead", p
@@ -310,11 +328,27 @@ def also(t: Text, p: str) -> list[str]:
     state = deepcopy(t)
     state.much = PREVENTED
     state.begun = True
+    state.notes["damage"] = "prevented"
     p = p[:1].lower() + p[1:]
+    if m := re.fullmatch(r"when damage is prevented this way, (.+)", p):
+        # It triggers as that is done, and has targets of its own. [CR 603.12]
+        own = Text(t.cards, it="This" if "~" in m[1] else None)
+        own.much, own.notes = PREVENTED, {"damage": "prevented"}
+        body = own.body(m[1] + ".")
+        if re.search(r"\bX\b", body):
+            raise Refused(p)
+        # Numbers that are kept don't go along, but X does. If none is prevented, it isn't done.
+        # [CR 615.12]
+        body = body.replace(PREVENTED, "X")
+        does = f"Reflexive(body: {body}, x: {PREVENTED})"
+        return [f"If(cond: Compare({PREVENTED}, Ge, N(1)), then: [{does}])"]
     p = re.sub(r"^if damage is prevented this way, ", "", p)
     if re.match(r"(?:when|if|at) ", p):
         raise Refused(p)
     p = p.replace("life equal to the damage prevented this way", "that much life")
+    p = re.sub(r"\bcards equal to the damage prevented this way", "that many cards", p)
+    p = re.sub(r"^for each 1 damage prevented this way, (create an? .+)", r"\1 for each of it", p)
+    p = re.sub(r"^(create an? .+) for each 1 damage prevented this way$", r"\1 for each of it", p)
     if m := re.fullmatch(
         r"for each 1 damage prevented this way, put an? ([^ ]+) counter on (.+)", p
     ) or re.fullmatch(r"put an? ([^ ]+) counter on (.+) for each 1 damage prevented this way", p):
@@ -325,6 +359,26 @@ def also(t: Text, p: str) -> list[str]:
     t.targets, t.players, t.slots = state.targets, state.players, state.slots
     t.used_x |= state.used_x
     return found
+
+
+@more("each", r"of it")
+def each_of_it(t: Text, m: re.Match[str]) -> str:
+    """Of the damage that was prevented."""
+    if t.much != PREVENTED:
+        raise Refused(m[0])
+    return PREVENTED
+
+
+@more("player", r"(?:that|the) source's controller")
+def whose_source(t: Text, m: re.Match[str]) -> str:
+    if "damage" not in t.notes:
+        raise Refused(m[0])
+    return "Controller(Triggering)"
+
+
+@rule(r"mill twice that many cards")
+def mill_twice(t: Text, m: re.Match[str]) -> list[str]:
+    return [f"Mill(who: You, count: Times(2, {t.amount('that many')}))"]
 
 
 def cause(t: Text, e: Event) -> Text:
@@ -349,7 +403,8 @@ def shield(e: Event, does: list[str], next_: str = "", only: str = "") -> list[s
 # ---- For a time ----
 
 TAIL = (
-    r"(?:\. ((?:You gain life|If damage is prevented this way|For each 1 damage|Put an?)\b[^.]+))?"
+    r"(?:\. ((?:You gain life|(?:If|When) damage is prevented this way|For each 1 damage|Put an?|"
+    r"(?:The|That) source's controller)\b[^.]+))?"
 )
 
 
@@ -475,9 +530,9 @@ def whatever(t: Text, e: Event, p: str) -> list[str]:
     except Refused:
         if m := re.fullmatch(r"(prevent that damage)(?:, then |,? and |, |\. )(.+)", p):
             found = [*instead(c, m[1]), f"Also({listing(also(c, m[2]))})"]
-        elif m := re.fullmatch(r"(put [^.]+) instead", p):
+        elif m := re.fullmatch(r"((?!it |that )[a-z][^.]+) instead|instead (?!it )([^.]+)", p):
             c.much = "TriggeringAmount"
-            found = [f"Do({listing(c.effects(m[1] + '.'))})"]
+            found = [f"Do({listing(c.effects((m[1] or m[2]) + '.'))})"]
         else:
             raise
         if c.targets != t.targets:
