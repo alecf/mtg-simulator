@@ -37,15 +37,6 @@ def by_its_word(p: Parser, m: re.Match[str]) -> list[str]:
 
 @more(
     "static",
-    r"You may cast ([^.]*?)spells from your graveyard using their ([a-z-]+) abilities\.",
-)
-def by_their_word(p: Parser, m: re.Match[str]) -> list[str]:
-    f = kind_of(Text(p, it="This"), f"{m[1]}card")
-    return [f"MayPlayFrom(from: Graveyard, what: {listing(f)}, word: {its_word(m[2])})"]
-
-
-@more(
-    "static",
     r"Once during each of your turns, you may cast (an? [^.]*?)spell from your graveyard by exiling (\w+) other cards from your graveyard in addition to "
     r"paying its other costs\.",
 )
