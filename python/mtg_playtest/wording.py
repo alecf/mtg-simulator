@@ -727,22 +727,16 @@ def modes(abilities: list[Json], text: str | None) -> list[str]:
 
 
 def named_options(ability: Json) -> list[str]:
-    """What is chosen from if that is words of the card's own, as for a vote or for "Khans or
-    Dragons"."""
+    """What a vote is about if that is words of the card's own."""
 
     def found(j: Json) -> list[list[str]]:
         if isinstance(j, list):
             return [x for y in j for x in found(y)]
         if not isinstance(j, dict):
             return []
-        own: list[list[str]] = []
-        for k, v in j.items():
-            if k == "ChooseWord" and isinstance(v["from"], dict):
-                own += [x for q, x in v["from"].items() if q in ("Named", "Fresh")]
-            elif k == "Vote" and isinstance(v, dict) and "Words" in v:
-                own.append(v["Words"])
-            own += found(v)
-        return own
+        vote = j.get("Vote")
+        own = [vote["Words"]] if isinstance(vote, dict) and "Words" in vote else []
+        return own + [x for v in j.values() for x in found(v)]
 
     f = found(ability)
     return f[0] if f and all(x == f[0] for x in f) else []
