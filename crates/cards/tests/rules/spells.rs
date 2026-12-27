@@ -425,7 +425,7 @@ fn choosing_two_modes() {
     assert_eq!(s.names(B, Zone::Hand), ["Hill Giant"]);
     assert!(s.tapped("Memnite") && !s.tapped("Mountain"));
     let kind = |e: &Event| match e {
-        Event::Tap { obj } if s.name(*obj) == "Memnite" => Some("tap"),
+        Event::Tap { obj, .. } if s.name(*obj) == "Memnite" => Some("tap"),
         Event::Move(m) if m.to == Zone::Hand => Some("return"),
         _ => None,
     };
