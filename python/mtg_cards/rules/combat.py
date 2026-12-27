@@ -12,6 +12,7 @@ from copy import deepcopy
 from mtg_cards.parse import (
     COUNTERS,
     NUM,
+    SURELY,
     Refused,
     Text,
     all_of,
@@ -468,12 +469,13 @@ def for_good(t: Text, m: re.Match[str]) -> list[str]:
     return [*before, last.replace("Destroy(", "DestroyForGood(", 1)]
 
 
+@rule(r"([^.]+) and the damage can't be prevented")
 @rule(r"((?s:.+))\. (?:The|This) damage can't be prevented")
 def sure(t: Text, m: re.Match[str]) -> list[str]:
     found = t.clause(m[1])
     if not t.spell or not found[-1].startswith("Damage(to: "):
         raise Refused(m[0])
-    return ["Rules(rules: [Cant(what: PreventDamage(by: [This]))])", *found]
+    return [SURELY, *found]
 
 
 @rule(r"damage can't be prevented this turn")
