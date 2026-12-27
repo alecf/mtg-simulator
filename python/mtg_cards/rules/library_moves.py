@@ -47,7 +47,9 @@ def moved(t: Text, who: str, p: str, may: bool) -> list[str]:
         found, cards, chooses = pick(t, what, who, may and i == 0, ordered)
         if may and not chooses:
             perhaps_taken(t, cards)
-        own = "graveyard" not in what or "your graveyard" in what or cards.of == who
+        own = (
+            "graveyard" not in what or "your graveyard" in what and who == "You" or cards.of == who
+        )
         to = place(t, where, who, own and cards.of in ("", who) or cards.of == who)
         if ordered and chooses:
             to = Place("Library", order="chosen")
@@ -69,6 +71,8 @@ def moved(t: Text, who: str, p: str, may: bool) -> list[str]:
         if s.one and (s.one.ref == cards.ref or not known_ref(s.one, s.pile, cards)):
             now = Cards(cards.ref, cards.many, to.zone, cards.of, cards.how)
             remember(t, one=now, chosen=may and chooses)
+    # Cards that were put in an order are new objects, so that comes when nothing refers to them any more.
+    out.sort(key=lambda e: e.startswith("Arrange("))
     if may and not chosen:
         by = "" if who == "You" else f"who: {who}, "
         return [f"May({by}then: {listing(out)})"]
