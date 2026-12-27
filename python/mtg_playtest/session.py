@@ -846,10 +846,6 @@ def label(pick: Json, cards: dict[int, Json], me: int, ask: Asked | None = None)
             return result(
                 f"Pay to ignore {name(v['obj'])}: {ability(v['obj'], v['ability'])}", v["obj"]
             )
-        case "Door" if v["obj"] in cards:
-            whole = cards[v["obj"]].get("whole") or cards[v["obj"]]["chars"]
-            half = whole["name"].split(" // ")[v["half"] :][:1] or [name(v["obj"])]
-            return result(f"Unlock {half[0]}", v["obj"])
         case "TurnFaceUp":
             o = cards.get(v["obj"])
             costs = (
