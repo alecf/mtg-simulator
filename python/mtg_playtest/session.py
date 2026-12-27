@@ -539,8 +539,16 @@ class Session:
             top = (
                 o["stack"][-1] if o["stack"] and d["reason"] in (*ANNOUNCING, "HowToPay") else None
             )
+            if d["about"] is not None and about is None and o["stack"]:
+                # What is about to enter can't be seen yet, but the spell that it was can.
+                top = o["stack"][-1]
             ask = Asked(
-                d, top, self.texts, on_stack, {int(k): a for k, a in behind["waiting"].items()}
+                d,
+                top,
+                self.texts,
+                on_stack,
+                {int(k): a for k, a in behind["waiting"].items()},
+                o["piles"],
             )
             if about is None and top is not None and d["reason"] in ANNOUNCING:
                 about = cards.get((top["announced"] or {}).get("source") or top["id"])
@@ -687,6 +695,8 @@ class Asked:
     #: The abilities on the stack, by object, and those that wait to be put there.
     on_stack: dict[int, Json] = field(default_factory=dict)
     waiting: dict[int, Json] = field(default_factory=dict)
+    #: What is in the piles that one is chosen from.
+    piles: list[list[int]] = field(default_factory=list)
 
     def cost(self, i: int) -> str | None:
         """An ability of the spell that is being cast, such as its kicker."""
@@ -836,6 +846,10 @@ def label(pick: Json, cards: dict[int, Json], me: int, ask: Asked | None = None)
             return result(
                 f"Pay to ignore {name(v['obj'])}: {ability(v['obj'], v['ability'])}", v["obj"]
             )
+        case "Door" if v["obj"] in cards:
+            whole = cards[v["obj"]].get("whole") or cards[v["obj"]]["chars"]
+            half = whole["name"].split(" // ")[v["half"] :][:1] or [name(v["obj"])]
+            return result(f"Unlock {half[0]}", v["obj"])
         case "TurnFaceUp":
             o = cards.get(v["obj"])
             costs = (
@@ -886,6 +900,9 @@ def label(pick: Json, cards: dict[int, Json], me: int, ask: Asked | None = None)
             return result(f"{{{LETTERS[v]}}}")
         case "Spend":
             return result(f"{{{LETTERS[v['kind']]}}} from {name(v['source'])}")
+        case "Pile" if ask and v < len(ask.piles):
+            pile = ", ".join(name(c) for c in ask.piles[v]) or "nothing"
+            return result(f"Pile {v + 1}: {pile}")
         case "PayGeneric":
             return result(f"{{{v}}}")
         case "PayPart":

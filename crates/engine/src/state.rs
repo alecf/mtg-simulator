@@ -1107,6 +1107,12 @@ pub struct Turn {
     pub attackers: Vec<Attacker>,
     /// Blocking creatures, even if they aren't blocking anything any more. [CR 509.1g]
     pub(crate) blockers: Vec<ObjId>,
+    /// Those that left the battlefield while they attacked or blocked, as they were then.
+    /// [CR 603.10a, 608.2h]
+    #[serde(default)]
+    pub(crate) fell_attacking: Vec<Attacker>,
+    #[serde(default)]
+    pub(crate) fell_blocking: Vec<ObjId>,
     /// Which attackers and blockers were in combat with each other as one of them left the
     /// battlefield this turn. [CR 608.2h]
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -1187,6 +1193,8 @@ impl Turn {
             phase: 0,
             begun: vec![],
             blockers: vec![],
+            fell_attacking: vec![],
+            fell_blocking: vec![],
             attacked: vec![],
             fought: false,
             struck: None,
