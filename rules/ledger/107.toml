@@ -4,130 +4,389 @@
 hash = "4355624f206c"
 status = "definitional"
 note = "All values are integers by type (i32, u32); how fractions are avoided is 107.1a."
+code = [
+  "crates/engine/src/state.rs::wears_off",
+]
 tests = [
+  "crates/cards/tests/rules/mana.rs::half_rounded_up",
   "python/tests/test_rules_statics.py::test_toughness_that_is_one_more",
 ]
 
 ["107.1a"]
 hash = "26669f20f0c8"
 status = "implemented"
+code = [
+  "crates/engine/src/card.rs::you",
+]
+tests = [
+  "crates/cards/tests/rules/hidden_keywords.rs::garzas_assassin",
+  "crates/cards/tests/rules/mana.rs::half_rounded_up",
+  "crates/cards/tests/rules/more_ways.rs::damage_divided_evenly",
+  "crates/cards/tests/rules/new_games.rs::shahrazad",
+  "crates/cards/tests/rules/wanted_ways.rs::a_third",
+]
 
 ["107.1b"]
 hash = "e158c7342fe0"
 status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::worth",
+  "crates/engine/src/eval.rs::count",
+  "crates/engine/src/eval.rs::value",
+  "crates/engine/src/layers.rs::settle",
+  "crates/engine/src/limits.rs::hand_limit",
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/characteristics.rs::a_weak_colossus",
+  "crates/cards/tests/rules/characteristics.rs::a_weak_viridian_joiner",
+  "crates/cards/tests/rules/characteristics.rs::power_below_zero",
+  "crates/cards/tests/rules/corners.rs::a_negative_power",
+  "crates/cards/tests/rules/for_a_time.rs::hand_sizes",
+  "crates/cards/tests/rules/layer_corners.rs::twice_a_number",
+]
 examples = [
-  { hash = "c9989180805a", tests = [] },
-  { hash = "057c102e42b9", tests = [] },
-  { hash = "2028495b4fbf", tests = [] },
+  { hash = "c9989180805a", tests = ["crates/cards/tests/rules/characteristics.rs::power_below_zero", "crates/cards/tests/rules/corners.rs::a_negative_power"] },
+  { hash = "057c102e42b9", tests = ["crates/cards/tests/rules/characteristics.rs::a_weak_viridian_joiner", "crates/cards/tests/rules/corners.rs::a_negative_power"] },
+  { hash = "2028495b4fbf", tests = ["crates/cards/tests/rules/characteristics.rs::a_weak_colossus"] },
 ]
 
 ["107.1c"]
 hash = "17adc4069255"
 status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/decision.rs",
+  "crates/engine/src/resolve.rs::carry_out",
+]
 tests = [
+  "crates/cards/tests/rules/counters.rs::moving_any_number",
+  "crates/cards/tests/rules/gaps.rs::paying_any_number_of_times_with_a_limit",
   "python/tests/test_rules_statics_newer.py::test_haste_or_tapped_by_parity",
 ]
 
 ["107.2"]
 hash = "313cb63a3846"
 status = "implemented"
+code = [
+  "crates/engine/src/eval.rs::value",
+]
+tests = [
+  "crates/cards/tests/rules/x.rs::a_number_that_cannot_be_determined",
+]
 
 ["107.3"]
 hash = "d75ed2591287"
 status = "definitional"
 note = "Introduces X; the behavior is in 107.3a-107.3p."
+tests = [
+  "crates/cards/tests/rules/spells.rs::a_copy_had_no_mana_spent_on_it",
+  "crates/cards/tests/rules/wanted_ways.rs::mana_for_x",
+]
 
 ["107.3a"]
 hash = "4a260fd5fb00"
 status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::for_some_x",
+  "crates/engine/src/announce.rs::has_x",
+  "crates/engine/src/announce.rs::least_x",
+  "crates/engine/src/announce.rs::pays_for",
+  "crates/engine/src/announce.rs::step_announce",
+  "crates/engine/src/announce.rs::step_mana_ability",
+  "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/card.rs::def",
+  "crates/engine/src/card.rs::you",
+  "crates/engine/src/decision.rs",
+  "crates/engine/src/resolve.rs",
+  "crates/engine/src/total.rs::settle_x_mana",
+]
+tests = [
+  "crates/cards/tests/rules/abilities.rs::a_mana_ability_with_x",
+  "crates/cards/tests/rules/abilities.rs::an_ability_with_x",
+  "crates/cards/tests/rules/bonding_keywords.rs::miracle_with_x",
+  "crates/cards/tests/rules/details.rs::paying_the_x_of_the_spell",
+  "crates/cards/tests/rules/details.rs::when_you_do_remembers",
+  "crates/cards/tests/rules/face_down.rs::warbreak_trumpeter",
+  "crates/cards/tests/rules/face_down.rs::x_in_a_disguise_cost",
+  "crates/cards/tests/rules/layers.rs::numbers_are_settled_on_resolution",
+  "crates/cards/tests/rules/more_ways.rs::as_many_modes_as_x",
+  "crates/cards/tests/rules/more_ways.rs::x_says_what_to_discard",
+  "crates/cards/tests/rules/more_ways.rs::x_says_what_to_exile",
+  "crates/cards/tests/rules/paying_instead.rs::waterbending_for_x",
+  "crates/cards/tests/rules/planeswalkers.rs::negative_costs",
+  "crates/cards/tests/rules/spells.rs::choosing_x",
+  "crates/cards/tests/rules/spells.rs::counter_unless_they_pay_x",
+  "crates/cards/tests/rules/spells.rs::dividing_x",
+  "crates/cards/tests/rules/tokens.rs::tokens_of_variable_size",
+  "crates/cards/tests/rules/totals.rs::paying_less_than_x",
+  "crates/cards/tests/rules/wanted.rs::x_cannot_be_zero",
+  "crates/cards/tests/rules/wanted.rs::x_in_a_mana_ability",
+  "crates/cards/tests/rules/wanted_more.rs::x_of_cycling",
+  "crates/cards/tests/rules/wanted_too.rs::suspended_for_x",
+  "crates/cards/tests/rules/wanted_ways.rs::only_black_for_x",
+  "crates/cards/tests/rules/x.rs::a_target_for_some_x",
+  "crates/cards/tests/rules/x.rs::two_activations_with_different_x",
+]
 
 ["107.3b"]
 hash = "e361da1cfcea"
 status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::fitting_x",
+  "crates/engine/src/announce.rs::for_some_x",
+  "crates/engine/src/announce.rs::is_about_x",
+  "crates/engine/src/announce.rs::step_announce",
+]
+tests = [
+  "crates/cards/tests/rules/mana.rs::casting_a_spell_with_x_for_free",
+]
 
 ["107.3c"]
 hash = "904bbe1e8055"
 status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::defines_x",
+  "crates/engine/src/announce.rs::stack_scope",
+  "crates/engine/src/announce.rs::step_mana_ability",
+  "crates/engine/src/card.rs::hand",
+  "crates/engine/src/state.rs::new",
+]
+tests = [
+  "crates/cards/tests/rules/second_look.rs::an_opponent_chosen_for_x",
+  "crates/cards/tests/rules/x.rs::x_defined_by_the_ability",
+  "crates/cards/tests/rules/x.rs::x_defined_by_the_target",
+]
 
 ["107.3d"]
 hash = "5b5ca4d972d0"
 status = "implemented"
+code = [
+  "crates/engine/src/resolve.rs::special",
+]
+tests = [
+  "crates/cards/tests/rules/face_down.rs::warbreak_trumpeter",
+  "crates/cards/tests/rules/face_down.rs::x_in_a_disguise_cost",
+]
 
 ["107.3e"]
 hash = "8580322d22b6"
 status = "implemented"
+code = [
+  "crates/engine/src/card.rs::you",
+  "crates/engine/src/eval.rs::x_of",
+]
+tests = [
+  "crates/cards/tests/rules/mana.rs::the_x_of_another_object",
+]
 
 ["107.3f"]
 hash = "c4c333971b6b"
 status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/resolve.rs",
+]
+tests = [
+  "crates/cards/tests/rules/x.rs::a_target_before_x",
+  "crates/cards/tests/rules/x.rs::x_chosen_on_resolution",
+]
 
 ["107.3g"]
 hash = "d2cca3e24bd3"
 status = "implemented"
+code = [
+  "crates/engine/src/eval.rs::mana_value",
+  "crates/engine/src/eval.rs::x_of",
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/auras.rs::mana_equal_to_a_mana_cost",
+  "crates/cards/tests/rules/entering.rs::x_is_nothing_from_the_graveyard",
+  "crates/cards/tests/rules/hidden_keywords.rs::varolz",
+  "crates/cards/tests/rules/spells.rs::choosing_x",
+]
 
 ["107.3h"]
 hash = "5fe1bc989057"
 status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::concrete",
+  "crates/engine/src/card.rs::battlefield",
+]
+tests = [
+  "crates/cards/tests/rules/x.rs::paying_another_objects_mana_cost",
+]
 
 ["107.3i"]
 hash = "b1505f35e54a"
 status = "implemented"
+code = [
+  "crates/engine/src/eval.rs::value",
+]
+tests = [
+  "crates/cards/tests/rules/characteristics.rs::a_weak_colossus",
+  "crates/cards/tests/rules/keeping.rs::aspect_of_wolf",
+  "crates/cards/tests/rules/spells.rs::counter_unless_they_pay_x",
+  "crates/cards/tests/rules/spells.rs::dividing_x",
+]
 
 ["107.3j"]
 hash = "0c47616e7e3d"
 status = "implemented"
+code = [
+  "crates/engine/src/layers.rs::modify",
+]
+tests = [
+  "crates/cards/tests/rules/characteristics.rs::x_in_an_ability_given",
+]
 
 ["107.3k"]
 hash = "17015324778c"
 status = "implemented"
+code = [
+  "crates/engine/src/eval.rs::value",
+]
+tests = [
+  "crates/cards/tests/rules/x.rs::two_activations_with_different_x",
+]
 
 ["107.3m"]
 hash = "48306ab409f1"
 status = "implemented"
+code = [
+  "crates/engine/src/replace.rs::own_shields",
+  "crates/engine/src/trigger.rs::notice_triggers",
+]
+tests = [
+  "crates/cards/tests/rules/details.rs::x_of_a_permanent_that_entered",
+  "crates/cards/tests/rules/entering.rs::enters_with_counters",
+  "crates/cards/tests/rules/entering_keywords.rs::ravenous",
+  "crates/cards/tests/rules/tokens.rs::a_copy_of_a_permanent_spell",
+  "crates/cards/tests/rules/tokens.rs::an_entering_permanent_with_x",
+]
 
 ["107.3n"]
 hash = "06f42c1284a6"
 status = "implemented"
+code = [
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/x.rs::x_of_a_delayed_trigger",
+]
 
 ["107.3p"]
 hash = "ce60ed785341"
 status = "implemented"
+code = [
+  "crates/engine/src/card.rs::you",
+]
+tests = [
+  "crates/cards/tests/rules/keeping.rs::aspect_of_wolf",
+]
 
 ["107.4"]
 hash = "db0403aee6bc"
 status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::is_characteristic",
+  "crates/engine/src/types.rs::power_toughness",
+]
+tests = [
+  "crates/cards/tests/rules/corners.rs::rarer_hybrid_symbols",
+]
 
 ["107.4a"]
 hash = "6fb4e6d3c8d0"
 status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::covers",
+]
+tests = [
+  "crates/cards/tests/rules/casting.rs::basic_lands_tap_for_mana",
+  "crates/cards/tests/rules/casting.rs::cards_that_cannot_be_paid_for_are_not_offered",
+  "crates/engine/src/announce.rs::covering_a_cost",
+]
 
 ["107.4b"]
 hash = "6af32cd0ffd5"
 status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::covers",
+]
+tests = [
+  "crates/cards/tests/rules/casting.rs::cards_that_cannot_be_paid_for_are_not_offered",
+  "crates/cards/tests/rules/casting.rs::choosing_which_mana_to_spend",
+  "crates/engine/src/announce.rs::covering_a_cost",
+]
 
 ["107.4c"]
 hash = "64d7cf00825e"
 status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::needs",
+]
+tests = [
+  "crates/cards/tests/rules/mana.rs::colorless_mana_in_a_cost",
+  "crates/cards/tests/rules/permissions.rs::mana_of_any_color_is_not_colorless",
+]
 
 ["107.4d"]
 hash = "07e99294f7bb"
 status = "implemented"
+code = [
+  "crates/engine/src/types.rs::power_toughness",
+]
+tests = [
+  "crates/cards/tests/rules/costs.rs::a_cost_of_zero",
+]
 
 ["107.4e"]
 hash = "af1c05094b01"
 status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::settle_symbols",
+  "crates/engine/src/announce.rs::step_announce",
+  "crates/engine/src/announce.rs::ways",
+  "crates/engine/src/card.rs::you",
+  "crates/engine/src/types.rs::colors",
+]
 tests = [
+  "crates/cards/tests/rules/autotap.rs::hybrid_symbols",
+  "crates/cards/tests/rules/corners.rs::rarer_hybrid_symbols",
+  "crates/cards/tests/rules/costs.rs::hybrid_mana",
+  "crates/cards/tests/rules/costs.rs::monocolored_hybrid_mana",
+  "crates/cards/tests/rules/second_look.rs::symbols_with_several_ways_in_what_makes_a_spell_cost_more",
+  "crates/cards/tests/rules/wanted_costs.rs::life_for_black_mana",
+  "crates/engine/src/types.rs::colors_come_from_mana_symbols",
   "python/tests/test_rules_statics_newer.py::test_symbols_in_a_mana_cost",
 ]
 examples = [
-  { hash = "8647c86a5a89", tests = [] },
+  { hash = "8647c86a5a89", tests = ["crates/cards/tests/rules/costs.rs::hybrid_mana"] },
 ]
 
 ["107.4f"]
 hash = "0db23e441568"
 status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::settle_symbols",
+  "crates/engine/src/announce.rs::step_announce",
+  "crates/engine/src/announce.rs::ways",
+  "crates/engine/src/state.rs::is_paid_as",
+  "crates/engine/src/types.rs::colors",
+]
+tests = [
+  "crates/cards/tests/rules/corners.rs::rarer_hybrid_symbols",
+  "crates/cards/tests/rules/costs.rs::phyrexian_mana",
+  "crates/cards/tests/rules/costs.rs::saving_after_choosing_to_pay_life",
+  "crates/cards/tests/rules/examples.rs::two_phyrexian_mana",
+  "crates/cards/tests/rules/rare_keywords.rs::compleated",
+  "crates/cards/tests/rules/second_look.rs::symbols_with_several_ways_in_what_makes_a_spell_cost_more",
+  "crates/engine/src/types.rs::colors_come_from_mana_symbols",
+]
 examples = [
-  { hash = "19d65910d184", tests = [] },
+  { hash = "19d65910d184", tests = ["crates/cards/tests/rules/examples.rs::two_phyrexian_mana"] },
 ]
 
 ["107.4g"]
@@ -138,30 +397,82 @@ note = "Reading aid for the symbol {H} in rules text; it stands for the symbols 
 ["107.4h"]
 hash = "496ab8bd2137"
 status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::covers",
+  "crates/engine/src/eval.rs::mana_from",
+  "crates/engine/src/state.rs::retain",
+]
+tests = [
+  "crates/cards/tests/rules/costs.rs::snow_mana",
+  "crates/cards/tests/rules/paying_instead.rs::snow_mana_is_kept_for_snow_symbols",
+  "crates/engine/src/announce.rs::covering_a_cost",
+]
 
 ["107.5"]
 hash = "5508f2a991c2"
 status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::can_pay_one",
+  "crates/engine/src/card.rs::battlefield",
+]
+tests = [
+  "crates/cards/tests/rules/abilities.rs::tapping_another_creature",
+  "crates/cards/tests/rules/casting.rs::basic_lands_tap_for_mana",
+]
 
 ["107.6"]
 hash = "dd14a402e620"
 status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::can_pay_one",
+  "crates/engine/src/announce.rs::step_pay",
+  "crates/engine/src/card.rs::battlefield",
+]
+tests = [
+  "crates/cards/tests/rules/counters.rs::the_untap_symbol",
+]
 
 ["107.7"]
 hash = "6222055c40b2"
 status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::step_pay",
+  "crates/engine/src/card.rs::battlefield",
+]
+tests = [
+  "crates/cards/tests/rules/planeswalkers.rs::a_cost_of_zero",
+  "crates/cards/tests/rules/planeswalkers.rs::one_loyalty_ability_each_turn",
+]
 
 ["107.8"]
 hash = "16f66428c820"
 status = "implemented"
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
+tests = [
+  "crates/cards/tests/rules/frames.rs::a_leveler",
+]
 
 ["107.8a"]
 hash = "430a208f9ceb"
 status = "implemented"
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
+tests = [
+  "crates/cards/tests/rules/frames.rs::a_leveler",
+]
 
 ["107.8b"]
 hash = "2078ee6a7f10"
 status = "implemented"
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
+tests = [
+  "crates/cards/tests/rules/frames.rs::a_leveler",
+]
 
 ["107.9"]
 hash = "6d6cebb553a3"
@@ -176,47 +487,121 @@ note = "The rule says that the icon has no effect on game play."
 ["107.11"]
 hash = "718bc1b34c37"
 status = "implemented"
+code = [
+  "crates/engine/src/planes.rs",
+]
+tests = [
+  "crates/cards/tests/rules/planes.rs::rolling_the_planar_die",
+]
 
 ["107.12"]
 hash = "6f2766201e98"
 status = "implemented"
+code = [
+  "crates/engine/src/planes.rs",
+]
+tests = [
+  "crates/cards/tests/rules/planes.rs::rolling_the_planar_die",
+]
 
 ["107.13"]
 hash = "0c9e16693b65"
 status = "implemented"
+code = [
+  "crates/engine/src/view.rs::printed",
+]
+tests = [
+  "crates/cards/tests/rules/casting.rs::dryad_arbor",
+]
 
 ["107.14"]
 hash = "41b4815b2603"
 status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::step_pay",
+  "crates/engine/src/card.rs::battlefield",
+]
+tests = [
+  "crates/cards/tests/rules/counters.rs::energy",
+]
 
 ["107.15"]
 hash = "4c65fc47d932"
 status = "implemented"
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
+tests = [
+  "crates/cards/tests/rules/frames.rs::a_saga",
+]
 
 ["107.15a"]
 hash = "99e8bf8b1e39"
 status = "implemented"
+code = [
+  "crates/engine/src/keywords.rs::chapter",
+]
+tests = [
+  "crates/cards/tests/rules/frames.rs::a_saga",
+]
 
 ["107.15b"]
 hash = "3f253f08e573"
 status = "implemented"
+code = [
+  "crates/engine/src/keywords.rs::chapter",
+]
+tests = [
+  "crates/cards/tests/rules/frames.rs::a_saga",
+]
 
 ["107.16"]
 hash = "e86cb43e75cd"
 status = "implemented"
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
+tests = [
+  "crates/cards/tests/rules/frames.rs::a_class",
+]
 
 ["107.16a"]
 hash = "b7f005e8a50c"
 status = "implemented"
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
+tests = [
+  "crates/cards/tests/rules/frames.rs::a_class",
+]
 
 ["107.17"]
 hash = "750a299d48ca"
 status = "implemented"
+code = [
+  "crates/engine/src/stickers.rs",
+]
+tests = [
+  "crates/cards/tests/rules/stickers.rs::stickers_and_tickets",
+]
 
 ["107.17a"]
 hash = "580e4466c582"
 status = "implemented"
+code = [
+  "crates/engine/src/stickers.rs",
+  "crates/engine/src/stickers.rs::put_sticker",
+]
+tests = [
+  "crates/cards/tests/rules/stickers.rs::stickers_and_tickets",
+]
 
 ["107.18"]
 hash = "3469fed599f8"
 status = "implemented"
+code = [
+  "crates/engine/src/card.rs::zero",
+]
+tests = [
+  "crates/cards/tests/rules/mode_keywords.rs::pawprints",
+]

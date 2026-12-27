@@ -8,7 +8,21 @@ note = "Where the type line is printed and what is on it."
 ["205.1a"]
 hash = "2e4d3d8f1333"
 status = "implemented"
+code = [
+  "crates/engine/src/card.rs::itself",
+  "crates/engine/src/layers.rs::modify",
+  "crates/engine/src/layers.rs::set_subtypes",
+  "crates/engine/src/layers.rs::types_after",
+  "crates/engine/src/types.rs::fits",
+]
 tests = [
+  "crates/cards/tests/rules/card_parts.rs::subtypes_belong_to_card_types",
+  "crates/cards/tests/rules/layers.rs::a_creature_becomes_a_forest",
+  "crates/cards/tests/rules/layers.rs::a_creature_isnt_one_any_more",
+  "crates/cards/tests/rules/layers.rs::a_spell_gets_another_type",
+  "crates/cards/tests/rules/layers.rs::imprisoned_in_the_moon",
+  "crates/cards/tests/rules/text.rs::witness_protection",
+  "crates/cards/tests/rules/upheaval.rs::no_longer_a_forest",
   "python/tests/test_rules_statics.py::test_a_god_without_enough_devotion",
   "python/tests/test_rules_statics_rare.py::test_a_creature_that_becomes_a_land",
   "python/tests/test_rules_statics_single.py::test_all_that_it_was_is_lost",
@@ -17,9 +31,23 @@ tests = [
 ["205.1b"]
 hash = "95a3c6a8d470"
 status = "implemented"
+code = [
+  "crates/engine/src/card.rs::itself",
+  "crates/engine/src/layers.rs::set_subtypes",
+  "crates/engine/src/layers.rs::types_after",
+]
+tests = [
+  "crates/cards/tests/rules/examples.rs::an_artifact_enchantment_becomes_a_creature",
+  "crates/cards/tests/rules/examples.rs::lands_that_are_creatures_as_well",
+  "crates/cards/tests/rules/layer_corners.rs::every_creature_type",
+  "crates/cards/tests/rules/layers.rs::a_land_creature_becomes_a_mountain",
+  "crates/cards/tests/rules/layers.rs::an_artifact_enchantment_creature",
+  "crates/cards/tests/rules/layers.rs::dralnus_crusade",
+  "crates/cards/tests/rules/layers.rs::mutavault",
+]
 examples = [
-  { hash = "dbb13874a367", tests = [] },
-  { hash = "d6b67736f75c", tests = [] },
+  { hash = "dbb13874a367", tests = ["crates/cards/tests/rules/examples.rs::lands_that_are_creatures_as_well"] },
+  { hash = "d6b67736f75c", tests = ["crates/cards/tests/rules/examples.rs::an_artifact_enchantment_becomes_a_creature"] },
 ]
 
 ["205.2"]
@@ -30,14 +58,38 @@ note = "Heading of 205.2a to 205.2c."
 ["205.2a"]
 hash = "7a02274e68d6"
 status = "implemented"
+code = [
+  "crates/engine/src/card.rs::holds",
+  "crates/engine/src/card.rs::is_one",
+  "crates/engine/src/types.rs::bit",
+  "crates/engine/src/words.rs",
+]
+tests = [
+  "crates/cards/tests/rules/card_parts.rs::the_card_types",
+  "crates/cards/tests/rules/wanted_too.rs::protection_from_a_card_type",
+]
 
 ["205.2b"]
 hash = "43e90e871f86"
 status = "implemented"
+code = [
+  "crates/engine/src/eval.rs::quality",
+]
+tests = [
+  "crates/cards/tests/rules/card_parts.rs::several_card_types",
+  "crates/cards/tests/rules/wanted_too.rs::a_chosen_card_type",
+  "crates/cards/tests/rules/wanted_too.rs::sharing_a_card_type",
+]
 
 ["205.2c"]
 hash = "463e2375b293"
 status = "implemented"
+code = [
+  "crates/engine/src/eval.rs::quality",
+]
+tests = [
+  "crates/cards/tests/rules/card_parts.rs::several_card_types",
+]
 
 ["205.3"]
 hash = "280b31be6e58"
@@ -48,30 +100,67 @@ note = "Heading of 205.3a to 205.3r."
 hash = "354ebbed7fb1"
 status = "definitional"
 note = "Says that cards can have subtypes printed on them; the lists are 205.3g to 205.3q."
+tests = [
+  "crates/cards/tests/rules/card_parts.rs::subtypes_belong_to_card_types",
+]
 
 ["205.3b"]
 hash = "72ecbd9397f7"
 status = "implemented"
+code = [
+  "crates/engine/src/subtypes.rs",
+]
+tests = [
+  "crates/cards/tests/rules/card_parts.rs::subtypes_belong_to_card_types",
+  "crates/cards/tests/rules/card_parts.rs::the_lists_of_subtypes",
+  "crates/cards/tests/rules/layout_examples.rs::each_word_is_a_subtype",
+]
 examples = [
-  { hash = "a542c60bd3d8", tests = [] },
+  { hash = "a542c60bd3d8", tests = ["crates/cards/tests/rules/layout_examples.rs::each_word_is_a_subtype"] },
 ]
 
 ["205.3c"]
 hash = "5ead30749d68"
 status = "implemented"
+code = [
+  "crates/engine/src/layers.rs::parts",
+]
+tests = [
+  "crates/cards/tests/rules/card_parts.rs::subtypes_belong_to_card_types",
+]
 examples = [
-  { hash = "ac2d47eff3d7", tests = [] },
+  { hash = "ac2d47eff3d7", tests = ["crates/cards/tests/rules/card_parts.rs::subtypes_belong_to_card_types"] },
 ]
 
 ["205.3d"]
 hash = "59baebfbe36b"
 status = "implemented"
+code = [
+  "crates/engine/src/layers.rs::first_to_apply",
+  "crates/engine/src/layers.rs::footprint",
+  "crates/engine/src/layers.rs::has_its_types",
+  "crates/engine/src/layers.rs::parts",
+  "crates/engine/src/layers.rs::set_subtypes",
+  "crates/engine/src/types.rs::fits",
+]
+tests = [
+  "crates/cards/tests/rules/layer_corners.rs::a_turtle_again_and_again",
+  "crates/cards/tests/rules/layer_corners.rs::every_creature_type",
+  "crates/cards/tests/rules/upheaval.rs::a_creature_is_no_forest",
+  "crates/cards/tests/rules/upheaval.rs::a_land_is_no_vampire",
+]
 
 ["205.3e"]
 hash = "6f73f7a32a8a"
 status = "implemented"
+code = [
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/card_parts.rs::choosing_a_creature_type",
+]
 examples = [
-  { hash = "86e53e097b37", tests = [] },
+  { hash = "86e53e097b37", tests = ["crates/cards/tests/rules/card_parts.rs::choosing_a_creature_type"] },
 ]
 
 ["205.3f"]
@@ -82,48 +171,111 @@ note = "Points to the Oracle reference for subtypes; `check_oracle.py` compares 
 ["205.3g"]
 hash = "7df19d697bbe"
 status = "implemented"
+code = [
+  "crates/engine/src/subtypes.rs",
+]
 tests = [
+  "crates/cards/tests/rules/card_parts.rs::the_lists_of_subtypes",
   "python/tests/test_rules_statics_newer.py::test_one_ability_for_each_kind",
 ]
 
 ["205.3h"]
 hash = "0e633dc7c67c"
 status = "implemented"
+code = [
+  "crates/engine/src/subtypes.rs",
+]
+tests = [
+  "crates/cards/tests/rules/card_parts.rs::the_lists_of_subtypes",
+]
 
 ["205.3i"]
 hash = "6dc5577acbbb"
 status = "implemented"
+code = [
+  "crates/engine/src/subtypes.rs",
+]
 tests = [
+  "crates/cards/tests/rules/card_parts.rs::the_lists_of_subtypes",
+  "crates/cards/tests/rules/wanted_costs.rs::basic_land_types",
   "python/tests/test_rules_statics_tail.py::test_every_nonbasic_land_type",
 ]
 
 ["205.3j"]
 hash = "ff733da21850"
 status = "implemented"
+code = [
+  "crates/engine/src/subtypes.rs",
+]
+tests = [
+  "crates/cards/tests/rules/card_parts.rs::the_lists_of_subtypes",
+]
 
 ["205.3k"]
 hash = "b8a7ac948f17"
 status = "implemented"
+code = [
+  "crates/engine/src/subtypes.rs",
+]
+tests = [
+  "crates/cards/tests/rules/card_parts.rs::the_lists_of_subtypes",
+]
 
 ["205.3m"]
 hash = "fa2fb1d9a6ac"
 status = "implemented"
+code = [
+  "crates/engine/src/card.rs::you",
+  "crates/engine/src/subtypes.rs",
+]
+tests = [
+  "crates/cards/tests/rules/card_parts.rs::choosing_a_creature_type",
+  "crates/cards/tests/rules/card_parts.rs::the_lists_of_subtypes",
+  "crates/cards/tests/rules/more_ways.rs::any_type_but_one",
+  "crates/cards/tests/rules/small_words.rs::creature_types_among_them",
+  "crates/cards/tests/rules/wanted.rs::sharing_a_creature_type",
+]
 
 ["205.3n"]
 hash = "7fd4af03b354"
 status = "implemented"
+code = [
+  "crates/engine/src/subtypes.rs",
+]
+tests = [
+  "crates/cards/tests/rules/card_parts.rs::the_lists_of_subtypes",
+  "crates/cards/tests/rules/planes.rs::planar_types",
+]
 
 ["205.3p"]
 hash = "bc33cacfd61d"
 status = "implemented"
+code = [
+  "crates/engine/src/subtypes.rs",
+]
+tests = [
+  "crates/cards/tests/rules/dungeons.rs::venture_into_undercity",
+]
 
 ["205.3q"]
 hash = "bb2409f1f8e3"
 status = "implemented"
+code = [
+  "crates/engine/src/subtypes.rs",
+]
+tests = [
+  "crates/cards/tests/rules/card_parts.rs::the_lists_of_subtypes",
+]
 
 ["205.3r"]
 hash = "1053a4d88191"
 status = "implemented"
+code = [
+  "crates/engine/src/types.rs::fits",
+]
+tests = [
+  "crates/cards/tests/rules/planes.rs::abilities_of_phenomena_stay",
+]
 
 ["205.4"]
 hash = "2d394b709440"
@@ -133,34 +285,82 @@ note = "Heading of 205.4a to 205.4h."
 ["205.4a"]
 hash = "c810b7af95b6"
 status = "implemented"
+code = [
+  "crates/engine/src/types.rs::bit",
+]
+tests = [
+  "crates/cards/tests/rules/card_parts.rs::supertypes_stay",
+]
 
 ["205.4b"]
 hash = "b319e8f55216"
 status = "implemented"
+code = [
+  "crates/engine/src/card.rs::itself",
+]
+tests = [
+  "crates/cards/tests/rules/card_parts.rs::supertypes_stay",
+]
 examples = [
-  { hash = "78ba15e19ddb", tests = [] },
+  { hash = "78ba15e19ddb", tests = ["crates/cards/tests/rules/card_parts.rs::supertypes_stay"] },
 ]
 
 ["205.4c"]
 hash = "b8d3dfb0bcb7"
 status = "implemented"
+code = [
+  "crates/engine/src/eval.rs::quality",
+]
+tests = [
+  "crates/cards/tests/rules/card_parts.rs::basic_and_snow_lands",
+]
 
 ["205.4d"]
 hash = "e174ed5485fa"
 status = "implemented"
+code = [
+  "crates/engine/src/event.rs",
+]
+tests = [
+  "crates/cards/tests/rules/planeswalkers.rs::two_legendary_permanents_with_one_name",
+]
 
 ["205.4e"]
 hash = "b814325c0e36"
 status = "implemented"
+code = [
+  "crates/engine/src/limits.rs::may_be_cast_now",
+]
+tests = [
+  "crates/cards/tests/rules/card_parts.rs::legendary_sorceries",
+]
 
 ["205.4f"]
 hash = "506679ba8f8a"
 status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::state_based_actions",
+]
+tests = [
+  "crates/cards/tests/rules/worlds.rs::the_newest_world_stays",
+]
 
 ["205.4g"]
 hash = "98cade495147"
 status = "implemented"
+code = [
+  "crates/engine/src/eval.rs::quality",
+]
+tests = [
+  "crates/cards/tests/rules/card_parts.rs::basic_and_snow_lands",
+]
 
 ["205.4h"]
 hash = "3fd1ae41c87f"
 status = "implemented"
+code = [
+  "crates/engine/src/casual.rs::finished_schemes",
+]
+tests = [
+  "crates/cards/tests/rules/schemes.rs::ongoing_schemes",
+]

@@ -3,32 +3,92 @@
 ["607.1"]
 hash = "19dd4284c377"
 status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/eval.rs::links",
+  "crates/engine/src/event.rs",
+  "crates/engine/src/keywords.rs::told_apart",
+  "crates/engine/src/resolve.rs::carry_out",
+  "crates/engine/src/state.rs::cast_with",
+  "crates/engine/src/state.rs::is_paid_as",
+  "crates/engine/src/state.rs::paid_as",
+  "crates/engine/src/view.rs",
+]
+tests = [
+  "crates/cards/tests/rules/entering.rs::an_ability_linked_to_itself",
+  "crates/cards/tests/rules/reviewed_instances.rs::impending_twice",
+  "crates/cards/tests/rules/triggers.rs::exiled_until_it_leaves",
+]
 
 ["607.1a"]
 hash = "43ac5fe772fc"
 status = "implemented"
+code = [
+  "crates/engine/src/layers.rs::apply_effect",
+  "crates/engine/src/view.rs",
+]
+tests = [
+  "crates/cards/tests/rules/characteristics.rs::an_ability_that_an_object_gives_itself",
+]
 
 ["607.1b"]
 hash = "6b435686711e"
 status = "implemented"
+code = [
+  "crates/engine/src/eval.rs::links",
+]
+tests = [
+  "crates/cards/tests/rules/leftovers.rs::linked_abilities_on_both_faces",
+]
 
 ["607.1c"]
 hash = "6bf8ef970eec"
 status = "implemented"
+code = [
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/entering.rs::an_ability_linked_to_itself",
+]
 
 ["607.1d"]
 hash = "472ac6f86854"
 status = "implemented"
+code = [
+  "crates/engine/src/card.rs::you",
+  "crates/engine/src/words.rs::made_by",
+]
+tests = [
+  "crates/cards/tests/rules/odds.rs::saproling_burst",
+  "crates/sim/tests/properties.rs::games_with_odds_and_ends",
+]
 
 ["607.2"]
 hash = "95d7ba72681f"
 status = "definitional"
 note = "Introduces the kinds of linked abilities listed in 607.2a and following."
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/event.rs",
+]
+tests = [
+  "crates/cards/tests/rules/hidden_keywords.rs::spiders_man",
+]
 
 ["607.2a"]
 hash = "f4fc1e08b7c4"
 status = "implemented"
+code = [
+  "crates/engine/src/card.rs::you",
+]
 tests = [
+  "crates/cards/tests/rules/bonding_keywords.rs::hideaway",
+  "crates/cards/tests/rules/corners.rs::asking_about_several_linked_cards",
+  "crates/cards/tests/rules/gaps.rs::what_a_given_ability_exiled_comes_back",
+  "crates/cards/tests/rules/new_games.rs::karn_liberated",
+  "crates/cards/tests/rules/newer.rs::assimilated_with_this",
+  "crates/cards/tests/rules/triggers.rs::exiled_until_it_leaves",
+  "crates/cards/tests/rules/triggers.rs::leaving_before_the_first_ability_resolves",
   "python/tests/test_rules_statics_last.py::test_as_much_as_was_exiled",
   "python/tests/test_rules_statics_late.py::test_no_more_of_that_name",
   "python/tests/test_rules_statics_late.py::test_what_an_exiled_card_has",
@@ -37,15 +97,59 @@ tests = [
 ["607.2b"]
 hash = "179e65ef03dc"
 status = "implemented"
+code = [
+  "crates/engine/src/resolve.rs::carry_out",
+  "crates/engine/src/state.rs::is_paid_as",
+]
+tests = [
+  "crates/cards/tests/rules/entering.rs::sutured_ghoul",
+  "crates/cards/tests/rules/entering.rs::void_maw",
+  "crates/cards/tests/rules/more_ways.rs::an_emblem_that_knows_what_is_exiled_later",
+]
 
 ["607.2c"]
 hash = "910605830387"
 status = "implemented"
+code = [
+  "crates/engine/src/card.rs::you",
+]
+tests = [
+  "crates/cards/tests/rules/odds.rs::saproling_burst",
+  "crates/cards/tests/rules/odds.rs::tetravus",
+  "crates/cards/tests/rules/odds.rs::tetravus_takes_back_its_own",
+  "crates/sim/tests/properties.rs::games_with_odds_and_ends",
+]
 
 ["607.2d"]
 hash = "017aaed3dd23"
 status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/card.rs::holds",
+  "crates/engine/src/card.rs::itself",
+  "crates/engine/src/decision.rs",
+  "crates/engine/src/eval.rs::chosen",
+  "crates/engine/src/layers.rs::bound",
+  "crates/engine/src/resolve.rs::carry_out",
+  "crates/engine/src/state.rs::is_paid_as",
+  "crates/engine/src/words.rs::bind",
+]
 tests = [
+  "crates/cards/tests/rules/conspiracies.rs::hidden_agenda",
+  "crates/cards/tests/rules/entering.rs::cloned_automaton",
+  "crates/cards/tests/rules/entering.rs::hall_of_triumph",
+  "crates/cards/tests/rules/entering.rs::metamorphic_alteration",
+  "crates/cards/tests/rules/entering.rs::shifting_sky",
+  "crates/cards/tests/rules/entering.rs::the_chosen_player",
+  "crates/cards/tests/rules/leftovers.rs::garth_chooses_each_name_once",
+  "crates/cards/tests/rules/making.rs::cavern_of_souls",
+  "crates/cards/tests/rules/more_ways.rs::whether_a_color_was_chosen",
+  "crates/cards/tests/rules/phasing.rs::shimmer",
+  "crates/cards/tests/rules/small_words.rs::the_last_chosen_player",
+  "crates/cards/tests/rules/wanted_extra.rs::another_color",
+  "crates/cards/tests/rules/wanted_last.rs::an_emblem_knows_the_word",
+  "crates/cards/tests/rules/wanted_too.rs::a_chosen_card_type",
+  "crates/cards/tests/rules/wanted_too.rs::one_type_or_the_chosen_one",
   "python/tests/test_rules_statics.py::test_an_anchor_word",
   "python/tests/test_rules_statics.py::test_creatures_of_the_chosen_type",
   "python/tests/test_rules_statics.py::test_the_chosen_player",
@@ -57,78 +161,222 @@ tests = [
 ["607.2e"]
 hash = "a9bf628347a4"
 status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/eval.rs::value",
+]
+tests = [
+  "crates/cards/tests/rules/chance.rs::storing_results",
+  "crates/cards/tests/rules/odds.rs::sigardas_splendor",
+  "crates/cards/tests/rules/odds.rs::sigardas_splendor_notes_again",
+]
 
 ["607.2f"]
 hash = "9abdd1e27d93"
 status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/entering.rs::war_and_peace",
+]
 
 ["607.2g"]
 hash = "61888ba6dcc7"
 status = "implemented"
+code = [
+  "crates/engine/src/replace.rs::apply_to",
+]
+tests = [
+  "crates/cards/tests/rules/entering.rs::phyrexian_processor",
+]
 
 ["607.2h"]
 hash = "47d82c46df3c"
 status = "implemented"
+code = [
+  "crates/engine/src/card.rs::def",
+  "crates/engine/src/combat.rs",
+  "crates/engine/src/frame.rs::reveal_first_drawn",
+  "crates/engine/src/replace.rs::enter_as",
+]
+tests = [
+  "crates/cards/tests/rules/entering.rs::wall_of_stolen_identity",
+  "crates/cards/tests/rules/examples.rs::rowen",
+  "crates/cards/tests/rules/examples.rs::what_was_revealed_as_drawn",
+  "crates/cards/tests/rules/markers.rs::watchful_naga",
+]
 
 ["607.2i"]
 hash = "c3584e572467"
 status = "implemented"
+code = [
+  "crates/engine/src/eval.rs::holds",
+  "crates/engine/src/eval.rs::paid_costs",
+  "crates/engine/src/state.rs::cast_with",
+]
+tests = [
+  "crates/cards/tests/rules/examples.rs::stormscape_battlemage",
+  "crates/cards/tests/rules/newer.rs::vitu_ghazi_inspector",
+  "crates/cards/tests/rules/triggers.rs::two_kicker_costs",
+]
 examples = [
-  { hash = "756a535df86f", tests = [] },
+  { hash = "756a535df86f", tests = ["crates/cards/tests/rules/examples.rs::stormscape_battlemage"] },
 ]
 
 ["607.2j"]
 hash = "4df63ddcb6b1"
 status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::step_announce",
+  "crates/engine/src/eval.rs::paid_costs",
+]
+tests = [
+  "crates/cards/tests/rules/odds.rs::skeletal_scrying",
+]
 
 ["607.2k"]
 hash = "a6aa04cc073b"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::you",
   "crates/engine/src/keywords.ron",
+]
+tests = [
+  "crates/cards/tests/rules/entering_keywords.rs::champion_that_left",
 ]
 
 ["607.2m"]
 hash = "1b8c4f82f78d"
 status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/card.rs::holds",
+]
+tests = [
+  "crates/cards/tests/rules/entering.rs::palace_siege",
+]
 
 ["607.2n"]
 hash = "1af1ce09e251"
 status = "implemented"
+code = [
+  "crates/engine/src/card.rs::def",
+  "crates/engine/src/card.rs::holds",
+  "crates/engine/src/decision.rs",
+  "crates/engine/src/drafts.rs::set_aside",
+  "crates/engine/src/drafts.rs::sets_aside",
+  "crates/engine/src/event.rs::simple_move",
+  "crates/engine/src/frame.rs",
+  "crates/engine/src/frame.rs::step_setup",
+  "crates/engine/src/state.rs::cast_with",
+]
+tests = [
+  "crates/cards/tests/rules/ante.rs::cards_set_aside_before_the_game",
+  "crates/cards/tests/rules/ante.rs::what_is_done_with_them",
+  "crates/cards/tests/rules/leaving_corners.rs::leaving_as_cards_are_set_aside",
+  "crates/sim/tests/properties.rs::games_for_ante_keep_every_promise",
+]
 
 ["607.2p"]
 hash = "e5929d23156b"
 status = "implemented"
+code = [
+  "crates/engine/src/card.rs::itself",
+  "crates/engine/src/commanders.rs",
+  "crates/engine/src/state.rs::contains",
+]
+tests = [
+  "crates/cards/tests/rules/commander.rs::the_prismatic_piper",
+  "crates/cards/tests/rules/decks.rs::choosing_a_color",
+]
 
 ["607.2q"]
 hash = "54b361b47d13"
 status = "implemented"
 code = [
   "crates/engine/src/keywords.ron",
+  "crates/engine/src/state.rs::cast_with",
+]
+tests = [
+  "crates/cards/tests/rules/odds.rs::murktide_regent",
 ]
 
 ["607.3"]
 hash = "f79e1ac0c40e"
 status = "implemented"
+code = [
+  "crates/engine/src/eval.rs::all_refs",
+]
+tests = [
+  "crates/cards/tests/rules/corners.rs::asking_about_several_linked_cards",
+  "crates/cards/tests/rules/triggers.rs::a_copied_linked_ability",
+]
 
 ["607.4"]
 hash = "4897a9bece7c"
 status = "implemented"
+code = [
+  "crates/engine/src/eval.rs::holds",
+]
+tests = [
+  "crates/cards/tests/rules/examples.rs::paradise_plume",
+  "crates/cards/tests/rules/triggers.rs::two_kicker_costs",
+]
 examples = [
-  { hash = "1aacf7cd485d", tests = [] },
+  { hash = "1aacf7cd485d", tests = ["crates/cards/tests/rules/examples.rs::paradise_plume"] },
 ]
 
 ["607.5"]
 hash = "f5488483cf65"
 status = "implemented"
+code = [
+  "crates/engine/src/card.rs::itself",
+  "crates/engine/src/eval.rs",
+  "crates/engine/src/eval.rs::all_refs",
+  "crates/engine/src/eval.rs::links",
+  "crates/engine/src/event.rs",
+  "crates/engine/src/layers.rs::apply_effect",
+  "crates/engine/src/layers.rs::settle",
+  "crates/engine/src/resolve.rs::step_run",
+  "crates/engine/src/state.rs::paid_as",
+  "crates/engine/src/view.rs",
+  "crates/engine/src/view.rs::begun",
+]
+tests = [
+  "crates/cards/tests/rules/copies.rs::linked_abilities_of_a_copy",
+  "crates/cards/tests/rules/copies.rs::linked_abilities_of_a_new_copy",
+  "crates/cards/tests/rules/examples.rs::abilities_gained_together_are_linked",
+  "crates/cards/tests/rules/gaps.rs::activated_abilities_of_a_leveler",
+  "crates/cards/tests/rules/gaps.rs::what_a_given_ability_exiled_comes_back",
+  "crates/cards/tests/rules/reviewed_instances.rs::bargain_given",
+  "crates/cards/tests/rules/reviewed_instances.rs::blitz_printed_and_given",
+  "crates/cards/tests/rules/reviewed_instances.rs::casualty_given_twice",
+  "crates/cards/tests/rules/reviewed_instances.rs::gift_given",
+  "crates/cards/tests/rules/reviewed_instances.rs::squad_given_twice",
+  "crates/cards/tests/rules/second_look.rs::linked_abilities_of_two_others",
+]
 examples = [
-  { hash = "dcf5e5d32835", tests = [] },
+  { hash = "dcf5e5d32835", tests = ["crates/cards/tests/rules/examples.rs::abilities_gained_together_are_linked"] },
 ]
 
 ["607.5a"]
 hash = "075be2d4fa30"
 status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/card.rs::itself",
+  "crates/engine/src/eval.rs::chosen",
+  "crates/engine/src/eval.rs::chosen_quality",
+  "crates/engine/src/layers.rs::settle",
+]
+tests = [
+  "crates/cards/tests/rules/entering.rs::nothing_was_chosen",
+  "crates/cards/tests/rules/examples.rs::a_color_for_another_ability",
+  "crates/cards/tests/rules/protecting.rs::unstable_shapeshifter_and_voice_of_all",
+]
 examples = [
-  { hash = "e5b94b001db4", tests = [] },
-  { hash = "fa6dd1f4fcea", tests = [] },
+  { hash = "e5b94b001db4", tests = ["crates/cards/tests/rules/protecting.rs::unstable_shapeshifter_and_voice_of_all"] },
+  { hash = "fa6dd1f4fcea", tests = ["crates/cards/tests/rules/examples.rs::a_color_for_another_ability"] },
 ]

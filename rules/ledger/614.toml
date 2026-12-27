@@ -3,22 +3,61 @@
 ["614.1"]
 hash = "834fbb40e8e5"
 status = "implemented"
+code = [
+  "crates/engine/src/card.rs::def",
+  "crates/engine/src/replace.rs",
+  "crates/engine/src/replace.rs::settle_items",
+]
+tests = [
+  "crates/cards/tests/rules/replacing.rs::losing_life_instead",
+]
 
 ["614.1a"]
 hash = "f61164c5098b"
 status = "implemented"
+code = [
+  "crates/engine/src/replace.rs::apply_to",
+]
 tests = [
+  "crates/cards/tests/rules/actions.rs::kenessos",
+  "crates/cards/tests/rules/entering.rs::containment_priest",
+  "crates/cards/tests/rules/preventing.rs::counters_instead_of_damage",
+  "crates/cards/tests/rules/preventing.rs::doubled_twice",
+  "crates/cards/tests/rules/replacing.rs::from_anywhere",
+  "crates/cards/tests/rules/replacing.rs::if_it_would_die_this_turn",
+  "crates/cards/tests/rules/replacing.rs::leyline_of_the_void",
+  "crates/cards/tests/rules/replacing.rs::losing_life_instead",
+  "crates/cards/tests/rules/replacing.rs::rest_in_peace",
+  "crates/cards/tests/rules/replacing.rs::worship",
+  "crates/cards/tests/rules/unnoticed.rs::two_mana_at_once_are_replaced",
+  "crates/cards/tests/rules/wanted_costs.rs::a_spell_that_is_exiled_after_it_was_cast",
+  "crates/cards/tests/rules/wanted_extra.rs::copies_instead_of_tokens",
   "python/tests/test_audit_read3.py::test_all_that_were_made_are_sacrificed",
 ]
 
 ["614.1b"]
 hash = "582fb500d182"
 status = "implemented"
+code = [
+  "crates/engine/src/replace.rs::skip",
+]
+tests = [
+  "crates/cards/tests/rules/replacing.rs::may_skip_a_draw",
+  "crates/cards/tests/rules/skipping.rs::fatigue",
+]
 
 ["614.1c"]
 hash = "0fba0b53e80a"
 status = "implemented"
+code = [
+  "crates/engine/src/card.rs::def",
+  "crates/engine/src/event.rs::lower",
+]
 tests = [
+  "crates/cards/tests/rules/entering.rs::cloned_automaton",
+  "crates/cards/tests/rules/entering.rs::enters_tapped",
+  "crates/cards/tests/rules/entering.rs::enters_with_counters",
+  "crates/cards/tests/rules/entering.rs::primal_clay",
   "python/tests/test_rules_statics.py::test_counters_if_something_is_so",
   "python/tests/test_rules_statics_newer.py::test_cards_milled_as_it_enters",
   "python/tests/test_rules_statics_newer.py::test_counters_for_the_creatures_of_the_chosen_opponent",
@@ -27,40 +66,112 @@ tests = [
 ["614.1d"]
 hash = "65c6bd13f04b"
 status = "implemented"
+code = [
+  "crates/engine/src/card.rs::def",
+]
 tests = [
+  "crates/cards/tests/rules/entering.rs::enters_tapped",
+  "crates/cards/tests/rules/wanted_more.rs::lands_enter_untapped",
   "python/tests/test_rules_statics_players.py::test_untapped_after_all",
 ]
 
 ["614.1e"]
 hash = "8c4367a1332a"
 status = "implemented"
+code = [
+  "crates/engine/src/card.rs::def",
+]
+tests = [
+  "crates/cards/tests/rules/entering.rs::aquamorph_entity",
+  "crates/cards/tests/rules/entering.rs::hooded_hydra",
+]
 
 ["614.2"]
 hash = "40dcfae12478"
 status = "implemented"
+code = [
+  "crates/engine/src/replace.rs::would",
+]
+tests = [
+  "crates/cards/tests/rules/preventing.rs::damage_from_some_sources",
+]
 
 ["614.3"]
 hash = "b4d8f28cf453"
 status = "implemented"
+code = [
+  "crates/engine/src/card.rs::def",
+  "crates/engine/src/replace.rs",
+]
+tests = [
+  "crates/cards/tests/rules/replacing.rs::a_draw_in_a_sequence",
+  "crates/cards/tests/rules/replacing.rs::if_it_would_die_this_turn",
+]
 
 ["614.4"]
 hash = "2bfb5809d60f"
 status = "implemented"
+code = [
+  "crates/engine/src/replace.rs",
+  "crates/engine/src/replace.rs::shields",
+]
+tests = [
+  "crates/cards/tests/rules/replacing.rs::regenerating",
+  "crates/cards/tests/rules/replacing.rs::too_late_to_regenerate",
+]
 examples = [
-  { hash = "e42c256780ae", tests = [] },
+  { hash = "e42c256780ae", tests = ["crates/cards/tests/rules/replacing.rs::too_late_to_regenerate"] },
 ]
 
 ["614.5"]
 hash = "81942ce5cf2a"
 status = "implemented"
+code = [
+  "crates/engine/src/event.rs::propose",
+  "crates/engine/src/frame.rs",
+  "crates/engine/src/replace.rs",
+  "crates/engine/src/replace.rs::applicable",
+]
+tests = [
+  "crates/cards/tests/rules/actions.rs::topography_tracker",
+  "crates/cards/tests/rules/preventing.rs::doubled_twice",
+  "crates/cards/tests/rules/preventing.rs::two_giants",
+  "crates/cards/tests/rules/replacing.rs::a_thief_each",
+  "crates/cards/tests/rules/replacing.rs::drawing_twice_as_many",
+  "crates/cards/tests/rules/replacing.rs::twice_as_many_tokens",
+  "crates/cards/tests/rules/wanted_too.rs::one_token_of_each",
+]
 examples = [
-  { hash = "6771acb77839", tests = [] },
+  { hash = "6771acb77839", tests = ["crates/cards/tests/rules/preventing.rs::doubled_twice"] },
 ]
 
 ["614.6"]
 hash = "02230f667ab2"
 status = "implemented"
+code = [
+  "crates/engine/src/event.rs::step_events",
+  "crates/engine/src/replace.rs::apply_to",
+  "crates/engine/src/replace.rs::settle_items",
+  "crates/engine/src/resolve.rs::carry_out",
+]
 tests = [
+  "crates/cards/tests/rules/fine_points.rs::nothing_else_is_replaced_either",
+  "crates/cards/tests/rules/fine_points.rs::seeing_what_is_put_into_a_library_instead",
+  "crates/cards/tests/rules/fine_points.rs::the_first_draw_of_the_draw_step",
+  "crates/cards/tests/rules/fine_points.rs::what_a_replacement_effect_is_about",
+  "crates/cards/tests/rules/fine_points.rs::what_does_not_happen_is_not_replaced",
+  "crates/cards/tests/rules/fine_points.rs::who_would_get_counters",
+  "crates/cards/tests/rules/fine_points.rs::worship_at_one_life",
+  "crates/cards/tests/rules/found_reading.rs::no_counter_was_put_on_it",
+  "crates/cards/tests/rules/interactions.rs::replaced_with_something_impossible",
+  "crates/cards/tests/rules/preventing.rs::counters_instead_of_damage",
+  "crates/cards/tests/rules/replacing.rs::into_the_library",
+  "crates/cards/tests/rules/replacing.rs::losing_life_instead",
+  "crates/cards/tests/rules/replacing.rs::regenerating",
+  "crates/cards/tests/rules/replacing.rs::rest_in_peace",
+  "crates/cards/tests/rules/settled_doubts.rs::destroyed_this_way",
+  "crates/cards/tests/rules/settled_doubts.rs::it_went_elsewhere",
+  "crates/cards/tests/rules/small_words.rs::tokens_are_exiled_instead",
   "python/tests/test_rules_statics_rare.py::test_an_instant_from_the_graveyard_is_exiled",
   "python/tests/test_rules_statics_rare.py::test_what_does_not_untap",
   "python/tests/test_rules_statics_tail.py::test_no_dying_for_opponents",
@@ -70,65 +181,206 @@ tests = [
 ["614.7"]
 hash = "b692d5c75442"
 status = "implemented"
+code = [
+  "crates/engine/src/replace.rs::would",
+]
+tests = [
+  "crates/cards/tests/rules/preventing.rs::no_damage_at_all",
+  "crates/cards/tests/rules/replacing.rs::exile_or_library",
+]
 
 ["614.7a"]
 hash = "df5197e3b9aa"
 status = "implemented"
+code = [
+  "crates/engine/src/replace.rs::would",
+]
+tests = [
+  "crates/cards/tests/rules/preventing.rs::no_damage_at_all",
+]
 
 ["614.8"]
 hash = "ff8f97cc137a"
 status = "implemented"
+code = [
+  "crates/engine/src/card.rs::def",
+  "crates/engine/src/replace.rs::apply_to",
+]
+tests = [
+  "crates/cards/tests/rules/interactions.rs::damage_to_what_regenerates",
+  "crates/cards/tests/rules/replacing.rs::regenerating",
+  "crates/cards/tests/rules/replacing.rs::regenerating_in_combat",
+  "crates/cards/tests/rules/replacing.rs::regenerating_others",
+]
 
 ["614.9"]
 hash = "ea7645c24300"
 status = "implemented"
+code = [
+  "crates/engine/src/card.rs::def",
+  "crates/engine/src/replace.rs::apply_to",
+  "crates/engine/src/replace.rs::can_be_dealt_damage",
+]
+tests = [
+  "crates/cards/tests/rules/interactions.rs::redirecting_to_a_planeswalker",
+  "crates/cards/tests/rules/interactions.rs::redirecting_to_what_was_a_creature",
+  "crates/cards/tests/rules/preventing.rs::jade_monolith",
+  "crates/cards/tests/rules/preventing.rs::nowhere_to_redirect",
+  "crates/cards/tests/rules/preventing.rs::pariah",
+  "crates/cards/tests/rules/preventing.rs::redirecting_an_amount",
+  "crates/cards/tests/rules/preventing.rs::two_giants",
+  "crates/cards/tests/rules/second_look.rs::redirecting_to_somebody_who_left",
+]
 
 ["614.10"]
 hash = "862da5c7daca"
 status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/card.rs::def",
+  "crates/engine/src/frame.rs::step",
+  "crates/engine/src/frame.rs::step_step",
+  "crates/engine/src/frame.rs::step_turn",
+  "crates/engine/src/replace.rs::skip",
+  "crates/engine/src/rounds.rs",
+  "crates/engine/src/state.rs::before",
+  "crates/engine/src/state.rs::plan",
+]
 tests = [
+  "crates/cards/tests/rules/replacing.rs::may_skip_a_draw",
+  "crates/cards/tests/rules/skipping.rs::a_second_combat_phase",
+  "crates/cards/tests/rules/skipping.rs::an_extra_turn_is_skipped",
+  "crates/cards/tests/rules/skipping.rs::false_peace",
+  "crates/cards/tests/rules/skipping.rs::fatigue",
+  "crates/cards/tests/rules/skipping.rs::in_the_middle_of_it",
+  "crates/cards/tests/rules/skipping.rs::meditate",
+  "crates/cards/tests/rules/skipping.rs::moment_of_silence",
+  "crates/cards/tests/rules/skipping.rs::savor_the_moment",
+  "crates/cards/tests/rules/skipping.rs::stonehorn_dignitary",
+  "crates/cards/tests/rules/skipping.rs::yosei",
+  "crates/cards/tests/rules/wanted_too.rs::extra_turns_are_skipped",
   "python/tests/test_rules_statics_newer.py::test_an_extra_turn_that_is_skipped",
 ]
 
 ["614.10a"]
 hash = "8be3c770ff97"
 status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::step",
+  "crates/engine/src/frame.rs::step_step",
+]
+tests = [
+  "crates/cards/tests/rules/skipping.rs::meditate",
+  "crates/cards/tests/rules/skipping.rs::stasis",
+  "crates/cards/tests/rules/skipping.rs::stonehorn_dignitary",
+  "crates/cards/tests/rules/skipping.rs::the_first_one_that_isnt_skipped",
+  "crates/cards/tests/rules/skipping.rs::two_draw_steps",
+  "crates/cards/tests/rules/skipping.rs::until_a_turn_that_is_skipped",
+  "crates/cards/tests/rules/skipping.rs::yosei",
+]
 
 ["614.10b"]
 hash = "c40c227c0b89"
 status = "implemented"
+code = [
+  "crates/engine/src/replace.rs::settle_items",
+  "crates/engine/src/state.rs::plan",
+]
+tests = [
+  "crates/cards/tests/rules/fine_points.rs::what_is_done_instead_of_a_step_or_phase",
+  "crates/cards/tests/rules/skipping.rs::time_vault",
+]
 
 ["614.11"]
 hash = "1dde906cb33a"
 status = "implemented"
+code = [
+  "crates/engine/src/card.rs::def",
+  "crates/engine/src/replace.rs::would",
+]
+tests = [
+  "crates/cards/tests/rules/replacing.rs::a_draw_in_a_sequence",
+  "crates/cards/tests/rules/replacing.rs::drawing_from_an_empty_library",
+  "crates/cards/tests/rules/replacing.rs::drawing_twice_as_many",
+  "crates/cards/tests/rules/replacing.rs::notion_thief",
+]
 
 ["614.11a"]
 hash = "dcbcaf9d7a4b"
 status = "implemented"
+code = [
+  "crates/engine/src/replace.rs::begin_aftermath",
+]
+tests = [
+  "crates/cards/tests/rules/hidden_keywords.rs::dredging_twice",
+  "crates/cards/tests/rules/replacing.rs::a_draw_in_a_sequence",
+]
 
 ["614.11b"]
 hash = "5f4ab8c599b1"
 status = "implemented"
+code = [
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/making.rs::sindbad",
+]
 
 ["614.12"]
 hash = "6a64ae787ea3"
 status = "implemented"
+code = [
+  "crates/engine/src/card.rs::def",
+  "crates/engine/src/eval.rs::is_past",
+  "crates/engine/src/event.rs::expect",
+  "crates/engine/src/event.rs::simple_move",
+  "crates/engine/src/replace.rs::enters_specially",
+  "crates/engine/src/replace.rs::own_shields",
+  "crates/engine/src/replace.rs::prepare",
+  "crates/engine/src/replace.rs::would",
+]
 tests = [
+  "crates/cards/tests/rules/entering.rs::containment_priest",
+  "crates/cards/tests/rules/entering.rs::gather_specimens",
+  "crates/cards/tests/rules/entering.rs::kismet_is_about_what_opponents_will_control",
+  "crates/cards/tests/rules/entering.rs::orb_of_dreams",
+  "crates/cards/tests/rules/entering.rs::two_tokens_choose_for_themselves",
+  "crates/cards/tests/rules/entering.rs::yixlid_jailer_and_scarwood_treefolk",
+  "crates/cards/tests/rules/fine_points.rs::a_token_with_loyalty",
+  "crates/cards/tests/rules/fine_points.rs::entering_with_an_ability_from_something_else",
+  "crates/cards/tests/rules/fine_points.rs::entering_with_counters_and_so_tapped",
+  "crates/cards/tests/rules/fine_points.rs::the_order_of_a_copy",
+  "crates/cards/tests/rules/interactions.rs::entering_under_humility",
+  "crates/cards/tests/rules/more_ways.rs::a_creature_that_comes_back_as_an_aura",
+  "crates/cards/tests/rules/tokens.rs::a_token_that_would_enter_specially_does_not_come_back",
+  "crates/cards/tests/rules/wanted_more.rs::discarded_because_of_an_opponent",
+  "crates/cards/tests/rules/wanted_ways.rs::entering_this_way",
+  "crates/cards/tests/rules/wanted_ways.rs::said_from_a_graveyard",
   "python/tests/test_rules_statics.py::test_counters_for_opponents_who_lost_life",
   "python/tests/test_rules_statics.py::test_tapped_only_for_the_opponents",
   "python/tests/test_rules_statics.py::test_what_only_others_enter_with",
   "python/tests/test_rules_statics_players.py::test_more_for_mana_from_somewhere",
 ]
 examples = [
-  { hash = "a3349a53e7f8", tests = [] },
-  { hash = "90a3b8ada485", tests = [] },
-  { hash = "917e1346b467", tests = [] },
+  { hash = "a3349a53e7f8", tests = ["crates/cards/tests/rules/protecting.rs::tokens_of_voice_of_all"] },
+  { hash = "90a3b8ada485", tests = ["crates/cards/tests/rules/entering.rs::yixlid_jailer_and_scarwood_treefolk"] },
+  { hash = "917e1346b467", tests = ["crates/cards/tests/rules/entering.rs::orb_of_dreams"] },
 ]
 
 ["614.12a"]
 hash = "fda5ac94815c"
 status = "implemented"
+code = [
+  "crates/engine/src/card.rs::def",
+  "crates/engine/src/event.rs",
+  "crates/engine/src/replace.rs::apply_to",
+]
 tests = [
+  "crates/cards/tests/rules/entering.rs::clone_of_nothing",
+  "crates/cards/tests/rules/entering.rs::hall_of_triumph",
+  "crates/cards/tests/rules/entering.rs::watery_grave",
+  "crates/cards/tests/rules/fine_points.rs::what_is_copied_is_chosen_at_once",
+  "crates/cards/tests/rules/making.rs::mana_of_another_type",
   "python/tests/test_rules_statics_newer.py::test_shown_or_there_already",
   "python/tests/test_rules_statics_rare.py::test_a_land_to_discard",
   "python/tests/test_rules_statics_single.py::test_as_many_as_are_sacrificed",
@@ -137,58 +389,167 @@ tests = [
 ["614.12b"]
 hash = "1cdd80e5e7c6"
 status = "implemented"
+code = [
+  "crates/engine/src/replace.rs::apply_to",
+]
+tests = [
+  "crates/cards/tests/rules/entering.rs::two_shock_lands_with_three_life",
+]
 
 ["614.12c"]
 hash = "594780c5594d"
 status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/card.rs::holds",
+]
+tests = [
+  "crates/cards/tests/rules/entering.rs::palace_siege",
+]
 
 ["614.13"]
 hash = "51a9cf5dc58c"
 status = "implemented"
+code = [
+  "crates/engine/src/replace.rs::apply_to",
+]
+tests = [
+  "crates/cards/tests/rules/entering.rs::sutured_ghoul",
+]
 
 ["614.13a"]
 hash = "2ef5ad68cf71"
 status = "implemented"
+code = [
+  "crates/engine/src/replace.rs::is_moving",
+]
+tests = [
+  "crates/cards/tests/rules/entering.rs::clones_entering_together",
+  "crates/cards/tests/rules/entering.rs::eating_the_same_creature",
+  "crates/cards/tests/rules/entering.rs::sutured_ghoul",
+  "crates/cards/tests/rules/entering_keywords.rs::not_devouring_each_other",
+]
 examples = [
-  { hash = "f51dc03c473e", tests = [] },
-  { hash = "886c7c8dcf15", tests = [] },
+  { hash = "f51dc03c473e", tests = ["crates/cards/tests/rules/entering.rs::sutured_ghoul"] },
+  { hash = "886c7c8dcf15", tests = ["crates/cards/tests/rules/entering_keywords.rs::devoured_by_one_ability"] },
 ]
 
 ["614.13b"]
 hash = "ae5ed3ef2f08"
 status = "implemented"
+code = [
+  "crates/engine/src/replace.rs::is_moving",
+]
+tests = [
+  "crates/cards/tests/rules/entering.rs::milling_past_what_enters",
+  "crates/cards/tests/rules/examples.rs::breeding_pool_from_the_library",
+]
 examples = [
-  { hash = "e57547f1e114", tests = [] },
+  { hash = "e57547f1e114", tests = ["crates/cards/tests/rules/examples.rs::breeding_pool_from_the_library"] },
 ]
 
 ["614.14"]
 hash = "aa21d92956d5"
 status = "implemented"
+code = [
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/entering.rs::sutured_ghoul",
+  "crates/cards/tests/rules/entering.rs::void_maw",
+]
 
 ["614.15"]
 hash = "0e0fb3adb527"
 status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/event.rs",
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/entering.rs::galvanic_blast",
+  "crates/cards/tests/rules/interactions.rs::countered_and_put_somewhere_else",
+  "crates/cards/tests/rules/interactions.rs::not_countered_this_way",
+  "crates/cards/tests/rules/wanted_costs.rs::countered_and_put_off",
+]
 
 ["614.16"]
 hash = "3601a01df06a"
 status = "implemented"
+code = [
+  "crates/engine/src/card.rs::def",
+  "crates/engine/src/event.rs",
+]
+tests = [
+  "crates/cards/tests/rules/entering.rs::doubled_counters",
+  "crates/cards/tests/rules/interactions.rs::a_replacement_counts_as_an_effect",
+  "crates/cards/tests/rules/replacing.rs::twice_as_many_counters",
+  "crates/cards/tests/rules/replacing.rs::twice_as_many_tokens",
+  "crates/cards/tests/rules/wanted_more.rs::by_who_puts_the_counters",
+]
 
 ["614.17"]
 hash = "010c20ba7bfe"
 status = "implemented"
+code = [
+  "crates/engine/src/card.rs::def",
+  "crates/engine/src/limits.rs::cant_happen",
+]
+tests = [
+  "crates/cards/tests/rules/replacing.rs::what_cant_happen",
+]
 
 ["614.17a"]
 hash = "d68ae637f39d"
 status = "implemented"
+code = [
+  "crates/engine/src/replace.rs",
+]
+tests = [
+  "crates/cards/tests/rules/limits.rs::one_card_each_turn",
+  "crates/cards/tests/rules/replacing.rs::what_cant_happen",
+]
 
 ["614.17b"]
 hash = "18e58bcd3234"
 status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::can_pay_one",
+]
+tests = [
+  "crates/cards/tests/rules/entering.rs::a_cost_that_cant_happen",
+  "crates/cards/tests/rules/limits.rs::a_life_total_that_cant_change",
+]
 
 ["614.17c"]
 hash = "8c8827d30158"
 status = "implemented"
+code = [
+  "crates/engine/src/replace.rs::prepare",
+  "crates/engine/src/replace.rs::replace_all",
+]
+tests = [
+  "crates/cards/tests/rules/interactions.rs::replacing_its_own_impossible_effect",
+  "crates/cards/tests/rules/replacing.rs::what_cant_happen",
+]
 
 ["614.17d"]
 hash = "021535cd6148"
 status = "implemented"
+code = [
+  "crates/engine/src/card.rs::zero",
+  "crates/engine/src/limits.rs::can_get",
+  "crates/engine/src/limits.rs::can_get_kind",
+  "crates/engine/src/limits.rs::cant_happen",
+  "crates/engine/src/replace.rs::prepare",
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/entering.rs::clone_and_dryad_arbor",
+  "crates/cards/tests/rules/entering.rs::counters_that_cant_be_put",
+  "crates/cards/tests/rules/entering.rs::grafdiggers_cage",
+  "crates/cards/tests/rules/entering.rs::tokens_that_cant_enter",
+  "crates/cards/tests/rules/replaced_events.rs::manifesting_what_cant_enter",
+  "crates/cards/tests/rules/wanted_more.rs::one_kind_of_counter_cannot_be_put",
+]

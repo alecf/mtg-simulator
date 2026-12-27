@@ -3,21 +3,57 @@
 ["514.1"]
 hash = "90d0d0508819"
 status = "implemented"
+code = [
+  "crates/engine/src/decision.rs",
+  "crates/engine/src/frame.rs::step_step",
+]
+tests = [
+  "crates/cards/tests/rules/for_a_time.rs::hand_sizes",
+  "crates/cards/tests/rules/turns.rs::discard_down_to_seven",
+]
 
 ["514.2"]
 hash = "91680059f1c9"
 status = "implemented"
+code = [
+  "crates/engine/src/card.rs::zero",
+  "crates/engine/src/event.rs",
+  "crates/engine/src/event.rs::apply",
+  "crates/engine/src/frame.rs::step_step",
+  "crates/engine/src/layers.rs::layer",
+  "crates/engine/src/limits.rs::stays_hurt",
+  "crates/engine/src/state.rs::wears_off",
+]
 tests = [
+  "crates/cards/tests/rules/layers.rs::mutavault",
+  "crates/cards/tests/rules/phasing.rs::effects_on_what_is_phased_out",
+  "crates/cards/tests/rules/turns.rs::damage_wears_off_in_cleanup",
   "python/tests/test_rules_statics_players.py::test_damage_that_stays",
 ]
 
 ["514.3"]
 hash = "75c95abac30f"
 status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::step_step",
+]
+tests = [
+  "crates/cards/tests/rules/turns.rs::a_whole_turn",
+  "crates/cards/tests/rules/turns.rs::discard_down_to_seven",
+]
 
 ["514.3a"]
 hash = "c9ab2d501b64"
 status = "implemented"
+code = [
+  "crates/engine/src/frame.rs",
+  "crates/engine/src/frame.rs::step_step",
+  "crates/engine/src/state.rs::plan",
+]
 tests = [
+  "crates/cards/tests/rules/corners.rs::a_trigger_during_cleanup",
+  "crates/cards/tests/rules/keeping.rs::ray_of_command",
+  "crates/cards/tests/rules/reviewed_cards.rs::sectors_in_the_cleanup_step",
+  "crates/cards/tests/rules/second_look.rs::discarding_a_commander_in_the_cleanup_step",
   "python/tests/test_rules_triggers_more.py::test_until_the_next_cleanup_step",
 ]
