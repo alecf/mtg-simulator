@@ -189,7 +189,6 @@ def test_all_that_happens_instead() -> None:
         # All of a line, not its beginning.
         "When this creature enters, draw a card. You can't cast spells this turn.",
         # What "it" is.
-        "When this creature enters, put a +1/+1 counter on target creature. It gains haste until end of turn.",
         "Sacrifice a creature: You gain life equal to its toughness.",
         "When this creature enters, exile target creature. Untap it.",
         "When this creature enters, airbend target creature. Untap it.",

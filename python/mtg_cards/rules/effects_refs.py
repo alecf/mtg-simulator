@@ -6,7 +6,19 @@ from __future__ import annotations
 import re
 from copy import deepcopy
 
-from ..parse import AFTER, COUNTERS, MANY, PT, Refused, Text, boost, listing, more, rule
+from ..parse import (
+    AFTER,
+    COUNTERS,
+    MANY,
+    PT,
+    Refused,
+    Text,
+    boost,
+    listing,
+    more,
+    other_kind,
+    rule,
+)
 from .effects_counters import HOW_MANY, held, kind_of, not_one, on_what, put
 from .effects_values import STAT, STATS, one
 
@@ -127,6 +139,8 @@ def for_each_other(t: Text, m: re.Match[str]) -> list[str]:
     what = t.thing(m[1])
     if "X" in (m[3], m[5]):
         raise Refused("X for each")
+    if what.startswith("Target(") and not t.spell:
+        raise Refused("other than which")  # Than the target, or than this?
     per = t.each(m[6])
     if not re.fullmatch(r"Count\(All\(\[.*\]\)\)", per):
         raise Refused(m[0])
@@ -213,5 +227,7 @@ def the_chosen(t: Text, m: re.Match[str]) -> str:
     if len(t.targets) != 1 or t.players[0] or t.gone:
         raise Refused(m[0])
     if ("max" in t.targets[0]) != m[1].endswith("s") or "choose" not in t.cards.about.lower():
+        raise Refused(m[0])
+    if other_kind(m[1].removesuffix("s"), t.targets[0]):
         raise Refused(m[0])
     return "Target(0)"
