@@ -210,6 +210,8 @@ AFTER: list[Callable[[Text, str, list[str]], None]] = []
 NAMED_LATER: list[Callable[[list[str], list[str]], list[str]]] = []
 #: Given the abilities of a card, they add what one of them has to remember for another.
 TOGETHER: list[Callable[[Parser, list[str]], list[str]]] = []
+#: The same for all abilities of a face, also those of chapters and levels.
+OF_FACE: list[Callable[[Parser, list[str]], list[str]]] = []
 
 #: What the modules in `mtg_cards/rules` add to the methods of `Text`: by the name of a method, patterns
 #: and what they mean. They are tried where the method itself refuses.
@@ -902,6 +904,8 @@ class Text(State):
             return f"HowOften(when: {self.moved_then('land', 'to: Battlefield', True)})"
         if p == "1 life your opponents have lost this turn":
             return "HowMuch(when: LosesLife(who: Opponents))"
+        if m := re.fullmatch(r"(.+?) that entered the battlefield under your control this turn", p):
+            return f"HowOften(when: {self.moved_then(m[1], 'to: Battlefield', True)})"
         if re.fullmatch(r"creatures? that attacked this turn", p):
             return "AttackedWith(Players)"  # Whatever has become of them.
         return None
@@ -944,6 +948,8 @@ class Text(State):
                     raise Refused(text)  # The rest would happen even if they don't.
                 if sep in (" and ", ", and ") and re.match(r"[^.]*\bunless\b", rest):
                     raise Refused(text)  # Perhaps only if both aren't to happen.
+                if sep.startswith((",", " and")) and ELSE.search(clause):
+                    raise Refused(text)  # Both are what happens then.
                 time = OPENS.match(clause) if sep in (" and ", ", and ") else None
                 if time and not re.match(rf"[^.]* (?:{LASTS})\b", rest):
                     # "Until end of turn, this gets +1/+0 and creatures you control gain trample".
@@ -5214,6 +5220,10 @@ def refers(refs: str) -> set[str]:
     )
 
 
+#: What is done otherwise, as far as it goes: "If you can't, sacrifice it".
+ELSE = re.compile(r"(?:^|\. )If (?:you|they|that player) can't, [^.]*$", re.I)
+
+
 def about_these(found: list[str]) -> set[str]:
     """What effects are about, except for what they find or choose themselves."""
     return {x for x in refers(str(found)) if not x.startswith("Slot(")}
@@ -6938,6 +6948,9 @@ class Parser(Card):
             abilities = framed(self, c, names, text, has_x)
         else:
             abilities = self.abilities(text, spell, has_x)
+        if self.holes is None:
+            for f in OF_FACE:
+                abilities = f(self, abilities)
         for at, stat, v in defined:
             says = rf"(?:Defines\(|Replace\(would: Enter\().*\bBase\([^\n]*\b{stat}: "
             if not any(re.match(says, a) for a in abilities):
