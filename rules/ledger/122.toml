@@ -214,6 +214,7 @@ tests = [
   "crates/cards/tests/rules/entering.rs::counters_that_cant_be_put",
   "crates/cards/tests/rules/entering.rs::doubled_counters",
   "crates/cards/tests/rules/entering.rs::enters_with_counters",
+  "python/tests/test_audit_read8.py::test_counters_are_distributed_at_once",
   "python/tests/test_rules_statics_late.py::test_exiled_with_a_counter",
   "python/tests/test_rules_statics_players.py::test_counters_that_you_put",
   "python/tests/test_rules_statics_single.py::test_counters_of_every_kind",

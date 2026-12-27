@@ -1100,7 +1100,7 @@ def twin_with_counters(t: Text, m: re.Match[str]) -> list[str]:
         f'Create(token: CopyOf(of: This), tapped: true, combat: Attacking(), slot: "{slot}")',
         f'PutCounters(kind: "{m[2]}", count: Counters("{m[2]}", This), on: Slot("{slot}"))',
         "Delayed(ability: (when: Step(step: End, whose: Players), body: (effects: [Sacrifice(who: You, "
-        f'what: [Among(Slot("{slot}"))])])))',
+        f'what: [Among(Slot("{slot}"))], count: N(1000))])))',
     ]
 
 

@@ -334,6 +334,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/faces.rs::effects_stay_when_it_transforms",
+  "python/tests/test_audit_read8.py::test_the_back_can_use_what_the_front_exiled",
 ]
 
 ["712.16"]
