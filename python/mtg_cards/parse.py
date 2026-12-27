@@ -436,6 +436,12 @@ def all_of(items: list[str]) -> str:
     return items[0] if len(items) == 1 else f"AllOf({listing(items)})"
 
 
+#: This is put into a graveyard, or it or another is.
+DIED = re.compile(r"Moves\(what: \[This\], from: Battlefield")
+DIES = re.compile(r"Moves\(what: \[.*\], from: Battlefield, to: Graveyard\)$")
+
+#: What can only be done to something on the battlefield.
+ON_THE_DEAD = r"((?:PutCounters\([^()]*on|Lasting\(what): )Triggering\b"
 #: Subtypes of something that needn't be a creature.
 NO_CREATURES = re.compile(
     r"\b(?:Equipment|Vehicle|Aura|Saga|Curse|Shrine|Spacecraft|Treasure|Food|Clue|Blood|Map|Class|Case|Room)s?\b"
@@ -604,6 +610,16 @@ class Text(State):
             re.match(r"(?:Attacks|Moves)\(what: \[Among\(Host", self.when or "")
         )
 
+    def one_other(self) -> bool:
+        """Whether "each other creature", in what a spell says, is each but its only target."""
+        return (
+            self.spell
+            and self.it is self.that_other is self.made is None
+            and len(self.targets) == 1
+            and "ax: " not in self.targets[0]
+            and "Type(" in self.targets[0]
+        )
+
     def noun(self, p: str, card: bool = False) -> list[str]:
         front: list[str] = []
         types = SPELL_TYPES if card else TYPES
@@ -622,6 +638,10 @@ class Text(State):
                 break
             if f == "Other" and not self.targets and self.by_host():
                 f = "Not(Among(Triggering))"  # Than the enchanted creature, not than the Aura.
+            if f == "Other" and self.spell and self.made and not self.targets:
+                f = f"Not(Among({MADE}))"
+            if f == "Other" and self.one_other():
+                f = "Not(Among(Target(0)))"  # A spell isn't one of them itself.
             if f == "Other" and (self.spell or self.targets or self.it not in (None, "This")):
                 raise Refused("other than which")
             front.append(f)
@@ -739,6 +759,14 @@ class Text(State):
             what.append("Not(Among(Target(0)))")
         elif m[3] and not self.targets and self.by_host():
             what.append("Not(Among(Triggering))")
+        elif (
+            m[3]
+            and not self.targets
+            and self.it == "Triggering"
+            and DIES.search(self.when or "")
+            and "In(Graveyard)" in what
+        ):
+            what.append("Not(Among(Now(Triggering)))")  # Than the card of the one that died.
         elif m[3]:
             if self.targets or self.spell or self.it not in (None, "This"):
                 raise Refused("other than which")
@@ -1941,6 +1969,18 @@ class Text(State):
                 body = t.modal(head[:1].upper() + head[1:], [o.removeprefix("• ") for o in options])
             else:
                 body = t.body(effect)
+            if DIED.match(when):
+                # Its card is another object now, which `Other` says nothing about. [CR 400.7]
+                body = re.sub(
+                    r"(\(what: \[[^\]]*?\bIn\(Graveyard\)[^\]]*?), Other(?=[,\]])",
+                    r"\1, Not(Among(Now(This)))",
+                    body,
+                )
+            if DIES.search(when) and re.search(ON_THE_DEAD, body):
+                # "That creature" is one that is still there: what killed it, if anything.
+                if "Among(Host(This))" not in when:
+                    raise Refused(f"what becomes of the dead one: {effect!r}")
+                body = re.sub(ON_THE_DEAD, r"\1Host(This)", body)
             return f"Triggered(when: {when}, {only_if}{extra}body: {body})"
         raise failed
 
@@ -3096,7 +3136,7 @@ def fight(t: Text, m: re.Match[str]) -> list[str]:
 @rule(r"sacrifice (~|it|that (?:creature|permanent|artifact|land|enchantment|token))")
 def sacrifice_this(t: Text, m: re.Match[str]) -> list[str]:
     what = t.thing(m[1])
-    if t.moved:
+    if t.moved and m[1] != "~":
         raise Refused("it has left")
     return [f"Sacrifice(who: You, what: [{'This' if what == 'This' else f'Among({what})'}])"]
 
@@ -3379,10 +3419,22 @@ def may(t: Text, m: re.Match[str]) -> list[str]:
     return [f"May(then: {listing(t.effects(m[1] + '.'))})"]
 
 
+#: "The damage can't be prevented", for a spell that deals some only once.
+SURELY = "Rules(rules: [Cant(what: PreventDamage(by: [This]))])"
+
+
 @rule(r"([^.]+)\. If ([^.,]+), (?:instead ([^.]+)|([^.]+) instead)")
 def instead(t: Text, m: re.Match[str]) -> list[str]:
     begun, before = t.begun, len(t.targets)
-    usual = t.clause(m[1])
+    state = t.copy()
+    try:
+        usual = t.clause(m[1])
+    except Refused:
+        # "Draw a card, then discard a card. If ..., instead draw two cards": instead of both.
+        if begun:
+            raise
+        t.__dict__.update(state.__dict__)
+        usual = t.effects(m[1] + ".")
     then, middle = t.copy(), len(t.targets)
     then.condition(m[2])  # Which "it" may be about.
     cond, text = t.condition(m[2]), spell_does(t, m[2], m[3] or m[4])
@@ -3406,6 +3458,8 @@ def instead(t: Text, m: re.Match[str]) -> list[str]:
             other = [f"{other[0][:-1]}, or_else: {listing(usual)})"]
     # What is said afterwards is about the cards of either.
     made, too = (re.findall(r'slot: "([^"]+)"', str(e)) for e in (usual, other))
+    if any(f'Slot("{name}")' in str(other) for name in set(made) - set(too)):
+        raise Refused(m[0])  # Only the last part of what was said before is replaced.
     if made and len(made) == len(too):
         for name, new in zip(too, made, strict=True):
             other = [e.replace(f'"{name}"', f'"{new}"') for e in other]
@@ -3427,7 +3481,7 @@ def instead(t: Text, m: re.Match[str]) -> list[str]:
         for i in range(before, len(then.targets)):
             if i not in about:
                 then.targets[i] = only_when(then.targets[i], yes[1], i >= middle)
-    elif about_these(usual) != about_these(other):
+    elif about_these(usual) != about_these([e for e in other if e != SURELY]):
         raise Refused(f"what is 'it' in {m[0]!r}")
     t.targets, t.players = then.targets, then.players
     t.slots, t.used_x = max(t.slots, then.slots), t.used_x or then.used_x
@@ -3518,6 +3572,7 @@ def only_when(target: str, name: str, yes: bool) -> str:
 #: What `paid` calls the costs that come on top of others.
 def spell_does(t: Text, cond: str, text: str) -> str:
     """What happens if this is so. "If this spell was kicked, it also deals": the spell does."""
+    text = text.removeprefix("also ")
     if not paid(cond):
         return text
     if t.spell and re.search(r"\b(?:this spell|~|it)\b", cond):
@@ -7389,6 +7444,8 @@ class Parser(Card):
         if self.holes is not None:
             return [x.replace("OncePaid(", "TimesPaid(") for x in out]
         used_x |= self.x_said
+        # What X was says how much mana was spent, or of how many colors. [CR 107.3a, 702.44a]
+        used_x |= re.search(r"\bColorsSpent\b|\bSpentOn\(This\)|Keyword\(Sunburst\)", str(out)) is not None
         if has_x and not used_x and "Keyword(Ravenous)" not in out or self.morph_x and not turned_x:
             raise Refused("X means nothing")
         paid_is_there(out)
