@@ -122,7 +122,9 @@ def other(definition: dict[str, Any]) -> dict[str, Any]:
 
 
 def renamed(text: str, old: str, new: str) -> str:
-    return re.sub(rf"(?<![\w'-]){re.escape(old)}(?![\w-])", new.replace("\\", r"\\"), text)
+    # Some planeswalkers are called like their own subtype, which stays.
+    there = rf"""(?<![\w'-])(?<!subtypes: \[")(?<!Subtype\("){re.escape(old)}(?![\w-])"""
+    return re.sub(there, new.replace("\\", r"\\"), text)
 
 
 def failing(w: Written, ron: str, name: str) -> str | None:

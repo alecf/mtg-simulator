@@ -1,0 +1,38 @@
+// Sorin of House Markov | f59dbb4b
+(name: "Sorin of House Markov", mana_cost: "{1}{B}", supertypes: [Legendary], types: [Creature], subtypes: ["Human", "Noble"], power: 1, toughness: 4, abilities: [Keyword(Lifelink), Keyword(Extort), Triggered(when: MainPhase(whose: You, nth: 2), only_if: Compare(HowMuch(when: GainsLife(who: You)), Ge, N(3)), body: (effects: [Move(what: This, to: Exile, slot: "it"), Move(what: Slot("it"), to: Battlefield, under: Owner, transformed: true)]))], other: Back(name: "Sorin, Ravenous Neonate", color_indicator: [Black, White], supertypes: [Legendary], types: [Planeswalker], subtypes: ["Sorin"], loyalty: 3, abilities: [Keyword(Extort), Activated(cost: [Loyalty(N(2))], body: (effects: [Create(token: Named(Food))])), Activated(cost: [Loyalty(N(-1))], body: (targets: [(what: [AnyTarget])], effects: [Damage(to: Target(0), amount: HowMuch(when: GainsLife(who: You)))])), Activated(cost: [Loyalty(N(-6))], body: (targets: [(what: [Type(Creature)])], effects: [Lasting(what: Target(0), does: [Control(You)], until: Forever), Lasting(what: Target(0), does: [Subtypes(types: ["Vampire"], keep: true)], until: Forever), If(cond: Exists([ControlledBy(You), Color(White), Other, Not(Among(Target(0)))]), then: [PutCounters(kind: "lifelink", on: Target(0))])]))]))
+
+- three life
+me: Sorin of House Markov
+me hand: Healing Salve
+cast Healing Salve -> mode 1; me; no
+to my main2
+= me board Sorin, Ravenous Neonate
+
+- too little
+me: Sorin of House Markov; Soul Warden
+me hand: 2 Runeclaw Bear
+cast Runeclaw Bear -> no
+cast Runeclaw Bear -> no
+= me life 22
+to my main2
+= me board has Sorin of House Markov
+
+- a white permanent
+me: Sorin of House Markov (transformed) (loyalty 7); Glorious Anthem
+opp: Hill Giant
+activate Sorin, Ravenous Neonate #3 -> Hill Giant
+= me board has Hill Giant
+= Hill Giant is Vampire
+= Hill Giant is Giant
+= Hill Giant has lifelink
+= Sorin, Ravenous Neonate loyalty 1
+to my main
+= me board has Hill Giant
+= Hill Giant is Vampire
+
+- none but the creature
+me: Sorin of House Markov (transformed) (loyalty 7)
+opp: Serra Angel; Glorious Anthem
+activate Sorin, Ravenous Neonate #3 -> Serra Angel
+= me board has Serra Angel
+= Serra Angel lacks lifelink

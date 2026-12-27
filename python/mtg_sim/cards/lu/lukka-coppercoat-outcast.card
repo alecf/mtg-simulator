@@ -1,0 +1,35 @@
+// Lukka, Coppercoat Outcast | 57bfcec4
+// untested: revealed cards go to the bottom in a random order, so nobody knows them after that; all else was left out in turn
+(name: "Lukka, Coppercoat Outcast", mana_cost: "{3}{R}{R}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Lukka"], loyalty: 5, abilities: [Activated(cost: [Loyalty(N(1))], body: (effects: [Move(what: Top(count: N(3)), to: Exile, slot: "it"), Lasting(what: Those(Slot("it"), [Type(Creature)]), does: [Gain([MayCastFrom(zones: [Exile], only_if: Exists([Type(Planeswalker), Subtype("Lukka"), ControlledBy(You)]))])], until: Forever)])), Activated(cost: [Loyalty(N(-2))], body: (targets: [(what: [Type(Creature), ControlledBy(You)])], effects: [Note(what: Target(0), slot: "was"), Move(what: Target(0), to: Exile), Note(what: TopUntil(what: [Type(Creature), ManaValue(Gt, ManaValue(Slot("was")))]), slot: "all"), Reveal(what: Slot("all")), Move(what: Those(Slot("all"), [Type(Creature), ManaValue(Gt, ManaValue(Slot("was")))]), to: Battlefield, slot: "it"), Move(what: Those(Slot("all"), [In(Library)]), to: Library, bottom: true, random: true)])), Activated(cost: [Loyalty(N(-7))], body: (effects: [Damage(source: All([Type(Creature), ControlledBy(You)]), to: Opponents, amount: Power(Slot("source")))]))])
+
+- creatures out of exile
+me: Lukka, Coppercoat Outcast (loyalty 5)
+me library: Shock; Hill Giant; Craw Wurm; Runeclaw Bear
+activate Lukka, Coppercoat Outcast #1
+= me exile Shock; Hill Giant; Craw Wurm
+= me cant cast Shock
+= Lukka, Coppercoat Outcast loyalty 6
+to my main
+cast Hill Giant
+= me board Lukka, Coppercoat Outcast; Hill Giant
+= me can cast Craw Wurm
+
+- without him
+me: Lukka, Coppercoat Outcast (loyalty 1); Prodigal Pyromancer; Prodigal Pyromancer
+me library: Hill Giant
+activate Lukka, Coppercoat Outcast #1
+activate Prodigal Pyromancer -> Lukka, Coppercoat Outcast
+activate Prodigal Pyromancer -> Lukka, Coppercoat Outcast
+= me cant cast Hill Giant
+
+- something greater
+me: Lukka, Coppercoat Outcast (loyalty 5); Hill Giant
+opp: Wind Drake
+me library: Shock; Runeclaw Bear; Serra Avatar; Craw Wurm; Mind Stone
+= activate Lukka, Coppercoat Outcast #2 targets Hill Giant
+activate Lukka, Coppercoat Outcast #2 -> Hill Giant
+= me board Lukka, Coppercoat Outcast; Serra Avatar
+= me exile Hill Giant
+= me top Craw Wurm
+= me library 34
+= Lukka, Coppercoat Outcast loyalty 3

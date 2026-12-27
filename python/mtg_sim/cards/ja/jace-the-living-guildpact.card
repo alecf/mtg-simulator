@@ -1,0 +1,17 @@
+// Jace, the Living Guildpact | 495ee331
+(name: "Jace, the Living Guildpact", mana_cost: "{2}{U}{U}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Jace"], loyalty: 5, abilities: [Activated(cost: [Loyalty(N(1))], body: (effects: [Note(what: Top(count: N(2)), slot: "it"), Reveal(what: Slot("it"), to: You), Choose(from: [In(Library), Among(Slot("it"))], slot: "it 2"), Move(what: Slot("it 2"), to: Graveyard)])), Activated(cost: [Loyalty(N(-3))], body: (targets: [(what: [Not(Type(Land)), Other])], effects: [Move(what: Target(0), to: Hand)])), Activated(cost: [Loyalty(N(-8))], body: (effects: [Move(what: All([OneOf([In(Hand), In(Graveyard)])]), to: Library), Shuffle(who: Players), Draw(who: You, count: N(7))]))])
+
+- everybody shuffles
+me: Jace, the Living Guildpact (loyalty 9)
+me hand: Shock
+me graveyard: 2 Hill Giant
+opp hand: 3 Shock
+opp graveyard: Craw Wurm
+activate Jace, the Living Guildpact #2
+= me library 26
+= opp library 34
+= opp top Wastes
+= opp hand none
+= opp graveyard none
+= me graveyard none
+= Jace, the Living Guildpact loyalty 1

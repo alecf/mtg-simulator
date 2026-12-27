@@ -1,0 +1,12 @@
+// Zariel, Archduke of Avernus | 5451b758
+(name: "Zariel, Archduke of Avernus", mana_cost: "{2}{R}{R}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Zariel"], loyalty: 4, abilities: [Activated(cost: [Loyalty(N(1))], body: (effects: [Lasting(what: All([Type(Creature), ControlledBy(You)]), does: [Boost(power: N(1)), Gain([Keyword(Haste)])])])), Activated(cost: [Loyalty(N(0))], body: (effects: [Create(token: New(colors: [Red], types: [Creature], subtypes: ["Devil"], power: N(1), toughness: N(1), abilities: [Triggered(when: Moves(what: [This], from: Battlefield, to: Graveyard), body: (targets: [(what: [AnyTarget])], effects: [Damage(to: Target(0), amount: N(1))]))]))])), Activated(cost: [Loyalty(N(-6))], body: (effects: [Emblem(abilities: [Triggered(when: Step(step: EndCombat, whose: You), provided: FirstCombat, body: (targets: [(what: [Type(Creature), ControlledBy(You)])], effects: [Untap(Target(0)), Extra(what: [Combat])]))])]))])
+
+- once more
+me: Zariel, Archduke of Avernus (loyalty 7); Hill Giant; Runeclaw Bear
+activate Zariel, Archduke of Avernus #3
+= Zariel, Archduke of Avernus loyalty 1
+attack Hill Giant; Runeclaw Bear ...
+attack Hill Giant
+= opp life 12
+= Runeclaw Bear tapped
+= me cant attack Hill Giant
