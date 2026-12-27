@@ -7445,7 +7445,10 @@ class Parser(Card):
             return [x.replace("OncePaid(", "TimesPaid(") for x in out]
         used_x |= self.x_said
         # What X was says how much mana was spent, or of how many colors. [CR 107.3a, 702.44a]
-        used_x |= re.search(r"\bColorsSpent\b|\bSpentOn\(This\)|Keyword\(Sunburst\)", str(out)) is not None
+        used_x |= (
+            re.search(r"\bColorsSpent\b|\bSpentOn\(This\)|Keyword\(Sunburst\)", str(out))
+            is not None
+        )
         if has_x and not used_x and "Keyword(Ravenous)" not in out or self.morph_x and not turned_x:
             raise Refused("X means nothing")
         paid_is_there(out)
