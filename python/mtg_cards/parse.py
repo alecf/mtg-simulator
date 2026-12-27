@@ -1783,6 +1783,9 @@ class Text(State):
                     except Refused as e:
                         failed = e
                         continue
+                    if re.search(r"^if (?:~|this card) is in your ", effect):
+                        # "You may return it": what has been mentioned last.
+                        u.it, u.moved, u.unclear = "This", False, False
                     t, effect = u, effect[c.end() :]
                     break
                 else:

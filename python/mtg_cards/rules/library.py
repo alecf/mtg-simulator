@@ -541,10 +541,13 @@ def named(t: Text, p: str) -> str:
 
     def one(n: str) -> str:
         n = t.cards.name if n == "~" else n
-        if not re.fullmatch(r"[A-Z][\w'’!,./ -]*", n) or '"' in n:
+        if not re.fullmatch(r"[A-Z][\w'’!,./ -]*", n) or re.search(r"\bcards?\b|,$|\. ", n):
             raise Refused(f"name {n!r}")
         return f'Named("{n}")'
 
+    if m := re.fullmatch(r"(.+) or an? (.+ card)", p):
+        # "A card named Halvar, God of Battle or an Equipment card".
+        return one_of([one(m[1]), all_of(kind_of(t, m[2]))])
     m = re.fullmatch(r"(.+) or ([A-Z~].*)", p)
     return one_of([one(m[1]), one(m[2])]) if m else one(p)
 
