@@ -1,0 +1,28 @@
+// Veil of Summer | 4bdde204
+(name: "Veil of Summer", mana_cost: "{G}", types: [Instant], abilities: [Spell(effects: [If(cond: Happened(when: Casts(who: Opponents, what: [OneOf([Color(Blue), Color(Black)])])), then: [Draw(who: You)]), Rules(rules: [Cant(what: BeCountered([Spell, ControlledBy(You)])), PlayersHave(have: [Named(word: HexproofFrom, what: [Color(Blue)]), Named(word: HexproofFrom, what: [Color(Black)])])]), Lasting(what: All([ControlledBy(You)]), does: [Gain([Named(word: HexproofFrom, what: [Color(Blue)]), Named(word: HexproofFrom, what: [Color(Black)])])])])])
+
+- against a blue spell
+me hand: Veil of Summer; Hill Giant
+me library: Shock
+opp hand: Counterspell; Counterspell
+cast Hill Giant ...
+opp cast Counterspell -> Hill Giant ...
+cast Veil of Summer
+= me board Hill Giant
+= me hand Shock
+
+- against black
+me: Hill Giant
+me hand: Veil of Summer
+opp: Memnite
+opp hand: Doom Blade; Duress; Shock; Unsummon
+start: opp main
+cast Veil of Summer
+= me hand none
+= opp cast Doom Blade targets Memnite
+= opp cast Unsummon targets Memnite
+= opp cast Shock targets Hill Giant; Memnite; me; opp
+= opp cant cast Duress
+to my main
+to opp main
+= opp cast Doom Blade targets Memnite; Hill Giant

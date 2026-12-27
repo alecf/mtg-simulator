@@ -223,6 +223,7 @@ tests = [
   "crates/cards/tests/rules/copies.rs::fork",
   "crates/cards/tests/rules/copies.rs::soul_separator",
   "crates/cards/tests/rules/examples.rs::copy_artifact",
+  "python/tests/test_rules_statics.py::test_a_copy_except_for_something",
 ]
 examples = [
   { hash = "9b5c5da30335", tests = ["crates/cards/tests/rules/examples.rs::copy_artifact"] },
@@ -253,6 +254,7 @@ tests = [
   "crates/cards/tests/rules/examples.rs::a_rogue_with_changeling",
   "crates/cards/tests/rules/examples.rs::quicksilver_gargantuan",
   "crates/cards/tests/rules/layer_corners.rs::copying_all_but_the_types",
+  "python/tests/test_rules_statics.py::test_a_copy_except_for_something",
 ]
 examples = [
   { hash = "ae98bf394153", tests = ["crates/cards/tests/rules/examples.rs::quicksilver_gargantuan"] },

@@ -165,6 +165,11 @@ COUNTERS = r"[+-]\d/[+-]\d|[a-z]+(?: strike)?"
 PT = r"([+-])(\d+|X)/([+-])(\d+|X)"
 MANA = r"(?:\{[^}]+\})+"
 SELF = r"(?:~|it)"
+#: Damage that is dealt to one object, or to a player, by whatever deals it.
+DEALT_ONCE = (
+    r"Damage\(source: \[\], to: \[(?:This|Player|Opponent|Among\((?:You|Host\(This\))\))\]"
+    r"(?:, combat_only: true)?\)"
+)
 PLAYER = (
     r"(?:you|target player|target opponent|each player|each opponent|that player|its controller|"
     r"its owner|that creature's controller)"
@@ -876,7 +881,7 @@ class Text:
                         found[-1] = found[-1][:-1] + ', slot: "made")'
                     for name_it in NAMED_LATER:
                         found = name_it(found, more)
-                    found = found + more
+                    found = rest_first(found + more)
             except Refused as e:
                 # The shortest clause that isn't understood says the most.
                 failed = e
@@ -1470,6 +1475,13 @@ class Text:
             raise Refused(p)
         if "Other" in event and self.it not in (None, "This"):
             raise Refused("other than which")
+        if (
+            "Other" in event
+            and "Casts(" in event
+            and not (self.spell or re.search(r"\bthis spell\b", self.cards.about))
+        ):
+            # A permanent isn't the spell that it was, which would count as another one. [CR 400.7]
+            raise Refused("another than which")
         if re.search(r"Step\(|MainPhase\(|State\(|Triggers|first:", event):
             raise Refused(p)
         if count != "N(1)":
@@ -1672,7 +1684,9 @@ class Text:
                 continue
             if t.provided:
                 extra += f"provided: {both(t.provided)}, "
-            extra += "together: true, " if t.together else ""
+            # What several sources deal to it at once is damage it is dealt once. [CR 603.2c]
+            once = " dealt " in event and re.fullmatch(DEALT_ONCE, when) and not t.provided
+            extra += "together: true, " if t.together or once else ""
             if t.per_turn:
                 if "per_turn" in extra:
                     raise Refused(text)
@@ -5043,6 +5057,19 @@ def refers(refs: str) -> set[str]:
 def about_these(found: list[str]) -> set[str]:
     """What effects are about, except for what they find or choose themselves."""
     return {x for x in refers(str(found)) if not x.startswith("Slot(")}
+
+
+def rest_first(effects: list[str]) -> list[str]:
+    """What is put on top of a library is another object from then on, so "the rest", which is what
+    isn't that, has to go first. [CR 400.7]"""
+    out = list(effects)
+    for i in range(len(out) - 1):
+        rest = re.match(
+            r"Move\(what: Those\(Slot\(.*, to: (?:Graveyard|Exile|Hand|Library, bottom)", out[i + 1]
+        )
+        if rest and re.fullmatch(r'Arrange\(Slot\("[^"]+"\)\)', out[i]):
+            out[i], out[i + 1] = out[i + 1], out[i]
+    return out
 
 
 def goes_on(t: Text, clause: str, found: list[str], new: bool) -> bool:
