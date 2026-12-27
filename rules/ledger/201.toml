@@ -22,6 +22,9 @@ tests = [
 hash = "86644db4cfb8"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::is_one",
+  "crates/engine/src/card.rs::you",
+  "crates/engine/src/choosing.rs::differ",
   "crates/engine/src/eval.rs::quality",
   "crates/engine/src/frame.rs::state_based_actions",
   "crates/engine/src/view.rs::names",
@@ -30,17 +33,21 @@ tests = [
   "crates/cards/tests/rules/names.rs::different_names",
   "crates/cards/tests/rules/names.rs::spy_kit_and_the_legend_rule",
   "crates/cards/tests/rules/reviewed_cards.rs::legends_without_names",
+  "crates/cards/tests/rules/wanted_too.rs::the_most_with_one_name",
 ]
 
 ["201.2b"]
 hash = "a50ba299ff50"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::is_one",
   "crates/engine/src/card.rs::you",
+  "crates/engine/src/choosing.rs::differ",
   "crates/engine/src/names.rs::different",
 ]
 tests = [
   "crates/cards/tests/rules/names.rs::different_names",
+  "crates/cards/tests/rules/wanted.rs::cards_with_different_names",
 ]
 examples = [
   { hash = "15918a2222a1", tests = ["crates/cards/tests/rules/names.rs::different_names"] },

@@ -89,7 +89,9 @@ hash = "978ff61bf0ee"
 status = "implemented"
 code = [
   "crates/engine/src/announce.rs::may_tap_or_untap",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/card.rs::holds",
+  "crates/engine/src/combat.rs::is_held_back",
   "crates/engine/src/game.rs",
   "crates/engine/src/state.rs::cast_with",
   "crates/engine/src/state.rs::is_summoning_sick",
@@ -112,6 +114,7 @@ tests = [
   "crates/cards/tests/rules/layers.rs::control_magic",
   "crates/cards/tests/rules/layers.rs::living_lands",
   "crates/cards/tests/rules/rare_keywords.rs::the_bestowed_creature_leaves",
+  "crates/cards/tests/rules/wanted.rs::as_though_haste",
 ]
 
 ["302.7"]
