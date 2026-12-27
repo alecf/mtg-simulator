@@ -202,6 +202,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/auras.rs::returning_attached_to_the_same_card",
+  "python/tests/test_audit_read3.py::test_the_aura_comes_back_only_from_the_graveyard",
 ]
 
 ["400.7g"]

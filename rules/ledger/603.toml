@@ -405,6 +405,7 @@ tests = [
   "crates/cards/tests/rules/auras.rs::returning_attached_to_the_same_card",
   "crates/cards/tests/rules/auras.rs::the_aura_card_is_gone_too",
   "crates/cards/tests/rules/auras.rs::the_enchanted_creature_leaves",
+  "python/tests/test_audit_read3.py::test_the_aura_comes_back_only_from_the_graveyard",
 ]
 
 ["603.7"]
