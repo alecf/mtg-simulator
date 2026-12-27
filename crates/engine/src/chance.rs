@@ -83,6 +83,9 @@ impl Game {
             ) => {
                 s.numbers.insert(slot.clone(), 0);
                 s.slots.insert(slot.clone(), vec![]);
+                // What was rolled before, if the instruction is followed again.
+                let mut each = (1..).map(|i| s.numbers.remove(&*format!("{slot} {i}")));
+                while each.next().flatten().is_some() {}
                 let who = self.ref_players(who, s);
                 let mut events = vec![];
                 for player in self.apnap().filter(|p| who.contains(p)) {

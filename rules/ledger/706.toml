@@ -47,6 +47,7 @@ tests = [
   "crates/cards/tests/rules/chance.rs::increasing_and_decreasing",
   "crates/cards/tests/rules/chance.rs::natural_results_and_modifiers",
   "crates/cards/tests/rules/chance.rs::several_changes",
+  "crates/cards/tests/rules/more_ways.rs::how_many_dice_show_that",
 ]
 
 ["706.2a"]

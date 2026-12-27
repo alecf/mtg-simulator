@@ -1681,6 +1681,9 @@ class Text(State):
             if m[1] not in ("~", "this card") or m[3] or not self.can_say_where:
                 raise Refused(p)
             self.works_in = "Graveyard"
+            # It was mentioned last: "if this card is in your graveyard, you may return it".
+            if self.it != "This":
+                self.it, self.moved = "This", False
         for word, kind in (("equipped", "Equipment"), ("enchanted", "Aura")):
             if m[4] == word and m[2] == "is":
                 found = f'Exists([Subtype("{kind}"), AttachedTo([Among({self.the(m[1])})])])'
@@ -1962,6 +1965,9 @@ class Text(State):
         # Where the event ends isn't marked, since it can have commas of its own.
         for comma in re.finditer(", ", rest.partition("\n")[0]):
             event, effect = rest[: comma.start()], rest[comma.end() :]
+            if event.endswith("dealt damage by enchanted creature this turn dies"):
+                # The dead one can't get any: it is the one that did it. (Vampiric Embrace)
+                effect = re.sub(r"(counters? on) that creature", r"\1 enchanted creature", effect)
             t = self.copy()
             try:
                 when = t.when = t.event(event)
