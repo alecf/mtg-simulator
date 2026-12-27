@@ -290,3 +290,96 @@ fn a_legendary_token() {
     s.expects(A, Reason::LegendRule);
     assert_eq!(s.candidates(), ["Tuktuk the Returned", "Tuktuk the Returned"]);
 }
+
+const NEED_AN_X: &str = r#"[
+  (name: "Exact Blast", mana_cost: "{X}{U}", types: [Instant], abilities: [
+    Spell(targets: [(what: [In(Stack), Spell, ManaValue(Eq, X)])],
+      effects: [Counter(Target(0))])]),
+  (name: "Exact Choice", mana_cost: "{X}{U}", types: [Instant], abilities: [
+    Spell(modes: (options: [
+      (targets: [(what: [Type(Creature), ManaValue(Eq, X)])], effects: [Destroy(Target(0))]),
+      (targets: [(what: [Type(Artifact), ManaValue(Eq, X)])], effects: [Destroy(Target(0))])]))]),
+  (name: "Exact Machine", types: [Artifact], abilities: [
+    Activated(cost: [Mana("{X}"), Tap], body: (
+      targets: [(what: [Type(Creature), ManaValue(Eq, X)])], effects: [Destroy(Target(0))]))]),
+  (name: "Last Resort", mana_cost: "{B}", types: [Instant], abilities: [
+    AdditionalCost([Discard(what: [], count: HandSize(You))]),
+    Spell(effects: [GainLife(who: You, amount: N(5))])]),
+]"#;
+
+// Whether there is a target depends on the X that will be chosen, and only as much as can be paid
+// for counts. [CR 107.3a, 601.2b, 601.2c]
+#[test]
+fn a_target_for_some_x() {
+    let start = |lands: &str| {
+        let mut s = Scenario::new()
+            .define(NEED_AN_X)
+            .hand(A, "Craw Wurm")
+            .battlefield(A, "6 Forest")
+            .hand(B, "Exact Blast")
+            .battlefield(B, lands)
+            .start(A, PrecombatMain);
+        s.cast(A, "Craw Wurm").pass();
+        s
+    };
+    assert!(!start("6 Island").offers("Exact Blast"), "its mana value is 6");
+    let mut s = start("7 Island");
+    assert!(s.offers("Exact Blast"));
+    s.begin_cast(B, "Exact Blast").x(6).target(&["Craw Wurm"]).pay().resolve();
+    assert_eq!(s.names(A, Zone::Graveyard), ["Craw Wurm"]);
+}
+
+// The same for the modes of a spell and for an activated ability. [CR 601.2b, 602.2b, 700.2a]
+#[test]
+fn a_mode_and_an_ability_for_some_x() {
+    let start = |lands: &str| {
+        Scenario::new()
+            .define(NEED_AN_X)
+            .hand(A, "Exact Choice")
+            .battlefield(A, "Exact Machine")
+            .battlefield(A, lands)
+            .battlefield(B, "Craw Wurm")
+            .start(A, PrecombatMain)
+    };
+    let s = start("5 Island");
+    assert!(!s.can_activate("Exact Machine"));
+    let mut s = start("7 Island");
+    s.activate("Exact Machine").x(6).target(&["Craw Wurm"]).pay().resolve();
+    assert_eq!(s.names(B, Zone::Graveyard), ["Craw Wurm"]);
+    let mut s = start("7 Island");
+    s.begin_cast(A, "Exact Choice").mode(0).x(6).target(&["Craw Wurm"]).pay().resolve();
+    assert_eq!(s.names(B, Zone::Graveyard), ["Craw Wurm"]);
+}
+
+// A card that is being cast isn't in the hand that has to be discarded. [CR 601.2a, 601.2h]
+#[test]
+fn discarding_the_rest_of_the_hand() {
+    for others in ["", "2 Memnite"] {
+        let mut s = Scenario::new()
+            .define(NEED_AN_X)
+            .hand(A, "Last Resort")
+            .hand(A, others)
+            .battlefield(A, "Swamp")
+            .start(A, PrecombatMain);
+        assert!(s.offers("Last Resort"), "{others}");
+        s.cast(A, "Last Resort").resolve();
+        assert_eq!((s.life(A), s.names(A, Zone::Hand).len()), (25, 0));
+    }
+}
+
+// "Exile this card from your graveyard" as a cost. [CR 113.6m, 602.2]
+#[test]
+fn exiling_itself_from_the_graveyard() {
+    let mut s = Scenario::new()
+        .define(
+            r#"[(name: "Last Words", types: [Creature], power: 1, toughness: 1, abilities: [
+                Activated(cost: [Mana("{1}"), Exile(what: [This])], zone: Graveyard,
+                  body: (effects: [GainLife(who: You, amount: N(1))]))])]"#,
+        )
+        .graveyard(A, "Last Words")
+        .battlefield(A, "Swamp")
+        .start(A, PrecombatMain);
+    let card = s.find(Zone::Graveyard, A, "Last Words");
+    s.choose(Choice::Activate { obj: card, ability: 0 }).pay().resolve();
+    assert_eq!((s.life(A), s.names(A, Zone::Exile)), (21, vec!["Last Words".to_string()]));
+}
