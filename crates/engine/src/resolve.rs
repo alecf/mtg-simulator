@@ -5,8 +5,8 @@ use crate::{
     actions::{Act, Block, Group},
     announce::{Permit, targets_of_each, uses_x, ways},
     card::{
-        Ability, After, Ballot, Body, Change, Chosen, Cost, Effect, Effects, Extra, InCombat,
-        Keyword, Modify, Number, Ref, Slot, Under, Until, Value, Words,
+        Ability, After, Ballot, Body, Caused, Change, Chosen, Cost, Effect, Effects, Extra,
+        InCombat, Keyword, Modify, Number, Ref, Slot, Under, Until, Value, Words,
     },
     chance::{Chance, Next},
     decision::{Choice, Kind, Reason},
@@ -127,9 +127,11 @@ enum Doing {
     },
     /// Add the excess damage that was just dealt to this number. [CR 120.10]
     CountExcess(Slot),
-    /// Remember what was just dealt damage.
     Total(Slot),
+    /// Remember what was just dealt damage.
     Dealt(Slot),
+    /// The damage in the batch just committed, and what it was dealt to.
+    CountDamage(Slot, Option<Slot>),
     /// Something was just exiled until this leaves the battlefield. [CR 610.3]
     PhasedUntil(ObjId, bool),
     ExiledUntil(ObjId),
@@ -187,6 +189,9 @@ enum SearchStage {
 }
 
 impl Run {
+    pub(crate) fn source(&self) -> ObjId {
+        self.scope.source
+    }
     /// Remember this for the instructions that are left.
     pub(crate) fn store(&mut self, slot: Slot, what: Vec<Entity>) {
         self.scope.slots.insert(slot, what);
@@ -494,6 +499,15 @@ impl Game {
                     _ => 0,
                 });
                 f.scope.numbers.insert(slot, all.sum());
+            }
+            Doing::CountDamage(total, whom) => {
+                let dealt = self.committed.iter().filter_map(|e| match e {
+                    Event::Damage { target, amount, .. } => Some((*target, *amount as i32)),
+                    _ => None,
+                });
+                let (whom_all, all): (Vec<_>, Vec<_>) = dealt.unzip();
+                f.scope.numbers.insert(total, all.into_iter().sum());
+                f.scope.slots.extend(whom.map(|slot| (slot, whom_all)));
             }
             Doing::Dealt(slot) => {
                 let all = self.committed.iter().filter_map(|e| match e {
@@ -966,7 +980,7 @@ impl Game {
                 self.go_on(f, events);
             }
             // [CR 120.2b, 609.7]
-            Effect::Damage { source, to, amount, excess_to, excess, dealt: whom } => {
+            Effect::Damage { source, to, amount, excess_to, excess, dealt: whom, total } => {
                 let mut events = vec![];
                 let mut deal = |source, target, amount| {
                     events.push(Event::Damage { source, target, amount, combat: false });
@@ -980,7 +994,7 @@ impl Game {
                         own.to_mut().slots.insert("source".into(), vec![source.into()]);
                     }
                     let deathtouch = self.chars(source).has(Keyword::Deathtouch);
-                    for target in self.refs(to, s) {
+                    for target in self.refs(to, &own) {
                         let mut amount = self.value(amount, &own, Some(target)).max(0) as u32;
                         // [CR 120.4a]
                         if let (Some(others), Some(o)) = (&elsewhere, target.object())
@@ -997,6 +1011,11 @@ impl Game {
                 }
                 if let Some(slot) = whom {
                     f.doing = Doing::Dealt(slot.clone());
+                }
+                // How much that is, is known only once it has been dealt.
+                if let Some(slot) = total {
+                    f.scope.numbers.insert(slot.clone(), 0);
+                    f.doing = Doing::CountDamage(slot.clone(), whom.clone());
                 }
                 if let Some(slot) = excess {
                     f.scope.numbers.insert(slot.clone(), 0);
@@ -1308,7 +1327,12 @@ impl Game {
                         (left.clone(), chosen.clone(), *order)
                     }
                     _ => {
-                        let all = self.in_turn_order(self.ref_players(who, s));
+                        let mut all = self.in_turn_order(self.ref_players(who, s));
+                        let cause = match sacrificed {
+                            Some(_) => Caused::Sacrifice,
+                            None => Caused::Discard,
+                        };
+                        all.retain(|p| !self.cant_be_caused(cause, *p, you));
                         (all, vec![], TeamOrder::Open)
                     }
                 };
@@ -1479,10 +1503,7 @@ impl Game {
                     })
                     .map(|obj| {
                         // [CR 110.2a]
-                        let controller = match under {
-                            Under::You => you,
-                            Under::Owner => self.obj(obj).owner,
-                        };
+                        let controller = self.goes_under(under, obj, s);
                         Event::Move(Move {
                             bottom: *bottom,
                             nth: *nth,
@@ -1845,8 +1866,21 @@ impl Game {
                 }
                 self.go_on(f, events);
             }
-            Effect::Rules { rules, until, each } => {
-                let begin = |s: &Scope| self.begin_rules(rules, &[], None, until, s);
+            Effect::Rules { who, rules, until, each } => {
+                let begin = |s: &Scope| {
+                    let whose = who.as_ref().map(|r| self.ref_players(r, s));
+                    let whose = whose.unwrap_or_else(|| vec![s.you]).into_iter();
+                    let one = |p: PlayerId| {
+                        let mut events = self.begin_rules(rules, &[], None, until, s);
+                        for e in &mut events {
+                            if let Event::Lasting(e) = e {
+                                e.scope.you = p;
+                            }
+                        }
+                        events
+                    };
+                    whose.flat_map(one).collect::<Vec<_>>()
+                };
                 let events = match each {
                     None => begin(s),
                     Some(r) => {
@@ -2047,6 +2081,7 @@ impl Game {
                         max: one(),
                         ordered: false,
                         random: false,
+                        together: vec![],
                         slot: slot.clone(),
                     };
                     let mut piles = effect.clone();
@@ -2191,8 +2226,8 @@ impl Game {
                 match (now.stage, now.left.first().copied(), whose) {
                     // Nor can they choose to. [CR 101.2, 101.3]
                     // [CR 118.12b, 701.23g]
-                    (SearchStage::Who, Some(p), Some(_))
-                        if self.searchable(p, zones).is_empty() =>
+                    (SearchStage::Who, Some(p), Some(whose))
+                        if self.zones_to_search(p, whose, zones, you).is_empty() =>
                     {
                         now.left.remove(0);
                         now.order = TeamOrder::Open;
@@ -2237,16 +2272,21 @@ impl Game {
                                 };
                             }
                         }
-                        let library = self.searchable(p, zones).contains(&Zone::Library);
+                        let library =
+                            self.zones_to_search(p, whose, zones, you).contains(&Zone::Library);
                         if p == whose && library && !now.own.contains(&p) {
                             now.own.push(p);
                         }
                         self.look(p, whose, effect, now, again(f, Doing::Nothing));
                     }
                     (SearchStage::Find, Some(p), Some(whose)) => {
-                        let found = match self.find_cards(p, whose, effect, &f.scope) {
+                        let mut so_far = f.scope.slots.remove(SO_FAR).unwrap_or_default();
+                        let found = match self.find_cards(p, whose, effect, &f.scope, &mut so_far) {
                             Ok(found) => found,
                             Err(kind) => {
+                                if !so_far.is_empty() {
+                                    f.scope.slots.insert(SO_FAR.into(), so_far);
+                                }
                                 self.frames.push(again(f, Doing::Searching(now)));
                                 return self.ask(p, Reason::Search, *kind);
                             }
@@ -2294,10 +2334,7 @@ impl Game {
                 let on_stack = |o: &ObjId| self.obj(*o).zone == Zone::Stack;
                 let v = self.ref_objects(what, s).into_iter().filter(on_stack);
                 let event = |obj| {
-                    let controller = match under {
-                        Under::You => you,
-                        Under::Owner => self.obj(obj).owner,
-                    };
+                    let controller = self.goes_under(under, obj, s);
                     let instead = Some(Box::new(Move {
                         bottom: *bottom,
                         controller: (*to == Zone::Battlefield).then_some(controller),
@@ -2401,34 +2438,7 @@ impl Game {
                     }
                     how => vec![self.joins(how.as_ref(), s)],
                 };
-                let new = |def: &TokenDef| {
-                    let of = def.chosen_type.as_ref().and_then(|slot| self.chosen(slot, s));
-                    let kind = match of {
-                        Some(Chosen::Word(Word::Subtype(t))) => Some(t),
-                        _ => None,
-                    };
-                    let subtypes =
-                        kind.into_iter().copied().chain(def.subtypes.iter().copied()).collect();
-                    let abilities = crate::words::made_by(&def.abilities, s.source);
-                    let def = TokenDef { subtypes, abilities, ..def.clone() };
-                    vec![Arc::new(def.chars(&|v| self.value(v, s, None)))]
-                };
-                let tokens = match token {
-                    Token::New(def) => new(def),
-                    Token::Named(t) => new(&t.def()),
-                    Token::OfCard(name) => self.oracle(name).into_iter().collect(),
-                    // Also of something that has left. [CR 608.2h, 707.2]
-                    Token::CopyOf { of, except } => {
-                        let of = self.refs(of, s).into_iter().filter_map(Entity::object);
-                        // [CR 707.8a]
-                        let copy = |o| {
-                            self.made_as_copy(o, |c| {
-                                self.changed_copy(c, o, except, s, (None, None))
-                            })
-                        };
-                        of.map(|o| Arc::new(copy(o))).collect()
-                    }
-                };
+                let tokens = self.tokens_of(token, s);
                 let to = attached.as_ref().map(|r| self.refs(r, s));
                 let mut events = vec![];
                 for by in self.in_turn_order(self.ref_players(who, s)) {
@@ -2448,6 +2458,7 @@ impl Game {
                             attached,
                             joins,
                             counters: with.clone(),
+                            more: vec![],
                         };
                         match &to {
                             Some(v) if !v.is_empty() => {
@@ -2663,11 +2674,13 @@ impl Game {
                 self.frames.push(Frame::Run(f));
             }
             // [CR 107.1b, 107.1c]
-            Effect::ChooseNumber { who, min, max, slot } => {
+            Effect::ChooseNumber { who, min, max, random, slot } => {
                 let max = self.count(max, s) as u32;
                 let min = (*min).min(max);
                 let who = self.ref_players(who, s).first().copied();
-                let n = match (self.take_number(), who) {
+                let by_chance =
+                    random.then(|| min + self.rng.below((max - min + 1) as usize) as u32);
+                let n = match (by_chance.or_else(|| self.take_number()), who) {
                     (Some(n), _) => n,
                     (None, Some(p)) => {
                         self.frames.push(again(f, Doing::Nothing));
@@ -2812,6 +2825,16 @@ impl Game {
                 self.frames.push(Frame::Run(f));
             }
             Effect::Process { does, again } => {
+                // A process that nobody can stop and that never ends. [CR 104.4b]
+                let asked = f.scope.numbers.insert(ASKED.into(), self.decisions as i32);
+                let rounds = match asked == Some(self.decisions as i32) {
+                    true => f.scope.numbers.get(ROUNDS).copied().unwrap_or(0) + 1,
+                    false => 0,
+                };
+                f.scope.numbers.insert(ROUNDS.into(), rounds);
+                if rounds > MOST_ROUNDS {
+                    return self.go_on(f, vec![Event::DrawGame]);
+                }
                 let next = [effect.clone()].into();
                 let then = Effect::If { cond: again.clone(), then: next, or_else: [].into() };
                 f.blocks.push(Block::new([then].into()));
@@ -2906,7 +2929,43 @@ impl Game {
                 }
             }
             // [CR 608.2d]
-            Effect::Choose { who, from, min, max, ordered, random, slot } => {
+            Effect::Choose { who, from, min, max, random, together, slot, .. }
+                if !together.is_empty() =>
+            {
+                let from = self.choosable(who, from, s);
+                let p = self.choosers(who, s).first().copied();
+                let max = self.count(max, s).min(from.len());
+                let min = self.count(min, s).min(max);
+                // As many as there can be, if there can't be so many.
+                let some = |n: &usize| self.complete(&[], &from, *n, together, s).is_some();
+                let min = (0..=min).rev().find(some).unwrap_or(0);
+                // Those chosen so far, one after the other.
+                let mut now = f.scope.slots.remove(SO_FAR).unwrap_or_default();
+                let mut done = p.is_none();
+                match self.take_entities() {
+                    Some(v) if v.is_empty() => done = true,
+                    Some(v) => now.extend(v),
+                    None => {}
+                }
+                while !done && now.len() < max {
+                    let next = self.next_together(&now, &from, min, together, &f.scope);
+                    if next.is_empty() {
+                        break;
+                    }
+                    if *random {
+                        now.push(next[self.rng.below(next.len())]);
+                        continue;
+                    }
+                    let min = usize::from(now.len() < min);
+                    f.scope.slots.insert(SO_FAR.into(), now);
+                    self.frames.push(again(f, Doing::Nothing));
+                    let kind = Kind::Select { from: next, min, max: 1, ordered: false };
+                    return self.ask(p.expect("somebody chooses"), Reason::ChooseObjects, kind);
+                }
+                f.scope.slots.insert(slot.clone(), now);
+                self.frames.push(Frame::Run(f));
+            }
+            Effect::Choose { who, from, min, max, ordered, random, slot, .. } => {
                 let mut from = self.choosable(who, from, s);
                 let p = self.choosers(who, s).first().copied();
                 let max = self.count(max, s).min(from.len());
@@ -2956,8 +3015,14 @@ impl Game {
                 self.go_on(f, event.into_iter().collect());
             }
             // [CR 603.7a, 603.7c, 603.7d, 603.7e, 603.7f, 107.3n]
-            Effect::Delayed { ability, this_turn, next, always } => {
+            Effect::Delayed { ability, this_turn, next, always, until } => {
+                let lasts = until.as_ref().map(|until| self.how_long(until, s));
+                if lasts == Some(None) {
+                    return self.go_on(f, vec![]); // It is over already. [CR 611.2b]
+                }
                 let d = Delayed {
+                    lasts: lasts.flatten(),
+                    with: None,
                     created: self.clock,
                     given: s.given,
                     source: s.source,
@@ -3133,6 +3198,59 @@ impl Game {
         }
     }
 
+    /// What this describes, one or several. [CR 111.3, 111.10, 111.11]
+    pub(crate) fn tokens_of(&self, token: &Token, s: &Scope) -> Vec<Arc<Chars>> {
+        let new = |def: &TokenDef| {
+            let of = def.chosen_type.as_ref().and_then(|slot| self.chosen(slot, s));
+            let kind = match of {
+                Some(Chosen::Word(Word::Subtype(t))) => Some(t),
+                _ => None,
+            };
+            let subtypes = kind.into_iter().copied().chain(def.subtypes.iter().copied()).collect();
+            let abilities = crate::words::made_by(&def.abilities, s.source);
+            let def = TokenDef { subtypes, abilities, ..def.clone() };
+            vec![Arc::new(def.chars(&|v| self.value(v, s, None)))]
+        };
+        match token {
+            Token::New(def) => new(def),
+            Token::Named(t) => new(&t.def()),
+            Token::OfCard(name) => self.oracle(name).into_iter().collect(),
+            // Also of something that has left. [CR 608.2h, 707.2]
+            Token::CopyOf { of, except } => {
+                let of = self.refs(of, s).into_iter().filter_map(Entity::object);
+                // [CR 707.8a]
+                let copy =
+                    |o| self.made_as_copy(o, |c| self.changed_copy(c, o, except, s, (None, None)));
+                of.map(|o| Arc::new(copy(o))).collect()
+            }
+        }
+    }
+    /// Which of these zones of `whose` a spell or ability of `you` can have `p` search. [CR 101.2]
+    fn zones_to_search(
+        &self,
+        p: PlayerId,
+        whose: PlayerId,
+        zones: &[Zone],
+        you: PlayerId,
+    ) -> Vec<Zone> {
+        let mut out = self.searchable(p, zones);
+        if p == whose && self.cant_be_caused(Caused::Search, p, you) {
+            out.retain(|z| *z != Zone::Library);
+        }
+        out
+    }
+    /// Under whose control this enters the battlefield. [CR 110.2a]
+    fn goes_under(&self, under: &Under, obj: ObjId, s: &Scope) -> PlayerId {
+        match under {
+            Under::You => s.you,
+            Under::Owner => self.obj(obj).owner,
+            Under::Player(r) => {
+                let mut s = s.clone();
+                s.slots.insert(crate::layers::IT.into(), vec![obj.into()]);
+                self.ref_players(r, &s).first().copied().unwrap_or(s.you)
+            }
+        }
+    }
     /// The source and position of an ability that says "do this only once each turn".
     /// Once done, others of it on the stack do nothing. [CR 603.2h]
     fn once_each_turn(&self, f: &Run) -> Option<(ObjId, AbilityId)> {
@@ -3147,7 +3265,7 @@ impl Game {
         let of = of.as_ref().map(|r| self.ref_players(r, s).first().copied());
         let one = |player: &PlayerId| {
             let whose = of.unwrap_or(Some(*player))?;
-            let zones = self.searchable(*player, zones);
+            let zones = self.zones_to_search(*player, whose, zones, s.you);
             Some(Event::Search { player: *player, whose, zones, top: None })
         };
         who.iter().filter_map(one).collect()
@@ -3184,7 +3302,7 @@ impl Game {
         }
         let mut cards = vec![];
         if matches!(effect, Effect::Search { zones, .. }
-            if self.searchable(p, zones).contains(&Zone::Library))
+            if self.zones_to_search(p, whose, zones, run.scope.you).contains(&Zone::Library))
             && p == whose
         {
             let able = |c: &ObjId| self.chars(*c).abilities.contains(&Ability::CastWhileSearching);
@@ -3220,9 +3338,10 @@ impl Game {
         whose: PlayerId,
         effect: &Effect,
         s: &Scope,
+        so_far: &mut Vec<Entity>,
     ) -> Result<Vec<ObjId>, Box<Kind>> {
-        let Effect::Search { zones, what, max, .. } = effect else { return Ok(vec![]) };
-        let zones = self.searchable(p, zones);
+        let Effect::Search { zones, what, max, together, .. } = effect else { return Ok(vec![]) };
+        let zones = self.zones_to_search(p, whose, zones, s.you);
         let top = s.numbers.get(&top_of(p)).map(|n| *n as u32);
         let all = zones.iter().flat_map(|z| self.seen_in(*z, whose, top));
         let fits = |o: &ObjId| {
@@ -3232,6 +3351,23 @@ impl Game {
         let (hidden, open): (Vec<_>, Vec<_>) =
             all.filter(fits).partition(|o| self.obj(*o).zone.is_hidden());
         let max = self.count(max, s);
+        // One after the other. Cards in a hidden zone need not be found. [CR 701.23b]
+        if !together.is_empty() {
+            let found = |v: &[Entity]| v.iter().filter_map(|e| e.object()).collect::<Vec<_>>();
+            match self.take_entities() {
+                Some(v) if v.is_empty() => return Ok(found(so_far)),
+                Some(v) => so_far.extend(v),
+                None => {}
+            }
+            let all: Vec<Entity> = open.iter().chain(&hidden).map(|o| (*o).into()).collect();
+            let next = self.next_together(so_far, &all, 0, together, s);
+            if so_far.len() >= max || next.is_empty() {
+                return Ok(found(so_far));
+            }
+            let sees = |e: &Entity| e.object().is_some_and(|o| open.contains(&o));
+            let min = usize::from(next.iter().any(sees));
+            return Err(Box::new(Kind::Select { from: next, min, max: 1, ordered: false }));
+        }
         // What everybody can see has to be found, and any card if any will do.
         let (sure, from) = if open.len() + hidden.len() > max {
             (vec![], [open, hidden].concat())
@@ -3437,6 +3573,15 @@ impl Game {
         self.apnap().filter(|p| players.contains(p)).collect()
     }
 }
+
+/// Where it is kept what has been chosen so far, one after the other.
+const SO_FAR: &str = "#so far";
+
+/// How often a process has been repeated without anybody being asked anything, and how many
+/// questions there had been by then.
+const ROUNDS: &str = "#rounds";
+const ASKED: &str = "#asked";
+const MOST_ROUNDS: i32 = 5_000;
 
 /// Where it is kept how many cards a player's search is limited to.
 fn top_of(p: PlayerId) -> Slot {

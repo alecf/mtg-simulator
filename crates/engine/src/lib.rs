@@ -16,6 +16,7 @@ mod ante;
 pub mod card;
 pub mod casual;
 mod chance;
+mod choosing;
 mod combat;
 pub mod commanders;
 mod daytime;
