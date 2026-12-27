@@ -137,6 +137,8 @@ pub enum Lasts {
     AfterUntapOf(PlayerId),
     /// Until the end of this player's turn, the first one after this turn number.
     EndOfTurnOf(PlayerId, u32),
+    /// The same, but it does nothing before that turn.
+    DuringTurnOf(PlayerId, u32),
     /// [CR 611.2b]
     While(Box<Condition>),
     /// Until another player than this one controls it. [CR 701.54a]
@@ -913,6 +915,15 @@ impl Game {
         }
     }
 
+    /// Whether what it changes about the rules counts now, and not only in a later turn.
+    pub(crate) fn has_begun(&self, e: &Lasting) -> bool {
+        match e.lasts {
+            Lasts::DuringTurnOf(p, after) => {
+                self.turn.number > after && self.active_players().contains(&p)
+            }
+            _ => true,
+        }
+    }
     /// Whether it lasts for as long as something that is no longer so. [CR 611.2b]
     pub(crate) fn is_over(&self, e: &Lasting) -> bool {
         let c = match &e.lasts {
@@ -940,6 +951,7 @@ impl Game {
             Until::NextTurn(r) => who(r).map(Lasts::NextTurnOf),
             Until::AfterUntap(r) => who(r).map(Lasts::AfterUntapOf),
             Until::EndOfNextTurn(r) => who(r).map(|p| Lasts::EndOfTurnOf(p, self.turn.number)),
+            Until::DuringNextTurn(r) => who(r).map(|p| Lasts::DuringTurnOf(p, self.turn.number)),
             Until::While(c) => self.holds(c, s).then(|| Lasts::While(Box::new(c.clone()))),
             Until::TakenFrom(r) => who(r).map(Lasts::TakenFrom),
             Until::CastFromExile(r) => {

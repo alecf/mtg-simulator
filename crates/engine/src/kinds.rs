@@ -28,7 +28,7 @@ macro_rules! kinds {
     };
 }
 kinds! {
-    AfterRoll AlsoUntaps AnyMana AsCast AssignsAsUnblocked AsThoughFlash AsThoughHaste AsThoughOwn AsThoughUnused
+    AfterRoll AlsoDraws AlsoUntaps AnyMana AsCast AssignsAsUnblocked AsThoughFlash AsThoughHaste AsThoughOwn AsThoughUnused
     AttackAsThough
     AttackCost BlankIsChaos BlockAsThough BlockCost Cant ChoosesCombat ControlPlayers CostChange DamageAsThough Defines HandSize
     KeepsMana Keyword Landwalk LifeFor LoyaltyAsInstant LoyaltyMore LoyaltyTwice MayAsAttacks MayPayFor MayPlay MayPlayFrom MayStayTapped MoreBlocks MoreLands MoreVotes Must
