@@ -1,0 +1,28 @@
+// Jace, Multiverse Architect | e0a2e737
+(name: "Jace, Multiverse Architect", mana_cost: "{1}{W}{U}{B}{R}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Jace"], loyalty: 4, abilities: [Triggered(when: Step(step: BeginCombat, whose: Opponents), body: (effects: [MayPay(who: TriggeringPlayer, cost: [Mana("{2}")], or_else: [Rules(rules: [Cant(what: Attack(what: [Type(Creature), ControlledBy(TriggeringPlayer)], whom: Some(All([Type(Planeswalker), Subtype("Jace"), ControlledBy(You)]))))])])])), Activated(cost: [Loyalty(N(1))], body: (effects: [Draw(who: You, count: N(2)), Choose(from: [In(Hand), OwnedBy(You)], slot: "it"), Move(what: Slot("it"), to: Library, bottom: true)])), Activated(cost: [Loyalty(N(-3))], body: (targets: [(what: [OneOf([Type(Planeswalker), Type(Creature)]), ControlledBy(You), Other])], effects: [Move(what: Target(0), to: Exile), Note(what: TopUntil(what: [OneOf([Type(Creature), Type(Planeswalker)])]), slot: "it"), Reveal(what: Slot("it")), Note(what: Those(Slot("it"), [OneOf([Type(Creature), Type(Planeswalker)])]), slot: "it 2"), Move(what: Slot("it 2"), to: Battlefield), Move(what: Those(Slot("it"), [Not(Among(Slot("it 2")))]), to: Library, bottom: true, random: true)])), DeckRule(CanBeCommander)])
+
+- too poor
+me: Jace, Multiverse Architect (loyalty 4); Karn, Scion of Urza (loyalty 5)
+opp: Hill Giant
+opp lands: 1 Island
+to opp main
+= opp cant attack Hill Giant at Jace, Multiverse Architect
+= opp can attack Hill Giant at Karn, Scion of Urza
+
+- paid
+me: Jace, Multiverse Architect (loyalty 4)
+opp: Hill Giant
+opp lands: 2 Island
+to opp main
+to opp combat -> yes
+= opp untapped 0
+= opp can attack Hill Giant at Jace, Multiverse Architect
+
+- they could, and don't
+me: Jace, Multiverse Architect (loyalty 4)
+opp: Hill Giant
+opp lands: 2 Island
+to opp main
+to opp combat -> no
+= opp untapped 2
+= opp cant attack Hill Giant at Jace, Multiverse Architect

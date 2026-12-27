@@ -1,0 +1,17 @@
+// Lord Windgrace | 8d771bf5
+(name: "Lord Windgrace", mana_cost: "{2}{B}{R}{G}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Windgrace"], loyalty: 5, abilities: [Activated(cost: [Loyalty(N(2))], body: (effects: [Discard(who: You, slot: "gone"), Draw(who: You), If(cond: Is(Those(Slot("gone"), [Type(Land)]), []), then: [Draw(who: You)])])), Activated(cost: [Loyalty(N(-3))], body: (targets: [(what: [Type(Land), In(Graveyard), OwnedBy(You)], min: N(0), max: N(2))], effects: [Move(what: Target(0), to: Battlefield)])), Activated(cost: [Loyalty(N(-11))], body: (targets: [(what: [Not(Type(Land))], min: N(0), max: N(6))], effects: [Destroy(Target(0)), Create(count: N(6), token: New(colors: [Green], types: [Creature], subtypes: ["Cat", "Warrior"], power: N(2), toughness: N(2), abilities: [Landwalk([Subtype("Forest")])]))])), DeckRule(CanBeCommander)])
+
+- a land
+me: Lord Windgrace (loyalty 5)
+me hand: Island; Hill Giant
+me library: Shock; Craw Wurm; Runeclaw Bear
+activate Lord Windgrace #1 -> Island
+= me hand Hill Giant; Shock; Craw Wurm
+= Lord Windgrace loyalty 7
+
+- something else
+me: Lord Windgrace (loyalty 5)
+me hand: Island; Hill Giant
+me library: Shock; Craw Wurm
+activate Lord Windgrace #1 -> Hill Giant
+= me hand Island; Shock

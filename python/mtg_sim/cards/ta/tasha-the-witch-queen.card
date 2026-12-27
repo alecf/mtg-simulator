@@ -1,0 +1,28 @@
+// Tasha, the Witch Queen | 9c4d67e9
+// despite: CastFree is a may
+(name: "Tasha, the Witch Queen", mana_cost: "{3}{U}{B}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Tasha"], loyalty: 4, abilities: [Triggered(when: Casts(who: You, what: [Not(OwnedBy(You))]), body: (effects: [Create(token: New(colors: [Black], types: [Creature], subtypes: ["Demon"], power: N(3), toughness: N(3)))])), Activated(cost: [Loyalty(N(1))], body: (targets: [(what: [In(Graveyard), OwnedBy(Opponents), OneOf([Type(Instant), Type(Sorcery)])], min: N(0), each: Opponents)], effects: [Draw(who: You), Move(what: Target(0), to: Exile, slot: "it"), PutCounters(kind: "page", on: Slot("it"))])), Activated(cost: [Loyalty(N(-3))], body: (effects: [CastFree(what: All([In(Exile), HasCounter("page"), Not(Type(Land))]))])), DeckRule(CanBeCommander)])
+
+- theirs, for nothing
+me: Tasha, the Witch Queen (loyalty 4)
+me lands: 1 Swamp
+me graveyard: Shock
+opp graveyard: Lava Spike; Shock; Hill Giant
+opp exile: Lightning Bolt
+= activate Tasha, the Witch Queen #1 targets Lava Spike; Shock (0 to 1)
+activate Tasha, the Witch Queen #1 -> Lava Spike
+= me hand Wastes
+= opp exile Lightning Bolt; Lava Spike
+= Tasha, the Witch Queen loyalty 5
+to my main
+activate Tasha, the Witch Queen #2 -> Lava Spike; opp
+= opp life 17
+= me board Tasha, the Witch Queen; Demon
+= Demon 3/3
+= Demon is black
+= Tasha, the Witch Queen loyalty 2
+
+- your own is nothing to her
+me: Tasha, the Witch Queen (loyalty 4)
+me hand: Lava Spike
+cast Lava Spike -> opp
+= me board Tasha, the Witch Queen
