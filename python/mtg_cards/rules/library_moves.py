@@ -47,7 +47,9 @@ def moved(t: Text, who: str, p: str, may: bool) -> list[str]:
         found, cards, chooses = pick(t, what, who, may and i == 0, ordered)
         if may and not chooses:
             perhaps_taken(t, cards)
-        own = "graveyard" not in what or "your graveyard" in what or cards.of == who
+        own = (
+            "graveyard" not in what or "your graveyard" in what and who == "You" or cards.of == who
+        )
         to = place(t, where, who, own and cards.of in ("", who) or cards.of == who)
         if ordered and chooses:
             to = Place("Library", order="chosen")

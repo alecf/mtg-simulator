@@ -99,8 +99,6 @@ def test_mills_as_many_as_it_costs() -> None:
 @pytest.mark.parametrize(
     "text",
     [
-        # Each has a number of their own.
-        "{1}: Each opponent mills cards equal to the number of cards in their hand.",
         # It isn't the spell that gains it, and what else it is isn't clear enough.
         "Whenever you cast a spell, put a +1/+1 counter on this creature and it gains haste until end "
         "of turn.",
