@@ -44,7 +44,7 @@ NUMBERS = {
             "thirteen",
         ]
     )
-} | {"a": 1, "an": 1, "fifteen": 15, "twenty": 20}
+} | {"a": 1, "an": 1, "fifteen": 15, "twenty": 20, "fifty": 50}
 NUM = r"(?:\d+|X|that much|that many|" + "|".join(sorted(NUMBERS, key=len, reverse=True)) + ")"
 #: "Two or more", "no": see `Text.how_many`.
 MANY = (
@@ -821,6 +821,10 @@ class Text:
                     raise Refused(clause)  # The rest would happen in either case.
                 if sep in (" and ", ", and ") and re.match(r"[^.]*\bunless\b", rest):
                     raise Refused(text)  # Perhaps only if both aren't to happen.
+                time = OPENS.match(clause) if sep in (" and ", ", and ") else None
+                if time and not re.match(rf"[^.]* (?:{LASTS})\b", rest):
+                    # "Until end of turn, this gets +1/+0 and creatures you control gain trample".
+                    rest = time[0] + rest
                 found = state.clause(clause)
                 state.gone |= any(f.startswith(LEAVES) for f in found)
                 state.unclear |= any(f.startswith(OTHERS) for f in found)
@@ -4306,6 +4310,8 @@ DURATIONS = {
         "While(Exists([This, ControlledBy(You), Tapped]))",
 }  # fmt: skip
 LASTS = "|".join(sorted(DURATIONS, key=len, reverse=True))
+#: How a sentence begins that says first how long all of it lasts.
+OPENS = re.compile(rf"(?:{LASTS}), ", re.I)
 #: Keywords that a spell needs before it is paid for or as it is cast, so that having one later
 #: would be too late. The engine settles these as the spell is put on the stack.
 AS_CAST = {"Cascade", "Storm", "Convoke", "Delve", "Improvise", "Conspire", "Demonstrate"}
@@ -6564,14 +6570,6 @@ class Parser:
                 raise Refused(line)
             self.additional += found
             return [f"AdditionalCost({listing(found)})"]
-        if m := re.fullmatch(r"this spell costs (\{\d+\}) less to cast for each (.+)", s):
-            return [
-                f'CostChange(of: This, by: Less(mana: "{m[1]}"), times: {Text(self).each(m[2])})'
-            ]
-        if m := re.fullmatch(r"this spell costs (\{\d+\}) less to cast if (.+)", s):
-            return [
-                f'CostChange(of: This, by: Less(mana: "{m[1]}"), only_if: {Text(self, it="This").condition(m[2])})'
-            ]
         if m := re.fullmatch(
             rf"this spell costs ({MANA}) more to cast for each target beyond the first", s
         ):
