@@ -175,6 +175,12 @@ def one_spell(t: Text, p: str) -> str:
         said = re.sub(r"^face-down\b ?", "", m[1])
         if said != m[1]:
             what.append("FaceDown")
+        if said == "monocolored":
+            what.append("ColorCount(Eq, N(1))")
+            said = ""
+        if said == "outlaw":
+            what.append("Outlaw")
+            said = ""
         if m2 := re.fullmatch(rf"({'|'.join(COLORS)}) ([a-z]+ or [a-z]+)", said):
             what.append(f"Color({COLORS[m2[1]]})")  # "Red instant or sorcery": both are red.
             said = m2[2]
@@ -197,6 +203,8 @@ def one_spell(t: Text, p: str) -> str:
         what.append(f"ManaValue({how}, N({m2[1]}))")
     elif re.fullmatch(r"with \{X\} in (?:its|their) mana costs?", rest):
         what.append("HasX")
+    elif rest == "with no abilities":
+        what.append("NoAbilities")
     elif rest == "of that color":
         what.append(f'Chosen("{t.chosen("color")}")')
     elif rest == "from anywhere other than your hand":
@@ -255,6 +263,10 @@ def activating(t: Text, p: str) -> str:
     """ "Abilities of artifacts", "an ability of an Elf source"."""
     if p in ("abilities", "an ability"):
         return "Activate([])"
+    if (m := re.fullmatch(r"an ([a-z-]+) ability|([a-z-]+) abilities", p)) and (
+        word := WITH_COST.get(m[1] or m[2])
+    ):
+        return f"Word({word})"
     m = re.fullmatch(
         r"(?:abilities|an ability) of (?:an? )?(.+?)( sources?)?( of the chosen type)?", p
     )
@@ -264,6 +276,8 @@ def activating(t: Text, p: str) -> str:
         return f"Activate({listing([*kinds, chosen_type(t)])})"
     if not m:
         raise Refused(f"abilities {p!r}")
+    if m[1] == "outlaw" and m[2]:
+        return "Activate([Outlaw])"
     if m[2] and (sort := kind_of(t, m[1])):
         return f"Activate({listing(sort)})"
     return f"Activate({listing(t.filters(m[1]))})"
@@ -283,6 +297,8 @@ def spending(t: Text, p: str) -> list[str]:
             out += cast_filters(t, what)
         elif verb == "activate":
             out.append(activating(t, what))
+        elif part == "unlock doors":
+            out.append("Special(of: Unlock)")
         else:
             raise Refused(f"spend it to {part!r}")
     return out
