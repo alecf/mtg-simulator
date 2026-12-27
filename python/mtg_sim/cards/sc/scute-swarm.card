@@ -1,0 +1,18 @@
+// Scute Swarm | e8dac9bd
+(name: "Scute Swarm", mana_cost: "{2}{G}", types: [Creature], subtypes: ["Insect"], power: 1, toughness: 1, abilities: [Triggered(when: Moves(what: [Type(Land), ControlledBy(You)], to: Battlefield), body: (effects: [If(cond: Compare(Count(All([Type(Land), ControlledBy(You)])), Ge, N(6)), then: [Create(token: CopyOf(of: This))], or_else: [Create(token: New(colors: [Green], types: [Creature], subtypes: ["Insect"], power: N(1), toughness: N(1)))])]))])
+
+- an Insect
+me: Scute Swarm
+me lands: 4 Forest
+me hand: Forest
+play Forest
+= me board Insect; Scute Swarm
+= Insect 1/1
+= Insect is green
+
+- six lands
+me: Scute Swarm
+me lands: 5 Forest
+me hand: Forest
+play Forest
+= me board Scute Swarm; Scute Swarm
