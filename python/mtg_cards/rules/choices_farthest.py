@@ -59,6 +59,15 @@ LINES: dict[str, list[str]] = {
             f"Move(what: Those({COPIES}, [In(Battlefield)]), to: Exile)",
         )
     ],
+    # Beamsplitter Mage
+    "Whenever you cast an instant or sorcery spell that targets only ~, if you control one or more other creatures that spell could target, "
+    "choose one of those creatures. Copy that spell. The copy targets the chosen creature.": [
+        triggered(
+            "Casts(who: You, what: [OneOf([Type(Instant), Type(Sorcery)]), TargetsOnly([This])])",
+            f"Copy(what: Triggering, at: All([{CREATURE}, Other, {MINE}]))",
+            more=f"only_if: Exists([{CREATURE}, Other, {MINE}, CouldTarget(Triggering)]), ",
+        )
+    ],
     # Raging River
     'Whenever one or more creatures you control attack, each defending player divides all creatures without flying they control into a "left" '
     'pile and a "right" pile. Then, for each attacking creature you control, choose "left" or "right." That creature can\'t be blocked this '

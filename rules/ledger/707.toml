@@ -400,12 +400,14 @@ hash = "17440962d96a"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
+  "crates/engine/src/card.rs::holds",
   "crates/engine/src/decision.rs",
   "crates/engine/src/resolve.rs::aimed",
   "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [
   "crates/cards/tests/rules/copies.rs::zada",
+  "crates/cards/tests/rules/settled_doubts.rs::what_that_spell_could_target",
 ]
 
 ["707.10e"]
