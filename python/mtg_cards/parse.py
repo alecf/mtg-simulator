@@ -468,6 +468,11 @@ def static_subject(text: str) -> str | None:
     return None
 
 
+def how_many(event: str) -> str:
+    """How several of them are counted: one source is one, however often it deals damage. [CR 608.2i]"""
+    return "HowMany" if re.match(r"Damage\(source: \[[^\]]", event) else "HowOften"
+
+
 def one_of(items: list[str]) -> str:
     return items[0] if len(items) == 1 else f"OneOf({listing(items)})"
 
@@ -1030,9 +1035,17 @@ class Text(State):
         if p in self.known_as and not p.startswith("the chosen "):
             raise Refused(f"where {p!r} is now")
         what = self.thing(p)
-        if self.moved and what == self.it or self.this_left and what == "This":
+        if self.this_left and what == "This":
+            return self.what_this_became()
+        if self.moved and what == self.it:
             return f"Now({what})"
         return what
+
+    def what_this_became(self) -> str:
+        """An Aura whose creature has left is found only in the graveyard. [CR 400.7f, 603.6e]"""
+        if "Moves(what: [Among(Host(This))], from: Battlefield" in self.when:
+            return "Those(Now(This), [In(Graveyard)])"
+        return "Now(This)"
 
     @open_to_more
     def player(self, p: str) -> str:
@@ -1138,6 +1151,12 @@ class Text(State):
 
     def counted(self, p: str) -> str | None:
         """How often something happened this turn: "creatures that died this turn"."""
+        if m := re.fullmatch(r"creatures? that convoked (~|this spell|it)", p):
+            # Those that have left the battlefield since have convoked it too [CR 608.2i], which the
+            # engine doesn't count for a static ability.
+            if m[1] == "it" and self.the("it") != "This" or not self.when and not self.spell:
+                raise Refused(p)
+            return 'Count(PaidWith("Convoke"))'
         if re.fullmatch(r"cards? you(?:'ve| have) drawn this turn", p):
             return "HowOften(when: Draws(who: You))"
         if re.fullmatch(r"cards? you(?:'ve| have) discarded this turn", p):
@@ -1940,7 +1959,7 @@ class Text(State):
         if re.search(r"Step\(|MainPhase\(|State\(|Triggers|first:", event):
             raise Refused(p)
         if count != "N(1)":
-            return f"Compare(HowOften(when: {event}{during}), Ge, {count})"
+            return f"Compare({how_many(event)}(when: {event}{during}), Ge, {count})"
         found = f"Happened(when: {event}{during})"
         return f"Not({found})" if no else found
 
@@ -2240,7 +2259,7 @@ class Text(State):
             or self.moved
             and re.match(r"\w+\((?:act: \w+, )?what: \[This\]", self.when)
         ):
-            self.notes["buried"] = "Now(This)"
+            self.notes["buried"] = self.what_this_became()
         elif about or self.works_in not in (None, "Graveyard"):
             raise Refused(effect)
         else:
@@ -3407,7 +3426,9 @@ def sacrifice_this(t: Text, m: re.Match[str]) -> list[str]:
     what = t.thing(m[1])
     if t.moved and m[1] != "~" and (m[1] == "it" or t.it in (None, "This")):
         raise Refused("it has left")
-    return [f"Sacrifice(who: You, what: [{'This' if what == 'This' else f'Among({what})'}])"]
+    # Doubled, "that token" is two of them, and all are sacrificed. [CR 614.1a]
+    every = ", count: N(1000)" if what == MADE else ""
+    return [f"Sacrifice(who: You, what: [{'This' if what == 'This' else f'Among({what})'}]{every})"]
 
 
 @rule(rf"(?:({PLAYER}) )?sacrifices? ({NUM}|another) (.+?)(?: of their choice)?")
@@ -4112,6 +4133,8 @@ def where_x(t: Text, m: re.Match[str]) -> list[str]:
     value = t.value(m[2])
     if "Other" in value or "{X}" in str(found):
         raise Refused(m[0])
+    if sum(bool(re.search(r"\bX\b", f)) for f in found) > 1:
+        raise Refused("worked out only once")  # `where_any_x` can. [CR 608.2h]
     new = [re.sub(r"\bX\b", value, x) for x in t.targets[before:]]
     # How many targets there are is decided before anything else can be counted.
     if new != t.targets[before:] and "TimesPaid" not in value:
@@ -4675,7 +4698,16 @@ def labelled(p: Parser, m: re.Match[str]) -> list[str]:
 
 @line_rule(r"Max speed — (.+)")
 def max_speed(p: Parser, m: re.Match[str]) -> list[str]:
-    return [f"Named(word: MaxSpeed, ability: {a})" for a in p.inner(m[1])]
+    out = []
+    for a in p.inner(m[1]):
+        if n := re.fullmatch(r"MayCastFrom\((.+)\)", a):
+            # Looked for on the card itself, before anything could give it. [CR 702.178b]
+            if "only_if: " in a:
+                raise Refused(m[0])
+            out.append(f"MayCastFrom({n[1]}, only_if: Compare(Speed(You), Ge, N(4)))")
+        else:
+            out.append(f"Named(word: MaxSpeed, ability: {a})")
+    return out
 
 
 def inner_lines(p: Parser, text: str) -> list[str]:
@@ -6903,6 +6935,11 @@ def flicker(t: Text, m: re.Match[str]) -> list[str]:
     ]
 
 
+#: Where milled and discarded cards are found: wherever they went instead, if that is public.
+#: [CR 400.7j, 701.17c]
+MILLED_TO = "OneOf([In(Graveyard), In(Exile)])"
+
+
 def about_it(t: Text, sentence: str, slot: str) -> str:
     """What is said of something that an effect has just put onto the battlefield."""
     s = sentence[:1].lower() + sentence[1:]
@@ -6911,9 +6948,8 @@ def about_it(t: Text, sentence: str, slot: str) -> str:
         until = "" if m[2] else ", until: Forever"
         return f"Lasting(what: {it}, does: [Gain({gained(t, m[1])})]{until})"
     if m := re.fullmatch(rf"sacrifice ({IT}) at the beginning of the next end step", s):
-        # As many as there are, not one of them.
-        every = ", count: N(1000)" if m[1] in ("them", "those tokens", "the tokens") else ""
-        effect = f"Sacrifice(who: You, what: [Among({it})]{every})"
+        # As many as there are, not one of them: "a token" can have become two. [CR 614.1a]
+        effect = f"Sacrifice(who: You, what: [Among({it})], count: N(1000))"
         return f"Delayed(ability: ({NEXT_END}, body: (effects: [{effect}])))"
     if re.fullmatch(rf"exile {IT} at the beginning of the next end step", s):
         return f"Delayed(ability: ({NEXT_END}, body: (effects: [Move(what: {it}, to: Exile)])))"
@@ -7055,7 +7091,7 @@ def put_from_hand(t: Text, m: re.Match[str]) -> list[str]:
 )
 def mill_and_put(t: Text, m: re.Match[str]) -> list[str]:
     milled, slot = t.new_slot(), t.new_slot()
-    what = [*t.filters(m[4], "card"), "In(Graveyard)", f'Among(Slot("{milled}"))']
+    what = [*t.filters(m[4], "card"), MILLED_TO, f'Among(Slot("{milled}"))']
     few = m[3].removeprefix("up to ")
     least = ", min: N(0)" if m[2] or few != m[3] else ""
     to = "Hand" if "hand" in m[5] else f"Battlefield{', tapped: true' if m[6] else ''}"

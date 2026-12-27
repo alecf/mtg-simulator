@@ -317,11 +317,6 @@ def mana_spent(t: Text, m: re.Match[str]) -> str:
     return "SpentOn(This)"
 
 
-@more("each", r"creature that convoked it")
-def convoked(t: Text, m: re.Match[str]) -> str:
-    return 'Count(PaidWith("Convoke"))'
-
-
 @more("each", r"time you've cast (?:a|your) commander from the command zone this game")
 def commander_casts(t: Text, m: re.Match[str]) -> str:
     return "CommanderCasts"
