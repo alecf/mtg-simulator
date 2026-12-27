@@ -4,63 +4,19 @@
 hash = "42f8ad453b88"
 status = "definitional"
 note = "The form in which triggered abilities are written. What they do is in 603.2 and following."
-code = [
-  "crates/engine/src/card.rs::battlefield",
-]
-tests = [
-  "crates/cards/tests/rules/triggers.rs::enters_the_battlefield",
-]
 
 ["603.1a"]
 hash = "0db8240310e8"
 status = "implemented"
-code = [
-  "crates/engine/src/card.rs::zero",
-  "crates/engine/src/limits.rs::cant_happen",
-]
-tests = [
-  "crates/cards/tests/rules/odds.rs::a_trigger_that_cant_be_countered",
-]
 
 ["603.1b"]
 hash = "03d917ca6da4"
 status = "implemented"
-code = [
-  "crates/engine/src/card.rs::holds",
-  "crates/engine/src/state.rs::plan",
-]
-tests = [
-  "crates/cards/tests/rules/odds.rs::both_this_turn",
-]
 
 ["603.2"]
 hash = "334c5da040a0"
 status = "implemented"
-code = [
-  "crates/engine/src/card.rs::battlefield",
-  "crates/engine/src/trigger.rs::notice_triggers",
-]
 tests = [
-  "crates/cards/tests/rules/details.rs::becoming_a_target_by_a_change",
-  "crates/cards/tests/rules/details.rs::the_first_time_each_turn",
-  "crates/cards/tests/rules/details.rs::the_objects_involved",
-  "crates/cards/tests/rules/details.rs::the_player_and_the_amount",
-  "crates/cards/tests/rules/details.rs::what_is_so_only_as_it_triggers",
-  "crates/cards/tests/rules/gaps.rs::only_this_one_transforms",
-  "crates/cards/tests/rules/hidden_keywords.rs::what_recover_is_about",
-  "crates/cards/tests/rules/main.rs::flowerfoot_swordmaster",
-  "crates/cards/tests/rules/skipping.rs::eon_hub",
-  "crates/cards/tests/rules/triggers.rs::a_trigger_with_another_cause",
-  "crates/cards/tests/rules/triggers.rs::another_creature_enters",
-  "crates/cards/tests/rules/triggers.rs::becoming_a_target",
-  "crates/cards/tests/rules/triggers.rs::casting_a_spell",
-  "crates/cards/tests/rules/triggers.rs::counting_colors",
-  "crates/cards/tests/rules/triggers.rs::drawing_cards",
-  "crates/cards/tests/rules/triggers.rs::enters_the_battlefield",
-  "crates/cards/tests/rules/triggers.rs::gaining_life",
-  "crates/cards/tests/rules/triggers.rs::leaving_is_not_dying",
-  "crates/cards/tests/rules/triggers.rs::triggering_once_each_turn",
-  "crates/cards/tests/rules/unnoticed.rs::who_played_a_land",
   "python/tests/test_rules_statics_players.py::test_entering_that_triggers_nothing",
   "python/tests/test_rules_statics_players.py::test_only_theirs_trigger_nothing",
 ]
@@ -68,68 +24,22 @@ tests = [
 ["603.2a"]
 hash = "31bc73adf22c"
 status = "implemented"
-code = [
-  "crates/engine/src/trigger.rs::notice_triggers",
-]
-tests = [
-  "crates/cards/tests/rules/triggers.rs::triggering_when_nothing_can_be_activated",
-]
 
 ["603.2b"]
 hash = "0dde4b2efe2d"
 status = "implemented"
-code = [
-  "crates/engine/src/card.rs::battlefield",
-]
-tests = [
-  "crates/cards/tests/rules/triggers.rs::a_delayed_trigger",
-  "crates/cards/tests/rules/triggers.rs::at_the_beginning_of_upkeep",
-]
 
 ["603.2c"]
 hash = "6eafa32b4f87"
 status = "implemented"
-code = [
-  "crates/engine/src/card.rs::battlefield",
-  "crates/engine/src/trigger.rs::all_causes",
-  "crates/engine/src/trigger.rs::causes",
-]
-tests = [
-  "crates/cards/tests/rules/corners.rs::the_same_target_twice",
-  "crates/cards/tests/rules/counters.rs::counters_being_put",
-  "crates/cards/tests/rules/details.rs::one_or_more",
-  "crates/cards/tests/rules/meld_pairs.rs::argoth",
-  "crates/cards/tests/rules/meld_pairs.rs::fang_and_vanille",
-  "crates/cards/tests/rules/more_ways.rs::enough_damage_at_once",
-  "crates/cards/tests/rules/multiplayer.rs::damage_to_several_players",
-  "crates/cards/tests/rules/triggers.rs::another_creature_enters",
-  "crates/cards/tests/rules/triggers.rs::drawing_cards",
-  "crates/cards/tests/rules/triggers.rs::dying_together",
-  "crates/cards/tests/rules/triggers.rs::one_or_more",
-  "crates/cards/tests/rules/wanted_costs.rs::each_creature_that_is_dealt_damage",
-  "crates/cards/tests/rules/wanted_last.rs::damage_dealt_at_once",
-  "crates/cards/tests/rules/wanted_more.rs::together_for_each_player",
-  "crates/cards/tests/rules/wanted_too.rs::suspended_for_x",
-]
 examples = [
-  { hash = "5407c6182f83", tests = ["crates/cards/tests/rules/triggers.rs::dying_together"] },
+  { hash = "5407c6182f83", tests = [] },
 ]
 
 ["603.2d"]
 hash = "7e7b0a393c51"
 status = "implemented"
-code = [
-  "crates/engine/src/card.rs::def",
-  "crates/engine/src/trigger.rs::additional_times",
-  "crates/engine/src/trigger.rs::notice_states",
-  "crates/engine/src/trigger.rs::notice_triggers",
-]
 tests = [
-  "crates/cards/tests/rules/corners.rs::what_triggers_an_additional_time",
-  "crates/cards/tests/rules/second_look.rs::a_state_trigger_an_additional_time",
-  "crates/cards/tests/rules/second_look.rs::an_additional_time_from_something_that_died_too",
-  "crates/cards/tests/rules/triggers.rs::attacking_twice_as_hard",
-  "crates/cards/tests/rules/triggers.rs::triggering_an_additional_time",
   "python/tests/test_rules_statics.py::test_abilities_that_trigger_again",
   "python/tests/test_rules_statics_last.py::test_twice_while_it_is_equipped",
 ]
@@ -137,598 +47,199 @@ tests = [
 ["603.2e"]
 hash = "c6ceeb67fb37"
 status = "implemented"
-code = [
-  "crates/engine/src/card.rs::battlefield",
-]
-tests = [
-  "crates/cards/tests/rules/abilities.rs::a_trigger_that_makes_no_mana",
-  "crates/cards/tests/rules/corners.rs::already_tapped",
-  "crates/cards/tests/rules/details.rs::the_player_and_the_amount",
-  "crates/cards/tests/rules/faces.rs::transforms_into",
-  "crates/cards/tests/rules/triggers.rs::becoming_tapped",
-]
 examples = [
-  { hash = "e48887bd9e07", tests = ["crates/cards/tests/rules/corners.rs::already_tapped", "crates/cards/tests/rules/triggers.rs::becoming_tapped"] },
+  { hash = "e48887bd9e07", tests = [] },
 ]
 
 ["603.2f"]
 hash = "161ed04ec0be"
 status = "implemented"
-code = [
-  "crates/engine/src/card.rs::zero",
-  "crates/engine/src/trigger.rs::looks_back",
-  "crates/engine/src/trigger.rs::trigger_sources",
-]
-tests = [
-  "crates/cards/tests/rules/wanted_more.rs::what_does_not_trigger",
-  "crates/cards/tests/rules/x.rs::a_trigger_in_the_graveyard",
-]
 
 ["603.2g"]
 hash = "82def2772155"
 status = "implemented"
-code = [
-  "crates/engine/src/replace.rs::begin_aftermath",
-]
-tests = [
-  "crates/cards/tests/rules/replaced_events.rs::a_replaced_event_triggers_nothing",
-  "crates/cards/tests/rules/replaced_events.rs::prevented_damage_triggers_nothing",
-]
 examples = [
-  { hash = "2c6125e5b17f", tests = ["crates/cards/tests/rules/replaced_events.rs::prevented_damage_triggers_nothing"] },
+  { hash = "2c6125e5b17f", tests = [] },
 ]
 
 ["603.2h"]
 hash = "087ed766c44c"
 status = "implemented"
-code = [
-  "crates/engine/src/card.rs::battlefield",
-  "crates/engine/src/event.rs",
-  "crates/engine/src/resolve.rs::once_each_turn",
-  "crates/engine/src/state.rs::new",
-  "crates/engine/src/state.rs::plan",
-  "crates/engine/src/trigger.rs::has_done",
-  "crates/engine/src/trigger.rs::notice_triggers",
-]
-tests = [
-  "crates/cards/tests/rules/details.rs::a_limited_number_of_times_each_turn",
-  "crates/cards/tests/rules/details.rs::once_each_turn_or_not",
-  "crates/cards/tests/rules/meld_pairs.rs::fang_and_vanille",
-  "crates/cards/tests/rules/second_look.rs::doing_it_once_for_each_controller",
-  "crates/cards/tests/rules/triggers.rs::doing_it_once_each_turn",
-]
 
 ["603.3"]
 hash = "9d020e82ffb4"
 status = "implemented"
-code = [
-  "crates/engine/src/announce.rs::propose_object",
-  "crates/engine/src/event.rs",
-  "crates/engine/src/state.rs::default",
-  "crates/engine/src/state.rs::is_paid_as",
-  "crates/engine/src/state.rs::new",
-  "crates/engine/src/view.rs::none",
-]
-tests = [
-  "crates/cards/tests/rules/abilities.rs::a_trigger_that_makes_no_mana",
-  "crates/cards/tests/rules/mana.rs::a_trigger_on_spending_mana",
-  "crates/cards/tests/rules/more_ways.rs::a_mana_ability_is_an_ability",
-  "crates/cards/tests/rules/triggers.rs::at_the_beginning_of_upkeep",
-  "crates/cards/tests/rules/triggers.rs::casting_a_spell",
-  "crates/cards/tests/rules/triggers.rs::enters_the_battlefield",
-]
 
 ["603.3a"]
 hash = "bcf826d00547"
 status = "implemented"
-code = [
-  "crates/engine/src/trigger.rs::notice_triggers",
-]
-tests = [
-  "crates/cards/tests/rules/triggers.rs::enters_the_battlefield",
-  "crates/cards/tests/rules/x.rs::a_trigger_in_the_graveyard",
-]
 
 ["603.3b"]
 hash = "2428e9ee2a9b"
 status = "implemented"
-code = [
-  "crates/engine/src/card.rs::battlefield",
-  "crates/engine/src/decision.rs",
-  "crates/engine/src/frame.rs",
-  "crates/engine/src/frame.rs::step_triggers",
-  "crates/engine/src/observe.rs::is_none_there",
-  "crates/engine/src/state.rs::is_paid_as",
-  "crates/engine/src/trigger.rs::notice_triggers",
-]
-tests = [
-  "crates/cards/tests/rules/abilities.rs::keeping_what_makes_more_trigger_than_before",
-  "crates/cards/tests/rules/examples.rs::what_was_revealed_as_drawn",
-  "crates/cards/tests/rules/triggers.rs::a_trigger_with_another_cause",
-  "crates/cards/tests/rules/triggers.rs::an_ability_that_triggers_from_a_trigger",
-  "crates/cards/tests/rules/triggers.rs::the_order_of_triggers",
-  "crates/cards/tests/rules/triggers.rs::triggering_while_triggers_go_on_the_stack",
-]
 
 ["603.3c"]
 hash = "0fa5851f6e7b"
 status = "implemented"
-code = [
-  "crates/engine/src/announce.rs::fail",
-  "crates/engine/src/announce.rs::step_announce",
-  "crates/engine/src/card.rs::is_none_given",
-  "crates/engine/src/choosing.rs::how_many_modes",
-]
-tests = [
-  "crates/cards/tests/rules/triggers.rs::a_modal_trigger",
-  "crates/cards/tests/rules/wanted.rs::a_mode_never_chosen",
-  "crates/cards/tests/rules/wanted.rs::a_mode_not_chosen_this_turn",
-]
 
 ["603.3d"]
 hash = "c15931bc7138"
 status = "implemented"
-code = [
-  "crates/engine/src/announce.rs::fail",
-  "crates/engine/src/announce.rs::needed_targets",
-  "crates/engine/src/announce.rs::step_announce",
-  "crates/engine/src/card.rs::zero",
-]
-tests = [
-  "crates/cards/tests/rules/second_look.rs::a_trigger_and_a_flagbearer",
-  "crates/cards/tests/rules/triggers.rs::a_modal_trigger",
-  "crates/cards/tests/rules/triggers.rs::a_trigger_with_a_target",
-  "crates/cards/tests/rules/x.rs::a_target_before_x",
-]
 
 ["603.4"]
 hash = "5efd9875d22b"
 status = "implemented"
-code = [
-  "crates/engine/src/card.rs::battlefield",
-  "crates/engine/src/resolve.rs::begin_resolving",
-  "crates/engine/src/state.rs::new",
-  "crates/engine/src/trigger.rs::all_causes",
-]
 tests = [
-  "crates/cards/tests/rules/bonding_keywords.rs::soulbond_alone",
-  "crates/cards/tests/rules/costs.rs::an_optional_cost",
-  "crates/cards/tests/rules/details.rs::what_is_so_only_as_it_triggers",
-  "crates/cards/tests/rules/dungeons.rs::an_opponent_is_the_monarch",
-  "crates/cards/tests/rules/face_down.rs::salt_road_ambushers",
-  "crates/cards/tests/rules/faces.rs::transforming",
-  "crates/cards/tests/rules/keeping.rs::a_young_hero",
-  "crates/cards/tests/rules/limits.rs::an_effect_says_someone_wins",
-  "crates/cards/tests/rules/limits.rs::no_mana_was_spent",
-  "crates/cards/tests/rules/meld_pairs.rs::ragnarok",
-  "crates/cards/tests/rules/melding.rs::someone_elses_card",
-  "crates/cards/tests/rules/newest_keywords.rs::two_instances_of_increment",
-  "crates/cards/tests/rules/triggers.rs::an_intervening_if",
-  "crates/cards/tests/rules/triggers.rs::howling_mine",
-  "crates/cards/tests/rules/triggers.rs::two_kicker_costs",
-  "crates/cards/tests/rules/wanted_more.rs::whether_it_was_cast",
   "python/tests/test_rules_statics_players.py::test_a_player_who_lost_much",
   "python/tests/test_rules_tail_lines.py::test_kodama",
 ]
 examples = [
-  { hash = "7f06afda6b27", tests = ["crates/cards/tests/rules/triggers.rs::an_intervening_if"] },
+  { hash = "7f06afda6b27", tests = [] },
 ]
 
 ["603.5"]
 hash = "add6ba67a96c"
 status = "implemented"
-code = [
-  "crates/engine/src/card.rs::any",
-  "crates/engine/src/decision.rs",
-  "crates/engine/src/resolve.rs::carry_out",
-]
-tests = [
-  "crates/cards/tests/rules/details.rs::once_each_turn_or_not",
-  "crates/cards/tests/rules/libraries.rs::everybody_searches",
-  "crates/cards/tests/rules/triggers.rs::a_reflexive_trigger",
-]
 
 ["603.6"]
 hash = "2dbb317dd762"
 status = "implemented"
-code = [
-  "crates/engine/src/card.rs::battlefield",
-  "crates/engine/src/event.rs::enters",
-]
-tests = [
-  "crates/cards/tests/rules/auras.rs::the_aura_card_is_gone_too",
-  "crates/cards/tests/rules/details.rs::the_card_that_was_drawn",
-]
 
 ["603.6a"]
 hash = "f35af5f055e7"
 status = "implemented"
-code = [
-  "crates/engine/src/trigger.rs::causes",
-  "crates/engine/src/trigger.rs::looks_back",
-]
-tests = [
-  "crates/cards/tests/rules/corners.rs::what_triggers_an_additional_time",
-  "crates/cards/tests/rules/tokens.rs::tokens_entering",
-  "crates/cards/tests/rules/triggers.rs::another_creature_enters",
-  "crates/cards/tests/rules/triggers.rs::enters_the_battlefield",
-]
 
 ["603.6b"]
 hash = "59bb3dba85b7"
 status = "implemented"
-code = [
-  "crates/engine/src/event.rs::carry_out_batch",
-]
-tests = [
-  "crates/cards/tests/rules/keeping.rs::entering_without_abilities",
-  "crates/cards/tests/rules/keeping.rs::living_plane",
-]
 examples = [
-  { hash = "d194c137e182", tests = ["crates/cards/tests/rules/keeping.rs::entering_without_abilities", "crates/cards/tests/rules/keeping.rs::living_plane"] },
+  { hash = "d194c137e182", tests = [] },
 ]
 
 ["603.6c"]
 hash = "bc98ffbf4645"
 status = "implemented"
-code = [
-  "crates/engine/src/eval.rs::all_refs",
-  "crates/engine/src/trigger.rs::causes",
-]
-tests = [
-  "crates/cards/tests/rules/multiplayer.rs::leaving_the_battlefield",
-  "crates/cards/tests/rules/replacing.rs::rest_in_peace",
-  "crates/cards/tests/rules/tokens.rs::a_token_dies",
-  "crates/cards/tests/rules/triggers.rs::dying_together",
-  "crates/cards/tests/rules/triggers.rs::exiled_until_it_leaves",
-  "crates/cards/tests/rules/triggers.rs::leaving_before_the_first_ability_resolves",
-  "crates/cards/tests/rules/triggers.rs::returned_to_the_hand",
-]
 
 ["603.6d"]
 hash = "87e4db9d78c4"
 status = "implemented"
-code = [
-  "crates/engine/src/replace.rs::apply_to",
-]
-tests = [
-  "crates/cards/tests/rules/entering.rs::enters_tapped",
-  "crates/cards/tests/rules/entering.rs::watery_grave",
-]
 
 ["603.6e"]
 hash = "8f1e5bf1a4b0"
 status = "implemented"
-code = [
-  "crates/engine/src/card.rs::you",
-]
 tests = [
-  "crates/cards/tests/rules/auras.rs::returning_attached_to_the_same_card",
-  "crates/cards/tests/rules/auras.rs::the_aura_card_is_gone_too",
-  "crates/cards/tests/rules/auras.rs::the_enchanted_creature_leaves",
   "python/tests/test_audit_read3.py::test_the_aura_comes_back_only_from_the_graveyard",
 ]
 
 ["603.7"]
 hash = "ea0f49d419d3"
 status = "implemented"
-code = [
-  "crates/engine/src/card.rs::any",
-  "crates/engine/src/resolve.rs::delayed_one",
-  "crates/engine/src/state.rs::new",
-  "crates/engine/src/trigger.rs::notice_triggers",
-]
 tests = [
-  "crates/cards/tests/rules/gaps.rs::what_a_given_ability_exiled_comes_back",
-  "crates/cards/tests/rules/small_words.rs::a_combat_after_the_main_phase",
-  "crates/cards/tests/rules/triggers.rs::a_delayed_trigger",
   "python/tests/test_rules_triggers.py::test_back_at_the_next_end_step",
 ]
 
 ["603.7a"]
 hash = "ea3a79a579ba"
 status = "implemented"
-code = [
-  "crates/engine/src/resolve.rs::carry_out",
-]
-tests = [
-  "crates/cards/tests/rules/examples.rs::what_happened_before_the_delayed_ability",
-  "crates/cards/tests/rules/examples.rs::when_it_becomes_untapped",
-  "crates/cards/tests/rules/mana.rs::a_trigger_on_spending_mana",
-  "crates/cards/tests/rules/triggers.rs::a_delayed_trigger",
-  "crates/cards/tests/rules/wanted_last.rs::a_number_for_later",
-  "crates/cards/tests/rules/wanted_last.rs::an_extra_turn_with_an_end",
-  "crates/cards/tests/rules/wanted_last.rs::each_extra_combat_has_its_own",
-]
 examples = [
-  { hash = "d7426bceed9f", tests = ["crates/cards/tests/rules/examples.rs::what_happened_before_the_delayed_ability"] },
-  { hash = "7b030b58a71f", tests = ["crates/cards/tests/rules/examples.rs::when_it_becomes_untapped"] },
+  { hash = "d7426bceed9f", tests = [] },
+  { hash = "7b030b58a71f", tests = [] },
 ]
 
 ["603.7b"]
 hash = "10e78f9853a4"
 status = "implemented"
-code = [
-  "crates/engine/src/card.rs::any",
-  "crates/engine/src/decision.rs",
-  "crates/engine/src/frame.rs::step_triggers",
-  "crates/engine/src/state.rs::is_paid_as",
-  "crates/engine/src/state.rs::new",
-  "crates/engine/src/trigger.rs::notice_triggers",
-]
-tests = [
-  "crates/cards/tests/rules/corners.rs::a_delayed_mana_ability",
-  "crates/cards/tests/rules/triggers.rs::a_delayed_trigger",
-  "crates/cards/tests/rules/triggers.rs::one_of_several_simultaneous_events",
-  "crates/cards/tests/rules/wanted_too.rs::a_delayed_ability_until_your_next_turn",
-  "crates/cards/tests/rules/x.rs::a_delayed_trigger_that_never_triggers",
-  "crates/cards/tests/rules/x.rs::x_of_a_delayed_trigger",
-]
 
 ["603.7c"]
 hash = "1d81825b143f"
 status = "implemented"
-code = [
-  "crates/engine/src/resolve.rs::carry_out",
-]
 tests = [
-  "crates/cards/tests/rules/copies.rs::kiki_jiki",
-  "crates/cards/tests/rules/details.rs::a_delayed_trigger_about_that_creature",
-  "crates/cards/tests/rules/examples.rs::exiled_at_the_end_whatever_it_is",
-  "crates/cards/tests/rules/triggers.rs::a_delayed_trigger_finds_only_its_object",
-  "crates/cards/tests/rules/wanted_too.rs::a_delayed_ability_until_your_next_turn",
-  "crates/cards/tests/rules/x.rs::x_of_a_delayed_trigger",
   "python/tests/test_rules_triggers_more.py::test_back_as_this_leaves",
 ]
 examples = [
-  { hash = "911701127fc0", tests = ["crates/cards/tests/rules/examples.rs::exiled_at_the_end_whatever_it_is"] },
+  { hash = "911701127fc0", tests = [] },
 ]
 
 ["603.7d"]
 hash = "1b82ab59a096"
 status = "implemented"
-code = [
-  "crates/engine/src/resolve.rs::carry_out",
-  "crates/engine/src/state.rs::wears_off",
-]
-tests = [
-  "crates/cards/tests/rules/triggers.rs::a_delayed_trigger",
-]
 
 ["603.7e"]
 hash = "ef23bcc43047"
 status = "implemented"
-code = [
-  "crates/engine/src/resolve.rs::carry_out",
-]
-tests = [
-  "crates/cards/tests/rules/auras.rs::returning_attached_to_the_same_card",
-]
 
 ["603.7f"]
 hash = "71d333b48e44"
 status = "implemented"
-code = [
-  "crates/engine/src/resolve.rs::carry_out",
-]
-tests = [
-  "crates/cards/tests/rules/replaced_events.rs::a_delayed_trigger_from_a_replacement",
-]
 
 ["603.7g"]
 hash = "037e74cce915"
 status = "implemented"
-code = [
-  "crates/engine/src/card.rs::holds",
-  "crates/engine/src/limits.rs::is_own_time",
-]
-tests = [
-  "crates/cards/tests/rules/odds.rs::armor_of_thorns",
-]
 
 ["603.7h"]
 hash = "3e8336cf11ee"
 status = "implemented"
-code = [
-  "crates/engine/src/card.rs::you",
-  "crates/engine/src/state.rs::plan",
-]
-tests = [
-  "crates/cards/tests/rules/odds.rs::ashling",
-  "crates/cards/tests/rules/odds.rs::the_third_time",
-]
 
 ["603.8"]
 hash = "af682182ae8f"
 status = "implemented"
-code = [
-  "crates/engine/src/card.rs::battlefield",
-  "crates/engine/src/trigger.rs::notice_states",
-]
-tests = [
-  "crates/cards/tests/rules/corners.rs::a_momentary_state",
-  "crates/cards/tests/rules/details.rs::state_triggers_of_two_permanents",
-  "crates/cards/tests/rules/second_look.rs::a_state_trigger_an_additional_time",
-  "crates/cards/tests/rules/triggers.rs::a_state_trigger",
-]
 examples = [
-  { hash = "f19a39632a19", tests = ["crates/cards/tests/rules/corners.rs::a_momentary_state", "crates/cards/tests/rules/triggers.rs::a_state_trigger"] },
+  { hash = "f19a39632a19", tests = [] },
 ]
 
 ["603.9"]
 hash = "a60402569882"
 status = "implemented"
-code = [
-  "crates/engine/src/card.rs::battlefield",
-  "crates/engine/src/trigger.rs::causes",
-]
-tests = [
-  "crates/cards/tests/rules/multiplayer.rs::blood_tyrant",
-]
 
 ["603.10"]
 hash = "7569473024de"
 status = "implemented"
-code = [
-  "crates/engine/src/trigger.rs::all_causes",
-  "crates/engine/src/trigger.rs::before_events",
-  "crates/engine/src/trigger.rs::looks_back",
-  "crates/engine/src/trigger.rs::notice_triggers",
-]
-tests = [
-  "crates/cards/tests/rules/second_look.rs::an_ability_lost_in_the_same_event",
-  "crates/cards/tests/rules/totals.rs::terror_of_the_peaks",
-  "crates/cards/tests/rules/triggers.rs::dying_together",
-  "crates/cards/tests/rules/triggers.rs::sacrificing",
-]
 
 ["603.10a"]
 hash = "5c794df037ee"
 status = "implemented"
-code = [
-  "crates/engine/src/card.rs::battlefield",
-  "crates/engine/src/eval.rs",
-  "crates/engine/src/eval.rs::all_refs",
-  "crates/engine/src/eval.rs::attacks_of",
-  "crates/engine/src/event.rs::fall",
-  "crates/engine/src/state.rs::plan",
-  "crates/engine/src/trigger.rs::additional_times",
-  "crates/engine/src/trigger.rs::all_causes",
-  "crates/engine/src/trigger.rs::looks_back",
-]
-tests = [
-  "crates/cards/tests/rules/auras.rs::when_enchanted_creature_dies",
-  "crates/cards/tests/rules/combat_corners.rs::what_died_was_attacking",
-  "crates/cards/tests/rules/counters.rs::counters_of_something_that_died",
-  "crates/cards/tests/rules/details.rs::a_spell_returned_to_its_owners_hand",
-  "crates/cards/tests/rules/details.rs::the_card_that_was_drawn",
-  "crates/cards/tests/rules/found_reading.rs::the_greatest_of_those_that_died",
-  "crates/cards/tests/rules/hidden_keywords.rs::recover_on_what_dies",
-  "crates/cards/tests/rules/second_look.rs::an_ability_lost_in_the_same_event",
-  "crates/cards/tests/rules/second_look.rs::an_additional_time_from_something_that_died_too",
-  "crates/cards/tests/rules/triggers.rs::dying_together",
-  "crates/cards/tests/rules/triggers.rs::one_or_more",
-  "crates/cards/tests/rules/triggers.rs::returned_to_the_hand",
-  "crates/cards/tests/rules/triggers.rs::sacrificing",
-  "crates/cards/tests/rules/wanted_costs.rs::what_it_fought_as_it_died",
-  "crates/cards/tests/rules/wanted_last.rs::an_attacking_creature_dies",
-]
 examples = [
-  { hash = "54c32576f23c", tests = ["crates/cards/tests/rules/triggers.rs::dying_together"] },
+  { hash = "54c32576f23c", tests = [] },
 ]
 
 ["603.10b"]
 hash = "694b2897dcbf"
 status = "implemented"
-code = [
-  "crates/engine/src/card.rs::battlefield",
-  "crates/engine/src/trigger.rs::looks_back",
-]
-tests = [
-  "crates/cards/tests/rules/phasing.rs::ertais_familiar",
-]
 
 ["603.10c"]
 hash = "17489b2fbe34"
 status = "implemented"
-code = [
-  "crates/engine/src/card.rs::battlefield",
-  "crates/engine/src/trigger.rs::causes",
-  "crates/engine/src/trigger.rs::looks_back",
-]
-tests = [
-  "crates/cards/tests/rules/doing.rs::grafted_wargear",
-]
 
 ["603.10d"]
 hash = "a4b20438404b"
 status = "implemented"
-code = [
-  "crates/engine/src/card.rs::battlefield",
-  "crates/engine/src/event.rs",
-  "crates/engine/src/trigger.rs::causes",
-  "crates/engine/src/trigger.rs::notice_triggers",
-]
-tests = [
-  "crates/cards/tests/rules/keeping.rs::losing_control",
-  "crates/cards/tests/rules/keeping.rs::ray_of_command",
-]
 
 ["603.10e"]
 hash = "0cfbabc2b7ba"
 status = "implemented"
-code = [
-  "crates/engine/src/card.rs::battlefield",
-  "crates/engine/src/trigger.rs::looks_back",
-]
-tests = [
-  "crates/cards/tests/rules/triggers.rs::a_spell_is_countered",
-]
 
 ["603.10f"]
 hash = "752ebedf9cb7"
 status = "implemented"
-code = [
-  "crates/engine/src/trigger.rs::looks_back",
-]
-tests = [
-  "crates/cards/tests/rules/multiplayer.rs::blood_tyrant",
-]
 
 ["603.10g"]
 hash = "372bf32533ab"
 status = "implemented"
-code = [
-  "crates/engine/src/trigger.rs::looks_back",
-]
-tests = [
-  "crates/cards/tests/rules/planes.rs::planeswalking_away",
-]
 
 ["603.11"]
 hash = "a48afc8f8990"
 status = "implemented"
-code = [
-  "crates/engine/src/card.rs::def",
-  "crates/engine/src/combat.rs",
-  "crates/engine/src/combat.rs::has_paid",
-  "crates/engine/src/frame.rs::reveal_first_drawn",
-]
-tests = [
-  "crates/cards/tests/rules/entering.rs::wall_of_stolen_identity",
-  "crates/cards/tests/rules/examples.rs::rowen",
-  "crates/cards/tests/rules/making.rs::a_card_drawn_and_revealed_while_casting",
-]
 examples = [
-  { hash = "89a212a65a60", tests = ["crates/cards/tests/rules/examples.rs::rowen"] },
+  { hash = "89a212a65a60", tests = [] },
 ]
 
 ["603.12"]
 hash = "058d3963c2c0"
 status = "implemented"
-code = [
-  "crates/engine/src/card.rs::any",
-  "crates/engine/src/resolve.rs::carry_out",
-]
-tests = [
-  "crates/cards/tests/rules/counters.rs::the_nth_counter",
-  "crates/cards/tests/rules/details.rs::when_you_do_remembers",
-  "crates/cards/tests/rules/reviewed_cards.rs::a_saga_that_goes_on",
-  "crates/cards/tests/rules/triggers.rs::a_reflexive_trigger",
-]
 examples = [
-  { hash = "209ce418a7b7", tests = ["crates/cards/tests/rules/triggers.rs::a_reflexive_trigger"] },
+  { hash = "209ce418a7b7", tests = [] },
 ]
 
 ["603.12a"]
 hash = "61a11930c1bf"
 status = "implemented"
-code = [
-  "crates/engine/src/card.rs::any",
-  "crates/engine/src/decision.rs",
-  "crates/engine/src/resolve.rs::carry_out",
-]
-tests = [
-  "crates/cards/tests/rules/odds.rs::primal_adversary",
-  "crates/cards/tests/rules/second_look.rs::a_reflexive_trigger_for_each_time",
-]

@@ -209,6 +209,7 @@ mod conspiracies;
 mod more_ways;
 mod schemes;
 mod second_look;
+mod settled_doubts;
 mod vanguards;
 mod variant_corners;
 mod wanted;

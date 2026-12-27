@@ -196,19 +196,26 @@ impl Game {
     /// Each time that this happened, as it would have been for an ability that triggers on it.
     /// [CR 608.2i]
     fn times(&self, when: &When, during: During, s: &Scope) -> Vec<(Cause, &Past)> {
-        let all = match during {
-            During::LastTurn => &self.turn.past_before[..],
-            During::Turn => &self.turn.past[..],
+        let (now, of) = (&self.turn.past, &self.turn.past_of);
+        let all: Vec<&Arc<Past>> = match during {
+            During::LastTurn => self.turn.past_before.iter().collect(),
+            During::Turn => now.iter().collect(),
             During::YourLastTurn => {
-                let mine = self.turn.past_of.iter().find(|(p, _)| *p == s.you);
-                mine.map_or(&[][..], |(_, past)| &past[..])
+                let mine = of.iter().rfind(|(p, _)| *p == s.you);
+                mine.map_or(vec![], |(_, past)| past.iter().collect())
             }
-            During::Earlier => self.turn.past.split_last().map_or(&[][..], |(_, before)| before),
+            During::SinceYourLastTurn => {
+                let from = of.iter().rposition(|(p, _)| *p == s.you).map_or(0, |i| i + 1);
+                of[from..].iter().flat_map(|(_, past)| past.iter()).chain(now.iter()).collect()
+            }
+            During::Earlier => {
+                now.split_last().map_or(vec![], |(_, before)| before.iter().collect())
+            }
             During::Combat => {
                 let begins =
                     |e: &Event| matches!(e, Event::StepBegins { step: Step::BeginCombat, .. });
-                let from = self.turn.past.iter().rposition(|p| p.events.iter().any(begins));
-                &self.turn.past[from.unwrap_or(self.turn.past.len())..]
+                let from = now.iter().rposition(|p| p.events.iter().any(begins));
+                now[from.unwrap_or(now.len())..].iter().collect()
             }
         };
         let mut out = vec![];

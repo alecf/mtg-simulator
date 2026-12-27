@@ -3,9 +3,3 @@
 ["210.1"]
 hash = "d5fab6cfd90a"
 status = "implemented"
-code = [
-  "crates/engine/src/card.rs",
-]
-tests = [
-  "crates/cards/tests/rules/battles.rs::casting_a_siege",
-]
