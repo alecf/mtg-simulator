@@ -72,6 +72,8 @@ class Seen:
     chosen: bool = False
     #: What shows that it was done, if that isn't the card: "you may reveal cards until you reveal a land".
     did: str = ""
+    #: Something was put into a hand: "if you didn't put a card into your hand this way".
+    kept: bool = False
     #: Set by the rule that has just been applied.
     new: bool = False
     n: int = 0
@@ -116,6 +118,21 @@ def innermost(effect: str) -> tuple[str, str]:
 
 
 def after(t: Text, clause: str, found: list[str]) -> None:
+    bring_up(t, clause, found)
+    one = seen(t).one
+    if not one or not one.many or one.how not in COUNTED or several(one.of):
+        return  # Each of several players has a number of their own, which `draws` knows.
+    last = str(found[-1:])
+    name = one.ref.removeprefix('Slot("').removesuffix('")')
+    if one.ref in last or f'slot: "{name}"' in last or name.startswith("then "):
+        t.much = f"Count({one.ref})"  # "Then draw that many cards."
+
+
+#: What cards were done so that "that many" is how many of them.
+COUNTED = ("discarded", "moved", "exiled", "milled", "chosen")
+
+
+def bring_up(t: Text, clause: str, found: list[str]) -> None:
     s = seen(t)
     if s.new:
         t.seen = replace(s, new=False, fresh=True)
@@ -136,13 +153,29 @@ def after(t: Text, clause: str, found: list[str]) -> None:
                 if target
                 else not re.fullmatch(r"(?:Now\()?(?:This|Triggering|Host\(This\))\)?", m[1])
             )
+            if s.one and m[1] == s.one.ref:
+                many = s.one.many
             zone, how = m[2], "exiled" if m[2] == "Exile" else "moved"
         else:
             many, zone, how = "count: " in last or "these: " in last, "", DONE[word]
             zone = {"Mill": "Graveyard", "Draw": "Hand", "Discard": "Graveyard"}[word]
         who = re.search(r"who: ((?:\w+\()?\w+\)?)", last)
         cards = Cards(ref, many, zone, who[1] if who else "You", how)
-        t.seen = Seen(cards, (), cards, fresh=True, chosen=found[-1] != last, n=s.n + 1)
+        if (
+            found[-1] != last
+            and s.one
+            and s.one.ref.startswith("Slot(")
+            and f"what: {s.one.ref}," in last
+        ):
+            # It may not have been moved, and "it" is the same card all the same: "Otherwise, put it ...".
+            cards = replace(cards, ref=s.one.ref)
+            t.seen = Seen(
+                cards, (), cards, fresh=True, chosen=True, did=ref, kept=s.kept, n=s.n + 1
+            )
+            return
+        t.seen = Seen(
+            cards, (), cards, fresh=True, chosen=found[-1] != last, kept=s.kept, n=s.n + 1
+        )
         return
     if t.seen:
         if (
@@ -156,6 +189,10 @@ def after(t: Text, clause: str, found: list[str]) -> None:
         mine = {s.one.ref if s.one else "", s.pile.ref if s.pile else ""}
         if last.startswith("Create(") or refers(str(found)) - mine:
             t.seen = replace(s, fresh=False)
+
+
+#: A card in a hand can't be followed there, so what was put there is asked for. [CR 400.7]
+KEPT = 'Slot("kept")'
 
 
 def name_later(found: list[str], more_: list[str]) -> list[str]:
@@ -176,6 +213,12 @@ def name_later(found: list[str], more_: list[str]) -> list[str]:
         if inner.startswith(("Move(", "Mill(", "Discard(", "Draw(")) and "slot: " not in inner:
             whole = found[-1][: len(found[-1]) - len(end)]
             found = [*found[:-1], f'{whole[:-1]}, slot: "{name}"){end}']
+    if KEPT in text and 'slot: "kept"' not in text:
+        for i in reversed(range(len(found))):
+            head, there, tail = found[i].rpartition("to: Hand")
+            if there and tail.startswith(")"):
+                found = [*found[:i], f'{head}{there}, slot: "kept"{tail}', *found[i + 1 :]]
+                break
     if more_ and "Arrange(" in str(found):
         # Cards that are put back in an order can't be followed any more, so the others go first.
         arranged, end = innermost(found[-1])
@@ -207,7 +250,7 @@ def all_named(parser: object, abilities: list[str]) -> list[str]:
     for text in abilities:
         if m := ASKS_ALL.search(text):
             raise Refused(f"several players at once: {m[0]}")
-        for m in re.finditer(r'Slot\("((?:it|then|top)(?: \d+)?)"\)', text):
+        for m in re.finditer(r'Slot\("((?:it|then|top|kept)(?: \d+)?)"\)', text):
             before = text[: m.start()]
             # `slot: "it"`, `dealt: "it"`; and `each: ..` goes through them as "it".
             if before.endswith("Note(what: Each(["):
@@ -248,7 +291,7 @@ def rest_of(t: Text) -> Cards:
         raise Refused("the rest of what")
     if not s.taken:
         raise Refused("the rest, but nothing was taken")
-    apart = listing(f"Not(Among({x}))" for x in s.taken)
+    apart = listing(x if x.startswith("In(") else f"Not(Among({x}))" for x in s.taken)
     return replace(s.pile, ref=f"Those({s.pile.ref}, {apart})", many=True)
 
 
@@ -635,6 +678,8 @@ def plain_kind(t: Text, p: str) -> list[str]:
     if m := re.fullmatch(r"basic ([A-Z]\w+) cards?", p):
         return ["Supertype(Basic)", t.subtype(m[1])]
     p = re.sub(r",? and/or ", " or ", p)
+    if m := re.fullmatch(r"([A-Z]\w+) (permanent cards?)", p):
+        return [t.subtype(m[1]), *t.filters(m[2], "card")]
     if m := re.fullmatch(r"monocolored (cards?|.+ cards?)", p):
         return ["Not(Multicolored)", "Not(Colorless)", *plain_kind(t, m[1])]
     return t.filters(p, "card")
@@ -650,7 +695,7 @@ SOURCE = (
 )
 ZONE = (
     r" (?:from|in) (?P<whose>your|their|that player's|target player's|target opponent's|a|its owner's) "
-    r"(?P<zone>hand|graveyard)"
+    r"(?P<zone>hand or graveyard|graveyard or hand|hand|graveyard)"
 )
 MANY = rf"(?:(up to )({NUM})|({NUM})|(any number of)|(all|each)|(another))"
 
@@ -675,14 +720,19 @@ def source_of(t: Text, p: str, who: str) -> tuple[str, list[str], Cards | None]:
             f"In({zone})",
             *([f"OwnedBy({pile.of})"] if pile.ref.startswith("All(") else [f"Among({pile.ref})"]),
         ]
-        base += [f"Not(Among({x}))" for x in s.taken if pile is s.pile]
+        base += [f"Not(Among({x}))" for x in s.taken if pile is s.pile and x[:3] != "In("]
         return p[: m.start()] + p[m.end() :], base, pile
     if m := re.search(ZONE + r"(?= with |$)", p):
         zone = m["zone"].title()
+        if " " in m["zone"]:
+            if m["whose"] == "a":
+                raise Refused(p)
+            zone = "Hand"
         rest = p[: m.start()] + p[m.end() :]
         if m["whose"] == "a":
             return rest, [f"In({zone})"], None
-        return rest, [f"In({zone})", f"OwnedBy({whose(t, m['whose'], who)})"], None
+        where = "OneOf([In(Hand), In(Graveyard)])" if " " in m["zone"] else f"In({zone})"
+        return rest, [where, f"OwnedBy({whose(t, m['whose'], who)})"], None
     raise Refused(f"which cards: {p!r}")
 
 
@@ -694,6 +744,12 @@ def pick(
         return [], several_targets(t, p), False
     if found := known(t, p):
         return [], found, False
+    if m := re.fullmatch(
+        r"(?:all )?(?:of )?(?:the )?cards (?:in|from) (your|their) (hand|graveyard)", p
+    ):
+        of, zone = whose(t, m[1], who), m[2].title()
+        owned = [] if of == "Players" else [f"OwnedBy({of})"]
+        return [], Cards(f"All({listing([f'In({zone})', *owned])})", True, zone, of), False
     s = seen(t)
     if (m := re.fullmatch(rf"({NUM}|up to {NUM})", p)) and (s.one or s.pile):
         p += " of them"

@@ -825,6 +825,12 @@ class Text:
                     raise Refused(clause)  # The rest would happen in either case.
                 if sep != ". " and rest and re.search(r"\b[Ww]hen (?:you|they) do, ", clause):
                     raise Refused(text)  # All of that comes later.
+                if (
+                    sep not in (". ", ".", " ")
+                    and rest
+                    and re.match(r"[Ii]f |[Oo]therwise, ", clause)
+                ):
+                    raise Refused(text)  # All of it is done only if that is so.
                 if sep in (" and ", ", and ") and re.match(r"[^.]*\bunless\b", rest):
                     raise Refused(text)  # Perhaps only if both aren't to happen.
                 time = OPENS.match(clause) if sep in (" and ", ", and ") else None
@@ -835,6 +841,15 @@ class Text:
                 state.gone |= any(f.startswith(LEAVES) for f in found)
                 state.unclear |= any(f.startswith(OTHERS) for f in found)
                 state.mentioned(clause, sep)
+                if (
+                    sep not in (". ", ".", " ")
+                    and rest
+                    and found
+                    and found[-1].startswith("May(")
+                    and "or_else" not in found[-1]
+                    and re.search(r"\bmay\b", clause)
+                ):
+                    raise Refused(text)  # Whoever doesn't do the one doesn't do the other.
                 if "that much" not in clause and "that many" not in clause:
                     state.much = None
                 state.begun = True

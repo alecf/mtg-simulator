@@ -118,7 +118,8 @@ def cast_among(t: Text, m: re.Match[str]) -> list[str]:
     # What a card is like, and what the spell is that it is cast as.
     only = f", only: {listing(kind)}" if kind else ""
     many = ", any_number: true" if m[1].startswith("any") else ""
-    remember(t, chosen=False)
+    # The rest are those that are still there.
+    remember(t, chosen=False, taken=(*s.taken, f"In({pile.zone})"))
     return [f"CastFree(what: {pile.ref}{many}{only})"]
 
 
@@ -150,7 +151,8 @@ def done_to(t: Text, p: str, how: str) -> str:
     if not s.pile or s.pile.how != how:
         raise Refused(f"cards {how} this way")
     f = kind_of(t, p)
-    return f"Those({s.pile.ref}, {listing(f)})" if f else s.pile.ref
+    those = s.did if s.did and s.pile is s.one else s.pile.ref
+    return f"Those({those}, {listing(f)})" if f else those
 
 
 @more("value", rf"the number of (.*?cards) {DID} this way")
