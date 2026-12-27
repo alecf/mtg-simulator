@@ -6,7 +6,7 @@ What is expected here was written from the text and the rules, not from the defi
 from typing import Any
 
 import pytest
-from test_library import Table
+from test_library import OPPONENT, Table
 
 import mtg_sim
 from mtg_cards import Parser, Refused
@@ -287,3 +287,307 @@ def test_copying_a_spell() -> None:
 def test_no_such_tokens_or_copies(text: str) -> None:
     with pytest.raises(Refused):
         PARSER.card(card(text, "Sorcery", mana_cost="{X}{R}"))
+
+
+# ---- Counters ----
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("Double the number of +1/+1 counters on target creature.",
+         'DoubleCounters(on: Target(0), kind: "+1/+1")'),
+        ("Double the number of each kind of counter on target permanent.",
+         "DoubleCounters(on: Target(0))"),
+        ("Put a +1/+1 counter, a reach counter, and a deathtouch counter on target creature.",
+         'PutCounters(kind: "deathtouch", on: Target(0))'),
+        ("Remove all counters from target permanent.", "RemoveCounters(from: Target(0))"),
+        ("Move a +1/+1 counter from target creature onto a second target creature.",
+         'MoveCounters(kind: "+1/+1", count: N(1), from: Target(0), onto: Target(1))'),
+        ("You get two rad counters.", 'PutCounters(kind: "rad", count: N(2), on: You)'),
+        ("Put a +1/+1 counter on each creature target player controls.",
+         "All([Type(Creature), ControlledBy(Target(0))])"),
+    ],
+)  # fmt: skip
+def test_counters(text: str, expected: str) -> None:
+    assert expected in meaning(text)
+
+
+def test_doubling_counters() -> None:
+    grow = new("Test Grow", "Put a +1/+1 counter on target creature, then double the number of +1/+1 "
+               "counters on it.")  # fmt: skip
+    twice = new("Test Twice", "Double the number of +1/+1 counters on each creature you control.")
+    t = Table(["Grizzly Bears", "Runeclaw Bear"], [grow, twice])
+    t.cast(grow, "Grizzly Bears")
+    assert t.size("Grizzly Bears") == (4, 4)
+    t.cast(twice)
+    assert t.size("Grizzly Bears") == (6, 6)
+    # Twice none is none.
+    assert t.size("Runeclaw Bear") == (2, 2)
+
+
+def test_counters_of_what_died() -> None:
+    heir = new("Test Heir", "When this creature dies, put its counters on target creature you control.",
+               "Creature — Bear")  # fmt: skip
+    two = new(
+        "Test Two Counters", "Put two +1/+1 counters and a flying counter on target creature."
+    )
+    end = new("Test End", "Destroy target creature.")
+    t = Table([heir, "Grizzly Bears"], [two, end])
+    t.cast(two, heir)
+    t.cast(end, heir, "Grizzly Bears")
+    assert t.size("Grizzly Bears") == (4, 4)
+    t = Table([heir, "Grizzly Bears"], [end])
+    t.cast(end, heir, "Grizzly Bears")
+    assert t.size("Grizzly Bears") == (2, 2)
+
+
+def test_moving_a_counter() -> None:
+    move = new("Test Move", "{1}: Move a +1/+1 counter from target creature onto a second target "
+               "creature.", "Artifact")  # fmt: skip
+    grow = new("Test Grow 2", "Put a +1/+1 counter on target creature.")
+    t = Table([move, "Grizzly Bears", "Runeclaw Bear"], [grow])
+    t.cast(grow, "Grizzly Bears")
+    t.activate(move, "Grizzly Bears", "Runeclaw Bear")
+    assert (t.size("Grizzly Bears"), t.size("Runeclaw Bear")) == ((2, 2), (3, 3))
+    # There is none left to move. [CR 122.5]
+    t.activate(move, "Grizzly Bears", "Runeclaw Bear")
+    assert (t.size("Grizzly Bears"), t.size("Runeclaw Bear")) == ((2, 2), (3, 3))
+
+
+def test_different_counters_here_and_there() -> None:
+    three = new("Test Three Sizes", "Put a +1/+1 counter on target creature and two +1/+1 counters on "
+                "another target creature.")  # fmt: skip
+    t = Table(["Grizzly Bears", "Runeclaw Bear"], [three])
+    t.cast(three, "Grizzly Bears", "Runeclaw Bear")
+    assert (t.size("Grizzly Bears"), t.size("Runeclaw Bear")) == ((3, 3), (4, 4))
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Put a counter on target creature.",
+        "Double the number of counters on it.",
+        "Put a +1/+1 counter on target creature for each.",
+        "Move a counter from target creature.",
+        "Remove a counter from target creature.",
+        "Put those counters on target creature.",
+        "You get a shiny counter.",
+    ],
+)
+def test_no_such_counters(text: str) -> None:
+    with pytest.raises(Refused):
+        PARSER.card(card(text, "Sorcery"))
+
+
+# ---- For a time ----
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("Double target creature's power until end of turn.", "does: [Multiply(power: 2)]"),
+        ("Triple the power and toughness of target creature until end of turn.",
+         "does: [Multiply(power: 3, toughness: 3)]"),
+        ("Switch target creature's power and toughness until end of turn.", "does: [Switch]"),
+        # How long is said for both.
+        ("Until end of turn, double target creature's power and it gains first strike.",
+         "Lasting(what: Target(0), does: [Gain([Keyword(FirstStrike)])])"),
+        ("Target creature becomes the color of your choice until end of turn.",
+         'does: [ChosenColor(slot: "kind")]'),
+        ("Target land becomes the basic land type of your choice until end of turn.",
+         'does: [ChosenType(slot: "kind")]'),
+        ("Choose a creature type. Destroy all creatures that aren't of the chosen type.",
+         'Destroy(All([Type(Creature), Not(Chosen("type"))]))'),
+        ("Creatures target player controls get -1/-1 until end of turn.",
+         "Lasting(what: All([Type(Creature), ControlledBy(Target(0))])"),
+        ("One or two target creatures gain flying until end of turn.", "min: N(1), max: N(2)"),
+    ],
+)  # fmt: skip
+def test_for_a_time(text: str, expected: str) -> None:
+    assert expected in meaning(text)
+
+
+def test_twice_as_big_and_switched() -> None:
+    twice = new("Test Double", "Double target creature's power until end of turn.")
+    switch = new("Test Switch", "Switch target creature's power and toughness until end of turn.")
+    t = Table(["Grizzly Bears"], [twice, switch])
+    t.cast(twice, "Grizzly Bears")
+    assert t.size("Grizzly Bears") == (4, 2)
+    t.cast(switch, "Grizzly Bears")
+    assert t.size("Grizzly Bears") == (2, 4)
+    t.to("Upkeep")
+    assert t.size("Grizzly Bears") == (2, 2)
+
+
+def test_creatures_of_a_player() -> None:
+    shrink = new("Test Shrink", "Creatures target player controls get -1/-1 until end of turn.")
+    t = Table(["Grizzly Bears"], [shrink], ["Runeclaw Bear"])
+    t.cast(shrink, OPPONENT)
+    assert (t.size("Grizzly Bears"), t.size("Runeclaw Bear")) == ((2, 2), (1, 1))
+
+
+def test_the_same_ones_stay_meant() -> None:
+    riot = new("Test Riot", "Gain control of all creatures with power 2 or less until end of turn. Untap "
+               "those creatures. They gain haste until end of turn.")  # fmt: skip
+    t = Table(hand=[riot], theirs=["Grizzly Bears", "Hill Giant"])
+    t.cast(riot)
+    assert (t.names(), t.names(player=1)) == (["Grizzly Bears"], ["Hill Giant"])
+    assert "Haste" in t.keywords("Grizzly Bears")
+    t.to("Upkeep")
+    assert t.names(player=1) == ["Grizzly Bears", "Hill Giant"]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Double target creature's loyalty until end of turn.",
+        "Target creature becomes the name of your choice until end of turn.",
+        "Creatures of the chosen type get +1/+1 until end of turn.",
+        "You and creatures you control gain hexproof.",
+        # Not only the one that this is attached to.
+        "Each equipped creature and Equipment you control gains deathtouch until end of turn.",
+    ],
+)
+def test_nothing_of_the_kind(text: str) -> None:
+    with pytest.raises(Refused):
+        PARSER.card(card(text, "Sorcery"))
+
+
+# ---- What is done to permanents ----
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("Exchange control of two target creatures.", "ExchangeControl(what: Target(0))"),
+        ("Attach target Equipment you control to target creature you control.",
+         "Attach(what: Target(0), to: Target(1))"),
+        ("Each player gains control of all creatures they own.",
+         'Lasting(what: All([Type(Creature), OwnedBy(Slot("owner"))]), '
+         'does: [Control(Slot("owner"))], until: Forever)'),
+        ("Any number of target creatures you control phase out.", "Phase(out: Target(0))"),
+        ("Draw a card at the beginning of your next upkeep.",
+         "Delayed(ability: (when: Step(step: Upkeep, whose: You)"),
+        # It is decided then. [CR 603.7]
+        ("You may draw a card at the beginning of the next end step.",
+         "body: (effects: [May(then: [Draw(who: You)])])"),
+    ],
+)  # fmt: skip
+def test_done_to_permanents(text: str, expected: str) -> None:
+    assert expected in meaning(text)
+
+
+def test_only_what_was_destroyed_counts() -> None:
+    gust = new(
+        "Test Gust", "Destroy all artifacts. You gain 1 life for each artifact destroyed this way."
+    )
+    relic = new("Test Relic", "Indestructible", "Artifact")
+    plain = new("Test Plain", "", "Artifact")
+    t = Table([relic, plain, plain], [gust], [plain])
+    t.cast(gust)
+    assert t.life()[0] == t.life()[1] + 3
+    t = Table([relic], [gust])
+    t.cast(gust)
+    assert t.life()[0] == t.life()[1]
+
+
+def test_sacrificing_any_number() -> None:
+    some = new("Test Some", "Sacrifice any number of creatures. You gain 2 life for each creature "
+               "sacrificed this way.")  # fmt: skip
+    t = Table(["Grizzly Bears", "Runeclaw Bear", "Hill Giant"], [some])
+    t.cast(some, "Grizzly Bears", "Hill Giant")
+    assert (t.names(), t.life()[0] - t.life()[1]) == (["Runeclaw Bear"], 4)
+    t = Table(["Grizzly Bears"], [some])
+    t.cast(some)
+    assert (t.names(), t.life()[0] - t.life()[1]) == (["Grizzly Bears"], 0)
+
+
+def test_only_untapped_ones_are_tapped() -> None:
+    call = new("Test Call", "Tap any number of untapped creatures you control. You gain 4 life for each "
+               "creature tapped this way.")  # fmt: skip
+    t = Table(["Grizzly Bears", "Hill Giant"], [call, call])
+    t.cast(call, "Grizzly Bears")
+    assert t.life()[0] - t.life()[1] == 4
+    t.cast(call)
+    assert t.life()[0] - t.life()[1] == 4
+
+
+def test_exchanging_control() -> None:
+    swap = new("Test Swap", "Exchange control of target creature you control and target creature an "
+               "opponent controls.")  # fmt: skip
+    t = Table(["Grizzly Bears"], [swap], ["Hill Giant"])
+    t.cast(swap, "Grizzly Bears", "Hill Giant")
+    assert (t.names(), t.names(player=1)) == (["Hill Giant"], ["Grizzly Bears"])
+    t.to("Upkeep")
+    assert t.names() == ["Hill Giant"]
+
+
+def test_phasing_out_and_in() -> None:
+    fade = new("Test Fade", "Target creature phases out.", "Instant")
+    t = Table(["Grizzly Bears"], [fade])
+    t.cast(fade, "Grizzly Bears")
+    assert t.names() == []
+    # Before its controller's next untap step it isn't back. [CR 702.26a]
+    t.to("Upkeep")
+    assert t.names() == []
+    t.to("End")
+    t.to("Upkeep")
+    assert t.names() == ["Grizzly Bears"]
+
+
+def test_once_later() -> None:
+    bolt = new("Test Later", "Target creature gets +3/+0 until end of turn. Destroy it at the beginning of "
+               "the next end step.")  # fmt: skip
+    t = Table(["Grizzly Bears", "Hill Giant"], [bolt])
+    t.cast(bolt, "Grizzly Bears")
+    assert t.size("Grizzly Bears") == (5, 2)
+    t.to("End")
+    t.settle()
+    assert t.names() == ["Hill Giant"]
+
+
+def test_a_card_next_turn() -> None:
+    slow = new("Test Slow", "Draw a card at the beginning of the next turn's upkeep.")
+    t = Table(hand=[slow])
+    t.cast(slow)
+    assert t.drawn() == 0
+    t.to("Upkeep")
+    t.settle()
+    assert t.drawn() == 1
+
+
+def test_what_the_sacrificed_equipment_was_attached_to() -> None:
+    wings = new("Test Wings", "Sacrifice this Equipment: Equipped creature can't be blocked this turn. "
+                "Sacrifice it at the beginning of the next end step.\nEquip {1}",
+                "Artifact — Equipment")  # fmt: skip
+    t = Table([wings, "Grizzly Bears", "Hill Giant"])
+    t.activate(wings, "Grizzly Bears", nth=1)
+    t.activate(wings, nth=0)
+    assert t.names() == ["Grizzly Bears", "Hill Giant"]
+    t.to("End")
+    t.settle()
+    assert t.names() == ["Hill Giant"]
+
+
+def test_two_choices() -> None:
+    text = (
+        "You may tap or untap target permanent, then you may tap or untap another target permanent."
+    )
+    # Whoever doesn't want the first can still have the second.
+    assert meaning(text).count("), May(then: ") == 1
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Exchange control of two target permanents that share a type.",
+        "Attach it to all creatures.",
+        "Untap up to lands.",
+        "Gain control of target creature for a while.",
+        "Destroy all creatures. You gain 1 life for each creature exiled this way.",
+    ],
+)
+def test_not_done(text: str) -> None:
+    with pytest.raises(Refused):
+        PARSER.card(card(text, "Sorcery"))
