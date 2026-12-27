@@ -84,11 +84,15 @@ def phases_out(t: Text, m: re.Match[str]) -> list[str]:
 # ---- Attaching ----
 
 
-@rule(r"attach (.+?) to (.+)")
+@rule(r"attach (up to .+?|.+?) to (.+)")
 def attach_to(t: Text, m: re.Match[str]) -> list[str]:
     if "attached" in m[0]:
         raise Refused(m[0])
+    # "When ~ enters, attach up to one target Equipment you control to it": the target isn't "it".
+    known = t.thing(m[2]) if m[2] == "it" and not t.targets and "target" in m[1] else None
     first, what = on_what(t, m[1])
+    if known:
+        return [*first, f"Attach(what: {what}, to: {known})"]
     where = re.sub(r"\banother target\b", "target", m[2])
     if where != m[2]:
         raise Refused(m[0])
@@ -294,3 +298,28 @@ def later(t: Text, text: str, when: str, new: bool = False) -> list[str]:
     t.used_x = state.used_x
     t.slots = state.slots
     return [*notes, f"Delayed(ability: (when: {when}, body: (effects: {said})))"]
+
+
+# ---- Staying tapped ----
+
+
+@rule(
+    r"(.+?) (doesn't|don't) untap during (its controller's|their controller'?s'?|that player's|your)"
+    r" next untap steps?"
+)
+def stays_so(t: Text, m: re.Match[str]) -> list[str]:
+    """[CR 502.3]"""
+    first, what = on_what(t, m[1])
+    if m[3] == "your" and what != "This":
+        raise Refused(m[0])
+
+    def stay(ref: str, who: str) -> str:
+        return f"Rules(rules: [Cant(what: UntapInStep([Among({ref})]))], until: AfterUntap({who}))"
+
+    if m[3] == "that player's":
+        return [*first, stay(what, t.player("that player"))]
+    if m[2] == "doesn't" and not re.match(r"each ", m[1]):
+        return [*first, stay(what, f"Controller({what})")]
+    # Each stays tapped through the step of its own controller.
+    one = stay('Slot("one")', 'Controller(Slot("one"))')
+    return [*first, f'ForEach(what: {what}, slot: "one", do: [{one}])']

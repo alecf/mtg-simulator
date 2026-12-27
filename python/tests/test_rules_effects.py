@@ -591,3 +591,103 @@ def test_two_choices() -> None:
 def test_not_done(text: str) -> None:
     with pytest.raises(Refused):
         PARSER.card(card(text, "Sorcery"))
+
+
+# ---- What stays tapped, what is attached, and one for each ----
+
+
+@pytest.mark.parametrize(
+    ("text", "types", "expected"),
+    [
+        # "It" is the creature that was dealt damage, not this one.
+        ("Whenever this creature deals combat damage to a creature, tap that creature and it doesn't "
+         "untap during its controller's next untap step.", "Creature — Human",
+         "effects: [Tap(TriggeringOther), Rules(rules: [Cant(what: "
+         "UntapInStep([Among(TriggeringOther)]))], until: AfterUntap(Controller(TriggeringOther)))]"),
+        # "That land" can't be the creature.
+        ("Whenever a land you control enters, tap target creature an opponent controls. If that land is "
+         "an Island, draw a card.", "Creature — Human", 'If(cond: Is(Triggering, [Subtype("Island")])'),
+        ("Whenever equipped creature attacks, put a +1/+1 counter on it.\nEquip {1}",
+         "Artifact — Equipment", 'PutCounters(kind: "+1/+1", on: Triggering)'),
+        ("Enchant creature\nWhenever enchanted creature attacks, each other attacking creature gets "
+         "+1/+0 until end of turn.", "Enchantment — Aura",
+         "All([Type(Creature), Not(Among(Triggering)), Attacking])"),
+        ("This creature gets +1/+1 for each Aura attached to it.", "Creature — Human",
+         'power: Count(All([Subtype("Aura"), AttachedTo([Among(This)])]))'),
+        ("Creatures you control that are enchanted get +1/+1.", "Enchantment",
+         'ControlledBy(You), Among(Host(All([Subtype("Aura")])))'),
+        ("For each opponent, create a 1/1 white Soldier creature token named "
+         "Bob.", "Sorcery", 'Create(count: Count(Opponents), token: New(name: "Bob"'),
+        ("Create a 3/2 colorless Vehicle artifact token with crew 1.", "Sorcery",
+         'types: [Artifact], subtypes: ["Vehicle"], power: N(3), toughness: N(2)'),
+        ("Target creature loses all creature types until end of turn.", "Instant",
+         "does: [LoseSubtypes(Creature)]"),
+        ("Return up to two target creature cards from your graveyard to the battlefield. Put a +1/+1 "
+         "counter on each of those creatures.", "Sorcery",
+         'slot: "made"), PutCounters(kind: "+1/+1", on: Slot("made"))'),
+    ],
+)  # fmt: skip
+def test_which_one_is_meant(text: str, types: str, expected: str) -> None:
+    assert expected in meaning(text, types)
+
+
+def test_staying_tapped() -> None:
+    sleep = new("Test Sleep", "Tap up to two target creatures. Those creatures don't untap during their "
+                "controllers' next untap steps.")  # fmt: skip
+    t = Table(["Grizzly Bears"], [sleep], ["Hill Giant"])
+    t.cast(sleep, "Grizzly Bears", "Hill Giant")
+
+    def tapped() -> tuple[bool, bool]:
+        return t.the("Grizzly Bears").tapped, t.the("Hill Giant").tapped
+
+    assert tapped() == (True, True)
+    t.to("Upkeep")  # Of the opponent, whose untap step was the giant's.
+    assert tapped() == (True, True)
+    t.to("End")
+    t.to("Upkeep")
+    assert tapped() == (True, True)
+    t.to("End")
+    t.to("Upkeep")
+    assert tapped() == (True, False)
+    t.to("End")
+    t.to("Upkeep")
+    assert tapped() == (False, False)
+
+
+def test_a_token_for_each() -> None:
+    march = new(
+        "Test March", "For each artifact you control, create a 1/1 white Soldier creature token."
+    )
+    relic = new("Test Bauble", "", "Artifact")
+    t = Table([relic, relic], [march], [relic])
+    t.cast(march)
+    assert t.names().count("Soldier Token") == 2
+    t = Table(hand=[march], theirs=[relic])
+    t.cast(march)
+    assert t.names() == []
+
+
+def test_only_equipped_ones() -> None:
+    sword = new("Test Sword", "Equipped creature gets +1/+0.\nEquip {1}", "Artifact — Equipment")
+    lord = new(
+        "Test Quartermaster", "Creatures you control that are equipped get +2/+2.", "Enchantment"
+    )
+    t = Table([sword, lord, "Grizzly Bears", "Hill Giant"])
+    assert t.size("Grizzly Bears") == (2, 2)
+    t.activate(sword, "Grizzly Bears")
+    assert (t.size("Grizzly Bears"), t.size("Hill Giant")) == ((5, 4), (3, 3))
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        # Which one, when there are two?
+        "Tap two target creatures. It doesn't untap during its controller's next untap step.",
+        "For each creature you control, create a token for it.",
+        "Destroy target creature. If that land is an Island, draw a card.",
+        "Target creature doesn't untap during its controller's next three untap steps.",
+    ],
+)
+def test_which_one_is_not_clear(text: str) -> None:
+    with pytest.raises(Refused):
+        PARSER.card(card(text, "Sorcery"))
