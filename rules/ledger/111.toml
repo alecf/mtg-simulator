@@ -15,6 +15,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/tokens.rs::a_token_each_turn",
   "crates/cards/tests/rules/tokens.rs::creating_tokens",
+  "crates/cards/tests/rules/wanted.rs::what_made_a_token",
 ]
 
 ["111.2"]
@@ -22,7 +23,10 @@ hash = "1e8d6b6914a5"
 status = "implemented"
 code = [
   "crates/engine/src/event.rs::apply",
+  "crates/engine/src/event.rs::maker",
+  "crates/engine/src/observe.rs",
   "crates/engine/src/resolve.rs::carry_out",
+  "crates/engine/src/state.rs::cast_with",
 ]
 tests = [
   "crates/cards/tests/rules/entering.rs::gathered_tokens",
@@ -30,13 +34,16 @@ tests = [
   "crates/cards/tests/rules/multiplayer.rs::genesis_chamber",
   "crates/cards/tests/rules/tokens.rs::an_opponent_creates_tokens",
   "crates/cards/tests/rules/tokens.rs::creating_tokens",
+  "crates/cards/tests/rules/wanted.rs::what_made_a_token",
 ]
 
 ["111.3"]
 hash = "8f50a57e4f10"
 status = "implemented"
 code = [
+  "crates/engine/src/observe.rs",
   "crates/engine/src/resolve.rs::carry_out",
+  "crates/engine/src/resolve.rs::tokens_of",
   "crates/engine/src/token.rs",
 ]
 tests = [
@@ -129,6 +136,7 @@ hash = "ae7feec8f8a6"
 status = "definitional"
 note = "Introduces the predefined tokens listed in 111.10a-111.10x."
 code = [
+  "crates/engine/src/resolve.rs::tokens_of",
   "crates/engine/src/token.rs",
 ]
 
@@ -367,6 +375,7 @@ hash = "1ef1391efbf1"
 status = "implemented"
 code = [
   "crates/engine/src/names.rs::oracle",
+  "crates/engine/src/resolve.rs::tokens_of",
   "crates/engine/src/token.rs",
 ]
 tests = [

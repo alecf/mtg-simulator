@@ -29,9 +29,11 @@ tests = [
 hash = "ed5c43dcebca"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::any",
   "crates/engine/src/card.rs::zero",
   "crates/engine/src/layers.rs::how_long",
   "crates/engine/src/layers.rs::layer",
+  "crates/engine/src/state.rs::new",
 ]
 tests = [
   "crates/cards/tests/rules/copies.rs::mirage_mirror",
@@ -45,6 +47,7 @@ tests = [
   "crates/cards/tests/rules/layers.rs::until_your_next_turn_and_until_its_end",
   "crates/cards/tests/rules/text.rs::artificial_evolution",
   "crates/cards/tests/rules/text.rs::magical_hack_on_a_land",
+  "crates/cards/tests/rules/wanted_too.rs::a_delayed_ability_until_your_next_turn",
 ]
 
 ["611.2b"]
@@ -57,6 +60,7 @@ code = [
   "crates/engine/src/layers.rs::how_long",
   "crates/engine/src/layers.rs::is_over",
   "crates/engine/src/layers.rs::layer",
+  "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [
   "crates/cards/tests/rules/keeping.rs::rubinia",
@@ -91,6 +95,7 @@ tests = [
   "crates/cards/tests/rules/layers.rs::creatures_that_come_later",
   "crates/cards/tests/rules/layers.rs::noncreature_artifacts_become_creatures",
   "crates/cards/tests/rules/phasing.rs::an_effect_doesnt_include_it",
+  "crates/cards/tests/rules/wanted_too.rs::rules_for_somebody_else",
 ]
 examples = [
   { hash = "de380ecc8242", tests = ["crates/cards/tests/rules/examples.rs::all_white_creatures_until_end_of_turn"] },
@@ -136,7 +141,7 @@ hash = "077b7a05cecc"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
-  "crates/engine/src/card.rs::within",
+  "crates/engine/src/card.rs::this_one",
   "crates/engine/src/layers.rs::begin_rules",
   "crates/engine/src/layers.rs::layer",
   "crates/engine/src/layers.rs::next_begin",
