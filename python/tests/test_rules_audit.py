@@ -335,3 +335,19 @@ def test_where_a_name_ends() -> None:
         "and a card named Hill Giant. Reveal those cards, put them into your hand, then shuffle.",
         "Sorcery",
     )
+
+
+def test_twice_its_own_power() -> None:
+    name = new(
+        "Test Puncher", "{T}: ~ deals damage equal to twice its power to another target creature."
+    )
+    play(f"""
+      me: {name} (+1/+1 1); Serra Angel
+      activate {name} -> Serra Angel
+      = me graveyard Serra Angel
+    """)
+    play(f"""
+      me: {name}; Colossal Dreadmaw
+      activate {name} -> Colossal Dreadmaw
+      = Colossal Dreadmaw damage 4
+    """)

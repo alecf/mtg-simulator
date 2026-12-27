@@ -2510,7 +2510,7 @@ def damage_equal(t: Text, m: re.Match[str]) -> list[str]:
     if m[1] == "it" and t.it != "This":
         raise Refused("what deals damage")
     value = m[2] or m[4]
-    if value.startswith("its "):
+    if re.search(r"\b(?:its|his|her|their)\b", value):
         raise Refused("whose power")
     amount = None
     if re.search(r"\bit\b", value) and m[1] == "~" and not t.targets:
