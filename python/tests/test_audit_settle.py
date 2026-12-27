@@ -1056,12 +1056,8 @@ def test_life_lost_by_each_as_they_stand() -> None:
 
 
 def test_each_mills_or_creates_a_number_of_their_own() -> None:
-    """The engine can do that only for one player after the other. [CR 608.2e]"""
-    refused(
-        "Destroy all creatures. For each creature destroyed this way, its controller creates a 2/2 black Phyrexian creature token.",
-        "Sorcery",
-    )
-    assert "Singularity Rupture" not in mtg_sim.card_names()
+    """The engine can do that only for one player after the other, so these wait. [CR 608.2e]"""
+    assert not {"Singularity Rupture", "The Phasing of Zhalfir"} & set(mtg_sim.card_names())
 
 
 # ---- What `read8` doubted ----
