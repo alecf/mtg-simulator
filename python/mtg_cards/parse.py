@@ -259,10 +259,17 @@ def found_again(effects: str) -> str:
             ):
                 continue  # It may not have been moved, or that is about what it was.
             if x["move"] and not then:
+                if f"Note(what: Each([]), slot: {old})" in effects[end : x.start()]:
+                    continue
                 raise Refused(f"whether {ref} has been moved")
             here.append(x.end())
         if not here:
             continue
+        again = effects.find(f"Note(what: Each([]), slot: {old})", end)
+        if again > 0:
+            here = [x for x in here if x < again]  # What is called that from there on is another.
+            if not here:
+                continue
         rest = effects[end:]
         if f"slot: {old}" in rest:
             raise Refused(f"which {ref} that is")
@@ -325,6 +332,11 @@ VERBS = re.findall(
     fateseal airbend earthbend prevent start skip pass turn""",
 )
 #: "Draw a card", without who does it.
+#: What rules can say already and the engine can't yet: another rule may know a longer way.
+NOT_YET = re.compile(
+    r"\b(?:OnTop|OnBottom|Max|Min)\(|\b(?:count|amount|value|power|max): If\(|"
+    r"\bTopUntil\([^\n]{0,200}?\], count: |ControlledBy\(You\), Not\(WasCast\("
+)
 DO_IT = re.compile(rf"(?:{'|'.join(VERBS)})\b")
 
 #: What can go on after a comma: one more thing that the same player does.
@@ -1288,7 +1300,7 @@ class Text(State):
                     found = f(state, m)
                 except Refused:
                     continue
-                if ONE_DECIDES.search(str(found)):
+                if ONE_DECIDES.search(str(found)) or NOT_YET.search(str(found)):
                     continue
                 if len(found) == 1 and found[0].startswith(("May(", "MayPay(", "If(")):
                     # Perhaps nothing was decided.

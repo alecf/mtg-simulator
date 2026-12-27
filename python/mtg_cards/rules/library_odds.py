@@ -269,7 +269,7 @@ def taken_from_there(t: Text, m: re.Match[str]) -> list[str]:
 def land_for_each(t: Text, m: re.Match[str]) -> list[str]:
     """Each of them looks for as many as they have lost."""
     what = t.thing(m[1])
-    gone, one, land = t.new_slot(), t.new_slot(), t.new_slot()
+    gone, one, land = "gone", t.new_slot(), t.new_slot()
     theirs = f'Count(Those(Slot("{gone}"), [ControlledBy(Slot("{one}"))]))'
     basic = "[Type(Land), Supertype(Basic)]"
     remember(t, pile=None, one=None, taken=())
@@ -354,7 +354,7 @@ def by_what_was_sacrificed(t: Text, m: re.Match[str]) -> list[str]:
     kind = t.filters(m[3])
     if m[2] == "another":
         kind.append("Other")
-    slot = t.new_slot()
+    slot = "sacrificed"
     one = Cards(f'Slot("{slot}")', False, "Battlefield", "You", "sacrificed")
     remember(t, pile=None, taken=(), one=one)
     then_ = t.effects(m[6][0].upper() + m[6][1:].rstrip(".") + ".")
@@ -383,6 +383,7 @@ def of_the_sacrificed(t: Text, m: re.Match[str]) -> str:
 def buried_there(t: Text, m: re.Match[str]) -> str:
     kind = kind_of(t, f"{m[1]}card")
     t.that_player = "Owner(Triggering)"
+    t.it, t.moved = "Triggering", True
     return f"Moves(what: {listing([*kind, 'OwnedBy(Opponents)', 'Not(Token)'])}, to: Graveyard)"
 
 

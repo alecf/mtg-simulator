@@ -2,14 +2,7 @@
 
 from __future__ import annotations
 
-import re
-
-from ..parse import OF_FACE, Parser, Refused
-
-NOT_YET = re.compile(
-    r"\b(?:OnTop|OnBottom|Max|Min)\(|\b(?:count|amount|value|power|max): If\(|"
-    r"\bTopUntil\([^\n]{0,200}?\], count: |ControlledBy\(You\), Not\(WasCast\("
-)
+from ..parse import NOT_YET, OF_FACE, Parser, Refused
 
 
 def readable(parser: Parser, abilities: list[str]) -> list[str]:

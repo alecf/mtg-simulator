@@ -448,3 +448,23 @@ def test_what_is_about_both() -> None:
     refused("{1}: You gain 2 life and draw a card if you control an artifact.", "Artifact")
     refused("{1}: Draw a card if you control an artifact and you gain 2 life.", "Artifact")
     refused("Exile target creature. Create a token that's a copy of it.", "Sorcery")
+
+
+def test_only_you_draw_for_what_you_discarded() -> None:
+    """Fanatic of the Harrowing."""
+    name = new(
+        "Test Fanatic",
+        "When this creature enters, each player discards a card. If you discarded a card this way, draw a "
+        "card.",
+        mana_cost="{1}",
+    )
+    play(f"""
+      me lands: 1 Wastes
+      me hand: {name}; Shock
+      me library: Opt
+      opp hand: Shock
+      cast {name}
+      = me hand Opt
+      = opp graveyard Shock
+      = opp hand none
+    """)
