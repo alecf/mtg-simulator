@@ -419,8 +419,9 @@ class Text(State):
     per_turn: bool = False
     #: "It" has changed zones, so where it is now has to be asked for.
     moved: bool = False
-    #: Enchanted creature has left the battlefield: an Aura on it has too before anything resolves.
-    host_left: bool = False
+    #: This object has changed zones: the effects before moved it, or it is an Aura and enchanted
+    #: creature has left the battlefield, so it has too before anything resolves.
+    this_left: bool = False
     #: Something else has been mentioned since, which "it" could mean: a token, a card found.
     unclear: bool = False
     #: A target has changed zones, so "it" may be a new object. [CR 400.7]
@@ -777,7 +778,7 @@ class Text(State):
     def moving(self, p: str) -> str:
         """The same, for something that is to be moved."""
         what = self.thing(p)
-        if self.moved and what == self.it or self.host_left and what == "This":
+        if self.moved and what == self.it or self.this_left and what == "This":
             return f"Now({what})"
         return what
 
@@ -938,6 +939,7 @@ class Text(State):
                 fresh = None  # It stays as it was if that wasn't understood.
                 state.gone |= any(f.startswith(LEAVES) for f in found)
                 state.unclear |= any(f.startswith(OTHERS) for f in found)
+                state.this_left |= any(f.startswith("Move(what: This,") for f in found)
                 state.mentioned(clause, sep)
                 if "that much" not in clause and "that many" not in clause:
                     state.much = None
@@ -1760,7 +1762,7 @@ class Text(State):
             t = self.copy()
             try:
                 when = t.when = t.event(event)
-                t.host_left = "Moves(what: [Among(Host(This))], from: Battlefield" in when
+                t.this_left = "Moves(what: [Among(Host(This))], from: Battlefield" in when
             except Refused as e:
                 failed = failed if str(failed).startswith("clause") else e
                 continue
