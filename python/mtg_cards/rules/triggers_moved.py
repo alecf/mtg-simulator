@@ -51,7 +51,7 @@ def afterwards(text: str, at: int) -> list[tuple[int, int]]:
 
 def where_it_is(parser: object, abilities: list[str]) -> list[str]:
     """Gives what was moved a name of its own, if something else is done with it later."""
-    return [of_this(renamed(a)) for a in abilities]
+    return [a if "zone: Graveyard" in a else of_this(a) for a in map(renamed, abilities)]
 
 
 def of_this(text: str) -> str:
