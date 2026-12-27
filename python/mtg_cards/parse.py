@@ -1033,6 +1033,14 @@ class Text(State):
                     )
                 ):
                     raise Refused(text)  # All of it is done only if that is so.
+                if sep.startswith((",", " and")) and re.match(
+                    r"(?:If|When|Otherwise|if|when)\b", clause.rpartition(". ")[2]
+                ):
+                    raise Refused(clause)  # So would it here.
+                if sep.startswith((",", " and")) and re.match(
+                    r"(?i)at (?:this turn's next )?end of combat, ", clause.rpartition(". ")[2]
+                ):
+                    raise Refused(clause)  # And this would happen now.
                 if sep.strip(" .") and re.search(r"\. If you do, [^.]*$", clause):
                     raise Refused(text)  # The rest would happen even if they don't.
                 if sep in (" and ", ", and ") and re.match(r"[^.]*\bunless\b", rest):
@@ -5536,7 +5544,9 @@ def limits(t: Text, effect: str) -> tuple[str, str]:
 
 def clear_it(effect: str) -> bool:
     """Whether "it" is something that the effect names, rather than what the cost was paid with."""
-    first = re.search(r"\b(?:it|its|that)\b", effect)
+    # Not in "damage that would be dealt", or "creatures that attacked".
+    verb = r"would|are|were|was|is|has|have|isn't|aren't|can't|attacked|blocked|entered|died"
+    first = re.search(rf"\b(?:its?|that(?! (?:{verb})\b))\b", effect)
     if not first:
         return True
     before = effect[: first.start()]
@@ -5830,7 +5840,12 @@ def where_any_x(t: Text, m: re.Match[str]) -> list[str]:
         if "{X}" in str(found) or "{X}" in str(t.targets[before:]):
             raise Refused(m[0])
     t.targets[before:] = [re.sub(x, value, s) for s in t.targets[before:]]
-    if sum(bool(re.search(x, s)) for s in found) > 1 and not value.startswith("Stored("):
+    often = sum(bool(re.search(x, s)) for s in found) > 1
+    if (often or "Stored(" in value) and any(
+        re.search(r"Reflexive\(|Delayed\(", s) and re.search(x, s) for s in found
+    ):
+        raise Refused(m[0])  # A number that is kept isn't known to what triggers later.
+    if often and not value.startswith("Stored("):
         # The first of these effects could change what is counted.
         slot = t.new_slot()
         return [
@@ -6068,7 +6083,15 @@ REFERS = r"\b(?:it|its|that|those|them|they|this way)\b"
 def reflexive(t: Text, text: str) -> str:
     if t.targets or re.search(REFERS, text):
         raise Refused(f"what it is about: {text!r}")
-    return f"Reflexive(body: {Text(t.cards).body(text + '.')})"
+    body = Text(t.cards).body(text + ".")
+    if not (told := set(re.findall(r'Stored\("([^"]+)"\)', body))):
+        return f"Reflexive(body: {body})"
+    # Numbers aren't kept for what triggers, but X is.
+    slot = told.pop()
+    now = f'Stored("{slot}")'
+    if told or re.search(r"\bX\b", body) or f'"{slot}"' in body.replace(now, ""):
+        raise Refused(f"which number: {text!r}")
+    return f"Reflexive(body: {body.replace(now, 'X')}, x: {now})"
 
 
 @rule(r"you may ((?:sacrifice|discard|exile|pay) [^.]+)\. When you do, (.+)")
