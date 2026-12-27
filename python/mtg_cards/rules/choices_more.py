@@ -364,7 +364,7 @@ def piles(t: Text, m: re.Match[str]) -> list[str]:
         chooser, rest = "You", rest.replace("put one pile", "put that pile", 1)
     else:
         chooser = None
-    if not chooser or them == (chooser == "Opponents") or " pile of " in rest:
+    if not chooser or them != (chooser == "You") or " pile of " in rest:
         raise Refused("who chooses")
     found = [does for pattern, does in WITH_PILES if re.fullmatch(pattern, rest)]
     if not found:
