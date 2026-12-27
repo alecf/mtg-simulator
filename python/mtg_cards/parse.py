@@ -913,6 +913,10 @@ class Text(State):
             return "HowMuch(when: LosesLife(who: Opponents))"
         if re.fullmatch(r"creatures? that attacked this turn", p):
             return "AttackedWith(Players)"  # Whatever has become of them.
+        if m := re.fullmatch(
+            r"(.+?) that entered(?: the battlefield)? under your control this turn", p
+        ):
+            return f"HowOften(when: {self.moved_then(m[1], 'to: Battlefield', True)})"
         return None
 
     def new_slot(self) -> str:
@@ -1800,7 +1804,10 @@ class Text(State):
                     except Refused as e:
                         failed = e
                         continue
-                    t, effect = u, effect[c.end() :]
+                    said, effect = effect[3 : c.start()], effect[c.end() :]
+                    if t.it is None and re.match(r"~ (?!and\b)", said) and u.it is None:
+                        u.it = "This"  # "If this didn't attack, put a counter on it".
+                    t = u
                     break
                 else:
                     raise failed
@@ -2666,6 +2673,8 @@ def subject(t: Text, m: re.Match[str]) -> str:
         return t.player(m[1])
     # "Draws" goes on about the player before, and "draw" is about you.
     verb = m[0].split(" ")[0]
+    if t.subject and t.subject == t.notes.get("each of them"):
+        return t.subject  # "Two target players each draw a card and lose 1 life".
     if verb.endswith("s") and not verb.endswith("ss"):
         if t.subject in (None, "You"):
             raise Refused(f"who {verb}")
@@ -2885,7 +2894,7 @@ def lose_until(t: Text, m: re.Match[str]) -> list[str]:
     r"(?:(you|target player|target opponent) )?gains? control of (.+?)(?: (until end of turn|for as long as .+))?"
 )
 def control(t: Text, m: re.Match[str]) -> list[str]:
-    who = t.player(m[1]) if m[1] else "You"
+    who = subject(t, m)  # "That player untaps it and gains control of it".
     if " for as long" in m[2] or ("~" in m[2] and who == "You"):
         raise Refused(m[2])
     if m[3] and m[3] not in DURATIONS:
@@ -2942,6 +2951,10 @@ def sacrifice(t: Text, m: re.Match[str]) -> list[str]:
     n = "" if other or t.amount(m[2]) == "N(1)" else f", count: {t.amount(m[2])}"
     if "control" in m[3]:
         raise Refused(m[3])
+    if other and t.targets and not t.players[-1]:
+        other = ["Not(Among(Target(0)))"]  # "Its controller sacrifices another land".
+        if len(t.targets) > 1:
+            raise Refused(m[0])
     return [f"Sacrifice(who: {who}, what: {listing(t.filters(m[3]) + other)}{n})"]
 
 
@@ -7075,7 +7088,11 @@ class Parser(Card):
                 raise Refused("modes and more")
             body = t.modal(*split_modes(said[0]))
         else:
-            body = t.finish([e for s in said for e in t.effects(s)])
+            found: list[str] = []
+            for s in said:
+                t.subject = None  # A paragraph begins anew.
+                found += t.effects(s)
+            body = t.finish(found)
         return body, t.used_x
 
 

@@ -223,7 +223,7 @@ def becomes_copy(t: Text, m: re.Match[str]) -> list[str]:
         raise Refused(m[0])
     what = t.thing(m[2])
     first = len(t.targets)
-    said = m[3]
+    said, first_ = m[3], []
     if re.search(r"\b(?:another|a second) target\b", said) and first:
         # Other than the one that becomes a copy.
         if what != "Target(0)" or first != 1 or "max" in t.targets[0]:
@@ -232,15 +232,33 @@ def becomes_copy(t: Text, m: re.Match[str]) -> list[str]:
         t.targets[-1] = re.sub(r"^\(what: \[(.+?)\](?=[,)][^\]]*$)", r"(what: [\1, Not(Among(Target(0)))]", t.targets[-1])  # fmt: skip
         if "Not(Among(Target(0)))" not in t.targets[-1]:
             raise Refused("other than which")
+    elif what == "This" and (o := re.fullmatch(r"(up to one )?(?:an)?other target (.+)", said)):
+        # Other than this, whatever the event was about.
+        of = t.target(f"{o[1] or ''}target {o[2]}")
+        t.targets[-1] = t.targets[-1].replace("(what: [", "(what: [Other, ", 1).replace(", ]", "]")
+    elif what == "This" and (o := re.fullmatch(r"another (.+? you control)", said)):
+        slot = t.new_slot()
+        first_ = [f'Choose(from: {listing([*t.filters(o[1]), "Other"])}, slot: "{slot}")']
+        of = f'Slot("{slot}")'
+    elif said == "that card" and re.match(r"Moves\(.*to: Graveyard\)$", t.when):
+        if t.it != "Triggering" or t.together or t.targets:
+            raise Refused(said)
+        of = "Now(Triggering)"
     else:
         of = t.thing(said)
     if of.startswith("All("):
         raise Refused(said)
-    but = f", except: {excepting(t, m[5])}" if m[5] else ""
+    but_ = m[5]
+    if what == "This":
+        # "He" is the one that becomes the copy.
+        but_ = but_ and re.sub(r"(?<!\w)~ (?=(?:has|is|isn't|loses|enters)\b)", "it ", but_)
+        but_ = but_ and re.sub(r"(?<!\w)~ name is", "its name is", but_)
+        t.unclear |= bool(t.targets) or t.it not in (None, "This")  # What "it" is from here on.
+    but = f", except: {excepting(t, but_)}" if but_ else ""
     lasts = m[1] or m[4]
     until = f", until: {DURATIONS[lasts]}" if lasts else ""
     who = "" if what == "This" else f"what: {what}, "
-    return [f"BecomeCopy({who}of: {of}{but}{until})"]
+    return [*first_, f"BecomeCopy({who}of: {of}{but}{until})"]
 
 
 def excepting(t: Text, text: str) -> str:
