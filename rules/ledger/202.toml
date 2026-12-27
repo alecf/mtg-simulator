@@ -11,6 +11,8 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/wanted_too.rs::an_exact_mana_cost",
+  "python/tests/test_rules_statics_newer.py::test_its_own_mana_cost",
+  "python/tests/test_rules_statics_newer.py::test_symbols_in_a_mana_cost",
 ]
 
 ["202.1a"]

@@ -208,6 +208,7 @@ tests = [
   "crates/cards/tests/rules/entering.rs::counters_that_cant_be_put",
   "crates/cards/tests/rules/entering.rs::doubled_counters",
   "crates/cards/tests/rules/entering.rs::enters_with_counters",
+  "python/tests/test_rules_statics_single.py::test_counters_of_every_kind",
 ]
 
 ["122.6a"]

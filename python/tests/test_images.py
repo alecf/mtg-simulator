@@ -128,6 +128,22 @@ def test_each_side_has_its_picture() -> None:
     assert shown(deck, "Insectile Aberration") == "isd/51/1"
 
 
+def test_what_meld_cards_are_together_has_its_picture() -> None:
+    """From the same set, though no deck names it. [CR 713.1]"""
+    whole = printed("Chittering Host", "emn", "96b", id="host")
+    part = {"id": "host", "component": "meld_result", "name": "Chittering Host"}
+    rats = printed("Graf Rats", "emn", "91a", id="rats", all_parts=[part])
+
+    class WithRats(Scryfall):
+        CARDS = [rats, whole]
+
+    images = Images({"Graf Rats": None}, WithRats())
+    images.load()
+    path = images.path("Chittering Host")
+    assert path is not None and images.read(path) == b"https://img/emn/96b"
+    assert images.missing == []
+
+
 def test_a_part_of_another_card_comes_last() -> None:
     cards = list(reversed(Scryfall.CARDS))
     found = match("Lightning Bolt", cards)

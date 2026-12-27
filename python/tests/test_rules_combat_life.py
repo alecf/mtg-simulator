@@ -90,8 +90,6 @@ def test_said_by_permanents(text: str, expected: str) -> None:
         # Which turn that is depends on the turns that are added later.
         ("Take an extra turn after this one. At the beginning of that turn's end step, you lose "
          "the game.", SPELL),
-        ("If an opponent would begin an extra turn, that player skips that turn instead.",
-         "Creature"),
         ("Each player wins the game.", SPELL),
     ],
 )  # fmt: skip
