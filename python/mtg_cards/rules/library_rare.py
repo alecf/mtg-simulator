@@ -120,6 +120,9 @@ def counters_on_this(t: Text, m: re.Match[str]) -> str:
 
 @more("condition", r"you sacrificed an? (creature|permanent|land|artifact|enchantment) this way")
 def you_gave_one(t: Text, m: re.Match[str]) -> str:
+    before = re.split(rf"(?i)if (?:you|that player|they) {m[0][4:]}", t.cards.about)[0]
+    if not re.search(r"(?i)sacrifices? [^.]*(?:\.[^.]*)?$", before) or "discard" in before:
+        raise Refused(m[0])
     kind = [] if m[1] == "permanent" else t.filters(m[1])
     return f'Is(Those(Slot("fallen"), {listing([*kind, "ControlledBy(You)"])}), [])'
 
