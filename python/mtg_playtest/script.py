@@ -17,7 +17,7 @@ import mtg_sim
 from mtg_sim import _native
 
 from .decks import Imported
-from .session import Session, label, variant
+from .session import Session, halves_of, label, variant
 
 Json = Any
 
@@ -28,7 +28,7 @@ Set up, before anything else (zones: board hand graveyard exile library):
   opp hand: Shock; 2 Island      me library: Shock; Island   top card first, then 30 Wastes
   me life: 5      me lands: 2 Island   instead of 4 of each basic, untapped      start: opp upkeep   instead of my main phase
 Do. All of it resolves, unless the line ends with ` ...`; then `resolve` does:
-  cast X    cast X -> A; opp; 3; yes    activate X    activate X #2 -> A (its second one)    cast Ice   (of Fire // Ice)    play X    opp cast Shock -> Hill Giant
+  cast X    cast X -> A; opp; 3; yes    activate X    activate X #2 -> A (its second one)    cast Ice   (of Fire // Ice; so with a back or an Adventure)    play X    opp cast Shock -> Hill Giant
   attack X; Y    attack X | Wall blocks X   (or Wall cant block X)    attack X at Jace    to end   (also: my/opp upkeep draw main combat main2 end)
 After `->` come the answers to all questions, in order: a name, me, opp, yes, no, a number (X), mode 2, kicked, alt
 (another cost), red, or words of the option. Not given: yes to "may", the least of anything else, no kicker.
@@ -377,9 +377,20 @@ class Table:
         for i, o in enumerate(d["kind"]["Choose"]["options"]):
             kind, v = variant(o)
             obj: Any = v if isinstance(v, int) else (v or {}).get("obj", (v or {}).get("card"))
-            if kind in kinds and obj in cards and same(self.half(cards[obj], v), name):
-                out.append(i)
+            if kind in kinds and obj in cards:
+                other = self.side(cards[obj], v)
+                if same(self.half(cards[obj], v), name) or other and same(other, name):
+                    out.append(i)
         return out
+
+    @staticmethod
+    def side(o: Json, option: Any) -> str | None:
+        """The name of the back or the Adventure, if that is what is cast."""
+        form = option.get("form") if isinstance(option, dict) else None
+        sides = halves_of(o)
+        n = form.get("Side", 0) if isinstance(form, dict) else 0
+        name: str | None = sides[n - 1]["name"] if 0 < n <= len(sides) else None
+        return name
 
     @staticmethod
     def half(o: Json, option: Any) -> str:
