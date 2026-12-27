@@ -6028,7 +6028,9 @@ def own_cost(t: Text, text: str) -> list[str]:
 @rule(r"you may (exile [^.]+ from your graveyard)\. If you do, (.+)")
 @rule(r"((?:sacrifice|discard) [^.]+)\. If you do, (.+)")
 def if_done(t: Text, m: re.Match[str]) -> list[str]:
-    if re.search(REFERS, m[2]) or t.targets:
+    # "Search your library for a card, reveal it": that is the card that was found.
+    about = re.search(REFERS, m[2]) and not m[2].startswith("search your library for ")
+    if about or t.targets:
         raise Refused(f"what it is about: {m[2]!r}")
     must = "" if m[0].startswith("you may") else "must: true, "
     paid = own_cost(t, m[1])
