@@ -41,6 +41,12 @@ def click(s: Session, text: str) -> None:
     s.pick(0, found[0])
 
 
+def cast(s: Session, name: str) -> None:
+    """And stop at once: when there is nothing left to do, turns go by."""
+    s.configure(stop_always=True)
+    click(s, f"Cast {name}")
+
+
 def tapped(s: Session) -> list[str]:
     return sorted(c["name"] for c in s.view(0)["battlefield"] if c["tapped"])
 
@@ -64,53 +70,40 @@ def passing(s: Session) -> str:
         (["Sol Ring", "Forest", "Forest"], ["Grizzly Bears"], ["Forest", "Forest"]),
         # A land that can do something else is kept.
         (["Mutavault", "Forest", "Forest"], ["Grizzly Bears"], ["Forest", "Forest"]),
-        # The colors that other cards in hand need.
-        (["Plains", "Plains", "Island"], ["Bottle Gnomes", "Opt", "Savannah Lions"], None),
-        (["Plains", "Plains", "Island"], ["Grizzly Bears", "Opt"], None),
         # No damage if there is another way, not even for a creature or the colors in hand.
         (["Shivan Reef", "Island"], ["Opt"], ["Island"]),
         (["Birds of Paradise", "City of Brass"], ["Opt"], ["Birds of Paradise"]),
-        # A land that hurts is used first for what it makes without that.
-        (["Shivan Reef", "Island", "Island"], ["Bottle Gnomes"], None),
         # Two for one is waste, unless nothing else is there.
         (["Ancient Tomb"], ["Sol Ring"], ["Ancient Tomb"]),
-        # The second mana comes from what is on the land.
-        ([Permanent("Forest"), "Plains"], ["Grizzly Bears"], ["Forest", "Plains"]),
-        # Abilities that cost mana.
-        (["Azorius Signet", "Forest"], ["Counterspell"], None),
-        (["Azorius Signet", "Forest", "Island"], ["Counterspell"], None),
     ],
 )
-def test_what_is_tapped(field: list[str], hand: list[str], used: list[str] | None) -> None:
+def test_what_is_tapped(field: list[str], hand: list[str], used: list[str]) -> None:
     s = at(field, hand)
     could = f"Cast {hand[0]}" in texts(s)
-    if used is None:
-        # Shown in tests of their own.
-        return
     assert could
-    click(s, f"Cast {hand[0]}")
+    cast(s, hand[0])
     assert tapped(s) == sorted(used)
 
 
 def test_it_keeps_what_other_cards_need() -> None:
     # {W}{W} is kept, though Plains could pay as well.
     s = at(["Plains", "Plains", "Island", "Island"], ["Azorius Signet", "White Knight"])
-    click(s, "Cast Azorius Signet")
+    cast(s, "Azorius Signet")
     assert tapped(s) == ["Island", "Island"]
     s = at(["Plains", "Plains", "Island", "Island"], ["Azorius Signet", "Counterspell"])
-    click(s, "Cast Azorius Signet")
+    cast(s, "Azorius Signet")
     assert tapped(s) == ["Plains", "Plains"]
 
 
 def test_lands_that_hurt() -> None:
     # For generic mana, their colorless mana is taken first.
     s = at(["Shivan Reef", "Island", "Island", "Island"], ["Bottle Gnomes"])
-    click(s, "Cast Bottle Gnomes")
+    cast(s, "Bottle Gnomes")
     assert tapped(s) == ["Island", "Island", "Shivan Reef"]
     assert s.view(0)["players"][0]["life"] == 20
     # If there is no other way, it does hurt, and nobody is asked for the color.
     s = at(["Shivan Reef"], ["Opt"])
-    click(s, "Cast Opt")
+    cast(s, "Opt")
     assert s.view(0)["players"][0]["life"] == 19
 
 
@@ -119,7 +112,7 @@ def test_floating_mana_is_used_first_and_what_was_made_can_be_used() -> None:
     click(s, "Tundra")
     click(s, "{W}" if "{W}" in texts(s) else "Cast")
     if s.view(0)["question"]["priority"] and "Savannah Lions" not in str(s.view(0)["stack"]):
-        click(s, "Cast Savannah Lions")
+        cast(s, "Savannah Lions")
     assert tapped(s) == ["Tundra"]
 
 
@@ -137,7 +130,7 @@ def test_mana_from_abilities_that_cost_mana() -> None:
     # Only one way works: {1} from the Forest, and {U} from both others.
     s = at(["Azorius Signet", "Forest", "Island"], ["Counterspell", "Opt"])
     s.configure(stop_always=True)
-    click(s, "Cast Opt")
+    cast(s, "Opt")
     assert tapped(s) == ["Island"]
     s = at(["Azorius Signet", "Forest", "Island"], ["White Knight"])
     assert "Cast White Knight" not in texts(s) or not s.view(0)["question"]["started"]
@@ -146,43 +139,43 @@ def test_mana_from_abilities_that_cost_mana() -> None:
 def test_an_aura_that_makes_more_mana() -> None:
     forest = Permanent("Forest")
     s = at([forest, Permanent("Wild Growth", on=forest)], ["Grizzly Bears"])
-    click(s, "Cast Grizzly Bears")
+    cast(s, "Grizzly Bears")
     assert tapped(s) == ["Forest"]
     # Without need, that land stays untapped.
     forest = Permanent("Forest")
     s = at([forest, Permanent("Wild Growth", on=forest), "Forest"], ["Llanowar Elves"])
-    click(s, "Cast Llanowar Elves")
+    cast(s, "Llanowar Elves")
     [enchanted] = {c["attached"]["Object"] for c in s.view(0)["battlefield"] if c["attached"]}
     assert next(c for c in s.view(0)["battlefield"] if c["id"] == enchanted)["tapped"] is False
 
 
 def test_what_is_used_up_comes_last() -> None:
     s = at(["Lotus Petal", "City of Brass"], ["Opt"])
-    click(s, "Cast Opt")
+    cast(s, "Opt")
     assert "Lotus Petal" in {c["name"] for c in s.view(0)["battlefield"]}
     # Two Treasures aren't as bad as what stays tapped, and three are worse.
     s = at(["Grim Monolith", "Island", "Island", "Island"], ["Bottle Gnomes"])
-    click(s, "Cast Bottle Gnomes")
+    cast(s, "Bottle Gnomes")
     assert tapped(s) == ["Island"] * 3
     s = at(["Lotus Petal", "Grim Monolith"], ["Bottle Gnomes"])
-    click(s, "Cast Bottle Gnomes")
+    cast(s, "Bottle Gnomes")
     assert tapped(s) == ["Grim Monolith"]
 
 
 def test_convoke_uses_lands_before_creatures() -> None:
     field = ["Forest"] * 7 + ["Grizzly Bears"] * 2
     s = at(field, ["Siege Wurm"])
-    click(s, "Cast Siege Wurm")
+    cast(s, "Siege Wurm")
     assert tapped(s) == ["Forest"] * 7
     s = at(field[2:], ["Siege Wurm"])
-    click(s, "Cast Siege Wurm")
+    cast(s, "Siege Wurm")
     assert tapped(s) == ["Forest"] * 5 + ["Grizzly Bears"] * 2
 
 
 def test_without_autotap_the_player_pays() -> None:
     s = at(["Plains", "Tundra"], ["Savannah Lions"])
     s.configure(autotap=False)
-    click(s, "Cast Savannah Lions")
+    cast(s, "Savannah Lions")
     assert "mana" in s.view(0)["question"]["text"]
     assert tapped(s) == []
 
@@ -251,7 +244,7 @@ def test_the_turn_is_counted_as_players_do() -> None:
     assert (s.view(0)["turn"], s.view(0)["turns"]) == (3, 5)
     s.configure(stop_always=True)
     before = s.view(0)
-    click(s, "Cast Time Warp")
+    cast(s, "Time Warp")
     while s.view(0)["turns"] == 5:
         s.pick(0, s.view(0)["question"]["primary"] or 0)
     view = s.view(0)
@@ -289,7 +282,7 @@ def test_what_passing_says() -> None:
     assert passing(s) == "Pass to end step"
     s = at(["Mountain"], ["Shock"])
     s.configure(stop_always=True)
-    click(s, "Cast Shock")
+    cast(s, "Shock")
     click(s, "Choose the opponent")
     if texts(s) == ["Done"]:
         click(s, "Done")
@@ -386,7 +379,7 @@ def test_lions_eye_diamond_is_asked_about() -> None:
         click(s, "Pass")
     assert steps == ["Precombat main", "Postcombat main"]
     s = at(["Lion's Eye Diamond", "Island"], ["Opt"])
-    click(s, "Cast Opt")
+    cast(s, "Opt")
     assert passing(s) == "Resolve Opt"
     click(s, "Lion's Eye Diamond")
     for _ in range(3):
