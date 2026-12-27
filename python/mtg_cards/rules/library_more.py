@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import re
+from contextlib import suppress
 from copy import deepcopy
 from dataclasses import replace
 
 from ..parse import COUNTERS, NUM, Parser, Refused, Text, line_rule, listing, more, rule
+from .choices_votes import all_who_want
 from .library import (
     KEPT,
     PLACE,
@@ -160,6 +162,10 @@ def each_may(t: Text, m: re.Match[str]) -> list[str]:
     who, before = t.player(m[1]), (t.that_player, t.players)
     if m[2].startswith("pay ") or re.search(r"\btarget\b", m[0]):
         raise Refused(m[0])
+    if not m[4]:
+        # What all of them can do at once is done after everybody has decided. [CR 101.4]
+        with suppress(Refused):
+            return all_who_want(t, who, m[2])
     slot = t.new_slot()
     one = f'Slot("{slot}")'
     t.that_player, t.players, t.subject = one, [False] * len(t.players), None

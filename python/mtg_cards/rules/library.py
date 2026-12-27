@@ -627,6 +627,9 @@ def entering(t: Text, p: str, who: str, own: bool) -> str:
             theirs = m[1] not in ("your",) or who != "You"
             if m[1] == "your":
                 under = "You"
+            elif m[1].startswith(("target ", "an opponent", "each ", "defending ")):
+                # Somebody else than who puts it there: a `Move` can't say so.
+                raise Refused(f"under whose control: {p!r}")
             elif "owner" in m[1] or (theirs and own):
                 under = "Owner"
             else:
@@ -728,18 +731,22 @@ def named(t: Text, p: str) -> str:
 
     def one(n: str) -> str:
         n = t.cards.name if n == "~" else n
-        if not re.fullmatch(r"[A-Z][\w'’!,./ -]*", n) or '"' in n:
+        if not re.fullmatch(r"[A-Z][\w'’!,./ -]*", n) or re.search(r"\bcards?\b|,$|\. ", n):
             raise Refused(f"name {n!r}")
         return f'Named("{n}")'
 
+    if m := re.fullmatch(r"(.+) or an? (.+ card)", p):
+        # "A card named Halvar, God of Battle or an Equipment card".
+        return one_of([one(m[1]), all_of(kind_of(t, m[2]))])
     m = re.fullmatch(r"(.+) or ([A-Z~].*)", p)
     return one_of([one(m[1]), one(m[2])]) if m else one(p)
 
 
 def kind_of(t: Text, p: str) -> list[str]:
     """What "green creature cards with mana value X or less" are like. Without an article."""
-    # "Instant card or a card with flash": what follows the last is about the last.
-    if len(parts := re.split(r"(?<= card)(?:,? or an? )", p)) > 1:
+    # In "a land card or a card with {X} in its mana cost", only the second one is with that.
+    parts = re.split(r"(?<= card)(?:,? or an? )|(?<= cards)(?:,? and/or )", p)
+    if len(parts) > 1:
         return [one_of([all_of(kind_of(t, x)) for x in parts])]
     out: list[str] = []
     while True:
@@ -805,10 +812,6 @@ def name_chosen(t: Text, chosen: bool) -> str:
 def plain_kind(t: Text, p: str) -> list[str]:
     if p in ("card", "cards"):
         return []
-    # "Basic land cards and/or Gate cards".
-    parts = re.split(r"(?<= cards)(?:,? and/or )", p)
-    if len(parts) > 1:
-        return [one_of([all_of(kind_of(t, x)) for x in parts])]
     if m := re.fullmatch(r"basic ([A-Z]\w+)((?:, [A-Z]\w+)*),? or ([A-Z]\w+) (cards?)", p):
         names = [m[1], *re.findall(r"[A-Z]\w+", m[2]), m[3]]
         return ["Supertype(Basic)", one_of([t.subtype(n) for n in names])]
