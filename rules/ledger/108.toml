@@ -50,6 +50,7 @@ tests = [
   "crates/cards/tests/rules/ante.rs::changing_owners",
   "crates/cards/tests/rules/upheaval.rs::everybody_goes_home",
   "crates/cards/tests/rules/x.rs::a_trigger_in_the_graveyard",
+  "python/tests/test_rules_statics_newer.py::test_what_is_somebody_elses",
 ]
 
 ["108.3a"]

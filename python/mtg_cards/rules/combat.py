@@ -13,8 +13,10 @@ from mtg_cards.parse import (
     NUM,
     Refused,
     Text,
+    all_of,
     listing,
     more,
+    one_of,
     rule,
 )
 
@@ -54,12 +56,30 @@ def optional(p: str) -> bool:
     return bool(re.search(r"\b(?:may|unless|instead|if|then|would)\b", p))
 
 
+def either_quality(t: Text, p: str) -> list[str]:
+    """ "Red or artifact": one word for each."""
+    both = re.fullmatch(r"([a-z]+) (instant or sorcery)", p)
+    if both and (color := t.adjective(both[1])):
+        return [color, *t.noun(both[2], card=True)]  # It is said of both.
+    if re.search(r"(?<!,)(?<! or) (?!or )", p):
+        raise Refused(p)
+    kinds = [t.adjective(w) or all_of(t.noun(w, card=True)) for w in re.split(r",? or |, ", p)]
+    if len(kinds) < 2 or any(k in ("Other", "Token") for k in kinds):
+        raise Refused(p)
+    return [one_of(kinds)]
+
+
 # ---- To whom ----
 
 
 def aim(t: Text, phrase: str, divide: str | None = None) -> str:
     """Announces a target of any kind: "any other target", "up to two target creatures"."""
     p = phrase.strip()
+    if m := re.fullmatch(r"any target that isn't (?:an? )?([\w-]+)", p):
+        kind = "Commander" if m[1] == "commander" else all_of(t.noun(m[1]))
+        t.targets.append(f"(what: [AnyTarget, Not({kind})])")
+        t.players.append(True)
+        return f"Target({len(t.targets) - 1})"
     p = re.sub(r"^any (other )?target$", r"\1target", p)
     p = re.sub(r"^(?:each of )", "", p)
     m = re.fullmatch(
@@ -82,7 +102,8 @@ def aim(t: Text, phrase: str, divide: str | None = None) -> str:
         elif t.spell or t.it not in (None, "This"):
             raise Refused("other than which")
         else:
-            what.append("Other")
+            # No player is another object: `Other` would leave them out.
+            what.append("Not(This)" if player else "Other")
     limits = ""
     if many in SEVERAL:
         least, most = SEVERAL[many]
@@ -160,6 +181,11 @@ def both_kinds(t: Text, p: str, source: str) -> str:
 def others(t: Text, m: re.Match[str]) -> str:
     """Other than the player that this has been about, who is you if there is none."""
     return f"All([Player, Not(Among({t.that_player or 'You'}))])"
+
+
+@more("player", r"each of your opponents")
+def each_opponent(t: Text, m: re.Match[str]) -> str:
+    return "Opponents"
 
 
 @more("player", r"each other opponent")
