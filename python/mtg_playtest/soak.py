@@ -46,8 +46,8 @@ Json = Any
 ROOT = Path(__file__).resolve().parents[2]
 KEPT = ROOT / "target/soak"
 STAGES = ("bare", "page", "promises")
-#: One core each, on a computer that others use too.
-WORKERS = 4
+#: One core and up to `FAT` megabytes each, on a computer that others use too.
+WORKERS = 1
 #: Seconds of processor time for one answer, and in all for one job, after which something is wrong.
 SLOW, HANGS = 2.0, 240.0
 #: Megabytes that one program may hold. They need 750, and up to 1800 for a while if a card's name is
