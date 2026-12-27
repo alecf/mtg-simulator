@@ -1,6 +1,6 @@
 // Kaya, Bane of the Dead | 847652ca
 // despite: it asks for no target itself
-(name: "Kaya, Bane of the Dead", mana_cost: "{3}{W/B}{W/B}{W/B}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Kaya"], loyalty: 7, abilities: [TargetAsThough(what: [OneOf([Opponent, ControlledBy(Opponents)])], lacks: Hexproof), Activated(cost: [Loyalty(N(-3))], body: (targets: [(what: [Type(Creature)])], effects: [Move(what: Target(0), to: Exile)]))])
+(name: "Kaya, Bane of the Dead", mana_cost: "{3}{W/B}{W/B}{W/B}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Kaya"], loyalty: 7, abilities: [TargetAsThough(what: [Opponent], lacks: Hexproof), TargetAsThough(what: [ControlledBy(Opponents)], lacks: Hexproof), Activated(cost: [Loyalty(N(-3))], body: (targets: [(what: [Type(Creature)])], effects: [Move(what: Target(0), to: Exile)]))])
 
 - nothing is safe
 me: Kaya, Bane of the Dead (loyalty 7)
