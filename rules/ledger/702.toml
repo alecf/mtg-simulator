@@ -1705,7 +1705,7 @@ tests = [
 hash = "4b234ae97e3d"
 status = "implemented"
 code = [
-  "crates/engine/src/frame.rs",
+  "crates/engine/src/frame.rs::before",
 ]
 tests = [
   "crates/cards/tests/rules/phasing.rs::skipping_the_untap_step",
@@ -4755,7 +4755,7 @@ code = [
   "crates/engine/src/casual.rs::conspire",
   "crates/engine/src/casual.rs::name_agendas",
   "crates/engine/src/casual.rs::unnamed",
-  "crates/engine/src/frame.rs",
+  "crates/engine/src/frame.rs::before",
   "crates/engine/src/new_games.rs::put_card",
 ]
 tests = [
