@@ -153,19 +153,19 @@ STANDS = {
     "attacking": "Attacking", "blocking": "Blocking", "tapped": "Tapped", "untapped": "Untapped",
     "blocked": "Blocked", "enchanted": 'enchanted', "equipped": "equipped",
     "attacking or blocking": "OneOf([Attacking, Blocking])",
+    "enchanted or equipped": "",
 }  # fmt: skip
 
 
 @more("filters", rf"(.+?) that(?:'s| is|'re| are) ({'|'.join(STANDS)})")
 def that_stands(t: Text, m: re.Match[str]) -> list[str]:
-    if m[2] in ("enchanted", "equipped"):
-        return [*t.filters(m[1]), is_attached(m[2])]
+    if m[2] in ("enchanted", "equipped", "enchanted or equipped"):
+        return [*t.filters(m[1]), one_of([is_attached(w) for w in m[2].split(" or ")])]
     return [*t.filters(m[1]), STANDS[m[2]]]
 
 
 def is_attached(word: str) -> str:
-    """No filter says "has an Aura on it" in so many words."""
-    raise Refused(word)
+    return f'Among(Host(All([Subtype("{"Aura" if word == "enchanted" else "Equipment"}")])))'
 
 
 @more(

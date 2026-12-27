@@ -1,0 +1,12 @@
+// Vivien, Monsters' Advocate | 49332d4b
+// despite: MayPlayFrom is a may
+(name: "Vivien, Monsters' Advocate", mana_cost: "{3}{G}{G}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Vivien"], loyalty: 3, abilities: [Shows(what: Top(), to: You), MayPlayFrom(from: Library, what: [Type(Creature), Not(Type(Land))]), Activated(cost: [Loyalty(N(1))], body: (effects: [Create(token: New(colors: [Green], types: [Creature], subtypes: ["Beast"], power: N(3), toughness: N(3)), slot: "made"), ChooseWord(from: Named(["reach", "vigilance", "trample"]), slot: "it"), If(cond: Chose("it", "reach"), then: [PutCounters(kind: "reach", on: Slot("made"))]), If(cond: Chose("it", "vigilance"), then: [PutCounters(kind: "vigilance", on: Slot("made"))]), If(cond: Chose("it", "trample"), then: [PutCounters(kind: "trample", on: Slot("made"))])])), Activated(cost: [Loyalty(N(-2))], body: (effects: [Delayed(this_turn: true, next: true, ability: (when: Casts(who: You, what: [Type(Creature)]), body: (effects: [Search(what: [Type(Creature), ManaValue(Lt, ManaValue(Triggering))], slot: "it"), Move(what: Slot("it"), to: Battlefield), Shuffle()])))]))])
+
+- a creature on top
+me: Vivien, Monsters' Advocate (loyalty 3)
+me library: Hill Giant; Shock
+= me saw Hill Giant
+= opp unseen Hill Giant
+cast Hill Giant
+= me board Vivien, Monsters' Advocate; Hill Giant
+= me cant cast Shock

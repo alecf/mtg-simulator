@@ -7,7 +7,7 @@ from typing import Any
 
 import pytest
 
-from mtg_playtest import batch, cards, examine, script
+from mtg_playtest import batch, cards, examine, pool, script
 from mtg_playtest.batch import Book, attempt, carried, entries, text_hash
 from mtg_playtest.oracle import Texts
 from mtg_sim import _native, library
@@ -19,6 +19,17 @@ def outcome(lines: str) -> str | None:
 
 
 # ---- The language of tests ----
+
+
+def test_who_can_block_and_how_many_targets() -> None:
+    menace = "me: Boggart Brute\nopp: Hill Giant; Serra Angel\n"
+    assert outcome(menace + "attack Boggart Brute | Hill Giant blocks Boggart Brute")
+    flying = "me: Serra Angel\nopp: Hill Giant; Wind Drake\nattack Serra Angel | "
+    assert outcome(flying + "Hill Giant cant block Serra Angel\n= opp life 16") is None
+    assert "can block" in (outcome(flying + "Wind Drake cant block Serra Angel") or "")
+    shock = "me hand: Shock\n= cast Shock targets me; opp "
+    assert outcome(shock + "(1 to 1)") is None
+    assert outcome(shock + "(0 to 1)")
 
 
 @pytest.mark.parametrize(
@@ -56,6 +67,9 @@ def outcome(lines: str) -> str | None:
         # More than has to be chosen, of several.
         "me hand: Copy Enchantment\nopp: Glorious Anthem; Glorious Anthem; Leyline of Sanctity\n"
         "cast Copy Enchantment -> Leyline of Sanctity\n= me board Leyline of Sanctity",
+        # Whom something can attack, and how many of its abilities can be activated.
+        "me: Hill Giant\nopp: Jace Beleren\n= me can attack Hill Giant at Jace Beleren",
+        "me: Jace Beleren\n= me can activate Jace Beleren #2\n= me cant activate Jace Beleren #3",
     ],
 )
 def test_what_a_test_can_say(lines: str) -> None:
@@ -69,6 +83,11 @@ def test_what_a_test_can_say(lines: str) -> None:
         ("me hand: Shock\ncast Shock -> opp; yes\n= opp life 18", "never asked for: yes"),
         ("me hand: Shock\ncast Shock -> Hill Giant\n= opp life 18", "never asked for: Hill Giant"),
         ("me: Hill Giant\ncast Hill Giant\n= opp life 18", "can't cast Hill Giant"),
+        ("me: Jace Beleren\n= me cant activate Jace Beleren #2", "it can"),
+        (
+            "me: Hill Giant\nopp: Jace Beleren\n= me cant attack Hill Giant at Jace Beleren",
+            "it can",
+        ),
         ("me: Hill Gient\n= opp life 20", "there are Hill Giant"),
         ("me: Hill Giant\nattack Hill Giant", "it checks nothing"),
         ("me: Hill Giant\n= Hill Giant glows", "unknown"),
@@ -303,3 +322,17 @@ def test_any_number_is_not_the_number_99() -> None:
     ron = '(name: "A", abilities: [Spell(targets: [(what: [Type(Land)], max: N(99))])])'
     done = [what for what, _, _ in examine.mutants(ron, [(0, len(ron))]) if "place of" in what]
     assert len(done) == 1 and done[0].startswith("N(1) ")
+
+
+def test_the_library_leaves_out_what_was_written_by_hand(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Else there are two versions of a card, and a correction to one of them may change nothing."""
+    path = tmp_path / "library.ron"
+    by_hand = next(iter(library.written))
+    library.write(
+        {by_hand: library.written[by_hand], "Of the Parser": '(name: "Of the Parser")'}, path
+    )
+    monkeypatch.setattr(library, "PATH", path)
+    pool.write({}, Texts())
+    assert library.read(path).keys() == {"Of the Parser"}

@@ -1,0 +1,18 @@
+// Kasmina, Enigma Sage | b6b5acb6
+(name: "Kasmina, Enigma Sage", mana_cost: "{1}{G}{U}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Kasmina"], loyalty: 2, abilities: [Static(what: [Type(Planeswalker), ControlledBy(You), Other], does: [GainLoyalty(This)]), Activated(cost: [Loyalty(N(2))], body: (effects: [Act(act: Scry, count: N(1))])), Activated(cost: [Loyalty(Times(-1, X))], body: (effects: [Create(token: New(colors: [Green, Blue], types: [Creature], subtypes: ["Fractal"], power: N(0), toughness: N(0)), slot: "it"), PutCounters(kind: "+1/+1", count: X, on: Slot("it"))])), Activated(cost: [Loyalty(N(-8))], body: (effects: [Search(what: [OneOf([Type(Instant), Type(Sorcery)]), SharesColor(This)], slot: "found"), Move(what: Slot("found"), to: Exile, slot: "it"), Shuffle(), CastFree(what: Slot("it"))]))])
+
+- for another
+me: Kasmina, Enigma Sage (loyalty 2); Jace Beleren (loyalty 9)
+opp: Karn, Scion of Urza (loyalty 9)
+me library: Shock; Opt
+activate Jace Beleren #5 -> Opt; Opt
+= Jace Beleren loyalty 1
+
+- a card with a color of hers
+me: Kasmina, Enigma Sage (loyalty 9)
+me library: Shock; Hill Giant; Divination
+activate Kasmina, Enigma Sage #3 -> Divination; Divination
+= me untapped 20
+= me hand 2 Wastes
+= me graveyard Divination
+= Kasmina, Enigma Sage loyalty 1

@@ -1,6 +1,8 @@
 """Mistakes that were found by reading cards against their text: each kind once, so that no rule
 makes it again."""
 
+import re
+
 import pytest
 from combat_texts import meaning, new, refused
 
@@ -145,7 +147,10 @@ def test_each_player_may_do_all_of_it() -> None:
     ],
 )
 def test_the_engine_asks_only_one_player(text: str) -> None:
-    refused(text, "Sorcery")
+    """So they are asked one after the other."""
+    ron = meaning(text, "Sorcery")
+    assert re.search(r'ForEach\(what: (Players|Opponents), slot: "they", do: \[May\(who: Slot', ron)
+    assert ron.count("Players") + ron.count("Opponents") == 1
 
 
 # ---- "Its" and "the rest" ----
@@ -374,9 +379,12 @@ def test_all_that_follows_if_you_do_needs_it() -> None:
         "put it into your hand, then shuffle."
     )
     assert "Shuffle()])]))])" in meaning(text)
-    refused(
+    text = (
         "{1}: Sacrifice a creature. If you do, exile the top card of your library, then you may "
         "play it this turn."
+    )
+    assert 'to: Exile, slot: "it"), Rules(rules: [MayPlay(what: Slot("it"))])])]))])' in meaning(
+        text
     )
 
 

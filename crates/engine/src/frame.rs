@@ -3,7 +3,7 @@
 
 use crate::{
     announce::{Announce, ManaAbility, Pay, What},
-    card::{Ability, Cant, Keyword},
+    card::{Ability, Cant, Keyword, SpecialCost},
     combat::{CombatDamage, Declare},
     commanders::CommanderGame,
     decision::{Choice, Kind, Reason},
@@ -820,13 +820,13 @@ impl Game {
         let extra = self.turn.extra.pop();
         // Even if it is then skipped, that was this player's turn. [CR 614.10]
         let is_extra = extra.is_some();
-        let ExtraTurn { player, skips } = extra.unwrap_or_else(|| {
+        let ExtraTurn { player, skips, with } = extra.unwrap_or_else(|| {
             if first {
                 self.turn.regular = self.turn.active;
             } else {
                 self.turn.regular = self.next_regular();
             }
-            ExtraTurn { player: self.turn.regular, skips: vec![] }
+            ExtraTurn { player: self.turn.regular, skips: vec![], with: vec![] }
         });
         // It is the turn of the whole team if it shares its turns. [CR 805.4, 805.8]
         let player = self.primary(player);
@@ -837,7 +837,7 @@ impl Game {
             }
             return self.turn_passes(player);
         }
-        self.propose(vec![Event::TurnBegins { player, skips, extra: is_extra }]);
+        self.propose(vec![Event::TurnBegins { player, skips, extra: is_extra, with }]);
     }
 
     /// What other players untap during this untap step, because abilities of theirs say so. What
@@ -1036,7 +1036,11 @@ impl Game {
                 }
                 let mut events: Vec<_> = self
                     .apnap()
-                    .filter(|p| self.player(*p).mana.iter().any(|m| m.wears_off(step)))
+                    .filter(|p| {
+                        let changes =
+                            |m: &Mana| self.mana_after(*p, m.clone(), step).as_ref() != Some(m);
+                        self.player(*p).mana.iter().any(changes)
+                    })
                     .map(|player| Event::EmptyMana { player, after: Some(step) })
                     .collect();
                 if step == Step::EndCombat {
@@ -1183,7 +1187,7 @@ impl Game {
             self.players.iter_mut().for_each(|p| p.drew_from_empty = false);
             for id in [&self.battlefield[..], &self.phased_out].concat() {
                 if self.obj(id).touched {
-                    self.objects.get_mut(id).touched = false;
+                    self.objects.aside(id).touched = false;
                 }
             }
             // [CR 312.7, 704.6f]
@@ -1285,7 +1289,8 @@ impl Game {
                 let a = &self.chars(obj).abilities[ability];
                 let x = self.special_of(player, obj, a).expect("it was offered");
                 let given = self.chars(obj).ability_id(ability);
-                let scope = Scope::new(obj, player).given(given);
+                let paying = self.paying_for_special(obj, ability);
+                let scope = Scope::new(obj, player).given(given).paying(paying);
                 let cost = self.concrete(&x.cost, &scope).expect("it was offered");
                 let does = SpecialDoes::Effects(x.effects.clone());
                 self.special(player, cost, scope, does, special.expect("just made"));
@@ -1313,7 +1318,7 @@ impl Game {
             Choice::Door { obj, half } => {
                 let cost = self.unlock_cost(obj, half).expect("it was offered");
                 let does = vec![Event::Door { obj, half, by: player, unlock: true }].into();
-                let scope = Scope::new(obj, player);
+                let scope = Scope::new(obj, player).paying(Paying::Special(SpecialCost::Unlock));
                 self.special(player, cost, scope, does, special.expect("just made"));
             }
             // [CR 116.2i, 901.9]
@@ -1345,7 +1350,7 @@ impl Game {
                 self.special(
                     player,
                     cost,
-                    Scope::new(obj, player),
+                    Scope::new(obj, player).paying(Paying::Special(SpecialCost::TurnFaceUp)),
                     events.into(),
                     special.expect("just made"),
                 );
@@ -1499,19 +1504,20 @@ impl Game {
         let mut out = vec![];
         for player in self.apnap() {
             let p = self.player(player);
-            if self.cant_lose(player) {
-                // Nothing happens, so these aren't actions to repeat. [CR 104.3b, 704.3]
-            } else if p.life <= 0 && !self.outlives(player) {
+            let reason = if p.life <= 0 && !self.outlives(player) {
                 // Of a team, if it shares its life total. [CR 704.6a, 810.8c]
-                out.push(Event::LoseGame { player, reason: LossReason::Life });
+                Some(LossReason::Life)
             } else if p.drew_from_empty {
-                out.push(Event::LoseGame { player, reason: LossReason::EmptyLibrary });
+                Some(LossReason::EmptyLibrary)
             } else if self.counters_on(player.into(), &POISON) >= self.config.deadly_poison() {
                 // [CR 122.1f, 704.5c]
-                out.push(Event::LoseGame { player, reason: LossReason::Poison });
-            } else if self.is_overrun(player) {
-                out.push(Event::LoseGame { player, reason: LossReason::CommanderDamage });
-            }
+                Some(LossReason::Poison)
+            } else {
+                self.is_overrun(player).then_some(LossReason::CommanderDamage)
+            };
+            // If they can't lose, nothing happens, so these aren't actions to repeat. [CR 104.3b, 704.3]
+            let loses = reason.filter(|_| !self.cant_lose(player));
+            out.extend(loses.map(|reason| Event::LoseGame { player, reason }));
             out.extend(self.finished_dungeon(player));
         }
         out.extend(self.finished_schemes());
@@ -1640,7 +1646,7 @@ impl Game {
         let mut legends: BTreeMap<(PlayerId, &str), Vec<ObjId>> = BTreeMap::new();
         for &obj in &self.battlefield {
             let c = self.chars(obj);
-            if c.supertypes.contains(Supertype::Legendary) {
+            if c.supertypes.contains(Supertype::Legendary) && !self.is_beyond_legends(obj) {
                 let p = self.obj(obj).controller.expect("it is a permanent");
                 for name in c.names() {
                     legends.entry((p, name)).or_default().push(obj);
@@ -1688,8 +1694,12 @@ impl Game {
         // [CR 111.7, 407.4, 704.5d, 704.5e, 707.10a]
         let elsewhere = self.players.iter().flat_map(|p| [&p.library, &p.hand, &p.graveyard]);
         let outside = self.players.iter().map(|p| &p.outside); // [CR 707.13]
-        for &obj in elsewhere.chain([&self.exile, &self.ante]).chain(outside).flatten() {
-            let gone = matches!(self.obj(obj).kind, ObjKind::Copy(_) | ObjKind::Token(_));
+        let elsewhere = elsewhere.chain([&self.exile, &self.ante]).chain(outside).flatten();
+        let made = |o: &Object| matches!(o.kind, ObjKind::Copy(_) | ObjKind::Token(_));
+        // Most of the time there is none, which is quickly seen.
+        let any = self.objects.unsettled().any(|o| made(o) && o.zone != Zone::Battlefield);
+        for &obj in elsewhere.filter(|_| any) {
+            let gone = made(self.obj(obj));
             if gone && !self.is_kept_ready(obj) {
                 out.push(Event::Cease { obj });
             }

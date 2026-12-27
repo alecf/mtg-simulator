@@ -16,6 +16,7 @@ from mtg_sim import types as T
 
 SUBTYPES = ["Bear", "Dragon", "Eldrazi", "Elemental", "Elf", "Forest", "Goblin", "Human", "Island"]
 SUBTYPES += ["Mountain", "Plains", "Soldier", "Swamp", "Zombie", "Aura", "Equipment", "Treasure"]
+SUBTYPES += ["Urza's", "Mine", "Tower", "Power-Plant"]
 PARSER = Parser(SUBTYPES)
 
 
