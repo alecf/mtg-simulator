@@ -5,11 +5,13 @@ hash = "724dc5e160d0"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::is_one",
+  "crates/engine/src/card.rs::you",
 ]
 tests = [
   "crates/cards/tests/rules/details.rs::a_player_becomes_the_target",
   "crates/cards/tests/rules/details.rs::the_objects_involved",
   "crates/cards/tests/rules/spells.rs::no_target_no_spell",
+  "crates/cards/tests/rules/wanted_last.rs::what_that_spell_targets",
 ]
 
 ["115.1a"]
@@ -104,6 +106,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/battles.rs::burning_a_battle",
   "crates/cards/tests/rules/spells.rs::any_target",
+  "crates/cards/tests/rules/wanted_last.rs::not_the_target_of_abilities_only",
 ]
 
 ["115.5"]

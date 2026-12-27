@@ -104,6 +104,8 @@ tests = [
   "crates/cards/tests/rules/triggers.rs::dying_together",
   "crates/cards/tests/rules/triggers.rs::one_or_more",
   "crates/cards/tests/rules/wanted_costs.rs::each_creature_that_is_dealt_damage",
+  "crates/cards/tests/rules/wanted_last.rs::damage_dealt_at_once",
+  "crates/cards/tests/rules/wanted_more.rs::together_for_each_player",
   "crates/cards/tests/rules/wanted_too.rs::suspended_for_x",
 ]
 examples = [
@@ -149,9 +151,12 @@ examples = [
 hash = "161ed04ec0be"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::zero",
+  "crates/engine/src/trigger.rs::looks_back",
   "crates/engine/src/trigger.rs::trigger_sources",
 ]
 tests = [
+  "crates/cards/tests/rules/wanted_more.rs::what_does_not_trigger",
   "crates/cards/tests/rules/x.rs::a_trigger_in_the_graveyard",
 ]
 
@@ -296,6 +301,7 @@ tests = [
   "crates/cards/tests/rules/triggers.rs::an_intervening_if",
   "crates/cards/tests/rules/triggers.rs::howling_mine",
   "crates/cards/tests/rules/triggers.rs::two_kicker_costs",
+  "crates/cards/tests/rules/wanted_more.rs::whether_it_was_cast",
 ]
 examples = [
   { hash = "7f06afda6b27", tests = ["crates/cards/tests/rules/triggers.rs::an_intervening_if"] },
@@ -400,6 +406,7 @@ hash = "ea0f49d419d3"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
+  "crates/engine/src/resolve.rs::delayed_one",
   "crates/engine/src/state.rs::new",
   "crates/engine/src/trigger.rs::notice_triggers",
 ]
@@ -419,6 +426,9 @@ tests = [
   "crates/cards/tests/rules/examples.rs::when_it_becomes_untapped",
   "crates/cards/tests/rules/mana.rs::a_trigger_on_spending_mana",
   "crates/cards/tests/rules/triggers.rs::a_delayed_trigger",
+  "crates/cards/tests/rules/wanted_last.rs::a_number_for_later",
+  "crates/cards/tests/rules/wanted_last.rs::an_extra_turn_with_an_end",
+  "crates/cards/tests/rules/wanted_last.rs::each_extra_combat_has_its_own",
 ]
 examples = [
   { hash = "d7426bceed9f", tests = ["crates/cards/tests/rules/examples.rs::what_happened_before_the_delayed_ability"] },
@@ -549,6 +559,7 @@ tests = [
 hash = "7569473024de"
 status = "implemented"
 code = [
+  "crates/engine/src/trigger.rs::all_causes",
   "crates/engine/src/trigger.rs::before_events",
   "crates/engine/src/trigger.rs::looks_back",
   "crates/engine/src/trigger.rs::notice_triggers",
@@ -581,6 +592,7 @@ tests = [
   "crates/cards/tests/rules/triggers.rs::returned_to_the_hand",
   "crates/cards/tests/rules/triggers.rs::sacrificing",
   "crates/cards/tests/rules/wanted_costs.rs::what_it_fought_as_it_died",
+  "crates/cards/tests/rules/wanted_last.rs::an_attacking_creature_dies",
 ]
 examples = [
   { hash = "54c32576f23c", tests = ["crates/cards/tests/rules/triggers.rs::dying_together"] },

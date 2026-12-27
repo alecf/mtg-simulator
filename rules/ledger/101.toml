@@ -19,7 +19,9 @@ code = [
   "crates/engine/src/card.rs::def",
   "crates/engine/src/card.rs::zero",
   "crates/engine/src/limits.rs::cant_be_caused",
+  "crates/engine/src/limits.rs::cant_be_sacrificed",
   "crates/engine/src/limits.rs::cant_happen",
+  "crates/engine/src/limits.rs::cant_pay_with",
   "crates/engine/src/limits.rs::cant_play_land",
   "crates/engine/src/limits.rs::cants",
   "crates/engine/src/limits.rs::searchable",
@@ -41,6 +43,8 @@ tests = [
   "crates/cards/tests/rules/permissions.rs::paying_to_ignore_an_effect",
   "crates/cards/tests/rules/schemes.rs::schemes_that_cannot_be_set_in_motion",
   "crates/cards/tests/rules/spell_keywords.rs::split_second_and_casting_for_free",
+  "crates/cards/tests/rules/wanted_extra.rs::what_cant_be_paid_with",
+  "crates/cards/tests/rules/wanted_more.rs::what_cannot_be_sacrificed",
   "crates/cards/tests/rules/wanted_too.rs::it_cannot_phase_in",
   "crates/cards/tests/rules/wanted_too.rs::not_caused_by_opponents",
   "crates/cards/tests/rules/wanted_too.rs::not_during_the_first_turns",
@@ -102,6 +106,7 @@ tests = [
   "crates/cards/tests/rules/triggers.rs::the_order_of_triggers",
   "crates/cards/tests/rules/two_headed.rs::teams_choose_who_goes_first",
   "crates/cards/tests/rules/unnoticed.rs::blocks_in_turn_order_from_anywhere",
+  "crates/cards/tests/rules/wanted_last.rs::starting_with_the_next_opponent",
 ]
 examples = [
   { hash = "e23b6a46f36a", tests = ["crates/cards/tests/rules/spells.rs::each_player_sacrifices"] },

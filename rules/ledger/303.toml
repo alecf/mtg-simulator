@@ -110,6 +110,7 @@ code = [
   "crates/engine/src/decision.rs",
   "crates/engine/src/event.rs::hosts_of",
   "crates/engine/src/event.rs::settle_host",
+  "crates/engine/src/replace.rs::enters_specially",
 ]
 tests = [
   "crates/cards/tests/rules/auras.rs::an_aura_enters_without_being_cast",

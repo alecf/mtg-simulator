@@ -69,6 +69,7 @@ status = "definitional"
 note = "Introduces the kinds of linked abilities listed in 607.2a and following."
 code = [
   "crates/engine/src/card.rs::any",
+  "crates/engine/src/event.rs",
 ]
 tests = [
   "crates/cards/tests/rules/hidden_keywords.rs::spiders_man",
@@ -138,6 +139,8 @@ tests = [
   "crates/cards/tests/rules/leftovers.rs::garth_chooses_each_name_once",
   "crates/cards/tests/rules/making.rs::cavern_of_souls",
   "crates/cards/tests/rules/phasing.rs::shimmer",
+  "crates/cards/tests/rules/wanted_extra.rs::another_color",
+  "crates/cards/tests/rules/wanted_last.rs::an_emblem_knows_the_word",
   "crates/cards/tests/rules/wanted_too.rs::a_chosen_card_type",
   "crates/cards/tests/rules/wanted_too.rs::one_type_or_the_chosen_one",
   "python/tests/test_rules_statics.py::test_an_anchor_word",

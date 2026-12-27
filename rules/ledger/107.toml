@@ -113,6 +113,7 @@ tests = [
   "crates/cards/tests/rules/totals.rs::paying_less_than_x",
   "crates/cards/tests/rules/wanted.rs::x_cannot_be_zero",
   "crates/cards/tests/rules/wanted.rs::x_in_a_mana_ability",
+  "crates/cards/tests/rules/wanted_more.rs::x_of_cycling",
   "crates/cards/tests/rules/wanted_too.rs::suspended_for_x",
   "crates/cards/tests/rules/x.rs::two_activations_with_different_x",
 ]

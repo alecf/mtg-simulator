@@ -85,6 +85,8 @@ pub enum Reason {
     Protector,
     /// A number, such as "any number of" counters. [CR 107.1c]
     Amount,
+    /// Which counter an effect removes or moves next. [CR 608.2d]
+    PickCounter,
     /// Which half of a hybrid mana symbol a cost is reduced by: the options are those for paying
     /// such a symbol. [CR 118.7e]
     ReduceBy,
