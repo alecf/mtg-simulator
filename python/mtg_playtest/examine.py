@@ -165,8 +165,11 @@ def lint(name: str, text: str, ron: str) -> list[str]:
 
 #: What a keyword remembers for the other abilities of its card.
 KEEPS = {"exiled": "Hideaway", "devoured": "Devour"}
-#: What the engine puts there itself: who or what an amount is worked out for.
-GIVEN = {"them", "candidate"}
+#: What the engine puts there itself: who or what an amount is worked out for, what a lasting
+#: effect is about, and the opponent who chooses the mode.
+GIVEN = {"them", "candidate", "#those", "chooser"}
+#: Somebody who is only a target because they have more of something: Oath of Druids.
+COMPARED = "Player, Among(OpponentsOf("
 
 
 def dangling(ron: str) -> list[str]:
@@ -176,7 +179,7 @@ def dangling(ron: str) -> list[str]:
         (
             "Slot",
             r'\b(?:slot|other|into|winners|as|called|dealt|excess|all|optional): "{}"'
-            r'|ChooseOpponent\("{}"\)|Vote\(Words\([^)]*"{}"',
+            r'|(?:ChooseOpponent|ThisWay)\("{}"\)|Vote\(Words\([^)]*"{}"',
         ),
         ("Linked", r'Link\("{}"\)|link: "{}"'),
     ):
@@ -213,6 +216,7 @@ def dangling(ron: str) -> list[str]:
                     f"Target({n})" not in body
                     and "Targets" not in body
                     and "AllTargets" not in body
+                    and COMPARED not in body
                 ):
                     out.append(f"nothing happens to Target({n})")
     if (
