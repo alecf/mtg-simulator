@@ -1,0 +1,37 @@
+// Kozilek's Unsealing | d6104fa1
+(name: "Kozilek's Unsealing", mana_cost: "{2}{U}", types: [Enchantment], abilities: [Keyword(Devoid), Triggered(when: Casts(who: You, what: [Type(Creature), OneOf([ManaValue(Eq, N(4)), ManaValue(Eq, N(5)), ManaValue(Eq, N(6))])]), body: (effects: [Create(count: N(2), token: New(types: [Creature], subtypes: ["Eldrazi", "Spawn"], power: N(0), toughness: N(1), abilities: [Activated(cost: [Sacrifice(what: [This])], body: (effects: [AddMana([Colorless])]))]))])), Triggered(when: Casts(who: You, what: [Type(Creature), ManaValue(Ge, N(7))]), body: (effects: [Draw(who: You, count: N(3))]))])
+
+- four
+me: Kozilek's Unsealing
+me hand: Hill Giant; Trained Armodon; Divination
+cast Hill Giant
+= me count Eldrazi Spawn 2
+= Eldrazi Spawn 0/1
+cast Trained Armodon
+= me count Eldrazi Spawn 2
+
+- six
+me: Kozilek's Unsealing
+me hand: Craw Wurm; Mind Stone
+me lands: 6 Forest
+cast Craw Wurm
+= me count Eldrazi Spawn 2
+= me hand Mind Stone
+activate Eldrazi Spawn
+activate Eldrazi Spawn
+= me count Eldrazi Spawn 0
+cast Mind Stone
+= me board Craw Wurm; Kozilek's Unsealing; Mind Stone
+
+- five
+me: Kozilek's Unsealing
+me hand: Air Elemental
+cast Air Elemental
+= me count Eldrazi Spawn 2
+
+- seven
+me: Kozilek's Unsealing
+me hand: Terra Stomper; Enormous Baloth
+cast Enormous Baloth
+= me count Eldrazi Spawn 0
+= me hand Terra Stomper; 3 Wastes

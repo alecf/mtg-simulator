@@ -1,0 +1,24 @@
+// Kaalia of the Vast | 49e4d989
+(name: "Kaalia of the Vast", mana_cost: "{1}{R}{W}{B}", supertypes: [Legendary], types: [Creature], subtypes: ["Human", "Cleric"], power: 2, toughness: 2, abilities: [Keyword(Flying), Triggered(when: Attacks(what: [This], whom: [Opponent]), body: (effects: [Choose(from: [In(Hand), OwnedBy(You), Type(Creature), OneOf([Subtype("Angel"), Subtype("Demon"), Subtype("Dragon")])], min: N(0), slot: "it"), Move(what: Slot("it"), to: Battlefield, tapped: true, combat: Attacking(whom: TriggeringOther))]))])
+
+- a Dragon
+me: Kaalia of the Vast
+me hand: Shivan Dragon; Serra Angel; Hill Giant; Lord of the Void
+attack Kaalia of the Vast -> Shivan Dragon
+= opp life 13
+= Shivan Dragon tapped
+= me hand Hill Giant; Lord of the Void; Serra Angel
+
+- nothing
+me: Kaalia of the Vast
+me hand: Serra Angel
+attack Kaalia of the Vast -> none
+= opp life 18
+= me hand Serra Angel
+
+- not at a planeswalker
+me: Kaalia of the Vast
+opp: Jace Beleren
+me hand: Serra Angel
+attack Kaalia of the Vast at Jace Beleren
+= me hand Serra Angel

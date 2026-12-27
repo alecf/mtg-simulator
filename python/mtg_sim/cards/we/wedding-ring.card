@@ -1,0 +1,29 @@
+// Wedding Ring | 90382b91
+(name: "Wedding Ring", mana_cost: "{2}{W}{W}", types: [Artifact], abilities: [Triggered(when: Moves(what: [This], to: Battlefield), only_if: WasCast(Players), body: (targets: [(what: [Opponent])], effects: [Create(who: Target(0), token: CopyOf(of: This))])), Triggered(when: Draws(who: All([Opponent, Controls([Type(Artifact), Named("Wedding Ring")], Ge, N(1))])), only_if: TurnOf(TriggeringPlayer), body: (effects: [Draw(who: You)])), Triggered(when: GainsLife(who: All([Opponent, Controls([Type(Artifact), Named("Wedding Ring")], Ge, N(1))])), only_if: TurnOf(TriggeringPlayer), body: (effects: [GainLife(who: You, amount: TriggeringAmount)]))])
+
+- married
+me hand: Wedding Ring; Healing Salve
+me lands: 6 Plains
+opp hand: Healing Salve; Divination
+cast Wedding Ring
+= opp board Wedding Ring
+= me board Wedding Ring
+cast Healing Salve -> mode 1; me
+= me life 23
+= opp life 23
+to opp main
+= me hand Wastes
+opp cast Healing Salve -> mode 1; opp
+= opp life 26
+= me life 26
+opp cast Divination
+= me hand Wastes; Wastes; Wastes
+
+- without theirs
+me: Wedding Ring
+opp hand: Healing Salve
+start: my end
+to opp main
+opp cast Healing Salve -> mode 1; opp
+= me life 20
+= me hand none

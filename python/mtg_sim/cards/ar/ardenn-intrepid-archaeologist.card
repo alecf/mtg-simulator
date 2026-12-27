@@ -1,0 +1,18 @@
+// Ardenn, Intrepid Archaeologist | fc095569
+(name: "Ardenn, Intrepid Archaeologist", mana_cost: "{2}{W}", supertypes: [Legendary], types: [Creature], subtypes: ["Kor", "Scout"], power: 2, toughness: 2, abilities: [Triggered(when: Step(step: BeginCombat, whose: You), body: (targets: [(what: [OneOf([Player, Not(Player)])])], effects: [Choose(from: [OneOf([Subtype("Aura"), Subtype("Equipment")]), ControlledBy(You)], min: N(0), max: N(99), slot: "they"), Attach(what: Slot("they"), to: Target(0))])), Keyword(Partner)])
+
+- both
+me: Ardenn, Intrepid Archaeologist; Hill Giant; Bonesplitter; Mind Stone
+to my combat -> Hill Giant; Bonesplitter
+= Hill Giant 5/3
+
+- several
+me: Ardenn, Intrepid Archaeologist; Hill Giant; Bonesplitter; Trusty Machete; Mind Stone
+opp: Bonesplitter
+to my combat -> Hill Giant; Bonesplitter; Trusty Machete
+= Hill Giant 7/4
+
+- none of them
+me: Ardenn, Intrepid Archaeologist; Hill Giant; Bonesplitter
+to my combat -> Hill Giant; none
+= Hill Giant 3/3

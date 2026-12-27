@@ -1,0 +1,24 @@
+// Skrelv, Defector Mite | 9feff62b
+(name: "Skrelv, Defector Mite", mana_cost: "{W}", supertypes: [Legendary], types: [Artifact, Creature], subtypes: ["Phyrexian", "Mite"], power: 1, toughness: 1, abilities: [Named(word: Toxic, n: N(1)), Cant(what: Block(what: [This])), Activated(cost: [Mana("{W/P}"), Tap], body: (targets: [(what: [Type(Creature), ControlledBy(You), Other])], effects: [ChooseWord(from: Any(Color), slot: "color"), Lasting(what: Target(0), does: [Gain([Named(word: Toxic, n: N(1)), Named(word: HexproofFrom, what: [Chosen("color")])])]), Rules(rules: [Cant(what: Block(what: [Chosen("color")], whom: [Among(Target(0))]))])]))])
+
+- red
+me: Skrelv, Defector Mite; Hill Giant
+opp: Goblin Chariot; Grand Melee
+opp hand: Shock; Unsummon
+activate Skrelv, Defector Mite -> Hill Giant; red
+= Skrelv, Defector Mite tapped
+attack Hill Giant
+= opp life 17
+= opp poison 1
+= opp cast Shock targets me; opp; Skrelv, Defector Mite; Goblin Chariot
+= opp cast Unsummon targets Skrelv, Defector Mite; Hill Giant; Goblin Chariot
+to opp main
+= opp cast Shock targets me; opp; Skrelv, Defector Mite; Goblin Chariot; Hill Giant
+
+- another color
+me: Skrelv, Defector Mite; Hill Giant
+opp: Goblin Chariot; Grand Melee
+activate Skrelv, Defector Mite -> Hill Giant; blue
+attack Hill Giant
+= opp life 20
+= opp graveyard Goblin Chariot
