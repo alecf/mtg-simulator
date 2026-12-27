@@ -1,0 +1,39 @@
+// Necropotence | e825bca1
+(name: "Necropotence", mana_cost: "{B}{B}{B}", types: [Enchantment], abilities: [Replace(would: Step(step: Draw, whose: You), does: [Do([])]), Triggered(when: Discards(who: You), body: (effects: [Move(what: Those(Triggering, [In(Graveyard)]), to: Exile)])), Activated(cost: [Life(N(1))], body: (effects: [Move(what: Top(), to: Exile, face_down: (), slot: "it"), Delayed(ability: (when: Step(step: End, whose: You), body: (effects: [Move(what: Slot("it"), to: Hand)])))]))])
+
+- a card for a life, at my end step
+me: Necropotence
+me library: Shock
+start: opp main
+activate Necropotence
+= me life 19
+= me library 30
+= me hand none
+= me unseen Shock
+to opp end
+= me hand none
+to my main
+= me hand none
+to my end
+= me hand Shock
+
+- only mine is exiled
+me: Necropotence; Merfolk Looter
+me hand: Shock
+me library: Memnite
+opp hand: Hill Giant
+activate Merfolk Looter -> Shock
+= me hand Memnite
+= me graveyard none
+= me exile Shock
+
+- the opponent draws and discards as before
+me: Necropotence
+opp: Merfolk Looter
+opp hand: Hill Giant
+opp library: Memnite; Island
+start: opp upkeep
+to opp main
+= opp hand Hill Giant; Memnite
+opp activate Merfolk Looter -> Hill Giant
+= opp graveyard Hill Giant

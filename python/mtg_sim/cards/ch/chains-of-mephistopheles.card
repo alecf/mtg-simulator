@@ -1,0 +1,35 @@
+// Chains of Mephistopheles | c8e6bfe2
+(name: "Chains of Mephistopheles", mana_cost: "{1}{B}", types: [Enchantment], abilities: [Replace(would: Draw(who: Players, but_first: true), does: [Do([Remember(slot: "cards", value: HandSize(TriggeringPlayer)), Discard(who: TriggeringPlayer), If(cond: Compare(Stored("cards"), Gt, N(0)), then: [Draw(who: TriggeringPlayer)], or_else: [Mill(who: TriggeringPlayer)])])])])
+
+- a card for a card
+me: Chains of Mephistopheles; Merfolk Looter
+me hand: Shock; Memnite; Hill Giant
+me library: Grizzly Bears; Craw Wurm
+activate Merfolk Looter -> Shock; Hill Giant
+= me hand Memnite; Grizzly Bears
+= me graveyard Shock; Hill Giant
+= me top Craw Wurm
+
+- an empty hand
+opp: Chains of Mephistopheles
+me hand: Divination
+me library: Grizzly Bears; Craw Wurm; Memnite
+cast Divination
+= me hand none
+= me graveyard Divination; Grizzly Bears; Craw Wurm
+
+- a hand of one card
+me: Chains of Mephistopheles
+me hand: Divination; Shock
+me library: Grizzly Bears; Craw Wurm; Memnite
+cast Divination
+= me hand Craw Wurm
+= me graveyard Divination; Shock; Grizzly Bears
+
+- not the first one of the draw step
+me: Chains of Mephistopheles
+opp hand: Shock
+opp library: Grizzly Bears
+start: opp upkeep
+to opp main
+= opp hand Shock; Grizzly Bears

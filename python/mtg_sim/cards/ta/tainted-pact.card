@@ -1,0 +1,18 @@
+// Tainted Pact | c8eb39a2
+(name: "Tainted Pact", mana_cost: "{1}{B}", types: [Instant], abilities: [Spell(effects: [Process(does: [Note(what: Each([Slot("before"), Slot("it")]), slot: "before"), Move(what: Top(), to: Exile, slot: "it"), If(cond: Is(Slot("it"), [In(Exile), Not(NameOf(Slot("before")))]), then: [May(then: [Move(what: Slot("it"), to: Hand, slot: "it")])])], again: Is(Slot("it"), [In(Exile), Not(NameOf(Slot("before")))]))])])
+
+- the third
+me hand: Tainted Pact
+me library: Shock; Island; Memnite; Hill Giant
+cast Tainted Pact -> no; no; yes
+= me hand Memnite
+= me exile Shock; Island
+= me top Hill Giant
+
+- the same name twice, not one after the other
+me hand: Tainted Pact
+me library: Shock; Island; Shock; Hill Giant
+cast Tainted Pact -> no; no
+= me hand none
+= me exile Shock; Island; Shock
+= me top Hill Giant
