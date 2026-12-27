@@ -30,8 +30,8 @@ DOES = rf"(?P<price>(?:{THIRD}|{PLAIN_VERB})\b[^.\"]+?)"
 @last_rule(rf"unless {WHO} {DOES}, (?P<what>[^.\"]+)(?P<then>)?")
 def unless(t: Text, m: re.Match[str]) -> list[str]:
     what, who = m["what"], m["who"]
-    if re.search(r"\b(?:unless|instead|if)\b", what):
-        raise Refused(m[0])
+    if re.search(r"\b(?:unless|instead|if)\b|^for each\b", what, re.I):
+        raise Refused(m[0])  # For each of them there is a choice of its own.
     if not m[0].lower().startswith("unless"):
         if re.search(r"\b(?:and|then)\b", what):
             raise Refused(m[0])  # Of two, which?

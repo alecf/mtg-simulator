@@ -11,7 +11,7 @@ import mtg_sim
 from mtg_cards import Parser, Refused
 from mtg_sim import _native
 
-PARSER = Parser(["Aura", "Bear", "Goblin", "Knight"])
+PARSER = Parser(["Aura", "Bear", "Equipment", "Goblin", "Knight"])
 
 
 def new(name: str, text: str, types: str = "Sorcery", **more: str) -> str:

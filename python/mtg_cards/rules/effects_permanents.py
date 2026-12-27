@@ -89,7 +89,9 @@ def attach_to(t: Text, m: re.Match[str]) -> list[str]:
     if "attached" in m[0]:
         raise Refused(m[0])
     # "When ~ enters, attach up to one target Equipment you control to it": the target isn't "it".
-    known = t.thing(m[2]) if m[2] == "it" and not t.targets and "target" in m[1] else None
+    # Nor is it the Equipment in "attach an Equipment you control to it".
+    chosen = re.match(r"an? ", m[1]) or "target" in m[1] and not t.targets
+    known = t.thing(m[2]) if m[2] == "it" and chosen else None
     first, what = on_what(t, m[1])
     if known:
         return [*first, f"Attach(what: {what}, to: {known})"]
