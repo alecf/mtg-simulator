@@ -1,0 +1,41 @@
+// Cosima, God of the Voyage | f5fd9063
+// untested: only a card that is back already makes `if Cosima is exiled` matter, and then nothing can be done with it
+(name: "Cosima, God of the Voyage", mana_cost: "{2}{U}", supertypes: [Legendary], types: [Creature], subtypes: ["God"], power: 2, toughness: 4, abilities: [Triggered(when: Step(step: Upkeep, whose: You), body: (effects: [May(then: [Move(what: This, to: Exile, slot: "it"), Lasting(what: Slot("it"), does: [Gain([Triggered(when: Moves(what: [Type(Land), ControlledBy(You)], to: Battlefield), zone: Exile, only_if: Is(This, [In(Exile)]), body: (effects: [May(then: [PutCounters(kind: "voyage", on: This)], or_else: [Remember(slot: "x", value: Counters("voyage", This)), Move(what: This, to: Battlefield, counters: [("+1/+1", Stored("x"))]), Draw(who: You, count: Stored("x"))])]))])], until: Forever)])]))], other: Modal(name: "The Omenkeel", mana_cost: "{1}{U}", supertypes: [Legendary], types: [Artifact], subtypes: ["Vehicle"], power: 3, toughness: 3, abilities: [Triggered(when: Damage(source: [Subtype("Vehicle"), ControlledBy(You)], to: [Player], combat_only: true), body: (effects: [Move(what: Top(of: TriggeringPlayer, count: TriggeringAmount), to: Exile, slot: "it"), Rules(rules: [MayPlay(what: Those(Slot("it"), [Type(Land)]))], until: Forever)])), Named(word: Crew, n: N(1))]))
+
+- stays at home
+me: Cosima, God of the Voyage
+start: opp main
+to my upkeep -> no
+= me board Cosima, God of the Voyage
+
+- comes back
+me: Cosima, God of the Voyage
+me hand: Island; Island; Island
+me library: Memnite; Memnite; Memnite; Shock; Shock; Shock
+start: opp main
+to my upkeep -> yes
+= me exile Cosima, God of the Voyage
+to my main
+play Island -> yes
+= me exile Cosima, God of the Voyage
+to opp main
+to my main
+play Island -> yes
+to opp main
+to my main
+= me hand Island; Memnite; Memnite; Memnite
+play Island -> no
+= Cosima, God of the Voyage 4/6
+= me hand 3 Memnite; 2 Shock
+
+- the boat
+me: Cosima, God of the Voyage (transformed); Memnite
+opp library: Island; Shock; Forest
+activate The Omenkeel -> Memnite
+attack The Omenkeel
+= opp life 17
+= opp exile Island; Shock; Forest
+= me cant cast Shock
+to opp main
+to my main
+play Forest

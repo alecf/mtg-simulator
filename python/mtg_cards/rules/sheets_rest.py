@@ -5,9 +5,20 @@ from __future__ import annotations
 
 import re
 
-from mtg_cards.parse import COUNTERS, NUM, Parser, Refused, Text, line_rule, number, rule
+from mtg_cards.parse import (
+    COUNTERS,
+    NAMED_LATER,
+    NUM,
+    Parser,
+    Refused,
+    Text,
+    line_rule,
+    number,
+    rule,
+)
 
 from .for_a_time import RULES
+from .sheets_seldom import of_agenda
 
 #: What an effect can allow for a time, about whatever is there by then.
 RULES |= {"MayPlayFrom", "Shows"}
@@ -109,3 +120,51 @@ def instead_this_turn(t: Text, m: re.Match[str]) -> list[str]:
     """What a permanent could say as well, but only for this turn."""
     does = re.sub(r"\bthat card\b", "it", m[2])
     return t.clause(f"until end of turn, if {m[1]}, {does}")
+
+
+# ---- Conspiracies that find what they name ----
+
+
+@rule(
+    r"you may search your library for (any number of cards with that name|a creature card with the other chosen name), "
+    r"reveal (?:them|it), put (?:them|it) into your hand, then shuffle"
+)
+def of_these_names(t: Text, m: re.Match[str]) -> list[str]:
+    """[CR 702.106]"""
+    if m[1].startswith("any"):
+        if 'Chosen("name")' not in t.when:
+            raise Refused(m[0])
+        # What entered has the name, whatever it was.
+        ways = [f"Search(what: [{of_agenda(t)}], max: N(999), reveal: true, slot: {{}})"]
+    elif f"OneOf([{of_agenda(t)}, {of_agenda(t, 'other name')}])" in t.when:
+        ways = [
+            f"Search(what: [Type(Creature), {of_agenda(t, w)}], reveal: true, slot: {{}})"
+            for w in ("other name", "name")
+        ]
+    else:
+        raise Refused(m[0])
+    slot = f'"{t.new_slot()}"'
+    if len(ways) == 1:
+        found = ways[0].format(slot)
+    else:
+        one, other = (w.format(slot) for w in ways)
+        found = f"If(cond: Is(Triggering, [{of_agenda(t)}]), then: [{one}], or_else: [{other}])"
+    return [f"May(then: [{found}, Move(what: Slot({slot}), to: Hand), Shuffle()])"]
+
+
+# ---- "Return target creature card to the battlefield. ... equal to that creature's toughness" ----
+
+
+def size_there(found: list[str], later: list[str]) -> list[str]:
+    """What it has on the battlefield, which other things change, isn't what the card had."""
+    m = found and re.fullmatch(r"(Move\(what: (Target\(\d+\)), to: Battlefield[^\"]*)\)", found[-1])
+    if not m:
+        return found
+    size = re.compile(rf"\b(Power|Toughness)\({re.escape(m[2])}\)")
+    if not size.search(str(later)):
+        return found
+    later[:] = [size.sub(r'\1(Slot("there"))', x) for x in later]
+    return [*found[:-1], f'{m[1]}, slot: "there")']
+
+
+NAMED_LATER.append(size_there)

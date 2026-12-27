@@ -1,0 +1,49 @@
+// Ludevic, Necrogenius | 8019b24d
+// despite: the other colors and types are what `keep` is for
+(name: "Ludevic, Necrogenius", mana_cost: "{U}{B}", supertypes: [Legendary], types: [Creature], subtypes: ["Human", "Wizard"], power: 2, toughness: 3, abilities: [Triggered(when: AnyOf([Moves(what: [This], to: Battlefield), Attacks(what: [This])]), body: (effects: [Mill(who: You)])), Activated(cost: [Mana("{X}{U}{U}{B}{B}"), Exile(what: [Type(Creature), In(Graveyard), OwnedBy(You)], count: X, slot: "paid"), XIs(Ge, N(1))], sorcery_speed: true, body: (effects: [Note(what: Now(Slot("paid")), slot: "exiled"), Link("exiled"), Transform(This)]))], other: Back(name: "Olag, Ludevic's Hubris", color_indicator: [Black, Blue], supertypes: [Legendary], types: [Creature], subtypes: ["Zombie"], power: 4, toughness: 4, abilities: [Replace(would: Transform(what: [This]), does: [Also([Choose(from: [Type(Creature), In(Exile), Among(Linked("exiled"))], slot: "card"), BecomeCopy(of: Slot("card"), except: [Is([Name("Olag, Ludevic's Hubris"), Base(power: N(4), toughness: N(4)), Supertypes(add: [Legendary]), Colors(colors: [Blue, Black], keep: true), CardTypes(types: [Creature], keep: true), Subtypes(types: ["Zombie"], keep: true)])], until: Forever), PutCounters(kind: "+1/+1", count: Count(All([Type(Creature), In(Exile), Among(Linked("exiled"))])), on: This)])])]))
+
+- a copy, with counters
+me: Ludevic, Necrogenius
+me graveyard: Serra Angel; Hill Giant; Shock; Merfolk of the Pearl Trident
+activate Ludevic, Necrogenius -> 2; Serra Angel; Hill Giant; Serra Angel
+= me board Olag, Ludevic's Hubris
+= Olag, Ludevic's Hubris 6/6
+= Olag, Ludevic's Hubris +1/+1 2
+= Olag, Ludevic's Hubris has flying
+= Olag, Ludevic's Hubris is Zombie
+= Olag, Ludevic's Hubris is Angel
+= Olag, Ludevic's Hubris is white
+= Olag, Ludevic's Hubris is blue
+= Olag, Ludevic's Hubris is black
+= Olag, Ludevic's Hubris is legendary
+= Olag, Ludevic's Hubris is creature
+= me graveyard Shock; Merfolk of the Pearl Trident
+to opp main
+= Olag, Ludevic's Hubris has flying
+
+- just one
+me: Ludevic, Necrogenius
+me graveyard: Serra Angel
+activate Ludevic, Necrogenius
+= Olag, Ludevic's Hubris 5/5
+
+- milled as it enters and attacks
+me hand: Ludevic, Necrogenius
+me: Ludevic, Necrogenius
+me library: Shock; Memnite; Island
+attack Ludevic, Necrogenius
+= me graveyard Shock
+cast Ludevic, Necrogenius -> Ludevic, Necrogenius
+= me library 31
+
+- not for nothing, nor with instants
+me: Ludevic, Necrogenius
+me graveyard: Shock
+opp graveyard: Hill Giant
+= me cant activate Ludevic, Necrogenius
+
+- only as a sorcery
+me: Ludevic, Necrogenius
+me graveyard: Hill Giant
+start: opp main
+= me cant activate Ludevic, Necrogenius

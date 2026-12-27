@@ -1,0 +1,40 @@
+// The Creation of Avacyn | b7b69a63
+(name: "The Creation of Avacyn", mana_cost: "{1}{B}{B}", types: [Enchantment], subtypes: ["Saga"], abilities: [Named(word: Chapter, n: N(1), ability: Spell(effects: [Search(slot: "it"), Move(what: Slot("it"), to: Exile, face_down: (), slot: "exiled"), Link("exiled"), Shuffle()])), Named(word: Chapter, n: N(2), ability: Spell(effects: [Move(what: All([In(Exile), Among(Linked("exiled"))]), to: Exile, slot: "exiled"), Link("exiled"), If(cond: Is(Slot("exiled"), [Type(Creature)]), then: [LoseLife(who: You, amount: ManaValue(Slot("exiled")))])])), Named(word: Chapter, n: N(3), ability: Spell(effects: [Note(what: All([In(Exile), Among(Linked("exiled"))]), slot: "it"), If(cond: Is(Slot("it"), [Type(Creature)]), then: [May(then: [Move(what: Slot("it"), to: Battlefield, under: You)], or_else: [Move(what: Slot("it"), to: Hand)])], or_else: [Move(what: Slot("it"), to: Hand)])]))])
+
+- a creature
+me hand: The Creation of Avacyn
+me library: Shock; Craw Wurm; Memnite
+cast The Creation of Avacyn -> Craw Wurm
+= opp unseen Craw Wurm
+= me library 32
+= me top Wastes
+to opp main
+to my main
+= me exile Craw Wurm
+= me life 14
+to opp main
+to my main -> yes
+= me board Craw Wurm
+= me exile none
+
+- into the hand instead
+me hand: The Creation of Avacyn
+me library: Craw Wurm
+cast The Creation of Avacyn -> Craw Wurm
+to opp main
+to my main
+to opp main
+to my main -> no
+= me hand Craw Wurm; 2 Wastes
+
+- something else
+me hand: The Creation of Avacyn
+me library: Mind Stone
+cast The Creation of Avacyn -> Mind Stone
+to opp main
+to my main
+= me life 20
+= me exile Mind Stone
+to opp main
+to my main
+= me hand Mind Stone; 2 Wastes
