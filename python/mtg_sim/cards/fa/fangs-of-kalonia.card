@@ -1,5 +1,5 @@
 // Fangs of Kalonia | b16681b1
-(name: "Fangs of Kalonia", mana_cost: "{1}{G}", types: [Sorcery], abilities: [Spell(targets: [(what: [Type(Creature), ControlledBy(You)])], effects: [PutCounters(kind: "+1/+1", on: Target(0)), DoubleCounters(on: Target(0), kind: "+1/+1")]), Named(word: Overload, cost: [Mana("{4}{G}{G}")])])
+(name: "Fangs of Kalonia", mana_cost: "{1}{G}", types: [Sorcery], abilities: [Spell(targets: [(what: [Type(Creature), ControlledBy(You)])], effects: [PutCounters(kind: "+1/+1", on: Target(0)), ThisWay("put"), DoubleCounters(on: Slot("put"), kind: "+1/+1")]), Named(word: Overload, cost: [Mana("{4}{G}{G}")])])
 
 - one
 me: Hill Giant (+1/+1 2); Memnite
