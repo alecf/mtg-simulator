@@ -6,7 +6,9 @@ The effects that are given here are about one of them, `Slot("they")`.
 
 from __future__ import annotations
 
-from .parse import Refused, Text
+import re
+
+from .parse import OF_FACE, Parser, Refused, Text
 from .ron import Node, Tree, nodes, read, write
 
 #: What everybody can do at the same time.
@@ -18,7 +20,7 @@ TOGETHER = {
 TO_THEIRS = {"Move", "Destroy", "Tap", "Untap", "Reveal"}
 THEY = Node("Slot", [("", Node('"they"'))])
 #: Their amounts can differ: "each player loses 1 life for each creature they control".
-FOR_THEM = {"LoseLife", "GainLife", "Damage"}
+FOR_THEM = {"LoseLife", "GainLife", "SetLife", "Damage"}
 THEM = Node("Slot", [("", Node('"them"'))])
 
 
@@ -56,7 +58,11 @@ def at_once(effects: list[Tree]) -> bool:
                 continue
             if e.name == "Damage" and k == "to" and (v == THEY or they_and_theirs(v)):
                 continue
-            if e.name in FOR_THEM and k == "amount" and Node("TriggeringAmount") not in nodes(v):
+            if (
+                e.name in FOR_THEM
+                and k in ("amount", "to")
+                and Node("TriggeringAmount") not in nodes(v)
+            ):
                 continue
             if any(n in (THEY, Node("TriggeringAmount")) for n in nodes(v)):
                 return False
@@ -498,3 +504,76 @@ def everybody(t: Text, who: str, found: list[Tree]) -> list[Tree]:
         if done := next((n for n in nodes(e) if n.name in ACTS), None):
             raise Refused(f"one player after the other: {write(done)}")
     return [in_turn(who, found)]
+
+
+# ---- What was written for one after the other ----
+
+#: A loop in which each player does one thing, with a number of their own.
+ONE_THING = re.compile(
+    r'ForEach\(what: (?:Players|Opponents|Those\((?:Players|Opponents), )[^"]*slot: "(\w+)", '
+    r'do: \[(?:LoseLife|GainLife|SetLife|Discard)\(who: Slot\("\1"\)'
+)
+GROUPS = ("Players", "Opponents", "Those")
+
+
+def together(loop: Node) -> list[Tree]:
+    """The same at once: an amount of life can be another one for each of them, and who discards
+    cards chooses them first. [CR 101.4, 608.2f]"""
+    who, does, name = loop.get("what"), loop.get("do"), loop.get("slot")
+    if not (isinstance(who, Node) and who.name in GROUPS and isinstance(does, list)):
+        return [loop]
+    if len(does) != 1 or not isinstance(name, Node) or loop.get("after_you"):
+        return [loop]
+    [act], one = does, Node("Slot", [("", name)])
+    if not isinstance(act, Node) or act.get("who") != one:
+        return [loop]
+    keys = {k for k, _ in act.fields or []}
+    if act.name in FOR_THEM and keys in ({"who", "amount"}, {"who", "to"}):
+        return [
+            Node(act.name, [(k, who if k == "who" else swapped(v, one)) for k, v in act.fields])
+        ]
+    if act.name != "Discard" or keys - {"who", "count", "slot"}:
+        return [loop]
+    n = act.get("count") or read("N(1)")
+    hand = [read("In(Hand)"), Node("OwnedBy", [("", one)])]
+    theirs, all_ = '"to discard"', "all to discard"
+    choose = Node(
+        "Choose",
+        [("who", one), ("from", hand), ("min", n), ("max", n), ("slot", Node(theirs))],
+    )
+    rest = [("slot", act.get("slot") or [])] if "slot" in keys else []
+    return [
+        read(f'Note(what: Each([]), slot: "{all_}")'),
+        in_turn_of(loop, [choose, as_well(all_, Node("Slot", [("", Node(theirs))]))]),
+        Node("Discard", [("who", who), ("these", slot(all_)), *rest]),
+    ]
+
+
+def in_turn_of(loop: Node, do: list[Tree]) -> Node:
+    return Node(loop.name, [(k, do if k == "do" else v) for k, v in loop.fields or []])
+
+
+def swapped(v: Tree, one: Node) -> Tree:
+    """`THEM` instead of the one whose turn it is."""
+    if v == one:
+        return THEM
+    if isinstance(v, list):
+        return [swapped(x, one) for x in v]
+    return Node(v.name, v.fields and [(k, swapped(x, one)) for k, x in v.fields])
+
+
+def all_together(v: Tree) -> Tree:
+    if isinstance(v, list):
+        found: list[Tree] = []
+        for x in v:
+            y = all_together(x)
+            found += together(y) if isinstance(y, Node) and y.name == "ForEach" else [y]
+        return found
+    return Node(v.name, v.fields and [(k, all_together(x)) for k, x in v.fields])
+
+
+def not_in_turn(p: Parser, abilities: list[str]) -> list[str]:
+    return [write(all_together(read(a))) if ONE_THING.search(a) else a for a in abilities]
+
+
+OF_FACE.append(not_in_turn)

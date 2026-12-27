@@ -297,6 +297,7 @@ itself (`first`, `exactly`), and steps, can't be asked, and the card is refused.
 | "until end of turn", "this turn" | `EndOfTurn` |
 | "until your next turn" | `NextTurn(You)` |
 | "until the end of your next turn" | `EndOfNextTurn(You)` |
+| "during your next turn" (of `Rules`) | `DuringNextTurn(You)`: it does nothing before |
 | "for as long as you control this" | `While(Exists([This, ControlledBy(You)]))` |
 | no duration | `Forever` |
 
@@ -494,6 +495,8 @@ put on the stack (601.2a), and the spell keeps the ability when what gave it has
 | "As though its power were 2 greater" (crews, saddles, stations, combat damage) | `StrongerFor(to: [Crew, Saddle], by: N(2))` |
 | "You may activate abilities of creatures you control as though those creatures had haste" | `AsThoughHaste(what: [..], to: [Activate])`; `[Attack]` for "can attack as though it had haste" |
 | "Untap all ... during each other player's untap step" | `AlsoUntaps([..])` |
+| "You draw a card during each opponent's draw step" | `AlsoDraws(in_step_of: Opponents)` |
+| "The first activated ability of an artifact you activate each turn costs {2} less" | `CostChange(of: Abilities(activated_by: You, of: [Type(Artifact)]), by: Less(mana: "{2}"), only_if: Compare(Activations(what: [Type(Artifact)]), Eq, N(0)))`; mana abilities count |
 | "Creatures with islandwalk can be blocked as though they didn't have islandwalk" | `BlockAsThough(.., land: [Subtype("Island")])` |
 | "Loses islandwalk", "with islandwalk" | `LoseThese([Landwalk([Subtype("Island")])])`, the filter `HasExactly(Landwalk([Subtype("Island")]))`: other landwalk isn't meant |
 | "This ability costs {1} less to activate for each creature you control" | `Activated(costs: [(by: Less(mana: "{1}"), times: Count(All([..])))], ..)`, and the same `costs` in `Named` for "equip {3}. This ability costs {2} less to activate if it targets a legendary creature" (`only_if: Is(Target(0), [Supertype(Legendary)])`). As `CostChange`, whose `of` is this ability here |
@@ -603,6 +606,7 @@ put on the stack (601.2a), and the spell keeps the ability when what gave it has
 | "Choose a creature type other than Wall" | `ChooseWord(from: Any(CreatureType), except: [Subtype("Wall")], slot: "type")` |
 | "Until this card is cast from exile" | `until: CastFromExile(Now(This))` |
 | "The chosen color is green" | `Chose("color", "Green")` |
+| "You may cast a spell from among those cards" (that were milled) | `MayPlay(what: Slot("it"), from: Graveyard, once: true)`, whoever's graveyard it is; `from: Hand` for somebody's hand that they have seen |
 | "You may play that card without paying its mana cost" | `MayPlay(what: Slot("it"), paying: Some([]))`, lands too |
 | "For each even result"; "if you rolled 6 exactly seven times" | `Rolled("roll", Even)`, `Odd`; `Compare(Rolled("roll", Is(Eq, 6)), Eq, N(7))`, after `RollDice(.., slot: "roll")` |
 | "This spell can't be copied" | `Cant(what: BeCopied([This]))` |
