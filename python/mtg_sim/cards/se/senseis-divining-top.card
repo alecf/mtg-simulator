@@ -1,0 +1,10 @@
+// Sensei's Divining Top | ebed7ec4
+(name: "Sensei's Divining Top", mana_cost: "{1}", types: [Artifact], abilities: [Activated(cost: [Mana("{1}")], body: (effects: [Note(what: Top(count: N(3)), slot: "top"), Reveal(what: Slot("top"), to: You), Choose(from: [In(Library), Among(Slot("top"))], min: Count(Slot("top")), max: Count(Slot("top")), ordered: true, slot: "order"), Arrange(Slot("order"))])), Activated(cost: [Tap], body: (effects: [Draw(who: You), Move(what: This, to: Library)]))])
+
+- the card first
+me: Sensei's Divining Top
+me library: Shock; Memnite
+activate Sensei's Divining Top #2
+= me hand Shock
+= me top Sensei's Divining Top; Memnite
+= me board none
