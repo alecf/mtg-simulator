@@ -59,6 +59,7 @@ tests = [
   "crates/cards/tests/rules/examples.rs::a_spell_whose_target_is_illegal",
   "crates/cards/tests/rules/insets.rs::an_adventure_without_a_target",
   "crates/cards/tests/rules/mode_keywords.rs::awaken_with_another_target",
+  "crates/cards/tests/rules/more_ways.rs::damage_divided_evenly",
   "crates/cards/tests/rules/phasing.rs::reality_ripple_in_response",
   "crates/cards/tests/rules/protecting.rs::protection_in_response",
   "crates/cards/tests/rules/rare_keywords.rs::a_spliced_target_is_gone",
@@ -127,9 +128,12 @@ status = "implemented"
 code = [
   "crates/engine/src/resolve.rs",
   "crates/engine/src/resolve.rs::carry_out",
+  "crates/engine/src/resolve.rs::count_for",
 ]
 tests = [
   "crates/cards/tests/rules/corners.rs::two_actions_of_each_player",
+  "crates/cards/tests/rules/found_reading.rs::damage_to_both_at_once",
+  "crates/cards/tests/rules/more_ways.rs::as_many_for_each_player_as_they_have",
   "crates/cards/tests/rules/spells.rs::each_player_sacrifices",
 ]
 
@@ -206,6 +210,7 @@ tests = [
   "crates/cards/tests/rules/counters.rs::losing_poison_counters",
   "crates/cards/tests/rules/mana.rs::an_amount_of_mana",
   "crates/cards/tests/rules/mana.rs::food_chain",
+  "crates/cards/tests/rules/more_ways.rs::what_got_counters_by_proliferating",
   "crates/cards/tests/rules/past.rs::what_died",
   "crates/cards/tests/rules/reviewed_instances.rs::offspring_of_what_is_gone",
   "crates/cards/tests/rules/spells.rs::last_known_information",
@@ -230,6 +235,7 @@ status = "implemented"
 code = [
   "crates/engine/src/card.rs::holds",
   "crates/engine/src/card.rs::you",
+  "crates/engine/src/eval.rs::is_past",
   "crates/engine/src/eval.rs::value",
   "crates/engine/src/past.rs",
   "crates/engine/src/past.rs::times",
@@ -240,6 +246,7 @@ tests = [
   "crates/cards/tests/rules/details.rs::the_first_time_each_turn",
   "crates/cards/tests/rules/entering_combat.rs::attacked_twice",
   "crates/cards/tests/rules/entering_combat.rs::creatures_you_attacked_with",
+  "crates/cards/tests/rules/found_reading.rs::what_convoked_it_is_gone",
   "crates/cards/tests/rules/more_ways.rs::how_much_was_cast",
   "crates/cards/tests/rules/past.rs::damage_dealt",
   "crates/cards/tests/rules/past.rs::how_far_back",

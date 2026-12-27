@@ -222,6 +222,7 @@ status = "implemented"
 code = [
   "crates/engine/src/announce.rs::step_land",
   "crates/engine/src/card.rs::def",
+  "crates/engine/src/event.rs::move_object",
   "crates/engine/src/limits.rs::permissions",
   "crates/engine/src/limits.rs::used",
 ]

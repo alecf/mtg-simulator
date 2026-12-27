@@ -663,6 +663,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/libraries.rs::milling",
+  "crates/cards/tests/rules/more_ways.rs::as_many_for_each_player_as_they_have",
 ]
 
 ["701.17b"]
@@ -1730,6 +1731,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/actions.rs::proliferate",
+  "crates/cards/tests/rules/more_ways.rs::what_got_counters_by_proliferating",
 ]
 
 ["701.34b"]

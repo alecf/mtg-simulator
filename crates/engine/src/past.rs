@@ -70,7 +70,7 @@ impl Event {
             | Event::CopyCard { became, .. }
             | Event::CopyNamedCard { became, .. } => out.extend(became),
             Event::TurnFaceUp { obj, .. }
-            | Event::TurnFaceDown { obj }
+            | Event::TurnFaceDown { obj, .. }
             | Event::Transform { obj }
             | Event::ControlChanged { obj, .. }
             | Event::PutSticker { obj, .. }

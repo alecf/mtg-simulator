@@ -6,7 +6,8 @@ use crate::{
     announce::{Permit, targets_of_each, uses_x, ways},
     card::{
         Ability, After, Ballot, Body, Caused, Change, Chosen, Cost, Effect, Effects, Extra,
-        InCombat, Keyword, Modify, Number, Ref, Slot, Triggered, Under, Until, Value, Words,
+        InCombat, Keyword, Modify, Number, PutFaceDown, Ref, Slot, Triggered, Under, Until, Value,
+        Words,
     },
     chance::{Chance, Next},
     decision::{Choice, Kind, Reason},
@@ -990,7 +991,7 @@ impl Game {
                 self.go_on(f, events);
             }
             // [CR 120.2b, 609.7]
-            Effect::Damage { source, to, amount, excess_to, excess, dealt: whom, total } => {
+            Effect::Damage { source, to, amount, and, excess_to, excess, dealt: whom, total } => {
                 let mut events = vec![];
                 let mut deal = |source, target, amount| {
                     events.push(Event::Damage { source, target, amount, combat: false });
@@ -1005,7 +1006,13 @@ impl Game {
                         own.to_mut().slots.insert("source".into(), vec![source.into()]);
                     }
                     let deathtouch = self.chars(source).has(Keyword::Deathtouch);
-                    for target in self.refs(to, &own) {
+                    let more = and.iter().map(|(to, amount)| (to, amount));
+                    let each = std::iter::once((to, amount)).chain(more);
+                    let each = each.flat_map(|(to, amount)| {
+                        let own = &own;
+                        self.refs(to, own).into_iter().map(move |t| (t, amount))
+                    });
+                    for (target, amount) in each {
                         let mut amount = self.for_them(amount, &own, target).max(0) as u32;
                         // [CR 120.4a]
                         if let (Some(others), Some(o)) = (&elsewhere, target.object())
@@ -1302,7 +1309,7 @@ impl Game {
                         f.scope.slots.insert(slot.clone(), vec![]);
                         let s = &f.scope;
                         let all = self.in_turn_order(self.ref_players(who, s)).into_iter();
-                        let n = |p| self.value(count, s, Some(Entity::Player(p))).max(0) as u32;
+                        let n = |p: PlayerId| self.count_for(count, s, p.into());
                         all.map(|p| (p, n(p), false)).collect::<Vec<_>>()
                     }
                 };
@@ -1608,7 +1615,16 @@ impl Game {
             Effect::TurnFaceDown(what) => {
                 let v = self.ref_objects(what, s).into_iter();
                 let events = v.filter(|o| self.can_turn_down(*o));
-                let events = events.map(|obj| Event::TurnFaceDown { obj }).collect();
+                let events = events.map(|obj| Event::TurnFaceDown { obj, being: None }).collect();
+                self.go_on(f, events);
+            }
+            Effect::TurnFaceDownAs { what, being } => {
+                let how = PutFaceDown { being: being.clone(), ..PutFaceDown::default() };
+                let like = self.put_face_down(&how, Zone::Battlefield, s).chars;
+                let v = self.ref_objects(what, s).into_iter();
+                let events = v.filter(|o| self.can_turn_down(*o));
+                let down = |obj| Event::TurnFaceDown { obj, being: Some(like.clone()) };
+                let events = events.map(down).collect();
                 self.go_on(f, events);
             }
             Effect::TurnFaceUp(what) => {
@@ -2216,9 +2232,12 @@ impl Game {
             }
             // [CR 701.17a, 701.17b]
             Effect::Mill { who, count, slot } => {
-                let count = self.count(count, s) as u32;
                 let who = self.ref_players(who, s).into_iter();
-                let events = who.map(|player| Event::Mill { player, count }).collect();
+                let mill = |player: PlayerId| Event::Mill {
+                    player,
+                    count: self.count_for(count, s, player.into()),
+                };
+                let events = who.map(mill).collect();
                 if let Some(slot) = slot {
                     f.scope.slots.remove(slot);
                     f.doing = Doing::Milled(slot.clone());
@@ -2424,7 +2443,7 @@ impl Game {
                 let slot = slot.clone();
                 let mut events = vec![];
                 for on in self.refs(on, s).into_iter().filter(|e| self.can_have_counters(*e)) {
-                    let count = self.value(count, s, Some(on)).max(0) as u32;
+                    let count = self.count_for(count, s, on);
                     events.extend(put_counters(on, kind, count, you));
                 }
                 if let Some(slot) = slot {
@@ -2513,7 +2532,7 @@ impl Game {
                 let to = attached.as_ref().map(|r| self.refs(r, s));
                 let mut events = vec![];
                 for by in self.in_turn_order(self.ref_players(who, s)) {
-                    let count = self.value(count, s, Some(by.into())).max(0) as u32;
+                    let count = self.count_for(count, s, by.into());
                     let with = counters.iter().map(|(k, n)| (k.clone(), self.count(n, s) as u32));
                     let with: Counters = with.filter(|(_, n)| *n > 0).collect();
                     if count == 0 {
@@ -3842,6 +3861,16 @@ impl Game {
         let mut s = s.clone();
         s.slots.insert("them".into(), vec![them]);
         self.value(amount, &s, Some(them))
+    }
+
+    /// The same for one of several that get something at once, unless the card has something of
+    /// its own in that slot. [CR 608.2e]
+    fn count_for(&self, amount: &Value, s: &Scope, them: Entity) -> u32 {
+        let n = match s.slots.contains_key("them") {
+            true => self.value(amount, s, Some(them)),
+            false => self.for_them(amount, s, them),
+        };
+        n.max(0) as u32
     }
 
     /// Add some mana, unless it is none, and go on.

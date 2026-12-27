@@ -2109,6 +2109,8 @@ class Text(State):
         # Where the event ends isn't marked, since it can have commas of its own.
         for comma in re.finditer(", ", rest.partition("\n")[0]):
             event, effect = rest[: comma.start()], rest[comma.end() :]
+            if re.match(r"(?:\w+, )*or |if it isn't a mana ability, ", effect):
+                continue  # "An ability of an artifact, creature, or land".
             if event.endswith("dealt damage by enchanted creature this turn dies"):
                 # The dead one can't get any: it is the one that did it. (Vampiric Embrace)
                 effect = re.sub(r"(counters? on) that creature", r"\1 enchanted creature", effect)
