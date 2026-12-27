@@ -205,3 +205,10 @@ def test_what_stays_refused() -> None:
         "Exile a creature card from a graveyard at random.",
     ):
         assert refused(card("Unclear Cub", text, "Sorcery")), text
+
+
+def test_for_every_other_attacker() -> None:
+    text = "Target creature gets +1/+1 until end of turn for each other creature you control."
+    t = Table(["Small Cub", "Big Cub", "Small Rat"], [spell("Herd Call", text)])
+    t.cast("Herd Call", "Big Cub")
+    assert t.size("Big Cub") == (7, 7)

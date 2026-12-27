@@ -52,6 +52,7 @@ tests = [
   "crates/cards/tests/rules/odds.rs::ashling_the_limitless",
   "crates/cards/tests/rules/odds.rs::the_next_spell_has_convoke",
   "crates/cards/tests/rules/x.rs::discarding_the_rest_of_the_hand",
+  "python/tests/test_audit_read5.py::test_mana_of_any_type_as_something_resolves",
 ]
 
 ["601.2b"]

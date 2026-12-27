@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import re
 
-from ..parse import Refused, Text, listing, rule
+from ..parse import MILLED_TO, Refused, Text, listing, rule
 from .choices_players import from_you
 
 ONE, IT, TOP, ALL = 'Slot("one")', 'Slot("it")', 'Slot("top")', 'Slot("all")'
@@ -596,7 +596,7 @@ SINGLE: dict[str, tuple[list[str], list[str]]] = {
             f'Discard(who: You, these: All([In(Hand), {MINE}]), slot: "gone")',
             'Draw(who: You, count: Count(Slot("gone")))',
             *(
-                f'Choose(from: [In(Graveyard), Among(Slot("gone")), OneOf([Type(Artifact), Type(Creature)]), '
+                f'Choose(from: [{MILLED_TO}, Among(Slot("gone")), OneOf([Type(Artifact), Type(Creature)]), '
                 f'ManaValue(Eq, N({n}))], min: N(0), slot: "one"), Note(what: Each([{ALL}, {ONE}]), slot: "all")'
                 for n in (1, 2, 3)
             ),

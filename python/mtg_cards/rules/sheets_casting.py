@@ -81,7 +81,7 @@ def cast(
     if mana:
         colors = ", colors_only: true" if mana == "color" else ""
         rules = [
-            f"Rules(rules: [AnyMana(of: Some(Spells(cast_by: Some(You), what: [Among({what})])){colors})], until: Forever)"
+            f"Rules(rules: [AnyMana(of: Some(Spells(cast_by: Some(You), what: [Among(Now({what}))])){colors})], until: Forever)"
         ]
     if free:
         like = f", only: {listing(only)}" if only else ""
