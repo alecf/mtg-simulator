@@ -193,9 +193,9 @@ def voyage(t: Text, m: re.Match[str]) -> list[str]:
     n = 'Stored("paid")'
     return [
         *from_you(PAYS_IN),
-        'ForEach(what: Players, slot: "p", do: ['
-        f'Search(who: Slot("p"), what: [Supertype(Basic), Type(Land)], max: {n}, slot: "found"), '
-        'Move(what: Slot("found"), to: Battlefield, tapped: true, under: Owner), Shuffle(who: Slot("p"))])',
+        f'Search(who: Players, what: [Supertype(Basic), Type(Land)], max: {n}, slot: "found")',
+        'Move(what: Slot("found"), to: Battlefield, tapped: true, under: Owner)',
+        "Shuffle(who: Players)",
     ]
 
 
