@@ -5,6 +5,7 @@ hash = "d60dbd388a7c"
 status = "definitional"
 note = "What double-faced cards are."
 code = [
+  "crates/engine/src/card.rs::holds",
   "crates/engine/src/view.rs::is_double_faced",
 ]
 
