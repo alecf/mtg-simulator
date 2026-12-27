@@ -7,7 +7,7 @@ from typing import Any
 
 import pytest
 
-from mtg_playtest import batch, cards, examine, script
+from mtg_playtest import batch, cards, examine, pool, script
 from mtg_playtest.batch import Book, attempt, carried, entries, text_hash
 from mtg_playtest.oracle import Texts
 from mtg_sim import _native, library
@@ -322,3 +322,17 @@ def test_any_number_is_not_the_number_99() -> None:
     ron = '(name: "A", abilities: [Spell(targets: [(what: [Type(Land)], max: N(99))])])'
     done = [what for what, _, _ in examine.mutants(ron, [(0, len(ron))]) if "place of" in what]
     assert len(done) == 1 and done[0].startswith("N(1) ")
+
+
+def test_the_library_leaves_out_what_was_written_by_hand(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Else there are two versions of a card, and a correction to one of them may change nothing."""
+    path = tmp_path / "library.ron"
+    by_hand = next(iter(library.written))
+    library.write(
+        {by_hand: library.written[by_hand], "Of the Parser": '(name: "Of the Parser")'}, path
+    )
+    monkeypatch.setattr(library, "PATH", path)
+    pool.write({}, Texts())
+    assert library.read(path).keys() == {"Of the Parser"}
