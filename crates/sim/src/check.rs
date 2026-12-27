@@ -21,7 +21,13 @@ use mtg_engine::{
     types::{Entity, ObjId, PlayerId},
 };
 use rayon::prelude::*;
-use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
+use std::{
+    env, fs,
+    hash::{DefaultHasher, Hash, Hasher},
+    path::PathBuf,
+    process,
+    sync::atomic::{AtomicU64, Ordering::Relaxed},
+};
 
 /// Attacks or blocks that are possible one by one, but not together.
 fn unpaired(p: &Pairing) -> Vec<Vec<Pair>> {
@@ -231,6 +237,47 @@ pub fn check_game(m: &Matchup, series: u64, index: u64, every: usize) -> Result<
 /// The final states of all games so far.
 static ENDS: AtomicU64 = AtomicU64::new(0);
 
+/// Where the outcome of a game is kept that kept every promise, or `None` to play it in any case.
+///
+/// `./verify` names a directory in `MTG_GAMES` that belongs to the compiled code of this crate and of
+/// all it is built from. Besides the code, a game depends only on how it begins, which a saved game has
+/// all of (`check_decision` checks that a loaded one goes on in the same way), and on what is hashed
+/// here with it. So a game that is found there would go the same way again.
+fn kept_at(m: &Matchup, series: u64, index: u64, every: usize) -> Result<Option<PathBuf>, String> {
+    let Some(dir) = env::var_os("MTG_GAMES") else { return Ok(None) };
+    let start = serde_json::to_string(&m.game(series, index)?.0).map_err(|e| e.to_string())?;
+    // The seats matter to the outcome, and the agents aren't part of the game.
+    let all = (start, format!("{:?}", m.agents), m.random_seats, series, index, every);
+    let half = |n: u8| {
+        let mut h = DefaultHasher::new();
+        (n, &all).hash(&mut h);
+        h.finish()
+    };
+    Ok(Some(PathBuf::from(dir).join(format!("{:016x}{:016x}", half(0), half(1)))))
+}
+
+/// `check_game`, unless the same game has kept every promise before. With `MTG_REPLAY` set it is played
+/// all the same, and has to go as it did then.
+fn check_once(m: &Matchup, series: u64, index: u64, every: usize) -> Result<Outcome, String> {
+    let Some(path) = kept_at(m, series, index, every)? else {
+        return check_game(m, series, index, every);
+    };
+    let kept = fs::read(&path).ok().and_then(|text| serde_json::from_slice(&text).ok());
+    let replay = env::var_os("MTG_REPLAY").is_some();
+    if let Some(kept) = kept.clone().filter(|_| !replay) {
+        return Ok(kept);
+    }
+    let out = check_game(m, series, index, every)?;
+    if let Some(kept) = kept {
+        ensure(out == kept, || format!("game {index} of series {series} went differently before"))?;
+    }
+    // Renamed when complete, so that nobody reads half of it.
+    let part = path.with_extension(process::id().to_string());
+    let text = serde_json::to_string(&out).map_err(|e| e.to_string())?;
+    fs::write(&part, text).and_then(|()| fs::rename(&part, &path)).map_err(|e| e.to_string())?;
+    Ok(out)
+}
+
 /// Check games `0..games` in parallel and report the first failure. With `MTG_ENDS` set, it prints
 /// what stands for all final states, which a change that only makes things faster leaves alone.
 pub fn check_many(
@@ -241,9 +288,9 @@ pub fn check_many(
     threads: Option<usize>,
 ) -> Result<Vec<Outcome>, String> {
     let all = in_pool(threads, || {
-        (0..games).into_par_iter().map(|i| check_game(m, series, i, every)).collect()
+        (0..games).into_par_iter().map(|i| check_once(m, series, i, every)).collect()
     });
-    if std::env::var("MTG_ENDS").is_ok() {
+    if env::var("MTG_ENDS").is_ok() {
         println!("ENDS {:016x}", ENDS.load(Relaxed));
     }
     all

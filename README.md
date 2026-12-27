@@ -14,7 +14,7 @@ git clone https://github.com/two-twentyseven/mtg-simulator.git
 cd mtg-simulator
 python3 rules/ledger.py fetch   # downloads the pinned rules text, which isn't in the repo
 uv sync                         # Python environment, and a first build of the engine
-./verify                        # every check; takes 10 minutes or more
+./verify                        # every check; 20 minutes or more the first time
 ```
 
 If the rules can't be downloaded, copy `rules/source/cr.txt` from another computer. Its
@@ -28,7 +28,8 @@ uv run mtg-playtest
 
 It opens a page in the browser where you paste a decklist and play it alone, against an opponent who
 does nothing. Only cards that the engine has can be played; it names the others. The first start
-builds the engine, which takes some minutes.
+builds the engine, which takes some minutes. It also fetches the texts of all cards from Scryfall (26 MB),
+which are kept in `~/.cache/mtg-playtest`; without a connection, cards show less of what they do.
 
 ## Continue the work
 

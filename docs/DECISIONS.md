@@ -491,3 +491,25 @@ decklist) until a card has been brought in without being shown.
   there is nothing to do, over one's own spells, and in the opponent's turn. Both can be turned off.
   If the engine has no advice, such as when only a source with a side effect would do, the player is asked.
 - **Graveyard order isn't asked** in the playtester.
+- **What cards say comes from Scryfall's bulk data**, because the engine knows what a card does but not its
+  wording. The whole file (26 MB) is fetched at the first start and every 30 days, in the background, so no
+  site learns which deck is played; only names and texts are kept, in `~/.cache/mtg-playtest`. Without it,
+  a card shows its keywords and activated abilities, and says so if it has others. So do tokens, whose
+  names don't tell them apart. An object without abilities shows no text, and keywords that its text
+  doesn't mention are listed apart: something gave them to it.
+- **Zones are piles beside the hand**, with the newest card on top: graveyard and exile always, the command
+  zone, phased-out permanents, and the opponent's graveyard when there is something in them.
+
+## Testing only what changed
+- **`./verify` skips a test only if nothing it depends on has changed since it passed**, not by which
+  rules a change seems to be about: in the engine nearly everything touches everything.
+  `./verify --all` runs all of it, and fails if a game goes differently than it did before.
+- **Rust test programs** are skipped when the compiled program is the same, byte for byte. What it could
+  learn from elsewhere (files, clocks, the environment) is searched for in the code, and fails the run.
+- **Each random game** is kept by the source of `engine` and `sim`, the compiler, and how the game
+  begins (`kept_at` in `check.rs`). A saved game has everything it needs to go on, which the games
+  check themselves, so a new or changed card replays only the games that have it, or whose cards name
+  any card there is. The games of `--quick` are the first ones of the full run and count there too.
+- **Python tests** are skipped by file when the engine, `mtg_sim`, and the file's own inputs are the
+  same. `rules/opened.py` fails a run that reads any other file of the project.
+- Any change to the source of the engine, even to a comment, plays all games again.

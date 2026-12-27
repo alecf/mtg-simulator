@@ -115,7 +115,8 @@
   (`rules/gen_reference.py`), and a test reads the phrases of the first as card data.
 
 ## Playtester (`python/mtg_playtest`, `docs/PLAYTEST_BRIEF.md`)
-- `uv run mtg-playtest`: paste a deck and goldfish it, with undo. Every other part of the brief is open;
+- `uv run mtg-playtest`: paste a deck and goldfish it, with undo, the text of each card
+  (`oracle.py`), and a pile for each zone that opens on a click. Every other part of the brief is open;
   the owner put off an AI opponent and two players (there is only a list of seats).
 
 ## Next step
@@ -126,9 +127,8 @@ Nothing is left to do: no rule is `todo` or `deferred`. What could follow is mor
   --test rules -- FILTER` (40 s for all of them, with the build). Property tests of one deck: the
   dev profile, not `--release`. A deck there on 12 or more City of Brass starts at 100 life, or its
   expensive cards never get cast.
-- `./verify --quick` for each commit and plain `./verify` before a push, in the background; `--milestone N`
-  to close a milestone. One heavy
-  job at a time, under `nice`. A mutation run must stop whole process groups when time is up.
+- `./verify --quick` for each commit and plain `./verify` before a push, in the background; they skip what
+  can't have changed (`--all` doesn't). `--milestone N` to close a milestone. One heavy job at a time, under `nice`. A mutation run must stop whole process groups when time is up.
 - At a milestone's end: the fresh reviewer, a mutation run (a few first), then only the survivors again.
 - Write the cards, tests, and engine changes of a group before its first full test run; bigger
   groups where rules share machinery.
