@@ -212,6 +212,29 @@ def test_each_opponent_makes_piles() -> None:
     assert sorted(left + gone) == [GIANT, BEAR] and t.names() == [BEAR]
 
 
+def test_they_choose_among_piles_that_you_made() -> None:
+    name = new(
+        "Test Doom",
+        "Separate all creatures target player controls into two piles. Destroy all creatures in the pile "
+        "of that player's choice. They can't be regenerated.",
+        "Sorcery",
+    )
+    t = Chooser([ELF], [name], [BEAR, GIANT])
+    t.cast(name, T.Player(1))
+    left, gone = t.names(player=1), t.names("graveyard", player=1)
+    assert sorted(left + gone) == [GIANT, BEAR] and t.names() == [ELF]
+
+
+def test_only_those_in_the_pile_can_attack() -> None:
+    """Whoever isn't in it can't, even if they were in neither."""
+    said = meaning(
+        "At the beginning of combat on each opponent's turn, separate all creatures that player controls "
+        "into two piles. Only creatures in the pile of their choice can attack this turn."
+    )
+    assert "chooser: TriggeringPlayer" in said
+    assert 'Attack(what: [Not(Among(Slot("one")))])' in said
+
+
 @pytest.mark.parametrize(
     "text",
     [

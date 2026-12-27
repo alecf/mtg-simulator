@@ -333,7 +333,7 @@ WITH_PILES: list[tuple[str, list[str]]] = [
     (r"that player sacrifices all [a-z]+ in that pile",
      [f"Sacrifice(who: WHO, what: [Among({A})], count: N(1000))"]),
     (r"only creatures in that pile can attack this turn",
-     [f"Rules(rules: [Cant(what: Attack(what: [Among({B})]))], until: EndOfTurn)"]),
+     [f"Rules(rules: [Cant(what: Attack(what: [Not(Among({A}))]))], until: EndOfTurn)"]),
     (r"put a card from the chosen pile into your hand, then put all other cards revealed this way "
      r"on the bottom of your library in any order",
      [f'Choose(from: [In(Library), Among({A})], slot: "it")', 'Move(what: Slot("it"), to: Hand)',
