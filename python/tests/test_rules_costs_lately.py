@@ -748,3 +748,70 @@ def test_x_is_never_taken_from_nothing() -> None:
     ):
         with pytest.raises(Refused):
             meaning(text, "Instant")
+
+
+def test_cycling_an_instant_or_a_sorcery() -> None:
+    """[CR 702.29c] What happens on cycling isn't part of the spell."""
+    new(
+        "Decree of Bears",
+        "Exile all artifacts, creatures, and lands from the battlefield, all cards from all graveyards, and "
+        "all cards from all hands.\nCycling {5}{R}{R}\nWhen you cycle this card, destroy all lands.",
+        "Sorcery",
+        mana_cost="{8}{R}{R}",
+    )
+    play("""me hand: Decree of Bears; Shock
+        me: Memnite; Glorious Anthem
+        me graveyard: Divination
+        opp: Grizzly Bears
+        opp lands: 1 Forest
+        opp hand: Shock
+        opp graveyard: Hill Giant
+        cast Decree of Bears
+        = me board Glorious Anthem
+        = opp board none
+        = me hand none
+        = opp hand none
+        = opp graveyard none
+        = opp exile Grizzly Bears; Forest; Shock; Hill Giant""")
+    play("""me hand: Decree of Bears
+        me: Memnite
+        opp: Grizzly Bears
+        opp lands: 1 Forest
+        activate Decree of Bears
+        = me board Memnite
+        = opp board Grizzly Bears
+        = opp graveyard Forest
+        = me hand Wastes""")
+    new(
+        "Bear Blast",
+        "~ deals 3 damage to any target.\nCycling {1}{R}{R}\n"
+        "When you cycle this card, you may have it deal 1 damage to any target.",
+        "Instant",
+    )
+    play("""me hand: Bear Blast
+        activate Bear Blast -> opp; yes
+        = opp life 19
+        = me hand Wastes""")
+    play("""me hand: Bear Blast
+        cast Bear Blast -> opp
+        = opp life 17
+        = me hand none""")
+
+
+def test_the_first_outlaw_spell() -> None:
+    """[CR 700.12]"""
+    new(
+        "Retreat",
+        "Whenever you cast your first outlaw spell each turn, you draw a card and you lose 1 life.",
+    )
+    new("Outlaw One", "", "Creature — Human Rogue")
+    new("Outlaw Two", "", "Creature — Human Warlock")
+    play("""me: Retreat
+        me hand: Grizzly Bears; Outlaw One; Outlaw Two
+        cast Grizzly Bears
+        = me life 20
+        cast Outlaw One
+        = me life 19
+        cast Outlaw Two
+        = me life 19
+        = me hand Wastes""")
