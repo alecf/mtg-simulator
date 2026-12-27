@@ -127,6 +127,7 @@ tests = [
   "crates/cards/tests/rules/spells.rs::the_only_target_is_gone",
   "crates/cards/tests/rules/triggers.rs::a_delayed_trigger_finds_only_its_object",
   "crates/cards/tests/rules/wanted.rs::a_mode_never_chosen",
+  "crates/cards/tests/rules/wanted_costs.rs::a_card_that_costs_more_no_longer",
   "python/tests/test_rules_triggers.py::test_the_rest_goes_before_what_is_put_back",
 ]
 
@@ -214,10 +215,16 @@ hash = "1448738aab9d"
 status = "implemented"
 code = [
   "crates/engine/src/eval.rs::all_refs",
+  "crates/engine/src/limits.rs::affects",
+  "crates/engine/src/limits.rs::find_on_stack",
 ]
 tests = [
   "crates/cards/tests/rules/leftovers.rs::a_spell_cast_with_serra_paragon",
   "crates/cards/tests/rules/leftovers.rs::torrential_gearhulk",
+  "crates/cards/tests/rules/wanted_costs.rs::a_card_that_costs_more_from_exile",
+  "crates/cards/tests/rules/wanted_costs.rs::a_card_that_costs_more_no_longer",
+  "crates/cards/tests/rules/wanted_costs.rs::a_spell_that_is_exiled_after_it_was_cast",
+  "crates/cards/tests/rules/wanted_costs.rs::mana_of_any_type_for_the_card_that_was_exiled",
 ]
 
 ["400.7i"]

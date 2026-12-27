@@ -24,6 +24,8 @@ from mtg_cards.parse import (
     words,
 )
 
+from .statics_values import CARD_TYPE, CARD_TYPES
+
 ENTERS = "Replace(would: Enter(), {}does: {})"
 
 
@@ -67,6 +69,13 @@ def choice(p: Parser, what: str) -> list[str]:
         return word("color", f"These([Color({COLORS[m[1]]}), Color({COLORS[m[2]]})])")
     if what in KINDS:
         return word("type", f"Any({KINDS[what]})")
+    if re.fullmatch(CARD_TYPES, what):
+        if what == "a card type":
+            return word("type", "Any(CardType)")
+        named = {w.title() for w in re.findall(rf"\b{CARD_TYPE}\b", what)}
+        every = ("Artifact", "Battle", "Creature", "Enchantment", "Instant", "Kindred", "Land", "Planeswalker", "Sorcery")  # fmt: skip
+        kept_ = [k for k in every if (k in named) != ("other than" in what)]
+        return word("type", f"These({listing(f'CardType({k})' for k in kept_)})")
     name = re.sub(r"^an? ", "", what)
     if name in NAMES and name != what:
         return word("name", f"CardNames({listing([NAMES[name]] if NAMES[name] else [])})")
@@ -76,6 +85,21 @@ def choice(p: Parser, what: str) -> list[str]:
     if re.fullmatch(r"[A-Z]\w+(?:, [A-Z]\w+)*,? or [A-Z]\w+", what):
         kinds = [Text(p).subtype(w) for w in words(what)]
         return word("type", f"These({listing(kinds)})")
+    if m := re.fullmatch(r"(\d+), (\d+), or (\d+) at random", what):
+        low, middle, high = map(int, m.groups())
+        if middle != low + 1 or high != low + 2:
+            raise Refused(what)
+        return [
+            f'ChooseNumber(min: {low}, max: N({high}), random: true, slot: "number")',
+            'Link("number")',
+        ]
+    if what == "odd or even":
+        return word("parity", 'Named(["odd", "even"])')
+    if what == "another creature you control":
+        these = "[Type(Creature), Other, ControlledBy(You)]"
+        return [f'Choose(from: {these}, slot: "creature")', 'Link("creature")']
+    if m := re.fullmatch(r"a number between (\d+) and (\d+)", what):
+        return [f'ChooseNumber(min: {m[1]}, max: N({m[2]}), slot: "number")', 'Link("number")']
     raise Refused(f"choice {what!r}")
 
 
@@ -443,3 +467,57 @@ def as_a_copy(p: Parser, m: re.Match[str]) -> list[str]:
     else:
         effects = [chosen, f"Change({listing(change)})"]
     return [ENTERS.format(only, listing([first(*effects)]))]
+
+
+@line_rule(
+    rf"~ enters with ({NUM}) ({COUNTERS}) counters on it\. It escapes with ({NUM}) \2 counters on it instead\."
+)
+def more_as_it_escapes(p: Parser, m: re.Match[str]) -> list[str]:
+    return [
+        ENTERS.format(
+            f"only_if: {cond}, ", listing([f'Counters(kind: "{m[2]}", count: {number(n)})'])
+        )
+        for cond, n in (('Not(Paid("Escape"))', m[1]), ('Paid("Escape")', m[3]))
+    ]
+
+
+@line_rule(
+    rf"As ~ enters, choose an opponent\. ~ enters with an? ({COUNTERS}) counter on it for each (.+?) that player controls\."
+)
+def for_what_they_have(p: Parser, m: re.Match[str]) -> list[str]:
+    what = listing([*Text(p).filters(m[2]), 'ControlledBy(Slot("player"))'])
+    put = f'Change([Counters(kind: "{m[1]}", count: Count(All({what})))])'
+    return [ENTERS.format("", listing([first('Choose(from: [Opponent], slot: "player")', put)]))]
+
+
+@line_rule(
+    rf"As ~ enters, (if it was kicked, )?mill ({NUM}) cards( for each time it was kicked)?\."
+)
+def mills_first(p: Parser, m: re.Match[str]) -> list[str]:
+    if bool(m[1]) == bool(m[3]):
+        raise Refused(m[0])
+    n = number(m[2])
+    if m[1]:
+        return [
+            ENTERS.format(
+                'only_if: Paid("Kicker"), ', listing([first(f"Mill(who: You, count: {n})")])
+            )
+        ]
+    n = f'Times({n[2:-1]}, TimesPaid("Kicker"))'
+    return [ENTERS.format("", listing([first(f"Mill(who: You, count: {n})")]))]
+
+
+@line_rule(
+    rf"As ~ enters, you may reveal an? ([A-Z]\w+) card from your hand\. If you do or if you control an? \1, "
+    rf"~ enters with an? ({COUNTERS}) counter on it\."
+)
+def shows_or_has(p: Parser, m: re.Match[str]) -> list[str]:
+    kind = Text(p).subtype(m[1])
+    put = f'Change([Counters(kind: "{m[2]}")])'
+    has = f"If(cond: Exists([{kind}, ControlledBy(You)]), then: [{put}])"
+    pay = f"Reveal(what: [{kind}, In(Hand), OwnedBy(You)])"
+    return [
+        ENTERS.format(
+            "", listing([first(f"MayPay(cost: [{pay}], then: [{put}], or_else: [{has}])")])
+        )
+    ]
