@@ -344,6 +344,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/setup.rs::chosen_player_takes_the_first_turn",
+  "crates/cards/tests/rules/wanted_ways.rs::in_a_chosen_direction",
 ]
 
 ["103.8a"]

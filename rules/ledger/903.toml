@@ -306,7 +306,9 @@ tests = [
 hash = "bc854052d85e"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::you",
   "crates/engine/src/commanders.rs::castable_leaders",
+  "crates/engine/src/commanders.rs::led_so_far",
   "crates/engine/src/commanders.rs::note_leader_cast",
   "crates/engine/src/commanders.rs::times_led",
   "crates/engine/src/faces.rs::could_play_back",
