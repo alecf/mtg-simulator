@@ -1,5 +1,5 @@
 // Nissa, Vastwood Seer | d8420f19
-(name: "Nissa, Vastwood Seer", mana_cost: "{2}{G}", supertypes: [Legendary], types: [Creature], subtypes: ["Elf", "Scout"], power: 2, toughness: 2, abilities: [Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [May(then: [Search(what: [Subtype("Forest"), Supertype(Basic)], reveal: true, slot: "it"), Move(what: Slot("it"), to: Hand), Shuffle()])])), Triggered(when: Moves(what: [Type(Land), ControlledBy(You)], to: Battlefield), only_if: Compare(Count(All([Type(Land), ControlledBy(You)])), Ge, N(7)), body: (effects: [Move(what: This, to: Exile), Move(what: Now(This), to: Battlefield, under: Owner, transformed: true)]))], other: Back(name: "Nissa, Sage Animist", color_indicator: [Green], supertypes: [Legendary], types: [Planeswalker], subtypes: ["Nissa"], loyalty: 3, abilities: [Activated(cost: [Loyalty(N(1))], body: (effects: [Note(what: Top(), slot: "it"), Reveal(what: Slot("it")), If(cond: Is(Slot("it"), [Type(Land)]), then: [Move(what: Slot("it"), to: Battlefield)], or_else: [Move(what: Slot("it"), to: Hand)])])), Activated(cost: [Loyalty(N(-2))], body: (effects: [Create(token: New(name: Some("Ashaya, the Awoken World"), supertypes: [Legendary], colors: [Green], types: [Creature], subtypes: ["Elemental"], power: N(4), toughness: N(4)))])), Activated(cost: [Loyalty(N(-7))], body: (targets: [(what: [Type(Land)], min: N(0), max: N(6))], effects: [Untap(Target(0)), Lasting(what: Target(0), does: [CardTypes(types: [Creature], keep: true), Subtypes(types: ["Elemental"], keep: true), Base(power: N(6), toughness: N(6))], until: Forever)]))]))
+(name: "Nissa, Vastwood Seer", mana_cost: "{2}{G}", supertypes: [Legendary], types: [Creature], subtypes: ["Elf", "Scout"], power: 2, toughness: 2, abilities: [Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [May(then: [Search(what: [Subtype("Forest"), Supertype(Basic)], reveal: true, slot: "it"), Move(what: Slot("it"), to: Hand), Shuffle()])])), Triggered(when: Moves(what: [Type(Land), ControlledBy(You)], to: Battlefield), only_if: Compare(Count(All([Type(Land), ControlledBy(You)])), Ge, N(7)), body: (effects: [Move(what: This, to: Exile, slot: "it"), Move(what: Slot("it"), to: Battlefield, under: Owner, transformed: true)]))], other: Back(name: "Nissa, Sage Animist", color_indicator: [Green], supertypes: [Legendary], types: [Planeswalker], subtypes: ["Nissa"], loyalty: 3, abilities: [Activated(cost: [Loyalty(N(1))], body: (effects: [Note(what: Top(), slot: "it"), Reveal(what: Slot("it")), If(cond: Is(Slot("it"), [Type(Land)]), then: [Move(what: Slot("it"), to: Battlefield)], or_else: [Move(what: Slot("it"), to: Hand)])])), Activated(cost: [Loyalty(N(-2))], body: (effects: [Create(token: New(name: Some("Ashaya, the Awoken World"), supertypes: [Legendary], colors: [Green], types: [Creature], subtypes: ["Elemental"], power: N(4), toughness: N(4)))])), Activated(cost: [Loyalty(N(-7))], body: (targets: [(what: [Type(Land)], min: N(0), max: N(6))], effects: [Untap(Target(0)), Lasting(what: Target(0), does: [CardTypes(types: [Creature], keep: true), Subtypes(types: ["Elemental"], keep: true), Base(power: N(6), toughness: N(6))], until: Forever)]))]))
 
 - a land
 me: Nissa, Vastwood Seer (transformed) (loyalty 3)
@@ -25,3 +25,36 @@ activate Nissa, Sage Animist #2
 = Ashaya, the Awoken World is legendary
 = Ashaya, the Awoken World is Elemental
 = Nissa, Sage Animist loyalty 1
+
+- a Forest, and the seventh land
+me hand: Nissa, Vastwood Seer; 2 Mountain; Plains
+me library: Shock; Forest
+me lands: 3 Forest; 2 Plains
+cast Nissa, Vastwood Seer -> Forest
+= me hand Forest; 2 Mountain; Plains
+play Forest
+= me board Nissa, Vastwood Seer
+to my main
+play Mountain
+= me board Nissa, Sage Animist
+= Nissa, Sage Animist loyalty 3
+
+- not from the graveyard
+me: Nissa, Vastwood Seer
+me lands: 6 Forest
+me hand: Island
+opp hand: Lightning Bolt
+play Island ...
+opp cast Lightning Bolt -> Nissa, Vastwood Seer
+= me board none
+= me graveyard Nissa, Vastwood Seer
+
+- six lands
+me: Nissa, Vastwood Seer (transformed) (loyalty 8); Taiga (tapped)
+me lands: 5 Taiga; Plains
+= activate Nissa, Sage Animist #3 targets Taiga; Taiga; Taiga; Taiga; Taiga; Taiga (0 to 6)
+activate Nissa, Sage Animist #3 -> Taiga; Taiga; Taiga; Taiga; Taiga; Taiga
+= me count Elemental 6
+= Taiga 6/6
+= Taiga is land
+= me untapped 7
