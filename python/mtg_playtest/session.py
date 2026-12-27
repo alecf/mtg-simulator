@@ -22,6 +22,7 @@ from mtg_sim.types import outcome_from_json
 from .decks import Imported
 from .images import Images
 from .oracle import Texts
+from .trail import Trail
 from .wording import (
     LETTERS,
     Told,
@@ -234,6 +235,9 @@ def likeness(o: Json) -> str:
     return hashlib.blake2b(rest.encode(), digest_size=8).hexdigest()
 
 
+#: How long the log of the engine gets, as text, before it starts anew.
+LOG_AT_MOST = 60_000
+
 #: What the page says about a game that the engine has stopped by itself.
 STOPPED = {
     "DecisionLimit": "The game was stopped: it goes on and on",
@@ -265,7 +269,7 @@ class Session:
         if not same_shuffle:
             self.seed = random.getrandbits(63) if seed is None else seed
         cards = mtg_sim.DeckWithSideboard(self.deck.main, commanders=self.deck.commanders)
-        self._undo: list[tuple[_native.Game, dict[int, bool]]] = []
+        self._undo: list[tuple[_native.Game, dict[int, bool], Trail, int]] = []
         self._picks: list[int] = []
         #: The last decision as the engine gave it, and what it says.
         self._last: tuple[str | None, Json] = (None, None)
@@ -288,18 +292,41 @@ class Session:
                 seed=self.seed,
                 ask_graveyard_order=False,
                 auto_forced=not self.ask_all,
+                record_log=True,
                 **fixed,
             )._game
-            self._advance()
+            self._begin()
             return
         # An idle player only needs something to draw from.
         idle = mtg_sim.DeckWithSideboard({"Wastes": 100})
         decks = [cards if s == "human" else idle for s in self.seats]
         options = {"commander": "Commander"} if self.deck.commanders else {}
         self._game = mtg_sim.Game(
-            decks, seed=self.seed, first=0, ask_graveyard_order=False, **options
+            decks, seed=self.seed, first=0, ask_graveyard_order=False, record_log=True, **options
         )._game
+        self._begin()
+
+    def _begin(self) -> None:
+        seen = (json.loads(self._game.observe(p)) for p in range(len(self.seats)))
+        #: Which card is which after it has moved, up to where the log has been read.
+        self._trail, self._read, self._followed = Trail.start(seen), 1, self._game
         self._advance()
+
+    def _follow(self) -> Trail:
+        """Read what the log says since the last time."""
+        if self._followed is not self._game:  # Somebody has put another game here.
+            self._trail, self._read, self._followed = Trail(), 1, self._game
+        raw = self._game.log()
+        if new := raw[self._read : -1]:
+            self._trail = self._trail.after(json.loads(f"[{new.removeprefix(',')}]"))
+            self._read = len(raw) - 1
+        if len(raw) > LOG_AT_MOST:
+            # Every game to go back to has a copy of its own, and a long log would fill the memory.
+            saved, whole = self._game.save(), f'"log":{raw}'
+            if saved.count(whole) == 1:
+                self._game = _native.Game.load(saved.replace(whole, '"log":[]'))
+                self._read, self._followed = 1, self._game
+        return self._trail
 
     # ---- Decisions ----
 
@@ -351,7 +378,8 @@ class Session:
         return json.dumps(step["Done"])
 
     def _remember(self) -> None:
-        self._undo.append((self._game.copy(), dict(self._declared)))
+        self._follow()
+        self._undo.append((self._game.copy(), dict(self._declared), self._trail, self._read))
 
     def _advance(self) -> None:
         """Go on to the next question that a person has to answer."""
@@ -616,7 +644,8 @@ class Session:
         if self._picks:
             self._picks = []
         elif self._undo:
-            self._game, self._declared = self._undo.pop()
+            self._game, self._declared, self._trail, self._read = self._undo.pop()
+            self._followed = self._game
             self._attacked = self._holding = False
             self._passing = None
 
@@ -687,6 +716,7 @@ class Session:
 
     def view(self, player: int) -> Json:
         """Everything the page of this player gets. It is made only from their observation."""
+        trail = self._follow()
         o = json.loads(self._game.observe(player))
         cards = self._cards(o)
         behind = json.loads(self._game.abilities_behind(player))
@@ -783,6 +813,9 @@ class Session:
                 for p in o["players"]
             ],
             **drawn,
+            # Where cards come from, and where those went that can't be seen any more.
+            "trail": trail.of(cards.values(), player),
+            "gone": trail.left(player),
             "markers": self._markers(o),
             "texts": self.texts.state if self.texts else "missing",
             "images": self.images.state if self.images else "off",
