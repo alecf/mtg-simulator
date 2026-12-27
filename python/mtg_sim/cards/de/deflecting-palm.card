@@ -1,0 +1,34 @@
+// Deflecting Palm | 55b47b5e
+(name: "Deflecting Palm", mana_cost: "{R}{W}", types: [Instant], abilities: [Spell(effects: [ChooseSource(slot: "source"), Rules(rules: [Replace(would: Damage(by: [Among(Slot("source"))], to: [Among(You)]), next: Time, does: [Prevent(None), Also([Damage(to: Controller(Slot("source")), amount: Stored("prevented"))])])])])])
+
+- a creature
+me hand: Deflecting Palm
+opp: Hill Giant; Memnite
+start: opp main
+cast Deflecting Palm -> Hill Giant
+opp attack Hill Giant; Memnite
+= me life 19
+= opp life 17
+
+- a spell
+me hand: Deflecting Palm
+opp hand: Lightning Bolt; Lightning Bolt
+start: opp main
+opp cast Lightning Bolt -> me ...
+cast Deflecting Palm -> Lightning Bolt
+= me life 20
+= opp life 17
+opp cast Lightning Bolt -> me
+= me life 17
+
+- only the next time
+me hand: Deflecting Palm
+opp: Prodigal Sorcerer; Pestilence
+start: opp main
+cast Deflecting Palm -> Pestilence
+opp activate Pestilence
+= me life 20
+= opp life 18
+opp activate Pestilence
+= me life 19
+= opp life 17

@@ -1,0 +1,37 @@
+// Beseech the Mirror | eec87c88
+// untested: that a spell with mana value 5 isn't even offered; everything else has been left out in turn, and a test failed
+(name: "Beseech the Mirror", mana_cost: "{1}{B}{B}{B}", types: [Sorcery], abilities: [Keyword(Bargain), Spell(effects: [Search(slot: "found"), Move(what: Slot("found"), to: Exile, face_down: (), slot: "it"), Shuffle(), If(cond: Paid("Bargain"), then: [CastFree(what: Slot("it"), only: [ManaValue(Le, N(4))])]), Move(what: Those(Slot("it"), [In(Exile)]), to: Hand)])])
+
+- not bargained
+me: Mind Stone
+me hand: Beseech the Mirror
+me library: Shock; Hill Giant
+cast Beseech the Mirror -> Hill Giant
+= me hand Hill Giant
+= me top Wastes
+= me exile none
+= opp unseen Hill Giant
+= me board Mind Stone
+
+- bargained and cast
+me: Mind Stone
+me hand: Beseech the Mirror
+me library: Shock; Hill Giant
+cast Beseech the Mirror -> Optional cost 2; Hill Giant; Hill Giant
+= me board Hill Giant
+= me hand none
+= me graveyard Mind Stone; Beseech the Mirror
+
+- bargained, not cast
+me: Mind Stone
+me hand: Beseech the Mirror
+me library: Shock; Hill Giant
+cast Beseech the Mirror -> Optional cost 2; Hill Giant; none
+= me hand Hill Giant
+
+- too expensive
+me: Mind Stone
+me hand: Beseech the Mirror
+me library: Serra Angel; Hill Giant
+cast Beseech the Mirror -> Optional cost 2; Serra Angel
+= me hand Serra Angel
