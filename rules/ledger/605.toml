@@ -5,6 +5,7 @@ hash = "e17fa82d1191"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::adds_mana",
+  "crates/engine/src/card.rs::holds",
   "crates/engine/src/card.rs::is_mana_ability",
 ]
 tests = [
@@ -28,6 +29,7 @@ tests = [
   "crates/cards/tests/rules/corners.rs::mana_from_the_stack",
   "crates/cards/tests/rules/doing.rs::doubling_cube",
   "crates/cards/tests/rules/libraries.rs::deranged_assistant",
+  "crates/cards/tests/rules/more_ways.rs::small_questions",
   "crates/cards/tests/rules/second_look.rs::whenever_an_ability_is_activated",
   "crates/cards/tests/rules/tokens.rs::treasure_food_and_gold",
   "crates/cards/tests/rules/unnoticed.rs::a_mana_ability_once_each_turn",
@@ -40,11 +42,13 @@ tests = [
 hash = "ef007d1bf1c9"
 status = "implemented"
 code = [
+  "crates/engine/src/announce.rs::mana_added_to",
   "crates/engine/src/card.rs::battlefield",
   "crates/engine/src/card.rs::is_mana_ability",
   "crates/engine/src/event.rs",
   "crates/engine/src/trigger.rs::causes",
   "crates/engine/src/trigger.rs::notice_triggers",
+  "crates/engine/src/trigger.rs::triggered_by_mana",
 ]
 tests = [
   "crates/cards/tests/rules/abilities.rs::a_triggered_mana_ability",
@@ -146,6 +150,7 @@ tests = [
   "crates/cards/tests/rules/corners.rs::a_delayed_mana_ability",
   "crates/cards/tests/rules/corners.rs::an_ability_that_makes_mana_twice",
   "crates/cards/tests/rules/second_look.rs::mana_from_a_sacrifice",
+  "crates/cards/tests/rules/wanted_ways.rs::mana_that_comes_along",
 ]
 examples = [
   { hash = "c6ee0a2d016b", tests = ["crates/cards/tests/rules/abilities.rs::a_triggered_mana_ability"] },
