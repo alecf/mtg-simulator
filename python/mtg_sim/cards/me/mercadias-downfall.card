@@ -5,7 +5,7 @@
 me: Memnite; Hill Giant
 me hand: Mercadia's Downfall
 opp: Strip Mine; Wasteland
-attack Memnite; Hill Giant
+attack Memnite; Hill Giant ...
 cast Mercadia's Downfall
 = Memnite 3/1
 = Hill Giant 5/3
@@ -14,7 +14,7 @@ cast Mercadia's Downfall
 me: Memnite; Hill Giant; Strip Mine
 me hand: Mercadia's Downfall
 opp: Wasteland
-attack Memnite
+attack Memnite ...
 cast Mercadia's Downfall
 = Memnite 2/1
 = Hill Giant 3/3

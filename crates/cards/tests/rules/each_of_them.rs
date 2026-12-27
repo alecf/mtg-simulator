@@ -10,17 +10,17 @@ const CARDS: &str = r#"[
   (name: "Giant", types: [Creature], power: 3, toughness: 3),
   (name: "Bear Rug", types: [Artifact]),
   (name: "Watch", types: [Enchantment], abilities: [
-    Triggered(when: Enters(what: [Type(Creature)]), batch: true, body: (effects: [
+    Triggered(when: Moves(what: [Type(Creature)], to: Battlefield), together: true, body: (effects: [
       GainLife(who: You, amount: N(1))]))]),
   (name: "Doom", mana_cost: "{0}", types: [Sorcery], abilities: [Spell(effects: [
     ForEach(what: Players, slot: "they", do: [
       Choose(who: Slot("they"), from: [Not(Type(Land)), In(Battlefield)], slot: "one"),
-      Note(what: Slot("one"), slot: "chosen", by: Some(Slot("they")))]),
-    PutCounters(kind: "doom", who: Some(Players), on: ChosenBy("chosen", Slot("them")))])]),
+      Note(what: Slot("one"), slot: "chosen", by: Slot("they"))]),
+    PutCounters(kind: "doom", who: Players, on: ChosenBy("chosen", Slot("them")))])]),
   (name: "Judgment", mana_cost: "{0}", types: [Sorcery], abilities: [Spell(effects: [
     ForEach(what: Players, slot: "they", do: [
       Choose(who: Slot("they"), from: [Type(Creature), ControlledBy(Slot("they"))], slot: "one"),
-      Note(what: Slot("one"), slot: "chosen", by: Some(Slot("they")))]),
+      Note(what: Slot("one"), slot: "chosen", by: Slot("they"))]),
     Create(who: Players, token: CopyOf(of: ChosenBy("chosen", Slot("them"))))])]),
   (name: "Hands", mana_cost: "{0}", types: [Sorcery], abilities: [Spell(effects: [
     Create(who: Players, token: New(colors: [], types: [Creature], subtypes: ["Ooze"],
@@ -29,12 +29,12 @@ const CARDS: &str = r#"[
     Create(who: Players, count: Count(All([Subtype("Forest"), Untapped, ControlledBy(Slot("them"))])),
       token: New(colors: [Green], types: [Creature], subtypes: ["Cat"], power: N(1), toughness: N(1)))])]),
   (name: "Downfall", mana_cost: "{0}", types: [Instant], abilities: [Spell(effects: [
-    Lasting(what: All([Type(Creature), Attacking]), does: [PT(
-      Count(All([Type(Land), ControlledBy(DefenderFor(Slot("it")))])), N(0))], until: EndOfTurn)])]),
+    Lasting(what: All([Type(Creature), Attacking]), does: [Boost(
+      power: Count(All([Type(Land), ControlledBy(DefenderFor(Slot("it")))])))], until: EndOfTurn)])]),
   (name: "Moon", types: [Enchantment], abilities: [
     Activated(cost: [], body: (effects: [
       ChooseWord(from: CardNames([Type(Creature)]), slot: "name"), LinkAlso("name")])),
-    Static(what: [Type(Creature), Chosen("name")], does: [PT(N(1), N(0))])]),
+    Static(what: [Type(Creature), Chosen("name")], does: [Boost(power: N(1))])]),
   (name: "Sword", types: [Artifact], subtypes: ["Equipment"], abilities: [
     Named(word: Equip, cost: [Mana("{3}")])]),
   (name: "Forge", types: [Enchantment], abilities: [
@@ -53,6 +53,10 @@ const CARDS: &str = r#"[
     Move(what: Top(of: You), to: Exile, slot: "it"),
     Rules(rules: [MayPlay(what: Slot("it"), name: "such"), AnyMana(of: Spells(paid: "such"))],
       until: EndOfTurn)])]),
+  (name: "Taxing", mana_cost: "{0}", types: [Sorcery], abilities: [Spell(effects: [
+    Move(what: Top(of: You), to: Exile, slot: "it"),
+    Rules(rules: [MayPlay(what: Slot("it"), name: "taxed"),
+      CostChange(of: Spells(paid: "taxed"), by: More([Mana("{2}")]))], until: Forever)])]),
   (name: "Red Spell", mana_cost: "{R}", types: [Sorcery], abilities: [Spell(effects: [
     GainLife(who: You, amount: N(3))])]),
 ]"#;
@@ -68,9 +72,9 @@ fn a_counter_from_each_player() {
     for (second, on_rug, on_bear) in [("Bear Rug", 2, 0), ("Bear", 1, 1)] {
         let s = scene().battlefield(A, "Bear Rug").battlefield(B, "Bear").hand(A, "Doom");
         let mut s = s.start(A, PrecombatMain);
-        s.cast(A, "Doom").resolve().select(&["Bear Rug"]).select(&[second]);
+        s.cast(A, "Doom").pass().pass().select(&["Bear Rug"]).select(&[second]);
         let doom = |name| {
-            let all = &s.game.obj(s.permanent(name)).counters;
+            let all = &s.game.object(s.permanent(name)).unwrap().counters;
             all.iter().map(|(_, n)| *n).sum::<u32>()
         };
         assert_eq!((doom("Bear Rug"), doom("Bear")), (on_rug, on_bear), "{second}");
@@ -84,7 +88,7 @@ fn a_counter_from_each_player() {
 fn a_copy_of_what_each_player_chose() {
     let s = scene().battlefield(A, "Bear; Giant; Watch").battlefield(B, "Giant");
     let mut s = s.hand(A, "Judgment").start(A, PrecombatMain);
-    s.cast(A, "Judgment").resolve().select(&["Bear"]);
+    s.cast(A, "Judgment").pass().pass().select(&["Bear"]).select(&["Giant"]);
     let count = |s: &Play, p, name: &str| {
         s.names(p, Zone::Battlefield).iter().filter(|n| *n == name).count()
     };
@@ -100,7 +104,7 @@ fn tokens_as_large_as_each_hand() {
     let mut s = s.start(A, PrecombatMain);
     s.cast(A, "Hands").resolve();
     for (p, power) in [(A, 1), (B, 3)] {
-        let own = s.game.battlefield().iter().find(|o| s.game.obj(**o).controller == Some(p));
+        let own = s.game.battlefield().iter().find(|o| s.game.object(**o).unwrap().controller == Some(p));
         assert_eq!(s.game.chars(*own.unwrap()).power, Some(power), "{p:?}");
     }
 }
@@ -110,7 +114,7 @@ fn as_many_tokens_as_each_has_forests() {
     let s = scene().battlefield(A, "2 Forest; Watch").battlefield(B, "3 Forest");
     let mut s = s.hand(A, "Weeds").start(A, PrecombatMain);
     s.cast(A, "Weeds").resolve().resolve();
-    let cats = [A, B].map(|p| s.names(p, Zone::Battlefield).iter().filter(|n| *n == "Cat").count());
+    let cats = [A, B].map(|p| s.names(p, Zone::Battlefield).iter().filter(|n| *n == "Cat Token").count());
     assert_eq!((cats, s.life(A), s.stack().len()), ([2, 3], 21, 0));
 }
 // For each of them it is the player whom that one attacks. [CR 508.5a, 611.2d]
@@ -131,11 +135,11 @@ fn all_names_that_were_chosen() {
     let powers =
         |s: &Play| ["Bear", "Giant"].map(|name| s.game.chars(s.permanent(name)).power.unwrap());
     assert_eq!(powers(&s), [2, 3]);
-    s.activate("Moon").resolve().pick_name(A, "Bear");
+    s.activate("Moon").pass().pass().pick_name(A, "Bear");
     assert_eq!(powers(&s), [3, 3]);
-    s.activate("Moon").resolve().pick_name(A, "Giant");
+    s.activate("Moon").pass().pass().pick_name(A, "Giant");
     assert_eq!(powers(&s), [3, 4]);
-    s.activate("Moon").resolve().pick_name(A, "Giant");
+    s.activate("Moon").pass().pass().pick_name(A, "Giant");
     assert_eq!(powers(&s), [3, 4]);
 }
 // [CR 118.9, 602.2b]
@@ -144,7 +148,7 @@ fn the_first_equip_ability_for_nothing() {
     let s = scene().battlefield(A, "Bear; Sword; Forge").start(A, PrecombatMain);
     let mut s = s;
     s.activate("Sword").target(&["Bear"]).resolve();
-    assert_eq!(s.game.obj(s.permanent("Sword")).attached, Some(s.permanent("Bear").into()));
+    assert_eq!(s.game.object(s.permanent("Sword")).unwrap().attached, Some(s.permanent("Bear").into()));
     assert!(!s.can_activate("Sword"));
     // With enough mana, there is a choice, and only for the first.
     let s = scene().battlefield(A, "Bear; Sword; Forge; 6 Forest");
@@ -152,7 +156,7 @@ fn the_first_equip_ability_for_nothing() {
     s.activate("Sword").expects(A, Reason::WhichCost);
     assert_eq!(s.options()[0], Choice::NormalCost);
     s.choose(Choice::NormalCost).target(&["Bear"]).pay().resolve();
-    s.activate("Sword").expects(A, Reason::Target);
+    s.activate("Sword").expects(A, Reason::Targets);
 }
 // The card is discarded all the same. [CR 118.9, 702.29a]
 #[test]
@@ -185,4 +189,25 @@ fn any_mana_for_what_is_cast_like_this() {
     assert_eq!(all.len(), 1, "{all:?} {exiled:?}");
     s.choose(all[0].clone()).pay().resolve();
     assert_eq!(s.life(A), 23);
+}
+
+// A spell cast because of this costs {2} more, one from a hand doesn't, and a land costs nothing.
+// [CR 118.8, 601.2f]
+#[test]
+fn a_tax_on_what_is_cast_like_this() {
+    for (lands, can) in [("2 Mountain", false), ("3 Mountain", true)] {
+        let s = scene().battlefield(A, lands).hand(A, "Taxing").library(A, "Red Spell");
+        let mut s = s.start(A, PrecombatMain);
+        s.cast(A, "Taxing").resolve();
+        assert_eq!(s.offers("Red Spell"), can, "{lands}");
+        if can {
+            s.cast(A, "Red Spell").resolve();
+            assert_eq!((s.life(A), s.can_activate("Mountain")), (23, false));
+        }
+    }
+    let s = scene().battlefield(A, "Mountain").hand(A, "Taxing; Red Spell").library(A, "Forest");
+    let mut s = s.start(A, PrecombatMain);
+    s.cast(A, "Taxing").resolve().cast_and_resolve(A, "Red Spell");
+    s.play_land(A, "Forest");
+    assert_eq!((s.life(A), s.names(A, Zone::Exile).len()), (23, 0));
 }

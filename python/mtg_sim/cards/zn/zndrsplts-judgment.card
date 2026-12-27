@@ -5,7 +5,7 @@
 me: Hill Giant
 opp: Memnite; Goblin Piker
 me hand: Zndrsplt's Judgment
-cast Zndrsplt's Judgment -> friend; friend; Memnite
+cast Zndrsplt's Judgment -> mode 1; mode 1; Memnite
 = me count Hill Giant 2
 = opp count Memnite 2
 = opp count Goblin Piker 1
@@ -14,7 +14,7 @@ cast Zndrsplt's Judgment -> friend; friend; Memnite
 me: Hill Giant
 opp: Memnite; Goblin Piker
 me hand: Zndrsplt's Judgment
-cast Zndrsplt's Judgment -> friend; foe; Memnite
+cast Zndrsplt's Judgment -> mode 1; mode 2; Memnite
 = me count Hill Giant 2
 = opp board Goblin Piker
 = opp hand Memnite
@@ -23,7 +23,7 @@ cast Zndrsplt's Judgment -> friend; foe; Memnite
 me: Hill Giant
 opp: Memnite
 me hand: Zndrsplt's Judgment
-cast Zndrsplt's Judgment -> foe; foe
+cast Zndrsplt's Judgment -> mode 2; mode 2
 = me board none
 = opp board none
 = me hand Hill Giant

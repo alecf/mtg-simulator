@@ -52,7 +52,7 @@ def test_as_many_cards_as_in_each_hand() -> None:
     """)  # fmt: skip
 
 
-@pytest.mark.parametrize("kicked, left", [("", 22), (" -> kicked", 15)])
+@pytest.mark.parametrize("kicked, left", [("", 22), (" -> kicked 2", 15)])
 def test_eight_cards_or_half_of_them(kicked: str, left: int) -> None:
     play("Maddening Cacophony", f"""
     me hand: Maddening Cacophony
@@ -85,7 +85,7 @@ def test_a_loyalty_counter_rather_than_crewing() -> None:
     """[CR 118.9, 702.122a]"""
     play("Heart of Kiran", """
     me: Heart of Kiran; Jace Beleren
-    activate Heart of Kiran -> alt
+    activate Heart of Kiran
     = Jace Beleren loyalty 2
     = Heart of Kiran is Creature
     """)  # fmt: skip
@@ -162,3 +162,20 @@ def test_two_counters_for_each_that_convoked_it() -> None:
     cast Ancient Imperiosaur
     = Ancient Imperiosaur 12/12
     """)  # fmt: skip
+
+
+# ---- What is known by how it was cast ----
+
+
+def test_a_spell_from_exile_costs_two_more() -> None:
+    """[CR 118.8, 601.2f]"""
+    game = """
+    me hand: Elite Spellbinder
+    opp hand: Shock
+    opp lands: {} Mountain
+    cast Elite Spellbinder -> opp; Shock
+    = opp exile Shock
+    to opp main
+    """
+    play("Elite Spellbinder", game.format(2) + "= opp cant cast Shock")
+    play("Elite Spellbinder", game.format(3) + "opp cast Shock -> me\n= me life 18")
