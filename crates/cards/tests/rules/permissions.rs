@@ -132,7 +132,7 @@ fn mana_of_any_color() {
     assert!(s.offers("Shock") && s.offers("Watchwolf"));
     s.begin_cast(A, "Shock").target(&["B"]).activate("Island").spend().resolve();
     assert_eq!(s.life(B), 18);
-    s.activate_nth("Chromatic Orrery", 1);
+    s.activate("Chromatic Orrery");
     s.begin_cast(A, "Emiel the Blessed").spend().resolve();
     assert_eq!(s.mana(A), [Colorless]);
 }
@@ -144,7 +144,7 @@ fn mana_of_any_color_is_not_colorless() {
         .hand(A, "Null Elemental Blast; Shock; Emiel the Blessed")
         .battlefield(A, "Chromatic Orrery; Island; Watchwolf")
         .start(A, PrecombatMain);
-    s.activate_nth("Chromatic Orrery", 1);
+    s.activate("Chromatic Orrery");
     s.begin_cast(A, "Emiel the Blessed").spend().resolve();
     assert!(s.offers("Null Elemental Blast"), "one colorless mana is left");
     s.begin_cast(A, "Shock").target(&["B"]).spend().resolve();

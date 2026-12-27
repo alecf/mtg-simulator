@@ -223,6 +223,30 @@ const MANA: &[(usize, &str)] = &[
     (2, "Pili-Pala"),
 ];
 
+/// Mana for mana, and for what can be used up only once.
+const FILTERS: &[(usize, &str)] = &[
+    (4, "Plains"),
+    (4, "Island"),
+    (5, "Swamp"),
+    (3, "Mountain"),
+    (3, "Forest"),
+    (3, "Mystic Gate"),
+    (2, "Cabal Coffers"),
+    (4, "Boros Signet"),
+    (4, "Azorius Signet"),
+    (2, "Phyrexian Altar"),
+    (2, "Springleaf Drum"),
+    (2, "Titans' Nest"),
+    (4, "Serra Angel"),
+    (2, "Siege Wurm"),
+    (3, "Hill Giant"),
+    (4, "Memnite"),
+    (3, "Shock"),
+    (2, "Icy Manipulator"),
+    (2, "Omnispell Adept"),
+    (2, "Hearthfire Hobgoblin"),
+];
+
 const LIBRARIES: &[(usize, &str)] = &[
     (7, "Forest"),
     (9, "Island"),
@@ -1392,6 +1416,11 @@ fn games_with_counters_and_tokens_keep_every_promise() {
 fn games_with_unusual_mana_keep_every_promise() {
     check_many(&matchup(MANA, MANA), 9, games(30), 15, None).unwrap();
     check_many(&matchup(MANA, COUNTERS), 10, games(30), 15, None).unwrap();
+}
+// [CR 601.2g, 601.2h, 605.3a]
+#[test]
+fn games_with_mana_for_mana_keep_every_promise() {
+    check_many(&matchup(FILTERS, FILTERS), 13, games(60), 15, None).unwrap();
 }
 
 #[test]
@@ -2706,6 +2735,7 @@ const DECKS: &[&[(usize, &str)]] = &[
     WHITE_BLACK_GREEN,
     COUNTERS,
     MANA,
+    FILTERS,
     COSTS,
     LIMITS,
     LIBRARIES,

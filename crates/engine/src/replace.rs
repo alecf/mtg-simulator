@@ -817,6 +817,8 @@ impl Game {
             Event::Move(m) if m.side > 0 => {
                 self.back(m.obj).is_some_and(|c| special(c) || c.is_aura())
             }
+            // "It's an Aura enchantment with enchant creature you control". [CR 303.4f, 614.12]
+            Event::Move(m) if m.being.as_ref().is_some_and(|l| l.makes_aura()) => true,
             // Whatever it has lost where it is now.
             Event::Move(m) => {
                 special(self.face_up_chars(self.obj(m.obj))) || special(self.chars(m.obj))
@@ -1181,6 +1183,12 @@ impl Game {
                     }
                 }
                 Instead::To { zone, reveal, bottom, shuffle } => {
+                    // A token that is created anywhere else ceases to exist at once. [CR 111.7]
+                    if matches!(item.event, Event::CreateToken { .. }) && *zone != Zone::Battlefield
+                    {
+                        (stays, used) = (false, 1);
+                        continue;
+                    }
                     let Event::Move(m) = &mut item.event else { continue };
                     used = 1;
                     // The other cards go where they would have gone. [CR 903.9c]

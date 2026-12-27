@@ -144,6 +144,7 @@ code = [
   "crates/engine/src/event.rs::lower",
 ]
 tests = [
+  "crates/cards/tests/rules/found_reading.rs::damage_to_both_at_once",
   "crates/cards/tests/rules/protecting.rs::lifelink",
 ]
 

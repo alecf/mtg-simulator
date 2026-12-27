@@ -153,6 +153,7 @@ hash = "1791c7cb6038"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::def",
+  "crates/engine/src/event.rs::move_object",
   "crates/engine/src/limits.rs::used",
 ]
 tests = [
@@ -209,11 +210,14 @@ tests = [
 hash = "6a1de1899598"
 status = "implemented"
 code = [
+  "crates/engine/src/announce.rs",
+  "crates/engine/src/announce.rs::propose_object",
   "crates/engine/src/announce.rs::step_announce",
 ]
 tests = [
   "crates/cards/tests/rules/casting_keywords.rs::gained_flashback",
   "crates/cards/tests/rules/casting_keywords.rs::underworld_breach",
+  "crates/cards/tests/rules/more_ways.rs::an_alternative_cost_that_a_card_was_given",
   "crates/cards/tests/rules/reviewed_instances.rs::flashback_given_and_printed",
 ]
 
@@ -244,6 +248,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/leftovers.rs::a_land_played_with_serra_paragon",
+  "crates/cards/tests/rules/small_words.rs::once_from_exile",
 ]
 
 ["400.7j"]

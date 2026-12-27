@@ -140,6 +140,7 @@ tests = [
   "crates/cards/tests/rules/entering_combat.rs::the_most_recent_phase_comes_first",
   "crates/cards/tests/rules/fine_points.rs::an_extra_phase_in_an_extra_phase",
   "crates/cards/tests/rules/skipping.rs::a_second_combat_phase",
+  "crates/cards/tests/rules/small_words.rs::a_combat_after_the_main_phase",
   "crates/cards/tests/rules/wanted_last.rs::each_extra_combat_has_its_own",
 ]
 
