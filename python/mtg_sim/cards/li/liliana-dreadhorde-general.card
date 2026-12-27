@@ -1,0 +1,11 @@
+// Liliana, Dreadhorde General | 64f13083
+(name: "Liliana, Dreadhorde General", mana_cost: "{4}{B}{B}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Liliana"], loyalty: 6, abilities: [Triggered(when: Moves(what: [Type(Creature), ControlledBy(You)], from: Battlefield, to: Graveyard), body: (effects: [Draw(who: You)])), Activated(cost: [Loyalty(N(1))], body: (effects: [Create(token: New(colors: [Black], types: [Creature], subtypes: ["Zombie"], power: N(2), toughness: N(2)))])), Activated(cost: [Loyalty(N(-4))], body: (effects: [Sacrifice(who: Players, what: [Type(Creature)], count: N(2))])), Activated(cost: [Loyalty(N(-9))], body: (effects: [ForEach(what: Opponents, slot: "p", do: [Choose(who: Slot("p"), from: [Type(Artifact), ControlledBy(Slot("p"))], slot: "a"), Choose(who: Slot("p"), from: [Type(Battle), ControlledBy(Slot("p"))], slot: "b"), Choose(who: Slot("p"), from: [Type(Creature), ControlledBy(Slot("p"))], slot: "c"), Choose(who: Slot("p"), from: [Type(Enchantment), ControlledBy(Slot("p"))], slot: "e"), Choose(who: Slot("p"), from: [Type(Land), ControlledBy(Slot("p"))], slot: "l"), Choose(who: Slot("p"), from: [Type(Planeswalker), ControlledBy(Slot("p"))], slot: "w"), Note(what: Each([Slot("kept"), Slot("a"), Slot("b"), Slot("c"), Slot("e"), Slot("l"), Slot("w")]), slot: "kept")]), Sacrifice(who: Opponents, what: [Not(Among(Slot("kept")))], count: N(1000))]))])
+
+- one of each type is kept
+me: Liliana, Dreadhorde General (loyalty 10); Hill Giant; Craw Wurm
+opp: Hill Giant; Craw Wurm; Mind Stone; Sol Ring; Glorious Anthem; Honor of the Pure; Jace Beleren (loyalty 3); Koth of the Hammer (loyalty 3); Invasion of Zendikar (defense 3); Invasion of Ixalan (defense 3)
+activate Liliana, Dreadhorde General #3 -> Mind Stone; Invasion of Zendikar; Craw Wurm; Glorious Anthem; Forest; Jace Beleren
+= opp board Mind Stone; Invasion of Zendikar; Craw Wurm; Glorious Anthem; Jace Beleren
+= opp count Land 1
+= me board Liliana, Dreadhorde General; Hill Giant; Craw Wurm
+= Liliana, Dreadhorde General loyalty 1

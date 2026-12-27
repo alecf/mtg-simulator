@@ -1,0 +1,36 @@
+// Nahiri, the Lithomancer | 4c199f1f
+(name: "Nahiri, the Lithomancer", mana_cost: "{3}{W}{W}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Nahiri"], loyalty: 3, abilities: [Activated(cost: [Loyalty(N(2))], body: (effects: [Create(token: New(colors: [White], types: [Creature], subtypes: ["Kor", "Soldier"], power: N(1), toughness: N(1)), slot: "token"), Choose(from: [Subtype("Equipment"), ControlledBy(You)], min: N(0), slot: "it"), Attach(what: Slot("it"), to: Slot("token"))])), Activated(cost: [Loyalty(N(-2))], body: (effects: [Choose(from: [OneOf([In(Hand), In(Graveyard)]), OwnedBy(You), Subtype("Equipment")], min: N(0), slot: "it"), Move(what: Slot("it"), to: Battlefield)])), Activated(cost: [Loyalty(N(-10))], body: (effects: [Create(token: New(name: "Stoneforged Blade", types: [Artifact], subtypes: ["Equipment"], abilities: [Keyword(Indestructible), Static(what: [Among(Host(This))], does: [Boost(power: N(5), toughness: N(5)), Gain([Keyword(DoubleStrike)])]), Named(word: Equip, cost: [Mana("{0}")])]))])), DeckRule(CanBeCommander)])
+
+- it takes the axe
+me: Nahiri, the Lithomancer (loyalty 3); Hill Giant; Bonesplitter (on Hill Giant)
+activate Nahiri, the Lithomancer #1 -> Bonesplitter
+= Kor Soldier 3/1
+= Kor Soldier is white
+= Hill Giant 3/3
+= Nahiri, the Lithomancer loyalty 5
+
+- or leaves it
+me: Nahiri, the Lithomancer (loyalty 3); Hill Giant; Bonesplitter (on Hill Giant)
+activate Nahiri, the Lithomancer #1 -> none
+= Kor Soldier 1/1
+= Hill Giant 5/3
+
+- out of the graveyard
+me: Nahiri, the Lithomancer (loyalty 3)
+me graveyard: Bonesplitter; Mind Stone
+opp graveyard: Loxodon Warhammer
+activate Nahiri, the Lithomancer #2 -> Bonesplitter
+= me board Nahiri, the Lithomancer; Bonesplitter
+= Nahiri, the Lithomancer loyalty 1
+
+- out of the hand
+me: Nahiri, the Lithomancer (loyalty 3)
+me hand: Bonesplitter
+activate Nahiri, the Lithomancer #2 -> Bonesplitter
+= me board has Bonesplitter
+
+- not at all
+me: Nahiri, the Lithomancer (loyalty 3)
+me hand: Bonesplitter
+activate Nahiri, the Lithomancer #2 -> none
+= me hand Bonesplitter
