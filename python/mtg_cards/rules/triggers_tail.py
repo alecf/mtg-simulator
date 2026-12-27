@@ -207,7 +207,7 @@ def comes_back_to_hand(t: Text, m: re.Match[str]) -> str:
 def into_a_library(t: Text, m: re.Match[str]) -> str:
     t.together, t.it = True, None
     zones = [z for z in FROM_ANYWHERE if z != "Library"]
-    moves = (f"Moves(what: [Not(Token)], from: {z}, to: Library)" for z in zones)
+    moves = (f"Moves(what: [Not(Token), Not(SpellCopy)], from: {z}, to: Library)" for z in zones)
     return f"AnyOf({listing(moves)})"
 
 

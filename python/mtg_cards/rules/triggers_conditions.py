@@ -790,5 +790,5 @@ def counter_was_put(t: Text, m: re.Match[str]) -> str:
 
 @more("condition", r"three or more (.+?) cards were put into graveyards from anywhere this turn")
 def many_buried(t: Text, m: re.Match[str]) -> str:
-    what = all_of([*t.noun(m[1], card=True), "Not(Token)"])
+    what = all_of([*t.noun(m[1], card=True), "Not(Token)", "Not(SpellCopy)"])
     return f"Compare(HowOften(when: Moves(what: [{what}], to: Graveyard)), Ge, N(3))"

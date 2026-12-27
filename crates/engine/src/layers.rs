@@ -9,7 +9,7 @@ use crate::{
     calm::Looks,
     card::{
         Ability, Affected, Cant, Chosen, Condition, Cost, Except, Filter, HandSize, Keyword,
-        Modify, Ref, Slot, Static, Until, Value,
+        Modify, Ref, Slot, Stat, Static, Until, Value,
     },
     eval::{Paying, Scope},
     event::Event,
@@ -1528,6 +1528,8 @@ fn is_fixed(v: &Value, layer: Layer) -> bool {
     let same = |r: &Ref| match r {
         Ref::All(what) => what.iter().all(|f| is_settled(f, layer)),
         Ref::Host(h) => **h == Ref::This,
+        // What was chosen for it, for example, doesn't change here.
+        Ref::Linked(_) => true,
         r => matches!(r, Ref::This | Ref::You | Ref::Team | Ref::Opponents | Ref::Players),
     };
     match v {
@@ -1536,6 +1538,9 @@ fn is_fixed(v: &Value, layer: Layer) -> bool {
         Value::Counters(_, r) | Value::AllCounters(r) => same(r),
         // Names and mana costs. [CR 613.1c]
         Value::DifferentNames(r) | Value::Devotion { who: r, .. } => layer > Layer::Text && same(r),
+        Value::Highest(Stat::ManaValue, r)
+        | Value::Lowest(Stat::ManaValue, r)
+        | Value::Different(Stat::ManaValue, r) => layer > Layer::Text && same(r),
         Value::Party(r) => layer > Layer::Type && same(r),
         Value::ColorsAmong(r) => layer > Layer::Color && same(r),
         Value::TypesAmong(r) | Value::BasicLandTypes(r) => layer > Layer::Type && same(r),
@@ -1567,7 +1572,9 @@ fn is_settled(f: &Filter, layer: Layer) -> bool {
         },
         Filter::Type(_) | Filter::Subtype(_) | Filter::Supertype(_) => layer > Layer::Type,
         Filter::Color(_) | Filter::Colorless => layer > Layer::Color,
-        Filter::OwnedBy(r) => matches!(r, Ref::You | Ref::Team | Ref::Opponents),
+        Filter::OwnedBy(r) => {
+            matches!(r, Ref::You | Ref::Team | Ref::Opponents | Ref::Linked(_))
+        }
         Filter::ControlledBy(r) => {
             layer > Layer::Control && matches!(r, Ref::You | Ref::Team | Ref::Opponents)
         }
