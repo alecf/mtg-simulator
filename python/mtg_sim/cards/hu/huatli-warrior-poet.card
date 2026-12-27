@@ -1,0 +1,19 @@
+// Huatli, Warrior Poet | 23304147
+(name: "Huatli, Warrior Poet", mana_cost: "{3}{R}{W}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Huatli"], loyalty: 3, abilities: [Activated(cost: [Loyalty(N(2))], body: (effects: [GainLife(who: You, amount: Highest(Power, All([Type(Creature), ControlledBy(You)])))])), Activated(cost: [Loyalty(N(0))], body: (effects: [Create(token: New(colors: [Green], types: [Creature], subtypes: ["Dinosaur"], power: N(3), toughness: N(3), abilities: [Keyword(Trample)]))])), Activated(cost: [Loyalty(Times(-1, X))], body: (targets: [(what: [Type(Creature)], min: N(0), max: N(99), divide: X)], effects: [Damage(to: Target(0), amount: Divided, dealt: "burnt"), Rules(rules: [Cant(what: Block(what: [Among(Slot("burnt"))]))])]))])
+
+- two of them
+me: Huatli, Warrior Poet (loyalty 5); Hill Giant
+opp: Craw Wurm; Shivan Dragon; Serra Angel
+activate Huatli, Warrior Poet #3 -> 3; Craw Wurm; Shivan Dragon; 2 to Craw Wurm
+= Huatli, Warrior Poet loyalty 2
+= Craw Wurm damage 2
+= Shivan Dragon damage 1
+attack Hill Giant | Craw Wurm cant block Hill Giant; Shivan Dragon cant block Hill Giant; Serra Angel blocks Hill Giant
+= opp life 20
+
+- nobody
+me: Huatli, Warrior Poet (loyalty 5)
+opp: Craw Wurm
+activate Huatli, Warrior Poet #3 -> 3
+= Huatli, Warrior Poet loyalty 2
+= Craw Wurm damage 0

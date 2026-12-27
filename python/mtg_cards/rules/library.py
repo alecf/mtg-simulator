@@ -58,6 +58,8 @@ class Cards:
     of: str = "You"
     #: What was done to them: "the milled cards", "cards exiled this way".
     how: str = ""
+    #: What it was on the battlefield, if it has just left that: "its power" is what it was there.
+    was: str = ""
 
 
 @dataclass(frozen=True)
@@ -129,7 +131,7 @@ def after(t: Text, clause: str, found: list[str]) -> None:
     last = innermost(found[-1])[0] if found else ""
     word = last.partition("(")[0]
     if word in ("Move", *DONE) and "slot:" not in last:
-        ref = f'Slot("then {s.n + 1}")'
+        ref, m = f'Slot("then {s.n + 1}")', None
         if word == "Move":
             m = re.match(r"Move\(what: (.+?), to: (\w+)", last)
             if not m:
@@ -145,7 +147,15 @@ def after(t: Text, clause: str, found: list[str]) -> None:
             many, zone, how = "count: " in last or "these: " in last, "", DONE[word]
             zone = {"Mill": "Graveyard", "Draw": "Hand", "Discard": "Graveyard"}[word]
         who = re.search(r"who: ((?:\w+\()?\w+\)?)", last)
-        cards = Cards(ref, many, zone, who[1] if who else "You", how)
+        was = ""
+        if word == "Move" and m and zone != "Battlefield" and not many:
+            left = (
+                "In(" not in t.targets[int(target[1])]
+                if target
+                else m[1] == "Triggering" and t.when.startswith("Attacks(")
+            )
+            was = m[1] if left else ""
+        cards = Cards(ref, many, zone, who[1] if who else "You", how, was)
         t.seen = Seen(cards, (), cards, fresh=True, chosen=found[-1] != last, n=s.n + 1)
         return
     if t.seen:
@@ -158,7 +168,7 @@ def name_later(found: list[str], more_: list[str]) -> list[str]:
     """Slots for what later effects refer to, and "reveal it" as a part of the search."""
     text = str(more_)
     for name in dict.fromkeys(re.findall(r'Slot\("(then \d+)"\)', text)):
-        if f'"{name}"' in str(found) or not found:
+        if f'"{name}"' in str(found) or f'slot: "{name}"' in text or not found:
             continue
         inner, end = innermost(found[-1])
         if inner.startswith(("Move(", "Mill(", "Discard(", "Draw(")) and "slot: " not in inner:
@@ -217,6 +227,12 @@ def all_named(parser: object, abilities: list[str]) -> list[str]:
             each = m[1] == "it" and re.search(
                 r"each: |Static\(what: .+, does: \[(?:Boost|Base)\((?:(?!Gain\(|does: ).)*$", before
             )  # Each of those that a static ability is about, too.
+            # Or what is added to it, one player after the other.
+            added = re.match(
+                r'(Slot\("[^"]+"\)), Slot\("[^"]+"\)\]\), slot: "([^"]+)"', text[m.start() :]
+            )
+            if added and added[2] == m[1]:
+                continue
             if f': "{m[1]}"' not in before and not each:
                 raise Refused(f"what {m[1]!r} is")
     return abilities
@@ -309,6 +325,10 @@ def exiled_before(t: Text, p: str) -> Cards | None:
 
 def brought_up(t: Text, p: str) -> Cards | None:
     s = seen(t)
+    all_of_them = re.fullmatch(r"all (?:the )?(.+ cards) revealed this way", p)
+    if all_of_them and t.notes.get("revealed until") == all_of_them[1]:
+        # "Until you reveal two creature cards": those are all there are among them.
+        return s.one
     if REST.fullmatch(p):
         return rest_of(t)
     if m := ONE.fullmatch(p):
@@ -609,7 +629,7 @@ def named(t: Text, p: str) -> str:
 def kind_of(t: Text, p: str) -> list[str]:
     """What "green creature cards with mana value X or less" are like. Without an article."""
     # In "a land card or a card with {X} in its mana cost", only the second one is with that.
-    parts = re.split(r"(?<= card)(?:,? or an? )|(?<= cards)(?:,? and/or )", p)
+    parts = re.split(r"(?<= card)(?:,? or an? | or (?=[A-Z]\S+ card))|(?<= cards)(?:,? and/or )", p)
     if len(parts) > 1:
         return [one_of([all_of(kind_of(t, x)) for x in parts])]
     out: list[str] = []
@@ -734,7 +754,8 @@ def pick(
         p += " of them"
     if (
         re.fullmatch(
-            r"(?:~|this card|it|them|that card|those cards|that creature|all .+|each .+)", p
+            r"(?:~|this card|it|them|that card|those cards|that creature|the chosen \w+|all .+|each .+)",
+            p,
         )
         and not re.search(rf"{SOURCE}|{WITH_THIS}", p)
         and (not re.search(ZONE, p) or p.startswith("this"))

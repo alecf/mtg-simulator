@@ -1,0 +1,35 @@
+// Tevesh Szat, Doom of Fools | ed0dcdd0
+(name: "Tevesh Szat, Doom of Fools", mana_cost: "{4}{B}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Szat"], loyalty: 4, abilities: [Activated(cost: [Loyalty(N(2))], body: (effects: [Create(count: N(2), token: New(colors: [Black], types: [Creature], subtypes: ["Thrull"], power: N(0), toughness: N(1)))])), Activated(cost: [Loyalty(N(1))], body: (effects: [MayPay(cost: [Sacrifice(what: [OneOf([Type(Creature), Type(Planeswalker)]), Other], slot: "it")], then: [Draw(who: You, count: N(2)), If(cond: Is(Slot("it"), [Commander]), then: [Draw(who: You)])])])), Activated(cost: [Loyalty(N(-10))], body: (effects: [Lasting(what: All([Commander]), does: [Control(You)], until: Forever), Move(what: All([In(Command), Commander]), to: Battlefield, under: You)])), DeckRule(CanBeCommander), Keyword(Partner)])
+
+- a creature
+me: Tevesh Szat, Doom of Fools (loyalty 4); Hill Giant; Mind Stone
+activate Tevesh Szat, Doom of Fools #2 -> yes
+= me board Tevesh Szat, Doom of Fools; Mind Stone
+= me hand 2 Wastes
+= Tevesh Szat, Doom of Fools loyalty 5
+
+- a planeswalker
+me: Tevesh Szat, Doom of Fools (loyalty 4); Jace Beleren (loyalty 3)
+activate Tevesh Szat, Doom of Fools #2 -> yes
+= me board Tevesh Szat, Doom of Fools
+= me hand 2 Wastes
+
+- nothing
+me: Tevesh Szat, Doom of Fools (loyalty 4); Hill Giant
+activate Tevesh Szat, Doom of Fools #2 -> no
+= me board Tevesh Szat, Doom of Fools; Hill Giant
+= me hand none
+
+- the commander, and all of them
+me: Tevesh Szat, Doom of Fools (loyalty 10); Shivan Dragon (commander)
+opp: Craw Wurm (commander); Hill Giant
+activate Tevesh Szat, Doom of Fools #2 -> yes; Shivan Dragon
+= me hand 3 Wastes
+= me graveyard none
+to my main
+activate Tevesh Szat, Doom of Fools #3
+= me board Tevesh Szat, Doom of Fools; Shivan Dragon; Craw Wurm
+= opp board Hill Giant
+= Tevesh Szat, Doom of Fools loyalty 1
+to my main
+= me board has Craw Wurm

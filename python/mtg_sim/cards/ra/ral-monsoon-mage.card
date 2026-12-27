@@ -1,0 +1,40 @@
+// Ral, Monsoon Mage | 77a18dfa
+// untested: two damage can't be divided among three, so that maximum doesn't matter; all else was changed in turn
+// despite: MayPlay is a may
+(name: "Ral, Monsoon Mage", mana_cost: "{1}{R}", supertypes: [Legendary], types: [Creature], subtypes: ["Human", "Wizard"], power: 1, toughness: 3, abilities: [CostChange(of: Spells(cast_by: You, what: [OneOf([Type(Instant), Type(Sorcery)])]), by: Less(mana: "{1}")), Triggered(when: Casts(who: You, what: [OneOf([Type(Instant), Type(Sorcery)])]), provided: TurnOf(You), body: (effects: [FlipCoin(slot: "flip"), If(cond: Compare(Stored("flip"), Eq, N(0)), then: [Damage(to: You, amount: N(1))]), If(cond: Compare(Stored("flip"), Ge, N(1)), then: [May(then: [Move(what: This, to: Exile, slot: "then 3")])]), If(cond: Is(Slot("then 3"), []), then: [Move(what: This, to: Battlefield, transformed: true, under: Owner)])]))], other: Back(name: "Ral, Leyline Prodigy", color_indicator: [Red, Blue], supertypes: [Legendary], types: [Planeswalker], subtypes: ["Ral"], loyalty: 2, abilities: [Replace(would: Enter(), does: [Counters(kind: "loyalty", count: HowOften(when: Casts(who: You, what: [OneOf([Type(Instant), Type(Sorcery)])])))]), Activated(cost: [Loyalty(N(1))], body: (effects: [Rules(rules: [CostChange(of: Spells(cast_by: You, what: [OneOf([Type(Instant), Type(Sorcery)])]), by: Less(mana: "{1}"))], until: NextTurn(You))])), Activated(cost: [Loyalty(N(-2))], body: (targets: [(what: [AnyTarget], min: N(1), max: N(2), divide: N(2))], effects: [Damage(to: Target(0), amount: Divided), If(cond: Exists([Color(Blue), ControlledBy(You), Other]), then: [Draw(who: You)])])), Activated(cost: [Loyalty(N(-8))], body: (effects: [Move(what: Top(count: N(8)), to: Exile, slot: "it"), Rules(rules: [MayPlay(what: Those(Slot("it"), [OneOf([Type(Instant), Type(Sorcery)])]), paying: Some([]))])]))]))
+
+- two targets, and nothing blue
+me: Ral, Monsoon Mage (transformed) (loyalty 5)
+opp: Runeclaw Bear
+= activate Ral, Leyline Prodigy #2 targets me; opp; Runeclaw Bear; Ral, Leyline Prodigy (1 to 2)
+activate Ral, Leyline Prodigy #2 -> Runeclaw Bear; opp
+= opp life 19
+= Runeclaw Bear damage 1
+= me hand none
+= Ral, Leyline Prodigy loyalty 3
+
+- something blue
+me: Ral, Monsoon Mage (transformed) (loyalty 5); Merfolk of the Pearl Trident
+activate Ral, Leyline Prodigy #2 -> opp
+= opp life 18
+= me hand Wastes
+
+- eight cards
+me: Ral, Monsoon Mage (transformed) (loyalty 9)
+me lands: 1 Island
+me library: Lava Spike; 6 Hill Giant; Divination; Shock
+activate Ral, Leyline Prodigy #3
+= Ral, Leyline Prodigy loyalty 1
+= me top Shock
+= me cant cast Hill Giant
+cast Lava Spike -> opp
+= opp life 17
+cast Divination
+= me hand Shock; Wastes
+
+- only this turn
+me: Ral, Monsoon Mage (transformed) (loyalty 9)
+me library: Lava Spike
+activate Ral, Leyline Prodigy #3
+to my main
+= me cant cast Lava Spike
