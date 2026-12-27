@@ -99,8 +99,6 @@ def test_mills_as_many_as_it_costs() -> None:
 @pytest.mark.parametrize(
     "text",
     [
-        # Each has a number of their own.
-        "{1}: Each opponent mills cards equal to the number of cards in their hand.",
         # Whose haste is this?
         "{1}: Draw a card. It gains haste until end of turn.",
     ],

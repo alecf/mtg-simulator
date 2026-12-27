@@ -1,0 +1,39 @@
+// Kaya, Spirits' Justice | 11fd4eac
+(name: "Kaya, Spirits' Justice", mana_cost: "{2}{W}{B}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Kaya"], loyalty: 3, abilities: [Triggered(when: AnyOf([Moves(what: [Type(Creature), ControlledBy(You)], from: Battlefield, to: Exile), Moves(what: [Type(Creature), OwnedBy(You), Not(Token)], from: Graveyard, to: Exile)]), together: true, body: (targets: [(what: [Token, ControlledBy(You)])], effects: [Choose(from: [Among(Now(Triggering)), In(Exile), Type(Creature), Not(Token)], min: N(0), slot: "card"), If(cond: Is(Slot("card"), []), then: [BecomeCopy(what: Target(0), of: Slot("card"), except: [Is([Gain([Keyword(Flying)])])], until: EndOfTurn)])])), Activated(cost: [Loyalty(N(2))], body: (effects: [Act(act: Surveil, count: N(2)), Choose(from: [In(Graveyard)], slot: "it"), Move(what: Slot("it"), to: Exile)])), Activated(cost: [Loyalty(N(1))], body: (effects: [Create(token: New(colors: [White, Black], types: [Creature], subtypes: ["Spirit"], power: N(1), toughness: N(1), abilities: [Keyword(Flying)]))])), Activated(cost: [Loyalty(N(-2))], body: (targets: [(what: [Type(Creature), ControlledBy(You)]), (what: [Type(Creature), ControlledBy(Opponents)], min: N(0), each: Opponents)], effects: [Move(what: Target(0), to: Exile), Move(what: Target(1), to: Exile)]))])
+
+- both
+me: Kaya, Spirits' Justice (loyalty 5); Craw Wurm; Hill Giant
+opp: Runeclaw Bear; Serra Angel
+= activate Kaya, Spirits' Justice #3 targets Craw Wurm; Hill Giant
+activate Kaya, Spirits' Justice #3 -> Craw Wurm; Runeclaw Bear
+= me exile Craw Wurm
+= opp exile Runeclaw Bear
+= Kaya, Spirits' Justice loyalty 3
+
+- a copy with wings
+me: Kaya, Spirits' Justice (loyalty 5); Craw Wurm
+activate Kaya, Spirits' Justice #2
+to my main
+activate Kaya, Spirits' Justice #3 -> Craw Wurm; Spirit; Craw Wurm
+= Craw Wurm 6/4
+= Craw Wurm has flying
+= Craw Wurm is token
+to opp main
+= Spirit 1/1
+
+- or not
+me: Kaya, Spirits' Justice (loyalty 5); Craw Wurm
+activate Kaya, Spirits' Justice #2
+to my main
+activate Kaya, Spirits' Justice #3 -> Craw Wurm; Spirit; none
+= Spirit 1/1
+
+- out of the graveyard
+me: Kaya, Spirits' Justice (loyalty 5)
+me library: Shock; Shock; Shock
+me graveyard: Craw Wurm
+opp graveyard: Hill Giant
+activate Kaya, Spirits' Justice #2
+to my main
+activate Kaya, Spirits' Justice #1 -> Craw Wurm; Spirit; Craw Wurm
+= Craw Wurm 6/4

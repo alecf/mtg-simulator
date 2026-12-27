@@ -1,0 +1,25 @@
+// Jaya, Fiery Negotiator | f2f9b070
+// despite: new_targets is a may
+(name: "Jaya, Fiery Negotiator", mana_cost: "{2}{R}{R}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Jaya"], loyalty: 4, abilities: [Activated(cost: [Loyalty(N(1))], body: (effects: [Create(token: New(colors: [Red], types: [Creature], subtypes: ["Monk"], power: N(1), toughness: N(1), abilities: [Keyword(Prowess)]))])), Activated(cost: [Loyalty(N(-1))], body: (effects: [Move(what: Top(count: N(2)), to: Exile, slot: "it"), Choose(from: [In(Exile), Among(Slot("it"))], slot: "it 2"), Rules(rules: [MayPlay(what: Slot("it 2"))])])), Activated(cost: [Loyalty(N(-2))], body: (targets: [(what: [Type(Creature), ControlledBy(Opponents)])], effects: [Note(what: Target(0), slot: "it"), Delayed(this_turn: true, ability: (when: AttacksWith(who: You), body: (effects: [Damage(to: Slot("it"), amount: Count(All([Attacking])))])))])), Activated(cost: [Loyalty(N(-8))], body: (effects: [Emblem(abilities: [Triggered(when: Casts(who: You, what: [Color(Red), OneOf([Type(Instant), Type(Sorcery)])]), body: (effects: [Copy(what: Triggering, count: N(2), new_targets: true)]))])]))])
+
+- two attack
+me: Jaya, Fiery Negotiator (loyalty 4); Hill Giant; Runeclaw Bear
+opp: Craw Wurm; Shivan Dragon
+activate Jaya, Fiery Negotiator #3 -> Shivan Dragon
+= Jaya, Fiery Negotiator loyalty 2
+attack Hill Giant; Runeclaw Bear
+= Shivan Dragon damage 2
+= Craw Wurm damage 0
+
+- copies
+me: Jaya, Fiery Negotiator (loyalty 9)
+me hand: Lava Spike; Divination; Hill Giant
+activate Jaya, Fiery Negotiator #3
+= Jaya, Fiery Negotiator loyalty 1
+cast Lava Spike -> opp; opp; me
+= opp life 14
+= me life 17
+cast Divination
+= me hand Hill Giant; 2 Wastes
+cast Hill Giant
+= me board Jaya, Fiery Negotiator; Hill Giant

@@ -1,0 +1,24 @@
+// Lolth, Spider Queen | 503079d5
+// untested: with eight or more there is no difference to lose; all else was left out in turn
+(name: "Lolth, Spider Queen", mana_cost: "{3}{B}{B}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Lolth"], loyalty: 4, abilities: [Triggered(when: Moves(what: [Type(Creature), ControlledBy(You)], from: Battlefield, to: Graveyard), body: (effects: [PutCounters(kind: "loyalty", on: This)])), Activated(cost: [Loyalty(N(0))], body: (effects: [Draw(who: You), LoseLife(who: You, amount: N(1))])), Activated(cost: [Loyalty(N(-3))], body: (effects: [Create(count: N(2), token: New(colors: [Black], types: [Creature], subtypes: ["Spider"], power: N(2), toughness: N(1), abilities: [Keyword(Reach), Keyword(Menace)]))])), Activated(cost: [Loyalty(N(-8))], body: (effects: [Emblem(abilities: [Triggered(when: Damage(source: [Type(Creature), ControlledBy(You)], to: [Opponent], combat_only: true), only_if: Compare(LifeLost(TriggeringPlayer), Lt, N(8)), together: true, body: (effects: [LoseLife(who: TriggeringPlayer, amount: Sum([N(8), Times(-1, LifeLost(TriggeringPlayer))]))]))])]))])
+
+- up to eight
+me: Lolth, Spider Queen (loyalty 8); Hill Giant; Runeclaw Bear
+activate Lolth, Spider Queen #3
+= me board Hill Giant; Runeclaw Bear
+attack Hill Giant; Runeclaw Bear
+= opp life 12
+
+- not if it was enough
+me: Lolth, Spider Queen (loyalty 8); Craw Wurm; Hill Giant
+activate Lolth, Spider Queen #3
+attack Craw Wurm; Hill Giant
+= opp life 11
+
+- what others do to you
+me: Lolth, Spider Queen (loyalty 8)
+opp: Hill Giant
+activate Lolth, Spider Queen #3
+to opp main
+opp attack Hill Giant
+= me life 17

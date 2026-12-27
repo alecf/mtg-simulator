@@ -1,0 +1,16 @@
+// Lukka, Bound to Ruin | 6c07bba3
+(name: "Lukka, Bound to Ruin", mana_cost: "{2}{R}{R/G/P}{G}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Lukka"], loyalty: 5, abilities: [Keyword(Compleated), Activated(cost: [Loyalty(N(1))], body: (effects: [AddManaOf(choices: These([Red]), only: [Cast([Type(Creature)]), Activate([Type(Creature)])]), AddManaOf(choices: These([Green]), only: [Cast([Type(Creature)]), Activate([Type(Creature)])])])), Activated(cost: [Loyalty(N(-1))], body: (effects: [Create(token: New(colors: [Green], types: [Creature], subtypes: ["Phyrexian", "Beast"], power: N(3), toughness: N(3), abilities: [Named(word: Toxic, n: N(1))]))])), Activated(cost: [Loyalty(N(-4))], body: (targets: [(what: [OneOf([Type(Creature), Type(Planeswalker)])], min: N(0), max: N(99), divide: X)], effects: [Damage(to: Target(0), amount: Divided)]), x: Some(Highest(Power, All([Type(Creature), ControlledBy(You)]))))])
+
+- three to divide
+me: Lukka, Bound to Ruin (loyalty 5); Hill Giant; Runeclaw Bear
+opp: Koth of the Hammer (loyalty 5); Craw Wurm; Mind Stone
+activate Lukka, Bound to Ruin #3 -> Koth of the Hammer; Craw Wurm; 2 to Koth of the Hammer
+= Koth of the Hammer loyalty 3
+= Craw Wurm damage 1
+= Lukka, Bound to Ruin loyalty 1
+
+- nobody
+me: Lukka, Bound to Ruin (loyalty 5); Hill Giant
+activate Lukka, Bound to Ruin #3
+= Lukka, Bound to Ruin loyalty 1
+= Hill Giant damage 0

@@ -187,7 +187,7 @@ def test_all_that_happens_instead() -> None:
     [
         "Flying\nWhenever this creature attacks, juggle.",
         # All of a line, not its beginning.
-        "When this creature enters, draw a card. You can't cast spells this turn.",
+        "When this creature enters, draw a card. You can't juggle this turn.",
         # What "it" is.
         "Sacrifice a creature: You gain life equal to its toughness.",
         "When this creature enters, exile target creature. Untap it.",
