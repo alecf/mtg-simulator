@@ -9,7 +9,7 @@ from __future__ import annotations
 import re
 from copy import deepcopy
 
-from ..parse import Refused, Text, last_rule, listing, more
+from ..parse import MADE, Refused, Text, last_rule, listing, more
 from ..ron import Node, Tree, nodes, read, write
 from .combat_counter import price
 from .persons import PLAIN_VERB, THIRD, as_you, done_by
@@ -42,6 +42,7 @@ def unless(t: Text, m: re.Match[str]) -> list[str]:
     payer = "You" if who == "you" else ""
     if who.startswith("target ") and m[0].lower().startswith("unless"):
         payer = t.player(who)  # Whom the rest can be about.
+    before = t.copy()
     effects = t.effects(what + ".")
     if re.match(r"(?:any|an?) ", who):
         if m["then"]:
@@ -49,6 +50,8 @@ def unless(t: Text, m: re.Match[str]) -> list[str]:
         people = "Players" if who.endswith("player") else "Opponents"
         return [anyone(t, people, m["price"]), f"If(cond: {NOBODY}, then: {listing(effects)})"]
     payer = payer or person(t, who, str(effects))
+    if MADE in payer:  # That is created only if they don't: it is about what was mentioned before.
+        payer = person(before, who, "")
     if m["then"]:
         t.subject = payer
         then = t.effects(m["then"] + ".")
