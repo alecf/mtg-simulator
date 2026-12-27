@@ -88,6 +88,7 @@ tests = [
   "crates/cards/tests/rules/declaring.rs::staying_home_is_illegal",
   "crates/cards/tests/rules/declaring.rs::the_only_legal_attack",
   "crates/cards/tests/rules/declaring.rs::unable_to_attack",
+  "crates/cards/tests/rules/more_ways.rs::only_in_their_next_turn",
   "crates/engine/src/pairing.rs::agrees_with_trying_everything",
   "crates/engine/src/pairing.rs::costs_are_not_required",
 ]
