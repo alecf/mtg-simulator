@@ -108,6 +108,11 @@ def link_up(parser: Parser, abilities: list[str]) -> list[str]:
     text = "\n".join(abilities)
     if EXILED not in text:
         return abilities
+    others = [a for a in abilities if not a.startswith("Static(what: [This]")]
+    if any(EXILED in x for a in others for x in given_away(a)):
+        raise Refused("which object exiled it")
+    if "face_down: " in text and OF_A_KIND.search(text):
+        raise Refused("what a face-down card is like")
     if own := OWN_LINK.findall(text):
         if len(own) > 1:
             raise Refused("which of them exiled it")
@@ -116,10 +121,6 @@ def link_up(parser: Parser, abilities: list[str]) -> list[str]:
         r"\b(?:Exile|ExileTop)\((?!what: \[This\])", re.sub(r"what: \[[^\n]*?In\(Exile\)", "", text)
     ) and (re.search(r"\bcost: \[[^\n]*\bExile\(what: \[(?!This\])", text)):
         raise Refused("what is exiled as a cost")
-    if any(EXILED in x for a in abilities for x in given_away(a)):
-        raise Refused("which object exiled it")
-    if "face_down: " in text and OF_A_KIND.search(text):
-        raise Refused("what a face-down card is like")
     if re.search(r"\bAdditionalCost\(\[[^\n]*\bExile\(", text):
         raise Refused("what is exiled as a cost")
     out = [link_one(a) for a in abilities]

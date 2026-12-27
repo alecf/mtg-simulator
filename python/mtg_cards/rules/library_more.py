@@ -237,47 +237,8 @@ def each_done(t: Text, m: re.Match[str]) -> list[str]:
 # ---- Casting them at once ----
 
 
-@rule(
-    r"you may cast (an?|any number of) ([^.]*?)spells?( with [^.]+?)? from your (hand|graveyard) without paying (?:its|their) mana costs?"
-)
-def cast_from_hand(t: Text, m: re.Match[str]) -> list[str]:
-    if "total" in m[0]:
-        raise Refused(m[0])
-    f = kind_of(t, f"{m[2]}card{m[3] or ''}")
-    many = ", any_number: true" if m[1].startswith("any") else ""
-    remember(t, pile=None, one=None, taken=())
-    return [
-        f"CastFree(what: All([In({m[4].title()}), OwnedBy(You)]){many}{f', only: {listing(f)}' if f else ''})"
-    ]
-
-
-INSTEAD = r"(?:\. If that (?:spell|card) would be put into (?:your|a|its owner's) graveyard( this turn)?, exile it instead)?"
 #: Only on its way from the stack: a creature that it becomes can die as usual.
 EXILED = "Replace(would: Move(what: [Among(Now({}))], from: Stack, to: Graveyard), does: [To(zone: Exile)])"
-
-
-@rule(
-    rf"you may cast (target [^.]*?cards?[^.]*? from (?:your|a|an opponent's) graveyard) (without paying its mana cost|this turn){INSTEAD}"
-)
-def cast_target(t: Text, m: re.Match[str]) -> list[str]:
-    # What it can be cast as has the quality as well, but only a card is named here.
-    ref = t.target(m[1])
-    instead = "exile it instead" in m[0]
-    if m[2] == "this turn":
-        slot = t.new_slot()
-        card = f'Slot("{slot}")'
-        rules = [f"MayPlay(what: Those({card}, [Not(Type(Land))]))"]
-        if instead:
-            rules.append(EXILED.format(card))
-        return [f'Note(what: {ref}, slot: "{slot}")', f"Rules(rules: {listing(rules)})"]
-    out = [f"CastFree(what: {ref})"]
-    if instead:
-        slot = t.new_slot()
-        out += [
-            f'Note(what: Now({ref}), slot: "{slot}")',
-            f"Rules(rules: [{EXILED.format(f'Slot({chr(34)}{slot}{chr(34)})')}], until: Forever)",
-        ]
-    return out
 
 
 # ---- Afterwards ----
@@ -322,7 +283,7 @@ def none_in_hand(t: Text, m: re.Match[str]) -> str:
 
 @more(
     "condition",
-    r"(it|that card|the (?:\w+ )?card)(?:'s| is| was| isn't| wasn't) (?:an? )?(.*?card)",
+    r"(it|that card|the (?:\w+ )?card)(?:'s| is| was| isn't| wasn't) (?:an? )?(.*?card(?: (?:of|that|with|named) [^.,]+)?)",
 )
 def like_that(t: Text, m: re.Match[str]) -> str:
     """ "If it's a creature card", about a card that was just revealed or moved."""
@@ -336,11 +297,12 @@ def like_that(t: Text, m: re.Match[str]) -> str:
 
 
 @line_rule(
-    r"((?:When|Whenever|At) (?:you cycle this card\b|[^\"]*\breturn this card from your graveyard to )[^\"]*)"
+    r"((?:When|Whenever|At) (?:you cycle this card\b|[^\"]*\b(?:return|exile) this card from your graveyard\b|"
+    r"(?:~|this card) is put into your graveyard from your library, )[^\"]*)"
 )
 def triggers_of_a_spell(p: Parser, m: re.Match[str]) -> list[str]:
     """What works in a graveyard, or as it is cycled, isn't what an instant does as it resolves."""
-    return [Text(p).trigger(m[1])]
+    return [Text(p).trigger(re.sub(r"^When this card is put", "When ~ is put", m[1]))]
 
 
 # ---- Numbers ----

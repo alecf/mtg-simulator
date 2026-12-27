@@ -186,11 +186,17 @@ def choose_name(t: Text, m: re.Match[str]) -> list[str]:
     return [f'ChooseWord({by}from: {names_like(t, m[2], m[3])}, slot: "name")']
 
 
+def named_somewhere(p: Parser) -> None:
+    if not re.search(r"card name|Hidden agenda", p.about):
+        raise Refused("which name")
+
+
 @more(
     "static",
     r"(Spells|Creature spells|Your opponents|Players) (?:with the chosen name can't be cast|can't cast spells with the chosen name)\.",
 )
 def cant_cast_named(p: Parser, m: re.Match[str]) -> list[str]:
+    named_somewhere(p)
     if m[1] == "Creature spells" or (m[1] == "Spells") != ("can't be cast" in m[0]):
         raise Refused(m[0])
     by = "cast_by: Opponents, " if m[1] == "Your opponents" else ""
@@ -202,6 +208,7 @@ def cant_cast_named(p: Parser, m: re.Match[str]) -> list[str]:
     r"Activated abilities of (sources|artifacts|creatures|permanents) with the chosen name can't be activated( unless they're mana abilities)?\.",
 )
 def cant_activate_named(p: Parser, m: re.Match[str]) -> list[str]:
+    named_somewhere(p)
     # The abilities of cards in every zone, if it says "sources".
     what = ['Chosen("name")'] if m[1] == "sources" else [*Text(p).filters(m[1]), 'Chosen("name")']
     mana = ", mana: false" if m[2] else ""
