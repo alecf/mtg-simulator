@@ -53,6 +53,7 @@ tests = [
   "crates/cards/tests/rules/multiplayer.rs::phased_out_with_its_owner",
   "crates/cards/tests/rules/multiplayer.rs::what_is_on_the_stack",
   "crates/cards/tests/rules/second_look.rs::phased_out_under_somebody_elses_control",
+  "crates/cards/tests/rules/wanted_too.rs::the_players_beside_you",
 ]
 examples = [
   { hash = "d68a98230889", tests = ["crates/cards/tests/rules/multiplayer.rs::mind_control"] },
