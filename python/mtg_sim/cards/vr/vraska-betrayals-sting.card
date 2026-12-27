@@ -1,0 +1,51 @@
+// Vraska, Betrayal's Sting | 03ac2ed2
+// untested: with nine there is no difference, so whether it asks for that doesn't matter; all else was left out in turn
+// despite: all other card types and abilities are lost because those it gets take their place
+(name: "Vraska, Betrayal's Sting", mana_cost: "{4}{B}{B/P}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Vraska"], loyalty: 6, abilities: [Keyword(Compleated), Activated(cost: [Loyalty(N(0))], body: (effects: [Draw(who: You), LoseLife(who: You, amount: N(1)), Act(act: Proliferate)])), Activated(cost: [Loyalty(N(-2))], body: (targets: [(what: [Type(Creature)])], effects: [Lasting(what: Target(0), does: [CardTypes(types: [Artifact]), Subtypes(types: ["Treasure"]), LoseAbilities, Gain([Activated(cost: [Tap, Sacrifice(what: [This])], body: (effects: [AddManaOf(choices: AnyColor)]))])], until: Forever)])), Activated(cost: [Loyalty(N(-9))], body: (targets: [(what: [Player])], effects: [If(cond: Is(Target(0), [CounterCount("poison", Lt, N(9))]), then: [PutCounters(kind: "poison", count: Sum([N(9), Times(-1, Counters("poison", Target(0)))]), on: Target(0))])]))])
+
+- a creature becomes a Treasure
+me: Vraska, Betrayal's Sting (loyalty 6)
+opp: Serra Angel; Craw Wurm
+activate Vraska, Betrayal's Sting #2 -> Serra Angel
+= Serra Angel is artifact
+= Serra Angel isnt creature
+= Serra Angel is Treasure
+= Serra Angel isnt Angel
+= Serra Angel lacks flying
+= Vraska, Betrayal's Sting loyalty 4
+= Craw Wurm is creature
+to my upkeep
+= Serra Angel isnt creature
+
+- it makes mana
+me: Vraska, Betrayal's Sting (loyalty 6); Serra Angel
+me lands: 1 Swamp
+me hand: Lightning Strike
+= me cant cast Lightning Strike
+activate Vraska, Betrayal's Sting #2 -> Serra Angel
+cast Lightning Strike -> opp; red
+= opp life 17
+= me graveyard Serra Angel; Lightning Strike
+
+- up to nine poison counters
+me: Vraska, Betrayal's Sting (loyalty 9); Glistener Elf
+attack Glistener Elf
+= opp poison 1
+activate Vraska, Betrayal's Sting #3 -> opp
+= opp poison 9
+= me poison 0
+
+- one is missing
+me: Vraska, Betrayal's Sting (loyalty 9); 8 Glistener Elf
+attack Glistener Elf; Glistener Elf; Glistener Elf; Glistener Elf; Glistener Elf; Glistener Elf; Glistener Elf; Glistener Elf
+= opp poison 8
+activate Vraska, Betrayal's Sting #3 -> opp
+= opp poison 9
+
+- no more than nine
+me: Vraska, Betrayal's Sting (loyalty 18); Glistener Elf
+activate Vraska, Betrayal's Sting #3 -> opp
+= opp poison 9
+to my main
+activate Vraska, Betrayal's Sting #3 -> opp
+= opp poison 9

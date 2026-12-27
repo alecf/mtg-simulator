@@ -1,0 +1,46 @@
+// Ellywick Tumblestrum | 9ba0af46
+(name: "Ellywick Tumblestrum", mana_cost: "{2}{G}{G}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Ellywick"], loyalty: 4, abilities: [Activated(cost: [Loyalty(N(1))], body: (effects: [Venture()])), Activated(cost: [Loyalty(N(-2))], body: (effects: [Note(what: Top(count: N(6)), slot: "top"), Reveal(what: Slot("top"), to: You), Choose(from: [In(Library), Among(Slot("top")), Type(Creature)], min: N(0), slot: "it"), Reveal(what: Slot("it")), Move(what: Slot("it"), to: Hand, slot: "found"), If(cond: Is(Slot("found"), [Supertype(Legendary)]), then: [GainLife(who: You, amount: N(3))]), Move(what: Those(Slot("top"), [Not(Among(Slot("it")))]), to: Library, bottom: true, random: true)])), Activated(cost: [Loyalty(N(-7))], body: (effects: [Emblem(abilities: [Static(what: [Type(Creature), ControlledBy(You)], does: [Boost(power: Times(2, DungeonsCompleted(You)), toughness: Times(2, DungeonsCompleted(You))), Gain([Keyword(Trample), Keyword(Haste)])])])]))])
+
+- a legendary one
+me: Ellywick Tumblestrum (loyalty 4)
+me library: Shock; Isamaru, Hound of Konda; Hill Giant; Shock; Island; Mind Stone; Craw Wurm
+activate Ellywick Tumblestrum #2 -> Isamaru, Hound of Konda
+= me hand Isamaru, Hound of Konda
+= opp saw Isamaru, Hound of Konda
+= me life 23
+= me top Craw Wurm
+= me library 36
+= Ellywick Tumblestrum loyalty 2
+
+- another
+me: Ellywick Tumblestrum (loyalty 4)
+me library: Shock; Hill Giant
+activate Ellywick Tumblestrum #2 -> Hill Giant
+= me hand Hill Giant
+= me life 20
+
+- no creature
+me: Ellywick Tumblestrum (loyalty 4)
+me library: Shock; Hill Giant
+activate Ellywick Tumblestrum #2 -> none
+= me hand none
+= me library 32
+
+- a dungeon, and the emblem
+me: Ellywick Tumblestrum (loyalty 4); Hill Giant
+activate Ellywick Tumblestrum #1 -> Lost Mine of Phandelver
+to my main
+activate Ellywick Tumblestrum #1
+to my main
+activate Ellywick Tumblestrum #1
+to my main
+activate Ellywick Tumblestrum #1
+= Ellywick Tumblestrum loyalty 8
+// The Storeroom gave it a counter.
+= Hill Giant 4/4
+to my main
+activate Ellywick Tumblestrum #3
+= Hill Giant 6/6
+= Hill Giant has trample
+= Hill Giant has haste
+= Ellywick Tumblestrum loyalty 1
