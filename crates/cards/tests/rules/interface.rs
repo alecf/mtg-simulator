@@ -268,3 +268,28 @@ fn rearranging_known_cards() {
     s.activate_nth("Gate", 1).resolve();
     assert_eq!((known(&s, A), known(&s, B)), (2, 0));
 }
+
+/// "Put any of them back in any order and exile the rest": those put back are
+/// other objects from then on, and stay where they are.
+// [CR 401.4]
+#[test]
+fn the_rest_after_some_were_put_back() {
+    let card = r#"[(name: "Gate", types: [Artifact], abilities: [
+        Activated(cost: [Mana("{0}")], body: (effects: [
+            Note(what: Top(count: N(3)), slot: "it"),
+            Note(what: Top(count: N(1)), slot: "one"),
+            Arrange(Slot("one")),
+            Move(what: Those(Slot("it"), [Not(Among(Slot("one")))]), to: Exile),
+        ])),
+    ])]"#;
+    let mut s = Scenario::new()
+        .define(card)
+        .battlefield(A, "Gate")
+        .library(A, "Hill Giant; Gray Ogre; Forest")
+        .start(A, Step::PrecombatMain);
+    s.activate("Gate").resolve();
+    assert_eq!(s.names(A, Zone::Library), ["Hill Giant"]);
+    let mut rest = s.names(A, Zone::Exile);
+    rest.sort();
+    assert_eq!(rest, ["Forest", "Gray Ogre"]);
+}
