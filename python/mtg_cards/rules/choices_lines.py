@@ -108,7 +108,7 @@ LINES: dict[str, list[str]] = {
             "AttacksWith(who: You)",
             f"Create(count: N(2), token: {token(1, 1, 'White', 'Soldier')}, tapped: true, combat: Attacking())",
             more="only_if: AnyOf([Is(You, [Player, Holds(Initiative)]), Exists([Player, Holds(Initiative), "
-            f"AttackedBy(All([{CREATURE}, {MINE}]))])]), ",
+            "AttackedBy(You)])]), ",
         )
     ],
     # Mirror of Life Trapping
