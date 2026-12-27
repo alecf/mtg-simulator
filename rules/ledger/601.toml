@@ -231,6 +231,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/costs.rs::sacrificing_a_creature_to_cast",
+  "crates/cards/tests/rules/each_of_them.rs::a_tax_on_what_is_cast_like_this",
   "crates/cards/tests/rules/for_a_time.rs::kaza",
   "crates/cards/tests/rules/gaps.rs::affordable_only_if_bargained",
   "crates/cards/tests/rules/gaps.rs::whose_creatures_count_for_the_cost",

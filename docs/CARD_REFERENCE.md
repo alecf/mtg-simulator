@@ -118,6 +118,7 @@ The general categories of abilities. [CR 113.3]
 | `LoyaltyTwice([Filter])` | "You may activate the loyalty abilities of [what] twice each turn rather than only once." [CR 606.3] |
 | `LoyaltyMore(what: [Filter], n: number)` | "You may activate [its] loyalty abilities [n] more times this turn". [CR 606.3] |
 | `MoreActivations(what: [Filter], word: Keyword, n?: number)` | "Creatures you control can boast twice during each of your turns rather than once": you can activate abilities of `what` with this word [n] more times each turn. [CR 602.5b] |
+| `MayPayToActivate(of: Affected, cost: [Cost], only_if?: Condition or None)` | "You may pay [cost] rather than pay the equip cost of [an ability you activate]". What else belongs to cycling, that the card is discarded, stays. "The first equip ability you activate each turn" is asked in `only_if`. [CR 118.9, 602.2b] |
 | `KeepsMana(who: Ref, kinds?: [ManaType], becomes?: ManaType or None)` | "You don't lose unspent [green] mana as steps and phases end", or with `becomes`, "if you would lose unspent mana, that mana becomes colorless instead". [CR 106.4, 500.5]<br>`kinds`: Any, if it names none. |
 | `MayPayFor(who: Ref, what?: [Filter], from?: [Zone], cost: [Cost], once?: true or false, any_turn?: true or false)` | "[who] may pay [cost] rather than pay the mana cost for [what] spells they cast [from there]". Without paying is `[]`. `This` in the cost is the spell. [CR 118.9]<br>`once`: "Once during each of your turns, you may", used up by a spell cast for this cost.<br>`any_turn`: Together with `once`: "once each turn", whoever's it is. |
 | `LoyaltyAsInstant([Filter])` | "You may activate loyalty abilities of [what] on any player's turn any time you could cast an instant", still only once each turn. [CR 606.3] |
@@ -222,11 +223,13 @@ A set of objects and players. An object found earlier is meant whatever it has b
 | `Triggering` | The object the trigger event was about, as it was then. |
 | `Now(Ref)` | What these are now, if they have changed zones since. "Return that card" is about `Now(Triggering)`. [CR 400.7e, 603.6e] |
 | `Host(Ref)` | What these are attached to: "enchanted creature" is `Host(This)`. For an Aura that has left, what it was attached to. [CR 303.4b] |
+| `ChosenBy(Slot, Ref)` | What `Effect::Note` has kept as chosen by these players. |
 | `PaidWith(Slot)` | What this spell was paid for with, or the spell that this permanent was, as far as it is there still: "each creature that convoked it" is `PaidWith("Convoke")`. [CR 702.51c] |
 | `TopOf(Zone, Ref)` | The top card of their supplementary deck in this part of the command zone. [CR 701.32b, 701.51b] |
 | `TopCards(deck: Zone, of?: Ref, count?: Value, until?: [Filter])` | So many from the top of such a deck, or if it says so, from there down to the last of so many that are like this: "until you reveal five plane cards". |
 | `TriggeringPlayer` | The player the trigger event was about. |
 | `Defender` | The defending player: whom the attacking creature that this is about attacks, or whose planeswalker, or who protects the battle. [CR 508.5, 508.5a] |
+| `DefenderFor(Ref)` | The same for each of these attacking creatures: "+1/+0 for each land defending player controls" is about whom that one attacks. [CR 508.5a] |
 | `AttackingPlayer` | The attacking player, for abilities about who can block: whoever controls the creature that would be blocked. [CR 805.10c] |
 | `TriggeringOther` | The other party to the trigger event: what was dealt damage, or the spell or ability doing the targeting. |
 | `WhomAttacked(Ref)` | What this attacks, or attacked last this turn. [CR 702.49c] |
@@ -1079,12 +1082,6 @@ See [Act](#act), [Condition](#condition), [Filter](#filter), [Keyword](#keyword)
 
 See [Value](#value).
 
-## ManaType
-
-The six types of mana. [CR 106.1b]
-
-One of `White`, `Blue`, `Black`, `Red`, `Green`, `Colorless`.
-
 ## Affected
 
 The spells or abilities that something is about. The player casting or activating them is `Ref::TriggeringPlayer`.
@@ -1098,6 +1095,12 @@ The spells or abilities that something is about. The player casting or activatin
 | `Special(of: SpecialCost, by?: Ref or None, what?: [Filter])` | "Unlock costs you pay", "plotting cards from your hand". Only for what they cost. [CR 116.2k, 116.2m, 118.7] |
 
 See [Filter](#filter), [Keyword](#keyword), [Ref](#ref), [SpecialCost](#specialcost), [Zone](#zone).
+
+## ManaType
+
+The six types of mana. [CR 106.1b]
+
+One of `White`, `Blue`, `Black`, `Red`, `Green`, `Colorless`.
 
 ## MayPlay
 
@@ -1114,7 +1117,7 @@ See [Filter](#filter), [Keyword](#keyword), [Ref](#ref), [SpecialCost](#specialc
 | `paying?: [Cost] or None` | "By paying [cost] rather than its mana cost": only this way. [CR 118.9] |
 | `word?: Keyword or None` | "For any [foretell] cost it has". [CR 702.143d] |
 | `any_mana?: true or false` | "And mana of any type can be spent to cast it." [CR 609.4b] |
-| `name?: Slot or None` | Whether it was cast like this is asked with `Condition::Paid(name)`. |
+| `name?: Slot or None` | Whether it was cast like this is asked with `Condition::Paid(name)`, also in the `paid` of `Affected::Spells`: "a spell cast this way costs {2} more". |
 
 See [Condition](#condition), [Cost](#cost), [Keyword](#keyword), [Ref](#ref), [Zone](#zone).
 
@@ -1316,7 +1319,7 @@ One instruction of a spell or ability. `who` is a set of players, `what` a set o
 | `CounterTo(what: Ref, to: Zone, bottom?: true or false, under?: Under)` | "Counter [what]. If that spell is countered this way, put it [to] instead of into its owner's graveyard." [CR 614.15, 701.6a] |
 | `Tap(Ref)` |  |
 | `Untap(Ref)` |  |
-| `PutCounters(kind: CounterKind, count?: Value, on: Ref, slot?: Slot or None)` | "Put [count] [kind] counters on", or "[on] gets" for players. [CR 122.1] "Support N" is this for up to N targets. [CR 701.41a]<br>`slot`: How many are put this way in all. |
+| `PutCounters(kind: CounterKind, count?: Value, on: Ref, who?: Ref or None, slot?: Slot or None)` | "Put [count] [kind] counters on", or "[on] gets" for players. [CR 122.1] "Support N" is this for up to N targets. [CR 701.41a]<br>`on`: With `who`, `Slot("them")` in it is each of these players.<br>`who`: Who puts them, if it isn't you: "each player puts a counter on it". [CR 122.6]<br>`slot`: How many are put this way in all. |
 | `RemoveCounters(kind?: CounterKind or None, count?: Value or None, from: Ref, up_to?: true or false)` | All of them if there is no count, and of every kind if none is named. With a count but no kind it is that many counters in all, which its controller chooses.<br>`up_to`: "Up to that many". |
 | `MoveCounters(kind?: CounterKind or None, count?: Value or None, from: Ref, onto: Ref, up_to?: true or false)` | The same, putting them somewhere else at the same time. [CR 122.5] |
 | `SameCounters(kind?: CounterKind or None, of: Ref, on: Ref)` | "Put its counters on": as many as something has, or had when it left. [CR 122.8, 122.9] |
@@ -1327,7 +1330,7 @@ One instruction of a spell or ability. `who` is a set of players, `what` a set o
 | `NoLonger(what?: Ref, is: Designation)` | "It's no longer suspected". [CR 701.60a] |
 | `Did(act: Act, who: Ref, what?: Ref or None, count?: Value, to?: Ref or None)` | The keyword action has been done, for `When::Does`. [CR 701.22d]<br>`to`: The other object it is about: what it was done to by `what`. |
 | `OneMoreOfEach(Ref)` | "Give each one additional counter of each kind already there." [CR 701.34a] |
-| `Note(what: Ref, slot: Slot)` | Refer to what `what` is now as `Ref::Slot(slot)` later: "those cards". |
+| `Note(what: Ref, slot: Slot, by?: Ref or None)` | Refer to what `what` is now as `Ref::Slot(slot)` later: "those cards".<br>`by`: As what this player has chosen, for `Ref::ChosenBy`. [CR 608.2e] |
 | `RememberCopy(of: Ref, slot: Slot)` | Remember what a copy of this would be, for `Ability::IsCopy`. [CR 707.2c] |
 | `Remember(slot: Slot, value: Value)` | Work out a number and remember it as `Value::Stored(slot)`: "that much". |
 | `ChooseNumber(who?: Ref, min?: number, max: Value, random?: true or false, secret?: true or false, slot: Slot)` | Choose a number and remember it. [CR 107.1c]<br>`random`: "At random": nobody chooses.<br>`secret`: "Each player secretly chooses a number. Then those numbers are revealed": all of `who` do, in turn order, each with a number of their own: `Value::NumberOf`, `Filter::ChoseNumber`. |
@@ -1341,6 +1344,7 @@ One instruction of a spell or ability. `who` is a set of players, `what` a set o
 | `ChooseWord(who?: Ref, from: Words, other_than?: [Slot], except?: [Word], secret?: true or false, slot: Slot)` | Choose a color, a creature type, or one of some words, and remember it for `Filter::Chosen` and the like. [CR 607.2d, 607.2f]<br>`other_than`: "Another color": not what was chosen as one of these.<br>`except`: "A creature type other than Wall".<br>`secret`: "Each player secretly chooses [A] or [B]": all of `who` do: `Filter::ChoseWord`. Only for `Named` words. |
 | `Link(Slot)` | Remember what is in a slot, be it objects, players, a number, or a word, for the source's linked abilities: "assimilated with [this]" too. [CR 701.72c] They find it with `Ref::Linked`, `Value::Stored`, `Filter::Chosen`, and so on. [CR 607.1, 607.2e] |
 | `LinkAnew(Slot)` | The same, and what was remembered under this name before is forgotten: "the last chosen player". |
+| `LinkAlso(Slot)` | The same for a word, with those remembered under this name before: "a name chosen for this" is any of them. [CR 607.2d] |
 | `Change([Instead])` | Change the event that an `Instead::First` is about. |
 | `ExileUntilLeaves(what: Ref, host?: Ref)` | "Exile [what] until [host] leaves the battlefield." If it already has, nothing happens. No ability triggers to return them. [CR 610.3] |
 | `Delayed(ability: Triggered, this_turn?: true or false, next?: true or false, always?: true or false, until?: Until or None)` | Create a delayed triggered ability. [CR 603.7]<br>`this_turn`: "This turn": it can trigger more than once until then. [CR 603.7b]<br>`next`: "When you next": only once even so.<br>`always`: "For the rest of the game", every time.<br>`until`: "Until your next turn, whenever ...": every time until then. [CR 603.7b, 611.2a] |
