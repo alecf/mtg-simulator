@@ -410,7 +410,7 @@ impl Game {
                     Event::Do { act: Act::VillainousChoice, amount, .. } => Some(*amount),
                     _ => None,
                 });
-                let all = std::iter::repeat_n(*once, times.unwrap_or(0) as usize);
+                let all = std::iter::repeat_n(*once, self.so_often(times.unwrap_or(0) as usize));
                 f.blocks.push(Block::new(all.collect()));
             }
             // Several, if several were milled. [CR 701.17d]
@@ -721,7 +721,7 @@ impl Game {
                 let Some(player) = self.ref_players(who, s).first().copied() else {
                     return self.frames.push(Frame::Run(f));
                 };
-                let n = self.count(count, s);
+                let n = self.so_often(self.count(count, s));
                 let choices = self.palette(choices, s);
                 let mut picked = match std::mem::replace(&mut f.doing, Doing::Nothing) {
                     Doing::Mana(v) => v,
@@ -2555,6 +2555,7 @@ impl Game {
                 let with = self.delayed_ones(with, s);
                 let theirs = |r: &Ref| self.active_among(&self.ref_players(r, s)).is_some();
                 let n = if who.as_ref().is_none_or(theirs) { self.count(count, s) } else { 0 };
+                let n = self.so_often(n);
                 let steps = |e: &Extra| match e {
                     Extra::Combat => Step::COMBAT.to_vec(),
                     Extra::Main => vec![Step::PostcombatMain],
@@ -2576,7 +2577,7 @@ impl Game {
             // [CR 500.7, 805.8]
             Effect::ExtraTurn { who, count, skips, with } => {
                 let with = self.delayed_ones(with, s);
-                let n = self.count(count, s);
+                let n = self.so_often(self.count(count, s));
                 let who = self.ref_players(who, s).into_iter().map(|p| self.primary(p));
                 let mut who: Vec<_> = who.collect();
                 who.dedup();
@@ -2897,7 +2898,7 @@ impl Game {
                             f.doing = Doing::Store(slot.clone());
                             return self.put_copies(f, left);
                         }
-                        let n = self.count(count, &f.scope);
+                        let n = self.so_often(self.count(count, &f.scope));
                         (all.flat_map(|e| vec![e; n]).filter_map(copy).collect(), vec![])
                     }
                 };
@@ -2968,8 +2969,14 @@ impl Game {
                     false => 0,
                 };
                 f.scope.numbers.insert(ROUNDS.into(), rounds);
-                if rounds > MOST_ROUNDS {
+                // If it could still end, this only takes too long: see `Config::step_limit`.
+                let always = matches!(again, crate::card::Condition::AllOf(all) if all.is_empty());
+                if always && rounds > MOST_ROUNDS {
                     return self.go_on(f, vec![Event::DrawGame]);
+                }
+                // What is left of the rounds before this one doesn't pile up.
+                while f.blocks.last().is_some_and(Block::is_done) {
+                    f.blocks.pop();
                 }
                 let next = [effect.clone()].into();
                 let then = Effect::If { cond: again.clone(), then: next, or_else: [].into() };

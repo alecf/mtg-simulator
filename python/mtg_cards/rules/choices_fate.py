@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 
 from ..parse import COLORS, Refused, Text, listing, more, rule, slotted
+from .choices_players import PAYS_IN, from_you
 from .combat_moves import postponed
 from .library import known
 
@@ -191,8 +192,7 @@ def anyone_pays(t: Text, m: re.Match[str]) -> list[str]:
 def voyage(t: Text, m: re.Match[str]) -> list[str]:
     n = 'Stored("paid")'
     return [
-        'ForEach(what: Players, slot: "p", do: [MayPay(who: Slot("p"), cost: [Mana("{X}")], '
-        'choose_x: true, then: [Remember(slot: "paid", value: Sum([Stored("paid"), X]))])])',
+        *from_you(PAYS_IN),
         'ForEach(what: Players, slot: "p", do: ['
         f'Search(who: Slot("p"), what: [Supertype(Basic), Type(Land)], max: {n}, slot: "found"), '
         'Move(what: Slot("found"), to: Battlefield, tapped: true, under: Owner), Shuffle(who: Slot("p"))])',
