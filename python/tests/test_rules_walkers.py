@@ -3,6 +3,7 @@
 What is expected here was written from the text and the rules, not from the definitions.
 """
 
+import re
 from typing import Any
 
 import pytest
@@ -585,3 +586,15 @@ def test_control_of_a_turn() -> None:
     t.to("Upkeep")
     assert t.game.observe(0).active == 1
     assert t.game.decision and t.game.decision.player in (0, 1)
+
+
+def test_nothing_that_follows_if_you_do_happens_otherwise() -> None:
+    """[CR 608.2c] Without a sacrifice nobody searches, and nobody shuffles."""
+    text = (
+        "Sacrifice a creature. If you do, search your library for a creature card, reveal it, "
+        "put it into your hand, then shuffle."
+    )
+    ron = meaning(text, SORCERY)
+    assert ron.count("Shuffle") == 1
+    outside = re.sub(r"then: \[.*", "", ron[ron.index("effects:") :])
+    assert "Shuffle" not in outside and "Search" not in outside

@@ -143,7 +143,8 @@ def rule_for_a_time(t: Text, m: re.Match[str]) -> list[str]:
     # In a rule of its own it isn't clear any more what these are.
     unclear = re.sub(r"as though (?:it|they)\b|\btwice that many of those\b", "", said)
     if re.search(
-        r"\b(?:target|it|its|that|those|them|they|each turn|~|other|next)\b", unclear
+        r"\b(?:target|it|its|that|those|them|they|each turn|~|other|next|[Ee]quipped|[Ee]nchanted)\b",
+        unclear,
     ) or any(s in said for s in SPANS):
         raise Refused(m[0])
     # "Other creatures" than the target.

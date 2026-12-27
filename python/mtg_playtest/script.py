@@ -37,7 +37,7 @@ Check:
   = me board has A   = me board lacks A   = me count Zombie 2    = me top Shock    = me library 28    = me poison 1
   = me untapped 18   (lands left after paying, of 20)    = opp saw Shock    = opp unseen Shock   (in a hand or library, once revealed)
   = X 3/3    = X has flying    = X lacks haste    = X tapped    = X +1/+1 2    = X loyalty 4    = X damage 2    = X is Goblin   (type, color, token, goaded; or isnt)
-  = me can cast X    = me cant activate X    = me cant attack X    = cast X targets A; opp   (all legal first targets; `(0 to 3)` after them: how many are chosen)
+  = me can cast X    = me cant activate X    = me cant attack X   (or X at Jace)    = cast X targets A; opp   (all legal first targets; `(0 to 3)` after them: how many are chosen)
 """
 
 BASICS = ("Plains", "Island", "Swamp", "Mountain", "Forest")
@@ -240,6 +240,8 @@ class Table:
                 if kind in ("Number", "Assign")
                 else label(pick, cards, me)["text"].endswith(f" {wanted}")
             )
+        if kind == "Assign" and re.fullmatch(r"\d+ to .+", wanted):
+            return wanted.lower() in label(pick, cards, me)["text"].lower()
         if m := re.fullmatch(r"mode (\d+)", wanted):
             return kind == "Mode" and v == int(m[1]) - 1
         if m := re.fullmatch(r"kicked(?: (\d+))?", wanted):
@@ -384,6 +386,8 @@ class Table:
         halves: list[str] = (o["face"] or o["chars"])["name"].split(" // ")
         form = option.get("form") if isinstance(option, dict) else None
         side = form.get("Side", 1) if isinstance(form, dict) else 1
+        if o["token"]:
+            return name_of(o)
         return halves[side - 1] if side <= len(halves) else halves[0]
 
     def turn_to(self, player: int) -> None:
@@ -535,19 +539,26 @@ class Table:
     def can(self, player: int, yes: bool, verb: str, name: str) -> None:
         t = self.copy()
         if verb == "attack":
+            name, _, at = name.partition(" at ")
             thing = t.the(name)["id"]
+            whom = {"Object": t.the(at)["id"]} if at else None
             while (d := t.decision()) is not None and d["reason"] != "Attackers":
                 if d["reason"] == "Priority" and t.view()["step"] in ("PostcombatMain", "End"):
                     d = None
                     break
                 t.passes() if d["reason"] == "Priority" else t.answer([])
-            can = d is not None and any(a == thing for a, _ in d["kind"]["Attack"]["pairs"])
+            can = d is not None and any(
+                a == thing and whom in (None, b) for a, b in d["kind"]["Attack"]["pairs"]
+            )
         else:
             t.turn_to(player)
             d = t.decision()
             if d is None or d["reason"] != "Priority" or d["decider"] != player:
                 raise Wrong(f"nobody asks {('me', 'opp')[player]} that now: {d and d['reason']}")
-            can = bool(t.options(player, verb, name))
+            nth = 1
+            if m := re.fullmatch(r"(.+) #(\d+)", name):
+                name, nth = m[1], int(m[2])
+            can = len(t.options(player, verb, name)) >= nth
         if can != yes:
             raise Wrong(f"it {'can' if can else 'cannot'}")
 
@@ -620,14 +631,16 @@ class Table:
         else:
             raise Wrong("unknown, or that isn't on the battlefield")
         o = self.the(m[1])
-        c = o["face"] or o["chars"]
+        c = o["chars"]  # Of one that is face down, that is what all see.
         what = m[2]
         if "/" in what and m.re.groups == 2:
             expect(f"{c['power']}/{c['toughness']}", what)
         elif what in ("tapped", "untapped"):
             expect("tapped" if o["tapped"] else "untapped", what)
         elif what in ("has", "lacks"):
-            abilities = json.dumps(c["abilities"]).lower()
+            # Not a word in what one of its abilities gives.
+            own = [a for a in c["abilities"] if variant(a)[0] in ("Keyword", "Named")]
+            abilities = json.dumps(own).lower()
             word = re.sub(r"[ -]", "", m[3]).lower()
             if (f'"{word}"' in abilities) != (what == "has"):
                 raise Wrong(f"it {'lacks' if what == 'has' else 'has'} that")
@@ -669,7 +682,7 @@ def same(a: str, b: str) -> bool:
 
 
 def is_a(o: Json, word: str) -> bool:
-    c = o["face"] or o["chars"]
+    c = o["chars"]
     found = [*c["types"], *c["subtypes"], *c["supertypes"], *c["colors"]]
     found += ["token"] if o["token"] else []
     found += ["goaded"] if c["goaded_by"] else []
