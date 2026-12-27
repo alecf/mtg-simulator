@@ -32,6 +32,7 @@ tests = [
   "crates/cards/tests/rules/tokens.rs::treasure_food_and_gold",
   "crates/cards/tests/rules/unnoticed.rs::a_mana_ability_once_each_turn",
   "crates/cards/tests/rules/unnoticed.rs::two_mana_of_a_color_are_enough",
+  "crates/cards/tests/rules/wanted_too.rs::one_type_or_the_chosen_one",
   "crates/cards/tests/rules/x.rs::an_ability_in_the_hand",
 ]
 
@@ -111,6 +112,7 @@ tests = [
   "crates/cards/tests/rules/abilities.rs::mana_abilities_resolve_at_once",
   "crates/cards/tests/rules/casting.rs::basic_lands_tap_for_mana",
   "crates/cards/tests/rules/corners.rs::mana_and_the_top_card",
+  "crates/cards/tests/rules/wanted.rs::x_in_a_mana_ability",
 ]
 
 ["605.3c"]
