@@ -61,6 +61,8 @@ class Cards:
     how: str = ""
     #: One for each of several players, so that "it" is right.
     each: bool = False
+    #: What it was on the battlefield, if it has just left that: "its power" is what it was there.
+    was: str = ""
 
 
 @dataclass(frozen=True)
@@ -167,7 +169,7 @@ def bring_up(t: Text, clause: str, found: list[str]) -> None:
     last = innermost(found[-1])[0] if found else ""
     word = last.partition("(")[0]
     if word in ("Move", *DONE) and "slot:" not in last:
-        ref = f'Slot("then {s.n + 1}")'
+        ref, m = f'Slot("then {s.n + 1}")', None
         if word == "Move":
             m = re.match(r"Move\(what: (.+?), to: (\w+)", last)
             if not m:
@@ -185,7 +187,15 @@ def bring_up(t: Text, clause: str, found: list[str]) -> None:
             many, zone, how = "count: " in last or "these: " in last, "", DONE[word]
             zone = {"Mill": "Graveyard", "Draw": "Hand", "Discard": "Graveyard"}[word]
         who = re.search(r"who: ((?:\w+\()?\w+\)?)", last)
-        cards = Cards(ref, many, zone, who[1] if who else "You", how)
+        was = ""
+        if word == "Move" and m and zone != "Battlefield" and not many:
+            left = (
+                "In(" not in t.targets[int(target[1])]
+                if target
+                else m[1] == "Triggering" and t.when.startswith("Attacks(")
+            )
+            was = m[1] if left else ""
+        cards = Cards(ref, many, zone, who[1] if who else "You", how, was=was)
         if (
             found[-1] != last
             and s.one
@@ -514,6 +524,10 @@ def exiled_before(t: Text, p: str) -> Cards | None:
 
 def brought_up(t: Text, p: str) -> Cards | None:
     s = seen(t)
+    all_of_them = re.fullmatch(r"all (?:the )?(.+ cards) revealed this way", p)
+    if all_of_them and t.notes.get("revealed until") == all_of_them[1]:
+        # "Until you reveal two creature cards": those are all there are among them.
+        return s.one
     if REST.fullmatch(p):
         return rest_of(t)
     if m := ONE.fullmatch(p):
@@ -829,7 +843,7 @@ def kind_of(t: Text, p: str) -> list[str]:
     """What "green creature cards with mana value X or less" are like. Without an article."""
     # In "a land card or a card with {X} in its mana cost", only the second one is with that.
     parts = re.split(
-        r"(?<= card)(?:,? or an? |,? or (?=[A-Z][a-z]+ card)|, an? (?=[^,]* card, ))|(?<= cards)(?:,? and/or )",
+        r"(?<= card)(?:,? or an? |,? or (?=[A-Z]\S+ card)|, an? (?=[^,]* card, ))|(?<= cards)(?:,? and/or )",
         p,
     )
     if len(parts) > 1:
@@ -1078,7 +1092,7 @@ def pick(
         p += " of them"
     if (
         re.fullmatch(
-            r"(?:~|this card|it|them|that card|those cards|that creature|that permanent|the exiled cards?|all .+|each .+)",
+            r"(?:~|this card|it|them|that card|those cards|that creature|that permanent|the chosen \w+|the exiled cards?|all .+|each .+)",
             p,
         )
         and not re.search(rf"{SOURCE}|{WITH_THIS}", p)
