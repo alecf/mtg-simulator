@@ -1,0 +1,21 @@
+// Songbirds' Blessing | 9d6c250a
+(name: "Songbirds' Blessing", mana_cost: "{3}{W}", types: [Enchantment], subtypes: ["Aura"], abilities: [Enchant([Type(Creature)]), Triggered(when: Attacks(what: [Among(Host(This))]), body: (effects: [Note(what: TopUntil(what: [Subtype("Aura")]), slot: "all"), Reveal(what: Slot("all")), Note(what: Those(Slot("all"), [Subtype("Aura")]), slot: "it"), May(then: [Move(what: Slot("it"), to: Battlefield)]), Move(what: Those(Slot("it"), [In(Library)]), to: Hand), Move(what: Those(Slot("all"), [In(Library)]), to: Library, bottom: true, random: true)]))])
+
+- onto the battlefield
+me: Hill Giant; Songbirds' Blessing (on Hill Giant)
+opp: Craw Wurm
+me library: Shock; Memnite; Pacifism; Divination
+attack Hill Giant -> yes; Craw Wurm
+= me board Hill Giant; Pacifism; Songbirds' Blessing
+= opp cant attack Craw Wurm
+= me hand none
+= me top Divination
+= me library 33
+
+- into the hand
+me: Hill Giant; Songbirds' Blessing (on Hill Giant)
+me library: Shock; Pacifism; Divination
+attack Hill Giant -> no
+= me hand Pacifism
+= opp saw Pacifism
+= me top Divination
