@@ -825,3 +825,67 @@ def test_what_was_really_returned_this_way(there: bool) -> None:
     t.cast(flood, *([False, ANGEL] if there else [True]))
     assert t.boards() == [[ANGEL] if there else [], []]
     assert not there or t.asked[-1][1] == "ChooseObjects"
+
+
+# ---- Cards written by hand: doubled tokens, cards that were milled into exile, who has left ----
+
+
+@pytest.mark.parametrize(
+    ("name", "loyalty", "nth", "aim", "tokens"),
+    [
+        ("Chandra, Acolyte of Flame", 4, 1, "", 4),
+        ("Chandra, Flamecaller", 4, 0, "", 4),
+        ("Jaxis, the Troublemaker", 0, 0, BEAR, 2),
+        ("Nahiri, the Unforgiving", 5, 2, BEAR, 2),
+        ("Saheeli, the Gifted", 8, 2, "", 2),
+        ("Twinflame", 0, 0, BEAR, 2),
+    ],
+)
+def test_all_of_the_doubled_tokens_go(
+    name: str, loyalty: int, nth: int, aim: str, tokens: int
+) -> None:
+    there = Permanent(name, counters={"loyalty": loyalty}) if loyalty else name
+    spell = name == "Twinflame"
+    others = ["Doubling Season", "Sol Ring", *([] if "Nahiri" in name else [BEAR])]
+    t = Round(
+        others if spell else [there, *others],
+        [],
+        hands=[[name if spell else "Forest"]],
+        graveyards=[[BEAR]],
+    )
+    before = t.names()
+    picks = [aim] if aim else []
+    if spell:
+        t.cast(name, *picks)
+    else:
+        t.activate(name, *picks, nth=nth)
+    assert len(t.names()) == len(before) + tokens
+    until_turn(t, 1)
+    assert t.names() == before
+
+
+def test_what_was_milled_into_exile() -> None:
+    """Combustible Gearhulk and Liliana, with Rest in Peace. [CR 701.17c]"""
+    rest, corpse, hulk = "Rest in Peace", "Walking Corpse", "Combustible Gearhulk"
+    t = Round([rest], [], hands=[[hulk]], libraries=[{BEAR: 9}])
+    t.cast(hulk, T.Player(1), yes=False)
+    assert t.lives() == [20, 14] and t.names("exile") == [BEAR] * 3
+    n = "Liliana, Untouched by Death"
+    t = Round([rest, Permanent(n, counters={"loyalty": 4})], [], libraries=[{corpse: 9}])
+    t.activate(n)
+    assert t.lives() == [22, 18] and t.names("exile") == [corpse] * 3
+
+
+def test_who_convoked_and_died_connives() -> None:
+    """Lethal Scheme, at a creature that convoked it. [CR 701.50b]"""
+    n = "Lethal Scheme"
+    t = Round([ELF, BEAR], [], hands=[[n, "Forest"]], lands=["Swamp", "Swamp"])
+    t.game.submit(T.Choose(t.options(T.Cast, n)[0]))
+    aim = [BEAR]
+    while (d := t.game.decision) and not (d.reason == "Priority" and t.game.observe(0).stack):
+        t.answer(aim, True, True)
+    assert t.the(BEAR).tapped and t.the(ELF).tapped
+    t.asked = []
+    t.settle()
+    assert t.names() == [ELF]
+    assert [reason for _, reason, _ in t.asked].count("Discard") == 2
