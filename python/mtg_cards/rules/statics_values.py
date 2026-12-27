@@ -52,6 +52,19 @@ def chosen_as_entered(p: Parser, *kinds: str) -> str:
     return CHOICES[found[0]]
 
 
+CARD_TYPE = r"(?:artifact|creature|enchantment|instant|land|planeswalker|sorcery)"
+CARD_TYPES = rf"(?:a card type(?: other than {CARD_TYPE}(?: or {CARD_TYPE})?)?|(?:{CARD_TYPE}, )+or {CARD_TYPE})"
+
+
+def chosen_kind(p: Parser) -> str:
+    """The slot of the one creature type, or card type, that is chosen as this enters."""
+    if re.findall(rf"^As ~ enters, choose {CARD_TYPES}\.$", p.about, re.M):
+        if len(re.findall(r"\bchooses?\b", p.about)) != 1:
+            raise Refused("which type was chosen")
+        return "type"
+    return chosen_as_entered(p, "a creature type")
+
+
 def chosen_player(p: Parser) -> str:
     chosen_as_entered(p, "a player", "an opponent")
     return 'Linked("player")'
