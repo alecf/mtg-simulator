@@ -271,8 +271,10 @@ def test_shelob() -> None:
 
 
 def test_orvar() -> None:
-    orvar = one(
-        "Orvar", "Whenever you cast an instant or sorcery spell, if it targets one or more other"
+    orvar = new(
+        "Test Orvar",
+        "Whenever you cast an instant or sorcery spell, if it targets one or more other permanents you control, "
+        "create a token that's a copy of one of those permanents.",
     )
     t = Lines([orvar, BEARS], hand=[GROW, GROW, SHOCK], theirs=[GIANT])
     t.cast(SHOCK, GIANT)
