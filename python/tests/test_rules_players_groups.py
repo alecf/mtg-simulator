@@ -320,6 +320,28 @@ def test_it_is_the_card_that_was_cycled() -> None:
     assert "Lasting(what: Target(0), does: [Gain([Keyword(Trample)])]" in ron
 
 
+def test_whose_power_is_greater() -> None:
+    """Greater than that of the one that can't be blocked, whoever says so."""
+    more = "Power(Gt, Power(Target(0))"
+    assert more in meaning(
+        "Target creature can't be blocked by creatures with greater power this turn."
+    )
+    ron = meaning(
+        "Whenever a creature you control attacks, it can't be blocked by creatures with greater power "
+        "this combat.",
+        "Enchantment",
+    )
+    assert "Power(Gt, Power(Triggering))" in ron
+    ron = meaning(
+        "Test Card can't be blocked by creatures with greater power.", "Creature — Goblin"
+    )
+    assert "Power(Gt, Power(This))" in ron
+    with pytest.raises(Refused):
+        meaning(
+            "Creatures you control can't be blocked by creatures with greater power.", "Artifact"
+        )
+
+
 @pytest.mark.parametrize(
     "text",
     [
