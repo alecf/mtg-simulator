@@ -178,6 +178,7 @@ impl Predefined {
         let add = |of: &[Color]| Effect::AddManaOf {
             who: Ref::You,
             same: false,
+            different: false,
             only: vec![],
             when_spent: None,
             keep: None,
@@ -203,6 +204,8 @@ impl Predefined {
                 zone: Zone::Battlefield,
                 together: false,
                 by_controller: false,
+                by_player: false,
+                to_all: false,
                 per_turn: None,
                 do_once: false,
                 provided: None,
@@ -301,6 +304,7 @@ impl Predefined {
                 let not = Spending::Except(Box::new(Spending::Cast(vec![nonartifact])));
                 let add = Effect::AddManaOf {
                     who: Ref::You,
+                    different: false,
                     same: false,
                     only: vec![not],
                     when_spent: None,
@@ -390,6 +394,7 @@ impl Predefined {
                     rules: vec![Ability::MayPlay(Arc::new(MayPlay {
                         what: Ref::Slot("it".into()),
                         by_owner: false,
+                        once: false,
                         later: false,
                         only_if: None,
                         paying: None,

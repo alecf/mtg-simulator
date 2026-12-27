@@ -28,7 +28,9 @@ code = [
   "crates/engine/src/announce.rs::can_pay_one",
   "crates/engine/src/announce.rs::can_pay_together",
   "crates/engine/src/announce.rs::step_pay",
+  "crates/engine/src/card.rs::zero",
   "crates/engine/src/decision.rs",
+  "crates/engine/src/limits.rs::cant_pay_with",
   "crates/engine/src/resolve.rs",
 ]
 tests = [
@@ -51,6 +53,11 @@ tests = [
   "crates/cards/tests/rules/mode_keywords.rs::escalate_by_discarding",
   "crates/cards/tests/rules/paying_instead.rs::north_pole_patrol",
   "crates/cards/tests/rules/totals.rs::costing_life",
+  "crates/cards/tests/rules/wanted_extra.rs::what_cant_be_paid_with",
+  "crates/cards/tests/rules/wanted_last.rs::counters_from_among_several",
+  "crates/cards/tests/rules/wanted_last.rs::put_on_the_library_to_pay",
+  "crates/cards/tests/rules/wanted_last.rs::untapped_to_pay",
+  "crates/cards/tests/rules/wanted_more.rs::what_cannot_be_sacrificed",
 ]
 
 ["118.3a"]
@@ -262,6 +269,7 @@ tests = [
   "crates/cards/tests/rules/costs.rs::nothing_to_sacrifice",
   "crates/cards/tests/rules/costs.rs::sacrificing_a_creature_to_cast",
   "crates/cards/tests/rules/limits.rs::only_at_some_time",
+  "crates/cards/tests/rules/wanted_last.rs::cast_from_the_library_for_more",
 ]
 
 ["118.8a"]
@@ -345,6 +353,8 @@ tests = [
   "crates/cards/tests/rules/totals.rs::a_free_spell_costing_more",
   "crates/cards/tests/rules/wanted_costs.rs::life_for_black_mana",
   "crates/cards/tests/rules/wanted_costs.rs::life_for_black_mana_in_other_costs",
+  "crates/cards/tests/rules/wanted_last.rs::another_cost_once_each_turn",
+  "crates/cards/tests/rules/wanted_more.rs::another_cost_for_spells",
   "crates/cards/tests/rules/wanted_too.rs::spells_for_life_from_the_library",
   "crates/cards/tests/rules/wanted_too.rs::the_first_spell_of_the_game",
   "python/tests/test_rules_statics_newer.py::test_life_for_the_top_of_the_library",

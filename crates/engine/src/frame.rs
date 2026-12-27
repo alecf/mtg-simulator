@@ -820,13 +820,13 @@ impl Game {
         let extra = self.turn.extra.pop();
         // Even if it is then skipped, that was this player's turn. [CR 614.10]
         let is_extra = extra.is_some();
-        let ExtraTurn { player, skips } = extra.unwrap_or_else(|| {
+        let ExtraTurn { player, skips, with } = extra.unwrap_or_else(|| {
             if first {
                 self.turn.regular = self.turn.active;
             } else {
                 self.turn.regular = self.next_regular();
             }
-            ExtraTurn { player: self.turn.regular, skips: vec![] }
+            ExtraTurn { player: self.turn.regular, skips: vec![], with: vec![] }
         });
         // It is the turn of the whole team if it shares its turns. [CR 805.4, 805.8]
         let player = self.primary(player);
@@ -837,7 +837,7 @@ impl Game {
             }
             return self.turn_passes(player);
         }
-        self.propose(vec![Event::TurnBegins { player, skips, extra: is_extra }]);
+        self.propose(vec![Event::TurnBegins { player, skips, extra: is_extra, with }]);
     }
 
     /// What other players untap during this untap step, because abilities of theirs say so. What
@@ -1036,7 +1036,11 @@ impl Game {
                 }
                 let mut events: Vec<_> = self
                     .apnap()
-                    .filter(|p| self.player(*p).mana.iter().any(|m| m.wears_off(step)))
+                    .filter(|p| {
+                        let changes =
+                            |m: &Mana| self.mana_after(*p, m.clone(), step).as_ref() != Some(m);
+                        self.player(*p).mana.iter().any(changes)
+                    })
                     .map(|player| Event::EmptyMana { player, after: Some(step) })
                     .collect();
                 if step == Step::EndCombat {
@@ -1640,7 +1644,7 @@ impl Game {
         let mut legends: BTreeMap<(PlayerId, &str), Vec<ObjId>> = BTreeMap::new();
         for &obj in &self.battlefield {
             let c = self.chars(obj);
-            if c.supertypes.contains(Supertype::Legendary) {
+            if c.supertypes.contains(Supertype::Legendary) && !self.is_beyond_legends(obj) {
                 let p = self.obj(obj).controller.expect("it is a permanent");
                 for name in c.names() {
                     legends.entry((p, name)).or_default().push(obj);

@@ -572,7 +572,7 @@ status = "implemented"
 code = [
   "crates/engine/src/card.rs::def",
   "crates/engine/src/keywords.rs::variant_of",
-  "crates/engine/src/limits.rs",
+  "crates/engine/src/limits.rs::as_a_spell",
   "crates/engine/src/limits.rs::hidden_from",
 ]
 tests = [
@@ -642,6 +642,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/protecting.rs::indestructible",
+  "crates/cards/tests/rules/wanted_more.rs::what_was_destroyed_this_way",
 ]
 
 ["702.12c"]
@@ -1833,10 +1834,12 @@ tests = [
 hash = "a0cf6db8bc6c"
 status = "implemented"
 code = [
+  "crates/engine/src/announce.rs::step_pay",
   "crates/engine/src/card.rs::battlefield",
 ]
 tests = [
   "crates/cards/tests/rules/keyword_costs.rs::cycles_or_discards",
+  "crates/cards/tests/rules/wanted_more.rs::x_of_cycling",
 ]
 
 ["702.29e"]

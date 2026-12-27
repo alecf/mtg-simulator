@@ -74,6 +74,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/doing.rs::grafted_wargear",
+  "crates/cards/tests/rules/wanted_last.rs::unattached_to_pay",
 ]
 
 ["701.4"]
@@ -150,6 +151,7 @@ tests = [
   "crates/cards/tests/rules/spells.rs::countering_a_spell",
   "crates/cards/tests/rules/triggers.rs::a_spell_is_countered",
   "crates/cards/tests/rules/triggers.rs::an_ability_that_triggers_from_a_trigger",
+  "crates/cards/tests/rules/wanted_last.rs::who_counters",
   "python/tests/test_rules_statics.py::test_creature_spells_that_stay",
 ]
 
@@ -214,6 +216,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/spells.rs::destroying_all_creatures",
+  "crates/cards/tests/rules/wanted_more.rs::what_was_destroyed_this_way",
 ]
 
 ["701.8b"]
@@ -255,6 +258,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/costs.rs::discarding_to_cast",
   "crates/cards/tests/rules/spells.rs::discarding",
+  "crates/cards/tests/rules/wanted_more.rs::discarded_because_of_an_opponent",
 ]
 
 ["701.9b"]
@@ -814,6 +818,7 @@ tests = [
   "crates/cards/tests/rules/fine_points.rs::seeing_what_is_put_into_a_library_instead",
   "crates/cards/tests/rules/libraries.rs::a_found_card_revealed",
   "crates/cards/tests/rules/libraries.rs::revealing_cards_from_a_library",
+  "crates/cards/tests/rules/wanted_more.rs::until_there_are_two",
 ]
 
 ["701.20b"]
@@ -884,6 +889,8 @@ hash = "fac1fbc15d2a"
 status = "implemented"
 code = [
   "crates/engine/src/announce.rs::payment_candidates",
+  "crates/engine/src/card.rs::zero",
+  "crates/engine/src/limits.rs::cant_be_sacrificed",
   "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [
@@ -891,6 +898,7 @@ tests = [
   "crates/cards/tests/rules/doing.rs::not_destroyed",
   "crates/cards/tests/rules/spells.rs::each_player_sacrifices",
   "crates/cards/tests/rules/triggers.rs::sacrificing",
+  "crates/cards/tests/rules/wanted_more.rs::what_cannot_be_sacrificed",
 ]
 
 ["701.22"]
@@ -1068,9 +1076,11 @@ status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
   "crates/engine/src/resolve.rs::carry_out",
+  "crates/engine/src/resolve.rs::find_cards",
 ]
 tests = [
   "crates/cards/tests/rules/doing.rs::aven_mindcensor",
+  "crates/cards/tests/rules/wanted_last.rs::found_only_once",
 ]
 
 ["701.23i"]
@@ -1255,6 +1265,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/doing.rs::tapped_already",
+  "crates/cards/tests/rules/wanted_more.rs::what_was_tapped_this_way",
 ]
 
 ["701.26b"]
@@ -1265,6 +1276,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/doing.rs::tapped_already",
+  "crates/cards/tests/rules/wanted_last.rs::untapped_to_pay",
 ]
 
 ["701.27"]

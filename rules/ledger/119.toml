@@ -76,10 +76,12 @@ tests = [
 hash = "d2808a1f9e74"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::holds",
   "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [
   "crates/cards/tests/rules/combat.rs::unblocked_attackers_damage_the_player",
+  "crates/cards/tests/rules/wanted_more.rs::who_lost_life",
 ]
 
 ["119.4"]
