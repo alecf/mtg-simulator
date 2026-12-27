@@ -1,0 +1,33 @@
+// Enduring Angel | 438bf128
+(name: "Enduring Angel", mana_cost: "{2}{W}{W}{W}", types: [Creature], subtypes: ["Angel"], power: 3, toughness: 3, abilities: [Keyword(Flying), Keyword(DoubleStrike), PlayersHave(have: [Keyword(Hexproof)]), Replace(would: LoseLife(who: You), only_if: Compare(Sum([LifeOtherwise, Times(-1, TriggeringAmount)]), Le, N(0)), does: [Do([Transform(This), SetLife(who: You, to: N(3)), If(cond: Not(Is(This, [Transformed])), then: [LoseGame(You)])])])], other: Back(name: "Angelic Enforcer", color_indicator: [White], types: [Creature], subtypes: ["Angel"], power: 0, toughness: 0, abilities: [Keyword(Flying), PlayersHave(have: [Keyword(Hexproof)]), Defines([Base(power: Life(You), toughness: Life(You))]), Triggered(when: Attacks(what: [This]), body: (effects: [SetLife(who: You, to: Times(2, Life(You)))]))]))
+
+- it holds on once
+me: Enduring Angel
+me life: 5
+opp: Craw Wurm
+start: opp main
+opp attack Craw Wurm
+= me life 3
+= Angelic Enforcer 3/3
+to my main
+attack Angelic Enforcer
+= me life 6
+= opp life 14
+
+- not before
+me: Enduring Angel
+me life: 7
+opp: Craw Wurm
+start: opp main
+opp attack Craw Wurm
+= me life 1
+= Enduring Angel 3/3
+
+- a copy can't transform
+me hand: Clone
+opp: Enduring Angel; Craw Wurm
+me life: 5
+cast Clone -> Enduring Angel
+to opp main
+opp attack Craw Wurm
+= me lost

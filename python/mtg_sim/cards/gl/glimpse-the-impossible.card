@@ -1,5 +1,5 @@
 // Glimpse the Impossible | 3df3408a
-(name: "Glimpse the Impossible", mana_cost: "{2}{R}", types: [Sorcery], abilities: [Spell(effects: [Move(what: Top(count: N(3)), to: Exile, slot: "it"), Rules(rules: [MayPlay(what: Slot("it"))]), Delayed(ability: (when: Step(step: End, whose: Players), body: (effects: [Move(what: Those(Slot("it"), [In(Exile)]), to: Graveyard, slot: "gone"), Create(count: Count(Slot("gone")), token: New(types: [Creature], subtypes: ["Eldrazi", "Spawn"], power: N(0), toughness: N(1), abilities: [Activated(cost: [Sacrifice(what: [This])], body: (effects: [AddMana([Colorless])]))]))])))])])
+(name: "Glimpse the Impossible", mana_cost: "{2}{R}", types: [Sorcery], abilities: [Spell(effects: [Move(what: Top(count: N(3)), to: Exile, slot: "it"), Rules(rules: [MayPlay(what: Slot("it"))]), Delayed(ability: (when: Step(step: End, whose: Players), body: (effects: [Move(what: Those(Slot("it"), [In(Exile)]), to: Graveyard, slot: "gone"), Create(count: Count(Those(Slot("gone"), [In(Graveyard)])), token: New(types: [Creature], subtypes: ["Eldrazi", "Spawn"], power: N(0), toughness: N(1), abilities: [Activated(cost: [Sacrifice(what: [This])], body: (effects: [AddMana([Colorless])]))]))])))])])
 
 - one of three
 me hand: Glimpse the Impossible; Thought-Knot Seer
@@ -25,3 +25,11 @@ cast Memnite
 cast Memnite
 to my end
 = me board Memnite; Memnite; Memnite
+
+- exiled instead
+me hand: Glimpse the Impossible; Rest in Peace
+me library: Memnite; Shock; Hill Giant
+cast Glimpse the Impossible
+cast Rest in Peace
+to my end
+= me board Rest in Peace

@@ -124,6 +124,7 @@ code = [
   "crates/engine/src/view.rs::mana_value",
 ]
 tests = [
+  "crates/cards/tests/rules/layer_corners.rs::many_that_look_into_graveyards",
   "crates/cards/tests/rules/more_ways.rs::how_much_was_cast",
   "crates/engine/src/types.rs::mana_value",
 ]

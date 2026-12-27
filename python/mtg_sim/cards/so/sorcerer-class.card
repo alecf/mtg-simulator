@@ -1,0 +1,54 @@
+// Sorcerer Class | 92459372
+(name: "Sorcerer Class", mana_cost: "{U}{R}", types: [Enchantment], subtypes: ["Class"], abilities: [Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [Draw(who: You, count: N(2)), Discard(who: You, count: N(2))])), Named(word: ClassLevel, n: N(2), cost: [Mana("{U}{R}")]), Static(what: [This], only_if: Compare(Level(This), Ge, N(2)), does: [Gain([Static(what: [Type(Creature), ControlledBy(You)], does: [Gain([Activated(cost: [Tap], body: (effects: [AddManaOf(choices: These([Blue, Red]), only: [Cast([OneOf([Type(Instant), Type(Sorcery)])]), Word(ClassLevel)])]))])])])]), Named(word: ClassLevel, n: N(3), cost: [Mana("{3}{U}{R}")]), Static(what: [This], only_if: Compare(Level(This), Ge, N(3)), does: [Gain([Triggered(when: Casts(who: You, what: [OneOf([Type(Instant), Type(Sorcery)])]), body: (effects: [Damage(source: Triggering, to: Opponents, amount: HowOften(when: Casts(who: You, what: [OneOf([Type(Instant), Type(Sorcery)])])))]))])])])
+
+- the first level draws and discards
+me hand: Sorcerer Class; Shock; Hill Giant
+me library: Island; Swamp
+cast Sorcerer Class -> Shock; Hill Giant
+= me graveyard Shock; Hill Giant
+= me hand Island; Swamp
+
+- creatures make mana for instants and for levels
+me: Sorcerer Class; Memnite
+me lands: 1 Island; 1 Mountain
+me hand: Shock; Ornithopter; Goblin Piker
+= me cant activate Memnite
+activate Sorcerer Class
+activate Memnite -> red
+= me cant cast Goblin Piker
+cast Shock -> opp
+= opp life 18
+
+- blue mana, and for a level
+me: Sorcerer Class; 3 Memnite
+me lands: 1 Island; 3 Mountain
+me hand: Opt; Goblin Piker
+activate Sorcerer Class
+activate Sorcerer Class
+to opp main
+to my main
+cast Opt
+= opp life 19
+
+- not for a creature
+me: Sorcerer Class; Memnite
+me lands: 1 Island; 2 Mountain
+me hand: Goblin Piker
+activate Sorcerer Class
+= me cant cast Goblin Piker
+
+- the third level
+me: Sorcerer Class
+me lands: 2 Island; 7 Mountain
+me hand: Shock; Shock; Shock; Goblin Piker
+activate Sorcerer Class
+activate Sorcerer Class
+= opp life 20
+to opp main
+to my main
+cast Shock -> me
+= opp life 19
+cast Shock -> me
+= opp life 17
+cast Goblin Piker
+= opp life 17
