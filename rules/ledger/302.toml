@@ -113,6 +113,7 @@ tests = [
   "crates/cards/tests/rules/layers.rs::act_of_treason",
   "crates/cards/tests/rules/layers.rs::control_magic",
   "crates/cards/tests/rules/layers.rs::living_lands",
+  "crates/cards/tests/rules/more_ways.rs::small_questions",
   "crates/cards/tests/rules/rare_keywords.rs::the_bestowed_creature_leaves",
   "crates/cards/tests/rules/wanted.rs::as_though_haste",
   "python/tests/test_rules_statics_newer.py::test_abilities_that_need_no_haste",
