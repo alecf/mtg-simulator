@@ -574,7 +574,7 @@ def _choice(j: Json) -> Choice:
             return PutTrigger(s, i)
         case {"Mana": m}:
             return AddMana(m)
-        case {"Word": {"Color": w} | {"Subtype": w}}:
+        case {"Word": {"Color": w} | {"Subtype": w} | {"CardType": w}}:
             return ChooseWord(w)
         case {"LifeTotal": {"player": p, "of": o}}:
             return ChooseLifeTotal(p, o)
