@@ -55,13 +55,11 @@ class Order:
 
     def __init__(self, t: Text, who: str, many: str, rest: str) -> None:
         self.t, self.who, self.held = t, who, ""
-        self.tapped = self.attacks = False
+        self.tapped, self.attacks, self.whom = False, False, ""
         self.counters: list[str] = []
         per = None
         while rest:
             if m := re.fullmatch(rf"(.*?) {WHERE}", rest):
-                if m["whom"] and "DealsCombat" not in t.when and "Attacks(" not in t.when:
-                    raise Refused(rest)
                 self.enters(m["state"], m["whom"])
             elif m := re.fullmatch(r"(.*?) under your control", rest):
                 if who != "You":
@@ -104,14 +102,14 @@ class Order:
         self.attacks |= "attacking" in state
         if whom:
             # Attacking whom is their controller's choice otherwise. [CR 508.4]
-            raise Refused(f"attacking{whom}")
+            self.whom = f"whom: Some({self.t.player(whom)})"
 
     def create(self, token: str) -> str:
         return (
             f"Create({'' if self.who == 'You' else f'who: {self.who}, '}"
             f"{'' if self.count == 'N(1)' else f'count: {self.count}, '}token: {token}"
             f"{', tapped: true' if self.tapped else ''}"
-            f"{', combat: Attacking()' if self.attacks else ''}"
+            f"{f', combat: Attacking({self.whom})' if self.attacks else ''}"
             f"{f', counters: {listing(self.counters)}' if self.counters else ''})"
         )
 
