@@ -1,0 +1,23 @@
+// Taunt from the Rampart | 56a4ade7
+(name: "Taunt from the Rampart", mana_cost: "{3}{R}{W}", types: [Sorcery], abilities: [Spell(effects: [Note(what: All([Type(Creature), ControlledBy(Opponents)]), slot: "they"), Lasting(what: Slot("they"), does: [Goaded], until: NextTurn(You)), Rules(rules: [Cant(what: Block(what: [Among(Slot("they"))]))], until: NextTurn(You))])])
+
+- they can't block
+me: Hill Giant; Lure (on Hill Giant)
+opp: Craw Wurm; Memnite
+me hand: Taunt from the Rampart
+opp hand: Ornithopter
+cast Taunt from the Rampart
+= Craw Wurm is goaded
+= Hill Giant isnt goaded
+attack Hill Giant
+= opp life 17
+to my main
+= Craw Wurm isnt goaded
+
+- until my next turn
+me: Air Elemental; Grand Melee
+opp: Hill Giant
+me hand: Taunt from the Rampart
+cast Taunt from the Rampart
+to opp combat
+= Hill Giant is goaded

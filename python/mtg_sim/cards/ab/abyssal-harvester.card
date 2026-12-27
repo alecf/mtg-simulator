@@ -1,0 +1,19 @@
+// Abyssal Harvester | d6374f94
+(name: "Abyssal Harvester", mana_cost: "{1}{B}{B}", types: [Creature], subtypes: ["Demon", "Warlock"], power: 3, toughness: 2, abilities: [Activated(cost: [Tap], body: (targets: [(what: [Type(Creature), In(Graveyard), Happened(when: Moves(to: Graveyard))])], effects: [Move(what: Target(0), to: Exile, slot: "it"), Create(token: CopyOf(of: Slot("it"), except: [Is([Subtypes(types: ["Nightmare"], keep: true)])]), slot: "new"), Move(what: All([Token, Subtype("Nightmare"), ControlledBy(You), Not(Among(Slot("new")))]), to: Exile)]))])
+
+- two of them
+me: Abyssal Harvester
+me hand: Shock; Shock
+opp: Memnite; Gray Ogre
+opp graveyard: Hill Giant
+cast Shock -> Memnite
+= activate Abyssal Harvester targets Memnite
+activate Abyssal Harvester
+= opp exile Memnite
+= me board Abyssal Harvester; Memnite
+= Memnite is Nightmare
+= Memnite is Construct
+to my main
+cast Shock -> Gray Ogre
+activate Abyssal Harvester -> Gray Ogre
+= me board Abyssal Harvester; Gray Ogre

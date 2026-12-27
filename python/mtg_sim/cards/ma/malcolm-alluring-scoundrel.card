@@ -1,0 +1,22 @@
+// Malcolm, Alluring Scoundrel | 42eb6ba0
+// despite: CastFree is an offer
+(name: "Malcolm, Alluring Scoundrel", mana_cost: "{1}{U}", supertypes: [Legendary], types: [Creature], subtypes: ["Siren", "Pirate"], power: 2, toughness: 1, abilities: [Keyword(Flash), Keyword(Flying), Triggered(when: Damage(source: [This], to: [Player], combat_only: true), body: (effects: [PutCounters(kind: "chorus", on: This), Draw(who: You), Discard(who: You, what: [], slot: "gone"), If(cond: Compare(Counters("chorus", This), Ge, N(4)), then: [CastFree(what: Slot("gone"))])]))])
+
+- the third time
+me: Malcolm, Alluring Scoundrel (chorus 2)
+me hand: Hill Giant
+me library: Shock
+attack Malcolm, Alluring Scoundrel -> Hill Giant
+= Malcolm, Alluring Scoundrel chorus 3
+= me hand Shock
+= me graveyard Hill Giant
+
+- the fourth
+me: Malcolm, Alluring Scoundrel (chorus 3)
+me hand: Hill Giant
+me library: Craw Wurm
+attack Malcolm, Alluring Scoundrel -> Craw Wurm; Craw Wurm
+= Malcolm, Alluring Scoundrel chorus 4
+= me board Craw Wurm; Malcolm, Alluring Scoundrel
+= me untapped 20
+= me hand Hill Giant

@@ -1,0 +1,34 @@
+// Riverchurn Monument | 49be1467
+(name: "Riverchurn Monument", mana_cost: "{1}{U}", types: [Artifact], abilities: [Activated(cost: [Mana("{1}"), Tap], body: (targets: [(what: [Player], min: N(0), max: N(99))], effects: [Mill(who: Target(0), count: N(2))])), Named(word: Exhaust, ability: Activated(cost: [Mana("{2}{U}{U}"), Tap], body: (targets: [(what: [Player], min: N(0), max: N(99))], effects: [ForEach(what: Target(0), slot: "they", do: [Mill(who: Slot("they"), count: CardsIn(Graveyard, Slot("they")))])])))])
+
+- both
+me: Riverchurn Monument
+activate Riverchurn Monument -> me; opp
+= me library 28
+= opp library 28
+= me untapped 19
+
+- none
+me: Riverchurn Monument
+activate Riverchurn Monument -> none
+= me library 30
+= opp library 30
+
+- once
+me: Riverchurn Monument
+me graveyard: Shock
+opp graveyard: Shock; Shock; Shock
+activate Riverchurn Monument #2 -> me; opp
+= me library 29
+= opp library 27
+= me untapped 16
+to my main
+= me cant activate Riverchurn Monument #2
+
+- none the second time
+me: Riverchurn Monument
+opp graveyard: Shock
+me graveyard: Shock
+activate Riverchurn Monument #2 -> none
+= opp library 30
+= me library 30

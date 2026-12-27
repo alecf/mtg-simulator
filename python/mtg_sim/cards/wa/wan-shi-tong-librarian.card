@@ -1,0 +1,19 @@
+// Wan Shi Tong, Librarian | 034e1dfd
+(name: "Wan Shi Tong, Librarian", mana_cost: "{X}{U}{U}", supertypes: [Legendary], types: [Creature], subtypes: ["Bird", "Spirit"], power: 1, toughness: 1, abilities: [Keyword(Flash), Keyword(Flying), Keyword(Vigilance), Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [PutCounters(kind: "+1/+1", count: X, on: This), Draw(who: You, count: Half(of: X))])), Triggered(when: Searches(who: Opponents), body: (effects: [PutCounters(kind: "+1/+1", on: This), Draw(who: You)]))])
+
+- for five
+me hand: Wan Shi Tong, Librarian
+cast Wan Shi Tong, Librarian -> 5
+= Wan Shi Tong, Librarian 6/6
+= me hand Wastes; Wastes
+
+- they search
+me hand: Wan Shi Tong, Librarian
+opp hand: Rampant Growth
+cast Wan Shi Tong, Librarian -> 0
+= Wan Shi Tong, Librarian 1/1
+= me hand none
+to opp main
+opp cast Rampant Growth
+= Wan Shi Tong, Librarian 2/2
+= me hand Wastes

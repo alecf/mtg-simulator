@@ -1,0 +1,37 @@
+// Priest of Forgotten Gods | 94d80479
+(name: "Priest of Forgotten Gods", mana_cost: "{1}{B}", types: [Creature], subtypes: ["Human", "Cleric"], power: 1, toughness: 2, abilities: [Activated(cost: [Tap, Sacrifice(what: [Type(Creature), Other], count: N(2))], body: (targets: [(what: [Player], min: N(0), max: N(99))], effects: [LoseLife(who: Target(0), amount: N(2)), Sacrifice(who: Target(0), what: [Type(Creature)]), AddMana([Black, Black]), Draw(who: You)]))])
+
+- the opponent
+me: Priest of Forgotten Gods; Memnite; Ornithopter; Hill Giant
+me lands: none
+me hand: Scathe Zombies; Nantuko Husk; Vampire Nighthawk; Ravenous Rats
+opp: Memnite; Craw Wurm; Mind Stone
+activate Priest of Forgotten Gods -> opp; Memnite; Ornithopter; Craw Wurm
+= opp life 18
+= opp board Memnite; Mind Stone
+= me board Hill Giant; Priest of Forgotten Gods
+= me hand Nantuko Husk; Ravenous Rats; Scathe Zombies; Vampire Nighthawk; Wastes
+= me can cast Ravenous Rats
+= me cant cast Nantuko Husk
+
+- both
+me: Priest of Forgotten Gods; Memnite; Ornithopter; Hill Giant
+opp: Memnite; Craw Wurm; Mind Stone
+activate Priest of Forgotten Gods -> opp; me; Memnite; Ornithopter; Hill Giant; Memnite
+= opp life 18
+= me life 18
+= me board Priest of Forgotten Gods
+= opp board Craw Wurm; Mind Stone
+
+- nobody
+me: Priest of Forgotten Gods; Memnite; Ornithopter; Hill Giant
+opp: Memnite
+activate Priest of Forgotten Gods -> none; Memnite; Ornithopter
+= me life 20
+= opp life 20
+= me board Hill Giant; Priest of Forgotten Gods
+= me hand Wastes
+
+- not itself
+me: Priest of Forgotten Gods; Memnite
+= me cant activate Priest of Forgotten Gods

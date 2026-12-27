@@ -1,0 +1,32 @@
+// Emeria Shepherd | 27982fee
+// despite: every card that is no instant, sorcery or land is a permanent card
+(name: "Emeria Shepherd", mana_cost: "{5}{W}{W}", types: [Creature], subtypes: ["Angel"], power: 4, toughness: 4, abilities: [Keyword(Flying), Triggered(when: Moves(what: [Type(Land), ControlledBy(You)], to: Battlefield), body: (targets: [(what: [Not(Type(Land)), In(Graveyard), OwnedBy(You), Not(Type(Instant)), Not(Type(Sorcery))])], effects: [May(then: [If(cond: Is(Triggering, [Subtype("Plains")]), then: [May(then: [Move(what: Target(0), to: Battlefield)], or_else: [Move(what: Target(0), to: Hand)])], or_else: [Move(what: Target(0), to: Hand)])])]))])
+
+- another land
+me: Emeria Shepherd
+me hand: Mishra's Factory
+me graveyard: Hill Giant; Memnite; Shock; Desert
+play Mishra's Factory -> Hill Giant
+= me hand Hill Giant
+= me graveyard Desert; Memnite; Shock
+
+- a Plains
+me: Emeria Shepherd
+me hand: Plains
+me graveyard: Hill Giant; Memnite
+play Plains -> Hill Giant; yes; yes
+= me board Emeria Shepherd; Hill Giant
+
+- a Plains, to the hand
+me: Emeria Shepherd
+me hand: Plains
+me graveyard: Hill Giant; Memnite
+play Plains -> Hill Giant; yes; no
+= me hand Hill Giant
+
+- not at all
+me: Emeria Shepherd
+me hand: Plains
+me graveyard: Hill Giant; Memnite
+play Plains -> Hill Giant; no
+= me graveyard Hill Giant; Memnite
