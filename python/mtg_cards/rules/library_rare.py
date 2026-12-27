@@ -459,7 +459,7 @@ def many_until_it_leaves(t: Text, m: re.Match[str]) -> list[str]:
     slot = t.new_slot()
     cards = Cards('Slot("done")', True, "Exile", "", "exiled")
     remember(t, pile=cards, one=cards, taken=())
-    t.done = ("exiled", False)
+    t.done = ("exiled", False, 'Slot("done")')
     return [
         f'Choose(from: {f}, min: N(0), max: N(999), slot: "{slot}")',
         f'ExileUntilLeaves(what: Slot("{slot}"))',
