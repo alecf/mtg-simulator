@@ -760,11 +760,6 @@ def label(pick: Json, cards: dict[int, Json], me: int, ask: Asked | None = None)
             return result(f"{{{LETTERS[v]}}}")
         case "Spend":
             return result(f"{{{LETTERS[v['kind']]}}} from {name(v['source'])}")
-        case "Counter":
-            # By its place among the kinds of counters that are on it, in the order of the alphabet.
-            kinds = sorted(cards[v["on"]].get("counters") or {}) if v["on"] in cards else []
-            which = f"{kinds[v['kind']]} counters" if v["kind"] < len(kinds) else "counters"
-            return result(f"{name(v['on'])}: {which}", v["on"])
         case "Mode" | "OptionalCost" | "AlternativeCost" | "PayWith" | "Pile":
             return result(f"{words(kind)} {v + 1}")
     if v is None:
