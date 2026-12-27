@@ -232,6 +232,8 @@ impl Game {
                 *o = self.follow(*o);
             }
         }
+        // Not cards that were shuffled since, or put back in an order that others don't know.
+        out.retain(|e| e.object().is_none_or(|o| self.object(o).is_some()));
         // [CR 604.7] What it is an ability of may still be entering. [CR 614.12]
         if s.of_static {
             let there = |o| o == s.source || self.present(o).is_some();
@@ -245,7 +247,7 @@ impl Game {
     }
     /// Where effects that refer to this find it. [CR 400.7k]
     fn follow(&self, mut o: ObjId) -> ObjId {
-        while let Some(d) = self.obj(o).departed.as_ref().filter(|d| d.followed)
+        while let Some(d) = self.object(o).and_then(|o| o.departed.as_ref()).filter(|d| d.followed)
             && let Some(now) = d.became
         {
             o = now;
