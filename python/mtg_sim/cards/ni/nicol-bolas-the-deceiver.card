@@ -1,11 +1,11 @@
 // Nicol Bolas, the Deceiver | 4502fda5
-(name: "Nicol Bolas, the Deceiver", mana_cost: "{5}{U}{B}{R}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Bolas"], loyalty: 5, abilities: [Activated(cost: [Loyalty(N(3))], body: (effects: [ForEach(what: Opponents, slot: "p", do: [MayPay(who: Slot("p"), cost: [OneOf([[Sacrifice(what: [Not(Type(Land))])], [Discard(what: [])]])], or_else: [LoseLife(who: Slot("p"), amount: N(3))])])])), Activated(cost: [Loyalty(N(-3))], body: (targets: [(what: [Type(Creature)])], effects: [Destroy(Target(0)), Draw(who: You)])), Activated(cost: [Loyalty(N(-11))], body: (effects: [Damage(to: Opponents, amount: N(7)), Draw(who: You, count: N(7))]))])
+(name: "Nicol Bolas, the Deceiver", mana_cost: "{5}{U}{B}{R}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Bolas"], loyalty: 5, abilities: [Activated(cost: [Loyalty(N(3))], body: (effects: [Note(what: Each([]), slot: "gave"), Note(what: Each([]), slot: "gifts"), ForEach(what: Opponents, slot: "p", do: [Choose(who: Slot("p"), from: [OneOf([AllOf([In(Battlefield), Not(Type(Land)), ControlledBy(Slot("p"))]), AllOf([In(Hand), OwnedBy(Slot("p"))])])], min: N(0), slot: "given"), If(cond: Compare(Count(Slot("given")), Ge, N(1)), then: [Note(what: Each([Slot("gave"), Slot("p")]), slot: "gave"), Note(what: Each([Slot("gifts"), Slot("given")]), slot: "gifts")])]), Sacrifice(who: Opponents, what: [Among(Slot("gifts"))], count: N(1000)), Discard(who: Opponents, these: Those(Slot("gifts"), [In(Hand)])), LoseLife(who: Those(Opponents, [Player, Not(Among(Slot("gave")))]), amount: N(3))])), Activated(cost: [Loyalty(N(-3))], body: (targets: [(what: [Type(Creature)])], effects: [Destroy(Target(0)), Draw(who: You)])), Activated(cost: [Loyalty(N(-11))], body: (effects: [Damage(to: Opponents, amount: N(7)), Draw(who: You, count: N(7))]))])
 
 - life
 me: Nicol Bolas, the Deceiver (loyalty 5)
 opp: Hill Giant
 opp hand: Shock
-activate Nicol Bolas, the Deceiver #1 -> no
+activate Nicol Bolas, the Deceiver #1
 = opp life 17
 = opp hand Shock
 = me life 20
@@ -14,7 +14,7 @@ activate Nicol Bolas, the Deceiver #1 -> no
 - a permanent
 me: Nicol Bolas, the Deceiver (loyalty 5)
 opp: Hill Giant
-activate Nicol Bolas, the Deceiver #1 -> yes
+activate Nicol Bolas, the Deceiver #1 -> Hill Giant
 = opp life 20
 = opp graveyard Hill Giant
 = opp count Land 20
@@ -22,7 +22,7 @@ activate Nicol Bolas, the Deceiver #1 -> yes
 - a card
 me: Nicol Bolas, the Deceiver (loyalty 5)
 opp hand: Shock
-activate Nicol Bolas, the Deceiver #1 -> yes
+activate Nicol Bolas, the Deceiver #1 -> Shock
 = opp life 20
 = opp graveyard Shock
 

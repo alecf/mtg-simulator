@@ -41,17 +41,17 @@ def discard_so_many(t: Text, m: re.Match[str]) -> list[str]:
 # ---- One of those that did something at the same time ----
 
 
-def any_of(t: Text, it: str) -> str:
+def any_of(t: Text, it: str, those: str = "Triggering") -> str:
     """One of them to copy. One that has left since can be chosen as well, as it was. [CR 608.2h]"""
     this, last = t.new_slot(), t.new_slot()
     noted = f'Note(what: Slot("{this}"), slot: "{it}")'
     none = f'Compare(Count(Slot("{it}")), Eq, N(0))'
     # `Those` would find what has left, too.
-    there = "Compare(Count(All([In(Battlefield), Among(Triggering)])), Eq, Count(Triggering))"
-    several = "Compare(Count(Triggering), Gt, N(1))"
+    there = f"Compare(Count(All([In(Battlefield), Among({those})])), Eq, Count({those}))"
+    several = f"Compare(Count({those}), Gt, N(1))"
     return (
-        f'If(cond: {there}, then: [Choose(from: [Among(Triggering)], slot: "{it}")], or_else: ['
-        f'ForEach(what: Triggering, slot: "{this}", do: [Note(what: Slot("{this}"), slot: "{last}"), '
+        f'If(cond: {there}, then: [Choose(from: [Among({those})], slot: "{it}")], or_else: ['
+        f'ForEach(what: {those}, slot: "{this}", do: [Note(what: Slot("{this}"), slot: "{last}"), '
         f"If(cond: AllOf([{none}, {several}]), then: [May(then: [{noted}])])]), "
         f'If(cond: {none}, then: [Note(what: Slot("{last}"), slot: "{it}")])])'
     )
