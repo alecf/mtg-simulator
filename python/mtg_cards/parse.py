@@ -438,6 +438,8 @@ class Text:
     alone: bool = False
     #: What the cost was paid with: "sacrificed", for "the sacrificed creature", and that cost.
     paid_for: dict[str, str] = field(default_factory=dict)
+    #: What some words are certain to mean: "that creature", which was just sacrificed or exiled.
+    known_as: dict[str, str] = field(default_factory=dict)
 
     # ---- What things are ----
 
@@ -671,7 +673,7 @@ class Text:
         if self.they and p in ("they", "them", "those creatures", "those permanents"):
             return self.they
         if p in ("it", "that creature", "that permanent", "that land", "that artifact"):
-            if self.gone:
+            if self.gone and p not in self.known_as:
                 raise Refused(f"where {p!r} is now")
             return self.pronoun(p)
         p = p.removeprefix("each of ") if p in ("each of them", "each of those creatures") else p
@@ -710,6 +712,8 @@ class Text:
         return found
 
     def pronoun(self, p: str) -> str:
+        if p in self.known_as:
+            return self.known_as[p]
         if self.unclear:
             raise Refused(f"which one is {p!r}")
         objects = [
@@ -736,6 +740,8 @@ class Text:
 
     def moving(self, p: str) -> str:
         """The same, for something that is to be moved."""
+        if p in self.known_as:
+            raise Refused(f"where {p!r} is now")
         what = self.thing(p)
         if self.moved and what == self.it:
             return f"Now({what})"
@@ -4408,7 +4414,7 @@ GIVER = "the giver"
 MARK = "\x02"
 QUOTE = re.compile(r'"([^"]*)"')
 VERB = (
-    r"gets?|gains?|has|have|loses?|is|are|becomes?|can't|can|attacks?|blocks?|doesn't|don't|"
+    r"gets?|gains?|has|have|loses?|isn't|aren't|is|are|becomes?|can't|can|attacks?|blocks?|doesn't|don't|"
     r"must"
 )
 DURATIONS = {
@@ -4780,9 +4786,11 @@ def describes(what: str) -> str:
     return m[1] if m else f"[Among({what})]"
 
 
-def lasting(t: Text, who: str, text: str, until: str, value: str | None = None) -> list[str]:
+def lasting(
+    t: Text, who: str, text: str, until: str, value: str | None = None, what: str | None = None
+) -> list[str]:
     """An effect that says this about that for a time."""
-    what = objects(t, who)
+    what = what or objects(t, who)
     said = say(t, text, own=what == "This", value=value)
     if said.rules and re.match(r"(?:they|those)\b", who, re.I) and what.startswith("All("):
         # A rule would count for later ones too, but these are the ones from before.
@@ -4798,7 +4806,7 @@ def lasting(t: Text, who: str, text: str, until: str, value: str | None = None) 
 
 
 CLAUSE_LASTS = re.compile(
-    rf"(?:({LASTS}), )?(.+?)(?: ({LASTS}))?(?:, where X is ([^.]+))?(\. (?:It's|They're|~ is) still (?:an? )?(?:lands?|artifacts?|planeswalkers?))?",
+    rf"(?:({LASTS}), )?(.+?)(?: ({LASTS}))?(?:, where X is ([^.]+))?((?:\.|(?<=\x02)) (?:It's|They're|~ is) still (?:an? )?(?:lands?|artifacts?|planeswalkers?))?",
     re.S,
 )
 
@@ -6122,11 +6130,23 @@ def then_it(t: Text, m: re.Match[str]) -> list[str]:
     entered = [i for i, e in enumerate(first) if e.startswith("Create(") or "to: Battlefield" in e]
     if entered != [len(first) - 1] or first[-1].startswith(("May(", "If(")):
         raise Refused(m[0])
+    later = ""
+    if first[-1].startswith("Delayed("):
+        # The rest is for then as well: what is done to what will have entered only then.
+        inner = re.fullmatch(
+            r"(Delayed\(.*body: \(effects: \[)(Move\([^\[\]]*\))(\]\)\)\))", first[-1]
+        )
+        if not inner:
+            raise Refused(m[0])
+        later, first[-1], end = inner[1], inner[2], inner[3]
     old = re.search(r', slot: "([^"]+)"\)$', first[-1])
     slot = old[1] if old else t.new_slot()
     if not old:
         first[-1] = slotted(first[-1], slot)
-    return first + [about_it(t, s, slot) for s in re.split(r"\. ", m[2].rstrip("."))]
+    more = [about_it(t, s, slot) for s in re.split(r"\. ", m[2].rstrip("."))]
+    if later:
+        return [*first[:-1], f"{later}{', '.join([first[-1], *more])}{end}"]
+    return first + more
 
 
 @rule(
