@@ -153,6 +153,29 @@ def with_either(t: Text, m: re.Match[str]) -> list[str]:
     return [*t.filters(m[1]), f"ControlledBy({either_player(t, m)})"]
 
 
+# ---- Once for each counter ----
+
+
+@rule(
+    r"put an? (?P<kind>\w+) counter on it\. Then for each (?P=kind) counter on it, "
+    r"(?P<does>each opponent loses \d+ life unless that player .+)"
+)
+def for_each_counter(t: Text, m: re.Match[str]) -> list[str]:
+    """Rottenmouth Viper: everybody decides anew each time."""
+    if t.it != "This":
+        raise Refused("whose counters")
+    does = t.effects(m["does"].rstrip(".") + ".")
+    if t.targets:
+        raise Refused(m[0])
+    more = 'Compare(Stored("left"), Ge, N(1))'
+    less = 'Remember(slot: "left", value: Sum([Stored("left"), N(-1)]))'
+    return [
+        f'PutCounters(kind: "{m["kind"]}", on: This)',
+        f'Remember(slot: "left", value: Counters("{m["kind"]}", This))',
+        f"If(cond: {more}, then: [Process(does: {listing([*does, less])}, again: {more})])",
+    ]
+
+
 # ---- Damage that somebody may take instead ----
 
 
@@ -167,19 +190,19 @@ def taken(t: Text, m: re.Match[str], whom: str) -> str:
     r"If (?P<any>no one|a player) does, (?P<then>.+)"
 )
 def anybody(t: Text, m: re.Match[str]) -> list[str]:
-    """Each decides in turn. [CR 101.4]"""
+    """Each decides in turn, and then all who took it are dealt damage at once. [CR 101.4]"""
     if "asked" in t.notes:
         raise Refused("those who took it before")
     t.notes["asked"] = "yes"
     who = "Players" if m["who"] == "player" else "Opponents"
-    hit = taken(t, m, 'Slot("p")')
+    hit = taken(t, m, 'Slot("took")')
     offer = (
-        f'ForEach(what: {who}, slot: "p", do: [May(who: Slot("p"), then: [{hit}, '
+        f'ForEach(what: {who}, slot: "p", do: [May(who: Slot("p"), then: ['
         'Note(what: Each([Slot("took"), Slot("p")]), slot: "took")])])'
     )
     then = t.effects(m["then"].rstrip(".") + ".")
     many = "Eq, N(0)" if m["any"] == "no one" else "Ge, N(1)"
-    return [offer, f'If(cond: Compare(Count(Slot("took")), {many}), then: {listing(then)})']
+    return [offer, hit, f'If(cond: Compare(Count(Slot("took")), {many}), then: {listing(then)})']
 
 
 @rule(
