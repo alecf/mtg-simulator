@@ -708,37 +708,6 @@ def the_player(t: Text, m: re.Match[str]) -> str:
     return t.player("that player")
 
 
-@more("player", r"each (player|opponent|other player) who (.+)")
-def each_who(t: Text, m: re.Match[str]) -> str:
-    """ "Each player who controls a creature": what is said of each of them has to be said of `they`."""
-    if t.targets or ABOUT_THEM.search(
-        m[2].replace("their graveyard", "").replace("their hand", "")
-    ):
-        raise Refused(f"which players {m[0]!r}")
-    asked = Text(t.cards)
-    asked.that_player = write(THEY)
-    found = read(asked.condition("that player " + m[2]))
-    assert isinstance(found, Node) and found.fields is not None
-    first = found.fields[0][1]
-    if found.name == "Is" and first == THEY:
-        those = found.fields[1][1]
-    elif (
-        found.name == "Exists"
-        and isinstance(first, list)
-        and ((theirs := Node("ControlledBy", [("", THEY)])) in first)
-    ):
-        what = [f for f in first if f != theirs]
-        those = [Node("Controls", [("", what), ("", Node("Ge")), ("", read("N(1)"))])]
-    else:
-        raise Refused(f"which players {m[0]!r}")
-    if any(n == THEY for n in nodes(those)):
-        raise Refused(f"which players {m[0]!r}")
-    who = ["Opponent" if m[1] == "opponent" else "Player"]
-    who += ["Not(Among(You))"] if m[1] == "other player" else []
-    t.subject = f"All([{', '.join(who)}, {write(those)[1:-1]}])"
-    return t.subject
-
-
 # ---- More that a player does ----
 
 
