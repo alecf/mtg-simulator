@@ -4,6 +4,12 @@
 hash = "dc0aa6c02641"
 status = "definitional"
 note = "Says what the printed numbers are. Combat damage is 510.1a, lethal damage 704.5g, and changing them 613.4."
+code = [
+  "crates/engine/src/card.rs::you",
+]
+tests = [
+  "crates/cards/tests/rules/wanted.rs::numbers_about_creatures",
+]
 
 ["208.2"]
 hash = "775829a822e0"
@@ -86,6 +92,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/keeping.rs::base_power_and_toughness",
+  "crates/cards/tests/rules/wanted_too.rs::base_power",
 ]
 
 ["208.5"]
