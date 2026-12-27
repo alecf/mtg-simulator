@@ -101,6 +101,7 @@ code = [
   "crates/engine/src/decision.rs",
   "crates/engine/src/limits.rs::may_choose",
   "crates/engine/src/resolve.rs::carry_out",
+  "crates/engine/src/resolve.rs::pick_counters",
 ]
 tests = [
   "crates/cards/tests/rules/copies.rs::cytoshape",
@@ -113,6 +114,8 @@ tests = [
   "crates/cards/tests/rules/text.rs::which_words",
   "crates/cards/tests/rules/wanted.rs::one_of_each",
   "crates/cards/tests/rules/wanted.rs::sharing_a_creature_type",
+  "crates/cards/tests/rules/wanted_last.rs::up_to_three_counters",
+  "crates/cards/tests/rules/wanted_ways.rs::secret_numbers",
 ]
 examples = [
   { hash = "95b88256aa83", tests = ["crates/cards/tests/rules/costs.rs::an_impossible_option_during_resolution"] },
@@ -176,12 +179,14 @@ tests = [
   "crates/cards/tests/rules/mode_keywords.rs::madness_whenever_it_is_discarded",
   "crates/cards/tests/rules/permissions.rs::casting_several_spells_during_resolution",
   "crates/cards/tests/rules/spells.rs::counter_unless_they_pay",
+  "crates/cards/tests/rules/wanted_extra.rs::whether_it_was_cast",
 ]
 
 ["608.2h"]
 hash = "e4eb3b30cd02"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::any",
   "crates/engine/src/card.rs::you",
   "crates/engine/src/eval.rs::attacks_of",
   "crates/engine/src/eval.rs::quality",
@@ -189,6 +194,7 @@ code = [
   "crates/engine/src/event.rs::carry_out_batch",
   "crates/engine/src/event.rs::fall",
   "crates/engine/src/resolve.rs::carry_out",
+  "crates/engine/src/resolve.rs::for_them",
   "crates/engine/src/resolve.rs::tokens_of",
   "crates/engine/src/state.rs::plan",
 ]
@@ -209,6 +215,11 @@ tests = [
   "crates/cards/tests/rules/triggers.rs::gaining_life",
   "crates/cards/tests/rules/wanted_costs.rs::what_it_blocked_as_it_was_sacrificed",
   "crates/cards/tests/rules/wanted_costs.rs::what_it_fought_as_it_died",
+  "crates/cards/tests/rules/wanted_last.rs::a_number_for_each_player",
+  "crates/cards/tests/rules/wanted_last.rs::a_number_for_later",
+  "crates/cards/tests/rules/wanted_last.rs::an_attacking_creature_dies",
+  "crates/cards/tests/rules/wanted_last.rs::what_that_spell_targets",
+  "crates/cards/tests/rules/wanted_more.rs::what_was_destroyed_this_way",
 ]
 
 ["608.2i"]
@@ -227,11 +238,13 @@ tests = [
   "crates/cards/tests/rules/details.rs::the_first_time_each_turn",
   "crates/cards/tests/rules/entering_combat.rs::attacked_twice",
   "crates/cards/tests/rules/entering_combat.rs::creatures_you_attacked_with",
+  "crates/cards/tests/rules/more_ways.rs::how_much_was_cast",
   "crates/cards/tests/rules/past.rs::damage_dealt",
   "crates/cards/tests/rules/past.rs::how_far_back",
   "crates/cards/tests/rules/past.rs::it_is_saved",
   "crates/cards/tests/rules/past.rs::life_gained",
   "crates/cards/tests/rules/past.rs::what_entered",
+  "crates/cards/tests/rules/wanted_ways.rs::your_last_turn",
 ]
 examples = [
   { hash = "f42e50e14e8f", tests = ["crates/cards/tests/rules/characteristics.rs::it_was_a_creature_when_it_attacked", "crates/cards/tests/rules/entering_combat.rs::creatures_you_attacked_with"] },

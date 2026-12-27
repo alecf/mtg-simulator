@@ -174,6 +174,8 @@ def reflexive(t: Text, text: str) -> list[str]:
     u.slots, u.has_x = t.slots, t.has_x
     if t.it == "This":
         u.it = "This"
+        if t.made or t.unclear:
+            u.unclear = True  # "It" can be the token that was made.
     u.paid_for = t.paid_for
     if t.much == "TriggeringAmount":
         u.much = t.much
