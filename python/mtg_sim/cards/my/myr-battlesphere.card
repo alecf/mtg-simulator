@@ -1,0 +1,23 @@
+// Myr Battlesphere | f5146310
+(name: "Myr Battlesphere", mana_cost: "{7}", types: [Artifact, Creature], subtypes: ["Myr", "Construct"], power: 4, toughness: 7, abilities: [Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [Create(count: N(4), token: New(types: [Artifact, Creature], subtypes: ["Myr"], power: N(1), toughness: N(1)))])), Triggered(when: Attacks(what: [This]), body: (effects: [MayPay(cost: [TapUntapped(what: [Subtype("Myr")], count: X)], choose_x: true, then: [Lasting(what: This, does: [Boost(power: X)]), Damage(to: Those(WhomAttacked(This), [OneOf([Player, Type(Planeswalker)])]), amount: X)])]))])
+
+- two of three
+me: Myr Battlesphere; Darksteel Myr; Myr Moonvessel; Myr Retriever; Memnite
+opp: Wall of Omens
+attack Myr Battlesphere -> 2; Darksteel Myr; Myr Retriever
+= opp life 12
+= Darksteel Myr tapped
+= Myr Moonvessel untapped
+
+- none
+me: Myr Battlesphere; Darksteel Myr
+attack Myr Battlesphere -> 0
+= opp life 16
+= Darksteel Myr untapped
+
+- a planeswalker
+me: Myr Battlesphere; Darksteel Myr
+opp: Jace Beleren (loyalty 9)
+attack Myr Battlesphere at Jace Beleren -> 1
+= Jace Beleren loyalty 3
+= opp life 20
