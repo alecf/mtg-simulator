@@ -1,0 +1,34 @@
+// Kylox's Voltstrider | 58f97048
+(name: "Kylox's Voltstrider", mana_cost: "{1}{U}{R}", types: [Artifact], subtypes: ["Vehicle"], power: 4, toughness: 4, abilities: [Activated(cost: [Exile(what: [In(Graveyard), OwnedBy(You)], total: (ManaValue, N(6)), act: CollectEvidence, slot: "paid")], body: (effects: [Note(what: Now(Slot("paid")), slot: "exiled"), Link("exiled"), Lasting(what: This, does: [CardTypes(types: [Artifact, Creature], keep: true)])])), Triggered(when: Attacks(what: [This]), body: (effects: [CastPaying(what: All([In(Exile), Among(Linked("exiled"))]), only: [OneOf([Type(Instant), Type(Sorcery)])], slot: "cast"), Rules(rules: [Replace(would: Move(what: [Among(Slot("cast"))], from: Stack, to: Graveyard), does: [To(zone: Library, bottom: true)])])])), Named(word: Crew, n: N(2))])
+
+- evidence, and it is cast again
+me: Kylox's Voltstrider
+me library: 3 Island
+me graveyard: Craw Wurm; Lightning Strike
+activate Kylox's Voltstrider -> Craw Wurm; Lightning Strike
+= Kylox's Voltstrider is creature
+= me exile Craw Wurm; Lightning Strike
+attack Kylox's Voltstrider -> Lightning Strike; opp
+= opp life 13
+= me exile Craw Wurm
+= me graveyard none
+= me library 34
+
+- just enough
+me: Kylox's Voltstrider
+me graveyard: Craw Wurm
+= me can activate Kylox's Voltstrider
+
+- crew, and too little evidence
+me: Kylox's Voltstrider; Goblin Piker
+me graveyard: Hill Giant; Shock
+= Kylox's Voltstrider isnt creature
+activate Kylox's Voltstrider -> Goblin Piker
+= Goblin Piker tapped
+= Kylox's Voltstrider is creature
+= me graveyard Hill Giant; Shock
+
+- nobody strong enough
+me: Kylox's Voltstrider; Memnite
+me graveyard: Hill Giant; Shock
+= me cant activate Kylox's Voltstrider

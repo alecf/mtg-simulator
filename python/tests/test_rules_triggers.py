@@ -26,7 +26,7 @@ YOURS = "[Type(Creature), ControlledBy(You)]"
         ),
         (
             "Whenever a creature card is put into an opponent's graveyard from anywhere",
-            "when: Moves(what: [Type(Creature), OwnedBy(Opponents), Not(Token)], to: Graveyard)",
+            "when: Moves(what: [Type(Creature), OwnedBy(Opponents), Not(Token), Not(SpellCopy)], to: Graveyard)",
         ),
         (
             "Whenever one or more creatures you control attack a player",
@@ -65,7 +65,7 @@ YOURS = "[Type(Creature), ControlledBy(You)]"
         # Cards, so not tokens. [CR 108.2b]
         (
             "Whenever one or more cards are put into exile",
-            "when: Moves(what: [Not(Token)], to: Exile), together: true",
+            "when: Moves(what: [Not(Token), Not(SpellCopy)], to: Exile), together: true",
         ),
     ],
 )

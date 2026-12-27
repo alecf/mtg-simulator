@@ -1,0 +1,28 @@
+// Ral and the Implicit Maze | 6a978ed5
+(name: "Ral and the Implicit Maze", mana_cost: "{3}{R}{R}", types: [Enchantment], subtypes: ["Saga"], abilities: [Named(word: Chapter, n: N(1), ability: Spell(effects: [Damage(to: All([OneOf([Type(Creature), Type(Planeswalker)]), ControlledBy(Opponents)]), amount: N(2))])), Named(word: Chapter, n: N(2), ability: Spell(effects: [MayPay(cost: [Discard(what: [])], then: [Move(what: Top(count: N(2)), to: Exile, slot: "it"), Rules(rules: [MayPlay(what: Slot("it"))], until: EndOfNextTurn(You))])])), Named(word: Chapter, n: N(3), ability: Spell(effects: [Create(token: OfCard("Spellgorger Weird"))]))])
+
+- two damage to theirs
+me hand: Ral and the Implicit Maze
+me: Memnite
+opp: Goblin Piker; Hill Giant; Mind Stone
+cast Ral and the Implicit Maze
+= opp graveyard Goblin Piker
+= Hill Giant damage 2
+= me board Memnite; Ral and the Implicit Maze
+
+- a card for two, and the token
+me hand: Ral and the Implicit Maze; Island
+me library: Swamp; Shock; Forest; Memnite
+cast Ral and the Implicit Maze
+to opp main
+to my main -> yes; Island
+= me graveyard Island
+= me exile Shock; Forest
+cast Shock -> opp
+= opp life 18
+to opp main
+to my main
+= me board Spellgorger Weird
+= Spellgorger Weird is token
+= Spellgorger Weird 2/2
+play Forest
