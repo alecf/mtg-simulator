@@ -4550,7 +4550,16 @@ def labelled(p: Parser, m: re.Match[str]) -> list[str]:
 
 @line_rule(r"Max speed — (.+)")
 def max_speed(p: Parser, m: re.Match[str]) -> list[str]:
-    return [f"Named(word: MaxSpeed, ability: {a})" for a in p.inner(m[1])]
+    out = []
+    for a in p.inner(m[1]):
+        if n := re.fullmatch(r"MayCastFrom\((.+)\)", a):
+            # Looked for on the card itself, before anything could give it. [CR 702.178b]
+            if "only_if: " in a:
+                raise Refused(m[0])
+            out.append(f"MayCastFrom({n[1]}, only_if: Compare(Speed(You), Ge, N(4)))")
+        else:
+            out.append(f"Named(word: MaxSpeed, ability: {a})")
+    return out
 
 
 def inner_lines(p: Parser, text: str) -> list[str]:
