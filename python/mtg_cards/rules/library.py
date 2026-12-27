@@ -223,6 +223,8 @@ def all_named(parser: object, abilities: list[str]) -> list[str]:
             within = before[before.rfind("Static(what: ") :] if "Static(what: " in before else ""
             if text.startswith("AttackCost("):
                 continue  # Each creature that attacks.
+            if m[1] == "it" and "NextSpell(" in before:
+                continue  # The spell, once it is cast.
             if m[1] == "it" and within and not re.search(r"\b(?:body|effects): ", within):
                 continue
             # `slot: "it"`, `dealt: "it"`; and `each: ..` goes through them as "it".

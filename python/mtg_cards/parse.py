@@ -7626,7 +7626,8 @@ class Parser(Card):
             raise Refused("a spell that says nothing")
         if self.holes is not None:
             return [x.replace("OncePaid(", "TimesPaid(") for x in out]
-        used_x |= self.x_said
+        # What is counted is also the mana that was paid for X.
+        used_x |= self.x_said or any("SpentOn(This)" in x for x in out)
         if has_x and not used_x and "Keyword(Ravenous)" not in out or self.morph_x and not turned_x:
             raise Refused("X means nothing")
         paid_is_there(out)
