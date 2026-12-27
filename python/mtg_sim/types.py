@@ -600,8 +600,8 @@ class ChooseOne:
 
 @dataclass(frozen=True, slots=True)
 class ChooseName:
-    """Pick one of these card names. Answer with `Choose(index)`. `Decision.next_picks` shows them
-    as `ChooseMode(index)`."""
+    """Pick one of these card names, or of these words of the card's own. Answer with
+    `Choose(index)`. `Decision.next_picks` shows them as `ChooseMode(index)`."""
 
     names: tuple[str, ...]
 
