@@ -1,0 +1,32 @@
+// The Ozolith | 4ca11ebd
+(name: "The Ozolith", mana_cost: "{1}", supertypes: [Legendary], types: [Artifact], abilities: [Triggered(when: Moves(what: [Type(Creature), ControlledBy(You)], from: Battlefield), only_if: Is(Triggering, [HasCounter(None)]), body: (effects: [SameCounters(of: Triggering, on: This)])), Triggered(when: Step(step: BeginCombat, whose: You), only_if: Is(This, [HasCounter(None)]), body: (targets: [(what: [Type(Creature)])], effects: [May(then: [MoveCounters(from: This, onto: Target(0))])]))])
+
+- it keeps them, and gives them on
+me: The Ozolith; Hill Giant (+1/+1 2) (flying 1); Memnite
+me hand: Unsummon
+cast Unsummon -> Hill Giant
+= The Ozolith +1/+1 2
+= The Ozolith flying 1
+to my combat -> Memnite; yes
+= Memnite 3/3
+= Memnite flying 1
+= The Ozolith +1/+1 0
+
+- nothing triggers without counters
+me: The Ozolith; Ashnod's Altar; Memnite; Phantasmal Bear
+me hand: Hill Giant
+activate Ashnod's Altar -> Memnite ...
+= me can cast Hill Giant
+to my combat
+= me board has Phantasmal Bear
+
+- not those of others, and only on my turn
+me: The Ozolith (+1/+1 1); Memnite
+opp: Hill Giant (+1/+1 2)
+me hand: Shock; Unsummon
+cast Unsummon -> Hill Giant
+= The Ozolith +1/+1 1
+to my combat -> Memnite; no
+= The Ozolith +1/+1 1
+to opp combat
+= The Ozolith +1/+1 1
