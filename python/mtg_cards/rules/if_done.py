@@ -201,7 +201,11 @@ def reflexive(t: Text, text: str) -> list[str]:
         now = deepcopy(u).condition(m[1])
         if re.search(r"Target|Triggering", now):
             raise Refused(m[0])
-    body = u.body(text + ".")
+        # And it has to be so for all of it as it resolves.
+        does = u.effects(text[m.end() :] + ".")
+        body = u.finish([f"If(cond: {now}, then: {listing(does)})"])
+    else:
+        body = u.body(text + ".")
     amount = ""
     if t.much == "TriggeringAmount" and "TriggeringAmount" in body:
         # What it was as the first one triggered.

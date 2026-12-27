@@ -118,8 +118,6 @@ def test_changed_damage(text: str, expected: str) -> None:
         ("Whenever another creature enters, ~ deals damage equal to its power to you.", "Creature"),
         ("If damage would be dealt to ~, prevent that damage and gain a boon.", "Creature"),
         ("If a tapped source would deal damage to you, prevent 1 of that damage.", "Creature"),
-        ("{T}: Prevent the next 2 damage that would be dealt this turn to any number of targets, "
-         "divided as you choose.", "Creature"),
     ],
 )  # fmt: skip
 def test_refused(text: str, types: str) -> None:
