@@ -1,0 +1,23 @@
+// The Clone Saga | 832dfaad
+(name: "The Clone Saga", mana_cost: "{3}{U}", types: [Enchantment], subtypes: ["Saga"], abilities: [Named(word: Chapter, n: N(1), ability: Spell(effects: [Act(act: Surveil, count: N(3))])), Named(word: Chapter, n: N(2), ability: Spell(effects: [Delayed(this_turn: true, next: true, ability: (when: Casts(who: You, what: [Type(Creature)]), body: (effects: [Copy(what: Triggering, except: [Is([Supertypes(lose: [Legendary])])])])))])), Named(word: Chapter, n: N(3), ability: Spell(effects: [ChooseWord(from: CardNames([]), slot: "name"), Delayed(this_turn: true, ability: (when: Damage(source: [Type(Creature), Chosen("name")], to: [Player], combat_only: true), body: (effects: [Draw(who: You)])))]))])
+
+- surveil, copy, and cards
+me hand: The Clone Saga; Isamaru, Hound of Konda; Memnite
+me: Memnite; Goblin Piker
+me library: 9 Island
+cast The Clone Saga
+to opp main
+to my main
+cast Isamaru, Hound of Konda
+= me count Isamaru, Hound of Konda 2
+cast Memnite
+= me count Memnite 2
+to opp main
+to my main -> Memnite
+= me hand 2 Island
+attack Memnite; Memnite; Goblin Piker
+= me hand 4 Island
+to opp main
+to my main
+attack Memnite
+= me hand 5 Island

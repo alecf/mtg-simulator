@@ -377,6 +377,7 @@ def copies_itself(p: Parser, m: re.Match[str]) -> list[str]:
             count = ", count: N(2)"
         elif how == "X times":
             count = ", count: XOf(This)"
+            p.x_said = True
         elif how.startswith("if "):
             so = Text(p).condition(how[3:])
         else:
