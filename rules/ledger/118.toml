@@ -285,6 +285,7 @@ tests = [
   "crates/cards/tests/rules/costs.rs::discarding_to_cast",
   "crates/cards/tests/rules/costs.rs::nothing_to_sacrifice",
   "crates/cards/tests/rules/costs.rs::sacrificing_a_creature_to_cast",
+  "crates/cards/tests/rules/each_of_them.rs::a_tax_on_what_is_cast_like_this",
   "crates/cards/tests/rules/limits.rs::only_at_some_time",
   "crates/cards/tests/rules/more_ways.rs::a_permission_with_another_cost_is_used_up",
   "crates/cards/tests/rules/wanted_last.rs::cast_from_the_library_for_more",
