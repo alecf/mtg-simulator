@@ -1745,9 +1745,7 @@ impl Game {
         {
             return false;
         }
-        let more = || {
-            [&further()[..], &self.cost_of_timing(s, timing)[..]].concat()
-        };
+        let more = || [&further()[..], &self.cost_of_timing(s, timing)[..]].concat();
         !offered.iter().any(|(_, _, c)| c.iter().any(is_early))
             || self.could_pay(f.player, &more(), s)
     }
