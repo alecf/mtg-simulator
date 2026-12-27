@@ -1,0 +1,19 @@
+// Single Combat | 3cca3c71
+(name: "Single Combat", mana_cost: "{3}{W}{W}", types: [Sorcery], abilities: [Spell(effects: [ForEach(what: Players, slot: "they", do: [Choose(who: Slot("they"), from: [OneOf([Type(Creature), Type(Planeswalker)]), ControlledBy(Slot("they"))], slot: "it"), Note(what: Each([Slot("kept"), Slot("it")]), slot: "kept")]), Sacrifice(who: Players, what: [OneOf([Type(Creature), Type(Planeswalker)]), Not(Among(Slot("kept")))], count: Count(All([OneOf([Type(Creature), Type(Planeswalker)]), Not(Among(Slot("kept")))]))), Rules(rules: [Cant(what: Use(Spells(what: [OneOf([Type(Creature), Type(Planeswalker)])])))], until: EndOfNextTurn(You))])])
+
+- one each
+me: Hill Giant; Memnite; Mind Stone
+opp: Craw Wurm; Jace Beleren (loyalty 3); Goblin Piker
+me hand: Single Combat; Ornithopter; Shock
+opp hand: Ornithopter
+cast Single Combat -> Memnite; Jace Beleren
+= me board Memnite; Mind Stone
+= opp board Jace Beleren
+= me cant cast Ornithopter
+= me can cast Shock
+to opp main
+= opp cant cast Ornithopter
+to my main
+= me cant cast Ornithopter
+to opp main
+= opp can cast Ornithopter

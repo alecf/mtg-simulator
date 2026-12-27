@@ -1,0 +1,34 @@
+// Angel of Destiny | b187ced4
+(name: "Angel of Destiny", mana_cost: "{3}{W}{W}", types: [Creature], subtypes: ["Angel", "Cleric"], power: 2, toughness: 6, abilities: [Keyword(Flying), Keyword(DoubleStrike), Triggered(when: Damage(source: [Type(Creature), ControlledBy(You)], to: [Player], combat_only: true), body: (effects: [GainLife(who: Each([You, TriggeringPlayer]), amount: TriggeringAmount)])), Triggered(when: Step(step: End, whose: You), only_if: Compare(Life(You), Ge, Sum([StartingLife, N(15)])), body: (effects: [LoseGame(All([Player, Happened(when: Attacks(what: [Among(Now(This))]), to: Other)]))]))])
+
+- 35
+me: Angel of Destiny
+me life: 31
+attack Angel of Destiny
+= me life 35
+= opp life 20
+to my end
+= opp lost
+
+- 34 after attacking
+me: Angel of Destiny
+me life: 30
+attack Angel of Destiny
+to my end
+= me life 34
+= opp life 20
+
+- it has to have attacked
+me: Angel of Destiny; Memnite
+me life: 35
+attack Memnite
+to my end
+= opp life 20
+= me life 36
+
+- 34
+me: Angel of Destiny
+me life: 34
+to my end
+= me life 34
+= opp life 20

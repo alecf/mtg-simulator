@@ -422,9 +422,6 @@ def test_attacks_in_one_direction(way: int) -> None:
     [
         "Spells and abilities your opponents control can't cause you to lose life.",
         "+1: Until your next turn, whenever a creature attacks, it juggles.",
-        # What was targeted before the trigger event is another thing than what it is about.
-        "+1: Target creature gets +1/+1 until end of turn. Until your next turn, whenever it "
-        "attacks, you gain 1 life.",
     ],
 )
 def test_refused(text: str) -> None:

@@ -1,0 +1,13 @@
+// Colossal Grave-Reaver | 6a297fdd
+(name: "Colossal Grave-Reaver", mana_cost: "{6}{B}{G}", types: [Creature], subtypes: ["Dragon"], power: 7, toughness: 6, abilities: [Keyword(Flying), Triggered(when: AnyOf([Moves(what: [This], to: Battlefield), Attacks(what: [This])]), body: (effects: [Mill(who: You, count: N(3))])), Triggered(when: Moves(what: [Type(Creature), OwnedBy(You)], from: Library, to: Graveyard), together: true, body: (effects: [Choose(from: [In(Graveyard), Among(Now(Triggering))], slot: "it"), Move(what: Slot("it"), to: Battlefield)]))])
+
+- one of two
+me: Colossal Grave-Reaver
+me library: Hill Giant; Shock; Memnite; Ornithopter
+opp library: Ornithopter; Shock; Shock
+me hand: Thought Scour
+attack Colossal Grave-Reaver -> Memnite
+= me board Colossal Grave-Reaver; Memnite
+= me graveyard Hill Giant; Shock
+cast Thought Scour -> opp
+= me board Colossal Grave-Reaver; Memnite

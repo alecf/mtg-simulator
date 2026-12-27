@@ -1,0 +1,18 @@
+// Nexus of Fate | b0fde23e
+// parts: 2
+(name: "Nexus of Fate", mana_cost: "{5}{U}{U}", types: [Instant], abilities: [Spell(effects: [ExtraTurn()]), Replace(would: Move(what: [This], to: Graveyard), anywhere: true, does: [To(zone: Library, reveal: true, shuffle: true)])])
+
+- another turn
+me hand: Nexus of Fate
+cast Nexus of Fate
+= me graveyard none
+= me library 31
+to my upkeep
+= opp hand none
+
+- discarded
+me: Merfolk Looter
+me hand: Nexus of Fate
+activate Merfolk Looter -> Nexus of Fate
+= me graveyard none
+= me library 30

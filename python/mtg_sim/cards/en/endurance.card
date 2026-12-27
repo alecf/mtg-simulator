@@ -1,0 +1,19 @@
+// Endurance | 18a3d2a7
+(name: "Endurance", mana_cost: "{1}{G}{G}", types: [Creature], subtypes: ["Elemental", "Incarnation"], power: 3, toughness: 4, abilities: [Keyword(Flash), Keyword(Reach), Triggered(when: Moves(what: [This], to: Battlefield), body: (targets: [(what: [Player], min: N(0))], effects: [Move(what: All([In(Graveyard), OwnedBy(Target(0))]), to: Library, bottom: true, random: true)])), Named(word: Evoke, cost: [Exile(what: [In(Hand), OwnedBy(You), Color(Green)])])])
+
+- theirs
+me hand: Endurance
+me graveyard: Island
+opp graveyard: Shock; Memnite
+opp library: Divination
+cast Endurance -> opp
+= opp graveyard none
+= opp library 33
+= opp top Divination
+= me graveyard Island
+
+- nobody's
+me hand: Endurance
+me graveyard: Island
+cast Endurance -> none
+= me graveyard Island
