@@ -1,0 +1,35 @@
+// Transmute Artifact | 1534a5cf
+// despite: {X} is the difference, which Generic asks for
+(name: "Transmute Artifact", mana_cost: "{U}{U}", types: [Sorcery], abilities: [Spell(effects: [Sacrifice(who: You, what: [Type(Artifact)], slot: "gone"), If(cond: Compare(Count(Slot("gone")), Ge, N(1)), then: [Search(what: [Type(Artifact)], slot: "it"), If(cond: Compare(ManaValue(Slot("it")), Le, ManaValue(Slot("gone"))), then: [Move(what: Slot("it"), to: Battlefield)], or_else: [MayPay(cost: [Generic(Sum([ManaValue(Slot("it")), Times(-1, ManaValue(Slot("gone")))]))], then: [Move(what: Slot("it"), to: Battlefield)], or_else: [Move(what: Slot("it"), to: Graveyard)])]), Shuffle()])])])
+
+- the same
+me: Mind Stone
+me library: Shock; Fellwar Stone
+me hand: Transmute Artifact
+cast Transmute Artifact -> Fellwar Stone
+= me board Fellwar Stone
+= me graveyard Mind Stone; Transmute Artifact
+= me top Wastes
+= me untapped 18
+
+- greater
+me: Mind Stone
+me library: Wurmcoil Engine
+me hand: Transmute Artifact
+cast Transmute Artifact -> Wurmcoil Engine; yes
+= me board Wurmcoil Engine
+= me untapped 14
+
+- not paid
+me: Mind Stone
+me library: Wurmcoil Engine
+me hand: Transmute Artifact
+cast Transmute Artifact -> Wurmcoil Engine; no
+= me board none
+= me graveyard Mind Stone; Transmute Artifact; Wurmcoil Engine
+
+- nothing to sacrifice
+me library: Wurmcoil Engine
+me hand: Transmute Artifact
+cast Transmute Artifact
+= me top Wurmcoil Engine

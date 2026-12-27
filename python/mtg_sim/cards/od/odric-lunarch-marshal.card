@@ -1,0 +1,24 @@
+// Odric, Lunarch Marshal | 18feba58
+(name: "Odric, Lunarch Marshal", mana_cost: "{3}{W}", supertypes: [Legendary], types: [Creature], subtypes: ["Human", "Soldier"], power: 3, toughness: 3, abilities: [Triggered(when: Step(step: BeginCombat, whose: Players), body: (effects: [Lasting(what: All([Type(Creature), ControlledBy(You)]), does: [GainLike(words: [FirstStrike, Flying, Deathtouch, DoubleStrike, Haste, Hexproof, Indestructible, Lifelink, Menace, Reach, Skulk, Trample, Vigilance], from: All([Type(Creature), ControlledBy(You)]))])]))])
+
+- all of them
+me: Odric, Lunarch Marshal; Serra Angel; Memnite
+opp: Hill Giant; Typhoid Rats
+to my combat
+= Memnite has flying
+= Memnite has vigilance
+= Memnite lacks deathtouch
+= Odric, Lunarch Marshal has flying
+= Hill Giant lacks flying
+to my main2
+= Memnite has flying
+to opp upkeep
+= Memnite lacks flying
+to opp combat
+= Memnite has flying
+
+- alone
+me: Odric, Lunarch Marshal; Hill Giant
+opp: Serra Angel
+to my combat
+= Hill Giant lacks flying

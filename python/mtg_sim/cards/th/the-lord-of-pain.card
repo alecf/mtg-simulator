@@ -1,0 +1,21 @@
+// The Lord of Pain | e2a77637
+(name: "The Lord of Pain", mana_cost: "{3}{B}{R}", supertypes: [Legendary], types: [Creature], subtypes: ["Human", "Assassin"], power: 5, toughness: 5, abilities: [Keyword(Menace), Cant(what: GainLife(Opponents)), Triggered(when: Casts(who: Players), provided: Compare(HowOften(when: Casts(who: TriggeringPlayer)), Eq, N(1)), body: (targets: [(what: [Player, Not(Among(TriggeringPlayer))])], effects: [Damage(to: Target(0), amount: ManaValue(Triggering))]))])
+
+- mine
+me: The Lord of Pain
+me hand: Hill Giant; Memnite; Craw Wurm
+cast Hill Giant
+= opp life 16
+= me life 20
+cast Craw Wurm
+= opp life 16
+
+- theirs
+me: The Lord of Pain
+start: opp main
+opp hand: Hill Giant; Craw Wurm
+opp cast Hill Giant
+= me life 16
+= opp life 20
+opp cast Craw Wurm
+= me life 16

@@ -1,0 +1,20 @@
+// Fists of Flame | 0de86818
+(name: "Fists of Flame", mana_cost: "{1}{R}", types: [Instant], abilities: [Spell(targets: [(what: [Type(Creature)])], effects: [Draw(who: You), Lasting(what: Target(0), does: [Gain([Keyword(Trample)]), Boost(power: HowOften(when: Draws(who: You)))])])])
+
+- three cards
+me: Hill Giant
+me hand: Fists of Flame; Night's Whisper; Shock
+me library: Memnite; Memnite; Ornithopter
+cast Night's Whisper
+cast Fists of Flame -> Hill Giant
+= Hill Giant 6/3
+= Hill Giant has trample
+= me hand Memnite; Memnite; Ornithopter; Shock
+to opp main
+= Hill Giant 3/3
+
+- one
+me: Hill Giant
+me hand: Fists of Flame
+cast Fists of Flame -> Hill Giant
+= Hill Giant 4/3

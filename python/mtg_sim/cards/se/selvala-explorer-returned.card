@@ -1,0 +1,25 @@
+// Selvala, Explorer Returned | 6548d708
+(name: "Selvala, Explorer Returned", mana_cost: "{1}{G}{W}", supertypes: [Legendary], types: [Creature], subtypes: ["Elf", "Scout"], power: 2, toughness: 4, abilities: [Activated(cost: [Tap], body: (effects: [Note(what: Top(of: Players), slot: "top"), Reveal(what: Slot("top")), AddManaOf(choices: These([Green]), count: Count(Those(Slot("top"), [Not(Type(Land))]))), GainLife(who: You, amount: Count(Those(Slot("top"), [Not(Type(Land))]))), Draw(who: Players)]))])
+
+- two nonland cards
+me: Selvala, Explorer Returned
+me lands: 1 Swamp
+me hand: Grizzly Bears; Llanowar Elves
+me library: Shock
+opp library: Hill Giant
+activate Selvala, Explorer Returned
+= me life 22
+= me hand Grizzly Bears; Llanowar Elves; Shock
+= opp hand Hill Giant
+= opp saw Shock
+cast Grizzly Bears
+= me board Grizzly Bears; Selvala, Explorer Returned
+= me untapped 1
+
+- one
+me: Selvala, Explorer Returned
+opp library: Shock
+activate Selvala, Explorer Returned
+= me life 21
+= opp hand Shock
+= me hand Wastes

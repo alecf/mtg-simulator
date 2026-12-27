@@ -1,0 +1,13 @@
+// Quartzwood Crasher | df78d42e
+(name: "Quartzwood Crasher", mana_cost: "{2}{R}{R}{G}", types: [Creature], subtypes: ["Dinosaur", "Beast"], power: 6, toughness: 6, abilities: [Keyword(Trample), Triggered(when: Damage(source: [Type(Creature), ControlledBy(You), Has(Trample)], to: [Player], combat_only: true), together: true, body: (effects: [Create(token: New(colors: [Green], types: [Creature], subtypes: ["Dinosaur", "Beast"], power: TriggeringAmount, toughness: TriggeringAmount, abilities: [Keyword(Trample)]))]))])
+
+- two with trample, one without
+me: Quartzwood Crasher; Colossal Dreadmaw; Memnite
+opp life: 30
+opp: Hill Giant
+attack Quartzwood Crasher; Colossal Dreadmaw; Memnite | Hill Giant blocks Quartzwood Crasher
+= opp life 20
+= Dinosaur Beast 9/9
+= Dinosaur Beast has trample
+= Dinosaur Beast is green
+= me count Dinosaur 3

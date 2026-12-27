@@ -1,0 +1,14 @@
+// Kazuul, Tyrant of the Cliffs | ed55d731
+// untested: whom it attacks matters only with more players
+(name: "Kazuul, Tyrant of the Cliffs", mana_cost: "{3}{R}{R}", supertypes: [Legendary], types: [Creature], subtypes: ["Ogre", "Warrior"], power: 5, toughness: 4, abilities: [Triggered(when: Attacks(what: [Type(Creature), ControlledBy(Opponents)]), only_if: Is(Defender, [Among(You)]), body: (effects: [MayPay(who: Controller(Triggering), cost: [Mana("{3}")], or_else: [Create(token: New(colors: [Red], types: [Creature], subtypes: ["Ogre"], power: N(3), toughness: N(3)))])]))])
+
+- one paid for
+me: Kazuul, Tyrant of the Cliffs
+opp: Hill Giant; Memnite
+start: opp main
+opp attack Hill Giant; Memnite -> yes; no
+= me board Kazuul, Tyrant of the Cliffs; Ogre
+= Ogre 3/3
+= Ogre is red
+= opp untapped 17
+= me life 16
