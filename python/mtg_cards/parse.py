@@ -1926,7 +1926,11 @@ class Text(State):
             "exile": "Exile",
         }
         if m := re.fullmatch(r"you cast (it|~)(?: from (.+))?", p):
-            if self.the(m[1]) != "This" or (m[2] and m[2] not in zones):
+            if m[2] and m[2] not in zones:
+                raise Refused(p)
+            if self.the(m[1]) == "Triggering" and m[2] and "to: Battlefield" in self.when:
+                return f"Is(Triggering, [WasCast(You), WasCastFrom({zones[m[2]]})])"
+            if self.the(m[1]) != "This":
                 raise Refused(p)
             return f"AllOf([WasCast(You), WasCastFrom({zones[m[2]]})])" if m[2] else "WasCast(You)"
         if m := re.fullmatch(r"(it|~) was (not )?cast", p):
@@ -3851,6 +3855,7 @@ def lines_of(text: str) -> list[str]:
     if m := re.search(r"^As an additional cost to cast this spell, you may (collect evidence|behold an? \w+)", text, re.M):  # fmt: skip
         done = "evidence was collected" if m[1][0] == "c" else rf"a{m[1][8:]} was beheld"
         text = re.sub(rf"(?i)\b{done}\b", "this spell's additional cost was paid", text)
+    text = re.sub(r"^(\d+) or less(?= \|)", r"1—\1", text, flags=re.M)
     lines: list[str] = []
     for line in filter(None, (x.strip() for x in text.split("\n"))):
         # So does what happens before the fight that is told of there.
@@ -7188,7 +7193,7 @@ class Parser(Card):
             how = ", tapped: true" if there[1] else ""
             how += ", combat: Some(Attacking())" if there[2] else ""
             effect, zone = f"!(effects: [Move(what: This, to: Battlefield{how})])", "Hand"
-        elif BURIED.search(effect) and zone == "Battlefield":
+        elif BURIED.search(re.sub(r"\"[^\"]*\"", "", effect)) and zone == "Battlefield":
             if re.search(r"\b(?:Tap|Untap|This)\b", str(paid)):
                 raise Refused(effect)  # It would have to be somewhere else for that.
             effect = t.from_graveyard(effect)
@@ -7547,6 +7552,8 @@ class Parser(Card):
         self.name = c["name"].replace('"', '\\"')
         if c["name"] not in VERB_NAMES:
             text = replace_name(text, c["name"], "~")
+        if c["name"].endswith("!"):  # "Exile Blood for the Blood God!" has no full stop.
+            text = re.sub(r"~$", "~.", text, flags=re.M)
         names = [(c["name"], "")]
         if "Legendary" in c["type_line"]:
             names += self.short_names(c["name"], "Planeswalker" in c["type_line"])

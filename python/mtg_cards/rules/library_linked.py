@@ -122,11 +122,17 @@ def closing(text: str, at: int) -> int:
     raise Refused("parentheses")
 
 
+#: The cards exiled with it are put there again, to turn them face up.
+AGAIN = 'Move(what: Those(Linked("exiled"), [In(Exile)]), to: Exile'
+
+
 def link(parser: Parser, abilities: list[str]) -> list[str]:
     whole = "\n".join(abilities)
     if 'Linked("exiled")' not in whole or 'Link("exiled")' in whole or "Hideaway" in whole:
         return abilities
-    ways = [a for a in abilities if re.search(r"ExileUntil|(?:to|zone): Exile\b", a)]
+    # What was exiled before is only turned face up by that.
+    first = [a.replace(AGAIN, "") for a in abilities]
+    ways = [a for a in first if re.search(r"ExileUntil|(?:to|zone): Exile\b", a)]
     if len(ways) > 1 and re.search(r"the exiled card\b", parser.about):
         raise Refused("which one is the exiled card")
     if "ExileUntil(" not in whole:
@@ -140,6 +146,8 @@ def link(parser: Parser, abilities: list[str]) -> list[str]:
             end = closing(text, m.end() - 1)
             effect = text[m.start() : end + 1]
             at = m.end()
+            if effect.startswith(AGAIN):
+                continue
             if m[1] == "ExileUntil":
                 slot = re.search(r'all: "([^"]+)"', effect)
             else:
