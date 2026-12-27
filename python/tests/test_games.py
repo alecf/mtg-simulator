@@ -1,5 +1,6 @@
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from typing import get_args
 
 import pytest
@@ -257,16 +258,21 @@ def test_python_understands_every_card() -> None:
     assert attractions and not attractions.keys() & main.keys()
     deck = mtg_sim.DeckWithSideboard(main, "", attractions, mtg_sim.sticker_sheet_names())
     seen: set[str] = set()
-    choose = random_agent(1)
 
-    def agent(view: mtg_sim.Observation) -> types.Answer:
-        assert view.decision is not None
-        if isinstance(view.decision.kind, types.ChooseOne):
-            seen.update(type(o).__name__ for o in view.decision.kind.options)
-        return choose(view)
+    def one(seed: int) -> None:
+        choose = random_agent(seed)
 
-    for seed in range(10):
+        def agent(view: mtg_sim.Observation) -> types.Answer:
+            assert view.decision is not None
+            if isinstance(view.decision.kind, types.ChooseOne):
+                seen.update(type(o).__name__ for o in view.decision.kind.options)
+            return choose(view)
+
         play(Game([deck, deck], seed=seed, auto_forced=False), [agent, agent])
+
+    # Python waits for the engine most of the time, and others can go on meanwhile.
+    with ThreadPoolExecutor(4) as pool:
+        list(pool.map(one, range(10)))
     assert len(seen) > 12
 
 
