@@ -18,6 +18,12 @@ tests = [
 hash = "a3f0cadb3b05"
 status = "definitional"
 note = "Meaning of the word \"card\"."
+code = [
+  "crates/engine/src/eval.rs::is_only_a_copy",
+]
+tests = [
+  "crates/cards/tests/rules/preparing.rs::the_copy_is_no_card",
+]
 
 ["108.2a"]
 hash = "9ae40ba54a4e"
