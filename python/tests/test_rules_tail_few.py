@@ -184,7 +184,8 @@ def test_the_nonland_cards_and_the_rest() -> None:
 def test_a_card_with_cycling() -> None:
     """Sacred Excavation: typecycling is cycling too. [CR 702.29e]"""
     name = new(
-        "Test Excavation", "Return up to two target cards with cycling from your graveyard to your hand."
+        "Test Excavation",
+        "Return up to two target cards with cycling from your graveyard to your hand.",
     )
     one = new("Test Cycler", "Cycling {2}", "Creature — Goblin")
     two = new("Test Typecycler", "Basic landcycling {2}", "Creature — Goblin")

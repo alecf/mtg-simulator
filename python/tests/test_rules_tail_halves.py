@@ -106,6 +106,7 @@ def test_discards_as_many_as_its_power() -> None:
 
 # ---- Suspended ----
 
+
 def time_left(t: Table, name: str) -> Any:
     [card] = [c for c in t.cards("exile") if c.name == name]
     return dict(card.counters).get("time", 0)
@@ -172,7 +173,9 @@ def test_one_of_the_dead_comes_back() -> None:
         "Enchantment",
     )
     wrath = new("Test Wrath", "Destroy all creatures.")
-    t = Table([name, "Hill Giant", "Gray Ogre"], [wrath], ["Runeclaw Bear"], graveyard=["Air Elemental"])
+    t = Table(
+        [name, "Hill Giant", "Gray Ogre"], [wrath], ["Runeclaw Bear"], graveyard=["Air Elemental"]
+    )
     t.cast(wrath, "Gray Ogre")
     assert t.names() == sorted([name, "Gray Ogre"]) and t.the("Gray Ogre").tapped
     assert t.names("graveyard") == sorted(["Air Elemental", "Hill Giant", wrath])

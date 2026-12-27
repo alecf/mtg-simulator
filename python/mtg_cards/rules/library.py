@@ -224,13 +224,16 @@ def all_named(parser: object, abilities: list[str]) -> list[str]:
             if m[1] == "it" and within and not re.search(r"\b(?:body|effects): ", within):
                 continue
             # `slot: "it"`, `dealt: "it"`; and `each: ..` goes through them as "it".
+            each = m[1] == "it" and re.search(
+                r"each: |Static\(what: .+, does: \[(?:Boost|Base)\((?:(?!Gain\(|does: ).)*$", before
+            )  # Each of those that a static ability is about, too.
             # Or what is added to it, one player after the other.
             added = re.match(
                 r'(Slot\("[^"]+"\)), Slot\("[^"]+"\)\]\), slot: "([^"]+)"', text[m.start() :]
             )
             if added and added[2] == m[1]:
                 continue
-            if f': "{m[1]}"' not in before and not (m[1] == "it" and "each: " in before):
+            if f': "{m[1]}"' not in before and not each:
                 raise Refused(f"what {m[1]!r} is")
     return abilities
 

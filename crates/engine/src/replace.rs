@@ -728,7 +728,8 @@ impl Game {
     /// Whatever can't enter stays where it is, or is put into the graveyard if it was a
     /// spell. [CR 614.12, 614.17c, 614.17d, 608.3e, 111.5, 701.40f, 701.58f]
     fn prepare(&mut self, f: &mut EventsFrame) {
-        let any = self.all_working().any(|w| about_entering(w.ability));
+        let enters = f.items.iter().any(|i| !i.done && self.enters(&i.event));
+        let any = enters && self.all_working().any(|w| about_entering(w.ability));
         let mut i = 0;
         while i < f.items.len() {
             let Item { event, done, .. } = &f.items[i];
