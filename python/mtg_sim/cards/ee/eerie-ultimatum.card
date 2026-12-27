@@ -1,0 +1,11 @@
+// Eerie Ultimatum | 4a1cbc1a
+// despite: every card that is no instant or sorcery is a permanent card
+(name: "Eerie Ultimatum", mana_cost: "{W}{W}{B}{B}{B}{G}{G}", types: [Sorcery], abilities: [Spell(effects: [Process(does: [Choose(from: [In(Graveyard), OwnedBy(You), Not(Type(Instant)), Not(Type(Sorcery)), OtherNameThan(Slot("all"))], min: N(0), slot: "one"), Note(what: Each([Slot("all"), Slot("one")]), slot: "all")], again: Compare(Count(Slot("one")), Ge, N(1))), Move(what: Slot("all"), to: Battlefield)])])
+
+- three names
+me hand: Eerie Ultimatum
+me graveyard: Hill Giant; Hill Giant; Mind Stone; Shock; Maze's End; Divination; Memnite
+opp graveyard: Ornithopter
+cast Eerie Ultimatum -> Hill Giant; Maze's End; Mind Stone; none
+= me board Hill Giant; Maze's End; Mind Stone
+= me graveyard Divination; Eerie Ultimatum; Hill Giant; Memnite; Shock

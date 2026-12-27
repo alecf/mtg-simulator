@@ -1,0 +1,23 @@
+// Starfall Invocation | 2b77eeda
+(name: "Starfall Invocation", mana_cost: "{3}{W}{W}", types: [Sorcery], abilities: [Named(word: Gift, ability: Spell(effects: [Draw(who: PaidWith("Gift"))])), Spell(effects: [Note(what: All([Type(Creature)]), slot: "they"), Destroy(Slot("they")), If(cond: Paid("Gift"), then: [Choose(from: [Type(Creature), In(Graveyard), OwnedBy(You), Among(Now(Slot("they")))], slot: "it"), Move(what: Slot("it"), to: Battlefield)])])])
+
+- promised
+me: Hill Giant; Memnite
+opp: Air Elemental
+me hand: Starfall Invocation
+me graveyard: Craw Wurm
+opp library: Shock
+cast Starfall Invocation -> Optional cost 2; Hill Giant
+= me board Hill Giant
+= opp board none
+= opp hand Shock
+= me graveyard Craw Wurm; Memnite; Starfall Invocation
+
+- not
+me: Hill Giant
+opp: Air Elemental
+me hand: Starfall Invocation
+cast Starfall Invocation -> Done
+= me board none
+= opp board none
+= opp hand none

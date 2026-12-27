@@ -1,0 +1,26 @@
+// Nezahal, Primal Tide | 33688e89
+(name: "Nezahal, Primal Tide", mana_cost: "{5}{U}{U}", supertypes: [Legendary], types: [Creature], subtypes: ["Elder", "Dinosaur"], power: 7, toughness: 7, abilities: [Cant(what: BeCountered([This])), HandSize(who: You, to: Unlimited), Triggered(when: Casts(who: Opponents, what: [Not(Type(Creature))]), body: (effects: [Draw(who: You)])), Activated(cost: [Discard(what: [], count: N(3))], body: (effects: [Move(what: This, to: Exile, slot: "it"), Delayed(ability: (when: Step(step: End, whose: Players), body: (effects: [Move(what: Slot("it"), to: Battlefield, tapped: true, under: Owner)])))]))])
+
+- away and back
+me: Nezahal, Primal Tide
+me hand: Memnite; Ornithopter; Shock; Island
+activate Nezahal, Primal Tide -> Memnite; Ornithopter; Shock
+= me exile Nezahal, Primal Tide
+= me hand Island
+to my end
+= me board Nezahal, Primal Tide
+= Nezahal, Primal Tide tapped
+
+- two cards
+me: Nezahal, Primal Tide
+me hand: Memnite; Ornithopter
+= me cant activate Nezahal, Primal Tide
+
+- under their control
+me: Nezahal, Primal Tide
+opp hand: Control Magic; Shock; Shock; Shock
+start: opp main
+opp cast Control Magic -> Nezahal, Primal Tide
+opp activate Nezahal, Primal Tide
+to opp end
+= me board Nezahal, Primal Tide

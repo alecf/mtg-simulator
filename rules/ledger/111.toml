@@ -101,8 +101,10 @@ hash = "8e33434f8ef8"
 status = "implemented"
 code = [
   "crates/engine/src/frame.rs::state_based_actions",
+  "crates/engine/src/resolve.rs::cards_from_top",
 ]
 tests = [
+  "crates/cards/tests/rules/more_ways.rs::tokens_on_top_of_a_library",
   "crates/cards/tests/rules/tokens.rs::a_token_dies",
   "crates/cards/tests/rules/unnoticed.rs::a_token_is_no_card",
   "crates/cards/tests/rules/variant_corners.rs::anteing_a_token",
@@ -114,8 +116,10 @@ status = "implemented"
 code = [
   "crates/engine/src/event.rs::enters",
   "crates/engine/src/event.rs::move_object",
+  "crates/engine/src/resolve.rs::cards_from_top",
 ]
 tests = [
+  "crates/cards/tests/rules/more_ways.rs::tokens_on_top_of_a_library",
   "crates/cards/tests/rules/mutating.rs::merging_with_a_token",
   "crates/cards/tests/rules/tokens.rs::a_token_does_not_come_back",
   "crates/cards/tests/rules/tokens.rs::a_token_that_would_enter_specially_does_not_come_back",

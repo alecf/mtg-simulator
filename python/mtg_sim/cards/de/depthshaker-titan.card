@@ -1,0 +1,20 @@
+// Depthshaker Titan | f65f92d2
+(name: "Depthshaker Titan", mana_cost: "{5}{R}{R}", types: [Artifact, Creature], subtypes: ["Robot"], power: 5, toughness: 5, abilities: [Triggered(when: Moves(what: [This], to: Battlefield), body: (targets: [(what: [Type(Artifact), Not(Type(Creature)), ControlledBy(You)], min: N(0), max: N(99))], effects: [Note(what: Target(0), slot: "they"), Lasting(what: Target(0), does: [CardTypes(types: [Creature], keep: true), Base(power: N(3), toughness: N(3))], until: Forever), Delayed(ability: (when: Step(step: End, whose: Players), body: (effects: [Sacrifice(who: You, what: [Among(Slot("they"))], count: Count(Slot("they")))])))])), Static(what: [Type(Creature), Type(Artifact), ControlledBy(You)], does: [Gain([Keyword(Melee), Keyword(Trample), Keyword(Haste)])])])
+
+- two of three
+me: Mind Stone; Bonesplitter; Fellwar Stone
+me hand: Depthshaker Titan
+cast Depthshaker Titan -> Mind Stone; Bonesplitter
+= Mind Stone 3/3
+= Mind Stone is Artifact
+= Bonesplitter has trample
+= Fellwar Stone isnt Creature
+to my end
+= me board Depthshaker Titan; Fellwar Stone
+
+- none
+me: Mind Stone
+me hand: Depthshaker Titan
+cast Depthshaker Titan -> none
+to my end
+= me board Depthshaker Titan; Mind Stone

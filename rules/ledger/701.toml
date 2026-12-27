@@ -701,6 +701,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/doing.rs::mindshrieker_and_bruvac",
+  "crates/cards/tests/rules/more_ways.rs::a_milled_card_that_is_shuffled_in",
 ]
 
 ["701.18"]

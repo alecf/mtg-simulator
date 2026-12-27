@@ -1,0 +1,16 @@
+// Render Silent | fa4852b7
+(name: "Render Silent", mana_cost: "{W}{U}{U}", types: [Instant], abilities: [Spell(targets: [(what: [In(Stack), Spell])], effects: [Note(what: Controller(Target(0)), slot: "they"), Counter(Target(0)), Rules(rules: [Cant(what: Use(Spells(cast_by: Slot("they"))))])])])
+
+- no more spells
+me hand: Render Silent; Memnite
+opp hand: Craw Wurm; Memnite
+start: opp main
+opp cast Craw Wurm ...
+cast Render Silent
+resolve
+= opp graveyard Craw Wurm
+= opp cant cast Memnite
+to my main
+= me can cast Memnite
+to opp main
+= opp can cast Memnite

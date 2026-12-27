@@ -108,8 +108,10 @@ def test_what_comes_after_instead_is_about_either() -> None:
     )
     ron = meaning(text, "Sorcery")
     for found in ("max: N(3)", "max: N(2)"):  # In the same slot, which is what is revealed.
-        assert f'{found}, slot: "it")' in ron
-    assert 'Reveal(what: Slot("it")), Move(what: Slot("it"), to: Hand)' in ron
+        assert (
+            f'{found}, reveal: true, slot: "it"), Move(what: Slot("it"), to: Hand), Shuffle()'
+            in ron
+        )
 
 
 def test_the_rest_of_a_change_that_is_replaced() -> None:

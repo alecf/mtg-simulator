@@ -1,0 +1,24 @@
+// Containment Construct | b0c04298
+(name: "Containment Construct", mana_cost: "{2}", types: [Artifact, Creature], subtypes: ["Construct"], power: 2, toughness: 1, abilities: [Triggered(when: Discards(who: You), body: (effects: [May(then: [Move(what: Those(Now(Triggering), [In(Graveyard)]), to: Exile, slot: "it"), Rules(rules: [MayPlay(what: Slot("it"))])])]))])
+
+- played
+me: Containment Construct; Merfolk Looter
+me hand: Memnite; Shock
+activate Merfolk Looter -> Memnite; yes
+= me exile Memnite
+cast Memnite
+= me board Containment Construct; Memnite; Merfolk Looter
+
+- declined
+me: Containment Construct; Merfolk Looter
+me hand: Memnite; Shock
+activate Merfolk Looter -> Memnite; no
+= me exile none
+= me graveyard Memnite
+
+- this turn only
+me: Containment Construct; Merfolk Looter
+me hand: Memnite
+activate Merfolk Looter -> Memnite; yes
+to my main
+= me cant cast Memnite

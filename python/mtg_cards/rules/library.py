@@ -233,6 +233,10 @@ def all_named(parser: object, abilities: list[str]) -> list[str]:
             )
             if added and added[2] == m[1]:
                 continue
+            # In the rules for it, that is the next spell itself.
+            of_next = m[1] == "it" and (at := before.rfind("NextSpell(")) >= 0
+            if of_next and closing(text, at + len("NextSpell")) > m.start():
+                continue
             if f': "{m[1]}"' not in before and not each:
                 raise Refused(f"what {m[1]!r} is")
     return abilities
@@ -241,7 +245,7 @@ def all_named(parser: object, abilities: list[str]) -> list[str]:
 #: What only one player is asked for: with several, the engine takes the first.
 ASKED = re.compile(
     r"\b(?:Choose|ChooseNumber|ChooseWord|May|MayPay|AddManaOf|ActivateMana|ExileUntil|CastFree|"
-    r"CastFor|CastPaying|Copy)\([^()]*?who: (?:Players|Opponents|Each\(|All\()"
+    r"CastFor|CastPaying|Copy)\((?!secret: true)[^()]*?who: (?:Players|Opponents|Each\(|All\()"
 )
 
 
@@ -325,7 +329,7 @@ def exiled_before(t: Text, p: str) -> Cards | None:
 
 def brought_up(t: Text, p: str) -> Cards | None:
     s = seen(t)
-    all_of_them = re.fullmatch(r"all (?:the )?(.+ cards) revealed this way", p)
+    all_of_them = re.fullmatch(r"(?:all (?:the )?|the )(.+ cards) revealed this way", p)
     if all_of_them and t.notes.get("revealed until") == all_of_them[1]:
         # "Until you reveal two creature cards": those are all there are among them.
         return s.one
@@ -430,6 +434,9 @@ def owner_of(t: Text, m: re.Match[str]) -> str:
         ref = f"Target({objects[0]})"
     else:
         ref = cards_or_thing(t, what).ref
+        if m[2] == "controller":
+            # Who controlled it as it left: a card in a graveyard has no controller.
+            ref = re.sub(r"^Now\((.+)\)$", r"\1", ref)
     t.subject = f"{m[2].title()}({ref})"
     return t.subject
 
@@ -750,6 +757,11 @@ def pick(
     if found := known(t, p):
         return [], found, False
     s = seen(t)
+    if (m := re.fullmatch(r"(.+) of those (.+ cards)", p)) and t.notes.get("revealed until") == m[
+        2
+    ]:
+        # "The rest of the revealed cards" is about all that were turned over.
+        p = f"{m[1]} {m[2]} from among the revealed cards"
     if (m := re.fullmatch(rf"({NUM}|up to {NUM})", p)) and (s.one or s.pile):
         p += " of them"
     if (
