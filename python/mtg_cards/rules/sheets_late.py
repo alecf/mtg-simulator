@@ -351,6 +351,19 @@ def burn_for_spell(t: Text, m: re.Match[str]) -> list[str]:
     return [f"Damage(to: {who}, amount: ManaValue({who[11:-1]}))"]
 
 
+@rule(r"each (player|opponent) may ([^.]+)\. Each \1 who doesn't ([^.]+)")
+def who_did_or_not(t: Text, m: re.Match[str]) -> list[str]:
+    """The one or the other, whether those who did are known afterwards or each does all in turn."""
+    try:
+        first = t.effects(f"Each {m[1]} may {m[2]}.")
+        return [*first, *t.effects(f"Each {m[1]} who doesn't {m[3]}.")]
+    except Refused:
+        if t.targets:
+            raise
+        t.notes.pop("did", None)
+        return t.effects(f"Each {m[1]} may {m[2]}. If they don't, that player {m[3]}.")
+
+
 @rule(r"each (player|opponent) who doesn't ([^.]+)")
 def who_did_not(t: Text, m: re.Match[str]) -> list[str]:
     """After "each player may ...": those who did are known."""
