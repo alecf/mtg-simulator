@@ -178,7 +178,7 @@ def you_create(t: Text, m: re.Match[str]) -> list[str]:
 
 @rule(r"(draw|mill|scry|surveil) (?:a number of )?cards equal to (.+)")
 def as_many(t: Text, m: re.Match[str]) -> list[str]:
-    n = t.value(m[2])
+    # First who does it: a player in the amount isn't the one who draws.
     [found] = t.clause(
         f"{m[1]} two{' cards' if m[1] in ('draw', 'mill') else ''}".replace(
             "scry two", "scry 2"
@@ -186,6 +186,7 @@ def as_many(t: Text, m: re.Match[str]) -> list[str]:
     )
     if found.count("N(2)") != 1:
         raise Refused(m[0])
+    n = t.value(m[2])
     return [found.replace("N(2)", n)]
 
 

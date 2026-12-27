@@ -1401,6 +1401,10 @@ class Text(State):
                     r"[^.]*\b(?:unless|if (?!able|not|you do|[^.]*\bwould\b))\b", rest
                 ):
                     raise Refused(text)  # Perhaps only if both aren't to happen.
+                if sep in (" and ", ", and ") and re.search(
+                    r"^\w[^,]* if (?!able|not\b|you do\b)[^,\"]*$", clause.rpartition(". ")[2]
+                ):
+                    raise Refused(text)  # Perhaps the rest is a part of what has to be so.
                 if sep not in (". ", ".", " ") and re.match(r"[Yy]ou and [^.]+? each ", clause):
                     raise Refused(text)  # Each of them does what comes then, too.
                 if sep.startswith((",", " and")) and ELSE.search(clause):

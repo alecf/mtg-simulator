@@ -228,7 +228,7 @@ def by_the_wound(t: Text, m: re.Match[str]) -> list[str]:
     if not one or not t.when.startswith("Damage(") or "to: [Player]" not in t.when:
         raise Refused(m[0])
     return t.effects(
-        f"That player mills that many cards. If at least one {one[1]} was milled this way, {m[2]}."
+        f"That player mills that many cards. If at least one {one[1]} was milled this way, you {m[2]}."
     )
 
 
