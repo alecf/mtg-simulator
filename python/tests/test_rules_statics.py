@@ -34,7 +34,7 @@ def wording(text: str, types: str = "Creature — Bear", **more: str) -> str:
         (
             "This creature's power and toughness are each equal to twice the number of Bears on "
             "the battlefield.",
-            'Times(N(2), Count(All([Subtype("Bear")])))',
+            'Times(2, Count(All([Subtype("Bear")])))',
         ),
         (
             "This creature's power and toughness are each equal to your life total.",
