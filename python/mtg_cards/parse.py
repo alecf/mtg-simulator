@@ -179,6 +179,89 @@ OTHERS = ("Create(", "Search(", "Note(", "Sacrifice(who", "Discard(", "Draw(", "
 LEAVES = ("Move(what: Target(", "Destroy(Target(", "DestroyForGood(Target(", "Counter(Target(",
           "ExileUntilLeaves(", "Act(act: Airbend, what: Target(")  # fmt: skip
 
+#: Something is done to it, wherever it is by then.
+ACTED_ON = (
+    r"Lasting\(what: |PutCounters\(kind: \"[^\"]*\", (?:count: [^\"]+?, )?on: |Attach\(what: |MayPlay\(what: |"
+    r"(?:Tap|Untap|Destroy|Transform|Goad|RemoveFromCombat|Attacking|Now|CopyOf)\((?:of: )?|"
+    r"(?:Sacrifice|Attack|Block|Damage|Spells|UntapInStep)\([^\"]*?Among\(|CastFree\([^\"]*?what: |Note\(what: "
+)
+WENT = re.compile(r'(?<!\w)Move\(what: (Slot\("[^"]+"\)|This), to: (Battlefield|Exile|Graveyard)')
+
+
+def ends_at(s: str, i: int) -> int:
+    """Where the bracket closes that opens at `i` or after it."""
+    depth = 0
+    for m in re.compile(r'"[^"]*"|[(\[)\]]').finditer(s, i):
+        depth += (m[0] in ("(", "[")) - (m[0] in (")", "]"))
+        if not depth and m[0] in (")", "]"):
+            return m.start()
+    return len(s)
+
+
+def not_done(s: str, i: int) -> list[tuple[int, int]]:
+    """What isn't done if that at `i` is: the `or_else` of all that it is in."""
+    out = []
+    for m in re.finditer(r"(?<!\w)(?:If|May|MayPay)\(", s[:i]):
+        end = ends_at(s, m.start())
+        if end < i:
+            continue
+        for o in re.finditer(r", or_else: (?=\[)", s[m.start() : end]):
+            a = m.start() + o.start()
+            inner = s[m.end() : a]
+            if a > i and len(re.findall(r"[(\[]", inner)) == len(re.findall(r"[)\]]", inner)):
+                out.append((a, ends_at(s, a)))
+    return out
+
+
+def found_again(effects: str) -> str:
+    """What was moved is another object by then, so what is done to it afterwards has to be about
+    what it has become. [CR 400.7, 400.7k]"""
+    at = 0
+    while m := WENT.search(effects, at):
+        at = m.end()
+        end = ends_at(effects, m.start())
+        named = re.search(r', slot: ("[^"]+")$', effects[m.start() : end])
+        ref, old = m[1], m[1][5:-1]
+        if named and named[1] in (old, '"kept"'):
+            continue
+        skip = not_done(effects, m.start())
+        later = [
+            (d.start(), ends_at(effects, d.start())) for d in re.finditer(r"Delayed\(", effects)
+        ]
+        here = []
+        for x in re.finditer(
+            rf"(?:{ACTED_ON}|(?P<move>Move\(what: ))(?:Those\()?{re.escape(ref)}(?!\w)", effects
+        ):
+            if x.start() < end or any(a < x.start() < b for a, b in skip):
+                continue
+            if any(a < m.start() < b < x.start() for a, b in later):
+                continue  # It will be moved only after that.
+            then = any(a < x.start() < b for a, b in later)
+            if (
+                (ref == "This" or named)
+                and not (x["move"] and then)
+                and (x["move"] or ref == "This")
+            ):
+                continue  # It may not have been moved, or that is about what it was.
+            if x["move"] and not then:
+                raise Refused(f"whether {ref} has been moved")
+            here.append(x.end())
+        if not here:
+            continue
+        rest = effects[end:]
+        if f"slot: {old}" in rest:
+            raise Refused(f"which {ref} that is")
+        if named or ref == "This" or f"Not(Among({ref}))" in rest:
+            name = named[1] if named else '"it now"'
+            for i in reversed(here):
+                effects = effects[: i - len(ref)] + f"Slot({name})" + effects[i:]
+        else:
+            name = old
+        if not named:
+            effects = f"{effects[:end]}, slot: {name}{effects[end:]}"
+    return effects
+
+
 Rule = Callable[["Text", "re.Match[str]"], list[str]]
 EFFECTS: list[tuple[re.Pattern[str], Rule]] = []
 
@@ -676,6 +759,8 @@ class Text:
         what = self.thing(p)
         if self.moved and what == self.it:
             return f"Now({what})"
+        if what == "This" and self.when.startswith("Moves(what: [Among(Host(This))], from:"):
+            return "Now(This)"  # An Aura goes to the graveyard after what it enchanted. [CR 400.7f]
         return what
 
     @open_to_more
@@ -828,7 +913,9 @@ class Text:
                 if (
                     sep not in (". ", ".", " ")
                     and rest
-                    and re.match(r"[Ii]f |[Oo]therwise, ", clause)
+                    and re.match(
+                        r"[Ii]f |[Oo]therwise, |[Aa]t (?:the beginning|end|this turn's) ", clause
+                    )
                 ):
                     raise Refused(text)  # All of it is done only if that is so.
                 if sep in (" and ", ", and ") and re.match(r"[^.]*\bunless\b", rest):
@@ -914,7 +1001,7 @@ class Text:
         if not effects:
             raise Refused("it does nothing")
         targets = f"targets: {listing(self.targets)}, " if self.targets else ""
-        return f"({targets}effects: {listing(effects)})"
+        return f"({targets}effects: {found_again(listing(effects))})"
 
     def results(self, head: str, rows: list[str]) -> list[str]:
         """What a result table does, after what is before it. [CR 706.3]"""
@@ -1770,6 +1857,7 @@ class Text:
         if p in ("equipped creature attacks", "enchanted creature attacks"):
             return "Attacks(what: [Among(Host(This))])"
         if p in ("enchanted creature dies", "equipped creature dies"):
+            self.it, self.moved = "Triggering", True  # "Return that card", which it is now.
             return "Moves(what: [Among(Host(This))], from: Battlefield, to: Graveyard)"
         for read in (Text.either_event, Text.while_so, Text.steps, Text.done_by, Text.happens_to):
             state = deepcopy(self)
@@ -2925,6 +3013,16 @@ def instead(t: Text, m: re.Match[str]) -> list[str]:
         other = [f"Create(count: {then.amount(n[1])}, {d[1]}"]
     else:
         other = then.effects(text + ".") if m[3] else then.clause(text)
+    if not usual or not other:
+        raise Refused(m[0])  # Only targets, which would have to be others.
+    # What comes later finds what either of them has brought up.
+    names = [re.findall(r'slot: "([^"]+)"', str(e)) for e in (other, usual)]
+    if len(names[0]) == len(names[1]):
+        same = dict(zip(*names, strict=True))
+        other = [
+            re.sub(r'"((?:it|then)(?: \d+)?)"', lambda n: f'"{same.get(n[1], n[1])}"', e)
+            for e in other
+        ]
     kind = [re.match(r"\w+", e[0]) for e in (usual, other)]
     # It does the same with another number, or the same and then more. If it does something else,
     # it has to be clear how much of what was said before is replaced.

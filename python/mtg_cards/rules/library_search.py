@@ -2,12 +2,16 @@
 
 from __future__ import annotations
 
+import json
 import re
+from itertools import combinations
 
-from ..parse import NUM, Refused, Text, listing, rule
+from ..parse import NUM, Refused, Text, listing, more, rule
 from .library import (
     ANY_NUMBER,
+    DID_SEARCH,
     POSS,
+    SEARCHED,
     WHO,
     Cards,
     by_whom,
@@ -19,7 +23,8 @@ from .library import (
 
 ZONES = (
     r"(?:library|library and graveyard|graveyard and library|graveyard, hand, and library|"
-    r"library, hand, and graveyard|hand and library|graveyard and hand)"
+    r"library, hand, and graveyard|hand and library|graveyard and hand|"
+    r"library, hand, and/or graveyard|library and/or graveyard|hand and/or library)"
 )
 
 
@@ -64,6 +69,8 @@ def search(t: Text, m: re.Match[str]) -> list[str]:
     if of in ("Players", "Opponents") and of != who:
         raise Refused(m[0])
     zones = [z.title() for z in ("library", "graveyard", "hand") if z in m[4]]
+    if "and/or" in m[4]:
+        return search_some(t, m, who, of, zones)
     # "And reveal it" and "and exile them" are read by themselves.
     if re.search(r"\b(?:reveal|put|exile)s?\b", m[5]):
         raise Refused(m[0])
@@ -98,10 +105,48 @@ def search(t: Text, m: re.Match[str]) -> list[str]:
     ref = refs[0] if len(refs) == 1 else f"Each({listing(refs)})"
     zone = "Library" if zones == ["Library"] else ""
     cards = Cards(ref, many, zone, of, "found")
-    remember(t, pile=cards, taken=(), one=cards, chosen=False)
+    if of.startswith(("Controller(", "Owner(")) and True not in t.players:
+        t.that_player = of
+    mine = who == of == "You" and "Library" in zones
+    remember(t, pile=cards, taken=(), one=cards, chosen=False, searched=mine)
     # "Then shuffles": only whoever did search.
     t.subject = f'Slot("{searched}")' if searched else who
     return out
+
+
+def search_some(t: Text, m: re.Match[str], who: str, of: str, zones: list[str]) -> list[str]:
+    """ "Search your library and/or graveyard": you say which first, and only those are searched."""
+    if who != "You" or of != "You" or m[2] or re.search(r"\b(?:reveal|put|exile)s?\b", m[5]):
+        raise Refused(m[0])
+    parts = found_like(t, m[5])
+    if len(parts) > 1:
+        raise Refused(m[0])
+    most, f, many = parts[0]
+    slot, which = t.new_slot(), t.new_slot()
+    some = [c for n in range(1, len(zones) + 1) for c in combinations(zones, n)]
+    words = [" and ".join(c).lower() for c in some]
+    out = [f"ChooseWord(from: Named({json.dumps(words)}), slot: {json.dumps(which)})"]
+    for word, these in zip(words, some, strict=True):
+        bits = [] if these == ("Library",) else [f"zones: {listing(these)}"]
+        bits += [f"what: {listing(f)}"] if f else []
+        bits += [f"max: {most}"] if most != "N(1)" else []
+        does = [f"Search({', '.join([*bits, f'slot: {json.dumps(slot)}'])})"]
+        if "Library" in these:
+            does.insert(0, DID_SEARCH)
+        out.append(
+            f"If(cond: Chose({json.dumps(which)}, {json.dumps(word)}), then: {listing(does)})"
+        )
+    cards = Cards(f"Slot({json.dumps(slot)})", many, "", of, "found")
+    remember(t, pile=cards, taken=(), one=cards, chosen=False, searched=True)
+    t.subject = who
+    return out
+
+
+@more("condition", r"you search(?:ed)? your library this way")
+def did_search(t: Text, m: re.Match[str]) -> str:
+    if not seen(t).searched:
+        raise Refused(m[0])
+    return f"Compare({SEARCHED}, Ge, N(1))"
 
 
 @rule(rf"(?:{WHO} )?(?:reveals?) (?:it|them|that card|those cards|the card|the cards)")

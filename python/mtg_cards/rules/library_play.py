@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 
 from ..parse import NUM, Refused, Text, listing, more, rule
-from .library import Cards, kind_of, known, remember, seen, source_of
+from .library import FROM_HAND, Cards, kind_of, known, remember, seen, source_of
 
 HOW_LONG = {
     "this turn": "", "until end of turn": "", "until your next turn": ", until: NextTurn(You)",
@@ -159,6 +159,21 @@ def done_to(t: Text, p: str, how: str) -> str:
 @more("each", rf"(.*?card) {DID} this way")
 def how_many_so(t: Text, m: re.Match[str]) -> str:
     return f"Count({done_to(t, m[1], m[2])})"
+
+
+@more("each", r"card exiled from (?:their|that player's) hand this way")
+def from_their_hand(t: Text, m: re.Match[str]) -> str:
+    s = seen(t)
+    if not s.pile or s.pile.how != "exiled" or not s.pile.many:
+        raise Refused(m[0])
+    return f"Count({FROM_HAND})"
+
+
+@rule(r"choose (target [^.]*cards? [^.]+)")
+def choose_target(t: Text, m: re.Match[str]) -> list[str]:
+    """Only a target, for what the next sentences do."""
+    t.target(m[1])
+    return []
 
 
 @more("condition", rf"(an?|{NUM} or more|no) (.*?cards?) (?:is|are|was|were) {DID} this way")
