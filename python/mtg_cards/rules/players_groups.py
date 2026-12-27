@@ -425,3 +425,26 @@ def all_may_search(t: Text, m: re.Match[str]) -> list[str]:
         f'ForEach(what: Slot({who[1]}), slot: "they", do: {listing(again[:2])})',
         f"Shuffle(who: Each([You, Slot({who[1]})]))",
     ]
+
+
+# ---- "Any target. If it's a creature, ..." ----
+
+
+@more("condition", r"it's an? (creature|planeswalker|permanent)")
+def it_can_be(t: Text, m: re.Match[str]) -> str:
+    """The target, which could have been a player. From here on that is "it"."""
+    if len(t.targets) != 1 or not re.search(
+        r"AnyTarget|OneOf\(\[(?:Player|Opponent)", t.targets[0]
+    ):
+        raise Refused(m[0])
+    t.known_as["it"] = "Target(0)"
+    kind = "Not(Player)" if m[1] == "permanent" else f"Type({m[1].title()})"
+    return f"Is(Target(0), [{kind}])"
+
+
+@first_rule(r"([Ii]f it's a creature), ([^.]+?), and (if it would die this turn, [^.]+)")
+def if_it_can_die(t: Text, m: re.Match[str]) -> list[str]:
+    """A planeswalker without loyalty doesn't die: all of this is only for a creature. [CR 700.4]"""
+    cond = t.condition(m[1][3:])
+    does = [*t.clause(m[2]), *t.clause(m[3])]
+    return [f"If(cond: {cond}, then: {listing(does)})"]

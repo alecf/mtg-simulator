@@ -108,7 +108,7 @@ def test_tokens_attacking_that_player() -> None:
         "Whenever this creature attacks, for each opponent, you create a 2/2 green Boar creature "
         "token that's tapped and attacking that opponent.",
         "Creature — Bear",
-        )
+    )
     t = Table([name])
     t.attack(name)
     assert t.life() == (20, 16) and t.names() == ["Boar Token", name]
@@ -122,11 +122,13 @@ def test_the_eight_cards_are_yours_to_see() -> None:
         "player. Put the rest on the bottom of your library in a random order."
     )
     ron = meaning(text, "Creature — Bear")
-    assert "to: You)" in ron and "Reveal(what: Slot(\"it\"), to: Triggering" not in ron
+    assert "to: You)" in ron and 'Reveal(what: Slot("it"), to: Triggering' not in ron
 
 
 def test_each_of_them_has_to_be_a_creature() -> None:
-    ron = meaning("Put an Angel, Demon, or Dragon creature card from your hand onto the battlefield.")
+    ron = meaning(
+        "Put an Angel, Demon, or Dragon creature card from your hand onto the battlefield."
+    )
     assert ron.count("Type(Creature)") == 3
 
 
@@ -275,6 +277,49 @@ def test_friends_and_foes() -> None:
     assert 'ForEach(what: Slot("friend")' in ron
 
 
+# ---- What "it" is ----
+
+
+def test_any_target_may_be_a_creature() -> None:
+    name = new(
+        "Test Carbon",
+        "Test Carbon deals 3 damage to any target. If it's a creature, it can't be regenerated this "
+        "turn, and if it would die this turn, exile it instead.",
+    )
+    t = Table([], [name], ["Runeclaw Bear"])
+    t.cast(name, "Runeclaw Bear")
+    assert t.names("exile", 1) == ["Runeclaw Bear"] and t.names("graveyard", 1) == []
+    # A planeswalker that it kills isn't exiled.
+    walker = new("Test Walker", "+1: You gain 1 life.", "Legendary Planeswalker", loyalty="3")
+    t = Table([], [name], [walker])
+    t.cast(name, walker)
+    assert t.names("graveyard", 1) == [walker] and t.names("exile", 1) == []
+    t = Table([], [name], ["Runeclaw Bear"])
+    t.cast(name, OPPONENT)
+    assert t.life()[1] == 17 and t.names(player=1) == ["Runeclaw Bear"]
+
+
+def test_it_is_the_card_that_was_cycled() -> None:
+    more = {"power": "2", "toughness": "2"}
+    ron = PARSER.card(
+        card(
+            "When you cycle this card, you may have it deal 1 damage to any target.",
+            "Creature — Goblin",
+            **more,
+        )
+    )
+    assert "May(then: [Damage(to: Target(0), amount: N(1))])" in ron
+    ron = PARSER.card(
+        card(
+            "When you cycle this card, put two +1/+1 counters on target creature. It gains trample "
+            "until end of turn.",
+            "Creature — Goblin",
+            **more,
+        )
+    )
+    assert "Lasting(what: Target(0), does: [Gain([Keyword(Trample)])]" in ron
+
+
 @pytest.mark.parametrize(
     "text",
     [
@@ -287,6 +332,8 @@ def test_friends_and_foes() -> None:
         "Destroy target creature with lesser power.",
         "Create a 2/2 green Boar creature token that's tapped and attacking that player.",
         "Draw a card. If a creature was destroyed this way, draw a card.",
+        # The spell or its target?
+        "Test Card deals 3 damage to any target. Exile it.",
     ],
 )
 def test_refused(text: str) -> None:
