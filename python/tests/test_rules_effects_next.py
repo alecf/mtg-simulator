@@ -142,6 +142,16 @@ def test_everyone_discards() -> None:
     assert (len(t.cards("hand", 1)), t.names("hand")) == (1, [GIANT])
 
 
+def test_it_was_a_human_if_there_was_one() -> None:
+    name = new("Next Slaying", "Destroy up to one target creature. If it was a Human, draw a card.")
+    human = new("Next Human", "", "Creature — Human")
+    for target, drawn in ((human, 1), (BEAR, 0), (None, 0)):
+        t = Table([human, BEAR], [name])
+        t.cast(name, *([target] if target else []))
+        assert len(t.cards("hand")) == drawn
+        assert len(t.names()) == (1 if target else 2)
+
+
 def test_still_refused() -> None:
     for text in (
         "Remove X counters from target permanent.",
