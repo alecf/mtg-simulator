@@ -372,6 +372,13 @@ class Text:
     chosen_color: bool = False
     #: What it triggers on, if it does.
     when: str = ""
+    #: The kind of counters that an effect has just removed, if later ones ask how many.
+    taken: str | None = None
+    #: What was done to `Slot("done")`, and whether those still there have to be left out.
+    done: tuple[str, bool] | None = None
+    #: The slot of the creature type that was just chosen, and "those creatures" that were noted.
+    type_slot: str | None = None
+    these: str | None = None
     #: What the cost was paid with: "sacrificed", for "the sacrificed creature", and that cost.
     paid_for: dict[str, str] = field(default_factory=dict)
 
@@ -798,7 +805,7 @@ class Text:
                     state.group = None  # It would be others now.
                 made = goes_on(state, clause, found, new)
                 if rest:
-                    if sep == ", ":
+                    if sep == ", " and not in_a_row(clause, rest):
                         raise Refused(clause)
                     if sep in (". ", "."):
                         rest = re.sub(r"^Then ", "", rest)
@@ -2957,6 +2964,10 @@ def transform(t: Text, m: re.Match[str]) -> list[str]:
 def may(t: Text, m: re.Match[str]) -> list[str]:
     if ". " in m[1] or re.match(r"(?:play|cast|pay|look|reveal|choose|have) ", m[1]):
         raise Refused(m[1])
+    if re.search(r"(?:, then|,? and) you may ", m[1]):
+        raise Refused(m[1])  # Another choice, whatever this one was.
+    if re.search(r" at the beginning of (?:the|your) next ", m[1]):
+        raise Refused("whether it is decided now or then")
     return [f"May(then: {listing(t.effects(m[1] + '.'))})"]
 
 
@@ -4180,10 +4191,12 @@ def other_condition(t: Text, p: str) -> str | None:
 TOKEN_ONLY = (
     "Army",
     "Balloon",
+    "Blinkmoth",
     "Camarid",
     "Caribou",
     "Deserter",
     "Graveborn",
+    "Llama",
     "Orb",
     "Pentavite",
     "Pincher",
@@ -4934,6 +4947,17 @@ def goes_on(t: Text, clause: str, found: list[str], new: bool) -> bool:
         settled = False  # They aren't "artifacts your opponents control" any more.
     t.they = group[1] if group and settled else None
     return t.made is not None
+
+
+def in_a_row(clause: str, rest: str) -> bool:
+    """Whether a comma is between things to do: "remove those counters, untap it, and draw a card".
+    What only happens under a condition, or for a time, could be true of all of them."""
+    says = r"\b(?:may|if|when|whenever|unless|instead|until|for|as long|this turn|except|where)\b"
+    return (
+        re.match(r"(?:.*[^.], )?(?:and|then) |[^.]*, (?:and|then) ", rest) is not None
+        and not re.search(says, clause, re.I)
+        and not re.search(r"\b(?:unless|instead|if|where)\b", rest.split(". ")[0])
+    )
 
 
 #: Conditions that are asked about something: "it's attacking", "~ has a counter on it".
@@ -5887,15 +5911,6 @@ def stun(t: Text, m: re.Match[str]) -> list[str]:
 @rule(rf"put ({NUM}) ({COUNTERS}) counters? on each of (.*target .+)")
 def counters_on_each(t: Text, m: re.Match[str]) -> list[str]:
     return [f'PutCounters(kind: "{m[2]}"{count(m[1])}, on: {t.thing(m[3])})']
-
-
-@rule(rf"put ({NUM}) ({COUNTERS}) counters? on an? ([a-z ]+ you control)")
-def counters_on_one(t: Text, m: re.Match[str]) -> list[str]:
-    slot = t.new_slot()
-    return [
-        f'Choose(from: {listing(t.filters(m[3]))}, slot: "{slot}")',
-        f'PutCounters(kind: "{m[2]}"{count(m[1])}, on: Slot("{slot}"))',
-    ]
 
 
 @rule(rf"manifest dread, then put ({NUM}) ({COUNTERS}) counters? on that creature")
