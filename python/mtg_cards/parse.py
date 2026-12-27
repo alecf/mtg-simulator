@@ -3080,6 +3080,11 @@ def instead(t: Text, m: re.Match[str]) -> list[str]:
         other = [f"Create(count: {then.amount(n[1])}, {d[1]}"]
     else:
         other = then.effects(text + ".") if m[3] else then.clause(text)
+        if text.startswith("you may "):
+            # Whoever doesn't do the other thing does the usual one.
+            if len(other) != 1 or not other[0].startswith("May(then: ") or "or_else" in other[0]:
+                raise Refused(m[0])
+            other = [f"{other[0][:-1]}, or_else: {listing(usual)})"]
     kind = [re.match(r"\w+", e[0]) for e in (usual, other)]
     # It does the same with another number, or the same and then more. If it does something else,
     # it has to be clear how much of what was said before is replaced.
