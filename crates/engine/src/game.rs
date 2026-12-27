@@ -512,6 +512,7 @@ impl GameBuilder {
             g.turn.active = active;
             g.turn.regular = active;
             g.turn.number = number;
+            g.turn.rounds = g.round_at(active, number);
             g.turn.step = step;
             g.turn.starting = g.first_before(active, number);
             g.turn.queue = step.plan();
@@ -791,6 +792,12 @@ impl Game {
         g.forget(&mut rng);
         g.relabel(&Arc::new(table));
         g.guess_names(viewer, &mut rng);
+        g
+    }
+    /// A sample that keeps a log of what happens in it, for finding out what an answer leads to.
+    pub fn imagine(&self, viewer: PlayerId, seed: u64) -> Game {
+        let mut g = self.sample(viewer, seed);
+        Arc::make_mut(&mut g.config).record_log = true;
         g
     }
     /// The cards of the player with this number that `viewer` can't identify, with what each was

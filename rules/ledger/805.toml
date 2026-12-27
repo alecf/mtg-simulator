@@ -19,6 +19,7 @@ status = "implemented"
 code = [
   "crates/engine/src/observe.rs",
   "crates/engine/src/teams.rs::primary",
+  "crates/engine/src/teams.rs::takers",
 ]
 tests = [
   "crates/cards/tests/rules/two_headed.rs::a_primary_player_leaves",
