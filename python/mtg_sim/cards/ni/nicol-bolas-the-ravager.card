@@ -1,5 +1,5 @@
 // Nicol Bolas, the Ravager | 13a0f026
-(name: "Nicol Bolas, the Ravager", mana_cost: "{1}{U}{B}{R}", supertypes: [Legendary], types: [Creature], subtypes: ["Elder", "Dragon"], power: 4, toughness: 4, abilities: [Keyword(Flying), Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [Discard(who: Opponents)])), Activated(cost: [Mana("{4}{U}{B}{R}")], sorcery_speed: true, body: (effects: [Move(what: This, to: Exile), Move(what: Now(This), to: Battlefield, under: Owner, transformed: true)]))], other: Back(name: "Nicol Bolas, the Arisen", color_indicator: [Black, Red, Blue], supertypes: [Legendary], types: [Planeswalker], subtypes: ["Bolas"], loyalty: 7, abilities: [Activated(cost: [Loyalty(N(2))], body: (effects: [Draw(who: You, count: N(2))])), Activated(cost: [Loyalty(N(-3))], body: (targets: [(what: [OneOf([Type(Creature), Type(Planeswalker)])])], effects: [Damage(to: Target(0), amount: N(10))])), Activated(cost: [Loyalty(N(-4))], body: (targets: [(what: [OneOf([Type(Creature), Type(Planeswalker)]), In(Graveyard)])], effects: [Move(what: Target(0), to: Battlefield, under: You)])), Activated(cost: [Loyalty(N(-12))], body: (targets: [(what: [Player])], effects: [Move(what: Top(of: Target(0), count: Sum([CardsIn(Library, Target(0)), N(-1)])), to: Exile)]))]))
+(name: "Nicol Bolas, the Ravager", mana_cost: "{1}{U}{B}{R}", supertypes: [Legendary], types: [Creature], subtypes: ["Elder", "Dragon"], power: 4, toughness: 4, abilities: [Keyword(Flying), Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [Discard(who: Opponents)])), Activated(cost: [Mana("{4}{U}{B}{R}")], sorcery_speed: true, body: (effects: [Move(what: This, to: Exile, slot: "it"), Move(what: Slot("it"), to: Battlefield, under: Owner, transformed: true)]))], other: Back(name: "Nicol Bolas, the Arisen", color_indicator: [Black, Red, Blue], supertypes: [Legendary], types: [Planeswalker], subtypes: ["Bolas"], loyalty: 7, abilities: [Activated(cost: [Loyalty(N(2))], body: (effects: [Draw(who: You, count: N(2))])), Activated(cost: [Loyalty(N(-3))], body: (targets: [(what: [OneOf([Type(Creature), Type(Planeswalker)])])], effects: [Damage(to: Target(0), amount: N(10))])), Activated(cost: [Loyalty(N(-4))], body: (targets: [(what: [OneOf([Type(Creature), Type(Planeswalker)]), In(Graveyard)])], effects: [Move(what: Target(0), to: Battlefield, under: You)])), Activated(cost: [Loyalty(N(-12))], body: (targets: [(what: [Player])], effects: [Move(what: Top(of: Target(0), count: Sum([CardsIn(Library, Target(0)), N(-1)])), to: Exile)]))]))
 
 - all but the last card
 me: Nicol Bolas, the Ravager (transformed) (loyalty 13)
@@ -9,3 +9,38 @@ activate Nicol Bolas, the Arisen #3 -> opp
 = opp exile Hill Giant; Shock; Craw Wurm; 29 Wastes
 = me library 30
 = Nicol Bolas, the Arisen loyalty 1
+
+- not from the graveyard
+me: Nicol Bolas, the Ravager
+opp hand: Murder
+activate Nicol Bolas, the Ravager ...
+opp cast Murder -> Nicol Bolas, the Ravager
+= me board none
+= me graveyard Nicol Bolas, the Ravager
+
+- each opponent discards
+me hand: Nicol Bolas, the Ravager
+opp hand: Shock; Memnite
+cast Nicol Bolas, the Ravager -> Shock
+= opp hand Memnite
+= Nicol Bolas, the Ravager has flying
+to my main
+activate Nicol Bolas, the Ravager
+= me board Nicol Bolas, the Arisen
+= Nicol Bolas, the Arisen loyalty 7
+activate Nicol Bolas, the Arisen #1
+= me hand 3 Wastes
+= Nicol Bolas, the Arisen loyalty 9
+
+- ten damage
+me: Nicol Bolas, the Ravager (transformed) (loyalty 7)
+opp: Darksteel Myr
+activate Nicol Bolas, the Arisen #2 -> Darksteel Myr
+= Darksteel Myr damage 10
+= Nicol Bolas, the Arisen loyalty 4
+
+- from their graveyard
+me: Nicol Bolas, the Ravager (transformed) (loyalty 7)
+opp graveyard: Hill Giant; Shock
+activate Nicol Bolas, the Arisen #3 -> Hill Giant
+= me board Nicol Bolas, the Arisen; Hill Giant
