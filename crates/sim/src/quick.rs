@@ -115,6 +115,7 @@ pub fn answer(g: &Game, pace: Pace, rng: &mut Rng) -> Answer {
             aim(g, d, from, *min, *max, rng)
         }
         (Reason::ManaColor, _) => mana_color(g, d, rng),
+        (Reason::SpendMana, _) if g.pays_for_mana() => mana_color(g, d, rng),
         (Reason::SpendMana, _) => Answer::Choose(0),
         (_, Kind::Attack(_)) => attack(g, d),
         (_, Kind::Block(_)) => block(g, d),
@@ -250,7 +251,7 @@ fn aim(g: &Game, d: &Decision, from: &[Entity], min: usize, max: usize, rng: &mu
     best.1
 }
 
-/// One with which what is being paid for can still be paid.
+/// One with which what is being paid for can still be paid: a color, or what to spend for more mana.
 fn mana_color(g: &Game, d: &Decision, rng: &mut Rng) -> Answer {
     let Kind::Choose { options, .. } = &d.kind else { return random_answer(d, rng) };
     let works = |i: &usize| {

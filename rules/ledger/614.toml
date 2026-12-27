@@ -148,6 +148,7 @@ examples = [
 hash = "02230f667ab2"
 status = "implemented"
 code = [
+  "crates/engine/src/event.rs::step_events",
   "crates/engine/src/replace.rs::apply_to",
   "crates/engine/src/replace.rs::settle_items",
 ]
@@ -159,6 +160,7 @@ tests = [
   "crates/cards/tests/rules/fine_points.rs::what_does_not_happen_is_not_replaced",
   "crates/cards/tests/rules/fine_points.rs::who_would_get_counters",
   "crates/cards/tests/rules/fine_points.rs::worship_at_one_life",
+  "crates/cards/tests/rules/found_reading.rs::no_counter_was_put_on_it",
   "crates/cards/tests/rules/interactions.rs::replaced_with_something_impossible",
   "crates/cards/tests/rules/preventing.rs::counters_instead_of_damage",
   "crates/cards/tests/rules/replacing.rs::into_the_library",
@@ -324,9 +326,10 @@ hash = "6a64ae787ea3"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::def",
-  "crates/engine/src/eval.rs::refs",
+  "crates/engine/src/eval.rs::is_past",
   "crates/engine/src/event.rs::expect",
   "crates/engine/src/event.rs::simple_move",
+  "crates/engine/src/replace.rs::enters_specially",
   "crates/engine/src/replace.rs::own_shields",
   "crates/engine/src/replace.rs::prepare",
   "crates/engine/src/replace.rs::would",
@@ -343,6 +346,7 @@ tests = [
   "crates/cards/tests/rules/fine_points.rs::entering_with_counters_and_so_tapped",
   "crates/cards/tests/rules/fine_points.rs::the_order_of_a_copy",
   "crates/cards/tests/rules/interactions.rs::entering_under_humility",
+  "crates/cards/tests/rules/more_ways.rs::a_creature_that_comes_back_as_an_aura",
   "crates/cards/tests/rules/tokens.rs::a_token_that_would_enter_specially_does_not_come_back",
   "crates/cards/tests/rules/wanted_more.rs::discarded_because_of_an_opponent",
   "crates/cards/tests/rules/wanted_ways.rs::entering_this_way",

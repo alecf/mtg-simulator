@@ -16,6 +16,7 @@ code = [
   "crates/engine/src/decision.rs",
   "crates/engine/src/event.rs::commit_again",
   "crates/engine/src/resolve.rs::carry_out",
+  "crates/sim/src/check.rs::can_be_finished",
 ]
 tests = [
   "crates/cards/tests/rules/abilities.rs::a_mana_ability_kept",

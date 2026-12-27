@@ -10,6 +10,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/details.rs::a_player_becomes_the_target",
   "crates/cards/tests/rules/details.rs::the_objects_involved",
+  "crates/cards/tests/rules/found_reading.rs::an_ability_of_a_spell_is_no_spell",
   "crates/cards/tests/rules/spells.rs::no_target_no_spell",
   "crates/cards/tests/rules/wanted_last.rs::what_that_spell_targets",
 ]
@@ -105,6 +106,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/battles.rs::burning_a_battle",
+  "crates/cards/tests/rules/more_ways.rs::abilities_cant_target_it_but_spells_can",
   "crates/cards/tests/rules/spells.rs::any_target",
   "crates/cards/tests/rules/wanted_last.rs::not_the_target_of_abilities_only",
 ]

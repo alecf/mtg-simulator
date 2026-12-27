@@ -90,7 +90,7 @@ status = "implemented"
 code = [
   "crates/engine/src/eval.rs",
   "crates/engine/src/eval.rs::all_refs",
-  "crates/engine/src/eval.rs::refs",
+  "crates/engine/src/eval.rs::is_past",
 ]
 tests = [
   "crates/cards/tests/rules/characteristics.rs::a_static_ability_about_something_gone",

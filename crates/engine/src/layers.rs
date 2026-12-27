@@ -176,6 +176,13 @@ pub struct Lasting {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub end: Option<Vec<Cost>>,
 }
+impl Lasting {
+    /// Whether what it is on can enchant something because of it. [CR 303.4f]
+    pub(crate) fn makes_aura(&self) -> bool {
+        let enchants = |a: &Ability| matches!(a, Ability::Enchant(_));
+        self.does.iter().any(|m| matches!(m, Modify::Gain(v) if v.iter().any(enchants)))
+    }
+}
 
 /// Which effect it is, however far applying the layers has got.
 #[derive(Clone, PartialEq, Eq, PartialOrd, Ord, Debug)]

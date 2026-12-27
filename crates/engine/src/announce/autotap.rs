@@ -3,7 +3,7 @@
 //! use `payment_advice`, which is much faster and doesn't look at the hand.
 
 use super::*;
-use crate::decision::{Answer, Decision, Next};
+use crate::decision::Next;
 use std::{cmp::Reverse, collections::BTreeSet};
 
 /// Losing this is worse than what is sacrificed for two Treasures, and better than three.
@@ -228,7 +228,7 @@ impl Purse<'_> {
         let colors: BTreeSet<_> =
             left.iter().flatten().map(|m| m.kind).filter(|k| *k != ManaType::Colorless).collect();
         left.extend(self.change(plan));
-        means.sources = Sources::Exact(left);
+        means.sources = Sources::pool(left);
         let castable =
             |(s, cost): &&(Scope, Vec<Cost>)| self.game.could_pay_with(self.player, cost, s, means);
         let castable = self.wants.iter().filter(castable).count();
@@ -315,7 +315,7 @@ impl Game {
 
     fn no_means(&self) -> Means {
         let changers = self.cost_changers();
-        Means { abilities: vec![], sources: Sources::Exact(vec![]), changers }
+        Means { abilities: vec![], sources: Sources::pool(vec![]), changers }
     }
 
     /// The option to take while mana abilities can be activated, or whether it is worth trying out
@@ -490,7 +490,7 @@ impl Game {
         let main = self.turn.active == p && self.turn.step <= Step::PostcombatMain;
         let mut means = self.no_means();
         let all = purse.sources.iter().flat_map(Source::any).chain(purse.pool.iter().cloned());
-        means.sources = Sources::Exact(all.collect());
+        means.sources = Sources::pool(all.collect());
         let leaders = self.command.iter().filter(|o| self.obj(**o).owner == p);
         let leaders = leaders.filter(|o| self.is_commander(**o));
         let mut names = BTreeSet::new();
@@ -815,10 +815,7 @@ impl Game {
             }
         }
         let mut means = self.no_means();
-        let more = match self.means(p).sources {
-            Sources::Exact(v) => v.into_iter().skip(self.player(p).mana.len()).collect(),
-            Sources::AtMost(_) => vec![],
-        };
+        let more = self.means(p).sources.simple(self.player(p).mana.len());
         let purse = Purse {
             game: self,
             player: p,
@@ -839,7 +836,7 @@ impl Game {
                 rest.iter().position(like).map(|i| rest.remove(i));
                 let same = rest.iter().filter(|m| m.kind == *kind).count();
                 let rest = rest.into_iter().map(|m| vec![m]);
-                means.sources = Sources::Exact(rest.chain(more.iter().cloned()).collect());
+                means.sources = Sources::pool(rest.chain(more.iter().cloned()).collect());
                 let castable = |(s, c): &&(Scope, Vec<Cost>)| self.could_pay_with(p, c, s, &means);
                 let castable = wants.iter().filter(castable).count();
                 (0, Reverse(castable), !special, *snow, Reverse(same))

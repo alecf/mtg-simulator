@@ -407,6 +407,14 @@ pub enum Ability {
         what: Vec<Filter>,
         n: u32,
     },
+    /// "Creatures you control can boast twice during each of your turns rather than once": you can
+    /// activate abilities of `what` with this word [n] more times each turn. [CR 602.5b]
+    MoreActivations {
+        what: Vec<Filter>,
+        word: Keyword,
+        #[serde(default = "one")]
+        n: u32,
+    },
     /// "You don't lose unspent [green] mana as steps and phases end", or with `becomes`, "if you
     /// would lose unspent mana, that mana becomes colorless instead". [CR 106.4, 500.5]
     KeepsMana {
@@ -1086,6 +1094,15 @@ pub enum Affected {
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         targets: Vec<Filter>,
     },
+    /// "Unlock costs you pay", "plotting cards from your hand". Only for what they cost.
+    /// [CR 116.2k, 116.2m, 118.7]
+    Special {
+        of: SpecialCost,
+        #[serde(default)]
+        by: Option<Ref>,
+        #[serde(default)]
+        what: Vec<Filter>,
+    },
 }
 impl Affected {
     /// What spells have to be like.
@@ -1398,6 +1415,9 @@ pub enum Cant {
         from: Vec<Filter>,
         #[serde(default)]
         of: Option<Ref>,
+        /// Only of abilities, not of spells: "can't be the target of abilities".
+        #[serde(default, skip_serializing_if = "is_false")]
+        abilities: bool,
     },
     /// "[to] can't be enchanted, equipped, or fortified by [what]". What is attached already
     /// and is like `spares`, if that says anything, stays. [CR 702.16c, 702.16d, 702.16n]
@@ -1451,6 +1471,9 @@ pub enum Cant {
         life: bool,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         sacrifice: Option<Vec<Filter>>,
+        /// "To activate abilities that aren't mana abilities".
+        #[serde(default, skip_serializing_if = "is_false")]
+        but_mana: bool,
     },
     /// "[who] can't play lands."
     PlayLands(Ref),
@@ -2453,6 +2476,10 @@ pub enum When {
         /// "A loyalty ability". [CR 606.1]
         #[serde(default)]
         loyalty: bool,
+        /// "An ability", so mana abilities too. Only permanents can wait for those.
+        /// [CR 602.2, 605.3]
+        #[serde(default, skip_serializing_if = "is_false")]
+        mana: bool,
     },
     /// "Whenever [who] plays [a land that is what]". Together with `Casts` that is "plays a
     /// card". [CR 305.1, 601.1a]
@@ -2538,6 +2565,9 @@ pub enum Cost {
         /// "From among" several permanents, and of several of these kinds.
         #[serde(default, skip_serializing_if = "is_false")]
         among: bool,
+        /// With `among`, of several kinds, but all from one: "remove X counters from an artifact".
+        #[serde(default, skip_serializing_if = "is_false")]
+        single: bool,
     },
     /// "Mill a card". [CR 701.17b]
     Mill(Value),
@@ -3001,6 +3031,9 @@ pub enum Effect {
         source: Ref,
         to: Ref,
         amount: Value,
+        /// "And 1 damage to [that]": more that it deals at the same time.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        and: Vec<(Ref, Value)>,
         /// "Excess damage is dealt to [that] instead." [CR 120.4a]
         #[serde(default, skip_serializing_if = "Option::is_none")]
         excess_to: Option<Ref>,
@@ -3323,6 +3356,12 @@ pub enum Effect {
     },
     /// Turn permanents face down, or face up. [CR 708.2a, 708.8]
     TurnFaceDown(Ref),
+    /// "Turn [that] face down. It's a 2/2 Cyberman artifact creature": with only these
+    /// characteristics. [CR 708.2, 708.2a]
+    TurnFaceDownAs {
+        what: Ref,
+        being: Vec<Modify>,
+    },
     TurnFaceUp(Ref),
     /// "Transform [that]", or "convert [that]". [CR 701.27a, 701.28a]
     Transform(Ref),
@@ -3932,6 +3971,7 @@ pub enum SpecialCost {
     TurnFaceUp,
     Foretell,
     Unlock,
+    Plot,
 }
 
 /// How long mana isn't lost. [CR 106.4, 500.5]
@@ -4182,10 +4222,17 @@ pub enum Value {
         #[serde(default, skip_serializing_if = "is_false")]
         up: bool,
     },
+    /// "Divided evenly, rounded down, among [as many as that]": the first by the second.
+    /// [CR 107.1a]
+    Quotient(Box<Value>, Box<Value>),
     /// How much unspent mana of this type they have.
     Unspent(ManaType, Ref),
     /// How many objects or players there are.
     Count(Ref),
+    /// How many unlocked doors there are among these Rooms, and how many different names they
+    /// have. [CR 709.5c]
+    UnlockedDoors(Ref),
+    DoorNames(Ref),
     /// How many of them can be picked so that all have different names. [CR 201.2b]
     DifferentNames(Ref),
     /// Added up, if there are several objects.
@@ -4316,6 +4363,8 @@ pub enum Value {
     Buried,
     /// How many colors of mana were spent to cast the source. [CR 702.44a, 702.44c]
     ColorsSpent,
+    /// The same for another spell, or the permanent that it became. [CR 702.44a]
+    ColorsSpentOn(Ref),
     /// How much damage these players have been dealt this turn, all together. [CR 702.54b]
     DamageTaken(Ref),
     /// How much life they have lost this turn, all together. [CR 702.137a]
@@ -4672,8 +4721,8 @@ pub enum Filter {
     Attacking,
     /// "Attacking alone": the only attacking creature. [CR 506.5]
     AttackingAlone,
-    /// This optional cost was paid for it: `PaidFor("Kicker")` is a kicked spell, or the permanent
-    /// that it became. [CR 702.33d]
+    /// This optional cost was paid for it: `PaidFor("Kicker")` is a kicked spell, whichever its
+    /// kicker costs are, or the permanent that it became. [CR 702.33c, 702.33d]
     PaidFor(Slot),
     /// A player who secretly chose a number like this. See `Effect::ChooseNumber`.
     ChoseNumber(Slot, Cmp, Value),
@@ -4800,6 +4849,8 @@ pub enum Filter {
     /// It is the chosen color, has the chosen subtype, or has the chosen name.
     /// [CR 607.2d]
     Chosen(Slot),
+    /// "That could produce {C}": mana of this type. [CR 106.7]
+    CouldProduce(ManaType),
     /// "With {X} in its mana cost".
     HasX,
     /// "With a [kind] counter on it", or with any counter.
@@ -4880,6 +4931,8 @@ impl Value {
         match self {
             Value::Count(r)
             | Value::DifferentNames(r)
+            | Value::UnlockedDoors(r)
+            | Value::DoorNames(r)
             | Value::Power(r)
             | Value::Toughness(r)
             | Value::BasePower(r)
@@ -4912,6 +4965,7 @@ impl Value {
                 v.about_targets()
             }
             Value::Product(all) => all.iter().any(Value::about_targets),
+            Value::Quotient(a, b) => a.about_targets() || b.about_targets(),
             _ => false,
         }
     }
@@ -5035,8 +5089,10 @@ impl Effect {
     /// The numbers this instruction itself needs, before anything nested in it.
     pub(crate) fn numbers(&self) -> Vec<&Value> {
         match self {
-            Effect::Damage { amount, .. }
-            | Effect::GainLife { amount, .. }
+            Effect::Damage { amount, and, .. } => {
+                std::iter::once(amount).chain(and.iter().map(|a| &a.1)).collect()
+            }
+            Effect::GainLife { amount, .. }
             | Effect::LoseLife { amount, .. }
             | Effect::SetLife { to: amount, .. } => vec![amount],
             Effect::Draw { count, .. }

@@ -42,6 +42,7 @@ mod face_down;
 mod faces;
 mod fine_points;
 mod for_a_time;
+mod found_reading;
 mod frames;
 mod gaps;
 mod halves;

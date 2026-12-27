@@ -22,10 +22,22 @@ use std::{borrow::Cow, ops::Range, sync::LazyLock};
 
 /// This quality of a card, if it were on the stack as a spell.
 fn as_a_spell(f: &Filter) -> Filter {
-    let all = |v: &[Filter]| v.iter().map(as_a_spell).collect();
+    with_spell(f, &|f| {
+        matches!(f, Filter::Spell | Filter::In(Zone::Stack)).then_some(Filter::AllOf(vec![]))
+    })
+}
+/// This quality of the source of an ability, asked about the ability: that is no spell, even if its
+/// source is one. [CR 112.1, 113.7]
+fn as_an_ability(f: &Filter) -> Filter {
+    with_spell(f, &|f| matches!(f, Filter::Spell).then_some(Filter::OneOf(vec![])))
+}
+fn with_spell(f: &Filter, now: &dyn Fn(&Filter) -> Option<Filter>) -> Filter {
+    if let Some(f) = now(f) {
+        return f;
+    }
+    let all = |v: &[Filter]| v.iter().map(|f| with_spell(f, now)).collect();
     match f {
-        Filter::Spell | Filter::In(Zone::Stack) => Filter::AllOf(vec![]),
-        Filter::Not(f) => Filter::Not(Box::new(as_a_spell(f))),
+        Filter::Not(f) => Filter::Not(Box::new(with_spell(f, now))),
         Filter::OneOf(v) => Filter::OneOf(all(v)),
         Filter::AllOf(v) => Filter::AllOf(all(v)),
         f => f.clone(),
@@ -267,15 +279,19 @@ impl Game {
             // From a player means from their abilities as well. [CR 702.16k]
             let theirs = |f: &Filter| matches!(f, Filter::BelongsTo(r) if self.ref_players(r, bar).contains(&s.you));
             // A card that would be cast is asked about as the spell it would be. [CR 601.2a, 601.2c]
-            let from = match will_be_cast {
-                true => Cow::Owned(from.iter().map(as_a_spell).collect::<Vec<_>>()),
-                false => Cow::Borrowed(from),
+            let from = match (will_be_cast, s.this) {
+                (true, _) => Cow::Owned(from.iter().map(as_a_spell).collect::<Vec<_>>()),
+                (_, Some(_)) => Cow::Owned(from.iter().map(as_an_ability).collect()),
+                _ => Cow::Borrowed(from),
             };
             self.has_qualities(s.source.into(), &from, bar) || from.iter().any(theirs)
         };
         let mut out = vec![];
         for ((bar, cant), word) in all {
-            let Cant::BeTargeted { what, from: by, of } = cant else { continue };
+            let Cant::BeTargeted { what, from: by, of, abilities } = cant else { continue };
+            if *abilities && s.this.is_none() {
+                continue;
+            }
             if !of.as_ref().is_none_or(|r| self.ref_players(r, &bar).contains(&s.you))
                 || !from(by, &bar)
             {
@@ -355,6 +371,9 @@ impl Game {
                         let mut all = s.targets.iter().flatten();
                         all.any(|t| self.has_qualities(*t, targets, &scope))
                     })
+            }
+            (Affected::Special { of, by: who, what }, Paying::Special(now)) => {
+                *of == now && by(who) && self.has_qualities(s.source.into(), what, &scope)
             }
             _ => false,
         };
@@ -701,6 +720,7 @@ impl Game {
     pub(crate) fn paying_for_special(&self, obj: ObjId, ability: usize) -> Paying {
         match self.chars(obj).keyword_of(ability) {
             Some(k) if k.is(Keyword::Foretell) => Paying::Special(SpecialCost::Foretell),
+            Some(k) if k.is(Keyword::Plot) => Paying::Special(SpecialCost::Plot),
             _ => Paying::Else,
         }
     }
@@ -1101,8 +1121,9 @@ impl Game {
     pub(crate) fn cant_pay_with(&self, p: PlayerId, what: Option<ObjId>, s: &Scope) -> bool {
         s.paying != Paying::Else
             && self.cants().into_iter().any(|(own, c)| {
-                let Cant::PayWith { who, life, sacrifice } = c else { return false };
-                self.ref_players(who, &own).contains(&p)
+                let Cant::PayWith { who, life, sacrifice, but_mana } = c else { return false };
+                !(*but_mana && matches!(s.paying, Paying::Activate { mana: true, .. }))
+                    && self.ref_players(who, &own).contains(&p)
                     && match (what, sacrifice) {
                         (None, _) => *life,
                         (Some(o), Some(f)) => self.has_qualities(o.into(), f, &own),
