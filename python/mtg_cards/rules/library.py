@@ -1142,11 +1142,6 @@ def pick(
         owned = [] if of == "Players" else [f"OwnedBy({of})"]
         return [], Cards(f"All({listing([f'In({zone})', *owned])})", True, zone, of), False
     s = seen(t)
-    if (m := re.fullmatch(r"(.+) of those (.+ cards)", p)) and t.notes.get("revealed until") == m[
-        2
-    ]:
-        # "The rest of the revealed cards" is about all that were turned over.
-        p = f"{m[1]} {m[2]} from among the revealed cards"
     if (m := re.fullmatch(rf"({NUM}|up to {NUM})", p)) and (s.one or s.pile):
         p += " of them"
     if (

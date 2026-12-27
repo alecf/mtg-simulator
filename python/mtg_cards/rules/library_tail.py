@@ -27,12 +27,6 @@ def mana_values(t: Text, m: re.Match[str]) -> str:
     return f"Compare(Different(ManaValue, All({listing(t.filters(m[2], 'card'))})), Ge, {t.amount(m[1])})"
 
 
-@more("condition", r"(?:this card|~) is suspended")
-def suspended(t: Text, m: re.Match[str]) -> str:
-    """[CR 702.62b]"""
-    return 'Is(This, [In(Exile), HasCounter(Some("time"))])'
-
-
 @more("condition", r"(that card|it) has (?:the chosen|that) name")
 def has_that_name(t: Text, m: re.Match[str]) -> str:
     cards = known(t, m[1])
