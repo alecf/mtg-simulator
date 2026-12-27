@@ -49,8 +49,8 @@ def meaning(text: str, types: str = "Sorcery") -> str:
         # A number of their own for each of them.
         (
             "Each opponent loses 1 life for each creature card in their graveyard.",
-            f'ForEach(what: Opponents, slot: "they", do: [LoseLife(who: {THEY}, amount: '
-            f"Count(All([Type(Creature), In(Graveyard), OwnedBy({THEY})])))])",
+            "LoseLife(who: Opponents, amount: "
+            'Count(All([Type(Creature), In(Graveyard), OwnedBy(Slot("them"))])))',
         ),
         # Who is who.
         (
@@ -193,13 +193,11 @@ def test_unless_they_do() -> None:
 
 
 def test_as_many_as_each_has() -> None:
-    """Folio of Fancies: each opponent mills another number of cards."""
-    name = new(
-        "Test Folio", "Each opponent mills cards equal to the number of cards in their hand."
-    )
+    """Another number for each of them."""
+    name = new("Test Folio", "Each opponent loses life equal to the number of cards in their hand.")
     t = Table([], [name, "Forest"], their_hand=["Forest"] * 3)
     t.cast(name)
-    assert (len(t.cards("graveyard", 1)), t.names("graveyard")) == (3, [name])
+    assert t.life() == (20, 17)
 
 
 def test_opponents_who_cannot() -> None:

@@ -3,6 +3,8 @@
 import re
 
 from mtg_cards.parse import Refused, Text, more, rule
+from mtg_cards.ron import Node, read, write
+from mtg_cards.several import THEY, offered, still_can
 
 # ---- Votes ----
 
@@ -172,12 +174,12 @@ def joined(t: Text, m: re.Match[str]) -> list[str]:
 def tempting(t: Text, m: re.Match[str]) -> list[str]:
     """A tempting offer: "[do this]. Each opponent may [do this]"."""
     first = t.effects(m[1] + ".")
-    return [*first, *offered(t, m[2], m[3])]
+    return [*first, *tempted(t, m[2], m[3])]
 
 
 @rule(r"each opponent may (.+?)\. For each opponent who does, (.+)")
 def offer(t: Text, m: re.Match[str]) -> list[str]:
-    return offered(t, m[1], m[2])
+    return tempted(t, m[1], m[2])
 
 
 #: What several players can do at once, if it says `who`.
@@ -190,7 +192,7 @@ def each_may(t: Text, m: re.Match[str]) -> list[str]:
     return all_who_want(t, t.player(m[1]), m[2])
 
 
-def offered(t: Text, theirs: str, yours: str) -> list[str]:
+def tempted(t: Text, theirs: str, yours: str) -> list[str]:
     """What everybody is offered, and then you do yours as often. [CR 101.4]"""
     found = all_who_want(t, "Opponents", theirs)
     you = Text(t.cards, has_x=t.has_x)
@@ -210,6 +212,7 @@ def all_who_want(t: Text, who: str, does: str) -> list[str]:
     found = they.effects(f"that player {does}.")
     if not all(re.match(AT_ONCE, e) for e in found):
         raise Refused(f"not at once: {does!r}")
+    drawing = [e for e in found if e.startswith(("Draw(", "Mill("))]
     for i, e in enumerate(found):
         # Theirs is what they discard. Any other number is another one for each of them.
         whole_hand = 'these: All([In(Hand), OwnedBy(Slot("p"))])'
@@ -221,12 +224,22 @@ def all_who_want(t: Text, who: str, does: str) -> list[str]:
             found[i] = f'ForEach(what: Slot("did"), slot: "one", do: [{one}])'
     if they.targets or t.targets:
         raise Refused("targets of an offer")
-    want = 'May(who: Slot("p"), then: [Note(what: Each([Slot("did"), Slot("p")]), slot: "did")])'
-    # Nobody can discard a card they don't have, so they didn't. [CR 608.2d]
+    draws = [read(e.replace('Slot("p")', 'Slot("they")')) for e in drawing]
+    can = "".join(
+        ", " + write(e).replace('Slot("they")', 'Slot("p")') for e in still_can(draws, "did")
+    )
+    want = (
+        f'May(who: Slot("p"), then: [Note(what: Each([Slot("did"), Slot("p")]), slot: "did"){can}])'
+    )
     if any(e.startswith("Discard(") and "these: All(" not in e for e in found):
-        if any(e.startswith("Discard(") and "count:" in e for e in found):
-            raise Refused(f"how many of them can: {does!r}")
-        want = f'If(cond: Is(Slot("p"), [HasCards(Hand, Ge, N(1))]), then: [{want}])'
+        # Which card is chosen together with whether they do it.
+        inside = [read(e.replace('Slot("p")', 'Slot("they")')) for e in found]
+        t.slots, t.used_x = they.slots, t.used_x | they.used_x
+        t.notes["did"] = "yes"
+        may = Node("May", [("who", THEY), ("then", inside)])
+        if not (all_ := offered(t, who, may, "did")):
+            raise Refused(f"which of theirs: {does!r}")
+        return [write(e) for e in all_]
     t.notes["did"] = "yes"
     t.used_x |= they.used_x
     t.slots = they.slots

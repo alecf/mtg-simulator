@@ -60,16 +60,15 @@ def by_each_count(t: Text, m: re.Match[str]) -> list[str]:
     value = value.replace("that opponent's", "that player's").replace("their ", "that player's ")
     if "that player" not in value:
         raise Refused(m[0])  # The same for all of them.
-    slot = t.new_slot()
-    u = Text(t.cards, that_player=f'Slot("{slot}")', it=t.it, slots=t.slots, spell=t.spell)
+    # Who it is for, in what is dealt to all of them at once.
+    them = 'Slot("them")'
+    u = Text(t.cards, that_player=them, it=t.it, slots=t.slots, spell=t.spell)
     amount = u.value(value)
-    if u.targets or f'Slot("{slot}")' not in amount:
+    if u.targets or them not in amount:
         raise Refused(m[0])
     t.slots = u.slots
     who = "Players" if m[2] == "player" else "Opponents"
-    return [
-        f'ForEach(what: {who}, slot: "{slot}", do: [Damage(to: Slot("{slot}"), amount: {amount})])'
-    ]
+    return [f"Damage(to: {who}, amount: {amount})"]
 
 
 # ---- A hand from which something may be chosen ----

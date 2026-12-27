@@ -248,6 +248,8 @@ VERBS = re.findall(
 )
 #: "Draw a card", without who does it.
 DO_IT = re.compile(rf"(?:{'|'.join(VERBS)})\b")
+#: Several players each decide, and what they do then doesn't show that any more.
+ALL_MAY = re.compile(r"(?:then )?(?:each|any) [\w ]+? may ", re.I)
 
 #: What can go on after a comma: one more thing that the same player does.
 LISTED = re.compile(r"(?:reveal|put|exile|attach|shuffle|discard|draw|lose|gain|return)(?:e?s)? ")
@@ -664,6 +666,11 @@ class Text(State):
         p = p.replace(" and/or ", " or ")
         if m := re.fullmatch(rf"({'|'.join(COLORS)}) or ({'|'.join(COLORS)}) (.+)", p):
             front.append(f"OneOf([Color({COLORS[m[1]]}), Color({COLORS[m[2]]})])")
+            p = m[3]
+        elif m := re.fullmatch(rf"({'|'.join(COLORS)}) or (artifact|enchantment) (creatures?)", p):
+            # "Black" says something about a creature, so both do. "Tapped artifact or creature"
+            # is another matter.
+            front.append(f"OneOf([Color({COLORS[m[1]]}), {TYPES[m[2]]}])")
             p = m[3]
         elif each := self.each_its_own(p, card):
             return each
@@ -1108,6 +1115,8 @@ class Text(State):
     def effects(self, text: str, new: bool = True) -> list[str]:
         """All of this, or nothing."""
         text = text.strip()
+        if " this way" in text and (twice := done_twice(text)):
+            raise Refused(f"which of them were {twice} this way: {text!r}")
         failed = Refused(f"clause {text!r}")
         ends = [
             m for m in re.finditer(r"\.(?: |$)|, then |, and | and |(?<=[.\"]) |, |(?<=\")$", text)
@@ -1159,7 +1168,10 @@ class Text(State):
                 if (
                     not sep.startswith(".")
                     and found
-                    and found[-1].startswith(("May(", "MayPay("))
+                    and (
+                        found[-1].startswith(("May(", "MayPay("))
+                        or ALL_MAY.match(clause.rpartition(". ")[2])
+                    )
                     and DO_IT.match(rest)
                     and not re.match(r"put (?:it|them|that card|those cards) back\b", rest)
                 ):
@@ -6685,6 +6697,28 @@ AT_ONCE = re.compile(
     r"(?: (?:you|an opponent|your opponents|a player) controls?)?"
     r" (?:enter(?: the battlefield)?|attack(?: .+)?|deal (?:combat )?damage to a player|(?P<gone>die))"
 )
+#: What is done to cards and permanents, and how it is said that it was.
+DOING = {"discard": "discarded", "sacrifice": "sacrificed", "destroy": "destroyed", "mill": "milled",
+         "draw": "drawn"}  # fmt: skip
+
+
+def done_twice(text: str) -> str:
+    """ "Discard a card, then discard a card at random. For each card discarded this way": that is
+    about both, but only what the last effect did would be known."""
+    parts = re.split(r"\. |, then |,? and ", re.sub(r'"[^"]*"', "", text))
+    for word, done in DOING.items():
+        does = re.compile(rf"\b{word}s?\b", re.I)
+        asks = re.compile(rf"\b(?:{done}|{word}s?)\b.* this way\b", re.I)
+        at = next((i for i, p in enumerate(parts) if asks.search(p)), 0)
+        # What is done instead of something isn't done after it.
+        first = max(
+            (i for i, p in enumerate(parts[:at]) if re.search(r"\binstead\b", p)), default=0
+        )
+        if sum(bool(does.search(p)) for p in parts[first:at] if " this way" not in p) > 1:
+            return done
+    return ""
+
+
 REFERS = r"\b(?:it|its|that|those|them|they|this way)\b"
 
 
