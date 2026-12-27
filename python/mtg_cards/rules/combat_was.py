@@ -49,6 +49,8 @@ def which_left(t: Text, said: str) -> str:
 @more("condition", rf"({KIND}) (was|had|wasn't|was not|didn't have|had no) (.+)")
 def it_was(t: Text, m: re.Match[str]) -> str:
     ref = which_left(t, m[1])
+    if ref.startswith("Target") and "max: " in t.targets[int(ref[7:-1])]:
+        raise Refused(f"which one was {m[1]!r}")
     no = m[2] not in ("was", "had")
     if no and ref.startswith("Target") and "min: " in t.targets[int(ref[7:-1])]:
         raise Refused("perhaps there is none")

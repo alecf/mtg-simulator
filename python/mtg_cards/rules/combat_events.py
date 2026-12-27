@@ -3,7 +3,10 @@
 
 import re
 
-from ..parse import AFTER_EVENT, SAID_FIRST, Refused, Text, more, rule
+from ..parse import AFTER_EVENT, Refused, Text, more, rule
+
+#: "It", before there is a target that it could be as well.
+SAID_FIRST = re.compile(r"(?:(?!\btarget\b).)*?\bit\b")
 
 OTHER = "TriggeringOther"
 

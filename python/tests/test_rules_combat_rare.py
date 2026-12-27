@@ -58,8 +58,7 @@ ME = T.Player(0)
             "At the beginning of your end step, investigate for each opponent who lost life this "
             "turn.",
             ENCHANTMENT,
-            "Act(act: Investigate, count: Count(All([Opponent, Happened(when: LosesLife(who: "
-            "Players), to: Player)])))",
+            "Count(All([Opponent, Happened(when: LosesLife(who: Players), to: Player)]))",
         ),
     ],
 )

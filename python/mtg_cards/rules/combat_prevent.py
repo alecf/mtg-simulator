@@ -559,8 +559,8 @@ def same_target(t: Text) -> Text:
 @rule(rf"prevent the next ({NUM}) ([^.]*?damage [^.]+?){TAIL}")
 def prevent_next(t: Text, m: re.Match[str]) -> list[str]:
     n = t.amount(m[1])
-    if " divided " in m[2]:
-        raise Refused(m[0])
+    if " divided " in m[2] or " and each " in m[2]:
+        raise Refused(m[0])  # Each of them has its own, too.
     e = would(t, m[2])
     lasting(t, e, None)
     does = ["Prevent(None)"]
