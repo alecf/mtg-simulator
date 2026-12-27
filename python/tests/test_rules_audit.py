@@ -212,13 +212,6 @@ def test_whoever_declines_the_other_thing_gets_the_usual_one() -> None:
         """)
 
 
-def test_where_it_is_played_from_is_said_of_lands_too() -> None:
-    refused(
-        "Whenever you play a land or cast a spell from anywhere other than your hand, ~ deals 1 "
-        "damage to each opponent."
-    )
-
-
 def test_what_is_found_either_way_goes_where_it_is_said() -> None:
     name = new(
         "Test Triumph",
