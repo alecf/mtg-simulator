@@ -7,9 +7,9 @@ use crate::{
         Ability, Affected, AsThoughFlash, Cant, Caused, Condition, Cost, Effect, Filter, HandSize,
         Keyword, MayPlay, Modify, Ref, Special, SpecialTime, Until, Value,
     },
-    decision::Choice,
+    decision::{Choice, Form},
     eval::{Paying, Scope},
-    event::{Event, Move},
+    event::{Event, Move, MoveCause},
     keywords,
     kinds::{Has, Kinds},
     layers::{BEGAN, IT, Lasting},
@@ -288,6 +288,16 @@ impl Game {
         let like = |what: &[Filter]| {
             let known = |f: &&Filter| !(open && self.is_open(f, s.source));
             let what: Vec<_> = what.iter().filter(known).cloned().collect();
+            // The spell, by what this says about the card that it was. For lasting effects,
+            // `find_on_stack` has done that. [CR 400.7h]
+            let was_linked = |f: &Filter| match f {
+                Filter::Among(r @ Ref::Linked(_)) if s.paying == Paying::Cast => {
+                    let now = Ref::Now(Box::new(r.clone()));
+                    self.refs(&now, &scope).contains(&s.source.into())
+                }
+                _ => false,
+            };
+            let what: Vec<_> = what.into_iter().filter(|f| !was_linked(f)).collect();
             self.has_qualities(s.source.into(), &what, &scope)
         };
         let affected = match (of, s.paying) {
@@ -455,6 +465,40 @@ impl Game {
             };
             g.ref_objects(&m.what, &s).contains(&card)
         } && m.only_if.as_ref().is_none_or(|c| self.holds(c, &Scope { you: p, ..s }))
+    }
+    /// The lasting effects that let a player cast the exiled card that this puts on the stack.
+    pub(crate) fn cast_this_way(&self, m: &Move) -> Vec<u64> {
+        let (MoveCause::Cast, Some(p)) = (m.cause, m.controller) else { return vec![] };
+        // Its other face may be what they are allowed to cast.
+        let g = match m.side {
+            0 => Cow::Borrowed(self),
+            n => Cow::Owned(self.with_form(m.obj, Form::Side(n))),
+        };
+        let all = g.working(&[Has::MayPlay]).filter(|w| match w.ability {
+            Ability::MayPlay(may) => w.lasting.is_some() && g.lets_play(w, may, p, m.obj),
+            _ => false,
+        });
+        all.filter_map(|w| w.lasting.map(|e| e.timestamp)).collect()
+    }
+    /// The other parts of effects that let a card be cast find the spell that it became: what
+    /// began together finds the card in the same slot. [CR 400.7h]
+    pub(crate) fn find_on_stack(&mut self, allowed: &[u64], card: ObjId, spell: ObjId) {
+        if allowed.is_empty() {
+            return;
+        }
+        let card = Entity::Object(card);
+        let by = self.lasting.iter().filter(|e| allowed.contains(&e.timestamp));
+        let slots = by.flat_map(|e| e.scope.slots.iter().map(|(k, v)| (e.scope.source, k, v)));
+        let slots = slots.filter(|(.., v)| v.contains(&card));
+        let slots: Vec<_> = slots.map(|(o, k, v)| (o, k.clone(), v.clone())).collect();
+        for e in &mut self.lasting {
+            let source = e.scope.source;
+            for (name, v) in &mut e.scope.slots {
+                if slots.iter().any(|(o, k, was)| *o == source && k == name && was == v) {
+                    v.push(spell.into());
+                }
+            }
+        }
     }
     /// The effects that let players cast exiled cards for something else than their mana cost.
     fn special_permissions(&self) -> Vec<Working<'_>> {

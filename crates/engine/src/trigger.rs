@@ -456,10 +456,15 @@ impl Game {
         }
         if a.together && all.len() > 1 {
             // "One or more creatures deal damage to a player": once for each of these players.
+            // "A creature is dealt damage": once for each that is dealt it. [CR 603.2c]
             let hit = when.iter().all(|w| matches!(w, When::Damage { .. }));
+            let from_any =
+                |w: &&When| matches!(w, When::Damage { source, .. } if source.is_empty());
+            let taking = when.iter().all(from_any);
             let whose = |c: &Cause| {
                 let first = c.objects.first().filter(|_| a.by_controller);
-                (first.map(|o| self.obj(*o).controller), c.player.filter(|_| hit))
+                let hurt = c.other.filter(|_| taking);
+                (first.map(|o| self.obj(*o).controller), c.player.filter(|_| hit), hurt)
             };
             let mut merged: Vec<(Vec<usize>, Cause)> = vec![];
             for (i, c) in all {

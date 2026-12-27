@@ -3,9 +3,39 @@
 
 use Step::*;
 use mtg_cards::scenario::*;
-use mtg_engine::commanders::CommanderGame;
+use mtg_engine::{commanders::CommanderGame, decision::Reason};
 
 const CARDS: &str = r#"[
+  // What else an effect says about a card that it lets a player cast.
+  (name: "Thief", mana_cost: "{0}", types: [Sorcery], abilities: [
+    Spell(targets: [(what: [Type(Creature)])], effects: [
+      Move(what: Target(0), to: Exile, slot: "it"),
+      Rules(rules: [MayPlay(what: Slot("it")),
+        AnyMana(of: Spells(cast_by: You, what: [Among(Slot("it"))]))], until: Forever)])]),
+  (name: "Tax", mana_cost: "{0}", types: [Sorcery], abilities: [
+    Spell(targets: [(what: [Type(Creature)])], effects: [
+      Move(what: Target(0), to: Exile, slot: "it"),
+      Rules(rules: [MayPlay(what: Slot("it"), by_owner: true),
+        CostChange(of: Spells(what: [Among(Slot("it"))]), by: More([Mana("{2}")]))],
+        until: Forever)])]),
+  (name: "Once More", mana_cost: "{0}", types: [Sorcery], abilities: [
+    Spell(targets: [(what: [In(Graveyard)])], effects: [
+      Move(what: Target(0), to: Exile, slot: "it"),
+      Rules(rules: [MayPlay(what: Slot("it"))]),
+      Rules(rules: [Replace(would: Move(what: [Among(Slot("it"))], from: Stack, to: Graveyard),
+        does: [To(zone: Exile)])])])]),
+  (name: "Vault", mana_cost: "{0}", types: [Artifact], abilities: [
+    Activated(cost: [], body: (targets: [(what: [Type(Creature)])], effects: [
+      Move(what: Target(0), to: Exile, slot: "it"), Link("it")])),
+    MayPlay(what: Linked("it")),
+    AnyMana(of: Spells(cast_by: You, what: [Among(Linked("it"))]))]),
+  (name: "Take Back", mana_cost: "{0}", types: [Instant], abilities: [
+    Spell(targets: [(what: [Type(Creature)])], effects: [Move(what: Target(0), to: Hand)])]),
+  (name: "Flames", mana_cost: "{0}", types: [Sorcery], abilities: [
+    Spell(effects: [Damage(to: All([Type(Creature)]), amount: N(1))])]),
+  (name: "Sympathy", types: [Enchantment], abilities: [
+    Triggered(when: Damage(source: [], to: [Type(Creature)]), together: true,
+      body: (effects: [GainLife(who: You, amount: TriggeringAmount)]))]),
   // Abilities that cost less.
   (name: "Channel Land", types: [Land], abilities: [
     Activated(cost: [Mana("{3}"), Discard(what: [This])], zone: Hand,
@@ -190,7 +220,10 @@ fn less_for_each_card_exiled_to_cast_it() {
     assert_eq!((s.life(A), tapped(&s), s.names(A, Zone::Hand).len()), (21, 2, 3));
     // More than it takes.
     let mut s = scene().hand(A, "March; 3 Glory Seeker").start(A, PrecombatMain);
-    s.begin_cast(A, "March").select(&["Glory Seeker#1", "Glory Seeker#2", "Glory Seeker#3"]).pay().resolve();
+    s.begin_cast(A, "March")
+        .select(&["Glory Seeker#1", "Glory Seeker#2", "Glory Seeker#3"])
+        .pay()
+        .resolve();
     assert_eq!((s.life(A), s.names(A, Zone::Hand).len()), (21, 0));
     // None at all, with enough mana, and not with too few.
     let mut s =
@@ -210,7 +243,9 @@ fn less_for_each_card_exiled_to_cast_it() {
 // you cast cost {1} less to cast." [CR 113.6b, 207.2c, 601.2f]
 #[test]
 fn less_from_the_command_zone() {
-    let s = Scenario::with(|c| c.commander = Some(CommanderGame::Commander)).define(CARDS).commander(A, "Ur");
+    let s = Scenario::with(|c| c.commander = Some(CommanderGame::Commander))
+        .define(CARDS)
+        .commander(A, "Ur");
     let s = s.hand(A, "One More").battlefield(A, "Forest");
     let mut s = s.start(A, PrecombatMain);
     s.cast_and_resolve(A, "One More");
@@ -340,4 +375,96 @@ fn countered_and_put_off() {
     let there = s.game.observe(A).exile;
     let of = |name: &str| there.iter().find(|o| o.chars.name.as_ref() == name).expect("exiled");
     assert_eq!(of("Memnite").counters.values().copied().sum::<u32>(), 3);
+}
+
+// ---- What else is said about a card that may be cast ----
+
+// "You may cast that card, and mana of any type can be spent to cast it." [CR 400.7h, 609.4b]
+#[test]
+fn mana_of_any_type_for_the_card_that_was_exiled() {
+    for thief in ["Thief", "Vault"] {
+        let s =
+            Scenario::new().define(CARDS).battlefield(A, "4 Forest").battlefield(B, "Hill Giant");
+        let mut s = match thief {
+            "Vault" => s.battlefield(A, "Vault").start(A, PrecombatMain),
+            _ => s.hand(A, "Thief").start(A, PrecombatMain),
+        };
+        match thief {
+            "Vault" => s.activate("Vault").target(&["Hill Giant"]).resolve(),
+            _ => s.cast_at(A, "Thief", "Hill Giant").resolve(),
+        };
+        assert!(s.offers("Hill Giant"), "{thief}");
+        s.cast(A, "Hill Giant").resolve();
+        assert!(s.names(A, Zone::Battlefield).contains(&"Hill Giant".to_string()), "{thief}");
+        assert!(s.tapped("Forest#4"), "{thief}");
+    }
+}
+// "Its owner may cast it. It costs {2} more to cast": only from there. [CR 400.7h, 601.2f]
+#[test]
+fn a_card_that_costs_more_from_exile() {
+    let offered = |lands: usize| {
+        let s = Scenario::new().define(CARDS).hand(A, "Tax").battlefield(A, "Hill Giant");
+        let mut s = s.battlefield(A, &format!("{lands} Mountain")).start(A, PrecombatMain);
+        s.cast_at(A, "Tax", "Hill Giant").resolve();
+        (s.offers("Hill Giant"), s)
+    };
+    assert!(!offered(5).0);
+    let (now, mut s) = offered(6);
+    assert!(now);
+    s.cast(A, "Hill Giant").resolve();
+    assert!(s.tapped("Mountain#1") && s.tapped("Mountain#6"));
+    assert!(s.names(A, Zone::Battlefield).contains(&"Hill Giant".to_string()));
+}
+// Once it is another object again, the effect doesn't find it. [CR 400.7, 400.7h]
+#[test]
+fn a_card_that_costs_more_no_longer() {
+    let s = Scenario::new().define(CARDS).hand(A, "Tax; Take Back");
+    let mut s = s.battlefield(A, "Memnite; 2 Mountain").start(A, PrecombatMain);
+    s.cast_at(A, "Tax", "Memnite").resolve();
+    s.cast(A, "Memnite").resolve();
+    assert!(s.tapped("Mountain#1") && s.tapped("Mountain#2"));
+    s.cast_at(A, "Take Back", "Memnite").resolve();
+    s.cast(A, "Memnite").resolve();
+    assert!(s.names(A, Zone::Battlefield).contains(&"Memnite".to_string()));
+}
+// "If that spell would be put into a graveyard, exile it instead", by an effect that begins
+// together with the one that lets it be cast. [CR 400.7h, 614.1a]
+#[test]
+fn a_spell_that_is_exiled_after_it_was_cast() {
+    let s = Scenario::new().define(CARDS).hand(A, "Once More").graveyard(A, "Take Back; Flames");
+    let mut s = s.battlefield(A, "Memnite").start(A, PrecombatMain);
+    s.cast_at(A, "Once More", "Take Back").resolve();
+    s.cast_at(A, "Take Back", "Memnite").resolve();
+    assert_eq!(s.names(A, Zone::Exile), ["Take Back"]);
+    assert_eq!(s.names(A, Zone::Graveyard).len(), 2);
+}
+
+// "Whenever a creature is dealt damage": once for each of them, however many deal it. [CR 603.2c]
+#[test]
+fn each_creature_that_is_dealt_damage() {
+    let start = |hand: &str| {
+        let s = Scenario::new().define(CARDS).battlefield(A, "Sympathy; Craw Wurm").hand(A, hand);
+        s.battlefield(B, "2 Hill Giant").start(A, PrecombatMain)
+    };
+    let triggered = |s: &mut Play| {
+        while s.decision().reason == Reason::TriggerOrder {
+            s.answer(Answer::Choose(0));
+        }
+        s.stack().len()
+    };
+    let mut s = start("Flames");
+    s.cast_and_resolve(A, "Flames");
+    assert_eq!(triggered(&mut s), 3);
+    // Two blockers deal damage to one creature, which deals it to one of them: twice, not three
+    // times, and all of the damage counts.
+    let mut s = start("");
+    s.attack(&["Craw Wurm"]);
+    s.block(&[("Hill Giant#1", "Craw Wurm"), ("Hill Giant#2", "Craw Wurm")]);
+    while s.decision().reason != Reason::CombatDamage {
+        s.pass();
+    }
+    s.divide(&[("Hill Giant#1", 6), ("Hill Giant#2", 0)]);
+    assert_eq!(triggered(&mut s), 2);
+    s.resolve().resolve();
+    assert_eq!(s.life(A), 20 + 6 + 6);
 }
