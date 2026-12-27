@@ -24,7 +24,7 @@ from mtg_cards.parse import (
 )
 
 from .statics import clause, when_so
-from .statics_values import chosen_as_entered, chosen_player
+from .statics_values import chosen_as_entered, chosen_kind, chosen_player
 
 # ---- Which spells, and whose ----
 
@@ -125,9 +125,13 @@ class Spells:
                 self.zones = zones(m[1])
             elif m := re.match(r" with the chosen name\b", tail):
                 self.what.append(f'Chosen("{chosen_name(self.p)}")')
+            elif m := re.match(r" with the same name as an? ([a-z ]+)$", tail):
+                self.what.append(f"NameOf(All({listing(Text(self.p).filters(m[1]))}))")
             elif m := re.match(r" of the chosen (color|type)\b", tail):
-                of = "a color" if m[1] == "color" else "a creature type"
-                self.what.append(f'Chosen("{chosen_as_entered(self.p, of)}")')
+                slot = (
+                    chosen_as_entered(self.p, "a color") if m[1] == "color" else chosen_kind(self.p)
+                )
+                self.what.append(f'Chosen("{slot}")')
             elif m := re.match(r" with \{X\} in (?:its|their) mana costs?\b", tail):
                 self.what.append("HasX")
             elif m := re.match(r" that targets? (.+)$", tail):
@@ -223,9 +227,9 @@ class Spells:
 
 def chosen_name(p: Parser) -> str:
     """The slot of the one name that is chosen as this enters."""
-    found = re.findall(r"\bchooses? (?:an? |any )?[a-z ]*?(?:card )?names?\b", p.about, re.I)
+    found = re.findall(r"\bchooses? (?:an? |any )?[a-z, ]*?(?:card )?names?\b", p.about, re.I)
     if len(found) != 1 or not re.search(
-        r"^As ~ enters, (?:[^.]*, (?:then )?)?choose (?:an? |any )[a-z ]*?name\b", p.about, re.M
+        r"^As ~ enters, (?:[^.]*, (?:then )?)?choose (?:an? |any )[a-z, ]*?name\b", p.about, re.M
     ):
         raise Refused("which name was chosen")
     return "name"
