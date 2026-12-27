@@ -636,11 +636,14 @@ def they_may_pay(t: Text, m: re.Match[str]) -> list[str]:
     ]
 
 
-@rule(r"you may copy that spell(\. You may choose new targets for the copy)?")
+@rule(
+    r"you may copy (?:that spell|(it))"
+    r"(\. You may choose new targets for the copy| and may choose new targets for the copy)?"
+)
 def may_copy(t: Text, m: re.Match[str]) -> list[str]:
-    if not t.when.startswith("Casts(") or t.targets:
+    if not t.when.startswith("Casts(") or t.targets or m[1] and t.it not in (None, "Triggering"):
         raise Refused(m[0])
-    return [f"May(then: [Copy(what: Triggering{', new_targets: true' if m[1] else ''})])"]
+    return [f"May(then: [Copy(what: Triggering{', new_targets: true' if m[2] else ''})])"]
 
 
 @rule(r"tap any number of untapped ([^.]+)\. When you do, ([^.]+)")

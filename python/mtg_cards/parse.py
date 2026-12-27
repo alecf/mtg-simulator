@@ -766,6 +766,7 @@ class Text(State):
             "colorless": "Colorless", "multicolored": "Multicolored", "tapped": "Tapped",
             "untapped": "Untapped", "attacking": "Attacking", "blocking": "Blocking",
             "other": "Other", "another": "Other", "historic": "Historic", "token": "Token",
+            "double-faced": "DoubleFaced",
             "modified": "Modified", "commander": "Commander", "goaded": "Goaded",
         }  # fmt: skip
         if w in plain:
@@ -6949,6 +6950,8 @@ class Parser(Card):
         #: Of the card that is being read: its name, and whether there is an X that is announced
         #: as it is cast, or as it is turned face up.
         self.name = ""
+        #: The front face has an ability that keeps which cards it exiled.
+        self.exiles_first = False
         #: Why the rule for a line that looks like this one didn't take it.
         self.why: Refused | None = None
         #: Of a card that melds: the name of the other one.
@@ -7065,7 +7068,7 @@ class Parser(Card):
                 raise Refused(effect)  # It would have to be somewhere else for that.
             effect = t.from_graveyard(effect)
             zone = "Graveyard"
-        if "this card" in effect:
+        if "this card" in re.sub(r'"[^"]*"', "", effect):
             raise Refused(effect)
         others = re.search(
             r"(?:Sacrifice|Discard|Exile|Tap|Return|Reveal) (?!~|this card|enchanted)", cost
@@ -7247,6 +7250,7 @@ class Parser(Card):
         return STILL_THERE.sub(r"All([In(Exile), Among(\1)", self.whole_card(c))
 
     def whole_card(self, c: Json) -> str:
+        self.exiles_first = False
         if c["layout"] in ("normal", "saga", "class", "case", "leveler", "mutate"):
             return f"({self.face(c)})"
         if c["layout"] == "prototype":
@@ -7267,7 +7271,10 @@ class Parser(Card):
             kind = "Omen"
         if first["type_line"].endswith("Room"):
             kind = "Room"
-        return f"({self.face(first)}, other: {kind}({self.face(second)}))"
+        front = self.face(first)
+        # What the front exiled is still exiled with it when the back is up. [CR 712.15]
+        self.exiles_first &= kind == "Back"
+        return f"({front}, other: {kind}({self.face(second)}))"
 
     def meld(self, c: Json) -> str:
         """One of two that meld. The one that says how also says what becomes of them."""
@@ -7610,7 +7617,7 @@ def all_subtypes(cards: Iterable[Json]) -> set[str]:
 
     Give only cards that tournaments know: joke cards have types like "Elves".
     """
-    out: set[str] = set()
+    out: set[str] = {"Urza"}  # Only what is melded from two cards has it.
     for c in cards:
         for line in c.get("type_line", "").split(" // "):
             _, _, back = line.partition(" — ")

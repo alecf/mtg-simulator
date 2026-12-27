@@ -7,6 +7,11 @@ import re
 
 from mtg_cards.parse import COUNTERS, NUM, Parser, Refused, Text, line_rule, number, rule
 
+from .for_a_time import RULES
+
+#: What an effect can allow for a time, about whatever is there by then.
+RULES |= {"MayPlayFrom", "Shows"}
+
 # ---- "Return this card from your graveyard to the battlefield ..." ----
 
 LIMITS = r"(?: (?:Activate only|This ability costs) [^\"]+)?"
