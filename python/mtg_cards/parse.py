@@ -190,6 +190,16 @@ def rule(pattern: str) -> Callable[[Rule], Rule]:
     return add
 
 
+#: What can go on after a comma: one more thing that the same player does.
+LISTED = re.compile(r"(?:reveal|put|exile|attach|shuffle|discard|draw|lose|gain|return)(?:e?s)? ")
+
+#: Called with every clause that was read and what it means, to remember what the next one can refer to.
+AFTER: list[Callable[[Text, str, list[str]], None]] = []
+#: Given effects and those after them, they add the slots that the later ones refer to.
+NAMED_LATER: list[Callable[[list[str], list[str]], list[str]]] = []
+#: Given the abilities of a card, they add what one of them has to remember for another.
+TOGETHER: list[Callable[[Parser, list[str]], list[str]]] = []
+
 #: What the modules in `mtg_cards/rules` add to the methods of `Text`: by the name of a method, patterns
 #: and what they mean. They are tried where the method itself refuses.
 MORE: dict[str, list[tuple[re.Pattern[str], Callable[..., Any]]]] = {}
@@ -359,6 +369,8 @@ class Text:
     chosen_color: bool = False
     #: What it triggers on, if it does.
     when: str = ""
+    #: The cards that were looked at, found, or moved: see `rules/library.py`.
+    seen: Any = None
 
     # ---- What things are ----
 
@@ -777,8 +789,11 @@ class Text:
                 if "ControlledBy" in (state.group or "") and any("Control(" in f for f in found):
                     state.group = None  # It would be others now.
                 made = goes_on(state, clause, found, new)
+                for f in AFTER:
+                    f(state, clause, found)
                 if rest:
-                    if sep == ", ":
+                    # "Search your library for a card, reveal it, put it into your hand".
+                    if sep == ", " and not LISTED.match(rest):
                         raise Refused(clause)
                     if sep in (". ", "."):
                         rest = re.sub(r"^Then ", "", rest)
@@ -786,6 +801,8 @@ class Text:
                     more = state.effects(rest, sep in (". ", ".", " "))
                     if made and MADE in str(more):
                         found[-1] = found[-1][:-1] + ', slot: "made")'
+                    for name_it in NAMED_LATER:
+                        found = name_it(found, more)
                     found = found + more
             except Refused as e:
                 # The shortest clause that isn't understood says the most.
@@ -6569,7 +6586,10 @@ class Parser:
         if has_x and not used_x and "Keyword(Ravenous)" not in out or self.morph_x and not turned_x:
             raise Refused("X means nothing")
         paid_is_there(out)
-        return linked(out)
+        out = linked(out)
+        for f in TOGETHER:
+            out = f(self, out)
+        return out
 
     def spell(self, said: list[str], has_x: bool) -> tuple[str, bool]:
         """What it does, and whether that has to do with X."""
