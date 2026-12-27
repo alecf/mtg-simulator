@@ -133,23 +133,6 @@ def test_awakening() -> None:
 # ---- Sagas ----
 
 
-def test_zhalfir() -> None:
-    z = "The Phasing of Zhalfir"
-    t = Chooser([], [z], [BEAR, GIANT])
-    t.cast(z, 1, BEAR)
-    assert t.names(player=1) == [GIANT]
-    t.to("End")
-    t.to("PrecombatMain")
-    assert t.names(player=1) == [GIANT]
-
-
-def test_zhalfirs_end() -> None:
-    z = "The Phasing of Zhalfir"
-    t = Chooser([ELF], [z], [BEAR, GIANT])
-    t.cast(z, 3)
-    assert t.names(player=1) == ["Phyrexian Token"] * 2 and t.names() == ["Phyrexian Token"]
-
-
 @pytest.mark.parametrize(("top", "found"), [("Jace Beleren", 1), (BEAR, 0)])
 def test_titans(top: str, found: int) -> None:
     t = Chooser([], ["Urza Assembles the Titans"], library={top: 20})

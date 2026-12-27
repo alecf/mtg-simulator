@@ -1002,16 +1002,6 @@ PARTS: Table = {
             'Create(token: Named(Treasure), count: Stored("many"))',
         ],
     ),
-    # The Phasing of Zhalfir
-    "destroy all creatures. For each creature destroyed this way, its controller creates a 2/2 black Phyrexian creature token": (
-        "",
-        [],
-        [
-            *destroyed(f"All([{CREATURE}])"),
-            f'ForEach(what: Players, slot: "p", do: [Create(who: Slot("p"), count: Count(Those({GONE}, [ControlledBy(Slot("p"))])), '
-            f"token: {token(2, 2, 'Black', 'Phyrexian')})])",
-        ],
-    ),
     # Avenge
     "destroy all creatures. You gain 1 life for each creature destroyed this way": (
         "",
