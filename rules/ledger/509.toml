@@ -4,10 +4,12 @@
 hash = "e452f7187c67"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/combat.rs::begin_blocks",
 ]
 tests = [
   "crates/cards/tests/rules/combat.rs::illegal_declarations_are_refused",
+  "crates/cards/tests/rules/wanted_ways.rs::choosing_for_another",
 ]
 
 ["509.1a"]
@@ -81,6 +83,7 @@ code = [
   "crates/engine/src/card.rs::def",
   "crates/engine/src/combat.rs::begin_blocks",
   "crates/engine/src/combat.rs::block_cost",
+  "crates/engine/src/combat.rs::cost_if",
 ]
 tests = [
   "crates/cards/tests/rules/combat_corners.rs::the_cost_is_for_each_blocker",

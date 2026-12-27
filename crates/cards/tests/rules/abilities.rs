@@ -185,9 +185,9 @@ fn an_ability_in_the_graveyard() {
     assert!(s.tapped("Reassembling Skeleton"));
     assert!(!s.can_activate("Reassembling Skeleton"));
     assert!(
-        !s.batches()
-            .flatten()
-            .any(|e| matches!(e, Event::Tap { obj } if s.name(*obj) == "Reassembling Skeleton")),
+        !s.batches().flatten().any(
+            |e| matches!(e, Event::Tap { obj, .. } if s.name(*obj) == "Reassembling Skeleton")
+        ),
         "it entered tapped"
     );
 }
