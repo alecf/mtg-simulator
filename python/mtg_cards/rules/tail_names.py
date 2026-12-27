@@ -70,7 +70,7 @@ def as_many_in_the_library(t: Text, m: re.Match[str]) -> list[str]:
     library = f"In(Library), OwnedBy({who})"
     return [
         *choice,
-        f'ChooseNumber(min: 1, max: N(1000000), slot: "{slot}")',
+        f'ChooseNumber(min: 1, max: N(9999), slot: "{slot}")',
         f"Reveal(what: All([{library}]))",
         f'If(cond: Compare(Count(All([{library}, {NAMED}])), Eq, Stored("{slot}")), then: [Damage(to: {who}, amount: N({m[3]}))])',
         f"Shuffle(who: {who})",
