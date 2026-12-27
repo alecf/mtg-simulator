@@ -1,13 +1,15 @@
 """Cards that never come to an end, or make more than there is memory for, are stopped and named."""
 
 import json
+import re
+from pathlib import Path
 
 import pytest
 
 from mtg_playtest import batch, script
 from mtg_playtest.decks import Imported
 from mtg_playtest.session import Session
-from mtg_sim import Position, Side, _native
+from mtg_sim import Position, Side, _native, library
 from mtg_sim.library import Written
 
 SPELL = '(name: "{}", mana_cost: "{{R}}", types: [Sorcery], abilities: [Spell(effects: [{}])])'
@@ -84,3 +86,10 @@ def test_any_number_is_not_a_million() -> None:
         there = [i for i, o in enumerate(options) if o.startswith("Cast Sanctum Prelate")]
         s.pick(0, there[0] if there else options.index("Pass"))
     assert len(options) == 10_000
+
+
+def test_no_card_offers_a_million_numbers() -> None:
+    folder = Path(library.__file__).parent
+    files = [folder / "library.ron", *(folder / "cards").rglob("*.card")]
+    wide = re.compile(r"ChooseNumber\([^)]*(?:\([^)]*\)[^)]*)*?max: N\(\d{5,}\)")
+    assert not [m[0] for f in files for m in wide.finditer(f.read_text(encoding="utf-8"))]
