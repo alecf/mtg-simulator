@@ -218,7 +218,7 @@ fn whether_a_color_was_chosen() {
         assert_eq!(s.life(A), life, "{color}");
     }
 }
-// A position with a planeswalker on the back of a card. [CR 306.5b, 712.8e]
+// A position with a planeswalker on the back of a card. [CR 306.5b]
 #[test]
 fn loyalty_of_the_face_that_is_up() {
     let s = scene().battlefield(A, "Pupil (transformed)").start(A, PrecombatMain);

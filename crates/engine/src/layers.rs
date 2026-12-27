@@ -138,7 +138,7 @@ pub enum Lasts {
     /// Until the end of this player's turn, the first one after this turn number.
     EndOfTurnOf(PlayerId, u32),
     /// [CR 611.2b]
-    While(Condition),
+    While(Box<Condition>),
     /// Until another player than this one controls it. [CR 701.54a]
     TakenFrom(PlayerId),
     /// Until this card in exile is cast.
@@ -940,7 +940,7 @@ impl Game {
             Until::NextTurn(r) => who(r).map(Lasts::NextTurnOf),
             Until::AfterUntap(r) => who(r).map(Lasts::AfterUntapOf),
             Until::EndOfNextTurn(r) => who(r).map(|p| Lasts::EndOfTurnOf(p, self.turn.number)),
-            Until::While(c) => self.holds(c, s).then(|| Lasts::While(c.clone())),
+            Until::While(c) => self.holds(c, s).then(|| Lasts::While(Box::new(c.clone()))),
             Until::TakenFrom(r) => who(r).map(Lasts::TakenFrom),
             Until::CastFromExile(r) => {
                 let is = |o: &ObjId| self.obj(*o).zone == Zone::Exile;
@@ -962,7 +962,7 @@ impl Game {
         let mut out = self.begin_lasting(vec![on], &[does], &Until::Forever, &s);
         for e in &mut out {
             if let Event::Lasting(e) = e {
-                e.lasts = Lasts::While(c.clone());
+                e.lasts = Lasts::While(Box::new(c.clone()));
             }
         }
         out
