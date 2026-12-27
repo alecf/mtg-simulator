@@ -353,6 +353,14 @@ def test_the_maker_tells_apart_what_looks_the_same() -> None:
     assert picture(images, big | {"made": soldier["chars"], "maker": "Other Maker"}) == "s-old"
 
 
+def test_a_token_that_turned_over_since_it_was_made() -> None:
+    images = tokens_of(printed("Incubate", "new", "1"))
+    front = in_game("Incubator Token", "Artifact — Incubator", colors="")
+    back = in_game("Phyrexian Token", "Artifact Creature — Phyrexian", "2/2", "")
+    path, _ = images.token(back | {"made": front["chars"], "maker": "Incubate"})
+    assert path and b"/back/" in (images.read(path) or b"")
+
+
 def test_a_copy_looks_like_the_card_unless_a_token_card_is_for_it() -> None:
     hero = printed("Grizzly Hero", "new", "1", type_line="Creature — Bear", colors=["W"],
                    power="2", toughness="2")  # fmt: skip
