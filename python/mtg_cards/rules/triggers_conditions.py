@@ -16,6 +16,7 @@ from ..parse import (
     Refused,
     Text,
     all_of,
+    how_many,
     listing,
     more,
     number,
@@ -741,7 +742,7 @@ def has_happened(t: Text, m: re.Match[str]) -> str:
         if they not in event:
             raise Refused(m[0])
     if count:
-        return f"Compare(HowOften(when: {event}), Ge, {count})"
+        return f"Compare({how_many(event)}(when: {event}), Ge, {count})"
     found = f"Happened(when: {event})"
     return not_(found) if no else found
 

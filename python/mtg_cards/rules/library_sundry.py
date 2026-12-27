@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 
-from ..parse import Parser, Text, more, rule
+from ..parse import MILLED_TO, Parser, Text, more, rule
 from .choices_lone import Table, any_of, as_said, when
 from .choices_single import look
 from .choices_solo import token
@@ -204,7 +204,7 @@ SUNDRY: Table = {
         [],
         [
             'Mill(who: You, count: N(3), slot: "all")',
-            f"Choose(from: [In(Graveyard), Among({ALL}), Type(Artifact), "
+            f"Choose(from: [{MILLED_TO}, Among({ALL}), Type(Artifact), "
             'OneOf([ManaValue(Eq, N(2)), ManaValue(Eq, N(3))])], min: N(0), slot: "one")',
             f"Move(what: {ONE}, to: Hand)",
         ],

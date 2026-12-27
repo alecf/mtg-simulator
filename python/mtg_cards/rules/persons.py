@@ -466,10 +466,37 @@ def chosen_and_moved(t: Text, does: list[Tree]) -> tuple[list[Tree], list[Tree]]
     return [choose, as_well(name, it)], [move]
 
 
-def in_steps(who: str, found: list[Tree]) -> list[Tree] | None:
+def chosen_and_discarded(t: Text, who: str, found: list[Tree]) -> list[Tree] | None:
+    """ "Discards any number of cards": all of them choose, and then all discard. [CR 101.4]"""
+    if len(found) < 3:
+        return None
+    choose, discard = found[:2]
+    assert isinstance(choose, Node) and isinstance(discard, Node)
+    if choose.name != "Choose" or discard.name != "Discard" or discard.get("slot") is None:
+        return None
+    it = Node("Slot", [("", choose.get("slot") or [])])
+    if choose.get("who") != THEY or discard.get("who") != THEY or discard.get("these") != it:
+        return None
+    name = t.new_slot()
+    do: Tree = [choose, as_well(name, it)]
+    return [
+        Node("ForEach", [("what", read(who)), ("slot", Node('"they"')), ("do", do)]),
+        Node(
+            "Discard",
+            [("who", read(who)), ("these", slot(name)), ("slot", discard.get("slot") or [])],
+        ),
+    ]
+
+
+def in_steps(t: Text, who: str, found: list[Tree]) -> list[Tree] | None:
     """ "Discards their hand, then draws that many cards": first all discard. [CR 608.2e]"""
     names: list[Tree] = []
     out: list[Tree] = []
+    if first := chosen_and_discarded(t, who, found):
+        gone = found[1]
+        assert isinstance(gone, Node)
+        out, found = first, found[2:]
+        names.append(gone.get("slot") or [])
     for e in found:
         assert isinstance(e, Node)
         name = e.get("slot")
@@ -526,7 +553,7 @@ def they_each(t: Text, who: str, text: str, theirs: bool) -> list[str]:
     if all_search(found) or at_once(found):
         return [write(for_all(e, read(who))) for e in found]
     t.unclear, t.seen = True, None
-    if first := decided_first(t, who, found) or in_steps(who, found):
+    if first := decided_first(t, who, found) or in_steps(t, who, found):
         return [write(e) for e in first]
     return [write(Node("ForEach", [("what", read(who)), ("slot", Node('"they"')), ("do", found)]))]
 
