@@ -168,10 +168,9 @@ COUNTERS = r"[+-]\d/[+-]\d|[a-z]+(?: strike)?"
 PT = r"([+-])(\d+|X)/([+-])(\d+|X)"
 MANA = r"(?:\{[^}]+\})+"
 SELF = r"(?:~|it)"
-#: Damage that is dealt to one object, or to a player, by whatever deals it.
+#: Damage that is dealt to something, by whatever deals it.
 DEALT_ONCE = (
-    r"Damage\(source: \[\], to: \[(?:This|Player|Opponent|Among\((?:You|Host\(This\))\))\]"
-    r"(?:, combat_only: true)?\)"
+    r"Damage\(source: \[\], to: \[.+\](?:, combat_only: true|, combat: (?:Some\()?\w+\)?)?\)"
 )
 PLAYER = (
     r"(?:you|target player|target opponent|each player|each opponent|that player|its controller|"
@@ -2153,7 +2152,12 @@ class Text(State):
                 t.much, t.group = t.much or "TriggeringAmount", t.group or "Triggering"
             count_at_once(t, when)
             # What several sources deal to it at once is damage it is dealt once. [CR 603.2c]
-            once = " dealt " in event and re.fullmatch(DEALT_ONCE, when) and not t.provided
+            # "By a single source" is about what each of them deals.
+            once = (
+                " dealt " in event
+                and re.fullmatch(DEALT_ONCE, when)
+                and (not t.provided or "during: Earlier" in t.provided)
+            )
             extra += "together: true, " if t.together or once else ""
             extra += "by_player: true, " if t.by_player else ""
             if t.per_turn:
