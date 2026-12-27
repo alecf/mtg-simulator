@@ -121,6 +121,7 @@ tests = [
   "crates/cards/tests/rules/wanted_too.rs::an_extra_turn_only_once",
   "crates/cards/tests/rules/wanted_too.rs::extra_turns_are_skipped",
   "python/tests/test_rules_statics_newer.py::test_an_extra_turn_that_is_skipped",
+  "python/tests/test_rules_tail.py::test_a_last_turn",
 ]
 
 ["500.8"]
