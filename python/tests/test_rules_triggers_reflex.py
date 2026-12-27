@@ -150,6 +150,18 @@ def test_dealt_damage_by_a_goblin() -> None:
         assert t.drawn() == cards
 
 
+def test_the_greatest_of_theirs() -> None:
+    name = new(
+        "Reflex Hunter",
+        "Whenever a creature an opponent controls with the greatest power among creatures that player controls dies, "
+        "draw a card.",
+    )
+    for victim, cards in ((GIANT, 1), (BEAR, 0)):
+        t = Table([name], ["Reflex Doom"], [BEAR, GIANT])
+        t.cast("Reflex Doom", victim)
+        assert t.drawn() == cards
+
+
 def test_attacked_with_so_many() -> None:
     name = new(
         "Reflex Navigator",

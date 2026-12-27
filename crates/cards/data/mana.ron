@@ -155,4 +155,33 @@
             ])),
         ])),
     ]),
+    // Mana for mana, for creatures, and for cards.
+    (name: "Boros Signet", mana_cost: "{2}", types: [Artifact], abilities: [
+        Activated(cost: [Mana("{1}"), Tap], body: (effects: [AddMana([Red, White])])),
+    ]),
+    (name: "Azorius Signet", mana_cost: "{2}", types: [Artifact], abilities: [
+        Activated(cost: [Mana("{1}"), Tap], body: (effects: [AddMana([White, Blue])])),
+    ]),
+    (name: "Mystic Gate", types: [Land], abilities: [
+        Activated(cost: [Tap], body: (effects: [AddMana([Colorless])])),
+        Activated(cost: [Mana("{W/U}"), Tap], body: (effects: [
+            AddManaOf(choices: These([White, Blue]), count: N(2)),
+        ])),
+    ]),
+    (name: "Cabal Coffers", types: [Land], abilities: [
+        Activated(cost: [Mana("{2}"), Tap], body: (effects: [
+            AddManaOf(choices: These([Black]), count: Count(All([Subtype("Swamp"), ControlledBy(You)]))),
+        ])),
+    ]),
+    (name: "Phyrexian Altar", mana_cost: "{3}", types: [Artifact], abilities: [
+        Activated(cost: [Sacrifice(what: [Type(Creature)])], body: (effects: [
+            AddManaOf(choices: AnyColor),
+        ])),
+    ]),
+    (name: "Titans' Nest", mana_cost: "{1}{B}{G}{U}", types: [Enchantment], abilities: [
+        Triggered(when: Step(step: Upkeep, whose: You), body: (effects: [Act(act: Surveil, count: N(1))])),
+        Activated(cost: [Exile(what: [In(Graveyard), OwnedBy(You)])], body: (effects: [
+            AddManaOf(choices: These([Colorless]), only: [Cast([Not(Colorless), Not(HasX)])]),
+        ])),
+    ]),
 ]

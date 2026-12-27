@@ -2,7 +2,7 @@
 was written from the texts, the rulings, and the rules."""
 
 import pytest
-from test_rules_choices import Chooser, Mode, refused
+from test_rules_choices import Chooser, Mode, meaning, refused
 from test_rules_choices_alone import against, hand
 from test_rules_choices_solo import counters, my_next
 
@@ -882,11 +882,20 @@ def test_a_commander_unbound() -> None:
         "{T}: The player whose turn it is may end the game.",
         "{T}: Choose target permanent or suspended card. If that permanent or card has a time counter on it, you may "
         "remove a time counter from it or put another time counter on it.",
-        "This creature can't be the target of abilities your opponents control.",
-        "Whenever you activate an ability of a creature, draw a card. This ability triggers only once each turn.",
         "When this creature dies, return it to the battlefield. It's an Aura enchantment with enchant creature you control "
         'and "{G}{W}: Enchanted creature gains indestructible until end of turn," and it loses all other abilities.',
     ],
 )
 def test_what_stays_refused(text: str) -> None:
     refused(text)
+
+
+def test_abilities_alone() -> None:
+    """Not spells, and mana abilities as well. [CR 113.7, 602.1, 605.1a]"""
+    assert "of: Opponents, abilities: true" in meaning(
+        "This creature can't be the target of abilities your opponents control."
+    )
+    found = meaning(
+        "Whenever you activate an ability of a creature, draw a card. This ability triggers only once each turn."
+    )
+    assert "mana: true" in found

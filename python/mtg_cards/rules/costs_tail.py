@@ -90,6 +90,15 @@ def life_for_colors(t: Text, m: re.Match[str]) -> Costs:
 
 
 @line_rule(
+    r"(Dash|Blitz|Flashback|Evoke|Warp|Escape|Spectacle) costs you pay cost ((?:\{\w+\})+) (less|more)(?: for each (.+))?\."
+)
+def costs_you_pay(p: Parser, m: re.Match[str]) -> list[str]:
+    by = f'Less(mana: "{m[2]}")' if m[3] == "less" else f'More([Mana("{m[2]}")])'
+    times = f", times: {Text(p, it='This').each(m[4])}" if m[4] else ""
+    return [f'CostChange(of: Spells(cast_by: You, paid: "{m[1]}"), by: {by}{times})']
+
+
+@line_rule(
     rf"Flashback ((?:{MANA})+)\. This spell costs \{{X\}} (less|more) to cast this way, where X is (.+)\."
 )
 def flashback_for_less(p: Parser, m: re.Match[str]) -> list[str]:
