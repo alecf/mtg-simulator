@@ -1,0 +1,23 @@
+// Court of Cunning | 35f59d48
+(name: "Court of Cunning", mana_cost: "{1}{U}{U}", types: [Enchantment], abilities: [Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [Take(who: You, title: Monarch)])), Triggered(when: Step(step: Upkeep, whose: You), body: (targets: [(what: [Player], min: N(0), max: N(99))], effects: [If(cond: Is(You, [Holds(Monarch)]), then: [Mill(who: Target(0), count: N(10))], or_else: [Mill(who: Target(0), count: N(2))])]))])
+
+- the monarch
+me hand: Court of Cunning
+cast Court of Cunning
+to my upkeep -> opp
+= opp library 19
+= me library 29
+
+- not
+me: Court of Cunning
+start: opp main
+to my upkeep -> me; opp
+= opp library 28
+= me library 28
+
+- nobody
+me: Court of Cunning
+start: opp main
+to my upkeep -> none
+= opp library 30
+= me library 30

@@ -414,6 +414,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/gaps.rs::what_a_given_ability_exiled_comes_back",
   "crates/cards/tests/rules/triggers.rs::a_delayed_trigger",
+  "python/tests/test_rules_triggers.py::test_back_at_the_next_end_step",
 ]
 
 ["603.7a"]
@@ -469,6 +470,7 @@ tests = [
   "crates/cards/tests/rules/triggers.rs::a_delayed_trigger_finds_only_its_object",
   "crates/cards/tests/rules/wanted_too.rs::a_delayed_ability_until_your_next_turn",
   "crates/cards/tests/rules/x.rs::x_of_a_delayed_trigger",
+  "python/tests/test_rules_triggers_more.py::test_back_as_this_leaves",
 ]
 examples = [
   { hash = "911701127fc0", tests = ["crates/cards/tests/rules/examples.rs::exiled_at_the_end_whatever_it_is"] },

@@ -337,13 +337,12 @@ def neither_is_yours(t: Text, m: re.Match[str]) -> str:
 
 
 @rule(
-    r"((?:target opponent|that player|target player) gains control of ([^.\"]+?))\. (?:If|When) they do, "
+    r"((?:target opponent|that player|target player) gains control of ([^.\"]+?))\. If they do, "
     r"([^\"]+)"
 )
 def if_they_gain_it(t: Text, m: re.Match[str]) -> list[str]:
     if " until " in m[1]:
         raise Refused(m[0])
-    n = len(t.targets)
     *before, gain = t.clause(m[1])
     what = re.fullmatch(
         r"Lasting\(what: (This|Target\(\d+\)), does: \[Control\((.+)\)\], until: Forever\)", gain
@@ -353,8 +352,6 @@ def if_they_gain_it(t: Text, m: re.Match[str]) -> list[str]:
     state = t.copy()
     state.known_as = {"they": what[2], "it": what[1]} if what[1] != "This" else {"they": what[2]}
     then = state.effects(m[3].removesuffix(".") + ".")
-    if "When they do" in m[0] and len(state.targets) > max(n, len(t.targets)):
-        raise Refused(m[0])  # Targets of a reflexive ability are chosen later.
     t.targets, t.players, t.slots, t.unclear = state.targets, state.players, state.slots, True
     return [gain, f"If(cond: Is({what[1]}, [ControlledBy({what[2]})]), then: {listing(then)})"]
 

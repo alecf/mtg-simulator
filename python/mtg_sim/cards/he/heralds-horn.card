@@ -1,0 +1,35 @@
+// Herald's Horn | 3366e9ea
+(name: "Herald's Horn", mana_cost: "{3}", types: [Artifact], abilities: [Replace(would: Enter(), does: [First([ChooseWord(from: Any(CreatureType), slot: "type"), Link("type")])]), CostChange(of: Spells(cast_by: You, what: [Type(Creature), Chosen("type")]), by: Less(mana: "{1}")), Triggered(when: Step(step: Upkeep, whose: You), body: (effects: [Reveal(what: Top(), to: You), If(cond: Is(Top(), [Type(Creature), Chosen("type")]), then: [May(then: [Note(what: Top(), slot: "it"), Reveal(what: Slot("it")), Move(what: Slot("it"), to: Hand)])])]))])
+
+- of the type
+me hand: Herald's Horn
+me library: Goblin Piker; Shock
+cast Herald's Horn -> Goblin
+to my upkeep -> yes
+= me hand Goblin Piker
+= opp saw Goblin Piker
+to my draw
+= me hand Goblin Piker; Shock
+
+- declined
+me hand: Herald's Horn
+me library: Goblin Piker
+cast Herald's Horn -> Goblin
+to my upkeep -> no
+= me hand none
+= me saw Goblin Piker
+
+- of another type
+me hand: Herald's Horn
+me library: Hill Giant
+cast Herald's Horn -> Goblin
+to my upkeep
+= me hand none
+= me saw Hill Giant
+
+- not mine
+me hand: Herald's Horn
+me library: Goblin Piker
+cast Herald's Horn -> Goblin
+to opp upkeep
+= me hand none
