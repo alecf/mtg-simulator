@@ -389,7 +389,11 @@ impl GameBuilder {
             }
             let on_battlefield = p.zone == Zone::Battlefield;
             let commands = p.card.stays_in_command_zone() && p.zone == Zone::Command;
-            let printed = [(&LOYALTY, p.card.loyalty), (&DEFENSE, p.card.defense)];
+            // Of the face that is up.
+            let printed = match back {
+                Some(back) => [(&LOYALTY, back.loyalty), (&DEFENSE, back.defense)],
+                None => [(&LOYALTY, p.card.loyalty), (&DEFENSE, p.card.defense)],
+            };
             let card = CardId(cards.len() as u32);
             let mut card_now = Card::new(p.card, p.player, p.zone == Zone::Outside);
             if g.config.commander.is_some() {

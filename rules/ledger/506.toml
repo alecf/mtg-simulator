@@ -227,6 +227,7 @@ hash = "6dd9f53f1407"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/card.rs::holds",
   "crates/engine/src/trigger.rs::causes",
 ]
 tests = [
@@ -234,6 +235,7 @@ tests = [
   "crates/cards/tests/rules/entering_combat.rs::attacking_alone",
   "crates/cards/tests/rules/entering_combat.rs::blocking_alone",
   "crates/cards/tests/rules/entering_combat.rs::cards_that_trigger_on_attacks",
+  "crates/cards/tests/rules/wanted_ways.rs::attacking_alone",
 ]
 
 ["506.6"]

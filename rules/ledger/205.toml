@@ -230,6 +230,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/card_parts.rs::choosing_a_creature_type",
   "crates/cards/tests/rules/card_parts.rs::the_lists_of_subtypes",
+  "crates/cards/tests/rules/more_ways.rs::any_type_but_one",
   "crates/cards/tests/rules/wanted.rs::sharing_a_creature_type",
 ]
 
