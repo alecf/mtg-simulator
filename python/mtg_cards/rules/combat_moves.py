@@ -17,6 +17,7 @@ from ..parse import (
     Refused,
     Said,
     Text,
+    against,
     all_of,
     describes,
     line_rule,
@@ -25,6 +26,7 @@ from ..parse import (
     number,
     objects,
     rule,
+    rule_about,
 )
 from .combat import aim, dealer
 
@@ -78,12 +80,17 @@ def attacked(t: Text, p: str) -> str:
         return "Opponents"
     if p in ("a planeswalker you control", "planeswalkers you control"):
         return PLANESWALKERS
+    if p == "your opponents and/or planeswalkers they control":
+        return "Each([Opponents, All([Type(Planeswalker), ControlledBy(Opponents)])])"
+    if m := re.fullmatch(r"([A-Z][a-z]+)s you control", p):
+        return f"All([Type(Planeswalker), {t.subtype(m[1])}, ControlledBy(You)])"
     return t.player(p)
 
 
 WHOM = (
-    r"you(?: (?:or a|or|and/or) planeswalkers? you control)?|one of your opponents|your opponents|"
-    r"an opponent|a planeswalker you control|that player|enchanted player"
+    r"you(?: (?:or a|or|and/or) planeswalkers? you control)?|one of your opponents|"
+    r"your opponents(?: and/or planeswalkers they control)?|an opponent|a planeswalker you control|"
+    r"[A-Z][a-z]+s you control|that player|enchanted player"
 )
 
 
@@ -165,7 +172,7 @@ def not_blocked_by(
 def blockers(t: Text, p: str) -> list[str]:
     if re.match(rf"(?:more|fewer|{NUM}|all|exactly|at|target)\b", p) or " or more " in p:
         raise Refused(f"blockers {p!r}")
-    return Text(t.cards).filters(re.sub(r" and/or ", " or ", p))
+    return against(t, re.sub(r" and/or ", " or ", p))
 
 
 @more("says", r"can block only (.+)")
@@ -332,13 +339,16 @@ def one_not_other(t: Text, m: re.Match[str]) -> list[str]:
 @rule(r"([^.,\"]+?) can't be blocked this turn except by ([^.,\"]+)")
 def except_by(t: Text, m: re.Match[str]) -> list[str]:
     what = "[This]" if m[1] == "~" else subject(t, m[1])
-    return rules([f"Cant(what: Block(what: [Not({all_of(blockers(t, m[2]))})], whom: {what}))"])
+    those = all_of(blockers(t, m[2]))
+    return rules([rule_about(f"Cant(what: Block(what: [Not({those})], whom: WHAT))", what)])
 
 
 @rule(r"([^.,\"]+?) can't be blocked by ([^.,\"]+) this turn")
 def not_by(t: Text, m: re.Match[str]) -> list[str]:
     what = "[This]" if m[1] == "~" else subject(t, m[1])
-    return rules([f"Cant(what: Block(what: {listing(blockers(t, m[2]))}, whom: {what}))"])
+    return rules(
+        [rule_about(f"Cant(what: Block(what: {listing(blockers(t, m[2]))}, whom: WHAT))", what)]
+    )
 
 
 # ---- What attacking costs ----

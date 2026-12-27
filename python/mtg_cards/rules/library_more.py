@@ -152,6 +152,8 @@ IN_TURN = (
 
 #: What a player does, not an object.
 THEY_DO = "Scry|Surveil|Investigate|Proliferate"
+#: What stands before that in the same parentheses.
+REST = r"(?:[^()]|\([^()]*\))*?\b"
 
 
 @first_rule(
@@ -199,10 +201,10 @@ def each_may(t: Text, m: re.Match[str]) -> list[str]:
             found += rest
     # "Scry 2" says nothing of who does it, which would be you.
     found = [
-        re.sub(rf"Act\(act: ({THEY_DO})(?=[,)])(?!, who: )", rf"Act(act: \1, who: {one}", f)
+        re.sub(rf"Act\(act: ({THEY_DO})(?=[,)])(?!{REST}who: )", rf"Act(act: \1, who: {one}", f)
         for f in found
     ]
-    if re.search(r"Act\(act: \w+(?!, (?:who|what): )[,)]", str(found)):
+    if re.search(rf"Act\(act: \w+(?=[,)])(?!{REST}(?:who|what): )", str(found)):
         raise Refused(f"who does {m[0]!r}")
     if "who: You" in str(found) and " you " not in f" {m[0]} ":
         raise Refused(f"who does {m[0]!r}")

@@ -89,7 +89,9 @@ def attach_to(t: Text, m: re.Match[str]) -> list[str]:
     if "attached" in m[0]:
         raise Refused(m[0])
     # "When ~ enters, attach up to one target Equipment you control to it": the target isn't "it".
-    known = t.thing(m[2]) if m[2] == "it" and not t.targets and "target" in m[1] else None
+    # Nor is it the Equipment in "attach an Equipment you control to it".
+    chosen = re.match(r"an? ", m[1]) or "target" in m[1] and not t.targets
+    known = t.thing(m[2]) if m[2] == "it" and chosen else None
     first, what = on_what(t, m[1])
     if known:
         return [*first, f"Attach(what: {what}, to: {known})"]
@@ -169,14 +171,15 @@ def sacrifice_all(t: Text, m: re.Match[str]) -> list[str]:
     return [f"Sacrifice(who: {who}, what: {listing(t.filters(m[2]))}, count: N(1000))"]
 
 
-@rule(r"sacrifice any number of ((?:other )?[^.]+)")
+@rule(rf"sacrifice (?:any number of|up to ({NUM})) ((?:other )?[^.]+)")
 def sacrifice_some(t: Text, m: re.Match[str]) -> list[str]:
-    if re.search(r"\b(?:each|with total)\b", m[1]):
+    if re.search(r"\b(?:each|with total)\b", m[2]):
         raise Refused(m[0])
-    what = listing([*t.filters(m[1]), "ControlledBy(You)"])
+    what = listing([*t.filters(m[2]), "ControlledBy(You)"])
+    most = t.amount(m[1]) if m[1] else f"Count(All({what}))"
     slot = t.new_slot()
     return [
-        f'Choose(from: {what}, min: N(0), max: Count(All({what})), slot: "{slot}")',
+        f'Choose(from: {what}, min: N(0), max: {most}, slot: "{slot}")',
         f'Sacrifice(who: You, what: [Among(Slot("{slot}"))], count: N(1000))',
     ]
 
@@ -261,6 +264,10 @@ LATER = {
 
 @rule(rf"([^\"]+?) at the beginning of ({'|'.join(LATER)})")
 def done_later(t: Text, m: re.Match[str]) -> list[str]:
+    if n := re.fullmatch(r"[Ii]f ([^,]+), (.+)", m[1]):
+        # Whether it is so is asked now. What can be known only then says so before the time.
+        cond = t.condition(n[1])
+        return [f"If(cond: {cond}, then: {listing(later(t, n[2], LATER[m[2]], new=True))})"]
     return later(t, m[1], LATER[m[2]], new=True)
 
 
