@@ -288,7 +288,7 @@ def riders(t: Text, text: str) -> list[str]:
                 only = spending(t, m[1])
                 add("only", f"only: {listing(only)}")
                 if m[2]:
-                    if len(only) != 1:
+                    if len(only) != 1 or not only[0].startswith("Cast("):
                         raise Refused(s)
                     add(
                         "when",
