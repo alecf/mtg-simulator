@@ -64,6 +64,13 @@ def dressed(how: str, size: int, *more: str) -> str:
 
 
 LINES: dict[str, list[str]] = {
+    # Firespout: one event if both were spent
+    "~ deals 3 damage to each creature without flying if {R} was spent to cast this spell and 3 damage to each creature with flying if "
+    "{G} was spent to cast this spell.": [
+        "Spell(effects: [If(cond: Compare(ManaSpent(Red), Ge, N(1)), then: [Note(what: All([Type(Creature), Not(Has(Flying))]), "
+        'slot: "hit")]), If(cond: Compare(ManaSpent(Green), Ge, N(1)), then: [Note(what: Each([Slot("hit"), '
+        'All([Type(Creature), Has(Flying)])]), slot: "hit")]), Damage(to: Slot("hit"), amount: N(3))])'
+    ],
     # Outpace Oblivion
     "{2}, Sacrifice ~: It deals 2 damage to each player who doesn't have max speed.": [
         'Activated(cost: [Mana("{2}"), Sacrifice(what: [This])], body: (effects: ['
