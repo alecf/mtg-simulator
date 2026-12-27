@@ -524,3 +524,12 @@ def test_what_was_put_there_is_found_again_later() -> None:
       to opp upkeep
       = me graveyard Hill Giant; {once}
     """)
+
+
+def test_the_first_time_is_not_the_first_of_any_kind() -> None:
+    # An earlier attack with less power isn't the first time.
+    refused(
+        "Whenever you attack with creatures with total power 12 or greater for the first time each "
+        "turn, draw a card."
+    )
+    meaning("Whenever you attack for the first time each turn, draw a card.")
