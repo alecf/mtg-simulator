@@ -9,6 +9,8 @@ from itertools import combinations
 from mtg_cards.parse import (
     COLORS,
     COUNTERS,
+    EXILED,
+    GONE,
     MANA,
     NUM,
     Parser,
@@ -697,8 +699,8 @@ def pay_x(t: Text, m: re.Match[str]) -> list[str]:
 def spell_turns_over(t: Text, m: re.Match[str]) -> list[str]:
     with_ = f', counters: [("{m[1]}", N(1))]' if m[1] else ""
     then = [
-        "Move(what: This, to: Exile)",
-        f"Move(what: Now(This), to: Battlefield, under: Owner, transformed: true{with_})",
+        EXILED,
+        f"Move(what: {GONE}, to: Battlefield, under: Owner, transformed: true{with_})",
     ]
     return [f"If(cond: WasCastFrom(Graveyard), then: {listing(then)})"]
 
