@@ -218,7 +218,9 @@ def check_quickly(paths: Sequence[Path]) -> dict[str, list[str]]:
         content = path.read_text(encoding="utf-8")
         try:
             w = library.parse_card(content)
-            problems = [why for t in script.tests_in(w.tests) if (why := script.run(t))]
+            # Those of a card that waits for the engine are for later.
+            tests = script.tests_in(w.tests) if w.ron else []
+            problems = [why for t in tests if (why := script.run(t))]
         except (ValueError, script.Wrong) as e:
             out[path.name] = [str(e)]
             continue
