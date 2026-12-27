@@ -401,7 +401,8 @@ LINES: dict[str, list[str]] = {
     # Kotis, Sibsig Champion
     "Once during each of your turns, you may cast a creature spell from your graveyard by exiling three other cards from your graveyard "
     "in addition to paying its other costs.": [
-        f"MayPlayFrom(from: Graveyard, what: [{CREATURE}], once: true, plus: [Exile(what: [{YARD}, Other], count: N(3))])"
+        f"MayPlayFrom(from: Graveyard, what: [{CREATURE}, Not(Type(Land))], once: true, "
+        f"plus: [Exile(what: [{YARD}, Other], count: N(3))])"
     ],
     "Whenever one or more creatures you control enter, if one or more of them entered from a graveyard or was cast from a graveyard, "
     "put two +1/+1 counters on ~.": [
