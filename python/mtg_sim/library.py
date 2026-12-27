@@ -128,6 +128,12 @@ def definition_in(path: Path) -> str | None:
     return None
 
 
+def waiting(folder: Path | None = None) -> set[str]:
+    """Those whose file says what the engine lacks: there is no right definition of them yet."""
+    without = (p for p in files(folder) if definition_in(p) is None)
+    return {parse_card(p.read_text(encoding="utf-8")).name for p in without}
+
+
 def read(path: Path) -> dict[str, str]:
     """The definitions in a file like `library.ron`."""
     if not path.exists():
