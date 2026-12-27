@@ -165,6 +165,11 @@ COUNTERS = r"[+-]\d/[+-]\d|[a-z]+(?: strike)?"
 PT = r"([+-])(\d+|X)/([+-])(\d+|X)"
 MANA = r"(?:\{[^}]+\})+"
 SELF = r"(?:~|it)"
+#: Damage that is dealt to one object, or to a player, by whatever deals it.
+DEALT_ONCE = (
+    r"Damage\(source: \[\], to: \[(?:This|Player|Opponent|Among\((?:You|Host\(This\))\))\]"
+    r"(?:, combat_only: true)?\)"
+)
 PLAYER = (
     r"(?:you|target player|target opponent|each player|each opponent|that player|its controller|"
     r"its owner|that creature's controller)"
@@ -1573,7 +1578,9 @@ class Text:
                 continue
             if t.provided:
                 extra += f"provided: {both(t.provided)}, "
-            extra += "together: true, " if t.together else ""
+            # What several sources deal to it at once is damage it is dealt once. [CR 603.2c]
+            once = " dealt " in event and re.fullmatch(DEALT_ONCE, when) and not t.provided
+            extra += "together: true, " if t.together or once else ""
             if t.per_turn:
                 if "per_turn" in extra:
                     raise Refused(text)
