@@ -1,0 +1,21 @@
+// Gideon Jura | cb3018d4
+(name: "Gideon Jura", mana_cost: "{3}{W}{W}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Gideon"], loyalty: 6, abilities: [Activated(cost: [Loyalty(N(2))], body: (targets: [(what: [Opponent])], effects: [Rules(rules: [Must(what: Attack(what: [Type(Creature), ControlledBy(Target(0))], whom: Some(This)))], until: EndOfNextTurn(Target(0)))])), Activated(cost: [Loyalty(N(-2))], body: (targets: [(what: [Type(Creature), Tapped])], effects: [Destroy(Target(0))])), Activated(cost: [Loyalty(N(0))], body: (effects: [Lasting(what: This, does: [CardTypes(types: [Creature], keep: true), Subtypes(types: ["Human", "Soldier"], keep: true), Base(power: N(6), toughness: N(6))]), Rules(rules: [Replace(would: Damage(to: [This]), does: [Prevent(None)])])]))])
+
+- they all come
+me: Gideon Jura (loyalty 6)
+opp: Runeclaw Bear; Hill Giant
+activate Gideon Jura #1 -> opp
+= Gideon Jura loyalty 8
+to opp main2
+= Gideon Jura loyalty 3
+= me life 20
+
+- not in the turn after
+me: Gideon Jura (loyalty 6)
+opp: Runeclaw Bear
+activate Gideon Jura #1 -> opp
+to opp main2
+= Gideon Jura loyalty 6
+to my main
+to opp main2
+= Gideon Jura loyalty 6
