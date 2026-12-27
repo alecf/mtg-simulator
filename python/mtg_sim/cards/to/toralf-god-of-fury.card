@@ -1,0 +1,30 @@
+// Toralf, God of Fury | 6a137a54
+(name: "Toralf, God of Fury", mana_cost: "{2}{R}{R}", supertypes: [Legendary], types: [Creature], subtypes: ["God"], power: 5, toughness: 4, abilities: [Keyword(Trample), Triggered(when: Excess(what: [OneOf([Type(Creature), Type(Planeswalker)]), ControlledBy(Opponents)], combat: Some(false)), body: (targets: [(what: [AnyTarget, Not(Among(Triggering))])], effects: [Damage(to: Target(0), amount: TriggeringAmount)]))], other: Modal(name: "Toralf's Hammer", mana_cost: "{1}{R}", supertypes: [Legendary], types: [Artifact], subtypes: ["Equipment"], abilities: [Static(what: [Among(Host(This))], does: [Gain([Activated(cost: [Mana("{1}{R}"), Tap, Unattach(Giver)], body: (targets: [(what: [AnyTarget])], effects: [Damage(source: Giver, to: Target(0), amount: N(3)), Move(what: Giver, to: Hand)]))])]), Static(what: [Among(Host(This))], only_if: Is(Host(This), [Supertype(Legendary)]), does: [Boost(power: N(3))]), Named(word: Equip, cost: [Mana("{1}{R}")])]))
+
+- more damage than needed goes on
+me: Toralf, God of Fury
+me hand: Lightning Strike; Lightning Strike
+opp: Goblin Piker
+cast Lightning Strike -> Goblin Piker; opp
+= opp life 18
+cast Lightning Strike -> opp
+= opp life 15
+
+- the hammer
+me: Memnite; Toralf, God of Fury (transformed) (on Memnite); Isamaru, Hound of Konda
+opp: Hill Giant
+= Memnite 1/1
+activate Memnite -> Hill Giant
+= opp graveyard Hill Giant
+= me hand Toralf, God of Fury
+= Memnite tapped
+
+- on a legend
+me: Toralf, God of Fury (transformed); Isamaru, Hound of Konda
+activate Toralf's Hammer -> Isamaru, Hound of Konda
+= Isamaru, Hound of Konda 5/2
+
+- three damage, not more
+me: Memnite; Toralf, God of Fury (transformed) (on Memnite)
+activate Memnite -> opp
+= opp life 17
