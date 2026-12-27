@@ -5190,8 +5190,12 @@ def against(t: Text, p: str) -> list[str]:
     for `rule_about`."""
     if m := re.fullmatch(r"(.+) with (lesser|greater) power", p):
         cmp = "Lt" if m[2] == "lesser" else "Gt"
-        return [*Text(t.cards).filters(m[1]), f"Power({cmp}, Power(ITSELF))"]
-    return Text(t.cards).filters(p)
+        return [*against(t, m[1]), f"Power({cmp}, Power(ITSELF))"]
+    own = Text(t.cards)
+    found = own.filters(p)
+    if own.targets or own.players:
+        raise Refused(f"targets in {p!r}")
+    return found
 
 
 def rule_about(rule: str, what: str) -> str:
