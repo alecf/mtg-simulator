@@ -106,7 +106,11 @@ def given_away(text: str) -> list[str]:
 
 def link_up(parser: Parser, abilities: list[str]) -> list[str]:
     text = "\n".join(abilities)
-    if EXILED not in text or OWN_LINK.search(text):
+    if EXILED not in text:
+        return abilities
+    if own := OWN_LINK.findall(text):
+        if len(own) > 1:
+            raise Refused("which of them exiled it")
         return abilities
     if re.search(
         r"\b(?:Exile|ExileTop)\((?!what: \[This\])", re.sub(r"what: \[[^\n]*?In\(Exile\)", "", text)

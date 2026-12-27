@@ -197,6 +197,8 @@ def and_as_many(t: Text, m: re.Match[str]) -> list[str]:
     """ "Destroy all enchantments. You gain 2 life for each enchantment destroyed this way"."""
     if not re.match(r"(?:for each [^,]+, )?(?:destroy|sacrifice|tap|untap|exile|you may)\b", m[1]):
         raise Refused(m[0])
+    if t.much and re.search(r"\bthat (?:much|many)\b", m[2]):
+        raise Refused("as much as the event was, or as was done")
     first = t.clause(m[1])
     e = re.fullmatch(r"(Destroy|DestroyForGood|Tap|Untap)\((.+)\)", first[-1])
     s = re.fullmatch(r"Sacrifice\(who: You, .+\)", first[-1])
