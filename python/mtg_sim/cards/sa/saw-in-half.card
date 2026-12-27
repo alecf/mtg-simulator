@@ -1,0 +1,23 @@
+// Saw in Half | 89dba62b
+(name: "Saw in Half", mana_cost: "{2}{B}", types: [Instant], abilities: [Spell(targets: [(what: [Type(Creature)])], effects: [Destroy(Target(0)), If(cond: Happened(when: Moves(what: [Among(Target(0))], from: Battlefield, to: Graveyard)), then: [Create(who: Controller(Target(0)), count: N(2), token: CopyOf(of: Target(0), except: [Is([Base(power: Half(of: Power(Target(0)), up: true), toughness: Half(of: Toughness(Target(0)), up: true))])]))])])])
+
+- two halves for its controller
+me hand: Saw in Half
+opp: Hill Giant
+cast Saw in Half -> Hill Giant
+= opp graveyard Hill Giant
+= opp board Hill Giant; Hill Giant
+= Hill Giant 2/2
+= Hill Giant is token
+
+- other power than toughness
+me hand: Saw in Half
+opp: Craw Wurm
+cast Saw in Half -> Craw Wurm
+= Craw Wurm 3/2
+
+- it doesn't die
+me hand: Saw in Half
+opp: Darksteel Myr
+cast Saw in Half -> Darksteel Myr
+= opp board Darksteel Myr
