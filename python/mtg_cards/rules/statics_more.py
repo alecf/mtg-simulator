@@ -24,7 +24,7 @@ from mtg_cards.parse import (
     rule,
 )
 
-from .costs_spent import the_spell
+from .costs_spent import spell as the_spell
 from .statics import clause, one, whole
 from .statics_combat import creatures
 from .statics_entering import ENTERS, first
@@ -309,7 +309,7 @@ SOURCE = r"(?:(?:an? )?([A-Z][a-z]+?)s?|(?:an )?(artifact)(?: sources?)?|(?:a )?
 def spent_from(t: Text, m: re.Match[str], at: int, spell: str) -> str:
     """ "Mana from a Treasure": how much of it was spent on that. [CR 106.3]"""
     kind = t.subtype(m[at]) if m[at] else f"Type({(m[at + 1] or m[at + 2]).title()})"
-    return f"SpentFrom(of: {the_spell(t).the(spell)}, from: [{kind}])"
+    return f"SpentFrom(of: {the_spell(t, spell)}, from: [{kind}])"
 
 
 @more("each", rf"mana from {SOURCE} (?:that was )?spent to cast (it|~|this spell|that spell)")
@@ -430,13 +430,13 @@ def both_colors(t: Text) -> None:
 @more("condition", r"it's at least one of the chosen colors")
 def one_of_them(t: Text, m: re.Match[str]) -> str:
     both_colors(t)
-    return f'Is({the_spell(t).the("it")}, [OneOf([Chosen("a"), Chosen("b")])])'
+    return f'Is({the_spell(t, "it")}, [OneOf([Chosen("a"), Chosen("b")])])'
 
 
 @more("each", r"of the chosen colors it is")
 def so_many_of_them(t: Text, m: re.Match[str]) -> str:
     both_colors(t)
-    it = the_spell(t).the("it")
+    it = the_spell(t, "it")
     each = (f'If(Is({it}, [Chosen("{x}")]), N(1), N(0))' for x in "ab")
     return f"Sum({listing(each)})"
 
