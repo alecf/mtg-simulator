@@ -206,4 +206,7 @@ mod schemes;
 mod second_look;
 mod vanguards;
 mod variant_corners;
+mod wanted;
+mod wanted_costs;
+mod wanted_too;
 mod worlds;

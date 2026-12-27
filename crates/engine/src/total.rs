@@ -6,7 +6,7 @@ use crate::{
     eval::{Paying, Scope},
     kinds::Has,
     state::Game,
-    types::{Entity, ManaCost, ManaSymbol, ManaType, ObjId, PlayerId},
+    types::{ColorSet, Entity, EnumSet, ManaCost, ManaSymbol, ManaType, ObjId, PlayerId},
 };
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
@@ -136,7 +136,48 @@ impl Game {
             let n = self.count(&c.times, &scope);
             (n > 0).then_some(((from, i, c), n))
         };
-        own.chain(all.iter().cloned()).filter_map(applies).collect()
+        let of_ability = self.changes_said(s).into_iter().filter_map(|(from, i, c)| {
+            // While its targets aren't chosen, whatever they could make it cost less.
+            let hopeful = guess && !matches!(c.by, Adjust::More(_));
+            let holds = |c: &Condition| hopeful && c.about_targets() || self.holds(c, &from);
+            if !c.only_if.as_ref().is_none_or(holds) {
+                return None;
+            }
+            let n = if hopeful && c.times.about_targets() {
+                MANY_TIMES
+            } else {
+                self.count(&c.times, &from)
+            };
+            (n > 0).then_some(((from, i, c), n))
+        });
+        let mut found: Vec<_> = own.chain(all.iter().cloned()).filter_map(applies).collect();
+        found.extend(of_ability);
+        found
+    }
+
+    /// What the ability that is being activated says about its own cost. [CR 601.2f, 602.2b]
+    fn changes_said(&self, s: &Scope) -> Vec<Changer> {
+        let (Paying::Activate { .. }, Some(this)) = (s.paying, s.this) else { return vec![] };
+        let c = self.chars(s.source);
+        let Some(i) = c.position(this) else { return vec![] };
+        let said = c.activated().find(|(n, _)| *n == i).map(|(_, a)| &a.costs[..]);
+        said.unwrap_or_default().iter().map(|c| (s.clone(), i, c.clone())).collect()
+    }
+
+    pub(crate) fn pays_life_for_mana(&self) -> bool {
+        self.working(&[Has::LifeFor]).next().is_some()
+    }
+    /// With the choice to pay life for some of the mana. [CR 118.9]
+    pub(crate) fn with_life_for_mana(&self, p: PlayerId, cost: &mut Vec<Cost>) {
+        let mut colors = ColorSet::EMPTY;
+        for w in self.working(&[Has::LifeFor]).filter(|w| w.you == p) {
+            if let Ability::LifeFor(v) = w.ability {
+                colors = colors.union(EnumSet::of(v));
+            }
+        }
+        if colors != ColorSet::EMPTY {
+            life_for_mana(cost, colors);
+        }
     }
 
     /// The increases, as additional parts of the cost. [CR 601.2f]
@@ -242,6 +283,34 @@ impl Game {
     pub(crate) fn spells_cast(&self, p: PlayerId) -> usize {
         self.turn.cast.iter().filter(|(by, _)| *by == p).count()
     }
+}
+
+/// More than any cost has mana.
+const MANY_TIMES: usize = 99;
+
+fn life_for_mana(cost: &mut Vec<Cost>, colors: ColorSet) {
+    let mut either = vec![];
+    for c in cost.iter_mut() {
+        match c {
+            Cost::Mana(m) => m.0.retain(|symbol| {
+                let one = Cost::Mana(ManaCost(vec![*symbol]));
+                let can = one_of(*symbol, colors);
+                if can {
+                    either.push(Cost::OneOf(vec![vec![one], vec![Cost::Life(Value::N(2))]]));
+                }
+                !can
+            }),
+            Cost::OneOf(v) => v.iter_mut().for_each(|part| life_for_mana(part, colors)),
+            _ => {}
+        }
+    }
+    cost.extend(either);
+}
+/// Whether this symbol is one of these colors, or a hybrid one with one of them in it. What life
+/// can be paid for anyway doesn't need this.
+fn one_of(symbol: ManaSymbol, colors: ColorSet) -> bool {
+    use ManaSymbol::*;
+    !matches!(symbol, Phyrexian(_) | HybridPhyrexian(..)) && symbol.colors().intersects(colors)
 }
 
 pub(crate) fn pad(mana: &mut Vec<Need>, least: usize) {

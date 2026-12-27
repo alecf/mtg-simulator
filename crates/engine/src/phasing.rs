@@ -77,7 +77,8 @@ impl Game {
     /// These phase in, each followed by what phased out with it. [CR 702.26c, 702.26g]
     pub(crate) fn phasing_in(&self, these: &[ObjId], tapped: bool) -> Vec<Event> {
         let mut out = vec![];
-        let mut next: Vec<_> = these.iter().rev().map(|o| (*o, tapped)).collect();
+        let can = |o: &&ObjId| !self.cant_happen(&Event::PhaseIn { obj: **o, tapped });
+        let mut next: Vec<_> = these.iter().rev().filter(can).map(|o| (*o, tapped)).collect();
         while let Some((obj, tapped)) = next.pop() {
             out.push(Event::PhaseIn { obj, tapped });
             let with =
