@@ -1,0 +1,34 @@
+// Narset of the Ancient Way | b586eb12
+(name: "Narset of the Ancient Way", mana_cost: "{1}{U}{R}{W}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Narset"], loyalty: 4, abilities: [Activated(cost: [Loyalty(N(1))], body: (effects: [GainLife(who: You, amount: N(2)), AddManaOf(choices: These([Blue, Red, White]), only: [Cast([Not(Type(Creature))])])])), Activated(cost: [Loyalty(N(-2))], body: (effects: [Draw(who: You), MayPay(cost: [Discard(what: [], slot: "it")], then: [If(cond: Is(Slot("it"), [Not(Type(Land))]), then: [Reflexive(x: ManaValue(Slot("it")), body: (targets: [(what: [OneOf([Type(Creature), Type(Planeswalker)])])], effects: [Damage(to: Target(0), amount: X)]))])])])), Activated(cost: [Loyalty(N(-6))], body: (effects: [Emblem(abilities: [Triggered(when: Casts(who: You, what: [Not(Type(Creature))]), body: (targets: [(what: [AnyTarget])], effects: [Damage(to: Target(0), amount: N(2))]))])]))])
+
+- a Giant is thrown
+me: Narset of the Ancient Way (loyalty 4)
+me hand: Hill Giant
+opp: Shivan Dragon; Mind Stone
+activate Narset of the Ancient Way #2 -> yes; Hill Giant; Shivan Dragon
+= Shivan Dragon damage 4
+= me hand Wastes
+= me graveyard Hill Giant
+= Narset of the Ancient Way loyalty 2
+
+- a planeswalker
+me: Narset of the Ancient Way (loyalty 4)
+me hand: Shock
+opp: Koth of the Hammer (loyalty 3)
+activate Narset of the Ancient Way #2 -> yes; Shock; Koth of the Hammer
+= Koth of the Hammer loyalty 2
+
+- a land
+me: Narset of the Ancient Way (loyalty 4)
+me hand: Shock
+opp: Craw Wurm
+activate Narset of the Ancient Way #2 -> yes; Wastes
+= Craw Wurm damage 0
+= me hand Shock
+
+- nothing
+me: Narset of the Ancient Way (loyalty 4)
+me hand: Shock
+opp: Craw Wurm
+activate Narset of the Ancient Way #2 -> no
+= me hand Shock; Wastes
