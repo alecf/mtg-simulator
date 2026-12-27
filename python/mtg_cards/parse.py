@@ -929,6 +929,8 @@ class Text(State):
             try:
                 if sep.startswith((",", " and")) and re.search(r"\binstead\b", clause):
                     raise Refused(clause)  # The rest would happen in either case.
+                if sep.strip(" .") and re.search(r"\. If you do, [^.]*$", clause):
+                    raise Refused(text)  # The rest would happen even if they don't.
                 if sep in (" and ", ", and ") and re.match(r"[^.]*\bunless\b", rest):
                     raise Refused(text)  # Perhaps only if both aren't to happen.
                 time = OPENS.match(clause) if sep in (" and ", ", and ") else None
@@ -936,6 +938,12 @@ class Text(State):
                     # "Until end of turn, this gets +1/+0 and creatures you control gain trample".
                     rest = time[0] + rest
                 found = state.clause(clause)
+                if (
+                    sep == ", then "
+                    and found
+                    and found[-1].startswith("Delayed(ability: (when: St")
+                ):
+                    raise Refused(text)  # What comes then waits for that time too.
                 fresh = None  # It stays as it was if that wasn't understood.
                 state.gone |= any(f.startswith(LEAVES) for f in found)
                 state.unclear |= any(f.startswith(OTHERS) for f in found)
@@ -6110,7 +6118,8 @@ def own_cost(t: Text, text: str) -> list[str]:
 @rule(r"you may (exile [^.]+ from your graveyard)\. If you do, (.+)")
 @rule(r"((?:sacrifice|discard) [^.]+)\. If you do, (.+)")
 def if_done(t: Text, m: re.Match[str]) -> list[str]:
-    if re.search(REFERS, m[2]) or t.targets:
+    # "Search your library for a creature card, reveal it": that is about what it finds.
+    if re.search(REFERS, m[2]) and not m[2].startswith("search your library for a") or t.targets:
         raise Refused(f"what it is about: {m[2]!r}")
     must = "" if m[0].startswith("you may") else "must: true, "
     paid = own_cost(t, m[1])

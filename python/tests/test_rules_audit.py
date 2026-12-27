@@ -367,3 +367,21 @@ def test_this_creature_is_another_object_once_it_was_exiled() -> None:
       to opp upkeep
       = me board has {name}
     """)
+
+
+def test_what_comes_then_waits_as_long() -> None:
+    galleon = "When ~ attacks, exile it at end of combat, then return it to the battlefield."
+    assert "to: Battlefield)])))" in meaning(galleon)
+    refused("When ~ attacks, exile it at the beginning of the next end step, then draw a card.")
+
+
+def test_all_that_follows_if_you_do_needs_it() -> None:
+    text = (
+        "{1}: Sacrifice a creature. If you do, search your library for a creature card, reveal it, "
+        "put it into your hand, then shuffle."
+    )
+    assert "Shuffle()])]))])" in meaning(text)
+    refused(
+        "{1}: Sacrifice a creature. If you do, exile the top card of your library, then you may "
+        "play it this turn."
+    )
