@@ -1,2 +1,29 @@
 // Zndrsplt's Judgment | 8846a843
-needs: copies of what each of several players chose, all created at the same time, so that they see each other enter
+(name: "Zndrsplt's Judgment", mana_cost: "{4}{U}", types: [Sorcery], abilities: [Spell(effects: [ForEach(what: Players, slot: "p", do: [ChooseWord(from: Named(["friend", "foe"]), slot: "side"), If(cond: Chose("side", "friend"), then: [Note(what: Each([Slot("friends"), Slot("p")]), slot: "friends")], or_else: [Note(what: Each([Slot("foes"), Slot("p")]), slot: "foes")])]), ForEach(what: Slot("friends"), slot: "they", do: [Choose(who: Slot("they"), from: [Type(Creature), ControlledBy(Slot("they"))], slot: "it"), Note(what: Each([Slot("it 2"), Slot("it")]), slot: "it 2"), Note(what: Slot("it"), slot: "it 2", by: Slot("they"))]), Create(who: Slot("friends"), token: CopyOf(of: ChosenBy("it 2", Slot("them")))), ForEach(what: Slot("foes"), slot: "each", do: [Choose(who: Slot("each"), from: [Type(Creature), ControlledBy(Slot("each"))], slot: "foe's"), Note(what: Each([Slot("kept"), Slot("foe's")]), slot: "kept")]), Move(what: Slot("kept"), to: Hand)])])
+
+- friends copy at the same time
+me: Hill Giant
+opp: Memnite; Goblin Piker
+me hand: Zndrsplt's Judgment
+cast Zndrsplt's Judgment -> friend; friend; Memnite
+= me count Hill Giant 2
+= opp count Memnite 2
+= opp count Goblin Piker 1
+
+- foe returns one
+me: Hill Giant
+opp: Memnite; Goblin Piker
+me hand: Zndrsplt's Judgment
+cast Zndrsplt's Judgment -> friend; foe; Memnite
+= me count Hill Giant 2
+= opp board Goblin Piker
+= opp hand Memnite
+
+- all are foes
+me: Hill Giant
+opp: Memnite
+me hand: Zndrsplt's Judgment
+cast Zndrsplt's Judgment -> foe; foe
+= me board none
+= opp board none
+= me hand Hill Giant

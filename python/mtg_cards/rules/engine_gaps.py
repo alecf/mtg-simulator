@@ -166,3 +166,47 @@ def cast_in_all(t: Text, m: re.Match[str]) -> str:
 @more("filters", r"(lands?) that is snow or could produce \{C\}")
 def snow_or_colorless(t: Text, m: re.Match[str]) -> list[str]:
     return [*t.filters(m[1]), "OneOf([Supertype(Snow), CouldProduce(Colorless)])"]
+
+
+# ---- Another cost for an ability ----
+
+ONLY_FIRST = {
+    "equip": ("Equip", "first equip ability you activate", "Activates(who: You, word: Equip)"),
+    "power-up": ("PowerUp", "first power-up ability you activate", "Activates(who: You, word: PowerUp)"),
+    "cycling": ("Cycling", "first card you cycle", "Does(act: Cycle, who: You)"),
+}  # fmt: skip
+
+
+@line_rule(
+    r"(?:As long as ([^.,]+), y|Y)ou may pay (\{[^}]+\}) rather than pay (?:the )?"
+    r"(equip|power-up|cycling) (?:costs|cost of the (.+?) (each turn|during each of your turns))\."
+)
+def other_cost(p: Parser, m: re.Match[str]) -> list[str]:
+    """[CR 118.9, 602.2b]"""
+    word, first, happens = ONLY_FIRST[m[3]]
+    provided = [Text(p).condition(m[1])] if m[1] else []
+    if m[4]:
+        if m[4] != first:
+            raise Refused(m[0])
+        if m[5] != "each turn":
+            provided.append("TurnOf(You)")
+        provided.append(f"Compare(HowOften(when: {happens}), Eq, N(0))")
+    both = provided[0] if len(provided) == 1 else f"AllOf([{', '.join(provided)}])"
+    only_if = f", only_if: {both}" if provided else ""
+    of = f"Abilities(activated_by: You, word: {word})"
+    return [f'MayPayToActivate(of: {of}, cost: [Mana("{m[2]}")]{only_if})']
+
+
+@line_rule(
+    r"You may remove a loyalty counter from a planeswalker you control rather than pay ~'s crew cost\."
+)
+def crewed_with_loyalty(p: Parser, m: re.Match[str]) -> list[str]:
+    cost = 'RemoveCounters(kinds: ["loyalty"], from: [Type(Planeswalker), ControlledBy(You)])'
+    return [
+        f"MayPayToActivate(of: Abilities(activated_by: You, of: [This], word: Crew), cost: [{cost}])"
+    ]
+
+
+@line_rule(r"Creatures you control can boast twice during each of your turns rather than once\.")
+def boast_twice(p: Parser, m: re.Match[str]) -> list[str]:
+    return ["MoreActivations(what: [Type(Creature), ControlledBy(You)], word: Boast)"]

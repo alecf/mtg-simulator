@@ -7,6 +7,7 @@ The effects that are given here are about one of them, `Slot("they")`.
 from __future__ import annotations
 
 import re
+from collections.abc import Collection
 
 from .parse import OF_FACE, Parser, Refused, Text
 from .ron import Node, Tree, nodes, read, write
@@ -21,6 +22,8 @@ TO_THEIRS = {"Move", "Destroy", "Tap", "Untap", "Reveal"}
 THEY = Node("Slot", [("", Node('"they"'))])
 #: Their amounts can differ: "each player loses 1 life for each creature they control".
 FOR_THEM = {"LoseLife", "GainLife", "SetLife", "Damage"}
+#: And so can how many they mill, create, or get. [CR 608.2e]
+SO_MANY = {"Mill", "Create", "PutCounters"}
 THEM = Node("Slot", [("", Node('"them"'))])
 
 
@@ -58,9 +61,12 @@ def at_once(effects: list[Tree]) -> bool:
                 continue
             if e.name == "Damage" and k == "to" and (v == THEY or they_and_theirs(v)):
                 continue
+            own = ("amount", "to") if e.name in FOR_THEM else ("count",)
+            if e.name == "Create" and isinstance(v, Node) and v.name == "CopyOf":
+                own = ("count", "token")
             if (
-                e.name in FOR_THEM
-                and k in ("amount", "to")
+                e.name in FOR_THEM | SO_MANY
+                and k in own
                 and Node("TriggeringAmount") not in nodes(v)
             ):
                 continue
@@ -183,7 +189,8 @@ def in_steps(t: Text, who: str, found: list[Tree]) -> list[Tree] | None:
     out: list[Tree] = []
     #: What was found or chosen, and what it is called with that of all of them.
     names: dict[str, str] = {}
-    shared: set[str] = set()
+    #: How each of them notes what they chose as theirs, and what they do in turn.
+    chose: dict[str, tuple[Node, list[Tree]]] = {}
     for one in found:
         e = renamed_slots(one, names)
         assert isinstance(e, Node)
@@ -194,12 +201,12 @@ def in_steps(t: Text, who: str, found: list[Tree]) -> list[Tree] | None:
             return None
         rest = [n for k, v in alone.fields or [] if k != "who" for n in nodes(v)]
         if e.name == "Choose" and e.get("who") == THEY and isinstance(name, Node):
-            whose = [read(f"{o}({write(THEY)})") for o in ("ControlledBy", "OwnedBy")]
-            if not any(n in whose for n in nodes(e.get("from") or [])):
-                shared.add(name.name)
             names[name.name] = f'"{t.new_slot()}"'
             all_ = names[name.name].strip('"')
-            out.append(in_turn(who, [e, as_well(all_, Node("Slot", [("", name)]))]))
+            one = Node("Slot", [("", name)])
+            theirs = Node("Note", [("what", one), ("slot", Node(names[name.name])), ("by", THEY)])
+            chose[names[name.name]] = theirs, [e, as_well(all_, one)]
+            out.append(in_turn(who, chose[names[name.name]][1]))
             continue
         if e.name == "Note" and isinstance(top := e.get("what"), Node) and top.name == "Top":
             if top.get("of") != THEY or THEY in nodes(top.get("count") or []) or asks:
@@ -213,15 +220,25 @@ def in_steps(t: Text, who: str, found: list[Tree]) -> list[Tree] | None:
             out.append(for_all(e, read(who)))
         elif name is not None:
             return None
-        elif e.name in FOR_THEM and at_once([e]):
-            out.append(for_all(each_ones(e, list(names.values())), read(who)))
+        elif e.name in FOR_THEM | SO_MANY and at_once([e]):
+            for of, (note, does) in chose.items():
+                if Node("Slot", [("", Node(of))]) in asks and note not in does:
+                    does.append(note)
+            out.append(for_all(each_ones(e, list(names.values()), set(chose)), read(who)))
         elif e.name == "Draw":
             # One player after the other in any case. [CR 121.2c]
             out.append(in_turn(who, [each_ones(e, list(names.values()))]))
         elif THEY not in rest and only_with(e, asks):
-            if e.name == "PutCounters" and any(names[x] in write(e) for x in shared):
+            on = e.get("on")
+            if e.name == "PutCounters" and isinstance(on, Node) and on.fields:
                 # Two of them can choose the same one, which then gets a counter from each.
-                raise Refused("how many of them chose it")
+                of = write(on.fields[0][1])
+                if of in chose:
+                    note, does = chose[of]
+                    if note not in does:
+                        does.append(note)
+                    e.set("on", Node("ChosenBy", [("", Node(of)), ("", THEM)]))
+                    e.set("who", read(who))
             out.append(e)
         else:
             return None
@@ -250,13 +267,15 @@ def renamed_slots(v: Tree, names: dict[str, str]) -> Tree:
     return Node(v.name, v.fields and [(k, renamed_slots(x, names)) for k, x in v.fields])
 
 
-def each_ones(v: Tree, names: list[str]) -> Tree:
+def each_ones(v: Tree, names: list[str], chose: Collection[str] = ()) -> Tree:
     """Of what is in these slots, only that of the player who it is about."""
     if isinstance(v, list):
-        return [each_ones(x, names) for x in v]
+        return [each_ones(x, names, chose) for x in v]
+    if v.name == "Slot" and v.fields and write(v.fields[0][1]) in chose:
+        return Node("ChosenBy", [*v.fields, ("", THEY)])
     if v.name == "Slot" and v.fields and write(v.fields[0][1]) in names:
         return Node("Those", [("", v), ("", [Node("OwnedBy", [("", THEY)])])])
-    return Node(v.name, v.fields and [(k, each_ones(x, names)) for k, x in v.fields])
+    return Node(v.name, v.fields and [(k, each_ones(x, names, chose)) for k, x in v.fields])
 
 
 def for_all(v: Tree, who: Tree) -> Tree:
@@ -267,14 +286,15 @@ def for_all(v: Tree, who: Tree) -> Tree:
         return [y for x in v if (y := for_all(x, who)) not in all_]
     if v == THEY:
         return who
-    if v.name in FOR_THEM and v.fields:
+    if v.name in FOR_THEM | SO_MANY and v.fields:
         # What is dealt to a creature is about its controller. [CR 608.2h]
         them = THEM
-        if v.name == "Damage" and v.get("to") != THEY:
+        own = {"SetLife": ("to",), **dict.fromkeys(SO_MANY, ("count", "token"))}.get(v.name, ("amount",))
+        if v.name == "Damage" and v.get("to") != THEY or v.name == "PutCounters" and v.get("on") != THEY:
             them = Node("Each", [("", [THEM, Node("Controller", [("", THEM)])])])
         return Node(
             v.name,
-            [(k, in_place(x, them) if k == "amount" else for_all(x, who)) for k, x in v.fields],
+            [(k, in_place(x, them) if k in own else for_all(x, who)) for k, x in v.fields],
         )
     return Node(v.name, v.fields and [(k, for_all(x, who)) for k, x in v.fields])
 
@@ -510,10 +530,10 @@ def everybody(t: Text, who: str, found: list[Tree]) -> list[Tree]:
 
 #: A loop in which each player does one thing, with a number of their own.
 ONE_THING = re.compile(
-    r'ForEach\(what: (?:Players|Opponents|Those\((?:Players|Opponents), )[^"]*slot: "(\w+)", '
-    r'do: \[(?:(?:LoseLife|GainLife|SetLife|Discard|Sacrifice)\(who|Damage\(to): Slot\("\1"\)'
+    r'ForEach\(what: (?:Players|Opponents|Target\(0\)|Those\((?:Players|Opponents), )[^"]*slot: "(\w+)", '
+    r'do: \[(?:(?:LoseLife|GainLife|SetLife|Discard|Sacrifice|Mill|Create)\(who|Damage\(to): Slot\("\1"\)'
 )
-GROUPS = ("Players", "Opponents", "Those")
+GROUPS = ("Players", "Opponents", "Those", "Target")
 
 
 def together(loop: Node) -> list[Tree]:
@@ -534,6 +554,11 @@ def together(loop: Node) -> list[Tree]:
     if act.name in FOR_THEM and keys in ({whose, "amount"}, {"who", "to"}):
         same = [(k, who if k == whose else swapped(v, one)) for k, v in act.fields or []]
         return [Node(act.name, same)]
+    if act.name in ("Mill", "Create"):
+        if any(n == one for k, v in act.fields or [] if k not in ("who", "count") for n in nodes(v)):
+            return [loop]
+        own = {"who": who, "count": swapped(act.get("count") or read("N(1)"), one)}
+        return [Node(act.name, [(k, own.get(k, v)) for k, v in act.fields or []])]
     what = act.get("what") or []
     if act.name not in ("Discard", "Sacrifice") or keys - {"who", "count", "slot", "what"}:
         return [loop]

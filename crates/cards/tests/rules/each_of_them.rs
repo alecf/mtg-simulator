@@ -3,6 +3,7 @@
 
 use Step::*;
 use mtg_cards::scenario::*;
+use mtg_engine::{decision::{Choice, Reason}, event::Event, types::CardType};
 
 const CARDS: &str = r#"[
   (name: "Bear", types: [Creature], power: 2, toughness: 2),
@@ -69,7 +70,7 @@ fn a_counter_from_each_player() {
         let mut s = s.start(A, PrecombatMain);
         s.cast(A, "Doom").resolve().select(&["Bear Rug"]).select(&[second]);
         let doom = |name| {
-            let all = &s.game().obj(s.permanent(name)).counters;
+            let all = &s.game.obj(s.permanent(name)).counters;
             all.iter().map(|(_, n)| *n).sum::<u32>()
         };
         assert_eq!((doom("Bear Rug"), doom("Bear")), (on_rug, on_bear), "{second}");
@@ -99,8 +100,8 @@ fn tokens_as_large_as_each_hand() {
     let mut s = s.start(A, PrecombatMain);
     s.cast(A, "Hands").resolve();
     for (p, power) in [(A, 1), (B, 3)] {
-        let own = s.game().battlefield().iter().find(|o| s.game().obj(**o).controller == Some(p));
-        assert_eq!(s.game().chars(*own.unwrap()).power, Some(power), "{p:?}");
+        let own = s.game.battlefield().iter().find(|o| s.game.obj(**o).controller == Some(p));
+        assert_eq!(s.game.chars(*own.unwrap()).power, Some(power), "{p:?}");
     }
 }
 // [CR 608.2e]
@@ -119,7 +120,7 @@ fn lands_of_whom_each_attacks() {
     let s = s.battlefield(B, "2 Forest").battlefield(C, "Forest");
     let mut s = s.start(A, PrecombatMain);
     s.attack_at(&[("Bear", "B"), ("Giant", "C")]).cast(A, "Downfall").resolve();
-    let power = |name| s.game().chars(s.permanent(name)).power;
+    let power = |name| s.game.chars(s.permanent(name)).power;
     assert_eq!((power("Bear"), power("Giant")), (Some(4), Some(4)));
 }
 // "A name chosen for this" is any of them. [CR 607.2d]
@@ -128,7 +129,7 @@ fn all_names_that_were_chosen() {
     let s = scene().battlefield(A, "Bear; Giant; Moon");
     let mut s = s.start(A, PrecombatMain);
     let powers =
-        |s: &Play| ["Bear", "Giant"].map(|name| s.game().chars(s.permanent(name)).power.unwrap());
+        |s: &Play| ["Bear", "Giant"].map(|name| s.game.chars(s.permanent(name)).power.unwrap());
     assert_eq!(powers(&s), [2, 3]);
     s.activate("Moon").resolve().pick_name(A, "Bear");
     assert_eq!(powers(&s), [3, 3]);
@@ -143,7 +144,7 @@ fn the_first_equip_ability_for_nothing() {
     let s = scene().battlefield(A, "Bear; Sword; Forge").start(A, PrecombatMain);
     let mut s = s;
     s.activate("Sword").target(&["Bear"]).resolve();
-    assert_eq!(s.game().obj(s.permanent("Sword")).attached, Some(s.permanent("Bear").into()));
+    assert_eq!(s.game.obj(s.permanent("Sword")).attached, Some(s.permanent("Bear").into()));
     assert!(!s.can_activate("Sword"));
     // With enough mana, there is a choice, and only for the first.
     let s = scene().battlefield(A, "Bear; Sword; Forge; 6 Forest");
@@ -169,8 +170,8 @@ fn crewed_with_loyalty() {
     let s = scene().battlefield(A, "Heart; Walker");
     let mut s = s.start(A, PrecombatMain);
     s.activate("Heart").resolve();
-    assert!(s.game().chars(s.permanent("Heart")).is(CardType::Creature));
-    assert_eq!(s.game().chars(s.permanent("Walker")).loyalty, Some(2));
+    assert!(s.game.chars(s.permanent("Heart")).is(CardType::Creature));
+    assert_eq!(s.game.chars(s.permanent("Walker")).loyalty, Some(2));
 }
 // The spell that is cast because of this, and no other. [CR 609.4b]
 #[test]
