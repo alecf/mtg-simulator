@@ -2064,7 +2064,7 @@ impl Game {
                         *n = Value::Times(times, Box::new(n.clone()));
                         out.push(c);
                     }
-                    _ => out.extend(std::iter::repeat_n(c, times.max(0) as usize)),
+                    _ => out.extend(std::iter::repeat_n(c, self.so_often(times.max(0) as usize))),
                 }
             }
         }
@@ -2387,6 +2387,7 @@ impl Game {
         *self = Game {
             log: std::mem::take(&mut self.log),
             decisions: self.decisions,
+            steps: self.steps,
             cards: self.cards.clone(),
             rng: self.rng.clone(),
             shufflers: std::mem::take(&mut self.shufflers),
@@ -3384,7 +3385,7 @@ impl Game {
                     let from = self.payment_candidates(p, c, pick, s);
                     let taps = matches!(c, Cost::TapUntapped(_));
                     let to = if taps { &mut tapped } else { &mut used_up };
-                    to.extend(vec![from; n]);
+                    to.extend(vec![from; self.so_often(n)]);
                 }
                 _ => {}
             }
@@ -3754,7 +3755,7 @@ impl Game {
                     let any: Vec<_> =
                         self.palette_with(choices, s, known).into_iter().map(one).collect();
                     if !any.is_empty() {
-                        out.extend(vec![any; self.count(count, s)]);
+                        out.extend(vec![any; self.so_often(self.count(count, s))]);
                     }
                 }
                 Effect::If { cond, then, or_else } if is_steady_condition(cond) => {

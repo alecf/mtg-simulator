@@ -809,6 +809,9 @@ impl Game {
     }
 
     pub(crate) fn step_events(&mut self, mut f: EventsFrame) {
+        if self.has_no_room(f.items.len()) {
+            return;
+        }
         if f.order.is_none() {
             if !self.settle_items(&mut f) {
                 let first = std::mem::take(&mut f.first);
