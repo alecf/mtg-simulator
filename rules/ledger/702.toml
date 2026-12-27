@@ -572,7 +572,7 @@ status = "implemented"
 code = [
   "crates/engine/src/card.rs::def",
   "crates/engine/src/keywords.rs::variant_of",
-  "crates/engine/src/limits.rs",
+  "crates/engine/src/limits.rs::as_a_spell",
   "crates/engine/src/limits.rs::hidden_from",
 ]
 tests = [
@@ -642,6 +642,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/protecting.rs::indestructible",
+  "crates/cards/tests/rules/wanted_more.rs::what_was_destroyed_this_way",
 ]
 
 ["702.12c"]
@@ -1833,10 +1834,12 @@ tests = [
 hash = "a0cf6db8bc6c"
 status = "implemented"
 code = [
+  "crates/engine/src/announce.rs::step_pay",
   "crates/engine/src/card.rs::battlefield",
 ]
 tests = [
   "crates/cards/tests/rules/keyword_costs.rs::cycles_or_discards",
+  "crates/cards/tests/rules/wanted_more.rs::x_of_cycling",
 ]
 
 ["702.29e"]
@@ -1998,11 +2001,13 @@ tests = [
 hash = "3ce678692b96"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::holds",
   "crates/engine/src/keywords.ron",
 ]
 tests = [
   "crates/cards/tests/rules/casting_keywords.rs::kicker",
   "crates/cards/tests/rules/casting_keywords.rs::multikicker",
+  "crates/cards/tests/rules/wanted_ways.rs::kicked_spells",
 ]
 
 ["702.33e"]
@@ -4863,6 +4868,7 @@ tests = [
   "crates/cards/tests/rules/casting_keywords.rs::dash",
   "crates/cards/tests/rules/casting_keywords.rs::dash_and_dying_or_copying",
   "crates/cards/tests/rules/reviewed_instances.rs::dash_given_to_a_spell",
+  "crates/cards/tests/rules/wanted_ways.rs::only_by_a_keyword",
 ]
 
 ["702.110"]
