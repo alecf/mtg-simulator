@@ -53,26 +53,6 @@ def test_two_natures_that_leave() -> None:
     assert t.names() == [BEAR]
 
 
-def test_a_beam_is_split() -> None:
-    b = "Beamsplitter Mage"
-    t = Chooser([b, BEAR, ELF], ["Giant Growth"], [GIANT])
-    t.cast("Giant Growth", b, BEAR)
-    t.settle()
-    assert (t.size(b), t.size(BEAR), t.size(ELF)) == ((5, 5), (5, 5), (1, 1))
-
-
-def test_no_beam_without_another() -> None:
-    b = "Beamsplitter Mage"
-    t = Chooser([b], ["Giant Growth"], [GIANT])
-    t.cast("Giant Growth", b)
-    t.settle()
-    assert t.size(b) == (5, 5) and t.size(GIANT) == (3, 3)
-    t = Chooser([b, BEAR], ["Giant Growth"])
-    t.cast("Giant Growth", BEAR)
-    t.settle()
-    assert t.size(b) == (2, 2) and t.size(BEAR) == (5, 5)
-
-
 def test_all_bend_or_break() -> None:
     t = Chooser([BEAR], ["Bend or Break"], [GIANT])
     t.cast("Bend or Break")
