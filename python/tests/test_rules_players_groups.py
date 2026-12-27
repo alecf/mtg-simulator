@@ -282,8 +282,8 @@ def test_friends_and_foes() -> None:
         "For each player, choose friend or foe. Each friend returns a creature card from their "
         "graveyard to their hand. Each foe sacrifices a creature of their choice."
     )
-    assert 'Sacrifice(who: Slot("foe"), what: [Type(Creature)])' in ron
-    assert 'ForEach(what: Slot("friend")' in ron
+    assert 'Sacrifice(who: Slot("foes"), what: [Type(Creature)])' in ron
+    assert 'ForEach(what: Slot("friends")' in ron
 
 
 # ---- What "it" is ----

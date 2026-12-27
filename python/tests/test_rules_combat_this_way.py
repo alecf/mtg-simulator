@@ -252,10 +252,10 @@ def test_unless_any_player_pays() -> None:
     t = Table([shade])
     t.activate(shade, yes=False)
     assert t.size(shade) == (3, 3)
-    # Once somebody has paid, nobody else is asked.
+    # Each player may pay, whoever else has.
     t.activate(shade, yes=True)
     assert t.size(shade) == (3, 3)
-    assert t.life() == (18, 20)
+    assert t.life() == (18, 18)
 
 
 def test_return_another() -> None:

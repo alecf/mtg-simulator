@@ -127,4 +127,6 @@ def most(t: Text, m: re.Match[str]) -> list[str]:
         raise Refused(f"among whose: {m[0]!r}")
     how, which = MOST[m[2]]
     size = SIZE[m[3]]
+    # It is one of those that it is compared with.
+    what += [f for f in among if f not in what]
     return [*what, f"{size}({how}, {which}({size}, All({listing(among)})))"]

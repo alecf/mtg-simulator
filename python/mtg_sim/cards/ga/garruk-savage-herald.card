@@ -1,0 +1,34 @@
+// Garruk, Savage Herald | 6a5bb5de
+(name: "Garruk, Savage Herald", mana_cost: "{4}{G}{G}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Garruk"], loyalty: 5, abilities: [Activated(cost: [Loyalty(N(1))], body: (effects: [Note(what: Top(), slot: "it"), Reveal(what: Slot("it")), If(cond: Is(Slot("it"), [Type(Creature)]), then: [Move(what: Slot("it"), to: Hand)], or_else: [Move(what: Slot("it"), to: Library, bottom: true)])])), Activated(cost: [Loyalty(N(-2))], body: (targets: [(what: [Type(Creature), ControlledBy(You)]), (what: [Type(Creature), Not(Among(Target(0)))])], effects: [Damage(source: Target(0), to: Target(1), amount: Power(Target(0)))])), Activated(cost: [Loyalty(N(-7))], body: (effects: [Lasting(what: All([Type(Creature), ControlledBy(You)]), does: [Gain([AssignsAsUnblocked([This])])])]))])
+
+- a creature
+me: Garruk, Savage Herald (loyalty 5)
+me library: Hill Giant; Shock
+activate Garruk, Savage Herald #1
+= me hand Hill Giant
+= opp saw Hill Giant
+= Garruk, Savage Herald loyalty 6
+
+- something else
+me: Garruk, Savage Herald (loyalty 5)
+me library: Shock; Hill Giant
+activate Garruk, Savage Herald #1
+= me hand none
+= me top Hill Giant
+= me library 32
+
+- as though unblocked
+me: Garruk, Savage Herald (loyalty 8); Craw Wurm
+opp: Hill Giant
+activate Garruk, Savage Herald #3
+= Garruk, Savage Herald loyalty 1
+attack Craw Wurm | Hill Giant blocks Craw Wurm -> yes
+= opp life 14
+
+- not in the next turn
+me: Garruk, Savage Herald (loyalty 8); Craw Wurm
+opp: Hill Giant
+activate Garruk, Savage Herald #3
+to my main
+attack Craw Wurm | Hill Giant blocks Craw Wurm
+= opp life 20

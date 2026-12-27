@@ -87,25 +87,13 @@ def each_unless(t: Text, does: str, cost: list[str]) -> list[str]:
     ]
 
 
-@rule(rf"({CLAUSE}) unless (?:any|a) (player|opponent) (pays [^.\"]+)")
-def unless_any(t: Text, m: re.Match[str]) -> list[str]:
-    """In turn, as long as nobody has."""
-    is_single(t, m[1])
-    does, cost = t.clause(m[1]), what_it_costs(t, m[3])
-    who = "Players" if m[2] == "player" else "Opponents"
-    nobody = 'Compare(Count(Slot("paid")), Eq, N(0))'
-    return [
-        f'ForEach(what: {who}, slot: "p", do: [If(cond: {nobody}, then: [MayPay(who: Slot("p"), '
-        f'cost: {listing(cost)}, then: [Note(what: Slot("p"), slot: "paid")])])])',
-        f"If(cond: {nobody}, then: {listing(does)})",
-    ]
-
-
 @rule(
     rf"({CLAUSE}) unless you (return|exile|tap|sacrifice) (?:another ([^.\",]+)|(an? [^.\",]+) other than ~)"
 )
 def unless_you(t: Text, m: re.Match[str]) -> list[str]:
     """What is paid has to be another object than the one that asks for it."""
+    if m[2] == "exile" and "the exiled card" in t.cards.about:
+        raise Refused(m[0])  # That it was exiled as a cost isn't remembered.
     is_single(t, m[1])
     does = t.clause(m[1])
     cost, zone = Text(t.cards).cost(f"{m[2].title()} {m[4] or f'a {m[3]}'}")

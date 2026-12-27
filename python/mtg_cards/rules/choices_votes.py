@@ -217,14 +217,20 @@ def all_who_want(t: Text, who: str, does: str) -> list[str]:
             if not e.startswith("Draw("):
                 raise Refused(f"another number for each: {does!r}")
             # One player draws after the other in any case. [CR 121.2c]
-            found[i] = f'ForEach(what: Slot("did"), slot: "p", do: [{e}])'
+            one = e.replace('Slot("p")', 'Slot("one")')
+            found[i] = f'ForEach(what: Slot("did"), slot: "one", do: [{one}])'
     if they.targets or t.targets:
         raise Refused("targets of an offer")
+    want = 'May(who: Slot("p"), then: [Note(what: Each([Slot("did"), Slot("p")]), slot: "did")])'
+    # Nobody can discard a card they don't have, so they didn't. [CR 608.2d]
+    if any(e.startswith("Discard(") and "these: All(" not in e for e in found):
+        if any(e.startswith("Discard(") and "count:" in e for e in found):
+            raise Refused(f"how many of them can: {does!r}")
+        want = f'If(cond: Is(Slot("p"), [HasCards(Hand, Ge, N(1))]), then: [{want}])'
     t.notes["did"] = "yes"
     t.used_x |= they.used_x
     t.slots = they.slots
     return [
-        f'ForEach(what: {who}, slot: "p", do: [May(who: Slot("p"), then: ['
-        'Note(what: Each([Slot("did"), Slot("p")]), slot: "did")])])',
-        *(e if e.startswith("ForEach(") else e.replace('Slot("p")', 'Slot("did")') for e in found),
+        f'ForEach(what: {who}, slot: "p", do: [{want}])',
+        *(e.replace('Slot("p")', 'Slot("did")') for e in found),
     ]

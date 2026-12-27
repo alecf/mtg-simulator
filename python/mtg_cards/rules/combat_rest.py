@@ -218,7 +218,7 @@ def only_by_equals(t: Text, m: re.Match[str]) -> list[str]:
 
 # ---- Who was attacked ----
 
-BY_YOU = "Happened(when: Attacks(what: [ControlledBy(You)]), to: Other)"
+BY_YOU = "Happened(when: AttacksWith(who: You, whom: [Opponent]), to: Other)"
 
 
 @more("value", r"the number of opponents you attacked this turn")

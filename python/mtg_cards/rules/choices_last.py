@@ -88,7 +88,8 @@ def one_of_each(t: Text, m: re.Match[str]) -> list[str]:
         raise Refused(m[0])
     whose, zone = OF_P[m[3]]
     f = t.filters(m[2])
-    if any(x.startswith("In(") for x in f):
+    # "The greatest among those that player controls": theirs would be left out of the comparison.
+    if any(x.startswith("In(") or "est(" in x for x in f):
         raise Refused(m[2])
     who = "Players" if m[1] == "player" else "Opponents"
     chosen = [
