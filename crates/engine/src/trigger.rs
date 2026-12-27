@@ -98,11 +98,6 @@ pub(crate) struct Before {
     /// The attacking creatures that are blocked, each with the blocking ones.
     blocks: Vec<(ObjId, Vec<ObjId>)>,
 }
-impl Before {
-    fn chars(&self, o: ObjId) -> Option<&Arc<Chars>> {
-        self.sources.iter().find(|x| x.0 == o).map(|x| &x.1)
-    }
-}
 
 impl Game {
     /// Find everything that triggers from a batch just committed. `before` is what there was
@@ -114,16 +109,26 @@ impl Game {
         now.extend(self.revealed_planes(events));
         // With the events that made them trigger, and whether they look back.
         let mut found: Vec<(Vec<usize>, Pending, bool)> = vec![];
-        let new = now.iter().filter(|o| before.chars(**o).is_none());
-        let sources: Vec<_> = before.sources.iter().map(|x| &x.0).chain(new).copied().collect();
-        for source in sources {
+        let old = before.sources.iter().map(|(o, c)| (*o, Some(c)));
+        let mut known: Vec<_> = before.sources.iter().map(|x| x.0).collect();
+        known.sort_unstable();
+        let new = now.iter().filter(|o| known.binary_search(o).is_err()).map(|o| (*o, None));
+        for (source, then) in old.chain(new) {
             let o = self.obj(source);
             // The abilities it has now, and those that it had until then. [CR 603.10]
-            let (had, has) = (before.chars(source), self.chars(source));
-            let had = had.filter(|c| !std::ptr::eq(&***c, has));
+            let has = self.chars(source);
+            let had = then.filter(|c| !std::ptr::eq(&***c, has));
+            // Most of the time none of them is about any of this.
+            let about = |c: &Chars| {
+                let mut parts = c.triggered().flat_map(|(_, a)| a.when.parts());
+                parts.any(|w| w.could_be_one_of(events))
+            };
+            if !about(has) && !had.is_some_and(|c| about(c)) {
+                continue;
+            }
             let still = |c: &Chars, id: AbilityId| c.position(id).is_some();
             let is_now = now.contains(&source);
-            let was = before.chars(source).is_some();
+            let was = then.is_some();
             let lost = had.into_iter().flat_map(|c| {
                 let all = c.triggered().map(move |(i, a)| (c.ability_id(i), i, a));
                 all.filter(|(id, ..)| !still(has, *id)).map(|(id, i, a)| (id, i, a, true, false))
@@ -261,7 +266,7 @@ impl Game {
         }
         // Those that trigger from abilities triggering. [CR 603.3b]
         let mut second = vec![];
-        for &source in &now {
+        for &source in now.iter().filter(|_| !found.is_empty()) {
             let o = self.obj(source);
             let controller = o.controller.unwrap_or(o.owner);
             let scope = Scope::new(source, controller);
@@ -491,7 +496,7 @@ impl Game {
         self.turn.done_once.contains(&(obj, index, player))
     }
     pub(crate) fn count_use(&mut self, obj: ObjId, index: AbilityId) {
-        let used = &mut self.objects.get_mut(obj).used;
+        let used = &mut self.objects.aside(obj).used;
         match used.iter_mut().find(|(i, _)| *i == index) {
             Some((_, n)) => *n += 1,
             None => used.push((index, 1)),
@@ -1063,6 +1068,10 @@ impl Game {
     /// State triggers. Not again while one is waiting or on the stack. [CR 603.8]
     fn notice_states(&mut self, sources: &[ObjId], before: &Before) {
         for &source in sources {
+            let waits = |(_, a): (usize, &Arc<Triggered>)| matches!(a.when, When::State(_));
+            if !self.chars(source).triggered().any(waits) {
+                continue;
+            }
             let chars = self.chars_arc(source);
             let which = |i| chars.ability_id(i);
             for (index, a) in chars.triggered() {
