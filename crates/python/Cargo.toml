@@ -18,6 +18,8 @@ mtg-sim.workspace = true
 pyo3.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+# Games make and drop many small things.
+mimalloc.workspace = true
 
 # Not the workspace lints: PyO3's macros generate unsafe code.
 [lints.clippy]
