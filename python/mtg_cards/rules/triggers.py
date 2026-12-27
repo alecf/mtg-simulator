@@ -258,7 +258,9 @@ def put_somewhere(t: Text, s: Subject, m: re.Match[str]) -> str:
     # What has left the battlefield is looked for where it is now.
     t.moved = froms == ["Battlefield"]
     if froms != ["Battlefield"] and s.card and not s.this:
-        whose = [*whose, "Not(Token)"]
+        # Nor is a copy of a spell a card. [CR 108.2, 707.10]
+        from_stack = any(z in (None, "Stack") for z in froms)
+        whose = [*whose, "Not(Token)", *(["Not(SpellCopy)"] if from_stack else [])]
     w = listing([*s.what, *whose])
     return any_of([f"Moves(what: {w}, {f'from: {z}, ' if z else ''}to: {to})" for z in froms])
 

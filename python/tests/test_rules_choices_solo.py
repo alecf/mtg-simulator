@@ -65,7 +65,6 @@ def test_from_the_land() -> None:
 
 
 def test_oozes() -> None:
-    """Other creatures than the token: the two, and the Printlifter Ooze itself."""
     t = Chooser([BEAR, ELF], ["Printlifter Ooze"])
     t.do(T.CastAs, "Printlifter Ooze")
     d = t.game.decision
@@ -73,6 +72,7 @@ def test_oozes() -> None:
     (up,) = [i for i, o in enumerate(d.kind.options) if isinstance(o, T.TurnFaceUp)]
     t.game.submit(T.Choose(up))
     t.settle()
+    # Other than the token: the Bear, the Elf, and the Ooze that was turned face up.
     assert t.size("Ooze Token") == (3, 3) and "Trample" in t.keywords("Ooze Token")
 
 

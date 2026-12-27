@@ -56,6 +56,13 @@ OF_A_KIND = re.compile(
 )
 
 
+#: "You may exile a card. If you do": what is paid like this is another object afterwards.
+PAID = re.compile(r"(MayPay\(cost: \[Exile\(what: \[[^\[\]]*\])(\)\], then: \[)")
+PAID_AND_LINKED = (
+    r'\1, slot: "paid"\2Note(what: Now(Slot("paid")), slot: "exiled"), Link("exiled"), '
+)
+
+
 def link_one(text: str) -> str:
     """All cards that this ability exiles are linked."""
     out, at = "", 0
@@ -115,31 +122,41 @@ def given_away(text: str) -> list[str]:
     return out
 
 
+def to_others(ability: str) -> list[str]:
+    """What it gives to other objects. What it gives to itself is as if it were printed there."""
+    if ability.startswith("Static(what: [This], "):
+        return [x for g in given_away(ability) for x in given_away(g[g.index("(") + 1 :])]
+    return given_away(ability)
+
+
 def link_up(parser: Parser, abilities: list[str]) -> list[str]:
     text = "\n".join(abilities)
     if EXILED not in text:
         return abilities
-    others = [a for a in abilities if not a.startswith("Static(what: [This]")]
     if "exiled with this emblem" in parser.about or any(
-        EXILED in x for a in others for x in given_away(a)
+        EXILED in x for a in abilities for x in to_others(a)
     ):
         raise Refused("which object exiled it")
-    if "face_down: " in text and OF_A_KIND.search(text):
+    if re.search(r"to: Exile(?:, \w+: [^,()]+)*, face_down: ", text) and OF_A_KIND.search(text):
         raise Refused("what a face-down card is like")
     if own := OWN_LINK.findall(text):
         # Hideaway twice is the same link twice, unless only one of the two cards is meant.
         twice = "Hideaway" in own[0] and "the exiled card" not in parser.about
-        if len(set(own)) > 1 or len(own) > 1 and not twice:
+        # What says so itself, however often, keeps all of them in one place.
+        same = {*own} == {'Link("exiled")'} or twice and len({*own}) == 1
+        if len(own) > 1 and not same:
             raise Refused("which of them exiled it")
         return abilities
     if re.search(
         r"\b(?:Exile|ExileTop)\((?!what: \[This\])", re.sub(r"what: \[[^\n]*?In\(Exile\)", "", text)
-    ) and (re.search(r"\bcost: \[[^\n]*\bExile\(what: \[(?!This\])", text)):
+    ) and (re.search(r"\bcost: \[[^\n]*\bExile\(what: \[(?!This\])", PAID.sub("", text))):
         raise Refused("what is exiled as a cost")
     if re.search(r"\bAdditionalCost\(\[[^\n]*\bExile\(", text):
         raise Refused("what is exiled as a cost")
-    out = [link_one(a) for a in abilities]
-    if 'Link("exiled")' not in str(out):
+    out = [PAID.sub(PAID_AND_LINKED, link_one(a)) for a in abilities]
+    if 'Link("exiled")' in str(out):
+        parser.exiles_first = True
+    elif not parser.exiles_first:
         raise Refused("nothing is exiled with it")
     return out
 
@@ -318,7 +335,7 @@ def so_much_exiled(t: Text, m: re.Match[str]) -> list[str]:
 VERBS = r"create|return|put|~ becomes|have ~ become"
 
 
-@rule(rf"((?:{VERBS}) .*?)(?<!target )\ban? ((?:(?!target)\w+ )*card exiled with ~)( .+)?")
+@rule(rf"((?:{VERBS}) .*?)(?<!target )\ban? ((?:(?!target|of)\w+ )*card exiled with ~)(,? .+)?")
 def with_one(t: Text, m: re.Match[str]) -> list[str]:
     """ "Create a token that's a copy of a card exiled with ~": which one is chosen now."""
     slot, there = t.new_slot(), "the exiled card"
