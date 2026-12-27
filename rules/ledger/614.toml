@@ -55,6 +55,7 @@ tests = [
   "crates/cards/tests/rules/entering.rs::enters_tapped",
   "crates/cards/tests/rules/entering.rs::enters_with_counters",
   "crates/cards/tests/rules/entering.rs::primal_clay",
+  "python/tests/test_rules_statics.py::test_counters_if_something_is_so",
 ]
 
 ["614.1d"]
@@ -328,6 +329,8 @@ tests = [
   "crates/cards/tests/rules/fine_points.rs::the_order_of_a_copy",
   "crates/cards/tests/rules/interactions.rs::entering_under_humility",
   "crates/cards/tests/rules/tokens.rs::a_token_that_would_enter_specially_does_not_come_back",
+  "python/tests/test_rules_statics.py::test_tapped_only_for_the_opponents",
+  "python/tests/test_rules_statics.py::test_what_only_others_enter_with",
 ]
 examples = [
   { hash = "a3349a53e7f8", tests = ["crates/cards/tests/rules/protecting.rs::tokens_of_voice_of_all"] },

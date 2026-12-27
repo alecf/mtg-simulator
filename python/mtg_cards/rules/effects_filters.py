@@ -41,6 +41,11 @@ def with_as_much(t: Text, m: re.Match[str]) -> list[str]:
     if re.match(r"\w+ or\b", m[4]):
         raise Refused(m[0])
     text, where = m[4], ""
+    if own := re.match(r"(?:its|their) (?:base )?(power|toughness|mana value)\b", text):
+        # The number is that of each of these, and not of what has the ability.
+        if (m[2], m[3], own[0], text) != ("toughness", "greater than", "its power", "its power"):
+            raise Refused(m[0])
+        return [*t.filters(m[1]), "TougherThanStrong"]
     # "... equal to ~'s power from your graveyard": the end belongs to the card.
     n = re.fullmatch(r"(.+?)( (?:in|from) (?:your|a) graveyard)", text)
     if n and "card" in m[1]:
