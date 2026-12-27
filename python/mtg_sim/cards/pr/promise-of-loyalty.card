@@ -1,0 +1,16 @@
+// Promise of Loyalty | 2a5edb81
+(name: "Promise of Loyalty", mana_cost: "{4}{W}", types: [Sorcery], abilities: [Spell(effects: [ForEach(what: Players, slot: "they", do: [Choose(who: Slot("they"), from: [Type(Creature), ControlledBy(Slot("they"))], slot: "one"), Note(what: Each([Slot("kept"), Slot("one")]), slot: "kept")]), PutCounters(kind: "vow", on: Slot("kept")), Sacrifice(who: Players, what: [Type(Creature), Not(Among(Slot("kept")))], count: Count(All([Type(Creature)]))), ForEach(what: Slot("kept"), slot: "it", do: [Rules(rules: [Cant(what: Attack(what: [Among(Slot("it"))], whom: Each([You, All([Type(Planeswalker), ControlledBy(You)])])))], until: While(Is(Slot("it"), [HasCounter("vow")])))])])])
+
+- one each
+me: Hill Giant; Memnite
+me hand: Promise of Loyalty
+opp: Craw Wurm; Grizzly Bears; Mind Stone
+cast Promise of Loyalty -> Memnite; Craw Wurm
+= me board Memnite
+= Memnite vow 1
+= opp board Craw Wurm; Mind Stone
+= Craw Wurm vow 1
+to opp main
+= opp cant attack Craw Wurm
+to my main
+= me can attack Memnite
