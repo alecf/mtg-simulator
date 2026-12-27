@@ -55,12 +55,20 @@ def test_effects(text: str, expected: str) -> None:
     assert expected in meaning(text, SPELL)
 
 
+def test_both_at_end_of_combat() -> None:
+    found = meaning(
+        "When ~ attacks, at end of combat, sacrifice it and it deals 5 damage to you.", "Creature"
+    )
+    # The damage waits as long as the sacrifice does.
+    assert (
+        "body: (effects: [Sacrifice(who: You, what: [This]), Damage(to: You, amount: N(5))])"
+        in found.partition("Delayed(")[2]
+    )
+
+
 @pytest.mark.parametrize(
     ("text", "types"),
     [
-        # The other half would happen at once.
-        ("When ~ attacks, at end of combat, sacrifice it and it deals 5 damage to you.",
-         "Creature"),
         # The creature that has this is dealt the damage or another one is.
         ("If damage would be dealt to ~, prevent that damage. When it does, draw a card.",
          "Creature"),
