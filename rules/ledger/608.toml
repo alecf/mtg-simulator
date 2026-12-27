@@ -69,6 +69,7 @@ tests = [
   "crates/cards/tests/rules/spells.rs::one_of_two_targets_is_gone",
   "crates/cards/tests/rules/spells.rs::the_only_target_is_gone",
   "crates/cards/tests/rules/text.rs::changing_a_spell",
+  "crates/cards/tests/rules/wanted_costs.rs::what_it_blocked_as_it_was_sacrificed",
 ]
 examples = [
   { hash = "81124384adb4", tests = ["crates/cards/tests/rules/examples.rs::a_spell_whose_target_is_illegal"] },
@@ -110,6 +111,8 @@ tests = [
   "crates/cards/tests/rules/spells.rs::divided_damage",
   "crates/cards/tests/rules/spells.rs::putting_cards_back",
   "crates/cards/tests/rules/text.rs::which_words",
+  "crates/cards/tests/rules/wanted.rs::one_of_each",
+  "crates/cards/tests/rules/wanted.rs::sharing_a_creature_type",
 ]
 examples = [
   { hash = "95b88256aa83", tests = ["crates/cards/tests/rules/costs.rs::an_impossible_option_during_resolution"] },
@@ -181,10 +184,12 @@ status = "implemented"
 code = [
   "crates/engine/src/card.rs::you",
   "crates/engine/src/eval.rs::attacks_of",
+  "crates/engine/src/eval.rs::quality",
   "crates/engine/src/eval.rs::value",
   "crates/engine/src/event.rs::carry_out_batch",
   "crates/engine/src/event.rs::fall",
   "crates/engine/src/resolve.rs::carry_out",
+  "crates/engine/src/resolve.rs::tokens_of",
   "crates/engine/src/state.rs::plan",
 ]
 tests = [
@@ -202,6 +207,8 @@ tests = [
   "crates/cards/tests/rules/tokens.rs::tokens_of_variable_size",
   "crates/cards/tests/rules/totals.rs::terror_of_the_peaks",
   "crates/cards/tests/rules/triggers.rs::gaining_life",
+  "crates/cards/tests/rules/wanted_costs.rs::what_it_blocked_as_it_was_sacrificed",
+  "crates/cards/tests/rules/wanted_costs.rs::what_it_fought_as_it_died",
 ]
 
 ["608.2i"]
