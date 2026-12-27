@@ -14,7 +14,6 @@ from mtg_cards.parse import (
     Parser,
     Refused,
     Text,
-    count,
     line_rule,
     listing,
     more,
@@ -218,7 +217,7 @@ def none_of_those(t: Text, m: re.Match[str]) -> str:
     return f"Not(Exists({listing([*Text(t.cards).filters(m[1]), 'ControlledBy(You)'])}))"
 
 
-@more("condition", rf"((?:\{{[WUBRGC]\}})+) was spent to cast (~|it|this spell)")
+@more("condition", r"((?:\{[WUBRGC]\})+) was spent to cast (~|it|this spell)")
 def mana_was_spent(t: Text, m: re.Match[str]) -> str:
     symbols = re.findall(r"[WUBRGC]", m[1])
     names = {"W": "White", "U": "Blue", "B": "Black", "R": "Red", "G": "Green", "C": "Colorless"}
@@ -890,6 +889,3 @@ def may_as_long_as(p: Parser, m: re.Match[str]) -> list[str]:
     if len(found) != 1 or not found[0].startswith(MAY):
         raise Refused(m[0])
     return [f"Static(what: [This], only_if: {cond}, does: [Gain({listing(found)})])"]
-
-
-assert count and MANA  # Used in patterns.
