@@ -347,10 +347,12 @@ def deed(t: Text, act: Tree) -> tuple[list[Tree], str, list[str], str] | None:
             many.add("N(1)")
             continue
         who, what = one.get("who"), one.get("what") or []
-        if keys - {"who", "what", "count"} or who not in (None, THEY) or "Slot" in n:
+        if keys - {"who", "what", "count", "slot"} or who not in (None, THEY) or "Slot" in n:
             return None
         assert isinstance(what, list)
-        gone = t.new_slot()
+        named = one.get("slot")
+        # What it has been called already is for what comes later.
+        gone = write(named).strip('"') if named else t.new_slot()
         many.add(n)
         whose = "ControlledBy" if one.name == "Sacrifice" else "OwnedBy"
         mine = read(f"{whose}({write(THEY)})")
@@ -423,6 +425,9 @@ def offered(t: Text, who: str, first: Node, yes: str = "") -> list[Tree] | None:
         act, then = then[0], then[1:]
     else:
         return None
+    named = act.get("slot") if isinstance(act, Node) else None
+    if named and Node("Slot", [("", named)]) in nodes([*then, *other]):
+        return None  # By then that is what all of them did it with.
     found = deed(t, act)
     if not found:
         if first.name == "MayPay":

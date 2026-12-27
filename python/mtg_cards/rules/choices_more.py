@@ -179,8 +179,9 @@ def difference(t: Text, m: re.Match[str]) -> str:
     )
     if len(said) != 1 or about.count("the difference") != 1:
         raise Refused(m[0])
-    p = said[0]
+    p, subject = said[0], t.subject
     big, small = compared(t, p)
+    t.subject = subject  # Whom it is about isn't who draws so many.
     return f"Sum([{big}, Times(-1, {small})])"
 
 

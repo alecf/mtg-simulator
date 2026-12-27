@@ -413,6 +413,7 @@ def all_may_search(t: Text, m: re.Match[str]) -> list[str]:
     def one(state: Text, who: str) -> list[str]:
         text = f"search their library for {m[1]}, put it onto the battlefield{m[2]}, then shuffle."
         said = text.replace("their", "your") if who == "You" else f"each opponent may {text}"
+        state.subject = None
         found = state.effects(said)
         if (
             len(found) != 3
