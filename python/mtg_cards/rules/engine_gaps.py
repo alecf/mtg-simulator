@@ -69,8 +69,10 @@ def mutated(t: Text, m: re.Match[str]) -> str:
 
 @line_rule(r"Flashback costs (you|your opponents) pay cost (\{\d+\}) (less|more)\.(?: (.+))?")
 def flashback_costs(p: Parser, m: re.Match[str]) -> list[str]:
+    if m[3] == "less":
+        raise Refused(m[0])  # See `named_costs`.
     who = "You" if m[1] == "you" else "Opponents"
-    by = f'Less(mana: "{m[2]}")' if m[3] == "less" else f'More([Mana("{m[2]}")])'
+    by = f'More([Mana("{m[2]}")])'
     found = [f'CostChange(of: Spells(cast_by: {who}, paid: "Flashback"), by: {by})']
     if not m[4]:
         return found
