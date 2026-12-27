@@ -3,41 +3,14 @@
 ["400.1"]
 hash = "ee16e62fcbea"
 status = "implemented"
-code = [
-  "crates/engine/src/state.rs",
-]
-tests = [
-  "crates/cards/tests/rules/ante.rs::starting_a_game_for_ante",
-  "crates/cards/tests/rules/setup.rs::opening_hands_and_life",
-]
 
 ["400.2"]
 hash = "feb11c525114"
 status = "implemented"
-code = [
-  "crates/engine/src/observe.rs::observe",
-  "crates/engine/src/state.rs::is_hidden",
-]
-tests = [
-  "crates/cards/tests/rules/ante.rs::starting_a_game_for_ante",
-  "crates/cards/tests/rules/corners.rs::following_the_cards_of_a_hand",
-  "crates/cards/tests/rules/interface.rs::a_known_card_put_back_unseen",
-  "crates/cards/tests/rules/interface.rs::who_knows_a_card_in_hand",
-  "crates/cards/tests/rules/libraries.rs::hands_played_revealed",
-  "crates/cards/tests/rules/setup.rs::hidden_zones_are_hidden",
-  "crates/cards/tests/rules/setup.rs::public_zones_are_public",
-]
 
 ["400.3"]
 hash = "19bf45572162"
 status = "implemented"
-code = [
-  "crates/engine/src/ante.rs::now_owned_by",
-  "crates/engine/src/event.rs::move_object",
-]
-tests = [
-  "crates/cards/tests/rules/zones.rs::cards_go_to_their_owner",
-]
 
 ["400.4"]
 hash = "22dc2cc14a54"
@@ -47,88 +20,26 @@ note = "Heading of 400.4a and 400.4b."
 ["400.4a"]
 hash = "2cba36e970d0"
 status = "implemented"
-code = [
-  "crates/engine/src/resolve.rs::carry_out",
-]
-tests = [
-  "crates/cards/tests/rules/card_parts.rs::instants_and_sorceries_stay_where_they_are",
-]
 
 ["400.4b"]
 hash = "771839031e46"
 status = "implemented"
-code = [
-  "crates/engine/src/casual.rs::must_stay",
-  "crates/engine/src/casual.rs::stays_in_command_zone",
-]
-tests = [
-  "crates/cards/tests/rules/conspiracies.rs::never_leaving",
-  "crates/cards/tests/rules/planes.rs::what_a_plane_does",
-  "crates/cards/tests/rules/schemes.rs::never_leaving",
-  "crates/cards/tests/rules/vanguards.rs::never_leaving",
-]
 
 ["400.5"]
 hash = "917f10be5e1a"
 status = "implemented"
-code = [
-  "crates/engine/src/state.rs::wears_off",
-]
-tests = [
-  "crates/cards/tests/rules/zones.rs::the_graveyard",
-]
 
 ["400.6"]
 hash = "5a70ab7bc2b8"
 status = "implemented"
-code = [
-  "crates/engine/src/decision.rs",
-  "crates/engine/src/event.rs",
-  "crates/engine/src/event.rs::crossing",
-  "crates/engine/src/replace.rs::moves_source",
-]
-tests = [
-  "crates/cards/tests/rules/leftovers.rs::exquisite_archangel",
-]
 examples = [
-  { hash = "6d872cd0316a", tests = ["crates/cards/tests/rules/leftovers.rs::exquisite_archangel"] },
+  { hash = "6d872cd0316a", tests = [] },
 ]
 
 ["400.7"]
 hash = "9ec31ef2bc42"
 status = "implemented"
-code = [
-  "crates/engine/src/card.rs::is_none_given",
-  "crates/engine/src/choosing.rs::is_used_mode",
-  "crates/engine/src/event.rs",
-  "crates/engine/src/event.rs::move_object",
-  "crates/engine/src/past.rs::it_happened_to",
-  "crates/engine/src/state.rs::works_in",
-  "crates/engine/src/trigger.rs::remembered",
-]
 tests = [
-  "crates/cards/tests/rules/abilities.rs::keeping_what_makes_more_trigger_than_before",
-  "crates/cards/tests/rules/abilities.rs::the_card_is_no_longer_there",
-  "crates/cards/tests/rules/auras.rs::the_aura_card_is_gone_too",
-  "crates/cards/tests/rules/casting.rs::a_new_object_in_every_zone",
-  "crates/cards/tests/rules/casting_keywords.rs::dash_and_dying_or_copying",
-  "crates/cards/tests/rules/counters.rs::counters_are_lost_with_a_change_of_zones",
-  "crates/cards/tests/rules/crew_keywords.rs::exhaust",
-  "crates/cards/tests/rules/crew_keywords.rs::offspring_not_paid",
-  "crates/cards/tests/rules/details.rs::counters_on_something_that_is_gone",
-  "crates/cards/tests/rules/details.rs::the_card_that_was_drawn",
-  "crates/cards/tests/rules/details.rs::to_the_bottom_of_a_library",
-  "crates/cards/tests/rules/hidden_keywords.rs::ninjutsu_without_the_card",
-  "crates/cards/tests/rules/later_keywords.rs::epochrasite",
-  "crates/cards/tests/rules/more_ways.rs::a_milled_card_that_is_shuffled_in",
-  "crates/cards/tests/rules/reviewed_keywords.rs::earthbend_twice_returns_once",
-  "crates/cards/tests/rules/reviewed_keywords.rs::evoke_flickered",
-  "crates/cards/tests/rules/reviewed_keywords.rs::persist_and_undying",
-  "crates/cards/tests/rules/spells.rs::a_returned_creature_is_not_the_target",
-  "crates/cards/tests/rules/spells.rs::the_only_target_is_gone",
-  "crates/cards/tests/rules/triggers.rs::a_delayed_trigger_finds_only_its_object",
-  "crates/cards/tests/rules/wanted.rs::a_mode_never_chosen",
-  "crates/cards/tests/rules/wanted_costs.rs::a_card_that_costs_more_no_longer",
   "python/tests/test_audit_read4.py::test_a_returned_creature_is_another_one",
   "python/tests/test_audit_read4.py::test_only_what_was_exiled_comes_back",
   "python/tests/test_rules_tail.py::test_living_and_dead_change_places",
@@ -139,139 +50,53 @@ tests = [
 ["400.7a"]
 hash = "f31e8019bd99"
 status = "implemented"
-code = [
-  "crates/engine/src/event.rs::move_object",
-]
-tests = [
-  "crates/cards/tests/rules/copies.rs::aethersnatch",
-  "crates/cards/tests/rules/making.rs::hall_of_the_bandit_lord",
-  "crates/cards/tests/rules/text.rs::changing_a_permanent_spell",
-]
 
 ["400.7b"]
 hash = "1791c7cb6038"
 status = "implemented"
-code = [
-  "crates/engine/src/card.rs::def",
-  "crates/engine/src/event.rs::move_object",
-  "crates/engine/src/limits.rs::used",
-]
 tests = [
-  "crates/cards/tests/rules/leftovers.rs::a_spell_cast_with_serra_paragon",
   "python/tests/test_rules_statics_last.py::test_it_comes_attached",
 ]
 
 ["400.7c"]
 hash = "90277894761a"
 status = "implemented"
-code = [
-  "crates/engine/src/event.rs::move_object",
-]
-tests = [
-  "crates/cards/tests/rules/leftovers.rs::a_permanent_spell_as_a_source",
-]
 
 ["400.7d"]
 hash = "60c9cb9e1ad5"
 status = "implemented"
-code = [
-  "crates/engine/src/card.rs::holds",
-  "crates/engine/src/eval.rs::paid_costs",
-  "crates/engine/src/state.rs::cast_with",
-]
-tests = [
-  "crates/cards/tests/rules/costs.rs::an_optional_cost",
-  "crates/cards/tests/rules/outside.rs::retriever_phoenix",
-]
 
 ["400.7e"]
 hash = "102cc8ad19d1"
 status = "implemented"
-code = [
-  "crates/engine/src/card.rs::you",
-  "crates/engine/src/eval.rs::all_refs",
-]
-tests = [
-  "crates/cards/tests/rules/auras.rs::the_enchanted_creature_leaves",
-]
 
 ["400.7f"]
 hash = "2f23f5bcec3c"
 status = "implemented"
-code = [
-  "crates/engine/src/eval.rs::all_refs",
-]
 tests = [
-  "crates/cards/tests/rules/auras.rs::returning_attached_to_the_same_card",
   "python/tests/test_audit_read3.py::test_the_aura_comes_back_only_from_the_graveyard",
 ]
 
 ["400.7g"]
 hash = "6a1de1899598"
 status = "implemented"
-code = [
-  "crates/engine/src/announce.rs",
-  "crates/engine/src/announce.rs::propose_object",
-  "crates/engine/src/announce.rs::step_announce",
-]
-tests = [
-  "crates/cards/tests/rules/casting_keywords.rs::gained_flashback",
-  "crates/cards/tests/rules/casting_keywords.rs::underworld_breach",
-  "crates/cards/tests/rules/more_ways.rs::an_alternative_cost_that_a_card_was_given",
-  "crates/cards/tests/rules/reviewed_instances.rs::flashback_given_and_printed",
-]
 
 ["400.7h"]
 hash = "1448738aab9d"
 status = "implemented"
-code = [
-  "crates/engine/src/eval.rs::all_refs",
-  "crates/engine/src/limits.rs::affects",
-  "crates/engine/src/limits.rs::find_on_stack",
-]
-tests = [
-  "crates/cards/tests/rules/leftovers.rs::a_spell_cast_with_serra_paragon",
-  "crates/cards/tests/rules/leftovers.rs::torrential_gearhulk",
-  "crates/cards/tests/rules/wanted_costs.rs::a_card_that_costs_more_from_exile",
-  "crates/cards/tests/rules/wanted_costs.rs::a_card_that_costs_more_no_longer",
-  "crates/cards/tests/rules/wanted_costs.rs::a_spell_that_is_exiled_after_it_was_cast",
-  "crates/cards/tests/rules/wanted_costs.rs::mana_of_any_type_for_the_card_that_was_exiled",
-]
 
 ["400.7i"]
 hash = "e004c0d3863e"
 status = "implemented"
-code = [
-  "crates/engine/src/announce.rs::step_land",
-  "crates/engine/src/card.rs::def",
-  "crates/engine/src/limits.rs::used",
-]
-tests = [
-  "crates/cards/tests/rules/leftovers.rs::a_land_played_with_serra_paragon",
-  "crates/cards/tests/rules/small_words.rs::once_from_exile",
-]
 
 ["400.7j"]
 hash = "5bc40e92dfdd"
 status = "implemented"
-code = [
-  "crates/engine/src/eval.rs::all_refs",
-]
-tests = [
-  "crates/cards/tests/rules/leftovers.rs::finding_what_the_spell_moved",
-]
 
 ["400.7k"]
 hash = "340b33788607"
 status = "implemented"
-code = [
-  "crates/engine/src/card.rs::any",
-  "crates/engine/src/eval.rs::follow",
-  "crates/engine/src/event.rs",
-  "crates/engine/src/state.rs::works_in",
-]
 tests = [
-  "crates/cards/tests/rules/mode_keywords.rs::madness_and_what_refers_to_the_card",
   "python/tests/test_rules_triggers.py::test_all_that_returned_are_exiled_later",
   "python/tests/test_rules_triggers.py::test_what_was_moved_is_what_is_there",
 ]
@@ -279,65 +104,26 @@ tests = [
 ["400.7m"]
 hash = "643dba4801cc"
 status = "implemented"
-code = [
-  "crates/engine/src/event.rs::move_object",
-]
-tests = [
-  "crates/cards/tests/rules/stickers.rs::granted_a_word",
-  "crates/cards/tests/rules/stickers.rs::stickers_and_zones",
-]
 
 ["400.8"]
 hash = "74ca7005720d"
 status = "implemented"
-code = [
-  "crates/engine/src/event.rs",
-]
-tests = [
-  "crates/cards/tests/rules/zones.rs::exiling_an_exiled_card",
-]
 
 ["400.9"]
 hash = "890d008c1be3"
 status = "implemented"
-code = [
-  "crates/engine/src/casual.rs::finished_schemes",
-]
-tests = [
-  "crates/cards/tests/rules/schemes.rs::ongoing_schemes",
-]
 
 ["400.10"]
 hash = "e4cdada65459"
 status = "implemented"
-code = [
-  "crates/engine/src/event.rs",
-]
-tests = [
-  "crates/cards/tests/rules/ante.rs::from_the_command_zone_to_the_command_zone",
-]
 
 ["400.11"]
 hash = "8a7f35107bb2"
 status = "implemented"
-code = [
-  "crates/engine/src/state.rs",
-]
-tests = [
-  "crates/cards/tests/rules/outside.rs::sideboards_are_private",
-]
 
 ["400.11a"]
 hash = "e7d22d64ee88"
 status = "implemented"
-code = [
-  "crates/engine/src/game.rs::sideboard",
-  "crates/engine/src/state.rs",
-  "crates/engine/src/state.rs::wears_off",
-]
-tests = [
-  "crates/cards/tests/rules/outside.rs::sideboards_are_private",
-]
 
 ["400.11b"]
 hash = "f34391f4b965"
@@ -345,28 +131,11 @@ status = "implemented"
 code = [
   "crates/engine/src/actions.ron",
 ]
-tests = [
-  "crates/cards/tests/rules/outside.rs::death_wish",
-  "crates/cards/tests/rules/outside.rs::living_wish",
-  "crates/sim/tests/properties.rs::games_with_sideboards_keep_every_promise",
-]
 
 ["400.11c"]
 hash = "ae411d9330c6"
 status = "implemented"
-code = [
-  "crates/engine/src/state.rs::wears_off",
-]
-tests = [
-  "crates/cards/tests/rules/outside.rs::characteristics_outside_the_game",
-]
 
 ["400.12"]
 hash = "6358fb2caa27"
 status = "implemented"
-code = [
-  "crates/engine/src/card.rs::you",
-]
-tests = [
-  "crates/cards/tests/rules/libraries.rs::timetwister",
-]

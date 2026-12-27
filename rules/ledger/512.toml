@@ -3,9 +3,3 @@
 ["512.1"]
 hash = "045ca032af27"
 status = "implemented"
-code = [
-  "crates/engine/src/state.rs::wears_off",
-]
-tests = [
-  "crates/cards/tests/rules/turns.rs::a_whole_turn",
-]

@@ -3,84 +3,26 @@
 ["500.1"]
 hash = "6b18ae083a4b"
 status = "implemented"
-code = [
-  "crates/engine/src/card.rs::def",
-  "crates/engine/src/frame.rs::step_turn",
-  "crates/engine/src/state.rs::plan",
-  "crates/engine/src/state.rs::wears_off",
-]
-tests = [
-  "crates/cards/tests/rules/turns.rs::a_whole_turn",
-]
 
 ["500.2"]
 hash = "b8d33fb0b2f1"
 status = "implemented"
-code = [
-  "crates/engine/src/frame.rs::step_turn",
-]
-tests = [
-  "crates/cards/tests/rules/entering_combat.rs::who_gets_priority_when",
-  "crates/cards/tests/rules/turns.rs::passes_must_be_in_succession",
-]
 
 ["500.3"]
 hash = "fadb8cea960a"
 status = "implemented"
-code = [
-  "crates/engine/src/frame.rs::step_turn",
-]
-tests = [
-  "crates/cards/tests/rules/entering_combat.rs::who_gets_priority_when",
-]
 
 ["500.4"]
 hash = "c886180d4804"
 status = "implemented"
-code = [
-  "crates/engine/src/card.rs::zero",
-  "crates/engine/src/event.rs::apply",
-  "crates/engine/src/layers.rs::layer",
-]
-tests = [
-  "crates/cards/tests/rules/actions.rs::niko_light_of_hope",
-  "crates/cards/tests/rules/doing.rs::jeering_homunculus",
-  "crates/cards/tests/rules/for_a_time.rs::enter_the_infinite",
-  "crates/cards/tests/rules/layers.rs::until_your_next_turn_and_until_its_end",
-  "crates/cards/tests/rules/skipping.rs::until_a_turn_that_is_skipped",
-  "crates/cards/tests/rules/two_headed.rs::until_the_next_turn_of_the_team",
-]
 
 ["500.5"]
 hash = "e1388cba361b"
 status = "implemented"
-code = [
-  "crates/engine/src/card.rs::any",
-  "crates/engine/src/card.rs::def",
-  "crates/engine/src/event.rs::mana_after",
-  "crates/engine/src/frame.rs::step_step",
-  "crates/engine/src/state.rs::wears_off",
-]
-tests = [
-  "crates/cards/tests/rules/gaps.rs::mana_that_stays",
-  "crates/cards/tests/rules/layers.rs::switching_power_and_toughness",
-  "crates/cards/tests/rules/turns.rs::both_mana_pools_empty",
-  "crates/cards/tests/rules/turns.rs::unspent_mana_empties_after_a_main_phase",
-  "crates/cards/tests/rules/turns.rs::unspent_mana_empties_between_steps",
-  "crates/cards/tests/rules/wanted_more.rs::mana_that_is_kept",
-]
 
 ["500.5a"]
 hash = "af26a391171c"
 status = "implemented"
-code = [
-  "crates/engine/src/card.rs::zero",
-  "crates/engine/src/event.rs::apply",
-  "crates/engine/src/layers.rs::layer",
-]
-tests = [
-  "crates/cards/tests/rules/layers.rs::switching_power_and_toughness",
-]
 
 ["500.5b"]
 hash = "67217f13a845"
@@ -90,36 +32,11 @@ note = "A cross-reference to 514.2."
 ["500.6"]
 hash = "b50236229372"
 status = "implemented"
-code = [
-  "crates/engine/src/frame.rs::step_step",
-]
-tests = [
-  "crates/cards/tests/rules/entering_combat.rs::at_the_beginning_of_a_step",
-]
 
 ["500.7"]
 hash = "6dc3fe7fb19d"
 status = "implemented"
-code = [
-  "crates/engine/src/card.rs::any",
-  "crates/engine/src/card.rs::def",
-  "crates/engine/src/event.rs",
-  "crates/engine/src/frame.rs::step_turn",
-  "crates/engine/src/observe.rs",
-  "crates/engine/src/resolve.rs::carry_out",
-  "crates/engine/src/rounds.rs",
-  "crates/engine/src/state.rs::plan",
-  "crates/engine/src/teams.rs::next_regular",
-]
 tests = [
-  "crates/cards/tests/rules/autotap.rs::rounds",
-  "crates/cards/tests/rules/entering_combat.rs::an_extra_turn_for_each_player",
-  "crates/cards/tests/rules/entering_combat.rs::extra_turns",
-  "crates/cards/tests/rules/skipping.rs::an_extra_turn_is_skipped",
-  "crates/cards/tests/rules/skipping.rs::savor_the_moment",
-  "crates/cards/tests/rules/wanted_last.rs::an_extra_turn_with_an_end",
-  "crates/cards/tests/rules/wanted_too.rs::an_extra_turn_only_once",
-  "crates/cards/tests/rules/wanted_too.rs::extra_turns_are_skipped",
   "python/tests/test_rules_statics_newer.py::test_an_extra_turn_that_is_skipped",
   "python/tests/test_rules_tail.py::test_a_last_turn",
 ]
@@ -127,85 +44,26 @@ tests = [
 ["500.8"]
 hash = "22e614da8b0c"
 status = "implemented"
-code = [
-  "crates/engine/src/card.rs::any",
-  "crates/engine/src/event.rs",
-  "crates/engine/src/event.rs::apply",
-  "crates/engine/src/resolve.rs::carry_out",
-]
-tests = [
-  "crates/cards/tests/rules/entering_combat.rs::another_combat_and_main_phase",
-  "crates/cards/tests/rules/entering_combat.rs::aurelia",
-  "crates/cards/tests/rules/entering_combat.rs::the_added_phases_come_first",
-  "crates/cards/tests/rules/entering_combat.rs::the_most_recent_phase_comes_first",
-  "crates/cards/tests/rules/fine_points.rs::an_extra_phase_in_an_extra_phase",
-  "crates/cards/tests/rules/skipping.rs::a_second_combat_phase",
-  "crates/cards/tests/rules/small_words.rs::a_combat_after_the_main_phase",
-  "crates/cards/tests/rules/wanted_last.rs::each_extra_combat_has_its_own",
-]
 
 ["500.9"]
 hash = "af126d8b55ce"
 status = "implemented"
-code = [
-  "crates/engine/src/card.rs::any",
-  "crates/engine/src/card.rs::zero",
-  "crates/engine/src/event.rs",
-  "crates/engine/src/resolve.rs::carry_out",
-]
-tests = [
-  "crates/cards/tests/rules/entering_combat.rs::an_additional_upkeep_step",
-  "crates/cards/tests/rules/second_look.rs::additional_steps_in_reverse_order",
-  "crates/cards/tests/rules/second_look.rs::an_additional_step_before_another",
-]
 
 ["500.10"]
 hash = "1167bff4b816"
 status = "implemented"
-code = [
-  "crates/engine/src/card.rs::zero",
-  "crates/engine/src/event.rs",
-  "crates/engine/src/resolve.rs::carry_out",
-]
-tests = [
-  "crates/cards/tests/rules/entering_combat.rs::obeka",
-]
 examples = [
-  { hash = "0542be85ba40", tests = ["crates/cards/tests/rules/entering_combat.rs::obeka"] },
+  { hash = "0542be85ba40", tests = [] },
 ]
 
 ["500.10a"]
 hash = "7a95fa95db5d"
 status = "implemented"
-code = [
-  "crates/engine/src/card.rs::any",
-  "crates/engine/src/resolve.rs::carry_out",
-]
-tests = [
-  "crates/cards/tests/rules/entering_combat.rs::additional_phases_in_an_opponents_turn",
-]
 
 ["500.11"]
 hash = "d363cf8a625e"
 status = "implemented"
-code = [
-  "crates/engine/src/frame.rs::step",
-  "crates/engine/src/frame.rs::step_step",
-]
-tests = [
-  "crates/cards/tests/rules/entering_combat.rs::obeka",
-  "crates/cards/tests/rules/setup.rs::first_player_skips_their_first_draw_step",
-  "crates/cards/tests/rules/skipping.rs::eon_hub",
-  "crates/cards/tests/rules/skipping.rs::fatigue",
-  "crates/cards/tests/rules/skipping.rs::moment_of_silence",
-]
 
 ["500.12"]
 hash = "1ca763c388cf"
 status = "implemented"
-code = [
-  "crates/engine/src/frame.rs::step_turn",
-]
-tests = [
-  "crates/cards/tests/rules/entering_combat.rs::who_gets_priority_when",
-]
