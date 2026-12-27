@@ -686,6 +686,57 @@ def test_choices_of_the_defending_player() -> None:
         assert (t.life()[1], t.names(player=1)) == (life, [])
 
 
+def on_the_stack(t: Table, name: str) -> None:
+    """Its ability is activated and paid for, and hasn't resolved yet."""
+    t.game.submit(T.Choose(t.options(T.Activate, name)[0]))
+    while (d := t.game.decision) and d.reason != "Priority":
+        t.answer([], True, False)
+
+
+def test_only_abilities_of_such_a_source_are_countered() -> None:
+    """[CR 113.7]"""
+    add(
+        card("Gain Relic", "{1}: You gain 1 life.", "Artifact"),
+        card("Gain Cub", "{1}: You gain 1 life."),
+        card("Gain Golem", "{1}: You gain 1 life.", "Artifact Creature — Bear"),
+    )
+    rust = spell(
+        "Relic Rust", "Counter target activated ability from an artifact source.", "Instant"
+    )
+    for source, life in (("Gain Relic", 0), ("Gain Golem", 0), ("Gain Cub", 1)):
+        t = Table([source], [rust])
+        before = t.life()[0]
+        on_the_stack(t, source)
+        assert len(t.options(T.Cast, rust)) == (0 if life else 1), source
+        if not life:
+            t.cast(rust)
+        else:
+            t.settle()
+        assert t.life()[0] == before + life, source
+
+
+def test_crafted_with_red_spells() -> None:
+    """[CR 702.167a] Only red ones count, and nothing that is neither an instant nor a sorcery."""
+    front = card(
+        "Red Vein", "Craft with four or more red instant and/or sorcery cards {1}{R}", "Artifact"
+    )
+    back = card("Red Heart", "{T}: You gain 1 life.", "Artifact", color_indicator=["R"])
+    add(
+        two("transform", front, back),
+        card("Red Bolt", "You gain 1 life.", "Instant", mana_cost="{R}"),
+        card("Red Call", "You gain 1 life.", "Sorcery", mana_cost="{R}"),
+        card("Red Cub", "", mana_cost="{R}"),
+    )
+    reds = ["Red Bolt", "Red Bolt", "Red Call"]
+    t = Table(["Red Vein"], graveyard=[*reds, "Plain Spell", "Red Cub"])
+    assert t.options(T.Activate, "Red Vein") == []
+    t = Table(["Red Vein"], graveyard=[*reds, "Red Call", "Plain Spell", "Red Cub"])
+    t.activate("Red Vein")
+    assert t.names() == ["Red Heart"]
+    assert t.names("exile") == sorted([*reds, "Red Call"])
+    assert t.names("graveyard") == ["Plain Spell", "Red Cub"]
+
+
 def test_what_stays_refused() -> None:
     for text in (
         "Exile target creature until this Saga leaves the battlefield. Return two cards exiled with it.",

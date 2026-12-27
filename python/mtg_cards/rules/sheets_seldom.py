@@ -76,6 +76,8 @@ def greatest_given_up(t: Text, m: re.Match[str]) -> list[str]:
 )
 def grows_and_gains(t: Text, m: re.Match[str]) -> list[str]:
     """ "It" is what was targeted, not a card that was milled."""
+    if t.when.startswith("Moves(what: [This]") and "•" not in t.cards.about:
+        raise Refused("which one is 'it'")
     out = t.effects(m[1] + ".")
     t.seen, t.unclear = None, False
     it = only_target(t)
