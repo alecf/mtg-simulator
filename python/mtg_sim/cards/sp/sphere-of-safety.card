@@ -1,0 +1,28 @@
+// Sphere of Safety | d6061f34
+// despite: X is `times`, and `AttackCost` is about creatures
+(name: "Sphere of Safety", mana_cost: "{4}{W}", types: [Enchantment], abilities: [AttackCost(whom: Each([You, All([Type(Planeswalker), ControlledBy(You)])]), cost: [Mana("{1}")], times: Count(All([Type(Enchantment), ControlledBy(You)])))])
+
+- two enchantments, two attackers
+me: Sphere of Safety; Glorious Anthem
+opp: Hill Giant; Memnite; Propaganda
+opp lands: 4 Mountain
+start: opp main
+opp attack Hill Giant; Memnite
+= me life 16
+= opp untapped 0
+
+- too little for the second
+me: Sphere of Safety; Glorious Anthem
+opp: Hill Giant
+opp lands: Mountain
+start: opp main
+= opp cant attack Hill Giant
+
+- a planeswalker
+me: Sphere of Safety; Jace Beleren (loyalty 5)
+opp: Hill Giant
+opp lands: Mountain
+start: opp main
+opp attack Hill Giant at Jace Beleren
+= Jace Beleren loyalty 2
+= opp untapped 0
