@@ -77,9 +77,9 @@ def link_one(text: str) -> str:
         elif re.match(r"(?:Now\()?This\b", first):
             out += whole
         elif m[0] == "ExileUntilLeaves(":
-            if not re.fullmatch(r"(?:Target\(\d+\)|Triggering)\)?", first):
+            if not (one := re.match(r'(Target\(\d+\)|Triggering|Slot\("[^"]+"\))\)?$', first)):
                 raise Refused(f"what is exiled: {first}")
-            slot = f'Note(what: Those(Now({re.match(r"Target.[0-9]+.|Triggering", first)[0]}), [In(Exile)]), slot: "exiled")'  # type: ignore[index]
+            slot = f'Note(what: Those(Now({one[1]}), [In(Exile)]), slot: "exiled")'
             out += f'{whole}, {slot}, Link("exiled")'
         elif m[0] == "ExileUntil(":
             raise Refused("which of them are exiled with it")
