@@ -1,0 +1,21 @@
+// Sorin, Lord of Innistrad | f739d54f
+(name: "Sorin, Lord of Innistrad", mana_cost: "{2}{W}{B}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Sorin"], loyalty: 3, abilities: [Activated(cost: [Loyalty(N(1))], body: (effects: [Create(token: New(colors: [Black], types: [Creature], subtypes: ["Vampire"], power: N(1), toughness: N(1), abilities: [Keyword(Lifelink)]))])), Activated(cost: [Loyalty(N(-2))], body: (effects: [Emblem(abilities: [Static(what: [Type(Creature), ControlledBy(You)], does: [Boost(power: N(1))])])])), Activated(cost: [Loyalty(N(-6))], body: (targets: [(what: [OneOf([Type(Creature), AllOf([Type(Planeswalker), Other])])], min: N(0), max: N(3))], effects: [Note(what: Target(0), slot: "those"), Destroy(Target(0)), Move(what: Those(Now(Slot("those")), [In(Graveyard)]), to: Battlefield, under: You)]))])
+
+- three come over
+me: Sorin, Lord of Innistrad (loyalty 7)
+opp: Hill Giant; Craw Wurm; Koth of the Hammer (loyalty 3); Runeclaw Bear
+= activate Sorin, Lord of Innistrad #3 targets Hill Giant; Craw Wurm; Koth of the Hammer; Runeclaw Bear (0 to 3)
+activate Sorin, Lord of Innistrad #3 -> Hill Giant; Craw Wurm; Koth of the Hammer
+= me board Sorin, Lord of Innistrad; Hill Giant; Craw Wurm; Koth of the Hammer
+= opp board Runeclaw Bear
+= Sorin, Lord of Innistrad loyalty 1
+
+- what isn't destroyed stays
+me: Sorin, Lord of Innistrad (loyalty 6)
+opp: Darksteel Myr; Hill Giant
+opp graveyard: Craw Wurm
+= activate Sorin, Lord of Innistrad #3 targets Darksteel Myr; Hill Giant (0 to 2)
+activate Sorin, Lord of Innistrad #3 -> Darksteel Myr; Hill Giant
+= opp board Darksteel Myr
+= me board Hill Giant
+= opp graveyard Craw Wurm

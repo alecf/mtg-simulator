@@ -1,0 +1,16 @@
+// Teferi, Timeless Voyager | ca4f3c0a
+(name: "Teferi, Timeless Voyager", mana_cost: "{4}{U}{U}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Teferi"], loyalty: 4, abilities: [Activated(cost: [Loyalty(N(1))], body: (effects: [Draw(who: You)])), Activated(cost: [Loyalty(N(-3))], body: (targets: [(what: [Type(Creature)])], effects: [Move(what: Target(0), to: Library)])), Activated(cost: [Loyalty(N(-8))], body: (targets: [(what: [Opponent])], effects: [Note(what: All([Type(Creature), ControlledBy(Target(0))]), slot: "gone"), Phase(out: Slot("gone")), Rules(rules: [Cant(what: PhaseIn([Among(Slot("gone"))]))], until: EndOfNextTurn(You))]))])
+
+- away for two of their turns
+me: Teferi, Timeless Voyager (loyalty 9); Craw Wurm
+opp: Hill Giant; Mind Stone
+activate Teferi, Timeless Voyager #3 -> opp
+= Teferi, Timeless Voyager loyalty 1
+= opp board Mind Stone
+= me board has Craw Wurm
+to opp main
+= opp board Mind Stone
+to my main
+= opp board Mind Stone
+to opp main
+= opp board Hill Giant; Mind Stone
