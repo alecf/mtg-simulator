@@ -856,7 +856,7 @@ class Text:
                         found[-1] = found[-1][:-1] + ', slot: "made")'
                     for name_it in NAMED_LATER:
                         found = name_it(found, more)
-                    found = found + more
+                    found = rest_first(found + more)
             except Refused as e:
                 # The shortest clause that isn't understood says the most.
                 failed = e
@@ -5007,6 +5007,19 @@ def refers(refs: str) -> set[str]:
 def about_these(found: list[str]) -> set[str]:
     """What effects are about, except for what they find or choose themselves."""
     return {x for x in refers(str(found)) if not x.startswith("Slot(")}
+
+
+def rest_first(effects: list[str]) -> list[str]:
+    """What is put on top of a library is another object from then on, so "the rest", which is what
+    isn't that, has to go first. [CR 400.7]"""
+    out = list(effects)
+    for i in range(len(out) - 1):
+        rest = re.match(
+            r"Move\(what: Those\(Slot\(.*, to: (?:Graveyard|Exile|Hand|Library, bottom)", out[i + 1]
+        )
+        if rest and re.fullmatch(r'Arrange\(Slot\("[^"]+"\)\)', out[i]):
+            out[i], out[i + 1] = out[i + 1], out[i]
+    return out
 
 
 def goes_on(t: Text, clause: str, found: list[str], new: bool) -> bool:
