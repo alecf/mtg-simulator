@@ -1,0 +1,20 @@
+// Kaito, Bane of Nightmares | 83ad889c
+// untested: a test can't show that a third card isn't looked at; all else was changed in turn
+(name: "Kaito, Bane of Nightmares", mana_cost: "{2}{U}{B}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Kaito"], loyalty: 4, abilities: [Named(word: Ninjutsu, cost: [Mana("{1}{U}{B}")]), Static(what: [This], only_if: AllOf([TurnOf(You), Compare(Counters("loyalty", This), Ge, N(1))]), does: [CardTypes(types: [Creature]), Subtypes(types: ["Ninja"]), Base(power: N(3), toughness: N(4)), Gain([Keyword(Hexproof)])]), Activated(cost: [Loyalty(N(1))], body: (effects: [Emblem(abilities: [Static(what: [Subtype("Ninja"), ControlledBy(You)], does: [Boost(power: N(1), toughness: N(1))])])])), Activated(cost: [Loyalty(N(0))], body: (effects: [Act(act: Surveil, count: N(2)), Draw(who: You, count: Count(All([Opponent, Happened(when: LosesLife(who: Players), to: Player)])))])), Activated(cost: [Loyalty(N(-2))], body: (targets: [(what: [Type(Creature)])], effects: [Tap(Target(0)), PutCounters(kind: "stun", count: N(2), on: Target(0))]))])
+
+- somebody lost life
+me: Kaito, Bane of Nightmares (loyalty 4)
+me hand: Shock
+me library: Hill Giant; Island; Craw Wurm; Mind Stone
+cast Shock -> opp
+activate Kaito, Bane of Nightmares #2 -> Hill Giant; Island
+= me hand Craw Wurm
+= Kaito, Bane of Nightmares loyalty 4
+
+- nobody but you
+me: Kaito, Bane of Nightmares (loyalty 4)
+me hand: Shock
+me library: Hill Giant; Island; Craw Wurm
+cast Shock -> me
+activate Kaito, Bane of Nightmares #2
+= me hand none

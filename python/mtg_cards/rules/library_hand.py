@@ -107,7 +107,7 @@ def draws(t: Text, m: re.Match[str]) -> list[str]:
 @rule(rf"((?:{WHO} )?(?:may )?draws? [^.]*?cards?) at the beginning of the next turn's upkeep")
 def draw_later(t: Text, m: re.Match[str]) -> list[str]:
     """The oldest way to draw a card."""
-    if t.much:
+    if "that many" in m[1]:
         raise Refused(m[0])
     u = deepcopy(t)
     found = u.clause(m[1])

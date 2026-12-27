@@ -1,0 +1,14 @@
+// Karn, Living Legacy | 1a02ccb2
+(name: "Karn, Living Legacy", mana_cost: "{4}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Karn"], loyalty: 4, abilities: [Activated(cost: [Loyalty(N(1))], body: (effects: [Create(token: Named(Powerstone), tapped: true)])), Activated(cost: [Loyalty(N(-1))], body: (effects: [MayPay(cost: [Mana("{X}")], choose_x: true, then: [Note(what: Top(count: X), slot: "those"), Reveal(what: Slot("those"), to: You), Choose(from: [In(Library), Among(Slot("those"))], slot: "it"), Move(what: Slot("it"), to: Hand), Move(what: Those(Slot("those"), [Not(Among(Slot("it")))]), to: Library, bottom: true, random: true)])])), Activated(cost: [Loyalty(N(-7))], body: (effects: [Emblem(abilities: [Activated(cost: [TapUntapped(what: [Type(Artifact)])], body: (targets: [(what: [AnyTarget])], effects: [Damage(to: Target(0), amount: N(1))]))])]))])
+
+- three
+me: Karn, Living Legacy (loyalty 4)
+me lands: 5 Island
+me library: Shock; Hill Giant; Craw Wurm; Mind Stone
+activate Karn, Living Legacy #2 -> yes; 3; Hill Giant
+= me hand Hill Giant
+= me top Mind Stone
+= me untapped 2
+= me library 33
+= Karn, Living Legacy loyalty 3
+= me unseen Craw Wurm

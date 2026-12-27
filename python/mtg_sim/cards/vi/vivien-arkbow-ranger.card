@@ -1,0 +1,10 @@
+// Vivien, Arkbow Ranger | ea047a3e
+// untested: a test has no cards outside the game
+(name: "Vivien, Arkbow Ranger", mana_cost: "{1}{G}{G}{G}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Vivien"], loyalty: 4, abilities: [Activated(cost: [Loyalty(N(1))], body: (targets: [(what: [Type(Creature)], min: N(0), max: N(2), divide: N(2))], effects: [PutCounters(kind: "+1/+1", count: Divided, on: Target(0)), Lasting(what: Target(0), does: [Gain([Keyword(Trample)])])])), Activated(cost: [Loyalty(N(-3))], body: (targets: [(what: [Type(Creature), ControlledBy(You)]), (what: [OneOf([Type(Creature), Type(Planeswalker)])])], effects: [Damage(source: Target(0), to: Target(1), amount: Power(Target(0)))])), Activated(cost: [Loyalty(N(-5))], body: (effects: [Choose(from: [In(Outside), Type(Creature), OwnedBy(You)], min: N(0), slot: "it"), Reveal(what: Slot("it")), Move(what: Slot("it"), to: Hand)]))])
+
+- there is none
+me: Vivien, Arkbow Ranger (loyalty 6)
+me exile: Hill Giant
+activate Vivien, Arkbow Ranger #2
+= me hand none
+= Vivien, Arkbow Ranger loyalty 1
