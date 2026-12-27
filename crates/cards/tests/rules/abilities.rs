@@ -343,17 +343,23 @@ fn a_mana_ability_reversed() {
 fn a_mana_ability_that_never_pays_for_a_spell() {
     let mut s = Scenario::with(|c| c.auto_forced = true)
         .hand(A, "Runeclaw Bear")
-        .battlefield(A, "Bog Initiate; 2 Swamp")
+        .battlefield(A, "Bog Initiate; Forest; Swamp")
         .start(A, PrecombatMain);
-    s.activate("Swamp").activate("Swamp#2").begin_cast(A, "Runeclaw Bear");
+    s.activate("Forest").activate("Swamp").begin_cast(A, "Runeclaw Bear");
     s.expects(A, Reason::ManaAbilities);
-    s.activate("Bog Initiate").expects(A, Reason::ManaAbilities);
+    // The green mana turns into black mana, which is a mistake.
+    s.activate("Bog Initiate").expects(A, Reason::SpendMana);
+    let green = |c: &Choice| matches!(c, Choice::Spend { kind: ManaType::Green, .. });
+    let green = s.options().into_iter().find(green).expect("it is there");
+    s.choose(green).expects(A, Reason::ManaAbilities);
     let d = s.game.decision().expect("they are asked").clone();
     assert!(matches!(d.next(&[]), Next::Pick(options) if options.len() == 2));
     s.choose(Choice::Pay).expects(A, Reason::UndoMana);
     s.choose(Choice::Undo(s.permanent("Bog Initiate"))).expects(A, Reason::Priority);
     assert!(s.stack().is_empty());
-    assert_eq!((s.names(A, Zone::Hand), s.mana(A)), (vec!["Runeclaw Bear".into()], vec![Black; 2]));
+    let mut mana = s.mana(A);
+    mana.sort();
+    assert_eq!((s.names(A, Zone::Hand), mana), (vec!["Runeclaw Bear".into()], vec![Black, Green]));
 }
 
 // "Each player may also reverse" them: if she doesn't, the mana stays and the

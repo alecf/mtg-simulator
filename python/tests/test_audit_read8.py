@@ -1,7 +1,7 @@
 """Mistakes that were found by reading cards against their text, part 8: each kind once."""
 
 import pytest
-from combat_texts import refused
+from test_rules_choices import printed
 
 from mtg_playtest import script
 
@@ -140,17 +140,25 @@ def test_counters_are_distributed_at_once() -> None:
 # ---- Kicked ----
 
 
-# The engine doesn't take multikicker, or one of two kickers, for "kicked". [CR 702.33c, 702.33d]
+# Multikicker is a kicker, and so is each of two. [CR 702.33c, 702.33d]
 @pytest.mark.parametrize(
-    "text",
+    "how, buried",
     [
-        "Whenever you cast a kicked spell, draw a card, then discard a card.",
-        "Whenever you cast a kicked spell, you may remove two +1/+1 counters from ~. If you do, copy that spell. "
-        "You may choose new targets for the copy.",
+        ("Wolfbriar Elemental -> kicked 2", "Island"),
+        ("Wolfbriar Elemental", "none"),
+        ("Kavu Titan -> kicked 2", "Island"),
+        ("Thornscape Battlemage -> kicked 2; opp", "Island"),
     ],
 )
-def test_kicked_spells_are_left_out(text: str) -> None:
-    refused(text)
+def test_every_kicked_spell_counts(how: str, buried: str) -> None:
+    printed("Coralhelm Chronicler")
+    play(f"""
+    me: Coralhelm Chronicler
+    me hand: {how.split(" -> ")[0]}
+    me library: 5 Island
+    cast {how}
+    = me graveyard {buried}
+    """)
 
 
 # ---- Mana of any type ----

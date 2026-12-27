@@ -8,6 +8,40 @@ from test_rules_costs_pay import play
 from mtg_cards import Refused
 
 
+def test_mana_for_kicked_spells() -> None:
+    """[CR 106.6, 702.33d]"""
+    new("Kick Druid", "{T}: Add {G}{G}. Spend this mana only to cast kicked spells.")
+    new(
+        "Kicked Bear",
+        "Kicker {G}\nWhen ~ enters, if it was kicked, you gain 3 life.",
+        mana_cost="{G}",
+    )
+    play("""me: Kick Druid
+        me lands: 1 Forest
+        me hand: Kicked Bear
+        cast Kicked Bear -> kicked 2
+        = me life 23""")
+    play("""me: Kick Druid
+        me lands: none
+        me hand: Llanowar Elves
+        = me cant cast Llanowar Elves""")
+
+
+def test_mana_for_what_is_kicked_in_some_way() -> None:
+    """[CR 702.33c, 702.33d]"""
+    new("Kick Stone", "{T}: Add {G}{G}. Spend this mana only to cast kicked spells.")
+    new(
+        "Often Kicked",
+        "Multikicker {1}\n~ enters with a +1/+1 counter on it for each time it was kicked.",
+        mana_cost="{G}",
+    )
+    play("""me: Kick Stone
+        me lands: none
+        me hand: Often Kicked
+        cast Often Kicked -> kicked 2
+        = Often Kicked 3/3""")
+
+
 def test_mana_for_x() -> None:
     new("X Giant", "{T}: Add {C}{C}{C}{C}. Spend this mana only on costs that contain {X}.")
     new("X Bear", "~ enters with X +1/+1 counters on it.", mana_cost="{X}{G}")

@@ -529,10 +529,20 @@ impl Game {
                     && !self.causes(when, e, events, theirs).is_empty()
             })
         };
+        // What left at the same time, for those that look back. The others, and "if", are about what
+        // there is now. [CR 603.4, 603.10a]
+        let left = |e: &Event| match e {
+            Event::Move(m) if self.obj(m.obj).zone == Zone::Battlefield => Some(m.obj),
+            _ => None,
+        };
+        let back = a.provided.is_some() && when.iter().any(|w| w.looks_back());
+        let along: Vec<_> = events.iter().filter(|_| back).filter_map(left).collect();
         let holds = |cause: &Cause| {
             let x = x(cause).unwrap_or(s.x);
             let scope = Scope { cause: cause.clone(), x, ..s.clone() };
-            [&a.only_if, &a.provided].into_iter().flatten().all(|c| self.holds(c, &scope))
+            let was = Scope { along: along.clone(), ..scope.clone() };
+            a.only_if.as_ref().is_none_or(|c| self.holds(c, &scope))
+                && a.provided.as_ref().is_none_or(|c| self.holds(c, &was))
         };
         let of = |e| {
             let heard = when.iter().filter(move |w| !silent(w, e));
@@ -739,10 +749,12 @@ impl Game {
                 out.push(Cause { objects, player, amount, other, ..Cause::default() });
             }
             (
-                When::Activates { who, what, word, loyalty },
+                When::Activates { who, what, word, loyalty, mana },
                 Event::Activated { player, source, word: w, loyalty: l, on_stack },
             ) if word.is_none_or(|word| w.is_some_and(|w| w.is(word)))
                 && (*l || !loyalty)
+                // A mana ability doesn't go on the stack. [CR 605.3b]
+                && (*mana || on_stack.is_some())
                 && self.ref_players(who, s).contains(player)
                 && is(*source, what) =>
             {
@@ -1164,12 +1176,13 @@ impl Game {
                     out.push(Cause { player: Some(*player), amount, ..Cause::default() });
                 }
             }
-            (When::Draws { who, but_first }, Event::Draw { player }) => {
+            (When::Draws { who, but_first, only_first }, Event::Draw { player }) => {
                 // It has been counted already.
                 let first = self.turn.step == Step::Draw
                     && self.is_active(*player)
                     && self.player(*player).drawn_in_step == 1;
-                if !(*but_first && first) && self.ref_players(who, s).contains(player) {
+                let asked = !(*but_first && first || *only_first && !first);
+                if asked && self.ref_players(who, s).contains(player) {
                     out.push(Cause { player: Some(*player), ..Cause::default() });
                 }
             }

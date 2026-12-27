@@ -80,6 +80,9 @@ pub enum Event {
         /// Triggers of each of them.
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         with: Vec<Delayed>,
+        /// Directly before the phase that begins with the next one of these instead.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        before: Option<Step>,
     },
     AddSteps {
         steps: Vec<Step>,
@@ -132,9 +135,12 @@ pub enum Event {
     Transform {
         obj: ObjId,
     },
-    /// It becomes a 2/2 creature with no other characteristics. [CR 708.2a]
+    /// It becomes a 2/2 creature with no other characteristics, or is what the effect lists.
+    /// [CR 708.2, 708.2a]
     TurnFaceDown {
         obj: ObjId,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        being: Option<Arc<Chars>>,
     },
     /// The continuous effect that began at this time ends. [CR 116.2c]
     EndEffect {
@@ -512,6 +518,9 @@ pub enum Event {
         what: Vec<Entity>,
         number: Option<i32>,
         word: Option<Chosen>,
+        /// Instead of what was there.
+        #[serde(default, skip_serializing_if = "crate::card::is_false")]
+        anew: bool,
     },
     /// [CR 104.2b]
     WinGame {
@@ -912,6 +921,8 @@ impl Game {
         }
         // What enters has to be there to have counters.
         let count = |e: &Event| matches!(e, Event::PutCounters { .. });
+        // None at all, if they were replaced. [CR 614.6]
+        f.events.retain(|e| !matches!(e, Event::PutCounters { count: 0, .. }));
         f.events.sort_by_key(count);
         self.commit(f.events);
         for chosen in &f.arranged {
@@ -1651,8 +1662,12 @@ impl Game {
                 self.turn.past_before = std::mem::take(&mut self.turn.past);
                 if earlier {
                     let (whose, past) = (self.turn.active, self.turn.past_before.clone());
-                    self.turn.past_of.retain(|(p, _)| *p != whose);
                     self.turn.past_of.push((whose, past));
+                    // As far back as the last turn of any player who is still there.
+                    let all: Vec<_> = self.apnap().collect();
+                    let last = |p: &PlayerId| self.turn.past_of.iter().rposition(|x| x.0 == *p);
+                    let from = all.iter().map(|p| last(p).unwrap_or(0)).min().unwrap_or(0);
+                    self.turn.past_of.drain(..from);
                 }
                 self.turn.discarded.clear();
                 self.turn.worked.clear();
@@ -1736,12 +1751,18 @@ impl Game {
                 self.turn.begun.push(Planned { step: *step, phase: *phase });
             }
             // The most recently added ones come first. [CR 500.8]
-            Event::AddPhases { phases, with } => {
+            Event::AddPhases { phases, with, before } => {
                 let t = &mut self.turn;
                 let later = t.queue.iter().position(|s| s.phase != t.phase);
-                let mut at = later.unwrap_or(t.queue.len());
+                let (mut at, there) = match before {
+                    None => (later.unwrap_or(t.queue.len()), true),
+                    Some(step) => {
+                        let at = t.queue.iter().position(|s| s.step == *step);
+                        (at.unwrap_or(0), at.is_some())
+                    }
+                };
                 let last = t.queue.iter().map(|s| s.phase).fold(t.phase, u32::max);
-                for (phase, steps) in (last + 1..).zip(phases) {
+                for (phase, steps) in (last + 1..).zip(phases).filter(|_| there) {
                     let theirs =
                         with.iter().map(|d| Delayed { in_phase: Some(phase), ..d.clone() });
                     self.delayed.extend(theirs);
@@ -1868,8 +1889,9 @@ impl Game {
                 let o = self.objects.get_mut(*obj);
                 (o.timestamp, o.turned_at) = (now, now);
             }
-            Event::TurnFaceDown { obj } => {
-                let chars = Arc::new(Chars { since: now, ..Chars::face_down() });
+            Event::TurnFaceDown { obj, being } => {
+                let like = being.as_ref().map_or_else(Chars::face_down, |c| (**c).clone());
+                let chars = Arc::new(Chars { since: now, ..like });
                 let down = FaceDown { chars, cast: false, manifested: false };
                 let o = self.objects.get_mut(*obj);
                 (o.face_down, o.timestamp) = (Some(down.clone()), now);
@@ -2082,10 +2104,14 @@ impl Game {
                     spent.push(*ability);
                 }
             }
-            Event::Link { obj, given, slot, what, number, word } => {
+            Event::Link { obj, given, slot, what, number, word, anew } => {
                 let o = self.objects.get_mut(*obj);
                 let l = o.linked.entry(*given).or_default();
-                l.things.entry(slot.clone()).or_default().extend(what.iter().copied());
+                let things = l.things.entry(slot.clone()).or_default();
+                if *anew {
+                    things.clear();
+                }
+                things.extend(what.iter().copied());
                 l.numbers.extend(number.map(|n| (slot.clone(), n)));
                 l.words.extend(word.clone().map(|w| (slot.clone(), w)));
             }
@@ -2544,8 +2570,13 @@ impl Game {
         // What changed a permanent spell still applies to the permanent.
         // [CR 110.2b, 112.4, 400.7a]
         if (from, to) == (Zone::Stack, Zone::Battlefield) {
-            let on = self.lasting.iter_mut().flat_map(|e| &mut e.on);
-            on.filter(|o| **o == id).for_each(|o| *o = new);
+            for e in self.lasting.iter_mut().filter(|e| e.on.contains(&id)) {
+                e.on.iter_mut().filter(|o| **o == id).for_each(|o| *o = new);
+                // What the card was given to be cast with, it still gives itself. [CR 400.7b, 611.3d]
+                if e.scope.source == id {
+                    e.scope.source = new;
+                }
+            }
             // As is a chosen source of damage. [CR 400.7c, 609.7a]
             let rules = self.lasting.iter_mut().filter(|e| !e.rules.is_empty());
             for e in rules.flat_map(|e| e.scope.slots.values_mut().flatten()) {

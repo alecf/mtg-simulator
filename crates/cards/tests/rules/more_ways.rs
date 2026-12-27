@@ -3,8 +3,114 @@
 
 use Step::*;
 use mtg_cards::scenario::*;
+use mtg_engine::types::CardType;
 
 const CARDS: &str = r#"[
+  // Abilities, but not spells; and mana abilities as well.
+  (name: "Deadly Blade", mana_cost: "{1}{B}", types: [Instant], abilities: [
+    Spell(targets: [(what: [Type(Creature)])], effects: [Destroy(Target(0))])]),
+  (name: "Heir", types: [Creature], power: 2, toughness: 2, abilities: [
+    Cant(what: BeTargeted(what: [This], of: Opponents, abilities: true))]),
+  (name: "Pinger", types: [Artifact], abilities: [
+    Activated(cost: [Tap], body: (targets: [(what: [Type(Creature)])], effects: [Destroy(Target(0))]))]),
+  (name: "Spawn", types: [Creature], power: 0, toughness: 1, abilities: [
+    Activated(cost: [Sacrifice(what: [This])], body: (effects: [AddMana([Colorless])]))]),
+  (name: "Moon Reader", types: [Enchantment], abilities: [
+    Triggered(when: Activates(who: You, what: [Type(Creature)], mana: true), body: (effects: [
+      GainLife(who: You, amount: N(1))]))]),
+  // What special actions cost, life that spells can't be paid with, even shares, counters from one permanent.
+  (name: "Glimmer", types: [Enchantment], abilities: [CostChange(of: Special(of: Unlock, by: You), by: Less(mana: "{1}"))]),
+  (name: "Doc", types: [Enchantment], abilities: [
+    CostChange(of: Special(of: Plot, by: You, what: [In(Hand)]), by: Less(mana: "{2}"))]),
+  (name: "Plotted Bear", mana_cost: "{1}{G}", types: [Creature], power: 2, toughness: 2, abilities: [
+    Named(word: Plot, cost: [Mana("{2}{G}")])]),
+  (name: "Sylex", types: [Artifact], abilities: [Cant(what: PayWith(life: true, but_mana: true))]),
+  (name: "Hurting Land", types: [Land], abilities: [
+    Activated(cost: [Tap, Life(N(1))], body: (effects: [AddManaOf(choices: AnyColor)]))]),
+  (name: "Blood Draw", types: [Artifact], abilities: [
+    Activated(cost: [Life(N(2))], body: (effects: [Draw(who: You, count: N(1))]))]),
+  (name: "Even Fire", mana_cost: "{X}{R}", types: [Sorcery], abilities: [
+    CostChange(by: More([Mana("{1}")]), times: Sum([Count(Target(0)), N(-1)])),
+    Spell(targets: [(what: [AnyTarget], min: N(0), max: N(99))], effects: [Damage(to: Target(0), amount: Quotient(X, Count(Target(0))))])]),
+  (name: "Refinery", types: [Artifact], abilities: [
+    Activated(cost: [RemoveCounters(count: X, from: [Type(Artifact), ControlledBy(You)], among: true, single: true)],
+      body: (effects: [GainLife(who: You, amount: X)]))]),
+  (name: "Charmaw", mana_cost: "{3}{R}", types: [Creature], power: 4, toughness: 4, abilities: [
+    CostChange(by: Less(mana: "{1}"), times: Count(All([Type(Land), ControlledBy(Opponents), CouldProduce(Colorless)])))]),
+  // Mana that depends on something, that takes something, or that is for something.
+  (name: "Tron Mine", types: [Land], subtypes: ["Urza's", "Mine"], abilities: [Activated(cost: [Tap], body: (effects: [
+    If(cond: Exists([In(Battlefield), Subtype("Power-Plant"), ControlledBy(You)]),
+      then: [AddMana([Colorless, Colorless])], or_else: [AddMana([Colorless])])]))]),
+  (name: "Tron Plant", types: [Land], subtypes: ["Urza's", "Power-Plant"], abilities: [
+    Activated(cost: [Tap], body: (effects: [AddMana([Colorless])]))]),
+  (name: "Coffers", types: [Land], abilities: [Activated(cost: [Mana("{2}"), Tap], body: (effects: [
+    AddManaOf(choices: These([Black]), count: Count(All([Subtype("Swamp"), ControlledBy(You)])))]))]),
+  (name: "Signet", types: [Artifact], abilities: [
+    Activated(cost: [Mana("{1}"), Tap], body: (effects: [AddMana([Red, White])]))]),
+  (name: "Dark Signet", types: [Artifact], abilities: [
+    Activated(cost: [Mana("{1}"), Tap], body: (effects: [AddMana([Black, Red])]))]),
+  (name: "Prairie", types: [Land], abilities: [
+    Activated(cost: [Tap], body: (effects: [AddMana([Colorless])])),
+    Activated(cost: [Mana("{R/W}"), Tap], body: (effects: [AddManaOf(choices: These([Red, White]), count: N(2))]))]),
+  (name: "Treasure Box", types: [Artifact], abilities: [
+    Activated(cost: [Tap, Sacrifice(what: [This])], body: (effects: [AddManaOf(choices: AnyColor)]))]),
+  (name: "Bone Altar", types: [Artifact], abilities: [
+    Activated(cost: [Sacrifice(what: [Type(Creature)])], body: (effects: [AddManaOf(choices: AnyColor)]))]),
+  (name: "Tapping Drum", types: [Artifact], abilities: [
+    Activated(cost: [Tap, TapUntapped(what: [Type(Creature)])], body: (effects: [AddManaOf(choices: AnyColor)]))]),
+  (name: "Elf Maid", types: [Creature], power: 1, toughness: 1, abilities: [
+    Activated(cost: [Tap], body: (effects: [AddManaOf(choices: AnyColor)]))]),
+  (name: "Three Flowers", types: [Artifact], abilities: [
+    Activated(cost: [Tap], body: (effects: [AddManaOf(choices: AnyColor, count: N(3), same: true)]))]),
+  (name: "Nest", types: [Enchantment], abilities: [
+    Activated(cost: [Exile(what: [In(Graveyard), OwnedBy(You)])], body: (effects: [
+      AddManaOf(choices: These([Colorless]), only: [Cast([Not(Colorless)])])]))]),
+  (name: "Mill Land", types: [Land], abilities: [
+    Activated(cost: [Tap], body: (effects: [AddMana([Colorless])])),
+    Activated(cost: [Mana("{1}"), Tap], body: (effects: [GainLife(who: You, amount: N(1))]))]),
+  (name: "Helix", mana_cost: "{R}{W}", types: [Instant], abilities: [Spell(effects: [GainLife(who: You, amount: N(3))])]),
+  (name: "Any Two", mana_cost: "{2}", types: [Artifact]),
+  (name: "Together", mana_cost: "{1}{G}", types: [Sorcery], abilities: [Keyword(Convoke), Spell(effects: [GainLife(who: You, amount: N(1))])]),
+  // Alternative costs that a card is given where it is, or uses from its graveyard.
+  (name: "Night Dash", types: [Enchantment], abilities: [
+    Static(what: [Type(Creature), In(Graveyard), OwnedBy(You)], does: [Gain([Named(word: Dash, cost: [Mana("{R}")])])]),
+    MayPlayFrom(from: Graveyard, what: [Type(Creature)], word: Dash)]),
+  (name: "Culler", mana_cost: "{5}", types: [Creature], power: 2, toughness: 2, abilities: [
+    Named(word: Warp, cost: [Mana("{B}")]), MayCastFrom(zones: [Graveyard], word: Warp)]),
+  // As many for each player as they have, colors spent on another spell, and an Aura that was a creature.
+  (name: "Fancies", mana_cost: "{0}", types: [Sorcery], abilities: [Spell(effects: [
+    Mill(who: Players, count: HandSize(Slot("them"))),
+    Create(who: Players, count: CardsIn(Graveyard, Slot("them")), token: New(name: "Snake", types: [Creature], power: N(1), toughness: N(1)))])]),
+  (name: "Archaic", types: [Enchantment], abilities: [
+    Triggered(when: Casts(who: You, what: [Type(Creature)]), body: (effects: [
+      GainLife(who: You, amount: ColorsSpentOn(Triggering))]))]),
+  (name: "Lion", types: [Creature], power: 3, toughness: 3, abilities: [
+    Triggered(when: Moves(what: [This], from: Battlefield, to: Graveyard), body: (effects: [
+      Move(what: Now(This), to: Battlefield, being: [CardTypes(types: [Enchantment]), Subtypes(types: ["Aura"]), LoseAbilities,
+        Gain([Enchant([Type(Creature), ControlledBy(You)]),
+          Static(what: [Among(Host(This))], does: [Boost(power: N(2), toughness: N(2))])])])]))]),
+  (name: "Confluence", mana_cost: "{X}{B}", types: [Sorcery], abilities: [Spell(
+    modes: (number: (X, X), repeat: true, options: [
+      (effects: [GainLife(who: You, amount: N(1))]), (effects: [GainLife(who: You, amount: N(10))])]))]),
+  // What a token gives, what got a counter, more boasting, other face-down cards, and doors.
+  (name: "Toggo", types: [Creature], power: 2, toughness: 2, abilities: [
+    Activated(cost: [], body: (effects: [Create(token: New(name: "Rock", types: [Artifact], subtypes: ["Equipment"], abilities: [
+      Static(what: [Among(Host(This))], does: [Gain([Activated(cost: [Sacrifice(what: [Among(Giver)])],
+        body: (effects: [GainLife(who: You, amount: N(2))]))])]),
+      Named(word: Equip, cost: [Mana("{0}")])]))]))]),
+  (name: "Ripples", mana_cost: "{0}", types: [Sorcery], abilities: [Spell(effects: [
+    Act(act: Proliferate, slot: "got"), Destroy(Slot("got"))])]),
+  (name: "Boaster", types: [Creature], power: 1, toughness: 1, abilities: [
+    Named(word: Boast, ability: Activated(cost: [], body: (effects: [GainLife(who: You, amount: N(1))])))]),
+  (name: "Birgi", types: [Enchantment], abilities: [
+    MoreActivations(what: [Type(Creature), ControlledBy(You)], word: Boast)]),
+  (name: "Conversion", mana_cost: "{0}", types: [Sorcery], abilities: [Spell(targets: [(what: [Type(Creature)])], effects: [
+    TurnFaceDownAs(what: Target(0), being: [CardTypes(types: [Artifact, Creature]), Subtypes(types: ["Cyberman"]), Base(power: N(3), toughness: N(1))])])]),
+  (name: "Hallway", mana_cost: "{0}", types: [Enchantment], subtypes: ["Room"], abilities: [],
+    other: Room(name: "Attic", mana_cost: "{0}", types: [Enchantment], subtypes: ["Room"], abilities: [])),
+  (name: "Count Doors", mana_cost: "{0}", types: [Sorcery], abilities: [Spell(effects: [
+    GainLife(who: You, amount: Times(10, UnlockedDoors(All([ControlledBy(You)])))),
+    GainLife(who: You, amount: DoorNames(All([ControlledBy(You)])))])]),
   // Tokens in a library, cards that were exiled face down, and cards that were milled.
   (name: "Aurora", mana_cost: "{0}", types: [Sorcery], abilities: [Spell(effects: [
     Move(what: All([Type(Creature)]), to: Library), Draw(who: You, count: N(2)), Move(what: Top(), to: Graveyard)])]),
@@ -525,4 +631,347 @@ fn a_milled_card_that_is_shuffled_in() {
     s.cast(A, "Locke").resolve();
     assert_eq!(s.names(A, Zone::Library).len(), 10);
     assert!(s.offers("Newt") && !s.offers("Progenitus"));
+}
+// What lets it be cast goes with it to the stack, and works from there. [CR 400.7g, 702.109a]
+#[test]
+fn an_alternative_cost_that_a_card_was_given() {
+    let s = scene().battlefield(A, "Night Dash; Mountain").graveyard(A, "Hill Giant");
+    let mut s = s.start(A, PrecombatMain);
+    s.cast(A, "Hill Giant").resolve();
+    assert_eq!(s.can_attack(), ["Hill Giant"], "haste, as its dash cost was paid");
+    s.to(End).resolve();
+    assert_eq!(s.names(A, Zone::Hand), ["Hill Giant"]);
+}
+// "You may cast this card from your graveyard using its warp ability." [CR 101.1, 702.185a]
+#[test]
+fn warp_from_a_graveyard() {
+    let s = scene().battlefield(A, "Swamp").graveyard(A, "Culler").library(A, "9 Newt");
+    let mut s = s.library(B, "9 Newt").start(A, PrecombatMain);
+    s.cast(A, "Culler").resolve();
+    assert!(s.names(A, Zone::Battlefield).contains(&"Culler".to_string()));
+    s.to(End).resolve();
+    assert_eq!(s.names(A, Zone::Exile), ["Culler"]);
+    s.to_turn(B, PrecombatMain).to_turn(A, PrecombatMain);
+    assert!(!s.offers("Culler"), "from exile it costs its mana cost");
+}
+// The Equipment gives the ability, not what made the Equipment. [CR 201.5a]
+#[test]
+fn what_a_token_gives() {
+    let mut s = scene().battlefield(A, "Toggo; Memnite").start(A, PrecombatMain);
+    s.activate("Toggo").resolve();
+    s.activate("Rock").target(&["Memnite"]).resolve();
+    s.activate("Memnite").resolve();
+    assert_eq!(s.names(A, Zone::Battlefield), ["Toggo", "Memnite"]);
+    assert_eq!(s.life(A), 22);
+}
+// Only those that a counter was put on. [CR 701.34a, 608.2h]
+#[test]
+fn what_got_counters_by_proliferating() {
+    let s = scene().hand(A, "Ripples").battlefield(A, "Memnite (1 charge); Newt; Eft (1 charge)");
+    let mut s = s.start(A, PrecombatMain);
+    s.cast(A, "Ripples").pass().pass().select(&["Memnite"]);
+    assert_eq!(s.names(A, Zone::Battlefield), ["Newt", "Eft"]);
+}
+// Twice rather than once, and not more. [CR 602.5b, 702.142a]
+#[test]
+fn boasting_twice() {
+    for (with, times) in [("Boaster", 1), ("Boaster; Birgi", 2)] {
+        let mut s = scene().battlefield(A, with).start(A, PrecombatMain);
+        assert!(!s.can_activate("Boaster"));
+        s.attack(&["Boaster"]);
+        for _ in 0..times {
+            s.activate("Boaster").resolve();
+        }
+        assert!(!s.can_activate("Boaster"), "{with}");
+        assert_eq!(s.life(A), 20 + times);
+    }
+}
+// With what is listed, and nothing else. [CR 708.2, 708.2a]
+#[test]
+fn turned_face_down_as_something() {
+    let s = scene().hand(A, "Conversion").battlefield(B, "Serra Angel").start(A, PrecombatMain);
+    let mut s = s;
+    s.cast_at(A, "Conversion", "Serra Angel").resolve();
+    let o = s.game.zone(Zone::Battlefield, B)[0];
+    let c = s.game.chars(o);
+    assert_eq!((c.power, c.toughness), (Some(3), Some(1)));
+    assert!(c.is(CardType::Artifact) && c.is(CardType::Creature));
+    assert!(c.abilities.is_empty() && c.colors.is_empty() && c.name.is_empty());
+}
+// Each unlocked half is a door, and has a name of its own. [CR 709.5c]
+#[test]
+fn doors_and_their_names() {
+    let s = scene().hand(A, "2 Hallway; 2 Count Doors").start(A, PrecombatMain);
+    let mut s = s;
+    s.cast_side(A, "Hallway // Attic", 1).resolve();
+    s.cast_side(A, "Hallway // Attic", 1).resolve();
+    s.cast(A, "Count Doors").resolve();
+    assert_eq!(s.life(A), 20 + 20 + 1);
+    let obj = s.game.zone(Zone::Battlefield, A)[0];
+    s.choose(Choice::Door { obj, half: 1 });
+    s.cast(A, "Count Doors").resolve();
+    assert_eq!(s.life(A), 41 + 30 + 2);
+}
+// Everybody by their own number, at the same time. [CR 608.2e, 701.17a, 111.2]
+#[test]
+fn as_many_for_each_player_as_they_have() {
+    let s = scene().hand(A, "Fancies; Newt").hand(B, "3 Eft").library(A, "9 Eft");
+    let mut s = s.library(B, "9 Eft").graveyard(B, "Newt").start(A, PrecombatMain);
+    s.cast(A, "Fancies").resolve();
+    let snakes = |s: &Play, p| {
+        let all = s.names(p, Zone::Battlefield);
+        all.iter().filter(|n| n.starts_with("Snake")).count()
+    };
+    assert_eq!((s.names(A, Zone::Library).len(), s.names(B, Zone::Library).len()), (8, 6));
+    assert_eq!((snakes(&s, A), snakes(&s, B)), (1, 4));
+}
+// Of the spell that was cast, not of what counts them. [CR 702.44a]
+#[test]
+fn colors_spent_on_another_spell() {
+    for (lands, n) in [("Forest; 5 Mountain", 2), ("6 Forest", 1)] {
+        let spell = if n == 2 { "Hill Giant" } else { "Craw Wurm" };
+        let lands = if n == 2 { "Forest; 3 Mountain" } else { lands };
+        let s = scene().battlefield(A, "Archaic").battlefield(A, lands).hand(A, spell);
+        let mut s = s.start(A, PrecombatMain);
+        s.cast(A, spell).pay().resolve();
+        assert_eq!(s.life(A), 20 + n, "{spell}");
+    }
+}
+// It comes back as an Aura, so its controller chooses what it enchants. [CR 303.4f, 303.4g, 614.12]
+#[test]
+fn a_creature_that_comes_back_as_an_aura() {
+    let back = |with: &str| {
+        let s = scene().battlefield(A, "Lion").battlefield(A, with).hand(B, "Deadly Blade");
+        let mut s = s.battlefield(B, "2 Swamp; Serra Angel").start(A, PrecombatMain);
+        s.pass().cast_at(B, "Deadly Blade", "Lion").pay().resolve().pass().pass();
+        s
+    };
+    let mut s = back("Memnite; Newt");
+    s.select(&["Memnite"]);
+    let c = s.game.chars(s.permanent("Memnite"));
+    assert_eq!((c.power, c.toughness), (Some(3), Some(3)));
+    assert!(!s.game.chars(s.permanent("Lion")).is(CardType::Creature));
+    let s = back("Forest");
+    assert_eq!(s.names(A, Zone::Graveyard), ["Lion"], "there is nothing that it could enchant");
+}
+// How many modes there are depends on X, and X on what can be paid. [CR 601.2b, 107.3a, 700.2d]
+#[test]
+fn as_many_modes_as_x() {
+    let s = scene().hand(A, "Confluence").battlefield(A, "4 Swamp").start(A, PrecombatMain);
+    let mut s = s;
+    s.cast(A, "Confluence").expects(A, Reason::X);
+    s.x(3).choose(Choice::Mode(0)).choose(Choice::Mode(1)).choose(Choice::Mode(1));
+    s.pay().resolve();
+    assert_eq!(s.life(A), 41);
+    let all = s.game.zone(Zone::Battlefield, A).iter().map(|o| s.game.object(*o).unwrap());
+    assert!(all.into_iter().all(|o| o.tapped));
+}
+/// Pay for what has been announced with the mana abilities that are advised. Of the colors that a mana
+/// could be, the first is chosen with which there is advice again.
+fn pay_as_advised(s: &mut Play) {
+    for _ in 0..60 {
+        let d = s.decision().clone();
+        match (d.reason, &d.kind, s.game.payment_advice()) {
+            (Reason::ManaAbilities, _, Some(c)) => s.choose(c),
+            (Reason::ManaAbilities, ..) => panic!("no advice: {d:?}"),
+            (Reason::SpendMana, ..) if !s.game.pays_for_mana() => s.answer(Answer::Choose(0)),
+            (Reason::ManaColor | Reason::SpendMana, Kind::Choose { options, .. }, _) => {
+                let works = |i: &usize| {
+                    let mut then = s.clone();
+                    then.answer(Answer::Choose(*i));
+                    then.game.payment_in_sight()
+                };
+                let i = (0..options.len()).find(works);
+                let i = i.unwrap_or_else(|| panic!("none of them is good: {d:?}"));
+                s.answer(Answer::Choose(i))
+            }
+            (Reason::PayCost, Kind::Choose { .. }, _) => s.answer(Answer::Choose(0)),
+            (Reason::PayCost, Kind::Select { from, min, .. }, _) => {
+                s.answer(Answer::Select(from[..*min].to_vec()))
+            }
+            _ => return,
+        };
+    }
+    panic!("it takes too long");
+}
+/// Whether `spell` is offered with these on the battlefield and in the graveyard of its owner. If it
+/// is, it is also cast as advised.
+fn is_paid_for(board: &str, graveyard: &str, spell: &str) -> bool {
+    let s = scene().battlefield(A, board).graveyard(A, graveyard).hand(A, spell);
+    let mut s = s.battlefield(B, "Hill Giant").start(A, PrecombatMain);
+    if !s.offers(spell) {
+        return false;
+    }
+    s.begin_cast(A, spell);
+    if s.decision().reason == Reason::Targets {
+        s.target(&["B"]);
+    }
+    pay_as_advised(&mut s);
+    assert_eq!(s.stack(), [spell], "{board}");
+    true
+}
+// What is offered can be paid for: how much mana a permanent makes now counts, what it is of, and what
+// it takes to make it. [CR 601.2g, 601.2h, 605.3a]
+#[test]
+fn only_what_can_be_paid_for_is_offered() {
+    for (board, spell, can) in [
+        // As much as there are creatures.
+        ("Forest; Gaea's Cradle", "Craw Wurm", false),
+        ("Forest; Gaea's Cradle", "Serra Angel", false),
+        ("Forest; Gaea's Cradle; 5 Memnite", "Craw Wurm", true),
+        // Devotion to one color, for two mana.
+        ("Swamp; Nykthos, Shrine to Nyx", "Craw Wurm", false),
+        // Three lands that need each other.
+        ("Tron Mine", "Icy Manipulator", false),
+        ("Tron Mine; Swamp", "Shock", false),
+        ("Mountain; Tron Mine", "Shock", true),
+        ("Tron Mine; Tron Plant", "Icy Manipulator", false),
+        ("Tron Mine; Tron Plant; Forest", "Icy Manipulator", true),
+        ("Swamp; Coffers", "Icy Manipulator", false),
+        // Mana for mana.
+        ("Swamp; Signet", "Icy Manipulator", false),
+        ("Swamp; Signet", "Shock", true),
+        ("Swamp; Signet; Signet", "Helix", true),
+        ("Signet; Signet", "Shock", false),
+        // Two of the same color, and a Signet that makes one of them, or none.
+        ("4 Forest; Signet", "Serra Angel", false),
+        ("2 Forest; Plains; Signet", "Serra Angel", false),
+        ("3 Forest; Plains; Signet", "Serra Angel", true),
+        ("4 Forest; Plains; Dark Signet", "Serra Angel", false),
+        ("2 Forest; 2 Plains; Dark Signet", "Serra Angel", true),
+        ("Mountain; Prairie", "Helix", true),
+        ("Forest; Prairie", "Helix", false),
+        // Each is sacrificed only once, and tapped only once.
+        ("Treasure Box; Swamp", "Helix", false),
+        ("Treasure Box; Mountain", "Helix", true),
+        ("2 Treasure Box", "Helix", true),
+        ("2 Bone Altar; Memnite", "Helix", false),
+        ("2 Bone Altar; 2 Memnite", "Helix", true),
+        ("2 Tapping Drum; Memnite", "Helix", false),
+        ("2 Tapping Drum; 2 Memnite", "Helix", true),
+        ("Tapping Drum; Elf Maid", "Helix", false),
+        ("Tapping Drum; Elf Maid; Memnite", "Any Two", true),
+        // All of one color.
+        ("Three Flowers", "Helix", false),
+        ("Three Flowers; Plains", "Helix", true),
+    ] {
+        assert_eq!(is_paid_for(board, "", spell), can, "{spell} with {board}");
+    }
+}
+// Mana that can't be spent on this is no way to pay for it, neither when it is offered nor in the
+// advice. [CR 106.6]
+#[test]
+fn mana_for_something_else_is_not_offered() {
+    let four = "Memnite; 3 Hill Giant";
+    assert!(!is_paid_for("Forest; Nest", four, "Icy Manipulator"));
+    assert!(is_paid_for("Mountain; Nest", "Memnite; 2 Hill Giant", "Hill Giant"));
+    assert!(!is_paid_for("Forest; Nest", four, "Craw Wurm"));
+}
+// A creature that is tapped for mana can't be tapped for convoke as well, and a permanent whose own
+// ability needs {T} can't pay for it. [CR 702.51a, 601.2h, 602.2b]
+#[test]
+fn nothing_is_tapped_twice_for_one_cost() {
+    assert!(!is_paid_for("Elf Maid", "", "Together"));
+    assert!(is_paid_for("Elf Maid; Memnite", "", "Together"));
+    for (with, can) in [("Mill Land", false), ("Mill Land; Forest", true)] {
+        let s = scene().battlefield(A, with).start(A, PrecombatMain);
+        let second = |c: &Choice| matches!(c, Choice::Activate { ability: 1, .. });
+        assert_eq!(s.options().iter().any(second), can, "{with}");
+    }
+}
+
+// The cost of a special action can be reduced like others. [CR 116.2k, 118.7, 702.170a]
+#[test]
+fn plotting_costs_less() {
+    for (with, can) in [("Forest", false), ("Doc; Forest", true)] {
+        let s = scene().hand(A, "Plotted Bear").battlefield(A, with).start(A, PrecombatMain);
+        assert_eq!(s.allows_special("Plotted Bear"), can, "{with}");
+        if can {
+            let mut s = s;
+            s.special("Plotted Bear").pay();
+            assert_eq!(s.names(A, Zone::Exile), ["Plotted Bear"]);
+        }
+    }
+}
+// [CR 101.2, 605.1a]
+#[test]
+fn life_only_for_mana_abilities() {
+    let s = scene().battlefield(A, "Sylex; Hurting Land; Blood Draw").hand(A, "Shock");
+    let mut s = s.start(A, PrecombatMain);
+    assert!(!s.can_activate("Blood Draw"));
+    s.begin_cast(A, "Shock").target(&["B"]);
+    pay_as_advised(&mut s);
+    s.resolve();
+    assert_eq!((s.life(A), s.life(B)), (19, 18));
+}
+// It is divided as it resolves, among those that are still legal, so nobody chooses. [CR 107.1a, 608.2b]
+#[test]
+fn damage_divided_evenly() {
+    let s = scene().hand(A, "Even Fire").battlefield(A, "7 Mountain");
+    let mut s = s.battlefield(B, "Hill Giant; Craw Wurm").start(A, PrecombatMain);
+    s.cast(A, "Even Fire").x(5).target(&["Hill Giant", "Craw Wurm"]).pay().resolve();
+    assert_eq!((s.damage("Hill Giant"), s.damage("Craw Wurm")), (2, 2));
+}
+// Of whatever kinds, but all from the same. [CR 118.3, 601.2b]
+#[test]
+fn counters_of_several_kinds_from_one_permanent() {
+    let s = scene().battlefield(A, "Refinery; Memnite (2 +1/+1, 1 charge); Memnite (2 charge)");
+    let mut s = s.start(A, PrecombatMain);
+    s.activate("Refinery").x(3).pay();
+    s.resolve();
+    assert_eq!(s.life(A), 23);
+    let left: Vec<u32> = s
+        .game
+        .zone(Zone::Battlefield, A)
+        .iter()
+        .map(|o| s.game.counters((*o).into()).values().sum())
+        .collect();
+    assert_eq!(left.iter().sum::<u32>(), 2);
+}
+// [CR 106.7]
+#[test]
+fn lands_that_could_produce_colorless() {
+    for (theirs, can) in
+        [("2 Forest", false), ("Forest; Tron Mine", false), ("Prairie; Tron Mine", true)]
+    {
+        let s = scene().hand(A, "Charmaw").battlefield(A, "2 Mountain").battlefield(B, theirs);
+        assert_eq!(s.start(A, PrecombatMain).offers("Charmaw"), can, "{theirs}");
+    }
+}
+// [CR 116.2m, 118.7, 709.5e]
+#[test]
+fn unlocking_costs_less() {
+    for (with, can) in [("5 Island", 0), ("Glimmer; 5 Island", 1)] {
+        let s = scene().battlefield(A, with).hand(A, "Bottomless Pool");
+        let mut s = s.start(A, PrecombatMain);
+        // It has a trigger, which has no target here.
+        s.cast_side(A, "Bottomless Pool // Locker Room", 1).pay().resolve().resolve();
+        assert_eq!(s.doors().len(), can, "{with}");
+    }
+}
+// [CR 115.4, 101.2]
+#[test]
+fn abilities_cant_target_it_but_spells_can() {
+    let s = scene().battlefield(A, "Pinger; 3 Swamp").hand(A, "Deadly Blade");
+    let mut s = s.battlefield(B, "Heir").start(A, PrecombatMain);
+    assert!(!s.can_activate("Pinger"));
+    s.cast_at(A, "Deadly Blade", "Heir").pay().resolve();
+    assert_eq!(s.names(B, Zone::Graveyard), ["Heir"]);
+}
+// Mana abilities are activated abilities, and this isn't one itself: it goes on the stack.
+// [CR 605.1a, 605.3b, 603.3]
+#[test]
+fn a_mana_ability_is_an_ability() {
+    let s = scene().battlefield(A, "Moon Reader; Elf Maid; Spawn; Forest").start(A, PrecombatMain);
+    let mut s = s;
+    s.activate("Forest");
+    assert!(s.stack().is_empty());
+    s.activate("Elf Maid");
+    let green = s.options()[0];
+    s.choose(green);
+    assert_eq!(s.stack(), ["Moon Reader ability"]);
+    s.resolve();
+    // It was a creature when that was activated.
+    s.activate("Spawn").resolve();
+    assert_eq!(s.life(A), 22);
 }
