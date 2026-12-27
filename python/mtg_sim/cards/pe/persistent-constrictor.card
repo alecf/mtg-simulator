@@ -1,0 +1,19 @@
+// Persistent Constrictor | bd947098
+(name: "Persistent Constrictor", mana_cost: "{4}{B}", types: [Creature], subtypes: ["Zombie", "Snake"], power: 5, toughness: 3, abilities: [Triggered(when: Step(step: Upkeep, whose: Opponents), body: (targets: [(what: [Type(Creature), ControlledBy(TriggeringPlayer)], min: N(0))], effects: [LoseLife(who: TriggeringPlayer, amount: N(1)), PutCounters(kind: "-1/-1", on: Target(0))])), Keyword(Persist)])
+
+- one
+me: Persistent Constrictor
+opp: Hill Giant; Memnite
+to opp upkeep -> Hill Giant
+= opp life 19
+= Hill Giant 2/2
+to my upkeep
+= me life 20
+= Hill Giant 2/2
+
+- none
+me: Persistent Constrictor
+opp: Hill Giant
+to opp upkeep -> none
+= opp life 19
+= Hill Giant 3/3

@@ -1,0 +1,15 @@
+// Mesmeric Orb | ca8d1c72
+(name: "Mesmeric Orb", mana_cost: "{2}", types: [Artifact], abilities: [Triggered(when: Untapped(what: []), body: (effects: [Mill(who: Controller(Triggering))]))])
+
+- mine and theirs
+me: Mesmeric Orb; Hill Giant (tapped); Mind Stone (tapped); Memnite
+opp: Craw Wurm (tapped)
+me library: Shock; Divination; Island
+opp library: Lightning Bolt; Swamp
+start: my end
+to opp upkeep
+= opp graveyard Lightning Bolt
+= me graveyard none
+to my upkeep
+= me graveyard Shock; Divination
+= opp graveyard Lightning Bolt

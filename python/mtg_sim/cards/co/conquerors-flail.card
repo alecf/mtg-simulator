@@ -1,0 +1,15 @@
+// Conqueror's Flail | 83a9b6e9
+(name: "Conqueror's Flail", mana_cost: "{2}", types: [Artifact], subtypes: ["Equipment"], abilities: [Static(what: [Among(Host(This))], does: [Boost(power: ColorsAmong(All([ControlledBy(You)])), toughness: ColorsAmong(All([ControlledBy(You)])))]), Cant(what: Use(Spells(cast_by: Some(Opponents))), only_if: AllOf([TurnOf(You), Exists([Type(Creature), Among(Host(This))])])), Named(word: Equip, cost: [Mana("{2}")])])
+
+- on a creature
+me: Hill Giant; Conqueror's Flail (on Hill Giant); Bad Moon; Craw Wurm
+opp hand: Shock
+= Hill Giant 6/6
+= opp cant cast Shock
+to opp main
+= opp can cast Shock
+
+- not attached
+me: Conqueror's Flail
+opp hand: Shock
+= opp can cast Shock

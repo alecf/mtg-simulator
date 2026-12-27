@@ -107,9 +107,40 @@ def test_discards_as_many_as_its_power() -> None:
 # ---- Suspended ----
 
 
+GARGADON = (
+    "Suspend 2—{R}\nSacrifice an artifact, creature, or land: Remove a time counter from this "
+    "card. Activate only if this card is suspended."
+)
+
+
+def in_exile(t: Table, name: str) -> list[int]:
+    """What can be activated of a card in exile."""
+    d = t.game.decision
+    assert d and isinstance(d.kind, T.ChooseOne)
+    ids = {c.id for c in t.cards("exile") if c.name == name}
+    return [
+        i for i, o in enumerate(d.kind.options) if isinstance(o, T.Activate) and o.source in ids
+    ]
+
+
 def time_left(t: Table, name: str) -> Any:
     [card] = [c for c in t.cards("exile") if c.name == name]
     return dict(card.counters).get("time", 0)
+
+
+def test_only_while_it_is_suspended() -> None:
+    """Greater Gargadon: as the last counter is removed, it is cast. [CR 702.62a]"""
+    name = new("Test Gargadon", GARGADON, "Creature — Goblin", mana_cost="{9}{R}")
+    t = Table(["Hill Giant", "Runeclaw Bear"], [name])
+    assert t.options(T.Activate, name) == []
+    t.do(T.SpecialAction, name)
+    assert time_left(t, name) == 2 and t.names() == ["Hill Giant", "Runeclaw Bear"]
+    t.game.submit(T.Choose(in_exile(t, name)[0]))
+    t.settle("Hill Giant")
+    assert time_left(t, name) == 1 and t.names() == ["Runeclaw Bear"]
+    t.game.submit(T.Choose(in_exile(t, name)[0]))
+    t.settle("Runeclaw Bear")
+    assert t.names() == [name] and t.options(T.Activate, name) == []
 
 
 @pytest.mark.parametrize(("suspended", "left"), [(True, 3), (False, None)])
@@ -206,9 +237,6 @@ def test_all_that_attack_and_no_others() -> None:
         "Whenever an opponent casts a spell, if this card is suspended, draw a card.",
         # Which of the two is "the sacrificed creature"?
         "{T}, Sacrifice an artifact or creature: Draw cards equal to the sacrificed creature's power.",
-        # What can be activated of a card in exile isn't offered yet (Greater Gargadon).
-        "Suspend 2—{R}\nSacrifice a creature: Remove a time counter from this card. Activate only "
-        "if this card is suspended.",
     ],
 )
 def test_not_understood(text: str) -> None:

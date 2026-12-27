@@ -1,0 +1,23 @@
+// Seize the Spotlight | 1ce600f7
+(name: "Seize the Spotlight", mana_cost: "{2}{R}", types: [Sorcery], abilities: [Spell(effects: [ForEach(what: Opponents, slot: "they", do: [ChooseWord(who: Slot("they"), from: Named(["fame", "fortune"]), slot: "word"), If(cond: Chose("word", "fame"), then: [Note(what: Each([Slot("famous"), Slot("they")]), slot: "famous")], or_else: [Note(what: Each([Slot("rich"), Slot("they")]), slot: "rich")])]), ForEach(what: Slot("famous"), slot: "they", do: [Choose(from: [Type(Creature), ControlledBy(Slot("they"))], slot: "one"), Note(what: Each([Slot("those"), Slot("one")]), slot: "those")]), Lasting(what: Slot("those"), does: [Control(You)]), Untap(Slot("those")), Lasting(what: Slot("those"), does: [Gain([Keyword(Haste)])]), ForEach(what: Slot("rich"), slot: "they", do: [Draw(who: You), Create(token: Named(Treasure))])])])
+
+- fame
+me hand: Seize the Spotlight
+opp: Hill Giant (tapped); Craw Wurm (tapped)
+cast Seize the Spotlight -> mode 1; Craw Wurm
+= me board Craw Wurm
+= opp board Hill Giant
+= Craw Wurm untapped
+= me hand none
+attack Craw Wurm
+= opp life 14
+to opp main
+= opp board Craw Wurm; Hill Giant
+
+- fortune
+me hand: Seize the Spotlight
+opp: Hill Giant
+cast Seize the Spotlight -> mode 2
+= me board Treasure
+= opp board Hill Giant
+= me hand Wastes

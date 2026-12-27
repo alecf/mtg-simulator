@@ -1,0 +1,15 @@
+// Cut a Deal | ef878d8b
+(name: "Cut a Deal", mana_cost: "{2}{W}", types: [Sorcery], abilities: [Spell(effects: [Draw(who: Opponents, slot: "drawn"), Draw(who: You, count: Count(Owner(Slot("drawn"))))])])
+
+- one opponent
+me hand: Cut a Deal
+cast Cut a Deal
+= me hand Wastes
+= opp hand Wastes
+
+- one who can't
+me hand: Cut a Deal
+me: Notion Thief
+cast Cut a Deal
+= me hand Wastes
+= opp hand none

@@ -1,0 +1,24 @@
+// Tifa, Martial Artist | c77f7c6b
+(name: "Tifa, Martial Artist", mana_cost: "{1}{R}{G}{W}", supertypes: [Legendary], types: [Creature], subtypes: ["Human", "Monk"], power: 4, toughness: 4, abilities: [Keyword(Melee), Triggered(when: Damage(source: [Type(Creature), ControlledBy(You), Power(Ge, N(7))], to: [Player], combat_only: true), together: true, body: (effects: [Untap(All([Type(Creature), ControlledBy(You)])), If(cond: AllOf([FirstCombat, TurnOf(You)]), then: [Extra(what: [Combat])])]))])
+
+- seven
+me: Tifa, Martial Artist; Hill Giant (+1/+1 4); Memnite (tapped)
+opp life: 40
+attack Hill Giant ...
+= Hill Giant tapped
+to my combat
+= opp life 33
+= me hand none
+= Hill Giant untapped
+= Memnite untapped
+attack Hill Giant
+= opp life 26
+= Hill Giant untapped
+to my end
+= opp life 26
+
+- six
+me: Tifa, Martial Artist; Hill Giant (+1/+1 3)
+attack Hill Giant
+= opp life 14
+= Hill Giant tapped

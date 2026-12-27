@@ -1,0 +1,29 @@
+// Scroll Rack | 8d86cb3b
+// untested: that you may look at them can't be told from what you knew
+(name: "Scroll Rack", mana_cost: "{2}", types: [Artifact], abilities: [Activated(cost: [Mana("{1}"), Tap], body: (effects: [Choose(from: [In(Hand), OwnedBy(You)], min: N(0), max: HandSize(You), slot: "mine"), Move(what: Slot("mine"), to: Exile, face_down: (), slot: "them"), Move(what: Top(count: Count(Slot("mine"))), to: Hand), Reveal(what: Slot("them"), to: You), Choose(from: [In(Exile), Among(Slot("them"))], min: Count(Slot("them")), max: Count(Slot("them")), ordered: true, slot: "back"), Move(what: Slot("back"), to: Library)]))])
+
+- two for two
+me: Scroll Rack
+me hand: Memnite; Shock; Hill Giant
+me library: Craw Wurm; Mind Stone; Divination
+activate Scroll Rack -> Memnite; Shock; none; Shock; Memnite
+= me hand Hill Giant; Craw Wurm; Mind Stone
+= me top Memnite; Shock; Divination
+= opp unseen Memnite
+= opp unseen Shock
+
+- none
+me: Scroll Rack
+me hand: Memnite
+me library: Craw Wurm
+activate Scroll Rack -> none
+= me hand Memnite
+= me top Craw Wurm
+
+- all of it, and a short library
+me: Scroll Rack
+me hand: Memnite; Shock
+me library: Craw Wurm
+activate Scroll Rack -> Memnite; Shock; Memnite; Shock
+= me hand Craw Wurm; Wastes
+= me top Shock; Memnite

@@ -1,0 +1,21 @@
+// Scapeshift | 6a35a0af
+(name: "Scapeshift", mana_cost: "{2}{G}{G}", types: [Sorcery], abilities: [Spell(effects: [Choose(from: [Type(Land), ControlledBy(You)], min: N(0), max: Count(All([Type(Land), ControlledBy(You)])), slot: "given"), Sacrifice(who: You, what: [Among(Slot("given"))], count: Count(Slot("given")), slot: "gone"), Search(what: [Type(Land)], max: Count(Slot("gone")), slot: "it"), Move(what: Slot("it"), to: Battlefield, tapped: true), Shuffle()])])
+
+- two for two
+me: Wastes; Mishra's Factory; Mind Stone
+me lands: 2 Forest; 2 Island
+me hand: Scapeshift
+me library: Temple Garden; Craw Wurm; Tolaria West; Mishra's Factory
+cast Scapeshift -> Wastes; Mishra's Factory; Temple Garden; Tolaria West
+= me board has Temple Garden
+= me board has Tolaria West
+= Temple Garden tapped
+= me graveyard Mishra's Factory; Scapeshift; Wastes
+= me board has Mind Stone
+= me top Wastes
+
+- none
+me hand: Scapeshift
+me library: Temple Garden
+cast Scapeshift -> none
+= me graveyard Scapeshift

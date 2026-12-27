@@ -1,0 +1,21 @@
+// Gríma, Saruman's Footman | ce89c18d
+// despite: CastFree is an offer
+(name: "Gríma, Saruman's Footman", mana_cost: "{2}{U}{B}", supertypes: [Legendary], types: [Creature], subtypes: ["Human", "Advisor"], power: 1, toughness: 4, abilities: [Cant(what: Block(whom: [This])), Triggered(when: Damage(source: [This], to: [Player], combat_only: true), body: (effects: [ExileUntil(who: TriggeringPlayer, until: [OneOf([Type(Instant), Type(Sorcery)])], slot: "it", all: "all"), CastFree(what: Slot("it")), Move(what: Those(Slot("all"), [In(Exile)]), to: Library, bottom: true, random: true)]))])
+
+- cast
+me: Gríma, Saruman's Footman
+opp library: Hill Giant; Memnite; Divination; Mind Stone
+attack Gríma, Saruman's Footman -> Divination
+= me hand 2 Wastes
+= opp graveyard Divination
+= opp exile none
+= opp top Mind Stone
+= opp library 33
+
+- declined
+me: Gríma, Saruman's Footman
+opp library: Hill Giant; Shock; Mind Stone
+attack Gríma, Saruman's Footman -> none
+= opp exile none
+= opp library 33
+= opp top Mind Stone

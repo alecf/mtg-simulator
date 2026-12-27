@@ -1,0 +1,11 @@
+// Misdirection | 02d092e7
+(name: "Misdirection", mana_cost: "{3}{U}{U}", types: [Instant], abilities: [AlternativeCost(cost: [Exile(what: [In(Hand), OwnedBy(You), Color(Blue)])]), Spell(targets: [(what: [In(Stack), Spell, TargetCount(Eq, 1)])], effects: [ChangeTargets(what: Target(0), how: All)])])
+
+- a spell
+me lands: 0 Island
+me hand: Misdirection; Opt
+opp hand: Lightning Bolt
+opp cast Lightning Bolt -> me ...
+cast Misdirection
+= opp life 17
+= me exile Opt
