@@ -294,6 +294,9 @@ def done_later(t: Text, m: re.Match[str]) -> list[str]:
         # Whether it is so is asked now. What can be known only then says so before the time.
         cond = t.condition(n[1])
         return [f"If(cond: {cond}, then: {listing(later(t, n[2], LATER[m[2]], new=True))})"]
+    if n := re.fullmatch(r"([^,]+), and (you [^,]+)", m[1]):
+        # "You gain 2 life, and you return this card ... at that time": only the second is for later.
+        return [*t.clause(n[1]), *later(t, n[2], LATER[m[2]], new=True)]
     return later(t, m[1], LATER[m[2]], new=True)
 
 

@@ -420,7 +420,7 @@ def for_each_discarded(t: Text, m: re.Match[str]) -> list[str]:
 
 @more("value", r"the number of basic land types among lands you control")
 def domain(t: Text, m: re.Match[str]) -> str:
-    return "BasicLandTypes(You)"
+    return "BasicLandTypes(All([Type(Land), ControlledBy(You)]))"
 
 
 @first_rule(
