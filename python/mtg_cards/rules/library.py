@@ -42,6 +42,9 @@ POSS = (
     r"each player's|each opponent's|defending player's|the player's|the owner's)"
 )
 ANY_NUMBER = "N(999)"
+#: What the source has exiled with its other abilities. Those are in exile only for now.
+EXILED = 'Linked("exiled")'
+WITH_THIS = r"(?: from among(?: the)?(?: other)? cards(?: you own)?)? exiled with (?:~|it)"
 SEVERAL = ("Players", "Opponents")
 
 
@@ -216,6 +219,10 @@ def all_named(parser: object, abilities: list[str]) -> list[str]:
         text = re.sub(r'Each\(\[Slot\("[^"]+"\), Slot\("theirs"\)\]\)', "", text)
         for m in re.finditer(r'Slot\("((?:it|then|top)(?: \d+)?)"\)', text):
             before = text[: m.start()]
+            # In what a static ability does to several things, it is each of them.
+            within = before[before.rfind("Static(what: ") :] if "Static(what: " in before else ""
+            if m[1] == "it" and within and not re.search(r"\b(?:body|effects): ", within):
+                continue
             # `slot: "it"`, `dealt: "it"`; and `each: ..` goes through them as "it".
             # Or what is added to it, one player after the other.
             added = re.match(
@@ -301,6 +308,19 @@ def same_doing(cards: Cards, word: str | None) -> bool:
 
 def known(t: Text, p: str) -> Cards | None:
     """Cards that have been brought up: "that card", "those cards", "the rest"."""
+    return brought_up(t, p) or exiled_before(t, p)
+
+
+def exiled_before(t: Text, p: str) -> Cards | None:
+    """ "The exiled card", if another ability of the same object exiled it. [CR 607.2a, 607.3]"""
+    m = re.fullmatch(r"(?:the |all the )?exiled (cards?)", p)
+    here = [line for line in t.cards.about.split("\n") if re.search(r"\bexiled cards?\b", line)]
+    if not m or seen(t).pile or any(re.search(r"\b[Ee]xiles?\b.*\bexiled card", x) for x in here):
+        return None
+    return Cards(f"Those({EXILED}, [In(Exile)])", m[1] == "cards", "Exile", "", "exiled")
+
+
+def brought_up(t: Text, p: str) -> Cards | None:
     s = seen(t)
     if REST.fullmatch(p):
         return rest_of(t)
@@ -681,6 +701,11 @@ MANY = rf"(?:(up to )({NUM})|({NUM})|(any number of)|(all|each)|(another))"
 def source_of(t: Text, p: str, who: str) -> tuple[str, list[str], Cards | None]:
     """Takes where they are chosen from off the end: the rest, filters, and the pile if there is one."""
     s = seen(t)
+    if m := re.search(rf"{WITH_THIS}(?= with |$)", p):
+        if m[0].endswith("it") and t.it not in (None, "This") or " other " in m[0]:
+            raise Refused(p)
+        own = ["OwnedBy(You)"] if "you own" in m[0] else []
+        return p[: m.start()] + p[m.end() :], ["In(Exile)", f"Among({EXILED})", *own], None
     if m := re.search(rf"(?:{SOURCE})(?= with |$)", p):
         how = m[1] or m[2] or m[3]
         pile = s.pile
@@ -725,7 +750,7 @@ def pick(
             r"(?:~|this card|it|them|that card|those cards|that creature|the chosen \w+|all .+|each .+)",
             p,
         )
-        and not re.search(SOURCE, p)
+        and not re.search(rf"{SOURCE}|{WITH_THIS}", p)
         and (not re.search(ZONE, p) or p.startswith("this"))
     ):
         return [], cards_or_thing(t, p), False
