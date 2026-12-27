@@ -84,7 +84,8 @@ OF_P = {
 )
 def one_of_each(t: Text, m: re.Match[str]) -> list[str]:
     """You choose all of them before anything else is done."""
-    if "target" in m[2] or " or a " in m[2]:
+    # "A creature with the greatest power among creatures that player controls": among theirs.
+    if re.search(r"\btarget\b| or an? |\bamong\b", m[2]):
         raise Refused(m[0])
     whose, zone = OF_P[m[3]]
     f = t.filters(m[2])
