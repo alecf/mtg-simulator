@@ -6426,18 +6426,34 @@ class Parser:
             parts.append(f"abilities: {listing(abilities)}")
         return ", ".join(parts)
 
+    def short_names(self, name: str) -> list[str]:
+        """What else a legendary card may call itself, the longest first: "Mirri" of "Mirri the
+        Cursed", "Captain Archer" of "Captain Jonathan Archer". [CR 201.5c]"""
+        first, comma, _ = name.partition(",")
+        said = first.split(" ")
+        # As far as it is a name: "Rosie Cotton" of "Rosie Cotton of South Lane".
+        n = next((i for i, w in enumerate(said) if w[:1].islower()), len(said))
+        out = [" ".join(said[:i]) for i in range(n, 0, -1)]
+        if n > 2:
+            out.append(f"{said[0]} {said[n - 1]}")
+        words = {name, first, "The", "Space", *self.subtypes}
+        # Not the beginning of another name.
+        more = r"(?! (?:(?:of|the|and) )?(?:the )?[A-Z])"
+        short = [rf"(?<!named ){re.escape(x)}{more}" for x in out if x not in words]
+        return [re.escape(first), *short] if comma else short
+
     def clean(self, c: Json) -> str:
         """Its text without what means nothing, and with "~" for itself."""
         text = re.sub(r" ?\([^)]*\)", "", c["oracle_text"])
         self.name = c["name"].replace('"', '\\"')
-        names = [c["name"]]
-        if "Legendary" in c["type_line"] and "," in c["name"]:
-            names.append(c["name"].partition(",")[0])
+        names = [re.escape(c["name"])]
+        if "Legendary" in c["type_line"]:
+            names += self.short_names(c["name"])
         for n in names:
             # In quotation marks it isn't what has the ability, so that is left as it is.
-            text = re.sub(rf'"[^"]*"|(?<![\w-]){re.escape(n)}(?![\w-])',
+            text = re.sub(rf'"[^"]*"|(?<![\w-]){n}(?![\w-])',
                           lambda m: m[0] if m[0].startswith('"') else "~", text)  # fmt: skip
-            if " and " in n:  # "Whenever Aang and La attack".
+            if r"\ and\ " in n:  # "Whenever Aang and La attack".
                 text = re.sub(r"~ (attack|enter|leave|block)\b", r"~ \1s", text)
         text = QUOTE.sub(lambda m: m[0].replace("~", GIVER), text)
         # "The flashback cost is equal to its mana cost."
