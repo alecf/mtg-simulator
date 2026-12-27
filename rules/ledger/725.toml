@@ -39,7 +39,7 @@ hash = "6ac6823ec2eb"
 status = "implemented"
 code = [
   "crates/engine/src/ending.rs::end_turn",
-  "crates/engine/src/frame.rs",
+  "crates/engine/src/frame.rs::before",
 ]
 tests = [
   "crates/cards/tests/rules/ending_turns.rs::triggers_while_ending",
@@ -116,7 +116,7 @@ hash = "6ac6823ec2eb"
 status = "implemented"
 code = [
   "crates/engine/src/ending.rs::end_turn",
-  "crates/engine/src/frame.rs",
+  "crates/engine/src/frame.rs::before",
 ]
 tests = [
   "crates/cards/tests/rules/ending_turns.rs::end_the_combat_phase",

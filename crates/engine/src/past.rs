@@ -197,15 +197,16 @@ impl Game {
     /// [CR 608.2i]
     fn times(&self, when: &When, during: During, s: &Scope) -> Vec<(Cause, &Past)> {
         let (now, of) = (&self.turn.past, &self.turn.past_of);
+        let whose = self.primary(s.you); // [CR 805.2, 805.4]
         let all: Vec<&Arc<Past>> = match during {
             During::LastTurn => self.turn.past_before.iter().collect(),
             During::Turn => now.iter().collect(),
             During::YourLastTurn => {
-                let mine = of.iter().rfind(|(p, _)| *p == s.you);
+                let mine = of.iter().rfind(|(p, _)| *p == whose);
                 mine.map_or(vec![], |(_, past)| past.iter().collect())
             }
             During::SinceYourLastTurn => {
-                let from = of.iter().rposition(|(p, _)| *p == s.you).map_or(0, |i| i + 1);
+                let from = of.iter().rposition(|(p, _)| *p == whose).map_or(0, |i| i + 1);
                 of[from..].iter().flat_map(|(_, past)| past.iter()).chain(now.iter()).collect()
             }
             During::Earlier => {
