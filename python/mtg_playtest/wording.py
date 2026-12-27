@@ -180,6 +180,18 @@ def keyword_of(ability: Json) -> str | None:
     return None
 
 
+def given(abilities: list[Json], text: str) -> list[str]:
+    """The keywords among them that the card doesn't have by its own text."""
+    out = []
+    for a in abilities:
+        word = keyword_of(a)
+        # The parts of a Saga and of a Class have no names.
+        if not word or word in ("Chapter", "ClassLevel") or re.search(pattern_of(word), text, re.I):
+            continue
+        out.append(from_data(a) if word == "Landwalk" else words(word))
+    return out
+
+
 def named(word: str, what: Json) -> str:
     """The keyword with its quality, if that is a single word: "Protection from red"."""
     if word not in ("Protection", "HexproofFrom", "Landwalk", "Typecycling"):
@@ -218,6 +230,8 @@ def from_data(ability: Json) -> str:
 # ---- From what the card says ----
 
 
+#: Printed as the loyalty "X".
+LOYALTY_X = "This planeswalker enters with X loyalty counters on it."
 #: What a Siege does is only said in its reminder text.
 DEFEATED = "When it's defeated, exile it, then cast it transformed."
 
@@ -256,15 +270,19 @@ def in_stripe(paragraph: str) -> str:
 def mana_in(cost: list[Json]) -> list[str]:
     paid = [str(v) for k, v in map(variant, cost) if k in ("Mana", "Waterbend")]
     paid += ["{E}" * v["N"] for k, v in map(variant, cost) if k == "Energy" and "N" in v]
-    return sorted(SYMBOL.findall("".join(paid)))
+    ways = [way for k, v in map(variant, cost) if k == "OneOf" for way in v]
+    return sorted(SYMBOL.findall("".join(paid)) + [m for way in ways for m in mana_in(way)])
 
 
-NUMBERS = ("six", "seven", "eight", "nine", "ten", "eleven", "twelve")
+NUMBERS = {
+    n: w for n, w in enumerate(["six", "seven", "eight", "nine", "ten", "eleven", "twelve"], 6)
+}
+NUMBERS[50] = "fifty"
 
 
 def symbols(text: str) -> list[str]:
     """What is paid according to a text: also "eight {E}", but not "X {E}"."""
-    for n, word in enumerate(NUMBERS, 6):
+    for n, word in NUMBERS.items():
         text = text.replace(f"{word} {{E}}", "{E}" * n)
     return SYMBOL.findall(re.sub(r"\bX \{E\}", "", text))
 
@@ -278,7 +296,14 @@ def keyword_line(ability: Json, nth: int, of: int, text: str, others: str) -> st
         numeral = ROMAN[v["n"]["N"]]
         lines = [p for p in text.split("\n") if numeral in p.split(" — ")[0].split(", ")]
         return lines[0] if len(lines) == 1 else None
+    if word == "Solved":
+        # All that comes after it, which can be several abilities.
+        lines = [p for p in text.split("\n") if p.startswith("Solved — ")]
+        return lines[0] if len(lines) == 1 else None
     if word in ("Protection", "HexproofFrom"):
+        every = re.search(r"(?:protection|hexproof) from (?:each color|all colors)", text, re.I)
+        if every and "Color" in str(v):
+            return every[0][:1].upper() + every[0][1:]
         # "Protection from black and from red" is two abilities.
         more = re.compile(r"((?:protection|hexproof) from )([^\n,;]+?),? (?:and )?from ", re.I)
         while more.search(text):
@@ -292,7 +317,7 @@ def keyword_line(ability: Json, nth: int, of: int, text: str, others: str) -> st
     # A line can go on with other keywords: "Ward {2}, haste".
     until = rf"(?:[^\n,;]|[,;](?! ?(?:{others})))*" if whole else r"[^\n,;]*"
     found = re.findall(
-        rf"(?:^|[\n,;] ?|\n[^\n—]+ — )({pattern_of(word)}{until})", text, re.IGNORECASE
+        rf"(?:^|[\n,;] ?|(?:^|\n)[^\n—]+ — )({pattern_of(word)}{until})", text, re.IGNORECASE
     )
     if len(found) != of:
         # Several of them can have different costs.
@@ -329,10 +354,12 @@ def suits(ability: Json, line: str) -> bool:
     if kind == "Activated":
         if cost is None or starts:
             return False
-        said = [s for s in symbols(cost) if s not in ("{T}", "{Q}")]
+        # "{3}, {T} or {R}, {T}: ..." is two abilities.
+        ways = [cost, *cost.split(" or ")]
+        said = [sorted(s for s in symbols(w) if s not in ("{T}", "{Q}")) for w in ways]
         loyalty = LOYALTY.fullmatch(cost)
         written = loyalty and loyalty[1].replace("-", MINUS)
-        return written == loyalty_in(v["cost"]) and sorted(said) == mana_in(v["cost"])
+        return written == loyalty_in(v["cost"]) and mana_in(v["cost"]) in said
     if kind == "Triggered":
         return starts
     if kind == "Static" and any(suits(a, line) for a in given_by(ability)):
@@ -342,6 +369,83 @@ def suits(ability: Json, line: str) -> bool:
     if kind in SAID:
         return cost is None and not starts and re.search(SAID[kind], line, re.I) is not None
     return cost is None and not starts
+
+
+def is_choice(line: str) -> bool:
+    """What is chosen as it enters, or before the game, is no static ability."""
+    return re.match(r"As [^,]+ enters?\b|If this card is in your opening hand", line) is not None
+
+
+def could_be(ability: Json, line: str) -> bool:
+    """Whether it is at least the same kind of ability, if perhaps in unusual words."""
+    kind, v = variant(ability)
+    asked = [str(v[k]) for k in ("name", "provided") if isinstance(v, dict) and v.get(k)]
+    if any(w in str(asked) for w in re.findall(r"^[A-Z][a-z]+", line)):
+        return True  # "Casualty X" is a cost, and what it does if that was paid.
+    starts = re.match(r"(?:[^\n—]+ — )?(?:When|Whenever|At)\b", line) is not None
+    if kind in ("Activated", "Triggered"):
+        return starts if kind == "Triggered" else cost_said(line) is not None and not starts
+    return not starts and cost_said(line) is None
+
+
+def says_loyalty_x(ability: Json) -> bool:
+    kind, v = variant(ability)
+    return kind == "Replace" and {"Counters": {"kind": "loyalty", "count": "X"}} in v["does"]
+
+
+#: What cards call some things that the engine has other names for.
+CALLED = {
+    "Host": "enchanted equipped", "This": "", "You": "", "Base": "power toughness equal",
+    "CastAtOwnTime": "sorcery cleanup", "HasCounter": "counter", "Counters": "counter enter",
+    "Shows": "look", "MayPlay": "play cast", "PlayersHave": "you have", "OwnedBy": "own",
+    "ControlledBy": "control", "Defines": "each equal", "CastOnlyIf": "cast", "TurnOf": "during turn",
+    "Paid": "",
+}  # fmt: skip
+
+
+def stem(word: str) -> str:
+    word = re.sub(r"(?<=[a-z]{3})(?:ed|ing|es|s)$", "", word)
+    return re.sub(r"(.)\1$", r"\1", word)
+
+
+def words_of(ability: Json) -> set[str]:
+    """What an ability is about, as words that a card can say it with."""
+    out: set[str] = set()
+
+    def look(j: Json) -> None:
+        if isinstance(j, list):
+            for x in j:
+                look(x)
+        elif isinstance(j, dict):
+            if set(j) == {"power", "toughness"} and all("N" in x for x in j.values()):
+                size = [j[k]["N"] for k in ("power", "toughness")]
+                out.add("/".join(f"{n:+d}" for n in size))
+            for k, x in j.items():
+                if x not in (None, False, []):
+                    if k[0].isupper():
+                        look(k)
+                    look(x)
+        elif isinstance(j, str):
+            said = CALLED.get(j, re.sub(r"(?<=[a-z])(?=[A-Z])", " ", j))
+            out.update(map(stem, WORD.findall(said.lower())))
+
+    look(ability)
+    return out
+
+
+WORD = re.compile(r"[a-z]+|\{[^}]+\}|[+-]\d+/[+-]\d+")
+
+
+def most_alike(ability: Json, lines: list[str]) -> str | None:
+    """The line that shares the most words with it that the others don't have, if one does."""
+    if not lines:
+        return None
+    about = words_of(ability)
+    said = [set(map(stem, WORD.findall(line.lower().replace("−", "-")))) for line in lines]
+    everywhere = set.intersection(*said) if len(said) > 1 else set()
+    scores = [len((about & w) - everywhere) for w in said]
+    best = max(scores)
+    return lines[scores.index(best)] if best and scores.count(best) == 1 else None
 
 
 def given_by(ability: Json) -> list[Json]:
@@ -501,6 +605,41 @@ class Told:
             ]
             if i in alike and len(fitting) == len(alike):
                 self.lines[i] = fitting[alike.index(i)]
+        whole = paragraphs(text)
+        levels = [self.lines[i] for i in same.get("ClassLevel", [])]
+        self._read_between([p for p in whole if p in levels or not of_keywords(p)])
+
+    def _read_between(self, parts: list[str]) -> None:
+        """One sentence can be several abilities, and what is unusual fits nowhere. Those are found by
+        what is around them, and by the words that they have in common with a line."""
+        own, known = self.own(), [*self.lines]
+        for at, i in enumerate(own):
+            if known[i] is not None:
+                continue
+            near = [
+                parts.index(line) if (line := known[j]) in parts else None
+                for j in own[:at][::-1] + own[at + 1 :]
+            ]
+            before = next((p for p in near[:at] if p is not None), 0)
+            after = next((p for p in near[at:] if p is not None), len(parts) - 1)
+            ability = self.abilities[i]
+            for where in (parts[before : after + 1], parts):
+                fitting = [p for p in where if suits(ability, p) and not is_choice(p)]
+                left = [p for p in fitting if p not in known]
+                if 1 < len(left) == len(given_by(ability)):
+                    self.lines[i] = "\n".join(left)
+                elif len(left) == 1 and len(fitting) == 1:
+                    self.lines[i] = left[0]
+                else:
+                    self.lines[i] = most_alike(ability, fitting)
+                if self.lines[i]:
+                    break
+            else:
+                self.lines[i] = (
+                    LOYALTY_X
+                    if says_loyalty_x(ability)
+                    else most_alike(ability, [p for p in parts if could_be(ability, p)])
+                )
 
     def say(self, i: int) -> str:
         """The ability at this position. What is part of a keyword's meaning is that keyword."""
