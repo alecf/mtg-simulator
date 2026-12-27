@@ -1,0 +1,27 @@
+// Kodama of the East Tree | 54a3393f
+(name: "Kodama of the East Tree", mana_cost: "{4}{G}{G}", supertypes: [Legendary], types: [Creature], subtypes: ["Spirit"], power: 6, toughness: 6, abilities: [Keyword(Reach), Triggered(when: Moves(what: [Other, ControlledBy(You)], to: Battlefield), only_if: Not(Is(Triggering, [Among(Now(Linked("it")))])), body: (effects: [May(then: [Choose(from: [In(Hand), OwnedBy(You), Not(OneOf([Type(Instant), Type(Sorcery)])), ManaValue(Le, ManaValue(Triggering))], slot: "it"), Link("it"), Move(what: Slot("it"), to: Battlefield)])])), Keyword(Partner)])
+
+- as much or less, once
+me: Kodama of the East Tree
+me hand: Hill Giant; Mind Stone; Shock; Craw Wurm; Myr Moonvessel
+cast Hill Giant -> yes; Mind Stone
+= me hand Shock; Craw Wurm; Myr Moonvessel
+= me board Kodama of the East Tree; Hill Giant; Mind Stone
+
+- a land brings another
+me: Kodama of the East Tree
+me hand: Island; Island; Memnite; Mind Stone
+play Island -> yes; Memnite
+= me hand Island; Mind Stone
+= me board Kodama of the East Tree; Memnite
+
+- nothing, and an opponent's
+me: Kodama of the East Tree
+me hand: Memnite; Ornithopter
+opp hand: Hill Giant
+cast Memnite -> no
+= me hand Ornithopter
+= me board Kodama of the East Tree; Memnite
+to opp main
+opp cast Hill Giant
+= me hand has Ornithopter
