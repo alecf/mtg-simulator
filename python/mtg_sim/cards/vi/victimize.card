@@ -1,0 +1,26 @@
+// Victimize | ad9bbae2
+// untested: that no third one can be chosen; everything else has been left out in turn, and a test failed
+(name: "Victimize", mana_cost: "{2}{B}", types: [Sorcery], abilities: [Spell(targets: [(what: [In(Graveyard), OwnedBy(You), Type(Creature)], min: N(2), max: N(2))], effects: [MayPay(must: true, cost: [Sacrifice(what: [Type(Creature)])], then: [Move(what: Target(0), to: Battlefield, tapped: true)])])])
+
+- two for one
+me: Hill Giant; Mind Stone
+me hand: Victimize
+me graveyard: Craw Wurm; Memnite; Grizzly Bears; Shock
+opp graveyard: Goblin Piker
+= cast Victimize targets Craw Wurm; Memnite; Grizzly Bears
+cast Victimize -> Craw Wurm; Memnite
+= me board Mind Stone; Craw Wurm; Memnite
+= Craw Wurm tapped
+= me graveyard Hill Giant; Grizzly Bears; Shock; Victimize
+
+- without a creature
+me hand: Victimize
+me graveyard: Craw Wurm; Memnite
+cast Victimize -> Craw Wurm; Memnite
+= me board none
+
+- only one card there
+me: Hill Giant
+me hand: Victimize
+me graveyard: Craw Wurm
+= me cant cast Victimize

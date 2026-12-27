@@ -173,7 +173,86 @@ def process(t: Text, m: re.Match[str]) -> Costs:
     return [f"PutInGraveyard(what: [In(Exile), OwnedBy(Opponents)]{count(m[1])})"], HERE
 
 
+@more("cost", r"\[([+−-]?)(\d+|X)\]")
+def loyalty(t: Text, m: re.Match[str]) -> Costs:
+    """The way it is written in a quotation."""
+    return t.cost((m[1] or "+") + m[2])
+
+
+@more("cost", rf"Pay ({MANA}) for each (.+)")
+def mana_for_each(t: Text, m: re.Match[str]) -> Costs:
+    if "X" in m[1]:
+        raise Refused(m[0])
+    return [f'Repeat({t.each(m[2])}, [Mana("{m[1]}")])'], HERE
+
+
+@more("cost", r"Pay (\d+) life for each (.+)")
+def life_for_each(t: Text, m: re.Match[str]) -> Costs:
+    each = t.each(m[2])
+    return [f"Life({each if m[1] == '1' else f'Times({m[1]}, {each})'})"], HERE
+
+
+@more("cost", rf"Exile ({NUM}|another) (.+) from a graveyard")
+def exile_from_any(t: Text, m: re.Match[str]) -> Costs:
+    """One card: of several, all would have to be from the same one."""
+    if m[1] not in ("a", "an"):
+        raise Refused(m[0])
+    return [f"Exile(what: {listing(t.filters(m[2] + ' in a graveyard'))})"], HERE
+
+
+@more("cost", r"Exile cards from your graveyard equal to (.+)")
+def exile_as_many(t: Text, m: re.Match[str]) -> Costs:
+    return [f"Exile(what: [In(Graveyard), OwnedBy(You)], count: {t.value(m[1])})"], HERE
+
+
+@more("cost", rf"Sacrifice up to ({NUM}) (.+)")
+def up_to(t: Text, m: re.Match[str]) -> Costs:
+    return [f"Sacrifice(what: {listing(t.filters(m[2]))}{count(m[1])}, optional: true)"], HERE
+
+
+@more(
+    "cost",
+    r"(Exile|Tap) any number of (untapped )?(.+?)( other than ~)? with total (mana value|power) (\d+) or greater",
+)
+def total(t: Text, m: re.Match[str]) -> Costs:
+    if bool(m[2]) != (m[1] == "Tap") or ("you control" in m[3]) != bool(m[2]):
+        raise Refused(m[0])
+    what = [*t.filters(m[3]), *(["Other"] if m[4] else [])]
+    stat = "Power" if m[5] == "power" else "ManaValue"
+    verb = "TapUntapped" if m[2] else "Exile"
+    return [f"{verb}(what: {listing(what)}, total: ({stat}, N({m[6]})))"], HERE
+
+
+@more(
+    "cost",
+    rf"Put ({NUM}) cards? exiled with ~ into (?:its owner's graveyard|their owners' graveyards)",
+)
+def back_from_exile(t: Text, m: re.Match[str]) -> Costs:
+    what = t.filters("card exiled with ~")
+    return [f"PutInGraveyard(what: {listing(what)}{count(m[1])})"], HERE
+
+
 # ---- Several costs ----
+
+
+@more("cost", r"(.*?)Sacrifice (an? [^,]+), (an? [^,]+), and (an? [^,]+|~)")
+def sacrifice_three(t: Text, m: re.Match[str]) -> Costs:
+    """ "Sacrifice a red creature, a green creature, and a white creature"."""
+    if any(re.search(r" (?:and|or) ", x) for x in m.groups()[1:]):
+        raise Refused(m[0])
+    parts = [m[1].removesuffix(", ")] if m[1] else []
+    found: Costs = [], HERE
+    for part in [*parts, *(f"Sacrifice {x}" for x in m.groups()[1:])]:
+        found = together(found, t.cost(part), m[0])
+    return found
+
+
+@more("cost", r"(.+), \{T\} or (.+), \{T\}")
+def either_with_tap(t: Text, m: re.Match[str]) -> Costs:
+    if any("," in x for x in m.groups()):
+        raise Refused(m[0])
+    ways = [listing([*t.cost(x)[0], "Tap"]) for x in m.groups()]
+    return [f"OneOf({listing(ways)})"], HERE
 
 
 def together(one: Costs, other: Costs, text: str) -> Costs:
