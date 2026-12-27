@@ -1140,7 +1140,9 @@ def players_do(t: Text, p: str) -> str | None:
             continue
         several = m[1].startswith("one or more")
         if u.together and not t.together and who in ("Players", "Opponents") and not several:
-            raise Refused(p)  # Once for each player who does it.
+            if not found.startswith(("Discards(", "Mills(")):
+                raise Refused(p)
+            u.by_player = True  # Once for each player who does it.
         if several:
             # Which of them isn't settled, and damage is counted for each of them.
             if found.startswith(("Damage(", "AttacksWith(")):

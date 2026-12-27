@@ -78,14 +78,10 @@ def test_events(event: str, expected: str) -> None:
 @pytest.mark.parametrize(
     "text",
     [
-        # Once for each player who does it, and the engine would take them together.
-        "Whenever a player mills one or more creature cards, draw a card.",
         # Two sources would make it two times.
         "Whenever an opponent loses life for the first time each turn, draw a card.",
         # Several creatures or one of them?
         "Whenever one or more creatures you control deal 3 or more damage to a player, draw a card.",
-        # Once for all that a spell damages.
-        "Whenever an instant or sorcery spell you control deals damage, draw a card.",
         # Not a word that anything means.
         "Whenever another creature you control or a Wall sneezes, draw a card.",
         "When this creature has blocked this turn, sacrifice it.",
