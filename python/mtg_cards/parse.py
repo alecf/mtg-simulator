@@ -3085,6 +3085,11 @@ def instead(t: Text, m: re.Match[str]) -> list[str]:
             if len(other) != 1 or not other[0].startswith("May(then: ") or "or_else" in other[0]:
                 raise Refused(m[0])
             other = [f"{other[0][:-1]}, or_else: {listing(usual)})"]
+    # What is said afterwards is about the cards of either.
+    made, too = (re.findall(r'slot: "([^"]+)"', str(e)) for e in (usual, other))
+    if made and len(made) == len(too):
+        for name, new in zip(too, made, strict=True):
+            other = [e.replace(f'"{name}"', f'"{new}"') for e in other]
     kind = [re.match(r"\w+", e[0]) for e in (usual, other)]
     # It does the same with another number, or the same and then more. If it does something else,
     # it has to be clear how much of what was said before is replaced.
