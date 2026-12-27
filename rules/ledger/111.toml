@@ -35,6 +35,7 @@ tests = [
   "crates/cards/tests/rules/tokens.rs::an_opponent_creates_tokens",
   "crates/cards/tests/rules/tokens.rs::creating_tokens",
   "crates/cards/tests/rules/wanted.rs::what_made_a_token",
+  "python/tests/test_rules_statics_players.py::test_other_tokens_the_first_time",
 ]
 
 ["111.3"]

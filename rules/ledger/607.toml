@@ -89,6 +89,9 @@ tests = [
   "crates/cards/tests/rules/newer.rs::assimilated_with_this",
   "crates/cards/tests/rules/triggers.rs::exiled_until_it_leaves",
   "crates/cards/tests/rules/triggers.rs::leaving_before_the_first_ability_resolves",
+  "python/tests/test_rules_statics_last.py::test_as_much_as_was_exiled",
+  "python/tests/test_rules_statics_late.py::test_no_more_of_that_name",
+  "python/tests/test_rules_statics_late.py::test_what_an_exiled_card_has",
 ]
 
 ["607.2b"]
