@@ -1,0 +1,23 @@
+// Curse of Opulence | 821affc9
+(name: "Curse of Opulence", mana_cost: "{R}", types: [Enchantment], subtypes: ["Aura", "Curse"], abilities: [Enchant([Player]), Triggered(when: AttacksWith(who: Players, whom: [Among(Host(This))]), body: (effects: [Create(token: Named(Gold)), Create(who: Those(TriggeringPlayer, [Opponent]), token: Named(Gold))]))])
+
+- I attack them
+me: Curse of Opulence (on opp); Hill Giant; Memnite
+attack Hill Giant; Memnite
+= me count Gold 1
+= opp count Gold 0
+
+- I am the cursed one, and they attack
+me: Curse of Opulence (on me)
+opp: Hill Giant
+start: opp main
+opp attack Hill Giant
+= me count Gold 1
+= opp count Gold 1
+
+- another player is attacked
+me: Curse of Opulence (on opp)
+opp: Hill Giant
+start: opp main
+opp attack Hill Giant
+= me count Gold 0
