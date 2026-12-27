@@ -154,6 +154,8 @@ def witness(t: Text, found: list[str], text: str) -> str | None:
     else:
         slot = named(t)
         found[-1] = f'{last[:-1]}, slot: "{slot}")'
+        if (t.much or "").startswith('Count(Slot("gone '):
+            t.much = f'Count(Slot("{slot}"))'  # "Draw that many cards": see `that_many.py`.
     return f'Compare(Count(Slot("{slot}")), Ge, N(1))'
 
 
@@ -177,7 +179,8 @@ def reflexive(t: Text, text: str) -> list[str]:
     u = Text(t.cards)
     kept = keep(t, u)
     u.slots, u.has_x = t.slots, t.has_x
-    if t.it == "This":
+    u.made = t.made if not u.known_as else None
+    if t.it == "This" and not t.made:  # What an effect has just made is what "it" is now.
         u.it = "This"
         if t.made or t.unclear:
             u.unclear = True  # "It" can be the token that was made.
@@ -370,6 +373,8 @@ def as_an_action(t: Text, may: bool, text: str, when: str, then: str, or_else: s
         # As it was before it left.
         call(t, then, n[1])
     more_ = then_do(t, when, then)
+    if MADE in str(more_) and inner[-1].startswith("Create(") and "slot: " not in inner[-1]:
+        inner[-1] = f'{inner[-1][:-1]}, slot: "made")'
     if MADE in str(more_) and '"made"' not in str(inner):
         raise Refused("what was made")
     not_done = both(state, t, when, then, or_else)

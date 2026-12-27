@@ -39,8 +39,8 @@ def per(t: Text, phrase: str, on: str) -> str:
     value = t.each(phrase)
     if not re.search(r"\bother\b", phrase):
         return value
-    if on.startswith(("All(", "Each(")):
-        raise Refused("other than which")
+    if on.startswith(("All(", "Each(")) or on.startswith("Target(") and not t.spell:
+        raise Refused("other than which")  # Than the target, or than this?
     return but(value, on)
 
 
