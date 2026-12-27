@@ -240,6 +240,8 @@ def bring_up(t: Text, clause: str, found: list[str]) -> None:
         ):
             s = replace(s, chosen=True)  # "You may discard a card. If you do".
             t.seen = s
+            if s.fresh and word == "Discard" and found[-1].startswith("If("):
+                return  # "If ..., you may discard a card. If you do": nothing else was done since.
         mine = {s.one.ref if s.one else "", s.pile.ref if s.pile else ""}
         if last.startswith("Create(") or refers(str(found)) - mine:
             t.seen = replace(s, fresh=False)
