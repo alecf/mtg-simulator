@@ -282,7 +282,7 @@ def test_an_ooze(x: int, drawn: int, size: int) -> None:
 def test_greymond() -> None:
     g = "Greymond, Avacyn's Stalwart"
     t = Chooser(["Elite Vanguard", BEAR], [g])
-    t.cast(g, Mode(1), Mode(2))
+    t.cast(g, "vigilance", "lifelink")
     assert set(t.keywords("Elite Vanguard")) == {"Vigilance", "Lifelink"} and not t.keywords(BEAR)
 
 
