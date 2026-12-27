@@ -740,6 +740,10 @@ def label(pick: Json, cards: dict[int, Json], me: int, ask: Asked | None = None)
             return result(f"{ask.cost(v['by'])}, {ask.cost(v['cost'])}")
         case "Mode" if ask and (said := ask.mode(v, cards)):
             return result(said)
+        case "Counter":
+            kinds = sorted((cards.get(v["on"]) or {}).get("counters") or {})
+            which = f"{kinds[v['kind']]} counter" if v["kind"] < len(kinds) else "Counter"
+            return result(f"{which} on {name(v['on'])}", v["on"])
         case "AllModes":
             return result("All of them")
         case "Player":
