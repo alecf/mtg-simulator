@@ -6814,7 +6814,7 @@ def then_it(t: Text, m: re.Match[str]) -> list[str]:
 
 
 @rule(
-    rf"tap (.*target [^.]+?)(?: and|, then|\. Then|\.) put ({NUM}) stun counters? on (?:it|that creature|each of them|them)"
+    rf"tap (.*target [^.]+?)(?: and|, then|\. Then|\.) [Pp]ut ({NUM}) stun counters? on (?:it|that creature|each of them|them)"
 )
 def stun(t: Text, m: re.Match[str]) -> list[str]:
     what = t.thing(m[1])
@@ -7653,7 +7653,7 @@ class Parser(Card):
                             and not low.startswith("enchant ")
                         ):
                             raise
-                if spell and line.startswith("When you cast this spell, "):
+                if spell and re.match(r"When you (?:cast this spell|cycle this card), ", line):
                     out.append(Text(self).trigger(line))
                 elif spell and (found := elsewhere(self, line)) is not None:
                     out += found
