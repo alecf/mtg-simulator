@@ -7,7 +7,6 @@ from __future__ import annotations
 import re
 
 from ..parse import Refused, Text, listing, more, number
-from .triggers import who_is
 
 DID = {
     "gained life": "GainsLife(who: Players)",
@@ -26,6 +25,8 @@ def player_who(t: Text, said: str) -> str:
             raise Refused(f"players who {said!r}")
         what = t.filters(m[3] if m[2] is None else single(m[3]))
         return f"Controls({listing(what)}, Ge, {number(m[2]) if m[2] else 'N(1)'})"
+    from .triggers import who_is  # Later, so that the order of the files stays.
+
     return who_is(t, said)
 
 
