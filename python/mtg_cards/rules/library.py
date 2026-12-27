@@ -142,7 +142,7 @@ def after(t: Text, clause: str, found: list[str]) -> None:
             zone = {"Mill": "Graveyard", "Draw": "Hand", "Discard": "Graveyard"}[word]
         who = re.search(r"who: ((?:\w+\()?\w+\)?)", last)
         cards = Cards(ref, many, zone, who[1] if who else "You", how)
-        t.seen = Seen(cards, (), cards, True, found[-1] != last, False, s.n + 1)
+        t.seen = Seen(cards, (), cards, fresh=True, chosen=found[-1] != last, n=s.n + 1)
         return
     if t.seen:
         mine = {s.one.ref if s.one else "", s.pile.ref if s.pile else ""}
@@ -173,7 +173,8 @@ def all_named(parser: object, abilities: list[str]) -> list[str]:
     for text in abilities:
         for m in re.finditer(r'Slot\("((?:it|then|top)(?: \d+)?)"\)', text):
             before = text[: m.start()]
-            if f'slot: "{m[1]}"' not in before and f'all: "{m[1]}"' not in before:
+            # `slot: "it"`, `dealt: "it"`; and `each: ..` goes through them as "it".
+            if f': "{m[1]}"' not in before and not (m[1] == "it" and "each: " in before):
                 raise Refused(f"what {m[1]!r} is")
     return abilities
 
