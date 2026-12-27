@@ -415,6 +415,15 @@ pub enum Ability {
         #[serde(default = "one")]
         n: u32,
     },
+    /// "You may pay [cost] rather than pay the equip cost of [an ability you activate]". What else
+    /// belongs to cycling, that the card is discarded, stays. "The first equip ability you activate
+    /// each turn" is asked in `only_if`. [CR 118.9, 602.2b]
+    MayPayToActivate {
+        of: Affected,
+        cost: Vec<Cost>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        only_if: Option<Condition>,
+    },
     /// "You don't lose unspent [green] mana as steps and phases end", or with `becomes`, "if you
     /// would lose unspent mana, that mana becomes colorless instead". [CR 106.4, 500.5]
     KeepsMana {
@@ -3491,7 +3500,11 @@ pub enum Effect {
         kind: CounterKind,
         #[serde(default = "value_one")]
         count: Value,
+        /// With `who`, `Slot("them")` in it is each of these players.
         on: Ref,
+        /// Who puts them, if it isn't you: "each player puts a counter on it". [CR 122.6]
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        who: Option<Ref>,
         /// How many are put this way in all.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         slot: Option<Slot>,
@@ -3614,6 +3627,9 @@ pub enum Effect {
     Note {
         what: Ref,
         slot: Slot,
+        /// As what this player has chosen, for `Ref::ChosenBy`. [CR 608.2e]
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        by: Option<Ref>,
     },
     /// Remember what a copy of this would be, for `Ability::IsCopy`. [CR 707.2c]
     RememberCopy {
@@ -3763,6 +3779,9 @@ pub enum Effect {
     /// The same, and what was remembered under this name before is forgotten: "the last chosen
     /// player".
     LinkAnew(Slot),
+    /// The same for a word, with those remembered under this name before: "a name chosen for
+    /// this" is any of them. [CR 607.2d]
+    LinkAlso(Slot),
     /// Change the event that an `Instead::First` is about.
     Change(Vec<Instead>),
     /// "Exile [what] until [host] leaves the battlefield." If it already has, nothing
@@ -4131,6 +4150,8 @@ pub enum Ref {
     /// What these are attached to: "enchanted creature" is `Host(This)`. For an Aura
     /// that has left, what it was attached to. [CR 303.4b]
     Host(Box<Ref>),
+    /// What `Effect::Note` has kept as chosen by these players.
+    ChosenBy(Slot, Box<Ref>),
     /// What this spell was paid for with, or the spell that this permanent was, as far as it is
     /// there still: "each creature that convoked it" is `PaidWith("Convoke")`. [CR 702.51c]
     PaidWith(Slot),
@@ -4153,6 +4174,9 @@ pub enum Ref {
     /// The defending player: whom the attacking creature that this is about attacks, or
     /// whose planeswalker, or who protects the battle. [CR 508.5, 508.5a]
     Defender,
+    /// The same for each of these attacking creatures: "+1/+0 for each land defending player
+    /// controls" is about whom that one attacks. [CR 508.5a]
+    DefenderFor(Box<Ref>),
     /// The attacking player, for abilities about who can block: whoever controls the creature that
     /// would be blocked. [CR 805.10c]
     AttackingPlayer,
@@ -4945,6 +4969,8 @@ impl Ref {
             | Ref::LeftOf(r)
             | Ref::RightOf(r)
             | Ref::Toward(_, r)
+            | Ref::ChosenBy(_, r)
+            | Ref::DefenderFor(r)
             | Ref::Now(r)
             | Ref::PairedWith(r)
             | Ref::TargetsOf(r)
