@@ -154,34 +154,6 @@ def of_your_choice(t: Text, m: re.Match[str]) -> list[str]:
     ]
 
 
-@rule(r"choose a creature type\. (.+)")
-def by_creature_type(t: Text, m: re.Match[str]) -> list[str]:
-    if "chosen type" not in m[1] and "that type" not in m[1]:
-        raise Refused(m[0])
-    # Within this, "of the chosen type" is what was just chosen.
-    t.type_slot = "type"
-    found = t.effects(m[1].rstrip(".") + ".")
-    t.type_slot = None
-    if 'Chosen("type")' not in str(found) + str(t.targets):
-        raise Refused(m[0])
-    if 'Chosen("type")' in str(t.targets):
-        raise Refused("targets before the choice")
-    return ['ChooseWord(from: Any(CreatureType), slot: "type")', *found]
-
-
-@more(
-    "filters",
-    r"(.+?)(?: (?:of the chosen type|of that type)| that aren't of (?:the chosen|that) type)(?P<rest> .+)?",
-)
-def of_that_type(t: Text, m: re.Match[str]) -> list[str]:
-    if not t.type_slot:
-        raise Refused(m[0])
-    kind = f'Chosen("{t.type_slot}")'
-    if "aren't" in m[0]:
-        kind = f"Not({kind})"
-    return [*t.filters(m[1] + (m["rest"] or "")), kind]
-
-
 # ---- About whom ----
 
 
