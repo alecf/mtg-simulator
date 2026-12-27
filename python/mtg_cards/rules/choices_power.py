@@ -23,6 +23,17 @@ def keeps_the_light(t: Text, m: re.Match[str]) -> list[str]:
     ]
 
 
+@rule(r"tap ~ and (all [^,]+), then an opponent gains control of them")
+def all_given_away(t: Text, m: re.Match[str]) -> list[str]:
+    """You choose which opponent: that isn't a target."""
+    them = f"Each([This, {t.thing(m[1])}])"
+    return [
+        f"Tap({them})",
+        'Choose(from: [Opponent], slot: "player")',
+        f'Lasting(what: {them}, does: [Control(Slot("player"))], until: Forever)',
+    ]
+
+
 @rule(r"the player to your (left|right) gains control of ~")
 def goes_around(t: Text, m: re.Match[str]) -> list[str]:
     return [f"Lasting(what: This, does: [Control({m[1].title()}Of(You))], until: Forever)"]

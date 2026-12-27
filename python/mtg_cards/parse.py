@@ -764,8 +764,9 @@ class Text(State):
                 kinds = [k + permanent for k in kinds[:-1]] + [kinds[-1]]
             return [one_of([all_of(k.split("; ")) for k in kinds]), *front]
         main = [k for k in kinds[0].split("; ") if k]
-        if not main and not front:
-            return []
+        if not main and any(f.startswith("Among(Host(All(") for f in front):
+            # "Enchanted permanent": a player can be enchanted, too, but isn't a permanent.
+            main = ["In(Battlefield)"]
         return [*main, *front]
 
     def each_its_own(self, p: str, card: bool) -> list[str] | None:
@@ -1266,6 +1267,11 @@ class Text(State):
                             used = re.search(rf'(?:Slot|Stored)\("{re.escape(slot)}"\)', str(more))
                             if used and f'slot: "{slot}"' not in str([*found[:-1], *more]):
                                 raise Refused(text)
+                    if found and found[-1].startswith("Move(what: This, to: Battlefield"):
+                        # "Return ~ to the battlefield. ... exile ~": what has returned, and not
+                        # what the card has become since. [CR 400.7]
+                        more = [f.replace("Now(This)", MADE) for f in more]
+                        made = made or MADE in str(more)
                     if made and MADE in str(more):
                         found[-1] = found[-1][:-1] + ', slot: "made")'
                     for name_it in NAMED_LATER:
@@ -1799,7 +1805,12 @@ class Text(State):
             if other not in zones:
                 raise Refused(p)
             found = f"WasCastFrom({zones[other]})"
-            return f"Not({found})" if bool(m[1]) != (other != m[2]) else found
+            if other != m[2]:
+                if m[1]:
+                    raise Refused(p)
+                # A copy wasn't cast from anywhere. [CR 707.10]
+                return f"AllOf([WasCast(Players), Not({found})])"
+            return f"Not({found})" if m[1] else found
         if m := re.fullmatch(r"(an? .+?|" + MANY + r" .+?) (?:is|are) attacking( you)?", p):
             attacks = "AttackingWhom(You)" if m[2] else "Attacking"
             if one := re.fullmatch(r"an? (.+)", m[1]):
@@ -5739,6 +5750,10 @@ def new_token(
 
 #: What the last effect made or moved.
 MADE = 'Slot("made")'
+#: "Exile ~, then return it": only what this has exiled. A card that was already in a graveyard by
+#: then stays there. [CR 400.7]
+GONE = 'Slot("gone")'
+EXILED = 'Move(what: This, to: Exile, slot: "gone")'
 
 
 def other_kind(p: str, target: str) -> bool:
@@ -6446,8 +6461,8 @@ def return_transformed(t: Text, m: re.Match[str]) -> list[str]:
         raise Refused(m[0])
     under = "You" if m[1] == "your" else "Owner"
     return [
-        "Move(what: This, to: Exile)",
-        f"Move(what: Now(This), to: Battlefield, under: {under}, transformed: true)",
+        EXILED,
+        f"Move(what: {GONE}, to: Battlefield, under: {under}, transformed: true)",
     ]
 
 
@@ -6841,6 +6856,11 @@ def otherwise(t: Text, m: re.Match[str]) -> list[str]:
     then, or_else = t.effects(m[2] + "."), other.effects(m[3] + ".")
     if t.targets != other.targets:
         raise Refused("targets that depend on something")
+    # "You may do this if ... Otherwise, ...": the other is done also by who chooses not to.
+    if re.search(r"\b[Yy]ou may [^.]+ if [^.]+\. Otherwise, ", t.cards.about):
+        if len(then) != 1 or not (may := re.fullmatch(r"May\((then: \[.+\])\)", then[0])):
+            raise Refused(m[0])
+        then = [f"May({may[1]}, or_else: {listing(or_else)})"]
     return [f"If(cond: {cond}, then: {listing(then)}, or_else: {listing(or_else)})"]
 
 
@@ -7148,7 +7168,7 @@ def prevent_to(t: Text, m: re.Match[str]) -> list[str]:
 def return_front(t: Text, m: re.Match[str]) -> list[str]:
     if t.targets or t.moved:
         raise Refused(m[0])
-    return ["Move(what: This, to: Exile)", "Move(what: Now(This), to: Battlefield, under: You)"]
+    return [EXILED, f"Move(what: {GONE}, to: Battlefield, under: You)"]
 
 
 @rule(r"exile target (player|opponent)'s graveyard")
