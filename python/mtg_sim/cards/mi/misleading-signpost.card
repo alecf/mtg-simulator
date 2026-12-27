@@ -1,0 +1,18 @@
+// Misleading Signpost | 2ce5b182
+(name: "Misleading Signpost", mana_cost: "{2}{U}", types: [Artifact], abilities: [Keyword(Flash), Triggered(when: Moves(what: [This], to: Battlefield), provided: During(DeclareAttackers), body: (targets: [(what: [Type(Creature), Attacking])], effects: [May(then: [Reselect(what: Target(0))])])), Activated(cost: [Tap], body: (effects: [AddMana([Blue])]))])
+
+- from me to a planeswalker
+me: Jace Beleren
+me hand: Misleading Signpost
+opp: Hill Giant
+start: opp main
+opp attack Hill Giant ...
+cast Misleading Signpost -> yes; Jace Beleren
+to opp main2
+= me life 20
+= me board Misleading Signpost
+
+- not later
+me hand: Misleading Signpost
+cast Misleading Signpost
+= me board Misleading Signpost
