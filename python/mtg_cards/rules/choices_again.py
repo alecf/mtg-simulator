@@ -196,14 +196,6 @@ def one_of_their_own(t: Text, m: re.Match[str]) -> list[str]:
     ]
 
 
-@rule(
-    rf"each player chooses any number of creatures they control with total power ({NUM}) or less, "
-    r"then sacrifices all other creatures they control"
-)
-def keeps_the_weak(t: Text, m: re.Match[str]) -> list[str]:
-    raise Refused(m[0])
-
-
 @rule(r"for each player, choose friend or foe\. (Each friend [^.]+)\. (Each foe [^.]+)")
 def friends_and_foes(t: Text, m: re.Match[str]) -> list[str]:
     out = [
