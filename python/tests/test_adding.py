@@ -21,6 +21,17 @@ def outcome(lines: str) -> str | None:
 # ---- The language of tests ----
 
 
+def test_who_can_block_and_how_many_targets() -> None:
+    menace = "me: Boggart Brute\nopp: Hill Giant; Serra Angel\n"
+    assert outcome(menace + "attack Boggart Brute | Hill Giant blocks Boggart Brute")
+    flying = "me: Serra Angel\nopp: Hill Giant; Wind Drake\nattack Serra Angel | "
+    assert outcome(flying + "Hill Giant cant block Serra Angel\n= opp life 16") is None
+    assert "can block" in (outcome(flying + "Wind Drake cant block Serra Angel") or "")
+    shock = "me hand: Shock\n= cast Shock targets me; opp "
+    assert outcome(shock + "(1 to 1)") is None
+    assert outcome(shock + "(0 to 1)")
+
+
 @pytest.mark.parametrize(
     "lines",
     [

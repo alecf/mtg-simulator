@@ -66,6 +66,8 @@ def moved(t: Text, who: str, p: str, may: bool) -> list[str]:
         if s.one and (s.one.ref == cards.ref or not known_ref(s.one, s.pile, cards)):
             now = Cards(cards.ref, cards.many, to.zone, cards.of, cards.how)
             remember(t, one=now, chosen=may and chooses)
+    # Cards that were put in an order are new objects, so that comes when nothing refers to them any more.
+    out.sort(key=lambda e: e.startswith("Arrange("))
     if may and not chosen:
         by = "" if who == "You" else f"who: {who}, "
         return [f"May({by}then: {listing(out)})"]
