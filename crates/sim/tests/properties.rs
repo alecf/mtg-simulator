@@ -1323,6 +1323,57 @@ fn random_games_keep_every_promise() {
     assert!(out.iter().any(|o| o.lost.contains(&Some(LossReason::Life))));
 }
 
+/// Creatures that change with one thing each that isn't an object: the layers have to be applied
+/// again when it changes, although nothing else may have (`calm.rs` in the engine).
+const LOOKERS: &str = r#"[
+    (name: "Looks at Turns", mana_cost: "{1}", types: [Creature], power: 1, toughness: 1, abilities: [
+        Static(what: [This], only_if: TurnOf(You), does: [Boost(power: N(1), toughness: N(1))])]),
+    (name: "Looks at Steps", mana_cost: "{1}", types: [Creature], power: 1, toughness: 1, abilities: [
+        Static(what: [This], only_if: During(PrecombatMain), does: [Boost(power: N(1), toughness: N(1))])]),
+    (name: "Looks at Life", mana_cost: "{1}", types: [Creature], power: 1, toughness: 1, abilities: [
+        Static(what: [This], only_if: Compare(Life(You), Lt, N(20)), does: [Boost(power: N(1), toughness: N(1))])]),
+    (name: "Looks at Poison", mana_cost: "{1}", types: [Creature], power: 1, toughness: 1, abilities: [
+        Static(what: [This], does: [Boost(power: Counters("poison", Players), toughness: N(1))])]),
+    (name: "Looks at the Monarch", mana_cost: "{1}", types: [Creature], power: 1, toughness: 1, abilities: [
+        Static(what: [This], only_if: Is(You, [Holds(Monarch)]), does: [Boost(power: N(1), toughness: N(1))]),
+        Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [Take(title: Monarch)]))]),
+    (name: "Looks at Tapping", mana_cost: "{1}", types: [Creature], power: 1, toughness: 1, abilities: [
+        Static(what: [Type(Creature), Tapped], does: [Boost(power: N(0), toughness: N(1))])]),
+    (name: "Looks at Attackers", mana_cost: "{1}", types: [Creature], power: 1, toughness: 1, abilities: [
+        Keyword(Vigilance),
+        Static(what: [Type(Creature), Attacking], does: [Boost(power: N(1), toughness: N(0))])]),
+    (name: "Looks at Blockers", mana_cost: "{1}", types: [Creature], power: 1, toughness: 1, abilities: [
+        Static(what: [Type(Creature), Blocking], does: [Boost(power: N(0), toughness: N(1))])]),
+    (name: "Looks at Hands", mana_cost: "{1}", types: [Creature], toughness: 1, abilities: [
+        Static(what: [This], does: [Boost(power: HandSize(Players), toughness: N(1))])]),
+    (name: "Looks at Graveyards", mana_cost: "{1}", types: [Creature], toughness: 1, abilities: [
+        Static(what: [This], does: [Boost(power: CardsIn(Graveyard, Players), toughness: N(1))])]),
+]"#;
+
+/// Each of them alone among creatures and spells without static abilities, since another one could make the
+/// engine look again anyway.
+#[test]
+fn effects_that_look_at_other_things_keep_every_promise() {
+    let mut own = CardDb::default();
+    own.add_ron(LOOKERS).unwrap();
+    const OTHERS: &[(usize, &str)] = &[
+        (8, "Forest"),
+        (6, "Mountain"),
+        (4, "Llanowar Elves"),
+        (4, "Glistener Elf"),
+        (4, "Lightning Bolt"),
+        (4, "Mons's Goblin Raiders"),
+    ];
+    for (i, card) in own.iter().enumerate() {
+        let mut m = matchup(OTHERS, OTHERS);
+        for deck in &mut m.decks {
+            deck.main.extend(vec![card.clone(); 6]);
+        }
+        check_many(&m, 700 + i as u64, games(20), 15, None)
+            .unwrap_or_else(|e| panic!("{}: {e}", card.name));
+    }
+}
+
 #[test]
 fn games_with_spells_and_abilities_keep_every_promise() {
     let out = check_many(&matchup(BLUE_RED, WHITE_BLACK_GREEN), 5, games(300), 15, None).unwrap();

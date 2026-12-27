@@ -220,7 +220,7 @@ def tokens(t: Text, m: re.Match[str]) -> list[str]:
 
 
 @rule(
-    rf"(?:({PLAYER}) )?(creates?) ({HOW_MANY}) (tapped )?tokens? (?:that's a copy|that're copies|"
+    rf"(?:({PLAYER}) )?(creates?) ({HOW_MANY}) (tapped |tapped and attacking )?tokens? (?:that's a copy|that're copies|"
     r"that are copies|that's copies) of (.+?)(?:,? except ((?s:.+)))?"
 )
 def copies(t: Text, m: re.Match[str]) -> list[str]:
@@ -229,7 +229,7 @@ def copies(t: Text, m: re.Match[str]) -> list[str]:
         text, rest = n[1], n[2].replace(",", "")
     order = Order(t, who, m[3], rest)
     if m[4]:
-        order.enters("tapped")
+        order.enters(m[4])
     what = copied(t, text)
     but = f", except: {exceptions(t, m[6])}" if m[6] else ""
     return [order.create(f"CopyOf(of: {what}{but})")]

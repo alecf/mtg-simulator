@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from dataclasses import replace
 
 from ..parse import NUM, Refused, Text, listing, more, rule
 from .library import Cards, kind_of, known, perhaps_taken, remember, seen, source_of
@@ -131,6 +132,9 @@ def stat_of(t: Text, m: re.Match[str]) -> str:
     cards = known(t, m[1])
     if not cards:
         raise Refused(m[0])
+    if m[1] == "it" and cards.was:
+        # The creature that it was, and not the card that it is now. [CR 608.2h]
+        cards = replace(cards, ref=cards.was)
     return f"{ {'mana value': 'ManaValue', 'power': 'Power', 'toughness': 'Toughness'}[m[2]] }({cards.ref})"
 
 
@@ -139,6 +143,8 @@ def its_stat(t: Text, m: re.Match[str]) -> str:
     cards = known(t, "it")
     if not cards:
         raise Refused(m[0])
+    if cards.was:
+        cards = replace(cards, ref=cards.was)
     return f"{ {'mana value': 'ManaValue', 'power': 'Power', 'toughness': 'Toughness'}[m[1]] }({cards.ref})"
 
 
