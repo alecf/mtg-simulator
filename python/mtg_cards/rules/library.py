@@ -42,6 +42,7 @@ POSS = (
     r"each player's|each opponent's|defending player's|the player's|the owner's)"
 )
 ANY_NUMBER = "N(999)"
+SEVERAL = ("Players", "Opponents")
 
 
 @dataclass(frozen=True)
@@ -168,9 +169,41 @@ def name_later(found: list[str], more_: list[str]) -> list[str]:
     return found
 
 
+def moved_for_later(found: list[str], more_: list[str]) -> list[str]:
+    """What waits for a later time has to know the cards as what they became where they were put:
+    "Put it onto the battlefield. Sacrifice it at the beginning of the next end step". [CR 400.7]"""
+    later = [i for i, x in enumerate(more_) if x.startswith("Delayed(")]
+    for name in dict.fromkeys(re.findall(r'Slot\("([^"]+)"\)', str([more_[i] for i in later]))):
+        moving = f'Move(what: Slot("{name}"), '
+        for n, text in enumerate(found):
+            at = text.find(moving)
+            while at >= 0:
+                end = closing(text, at + len("Move("))
+                move = text[at:end]
+                if m := re.search(r', slot: "([^"]+)"$', move):
+                    for i in later:
+                        more_[i] = more_[i].replace(f'Slot("{name}")', f'Slot("{m[1]}")')
+                else:
+                    text = f'{move}, slot: "{name}"'.join((text[:at], text[end:]))
+                at = text.find(moving, at + 1)
+            found = [*found[:n], text, *found[n + 1 :]]
+    return found
+
+
+def closing(text: str, at: int) -> int:
+    """Where the bracket that is open at `at` closes."""
+    depth = 1
+    while depth:
+        depth += {"(": 1, ")": -1}.get(text[at], 0)
+        at += 1
+    return at - 1
+
+
 def all_named(parser: object, abilities: list[str]) -> list[str]:
     """No card may speak of something that wasn't noted before."""
     for text in abilities:
+        # A group that each player's choice is added to begins as nothing.
+        text = re.sub(r'Each\(\[Slot\("[^"]+"\), Slot\("theirs"\)\]\)', "", text)
         for m in re.finditer(r'Slot\("((?:it|then|top)(?: \d+)?)"\)', text):
             before = text[: m.start()]
             # `slot: "it"`, `dealt: "it"`; and `each: ..` goes through them as "it".
@@ -179,9 +212,39 @@ def all_named(parser: object, abilities: list[str]) -> list[str]:
     return abilities
 
 
+#: What only one player is asked for: with several, the engine takes the first.
+ASKED = re.compile(
+    r"\b(?:Choose|ChooseNumber|ChooseWord|May|MayPay|AddManaOf|ActivateMana|ExileUntil|CastFree|"
+    r"CastFor|CastPaying|Copy)\([^()]*?who: (?:Players|Opponents|Each\(|All\()"
+)
+
+
+def one_is_asked(parser: object, abilities: list[str]) -> list[str]:
+    """ "Each player may" has to go through the players one by one."""
+    if m := ASKED.search(str(abilities)):
+        raise Refused(f"only one player: {m[0]!r}")
+    return abilities
+
+
 AFTER.append(after)
 NAMED_LATER.append(name_later)
+NAMED_LATER.append(moved_for_later)
 TOGETHER.append(all_named)
+TOGETHER.append(one_is_asked)
+
+
+def apart_from(taken: tuple[str, ...]) -> list[str]:
+    return [x if x.startswith("In(") else f"Not(Among({x}))" for x in taken]
+
+
+def perhaps_taken(t: Text, cards: Cards) -> None:
+    """The card that was found may stay where it is, and is one of "the rest" then: "you may cast
+    that card. Put all revealed cards not cast this way on the bottom"."""
+    s = seen(t)
+    if s.pile and s.pile.zone and cards.ref in s.taken:
+        t.seen = replace(
+            s, taken=tuple(f"In({s.pile.zone})" if x == cards.ref else x for x in s.taken)
+        )
 
 
 def rest_of(t: Text) -> Cards:
@@ -190,7 +253,7 @@ def rest_of(t: Text) -> Cards:
         raise Refused("the rest of what")
     if not s.taken:
         raise Refused("the rest, but nothing was taken")
-    apart = listing(f"Not(Among({x}))" for x in s.taken)
+    apart = listing(apart_from(s.taken))
     return replace(s.pile, ref=f"Those({s.pile.ref}, {apart})", many=True)
 
 
@@ -405,6 +468,9 @@ def entering(t: Text, p: str, who: str, own: bool) -> str:
             theirs = m[1] not in ("your",) or who != "You"
             if m[1] == "your":
                 under = "You"
+            elif m[1].startswith(("target ", "an opponent", "each ", "defending ")):
+                # Somebody else than who puts it there: a `Move` can't say so.
+                raise Refused(f"under whose control: {p!r}")
             elif "owner" in m[1] or (theirs and own):
                 under = "Owner"
             else:
@@ -506,16 +572,23 @@ def named(t: Text, p: str) -> str:
 
     def one(n: str) -> str:
         n = t.cards.name if n == "~" else n
-        if not re.fullmatch(r"[A-Z][\w'’!,./ -]*", n) or '"' in n:
+        if not re.fullmatch(r"[A-Z][\w'’!,./ -]*", n) or re.search(r"\bcards?\b|,$|\. ", n):
             raise Refused(f"name {n!r}")
         return f'Named("{n}")'
 
+    if m := re.fullmatch(r"(.+) or an? (.+ card)", p):
+        # "A card named Halvar, God of Battle or an Equipment card".
+        return one_of([one(m[1]), all_of(kind_of(t, m[2]))])
     m = re.fullmatch(r"(.+) or ([A-Z~].*)", p)
     return one_of([one(m[1]), one(m[2])]) if m else one(p)
 
 
 def kind_of(t: Text, p: str) -> list[str]:
     """What "green creature cards with mana value X or less" are like. Without an article."""
+    # In "a land card or a card with {X} in its mana cost", only the second one is with that.
+    parts = re.split(r"(?<= card)(?:,? or an? )|(?<= cards)(?:,? and/or )", p)
+    if len(parts) > 1:
+        return [one_of([all_of(kind_of(t, x)) for x in parts])]
     out: list[str] = []
     while True:
         if m := re.fullmatch(
@@ -563,10 +636,6 @@ def name_chosen(t: Text, chosen: bool) -> str:
 def plain_kind(t: Text, p: str) -> list[str]:
     if p in ("card", "cards"):
         return []
-    # "Artifact card or a card with flash", "basic land cards and/or Gate cards".
-    parts = re.split(r"(?<= card)(?:,? or an? )|(?<= cards)(?:,? and/or )", p)
-    if len(parts) > 1:
-        return [one_of([all_of(kind_of(t, x)) for x in parts])]
     if m := re.fullmatch(r"basic ([A-Z]\w+)((?:, [A-Z]\w+)*),? or ([A-Z]\w+) (cards?)", p):
         names = [m[1], *re.findall(r"[A-Z]\w+", m[2]), m[3]]
         return ["Supertype(Basic)", one_of([t.subtype(n) for n in names])]
@@ -613,7 +682,7 @@ def source_of(t: Text, p: str, who: str) -> tuple[str, list[str], Cards | None]:
             f"In({zone})",
             *([f"OwnedBy({pile.of})"] if pile.ref.startswith("All(") else [f"Among({pile.ref})"]),
         ]
-        base += [f"Not(Among({x}))" for x in s.taken if pile is s.pile]
+        base += apart_from(s.taken) if pile is s.pile else []
         return p[: m.start()] + p[m.end() :], base, pile
     if m := re.search(ZONE + r"(?= with |$)", p):
         zone = m["zone"].title()
@@ -730,10 +799,21 @@ def whose_in(base: list[str], pile: Cards | None) -> str:
 def chooses(
     who: str, f: list[str], least: str, most: str, slot: str, random: bool, ordered: bool
 ) -> str:
-    by = "" if who == "You" else f"who: {who}, "
     n = "" if least == "N(1)" else f"min: {least}, "
     n += "" if most == "N(1)" else f"max: {most}, "
     how = ("random: true, " if random else "") + ("ordered: true, " if ordered else "")
+    if who in SEVERAL or who.startswith("All("):
+        # `Choose` asks one player. Each has their own cards, and all that is chosen is one group.
+        # [CR 101.4]
+        if f"OwnedBy({who})" not in f or ordered:
+            raise Refused("which of them each player chooses")
+        f = [x.replace(f"OwnedBy({who})", 'OwnedBy(Slot("each"))') for x in f]
+        return (
+            f'ForEach(what: {who}, slot: "each", do: [Choose(who: Slot("each"), from: {listing(f)}, '
+            f'{n}{how}slot: "theirs"), '
+            f'Note(what: Each([Slot("{slot}"), Slot("theirs")]), slot: "{slot}")])'
+        )
+    by = "" if who == "You" else f"who: {who}, "
     return f'Choose({by}from: {listing(f)}, {n}{how}slot: "{slot}")'
 
 

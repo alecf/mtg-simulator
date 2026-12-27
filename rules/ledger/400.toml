@@ -124,6 +124,7 @@ tests = [
   "crates/cards/tests/rules/spells.rs::a_returned_creature_is_not_the_target",
   "crates/cards/tests/rules/spells.rs::the_only_target_is_gone",
   "crates/cards/tests/rules/triggers.rs::a_delayed_trigger_finds_only_its_object",
+  "python/tests/test_rules_triggers.py::test_the_rest_goes_before_what_is_put_back",
 ]
 
 ["400.7a"]

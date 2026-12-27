@@ -1,0 +1,27 @@
+// Yawgmoth's Will | 9391b95f
+// despite: MayPlayFrom is "may"
+(name: "Yawgmoth's Will", mana_cost: "{2}{B}", types: [Sorcery], abilities: [Spell(effects: [Rules(rules: [MayPlayFrom(from: Graveyard, what: []), Replace(would: Move(what: [OwnedBy(You), Not(Token)], to: Graveyard), does: [To(zone: Exile)])])])])
+
+- lands and spells, exiled this turn
+me: Ashnod's Altar; Memnite
+me hand: Yawgmoth's Will
+me graveyard: Shock; Island; Hill Giant; Goblin Piker
+opp graveyard: Lightning Bolt
+opp: Ornithopter
+cast Yawgmoth's Will
+= me exile Yawgmoth's Will
+= me cant cast Lightning Bolt
+play Island
+cast Shock -> Ornithopter
+= me exile Yawgmoth's Will; Shock
+= opp graveyard Lightning Bolt; Ornithopter
+cast Hill Giant
+= me board Ashnod's Altar; Memnite; Hill Giant
+activate Ashnod's Altar -> Memnite
+= me exile Yawgmoth's Will; Shock; Memnite
+to opp main
+= me graveyard Goblin Piker
+to my main
+= me cant cast Goblin Piker
+activate Ashnod's Altar
+= me graveyard Goblin Piker; Hill Giant

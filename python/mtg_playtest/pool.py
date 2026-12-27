@@ -9,15 +9,18 @@ mtg-cards pool --why WORDS       the cards refused for a reason with these words
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
 import sys
 from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
+from multiprocessing import get_context
 from pathlib import Path
 from typing import Any
 
+import mtg_cards
 from mtg_cards import Parser, Refused
 from mtg_cards.parse import all_subtypes
 from mtg_sim import _native, library
@@ -26,17 +29,13 @@ from .oracle import Texts
 from .translate import engine_name, same_form
 
 KEPT = Path(__file__).resolve().parents[2] / "target/cards/pool.json"
+#: What the last run came to, for the next one if nothing changes until then.
+LAST = KEPT.with_name("last.json")
 #: What it came to, or "!" and why not.
 Made = dict[str, str]
 
 _texts: dict[str, dict[str, Any]] = {}
 _parser: list[Parser] = []
-
-
-def _begin() -> None:
-    texts = Texts()
-    _texts.update(texts.cards)
-    _parser.append(Parser(all_subtypes(_texts.values())))
 
 
 def _some(names: list[str]) -> Made:
@@ -55,15 +54,39 @@ def _some(names: list[str]) -> Made:
     return out
 
 
-def make_all(texts: Texts, jobs: int | None = None) -> Made:
+def _depends_on(texts: Texts) -> str:
+    """Stands for the parser, the engine, and the texts as they are now."""
+    out = hashlib.sha256()
+    for path in sorted(Path(mtg_cards.__file__).parent.rglob("*.py")):
+        out.update(str(path).encode() + path.read_bytes())
+    for path in (Path(__file__), Path(_native.__file__), texts.path):
+        out.update(f"{path} {path.stat().st_size} {path.stat().st_mtime_ns}".encode())
+    return out.hexdigest()
+
+
+def make_all(texts: Texts, jobs: int | None = None, last: Path | None = None) -> Made:
+    """`last`: a file with what it came to last time, which counts if nothing has changed since."""
+    now = _depends_on(texts) if last else ""
+    if last and last.exists():
+        kept = json.loads(last.read_text(encoding="utf-8"))
+        if kept["of"] == now:
+            return dict(kept["made"])
     names = list(texts.cards)
     jobs = jobs or max(1, (os.cpu_count() or 2) // 3)
     size = 200
     parts = [names[i : i + size] for i in range(0, len(names), size)]
+    _texts.update(texts.cards)
+    _parser[:] = [Parser(all_subtypes(_texts.values()))]
     out: Made = {}
-    with ProcessPoolExecutor(jobs, initializer=_begin) as pool:
+    # Forked, they have all that was loaded here and needn't load it again.
+    with ProcessPoolExecutor(jobs, mp_context=get_context("fork")) as pool:
         for made in pool.map(_some, parts):
             out |= made
+    if last:
+        last.parent.mkdir(parents=True, exist_ok=True)
+        part = last.with_suffix(f".{os.getpid()}")
+        part.write_text(json.dumps({"of": now, "made": out}), encoding="utf-8")
+        part.replace(last)
     return out
 
 
@@ -89,7 +112,7 @@ def understood(made: Made) -> int:
     return sum(not r.startswith("!") for r in made.values())
 
 
-def compare(old: Made, new: Made, texts: Texts, only: str = "", most: int = 40) -> bool:
+def compare(old: Made, new: Made, texts: Texts, only: str = "", most: int = 400) -> bool:
     """Prints what differs. False if a card was lost, or can't be read by the engine."""
 
     def shown(names: list[str], what: str) -> None:
@@ -139,7 +162,7 @@ def write(made: Made, texts: Texts) -> None:
 def main(args: list[str]) -> None:
     texts = Texts()
     texts.update()
-    made = make_all(texts)
+    made = make_all(texts, last=LAST)
     if args[:1] == ["--save"]:
         KEPT.parent.mkdir(parents=True, exist_ok=True)
         KEPT.write_text(json.dumps(made), encoding="utf-8")
