@@ -318,6 +318,12 @@ def test_attacking_a_planeswalker() -> None:
             "Until your next turn, creature spells you cast cost {1} less to cast.",
             "until: NextTurn(You)",
         ),
+        (
+            "Until end of turn, if one or more tokens would be created under your control, "
+            "twice that many of those tokens are created instead.",
+            "Rules(rules: [Replace(would: CreateTokens(who: You), "
+            "does: [Amount(Times(2, TriggeringAmount))])])",
+        ),
         # Asked once, as it resolves. [CR 608.2c]
         (
             "If you control a creature with power 4 or greater, creatures can't block this turn.",
