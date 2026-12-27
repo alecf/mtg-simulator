@@ -4234,6 +4234,8 @@ fn is_steady_filter(f: &Filter) -> bool {
         | Filter::Colorless
         | Filter::Named(_)
         | Filter::Token
+        | Filter::HasCounter(_)
+        | Filter::Among(Ref::Linked(_))
         | Filter::Other
         | Filter::This => true,
         _ => false,
@@ -4242,6 +4244,7 @@ fn is_steady_filter(f: &Filter) -> bool {
 fn is_steady_condition(c: &Condition) -> bool {
     match c {
         Condition::Exists(what) => what.iter().all(is_steady_filter),
+        Condition::Is(Ref::This, what) => what.iter().all(is_steady_filter),
         Condition::Compare(a, _, b) => is_steady(a) && is_steady(b),
         Condition::Not(c) => is_steady_condition(c),
         Condition::AllOf(v) | Condition::AnyOf(v) => v.iter().all(is_steady_condition),

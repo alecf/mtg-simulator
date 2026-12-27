@@ -331,8 +331,9 @@ impl Game {
         let mut then = self.clone();
         then.submit(Answer::Choose(i)).is_ok() && {
             then.run();
-            // There is somebody waiting for the answer.
-            then.leads_to_payment(&mut 4)
+            // If it gives up, that says nothing.
+            let mut left = 40;
+            then.leads_to_payment(&mut left) && left > 0
         }
     }
     /// What `payment_advice` finds by several mana abilities that cost mana, if nothing is given up
