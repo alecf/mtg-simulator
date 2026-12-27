@@ -149,6 +149,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/commander.rs::only_its_owner_can_cast_it",
   "crates/cards/tests/rules/replacing.rs::from_anywhere",
+  "crates/cards/tests/rules/small_words.rs::an_ability_of_a_spell_on_the_stack",
   "crates/cards/tests/rules/triggers.rs::abilities_work_on_the_battlefield",
   "crates/cards/tests/rules/unnoticed.rs::a_commander_at_home",
 ]

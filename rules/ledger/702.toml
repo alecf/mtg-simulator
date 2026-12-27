@@ -2092,6 +2092,7 @@ tests = [
   "crates/cards/tests/rules/casting_keywords.rs::gained_flashback",
   "crates/cards/tests/rules/reviewed_instances.rs::flashback_given_and_printed",
   "crates/cards/tests/rules/reviewed_keywords.rs::flashback_and_buyback",
+  "crates/cards/tests/rules/small_words.rs::from_any_graveyard",
   "crates/cards/tests/rules/wanted.rs::flashback_costs_change",
 ]
 
@@ -7291,6 +7292,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/crew_keywords.rs::saddle",
+  "crates/cards/tests/rules/small_words.rs::it_becomes_saddled",
   "crates/cards/tests/rules/wanted.rs::stronger_for_crewing",
 ]
 
@@ -7298,12 +7300,14 @@ tests = [
 hash = "2ae4aacb48ab"
 status = "implemented"
 code = [
+  "crates/engine/src/actions.rs",
   "crates/engine/src/keywords.ron",
   "crates/engine/src/types.rs::bit",
 ]
 tests = [
   "crates/cards/tests/rules/crew_keywords.rs::attacking_while_saddled",
   "crates/cards/tests/rules/crew_keywords.rs::saddle",
+  "crates/cards/tests/rules/small_words.rs::it_becomes_saddled",
 ]
 
 ["702.171c"]

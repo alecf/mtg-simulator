@@ -1012,6 +1012,7 @@ tests = [
   "crates/cards/tests/rules/details.rs::searching_two_zones_for_one_card",
   "crates/cards/tests/rules/libraries.rs::searching_for_a_basic_land",
   "crates/cards/tests/rules/libraries.rs::splinter",
+  "crates/cards/tests/rules/small_words.rs::finding_fewer_in_the_open",
   "crates/cards/tests/rules/tokens.rs::lander",
   "crates/cards/tests/rules/wanted.rs::cards_with_different_names",
 ]
@@ -1040,6 +1041,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/libraries.rs::searching_for_any_card",
+  "crates/cards/tests/rules/small_words.rs::finding_fewer_in_the_open",
 ]
 
 ["701.23e"]

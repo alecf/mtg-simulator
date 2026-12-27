@@ -419,6 +419,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/gaps.rs::what_a_given_ability_exiled_comes_back",
+  "crates/cards/tests/rules/small_words.rs::a_combat_after_the_main_phase",
   "crates/cards/tests/rules/triggers.rs::a_delayed_trigger",
   "python/tests/test_rules_triggers.py::test_back_at_the_next_end_step",
 ]

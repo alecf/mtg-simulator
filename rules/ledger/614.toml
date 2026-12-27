@@ -167,6 +167,7 @@ tests = [
   "crates/cards/tests/rules/replacing.rs::losing_life_instead",
   "crates/cards/tests/rules/replacing.rs::regenerating",
   "crates/cards/tests/rules/replacing.rs::rest_in_peace",
+  "crates/cards/tests/rules/small_words.rs::tokens_are_exiled_instead",
   "python/tests/test_rules_statics_rare.py::test_an_instant_from_the_graveyard_is_exiled",
   "python/tests/test_rules_statics_rare.py::test_what_does_not_untap",
   "python/tests/test_rules_statics_tail.py::test_no_dying_for_opponents",

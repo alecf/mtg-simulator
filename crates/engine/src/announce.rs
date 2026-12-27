@@ -879,7 +879,7 @@ impl Game {
                     && self.may_use(&scope, i, a)
                     && !self.is_forbidden(cants, &scope, true)
                     && self.activation_cost(a, &scope).is_some_and(|cost| {
-                        let legal = |s: &Scope| self.can_announce(&a.body, s, None);
+                        let legal = |s: &Scope| self.can_announce_for(a, s, None);
                         self.could_pay_with(p, &cost, &scope, means)
                             && match a.x {
                                 Some(_) => legal(&scope),
@@ -944,8 +944,15 @@ impl Game {
                 && self.in_range(p, (*o).into())
         };
         let others = self.battlefield.iter().copied().filter(anybodys);
+        // An ability of a spell that says so. [CR 113.6]
+        let spells = self.stack.iter().copied().filter(move |o| {
+            let mut all = self.chars(*o).activated();
+            all.any(|(_, a)| {
+                a.zone == Zone::Stack && (a.anybody || self.obj(*o).controller == Some(p))
+            })
+        });
         let own = own.into_iter().flatten().chain(emblems).chain(leaders).copied();
-        self.controlled_by(p).chain(own).chain(away).chain(others)
+        self.controlled_by(p).chain(own).chain(away).chain(others).chain(spells)
     }
 
     /// Whether its instructions about when and where allow it now. [CR 602.5, 602.5b, 602.5c]
@@ -990,6 +997,16 @@ impl Game {
             })
     }
 
+    /// The same for an activated ability, whoever is chosen first: "of an opponent's choice they
+    /// control". [CR 602.3]
+    fn can_announce_for(&self, a: &Activated, s: &Scope, not: Option<ObjId>) -> bool {
+        let Some(slot) = &a.opponent else { return self.can_announce(&a.body, s, not) };
+        self.choosers(&Ref::Opponents, s).into_iter().any(|p| {
+            let slots = [(slot.clone(), vec![p.into()])].into_iter().chain(s.slots.clone());
+            self.can_announce(&a.body, &Scope { slots: slots.collect(), ..s.clone() }, not)
+        })
+    }
+
     /// Whether there are enough legal targets, as far as can be told before X is
     /// chosen. [CR 601.2c, 700.2a, 700.2c]
     /// `not` is the spell or ability itself, once it is on the stack. [CR 115.5]
@@ -1009,7 +1026,7 @@ impl Game {
     fn can_target(&self, specs: &[Target], s: &Scope, not: Option<ObjId>) -> bool {
         let Some((t, rest)) = specs.split_first() else { return true };
         // Whether a choice leaves enough for later ones. [CR 601.5]
-        let from = self.legal_targets(t, s, not);
+        let from = self.possible_targets(t, s, not);
         let min = self.count(&t.min, s);
         if min > from.len() {
             return false;
@@ -1026,6 +1043,18 @@ impl Game {
         with(first)
     }
 
+    /// The legal targets as they are chosen for a spell or an ability that is being put on the
+    /// stack. [CR 601.2c]
+    pub(crate) fn possible_targets(
+        &self,
+        t: &Target,
+        s: &Scope,
+        not: Option<ObjId>,
+    ) -> Vec<Entity> {
+        let mut v = self.legal_targets(t, s, not);
+        v.retain(|e| t.as_chosen.is_empty() || self.matches(*e, &t.as_chosen, s));
+        v
+    }
     /// `not` is the spell or ability itself. [CR 115.5]
     pub(crate) fn legal_targets(&self, t: &Target, s: &Scope, not: Option<ObjId>) -> Vec<Entity> {
         let mut v = self.find(&t.what, s);
@@ -1084,14 +1113,12 @@ impl Game {
         &mut self,
         a: &mut Announced,
         slot: Slot,
-        by: &Ref,
-        s: &Scope,
+        all: Vec<PlayerId>,
     ) -> Result<PlayerId, Vec<Choice>> {
         let settled = a.slots.get(&slot).and_then(|v| v.first()?.player());
         if let Some(who) = settled {
             return Ok(who);
         }
-        let all = self.choosers(by, s);
         let who = match all[..] {
             [one] => Some(one),
             _ => self.take_choice().and_then(|i| all.get(i).copied()),
@@ -1246,7 +1273,8 @@ impl Game {
                 // [CR 700.2e]
                 let mut player = player;
                 if m.by != Ref::You && !m.options.is_empty() {
-                    match self.who_chooses(&mut f.announced, "chooser".into(), &m.by, &scope) {
+                    let all = self.choosers(&m.by, &scope);
+                    match self.who_chooses(&mut f.announced, "chooser".into(), all) {
                         Ok(who) => player = who,
                         Err(none) if none.is_empty() => return self.fail(*f),
                         Err(options) => {
@@ -1540,7 +1568,16 @@ impl Game {
                 if let What::Activate { ability, .. } = &f.what
                     && let Some(slot) = ability.opponent.clone()
                 {
-                    let whom = self.who_chooses(&mut f.announced, slot, &Ref::Opponents, &scope);
+                    let mut able = self.choosers(&Ref::Opponents, &scope);
+                    able.retain(|p| {
+                        let mut s = scope.clone();
+                        s.slots.insert(slot.clone(), vec![(*p).into()]);
+                        self.can_announce(&ability.body, &s, Some(obj))
+                    });
+                    if able.is_empty() {
+                        able = self.choosers(&Ref::Opponents, &scope);
+                    }
+                    let whom = self.who_chooses(&mut f.announced, slot, able);
                     if let Err(options) = whom {
                         let kind = Kind::Choose { options, reverses: None };
                         self.frames.push(Frame::Announce(f));
@@ -1600,7 +1637,7 @@ impl Game {
                     return self.frames.push(Frame::Announce(f));
                 };
                 let scope = Scope { targets: part.targets.clone(), ..scope }.for_body(&part.body);
-                let mut from = self.legal_targets(&spec, &scope, Some(obj));
+                let mut from = self.possible_targets(&spec, &scope, Some(obj));
                 self.spread_out(&f, obj, p, &mut from, &scope);
                 let mut min = self.count(&spec.min, &scope);
                 let rest = &part.body.targets[t + 1..];
@@ -1627,7 +1664,10 @@ impl Game {
                 // [CR 601.7, 601.7a, 601.7b, 602.3, 602.3a, 602.3b]
                 let slot = format!("#chooser {p} {t}").as_str().into();
                 let by = spec.by.as_ref();
-                let by = by.map(|by| self.who_chooses(&mut f.announced, slot, by, &scope));
+                let by = by.map(|by| {
+                    let all = self.choosers(by, &scope);
+                    self.who_chooses(&mut f.announced, slot, all)
+                });
                 if let Some(Err(options)) = &by
                     && !options.is_empty()
                 {
@@ -1873,7 +1913,7 @@ impl Game {
             let s = self.stack_scope(obj, &f.announced);
             let s = Scope { targets: part.targets.clone(), ..s }.for_body(&part.body);
             let most = self.count(&spec.max, &s);
-            later.push((kinds(&self.legal_targets(spec, &s, Some(obj))), most));
+            later.push((kinds(&self.possible_targets(spec, &s, Some(obj))), most));
         }
         // The most that can be obeyed with so many more of these, and then with the later ones.
         fn best(kinds: &[u64], done: u64, most: usize, later: &[(Vec<u64>, usize)]) -> u32 {
