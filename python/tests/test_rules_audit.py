@@ -351,3 +351,19 @@ def test_twice_its_own_power() -> None:
       activate {name} -> Colossal Dreadmaw
       = Colossal Dreadmaw damage 4
     """)
+
+
+def test_this_creature_is_another_object_once_it_was_exiled() -> None:
+    name = new(
+        "Test Skitter",
+        "Whenever another creature enters, exile this creature. Return this creature to the "
+        "battlefield under its owner's control at the beginning of the next end step.",
+    )
+    play(f"""
+      me: {name}
+      me hand: Grizzly Bears
+      cast Grizzly Bears
+      = me exile {name}
+      to opp upkeep
+      = me board has {name}
+    """)
