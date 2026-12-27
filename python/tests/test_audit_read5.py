@@ -141,3 +141,34 @@ def test_sacrificed_before_the_treasures_are_made() -> None:
     t.attack(name)
     assert t.names() == ["Treasure Token"] * 2
     assert t.life() == (20, 18)
+
+
+def test_cast_from_the_graveyard_at_max_speed() -> None:
+    """Speed 1 at first, and 1 more in each turn in which the opponent loses life. [CR 702.179]"""
+    racer = new("Test Racer", "Start your engines!\nHaste", power="1", toughness="1")
+    name = new(
+        "Test Enhancements",
+        "Enchant creature\nEnchanted creature gets +1/+1.\n"
+        "Max speed — You may cast this card from your graveyard.",
+        "Enchantment — Aura",
+    )
+    t = Table([racer], graveyard=[name])
+    for speed in (1, 2, 3):
+        view = t.game.observe(0)
+        assert view.players[0].speed == speed
+        assert not t.options(T.Cast, name)
+        t.attack(racer)
+        while not (
+            t.game.observe(0).turn == view.turn + 2
+            and t.game.observe(0).step == "PrecombatMain"
+            and t.game.decision
+            and t.game.decision.reason == "Priority"
+        ):
+            d = t.game.decision
+            if d and d.reason == "Priority":
+                t.game.submit(T.Choose(0))
+            else:
+                t.answer([], True, False)
+    assert t.game.observe(0).players[0].speed == 4
+    t.cast(name, racer)
+    assert t.size(racer) == (2, 2)
