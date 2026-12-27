@@ -372,7 +372,8 @@ def test_this_creature_is_another_object_once_it_was_exiled() -> None:
 def test_what_comes_then_waits_as_long() -> None:
     galleon = "When ~ attacks, exile it at end of combat, then return it to the battlefield."
     assert "to: Battlefield)])))" in meaning(galleon)
-    refused("When ~ attacks, exile it at the beginning of the next end step, then draw a card.")
+    later = "When ~ attacks, exile it at the beginning of the next end step, then draw a card."
+    assert "Move(what: This, to: Exile), Draw(who: You)])))" in meaning(later)
 
 
 def test_all_that_follows_if_you_do_needs_it() -> None:
