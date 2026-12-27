@@ -311,6 +311,8 @@ pub enum Ability {
     },
     /// "[what] can block [whom] as though [they] had [keyword]". [CR 609.4]
     BlockAsThough {
+        /// Any, if it names none.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
         what: Vec<Filter>,
         whom: Vec<Filter>,
         /// Whether that is about the attackers and not the blockers.
@@ -319,6 +321,10 @@ pub enum Ability {
         keyword: Keyword,
         /// False for "didn't have".
         has: bool,
+        /// Which landwalk it is about, if the keyword is `Landwalk` and it isn't any: "islandwalk"
+        /// is `[Subtype("Island")]`. [CR 702.14a]
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        land: Vec<Filter>,
     },
     /// "Damage [by these sources] is dealt as though its source had [has]". [CR 609.4]
     DamageAsThough {
@@ -350,6 +356,22 @@ pub enum Ability {
         what: Vec<Filter>,
         to: Vec<PowerUse>,
     },
+    /// "[what] crews Vehicles as though its power were 2 greater." [CR 609.4, 702.122a]
+    StrongerFor {
+        #[serde(default = "itself")]
+        what: Vec<Filter>,
+        to: Vec<PowerUse>,
+        by: Value,
+    },
+    /// "You may activate abilities of [what] as though those creatures had haste", and "[what] can
+    /// attack as though it had haste". [CR 302.6, 609.4]
+    AsThoughHaste {
+        #[serde(default = "itself")]
+        what: Vec<Filter>,
+        to: Vec<HasteUse>,
+    },
+    /// "Untap [what] during each other player's untap step." [CR 502.3]
+    AlsoUntaps(Vec<Filter>),
     /// "[Type]walk": it can't be blocked as long as the defending player controls a land
     /// like this. [CR 702.14a, 702.14c]
     Landwalk(Vec<Filter>),
@@ -373,6 +395,9 @@ pub enum Ability {
     /// "You may activate the loyalty abilities of [what] twice each turn rather than only once."
     /// [CR 606.3]
     LoyaltyTwice(Vec<Filter>),
+    /// "You may activate loyalty abilities of [what] on any player's turn any time you could cast an
+    /// instant", still only once each turn. [CR 606.3]
+    LoyaltyAsInstant(Vec<Filter>),
     /// "While voting, you get an additional vote", or "you may vote an additional time".
     /// [CR 701.38d]
     MoreVotes {
@@ -387,6 +412,8 @@ pub enum Ability {
         #[serde(default)]
         colors_only: bool,
     },
+    /// "For each {B} in a cost, you may pay 2 life rather than pay that mana." [CR 118.9]
+    LifeFor(Vec<Color>),
     /// "You may play lands from your graveyard", "You may cast creature spells from the
     /// top of your library": cards like this from this zone of yours. From a library,
     /// that is only the top card. [CR 601.3]
@@ -396,6 +423,10 @@ pub enum Ability {
         /// "Once during each of your turns".
         #[serde(default, skip_serializing_if = "is_false")]
         once: bool,
+        /// "If you cast a spell this way, pay [cost] rather than pay its mana cost". `This` in it is
+        /// the spell. Lands are played as always. [CR 118.9]
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        paying: Option<Vec<Cost>>,
         /// "If you do, it gains [...]": the land, or the spell and the permanent it becomes. It
         /// lasts whatever happens to this. [CR 400.7b, 400.7i, 611.3d]
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -665,6 +696,9 @@ pub enum Would {
         /// doesn't matter. [CR 701.7b]
         #[serde(default)]
         types: Vec<CardType>,
+        /// "Clue, Food, or Treasure tokens": with one of these.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        subtypes: Vec<Subtype>,
     },
     /// [who] would draw at least that many cards at once: "two or more". Before any of the
     /// single draws. [CR 121.2a]
@@ -709,6 +743,9 @@ pub enum Would {
     /// [who] would begin a turn. Doing nothing instead is skipping it. [CR 614.10]
     Turn {
         who: Ref,
+        /// Only "an extra turn". [CR 500.7]
+        #[serde(default, skip_serializing_if = "is_false")]
+        extra: bool,
     },
     /// A phase of [whose] turn would begin.
     Phase {
@@ -816,6 +853,16 @@ pub enum Instead {
     Joins(InCombat),
     /// "That many [these] tokens are created instead".
     Tokens(Arc<crate::token::TokenDef>),
+    /// "Create one of each [of these] instead" of each token that this is about, with as many of
+    /// each. [CR 701.7b]
+    OneTokenOfEach(Vec<crate::token::Predefined>),
+    /// "Those tokens plus [count] [token]" are created instead. They are tapped, or attacking, or
+    /// whatever, if the others are. [CR 701.7b]
+    AndTokens {
+        token: crate::token::Token,
+        #[serde(default = "value_one")]
+        count: Value,
+    },
     /// Only this many cards from the top of the library are searched. [CR 701.23f]
     TopOnly(u32),
     /// "Twice as much of that mana": that many times as much.
@@ -838,7 +885,11 @@ impl Instead {
         fn within<'a>(e: &'a Effect, picks: &[&Slot], out: &mut Vec<(&'a Palette, bool)>) {
             if let Effect::Change(all) = e {
                 for (p, _) in all.iter().flat_map(Instead::mana_instead) {
-                    let picked = matches!(p, Palette::Chosen(s) if picks.contains(&s));
+                    let picks = |p: &Palette| matches!(p, Palette::Chosen(s) if picks.contains(&s));
+                    let picked = match p {
+                        Palette::AnyOf(v) => v.iter().any(picks),
+                        p => picks(p),
+                    };
                     out.push((p, picked));
                 }
             }
@@ -877,12 +928,20 @@ impl Instead {
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CostChange {
+    #[serde(default = "this_one")]
     pub of: Affected,
     pub by: Adjust,
     #[serde(default = "value_one")]
     pub times: Value,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub only_if: Option<Condition>,
+    /// "As long as this is in the command zone or on the battlefield". [CR 113.6b]
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub in_command_zone: bool,
+}
+
+fn this_one() -> Affected {
+    Affected::This
 }
 
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
@@ -911,6 +970,9 @@ pub enum Affected {
         /// "Cast from graveyards or from exile": from any zone if it doesn't say.
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         from: Vec<Zone>,
+        /// "Flashback costs", "blitz costs": spells for which the cost with this name is paid.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        paid: Option<Slot>,
     },
     /// The spell that `Effect::NextSpell` is about: any that it could be, until one has
     /// been cast. [CR 611.2f]
@@ -935,6 +997,9 @@ pub enum Affected {
         /// "Cycling abilities", "equip costs". [CR 702.29f]
         #[serde(default)]
         word: Option<Keyword>,
+        /// "That target [this]": one of its targets is like this. Only for what they cost.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        targets: Vec<Filter>,
     },
 }
 impl Affected {
@@ -980,6 +1045,8 @@ fn itself() -> Vec<Filter> {
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub enum Except {
+    /// "Its starting loyalty is 1". [CR 306.5b, 707.9b]
+    Loyalty(Value),
     /// "It's 7/7", "it's an artifact in addition to its other types", "it has haste".
     /// [CR 707.9a, 707.9b]
     Is(Vec<Modify>),
@@ -1098,11 +1165,16 @@ pub enum Modify {
     /// "Gains all activated abilities of [these]", those they have when the effect begins. If
     /// they are linked, those it gains are too. [CR 607.5]
     GainActivated(Ref),
+    /// "Has all loyalty abilities of [those]". [CR 606.1]
+    GainLoyalty(Ref),
     LoseAbilities,
     /// "Loses this ability": the one that says so.
     LoseThis,
     /// The same, once it is known which one that is.
     LoseAbility(AbilityId),
+    /// "Loses islandwalk", which isn't every landwalk: all instances of abilities that are exactly
+    /// like one of these. [CR 113.10b, 702.14a]
+    LoseThese(Vec<Ability>),
     /// "It gets +X/+0, where X is its power": 2 is "double", and 3 is "triple". What that adds is
     /// settled when the effect begins. [CR 701.10a, 701.10b, 701.10c, 701.11a, 701.11b, 701.11c]
     Multiply {
@@ -1267,6 +1339,16 @@ pub enum Cant {
     },
     /// "[They] can't search libraries."
     Search(Ref),
+    /// "Spells and abilities [by] control can't cause [who] to [do this]", or "their controller", if
+    /// it doesn't say. Costs aren't meant, which are paid by whoever wants to. [CR 101.2]
+    Cause {
+        by: Ref,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        who: Option<Ref>,
+        to: Vec<Caused>,
+    },
+    /// "[what] can't phase in".
+    PhaseIn(Vec<Filter>),
     /// "[what] can't attack [whom]": players, planeswalkers, or battles, or anything if
     /// it doesn't say. A condition may speak of the `Ref::Defender`. [CR 508.1c]
     Attack {
@@ -1326,6 +1408,16 @@ pub enum Cant {
         n: u32,
         what: Vec<Filter>,
     },
+}
+
+/// What spells and abilities can't cause players to do.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub enum Caused {
+    Discard,
+    Sacrifice,
+    /// "Search their library": their own.
+    Search,
 }
 
 /// Requirements for attacking and blocking: each is "if able". [CR 508.1d, 509.1c]
@@ -1506,7 +1598,40 @@ pub struct Modes {
     /// "If this spell was kicked, choose [another number] instead." [CR 601.4]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub if_paid: Option<OtherNumber>,
+    /// "Choose X", "choose up to X": as many as this instead of `min` and `max`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub number: Option<(Value, Value)>,
+    /// "If you control a commander as you cast this spell, you may choose both instead."
+    /// [CR 601.2b, 603.3c]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub if_so: Option<IfSo>,
+    /// "Choose one that hasn't been chosen", by this ability of this object. [CR 400.7, 700.2]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fresh: Option<Fresh>,
+    /// "Choose one at random": nobody chooses.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub random: bool,
+    /// "Each mode must target a different player."
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub other_players: bool,
     pub options: Vec<Arc<Body>>,
+}
+/// How many modes are chosen if something is so as they are chosen.
+#[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct IfSo {
+    pub cond: Condition,
+    #[serde(default = "one")]
+    pub min: u32,
+    pub max: u32,
+}
+/// Since when a mode hasn't been chosen.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+pub enum Fresh {
+    /// "That hasn't been chosen this turn".
+    Turn,
+    /// "That hasn't been chosen".
+    Ever,
 }
 /// How many modes are chosen if an optional cost of the spell is paid.
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
@@ -1551,6 +1676,42 @@ pub struct Target {
     /// players, at most one. All of them are `Target(n)`. [CR 608.2f]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub each: Option<Ref>,
+    /// "With different names", "with total mana value 3 or less". They are chosen one after the
+    /// other then.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub together: Vec<Together>,
+}
+
+/// What several things have to be like together to be chosen. Whatever is so for all of them is so
+/// for some of them.
+#[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub enum Together {
+    /// "With different names". What has none doesn't share it. [CR 201.2b]
+    DifferentNames,
+    /// "With the same name". [CR 201.2a]
+    SameName,
+    /// "Controlled by different players", or owned if they aren't permanents.
+    DifferentPlayers,
+    /// "Controlled by the same player", or "from a single graveyard".
+    SamePlayer,
+    /// "With different powers".
+    Different(Stat),
+    /// "With the same mana value".
+    Same(Stat),
+    /// "With total power 10 or less". Only `Le` and `Lt`: more must not make it right again.
+    Total(Stat, Cmp, Value),
+    /// "That share a creature type": one that all of them have.
+    ShareCreatureType,
+    /// "That share a land type".
+    ShareLandType,
+    /// "That share a card type". [CR 205.2a]
+    ShareCardType,
+    /// "That share a color".
+    ShareColor,
+    /// "A creature card and/or a land card", "one of each basic land type": each of them can stand
+    /// for another one of these.
+    OneEach(Vec<Vec<Filter>>),
 }
 
 fn library() -> Vec<Zone> {
@@ -1569,7 +1730,15 @@ fn only_this() -> Vec<Filter> {
 impl Target {
     /// "Target [what]".
     pub fn one(what: Vec<Filter>) -> Self {
-        Target { what, min: value_one(), max: value_one(), divide: None, by: None, each: None }
+        Target {
+            what,
+            min: value_one(),
+            max: value_one(),
+            divide: None,
+            by: None,
+            each: None,
+            together: vec![],
+        }
     }
 }
 
@@ -1661,9 +1830,17 @@ pub struct Activated {
     /// targets. [CR 107.3c]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub x: Option<Value>,
+    /// X stays what it was before the cost was paid: "for each counter removed this way", if all
+    /// of them are removed. [CR 602.2b]
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub x_as_paid: bool,
     /// "An opponent", chosen as it is activated, and referred to as this slot.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub opponent: Option<Slot>,
+    /// "This ability costs {1} less to activate for each [thing]", in whatever zone it works. They
+    /// can ask about its targets. [CR 601.2f, 602.2b]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub costs: Vec<Arc<CostChange>>,
 }
 
 fn is_battlefield(z: &Zone) -> bool {
@@ -1917,6 +2094,9 @@ pub enum When {
     },
     Draws {
         who: Ref,
+        /// "Except the first one they draw in each of their draw steps". Not of the past.
+        #[serde(default, skip_serializing_if = "is_false")]
+        but_first: bool,
     },
     /// "Whenever [who] searches their library".
     Searches {
@@ -1987,6 +2167,10 @@ pub enum When {
         /// "When the nth counter is put". [CR 122.7]
         #[serde(default)]
         nth: Option<u32>,
+        /// "Whenever a counter is put": once for each of them, and not for "one or more".
+        /// [CR 603.2c]
+        #[serde(default, skip_serializing_if = "is_false")]
+        each: bool,
     },
     /// "When you unlock this door": the half that this ability is on. [CR 709.5h]
     UnlocksThis {
@@ -2028,6 +2212,16 @@ pub enum When {
     BecomesLevel {
         what: Vec<Filter>,
         n: u32,
+    },
+    /// "Whenever one or more [kind] counters are removed from [what]", also by damage and to pay
+    /// costs. The amount is how many. [CR 120.3c, 606.4]
+    CountersRemoved {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        kind: Option<CounterKind>,
+        what: Vec<Filter>,
+        /// "Whenever a counter is removed": once for each of them. [CR 603.2c]
+        #[serde(default, skip_serializing_if = "is_false")]
+        each: bool,
     },
     /// "When [by] removes the last [kind] counter from [what]".
     LastCounterRemoved {
@@ -2103,6 +2297,9 @@ pub enum Cost {
     Energy(Value),
     /// "You get a ticket counter and you may put a sticker on this spell." [CR 702.33h]
     StickerOnThis,
+    /// "X can't be 0" is `XIs(Ge, N(1))`: nothing to pay, but X can only be chosen like this.
+    /// [CR 107.3a]
+    XIs(Cmp, Value),
     /// "Put a -1/-1 counter on this creature", or on one of `on`, which is chosen while paying.
     PutCounters {
         kind: CounterKind,
@@ -2310,8 +2507,9 @@ pub struct Pick {
     pub count: Value,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub slot: Option<Slot>,
-    /// Which one is chosen as the spell is announced, though it is paid with later. What the
-    /// spell costs can depend on it: it is `PaidWith(slot)`. [CR 702.48b, 702.119c]
+    /// Which one is chosen as the spell is announced, though it is paid with later, or which ones
+    /// if the count is `OrMore`. What the spell costs can depend on it: it is `PaidWith(slot)`.
+    /// [CR 702.48b, 702.119c]
     #[serde(default, skip_serializing_if = "is_false")]
     pub early: bool,
     /// "Up to" that many.
@@ -2366,6 +2564,31 @@ pub enum Words {
 pub enum PowerUse {
     AssignDamage,
     Station,
+    /// Crewing a Vehicle. [CR 702.122a]
+    Crew,
+    /// [CR 702.171a]
+    Saddle,
+}
+/// What is counted from the beginning of the game.
+#[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub enum SoFar {
+    /// "The first spell you've cast this game". [CR 601.2i]
+    Casts,
+    /// "You've cast another spell named [name] this game", which counts this one too.
+    CastsOf(Arc<str>),
+    /// "You've cycled a card named [name] four or more times this game". [CR 702.29a]
+    Cycled(Arc<str>),
+    /// "You haven't begun an extra turn this game". [CR 500.7]
+    ExtraTurns,
+}
+
+/// What haste is good for.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+pub enum HasteUse {
+    Attack,
+    /// Activating abilities with {T} or {Q} in the cost.
+    Activate,
 }
 
 /// What somebody has chosen. [CR 607.2d]
@@ -2560,6 +2783,9 @@ pub enum Effect {
         /// Remember what was "dealt damage this way".
         #[serde(default, skip_serializing_if = "Option::is_none")]
         dealt: Option<Slot>,
+        /// Remember "the damage dealt this way", all of it, as a number.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        total: Option<Slot>,
     },
     GainLife {
         who: Ref,
@@ -2726,6 +2952,9 @@ pub enum Effect {
         /// found first can't be found again. [CR 701.23h]
         #[serde(default)]
         again: bool,
+        /// "With different names", for example.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        together: Vec<Together>,
         slot: Slot,
     },
     /// "[who] exiles cards from the top of their library until they exile a [until]": one after
@@ -2864,6 +3093,10 @@ pub enum Effect {
     /// "you may play an additional land this turn": for that time, it is as though an
     /// ability of yours said so, about anything it applies to by then. [CR 611.2c, 613.11]
     Rules {
+        /// Whose abilities they are like, if not yours: "that player may play that card this turn".
+        /// For several players, each of them has one. `You` in `until` is still you.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        who: Option<Ref>,
         rules: Vec<Ability>,
         #[serde(default)]
         until: Until,
@@ -3097,6 +3330,9 @@ pub enum Effect {
         #[serde(default)]
         min: u32,
         max: Value,
+        /// "At random": nobody chooses.
+        #[serde(default, skip_serializing_if = "is_false")]
+        random: bool,
         slot: Slot,
     },
     /// "Copy [spell or ability]. You may choose new targets." [CR 707.10, 700.2g]
@@ -3186,6 +3422,9 @@ pub enum Effect {
         /// "At random": nobody chooses.
         #[serde(default, skip_serializing_if = "is_false")]
         random: bool,
+        /// "With different names", for example.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        together: Vec<Together>,
         slot: Slot,
     },
     /// Choose a color, a creature type, or one of some words, and remember it for
@@ -3222,6 +3461,9 @@ pub enum Effect {
         /// "For the rest of the game", every time.
         #[serde(default, skip_serializing_if = "is_false")]
         always: bool,
+        /// "Until your next turn, whenever ...": every time until then. [CR 603.7b, 611.2a]
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        until: Option<Until>,
     },
     /// "[who] may cast one of [what]" (or `any_number`) "without paying its mana cost" while this
     /// resolves. [CR 608.2g]
@@ -3372,6 +3614,8 @@ pub enum Palette {
         #[serde(default)]
         colors_only: bool,
     },
+    /// "{U} or one mana of the chosen color": any of these.
+    AnyOf(Vec<Palette>),
 }
 
 /// What mana is spent on. [CR 106.6]
@@ -3407,12 +3651,14 @@ pub struct WhenSpent {
 }
 
 /// Whose control permanents enter under. [CR 110.2, 110.2a]
-#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Default, Serialize, Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, Debug, Default, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub enum Under {
     #[default]
     You,
     Owner,
+    /// "Under target player's control". `Slot("it")` is the card.
+    Player(Ref),
 }
 
 /// How the targets of something are changed. [CR 115.7]
@@ -3464,6 +3710,11 @@ pub enum Ref {
     Team,
     /// "That player's opponents".
     OpponentsOf(Box<Ref>),
+    /// "The player to your left": the next one in turn order of those who are still playing.
+    /// [CR 103.1]
+    LeftOf(Box<Ref>),
+    /// "The player to your right".
+    RightOf(Box<Ref>),
     Players,
     /// "Your commander", wherever it is and as it is there. [CR 702.124e, 903.3e]
     Commanders,
@@ -3674,6 +3925,8 @@ pub enum Value {
     ColorsAmong(Ref),
     /// How many different card types there are among them.
     TypesAmong(Ref),
+    /// "Domain", "the number of basic land types among lands you control". [CR 305.6]
+    BasicLandTypes(Ref),
     /// How much of this mana was spent to cast this. [CR 601.2h]
     ManaSpent(ManaType),
     /// "The amount of mana spent to cast [that]", or activate it.
@@ -3706,8 +3959,32 @@ pub enum Value {
     /// "The greatest power among them", or the least. 0 if there are none.
     Highest(Stat, Ref),
     Lowest(Stat, Ref),
+    /// How many different numbers they have: "the number of different powers among creatures you
+    /// control". [CR 208.1, 202.3]
+    Different(Stat, Ref),
+    /// "The greatest number of [cards in hand] among [those]": the greatest of these numbers, each
+    /// for one of them, which is `Slot("it")`. 0 if there are none.
+    Most {
+        of: Ref,
+        each: Box<Value>,
+    },
+    /// "The greatest number of creatures you control that have a creature type in common".
+    /// [CR 205.3m]
+    MostOfOneType(Ref),
+    /// "The number of {R} symbols in the mana costs of [those]", or of any of these colors. A
+    /// hybrid symbol counts once. [CR 107.4e, 202.1]
+    ManaSymbols(Vec<Color>, Ref),
+    /// "The number of times this creature has mutated". [CR 702.140b, 731.2]
+    TimesMutated(Ref),
     /// How many turns have begun in this game.
     TurnNumber,
+    /// How many turns [who] have taken in this game, this one among them: "your first, second, or
+    /// third turn of the game" is `Le, N(3)`.
+    TurnsTaken(Ref),
+    /// How often [who] have done something in this whole game.
+    SoFar(Ref, SoFar),
+    /// The greatest number of these that have the same name as one another. [CR 201.2a]
+    MostOfOneName(Ref),
     /// The amount of the trigger event: damage dealt, life gained.
     TriggeringAmount,
     /// In a replacement effect about losing life: what that player's life total would be after
@@ -3930,12 +4207,31 @@ pub enum Filter {
     Colorless,
     /// "That shares a color with [it]".
     SharesColor(Ref),
+    /// "That shares a card type with [it]", or with one of these. [CR 205.2a]
+    SharesCardType(Ref),
+    /// "That shares a permanent type with [it]". [CR 110.4]
+    SharesPermanentType(Ref),
+    /// "Activated ability from an artifact source": an ability on the stack whose source is like
+    /// this. [CR 113.7]
+    SourceIs(Vec<Filter>),
+    /// "Drawn this turn", and still in that hand. [CR 121.1]
+    DrawnNow,
+    /// "With mana cost {0} or {1}": exactly one of these. [CR 202.1]
+    CostIs(Vec<ManaCost>),
+    /// Of a color that isn't in your commander's color identity. Nothing is without a commander.
+    /// [CR 903.4f]
+    OutsideIdentity,
+    /// "With power greater than its base power". [CR 208.4b]
+    Pumped,
     /// It has a creature type that one of these has as well.
     SharesCreatureType(Ref),
     /// Counters can be put on it.
     CanGetCounters,
     /// [CR 105.2b]
     Multicolored,
+    /// "With islandwalk", which isn't any landwalk, or "with [ability]": exactly this one.
+    /// [CR 702.14a]
+    HasExactly(Arc<Ability>),
     /// "With [keyword]".
     Has(Keyword),
     /// A spell, as opposed to an ability on the stack. [CR 109.2b, 113.9]
@@ -4135,12 +4431,14 @@ impl Default for Value {
 
 impl Ref {
     /// Whether it depends on what the targets are.
-    fn about_targets(&self) -> bool {
+    pub(crate) fn about_targets(&self) -> bool {
         match self {
             Ref::Target(_) => true,
             Ref::Controller(r)
             | Ref::Owner(r)
             | Ref::OpponentsOf(r)
+            | Ref::LeftOf(r)
+            | Ref::RightOf(r)
             | Ref::Now(r)
             | Ref::PairedWith(r)
             | Ref::TiedTo(r)
@@ -4155,7 +4453,7 @@ impl Ref {
 }
 
 impl Value {
-    fn about_targets(&self) -> bool {
+    pub(crate) fn about_targets(&self) -> bool {
         match self {
             Value::Count(r)
             | Value::DifferentNames(r)
@@ -4172,7 +4470,16 @@ impl Value {
             | Value::ColorCount(r)
             | Value::Highest(_, r)
             | Value::Lowest(_, r)
+            | Value::Different(_, r)
+            | Value::MostOfOneType(r)
+            | Value::MostOfOneName(r)
+            | Value::TurnsTaken(r)
+            | Value::SoFar(r, _)
+            | Value::ManaSymbols(_, r)
+            | Value::TimesMutated(r)
+            | Value::BasicLandTypes(r)
             | Value::ColorsAmong(r) => r.about_targets(),
+            Value::Most { of, each } => of.about_targets() || each.about_targets(),
             Value::Sum(v) => v.iter().any(Value::about_targets),
             Value::Times(_, v) | Value::Half { of: v, .. } => v.about_targets(),
             Value::Product(all) => all.iter().any(Value::about_targets),
@@ -4182,7 +4489,7 @@ impl Value {
 }
 
 impl Filter {
-    fn about_targets(&self) -> bool {
+    pub(crate) fn about_targets(&self) -> bool {
         match self {
             Filter::ControlledBy(r)
             | Filter::OwnedBy(r)
@@ -4205,12 +4512,29 @@ impl Filter {
     }
 }
 
+impl Condition {
+    pub(crate) fn about_targets(&self) -> bool {
+        match self {
+            Condition::Compare(a, _, b) => a.about_targets() || b.about_targets(),
+            Condition::Is(r, f) => r.about_targets() || f.iter().any(Filter::about_targets),
+            Condition::Exists(f) => f.iter().any(Filter::about_targets),
+            Condition::Not(c) => c.about_targets(),
+            Condition::AllOf(v) | Condition::AnyOf(v) => v.iter().any(Condition::about_targets),
+            _ => false,
+        }
+    }
+}
+
 impl Target {
     /// Whether what is legal depends on the targets chosen before.
     pub(crate) fn depends(&self) -> bool {
         self.what.iter().any(Filter::about_targets)
             || self.min.about_targets()
             || self.max.about_targets()
+            || self.together.iter().any(|t| match t {
+                Together::Total(_, _, v) => v.about_targets(),
+                _ => false,
+            })
     }
 }
 
@@ -4370,6 +4694,8 @@ impl Activated {
             only_if: None,
             zone,
             x: None,
+            x_as_paid: false,
+            costs: vec![],
             opponent: None,
         }
     }

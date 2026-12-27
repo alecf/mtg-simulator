@@ -60,6 +60,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/counters.rs::moving_any_number",
   "crates/cards/tests/rules/gaps.rs::paying_any_number_of_times_with_a_limit",
+  "python/tests/test_rules_statics_newer.py::test_haste_or_tapped_by_parity",
 ]
 
 ["107.2"]
@@ -84,10 +85,12 @@ tests = [
 hash = "4a260fd5fb00"
 status = "implemented"
 code = [
+  "crates/engine/src/announce.rs::least_x",
   "crates/engine/src/announce.rs::pays_for",
   "crates/engine/src/announce.rs::step_announce",
   "crates/engine/src/announce.rs::step_mana_ability",
   "crates/engine/src/announce.rs::uses_x",
+  "crates/engine/src/card.rs::battlefield",
   "crates/engine/src/card.rs::you",
   "crates/engine/src/decision.rs",
   "crates/engine/src/resolve.rs",
@@ -108,6 +111,9 @@ tests = [
   "crates/cards/tests/rules/spells.rs::dividing_x",
   "crates/cards/tests/rules/tokens.rs::tokens_of_variable_size",
   "crates/cards/tests/rules/totals.rs::paying_less_than_x",
+  "crates/cards/tests/rules/wanted.rs::x_cannot_be_zero",
+  "crates/cards/tests/rules/wanted.rs::x_in_a_mana_ability",
+  "crates/cards/tests/rules/wanted_too.rs::suspended_for_x",
   "crates/cards/tests/rules/x.rs::two_activations_with_different_x",
 ]
 
@@ -127,6 +133,7 @@ status = "implemented"
 code = [
   "crates/engine/src/announce.rs::defines_x",
   "crates/engine/src/announce.rs::stack_scope",
+  "crates/engine/src/announce.rs::step_mana_ability",
   "crates/engine/src/card.rs::hand",
   "crates/engine/src/state.rs::new",
 ]
@@ -327,6 +334,7 @@ code = [
   "crates/engine/src/announce.rs::settle_symbols",
   "crates/engine/src/announce.rs::step_announce",
   "crates/engine/src/announce.rs::ways",
+  "crates/engine/src/card.rs::you",
   "crates/engine/src/types.rs::colors",
 ]
 tests = [
@@ -334,7 +342,9 @@ tests = [
   "crates/cards/tests/rules/costs.rs::hybrid_mana",
   "crates/cards/tests/rules/costs.rs::monocolored_hybrid_mana",
   "crates/cards/tests/rules/second_look.rs::symbols_with_several_ways_in_what_makes_a_spell_cost_more",
+  "crates/cards/tests/rules/wanted_costs.rs::life_for_black_mana",
   "crates/engine/src/types.rs::colors_come_from_mana_symbols",
+  "python/tests/test_rules_statics_newer.py::test_symbols_in_a_mana_cost",
 ]
 examples = [
   { hash = "8647c86a5a89", tests = ["crates/cards/tests/rules/costs.rs::hybrid_mana"] },
