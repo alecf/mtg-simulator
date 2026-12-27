@@ -38,6 +38,7 @@ def paid_with(t: Text, text: str, rest: str) -> tuple[list[str], bool]:
     """A cost to pay while this resolves, and whether X is chosen for it."""
     c = Text(t.cards)
     c.it, c.much = "This" if t.it == "This" else None, t.much
+    c.group = t.group if not (t.targets or t.unclear) else None
     said = text
     gone = re.search(
         r"Moves\(what: .*\bThis\b.*\b(?:to: (?!Batt)|from: Batt)", t.when
@@ -149,6 +150,8 @@ def witness(t: Text, found: list[str], text: str) -> str | None:
     else:
         slot = named(t)
         found[-1] = f'{last[:-1]}, slot: "{slot}")'
+        if (t.much or "").startswith('Count(Slot("gone '):
+            t.much = f'Count(Slot("{slot}"))'  # "Draw that many cards": see `that_many.py`.
     return f'Compare(Count(Slot("{slot}")), Ge, N(1))'
 
 
