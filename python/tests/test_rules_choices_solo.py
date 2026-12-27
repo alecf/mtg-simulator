@@ -72,7 +72,8 @@ def test_oozes() -> None:
     (up,) = [i for i, o in enumerate(d.kind.options) if isinstance(o, T.TurnFaceUp)]
     t.game.submit(T.Choose(up))
     t.settle()
-    assert t.size("Ooze Token") == (2, 2) and "Trample" in t.keywords("Ooze Token")
+    # Other than the token: the Bear, the Elf, and the Ooze that was turned face up.
+    assert t.size("Ooze Token") == (3, 3) and "Trample" in t.keywords("Ooze Token")
 
 
 @pytest.mark.parametrize(("attack", "size"), [(True, (2, 2)), (False, (3, 3))])
