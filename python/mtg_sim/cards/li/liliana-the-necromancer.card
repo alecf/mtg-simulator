@@ -1,0 +1,21 @@
+// Liliana, the Necromancer | 27ddb38e
+// untested: a test can't show that a third card can't be chosen; all else was changed in turn
+(name: "Liliana, the Necromancer", mana_cost: "{3}{B}{B}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Liliana"], loyalty: 4, abilities: [Activated(cost: [Loyalty(N(1))], body: (targets: [(what: [Player])], effects: [LoseLife(who: Target(0), amount: N(2))])), Activated(cost: [Loyalty(N(-1))], body: (targets: [(what: [Type(Creature), In(Graveyard), OwnedBy(You)])], effects: [Move(what: Target(0), to: Hand)])), Activated(cost: [Loyalty(N(-7))], body: (targets: [(what: [Type(Creature)], min: N(0), max: N(2))], effects: [Destroy(Target(0)), Choose(from: [In(Graveyard), Type(Creature)], min: N(0), max: N(2), slot: "those"), Move(what: Slot("those"), to: Battlefield, under: You)]))])
+
+- they change sides
+me: Liliana, the Necromancer (loyalty 8)
+me graveyard: Runeclaw Bear; Shock
+opp: Hill Giant; Craw Wurm; Serra Angel
+activate Liliana, the Necromancer #3 -> Hill Giant; Craw Wurm; Craw Wurm; Runeclaw Bear
+= me board Liliana, the Necromancer; Craw Wurm; Runeclaw Bear
+= opp board Serra Angel
+= opp graveyard Hill Giant
+= Liliana, the Necromancer loyalty 1
+
+- up to two
+me: Liliana, the Necromancer (loyalty 8)
+opp: Hill Giant; Craw Wurm; Serra Angel
+= activate Liliana, the Necromancer #2 targets Hill Giant; Craw Wurm; Serra Angel (0 to 2)
+activate Liliana, the Necromancer #2 -> Hill Giant; none
+= me board Liliana, the Necromancer
+= opp board Craw Wurm; Serra Angel

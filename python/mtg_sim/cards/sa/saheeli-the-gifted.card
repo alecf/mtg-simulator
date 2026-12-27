@@ -1,0 +1,24 @@
+// Saheeli, the Gifted | 0cabd4fb
+(name: "Saheeli, the Gifted", mana_cost: "{2}{U}{R}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Saheeli"], loyalty: 4, abilities: [Activated(cost: [Loyalty(N(1))], body: (effects: [Create(token: New(types: [Artifact, Creature], subtypes: ["Servo"], power: N(1), toughness: N(1)))])), Activated(cost: [Loyalty(N(1))], body: (effects: [NextSpell(does: [Gain([Named(word: Affinity, what: [Type(Artifact)])])])])), Activated(cost: [Loyalty(N(-7))], body: (effects: [Create(token: CopyOf(of: All([Type(Artifact), ControlledBy(You)])), slot: "those"), Lasting(what: Slot("those"), does: [Gain([Keyword(Haste)])], until: Forever), Delayed(ability: (when: Step(step: End, whose: Players), body: (effects: [Move(what: Slot("those"), to: Exile)])))])), DeckRule(CanBeCommander)])
+
+- only the next one
+me: Saheeli, the Gifted (loyalty 4); Mind Stone; Sol Ring; Memnite
+me hand: 2 Hill Giant
+me lands: 5 Mountain
+activate Saheeli, the Gifted #2
+= Saheeli, the Gifted loyalty 5
+cast Hill Giant
+= me untapped 4
+cast Hill Giant
+= me untapped 0
+
+- one of each
+me: Saheeli, the Gifted (loyalty 8); Memnite; Sol Ring; Hill Giant
+opp: Mind Stone
+activate Saheeli, the Gifted #3
+= me board Saheeli, the Gifted; 2 Memnite; 2 Sol Ring; Hill Giant
+= Saheeli, the Gifted loyalty 1
+attack Memnite; Memnite
+= opp life 18
+to my end
+= me board Saheeli, the Gifted; Memnite; Sol Ring; Hill Giant

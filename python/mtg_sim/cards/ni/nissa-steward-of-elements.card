@@ -1,0 +1,30 @@
+// Nissa, Steward of Elements | e7cccd8d
+(name: "Nissa, Steward of Elements", mana_cost: "{X}{G}{U}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Nissa"], loyalty: 0, abilities: [Activated(cost: [Loyalty(N(2))], body: (effects: [Act(act: Scry, count: N(2))])), Activated(cost: [Loyalty(N(0))], body: (effects: [Note(what: Top(), slot: "it"), Reveal(what: Slot("it"), to: You), If(cond: Is(Slot("it"), [OneOf([Type(Land), AllOf([Type(Creature), ManaValue(Le, Counters("loyalty", This))])])]), then: [May(then: [Move(what: Slot("it"), to: Battlefield)])])])), Activated(cost: [Loyalty(N(-6))], body: (targets: [(what: [Type(Land), ControlledBy(You)], min: N(0), max: N(2))], effects: [Untap(Target(0)), Lasting(what: Target(0), does: [CardTypes(types: [Creature], keep: true), Subtypes(types: ["Elemental"], keep: true), Base(power: N(5), toughness: N(5)), Gain([Keyword(Flying), Keyword(Haste)])])])), Replace(would: Enter(), does: [Counters(kind: "loyalty", count: X)])])
+
+- a land
+me: Nissa, Steward of Elements (loyalty 3)
+me lands: 1 Plains
+me library: Forest; Shock
+activate Nissa, Steward of Elements #2 -> yes
+= me count Forest 1
+
+- a creature
+me: Nissa, Steward of Elements (loyalty 4)
+me library: Hill Giant; Shock
+activate Nissa, Steward of Elements #2 -> yes
+= me board has Hill Giant
+= Nissa, Steward of Elements loyalty 4
+
+- it costs too much
+me: Nissa, Steward of Elements (loyalty 3)
+me library: Hill Giant; Shock
+activate Nissa, Steward of Elements #2
+= me top Hill Giant
+= me saw Hill Giant
+= opp unseen Hill Giant
+
+- another kind of card
+me: Nissa, Steward of Elements (loyalty 3)
+me library: Mind Stone
+activate Nissa, Steward of Elements #2
+= me top Mind Stone
