@@ -61,6 +61,8 @@ tests = [
   "crates/cards/tests/rules/triggers.rs::leaving_is_not_dying",
   "crates/cards/tests/rules/triggers.rs::triggering_once_each_turn",
   "crates/cards/tests/rules/unnoticed.rs::who_played_a_land",
+  "python/tests/test_rules_statics_players.py::test_entering_that_triggers_nothing",
+  "python/tests/test_rules_statics_players.py::test_only_theirs_trigger_nothing",
 ]
 
 ["603.2a"]
@@ -129,6 +131,7 @@ tests = [
   "crates/cards/tests/rules/triggers.rs::attacking_twice_as_hard",
   "crates/cards/tests/rules/triggers.rs::triggering_an_additional_time",
   "python/tests/test_rules_statics.py::test_abilities_that_trigger_again",
+  "python/tests/test_rules_statics_last.py::test_twice_while_it_is_equipped",
 ]
 
 ["603.2e"]
@@ -303,6 +306,8 @@ tests = [
   "crates/cards/tests/rules/triggers.rs::howling_mine",
   "crates/cards/tests/rules/triggers.rs::two_kicker_costs",
   "crates/cards/tests/rules/wanted_more.rs::whether_it_was_cast",
+  "python/tests/test_rules_statics_players.py::test_a_player_who_lost_much",
+  "python/tests/test_rules_tail_lines.py::test_kodama",
 ]
 examples = [
   { hash = "7f06afda6b27", tests = ["crates/cards/tests/rules/triggers.rs::an_intervening_if"] },
