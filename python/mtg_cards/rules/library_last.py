@@ -539,17 +539,6 @@ def as_many_back(t: Text, m: re.Match[str]) -> list[str]:
 
 
 @first_rule(
-    r"return up to that many (target permanents) that player controls to their owner's hand"
-)
-def as_many_as_dealt(t: Text, m: re.Match[str]) -> list[str]:
-    if not re.match(r"Damage\(source: \[This\], to: \[Player\]", t.when) or t.targets:
-        raise Refused(m[0])
-    t.targets.append("(what: [ControlledBy(TriggeringPlayer)], min: N(0), max: TriggeringAmount)")
-    t.players.append(False)
-    return ["Move(what: Target(0), to: Hand)"]
-
-
-@first_rule(
     r"you may sacrifice (another [a-z]+|an? [a-z]+)\. If you do, (.+ with (?:lesser|greater) (?:mana value|power|toughness).+)"
 )
 def more_or_less(t: Text, m: re.Match[str]) -> list[str]:

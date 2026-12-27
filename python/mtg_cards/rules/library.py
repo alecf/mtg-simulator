@@ -147,6 +147,8 @@ def after(t: Text, clause: str, found: list[str]) -> None:
     one = seen(t).one
     if not one or not one.many or one.how not in COUNTED or several(one.of):
         return  # Each of several players has a number of their own, which `draws` knows.
+    if t.much and re.search(r"\bdiscards? that many cards$", clause):
+        return  # "Draw that many cards, then discard that many. You gain that much": still that.
     last = str(found[-1:])
     name = one.ref.removeprefix('Slot("').removesuffix('")')
     if one.ref in last or f'slot: "{name}"' in last or name.startswith("then "):
