@@ -23,6 +23,7 @@ tests = [
   "crates/cards/tests/rules/for_a_time.rs::hand_sizes",
   "crates/cards/tests/rules/planes.rs::stairs_to_infinity",
   "crates/cards/tests/rules/turns.rs::discard_down_to_seven",
+  "python/tests/test_rules_statics_last.py::test_a_hand_that_shrinks",
 ]
 
 ["402.3"]

@@ -28,6 +28,7 @@ tests = [
   "crates/cards/tests/rules/combat.rs::zero_power_deals_no_damage",
   "crates/cards/tests/rules/leftovers.rs::tapestry_warden",
   "crates/cards/tests/rules/wanted_extra.rs::no_combat_damage",
+  "python/tests/test_audit_read4.py::test_no_combat_damage",
 ]
 
 ["510.1b"]

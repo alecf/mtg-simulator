@@ -56,6 +56,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/protecting.rs::concerted_effort",
+  "python/tests/test_rules_statics_late.py::test_what_an_exiled_card_has",
 ]
 examples = [
   { hash = "205e03b21cb3", tests = ["crates/cards/tests/rules/protecting.rs::concerted_effort"] },
@@ -172,6 +173,7 @@ tests = [
   "crates/cards/tests/rules/conditional_combat.rs::one_defender_can_attack",
   "crates/cards/tests/rules/declaring.rs::as_though_without_defender",
   "crates/cards/tests/rules/keywords.rs::defender_and_haste",
+  "python/tests/test_rules_statics_late.py::test_a_knight_that_needs_something_to_wear",
 ]
 
 ["702.3c"]
@@ -535,6 +537,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/protecting.rs::hexproof",
+  "python/tests/test_rules_statics_players.py::test_until_it_has_dealt_damage",
   "python/tests/test_rules_statics_single.py::test_hexproof_that_does_not_help",
 ]
 
@@ -874,6 +877,7 @@ tests = [
   "crates/cards/tests/rules/protecting.rs::protection_in_response",
   "crates/cards/tests/rules/protecting.rs::the_one_ring",
   "crates/cards/tests/rules/wanted_too.rs::protection_from_a_card_type",
+  "python/tests/test_rules_statics_late.py::test_safe_from_whatever_is_like_the_exiled_card",
   "python/tests/test_rules_statics_newer.py::test_protection_from_odd_or_even",
   "python/tests/test_rules_statics_newer.py::test_protection_from_the_colors_that_you_have",
   "python/tests/test_rules_statics_newer.py::test_the_one_number_that_hurts",
@@ -1972,6 +1976,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/casting_keywords.rs::kicker",
+  "crates/cards/tests/rules/more_ways.rs::mana_for_kicked_spells_alone",
 ]
 
 ["702.33b"]
@@ -3231,6 +3236,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/entering_keywords.rs::vanishing",
   "crates/cards/tests/rules/reviewed_keywords.rs::vanishing_and_time_travel",
+  "python/tests/test_rules_statics_last.py::test_a_copy_that_vanishes",
 ]
 
 ["702.63b"]
@@ -3900,6 +3906,7 @@ tests = [
   "crates/cards/tests/rules/spell_keywords.rs::cascade",
   "crates/cards/tests/rules/spell_keywords.rs::cascade_without_a_card",
   "crates/cards/tests/rules/spell_keywords.rs::the_first_sliver",
+  "python/tests/test_rules_statics_last.py::test_cascade_up_to_what_they_lost",
   "python/tests/test_rules_statics_rare.py::test_the_first_spell_has_cascade",
 ]
 
@@ -5917,6 +5924,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/casting_keywords.rs::escape",
+  "python/tests/test_rules_statics_last.py::test_what_happens_as_it_escaped",
 ]
 
 ["702.138d"]

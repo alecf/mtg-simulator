@@ -198,6 +198,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/card_parts.rs::the_lists_of_subtypes",
   "crates/cards/tests/rules/wanted_costs.rs::basic_land_types",
+  "python/tests/test_rules_statics_tail.py::test_every_nonbasic_land_type",
 ]
 
 ["205.3j"]

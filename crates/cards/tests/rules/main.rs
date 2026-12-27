@@ -10,6 +10,7 @@ mod banding;
 mod basics;
 mod battles;
 mod bonding_keywords;
+mod bounds;
 mod card_parts;
 mod casting;
 mod casting_keywords;
