@@ -61,6 +61,11 @@ def chosen_target(t: Text, m: re.Match[str]) -> str:
     many = re.search(r"max: (?!N\(1\))", t.targets[0])
     if bool(many) != m[1].endswith("s") or t.players[0] != m[1].startswith("player"):
         raise Refused(m[0])
+    # "Choose target creature. ... The chosen land" is something else.
+    types = re.findall(r"Type\((\w+)\)", re.sub(r"Not\(Type\(\w+\)\)", "", t.targets[0]))
+    kind = m[1].removesuffix("s").capitalize()
+    if kind not in ("Card", "Permanent", "Player", *types):
+        raise Refused(m[0])
     return "Target(0)"
 
 
