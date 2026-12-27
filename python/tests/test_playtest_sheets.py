@@ -2,6 +2,7 @@
 
 import json
 import random
+import re
 from collections import Counter
 from typing import Any
 
@@ -32,7 +33,7 @@ def test_random_games_with_any_cards_can_be_watched(seed: int) -> None:
         q = view["question"]
         if q is None:
             break
-        assert all(o["text"] and "null" not in o["text"] for o in q["options"])
+        assert all(o["text"] and not re.search(r"\bnull\b", o["text"]) for o in q["options"])
         s.pick(0, rng.randrange(len(q["options"])))
 
 
