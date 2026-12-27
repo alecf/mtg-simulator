@@ -66,7 +66,8 @@ def meaning(text: str, types: str = "Sorcery") -> str:
         (
             "Target player mills three cards. Then amass Orcs X, where X is the number of creature "
             "cards in that player's graveyard.",
-            "OwnedBy(Target(0))])), who: You)",
+            'Act(act: Amass, kind: "Orc", count: Count(All([Type(Creature), In(Graveyard), '
+            "OwnedBy(Target(0))])))",
         ),
         (
             "Target opponent may pay {2}. If they don't, you draw a card.",

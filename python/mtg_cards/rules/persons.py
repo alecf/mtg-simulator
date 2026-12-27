@@ -9,9 +9,21 @@ from __future__ import annotations
 
 import re
 from copy import deepcopy
+from dataclasses import fields, is_dataclass, replace
 from typing import Any
 
-from ..parse import NUM, Refused, Text, after_you, listing, more, rule
+from ..parse import (
+    NUM,
+    VERBS,
+    Refused,
+    Text,
+    after_you,
+    last_rule,
+    listing,
+    more,
+    rule,
+    sentences,
+)
 from ..ron import Node, Tree, nodes, read, write
 
 # ---- Definitions ----
@@ -163,6 +175,8 @@ class Person:
             raise Refused(f"{v.name} of somebody else")
         if v.name == "Devotion" and v.get("who") is None:
             v.set("who", YOU)
+        if v.name in ("Top", "TopUntil") and v.get("of") is None:
+            v.set("of", YOU, first=True)
         for i, (k, x) in enumerate(v.fields):
             if k == "effects":
                 assert isinstance(x, list)
@@ -173,16 +187,6 @@ class Person:
 
 
 # ---- Sentences ----
-
-VERBS = re.findall(
-    r"\w+",
-    """add discard sacrifice create lose gain mill exile put return tap untap reveal pay choose
-    get become take skip surveil investigate proliferate cast play look destroy flip roll vote
-    separate manifest cloak control win populate attach move remove distribute double exchange
-    repeat incubate amass learn discover venture goad detain face transform regenerate note own
-    copy scry search draw shuffle counter end bolster support clash explore connive blight
-    fateseal airbend earthbend prevent start skip pass turn""",
-)
 
 
 def third(v: str) -> str:
@@ -275,10 +279,14 @@ def renamed(t: Text, you: str, me: str) -> None:
     def change(v: Any) -> Any:
         if isinstance(v, str):
             return re.sub(r"\b(?:You|Me)\b", lambda m: you if m[0] == "You" else me, v)
+        if isinstance(v, tuple):
+            return tuple(change(x) for x in v)
+        if is_dataclass(v) and not isinstance(v, type):
+            return replace(v, **{f.name: change(getattr(v, f.name)) for f in fields(v)})
         return {change(x) for x in v} if isinstance(v, set) else v
 
     for name in ("it", "that_player", "that_other", "subject", "much", "group", "same", "last",
-                 "they"):  # fmt: skip
+                 "they", "seen"):  # fmt: skip
         setattr(t, name, change(getattr(t, name)))
 
 
@@ -334,7 +342,7 @@ def at_once(effects: list[Tree]) -> bool:
                 return False
             if k in ("who", "on") and v == THEY or theirs_of_all(v):
                 continue
-            if any(n in (THEY, Node("TriggeringAmount")) or n.name == "Slot" for n in nodes(v)):
+            if any(n in (THEY, Node("TriggeringAmount")) for n in nodes(v)):
                 return False
         whose = e.get("on" if e.name == "PutCounters" else "who")
         if e.name in TOGETHER and whose != THEY:
@@ -487,14 +495,30 @@ SUBJECT = re.compile(
 )
 
 
-@rule(r"(?s:.+)")
+@last_rule(r"(?s:.+)")
 def somebody(t: Text, m: re.Match[str]) -> list[str]:
     """ "Its controller sacrifices it"."""
     failed: Refused | None = None
     text = m[0]
-    if goes_without(text):
-        raise Refused(f"clause {text!r}")
     s = SUBJECT.match(text)
+    if not s or goes_without(text):
+        raise Refused(f"clause {text!r}")
+    # "They may draw a card and lose 1 life": both, or nothing.
+    both = re.search(rf"\bmay\b[^.]*?(?:,? and|, then) (?:{PLAIN_VERB})\b", text)
+    if len(sentences(text)) > 1 or re.search(JOINT, text) and not both:
+        if t.alone:
+            raise Refused(f"clause {text!r}")
+        # Only what can't be read one by one is taken together.
+        state = deepcopy(t)
+        state.alone = True
+        try:
+            found = state.effects(text + ".")
+        except Refused:
+            pass
+        else:
+            state.alone = False
+            t.__dict__.update(state.__dict__)
+            return found
     while s:
         subject, said = s[1], text[s.end() :]
         try:
