@@ -1,0 +1,18 @@
+// Karn, the Great Creator | b715a8ca
+// untested: a test has no cards outside the game, and one in exile is seen without revealing it
+(name: "Karn, the Great Creator", mana_cost: "{4}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Karn"], loyalty: 5, abilities: [Cant(what: Use(Abilities(of: [Type(Artifact), ControlledBy(Opponents)]))), Activated(cost: [Loyalty(N(1))], body: (targets: [(what: [Type(Artifact), Not(Type(Creature))], min: N(0))], effects: [Lasting(what: Target(0), does: [CardTypes(types: [Artifact, Creature], keep: true), Base(power: ManaValue(Target(0)), toughness: ManaValue(Target(0)))], until: NextTurn(You))])), Activated(cost: [Loyalty(N(-2))], body: (effects: [Choose(from: [OneOf([In(Outside), AllOf([In(Exile), Not(FaceDown)])]), Type(Artifact), OwnedBy(You)], min: N(0), slot: "it"), Reveal(what: Slot("it")), Move(what: Slot("it"), to: Hand)]))])
+
+- a card in exile
+me: Karn, the Great Creator (loyalty 5)
+me exile: Mind Stone; Hill Giant
+opp exile: Sol Ring
+activate Karn, the Great Creator #2 -> Mind Stone
+= me hand Mind Stone
+= me exile Hill Giant
+= Karn, the Great Creator loyalty 3
+
+- it needn't be done
+me: Karn, the Great Creator (loyalty 5)
+me exile: Mind Stone
+activate Karn, the Great Creator #2
+= me hand none

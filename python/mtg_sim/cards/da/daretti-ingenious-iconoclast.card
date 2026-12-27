@@ -1,0 +1,17 @@
+// Daretti, Ingenious Iconoclast | c0ff1da6
+(name: "Daretti, Ingenious Iconoclast", mana_cost: "{1}{B}{R}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Daretti"], loyalty: 3, abilities: [Activated(cost: [Loyalty(N(1))], body: (effects: [Create(token: New(types: [Artifact, Creature], subtypes: ["Construct"], power: N(1), toughness: N(1), abilities: [Keyword(Defender)]))])), Activated(cost: [Loyalty(N(-1))], body: (targets: [(what: [OneOf([Type(Artifact), Type(Creature)])])], effects: [MayPay(cost: [Sacrifice(what: [Type(Artifact)])], then: [Destroy(Target(0))])])), Activated(cost: [Loyalty(N(-6))], body: (targets: [(what: [OneOf([AllOf([In(Graveyard), Type(Artifact)]), AllOf([In(Battlefield), Type(Artifact)])])])], effects: [Create(count: N(3), token: CopyOf(of: Target(0)))]))])
+
+- of a permanent
+me: Daretti, Ingenious Iconoclast (loyalty 7)
+opp: Memnite; Hill Giant
+opp graveyard: Sol Ring; Shock
+= activate Daretti, Ingenious Iconoclast #3 targets Memnite; Sol Ring
+activate Daretti, Ingenious Iconoclast #3 -> Memnite
+= me board Daretti, Ingenious Iconoclast; 3 Memnite
+= Daretti, Ingenious Iconoclast loyalty 1
+
+- of a card
+me: Daretti, Ingenious Iconoclast (loyalty 7)
+opp graveyard: Sol Ring
+activate Daretti, Ingenious Iconoclast #2 -> Sol Ring
+= me board Daretti, Ingenious Iconoclast; 3 Sol Ring

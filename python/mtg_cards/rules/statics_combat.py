@@ -84,6 +84,8 @@ def cant_block_those(p: Parser, m: re.Match[str]) -> list[str]:
     r"((?:.+ )?creatures?(?: .+?)?|[A-Z]\w+s) can't be blocked by ((?:.+ )?creatures?(?: .+)?|[A-Z]\w+s)"
 )
 def cant_be_blocked_by_those(p: Parser, m: re.Match[str]) -> list[str]:
+    if re.search(r" with (?:lesser|greater) power$", m[2]):
+        raise Refused("whose power")  # That of each of them, for which there is no filter.
     what, whom = creatures(p, m[2]), creatures(p, m[1])
     return [f"Cant(what: Block(what: {listing(what)}, whom: {listing(whom)}))"]
 
