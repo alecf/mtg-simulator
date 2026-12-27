@@ -691,3 +691,83 @@ def test_only_equipped_ones() -> None:
 def test_which_one_is_not_clear(text: str) -> None:
     with pytest.raises(Refused):
         PARSER.card(card(text, "Sorcery"))
+
+
+# ---- Things that were brought up before, and what X is ----
+
+
+@pytest.mark.parametrize(
+    ("text", "types", "expected"),
+    [
+        ("Exile target creature card from a graveyard. Put X +1/+1 counters on target creature, where X "
+         "is the power of the card you exiled.", "Sorcery", "count: Power(Target(0)), on: Target(1)"),
+        ("Whenever a creature you control dies, put X +1/+1 counters on target creature you control, "
+         "where X is the power of the creature that died.", "Enchantment",
+         "count: Power(Triggering), on: Target(0)"),
+        # Another one than what is on the battlefield already, not than the land.
+        ("Whenever a land you control enters, tap another target creature.", "Creature — Human",
+         "targets: [(what: [Type(Creature), Other])]"),
+        # What has just died is a card in the graveyard now.
+        ("Whenever a creature you control dies, return another target creature card from your graveyard "
+         "to your hand.", "Enchantment", "Not(Among(Now(Triggering)))"),
+        ("Whenever one or more creatures attack you, those creatures get -1/-0 until end of turn.",
+         "Enchantment", "Lasting(what: Triggering, does: [Boost(power: N(-1))])"),
+        ("Draw a card for each opponent who controls three or more lands.", "Sorcery",
+         "Count(All([Opponent, Controls([Type(Land)], Ge, N(3))]))"),
+        ("Draw a card for each time you descended this turn.", "Sorcery", "count: Descended(You)"),
+        ("Draw X cards, where X is the number of tokens you created this turn.", "Sorcery",
+         "HowOften(when: Moves(what: [Token, OwnedBy(You)], to: Battlefield))"),
+    ],
+)  # fmt: skip
+def test_what_came_before(text: str, types: str, expected: str) -> None:
+    assert expected in meaning(text, types)
+
+
+def test_x_is_found_out_first() -> None:
+    might = new("Test Might", "Target creature gets +X/+X until end of turn, where X is its power.")
+    t = Table(["Hill Giant"], [might, might])
+    t.cast(might, "Hill Giant")
+    assert t.size("Hill Giant") == (6, 6)
+    t.cast(might, "Hill Giant")  # The size of now, not of the first time.
+    assert t.size("Hill Giant") == (12, 12)
+
+
+def test_creatures_that_died_this_turn() -> None:
+    meat = new("Test Meat", "Create a 3/3 green Beast creature token for each creature put into your "
+               "graveyard from the battlefield this turn.")  # fmt: skip
+    kill = new("Test Kill", "Destroy target creature.")
+    t = Table(["Grizzly Bears", "Grizzly Bears"], [meat, kill, meat, kill], ["Hill Giant"])
+    t.cast(meat)
+    assert "Beast Token" not in t.names()
+    t.cast(kill, "Hill Giant")  # Into the graveyard of the opponent.
+    t.cast(kill, "Grizzly Bears")
+    t.cast(meat)
+    assert t.names().count("Beast Token") == 1
+
+
+def test_who_lost_life_this_turn() -> None:
+    pact = new("Test Tribute", "Draw a card for each opponent who lost life this turn.")
+    ping = new("Test Ping", "Test Ping deals 1 damage to target opponent.")
+    pain = new("Test Pain", "You lose 1 life.")
+    t = Table(hand=[pact, pain, ping, pact])
+    t.cast(pain)
+    t.cast(pact)
+    assert t.drawn() == 0
+    t.cast(ping, OPPONENT)
+    t.cast(pact)
+    assert t.drawn() == 1
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Exile two target creatures. You gain life equal to the exiled creature's power.",
+        "Destroy target creature. You gain life equal to the power of the creature exiled this way.",
+        "Create an X/X green Ooze creature token, where X is its power.",
+        "Draw a card for each opponent who controls it.",
+        "Draw a card for each creature that left this turn.",
+    ],
+)
+def test_nothing_that_came_before(text: str) -> None:
+    with pytest.raises(Refused):
+        PARSER.card(card(text, "Sorcery"))
