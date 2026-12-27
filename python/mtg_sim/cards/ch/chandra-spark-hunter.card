@@ -1,0 +1,19 @@
+// Chandra, Spark Hunter | 2317cc88
+(name: "Chandra, Spark Hunter", mana_cost: "{3}{R}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Chandra"], loyalty: 4, abilities: [Triggered(when: Step(step: BeginCombat, whose: You), body: (targets: [(what: [Subtype("Vehicle"), ControlledBy(You)], min: N(0))], effects: [Lasting(what: Target(0), does: [CardTypes(types: [Artifact, Creature], keep: true), Gain([Keyword(Haste)])])])), Activated(cost: [Loyalty(N(2))], body: (effects: [MayPay(cost: [OneOf([[Sacrifice(what: [Type(Artifact)])], [Discard(what: [])]])], then: [Draw(who: You)])])), Activated(cost: [Loyalty(N(0))], body: (effects: [Create(token: New(types: [Artifact], subtypes: ["Vehicle"], power: N(3), toughness: N(2), abilities: [Named(word: Crew, n: N(1))]))])), Activated(cost: [Loyalty(N(-7))], body: (effects: [Emblem(abilities: [Triggered(when: Moves(what: [Type(Artifact), ControlledBy(You)], to: Battlefield), body: (targets: [(what: [AnyTarget])], effects: [Damage(to: Target(0), amount: N(3))]))])]))])
+
+- a Vehicle at once
+me: Chandra, Spark Hunter (loyalty 4)
+activate Chandra, Spark Hunter #2
+= Vehicle isnt creature
+= Vehicle isnt red
+= me cant attack Vehicle
+to my combat -> Vehicle
+= Vehicle 3/2
+= Vehicle has haste
+= Chandra, Spark Hunter loyalty 4
+
+- crew
+me: Chandra, Spark Hunter (loyalty 4); Merfolk of the Pearl Trident
+activate Chandra, Spark Hunter #2
+activate Vehicle -> Merfolk of the Pearl Trident
+= Vehicle is creature

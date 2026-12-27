@@ -1,0 +1,42 @@
+// Garruk, Veiled Butcher | b7ed1cbd
+(name: "Garruk, Veiled Butcher", mana_cost: "{3}{B}{B}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Garruk"], loyalty: 5, abilities: [Replace(would: Move(what: [Type(Creature), ControlledBy(Opponents)], from: Battlefield, to: Graveyard), does: [To(zone: Exile)]), Activated(cost: [Loyalty(N(2))], body: (targets: [(what: [Type(Creature)], min: N(0))], effects: [Lasting(what: Target(0), does: [Boost(power: N(-4), toughness: N(-1))], until: NextTurn(You))])), Activated(cost: [Loyalty(N(-2))], body: (effects: [Sacrifice(who: Players, what: [Type(Creature)], slot: "gone"), If(cond: Is(Those(Slot("gone"), [ControlledBy(You)]), []), then: [Create(token: New(colors: [Green], types: [Creature], subtypes: ["Beast"], power: N(4), toughness: N(4), abilities: [Keyword(Trample)]))])])), Activated(cost: [Loyalty(N(-3))], body: (effects: [Discard(who: Opponents, count: N(2), slot: "gone"), ForEach(what: Opponents, slot: "p", do: [If(cond: Compare(Count(Those(Slot("gone"), [Not(Type(Land)), OwnedBy(Slot("p"))])), Lt, N(2)), then: [Draw(who: You)])])]))])
+
+- each player sacrifices one
+me: Garruk, Veiled Butcher (loyalty 5); Hill Giant; Craw Wurm
+opp: Runeclaw Bear; Craw Wurm; Mind Stone
+activate Garruk, Veiled Butcher #2 -> Hill Giant; Runeclaw Bear
+= me board Garruk, Veiled Butcher; Craw Wurm; Beast
+= opp board Craw Wurm; Mind Stone
+= Beast 4/4
+= Beast has trample
+= Beast is green
+= Garruk, Veiled Butcher loyalty 3
+
+- nothing for what others sacrifice
+me: Garruk, Veiled Butcher (loyalty 5)
+opp: Runeclaw Bear
+activate Garruk, Veiled Butcher #2
+= me board Garruk, Veiled Butcher
+= opp board none
+
+- two nonland cards
+me: Garruk, Veiled Butcher (loyalty 5)
+opp hand: Shock; Hill Giant; Island
+activate Garruk, Veiled Butcher #3 -> Shock; Hill Giant
+= opp hand Island
+= me hand none
+= Garruk, Veiled Butcher loyalty 2
+
+- one of them a land
+me: Garruk, Veiled Butcher (loyalty 5)
+opp hand: Shock; Hill Giant; Island
+activate Garruk, Veiled Butcher #3 -> Shock; Island
+= opp hand Hill Giant
+= me hand Wastes
+
+- only one card
+me: Garruk, Veiled Butcher (loyalty 5)
+opp hand: Shock
+activate Garruk, Veiled Butcher #3
+= opp hand none
+= me hand Wastes

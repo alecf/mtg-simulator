@@ -1,0 +1,24 @@
+// Kaya, Ghost Assassin | 686a2a12
+(name: "Kaya, Ghost Assassin", mana_cost: "{2}{W}{B}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Kaya"], loyalty: 5, abilities: [Activated(cost: [Loyalty(N(0))], body: (targets: [(what: [Type(Creature)], min: N(0))], effects: [Choose(from: [Among(Each([This, Target(0)]))], slot: "one"), Move(what: Slot("one"), to: Exile, slot: "it"), Delayed(ability: (when: Step(step: Upkeep, whose: You), body: (effects: [Move(what: Slot("it"), to: Battlefield, under: Owner)]))), LoseLife(who: You, amount: N(2))])), Activated(cost: [Loyalty(N(-1))], body: (effects: [LoseLife(who: Opponents, amount: N(2)), GainLife(who: You, amount: N(2))])), Activated(cost: [Loyalty(N(-2))], body: (effects: [Discard(who: Opponents), Draw(who: You)]))])
+
+- a creature
+me: Kaya, Ghost Assassin (loyalty 3)
+opp: Hill Giant
+= activate Kaya, Ghost Assassin #1 targets Hill Giant (0 to 1)
+activate Kaya, Ghost Assassin #1 -> Hill Giant; Hill Giant
+= opp exile Hill Giant
+= me life 18
+= Kaya, Ghost Assassin loyalty 3
+to opp main
+= opp exile Hill Giant
+to my draw
+= opp board Hill Giant
+
+- herself
+me: Kaya, Ghost Assassin (loyalty 3)
+opp: Hill Giant
+activate Kaya, Ghost Assassin #1 -> Hill Giant; Kaya, Ghost Assassin
+= me exile Kaya, Ghost Assassin
+= me life 18
+to my draw
+= Kaya, Ghost Assassin loyalty 5

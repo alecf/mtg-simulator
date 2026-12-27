@@ -36,8 +36,6 @@ spells, of costs, of permanents, and those given by other cards. To do, in this 
    present file's where both say the same. Its tests are `test_keywords_kinds.py.txt` (rename to `.py`, into
    `python/tests`); in `test_cards.py` drop the refusal of "If it's night, it becomes day. Otherwise, ...".
    Afterwards no card may be lost: compare what the parser makes of every card before and after.
-   Chimeric Idol is refused on purpose ("free changes of type" in `activated`): the engine gets very slow with many
-   type-changing effects on one object, and a random game never ended. Mend that in `layers.rs`, then allow it.
 2. **Finish `unfinished/parser/actions.py`** (stopped halfway, unchecked): exert, blight, collect evidence, forage,
    behold and other keyword actions. Take single rules from it rather than merging it. Same base.
 3. Delete `unfinished/`, then `uv run mtg-cards import`. It only adds cards: after a correction of the parser, write
@@ -66,11 +64,10 @@ spells, of costs, of permanents, and those given by other cards. To do, in this 
    parser, `test_games`, `test_examples`, and `test_experiments` are skipped (`alone` in `verify`); not timed yet.
    - In the one test looked at, about a third was `check_invariants`, which applies all layers again after every
      event. Checking less of it in quick mode is the largest gain left.
-   - `test_python_understands_every_card` plays 10 games one after another, 37 s on one core. Some 80 to 90% of that
-     is the engine, so writing it in Rust gains little. `Game.submit` keeps Python's lock (`crates/python/src/lib.rs`;
-     `play_many` lets go of it with `py.detach`): do so there, and play each game in a thread. With only 3 games it
-     sees too few kinds of options.
    - `cargo test -p mtg-sim` builds the engine a second time (3 min), `cargo test --workspace --test properties` doesn't.
+
+After many new cards: `uv run mtg-cards soak --since REV` really plays each of them, a minute at a time, and says what
+broke, got stuck, or did nothing (`python/mtg_playtest/soak.py`).
 
 How to work on it: a card is refused unless every word is understood. `uv run mtg-cards coverage` lists the
 commonest reasons. The full `./verify` hasn't been run on the branch `playtester`; it has to pass before a push.
@@ -91,8 +88,8 @@ commonest reasons. The full `./verify` hasn't been run on the branch `playtester
   players uncertain which card moved; `known_by` handles only hand to hidden.
 - Nearly all the time of `./verify` goes to the random games of `properties.rs`. To speed them up, run a
   test with `MTG_ENDS=1 … -- --nocapture`: it prints what stands for all final states, which has to stay
-  the same. What is left is spread thinly: applying the layers (a third of it for the invariant
-  check), working out which actions are possible, and copying the game for `with_form`/`as_played`.
+  the same. What is left is spread thinly: a third is the invariant check, and the rest is mostly
+  applying the layers, working out which actions are possible and how to pay, and finding triggers.
 - Mutation runs: M6 had 2 real gaps among 844 mutants. For M7 to M10, a random sample of 480 of 5,357:
   49 didn't compile, 328 were caught, 103 weren't. New tests (`unnoticed.rs`, `judgement.rs`) catch 34
   of the 51 in the engine, and 22 of the 52 in `crates/sim`. The other 17 in the engine only skip a

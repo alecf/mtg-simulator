@@ -3,6 +3,7 @@
 use crate::{
     Shared,
     actions::Act,
+    calm::Looks,
     card::{
         Ability, Body, CardDef, Chosen, Condition, Filter, Keyword, Modify, Phase, Slot, Spending,
         Triggered, Value, WhenSpent,
@@ -255,6 +256,11 @@ pub struct Announced {
     /// Information the ability was created with.
     pub cause: Option<Cause>,
     pub slots: Slots,
+    /// Numbers and words that the effect which created it had found out.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub numbers: std::collections::BTreeMap<Slot, i32>,
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub words: std::collections::BTreeMap<Slot, Chosen>,
 }
 
 /// What was used to pay a cost.
@@ -322,6 +328,11 @@ pub struct Pending {
     pub or: Vec<Cause>,
     pub slots: Slots,
     pub x: Option<i32>,
+    /// Numbers and words that the effect which created it had found out.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub numbers: std::collections::BTreeMap<Slot, i32>,
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub words: std::collections::BTreeMap<Slot, Chosen>,
 }
 
 impl Pending {
@@ -336,6 +347,8 @@ impl Pending {
             or: vec![],
             slots: Slots::new(),
             x: None,
+            numbers: Default::default(),
+            words: Default::default(),
         }
     }
 }
@@ -365,6 +378,14 @@ pub struct Delayed {
     /// The timestamp of the effect that does nothing but end when this does.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub with: Option<u64>,
+    /// Only in this phase of the turn, one that an effect has added.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub in_phase: Option<u32>,
+    /// Numbers and words that the effect which created it had found out.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub numbers: std::collections::BTreeMap<Slot, i32>,
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub words: std::collections::BTreeMap<Slot, Chosen>,
 }
 
 /// Objects that were moved "until" something leaves the battlefield. [CR 610.3]
@@ -439,6 +460,12 @@ pub struct Object {
     pub protector: Option<PlayerId>,
     /// [CR 120.6]
     pub damage: u32,
+    /// It has dealt damage since it came to where it is.
+    #[serde(default, skip_serializing_if = "crate::card::is_false")]
+    pub(crate) harmed: bool,
+    /// Mana of any type can be spent to cast it, because of what lets it be cast. [CR 609.4b]
+    #[serde(default, skip_serializing_if = "crate::card::is_false")]
+    pub(crate) any_mana: bool,
     /// A source with deathtouch has dealt damage to it since the last check of
     /// state-based actions. [CR 702.2b]
     pub(crate) touched: bool,
@@ -585,6 +612,8 @@ impl Object {
             set_aside: None,
             protector: None,
             damage: 0,
+            harmed: false,
+            any_mana: false,
             touched: false,
             counters: Counters::new(),
             stamps: vec![],
@@ -655,6 +684,11 @@ pub(crate) struct Objects {
     known: Vec<Known>,
     /// See `Game::kinds_at_work`.
     pub(crate) at_work: Known,
+    /// If none has changed since the layers were applied: what else those looked at, and what stood for
+    /// it then. See `calm.rs`.
+    pub(crate) calm: Option<(Looks, u64)>,
+    /// Those that have changed since then all the same. The layers passed over them.
+    stirred: Vec<ObjId>,
 }
 
 impl PartialEq for Objects {
@@ -686,6 +720,8 @@ impl From<Vec<Arc<Object>>> for Objects {
             list,
             index: vec![],
             at_work: Known::default(),
+            calm: None,
+            stirred: vec![],
         };
         all.reindex(0);
         all
@@ -709,17 +745,50 @@ impl Objects {
     pub fn get(&self, id: ObjId) -> Option<&Object> {
         self.position(id).map(|i| &*self.list[i])
     }
+    /// This one changes. It may have been `settled` until now.
+    fn stir(&mut self, id: ObjId, settled: bool) {
+        if self.calm.is_some() && !self.stirred.contains(&id) {
+            if settled && self.stirred.len() < 100 {
+                self.stirred.push(id);
+            } else {
+                self.calm = None;
+            }
+        }
+    }
+    /// Whether nothing has happened to those that matter to the layers since they were applied, and what
+    /// has changed besides.
+    pub fn stirred(&mut self) -> Option<((Looks, u64), Vec<ObjId>)> {
+        let changed = std::mem::take(&mut self.stirred);
+        Some((self.calm.take()?, changed))
+    }
+    pub fn stay_calm(&mut self, now: (Looks, u64), changed: &[ObjId]) {
+        for id in changed {
+            if let Some(i) = self.position(*id) {
+                self.settled[i] = true;
+            }
+        }
+        self.calm = Some(now);
+    }
     pub fn get_mut(&mut self, id: ObjId) -> &mut Object {
         let i = self.position(id).expect("no such object");
+        self.stir(id, self.settled[i]);
         self.settled[i] = false;
         self.known[i] = Known::default();
         self.at_work = Known::default();
+        Arc::make_mut(&mut self.list[i])
+    }
+    /// The same, to change only what neither its abilities nor its place in the layers depend on: whether it
+    /// is tapped, its damage, what of it has been used, and who knows it.
+    pub fn aside(&mut self, id: ObjId) -> &mut Object {
+        let i = self.position(id).expect("no such object");
         Arc::make_mut(&mut self.list[i])
     }
     pub fn insert(&mut self, mut o: Object) {
         o.first_controller = o.first_controller.or(o.controller);
         self.at_work = Known::default();
         let i = self.list.partition_point(|x| x.id < o.id);
+        let settled = self.list.get(i).is_none_or(|x| x.id != o.id) || self.settled[i];
+        self.stir(o.id, settled);
         if let Some(x) = self.list.get_mut(i).filter(|x| x.id == o.id) {
             debug_assert!(x.departed.is_some());
             *x = Arc::new(o); // Until now it was only expected.
@@ -739,6 +808,8 @@ impl Objects {
     pub fn restore(&mut self, o: Arc<Object>) {
         self.at_work = Known::default();
         let i = self.list.partition_point(|x| x.id < o.id);
+        let settled = self.list.get(i).is_none_or(|x| x.id != o.id) || self.settled[i];
+        self.stir(o.id, settled);
         if let Some(x) = self.list.get_mut(i).filter(|x| x.id == o.id) {
             *x = o;
             self.settled[i] = false;
@@ -766,6 +837,7 @@ impl Objects {
         self.settled.fill(false);
         self.known.fill(Known::default());
         self.at_work = Known::default();
+        self.calm = None;
     }
     pub(crate) fn known(&self, id: ObjId) -> Option<&Known> {
         self.position(id).map(|i| &self.known[i])
@@ -773,6 +845,9 @@ impl Objects {
     pub fn retain(&mut self, mut f: impl FnMut(&Object) -> bool) {
         let before = self.list.len();
         let kept: Vec<_> = self.list.iter().map(|o| f(o)).collect();
+        for i in (0..before).filter(|i| !kept[*i]) {
+            self.stir(self.list[i].id, self.settled[i]);
+        }
         let mut keep = kept.iter();
         self.list.retain(|_| *keep.next().expect("one for each"));
         let mut keep = kept.iter();
@@ -1060,6 +1135,12 @@ pub struct Turn {
     pub attackers: Vec<Attacker>,
     /// Blocking creatures, even if they aren't blocking anything any more. [CR 509.1g]
     pub(crate) blockers: Vec<ObjId>,
+    /// Those that left the battlefield while they attacked or blocked, as they were then.
+    /// [CR 603.10a, 608.2h]
+    #[serde(default)]
+    pub(crate) fell_attacking: Vec<Attacker>,
+    #[serde(default)]
+    pub(crate) fell_blocking: Vec<ObjId>,
     /// Which attackers and blockers were in combat with each other as one of them left the
     /// battlefield this turn. [CR 608.2h]
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -1110,6 +1191,9 @@ pub struct Turn {
     pub(crate) past: Shared<Arc<crate::past::Past>>,
     #[serde(default)]
     pub(crate) past_before: Shared<Arc<crate::past::Past>>,
+    /// The same of the last turn that each player had.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(crate) past_of: Vec<(PlayerId, Shared<Arc<crate::past::Past>>)>,
     /// Effects of static abilities that players ignore this turn. [CR 116.2d]
     pub(crate) ignored: Vec<(PlayerId, ObjId, AbilityId)>,
 }
@@ -1140,6 +1224,8 @@ impl Turn {
             phase: 0,
             begun: vec![],
             blockers: vec![],
+            fell_attacking: vec![],
+            fell_blocking: vec![],
             attacked: vec![],
             fought: false,
             struck: None,
@@ -1151,6 +1237,7 @@ impl Turn {
             hits: vec![],
             past: Shared::default(),
             past_before: Shared::default(),
+            past_of: vec![],
             discarded: vec![],
             worked: vec![],
             visited: vec![],
@@ -1168,6 +1255,9 @@ pub struct ExtraTurn {
     pub player: PlayerId,
     /// Steps of it that are to be skipped.
     pub skips: Vec<Step>,
+    /// Triggers of that turn.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub with: Vec<Delayed>,
 }
 
 /// What can be skipped. [CR 614.10]
@@ -1710,12 +1800,15 @@ impl Game {
     /// Whether the "summoning sickness" rule stops it attacking or using {T}.
     /// [CR 302.6, 702.10b, 702.10c]
     pub fn is_summoning_sick(&self, id: ObjId) -> bool {
+        !self.chars(id).has(Keyword::Haste) && self.is_newly_controlled(id)
+    }
+    /// Its controller hasn't controlled it continuously since their most recent turn began.
+    pub(crate) fn is_newly_controlled(&self, id: ObjId) -> bool {
         let o = self.obj(id);
-        !self.chars(id).has(Keyword::Haste)
-            && o.controller.is_none_or(|p| {
-                let began = self.player(p).turn_began;
-                began == 0 || o.controlled_since > began
-            })
+        o.controller.is_none_or(|p| {
+            let began = self.player(p).turn_began;
+            began == 0 || o.controlled_since > began
+        })
     }
 
     /// The same for two games exactly when they will continue identically.

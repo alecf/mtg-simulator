@@ -165,6 +165,8 @@ def lint(name: str, text: str, ron: str) -> list[str]:
 
 #: What a keyword remembers for the other abilities of its card.
 KEEPS = {"exiled": "Hideaway", "devoured": "Devour"}
+#: What the engine puts there itself: who or what an amount is worked out for.
+GIVEN = {"them", "candidate"}
 
 
 def dangling(ron: str) -> list[str]:
@@ -183,14 +185,23 @@ def dangling(ron: str) -> list[str]:
                 continue
             if name == "it" and "Rules(each: " in ron:
                 continue  # Each of them, in the rules for it.
+            if name in GIVEN:
+                continue
+            if name == "it" and re.search(r"\b(?:Boost|Base|Most)\(", ron):
+                continue  # Each of those that it changes or compares.
+            if name == "source" and "Damage(source: " in ron:
+                continue  # Each of those that deal damage.
             if not re.search(made.replace("{}", re.escape(name)), ron):
                 out.append(f'{used}("{name}") is used, but nothing sets it')
-    for m in re.finditer(r"\btargets: \[", ron):
+    # In the filters for spells and abilities, `targets` says what these target.
+    for m in re.finditer(r"\btargets: \[(?=\()", ron):
         # The effects are in the same brackets as the targets.
         depth, start = 0, m.start()
         while start and depth >= 0:
             start -= 1
             depth += {")": 1, "]": 1, "(": -1, "[": -1}.get(ron[start], 0)
+        if ron[:start].endswith("Abilities"):
+            continue  # What the abilities that something is about have as targets.
         body = ron[start : closing(ron, start) + 1]
         count = len(elements(ron, m.end() - 1))
         for n in sorted({int(n) for n in re.findall(r"\bTarget\((\d+)\)", body)}):
@@ -204,7 +215,12 @@ def dangling(ron: str) -> list[str]:
                     and "AllTargets" not in body
                 ):
                     out.append(f"nothing happens to Target({n})")
-    if "Target(" in ron and "targets:" not in ron and "Enchant" not in ron and "Named" not in ron:
+    if (
+        re.search(r"\bTarget\(\d", ron)
+        and "targets:" not in ron
+        and "Enchant" not in ron
+        and "Named" not in ron
+    ):
         out.append("Target(..) is used, but there are no targets")
     return out
 

@@ -1,0 +1,31 @@
+// Elspeth Resplendent | 7bb88786
+(name: "Elspeth Resplendent", mana_cost: "{3}{W}{W}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Elspeth"], loyalty: 5, abilities: [Activated(cost: [Loyalty(N(1))], body: (targets: [(what: [Type(Creature)], min: N(0))], effects: [PutCounters(kind: "+1/+1", on: Target(0)), ChooseWord(from: Named(["flying", "first strike", "lifelink", "vigilance"]), slot: "it"), If(cond: Chose("it", "flying"), then: [PutCounters(kind: "flying", on: Target(0))]), If(cond: Chose("it", "first strike"), then: [PutCounters(kind: "first strike", on: Target(0))]), If(cond: Chose("it", "lifelink"), then: [PutCounters(kind: "lifelink", on: Target(0))]), If(cond: Chose("it", "vigilance"), then: [PutCounters(kind: "vigilance", on: Target(0))])])), Activated(cost: [Loyalty(N(-3))], body: (effects: [Note(what: Top(count: N(7)), slot: "it"), Reveal(what: Slot("it"), to: You), Choose(from: [In(Library), Among(Slot("it")), Not(OneOf([Type(Instant), Type(Sorcery)])), ManaValue(Le, N(3))], min: N(0), slot: "it 2"), Move(what: Slot("it 2"), to: Battlefield, counters: [("shield", N(1))]), Move(what: Those(Slot("it"), [Not(Among(Slot("it 2")))]), to: Library, bottom: true, random: true)])), Activated(cost: [Loyalty(N(-7))], body: (effects: [Create(count: N(5), token: New(colors: [White], types: [Creature], subtypes: ["Angel"], power: N(3), toughness: N(3), abilities: [Keyword(Flying)]))]))])
+
+- flying
+me: Elspeth Resplendent (loyalty 5); Hill Giant
+= activate Elspeth Resplendent #1 targets Hill Giant (0 to 1)
+activate Elspeth Resplendent #1 -> Hill Giant; mode 1
+= Hill Giant 4/4
+= Hill Giant has flying
+= Hill Giant lacks lifelink
+= Hill Giant lacks vigilance
+= Hill Giant lacks first strike
+= Elspeth Resplendent loyalty 6
+to my upkeep
+= Hill Giant has flying
+
+- first strike
+me: Elspeth Resplendent (loyalty 5); Hill Giant
+activate Elspeth Resplendent #1 -> Hill Giant; mode 2
+= Hill Giant has first strike
+= Hill Giant lacks flying
+
+- lifelink
+me: Elspeth Resplendent (loyalty 5); Hill Giant
+activate Elspeth Resplendent #1 -> Hill Giant; mode 3
+= Hill Giant has lifelink
+
+- vigilance
+me: Elspeth Resplendent (loyalty 5); Hill Giant
+activate Elspeth Resplendent #1 -> Hill Giant; mode 4
+= Hill Giant has vigilance

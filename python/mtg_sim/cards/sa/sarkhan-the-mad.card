@@ -1,0 +1,13 @@
+// Sarkhan the Mad | ad355d8f
+(name: "Sarkhan the Mad", mana_cost: "{3}{B}{R}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Sarkhan"], loyalty: 7, abilities: [Activated(cost: [Loyalty(N(0))], body: (effects: [Note(what: Top(), slot: "it"), Reveal(what: Slot("it")), Move(what: Slot("it"), to: Hand), Damage(to: This, amount: ManaValue(Slot("it")))])), Activated(cost: [Loyalty(N(-2))], body: (targets: [(what: [Type(Creature)])], effects: [Note(what: Controller(Target(0)), slot: "p"), Sacrifice(who: Slot("p"), what: [Among(Target(0))]), Create(who: Slot("p"), token: New(colors: [Red], types: [Creature], subtypes: ["Dragon"], power: N(5), toughness: N(5), abilities: [Keyword(Flying)]))])), Activated(cost: [Loyalty(N(-4))], body: (targets: [(what: [OneOf([Player, Type(Planeswalker)])])], effects: [Damage(source: All([Type(Creature), Subtype("Dragon"), ControlledBy(You)]), to: Target(0), amount: Power(Slot("source")))]))])
+
+- theirs
+me: Sarkhan the Mad (loyalty 7)
+opp: Runeclaw Bear; Hill Giant
+activate Sarkhan the Mad #2 -> Runeclaw Bear
+= opp board Hill Giant; Dragon
+= opp graveyard Runeclaw Bear
+= Dragon 5/5
+= Dragon has flying
+= Dragon is red
+= Sarkhan the Mad loyalty 5

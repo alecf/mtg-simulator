@@ -1,0 +1,30 @@
+// Daretti, Scrap Savant | 108e6d09
+// untested: a test can't show that a third card can't be chosen; all else was changed in turn
+(name: "Daretti, Scrap Savant", mana_cost: "{3}{R}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Daretti"], loyalty: 3, abilities: [Activated(cost: [Loyalty(N(2))], body: (effects: [Choose(from: [In(Hand), OwnedBy(You)], min: N(0), max: N(2), slot: "those"), Discard(who: You, these: Slot("those"), slot: "gone"), Draw(who: You, count: Count(Slot("those")))])), Activated(cost: [Loyalty(N(-2))], body: (targets: [(what: [Type(Artifact), In(Graveyard), OwnedBy(You)])], effects: [MayPay(must: true, cost: [Sacrifice(what: [Type(Artifact)])], then: [Move(what: Target(0), to: Battlefield)])])), Activated(cost: [Loyalty(N(-10))], body: (effects: [Emblem(abilities: [Triggered(when: Moves(what: [Type(Artifact), OwnedBy(You)], from: Battlefield, to: Graveyard), body: (effects: [Note(what: Now(Triggering), slot: "it"), Delayed(ability: (when: Step(step: End, whose: Players), body: (effects: [Move(what: Slot("it"), to: Battlefield)])))]))])])), DeckRule(CanBeCommander)])
+
+- two cards
+me: Daretti, Scrap Savant (loyalty 3)
+me hand: 2 Shock; Hill Giant
+activate Daretti, Scrap Savant #1 -> Shock; Shock
+= me hand Hill Giant; 2 Wastes
+= me graveyard 2 Shock
+= Daretti, Scrap Savant loyalty 5
+
+- none
+me: Daretti, Scrap Savant (loyalty 3)
+me hand: Shock
+activate Daretti, Scrap Savant #1
+= me hand Shock
+
+- the emblem
+me: Daretti, Scrap Savant (loyalty 11); Mind Stone; Hill Giant
+opp: Sol Ring
+me hand: 2 Disenchant; Shock
+activate Daretti, Scrap Savant #2
+= Daretti, Scrap Savant loyalty 1
+cast Disenchant -> Mind Stone
+cast Disenchant -> Sol Ring
+= me graveyard Mind Stone; 2 Disenchant
+to my end
+= me board Daretti, Scrap Savant; Mind Stone; Hill Giant
+= opp graveyard Sol Ring
