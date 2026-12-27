@@ -1,0 +1,37 @@
+// Liliana, Untouched by Death | 762e2124
+(name: "Liliana, Untouched by Death", mana_cost: "{2}{B}{B}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Liliana"], loyalty: 4, abilities: [Activated(cost: [Loyalty(N(1))], body: (effects: [Mill(who: You, count: N(3), slot: "milled"), If(cond: Is(Those(Slot("milled"), [Subtype("Zombie")]), []), then: [LoseLife(who: Opponents, amount: N(2)), GainLife(who: You, amount: N(2))])])), Activated(cost: [Loyalty(N(-2))], body: (targets: [(what: [Type(Creature)])], effects: [Lasting(what: Target(0), does: [Boost(power: Times(-1, Count(All([Subtype("Zombie"), ControlledBy(You)]))), toughness: Times(-1, Count(All([Subtype("Zombie"), ControlledBy(You)]))))])])), Activated(cost: [Loyalty(N(-3))], body: (effects: [Rules(rules: [MayPlayFrom(from: Graveyard, what: [Subtype("Zombie"), Not(Type(Land))])])]))])
+
+- a Zombie among them
+me: Liliana, Untouched by Death (loyalty 4)
+me library: Shock; Walking Corpse; Island; Hill Giant
+activate Liliana, Untouched by Death #1
+= me graveyard Shock; Walking Corpse; Island
+= me life 22
+= opp life 18
+= Liliana, Untouched by Death loyalty 5
+
+- none
+me: Liliana, Untouched by Death (loyalty 4)
+me library: Shock; Island; Hill Giant; Walking Corpse
+activate Liliana, Untouched by Death #1
+= me life 20
+= opp life 20
+
+- out of the graveyard
+me: Liliana, Untouched by Death (loyalty 4)
+me graveyard: Walking Corpse; Runeclaw Bear
+me lands: 2 Swamp; 2 Forest
+= me cant cast Walking Corpse
+activate Liliana, Untouched by Death #2
+= me cant cast Runeclaw Bear
+cast Walking Corpse
+= me board Liliana, Untouched by Death; Walking Corpse
+= Liliana, Untouched by Death loyalty 1
+
+- only this turn
+me: Liliana, Untouched by Death (loyalty 4)
+me graveyard: Walking Corpse
+me lands: 2 Swamp
+activate Liliana, Untouched by Death #2
+to my main
+= me cant cast Walking Corpse

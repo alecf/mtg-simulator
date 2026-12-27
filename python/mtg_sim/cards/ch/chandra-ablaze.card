@@ -1,0 +1,13 @@
+// Chandra Ablaze | 7a37f808
+// despite: CastFree is a may
+(name: "Chandra Ablaze", mana_cost: "{4}{R}{R}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Chandra"], loyalty: 5, abilities: [Activated(cost: [Loyalty(N(1))], body: (targets: [(what: [AnyTarget])], effects: [Discard(who: You, slot: "then 1"), If(cond: Is(Those(Slot("then 1"), [Color(Red)]), []), then: [Damage(to: Target(0), amount: N(4))])])), Activated(cost: [Loyalty(N(-2))], body: (effects: [Discard(who: Players, these: All([In(Hand)])), Draw(who: Players, count: N(3))])), Activated(cost: [Loyalty(N(-7))], body: (effects: [CastFree(what: All([In(Graveyard), OwnedBy(You), Color(Red), OneOf([Type(Instant), Type(Sorcery)])]), any_number: true)]))])
+
+- two of them
+me: Chandra Ablaze (loyalty 8)
+me lands: 1 Island
+me graveyard: 3 Lava Spike; Divination; Hill Giant
+opp graveyard: Lava Spike
+activate Chandra Ablaze #3 -> Lava Spike; opp; Lava Spike; opp
+= opp life 14
+= me graveyard 3 Lava Spike; Divination; Hill Giant
+= Chandra Ablaze loyalty 1
