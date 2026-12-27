@@ -3,6 +3,7 @@
 use crate::{
     Shared,
     actions::Act,
+    calm::Looks,
     card::{
         Ability, Body, CardDef, Chosen, Condition, Filter, Keyword, Modify, Phase, Slot, Spending,
         Triggered, Value, WhenSpent,
@@ -683,6 +684,11 @@ pub(crate) struct Objects {
     known: Vec<Known>,
     /// See `Game::kinds_at_work`.
     pub(crate) at_work: Known,
+    /// If none has changed since the layers were applied: what else those looked at, and what stood for
+    /// it then. See `calm.rs`.
+    pub(crate) calm: Option<(Looks, u64)>,
+    /// Those that have changed since then all the same. The layers passed over them.
+    stirred: Vec<ObjId>,
 }
 
 impl PartialEq for Objects {
@@ -714,6 +720,8 @@ impl From<Vec<Arc<Object>>> for Objects {
             list,
             index: vec![],
             at_work: Known::default(),
+            calm: None,
+            stirred: vec![],
         };
         all.reindex(0);
         all
@@ -737,17 +745,50 @@ impl Objects {
     pub fn get(&self, id: ObjId) -> Option<&Object> {
         self.position(id).map(|i| &*self.list[i])
     }
+    /// This one changes. It may have been `settled` until now.
+    fn stir(&mut self, id: ObjId, settled: bool) {
+        if self.calm.is_some() && !self.stirred.contains(&id) {
+            if settled && self.stirred.len() < 100 {
+                self.stirred.push(id);
+            } else {
+                self.calm = None;
+            }
+        }
+    }
+    /// Whether nothing has happened to those that matter to the layers since they were applied, and what
+    /// has changed besides.
+    pub fn stirred(&mut self) -> Option<((Looks, u64), Vec<ObjId>)> {
+        let changed = std::mem::take(&mut self.stirred);
+        Some((self.calm.take()?, changed))
+    }
+    pub fn stay_calm(&mut self, now: (Looks, u64), changed: &[ObjId]) {
+        for id in changed {
+            if let Some(i) = self.position(*id) {
+                self.settled[i] = true;
+            }
+        }
+        self.calm = Some(now);
+    }
     pub fn get_mut(&mut self, id: ObjId) -> &mut Object {
         let i = self.position(id).expect("no such object");
+        self.stir(id, self.settled[i]);
         self.settled[i] = false;
         self.known[i] = Known::default();
         self.at_work = Known::default();
+        Arc::make_mut(&mut self.list[i])
+    }
+    /// The same, to change only what neither its abilities nor its place in the layers depend on: whether it
+    /// is tapped, its damage, what of it has been used, and who knows it.
+    pub fn aside(&mut self, id: ObjId) -> &mut Object {
+        let i = self.position(id).expect("no such object");
         Arc::make_mut(&mut self.list[i])
     }
     pub fn insert(&mut self, mut o: Object) {
         o.first_controller = o.first_controller.or(o.controller);
         self.at_work = Known::default();
         let i = self.list.partition_point(|x| x.id < o.id);
+        let settled = self.list.get(i).is_none_or(|x| x.id != o.id) || self.settled[i];
+        self.stir(o.id, settled);
         if let Some(x) = self.list.get_mut(i).filter(|x| x.id == o.id) {
             debug_assert!(x.departed.is_some());
             *x = Arc::new(o); // Until now it was only expected.
@@ -767,6 +808,8 @@ impl Objects {
     pub fn restore(&mut self, o: Arc<Object>) {
         self.at_work = Known::default();
         let i = self.list.partition_point(|x| x.id < o.id);
+        let settled = self.list.get(i).is_none_or(|x| x.id != o.id) || self.settled[i];
+        self.stir(o.id, settled);
         if let Some(x) = self.list.get_mut(i).filter(|x| x.id == o.id) {
             *x = o;
             self.settled[i] = false;
@@ -794,6 +837,7 @@ impl Objects {
         self.settled.fill(false);
         self.known.fill(Known::default());
         self.at_work = Known::default();
+        self.calm = None;
     }
     pub(crate) fn known(&self, id: ObjId) -> Option<&Known> {
         self.position(id).map(|i| &self.known[i])
@@ -801,6 +845,9 @@ impl Objects {
     pub fn retain(&mut self, mut f: impl FnMut(&Object) -> bool) {
         let before = self.list.len();
         let kept: Vec<_> = self.list.iter().map(|o| f(o)).collect();
+        for i in (0..before).filter(|i| !kept[*i]) {
+            self.stir(self.list[i].id, self.settled[i]);
+        }
         let mut keep = kept.iter();
         self.list.retain(|_| *keep.next().expect("one for each"));
         let mut keep = kept.iter();
@@ -1088,15 +1135,16 @@ pub struct Turn {
     pub attackers: Vec<Attacker>,
     /// Blocking creatures, even if they aren't blocking anything any more. [CR 509.1g]
     pub(crate) blockers: Vec<ObjId>,
+    /// Those that left the battlefield while they attacked or blocked, as they were then.
+    /// [CR 603.10a, 608.2h]
+    #[serde(default)]
+    pub(crate) fell_attacking: Vec<Attacker>,
+    #[serde(default)]
+    pub(crate) fell_blocking: Vec<ObjId>,
     /// Which attackers and blockers were in combat with each other as one of them left the
     /// battlefield this turn. [CR 608.2h]
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub(crate) last_blocks: Vec<(ObjId, ObjId)>,
-    /// Those that were attacking, or blocking, as they left the battlefield this turn.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub(crate) last_attackers: Vec<Attacker>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub(crate) last_blockers: Vec<ObjId>,
     /// The attacks declared this turn. [CR 508.6, 608.2i]
     pub(crate) attacked: Vec<Attacked>,
     /// Who is, or last was, the defending player for creatures that attack or attacked
@@ -1155,8 +1203,6 @@ impl Turn {
     pub(crate) fn before(player: PlayerId) -> Turn {
         Turn {
             last_blocks: vec![],
-            last_attackers: vec![],
-            last_blockers: vec![],
             made_for: vec![],
             acted: false,
             done_once: vec![],
@@ -1178,6 +1224,8 @@ impl Turn {
             phase: 0,
             begun: vec![],
             blockers: vec![],
+            fell_attacking: vec![],
+            fell_blocking: vec![],
             attacked: vec![],
             fought: false,
             struck: None,

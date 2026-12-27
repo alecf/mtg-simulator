@@ -87,6 +87,7 @@ tests = [
 hash = "4a260fd5fb00"
 status = "implemented"
 code = [
+  "crates/engine/src/announce.rs::for_some_x",
   "crates/engine/src/announce.rs::has_x",
   "crates/engine/src/announce.rs::least_x",
   "crates/engine/src/announce.rs::pays_for",
@@ -122,6 +123,7 @@ tests = [
   "crates/cards/tests/rules/wanted_more.rs::x_of_cycling",
   "crates/cards/tests/rules/wanted_too.rs::suspended_for_x",
   "crates/cards/tests/rules/wanted_ways.rs::only_black_for_x",
+  "crates/cards/tests/rules/x.rs::a_target_for_some_x",
   "crates/cards/tests/rules/x.rs::two_activations_with_different_x",
 ]
 
@@ -130,6 +132,7 @@ hash = "e361da1cfcea"
 status = "implemented"
 code = [
   "crates/engine/src/announce.rs::fitting_x",
+  "crates/engine/src/announce.rs::for_some_x",
   "crates/engine/src/announce.rs::is_about_x",
   "crates/engine/src/announce.rs::step_announce",
 ]

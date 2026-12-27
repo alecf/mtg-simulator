@@ -69,7 +69,9 @@ impl Game {
     }
     /// What was prepared with this spell isn't any more, now that it has been cast. [CR 723.3c]
     pub(crate) fn use_up(&mut self, spell: ObjId) {
-        let was = |c: ObjId| self.obj(c).departed.as_ref().is_some_and(|d| d.became == Some(spell));
+        // A copy that has left exile in another way may be forgotten by now.
+        let left = |c: ObjId| self.objects.get(c)?.departed.as_ref();
+        let was = |c: ObjId| left(c).is_some_and(|d| d.became == Some(spell));
         let done: Vec<_> = self.prepared_with().filter(|(_, c)| was(*c)).map(|(o, _)| o).collect();
         for obj in done {
             self.objects.get_mut(obj).prepared = None;

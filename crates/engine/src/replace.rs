@@ -756,7 +756,8 @@ impl Game {
     fn prepare(&mut self, f: &mut EventsFrame) {
         // Also those that work in a graveyard. [CR 113.6b, 614.12]
         let entering = |s: &Shield| matches!(s.what.would, Would::Enter { .. });
-        let any = f.items.iter().any(|i| !i.done && self.enters(&i.event))
+        let enters = f.items.iter().any(|i| !i.done && self.enters(&i.event));
+        let any = enters
             && (self.all_working().any(|w| about_entering(w.ability))
                 || self.shields().iter().any(entering));
         let mut i = 0;

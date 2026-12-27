@@ -801,6 +801,9 @@ impl Game {
     /// Whether several different objects with continuous effects enter or become attached under
     /// this player's control at the same time, so that their order can matter. [CR 613.7m]
     fn order_matters(&self, events: &[Event], p: PlayerId) -> bool {
+        if events.len() < 2 {
+            return false;
+        }
         let all = arriving_with_effects(self, events, p);
         all.iter().any(|(_, c)| c.abilities != all[0].1.abilities)
     }
@@ -1617,7 +1620,7 @@ impl Game {
                 let used: Vec<_> =
                     self.objects.iter().filter(|o| !o.used.is_empty()).map(|o| o.id).collect();
                 for o in used {
-                    self.objects.get_mut(o).used.clear();
+                    self.objects.aside(o).used.clear();
                 }
                 let earlier = self.turn.number > 0;
                 self.turn.number = self.last_number() + 1;
@@ -1633,8 +1636,8 @@ impl Game {
                 self.turn.cast_for.clear();
                 self.turn.hits.clear();
                 self.turn.last_blocks.clear();
-                self.turn.last_attackers.clear();
-                self.turn.last_blockers.clear();
+                self.turn.fell_attacking.clear();
+                self.turn.fell_blocking.clear();
                 self.turn.past_before = std::mem::take(&mut self.turn.past);
                 if earlier {
                     let (whose, past) = (self.turn.active, self.turn.past_before.clone());
@@ -1900,7 +1903,7 @@ impl Game {
             | Event::Do { .. }
             | Event::Excess { .. } => {}
             Event::PutSticker { obj, sticker, after, .. } => self.stick(*obj, *sticker, *after),
-            Event::Heal { obj } => self.objects.get_mut(*obj).damage = 0,
+            Event::Heal { obj } => self.objects.aside(*obj).damage = 0,
             Event::NoLonger { obj, is } => {
                 let made = |e: &Lasting| e.does.contains(&Modify::Become(*is));
                 for e in self.lasting.iter_mut().filter(|e| made(e)) {
@@ -2064,7 +2067,7 @@ impl Game {
             Event::Used { obj, ability, once, done } => {
                 self.count_use(*obj, *ability);
                 self.turn.done_once.extend(done.map(|p| (*obj, *ability, p)));
-                let spent = &mut self.objects.get_mut(*obj).spent;
+                let spent = &mut self.objects.aside(*obj).spent;
                 if *once && !spent.contains(ability) {
                     spent.push(*ability);
                 }
@@ -2118,8 +2121,8 @@ impl Game {
             Event::DrawFromEmpty { player } => {
                 self.players[player.index()].drew_from_empty = true;
             }
-            Event::Tap { obj, .. } => self.objects.get_mut(*obj).tapped = true,
-            Event::Untap { obj } => self.objects.get_mut(*obj).tapped = false,
+            Event::Tap { obj, .. } => self.objects.aside(*obj).tapped = true,
+            Event::Untap { obj } => self.objects.aside(*obj).tapped = false,
             Event::AddMana { player, mana, .. } => {
                 self.players[player.index()].mana.extend(mana.iter().cloned());
             }
@@ -2195,12 +2198,12 @@ impl Game {
                 }
             }
             Event::MarkDamage { obj, amount, deathtouch } => {
-                let o = self.objects.get_mut(*obj);
+                let o = self.objects.aside(*obj);
                 o.damage += *amount;
                 o.touched |= *deathtouch;
             }
             Event::HealDamage { obj } => {
-                let o = self.objects.get_mut(*obj);
+                let o = self.objects.aside(*obj);
                 (o.damage, o.touched) = (0, false);
             }
             Event::CreateTokens { .. } => unreachable!("they are created one by one"),
@@ -2222,7 +2225,7 @@ impl Game {
                     .filter(|o| self.obj(*o).damage > 0 && !self.stays_hurt(*o))
                     .collect(); // [CR 514.2]
                 for o in hurt {
-                    self.objects.get_mut(o).damage = 0;
+                    self.objects.aside(o).damage = 0;
                 }
             }
             Event::Leave { players, gone } => {
@@ -2541,12 +2544,7 @@ impl Game {
                 let with = a.blockers.iter().filter(|b| a.obj == id || **b == id);
                 self.turn.last_blocks.extend(with.map(|b| (a.obj, *b)));
             }
-            let gone = self.turn.attackers.iter().filter(|a| a.obj == id).cloned();
-            self.turn.last_attackers.extend(gone);
-            if self.turn.blockers.contains(&id) {
-                self.turn.last_blockers.push(id);
-            }
-            self.remove_from_combat(id);
+            self.fall(id);
             self.turn.buried += u32::from(to == Zone::Graveyard);
             let types = self.chars(id).types;
             if !self.turn.left.contains(&types) {
@@ -2740,7 +2738,7 @@ impl Game {
 
     pub(crate) fn show(&mut self, cards: &[ObjId], to: PlayerSet) {
         for id in cards {
-            let o = self.objects.get_mut(*id);
+            let o = self.objects.aside(*id);
             o.known_by = o.known_by.or(to);
         }
     }
@@ -2865,6 +2863,13 @@ impl Game {
     }
     pub(crate) fn is_walker(&self, e: Entity) -> bool {
         e.object().is_some_and(|o| self.chars(o).is(CardType::Planeswalker))
+    }
+    /// It leaves the battlefield. What it was doing is still known. [CR 506.4, 603.10a, 608.2h]
+    fn fall(&mut self, id: ObjId) {
+        let turn = &mut self.turn;
+        turn.fell_attacking.extend(turn.attackers.iter().filter(|a| a.obj == id).cloned());
+        turn.fell_blocking.extend(turn.blockers.contains(&id).then_some(id));
+        self.remove_from_combat(id);
     }
     /// [CR 506.4, 506.4c]
     pub(crate) fn remove_from_combat(&mut self, id: ObjId) {
