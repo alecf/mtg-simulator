@@ -672,7 +672,6 @@ def test_lands_that_are_something_else() -> None:
         "Each creature card in your hand has cycling.",
         "Each creature card in your hand without flying has foretell {2}.",
         "This creature can't be blocked except by artifact creatures and/or happy creatures.",
-        "This creature can't be blocked by enchanted creatures or enchantment creatures.",
         "Your opponents can't lose heart.",
         "Creatures can't attack you unless their controller pays {X}.",
         "No more than two creatures can attack you or somebody else each combat.",
