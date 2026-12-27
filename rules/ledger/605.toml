@@ -85,12 +85,14 @@ status = "implemented"
 code = [
   "crates/engine/src/announce.rs::is_characteristic",
   "crates/engine/src/announce.rs::mana_abilities",
+  "crates/engine/src/announce/autotap.rs::autotap",
 ]
 tests = [
   "crates/cards/tests/rules/abilities.rs::a_mana_ability_inside_another",
   "crates/cards/tests/rules/abilities.rs::a_mana_ability_that_never_pays_for_a_spell",
   "crates/cards/tests/rules/abilities.rs::mana_abilities_resolve_at_once",
   "crates/cards/tests/rules/abilities.rs::only_as_an_instant",
+  "crates/cards/tests/rules/autotap.rs::mana_for_making_mana",
   "crates/cards/tests/rules/corners.rs::mana_on_a_condition",
   "crates/cards/tests/rules/costs.rs::mana_abilities_during_resolution",
   "crates/cards/tests/rules/limits.rs::abilities_that_cant_be_activated",

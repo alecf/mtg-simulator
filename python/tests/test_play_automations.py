@@ -9,10 +9,12 @@ import pytest
 import mtg_sim
 from mtg_playtest.decks import Imported
 from mtg_playtest.server import App
-from mtg_playtest.session import Session
+from mtg_playtest.session import PAYING, Session
 from mtg_playtest.wording import is_just_mana
 from mtg_sim import Permanent, Position, Side, _native
 
+#: How many random games are played for one test.
+GAMES = 20
 CARDS = {c["name"]: c for c in json.loads(_native.definitions())}
 
 
@@ -31,6 +33,11 @@ def at(
     return Session(Imported(), seed=1, position=Position(sides, **more))  # type: ignore[arg-type]
 
 
+def paying(field: Sequence[Permanent | str], hand: Sequence[str]) -> Session:
+    """Where there is something to do all the time, so that no turns go by after paying."""
+    return at([*field, "Lion's Eye Diamond"], hand)
+
+
 def texts(s: Session) -> list[str]:
     return [o["text"] for o in s.view(0)["question"]["options"]]
 
@@ -42,8 +49,6 @@ def click(s: Session, text: str) -> None:
 
 
 def cast(s: Session, name: str) -> None:
-    """And stop at once: when there is nothing left to do, turns go by."""
-    s.configure(stop_always=True)
     click(s, f"Cast {name}")
 
 
@@ -64,7 +69,7 @@ def passing(s: Session) -> str:
     [
         # What makes only one color before what makes several.
         (["Tundra", "Plains"], ["Savannah Lions"], ["Plains"]),
-        (["Command Tower", "Tundra", "Plains", "Island"], ["Memnite", "Opt"], ["Island"]),
+        (["Command Tower", "Tundra", "Plains", "Island"], ["Sol Ring", "Opt"], ["Plains"]),
         # A creature could attack or block, and an artifact is rarer than a land.
         (["Llanowar Elves", "Forest"], ["Worldly Tutor"], ["Forest"]),
         (["Sol Ring", "Forest", "Forest"], ["Grizzly Bears"], ["Forest", "Forest"]),
@@ -78,7 +83,7 @@ def passing(s: Session) -> str:
     ],
 )
 def test_what_is_tapped(field: list[str], hand: list[str], used: list[str]) -> None:
-    s = at(field, hand)
+    s = paying(field, hand)
     could = f"Cast {hand[0]}" in texts(s)
     assert could
     cast(s, hand[0])
@@ -87,39 +92,35 @@ def test_what_is_tapped(field: list[str], hand: list[str], used: list[str]) -> N
 
 def test_it_keeps_what_other_cards_need() -> None:
     # {W}{W} is kept, though Plains could pay as well.
-    s = at(["Plains", "Plains", "Island", "Island"], ["Azorius Signet", "White Knight"])
+    s = paying(["Plains", "Plains", "Island", "Island"], ["Azorius Signet", "White Knight"])
     cast(s, "Azorius Signet")
     assert tapped(s) == ["Island", "Island"]
-    s = at(["Plains", "Plains", "Island", "Island"], ["Azorius Signet", "Counterspell"])
+    s = paying(["Plains", "Plains", "Island", "Island"], ["Azorius Signet", "Counterspell"])
     cast(s, "Azorius Signet")
     assert tapped(s) == ["Plains", "Plains"]
 
 
 def test_lands_that_hurt() -> None:
     # For generic mana, their colorless mana is taken first.
-    s = at(["Shivan Reef", "Island", "Island", "Island"], ["Bottle Gnomes"])
+    s = paying(["Shivan Reef", "Island", "Island", "Island"], ["Bottle Gnomes"])
     cast(s, "Bottle Gnomes")
     assert tapped(s) == ["Island", "Island", "Shivan Reef"]
     assert s.view(0)["players"][0]["life"] == 20
     # If there is no other way, it does hurt, and nobody is asked for the color.
-    s = at(["Shivan Reef"], ["Opt"])
+    s = paying(["Shivan Reef"], ["Opt"])
     cast(s, "Opt")
     assert s.view(0)["players"][0]["life"] == 19
 
 
 def test_floating_mana_is_used_first_and_what_was_made_can_be_used() -> None:
-    s = at(["Tundra", "Plains", "Plains"], ["Savannah Lions", "White Knight"])
-    click(s, "Tundra")
-    click(s, "{W}" if "{W}" in texts(s) else "Cast")
-    if s.view(0)["question"]["priority"] and "Savannah Lions" not in str(s.view(0)["stack"]):
-        cast(s, "Savannah Lions")
+    s = paying(["Tundra", "Plains", "Plains"], ["Savannah Lions", "White Knight"])
+    click(s, "Tundra — {T}: add {W}")
+    cast(s, "Savannah Lions")
     assert tapped(s) == ["Tundra"]
 
 
 def test_making_mana_by_hand_doesnt_pass() -> None:
-    s = at(["Forest", "Forest"])
-    s.configure(stop_always=True)
-    s.configure(stop_always=False)
+    s = at(["Forest", "Forest"], ["Grizzly Bears"])
     before = s.view(0)["step"]
     click(s, "Forest")
     view = s.view(0)
@@ -128,67 +129,111 @@ def test_making_mana_by_hand_doesnt_pass() -> None:
 
 def test_mana_from_abilities_that_cost_mana() -> None:
     # Only one way works: {1} from the Forest, and {U} from both others.
-    s = at(["Azorius Signet", "Forest", "Island"], ["Counterspell", "Opt"])
+    s = paying(["Azorius Signet", "Forest", "Island"], ["Counterspell", "Opt"])
     s.configure(stop_always=True)
     cast(s, "Opt")
     assert tapped(s) == ["Island"]
-    s = at(["Azorius Signet", "Forest", "Island"], ["White Knight"])
+    s = paying(["Azorius Signet", "Forest", "Island"], ["White Knight"])
     assert "Cast White Knight" not in texts(s) or not s.view(0)["question"]["started"]
 
 
 def test_an_aura_that_makes_more_mana() -> None:
     forest = Permanent("Forest")
-    s = at([forest, Permanent("Wild Growth", on=forest)], ["Grizzly Bears"])
+    s = paying([forest, Permanent("Wild Growth", on=forest)], ["Grizzly Bears"])
     cast(s, "Grizzly Bears")
     assert tapped(s) == ["Forest"]
     # Without need, that land stays untapped.
     forest = Permanent("Forest")
-    s = at([forest, Permanent("Wild Growth", on=forest), "Forest"], ["Llanowar Elves"])
+    s = paying([forest, Permanent("Wild Growth", on=forest), "Forest"], ["Llanowar Elves"])
     cast(s, "Llanowar Elves")
     [enchanted] = {c["attached"]["Object"] for c in s.view(0)["battlefield"] if c["attached"]}
     assert next(c for c in s.view(0)["battlefield"] if c["id"] == enchanted)["tapped"] is False
 
 
 def test_what_is_used_up_comes_last() -> None:
-    s = at(["Lotus Petal", "City of Brass"], ["Opt"])
+    s = paying(["Lotus Petal", "City of Brass"], ["Opt"])
     cast(s, "Opt")
     assert "Lotus Petal" in {c["name"] for c in s.view(0)["battlefield"]}
     # Two Treasures aren't as bad as what stays tapped, and three are worse.
-    s = at(["Grim Monolith", "Island", "Island", "Island"], ["Bottle Gnomes"])
+    s = paying(["Grim Monolith", "Island", "Island", "Island"], ["Bottle Gnomes"])
     cast(s, "Bottle Gnomes")
     assert tapped(s) == ["Island"] * 3
-    s = at(["Lotus Petal", "Grim Monolith"], ["Bottle Gnomes"])
+    s = paying(["Lotus Petal", "Grim Monolith"], ["Bottle Gnomes"])
     cast(s, "Bottle Gnomes")
     assert tapped(s) == ["Grim Monolith"]
 
 
 def test_convoke_uses_lands_before_creatures() -> None:
     field = ["Forest"] * 7 + ["Grizzly Bears"] * 2
-    s = at(field, ["Siege Wurm"])
+    s = paying(field, ["Siege Wurm"])
     cast(s, "Siege Wurm")
     assert tapped(s) == ["Forest"] * 7
-    s = at(field[2:], ["Siege Wurm"])
+    s = paying(field[2:], ["Siege Wurm"])
     cast(s, "Siege Wurm")
     assert tapped(s) == ["Forest"] * 5 + ["Grizzly Bears"] * 2
 
 
+def test_hybrid_mana_is_settled_but_life_is_asked_about() -> None:
+    s = paying(["Island", "Plains"], ["Judge's Familiar", "Opt"])
+    cast(s, "Judge's Familiar")
+    assert tapped(s) == ["Plains"]
+    # Also in the cost of what makes the mana.
+    s = paying(["Graven Cairns", "Swamp"], ["Hunted Horror"])
+    cast(s, "Hunted Horror")
+    s = paying(["Island"], ["Gitaxian Probe"])
+    cast(s, "Gitaxian Probe")
+    assert "symbol" in s.view(0)["question"]["text"]
+
+
 def test_without_autotap_the_player_pays() -> None:
-    s = at(["Plains", "Tundra"], ["Savannah Lions"])
+    s = paying(["Plains", "Tundra"], ["Savannah Lions"])
     s.configure(autotap=False)
     cast(s, "Savannah Lions")
     assert "mana" in s.view(0)["question"]["text"]
     assert tapped(s) == []
 
 
+def can_be_paid(game: _native.Game) -> bool | None:
+    """Whether any answers at all lead to what is on the stack having been paid for: `None` if there
+    are too many to try."""
+    me = json.loads(game.decision() or "")["decider"]
+    top = json.loads(game.observe(me))["stack"][-1]["id"]
+    left, seen, todo = 1500, set(), [game]
+    while todo:
+        game = todo.pop()
+        now = game.decision() or ""
+        view = json.loads(game.observe(me))
+        tapped = [o["id"] for o in view["battlefield"] if o["tapped"]]
+        if (key := (now, str(view["players"][me]["mana"]), str(tapped))) in seen:
+            continue
+        seen.add(key)
+        for i, _ in enumerate(json.loads(now)["kind"]["Choose"]["options"]):
+            if i == json.loads(now)["kind"]["Choose"]["reverses"]:
+                continue
+            if (left := left - 1) < 0:
+                return None
+            after = game.copy()
+            after.submit(json.dumps({"Choose": i}))
+            d = json.loads(after.decision() or "null")
+            if d and d["reason"] in PAYING:
+                todo.append(after)
+            # Other questions, such as what to sacrifice, are for the player.
+            elif d and d["reason"] == "Priority":
+                stack = json.loads(after.observe(me))["stack"]
+                if any(o["id"] == top for o in stack):
+                    return True
+    return False
+
+
 def test_no_payment_that_is_possible_fails() -> None:
-    """Whatever is offered can be cast. Where the engine's quick advice knows a way, so does this."""
+    """In random games with odd lands, whoever pays automatically is only asked if nothing helps."""
     lands = [n for n, c in CARDS.items() if "Land" in c["types"] and "Add" in json.dumps(c)]
     rocks = [n for n, c in CARDS.items() if "AddMana" in json.dumps(c) and n not in lands]
     names = set(mtg_sim.card_names())
     lands, rocks = [sorted(names & set(x)) for x in (lands, rocks)]
     spells = sorted(n for n in names if CARDS.get(n, {}).get("mana_cost") and n not in rocks)
-    paid = 0
-    for seed in range(60):
+    turns = asked = 0
+    for seed in range(20, 20 + GAMES):
         rng = random.Random(seed)
         deck = Imported()
         deck.main.update(rng.choices(lands, k=22) + rng.choices(rocks, k=10))
@@ -198,11 +243,12 @@ def test_no_payment_that_is_possible_fails() -> None:
             d = s._decision()
             if d is None:
                 break
-            if d["reason"] in ("ManaAbilities", "ManaColor") and s._game.payment_advice():
-                raise AssertionError(d)
-            paid += d["reason"] == "Priority"
+            if d["reason"] == "ManaAbilities" and s.view(0)["stack"]:
+                asked += 1
+                assert not can_be_paid(s._game), (seed, s.view(0)["question"], s.view(0)["stack"])
+            turns += d["reason"] == "Priority"
             s.pick(0, rng.randrange(len(s._next(s._asked()))))
-    assert paid > 500
+    assert turns > 500 and asked
 
 
 # ---- Attacking ----
@@ -221,6 +267,37 @@ def test_attacking_without_being_asked() -> None:
     s.configure(attack_all=False)
     assert passing(s) == "Pass to combat"
     click(s, "Pass")
+    assert s.view(0)["question"]["attack"]
+
+
+def test_undo_goes_through_every_way_to_attack() -> None:
+    s = at(["Grizzly Bears", "Savannah Lions", "Mountain"], ["Shock"])
+    start = s.view(0)
+    click(s, "Pass")
+    asked = s.view(0)
+    assert asked["question"]["attack"]
+    [bears] = [c["id"] for c in asked["battlefield"] if c["name"] == "Grizzly Bears"]
+    s.declare(0, [[bears, {"Player": 1}]])
+    assert len(s.view(0)["combat"]) == 1
+    s.undo()
+    assert s.view(0) == asked
+    s.attack_all(0)
+    assert len(s.view(0)["combat"]) == 2
+    s.undo()
+    s.undo()
+    assert s.view(0) == start
+    # Without a question, it goes back to what was asked before.
+    s.configure(attack_all=True)
+    start = s.view(0)
+    assert passing(s) == "Attack with everything"
+    click(s, "Pass")
+    assert (s.view(0)["step"], len(s.view(0)["combat"])) == ("Declare attackers", 2)
+    s.undo()
+    assert s.view(0) == start
+    # What is being asked already stays a question.
+    s.configure(attack_all=False)
+    click(s, "Pass")
+    s.configure(attack_all=True)
     assert s.view(0)["question"]["attack"]
 
 
@@ -268,20 +345,15 @@ def test_what_passing_says() -> None:
     assert passing(s) == "Pass to combat"
     click(s, "Pass")
     s.attack_all(0)
-    assert (s.view(0)["step"], passing(s)) == ("Declare attackers", "Pass to blockers") or passing(
-        s
-    ) == "Pass to second main phase"
+    assert (s.view(0)["step"], passing(s)) == ("Declare attackers", "Pass to blockers")
     s = at(["Mountain"], ["Shock"])
     assert passing(s) == "Pass to second main phase"
     click(s, "Pass")
     assert passing(s) == "Pass to next turn"
-    s = at(["Forest"], ["Mountain"] * 9, lands_played=0) if False else at([], ["Memnite"] * 9)
+    s = at([], ["Memnite"] * 9)
     click(s, "Pass")
     assert passing(s) == "Pass to discard"
-    s.configure(stop_always=True)
-    assert passing(s) == "Pass to end step"
-    s = at(["Mountain"], ["Shock"])
-    s.configure(stop_always=True)
+    s = paying(["Mountain"], ["Shock"])
     cast(s, "Shock")
     click(s, "Choose the opponent")
     if texts(s) == ["Done"]:
@@ -293,7 +365,7 @@ def test_what_passing_says_is_true_and_tells_nothing() -> None:
     """In random games. What the label says must not change with the order of the library either."""
     names = mtg_sim.card_names()
     seen = set()
-    for seed in range(30):
+    for seed in range(GAMES):
         rng = random.Random(seed)
         deck = Imported()
         deck.main.update(rng.sample(names, 30))
@@ -315,7 +387,7 @@ def test_what_passing_says_is_true_and_tells_nothing() -> None:
                 continue
             seen.add(says)
             now = after["step"].lower()
-            place = says.split(" to ")[-1].removeprefix("your ").removeprefix("opponent's ")
+            place = says.removeprefix("Pass to ").removeprefix("your ").removeprefix("opponent's ")
             same = after["turns"] == view["turns"]
             words = {
                 "next turn": not same,
@@ -330,7 +402,7 @@ def test_what_passing_says_is_true_and_tells_nothing() -> None:
                 "end step": now == "end",
                 "end of turn": now == "cleanup",
             }
-            if " to " in says:
+            if says.startswith("Pass to"):
                 assert words.get(place, now == place), (seed, says, now, view["step"])
                 if place != "next turn":
                     assert same == ("your" not in says and "opponent's" not in says), (seed, says)

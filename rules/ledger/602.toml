@@ -96,6 +96,7 @@ status = "implemented"
 code = [
   "crates/engine/src/announce.rs::payment_advice",
   "crates/engine/src/announce.rs::step_announce",
+  "crates/engine/src/announce/autotap.rs::autotap",
   "crates/engine/src/card.rs::battlefield",
   "crates/engine/src/decision.rs",
   "crates/engine/src/event.rs",
