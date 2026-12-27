@@ -258,6 +258,10 @@ LATER = {
 
 @rule(rf"([^\"]+?) at the beginning of ({'|'.join(LATER)})")
 def done_later(t: Text, m: re.Match[str]) -> list[str]:
+    if n := re.fullmatch(r"[Ii]f ([^,]+), (.+)", m[1]):
+        # Whether it is so is asked now. What can be known only then says so before the time.
+        cond = t.condition(n[1])
+        return [f"If(cond: {cond}, then: {listing(later(t, n[2], LATER[m[2]], new=True))})"]
     return later(t, m[1], LATER[m[2]], new=True)
 
 
