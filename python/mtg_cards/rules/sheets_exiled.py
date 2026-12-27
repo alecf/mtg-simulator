@@ -225,6 +225,12 @@ MANA = (
 )
 
 
+def as_spells(like: list[str]) -> str:
+    """Those cards while they are paid for: they are on the stack by then, not in exile. The engine knows
+    them by the link alone, so that nothing is put around it. [CR 400.7h, 601.2a, 601.2h]"""
+    return listing([f"Among({EXILED})", *like])
+
+
 @more(
     "static",
     r"((?:During your turn(?:, (?:if|as long as) [^,]+)?|As long as [^,]+), )?[Yy]ou may (play lands and cast spells|play cards|cast (.*?)spells) "
@@ -261,7 +267,7 @@ def may_play_them(p: Parser, m: re.Match[str]) -> list[str]:
     out = [f"MayPlay(what: {these}{when})"]
     if color := m[5] or m[6]:
         only = ", colors_only: true" if color == "color" else ""
-        out.append(f"AnyMana(of: Some(Spells(cast_by: Some(You), what: [Among({these})])){only})")
+        out.append(f"AnyMana(of: Some(Spells(cast_by: Some(You), what: {as_spells(like)})){only})")
     return out
 
 
@@ -415,7 +421,9 @@ def for_this_turn(t: Text, m: re.Match[str]) -> list[str]:
     rules = [f"MayPlay(what: {these})"]
     if color := m[3] or m[4]:
         only = ", colors_only: true" if color == "color" else ""
-        rules.append(f"AnyMana(of: Some(Spells(cast_by: Some(You), what: [Among({these})])){only})")
+        rules.append(
+            f"AnyMana(of: Some(Spells(cast_by: Some(You), what: {as_spells(like)})){only})"
+        )
     return [f"Rules(rules: {listing(rules)})"]
 
 

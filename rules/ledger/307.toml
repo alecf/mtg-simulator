@@ -37,6 +37,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/card_parts.rs::instants_and_sorceries_stay_where_they_are",
+  "crates/cards/tests/rules/more_ways.rs::from_a_pile_that_is_face_down",
 ]
 
 ["307.5"]
