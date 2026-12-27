@@ -1,0 +1,25 @@
+// Demonic Consultation | b9c1b227
+(name: "Demonic Consultation", mana_cost: "{B}", types: [Instant], abilities: [Spell(effects: [ChooseWord(from: CardNames([]), slot: "name"), Move(what: Top(count: N(6)), to: Exile), Note(what: TopUntil(what: [Chosen("name")]), slot: "seen"), Reveal(what: Slot("seen")), Move(what: Those(Slot("seen"), [Chosen("name")]), to: Hand), Move(what: Those(Slot("seen"), [Not(Chosen("name"))]), to: Exile)])])
+
+- the first after six
+me hand: Demonic Consultation
+me library: Shock; 5 Island; Shock; Memnite; Shock
+cast Demonic Consultation -> Shock
+= me hand Shock
+= opp saw Shock
+= me exile Shock; 5 Island
+= me top Memnite
+
+- others before it
+me hand: Demonic Consultation
+me library: Shock; 5 Island; Memnite; Shock; Shock
+cast Demonic Consultation -> Shock
+= me hand Shock
+= me exile Shock; 5 Island; Memnite
+
+- all of them, if there is none
+me hand: Demonic Consultation
+cast Demonic Consultation -> Shock
+= me hand none
+= me library 0
+= me count land 20

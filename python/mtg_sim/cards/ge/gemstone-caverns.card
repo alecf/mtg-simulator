@@ -1,0 +1,11 @@
+// Gemstone Caverns | cefda4a5
+// untested: a test begins after the opening hands
+// despite: "you may" is choosing this ability at all
+(name: "Gemstone Caverns", supertypes: [Legendary], types: [Land], abilities: [OpeningHand(effects: [If(cond: Not(TurnOf(You)), then: [Move(what: This, to: Battlefield, counters: [("luck", N(1))]), Choose(from: [In(Hand), OwnedBy(You)], slot: "it"), Move(what: Slot("it"), to: Exile)])]), Activated(cost: [Tap], body: (effects: [If(cond: Is(This, [HasCounter("luck")]), then: [AddManaOf(choices: AnyColor)], or_else: [AddMana([Colorless])])]))])
+
+- the counter matters
+me: Gemstone Caverns (luck 1)
+me lands: none
+me hand: Shock
+cast Shock -> opp; red
+= opp life 18

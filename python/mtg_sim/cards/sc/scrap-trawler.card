@@ -1,0 +1,25 @@
+// Scrap Trawler | 653f837b
+(name: "Scrap Trawler", mana_cost: "{3}", types: [Artifact, Creature], subtypes: ["Construct"], power: 3, toughness: 2, abilities: [Triggered(when: AnyOf([Moves(what: [This], from: Battlefield, to: Graveyard), Moves(what: [Type(Artifact), Other, ControlledBy(You)], from: Battlefield, to: Graveyard)]), body: (targets: [(what: [In(Graveyard), OwnedBy(You), Type(Artifact), ManaValue(Lt, ManaValue(Triggering))])], effects: [Move(what: Target(0), to: Hand)]))])
+
+- another artifact
+me: Scrap Trawler; Mind Stone
+me hand: Disenchant
+me graveyard: Memnite; Hill Giant; Darksteel Myr; Myr Moonvessel; Mind Stone; Shock
+cast Disenchant -> Mind Stone; Myr Moonvessel
+= me hand Myr Moonvessel
+
+- it dies itself
+me: Scrap Trawler
+me hand: Disenchant
+me graveyard: Mind Stone; Darksteel Myr
+cast Disenchant -> Scrap Trawler
+= me hand Mind Stone
+
+- nothing that costs less, or not mine
+me: Scrap Trawler; Memnite
+me hand: Disenchant; Disenchant
+me graveyard: Memnite
+opp: Mind Stone
+cast Disenchant -> Memnite
+cast Disenchant -> Mind Stone
+= me hand none

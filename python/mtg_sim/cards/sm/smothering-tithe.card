@@ -1,0 +1,24 @@
+// Smothering Tithe | 995db932
+(name: "Smothering Tithe", mana_cost: "{3}{W}", types: [Enchantment], abilities: [Triggered(when: Draws(who: Opponents), body: (effects: [MayPay(who: TriggeringPlayer, cost: [Mana("{2}")], or_else: [Create(token: Named(Treasure))])]))])
+
+- not paid
+me: Smothering Tithe
+opp hand: Divination
+start: opp main
+opp cast Divination -> no; no
+= me count Treasure 2
+= opp count Treasure 0
+
+- paid once
+me: Smothering Tithe
+opp hand: Divination
+start: opp main
+opp cast Divination -> yes; no
+= me count Treasure 1
+= opp untapped 15
+
+- my own cards
+me: Smothering Tithe
+me hand: Divination
+cast Divination
+= me count Treasure 0
