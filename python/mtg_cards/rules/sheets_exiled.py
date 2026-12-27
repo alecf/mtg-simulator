@@ -87,8 +87,10 @@ def link_one(text: str) -> str:
             if not (slot_ := re.search(r', slot: "([^"]+)"\)$', whole)):
                 whole = whole[:-1] + ', slot: "exiled")'
             name = slot_[1] if slot_ else "exiled"
-            link = f'Link("{name}")' if name == "exiled" else (
-                f'Note(what: Slot("{name}"), slot: "exiled"), Link("exiled")'
+            link = (
+                f'Link("{name}")'
+                if name == "exiled"
+                else (f'Note(what: Slot("{name}"), slot: "exiled"), Link("exiled")')
             )
             out += f"{whole}, {link}"
     return out + text[at:]
@@ -106,9 +108,9 @@ def link_up(parser: Parser, abilities: list[str]) -> list[str]:
     text = "\n".join(abilities)
     if EXILED not in text or OWN_LINK.search(text):
         return abilities
-    if re.search(r"\b(?:Exile|ExileTop)\((?!what: \[This\])", re.sub(r"what: \[[^\n]*?In\(Exile\)", "", text)) and (
-        re.search(r"\bcost: \[[^\n]*\bExile\(what: \[(?!This\])", text)
-    ):
+    if re.search(
+        r"\b(?:Exile|ExileTop)\((?!what: \[This\])", re.sub(r"what: \[[^\n]*?In\(Exile\)", "", text)
+    ) and (re.search(r"\bcost: \[[^\n]*\bExile\(what: \[(?!This\])", text)):
         raise Refused("what is exiled as a cost")
     if any(EXILED in x for a in abilities for x in given_away(a)):
         raise Refused("which object exiled it")
@@ -140,7 +142,10 @@ def exiled_with(t: Text, m: re.Match[str]) -> list[str]:
     return [*kind_of(t, m[1] + (m[4] or "")), "In(Exile)", f"Among({EXILED})", *own]
 
 
-@more("condition", rf"(an?|{NUM} or more|no) (.*?cards?) (?:is|are|has been|have been) exiled with (~|it)")
+@more(
+    "condition",
+    rf"(an?|{NUM} or more|no) (.*?cards?) (?:is|are|has been|have been) exiled with (~|it)",
+)
 @more("condition", rf"there (?:is|are) (an?|{NUM} or more|no) (.*?cards?) exiled with (~|it)")
 @more("condition", r"there (?:is|are) ()(cards) exiled with (~|it)")
 def any_exiled(t: Text, m: re.Match[str]) -> str:
@@ -194,7 +199,9 @@ def copy_and_cast(t: Text, m: re.Match[str]) -> list[str]:
     return [f"May(then: {listing(done)})"] if m[0].startswith("you may") else done
 
 
-@rule(rf"(you may )?cast (a spell|{ONE[1:-1]}) from among cards exiled with ~ without paying its mana cost")
+@rule(
+    rf"(you may )?cast (a spell|{ONE[1:-1]}) from among cards exiled with ~ without paying its mana cost"
+)
 def cast_one(t: Text, m: re.Match[str]) -> list[str]:
     if not m[1] or m[2] != "a spell":
         raise Refused(m[0])
@@ -231,7 +238,10 @@ def may_play_them(p: Parser, m: re.Match[str]) -> list[str]:
     when = ""
     if before := m[1]:
         # With the player who would play it as "you", who is the same one.
-        said = re.fullmatch(r"(During your turn)?(?:(?:, |^)(?:if|as long as) (.+))?, ", before[:1].replace("A", "a") + before[1:])
+        said = re.fullmatch(
+            r"(During your turn)?(?:(?:, |^)(?:if|as long as) (.+))?, ",
+            before[:1].replace("A", "a") + before[1:],
+        )
         assert said
         conditions = ["TurnOf(You)"] if said[1] else []
         if said[2]:
@@ -244,7 +254,6 @@ def may_play_them(p: Parser, m: re.Match[str]) -> list[str]:
     return out
 
 
-
 @rule(r"add one mana of any of the exiled cards?'s? colors")
 @rule(r"add one mana of any color among the exiled cards")
 def their_colors(t: Text, m: re.Match[str]) -> list[str]:
@@ -253,9 +262,15 @@ def their_colors(t: Text, m: re.Match[str]) -> list[str]:
     return [f"AddManaOf(choices: ColorsOf({THESE}))"]
 
 
-@more("filters", r"([^,]+) with the same name as (the exiled card|an? (?:[a-z]+ )*card exiled with ~)")
+@more(
+    "filters", r"([^,]+) with the same name as (the exiled card|an? (?:[a-z]+ )*card exiled with ~)"
+)
 def same_name(t: Text, m: re.Match[str]) -> list[str]:
-    [*_, what] = [THESE] if exiled_before(t, m[2]) else [f"All({listing(t.filters(re.sub('^an? ', '', m[2])))})"]
+    [*_, what] = (
+        [THESE]
+        if exiled_before(t, m[2])
+        else [f"All({listing(t.filters(re.sub('^an? ', '', m[2])))})"]
+    )
     return [*t.filters(m[1]), f"NameOf({what})"]
 
 
@@ -266,7 +281,9 @@ def same_type(t: Text, m: re.Match[str]) -> list[str]:
     return ["AddManaOf(who: Controller(Triggering), choices: Triggering)"]
 
 
-@more("filters", r"([^,]*?\bcards? with mana value (?:X|\d+)(?: or (?:less|greater))?) exiled with ~")
+@more(
+    "filters", r"([^,]*?\bcards? with mana value (?:X|\d+)(?: or (?:less|greater))?) exiled with ~"
+)
 def so_much_exiled(t: Text, m: re.Match[str]) -> list[str]:
     return [*kind_of(t, m[1]), "In(Exile)", f"Among({EXILED})"]
 
@@ -285,10 +302,15 @@ def with_one(t: Text, m: re.Match[str]) -> list[str]:
     done = t.clause(f"{m[1]}{there}{m[3] or ''}")
     if THESE not in str(done):
         raise Refused(m[0])
-    return [f'Choose(from: {f}, slot: "{slot}")', *(e.replace(THESE, f'Slot("{slot}")') for e in done)]
+    return [
+        f'Choose(from: {f}, slot: "{slot}")',
+        *(e.replace(THESE, f'Slot("{slot}")') for e in done),
+    ]
 
 
-@line_rule(r"([^,.\"]+) (?:have|has) all activated abilities of (?:all (.*?cards) exiled with ~|the exiled card)\.")
+@line_rule(
+    r"([^,.\"]+) (?:have|has) all activated abilities of (?:all (.*?cards) exiled with ~|the exiled card)\."
+)
 def their_abilities(p: Parser, m: re.Match[str]) -> list[str]:
     """[CR 607.5]"""
     t = Text(p)
@@ -298,7 +320,13 @@ def their_abilities(p: Parser, m: re.Match[str]) -> list[str]:
         of = THESE
     else:
         raise Refused(m[0])
-    what = ["This"] if m[1] == "~" else t.filters(m[1] if m[1].split(" ")[0][:-1] in p.subtypes else m[1][:1].lower() + m[1][1:])
+    what = (
+        ["This"]
+        if m[1] == "~"
+        else t.filters(
+            m[1] if m[1].split(" ")[0][:-1] in p.subtypes else m[1][:1].lower() + m[1][1:]
+        )
+    )
     return [f"Static(what: {listing(what)}, does: [GainActivated({of})])"]
 
 
@@ -314,7 +342,9 @@ def both_return(t: Text, m: re.Match[str]) -> list[str]:
 )
 def put_and_burn(t: Text, m: re.Match[str]) -> list[str]:
     """ "If there are cards exiled with ~, put them into …": as much as were put there."""
-    if "them" in m[0][:9] and not re.search(r"if there are (?:one or more )?cards exiled with ~, put them", t.cards.about):
+    if "them" in m[0][:9] and not re.search(
+        r"if there are (?:one or more )?cards exiled with ~, put them", t.cards.about
+    ):
         raise Refused(m[0])
     slot, [who] = t.new_slot(), [t.player(m[2])]
     return [
@@ -353,7 +383,9 @@ def one_and_others(t: Text, m: re.Match[str]) -> list[str]:
 def restart(t: Text, m: re.Match[str]) -> list[str]:
     """[CR 728.4, 728.5]"""
     slot = t.new_slot()
-    f = listing([*kind_of(t, "permanent cards"), 'Not(Subtype("Aura"))', "In(Exile)", f"Among({EXILED})"])
+    f = listing(
+        [*kind_of(t, "permanent cards"), 'Not(Subtype("Aura"))', "In(Exile)", f"Among({EXILED})"]
+    )
     return [
         f'Note(what: All({f}), slot: "{slot}")',
         f'Restart(leaving: Slot("{slot}"))',
@@ -361,7 +393,9 @@ def restart(t: Text, m: re.Match[str]) -> list[str]:
     ]
 
 
-@rule(rf"until end of turn, you may (play lands and cast spells|play cards|cast (.*?)spells) (?:from among cards )?exiled with ~{MANA}")
+@rule(
+    rf"until end of turn, you may (play lands and cast spells|play cards|cast (.*?)spells) (?:from among cards )?exiled with ~{MANA}"
+)
 def for_this_turn(t: Text, m: re.Match[str]) -> list[str]:
     like = kind_of(t, m[2] + "cards") if m[2] else []
     if "play" not in m[1]:
@@ -388,8 +422,10 @@ def cast_some(t: Text, m: re.Match[str]) -> list[str]:
 def in_the_same(t: Text, m: re.Match[str]) -> list[str]:
     """ "Exile target creature. Return the exiled card …": the same as "that card"."""
     lines = [x for x in t.cards.about.split("\n") if f"the exiled {m[2]}" in x]
-    if len(lines) != 1 or len(re.findall(r"\b[Ee]xiles?\b", lines[0])) != 1 or re.search(
-        r"\bth(?:at|ose) (?:cards?|creatures?)\b|\bexiled card.*\bexile", lines[0]
+    if (
+        len(lines) != 1
+        or len(re.findall(r"\b[Ee]xiles?\b", lines[0])) != 1
+        or re.search(r"\bth(?:at|ose) (?:cards?|creatures?)\b|\bexiled card.*\bexile", lines[0])
     ):
         raise Refused(m[0])
     said = f"{m[1]}{'those' if m[2] == 'cards' else 'that'} {m[2]}{m[3]}"
@@ -418,7 +454,10 @@ def owner_casts(t: Text, m: re.Match[str]) -> list[str]:
     return [f"CastFree(who: Owner({THESE}), what: {THESE})"]
 
 
-@more("value", r"(?:the )?(mana value|power|toughness) of (the exiled card|that card|that spell|that creature|~|it)")
+@more(
+    "value",
+    r"(?:the )?(mana value|power|toughness) of (the exiled card|that card|that spell|that creature|~|it)",
+)
 def stat_of_it(t: Text, m: re.Match[str]) -> str:
     return t.value(f"{m[2]}'s {m[1]}")
 
@@ -436,14 +475,19 @@ def may_look_and_play(p: Parser, m: re.Match[str]) -> list[str]:
     return [f"Shows(what: {THESE}, to: You)", f"MayPlay(what: {THESE})"]
 
 
-@more("static", r"[Yy]ou may (play cards|play lands from among cards) exiled with ~(?: as long as ([^,]+))?\.")
+@more(
+    "static",
+    r"[Yy]ou may (play cards|play lands from among cards) exiled with ~(?: as long as ([^,]+))?\.",
+)
 def may_play_if(p: Parser, m: re.Match[str]) -> list[str]:
     these = THESE if m[1] == "play cards" else f"Those({EXILED}, [In(Exile), Type(Land)])"
     when = f", only_if: {Text(p).condition(m[2])}" if m[2] else ""
     return [f"MayPlay(what: {these}{when})"]
 
 
-@rule(r"choose a card at random (?:that was )?exiled with ~(?: and |\. )(?:[Pp]ut (?:it|that card)) (.+)")
+@rule(
+    r"choose a card at random (?:that was )?exiled with ~(?: and |\. )(?:[Pp]ut (?:it|that card)) (.+)"
+)
 @rule(r"return a card exiled with (?:~|it) at random (to its owner's hand)")
 def one_at_random(t: Text, m: re.Match[str]) -> list[str]:
     slot = t.new_slot()
@@ -473,7 +517,10 @@ def enough_exiled(t: Text, m: re.Match[str]) -> list[str]:
 @rule(r"exile (an? [^.,]*?you control(?: other than ~)?)")
 def exile_yours(t: Text, m: re.Match[str]) -> list[str]:
     slot = t.new_slot()
-    return [f'Choose(from: {listing(t.filters(re.sub("^an? ", "", m[1])))}, slot: "{slot}")', f'Move(what: Slot("{slot}"), to: Exile)']
+    return [
+        f'Choose(from: {listing(t.filters(re.sub("^an? ", "", m[1])))}, slot: "{slot}")',
+        f'Move(what: Slot("{slot}"), to: Exile)',
+    ]
 
 
 @line_rule(
@@ -492,8 +539,12 @@ def x_is_known(p: Parser, m: re.Match[str]) -> list[str]:
 
 
 @more(
-    "filters", r"(other )?(?:target )?creatures? from the battlefield (?:and/)?or creature cards? from (?:a graveyard|graveyards)"
+    "filters",
+    r"(other )?(?:target )?creatures? from the battlefield (?:and/)?or creature cards? from (?:a graveyard|graveyards)",
 )
 def there_or_dead(t: Text, m: re.Match[str]) -> list[str]:
     other = ["Other"] if m[1] else []
-    return ["OneOf([AllOf([Type(Creature), In(Battlefield)]), AllOf([Type(Creature), In(Graveyard)])])", *other]
+    return [
+        "OneOf([AllOf([Type(Creature), In(Battlefield)]), AllOf([Type(Creature), In(Graveyard)])])",
+        *other,
+    ]

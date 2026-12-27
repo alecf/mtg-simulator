@@ -31,7 +31,7 @@ def test_each_object_knows_its_own() -> None:
     # What another card with the same name exiled isn't "exiled with" this one. [CR 607.2a, 607.3]
     text = (
         "{1}: Exile target card from your graveyard.\n"
-        "{2}: Return all cards exiled with this creature to their owner's hand."
+        "{2}, Sacrifice this creature: Return all cards exiled with this creature to their owner's hand."
     )
     add(card("Keeper Bear", text))
     t = Table(["Keeper Bear", "Keeper Bear"], graveyard=["Shock", "Opt"])

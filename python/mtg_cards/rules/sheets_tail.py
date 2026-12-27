@@ -6,7 +6,7 @@ import re
 
 from mtg_cards.parse import NUM, Refused, Text, listing, more, number, rule
 
-from .effects_tokens import exceptions
+from ..parse import exceptions
 from .library import kind_of
 
 # ---- The spell that is cast next ----
@@ -14,6 +14,11 @@ from .library import kind_of
 
 def of_next_spell(t: Text, said: str) -> None:
     if not t.when.startswith("Casts(") or t.targets or t.it not in (None, "Triggering"):
+        raise Refused(said)
+    # "Put a counter on ~ and it gains flying" isn't about the spell.
+    if re.match(r"it\b", said) and not re.search(
+        rf"\bcast [^.]*, {re.escape(said)}", t.cards.about
+    ):
         raise Refused(said)
 
 
@@ -25,7 +30,9 @@ def next_enters_with(t: Text, m: re.Match[str]) -> list[str]:
     return [f"Lasting(what: Triggering, does: [Gain([{enters}])], until: Forever)"]
 
 
-@rule(r"(?:it|that creature|that spell) gains (haste|trample|flying|menace|hexproof|vigilance|rebound|sunburst)( until end of turn)?")
+@rule(
+    r"(?:it|that creature|that spell) gains (haste|trample|flying|menace|hexproof|vigilance|rebound|sunburst)( until end of turn)?"
+)
 def next_gains(t: Text, m: re.Match[str]) -> list[str]:
     """The permanent that it becomes has it still. [CR 400.7a]"""
     of_next_spell(t, m[0])
@@ -77,14 +84,20 @@ def turned_and_over(t: Text, m: re.Match[str]) -> list[str]:
     return [f"{'Untap' if m[1] else 'Tap'}(This)", "Transform(This)"]
 
 
-@rule(rf"if there are ({NUM}) or more ([a-z]+) counters on (?:it|~), remove (?:them|those counters) and transform it")
-@rule(rf"if it has ({NUM}) or more ([a-z]+) counters on it, remove (?:them|those counters) and transform it")
+@rule(
+    rf"if there are ({NUM}) or more ([a-z]+) counters on (?:it|~), remove (?:them|those counters) and transform it"
+)
+@rule(
+    rf"if it has ({NUM}) or more ([a-z]+) counters on it, remove (?:them|those counters) and transform it"
+)
 def enough_counters(t: Text, m: re.Match[str]) -> list[str]:
     """All of them are removed, however many there are."""
     if t.targets or t.it not in (None, "This") or f"{m[2]} counter on ~" not in t.cards.about:
         raise Refused(m[0])
     cond = f'Compare(Counters("{m[2]}", This), Ge, {number(m[1])})'
-    return [f'If(cond: {cond}, then: [RemoveCounters(kind: "{m[2]}", from: This), Transform(This)])']
+    return [
+        f'If(cond: {cond}, then: [RemoveCounters(kind: "{m[2]}", from: This), Transform(This)])'
+    ]
 
 
 @more("condition", rf"~ has ({NUM}) or fewer ([a-z]+) counters on it")
@@ -119,7 +132,9 @@ def from_each_graveyard(t: Text, m: re.Match[str]) -> list[str]:
     return [f"May(then: [{each}])"] if m[1] else [each]
 
 
-@rule(r"(?:(you|each player|each opponent|target player|target opponent|that player|its controller) )?mills? cards equal to (.+)")
+@rule(
+    r"(?:(you|each player|each opponent|target player|target opponent|that player|its controller) )?mills? cards equal to (.+)"
+)
 def mill_equal(t: Text, m: re.Match[str]) -> list[str]:
     who = t.player(m[1] or "you")
     if re.search(r"\btheir\b", m[2]):
@@ -161,6 +176,9 @@ def player_counters(t: Text, m: re.Match[str]) -> str:
     return f'Counters("{m[1]}", Players)'
 
 
-@more("filters", r"nontoken (artifact|creature|enchantment|land|planeswalker)s? (?:or|and/or) (artifact|creature|enchantment|land|planeswalker)s?")
+@more(
+    "filters",
+    r"nontoken (artifact|creature|enchantment|land|planeswalker)s? (?:or|and/or) (artifact|creature|enchantment|land|planeswalker)s?",
+)
 def neither_token(t: Text, m: re.Match[str]) -> list[str]:
     return [f"OneOf([Type({m[1].title()}), Type({m[2].title()})])", "Not(Token)"]
