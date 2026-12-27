@@ -179,7 +179,11 @@ def name_later(found: list[str], more_: list[str]) -> list[str]:
     if more_ and "Arrange(" in str(found):
         # Cards that are put back in an order can't be followed any more, so the others go first.
         arranged, end = innermost(found[-1])
-        if not end and arranged.startswith("Arrange(") and re.match(r"Move\(what: Those\(", more_[0]):
+        if (
+            not end
+            and arranged.startswith("Arrange(")
+            and re.match(r"Move\(what: Those\(", more_[0])
+        ):
             found, more_[0] = [*found[:-1], more_[0]], arranged
         rest = str(more_[1:] if more_[0] == arranged else more_)
         if refers(rest) & refers(str(found)):
