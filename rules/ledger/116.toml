@@ -39,12 +39,14 @@ tests = [
 hash = "406802420cb7"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::any",
   "crates/engine/src/decision.rs",
   "crates/engine/src/face_down.rs::turnable",
   "crates/engine/src/frame.rs::step_priority",
 ]
 tests = [
   "crates/cards/tests/rules/face_down.rs::morph",
+  "crates/cards/tests/rules/wanted_ways.rs::mana_for_special_actions",
 ]
 
 ["116.2c"]
@@ -122,12 +124,14 @@ tests = [
 hash = "ee6bea0d6b98"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::any",
   "crates/engine/src/card.rs::hand",
   "crates/engine/src/frame.rs::step_priority",
 ]
 tests = [
   "crates/cards/tests/rules/later_keywords.rs::foretell",
   "crates/cards/tests/rules/later_keywords.rs::foretelling_an_instant",
+  "crates/cards/tests/rules/wanted_ways.rs::mana_for_special_actions",
 ]
 
 ["116.2i"]
@@ -170,6 +174,7 @@ tests = [
 hash = "7bf0cdd6938d"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::any",
   "crates/engine/src/decision.rs",
   "crates/engine/src/faces.rs::unlockable",
   "crates/engine/src/frame.rs::step_priority",

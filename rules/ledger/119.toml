@@ -90,6 +90,7 @@ status = "implemented"
 code = [
   "crates/engine/src/announce.rs::can_pay_one",
   "crates/engine/src/announce.rs::step_pay",
+  "crates/engine/src/card.rs::battlefield",
   "crates/engine/src/card.rs::def",
   "crates/engine/src/event.rs",
   "crates/engine/src/replace.rs::would",
@@ -100,6 +101,7 @@ tests = [
   "crates/cards/tests/rules/limits.rs::only_at_some_time",
   "crates/cards/tests/rules/wanted_costs.rs::life_for_black_mana_in_other_costs",
   "crates/cards/tests/rules/wanted_too.rs::spells_for_life_from_the_library",
+  "crates/cards/tests/rules/wanted_ways.rs::paying_life",
 ]
 
 ["119.4a"]
@@ -164,6 +166,7 @@ tests = [
   "crates/cards/tests/rules/corners.rs::gaining_no_life",
   "crates/cards/tests/rules/doing.rs::tree_of_perdition",
   "crates/cards/tests/rules/interactions.rs::exchanging_life_one_way",
+  "crates/cards/tests/rules/leaving_corners.rs::leaving_as_life_totals_are_redistributed",
   "crates/cards/tests/rules/limits.rs::exchanging_life_totals",
   "crates/cards/tests/rules/multiplayer.rs::reverse_the_sands",
   "python/tests/test_rules_statics.py::test_life_that_cannot_change",

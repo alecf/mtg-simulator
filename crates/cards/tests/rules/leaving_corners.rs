@@ -348,3 +348,31 @@ fn paying_no_life() {
     let s = s.start(A, PrecombatMain);
     assert!(s.can_activate("Nothing To Pay") && !s.can_activate("Lurking Evil"));
 }
+
+// Life totals are being redistributed when a player leaves whose total somebody else was to get:
+// those who are left share theirs. [CR 119.7, 800.4a]
+#[test]
+fn leaving_as_life_totals_are_redistributed() {
+    let life = |s: &Play| [A, B, C].map(|p| s.life(p));
+    let gets = |player, of| Choice::LifeTotal { player, of };
+    let begin = || {
+        let s = scene(3).life(A, 5).life(B, 10).life(C, 30).battlefield(A, "8 Plains");
+        let mut s = s.hand(A, "Reverse the Sands").start(A, PrecombatMain);
+        s.cast(A, "Reverse the Sands").pass().pass().pass().expects(A, Reason::LifeTotal);
+        s
+    };
+    // A has chosen B's, and B leaves.
+    let mut s = begin();
+    s.choose(gets(A, B)).expects(A, Reason::LifeTotal);
+    concede(&mut s, B);
+    s.expects(A, Reason::LifeTotal);
+    assert_eq!(s.options(), [gets(A, A), gets(A, C)]);
+    s.choose(gets(A, C));
+    assert_eq!((s.life(A), s.life(C)), (30, 5));
+    // Before anything has been chosen.
+    let mut s = begin();
+    concede(&mut s, C);
+    assert_eq!(s.options(), [gets(A, A), gets(A, B)]);
+    s.choose(gets(A, B));
+    assert_eq!(life(&s)[..2], [10, 5]);
+}

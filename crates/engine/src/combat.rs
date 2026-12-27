@@ -351,8 +351,9 @@ impl Game {
             let Ability::AttackCost { what, whom, cost, times, only_if } = r.ability else {
                 continue;
             };
-            let s = Scope { defender: Some(defender), ..r.scope.clone() };
+            let mut s = Scope { defender: Some(defender), ..r.scope.clone() };
             if self.is_like(c, what, &s) && self.is_whom(target, whom.as_ref(), &s) {
+                s.slots.insert("it".into(), vec![c.into()]);
                 out.extend(self.cost_if(cost, times, only_if.as_ref(), &s));
             }
         }
@@ -366,7 +367,9 @@ impl Game {
         s: &Scope,
     ) -> Vec<Cost> {
         if only_if.is_none_or(|c| self.holds(c, s)) {
-            vec![cost; self.count(times, s)].concat()
+            // "{X}, where X is ..." is known by now. [CR 508.1h, 509.1d]
+            let known = self.concrete(cost, s);
+            vec![known.as_deref().unwrap_or(cost); self.count(times, s)].concat()
         } else {
             vec![]
         }
@@ -508,7 +511,8 @@ impl Game {
         self.frames.push(Frame::Attack(next));
         // [CR 702.20b]
         let taps = chosen.iter().filter(|(o, _)| !self.chars(*o).has(Keyword::Vigilance));
-        self.propose(taps.map(|(obj, _)| Event::Tap { obj: *obj }).collect());
+        let by = Some(self.turn.active);
+        self.propose(taps.map(|(obj, _)| Event::Tap { obj: *obj, by }).collect());
     }
     /// What these creatures can't attack without, for each player who pays any. [CR 508.1h]
     fn required_attack_costs(&self, chosen: &[(ObjId, Entity)]) -> Vec<ToPay> {
@@ -915,7 +919,12 @@ impl Game {
                 let attacker = self.obj(a).controller;
                 let s = Scope { defender: Some(defender), attacker, ..r.scope.clone() };
                 let is = self.is_like(b, what, &s) && self.is_like(a, whom, &s);
-                is.then(|| self.cost_if(cost, times, only_if.as_ref(), &s))
+                let s = || {
+                    let mut s = s.clone();
+                    s.slots.insert("it".into(), vec![b.into()]);
+                    s
+                };
+                is.then(|| self.cost_if(cost, times, only_if.as_ref(), &s()))
                     .filter(|c| !c.is_empty())
             });
             out.extend(costs.into_iter().flatten());

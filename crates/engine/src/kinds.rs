@@ -30,7 +30,7 @@ macro_rules! kinds {
 kinds! {
     AfterRoll AlsoUntaps AnyMana AsCast AssignsAsUnblocked AsThoughFlash AsThoughHaste AsThoughOwn AsThoughUnused
     AttackAsThough
-    AttackCost BlankIsChaos BlockAsThough BlockCost Cant ControlPlayers CostChange DamageAsThough Defines HandSize
+    AttackCost BlankIsChaos BlockAsThough BlockCost Cant ChoosesCombat ControlPlayers CostChange DamageAsThough Defines HandSize
     KeepsMana Keyword Landwalk LifeFor LoyaltyAsInstant LoyaltyMore LoyaltyTwice MayAsAttacks MayPayFor MayPlay MayPlayFrom MayStayTapped MoreBlocks MoreLands MoreVotes Must
     PlayersHave Replace RevealsFirstDrawn Shows SpecialFrom Static StrongerFor TargetAsThough Triggered
     TriggersAgain UsesToughness

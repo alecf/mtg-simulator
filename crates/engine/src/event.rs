@@ -231,6 +231,9 @@ pub enum Event {
     },
     Tap {
         obj: ObjId,
+        /// Who does it, if anybody.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        by: Option<PlayerId>,
     },
     Untap {
         obj: ObjId,
@@ -1633,6 +1636,11 @@ impl Game {
                 self.turn.last_attackers.clear();
                 self.turn.last_blockers.clear();
                 self.turn.past_before = std::mem::take(&mut self.turn.past);
+                if earlier {
+                    let (whose, past) = (self.turn.active, self.turn.past_before.clone());
+                    self.turn.past_of.retain(|(p, _)| *p != whose);
+                    self.turn.past_of.push((whose, past));
+                }
                 self.turn.discarded.clear();
                 self.turn.worked.clear();
                 self.turn.visited.clear();
@@ -1749,9 +1757,12 @@ impl Game {
             }
             Event::Move(m) => {
                 let (allowed, used) = (self.cast_this_way(m), self.uses_up(m));
+                let any = m.controller.filter(|_| m.cause == MoveCause::Cast);
+                let any = any.is_some_and(|p| self.allows_any_mana(p, m.obj));
                 m.became = self.move_object(m);
                 if let Some(new) = m.became {
                     self.find_on_stack(&allowed, m.obj, new);
+                    self.objects.get_mut(new).any_mana = any;
                     used.into_iter().for_each(|at| self.has_used_up(at));
                     self.join_combat(new, &mut m.joins);
                 }
@@ -2107,7 +2118,7 @@ impl Game {
             Event::DrawFromEmpty { player } => {
                 self.players[player.index()].drew_from_empty = true;
             }
-            Event::Tap { obj } => self.objects.get_mut(*obj).tapped = true,
+            Event::Tap { obj, .. } => self.objects.get_mut(*obj).tapped = true,
             Event::Untap { obj } => self.objects.get_mut(*obj).tapped = false,
             Event::AddMana { player, mana, .. } => {
                 self.players[player.index()].mana.extend(mana.iter().cloned());
@@ -2278,6 +2289,16 @@ impl Game {
                 self.show(&[*card], PlayerSet::ALL);
             }
             Event::SpellCast { spell } => {
+                let cast = |o: &ObjId| {
+                    let departed = self.object(*o).and_then(|o| o.departed.as_ref());
+                    departed.is_some_and(|d| d.became == Some(*spell))
+                };
+                let over = |e: &Lasting| matches!(&e.lasts, Lasts::UntilCast(o) if cast(o));
+                let over: Vec<_> = self.lasting.iter().map(over).collect();
+                if over.contains(&true) {
+                    let mut over = over.into_iter();
+                    self.lasting.retain(|_| !over.next().unwrap_or(false));
+                }
                 let by = self.obj(*spell).controller;
                 self.turn.cast.extend(by.map(|p| (p, *spell)));
                 if let Some(p) = by {

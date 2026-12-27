@@ -568,6 +568,44 @@ put on the stack (601.2a), and the spell keeps the ability when what gave it has
 | "The number of times it's been cast from the command zone this game" | `TimesLed(This)`; `CommanderCasts` is for all your commanders together |
 | "Choose two colors" | `ChooseWord(from: Any(Color), slot: "a"), ChooseWord(from: Any(Color), other_than: ["a"], slot: "b")` |
 | "Pay any amount of life" as an instruction, which isn't losing life | `ChooseNumber(max: Life(You), slot: "n"), MayPay(must: true, cost: [Life(Stored("n"))])` |
+| "Whenever you cast a kicked spell", "spend this mana only to cast kicked spells" | the filter `PaidFor("Kicker")`: `Casts(who: You, what: [PaidFor("Kicker")])`, `only: [Cast([PaidFor("Kicker")])]` |
+| "As long as it's attacking alone" | the filter `AttackingAlone` |
+| "A third of their life, rounded up" | `Share(of: Life(Slot("them")), parts: 3, up: true)` |
+| "Whenever you pay life" | `LosesLife(who: You, paid: true)` |
+| "Whenever this Equipment becomes attached to a creature", also as it enters | `Attached(what: [This], to: [Type(Creature)])`; the creature is `TriggeringOther` |
+| "During your last turn" | `during: YourLastTurn` |
+| "Three or more sources you controlled dealt damage this turn" | `Compare(HowMany(when: Damage(source: [ControlledBy(You)])), Ge, N(3))`: each is counted once, unlike `HowOften` |
+| "Return target card to the battlefield. If a creature enters this way, it enters with a +1/+1 counter on it" | `Rules(rules: [Replace(would: Enter(what: [Among(Target(0)), Type(Creature)]), does: [Counters(kind: "+1/+1")])])` before the `Move` |
+| "Each player secretly chooses a number. The players with the highest number lose that much life" | `ChooseNumber(who: Players, max: .., secret: true, slot: "n")`; what each chose is `NumberOf("n", <player>)`, those who chose like this are `All([Player, ChoseNumber("n", Eq, Most(of: Players, each: NumberOf("n", Slot("it"))))])` |
+| "Each player secretly chooses fame or money" | `ChooseWord(who: Players, from: Named(["fame", "money"]), secret: true, slot: "w")`; `All([Player, ChoseWord("w", "money")])` |
+| "You choose which creatures attack this turn", "you choose which creatures block this turn and how those creatures block" | `Rules(rules: [ChoosesCombat(attacks: true, blocks: true)])` |
+| "The next opponent in the chosen direction" | `ChooseWord(from: Named(["left", "right"]), slot: "way")`, `Toward("way", You)` |
+| "And mana of any type can be spent to cast that spell" | `any_mana: true` in `MayPlay` or `MayPlayFrom` |
+| "You may cast creature spells from your graveyard using their dash abilities" | `MayPlayFrom(from: Graveyard, what: [Type(Creature)], word: Dash)`, also in `MayCastFrom` |
+| "You may activate equip abilities any time you could cast an instant" | `AsThoughFlash(of: Abilities(activated_by: You, word: Equip))` |
+| "Spend only black mana on X" | `XOnly(Black)` as an ability of its own |
+| "Spend this mana only on costs that contain {X}" | `only: [ForX]` |
+| "Spend this mana only to turn creatures face up", "to foretell cards", "to unlock doors" | `only: [Special(of: TurnFaceUp, what: [Type(Creature)])]`, `Special(of: Foretell)`, `Special(of: Unlock)` |
+| "Whenever you tap an untapped creature an opponent controls" | `Tapped(what: [Type(Creature), ControlledBy(Opponents)], by: You)` |
+| "An opponent separates them into a face-down pile and a face-up pile" | `Piles(what: Slot("all"), by: Opponents, face_down: true, slot: "one", other: "two")`; whoever separates them has to have looked at them |
+| "Whenever you tap a land for mana of the chosen color" | `TappedForMana(what: [Type(Land), ControlledBy(You)], chosen: "color")`, also in `AddsMana` |
+| "You may exile a green card with mana value X from your hand rather than pay this spell's mana cost" | `AlternativeCost(cost: [Exile(what: [Color(Green), In(Hand), Other, ManaValue(Eq, X)])])` |
+| "Equip {X}, where X is its mana value"; "you may pay {X} rather than pay the mana cost, where X is that spell's mana value" | `Named(word: Equip, cost: [Generic(ManaValue(This))])`; `MayPayFor(.., cost: [Generic(ManaValue(This))])`, where `This` is the spell |
+| "Exile two creature cards from a single graveyard", "tap two creatures you control that share a creature type" as a cost | `Exile(what: [Type(Creature), In(Graveyard)], count: N(2), together: [SamePlayer])`, `TapUntapped(.., together: [ShareCreatureType])` |
+| "Can't attack you unless its controller pays {X}, where X is the number of counters on that creature" | `AttackCost(whom: You, cost: [Generic(AllCounters(Slot("it")))])`: `Slot("it")` is the creature, also in `BlockCost` |
+| "Whenever this creature is dealt 3 or more damage" | `Damage(source: [], to: [This])` with `together: true, least: 3`: all that is dealt at once counts together |
+| "The bottom card of your library" | `Bottom()`, or `Bottom(of: .., count: N(3))`, lowest first |
+| "Into its owner's library just beneath the top X cards" | `Move(what: Target(0), to: Library, beneath: X)` |
+| "Equal to its base power" | `BasePower(Target(0))`, `BaseToughness(..)` |
+| "With a mana ability" | the filter `HasManaAbility` |
+| "That its controller hasn't controlled continuously since the beginning of the turn", haste or not | the filter `NewlyControlled` |
+| "The total mana value of other spells you've cast this turn" | `HowMuch(when: Casts(who: You, what: [Other]))` |
+| "Choose a creature type other than Wall" | `ChooseWord(from: Any(CreatureType), except: [Subtype("Wall")], slot: "type")` |
+| "Until this card is cast from exile" | `until: CastFromExile(Now(This))` |
+| "The chosen color is green" | `Chose("color", "Green")` |
+| "You may play that card without paying its mana cost" | `MayPlay(what: Slot("it"), paying: Some([]))`, lands too |
+| "For each even result"; "if you rolled 6 exactly seven times" | `Rolled("roll", Even)`, `Odd`; `Compare(Rolled("roll", Is(Eq, 6)), Eq, N(7))`, after `RollDice(.., slot: "roll")` |
+| "This spell can't be copied" | `Cant(what: BeCopied([This]))` |
 | "Unattach this Equipment", "untap a tapped creature you control", "put a card from your hand on top of your library" (costs) | `Unattach(This)` (`Giver` in an ability that the Equipment gives); `UntapTapped(what: [Type(Creature)])`; `OnTop(what: [In(Hand), OwnedBy(You)])`, `OnBottom(..)` |
 
 A delayed or reflexive ability knows the numbers and words that the effect which created it had

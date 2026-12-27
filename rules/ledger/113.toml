@@ -137,6 +137,7 @@ tests = [
 hash = "f5a9040190d5"
 status = "implemented"
 code = [
+  "crates/engine/src/announce.rs::usable_by",
   "crates/engine/src/card.rs::def",
   "crates/engine/src/card.rs::hand",
   "crates/engine/src/layers.rs::has_effects_elsewhere",
@@ -171,11 +172,14 @@ code = [
   "crates/engine/src/card.rs::hand",
   "crates/engine/src/card.rs::within",
   "crates/engine/src/limits.rs::working_among",
+  "crates/engine/src/replace.rs::prepare",
 ]
 tests = [
   "crates/cards/tests/rules/commander.rs::abilities_in_the_command_zone",
+  "crates/cards/tests/rules/more_ways.rs::an_ability_in_exile",
   "crates/cards/tests/rules/outside.rs::retriever_phoenix",
   "crates/cards/tests/rules/wanted_costs.rs::less_from_the_command_zone",
+  "crates/cards/tests/rules/wanted_ways.rs::said_from_a_graveyard",
   "crates/cards/tests/rules/x.rs::a_trigger_in_the_graveyard",
 ]
 
@@ -230,10 +234,13 @@ tests = [
 hash = "848fdf7a8f85"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::zero",
+  "crates/engine/src/limits.rs::cant_be_copied",
   "crates/engine/src/limits.rs::cant_happen",
 ]
 tests = [
   "crates/cards/tests/rules/limits.rs::a_spell_that_cant_be_countered",
+  "crates/cards/tests/rules/more_ways.rs::a_spell_that_cant_be_copied",
 ]
 
 ["113.6h"]
