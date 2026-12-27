@@ -1,0 +1,20 @@
+// Rite of Flame | dcaf409d
+(name: "Rite of Flame", mana_cost: "{R}", types: [Sorcery], abilities: [Spell(effects: [AddMana([Red, Red]), AddManaOf(choices: These([Red]), count: Count(All([Named("Rite of Flame"), In(Graveyard)])))])])
+
+- the first
+me hand: Rite of Flame; Shock; Shock; Shock
+me lands: 1 Mountain
+cast Rite of Flame
+cast Shock -> opp
+cast Shock -> opp
+= me cant cast Shock
+= opp life 16
+
+- others in both graveyards
+me hand: Rite of Flame; Shivan Dragon
+me graveyard: Rite of Flame; Shock
+opp graveyard: Rite of Flame; Rite of Flame
+me lands: 2 Mountain
+cast Rite of Flame
+cast Shivan Dragon
+= me board Shivan Dragon

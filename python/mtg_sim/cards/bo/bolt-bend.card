@@ -1,0 +1,18 @@
+// Bolt Bend | 88085430
+(name: "Bolt Bend", mana_cost: "{3}{R}", types: [Instant], abilities: [CostChange(of: This, by: Less(mana: "{3}"), only_if: Exists([Type(Creature), Power(Ge, N(4)), ControlledBy(You)])), Spell(targets: [(what: [In(Stack), OneOf([Spell, TriggeredAbility, ActivatedAbility]), TargetCount(Eq, 1)])], effects: [ChangeTargets(what: Target(0), how: All)])])
+
+- a spell
+me: Craw Wurm
+me lands: 1 Mountain
+me hand: Bolt Bend
+opp hand: Lightning Bolt
+opp cast Lightning Bolt -> me ...
+cast Bolt Bend
+= opp life 17
+
+- an ability
+me hand: Bolt Bend
+opp: Prodigal Sorcerer
+opp activate Prodigal Sorcerer -> me ...
+cast Bolt Bend
+= opp life 19

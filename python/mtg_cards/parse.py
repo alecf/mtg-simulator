@@ -46,7 +46,8 @@ NUMBERS = {
             "thirteen",
         ]
     )
-} | {"a": 1, "an": 1, "fifteen": 15, "twenty": 20, "fifty": 50}
+} | {"a": 1, "an": 1, "fourteen": 14, "fifteen": 15, "sixteen": 16, "seventeen": 17,
+     "eighteen": 18, "nineteen": 19, "twenty": 20, "thirty": 30, "forty": 40, "fifty": 50}  # fmt: skip
 NUM = r"(?:\d+|X|that much|that many|" + "|".join(sorted(NUMBERS, key=len, reverse=True)) + ")"
 #: "Two or more", "no": see `Text.how_many`.
 MANY = (
@@ -193,6 +194,10 @@ def brings_up_others(effect: str) -> bool:
 #: Effects after which a target isn't where it was.
 LEAVES = ("Move(what: Target(", "Destroy(Target(", "DestroyForGood(Target(", "Counter(Target(",
           "ExileUntilLeaves(", "Act(act: Airbend, what: Target(")  # fmt: skip
+
+#: What a condition is that has gone to `Text.provided`: a fact about the event, which nothing changes
+#: later, so that it isn't asked again as the ability resolves.
+SETTLED = "SETTLED"
 
 Rule = Callable[["Text", "re.Match[str]"], list[str]]
 EFFECTS: list[tuple[re.Pattern[str], Rule]] = []
@@ -448,6 +453,16 @@ def words(text: str) -> list[str]:
     return re.split(r",? (?:and/or|or|and) (?!from )|, (?!(?:and )?from )", text)
 
 
+#: The name that a mode can have.
+MODE_NAME = r"^[A-Z][\w' ,!-]+ — "
+
+#: Forms of modal texts: what the head and the modes mean together, as a whole body. [CR 700.2]
+MODAL: list[Callable[[Text, str, list[str]], str | None]] = []
+
+#: How many modes are chosen, as the first parts of `Modes`, for a head and so many modes.
+HOW_MANY: list[Callable[[Text, str, int], str | None]] = []
+
+
 @dataclass
 class Text(State):
     """What has been read of one spell or ability."""
@@ -465,10 +480,13 @@ class Text(State):
     provided: list[str] = field(default_factory=list)
     #: "One or more": what happens at once makes it trigger once.
     together: bool = False
+    by_player: bool = False  # What is `together` is so for each player.
     #: Where the ability has to work, if not on the battlefield.
     works_in: str | None = None
     #: Whether what is being read can say that: "if this card is in your graveyard".
     can_say_where: bool = False
+    #: Whether what is being read is asked about an event, and may be a fact about it: `SETTLED`.
+    can_settle: bool = False
     #: What limits how often it triggers, if the event says so.
     per_turn: bool = False
     #: "It" has changed zones, so where it is now has to be asked for.
@@ -1086,6 +1104,8 @@ class Text(State):
                     raise Refused(text)  # The rest would happen even if they don't.
                 if sep in (" and ", ", and ") and re.match(r"[^.]*\bunless\b", rest):
                     raise Refused(text)  # Perhaps only if both aren't to happen.
+                if sep not in (". ", ".", " ") and re.match(r"[Yy]ou and [^.]+? each ", clause):
+                    raise Refused(text)  # Each of them does what comes then, too.
                 if sep.startswith((",", " and")) and ELSE.search(clause):
                     raise Refused(text)  # Both are what happens then.
                 time = OPENS.match(clause) if sep in (" and ", ", and ") else None
@@ -1122,6 +1142,13 @@ class Text(State):
                 made = goes_on(state, clause, found, new)
                 for f in AFTER:
                     f(state, clause, found)
+                if rest and "to: Battlefield" in str(found) and "Delayed(" in found[-1]:
+                    # It isn't there yet, and is another object once it is.
+                    refers_to_it = re.match(
+                        r"(?:(?:Then )?(?:That|Those|The) [a-z]+|It|They)\b", rest
+                    )
+                    if refers_to_it:
+                        raise Refused(clause)
                 if rest:
                     # "Search your library for a card, reveal it, put it into your hand".
                     if sep == ", " and not (LISTED.match(rest) or in_a_row(clause, rest)):
@@ -1213,15 +1240,22 @@ class Text(State):
     def modal(self, head: str, options: list[str]) -> str:
         if all(ROW.fullmatch(o) for o in options):
             return self.finish(self.results(head, options))
+        for form in MODAL:
+            if found := form(self, head, options):
+                return found
         limits = self.how_many_modes(head, len(options))
         if "by: " in limits:
             self.that_player = 'Slot("chooser")'
         bodies = []
         for o in options:
             t = self.copy()
-            o = re.sub(r"^[A-Z][\w' ,!-]+ — ", "", o)
+            o = re.sub(MODE_NAME, "", o)
+            if self.spell:
+                o = re.sub(r"\bThis spell deals\b", "~ deals", o)
             if m := re.fullmatch(rf"\+ ({MANA}) — (.+)", o):
                 bodies.append(f'(cost: [Mana("{m[1]}")], {t.body(m[2])[1:]}')
+            elif m := re.fullmatch(r"((?:\{P\})+) — (.+)", o):
+                bodies.append(f"(paws: {len(m[1]) // 3}, {t.body(m[2])[1:]}")
             else:
                 bodies.append(t.body(o))
             self.used_x |= t.used_x
@@ -1237,7 +1271,13 @@ class Text(State):
             if there != 2 and least == "2" or not name or not name[1]:
                 raise failed
             return f'if_paid: (name: "{name[0]}", min: {least}, max: {there}), '
+        for form in HOW_MANY:
+            if found := form(self, head, there):
+                return found
         again = " You may choose the same mode more than once."
+        if m := re.fullmatch(rf"Choose up to ({NUM}) \{{P\}} worth of modes\.{again}", head):
+            most = NUMBERS[m[1]]
+            return f"min: 0, max: {most}, repeat: true, paws: {most}, "
         m = re.fullmatch(
             r"(Choose|An opponent chooses) ([a-z ]+?)(?: —|\.)", head.replace(again, "")
         )
@@ -1975,11 +2015,11 @@ class Text(State):
             except Refused as e:
                 failed = failed if str(failed).startswith("clause") else e
                 continue
-            if t.provided:
-                extra += f"provided: {both(t.provided)}, "
+            count_at_once(t, when)
             # What several sources deal to it at once is damage it is dealt once. [CR 603.2c]
             once = " dealt " in event and re.fullmatch(DEALT_ONCE, when) and not t.provided
             extra += "together: true, " if t.together or once else ""
+            extra += "by_player: true, " if t.by_player else ""
             if t.per_turn:
                 if "per_turn" in extra:
                     raise Refused(text)
@@ -1988,12 +2028,15 @@ class Text(State):
             if effect.startswith("if "):
                 for c in re.finditer(", ", effect.partition("\n")[0]):
                     u = t.copy()
-                    u.can_say_where = True
+                    u.can_say_where = u.can_settle = True
                     try:
-                        only_if = f"only_if: {u.condition(effect[3 : c.start()])}, "
+                        asked = u.condition(effect[3 : c.start()])
+                        if asked != SETTLED and u.provided != t.provided:
+                            raise Refused("what is asked when")
                     except Refused as e:
                         failed = e
                         continue
+                    only_if = "" if asked == SETTLED else f"only_if: {asked}, "
                     if re.search(r"^if (?:~|this card) is in your ", effect):
                         # "You may return it": what has been mentioned last.
                         u.it, u.moved, u.unclear = "This", False, False
@@ -2002,9 +2045,11 @@ class Text(State):
                     break
                 else:
                     raise failed
+            if t.provided:
+                extra = f"provided: {both(t.provided)}, {extra}"
             effect = t.from_graveyard(effect)
             extra += f"zone: {t.works_in}, " if t.works_in else ""
-            t.can_say_where = False
+            t.can_say_where = t.can_settle = False
             if "\n" in effect:
                 head, *options = effect.split("\n")
                 body = t.modal(head[:1].upper() + head[1:], [o.removeprefix("• ") for o in options])
@@ -2137,7 +2182,7 @@ class Text(State):
         whens = [t.event(part) for t, part in zip(states, parts, strict=True)]
         first = states[0]
         for t in states[1:]:
-            if (t.provided, t.together, t.works_in, t.per_turn, t.moved) != (
+            if t.by_player or (t.provided, t.together, t.works_in, t.per_turn, t.moved) != (
                 first.provided, first.together, first.works_in, first.per_turn, first.moved
             ):  # fmt: skip
                 raise Refused(p)
@@ -2302,6 +2347,8 @@ class Text(State):
                 return f"Sacrifices(who: {who}, what: [This])"
             what = self.some(m[1])
             self.it = None if self.together else "Triggering"
+            if self.together and who != "You":
+                raise Refused(p)  # Once for each player who does it.
             return f"Sacrifices(who: {who}, what: {listing(what)})"
         if m := re.fullmatch(
             r"(discards?|cycles?|cycles? or discards?) (?:(a|another|one or more) (?:(.+) )?cards?|this card)",
@@ -2321,6 +2368,7 @@ class Text(State):
             if m[2] == "another":
                 what.append("Other")
             self.together = m[2] == "one or more"
+            self.by_player = self.together and who != "You"  # Once for each who does it.
             self.it, self.moved = (None if self.together else "Triggering"), True
             f = f", what: {listing(what)}" if what else ""
             # Cycling a card is discarding it. [CR 702.29d]
@@ -3165,7 +3213,7 @@ def fight(t: Text, m: re.Match[str]) -> list[str]:
 @rule(r"sacrifice (~|it|that (?:creature|permanent|artifact|land|enchantment|token))")
 def sacrifice_this(t: Text, m: re.Match[str]) -> list[str]:
     what = t.thing(m[1])
-    if t.moved:
+    if t.moved and (m[1] == "it" or t.it in (None, "This")):
         raise Refused("it has left")
     return [f"Sacrifice(who: You, what: [{'This' if what == 'This' else f'Among({what})'}])"]
 
@@ -3488,6 +3536,10 @@ def instead(t: Text, m: re.Match[str]) -> list[str]:
     if made and len(made) == len(too):
         for name, new in zip(too, made, strict=True):
             other = [e.replace(f'"{name}"', f'"{new}"') for e in other]
+    if " becomes " in m[1] and re.search(r"\b(?:it|that [a-z]+) has ", text):
+        raise Refused("what else it becomes")
+    if not usual or not other:  # Only a target is chosen.
+        raise Refused(m[0])
     kind = [re.match(r"\w+", e[0]) for e in (usual, other)]
     # It does the same with another number, or the same and then more. If it does something else,
     # it has to be clear how much of what was said before is replaced.
@@ -3513,6 +3565,8 @@ def instead(t: Text, m: re.Match[str]) -> list[str]:
     t.targets, t.players = then.targets, then.players
     t.slots, t.used_x = max(t.slots, then.slots), t.used_x or then.used_x
     t.gone |= any(f.startswith(LEAVES) for f in [*usual, *other])
+    # What was found or made is one thing or another from here on.
+    t.seen = t.these = t.made = None
     return [f"If(cond: {cond}, then: {listing(other)}, or_else: {listing(usual)})"]
 
 
@@ -3633,6 +3687,12 @@ def in_order(line: str) -> str:
 ROW = re.compile(r"(\d+)(?:(?:[—–-]| or )(\d+)|(\+))? (?:\||—) (.+)")
 
 
+#: A paragraph that replaces what the one before it says.
+INSTEAD_IF = re.compile(
+    r"(?:[A-Z][\w' ]+ — )?(?!(?:If|When|Whenever|At|As) )[^.\"]+ instead if [^.\"]+\.(?: [^\n]+)?"
+)
+
+
 def if_first(m: re.Match[str]) -> str:
     """[ability word], [this] instead if [that]."""
     return f"{m[1]}If {m[3]}, {m[2][:1].lower()}{m[2][1:]} instead."
@@ -3652,6 +3712,10 @@ def lines_of(text: str) -> list[str]:
         text,
         flags=re.M,
     )
+    text = re.sub(r"^(?=(?:\{P\})+ — )", "• ", text, flags=re.M)
+    if m := re.search(r"^As an additional cost to cast this spell, you may (collect evidence|behold an? \w+)", text, re.M):  # fmt: skip
+        done = "evidence was collected" if m[1][0] == "c" else rf"a{m[1][8:]} was beheld"
+        text = re.sub(rf"(?i)\b{done}\b", "this spell's additional cost was paid", text)
     lines: list[str] = []
     for line in filter(None, (x.strip() for x in text.split("\n"))):
         # So does what happens before the fight that is told of there.
@@ -3661,6 +3725,9 @@ def lines_of(text: str) -> list[str]:
         # Modes belong to what is before them.
         if (line.startswith("•") or ROW.fullmatch(line)) and lines:
             lines[-1] += "\n" + line
+        elif lines and INSTEAD_IF.fullmatch(line) and not re.search(r"[:\n]", lines[-1]):
+            # "Threshold — [Effect] instead if ..." is about the paragraph before it.
+            lines[-1] += " " + re.sub(r"^[A-Z][\w' ]+ — ", "", line)
         else:
             lines.append(line)
     # "Add {B}{B}{B}{B}{B} instead if there are seven or more cards in your graveyard."
@@ -4183,7 +4250,7 @@ def paid_is_there(found: list[str]) -> None:
         name = 'name: "extra"' if word == "extra" else f"word: {word},"
         if f'Paid("{word}")' in text and name not in text:
             raise Refused(f"{word} wasn't there to be paid")
-    if 'name: "extra"' in text and 'Paid("extra")' not in text:
+    if 'name: "extra"' in text and text.count('"extra"') < 2:
         raise Refused("what the optional cost is for")
     if "Was(Foretold)" in text and "word: Foretell" not in text:
         raise Refused("foretold")
@@ -5244,8 +5311,12 @@ def against(t: Text, p: str) -> list[str]:
     for `rule_about`."""
     if m := re.fullmatch(r"(.+) with (lesser|greater) power", p):
         cmp = "Lt" if m[2] == "lesser" else "Gt"
-        return [*Text(t.cards).filters(m[1]), f"Power({cmp}, Power(ITSELF))"]
-    return Text(t.cards).filters(p)
+        return [*against(t, m[1]), f"Power({cmp}, Power(ITSELF))"]
+    own = Text(t.cards)
+    found = own.filters(p)
+    if own.targets or own.players:
+        raise Refused(f"targets in {p!r}")
+    return found
 
 
 def rule_about(rule: str, what: str) -> str:
@@ -5783,7 +5854,8 @@ def given_static(cards: Parser, line: str) -> list[str]:
         raise Refused(f"while it is cast: {line!r}")
     unless = re.fullmatch(r"(.+ can't (?:attack|block|attack or block)) unless (.+)", shown)
     if unless and not cond:
-        cond, shown = f"Not({Text(cards).condition(unless[2])})", unless[1]
+        u = Text(cards, it=static_subject(unless[1]))
+        cond, shown = f"Not({u.condition(unless[2])})", unless[1]
     failed, it = Refused(f"static {line!r}"), t.it
     for who, said in split_verb(show(shown, quotes)):
         try:
@@ -5906,6 +5978,13 @@ TIMES = {
 }  # fmt: skip
 
 
+def count_at_once(t: Text, when: str) -> None:
+    """After "one or more creatures attack", "that many" is how many of them did. [CR 603.2c]"""
+    each = r"(?:Moves|Attacks|Sacrifices|Discards|Mills|Tapped|Untapped)\((?:(?! \w+\(what:).)*"
+    if t.together and t.much is None and re.fullmatch(each, when):
+        t.much = "Count(Triggering)"
+
+
 def limits(t: Text, effect: str) -> tuple[str, str]:
     """Takes what limits an ability from the end of its text: when it can be activated, how often,
     and by whom."""
@@ -5945,7 +6024,10 @@ def limits(t: Text, effect: str) -> tuple[str, str]:
             elif part in TIMES:
                 conditions.append(TIMES[part])
             elif part.startswith("if "):
-                conditions.append(t.copy().condition(part.removeprefix("if ")))
+                u = t.copy()
+                u.can_say_where = True
+                conditions.append(u.condition(part.removeprefix("if ")))
+                t.works_in = t.works_in or u.works_in
             else:
                 raise Refused(f"limits {part!r}")
     order = ("sorcery_speed", "as_instant", "per_turn", "only_if", "once", "anybody")
@@ -5981,7 +6063,7 @@ def not_paid(effect: str, paid: dict[str, str]) -> str:
     if not m or re.search(r"\bits?\b|\btarget\b|~ or\b|\ban? \w+ (?:card|creature)\b", m[1]):
         return effect
     if re.search(
-        r"(?i)\b(?:the top|cards? from|choose|create|search|reveal|exile|for each)\b", m[1]
+        r"(?i)\b(?:the top|cards? from|chooses?|create|search|reveal|exile|for each)\b", m[1]
     ):
         return effect  # That is one of these.
     if len(paid) != 1 or "that" in m[3]:
@@ -6258,6 +6340,8 @@ def where_any_x(t: Text, m: re.Match[str]) -> list[str]:
     before = len(t.targets)
     t.has_x = True
     found = t.effects(f"{m[1]}{m[3] or ''}.")
+    if "Delayed(" in str(found):
+        raise Refused("when X is worked out")
     t.has_x = t.used_x = False
     x = r'(?<![\w"{])X(?![\w"}])'
     if value != "X":
@@ -7013,6 +7097,10 @@ class Parser(Card):
         else:
             effect, extra = limits(t, effect)
         paid, zone = t.cost(cost)
+        if t.works_in:
+            if zone not in ("Battlefield", t.works_in):
+                raise Refused(line)
+            zone = t.works_in
         t.paid_for = paid_things(paid)
         if some_x and not re.search(r"\bX\b", str(paid)):
             raise Refused("X means nothing")
@@ -7409,6 +7497,9 @@ class Parser(Card):
             r"^(?:~ enters tapped\. )?As (?:~|it) enters(?: or is turned face up)?, "
             r"choose an? ((?:creature |basic land |land )?type|color)\b", self.about, re.M
         )  # fmt: skip
+        # "Choose black or red", "choose Island or Swamp": one of those named.
+        one = r"^As ~ enters, choose (?:([A-Z]\w+)|(?:white|blue|black|red|green))(?:, [\w, ]+?,)? or \w+\."
+        found += ["type" if m[1] else "color" for m in re.finditer(one, self.about, re.M)]
         return found
 
     def special(self, line: str) -> list[str] | None:
@@ -7548,9 +7639,17 @@ class Parser(Card):
                 [e for h, *rows in parts for e in (t.results(h, rows) if rows else t.effects(h))]
             )
         elif any("\n" in s for s in said):
+            at, *others = [i for i, s in enumerate(said) if "\n" in s]
+            head, options = split_modes(said[at])
             if len(said) > 1:
-                raise Refused("modes and more")
-            body = t.modal(*split_modes(said[0]))
+                # With a single mode, what is said around it is done with whichever it is.
+                if not re.fullmatch(r"Choose one(?: —|\.)", head) or others:
+                    raise Refused("modes and more")
+                options = [
+                    " ".join([*said[:at], re.sub(MODE_NAME, "", o), *said[at + 1 :]])
+                    for o in options
+                ]
+            body = t.modal(head, options)
         else:
             body = t.finish([e for s in said for e in t.effects(s)])
         return body, t.used_x

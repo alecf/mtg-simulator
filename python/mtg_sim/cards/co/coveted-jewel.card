@@ -1,0 +1,31 @@
+// Coveted Jewel | def387cc
+(name: "Coveted Jewel", mana_cost: "{6}", types: [Artifact], abilities: [Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [Draw(who: You, count: N(3))])), Activated(cost: [Tap], body: (effects: [AddManaOf(choices: AnyColor, count: N(3), same: true)])), Triggered(when: Unblocked(what: [Type(Creature), ControlledBy(Opponents), AttackingWhom(You)]), together: true, by_controller: true, body: (effects: [Draw(who: Controller(Triggering), count: N(3)), Lasting(what: This, does: [Control(Controller(Triggering))], until: Forever), Untap(This)]))])
+
+- two of them get through
+me: Coveted Jewel (tapped); Wall of Omens
+opp: Hill Giant; Memnite; Goblin Piker
+opp library: 9 Shock
+start: opp main
+opp attack Hill Giant; Memnite; Goblin Piker | Wall of Omens blocks Hill Giant
+= opp hand Shock; Shock; Shock
+= opp board Hill Giant; Memnite; Goblin Piker; Coveted Jewel
+= Coveted Jewel untapped
+to my main
+= opp board has Coveted Jewel
+
+- blocked
+me: Coveted Jewel; Wall of Omens
+opp: Hill Giant
+start: opp main
+opp attack Hill Giant | Wall of Omens blocks Hill Giant
+= me board Coveted Jewel; Wall of Omens
+= opp hand none
+
+- a planeswalker, or my own attack
+me: Coveted Jewel; Jace Beleren (loyalty 5); Memnite
+opp: Hill Giant
+attack Memnite
+= me board has Coveted Jewel
+to opp main
+opp attack Hill Giant at Jace Beleren
+= me board has Coveted Jewel

@@ -1,0 +1,28 @@
+// Oviya, Automech Artisan | eb1c331a
+(name: "Oviya, Automech Artisan", mana_cost: "{3}{G}", supertypes: [Legendary], types: [Creature], subtypes: ["Human", "Artificer"], power: 1, toughness: 2, abilities: [Static(what: [Type(Creature), AttackingWhom(Opponents)], does: [Gain([Keyword(Trample)])]), Activated(cost: [Mana("{G}"), Tap], body: (effects: [Choose(from: [In(Hand), OwnedBy(You), OneOf([Type(Creature), Subtype("Vehicle")])], min: N(0), slot: "it"), Move(what: Slot("it"), to: Battlefield, slot: "it"), If(cond: Is(Slot("it"), [Type(Artifact)]), then: [PutCounters(kind: "+1/+1", count: N(2), on: Slot("it"))])]))])
+
+- an artifact creature
+me: Oviya, Automech Artisan
+me hand: Memnite; Hill Giant; Bonesplitter
+activate Oviya, Automech Artisan -> Memnite
+= Memnite 3/3
+= me hand Bonesplitter; Hill Giant
+= me untapped 19
+
+- another
+me: Oviya, Automech Artisan
+me hand: Memnite; Hill Giant
+activate Oviya, Automech Artisan -> Hill Giant
+= Hill Giant 3/3
+
+- nothing
+me: Oviya, Automech Artisan
+me hand: Memnite
+activate Oviya, Automech Artisan -> none
+= me hand Memnite
+
+- a Vehicle
+me: Oviya, Automech Artisan
+me hand: Smuggler's Copter
+activate Oviya, Automech Artisan -> Smuggler's Copter
+= Smuggler's Copter +1/+1 2

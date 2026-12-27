@@ -1,0 +1,10 @@
+// Sage's Reverie | 5b49ef9b
+(name: "Sage's Reverie", mana_cost: "{3}{W}", types: [Enchantment], subtypes: ["Aura"], abilities: [Enchant([Type(Creature)]), Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [Draw(who: You, count: Count(All([Subtype("Aura"), ControlledBy(You), AttachedTo([Type(Creature)])])))])), Static(what: [Among(Host(This))], does: [Boost(power: Count(All([Subtype("Aura"), ControlledBy(You), AttachedTo([Type(Creature)])])), toughness: Count(All([Subtype("Aura"), ControlledBy(You), AttachedTo([Type(Creature)])])))])])
+
+- three Auras, one on a land
+me: Hill Giant; Memnite; Mishra's Factory; Rancor (on Memnite); Holy Strength (on Hill Giant); Wild Growth (on Mishra's Factory)
+opp: Rancor (on Memnite)
+me hand: Sage's Reverie
+cast Sage's Reverie -> Hill Giant
+= me hand Wastes; Wastes; Wastes
+= Hill Giant 7/8

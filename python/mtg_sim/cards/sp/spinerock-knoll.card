@@ -1,0 +1,24 @@
+// Spinerock Knoll | 7e806f52
+// despite: CastFree is an offer
+(name: "Spinerock Knoll", types: [Land], abilities: [Named(word: Hideaway, n: N(4)), Replace(would: Enter(), does: [Tapped]), Activated(cost: [Tap], body: (effects: [AddMana([Red])])), Activated(cost: [Mana("{R}"), Tap], body: (effects: [ForEach(what: Opponents, slot: "they", do: [If(cond: Compare(DamageTaken(Slot("they")), Ge, N(7)), then: [Remember(slot: "enough", value: DamageTaken(Slot("they")))])]), If(cond: Compare(Stored("enough"), Ge, N(7)), then: [CastFree(what: Linked("exiled"), play: true)])]))])
+
+- seven damage
+me: Colossal Dreadmaw; Memnite
+me hand: Spinerock Knoll
+me library: Shock; Colossal Dreadmaw; Hill Giant; Ornithopter
+play Spinerock Knoll -> Colossal Dreadmaw
+to my main
+attack Colossal Dreadmaw; Memnite
+= opp life 13
+activate Spinerock Knoll -> Colossal Dreadmaw
+= me board Colossal Dreadmaw; Colossal Dreadmaw; Memnite; Spinerock Knoll
+
+- six
+me: Colossal Dreadmaw
+me hand: Spinerock Knoll
+me library: Shock; Colossal Dreadmaw; Hill Giant; Ornithopter
+play Spinerock Knoll -> Colossal Dreadmaw
+to my main
+attack Colossal Dreadmaw
+activate Spinerock Knoll
+= me board Colossal Dreadmaw; Spinerock Knoll
