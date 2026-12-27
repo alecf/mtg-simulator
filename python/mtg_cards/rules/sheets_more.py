@@ -30,6 +30,24 @@ WHILE_YOURS = "While(Exists([This, ControlledBy(You)]))"
 # ---- When something is done ----
 
 
+#: What comes before the instructions of a sentence: "Whenever this creature attacks, ".
+HEAD = re.compile(
+    r"(?:(?:[^.:\"\n]+ — )?(?:When|Whenever|At) [^,.\"\n]+, |[^.\"\n]+: |[^.,:\"\n]+ — |• )?(?:[Tt]hen )?"
+)
+
+
+def all_of_it(t: Text, said: str) -> bool:
+    """Whether this is all that a sentence says to do. "Gain 2 life and draw a card if ...": who knows
+    whether that is about both."""
+    found = [*re.finditer(re.escape(said), t.cards.about, re.I)]
+    for one in found:
+        before = re.split(r"(?<=\.) |\n|\"", t.cards.about[: one.start()])[-1]
+        after = t.cards.about[one.end() :]
+        if not HEAD.fullmatch(before) or re.match(r",| and\b", after):
+            return False
+    return bool(found)
+
+
 @rule(r"([^.\"]+?) if ((?!able\b)[^.\"]+)")
 def if_so(t: Text, m: re.Match[str]) -> list[str]:
     """ "Draw a card if you control a Wizard"."""
@@ -37,9 +55,7 @@ def if_so(t: Text, m: re.Match[str]) -> list[str]:
         raise Refused(m[0])
     if re.search(r"\b(?:instead|this way|unless)\b", m[2]) or (paid(m[2]) and "target" in m[1]):
         raise Refused(m[0])
-    # "Gain 2 life and draw a card if ...": who knows whether that is about both.
-    here = re.escape(m[0])
-    if re.search(rf"(?:\band|\bthen|,) {here}|{here}(?:,| and\b)", t.cards.about, re.I):
+    if not all_of_it(t, m[0]):
         raise Refused(m[0])
     before = deepcopy(t)
     found = t.clause(m[1])
