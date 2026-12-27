@@ -339,6 +339,7 @@ tests = [
   "crates/cards/tests/rules/newer.rs::whirlwind_technique",
   "crates/cards/tests/rules/permissions.rs::casting_several_spells_during_resolution",
   "crates/cards/tests/rules/totals.rs::a_free_spell_costing_more",
+  "python/tests/test_rules_statics_rare.py::test_spells_that_cost_nothing",
 ]
 
 ["118.9a"]

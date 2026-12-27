@@ -158,6 +158,8 @@ tests = [
   "crates/cards/tests/rules/replacing.rs::losing_life_instead",
   "crates/cards/tests/rules/replacing.rs::regenerating",
   "crates/cards/tests/rules/replacing.rs::rest_in_peace",
+  "python/tests/test_rules_statics_rare.py::test_an_instant_from_the_graveyard_is_exiled",
+  "python/tests/test_rules_statics_rare.py::test_what_does_not_untap",
 ]
 
 ["614.7"]
@@ -329,6 +331,7 @@ tests = [
   "crates/cards/tests/rules/fine_points.rs::the_order_of_a_copy",
   "crates/cards/tests/rules/interactions.rs::entering_under_humility",
   "crates/cards/tests/rules/tokens.rs::a_token_that_would_enter_specially_does_not_come_back",
+  "python/tests/test_rules_statics.py::test_counters_for_opponents_who_lost_life",
   "python/tests/test_rules_statics.py::test_tapped_only_for_the_opponents",
   "python/tests/test_rules_statics.py::test_what_only_others_enter_with",
 ]
@@ -352,6 +355,8 @@ tests = [
   "crates/cards/tests/rules/entering.rs::watery_grave",
   "crates/cards/tests/rules/fine_points.rs::what_is_copied_is_chosen_at_once",
   "crates/cards/tests/rules/making.rs::mana_of_another_type",
+  "python/tests/test_rules_statics_rare.py::test_a_land_to_discard",
+  "python/tests/test_rules_statics_single.py::test_as_many_as_are_sacrificed",
 ]
 
 ["614.12b"]

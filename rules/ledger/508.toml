@@ -149,6 +149,7 @@ tests = [
   "crates/cards/tests/rules/declaring.rs::paying_to_attack",
   "crates/cards/tests/rules/second_look.rs::a_cost_for_each_tapped_creature",
   "crates/cards/tests/rules/two_headed.rs::costs_of_a_combined_attack",
+  "python/tests/test_rules_statics_rare.py::test_a_land_for_an_attack",
 ]
 
 ["508.1i"]

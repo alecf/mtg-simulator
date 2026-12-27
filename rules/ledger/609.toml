@@ -51,6 +51,7 @@ tests = [
   "crates/cards/tests/rules/permissions.rs::mana_of_any_color",
   "crates/cards/tests/rules/protecting.rs::everlasting_torment",
   "crates/cards/tests/rules/protecting.rs::glaring_spotlight",
+  "python/tests/test_rules_statics_single.py::test_hexproof_that_does_not_help",
 ]
 
 ["609.4a"]

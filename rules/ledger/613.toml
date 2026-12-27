@@ -88,6 +88,7 @@ tests = [
   "crates/cards/tests/rules/layers.rs::keyword_counters_and_losing_abilities",
   "crates/cards/tests/rules/layers.rs::losing_all_abilities",
   "crates/cards/tests/rules/stickers.rs::abilities_on_stickers",
+  "python/tests/test_rules_statics_rare.py::test_a_creature_that_becomes_a_land",
 ]
 
 ["613.1g"]

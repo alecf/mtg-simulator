@@ -534,6 +534,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/protecting.rs::hexproof",
+  "python/tests/test_rules_statics_single.py::test_hexproof_that_does_not_help",
 ]
 
 ["702.11c"]
@@ -777,6 +778,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/protecting.rs::lifelink",
   "crates/cards/tests/rules/protecting.rs::lifelink_from_a_graveyard",
+  "python/tests/test_rules_statics.py::test_spells_with_lifelink",
 ]
 
 ["702.15c"]
@@ -1784,6 +1786,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/keyword_costs.rs::cycling",
+  "python/tests/test_rules_statics.py::test_cards_in_hand_that_have_cycling",
 ]
 
 ["702.29b"]
@@ -3703,6 +3706,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/protecting.rs::boon_reflection_wither_and_lifelink",
   "crates/cards/tests/rules/protecting.rs::wither",
+  "python/tests/test_rules_statics_rare.py::test_damage_that_withers",
 ]
 
 ["702.80b"]
@@ -3869,6 +3873,7 @@ tests = [
   "crates/cards/tests/rules/spell_keywords.rs::cascade",
   "crates/cards/tests/rules/spell_keywords.rs::cascade_without_a_card",
   "crates/cards/tests/rules/spell_keywords.rs::the_first_sliver",
+  "python/tests/test_rules_statics_rare.py::test_the_first_spell_has_cascade",
 ]
 
 ["702.85b"]
