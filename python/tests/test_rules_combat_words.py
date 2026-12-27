@@ -54,8 +54,7 @@ ME = T.Player(0)
         (
             "~ deals damage to each player equal to the number of lands they control.",
             SPELL,
-            'ForEach(what: Players, slot: "each", do: [Damage(to: Slot("each"), '
-            'amount: Count(All([Type(Land), ControlledBy(Slot("each"))])))])',
+            'Damage(to: Players, amount: Count(All([Type(Land), ControlledBy(Slot("them"))])))',
         ),
         (
             "Whenever a creature with flying attacks you or a planeswalker you control, ~ deals "

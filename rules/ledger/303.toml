@@ -157,6 +157,7 @@ tests = [
   "crates/cards/tests/rules/details.rs::an_aura_with_nothing_to_enchant",
   "crates/cards/tests/rules/keeping.rs::asinine_antics",
   "crates/cards/tests/rules/keeping.rs::tokens_that_are_attached",
+  "python/tests/test_audit_read7.py::test_an_aura_that_can_not_enchant_it_does_not_enter",
 ]
 
 ["303.4j"]
