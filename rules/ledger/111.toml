@@ -103,10 +103,12 @@ hash = "8e33434f8ef8"
 status = "implemented"
 code = [
   "crates/engine/src/frame.rs::state_based_actions",
+  "crates/engine/src/replace.rs::apply_to",
   "crates/engine/src/resolve.rs::cards_from_top",
 ]
 tests = [
   "crates/cards/tests/rules/more_ways.rs::tokens_on_top_of_a_library",
+  "crates/cards/tests/rules/small_words.rs::tokens_are_exiled_instead",
   "crates/cards/tests/rules/tokens.rs::a_token_dies",
   "crates/cards/tests/rules/unnoticed.rs::a_token_is_no_card",
   "crates/cards/tests/rules/variant_corners.rs::anteing_a_token",

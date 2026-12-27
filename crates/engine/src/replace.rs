@@ -1183,6 +1183,12 @@ impl Game {
                     }
                 }
                 Instead::To { zone, reveal, bottom, shuffle } => {
+                    // A token that is created anywhere else ceases to exist at once. [CR 111.7]
+                    if matches!(item.event, Event::CreateToken { .. }) && *zone != Zone::Battlefield
+                    {
+                        (stays, used) = (false, 1);
+                        continue;
+                    }
                     let Event::Move(m) = &mut item.event else { continue };
                     used = 1;
                     // The other cards go where they would have gone. [CR 903.9c]

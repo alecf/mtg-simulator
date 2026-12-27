@@ -216,6 +216,7 @@ impl Scope {
             | Value::TypesAmong(r)
             | Value::PermanentTypesAmong(r)
             | Value::BasicLandTypes(r)
+            | Value::CreatureTypesAmong(r)
             | Value::Counters(_, r)
             | Value::AllCounters(r)
             | Value::XOf(r)
@@ -678,6 +679,12 @@ impl Game {
                 let types = all.flat_map(|o| self.chars(o).subtypes.iter());
                 let colors = types.filter_map(|t| t.basic_land_color());
                 colors.fold(ColorSet::EMPTY, |all, c| all.union(EnumSet::of(&[c]))).len() as i32
+            }
+            Value::CreatureTypesAmong(r) => {
+                let all = self.refs(r, s).into_iter().filter_map(Entity::object);
+                let types = all.flat_map(|o| self.chars(o).subtypes.iter());
+                let types = types.filter(|t| t.kind() == SubtypeKind::Creature);
+                types.collect::<std::collections::BTreeSet<_>>().len() as i32
             }
             Value::Highest(stat, r) => self.stats(*stat, r, s).max().unwrap_or(0),
             Value::Lowest(stat, r) => self.stats(*stat, r, s).min().unwrap_or(0),
@@ -1702,6 +1709,9 @@ impl Game {
                 Ability::Triggered(t) => t.is_mana_ability(),
                 _ => false,
             }),
+            Filter::HasActivatedAbility { but_mana } => {
+                c.activated().any(|(_, a)| !but_mana || !a.is_mana_ability())
+            }
             Filter::Paired => o.paired.is_some(),
             Filter::AttackingWhom(r) => {
                 let whom = self.refs(r, s);

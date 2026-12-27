@@ -145,6 +145,7 @@ tests = [
   "crates/cards/tests/rules/making.rs::cavern_of_souls",
   "crates/cards/tests/rules/more_ways.rs::whether_a_color_was_chosen",
   "crates/cards/tests/rules/phasing.rs::shimmer",
+  "crates/cards/tests/rules/small_words.rs::the_last_chosen_player",
   "crates/cards/tests/rules/wanted_extra.rs::another_color",
   "crates/cards/tests/rules/wanted_last.rs::an_emblem_knows_the_word",
   "crates/cards/tests/rules/wanted_too.rs::a_chosen_card_type",

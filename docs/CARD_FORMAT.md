@@ -320,6 +320,9 @@ Basic lands need no ability: a basic land type brings its own (305.6).
 | What an instant or sorcery does | `Spell(body)` |
 | "[Cost]: [effect]" | `Activated(cost, body, ...)` |
 | "Any player may activate this ability" | `Activated(cost, anybody: true, body)`; `You` is whoever activates it |
+| "Any player may activate this ability but only if [this spell] is on the stack" | `Activated(cost, zone: Stack, anybody: true, body)` |
+| "Destroy target creature of an opponent's choice they control" | `Activated(opponent: "they", body: (targets: [(what: [Type(Creature), ControlledBy(Slot("they"))], by: Slot("they"))], ..))`: it can be activated if there is a target for one of them |
+| "Target opponent who controls more creatures than you do as you activate this ability" | `(what: [Opponent], as_chosen: [Controls([Type(Creature)], Gt, Count(..))])`: neither asked as it resolves nor of a new target |
 | "When/Whenever/At ..." | `Triggered(when, only_if, body, ...)`; `only_if` is an intervening "if" |
 | "[These] get/have/are/lose ..." | `Static(what, does, only_if)` |
 | "[This]'s power is equal to ...", changeling | `Defines(does)` (characteristic-defining, 604.3) |
@@ -490,6 +493,7 @@ put on the stack (601.2a), and the spell keeps the ability when what gave it has
 | "Whenever a time counter is removed from ..." (for each of them) | `CountersRemoved(kind: "time", what: [..], each: true)`, and `CountersPut(.., each: true)` for those that are put |
 | "As long as this is in the command zone or on the battlefield, other ... cost {1} less" (eminence) | `CostChange(.., in_command_zone: true)` |
 | "Except the first one they draw in each of their draw steps" | `Draws(who: Opponents, but_first: true)` |
+| "Whenever a player draws their first card during each of their draw steps" | `Draws(who: Players, only_first: true)` |
 | "You may activate loyalty abilities of ... on any player's turn any time you could cast an instant" | `LoyaltyAsInstant([..])` |
 | "Has all loyalty abilities of ..."; "except its starting loyalty is 1" | `GainLoyalty(All([..]))`; `Loyalty(N(1))` in `except` |
 | "As though its power were 2 greater" (crews, saddles, stations, combat damage) | `StrongerFor(to: [Crew, Saddle], by: N(2))` |
@@ -542,6 +546,7 @@ put on the stack (601.2a), and the spell keeps the ability when what gave it has
 | "Remove up to three counters from it"; "move a counter from it onto ..." (of kinds that are chosen) | `RemoveCounters(count: N(3), from: .., up_to: true)`; `MoveCounters(count: N(1), from: .., onto: ..)`, both without a `kind` |
 | "Take an extra turn after this one. At the beginning of that turn's end step, you lose the game" | `ExtraTurn(with: [(when: Step(step: End, whose: Players), body: (effects: [LoseGame(You)]))])` |
 | "There's an additional combat phase after this phase. At the beginning of that combat, ..." | `Extra(what: [Combat], with: [(when: Step(step: BeginCombat, whose: Players), body: (..))])` |
+| "After the first postcombat main phase this turn, there's an additional combat phase followed by an additional main phase. At the beginning of that combat, ..." | `Extra(what: [Combat, Main], after: Before(End), with: [..])` |
 | "Each player loses half their life, rounded up"; "damage to each player equal to the number of creatures that player controls" | `LoseLife(who: Players, amount: Half(of: Life(Slot("them")), up: true))`: `Slot("them")` in the amount of `LoseLife`, `GainLife`, `SetLife`, and `Damage` is whoever it is for |
 | "The greatest of", "but not less than 0" | `Max([.., N(0)])`; `Min([..])` |
 | "For each other instant and sorcery spell you've cast before it this turn" | `EarlierCasts(of: Triggering, who: You, what: [Other, OneOf([Type(Instant), Type(Sorcery)])])` |
@@ -585,6 +590,7 @@ put on the stack (601.2a), and the spell keeps the ability when what gave it has
 | "The next opponent in the chosen direction" | `ChooseWord(from: Named(["left", "right"]), slot: "way")`, `Toward("way", You)` |
 | "And mana of any type can be spent to cast that spell" | `any_mana: true` in `MayPlay` or `MayPlayFrom` |
 | "You may cast creature spells from your graveyard using their dash abilities" | `MayPlayFrom(from: Graveyard, what: [Type(Creature)], word: Dash)`, also in `MayCastFrom` |
+| "You may cast sorcery spells from any graveyard" | `MayPlayFrom(from: Graveyard, whose: Players, what: [Type(Sorcery)])`; "as though they were in your graveyard" is `AsThoughOwn(Graveyard)` |
 | "You may activate equip abilities any time you could cast an instant" | `AsThoughFlash(of: Abilities(activated_by: You, word: Equip))` |
 | "Spend only black mana on X" | `XOnly(Black)` as an ability of its own |
 | "Spend this mana only on costs that contain {X}" | `only: [ForX]` |
@@ -620,6 +626,8 @@ put on the stack (601.2a), and the spell keeps the ability when what gave it has
 | "Into its owner's library just beneath the top X cards" | `Move(what: Target(0), to: Library, beneath: X)` |
 | "Equal to its base power" | `BasePower(Target(0))`, `BaseToughness(..)` |
 | "With a mana ability" | the filter `HasManaAbility` |
+| "With an activated ability", "with an activated ability that isn't a mana ability" | the filters `HasActivatedAbility()`, `HasActivatedAbility(but_mana: true)` |
+| "The number of creature types among ..." | `CreatureTypesAmong(All([..]))` |
 | "That its controller hasn't controlled continuously since the beginning of the turn", haste or not | the filter `NewlyControlled` |
 | "The total mana value of other spells you've cast this turn" | `HowMuch(when: Casts(who: You, what: [Other]))` |
 | "Choose a creature type other than Wall" | `ChooseWord(from: Any(CreatureType), except: [Subtype("Wall")], slot: "type")` |
@@ -895,6 +903,7 @@ knows nothing of a bargain ability that something else gave the spell (607.5).
 | "If it was embalmed" | `Is(This, [Designated(Embalmed)])` |
 | "Crew 3", "Saddle 2", "Absorb 1", "Mobilize 1" | `Named(word: Crew, n: N(3))`, and so on |
 | "Whenever this creature crews a Vehicle", "whenever this Vehicle becomes crewed" | `Does(act: Crew, what: [This])` with the Vehicle as `TriggeringOther`, `Does(act: BecomeCrewed, what: [This])` with the number of creatures as `TriggeringAmount` |
+| "Whenever this creature becomes saddled" | `Does(act: BecomeSaddled, what: [This])`, as the ability resolves, with the number of creatures that saddled it |
 | "Creature that crewed it this turn", "attacks while saddled", "can't crew Vehicles" | `TappedFor(Crew, This)`, `Attacks(what: [This, Designated(Saddled)])`, `Cant(what: BeUsedFor(what: [..], act: Crew))` |
 | "Impending 4—{2}{R}{R}", "Squad {2}", "Offspring {2}", "Reconfigure {R}" | `Named(word: Impending, n: N(4), cost: [..])`, `Named(word: Squad, cost: [..])`, and so on |
 | "Suspend 4—{U}", "it gains suspend" | `Named(word: Suspend, n: N(4), cost: [Mana("{U}")])`; without number and cost it is `Keyword(SuspendOnly)`; "suspended" is `[In(Exile), Has(Suspend), HasCounter("time")]` |

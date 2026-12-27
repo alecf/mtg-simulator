@@ -2581,8 +2581,15 @@ impl Game {
                     Extra::Step(step) => vec![*step],
                 };
                 let all = std::iter::repeat_n(what.iter().map(steps), n).flatten();
+                // Before a step that begins a phase, as "after the postcombat main phase" is said.
+                let whole = !what.iter().any(|e| matches!(e, Extra::Step(_)));
                 let event = match after {
-                    After::ThisPhase => Event::AddPhases { phases: all.collect(), with },
+                    After::ThisPhase => {
+                        Event::AddPhases { phases: all.collect(), with, before: None }
+                    }
+                    After::Before(step) if whole => {
+                        Event::AddPhases { phases: all.collect(), with, before: Some(*step) }
+                    }
                     After::ThisStep => {
                         Event::AddSteps { steps: all.flatten().collect(), before: None }
                     }
@@ -2798,8 +2805,15 @@ impl Game {
                 if let (true, Chosen::Named(name)) = (fresh, word) {
                     // Under its own name, so that it isn't chosen again.
                     let number = Some(1);
-                    let e =
-                        Event::Link { obj, given, slot: name, what: vec![], number, word: None };
+                    let e = Event::Link {
+                        obj,
+                        given,
+                        slot: name,
+                        what: vec![],
+                        number,
+                        word: None,
+                        anew: false,
+                    };
                     return self.go_on(f, vec![e]);
                 }
                 self.frames.push(Frame::Run(f));
@@ -3192,11 +3206,12 @@ impl Game {
                 self.go_on(f, vec![Event::CreateDelayed(Box::new(d))]);
             }
             // [CR 607.1, 607.1c, 607.2b, 614.14]
-            Effect::Link(slot) => {
+            Effect::Link(slot) | Effect::LinkAnew(slot) => {
+                let anew = matches!(effect, Effect::LinkAnew(_));
                 let what = s.slots.get(slot).cloned().unwrap_or_default();
                 let (number, word) = (s.numbers.get(slot).copied(), s.words.get(slot).cloned());
                 let (obj, given, slot) = (s.source, s.given, slot.clone());
-                let e = Event::Link { obj, given, slot, what, number, word };
+                let e = Event::Link { obj, given, slot, what, number, word, anew };
                 self.go_on(f, vec![e]);
             }
             // [CR 104.2b, 104.3e]
@@ -3529,7 +3544,7 @@ impl Game {
         s: &Scope,
         so_far: &mut Vec<Entity>,
     ) -> Result<Vec<ObjId>, Box<Kind>> {
-        let Effect::Search { zones, what, max, together, again, .. } = effect else {
+        let Effect::Search { zones, what, max, together, again, up_to, .. } = effect else {
             return Ok(vec![]);
         };
         // What an earlier part of this search has found can't be found again. [CR 701.23h]
@@ -3558,18 +3573,22 @@ impl Game {
                 return Ok(found(so_far));
             }
             let sees = |e: &Entity| e.object().is_some_and(|o| open.contains(&o));
-            let min = usize::from(next.iter().any(sees));
+            let min = usize::from(!up_to && next.iter().any(sees));
             return Err(Box::new(Kind::Select { from: next, min, max: 1, ordered: false }));
         }
         // What everybody can see has to be found, and any card if any will do.
-        let (sure, from) = if open.len() + hidden.len() > max {
+        let (sure, from) = if *up_to || open.len() + hidden.len() > max {
             (vec![], [open, hidden].concat())
         } else {
             (open, hidden)
         };
         let max = (max - sure.len()).min(from.len());
         let in_the_open = from.iter().filter(|o| !self.obj(**o).zone.is_hidden()).count();
-        let min = if what.is_empty() { max } else { in_the_open.min(max) };
+        let min = match up_to {
+            true => 0,
+            false if what.is_empty() => max,
+            false => in_the_open.min(max),
+        };
         if max == 0 {
             return Ok(sure);
         }

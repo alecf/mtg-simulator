@@ -247,6 +247,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/leftovers.rs::a_land_played_with_serra_paragon",
+  "crates/cards/tests/rules/small_words.rs::once_from_exile",
 ]
 
 ["400.7j"]
