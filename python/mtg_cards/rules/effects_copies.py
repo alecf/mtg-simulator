@@ -236,7 +236,13 @@ def becomes_copy(t: Text, m: re.Match[str]) -> list[str]:
             raise Refused("other than which")
     else:
         of = t.thing(said)
-    if of.startswith("All("):
+    if (
+        of == what == "Target(0)"
+        and said == "that creature"
+        and not t.notes.get("picked many", "yes")
+    ):
+        of = 'Slot("chosen")'  # "Choose a creature. Target creature becomes a copy of that creature."
+    if of.startswith("All(") or of == what:  # "It" is something else than what is changed.
         raise Refused(said)
     but = f", except: {excepting(t, m[5])}" if m[5] else ""
     lasts = m[1] or m[4]
