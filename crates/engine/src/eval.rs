@@ -1051,7 +1051,8 @@ impl Game {
                 }
                 _ => vec![self.zone(z, s.you)],
             };
-            let ids = lists.into_iter().flatten().map(|o| Entity::Object(*o));
+            let ids = lists.into_iter().flatten().filter(|o| !self.is_only_a_copy(**o));
+            let ids = ids.map(|o| Entity::Object(*o));
             out.extend(ids.filter(|e| self.has_qualities(*e, filters, s)));
         }
         out
@@ -1068,11 +1069,17 @@ impl Game {
             let mut ok = vec![];
             zones(filters, &mut ok);
             let Some(o) = self.present(o) else { return false };
-            if ok.is_empty() && o.zone != Zone::Battlefield {
+            if ok.is_empty() && o.zone != Zone::Battlefield || self.is_only_a_copy(o.id) {
                 return false;
             }
         }
         self.has_qualities(e, filters, s)
+    }
+    /// What is looked for in exile is a card, which the copy of a prepare spell isn't.
+    /// [CR 108.2, 723.3c]
+    fn is_only_a_copy(&self, o: ObjId) -> bool {
+        let o = self.obj(o);
+        o.zone == Zone::Exile && matches!(o.kind, ObjKind::Copy(_))
     }
 
     /// Whether it matches, whatever zone it is in unless one is named. Uses

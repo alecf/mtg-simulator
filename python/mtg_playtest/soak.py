@@ -50,6 +50,8 @@ STAGES = ("bare", "page", "promises")
 WORKERS = 4
 #: Seconds of processor time for one answer, and in all for one job, after which something is wrong.
 SLOW, HANGS = 2.0, 240.0
+#: Megabytes that one program may hold. They need a few hundred.
+FAT = 1500
 #: How many cards are in one game, and how many different games there are for one card at most.
 TOGETHER = {"bare": 1, "page": 3, "promises": 3}
 SCENES = 15
@@ -652,9 +654,17 @@ def work(pipe: Any, errors: str) -> None:
         pipe.send((seen, why))
 
 
+def megabytes(pid: int | None) -> int:
+    said = subprocess.run(["ps", "-o", "rss=", "-p", str(pid)], capture_output=True, text=True)
+    return int(said.stdout.strip() or 0) // 1024
+
+
 class Worker:
     def __init__(self, n: int) -> None:
         self.errors = str(KEPT / f"errors.{os.getpid()}.{n}")
+        # Left behind if all of this is killed, so that it is known what was being played.
+        self.playing = KEPT / f"playing.{os.getpid()}.{n}"
+        self.looked = 0.0
         self.job: Any = None
         self.start()
 
@@ -667,6 +677,7 @@ class Worker:
 
     def give(self, job: Any) -> None:
         self.job, self.since = job, time.monotonic()
+        self.playing.write_text(json.dumps(job))
         self.pipe.send(job)
 
     def result(self) -> Any:
@@ -679,12 +690,19 @@ class Worker:
             why = f"the program died ({self.process.exitcode})"
             self.start()
             return {}, why
-        if time.monotonic() - self.since > HANGS:
-            self.process.kill()
-            self.process.join()
-            self.start()
-            return {}, f"not done after {HANGS:.0f}s"
-        return None
+        now, why = time.monotonic(), ""
+        if now - self.since > HANGS:
+            why = f"not done after {HANGS:.0f}s"
+        elif now - self.looked > 0.25:
+            self.looked = now
+            if (held := megabytes(self.process.pid)) > FAT:
+                why = f"held more than {FAT} MB ({held} after {now - self.since:.1f}s)"
+        if not why:
+            return None
+        self.process.kill()
+        self.process.join()
+        self.start()
+        return {}, why
 
     def stop(self) -> None:
         with contextlib.suppress(OSError):
@@ -692,6 +710,7 @@ class Worker:
         self.process.join(5)
         self.process.kill()
         Path(self.errors).unlink(missing_ok=True)
+        self.playing.unlink(missing_ok=True)
 
 
 Row = dict[str, Any]
