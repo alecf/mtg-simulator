@@ -15,6 +15,7 @@ from .library import (
     first_rule,
     kind_of,
     known,
+    perhaps_taken,
     pick,
     place,
     put,
@@ -44,6 +45,8 @@ def moved(t: Text, who: str, p: str, may: bool) -> list[str]:
     for i, (what, where) in enumerate(parts_of(p)):
         ordered = bool(re.search(r"\btop\b.* in any order$", where))
         found, cards, chooses = pick(t, what, who, may and i == 0, ordered)
+        if may and not chooses:
+            perhaps_taken(t, cards)
         own = "graveyard" not in what or "your graveyard" in what or cards.of == who
         to = place(t, where, who, own and cards.of in ("", who) or cards.of == who)
         if ordered and chooses:
@@ -110,13 +113,17 @@ def exiles(t: Text, m: re.Match[str]) -> list[str]:
 @rule(rf"(?:({WHO}) )?(may )?shuffles? (.+?) into {POSS} librar(?:y|ies)")
 def shuffles_in(t: Text, m: re.Match[str]) -> list[str]:
     who = by_whom(t, m[1])
-    refs, owner = [], who
+    refs: list[str] = []
+    # Everybody whose library something goes into shuffles it.
+    owners: list[str] = []
+    owner = who
     for x in re.split(r" and (?=(?:your|their|all|~|this|it$|target))", m[3]):
         x = re.sub(r"^(?:all )?the cards (?:in|from) ", "", x)
         if z := re.fullmatch(rf"({POSS}|a) (hand|graveyard)", x):
             owner = whose(t, z[1], who)
             f = [f"In({z[2].title()})", *([] if owner == "Players" else [f"OwnedBy({owner})"])]
             refs.append(f"All({listing(f)})")
+            owners.append(owner)
             continue
         if x == "the rest" or known(t, x):
             found, cards, _ = pick(t, x, who)
@@ -124,6 +131,7 @@ def shuffles_in(t: Text, m: re.Match[str]) -> list[str]:
                 raise Refused(x)
             refs.append(cards.ref)
             owner = cards.of
+            owners.append(owner)
             continue
         if re.fullmatch(r"(?:hand|graveyard)", x) and refs:
             refs.append(
@@ -146,7 +154,10 @@ def shuffles_in(t: Text, m: re.Match[str]) -> list[str]:
             owner = f"Owner({cards.ref})" if "your graveyard" not in x else "You"
         elif cards.ref.startswith("All("):
             owner = f"Owner({cards.ref})"
+        owners.append(owner)
     what = refs[0] if len(refs) == 1 else f"Each({listing(refs)})"
+    owners = [*dict.fromkeys(owners)]
+    owner = owners[0] if len(owners) == 1 else f"Each({listing(owners)})"
     shuffle = "Shuffle()" if owner == "You" else f"Shuffle(who: {owner})"
     out = [f"Move(what: {what}, to: Library)", shuffle]
     t.subject = who
