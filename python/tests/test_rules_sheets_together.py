@@ -158,3 +158,44 @@ def test_with_one_of_these_costs() -> None:
     t = Table(hand=["Saga Bear"], library={"Green Bear": 5})
     t.cast("Saga Bear")
     assert t.names("hand") == []
+
+
+@pytest.mark.parametrize("this_turn", [True, False])
+def test_not_the_same_again(this_turn: bool) -> None:
+    name = "Turn Bear" if this_turn else "Ever Bear"
+    add(card(name, ONCE.format(" this turn" if this_turn else "")))
+    t = Table([name])
+    t.activate(name)
+    t.activate(name)
+    assert t.life()[0] == 31
+    # With no mode left, it can't be activated. [CR 602.2b, 700.2a]
+    assert t.options(T.Activate, name) == []
+    next_upkeep(t)
+    next_upkeep(t)
+    assert bool(t.options(T.Activate, name)) == this_turn
+
+
+@pytest.mark.parametrize(("others", "life"), [([], 21), (["Small Bear"], 31)])
+def test_both_if_something_is_so(others: list[str], life: int) -> None:
+    text = (
+        "Choose one. If you control a creature as you cast this spell, choose both instead.\n"
+        "• You gain 1 life.\n• You gain 10 life."
+    )
+    add(card("Will Bear", text, "Sorcery"))
+    t = Table(others, hand=["Will Bear"])
+    t.game.submit(T.Choose(t.options(T.Cast, "Will Bear")[0]))
+    while (d := t.game.decision) and d.reason == "Mode":
+        assert isinstance(d.kind, T.ChooseOne)
+        t.game.submit(T.Choose(0))
+    t.settle()
+    assert t.life()[0] == life
+
+
+def test_at_random() -> None:
+    text = "Choose one at random —\n• You gain 1 life.\n• You gain 10 life."
+    add(card("Luck Bear", text, "Sorcery"))
+    t = Table(hand=["Luck Bear"])
+    t.game.submit(T.Choose(t.options(T.Cast, "Luck Bear")[0]))
+    assert t.game.decision and t.game.decision.reason != "Mode"
+    t.settle()
+    assert t.life()[0] in (21, 30)
