@@ -1,0 +1,110 @@
+"""Serves the page and one game to this computer only."""
+
+from __future__ import annotations
+
+import argparse
+import contextlib
+import json
+import threading
+import webbrowser
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from importlib.resources import files
+from typing import Any
+
+from .decks import read
+from .session import Session
+
+#: The seat that the browser plays. For two players, a secret link for each seat would say which.
+PLAYER = 0
+
+
+class App:
+    def __init__(self) -> None:
+        self.session: Session | None = None
+        self.lock = threading.Lock()
+
+    def handle(self, action: str, data: dict[str, Any]) -> dict[str, Any]:
+        """Do something, and return what the page should show then."""
+        with self.lock:
+            if action == "new":
+                deck = read(str(data["deck"]))
+                if deck.missing:
+                    return {"missing": deck.missing}
+                if deck.main.total() < 7:
+                    raise ValueError("the deck needs at least 7 cards")
+                self.session = Session(deck)
+            s = self.session
+            if s is None:
+                return {"game": None}
+            match action:
+                case "new" | "state":
+                    pass
+                case "pick":
+                    s.pick(PLAYER, int(data["index"]))
+                case "undo":
+                    s.undo()
+                case "restart":
+                    s.restart(same_shuffle=bool(data.get("same_shuffle")))
+                case "settings":
+                    s.configure(
+                        stop_always=bool(data["stop_always"]), auto_pay=bool(data["auto_pay"])
+                    )
+                case _:
+                    raise ValueError(f"no action {action}")
+            return {"game": s.view(PLAYER)}
+
+
+def make_server(port: int) -> ThreadingHTTPServer:
+    app = App()
+    page = files(__package__).joinpath("index.html").read_bytes()
+
+    class Handler(BaseHTTPRequestHandler):
+        def reply(self, status: int, kind: str, body: bytes) -> None:
+            self.send_response(status)
+            self.send_header("Content-Type", kind)
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(body)
+
+        def is_local(self) -> bool:
+            """Not another site that has its name point to this computer."""
+            host = self.headers.get("Host", "").rsplit(":", 1)[0]
+            return host in ("localhost", "127.0.0.1")
+
+        def do_GET(self) -> None:
+            found = self.is_local() and self.path == "/"
+            self.reply(200 if found else 404, "text/html; charset=utf-8", page if found else b"")
+
+        def do_POST(self) -> None:
+            # Other sites can't send this type without being allowed to.
+            if not self.is_local() or self.headers.get("Content-Type") != "application/json":
+                return self.reply(403, "text/plain", b"")
+            try:
+                data = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))
+                status, out = 200, app.handle(self.path.removeprefix("/api/"), data)
+            except (ValueError, KeyError, TypeError) as e:
+                status, out = 400, {"error": str(e)}
+            self.reply(status, "application/json", json.dumps(out).encode())
+
+        def log_message(self, format: str, *args: Any) -> None:
+            pass
+
+    return ThreadingHTTPServer(("127.0.0.1", port), Handler)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Play a deck by yourself in the browser.")
+    parser.add_argument("--port", type=int, default=8642)
+    parser.add_argument("--no-browser", action="store_true")
+    args = parser.parse_args()
+    try:
+        server = make_server(args.port)
+    except OSError:  # Something else uses it.
+        server = make_server(0)
+    url = f"http://localhost:{server.server_port}"
+    print(f"Playtester at {url} (Ctrl+C to stop)")
+    if not args.no_browser:
+        webbrowser.open(url)
+    with contextlib.suppress(KeyboardInterrupt):
+        server.serve_forever()

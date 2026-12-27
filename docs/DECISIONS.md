@@ -478,3 +478,16 @@ decklist) until a card has been brought in without being shown.
   first and can be none. Whoever chooses at least one has to choose what must be one.
 - **An option that begins with choosing something** (608.2d) can't be chosen if there are fewer things to
   choose from than it says, also if nobody else can see that.
+
+## Playtester
+- **The first version is far smaller than its brief**, as the owner asked: goldfishing only, no AI opponent,
+  a skeleton for two players. So it is one HTML page and Python's own HTTP server, without FastAPI, React,
+  or a build step, and without any dependency.
+- **One control for every decision**: the page lists the options of `next_picks` as buttons, and marks the
+  cards they are about. Nothing can get stuck because a kind of decision has no control of its own.
+- **Seats are a list** in `Session`, each "human" or "idle", and `view` and `pick` take a player. For two
+  people, what is missing is that the server tells browsers apart: it always uses seat 0.
+- **What is answered without asking**: paying mana, by the engine's `payment_advice`, and passing where
+  there is nothing to do, over one's own spells, and in the opponent's turn. Both can be turned off.
+  If the engine has no advice, such as when only a source with a side effect would do, the player is asked.
+- **Graveyard order isn't asked** in the playtester.

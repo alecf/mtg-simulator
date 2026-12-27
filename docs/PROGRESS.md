@@ -114,6 +114,10 @@
   `docs/CARD_FORMAT.md` is a specification, `docs/CARD_REFERENCE.md` is made from the code
   (`rules/gen_reference.py`), and a test reads the phrases of the first as card data.
 
+## Playtester (`python/mtg_playtest`, `docs/PLAYTEST_BRIEF.md`)
+- `uv run mtg-playtest`: paste a deck and goldfish it, with undo. Every other part of the brief is open;
+  the owner put off an AI opponent and two players (there is only a list of seats).
+
 ## Next step
 Nothing is left to do: no rule is `todo` or `deferred`. What could follow is more mutants (see below).
 

@@ -14,6 +14,9 @@ pandas = [
     "pandas>=2.3",
 ]
 
+[project.scripts]
+mtg-playtest = "mtg_playtest.server:main"
+
 [dependency-groups]
 dev = [
     "mypy>=2.5",
@@ -27,6 +30,7 @@ dev = [
 manifest-path = "crates/python/Cargo.toml"
 module-name = "mtg_sim._native"
 python-source = "python"
+python-packages = ["mtg_playtest"]
 
 [tool.uv]
 # Rebuild when the Rust code changes, not only the Python project file.

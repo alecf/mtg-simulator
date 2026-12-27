@@ -228,6 +228,10 @@ mod _native {
             let answer: Answer = agent.decide(&seat);
             json(&answer)
         }
+        /// While something is being paid for, which option to take next; see the engine.
+        fn payment_advice(&self) -> PyResult<Option<String>> {
+            self.0.payment_advice().map(|c| json(&c)).transpose()
+        }
         fn concede(&mut self, player: u8) -> PyResult<()> {
             let p = self.player(player)?;
             self.0.concede(p);

@@ -1,0 +1,123 @@
+"""The playtester: decklists, the session, and the server."""
+
+import json
+import random
+import threading
+import urllib.request
+
+import pytest
+
+import mtg_sim
+from mtg_playtest.decks import Imported, read
+from mtg_playtest.server import make_server
+from mtg_playtest.session import Session
+
+BURN = "20 Mountain\n4 Raging Goblin\n8 Lightning Bolt\n8 Hill Giant"
+
+
+def test_lists_as_sites_write_them() -> None:
+    deck = read(
+        "About\nName Burn\n\nCommander\n1 Tarmogoyf (TSR) 235\n\nDeck\n4x Lightning Bolt (M10) 146 *F*\n"
+        "2 shock [Removal]\nForest\n1 Lightnin Bolt\n\nSideboard\n3 Counterspell"
+    )
+    assert deck.main == {"Lightning Bolt": 4, "Shock": 2, "Forest": 1}
+    assert deck.commanders == ["Tarmogoyf"]
+    assert deck.missing == {"Lightnin Bolt": ["Lightning Bolt"]}
+
+
+def click(s: Session, text: str) -> None:
+    options = [o["text"] for o in s.view(0)["question"]["options"]]
+    s.pick(0, options.index(text))
+
+
+def start(deck: str, seed: int = 1) -> Session:
+    s = Session(read(deck), seed=seed)
+    click(s, "No")  # No mulligan.
+    return s
+
+
+def test_casting_pays_by_itself_and_can_be_undone() -> None:
+    s = start("40 Mountain\n0 Shock\n20 Raging Goblin", seed=3)
+    before = s.view(0)
+    click(s, "Play Mountain")
+    click(s, "Cast Raging Goblin")
+    after = s.view(0)
+    assert sorted((c["name"], c["tapped"]) for c in after["battlefield"]) == [
+        ("Mountain", True),
+        ("Raging Goblin", False),
+    ]
+    s.undo()
+    s.undo()
+    assert s.view(0) == before
+
+
+def test_restarting_with_the_same_shuffle() -> None:
+    s = Session(read(BURN), seed=5)
+    names = [c["name"] for c in s.view(0)["players"][0]["hand"]]
+    click(s, "No")
+    s.restart(same_shuffle=True)
+    assert [c["name"] for c in s.view(0)["players"][0]["hand"]] == names
+
+
+def test_passing_stops_in_each_of_your_turns() -> None:
+    s = start("60 Island")
+    for turn in (1, 3, 5):
+        view = s.view(0)
+        assert (view["turn"], view["step"]) == (turn, "Precombat main")
+        click(s, "Pass")
+        while s.view(0)["turn"] == turn:  # Discarding, later on.
+            s.pick(0, 0)
+
+
+def test_nothing_hidden_is_sent() -> None:
+    s = Session(read(BURN), seats=("human", "human"), seed=1)
+    text = json.dumps(s.view(0))
+    assert s.view(0)["players"][1]["hand"] == []
+    assert s.view(1)["question"] is None
+    assert str(s.seed) not in text.split() and "seed" not in text
+    with pytest.raises(ValueError):
+        s.pick(1, 0)
+
+
+def test_random_games_with_all_cards_never_get_stuck() -> None:
+    names = mtg_sim.card_names()
+    finished = 0
+    for seed in range(40):
+        rng = random.Random(seed)
+        deck = Imported()
+        deck.main.update(rng.sample(names, 35))
+        deck.main.update({b: 5 for b in ("Plains", "Island", "Swamp", "Mountain", "Forest")})
+        s = Session(deck, seed=seed)
+        s.configure(stop_always=seed % 4 == 0, auto_pay=seed % 3 != 0)
+        for _ in range(600):
+            view = s.view(0)
+            if view["over"]:
+                finished += 1
+                break
+            assert view["question"]["options"], view["question"]
+            json.dumps(view)
+            s.pick(0, rng.randrange(len(view["question"]["options"])))
+    assert finished > 0
+
+
+def test_the_server() -> None:
+    server = make_server(0)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    url = f"http://127.0.0.1:{server.server_port}"
+
+    def post(action: str, **data: object) -> dict[str, object]:
+        headers = {"Content-Type": "application/json"}
+        r = urllib.request.Request(f"{url}/api/{action}", json.dumps(data).encode(), headers)
+        with urllib.request.urlopen(r) as answer:
+            out: dict[str, object] = json.load(answer)
+            return out
+
+    try:
+        assert b"Playtest" in urllib.request.urlopen(url).read()
+        assert post("state") == {"game": None}
+        assert post("new", deck="4 No Such Card")["missing"] == {"No Such Card": []}
+        assert post("new", deck=BURN)["game"]
+        assert post("pick", index=1)["game"]
+    finally:
+        server.shutdown()
+        server.server_close()

@@ -20,6 +20,16 @@ uv sync                         # Python environment, and a first build of the e
 If the rules can't be downloaded, copy `rules/source/cr.txt` from another computer. Its
 hash is checked against `rules/PINNED.toml`.
 
+## Play a deck
+
+```bash
+uv run mtg-playtest
+```
+
+It opens a page in the browser where you paste a decklist and play it alone, against an opponent who
+does nothing. Only cards that the engine has can be played; it names the others. The first start
+builds the engine, which takes some minutes.
+
 ## Continue the work
 
 - With Claude Code, open this folder and say "continue". `CLAUDE.md` tells it to read the

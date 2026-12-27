@@ -1,7 +1,7 @@
 # MTG rules engine
 
 Start of every session, and after any compaction: read `docs/BRIEF.md` (the
-owner's spec), `docs/PROGRESS.md`, `docs/ARCHITECTURE.md`, and `git log -15`,
+owner's spec), `docs/PLAYTEST_BRIEF.md` (the same for the playtester), `docs/PROGRESS.md`, `docs/ARCHITECTURE.md`, and `git log -15`,
 run `./verify`, then continue from "Next step" in `PROGRESS.md`.
 
 - Rule text: `python3 rules/ledger.py show 601.2` (never work from memory).
