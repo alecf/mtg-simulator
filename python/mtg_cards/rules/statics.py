@@ -146,7 +146,7 @@ def framed(p: Parser, s: str) -> list[str]:
                 found = condition(p, cond, rest)
                 # Said first, it is about all that follows. "A and B as long as" may be about B only.
                 read = under if m.start("rest") > m.start("if") else one
-                said = show(rest, quotes)
+                said = show(rest, list(quotes))
                 try:
                     so = read(p, said)
                 except Refused:
@@ -166,7 +166,7 @@ def named_again(rest: str, cond: str) -> str:
         raise Refused(f"what is it: {rest!r}")
     who = about[0]
     again = re.sub(r"^it's\b|(?<=and )it's\b", f"{who} is", rest)
-    again = re.sub(r"^it\b|(?<=and )it\b", who, again)
+    again = re.sub(r"^it\b|(?<=and )it\b|(?<=damage )it(?= would\b)", who, again)
     # "As though it had haste" is about whoever that is said of.
     if again == rest or re.search(r"(?<!as though )\bit(?:'s)?\b", again):
         raise Refused(f"what is it: {rest!r}")
@@ -275,7 +275,7 @@ def sentence(p: Parser, s: str) -> list[str]:
 #: Sentences that belong to the one before them.
 GOES_ON = re.compile(
     r"(?:This effect|The same is true|If you do,|If you don't,|If you cast a(?: creature)? spell this way,|If a spell cast this way|If it|If it's|As long as it's|Those|That|"
-    r"It|It's|They|This ability|Otherwise,|Then|Any player|You may spend|When you do,|Its) "
+    r"It|It's|They|They're|This ability|Otherwise,|Then|Any player|You may spend|When you do,|Its) "
 )
 
 
