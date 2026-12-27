@@ -2,9 +2,9 @@
 
 use crate::{
     announce::Means,
-    card::{Ability, Cost, Filter, Keyword, PutFaceDown},
+    card::{Ability, Cost, Filter, Keyword, PutFaceDown, SpecialCost},
     decision::{Choice, Form},
-    eval::Scope,
+    eval::{Paying, Scope},
     event::Event,
     state::*,
     types::{CardType, ManaCost, ObjId, PlayerId},
@@ -116,7 +116,8 @@ impl Game {
                 continue;
             }
             for (way, (cost, _)) in self.ways_up(obj).iter().enumerate() {
-                if self.could_pay_with(p, cost, &Scope::new(obj, p), means) {
+                let s = Scope::new(obj, p).paying(Paying::Special(SpecialCost::TurnFaceUp));
+                if self.could_pay_with(p, cost, &s, means) {
                     out.push(Choice::TurnFaceUp { obj, way });
                 }
             }

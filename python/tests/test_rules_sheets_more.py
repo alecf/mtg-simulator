@@ -105,9 +105,6 @@ def test_tokens_for_each_opponent_and_three_times() -> None:
     assert t.names() == ["Crowd Bear", *["Human Token"] * 3]
 
 
-@pytest.mark.xfail(
-    reason="the engine looks at the front face to see whether it is an Aura", strict=True
-)
 def test_attached_to_an_opponent() -> None:
     front = card(
         "Spite Bear",

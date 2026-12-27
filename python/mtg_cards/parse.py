@@ -170,8 +170,10 @@ SELF = r"(?:~|it)"
 #: Damage that is dealt to one object, or to a player, by whatever deals it.
 DEALT_ONCE = (
     r"Damage\(source: \[\], to: \[(?:This|Player|Opponent|Among\((?:You|Host\(This\))\))\]"
-    r"(?:, combat_only: true)?\)"
+    r"(?:, combat_only: true|, combat: Some\(false\))?\)"
 )
+#: "Whenever this deals combat damage", whatever it is dealt to: once for each that deals it. [CR 603.2c]
+DEALS_ONCE = r"Damage\(source: \[(?:(?!\bto: ).)*\](?:, combat_only: true|, combat: Some\((?:true|false)\))?\)"
 PLAYER = (
     r"(?:you|target player|target opponent|each player|each opponent|that player|its controller|"
     r"its owner|that creature's controller)"
@@ -1719,6 +1721,9 @@ class Text(State):
             if m[1] not in ("~", "this card") or m[3] or not self.can_say_where:
                 raise Refused(p)
             self.works_in = "Graveyard"
+            # It was mentioned last: "if this card is in your graveyard, you may return it".
+            if self.it != "This":
+                self.it, self.moved = "This", False
         for word, kind in (("equipped", "Equipment"), ("enchanted", "Aura")):
             if m[4] == word and m[2] == "is":
                 found = f'Exists([Subtype("{kind}"), AttachedTo([Among({self.the(m[1])})])])'
@@ -2002,6 +2007,9 @@ class Text(State):
             event, effect = rest[: comma.start()], rest[comma.end() :]
             if re.match(r"(?:blocks|attacks|dies), or ", effect):
                 continue  # One of several events.
+            if event.endswith("dealt damage by enchanted creature this turn dies"):
+                # The dead one can't get any: it is the one that did it. (Vampiric Embrace)
+                effect = re.sub(r"(counters? on) that creature", r"\1 enchanted creature", effect)
             t = self.copy()
             try:
                 when = t.when = t.event(event)
@@ -2020,7 +2028,11 @@ class Text(State):
                 extra += f"provided: {both(t.provided)}, "
             # What several sources deal to it at once is damage it is dealt once. [CR 603.2c]
             once = " dealt " in event and re.fullmatch(DEALT_ONCE, when) and not t.provided
+            if re.fullmatch(DEALS_ONCE, when) and not when.startswith("Damage(source: [], "):
+                once = not re.search(r"TriggeringOther|TriggeringAmount", str(t.provided))
             extra += "together: true, " if t.together or once else ""
+            if least := t.notes.get("least"):  # "Is dealt 3 or more damage", all of it together.
+                extra += f"least: {least}, "
             if t.per_turn:
                 if "per_turn" in extra:
                     raise Refused(text)

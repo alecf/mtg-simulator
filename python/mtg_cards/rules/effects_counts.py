@@ -141,9 +141,3 @@ def descended(t: Text, m: re.Match[str]) -> str:
 def tokens_created(t: Text, m: re.Match[str]) -> str:
     when = Text(t.cards).event(f"you create a {m[1]}")
     return f"HowOften(when: {when})"
-
-
-@more("each", r"(opponent|player) you(?:'ve)? attacked this turn")
-def attacked_by_you(t: Text, m: re.Match[str]) -> str:
-    who = "Opponent" if m[1] == "opponent" else "Player"
-    return f"Count(All({listing([who, 'AttackedBy(You)'])}))"
