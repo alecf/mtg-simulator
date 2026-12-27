@@ -1,0 +1,38 @@
+// Kaya, Intangible Slayer | 85f2bbc7
+(name: "Kaya, Intangible Slayer", mana_cost: "{3}{W}{W}{B}{B}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Kaya"], loyalty: 6, abilities: [Keyword(Hexproof), Activated(cost: [Loyalty(N(2))], body: (effects: [LoseLife(who: Opponents, amount: N(3)), GainLife(who: You, amount: N(3))])), Activated(cost: [Loyalty(N(0))], body: (effects: [Draw(who: You, count: N(2)), ForEach(what: Opponents, slot: "p", do: [May(who: Slot("p"), then: [Act(act: Scry, who: Slot("p"))])])])), Activated(cost: [Loyalty(N(-3))], body: (targets: [(what: [OneOf([Type(Creature), Type(Enchantment)])])], effects: [Note(what: Target(0), slot: "was"), Move(what: Target(0), to: Exile), If(cond: Is(Slot("was"), [Not(Subtype("Aura"))]), then: [Create(token: CopyOf(of: Slot("was"), except: [Is([CardTypes(types: [Creature], keep: true), Subtypes(types: ["Spirit"], keep: true), Colors(colors: [White]), Base(power: N(1), toughness: N(1)), Gain([Keyword(Flying)])])]))])]))])
+
+- two cards
+me: Kaya, Intangible Slayer (loyalty 7)
+opp library: Shock; Hill Giant
+activate Kaya, Intangible Slayer #2 -> yes; Shock
+= me hand 2 Wastes
+= opp top Hill Giant
+= Kaya, Intangible Slayer loyalty 7
+
+- a ghost of it
+me: Kaya, Intangible Slayer (loyalty 7)
+opp: Hill Giant; Mind Stone
+activate Kaya, Intangible Slayer #3 -> Hill Giant
+= opp exile Hill Giant
+= me board Kaya, Intangible Slayer; Hill Giant
+= Hill Giant 1/1
+= Hill Giant is white
+= Hill Giant isnt red
+= Hill Giant is Spirit
+= Hill Giant is Giant
+= Hill Giant has flying
+= Kaya, Intangible Slayer loyalty 4
+
+- an enchantment is a creature then
+me: Kaya, Intangible Slayer (loyalty 7)
+opp: Honor of the Pure
+activate Kaya, Intangible Slayer #3 -> Honor of the Pure
+= Honor of the Pure is enchantment
+= Honor of the Pure is creature
+
+- but not an Aura
+me: Kaya, Intangible Slayer (loyalty 7); Hill Giant
+opp: Pacifism (on Hill Giant)
+activate Kaya, Intangible Slayer #3 -> Pacifism
+= opp exile Pacifism
+= me board Kaya, Intangible Slayer; Hill Giant

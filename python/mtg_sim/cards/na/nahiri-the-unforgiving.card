@@ -1,0 +1,29 @@
+// Nahiri, the Unforgiving | 85923c00
+(name: "Nahiri, the Unforgiving", mana_cost: "{1}{R}{R/W/P}{W}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Nahiri"], loyalty: 5, abilities: [Keyword(Compleated), Activated(cost: [Loyalty(N(1))], body: (targets: [(what: [Type(Creature)], min: N(0))], effects: [Rules(rules: [Must(what: Attack(what: [Among(Target(0))], whom: Some(Players)))], until: NextTurn(You))])), Activated(cost: [Loyalty(N(1))], body: (effects: [Discard(who: You), Draw(who: You)])), Activated(cost: [Loyalty(N(0))], body: (targets: [(what: [In(Graveyard), OwnedBy(You), OneOf([Type(Creature), Subtype("Equipment")]), ManaValue(Lt, Counters("loyalty", This))])], effects: [Move(what: Target(0), to: Exile, slot: "card"), Create(token: CopyOf(of: Slot("card")), slot: "token"), Lasting(what: Slot("token"), does: [Gain([Keyword(Haste)])], until: Forever), Delayed(ability: (when: Step(step: End, whose: Players), body: (effects: [Move(what: Slot("token"), to: Exile)])))]))])
+
+- it has to attack a player
+me: Nahiri, the Unforgiving (loyalty 5)
+opp: Runeclaw Bear; Hill Giant
+= activate Nahiri, the Unforgiving #1 targets Runeclaw Bear; Hill Giant (0 to 1)
+activate Nahiri, the Unforgiving #1 -> Runeclaw Bear
+= Nahiri, the Unforgiving loyalty 6
+to opp main2
+= me life 18
+= Nahiri, the Unforgiving loyalty 6
+to my main
+to opp main2
+= me life 18
+
+- for a turn
+me: Nahiri, the Unforgiving (loyalty 5)
+me graveyard: Hill Giant; Bonesplitter; Shivan Dragon; Serra Angel; Shock
+opp graveyard: Runeclaw Bear
+= activate Nahiri, the Unforgiving #3 targets Hill Giant; Bonesplitter
+activate Nahiri, the Unforgiving #3 -> Hill Giant
+= me exile Hill Giant
+= Hill Giant is token
+= Nahiri, the Unforgiving loyalty 5
+attack Hill Giant
+= opp life 17
+to my end
+= me board Nahiri, the Unforgiving
