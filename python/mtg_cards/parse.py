@@ -220,7 +220,8 @@ def more(method: str, pattern: str) -> Callable[[Callable[..., Any]], Callable[.
 
     A function for "filters" can ask for the zone as well, with a third parameter. Two that aren't
     methods are open, too: "subject", for what a static ability is about (as `those`), and "says",
-    for what is said about it: `f(t, m, out, own, number_of)` adds to a `Said`."""
+    for what is said about it: `f(t, m, out, own, number_of)` adds to a `Said`. "Quality" is what
+    protection and hexproof can be from: `f(p, m)` as `other_quality`."""
     compiled = re.compile(pattern)
 
     def add(f: Callable[..., Any]) -> Callable[..., Any]:
@@ -528,7 +529,7 @@ class Text:
     def subtype(self, p: str) -> str:
         if not p[:1].isupper():
             raise Refused(f"noun {p!r}")
-        forms = [{"Mice": "Mouse", "Oxen": "Ox"}.get(p, p)]
+        forms = [{"Mice": "Mouse", "Oxen": "Ox", "Pegasi": "Pegasus"}.get(p, p)]
         if p.endswith("s"):
             forms = [p[:-1]]
         if p.endswith("ies"):
@@ -3930,6 +3931,9 @@ def other_quality(written: str, whole: str, p: Parser) -> list[str]:
         return [f"ManaValue({'Le' if m[2] == 'less' else 'Ge'}, N({m[1]}))"]
     if re.fullmatch(r"(?:non-)?[A-Za-z]+ creatures|[A-Z][a-z]+", written):
         return [", ".join(Text(p).filters(written))]
+    for pattern, f in MORE.get("quality", ()):
+        if m := pattern.fullmatch(written):
+            return f(p, m)  # type: ignore[no-any-return]
     raise Refused(whole)
 
 
@@ -5375,7 +5379,7 @@ def these(cards: Parser, who: str, cond: str, about: re.Match[str] | None) -> st
 
 def kept(cards: Parser, phrase: str, first: bool) -> str:
     """The phrase with a capital again if it begins with a subtype."""
-    word = phrase.partition(" ")[0]
+    word = phrase.partition(" ")[0].rstrip(",")
     capital = word[:1].upper() + word[1:]
     try:
         Text(cards).subtype(capital)
@@ -6910,7 +6914,7 @@ class Parser:
                         continue
                     except Refused:
                         if (
-                            not line.endswith(".")
+                            not line.endswith((".", '."'))
                             and "\n" not in line
                             and not low.startswith("enchant ")
                         ):

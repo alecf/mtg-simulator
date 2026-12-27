@@ -415,7 +415,7 @@ GERUNDS = {
 
 
 @clause(
-    r"if (?:(.+?) causes a|a) triggered ability of (.+?)( to trigger| triggers), that ability triggers an additional time"
+    r"if (?:(.+?) causes a|a) triggered ability of (.+?)( to trigger| triggers), (?:that ability|it) triggers an additional time"
 )
 def triggers_again(p: Parser, m: re.Match[str]) -> list[str]:
     if bool(m[1]) != (m[3] == " to trigger"):
