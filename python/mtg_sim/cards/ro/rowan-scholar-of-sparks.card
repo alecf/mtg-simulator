@@ -1,0 +1,29 @@
+// Rowan, Scholar of Sparks | e757effb
+(name: "Rowan, Scholar of Sparks", mana_cost: "{2}{R}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Rowan"], loyalty: 2, abilities: [CostChange(of: Spells(cast_by: You, what: [OneOf([Type(Instant), Type(Sorcery)])]), by: Less(mana: "{1}")), Activated(cost: [Loyalty(N(1))], body: (effects: [If(cond: Compare(HowOften(when: Draws(who: You)), Ge, N(3)), then: [Damage(to: Opponents, amount: N(3))], or_else: [Damage(to: Opponents, amount: N(1))])])), Activated(cost: [Loyalty(N(-4))], body: (effects: [Emblem(abilities: [Triggered(when: Casts(who: You, what: [OneOf([Type(Instant), Type(Sorcery)])]), body: (effects: [MayPay(cost: [Mana("{2}")], then: [Copy(what: Triggering, new_targets: true)])]))])]))], other: Modal(name: "Will, Scholar of Frost", mana_cost: "{4}{U}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Will"], loyalty: 4, abilities: [CostChange(of: Spells(cast_by: You, what: [OneOf([Type(Instant), Type(Sorcery)])]), by: Less(mana: "{1}")), Activated(cost: [Loyalty(N(1))], body: (targets: [(what: [Type(Creature)], min: N(0))], effects: [Lasting(what: Target(0), does: [Base(power: N(0), toughness: N(2))], until: NextTurn(You))])), Activated(cost: [Loyalty(N(-3))], body: (effects: [Draw(who: You, count: N(2))])), Activated(cost: [Loyalty(N(-7))], body: (targets: [(what: [], min: N(0), max: N(5))], effects: [Note(what: Target(0), slot: "were"), Move(what: Target(0), to: Exile), ForEach(what: Slot("were"), slot: "it", do: [If(cond: Is(Now(Slot("it")), [In(Exile)]), then: [Create(who: Controller(Slot("it")), token: New(colors: [Blue, Red], types: [Creature], subtypes: ["Elemental"], power: N(4), toughness: N(4)))])])]))]))
+
+- theirs and yours
+me: Rowan, Scholar of Sparks (transformed) (loyalty 8); Hill Giant; 3 Memnite
+opp: Mind Stone; Craw Wurm; 2 Sol Ring
+activate Will, Scholar of Frost #3 -> Hill Giant; Mind Stone; Craw Wurm
+= me board Will, Scholar of Frost; Elemental; 3 Memnite
+= opp board 2 Elemental; 2 Sol Ring
+= me exile Hill Giant
+= Elemental 4/4
+= Elemental is blue
+= Elemental is red
+= Will, Scholar of Frost loyalty 1
+
+- none
+me: Rowan, Scholar of Sparks (transformed) (loyalty 8)
+activate Will, Scholar of Frost #3
+= me board Will, Scholar of Frost
+= Will, Scholar of Frost loyalty 1
+
+- a token goes out of existence, but was exiled
+me: Rowan, Scholar of Sparks (transformed) (loyalty 8)
+me hand: Raise the Alarm
+opp: 6 Mind Stone
+cast Raise the Alarm
+= activate Will, Scholar of Frost #3 targets Will, Scholar of Frost; 2 Soldier; 6 Mind Stone (0 to 5)
+activate Will, Scholar of Frost #3 -> Soldier
+= me board Will, Scholar of Frost; Soldier; Elemental

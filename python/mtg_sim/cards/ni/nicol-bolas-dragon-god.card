@@ -1,0 +1,25 @@
+// Nicol Bolas, Dragon-God | 055b37d8
+(name: "Nicol Bolas, Dragon-God", mana_cost: "{U}{B}{B}{B}{R}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Bolas"], loyalty: 4, abilities: [Static(what: [This], does: [GainLoyalty(All([Type(Planeswalker), Other]))]), Activated(cost: [Loyalty(N(1))], body: (effects: [Draw(who: You), ForEach(what: Opponents, slot: "p", do: [Choose(who: Slot("p"), from: [OneOf([AllOf([In(Hand), OwnedBy(Slot("p"))]), AllOf([In(Battlefield), ControlledBy(Slot("p"))])])], slot: "one"), Note(what: Each([Slot("those"), Slot("one")]), slot: "those")]), Move(what: Slot("those"), to: Exile)])), Activated(cost: [Loyalty(N(-3))], body: (targets: [(what: [OneOf([Type(Creature), Type(Planeswalker)])])], effects: [Destroy(Target(0))])), Activated(cost: [Loyalty(N(-8))], body: (effects: [LoseGame(All([Opponent, Controls([OneOf([Type(Creature), Type(Planeswalker)]), Supertype(Legendary)], Eq, N(0))]))]))])
+
+- what the others can
+me: Nicol Bolas, Dragon-God (loyalty 4); Jace Beleren (loyalty 3)
+opp: Sarkhan the Mad (loyalty 7)
+activate Nicol Bolas, Dragon-God #3
+= Nicol Bolas, Dragon-God loyalty 6
+
+- a card
+me: Nicol Bolas, Dragon-God (loyalty 4)
+opp: Hill Giant
+opp hand: Shock
+activate Nicol Bolas, Dragon-God #1 -> Shock
+= opp exile Shock
+= me hand Wastes
+= Nicol Bolas, Dragon-God loyalty 5
+
+- a permanent
+me: Nicol Bolas, Dragon-God (loyalty 4); Runeclaw Bear
+opp: Hill Giant
+opp hand: Shock
+activate Nicol Bolas, Dragon-God #1 -> Hill Giant
+= opp exile Hill Giant
+= opp hand Shock

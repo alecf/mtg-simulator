@@ -1,0 +1,40 @@
+// Kaya the Inexorable | 6da7d9b3
+// despite: CastFree is a may
+(name: "Kaya the Inexorable", mana_cost: "{3}{W}{B}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Kaya"], loyalty: 5, abilities: [Activated(cost: [Loyalty(N(1))], body: (targets: [(what: [Type(Creature), Not(Token)], min: N(0))], effects: [PutCounters(kind: "ghostform", on: Target(0)), Lasting(what: Target(0), does: [Gain([Triggered(when: AnyOf([Moves(what: [This], from: Battlefield, to: Graveyard), Moves(what: [This], from: Battlefield, to: Exile)]), body: (effects: [Move(what: Now(This), to: Hand), Create(token: New(colors: [White], types: [Creature], subtypes: ["Spirit"], power: N(1), toughness: N(1), abilities: [Keyword(Flying)]))]))])], until: Forever)])), Activated(cost: [Loyalty(N(-3))], body: (targets: [(what: [Not(Type(Land))])], effects: [Move(what: Target(0), to: Exile)])), Activated(cost: [Loyalty(N(-7))], body: (effects: [Emblem(abilities: [Triggered(when: Step(step: Upkeep, whose: You), body: (effects: [CastFree(what: All([OneOf([In(Hand), In(Graveyard), In(Exile)]), OwnedBy(You), Supertype(Legendary), Not(Type(Land))]))]))])]))])
+
+- it dies
+me: Kaya the Inexorable (loyalty 5); Hill Giant
+me hand: Murder
+= activate Kaya the Inexorable #1 targets Hill Giant (0 to 1)
+activate Kaya the Inexorable #1 -> Hill Giant
+= Hill Giant ghostform 1
+= Kaya the Inexorable loyalty 6
+to my main
+cast Murder -> Hill Giant
+= me hand Wastes; Hill Giant
+= me board Kaya the Inexorable; Spirit
+= Spirit 1/1
+= Spirit has flying
+= Spirit is white
+
+- it is exiled
+me: Kaya the Inexorable (loyalty 5); Hill Giant
+me hand: Swords to Plowshares
+activate Kaya the Inexorable #1 -> Hill Giant
+cast Swords to Plowshares -> Hill Giant
+= me hand Hill Giant
+= me board Kaya the Inexorable; Spirit
+
+- the emblem
+me: Kaya the Inexorable (loyalty 8)
+me lands: 1 Plains
+me hand: Isamaru, Hound of Konda; Hill Giant
+me graveyard: Jhoira, Weatherlight Captain
+me exile: Arvad the Cursed
+opp graveyard: Tolsimir Wolfblood
+activate Kaya the Inexorable #3
+= Kaya the Inexorable loyalty 1
+to opp main
+= me hand Isamaru, Hound of Konda; Hill Giant
+to my draw -> Jhoira, Weatherlight Captain
+= me board Kaya the Inexorable; Jhoira, Weatherlight Captain

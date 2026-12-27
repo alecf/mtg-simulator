@@ -1,0 +1,39 @@
+// Ob Nixilis, the Adversary | 4ea56770
+// parts: 2 1
+(name: "Ob Nixilis, the Adversary", mana_cost: "{1}{B}{R}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Nixilis"], loyalty: 3, abilities: [OptionalCost(name: "Casualty", cost: [Sacrifice(what: [Type(Creature)], slot: "sacrificed")]), Triggered(when: Casts(who: You, what: [This]), zone: Stack, provided: Paid("Casualty"), body: (effects: [Copy(what: This, except: [Is([Supertypes(lose: [Legendary])]), Loyalty(Power(PaidWith("sacrificed")))])])), Activated(cost: [Loyalty(N(1))], body: (effects: [ForEach(what: Opponents, slot: "p", do: [MayPay(who: Slot("p"), cost: [Discard(what: [In(Hand)])], or_else: [LoseLife(who: Slot("p"), amount: N(2))])]), If(cond: Exists([OneOf([Subtype("Demon"), Subtype("Devil")]), ControlledBy(You)]), then: [GainLife(who: You, amount: N(2))])])), Activated(cost: [Loyalty(N(-2))], body: (effects: [Create(token: New(colors: [Red], types: [Creature], subtypes: ["Devil"], power: N(1), toughness: N(1), abilities: [Triggered(when: Moves(what: [This], from: Battlefield, to: Graveyard), body: (targets: [(what: [AnyTarget])], effects: [Damage(to: Target(0), amount: N(1))]))]))])), Activated(cost: [Loyalty(N(-7))], body: (targets: [(what: [Player])], effects: [Draw(who: Target(0), count: N(7)), LoseLife(who: Target(0), amount: N(7))]))])
+
+- two of them
+me: Craw Wurm; Hill Giant
+me hand: Ob Nixilis, the Adversary
+cast Ob Nixilis, the Adversary -> kicked; Craw Wurm
+= me count Ob Nixilis, the Adversary 2
+= Ob Nixilis, the Adversary loyalty 6
+= me graveyard Craw Wurm
+
+- one
+me: Craw Wurm
+me hand: Ob Nixilis, the Adversary
+cast Ob Nixilis, the Adversary
+= me count Ob Nixilis, the Adversary 1
+= me board has Craw Wurm
+
+- a card or life
+me: Ob Nixilis, the Adversary (loyalty 3); Hill Giant
+opp hand: Shock
+activate Ob Nixilis, the Adversary #1 -> no
+= opp life 18
+= opp hand Shock
+= me life 20
+= Ob Nixilis, the Adversary loyalty 4
+to my main
+activate Ob Nixilis, the Adversary #1 -> yes
+= opp life 18
+= opp graveyard has Shock
+
+- a Devil
+me: Ob Nixilis, the Adversary (loyalty 3)
+activate Ob Nixilis, the Adversary #2
+= Devil 1/1
+to my main
+activate Ob Nixilis, the Adversary #1
+= me life 22
