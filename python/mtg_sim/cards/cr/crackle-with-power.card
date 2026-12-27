@@ -1,0 +1,23 @@
+// Crackle with Power | 0f680e72
+(name: "Crackle with Power", mana_cost: "{X}{X}{X}{R}{R}", types: [Sorcery], abilities: [Spell(targets: [(what: [AnyTarget], min: N(0), max: X)], effects: [Damage(to: Target(0), amount: Times(5, X))])])
+
+- two for ten
+me hand: Crackle with Power
+opp: Shivan Dragon; Craw Wurm
+cast Crackle with Power -> 2; opp; Shivan Dragon
+= opp life 10
+= opp board Craw Wurm
+
+- one for five
+me hand: Crackle with Power
+opp: Craw Wurm
+cast Crackle with Power -> 1; opp
+= opp life 15
+= opp board Craw Wurm
+
+- nobody
+me hand: Crackle with Power
+cast Crackle with Power -> 1; none
+= opp life 20
+= me life 20
+= me graveyard Crackle with Power

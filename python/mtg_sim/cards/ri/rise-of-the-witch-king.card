@@ -1,0 +1,36 @@
+// Rise of the Witch-king | f6246346
+// despite: every card that is no instant or sorcery is a permanent card
+(name: "Rise of the Witch-king", mana_cost: "{2}{B}{G}", types: [Sorcery], abilities: [Spell(effects: [Sacrifice(who: Players, what: [Type(Creature)], slot: "gone"), If(cond: Compare(Count(Those(Slot("gone"), [ControlledBy(You)])), Ge, N(1)), then: [Choose(from: [In(Graveyard), OwnedBy(You), Not(Type(Instant)), Not(Type(Sorcery)), Not(Among(Now(Those(Slot("gone"), [ControlledBy(You)]))))], min: N(0), slot: "it"), Move(what: Slot("it"), to: Battlefield)])])])
+
+- both have one
+me: Memnite
+opp: Hill Giant; Craw Wurm
+me hand: Rise of the Witch-king
+me graveyard: Serra Angel; Shock; Mind Stone
+cast Rise of the Witch-king -> Hill Giant; Mind Stone
+= opp board Craw Wurm
+= me board Mind Stone
+= me graveyard Memnite; Rise of the Witch-king; Serra Angel; Shock
+
+- declined
+me: Memnite
+me hand: Rise of the Witch-king
+me graveyard: Mind Stone
+cast Rise of the Witch-king -> none
+= me board none
+
+- not the one sacrificed
+me: Memnite
+me hand: Rise of the Witch-king
+me graveyard: Shock
+cast Rise of the Witch-king
+= me board none
+= me graveyard Memnite; Rise of the Witch-king; Shock
+
+- none of mine
+opp: Hill Giant
+me hand: Rise of the Witch-king
+me graveyard: Mind Stone; Serra Angel
+cast Rise of the Witch-king
+= opp board none
+= me board none

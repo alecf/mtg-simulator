@@ -1,0 +1,19 @@
+// Maskwood Nexus | f1c81a03
+// parts: 3
+(name: "Maskwood Nexus", mana_cost: "{4}", types: [Artifact], abilities: [Static(what: [Type(Creature), ControlledBy(You)], does: [EverySubtype(Creature)]), Static(what: [Type(Creature), OwnedBy(You), OneOf([In(Hand), In(Library), In(Graveyard), In(Exile), In(Command)])], does: [EverySubtype(Creature)]), Static(what: [Type(Creature), In(Stack), Spell, ControlledBy(You)], does: [EverySubtype(Creature)]), Activated(cost: [Mana("{3}"), Tap], body: (effects: [Create(token: New(colors: [Blue], types: [Creature], subtypes: ["Shapeshifter"], power: N(2), toughness: N(2), abilities: [Keyword(Changeling)]))]))])
+
+- on the battlefield
+me: Maskwood Nexus; Hill Giant; Mind Stone
+opp: Memnite
+= Hill Giant is Elf
+= Memnite isnt Elf
+= Mind Stone isnt Elf
+
+- everywhere
+me: Maskwood Nexus; Lys Alana Huntmaster
+me hand: Goblin Matron; Hill Giant
+me graveyard: Craw Wurm
+me library: Shivan Dragon; Shock; Memnite
+cast Goblin Matron -> yes; yes; Shivan Dragon
+= me hand Hill Giant; Shivan Dragon
+= me board Elf Warrior; Goblin Matron; Lys Alana Huntmaster; Maskwood Nexus

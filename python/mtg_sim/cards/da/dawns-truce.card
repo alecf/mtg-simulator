@@ -1,0 +1,25 @@
+// Dawn's Truce | f4ab6cb0
+(name: "Dawn's Truce", mana_cost: "{1}{W}", types: [Instant], abilities: [Named(word: Gift, ability: Spell(effects: [Draw(who: PaidWith("Gift"))])), Spell(effects: [Rules(rules: [PlayersHave(have: [Keyword(Hexproof)])]), Lasting(what: All([ControlledBy(You)]), does: [Gain([Keyword(Hexproof)])]), If(cond: Paid("Gift"), then: [Lasting(what: All([ControlledBy(You)]), does: [Gain([Keyword(Indestructible)])])])])])
+
+- promised
+me: Hill Giant; Mind Stone
+opp: Memnite
+me hand: Dawn's Truce; Wrath of God
+opp hand: Shock
+opp library: Ornithopter
+cast Dawn's Truce -> Optional cost 2
+= opp hand Ornithopter; Shock
+= opp cast Shock targets Memnite; opp
+cast Wrath of God
+= me board Hill Giant; Mind Stone
+= opp board none
+
+- not
+me: Hill Giant
+me hand: Dawn's Truce; Wrath of God
+opp hand: Shock
+cast Dawn's Truce -> Done
+= opp hand Shock
+= opp cast Shock targets opp
+cast Wrath of God
+= me board none

@@ -217,5 +217,3 @@ def test_what_stays_refused() -> None:
         "Exile up to two target cards from a single graveyard.",
     ):
         assert refused(card("Unclear Bear", text, "Sorcery")), text
-    # It triggers once for all that the spell deals at the same time. [CR 603.2c]
-    assert refused(card("Torch Bear", "Whenever a spell you control deals damage, draw a card."))

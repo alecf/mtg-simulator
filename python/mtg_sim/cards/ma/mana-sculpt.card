@@ -1,0 +1,29 @@
+// Mana Sculpt | 05809639
+(name: "Mana Sculpt", mana_cost: "{1}{U}{U}", types: [Instant], abilities: [Spell(targets: [(what: [In(Stack), Spell])], effects: [Remember(slot: "spent", value: SpentOn(Target(0))), Link("spent"), Counter(Target(0)), If(cond: Exists([Subtype("Wizard"), ControlledBy(You)]), then: [Delayed(ability: (when: AnyOf([Step(step: PrecombatMain, whose: You), Step(step: PostcombatMain, whose: You)]), body: (effects: [AddManaOf(choices: These([Colorless]), count: Stored("spent"))])))])])])
+
+- with a Wizard
+me: Prodigal Sorcerer
+me hand: Mana Sculpt; Wurmcoil Engine
+me lands: 3 Island
+start: opp main
+opp hand: Craw Wurm
+opp cast Craw Wurm ...
+cast Mana Sculpt
+resolve
+= opp board none
+= opp graveyard Craw Wurm
+to my main
+cast Wurmcoil Engine
+= me board Prodigal Sorcerer; Wurmcoil Engine
+= me untapped 3
+
+- without
+me hand: Mana Sculpt; Wurmcoil Engine
+me lands: 3 Island
+start: opp main
+opp hand: Craw Wurm
+opp cast Craw Wurm ...
+cast Mana Sculpt
+resolve
+to my main
+= me cant cast Wurmcoil Engine

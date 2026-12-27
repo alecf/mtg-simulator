@@ -1,0 +1,13 @@
+// Narset's Reversal | b4225f0e
+// despite: that is what new_targets offers
+(name: "Narset's Reversal", mana_cost: "{U}{U}", types: [Instant], abilities: [Spell(targets: [(what: [In(Stack), Spell, OneOf([Type(Instant), Type(Sorcery)])])], effects: [Copy(what: Target(0), new_targets: true), Move(what: Target(0), to: Hand)])])
+
+- theirs comes back
+me hand: Narset's Reversal
+opp hand: Shock
+start: opp main
+opp cast Shock -> me ...
+cast Narset's Reversal -> Shock; opp
+= opp life 18
+= me life 20
+= opp hand Shock

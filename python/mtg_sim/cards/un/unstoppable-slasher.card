@@ -1,0 +1,19 @@
+// Unstoppable Slasher | bd9a8b8f
+(name: "Unstoppable Slasher", mana_cost: "{2}{B}", types: [Creature], subtypes: ["Zombie", "Assassin"], power: 2, toughness: 3, abilities: [Keyword(Deathtouch), Triggered(when: Damage(source: [This], to: [Player], combat_only: true), body: (effects: [LoseLife(who: TriggeringOther, amount: Half(of: Life(TriggeringOther), up: true))])), Triggered(when: Moves(what: [This], from: Battlefield, to: Graveyard), only_if: Compare(AllCounters(This), Eq, N(0)), body: (effects: [Move(what: Now(This), to: Battlefield, tapped: true, under: Owner, counters: [("stun", N(2))])]))])
+
+- back once
+me: Unstoppable Slasher
+me hand: Murder; Murder
+cast Murder -> Unstoppable Slasher
+= me board Unstoppable Slasher
+= Unstoppable Slasher tapped
+= Unstoppable Slasher stun 2
+cast Murder -> Unstoppable Slasher
+= me board none
+= me graveyard Murder; Murder; Unstoppable Slasher
+
+- half of it
+me: Unstoppable Slasher
+opp life: 11
+attack Unstoppable Slasher
+= opp life 4
