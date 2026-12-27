@@ -7,6 +7,8 @@ import re
 
 from mtg_cards.parse import (
     COUNTERS,
+    EXILED,
+    GONE,
     NUM,
     TYPES,
     Parser,
@@ -146,8 +148,8 @@ def return_other_face(t: Text, m: re.Match[str]) -> list[str]:
     under = "You" if m[2] == "your" else "Owner"
     t.gone = True
     found = [
-        "Move(what: This, to: Exile)",
-        f"Move(what: Now(This), to: Battlefield, under: {under}, transformed: true)",
+        EXILED,
+        f"Move(what: {GONE}, to: Battlefield, under: {under}, transformed: true)",
     ]
     return [f"May(then: {listing(found)})"] if m[1].startswith("you may") else found
 
