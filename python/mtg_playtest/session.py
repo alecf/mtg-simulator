@@ -462,6 +462,9 @@ class Session:
             top = (
                 o["stack"][-1] if o["stack"] and d["reason"] in (*ANNOUNCING, "HowToPay") else None
             )
+            if d["about"] is not None and about is None and o["stack"]:
+                # What is about to enter can't be seen yet, but the spell that it was can.
+                top = o["stack"][-1]
             ask = Asked(
                 d, top, self.texts, on_stack, {int(k): a for k, a in behind["waiting"].items()}
             )
@@ -715,6 +718,10 @@ def label(pick: Json, cards: dict[int, Json], me: int, ask: Asked | None = None)
             return result(
                 f"Pay to ignore {name(v['obj'])}: {ability(v['obj'], v['ability'])}", v["obj"]
             )
+        case "Door" if v["obj"] in cards:
+            whole = cards[v["obj"]].get("whole") or cards[v["obj"]]["chars"]
+            half = whole["name"].split(" // ")[v["half"] :][:1] or [name(v["obj"])]
+            return result(f"Unlock {half[0]}", v["obj"])
         case "TurnFaceUp":
             o = cards.get(v["obj"])
             costs = (

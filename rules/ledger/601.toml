@@ -34,6 +34,7 @@ tests = [
 hash = "465cda6dbfda"
 status = "implemented"
 code = [
+  "crates/engine/src/announce.rs::how_many",
   "crates/engine/src/announce.rs::propose_object",
   "crates/engine/src/card.rs::def",
   "crates/engine/src/layers.rs::next_begin",
@@ -48,6 +49,7 @@ tests = [
   "crates/cards/tests/rules/libraries.rs::casting_the_top_card",
   "crates/cards/tests/rules/odds.rs::ashling_the_limitless",
   "crates/cards/tests/rules/odds.rs::the_next_spell_has_convoke",
+  "crates/cards/tests/rules/x.rs::discarding_the_rest_of_the_hand",
 ]
 
 ["601.2b"]
@@ -55,6 +57,8 @@ hash = "2a8fe533cb20"
 status = "implemented"
 code = [
   "crates/engine/src/announce.rs::could_go_through",
+  "crates/engine/src/announce.rs::for_some_x",
+  "crates/engine/src/announce.rs::is_legal_mode",
   "crates/engine/src/announce.rs::only",
   "crates/engine/src/announce.rs::pays_for",
   "crates/engine/src/announce.rs::step_announce",
@@ -80,6 +84,8 @@ tests = [
   "crates/cards/tests/rules/spells.rs::choosing_a_mode",
   "crates/cards/tests/rules/spells.rs::choosing_x",
   "crates/cards/tests/rules/spells.rs::one_or_both_modes",
+  "crates/cards/tests/rules/x.rs::a_mode_and_an_ability_for_some_x",
+  "crates/cards/tests/rules/x.rs::a_target_for_some_x",
 ]
 
 ["601.2c"]
@@ -88,6 +94,7 @@ status = "implemented"
 code = [
   "crates/engine/src/announce.rs::can_announce",
   "crates/engine/src/announce.rs::could_go_through",
+  "crates/engine/src/announce.rs::for_some_x",
   "crates/engine/src/announce.rs::needed_targets",
   "crates/engine/src/announce.rs::step_announce",
   "crates/engine/src/announce.rs::targets_exist",
@@ -131,6 +138,7 @@ tests = [
   "crates/cards/tests/rules/triggers.rs::a_trigger_with_a_target",
   "crates/cards/tests/rules/unnoticed.rs::one_target_for_two_requirements",
   "crates/cards/tests/rules/unnoticed.rs::one_target_of_two_is_required",
+  "crates/cards/tests/rules/x.rs::a_target_for_some_x",
   "crates/cards/tests/rules/x.rs::x_defined_by_the_target",
   "crates/engine/src/card.rs::targets_that_depend_on_other_targets",
 ]
@@ -237,6 +245,7 @@ tests = [
 hash = "34bc9bbece44"
 status = "implemented"
 code = [
+  "crates/engine/src/announce.rs::how_many",
   "crates/engine/src/announce.rs::step_pay",
   "crates/engine/src/card.rs::comes_last",
   "crates/engine/src/card.rs::is_highest",
@@ -266,6 +275,7 @@ tests = [
   "crates/cards/tests/rules/spell_keywords.rs::siege_wurm",
   "crates/cards/tests/rules/totals.rs::costing_life",
   "crates/cards/tests/rules/totals.rs::the_total_is_locked_in",
+  "crates/cards/tests/rules/x.rs::discarding_the_rest_of_the_hand",
 ]
 examples = [
   { hash = "72ddd9dae2a6", tests = ["crates/cards/tests/rules/examples.rs::the_total_cost_is_locked_in"] },

@@ -73,6 +73,7 @@ tests = [
   "crates/cards/tests/rules/abilities.rs::activating_an_ability",
   "crates/cards/tests/rules/abilities.rs::an_ability_in_the_graveyard",
   "crates/cards/tests/rules/ranges.rs::aether_storm",
+  "crates/cards/tests/rules/x.rs::exiling_itself_from_the_graveyard",
 ]
 
 ["602.2a"]
@@ -113,6 +114,7 @@ tests = [
   "crates/cards/tests/rules/totals.rs::abilities_costing_less",
   "crates/cards/tests/rules/totals.rs::abilities_costing_more",
   "crates/cards/tests/rules/triggers.rs::becoming_a_target",
+  "crates/cards/tests/rules/x.rs::a_mode_and_an_ability_for_some_x",
   "crates/cards/tests/rules/x.rs::x_defined_by_the_ability",
 ]
 

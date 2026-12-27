@@ -366,3 +366,20 @@ fn discarding_the_rest_of_the_hand() {
         assert_eq!((s.life(A), s.names(A, Zone::Hand).len()), (25, 0));
     }
 }
+
+// "Exile this card from your graveyard" as a cost. [CR 113.6m, 602.2]
+#[test]
+fn exiling_itself_from_the_graveyard() {
+    let mut s = Scenario::new()
+        .define(
+            r#"[(name: "Last Words", types: [Creature], power: 1, toughness: 1, abilities: [
+                Activated(cost: [Mana("{1}"), Exile(what: [This])], zone: Graveyard,
+                  body: (effects: [GainLife(who: You, amount: N(1))]))])]"#,
+        )
+        .graveyard(A, "Last Words")
+        .battlefield(A, "Swamp")
+        .start(A, PrecombatMain);
+    let card = s.find(Zone::Graveyard, A, "Last Words");
+    s.choose(Choice::Activate { obj: card, ability: 0 }).pay().resolve();
+    assert_eq!((s.life(A), s.names(A, Zone::Exile)), (21, vec!["Last Words".to_string()]));
+}

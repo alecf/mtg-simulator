@@ -29,11 +29,13 @@ hash = "02eb0f261db6"
 status = "implemented"
 code = [
   "crates/engine/src/announce.rs::can_announce",
+  "crates/engine/src/announce.rs::is_legal_mode",
   "crates/engine/src/announce.rs::step_announce",
 ]
 tests = [
   "crates/cards/tests/rules/mode_keywords.rs::spree_with_three_modes",
   "crates/cards/tests/rules/spells.rs::choosing_a_mode",
+  "crates/cards/tests/rules/x.rs::a_mode_and_an_ability_for_some_x",
 ]
 
 ["700.2b"]
