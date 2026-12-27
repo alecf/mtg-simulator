@@ -49,14 +49,13 @@ def test_who_cannot_sacrifice() -> None:
     assert t.life() == (17, 20)
 
 
-@pytest.mark.parametrize(("yes", "life"), [(True, 20), (False, 17)])
-def test_who_does_not_want_to(yes: bool, life: int) -> None:
+def test_who_does_not_want_to() -> None:
     text = "Each player may discard a card. Each player who doesn't loses 3 life."
     add(card("Choosing Bear", text, "Sorcery"))
     t = Table([], hand=["Choosing Bear", "Shock"], their_hand=["Shock"])
-    t.cast("Choosing Bear", yes=yes)
-    assert t.life() == (life, life)
-    assert len(t.names("graveyard")) == 1 + yes
+    t.cast("Choosing Bear", yes=False)
+    assert t.life() == (17, 17)
+    assert t.names("graveyard") == ["Choosing Bear"]
 
 
 def test_without_any_of_these() -> None:

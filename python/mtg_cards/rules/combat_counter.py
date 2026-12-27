@@ -92,12 +92,21 @@ def on_stack(t: Text, p: str) -> list[str]:
         elif m := re.fullmatch(r"(.+?) with (power|toughness) (\d+) or (less|greater)", p):
             how = "Le" if m[4] == "less" else "Ge"
             ends.append(f"{m[2].title()}({how}, N({m[3]}))")
+        elif m := re.fullmatch(r"(.+? abilit(?:y|ies)) from an? (.+?) source", p):
+            source = (
+                t.filters(m[2]) if m[2] in ("artifact", "creature") else t.noun(m[2], card=True)
+            )
+            ends.append(f"SourceIs({listing(source)})")
         elif m := re.fullmatch(r"(.+?) with \{X\} in its mana cost", p):
             ends.append("HasX")
         elif m := re.fullmatch(r"(.+?) with a single target", p):
             ends.append("TargetCount(Eq, 1)")
         elif m := re.fullmatch(r"(.+?) that wasn't cast from its owner's hand", p):
             ends.append("Not(CastFrom(Hand))")
+        elif m := re.fullmatch(r"(.+?) cast from a graveyard", p):
+            ends.append("CastFrom(Graveyard)")
+        elif m := re.fullmatch(r"(.+?) with the chosen name", p):
+            ends.append(t.filters("creature with the chosen name")[-1])
         else:
             break
         p = m[1]
@@ -189,7 +198,7 @@ def price(t: Text, p: str) -> list[str]:
 
 
 @rule(
-    rf"counter (target [^.]+?|{THAT}) unless (?:its controller|that player) ([^.]+?)"
+    rf"counter (target [^.]+?|{THAT}) unless (?:its controller|that player|that (?:spell|ability)'s controller) ([^.]+?)"
     r"(?:\. If they do, ([^.]+))?"
 )
 def counter_unless(t: Text, m: re.Match[str]) -> list[str]:
