@@ -1,0 +1,42 @@
+// Mila, Crafty Companion | 9143adae
+(name: "Mila, Crafty Companion", mana_cost: "{1}{W}{W}", supertypes: [Legendary], types: [Creature], subtypes: ["Fox"], power: 2, toughness: 3, abilities: [Triggered(when: AttacksWith(who: Opponents, whom: [Type(Planeswalker), ControlledBy(You)]), together: true, body: (effects: [PutCounters(kind: "loyalty", on: All([Type(Planeswalker), ControlledBy(You)]))])), Triggered(when: Targeted(what: [In(Battlefield), ControlledBy(You)], by: [ControlledBy(Opponents)]), body: (effects: [May(then: [Draw(who: You)])]))], other: Modal(name: "Lukka, Wayward Bonder", mana_cost: "{4}{R}{R}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Lukka"], loyalty: 5, abilities: [Activated(cost: [Loyalty(N(1))], body: (effects: [MayPay(cost: [Discard(what: [], slot: "it")], then: [If(cond: Is(Slot("it"), [Type(Creature)]), then: [Draw(who: You, count: N(2))], or_else: [Draw(who: You)])])])), Activated(cost: [Loyalty(N(-2))], body: (targets: [(what: [Type(Creature), In(Graveyard), OwnedBy(You)])], effects: [Move(what: Target(0), to: Battlefield, slot: "it"), Lasting(what: Slot("it"), does: [Gain([Keyword(Haste)])], until: Forever), Delayed(ability: (when: Step(step: Upkeep, whose: You), body: (effects: [Move(what: Slot("it"), to: Exile)])))])), Activated(cost: [Loyalty(N(-7))], body: (effects: [Emblem(abilities: [Triggered(when: Moves(what: [Type(Creature), ControlledBy(You)], to: Battlefield), body: (targets: [(what: [AnyTarget])], effects: [Damage(source: Triggering, to: Target(0), amount: Power(Triggering))]))])]))]))
+
+- both planeswalkers are attacked
+start: opp main
+me: Mila, Crafty Companion; Jace Beleren (loyalty 3); Koth of the Hammer (loyalty 3); Sorin, Lord of Innistrad (loyalty 3)
+opp: Runeclaw Bear; Merfolk of the Pearl Trident
+opp attack Runeclaw Bear at Jace Beleren; Merfolk of the Pearl Trident at Koth of the Hammer
+= Jace Beleren loyalty 2
+= Koth of the Hammer loyalty 3
+= Sorin, Lord of Innistrad loyalty 4
+
+- the player is
+start: opp main
+me: Mila, Crafty Companion; Jace Beleren (loyalty 3)
+opp: Runeclaw Bear
+opp attack Runeclaw Bear
+= Jace Beleren loyalty 3
+
+- a creature card
+me: Mila, Crafty Companion (transformed) (loyalty 5)
+me hand: Hill Giant
+activate Lukka, Wayward Bonder #1 -> yes
+= me hand 2 Wastes
+= Lukka, Wayward Bonder loyalty 6
+
+- another
+me: Mila, Crafty Companion (transformed) (loyalty 5)
+me hand: Shock
+activate Lukka, Wayward Bonder #1 -> yes
+= me hand Wastes
+
+- for a while
+me: Mila, Crafty Companion (transformed) (loyalty 5)
+me graveyard: Hill Giant
+activate Lukka, Wayward Bonder #2 -> Hill Giant
+= Hill Giant has haste
+= Lukka, Wayward Bonder loyalty 3
+to opp main
+= Hill Giant has haste
+to my draw
+= me exile Hill Giant

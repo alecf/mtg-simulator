@@ -64,10 +64,6 @@ spells, of costs, of permanents, and those given by other cards. To do, in this 
    parser, `test_games`, `test_examples`, and `test_experiments` are skipped (`alone` in `verify`); not timed yet.
    - In the one test looked at, about a third was `check_invariants`, which applies all layers again after every
      event. Checking less of it in quick mode is the largest gain left.
-   - `test_python_understands_every_card` plays 10 games one after another, 37 s on one core. Some 80 to 90% of that
-     is the engine, so writing it in Rust gains little. `Game.submit` keeps Python's lock (`crates/python/src/lib.rs`;
-     `play_many` lets go of it with `py.detach`): do so there, and play each game in a thread. With only 3 games it
-     sees too few kinds of options.
    - `cargo test -p mtg-sim` builds the engine a second time (3 min), `cargo test --workspace --test properties` doesn't.
 
 After many new cards: `uv run mtg-cards soak --since REV` really plays each of them, a minute at a time, and says what

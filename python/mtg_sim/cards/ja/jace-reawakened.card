@@ -1,0 +1,20 @@
+// Jace Reawakened | 5325d63e
+// untested: which cards can't be chosen
+(name: "Jace Reawakened", mana_cost: "{U}{U}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Jace"], loyalty: 3, abilities: [CastOnlyIf(Not(AllOf([TurnOf(You), Compare(TurnsTaken(You), Le, N(3))]))), Activated(cost: [Loyalty(N(1))], body: (effects: [Draw(who: You), Discard(who: You)])), Activated(cost: [Loyalty(N(1))], body: (effects: [Choose(from: [In(Hand), OwnedBy(You), Not(Type(Land)), ManaValue(Le, N(3))], min: N(0), slot: "it"), Move(what: Slot("it"), to: Exile, slot: "card"), Act(act: BecomePlotted, what: Slot("card"))])), Activated(cost: [Loyalty(N(-6))], body: (effects: [Delayed(this_turn: true, ability: (when: Casts(who: You), body: (effects: [Copy(what: Triggering, new_targets: true)])))]))])
+
+- plotted
+me: Jace Reawakened (loyalty 3)
+me hand: Divination; Craw Wurm; Island
+activate Jace Reawakened #2 -> Divination
+= me exile Divination
+= Jace Reawakened loyalty 4
+= me cant cast Divination
+to my main
+cast Divination
+= me untapped 20
+
+- nothing
+me: Jace Reawakened (loyalty 3)
+me hand: Divination
+activate Jace Reawakened #2 -> none
+= me hand Divination

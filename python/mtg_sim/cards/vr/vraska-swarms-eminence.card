@@ -1,0 +1,23 @@
+// Vraska, Swarm's Eminence | 193aebf7
+(name: "Vraska, Swarm's Eminence", mana_cost: "{2}{B/G}{B/G}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Vraska"], loyalty: 5, abilities: [Triggered(when: Damage(source: [Type(Creature), ControlledBy(You), Has(Deathtouch)], to: [OneOf([Player, Type(Planeswalker)])]), body: (effects: [PutCounters(kind: "+1/+1", on: Triggering)])), Activated(cost: [Loyalty(N(-2))], body: (effects: [Create(token: New(colors: [Black], types: [Creature], subtypes: ["Assassin"], power: N(1), toughness: N(1), abilities: [Keyword(Deathtouch), Triggered(when: Damage(source: [This], to: [Type(Planeswalker)]), body: (effects: [Destroy(TriggeringOther)]))]))]))])
+
+- an Assassin
+me: Vraska, Swarm's Eminence (loyalty 5)
+opp: Koth of the Hammer (loyalty 5); Jace Beleren (loyalty 5)
+activate Vraska, Swarm's Eminence #1
+= Assassin 1/1
+= Assassin is black
+= Assassin has deathtouch
+= Vraska, Swarm's Eminence loyalty 3
+to my main
+attack Assassin at Koth of the Hammer
+= opp board Jace Beleren
+
+- not of players
+me: Vraska, Swarm's Eminence (loyalty 5)
+opp: Jace Beleren (loyalty 5)
+activate Vraska, Swarm's Eminence #1
+to my main
+attack Assassin
+= opp life 19
+= opp board Jace Beleren
