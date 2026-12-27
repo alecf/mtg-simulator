@@ -967,6 +967,12 @@ class Text(State):
                         rest = re.sub(r"^Then ", "", rest)
                         state.subject = state.same = None
                     more = state.effects(rest, sep in (". ", ".", " "))
+                    if found and found[-1].startswith("Delayed("):
+                        # What will only be known later, such as how a coin lands, isn't yet.
+                        for slot in re.findall(r'slot: "([^"]+)"', found[-1]):
+                            used = re.search(rf'(?:Slot|Stored)\("{re.escape(slot)}"\)', str(more))
+                            if used and f'slot: "{slot}"' not in str([*found[:-1], *more]):
+                                raise Refused(text)
                     if made and MADE in str(more):
                         found[-1] = found[-1][:-1] + ', slot: "made")'
                     for name_it in NAMED_LATER:
