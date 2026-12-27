@@ -20,6 +20,7 @@ from .library import (
     put,
     remember,
     seen,
+    several,
     whose,
 )
 
@@ -67,6 +68,8 @@ def moved(t: Text, who: str, p: str, may: bool) -> list[str]:
             now = Cards(cards.ref, cards.many, to.zone, cards.of, cards.how)
             remember(t, one=now, chosen=may and chooses)
     if may and not chosen:
+        if several(who):
+            raise Refused("what several players may do")
         by = "" if who == "You" else f"who: {who}, "
         return [f"May({by}then: {listing(out)})"]
     return out
@@ -86,12 +89,12 @@ def may_put(t: Text, m: re.Match[str]) -> list[str]:
 
 @rule(rf"(?:({WHO}) )?(may )?(?:puts?|returns?) (.+)")
 def puts(t: Text, m: re.Match[str]) -> list[str]:
-    return moved(t, by_whom(t, m[1]), m[3], bool(m[2]))
+    return moved(t, by_whom(t, m[1], m[0]), m[3], bool(m[2]))
 
 
 @rule(rf"(?:({WHO}) )?(may )?exiles? (.+?)( face down)?")
 def exiles(t: Text, m: re.Match[str]) -> list[str]:
-    who = by_whom(t, m[1])
+    who = by_whom(t, m[1], m[0])
     found, cards, chooses = pick(t, m[3], who, bool(m[2]))
     down = ", face_down: ()" if m[4] else ""
     out = [*found, f"Move(what: {cards.ref}, to: Exile{down})"]
@@ -109,7 +112,7 @@ def exiles(t: Text, m: re.Match[str]) -> list[str]:
 
 @rule(rf"(?:({WHO}) )?(may )?shuffles? (.+?) into {POSS} librar(?:y|ies)")
 def shuffles_in(t: Text, m: re.Match[str]) -> list[str]:
-    who = by_whom(t, m[1])
+    who = by_whom(t, m[1], m[0])
     refs, owner = [], who
     for x in re.split(r" and (?=(?:your|their|all|~|this|it$|target))", m[3]):
         x = re.sub(r"^(?:all )?the cards (?:in|from) ", "", x)
@@ -158,7 +161,7 @@ def shuffles_in(t: Text, m: re.Match[str]) -> list[str]:
 
 @rule(rf"(?:({WHO}) )?(?:shuffles?)(?: ({POSS}|that) librar(?:y|ies))?")
 def shuffles(t: Text, m: re.Match[str]) -> list[str]:
-    who = by_whom(t, m[1])
+    who = by_whom(t, m[1], m[0])
     if m[2] == "that":
         s = seen(t)
         if not s.pile:
@@ -177,7 +180,7 @@ def shuffles(t: Text, m: re.Match[str]) -> list[str]:
 )
 def shuffle_under(t: Text, m: re.Match[str]) -> list[str]:
     """The card is set aside while the rest is shuffled."""
-    who = by_whom(t, m[1])
+    who = by_whom(t, m[1], m[0])
     cards = known(t, m[2])
     if not cards or cards.zone != "Library" or cards.many != bool(m[3]):
         raise Refused(m[0])
@@ -228,7 +231,7 @@ def top_cards(t: Text, m: re.Match[str], at: int, who: str) -> tuple[str, bool, 
 
 @rule(rf"(?:({WHO}) )?(may )?(looks? at|reveals?) {TOP}")
 def look_at_top(t: Text, m: re.Match[str]) -> list[str]:
-    who = by_whom(t, m[1])
+    who = by_whom(t, m[1], m[0])
     top, several, of = top_cards(t, m, 4, who)
     if of in ("Players", "Opponents") and "look" in m[3]:
         raise Refused(m[0])
@@ -249,7 +252,7 @@ def look_at_top(t: Text, m: re.Match[str]) -> list[str]:
     rf"(?:({WHO}) )?(may )?reveals? cards from the top of ({POSS}) library until (?:you|they|that player) reveals? (an?|{NUM}) (.+)"
 )
 def reveal_until(t: Text, m: re.Match[str]) -> list[str]:
-    who = by_whom(t, m[1])
+    who = by_whom(t, m[1], m[0])
     of = whose(t, m[3], who)
     if m[4] not in ("a", "an"):
         raise Refused(m[0])
@@ -277,7 +280,7 @@ def reveal_until(t: Text, m: re.Match[str]) -> list[str]:
     rf"(?:({WHO}) )?exiles? cards from the top of ({POSS}) library until (?:you|they|that player) exiles? an? (.+)"
 )
 def exile_until_found(t: Text, m: re.Match[str]) -> list[str]:
-    who = by_whom(t, m[1])
+    who = by_whom(t, m[1], m[0])
     of = whose(t, m[2], who)
     if of != who or who in ("Players", "Opponents"):
         raise Refused(m[0])
@@ -294,7 +297,7 @@ def exile_until_found(t: Text, m: re.Match[str]) -> list[str]:
 
 @rule(rf"(?:({WHO}) )?(may )?exiles? {TOP}( face down)?")
 def exile_top(t: Text, m: re.Match[str]) -> list[str]:
-    who = by_whom(t, m[1])
+    who = by_whom(t, m[1], m[0])
     top, several, of = top_cards(t, m, 3, who)
     slot = t.new_slot()
     cards = Cards(f'Slot("{slot}")', several, "Exile", of, "exiled")
@@ -309,7 +312,7 @@ def exile_top(t: Text, m: re.Match[str]) -> list[str]:
 
 @rule(rf"(?:({WHO}) )?(?:puts?) {TOP} into {POSS} (hand|graveyard)s?")
 def top_into(t: Text, m: re.Match[str]) -> list[str]:
-    who = by_whom(t, m[1])
+    who = by_whom(t, m[1], m[0])
     top, several, of = top_cards(t, m, 2, who)
     slot = t.new_slot()
     cards = Cards(f'Slot("{slot}")', several, m[9].title(), of, "moved")
@@ -320,7 +323,7 @@ def top_into(t: Text, m: re.Match[str]) -> list[str]:
 @rule(rf"(?:({WHO}) )?(may )?reveals? (.+)")
 def reveals(t: Text, m: re.Match[str]) -> list[str]:
     """ "Reveal it", "you may reveal a creature card from among them"."""
-    who = by_whom(t, m[1])
+    who = by_whom(t, m[1], m[0])
     if re.search(r"\b(?:until|library|hand)$|\buntil\b", m[3]):
         raise Refused(m[0])
     found, cards, chooses = pick(t, m[3], who, bool(m[2]))
@@ -342,7 +345,7 @@ def reveals(t: Text, m: re.Match[str]) -> list[str]:
 
 @rule(rf"(?:({WHO}) )?(may )?(looks? at|reveals?) ({POSS}) hands?")
 def look_at_hand(t: Text, m: re.Match[str]) -> list[str]:
-    who = by_whom(t, m[1])
+    who = by_whom(t, m[1], m[0])
     of = whose(t, m[4], who)
     hand = "All([In(Hand)])" if of == "Players" else f"All([In(Hand), OwnedBy({of})])"
     shown = "look" not in m[3]
@@ -358,7 +361,7 @@ def look_at_hand(t: Text, m: re.Match[str]) -> list[str]:
 @rule(rf"(?:({WHO}) )?(may )?chooses? (.+)")
 def chooses_card(t: Text, m: re.Match[str]) -> list[str]:
     """ "You choose a nonland card from it"."""
-    who = by_whom(t, m[1])
+    who = by_whom(t, m[1], m[0])
     s = seen(t)
     if not s.pile and not re.search(r"\b(?:hand|graveyard)\b", m[3]):
         raise Refused(m[0])
