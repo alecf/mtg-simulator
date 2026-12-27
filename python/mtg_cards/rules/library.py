@@ -675,7 +675,8 @@ def pick(
         p += " of them"
     if (
         re.fullmatch(
-            r"(?:~|this card|it|them|that card|those cards|that creature|all .+|each .+)", p
+            r"(?:~|this card|it|them|that card|those cards|that creature|the chosen \w+|all .+|each .+)",
+            p,
         )
         and not re.search(SOURCE, p)
         and (not re.search(ZONE, p) or p.startswith("this"))
