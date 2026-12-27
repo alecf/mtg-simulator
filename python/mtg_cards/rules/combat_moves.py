@@ -484,9 +484,10 @@ def postponed(t: Text, text: str, when: str) -> list[str]:
     """Does this later. What it is about now is what it will be about then. [CR 603.7]"""
     if re.match(r"(?:if|when|whenever|at|you may|the next) ", text):
         raise Refused(text)
-    effects = t.clause(text)
-    told = listing(effects)
-    if re.search(r"Triggering(?:Amount|Player)|Stored\(|\bX\b|Paid\(|Defender|Now\(", told):
+    told = listing(t.effects(f"{text}."))
+    # "Exile it, then return it": where the first of these has put it is known then.
+    known = told.replace("Now(This)", "") if ", then " in text else told
+    if re.search(r"Triggering(?:Amount|Player)|Stored\(|\bX\b|Paid\(|Defender|Now\(", known):
         raise Refused(f"what it is by then: {text!r}")
     out = []
     for ref in dict.fromkeys(re.findall(KEEPS, told)):
@@ -496,11 +497,11 @@ def postponed(t: Text, text: str, when: str) -> list[str]:
     return [*out, f"Delayed(ability: (when: {when}, body: (effects: {told})))"]
 
 
-@rule(r"([^\"]+?) at (?:this turn's next )?end of combat")
+@rule(r"([^\"]+?) at (?:this turn's next )?end of combat(, then [^.\"]+)?")
 def when_combat_ends(t: Text, m: re.Match[str]) -> list[str]:
     if ". " in m[1]:
         raise Refused(m[0])
-    return postponed(t, m[1], END_OF_COMBAT)
+    return postponed(t, m[1] + (m[2] or ""), END_OF_COMBAT)
 
 
 @rule(r"at (?:this turn's next )?end of combat, ([^.\"]+)")
