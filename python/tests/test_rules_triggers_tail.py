@@ -11,7 +11,7 @@ from test_rules_triggers_more import can_attack
 from mtg_cards import Parser, Refused
 from mtg_sim import types as T
 
-PARSER = Parser(["Bear", "Elf", "Goblin", "Human", "Soldier", "Warrior", "Zombie", "Otter"])
+PARSER = Parser(["Aura", "Bear", "Elf", "Goblin", "Human", "Soldier", "Warrior", "Zombie", "Otter"])
 
 
 @pytest.mark.parametrize(
@@ -21,7 +21,10 @@ PARSER = Parser(["Bear", "Elf", "Goblin", "Human", "Soldier", "Warrior", "Zombie
             "Whenever another nontoken Elf or Goblin you control dies",
             'what: [Not(Token), OneOf([Subtype("Elf"), Subtype("Goblin")]), ControlledBy(You), Other]',
         ),
-        ("Whenever another Warrior your team controls enters", "ControlledBy(Team), Other]"),
+        (
+            "Whenever another Warrior your team controls enters",
+            "ControlledBy(Each([You, All([Teammate])])), Other]",
+        ),
         (
             "Whenever you attack the player who has the initiative",
             "AttacksWith(who: You, whom: [Player, Holds(Initiative)])",
@@ -367,3 +370,24 @@ def test_both_do_all_of_it() -> None:
     t = Table(hand=[name])
     t.cast(name, OPPONENT)
     assert t.life() == (19, 19) and t.drawn(0) == t.drawn(1) == 1
+
+
+def test_counted_together() -> None:
+    """One ability, whichever of the two happens."""
+    both = "Whenever an enchantment you control enters and whenever this creature attacks, "
+    for effect in (
+        "draw a card. This ability triggers only once each turn.",
+        "draw a card if this is the first time this ability has resolved this turn.",
+    ):
+        assert "when: AnyOf([" in PARSER.card(card(both + effect))
+
+
+def test_only_the_last_is_said_to_need_it() -> None:
+    made = PARSER.card(
+        card(
+            "Enchant creature\nEnchanted creature gets +2/+2 and can't be blocked unless you control "
+            "a Goblin.",
+            "Enchantment — Aura",
+        )
+    )
+    assert "Boost(power: N(2), toughness: N(2))])" in made and made.count("only_if") == 1

@@ -25,7 +25,7 @@ WALKERS = "[Type(Planeswalker), ControlledBy(You)]"
         ("Whenever damage that would be dealt to you is prevented", "Prevented(to: [Among(You)])"),
         (
             "Whenever an opponent attacks one or more planeswalkers you control",
-            f"AttacksWith(who: Opponents, what: [AttackingWhom(All({WALKERS}))])",
+            f"AttacksWith(who: Opponents, whom: {WALKERS}), together: true",
         ),
         (
             "Whenever an opponent attacks a planeswalker you control",

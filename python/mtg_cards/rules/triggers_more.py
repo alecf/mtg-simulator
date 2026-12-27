@@ -8,7 +8,6 @@ from ..parse import (
     COUNTERS,
     MANY,
     NUM,
-    TOGETHER,
     Parser,
     Refused,
     Text,
@@ -27,8 +26,9 @@ MINE_TO_ATTACK = "Each([You, All([Type(Planeswalker), ControlledBy(You)])])"
 # ---- Kinds of things ----
 
 
-@more("filters", r"(enchanted|equipped) creatures?(?: (you control))?")
+@more("filters", r"(enchanted|equipped) creature(?:s|s?(?: (you control)))")
 def with_attached(t: Text, m: re.Match[str]) -> list[str]:
+    """Any that is. "Enchanted creature" alone is what the Aura that says it is attached to."""
     kind = "Aura" if m[1] == "enchanted" else "Equipment"
     mine = ["ControlledBy(You)"] if m[2] else []
     return ["Type(Creature)", f'Among(Host(All([Subtype("{kind}")])))', *mine]
@@ -38,18 +38,6 @@ def with_attached(t: Text, m: re.Match[str]) -> list[str]:
 def with_one_attached(t: Text, m: re.Match[str]) -> list[str]:
     kind = [*(["Supertype(Legendary)"] if m[1] else []), f'Subtype("{m[2]}")']
     return ["Type(Creature)", f"Among(Host(All({listing(kind)})))", "ControlledBy(You)"]
-
-
-def not_as_it_left(parser: object, abilities: list[str]) -> list[str]:
-    """What was attached to something that has left isn't found any more."""
-    for a in abilities:
-        for m in re.finditer(r"Moves\(what: \[(.*?)\], from: Battlefield", a):
-            if "Host(All(" in m[1]:
-                raise Refused("what was attached to it")
-    return abilities
-
-
-TOGETHER.append(not_as_it_left)
 
 
 @more("filters", r"(\d+)/(\d+) (creatures?(?: you control| an opponent controls)?)")
@@ -105,6 +93,8 @@ def two_events(p: Parser, m: re.Match[str]) -> list[str]:
     bodies = {x.partition("body: ")[2].partition(", zone: ")[0] for x in made}
     if len({re.sub(r"\)+$", "", b) for b in bodies}) > 1 or "Triggering" in str(bodies):
         raise Refused(m[0])
+    if re.search(r"TimesResolved|per_turn|do_once", str(made)):
+        raise Refused("counted together")  # It is one ability, whichever of them happens.
     return made
 
 
