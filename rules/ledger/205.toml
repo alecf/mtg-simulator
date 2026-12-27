@@ -175,6 +175,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/card_parts.rs::the_lists_of_subtypes",
+  "python/tests/test_rules_statics_newer.py::test_one_ability_for_each_kind",
 ]
 
 ["205.3h"]

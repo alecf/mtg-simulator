@@ -353,6 +353,7 @@ tests = [
   "python/tests/test_rules_statics.py::test_colorless_spells_are_not_lands",
   "python/tests/test_rules_statics.py::test_lands_from_the_graveyard",
   "python/tests/test_rules_statics.py::test_one_noncreature_spell_each_turn",
+  "python/tests/test_rules_statics_newer.py::test_too_early_in_the_game",
 ]
 
 ["601.3a"]

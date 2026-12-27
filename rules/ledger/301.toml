@@ -41,6 +41,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/layers.rs::equipment_and_what_it_can_equip",
+  "python/tests/test_rules_statics_newer.py::test_clues_that_can_be_worn",
   "python/tests/test_rules_statics_rare.py::test_an_aura_on_an_equipment",
 ]
 
@@ -73,6 +74,7 @@ tests = [
   "crates/cards/tests/rules/doing.rs::grafted_wargear",
   "crates/cards/tests/rules/layers.rs::equipment_and_what_it_can_equip",
   "crates/cards/tests/rules/layers.rs::no_longer_equipment",
+  "python/tests/test_rules_statics_newer.py::test_clues_that_can_be_worn",
 ]
 
 ["301.5d"]
