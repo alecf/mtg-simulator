@@ -199,7 +199,39 @@ def one_of_their_own(t: Text, m: re.Match[str]) -> list[str]:
     ]
 
 
-@rule(r"for each player, choose friend or foe\. (Each friend [^.]+)\. (Each foe [^.]+)")
+def theirs(who: str, *more: str) -> str:
+    """One of their own creatures, which each of them chooses."""
+    what = ", ".join(["Type(Creature)", *more, 'ControlledBy(Slot("each"))'])
+    return f'Choose(who: Slot("each"), from: [{what}], slot: "{who}\'s")'
+
+
+KEPT = 'Note(what: Each([Slot("kept"), Slot("foe\'s")]), slot: "kept")'
+#: What friends or foes do that isn't said of all players anywhere.
+SIDES = {
+    "Each friend discards all cards from their hand, then draws that many cards plus one": [
+        'ForEach(what: Slot("friends"), slot: "each", do: ['
+        'Discard(who: Slot("each"), count: HandSize(Slot("each")), slot: "gone"), '
+        'Draw(who: Slot("each"), count: Sum([Count(Slot("gone")), N(1)]))])'
+    ],
+    "Each foe chooses one untapped creature they control, then taps the rest": [
+        f'ForEach(what: Slot("foes"), slot: "each", do: [{theirs("foe", "Untapped")}, {KEPT}])',
+        'Tap(All([Type(Creature), ControlledBy(Slot("foes")), Not(Among(Slot("kept")))]))',
+    ],
+    "Each friend creates a token that's a copy of a creature they control": [
+        f'ForEach(what: Slot("friends"), slot: "each", do: [{theirs("friend")}, '
+        'Create(who: Slot("each"), token: CopyOf(of: Slot("friend\'s")))])'
+    ],
+    "Each foe returns a creature they control to its owner's hand": [
+        f'ForEach(what: Slot("foes"), slot: "each", do: [{theirs("foe")}, {KEPT}])',
+        'Move(what: Slot("kept"), to: Hand)',
+    ],
+}
+
+
+@rule(
+    r"for each player, choose friend or foe\. (Each friend [^.]+)\. "
+    r"(Each foe [^.]+|[^.]+ to each foe\b[^.]*)"
+)
 def friends_and_foes(t: Text, m: re.Match[str]) -> list[str]:
     out = [
         'ForEach(what: Players, slot: "p", do: ['
@@ -208,11 +240,17 @@ def friends_and_foes(t: Text, m: re.Match[str]) -> list[str]:
         'or_else: [Note(what: Each([Slot("foes"), Slot("p")]), slot: "foes")])])'
     ]
     for said, who in ((m[1], "friend"), (m[2], "foe")):
+        if said in SIDES:
+            out += SIDES[said]
+            continue
         # What each player does, for these players only.
-        found = t.effects(re.sub(rf"^Each {who}", "Each player", said) + ".")
+        found = t.effects(re.sub(rf"\b([Ee])ach {who}\b", r"\1ach player", said) + ".")
         if t.targets:
             raise Refused(said)
-        new = [re.sub(r"\b(who|what): Players\b", rf'\1: Slot("{who}s")', f) for f in found]
+        new = [
+            re.sub(r"\b(who: |what: |to: |ControlledBy\()Players\b", rf'\1Slot("{who}s")', f)
+            for f in found
+        ]
         if any("Players" in f for f in new) or not any(f'Slot("{who}s")' in f for f in new):
             raise Refused(said)
         out += new
