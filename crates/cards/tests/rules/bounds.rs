@@ -28,6 +28,11 @@ const CARDS: &str = r#"[
   (name: "Shepherd", types: [Enchantment], abilities: [
     Triggered(when: Moves(what: [Type(Creature)], to: Battlefield),
       body: (effects: [GainLife(who: You, amount: N(1))]))]),
+  (name: "Double", mana_cost: "{0}", types: [Sorcery], abilities: [Spell(targets: [(what: [Opponent])],
+    effects: [Remember(slot: "much", value: N(1)), Process(does: [
+      GainLife(who: You, amount: Stored("much")), LoseLife(who: Target(0), amount: Stored("much")),
+      Remember(slot: "much", value: Times(2, Stored("much")))],
+      again: Compare(Life(You), Lt, N(2147483647)))])]),
 ]"#;
 
 /// How the game ends when this spell is cast.
@@ -92,4 +97,15 @@ fn a_large_board_is_no_reason_to_stop() {
     assert_eq!(s.names(A, Zone::Battlefield).len(), 2001);
     s.to(End);
     assert_eq!(s.result(), None);
+}
+
+/// Whoever wins every flip of Game of Chaos gets there after 31 of them. It stays at the largest number
+/// there is, rather than to begin again below zero.
+#[test]
+fn numbers_that_double_without_end() {
+    let s = Scenario::new().define(CARDS).hand(A, "Double");
+    let mut s = s.start(A, PrecombatMain);
+    s.cast(A, "Double").target(&["B"]).pass().pass();
+    assert_eq!((s.life(A), s.life(B)), (i32::MAX, 20 - i32::MAX));
+    assert_eq!(s.result(), Some(&GameResult::Win(A)));
 }
