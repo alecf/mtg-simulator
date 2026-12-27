@@ -8,6 +8,8 @@ from copy import deepcopy
 from dataclasses import replace
 
 from ..parse import COUNTERS, NUM, Parser, Refused, Text, line_rule, listing, more, rule
+from ..ron import nodes, read
+from ..several import ACTS
 from .choices_votes import all_who_want
 from .library import (
     KEPT,
@@ -160,7 +162,7 @@ REST = r"(?:[^()]|\([^()]*\))*?\b"
     rf"(each player|each opponent|each other player) may ({IN_TURN})(?:\. If (?:they|that player|a player|the player) (do|does|don't|doesn't), ([^.]+))?"
 )
 def each_may(t: Text, m: re.Match[str]) -> list[str]:
-    """One after the other decides, and does it."""
+    """One after the other decides, and does what others can't see happen."""
     if "at once" in t.notes:
         raise Refused(m[0])
     if not m[4] and m[2].startswith(("return ", "search ")):
@@ -210,6 +212,8 @@ def each_may(t: Text, m: re.Match[str]) -> list[str]:
         raise Refused(f"who does {m[0]!r}")
     if "who: You" in str(found) and " you " not in f" {m[0]} ":
         raise Refused(f"who does {m[0]!r}")
+    if any(n.name in ACTS for f in found for n in nodes(read(f))):
+        raise Refused(f"one player after the other: {m[0]!r}")  # [CR 101.4]
     t.slots, t.used_x = u.slots, u.used_x
     t.that_player, t.players = before
     t.subject = None
