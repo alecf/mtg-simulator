@@ -248,7 +248,8 @@ class Table:
             return kind == "OptionalCost" and v == int(m[1] or 1) - 1
         if m := re.fullmatch(r"alt(?: (\d+))?", wanted):
             return kind in ("AlternativeCost", "CastWith") and (
-                kind == "CastWith" or v == int(m[1] or 1) - 1
+                # What something else lets one pay is numbered from 100 on.
+                kind == "CastWith" or v == int(m[1] or 1) - 1 or (v >= 100 and not m[1])
             )
         if wanted in COLORS:
             return bool(v == COLORS[wanted]) or f'"{COLORS[wanted]}"' in json.dumps(pick)
