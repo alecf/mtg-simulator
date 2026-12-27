@@ -309,6 +309,8 @@ def how_much(t: Text, p: str, limit: str = "", own: bool = False) -> Change:
     if n := re.fullmatch(r" for each (.+)", rest):
         if out.times or "target" in n[1]:
             raise Refused(p)
+        # While the cost of this is found out, it isn't cast yet.
+        t.cast_later = own
         out.times, rest = t.each(n[1]), ""
     if rest:
         raise Refused(f"costs {p!r}")
@@ -552,7 +554,8 @@ def for_a_time(t: Text, m: re.Match[str]) -> list[str]:
 @more("each", r"(other )((?:.+ )?spell)( )cast this turn")
 def spells_this_turn(t: Text, m: re.Match[str]) -> str:
     who = {"you've": "You", " ": "Players"}.get(m[3], "Opponents")
-    if m[1] and t.it != "This":
+    if m[1] and (t.it != "This" or not t.cast_later):
+        # A permanent isn't the spell that it was, so it would count itself.
         raise Refused("other than which")
     which = which_spells(Text(t.cards), m[2])
     what = f", what: {listing(which.what)}" if which.what else ""
