@@ -244,6 +244,16 @@ impl Run {
     pub(crate) fn you(&self) -> PlayerId {
         self.scope.you
     }
+    /// See `Frame::before`.
+    pub(crate) fn before(&mut self) -> Option<&mut Option<Arc<Game>>> {
+        match &mut self.doing {
+            Doing::Special(_, before)
+            | Doing::BeginSpecial { before, .. }
+            | Doing::Paying { before, .. } => Some(before),
+            Doing::Chance(Chance::Dice(f)) => Some(&mut f.before),
+            _ => None,
+        }
+    }
     /// Somebody else controls the ability from now on. [CR 901.10b]
     pub(crate) fn now_by(&mut self, p: PlayerId) {
         self.scope.you = p;

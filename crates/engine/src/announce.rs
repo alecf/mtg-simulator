@@ -44,7 +44,7 @@ pub struct Announce {
     /// How it may be cast from where it was. [CR 601.3]
     permit: Permit,
     /// The game just before, for casting and activating. [CR 734.1]
-    before: Option<Arc<Game>>,
+    pub(crate) before: Option<Arc<Game>>,
     /// What the mana abilities activated along the way did, for keeping them when
     /// the rest is undone. [CR 734.1]
     journal: Vec<Entry>,
@@ -330,7 +330,7 @@ pub struct ManaAbility {
     /// Tells activations apart: the number of decisions made before it.
     serial: u64,
     /// The game just before, if paying could fail halfway. [CR 734.1]
-    before: Option<Arc<Game>>,
+    pub(crate) before: Option<Arc<Game>>,
 }
 
 /// One way to pay for a spell: its mana cost, or something instead. [CR 118.9, 601.2b]
@@ -2496,6 +2496,7 @@ impl Game {
         let conceded: Vec<_> = self.each_seat().filter(conceded).collect();
         // The cards can be others in a sampled game.
         let others = !Arc::ptr_eq(&self.cards, &before.cards);
+        let mut frames = std::mem::take(&mut self.frames);
         *self = Game {
             log: std::mem::take(&mut self.log),
             decisions: self.decisions,
@@ -2505,6 +2506,12 @@ impl Game {
             shufflers: std::mem::take(&mut self.shufflers),
             ..Arc::unwrap_or_clone(before)
         };
+        // Those that were there already are at the same place. See `Game::snapshot`.
+        for (then, now) in self.frames.iter_mut().zip(&mut frames) {
+            if let (Some(then @ None), Some(now)) = (then.before(), now.before()) {
+                *then = now.take();
+            }
+        }
         if others {
             // In the main games as well, which are as they were then.
             let cards = self.cards.clone();
