@@ -4133,6 +4133,8 @@ def where_x(t: Text, m: re.Match[str]) -> list[str]:
     value = t.value(m[2])
     if "Other" in value or "{X}" in str(found):
         raise Refused(m[0])
+    if sum(bool(re.search(r"\bX\b", f)) for f in found) > 1:
+        raise Refused("worked out only once")  # `where_any_x` can. [CR 608.2h]
     new = [re.sub(r"\bX\b", value, x) for x in t.targets[before:]]
     # How many targets there are is decided before anything else can be counted.
     if new != t.targets[before:] and "TimesPaid" not in value:
@@ -4696,7 +4698,16 @@ def labelled(p: Parser, m: re.Match[str]) -> list[str]:
 
 @line_rule(r"Max speed — (.+)")
 def max_speed(p: Parser, m: re.Match[str]) -> list[str]:
-    return [f"Named(word: MaxSpeed, ability: {a})" for a in p.inner(m[1])]
+    out = []
+    for a in p.inner(m[1]):
+        if n := re.fullmatch(r"MayCastFrom\((.+)\)", a):
+            # Looked for on the card itself, before anything could give it. [CR 702.178b]
+            if "only_if: " in a:
+                raise Refused(m[0])
+            out.append(f"MayCastFrom({n[1]}, only_if: Compare(Speed(You), Ge, N(4)))")
+        else:
+            out.append(f"Named(word: MaxSpeed, ability: {a})")
+    return out
 
 
 def inner_lines(p: Parser, text: str) -> list[str]:
