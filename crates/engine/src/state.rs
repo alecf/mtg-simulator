@@ -1102,6 +1102,8 @@ pub struct Turn {
     pub(crate) defending: Option<PlayerId>,
     /// 1 for the first turn of the game; 0 while the game is being set up.
     pub number: u32,
+    #[serde(default)]
+    pub(crate) rounds: crate::rounds::Rounds,
     /// [CR 102.1]
     pub active: PlayerId,
     /// Who took the first turn of the game.
@@ -1211,6 +1213,7 @@ impl Turn {
             postponed: vec![],
             ignored: vec![],
             number: 0,
+            rounds: Default::default(),
             active: player,
             starting: player,
             step: Step::Untap,
@@ -1941,7 +1944,8 @@ impl Game {
                 return Err(format!("{:?} has status outside the battlefield", o.id));
             }
         }
-        if let Some(id) = self.misremembered() {
+        // That of a main game is used again as soon as the subgame ends.
+        if let Some(id) = self.with_main_games().find_map(Game::misremembered) {
             return Err(format!("the kinds of abilities of {id:?} are out of date"));
         }
         let mut fresh = self.clone();
