@@ -571,7 +571,7 @@ def play_page(
     try:
         s = Session(Imported(), ("human", "human"), seed=rng.getrandbits(60), texts=texts(),
                     position=position(names, scene), stop_always=rng.random() < 0.7)  # fmt: skip
-        s.auto_pay = rng.random() < 0.9
+        s.configure(autotap=rng.random() < 0.9, attack_all=rng.random() < 0.3)
         for step in range(60 + 60 * len(names)):
             d = s._decision()
             if d is None:
