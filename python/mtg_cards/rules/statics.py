@@ -151,7 +151,12 @@ def framed(p: Parser, s: str) -> list[str]:
                     so = read(p, said)
                 except Refused:
                     so = read(p, named_again(said, cond))
-                return when_so(so, f"Not({found})" if negate else found)
+                if not negate:
+                    return when_so(so, found)
+                # "Gets +2/+2 and can't be blocked unless": only what it can't do is about that.
+                kept = [x for x in so if x.startswith("Static(")]
+                cant = [x for x in so if x not in kept] or so
+                return [*(x for x in kept if x not in cant), *when_so(cant, f"Not({found})")]
             except Refused:
                 continue
     raise Refused(f"condition of {s!r}")

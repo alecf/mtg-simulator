@@ -1,0 +1,22 @@
+// Brimaz, King of Oreskos | b0f2d713
+(name: "Brimaz, King of Oreskos", mana_cost: "{1}{W}{W}", supertypes: [Legendary], types: [Creature], subtypes: ["Cat", "Soldier"], power: 3, toughness: 4, abilities: [Keyword(Vigilance), Triggered(when: Attacks(what: [This]), body: (effects: [Create(token: New(colors: [White], types: [Creature], subtypes: ["Cat", "Soldier"], power: N(1), toughness: N(1), abilities: [Keyword(Vigilance)]), combat: Attacking())])), Triggered(when: Blocks(what: [This], each: true), body: (effects: [Create(token: New(colors: [White], types: [Creature], subtypes: ["Cat", "Soldier"], power: N(1), toughness: N(1), abilities: [Keyword(Vigilance)]), combat: Blocking(what: TriggeringOther))]))])
+
+- attacking
+me: Brimaz, King of Oreskos
+attack Brimaz, King of Oreskos
+= opp life 16
+= me count Cat Soldier 1
+= Cat Soldier 1/1
+= Cat Soldier untapped
+
+- blocking
+me: Brimaz, King of Oreskos
+opp: Kraken Hatchling; Memnite
+start: opp main
+opp attack Kraken Hatchling; Memnite | Brimaz, King of Oreskos blocks Kraken Hatchling
+= me board Brimaz, King of Oreskos; Cat Soldier
+= Cat Soldier is white
+= Cat Soldier 1/1
+= Cat Soldier has vigilance
+= opp board Memnite
+= me life 19

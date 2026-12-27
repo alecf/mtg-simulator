@@ -1,0 +1,23 @@
+// Generous Plunderer | 610a1daf
+(name: "Generous Plunderer", mana_cost: "{1}{R}", types: [Creature], subtypes: ["Human", "Rogue"], power: 2, toughness: 2, abilities: [Keyword(Menace), Triggered(when: Step(step: Upkeep, whose: You), body: (effects: [May(then: [Create(token: Named(Treasure)), Reflexive(body: (targets: [(what: [Opponent])], effects: [Create(who: Target(0), token: Named(Treasure), tapped: true)]))])])), Triggered(when: Attacks(what: [This]), body: (effects: [Damage(to: Defender, amount: Count(All([Type(Artifact), ControlledBy(Defender)])))]))])
+
+- a Treasure each
+me: Generous Plunderer
+start: opp main
+to my upkeep -> yes
+= me board Generous Plunderer; Treasure
+= opp board Treasure
+= opp's Treasure tapped
+
+- declined
+me: Generous Plunderer
+start: opp main
+to my upkeep -> no
+= me board Generous Plunderer
+= opp board none
+
+- attacking
+me: Generous Plunderer; Mind Stone; Mind Stone
+opp: Mind Stone; Bonesplitter; Bonesplitter; Hill Giant
+attack Generous Plunderer
+= opp life 15

@@ -1,0 +1,18 @@
+// Tribute to the World Tree | b722ac57
+(name: "Tribute to the World Tree", mana_cost: "{G}{G}{G}", types: [Enchantment], abilities: [Triggered(when: Moves(what: [Type(Creature), ControlledBy(You)], to: Battlefield), body: (effects: [If(cond: Is(Triggering, [Power(Ge, N(3))]), then: [Draw(who: You)], or_else: [PutCounters(kind: "+1/+1", count: N(2), on: Triggering)])]))])
+
+- power 3
+me: Tribute to the World Tree
+me hand: Hill Giant
+me library: Shock
+cast Hill Giant
+= me hand Shock
+= Hill Giant 3/3
+
+- less
+me: Tribute to the World Tree
+me hand: Goblin Piker
+cast Goblin Piker
+= Goblin Piker 4/3
+= Goblin Piker +1/+1 2
+= me hand none

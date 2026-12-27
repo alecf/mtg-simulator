@@ -1,0 +1,17 @@
+// Necromantic Selection | f36914dc
+// despite: "other colors and types" are what it keeps
+(name: "Necromantic Selection", mana_cost: "{4}{B}{B}{B}", types: [Sorcery], abilities: [Spell(effects: [Note(what: All([Type(Creature)]), slot: "they"), Destroy(Slot("they")), Choose(from: [Type(Creature), In(Graveyard), Among(Now(Slot("they")))], slot: "it"), Move(what: Slot("it"), to: Battlefield, under: You, being: [Colors(colors: [Black], keep: true), Subtypes(types: ["Zombie"], keep: true)]), Move(what: This, to: Exile)])])
+
+- theirs
+me: Hill Giant
+opp: Craw Wurm
+opp graveyard: Memnite
+me hand: Necromantic Selection
+cast Necromantic Selection -> Craw Wurm
+= me board Craw Wurm
+= Craw Wurm is Black
+= Craw Wurm is Green
+= Craw Wurm is Zombie
+= Craw Wurm is Wurm
+= me graveyard Hill Giant
+= me exile Necromantic Selection

@@ -1,0 +1,26 @@
+// Phelia, Exuberant Shepherd | 762ff48a
+(name: "Phelia, Exuberant Shepherd", mana_cost: "{1}{W}", supertypes: [Legendary], types: [Creature], subtypes: ["Dog"], power: 2, toughness: 2, abilities: [Keyword(Flash), Triggered(when: Attacks(what: [This]), body: (targets: [(what: [Not(Type(Land)), Other], min: N(0))], effects: [Move(what: Target(0), to: Exile, slot: "it"), Delayed(ability: (when: Step(step: End, whose: Players), body: (effects: [Move(what: Slot("it"), to: Battlefield, under: Owner, slot: "back"), If(cond: Is(Slot("back"), [In(Battlefield), ControlledBy(You)]), then: [PutCounters(kind: "+1/+1", on: This)])])))]))])
+
+- mine
+me: Phelia, Exuberant Shepherd; Wall of Omens
+attack Phelia, Exuberant Shepherd -> Wall of Omens
+= me board Phelia, Exuberant Shepherd
+= me exile Wall of Omens
+to my end
+= me board Phelia, Exuberant Shepherd; Wall of Omens
+= Phelia, Exuberant Shepherd 3/3
+= me hand Wastes
+
+- theirs
+me: Phelia, Exuberant Shepherd
+opp: Mind Stone; Mishra's Factory
+attack Phelia, Exuberant Shepherd -> Mind Stone
+= opp board Mishra's Factory
+to my end
+= opp board Mind Stone; Mishra's Factory
+= Phelia, Exuberant Shepherd 2/2
+
+- nothing
+me: Phelia, Exuberant Shepherd; Hill Giant
+attack Phelia, Exuberant Shepherd -> none
+= me board Hill Giant; Phelia, Exuberant Shepherd

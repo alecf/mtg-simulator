@@ -421,11 +421,23 @@ def test_discarded_by_an_opponent() -> None:
         "Once each turn, you may pay {0} rather than pay the mana cost for a wonderful spell you cast.",
         "Each opponent can cast spells only any time they could cast a wish.",
         "Lands you control enter untapped and happy.",
-        # A permission that costs more isn't used up yet.
-        "Once during each of your turns, you may cast a permanent spell from your graveyard by "
-        "sacrificing a creature in addition to paying its other costs.",
     ],
 )
 def test_players_what_stays_refused(text: str) -> None:
     with pytest.raises(Refused):
         meaning(text)
+
+
+def test_once_each_turn_from_the_graveyard_for_a_creature() -> None:
+    name = new(
+        "Test Grave Pact",
+        "Once during each of your turns, you may cast a permanent spell from your graveyard by "
+        "sacrificing a creature in addition to paying its other costs.",
+        "Enchantment",
+    )
+    t = Table([name, "Memnite", "Memnite"], graveyard=["Grizzly Bears", "Hill Giant", "Shock"])
+    assert t.options(T.Cast, "Hill Giant") and not t.options(T.Cast, "Shock")
+    t.cast("Grizzly Bears", "Memnite")
+    assert t.names() == ["Grizzly Bears", "Memnite", name]
+    assert t.names("graveyard") == ["Hill Giant", "Memnite", "Shock"]
+    assert not t.options(T.Cast, "Hill Giant")

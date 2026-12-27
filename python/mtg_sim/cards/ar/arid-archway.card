@@ -1,0 +1,29 @@
+// Arid Archway | 7bbc1f0b
+// untested: a second card would only be offered
+(name: "Arid Archway", types: [Land], subtypes: ["Desert"], abilities: [Replace(would: Enter(), does: [Tapped]), Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [Choose(from: [Type(Land), ControlledBy(You)], slot: "it"), Move(what: Slot("it"), to: Hand), If(cond: Is(Slot("it"), [Subtype("Desert"), Other]), then: [Act(act: Surveil, count: N(1))])])), Activated(cost: [Tap], body: (effects: [AddMana([Colorless, Colorless])]))])
+
+- another Desert
+me: Desert
+me hand: Arid Archway
+me library: Shock; Memnite
+play Arid Archway -> Desert; Shock
+= me board Arid Archway
+= me hand Desert
+= me graveyard Shock
+
+- itself
+me: Desert
+me hand: Arid Archway
+me library: Shock
+play Arid Archway -> Arid Archway
+= me board Desert
+= me hand Arid Archway
+= me top Shock
+
+- another land
+me: Mishra's Factory
+me hand: Arid Archway
+me library: Shock
+play Arid Archway -> Mishra's Factory
+= me hand Mishra's Factory
+= me graveyard none

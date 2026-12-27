@@ -1,0 +1,21 @@
+// Jace's Archivist | 4d66cff2
+(name: "Jace's Archivist", mana_cost: "{1}{U}{U}", types: [Creature], subtypes: ["Vedalken", "Wizard"], power: 2, toughness: 2, abilities: [Activated(cost: [Mana("{U}"), Tap], body: (effects: [Discard(who: Players, these: All([In(Hand)]), slot: "gone"), ForEach(what: Players, slot: "they", do: [If(cond: Compare(Count(Those(Slot("gone"), [OwnedBy(Slot("they"))])), Gt, Stored("most")), then: [Remember(slot: "most", value: Count(Those(Slot("gone"), [OwnedBy(Slot("they"))])))])]), Draw(who: Players, count: Stored("most"))]))])
+
+- three
+me: Jace's Archivist
+me hand: Shock
+opp hand: Shock; Shock; Hill Giant
+activate Jace's Archivist
+= me hand Wastes; Wastes; Wastes
+= opp hand Wastes; Wastes; Wastes
+= opp graveyard Hill Giant; Shock; Shock
+= me graveyard Shock
+= me untapped 19
+
+- mine are more
+me: Jace's Archivist
+me hand: Shock; Shock
+opp hand: Hill Giant
+activate Jace's Archivist
+= me hand Wastes; Wastes
+= opp hand Wastes; Wastes

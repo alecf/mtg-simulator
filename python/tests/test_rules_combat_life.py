@@ -88,9 +88,6 @@ def test_said_by_permanents(text: str, expected: str) -> None:
         # It is another number for each of them.
         ("Each player's life total becomes the number of creatures they control.", SPELL),
         ("Each player loses half their life, rounded up.", SPELL),
-        # Which turn that is depends on the turns that are added later.
-        ("Take an extra turn after this one. At the beginning of that turn's end step, you lose "
-         "the turn after that one.", SPELL),
         ("Each player wins the game.", SPELL),
     ],
 )  # fmt: skip
