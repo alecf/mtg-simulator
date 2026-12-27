@@ -64,6 +64,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/auras.rs::casting_an_aura",
+  "python/tests/test_audit_read4.py::test_an_enchanted_player_is_no_permanent",
   "python/tests/test_rules_statics_newer.py::test_another_aura_on_it",
 ]
 
