@@ -4,7 +4,7 @@
 hash = "ccc3cbb69fde"
 status = "implemented"
 code = [
-  "crates/engine/src/frame.rs",
+  "crates/engine/src/frame.rs::before",
   "crates/engine/src/phasing.rs::untap_step_phasing",
 ]
 tests = [
@@ -16,7 +16,7 @@ hash = "885e002a5351"
 status = "implemented"
 code = [
   "crates/engine/src/daytime.rs::check_time",
-  "crates/engine/src/frame.rs",
+  "crates/engine/src/frame.rs::before",
   "crates/engine/src/state.rs::plan",
 ]
 tests = [
@@ -41,8 +41,8 @@ code = [
   "crates/engine/src/card.rs::def",
   "crates/engine/src/card.rs::zero",
   "crates/engine/src/decision.rs",
-  "crates/engine/src/frame.rs",
   "crates/engine/src/frame.rs::also_untap",
+  "crates/engine/src/frame.rs::before",
   "crates/engine/src/frame.rs::step_step",
   "crates/engine/src/frame.rs::step_untap",
 ]

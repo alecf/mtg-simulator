@@ -513,12 +513,15 @@ def another_combat(t: Text, m: re.Match[str]) -> list[str]:
 
 
 END_OF_COMBAT = "Step(step: EndCombat, whose: Players)"
-KEEPS = r"Target\(\d+\)|TriggeringOther|\bTriggering\b|Host\(This\)"
+KEEPS = (
+    r"Now\((?:Triggering|This|Target\(\d+\)|Host\(This\))\)"
+    r"|Target\(\d+\)|TriggeringOther|TriggeringPlayer|\bTriggering\b|Host\(This\)"
+)
 
 
 def postponed(t: Text, text: str, when: str) -> list[str]:
     """Does this later. What it is about now is what it will be about then. [CR 603.7]"""
-    if re.match(r"(?:if|when|whenever|at|you may|the next) ", text):
+    if re.match(r"(?:if|when|whenever|at|you may|the next) ", text, re.I):
         raise Refused(text)
     told = listing(t.effects(f"{text}."))
     # "Exile it, then return it": where the first of these has put it is known then.
@@ -526,11 +529,21 @@ def postponed(t: Text, text: str, when: str) -> list[str]:
     known = re.sub(r'Stored\("flip"\)', "", known) if 'FlipCoin(slot: "flip")' in told else known
     if re.search(r"Triggering(?:Amount|Player)|Stored\(|\bX\b|Paid\(|Defender|Now\(", known):
         raise Refused(f"what it is by then: {text!r}")
+    if t.gone and re.search(r"\bThis\b", told):
+        # The object that it has become. [CR 400.7]
+        if told.count("This") != told.count("Move(what: This,"):
+            raise Refused(f"what it is by then: {text!r}")
+        told = told.replace("Move(what: This,", "Move(what: Now(This),")
     out = []
-    for ref in dict.fromkeys(re.findall(KEEPS, told)):
+    # What has been moved is followed only until this has resolved, so it is noted where it is now.
+    moved = dict.fromkeys(re.findall(r'Slot\("(?!made")[^"]+"\)', told))
+    others = dict.fromkeys(re.findall(KEEPS, told))
+    for ref in [r for r in moved if f"slot: {r[5:-1]}" not in told] + list(others):
         slot = t.new_slot()
         out.append(f'Note(what: {ref}, slot: "{slot}")')
         told = re.sub(rf"{re.escape(ref)}(?!\w)", f'Slot("{slot}")', told)
+    if "Now(" in told:
+        raise Refused(f"what it is by then: {text!r}")
     return [*out, f"Delayed(ability: (when: {when}, body: (effects: {told})))"]
 
 

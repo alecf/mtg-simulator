@@ -343,7 +343,7 @@ code = [
   "crates/engine/src/commanders.rs::settle_fallen",
   "crates/engine/src/decision.rs",
   "crates/engine/src/event.rs::move_object",
-  "crates/engine/src/frame.rs",
+  "crates/engine/src/frame.rs::before",
   "crates/engine/src/frame.rs::state_based_actions",
   "crates/engine/src/frame.rs::step_step",
   "crates/engine/src/state.rs::cast_with",

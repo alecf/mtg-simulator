@@ -20,7 +20,7 @@ status = "implemented"
 code = [
   "crates/engine/src/ante.rs::play_for_ante",
   "crates/engine/src/ante.rs::win_ante",
-  "crates/engine/src/frame.rs",
+  "crates/engine/src/frame.rs::before",
   "crates/engine/src/observe.rs",
 ]
 tests = [
