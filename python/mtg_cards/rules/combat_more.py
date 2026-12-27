@@ -17,6 +17,7 @@ from ..parse import (
     rule,
 )
 from .combat import QUANTITY, aim, deal
+from .combat_if_so import named
 from .combat_moves import attacked, rules
 
 THAT = r"(?:creature|permanent|planeswalker|spell|artifact|land|card)"
@@ -109,7 +110,12 @@ def so(t: Text, ref: str, p: str) -> str:
         return f"Compare({of}({ref}), Eq, {t.x()})"
     if n := re.fullmatch(r"it has mana value (\d+) or (less|greater)", p):
         return f"Is({ref}, [ManaValue({'Le' if n[2] == 'less' else 'Ge'}, N({n[1]}))])"
-    if n := re.fullmatch(r"it shares a color with (.+)", p):
+    if n := re.fullmatch(r"it has the same (mana value|power|toughness) as (the [^,]+)", p):
+        of = {"power": "Power", "toughness": "Toughness", "mana value": "ManaValue"}[n[1]]
+        return f"Compare({of}({ref}), Eq, {t.value(f"{n[2]}'s {n[1]}")})"
+    if n := re.fullmatch(r"it shares a color with an? ([^,]+)", p):
+        return f"Is({ref}, [SharesColor(All({listing(t.filters(n[1]))}))])"
+    if re.match(r"it shares a color with ", p):
         raise Refused(p)
     if p == "it attacked or blocked this turn":
         return f"AnyOf([Is({ref}, [Attacked]), Happened(when: Blocks(what: [Among({ref})]))])"
@@ -123,7 +129,7 @@ def so(t: Text, ref: str, p: str) -> str:
 @rule(rf"([^.\"]*?\btarget [^.\"]+?) if ((?:it|its|it's|that {THAT}|that {THAT}'s) [^.\"]+)")
 def only_if_so(t: Text, m: re.Match[str]) -> list[str]:
     """ "Destroy target creature if it has mana value 2 or less": anything can be the target."""
-    if re.search(r"\b(?:if|unless|instead|may|where)\b", m[1] + m[2]):
+    if re.search(r"\b(?:if|unless|instead|may|where)\b", re.sub(r"^you may ", "", m[1]) + m[2]):
         raise Refused(m[0])
     before = len(t.targets)
     then = t.clause(m[1])
@@ -132,6 +138,7 @@ def only_if_so(t: Text, m: re.Match[str]) -> list[str]:
     ref = f"Target({before})"
     if set(re.findall(r"Target\(\d+\)", str(then))) != {ref}:
         raise Refused(m[0])
+    named(t, before, then)
     return [f"If(cond: {so(t, ref, m[2])}, then: {listing(then)})"]
 
 

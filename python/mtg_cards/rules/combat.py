@@ -16,6 +16,7 @@ from mtg_cards.parse import (
     all_of,
     listing,
     more,
+    number,
     one_of,
     rule,
 )
@@ -96,9 +97,11 @@ def aim(t: Text, phrase: str, divide: str | None = None) -> str:
     if other:
         if t.targets:
             # Another than those before it. [CR 115.3]
-            if len(t.targets) > 1 or "max" in t.targets[0]:
+            if len(t.targets) > 1:
                 raise Refused("other than which")
             what.append("Not(Among(Target(0)))")
+        elif t.it == "Host(This)":
+            what.append("Not(Among(Host(This)))")
         elif t.spell or t.it not in (None, "This"):
             raise Refused("other than which")
         else:
@@ -109,7 +112,8 @@ def aim(t: Text, phrase: str, divide: str | None = None) -> str:
         least, most = SEVERAL[many]
         limits = f", min: {least}, max: {divide if divide and most == 'N(99)' else most}"
     elif many and many.startswith("up to "):
-        limits = f", min: N(0), max: {t.amount(many.removeprefix('up to '))}"
+        most = t.amount(many.removeprefix("up to "))
+        limits = ", min: N(0)" + (f", max: {most}" if most != "N(1)" else "")
     elif many and (n := t.amount(many)) != "N(1)":
         limits = f", min: {n}, max: {n}"
     if divide:
@@ -311,10 +315,17 @@ def quantity(t: Text, p: str) -> str:
         return f"Times({2 if m[1] == 'twice' else 3}, {t.amount(m[2])})"
     if m := re.fullmatch(r"half (that much|X)(?:, rounded (up|down))", p):
         return f"Half(of: {t.amount(m[1])}{', up: true' if m[2] == 'up' else ''})"
+    if m := re.fullmatch(rf"({NUM}) times X", p):
+        return f"Times({number(m[1])[2:-1]}, {t.x()})"
+    if m := re.fullmatch(r"X plus (\d+)|(\d+) plus X", p):
+        return f"Sum([{t.x()}, N({m[1] or m[2]})])"
     return t.amount(p)
 
 
-QUANTITY = rf"(?:(?:twice|three times) (?:that much|X)|{NUM})"
+QUANTITY = (
+    r"(?:(?:twice|three times) (?:that much|X)|(?:four|five|six|ten) times X|X plus \d+|\d+ plus X|"
+    rf"{NUM})"
+)
 
 
 def dealer(t: Text, p: str) -> str:
@@ -393,12 +404,21 @@ def may_have(t: Text, m: re.Match[str]) -> list[str]:
 # ---- What is said about it afterwards ----
 
 
-def noted(effects: list[str], slot: str) -> list[str]:
-    """The last of these effects, remembering what it dealt damage to."""
-    *before, last = effects
-    if not last.startswith("Damage(") or "dealt:" in last:
+def noted(t: Text, effects: list[str]) -> tuple[list[str], str]:
+    """These effects, remembering what they dealt damage to, and the filter for that."""
+    if not effects[-1].startswith("Damage("):
         raise Refused("what was dealt damage")
-    return [*before, f'{last[:-1]}, dealt: "{slot}")']
+    out, slots = [], []
+    for f in effects:
+        if f.startswith("Damage("):
+            if "dealt:" in f:
+                raise Refused("what was dealt damage")
+            slots.append(t.new_slot())
+            f = f'{f[:-1]}, dealt: "{slots[-1]}")'
+        elif "Damage(" in f:
+            raise Refused("what was dealt damage")
+        out.append(f)
+    return out, one_of([f'Among(Slot("{s}"))' for s in slots])
 
 
 def exile_instead(what: list[str]) -> str:
@@ -417,16 +437,14 @@ KINDS = "|".join(sorted(KIND, key=len, reverse=True))
     rf"((?s:.+))\. If (?:a|that|the) ({KINDS}) dealt damage this way would (?:die|be put into a graveyard) this turn, exile (?:it|that \w+) instead"
 )
 def burnt(t: Text, m: re.Match[str]) -> list[str]:
-    slot = t.new_slot()
-    first = noted(t.clause(m[1]), slot)
-    return [*first, exile_instead([*KIND[m[2]], f'Among(Slot("{slot}"))'])]
+    first, these = noted(t, t.clause(m[1]))
+    return [*first, exile_instead([*KIND[m[2]], these])]
 
 
 @rule(rf"((?s:.+))\. A ({KINDS}) dealt damage this way can't be regenerated this turn")
 def burnt_for_good(t: Text, m: re.Match[str]) -> list[str]:
-    slot = t.new_slot()
-    first = noted(t.clause(m[1]), slot)
-    what = listing([*KIND[m[2]], f'Among(Slot("{slot}"))'])
+    first, these = noted(t, t.clause(m[1]))
+    what = listing([*KIND[m[2]], these])
     return [*first, f"Rules(rules: [Cant(what: BeRegenerated({what}))])"]
 
 
@@ -449,13 +467,14 @@ def not_again(t: Text, m: re.Match[str]) -> list[str]:
 
 
 @rule(
-    r"((?s:.+))\. (?:It|They|That \w+|Those \w+|A \w+ destroyed this way|(?:Creatures|Permanents) destroyed this way) can't be regenerated"
+    r"((?s:.+))\. (?:It|They|That \w+|Those \w+|The creature|A \w+ destroyed this way|(?:Creatures|Permanents) destroyed this way) can't be regenerated"
 )
 def for_good(t: Text, m: re.Match[str]) -> list[str]:
-    *before, last = t.clause(m[1])
-    if not last.startswith("Destroy(") or any(e.startswith("Destroy") for e in before):
+    found = t.clause(m[1])
+    if len(re.findall(r"\bDestroy\(", str(found))) != 1 or "Delayed(" in str(found):
         raise Refused(m[0])
-    return [*before, last.replace("Destroy(", "DestroyForGood(", 1)]
+    # Perhaps it is done only if something is so, or not paid.
+    return [f.replace("Destroy(", "DestroyForGood(", 1) for f in found]
 
 
 @rule(r"((?s:.+))\. (?:The|This) damage can't be prevented")
