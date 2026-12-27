@@ -560,6 +560,12 @@ decklist) until a card has been brought in without being shown.
   creature by creature. If they can't attack like that, the session says which one is the reason, and nothing happens.
 - **Yellow is a thin line, red a wide band, orange dashed**, and attackers, blockers and targets have a sign as well,
   so that nobody has to tell the colours apart.
+- **Cards move, but nothing waits for them.** The page is drawn anew as before and is at once right; `settle()`
+  then puts each card back to where it was last seen and lets it go to its place (at most 180 ms, only
+  translate, scale, rotate and opacity). Which new object is which old one [CR 400.7] comes from the log of the engine
+  (`trail.py`), never from a guess, and ends where a card was hidden from the player. The log starts anew
+  when it gets long, because each state to go back to has its own copy. Undo, restart and
+  `prefers-reduced-motion` show the new state without any of it.
 - **Graveyard order isn't asked** in the playtester.
 - **What cards say comes from Scryfall's bulk data**, because the engine knows what a card does but not its
   wording. The whole file (26 MB) is fetched at the first start and every 30 days, in the background, so no
