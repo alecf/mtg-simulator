@@ -1,0 +1,20 @@
+// Come Back Wrong | 740dd1e5
+(name: "Come Back Wrong", mana_cost: "{2}{B}", types: [Sorcery], abilities: [Spell(targets: [(what: [Type(Creature)])], effects: [Destroy(Target(0)), Move(what: Those(Now(Target(0)), [In(Graveyard), Type(Creature)]), to: Battlefield, under: You, slot: "it"), Delayed(ability: (when: Step(step: End, whose: You), body: (effects: [Sacrifice(who: You, what: [Among(Slot("it"))])])))])])
+
+- for a turn
+opp: Hill Giant
+me hand: Come Back Wrong
+cast Come Back Wrong
+= me board Hill Giant
+= opp board none
+to my end
+= me board none
+= opp graveyard Hill Giant
+
+- indestructible
+opp: Darksteel Myr
+me hand: Come Back Wrong
+cast Come Back Wrong
+= opp board Darksteel Myr
+to my end
+= opp board Darksteel Myr

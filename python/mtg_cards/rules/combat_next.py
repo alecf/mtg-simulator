@@ -258,14 +258,6 @@ def another_card(t: Text, m: re.Match[str]) -> str:
     return "Draws(who: Opponents, but_first: true)"
 
 
-@more("event", r"combat damage is dealt to you or a planeswalker you control")
-def you_or_yours(t: Text, m: re.Match[str]) -> str:
-    """Once for you and once for each planeswalker, however many deal it. [CR 603.2c]"""
-    t.together = True
-    yours = "Damage(source: [], to: [Type(Planeswalker), ControlledBy(You)], combat_only: true)"
-    return f"AnyOf([Damage(source: [], to: [Among(You)], combat_only: true), {yours}])"
-
-
 @more(
     "event",
     r"you attack with at least (two|three) (creatures) that have ((?:[a-z ]+, )+)and/or ([a-z ]+)",
@@ -609,12 +601,6 @@ def one_of_the_attackers(t: Text, m: re.Match[str]) -> list[str]:
 def kept_today(t: Text, m: re.Match[str]) -> list[str]:
     """[CR 106.4]"""
     return [f"Rules(rules: [KeepsMana(who: You, kinds: [{m[1].title()}])])"]
-
-
-@more("filters", r"([^,\"]+) crewed by ~ this turn")
-def crewed_by_this(t: Text, m: re.Match[str]) -> list[str]:
-    """[CR 702.122b]"""
-    return [*t.filters(m[1]), "Happened(when: Does(act: Crew, what: [This]), to: Other)"]
 
 
 @more("condition", r"(equipped creature) didn't deal combat damage to a creature this turn")

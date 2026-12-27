@@ -1,0 +1,20 @@
+// Archfiend of Despair | d021e006
+(name: "Archfiend of Despair", mana_cost: "{6}{B}{B}", types: [Creature], subtypes: ["Demon"], power: 6, toughness: 6, abilities: [Keyword(Flying), Cant(what: GainLife(Opponents)), Triggered(when: Step(step: End, whose: Players), body: (effects: [ForEach(what: Opponents, slot: "they", do: [LoseLife(who: Slot("they"), amount: LifeLost(Slot("they")))])]))])
+
+- as much again
+me: Archfiend of Despair; Hill Giant
+me hand: Shock; Shock
+cast Shock -> opp
+cast Shock -> me
+attack Hill Giant
+to my end
+= opp life 10
+= me life 18
+
+- in their turn
+me: Archfiend of Despair
+me hand: Shock
+start: opp main
+cast Shock -> opp
+to opp end
+= opp life 16

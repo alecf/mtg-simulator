@@ -1,0 +1,32 @@
+// Twenty-Toed Toad | 8d9b2a39
+(name: "Twenty-Toed Toad", mana_cost: "{3}{U}", types: [Creature], subtypes: ["Frog", "Wizard"], power: 3, toughness: 3, abilities: [HandSize(who: You, to: Is(N(20))), Triggered(when: AttacksWith(who: You, least: 2), body: (effects: [PutCounters(kind: "+1/+1", on: This), Draw(who: You)])), Triggered(when: Attacks(what: [This]), body: (effects: [If(cond: AnyOf([Compare(AllCounters(This), Ge, N(20)), Compare(HandSize(You), Ge, N(20))]), then: [WinGame(You)])]))])
+
+- twenty counters
+me: Twenty-Toed Toad (+1/+1 19) (charge 1)
+opp life: 90
+attack Twenty-Toed Toad
+= opp lost
+
+- counters of two kinds, not enough
+me: Twenty-Toed Toad (+1/+1 18) (charge 1)
+opp life: 90
+attack Twenty-Toed Toad
+= opp life 69
+to opp main
+to my main
+attack Twenty-Toed Toad
+= opp life 48
+
+- the hand
+me: Twenty-Toed Toad
+me hand: 20 Shock
+opp life: 90
+attack Twenty-Toed Toad
+= opp lost
+
+- one card less, and how many stay
+me: Twenty-Toed Toad
+me hand: 21 Shock
+opp life: 90
+to opp main
+= me hand 20 Shock

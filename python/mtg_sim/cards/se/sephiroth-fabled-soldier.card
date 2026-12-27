@@ -1,0 +1,35 @@
+// Sephiroth, Fabled SOLDIER | 4bc0ecb4
+(name: "Sephiroth, Fabled SOLDIER", mana_cost: "{2}{B}", supertypes: [Legendary], types: [Creature], subtypes: ["Human", "Avatar", "Soldier"], power: 3, toughness: 3, abilities: [Triggered(when: AnyOf([Moves(what: [This], to: Battlefield), Attacks(what: [This])]), body: (effects: [MayPay(cost: [Sacrifice(what: [Type(Creature), Other])], then: [Draw(who: You)])])), Triggered(when: Moves(what: [Type(Creature), Other], from: Battlefield, to: Graveyard), body: (targets: [(what: [Opponent])], effects: [LoseLife(who: Target(0), amount: N(1)), GainLife(who: You, amount: N(1)), If(cond: Compare(TimesResolved, Eq, N(4)), then: [Transform(This)])]))], other: Back(name: "Sephiroth, One-Winged Angel", color_indicator: [Black], supertypes: [Legendary], types: [Creature], subtypes: ["Angel", "Nightmare", "Avatar"], power: 5, toughness: 5, abilities: [Keyword(Flying), Replace(would: Transform(what: [This]), does: [Also([Emblem(abilities: [Triggered(when: Moves(what: [Type(Creature)], from: Battlefield, to: Graveyard), body: (targets: [(what: [Opponent])], effects: [LoseLife(who: Target(0), amount: N(1)), GainLife(who: You, amount: N(1))]))])])]), Triggered(when: Attacks(what: [This]), body: (effects: [Choose(from: [Type(Creature), ControlledBy(You), Other], min: N(0), max: Count(All([Type(Creature), ControlledBy(You), Other])), slot: "given"), Sacrifice(who: You, what: [Among(Slot("given"))], count: Count(Slot("given")), slot: "gone"), Draw(who: You, count: Count(Slot("gone")))]))]))
+
+- the fourth time
+me: Sephiroth, Fabled SOLDIER; Hill Giant; Craw Wurm; Mind Stone
+me hand: Pyroclasm; Shock
+opp: Memnite; Ornithopter; Grizzly Bears; Goblin Piker
+cast Pyroclasm
+= opp life 16
+= me life 24
+= me board Craw Wurm; Hill Giant; Mind Stone; Sephiroth, One-Winged Angel
+cast Shock -> Sephiroth, One-Winged Angel
+= opp life 16
+attack Sephiroth, One-Winged Angel -> Hill Giant; Craw Wurm
+= opp life 9
+= me life 26
+= me board Mind Stone; Sephiroth, One-Winged Angel
+= me hand Wastes; Wastes
+
+- nobody given
+me: Sephiroth, Fabled SOLDIER; Hill Giant
+me hand: Pyroclasm
+opp: Memnite; Ornithopter; Grizzly Bears; Goblin Piker
+cast Pyroclasm
+attack Sephiroth, One-Winged Angel -> none
+= me board Hill Giant; Sephiroth, One-Winged Angel
+= me hand none
+
+- as it enters
+me: Memnite
+me hand: Sephiroth, Fabled SOLDIER
+cast Sephiroth, Fabled SOLDIER -> yes
+= me hand Wastes
+= opp life 19
+= me life 21

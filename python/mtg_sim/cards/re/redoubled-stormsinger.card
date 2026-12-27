@@ -1,0 +1,28 @@
+// Redoubled Stormsinger | fd0ae906
+(name: "Redoubled Stormsinger", mana_cost: "{2}{R}", types: [Creature], subtypes: ["Orc", "Wizard"], power: 3, toughness: 3, abilities: [Keyword(FirstStrike), Triggered(when: Attacks(what: [This]), body: (effects: [Create(token: CopyOf(of: All([Type(Creature), Token, ControlledBy(You), EnteredNow])), tapped: true, combat: Attacking(), slot: "all"), Delayed(ability: (when: Step(step: End, whose: Players), body: (effects: [Sacrifice(who: You, what: [Among(Slot("all"))], count: Count(Slot("all")))])))]))])
+
+- two Soldiers
+me: Redoubled Stormsinger; Memnite
+me hand: Raise the Alarm
+cast Raise the Alarm
+attack Redoubled Stormsinger
+= me count Soldier 4
+= opp life 15
+to my end
+= me count Soldier 2
+
+- none
+me: Redoubled Stormsinger
+me hand: Memnite
+cast Memnite
+attack Redoubled Stormsinger
+= me board Memnite; Redoubled Stormsinger
+
+- not older ones
+me: Redoubled Stormsinger
+me hand: Raise the Alarm
+cast Raise the Alarm
+to opp main
+to my combat
+attack Redoubled Stormsinger
+= me count Soldier 2

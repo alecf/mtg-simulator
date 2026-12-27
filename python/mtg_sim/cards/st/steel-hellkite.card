@@ -1,0 +1,33 @@
+// Steel Hellkite | 18c9d126
+(name: "Steel Hellkite", mana_cost: "{6}", types: [Artifact, Creature], subtypes: ["Dragon"], power: 5, toughness: 5, abilities: [Keyword(Flying), Activated(cost: [Mana("{2}")], body: (effects: [Lasting(what: This, does: [Boost(power: N(1))])])), Activated(cost: [Mana("{X}")], per_turn: 1, body: (effects: [Destroy(All([Not(Type(Land)), ManaValue(Eq, X), ControlledBy(All([Player, Happened(when: Damage(source: [This], to: [Player], combat_only: true), to: Other)]))]))]))])
+
+- those with this mana value
+me: Steel Hellkite; Mind Stone
+opp: Mind Stone; Goblin Piker; Memnite; Hill Giant; Mishra's Factory
+attack Steel Hellkite
+activate Steel Hellkite #2 -> 2
+= opp board Memnite; Hill Giant; Mishra's Factory
+= me board Steel Hellkite; Mind Stone
+= me cant activate Steel Hellkite #2
+
+- none, and lands stay
+me: Steel Hellkite
+opp: Memnite; Ornithopter; Mishra's Factory; Mind Stone
+attack Steel Hellkite
+activate Steel Hellkite #2 -> 0
+= opp board Mishra's Factory; Mind Stone
+
+- without damage
+me: Steel Hellkite; Hill Giant
+opp: Mind Stone
+attack Hill Giant
+activate Steel Hellkite #2 -> 2
+= opp board Mind Stone
+
+- damage of another turn
+me: Steel Hellkite
+opp: Mind Stone
+attack Steel Hellkite
+to opp main
+activate Steel Hellkite #2 -> 2
+= opp board Mind Stone

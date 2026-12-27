@@ -1,0 +1,18 @@
+// Martial Coup | c318b0f2
+(name: "Martial Coup", mana_cost: "{X}{W}{W}", types: [Sorcery], abilities: [Spell(effects: [Create(count: X, token: New(colors: [White], types: [Creature], subtypes: ["Soldier"], power: N(1), toughness: N(1)), slot: "them"), If(cond: Compare(X, Ge, N(5)), then: [Destroy(All([Type(Creature), Not(Among(Slot("them")))]))])])])
+
+- four
+me: Memnite
+me hand: Martial Coup
+cast Martial Coup -> 4
+= me board Memnite; Soldier; Soldier; Soldier; Soldier
+= Soldier 1/1
+= Soldier is white
+
+- five
+me: Memnite; Mind Stone
+me hand: Martial Coup
+opp: Craw Wurm; Mind Stone
+cast Martial Coup -> 5
+= me board Mind Stone; Soldier; Soldier; Soldier; Soldier; Soldier
+= opp board Mind Stone

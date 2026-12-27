@@ -61,9 +61,6 @@ def test_effects(text: str, types: str, expected: str) -> None:
         # Which other creatures, if there are two players or two targets?
         ("Tap up to two target creatures. Other creatures they control can't block this turn.",
          SPELL),
-        # To each of them, or to all of them together?
-        ("Whenever an instant or sorcery spell you control deals damage, draw a card.",
-         ENCHANTMENT),
         ("Prevent the next 5 damage that would be dealt this turn to any number of targets.",
          SPELL),
         # One more number than there are targets.

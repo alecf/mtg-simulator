@@ -1,0 +1,24 @@
+// Kwain, Itinerant Meddler | a9fbf451
+(name: "Kwain, Itinerant Meddler", mana_cost: "{W}{U}", supertypes: [Legendary], types: [Creature], subtypes: ["Rabbit", "Wizard"], power: 1, toughness: 3, abilities: [Activated(cost: [Tap], body: (effects: [ForEach(what: Players, slot: "they", do: [May(who: Slot("they"), then: [Draw(who: Slot("they"), slot: "drawn"), Note(what: Each([Slot("all"), Those(Players, [Among(Owner(Slot("drawn")))])]), slot: "all")])]), GainLife(who: Slot("all"), amount: N(1))]))])
+
+- both
+me: Kwain, Itinerant Meddler
+activate Kwain, Itinerant Meddler
+= me hand Wastes
+= opp hand Wastes
+= me life 21
+= opp life 21
+
+- only I
+me: Kwain, Itinerant Meddler
+activate Kwain, Itinerant Meddler -> yes; no
+= me hand Wastes
+= opp hand none
+= me life 21
+= opp life 20
+
+- only they
+me: Kwain, Itinerant Meddler
+activate Kwain, Itinerant Meddler -> no; yes
+= me life 20
+= opp life 21

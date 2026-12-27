@@ -193,18 +193,6 @@ def at_two_of_them(t: Text, m: re.Match[str]) -> list[str]:
 
 @more(
     "event",
-    r"(an? [^,\"]*spell) you control deals damage",
-)
-def by_a_spell(t: Text, m: re.Match[str]) -> str:
-    """Once, whatever it deals damage to at the same time. [CR 603.2c]"""
-    like = listing(["Spell", *t.spell_cast(m[1]), "ControlledBy(You)"])
-    t.together = True
-    never = "Casts(who: You, what: [Spell, Not(Spell)])"
-    return f"AnyOf([Damage(source: {like}), {never}])"
-
-
-@more(
-    "event",
     r"an opponent is dealt damage by a (red) instant or sorcery spell you control or by a \1 planeswalker you control",
 )
 def by_red_ones(t: Text, m: re.Match[str]) -> str:
