@@ -368,6 +368,10 @@ class Game:
         - `ask_payment_order=False`: ask in which order to pay the parts of a
           cost; otherwise mana goes first and the rest as written.
         - `decision_limit=50000`: abort the game after so many decisions
+        - `step_limit=1000000`: abort it after so many steps of the engine without a decision,
+          such as a process that never ends
+        - `object_limit=20000`: abort it before there are more objects than this, or before more
+          things happen at once
         - `record_log=False`: keep every decision and event for `log`
         - `record_turns=False`, `record_plays=False`: keep what `simulate` makes tables of
         - `check_invariants=False`: check the engine's internal consistency

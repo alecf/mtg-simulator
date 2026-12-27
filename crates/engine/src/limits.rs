@@ -165,7 +165,8 @@ impl Game {
                 bearer: None,
             })
         });
-        let lasting = self.lasting.iter().flat_map(|e| {
+        let begun = self.lasting.iter().filter(|e| self.has_begun(e));
+        let lasting = begun.flat_map(|e| {
             e.rules.iter().enumerate().map(|(index, ability)| Working {
                 source: e.scope.source,
                 you: e.scope.you,
@@ -511,11 +512,11 @@ impl Game {
     /// Whether an effect lets `p` play that exiled card now. If it is face down, what it has to be
     /// like is about what it will be, and `p` must be allowed to look at it. [CR 406.3b, 601.3, 601.3f]
     fn lets_play(&self, w: &Working, m: &MayPlay, p: PlayerId, card: ObjId) -> bool {
-        let there = self.present(card).filter(|o| o.zone == Zone::Exile);
+        let there = self.present(card).filter(|o| o.zone == m.from);
         let s = w.scope();
         let may = there.is_some_and(|o| {
             (if m.by_owner { o.owner == p } else { w.you == p })
-                && (o.face_down.is_none() || o.known_by.contains(p))
+                && (o.face_down.is_none() && !o.zone.is_hidden() || o.known_by.contains(p))
         }) && s.numbers.get(BEGAN).is_none_or(|n| self.turn.number > *n as u32)
             && !(m.once && s.numbers.contains_key(USED));
         may && {
@@ -825,7 +826,10 @@ impl Game {
             // "Play that card without paying its mana cost": a land has none. [CR 118.9, 305.1]
             let free = m.paying.as_ref().is_some_and(Vec::is_empty) && !as_usual;
             if (m.paying.is_none() || free) && m.word.is_none() {
-                let cards = self.exile.iter().copied();
+                let of = |z: Zone| self.apnap().flat_map(move |q| self.zone(z, q)).copied();
+                let other = Some(m.from).filter(|z| *z != Zone::Exile);
+                let exiled = self.exile.iter().copied().filter(|_| m.from == Zone::Exile);
+                let cards = exiled.chain(other.into_iter().flat_map(of));
                 let cards = cards.filter(|c| !free || self.chars(*c).is(CardType::Land));
                 out.extend(cards.filter(|c| self.lets_play(&w, m, p, *c)));
             }
