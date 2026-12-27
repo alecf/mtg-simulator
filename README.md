@@ -35,6 +35,9 @@ If the engine doesn't have a card, the playtester tries to make it from its Orac
 it understands all of it, and otherwise says what it didn't understand. The cards it makes are kept in
 `python/mtg_sim/library.ron` for every later session and simulation, so commit that file.
 
+Cards that it refuses are for Claude: `/add-cards "Goblin Guide"` in Claude Code writes and tests them. For a
+whole deck, `uv run mtg-cards brief deck.txt` shows what is left to do.
+
 ## Continue the work
 
 - With Claude Code, open this folder and say "continue". `CLAUDE.md` tells it to read the

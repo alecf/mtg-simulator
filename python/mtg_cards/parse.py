@@ -507,7 +507,8 @@ class Text:
         if m := re.fullmatch(r"the greatest (power|toughness) among (.+)", p):
             return f"Highest({m[1].title()}, All({listing(self.filters(m[2]))}))"
         if m := re.fullmatch(r"the number of (.+)", p):
-            return f"Count(All({listing(self.filters(m[1]))}))"
+            what = m[1].removesuffix(" on the battlefield")
+            return f"Count(All({listing(self.filters(what))}))"
         raise Refused(f"value {p!r}")
 
     def each(self, p: str) -> str:
@@ -516,7 +517,7 @@ class Text:
             return self.value(p)
         if m := re.fullmatch(rf"({COUNTERS}) counter on ~", p):
             return f'Counters("{m[1]}", This)'
-        return f"Count(All({listing(self.filters(p))}))"
+        return f"Count(All({listing(self.filters(p.removesuffix(' on the battlefield')))}))"
 
     def new_slot(self) -> str:
         self.slots += 1
@@ -1351,6 +1352,32 @@ def dig(t: Text, m: re.Match[str]) -> list[str]:
 
 
 @rule(
+    rf"look at the top ({NUM}) cards of your library\. "
+    rf"(You may reveal|You may put|Put) (an?|up to {NUM}) (.+?) from among them "
+    r"(and put (?:it|them) into your hand|onto the battlefield(?: tapped)?)\. Put the rest "
+    r"(on the bottom of your library in (?:any|a random) order|into your graveyard)"
+)
+def dig_for(t: Text, m: re.Match[str]) -> list[str]:
+    shown, many, to_hand = "reveal" in m[2], m[3].startswith("up to "), "hand" in m[5]
+    if shown != to_hand or (m[2] == "Put" and not many):
+        raise Refused(m[2])
+    n = number(m[3].removeprefix("up to ")) if many else "N(1)"
+    f = listing(["In(Library)", 'Among(Slot("top"))', *t.filters(m[4], "card")])
+    to = "Graveyard" if "graveyard" in m[6] else "Library, bottom: true"
+    if "random" in m[6]:
+        to += ", random: true"
+    tapped = ", tapped: true" if "tapped" in m[5] else ""
+    return [
+        f'Note(what: Top(count: {number(m[1])}), slot: "top")',
+        'Reveal(what: Slot("top"), to: You)',
+        f'Choose(from: {f}, min: N(0), max: {n}, slot: "it")',
+        *(['Reveal(what: Slot("it"))'] if shown else []),
+        f'Move(what: Slot("it"), to: {"Hand" if to_hand else "Battlefield"}{tapped})',
+        f'Move(what: Those(Slot("top"), [Not(Among(Slot("it")))]), to: {to})',
+    ]
+
+
+@rule(
     r"(target (?:player|opponent)) reveals their hand\. You choose (.+?) from it\. That player discards that card"
 )
 def duress(t: Text, m: re.Match[str]) -> list[str]:
@@ -1414,6 +1441,16 @@ def may_if(t: Text, m: re.Match[str]) -> list[str]:
     return [f"MayPay(cost: {listing(paid)}, then: {listing(then)})"]
 
 
+@rule(r"you may have (~|it) deal (.+)")
+def may_deal(t: Text, m: re.Match[str]) -> list[str]:
+    return [f"May(then: {listing(t.effects(f'{m[1]} deals {m[2]}.'))})"]
+
+
+@rule(r"(?:you may )?transform ~")
+def transform(t: Text, m: re.Match[str]) -> list[str]:
+    return ["May(then: [Transform(This)])" if m[0].startswith("you") else "Transform(This)"]
+
+
 @rule(r"you may (.+)")
 def may(t: Text, m: re.Match[str]) -> list[str]:
     if ". " in m[1] or re.match(r"(?:play|cast|pay|look|reveal|choose|have) ", m[1]):
@@ -1429,11 +1466,26 @@ def conditional(t: Text, m: re.Match[str]) -> list[str]:
     return [f"If(cond: {cond}, then: {listing(t.effects(m[2] + '.'))})"]
 
 
+#: Cards with two sets of characteristics, and what the engine calls the second one.
+LAYOUTS = {"transform": "Back", "modal_dfc": "Modal", "adventure": "Adventure", "split": "Split"}
+LETTERS = {"W": "White", "U": "Blue", "B": "Black", "R": "Red", "G": "Green"}
+
+
+@dataclass
+class Draft:
+    """A definition with TODO1, TODO2 and so on for what isn't understood."""
+
+    ron: str
+    #: Those lines, each with the reason.
+    holes: list[tuple[str, str]]
+
+
 class Parser:
     """Needs to know all subtypes, to tell Elves from Merfolk."""
 
     def __init__(self, subtypes: Iterable[str]) -> None:
         self.subtypes = set(subtypes)
+        self.holes: list[tuple[str, str]] | None = None
 
     # ---- Keywords ----
 
@@ -1596,6 +1648,17 @@ class Parser:
             n = number(m[1])
             c = "" if n == "N(1)" else f", count: {n}"
             return [f'Replace(would: Enter(), does: [Counters(kind: "{m[2]}"{c})])']
+        if m := re.fullmatch(
+            r"prevent all (combat )?damage that would be dealt (to|by|to and dealt by) (~|enchanted creature)",
+            low,
+        ):
+            it = "[This]" if m[3] == "~" else "[Among(Host(This))]"
+            combat = ", combat: true" if m[1] else ""
+            return [
+                f"Replace(would: Damage({way}: {it}{combat}), does: [Prevent(None)])"
+                for way in ("to", "by")
+                if way in m[2].split(" ")
+            ]
         if m := re.fullmatch(r"~ enters tapped unless (.+)", s):
             cond = Text(self).condition(m[1])
             return [f"Replace(would: Enter(), only_if: Not({cond}), does: [Tapped])"]
@@ -1672,8 +1735,35 @@ class Parser:
 
     def card(self, c: Json) -> str:
         """The definition of a card, given as Scryfall has it, in RON."""
-        if c["layout"] != "normal":
+        if c["layout"] == "normal":
+            return f"({self.face(c)})"
+        kind = LAYOUTS.get(c["layout"])
+        if kind is None or len(c.get("card_faces", [])) != 2:
             raise Refused(f"layout {c['layout']}")
+        first, second = c["card_faces"]
+        if second["type_line"].endswith("Omen"):
+            kind = "Omen"
+        return f"({self.face(first)}, other: {kind}({self.face(second)}))"
+
+    def draft(self, c: Json) -> Draft:
+        """As much of it as is understood, for somebody else to finish. Raises Refused if that
+        would be nothing."""
+        holes: list[tuple[str, str]] = []
+        self.holes = holes
+        try:
+            return Draft(self.card(c), holes)
+        finally:
+            self.holes = None
+
+    def hole(self, line: str, why: Refused) -> str:
+        """Goes on without this if it is for a draft."""
+        if self.holes is None:
+            raise why
+        self.holes.append((line, str(why)))
+        return f"TODO{len(self.holes)}"
+
+    def face(self, c: Json) -> str:
+        """The fields of one set of characteristics."""
         front, _, back = c["type_line"].partition(" — ")
         kinds = front.split(" ")
         supers = [w for w in kinds if w in ("Legendary", "Basic", "Snow", "World")]
@@ -1685,7 +1775,8 @@ class Parser:
         if c.get("mana_cost"):
             parts.append(f'mana_cost: "{c["mana_cost"]}"')
         if c.get("color_indicator"):
-            raise Refused("color indicator")
+            colors = listing(LETTERS[x] for x in c["color_indicator"])
+            parts.append(f"color_indicator: {colors}")
         if supers:
             parts.append(f"supertypes: {listing(supers)}")
         parts.append(f"types: {listing(types)}")
@@ -1697,13 +1788,13 @@ class Parser:
         for stat in ("power", "toughness", "loyalty"):
             if (v := c.get(stat)) is not None:
                 if not v.isdigit():
-                    raise Refused(f"{stat} {v}")
+                    v = self.hole(f"{stat} {v}", Refused(f"{stat} {v}"))
                 parts.append(f"{stat}: {v}")
         spell = bool({"Instant", "Sorcery"} & set(types))
         abilities = self.abilities(self.clean(c), spell, "{X}" in c.get("mana_cost", ""))
         if abilities:
             parts.append(f"abilities: {listing(abilities)}")
-        return f"({', '.join(parts)})"
+        return ", ".join(parts)
 
     def clean(self, c: Json) -> str:
         """Its text without what means nothing, and with "~" for itself."""
@@ -1729,52 +1820,62 @@ class Parser:
         said: list[str] = []
         used_x, at = False, 0
         for line in lines:
-            word, dash, rest = line.partition(" — ")
-            if dash and word in ABILITY_WORDS:
-                line = rest
-            low = line[:1].lower() + line[1:]
-            if (found := self.any_kind(low)) is not None:
-                out += found
-                continue
-            if not line.endswith((".", '"')) or line.count("—") == 1 and " — " not in line:
-                try:
-                    out += self.keywords(line)
+            before = len(out)
+            try:
+                word, dash, rest = line.partition(" — ")
+                if dash and word in ABILITY_WORDS:
+                    line = rest
+                low = line[:1].lower() + line[1:]
+                if (found := self.any_kind(low)) is not None:
+                    out += found
                     continue
-                except Refused:
-                    if (
-                        not line.endswith(".")
-                        and "\n" not in line
-                        and not low.startswith("enchant ")
-                    ):
-                        raise
-            if spell:
-                if not said:
-                    at = len(out)
-                said.append(line)
-            elif re.match(r"(?:When|Whenever|At) ", line):
-                # Only X of a spell or of a cost is known here.
-                out.append(Text(self).trigger(line))
-            elif re.match(r"[^\".]*?: ", line):
-                out += self.activated(line)
-            else:
-                if "enters with X" in line:
-                    if not has_x:
-                        raise Refused("X")
-                    used_x = True
-                out += self.static(line)
+                if not line.endswith((".", '"')) or line.count("—") == 1 and " — " not in line:
+                    try:
+                        out += self.keywords(line)
+                        continue
+                    except Refused:
+                        if (
+                            not line.endswith(".")
+                            and "\n" not in line
+                            and not low.startswith("enchant ")
+                        ):
+                            raise
+                if spell:
+                    if not said:
+                        at = len(out)
+                    said.append(line)
+                elif re.match(r"(?:When|Whenever|At) ", line):
+                    # Only X of a spell or of a cost is known here.
+                    out.append(Text(self).trigger(line))
+                elif re.match(r"[^\".]*?: ", line):
+                    out += self.activated(line)
+                else:
+                    if "enters with X" in line:
+                        if not has_x:
+                            raise Refused("X")
+                        used_x = True
+                    out += self.static(line)
+            except Refused as e:
+                del out[before:]
+                out.append(self.hole(line, e))
         if said:
-            t = Text(self, has_x=has_x, spell=True)
-            if any("\n" in s for s in said):
-                if len(said) > 1:
-                    raise Refused("modes and more")
-                head, options = split_modes(said[0])
-                body = t.modal(head, options)
-            else:
-                body = t.finish([e for s in said for e in t.effects(s)])
-            used_x |= t.used_x
-            out.insert(at, "Spell" + body)
-        elif spell:
+            try:
+                t = Text(self, has_x=has_x, spell=True)
+                if any("\n" in s for s in said):
+                    if len(said) > 1:
+                        raise Refused("modes and more")
+                    head, options = split_modes(said[0])
+                    body = t.modal(head, options)
+                else:
+                    body = t.finish([e for s in said for e in t.effects(s)])
+                used_x |= t.used_x
+                out.insert(at, "Spell" + body)
+            except Refused as e:
+                out.insert(at, self.hole("\n".join(said), e))
+        elif spell and self.holes is None:
             raise Refused("a spell that says nothing")
+        if self.holes is not None:
+            return out
         if has_x and not used_x:
             raise Refused("X means nothing")
         if "Kicker" in str(out) and 'Paid("Kicker")' not in str(out):

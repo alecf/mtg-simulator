@@ -16,6 +16,7 @@ pandas = [
 
 [project.scripts]
 mtg-playtest = "mtg_playtest.server:main"
+mtg-cards = "mtg_playtest.cards:main"
 
 [dependency-groups]
 dev = [

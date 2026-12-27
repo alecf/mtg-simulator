@@ -6,17 +6,40 @@ import json
 import re
 from collections import Counter
 from collections.abc import Iterable
+from pathlib import Path
 from typing import Any
 
+import mtg_cards
 from mtg_cards import Parser, Refused
 from mtg_cards.parse import all_subtypes
 from mtg_sim import _native, library
 
 from .oracle import Texts
 
+#: What the engine can't do yet, found out once: "Name: what is missing" on each line.
+BLOCKED = Path(mtg_cards.__file__).with_name("blocked.txt")
+
+
+def blocked() -> dict[str, str]:
+    lines = BLOCKED.read_text(encoding="utf-8").splitlines()
+    return {n: why for n, _, why in (x.partition(": ") for x in lines if x[:1] not in ("", "#"))}
+
+
+def engine_name(card: dict[str, Any]) -> str:
+    """The engine has a card by its first name."""
+    return str(card["name"] if card["layout"] == "normal" else card["name"].partition(" // ")[0])
+
 
 def add(names: Iterable[str], texts: Texts) -> dict[str, str]:
     """Add these cards to the library of the engine, for good. For each that can't be, say why."""
+    new, why = make(names, texts)
+    if new:
+        library.keep(new)
+    return why
+
+
+def make(names: Iterable[str], texts: Texts) -> tuple[dict[str, str], dict[str, str]]:
+    """Definitions of those that are understood, and why the others aren't."""
     cards = texts.cards
     by_name = {n.lower(): c for n, c in cards.items()}
     # Cards with two names are asked for by the first one, too.
@@ -26,6 +49,7 @@ def add(names: Iterable[str], texts: Texts) -> dict[str, str]:
     why: dict[str, str] = {}
     known = set(_native.names_of_all())
     new: dict[str, str] = {}
+    lacking = blocked()
     for name in names:
         card = by_name.get(re.sub(r"\s*//?\s*", " // ", name).lower())
         if card is None:
@@ -34,7 +58,10 @@ def add(names: Iterable[str], texts: Texts) -> dict[str, str]:
                 "loading": "card data is still being fetched; try again in a minute",
             }.get(texts.state, "card data could not be fetched")
             continue
-        if card["name"] in known:
+        if (own := engine_name(card)) in known:
+            continue
+        if own in lacking:
+            why[name] = f"the engine can't do this yet: {lacking[own]}"
             continue
         parser = parser or Parser(all_subtypes(cards.values()))
         try:
@@ -43,11 +70,9 @@ def add(names: Iterable[str], texts: Texts) -> dict[str, str]:
         except (Refused, ValueError) as e:
             why[name] = f"not understood: {e}"
             continue
-        new[card["name"]] = ron
-        known.add(card["name"])
-    if new:
-        library.keep(new)
-    return why
+        new[own] = ron
+        known.add(own)
+    return new, why
 
 
 def same_form(x: Any, key: str = "") -> Any:
@@ -74,7 +99,7 @@ def main() -> None:
     why: Counter[str] = Counter()
     for name, card in texts.cards.items():
         try:
-            [made[name]] = json.loads(_native.read_cards(f"[{parser.card(card)}]"))
+            [made[engine_name(card)]] = json.loads(_native.read_cards(f"[{parser.card(card)}]"))
         except Refused as e:
             why[str(e)[:100]] += 1
         except ValueError as e:

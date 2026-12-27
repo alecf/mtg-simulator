@@ -10,6 +10,7 @@ import pytest
 import mtg_sim
 from mtg_cards import Parser, Refused
 from mtg_playtest import translate
+from mtg_playtest.cards import Similar, check
 from mtg_playtest.decks import read
 from mtg_playtest.oracle import Texts
 from mtg_playtest.server import App
@@ -123,7 +124,7 @@ def texts(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Texts:
     ]
     kept = tmp_path / "oracle.json"
     kept.write_text(
-        json.dumps({"texts": {"Test Flier": "Flying"}, "cards": {c["name"]: c for c in cards}})
+        json.dumps({"texts": {"Test Flier": "Flying"}, "printed": {c["name"]: c for c in cards}})
     )
     return Texts(kept)
 
@@ -147,6 +148,63 @@ def test_playing_cards_made_from_their_text(texts: Texts) -> None:
     assert s.view(0)["players"][1]["life"] == 17
     # A deck without any says nothing about them.
     assert app.handle("new", {"deck": "60 Forest"})["translated"] == []
+
+
+def faces(layout: str, *parts: dict[str, object]) -> dict[str, object]:
+    name = " // ".join(str(p["name"]) for p in parts)
+    return {"name": name, "layout": layout, "card_faces": list(parts), "type_line": ""}
+
+
+def test_cards_with_two_faces() -> None:
+    front = card("{2}: Transform this creature.", name="Test Front")
+    back = card("Flying", name="Test Back") | {"mana_cost": "", "color_indicator": ["U"]}
+    [made] = json.loads(_native.read_cards(f"[{PARSER.card(faces('transform', front, back))}]"))
+    assert made["name"] == "Test Front" and made["other"]["Back"]["name"] == "Test Back"
+    assert made["other"]["Back"]["color_indicator"] == ["Blue"]
+    with pytest.raises(Refused):
+        PARSER.card(faces("transform", front, back | {"oracle_text": "Something else."}))
+
+
+def test_looking_for_cards() -> None:
+    start = "When this creature enters, look at the top four cards of your library. "
+    end = " Put the rest on the bottom of your library in a random order."
+    found = "You may reveal an artifact card from among them and put it into your hand."
+    assert "random" in str(abilities(card(start + found + end)))
+    abilities(card(start + "Put up to two land cards from among them onto the battlefield." + end))
+    # It isn't said what happens if there is none.
+    with pytest.raises(Refused):
+        PARSER.card(card(start + "Put a land card from among them onto the battlefield." + end))
+
+
+def test_drafts_leave_open_only_what_is_not_understood() -> None:
+    odd = "Whenever this creature sneezes, draw a card."
+    draft = PARSER.draft(card(f"Flying\n{odd}"))
+    assert "[Keyword(Flying), TODO1]" in draft.ron
+    assert [line for line, _ in draft.holes] == ["Whenever ~ sneezes, draw a card."]
+    # Only drafts have holes.
+    with pytest.raises(Refused):
+        PARSER.card(card(odd))
+
+
+def test_blocked_cards_are_not_tried(texts: Texts, monkeypatch: pytest.MonkeyPatch) -> None:
+    texts.cards["Test Blocked"] = card("Flying", name="Test Blocked")
+    monkeypatch.setattr(translate, "blocked", lambda: {"Test Blocked": "wings"})
+    why = translate.add(["Test Blocked"], texts)
+    assert why == {"Test Blocked": "the engine can't do this yet: wings"}
+
+
+def test_checking_what_was_written(texts: Texts, tmp_path: Path) -> None:
+    ron = PARSER.card(texts.cards["Test Flier"])
+    written = tmp_path / "written.ron"
+    written.write_text(f"[{ron}]")
+    assert check(texts, written) == []
+    written.write_text(f"[{ron.replace('power: 2', 'power: 3')}]")
+    assert check(texts, written) == ["Test Flier: power is 2, not 3"]
+
+
+def test_the_most_similar_examples() -> None:
+    examples = Similar([("Draw a card.", "a"), ("Destroy target land.", "b"), ("Scry 2.", "c")])
+    assert examples.to("Destroy target land and draw", 1) == ["b"]
 
 
 def test_cards_are_kept_for_good(tmp_path: Path) -> None:

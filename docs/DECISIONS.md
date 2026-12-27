@@ -507,7 +507,7 @@ decklist) until a card has been brought in without being shown.
   clause (`parse.py`), and what is ambiguous is refused, even if one reading is likelier: what "it" is
   after something else was mentioned or a target has moved, "other" than which, whether "tapped" is about
   both of "artifact or creature". No guesses: a wrong card would spoil games without a sign of it.
-- **Checks**: definitions must be read by the engine; `uv run python -m mtg_playtest.translate` tries every
+- **Checks**: definitions must be read by the engine; `uv run mtg-cards coverage` tries every
   card in Scryfall's file and compares those that were also written by hand. The five that differ there mean
   the same: a different way to write it, or other names for slots. Being readable isn't proof: thousands of random games were played
   with the new cards as well.
@@ -525,6 +525,13 @@ decklist) until a card has been brought in without being shown.
 - **Rust test programs** are skipped when the compiled program is the same, byte for byte. What it could
   learn from elsewhere (files, clocks, the environment) is searched for in the code, and fails the run.
 - **Each random game** is kept by the source of `engine` and `sim`, the compiler, and how the game
+- **What is refused gets written by Claude**, not replaced with a blank card, which the owner didn't want: it
+  would change how a deck plays. The skill `.claude/skills/add-cards` says how. To save tokens:
+  `mtg-cards brief` gives a draft with only the unclear lines open, and the few rows of the format and
+  finished cards nearest to them (some 500 tokens a card, instead of 60,000 for the format's documents);
+  a wording that several cards have becomes a rule of the parser; a card is written once, in
+  `crates/cards/data/written.ron`; and what the engine can't do is in `mtg_cards/blocked.txt`, so that
+  nobody tries it twice.
   begins (`kept_at` in `check.rs`). A saved game has everything it needs to go on, which the games
   check themselves, so a new or changed card replays only the games that have it, or whose cards name
   any card there is. The games of `--quick` are the first ones of the full run and count there too.

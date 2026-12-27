@@ -73,6 +73,7 @@ const FILES: &[(&str, &str)] = &[
     ("multiplayer.ron", include_str!("../data/multiplayer.ron")),
     ("commander.ron", include_str!("../data/commander.ron")),
     ("casual.ron", include_str!("../data/casual.ron")),
+    ("written.ron", include_str!("../data/written.ron")),
     ("planes.ron", include_str!("../data/planes.ron")),
 ];
 

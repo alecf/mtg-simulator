@@ -139,7 +139,7 @@ async function call(action, data = {}) {
     const out = await r.json();
     const problem = out.error ?? (out.missing && "These cards can't be played yet:\n" +
       Object.entries(out.missing).map(([n, c]) => `• ${n}` + (out.why?.[n] ? ` — ${out.why[n]}` : "") +
-        (c.length && !out.why?.[n]?.startsWith("not understood") ? ` (did you mean ${c.join(", ")}?)` : "")).join("\n"));
+        (c.length && !out.why?.[n]?.startsWith("not understood") ? ` (did you mean ${c.join(", ")}?)` : "")).join("\n") + askClaude(out.why));
     $("problem").textContent = problem ?? "";
     if (problem) { if (game) $("question").textContent = problem; return; }
     game = out.game; menu = null;
@@ -169,6 +169,12 @@ function describe(c) {
   const more = c.keywords.filter(k => !c.text.toLowerCase().includes(k.toLowerCase()));
   const lines = c.text ? [c.text] : [...c.keywords, ...c.abilities];
   return { text: lines.join("\n"), more: c.text ? more : [], missing: c.unknown };
+}
+
+/** What to say to Claude Code to have the cards written that the parser didn't understand. */
+function askClaude(why = {}) {
+  const names = Object.keys(why).filter(n => why[n].startsWith("not understood")).map(n => `"${n}"`);
+  return names.length ? `\n\nClaude can write them for good. In Claude Code, in this project:\n/add-cards ${names.join(" ")}` : "";
 }
 
 /** The face of a card, without anything to click. */

@@ -34,14 +34,17 @@ def cache_path() -> Path:
 
 #: What a card needs to be translated for the engine.
 FRAME = ("name", "layout", "mana_cost", "type_line", "oracle_text", "power", "toughness", "loyalty",
-         "color_indicator")  # fmt: skip
+         "color_indicator", "card_faces")  # fmt: skip
 
 
 def frame_from(card: dict[str, Any]) -> dict[str, Any] | None:
     """What is printed on a card, if tournaments know it: not on jokes, nor on digital cards."""
     if card["layout"] in NOT_CARDS or card["legalities"]["vintage"] == "not_legal":
         return None
-    return {k: card[k] for k in FRAME if k in card}
+    out = {k: card[k] for k in FRAME if k in card}
+    if faces := card.get("card_faces"):
+        out["card_faces"] = [{k: f[k] for k in FRAME if k in f} for f in faces]
+    return out
 
 
 def read_bulk(lines: Iterable[bytes]) -> dict[str, dict[str, Any]]:
@@ -54,7 +57,7 @@ def read_bulk(lines: Iterable[bytes]) -> dict[str, dict[str, Any]]:
                 cards[f["name"]] = f
             yield line
 
-    return {"texts": texts_from(seen()), "cards": cards}
+    return {"texts": texts_from(seen()), "printed": cards}
 
 
 def texts_from(lines: Iterable[bytes]) -> dict[str, str]:
@@ -100,7 +103,7 @@ class Texts:
         )
 
     def _keep(self, bulk: dict[str, Any]) -> None:
-        texts, cards = dict(bulk["texts"]), dict(bulk["cards"])
+        texts, cards = dict(bulk["texts"]), dict(bulk["printed"])
         self._texts, self.cards = texts, cards
 
     def of(self, name: str) -> str | None:

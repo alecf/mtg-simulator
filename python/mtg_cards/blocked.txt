@@ -1,0 +1,4 @@
+# Cards that were tried and need something that the engine doesn't have, so that nobody tries again
+# in vain. Delete a line once the engine has it. One for each card, by its first name:
+# Name: what is missing
+Searing Blaze: whether a land entered under your control this turn, even if it has left since
