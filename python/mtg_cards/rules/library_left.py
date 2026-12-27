@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 
-from ..parse import MILLED_TO, Parser, Refused, Text, listing, more, rule
+from ..parse import Parser, Refused, Text, listing, more, rule
 from .library import (
     ANY_NUMBER,
     Cards,
@@ -261,7 +261,7 @@ def only_for_a_god(t: Text, m: re.Match[str]) -> list[str]:
     who = f"Controller({ref})"
     search = (
         f'Search(of: {who}, zones: [Graveyard, Hand, Library], what: [NameOf(Slot("{gone}"))], '
-        f'max: {ANY_NUMBER}, slot: "{found}")'
+        f'max: {ANY_NUMBER}, up_to: true, slot: "{found}")'
     )
     does = [search, f'Move(what: Slot("{found}"), to: Exile)', f"Shuffle(who: {who})"]
     return [
@@ -666,10 +666,17 @@ def one_of_the_milled(t: Text, m: re.Match[str]) -> list[str]:
     then = u.effects(m[1][:1].upper() + m[1][1:] + ".")
     if u.targets or 'Slot("' in str(then):
         raise Refused(m[1])
+    # They are in graveyards, or all of them in exile if something puts them there instead. [CR 701.17c]
+    # For some of each, only the first: together, both rules would let two spells be cast.
+    buried, gone = (
+        f'Rules(rules: [MayPlay(what: Those(Slot("{slot}"), [Not(Type(Land))]), from: {zone}, once: true)])'
+        for zone in ("Graveyard", "Exile")
+    )
+    there = f'Is(Those(Slot("{slot}"), [In(Graveyard), Not(Type(Land))]), [])'
     return [
         f'Mill(who: Players, slot: "{slot}")',
         f'If(cond: Is(Those(Slot("{slot}"), [Type(Land)]), []), then: {listing(then)})',
-        f'Rules(rules: [MayPlay(what: Those(Slot("{slot}"), [{MILLED_TO}, Not(Type(Land))]), once: true)])',
+        f"If(cond: {there}, then: [{buried}], or_else: [{gone}])",
     ]
 
 

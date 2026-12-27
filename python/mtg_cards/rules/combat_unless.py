@@ -3,6 +3,8 @@
 import re
 
 from ..parse import MANA, Refused, Text, listing, more, rule
+from ..ron import Node, read, write
+from ..several import offered
 from .combat_counter import price
 
 THEM = (
@@ -106,6 +108,12 @@ def each_unless(t: Text, does: str, cost: list[str]) -> list[str]:
     if re.search(r"\b(?:Players|Opponents|slot|Slot)\b", asks):
         raise Refused("another number for each")
     note = 'Note(what: Each([Slot("those"), Slot("p")]), slot: "those")'
+    paying = read(f'MayPay(who: Slot("they"), cost: {listing(cost)})')
+    assert isinstance(paying, Node)
+    if paid := offered(t, who, paying, "paid"):
+        # What they sacrifice or discard goes at the same time, too.
+        left = f'Those({who}, [Player, Not(Among(Slot("paid")))])'
+        return [*(write(e) for e in paid), f"{verb}(who: {left}, {rest}"]
     return [
         f'ForEach(what: {who}, slot: "p", do: [MayPay(who: Slot("p"), cost: {listing(cost)}, '
         f"or_else: [{note}])])",
