@@ -173,6 +173,26 @@ def test_whose_noun_it_is() -> None:
     )
 
 
+def test_asked_as_the_turn_ends() -> None:
+    text = (
+        "{T}: Untap target creature. Sacrifice it at the beginning of the next end step if it has "
+        "mana value 3 or less."
+    )
+    said = meaning(text, "Creature")
+    assert (
+        "when: Step(step: End, whose: Players), body: (effects: [If(cond: Compare(ManaValue("
+        in said
+    )
+
+
+def test_the_token_that_was_made_is_attached() -> None:
+    text = (
+        "When ~ enters, create a 1/1 white Soldier creature token. When you do, attach it to target "
+        "creature you control."
+    )
+    assert 'Attach(what: Slot("made"), to: Target(0))' in meaning(text, "Creature")
+
+
 def test_only_with_this_mana_cost() -> None:
     text = "Search your library for an artifact card with mana cost {0} or {1}, reveal it, put it into your hand, then shuffle."  # fmt: skip
     assert 'CostIs(["{0}", "{1}"])' in meaning(text, "Sorcery")
@@ -184,12 +204,6 @@ def test_only_with_this_mana_cost() -> None:
         "{R}: Test No gets +1/+0 until end of turn. If this ability has been activated four or more "
         "times this turn, sacrifice Test No.\n{T}: Draw a card.",
         "Whenever an opponent draws a card, if ~ is tapped, it deals 1 damage to that creature.",
-        # It is asked as the turn ends, not now.
-        "{T}: Untap target creature. Sacrifice it at the beginning of the next end step if it has "
-        "mana value 3 or less.",
-        # The token, not this.
-        "When ~ enters, create a 1/1 white Soldier creature token. When you do, attach it to target "
-        "creature you control.",
     ],
 )
 def test_still_refused(text: str) -> None:
