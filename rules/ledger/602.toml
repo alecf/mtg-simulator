@@ -69,11 +69,13 @@ code = [
   "crates/engine/src/announce.rs::activations",
   "crates/engine/src/announce.rs::usable_by",
   "crates/engine/src/card.rs::hand",
+  "crates/engine/src/card.rs::you",
 ]
 tests = [
   "crates/cards/tests/rules/abilities.rs::activating_an_ability",
   "crates/cards/tests/rules/abilities.rs::an_ability_in_the_graveyard",
   "crates/cards/tests/rules/more_ways.rs::an_ability_in_exile",
+  "crates/cards/tests/rules/more_ways.rs::the_first_ability_of_a_turn",
   "crates/cards/tests/rules/ranges.rs::aether_storm",
   "crates/cards/tests/rules/wanted_more.rs::an_ability_is_copied",
   "crates/cards/tests/rules/x.rs::exiling_itself_from_the_graveyard",
@@ -100,6 +102,7 @@ status = "implemented"
 code = [
   "crates/engine/src/announce.rs::payment_advice",
   "crates/engine/src/announce.rs::step_announce",
+  "crates/engine/src/announce/autotap.rs::autotap",
   "crates/engine/src/card.rs::battlefield",
   "crates/engine/src/card.rs::hand",
   "crates/engine/src/decision.rs",

@@ -394,6 +394,7 @@ impl Predefined {
                     who: None,
                     each: None,
                     rules: vec![Ability::MayPlay(Arc::new(MayPlay {
+                        from: Zone::Exile,
                         what: Ref::Slot("it".into()),
                         by_owner: false,
                         once: false,

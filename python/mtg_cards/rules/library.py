@@ -578,6 +578,16 @@ def put(t: Text, cards: Cards, to: Place, who: str = "You") -> list[str]:
         slot, n = t.new_slot(), f"Count({what})"
         place_ = f"In({cards.zone})" if cards.zone else zone_of(t, what)
         by = "" if who == "You" else f"who: {who}, "
+        if not to.order and place_ == "In(Battlefield)":
+            # They may belong to several players, and each arranges their own. [CR 401.4]
+            theirs, own = t.new_slot(), 'OwnedBy(Slot("each"))'
+            n = f"Count(Those({what}, [{own}]))"
+            return [
+                f'ForEach(what: Owner({what}), slot: "each", do: [Choose(who: Slot("each"), '
+                f"from: [{place_}, Among({what}), {own}], min: {n}, max: {n}, ordered: true, "
+                f'slot: "{theirs}"), Note(what: Each([Slot("{slot}"), Slot("{theirs}")]), slot: "{slot}")])',
+                f'Move(what: Slot("{slot}"), to: Library)',
+            ]
         return [
             f"Choose({by}from: [{place_}, Among({what})], min: {n}, max: {n}, ordered: true, "
             f'slot: "{slot}")',

@@ -113,7 +113,7 @@ def test_no_option_shows_data_of_the_engine() -> None:
         deck = Counter(dict.fromkeys(rng.sample(names, 36), 1))
         deck.update(dict.fromkeys(("Plains", "Island", "Swamp", "Mountain", "Forest"), 5))
         s = Session(Imported(main=deck), seed=seed)
-        s.random_triggers = False
+        s.configure(random_triggers=False)
         for _ in range(150):
             q = s.view(0)["question"]
             if q is None:
@@ -137,7 +137,7 @@ def test_options_can_be_worded_without_a_question() -> None:
 def test_triggers_waiting_for_the_stack_are_told_apart() -> None:
     """Evoked, Shriekmaw has two at once, and their order matters."""
     s = playing("40 Swamp\n20 Shriekmaw", {}, seed=3)
-    s.random_triggers = False
+    s.configure(random_triggers=False)
     rng = random.Random(1)
     for _ in range(600):
         q = s.view(0)["question"]

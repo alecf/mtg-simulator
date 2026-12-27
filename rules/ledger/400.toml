@@ -120,6 +120,7 @@ tests = [
   "crates/cards/tests/rules/details.rs::to_the_bottom_of_a_library",
   "crates/cards/tests/rules/hidden_keywords.rs::ninjutsu_without_the_card",
   "crates/cards/tests/rules/later_keywords.rs::epochrasite",
+  "crates/cards/tests/rules/more_ways.rs::a_milled_card_that_is_shuffled_in",
   "crates/cards/tests/rules/reviewed_keywords.rs::earthbend_twice_returns_once",
   "crates/cards/tests/rules/reviewed_keywords.rs::evoke_flickered",
   "crates/cards/tests/rules/reviewed_keywords.rs::persist_and_undying",
@@ -128,6 +129,9 @@ tests = [
   "crates/cards/tests/rules/triggers.rs::a_delayed_trigger_finds_only_its_object",
   "crates/cards/tests/rules/wanted.rs::a_mode_never_chosen",
   "crates/cards/tests/rules/wanted_costs.rs::a_card_that_costs_more_no_longer",
+  "python/tests/test_audit_read4.py::test_a_returned_creature_is_another_one",
+  "python/tests/test_audit_read4.py::test_only_what_was_exiled_comes_back",
+  "python/tests/test_rules_tail.py::test_living_and_dead_change_places",
   "python/tests/test_rules_triggers.py::test_the_rest_goes_before_what_is_put_back",
   "python/tests/test_rules_triggers.py::test_what_was_moved_is_what_is_there",
 ]
@@ -153,6 +157,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/leftovers.rs::a_spell_cast_with_serra_paragon",
+  "python/tests/test_rules_statics_last.py::test_it_comes_attached",
 ]
 
 ["400.7c"]

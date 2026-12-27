@@ -59,6 +59,8 @@ tests = [
   "crates/cards/tests/rules/wanted_last.rs::put_on_the_library_to_pay",
   "crates/cards/tests/rules/wanted_last.rs::untapped_to_pay",
   "crates/cards/tests/rules/wanted_more.rs::what_cannot_be_sacrificed",
+  "python/tests/test_rules_statics_players.py::test_counters_from_several",
+  "python/tests/test_rules_statics_players.py::test_nobody_pays_with_life_or_creatures",
 ]
 
 ["118.3a"]
@@ -275,6 +277,7 @@ tests = [
   "crates/cards/tests/rules/limits.rs::only_at_some_time",
   "crates/cards/tests/rules/more_ways.rs::a_permission_with_another_cost_is_used_up",
   "crates/cards/tests/rules/wanted_last.rs::cast_from_the_library_for_more",
+  "python/tests/test_rules_statics_players.py::test_from_the_grave_for_more",
 ]
 
 ["118.8a"]
@@ -368,6 +371,8 @@ tests = [
   "crates/cards/tests/rules/wanted_too.rs::spells_for_life_from_the_library",
   "crates/cards/tests/rules/wanted_too.rs::the_first_spell_of_the_game",
   "python/tests/test_rules_statics_newer.py::test_life_for_the_top_of_the_library",
+  "python/tests/test_rules_statics_players.py::test_life_for_one_spell_each_turn",
+  "python/tests/test_rules_statics_players.py::test_nothing_for_one_spell_each_turn",
   "python/tests/test_rules_statics_rare.py::test_spells_that_cost_nothing",
 ]
 
@@ -478,6 +483,7 @@ tests = [
   "crates/cards/tests/rules/triggers.rs::a_reflexive_trigger",
   "crates/cards/tests/rules/x.rs::paying_another_objects_mana_cost",
   "crates/cards/tests/rules/x.rs::x_chosen_on_resolution",
+  "python/tests/test_audit_read4.py::test_an_empty_hand_or_graveyard_can_be_exiled",
   "python/tests/test_rules_statics_newer.py::test_its_own_mana_cost",
 ]
 examples = [

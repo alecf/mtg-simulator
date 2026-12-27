@@ -70,7 +70,7 @@ impl Game {
         self.shufflers = from.shufflers.clone();
         self.next_obj = from.next_obj;
         self.clock = from.clock;
-        self.decisions = from.decisions;
+        (self.decisions, self.steps) = (from.decisions, from.steps);
         self.log = std::mem::take(&mut from.log);
     }
     /// A new object for this card, in its owner's library or outside the game.

@@ -71,6 +71,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/entering.rs::enters_tapped",
   "crates/cards/tests/rules/wanted_more.rs::lands_enter_untapped",
+  "python/tests/test_rules_statics_players.py::test_untapped_after_all",
 ]
 
 ["614.1e"]
@@ -166,6 +167,8 @@ tests = [
   "crates/cards/tests/rules/replacing.rs::rest_in_peace",
   "python/tests/test_rules_statics_rare.py::test_an_instant_from_the_graveyard_is_exiled",
   "python/tests/test_rules_statics_rare.py::test_what_does_not_untap",
+  "python/tests/test_rules_statics_tail.py::test_no_dying_for_opponents",
+  "python/tests/test_rules_statics_tail.py::test_onto_the_bottom_instead_of_the_graveyard",
 ]
 
 ["614.7"]
@@ -232,6 +235,7 @@ code = [
   "crates/engine/src/frame.rs::step_step",
   "crates/engine/src/frame.rs::step_turn",
   "crates/engine/src/replace.rs::skip",
+  "crates/engine/src/rounds.rs",
   "crates/engine/src/state.rs::before",
   "crates/engine/src/state.rs::plan",
 ]
@@ -346,6 +350,7 @@ tests = [
   "python/tests/test_rules_statics.py::test_counters_for_opponents_who_lost_life",
   "python/tests/test_rules_statics.py::test_tapped_only_for_the_opponents",
   "python/tests/test_rules_statics.py::test_what_only_others_enter_with",
+  "python/tests/test_rules_statics_players.py::test_more_for_mana_from_somewhere",
 ]
 examples = [
   { hash = "a3349a53e7f8", tests = ["crates/cards/tests/rules/protecting.rs::tokens_of_voice_of_all"] },
