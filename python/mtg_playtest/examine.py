@@ -171,7 +171,7 @@ def dangling(ron: str) -> list[str]:
     """References to what nothing sets. In a game these are simply empty."""
     out = []
     for used, made in (
-        ("Slot", r'\b(?:slot|other|into|winners|as|called|dealt): "{}"'),
+        ("Slot", r'\b(?:slot|other|into|winners|as|called|dealt|excess|all|optional): "{}"'),
         ("Linked", r'Link\("{}"\)|link: "{}"'),
     ):
         for name in set(re.findall(rf'\b{used}\("([^"]+)"\)', ron)):
