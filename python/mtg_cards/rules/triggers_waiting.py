@@ -41,23 +41,41 @@ def moved_to(t: Text, text: str) -> tuple[list[str], str]:
     r"([^.\"]+? (?:to|onto) the battlefield[^.\"]*)\. "
     r"(?:(?:It|That (?:creature|artifact)|The creature)(?:'s| is) (an? |[a-z]+ and is an? )|"
     r"(?:They|Those creatures)(?:'re| are) )([^.\",]+?) in addition to (?:its|their) other "
-    r"(types|creature types|colors and types)( and has no abilities)?"
+    r"(types|creature types|colors and types)(?:( and has no abilities)|( and they gain [a-z ]+))?"
 )
 def put_there_as(t: Text, m: re.Match[str]) -> list[str]:
     """It is that as it enters. [CR 611.2e]"""
     if re.search(r"\b(?:as long as|until|if)\b", m[3]):
         raise Refused(m[0])
     kind = f"{m[2]}{m[3]}" if m[2] else "a " + re.sub(r"s\b(?!.*s\b)", "", m[3])
-    found = t.effects(m[1] + ".")
-    whole = found[-1]
+    # What it gains it gains afterwards.
+    gained = f" They {m[6].removeprefix(' and they ')}." if m[6] else ""
+    found = t.effects(f"{m[1]}.{gained}")
+    return being_that(t, found, f"{kind} in addition to its other {m[4]}", bool(m[5]))
+
+
+@first_rule(
+    r"([^.\"]+? (?:to|onto) the battlefield[^.\"]*\.(?: Put an? \w+ counter on it\.)?) "
+    r"It's (an? [A-Z][a-z]+(?: [A-Z][a-z]+)*(?: in addition to its other types)?)"
+)
+def put_there_with(t: Text, m: re.Match[str]) -> list[str]:
+    """The same, where it is only that, or gets a counter first."""
+    return being_that(t, t.effects(m[1]), m[2])
+
+
+def being_that(t: Text, found: list[str], kind: str, bare: bool = False) -> list[str]:
+    """These effects, of which one puts something onto the battlefield, that is this there."""
+    at = [i for i, f in enumerate(found) if "to: Battlefield" in f]
+    whole = found[at[0]] if len(at) == 1 else ""
     if whole.count("Move(") != 1 or whole.count("to: Battlefield") != 1 or "being:" in whole:
-        raise Refused(f"what is put onto the battlefield: {m[1]!r}")
-    became = Text(t.cards).effects(f"~ becomes {kind} in addition to its other {m[4]}.")
+        raise Refused(f"what is put onto the battlefield as {kind!r}")
+    became = Text(t.cards).effects(f"~ becomes {kind}.")
     does = re.fullmatch(r"Lasting\(what: This, does: (\[.+\]), until: Forever\)", became[0])
     if len(became) != 1 or not does or re.search(r"\bThis\b", does[1]):
         raise Refused(f"what it is: {kind!r}")
-    being = f"{does[1][:-1]}, LoseAbilities]" if m[5] else does[1]
-    return [*found[:-1], whole.replace("to: Battlefield", f"to: Battlefield, being: {being}")]
+    being = f"{does[1][:-1]}, LoseAbilities]" if bare else does[1]
+    found[at[0]] = whole.replace("to: Battlefield", f"to: Battlefield, being: {being}")
+    return found
 
 
 # ---- Back at some time ----
