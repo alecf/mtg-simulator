@@ -1,5 +1,5 @@
 // Crackling Doom | 97600206
-(name: "Crackling Doom", mana_cost: "{R}{W}{B}", types: [Instant], abilities: [Spell(effects: [Damage(to: Opponents, amount: N(2)), ForEach(what: Opponents, slot: "they", do: [Sacrifice(who: Slot("they"), what: [Type(Creature), Power(Ge, Highest(Power, All([Type(Creature), ControlledBy(Slot("they"))])))])])])])
+(name: "Crackling Doom", mana_cost: "{R}{W}{B}", types: [Instant], abilities: [Spell(effects: [Damage(to: Opponents, amount: N(2)), ForEach(what: Opponents, slot: "they", do: [Choose(who: Slot("they"), from: [Type(Creature), ControlledBy(Slot("they")), Power(Ge, Highest(Power, All([Type(Creature), ControlledBy(Slot("they"))])))], slot: "one"), Note(what: Each([Slot("all"), Slot("one")]), slot: "all")]), Sacrifice(who: Opponents, what: [Among(Slot("all"))])])])
 
 - the greatest
 me: Craw Wurm
