@@ -9,6 +9,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/basics.rs::damage_does_not_destroy",
   "crates/cards/tests/rules/spells.rs::everyone_draws",
+  "crates/cards/tests/rules/wanted_costs.rs::each_to_its_own_controller",
 ]
 
 ["120.1a"]
@@ -95,12 +96,14 @@ tests = [
 hash = "7383239befff"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::battlefield",
   "crates/engine/src/event.rs::lower",
 ]
 tests = [
   "crates/cards/tests/rules/damage.rs::trample_and_planeswalkers",
   "crates/cards/tests/rules/interactions.rs::redirecting_to_a_planeswalker",
   "crates/cards/tests/rules/planeswalkers.rs::damage_to_a_planeswalker",
+  "crates/cards/tests/rules/wanted_too.rs::counters_are_removed",
 ]
 
 ["120.3d"]
@@ -161,6 +164,9 @@ tests = [
 hash = "bf45b07de2b5"
 status = "definitional"
 note = "Introduces 120.4a-d."
+tests = [
+  "crates/cards/tests/rules/wanted.rs::all_damage_dealt_this_way",
+]
 
 ["120.4a"]
 hash = "3d07857231c0"

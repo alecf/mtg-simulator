@@ -7,7 +7,7 @@ import json
 from typing import Any
 
 import pytest
-from test_library import Table
+from test_library import OPPONENT, Table
 
 import mtg_sim
 from mtg_cards import Parser, Refused
@@ -96,7 +96,9 @@ def test_a_spell_whose_x_cannot_be_zero() -> None:
 
 
 def test_kicked_for_at_least_one() -> None:
-    text = "Kicker {X}. X can't be 0.\nWhen this creature enters, if it was kicked, you gain X life."
+    text = (
+        "Kicker {X}. X can't be 0.\nWhen this creature enters, if it was kicked, you gain X life."
+    )
     name = new("Test Skydiver", text)
     t = Table([], [name])
     t.cast(name)
@@ -137,7 +139,7 @@ def test_a_pilot_token() -> None:
     t = Table([ship], [name])
     t.cast(name)
     t.activate(ship)
-    assert t.the("Pilot").tapped
+    assert t.the("Pilot Token").tapped
 
 
 # ---- Landwalk ----
@@ -153,7 +155,7 @@ def test_one_landwalk_that_does_not_help(walk: str, blocked: bool) -> None:
     while t.game.decision and t.game.observe(0).step != "PostcombatMain":
         d = t.game.decision
         if d.reason == "Attackers":
-            t.game.submit(T.Attack({t.the(walker).id: 1}))
+            t.game.submit(T.Attack({t.the(walker).id: OPPONENT}))
         elif d.reason == "Blockers":
             seen = bool(d.kind.pairs)  # type: ignore[union-attr]
             t.game.submit(T.Block({}))
@@ -177,7 +179,9 @@ def test_losing_one_landwalk() -> None:
 
 @pytest.mark.parametrize(("stone", "lands"), [(True, 1), (False, 3)])
 def test_flashback_for_less(stone: bool, lands: int) -> None:
-    text = "Flashback costs you pay cost {2} less. Flashback costs your opponents pay cost {2} more."
+    text = (
+        "Flashback costs you pay cost {2} less. Flashback costs your opponents pay cost {2} more."
+    )
     name = new("Test Stone", text, "Artifact")
     spell = new("Test Echo", "You gain 3 life.\nFlashback {3}", "Sorcery")
     t = Table([name] if stone else [], graveyard=[spell])

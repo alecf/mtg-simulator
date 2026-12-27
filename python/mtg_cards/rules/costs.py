@@ -8,7 +8,6 @@ own.
 import re
 
 from ..parse import (
-    COUNTERS,
     MANA,
     NUM,
     Parser,

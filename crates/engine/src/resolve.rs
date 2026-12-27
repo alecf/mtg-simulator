@@ -2825,7 +2825,7 @@ impl Game {
                 self.frames.push(Frame::Run(f));
             }
             Effect::Process { does, again } => {
-                // A process that nobody can stop and that never ends. [CR 104.4b, 732.4]
+                // A process that nobody can stop and that never ends. [CR 104.4b]
                 let asked = f.scope.numbers.insert(ASKED.into(), self.decisions as i32);
                 let rounds = match asked == Some(self.decisions as i32) {
                     true => f.scope.numbers.get(ROUNDS).copied().unwrap_or(0) + 1,
