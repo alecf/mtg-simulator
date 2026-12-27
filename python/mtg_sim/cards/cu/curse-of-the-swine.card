@@ -1,0 +1,24 @@
+// Curse of the Swine | dd20c4f9
+(name: "Curse of the Swine", mana_cost: "{X}{U}{U}", types: [Sorcery], abilities: [Spell(targets: [(what: [Type(Creature)], min: X, max: X)], effects: [Move(what: Target(0), to: Exile), ForEach(what: Target(0), slot: "it", do: [If(cond: Is(Now(Slot("it")), [In(Exile)]), then: [Create(who: Controller(Slot("it")), token: New(colors: [Green], types: [Creature], subtypes: ["Boar"], power: N(2), toughness: N(2)))])])])])
+
+- two of them
+me: Memnite; Goblin Piker
+me hand: Curse of the Swine
+opp: Hill Giant; Craw Wurm; Grizzly Bears
+cast Curse of the Swine -> 3; Hill Giant; Craw Wurm; Memnite
+= opp exile Hill Giant; Craw Wurm
+= me exile Memnite
+= opp count Boar 2
+= me count Boar 1
+= Boar 2/2
+= Boar is green
+= me untapped 15
+
+- one gets away
+me hand: Curse of the Swine
+opp: Hill Giant; Craw Wurm
+opp hand: Unsummon
+cast Curse of the Swine -> 2; Hill Giant; Craw Wurm ...
+opp cast Unsummon -> Hill Giant
+= opp count Boar 1
+= opp hand Hill Giant
