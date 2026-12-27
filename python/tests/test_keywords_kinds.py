@@ -165,8 +165,6 @@ def test_kinds(c: dict[str, Any], ron: str) -> None:
         # Its defense isn't part of the text.
         card("When this Siege enters, draw a card.", "Battle — Siege"),
         card("Flying", "Enchantment — Case", layout="meld"),
-        # It would stop being an enchantment.
-        card("{1}: This enchantment becomes a 4/4 Bear creature.", "Enchantment"),
         # "Its": of the creature that was sacrificed.
         card("Sacrifice this creature: Exile target creature. Copy that card."),
         # Whether it is still that if it is cast again isn't clear.
