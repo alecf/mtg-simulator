@@ -1,0 +1,12 @@
+// Liliana of the Veil | 1cabad4f
+(name: "Liliana of the Veil", mana_cost: "{1}{B}{B}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Liliana"], loyalty: 3, abilities: [Activated(cost: [Loyalty(N(1))], body: (effects: [Discard(who: Players)])), Activated(cost: [Loyalty(N(-2))], body: (targets: [(what: [Player])], effects: [Sacrifice(who: Target(0), what: [Type(Creature)])])), Activated(cost: [Loyalty(N(-6))], body: (targets: [(what: [Player])], effects: [Piles(what: All([ControlledBy(Target(0))]), by: You, chooser: Target(0), slot: "one", other: "two"), Sacrifice(who: Target(0), what: [Among(Slot("one"))], count: N(1000))]))])
+
+- one pile is lost
+me: Liliana of the Veil (loyalty 7); Hill Giant
+opp: Hill Giant; Craw Wurm; Mind Stone
+opp lands: 1 Island
+activate Liliana of the Veil #3 -> opp; Craw Wurm; Mind Stone; pile 1
+= opp graveyard Craw Wurm; Mind Stone
+= opp board Hill Giant
+= me board Liliana of the Veil; Hill Giant
+= Liliana of the Veil loyalty 1

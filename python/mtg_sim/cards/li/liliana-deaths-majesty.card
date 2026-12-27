@@ -1,0 +1,18 @@
+// Liliana, Death's Majesty | d3d284bc
+// despite: the other colors and types are kept
+(name: "Liliana, Death's Majesty", mana_cost: "{3}{B}{B}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Liliana"], loyalty: 5, abilities: [Activated(cost: [Loyalty(N(1))], body: (effects: [Create(token: New(colors: [Black], types: [Creature], subtypes: ["Zombie"], power: N(2), toughness: N(2))), Mill(who: You, count: N(2))])), Activated(cost: [Loyalty(N(-3))], body: (targets: [(what: [Type(Creature), In(Graveyard), OwnedBy(You)])], effects: [Move(what: Target(0), to: Battlefield, being: [Colors(colors: [Black], keep: true), Subtypes(types: ["Zombie"], keep: true)])])), Activated(cost: [Loyalty(N(-7))], body: (effects: [Destroy(All([Type(Creature), Not(Subtype("Zombie"))]))]))])
+
+- a black Zombie as well
+me: Liliana, Death's Majesty (loyalty 5)
+me graveyard: Hill Giant; Shock
+opp graveyard: Craw Wurm
+= activate Liliana, Death's Majesty #2 targets Hill Giant
+activate Liliana, Death's Majesty #2 -> Hill Giant
+= Hill Giant is black
+= Hill Giant is red
+= Hill Giant is Zombie
+= Hill Giant is Giant
+= me board Liliana, Death's Majesty; Hill Giant
+= Liliana, Death's Majesty loyalty 2
+to my main
+= Hill Giant is Zombie

@@ -1,0 +1,37 @@
+// Jared Carthalion | 86ae8d76
+(name: "Jared Carthalion", mana_cost: "{W}{U}{B}{R}{G}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Jared"], loyalty: 5, abilities: [Activated(cost: [Loyalty(N(1))], body: (effects: [Create(token: New(colors: [White, Blue, Black, Red, Green], types: [Creature], subtypes: ["Kavu"], power: N(3), toughness: N(3), abilities: [Keyword(Trample)]))])), Activated(cost: [Loyalty(N(-3))], body: (targets: [(what: [Type(Creature)], min: N(0), max: N(2))], effects: [ForEach(what: Target(0), slot: "it", do: [PutCounters(kind: "+1/+1", count: ColorCount(Slot("it")), on: Slot("it"))])])), Activated(cost: [Loyalty(N(-6))], body: (targets: [(what: [Multicolored, In(Graveyard), OwnedBy(You)])], effects: [Move(what: Target(0), to: Hand, slot: "it"), If(cond: Compare(ColorCount(Slot("it")), Eq, N(5)), then: [Draw(who: You), Create(count: N(2), token: Named(Treasure))])])), DeckRule(CanBeCommander)])
+
+- a Kavu and its colors
+me: Jared Carthalion (loyalty 5); Hill Giant; Memnite
+activate Jared Carthalion #1
+= Kavu 3/3
+= Kavu has trample
+= Kavu is white
+= Kavu is blue
+= Kavu is black
+= Kavu is red
+= Kavu is green
+= Jared Carthalion loyalty 6
+to my main
+= activate Jared Carthalion #2 targets Hill Giant; Memnite; Kavu (0 to 2)
+activate Jared Carthalion #2 -> Kavu; Hill Giant
+= Kavu 8/8
+= Hill Giant 4/4
+= Jared Carthalion loyalty 3
+
+- two colors
+me: Jared Carthalion (loyalty 7)
+me graveyard: Tolsimir Wolfblood; Hill Giant
+opp graveyard: Tolsimir Wolfblood
+= activate Jared Carthalion #3 targets Tolsimir Wolfblood
+activate Jared Carthalion #3 -> Tolsimir Wolfblood
+= me hand Tolsimir Wolfblood
+= me board Jared Carthalion
+= Jared Carthalion loyalty 1
+
+- all colors
+me: Jared Carthalion (loyalty 7)
+me graveyard: Fusion Elemental
+activate Jared Carthalion #3 -> Fusion Elemental
+= me hand Fusion Elemental; Wastes
+= me count Treasure 2
