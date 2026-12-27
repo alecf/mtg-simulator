@@ -156,7 +156,12 @@ def one_on_each_for_each(t: Text, m: re.Match[str]) -> list[str]:
 
 @rule(rf"({PLAYER}) (wins?|loses?) the game")
 def wins(t: Text, m: re.Match[str]) -> list[str]:
-    return [f"{'WinGame' if m[2].startswith('w') else 'LoseGame'}({t.player(m[1])})"]
+    who = t.player(m[1])
+    if m[2].startswith("w"):
+        if who in ("Players", "Opponents"):
+            raise Refused("several winners")
+        return [f"WinGame({who})"]
+    return [f"LoseGame({who})"]
 
 
 @rule(r"each (opponent|player) who (controls|doesn't control) an? (.+?) loses the game")

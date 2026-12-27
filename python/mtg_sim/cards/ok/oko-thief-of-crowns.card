@@ -1,0 +1,23 @@
+// Oko, Thief of Crowns | 30b6e5a1
+(name: "Oko, Thief of Crowns", mana_cost: "{1}{G}{U}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Oko"], loyalty: 4, abilities: [Activated(cost: [Loyalty(N(2))], body: (effects: [Create(token: Named(Food))])), Activated(cost: [Loyalty(N(1))], body: (targets: [(what: [OneOf([Type(Artifact), Type(Creature)])])], effects: [Lasting(what: Target(0), does: [LoseAbilities, CardTypes(types: [Creature]), Subtypes(types: ["Elk"]), Colors(colors: [Green]), Base(power: N(3), toughness: N(3))], until: Forever)])), Activated(cost: [Loyalty(N(-5))], body: (targets: [(what: [OneOf([Type(Artifact), Type(Creature)]), ControlledBy(You)]), (what: [Type(Creature), ControlledBy(Opponents), Power(Le, N(3))])], effects: [ExchangeControl(what: Each([Target(0), Target(1)]))]))])
+
+- an artifact for a creature
+me: Oko, Thief of Crowns (loyalty 6); Mind Stone; Hill Giant
+opp: Runeclaw Bear; Hill Giant; Craw Wurm; Sol Ring
+= activate Oko, Thief of Crowns #3 targets Mind Stone; Hill Giant
+activate Oko, Thief of Crowns #3 -> Mind Stone; Runeclaw Bear
+= me board Oko, Thief of Crowns; Runeclaw Bear; Hill Giant
+= opp board Hill Giant; Craw Wurm; Sol Ring; Mind Stone
+= Oko, Thief of Crowns loyalty 1
+
+- three power is not too much
+me: Oko, Thief of Crowns (loyalty 6); Mind Stone
+opp: Hill Giant; Craw Wurm
+activate Oko, Thief of Crowns #3 -> Mind Stone; Hill Giant
+= me board Oko, Thief of Crowns; Hill Giant
+
+- four is
+me: Oko, Thief of Crowns (loyalty 6); Mind Stone
+opp: Serra Angel; Hill Giant
+activate Oko, Thief of Crowns #3
+= opp board Serra Angel; Mind Stone

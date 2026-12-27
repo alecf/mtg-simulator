@@ -29,7 +29,7 @@ Set up, before anything else (zones: board hand graveyard exile library):
   me life: 5      me lands: 2 Island   instead of 4 of each basic, untapped      start: opp upkeep   instead of my main phase
 Do. All of it resolves, unless the line ends with ` ...`; then `resolve` does:
   cast X    cast X -> A; opp; 3; yes    activate X    activate X #2 -> A (its second one)    cast Ice   (of Fire // Ice)    play X    opp cast Shock -> Hill Giant
-  attack X; Y    attack X | Wall blocks X    attack X at Jace    to end   (also: my/opp upkeep draw main combat main2 end)
+  attack X; Y    attack X | Wall blocks X   (or Wall cant block X)    attack X at Jace    to end   (also: my/opp upkeep draw main combat main2 end)
 After `->` come the answers to all questions, in order: a name, me, opp, yes, no, a number (X), mode 2, kicked, alt
 (another cost), red, or words of the option. Not given: yes to "may", the least of anything else, no kicker.
 Check:
@@ -37,7 +37,7 @@ Check:
   = me board has A   = me board lacks A   = me count Zombie 2    = me top Shock    = me library 28    = me poison 1
   = me untapped 18   (lands left after paying, of 20)    = opp saw Shock    = opp unseen Shock   (in a hand or library, once revealed)
   = X 3/3    = X has flying    = X lacks haste    = X tapped    = X +1/+1 2    = X loyalty 4    = X damage 2    = X is Goblin   (type, color, token, goaded; or isnt)
-  = me can cast X    = me cant activate X    = me cant attack X    = cast X targets A; opp   (all legal first targets)
+  = me can cast X    = me cant activate X    = me cant attack X    = cast X targets A; opp   (all legal first targets; `(0 to 3)` after them: how many are chosen)
 """
 
 BASICS = ("Plains", "Island", "Swamp", "Mountain", "Forest")
@@ -466,9 +466,15 @@ class Table:
         if hold:
             self.settle(picks)
             return
-        wanted = [b.partition(" blocks ")[::2] for b in listed(blocks)]
+        never = [b.split(" cant block ") for b in listed(blocks) if " cant block " in b]
+        wanted = [b.partition(" blocks ")[::2] for b in listed(blocks) if " blocks " in b]
         while (d := self.decision()) is not None:
             v = self.view()
+            if d["reason"] == "Blockers":
+                for b, a in never:
+                    pair = [self.the(b)["id"], self.the(a)["id"]]
+                    if _native.allows(json.dumps(d), json.dumps({"Block": [pair]})):
+                        raise Wrong(f"{b} can block {a}")
             if d["reason"] == "Blockers" and wanted:
                 block: list[list[int]] = []
                 for b, a in wanted:
@@ -519,6 +525,9 @@ class Table:
                 raise Wrong("it asks for no targets")
             t.answer([])
         cards = t.cards(player)
+        if m := re.fullmatch(r"(.+) \((\d+) to (\d+)\)", wanted):
+            expect([d["kind"]["Select"][k] for k in ("min", "max")], [int(m[2]), int(m[3])])
+            wanted = m[1]
         options = [variant(e) for e in d["kind"]["Select"]["from"]]
         got = [("me", "opp")[v] if k == "Player" else name_of(cards[v]) for k, v in options]
         compare([n for n in got if n not in BASICS], listed(wanted))
