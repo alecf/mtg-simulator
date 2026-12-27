@@ -17,6 +17,7 @@ use crate::{
     limits::Working,
     resolve::Run,
     state::*,
+    token::Token,
     types::{CardType, CounterKind, Counters, Entity, FINALITY, ObjId, PlayerId, SHIELD, STUN},
     view::{AbilityId, Chars},
 };
@@ -586,7 +587,9 @@ impl Game {
                     .then(|| Cause { objects: vec![*obj], ..cause })
             }
             // Also if it is that of the player's team. [CR 805.8]
-            (Would::Turn { who }, Event::TurnBegins { player, .. }) => {
+            (Would::Turn { who, extra: only }, Event::TurnBegins { player, extra, .. })
+                if !only || *extra =>
+            {
                 self.side(*player).into_iter().find_map(|p| theirs(who, p, 1))
             }
             (Would::Phase { phase, whose }, Event::PhaseBegins { kind, .. }) if phase == kind => {
@@ -657,10 +660,17 @@ impl Game {
                 })
             }
             // [CR 701.7b]
-            (Would::CreateTokens { who, types }, Event::CreateTokens { by, count, token, .. })
-                if *count > 0 && types.iter().all(|t| token.is(*t)) =>
-            {
-                theirs(who, *by, *count)
+            (
+                Would::CreateTokens { who, types, subtypes },
+                Event::CreateTokens { by, count, token, more, .. },
+            ) => {
+                let fits = |t: &Chars| {
+                    types.iter().all(|x| t.is(*x))
+                        && (subtypes.is_empty() || subtypes.iter().any(|x| t.subtypes.contains(x)))
+                };
+                let more = more.iter().filter(|(t, _)| fits(t)).map(|(_, n)| *n).sum::<u32>();
+                let n = if fits(token) { *count + more } else { more };
+                if n > 0 { theirs(who, *by, n) } else { None }
             }
             (Would::Untap { what }, Event::Untap { obj })
             | (Would::TurnFaceUp { what }, Event::TurnFaceUp { obj, .. })
@@ -1069,6 +1079,20 @@ impl Game {
                     f.after.push(Aftermath { does, scope, applied: vec![] });
                 }
                 // Twice that much, for example. [CR 701.10g]
+                // Each kind of token by itself.
+                Instead::Amount(v) if matches!(&item.event, Event::CreateTokens { more, .. } if !more.is_empty()) =>
+                {
+                    used = 1;
+                    let Event::CreateTokens { count, more, .. } = &mut item.event else {
+                        unreachable!()
+                    };
+                    let all = std::iter::once(count).chain(more.iter_mut().map(|(_, n)| n));
+                    for n in all {
+                        let mut s = scope.clone();
+                        s.cause.amount = *n as i32;
+                        *n = self.count(v, &s) as u32;
+                    }
+                }
                 Instead::Amount(v) => {
                     used = 1;
                     let n = self.count(v, &scope) as u32;
@@ -1184,8 +1208,46 @@ impl Game {
                 Instead::Tokens(new) => {
                     used = 1;
                     let new = new.chars(&|v| self.value(v, &scope, None));
-                    if let Event::CreateTokens { token, .. } = &mut item.event {
+                    if let Event::CreateTokens { token, count, more, .. } = &mut item.event {
                         *token = Arc::new(new);
+                        *count += more.drain(..).map(|(_, n)| n).sum::<u32>();
+                    }
+                }
+                Instead::OneTokenOfEach(kinds) => {
+                    used = 1;
+                    let each: Vec<Arc<Chars>> = kinds
+                        .iter()
+                        .flat_map(|k| self.tokens_of(&Token::Named(*k), &scope))
+                        .collect();
+                    let which = match &by.what.would {
+                        Would::CreateTokens { subtypes, .. } => subtypes.clone(),
+                        _ => vec![],
+                    };
+                    if let Event::CreateTokens { token, count, more, .. } = &mut item.event {
+                        let now = std::iter::once((token.clone(), *count)).chain(more.drain(..));
+                        let mut all: Vec<(Arc<Chars>, u32)> = vec![];
+                        for (t, n) in now {
+                            let new = match which.iter().any(|x| t.subtypes.contains(x)) {
+                                true => each.clone(),
+                                false => vec![t],
+                            };
+                            for t in new {
+                                match all.iter_mut().find(|(x, _)| *x == t) {
+                                    Some((_, m)) => *m += n,
+                                    None => all.push((t, n)),
+                                }
+                            }
+                        }
+                        (*token, *count) = all.remove(0);
+                        *more = all;
+                    }
+                }
+                Instead::AndTokens { token: new, count: n } => {
+                    used = 1;
+                    let n = self.count(n, &scope) as u32;
+                    let new = self.tokens_of(new, &scope);
+                    if let Event::CreateTokens { more, .. } = &mut item.event {
+                        more.extend(new.into_iter().filter(|_| n > 0).map(|t| (t, n)));
                     }
                 }
                 Instead::TwoCoins => {
