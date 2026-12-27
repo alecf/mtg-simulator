@@ -54,6 +54,8 @@ class Exceptions:
 
     def read(self, text: str) -> None:
         shown, quotes = hide(text.strip())
+        shown = re.sub(r"~(?:'s)? name is\b", "its name is", shown)
+        shown = re.sub(r"~ (?=(?:is|has)\b)", "it ", shown)
         for part in re.split(rf",? and,? (?={SAYS})|, (?={SAYS})", shown):
             self.part(part, quotes)
 
