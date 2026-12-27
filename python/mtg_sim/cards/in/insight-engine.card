@@ -1,0 +1,10 @@
+// Insight Engine | cc9fc236
+(name: "Insight Engine", mana_cost: "{2}{U}", types: [Artifact], abilities: [Activated(cost: [Mana("{2}"), Tap], body: (effects: [PutCounters(kind: "charge", on: This), Draw(who: You, count: Counters("charge", This))]))])
+
+- the third
+me: Insight Engine (charge 2)
+activate Insight Engine
+= Insight Engine charge 3
+= me hand Wastes; Wastes; Wastes
+= me untapped 18
+= Insight Engine tapped

@@ -1,0 +1,33 @@
+// Lively Dirge | 14461dc6
+// untested: a limit on what is only offered
+(name: "Lively Dirge", mana_cost: "{1}{B}", types: [Sorcery], abilities: [Keyword(Spree), Spell(modes: (max: 2, options: [(cost: [Mana("{1}")], effects: [Search(slot: "it"), Move(what: Slot("it"), to: Graveyard), Shuffle()]), (cost: [Mana("{2}")], effects: [Choose(from: [Type(Creature), In(Graveyard), OwnedBy(You), ManaValue(Le, N(4))], min: N(0), slot: "it"), Choose(from: [Type(Creature), In(Graveyard), OwnedBy(You), Not(Among(Slot("it"))), ManaValue(Le, Sum([N(4), Times(-1, ManaValue(Slot("it")))]))], min: N(0), slot: "it 2"), Move(what: Each([Slot("it"), Slot("it 2")]), to: Battlefield)])]))])
+
+- both
+me hand: Lively Dirge
+me library: Shock; Hill Giant
+me graveyard: Memnite; Grizzly Bears
+cast Lively Dirge -> mode 1; mode 2; Hill Giant; Hill Giant; Memnite
+= me board Hill Giant; Memnite
+= me graveyard Grizzly Bears; Lively Dirge
+= me untapped 15
+= me top Wastes
+
+- two with four together
+me hand: Lively Dirge
+me graveyard: Craw Wurm; Grizzly Bears; Grizzly Bears; Memnite
+cast Lively Dirge -> mode 2; Done; Grizzly Bears; Grizzly Bears
+= me board Grizzly Bears; Grizzly Bears
+= me graveyard Craw Wurm; Lively Dirge; Memnite
+= me untapped 16
+
+- too much together
+me hand: Lively Dirge
+me graveyard: Hill Giant; Grizzly Bears
+cast Lively Dirge -> mode 2; Done; Hill Giant
+= me board Hill Giant
+
+- five is too much
+me hand: Lively Dirge
+me graveyard: Serra Angel; Grizzly Bears
+cast Lively Dirge -> mode 2; Done; none
+= me board none
