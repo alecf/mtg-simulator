@@ -146,12 +146,6 @@ def discard_another(t: Text, m: re.Match[str]) -> Costs:
     return ["Discard(what: [])"], HERE
 
 
-@more("cost", rf"Remove ({NUM}) counters from (~|an? .+ you control)")
-def remove_any_kind(t: Text, m: re.Match[str]) -> Costs:
-    # They could be of different kinds, which the engine doesn't do.
-    raise Refused(m[0])
-
-
 @more(
     "cost",
     r"Put (a|two) cards? an opponent owns from exile into (?:that player's|its owner's|their owners?') graveyards?",
