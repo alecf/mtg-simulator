@@ -26,6 +26,7 @@ from .wording import (
     Told,
     emblem_text,
     emblems,
+    given,
     is_just_mana,
     keyword_of,
     modes,
@@ -160,6 +161,8 @@ def card(o: Json, texts: Texts | None = None, images: Images | None = None) -> J
         "colors": c["colors"],
         "size": size,
         "keywords": [words(k) for _, a in own if (k := keyword_of(a))],
+        # Those that its text doesn't have.
+        "given": given([a for _, a in own], says) if says else [],
         # With their costs, for when there is no text.
         "abilities": [told.say(i) for i, a in own if keyword_of(a) or variant(a)[0] == "Activated"],
         "controller": o["controller"],

@@ -244,10 +244,8 @@ const options = () => (game.question?.options ?? []).map((o, index) => ({ ...o, 
 
 /** What it does, in the words of the card, or else as far as the engine can say. */
 function describe(c) {
-  // "Suspend 1—{R}" on the card is "Suspend" here. What the card doesn't say was given to it.
-  const more = c.keywords.filter(k => !c.text.toLowerCase().includes(k.toLowerCase()));
   const lines = c.text ? [c.text] : c.abilities;
-  return { text: lines.join("\n"), more: c.text ? more : [], missing: c.unknown };
+  return { text: lines.join("\n"), more: c.given, missing: c.unknown };
 }
 
 /** What to say to Claude Code to have the cards written that the parser didn't understand. */
@@ -258,7 +256,7 @@ function askClaude(why = {}) {
 
 /** What is true of it now and not printed on it. */
 function notesOf(c, short = false) {
-  const notes = [...Object.entries(c.counters).map(([k, n]) => `${n} ${k}`), ...c.state];
+  const notes = [...Object.entries(c.counters).map(([k, n]) => k === "level" ? `level ${n}` : `${n} ${k}`), ...c.state];
   if (c.protector !== null) notes.push(`protected by ${c.protector === game.me ? "you" : "opponent"}`);
   if (c.damage) notes.push(short ? `−${c.damage}` : `${c.damage} damage`);
   notes.push(...describe(c).more);
@@ -835,7 +833,7 @@ function drawSigns(player) {
     e.title = [m.name, counted].filter(Boolean).join(" · ");
     e.setAttribute("role", "img"); e.setAttribute("aria-label", e.title);
     enlarges(e, { name: m.name, image: m.image, cost: "", type: [whose, counted].filter(Boolean).join(" · "), types: [], colors: [],
-      keywords: [], abilities: [], text: "", counters: {}, size: null });
+      keywords: [], given: [], abilities: [], text: "", counters: {}, size: null });
     return e;
   }));
   return row;

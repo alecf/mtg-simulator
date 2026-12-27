@@ -599,6 +599,16 @@ def test_control_of_a_turn() -> None:
     assert t.game.decision and t.game.decision.player in (0, 1)
 
 
+def test_tapping_none_is_tapping_any_number() -> None:
+    """The ruling about Teferi Akosa of Zhalfir: the ability triggers, and X is 0."""
+    ron = meaning(
+        "Tap any number of untapped creatures you control. When you do, destroy target creature "
+        "with mana value X or less, where X is the number of creatures tapped this way.",
+        SORCERY,
+    )
+    assert "Reflexive(x: Count(" in ron and "If(" not in ron
+
+
 def test_nothing_that_follows_if_you_do_happens_otherwise() -> None:
     """[CR 608.2c] Without a sacrifice nobody searches, and nobody shuffles."""
     text = (
