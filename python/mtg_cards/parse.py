@@ -1949,6 +1949,9 @@ class Text(State):
             said = during[m[2]] if m[2] in during else Text(self.cards).condition(m[2])
             if said is None:
                 raise Refused(p)
+            if said == "Exists([This])" and "what: [This]" in when:
+                # "You cycle this card or cycle another card while ~ is on the battlefield".
+                said = f"AnyOf([Is(Triggering, [This]), {said}])"
             self.provided.append(said)
             return when
         return None
@@ -3188,6 +3191,8 @@ def may(t: Text, m: re.Match[str]) -> list[str]:
         raise Refused(m[1])
     if re.search(r"(?:, then|,? and) you may ", m[1]):
         raise Refused(m[1])  # Another choice, whatever this one was.
+    if re.search(r", then you ", m[1]):
+        raise Refused(m[1])  # "Then you put the rest on the bottom": that isn't up to them.
     if re.search(r" at the beginning of (?:the|your) next ", m[1]):
         raise Refused("whether it is decided now or then")
     return [f"May(then: {listing(t.effects(m[1] + '.'))})"]
