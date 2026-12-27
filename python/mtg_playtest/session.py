@@ -7,6 +7,7 @@ that a setting says not to ask about.
 from __future__ import annotations
 
 import functools
+import hashlib
 import json
 import random
 import re
@@ -69,6 +70,7 @@ QUESTIONS = {
     "Permission": "How do you play this?",
     "MergeOver": "Put this on top? No puts it underneath.",
 }
+TARGETS = ("Object", "Player")
 #: What is asked about the spell or ability that is being put on the stack: the top one.
 ANNOUNCING = ("Mode", "WhichCost", "OptionalCosts", "X")
 
@@ -83,13 +85,21 @@ def card(o: Json, texts: Texts | None = None, images: Images | None = None) -> J
     line = " ".join(c["supertypes"] + c["types"])
     if c["subtypes"]:
         line += " — " + " ".join(c["subtypes"])
+    image, stand_in = None, False
+    if images and o["token"] and not o["face_down"]:
+        image, stand_in = images.token(o)
+    elif images and c["name"]:
+        image = images.path(c["name"])
     size = None if c["power"] is None else f"{c['power']}/{c['toughness']}"
     return {
         "id": o["id"],
+        "like": likeness(o),
         "owner": o["owner"],
         "name": c["name"] or ("Face-down card" if o["face_down"] else "Ability"),
         "text": says or "",
-        "image": images.path(c["name"]) if images and c["name"] else None,
+        "image": image,
+        # The picture is of another token, because this one was never printed.
+        "stand_in": stand_in,
         # It does more than the keywords and activated abilities below, and there is no text.
         "unknown": says is None
         and any(keyword_of(a) is None and variant(a)[0] != "Activated" for _, a in own),
@@ -111,6 +121,12 @@ def card(o: Json, texts: Texts | None = None, images: Images | None = None) -> J
         "targets": [t for group in (o["announced"] or {}).get("targets", []) for t in group],
         "source": (o["announced"] or {}).get("source"),
     }
+
+
+def likeness(o: Json) -> str:
+    """The same for two objects if nothing that this player can see tells them apart."""
+    rest = json.dumps({k: v for k, v in o.items() if k != "id"}, sort_keys=True)
+    return hashlib.blake2b(rest.encode(), digest_size=8).hexdigest()
 
 
 class Session:
@@ -311,6 +327,50 @@ class Session:
             wishes = [wish(p) for p in self._next(d)]
             self.pick(player, wishes.index(max(wishes)))
 
+    @staticmethod
+    def _attacks(d: Json, wish: list[Json]) -> list[Json]:
+        """What comes nearest to these attacks and no others: some may be impossible, or needed."""
+        picks: list[int] = []
+        while "Done" not in (step := json.loads(_native.next_picks(json.dumps(d), picks))):
+            options = [variant(p) for p in step["Pick"]]
+            wanted = (i for i, (kind, v) in enumerate(options) if kind == "Attack" and v in wish)
+            left_out = (i for i, (kind, _) in enumerate(options) if kind == "Skip")
+            picks.append(next(wanted, next(left_out, 0)))
+        attacks: list[Json] = step["Done"]["Attack"]
+        return attacks
+
+    def declare(self, player: int, pairs: list[Json]) -> None:
+        """Attack with exactly these: pairs of a creature and what it attacks."""
+        d = self._decision()
+        if d is None or d["decider"] != player or variant(d["kind"])[0] != "Attack":
+            raise ValueError("this player isn't choosing attackers")
+        attacks = self._attacks(d, pairs)
+        cards = self._cards(json.loads(self._game.observe(player)))
+        for verb, these, others in (("can't", pairs, attacks), ("has to", attacks, pairs)):
+            wrong = [p for p in these if p not in others]
+            if wrong:
+                name = card(cards[wrong[0][0]])["name"] if wrong[0][0] in cards else "That"
+                raise ValueError(f"{name} {verb} attack like this")
+        self._picks = []
+        self._remember()
+        self._game.submit(json.dumps({"Attack": attacks}))
+        self._advance()
+
+    def _picked(self, d: Json) -> list[Json]:
+        """What has been picked so far for the answer to this question, except what is left out."""
+        out = []
+        for n, i in enumerate(self._picks):
+            step = json.loads(_native.next_picks(json.dumps(d), self._picks[:n]))
+            kind, v = variant(step["Pick"][i])
+            if kind in ("Take", "Attack"):
+                e = v if kind == "Take" else {"Object": v[0]}
+                out.append({"kind": "attack" if kind == "Attack" else "take", "what": e})
+            elif kind == "Block":
+                out.append({"kind": "block", "what": {"Object": v["blocker"]}})
+            elif kind == "Choose" and d["reason"] == "Targets" and variant(v)[0] in TARGETS:
+                out.append({"kind": "take", "what": v})
+        return out
+
     def undo(self) -> None:
         """Back to the start of this answer, or else to the question before."""
         if self._picks:
@@ -331,6 +391,46 @@ class Session:
             zones += [p["hand"], p["graveyard"], p["sideboard"], [c for _, c in p["library"]]]
         return {o["id"]: o for zone in zones for o in zone}
 
+    def _makers(self, emblem: Json) -> list[str]:
+        """The cards of the deck that an emblem can come from."""
+        if emblem.get("maker"):
+            return [emblem["maker"]]
+        # The other parts of a card have their own names.
+        faces = [
+            f
+            for name in {*self.deck.main, *self.deck.commanders}
+            for f in (self.images.faces(name) if self.images else [name])
+        ]
+        return [n for n in faces if emblem["chars"]["abilities"] in emblems(printed(n) or [])]
+
+    def _markers(self, o: Json) -> list[Json]:
+        """What players have that is neither a card nor a counter, with whose it is and a picture."""
+        found: list[tuple[str, int | None, int | None]] = [
+            (name, o[key], None)
+            for name, key in (("The Monarch", "monarch"), ("The Initiative", "initiative"))
+            if o[key] is not None
+        ]
+        for i, p in enumerate(o["players"]):
+            if "CitysBlessing" in p["designations"]:
+                found.append(("City's Blessing", i, None))
+            if p["tempted"]:
+                found.append(("The Ring", i, p["tempted"]))
+            if p["speed"]:
+                name = "Max Speed" if p["speed"] == 4 else "Start Your Engines!"
+                found.append((name, i, p["speed"]))
+        if o["time"]:
+            found.append((o["time"], None, None))
+        # `count` is how fast they are, or how often the Ring has tempted them.
+        return [
+            {
+                "name": n,
+                "player": p,
+                "count": count,
+                "image": self.images.helper(n) if self.images else None,
+            }
+            for n, p, count in found
+        ]
+
     def view(self, player: int) -> Json:
         """Everything the page of this player gets. It is made only from their observation."""
         o = json.loads(self._game.observe(player))
@@ -343,9 +443,13 @@ class Session:
 
         zones = ("battlefield", "stack", "exile", "command", "phased_out")
         drawn = {z: draw(o[z]) for z in zones}
-        for c in drawn["command"]:
+        for c, seen in zip(drawn["command"], o["command"], strict=True):
             if c["name"] == "Ability":
                 c["name"] = "Emblem"
+                if self.images:
+                    c["image"] = self.images.emblem(self._makers(seen))
+            elif self.images and "Dungeon" in c["types"]:
+                c["image"] = self.images.helper(c["name"])
         for c in drawn["stack"]:
             # What an ability says, next to the name of its source.
             if c["id"] in on_stack:
@@ -375,7 +479,16 @@ class Session:
                 "started": bool(self._picks),
                 "attack": variant(d["kind"])[0] == "Attack",
                 "order": d["reason"] == "TriggerOrder",
+                "targets": d["reason"] == "Targets",
+                "picked": self._picked(d),
             }
+            if question["attack"]:
+                # All attacks there could be, to be chosen in any order, and those that must be.
+                pairs = variant(d["kind"])[1]["pairs"]
+                question["pairs"] = [
+                    {"pair": p, "text": label({"Attack": p}, cards, player)["text"]} for p in pairs
+                ]
+                question["must"] = self._attacks(d, [])
         result = self._game.outcome()
         winners = None if result is None else list(outcome_from_json(json.loads(result)).winners)
         return {
@@ -393,10 +506,15 @@ class Session:
                 for p in o["players"]
             ],
             **drawn,
+            "markers": self._markers(o),
             "texts": self.texts.state if self.texts else "missing",
             "images": self.images.state if self.images else "off",
             "without_image": self.images.missing if self.images else [],
             "attacking": [a["obj"] for a in o["combat"]],
+            "combat": [
+                {"card": a["obj"], "target": a["target"], "blockers": a["blockers"]}
+                for a in o["combat"]
+            ],
             "question": question,
             "over": winners is not None,
             "winners": winners,
@@ -405,6 +523,16 @@ class Session:
             "auto_pay": self.auto_pay,
             "random_triggers": self.random_triggers,
         }
+
+
+def emblems(j: Json) -> list[Json]:
+    """The abilities of each emblem that these abilities can create."""
+    if isinstance(j, list):
+        return [e for x in j for e in emblems(x)]
+    if not isinstance(j, dict):
+        return []
+    own = [j["Emblem"]["abilities"]] if isinstance(j.get("Emblem"), dict) else []
+    return own + [e for x in j.values() for e in emblems(x)]
 
 
 def ability_of(source: Json | None, ability: Json, texts: Texts | None) -> str:
@@ -574,6 +702,11 @@ def label(pick: Json, cards: dict[int, Json], me: int, ask: Asked | None = None)
             known = by in cards and is_kind(cards[by], v["ability"], what)
             text = f": {ability(by, v['ability'])}" if known else ""
             return result(f"Because of {name(by)}{text}", by)
+        case "Counter":
+            # By its place among the kinds that are on it.
+            kinds = sorted(cards[v["on"]]["counters"]) if v["on"] in cards else []
+            which = f"{kinds[v['kind']]} " if v["kind"] < len(kinds) else ""
+            return result(f"{which}counter from {name(v['on'])}", v["on"])
         case "PayWith" if ask and v < len(ways := ask.ways()):
             return result(ways[v])
         case "Sector":
@@ -612,6 +745,10 @@ def label(pick: Json, cards: dict[int, Json], me: int, ask: Asked | None = None)
             return result(f"{ask.cost(v['by'])}, {ask.cost(v['cost'])}")
         case "Mode" if ask and (said := ask.mode(v, cards)):
             return result(said)
+        case "Counter":
+            kinds = sorted((cards.get(v["on"]) or {}).get("counters") or {})
+            which = f"{kinds[v['kind']]} counter" if v["kind"] < len(kinds) else "Counter"
+            return result(f"{which} on {name(v['on'])}", v["on"])
         case "AllModes":
             return result("All of them")
         case "Player":
@@ -619,6 +756,11 @@ def label(pick: Json, cards: dict[int, Json], me: int, ask: Asked | None = None)
         case "Object" | "Instead" | "Splice" | "Undo" | "Keep":
             verb = "" if kind == "Object" else words(kind) + " "
             return result(verb + name(v), v)
+        case "Counter" if v["on"] in cards:
+            # What to remove as a cost. The kind is a number, in the order that they are shown in.
+            kinds = [*cards[v["on"]]["counters"]]
+            which = f"{kinds[v['kind']]} " if v["kind"] < len(kinds) else ""
+            return result(f"{which}counter on {name(v['on'])}", v["on"])
         case "Mana" | "PayMana":
             return result(f"{{{LETTERS[v]}}}")
         case "Spend":

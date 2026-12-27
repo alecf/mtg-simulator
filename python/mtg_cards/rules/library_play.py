@@ -1,0 +1,181 @@
+"""Permission to play cards that were exiled, revealed, or found, and what is known of such cards."""
+
+from __future__ import annotations
+
+import re
+
+from ..parse import NUM, Refused, Text, listing, more, rule
+from .library import Cards, kind_of, known, perhaps_taken, remember, seen, source_of
+
+HOW_LONG = {
+    "this turn": "", "until end of turn": "", "until your next turn": ", until: NextTurn(You)",
+    "until the end of your next turn": ", until: EndOfNextTurn(You)",
+    "until your next end step": ", until: NextStepOf(End, You)",
+    "for as long as they remain exiled": ", until: Forever",
+    "for as long as it remains exiled": ", until: Forever",
+    "for as long as that card remains exiled": ", until: Forever",
+    "for as long as those cards remain exiled": ", until: Forever",
+}  # fmt: skip
+LONG = "|".join(HOW_LONG)
+THESE = r"it|them|that card|those cards|the exiled cards?|cards exiled this way|the cards exiled this way"
+#: "And you may spend mana as though it were mana of any color to cast it".
+MANA = (
+    r"(?:(?:,? and |\. )(?:you may spend mana as though it were mana of any (color|type)|"
+    r"(?:if you (?:cast a spell|do|cast it) this way, )?mana of any (type) can be spent|"
+    r"if you cast a spell this way, you may spend mana as though it were mana of any (color|type)) "
+    r"to cast (?:it|them|that spell|those spells|spells this way|that card|those cards))?"
+)
+FREE = r"( without paying (?:its|their) mana costs?)?"
+
+
+def exiled(t: Text, p: str) -> Cards:
+    p = re.sub(r"^(?:the )?cards exiled this way", "those cards", p)
+    cards = known(t, p)
+    if not cards or cards.zone != "Exile":
+        raise Refused(f"what may be played: {p!r}")
+    return cards
+
+
+def may_play(
+    t: Text, cards: Cards, lands: bool, until: str, mana: str | None, free: bool, like: list[str]
+) -> list[str]:
+    f = [*like, *([] if lands else ["Not(Type(Land))"])]
+    what = f"Those({cards.ref}, {listing(f)})" if f else cards.ref
+    paying = ", paying: Some([])" if free else ""
+    rules = [f"MayPlay(what: {what}{paying})"]
+    if mana:
+        colors = ", colors_only: true" if mana == "color" else ""
+        rules.append(
+            f"AnyMana(of: Some(Spells(cast_by: Some(You), what: [Among({cards.ref})])){colors})"
+        )
+    remember(t)
+    return [f"Rules(rules: {listing(rules)}{HOW_LONG[until]})"]
+
+
+@rule(rf"you may (play|cast) ({THESE}) ({LONG}){FREE}{MANA}")
+@rule(rf"({LONG}), you may (play|cast) ({THESE}){FREE}{MANA}")
+@rule(rf"you may look at and (play|cast) ({THESE}) ({LONG}){FREE}{MANA}")
+def play_for_a_time(t: Text, m: re.Match[str]) -> list[str]:
+    if m[1] in ("play", "cast"):
+        verb, which, until = m[1], m[2], m[3]
+    else:
+        until, verb, which = m[1].lower(), m[2], m[3]
+    if until not in HOW_LONG:
+        raise Refused(m[0])
+    cards = exiled(t, which)
+    out = may_play(t, cards, verb == "play", until, m[5] or m[6] or m[7], bool(m[4]), [])
+    if "look at" in m[0]:
+        out[0] = out[0].replace("rules: [", f"rules: [Shows(what: {cards.ref}, to: You), ", 1)
+    return out
+
+
+@rule(
+    rf"you may (play lands and cast spells|cast spells|play cards|cast (.+?) spells) from among (?:{THESE}|those exiled cards) ({LONG})(){MANA}"
+)
+@rule(
+    rf"({LONG}), you may (?:play lands and cast spells|cast spells|play cards|cast (.+?) spells) from among (?:{THESE}|those exiled cards)()(){MANA}"
+)
+def play_among(t: Text, m: re.Match[str]) -> list[str]:
+    until = (m[3] or m[1]).lower()
+    cards = exiled(t, "those cards")
+    like = kind_of(t, m[2] + " cards") if m[2] else []
+    lands = "play" in m[0]
+    return may_play(t, cards, lands, until, m[5] or m[6] or m[7], False, like)
+
+
+@rule(
+    r"you may look at (it|them|that card|those cards|the exiled cards?) for as long as (?:it remains|they remain) exiled"
+)
+def look_while_exiled(t: Text, m: re.Match[str]) -> list[str]:
+    cards = exiled(t, m[1])
+    remember(t)
+    return [f"Rules(rules: [Shows(what: {cards.ref}, to: You)], until: Forever)"]
+
+
+@rule(
+    r"you may (cast|play) (it|that card|the exiled card|the revealed card)( without paying its mana cost)?"
+)
+def cast_now(t: Text, m: re.Match[str]) -> list[str]:
+    cards = known(t, m[2])
+    if not cards or not cards.zone or cards.zone == "Battlefield":
+        raise Refused(m[0])
+    play = ", play: true" if m[1] == "play" else ""
+    perhaps_taken(t, cards)
+    remember(t, chosen=False)
+    return [f"{'CastFree' if m[3] else 'CastPaying'}(what: {cards.ref}{play})"]
+
+
+@rule(
+    rf"you may cast (an?|one|any number of|up to {NUM}) (.*?)(?:spells?)( with [^.]+?)? from among (.+?)( with [^.]+?)? without paying (?:its|their) mana costs?"
+)
+def cast_among(t: Text, m: re.Match[str]) -> list[str]:
+    if m[1].startswith("up to") or (m[3] and m[5]) or "total" in m[0]:
+        raise Refused(m[0])
+    s = seen(t)
+    _, base, pile = source_of(t, f"card from among {m[4]}", "You")
+    if not pile or pile is not s.pile:
+        raise Refused(m[0])
+    kind = kind_of(t, f"{m[2]}card{m[3] or m[5] or ''}")
+    # What a card is like, and what the spell is that it is cast as.
+    only = f", only: {listing(kind)}" if kind else ""
+    many = ", any_number: true" if m[1].startswith("any") else ""
+    remember(t, chosen=False)
+    return [f"CastFree(what: {pile.ref}{many}{only})"]
+
+
+# ---- What is known of them ----
+
+
+@more("value", r"(?:the )?(it|that card|that spell|the \w+ card)'s (mana value|power|toughness)")
+def stat_of(t: Text, m: re.Match[str]) -> str:
+    cards = known(t, m[1])
+    if not cards:
+        raise Refused(m[0])
+    return f"{ {'mana value': 'ManaValue', 'power': 'Power', 'toughness': 'Toughness'}[m[2]] }({cards.ref})"
+
+
+@more("value", r"its (mana value|power|toughness)")
+def its_stat(t: Text, m: re.Match[str]) -> str:
+    cards = known(t, "it")
+    if not cards:
+        raise Refused(m[0])
+    return f"{ {'mana value': 'ManaValue', 'power': 'Power', 'toughness': 'Toughness'}[m[1]] }({cards.ref})"
+
+
+DID = r"(milled|discarded|exiled|revealed|drawn)"
+
+
+def done_to(t: Text, p: str, how: str) -> str:
+    """Those of the cards "milled this way" that are like that."""
+    s = seen(t)
+    if not s.pile or s.pile.how != how:
+        raise Refused(f"cards {how} this way")
+    f = kind_of(t, p)
+    return f"Those({s.pile.ref}, {listing(f)})" if f else s.pile.ref
+
+
+@more("value", rf"the number of (.*?cards) {DID} this way")
+@more("each", rf"(.*?card) {DID} this way")
+def how_many_so(t: Text, m: re.Match[str]) -> str:
+    return f"Count({done_to(t, m[1], m[2])})"
+
+
+@more("condition", rf"(an?|{NUM} or more|no) (.*?cards?) (?:is|are|was|were) {DID} this way")
+@more("condition", rf"you {DID} (an?|{NUM} or more|no) (.*?cards?) this way")
+def were_there(t: Text, m: re.Match[str]) -> str:
+    n, p, how = (m[2], m[3], m[1]) if m[0].startswith("you ") else (m[1], m[2], m[3])
+    if n in ("a", "an", "no"):
+        found = f"Is({done_to(t, p, how)}, [])"
+        return f"Not({found})" if n == "no" else found
+    cmp, value = t.how_many(n)
+    return f"Compare(Count({done_to(t, p, how)}), {cmp}, {value})"
+
+
+@more("condition", r"you (do|don't|did|didn't)")
+def did_choose(t: Text, m: re.Match[str]) -> str:
+    """After a card that may have been chosen."""
+    s = seen(t)
+    if not s.one or not s.chosen or not s.fresh:
+        raise Refused(m[0])
+    found = f"Is({s.did or s.one.ref}, [])"
+    return f"Not({found})" if "n't" in m[1] else found

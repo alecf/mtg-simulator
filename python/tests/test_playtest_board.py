@@ -1,0 +1,399 @@
+"""How the page lays out the battlefield, and what it needs to know for that.
+
+The layout itself is a function that needs only Node. What the page makes of it is looked at in
+Chrome through Playwright. Without them, those tests are skipped."""
+
+import json
+import random
+import shutil
+import subprocess
+from collections.abc import Sequence
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+import mtg_playtest
+import mtg_sim
+from mtg_playtest.decks import Imported
+from mtg_playtest.server import App
+from mtg_playtest.session import Session
+from mtg_sim import Permanent
+
+PAGE = (Path(mtg_playtest.__file__).parent / "index.html").read_text(encoding="utf-8")
+Json = Any
+
+
+def session(
+    mine: Sequence[Permanent | str], theirs: Sequence[Permanent | str], *hand: str
+) -> Session:
+    sides = [
+        mtg_sim.Side(mine, hand=hand, library={"Mountain": 30}),
+        mtg_sim.Side(theirs, library={"Wastes": 30}),
+    ]
+    s = Session(Imported(), seed=1, position=mtg_sim.Position(sides))
+    s.configure(stop_always=True, auto_pay=True)
+    return s
+
+
+def click(s: Session, text: str) -> None:
+    options = [o["text"] for o in s.view(0)["question"]["options"]]
+    s.pick(0, options.index(text))
+
+
+def to_attackers(s: Session) -> None:
+    while not s.view(0)["question"]["attack"]:
+        click(s, "Pass")
+
+
+# ---- What the page is told ----
+
+
+def test_what_is_the_same_in_every_way_is_alike() -> None:
+    giants: list[Permanent | str] = [
+        "Hill Giant",
+        "Hill Giant",
+        Permanent("Hill Giant", tapped=True),
+        Permanent("Hill Giant", counters={"+1/+1": 1}),
+        Permanent("Hill Giant", damage=1),
+    ]
+    like = [c["like"] for c in session(giants, ["Hill Giant"]).view(0)["battlefield"]]
+    assert like[0] == like[1]
+    assert len(set(like)) == 5  # Another player's isn't like them either.
+
+
+def test_declaring_attackers_in_any_order() -> None:
+    s = session(["Hill Giant"] * 3 + ["Raging Goblin", "Mountain"], [])
+    to_attackers(s)
+    question = s.view(0)["question"]
+    pairs = [p["pair"] for p in question["pairs"]]
+    assert len(pairs) == 4 and question["must"] == [] and question["picked"] == []
+    assert question["pairs"][0]["text"] == "Hill Giant attacks the opponent"
+    before = s.view(0)
+    s.declare(0, [pairs[3], pairs[1]])
+    after = s.view(0)
+    assert sorted(a["card"] for a in after["combat"]) == [pairs[1][0], pairs[3][0]]
+    s.undo()
+    assert s.view(0) == before
+    with pytest.raises(ValueError, match="can't attack"):
+        s.declare(0, [[pairs[0][0], {"Player": 0}]])
+    assert s.view(0) == before
+    s.declare(0, [])
+    assert s.view(0)["combat"] == []
+
+
+def test_who_must_attack_is_known() -> None:
+    s = session(["Juggernaut", "Hill Giant"], [])
+    to_attackers(s)
+    question = s.view(0)["question"]
+    [must] = question["must"]
+    assert must == question["pairs"][0]["pair"]
+    with pytest.raises(ValueError, match="Juggernaut has to attack"):
+        s.declare(0, [])
+
+
+def test_what_has_been_picked_so_far() -> None:
+    s = session(["Hill Giant", "Raging Goblin"], [])
+    to_attackers(s)
+    click(s, "Hill Giant attacks the opponent")
+    giant = s.view(0)["battlefield"][0]["id"]
+    assert s.view(0)["question"]["picked"] == [{"kind": "attack", "what": {"Object": giant}}]
+
+
+# ---- The layout ----
+
+CHECK = """
+const { cases } = JSON.parse(require("fs").readFileSync(0, "utf8"));
+console.log(JSON.stringify(cases.map(([sides, w, h]) => arrange(sides, w, h))));
+"""
+
+
+def layouts(cases: list[Json]) -> list[Json]:
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("needs Node")
+    code = PAGE.split("/* arrange:begin */")[1].split("/* arrange:end */")[0]
+    done = subprocess.run(
+        [node, "-e", code + CHECK],
+        input=json.dumps({"cases": cases}),
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    out: list[Json] = json.loads(done.stdout)
+    return out
+
+
+def side(*counts: int, scale: float = 1, rng: random.Random | None = None) -> Json:
+    """Creatures, others, and lands."""
+
+    def unit() -> Json:
+        behind = rng.choice([0, 0, 0, 0, 0, 1, 2, 6]) if rng else 0
+        return {"behind": behind, "more": rng.randrange(3) if rng and not behind else 0}
+
+    rows = [
+        {"scale": 0.8 if i == 2 else 1, "back": i > 0, "units": [unit() for _ in range(n)]}
+        for i, n in enumerate(counts)
+        if n
+    ]
+    return {"scale": scale, "rows": rows}
+
+
+def test_nothing_leaves_its_field_and_no_rows_meet() -> None:
+    rng = random.Random(5)
+    sizes = [(970, 458), (970, 340), (1250, 640), (1610, 750), (2250, 1010), (700, 300)]
+    cases: list[Json] = []
+    for _ in range(300):
+        n = rng.choice([1, 4, 12, 30])
+        theirs = side(*(rng.randrange(n + 1) for _ in range(3)), scale=0.88, rng=rng)
+        mine = side(*(rng.randrange(n + 1) for _ in range(3)), rng=rng)
+        cases.append([[theirs, mine] if theirs["rows"] else [mine], *rng.choice(sizes)])
+    for (sides, width, height), places in zip(cases, layouts(cases), strict=True):
+        assert places[0]["top"] == 0
+        end = 0
+        for given, field in zip(sides, places, strict=True):
+            assert field["top"] >= end
+            end = field["top"] + field["height"]
+            assert end <= height + 0.01
+            for row, units in zip(given["rows"], field["rows"], strict=True):
+                assert len(row["units"]) == len(units["units"])
+                for u in units["units"]:
+                    # With room for the edges that shine, and for what is turned. In the
+                    # worst case there is less of it, as of everything.
+                    edge = 10 if u["w"] >= 40 * given["scale"] else 1
+                    assert u["x"] >= edge and u["x"] + u["width"] <= width - edge
+                    assert u["y"] >= edge and u["y"] + u["height"] <= field["height"] - edge
+            for i, a in enumerate(field["rows"]):
+                for b in field["rows"][i + 1 :]:
+                    apart = max(
+                        b["top"] - a["top"] - a["height"],
+                        a["top"] - b["top"] - b["height"],
+                        b["x"] - a["x"] - a["width"],
+                        a["x"] - b["x"] - b["width"],
+                    )
+                    assert apart >= (14 if a["units"][0]["w"] >= 40 else 2)
+
+
+def test_cards_get_smaller_before_they_cover_each_other() -> None:
+    counts = [1, 6, 9, 12, 20, 40, 60]
+    cases = [[[side(n, n // 3, n // 2)], 970, 458] for n in counts]
+    shown = [
+        (u["w"], min(x["seen"] / x["w"] for r in field["rows"] for x in r["units"]))
+        for [field] in layouts(cases)
+        for u in field["rows"][0]["units"][:1]
+    ]
+    assert shown[0][0] == 126
+    for w, seen in shown:
+        assert seen >= 0.98 or w <= 84
+        assert w >= 40 and seen >= 0.5
+    assert [w for w, _ in shown] == sorted((w for w, _ in shown), reverse=True)
+
+
+# ---- The page ----
+
+
+@pytest.fixture(scope="module")
+def browser() -> Any:
+    api = pytest.importorskip("playwright.sync_api")
+    with api.sync_playwright() as p:
+        try:
+            chrome = p.chromium.launch(channel="chrome")
+        except api.Error:
+            pytest.skip("needs Chrome")
+        yield chrome
+        chrome.close()
+
+
+class Shown:
+    """The page, showing a session or something made up, without a server."""
+
+    def __init__(self, browser: Any, width: int = 1280, height: int = 720) -> None:
+        self.app, self.view = App(), None
+        self.page = browser.new_page(viewport={"width": width, "height": height})
+        self.errors: list[str] = []
+        self.page.on("pageerror", lambda e: self.errors.append(str(e)))
+        self.page.route("**/*", self.answer)
+
+    def answer(self, route: Any) -> None:
+        path = route.request.url.removeprefix("http://localhost/")
+        if not path.startswith("api/"):
+            route.fulfill(body=PAGE, content_type="text/html")
+        elif self.view is not None:
+            route.fulfill(json={"game": self.view, "translated": []})
+        else:
+            try:
+                out = self.app.handle(path.removeprefix("api/"), route.request.post_data_json)
+                route.fulfill(json=out)
+            except ValueError as e:
+                route.fulfill(status=400, json={"error": str(e)})
+
+    def show(self, what: Session | Json) -> None:
+        self.app.session, self.view = (what, None) if isinstance(what, Session) else (None, what)
+        self.page.goto("http://localhost/")
+        self.page.wait_for_selector("#game:not([hidden])")
+
+    def check(self) -> None:
+        """No card leaves its field, and what is in the bands of lands is only lands."""
+        wrong = self.page.evaluate("""() => {
+          const wrong = [], box = e => e.getBoundingClientRect();
+          for (const f of document.querySelectorAll(".field:not([hidden])")) {
+            const b = box(f);
+            for (const c of f.querySelectorAll(".card, .layer, .many-of")) {
+              const r = box(c);
+              if (r.left < b.left || r.right > b.right || r.top < b.top || r.bottom > b.bottom)
+                wrong.push(["out", c.textContent]);
+            }
+            for (const band of f.querySelectorAll(".band")) for (const u of f.querySelectorAll(".unit")) {
+              const l = box(band), r = box(u);
+              const meet = r.left < l.right && r.right > l.left && r.top < l.bottom && r.bottom > l.top;
+              if (meet !== u.classList.contains("on-land")) wrong.push(["band", u.textContent]);
+            }
+          }
+          const e = document.documentElement;
+          if (e.scrollHeight > innerHeight || e.scrollWidth > innerWidth) wrong.push("scrolls");
+          return wrong;
+        }""")
+        assert not wrong and not self.errors
+
+
+def crowd(view: Json, n: int, who: int, seed: int) -> None:
+    """Adds this many tokens of three kinds, and permanents that differ."""
+    rng = random.Random(seed)
+    first = view["battlefield"][0]
+    for i in range(n):
+        kind = rng.choice([["Creature"], ["Artifact"], ["Land"], ["Creature", "Land"]])
+        token = rng.random() < 0.5
+        view["battlefield"].append(
+            {
+                **first,
+                "id": 10_000 * (who + 1) + i,
+                "name": f"Thing {i % 3 if token else i}",
+                "like": str((who, i % 3)) if token else f"{who} {i}",
+                "types": ["Creature"] if token else kind,
+                "token": token,
+                "controller": who,
+                "tapped": not token and rng.random() < 0.4,
+                "size": "2/2",
+                "counters": {"+1/+1": 2} if rng.random() < 0.3 and not token else {},
+            }
+        )
+
+
+@pytest.mark.parametrize("size", [(1280, 720), (1512, 860), (2560, 1300)])
+def test_any_board_fits(browser: Any, size: tuple[int, int]) -> None:
+    shown = Shown(browser, *size)
+    for n, m in [(0, 0), (9, 0), (24, 12), (60, 0), (60, 60)]:
+        view = session(["Hill Giant"], ["Hill Giant"]).view(0)
+        crowd(view, n, 0, n)
+        crowd(view, m, 1, m + 1)
+        shown.show(view)
+        shown.check()
+    shown.page.set_viewport_size({"width": 1100, "height": 640})
+    shown.page.wait_for_timeout(100)
+    shown.check()
+
+
+def test_attacking_with_some_of_a_stack(browser: Any) -> None:
+    # Many of them, so that they are in a stack although they are cards.
+    s = session(["Mountain"] + ["Hill Giant"] * 60, [])
+    to_attackers(s)
+    shown = Shown(browser)
+    shown.show(s)
+    page = shown.page
+    assert page.locator(".unit:not(.on-land)").count() == 1
+    page.locator(".unit:not(.on-land) .card").click()
+    page.locator(".unit:not(.on-land) .card:not(.attacking)").click()
+    assert page.locator(".many-of").all_inner_texts() == ["×2", "×58"]
+    page.locator(".unit:not(.on-land) .card.attacking").click()
+    assert page.locator(".unit:not(.on-land)").count() == 2
+    page.locator(".unit:not(.on-land) .card:not(.attacking)").click(modifiers=["Shift"])
+    assert page.locator(".many-of").all_inner_texts() == ["×60"]
+    page.keyboard.press("z")
+    assert page.locator(".attacking").count() == 0
+    for _ in range(3):
+        page.locator(".unit:not(.on-land) .card:not(.attacking)").click()
+    page.keyboard.press(" ")
+    page.wait_for_function("game.combat.length === 3")
+    assert page.locator(".unit.forward .many-of").all_inner_texts() == ["×3"]
+    shown.check()
+
+
+def test_players_and_targets(browser: Any) -> None:
+    s = session(["Mountain"] * 4 + ["Hill Giant"], ["Hill Giant"], "Shock", "Shock")
+    shown = Shown(browser)
+    shown.show(s)
+    page = shown.page
+    assert page.locator("#me .can").count() == 0
+    page.locator("#hand .card").first.click()
+    page.locator("#me .player.can").click()
+    page.wait_for_selector("#me .player.targeted")
+    page.locator("#hand .card").first.click()
+    page.locator("#theirs .card.can").click()
+    page.wait_for_selector("#theirs .card.targeted")
+    assert page.locator("#mine .card.targeted").count() == 0
+    assert not shown.errors
+
+
+def test_auras_are_behind_what_they_are_on(browser: Any) -> None:
+    giant = Permanent("Hill Giant")
+    shown = Shown(browser)
+    shown.show(session([giant, Permanent("Bonesplitter", on=giant), "Bonesplitter"], []))
+    first = shown.page.locator(".unit").first
+    assert first.locator(".plate").all_inner_texts() == ["Bonesplitter", "Hill Giant"]
+    assert shown.page.locator(".unit").count() == 2
+
+
+# ---- What isn't a card of its own ----
+
+
+def test_whose_the_monarch_is() -> None:
+    s = session(["Plains"] * 4, [], "Palace Sentinels")
+    assert s.view(0)["markers"] == []
+    click(s, "Cast Palace Sentinels")
+    while not s.view(0)["markers"]:
+        click(s, "Pass")
+    assert s.view(0)["markers"] == [
+        {"name": "The Monarch", "player": 0, "count": None, "image": None}
+    ]
+
+
+def test_signs_are_beside_their_player_and_can_be_enlarged(browser: Any) -> None:
+    names = ["The Monarch", "The Initiative", "City's Blessing", "The Ring", "Max Speed"]
+    view = session(["Hill Giant"], ["Hill Giant"]).view(0)
+    shown = Shown(browser)
+    shown.show(view)
+    before = shown.page.locator("#board").bounding_box()
+    view["markers"] = [
+        {"name": n, "player": p, "count": 4 if n in names[3:] else None, "image": None}
+        for n in names
+        for p in (0, 1)
+    ] + [{"name": "Night", "player": None, "count": None, "image": None}]
+    crowd(view, 60, 0, 1)
+    shown.show(view)
+    page = shown.page
+    assert page.locator("#board").bounding_box() == before
+    assert page.locator("#me .sign").count() == page.locator("#opponents .sign").count() == 5
+    # Between the fields, over the edges where no card is.
+    covered = page.evaluate("""() => {
+      const t = document.querySelector("#time .sign").getBoundingClientRect();
+      return [...document.querySelectorAll(".unit")].some(u => {
+        const r = u.getBoundingClientRect();
+        return r.left < t.right && r.right > t.left && r.top < t.bottom && r.bottom > t.top;
+      });
+    }""")
+    assert not covered
+    page.locator("#me .sign").last.click(delay=600)
+    assert "Max Speed" in page.locator("#preview").inner_text()
+    shown.check()
+
+
+def test_the_picture_of_another_token_has_the_right_name(browser: Any) -> None:
+    view = session(["Hill Giant"], []).view(0)
+    view["battlefield"][0] |= {"name": "Kelp", "stand_in": True, "token": True, "size": "0/1"}
+    view["battlefield"][0]["image"] = "data:image/gif;base64,R0lGODlhAQABAAAAACw="
+    shown = Shown(browser)
+    shown.show(view)
+    card = shown.page.locator("#mine .card")
+    assert "Kelp" in card.inner_text() and "0/1" in card.inner_text()
+    card.click(delay=600)
+    assert "Kelp" in shown.page.locator("#preview .name").inner_text()
