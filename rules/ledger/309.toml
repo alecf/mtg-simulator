@@ -11,7 +11,7 @@ status = "implemented"
 code = [
   "crates/engine/src/dungeons.rs::is_dungeon",
   "crates/engine/src/game.rs::reference",
-  "crates/engine/src/names.rs",
+  "crates/engine/src/names.rs::cards",
   "crates/engine/src/state.rs::default",
   "crates/python/src/lib.rs::card_names",
 ]
