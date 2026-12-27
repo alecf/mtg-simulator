@@ -401,7 +401,7 @@ PARTS: Table = {
         "",
         [],
         [
-            'ChooseNumber(secret: true, who: Players, max: N(1000000), slot: "n")',
+            'ChooseNumber(secret: true, who: Players, max: N(9999), slot: "n")',
             f'Note(what: All([Player, ChoseNumber("n", Eq, {HIGH})]), slot: "high")',
             f'Note(what: All([Player, Not(ChoseNumber("n", Eq, {LOW}))]), slot: "rest")',
             f'Damage(to: Slot("high"), amount: {HIGH})',
