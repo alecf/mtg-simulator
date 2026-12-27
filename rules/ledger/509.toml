@@ -49,6 +49,7 @@ tests = [
   "crates/cards/tests/rules/declaring.rs::unblockable_on_a_condition",
   "crates/cards/tests/rules/declaring.rs::void_winnower",
   "crates/engine/src/pairing.rs::agrees_with_trying_everything",
+  "crates/engine/src/pairing.rs::menace_agrees_with_trying_everything",
 ]
 examples = [
   { hash = "95c4eda843a2", tests = ["crates/cards/tests/rules/declaring.rs::flying_and_shadow"] },
