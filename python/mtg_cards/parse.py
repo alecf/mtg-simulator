@@ -3769,7 +3769,7 @@ def in_order(line: str) -> str:
 
 
 #: "10—19 | [effect]", or "15+ | [effect]".
-ROW = re.compile(r"(\d+)(?:[—–-](\d+)|(\+))? (?:\||—) (.+)")
+ROW = re.compile(r"(\d+)(?:(?:[—–-]| or )(\d+)|(\+))? (?:\||—) (.+)")
 
 
 #: A paragraph that replaces what the one before it says.
@@ -7507,7 +7507,8 @@ class Parser(Card):
             abilities = framed(self, c, names, text, has_x)
         else:
             abilities = self.abilities(text, spell, has_x)
-        if self.holes is None:
+        # In a draft, a face without gaps is as it will be.
+        if self.holes is None or not any("TODO" in a for a in abilities):
             for f in OF_FACE:
                 abilities = f(self, abilities)
         for at, stat, v in defined:
