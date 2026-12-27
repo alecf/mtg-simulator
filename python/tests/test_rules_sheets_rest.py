@@ -5,7 +5,7 @@ What is expected here was written from the text and the rules, not from the defi
 """
 
 import pytest
-from test_library import Table
+from test_library import LANDS, Table
 from test_rules_sheets import add, card, refused, two
 
 from mtg_sim import DeckWithSideboard, Game
@@ -268,3 +268,35 @@ def test_as_tough_as_it_is_there() -> None:
         t = Table(den, ["Kind Bear"], graveyard=["Craw Wurm"])
         t.cast("Kind Bear")
         assert t.life()[0] == life
+
+
+@pytest.mark.parametrize("n", [0, 1, 2])
+def test_as_many_cards_as_were_sacrificed(n: int) -> None:
+    text = "Whenever Feast Bear attacks, you may sacrifice any number of other creatures. If you do, draw that many cards."
+    add(card("Feast Bear", text))
+    t = Table(["Feast Bear", "Small Bear", "Small Bear"])
+    t.attack("Feast Bear", picks=["Small Bear"] * n)
+    assert t.drawn() == n
+    assert t.names("battlefield").count("Small Bear") == 2 - n
+
+
+@pytest.mark.parametrize("enough", [True, False])
+def test_fewer_than_that_many_are_not_enough(enough: bool) -> None:
+    """[CR 118.3]"""
+    text = (
+        "Whenever a source an opponent controls deals damage to Sore Bear, that source's controller "
+        "loses that much life unless they sacrifice that many permanents of their choice."
+    )
+    have = len(LANDS) + 1  # With the creature itself.
+    power, bear = (have, "Hard Bear") if enough else (have + 1, "Harder Bear")
+    hit = "Target creature an opponent controls deals damage equal to its power to target creature you control."
+    add(
+        card("Sore Bear", text, power="0", toughness="99"),
+        card(bear, "", power=str(power), toughness="9"),
+        card("Sore Plan", hit, "Sorcery"),
+    )
+    t = Table(["Sore Bear"], ["Sore Plan"], [bear])
+    t.cast("Sore Plan", bear, "Sore Bear", yes=True)
+    # Else they lose more life than they have.
+    assert (t.game.decision is None) == (not enough)
+    assert not enough or (t.life() == (20, 20) and not t.cards(player=1))
