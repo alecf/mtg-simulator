@@ -1,0 +1,22 @@
+// Thickest in the Thicket | 6e1ae5f3
+(name: "Thickest in the Thicket", mana_cost: "{3}{G}{G}", types: [Enchantment], abilities: [Triggered(when: Moves(what: [This], to: Battlefield), body: (targets: [(what: [Type(Creature)])], effects: [PutCounters(kind: "+1/+1", count: Power(Target(0)), on: Target(0))])), Triggered(when: Step(step: End, whose: You), body: (effects: [If(cond: Exists([Type(Creature), ControlledBy(You), Power(Ge, Highest(Power, All([Type(Creature)])))]), then: [Draw(who: You, count: N(2))])]))])
+
+- three more, and tied
+me: Hill Giant
+opp: Craw Wurm
+me hand: Thickest in the Thicket
+cast Thickest in the Thicket -> Hill Giant
+= Hill Giant 6/6
+to my end
+= me hand 2 Wastes
+
+- not the greatest
+me: Hill Giant; Thickest in the Thicket
+opp: Craw Wurm
+to my end
+= me hand none
+
+- no creatures
+me: Thickest in the Thicket
+to my end
+= me hand none

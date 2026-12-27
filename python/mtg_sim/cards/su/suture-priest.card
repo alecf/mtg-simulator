@@ -1,0 +1,21 @@
+// Suture Priest | 94325254
+(name: "Suture Priest", mana_cost: "{1}{W}", types: [Creature], subtypes: ["Phyrexian", "Cleric"], power: 1, toughness: 1, abilities: [Triggered(when: Moves(what: [Type(Creature), ControlledBy(You), Other], to: Battlefield), body: (effects: [May(then: [GainLife(who: You, amount: N(1))])])), Triggered(when: Moves(what: [Type(Creature), ControlledBy(Opponents)], to: Battlefield), body: (effects: [May(then: [LoseLife(who: Controller(Triggering), amount: N(1))])]))])
+
+- mine
+me: Suture Priest
+me hand: Memnite; Mind Stone
+cast Memnite -> yes
+cast Mind Stone
+= me life 21
+= opp life 20
+
+- theirs
+me: Suture Priest
+start: opp main
+opp hand: Memnite; Ornithopter; Mind Stone
+opp cast Memnite -> yes
+opp cast Mind Stone
+= opp life 19
+= me life 20
+opp cast Ornithopter -> no
+= opp life 19

@@ -1,0 +1,47 @@
+// Thraben Charm | b1205641
+(name: "Thraben Charm", mana_cost: "{1}{W}", types: [Instant], abilities: [Spell(modes: (options: [(targets: [(what: [Type(Creature)])], effects: [Damage(to: Target(0), amount: Times(2, Count(All([Type(Creature), ControlledBy(You)]))))]), (targets: [(what: [Type(Enchantment)])], effects: [Destroy(Target(0))]), (targets: [(what: [Player], min: N(0), max: N(99))], effects: [Move(what: All([In(Graveyard), OwnedBy(Target(0))]), to: Exile)])]))])
+
+- damage
+me: Memnite; Ornithopter
+opp: Craw Wurm; Trained Armodon
+me hand: Thraben Charm
+cast Thraben Charm -> mode 1; Craw Wurm
+= opp board Trained Armodon
+= opp graveyard Craw Wurm
+
+- not more
+me: Memnite; Ornithopter
+opp: Air Elemental; Craw Wurm (+1/+1 1)
+me hand: Thraben Charm
+cast Thraben Charm -> mode 1; Craw Wurm
+= Craw Wurm damage 4
+
+- an enchantment
+opp: Grand Melee; Mind Stone
+me hand: Thraben Charm
+cast Thraben Charm -> mode 2
+= opp board Mind Stone
+
+- graveyards
+me graveyard: Shock
+opp graveyard: Memnite
+me hand: Thraben Charm
+cast Thraben Charm -> opp
+= opp exile Memnite
+= me graveyard Shock; Thraben Charm
+
+- nobody's
+me graveyard: Shock
+opp graveyard: Memnite
+me hand: Thraben Charm
+cast Thraben Charm -> none
+= me graveyard Shock; Thraben Charm
+= opp graveyard Memnite
+
+- both
+me graveyard: Shock
+opp graveyard: Memnite
+me hand: Thraben Charm
+cast Thraben Charm -> me; opp
+= me graveyard Thraben Charm
+= opp graveyard none

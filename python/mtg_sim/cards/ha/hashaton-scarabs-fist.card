@@ -1,0 +1,23 @@
+// Hashaton, Scarab's Fist | 4a43d3e0
+(name: "Hashaton, Scarab's Fist", mana_cost: "{W}{B}", supertypes: [Legendary], types: [Creature], subtypes: ["Zombie", "Wizard"], power: 1, toughness: 3, abilities: [Triggered(when: Discards(who: You, what: [Type(Creature)]), body: (effects: [MayPay(cost: [Mana("{2}{U}")], then: [Create(token: CopyOf(of: Now(Triggering), except: [Is([Base(power: N(4), toughness: N(4)), Colors(colors: [Black]), Subtypes(types: ["Zombie"])])]), tapped: true)])]))])
+
+- a Wall
+me: Hashaton, Scarab's Fist; Merfolk Looter
+me hand: Wall of Omens; Shock
+activate Merfolk Looter -> Wall of Omens; yes
+= me board Hashaton, Scarab's Fist; Merfolk Looter; Wall of Omens
+= Wall of Omens 4/4
+= Wall of Omens tapped
+= Wall of Omens is Black
+= Wall of Omens isnt White
+= Wall of Omens is Zombie
+= Wall of Omens isnt Wall
+= me graveyard Wall of Omens
+= me hand Shock; 2 Wastes
+= me untapped 17
+
+- not a creature
+me: Hashaton, Scarab's Fist; Merfolk Looter
+me hand: Shock
+activate Merfolk Looter -> Shock
+= me board Hashaton, Scarab's Fist; Merfolk Looter

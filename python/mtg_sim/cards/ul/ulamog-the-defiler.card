@@ -1,0 +1,11 @@
+// Ulamog, the Defiler | b76eb531
+(name: "Ulamog, the Defiler", mana_cost: "{10}", supertypes: [Legendary], types: [Creature], subtypes: ["Eldrazi"], power: 7, toughness: 7, abilities: [Triggered(when: Casts(who: You, what: [This]), zone: Stack, body: (targets: [(what: [Opponent])], effects: [Move(what: Top(of: Target(0), count: Half(of: Count(All([In(Library), OwnedBy(Target(0))])), up: true)), to: Exile)])), Named(word: Ward, cost: [Sacrifice(what: [], count: N(2))]), Replace(would: Enter(), does: [Counters(kind: "+1/+1", count: Highest(ManaValue, All([In(Exile)])))]), Static(what: [This], does: [Gain([Named(word: Annihilator, n: Counters("+1/+1", This))])])])
+
+- half of an odd library
+me hand: Ulamog, the Defiler
+opp library: Memnite; Hill Giant; Craw Wurm; Goblin Piker; Shock
+cast Ulamog, the Defiler
+= opp library 17
+= Ulamog, the Defiler +1/+1 6
+= Ulamog, the Defiler 13/13
+= Ulamog, the Defiler has annihilator

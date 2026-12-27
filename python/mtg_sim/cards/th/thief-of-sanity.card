@@ -1,0 +1,19 @@
+// Thief of Sanity | a3c663ec
+(name: "Thief of Sanity", mana_cost: "{1}{U}{B}", types: [Creature], subtypes: ["Specter"], power: 2, toughness: 2, abilities: [Keyword(Flying), Triggered(when: Damage(source: [This], to: [Player], combat_only: true), body: (effects: [Note(what: Top(of: TriggeringPlayer, count: N(3)), slot: "top"), Reveal(what: Slot("top"), to: You), Choose(from: [In(Library), Among(Slot("top"))], slot: "one"), Move(what: Slot("one"), to: Exile, face_down: (), slot: "it"), Move(what: Those(Slot("top"), [In(Library)]), to: Graveyard), Rules(rules: [Shows(what: Slot("it"), to: You), MayPlay(what: Those(Slot("it"), [Not(Type(Land))])), AnyMana(of: Spells(cast_by: You, what: [Among(Now(Slot("it")))]))], until: Forever)]))])
+
+- a Giant
+me: Thief of Sanity
+me lands: 4 Swamp
+opp library: Shock; Hill Giant; Memnite; Divination
+attack Thief of Sanity -> Hill Giant
+= opp exile face-down
+= opp graveyard Memnite; Shock
+= opp top Divination
+cast Hill Giant
+= me board Hill Giant; Thief of Sanity
+
+- a land
+me: Thief of Sanity
+opp library: Forest; Shock; Shock
+attack Thief of Sanity -> Forest
+= me cant play Forest

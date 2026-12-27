@@ -1,0 +1,31 @@
+// Simic Ascendancy | f216c411
+(name: "Simic Ascendancy", mana_cost: "{G}{U}", types: [Enchantment], abilities: [Activated(cost: [Mana("{1}{G}{U}")], body: (targets: [(what: [Type(Creature), ControlledBy(You)])], effects: [PutCounters(kind: "+1/+1", on: Target(0))])), Triggered(when: CountersPut(kind: "+1/+1", what: [Type(Creature), ControlledBy(You)]), body: (effects: [PutCounters(kind: "growth", count: TriggeringAmount, on: This)])), Triggered(when: Step(step: Upkeep, whose: You), only_if: Compare(Counters("growth", This), Ge, N(20)), body: (effects: [WinGame(You)]))])
+
+- one and two
+me: Simic Ascendancy; Hill Giant
+opp: Memnite
+me hand: Battlegrowth; Battlegrowth; Ordeal of Purphoros
+activate Simic Ascendancy
+= Hill Giant 4/4
+= Simic Ascendancy growth 1
+cast Battlegrowth -> Memnite
+= Simic Ascendancy growth 1
+
+- two at once
+me: Simic Ascendancy; Hill Giant
+me hand: Dragonscale Boon
+cast Dragonscale Boon
+= Simic Ascendancy growth 2
+
+- enough
+me: Simic Ascendancy (growth 20)
+opp: Ornithopter
+start: my upkeep
+resolve
+= opp lost
+
+- not enough
+me: Simic Ascendancy (growth 19)
+start: opp main
+to my main
+= opp life 20
