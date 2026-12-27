@@ -58,7 +58,11 @@ CARD_TYPES = rf"(?:a card type(?: other than {CARD_TYPE}(?: or {CARD_TYPE})?)?|(
 
 def chosen_kind(p: Parser) -> str:
     """The slot of the one creature type, or card type, that is chosen as this enters."""
-    if re.findall(rf"^As ~ enters, choose {CARD_TYPES}\.$", p.about, re.M):
+    if re.findall(
+        rf"^As ~ enters, (?:look at an opponent's hand, then )?choose {CARD_TYPES}\.$",
+        p.about,
+        re.M,
+    ):
         if len(re.findall(r"\bchooses?\b", p.about)) != 1:
             raise Refused("which type was chosen")
         return "type"
@@ -157,6 +161,8 @@ def that_are(t: Text, m: re.Match[str], zone: str | None) -> list[str]:
 @more("filters", r"creatures? named (~|[A-Z][\w', -]+?)((?: you control)?)")
 def creature_named(t: Text, m: re.Match[str], zone: str | None) -> list[str]:
     name = t.cards.name if m[1] == "~" else m[1]
+    if re.search(r", (?!the )[a-z]", m[1]):
+        raise Refused(m[0])  # The sentence goes on: "named Kobolds of Kher Keep, then ...".
     return ["Type(Creature)", f'Named("{name}")', *(["ControlledBy(You)"] if m[2] else [])]
 
 

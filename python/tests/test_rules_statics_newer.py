@@ -81,12 +81,12 @@ def test_loyalty_in_answer_to_something() -> None:
 @pytest.mark.parametrize("mine", [True, False])
 def test_what_others_cannot_make_you_do(mine: bool) -> None:
     shield = new(
-        "Test Guard",
+        "Test Guard 2",
         "Spells and abilities your opponents control can't cause you to discard cards or sacrifice "
         "permanents.",
         "Enchantment",
     )
-    edict = new("Test Edict", "Each player sacrifices a creature.", "Sorcery")
+    edict = new("Test Edict 2", "Each player sacrifices a creature.", "Sorcery")
     t = Table([BEARS], theirs=[GIANT, *([shield] if mine else [])], hand=[edict])
     t.cast(edict)
     assert BEARS not in t.names()  # What one does oneself is no matter.
@@ -96,11 +96,11 @@ def test_what_others_cannot_make_you_do(mine: bool) -> None:
 # [CR 614.10, 500.7]
 def test_an_extra_turn_that_is_skipped() -> None:
     nexus = new(
-        "Test Nexus",
+        "Test Nexus 2",
         "If a player would begin an extra turn, that player skips that turn instead.",
         "Artifact",
     )
-    again = new("Test Again", "Take an extra turn after this one.", "Sorcery")
+    again = new("Test Again 3", "Take an extra turn after this one.", "Sorcery")
     for mine in ([nexus], []):
         t = Table(mine, hand=[again])
         t.cast(again)
@@ -120,7 +120,7 @@ def test_tokens_besides_those() -> None:
         "token.",
         "Enchantment",
     )
-    two = new("Test Pair", "Create two 1/1 white Kithkin creature tokens.", "Sorcery")
+    two = new("Test Pair 2", "Create two 1/1 white Kithkin creature tokens.", "Sorcery")
     t = Table([more], hand=[two])
     t.cast(two)
     assert t.names() == ["Food Token", "Kithkin Token", "Kithkin Token", more]
@@ -128,7 +128,7 @@ def test_tokens_besides_those() -> None:
 
 def test_one_of_each_token() -> None:
     maker = new(
-        "Test Maker",
+        "Test Maker 2",
         "If you would create a Clue, Food, or Treasure token, instead create one of each.",
         "Artifact",
     )
@@ -186,7 +186,7 @@ def test_life_for_the_top_of_the_library() -> None:
 
 def test_abilities_that_aim_at_it_cost_more() -> None:
     warden = new(
-        "Test Warden",
+        "Test Warden 3",
         "Abilities your opponents activate that target a creature you control cost {2} more to "
         "activate.",
         "Enchantment",
@@ -231,8 +231,8 @@ def test_equipment_for_the_colorless() -> None:
 
 def test_a_card_type_that_is_chosen() -> None:
     key = new(
-        "Test Key",
-        "As Test Key enters, choose artifact, creature, enchantment, instant, or sorcery.\n"
+        "Test Key 2",
+        "As Test Key 2 enters, choose artifact, creature, enchantment, instant, or sorcery.\n"
         "Spells you cast of the chosen type cost {1} less to cast.",
         "Artifact",
     )
@@ -252,7 +252,7 @@ def test_a_card_type_that_is_chosen() -> None:
 # [CR 107.4e, 202.1]
 def test_symbols_in_a_mana_cost() -> None:
     light = new(
-        "Test Radiance",
+        "Test Radiance 2",
         "Each creature you control gets +1/+1 for each green mana symbol in its mana cost.",
         "Enchantment",
     )
@@ -292,8 +292,8 @@ def test_counters_that_were_put_this_turn() -> None:
 # [CR 601.3]
 def test_too_early_in_the_game() -> None:
     late = new(
-        "Test Late",
-        "You can't cast Test Late during your first, second, or third turns of the game.",
+        "Test Late 2",
+        "You can't cast Test Late 2 during your first, second, or third turns of the game.",
     )
     t = Table(hand=[late])  # The fifth turn of the game is the third of whoever began.
     assert not t.options(T.Cast, late)
@@ -342,7 +342,7 @@ def test_one_condition_within_another() -> None:
 # [CR 702.14c]
 def test_neither_wings_nor_islands() -> None:
     tide = new(
-        "Test Tide",
+        "Test Tide 2",
         "Creatures without flying or islandwalk can't attack.",
         "Enchantment",
     )
@@ -393,7 +393,7 @@ def test_what_is_somebody_elses() -> None:
         power="1",
         toughness="1",
     )
-    theft = new("Test Theft", "Gain control of target creature.", "Sorcery")
+    theft = new("Test Theft 2", "Gain control of target creature.", "Sorcery")
     t = Table([thief, BEARS], theirs=[GIANT], hand=[theft])
     assert t.size(thief) == (1, 1)
     t.cast(theft, GIANT)
@@ -403,7 +403,7 @@ def test_what_is_somebody_elses() -> None:
 # [CR 508.1a]
 def test_stronger_for_each_attack() -> None:
     fury = new(
-        "Test Fury",
+        "Test Fury 2",
         "Each creature you control gets +1/+0 for each time it has attacked this turn.",
         "Enchantment",
     )
@@ -422,8 +422,8 @@ def test_less_than_half_of_their_life() -> None:
         power="4",
         toughness="4",
     )
-    drain = new("Test Drain", "Target opponent loses 10 life.", "Sorcery")
-    prick = new("Test Prick", "Target opponent loses 1 life.", "Sorcery")
+    drain = new("Test Drain 2", "Target opponent loses 10 life.", "Sorcery")
+    prick = new("Test Prick 2", "Target opponent loses 1 life.", "Sorcery")
     t = Table([angel], hand=[drain, prick])
     t.cast(drain)
     assert t.size(angel) == (4, 4)  # Exactly half isn't less.
@@ -452,7 +452,7 @@ def test_ward_for_what_there_is(toys: int) -> None:
         "Test Guarded One",
         "Test Guarded One has ward {X}, where X is the number of artifacts you control.",
     )
-    toy = new("Test Guard Toy", "Test Guard Toy enters tapped.", "Artifact")
+    toy = new("Test Guard 2 Toy", "Test Guard 2 Toy enters tapped.", "Artifact")
     zap = new("Test Unwarded Zap", "Destroy target creature.", "Instant", mana_cost="{B}")
     t = Table(theirs=[guarded, *[toy] * toys], hand=[zap])
     t.cast(zap, guarded)
@@ -501,8 +501,8 @@ def test_clues_that_can_be_worn() -> None:
 # [CR 105.2]
 def test_the_most_common_color() -> None:
     djinn = new(
-        "Test Djinn",
-        "Test Djinn gets -2/-2 as long as green is the most common color among all permanents or is tied "
+        "Test Djinn 2",
+        "Test Djinn 2 gets -2/-2 as long as green is the most common color among all permanents or is tied "
         "for most common.",
         power="5",
         toughness="5",
@@ -516,7 +516,7 @@ def test_the_most_common_color() -> None:
 @pytest.mark.parametrize("pays", [True, False])
 def test_its_own_mana_cost(pays: bool) -> None:
     flux = new(
-        "Test Flux",
+        "Test Flux 2",
         'Enchant creature\nEnchanted creature has "At the beginning of your upkeep, sacrifice this '
         'creature unless you pay its mana cost."',
         AURA,
@@ -604,7 +604,7 @@ def test_protection_from_odd_or_even() -> None:
         "As Test Odd One enters, choose odd or even.\n"
         "Test Odd One has protection from each mana value of the chosen quality.",
     )
-    three = new("Test Three", "Destroy target creature.", "Instant", mana_cost="{2}{B}")
+    three = new("Test Three 2", "Destroy target creature.", "Instant", mana_cost="{2}{B}")
     for word in ("odd", "even"):
         t = Table([ELVES], hand=[odd, three])
         choosing(t, odd, f"index={int(word == 'even')}")
