@@ -573,3 +573,22 @@ def test_all_that_comes_when_you_do() -> None:
             "You may sacrifice a creature. When you do, choose a nonland card name, then target "
             "player reveals their hand and discards all cards with that name.",
         )
+
+
+def test_one_back_on_top_and_the_rest_away() -> None:
+    sentences = (
+        "Look at the top three cards of your library. You may put one of those cards back on top "
+        "of your library. Put the rest into your graveyard."
+    )
+    t = Known(["Shock", "Opt", "Runeclaw Bear"], [new("Test Plunder", sentences), look(1)])
+    t.cast("Test Plunder", "Opt")
+    assert t.names("graveyard") == ["Runeclaw Bear", "Shock", "Test Plunder"]
+    t.cast("Test Look 1", T.Player(0))
+    assert t.names("hand") == ["Opt"]
+    # In one sentence, and below it.
+    one = "Look at the top two cards of your library. Put one of them on top of your library and "
+    t = Known(["Shock", "Opt"], [new("Test Atlas", one + "the rest on the bottom."), look(2)])
+    t.cast("Test Atlas", "Opt")
+    assert t.size_of() == len(REST) + 2
+    t.cast("Test Look 2", T.Player(0))
+    assert t.names("hand") == ["Opt"] and len(t.cards("hand")) == 2
