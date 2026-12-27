@@ -1,0 +1,26 @@
+// Nine-Lives Familiar | 45db43df
+(name: "Nine-Lives Familiar", mana_cost: "{1}{B}{B}", types: [Creature], subtypes: ["Cat"], power: 1, toughness: 1, abilities: [Replace(would: Enter(), only_if: WasCast(You), does: [Counters(kind: "revival", count: N(8))]), Triggered(when: Moves(what: [This], from: Battlefield, to: Graveyard), only_if: Compare(Counters("revival", This), Ge, N(1)), body: (effects: [Delayed(ability: (when: Step(step: End, whose: Players), body: (effects: [Move(what: Now(This), to: Battlefield, counters: [("revival", Sum([Counters("revival", This), N(-1)]))])])))]))])
+
+- one fewer
+me hand: Nine-Lives Familiar; Murder; Murder
+cast Nine-Lives Familiar
+= Nine-Lives Familiar revival 8
+cast Murder -> Nine-Lives Familiar
+= me board none
+to my end
+= Nine-Lives Familiar revival 7
+
+- the last
+me: Nine-Lives Familiar (revival 1)
+me hand: Murder
+cast Murder
+to my end
+= me board Nine-Lives Familiar
+= Nine-Lives Familiar revival 0
+
+- without
+me: Nine-Lives Familiar
+me hand: Murder
+cast Murder
+to my end
+= me board none

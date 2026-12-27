@@ -1,0 +1,20 @@
+// Screaming Nemesis | de4bfe5e
+(name: "Screaming Nemesis", mana_cost: "{2}{R}", types: [Creature], subtypes: ["Spirit"], power: 3, toughness: 3, abilities: [Keyword(Haste), Triggered(when: Damage(source: [], to: [This]), together: true, body: (targets: [(what: [AnyTarget, Not(This)])], effects: [Damage(to: Target(0), amount: TriggeringAmount, dealt: "it"), Rules(rules: [Cant(what: GainLife(Those(Slot("it"), [Player])))], until: Forever)]))])
+
+- a player
+me: Screaming Nemesis
+me hand: Shock; Healing Salve
+cast Shock -> Screaming Nemesis; opp
+= opp life 18
+to my main
+cast Healing Salve -> mode 1; opp
+= opp life 18
+
+- a creature
+me: Screaming Nemesis
+opp: Craw Wurm
+me hand: Shock; Healing Salve
+cast Shock -> Screaming Nemesis; Craw Wurm
+= Craw Wurm damage 2
+cast Healing Salve -> mode 1; me
+= me life 23

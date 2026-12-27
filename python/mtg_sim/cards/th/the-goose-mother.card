@@ -1,0 +1,15 @@
+// The Goose Mother | 46dcc3f6
+(name: "The Goose Mother", mana_cost: "{X}{G}{U}", supertypes: [Legendary], types: [Creature], subtypes: ["Bird", "Hydra"], power: 2, toughness: 2, abilities: [Keyword(Flying), Replace(would: Enter(), does: [Counters(kind: "+1/+1", count: X)]), Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [Create(count: Half(of: X, up: true), token: Named(Food))])), Triggered(when: Attacks(what: [This]), body: (effects: [MayPay(cost: [Sacrifice(what: [Subtype("Food")])], then: [Draw(who: You)])]))])
+
+- five
+me hand: The Goose Mother
+cast The Goose Mother -> 5
+= me count Food 3
+= The Goose Mother 7/7
+
+- attacking
+me: The Goose Mother
+me hand: The Goose Mother
+to my combat
+attack The Goose Mother
+= opp life 18

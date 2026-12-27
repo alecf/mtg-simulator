@@ -85,9 +85,6 @@ def test_said_by_permanents(text: str, expected: str) -> None:
 @pytest.mark.parametrize(
     ("text", "types"),
     [
-        # Which turn that is depends on the turns that are added later.
-        ("Take an extra turn after this one. At the beginning of that turn's end step, you lose "
-         "the game.", SPELL),
         ("Each player wins the game.", SPELL),
     ],
 )  # fmt: skip

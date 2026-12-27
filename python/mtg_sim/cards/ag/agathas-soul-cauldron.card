@@ -1,0 +1,34 @@
+// Agatha's Soul Cauldron | 1bd63760
+// despite: the first ability is an offer by its nature
+(name: "Agatha's Soul Cauldron", mana_cost: "{2}", supertypes: [Legendary], types: [Artifact], abilities: [AnyMana(of: Abilities(activated_by: You, of: [Type(Creature), ControlledBy(You)]), colors_only: true), Static(what: [Type(Creature), ControlledBy(You), HasCounter("+1/+1")], does: [GainActivated(Those(Linked("exiled"), [In(Exile), Type(Creature)]))]), Activated(cost: [Tap], body: (targets: [(what: [In(Graveyard)])], effects: [Move(what: Target(0), to: Exile, slot: "exiled"), Link("exiled"), If(cond: Is(Slot("exiled"), [Type(Creature), In(Exile)]), then: [Reflexive(body: (targets: [(what: [Type(Creature), ControlledBy(You)])], effects: [PutCounters(kind: "+1/+1", on: Target(0))]))])]))])
+
+- a creature card
+me: Agatha's Soul Cauldron; Memnite; Hill Giant
+opp graveyard: Prodigal Sorcerer
+activate Agatha's Soul Cauldron -> Prodigal Sorcerer; Memnite
+= opp exile Prodigal Sorcerer
+= Memnite 2/2
+= me cant activate Hill Giant
+activate Memnite -> opp
+= opp life 19
+
+- something else
+me: Agatha's Soul Cauldron; Memnite (+1/+1 1)
+opp graveyard: Mind Stone
+activate Agatha's Soul Cauldron -> Mind Stone
+= opp exile Mind Stone
+= Memnite 2/2
+= me cant activate Memnite
+
+- mana of any color
+me: Agatha's Soul Cauldron; Shivan Dragon; Mishra's Factory
+me lands: Island
+activate Shivan Dragon
+= Shivan Dragon 6/5
+= Island tapped
+
+- not for spells
+me: Agatha's Soul Cauldron
+me lands: Island
+me hand: Shock
+= me cant cast Shock

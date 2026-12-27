@@ -1,0 +1,13 @@
+// Enduring Innocence | b8538030
+(name: "Enduring Innocence", mana_cost: "{1}{W}{W}", types: [Enchantment, Creature], subtypes: ["Sheep", "Glimmer"], power: 2, toughness: 1, abilities: [Keyword(Lifelink), Triggered(when: Moves(what: [Type(Creature), ControlledBy(You), Power(Le, N(2)), Other], to: Battlefield), per_turn: 1, together: true, body: (effects: [Draw(who: You)])), Triggered(when: Moves(what: [This], from: Battlefield, to: Graveyard), only_if: Is(This, [Type(Creature)]), body: (effects: [Move(what: Now(This), to: Battlefield, under: Owner, being: [CardTypes(types: [Enchantment])])]))])
+
+- it comes back without being a creature
+me: Enduring Innocence
+me hand: Murder; Disenchant
+cast Murder -> Enduring Innocence
+= me board Enduring Innocence
+= Enduring Innocence is Enchantment
+= Enduring Innocence isnt Creature
+cast Disenchant
+= me board none
+= me graveyard Disenchant; Enduring Innocence; Murder

@@ -1,0 +1,10 @@
+// Doppelgang | 1ade60de
+(name: "Doppelgang", mana_cost: "{X}{X}{X}{G}{U}", types: [Sorcery], abilities: [Spell(targets: [(what: [], min: X, max: X)], effects: [Create(count: X, token: CopyOf(of: Target(0)))])])
+
+- two of each
+me: Hill Giant
+opp: Mind Stone; Memnite
+me hand: Doppelgang
+cast Doppelgang -> 2; Hill Giant; Mind Stone
+= me board 3 Hill Giant; 2 Mind Stone
+= opp board Memnite; Mind Stone

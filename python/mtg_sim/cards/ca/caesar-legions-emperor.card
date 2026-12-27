@@ -1,0 +1,28 @@
+// Caesar, Legion's Emperor | 1b4fa112
+(name: "Caesar, Legion's Emperor", mana_cost: "{1}{R}{W}{B}", supertypes: [Legendary], types: [Creature], subtypes: ["Human", "Soldier"], power: 4, toughness: 4, abilities: [Triggered(when: AttacksWith(who: You), body: (effects: [MayPay(cost: [Sacrifice(what: [Type(Creature), Other])], then: [Reflexive(body: (modes: (min: 2, max: 2, options: [(effects: [Create(count: N(2), token: New(colors: [Red, White], types: [Creature], subtypes: ["Soldier"], power: N(1), toughness: N(1), abilities: [Keyword(Haste)]), tapped: true, combat: Attacking())]), (effects: [Draw(who: You), LoseLife(who: You, amount: N(1))]), (targets: [(what: [Opponent])], effects: [Damage(to: Target(0), amount: Count(All([Token, Type(Creature), ControlledBy(You)])))])])))])]))])
+
+- soldiers and damage
+me: Caesar, Legion's Emperor; Memnite
+attack Caesar, Legion's Emperor -> yes; mode 1; mode 3
+= me graveyard Memnite
+= me board 2 Soldier; Caesar, Legion's Emperor
+= Soldier 1/1
+= Soldier tapped
+= Soldier is red
+= Soldier is white
+= Soldier has haste
+= opp life 12
+= me life 20
+
+- a card
+me: Caesar, Legion's Emperor; Memnite
+attack Caesar, Legion's Emperor -> yes; mode 2; mode 3
+= me hand Wastes
+= me life 19
+= opp life 16
+
+- not without
+me: Caesar, Legion's Emperor; Memnite
+attack Memnite -> no
+= opp life 19
+= me board Caesar, Legion's Emperor; Memnite

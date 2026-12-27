@@ -1,0 +1,9 @@
+// Soul's Majesty | fb21f2f6
+(name: "Soul's Majesty", mana_cost: "{4}{G}", types: [Sorcery], abilities: [Spell(targets: [(what: [Type(Creature), ControlledBy(You)])], effects: [Draw(who: You, count: Power(Target(0)))])])
+
+- three
+me: Hill Giant
+opp: Craw Wurm
+me hand: Soul's Majesty
+cast Soul's Majesty
+= me hand 3 Wastes
