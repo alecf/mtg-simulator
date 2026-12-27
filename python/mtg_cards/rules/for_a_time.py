@@ -30,7 +30,9 @@ from ..ron import Node, read, write
 #: found as it began. [CR 611.2c]
 RULES = {
     "Cant", "Must", "Replace", "PlayersHave", "HandSize", "MoreLands", "CostChange", "AttackCost",
-    "BlockCost", "AsThoughFlash", "AnyMana",
+    "BlockCost", "AsThoughFlash", "AnyMana", "MayPlayFrom", "Shows", "UsesToughness", "AttackAsThough",
+    "BlockAsThough", "DamageAsThough", "TargetAsThough", "MoreBlocks", "AssignsAsUnblocked",
+    "LoyaltyTwice", "AsThoughUnused",
 }  # fmt: skip
 #: Words for something that only the effect knows, so that no permanent could say them.
 KNOWN_HERE = re.compile(
@@ -68,6 +70,16 @@ def as_a_rule(t: Text, body: str, until: str) -> list[str]:
         cards = copy(t.cards)
         cards.holes = None
         found = cards.abilities(line, False, False)
+    if any("{X}" in r for r in found):
+        # What is paid is asked much later, but X is what was announced for this.
+        found = [
+            r[:-1].replace('cost: [Mana("{X}")]', 'cost: [Mana("{1}")]') + f", times: {t.x()})"
+            if r.startswith(("AttackCost(", "BlockCost(")) and "times:" not in r
+            else r
+            for r in found
+        ]
+        if any("{X}" in r for r in found):
+            raise Refused(f"which X {body!r}")
     for r in found:
         node = read(r)
         if not isinstance(node, Node) or node.name not in RULES:

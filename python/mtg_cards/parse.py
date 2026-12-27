@@ -4750,13 +4750,11 @@ def one_thing(t: Text, p: str, out: Said, own: bool, value: str | None) -> None:
     elif re.fullmatch(r"can block any number of creatures(?: each combat)?", p):
         out.own.append("MoreBlocks(what: WHAT)")
     elif m := re.fullmatch(r"can't block (creatures .+|\w+ creatures(?: .+)?)", p):
-        out.rules.append(
-            f"Cant(what: Block(what: WHAT, whom: {listing(Text(t.cards).filters(m[1]))}))"
-        )
+        out.rules.append(f"Cant(what: Block(what: WHAT, whom: {listing(against(t, m[1]))}))")
     elif m := re.fullmatch(r"can't be blocked (by|except by) ((?:[^ ]+ )*?creatures?\b.*)", p):
         if m[2].startswith(("more ", "two ", "three ", "four ")):
             raise Refused(p)
-        those = Text(t.cards).filters(m[2])
+        those = against(t, m[2])
         those = those if m[1] == "by" else [f"Not({all_of(those)})"]
         out.rules.append(f"Cant(what: Block(what: {listing(those)}, whom: WHAT))")
     elif m := re.fullmatch(rf"gets? {PT}(?: for each (.+))?", p):
@@ -4964,7 +4962,7 @@ def lasting(
     out = []
     if said.does:
         out.append(f"Lasting(what: {what}, does: {listing(said.does)}{end})")
-    if rules := [r.replace("WHAT", describes(what)) for r in (*said.rules, *said.own)]:
+    if rules := [rule_about(r, describes(what)) for r in (*said.rules, *said.own)]:
         out.append(f"Rules(rules: {listing(rules)}{end})")
     return out
 
@@ -5053,13 +5051,35 @@ def still_land(said: str) -> str:
     raise Refused(said)
 
 
+def against(t: Text, p: str) -> list[str]:
+    """What would block it, or be blocked by it. "Greater power" is than its own, which is `ITSELF`
+    for `rule_about`."""
+    if m := re.fullmatch(r"(.+) with (lesser|greater) power", p):
+        cmp = "Lt" if m[2] == "lesser" else "Gt"
+        return [*Text(t.cards).filters(m[1]), f"Power({cmp}, Power(ITSELF))"]
+    return Text(t.cards).filters(p)
+
+
+def rule_about(rule: str, what: str) -> str:
+    """The rule about these, which are filters. "Its power" in it is that of the only one."""
+    if "ITSELF" in rule:
+        one = re.fullmatch(
+            r"\[(?:(This)|Among\((Target\(\d+\)|Triggering|Host\(This\)|Slot\(\"[^\"]+\"\))\))\]",
+            what,
+        )
+        if not one:
+            raise Refused(f"whose power {rule}")
+        rule = rule.replace("ITSELF", one[1] or one[2])
+    return rule.replace("WHAT", what)
+
+
 def again(t: Text, said: str, until: str, value: str | None) -> list[str]:
     """More about what the same sentence began with."""
     what = t.same
     assert what
     found = say(t, said, own=what == "This", value=value)
     end = "" if until == "EndOfTurn" else f", until: {until}"
-    rules = [r.replace("WHAT", describes(what)) for r in (*found.rules, *found.own)]
+    rules = [rule_about(r, describes(what)) for r in (*found.rules, *found.own)]
     return [
         *([f"Lasting(what: {what}, does: {listing(found.does)}{end})"] if found.does else []),
         *([f"Rules(rules: {listing(rules)}{end})"] if rules else []),
@@ -5552,13 +5572,13 @@ def given_static(cards: Parser, line: str) -> list[str]:
             else:
                 gained_too = ""
             if found.own:
-                extra = ", ".join(r.replace("WHAT", "[This]") for r in found.own)
+                extra = ", ".join(rule_about(r, "[This]") for r in found.own)
                 does.append(f"Gain([{gained_too}{extra}])")
         else:
-            out += [r.replace("WHAT", what) for r in found.own]
+            out += [rule_about(r, what) for r in found.own]
         if does:
             out.insert(0, f"Static(what: {what}, {only}does: {listing(does)})")
-        out += [r.replace("WHAT", what)[:-1] + only_after + ")" for r in found.rules]
+        out += [rule_about(r, what)[:-1] + only_after + ")" for r in found.rules]
         if zone:
             if len(out) != 1 or not out[0].startswith("Static("):
                 raise Refused(line)
