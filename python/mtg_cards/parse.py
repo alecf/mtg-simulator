@@ -241,10 +241,6 @@ LISTED = re.compile(r"(?:reveal|put|exile|attach|shuffle|discard|draw|lose|gain|
 
 #: Called with every clause that was read and what it means, to remember what the next one can refer to.
 AFTER: list[Callable[[Text, str, list[str]], None]] = []
-#: A condition about nothing but this, which is "it" after that.
-ABOUT_THIS = r"~ (?!.*\b(?:attached|enchant\w*|equip\w*|another|other|controls|target)\b)"
-#: "It", before there is a target that it could be as well.
-SAID_FIRST = re.compile(r"(?:(?!\btarget\b).)*?\bit\b")
 #: Called with the words of an event and of what happens then, to say what the second can refer to.
 AFTER_EVENT: list[Callable[[Text, str, str], None]] = []
 #: Given effects and those after them, they add the slots that the later ones refer to.
@@ -518,6 +514,8 @@ class Text(State):
     done: tuple[str, bool, str] | None = None
     #: "Those creatures" that were noted.
     these: str | None = None
+    #: The target that was "exiled" or "returned", for "the creature exiled this way".
+    acted: dict[str, str] = field(default_factory=dict)
     #: The one object that a static ability is about.
     about: str | None = None
     #: The cards that were looked at, found, or moved: see `rules/library.py`.
@@ -596,6 +594,15 @@ class Text(State):
             return [*only_the_last(kinds, [f for found in creatures[::-1] for f in found]), *out]
         return [*kinds, *out]
 
+    def other_is_this(self) -> bool:
+        """Whether "another creature" is one other than this. If the event is about a creature that
+        is still there, it could be other than that one."""
+        gone = r"(?:Casts|Sacrifices|Discards)\(|Moves\(.*from: Battlefield"
+        no_creature = r"Moves\(what: \[Type\((?:Land|Artifact|Enchantment)\), ControlledBy\(You\)\]"
+        return self.it in (None, "This") or (
+            self.it == "Triggering" and bool(re.match(f"{gone}|{no_creature}", self.when))
+        )
+
     def by_host(self) -> bool:
         """Whether this happens when the enchanted or equipped creature does something."""
         return self.it == "Triggering" and bool(
@@ -620,7 +627,8 @@ class Text(State):
                 break
             if f == "Other" and not self.targets and self.by_host():
                 f = "Not(Among(Triggering))"  # Than the enchanted creature, not than the Aura.
-            if f == "Other" and (self.spell or self.targets or self.it not in (None, "This")):
+            this = self.other_is_this() and not (card and self.it == "Triggering")
+            if f == "Other" and (self.spell or self.targets or not this):
                 raise Refused("other than which")
             front.append(f)
             p = rest
@@ -729,9 +737,14 @@ class Text(State):
         elif m[3] and not self.targets and self.by_host():
             what.append("Not(Among(Triggering))")
         elif m[3]:
-            if self.targets or self.spell or self.it not in (None, "This"):
+            if self.targets or self.spell or not self.other_is_this():
                 raise Refused("other than which")
-            what.append("Other")
+            if self.it == "Triggering" and re.search(r"In\((?!Stack)", str(what)):
+                if not re.search(r"Moves\(.*to: Graveyard\)$", self.when):
+                    raise Refused("other than which")
+                what.append("Not(Among(Now(Triggering)))")  # The card of what has just died.
+            else:
+                what.append("Other")
         limits = ""
         if m[2]:
             n = number(m[2])
@@ -984,10 +997,12 @@ class Text(State):
             return f"HowOften(when: {self.moved_then('land', 'to: Battlefield', True)})"
         if p == "1 life your opponents have lost this turn":
             return "HowMuch(when: LosesLife(who: Opponents))"
-        if m := re.fullmatch(r"(.+?) that entered the battlefield under your control this turn", p):
-            return f"HowOften(when: {self.moved_then(m[1], 'to: Battlefield', True)})"
         if re.fullmatch(r"creatures? that attacked this turn", p):
             return "AttackedWith(Players)"  # Whatever has become of them.
+        if m := re.fullmatch(
+            r"(.+?) that entered(?: the battlefield)? under your control this turn", p
+        ):
+            return f"HowOften(when: {self.moved_then(m[1], 'to: Battlefield', True)})"
         return None
 
     def new_slot(self) -> str:
@@ -1908,6 +1923,11 @@ class Text(State):
                 continue
             for f in AFTER_EVENT:
                 f(t, event, effect)
+            if t.it is None and re.match(
+                r"(?:(?:Damage|Attacks|Blocks)\(|Moves\(.*to: Battlefield)" if t.together
+                else r"AttacksWith\(.*(?:what|least): ", when
+            ):  # fmt: skip
+                t.group = "Triggering"  # "Those creatures" are all that did it.
             if t.provided:
                 extra += f"provided: {both(t.provided)}, "
             # What several sources deal to it at once is damage it is dealt once. [CR 603.2c]
@@ -1927,13 +1947,13 @@ class Text(State):
                     except Refused as e:
                         failed = e
                         continue
-                    if re.search(r"^if (?:~|this card) is in your ", effect):
+                    said, effect = effect[3 : c.start()], effect[c.end() :]
+                    if re.match(r"(?:~|this card) is in your ", said):
                         # "You may return it": what has been mentioned last.
                         u.it, u.moved, u.unclear = "This", False, False
-                    then = SAID_FIRST.match(effect[c.end() :])
-                    if u.it is None and then and re.match(ABOUT_THIS, effect[3 : c.start()]):
-                        u.it = "This"
-                    t, effect = u, effect[c.end() :]
+                    elif t.it is None and re.match(r"~ (?!and\b)", said) and u.it is None:
+                        u.it = "This"  # "If this didn't attack, put a counter on it".
+                    t = u
                     break
                 else:
                     raise failed
@@ -2814,6 +2834,8 @@ def subject(t: Text, m: re.Match[str]) -> str:
         return t.player(m[1])
     # "Draws" goes on about the player before, and "draw" is about you.
     verb = m[0].split(" ")[0]
+    if t.subject and t.subject == t.notes.get("each of them"):
+        return t.subject  # "Two target players each draw a card and lose 1 life".
     if verb.endswith("s") and not verb.endswith("ss"):
         if t.subject in (None, "You"):
             raise Refused(f"who {verb}")
@@ -3044,7 +3066,7 @@ def lose_until(t: Text, m: re.Match[str]) -> list[str]:
     r"(?:(you|target player|target opponent) )?gains? control of (.+?)(?: (until end of turn|for as long as .+))?"
 )
 def control(t: Text, m: re.Match[str]) -> list[str]:
-    who = t.player(m[1]) if m[1] else "You"
+    who = subject(t, m)  # "That player untaps it and gains control of it".
     if " for as long" in m[2] or ("~" in m[2] and who == "You"):
         raise Refused(m[2])
     if m[3] and m[3] not in DURATIONS:
@@ -3099,8 +3121,12 @@ def sacrifice_this(t: Text, m: re.Match[str]) -> list[str]:
 def sacrifice(t: Text, m: re.Match[str]) -> list[str]:
     who, other = subject(t, m), ["Other"] if m[2] == "another" else []
     n = "" if other or t.amount(m[2]) == "N(1)" else f", count: {t.amount(m[2])}"
-    if "control" in m[3] or other and who.startswith("Controller("):
+    if "control" in m[3] or other and who.startswith("Controller(") and not t.targets:
         raise Refused(m[3])  # Another than theirs, which isn't this.
+    if other and t.targets and not t.players[-1]:
+        other = ["Not(Among(Target(0)))"]  # "Its controller sacrifices another land".
+        if len(t.targets) > 1:
+            raise Refused(m[0])
     return [f"Sacrifice(who: {who}, what: {listing(t.filters(m[3]) + other)}{n})"]
 
 
@@ -7381,7 +7407,11 @@ class Parser(Card):
                 raise Refused("modes and more")
             body = t.modal(*split_modes(said[0]))
         else:
-            body = t.finish([e for s in said for e in t.effects(s)])
+            found: list[str] = []
+            for s in said:
+                t.subject = None  # A paragraph begins anew.
+                found += t.effects(s)
+            body = t.finish(found)
         return body, t.used_x
 
 
