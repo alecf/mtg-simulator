@@ -4383,7 +4383,8 @@ def being(t: Text, p: str, own: bool, number_of: Callable[[str], str]) -> list[s
     if shown == "all colors" and not keep:
         return [f"Colors(colors: {listing(COLORS.values())})"]
     still = re.fullmatch(
-        r"(.+?) (?:that's|that is|that are) still (?:an? )?(lands?|artifacts?|planeswalkers?)", shown
+        r"(.+?) (?:that's|that is|that are) still (?:an? )?(lands?|artifacts?|planeswalkers?)",
+        shown,
     )
     if still:
         shown = still[1]
@@ -6504,6 +6505,7 @@ class Parser:
             text = re.sub(r"\b(?:his|her) (loyalty abilities)\b", r"~'s \1", text)
             text = re.sub(r"\b(?:[Hh]e|[Ss]he)'s\b", "~ is", text)
             text = re.sub(r"\b(?:[Hh]e|[Ss]he|him|her|himself|herself)\b(?!')", "~", text)
+            text = re.sub(r"(~ (?:has|enters with) [^.,]*?counters?) on ~", r"\1 on it", text)
         # Not the spell that made it trigger.
         text = text.replace(
             "if ~ is an enchantment, it becomes", "if ~ is an enchantment, ~ becomes"

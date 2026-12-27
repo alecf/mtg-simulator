@@ -14,7 +14,6 @@ from ..parse import (
     Parser,
     Refused,
     Text,
-    count,
     hide,
     line_rule,
     listing,
@@ -24,7 +23,6 @@ from ..parse import (
     quoted,
     rule,
     say,
-    slotted,
 )
 
 # ---- Emblems and lines of their own ----
@@ -35,11 +33,9 @@ def commander(p: Parser, m: re.Match[str]) -> list[str]:
     return ["DeckRule(CanBeCommander)"]
 
 
-@rule(rf"({PLAYER}|each player dealt damage this way) gets? an emblem with (\".+\")")
+@rule(rf"({PLAYER}) gets? an emblem with (\".+\")")
 def emblem(t: Text, m: re.Match[str]) -> list[str]:
     """Of several abilities, or of one that says "this emblem", which is its source. [CR 114.4]"""
-    if m[1] == "each player dealt damage this way":
-        raise Refused(m[1])  # See `damage_and_emblem`.
     who = t.player(m[1])
     w = "" if who == "You" else f"who: {who}, "
     return [f"Emblem({w}abilities: {listing(emblem_has(t, m[2]))})"]
@@ -52,7 +48,9 @@ def emblem_has(t: Text, text: str) -> list[str]:
     return [a for q in quotes for a in quoted(t, q)]
 
 
-@rule(rf"~ deals ({NUM}) damage to each opponent\. Each player dealt damage this way gets an emblem with (\".+\")")
+@rule(
+    rf"~ deals ({NUM}) damage to each opponent\. Each player dealt damage this way gets an emblem with (\".+\")"
+)
 def damage_and_emblem(t: Text, m: re.Match[str]) -> list[str]:
     return [
         f'Damage(to: Opponents, amount: {t.amount(m[1])}, dealt: "hurt")',
@@ -156,6 +154,18 @@ def has_dealt(t: Text, m: re.Match[str]) -> str:
     return f"Compare(HowMuch(when: Damage(source: [This])), Ge, N({m[1]}))"
 
 
-@rule(r"you may activate (?:the )?(?:loyalty )?abilities of ~ twice this turn rather than only once")
+@rule(
+    r"you may activate (?:the )?(?:loyalty )?abilities of ~ twice this turn rather than only once"
+)
 def twice(t: Text, m: re.Match[str]) -> list[str]:
     return ["Rules(rules: [LoyaltyTwice([This])])"]
+
+
+@line_rule(r"During your turn, as long as ([^,]+), (.+\.)")
+def in_your_turn_while(p: Parser, m: re.Match[str]) -> list[str]:
+    """Both have to be so."""
+    said = f"only_if: {Text(p).condition(m[1])}"
+    found = p.static(f"As long as {m[1]}, {m[2]}")
+    if any(f.count(said) != 1 for f in found):
+        raise Refused(m[0])
+    return [f.replace(said, f"only_if: AllOf([TurnOf(You), {said[9:]}])") for f in found]
