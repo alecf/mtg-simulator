@@ -461,7 +461,7 @@ class Text:
         while True:
             word, _, rest = p.partition(" ")
             low = word.lower().rstrip(",")
-            f = self.adjective(low)
+            f = self.adjective(low) or self.with_attached(low, rest)
             if f is None or not rest:
                 break
             if f == "Other" and (self.spell or self.targets or self.it not in (None, "This")):
@@ -528,6 +528,16 @@ class Text:
             if f in self.cards.subtypes:
                 return f'Subtype("{f}")'
         raise Refused(f"subtype {p!r}")
+
+    def with_attached(self, word: str, rest: str) -> str | None:
+        """ "Enchanted creatures you control": any, and not the one that this is attached to."""
+        kind = {"enchanted": "Aura", "equipped": "Equipment"}.get(word)
+        if not kind:
+            return None
+        its_own = re.search(r"^(?:Enchant|Equip)\b", self.cards.about, re.M)
+        if its_own and not re.match(r"[a-z]+s\b", rest):
+            raise Refused(f"which one is {word}")
+        return f'Among(Host(All([Subtype("{kind}")])))'
 
     def adjective(self, w: str) -> str | None:
         if w in COLORS:
@@ -5210,7 +5220,10 @@ def given_static(cards: Parser, line: str) -> list[str]:
     for who, said in split_verb(show(shown, quotes)):
         try:
             what = those(cards, who, cond, subject_of_cond)
-            found = say(t, said, own=what == "[This]", value=value)
+            about_it = deepcopy(t)
+            if t.it is None:  # What "for each Aura attached to it" is about.
+                about_it.it = {"[This]": "This", "[Among(Host(This))]": "Host(This)"}.get(what)
+            found = say(about_it, said, own=what == "[This]", value=value)
         except Refused as e:
             failed = e
             continue
@@ -6822,7 +6835,8 @@ class Parser:
                 if (found := self.special(line)) is not None:
                     out += found
                     continue
-                if not line.endswith((".", '"')) or line.count("—") == 1 and " — " not in line:
+                dashed = line.count("—") == 1 and " — " not in line and '"' not in line
+                if not line.endswith((".", '"')) or dashed:
                     try:
                         out += self.keywords(line)
                         continue
