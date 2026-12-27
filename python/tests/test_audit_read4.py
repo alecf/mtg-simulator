@@ -100,3 +100,20 @@ def test_no_combat_damage() -> None:
     t = Table(["Ophidian"])
     t.attack("Ophidian")
     assert (t.life(), t.drawn()) == ((20, 20), 1)
+
+
+# [CR 118.12]
+def test_an_empty_hand_or_graveyard_can_be_exiled() -> None:
+    # Ghost Quarter adds the colorless mana.
+    t = Table(["Ghost Quarter"], ["Herigast, Erupting Nullkite"])
+    t.cast("Herigast, Erupting Nullkite")
+    assert t.drawn() == 3
+    t = Table(["Ghost Quarter"], ["Herigast, Erupting Nullkite", "Hill Giant"])
+    t.cast("Herigast, Erupting Nullkite", yes=False)
+    assert (t.drawn(), t.names("exile")) == (0, [])
+    for yes, life in ((True, 17), (False, 20)):
+        t = Table(hand=["Lightning Bolt", "Grip of Amnesia"])
+        begin(t, T.Cast, "Lightning Bolt", OPPONENT)
+        begin(t, T.Cast, "Grip of Amnesia", "Lightning Bolt")
+        t.settle(yes=yes)
+        assert (t.life()[1], t.drawn()) == (life, 1)
