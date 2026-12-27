@@ -6109,7 +6109,7 @@ class Draft:
 #: Pridemate", "empower Jace 2".
 OTHER_USE = (
     r"(?<!\ba )(?<!\ban )(?<!\bnon-)(?<!named )(?<!reate )(?<!mpower )(?<!other )",
-    r"(?! planeswalker)(?! sculptor)",
+    r"(?! planeswalker)",
 )
 
 
@@ -6523,24 +6523,37 @@ class Parser:
             parts.append(f"abilities: {listing(abilities)}")
         return ", ".join(parts)
 
+    def short_names(self, name: str, walker: bool) -> list[str]:
+        """What else a legendary card may call itself, the longest first: "Mirri" of "Mirri the
+        Cursed", "Captain Archer" of "Captain Jonathan Archer". [CR 201.5c]"""
+        first, comma, _ = name.partition(",")
+        said = first.split(" ")
+        # As far as it is a name: "Rosie Cotton" of "Rosie Cotton of South Lane".
+        n = next((i for i, w in enumerate(said) if w[:1].islower()), len(said))
+        out = [" ".join(said[:i]) for i in range(n, 0, -1)]
+        if n > 2:
+            out.append(f"{said[0]} {said[n - 1]}")
+        words = {name, first, "The", "Space", *self.subtypes, *(k.capitalize() for k in PLAIN)}
+        # The type of a planeswalker is its name as well.
+        words -= {said[0]} if walker and n > 1 else set()
+        # Not the beginning of another name.
+        more = r"(?! (?:(?:of|the|and) )?(?:the )?[A-Z])"
+        before, after = OTHER_USE
+        short = [rf"{before}{re.escape(x)}{more}{after}" for x in out if x not in words]
+        return [f"{before}{re.escape(first)}{after}", *short] if comma else short
+
     def clean(self, c: Json) -> str:
         """Its text without what means nothing, and with "~" for itself."""
         text = re.sub(r" ?\([^)]*\)", "", c["oracle_text"])
         self.name = c["name"].replace('"', '\\"')
-        names = [c["name"]]
-        if "Legendary" in c["type_line"] and "," in c["name"]:
-            names.append(c["name"].partition(",")[0])
-        # "Sorin" for "Sorin the Mirthless". It can also be a planeswalker type, or part of a name.
-        first = c["name"].partition(" ")[0]
-        short = "Legendary" in c["type_line"] and len(first) > 3 and names == [c["name"]]
-        if short and ("Planeswalker" in c["type_line"] or first not in self.subtypes):
-            names.append(first)
-        for i, n in enumerate(names):
+        names = [re.escape(c["name"])]
+        if "Legendary" in c["type_line"]:
+            names += self.short_names(c["name"], "Planeswalker" in c["type_line"])
+        for n in names:
             # In quotation marks it isn't what has the ability, so that is left as it is.
-            alone = OTHER_USE if i else ("", "")
-            text = re.sub(rf'"[^"]*"|(?<![\w-]){alone[0]}{re.escape(n)}(?![\w-]){alone[1]}',
+            text = re.sub(rf'"[^"]*"|(?<![\w-]){n}(?![\w-])',
                           lambda m: m[0] if m[0].startswith('"') else "~", text)  # fmt: skip
-            if " and " in n:  # "Whenever Aang and La attack".
+            if r"\ and\ " in n:  # "Whenever Aang and La attack".
                 text = re.sub(r"~ (attack|enter|leave|block)\b", r"~ \1s", text)
         if "," not in c["name"] and re.match(r"Legendary .*Creature", c["type_line"]):
             # "Crovax the Cursed" is called "Crovax". [CR 201.5c]
