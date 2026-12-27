@@ -36,7 +36,7 @@ def saddled(slot: str) -> list[str]:
     return [
         f'Choose(from: [{CREATURE}, Not(Supertype(Legendary)), TappedFor(Saddle, This)], slot: "{slot}")',
         f'Create(token: CopyOf(of: Slot("{slot}")), tapped: true, combat: Attacking(), slot: "{slot} made")',
-        f'Delayed(ability: (when: {END_STEP}, body: (effects: [Sacrifice(who: You, what: [Among(Slot("{slot} made"))])])))',
+        f'Delayed(ability: (when: {END_STEP}, body: (effects: [Sacrifice(who: You, what: [Among(Slot("{slot} made"))], count: N(1000))])))',
     ]
 
 

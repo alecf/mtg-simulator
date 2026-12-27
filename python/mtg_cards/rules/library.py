@@ -17,6 +17,7 @@ from ..parse import (
     AFTER,
     COUNTERS,
     EFFECTS,
+    MILLED_TO,
     NAMED_LATER,
     NUM,
     TOGETHER,
@@ -269,7 +270,14 @@ TOGETHER.append(one_is_asked)
 
 
 def apart_from(taken: tuple[str, ...]) -> list[str]:
-    return [x if x.startswith("In(") else f"Not(Among({x}))" for x in taken]
+    return [x if x.startswith(("In(", "OneOf(")) else f"Not(Among({x}))" for x in taken]
+
+
+def place_of(cards: Cards) -> str:
+    """Where they are now, as a filter."""
+    if cards.how in ("milled", "discarded") and cards.zone == "Graveyard":
+        return MILLED_TO
+    return f"In({cards.zone})"
 
 
 def perhaps_taken(t: Text, cards: Cards) -> None:
@@ -277,9 +285,7 @@ def perhaps_taken(t: Text, cards: Cards) -> None:
     that card. Put all revealed cards not cast this way on the bottom"."""
     s = seen(t)
     if s.pile and s.pile.zone and cards.ref in s.taken:
-        t.seen = replace(
-            s, taken=tuple(f"In({s.pile.zone})" if x == cards.ref else x for x in s.taken)
-        )
+        t.seen = replace(s, taken=tuple(place_of(s.pile) if x == cards.ref else x for x in s.taken))
 
 
 def rest_of(t: Text) -> Cards:
@@ -753,7 +759,7 @@ def source_of(t: Text, p: str, who: str) -> tuple[str, list[str], Cards | None]:
             raise Refused(f"where they are: {p!r}")
         # A hand is looked at as a whole.
         base = [
-            f"In({zone})",
+            place_of(pile),
             *([f"OwnedBy({pile.of})"] if pile.ref.startswith("All(") else [f"Among({pile.ref})"]),
         ]
         base += apart_from(s.taken) if pile is s.pile else []
