@@ -1,0 +1,36 @@
+// Jace, Architect of Thought | a4699e3c
+// despite: the other pile is the rest
+(name: "Jace, Architect of Thought", mana_cost: "{2}{U}{U}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Jace"], loyalty: 4, abilities: [Activated(cost: [Loyalty(N(1))], body: (effects: [Delayed(until: NextTurn(You), ability: (when: Attacks(what: [Type(Creature), ControlledBy(Opponents)]), body: (effects: [Lasting(what: Triggering, does: [Boost(power: N(-1))])])))])), Activated(cost: [Loyalty(N(-2))], body: (effects: [Note(what: Top(count: N(3)), slot: "cards"), Reveal(what: Slot("cards")), Piles(what: Slot("cards"), by: Opponents, slot: "one", other: "two"), Move(what: Slot("one"), to: Hand), Move(what: Slot("two"), to: Library, bottom: true)])), Activated(cost: [Loyalty(N(-8))], body: (effects: [ForEach(what: Players, slot: "p", do: [Search(who: You, of: Slot("p"), what: [Not(Type(Land))], slot: "found"), Move(what: Slot("found"), to: Exile, slot: "one"), Shuffle(who: Slot("p")), Note(what: Each([Slot("those"), Slot("one")]), slot: "those")]), CastFree(what: Slot("those"), any_number: true)]))])
+
+- weaker
+me: Jace, Architect of Thought (loyalty 4); Hill Giant
+opp: Runeclaw Bear; Craw Wurm
+activate Jace, Architect of Thought #1
+= Jace, Architect of Thought loyalty 5
+attack Hill Giant
+= opp life 17
+to opp main
+opp attack Runeclaw Bear; Craw Wurm
+= me life 14
+to my main
+to opp main
+opp attack Craw Wurm
+= me life 8
+
+- two piles
+me: Jace, Architect of Thought (loyalty 4)
+me library: Shock; Opt; Hill Giant; Mind Stone
+activate Jace, Architect of Thought #2 -> Shock; Pile 1
+= Jace, Architect of Thought loyalty 2
+= opp saw Shock
+= me hand Shock
+= me top Mind Stone
+
+- one from each library
+me: Jace, Architect of Thought (loyalty 8)
+me library: Shock; Craw Wurm
+opp library: Island; Hill Giant
+activate Jace, Architect of Thought #3 -> Craw Wurm; Hill Giant; Craw Wurm; Hill Giant
+= me board Craw Wurm; Hill Giant
+= me untapped 20
+= opp top Wastes
