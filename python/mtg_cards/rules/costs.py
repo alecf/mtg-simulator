@@ -119,14 +119,6 @@ def reveal_this(t: Text, m: re.Match[str]) -> Costs:
     return ["Reveal(what: [In(Hand), This])"], "Hand"
 
 
-@more("cost", r"Have an opponent gain (\d+) life")
-def opponent_gains(t: Text, m: re.Match[str]) -> Costs:
-    return [
-        'ChooseOpponent("opponent")',
-        f'GainLife(who: Slot("opponent"), amount: N({m[1]}))',
-    ], HERE
-
-
 @more("cost", r"Have each other player gain (\d+) life")
 def others_gain(t: Text, m: re.Match[str]) -> Costs:
     others = "All([Player, Not(Among(You))])"

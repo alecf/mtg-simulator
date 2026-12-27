@@ -183,6 +183,8 @@ def described(t: Text, m: re.Match[str]) -> str:
     if n := re.fullmatch(r"the number of counters (?:on|among) (.+)", p):
         return f"AllCounters({all_like(t, n[1])})"
     if n := re.fullmatch(r"(?:the total number of|the number of) (?:other )?(.+)", p):
+        if " of other " in p and t.about in ("Triggering", "Host(This)"):
+            return f"Count(All({listing(t.filters('other ' + n[1]))}))"
         if "other " in p and (t.spell or t.targets or t.it not in (None, "This")):
             raise Refused("other than which")
         kinds = t.filters(n[1].removesuffix(" on the battlefield"))
@@ -194,7 +196,11 @@ def described(t: Text, m: re.Match[str]) -> str:
 
 
 def all_like(t: Text, p: str) -> str:
-    if p.startswith("other ") and (t.spell or t.targets or t.it not in (None, "This")):
+    if (
+        p.startswith("other ")
+        and not t.about
+        and (t.spell or t.targets or t.it not in (None, "This"))
+    ):
         raise Refused("other than which")
     p = re.sub(r"^(?:all |the )", "", p)
     if p in ("those creatures", "them", "they"):

@@ -165,6 +165,8 @@ def lint(name: str, text: str, ron: str) -> list[str]:
 
 #: What a keyword remembers for the other abilities of its card.
 KEEPS = {"exiled": "Hideaway", "devoured": "Devour"}
+#: What the engine puts there itself: who or what an amount is worked out for.
+GIVEN = {"them", "candidate"}
 
 
 def dangling(ron: str) -> list[str]:
@@ -183,6 +185,8 @@ def dangling(ron: str) -> list[str]:
                 continue
             if name == "it" and "Rules(each: " in ron:
                 continue  # Each of them, in the rules for it.
+            if name in GIVEN:
+                continue
             if name == "it" and re.search(r"\b(?:Boost|Base|Most)\(", ron):
                 continue  # Each of those that it changes or compares.
             if name == "source" and "Damage(source: " in ron:
@@ -196,6 +200,8 @@ def dangling(ron: str) -> list[str]:
         while start and depth >= 0:
             start -= 1
             depth += {")": 1, "]": 1, "(": -1, "[": -1}.get(ron[start], 0)
+        if ron[:start].endswith("Abilities"):
+            continue  # What the abilities that something is about have as targets.
         body = ron[start : closing(ron, start) + 1]
         count = len(elements(ron, m.end() - 1))
         for n in sorted({int(n) for n in re.findall(r"\bTarget\((\d+)\)", body)}):
