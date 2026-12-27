@@ -337,3 +337,55 @@ def test_contingency() -> None:
         t.start(SHOCK, target)
         t.cast(bane, SHOCK)
         assert target in t.names() and len(t.cards("hand")) == drawn
+
+
+# ---- What was refused before there were words for it ----
+
+
+def test_those_that_were_goaded_cannot_block() -> None:
+    text = (
+        "When ~ enters, goad all creatures your opponents control. Until your next turn, those "
+        "creatures can't block."
+    )
+    goads = new("Test Goads", text, "Creature — Bear")
+    later = new("Test Flashy", "Flash", "Creature — Bear")
+    t = Lines([ELVES], hand=[goads], theirs=[GIANT], their_hand=[later])
+    t.cast(goads)
+    t.game.submit(T.Choose(0))
+    t.cast(later)  # It wasn't there.
+    while t.game.decision and t.game.decision.reason != "Blockers":
+        if t.game.decision.reason == "Attackers":
+            t.game.submit(T.Attack({t.the(ELVES).id: OPPONENT}))
+        else:
+            t.game.submit(T.Choose(0))
+    d = t.game.decision
+    assert d and isinstance(d.kind, T.DeclareBlockers)
+    assert {blocker for blocker, _ in d.kind.pairs} == {t.the(later).id}
+
+
+def test_the_last_turn() -> None:
+    text = "Take an extra turn after this one. At the beginning of that turn's end step, you lose the game."
+    last = new("Test Last Turn", text, SORCERY)
+    t = Lines(hand=[last])
+    turn = t.game.observe(0).turn
+    t.cast(last)
+    seen = set()
+    while t.game.decision:
+        view = t.game.observe(0)
+        seen.add((view.turn - turn, view.step))
+        d = t.game.decision
+        t.game.submit(T.Choose(0)) if d.reason == "Priority" else t.answer([], True, False)
+    # Not at the end of this turn, and the opponent has none.
+    assert (0, "End") in seen and (1, "End") in seen and (2, "Upkeep") not in seen
+
+
+def test_less_for_each_target() -> None:
+    cheap = new(
+        "Test Per Target", "Spells you cast cost {1} less to cast for each target.", "Artifact"
+    )
+    two = new("Test Two Down", "Destroy two target creatures.", INSTANT, mana_cost="{4}")
+    none = new("Test None Down", "You gain 1 life.", INSTANT, mana_cost="{4}")
+    for spell, targets, paid in ((two, [BEARS, GIANT], 2), (none, [], 4)):
+        t = Lines([cheap], hand=[spell], theirs=[BEARS, GIANT])
+        t.cast(spell, *targets)
+        assert sum(c.tapped for c in t.cards()) == paid
