@@ -4,10 +4,12 @@
 hash = "7b3bd7b0b9d6"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/frame.rs::step_step",
 ]
 tests = [
   "crates/cards/tests/rules/making.rs::drawing_more_in_the_draw_step",
+  "crates/cards/tests/rules/more_ways.rs::drawing_in_the_steps_of_others",
   "crates/cards/tests/rules/triggers.rs::howling_mine",
   "crates/cards/tests/rules/turns.rs::draw_step_draws_before_priority",
   "crates/cards/tests/rules/wanted_too.rs::every_draw_but_the_first",
