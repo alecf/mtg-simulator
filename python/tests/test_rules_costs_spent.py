@@ -63,7 +63,6 @@ def test_unless_two_colors_were_spent() -> None:
     [
         "When this creature enters, if five or more colors were spent to cast it, draw a card.",
         "When this creature enters, if {S} was spent to cast it, draw a card.",
-        "When this creature enters, if mana from a Treasure was spent to cast it, draw a card.",
     ],
 )
 def test_what_is_refused(text: str) -> None:

@@ -27,6 +27,8 @@ use crate::{
 use serde::{Deserialize, Serialize};
 use std::{borrow::Cow, collections::BTreeMap, sync::Arc};
 
+mod autotap;
+
 #[derive(Clone, Hash, Debug, Serialize, Deserialize)]
 pub struct Announce {
     player: PlayerId,
@@ -776,9 +778,12 @@ impl Game {
         means: &Means,
         has_targets: impl Fn(&Scope) -> bool,
     ) -> bool {
-        if self.for_some_x(p, cost, s, means, &has_targets) {
-            return self.could_pay_for_spell(p, card, cost, timing, s, means);
+        if self.for_some_x(p, cost, s, means, &has_targets)
+            && self.could_pay_for_spell(p, card, cost, timing, s, means)
+        {
+            return true;
         }
+        // It may be that only a kicked spell has targets, or that some mana is only for those.
         let c = self.chars(card);
         c.abilities.iter().enumerate().any(|(i, a)| {
             let Ability::OptionalCost { name, cost: more, .. } = a else { return false };
@@ -2064,7 +2069,7 @@ impl Game {
                         *n = Value::Times(times, Box::new(n.clone()));
                         out.push(c);
                     }
-                    _ => out.extend(std::iter::repeat_n(c, times.max(0) as usize)),
+                    _ => out.extend(std::iter::repeat_n(c, self.so_often(times.max(0) as usize))),
                 }
             }
         }
@@ -2387,6 +2392,7 @@ impl Game {
         *self = Game {
             log: std::mem::take(&mut self.log),
             decisions: self.decisions,
+            steps: self.steps,
             cards: self.cards.clone(),
             rng: self.rng.clone(),
             shufflers: std::mem::take(&mut self.shufflers),
@@ -3384,7 +3390,7 @@ impl Game {
                     let from = self.payment_candidates(p, c, pick, s);
                     let taps = matches!(c, Cost::TapUntapped(_));
                     let to = if taps { &mut tapped } else { &mut used_up };
-                    to.extend(vec![from; n]);
+                    to.extend(vec![from; self.so_often(n)]);
                 }
                 _ => {}
             }
@@ -3754,7 +3760,7 @@ impl Game {
                     let any: Vec<_> =
                         self.palette_with(choices, s, known).into_iter().map(one).collect();
                     if !any.is_empty() {
-                        out.extend(vec![any; self.count(count, s)]);
+                        out.extend(vec![any; self.so_often(self.count(count, s))]);
                     }
                 }
                 Effect::If { cond, then, or_else } if is_steady_condition(cond) => {
@@ -3982,6 +3988,7 @@ impl Game {
         }
         if let Some(receipt) = self.paid.take() {
             self.trigger_on_spending(&receipt.spent, &scope);
+            self.note_activation(f.player, f.obj);
             let scope = Scope { slots: receipt.slots, ..scope };
             let run = Run::unstacked(scope, a.body.clone());
             let run = run.activated(f.serial, a.cost.contains(&Cost::Tap));

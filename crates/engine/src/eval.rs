@@ -386,14 +386,13 @@ impl Game {
             }
             Ref::Top { of, count } => {
                 let n = self.count(count, s);
-                let there = |o: &&ObjId| !self.is_moving(**o);
-                let top = |p| self.player(p).library.iter().rev().filter(there).take(n);
+                let top = |p| self.cards_from_top(p).take(n);
                 let of = self.ref_players(of, s).into_iter();
-                of.flat_map(top).map(|o| Entity::Object(*o)).collect()
+                of.flat_map(top).map(Entity::Object).collect()
             }
             Ref::Bottom { of, count } => {
                 let n = self.count(count, s);
-                let there = |o: &&ObjId| !self.is_moving(**o);
+                let there = |o: &&ObjId| self.is_card_there(**o);
                 let bottom = |p| self.player(p).library.iter().filter(there).take(n);
                 let of = self.ref_players(of, s).into_iter();
                 of.flat_map(bottom).map(|o| Entity::Object(*o)).collect()
@@ -402,13 +401,12 @@ impl Game {
                 let mut out = vec![];
                 for p in self.ref_players(of, s) {
                     let mut left = self.count(count, s);
-                    let there = |o: &&ObjId| !self.is_moving(**o);
-                    for o in self.player(p).library.iter().rev().filter(there) {
+                    for o in self.cards_from_top(p) {
                         if left == 0 {
                             break;
                         }
-                        out.push(Entity::Object(*o));
-                        left -= usize::from(self.has_qualities((*o).into(), what, s));
+                        out.push(Entity::Object(o));
+                        left -= usize::from(self.has_qualities(o.into(), what, s));
                     }
                 }
                 out
@@ -471,8 +469,18 @@ impl Game {
             Ref::Maker(o) => self.objects.get(*o).map(|o| o.id.into()).into_iter().collect(),
             // Each of them, if there are several. [CR 607.3]
             Ref::Linked(name) => {
-                let linked = self.links(s);
-                linked.and_then(|l| l.things.get(name)).cloned().unwrap_or_default()
+                let Some(own) = self.links(s) else { return vec![] };
+                let mut all = own.things.get(name).cloned().unwrap_or_default();
+                let Some((maker, given)) = own.of else { return all };
+                // What made it as it entered is the permanent by now.
+                let entered = self.objects.get(maker).and_then(|o| o.departed.as_ref()?.became);
+                for o in [Some(maker), entered].into_iter().flatten() {
+                    let links = self.objects.get(o).and_then(|o| o.linked.get(&given));
+                    let more = links.and_then(|l| l.things.get(name)).into_iter().flatten();
+                    let more: Vec<_> = more.filter(|e| !all.contains(e)).copied().collect();
+                    all.extend(more);
+                }
+                all
             }
             Ref::Commanders => self.commanders_of(s.you).map(Entity::Object).collect(),
             // Only as long as they are in exile. [CR 702.167c]
@@ -568,6 +576,13 @@ impl Game {
                 all.sort();
                 all.dedup();
                 all.len() as i32
+            }
+            Value::Activations { who, what } => {
+                let who = self.ref_players(who, s);
+                let like = |(p, o): &&(PlayerId, ObjId)| {
+                    who.contains(p) && self.has_qualities((*o).into(), what, s)
+                };
+                self.turn.activations.iter().filter(like).count() as i32
             }
             Value::HowOften { when, during } => self.times_happened(when, *during, s),
             Value::HowMany { when, during } => self.different_ones(when, *during, s),
@@ -844,12 +859,14 @@ impl Game {
             Value::TriggeringAmount => s.cause.amount,
             Value::LifeOtherwise => s.cause.life,
             Value::Divided => it.map_or(0, |it| s.share(it)),
-            Value::Sum(v) => v.iter().map(|v| self.value(v, s, it)).sum(),
+            Value::Sum(v) => v.iter().map(|v| self.value(v, s, it)).fold(0, i32::saturating_add),
             Value::If(c, a, b) => self.value(if self.holds(c, s) { a } else { b }, s, it),
             Value::Max(v) => v.iter().map(|v| self.value(v, s, it)).max().unwrap_or(0),
             Value::Min(v) => v.iter().map(|v| self.value(v, s, it)).min().unwrap_or(0),
-            Value::Times(n, v) => n * self.value(v, s, it),
-            Value::Product(all) => all.iter().map(|v| self.value(v, s, it)).product(),
+            Value::Times(n, v) => self.value(v, s, it).saturating_mul(*n),
+            Value::Product(all) => {
+                all.iter().map(|v| self.value(v, s, it)).fold(1, i32::saturating_mul)
+            }
         }
     }
     /// A number in what something has to be like, which can be about that itself: `Slot("candidate")`.

@@ -410,14 +410,14 @@ impl Game {
                     Event::Do { act: Act::VillainousChoice, amount, .. } => Some(*amount),
                     _ => None,
                 });
-                let all = std::iter::repeat_n(*once, times.unwrap_or(0) as usize);
+                let all = std::iter::repeat_n(*once, self.so_often(times.unwrap_or(0) as usize));
                 f.blocks.push(Block::new(all.collect()));
             }
             // Several, if several were milled. [CR 701.17d]
             Doing::Milled(slot) => {
                 let new = self.committed.iter().filter_map(|e| match e {
                     Event::Move(Move { became, cause: MoveCause::Mill, .. }) => {
-                        became.filter(|o| !self.obj(*o).zone.is_hidden())
+                        became.filter(|o| self.object(*o).is_some_and(|o| !o.zone.is_hidden()))
                     }
                     _ => None,
                 });
@@ -426,10 +426,8 @@ impl Game {
             }
             Doing::Discarded(slot) => {
                 let new = self.committed.iter().filter_map(|e| match e {
-                    Event::Move(Move { became, shown, .. }) => became.filter(|o| {
-                        let hidden = [Zone::Library, Zone::Hand].contains(&self.obj(*o).zone);
-                        *shown || !hidden
-                    }),
+                    Event::Move(Move { became, shown, .. }) => became
+                        .filter(|o| self.object(*o).is_some_and(|o| *shown || !o.zone.is_hidden())),
                     _ => None,
                 });
                 let new = new.map(Entity::Object).collect();
@@ -723,7 +721,7 @@ impl Game {
                 let Some(player) = self.ref_players(who, s).first().copied() else {
                     return self.frames.push(Frame::Run(f));
                 };
-                let n = self.count(count, s);
+                let n = self.so_often(self.count(count, s));
                 let choices = self.palette(choices, s);
                 let mut picked = match std::mem::replace(&mut f.doing, Doing::Nothing) {
                     Doing::Mana(v) => v,
@@ -1545,7 +1543,7 @@ impl Game {
                         *to != Zone::Battlefield
                             || face_down.is_some()
                             || *transformed
-                            || self.chars(*o).types.is_permanent()
+                            || self.comes_up(*o).types.is_permanent()
                     })
                     // Only what has such a face can enter transformed. [CR 712.11a, 712.11b]
                     .filter(|o| {
@@ -1728,7 +1726,7 @@ impl Game {
                 let fits = |e: &&Entity| self.has_qualities(**e, until, s);
                 let found: Vec<_> = done.iter().filter(fits).copied().collect();
                 let enough = found.len() >= self.count(count, s);
-                let top = self.player(p).library.last().copied();
+                let top = self.cards_from_top(p).next();
                 match top.filter(|_| !enough && (new.is_some() || !begun)) {
                     Some(card) => {
                         self.frames.push(again(f, Doing::Digging(done)));
@@ -2557,6 +2555,7 @@ impl Game {
                 let with = self.delayed_ones(with, s);
                 let theirs = |r: &Ref| self.active_among(&self.ref_players(r, s)).is_some();
                 let n = if who.as_ref().is_none_or(theirs) { self.count(count, s) } else { 0 };
+                let n = self.so_often(n);
                 let steps = |e: &Extra| match e {
                     Extra::Combat => Step::COMBAT.to_vec(),
                     Extra::Main => vec![Step::PostcombatMain],
@@ -2578,7 +2577,7 @@ impl Game {
             // [CR 500.7, 805.8]
             Effect::ExtraTurn { who, count, skips, with } => {
                 let with = self.delayed_ones(with, s);
-                let n = self.count(count, s);
+                let n = self.so_often(self.count(count, s));
                 let who = self.ref_players(who, s).into_iter().map(|p| self.primary(p));
                 let mut who: Vec<_> = who.collect();
                 who.dedup();
@@ -2670,6 +2669,7 @@ impl Game {
                 knows.things.extend(own(&s.slots));
                 knows.numbers.extend(own(&s.numbers));
                 knows.words.extend(own(&s.words));
+                knows.of = Some((s.source, s.given));
                 let knows = (knows != Links::default()).then(|| Box::new(knows));
                 let event = |player| {
                     let (emblem, knows) = (emblem.clone(), knows.clone());
@@ -2898,7 +2898,7 @@ impl Game {
                             f.doing = Doing::Store(slot.clone());
                             return self.put_copies(f, left);
                         }
-                        let n = self.count(count, &f.scope);
+                        let n = self.so_often(self.count(count, &f.scope));
                         (all.flat_map(|e| vec![e; n]).filter_map(copy).collect(), vec![])
                     }
                 };
@@ -2969,8 +2969,14 @@ impl Game {
                     false => 0,
                 };
                 f.scope.numbers.insert(ROUNDS.into(), rounds);
-                if rounds > MOST_ROUNDS {
+                // If it could still end, this only takes too long: see `Config::step_limit`.
+                let always = matches!(again, crate::card::Condition::AllOf(all) if all.is_empty());
+                if always && rounds > MOST_ROUNDS {
                     return self.go_on(f, vec![Event::DrawGame]);
+                }
+                // What is left of the rounds before this one doesn't pile up.
+                while f.blocks.last().is_some_and(Block::is_done) {
+                    f.blocks.pop();
                 }
                 let next = [effect.clone()].into();
                 let then = Effect::If { cond: again.clone(), then: next, or_else: [].into() };
@@ -3606,8 +3612,16 @@ impl Game {
     }
 
     pub(crate) fn mill(&self, p: PlayerId, count: usize) -> Vec<Event> {
-        let top = self.player(p).library.iter().rev().filter(|o| !self.is_moving(**o)).take(count);
-        top.map(|o| simple_move(*o, Zone::Graveyard, MoveCause::Mill)).collect()
+        let top = self.cards_from_top(p).take(count);
+        top.map(|o| simple_move(o, Zone::Graveyard, MoveCause::Mill)).collect()
+    }
+    /// The cards of a library from the top. Tokens that were shuffled into it are none, and stay
+    /// where they are until they cease to exist. [CR 108.2b, 111.7, 111.8]
+    pub(crate) fn cards_from_top(&self, p: PlayerId) -> impl Iterator<Item = ObjId> + '_ {
+        self.player(p).library.iter().rev().copied().filter(|o| self.is_card_there(*o))
+    }
+    pub(crate) fn is_card_there(&self, o: ObjId) -> bool {
+        !self.obj(o).kind.is_token() && !self.is_moving(o)
     }
 
     /// Gaining or losing what it takes. [CR 119.5]
