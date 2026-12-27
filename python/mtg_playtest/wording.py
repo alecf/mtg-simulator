@@ -29,6 +29,9 @@ WRITTEN = {
     "HexproofFrom": "hexproof from",
 }
 SYMBOL = re.compile(r"\{[^}]+\}")
+MINUS = "\N{MINUS SIGN}"
+#: The cost of a loyalty ability, which older data has in brackets.
+LOYALTY = re.compile(rf"\[?([+{MINUS}-]?(?:\d+|X))\]?")
 #: How cards say what these abilities do.
 SAID = {
     "AlternativeCost": r"rather than pay|cast this spell without paying|may pay .+ to cast this spell",
@@ -104,9 +107,21 @@ def kinds_text(what: Json) -> str:
     return " ".join(said) or "card"
 
 
+def loyalty_text(n: Json) -> str:
+    """How much loyalty an ability adds or costs, as cards write it: "+1", "0", "−X"."""
+    kind, v = variant(n)
+    if kind == "N":
+        return "0" if v == 0 else f"{'+' if v > 0 else MINUS}{abs(v)}"
+    if kind == "Times" and v[0] == -1:
+        return f"{MINUS}{v[1] if isinstance(v[1], str) else 'X'}"
+    return "+X"
+
+
 def cost_text(cost: list[Json]) -> str:
     def one(part: Json) -> str:
         kind, v = variant(part)
+        if kind == "Loyalty":
+            return loyalty_text(v)
         if kind == "Mana":
             return str(v)
         if kind in ("Tap", "Untap") and v is None:
@@ -254,14 +269,22 @@ def cost_said(line: str) -> str | None:
     return unquoted.split(":")[0].rsplit(" — ", 1)[-1]
 
 
+def loyalty_in(cost: list[Json]) -> str | None:
+    return next((loyalty_text(v) for k, v in map(variant, cost) if k == "Loyalty"), None)
+
+
 def suits(ability: Json, line: str) -> bool:
     """Whether this can be what the card says about the ability."""
     kind, v = variant(ability)
     cost = cost_said(line)
     starts = re.match(r"(?:[^\n—]+ — )?(?:When|Whenever|At)\b|To solve — ", line) is not None
     if kind == "Activated":
-        said = [s for s in SYMBOL.findall(cost or "") if s not in ("{T}", "{Q}")]
-        return cost is not None and not starts and sorted(said) == mana_in(v["cost"])
+        if cost is None or starts:
+            return False
+        said = [s for s in SYMBOL.findall(cost) if s not in ("{T}", "{Q}")]
+        loyalty = LOYALTY.fullmatch(cost)
+        written = loyalty and loyalty[1].replace("-", MINUS)
+        return written == loyalty_in(v["cost"]) and sorted(said) == mana_in(v["cost"])
     if kind == "Triggered":
         return starts
     if kind in SAID:
@@ -368,6 +391,29 @@ class Told:
 
     def find(self, ability: Json) -> int | None:
         return self.abilities.index(ability) if ability in self.abilities else None
+
+
+def emblems(j: Json) -> list[Json]:
+    """The abilities of each emblem that these abilities can create."""
+    if isinstance(j, list):
+        return [e for x in j for e in emblems(x)]
+    if not isinstance(j, dict):
+        return []
+    own = [j["Emblem"]["abilities"]] if isinstance(j.get("Emblem"), dict) else []
+    return own + [e for x in j.values() for e in emblems(x)]
+
+
+def emblem_text(abilities: list[Json], printed: list[Json], text: str | None) -> str:
+    """What an emblem with these abilities says, if a card with this text has made it."""
+    made = emblems(printed)
+    said = re.findall(r'emblems? with ("[^"]+"(?:(?:,|,? and) "[^"]+")*)', plain(text or ""))
+    if abilities in made and len(made) == len(said):
+        lines = re.findall(r'"([^"]+)"', said[made.index(abilities)])
+        # What is quoted within that is in quotation marks of the other kind.
+        lines = [re.sub(r"(?<!\w)'|'(?!\w)", '"', x) for x in lines]
+        return "\n".join(x if x.endswith((".", '."')) else x + "." for x in lines)
+    told = Told(abilities)
+    return "\n".join(told.say(i) for i in told.own())
 
 
 def modes(abilities: list[Json], text: str | None) -> list[str]:
