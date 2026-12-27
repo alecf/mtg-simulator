@@ -8,8 +8,6 @@ import re
 
 from mtg_cards.parse import NUM, Refused, Text, last_rule, listing, more, number, rule
 
-from .library import Cards, remember
-
 # ---- One of two, and the other one ----
 
 THOSE = r"(?:them|those \w+)"
@@ -141,30 +139,6 @@ def out_of_the_graveyard(t: Text, m: re.Match[str]) -> list[str]:
 
 
 # ---- Exiled until there are enough of them ----
-
-
-@rule(
-    r"(you |each opponent |each player )?exiles? cards from the top of (your|their) library until "
-    r"(?:you|they|that player)(?: exiles?| have exiled| has exiled) cards with total mana value "
-    r"(\d+) or greater(?: this way)?"
-)
-def exile_enough(t: Text, m: re.Match[str]) -> list[str]:
-    """One card after the other, as long as it isn't enough and there are more."""
-    who = {"each opponent ": "Opponents", "each player ": "Players"}.get(m[1] or "", "You")
-    if (who == "You") != (m[2] == "your"):
-        raise Refused(m[0])
-    slot, one, all_ = t.new_slot(), t.new_slot(), t.new_slot()
-    of = "You" if who == "You" else f'Slot("{slot}")'
-    whose = "" if who == "You" else f"of: {of}"
-    theirs = f'Those(Slot("{all_}"), [OwnedBy({of})])'
-    again = f"AllOf([Compare(ManaValue({theirs}), Lt, N({m[3]})), Exists([In(Library), OwnedBy({of})])])"
-    process = (
-        f'Process(does: [Move(what: Top({whose}), to: Exile, slot: "{one}"), '
-        f'Note(what: Each([Slot("{all_}"), Slot("{one}")]), slot: "{all_}")], again: {again})'
-    )
-    pile = Cards(f'Slot("{all_}")', True, "Exile", who, "exiled")
-    remember(t, pile=pile, taken=(), one=pile, chosen=False)
-    return [process if who == "You" else f'ForEach(what: {who}, slot: "{slot}", do: [{process}])']
 
 
 # ---- The same, said in another order ----

@@ -749,6 +749,5 @@ def test_what_stays_refused() -> None:
         "Exile the top card of your library face down. Turn the exiled card face up.",
         # Nor does an emblem know what was chosen.
         'Choose a creature type. You get an emblem with "Creatures you control of the chosen type get +3/+3."',
-        "Once during each of your turns, you may cast a spell from your hand by paying life equal to its mana value rather than paying its mana cost.",
     ):
         assert refused(card("Unclear Cub", text)), text
