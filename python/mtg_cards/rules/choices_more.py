@@ -378,6 +378,10 @@ def piles(t: Text, m: re.Match[str]) -> list[str]:
         raise Refused(m[1])
     by = "by: Opponents, " if them else ""
     who = "" if chooser == "You" else f"chooser: {chooser}, "
+    if chooser == "Opponents":
+        # You say which one.
+        first = [*first, 'Choose(from: [Opponent], slot: "whose pile")']
+        who = 'chooser: Slot("whose pile"), '
     t.unclear = t.gone = True
     return [*first, f'Piles(what: {what}, {by}{who}slot: "one", other: "two")', *does]
 
