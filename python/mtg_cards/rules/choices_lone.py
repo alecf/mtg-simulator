@@ -35,6 +35,7 @@ Table = dict[str, tuple[str, list[str], list[str]]]
 
 #: The text; how the event has to begin that it is about, or "also" if something with a target can come
 #: before; the targets; what it does. `@0` is the number of its own first target, `<<...>>` a number in words.
+#: `{?...?}` is a condition in words.
 LONE: Table = {
     # ---- Libraries and hands ----
     "search your library for a Plains card. If target opponent controls more lands than you, you may search your library for an "
@@ -588,6 +589,7 @@ def as_said(table: Table, t: Text, m: re.Match[str]) -> list[str]:
     def said(ron: str) -> str:
         ron = ron.replace("@0", str(first))
         ron = re.sub(r"<<(.+?)>>", lambda v: t.value(v[1]), ron)
+        ron = re.sub(r"{\?(.+?)\?}", lambda v: t.condition(v[1]), ron)
         return ron.replace("{X}", t.x()) if "{X}" in ron else ron
 
     announce(t, [said(x) for x in targets])
