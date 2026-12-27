@@ -27,7 +27,7 @@ ME = T.Player(0)
             "~ deals 1 damage to any target. A creature dealt damage this way can't block this "
             "turn.",
             'dealt: Some("it")), Rules(rules: [Cant(what: Block(what: [Among(Slot("it")), '
-            'Type(Creature)]))])',
+            "Type(Creature)]))])",
         ),
         (
             "~ deals 4 damage to target player or planeswalker and 1 damage to each creature that "
