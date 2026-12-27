@@ -192,6 +192,8 @@ def dangling(ron: str) -> list[str]:
                 continue
             if name == "it" and re.search(r"\b(?:Boost|Base|Most)\(", ron):
                 continue  # Each of those that it changes or compares.
+            if name == "it" and re.search(r"\b(?:Attack|Block)Cost\(", ron):
+                continue  # The creature that attacks or blocks.
             if name == "source" and "Damage(source: " in ron:
                 continue  # Each of those that deal damage.
             if not re.search(made.replace("{}", re.escape(name)), ron):

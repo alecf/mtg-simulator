@@ -286,7 +286,9 @@ impl Game {
                         let ahead = unclear.then(|| self.look_ahead(base)).flatten();
                         // A mana ability that was chosen by hand, though all of it can't be paid.
                         let own = || self.next_source().ok().map(Answer::Choose);
-                        ahead.or_else(|| if self.frames.len() > base { own() } else { None })
+                        let ahead =
+                            ahead.or_else(|| if self.frames.len() > base { own() } else { None });
+                        ahead.or_else(|| self.as_advised(d))
                     }
                 }
             }
@@ -306,11 +308,45 @@ impl Game {
                     Some((scores.min()?, i))
                 };
                 let best = (0..options.len()).filter_map(best).min();
-                best.map(|b| Answer::Choose(b.1)).or_else(|| self.look_ahead(base))
+                let best = best.map(|b| Answer::Choose(b.1)).or_else(|| self.look_ahead(base));
+                let color = d.reason == Reason::ManaColor;
+                best.or_else(|| {
+                    (0..options.len()).find(|i| color && self.is_in_sight(*i)).map(Answer::Choose)
+                })
             }
-            Reason::SpendMana => self.next_coin().map(Answer::Choose),
+            Reason::SpendMana => {
+                let coin = self.next_coin()?;
+                let Kind::Choose { options, .. } = &d.kind else { return None };
+                // Mana that is spent on making mana may be what the rest needs.
+                let other = self.pays_for_mana() && !self.is_in_sight(coin);
+                let other = other.then(|| (0..options.len()).find(|i| self.is_in_sight(*i)));
+                Some(Answer::Choose(other.flatten().unwrap_or(coin)))
+            }
             _ => None,
         }
+    }
+
+    /// Whether what is being paid for could still be paid for after this answer.
+    fn is_in_sight(&self, i: usize) -> bool {
+        let mut then = self.clone();
+        then.submit(Answer::Choose(i)).is_ok() && {
+            then.run();
+            // There is somebody waiting for the answer.
+            then.leads_to_payment(&mut 4)
+        }
+    }
+    /// What `payment_advice` finds by several mana abilities that cost mana, if nothing is given up
+    /// for it but mana, and permanents that are tapped.
+    fn as_advised(&self, d: &Decision) -> Option<Answer> {
+        let c = self.payment_advice()?;
+        let Kind::Choose { options, .. } = &d.kind else { return None };
+        if let Choice::Activate { obj, ability } = c {
+            let cost = &self.activated(obj, ability as usize).cost;
+            if !cost.iter().all(|c| matches!(c, Cost::Tap | Cost::Mana(_))) {
+                return None;
+            }
+        }
+        options.iter().position(|o| *o == c).map(Answer::Choose)
     }
 
     fn no_means(&self) -> Means {

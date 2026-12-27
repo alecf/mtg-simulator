@@ -215,15 +215,6 @@ LINES: dict[str, list[str]] = {
             targets=f"(what: [{CREATURE}], min: N(0), max: N(1), each: Players)",
         )
     ],
-    # Moxite Refinery
-    "{2}, {T}, Remove X counters from an artifact or creature you control: Choose one. Activate only as a sorcery.\n"
-    "• Put X charge counters on target artifact.\n"
-    "• Put X +1/+1 counters on target creature.": [
-        'Activated(cost: [Mana("{2}"), Tap, RemoveCounters(count: X, from: [OneOf([Type(Artifact), Type(Creature)]), '
-        f"{MINE}])], sorcery_speed: true, body: (modes: (options: ["
-        '(targets: [(what: [Type(Artifact)])], effects: [PutCounters(kind: "charge", count: X, on: Target(0))]), '
-        f'(targets: [(what: [{CREATURE}])], effects: [PutCounters(kind: "+1/+1", count: X, on: Target(0))])])))'
-    ],
     # Greymond, Avacyn's Stalwart
     "As ~ enters, choose two abilities from among first strike, vigilance, and lifelink.": [
         "Replace(would: Enter(), does: [First(["
