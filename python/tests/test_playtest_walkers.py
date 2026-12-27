@@ -28,7 +28,7 @@ def session(
         mtg_sim.Side(theirs, library={"Wastes": 30}),
     ]
     s = Session(Imported(), seed=1, position=mtg_sim.Position(sides), texts=TEXTS)
-    s.configure(stop_always=True, auto_pay=True)
+    s.configure(stop_always=True, autotap=True)
     return s
 
 
