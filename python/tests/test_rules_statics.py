@@ -197,7 +197,7 @@ def test_a_copy_except_for_something() -> None:
 
 
 def choosing(t: Table, name: str, word: str) -> None:
-    """Cast the card and choose this word (or the number of a word that it names) as it enters."""
+    """Cast the card and choose this word as it enters."""
     t.game.submit(T.Choose(t.options(T.Cast, name)[0]))
     for _ in range(50):
         d = t.game.decision
@@ -207,7 +207,7 @@ def choosing(t: Table, name: str, word: str) -> None:
                 return
             t.game.submit(T.Choose(0))
             continue
-        options = list(getattr(d.kind, "options", ()))
+        options = getattr(d.kind, "options", getattr(d.kind, "names", ()))
         named = [i for i, o in enumerate(options) if word in str(o)]
         if named and d.reason not in ("ManaAbilities", "SpendMana"):
             t.game.submit(T.Choose(named[0]))
@@ -225,11 +225,11 @@ def test_an_anchor_word() -> None:
         "Enchantment",
     )
     t = Table(["Grizzly Bears"], hand=[siege])
-    choosing(t, siege, "index=0")
+    choosing(t, siege, "Khans")
     assert t.size("Grizzly Bears") == (3, 3)
     assert "Flying" not in t.keywords("Grizzly Bears")
     t = Table(["Grizzly Bears"], hand=[siege])
-    choosing(t, siege, "index=1")
+    choosing(t, siege, "Dragons")
     assert t.size("Grizzly Bears") == (2, 2)
     assert "Flying" in t.keywords("Grizzly Bears")
 

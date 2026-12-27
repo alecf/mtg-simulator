@@ -177,7 +177,8 @@ pub struct StackAbility {
     pub x: Option<Value>,
     /// See `Scope::given`.
     pub(crate) given: u64,
-    /// The ability itself, as the source had it. [CR 707.9a]
+    /// The ability itself, as the source had it, or the one that this is part of.
+    /// [CR 603.12, 707.9a]
     pub(crate) whole: Option<Ability>,
     pub(crate) chars: Arc<Chars>,
 }
