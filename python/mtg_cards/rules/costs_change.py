@@ -112,6 +112,9 @@ def said_of_spells(t: Text, out: Spells, p: str) -> str:
             raise Refused(p)
         out.what.append(f'Chosen("{m[1]}")')
         return p[m.end() :]
+    if m := re.match(r"that share a card type with (the exiled card|~|enchanted \w+)(?= |$)", p):
+        out.what.append(f"SharesCardType({t.thing(m[1])})")
+        return p[m.end() :]
     if m := re.match(r"with the chosen name(?= |$)", p):
         out.what.append(chosen_name(t))
         return p[m.end() :]
@@ -194,7 +197,9 @@ WORDS |= {"Power-up": "PowerUp"}
 
 def which_abilities(t: Text, p: str) -> str:
     """ "Activated abilities of artifacts you control", "abilities you activate"."""
-    out = []
+    out, targets = [], ""
+    if m := re.fullmatch(r"(.+?) that targets? ((?:an? )?[^,]+)", p):
+        p, targets = m[1], listing(targeted(t, m[2]))
     if m := re.fullmatch(
         r"(?:(Equip|Cycling|Boast|Ninjutsu|equip|cycling) )?[Aa]bilities (you|your opponents) activate"
         r"(?: of (.+?))?( that aren't mana abilities)?",
@@ -213,8 +218,6 @@ def which_abilities(t: Text, p: str) -> str:
             what = ["Among(Host(This))"]
         elif of == "sources with the chosen name":
             what = [chosen_name(t)]
-        elif "that target" in of:
-            raise Refused(f"abilities {p!r}")
         else:
             what = t.filters(decapitalized(t.cards, of))
         out.append(f"of: {listing(what)}")
@@ -222,6 +225,8 @@ def which_abilities(t: Text, p: str) -> str:
         out.append("mana: false")
     if word:
         out.append(f"word: {WORDS[word[:1].upper() + word[1:]]}")
+    if targets:
+        out.append(f"targets: {targets}")
     return f"Abilities({', '.join(out)})"
 
 
@@ -365,6 +370,18 @@ def spells_change(t: Text, subject: str, change: Change) -> list[str]:
     return out
 
 
+EMINENCE = (
+    "~ is in the command zone or on the battlefield",
+    "~ is on the battlefield or in the command zone",
+)
+
+
+def only_changes(found: list[str]) -> list[str]:
+    if any(not x.startswith("CostChange(") for x in found):
+        raise Refused("more than what it costs")
+    return found
+
+
 def sentence(p: Parser, s: str, limit: str = "") -> list[str]:
     before, t = [], Text(p, has_x=False)
     if m := re.fullmatch(r"[Dd]uring your turn, (.+)", s):
@@ -373,6 +390,8 @@ def sentence(p: Parser, s: str, limit: str = "") -> list[str]:
         before, s = ["Not(TurnOf(You))"], m[1]
     elif m := re.fullmatch(r"(?:If|As long as|as long as) (.+?), ((?:(?!, ).)+ costs? \{.+)", s):
         own = Text(p, it="This")
+        if m[1] in EMINENCE:  # [CR 113.6b]
+            return [f"{x[:-1]}, in_command_zone: true)" for x in only_changes(sentence(p, m[2]))]
         if re.search(r"\bcommand zone\b", m[1]):
             raise Refused(s)
         before, s = [when_cast(own, m[1])], m[2]
@@ -392,7 +411,7 @@ def sentence(p: Parser, s: str, limit: str = "") -> list[str]:
         return out
     change = how_much(t, m[2], limit)
     change.conditions = before + change.conditions
-    if re.search(r"\babilities\b", subject):
+    if re.search(r"\b[Aa]bilities\b", subject):
         of = which_abilities(t, subject)
         if change.hard or change.flash:
             raise Refused(s)
@@ -441,6 +460,40 @@ def defiler(p: Parser, m: re.Match[str]) -> list[str]:
         f'OptionalCost(name: "life", cost: [Life(N(2))]), '
         f'CostChange(of: This, by: {less}, only_if: Paid("life"))])])'
     ]
+
+
+@line_rule(
+    r"As an additional cost to cast this spell, (?:you may )?(exile|sacrifice|tap) any number of "
+    r"([^.]+?)( from your hand| you control)?\. "
+    r"This spell costs (\{\d+\}) less to cast for each ([a-z]+) (exiled|sacrificed|tapped) this way\."
+)
+def any_number_for_less(p: Parser, m: re.Match[str]) -> list[str]:
+    """Which ones is announced before the total cost is found out. [CR 601.2b, 601.2f]"""
+    hand = ["In(Hand)", "OwnedBy(You)", "Other"]
+    how = {
+        "exile": ("Exile", "exiled", " from your hand", r"(.+) cards", hand),
+        "sacrifice": ("Sacrifice", "sacrificed", None, r"(.+)", []),
+        "tap": ("TapUntapped", "tapped", " you control", r"untapped (.+)", ["ControlledBy(You)"]),
+    }
+    cost, done, where, pattern, more_of_it = how[m[1]]
+    kind = re.fullmatch(pattern, m[2])
+    if not kind or where != m[3] or done != m[6]:
+        raise Refused(m[0])
+    what = Text(p).noun(kind[1], card=cost == "Exile")
+    said = words(kind[1].replace("and/or", "or"))
+    kinds = {"card"} if cost == "Exile" else {re.sub(r"s$", "", w) for w in said}
+    if m[5] not in kinds | {"permanent"}:
+        raise Refused(m[5])
+    pick = (
+        f'what: {listing([*what, *more_of_it])}, count: OrMore(N(0)), early: true, slot: "{done}"'
+    )
+    less = f'by: Less(mana: "{m[4]}"), times: Count(PaidWith("{done}"))'
+    return [f"AdditionalCost([{cost}({pick})])", f"CostChange(of: This, {less})"]
+
+
+@line_rule(r"For each \{([WUBRG])\} in a cost, you may pay 2 life rather than pay that mana\.")
+def life_for_mana(p: Parser, m: re.Match[str]) -> list[str]:
+    return [f"LifeFor([{SYMBOL_COLORS[m[1]]}])"]
 
 
 # ---- For a time ----
