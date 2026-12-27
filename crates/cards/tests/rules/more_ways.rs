@@ -253,7 +253,7 @@ fn fewer_cards_to_scry() {
     s.cast(A, "Look").pass().pass();
     while s.decision().reason != Reason::Priority {
         let Kind::Select { from, min, .. } = s.decision().kind.clone() else { panic!() };
-        let v = from.iter().take(min as usize).copied().collect();
+        let v = from.iter().take(min).copied().collect();
         s.answer(Answer::Select(v));
     }
     s.resolve();
