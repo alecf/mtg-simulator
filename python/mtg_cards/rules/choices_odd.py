@@ -18,6 +18,8 @@ def or_otherwise(t: Text, m: re.Match[str]) -> list[str]:
         "able"
     ):
         raise Refused(m[0])
+    if m[1][:8].lower() == "you may ":
+        raise Refused("what is done by whoever may and doesn't")
     return t.effects(f"If {m[2]}, {m[1]}. Otherwise, {m[3]}.")
 
 
