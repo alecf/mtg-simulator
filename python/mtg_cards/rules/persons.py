@@ -475,7 +475,7 @@ def they_each(t: Text, who: str, text: str, theirs: bool) -> list[str]:
     t.made = t.they = t.last = None
     if all_search(found) or at_once(found):
         return [write(for_all(e, read(who))) for e in found]
-    t.unclear = True
+    t.unclear, t.seen = True, None
     if first := decided_first(t, who, found):
         return [write(e) for e in first]
     return [write(Node("ForEach", [("what", read(who)), ("slot", Node('"they"')), ("do", found)]))]

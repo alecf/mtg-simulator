@@ -202,9 +202,11 @@ def would(t: Text, p: str, static: bool = False) -> Event:
         e.combat = {"combat ": True, "noncombat ": False}.get(word or "")
 
     ways: list[tuple[str | None, str | None]] = []
-    if m := re.fullmatch(r"(combat |noncombat )?damage (?:that )?would be dealt(?: (.+))?", p):
+    if m := re.fullmatch(r"(combat |noncombat )?damage (that )?would be dealt(?: (.+))?", p):
         kind(m[1])
-        rest = m[2] or ""
+        # "If damage would be dealt to" is about all that is dealt at once.
+        e.whole = not m[2]
+        rest = m[3] or ""
         if not rest:
             return e
         if rest.startswith("by "):
@@ -433,7 +435,6 @@ def prevent_next(t: Text, m: re.Match[str]) -> list[str]:
 @rule(rf"the next time ([^.,]+ would [^.,]+), ([^.,]+(?:, rounded (?:up|down))?){TAIL}")
 def next_time(t: Text, m: re.Match[str]) -> list[str]:
     e = would(t, m[1])
-    e.whole = False
     lasting(t, e, None)
     c = cause(t, e)
     c.targets, c.players = t.targets, t.players

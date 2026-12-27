@@ -154,7 +154,7 @@ def name_later(found: list[str], more_: list[str]) -> list[str]:
     """Slots for what later effects refer to, and "reveal it" as a part of the search."""
     text = str(more_)
     for name in dict.fromkeys(re.findall(r'Slot\("(then \d+)"\)', text)):
-        if f'"{name}"' in str(found) or not found:
+        if f'"{name}"' in str(found) or f'slot: "{name}"' in text or not found:
             continue
         inner, end = innermost(found[-1])
         if inner.startswith(("Move(", "Mill(", "Discard(", "Draw(")) and "slot: " not in inner:

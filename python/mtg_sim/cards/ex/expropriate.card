@@ -1,0 +1,33 @@
+// Expropriate | 2c6ba349
+(name: "Expropriate", mana_cost: "{7}{U}{U}", types: [Sorcery], abilities: [Spell(effects: [Vote(Words(["time", "money"])), ExtraTurn(who: You, count: Stored("time")), ForEach(what: Slot("money"), slot: "voter", do: [Choose(from: [OwnedBy(Slot("voter"))], slot: "it"), Lasting(what: Slot("it"), does: [Control(You)], until: Forever)]), Move(what: This, to: Exile)])])
+
+- time and money
+me hand: Expropriate
+opp: Hill Giant; Memnite
+cast Expropriate -> mode 1; mode 2; Hill Giant
+= me board Hill Giant
+= opp board Memnite
+= me exile Expropriate
+to opp main
+to my main
+= me board Hill Giant
+
+- two turns
+me hand: Expropriate
+opp: Hill Giant
+cast Expropriate -> mode 1; mode 1
+= opp board Hill Giant
+to my main
+= opp library 30
+to my main
+= opp library 30
+to my main
+= opp library 29
+
+- my own vote for money
+me: Memnite
+me hand: Expropriate
+opp: Hill Giant
+cast Expropriate -> mode 2; mode 1; Memnite
+= opp board Hill Giant
+= me board Memnite
