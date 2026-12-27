@@ -511,40 +511,60 @@ def everybody(t: Text, who: str, found: list[Tree]) -> list[Tree]:
 #: A loop in which each player does one thing, with a number of their own.
 ONE_THING = re.compile(
     r'ForEach\(what: (?:Players|Opponents|Those\((?:Players|Opponents), )[^"]*slot: "(\w+)", '
-    r'do: \[(?:LoseLife|GainLife|SetLife|Discard)\(who: Slot\("\1"\)'
+    r'do: \[(?:(?:LoseLife|GainLife|SetLife|Discard|Sacrifice)\(who|Damage\(to): Slot\("\1"\)'
 )
 GROUPS = ("Players", "Opponents", "Those")
 
 
 def together(loop: Node) -> list[Tree]:
     """The same at once: an amount of life can be another one for each of them, and who discards
-    cards chooses them first. [CR 101.4, 608.2f]"""
+    or sacrifices something chooses it first. [CR 101.4, 608.2f]"""
     who, does, name = loop.get("what"), loop.get("do"), loop.get("slot")
     if not (isinstance(who, Node) and who.name in GROUPS and isinstance(does, list)):
         return [loop]
     if len(does) != 1 or not isinstance(name, Node) or loop.get("after_you"):
         return [loop]
     [act], one = does, Node("Slot", [("", name)])
-    if not isinstance(act, Node) or act.get("who") != one:
+    if not isinstance(act, Node):
+        return [loop]
+    whose = "to" if act.name == "Damage" else "who"
+    if act.get(whose) != one:
         return [loop]
     keys = {k for k, _ in act.fields or []}
-    if act.name in FOR_THEM and keys in ({"who", "amount"}, {"who", "to"}):
-        same = [(k, who if k == "who" else swapped(v, one)) for k, v in act.fields or []]
+    if act.name in FOR_THEM and keys in ({whose, "amount"}, {"who", "to"}):
+        same = [(k, who if k == whose else swapped(v, one)) for k, v in act.fields or []]
         return [Node(act.name, same)]
-    if act.name != "Discard" or keys - {"who", "count", "slot"}:
+    what = act.get("what") or []
+    if act.name not in ("Discard", "Sacrifice") or keys - {"who", "count", "slot", "what"}:
+        return [loop]
+    if not isinstance(what, list) or act.name == "Discard" and what:
         return [loop]
     n = act.get("count") or read("N(1)")
-    hand = [read("In(Hand)"), Node("OwnedBy", [("", one)])]
-    theirs, all_ = '"to discard"', "all to discard"
+    if act.name == "Discard":
+        those = [read("In(Hand)"), Node("OwnedBy", [("", one)])]
+        theirs, all_ = '"to discard"', "all to discard"
+    else:
+        those = [*what, Node("ControlledBy", [("", one)])]
+        theirs, all_ = '"to sacrifice"', "all to sacrifice"
     choose = Node(
         "Choose",
-        [("who", one), ("from", hand), ("min", n), ("max", n), ("slot", Node(theirs))],
+        [("who", one), ("from", those), ("min", n), ("max", n), ("slot", Node(theirs))],
     )
     rest = [("slot", act.get("slot") or [])] if "slot" in keys else []
     return [
         read(f'Note(what: Each([]), slot: "{all_}")'),
         in_turn_of(loop, [choose, as_well(all_, Node("Slot", [("", Node(theirs))]))]),
-        Node("Discard", [("who", who), ("these", slot(all_)), *rest]),
+        Node("Discard", [("who", who), ("these", slot(all_)), *rest])
+        if act.name == "Discard"
+        else Node(
+            "Sacrifice",
+            [
+                ("who", who),
+                ("what", [Node("Among", [("", slot(all_))])]),
+                ("count", read("N(1000)")),
+                *rest,
+            ],
+        ),
     ]
 
 

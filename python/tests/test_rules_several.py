@@ -375,3 +375,21 @@ def test_a_card_for_each_who_wants_it() -> None:
 
     watched(t, name, first)
     assert (len(asked), t.drawn(), len(t.names())) == (3, 1, 2)
+
+
+def test_all_sacrifice_at_once() -> None:
+    """Pox: the creature that sees others die is given up together with the other player's."""
+    name = new(
+        "Test Plague",
+        "Each player loses a third of their life, then discards a third of the cards in their "
+        "hand, then sacrifices a third of the creatures they control of their choice, then "
+        "sacrifices a third of the lands they control of their choice. Round up each time.",
+    )
+    watcher = new("Test Mourner", SEEN, "Creature — Human")
+    t = Table([watcher], [name, "Forest"], theirs=["Runeclaw Bear"])
+    t.cast(name)
+    assert t.names() == [] and t.names(player=1) == []
+    assert t.life() == (20 - 7 + 1, 20 - 7)
+    assert t.cards("hand") == []
+    lands = [len(t.cards(player=p)) for p in (0, 1)]
+    assert lands == [16, 16]
