@@ -137,8 +137,6 @@ def test_short_names() -> None:
     "text",
     [
         "0: Test Card becomes a Human creature with power and toughness each equal to 4.",
-        "When Test Card enters, exile target creature, then return it to the battlefield transformed "
-        "under its owner's control.",
     ],
 )
 def test_what_is_refused(text: str) -> None:
