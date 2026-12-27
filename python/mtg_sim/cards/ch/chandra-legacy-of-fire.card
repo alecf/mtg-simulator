@@ -1,0 +1,30 @@
+// Chandra, Legacy of Fire | 0cc3ca45
+(name: "Chandra, Legacy of Fire", mana_cost: "{4}{R}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Chandra"], loyalty: 3, abilities: [Triggered(when: Step(step: End, whose: You), body: (effects: [Damage(to: Opponents, amount: Count(All([Type(Planeswalker), ControlledBy(You)])))])), Activated(cost: [Loyalty(N(1))], body: (effects: [AddManaOf(choices: These([Red]), count: Count(All([Type(Planeswalker), ControlledBy(You)])))])), Activated(cost: [Loyalty(N(0))], body: (effects: [Choose(from: [ControlledBy(You), HasCounter("loyalty")], min: N(0), max: N(99), slot: "those"), Remember(slot: "n", value: Count(Slot("those"))), RemoveCounters(kind: "loyalty", count: N(1), from: Slot("those")), Move(what: Top(count: Stored("n")), to: Exile, slot: "it"), Rules(rules: [MayPlay(what: Slot("it"))])]))])
+
+- two of them
+me: Chandra, Legacy of Fire (loyalty 4); Jace Beleren (loyalty 3); Hill Giant
+opp: Koth of the Hammer (loyalty 3)
+me lands: 1 Mountain
+me library: Lava Spike; Island; Craw Wurm
+activate Chandra, Legacy of Fire #2 -> Chandra, Legacy of Fire; Jace Beleren
+= Chandra, Legacy of Fire loyalty 3
+= Jace Beleren loyalty 2
+= Koth of the Hammer loyalty 3
+= me exile Lava Spike; Island
+cast Lava Spike -> opp
+= opp life 17
+
+- none
+me: Chandra, Legacy of Fire (loyalty 4)
+activate Chandra, Legacy of Fire #2
+= Chandra, Legacy of Fire loyalty 4
+= me exile none
+
+- only this turn
+me: Chandra, Legacy of Fire (loyalty 4)
+me lands: 1 Mountain
+me library: Lava Spike
+activate Chandra, Legacy of Fire #2 -> Chandra, Legacy of Fire
+= me can cast Lava Spike
+to my main
+= me cant cast Lava Spike
