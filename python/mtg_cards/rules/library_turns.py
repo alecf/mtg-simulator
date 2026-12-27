@@ -98,6 +98,16 @@ def player_or_controller(t: Text, m: re.Match[str]) -> str:
     return t.subject
 
 
+@more("player", r"[Tt]he player")
+def the_same_player(t: Text, m: re.Match[str]) -> str:
+    """Whoever did the sentence before."""
+    who = seen(t).one.of if seen(t).one else ""  # type: ignore[union-attr]
+    if not who or who == "You" or several(who):
+        raise Refused(m[0])
+    t.subject = who
+    return who
+
+
 # ---- From outside the game ----
 
 

@@ -46,6 +46,11 @@ def written(ron: str) -> Any:
         ("you gained life", "Happened(when: GainsLife(who: You))"),
         ("you gained 3 or more life", "Compare(HowMuch(when: GainsLife(who: You)), Ge, N(3))"),
         ("an opponent lost life", "Happened(when: LosesLife(who: Opponents))"),
+        # One opponent alone has to have lost that much.
+        (
+            "an opponent lost 3 or more life",
+            'Compare(Most(of: Opponents, each: LifeLost(Slot("it"))), Ge, N(3))',
+        ),
         ("you've drawn two or more cards", "Compare(HowOften(when: Draws(who: You)), Ge, N(2))"),
         (
             "you've cast a noncreature spell",
@@ -87,8 +92,6 @@ def test_something_else_instead() -> None:
     [
         # This creature isn't the spell it was, so that would count as another one.
         "When this creature enters, if you've cast another spell this turn, draw a card.",
-        # One opponent alone has to have lost that much.
-        f"{END}if an opponent lost 3 or more life this turn, draw a card.",
         # Not the same thing with another number.
         "Draw a card. If a creature died this turn, you gain 8 life instead.",
     ],

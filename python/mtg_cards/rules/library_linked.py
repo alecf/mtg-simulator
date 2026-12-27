@@ -92,7 +92,7 @@ def play_linked(p: Parser, m: re.Match[str]) -> list[str]:
     if m[6]:
         colors = ", colors_only: true" if "color" in m[6] else ""
         out.append(
-            f'AnyMana(of: Some(Spells(cast_by: Some(You), what: [Among(Linked("exiled"))])){colors})'
+            f'AnyMana(of: Some(Spells(cast_by: Some(You), what: [Among(Now(Linked("exiled")))])){colors})'
         )
     return out
 

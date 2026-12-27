@@ -46,7 +46,7 @@ NUMBERS = {
             "thirteen",
         ]
     )
-} | {"a": 1, "an": 1, "fifteen": 15, "twenty": 20, "fifty": 50}
+} | {"a": 1, "an": 1, "fourteen": 14, "fifteen": 15, "twenty": 20, "fifty": 50}
 NUM = r"(?:\d+|X|that much|that many|" + "|".join(sorted(NUMBERS, key=len, reverse=True)) + ")"
 #: "Two or more", "no": see `Text.how_many`.
 MANY = (
@@ -190,7 +190,7 @@ LEAVES = ("Move(what: Target(", "Destroy(Target(", "DestroyForGood(Target(", "Co
 ACTED_ON = (
     r"Lasting\(what: |PutCounters\(kind: \"[^\"]*\", (?:count: [^\"]+?, )?on: |Attach\(what: |MayPlay\(what: |"
     r"(?:Tap|Untap|Destroy|Transform|Goad|RemoveFromCombat|Attacking|Now|CopyOf)\((?:of: )?|"
-    r"(?:Sacrifice|Attack|Block|Damage|Spells|UntapInStep)\([^\"]*?Among\(|CastFree\([^\"]*?what: |Note\(what: "
+    r"(?:Sacrifice|Attack|Block|Damage|Spells|UntapInStep|Move)\([^\"]*?Among\(|CastFree\([^\"]*?what: |Note\(what: "
 )
 WENT = re.compile(r'(?<!\w)Move\(what: (Slot\("[^"]+"\)|This), to: (Battlefield|Exile|Graveyard)')
 
@@ -480,6 +480,48 @@ def words(text: str) -> list[str]:
     return re.split(r",? (?:and/or|or|and) (?!from )|, (?!(?:and )?from )", text)
 
 
+SAID_OF_ALL = re.compile(
+    r" (?:from a (?P<graveyard>single) graveyard|controlled by (?P<players>different players|the same (?:player|opponent))|"
+    r"with total (?P<total>power|toughness|mana value) (?:(?P<n>X|\d+) or less|less than or equal to (?P<value>.+?)(?= from | in | onto |$))|"
+    r"(?:with|that (?:each )?have) different (?P<different>names|powers|toughnesses|mana values)|"
+    r"that each have a different (?P<each>mana value|power) (?=(?:X|\d+) or less)|"
+    r"that (?:each )?share a (?P<share>creature type|land type|card type|color)(?! with)|"
+    r"with the same (?P<same>name|power|toughness|mana value)(?! as))"
+)
+
+
+def as_a_whole(t: Text, p: str) -> tuple[str, list[str]]:
+    """Takes out what is said about several things together, and not about each of them: "from a
+    single graveyard", "with total mana value 4 or less", "with different names"."""
+    stat = {"power": "Power", "toughness": "Toughness", "mana value": "ManaValue",
+            "powers": "Power", "toughnesses": "Toughness", "mana values": "ManaValue"}  # fmt: skip
+    out: list[str] = []
+    while m := SAID_OF_ALL.search(p):
+        instead = ""
+        if m["graveyard"]:
+            out.append("SamePlayer")
+            instead = " from a graveyard"
+        elif m["players"]:
+            out.append("DifferentPlayers" if "different" in m["players"] else "SamePlayer")
+            instead = " an opponent controls" if "opponent" in m["players"] else ""
+        elif m["total"]:
+            most = t.amount(m["n"]) if m["n"] else t.value(m["value"])
+            out.append(f"Total({stat[m['total']]}, Le, {most})")
+        elif m["different"] == "names":
+            out.append("DifferentNames")
+        elif m["different"]:
+            out.append(f"Different({stat[m['different']]})")
+        elif m["each"]:
+            out.append(f"Different({stat[m['each']]})")
+            instead = f" with {m['each']} "
+        elif m["share"]:
+            out.append("Share" + m["share"].title().replace(" ", ""))
+        else:
+            out.append("SameName" if m["same"] == "name" else f"Same({stat[m['same']]})")
+        p = p[: m.start()] + instead + p[m.end() :]
+    return p, out
+
+
 @dataclass
 class Text(State):
     """What has been read of one spell or ability."""
@@ -639,6 +681,9 @@ class Text(State):
             front.append("OneOf([Attacking, Blocking])")
             p = p.removeprefix("attacking or blocking ")
         p = p.replace(" and/or ", " or ")
+        if card and (m := re.fullmatch(r"([A-Z]\w+ or [A-Z]\w+) permanents?", p)):
+            # Both of them have to be permanent cards.
+            return [*self.noun(m[1], card), "Not(OneOf([Type(Instant), Type(Sorcery)]))"]
         if m := re.fullmatch(rf"({'|'.join(COLORS)}) or ({'|'.join(COLORS)}) (.+)", p):
             front.append(f"OneOf([Color({COLORS[m[1]]}), Color({COLORS[m[2]]})])")
             p = m[3]
@@ -685,6 +730,8 @@ class Text(State):
                 if p.endswith(" " + form):
                     before = p.removesuffix(" " + form)
                     return f"{f}; {types.get(before) or self.subtype(before)}"
+        if card and p[0].isupper() and (m := re.fullmatch(r"(.+) permanents?", p)):
+            return f"Not(OneOf([Type(Instant), Type(Sorcery)])); {self.subtype(m[1])}"
         # Of permanents, "target tapped" says too little. A spell can be just "blue".
         if card and low != "other" and (alone := self.adjective(low)):
             return alone
@@ -739,6 +786,7 @@ class Text(State):
     @open_to_more
     def target(self, phrase: str) -> str:
         """Announce a target: "target creature", "up to two target lands"."""
+        phrase, together = as_a_whole(self, phrase)
         phrase = re.sub(r"^any number of ", "up to 99 ", phrase)
         some = re.match(
             r"(?:one or (two|more)|one, two, or (three)) (?=(?:other )?target )", phrase
@@ -766,6 +814,10 @@ class Text(State):
                 self.x()
             limits += ", min: N(0)" if m[1] else ", min: N(1)" if some else count(m[2], "min")
             limits += count(m[2], "max")
+        if together:
+            if not m[2] or m[2] == "one":
+                raise Refused(phrase)
+            limits += f", together: {listing(together)}"
         self.targets.append(f"(what: {listing(what)}{limits})")
         self.players.append(player)
         return f"Target({len(self.targets) - 1})"
@@ -861,7 +913,8 @@ class Text(State):
             if len(objects) > 1 or "max" in self.targets[objects[0]]:
                 raise Refused(f"which one is {p!r}")
             # "It" could be the source as well.
-            if self.it and p == "it" and self.last != {f"Target({objects[0]})"}:
+            cycled = self.when == "Does(act: Cycle, what: [This])"  # That card is away by then.
+            if self.it and p == "it" and self.last != {f"Target({objects[0]})"} and not cycled:
                 raise Refused("which one is 'it'")
             return f"Target({objects[0]})"
         if self.it is None or (p != "it" and self.it == "This"):
@@ -911,6 +964,8 @@ class Text(State):
     def x(self) -> str:
         if not self.has_x and "HasX" in self.when and self.when.startswith("Casts("):
             return "XOf(Triggering)"  # "Whenever you cast a spell with {X} in its mana cost".
+        if not self.has_x and "X of" in self.notes:
+            return 'Stored("X")'  # An earlier sentence said what it is.
         if not self.has_x:
             raise Refused("X isn't announced")
         self.used_x = True
@@ -1146,8 +1201,34 @@ class Text(State):
     def finish(self, effects: list[str]) -> str:
         if not effects:
             raise Refused("it does nothing")
+        effects = self.remember_x(effects)
         targets = f"targets: {listing(self.targets)}, " if self.targets else ""
         return f"({targets}effects: {found_again(listing(effects))})"
+
+    def remember_x(self, effects: list[str]) -> list[str]:
+        """ "Look at the top X cards, where X is ...": later sentences have the same X, whatever has
+        become of what was counted."""
+        if 'Stored("X")' not in str(effects):
+            return effects
+        value = self.notes["X of"]
+        if 'Stored("X")' in str(self.targets) or value.startswith('Stored("X")'):
+            raise Refused("an X that isn't known yet")
+        for i, effect in enumerate(effects):
+            if 'Stored("X")' in effect:
+                break
+            if value in effect:
+                if set(re.findall(r'Slot\("([^"]+)"\)', value)) & set(
+                    re.findall(r'slot: "([^"]+)"', effect)
+                ):
+                    break
+                said = effect.replace(value, 'Stored("X")')
+                return [
+                    *effects[:i],
+                    f'Remember(slot: "X", value: {value})',
+                    said,
+                    *effects[i + 1 :],
+                ]
+        raise Refused("where X is found out")
 
     def results(self, head: str, rows: list[str]) -> list[str]:
         """What a result table does, after what is before it. [CR 706.3]"""
@@ -1981,6 +2062,8 @@ class Text(State):
                 self.that_player = "TriggeringPlayer"
             if p in ("~ is turned face up", "~ becomes tapped", "~ mutates"):
                 self.it = "This"
+            if p == "you cycle this card":
+                self.it, self.moved = "This", True  # It was discarded for that.
             if p.endswith(" life"):
                 self.much = "TriggeringAmount"
             return fixed[p]
@@ -3542,6 +3625,7 @@ def where_x(t: Text, m: re.Match[str]) -> list[str]:
     if new != t.targets[before:] and "TimesPaid" not in value:
         raise Refused("how many targets")
     t.targets[before:] = new
+    t.notes["X of"] = value
     return [re.sub(r"\bX\b", value, f) for f in found]
 
 
@@ -5574,6 +5658,13 @@ def limits(t: Text, effect: str) -> tuple[str, str]:
     return effect, "".join(f"{k}: {flags[k]}, " for k in order if k in flags)
 
 
+#: What brings up a card.
+FINDS = (
+    r"(?:Reveal|Exile) (?:cards from the top of your library until you (?:reveal|exile) an? |"
+    r"the top card of your library\b)|Search your library for an? [^.]*card|Look at the top card of your library"
+)
+
+
 def clear_it(effect: str) -> bool:
     """Whether "it" is something that the effect names, rather than what the cost was paid with."""
     # Not in "damage that would be dealt", or "creatures that attacked".
@@ -5584,6 +5675,9 @@ def clear_it(effect: str) -> bool:
     before = effect[: first.start()]
     if re.fullmatch(r"(?:Transform|Untap|Tap) ~, then \w+ |Put an? \S+ counter on ~\. .*", before):
         return first[0] == "it"
+    if first[0] == "that" and re.match(r"that card\b(?!')", effect[first.start() :]):
+        # A card that the effect itself has brought up.
+        return bool(re.match(FINDS, before))
     named = re.search(
         r"\btarget (?!player|opponent)|^(?:[Cc]reate|[Ss]earch your library for) ", before
     )
@@ -5854,6 +5948,13 @@ def more_value(t: Text, p: str) -> str | None:
     return None
 
 
+@rule(
+    r"([^.]+?), where X is ([^.]+?)(, (?:and|then) (?:exile|put|reveal|then) (?:them|it|those cards)\b[^.]*)"
+)
+def where_x_and_then(t: Text, m: re.Match[str]) -> list[str]:
+    return t.clause(f"{m[1]}{m[3]}, where X is {m[2]}")
+
+
 @rule(r"(.+?), where X is ([^.]+)(\. (?:It's still a land|They're still lands))?")
 def where_any_x(t: Text, m: re.Match[str]) -> list[str]:
     """Anything with an X that isn't in the cost."""
@@ -5864,6 +5965,7 @@ def where_any_x(t: Text, m: re.Match[str]) -> list[str]:
     t.has_x = True
     found = t.effects(f"{m[1]}{m[3] or ''}.")
     t.has_x = t.used_x = False
+    t.notes["X of"] = value
     x = r'(?<![\w"{])X(?![\w"}])'
     if value != "X":
         # What is paid as something resolves: "unless its controller pays {X}".
@@ -6113,7 +6215,9 @@ REFERS = r"\b(?:it|its|that|those|them|they|this way)\b"
 
 
 def reflexive(t: Text, text: str) -> str:
-    if t.targets or re.search(REFERS, text):
+    if t.targets or re.search(r"\b(?:those|them|they|this way)\b", text):
+        raise Refused(f"what it is about: {text!r}")
+    if re.search(REFERS, text) and not clear_it(text[:1].upper() + text[1:]):
         raise Refused(f"what it is about: {text!r}")
     body = Text(t.cards).body(text + ".")
     if not (told := set(re.findall(r'Stored\("([^"]+)"\)', body))):
@@ -6128,8 +6232,24 @@ def reflexive(t: Text, text: str) -> str:
 
 @rule(r"you may ((?:sacrifice|discard|exile|pay) [^.]+)\. When you do, (.+)")
 def may_when(t: Text, m: re.Match[str]) -> list[str]:
-    paid = own_cost(t, m[1])
+    paid = own_cost(t, itself(t, m[1]))
     return [f"MayPay(cost: {listing(paid)}, then: [{reflexive(t, m[2])}])"]
+
+
+def itself(t: Text, cost: str) -> str:
+    """ "Sacrifice it", which is this."""
+    if cost != "sacrifice it":
+        return cost
+    if t.it != "This" or t.moved or t.unclear:
+        raise Refused(f"what to {cost}")
+    return "sacrifice ~"
+
+
+@rule(r"(sacrifice (?:it|~))\. When you do, (.+)")
+def when_sacrificed(t: Text, m: re.Match[str]) -> list[str]:
+    """[CR 603.12]"""
+    paid = own_cost(t, itself(t, m[1]))
+    return [f"MayPay(must: true, cost: {listing(paid)}, then: [{reflexive(t, m[2])}])"]
 
 
 def own_cost(t: Text, text: str) -> list[str]:
@@ -6523,9 +6643,26 @@ class Parser(Card):
             if how and to == "Hand":
                 raise Refused(effect)
             body, zone = f"(effects: [Move(what: This, to: {to}{how})])", "Graveyard"
+        elif there := re.fullmatch(
+            r"Put this card from your hand onto the battlefield( tapped)?( and attacking)?\.",
+            effect,
+        ):
+            how = ", tapped: true" if there[1] else ""
+            how += ", combat: Some(Attacking())" if there[2] else ""
+            body, zone = f"(effects: [Move(what: This, to: Battlefield{how})])", "Hand"
         else:
-            if "this card" in effect:
+            # Only this says where it is by then.
+            both = re.match(
+                r"Return this card and [^.]*target [^.]* card from your graveyard ", effect
+            )
+            if "this card" in re.sub(
+                r"[Ss]huffle this card into your library from your graveyard|\"[^\"]*\"",
+                "",
+                effect[both.end() :] if both else effect,
+            ):
                 raise Refused(effect)
+            if both and zone == "Battlefield":
+                zone = "Graveyard"
             others = re.search(
                 r"(?:Sacrifice|Discard|Exile|Tap|Return|Reveal) (?!~|this card|enchanted)", cost
             )
@@ -6974,7 +7111,10 @@ class Parser(Card):
                     # [CR 107.3m, 702.37f]
                     entered = has_x and line.startswith("When ~ enters, ") and "where X" not in line
                     turned = self.morph_x and line.startswith("When ~ is turned face up, ")
-                    out.append(Text(self, has_x=entered or turned).trigger(line))
+                    cast = has_x and re.match(r"When you cast this spell, (?!.*where X)", line)
+                    out.append(Text(self, has_x=bool(entered or turned or cast)).trigger(line))
+                    if cast:  # That is the spell's. [CR 107.3i]
+                        out[-1] = re.sub(r'(?<![\w"{])X(?![\w"}])', "XOf(This)", out[-1])
                     if re.search(r"\bX\b", out[-1]):
                         used_x |= entered
                         turned_x |= turned

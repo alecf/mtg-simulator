@@ -338,11 +338,12 @@ def test_where_a_name_ends() -> None:
         "Sorcery",
     )
     assert 'OneOf([Named("Halvar, God of Battle"), Subtype("Equipment")])' in ron
-    refused(
+    ron = meaning(
         "Search your library and graveyard for a card named Forest, a card named Grizzly Bears, "
         "and a card named Hill Giant. Reveal those cards, put them into your hand, then shuffle.",
         "Sorcery",
     )
+    assert re.findall(r'Named\("([^"]+)"\)', ron) == ["Forest", "Grizzly Bears", "Hill Giant"]
 
 
 def test_twice_its_own_power() -> None:
