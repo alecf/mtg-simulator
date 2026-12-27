@@ -6633,7 +6633,7 @@ def then_it(t: Text, m: re.Match[str]) -> list[str]:
 
 
 @rule(
-    rf"tap (.*target [^.]+?)(?: and|, then|\. Then|\.) put ({NUM}) stun counters? on (?:it|that creature|each of them|them)"
+    rf"tap (.*target [^.]+?)(?: and|, then|\. Then|\.) [Pp]ut ({NUM}) stun counters? on (?:it|that creature|each of them|them)"
 )
 def stun(t: Text, m: re.Match[str]) -> list[str]:
     what = t.thing(m[1])
