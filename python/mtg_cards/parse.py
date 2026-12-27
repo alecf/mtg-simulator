@@ -827,17 +827,9 @@ class Text:
         return f"({targets}effects: {listing(effects)})"
 
     def modal(self, head: str, options: list[str]) -> str:
-        limits = {
-            "Choose one —": "", "Choose two —": "min: 2, max: 2, ",
-            "Choose one or both —": "max: 2, ", "Choose one or more —": f"max: {len(options)}, ",
-        }  # fmt: skip
-        if self.spell and (m := MORE_MODES.fullmatch(head)):
-            name, few = paid(m[1]), "0" if m[2] == "any number" else "2"
-            if len(options) != 2 and few == "2" or not name or not name[1]:
-                raise Refused(f"modes {head!r}")
-            limits[head] = f'if_paid: (name: "{name[0]}", min: {few}, max: {len(options)}), '
-        if head not in limits or len(options) < 2:
-            raise Refused(f"modes {head!r}")
+        limits = self.how_many_modes(head, len(options))
+        if "by: " in limits:
+            self.that_player = 'Slot("chooser")'
         bodies = []
         for o in options:
             t = deepcopy(self)
@@ -847,7 +839,38 @@ class Text:
             else:
                 bodies.append(t.body(o))
             self.used_x |= t.used_x
-        return f"(modes: ({limits[head]}options: {listing(bodies)}))"
+        return f"(modes: ({limits}options: {listing(bodies)}))"
+
+    def how_many_modes(self, head: str, there: int) -> str:
+        """ "Choose one or more —" and the like, as the first parts of `Modes`."""
+        failed = Refused(f"modes {head!r}")
+        if there < 2:
+            raise failed
+        if self.spell and (m := MORE_MODES.fullmatch(head)):
+            name, least = paid(m[1]), "0" if m[2] == "any number" else "2"
+            if there != 2 and least == "2" or not name or not name[1]:
+                raise failed
+            return f'if_paid: (name: "{name[0]}", min: {least}, max: {there}), '
+        again = " You may choose the same mode more than once."
+        m = re.fullmatch(
+            r"(Choose|An opponent chooses) ([a-z ]+?)(?: —|\.)", head.replace(again, "")
+        )
+        if not m:
+            raise failed
+        few, most = {
+            "one or both": (1, 2), "one or more": (1, there), "any number": (0, there),
+        }.get(m[2], (0, 0))  # fmt: skip
+        if n := re.fullmatch(rf"(up to )?({NUM})", m[2]):
+            most = NUMBERS.get(n[2], 0)
+            few = 0 if n[1] else most
+        repeat = again in head
+        if not most or (most > there and not repeat) or (m[2] == "one or both" and there != 2):
+            raise failed
+        parts = ["by: Opponents"] if m[1] != "Choose" else []
+        parts += [f"min: {few}"] if few != 1 else []
+        parts += [f"max: {most}"] if most != 1 else []
+        parts += ["repeat: true"] if repeat else []
+        return "".join(p + ", " for p in parts)
 
     # ---- Costs ----
 
@@ -1513,7 +1536,7 @@ class Text:
     # ---- Triggers ----
 
     def trigger(self, text: str) -> str:
-        m = re.fullmatch(r"(When|Whenever|At) (.+)", text)
+        m = re.fullmatch(r"(When|Whenever|At) (.+)", text, re.S)
         if not m:
             raise Refused(text)
         rest, extra = m[2], ""
@@ -1525,7 +1548,7 @@ class Text:
                 rest, extra = rest.removesuffix(sentence), extra + meaning
         failed = Refused(f"trigger {text!r}")
         # Where the event ends isn't marked, since it can have commas of its own.
-        for comma in re.finditer(", ", rest):
+        for comma in re.finditer(", ", rest.partition("\n")[0]):
             event, effect = rest[: comma.start()], rest[comma.end() :]
             t = deepcopy(self)
             try:
@@ -1542,7 +1565,7 @@ class Text:
                 extra += "per_turn: 1, "
             only_if = ""
             if effect.startswith("if "):
-                for c in re.finditer(", ", effect):
+                for c in re.finditer(", ", effect.partition("\n")[0]):
                     u = deepcopy(t)
                     u.can_say_where = True
                     try:
@@ -6144,7 +6167,11 @@ class Parser:
         if '"' in cost or not effect:
             raise Refused(line)
         t = Text(self)
-        effect, extra = limits(t, effect)
+        if modes := re.fullmatch(r"(Choose [^.]+\.) (Activate [^\n]+)\n(.+)", effect, re.S):
+            _, extra = limits(t, f"{modes[1]} {modes[2]}")
+            effect = f"{modes[1]}\n{modes[3]}"
+        else:
+            effect, extra = limits(t, effect)
         paid, zone = t.cost(cost)
         returning = {
             "Return this card from your graveyard to your hand.": "Move(what: This, to: Hand)",
