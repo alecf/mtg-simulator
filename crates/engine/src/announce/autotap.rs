@@ -375,8 +375,17 @@ impl Game {
         for (i, c) in options.iter().enumerate() {
             let Choice::Activate { obj, ability } = *c else { continue };
             let a = self.activated(obj, ability as usize);
-            let simple =
-                a.cost == [Cost::Tap] && !changes && self.chars(obj).triggered().next().is_none();
+            // `mana_made` doesn't tell what else it does, such as damage.
+            let only_mana = |e: &Effect| {
+                matches!(
+                    e,
+                    Effect::AddMana(_) | Effect::AddManaTo { .. } | Effect::AddManaOf { .. }
+                )
+            };
+            let simple = a.cost == [Cost::Tap]
+                && !changes
+                && a.body.effects.iter().all(only_mana)
+                && self.chars(obj).triggered().next().is_none();
             let made = simple.then(|| self.mana_made(obj, p, a, &mut known)).flatten();
             let found = match made {
                 Some(made) => vec![(made, 0)],
@@ -696,17 +705,8 @@ impl Game {
         let mut made: BTreeMap<ObjId, (usize, Vec<Mana>)> = BTreeMap::new();
         for c in options {
             let Choice::Activate { obj, ability } = *c else { continue };
-            let mut a = Activated::clone(self.activated(obj, ability as usize));
-            // What a painland does besides makes no difference here.
-            let matters = |e: &&Effect| {
-                !matches!(
-                    e,
-                    Effect::Damage { .. } | Effect::LoseLife { .. } | Effect::GainLife { .. }
-                )
-            };
-            let effects = a.body.effects.iter().filter(matters).cloned().collect();
-            Arc::make_mut(&mut a.body).effects = effects;
-            let all = self.mana_made(obj, f.player, &a, &mut known);
+            let a = self.activated(obj, ability as usize);
+            let all = self.mana_made(obj, f.player, a, &mut known);
             let Some(all) = all.filter(|_| a.cost.contains(&Cost::Tap)) else { return true };
             let most = made.entry(obj).or_default();
             most.0 = most.0.max(all.len());
