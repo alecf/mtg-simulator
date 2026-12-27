@@ -36,7 +36,7 @@ KIND = re.compile(
     rf"(?:(?P<p>\d+|X)/(?P<t>\d+|X) )?(?:(?P<colors>{COLOR_WORDS}(?:(?:, |,? and ){COLOR_WORDS})*|"
     r"colorless) )?(?P<legend2>legendary )?(?P<snow2>snow )?(?P<names>(?:[A-Z][\w'-]* )*)"
     r"(?P<types>(?:(?:artifact|enchantment|creature|land|snow) )*)tokens?"
-    r"(?: named (?P<name>(?:~'s |[A-Z])[\w' ,-]*?))?(?P<all> that's all colors)?"
+    r"(?: named (?P<name>(?:~'s |[A-Z])(?:(?! for each )[\w' ,-])*?))?(?P<all> that's all colors)?"
     r"(?P<rest>(?: (?:with|that's|that are|for each|equal to|under|attached) .+)?)"
 )
 #: What can follow the description of a token, from the last to the first.
@@ -147,7 +147,7 @@ def definition(t: Text, m: re.Match[str], name: str | None, held: str, more: str
         held = re.sub(rf"\b{re.escape(name)}\b", "~", held)
         more = more and re.sub(rf"\b{re.escape(name)}\b", "~", more)
     has: list[str] = []
-    attaches = "Equipment" in kinds or "Aura" in kinds
+    attaches = '"Equipment"' in kinds or '"Aura"' in kinds
     for said in (held, more):
         if said:
             if GIVER in said:
@@ -166,7 +166,8 @@ def definition(t: Text, m: re.Match[str], name: str | None, held: str, more: str
     parts.append(f"types: {listing(types)}")
     if kinds:
         parts.append(f"subtypes: {listing(kinds)}")
-    if ("Creature" in types) != bool(m["p"]):
+    # A Vehicle has a size, too, if it isn't a creature. [CR 301.7a]
+    if ("Creature" in types) != bool(m["p"]) and not (m["p"] and '"Vehicle"' in kinds):
         # Its own ability says how big it is.
         given = [
             d
@@ -249,17 +250,28 @@ def copied(t: Text, p: str) -> str:
     return found
 
 
-@rule(r"for each ([^,]+), (create|put|draw|you gain|you lose|scry|target) (.+)")
+@rule(rf"for each ([^,]+), ((?:{PLAYER} )?(?:create|draw|gain|lose|scry|mill)s? .+)")
 def for_each_create(t: Text, m: re.Match[str]) -> list[str]:
-    """ "For each creature you control, create a token that's a copy of it"."""
-    if m[2] != "create" or not re.fullmatch(
-        r"(?:a|one) token that's a copy of (?:it|that \w+)(?:, except .+)?", m[3]
+    """ "For each creature you control, create a token that's a copy of it", or a Treasure token."""
+    n = re.fullmatch(
+        r"create (?:a|one) token that's a copy of (?:it|that \w+)(?:, except (.+))?", m[2]
+    )
+    if n:
+        what = t.all_these(m[1])
+        but = f", except: {exceptions(t, n[1])}" if n[1] else ""
+        return [f"Create(token: CopyOf(of: {what}{but}))"]
+    # Each of them could be meant, or its controller. "That token" could be, too.
+    if re.search(
+        r"\b(?:it|its|that|them|their|they|those|this way|for each|X|then|and|target)\b", m[2]
     ):
         raise Refused(m[0])
-    n = re.fullmatch(r".+? copy of (?:it|that \w+)(?:, except (.+))?", m[3])
-    what = t.all_these(m[1])
-    but = f", except: {exceptions(t, n[1])}" if n and n[1] else ""
-    return [f"Create(token: CopyOf(of: {what}{but}))"]
+    does = re.sub(r"^you (?=create)", "", m[2])
+    return t.clause(f"{does} for each {m[1]}")
+
+
+@rule(r"you may (create [^\"]+\. (?:It has|They have) \".+\"\.?)")
+def may_create(t: Text, m: re.Match[str]) -> list[str]:
+    return [f"May(then: {listing(t.clause(m[1]))})"]
 
 
 @rule(r"(create .+? token) or (an? .+? token)")
