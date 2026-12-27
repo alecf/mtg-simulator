@@ -169,6 +169,36 @@ def name_later(found: list[str], more_: list[str]) -> list[str]:
     return found
 
 
+def moved_for_later(found: list[str], more_: list[str]) -> list[str]:
+    """What waits for a later time has to know the cards as what they became where they were put:
+    "Put it onto the battlefield. Sacrifice it at the beginning of the next end step". [CR 400.7]"""
+    later = [i for i, x in enumerate(more_) if x.startswith("Delayed(")]
+    for name in dict.fromkeys(re.findall(r'Slot\("([^"]+)"\)', str([more_[i] for i in later]))):
+        moving = f'Move(what: Slot("{name}"), '
+        for n, text in enumerate(found):
+            at = text.find(moving)
+            while at >= 0:
+                end = closing(text, at + len("Move("))
+                move = text[at:end]
+                if m := re.search(r', slot: "([^"]+)"$', move):
+                    for i in later:
+                        more_[i] = more_[i].replace(f'Slot("{name}")', f'Slot("{m[1]}")')
+                else:
+                    text = f'{move}, slot: "{name}"'.join((text[:at], text[end:]))
+                at = text.find(moving, at + 1)
+            found = [*found[:n], text, *found[n + 1 :]]
+    return found
+
+
+def closing(text: str, at: int) -> int:
+    """Where the bracket that is open at `at` closes."""
+    depth = 1
+    while depth:
+        depth += {"(": 1, ")": -1}.get(text[at], 0)
+        at += 1
+    return at - 1
+
+
 def all_named(parser: object, abilities: list[str]) -> list[str]:
     """No card may speak of something that wasn't noted before."""
     for text in abilities:
@@ -198,6 +228,7 @@ def one_is_asked(parser: object, abilities: list[str]) -> list[str]:
 
 AFTER.append(after)
 NAMED_LATER.append(name_later)
+NAMED_LATER.append(moved_for_later)
 TOGETHER.append(all_named)
 TOGETHER.append(one_is_asked)
 
