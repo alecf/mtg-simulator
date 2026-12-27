@@ -12,7 +12,7 @@ use crate::{
     event::{Event, Move, MoveCause, simple_move},
     face_down::{MORPH, as_cast},
     frame::Frame,
-    kinds::Has,
+    kinds::{Has, Kinds},
     limits::{Timing, all_of},
     resolve::{Run, put_counters},
     state::*,
@@ -763,8 +763,12 @@ impl Game {
         cants: &[(Scope, &Cant)],
     ) -> Vec<Choice> {
         let mut out = vec![];
-        for obj in self.usable_by(p) {
+        for obj in self.usable_by(p).filter(|o| self.kinds(*o).meets(Kinds::USABLE)) {
             for (i, a) in self.chars(obj).activated() {
+                // What is quickly seen comes first.
+                if a.sorcery_speed && !sorcery_time || !self.obj(obj).works_in(a.zone) {
+                    continue;
+                }
                 let which = self.chars(obj).ability_id(i);
                 let mut scope = Scope::new(obj, p).given(which).paying(Paying::activating(
                     a,
@@ -783,7 +787,6 @@ impl Game {
                     scope.x = least.unwrap_or_else(|| self.count(x, &scope)) as i32;
                 }
                 if !a.is_mana_ability()
-                    && (sorcery_time || !a.sorcery_speed)
                     && (!a.is_loyalty() || sorcery_time && self.may_use_loyalty(p, obj))
                     && self.may_use(&scope, i, a)
                     && !self.is_forbidden(cants, &scope, true)
@@ -810,7 +813,7 @@ impl Game {
     /// Mana abilities that can be activated only with priority. [CR 602.5e]
     pub(crate) fn instant_mana(&self, p: PlayerId, means: &Means) -> Vec<Choice> {
         let mut out = vec![];
-        for obj in self.usable_by(p) {
+        for obj in self.usable_by(p).filter(|o| self.kinds(*o).meets(Kinds::MANA)) {
             // [CR 304.5]
             for (i, a) in self.chars(obj).activated().filter(|(_, a)| a.as_instant) {
                 let scope = Scope::new(obj, p).paying(Paying::MANA);
@@ -838,6 +841,7 @@ impl Game {
         let leaders = self.command.iter().filter(there).filter(move |o| self.obj(**o).owner == p);
         let anybodys = move |o: &ObjId| {
             self.obj(*o).controller != Some(p)
+                && self.kinds(*o).meets(Kinds::MANA.and(Kinds::USABLE))
                 && self.chars(*o).activated().any(|(_, a)| a.anybody)
                 && self.in_range(p, (*o).into())
         };
@@ -2159,6 +2163,8 @@ impl Game {
             self.player(*p).lost == Some(LossReason::Conceded) && before.player(*p).lost.is_none()
         };
         let conceded: Vec<_> = self.each_seat().filter(conceded).collect();
+        // The cards can be others in a sampled game.
+        let others = !Arc::ptr_eq(&self.cards, &before.cards);
         *self = Game {
             log: std::mem::take(&mut self.log),
             decisions: self.decisions,
@@ -2167,8 +2173,9 @@ impl Game {
             shufflers: std::mem::take(&mut self.shufflers),
             ..Arc::unwrap_or_clone(before)
         };
-        // The cards can be others in a sampled game.
-        self.objects.unsettle();
+        if others {
+            self.objects.unsettle();
+        }
         self.apply_layers();
         for player in conceded {
             self.commit(vec![Event::LoseGame { player, reason: LossReason::Conceded }]);
@@ -3192,8 +3199,18 @@ impl Game {
         let changers = self.cost_changers();
         let cheaper = changers.costs.iter().any(|(_, _, c)| matches!(c.by, Adjust::Less { .. }));
         let mut known = Producers::new();
-        for obj in self.usable_by(p).filter(|o| !in_sight || !self.obj(*o).zone.is_hidden()) {
+        let usable = self.usable_by(p).filter(|o| self.kinds(*o).meets(Kinds::MANA));
+        for obj in usable.filter(|o| !in_sight || !self.obj(*o).zone.is_hidden()) {
+            let o = self.obj(obj);
             for (i, a) in self.chars(obj).activated() {
+                // What is quickly seen comes first.
+                if o.tapped && a.cost.contains(&Cost::Tap)
+                    || !o.works_in(a.zone)
+                    || a.as_instant
+                    || !a.is_mana_ability()
+                {
+                    continue;
+                }
                 let this = (obj, i as u32);
                 // Not again before it has resolved. [CR 605.3c]
                 let busy = |f: &Frame| matches!(f, Frame::ManaAbility(m) if (m.obj, m.which) == (this.0, self.chars(this.0).ability_id(this.1 as usize)));
@@ -3201,9 +3218,7 @@ impl Game {
                     Scope::new(obj, p).paying(Paying::activating(a, self.chars(obj), Some(i)));
                 // Everything but the mana has to be payable already.
                 let rest = |c: &Cost| self.can_pay_one(p, c, &scope);
-                if a.is_mana_ability()
-                    && !a.as_instant
-                    && !self.frames.iter().any(busy)
+                if !self.frames.iter().any(busy)
                     && self.may_use(&scope, i, a)
                     && !self.is_forbidden(&cants, &scope, true)
                     && a.cost.iter().all(rest)
@@ -3222,7 +3237,9 @@ impl Game {
         }
         // The mana for one may come from others: add those that can be paid for with
         // the ones found so far, until there are no more.
-        let mut found = vec![false; makers.len()];
+        // Most only have to be tapped, which has been looked at.
+        let only_tap = |m: &Maker| m.ability.cost == [Cost::Tap] && changers.costs.is_empty();
+        let mut found: Vec<bool> = makers.iter().map(only_tap).collect();
         loop {
             let these = makers.iter().zip(&found).filter(|(_, f)| **f).map(|(m, _)| m);
             let choice = |m: &Maker| Choice::Activate { obj: m.this.0, ability: m.this.1 };
