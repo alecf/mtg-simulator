@@ -1,0 +1,20 @@
+// Sneak Attack | a55cd7cc
+(name: "Sneak Attack", mana_cost: "{3}{R}", types: [Enchantment], abilities: [Activated(cost: [Mana("{R}")], body: (effects: [Choose(from: [Type(Creature), In(Hand), OwnedBy(You)], min: N(0), slot: "it"), Move(what: Slot("it"), to: Battlefield, slot: "it 2"), Lasting(what: Slot("it 2"), does: [Gain([Keyword(Haste)])], until: Forever), Delayed(ability: (when: Step(step: End, whose: Players), body: (effects: [Sacrifice(who: You, what: [Among(Slot("it 2"))])])))]))])
+
+- until the end
+me: Sneak Attack
+me hand: Hill Giant; Shock; Memnite
+activate Sneak Attack -> Hill Giant
+= me untapped 19
+attack Hill Giant
+= opp life 17
+to my end
+= me board Sneak Attack
+= me graveyard Hill Giant
+= me hand Memnite; Shock
+
+- nothing
+me: Sneak Attack
+me hand: Hill Giant
+activate Sneak Attack -> none
+= me hand Hill Giant

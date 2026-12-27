@@ -1,0 +1,37 @@
+// Archdruid's Charm | 09ffaf2d
+(name: "Archdruid's Charm", mana_cost: "{G}{G}{G}", types: [Instant], abilities: [Spell(modes: (options: [(effects: [Search(what: [OneOf([Type(Creature), Type(Land)])], slot: "it"), Reveal(what: Slot("it")), If(cond: Is(Slot("it"), [Type(Land)]), then: [Move(what: Slot("it"), to: Battlefield, tapped: true)], or_else: [Move(what: Slot("it"), to: Hand)]), Shuffle()]), (targets: [(what: [Type(Creature), ControlledBy(You)]), (what: [Type(Creature), Not(ControlledBy(You))])], effects: [PutCounters(kind: "+1/+1", on: Target(0)), Damage(source: Target(0), to: Target(1), amount: Power(Target(0)))]), (targets: [(what: [OneOf([Type(Artifact), Type(Enchantment)])])], effects: [Move(what: Target(0), to: Exile)])]))])
+
+- a land
+me hand: Archdruid's Charm
+me library: Hill Giant; Maze's End; Shock
+cast Archdruid's Charm -> Maze's End
+= me board Maze's End
+= Maze's End tapped
+
+- shuffled
+me hand: Archdruid's Charm
+me library: Shock; Shock; Hill Giant
+cast Archdruid's Charm -> Hill Giant
+= me top Wastes
+
+- a creature
+me hand: Archdruid's Charm
+me library: Hill Giant; Maze's End
+cast Archdruid's Charm -> Hill Giant
+= me hand Hill Giant
+= me board none
+= opp saw Hill Giant
+
+- damage
+me: Hill Giant
+opp: Air Elemental
+me hand: Archdruid's Charm
+cast Archdruid's Charm -> mode 2
+= Hill Giant 4/4
+= opp board none
+
+- exile
+me hand: Archdruid's Charm
+opp: Mind Stone; Hill Giant
+cast Archdruid's Charm -> mode 3; Mind Stone
+= opp exile Mind Stone

@@ -1,0 +1,26 @@
+// The Second Doctor | 59ad98c3
+(name: "The Second Doctor", mana_cost: "{2}{W}{U}", supertypes: [Legendary], types: [Creature], subtypes: ["Time Lord", "Doctor"], power: 2, toughness: 4, abilities: [HandSize(who: Players, to: Unlimited), Triggered(when: Step(step: End, whose: You), body: (effects: [ForEach(what: Players, slot: "they", do: [May(who: Slot("they"), then: [Draw(who: Slot("they")), If(cond: Is(Slot("they"), [Opponent]), then: [Rules(rules: [Cant(what: Attack(what: [ControlledBy(Slot("they"))], whom: Each([You, All([ControlledBy(You)])])))], until: EndOfNextTurn(Slot("they")))])])])]))])
+
+- drawn
+me: The Second Doctor
+me hand: 9 Shock
+opp: Hill Giant
+to my end -> yes; yes
+= me hand 9 Shock; Wastes
+= opp hand Wastes
+to opp combat
+= opp cant attack Hill Giant
+to my main
+= me hand 9 Shock; 2 Wastes
+to my end -> no; no
+to opp combat
+= opp can attack Hill Giant
+
+- declined
+me: The Second Doctor
+opp: Hill Giant
+to my end -> yes; no
+= me hand Wastes
+= opp hand none
+to opp combat
+= opp can attack Hill Giant

@@ -1,0 +1,24 @@
+// Sting, the Glinting Dagger | c51da891
+(name: "Sting, the Glinting Dagger", mana_cost: "{2}", supertypes: [Legendary], types: [Artifact], subtypes: ["Equipment"], abilities: [Static(what: [Among(Host(This))], does: [Boost(power: N(1), toughness: N(1)), Gain([Keyword(Haste)])]), Triggered(when: Step(step: BeginCombat, whose: Players), body: (effects: [Untap(Host(This))])), Static(what: [Among(Host(This)), OneOf([BlockingWhat(All([OneOf([Subtype("Goblin"), Subtype("Orc")])])), BlockedByWhat(All([OneOf([Subtype("Goblin"), Subtype("Orc")])]))])], does: [Gain([Keyword(FirstStrike)])]), Named(word: Equip, cost: [Mana("{2}")])])
+
+- blocked by a Goblin
+me: Memnite; Sting, the Glinting Dagger (on Memnite)
+opp: Goblin Piker
+attack Memnite | Goblin Piker blocks Memnite
+= me board Memnite; Sting, the Glinting Dagger
+= opp board none
+
+- blocked by something else
+me: Memnite; Sting, the Glinting Dagger (on Memnite)
+opp: Grizzly Bears
+attack Memnite | Grizzly Bears blocks Memnite
+= me board Sting, the Glinting Dagger
+= opp board none
+
+- blocking an Orc
+me: Memnite; Sting, the Glinting Dagger (on Memnite)
+opp: Ironclaw Orcs
+start: opp main
+opp attack Ironclaw Orcs | Memnite blocks Ironclaw Orcs
+= me board Memnite; Sting, the Glinting Dagger
+= opp board none

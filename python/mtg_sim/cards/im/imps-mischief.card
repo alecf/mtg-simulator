@@ -1,0 +1,18 @@
+// Imp's Mischief | a5e8d752
+(name: "Imp's Mischief", mana_cost: "{1}{B}", types: [Instant], abilities: [Spell(targets: [(what: [In(Stack), Spell, TargetCount(Eq, 1)])], effects: [ChangeTargets(what: Target(0), how: All), LoseLife(who: You, amount: ManaValue(Target(0)))])])
+
+- a spell
+me: Hill Giant
+opp: Craw Wurm
+me hand: Imp's Mischief
+opp hand: Murder
+opp cast Murder -> Hill Giant ...
+cast Imp's Mischief -> Craw Wurm
+= opp board none
+= me life 17
+
+- not abilities
+me hand: Imp's Mischief
+opp: Prodigal Sorcerer
+opp activate Prodigal Sorcerer -> me ...
+= me cant cast Imp's Mischief

@@ -1,0 +1,14 @@
+// End the Festivities | 189541e1
+(name: "End the Festivities", mana_cost: "{R}", types: [Sorcery], abilities: [Spell(effects: [Damage(to: Each([Opponents, All([OneOf([Type(Creature), Type(Planeswalker)]), ControlledBy(Opponents)])]), amount: N(1))])])
+
+- one each
+me: Memnite
+opp: Memnite; Hill Giant; Jace Beleren
+me hand: End the Festivities
+cast End the Festivities
+= opp life 19
+= me life 20
+= me board Memnite
+= opp board Hill Giant; Jace Beleren
+= Hill Giant damage 1
+= Jace Beleren loyalty 2

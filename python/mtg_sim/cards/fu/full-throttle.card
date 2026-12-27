@@ -1,0 +1,22 @@
+// Full Throttle | 9adc75e4
+(name: "Full Throttle", mana_cost: "{4}{R}{R}", types: [Sorcery], abilities: [Spell(effects: [Extra(what: [Combat, Combat]), Delayed(ability: (when: Step(step: BeginCombat, whose: Players), body: (effects: [Untap(All([Type(Creature), Attacked]))])), this_turn: true)])])
+
+- two more attacks
+me: Hill Giant; Memnite (tapped)
+me hand: Full Throttle
+cast Full Throttle
+attack Hill Giant ...
+attack Hill Giant ...
+attack Hill Giant
+= opp life 11
+= Memnite tapped
+= Hill Giant tapped
+
+- not in the next turn
+me: Hill Giant (tapped)
+opp: Memnite
+me hand: Full Throttle
+cast Full Throttle
+to opp main
+opp attack Memnite
+= me life 19
