@@ -13,11 +13,21 @@ note = "Meaning; granting abilities is 113.10 and 613.1f."
 ["113.1b"]
 hash = "38e268327fd1"
 status = "implemented"
+code = [
+  "crates/engine/src/limits.rs::players_have",
+]
+tests = [
+  "crates/cards/tests/rules/odds.rs::what_players_have",
+  "crates/cards/tests/rules/protecting.rs::a_player_with_hexproof",
+]
 
 ["113.1c"]
 hash = "9b99a0e07bd0"
 status = "definitional"
 note = "Meaning; the objects are described in 602.2a and 603.3."
+code = [
+  "crates/engine/src/state.rs::new",
+]
 
 ["113.2"]
 hash = "fedda43b96ab"
@@ -40,6 +50,13 @@ note = "Such costs are abilities (Ability::AdditionalCost and others); paying th
 ["113.2c"]
 hash = "77f88e5ec52f"
 status = "implemented"
+code = [
+  "crates/engine/src/view.rs",
+]
+tests = [
+  "crates/cards/tests/rules/combat_keywords.rs::having_it_twice",
+  "crates/cards/tests/rules/layer_corners.rs::gifts_are_different_abilities",
+]
 
 ["113.2d"]
 hash = "877bd0b5ebc1"
@@ -50,136 +67,393 @@ note = "Kinds of effects; see 609, 610, 611, 614, and 615."
 hash = "0590d9eaffa2"
 status = "definitional"
 note = "Introduces the four kinds of abilities."
+code = [
+  "crates/engine/src/card.rs::def",
+]
 
 ["113.3a"]
 hash = "70364b79fb07"
 status = "implemented"
+code = [
+  "crates/engine/src/card.rs::def",
+  "crates/engine/src/view.rs::spells",
+]
+tests = [
+  "crates/cards/tests/rules/libraries.rs::revealing_cards_from_a_library",
+]
 
 ["113.3b"]
 hash = "4f8f4b21cc57"
 status = "implemented"
+code = [
+  "crates/engine/src/card.rs::hand",
+]
+tests = [
+  "crates/cards/tests/rules/abilities.rs::activating_an_ability",
+]
 
 ["113.3c"]
 hash = "c5b2b4b31f54"
 status = "implemented"
+code = [
+  "crates/engine/src/card.rs::battlefield",
+]
+tests = [
+  "crates/cards/tests/rules/abilities.rs::copying_an_ability",
+  "crates/cards/tests/rules/triggers.rs::enters_the_battlefield",
+]
 
 ["113.3d"]
 hash = "bed50251baa7"
 status = "implemented"
+code = [
+  "crates/engine/src/card.rs::everybody",
+]
+tests = [
+  "crates/cards/tests/rules/layers.rs::a_creature_becomes_white_and_then_red",
+]
 
 ["113.4"]
 hash = "6f3cb5347112"
 status = "implemented"
+code = [
+  "crates/engine/src/card.rs::adds_mana",
+]
+tests = [
+  "crates/cards/tests/rules/abilities.rs::mana_abilities_resolve_at_once",
+]
 
 ["113.5"]
 hash = "13fa3c306ae8"
 status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::is_characteristic",
+]
+tests = [
+  "crates/cards/tests/rules/planeswalkers.rs::when_loyalty_abilities_can_be_activated",
+]
 
 ["113.6"]
 hash = "f5a9040190d5"
 status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::usable_by",
+  "crates/engine/src/card.rs::def",
+  "crates/engine/src/card.rs::hand",
+  "crates/engine/src/layers.rs::has_effects_elsewhere",
+  "crates/engine/src/limits.rs::working",
+  "crates/engine/src/limits.rs::working_among",
+  "crates/engine/src/replace.rs::shields",
+  "crates/engine/src/state.rs::works_in",
+]
+tests = [
+  "crates/cards/tests/rules/commander.rs::only_its_owner_can_cast_it",
+  "crates/cards/tests/rules/replacing.rs::from_anywhere",
+  "crates/cards/tests/rules/small_words.rs::an_ability_of_a_spell_on_the_stack",
+  "crates/cards/tests/rules/triggers.rs::abilities_work_on_the_battlefield",
+  "crates/cards/tests/rules/unnoticed.rs::a_commander_at_home",
+]
 
 ["113.6a"]
 hash = "f0a22982ed59"
 status = "implemented"
+code = [
+  "crates/engine/src/layers.rs::active",
+]
+tests = [
+  "crates/cards/tests/rules/layers.rs::abilities_that_define_characteristics",
+]
 
 ["113.6b"]
 hash = "ce5bb9717364"
 status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::usable_by",
+  "crates/engine/src/card.rs::def",
+  "crates/engine/src/card.rs::hand",
+  "crates/engine/src/card.rs::within",
+  "crates/engine/src/limits.rs::working_among",
+  "crates/engine/src/replace.rs::prepare",
+]
+tests = [
+  "crates/cards/tests/rules/commander.rs::abilities_in_the_command_zone",
+  "crates/cards/tests/rules/more_ways.rs::an_ability_in_exile",
+  "crates/cards/tests/rules/outside.rs::retriever_phoenix",
+  "crates/cards/tests/rules/wanted_costs.rs::less_from_the_command_zone",
+  "crates/cards/tests/rules/wanted_ways.rs::said_from_a_graveyard",
+  "crates/cards/tests/rules/x.rs::a_trigger_in_the_graveyard",
+]
 
 ["113.6c"]
 hash = "9003f2df6741"
 status = "implemented"
+code = [
+  "crates/engine/src/card.rs::everybody",
+]
+tests = [
+  "crates/cards/tests/rules/odds.rs::grist_is_an_insect_elsewhere",
+]
 
 ["113.6d"]
 hash = "3f92493516d6"
 status = "implemented"
+code = [
+  "crates/engine/src/card.rs::this_one",
+  "crates/engine/src/limits.rs::affects",
+]
+tests = [
+  "crates/cards/tests/rules/totals.rs::less_for_each_card",
+]
 
 ["113.6e"]
 hash = "7bd7e0b478ce"
 status = "implemented"
+code = [
+  "crates/engine/src/card.rs::def",
+  "crates/engine/src/limits.rs::affects",
+  "crates/engine/src/limits.rs::may_be_cast_now",
+]
+tests = [
+  "crates/cards/tests/rules/face_down.rs::cast_face_down_while_searching",
+  "crates/cards/tests/rules/libraries.rs::casting_a_card_while_searching",
+  "crates/cards/tests/rules/limits.rs::only_at_some_time",
+]
 
 ["113.6f"]
 hash = "1fd2f3b2c3ee"
 status = "implemented"
+code = [
+  "crates/engine/src/card.rs::def",
+  "crates/engine/src/limits.rs::own_permits",
+]
+tests = [
+  "crates/cards/tests/rules/corners.rs::castable_from_one_zone_on_a_condition",
+  "crates/cards/tests/rules/permissions.rs::casting_a_card_from_the_graveyard_or_exile",
+]
 
 ["113.6g"]
 hash = "848fdf7a8f85"
 status = "implemented"
+code = [
+  "crates/engine/src/card.rs::zero",
+  "crates/engine/src/limits.rs::cant_be_copied",
+  "crates/engine/src/limits.rs::cant_happen",
+]
+tests = [
+  "crates/cards/tests/rules/limits.rs::a_spell_that_cant_be_countered",
+  "crates/cards/tests/rules/more_ways.rs::a_spell_that_cant_be_copied",
+]
 
 ["113.6h"]
 hash = "48e0697a38d4"
 status = "implemented"
+code = [
+  "crates/engine/src/replace.rs::own_shields",
+]
+tests = [
+  "crates/cards/tests/rules/entering.rs::enters_tapped",
+]
 
 ["113.6i"]
 hash = "71269314c936"
 status = "implemented"
+code = [
+  "crates/engine/src/card.rs::zero",
+  "crates/engine/src/limits.rs::can_get",
+  "crates/engine/src/limits.rs::cant_happen",
+]
+tests = [
+  "crates/cards/tests/rules/entering.rs::counters_that_cant_be_put",
+]
 
 ["113.6j"]
 hash = "c199e651055d"
 status = "implemented"
+code = [
+  "crates/engine/src/card.rs::hand",
+  "crates/engine/src/state.rs::works_in",
+]
+tests = [
+  "crates/cards/tests/rules/x.rs::an_ability_in_the_hand",
+]
 
 ["113.6k"]
 hash = "4727b07b4bb1"
 status = "implemented"
+code = [
+  "crates/engine/src/trigger.rs::trigger_sources",
+]
+tests = [
+  "crates/cards/tests/rules/examples.rs::both_conditions_of_absolver_thrull",
+  "crates/cards/tests/rules/x.rs::a_trigger_on_being_milled",
+]
 examples = [
-  { hash = "746bb3a91d03", tests = [] },
+  { hash = "746bb3a91d03", tests = ["crates/cards/tests/rules/examples.rs::both_conditions_of_absolver_thrull"] },
 ]
 
 ["113.6m"]
 hash = "40a07e2a6aa1"
 status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::payment_candidates",
+  "crates/engine/src/state.rs::works_in",
+]
+tests = [
+  "crates/cards/tests/rules/abilities.rs::an_ability_in_the_graveyard",
+  "crates/cards/tests/rules/x.rs::exiling_itself_from_the_graveyard",
+]
 examples = [
-  { hash = "e6e47b324d26", tests = [] },
+  { hash = "e6e47b324d26", tests = ["crates/cards/tests/rules/abilities.rs::an_ability_in_the_graveyard"] },
 ]
 
 ["113.6n"]
 hash = "0b55255764a3"
 status = "implemented"
+code = [
+  "crates/engine/src/card.rs::def",
+  "crates/engine/src/decks.rs",
+]
+tests = [
+  "crates/cards/tests/rules/decks.rs::cards_with_a_limit_of_their_own",
+  "crates/cards/tests/rules/decks.rs::commanders_that_break_the_rules",
+]
 
 ["113.6p"]
 hash = "ae500473246c"
 status = "implemented"
+code = [
+  "crates/engine/src/limits.rs::working",
+  "crates/engine/src/state.rs::works_in",
+]
+tests = [
+  "crates/cards/tests/rules/conspiracies.rs::never_leaving",
+  "crates/cards/tests/rules/planes.rs::what_a_plane_does",
+  "crates/cards/tests/rules/schemes.rs::activated_abilities",
+  "crates/cards/tests/rules/vanguards.rs::abilities_in_the_command_zone",
+]
 
 ["113.7"]
 hash = "08dedbe51a4e"
 status = "implemented"
+code = [
+  "crates/engine/src/card.rs::holds",
+  "crates/engine/src/card.rs::you",
+  "crates/engine/src/eval.rs",
+  "crates/engine/src/limits.rs::as_an_ability",
+  "crates/engine/src/observe.rs",
+  "crates/engine/src/state.rs::new",
+]
+tests = [
+  "crates/cards/tests/rules/abilities.rs::activating_an_ability",
+  "crates/cards/tests/rules/details.rs::the_source_of_an_ability_on_the_stack",
+  "crates/cards/tests/rules/found_reading.rs::an_ability_of_a_spell_is_no_spell",
+  "crates/cards/tests/rules/wanted_costs.rs::abilities_by_their_source",
+]
 
 ["113.7a"]
 hash = "dcc5cee86ae5"
 status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::only",
+  "crates/engine/src/announce.rs::step_mana_ability",
+]
+tests = [
+  "crates/cards/tests/rules/abilities.rs::an_ability_whose_source_is_gone",
+  "crates/cards/tests/rules/abilities.rs::the_card_is_no_longer_there",
+  "crates/cards/tests/rules/planeswalkers.rs::the_last_loyalty",
+  "crates/cards/tests/rules/spells.rs::last_known_information",
+  "crates/cards/tests/rules/zones.rs::what_is_on_the_stack",
+]
 
 ["113.8"]
 hash = "f3eefabd078b"
 status = "implemented"
+code = [
+  "crates/engine/src/trigger.rs::notice_triggers",
+]
+tests = [
+  "crates/cards/tests/rules/planes.rs::the_planeswalking_ability",
+  "crates/cards/tests/rules/x.rs::a_trigger_in_the_graveyard",
+  "crates/cards/tests/rules/x.rs::who_controls_a_waiting_trigger",
+]
 
 ["113.9"]
 hash = "ed30d7b6d748"
 status = "implemented"
+code = [
+  "crates/engine/src/card.rs::holds",
+]
+tests = [
+  "crates/cards/tests/rules/abilities.rs::countering_an_ability",
+]
 
 ["113.10"]
 hash = "2e7f007dac2e"
 status = "implemented"
+code = [
+  "crates/engine/src/card.rs::itself",
+]
+tests = [
+  "crates/cards/tests/rules/layers.rs::imprisoned_in_the_moon",
+  "crates/cards/tests/rules/layers.rs::losing_all_abilities",
+  "crates/cards/tests/rules/second_look.rs::gaining_what_was_lost",
+]
 
 ["113.10a"]
 hash = "0640e65cb80e"
 status = "implemented"
+code = [
+  "crates/engine/src/layers.rs::modify",
+]
+tests = [
+  "crates/cards/tests/rules/characteristics.rs::limits_of_abilities_given",
+]
 
 ["113.10b"]
 hash = "928f1fd01384"
 status = "implemented"
+code = [
+  "crates/engine/src/card.rs::itself",
+  "crates/engine/src/layers.rs::modify",
+]
+tests = [
+  "crates/cards/tests/rules/layers.rs::flying_counters",
+  "crates/cards/tests/rules/second_look.rs::nothing_devours_food_any_more",
+  "crates/cards/tests/rules/wanted.rs::one_landwalk_is_lost",
+]
 
 ["113.10c"]
 hash = "c7575cd68aba"
 status = "implemented"
+code = [
+  "crates/engine/src/layers.rs::apply_layer",
+]
+tests = [
+  "crates/cards/tests/rules/layers.rs::gaining_and_losing_flying",
+]
 
 ["113.11"]
 hash = "d9674a77b8ae"
 status = "implemented"
+code = [
+  "crates/engine/src/card.rs::itself",
+  "crates/engine/src/layers.rs::begin_lasting",
+  "crates/engine/src/view.rs::gain",
+  "crates/engine/src/view.rs::tap_for",
+]
+tests = [
+  "crates/cards/tests/rules/layers.rs::abilities_a_creature_cant_have",
+]
 
 ["113.12"]
 hash = "86576b003f48"
 status = "implemented"
+code = [
+  "crates/engine/src/layers.rs::modify",
+]
+tests = [
+  "crates/cards/tests/rules/characteristics.rs::petroglyphs",
+]
 examples = [
-  { hash = "080989bc5635", tests = [] },
+  { hash = "080989bc5635", tests = ["crates/cards/tests/rules/characteristics.rs::petroglyphs"] },
 ]

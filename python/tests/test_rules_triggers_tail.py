@@ -19,7 +19,7 @@ PARSER = Parser(["Aura", "Bear", "Elf", "Goblin", "Human", "Soldier", "Warrior",
     [
         (
             "Whenever another nontoken Elf or Goblin you control dies",
-            'what: [Not(Token), OneOf([Subtype("Elf"), Subtype("Goblin")]), ControlledBy(You), Other]',
+            'what: [OneOf([Subtype("Elf"), Subtype("Goblin")]), Not(Token), ControlledBy(You), Other]',
         ),
         (
             "Whenever another Warrior your team controls enters",

@@ -3,68 +3,213 @@
 ["121.1"]
 hash = "bc2b21bae045"
 status = "implemented"
+code = [
+  "crates/engine/src/card.rs::holds",
+  "crates/engine/src/event.rs",
+]
+tests = [
+  "crates/cards/tests/rules/turns.rs::draw_step_draws_before_priority",
+  "crates/cards/tests/rules/wanted_too.rs::a_card_drawn_this_turn",
+  "crates/cards/tests/rules/wanted_too.rs::every_draw_but_the_first",
+]
 
 ["121.2"]
 hash = "baba43bc959a"
 status = "implemented"
+code = [
+  "crates/engine/src/frame.rs",
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/bonding_keywords.rs::only_the_first_card",
+  "crates/cards/tests/rules/fine_points.rs::the_first_draw_of_the_draw_step",
+  "crates/cards/tests/rules/hidden_keywords.rs::dredging_twice",
+  "crates/cards/tests/rules/small_words.rs::the_first_card_of_the_draw_step",
+  "crates/cards/tests/rules/spells.rs::everyone_draws",
+  "crates/cards/tests/rules/triggers.rs::drawing_cards",
+]
 
 ["121.2a"]
 hash = "8a6f5354fab7"
 status = "implemented"
+code = [
+  "crates/engine/src/card.rs::def",
+  "crates/engine/src/event.rs",
+  "crates/engine/src/event.rs::apply",
+  "crates/engine/src/frame.rs::step",
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/interactions.rs::one_card_becomes_two_becomes_one",
+  "crates/cards/tests/rules/making.rs::alms_collector",
+  "crates/cards/tests/rules/making.rs::drawing_more_cards",
+  "crates/cards/tests/rules/making.rs::drawing_more_in_the_draw_step",
+  "crates/cards/tests/rules/second_look.rs::drawing_cards_that_are_remembered",
+]
 
 ["121.2b"]
 hash = "dcc0f31b1411"
 status = "implemented"
+code = [
+  "crates/engine/src/card.rs::zero",
+  "crates/engine/src/limits.rs::draws_left",
+  "crates/engine/src/limits.rs::may_choose",
+]
+tests = [
+  "crates/cards/tests/rules/limits.rs::choosing_to_draw",
+  "crates/cards/tests/rules/limits.rs::one_card_each_turn",
+]
 
 ["121.2c"]
 hash = "9f25bbbef878"
 status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::step_team_draws",
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/spells.rs::everyone_draws",
+]
 
 ["121.2d"]
 hash = "7eff21d74022"
 status = "implemented"
 note = "The team is asked who draws first if a visible effect could let them choose something as they draw. Otherwise they go by seats, which makes no difference."
+code = [
+  "crates/engine/src/decision.rs",
+  "crates/engine/src/frame.rs::step_step",
+  "crates/engine/src/frame.rs::step_team_draws",
+  "crates/engine/src/resolve.rs",
+]
+tests = [
+  "crates/cards/tests/rules/second_look.rs::which_teammate_draws_first",
+  "crates/cards/tests/rules/two_headed.rs::everybody_in_the_order_of_teams",
+]
 
 ["121.3"]
 hash = "4fc5d97ab8be"
 status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::can_pay_one",
+  "crates/engine/src/limits.rs::may_choose",
+]
+tests = [
+  "crates/cards/tests/rules/limits.rs::choosing_to_draw",
+]
 
 ["121.3a"]
 hash = "a83816b9a509"
 status = "implemented"
+code = [
+  "crates/engine/src/limits.rs::may_choose",
+]
+tests = [
+  "crates/cards/tests/rules/basics.rs::having_another_player_draw",
+]
 
 ["121.4"]
 hash = "0f7da7160425"
 status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::state_based_actions",
+]
+tests = [
+  "crates/cards/tests/rules/ending.rs::drawing_from_an_empty_library_loses",
+]
 
 ["121.5"]
 hash = "9332557ade32"
 status = "implemented"
+code = [
+  "crates/engine/src/event.rs::lower",
+]
+tests = [
+  "crates/cards/tests/rules/basics.rs::putting_a_card_into_a_hand_is_not_drawing",
+]
 
 ["121.6"]
 hash = "717e0c723ad0"
 status = "implemented"
+code = [
+  "crates/engine/src/replace.rs::would",
+]
+tests = [
+  "crates/cards/tests/rules/replacing.rs::may_skip_a_draw",
+]
 
 ["121.6a"]
 hash = "52e445c7b32b"
 status = "implemented"
+code = [
+  "crates/engine/src/replace.rs::would",
+]
+tests = [
+  "crates/cards/tests/rules/replacing.rs::drawing_from_an_empty_library",
+]
 
 ["121.6b"]
 hash = "ac470d985557"
 status = "implemented"
+code = [
+  "crates/engine/src/replace.rs::begin_aftermath",
+]
+tests = [
+  "crates/cards/tests/rules/replacing.rs::a_draw_in_a_sequence",
+]
 
 ["121.6c"]
 hash = "f933521179a7"
 status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/making.rs::sindbad",
+]
 
 ["121.7"]
 hash = "3f6f4e58a654"
 status = "implemented"
+code = [
+  "crates/engine/src/replace.rs::begin_aftermath",
+]
+tests = [
+  "crates/cards/tests/rules/making.rs::draws_come_after_the_rest_of_the_event",
+]
 
 ["121.8"]
 hash = "4248a879f470"
 status = "implemented"
+code = [
+  "crates/engine/src/event.rs",
+  "crates/engine/src/event.rs::apply",
+  "crates/engine/src/event.rs::move_object",
+  "crates/engine/src/frame.rs::step",
+  "crates/engine/src/state.rs::default",
+]
+tests = [
+  "crates/cards/tests/rules/interactions.rs::a_card_drawn_while_activating",
+  "crates/cards/tests/rules/making.rs::a_card_drawn_and_revealed_while_casting",
+  "crates/cards/tests/rules/making.rs::a_card_drawn_while_casting",
+  "crates/cards/tests/rules/making.rs::a_miracle_drawn_while_casting",
+]
 
 ["121.9"]
 hash = "530a526a7177"
 status = "implemented"
+code = [
+  "crates/engine/src/card.rs::def",
+  "crates/engine/src/decision.rs",
+  "crates/engine/src/event.rs::move_object",
+  "crates/engine/src/frame.rs",
+  "crates/engine/src/frame.rs::step",
+  "crates/engine/src/frame.rs::step_as_drawn",
+  "crates/engine/src/state.rs::default",
+]
+tests = [
+  "crates/cards/tests/rules/bonding_keywords.rs::miracle",
+  "crates/cards/tests/rules/bonding_keywords.rs::no_miracle",
+  "crates/cards/tests/rules/bonding_keywords.rs::only_the_first_card",
+  "crates/cards/tests/rules/making.rs::a_miracle_drawn_while_casting",
+]

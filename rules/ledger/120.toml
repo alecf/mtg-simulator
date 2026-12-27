@@ -3,112 +3,310 @@
 ["120.1"]
 hash = "59707df33776"
 status = "implemented"
+code = [
+  "crates/engine/src/event.rs",
+]
+tests = [
+  "crates/cards/tests/rules/basics.rs::damage_does_not_destroy",
+  "crates/cards/tests/rules/spells.rs::everyone_draws",
+  "crates/cards/tests/rules/wanted_costs.rs::each_to_its_own_controller",
+]
 
 ["120.1a"]
 hash = "d1e77478102e"
 status = "implemented"
+code = [
+  "crates/engine/src/event.rs::lower",
+]
+tests = [
+  "crates/cards/tests/rules/planeswalkers.rs::damage_to_a_planeswalker",
+  "crates/cards/tests/rules/wanted_more.rs::damage_that_is_not_combat_damage",
+]
 
 ["120.2"]
 hash = "b2e850e12b73"
 status = "definitional"
 note = "Any ObjId can be the source of Event::Damage; see 120.2a-b."
+code = [
+  "crates/engine/src/card.rs::holds",
+]
+tests = [
+  "crates/cards/tests/rules/details.rs::combat_damage_triggers_both_kinds",
+  "crates/cards/tests/rules/wanted_extra.rs::until_it_deals_damage",
+  "crates/cards/tests/rules/wanted_more.rs::damage_that_is_not_combat_damage",
+]
 
 ["120.2a"]
 hash = "1acc4601c082"
 status = "implemented"
+code = [
+  "crates/engine/src/event.rs",
+]
+tests = [
+  "crates/cards/tests/rules/combat.rs::unblocked_attackers_damage_the_player",
+  "crates/cards/tests/rules/combat.rs::zero_power_deals_no_damage",
+]
 
 ["120.2b"]
 hash = "8e1ae17d1b80"
 status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/event.rs",
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/basics.rs::damage_does_not_destroy",
+  "crates/cards/tests/rules/teams.rs::combo_attack",
+  "crates/cards/tests/rules/totals.rs::costing_life",
+]
 
 ["120.3"]
 hash = "e6f734fb603a"
 status = "definitional"
 note = "Introduces the results 120.3a-h."
+code = [
+  "crates/engine/src/event.rs",
+]
+tests = [
+  "crates/cards/tests/rules/basics.rs::damage_does_not_destroy",
+]
 
 ["120.3a"]
 hash = "929cc49ff0ba"
 status = "implemented"
+code = [
+  "crates/engine/src/event.rs",
+  "crates/engine/src/event.rs::lower",
+]
 tests = [
+  "crates/cards/tests/rules/casting_keywords.rs::spectacle_after_damage",
+  "crates/cards/tests/rules/combat.rs::unblocked_attackers_damage_the_player",
+  "crates/cards/tests/rules/keywords.rs::deathtouch_matters_only_to_creatures",
+  "crates/cards/tests/rules/limits.rs::a_life_total_that_cant_change",
+  "crates/cards/tests/rules/protecting.rs::wither",
+  "crates/cards/tests/rules/spells.rs::any_target",
   "python/tests/test_rules_triggers_wanted.py::test_one_opponent_lost_so_much",
 ]
 
 ["120.3b"]
 hash = "72549a6e6fc3"
 status = "implemented"
+code = [
+  "crates/engine/src/event.rs::lower",
+]
+tests = [
+  "crates/cards/tests/rules/protecting.rs::infect",
+]
 
 ["120.3c"]
 hash = "7383239befff"
 status = "implemented"
+code = [
+  "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/event.rs::lower",
+]
+tests = [
+  "crates/cards/tests/rules/damage.rs::trample_and_planeswalkers",
+  "crates/cards/tests/rules/interactions.rs::redirecting_to_a_planeswalker",
+  "crates/cards/tests/rules/planeswalkers.rs::damage_to_a_planeswalker",
+  "crates/cards/tests/rules/wanted_too.rs::counters_are_removed",
+]
 
 ["120.3d"]
 hash = "d4ce936fe768"
 status = "implemented"
+code = [
+  "crates/engine/src/event.rs::lower",
+]
+tests = [
+  "crates/cards/tests/rules/protecting.rs::boon_reflection_wither_and_lifelink",
+  "crates/cards/tests/rules/protecting.rs::infect",
+  "crates/cards/tests/rules/protecting.rs::wither",
+]
 
 ["120.3e"]
 hash = "c53efedc5c33"
 status = "implemented"
+code = [
+  "crates/engine/src/event.rs::lower",
+]
+tests = [
+  "crates/cards/tests/rules/combat.rs::blocked_creatures_fight",
+  "crates/cards/tests/rules/spells.rs::any_target",
+]
 
 ["120.3f"]
 hash = "2cbb9442ead7"
 status = "implemented"
+code = [
+  "crates/engine/src/event.rs",
+  "crates/engine/src/event.rs::lower",
+]
+tests = [
+  "crates/cards/tests/rules/found_reading.rs::damage_to_both_at_once",
+  "crates/cards/tests/rules/protecting.rs::lifelink",
+]
 
 ["120.3g"]
 hash = "cd2f8f4d4ba6"
 status = "implemented"
+code = [
+  "crates/engine/src/event.rs::lower",
+]
+tests = [
+  "crates/cards/tests/rules/protecting.rs::toxic",
+]
 
 ["120.3h"]
 hash = "94107e232fa5"
 status = "implemented"
+code = [
+  "crates/engine/src/event.rs::lower",
+]
+tests = [
+  "crates/cards/tests/rules/battles.rs::burning_a_battle",
+]
 
 ["120.4"]
 hash = "bf45b07de2b5"
 status = "definitional"
 note = "Introduces 120.4a-d."
+tests = [
+  "crates/cards/tests/rules/wanted.rs::all_damage_dealt_this_way",
+]
 
 ["120.4a"]
 hash = "3d07857231c0"
 status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/event.rs::can_take",
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/battles.rs::excess_damage_dealt_to_someone_else",
+  "crates/cards/tests/rules/interactions.rs::excess_damage_before_doubling",
+  "crates/cards/tests/rules/more_ways.rs::excess_damage_dealt_elsewhere_counts",
+]
 
 ["120.4b"]
 hash = "b3ca09aa216a"
 status = "implemented"
+code = [
+  "crates/engine/src/replace.rs::added_life",
+  "crates/engine/src/replace.rs::foresee_life",
+]
+tests = [
+  "crates/cards/tests/rules/fine_points.rs::worship_and_shadowbane",
+  "crates/cards/tests/rules/interactions.rs::excess_damage_before_doubling",
+  "crates/cards/tests/rules/replaced_events.rs::worship_and_awe_strike",
+]
 
 ["120.4c"]
 hash = "064f3bccd7fe"
 status = "implemented"
+code = [
+  "crates/engine/src/card.rs::def",
+]
+tests = [
+  "crates/cards/tests/rules/replaced_events.rs::worship_and_awe_strike",
+  "crates/cards/tests/rules/replacing.rs::worship",
+]
 
 ["120.4d"]
 hash = "009235f659c6"
 status = "implemented"
+code = [
+  "crates/engine/src/card.rs::you",
+  "crates/engine/src/replace.rs",
+  "crates/engine/src/replace.rs::added_life",
+  "crates/engine/src/replace.rs::foresee_life",
+]
+tests = [
+  "crates/cards/tests/rules/fine_points.rs::worship_and_shadowbane",
+  "crates/cards/tests/rules/replaced_events.rs::worship_and_awe_strike",
+]
 examples = [
-  { hash = "f36ec06ca1cd", tests = [] },
-  { hash = "406ff9fee370", tests = [] },
+  { hash = "f36ec06ca1cd", tests = ["crates/cards/tests/rules/protecting.rs::boon_reflection_wither_and_lifelink"] },
+  { hash = "406ff9fee370", tests = ["crates/cards/tests/rules/fine_points.rs::worship_and_shadowbane", "crates/cards/tests/rules/replaced_events.rs::worship_and_awe_strike"] },
 ]
 
 ["120.5"]
 hash = "ad72abc46db4"
 status = "implemented"
+code = [
+  "crates/engine/src/event.rs::lower",
+]
+tests = [
+  "crates/cards/tests/rules/basics.rs::damage_does_not_destroy",
+  "crates/cards/tests/rules/combat.rs::blocked_creatures_fight",
+]
 examples = [
-  { hash = "546129deb0c6", tests = [] },
+  { hash = "546129deb0c6", tests = ["crates/cards/tests/rules/basics.rs::damage_does_not_destroy"] },
 ]
 
 ["120.6"]
 hash = "b8f698f62ee6"
 status = "implemented"
+code = [
+  "crates/engine/src/state.rs::cast_with",
+]
+tests = [
+  "crates/cards/tests/rules/combat.rs::earlier_damage_adds_up",
+  "crates/cards/tests/rules/turns.rs::damage_wears_off_in_cleanup",
+]
 
 ["120.7"]
 hash = "4a21093d2791"
 status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/replace.rs::damage_sources",
+]
+tests = [
+  "crates/cards/tests/rules/preventing.rs::which_sources_can_be_chosen",
+]
 
 ["120.8"]
 hash = "0ab2ba238f12"
 status = "implemented"
+code = [
+  "crates/engine/src/event.rs::lower",
+]
+tests = [
+  "crates/cards/tests/rules/basics.rs::zero_damage_is_no_damage",
+  "crates/cards/tests/rules/combat.rs::zero_power_deals_no_damage",
+]
 
 ["120.9"]
 hash = "e1b86c6f2747"
 status = "implemented"
+code = [
+  "crates/engine/src/card.rs::battlefield",
+]
+tests = [
+  "crates/cards/tests/rules/basics.rs::damage_by_one_source_of_several",
+  "crates/cards/tests/rules/details.rs::the_player_and_the_amount",
+  "crates/cards/tests/rules/past.rs::damage_dealt",
+]
 
 ["120.10"]
 hash = "887855ae6bd0"
 status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/event.rs",
+  "crates/engine/src/event.rs::can_take",
+  "crates/engine/src/event.rs::excess",
+  "crates/engine/src/resolve.rs",
+]
+tests = [
+  "crates/cards/tests/rules/battles.rs::excess_combat_damage",
+  "crates/cards/tests/rules/battles.rs::excess_damage",
+  "crates/cards/tests/rules/battles.rs::excess_damage_to_a_creature_planeswalker",
+  "crates/cards/tests/rules/battles.rs::razor_rings",
+  "crates/cards/tests/rules/conditional_combat.rs::excess_damage_of_two_sources",
+  "crates/cards/tests/rules/more_ways.rs::excess_damage_dealt_elsewhere_counts",
+]

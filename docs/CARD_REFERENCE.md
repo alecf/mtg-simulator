@@ -374,6 +374,7 @@ A quality an object or player may have. A list means all of them.  Objects are l
 | `NewlyControlled` | Its controller hasn't controlled it continuously since their most recent turn began, whether or not it has haste. |
 | `HasManaAbility` | "With a mana ability". [CR 605.1] |
 | `HasActivatedAbility(but_mana?: true or false)` | "With an activated ability", or one "that isn't a mana ability". [CR 602.1, 605.1a] |
+| `CouldTarget(Ref)` | "That that spell could target": it could be the target each time the spell says "target". [CR 707.10d] |
 | `Paired` | [CR 702.95b] |
 | `AttackingWhom(Ref)` | Attacking one of these: "attacking you". |
 | `Blocked` | An attacking creature that is, or isn't, blocked. [CR 509.1h] |
@@ -1431,6 +1432,7 @@ How far something looks back. [CR 608.2i]
 | `LastTurn` | The turn before this one, whoever's it was. |
 | `Combat` | "This combat", or the last one of this turn. |
 | `YourLastTurn` | "During your last turn": the one before this one, or if this is yours, before it. |
+| `SinceYourLastTurn` | "Since your last turn": after that one, or since the game began. |
 
 ## Party
 

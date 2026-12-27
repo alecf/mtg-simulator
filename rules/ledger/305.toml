@@ -3,37 +3,104 @@
 ["305.1"]
 hash = "9ca432b7783e"
 status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::play_land",
+  "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/frame.rs::actions",
+  "crates/engine/src/frame.rs::step_priority",
+  "crates/engine/src/limits.rs::allowed",
+  "crates/engine/src/limits.rs::cant_play_land",
+  "crates/engine/src/trigger.rs::causes",
+]
 tests = [
+  "crates/cards/tests/rules/casting.rs::creatures_and_lands_need_an_empty_stack_in_your_main_phase",
+  "crates/cards/tests/rules/corners.rs::a_known_card_below_the_top",
+  "crates/cards/tests/rules/libraries.rs::lands_from_the_graveyard",
+  "crates/cards/tests/rules/more_ways.rs::a_land_that_is_played_for_nothing",
+  "crates/cards/tests/rules/turns.rs::one_land_per_turn",
+  "crates/cards/tests/rules/unnoticed.rs::who_played_a_land",
   "python/tests/test_rules_statics.py::test_colorless_spells_are_not_lands",
 ]
 
 ["305.2"]
 hash = "aec2bb6d8dee"
 status = "implemented"
+code = [
+  "crates/engine/src/card.rs::def",
+  "crates/engine/src/game.rs::lands_played",
+  "crates/engine/src/limits.rs::could_play_land",
+  "crates/engine/src/limits.rs::land_limit",
+]
 tests = [
+  "crates/cards/tests/rules/corners.rs::more_lands_for_someone_else",
+  "crates/cards/tests/rules/for_a_time.rs::explore",
+  "crates/cards/tests/rules/gaps.rs::no_lands_from_graveyards",
+  "crates/cards/tests/rules/hidden_keywords.rs::mayhem_on_a_land",
+  "crates/cards/tests/rules/insets.rs::a_modal_land_is_a_land_play",
+  "crates/cards/tests/rules/permissions.rs::more_than_one_land",
+  "crates/cards/tests/rules/turns.rs::one_land_per_turn",
+  "crates/cards/tests/rules/wanted_too.rs::rules_for_somebody_else",
   "python/tests/test_rules_statics_newer.py::test_a_creature_or_a_land",
 ]
 
 ["305.2a"]
 hash = "2db5e1909338"
 status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/limits.rs::could_play_land",
+  "crates/engine/src/limits.rs::land_limit",
+]
+tests = [
+  "crates/cards/tests/rules/for_a_time.rs::explore",
+  "crates/cards/tests/rules/permissions.rs::more_than_one_land",
+  "crates/cards/tests/rules/reviewed_keywords.rs::playing_a_land_while_something_resolves",
+  "crates/cards/tests/rules/reviewed_keywords.rs::suspended_land",
+]
 
 ["305.2b"]
 hash = "d1130b9aeb0a"
 status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/limits.rs::could_play_land",
+]
+tests = [
+  "crates/cards/tests/rules/for_a_time.rs::explore",
+  "crates/cards/tests/rules/reviewed_keywords.rs::suspended_land_not_playable",
+]
 
 ["305.3"]
 hash = "e74af8d7d7d0"
 status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/limits.rs::could_play_land",
+]
+tests = [
+  "crates/cards/tests/rules/leftovers.rs::word_of_command_for_a_land",
+  "crates/cards/tests/rules/reviewed_keywords.rs::suspended_land_not_playable",
+]
 
 ["305.4"]
 hash = "99e1777a5d1e"
 status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::play_land",
+  "crates/engine/src/frame.rs::step_priority",
+]
+tests = [
+  "crates/cards/tests/rules/doing.rs::playing_and_putting",
+  "crates/cards/tests/rules/second_look.rs::whenever_an_opponent_plays_a_land",
+]
 
 ["305.5"]
 hash = "1c3145f19ddc"
 status = "definitional"
 note = "How land types are written; the list is 205.3i."
+tests = [
+  "crates/cards/tests/rules/card_parts.rs::subtypes_belong_to_card_types",
+]
 examples = [
   { hash = "76d2e57ba704", tests = [] },
 ]
@@ -41,14 +108,46 @@ examples = [
 ["305.6"]
 hash = "4a16dd36704b"
 status = "implemented"
+code = [
+  "crates/engine/src/card.rs::you",
+  "crates/engine/src/layers.rs::change_types",
+  "crates/engine/src/layers.rs::intrinsic",
+  "crates/engine/src/layers.rs::reword",
+  "crates/engine/src/types.rs::basic_land_color",
+  "crates/engine/src/view.rs::new",
+  "crates/engine/src/view.rs::printed",
+  "crates/engine/src/view.rs::tap_for",
+]
 tests = [
+  "crates/cards/tests/rules/casting.rs::basic_lands_tap_for_mana",
+  "crates/cards/tests/rules/face_down.rs::yedora",
+  "crates/cards/tests/rules/layer_corners.rs::the_same_type_twice",
+  "crates/cards/tests/rules/layers.rs::a_creature_becomes_a_forest",
+  "crates/cards/tests/rules/text.rs::exchanging_with_a_land",
+  "crates/cards/tests/rules/text.rs::magical_hack_on_a_land",
+  "crates/cards/tests/rules/upheaval.rs::a_creature_is_no_forest",
+  "crates/cards/tests/rules/upheaval.rs::no_longer_a_forest",
+  "crates/cards/tests/rules/wanted_costs.rs::basic_land_types",
   "python/tests/test_rules_statics_tail.py::test_every_nonbasic_land_type",
 ]
 
 ["305.7"]
 hash = "cb93cb27e294"
 status = "implemented"
+code = [
+  "crates/engine/src/card.rs::itself",
+  "crates/engine/src/layers.rs::first_to_apply",
+  "crates/engine/src/layers.rs::set_subtypes",
+  "crates/engine/src/layers.rs::takes_abilities",
+]
 tests = [
+  "crates/cards/tests/rules/copies.rs::a_mirror_under_a_blood_moon",
+  "crates/cards/tests/rules/layer_corners.rs::depending_on_existence",
+  "crates/cards/tests/rules/layer_corners.rs::one_clan_after_another",
+  "crates/cards/tests/rules/layers.rs::a_creature_becomes_a_forest",
+  "crates/cards/tests/rules/layers.rs::a_land_creature_becomes_a_mountain",
+  "crates/cards/tests/rules/layers.rs::a_land_gets_its_abilities_back",
+  "crates/cards/tests/rules/layers.rs::blood_moon_and_urborg",
   "python/tests/test_rules_statics.py::test_lands_that_are_something_else",
   "python/tests/test_rules_statics_tail.py::test_lands_with_all_basic_types",
 ]
@@ -56,7 +155,21 @@ tests = [
 ["305.8"]
 hash = "b0342a6dbcba"
 status = "implemented"
+code = [
+  "crates/engine/src/eval.rs::quality",
+]
+tests = [
+  "crates/cards/tests/rules/card_parts.rs::basic_and_snow_lands",
+  "crates/cards/tests/rules/casting.rs::dryad_arbor",
+]
 
 ["305.9"]
 hash = "7a9839c14df0"
 status = "implemented"
+code = [
+  "crates/engine/src/commanders.rs::castable_leaders",
+  "crates/engine/src/frame.rs::actions",
+]
+tests = [
+  "crates/cards/tests/rules/casting.rs::dryad_arbor",
+]

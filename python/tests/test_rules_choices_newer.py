@@ -267,14 +267,14 @@ def test_a_scout() -> None:
 
 def test_kaldra() -> None:
     parts = ["Helm of Kaldra", "Sword of Kaldra", "Shield of Kaldra"]
-    for name in parts[1:]:  # Only their names matter here.
-        new(name, "Equip {4}", "Legendary Artifact — Equipment")
+    for name, text in zip(parts[1:], ("Equipped creature gets +5/+5.\n", ""), strict=True):
+        new(name, f"{text}Equip {{4}}", "Legendary Artifact — Equipment")
     t = Chooser(parts[:2])
     t.activate("Helm of Kaldra")
     assert t.names() == sorted(parts[:2])
     t = Chooser(parts)
     t.activate("Helm of Kaldra")
-    assert t.size("Kaldra") == (4, 4) and "Haste" in t.keywords("Kaldra")
+    assert t.size("Kaldra") == (9, 9) and "Haste" in t.keywords("Kaldra")
 
 
 def test_type_other_than_wall() -> None:

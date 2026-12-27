@@ -4,21 +4,44 @@
 hash = "1bf95bd0cc69"
 status = "definitional"
 note = "The list of objects; ObjKind and Zone tell them apart."
+code = [
+  "crates/engine/src/state.rs::new",
+]
 
 ["109.2"]
 hash = "840d71a89629"
 status = "implemented"
 note = "In a definition, filters without a zone mean the battlefield."
+code = [
+  "crates/engine/src/card.rs::holds",
+  "crates/engine/src/eval.rs::zones",
+]
+tests = [
+  "crates/cards/tests/rules/corners.rs::each_nonland_permanent",
+  "crates/cards/tests/rules/second_look.rs::creatures_and_creature_cards_and_creature_spells",
+]
 
 ["109.2a"]
 hash = "a96f68506ebc"
 status = "implemented"
 note = "A definition says In(zone)."
+code = [
+  "crates/engine/src/card.rs::holds",
+]
+tests = [
+  "crates/cards/tests/rules/second_look.rs::creatures_and_creature_cards_and_creature_spells",
+]
 
 ["109.2b"]
 hash = "edb665b678bd"
 status = "implemented"
 note = "A definition says In(Stack), Spell."
+code = [
+  "crates/engine/src/card.rs::holds",
+]
+tests = [
+  "crates/cards/tests/rules/second_look.rs::creatures_and_creature_cards_and_creature_spells",
+]
 
 ["109.2c"]
 hash = "b8aeb422d9a0"
@@ -28,6 +51,12 @@ note = "How to read card text; sources are 113.7 and 609.7."
 ["109.2d"]
 hash = "6b43e1364191"
 status = "implemented"
+code = [
+  "crates/engine/src/card.rs::you",
+]
+tests = [
+  "crates/cards/tests/rules/schemes.rs::this_scheme",
+]
 
 ["109.3"]
 hash = "85125d87a87c"
@@ -37,35 +66,105 @@ note = "The list of characteristics, which is the struct Chars."
 ["109.4"]
 hash = "e150aa25269a"
 status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::usable_by",
+  "crates/engine/src/eval.rs::all_refs",
+  "crates/engine/src/state.rs::cast_with",
+]
+tests = [
+  "crates/cards/tests/rules/casting.rs::a_new_object_in_every_zone",
+  "crates/cards/tests/rules/commander.rs::abilities_in_the_command_zone",
+]
 
 ["109.4a"]
 hash = "64836b273e4d"
 status = "implemented"
+code = [
+  "crates/engine/src/eval.rs",
+]
+tests = [
+  "crates/cards/tests/rules/abilities.rs::mana_abilities_resolve_at_once",
+]
 
 ["109.4b"]
 hash = "c63fc85033ea"
 status = "implemented"
+code = [
+  "crates/engine/src/trigger.rs::notice_triggers",
+]
+tests = [
+  "crates/cards/tests/rules/x.rs::who_controls_a_waiting_trigger",
+]
 
 ["109.4c"]
 hash = "c7571ef2c612"
 status = "implemented"
+code = [
+  "crates/engine/src/event.rs::apply",
+]
+tests = [
+  "crates/cards/tests/rules/planeswalkers.rs::an_emblem",
+]
 
 ["109.4d"]
 hash = "e9da9194a74d"
 status = "implemented"
+code = [
+  "crates/engine/src/event.rs::move_object",
+  "crates/engine/src/planes.rs::hand_over_planes",
+]
+tests = [
+  "crates/cards/tests/rules/planes.rs::what_a_plane_does",
+]
 
 ["109.4e"]
 hash = "49854eb325bc"
 status = "implemented"
+code = [
+  "crates/engine/src/casual.rs::vanguards",
+  "crates/engine/src/event.rs::move_object",
+]
+tests = [
+  "crates/cards/tests/rules/vanguards.rs::activating_a_vanguard",
+  "crates/cards/tests/rules/vanguards.rs::starting_a_game",
+]
 
 ["109.4f"]
 hash = "8c84be5b2147"
 status = "implemented"
+code = [
+  "crates/engine/src/event.rs::move_object",
+]
+tests = [
+  "crates/cards/tests/rules/schemes.rs::a_scheme_each_turn",
+]
 
 ["109.4g"]
 hash = "414073287b75"
 status = "implemented"
+code = [
+  "crates/engine/src/casual.rs::agendas",
+  "crates/engine/src/event.rs::move_object",
+]
+tests = [
+  "crates/cards/tests/rules/conspiracies.rs::putting_conspiracies_into_the_command_zone",
+]
 
 ["109.5"]
 hash = "428e0aeca2cf"
 status = "implemented"
+code = [
+  "crates/engine/src/eval.rs",
+  "crates/engine/src/layers.rs::could_depend",
+  "crates/engine/src/layers.rs::scope",
+  "crates/engine/src/limits.rs::own_scope",
+  "crates/engine/src/replace.rs::is_caused_by",
+]
+tests = [
+  "crates/cards/tests/rules/casting.rs::a_new_object_in_every_zone",
+  "crates/cards/tests/rules/corners.rs::spells_an_opponent_cast_last_turn",
+  "crates/cards/tests/rules/gaps.rs::whose_creatures_count_for_the_cost",
+  "crates/cards/tests/rules/limits.rs::flash_under_a_condition",
+  "crates/cards/tests/rules/upheaval.rs::control_magic_under_new_control",
+  "crates/cards/tests/rules/wanted_more.rs::discarded_because_of_an_opponent",
+]

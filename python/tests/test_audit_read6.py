@@ -1,5 +1,7 @@
 """What reading the cards against their texts brought to light."""
 
+import re
+
 import pytest
 from test_keywords_given import card
 from test_library import OPPONENT, Table
@@ -78,7 +80,8 @@ WAR_CRY = "Target opponent chooses a creature they control. Other creatures they
 
 def test_the_chosen_creature_can_block() -> None:
     found = made(WAR_CRY, "Sorcery")
-    assert 'Not(Among(Slot("chosen")))' in found and "Not(Among(Target(0)))" not in found
+    [slot] = re.findall(r'Choose\(.*?slot: "(\w+)"', found)
+    assert f'Not(Among(Slot("{slot}")))' in found and "Not(Among(Target(0)))" not in found
 
 
 def test_who_can_block_then() -> None:
