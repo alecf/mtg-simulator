@@ -442,6 +442,8 @@ class Text(State):
     group: str | None = None
     #: The kind of counters of which any number was removed as a cost: that many are X.
     removed: str | None = None
+    #: Whether those were all there were.
+    all_removed: bool = False
     #: What this sentence is about, for "and can attack this turn".
     same: str | None = None
     #: "One" or "many", if `MADE` is what was just made, or put onto the battlefield.
@@ -3626,7 +3628,7 @@ OF_SPELLS = (
 #: The same as whole lines that announce an X.
 WITH_X = re.compile(
     rf"^(?:As an additional cost to cast this spell, (?!you may)[^.\n]*(?<!\w)\{{?X\b|"
-    rf"(?:{OF_SPELLS})(?: |—)[^.\n]*(?<!\w)\{{?X\b[^.\n]*\.?$)",
+    rf"(?:{OF_SPELLS})(?: |—)[^.\n]*(?<!\w)\{{?X\b[^.\n]*(?:\. X can't be 0)?\.?$)",
     re.I | re.M,
 )
 
@@ -3773,6 +3775,11 @@ def more_cost(t: Text, c: str) -> tuple[list[str], str]:
         if m[4] != "~":
             parts.append(f"from: {listing(t.filters(no_article(m[4])))}")
         return [f"RemoveCounters({', '.join(parts)})"], here
+    if m := re.fullmatch(rf"Remove all ({COUNTERS}) counters from ~", c):
+        if t.removed or t.has_x:
+            raise Refused(c)
+        t.removed, t.all_removed = m[1], True
+        return [f'RemoveCounters(kinds: ["{m[1]}"], count: Counters("{m[1]}", This))'], here
     # How many it will be is chosen like any X.
     if m := re.fullmatch(rf"Remove any number of ({COUNTERS}) counters from ~", c):
         if t.removed or t.has_x:
@@ -6486,6 +6493,10 @@ OTHER_USE = (
 )
 
 
+#: "X can't be 0" is about what is paid, wherever it is said. [CR 107.3a]
+NOT_ZERO = re.compile(r"(?<=\.) X can't be 0\.")
+
+
 class Parser(Card):
     """Needs to know all subtypes, to tell Elves from Merfolk."""
 
@@ -6595,6 +6606,8 @@ class Parser(Card):
         cost, _, effect = line.partition(": ")
         if '"' in cost or not effect:
             raise Refused(line)
+        # Wherever it says so, it is about the cost. [CR 107.3a]
+        effect, some_x = NOT_ZERO.subn("", effect)
         t = Text(self)
         if modes := re.fullmatch(r"(Choose [^.]+\.) (Activate [^\n]+)\n(.+)", effect, re.S):
             _, extra = limits(t, f"{modes[1]} {modes[2]}")
@@ -6603,6 +6616,10 @@ class Parser(Card):
             effect, extra = limits(t, effect)
         paid, zone = t.cost(cost)
         t.paid_for = paid_things(paid)
+        if some_x and not re.search(r"\bX\b", str(paid)):
+            raise Refused("X means nothing")
+        if some_x:
+            paid.append("XIs(Ge, N(1))")
         returning = {
             "Return this card from your graveyard to your hand.": "Move(what: This, to: Hand)",
             "Return this card from your graveyard to the battlefield.": "Move(what: This, to: Battlefield)",
@@ -6631,19 +6648,10 @@ class Parser(Card):
             body = t.modal(*split_modes(effect)) if "\n" in effect else t.body(effect)
         where = "" if zone == "Battlefield" else f"zone: {zone}, "
         if t.removed and not re.search(r"\bX\b", body):
-            raise Refused("how many were removed")
-        # The engine doesn't ask for X as a mana ability is activated: it is 0. That is wrong for
-        # {X}, too, but there it is the engine's to mend.
-        if (
-            re.search(r"(?<!\{)\bX\b", str(paid))
-            and "Loyalty" not in str(paid)
-            and "AddMana" in body
-            and "targets:" not in body
-        ):
-            raise Refused(f"X of a mana ability: {line}")
-        if paid == ['Mana("{0}")'] and "CardTypes(" in body:
-            # The engine gets slower with each one, and random players do it again and again.
-            raise Refused(f"free changes of type: {line}")
+            if not t.all_removed:
+                raise Refused("how many were removed")
+        elif t.all_removed:
+            extra += f'x: Counters("{t.removed}", This), x_as_paid: true, '
         return [f"Activated(cost: {with_slots(listing(paid), body)}, {where}{extra}body: {body})"]
 
     @open_to_more
@@ -7054,6 +7062,11 @@ class Parser(Card):
                     if said and re.match(r"If [^.]+ instead\b", line):
                         said[-1] += " " + line
                         continue
+                    line, some_x = NOT_ZERO.subn("", line)
+                    if some_x:
+                        if not has_x:
+                            raise Refused("X means nothing")
+                        out.append("AdditionalCost([XIs(Ge, N(1))])")
                     if not said:
                         at = len(out)
                     said.append(line)
