@@ -408,11 +408,15 @@ def all_named(parser: object, abilities: list[str]) -> list[str]:
         # A group that each player's choice is added to begins as nothing.
         text = re.sub(r'Each\(\[Slot\("[^"]+"\), Slot\("theirs"\)\]\)', "", text)
         for m in re.finditer(
-            r'Slot\("((?:it|then|top|kept|from hand|fallen|made)(?: \d+)?)"\)', text
+            r'Slot\("((?:it|then|top|kept|from hand|fallen|made|gone)(?: \d+)?)"\)', text
         ):
             before = text[: m.start()]
             # In what a static ability does to several things, it is each of them.
             within = before[before.rfind("Static(what: ") :] if "Static(what: " in before else ""
+            if text.startswith("AttackCost("):
+                continue  # Each creature that attacks.
+            if m[1] == "it" and "NextSpell(" in before:
+                continue  # The spell, once it is cast.
             if m[1] == "it" and within and not re.search(r"\b(?:body|effects): ", within):
                 continue
             # In what `NextSpell` gives, it is that spell.
@@ -435,7 +439,7 @@ def all_named(parser: object, abilities: list[str]) -> list[str]:
             of_next = m[1] == "it" and (at := before.rfind("NextSpell(")) >= 0
             if of_next and closing(text, at + len("NextSpell")) > m.start():
                 continue
-            if not re.search(rf'(?:: |ThisWay\()"{m[1]}"', before) and not each:
+            if not re.search(rf'(?:: |ThisWay\(|Some\()"{m[1]}"', before) and not each:
                 raise Refused(f"what {m[1]!r} is")
     return abilities
 
@@ -960,12 +964,14 @@ def kind_of(t: Text, p: str) -> list[str]:
             if f"{'C' if t.spell else 'enters, c'}hoose a {what}" not in t.cards.about:
                 raise Refused(p)
             out.insert(0, f'Chosen("{word}")')
-        elif m := re.fullmatch(r"(.*?cards?) with mana cost (\{\w\})(?: or (\{\w\}))?", p):
+        elif m := re.fullmatch(r"(.*?cards?) with mana cost (\{\S+?\})(?: or (\{\S+\}))?", p):
             out.insert(
                 0, f"CostIs({listing(f'{chr(34)}{c}{chr(34)}' for c in m.groups()[1:] if c)})"
             )
         elif m := re.fullmatch(r"(.*?cards?) other than (?:~|this card)", p):
             out.insert(0, "Other")
+        elif m := re.fullmatch(r"(.*?cards?) that's exactly two colors", p):
+            out[:0] = t.filters("card that's exactly two colors")
         elif m := re.fullmatch(r"(.*?cards?) you own", p):
             out.insert(0, "OwnedBy(You)")
         elif m := re.fullmatch(r"(.*?creature cards?) with no abilities", p):
