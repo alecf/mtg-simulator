@@ -871,7 +871,7 @@ function drawSigns(player) {
     e.title = [m.name, counted].filter(Boolean).join(" · ");
     e.setAttribute("role", "img"); e.setAttribute("aria-label", e.title);
     enlarges(e, { name: m.name, image: m.image, cost: "", type: [whose, counted].filter(Boolean).join(" · "), types: [], colors: [],
-      keywords: [], given: [], abilities: [], text: "", counters: {}, size: null });
+      keywords: [], given: [], abilities: [], text: "", counters: {}, state: [], protector: null, size: null });
     return e;
   }));
   return row;
