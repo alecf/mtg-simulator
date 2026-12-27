@@ -5,11 +5,12 @@ What is expected here was written from the text and the rules, not from the defi
 
 import pytest
 from test_keywords_given import card
-from test_library import Table
+from test_library import OPPONENT, Table
 
 import mtg_sim
 from mtg_cards import Parser, Refused
 from mtg_sim import _native
+from mtg_sim import types as T
 
 PARSER = Parser(["Bear", "Elemental", "Forest", "God", "Goblin", "Wall"])
 
@@ -112,3 +113,29 @@ def test_a_target_in_what_is_paid() -> None:
 def test_what_is_refused(text: str) -> None:
     with pytest.raises(Refused):
         meaning(text)
+
+
+def test_from_the_graveyard_this_turn() -> None:
+    """Yawgmoth's Will: once each, as they are exiled then, and only this turn."""
+    name = new(
+        "Test Will",
+        "Until end of turn, you may play lands and cast spells from your graveyard.\nIf a card would "
+        "be put into your graveyard from anywhere this turn, exile that card instead.",
+    )
+    t = Table([], [name], graveyard=["Lightning Bolt", "Forest", "Runeclaw Bear"])
+    assert not t.options(T.Cast, "Lightning Bolt")
+    t.cast(name)
+    t.cast("Lightning Bolt", OPPONENT)
+    t.cast("Runeclaw Bear")
+    lands = len(t.cards())
+    t.land("Forest")
+    assert len(t.cards()) == lands + 1
+    assert t.life() == (20, 17) and "Runeclaw Bear" in t.names()
+    assert t.names("exile") == ["Lightning Bolt", name] and t.names("graveyard") == []
+    # Not on your next turn any more.
+    t = Table([], [name], graveyard=["Runeclaw Bear"])
+    t.cast(name)
+    for step in ("Upkeep", "Draw", "Upkeep", "PrecombatMain"):
+        t.to(step)
+    assert t.game.observe(0).active == 0
+    assert not t.options(T.Cast, "Runeclaw Bear")
