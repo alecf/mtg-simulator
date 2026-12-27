@@ -1262,7 +1262,12 @@ const DOING_RED_GREEN: &[(usize, &str)] = &[
 ];
 
 fn games(n: u64) -> u64 {
-    if std::env::var("MTG_QUICK").is_ok() { n / 10 } else { n }
+    if quick() { n / 10 } else { n }
+}
+
+/// For `./verify --quick`.
+fn quick() -> bool {
+    std::env::var("MTG_QUICK").is_ok()
 }
 
 /// Random games, and a few with players who know what they want. Those take many times as long.
@@ -1273,13 +1278,18 @@ fn check_many(
     every: usize,
     threads: Option<usize>,
 ) -> Result<Vec<Outcome>, String> {
-    let out = check::check_many(m, series, games, every, threads)?;
+    // Most of the time goes to the decisions at which everything is tried.
+    let every = if quick() { 4 * every } else { every };
     let agents = vec![AgentKind::Heuristic; m.decks.len()];
     // On crowded boards they think for long.
-    let config = Config { decision_limit: 1500, ..m.config.clone() };
-    let m = Matchup { agents, config, ..m.clone() };
-    check::check_many(&m, series, games.div_ceil(60), 100, threads)?;
-    Ok(out)
+    let config = Config { decision_limit: if quick() { 300 } else { 1500 }, ..m.config.clone() };
+    let thinking = Matchup { agents, config, ..m.clone() };
+    let (out, thought) = rayon::join(
+        || check::check_many(m, series, games, every, threads),
+        || check::check_many(&thinking, series, games.div_ceil(60), 100, threads),
+    );
+    thought?;
+    out
 }
 
 fn matchup(a: &[(usize, &str)], b: &[(usize, &str)]) -> Matchup {
@@ -2730,11 +2740,11 @@ fn games_with_limited_range_keep_every_promise() {
         (Attacks::Right, vec![], 3),
     ];
     let decks = [WITHIN_RANGE, SEVERAL_BLACK, SEVERAL_WHITE_BLUE, WITHIN_RANGE, TERMS];
-    for (i, (attacks, ranges, players)) in several.into_iter().enumerate() {
+    several.into_par_iter().enumerate().for_each(|(i, (attacks, ranges, players))| {
         let mut m = table(&decks[..players]);
         m.config = Config { attacks, ranges, ..m.config };
         check_many(&m, 120 + i as u64, games(30), 12, None).unwrap();
-    }
+    });
 }
 // Cards that speak of teams, and creatures to give to teammates.
 const TEAMS: &[(usize, &str)] = &[
@@ -2765,34 +2775,34 @@ const HEADS: &[(usize, &str)] = &[
 #[test]
 fn games_of_two_headed_giants_keep_every_promise() {
     let decks = [HEADS, TEAMS, SEVERAL_WHITE_BLUE, HEADS, SEVERAL_BLACK, WITHIN_RANGE];
-    for (i, heads) in [2, 3].into_iter().enumerate() {
+    [2, 3].into_par_iter().enumerate().for_each(|(i, heads)| {
         let mut m = table(&decks[..2 * heads]);
         m.config = Config { starting_life: Some(60), ..Config::two_headed_giant(heads) };
         let out = check_many(&m, 150 + i as u64, games(if heads == 2 { 60 } else { 20 }), 12, None);
         assert!(!out.unwrap().iter().any(|o| matches!(o.result, GameResult::Win(_))));
-    }
+    });
 }
 // Players of a team can lose one by one if they don't share a life total. [CR 805.1, 805.4]
 #[test]
 fn games_with_shared_turns_keep_every_promise() {
     let decks = [SEVERAL_BLACK, TEAMS, HEADS, WITHIN_RANGE, SEVERAL_WHITE_BLUE, TERMS];
-    for (i, sizes) in [vec![3, 1], vec![2, 2, 2]].into_iter().enumerate() {
+    [vec![3, 1], vec![2, 2, 2]].into_par_iter().enumerate().for_each(|(i, sizes)| {
         let rules = Config { shared_turns: true, ..Config::team_vs_team(&sizes) };
         let mut m = table(&decks[..rules.teams.len()]);
         m.config = Config { starting_life: Some(40), ..rules };
         check_many(&m, 160 + i as u64, games(20), 12, None).unwrap();
-    }
+    });
 }
 // [CR 807.1, 807.4, 807.5]
 #[test]
 fn grand_melees_keep_every_promise() {
     let decks = [WITHIN_RANGE, SEVERAL_BLACK, SEVERAL_WHITE_BLUE, HEADS];
-    for (i, (players, n)) in [(8, 12), (12, 4)].into_iter().enumerate() {
+    [(8, 12), (12, 4)].into_par_iter().enumerate().for_each(|(i, (players, n))| {
         let lists: Vec<_> = (0..players).map(|p| decks[p % decks.len()]).collect();
         let mut m = table(&lists);
         m.config = Config::grand_melee();
         check_many(&m, 170 + i as u64, games(n), 12, None).unwrap();
-    }
+    });
 }
 // [CR 102.3, 104.2c, 808.1, 809.1, 811.1]
 #[test]
@@ -2805,14 +2815,14 @@ fn games_between_teams_keep_every_promise() {
         Config { attacks: Attacks::Right, ..Config::alternating_teams(3, 2) },
     ];
     let decks = [TEAMS, SEVERAL_BLACK, WITHIN_RANGE, TEAMS, SEVERAL_WHITE_BLUE, TERMS];
-    for (i, rules) in variants.into_iter().enumerate() {
+    variants.into_par_iter().enumerate().for_each(|(i, rules)| {
         let mut m = table(&decks[..rules.teams.len()]);
         // Enough for City of Brass, and not so much that six players take forever.
         m.config = Config { starting_life: Some(40), ..rules };
         let out = check_many(&m, 140 + i as u64, games(20), 12, None).unwrap();
         // Nobody wins alone.
         assert!(!out.iter().any(|o| matches!(o.result, GameResult::Win(_))));
-    }
+    });
 }
 /// Every deck of the other tests, at tables of five.
 // [CR 800.4]
@@ -2820,11 +2830,11 @@ fn games_between_teams_keep_every_promise() {
 fn games_with_five_players_keep_every_promise() {
     // Attractions have a deck of their own.
     let decks: Vec<_> = DECKS.iter().copied().filter(|d| *d != ATTRACTIONS).collect();
-    for (i, some) in decks.chunks(5).enumerate() {
+    decks.par_chunks(5).enumerate().for_each(|(i, some)| {
         // The first decks play again to fill the last table.
         let m = table(&[some, &decks[..5 - some.len()]].concat());
         check_many(&m, 92 + i as u64, games(6).max(1), 40, None).unwrap();
-    }
+    });
 }
 
 /// So that the tests above really cover every card.
@@ -2920,7 +2930,7 @@ fn games_with_attractions_keep_every_promise() {
 #[test]
 fn games_with_vanguards_keep_every_promise() {
     let all = CardDb::fixtures().deck(VANGUARDS).unwrap();
-    for (i, two) in all.chunks(2).enumerate() {
+    all.par_chunks(2).enumerate().for_each(|(i, two)| {
         for (j, list) in [BEARS, KEEPING, TERMS].into_iter().enumerate() {
             let mut m = matchup(list, list);
             m.config.starting_life = None;
@@ -2929,7 +2939,7 @@ fn games_with_vanguards_keep_every_promise() {
             }
             check_many(&m, 180 + (3 * i + j) as u64, games(20), 15, None).unwrap();
         }
-    }
+    });
 }
 // [CR 904.1, 904.12, 904.13]
 #[test]
@@ -2941,7 +2951,7 @@ fn games_with_schemes_keep_every_promise() {
         Config::archenemy_commander(2),
     ];
     let decks = [BEARS, TEAMS, KEEPING, SEVERAL_BLACK];
-    for (i, rules) in variants.into_iter().enumerate() {
+    variants.into_par_iter().enumerate().for_each(|(i, rules)| {
         let players = if rules.teams.is_empty() { 3 } else { rules.teams.len() };
         let mut m = table(&decks[..players]);
         for p in &rules.archenemies {
@@ -2949,7 +2959,7 @@ fn games_with_schemes_keep_every_promise() {
         }
         m.config = rules;
         check_many(&m, 190 + i as u64, games(30), 12, None).unwrap();
-    }
+    });
 }
 // [CR 901.2, 901.12, 901.14, 901.15]
 #[test]
@@ -2966,20 +2976,20 @@ fn games_with_planes_keep_every_promise() {
         (8, each(Config::grand_melee())),
     ];
     let decks = [ROLLING, KEEPING, ROLLING, TERMS, ROLLING, BEARS, ROLLING, TEAMS];
-    for (i, (players, rules)) in variants.into_iter().enumerate() {
+    variants.into_par_iter().enumerate().for_each(|(i, (players, rules))| {
         let mut m = table(&decks[..players]);
         for d in &mut m.decks {
             d.planes = CardDb::fixtures().deck(PLANES).unwrap();
         }
         m.config = rules;
         check_many(&m, 210 + i as u64, games(if players > 4 { 8 } else { 25 }), 12, None).unwrap();
-    }
+    });
 }
 // [CR 407.2, 607.2n, 905.2b]
 #[test]
 fn games_for_ante_keep_every_promise() {
     let note = |card: &str, noted| DraftNote { card: card.into(), noted };
-    for (i, players) in [2, 3].into_iter().enumerate() {
+    [2, 3].into_par_iter().enumerate().for_each(|(i, players)| {
         let mut m = table(&vec![WAGERS; players]);
         m.config.ante = true;
         for d in &mut m.decks {
@@ -2995,18 +3005,18 @@ fn games_for_ante_keep_every_promise() {
             ];
         }
         check_many(&m, 220 + i as u64, games(60), 15, None).unwrap();
-    }
+    });
 }
 // [CR 315.2, 905.4]
 #[test]
 fn games_with_conspiracies_keep_every_promise() {
-    for (i, list) in [BEARS, KEEPING, TERMS, SKIPPING].into_iter().enumerate() {
+    [BEARS, KEEPING, TERMS, SKIPPING].into_par_iter().enumerate().for_each(|(i, list)| {
         let mut m = matchup(list, list);
         for d in &mut m.decks {
             d.sideboard.extend(CardDb::fixtures().deck(CONSPIRACIES).unwrap());
         }
         check_many(&m, 200 + i as u64, games(25), 12, None).unwrap();
-    }
+    });
 }
 #[test]
 fn games_with_stickers_keep_every_promise() {
@@ -3173,7 +3183,7 @@ fn opening_hands_and_draws_match_the_hypergeometric_distribution() {
         decision::{Answer, Kind, Reason},
     };
     let deck = CardDb::fixtures().deck(&[(17, "Forest"), (23, "Craw Wurm")]).unwrap();
-    let n = 20_000;
+    let n = if quick() { 5_000 } else { 20_000 };
     // Lands in both opening hands, and among the first 10 cards player 1 sees: going
     // second, that is by their third main phase.
     let game = |seed| {

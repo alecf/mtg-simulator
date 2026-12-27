@@ -72,6 +72,67 @@ def written(ron: str) -> Any:
             "targets: [(what: [Player])], effects: [LoseLife(who: Target(0), amount: N(2)),"
             " GainLife(who: You, amount: N(2))]))",
         ),
+        (
+            "At the beginning of each upkeep, if no spells were cast last turn, transform this creature.",
+            "Triggered(when: Step(step: Upkeep, whose: Players),"
+            " only_if: Not(Exists([Player, SpellsCastLastTurn(Ge, 1)])),"
+            " body: (effects: [Transform(This)]))",
+        ),
+        (
+            "At the beginning of each upkeep, if a player cast two or more spells last turn,"
+            " transform this creature.",
+            "Triggered(when: Step(step: Upkeep, whose: Players),"
+            " only_if: Exists([Player, SpellsCastLastTurn(Ge, 2)]),"
+            " body: (effects: [Transform(This)]))",
+        ),
+        (
+            "At the beginning of each upkeep, if you lost life last turn, draw a card.",
+            "Triggered(when: Step(step: Upkeep, whose: Players),"
+            " only_if: Happened(when: LosesLife(who: You), during: LastTurn),"
+            " body: (effects: [Draw(who: You)]))",
+        ),
+        ("Daybound", "Keyword(Daybound)"),
+        (
+            "If it's neither day nor night, it becomes day as this creature enters.",
+            "Replace(would: Enter(what: [This]), does: [First([If("
+            "cond: Not(AnyOf([Time(Day), Time(Night)])), then: [BecomeTime(Day)])])])",
+        ),
+        (
+            "Whenever day becomes night or night becomes day, draw a card.",
+            "Triggered(when: TimeChanges, body: (effects: [Draw(who: You)]))",
+        ),
+        (
+            "When this creature enters, if it's night, you gain 2 life.",
+            "Triggered(when: Moves(what: [This], to: Battlefield), only_if: Time(Night),"
+            " body: (effects: [GainLife(who: You, amount: N(2))]))",
+        ),
+        (
+            "When this creature dies, it becomes night.",
+            "Triggered(when: Moves(what: [This], from: Battlefield, to: Graveyard),"
+            " body: (effects: [BecomeTime(Night)]))",
+        ),
+        (
+            "When this creature enters, airbend up to one other target creature or spell.",
+            "Triggered(when: Moves(what: [This], to: Battlefield), body: (targets: [(what: ["
+            "OneOf([AllOf([In(Battlefield), Type(Creature)]), AllOf([In(Stack), Spell])]), Other],"
+            " min: N(0))], effects: [Act(act: Airbend, what: Target(0))]))",
+        ),
+        (
+            "When this creature enters, earthbend 2.",
+            "Triggered(when: Moves(what: [This], to: Battlefield), body: (targets: [(what: ["
+            "Type(Land), ControlledBy(You)])],"
+            " effects: [Act(act: Earthbend, what: Target(0), count: N(2))]))",
+        ),
+        (
+            "Waterbend {3}, {T}: Goad target creature.",
+            'Activated(cost: [Waterbend("{3}"), Tap], body: (targets: [(what: [Type(Creature)])],'
+            " effects: [Lasting(what: Target(0), does: [Goaded], until: NextTurn(You))]))",
+        ),
+        (
+            "When this creature dies, investigate twice.",
+            "Triggered(when: Moves(what: [This], from: Battlefield, to: Graveyard),"
+            " body: (effects: [Act(act: Investigate), Act(act: Investigate)]))",
+        ),
     ],
 )
 def test_what_lines_mean(text: str, ron: str) -> None:
@@ -131,12 +192,17 @@ def test_all_that_happens_instead() -> None:
         "When this creature enters, put a +1/+1 counter on target creature. It gains haste until end of turn.",
         "Sacrifice a creature: You gain life equal to its toughness.",
         "When this creature enters, exile target creature. Untap it.",
+        "When this creature enters, airbend target creature. Untap it.",
         # Other than the target, or than this?
         "When this creature enters, target creature gets +1/+1 until end of turn for each other creature you control.",
         # Is the creature tapped, too?
         "When this creature enters, destroy target tapped artifact or creature.",
         "Whenever a creature enters, put X +1/+1 counters on this creature.",
         "Kicker {2}",
+        # Otherwise what?
+        "{T}: If it's night, it becomes day. Otherwise, it becomes night.",
+        # That player's last turn, not the turn before this one.
+        "At the beginning of each upkeep, if a player attacked you during their last turn, draw a card.",
     ],
 )
 def test_refusing_what_is_unclear(text: str) -> None:
@@ -207,6 +273,18 @@ def test_cards_with_two_faces() -> None:
     assert made["other"]["Back"]["color_indicator"] == ["Blue"]
     with pytest.raises(Refused):
         PARSER.card(faces("transform", front, back | {"oracle_text": "Something else."}))
+
+
+def test_prototype_cards() -> None:
+    text = "Prototype {2}{R} — 3/2 (You may cast this spell with different mana cost.)\nHaste"
+    c = card(text, "Artifact Creature — Bear", layout="prototype", power="6", toughness="4")
+    [found] = json.loads(_native.read_cards(f"[{PARSER.card(c)}]"))
+    ron = (
+        '(name: "Test Card", mana_cost: "{1}{G}", types: [Artifact, Creature], subtypes: ["Bear"],'
+    )
+    ron += " power: 6, toughness: 4, abilities: [Keyword(Haste)],"
+    ron += ' other: Prototype(mana_cost: "{2}{R}", power: 3, toughness: 2))'
+    assert found == json.loads(_native.read_cards(f"[{ron}]"))[0]
 
 
 def test_looking_for_cards() -> None:

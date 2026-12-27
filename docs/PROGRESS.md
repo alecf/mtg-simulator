@@ -3,116 +3,9 @@
 **Milestone:** M0 to M10 are done and tagged. What is left is under "Next step".
 
 ## Done
-- M0: CR pinned and parsed (3,183 rules, 278 examples), ledger with generated
-  code and test links, `./verify`, architecture with the hard cases.
-- M1: two-player games with lands and vanilla creatures, from Rust and Python;
-  10,000 checked random games; mutation testing.
-- M2:
-  - The effect language (`engine/src/card.rs`) and its interpreter (`resolve.rs`).
-  - Casting and activating step by step, with undoing (`announce.rs`): modes,
-    targets, X, alternative/additional/optional costs, hybrid, Phyrexian and snow
-    mana, payment order, keeping mana abilities when an action is undone (734.1).
-  - Triggers of every kind (`trigger.rs`), linked abilities, last-known
-    information, copies on the stack, changing targets.
-  - Mandatory loops (`repeat.rs`, 104.4b).
-  - Counters, tokens, emblems, loyalty, the legend rule, deathtouch.
-  - Mana: riders (106.6), "could produce" (106.7), Drain Power (106.13).
-  - What can't happen, timing permissions, opening-hand actions, searching,
-    shuffling, milling, revealing, playing cards from other zones.
-  - Paying to ignore an effect (116.2d), mana "as though" of any color or type
-    (609.4b), additional lands (305.2), "targets only" (115.9c).
-  - Auras; "until this leaves" (610.3); triggers that trigger additional times
-    (603.2d); targets an opponent chooses (601.7); "activate only as an instant".
-  - Casting while searching (608.2g), several spells during one resolution, cards
-    castable from other zones (113.6f).
-  - Fixture cards; compare with Oracle text by `crates/cards/check_oracle.py`.
-- M3:
-  - Declaring attackers and blockers with the maximum of requirements
-    (`pairing.rs`, `combat.rs`), costs to attack and block, evasion, "as though".
-  - First and double strike, trample (also over planeswalkers).
-  - Extra phases, steps, and turns; entering and leaving combat; all triggers of
-    508.3 and 509.3.
-  - Battles with defense and protectors, excess damage, combined loyalty costs.
-- M4:
-  - `layers.rs`: copy effects and layers 2 to 7d with dependency and timestamps
-    (613), static abilities, abilities that define characteristics (604.3), lasting
-    effects and their durations (611), control changes, rules changed for a time.
-  - Copying permanents, spells, and tokens (707) with exceptions.
-  - Changing words and whole texts (`words.rs`, 612).
-  - Face-down spells and permanents (`face_down.rs`, 708): morph, megamorph, manifest.
-  - What doesn't untap (502.3), losing control (603.10d), ending an effect for a cost
-    (116.2c), base power (208.4b), Roles and Junk (111.10), limits on counters (122.4).
-- M5: `replace.rs`: replacement and prevention effects on damage, draws, life,
-  destruction (regeneration), zone changes, counters, tokens, and untapping; shield, stun,
-  and finality counters; damage that can't be prevented; choosing a source (609.7);
-  entering the battlefield (614.1c-e, 614.12, 614.13, 616.1b-c, 707.5-707.9): tapped, with
-  counters, as a copy, choices and costs, what can't enter; skipping turns, phases, and steps
-  (614.10); mana (106.12b), numbers of cards drawn (121.2a), what mana does to what it is
-  spent on (106.6), life after a whole damage event (120.4d), drawn games (104.4c).
-
-- M6: 14 keyword actions as templates (`actions.ron`): adapt, bolster, clash, connive,
-  endure, explore, fateseal, investigate, manifest dread, populate, proliferate, recruit, scry,
-  surveil; effects that replace them; Shard, Map, and Sorcerer Role tokens; "until the next end step".
-  Then 701.2-701.26 (`doing.rs`): double, triple, exchange, fight, goad, behold, random discards,
-  "that many ... instead" for tokens, partial searches, becoming unattached (603.10c).
-  Then markers (`markers.rs`): support, monstrosity, amass, blight, empower Jace, suspect, harness,
-  detain, exert; optional costs to attack (508.1g); costs with a choice (`Cost::OneOf`).
-  Then (`newer.rs`): discover, collect evidence, forage, vote, villainous choices, airbend, earthbend,
-  heal, assimilate; `Kind::Gather` (enough in total, for crew too); casting for another cost only
-  (`MayCastFrom.paying`, for flashback too).
-  Then (`outside.rs`): sideboards (`Zone::Outside`, `Deck`), learn, replacement effects that work in a
-  graveyard (`Replace.zone`, for dredge too), "if you cast it" (`WasCast`).
-  Then (`paying_instead.rs`): waterbend; tapping or exiling things rather than paying mana
-  (`Helper` in `announce.rs`, `Ability::PayInstead`: for convoke, improvise, delve too).
-  Then keyword abilities as templates (`keywords.rs`, `keywords.ron`, tests in `keyword_costs.rs`).
-  Then (`protecting.rs`): hexproof, shroud, indestructible, protection (all plain `Cant`s and a
-  prevention effect in `keywords.ron`), also for players (`PlayersHave`); lifelink, wither, infect,
-  toxic in `Game::lower`; `GainLike` ("the same is true for").
-  Then phasing (`phasing.rs`), also "until this leaves" (610.4); banding (`Declare::Band`, `band`,
-  and `divided_by_other` in `combat.rs`).
-  Then 27 about combat, dying, and growing (`combat_keywords.rs`), and 15 about entering, counters,
-  and staying (`entering_keywords.rs`).
-  Then 13 about what a spell is cast for and from where (`casting_keywords.rs`): named costs,
-  `Way` and `OwnPermit` in `announce.rs`.
-  Then 15 that copy the spell, cast others, or change its cost (`spell_keywords.rs`).
-  Then 12 about modes, changed text, early sacrifices, and madness (`mode_keywords.rs`).
-  Then 14 used from a hand or a graveyard (`hidden_keywords.rs`): ninjutsu to web-slinging.
-  Then 15 of Equipment, Vehicles, and Mounts, that bring more creatures, or that add rules to an
-  activated ability (`crew_keywords.rs`).
-  Then cards set aside for later (`later_keywords.rs`): suspend, foretell, plot, warp, time travel,
-  companions; one `Ability::Special` for special actions with cards, `MayPlay` for permissions.
-  Then the newest ones (`newest_keywords.rs`): ascend, storied, speed, ∞, firebending, sneak,
-  increment, paradigm, power-up, teamwork, beam me up, gift; `rules.ron` for abilities without a source.
-  Then disguise and cloak (`face_down.rs`), and soulbond, haunt, hideaway, miracle, encore, enlist,
-  and backup (`bonding_keywords.rs`; `Object.paired`, `Object.tied`, `Frame::AsDrawn`).
-  Then cipher, cleave, compleated, epic, aura swap, bestow, splice, and assist (`rare_keywords.rs`;
-  `Choice::CastAs{card, form}` for what is cast as something else: M7 adds forms to `Form`).
-  Then what waited outside 701 and 702 (`odds.rs`): "Less common wordings" in `CARD_FORMAT.md`; the
-  Ring (`ring.rs`). `Game::as_played` is how a card would be once it is on the stack (610.5).
-
-- M7: one mechanism (`Chars::other`, `Object::side`, `faces.rs`) covers every card that has several
-  sets of characteristics: double-faced ones (also tokens and copies, cast transformed, modal),
-  split cards with fuse and aftermath, adventurer, omen, and prototype cards (`insets.rs`).
-  Sagas (`sagas.rs`), Classes, Cases, levelers, and station cards (`frames.rs`); Rooms, flip cards,
-  incubate (`halves.rs`), day and night (`daytime.rs`), craft, and Sieges (`turning.rs`).
-  Card names (`names.rs`, from the `Reference` a game is given), preparation cards (`prepare.rs`), meld
-  and mutate (`merged.rs`), dungeons, the monarch, the initiative, and rad counters (`dungeons.rs`,
-  `rules.ron`), ending turns and controlling players (`ending.rs`), restarting and subgames
-  (`new_games.rs`), the world rule; the parts of cards, card types, and zones (`card_parts.rs`,
-  `zones.rs`, `layout_examples.rs`); coins and dice (`chance.rs`), Attractions (`attractions.rs`),
-  stickers (`stickers.rs`, `sheets.ron`), the terms of CR 700 (`terms.rs`), and rules about single
-  cards (`leftovers.rs`, `sectors.rs`).
-- M8: players who leave (`leaving.rs`), limited range and whom one can attack (`reach.rs`), Commander
-  and Brawl (`commanders.rs`; `decks.rs` for whether a deck is legal in a format), teams (`teams.rs`),
-  shared turns, Grand Melee (`markers.rs`), vanguards, schemes, conspiracies (`casual.rs`), Planechase
-  (`planes.rs`), ante and drafts (`ante.rs`, `drafts.rs`).
-- M9: the players (`crates/sim`: `heuristic.rs`, `quick.rs`, `worth.rs`, `search.rs`), series of games
-  with random seats and from positions (`run.rs`), records (`engine/src/history.rs`), and in Python
-  `positions.py`, `results.py`, `compare`, and five examples. See `docs/EXPERIMENTS.md`.
-- M10: the rules read again from start to finish against the code, by reviewers who had not seen
-  it. What they found is fixed and tested (`second_look.rs`), and statuses and notes are corrected.
-  `docs/CARD_FORMAT.md` is a specification, `docs/CARD_REFERENCE.md` is made from the code
-  (`rules/gen_reference.py`), and a test reads the phrases of the first as card data.
+M0 to M10: the whole of the Comprehensive Rules (`python3 rules/ledger.py show RULE` gives the code and tests of
+each rule), the card format, players that choose for themselves, series of games, and the Python API. The module map
+is in `docs/ARCHITECTURE.md`. What each milestone brought, file by file: `git show 08ab39e:docs/PROGRESS.md`.
 
 ## Playtester (`python/mtg_playtest`, `docs/PLAYTEST_BRIEF.md`)
 - `uv run mtg-playtest`: paste a deck and goldfish it, with undo, the text of each card
@@ -120,16 +13,67 @@
   the owner put off an AI opponent and two players (there is only a list of seats).
 
 - Cards that the engine lacks are made from their Oracle text if all of it is understood (`python/mtg_cards`,
-  `translate.py`): some 12,650 of the 32,605 that tournaments know. All of them
+  `translate.py`): some 16,440 of the 32,605 that tournaments know. All of them
   that weren't written by hand are in `mtg_sim/library.ron`; `uv run mtg-cards import` adds new ones.
-  `uv run mtg-cards coverage` lists the most common reasons for refusing. Not covered at all: Sagas,
-  Classes, power `*`, and abilities in quotation marks.
+  `uv run mtg-cards coverage` lists the most common reasons for refusing. Not covered at all:
+  Sagas, Classes, and the other layouts named under "Next step".
 - The rest are written by Claude, one file each in `mtg_sim/cards`: `/add-cards` for chosen ones, `/contribute`
   for a pull request with the next ones (`CONTRIBUTING.md`; `cards.py`, `batch.py`, `examine.py`, `script.py`).
   `uv run mtg-cards status` counts them and says what they need from the engine.
 
 ## Next step
-Nothing is left to do: no rule is `todo` or `deferred`. What could follow is more mutants (see below).
+No rule is `todo` or `deferred`. What is open is the parser (`python/mtg_cards/parse.py`), stopped halfway on
+2026-12-26. The owner wants every keyword, common trigger, and common condition read, so that cards needn't be
+written singly. In the parser now: airbend and other keyword actions, prototype, triggers and conditions taken apart
+by grammar, ability names before a dash skipped (`MEANT` lists those that mean something), and the keywords of
+spells, of costs, of permanents, and those given by other cards. To do, in this order:
+
+1. **Merge `unfinished/parser/kinds.py`** (finished and tested by itself; 1,197 cards: Sagas, prepare, Spacecraft,
+   Planets, levelers, mutate, Rooms, Cases, Classes, flip cards, copy tokens, clones, "becomes an N/N creature").
+   It is a whole `parse.py` that began as `base.py`:
+   `git merge-file --diff3 python/mtg_cards/parse.py unfinished/parser/base.py unfinished/parser/kinds.py`.
+   Expect many conflicts: both sides wrote rules for quoted abilities, tokens, "where X is", and conditions. Keep the
+   present file's where both say the same. Its tests are `test_keywords_kinds.py.txt` (rename to `.py`, into
+   `python/tests`); in `test_cards.py` drop the refusal of "If it's night, it becomes day. Otherwise, ...".
+   Afterwards no card may be lost: compare what the parser makes of every card before and after.
+   Chimeric Idol is refused on purpose ("free changes of type" in `activated`): the engine gets very slow with many
+   type-changing effects on one object, and a random game never ended. Mend that in `layers.rs`, then allow it.
+2. **Finish `unfinished/parser/actions.py`** (stopped halfway, unchecked): exert, blight, collect evidence, forage,
+   behold and other keyword actions. Take single rules from it rather than merging it. Same base.
+3. Delete `unfinished/`, then `uv run mtg-cards import`. It only adds cards: after a correction of the parser, write
+   the entries of `library.ron` that came out differently again. Then `./verify --quick`.
+4. Sieges need `"defense"` in `FRAME` of `python/mtg_playtest/oracle.py`, and the card data fetched again.
+5. What the engine can't say: crewing or saddling "as though its power were 2 greater" (20 cards), landwalk of one
+   kind being lost or ignored, how often something mutated, "X can't be 0", flashback costs that are reduced.
+   `x: Counters(...)` of an activated ability is counted again after the counters were paid (Essence Bottle).
+   The engine does ask for X in mana abilities now; `activated` still refuses X that isn't mana there (storage
+   lands, 13 cards): test one, then drop that.
+6. A look at what was imported last: new cards were read by shape, not one by one, so a rare misreading is possible.
+7. **Werewolves and day/night**: 58 of 88 such cards are read. The parser knows "no spells were cast last turn", "a
+   player cast two or more spells last turn", "it's night", "it becomes night", "whenever day becomes night or night
+   becomes day". The other 30 are refused, most for something else that they say: `uv run mtg-cards brief "Mayor of Avabruck"`
+   shows what. Also Ulrich of the Krallenhorde, Tovolar's Huntmaster, Geier Reach Bandit, Outland Liberator, Sunstreak
+   Phoenix, Celestus Sanctifier, Component Collector, Obsessive Astronomer, Into the Night, Wolf Strike. Unknown on
+   purpose so far: "whenever night becomes day" (The Weekly Princess).
+8. **Check the faster `./verify --quick`** (what it leaves out: "Testing only what changed" in `docs/DECISIONS.md`).
+   It passed in a copy of the project without the parser work of points 1 and 2, but not yet on everything together.
+   Then see that it still finds faults: break the engine on purpose in three or four places, one at a time (a layer, a
+   trigger, the hash of a state, saving), run the test program `properties` with `MTG_QUICK=1`, and see it fail. If it
+   doesn't, try everything at more decisions (`4 * every` in `check_many`, `crates/sim/tests/properties.rs`).
+9. **Make it faster still.** After a change to the engine it took 212 s (1,130 s of processor time) on 10 cores that
+   others used too; before, the tests alone took 319 s. Longest: `test_games.py` 178 s (51 s when alone), `properties`
+   163 s, `test_examples.py` 69 s. Building after an edit of the engine: 6 s. After a change of only a card or the
+   parser, `test_games`, `test_examples`, and `test_experiments` are skipped (`alone` in `verify`); not timed yet.
+   - In the one test looked at, about a third was `check_invariants`, which applies all layers again after every
+     event. Checking less of it in quick mode is the largest gain left.
+   - `test_python_understands_every_card` plays 10 games one after another, 37 s on one core. Some 80 to 90% of that
+     is the engine, so writing it in Rust gains little. `Game.submit` keeps Python's lock (`crates/python/src/lib.rs`;
+     `play_many` lets go of it with `py.detach`): do so there, and play each game in a thread. With only 3 games it
+     sees too few kinds of options.
+   - `cargo test -p mtg-sim` builds the engine a second time (3 min), `cargo test --workspace --test properties` doesn't.
+
+How to work on it: a card is refused unless every word is understood. `uv run mtg-cards coverage` lists the
+commonest reasons. The full `./verify` hasn't been run on the branch `playtester`; it has to pass before a push.
 
 ## Working quickly
 - Rules tests while editing: `CARGO_TARGET_DIR=target/fast cargo test --profile fast -p mtg-cards

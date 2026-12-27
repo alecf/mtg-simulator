@@ -2006,6 +2006,8 @@ tests = [
 hash = "5d5d9e952ff0"
 status = "implemented"
 code = [
+  "crates/engine/src/announce.rs::can_do_without",
+  "crates/engine/src/announce.rs::could_go_through",
   "crates/engine/src/announce.rs::step_announce",
   "crates/engine/src/announce.rs::targets_exist",
   "crates/engine/src/eval.rs",
@@ -2013,6 +2015,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/casting_keywords.rs::a_target_for_each_kick",
   "crates/cards/tests/rules/casting_keywords.rs::targets_of_a_kicked_spell",
+  "crates/cards/tests/rules/casting_keywords.rs::targets_only_if_kicked",
 ]
 
 ["702.33h"]

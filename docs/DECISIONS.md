@@ -489,6 +489,13 @@ decklist) until a card has been brought in without being shown.
   people, what is missing is that the server tells browsers apart: it always uses seat 0.
 - **What is answered without asking**: paying mana, by the engine's `payment_advice`, and passing where
   there is nothing to do, over one's own spells, and in the opponent's turn. Both can be turned off.
+  Making mana that nothing can be done with counts as nothing (`is_just_mana`), also in a main phase, so
+  whole turns can go by. Space says yes wherever that can be said, except to a mulligan: it keeps the hand.
+- **Cards are put back only once a hand is kept**, although CR 103.5 has them put back after each mulligan. The
+  session asks first and then gives the engine both answers; what goes back before another mulligan is
+  shuffled in anyway. With Serum Powder in hand it matters, so then the order of the rule stays.
+- **Triggered abilities go on the stack in a random order** unless that is turned off. Then "Random order", or
+  space, does it for those that are waiting.
   If the engine has no advice, such as when only a source with a side effect would do, the player is asked.
 - **Graveyard order isn't asked** in the playtester.
 - **What cards say comes from Scryfall's bulk data**, because the engine knows what a card does but not its
@@ -584,7 +591,12 @@ decklist) until a card has been brought in without being shown.
 - **Each random game** is kept by the source of `engine` and `sim`, the compiler, and how the game
   begins (`kept_at` in `check.rs`). A saved game has everything it needs to go on, which the games
   check themselves, so a new or changed card replays only the games that have it, or whose cards name
-  any card there is. The games of `--quick` are the first ones of the full run and count there too.
+  any card there is.
 - **Python tests** are skipped by file when the engine, `mtg_sim`, and the file's own inputs are the
-  same. `rules/opened.py` fails a run that reads any other file of the project.
+  same. `rules/opened.py` fails a run that reads any other file of the project. Those that don't need the
+  cards that are data (`alone` in `verify`) run without them (`MTG_NO_LIBRARY`), so a new card or parser
+  rule doesn't repeat them.
+- **`--quick`** plays a tenth of the random games, tries everything at a quarter as many of their decisions
+  (invariants are still checked after every event), stops games of players who think after 300 decisions
+  instead of 1500, and takes a quarter of the games for statistics. A full run that passed counts for it.
 - Any change to the source of the engine, even to a comment, plays all games again.

@@ -1,0 +1,40 @@
+// Arcane Proxy | cd205c20
+// despite: CastFree asks whether to cast it, so it is a may
+(name: "Arcane Proxy", mana_cost: "{7}", types: [Artifact, Creature], subtypes: ["Wizard"], power: 4, toughness: 3, abilities: [Triggered(when: Moves(what: [This], to: Battlefield), only_if: WasCast(You), body: (targets: [(what: [OneOf([Type(Instant), Type(Sorcery)]), ManaValue(Le, Power(This)), In(Graveyard), OwnedBy(You)])], effects: [Move(what: Target(0), to: Exile, slot: "it"), CopyCard(what: Slot("it"), slot: "it 2"), CastFree(what: Slot("it 2"))]))], other: Prototype(mana_cost: "{1}{U}{U}", power: 2, toughness: 1))
+
+- Cast whole, it copies a sorcery of mana value 3
+me hand: Arcane Proxy
+me graveyard: Divination
+me lands: 10 Wastes
+cast Arcane Proxy -> Divination; Divination
+= me exile Divination
+= me graveyard none
+= me count Wastes 10
+= me library 28
+= Arcane Proxy 4/3
+
+- Not something bigger, nor a creature, nor of the opponent
+me hand: Arcane Proxy
+me graveyard: Opportunity; Hill Giant; Divination
+opp graveyard: Shock
+me lands: 10 Wastes
+cast Arcane Proxy -> Divination
+= me graveyard Opportunity; Hill Giant
+= opp graveyard Shock
+= me library 30
+
+- Its power counts: prototyped, only up to 2
+me hand: Arcane Proxy
+me graveyard: Divination; Shock
+me lands: 3 Island
+cast Arcane Proxy -> Shock; Shock; opp
+= Arcane Proxy 2/1
+= opp life 18
+= me graveyard Divination
+
+- Not cast, it does nothing
+me hand: Breath of Life
+me graveyard: Arcane Proxy; Shock
+cast Breath of Life -> Arcane Proxy
+= me board Arcane Proxy
+= me graveyard Breath of Life; Shock

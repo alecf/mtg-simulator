@@ -1,4 +1,4 @@
-//! What no test noticed when it was changed on purpose: see "Mutation run" in `docs/PROGRESS.md`.
+//! What no test noticed when it was changed on purpose: see "Mutation runs" in `docs/PROGRESS.md`.
 
 use Step::*;
 use mtg_cards::{CardDb, scenario::*};

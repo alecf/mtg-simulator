@@ -11,6 +11,8 @@ import mtg_sim
 from mtg_playtest.decks import Imported, read
 from mtg_playtest.server import make_server
 from mtg_playtest.session import Session
+from mtg_playtest.wording import is_just_mana
+from mtg_sim import _native
 
 BURN = "20 Mountain\n4 Raging Goblin\n8 Lightning Bolt\n8 Hill Giant"
 
@@ -34,6 +36,7 @@ def click(s: Session, text: str) -> None:
 
 def start(deck: str, seed: int = 1) -> Session:
     s = Session(read(deck), seed=seed)
+    assert s.view(0)["question"]["mulligan"]
     click(s, "No")  # No mulligan.
     return s
 
@@ -93,6 +96,103 @@ def test_passing_stops_in_each_of_your_turns() -> None:
             s.pick(0, 0)
 
 
+def test_no_stops_just_to_make_mana() -> None:
+    # Only the first land can be played in a turn, and nothing can be cast with it.
+    s = start("30 Shivan Reef\n30 Counterspell", seed=2)
+    turns = set()
+    for _ in range(40):
+        view = s.view(0)
+        if view["over"]:
+            break
+        texts = [o["text"] for o in view["question"]["options"]]
+        if view["question"]["priority"]:
+            assert any(t.startswith(("Play ", "Cast ")) for t in texts), texts
+            turns.add(view["turn"])
+        s.pick(0, next((i for i, t in enumerate(texts) if t.startswith("Play ")), 0))
+    assert len(turns) > 3
+    s = start("30 Shivan Reef\n30 Counterspell", seed=2)
+    s.configure(stop_always=True, auto_pay=True)
+    click(s, "Play Shivan Reef")
+    assert s.view(0)["turn"] == 1
+
+
+@pytest.mark.parametrize(
+    ("name", "expected"),
+    [("Shivan Reef", True), ("Lotus Petal", True), ("Ashnod's Altar", False), ("Shock", False)],
+)
+def test_what_is_just_for_mana(name: str, expected: bool) -> None:
+    [found] = [c for c in json.loads(_native.definitions()) if c["name"] == name]
+    assert all(is_just_mana(a) == expected for a in found["abilities"])
+
+
+def test_cards_go_back_only_once_a_hand_is_kept() -> None:
+    s = Session(read(BURN), seed=5)
+    hands = []
+    for n in range(1, 4):
+        click(s, "Yes")
+        view = s.view(0)
+        assert view["question"]["mulligan"] and f"put {n} card" in view["question"]["text"]
+        hands.append([c["id"] for c in view["players"][0]["hand"]])
+        assert len(hands[-1]) == 7
+    assert len(set(map(tuple, hands))) == 3
+    before = s.view(0)
+    click(s, "No")
+    assert "bottom" in s.view(0)["question"]["text"]
+    s.undo()
+    assert s.view(0) == before
+    click(s, "No")
+    for _ in range(3):
+        s.pick(0, 0)
+    after = s.view(0)
+    assert (after["turn"], after["players"][0]["hand_size"]) == (1, 4)
+    assert not after["question"]["mulligan"]
+
+
+def test_mulligans_down_to_nothing_and_with_serum_powder() -> None:
+    s = Session(read(BURN), seed=5)
+    for _ in range(7):
+        click(s, "Yes")
+    # All seven have to go, and there is no eighth mulligan.
+    assert "bottom" in s.view(0)["question"]["text"]
+    s = Session(read("60 Serum Powder"), seed=5)
+    click(s, "Done")
+    click(s, "Yes")
+    assert "bottom" in s.view(0)["question"]["text"]
+    # Two people declare one after the other.
+    s = Session(read(BURN), seats=("human", "human"), seed=1)
+    for player in (0, 1, 0, 1):
+        s.pick(player, 0)
+    assert s.view(0)["question"]["mulligan"] and s.view(1)["question"] is None
+
+
+def triggers(*, randomly: bool) -> Session:
+    """Two different abilities trigger at the same time when a creature enters."""
+    side = mtg_sim.Side(
+        hand=["Raging Goblin"],
+        battlefield=["Mountain", "Soul Warden", "Impact Tremors", "Soul's Attendant"],
+        library={"Mountain": 9},
+    )
+    s = Session(
+        Imported(), seed=1, position=mtg_sim.Position([side, mtg_sim.Side(library={"Wastes": 9})])
+    )
+    s.configure(stop_always=False, auto_pay=True, random_triggers=randomly)
+    click(s, "Cast Raging Goblin")
+    return s
+
+
+def test_ordering_triggered_abilities() -> None:
+    assert not (triggers(randomly=True).view(0)["question"] or {"order": False})["order"]
+    s = triggers(randomly=False)
+    before = s.view(0)
+    assert before["question"]["order"]
+    s.order_randomly(0)
+    assert not s.view(0)["question"]["order"]
+    with pytest.raises(ValueError):
+        s.order_randomly(0)
+    s.undo()
+    assert s.view(0) == before
+
+
 def test_nothing_hidden_is_sent() -> None:
     s = Session(read(BURN), seats=("human", "human"), seed=1)
     text = json.dumps(s.view(0))
@@ -112,7 +212,9 @@ def test_random_games_with_all_cards_never_get_stuck() -> None:
         deck.main.update(rng.sample(names, 35))
         deck.main.update({b: 5 for b in ("Plains", "Island", "Swamp", "Mountain", "Forest")})
         s = Session(deck, seed=seed)
-        s.configure(stop_always=seed % 4 == 0, auto_pay=seed % 3 != 0)
+        s.configure(
+            stop_always=seed % 4 == 0, auto_pay=seed % 3 != 0, random_triggers=seed % 2 == 0
+        )
         for _ in range(600):
             view = s.view(0)
             if view["over"]:

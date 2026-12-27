@@ -294,6 +294,8 @@ A quality an object or player may have. A list means all of them.  Objects are l
 | `AnyTarget` | "Any target": a creature, player, planeswalker, or battle. [CR 115.4] |
 | `Life(Cmp, Value)` | A player with that much life. |
 | `Controls([Filter], Cmp, Value)` | A player who controls so many permanents like that: "an opponent who controls more lands than you" is `Controls([Type(Land)], Gt, Count(..))`. |
+| `HasCards(Zone, Cmp, Value)` | A player with so many cards there: "an opponent who has eight or more cards in their graveyard", "a player with no cards in hand". |
+| `CounterCount(CounterKind, Cmp, Value)` | "With three or more [kind] counters on it", or a player who has so many. |
 | `SpellsCast(Cmp, number)` | A player who has cast that many spells this turn. |
 | `SpellsCastLastTurn(Cmp, number)` | The same for the turn before this one. |
 | `In(Zone)` | "[Something] card in [zone]". Without this, it is a permanent. [CR 109.2, 109.2a] |
@@ -1067,6 +1069,7 @@ See [Body](#body), [Condition](#condition), [Cost](#cost), [Value](#value), [Zon
 |---|---|
 | `when: When` |  |
 | `only_if?: Condition or None` | The intervening "if". [CR 603.4] |
+| `provided?: Condition or None` | What is so as the event happens, without an "if": "attacks while saddled", "your second card each turn". It isn't asked again as the ability resolves. [CR 603.2, 603.4] |
 | `body: Body` |  |
 | `zone?: Zone` |  |
 | `together?: true or false` | "One or more": simultaneous events make it trigger once. [CR 603.2c] |
@@ -1291,6 +1294,7 @@ How far something looks back. [CR 608.2i]
 | | |
 |---|---|
 | `Turn` |  |
+| `Earlier` | This turn before what is happening now: "for the first time each turn" is `Compare(HowOften(when: .., during: Earlier), Eq, N(0))`, however much happens at once. |
 | `LastTurn` | The turn before this one, whoever's it was. |
 | `Combat` | "This combat", or the last one of this turn. |
 

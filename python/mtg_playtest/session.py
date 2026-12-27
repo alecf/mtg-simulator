@@ -23,10 +23,10 @@ from .oracle import Texts
 from .wording import (
     LETTERS,
     Told,
+    is_just_mana,
     keyword_of,
     modes,
     named_options,
-    only_makes_mana,
     ways_to_pay,
     words,
 )
@@ -129,14 +129,18 @@ class Session:
         self.deck, self.seats, self.texts, self.images = deck, seats, texts, images
         self.stop_always = stop_always
         self.auto_pay = True
+        self.random_triggers = not ask_all
         self.restart(seed)
 
     def restart(self, seed: int | None = None, *, same_shuffle: bool = False) -> None:
         if not same_shuffle:
             self.seed = random.getrandbits(63) if seed is None else seed
         cards = mtg_sim.DeckWithSideboard(self.deck.main, commanders=self.deck.commanders)
-        self._undo: list[_native.Game] = []
+        self._undo: list[tuple[_native.Game, dict[int, bool]]] = []
         self._picks: list[int] = []
+        self._random = random.Random(self.seed)
+        #: Who has said before the engine asks whether they take another mulligan.
+        self._declared: dict[int, bool] = {}
         if self.position is not None:
             # Only games with commanders know what one is. Life stays that of other games.
             there = [p for s in self.position.sides for p in s.battlefield]
@@ -166,12 +170,49 @@ class Session:
         raw = self._game.decision()
         return None if raw is None else json.loads(raw)
 
+    def _early(self, d: Json) -> bool:
+        """Whether to ask about another mulligan before cards are put back for the last one. By
+        [CR 103.5] they are put back first, but a hand that isn't kept is shuffled away anyway."""
+        me = d["decider"]
+        if d["reason"] != "MulliganBottom" or me in self._declared or self.seats[me] == "idle":
+            return False
+        _, select = variant(d["kind"])
+        if select["min"] >= len(select["from"]):
+            return False  # There can't be another one.
+        # Serum Powder is used after cards are put back, and counts what is left.
+        hand = json.loads(self._game.observe(me))["players"][me]["hand"]
+        kinds = (variant(a)[0] for o in hand for a in o["chars"]["abilities"])
+        return "CouldMulligan" not in kinds
+
+    def _asked(self) -> Json:
+        """What a person is asked now: what the engine asks, or something that comes before it."""
+        d = self._decision()
+        if d is not None and self._early(d):
+            return {**d, "reason": "Mulligan", "kind": "YesNo"}
+        return d
+
+    @staticmethod
+    def _first(d: Json, *picks: int) -> str:
+        """The answer that begins with these picks and goes on with the first of each."""
+        chosen = list(picks)
+        while "Done" not in (step := json.loads(_native.next_picks(json.dumps(d), chosen))):
+            chosen.append(0)
+        return json.dumps(step["Done"])
+
+    def _remember(self) -> None:
+        self._undo.append((self._game.copy(), dict(self._declared)))
+
     def _advance(self) -> None:
         """Go on to the next question that a person has to answer."""
         self._picks = []
         while (d := self._decision()) is not None:
-            if self.seats[d["decider"]] == "idle":
+            me = d["decider"]
+            if d["reason"] not in ("Mulligan", "MulliganBottom", "CouldMulligan"):
+                self._declared = {}
+            if self.seats[me] == "idle":
                 answer = self._game.suggest('"Idle"', 0)
+            elif d["reason"] == "Mulligan" and me in self._declared:
+                answer = self._first(d, 0 if self._declared.pop(me) else 1)
             elif (index := self._automatic(d)) is not None:
                 answer = json.dumps({"Choose": index})
             else:
@@ -189,13 +230,15 @@ class Session:
             return None if advice is None else options.index(json.loads(advice))
         if self.auto_pay and d["reason"] == "SpendMana":
             return 0
+        if self.random_triggers and d["reason"] == "TriggerOrder":
+            return self._random.randrange(len(options))
         if d["reason"] == "Priority" and not self.stop_always and not self._stops(d, options):
             return options.index("Pass")
         return None
 
     def _stops(self, d: Json, options: list[Json]) -> bool:
-        """Whether to ask what to do with priority: in the first main phase, and otherwise if there
-        is something to do, in the other main phase, in combat, or about what others do."""
+        """Whether to ask what to do with priority: if there is something to do besides making mana,
+        in a main phase, in combat, or about what others do. The engine offers only what can be paid."""
         me = d["decider"]
         view = json.loads(self._game.observe(me))
         cards = self._cards(view)
@@ -204,7 +247,7 @@ class Session:
             kind, value = variant(option)
             if kind == "Activate" and value["obj"] in cards:
                 c = cards[value["obj"]]["chars"]
-                return not only_makes_mana(c["abilities"][value["ability"]])
+                return not is_just_mana(c["abilities"][value["ability"]])
             return kind != "Pass"
 
         if view["stack"]:
@@ -212,9 +255,7 @@ class Session:
             return others and any(map(useful, options))
         if view["active"] != me:
             return False
-        if view["step"] == "PrecombatMain":
-            return True
-        steps = ("DeclareAttackers", "DeclareBlockers", "PostcombatMain")
+        steps = ("PrecombatMain", "DeclareAttackers", "DeclareBlockers", "PostcombatMain")
         return view["step"] in steps and any(map(useful, options))
 
     def _next(self, d: Json) -> list[Json]:
@@ -224,7 +265,7 @@ class Session:
 
     def pick(self, player: int, index: int) -> None:
         """Take one step towards an answer. Every kind of decision can be answered like this."""
-        d = self._decision()
+        d = self._asked()
         if d is None or d["decider"] != player:
             raise ValueError("nothing is being asked of this player")
         if not 0 <= index < len(self._next(d)):
@@ -232,9 +273,27 @@ class Session:
         self._picks.append(index)
         step = json.loads(_native.next_picks(json.dumps(d), self._picks))
         if "Done" in step:
-            self._undo.append(self._game.copy())
-            self._game.submit(json.dumps(step["Done"]))
+            self._remember()
+            real = self._decision()
+            if d["reason"] != real["reason"]:  # Asked early.
+                self._declared[player] = again = index == 0
+                if again:  # Whatever is put back is shuffled in with the rest.
+                    self._game.submit(self._first(real))
+            else:
+                self._game.submit(json.dumps(step["Done"]))
             self._advance()
+
+    def order_randomly(self, player: int) -> None:
+        """Put all abilities that wait for this player to order them on the stack in any order."""
+        d = self._decision()
+        if d is None or d["decider"] != player or d["reason"] != "TriggerOrder":
+            raise ValueError("this player isn't ordering abilities")
+        self._remember()
+        while d is not None and (d["decider"], d["reason"]) == (player, "TriggerOrder"):
+            options = variant(d["kind"])[1]["options"]
+            self._game.submit(json.dumps({"Choose": self._random.randrange(len(options))}))
+            d = self._decision()
+        self._advance()
 
     def attack_all(self, player: int) -> None:
         """Attack with everything that can and hasn't been asked about yet, players rather than
@@ -257,10 +316,11 @@ class Session:
         if self._picks:
             self._picks = []
         elif self._undo:
-            self._game = self._undo.pop()
+            self._game, self._declared = self._undo.pop()
 
-    def configure(self, *, stop_always: bool, auto_pay: bool) -> None:
+    def configure(self, *, stop_always: bool, auto_pay: bool, random_triggers: bool = True) -> None:
         self.stop_always, self.auto_pay = stop_always, auto_pay
+        self.random_triggers = random_triggers
 
     # ---- What a player sees ----
 
@@ -291,7 +351,7 @@ class Session:
             if c["id"] in on_stack:
                 source = cards.get(c["source"])
                 c["ability"] = ability_of(source, on_stack[c["id"]], self.texts)
-        d = o["decision"]
+        d = o["decision"] and self._asked()
         question = None
         if d is not None:
             about = cards.get(d["about"])
@@ -304,12 +364,17 @@ class Session:
             if about is None and top is not None and d["reason"] in ANNOUNCING:
                 about = cards.get((top["announced"] or {}).get("source") or top["id"])
             text = QUESTIONS.get(d["reason"], words(d["reason"]))
+            if d["reason"] == "Mulligan" and (real := self._decision())["reason"] != "Mulligan":
+                n = variant(real["kind"])[1]["min"]
+                text = f"Take another mulligan? If you keep, you put {n} card{'s' * (n > 1)} back"
             question = {
                 "text": f"{card(about)['name']}: {text}" if about else text,
                 "priority": d["reason"] == "Priority",
+                "mulligan": d["reason"] == "Mulligan",
                 "options": [label(p, cards, player, ask) for p in self._next(d)],
                 "started": bool(self._picks),
                 "attack": variant(d["kind"])[0] == "Attack",
+                "order": d["reason"] == "TriggerOrder",
             }
         result = self._game.outcome()
         winners = None if result is None else list(outcome_from_json(json.loads(result)).winners)
@@ -338,6 +403,7 @@ class Session:
             "can_undo": bool(self._undo or self._picks),
             "stop_always": self.stop_always,
             "auto_pay": self.auto_pay,
+            "random_triggers": self.random_triggers,
         }
 
 

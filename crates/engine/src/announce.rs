@@ -307,6 +307,9 @@ pub struct ManaAbility {
     which: AbilityId,
     ability: Arc<Activated>,
     paying: bool,
+    /// What was chosen for it. [CR 107.3a]
+    #[serde(default)]
+    x: Option<u32>,
     /// Tells activations apart: the number of decisions made before it.
     serial: u64,
     /// The game just before, if paying could fail halfway. [CR 734.1]
@@ -372,6 +375,7 @@ impl Game {
             which: self.chars(obj).ability_id(i),
             ability: self.activated(obj, i).clone(),
             paying: false,
+            x: None,
             serial: self.decisions,
             before: None,
         }
@@ -594,8 +598,9 @@ impl Game {
                 ways.into_iter().any(|w| {
                     let cost = [&w.cost[..], &more[..], &of_timing[..]].concat();
                     let scope = Scope { assumed: w.paid, ..scope.clone() };
-                    self.has_targets_to_cast(card, &scope)
-                        && self.could_pay_for_spell(p, card, &cost, &needs, &scope, means)
+                    self.could_go_through(p, card, &cost, &needs, &scope, means, |s| {
+                        self.has_targets_to_cast(card, s)
+                    })
                 })
             })
     }
@@ -677,8 +682,10 @@ impl Game {
                 let more = self.additional_costs(card, modes, &scope);
                 self.casting_costs(card, &scope, permit).into_iter().any(|w| {
                     let cost = [&w.cost[..], &more[..]].concat();
-                    self.has_targets_to_cast(card, &Scope { assumed: w.paid, ..scope.clone() })
-                        && self.could_pay_for_spell(p, card, &cost, &None, &scope, &means)
+                    let scope = Scope { assumed: w.paid, ..scope.clone() };
+                    self.could_go_through(p, card, &cost, &None, &scope, &means, |s| {
+                        self.has_targets_to_cast(card, s)
+                    })
                 })
             })
     }
@@ -688,13 +695,15 @@ impl Game {
             return g.could_cast_free(p, card);
         }
         let scope = Scope::new(card, p).paying(Paying::Cast);
+        let means = self.means(p);
         !self.chars(card).is(CardType::Land)
             && self.may_begin(&scope, &self.cants_for(p))
-            && self.has_targets_to_cast(card, &scope)
-            && self
-                .cheapest_modes(card, &scope)
-                .iter()
-                .any(|m| self.could_pay(p, &self.additional_costs(card, m, &scope), &scope))
+            && self.cheapest_modes(card, &scope).iter().any(|m| {
+                let cost = self.additional_costs(card, m, &scope);
+                self.could_go_through(p, card, &cost, &None, &scope, &means, |s| {
+                    self.has_targets_to_cast(card, s)
+                })
+            })
     }
     /// Whether a player who casts this "if able" without paying its mana cost, and could, has to.
     /// Nobody has to use mana abilities, or to show that they have a certain card in a hidden
@@ -713,6 +722,32 @@ impl Game {
         self.cheapest_modes(card, &scope)
             .iter()
             .any(|m| pays(&self.additional_costs(card, m, &scope)))
+    }
+    /// Whether a spell has targets and can be paid for, if necessary with an optional cost that
+    /// changes its targets. [CR 601.2b, 601.2c, 702.33g]
+    #[allow(clippy::too_many_arguments)]
+    fn could_go_through(
+        &self,
+        p: PlayerId,
+        card: ObjId,
+        cost: &[Cost],
+        timing: &Option<Vec<Slot>>,
+        s: &Scope,
+        means: &Means,
+        has_targets: impl Fn(&Scope) -> bool,
+    ) -> bool {
+        if has_targets(s) {
+            return self.could_pay_for_spell(p, card, cost, timing, s, means);
+        }
+        let c = self.chars(card);
+        c.abilities.iter().enumerate().any(|(i, a)| {
+            let Ability::OptionalCost { name, cost: more, .. } = a else { return false };
+            let name = paid_as(name, c.ability_id(i).link);
+            let assumed = s.assumed.iter().cloned().chain([name]).collect();
+            let s = Scope { assumed, ..s.clone() };
+            has_targets(&s)
+                && self.could_pay_for_spell(p, card, &[cost, more].concat(), timing, &s, means)
+        })
     }
     fn has_targets_to_cast(&self, card: ObjId, scope: &Scope) -> bool {
         let all = self.bodies(card, &[], &scope.assumed);
@@ -1209,9 +1244,16 @@ impl Game {
                         ways.retain(|w| {
                             let scope = Scope { assumed: w.paid.clone(), ..scope.clone() };
                             let cost = [&w.cost[..], &more[..]].concat();
-                            self.targets_exist(&f, obj, &scope)
-                                && self
-                                    .could_pay_for_spell(player, obj, &cost, &needs, &scope, &means)
+                            let has_targets = |s: &Scope| self.targets_exist(&f, obj, s);
+                            self.could_go_through(
+                                player,
+                                obj,
+                                &cost,
+                                &needs,
+                                &scope,
+                                &means,
+                                has_targets,
+                            )
                         });
                         let i = match self.take_choice() {
                             Some(i) => i,
@@ -1646,6 +1688,12 @@ impl Game {
         let paid = |name: &Slot| f.announced.paid.contains_key(name);
         if self.costs_for_timing(s, timing).is_some_and(|v| !v.iter().any(paid))
             || self.owed(f, obj).is_some()
+            // Only for the targets that come with one of them. [CR 702.33g]
+            || !self.targets_exist(f, obj, s)
+                && offered.iter().any(|(_, name, _)| {
+                    let assumed = s.assumed.iter().cloned().chain([name.clone()]).collect();
+                    self.targets_exist(f, obj, &Scope { assumed, ..s.clone() })
+                })
         {
             return false;
         }
@@ -3355,9 +3403,19 @@ impl Game {
 
     // [CR 605.3b, 405.6c]
     pub(crate) fn step_mana_ability(&mut self, mut f: ManaAbility) {
-        let scope = Scope::new(f.obj, f.player).given(f.which).paying(Paying::MANA);
+        let mut scope = Scope::new(f.obj, f.player).given(f.which).paying(Paying::MANA);
         // The ability exists independently of its source. [CR 113.7a]
         let a = f.ability.clone();
+        // [CR 107.3a, 605.3]
+        if f.x.is_none() && a.x.is_none() && a.cost.iter().any(uses_x) {
+            f.x = self.take_number();
+            if f.x.is_none() {
+                let (player, max) = (f.player, self.x_limit(f.player, &a.cost, &scope));
+                self.frames.push(Frame::ManaAbility(f));
+                return self.ask(player, Reason::X, Kind::Number { min: 0, max });
+            }
+        }
+        scope.x = f.x.unwrap_or(0) as i32;
         if !f.paying {
             f.paying = true;
             if a.cost.len() > 1 || !self.cost_changers().costs.is_empty() {

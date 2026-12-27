@@ -43,6 +43,11 @@ const CARDS: &str = r#"[
     Triggered(when: Unblocked(what: [This]), body: (effects: [GainLife(who: You, amount: N(1))]))]),
   (name: "Goat", types: [Creature], power: 1, toughness: 1, abilities: [
     Landwalk([Subtype("Mountain")])]),
+  (name: "Tally", types: [Enchantment], abilities: [
+    Triggered(when: Damage(source: [], to: [Player]), together: true, body: (effects: [
+      LoseLife(who: TriggeringPlayer, amount: TriggeringAmount), GainLife(who: You, amount: N(1))]))]),
+  (name: "Blast", mana_cost: "{0}", types: [Instant], abilities: [
+    Spell(effects: [Damage(to: Opponents, amount: N(2))])]),
   (name: "Wheel", types: [Artifact], abilities: [Named(word: Cycling, cost: [Mana("{0}")])]),
   (name: "Siege", mana_cost: "{0}", types: [Battle], subtypes: ["Siege"], defense: 3),
   (name: "Hand Count", types: [Creature], abilities: [
@@ -88,6 +93,21 @@ fn the_last_one_in_the_game_wins() {
     s.to_turn(C, Upkeep).to_turn(A, Upkeep);
     doom(&mut s, "C");
     assert_eq!(s.result(), Some(&GameResult::Win(A)));
+}
+
+// "One or more" of what deals damage to a player: once for each player. [CR 603.2c]
+#[test]
+fn damage_to_several_players() {
+    let mut s = scene(3).battlefield(A, "Tally").hand(A, "Blast").start(A, PrecombatMain);
+    s.cast(A, "Blast");
+    begin(&mut s);
+    while s.decision().reason == Reason::TriggerOrder {
+        s.trigger("Tally");
+    }
+    assert_eq!(s.stack().len(), 2);
+    begin(&mut s);
+    begin(&mut s);
+    assert_eq!([A, B, C].map(|p| s.life(p)), [22, 16, 16]);
 }
 
 // All of them at once is a draw. [CR 104.4a]

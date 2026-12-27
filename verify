@@ -3,7 +3,7 @@
 
     ./verify                 formatting, lints, tests, ledger
     ./verify --milestone N   also milestone N's exit criteria (and earlier ones)
-    ./verify --quick         fewer random games
+    ./verify --quick         fewer and shorter random games
     ./verify --all           also what can't have changed since it passed
 
 A test program that passed is not run again while everything it depends on is the
@@ -35,6 +35,7 @@ KEPT_VERSIONS = 8
 OUTSIDE = re.compile(r"\b(env|fs|net|process|time)::|\bFile::|\bstd(in|io)\b|\bInstant::|\bSystemTime\b")
 # The places that may: they are accounted for below.
 MAY_LOOK_OUTSIDE = {"crates/sim/src/check.rs": None, "crates/sim/examples/speed.rs": None,
+                    "crates/sim/tests/agents.rs": 'std::env::var("MTG_QUICK")',
                     "crates/sim/tests/properties.rs": 'std::env::var("MTG_QUICK")'}
 
 passed = failed = reused = 0
@@ -54,15 +55,17 @@ def digest(*parts):
     return h.hexdigest()
 
 
-def run(name, cmd, key=None, **env):
+def run(name, cmd, key=None, better=None, **env):
     """Run one check, count any tests it reports, and show output on failure.
 
-    `key` stands for everything the result depends on. With one that passed before, it isn't run."""
+    `key` stands for everything the result depends on. With one that passed before, it isn't run.
+    Nor is it if `better` did: the key of the same check with more games."""
     global passed, failed, reused
     start = time.time()
     record = VERIFIED / "passed" / key if key else None
-    if record and record.exists() and not replay:
-        n = int(record.read_text())
+    before = [r for k in (key, better) if k and (r := VERIFIED / "passed" / k).exists()]
+    if before and not replay:
+        n = int(before[0].read_text())
         with lock:
             passed += n
             reused += n
@@ -168,7 +171,10 @@ def rust_tests(programs, games, quick):
         asks = quick and b"MTG_QUICK" in data
         if asks:
             env["MTG_QUICK"] = "1"
-        return [run(f"rust tests: {name}", [str(path), "-q"], digest(data, str(asks)), **env)]
+        better = digest(data, "False") if asks else None
+        # Those that play on all processors leave one to tests that need only that.
+        nice = ["nice", "-n", "10"] if b"MTG_QUICK" in data and shutil.which("nice") else []
+        return [run(f"rust tests: {name}", [*nice, str(path), "-q"], digest(data, str(asks)), better, **env)]
 
     return together(
         *(lambda n=n, p=p: program(n, p) for n, p in programs.items()),
@@ -176,7 +182,7 @@ def rust_tests(programs, games, quick):
     )
 
 
-def python_tests(uv, code):
+def python_tests(uv, code, quick):
     """Each file of tests with what it may read. `rules/opened.py` fails it if it reads more.
 
     `code` stands for the compiled module. Its own bytes won't do: the linker writes the times of files into it.
@@ -186,20 +192,31 @@ def python_tests(uv, code):
         return sorted(p for p in found if "__pycache__" not in p.parts)
 
     installed = sorted(p.name for p in ROOT.glob(".venv/lib/*/site-packages/*.dist-info"))
+    # These run without the cards that are data, so that a new card or parser rule can't matter to them.
+    alone = {"test_games", "test_examples", "test_experiments"}
+    data = set(files("python/mtg_sim/cards/**/*", "python/mtg_sim/library.ron"))
     # For the tests that name them.
     more = {"examples": "python/examples/**/*", "mtg_playtest": "python/mtg_[pc]*/**/*",  # It uses the other one.
-            "mtg_cards": "python/mtg_cards/**/*"}
+            "mtg_cards": "python/mtg_cards/**/*", "test_library import": "python/tests/test_library.py"}
 
     def one(test):
         module = files("python/mtg_sim/*.so", "python/mtg_sim/*.pyd")
         inputs = files("python/mtg_sim/**/*", "pyproject.toml", "uv.lock", "rules/opened.py",
                        ".venv/pyvenv.cfg", "python/**/conftest.py", "conftest.py",
                        *(d for word, d in more.items() if word in test.read_text())) + [test]
+        env = {}
+        if test.stem in alone:
+            inputs = [p for p in inputs if p not in data]
+            env["MTG_NO_LIBRARY"] = "1"
         cmd = [*uv, "pytest", "-q", "-p", "opened", str(test.relative_to(ROOT))]
         reads = os.pathsep.join(map(str, inputs))
         key = code and digest(code, *installed, *(p for p in inputs if p not in module))
-        return [run(f"python tests: {test.stem}", cmd, key,
-                    PYTHONPATH=str(ROOT / "rules"), MTG_INPUTS=reads)]
+        better = None
+        if quick and "MTG_QUICK" in test.read_text():
+            env["MTG_QUICK"] = "1"
+            key, better = key and digest(key, "quick"), key
+        return [run(f"python tests: {test.stem}", cmd, key, better,
+                    PYTHONPATH=str(ROOT / "rules"), MTG_INPUTS=reads, **env)]
 
     return together(*(lambda t=t: one(t) for t in files("python/tests/test_*.py")))
 
@@ -220,7 +237,7 @@ def main():
     ap.add_argument("--all", action="store_true")
     args = ap.parse_args()
     replay = args.all
-    for name in ("MTG_QUICK", "MTG_ENDS", "MTG_GAMES", "MTG_REPLAY"):
+    for name in ("MTG_QUICK", "MTG_ENDS", "MTG_GAMES", "MTG_REPLAY", "MTG_NO_LIBRARY"):
         os.environ.pop(name, None)
     py = sys.executable
 
@@ -245,7 +262,7 @@ def main():
             code = None
         return [True] + together(
             lambda: [run("python types", [*uv, "mypy"])],
-            lambda: python_tests(uv, code),
+            lambda: python_tests(uv, code, args.quick),
             lambda: [cards(uv, code)],
         )
 

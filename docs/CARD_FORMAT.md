@@ -199,7 +199,9 @@ a target from `targets: [(what: [Type(Creature)])]`, or whatever else the text s
 | "When you control no Islands" (a state) | `State(Not(Exists([Subtype("Island"), ControlledBy(You)])))` |
 
 "Whenever one or more creatures ..." is the trigger for one with `together: true` beside `when`, and "this
-ability triggers only once each turn" is `per_turn: 1`.
+ability triggers only once each turn" is `per_turn: 1`. What is so as it happens, without an "if", is
+`provided: ..`, which isn't asked again: "attacks while saddled", "whenever you draw your second card each
+turn" is `when: Draws(who: You), provided: Compare(HowOften(when: Draws(who: You)), Eq, N(2))`.
 
 ### Everyday conditions
 

@@ -148,6 +148,36 @@ fn targets_of_a_kicked_spell() {
     let mut s = s.start(A, PrecombatMain);
     s.begin_cast(A, "Jilt").expects(A, Reason::Targets);
 }
+// A spell whose only target comes with being kicked can be cast, but then only kicked.
+// [CR 601.2b, 601.2c, 702.33g]
+#[test]
+fn targets_only_if_kicked() {
+    let run = |lands: &str, other: &str| {
+        let s = Scenario::new().define(
+            r#"[(name: "Tear", mana_cost: "{G}", types: [Instant], abilities: [
+                Named(word: Kicker, cost: [Mana("{1}{G}")]),
+                Spell(targets: [
+                    (what: [Type(Artifact)], min: Sum([N(1), Times(-1, TimesPaid("Kicker"))]),
+                     max: Sum([N(1), Times(-1, TimesPaid("Kicker"))])),
+                    (what: [Type(Creature)], min: TimesPaid("Kicker"), max: TimesPaid("Kicker")),
+                ], effects: [Destroy(Target(0)), Destroy(Target(1))]),
+            ])]"#,
+        );
+        s.hand(A, "Tear").battlefield(A, lands).battlefield(B, other).start(A, PrecombatMain)
+    };
+    assert!(!run("2 Forest", "Hill Giant").offers("Tear"));
+    assert!(!run("3 Forest", "Glorious Anthem").offers("Tear"));
+    assert!(run("Forest", "Sol Ring").offers("Tear"));
+    let mut s = run("3 Forest", "Hill Giant");
+    s.begin_cast(A, "Tear");
+    if s.decision().reason == Reason::OptionalCosts {
+        assert!(!s.options().contains(&Choice::Done));
+        let kicked = s.options()[0];
+        s.choose(kicked);
+    }
+    s.target(&["Hill Giant"]).pay().resolve();
+    assert_eq!(s.names(B, Zone::Graveyard), ["Hill Giant"]);
+}
 // Each kicker is asked about by itself. [CR 702.33b, 702.33f]
 #[test]
 fn two_kickers() {

@@ -205,6 +205,7 @@ impl Predefined {
                 by_controller: false,
                 per_turn: None,
                 do_once: false,
+                provided: None,
             }))
         };
         // "Enchanted creature ..."

@@ -178,6 +178,9 @@ def keep(new: Mapping[str, str], path: Path | None = None) -> None:
     part.replace(path)
 
 
-# What was written by hand comes first.
-load_written()
-load()
+# `./verify` leaves them out for tests that don't need them, so that those needn't run again for each
+# new card.
+if "MTG_NO_LIBRARY" not in os.environ:
+    # What was written by hand comes first.
+    load_written()
+    load()

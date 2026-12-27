@@ -206,8 +206,9 @@ def test_every_card_is_there() -> None:
 
 @pytest.mark.parametrize("part", range(4))
 def test_random_games(part: int) -> None:
-    """Some hundred cards, others in each part, with everything that the engine checks about itself."""
-    names = sorted(library.cards)[part * 97 :: 293]
+    """Some hundred cards, others in each part, with everything that the engine checks about itself.
+    All of those in `cards/` are in one of them."""
+    names = sorted(library.cards)[part * 97 :: 293] + sorted(library.written)[part::4]
     deck = dict.fromkeys(names, 1) | dict.fromkeys(BASICS, 6)
     for outcome in simulate(
         [deck, deck],
@@ -494,3 +495,118 @@ def test_a_condition_for_an_ability() -> None:
     t.activate("Bloodline Keeper", nth=1)
     sizes = [(c.power, c.toughness) for c in t.cards() if c.name == "Vampire Nighthawk"]
     assert t.size("Lord of Lineage") == (5, 5) and sizes == [(4, 5)] * 4
+
+
+def next_upkeep(t: Table) -> None:
+    t.to("End")
+    t.to("Upkeep")
+
+
+def test_werewolves() -> None:
+    t = Table(["Reckless Waif"], ["Shock", "Shock", "Shock"])
+    t.cast("Shock", OPPONENT)
+    next_upkeep(t)
+    assert t.size("Reckless Waif") == (1, 1)
+    # Nobody casts anything in the opponent's turn.
+    next_upkeep(t)
+    assert t.size("Merciless Predator") == (3, 2)
+    # One spell isn't enough to turn it back, two are.
+    t.to("PrecombatMain")
+    t.cast("Shock", OPPONENT)
+    next_upkeep(t)
+    assert "Merciless Predator" in t.names()
+    t = Table(["Reckless Waif"], ["Shock", "Shock"])
+    next_upkeep(t)
+    next_upkeep(t)
+    assert "Merciless Predator" in t.names()
+    t.cast("Shock", OPPONENT)
+    t.cast("Shock", OPPONENT)
+    next_upkeep(t)
+    assert "Reckless Waif" in t.names()
+
+
+def test_an_aura_that_two_spells_end() -> None:
+    t = Table(["Grizzly Bears"], ["Call of the Full Moon", "Shock"])
+    t.cast("Call of the Full Moon", "Grizzly Bears")
+    assert t.size("Grizzly Bears") == (5, 4)
+    next_upkeep(t)
+    assert "Call of the Full Moon" in t.names()
+    t = Table(["Grizzly Bears"], ["Call of the Full Moon", "Shock"])
+    t.cast("Call of the Full Moon", "Grizzly Bears")
+    t.cast("Shock", OPPONENT)
+    next_upkeep(t)
+    assert t.names() == ["Grizzly Bears"]
+
+
+def test_life_lost_last_turn() -> None:
+    t = Table(["Feast on the Fallen", "Grizzly Bears", "First Response"], ["Shock"])
+    t.cast("Shock", OPPONENT)
+    next_upkeep(t)
+    assert t.size("Grizzly Bears") == (3, 3)
+    # Not for the turn before that, nor for what somebody else has lost.
+    next_upkeep(t)
+    assert t.size("Grizzly Bears") == (3, 3)
+    assert "Soldier Token" not in t.names()
+    t = Table(["Feast on the Fallen", "Grizzly Bears", "First Response"], ["Shock"])
+    t.cast("Shock", T.Player(0))
+    next_upkeep(t)
+    assert t.size("Grizzly Bears") == (2, 2)
+    assert "Soldier Token" in t.names()
+
+
+def test_day_and_night() -> None:
+    t = Table(hand=["Brimstone Vandal", "Shock", "Shock"])
+    assert t.game.observe(0).time is None
+    # It becomes day, but it wasn't night: nothing triggers.
+    t.cast("Brimstone Vandal")
+    assert (t.game.observe(0).time, t.life()) == ("Day", (20, 20))
+    # I have cast a spell in my turn, and the opponent none in theirs.
+    next_upkeep(t)
+    assert (t.game.observe(0).time, t.life()) == ("Day", (20, 20))
+    next_upkeep(t)
+    assert (t.game.observe(0).time, t.life()) == ("Night", (20, 19))
+    t.cast("Shock", OPPONENT)
+    t.cast("Shock", OPPONENT)
+    next_upkeep(t)
+    assert (t.game.observe(0).time, t.life()) == ("Day", (20, 14))
+
+
+def test_more_at_night() -> None:
+    hand = ["Brimstone Vandal", "Olivia's Midnight Ambush", "Olivia's Midnight Ambush"]
+    t = Table(hand=hand, theirs=["Colossal Dreadmaw"])
+    t.cast("Brimstone Vandal")
+    t.cast("Olivia's Midnight Ambush", "Colossal Dreadmaw")
+    assert t.size("Colossal Dreadmaw") == (4, 4)
+    next_upkeep(t)
+    next_upkeep(t)
+    assert t.game.observe(0).time == "Night"
+    t.cast("Olivia's Midnight Ambush", "Colossal Dreadmaw")
+    assert "Colossal Dreadmaw" not in t.names(player=1)
+
+
+def test_cheaper_at_night() -> None:
+    t = Table(hand=["Brimstone Vandal", "Moonrager's Slash", "Moonrager's Slash"])
+
+    def lands_for_it() -> int:
+        before = sum(c.tapped for c in t.cards())
+        t.cast("Moonrager's Slash", OPPONENT)
+        return sum(c.tapped for c in t.cards()) - before
+
+    t.cast("Brimstone Vandal")
+    assert lands_for_it() == 3
+    next_upkeep(t)
+    next_upkeep(t)
+    assert lands_for_it() == 1
+
+
+def test_airbending_a_creature() -> None:
+    t = Table(hand=["Aang, Swift Savior"], theirs=["Colossal Dreadmaw"])
+    t.cast("Aang, Swift Savior", "Colossal Dreadmaw")
+    assert t.names(player=1) == []
+    assert t.names("exile", 1) == ["Colossal Dreadmaw"]
+
+
+def test_waterbending_to_transform() -> None:
+    t = Table(["Aang, Swift Savior", "Grizzly Bears"])
+    t.activate("Aang, Swift Savior")
+    assert "Aang and La, Ocean's Fury" in t.names()

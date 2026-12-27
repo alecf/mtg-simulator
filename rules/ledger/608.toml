@@ -214,6 +214,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/characteristics.rs::it_was_a_creature_when_it_attacked",
+  "crates/cards/tests/rules/details.rs::the_first_time_each_turn",
   "crates/cards/tests/rules/entering_combat.rs::attacked_twice",
   "crates/cards/tests/rules/entering_combat.rs::creatures_you_attacked_with",
   "crates/cards/tests/rules/past.rs::damage_dealt",

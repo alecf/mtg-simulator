@@ -556,6 +556,23 @@ fn a_mana_ability_that_adds_nothing() {
     }
 }
 
+// X is chosen for a mana ability as for any other. [CR 107.3a, 605.3]
+#[test]
+fn a_mana_ability_with_x() {
+    let mut s = Scenario::new()
+        .define(
+            r#"[(name: "Rockets", mana_cost: "{1}", types: [Artifact], abilities: [
+                Activated(cost: [Mana("{X}"), Tap, Sacrifice(what: [This])],
+                          body: (effects: [AddManaOf(choices: AnyColor, count: X)])),
+            ])]"#,
+        )
+        .battlefield(A, "Rockets; 2 Forest")
+        .start(A, PrecombatMain);
+    s.activate("Rockets").x(2).pay().expects(A, Reason::Priority);
+    assert_eq!(s.mana(A).len(), 2);
+    assert_eq!(s.names(A, Zone::Graveyard), ["Rockets"]);
+}
+
 // A spell that adds mana uses the stack and can't be cast to pay for another one.
 // [CR 605.5, 605.5b]
 #[test]

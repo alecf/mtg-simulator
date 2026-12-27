@@ -193,6 +193,75 @@ fn a_limited_number_of_times_each_turn() {
     assert_eq!(s.life(A), 23, "and again on another turn");
 }
 
+// "For the first time each turn" is about what came before, however much happens at once.
+// [CR 603.2, 608.2i]
+#[test]
+fn the_first_time_each_turn() {
+    let first = "Compare(HowOften(when: GainsLife(who: You), during: Earlier), Eq, N(0))";
+    let w = format!(
+        "Triggered(when: GainsLife(who: You), provided: {first}, per_turn: 1,
+         body: (effects: [LoseLife(who: Opponents, amount: N(5))]))"
+    );
+    let gain = "Spell(effects: [GainLife(who: You, amount: N(1))])";
+    let mut s = setup(&w, gain).battlefield(A, "Watcher").hand(A, "Trick").start(A, PrecombatMain);
+    for _ in 0..2 {
+        s.cast(A, "Trick").pass().pass();
+        while !s.stack().is_empty() {
+            s.resolve();
+        }
+    }
+    assert_eq!((s.life(A), s.life(B)), (22, 15));
+}
+
+// How many cards somebody has, and how many counters. [CR 122.1, 402.3, 404.1]
+#[test]
+fn a_player_with_so_many() {
+    let run = |cond: &str| {
+        let w = when(
+            "GainsLife(who: You)",
+            &format!("If(cond: {cond}, then: [LoseLife(who: Opponents, amount: N(5))])"),
+        );
+        let trick = "Spell(effects: [
+            PutCounters(kind: \"poison\", count: N(3), on: Opponents),
+            GainLife(who: You, amount: N(1))])";
+        let mut s = setup(&w, trick).battlefield(A, "Watcher").hand(B, "2 Forest");
+        s = s.graveyard(B, "8 Forest");
+        let mut s = s.start(A, PrecombatMain);
+        s.cast(A, "Trick").pass().pass();
+        while !s.stack().is_empty() {
+            s.resolve();
+        }
+        s.life(B) == 15
+    };
+    assert!(run("Exists([Opponent, HasCards(Hand, Eq, N(2))])"));
+    assert!(!run("Exists([Opponent, HasCards(Hand, Le, HandSize(You))])"));
+    assert!(run("Exists([Opponent, HasCards(Graveyard, Ge, N(8))])"));
+    assert!(!run("Is(You, [HasCards(Graveyard, Ge, N(8))])"));
+    assert!(run("Exists([Opponent, CounterCount(\"poison\", Ge, N(3))])"));
+    assert!(!run("Exists([Opponent, CounterCount(\"poison\", Ge, N(4))])"));
+    assert!(!run("Is(You, [CounterCount(\"poison\", Ge, N(1))])"));
+}
+
+// "Your second card each turn" is part of the event, so another card doesn't undo it.
+// [CR 603.2, 603.4]
+#[test]
+fn what_is_so_only_as_it_triggers() {
+    let run = |how: &str| {
+        let w = format!(
+            "Triggered(when: Draws(who: You), {how}: Compare(HowOften(when: Draws(who: You)), Eq,
+             N(2)), body: (effects: [GainLife(who: You, amount: N(1))]))"
+        );
+        let draw = "Spell(effects: [Draw(who: You, count: N(3))])";
+        let mut s = setup(&w, draw).battlefield(A, "Watcher").start(A, PrecombatMain);
+        s.cast(A, "Trick").pass().pass();
+        let n = s.stack().len();
+        s.resolve();
+        (n, s.life(A))
+    };
+    assert_eq!(run("provided"), (1, 21));
+    assert_eq!(run("only_if"), (1, 20), "an \"if\" is asked again");
+}
+
 // ---- Before or after ----
 
 // From a hidden zone to a hand: the card as it is there. [CR 603.6, 603.10a, 400.7]

@@ -65,13 +65,17 @@ class App:
                     s.pick(PLAYER, int(data["index"]))
                 case "attack_all":
                     s.attack_all(PLAYER)
+                case "order_randomly":
+                    s.order_randomly(PLAYER)
                 case "undo":
                     s.undo()
                 case "restart":
                     s.restart(same_shuffle=bool(data.get("same_shuffle")))
                 case "settings":
                     s.configure(
-                        stop_always=bool(data["stop_always"]), auto_pay=bool(data["auto_pay"])
+                        stop_always=bool(data["stop_always"]),
+                        auto_pay=bool(data["auto_pay"]),
+                        random_triggers=bool(data["random_triggers"]),
                     )
                 case _:
                     raise ValueError(f"no action {action}")

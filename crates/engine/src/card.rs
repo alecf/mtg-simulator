@@ -1681,6 +1681,10 @@ pub struct Triggered {
     /// The intervening "if". [CR 603.4]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub only_if: Option<Condition>,
+    /// What is so as the event happens, without an "if": "attacks while saddled", "your second
+    /// card each turn". It isn't asked again as the ability resolves. [CR 603.2, 603.4]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub provided: Option<Condition>,
     pub body: Arc<Body>,
     #[serde(default = "battlefield")]
     pub zone: Zone,
@@ -3548,6 +3552,9 @@ pub enum Ref {
 pub enum During {
     #[default]
     Turn,
+    /// This turn before what is happening now: "for the first time each turn" is
+    /// `Compare(HowOften(when: .., during: Earlier), Eq, N(0))`, however much happens at once.
+    Earlier,
     /// The turn before this one, whoever's it was.
     LastTurn,
     /// "This combat", or the last one of this turn.
@@ -3903,6 +3910,11 @@ pub enum Filter {
     /// A player who controls so many permanents like that: "an opponent who controls more lands
     /// than you" is `Controls([Type(Land)], Gt, Count(..))`.
     Controls(Vec<Filter>, Cmp, Value),
+    /// A player with so many cards there: "an opponent who has eight or more cards in their
+    /// graveyard", "a player with no cards in hand".
+    HasCards(Zone, Cmp, Value),
+    /// "With three or more [kind] counters on it", or a player who has so many.
+    CounterCount(CounterKind, Cmp, Value),
     /// A player who has cast that many spells this turn.
     SpellsCast(Cmp, i32),
     /// The same for the turn before this one.

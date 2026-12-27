@@ -72,9 +72,11 @@ hash = "11d107dcf1c6"
 status = "implemented"
 code = [
   "crates/engine/src/announce.rs::is_characteristic",
+  "crates/engine/src/announce.rs::step_mana_ability",
 ]
 tests = [
   "crates/cards/tests/rules/abilities.rs::a_mana_ability_that_adds_nothing",
+  "crates/cards/tests/rules/abilities.rs::a_mana_ability_with_x",
 ]
 
 ["605.3a"]

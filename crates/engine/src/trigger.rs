@@ -375,7 +375,8 @@ impl Game {
                         let objects = vec![x];
                         let cause = Cause { objects, amount: n as i32, ..Cause::default() };
                         let scope = Scope { cause: cause.clone(), ..s.clone() };
-                        if a.only_if.as_ref().is_none_or(|c| self.holds(c, &scope)) {
+                        let asked = [&a.only_if, &a.provided];
+                        if asked.into_iter().flatten().all(|c| self.holds(c, &scope)) {
                             let ability = StackAbility::triggered(source, a, Some(id));
                             out.push(Pending::new(you, ability, cause));
                         }
@@ -436,7 +437,7 @@ impl Game {
         let holds = |cause: &Cause| {
             let x = x(cause).unwrap_or(s.x);
             let scope = Scope { cause: cause.clone(), x, ..s.clone() };
-            a.only_if.as_ref().is_none_or(|c| self.holds(c, &scope))
+            [&a.only_if, &a.provided].into_iter().flatten().all(|c| self.holds(c, &scope))
         };
         let of = |e| when.iter().flat_map(move |w| self.causes(w, e, events, s));
         let each = events.iter().enumerate().flat_map(|(i, e)| of(e).map(move |c| (vec![i], c)));
@@ -450,9 +451,11 @@ impl Game {
             }
         }
         if a.together && all.len() > 1 {
+            // "One or more creatures deal damage to a player": once for each of these players.
+            let hit = when.iter().all(|w| matches!(w, When::Damage { .. }));
             let whose = |c: &Cause| {
-                let first = c.objects.first().filter(|_| a.by_controller)?;
-                Some(self.obj(*first).controller)
+                let first = c.objects.first().filter(|_| a.by_controller);
+                (first.map(|o| self.obj(*o).controller), c.player.filter(|_| hit))
             };
             let mut merged: Vec<(Vec<usize>, Cause)> = vec![];
             for (i, c) in all {

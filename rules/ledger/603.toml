@@ -37,12 +37,15 @@ tests = [
 hash = "334c5da040a0"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::battlefield",
   "crates/engine/src/trigger.rs::notice_triggers",
 ]
 tests = [
   "crates/cards/tests/rules/details.rs::becoming_a_target_by_a_change",
+  "crates/cards/tests/rules/details.rs::the_first_time_each_turn",
   "crates/cards/tests/rules/details.rs::the_objects_involved",
   "crates/cards/tests/rules/details.rs::the_player_and_the_amount",
+  "crates/cards/tests/rules/details.rs::what_is_so_only_as_it_triggers",
   "crates/cards/tests/rules/gaps.rs::only_this_one_transforms",
   "crates/cards/tests/rules/hidden_keywords.rs::what_recover_is_about",
   "crates/cards/tests/rules/main.rs::flowerfoot_swordmaster",
@@ -95,6 +98,7 @@ tests = [
   "crates/cards/tests/rules/details.rs::one_or_more",
   "crates/cards/tests/rules/meld_pairs.rs::argoth",
   "crates/cards/tests/rules/meld_pairs.rs::fang_and_vanille",
+  "crates/cards/tests/rules/multiplayer.rs::damage_to_several_players",
   "crates/cards/tests/rules/triggers.rs::another_creature_enters",
   "crates/cards/tests/rules/triggers.rs::drawing_cards",
   "crates/cards/tests/rules/triggers.rs::dying_together",
@@ -272,6 +276,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/bonding_keywords.rs::soulbond_alone",
   "crates/cards/tests/rules/costs.rs::an_optional_cost",
+  "crates/cards/tests/rules/details.rs::what_is_so_only_as_it_triggers",
   "crates/cards/tests/rules/dungeons.rs::an_opponent_is_the_monarch",
   "crates/cards/tests/rules/face_down.rs::salt_road_ambushers",
   "crates/cards/tests/rules/faces.rs::transforming",

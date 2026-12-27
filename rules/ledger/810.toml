@@ -276,6 +276,7 @@ tests = [
 hash = "a7fe7972bc52"
 status = "implemented"
 code = [
+  "crates/engine/src/eval.rs::quality",
   "crates/engine/src/eval.rs::value",
 ]
 tests = [

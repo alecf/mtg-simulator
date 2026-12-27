@@ -74,6 +74,27 @@ def only_makes_mana(ability: Json) -> bool:
     return bool(effects) and all(variant(e)[0].startswith("AddMana") for e in effects)
 
 
+def is_just_mana(ability: Json) -> bool:
+    """Whether nobody would use it but to pay for something, as with Treasures and lands that hurt.
+    Sacrificing something else for mana, or drawing a card with it, can be worth it by itself."""
+    kind, a = variant(ability)
+    if kind != "Activated" or a["body"].get("targets"):
+        return False
+
+    def plain(cost: Json) -> bool:
+        name, value = variant(cost)
+        itself = name == "Sacrifice" and value["what"] == ["This"]
+        return itself or name in ("Tap", "Mana", "Life", "TapUntapped")
+
+    effects = [variant(e) for e in a["body"].get("effects", [])]
+    others = [(n, v) for n, v in effects if not n.startswith("AddMana")]
+    return (
+        len(others) < len(effects)
+        and all(map(plain, a["cost"]))
+        and all(n == "Damage" and v["to"] == "You" for n, v in others)
+    )
+
+
 # ---- From the engine's data ----
 
 

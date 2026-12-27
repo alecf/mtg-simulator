@@ -1087,6 +1087,8 @@ impl Game {
                 | Filter::Among(..)
                 | Filter::Life(..)
                 | Filter::Controls(..)
+                | Filter::HasCards(..)
+                | Filter::CounterCount(..)
                 | Filter::AttackedBy(..)
                 | Filter::Happened {
                     to: crate::card::Party::Player | crate::card::Party::Other,
@@ -1139,6 +1141,17 @@ impl Game {
                         let n = theirs.filter(|o| self.has_qualities((*o).into(), what, s)).count();
                         cmp.holds(n as i32, self.value(v, s, None))
                     }
+                    Filter::HasCards(zone, cmp, v) => {
+                        let n = match zone {
+                            Zone::Hand => self.hand_size(self.player(p)),
+                            zone => self.zone(*zone, p).len(),
+                        };
+                        cmp.holds(n as i32, self.value(v, s, None))
+                    }
+                    // Those that a team shares count for each of them. [CR 810.10a]
+                    Filter::CounterCount(kind, cmp, v) => {
+                        cmp.holds(self.counters_on(p.into(), kind) as i32, self.value(v, s, None))
+                    }
                     Filter::HasCounter(None) => !self.player(p).counters.is_empty(),
                     Filter::HasCounter(Some(kind)) => self.player(p).counters.contains_key(kind),
                     Filter::Designated(d) => self.player(p).designations.contains(*d),
@@ -1185,6 +1198,7 @@ impl Game {
             | Filter::Defending
             | Filter::Life(..)
             | Filter::Controls(..)
+            | Filter::HasCards(..)
             | Filter::SpellsCast(..)
             | Filter::SpellsCastLastTurn(..)
             | Filter::AttackedBy(..)
@@ -1381,6 +1395,9 @@ impl Game {
             Filter::ManaValue(cmp, v) => cmp.holds(self.mana_value(id), self.value(v, s, None)),
             Filter::EvenManaValue => self.mana_value(id) % 2 == 0,
             Filter::HasX => c.mana_cost.as_ref().is_some_and(|m| m.0.contains(&ManaSymbol::X)),
+            Filter::CounterCount(kind, cmp, v) => {
+                cmp.holds(self.counters_on(o.id.into(), kind) as i32, self.value(v, s, None))
+            }
             Filter::HasCounter(None) => !o.counters.is_empty(),
             Filter::HasCounter(Some(kind)) => o.counters.contains_key(kind),
             Filter::Token => o.kind.is_token(),

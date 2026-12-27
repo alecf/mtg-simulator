@@ -270,10 +270,11 @@ fn it_does_not_look_at_hidden_cards() {
 fn searching_beats_looking_one_step_ahead() {
     let creatures = [(17, "Forest"), (12, "Runeclaw Bear"), (11, "Centaur Courser")];
     let m = matchup(&creatures, [AgentKind::MonteCarlo(40), AgentKind::Heuristic]);
-    let games = m.play_many(1, 100, None).unwrap();
+    // 65 of 100 expected, with a standard deviation of 5. Of 30, 19 or 20, with one of 2.6.
+    let (n, least) = if std::env::var("MTG_QUICK").is_ok() { (30, 14) } else { (100, 53) };
+    let games = m.play_many(1, n, None).unwrap();
     let won = games.iter().filter(|g| g.result == GameResult::Win(A)).count();
-    // 65 expected, with a standard deviation of 5.
-    assert!(won > 52, "it won {won} of 100");
+    assert!(won >= least, "it won {won} of {n}");
 }
 
 #[test]

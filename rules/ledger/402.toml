@@ -32,6 +32,7 @@ code = [
   "crates/engine/src/observe.rs::observe",
 ]
 tests = [
+  "crates/cards/tests/rules/details.rs::a_player_with_so_many",
   "crates/cards/tests/rules/interface.rs::a_known_card_put_back_unseen",
   "crates/cards/tests/rules/interface.rs::who_knows_a_card_in_hand",
   "crates/cards/tests/rules/setup.rs::hidden_zones_are_hidden",

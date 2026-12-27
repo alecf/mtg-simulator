@@ -1,0 +1,85 @@
+// Duskwatch Recruiter | 049113d1
+(name: "Duskwatch Recruiter", mana_cost: "{1}{G}", types: [Creature], subtypes: ["Human", "Warrior", "Werewolf"], power: 2, toughness: 2, abilities: [Activated(cost: [Mana("{2}{G}")], body: (effects: [Note(what: Top(count: N(3)), slot: "top"), Reveal(what: Slot("top"), to: You), Choose(from: [In(Library), Among(Slot("top")), Type(Creature)], min: N(0), max: N(1), slot: "it"), Reveal(what: Slot("it")), Move(what: Slot("it"), to: Hand), Move(what: Those(Slot("top"), [Not(Among(Slot("it")))]), to: Library, bottom: true)])), Triggered(when: Step(step: Upkeep, whose: Players), only_if: Not(Exists([Player, SpellsCastLastTurn(Ge, 1)])), body: (effects: [Transform(This)]))], other: Back(name: "Krallenhorde Howler", color_indicator: [Green], types: [Creature], subtypes: ["Werewolf"], power: 3, toughness: 3, abilities: [CostChange(of: Spells(cast_by: You, what: [Type(Creature)]), by: Less(mana: "{1}")), Triggered(when: Step(step: Upkeep, whose: Players), only_if: Exists([Player, SpellsCastLastTurn(Ge, 2)]), body: (effects: [Transform(This)]))]))
+
+- Transforms in an opponent's upkeep after a turn without spells
+me: Duskwatch Recruiter
+to opp upkeep
+= me board Krallenhorde Howler
+= Krallenhorde Howler 3/3
+
+- Transforms in my own upkeep too
+me: Duskwatch Recruiter
+start: opp main
+to my upkeep
+= me board Krallenhorde Howler
+
+- One spell of mine is enough to keep it a Human
+me: Duskwatch Recruiter
+me hand: Shock
+cast Shock -> opp
+to opp upkeep
+= me board Duskwatch Recruiter
+= Duskwatch Recruiter 2/2
+
+- So is one spell of the opponent's
+me: Duskwatch Recruiter
+opp hand: Shock
+opp cast Shock -> me
+to opp upkeep
+= me board Duskwatch Recruiter
+
+- The Howler turns back in an opponent's upkeep after two spells of one player
+me: Duskwatch Recruiter (transformed)
+me hand: 2 Shock
+cast Shock -> opp
+cast Shock -> opp
+to opp upkeep
+= me board Duskwatch Recruiter
+= Duskwatch Recruiter 2/2
+
+- The opponent's two spells turn it back, in my upkeep
+me: Duskwatch Recruiter (transformed)
+start: opp main
+opp hand: 2 Shock
+opp cast Shock -> me
+opp cast Shock -> me
+to my upkeep
+= me board Duskwatch Recruiter
+
+- One spell each is not two spells of a player, and the Howler stays
+me: Duskwatch Recruiter (transformed)
+me hand: Shock
+opp hand: Shock
+cast Shock -> opp
+opp cast Shock -> me
+to opp upkeep
+= me board Krallenhorde Howler
+
+- The Howler stays after a turn without spells
+me: Duskwatch Recruiter (transformed)
+to opp upkeep
+= me board Krallenhorde Howler
+
+- Finds a creature among the top three, and the others go to the bottom
+me: Duskwatch Recruiter
+me library: Shock; Hill Giant; Island; Swamp
+activate Duskwatch Recruiter -> Hill Giant
+= me hand Hill Giant
+= me top Swamp
+= me untapped 17
+= opp saw Hill Giant
+
+- No creature among them, and the fourth card is not seen
+me: Duskwatch Recruiter
+me library: Shock; Island; Shock; Hill Giant
+activate Duskwatch Recruiter
+= me hand none
+= me top Hill Giant
+
+- Only my creature spells cost less with the Howler
+me: Duskwatch Recruiter (transformed)
+me hand: Hill Giant; Divination
+cast Hill Giant
+= me untapped 17
+cast Divination
+= me untapped 14

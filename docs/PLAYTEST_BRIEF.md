@@ -1,7 +1,7 @@
 # Playtester brief
 
 > The owner later cut the first version down: extremely simple, no AI opponent yet, and only a skeleton
-> for two players. `PROGRESS.md` says what exists. The rest of this is for later. Below is the brief as
+> for two players. `PROGRESS.md` says what exists, and `docs/EXPERIMENTS.md` is a part of `README.md` now. The rest of this is for later. Below is the brief as
 > it was given.
 
 Add an interactive playtester to this repo: a local web app where I can goldfish a deck, play against the built-in AI, or play a two-player game, with the rules engine enforcing everything. The feel should be Moxfield/Archidekt's playtester (paste a deck, playing within seconds, easy restart and undo) combined with MTG Arena's rules handling (only legal plays offered, automatic mana payment, sensible priority stops). Use original styling; don't copy any product's logos, artwork, or UI assets.

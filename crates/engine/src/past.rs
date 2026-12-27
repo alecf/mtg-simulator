@@ -198,6 +198,7 @@ impl Game {
         let all = match during {
             During::LastTurn => &self.turn.past_before[..],
             During::Turn => &self.turn.past[..],
+            During::Earlier => self.turn.past.split_last().map_or(&[][..], |(_, before)| before),
             During::Combat => {
                 let begins =
                     |e: &Event| matches!(e, Event::StepBegins { step: Step::BeginCombat, .. });

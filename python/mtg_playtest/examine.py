@@ -163,6 +163,10 @@ def lint(name: str, text: str, ron: str) -> list[str]:
     return out
 
 
+#: What a keyword remembers for the other abilities of its card.
+KEEPS = {"exiled": "Hideaway", "devoured": "Devour"}
+
+
 def dangling(ron: str) -> list[str]:
     """References to what nothing sets. In a game these are simply empty."""
     out = []
@@ -171,6 +175,8 @@ def dangling(ron: str) -> list[str]:
         ("Linked", r'Link\("{}"\)|link: "{}"'),
     ):
         for name in set(re.findall(rf'\b{used}\("([^"]+)"\)', ron)):
+            if used == "Linked" and f"word: {KEEPS.get(name)}," in ron:
+                continue
             if not re.search(made.replace("{}", re.escape(name)), ron):
                 out.append(f'{used}("{name}") is used, but nothing sets it')
     for m in re.finditer(r"\btargets: \[", ron):
