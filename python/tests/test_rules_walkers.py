@@ -310,6 +310,10 @@ def test_attacking_a_planeswalker() -> None:
             "[Rules(rules: [Cant(what: GainLife(Opponents))]), Draw(who: You)]",
         ),
         (
+            "Target player gains 3 life. That player can't gain life this turn.",
+            "Rules(rules: [Cant(what: GainLife(Target(0)))])",
+        ),
+        (
             "Until your next turn, creature spells you cast cost {1} less to cast.",
             "until: NextTurn(You)",
         ),
@@ -326,7 +330,6 @@ def test_effects(text: str, expected: str) -> None:
 @pytest.mark.parametrize(
     "text",
     [
-        "Target player gains 3 life. That player can't gain life this turn.",
         "Destroy all creatures except for artifacts and creatures you control.",
         "Other creatures can't attack this turn.",
         "Mill three cards. When you do, exile it.",
