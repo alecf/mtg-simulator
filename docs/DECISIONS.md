@@ -492,7 +492,7 @@ decklist) until a card has been brought in without being shown.
   first), putting triggered abilities on the stack in a random order, and passing where there is nothing to
   do, over one's own spells, and in the opponent's turn. Undo goes back to the last answer that somebody gave, so it takes back
   what was done without asking since. Space says yes wherever that can be said, except to a mulligan: it keeps the hand.
-  Whole turns can go by if there is nothing to do in them.
+  Whole turns can go by if there is nothing to do in them. In the combat steps it stops only if something attacks.
 - **What only makes mana** (`is_just_mana`) isn't something to do, and isn't listed unless "Show mana abilities" is on;
   a click on the card uses it anyway, and then nothing is passed. It is an ability that costs no more than tapping,
   mana, life, its own counters, or its own card, and does nothing else but harm: nobody uses a Treasure or a painland
@@ -530,7 +530,8 @@ decklist) until a card has been brought in without being shown.
   the most mana left; the most colors left; and the least flexible sources. What each
   ability does is found out by trying it in a copy of the game, not by its name. Basic lands aren't
   preferred as such: they come first because they do least.
-- **What autotap leaves to the player**: which creature to sacrifice, which card to discard, or which
+- **What autotap leaves to the player**: whether to pay life for a Phyrexian symbol (hybrid ones are settled like
+  the lands), which creature to sacrifice, which card to discard, or which
   cards to exile for delve if not all of them go. Lands are tapped before creatures for convoke; cards are
   exiled for delve before lands are tapped. If it finds no way, the player is asked, as they are with it turned off.
   Costs of attacking and other abilities are paid like spells. Two ways of paying that differ in effect

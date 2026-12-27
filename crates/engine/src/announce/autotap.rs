@@ -3,13 +3,13 @@
 //! use `payment_advice`, which is much faster and doesn't look at the hand.
 
 use super::*;
-use crate::decision::Answer;
+use crate::decision::{Answer, Decision, Next};
 use std::{cmp::Reverse, collections::BTreeSet};
 
 /// Losing this is worse than what is sacrificed for two Treasures, and better than three.
 const STAYS_TAPPED: i32 = 5;
 /// How many copies of the game may be tried out for one answer.
-const TRIES: usize = 1500;
+const TRIES: usize = 500;
 
 /// One thing that a source can do for a cost.
 #[derive(Clone)]
@@ -259,6 +259,10 @@ impl Purse<'_> {
     }
 }
 
+fn offers_life(d: &Decision) -> bool {
+    matches!(&d.kind, Kind::Choose { options, .. } if options.contains(&Choice::PayLife))
+}
+
 impl Game {
     /// What a player who doesn't want to think about paying would answer now, if this is about paying
     /// mana and is clear: `None` if something has to be decided that isn't only about mana. It uses
@@ -278,10 +282,18 @@ impl Game {
                 let found = if self.frames.len() == base { self.next_source() } else { Err(true) };
                 match found {
                     Ok(i) => Some(Answer::Choose(i)),
-                    Err(unclear) => unclear.then(|| self.look_ahead(base)).flatten(),
+                    Err(unclear) => {
+                        let ahead = unclear.then(|| self.look_ahead(base)).flatten();
+                        // A mana ability that was chosen by hand, though all of it can't be paid.
+                        let own = || self.next_source().ok().map(Answer::Choose);
+                        ahead.or_else(|| if self.frames.len() > base { own() } else { None })
+                    }
                 }
             }
-            Reason::ManaColor => {
+            // Life is only paid by those who say so.
+            Reason::HowToPay if offers_life(&d) => None,
+            Reason::HowToPay if base.is_none() => self.best_symbol(&d),
+            Reason::ManaColor | Reason::HowToPay => {
                 let base = base?;
                 let Kind::Choose { options, .. } = &d.kind else { return None };
                 let best = |i: usize| {
@@ -318,7 +330,12 @@ impl Game {
         if ways().any(|(s, _)| taken.contains(&purse.sources[*s].obj)) {
             return Err(true);
         }
-        Ok(ways().find_map(|(_, w)| w.act).unwrap_or(pay))
+        if let Some(i) = ways().find_map(|(_, w)| w.act) {
+            return Ok(i);
+        }
+        // There is enough mana, but the rest of the cost might not be payable yet.
+        let payable = self.can_pay_others(f.player, &f.others, &f.scope);
+        if payable { Ok(pay) } else { Err(true) }
     }
     /// What might be needed for the other costs.
     fn taken_by_others(&self, f: &Pay) -> Vec<ObjId> {
@@ -350,10 +367,7 @@ impl Game {
         if let Some(by) = f.assisted_by {
             without_generic(&mut needs, self.usable(&self.pool(by), &f.scope).len());
         }
-        let on_field = self.battlefield.iter().filter(|o| self.has_kind(**o, Has::Triggered));
-        let on_field = on_field.flat_map(|o| self.chars(*o).triggered()).map(|(_, a)| a);
-        let mut triggers = on_field.chain(self.delayed.iter().map(|d| &d.ability));
-        let changes = self.may_change_mana() || triggers.any(|a| a.is_mana_ability());
+        let changes = self.more_mana_than_it_says();
         let (taken, about) = (self.taken_by_others(f), self.what_it_is_about(f));
         let mut unclear = !taken.is_empty();
         let mut sources: Vec<Source> = vec![];
@@ -547,18 +561,86 @@ impl Game {
         n + less(waits(after), waits(self))
     }
 
+    /// A copy that asks about every choice, even if there is only one option: it would go on paying
+    /// by itself after the last source.
+    fn to_try_out(&self) -> Game {
+        let mut g = self.clone();
+        if g.config.auto_forced {
+            Arc::make_mut(&mut g.config).auto_forced = false;
+        }
+        g
+    }
+    /// Answer, and whatever comes then with a single answer that isn't about mana.
+    fn answer_and_go_on(&mut self, mut a: Answer) -> Option<()> {
+        loop {
+            self.submit(a).ok()?;
+            self.run();
+            let d = self.decision()?;
+            match d.next(&[]) {
+                Next::Done(only) if !matches!(d.reason, Reason::ManaAbilities) => a = only,
+                _ => return Some(()),
+            }
+        }
+    }
+
+    /// How to pay for a hybrid symbol of what is being announced: what comes before the payment,
+    /// such as targets, is answered in any way to find out. [CR 601.2b]
+    fn best_symbol(&self, d: &Decision) -> Option<Answer> {
+        let Kind::Choose { options, .. } = &d.kind else { return None };
+        let mut left = 60;
+        let mut best: Option<(Score, usize)> = None;
+        for i in 0..options.len() {
+            let mut open = vec![(self.to_try_out(), Answer::Choose(i))];
+            while let Some((mut g, answer)) = open.pop() {
+                if left == 0 {
+                    return None;
+                }
+                left -= 1;
+                if g.answer_and_go_on(answer).is_none() {
+                    continue;
+                }
+                let now = g.decision()?.clone();
+                match (&now.kind, now.reason) {
+                    _ if now.player != d.player => {}
+                    (_, Reason::Priority | Reason::UndoMana) => {}
+                    (_, Reason::ManaAbilities) => {
+                        let Some((purse, _)) = g.purse() else { continue };
+                        let Some((_, score)) = purse.plan(&mut g.no_means()) else { continue };
+                        if best.as_ref().is_none_or(|b| (&score, i) < (&b.0, b.1)) {
+                            best = Some((score, i));
+                        }
+                    }
+                    (Kind::Choose { options, .. }, Reason::HowToPay) if !offers_life(&now) => {
+                        let each = (0..options.len()).map(Answer::Choose);
+                        open.extend(each.map(|a| (g.clone(), a)));
+                    }
+                    _ => {
+                        let mut picks = vec![];
+                        let any = loop {
+                            match now.next(&picks) {
+                                Next::Done(a) => break a,
+                                Next::Pick(_) => picks.push(0),
+                            }
+                        };
+                        open.push((g, any));
+                    }
+                }
+            }
+        }
+        best.map(|b| Answer::Choose(b.1))
+    }
+
     /// The games in which paying goes on once this has been answered, one for each choice of mana.
     /// `None` if something else has to be chosen.
     fn outcomes(&self, base: usize, first: Answer) -> Option<Vec<Game>> {
-        let (mut open, mut out) = (vec![(self.clone(), first)], vec![]);
+        let (mut open, mut out) = (vec![(self.to_try_out(), first)], vec![]);
         while let Some((mut g, answer)) = open.pop() {
-            g.submit(answer).ok()?;
-            g.run();
+            g.answer_and_go_on(answer)?;
             let d = g.decision().filter(|d| d.player == self.decision().unwrap().player)?;
             match (&d.kind, d.reason) {
                 (_, Reason::ManaAbilities) if g.frames.len() == base => out.push(g),
-                (Kind::Choose { options, .. }, Reason::ManaColor) => {
-                    if open.len() + out.len() + options.len() > 200 {
+                (Kind::Choose { options, .. }, Reason::ManaColor | Reason::HowToPay) => {
+                    if offers_life(d) || open.len() + out.len() + options.len() > 200 {
                         return None;
                     }
                     let each = (0..options.len()).map(Answer::Choose);
@@ -572,65 +654,128 @@ impl Game {
 
     // ---- Abilities that cost mana, and others that a plan can't include ----
 
-    /// Try what leads to paying in the fewest steps.
+    /// Try what leads to paying in the fewest steps. First only which abilities that cost mana to
+    /// use, whose own costs are paid like any other; then everything.
     fn look_ahead(&self, base: usize) -> Option<Answer> {
-        let mut tries = TRIES;
-        for depth in 1..=6 {
-            for a in self.steps() {
-                if self.leads_there(a.clone(), base, depth, &mut tries) {
-                    return Some(a);
-                }
-                if tries == 0 {
-                    return None;
+        if self.frames.len() == base && !self.enough_at_best() {
+            return None;
+        }
+        for guided in [true, false] {
+            let mut tries = TRIES;
+            'deeper: for depth in 1..=if guided { 4 } else { 6 } {
+                for a in self.steps(base, guided) {
+                    if self.leads_there(a.clone(), base, depth, guided, &mut tries) {
+                        return Some(a);
+                    }
+                    if tries == 0 {
+                        break 'deeper;
+                    }
                 }
             }
         }
         None
     }
-    fn leads_there(&self, a: Answer, base: usize, depth: usize, tries: &mut usize) -> bool {
+    /// Whether something changes what permanents make, or adds to it.
+    fn more_mana_than_it_says(&self) -> bool {
+        let on_field = self.battlefield.iter().filter(|o| self.has_kind(**o, Has::Triggered));
+        let on_field = on_field.flat_map(|o| self.chars(*o).triggered()).map(|(_, a)| a);
+        let mut triggers = on_field.chain(self.delayed.iter().map(|d| &d.ability));
+        self.may_change_mana() || triggers.any(|a| a.is_mana_ability())
+    }
+    /// Whether the mana would do if every source made all it can, whatever that costs. True as well
+    /// if there is no telling.
+    fn enough_at_best(&self) -> bool {
+        let (Some(d), Some(Frame::Pay(f))) = (self.decision(), self.frames.last()) else {
+            return true;
+        };
+        let Kind::Choose { options, .. } = &d.kind else { return true };
+        if self.more_mana_than_it_says() || f.assisted_by.is_some() {
+            return true;
+        }
+        let mut known = Producers::new();
+        let mut made: BTreeMap<ObjId, (usize, Vec<Mana>)> = BTreeMap::new();
+        for c in options {
+            let Choice::Activate { obj, ability } = *c else { continue };
+            let mut a = Activated::clone(&self.activated(obj, ability as usize));
+            // What a painland does besides makes no difference here.
+            let matters = |e: &&Effect| {
+                !matches!(
+                    e,
+                    Effect::Damage { .. } | Effect::LoseLife { .. } | Effect::GainLife { .. }
+                )
+            };
+            let effects = a.body.effects.iter().filter(matters).cloned().collect();
+            Arc::make_mut(&mut a.body).effects = effects;
+            let all = self.mana_made(obj, f.player, &a, &mut known);
+            let Some(all) = all.filter(|_| a.cost.contains(&Cost::Tap)) else { return true };
+            let most = made.entry(obj).or_default();
+            most.0 = most.0.max(all.len());
+            most.1.extend(all.into_iter().flatten());
+        }
+        let made = made.into_values().flat_map(|(n, any)| vec![any; n]);
+        let all: Vec<_> = self.pool(f.player).into_iter().chain(made).collect();
+        covers(&f.mana, &self.usable(&all, &f.scope), &self.helpers(f.player, &f.cost, &f.scope))
+    }
+    fn leads_there(
+        &self,
+        a: Answer,
+        base: usize,
+        depth: usize,
+        guided: bool,
+        tries: &mut usize,
+    ) -> bool {
         if *tries == 0 {
             return false;
         }
         *tries -= 1;
-        let mut g = self.clone();
-        if g.submit(a).is_err() {
+        let mut g = self.to_try_out();
+        if g.answer_and_go_on(a).is_none() {
             return false;
         }
-        g.run();
         let Some(d) = g.decision() else { return false };
         if d.player != self.decision().unwrap().player || g.frames.len() < base {
             return false;
         }
-        if d.reason == Reason::ManaAbilities && g.frames.len() == base {
-            // It can be paid with what there is, or it is clear how to go on.
-            let done = matches!(&d.kind, Kind::Choose { options, reverses }
-                if *reverses != Some(options.len() - 1) && options.last() == Some(&Choice::Pay));
-            let Some(Frame::Pay(f)) = g.frames.last() else { return false };
-            if done && g.can_pay_others(f.player, &f.others, &f.scope) || g.next_source().is_ok() {
-                return true;
-            }
+        let paying = d.reason == Reason::ManaAbilities;
+        // It can be paid with what there is, or it is clear how to go on.
+        if paying && g.frames.len() == base && g.next_source().is_ok() {
+            return true;
         }
-        let costs = usize::from(d.reason == Reason::ManaAbilities);
-        depth > costs && g.steps().into_iter().any(|a| g.leads_there(a, base, depth - costs, tries))
+        let costs = usize::from(paying && (!guided || g.frames.len() == base));
+        let mut steps = if depth > costs { g.steps(base, guided) } else { vec![] }.into_iter();
+        steps.any(|a| g.leads_there(a, base, depth - costs, guided, tries))
     }
     /// The answers that are worth trying: the options that differ, the least missed first.
-    fn steps(&self) -> Vec<Answer> {
+    fn steps(&self, base: usize, guided: bool) -> Vec<Answer> {
         let Some(d) = self.decision() else { return vec![] };
         let Kind::Choose { options, reverses } = &d.kind else { return vec![] };
-        if !matches!(d.reason, Reason::ManaAbilities | Reason::ManaColor | Reason::SpendMana) {
+        let known = [Reason::ManaAbilities, Reason::ManaColor, Reason::SpendMana, Reason::HowToPay];
+        if !known.contains(&d.reason) || offers_life(d) {
             return vec![];
         }
+        let guided = guided && d.reason == Reason::ManaAbilities;
+        if guided && self.frames.len() > base {
+            return self.next_source().ok().map(Answer::Choose).into_iter().collect();
+        }
+        let costs_mana = |o: ObjId, n: u32| {
+            let cost = &self.activated(o, n as usize).cost;
+            cost.iter().any(|c| matches!(c, Cost::Mana(_)))
+        };
         let mut seen = BTreeSet::new();
         let mut out = vec![];
         for (i, c) in options.iter().enumerate().filter(|(i, _)| Some(*i) != *reverses) {
             let burden = match c {
                 Choice::Activate { obj, ability } => {
+                    if guided && !costs_mana(*obj, *ability) {
+                        continue;
+                    }
                     let burden = self.burden(*obj, d.player);
                     if !seen.insert((self.chars(*obj).name.clone(), *ability, burden)) {
                         continue;
                     }
                     burden
                 }
+                Choice::Pay if guided => continue,
                 _ => 0,
             };
             out.push((burden, i));
