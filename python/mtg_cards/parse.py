@@ -3688,6 +3688,7 @@ def lines_of(text: str) -> list[str]:
         flags=re.M,
     )
     text = re.sub(r"^(?=(?:\{P\})+ — )", "• ", text, flags=re.M)
+    text = re.sub(r"^(\d+) or less \|", r"1—\1 |", text, flags=re.M)  # Of a results table.
     if m := re.search(r"^As an additional cost to cast this spell, you may (collect evidence|behold an? \w+)", text, re.M):  # fmt: skip
         done = "evidence was collected" if m[1][0] == "c" else rf"a{m[1][8:]} was beheld"
         text = re.sub(rf"(?i)\b{done}\b", "this spell's additional cost was paid", text)

@@ -221,6 +221,8 @@ def all_named(parser: object, abilities: list[str]) -> list[str]:
             before = text[: m.start()]
             # In what a static ability does to several things, it is each of them.
             within = before[before.rfind("Static(what: ") :] if "Static(what: " in before else ""
+            if text.startswith("AttackCost("):
+                continue  # Each creature that attacks.
             if m[1] == "it" and within and not re.search(r"\b(?:body|effects): ", within):
                 continue
             # `slot: "it"`, `dealt: "it"`; and `each: ..` goes through them as "it".
