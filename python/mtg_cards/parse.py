@@ -434,6 +434,10 @@ class Text:
                 break
             if f == "Other" and (self.spell or self.targets or self.it not in (None, "This")):
                 raise Refused("other than which")
+            if f == "Other" and re.match(
+                r"(?:Attacks|Moves)\(what: \[Among\(Host", self.when or ""
+            ):
+                f = "Not(Among(Triggering))"  # Than the enchanted creature, not than the Aura.
             front.append(f)
             p = rest
             if re.match(r"(?:or|and) ", p):
