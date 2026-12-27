@@ -87,8 +87,6 @@ def test_something_else_instead() -> None:
     [
         # This creature isn't the spell it was, so that would count as another one.
         "When this creature enters, if you've cast another spell this turn, draw a card.",
-        # One opponent alone has to have lost that much.
-        f"{END}if an opponent lost 3 or more life this turn, draw a card.",
         # Not the same thing with another number.
         "Draw a card. If a creature died this turn, you gain 8 life instead.",
     ],

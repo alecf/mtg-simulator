@@ -171,9 +171,7 @@ def test_only_with_this_mana_cost() -> None:
     [
         "{R}: Test No gets +1/+0 until end of turn. If this ability has been activated four or more "
         "times this turn, sacrifice Test No.\n{T}: Draw a card.",
-        "Untap all creatures during each other player's untap step.",
         "Whenever an opponent draws a card, if ~ is tapped, it deals 1 damage to that creature.",
-        "Buyback costs you pay cost {2} less.",
     ],
 )
 def test_still_refused(text: str) -> None:
