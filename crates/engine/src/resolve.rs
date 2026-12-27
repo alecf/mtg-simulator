@@ -12,7 +12,7 @@ use crate::{
     decision::{Choice, Kind, Reason},
     dungeons::Ahead,
     ending::Ending,
-    eval::Scope,
+    eval::{Scope, own_choice},
     event::{DestroyedBy, Event, Joins, Move, MoveCause, simple_move},
     faces::Offer,
     frame::Frame,
@@ -494,7 +494,8 @@ impl Game {
                     Event::Excess { amount, .. } => *amount as i32,
                     _ => 0,
                 });
-                f.scope.numbers.insert(slot, all.sum());
+                // Besides what was dealt to others instead.
+                *f.scope.numbers.entry(slot).or_default() += all.sum::<i32>();
             }
             Doing::Total(slot) => {
                 let all = self.committed.iter().map(|e| match e {
@@ -998,6 +999,7 @@ impl Game {
                 };
                 let elsewhere = excess_to.as_ref().map(|r| self.refs(r, s));
                 let mut dealt: Vec<(ObjId, u32)> = vec![];
+                let mut over = 0;
                 let from_others = *source != Ref::This;
                 for source in self.refs(source, s).into_iter().filter_map(Entity::object) {
                     let mut own = Cow::Borrowed(s);
@@ -1014,6 +1016,7 @@ impl Game {
                             let so_far = dealt.iter().filter(|d| d.0 == o).map(|d| d.1).sum();
                             let kept = amount.min(most.saturating_sub(so_far));
                             others.iter().for_each(|e| deal(source, *e, amount - kept));
+                            over += (amount - kept) as i32;
                             amount = kept;
                             dealt.push((o, kept));
                         }
@@ -1029,7 +1032,7 @@ impl Game {
                     f.doing = Doing::CountDamage(slot.clone(), whom.clone());
                 }
                 if let Some(slot) = excess {
-                    f.scope.numbers.insert(slot.clone(), 0);
+                    f.scope.numbers.insert(slot.clone(), over);
                     f.doing = Doing::CountExcess(slot.clone());
                 }
                 self.go_on(f, events);
@@ -1111,6 +1114,13 @@ impl Game {
                         }
                     }
                 };
+                // Somebody has left while this was being chosen. They can't get a life total any more,
+                // and nobody gets theirs, so it is chosen anew among the others. [CR 800.4a]
+                let (gone, who): (Vec<_>, Vec<_>) =
+                    who.into_iter().partition(|p| !self.is_playing(*p));
+                if !gone.is_empty() {
+                    from.clear();
+                }
                 if let Some(player) = who.get(from.len()).copied() {
                     let left: Vec<_> = who.iter().filter(|q| !from.contains(q)).copied().collect();
                     let works = |of: &PlayerId| {
@@ -1466,9 +1476,9 @@ impl Game {
                 for e in &self.committed {
                     let it = match e {
                         Event::Move(m) => m.obj.into(),
-                        Event::Tap { obj } | Event::Untap { obj } | Event::Counter { obj, .. } => {
-                            (*obj).into()
-                        }
+                        Event::Tap { obj, .. }
+                        | Event::Untap { obj }
+                        | Event::Counter { obj, .. } => (*obj).into(),
                         Event::PutCounters { on, .. } => *on,
                         Event::RemoveCounters { from, .. } => *from,
                         _ => continue,
@@ -1496,6 +1506,7 @@ impl Game {
                 still,
                 bottom,
                 nth,
+                beneath,
                 random,
                 under,
                 tied_to,
@@ -1514,6 +1525,8 @@ impl Game {
                 let number =
                     |(kind, n): &(CounterKind, Value)| (kind.clone(), self.count(n, s) as u32);
                 let with: Counters = counters.iter().map(number).collect();
+                // [CR 401.7]
+                let nth = beneath.as_ref().map_or(*nth, |n| self.count(n, s) as u32 + 1);
                 let mut v = self.ref_objects(what, s);
                 let host = attached.as_ref().map(|r| self.refs(r, s).first().copied());
                 if host == Some(None) {
@@ -1543,7 +1556,7 @@ impl Game {
                         let controller = self.goes_under(under, obj, s);
                         Event::Move(Move {
                             bottom: *bottom,
-                            nth: *nth,
+                            nth,
                             random: *random,
                             tapped: *tapped,
                             counters: with.clone(),
@@ -2110,7 +2123,7 @@ impl Game {
                     Next::GoBack(before) => self.go_back_to(before),
                 }
             }
-            Effect::Piles { what, by, chooser, slot, other } => {
+            Effect::Piles { what, by, chooser, face_down, slot, other } => {
                 let who = self.choosers(by, s);
                 if who.len() > 1 {
                     // You choose which of them.
@@ -2166,6 +2179,10 @@ impl Game {
                 };
                 // Each is in one of them, in the order in which they were. [CR 700.3a, 700.3c]
                 let piles = all.into_iter().partition(|e| v.contains(e));
+                if *face_down {
+                    let up: Vec<_> = v.iter().filter_map(|e| e.object()).collect();
+                    self.show(&up, PlayerSet::ALL);
+                }
                 self.frames.push(again(f, Doing::Piles(piles.into())));
             }
             Effect::PutSticker { slot, .. } => {
@@ -2398,7 +2415,9 @@ impl Game {
                     let o = self.obj(*o);
                     o.zone == Zone::Battlefield && o.tapped != tap
                 });
-                let event = |obj| if tap { Event::Tap { obj } } else { Event::Untap { obj } };
+                let event = |obj| {
+                    if tap { Event::Tap { obj, by: Some(you) } } else { Event::Untap { obj } }
+                };
                 let events = v.map(event).collect();
                 self.go_on(f, events);
             }
@@ -2699,7 +2718,29 @@ impl Game {
                 f.scope.words.insert(slot.clone(), Chosen::Named(all.swap_remove(i).1));
                 self.frames.push(Frame::Run(f));
             }
-            Effect::ChooseWord { who, from, other_than, slot } => {
+            Effect::ChooseWord { who, from: Words::Named(v), secret: true, slot, .. } => {
+                let who = self.in_turn_order(self.ref_players(who, s));
+                if let Some(i) = self.take_choice() {
+                    let by = who.iter().find(|p| !s.words.contains_key(&own_choice(slot, **p)));
+                    let by = own_choice(slot, *by.expect("somebody has just chosen"));
+                    f.scope.words.insert(by, Chosen::Named(v[i].clone()));
+                } else {
+                    // Perhaps the instruction is followed again.
+                    for p in &who {
+                        f.scope.words.remove(&own_choice(slot, *p));
+                    }
+                }
+                let left = who.iter().find(|p| !f.scope.words.contains_key(&own_choice(slot, **p)));
+                let Some(p) = left.copied().filter(|_| !v.is_empty()) else {
+                    return self.frames.push(Frame::Run(f));
+                };
+                let options = (0..v.len()).map(Choice::Mode).collect();
+                let source = f.scope.source;
+                self.frames.push(again(f, Doing::Nothing));
+                let kind = Kind::Choose { options, reverses: None };
+                return self.ask_about(p, Reason::ChooseWord, kind, Some(source));
+            }
+            Effect::ChooseWord { who, from, other_than, except, slot, .. } => {
                 let words = match from {
                     // [CR 205.3e]
                     Words::Any(kind) => Word::all(*kind),
@@ -2720,6 +2761,7 @@ impl Game {
                 }
                 let before: Vec<_> = other_than.iter().filter_map(|x| self.chosen(x, s)).collect();
                 all.retain(|(_, word)| !before.contains(&word));
+                all.retain(|(_, w)| !matches!(w, Chosen::Word(w) if except.contains(w)));
                 let p = self.ref_players(who, s).first().copied().filter(|_| !all.is_empty());
                 let Some(p) = p else {
                     return self.frames.push(Frame::Run(f));
@@ -2744,7 +2786,27 @@ impl Game {
                 self.frames.push(Frame::Run(f));
             }
             // [CR 107.1b, 107.1c]
-            Effect::ChooseNumber { who, min, max, random, slot } => {
+            Effect::ChooseNumber { who, min, max, secret: true, slot, .. } => {
+                let max = self.count(max, s) as u32;
+                let who = self.in_turn_order(self.ref_players(who, s));
+                if let Some(n) = self.take_number() {
+                    let by = who.iter().find(|p| !s.numbers.contains_key(&own_choice(slot, **p)));
+                    let by = own_choice(slot, *by.expect("somebody has just chosen"));
+                    f.scope.numbers.insert(by, n as i32);
+                } else {
+                    for p in &who {
+                        f.scope.numbers.remove(&own_choice(slot, *p));
+                    }
+                }
+                let left =
+                    who.iter().find(|p| !f.scope.numbers.contains_key(&own_choice(slot, **p)));
+                let Some(p) = left.copied() else {
+                    return self.frames.push(Frame::Run(f));
+                };
+                self.frames.push(again(f, Doing::Nothing));
+                return self.ask(p, Reason::Amount, Kind::Number { min: (*min).min(max), max });
+            }
+            Effect::ChooseNumber { who, min, max, random, slot, .. } => {
                 let max = self.count(max, s) as u32;
                 let min = (*min).min(max);
                 let who = self.ref_players(who, s).first().copied();
@@ -2771,6 +2833,9 @@ impl Game {
                     _ => {
                         let copy = |e: Entity| {
                             let o = self.obj(e.object()?);
+                            if self.cant_be_copied(o.id) {
+                                return None;
+                            }
                             let mut announced =
                                 self.with_current_text(o.id, o.announced.as_deref()?);
                             let kind = match &o.kind {

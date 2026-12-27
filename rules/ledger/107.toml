@@ -22,6 +22,7 @@ tests = [
   "crates/cards/tests/rules/hidden_keywords.rs::garzas_assassin",
   "crates/cards/tests/rules/mana.rs::half_rounded_up",
   "crates/cards/tests/rules/new_games.rs::shahrazad",
+  "crates/cards/tests/rules/wanted_ways.rs::a_third",
 ]
 
 ["107.1b"]
@@ -79,21 +80,24 @@ status = "definitional"
 note = "Introduces X; the behavior is in 107.3a-107.3p."
 tests = [
   "crates/cards/tests/rules/spells.rs::a_copy_had_no_mana_spent_on_it",
+  "crates/cards/tests/rules/wanted_ways.rs::mana_for_x",
 ]
 
 ["107.3a"]
 hash = "4a260fd5fb00"
 status = "implemented"
 code = [
+  "crates/engine/src/announce.rs::has_x",
   "crates/engine/src/announce.rs::least_x",
   "crates/engine/src/announce.rs::pays_for",
   "crates/engine/src/announce.rs::step_announce",
   "crates/engine/src/announce.rs::step_mana_ability",
-  "crates/engine/src/announce.rs::uses_x",
   "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/card.rs::you",
   "crates/engine/src/decision.rs",
   "crates/engine/src/resolve.rs",
+  "crates/engine/src/total.rs::settle_x_mana",
 ]
 tests = [
   "crates/cards/tests/rules/abilities.rs::a_mana_ability_with_x",
@@ -104,6 +108,8 @@ tests = [
   "crates/cards/tests/rules/face_down.rs::warbreak_trumpeter",
   "crates/cards/tests/rules/face_down.rs::x_in_a_disguise_cost",
   "crates/cards/tests/rules/layers.rs::numbers_are_settled_on_resolution",
+  "crates/cards/tests/rules/more_ways.rs::x_says_what_to_discard",
+  "crates/cards/tests/rules/more_ways.rs::x_says_what_to_exile",
   "crates/cards/tests/rules/paying_instead.rs::waterbending_for_x",
   "crates/cards/tests/rules/planeswalkers.rs::negative_costs",
   "crates/cards/tests/rules/spells.rs::choosing_x",
@@ -115,6 +121,7 @@ tests = [
   "crates/cards/tests/rules/wanted.rs::x_in_a_mana_ability",
   "crates/cards/tests/rules/wanted_more.rs::x_of_cycling",
   "crates/cards/tests/rules/wanted_too.rs::suspended_for_x",
+  "crates/cards/tests/rules/wanted_ways.rs::only_black_for_x",
   "crates/cards/tests/rules/x.rs::two_activations_with_different_x",
 ]
 
@@ -122,6 +129,8 @@ tests = [
 hash = "e361da1cfcea"
 status = "implemented"
 code = [
+  "crates/engine/src/announce.rs::fitting_x",
+  "crates/engine/src/announce.rs::is_about_x",
   "crates/engine/src/announce.rs::step_announce",
 ]
 tests = [

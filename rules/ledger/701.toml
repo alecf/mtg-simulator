@@ -33,6 +33,7 @@ hash = "6b48052f00c1"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
+  "crates/engine/src/card.rs::battlefield",
   "crates/engine/src/event.rs",
   "crates/engine/src/resolve.rs::carry_out",
   "crates/engine/src/state.rs::cast_with",
@@ -45,10 +46,13 @@ tests = [
 hash = "4e0c024b527e"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::battlefield",
   "crates/engine/src/resolve.rs::carry_out",
+  "crates/engine/src/trigger.rs::causes",
 ]
 tests = [
   "crates/cards/tests/rules/auras.rs::attaching_an_aura_to_something_else",
+  "crates/cards/tests/rules/wanted_ways.rs::becoming_attached",
 ]
 
 ["701.3c"]
@@ -921,6 +925,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/actions.rs::crystal_ball",
   "crates/cards/tests/rules/actions.rs::nobody_else_sees_them",
+  "crates/cards/tests/rules/more_ways.rs::fewer_cards_to_scry",
 ]
 
 ["701.22b"]
@@ -957,6 +962,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/actions.rs::flamespeaker_adept",
+  "crates/cards/tests/rules/more_ways.rs::fewer_cards_to_scry",
 ]
 
 ["701.23"]
@@ -1266,6 +1272,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/doing.rs::tapped_already",
   "crates/cards/tests/rules/wanted_more.rs::what_was_tapped_this_way",
+  "crates/cards/tests/rules/wanted_ways.rs::who_taps_it",
 ]
 
 ["701.26b"]

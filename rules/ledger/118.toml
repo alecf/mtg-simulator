@@ -51,6 +51,7 @@ tests = [
   "crates/cards/tests/rules/libraries.rs::deranged_assistant",
   "crates/cards/tests/rules/main.rs::counters_of_another_kind_do_not_pay",
   "crates/cards/tests/rules/mode_keywords.rs::escalate_by_discarding",
+  "crates/cards/tests/rules/more_ways.rs::cards_from_one_graveyard",
   "crates/cards/tests/rules/paying_instead.rs::north_pole_patrol",
   "crates/cards/tests/rules/totals.rs::costing_life",
   "crates/cards/tests/rules/wanted_extra.rs::what_cant_be_paid_with",
@@ -102,6 +103,9 @@ tests = [
 hash = "0d984dc2a8c3"
 status = "definitional"
 note = "A cross-reference to 107.3."
+tests = [
+  "crates/cards/tests/rules/more_ways.rs::an_ability_that_costs_as_much_as_a_number",
+]
 
 ["118.5"]
 hash = "aa7bdb5f846d"
@@ -269,6 +273,7 @@ tests = [
   "crates/cards/tests/rules/costs.rs::nothing_to_sacrifice",
   "crates/cards/tests/rules/costs.rs::sacrificing_a_creature_to_cast",
   "crates/cards/tests/rules/limits.rs::only_at_some_time",
+  "crates/cards/tests/rules/more_ways.rs::a_permission_with_another_cost_is_used_up",
   "crates/cards/tests/rules/wanted_last.rs::cast_from_the_library_for_more",
 ]
 
@@ -338,6 +343,7 @@ code = [
   "crates/engine/src/card.rs::any",
   "crates/engine/src/card.rs::def",
   "crates/engine/src/card.rs::hand",
+  "crates/engine/src/limits.rs::allowed",
   "crates/engine/src/limits.rs::paid_permits",
   "crates/engine/src/limits.rs::permit",
   "crates/engine/src/resolve.rs::carry_out",
@@ -348,6 +354,10 @@ tests = [
   "crates/cards/tests/rules/costs.rs::an_alternative_cost",
   "crates/cards/tests/rules/costs.rs::exiling_a_blue_card",
   "crates/cards/tests/rules/mana.rs::casting_a_spell_with_x_for_free",
+  "crates/cards/tests/rules/more_ways.rs::a_land_that_is_played_for_nothing",
+  "crates/cards/tests/rules/more_ways.rs::an_opponent_gains_life_as_a_cost",
+  "crates/cards/tests/rules/more_ways.rs::as_much_as_its_mana_value",
+  "crates/cards/tests/rules/more_ways.rs::x_says_what_to_exile",
   "crates/cards/tests/rules/newer.rs::whirlwind_technique",
   "crates/cards/tests/rules/permissions.rs::casting_several_spells_during_resolution",
   "crates/cards/tests/rules/totals.rs::a_free_spell_costing_more",
@@ -379,6 +389,7 @@ tests = [
   "crates/cards/tests/rules/mode_keywords.rs::overload_copied_and_free",
   "crates/cards/tests/rules/newer.rs::whirlwind_technique",
   "crates/cards/tests/rules/rare_keywords.rs::bestowing_is_the_only_alternative",
+  "crates/cards/tests/rules/wanted_ways.rs::another_cost_once",
 ]
 
 ["118.9b"]

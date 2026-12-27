@@ -115,6 +115,7 @@ tests = [
   "crates/cards/tests/rules/wanted.rs::one_of_each",
   "crates/cards/tests/rules/wanted.rs::sharing_a_creature_type",
   "crates/cards/tests/rules/wanted_last.rs::up_to_three_counters",
+  "crates/cards/tests/rules/wanted_ways.rs::secret_numbers",
 ]
 examples = [
   { hash = "95b88256aa83", tests = ["crates/cards/tests/rules/costs.rs::an_impossible_option_during_resolution"] },
@@ -236,11 +237,13 @@ tests = [
   "crates/cards/tests/rules/details.rs::the_first_time_each_turn",
   "crates/cards/tests/rules/entering_combat.rs::attacked_twice",
   "crates/cards/tests/rules/entering_combat.rs::creatures_you_attacked_with",
+  "crates/cards/tests/rules/more_ways.rs::how_much_was_cast",
   "crates/cards/tests/rules/past.rs::damage_dealt",
   "crates/cards/tests/rules/past.rs::how_far_back",
   "crates/cards/tests/rules/past.rs::it_is_saved",
   "crates/cards/tests/rules/past.rs::life_gained",
   "crates/cards/tests/rules/past.rs::what_entered",
+  "crates/cards/tests/rules/wanted_ways.rs::your_last_turn",
 ]
 examples = [
   { hash = "f42e50e14e8f", tests = ["crates/cards/tests/rules/characteristics.rs::it_was_a_creature_when_it_attacked", "crates/cards/tests/rules/entering_combat.rs::creatures_you_attacked_with"] },

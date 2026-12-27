@@ -97,6 +97,7 @@ tests = [
 hash = "bfceeb79484d"
 status = "implemented"
 code = [
+  "crates/engine/src/replace.rs::applicable",
   "crates/engine/src/replace.rs::replace_all",
 ]
 tests = [

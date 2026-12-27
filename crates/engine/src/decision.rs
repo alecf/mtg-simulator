@@ -763,7 +763,8 @@ impl Game {
             return;
         }
         self.share_knowledge();
-        let d = Decision { player, decider: self.decider(player), reason, kind, about };
+        let by = self.chooses_combat(reason).unwrap_or_else(|| self.decider(player));
+        let d = Decision { player, decider: by, reason, kind, about };
         if self.config.auto_forced
             && let Next::Done(answer) = d.next(&[])
         {

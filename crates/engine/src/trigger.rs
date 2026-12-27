@@ -9,7 +9,7 @@ use crate::{
     kinds::Has,
     resolve::Run,
     state::*,
-    types::{Entity, ObjId, PlayerId},
+    types::{Entity, ManaType, ObjId, PlayerId},
     view::{AbilityId, Chars},
 };
 use std::sync::Arc;
@@ -329,6 +329,52 @@ impl Game {
         self.notice_states(&now, before);
     }
 
+    /// Whether some of this mana is of the chosen color.
+    fn is_of_chosen(&self, slot: &crate::card::Slot, kinds: &[ManaType], s: &Scope) -> bool {
+        self.palette(&crate::card::Palette::Chosen(slot.clone()), s)
+            .iter()
+            .any(|k| kinds.contains(k))
+    }
+    /// Whether this is like that, whatever it is if nothing is said.
+    fn has_all(&self, e: Entity, what: &[Filter], s: &Scope) -> bool {
+        what.is_empty() || self.has_qualities(e, what, s)
+    }
+
+    /// The abilities that trigger as `p` taps this for mana of this type, with what they are about.
+    /// [CR 106.12a, 605.1b]
+    pub(crate) fn triggered_by_mana(
+        &self,
+        p: PlayerId,
+        obj: ObjId,
+        kind: ManaType,
+    ) -> Vec<(&Triggered, Scope)> {
+        let e = [Event::TappedForMana { player: p, obj, kinds: vec![kind], otherwise: false }];
+        let silence = self.silence();
+        let on_field = self.battlefield.iter().filter(|o| self.has_kind(**o, Has::Triggered));
+        let on_field = on_field.flat_map(|&o| {
+            let c = self.chars(o);
+            let you = self.obj(o).controller.unwrap_or(p);
+            c.triggered().map(move |(i, a)| (&**a, Scope::new(o, you).given(c.ability_id(i))))
+        });
+        let delayed = self.delayed.iter().map(|d| {
+            let scope = Scope {
+                slots: d.slots.clone(),
+                numbers: d.numbers.clone(),
+                ..Scope::new(d.source, d.controller)
+            };
+            let scope = Scope { words: d.words.clone(), given: d.given, ..scope };
+            (&*d.ability, scope)
+        });
+        let mut out = vec![];
+        for (a, s) in on_field.chain(delayed).filter(|(a, _)| a.is_mana_ability()) {
+            let when: Vec<_> = a.when.parts().iter().collect();
+            for (_, cause) in self.all_causes(a, &when, &e, &s, &|_| None, [&silence, &silence]) {
+                out.push((a, Scope { cause, ..s.clone() }));
+            }
+        }
+        out
+    }
+
     /// What is asked about later, once events have changed it. [CR 603.10]
     pub(crate) fn before_events(&self) -> Before {
         let sources = self.trigger_sources().into_iter().map(|o| (o, self.chars_arc(o)));
@@ -523,6 +569,10 @@ impl Game {
             }
             all = merged;
         }
+        // Of all that was dealt at once. [CR 603.2c]
+        if let Some(n) = a.least {
+            all.retain(|(_, c)| c.amount >= n as i32);
+        }
         all
     }
 
@@ -616,6 +666,21 @@ impl Game {
                     }) =>
             {
                 out.push(object(*obj));
+            }
+            // Being attached to what it is attached to already does nothing. [CR 701.3b]
+            (When::Attached { what, to }, Event::Attach { obj, to: host, from })
+                if *from != Some(*host) && is(*obj, what) && self.has_all(*host, to, s) =>
+            {
+                out.push(Cause { other: Some(*host), ..object(*obj) });
+            }
+            (
+                When::Attached { what, to },
+                Event::Move(Move { to: Zone::Battlefield, became: Some(id), .. }),
+            ) => {
+                let host = self.obj(*id).attached;
+                if let Some(host) = host.filter(|h| is(*id, what) && self.has_all(*h, to, s)) {
+                    out.push(Cause { other: Some(host), ..object(*id) });
+                }
             }
             // [CR 603.10c, 701.3d]
             (
@@ -806,7 +871,9 @@ impl Game {
             (When::Casts { who, what }, Event::SpellCast { spell }) => {
                 let by = self.obj(*spell).controller;
                 if by.is_some_and(|p| self.ref_players(who, s).contains(&p)) && is(*spell, what) {
-                    out.push(Cause { player: by, ..object(*spell) });
+                    // How much its mana value is can be added up afterwards. [CR 202.3]
+                    let amount = self.mana_value(*spell);
+                    out.push(Cause { player: by, amount, ..object(*spell) });
                 }
             }
             // It is the copying player's from the start. [CR 707.10]
@@ -862,19 +929,23 @@ impl Game {
             }
             // Once, however many instructions added mana. [CR 106.12a, 603.2c]
             (
-                When::TappedForMana { what, kind },
+                When::TappedForMana { what, kind, chosen },
                 Event::TappedForMana { player, obj, kinds, otherwise: false },
-            ) if is(*obj, what) && kind.is_none_or(|k| kinds.contains(&k)) => {
+            ) if is(*obj, what)
+                && kind.is_none_or(|k| kinds.contains(&k))
+                && chosen.as_ref().is_none_or(|slot| self.is_of_chosen(slot, kinds, s)) =>
+            {
                 let mana = kinds.clone();
                 out.push(Cause { player: Some(*player), mana, ..object(*obj) });
             }
             // [CR 605.1b]
             (
-                When::AddsMana { who, what, kind },
+                When::AddsMana { who, what, kind, chosen },
                 Event::TappedForMana { player, obj, kinds, .. },
             ) if is(*obj, what)
                 && self.ref_players(who, s).contains(player)
-                && kind.is_none_or(|k| kinds.contains(&k)) =>
+                && kind.is_none_or(|k| kinds.contains(&k))
+                && chosen.as_ref().is_none_or(|slot| self.is_of_chosen(slot, kinds, s)) =>
             {
                 let mana = kinds.clone();
                 out.push(Cause { player: Some(*player), mana, ..object(*obj) });
@@ -1074,8 +1145,9 @@ impl Game {
                     out.push(Cause { objects, player, other, amount, ..Cause::default() });
                 }
             }
+            (When::LosesLife { paid: true, .. }, Event::LoseLife { paid: false, .. }) => {}
             (When::GainsLife { who }, Event::GainLife { player, amount, .. })
-            | (When::LosesLife { who }, Event::LoseLife { player, amount, .. }) => {
+            | (When::LosesLife { who, .. }, Event::LoseLife { player, amount, .. }) => {
                 if self.ref_players(who, s).contains(player) {
                     let amount = *amount as i32;
                     out.push(Cause { player: Some(*player), amount, ..Cause::default() });
@@ -1148,10 +1220,15 @@ impl Game {
             {
                 out.push(object(*obj));
             }
-            (When::Tapped { what }, Event::Tap { obj })
-            | (When::Untapped { what }, Event::Untap { obj })
-                if is(*obj, what) =>
+            (When::Tapped { what, by }, Event::Tap { obj, by: who })
+                if is(*obj, what)
+                    && by.as_ref().is_none_or(|r| {
+                        who.is_some_and(|p| self.ref_players(r, s).contains(&p))
+                    }) =>
             {
+                out.push(Cause { player: *who, ..object(*obj) });
+            }
+            (When::Untapped { what }, Event::Untap { obj }) if is(*obj, what) => {
                 out.push(object(*obj));
             }
             _ => {}

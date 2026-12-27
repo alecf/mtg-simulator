@@ -158,6 +158,7 @@ tests = [
   "crates/cards/tests/rules/multiplayer.rs::fact_or_fiction",
   "crates/cards/tests/rules/terms.rs::fact_or_fiction",
   "crates/cards/tests/rules/terms.rs::make_an_example",
+  "crates/cards/tests/rules/wanted_ways.rs::a_pile_that_is_face_down",
 ]
 
 ["700.3a"]

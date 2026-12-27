@@ -45,6 +45,7 @@ tests = [
   "crates/cards/tests/rules/layers.rs::mutavault",
   "crates/cards/tests/rules/layers.rs::switching_power_and_toughness",
   "crates/cards/tests/rules/layers.rs::until_your_next_turn_and_until_its_end",
+  "crates/cards/tests/rules/more_ways.rs::until_it_is_cast",
   "crates/cards/tests/rules/text.rs::artificial_evolution",
   "crates/cards/tests/rules/text.rs::magical_hack_on_a_land",
   "crates/cards/tests/rules/wanted_more.rs::another_cost_this_turn",

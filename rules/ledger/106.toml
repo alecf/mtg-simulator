@@ -141,6 +141,9 @@ tests = [
   "crates/cards/tests/rules/meld_pairs.rs::the_mightstone_and_weakstone",
   "crates/cards/tests/rules/tokens.rs::powerstone",
   "crates/cards/tests/rules/wanted_extra.rs::mana_for_one_keyword",
+  "crates/cards/tests/rules/wanted_ways.rs::kicked_spells",
+  "crates/cards/tests/rules/wanted_ways.rs::mana_for_special_actions",
+  "crates/cards/tests/rules/wanted_ways.rs::mana_for_x",
 ]
 examples = [
   { hash = "0154fa1c4c79", tests = ["crates/cards/tests/rules/mana.rs::doubling_restricted_mana"] },
@@ -237,10 +240,12 @@ tests = [
 hash = "d75736376d97"
 status = "implemented"
 code = [
+  "crates/engine/src/announce.rs::mana_added_to",
   "crates/engine/src/card.rs::battlefield",
   "crates/engine/src/event.rs",
   "crates/engine/src/resolve.rs::step_run",
   "crates/engine/src/trigger.rs::causes",
+  "crates/engine/src/trigger.rs::triggered_by_mana",
 ]
 tests = [
   "crates/cards/tests/rules/abilities.rs::a_triggered_mana_ability",
@@ -248,6 +253,8 @@ tests = [
   "crates/cards/tests/rules/corners.rs::mana_flare",
   "crates/cards/tests/rules/corners.rs::tapped_for_one_type",
   "crates/cards/tests/rules/making.rs::only_tapping_for_mana",
+  "crates/cards/tests/rules/wanted_ways.rs::mana_that_comes_along",
+  "crates/cards/tests/rules/wanted_ways.rs::tapped_for_the_chosen_color",
 ]
 
 ["106.12b"]
@@ -255,6 +262,7 @@ hash = "d72eb21d0ba3"
 status = "implemented"
 code = [
   "crates/engine/src/announce.rs::means_among",
+  "crates/engine/src/announce.rs::times_as_much",
   "crates/engine/src/card.rs::def",
   "crates/engine/src/eval.rs::replace_what_is_produced",
   "crates/engine/src/event.rs",

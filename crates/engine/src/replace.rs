@@ -703,7 +703,15 @@ impl Game {
                     zone == Some(Zone::Stack) && matches!(self.obj(x.id).kind, ObjKind::Card(_));
                 let fits = (from.is_empty() || zone.is_some_and(|z| from.contains(&z)))
                     && cast.is_none_or(|c| c == was_cast);
-                (fits && is(x.id, what)).then(|| object(x.id))
+                // "If a creature enters this way": the effect knows it as the card that it is until
+                // then. [CR 614.12]
+                let known = |f: &Filter| {
+                    matches!(f, Filter::Among(_))
+                        && matches!(e, Event::Move(m)
+                            if self.has_qualities(m.obj.into(), std::slice::from_ref(f), s))
+                };
+                let like = |f: &Filter| is(x.id, std::slice::from_ref(f)) || known(f);
+                (fits && what.iter().all(like)).then(|| object(x.id))
             }
             _ => None,
         }
@@ -737,13 +745,20 @@ impl Game {
         // [CR 616.1b, 616.1c, 616.1e]
         let first = can.iter().map(|s| rank(&s.what.does)).min();
         can.retain(|s| Some(rank(&s.what.does)) == first);
+        // What makes it enter untapped comes last, where it isn't undone by the others: whoever
+        // takes the first one each time has it untapped. [CR 616.1f]
+        can.sort_by_key(|s| s.what.does.contains(&Instead::Untapped));
         can
     }
     /// Work out what the things that enter would be, those that can be special in some way.
     /// Whatever can't enter stays where it is, or is put into the graveyard if it was a
     /// spell. [CR 614.12, 614.17c, 614.17d, 608.3e, 111.5, 701.40f, 701.58f]
     fn prepare(&mut self, f: &mut EventsFrame) {
-        let any = self.all_working().any(|w| about_entering(w.ability));
+        // Also those that work in a graveyard. [CR 113.6b, 614.12]
+        let entering = |s: &Shield| matches!(s.what.would, Would::Enter { .. });
+        let any = f.items.iter().any(|i| !i.done && self.enters(&i.event))
+            && (self.all_working().any(|w| about_entering(w.ability))
+                || self.shields().iter().any(entering));
         let mut i = 0;
         while i < f.items.len() {
             let Item { event, done, .. } = &f.items[i];
@@ -1199,7 +1214,7 @@ impl Game {
                     (stays, used) = (false, 1);
                     more.push(open(Event::HealDamage { obj }));
                     if !self.obj(obj).tapped {
-                        more.push(open(Event::Tap { obj }));
+                        more.push(open(Event::Tap { obj, by: None }));
                     }
                     more.push(open(Event::RemoveFromCombat { obj }));
                     more.push(open(Event::Regenerated { obj }));
