@@ -33,6 +33,8 @@ tests = [
   "crates/cards/tests/rules/wanted_costs.rs::a_spell_that_is_exiled_after_it_was_cast",
   "crates/cards/tests/rules/wanted_extra.rs::copies_instead_of_tokens",
   "python/tests/test_audit_read3.py::test_all_that_were_made_are_sacrificed",
+  "python/tests/test_audit_read8.py::test_both_copies_are_sacrificed",
+  "python/tests/test_audit_read8.py::test_counters_are_distributed_at_once",
 ]
 
 ["614.1b"]
