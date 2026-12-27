@@ -576,7 +576,10 @@ impl Game {
         for (of, _) in chosen.iter().rev() {
             let all = self.working(&[Has::MayAsAttacks]).filter(|w| w.source == *of);
             out.extend(all.filter_map(|w| match w.ability {
-                Ability::MayAsAttacks { cost, body } => {
+                Ability::MayAsAttacks { only_if: Some(c), .. } if !self.holds(c, &w.scope()) => {
+                    None
+                }
+                Ability::MayAsAttacks { cost, body, .. } => {
                     Some(ToPay { of: *of, cost: cost.clone(), then: Some(body.clone()) })
                 }
                 _ => None,
@@ -1112,7 +1115,7 @@ impl Game {
             if !attacks || self.may_assign_as_unblocked(*o) {
                 continue;
             }
-            let power = self.strength(*o, PowerUse::AssignDamage).max(0) as u32;
+            let power = self.to_assign(*o);
             later.push((
                 power,
                 self.chars(*o).has(Keyword::Deathtouch),
@@ -1185,6 +1188,14 @@ impl Game {
             }
         }
     }
+    /// How much combat damage it assigns in all. [CR 510.1a]
+    fn to_assign(&self, o: ObjId) -> u32 {
+        let none = self
+            .cants()
+            .into_iter()
+            .any(|(s, c)| matches!(c, Cant::AssignCombatDamage(what) if self.is_like(o, what, &s)));
+        if none { 0 } else { self.strength(o, PowerUse::AssignDamage).max(0) as u32 }
+    }
     /// Its power, or its toughness if it uses that instead. [CR 510.1a, 702.184c]
     pub(crate) fn strength(&self, o: ObjId, to: PowerUse) -> i32 {
         let tough = self.working(&[Has::UsesToughness]).any(|w| {
@@ -1231,7 +1242,7 @@ impl Game {
             }
             return;
         };
-        let amount = self.strength(source, PowerUse::AssignDamage).max(0) as u32;
+        let amount = self.to_assign(source);
         let through = match f.through {
             Some(through) => through,
             None if amount == 0 || !self.may_assign_as_unblocked(source) => false,

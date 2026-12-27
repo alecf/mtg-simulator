@@ -13,7 +13,7 @@ use crate::{
     eval::{Paying, Scope},
     event::Event,
     keywords::{self, spelled_out, written},
-    kinds::{Has, Kinds},
+    kinds::Has,
     state::{Game, ObjKind, Object, Step, Zone},
     types::{
         CardType, CardTypes, Color, DEFENSE, Designations, Entity, HONE, LOYALTY, ObjId, PlayerId,
@@ -973,9 +973,6 @@ impl Game {
     }
     /// What abilities give to this spell as it is cast, unless they have. [CR 610.5]
     fn gained_as_cast(&self, spell: ObjId, by: PlayerId) -> Vec<Lasting> {
-        if !self.kinds_at_work().meets(Kinds::these(&[Has::AsCast])) {
-            return vec![];
-        }
         let casting = Scope::new(spell, by).paying(Paying::Cast);
         let gains = self.working(&[Has::AsCast]).filter_map(|w| {
             let Ability::AsCast { of, gain } = w.ability else { return None };
@@ -1414,7 +1411,10 @@ fn is_one_number(v: &Value) -> bool {
     match v {
         Value::N(_) => true,
         Value::Count(r) | Value::Life(r) | Value::HandSize(r) | Value::CardsIn(_, r) => same(r),
-        Value::Sum(all) | Value::Product(all) => all.iter().all(is_one_number),
+        Value::Sum(all) | Value::Max(all) | Value::Min(all) | Value::Product(all) => {
+            all.iter().all(is_one_number)
+        }
+        Value::If(_, a, b) => is_one_number(a) && is_one_number(b),
         Value::Times(_, v) | Value::Half { of: v, .. } => is_one_number(v),
         _ => false,
     }
@@ -1443,7 +1443,7 @@ fn is_fixed(v: &Value, layer: Layer) -> bool {
         Value::N(_) => true,
         Value::Count(r) | Value::Life(r) | Value::HandSize(r) | Value::CardsIn(_, r) => same(r),
         Value::TypesAmong(r) | Value::BasicLandTypes(r) => layer > Layer::Type && same(r),
-        Value::Sum(v) => v.iter().all(|v| is_fixed(v, layer)),
+        Value::Sum(v) | Value::Max(v) | Value::Min(v) => v.iter().all(|v| is_fixed(v, layer)),
         Value::Times(_, v) | Value::Half { of: v, .. } => is_fixed(v, layer),
         Value::Product(all) => all.iter().all(|v| is_fixed(v, layer)),
         _ => false,

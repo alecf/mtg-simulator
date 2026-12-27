@@ -31,6 +31,7 @@ tests = [
   "crates/cards/tests/rules/replacing.rs::worship",
   "crates/cards/tests/rules/unnoticed.rs::two_mana_at_once_are_replaced",
   "crates/cards/tests/rules/wanted_costs.rs::a_spell_that_is_exiled_after_it_was_cast",
+  "crates/cards/tests/rules/wanted_extra.rs::copies_instead_of_tokens",
 ]
 
 ["614.1b"]
@@ -69,6 +70,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/entering.rs::enters_tapped",
+  "crates/cards/tests/rules/wanted_more.rs::lands_enter_untapped",
 ]
 
 ["614.1e"]
@@ -337,6 +339,7 @@ tests = [
   "crates/cards/tests/rules/fine_points.rs::the_order_of_a_copy",
   "crates/cards/tests/rules/interactions.rs::entering_under_humility",
   "crates/cards/tests/rules/tokens.rs::a_token_that_would_enter_specially_does_not_come_back",
+  "crates/cards/tests/rules/wanted_more.rs::discarded_because_of_an_opponent",
   "python/tests/test_rules_statics.py::test_counters_for_opponents_who_lost_life",
   "python/tests/test_rules_statics.py::test_tapped_only_for_the_opponents",
   "python/tests/test_rules_statics.py::test_what_only_others_enter_with",
@@ -466,6 +469,7 @@ tests = [
   "crates/cards/tests/rules/interactions.rs::a_replacement_counts_as_an_effect",
   "crates/cards/tests/rules/replacing.rs::twice_as_many_counters",
   "crates/cards/tests/rules/replacing.rs::twice_as_many_tokens",
+  "crates/cards/tests/rules/wanted_more.rs::by_who_puts_the_counters",
 ]
 
 ["614.17"]
@@ -519,6 +523,7 @@ status = "implemented"
 code = [
   "crates/engine/src/card.rs::zero",
   "crates/engine/src/limits.rs::can_get",
+  "crates/engine/src/limits.rs::can_get_kind",
   "crates/engine/src/limits.rs::cant_happen",
   "crates/engine/src/replace.rs::prepare",
   "crates/engine/src/resolve.rs::carry_out",
@@ -529,4 +534,5 @@ tests = [
   "crates/cards/tests/rules/entering.rs::grafdiggers_cage",
   "crates/cards/tests/rules/entering.rs::tokens_that_cant_enter",
   "crates/cards/tests/rules/replaced_events.rs::manifesting_what_cant_enter",
+  "crates/cards/tests/rules/wanted_more.rs::one_kind_of_counter_cannot_be_put",
 ]

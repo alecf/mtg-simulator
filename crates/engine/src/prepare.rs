@@ -22,7 +22,8 @@ impl Game {
     }
     /// Create the copies for what has just become prepared, or has phased in prepared.
     /// [CR 723.3a, 723.3c]
-    pub(crate) fn copy_prepare_spells(&mut self, events: &[Event]) {
+    /// Whether there are any.
+    pub(crate) fn copy_prepare_spells(&mut self, events: &[Event]) -> bool {
         let may = |e: &Event| {
             matches!(
                 e,
@@ -33,10 +34,11 @@ impl Game {
             )
         };
         if !events.iter().any(may) {
-            return;
+            return false;
         }
         let new = |o: &&ObjId| self.obj(**o).prepared == Some(None);
         let new: Vec<_> = self.battlefield.iter().filter(new).copied().collect();
+        let any = !new.is_empty();
         for obj in new {
             let spell = self.prepare_spell(obj).cloned();
             let copy = spell.map(|c| {
@@ -49,6 +51,7 @@ impl Game {
             });
             self.objects.get_mut(obj).prepared = copy.map(Some);
         }
+        any
     }
     /// What the prepared permanent of each such copy is, while it is prepared.
     fn prepared_with(&self) -> impl Iterator<Item = (ObjId, ObjId)> {

@@ -20,14 +20,20 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/planeswalkers.rs::damage_to_a_planeswalker",
+  "crates/cards/tests/rules/wanted_more.rs::damage_that_is_not_combat_damage",
 ]
 
 ["120.2"]
 hash = "b2e850e12b73"
 status = "definitional"
 note = "Any ObjId can be the source of Event::Damage; see 120.2a-b."
+code = [
+  "crates/engine/src/card.rs::holds",
+]
 tests = [
   "crates/cards/tests/rules/details.rs::combat_damage_triggers_both_kinds",
+  "crates/cards/tests/rules/wanted_extra.rs::until_it_deals_damage",
+  "crates/cards/tests/rules/wanted_more.rs::damage_that_is_not_combat_damage",
 ]
 
 ["120.2a"]

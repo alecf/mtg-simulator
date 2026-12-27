@@ -255,6 +255,11 @@ pub struct Announced {
     /// Information the ability was created with.
     pub cause: Option<Cause>,
     pub slots: Slots,
+    /// Numbers and words that the effect which created it had found out.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub numbers: std::collections::BTreeMap<Slot, i32>,
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub words: std::collections::BTreeMap<Slot, Chosen>,
 }
 
 /// What was used to pay a cost.
@@ -322,6 +327,11 @@ pub struct Pending {
     pub or: Vec<Cause>,
     pub slots: Slots,
     pub x: Option<i32>,
+    /// Numbers and words that the effect which created it had found out.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub numbers: std::collections::BTreeMap<Slot, i32>,
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub words: std::collections::BTreeMap<Slot, Chosen>,
 }
 
 impl Pending {
@@ -336,6 +346,8 @@ impl Pending {
             or: vec![],
             slots: Slots::new(),
             x: None,
+            numbers: Default::default(),
+            words: Default::default(),
         }
     }
 }
@@ -365,6 +377,14 @@ pub struct Delayed {
     /// The timestamp of the effect that does nothing but end when this does.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub with: Option<u64>,
+    /// Only in this phase of the turn, one that an effect has added.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub in_phase: Option<u32>,
+    /// Numbers and words that the effect which created it had found out.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub numbers: std::collections::BTreeMap<Slot, i32>,
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub words: std::collections::BTreeMap<Slot, Chosen>,
 }
 
 /// Objects that were moved "until" something leaves the battlefield. [CR 610.3]
@@ -439,6 +459,9 @@ pub struct Object {
     pub protector: Option<PlayerId>,
     /// [CR 120.6]
     pub damage: u32,
+    /// It has dealt damage since it came to where it is.
+    #[serde(default, skip_serializing_if = "crate::card::is_false")]
+    pub(crate) harmed: bool,
     /// A source with deathtouch has dealt damage to it since the last check of
     /// state-based actions. [CR 702.2b]
     pub(crate) touched: bool,
@@ -585,6 +608,7 @@ impl Object {
             set_aside: None,
             protector: None,
             damage: 0,
+            harmed: false,
             touched: false,
             counters: Counters::new(),
             stamps: vec![],
@@ -1064,6 +1088,11 @@ pub struct Turn {
     /// battlefield this turn. [CR 608.2h]
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub(crate) last_blocks: Vec<(ObjId, ObjId)>,
+    /// Those that were attacking, or blocking, as they left the battlefield this turn.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(crate) last_attackers: Vec<Attacker>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(crate) last_blockers: Vec<ObjId>,
     /// The attacks declared this turn. [CR 508.6, 608.2i]
     pub(crate) attacked: Vec<Attacked>,
     /// Who is, or last was, the defending player for creatures that attack or attacked
@@ -1119,6 +1148,8 @@ impl Turn {
     pub(crate) fn before(player: PlayerId) -> Turn {
         Turn {
             last_blocks: vec![],
+            last_attackers: vec![],
+            last_blockers: vec![],
             made_for: vec![],
             acted: false,
             done_once: vec![],
@@ -1168,6 +1199,9 @@ pub struct ExtraTurn {
     pub player: PlayerId,
     /// Steps of it that are to be skipped.
     pub skips: Vec<Step>,
+    /// Triggers of that turn.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub with: Vec<Delayed>,
 }
 
 /// What can be skipped. [CR 614.10]
