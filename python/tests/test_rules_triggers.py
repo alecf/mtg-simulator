@@ -281,7 +281,7 @@ def test_another_spell_than_the_one_it_was() -> None:
         (
             "Target creature gets +2/+0 until end of turn. When that creature dies this turn, "
             "draw a card.",
-            'Delayed(this_turn: true, next: true, ability: (when: Moves(what: [Among(Slot("',
+            'Delayed(this_turn: true, ability: (when: Moves(what: [Among(Slot("',
         ),
         (
             "When you next cast a creature spell this turn, draw a card.",

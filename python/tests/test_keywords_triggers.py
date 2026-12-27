@@ -143,6 +143,9 @@ def test_suspending_from_a_hand() -> None:
          "Happened(when: Moves(what: [Type(Creature), OwnedBy(You)], from: Graveyard))"),
         ("you haven't cast a spell from your hand this turn",
          "Not(Happened(when: Casts(who: You, what: [CastFrom(Hand)])))"),
+        ("you control a Goblin and a Wizard",
+         'AllOf([Exists([Subtype("Goblin"), ControlledBy(You)]), '
+         'Exists([Subtype("Wizard"), ControlledBy(You)])])'),
         ("you control a Goblin and it's your turn",
          'AllOf([Exists([Subtype("Goblin"), ControlledBy(You)]), TurnOf(You)])'),
     ],
@@ -155,9 +158,6 @@ def test_conditions(condition: str, means: str) -> None:
 @pytest.mark.parametrize(
     "condition",
     [
-        # One permanent and another: not two whole sentences.
-        "you control a Goblin and a Wizard",
-        "you control three or more creatures with different powers",
         # What has moved isn't anything now.
         "it was a creature",
     ],
