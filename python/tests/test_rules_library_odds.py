@@ -429,7 +429,7 @@ def test_sacrificed_and_measured() -> None:
 
 
 def test_second_sun() -> None:
-    name = "Approach of the Second Sun"
+    name = "Test Second Sun"
     text = (
         "If this spell was cast from your hand and you've cast another spell named ~ this game, "
         "you win the game. Otherwise, put ~ into its owner's library seventh from the top and you "
