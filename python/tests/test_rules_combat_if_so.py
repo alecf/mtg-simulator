@@ -5,7 +5,7 @@ What is expected here was written from the text and the rules, not from the defi
 """
 
 import pytest
-from combat_texts import meaning, new, refused
+from combat_texts import asked, meaning, new, refused
 from test_library import OPPONENT, Table
 from test_rules_combat_moves import block, swing, until
 
@@ -174,7 +174,7 @@ def test_what_was_countered() -> None:
     for spell, cards in (("Grizzly Bears", 1), ("Shock", 0)):
         t = Table([], [deny, spell])
         t.game.submit(T.Choose(t.options(T.Cast, spell)[0]))
-        while t.game.decision.reason != "Priority" or not t.game.observe(0).stack:
+        while asked(t.game).reason != "Priority" or not t.game.observe(0).stack:
             t.answer([OPPONENT], True, False)
         t.cast(deny, spell)
         assert t.drawn() == cards

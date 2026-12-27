@@ -6,7 +6,7 @@ What is expected here was written from the text and the rules, not from the defi
 from typing import Any
 
 import pytest
-from combat_texts import meaning, new, refused
+from combat_texts import asked, meaning, new, refused
 from test_library import LIBRARY, OPPONENT, Table
 from test_rules_combat_moves import block, swing, until
 
@@ -154,12 +154,12 @@ def test_as_much_life_as_you_like() -> None:
     )
     t = Table([necro])
     t.game.submit(T.Choose(t.options(T.Activate, necro)[0]))
-    while not isinstance(t.game.decision.kind, T.AskNumber):
-        if t.game.decision.reason == "Priority":
+    while not isinstance(asked(t.game).kind, T.AskNumber):
+        if asked(t.game).reason == "Priority":
             t.game.submit(T.Choose(0))
         else:
             t.answer([], True, False)
-    assert t.game.decision.kind.max == 20
+    assert asked(t.game).kind.max == 20
     t.game.submit(T.Number(4))
     t.settle()
     assert (t.life(), t.drawn()) == ((16, 20), 4)
@@ -340,7 +340,7 @@ def drawn_after_attack(card: str, by: int, whom: int, lives: tuple[int, int, int
     done = False
     size = sum(LIBRARY.values())
     while game.observe(0).step not in ("PostcombatMain", "End"):
-        d = game.decision
+        d = asked(game)
         if d.reason == "Attackers":
             ids = [
                 c.id for c in game.observe(by).battlefield if c.name in ("Hill Giant", "Gray Ogre")
@@ -460,7 +460,7 @@ def test_life_for_its_mana_value() -> None:
         "Artifact",
     )
     t = Table([citadel], library={"Hill Giant": 10})
-    d = t.game.decision
+    d = asked(t.game)
     casts = [i for i, o in enumerate(d.kind.options) if isinstance(o, T.Cast)]
     assert casts
     t.game.submit(T.Choose(casts[0]))
@@ -477,7 +477,7 @@ def test_life_for_black_mana() -> None:
             Position([mine, Side([], library=LIBRARY)], step="PrecombatMain", turn=5),
             auto_forced=False,
         )
-        found = [o for o in game.decision.kind.options if isinstance(o, T.Cast)]
+        found = [o for o in asked(game).kind.options if isinstance(o, T.Cast)]
         assert bool(found) == there
 
 

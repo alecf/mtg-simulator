@@ -6,7 +6,7 @@ What is expected here was written from the text and the rules, not from the defi
 from typing import Any
 
 import pytest
-from combat_texts import meaning, new, refused
+from combat_texts import asked, meaning, new, refused
 from test_library import OPPONENT, Table
 
 from mtg_sim import types as T
@@ -362,7 +362,7 @@ def test_sacrificed_while_blocking() -> None:
     t.game.submit(T.Attack({t.the(n).id: T.Player(0) for n in ("Craw Wurm", "Hill Giant")}))
     until(t, "Blockers")
     t.game.submit(block(t, {corpses: "Craw Wurm"}))
-    while t.game.decision.reason != "Priority" or t.game.decision.player:
+    while asked(t.game).reason != "Priority" or asked(t.game).player:
         t.game.submit(T.Choose(0))
     t.activate(corpses, "Craw Wurm")
     t.to("PostcombatMain")

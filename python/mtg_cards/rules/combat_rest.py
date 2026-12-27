@@ -230,7 +230,8 @@ def fronts(t: Text, m: re.Match[str]) -> str:
 
 @more("each", r"opponent whose life total is less than half (?:their|your) starting life total")
 def each_nearly_beaten(t: Text, m: re.Match[str]) -> str:
-    return nearly_beaten(t, m)
+    found: str = nearly_beaten(t, m)
+    return found
 
 
 @more("player", r"each (player|opponent) (~|you) attacked this turn")

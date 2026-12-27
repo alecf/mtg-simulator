@@ -4,7 +4,7 @@ What is expected here was written from the text and the rules, not from the defi
 """
 
 import pytest
-from combat_texts import meaning, new, refused
+from combat_texts import asked, meaning, new, refused
 from test_library import OPPONENT, Table
 from test_rules_combat_moves import block, swing, until
 
@@ -169,7 +169,7 @@ def test_an_eye() -> None:
     t.game.submit(T.Attack({t.the("Hill Giant").id: ME}))
     until(t, "Blockers")
     t.game.submit(T.Block({}))
-    while t.game.decision.reason != "Priority" or t.game.decision.player:
+    while asked(t.game).reason != "Priority" or asked(t.game).player:
         t.game.submit(T.Choose(0))
     t.cast(eye, "Hill Giant")
     t.to("PostcombatMain")
@@ -245,7 +245,7 @@ def test_all_but_one() -> None:
     until(t, "Blockers")
     t.game.submit(T.Block({}))
     for _ in range(20):
-        if t.game.decision.reason == "Priority" and t.game.decision.player == 0:
+        if asked(t.game).reason == "Priority" and asked(t.game).player == 0:
             break
         t.game.submit(T.Choose(0))
     t.activate(field, "Craw Wurm")
@@ -313,8 +313,8 @@ def test_x_of_the_spell() -> None:
     )
     t = Table([], [krasis])
     t.game.submit(T.Choose(t.options(T.Cast, krasis)[0]))
-    while t.game.decision.reason != "Priority":
-        if isinstance(t.game.decision.kind, T.AskNumber):
+    while asked(t.game).reason != "Priority":
+        if isinstance(asked(t.game).kind, T.AskNumber):
             t.game.submit(T.Number(5))
         else:
             t.answer([], True, False)
@@ -519,7 +519,7 @@ def test_only_in_turns_with_an_attack() -> None:
 
     def there() -> int:
         [card] = t.cards("exile")
-        options = t.game.decision.kind.options
+        options = asked(t.game).kind.options
         return sum(getattr(o, "card", None) == card.id for o in options)
 
     assert there() == 0
