@@ -440,6 +440,14 @@ def all_of(items: list[str]) -> str:
 DIED = re.compile(r"Moves\(what: \[This\], from: Battlefield")
 DIES = re.compile(r"Moves\(what: \[.*\], from: Battlefield, to: Graveyard\)$")
 
+#: Cards whose name their text says only as a verb: "Exile target nonwhite attacking creature".
+VERB_NAMES = {"Exile", "Regenerate"}
+#: "If enchanted creature is untapped, tap it": nothing else has been mentioned.
+OF_THE_HOST = re.compile(
+    r"if (?:enchanted|equipped) (?:creature|permanent|land|artifact) (?:is|isn't|has|doesn't have) "
+    r"(?:(?!\b(?:you|~|a|an|creatures?|player|opponent)\b)[^,])+, "
+)
+
 #: What can only be done to something on the battlefield.
 ON_THE_DEAD = r"((?:PutCounters\([^()]*on|Lasting\(what): )Triggering\b"
 #: Subtypes of something that needn't be a creature.
@@ -1956,6 +1964,8 @@ class Text(State):
                     if re.search(r"^if (?:~|this card) is in your ", effect):
                         # "You may return it": what has been mentioned last.
                         u.it, u.moved, u.unclear = "This", False, False
+                    if u.it is None and re.match(OF_THE_HOST, effect):
+                        u.it = "Host(This)"
                     t, effect = u, effect[c.end() :]
                     t.notes["compared"] = only_if[9:-2]
                     break
@@ -2672,6 +2682,19 @@ CHOSEN = (
     r"((?:creature |land )?type|color))(| .+)"
 )
 
+#: Abilities that a card has by a word, with a cost of its own. [CR 702.1d]
+A_WORD = (
+    "cycling|flashback|awaken|kicker|morph|disturb|warp|suspend|foretell|eternalize|embalm|escape|"
+    "unearth|madness"
+)
+
+
+def having(*said: str) -> list[str]:
+    """ "With flashback or disturb"."""
+    found = ["HasMorph" if w == "morph" else f"Has({w.title()})" for w in said]
+    return found if len(found) == 1 else [f"OneOf([{', '.join(found)}])"]
+
+
 SUFFIXES: list[tuple[str, Any]] = [
     (r"you control", ["ControlledBy(You)"]),
     (r"you don't control", ["Not(ControlledBy(You))"]),
@@ -2694,6 +2717,11 @@ SUFFIXES: list[tuple[str, Any]] = [
         # The first is the text before.
         rf"with(out)? ({'|'.join(sorted(PLAIN, key=len, reverse=True))}|flashback|toxic|crew)",
         lambda m: [f"{'Not(' * bool(m[2])}Has({PLAIN.get(m[3], m[3].title())}){')' * bool(m[2])}"],
+    ),
+    (
+        # A variant of it is one too: "with cycling" finds typecycling. [CR 702.29e, 702.33c]
+        rf"with (?:(?:an? )?({A_WORD}) abilit(?:y|ies)|({A_WORD})(?: or ({A_WORD}))?)",
+        lambda m: having(*(w for w in m.groups()[1:] if w)),
     ),
     (r"you own", ["OwnedBy(You)"]),
     (r"other than ~", ["Other"]),
@@ -5323,6 +5351,8 @@ def only_the_last(kinds: list[str], qualities: list[str]) -> list[str]:
     """ "Artifact, enchantment, or creature with flying": only the creature has to fly."""
     if not kinds[0].startswith("OneOf([") or "Type(" not in kinds[0].replace("Subtype(", ""):
         return [*kinds, *qualities]  # "Blue or black creature with flying".
+    if kinds[0] == "OneOf([Type(Instant), Type(Sorcery)])":
+        return [*kinds, *qualities]  # Both only say what kind of card it is.
     first = kinds[0].removesuffix("])")
     if not first.endswith("Type(Creature)"):
         raise Refused(f"which of them: {kinds[0]}")
@@ -7272,7 +7302,8 @@ class Parser(Card):
         """Its text without what means nothing, and with "~" for itself."""
         text = re.sub(r" ?\([^)]*\)", "", c["oracle_text"])
         self.name = c["name"].replace('"', '\\"')
-        text = replace_name(text, c["name"], "~")
+        if c["name"] not in VERB_NAMES:
+            text = replace_name(text, c["name"], "~")
         names = [(c["name"], "")]
         if "Legendary" in c["type_line"]:
             names += self.short_names(c["name"], "Planeswalker" in c["type_line"])
