@@ -27,6 +27,11 @@ THAT = r"(?:creature|permanent|planeswalker|spell|artifact|land|card)"
 @more("player", r"that player|they|that opponent")
 def whose_it_was(t: Text, m: re.Match[str]) -> str:
     """ "Whenever a creature an opponent controls dies, that player loses 2 life"."""
+    if by := re.fullmatch(r"Targeted\(what: .*, by: (\[.*\])\)", t.when):
+        # "Becomes the target of a spell an opponent controls".
+        if t.that_player or any(t.players) or "ControlledBy(Opponents)" not in by[1]:
+            raise Refused("which player")
+        return "Controller(TriggeringOther)"
     if t.that_player or any(t.players) or t.it != "Triggering" or t.together or t.unclear:
         raise Refused("which player")
     # The event has to name one player, and as the controller of what it is about.
