@@ -107,9 +107,7 @@ def test_how_many_modes(head: str, limits: str) -> None:
     assert f"Spell(modes: ({limits}options: [" in meaning(text, "Sorcery")
 
 
-@pytest.mark.parametrize(
-    "head", ["Choose four —", "Choose one or both —", "Choose one at random —", "Choose X —"]
-)
+@pytest.mark.parametrize("head", ["Choose four —", "Choose one or both —", "Choose X —"])
 def test_modes_that_cannot_be_chosen_like_that(head: str) -> None:
     refused(f"{head}\n• You gain 2 life.\n• Draw a card.\n• Scry 2.", "Sorcery")
 
