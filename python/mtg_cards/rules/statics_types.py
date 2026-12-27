@@ -159,8 +159,7 @@ def for_each_of_its_own(p: Parser, m: re.Match[str]) -> list[str]:
     it = {"~": "This", "enchanted creature": "Host(This)", "equipped creature": "Host(This)"}
     of = re.sub(r"\bthem\b", "it", m[6]).replace("their", "its")
     if re.search(r"\bother\b", of) and who != "~":
-        of = other_than_it(p, of)
-        times = f"Count(All({listing(of)}))"
+        times = f"Count(All({listing(other_than_it(p, of))}))"
     else:
         times = Text(p, it=it.get(who, EACH)).each(of)
     n = re.fullmatch(PT, f"{m[2]}{m[3]}/{m[4]}{m[5]}")

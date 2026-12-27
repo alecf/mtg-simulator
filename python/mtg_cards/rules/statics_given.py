@@ -106,7 +106,9 @@ def targeted_by(t: Text, said: str) -> list[tuple[list[str], str]]:
     if of_spells:
         out.append((["Spell", *ones], theirs))
     if of_abilities:
-        out.append((["Not(Spell)", *others], last))
+        # A card that is still in a hand isn't a spell yet: it would be taken for the source of an
+        # ability, and couldn't be cast.
+        raise Refused(said)
     return out
 
 
@@ -170,6 +172,8 @@ def in_hand_have(p: Parser, m: re.Match[str]) -> list[str]:
             raise Refused(m[0])
         have = abilities_in(t, m[3])
     if m[2]:
+        if m[2] not in WITH_COST:
+            raise Refused(m[2])
         what.append(f"Not(Has({WITH_COST[m[2]]}))")
     return [f"Static(what: {listing(what)}, does: [Gain({listing(have)})])"]
 
