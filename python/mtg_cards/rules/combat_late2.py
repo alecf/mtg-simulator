@@ -238,21 +238,6 @@ def all_of_these_draw(t: Text, m: re.Match[str]) -> list[str]:
     return [f"Draw(who: {who})", f"Discard(who: {who}, random: true)"]
 
 
-@rule(
-    r"choose a player with the most life or tied for most life\. Target creature can't be blocked by creatures that player "
-    r"controls this turn"
-)
-def the_healthiest(t: Text, m: re.Match[str]) -> list[str]:
-    most = 'Most(of: Players, each: Life(Slot("it")))'
-    ref = aim(t, "target creature")
-    theirs = 'ControlledBy(Slot("rich"))'
-    return [
-        f'Remember(slot: "most", value: {most})',
-        'Choose(from: [Player, Life(Ge, Stored("most"))], slot: "rich")',
-        f"Rules(rules: [Cant(what: Block(what: [Type(Creature), {theirs}], whom: [Among({ref})]))])",
-    ]
-
-
 @rule(r"each opponent attacking that player untaps all nonland permanents they control")
 def the_others_as_well(t: Text, m: re.Match[str]) -> list[str]:
     if "whom: [Among(Host(This))]" not in t.when:

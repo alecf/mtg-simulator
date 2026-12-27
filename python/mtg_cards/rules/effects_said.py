@@ -6,7 +6,7 @@ from __future__ import annotations
 import re
 
 from ..parse import COUNTERS, NUM, Parser, Refused, Text, hide, listing, more, rule
-from .effects_tokens import HOW_MANY, ordered
+from .effects_tokens import HOW_MANY, attacked, ordered
 
 NAME = r"(?:~'s |~ |[A-Z])[\w' -]*?"
 
@@ -54,6 +54,31 @@ NOT_LATER = re.compile(
 )
 
 
+LATER = re.compile(r"(.*)Delayed\(ability: \((when: .*?), body: \(effects: (\[.*\])\)\)\)")
+
+
+@rule(
+    r"((?:sacrifice|destroy|exile) it at the beginning of the next end step) if it (has|had|is) ([^.,]+)"
+)
+def like_that_then(t: Text, m: re.Match[str]) -> list[str]:
+    """ "Sacrifice it at the beginning of the next end step if it has mana value 3 or less": it is asked
+    at that time."""
+    found = t.clause(m[1])
+    last = LATER.fullmatch(found[-1])
+    kept = re.fullmatch(r'Note\(what: (.+), slot: "later"\)', found[0])
+    if len(found) != 2 or not last or not kept:
+        raise Refused(m[0])
+    cond = t.condition(f"it {m[2]} {m[3]}")
+    if (
+        not re.match(rf"(?:Is|Compare\(\w+)\({re.escape(kept[1])}[,)]", cond)
+        or cond.count(kept[1]) != 1
+    ):
+        raise Refused(m[0])
+    cond = cond.replace(kept[1], 'Slot("later")')
+    then = f"[If(cond: {cond}, then: {last[3]})]"
+    return [found[0], f"{last[1]}Delayed(ability: ({last[2]}, body: (effects: {then})))"]
+
+
 @rule(r"([^.]+?) if ([^.]+?)(?:\. Otherwise, ([^.]+))?")
 def condition_last(t: Text, m: re.Match[str]) -> list[str]:
     """ "Draw a card if you control a Wizard"."""
@@ -69,8 +94,14 @@ def condition_last(t: Text, m: re.Match[str]) -> list[str]:
         or re.search(r"(?:,|,? and) (?:you|draw|put|create|it|untap|tap|~|each|target)\b", m[1])
     ):
         raise Refused(m[0])
+    if re.search(r"\bat (?:the beginning|the end|end) of\b", m[1]):
+        raise Refused(m[0])  # "Sacrifice it at end of turn if it's red" is asked at that time.
     if re.search(r"\btarget\b", m[1]) and re.search(r"\b(?:it|its|that)\b", m[2]):
         raise Refused(m[0])  # What it is about has to come first.
+    from .sheets_more import all_of_it  # Later, so that the order of the files stays.
+
+    if not all_of_it(t, m[0]):
+        raise Refused(m[0])  # "Draw a card if you control a Wizard and you gain 2 life".
     does = m[1][:1].lower() + m[1][1:]
     # "Put a counter on equipped creature if it's black".
     if (host := re.search(r"\b((?:equipped|enchanted) creature)$", m[1])) and "~" not in m[0]:
@@ -86,7 +117,7 @@ def condition_last(t: Text, m: re.Match[str]) -> list[str]:
 
 @rule(
     rf"((?s:[Cc]reate .+?))\. (?:It|The tokens?|That token|Those tokens|The copy|({NAME})) enters? "
-    rf"(?:(tapped and attacking|tapped|attacking)|with ({NUM}|X) (?:additional )?({COUNTERS}) counters? on it)"
+    rf"(?:(tapped and attacking(?: that player)?|tapped|attacking)|with ({NUM}|X) (?:additional )?({COUNTERS}) counters? on it)"
 )
 def token_enters(t: Text, m: re.Match[str]) -> list[str]:
     if m[2] and not m[1].startswith(f"create {m[2]}, a legendary"):
@@ -99,7 +130,8 @@ def token_enters(t: Text, m: re.Match[str]) -> list[str]:
         if "tapped: " in found[0] or "combat: " in found[0]:
             raise Refused(m[0])
         more_ += ", tapped: true" if "tapped" in m[3] else ""
-        more_ += ", combat: Attacking()" if "attacking" in m[3] else ""
+        whom = attacked(t, "that player") if m[3].endswith("player") else ""
+        more_ += f", combat: Attacking({whom})" if "attacking" in m[3] else ""
     else:
         if re.search(r"\]\)?, counters: ", found[0]):
             raise Refused(m[0])

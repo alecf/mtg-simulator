@@ -58,6 +58,8 @@ def unless_they(t: Text, m: re.Match[str]) -> list[str]:
         r"(?:LoseLife|Sacrifice|Discard)\(who: (?:Players|Opponents), ", does[0]
     )
     if everybody and m[2] in ("they", "that player") and len(does) == 1:
+        if " or " in m[3] and "discard" in m[3]:
+            raise Refused(m[0])  # What all of them chose is done together.
         return each_unless(t, does[0], what_it_costs(t, m[3]))
     if m[2] == "they":
         who = t.subject or ""

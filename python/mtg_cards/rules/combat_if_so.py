@@ -108,20 +108,6 @@ def if_not_so(t: Text, m: re.Match[str]) -> list[str]:
     return [f"If(cond: {is_so}, then: {listing(does)}, or_else: {listing(or_else)})"]
 
 
-@last_rule(r"if ([^.\"]+?), (you may [^.\"]+\. (?:If|When) you do, [^.\"]+)")
-def if_so_you_may(t: Text, m: re.Match[str]) -> list[str]:
-    """Both sentences are about the same choice, which there is only if this is so."""
-    if re.search(r"\binstead\b", m[2]):
-        raise Refused(m[2])
-    before = len(t.targets)
-    is_so = t.condition(m[1])
-    does = t.effects(m[2] + ".")
-    if paid(m[1]) and len(t.targets) > before:
-        raise Refused("targets that depend on what was paid")
-    t.unclear, t.made = True, None
-    return [f"If(cond: {is_so}, then: {listing(does)})"]
-
-
 SPENT = r"\{[WUBRG]\} was spent to cast this spell"
 
 

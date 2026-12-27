@@ -24,6 +24,7 @@ from ..parse import (
     subtypes,
     words,
 )
+from .effects_values import one
 
 #: Those that the core doesn't read.
 ALSO_PREDEFINED = {"Powerstone", "Mutagen", "Vibranium", "Heartwood", "Walker"}
@@ -55,8 +56,8 @@ class Order:
 
     def __init__(self, t: Text, who: str, many: str, rest: str) -> None:
         self.t, self.who, self.held = t, who, ""
-        self.tapped, self.attacks, self.whom = False, False, ""
-        self.counters: list[str] = []
+        self.tapped = self.attacks = False
+        self.whom, self.counters = "", list[str]()
         per = None
         while rest:
             if m := re.fullmatch(rf"(.*?) {WHERE}", rest):
@@ -102,7 +103,7 @@ class Order:
         self.attacks |= "attacking" in state
         if whom:
             # Attacking whom is their controller's choice otherwise. [CR 508.4]
-            self.whom = f"whom: Some({self.t.player(whom)})"
+            self.whom = attacked(self.t, whom.strip())
 
     def create(self, token: str) -> str:
         return (
@@ -112,6 +113,17 @@ class Order:
             f"{f', combat: Attacking({self.whom})' if self.attacks else ''}"
             f"{f', counters: {listing(self.counters)}' if self.counters else ''})"
         )
+
+
+def attacked(t: Text, who: str) -> str:
+    """Whom the token attacks, if that is said."""
+    if who == "that opponent":
+        if not re.match(r"AttacksWith\(who: (?:Players|Opponents), .*whom: \[Opponent\]", t.when):
+            raise Refused(f"attacking {who}")
+        return "whom: TriggeringOther"
+    if not re.match(r"Attacks\(|AttacksWith\(who: You|Damage\(", t.when):
+        raise Refused(f"attacking {who}")
+    return f"whom: {t.player(who)}"
 
 
 def own_name(t: Text, name: str) -> str:
@@ -242,6 +254,8 @@ def copied(t: Text, p: str) -> str:
         return "Host(This)"
     if m := re.fullmatch(r"each (.+)", p):
         return t.all_these(m[1])
+    if p == "that card" and re.match(r"Discards\(", t.when) and not t.together:
+        return one(t, p)
     found = t.thing(p)
     if found.startswith("All("):
         raise Refused(p)

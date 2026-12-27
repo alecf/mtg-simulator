@@ -34,6 +34,7 @@ note = "Physical size of cards; supplementary decks are 901, 902, 904, and 905."
 hash = "2e931404ead6"
 status = "implemented"
 code = [
+  "crates/engine/src/resolve.rs::cards_from_top",
   "crates/engine/src/state.rs::new",
 ]
 tests = [

@@ -191,10 +191,13 @@ def enter_as(p: Parser, m: re.Match[str]) -> list[str]:
     what = t.filters(m[2])
     if t.used_x:
         raise Refused(m[2])
+    if "mana spent to cast" in m[2]:
+        p.x_said = True  # Whatever X was, it was paid.
     but = ""
     if m[4]:
         found = Exceptions(Text(p, it="This", has_x=True), enters=True)
         found.read(m[4].removesuffix("."))
+        p.x_said |= found.t.used_x
         but = f", except: {found.all()}"
     then = ""
     if m[5]:
@@ -292,6 +295,12 @@ NEW = (
 TIMES = rf"(?P<times> (?:twice|{NUM} times)| for each [^.]+?)?"
 
 
+KINDS = {
+    "artifact": "Type(Artifact)", "creature": "Type(Creature)", "land": "Type(Land)",
+    "enchantment": "Type(Enchantment)",
+}  # fmt: skip
+
+
 def on_stack(t: Text, p: str) -> list[str]:
     """ "Instant or sorcery spell you control", "activated or triggered ability"."""
     if m := re.fullmatch(
@@ -301,11 +310,16 @@ def on_stack(t: Text, p: str) -> list[str]:
         kinds = {"triggered": "TriggeredAbility", "activated": "ActivatedAbility"}
         what = kinds.get(m[1]) or "OneOf([ActivatedAbility, TriggeredAbility])"
         return ["In(Stack)", what, *(["ControlledBy(You)"] if m[2] else [])]
+    if m := re.fullmatch(r"(.+ ability(?: you control)?) from an? ([a-z]+) source", p):
+        kind = t.adjective(m[2]) or t.kind(m[2], dict(KINDS), False)
+        if not kind or ";" in kind:
+            raise Refused(p)
+        return [*on_stack(t, m[1]), f"SourceIs([{kind}])"]
     if p == "instant spell, sorcery spell, activated ability, or triggered ability":
         return ["In(Stack)", "OneOf([AllOf([Spell, OneOf([Type(Instant), Type(Sorcery)])]), ActivatedAbility, TriggeredAbility])"]  # fmt: skip
     m = re.fullmatch(
         r"(?:(.+?) )?spell( you control| an opponent controls| you don't control)?"
-        r"(?: with mana value (\d+) or (less|greater))?( with a single target)?",
+        r"(?: with mana value (?:(\d+) or (less|greater)|(X)))?( with a single target)?( that targets you)?",
         p,
     )
     if not m:
@@ -317,7 +331,11 @@ def on_stack(t: Text, p: str) -> list[str]:
     if m[3]:
         out.append(f"ManaValue({'Le' if m[4] == 'less' else 'Ge'}, N({m[3]}))")
     if m[5]:
+        out.append(f"ManaValue(Eq, {t.x()})")
+    if m[6]:
         out.append("TargetCount(Eq, 1)")
+    if m[7]:
+        out.append("Targets([Among(You)])")
     return out
 
 
@@ -367,7 +385,7 @@ def the_copied(t: Text, p: str) -> str:
             raise Refused(f"which one is {p!r}")
         return f"Target({spells[0]})"
     if re.match(r"Casts\(", t.when) and (p == "that spell" or (p == "it" and not t.targets)):
-        if t.together or p == "it" and t.it != "Triggering":
+        if t.together or p == "it" and (t.it not in (None, "Triggering") or t.unclear):
             raise Refused(f"which one is {p!r}")
         return "Triggering"
     if p == "it" and t.spell and "when you cast this spell" in t.cards.about.lower():

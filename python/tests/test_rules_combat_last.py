@@ -55,12 +55,6 @@ def test_words(text: str, types: str, expected: str) -> None:
             "Sacrifice a creature. Destroy target creature. You gain life equal to that creature's power.",
             SPELL,
         ),
-        # Not only spells of the hand can be paid for like that.
-        (
-            "Once during each of your turns, you may cast an enchantment spell by paying life equal to "
-            "its mana value rather than paying its mana cost.",
-            AURA,
-        ),
         ("Attach target Equipment to her.", SPELL),
         ("You may attach any number of Equipment you control to it.", SPELL),
         ("Shuffle this card into your library from your graveyard.", SPELL),
