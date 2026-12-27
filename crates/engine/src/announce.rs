@@ -13,7 +13,7 @@ use crate::{
     event::{Event, Move, MoveCause, simple_move},
     face_down::{MORPH, as_cast},
     frame::Frame,
-    kinds::Has,
+    kinds::{Has, Kinds},
     limits::{Timing, Working, all_of},
     resolve::{Run, put_counters},
     state::*,
@@ -776,7 +776,7 @@ impl Game {
         means: &Means,
         has_targets: impl Fn(&Scope) -> bool,
     ) -> bool {
-        if has_targets(s) {
+        if self.for_some_x(p, cost, s, means, &has_targets) {
             return self.could_pay_for_spell(p, card, cost, timing, s, means);
         }
         let c = self.chars(card);
@@ -785,9 +785,46 @@ impl Game {
             let name = paid_as(name, c.ability_id(i).link);
             let assumed = s.assumed.iter().cloned().chain([name]).collect();
             let s = Scope { assumed, ..s.clone() };
-            has_targets(&s)
-                && self.could_pay_for_spell(p, card, &[cost, more].concat(), timing, &s, means)
+            let cost = [cost, more].concat();
+            self.for_some_x(p, &cost, &s, means, &has_targets)
+                && self.could_pay_for_spell(p, card, &cost, timing, &s, means)
         })
+    }
+    /// Whether this holds for some X that `p` could pay for, if X has to be chosen for this
+    /// cost. If not, X is what `s` says. [CR 107.3a, 107.3b, 601.2b, 601.2c]
+    fn for_some_x(
+        &self,
+        p: PlayerId,
+        cost: &[Cost],
+        s: &Scope,
+        means: &Means,
+        holds: impl Fn(&Scope) -> bool,
+    ) -> bool {
+        holds(s)
+            || cost.iter().any(uses_x)
+                && (1..=self.x_limit_with(p, cost, s, means))
+                    .any(|x| holds(&Scope { x: x as i32, ..s.clone() }))
+    }
+    /// Whether there are targets for this mode, whatever X will be. [CR 601.2b, 700.2a]
+    fn is_legal_mode(&self, f: &Announce, obj: ObjId, mode: &Body, s: &Scope) -> bool {
+        let legal = |s: &Scope| self.can_announce(mode, s, Some(obj));
+        legal(s) || {
+            let more = || self.further_costs(f, obj, s);
+            let costs = match &f.what {
+                What::Trigger(_) => vec![],
+                What::Activate { .. } if defines_x(&f.what) => vec![],
+                What::Activate { ability, .. } => {
+                    self.activation_cost(ability, s).map(Cow::into_owned).into_iter().collect()
+                }
+                What::Cast { free: true, .. } => vec![more()],
+                What::Cast { .. } => {
+                    let ways = self.casting_costs(obj, s, &f.permit).into_iter();
+                    ways.map(|w| [w.cost, more()].concat()).collect()
+                }
+            };
+            let means = self.means(f.player);
+            costs.iter().any(|c| self.for_some_x(f.player, c, s, &means, legal))
+        }
     }
     fn has_targets_to_cast(&self, card: ObjId, scope: &Scope) -> bool {
         let all = self.bodies(card, &[], &scope.assumed);
@@ -803,8 +840,15 @@ impl Game {
         cants: &[(Scope, &Cant)],
     ) -> Vec<Choice> {
         let mut out = vec![];
-        for obj in self.usable_by(p) {
+        // "You may activate equip abilities any time you could cast an instant."
+        let any_time = self.working(&[Has::AsThoughFlash]).next().is_some();
+        for obj in self.usable_by(p).filter(|o| self.kinds(*o).meets(Kinds::USABLE)) {
             for (i, a) in self.chars(obj).activated() {
+                // What is quickly seen comes first.
+                if a.sorcery_speed && !sorcery_time && !any_time || !self.obj(obj).works_in(a.zone)
+                {
+                    continue;
+                }
                 let which = self.chars(obj).ability_id(i);
                 let mut scope = Scope::new(obj, p).given(which).paying(Paying::activating(
                     a,
@@ -829,10 +873,14 @@ impl Game {
                             && self.may_use_loyalty(p, obj))
                     && self.may_use(&scope, i, a)
                     && !self.is_forbidden(cants, &scope, true)
-                    && self
-                        .activation_cost(a, &scope)
-                        .is_some_and(|cost| self.could_pay_with(p, &cost, &scope, means))
-                    && self.can_announce(&a.body, &scope, None)
+                    && self.activation_cost(a, &scope).is_some_and(|cost| {
+                        let legal = |s: &Scope| self.can_announce(&a.body, s, None);
+                        self.could_pay_with(p, &cost, &scope, means)
+                            && match a.x {
+                                Some(_) => legal(&scope),
+                                None => self.for_some_x(p, &cost, &scope, means, legal),
+                            }
+                    })
                 {
                     out.push(Choice::Activate { obj, ability: i as u32 });
                 }
@@ -853,7 +901,7 @@ impl Game {
     /// Mana abilities that can be activated only with priority. [CR 602.5e]
     pub(crate) fn instant_mana(&self, p: PlayerId, means: &Means) -> Vec<Choice> {
         let mut out = vec![];
-        for obj in self.usable_by(p) {
+        for obj in self.usable_by(p).filter(|o| self.kinds(*o).meets(Kinds::MANA)) {
             // [CR 304.5]
             for (i, a) in self.chars(obj).activated().filter(|(_, a)| a.as_instant) {
                 let scope = Scope::new(obj, p).paying(Paying::MANA);
@@ -886,6 +934,7 @@ impl Game {
         let leaders = self.command.iter().filter(there).filter(move |o| self.obj(**o).owner == p);
         let anybodys = move |o: &ObjId| {
             self.obj(*o).controller != Some(p)
+                && self.kinds(*o).meets(Kinds::MANA.and(Kinds::USABLE))
                 && self.chars(*o).activated().any(|(_, a)| a.anybody)
                 && self.in_range(p, (*o).into())
         };
@@ -1191,7 +1240,7 @@ impl Game {
                 };
                 let legal = |i: &usize| {
                     let with = chosen.iter().chain([i]).map(|i| &*m.options[*i]);
-                    self.can_announce(&m.options[*i], &scope, Some(obj))
+                    self.is_legal_mode(&f, obj, &m.options[*i], &scope)
                         && !self.is_used_mode(m, *i, &scope)
                         && (!m.other_players
                             || self.can_spread(&with.collect::<Vec<_>>(), &[], &scope, Some(obj)))
@@ -1810,6 +1859,11 @@ impl Game {
         let all = self.bodies(obj, &f.announced.modes, &s.assumed);
         all.iter().all(|b| self.can_target(&b.targets, &s.clone().for_body(b), Some(obj)))
     }
+    /// The same before X is chosen, with this cost.
+    fn targets_exist_for(&self, f: &Announce, obj: ObjId, cost: &[Cost], s: &Scope) -> bool {
+        let exist = |s: &Scope| self.targets_exist(f, obj, s);
+        exist(s) || self.for_some_x(f.player, cost, s, &self.means(f.player), exist)
+    }
 
     /// Whether a spell can still be cast without any more of the optional costs `offered`.
     fn can_do_without(
@@ -1821,21 +1875,20 @@ impl Game {
         s: &Scope,
     ) -> bool {
         let paid = |name: &Slot| f.announced.paid.contains_key(name);
+        let further = || [&f.cost[..], &self.further_costs(f, obj, s)[..]].concat();
         if self.costs_for_timing(s, timing).is_some_and(|v| !v.iter().any(paid))
             || self.owed(f, obj).is_some()
             // Only for the targets that come with one of them. [CR 702.33g]
-            || !self.targets_exist(f, obj, s)
-                && offered.iter().any(|(_, name, _)| {
+            || !self.targets_exist_for(f, obj, &further(), s)
+                && offered.iter().any(|(_, name, cost)| {
                     let assumed = s.assumed.iter().cloned().chain([name.clone()]).collect();
-                    self.targets_exist(f, obj, &Scope { assumed, ..s.clone() })
+                    let cost = [further(), cost.clone()].concat();
+                    self.targets_exist_for(f, obj, &cost, &Scope { assumed, ..s.clone() })
                 })
         {
             return false;
         }
-        let more = || {
-            let more = self.further_costs(f, obj, s);
-            [&f.cost[..], &more[..], &self.cost_of_timing(s, timing)[..]].concat()
-        };
+        let more = || [&further()[..], &self.cost_of_timing(s, timing)[..]].concat();
         !offered.iter().any(|(_, _, c)| c.iter().any(is_early))
             || self.could_pay(f.player, &more(), s)
     }
@@ -1951,7 +2004,7 @@ impl Game {
                     }
                     let assumed = Scope { assumed: vec![name.clone()], ..scope.clone() };
                     let able = (*repeat || !f.announced.paid.contains_key(&name))
-                        && self.targets_exist(f, obj, &assumed)
+                        && self.targets_exist_for(f, obj, &all, &assumed)
                         && self.could_pay(p, &all, &assumed);
                     able.then(|| (i, name, cost.clone()))
                 }
@@ -2041,7 +2094,9 @@ impl Game {
     }
     /// The highest X worth offering: more can't be paid for.
     pub(crate) fn x_limit(&self, p: PlayerId, cost: &[Cost], s: &Scope) -> u32 {
-        let means = self.means(p);
+        self.x_limit_with(p, cost, s, &self.means(p))
+    }
+    fn x_limit_with(&self, p: PlayerId, cost: &[Cost], s: &Scope, means: &Means) -> u32 {
         let with_x = |c: &Cost| matches!(c, Cost::Mana(m) | Cost::Waterbend(m) if m.0.contains(&ManaSymbol::X));
         let limit = match &means.sources {
             _ if !cost.iter().any(with_x) => MANY,
@@ -2049,10 +2104,13 @@ impl Game {
             Sources::Exact(v) => v.len().saturating_add(MANY),
             Sources::AtMost(n) => n.saturating_add(MANY),
         };
+        if cost.iter().any(is_about_x) {
+            return self.fitting_x(p, cost, s).into_iter().max().unwrap_or(0);
+        }
         // Paying for less is never harder.
         let can = |x: usize| {
             let s = Scope { x: x as i32, ..s.clone() };
-            self.could_pay_with(p, cost, &s, &means)
+            self.could_pay_with(p, cost, &s, means)
         };
         let (mut yes, mut no) = (0, limit.min(9999) + 1);
         while yes + 1 < no {
@@ -2324,6 +2382,8 @@ impl Game {
             self.player(*p).lost == Some(LossReason::Conceded) && before.player(*p).lost.is_none()
         };
         let conceded: Vec<_> = self.each_seat().filter(conceded).collect();
+        // The cards can be others in a sampled game.
+        let others = !Arc::ptr_eq(&self.cards, &before.cards);
         *self = Game {
             log: std::mem::take(&mut self.log),
             decisions: self.decisions,
@@ -2332,8 +2392,9 @@ impl Game {
             shufflers: std::mem::take(&mut self.shufflers),
             ..Arc::unwrap_or_clone(before)
         };
-        // The cards can be others in a sampled game.
-        self.objects.unsettle();
+        if others {
+            self.objects.unsettle();
+        }
         self.apply_layers();
         for player in conceded {
             self.commit(vec![Event::LoseGame { player, reason: LossReason::Conceded }]);
@@ -3080,6 +3141,10 @@ impl Game {
                 let mine = self.controlled_by(p).filter(|o| !self.obj(*o).tapped && ok(o));
                 mine.collect()
             }
+            // "Exile this card from your graveyard": wherever its ability works. [CR 113.6m]
+            _ if pick.what == [Filter::This] => {
+                Some(s.source).filter(|o| self.present(*o).is_some() && ok(o)).into_iter().collect()
+            }
             _ => {
                 // What was chosen before, wherever it is.
                 if let [Filter::Among(chosen @ Ref::PaidWith(_))] = &pick.what[..] {
@@ -3184,6 +3249,14 @@ impl Game {
         !self.chars(id).is(CardType::Creature) || !self.is_held_back(id, HasteUse::Activate)
     }
 
+    /// How many have to be chosen. A card that isn't being cast yet won't be one of "your hand"
+    /// when its costs are paid. [CR 601.2a, 601.2h]
+    fn how_many(&self, pick: &Pick, s: &Scope) -> usize {
+        let in_hand = s.paying == Paying::Cast && self.player(s.you).hand.contains(&s.source);
+        let one_less = in_hand && pick.count == Value::HandSize(Ref::You);
+        self.count(&pick.count, s) - usize::from(one_less)
+    }
+
     fn can_pay_one(&self, p: PlayerId, cost: &Cost, s: &Scope) -> bool {
         let source = || self.present(s.source).filter(|o| o.zone == Zone::Battlefield);
         // [CR 614.17b]
@@ -3270,7 +3343,7 @@ impl Game {
                     let worth = self.worth(&from, *stat, pick.act).into_iter().map(|w| w as usize);
                     worth.sum::<usize>() >= self.count(n, s)
                 };
-                let n = self.count(&pick.count, s);
+                let n = self.how_many(pick, s);
                 let together = || {
                     let from: Vec<_> = from.iter().copied().map(Entity::Object).collect();
                     self.complete(&[], &from, n, &pick.together, s).is_some()
@@ -3304,7 +3377,7 @@ impl Game {
                 | Cost::OnBottom(pick)
                 | Cost::UntapTapped(pick)
                 | Cost::TapUntapped(pick) => {
-                    let n = if pick.optional { 0 } else { self.count(&pick.count, s) };
+                    let n = if pick.optional { 0 } else { self.how_many(pick, s) };
                     let from = self.payment_candidates(p, c, pick, s);
                     let taps = matches!(c, Cost::TapUntapped(_));
                     let to = if taps { &mut tapped } else { &mut used_up };
@@ -3538,8 +3611,18 @@ impl Game {
         let changers = self.cost_changers();
         let cheaper = changers.costs.iter().any(|(_, _, c)| matches!(c.by, Adjust::Less { .. }));
         let mut known = Producers::new();
-        for obj in self.usable_by(p).filter(|o| !in_sight || !self.obj(*o).zone.is_hidden()) {
+        let usable = self.usable_by(p).filter(|o| self.kinds(*o).meets(Kinds::MANA));
+        for obj in usable.filter(|o| !in_sight || !self.obj(*o).zone.is_hidden()) {
+            let o = self.obj(obj);
             for (i, a) in self.chars(obj).activated() {
+                // What is quickly seen comes first.
+                if o.tapped && a.cost.contains(&Cost::Tap)
+                    || !o.works_in(a.zone)
+                    || a.as_instant
+                    || !a.is_mana_ability()
+                {
+                    continue;
+                }
                 let this = (obj, i as u32);
                 // Not again before it has resolved. [CR 605.3c]
                 let busy = |f: &Frame| matches!(f, Frame::ManaAbility(m) if (m.obj, m.which) == (this.0, self.chars(this.0).ability_id(this.1 as usize)));
@@ -3547,9 +3630,7 @@ impl Game {
                 let scope = Scope::new(obj, p).given(self.chars(obj).ability_id(i)).paying(paying);
                 // Everything but the mana has to be payable already.
                 let rest = |c: &Cost| self.can_pay_one(p, c, &scope);
-                if a.is_mana_ability()
-                    && !a.as_instant
-                    && !self.frames.iter().any(busy)
+                if !self.frames.iter().any(busy)
                     && self.may_use(&scope, i, a)
                     && !self.is_forbidden(&cants, &scope, true)
                     && a.cost.iter().all(rest)
@@ -3568,7 +3649,9 @@ impl Game {
         }
         // The mana for one may come from others: add those that can be paid for with
         // the ones found so far, until there are no more.
-        let mut found = vec![false; makers.len()];
+        // Most only have to be tapped, which has been looked at.
+        let only_tap = |m: &Maker| m.ability.cost == [Cost::Tap] && changers.costs.is_empty();
+        let mut found: Vec<bool> = makers.iter().map(only_tap).collect();
         loop {
             let these = makers.iter().zip(&found).filter(|(_, f)| **f).map(|(m, _)| m);
             let choice = |m: &Maker| Choice::Activate { obj: m.this.0, ability: m.this.1 };
