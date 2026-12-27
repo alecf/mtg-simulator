@@ -124,9 +124,12 @@ def link(parser: Parser, abilities: list[str]) -> list[str]:
     whole = "\n".join(abilities)
     if 'Linked("exiled")' not in whole or 'Link("exiled")' in whole or "Hideaway" in whole:
         return abilities
-    if re.search(
-        r"ExileUntilLeaves|To\(zone: Exile|zone: Exile|Exile\((?!what: \[This\]\))", whole
-    ):
+    ways = [a for a in abilities if re.search(r"ExileUntil|(?:to|zone): Exile\b", a)]
+    if len(ways) > 1 and re.search(r"the exiled card\b", parser.about):
+        raise Refused("which one is the exiled card")
+    if "ExileUntil(" not in whole:
+        return abilities  # `link_up` does the others.
+    if re.search(r"ExileUntilLeaves|zone: Exile|Exile\((?!what: \[This\]\))", whole):
         raise Refused("which of them are the exiled cards")
     out, n = [], 0
     for text in abilities:
