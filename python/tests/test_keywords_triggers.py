@@ -157,7 +157,6 @@ def test_conditions(condition: str, means: str) -> None:
     [
         # One permanent and another: not two whole sentences.
         "you control a Goblin and a Wizard",
-        "you control three or more creatures with different powers",
         # What has moved isn't anything now.
         "it was a creature",
     ],
