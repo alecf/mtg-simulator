@@ -1,0 +1,35 @@
+// Guardian Project | d9f77a19
+(name: "Guardian Project", mana_cost: "{3}{G}", types: [Enchantment], abilities: [Triggered(when: Moves(what: [Type(Creature), Not(Token), ControlledBy(You)], to: Battlefield), only_if: AllOf([Not(Exists([Type(Creature), ControlledBy(You), Not(Among(Triggering)), NameOf(Triggering)])), Not(Exists([In(Graveyard), OwnedBy(You), Type(Creature), NameOf(Triggering)]))]), body: (effects: [Draw(who: You)]))])
+
+- a new one
+me: Guardian Project; Hill Giant
+me hand: Memnite
+me library: Shock
+opp: Memnite
+opp graveyard: Memnite
+cast Memnite
+= me hand Shock
+
+- one more of the same
+me: Guardian Project; Memnite
+me hand: Memnite
+cast Memnite
+= me hand none
+
+- one in the graveyard
+me: Guardian Project
+me hand: Memnite
+me graveyard: Memnite
+cast Memnite
+= me hand none
+
+- not a token, a noncreature, or an opponent's
+me: Guardian Project
+me hand: Raise the Alarm; Mind Stone
+opp hand: Memnite
+cast Raise the Alarm
+cast Mind Stone
+= me hand none
+to opp main
+opp cast Memnite
+= me hand none

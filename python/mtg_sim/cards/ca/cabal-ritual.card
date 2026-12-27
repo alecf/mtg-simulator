@@ -1,0 +1,18 @@
+// Cabal Ritual | 55b3ef87
+(name: "Cabal Ritual", mana_cost: "{1}{B}", types: [Instant], abilities: [Spell(effects: [If(cond: Compare(CardsIn(Graveyard, You), Ge, N(7)), then: [AddMana([Black, Black, Black, Black, Black])], or_else: [AddMana([Black, Black, Black])])])])
+
+- three
+me lands: 2 Swamp
+me hand: Cabal Ritual; Hypnotic Specter; Diabolic Tutor
+me graveyard: 6 Island
+opp graveyard: Island
+cast Cabal Ritual
+= me can cast Hypnotic Specter
+= me cant cast Diabolic Tutor
+
+- five
+me lands: 2 Swamp
+me hand: Cabal Ritual; Gray Merchant of Asphodel
+me graveyard: 7 Island
+cast Cabal Ritual
+= me can cast Gray Merchant of Asphodel
