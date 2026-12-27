@@ -735,6 +735,11 @@ def label(pick: Json, cards: dict[int, Json], me: int, ask: Asked | None = None)
         case "Object" | "Instead" | "Splice" | "Undo" | "Keep":
             verb = "" if kind == "Object" else words(kind) + " "
             return result(verb + name(v), v)
+        case "Counter" if v["on"] in cards:
+            # What to remove as a cost. The kind is a number, in the order that they are shown in.
+            kinds = [*cards[v["on"]]["counters"]]
+            which = f"{kinds[v['kind']]} " if v["kind"] < len(kinds) else ""
+            return result(f"{which}counter on {name(v['on'])}", v["on"])
         case "Mana" | "PayMana":
             return result(f"{{{LETTERS[v]}}}")
         case "Spend":
