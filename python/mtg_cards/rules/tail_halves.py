@@ -40,6 +40,23 @@ def discard_so_many(t: Text, m: re.Match[str]) -> list[str]:
 
 # ---- One of those that did something at the same time ----
 
+
+def any_of(t: Text, it: str) -> str:
+    """One of them to copy. One that has left since can be chosen as well, as it was. [CR 608.2h]"""
+    this, last = t.new_slot(), t.new_slot()
+    noted = f'Note(what: Slot("{this}"), slot: "{it}")'
+    none = f'Compare(Count(Slot("{it}")), Eq, N(0))'
+    # `Those` would find what has left, too.
+    there = "Compare(Count(All([In(Battlefield), Among(Triggering)])), Eq, Count(Triggering))"
+    several = "Compare(Count(Triggering), Gt, N(1))"
+    return (
+        f'If(cond: {there}, then: [Choose(from: [Among(Triggering)], slot: "{it}")], or_else: ['
+        f'ForEach(what: Triggering, slot: "{this}", do: [Note(what: Slot("{this}"), slot: "{last}"), '
+        f"If(cond: AllOf([{none}, {several}]), then: [May(then: [{noted}])])]), "
+        f'If(cond: {none}, then: [Note(what: Slot("{last}"), slot: "{it}")])])'
+    )
+
+
 ONE = r"one of (?:them|those (?:creatures|permanents|[A-Z][a-z]+s))"
 
 
@@ -56,6 +73,8 @@ def one_at_once(t: Text, m: re.Match[str]) -> list[str]:
     slot, those = t.new_slot(), t.group
     t.it, t.group, t.gone, t.moved = f'Slot("{slot}")', None, False, False
     does = t.effects(f"{m[1]} it{m[2] or ''}.")
+    if "a copy of" in m[1] and not where:
+        return [any_of(t, slot), *does]
     return [f'Choose(from: {listing([*where, f"Among({those})"])}, slot: "{slot}")', *does]
 
 

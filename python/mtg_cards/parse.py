@@ -172,6 +172,8 @@ SELF = r"(?:~|it)"
 DEALT_ONCE = (
     r"Damage\(source: \[\], to: \[.+\](?:, combat_only: true|, combat: (?:Some\()?\w+\)?)?\)"
 )
+#: "Whenever this deals combat damage", whatever it is dealt to: once for each that deals it. [CR 603.2c]
+DEALS_ONCE = r"Damage\(source: \[(?:(?!\bto: ).)*\](?:, combat_only: true|, combat: Some\((?:true|false)\))?\)"
 PLAYER = (
     r"(?:you|target player|target opponent|each player|each opponent|that player|its controller|"
     r"its owner|that creature's controller)"
@@ -253,6 +255,8 @@ LISTED = re.compile(r"(?:reveal|put|exile|attach|shuffle|discard|draw|lose|gain|
 
 #: Called with every clause that was read and what it means, to remember what the next one can refer to.
 AFTER: list[Callable[[Text, str, list[str]], None]] = []
+#: Called with the words of an event and of what happens then, to say what the second can refer to.
+AFTER_EVENT: list[Callable[[Text, str, str], None]] = []
 #: Given effects and those after them, they add the slots that the later ones refer to.
 NAMED_LATER: list[Callable[[list[str], list[str]], list[str]]] = []
 #: Given all that an ability does, they put it into the form that the engine has for it.
@@ -587,7 +591,7 @@ class Text(State):
     #: The kind of counters that an effect has just removed, if later ones ask how many.
     taken: str | None = None
     #: What was done to `Slot("done")`, and whether those still there have to be left out.
-    done: tuple[str, bool] | None = None
+    done: tuple[str, bool, str] | None = None
     #: "Those creatures" that were noted.
     these: str | None = None
     #: The target that was "exiled" or "returned", for "the creature exiled this way".
@@ -728,9 +732,9 @@ class Text(State):
                 f = f"Not(Among({MADE}))"
             if f == "Other" and self.one_other():
                 f = "Not(Among(Target(0)))"  # A spell isn't one of them itself.
+            this = self.other_is_this() and not (card and self.it == "Triggering")
             if f == "Other" and self.about in ("Triggering", "Host(This)"):
                 f = self.other_than(rest)
-            this = self.other_is_this() and not (card and self.it == "Triggering")
             if f == "Other" and (self.spell or self.targets or not this):
                 raise Refused("other than which")
             front.append(f)
@@ -1025,6 +1029,10 @@ class Text(State):
 
     def moving(self, p: str) -> str:
         """The same, for something that is to be moved."""
+        if self.known_as.get(p) == "TriggeringOther":
+            return "TriggeringOther"
+        if self.known_as.get(p, "").startswith("Target(") and not self.gone:
+            return self.known_as[p]
         if p in self.known_as and not p.startswith("the chosen "):
             raise Refused(f"where {p!r} is now")
         what = self.thing(p)
@@ -1073,6 +1081,8 @@ class Text(State):
 
     def x(self) -> str:
         if not self.has_x:
+            if self.when.startswith("Casts(who: You, what: [This]"):
+                return "XOf(Triggering)"  # The one announced for that spell. [CR 107.3i]
             raise Refused("X isn't announced")
         self.used_x = True
         return "X"
@@ -1163,8 +1173,6 @@ class Text(State):
             return f"HowOften(when: {self.moved_then('land', 'to: Battlefield', True)})"
         if p == "1 life your opponents have lost this turn":
             return "HowMuch(when: LosesLife(who: Opponents))"
-        if m := re.fullmatch(r"(.+?) that entered the battlefield under your control this turn", p):
-            return f"HowOften(when: {self.moved_then(m[1], 'to: Battlefield', True)})"
         if re.fullmatch(r"creatures? that attacked this turn", p):
             return "AttackedWith(Players)"  # Whatever has become of them.
         if m := re.fullmatch(
@@ -1213,7 +1221,9 @@ class Text(State):
                     raise Refused(clause)  # And this would happen now.
                 if sep.strip(" .") and re.search(r"\. (?:If|When) [^.]*$", clause):
                     raise Refused(text)  # The rest would happen even if they don't.
-                if sep in (" and ", ", and ") and re.match(r"[^.]*\bunless\b", rest):
+                if sep in (" and ", ", and ") and re.match(
+                    r"[^.]*\b(?:unless|if (?!able|not|you do|[^.]*\bwould\b))\b", rest
+                ):
                     raise Refused(text)  # Perhaps only if both aren't to happen.
                 if sep not in (". ", ".", " ") and re.match(r"[Yy]ou and [^.]+? each ", clause):
                     raise Refused(text)  # Each of them does what comes then, too.
@@ -1308,6 +1318,10 @@ class Text(State):
             return
         if sep.startswith(".") and not re.search(r"\b(?:it|its|that)\b", clause):
             self.it = "This"
+        elif (self.it is None and not self.unclear or self.when.startswith("Casts(")) and not (
+            re.search(r"\bthat\b", clause)
+        ):
+            self.it, self.moved = "This", False  # A spell isn't what "it gains flying" is about.
         elif self.it:
             self.unclear = True
         elif re.fullmatch(r"(?:\w+|(?:put|remove) [^,.]+ counters? (?:on|from)) ~", clause, re.I):
@@ -1333,10 +1347,21 @@ class Text(State):
                 return found
         raise Refused(f"clause {text!r}")
 
+    def this_host(self, found: list[str]) -> list[str]:
+        """ "Enchanted creature attacks this turn if able" stays about the creature that is enchanted
+        now, wherever the Aura goes. [CR 608.2h, 611.2c]"""
+        host = "Host(This)"
+        if not any(f.startswith("Rules(") and host in f for f in found):
+            return found
+        slot = self.new_slot()
+        now = [f.replace(host, f'Slot("{slot}")') if f.startswith("Rules(") else f for f in found]
+        return [f'Note(what: {host}, slot: "{slot}")', *now]
+
     def body(self, text: str) -> str:
         return self.finish(self.effects(text))
 
     def finish(self, effects: list[str]) -> str:
+        effects = self.this_host(effects)
         if not effects:
             raise Refused("it does nothing")
         for form in FINISH:
@@ -2138,6 +2163,8 @@ class Text(State):
         # Where the event ends isn't marked, since it can have commas of its own.
         for comma in re.finditer(", ", rest.partition("\n")[0]):
             event, effect = rest[: comma.start()], rest[comma.end() :]
+            if re.match(r"(?:blocks|attacks|dies), or ", effect):
+                continue  # One of several events.
             if event.endswith("dealt damage by enchanted creature this turn dies"):
                 # The dead one can't get any: it is the one that did it. (Vampiric Embrace)
                 effect = re.sub(r"(counters? on) that creature", r"\1 enchanted creature", effect)
@@ -2150,6 +2177,9 @@ class Text(State):
             except Refused as e:
                 failed = failed if str(failed).startswith("clause") else e
                 continue
+            count_at_once(t, when)
+            for f in AFTER_EVENT:
+                f(t, event, effect)
             if t.it is None and re.match(
                 r"(?:(?:Damage|Attacks|Blocks)\(|Moves\(.*to: Battlefield)" if t.together
                 else r"AttacksWith\(.*(?:what|least): ", when
@@ -2169,7 +2199,6 @@ class Text(State):
                 when.startswith("AttacksWith(") and " attack with " in f" {event}" and t.it is None
             ):
                 t.much, t.group = t.much or "TriggeringAmount", t.group or "Triggering"
-            count_at_once(t, when)
             # What several sources deal to it at once is damage it is dealt once. [CR 603.2c]
             # "By a single source" is about what each of them deals.
             once = (
@@ -2177,7 +2206,11 @@ class Text(State):
                 and re.fullmatch(DEALT_ONCE, when)
                 and (not t.provided or "during: Earlier" in t.provided)
             )
+            if re.fullmatch(DEALS_ONCE, when) and not when.startswith("Damage(source: [], "):
+                once = not re.search(r"TriggeringOther|TriggeringAmount", str(t.provided))
             extra += "together: true, " if t.together or once else ""
+            if least := t.notes.get("least"):  # "Is dealt 3 or more damage", all of it together.
+                extra += f"least: {least}, "
             extra += "by_player: true, " if t.by_player else ""
             if t.per_turn:
                 if "per_turn" in extra:
@@ -3180,9 +3213,19 @@ def life(t: Text, m: re.Match[str]) -> list[str]:
     return [f"{m[2].title()}Life(who: {subject(t, m)}, amount: {t.amount(m[3])})"]
 
 
+def same_for_all(who: str, amount: str) -> None:
+    """Refuses "each opponent loses life equal to the number of cards in their hand": another number for
+    each of them, and none of a player who was mentioned before."""
+    if re.match(r"Players|Opponents|All\(|Each\(", who) and re.search(
+        r"\b(?:they|their)\b", amount
+    ):
+        raise Refused(f"another number for each of them: {amount!r}")
+
+
 @rule(rf"(?:({PLAYER}) )?(gain|lose)s? (\d+) life for each (.+)")
 def life_each(t: Text, m: re.Match[str]) -> list[str]:
     who, n = subject(t, m), t.each(m[4])
+    same_for_all(who, m[4])
     return [
         f"{m[2].title()}Life(who: {who}, amount: {n if m[3] == '1' else f'Times({m[3]}, {n})'})"
     ]
@@ -3192,6 +3235,7 @@ def life_each(t: Text, m: re.Match[str]) -> list[str]:
 @rule(rf"(?:({PLAYER}) )?(gain|lose)s? X life, where X is (.+)")
 def life_equal(t: Text, m: re.Match[str]) -> list[str]:
     who = subject(t, m)
+    same_for_all(who, m[3])
     return [f"{m[2].title()}Life(who: {who}, amount: {t.value(m[3])})"]
 
 
@@ -3423,8 +3467,8 @@ def sacrifice_this(t: Text, m: re.Match[str]) -> list[str]:
 def sacrifice(t: Text, m: re.Match[str]) -> list[str]:
     who, other = subject(t, m), ["Other"] if m[2] == "another" else []
     n = "" if other or t.amount(m[2]) == "N(1)" else f", count: {t.amount(m[2])}"
-    if "control" in m[3]:
-        raise Refused(m[3])
+    if "control" in m[3] or other and who.startswith("Controller(") and not t.targets:
+        raise Refused(m[3])  # Another than theirs, which isn't this.
     if other and t.targets and not t.players[-1]:
         other = ["Not(Among(Target(0)))"]  # "Its controller sacrifices another land".
         if len(t.targets) > 1:
@@ -3696,7 +3740,7 @@ def may(t: Text, m: re.Match[str]) -> list[str]:
         raise Refused(m[1])  # "Then you put the rest on the bottom": that isn't up to them.
     if re.search(r" at the beginning of (?:the|your) next ", m[1]):
         raise Refused("whether it is decided now or then")
-    if re.search(r" unless (?!you\b)", m[1]):
+    if re.search(r" (?:unless (?!you\b)|if (?!able\b))", m[1]):
         raise Refused("who decides first")
     return [f"May(then: {listing(t.effects(m[1] + '.'))})"]
 
@@ -5878,6 +5922,17 @@ def goes_on(t: Text, clause: str, found: list[str], new: bool) -> bool:
     return t.made is not None
 
 
+def destroyed(what: str, slot: str = "gone") -> list[str]:
+    """Destroy these, and keep those that really were: what can't be, or regenerates, is still there.
+    `ThisWay` would find what is tapped as it regenerates, too. [CR 701.19a]"""
+    ref = f'Slot("{slot}")'
+    return [
+        f'Note(what: {what}, slot: "{slot}")',
+        f"Destroy({ref})",
+        f'Note(what: Those({ref}, [Not(Among(All([Among({ref})])))]), slot: "{slot}")',
+    ]
+
+
 #: What was done to all of them, noting to which, is the only thing here that says "target".
 EACH_GONE = re.compile(
     r'\(targets: \[\(what: [^"]+?\]\)\], effects: \[Note\(what: Target\(0\), slot: "gone"\), '
@@ -7378,7 +7433,8 @@ class Parser(Card):
             effect == "Put ~ onto the battlefield from the command zone." and zone == "Battlefield"
         ):
             effect, zone = "Put ~ onto the battlefield.", "Command"
-        if "this card" in re.sub(r'"[^"]*"', "", effect) and zone != "Exile":
+        from_there = r'[Ss]huffle this card into your library from your graveyard|"[^"]*"'
+        if "this card" in re.sub(from_there, "", effect) and zone != "Exile":
             raise Refused(effect)
         others = re.search(
             r"(?:Sacrifice|Discard|Exile|Tap|Return|Reveal) (?!~|this card|enchanted)", cost
@@ -7960,7 +8016,8 @@ def all_subtypes(cards: Iterable[Json]) -> set[str]:
 
     Give only cards that tournaments know: joke cards have types like "Elves".
     """
-    out: set[str] = {"Urza"}  # Only what is melded from two cards has it.
+    # Only tokens have those, and only what is melded from two cards is an Urza.
+    out = {"Blood", "Map", "Junk", "Lander", "Powerstone", "Mutagen", "Urza"}
     for c in cards:
         for line in c.get("type_line", "").split(" // "):
             _, _, back = line.partition(" — ")
