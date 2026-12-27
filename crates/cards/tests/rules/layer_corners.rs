@@ -23,6 +23,13 @@ const CARDS: &str = r#"[
     Defines([Base(power: DifferentNames(All([Type(Land), ControlledBy(You)])),
       toughness: Sum([N(1), ColorsAmong(All([Type(Land)])), Counters("oil", This)]))])]),
   (name: "Blue Island", types: [Land]),
+  (name: "Leech", types: [Creature], abilities: [
+    Defines([Base(power: Highest(ManaValue, All([In(Graveyard), OwnedBy(You)])),
+      toughness: Highest(ManaValue, All([In(Graveyard), OwnedBy(You)])))])]),
+  (name: "Nemesis", mana_cost: "{0}", types: [Creature], abilities: [
+    Replace(would: Enter(), does: [First([Choose(from: [Player], slot: "player"), Link("player")])]),
+    Defines([Base(power: Count(All([In(Graveyard), OwnedBy(Linked("player"))])),
+      toughness: Count(All([In(Graveyard), OwnedBy(Linked("player"))])))])]),
   (name: "Holy Legends", types: [Land], abilities: [
     Static(what: [Supertype(Legendary)], does: [CardTypes(types: [Enchantment], keep: true)])]),
   (name: "Famous Creatures", types: [Land], abilities: [
@@ -219,6 +226,19 @@ fn many_that_count_names() {
     assert_eq!(pt(&s, "Counter of Names"), (3, 1));
     let c = s.game.chars(s.find(Zone::Hand, A, "Counter of Names"));
     assert_eq!((c.power, c.toughness), (Some(3), Some(1)));
+}
+
+// The same for mana values, and for the graveyard of a chosen player. [CR 202.3, 604.3, 613.4a, 613.8a]
+#[test]
+fn many_that_look_into_graveyards() {
+    let s = scene("60 Leech").library(A, "99 Leech").graveyard(A, "Craw Wurm; Forest");
+    let s = s.graveyard(B, "3 Forest").hand(A, "10 Nemesis");
+    let mut s = s.start(A, PrecombatMain);
+    assert_eq!(pt(&s, "Leech"), (6, 6));
+    for _ in 0..10 {
+        s.cast(A, "Nemesis").pass().pass().select(&["B"]);
+    }
+    assert_eq!(pt(&s, "Nemesis"), (3, 3));
 }
 
 // A chosen creature type takes no abilities, as that of a basic land would, and nothing here sets card
