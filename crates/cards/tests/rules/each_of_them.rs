@@ -75,7 +75,7 @@ fn a_counter_from_each_player() {
         s.cast(A, "Doom").pass().pass().select(&["Bear Rug"]).select(&[second]);
         let doom = |name| {
             let all = &s.game.object(s.permanent(name)).unwrap().counters;
-            all.iter().map(|(_, n)| *n).sum::<u32>()
+            all.values().sum::<u32>()
         };
         assert_eq!((doom("Bear Rug"), doom("Bear")), (on_rug, on_bear), "{second}");
         let put = |e: &&Event| matches!(e, Event::PutCounters { .. });
@@ -187,7 +187,7 @@ fn any_mana_for_what_is_cast_like_this() {
     let exiled = s.find(Zone::Exile, A, "Red Spell");
     let all: Vec<_> = s.options().into_iter().filter(|c| matches!(c, Choice::Cast { .. })).collect();
     assert_eq!(all.len(), 1, "{all:?} {exiled:?}");
-    s.choose(all[0].clone()).pay().resolve();
+    s.choose(all[0]).pay().resolve();
     assert_eq!(s.life(A), 23);
 }
 

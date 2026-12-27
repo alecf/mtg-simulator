@@ -687,7 +687,7 @@ def copied_at_once(loop: Node, those: Node, one: Node, does: list[Tree]) -> list
         all_ = note.get("slot")
         if not isinstance(all_, Node):
             return []
-        both = [Node("Slot", [("", all_)]), Node("Slot", [("", made)])]
+        both: list[Tree] = [Node("Slot", [("", all_)]), Node("Slot", [("", made)])]
         if note != Node("Note", [("what", Node("Each", [("", both)])), ("slot", all_)]):
             return []
     elif len(does) != 1 or made:
