@@ -436,16 +436,16 @@ def all_of(items: list[str]) -> str:
     return items[0] if len(items) == 1 else f"AllOf({listing(items)})"
 
 
-def words(text: str) -> list[str]:
-    """The parts of "a, b, or c" and "a and b"."""
-    # "Protection from red and from blue" is one of them.
-    return re.split(r",? (?:and/or|or|and) (?!from )|, (?!(?:and )?from )", text)
-
-
 #: Subtypes of something that needn't be a creature.
 NO_CREATURES = re.compile(
     r"\b(?:Equipment|Vehicle|Aura|Saga|Curse|Shrine|Spacecraft|Treasure|Food|Clue|Blood|Map|Class|Case|Room)s?\b"
 )
+
+
+def words(text: str) -> list[str]:
+    """The parts of "a, b, or c" and "a and b"."""
+    # "Protection from red and from blue" is one of them.
+    return re.split(r",? (?:and/or|or|and) (?!from )|, (?!(?:and )?from )", text)
 
 
 @dataclass
@@ -1952,7 +1952,11 @@ class Text(State):
         if '"' in effect:
             raise Refused(effect)
         about = re.search(r"\bThis\b", self.when)
-        if self.this_left or self.moved and re.match(r"\w+\((?:act: \w+, )?what: \[This\]", self.when):
+        if (
+            self.this_left
+            or self.moved
+            and re.match(r"\w+\((?:act: \w+, )?what: \[This\]", self.when)
+        ):
             self.notes["buried"] = "Now(This)"
         elif about or self.works_in not in (None, "Graveyard"):
             raise Refused(effect)
@@ -3559,11 +3563,13 @@ def lines_of(text: str) -> list[str]:
     )
     lines: list[str] = []
     for line in filter(None, (x.strip() for x in text.split("\n"))):
+        # So does what happens before the fight that is told of there.
+        if lines and re.search(r"\bThe creature you control gets .+ before it fights\b", line):
+            lines[-1] += " " + re.sub(r"^\w+ — ", "", line)
+            continue
         # Modes belong to what is before them.
         if (line.startswith("•") or ROW.fullmatch(line)) and lines:
             lines[-1] += "\n" + line
-        elif lines and re.search(r"\bThe creature you control gets .+ before it fights\b", line):
-            lines[-1] += " " + re.sub(r"^\w+ — ", "", line)
         else:
             lines.append(line)
     return [x if "\n" in x else in_order(x) for x in lines]
@@ -5430,7 +5436,9 @@ def goes_on(t: Text, clause: str, found: list[str], new: bool) -> bool:
             card = re.search(r"\bcopy of (?:that|the \w+) card\b", clause)
             if "CopyOf" in last and "Target" not in last and "This" not in last and not card:
                 t.made = None
-        elif last.startswith(("Move(what: Now(", "Move(what: This, ")) and "to: Battlefield" in last:
+        elif (
+            last.startswith(("Move(what: Now(", "Move(what: This, ")) and "to: Battlefield" in last
+        ):
             t.made = "one"
         elif last.startswith("Move(what: Target(") and "to: Battlefield" in last:
             n = re.match(r"Move\(what: Target\((\d+)\)", last)
@@ -5468,7 +5476,9 @@ EACH_GONE = re.compile(
 )
 
 #: The player who has what was mentioned.
-OF_THAT = r"(?:its|that (?:creature|permanent|land|artifact|spell)'s) (?:controller|owner)|that opponent"
+OF_THAT = (
+    r"(?:its|that (?:creature|permanent|land|artifact|spell)'s) (?:controller|owner)|that opponent"
+)
 
 
 #: What an instant or a creature can do with itself later: see `Text.from_graveyard`.
@@ -7359,10 +7369,14 @@ class Parser(Card):
                     body, more_x = bracketed(body, short), False
                 else:
                     body, more_x = self.spell(said, has_x)
-                if "word: Overload" in str(out) and not EACH_GONE.fullmatch(body) and (
-                    body.count("(what: ") != 1
-                    or not re.match(r"\(targets: \[\(what: .+?\]\)\], ", body)
-                    or re.search(r"\b(?:If|Slot|Controller|Owner|Power|Not\(Among)\(", body)
+                if (
+                    "word: Overload" in str(out)
+                    and not EACH_GONE.fullmatch(body)
+                    and (
+                        body.count("(what: ") != 1
+                        or not re.match(r"\(targets: \[\(what: .+?\]\)\], ", body)
+                        or re.search(r"\b(?:If|Slot|Controller|Owner|Power|Not\(Among)\(", body)
+                    )
                 ):
                     raise Refused("what overload changes")
                 used_x |= more_x
