@@ -1288,4 +1288,4 @@ def test_a_spout_of_two_colors_is_one_event(lands: list[str], gained: int, hurt:
     t = Round([GRAND, PRIEST], [ANGEL, ELF], [], hands=[["Firespout"]], lands=lands)
     t.cast("Firespout")
     assert t.lives() == [20 + gained, 19, 19] and t.the(ANGEL).damage == hurt
-    assert t.names(player=1) == ([ANGEL, ELF] if gained == 3 else [ANGEL])
+    assert t.names(player=1) == ([ELF, ANGEL] if gained == 3 else [ANGEL])
