@@ -930,7 +930,9 @@ class Text(State):
                 if sep.startswith((",", " and")) and re.search(r"\binstead\b", clause):
                     raise Refused(clause)  # The rest would happen in either case.
                 if sep.strip(" .") and ONLY_THEN.search(clause):
-                    raise Refused(text)  # The rest would happen even if they don't, or if it isn't so.
+                    raise Refused(
+                        text
+                    )  # The rest would happen even if they don't, or if it isn't so.
                 if sep in (" and ", ", and ") and re.match(r"[^.]*\bunless\b", rest):
                     raise Refused(text)  # Perhaps only if both aren't to happen.
                 time = OPENS.match(clause) if sep in (" and ", ", and ") else None
