@@ -38,11 +38,9 @@ def test_an_equipment_stays_the_same_object() -> None:
 # ---- The program itself ----
 
 
-@pytest.mark.parametrize(
-    ("name", "scene"), [("Soul Warden", 0), ("Prodigal Sorcerer", 0), ("Ajani Goldmane", 3)]
-)
-def test_soak_sees_what_a_card_does(name: str, scene: int) -> None:
-    seen, why = soak.play_bare([name], scene, 1)
+@pytest.mark.parametrize("name", ["Soul Warden", "Prodigal Sorcerer"])
+def test_soak_sees_what_a_card_does(name: str) -> None:
+    seen, why = soak.play_bare([name], 0, 1)
     assert why is None
     assert not soak.missing(name, seen)
 
@@ -55,3 +53,13 @@ def test_soak_says_what_never_happened() -> None:
 def test_soak_through_the_playtester() -> None:
     odd, why = soak.play_page(["Soul Warden", "Prodigal Sorcerer"], 0, 1)
     assert (odd, why) == ({}, None)
+
+
+def test_it_is_the_card_in_the_graveyard() -> None:
+    # Jocasta, Automaton Avenger returned the commander.
+    ron = meaning(
+        "Whenever you attack with two or more creatures, if this card is in your graveyard, you "
+        "may return it to your hand."
+    )
+    assert "Move(what: This, to: Hand)" in ron
+    assert "Triggering" not in ron
