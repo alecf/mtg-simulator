@@ -25,3 +25,36 @@ activate Nissa, Sage Animist #2
 = Ashaya, the Awoken World is legendary
 = Ashaya, the Awoken World is Elemental
 = Nissa, Sage Animist loyalty 1
+
+- a Forest, and the seventh land
+me hand: Nissa, Vastwood Seer; 2 Mountain; Plains
+me library: Shock; Forest
+me lands: 3 Forest; 2 Plains
+cast Nissa, Vastwood Seer -> Forest
+= me hand Forest; 2 Mountain; Plains
+play Forest
+= me board Nissa, Vastwood Seer
+to my main
+play Mountain
+= me board Nissa, Sage Animist
+= Nissa, Sage Animist loyalty 3
+
+- not from the graveyard
+me: Nissa, Vastwood Seer
+me lands: 6 Forest
+me hand: Island
+opp hand: Lightning Bolt
+play Island ...
+opp cast Lightning Bolt -> Nissa, Vastwood Seer
+= me board none
+= me graveyard Nissa, Vastwood Seer
+
+- six lands
+me: Nissa, Vastwood Seer (transformed) (loyalty 8); Taiga (tapped)
+me lands: 5 Taiga; Plains
+= activate Nissa, Sage Animist #3 targets Taiga; Taiga; Taiga; Taiga; Taiga; Taiga (0 to 6)
+activate Nissa, Sage Animist #3 -> Taiga; Taiga; Taiga; Taiga; Taiga; Taiga
+= me count Elemental 6
+= Taiga 6/6
+= Taiga is land
+= me untapped 7
