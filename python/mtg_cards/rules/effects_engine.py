@@ -43,6 +43,8 @@ TOTAL = r"with total (power|toughness|mana value) (\d+|X) or less"
 def targets_together(t: Text, m: re.Match[str]) -> str:
     if not re.match(rf"(?:any number of|up to|{NUM}) ", m[1]) or m[1].startswith("up to one "):
         raise Refused(m[0])
+    if re.search(rf"\btargets? [^.]* and {re.escape(m[0])}", t.cards.about):
+        raise Refused(f"which of the targets: {m[2]!r}")
     theirs = "opponents" in m[2] or "opponent" in m[2]
     if m[3]:
         n = t.x() if m[4] == "X" else f"N({m[4]})"

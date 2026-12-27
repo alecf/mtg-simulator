@@ -1,0 +1,26 @@
+// Valor's Flagship | c9b38188
+(name: "Valor's Flagship", mana_cost: "{4}{W}{W}{W}", supertypes: [Legendary], types: [Artifact], subtypes: ["Vehicle"], power: 7, toughness: 7, abilities: [Keyword(Flying), Keyword(FirstStrike), Keyword(Lifelink), Named(word: Crew, n: N(3)), Named(word: Cycling, cost: [Mana("{X}{2}{W}")]), Triggered(when: Does(act: Cycle, what: [This]), zone: Graveyard, body: (effects: [Create(count: TriggeringAmount, token: New(types: [Creature], subtypes: ["Pilot"], power: N(1), toughness: N(1), abilities: [StrongerFor(to: [Crew, Saddle], by: N(2))]))]))])
+
+- cycled for three
+me hand: Valor's Flagship
+activate Valor's Flagship -> 3
+= me count Pilot 3
+= me hand Wastes
+= Pilot 1/1
+
+- a pilot crews
+me: Valor's Flagship
+me hand: Valor's Flagship
+activate Valor's Flagship -> 1
+= me count Pilot 1
+activate Valor's Flagship -> Pilot
+= Valor's Flagship is creature
+attack Valor's Flagship
+= opp life 13
+= me life 27
+
+- no more than two greater
+me: Parhelion II
+me hand: Valor's Flagship
+activate Valor's Flagship -> 1
+= me cant activate Parhelion II
