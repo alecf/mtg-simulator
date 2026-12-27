@@ -45,7 +45,7 @@ def one_of_each_kind(t: Text, m: re.Match[str]) -> list[str]:
     r"each deals? damage equal to their power to ((?:another |up to one (?:other )?)?target [^,.\"]+|any target)"
 )
 def each_hits(t: Text, m: re.Match[str]) -> list[str]:
-    """Each of them is the source of its own damage. [CR 120.1]"""
+    """Each of them is the source of its own damage, and all of it is dealt at once. [CR 120.1, 608.2]"""
     if t.targets:
         raise Refused(m[0])
     who = t.target(m[1])
@@ -56,8 +56,7 @@ def each_hits(t: Text, m: re.Match[str]) -> list[str]:
     if other:
         t.targets[1] = t.targets[1].replace("(what: [", "(what: [Not(Among(Target(0))), ", 1)
     t.unclear = True
-    hit = 'Damage(source: Slot("each"), to: Target(1), amount: Power(Slot("each")))'
-    return [f'ForEach(what: Target(0), slot: "each", do: [{hit}])']
+    return ['Damage(source: Target(0), to: Target(1), amount: Power(Slot("source")))']
 
 
 # ---- For a time ----
@@ -321,6 +320,10 @@ def for_each_attacked(t: Text, m: re.Match[str]) -> str:
         and "AttacksWith(who: You" not in t.when
     ):
         raise Refused(m[0])
+    if "EndCombat" in t.when and m[2] == "you attacked":
+        # It follows "if you attacked this turn", and there may have been another combat before.
+        by_you = f"AttacksWith(who: You, whom: [{word}])"
+        return f"Count(All([{word}, Happened(when: {by_you}, to: Other)]))"
     return f"Count(Those({who}, [{word}, AttackedBy(You)]))"
 
 
