@@ -39,6 +39,7 @@ tests = [
   "crates/cards/tests/rules/planeswalkers.rs::one_loyalty_ability_each_turn",
   "crates/cards/tests/rules/planeswalkers.rs::when_loyalty_abilities_can_be_activated",
   "crates/cards/tests/rules/wanted_too.rs::loyalty_abilities_at_instant_speed",
+  "python/tests/test_audit_read8.py::test_the_chain_veil_is_good_for_later_planeswalkers",
   "python/tests/test_rules_statics_newer.py::test_loyalty_in_answer_to_something",
 ]
 
