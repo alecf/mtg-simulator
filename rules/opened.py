@@ -26,6 +26,9 @@ def hook(event: str, args: tuple[object, ...]) -> None:
     if event in ("subprocess.Popen", "os.posix_spawn", "os.exec", "os.system"):
         # git in a folder outside the project reads nothing of it.
         at = args[2] if event == "subprocess.Popen" and args[0] == "git" else None
+        # Node with its whole program on the command line: ./verify looks at Node's version.
+        if event == "subprocess.Popen" and Path(str(args[0])).name == "node" and list(args[1])[1:2] == ["-e"]:
+            return
         if at is None or Path(str(at)).resolve().is_relative_to(ROOT):
             surprises.add(f"started a program: {args[0]!r}")
     if event != "open" or not isinstance(args[0], str | bytes):

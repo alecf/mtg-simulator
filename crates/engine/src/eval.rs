@@ -242,6 +242,8 @@ impl Game {
     /// when it is needed. [CR 115.10, 115.10a]
     pub(crate) fn refs(&self, r: &Ref, s: &Scope) -> Vec<Entity> {
         let mut out = self.all_refs(r, s);
+        // Cards of a library that was shuffled or arranged since are other objects now. [CR 701.20d]
+        out.retain(|e| e.object().is_none_or(|o| self.object(o).is_some()));
         for e in &mut out {
             if let Entity::Object(o) = e {
                 *o = self.follow(*o);
