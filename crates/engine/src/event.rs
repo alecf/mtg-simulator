@@ -521,6 +521,9 @@ pub enum Event {
         /// Instead of what was there.
         #[serde(default, skip_serializing_if = "crate::card::is_false")]
         anew: bool,
+        /// With the words that were there.
+        #[serde(default, skip_serializing_if = "crate::card::is_false")]
+        also: bool,
     },
     /// [CR 104.2b]
     WinGame {
@@ -2104,7 +2107,7 @@ impl Game {
                     spent.push(*ability);
                 }
             }
-            Event::Link { obj, given, slot, what, number, word, anew } => {
+            Event::Link { obj, given, slot, what, number, word, anew, also } => {
                 let o = self.objects.get_mut(*obj);
                 let l = o.linked.entry(*given).or_default();
                 let things = l.things.entry(slot.clone()).or_default();
@@ -2113,7 +2116,13 @@ impl Game {
                 }
                 things.extend(what.iter().copied());
                 l.numbers.extend(number.map(|n| (slot.clone(), n)));
-                l.words.extend(word.clone().map(|w| (slot.clone(), w)));
+                if let Some(w) = word
+                    && let Some(old) = l.words.insert(slot.clone(), w.clone())
+                    && *also
+                    && old != *w
+                {
+                    l.older.entry(slot.clone()).or_default().push(old);
+                }
             }
             // [CR 104.1, 104.2b]
             Event::WinGame { player } => {
