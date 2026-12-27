@@ -742,9 +742,9 @@ def test_creatures_without_abilities() -> None:
 
 def test_x_is_never_taken_from_nothing() -> None:
     for text in (
-        "You may exile a red card with mana value X from your hand rather than pay this spell's mana cost.\n"
+        "You may exile a green card with mana value X from your hand rather than pay this spell's mana cost.\n"
         "Draw a card.",
-        "Spend only black mana on X.\nDraw a card.",
+        "Spend only green mana on X.\nDraw a card.",
     ):
         with pytest.raises(Refused):
             meaning(text, "Instant")
