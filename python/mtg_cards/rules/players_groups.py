@@ -6,7 +6,7 @@ from __future__ import annotations
 import re
 from copy import deepcopy
 
-from ..parse import NUM, Refused, Text, last_rule, listing, more, number, rule
+from ..parse import MADE, NUM, Refused, Text, last_rule, listing, more, number, rule
 from ..ron import Node, nodes, read, write
 from .choices_players import who_chose
 from .for_each import DID, IN_TURN, THEIRS, those_done, times
@@ -212,7 +212,12 @@ def attacks_that_player(t: Text, m: re.Match[str]) -> list[str]:
         raise Refused("another player for each")
     if rest.startswith(". "):
         first = attacking(t, m[1], m[2], bool(m[3]))
-        return [*first, *t.effects(rest[2:].removesuffix(".") + ".")]
+        then = t.effects(rest[2:].removesuffix(".") + ".")
+        if MADE in str(then) and 'slot: "made"' not in str(first):
+            if not first[-1].startswith("Create(") or "slot: " in first[-1]:
+                raise Refused(m[0])
+            first[-1] = first[-1][:-1] + ', slot: "made")'
+        return [*first, *then]
     return attacking(t, m[1] + rest, m[2], bool(m[3]))
 
 
