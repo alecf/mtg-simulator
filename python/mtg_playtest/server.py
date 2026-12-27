@@ -11,9 +11,12 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib.resources import files
 from typing import Any
 
+from mtg_sim import library
+
 from .decks import read
 from .oracle import Texts
 from .session import Session
+from .translate import add
 
 #: The seat that the browser plays. For two players, a secret link for each seat would say which.
 PLAYER = 0
@@ -30,8 +33,12 @@ class App:
         with self.lock:
             if action == "new":
                 deck = read(str(data["deck"]))
+                why: dict[str, str] = {}
+                if deck.missing and self.texts:
+                    why = add(deck.missing, self.texts)
+                    deck = read(str(data["deck"]))
                 if deck.missing:
-                    return {"missing": deck.missing}
+                    return {"missing": deck.missing, "why": why}
                 if deck.main.total() < 7:
                     raise ValueError("the deck needs at least 7 cards")
                 self.session = Session(deck, texts=self.texts)
@@ -55,7 +62,8 @@ class App:
                     )
                 case _:
                     raise ValueError(f"no action {action}")
-            return {"game": s.view(PLAYER)}
+            made = library.cards.keys() & {*s.deck.main, *s.deck.commanders}
+            return {"game": s.view(PLAYER), "translated": sorted(made)}
 
 
 def make_server(port: int, texts: Texts | None = None) -> ThreadingHTTPServer:

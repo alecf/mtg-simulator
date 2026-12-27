@@ -7,11 +7,11 @@ from pathlib import Path
 import pytest
 
 from mtg_playtest.decks import read
-from mtg_playtest.oracle import Texts, texts_from
+from mtg_playtest.oracle import Texts, read_bulk, texts_from
 from mtg_playtest.session import Session
 
 SHOCK = "Shock deals 2 damage to any target."
-CARDS = [
+CARDS: list[dict[str, object]] = [
     {"name": "Shock", "layout": "normal", "oracle_text": SHOCK},
     {"name": "Shock // Shock", "layout": "art_series", "card_faces": [{"name": "Shock"}]},
     {"name": "Shock", "layout": "token", "oracle_text": "Not this one."},
@@ -29,7 +29,7 @@ CARDS = [
 
 
 def lines() -> list[bytes]:
-    return [json.dumps(c).encode() for c in CARDS]
+    return [json.dumps({"legalities": {"vintage": "legal"}, **c}).encode() for c in CARDS]
 
 
 def test_texts_of_cards_and_their_faces() -> None:
@@ -72,7 +72,7 @@ def test_texts_are_kept_and_survive_being_offline(tmp_path: Path) -> None:
 @pytest.fixture
 def texts(tmp_path: Path) -> Texts:
     kept = tmp_path / "oracle.json"
-    kept.write_text(json.dumps(texts_from(lines())))
+    kept.write_text(json.dumps(read_bulk(lines())))
     return Texts(kept)
 
 

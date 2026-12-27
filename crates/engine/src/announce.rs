@@ -2062,7 +2062,10 @@ impl Game {
             f.settled.insert(serial, keep);
             return self.frames.push(Frame::Announce(f));
         }
+        let used = self.next_obj;
         self.go_back_to(before);
+        // What stays has the ids that it got then, so what triggers now needs others.
+        self.next_obj = used;
         for e in f.journal {
             if f.settled[&e.serial] {
                 self.commit_again(e.events);

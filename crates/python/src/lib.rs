@@ -8,6 +8,7 @@ use pyo3::prelude::*;
 #[pymodule]
 mod _native {
     use mtg_cards::CardDb;
+    use mtg_engine::names::Reference;
     use mtg_engine::{
         Leads, PlacedFaceDown, PlacedOn, Placement,
         card::CardDef,
@@ -19,7 +20,7 @@ mod _native {
     use mtg_sim::{AgentKind, Matchup, Outcome, Seat, agent::Agent, check};
     use pyo3::{exceptions::PyValueError, prelude::*};
     use serde::{Deserialize, Serialize, de::DeserializeOwned};
-    use std::sync::Arc;
+    use std::sync::{Arc, LazyLock, RwLock};
 
     /// The cards of a deck, of its sideboard, and of its Attraction deck, scheme deck, and planar
     /// deck, its vanguard, and the names of its sticker sheets.
@@ -38,6 +39,47 @@ mod _native {
         Vec<(String, Option<u32>, Option<String>)>,
     );
 
+    /// The cards that come with the engine, and those added since, also as those that players can
+    /// name. Games keep the ones they began with.
+    static CARDS: LazyLock<RwLock<(Arc<CardDb>, Reference)>> =
+        LazyLock::new(|| RwLock::new((Arc::new(CardDb::fixtures().clone()), CardDb::reference())));
+
+    fn cards() -> Arc<CardDb> {
+        CARDS.read().expect("nobody panics while adding cards").0.clone()
+    }
+    fn reference() -> Reference {
+        CARDS.read().expect("nobody panics while adding cards").1.clone()
+    }
+
+    /// The definitions in a RON list, as JSON. Fails if one isn't written correctly.
+    #[pyfunction]
+    fn read_cards(text: &str) -> PyResult<String> {
+        let mut db = CardDb::default();
+        db.add_ron(text).map_err(error)?;
+        json(&db.iter().collect::<Vec<_>>())
+    }
+    /// All cards that can be used now.
+    #[pyfunction]
+    fn definitions() -> PyResult<String> {
+        json(&cards().iter().collect::<Vec<_>>())
+    }
+    /// The names of all of them, also of those that no deck can have.
+    #[pyfunction]
+    fn names_of_all() -> Vec<String> {
+        cards().iter().map(|c| c.name.to_string()).collect()
+    }
+    /// Add a RON list of cards for games that begin from now on: all of them, or none.
+    #[pyfunction]
+    fn add_cards(text: &str) -> PyResult<()> {
+        let mut all = CARDS.write().expect("nobody panics while adding cards");
+        let (mut db, mut new) = ((*all.0).clone(), CardDb::default());
+        new.add_ron(text).map_err(error)?;
+        db.add_ron(text).map_err(error)?;
+        let known = all.1.clone().and(new.iter().cloned());
+        *all = (Arc::new(db), known);
+        Ok(())
+    }
+
     fn error(e: impl ToString) -> PyErr {
         PyValueError::new_err(e.to_string())
     }
@@ -48,9 +90,9 @@ mod _native {
         serde_json::from_str(s).map_err(error)
     }
     fn decks(lists: &[Deck]) -> PyResult<Vec<mtg_engine::Deck>> {
-        let cards = |d: &List| {
+        let listed = |d: &List| {
             let names: Vec<_> = d.iter().map(|(name, n)| (*n, name.as_str())).collect();
-            CardDb::fixtures().deck(&names).map_err(error)
+            cards().deck(&names).map_err(error)
         };
         let sheet = |name: &String| {
             let found = mtg_cards::sticker_sheets().get(name.as_str()).cloned();
@@ -58,7 +100,7 @@ mod _native {
         };
         let card = |name: &String| {
             let unknown = || error(format!("unknown card {name}"));
-            CardDb::fixtures().find(name).ok_or_else(unknown)
+            cards().find(name).ok_or_else(unknown)
         };
         let leader = |(name, color): &(String, Option<String>)| {
             Ok(mtg_engine::Leader { card: card(name)?, color: parse(&json(color)?)? })
@@ -83,11 +125,11 @@ mod _native {
             notes,
         ): &Deck| {
             Ok(mtg_engine::Deck {
-                main: cards(main)?,
-                sideboard: cards(sideboard)?,
-                attractions: cards(attractions)?,
-                schemes: cards(schemes)?,
-                planes: cards(planes)?,
+                main: listed(main)?,
+                sideboard: listed(sideboard)?,
+                attractions: listed(attractions)?,
+                schemes: listed(schemes)?,
+                planes: listed(planes)?,
                 vanguard: vanguard.as_ref().map(card).transpose()?,
                 stickers: stickers.iter().map(sheet).collect::<PyResult<_>>()?,
                 commanders: commanders.iter().map(leader).collect::<PyResult<_>>()?,
@@ -144,7 +186,7 @@ mod _native {
             return Err(error(format!("no player {}", at.active.0)));
         }
         let place = |p: &Placed| {
-            let card = CardDb::fixtures().find(&p.card);
+            let card = cards().find(&p.card);
             let card = card.ok_or_else(|| error(format!("unknown card {}", p.card)))?;
             let aura = card.subtypes.iter().any(|s| s.is_aura());
             if aura && p.zone == Zone::Battlefield && p.on.is_none() && p.face_down.is_none() {
@@ -187,7 +229,7 @@ mod _native {
             always_first: setup.always_first,
             random_seats: setup.random_seats,
             position: at.transpose()?,
-            ..Matchup::new(decks(lists)?, agents, CardDb::reference())
+            ..Matchup::new(decks(lists)?, agents, reference())
         })
     }
 
@@ -309,7 +351,8 @@ mod _native {
     /// Those that can be in a deck only if the game is played for ante. [CR 407.3]
     #[pyfunction]
     fn ante_names() -> Vec<String> {
-        let all = CardDb::fixtures().iter().filter(|c| c.is_for_ante());
+        let known = cards();
+        let all = known.iter().filter(|c| c.is_for_ante());
         all.map(|c| c.name.to_string()).collect()
     }
     #[pyfunction]
@@ -325,12 +368,13 @@ mod _native {
             0 => c.name.to_string(),
             n => format!("{} ({})", c.name, ["W", "U", "B", "R", "G"][..n].join(" ")),
         };
-        CardDb::fixtures().iter().filter(in_decks).map(name).collect()
+        cards().iter().filter(in_decks).map(name).collect()
     }
 
     #[pyfunction]
     fn attraction_names() -> Vec<String> {
-        let all = CardDb::fixtures().iter().filter(|c| c.is_attraction());
+        let known = cards();
+        let all = known.iter().filter(|c| c.is_attraction());
         all.map(|c| c.name.to_string()).collect()
     }
 
@@ -338,7 +382,8 @@ mod _native {
     #[pyfunction]
     fn names_of(kind: &str) -> PyResult<Vec<String>> {
         let kind: CardType = parse(&format!("{kind:?}"))?;
-        let all = CardDb::fixtures().iter().filter(|c| c.types.contains(kind));
+        let known = cards();
+        let all = known.iter().filter(|c| c.types.contains(kind));
         Ok(all.map(|c| c.name.to_string()).collect())
     }
 
@@ -407,7 +452,7 @@ mod _native {
         use mtg_engine::decks::{Format, problems};
         let pool = || {
             let names: Vec<_> = pool.iter().map(|(name, n)| (*n, name.as_str())).collect();
-            CardDb::fixtures().deck(&names).map_err(error)
+            cards().deck(&names).map_err(error)
         };
         let format = match format {
             "Constructed" => Format::Constructed,

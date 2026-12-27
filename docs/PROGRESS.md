@@ -119,6 +119,11 @@
   (`oracle.py`), and a pile for each zone that opens on a click. Every other part of the brief is open;
   the owner put off an AI opponent and two players (there is only a list of seats).
 
+- Cards that the engine lacks are made from their Oracle text if all of it is understood (`python/mtg_cards`,
+  `translate.py`): 11,186 of the 32,605 that tournaments know. They are kept in `mtg_sim/library.ron`.
+  `uv run python -m mtg_playtest.translate` lists the most common reasons for refusing. Not covered at all:
+  cards with two faces, Sagas, Classes, power `*`, and abilities in quotation marks.
+
 ## Next step
 Nothing is left to do: no rule is `todo` or `deferred`. What could follow is more mutants (see below).
 

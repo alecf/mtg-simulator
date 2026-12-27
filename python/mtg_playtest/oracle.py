@@ -32,6 +32,31 @@ def cache_path() -> Path:
     return (Path(base) if base else Path.home() / ".cache") / "mtg-playtest" / "oracle.json"
 
 
+#: What a card needs to be translated for the engine.
+FRAME = ("name", "layout", "mana_cost", "type_line", "oracle_text", "power", "toughness", "loyalty",
+         "color_indicator")  # fmt: skip
+
+
+def frame_from(card: dict[str, Any]) -> dict[str, Any] | None:
+    """What is printed on a card, if tournaments know it: not on jokes, nor on digital cards."""
+    if card["layout"] in NOT_CARDS or card["legalities"]["vintage"] == "not_legal":
+        return None
+    return {k: card[k] for k in FRAME if k in card}
+
+
+def read_bulk(lines: Iterable[bytes]) -> dict[str, dict[str, Any]]:
+    """What is kept of Scryfall's file."""
+    cards: dict[str, Any] = {}
+
+    def seen() -> Iterable[bytes]:
+        for line in lines:
+            if line.strip() and (f := frame_from(json.loads(line))):
+                cards[f["name"]] = f
+            yield line
+
+    return {"texts": texts_from(seen()), "cards": cards}
+
+
 def texts_from(lines: Iterable[bytes]) -> dict[str, str]:
     """The text for each name, of cards and of their faces. A first face also has the others'."""
     cards: dict[str, str] = {}
@@ -65,11 +90,18 @@ class Texts:
     def __init__(self, path: Path | None = None, index: str = INDEX) -> None:
         self.path, self.index = path or cache_path(), index
         self._texts: dict[str, str] = {}
-        with contextlib.suppress(OSError, ValueError):
-            self._texts = json.loads(self.path.read_text(encoding="utf-8"))
+        #: By name, as Scryfall has them.
+        self.cards: dict[str, dict[str, Any]] = {}
+        # What an older version kept has only texts, and is fetched again.
+        with contextlib.suppress(OSError, ValueError, KeyError, TypeError):
+            self._keep(json.loads(self.path.read_text(encoding="utf-8")))
         self.state: Literal["missing", "loading", "ready", "failed"] = (
             "ready" if self._texts else "missing"
         )
+
+    def _keep(self, bulk: dict[str, Any]) -> None:
+        texts, cards = dict(bulk["texts"]), dict(bulk["cards"])
+        self._texts, self.cards = texts, cards
 
     def of(self, name: str) -> str | None:
         """What a card with this name says, or None if that isn't known."""
@@ -88,12 +120,12 @@ class Texts:
                 entries = json.load(r)["data"]
             uri = next(e["jsonl_download_uri"] for e in entries if e["type"] == "oracle_cards")
             with self._open(uri) as r, gzip.open(r) as unpacked:
-                texts = texts_from(unpacked)
+                bulk = read_bulk(unpacked)
             self.path.parent.mkdir(parents=True, exist_ok=True)
             part = self.path.with_suffix(f".{os.getpid()}")
-            part.write_text(json.dumps(texts), encoding="utf-8")
+            part.write_text(json.dumps(bulk), encoding="utf-8")
             part.replace(self.path)
-            self._texts = texts
+            self._keep(bulk)
         # Whatever went wrong, the game goes on without them.
         except Exception as e:
             print(f"Card texts could not be fetched: {e}")

@@ -224,6 +224,7 @@ code = [
   "crates/engine/src/trigger.rs::notice_triggers",
 ]
 tests = [
+  "crates/cards/tests/rules/abilities.rs::keeping_what_makes_more_trigger_than_before",
   "crates/cards/tests/rules/examples.rs::what_was_revealed_as_drawn",
   "crates/cards/tests/rules/triggers.rs::a_trigger_with_another_cause",
   "crates/cards/tests/rules/triggers.rs::an_ability_that_triggers_from_a_trigger",

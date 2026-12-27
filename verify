@@ -187,7 +187,8 @@ def python_tests(uv, code):
 
     installed = sorted(p.name for p in ROOT.glob(".venv/lib/*/site-packages/*.dist-info"))
     # For the tests that name them.
-    more = {"examples": "python/examples/**/*", "mtg_playtest": "python/mtg_playtest/**/*"}
+    more = {"examples": "python/examples/**/*", "mtg_playtest": "python/mtg_[pc]*/**/*",  # It uses the other one.
+            "mtg_cards": "python/mtg_cards/**/*"}
 
     def one(test):
         module = files("python/mtg_sim/*.so", "python/mtg_sim/*.pyd")

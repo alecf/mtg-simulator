@@ -31,6 +31,10 @@ does nothing. Only cards that the engine has can be played; it names the others.
 builds the engine, which takes some minutes. It also fetches the texts of all cards from Scryfall (26 MB),
 which are kept in `~/.cache/mtg-playtest`; without a connection, cards show less of what they do.
 
+If the engine doesn't have a card, the playtester tries to make it from its Oracle text. It does so only if
+it understands all of it, and otherwise says what it didn't understand. The cards it makes are kept in
+`python/mtg_sim/library.ron` for every later session and simulation, so commit that file.
+
 ## Continue the work
 
 - With Claude Code, open this folder and say "continue". `CLAUDE.md` tells it to read the

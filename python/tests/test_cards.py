@@ -1,0 +1,203 @@
+"""Definitions from Oracle text (mtg_cards), and cards added while the program runs."""
+
+import json
+import threading
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+import mtg_sim
+from mtg_cards import Parser, Refused
+from mtg_playtest import translate
+from mtg_playtest.decks import read
+from mtg_playtest.oracle import Texts
+from mtg_playtest.server import App
+from mtg_playtest.session import Session
+from mtg_sim import _native, library
+
+SUBTYPES = [
+    "Aura",
+    "Bear",
+    "Elf",
+    "Equipment",
+    "Forest",
+    "Goblin",
+    "Human",
+    "Mountain",
+    "Spirit",
+    "Warrior",
+    "Wizard",
+]
+PARSER = Parser(SUBTYPES)
+
+
+def card(text: str, types: str = "Creature — Bear", **more: str) -> dict[str, Any]:
+    c = {"name": "Test Card", "layout": "normal", "mana_cost": "{1}{G}", "type_line": types}
+    if types.startswith("Creature"):
+        c |= {"power": "2", "toughness": "2"}
+    return c | {"oracle_text": text} | more
+
+
+def abilities(c: dict[str, Any]) -> Any:
+    return json.loads(_native.read_cards(f"[{PARSER.card(c)}]"))[0]["abilities"]
+
+
+def written(ron: str) -> Any:
+    text = f'[(name: "Test Card", types: [Creature], power: 2, toughness: 2, abilities: [{ron}])]'
+    return json.loads(_native.read_cards(text))[0]["abilities"]
+
+
+@pytest.mark.parametrize(
+    ("text", "ron"),
+    [
+        ("Flying, trample", "Keyword(Flying), Keyword(Trample)"),
+        ("Ward {2} (Reminder.)", 'Named(word: Ward, cost: [Mana("{2}")])'),
+        ("Test Card enters tapped.", "Replace(would: Enter(), does: [Tapped])"),
+        (
+            "When this creature dies, you may draw a card.",
+            "Triggered(when: Moves(what: [This], from: Battlefield, to: Graveyard),"
+            " body: (effects: [May(then: [Draw(who: You)])]))",
+        ),
+        (
+            "Other Elves you control get +1/+1 and have haste.",
+            'Static(what: [Subtype("Elf"), Other, ControlledBy(You)],'
+            " does: [Boost(power: N(1), toughness: N(1)), Gain([Keyword(Haste)])])",
+        ),
+        (
+            "{T}, Sacrifice a Goblin: Target player loses 2 life and you gain 2 life.",
+            'Activated(cost: [Tap, Sacrifice(what: [Subtype("Goblin")])], body: ('
+            "targets: [(what: [Player])], effects: [LoseLife(who: Target(0), amount: N(2)),"
+            " GainLife(who: You, amount: N(2))]))",
+        ),
+    ],
+)
+def test_what_lines_mean(text: str, ron: str) -> None:
+    assert abilities(card(text)) == written(ron)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Flying\nWhenever this creature attacks, juggle.",
+        # All of a line, not its beginning.
+        "When this creature enters, draw a card. You can't cast spells this turn.",
+        # What "it" is.
+        "When this creature enters, put a +1/+1 counter on target creature. It gains haste until end of turn.",
+        "Sacrifice a creature: You gain life equal to its toughness.",
+        "When this creature enters, exile target creature. Untap it.",
+        # Other than the target, or than this?
+        "When this creature enters, target creature gets +1/+1 until end of turn for each other creature you control.",
+        # Is the creature tapped, too?
+        "When this creature enters, destroy target tapped artifact or creature.",
+        "Whenever a creature enters, put X +1/+1 counters on this creature.",
+        "Kicker {2}",
+    ],
+)
+def test_refusing_what_is_unclear(text: str) -> None:
+    with pytest.raises(Refused):
+        PARSER.card(card(text))
+
+
+def test_refusing_other_kinds_of_cards() -> None:
+    for c in (
+        card("", power="*"),
+        card("", layout="transform"),
+        card("I — Draw a card.", "Enchantment — Saga"),
+        card("", "Creature — Juggler"),
+        card("Draw a card.", "Sorcery", mana_cost="{X}{U}"),
+    ):
+        with pytest.raises(Refused):
+            PARSER.card(c)
+
+
+@pytest.fixture
+def texts(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Texts:
+    monkeypatch.setattr(library, "PATH", tmp_path / "library.ron")
+    cards = [
+        card("Flying", name="Test Flier"),
+        card("Whenever this creature attacks, juggle.", name="Test Juggler"),
+        card(
+            "Test Bolt deals 3 damage to any target.", "Instant", name="Test Bolt", mana_cost="{R}"
+        ),
+    ]
+    kept = tmp_path / "oracle.json"
+    kept.write_text(
+        json.dumps({"texts": {"Test Flier": "Flying"}, "cards": {c["name"]: c for c in cards}})
+    )
+    return Texts(kept)
+
+
+def test_playing_cards_made_from_their_text(texts: Texts) -> None:
+    app = App(texts)
+    out = app.handle("new", {"deck": "4 test juggler\n4 Test Flier\n4 No Such Card\n40 Forest"})
+    assert set(out["missing"]) == {"test juggler", "No Such Card"}
+    assert "juggle" in out["why"]["test juggler"]
+    assert out["why"]["No Such Card"] == "no card has this name"
+    assert "Test Juggler" not in mtg_sim.card_names()
+
+    out = app.handle("new", {"deck": "30 Test Bolt\n30 Mountain"})
+    assert out["translated"] == ["Test Bolt"] and out["game"]
+    s = Session(read("30 Test Bolt\n30 Mountain"), seed=1)
+    for wanted in ("No", "Play Mountain", "Cast Test Bolt", "Choose the opponent"):
+        options = [o["text"] for o in s.view(0)["question"]["options"]]
+        s.pick(0, options.index(wanted))
+    while s.view(0)["players"][1]["life"] == 20:
+        s.pick(0, [o["text"] for o in s.view(0)["question"]["options"]].index("Pass"))
+    assert s.view(0)["players"][1]["life"] == 17
+    # A deck without any says nothing about them.
+    assert app.handle("new", {"deck": "60 Forest"})["translated"] == []
+
+
+def test_cards_are_kept_for_good(tmp_path: Path) -> None:
+    kept = tmp_path / "library.ron"
+    one, two = 'Test Kept "Quoted"', "Test Also Kept"
+    library.keep({one: PARSER.card(card("Flying", name=one))}, kept)
+    library.keep({two: PARSER.card(card("Reach", name=two))}, kept)
+    found = library.read(kept)
+    assert list(found) == [two, one]
+
+
+def test_loading_what_was_kept(tmp_path: Path) -> None:
+    lines = [
+        PARSER.card(card("Flying", name="Test Loaded")),
+        '(name: "Test Of Old", types: [Land], no_longer_there: 1)',
+        '(name: "Hill Giant", types: [Land])',
+    ]
+    kept = tmp_path / "library.ron"
+    kept.write_text(library.HEADER + "[\n" + "".join(f"{x},\n" for x in lines) + "]\n")
+    # One that can't be read any more doesn't take the others with it.
+    with pytest.warns(UserWarning, match="Test Of Old"):
+        library.load(kept)
+    assert "Test Loaded" in mtg_sim.card_names() and "Test Loaded" in library.cards
+    assert "Test Of Old" not in mtg_sim.card_names()
+    # The engine's own version of a card stays.
+    assert "Hill Giant" not in library.cards
+
+
+def test_what_is_kept_can_still_be_read() -> None:
+    """The format of cards may have changed since."""
+    for name, ron in library.read(library.PATH).items():
+        assert json.loads(_native.read_cards(f"[{ron}]"))[0]["name"] == name
+
+
+def test_adding_cards_leaves_games_alone(texts: Texts) -> None:
+    assert not translate.add(["Test Flier"], texts)
+    deck = "30 Test Flier\n30 Forest"
+    game = mtg_sim.Game([deck, deck], seed=3, first=0)
+    before = game.observe(0)
+    # All of a list or nothing, and no card twice.
+    with pytest.raises(ValueError):
+        _native.add_cards(
+            '[(name: "Test New", types: [Land]), (name: "Test Flier", types: [Land])]'
+        )
+    assert "Test New" not in mtg_sim.card_names()
+    _native.add_cards('[(name: "Test New", types: [Land])]')
+    assert "Test New" in mtg_sim.card_names()
+    assert game.observe(0) == before
+    # From several threads at once.
+    ts = [threading.Thread(target=mtg_sim.Game, args=([deck, deck],)) for _ in range(4)]
+    for t in ts:
+        t.start()
+    for t in ts:
+        t.join()

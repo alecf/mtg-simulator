@@ -104,6 +104,7 @@ code = [
   "crates/engine/src/trigger.rs::remembered",
 ]
 tests = [
+  "crates/cards/tests/rules/abilities.rs::keeping_what_makes_more_trigger_than_before",
   "crates/cards/tests/rules/abilities.rs::the_card_is_no_longer_there",
   "crates/cards/tests/rules/auras.rs::the_aura_card_is_gone_too",
   "crates/cards/tests/rules/casting.rs::a_new_object_in_every_zone",

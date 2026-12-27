@@ -367,6 +367,37 @@ fn keeping_what_a_triggered_mana_ability_added() {
     assert_eq!(s.mana(A), [Green, Green]);
 }
 
+// The Blood Artist that was sacrificed first is back, so more triggers now than did then. What
+// does isn't taken for a card that the next ability moved. [CR 734.1, 603.3b, 400.7]
+#[test]
+fn keeping_what_makes_more_trigger_than_before() {
+    let altar = r#"[(name: "Test Altar", types: [Artifact], abilities: [Activated(
+        cost: [Sacrifice(what: [Type(Creature)])], body: (effects: [AddMana([Black])]),
+    )])]"#;
+    let mut s = Scenario::new()
+        .define(altar)
+        .hand(A, "Craw Wurm")
+        .battlefield(A, "5 Forest; Test Altar; Blood Artist; Memnite; Runeclaw Bear")
+        .start(A, PrecombatMain);
+    s.begin_cast(A, "Craw Wurm");
+    s.activate("Test Altar").select(&["Blood Artist"]);
+    s.activate("Test Altar").select(&["Memnite"]);
+    s.activate("Test Altar").choose(Choice::Pay); // Only the Bear is left.
+    for keep in [0, 1, 1] {
+        s.expects(A, Reason::UndoMana).answer(Answer::Choose(keep));
+    }
+    // Their order, and whom they drain.
+    while s.decision().reason != Reason::Priority {
+        match s.decision().reason {
+            Reason::TriggerOrder => s.answer(Answer::Choose(0)),
+            _ => s.target(&["B"]),
+        };
+    }
+    assert_eq!(s.names(A, Zone::Graveyard), ["Memnite", "Runeclaw Bear"]);
+    assert_eq!(s.mana(A), [ManaType::Black, ManaType::Black]);
+    assert_eq!(s.stack(), ["Blood Artist ability", "Blood Artist ability"]);
+}
+
 // A mana ability can't be undone if its mana was spent on another that stays.
 // [CR 734.1]
 #[test]

@@ -30,7 +30,7 @@ dev = [
 manifest-path = "crates/python/Cargo.toml"
 module-name = "mtg_sim._native"
 python-source = "python"
-python-packages = ["mtg_playtest"]
+python-packages = ["mtg_playtest", "mtg_cards"]
 
 [tool.uv]
 # Rebuild when the Rust code changes, not only the Python project file.

@@ -104,6 +104,7 @@
     <div id="options"></div>
     <div id="zones"></div>
     <p class="hint" id="texts" hidden></p>
+    <p class="hint" id="made" hidden></p>
     <div class="tools">
       <button id="undo">Undo (Z)</button>
       <button id="again">Restart (R)</button>
@@ -136,11 +137,15 @@ async function call(action, data = {}) {
     const r = await fetch("/api/" + action, {
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
     const out = await r.json();
-    const problem = out.error ?? (out.missing && "These cards aren't in the engine yet:\n" +
-      Object.entries(out.missing).map(([n, c]) => `• ${n}` + (c.length ? ` (did you mean ${c.join(", ")}?)` : "")).join("\n"));
+    const problem = out.error ?? (out.missing && "These cards can't be played yet:\n" +
+      Object.entries(out.missing).map(([n, c]) => `• ${n}` + (out.why?.[n] ? ` — ${out.why[n]}` : "") +
+        (c.length && !out.why?.[n]?.startsWith("not understood") ? ` (did you mean ${c.join(", ")}?)` : "")).join("\n"));
     $("problem").textContent = problem ?? "";
     if (problem) { if (game) $("question").textContent = problem; return; }
     game = out.game; menu = null;
+    const made = out.translated ?? [];
+    $("made").hidden = !made.length;
+    $("made").textContent = "Made automatically from their card text, so watch that they do what they say: " + made.join(", ");
     // Stay in a pile only while choosing several cards from it.
     const pile = game && piles().find(p => p.id === viewing);
     if (!pile || !game.question?.started || !canPick(pile)) viewing = null;

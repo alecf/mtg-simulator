@@ -502,6 +502,22 @@ decklist) until a card has been brought in without being shown.
 - **Holding a card down enlarges it**, and nothing else: the click at the end of a hold is ignored.
 - **"Attack all"** takes, creature by creature, what `next_picks` offers, so it is never an illegal attack.
 
+## Cards from their text
+- **`mtg_cards` refuses a card unless it understands every word of it.** A rule is a pattern for a whole
+  clause (`parse.py`), and what is ambiguous is refused, even if one reading is likelier: what "it" is
+  after something else was mentioned or a target has moved, "other" than which, whether "tapped" is about
+  both of "artifact or creature". No guesses: a wrong card would spoil games without a sign of it.
+- **Checks**: definitions must be read by the engine; `uv run python -m mtg_playtest.translate` tries every
+  card in Scryfall's file and compares those that were also written by hand. The five that differ there mean
+  the same: a different way to write it, or other names for slots. Being readable isn't proof: thousands of random games were played
+  with the new cards as well.
+- **They are kept for good**, unlike pictures: `mtg_sim/library.ron`, one line for each card, is a part of
+  the repository, and `import mtg_sim` adds what is in it, so simulations have those cards too. A card
+  gets there when somebody first plays a deck with it. Adding all 11,000 at once would make every
+  test of the whole pool slower, for cards that nobody plays. A definition by hand in `crates/cards/data` comes first.
+- **They need no rebuild**: `_native.add_cards` adds to the cards for new games. A running or saved game has
+  its own definitions. The page says which cards of a deck were made this way.
+
 ## Testing only what changed
 - **`./verify` skips a test only if nothing it depends on has changed since it passed**, not by which
   rules a change seems to be about: in the engine nearly everything touches everything.

@@ -31,7 +31,7 @@ from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
-from . import _native, types
+from . import _native, library, types
 from .positions import Permanent, Position, Side
 from .results import Comparison, Estimate, Results, mean, paired_difference, share
 from .types import Answer, Decision, Observation, Outcome
@@ -57,6 +57,7 @@ __all__ = [
     "compare",
     "conspiracy_names",
     "deck_problems",
+    "library",
     "mean",
     "paired_difference",
     "parse_decklist",
