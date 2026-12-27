@@ -356,6 +356,9 @@ class Text:
     per_turn: bool = False
     #: "It" has changed zones, so where it is now has to be asked for.
     moved: bool = False
+    #: What this Aura was on has left, and so the Aura has left the battlefield too by the time
+    #: its ability resolves. It is found where it went. [CR 400.7f]
+    followed: bool = False
     #: Something else has been mentioned since, which "it" could mean: a token, a card found.
     unclear: bool = False
     #: A target has changed zones, so "it" may be a new object. [CR 400.7]
@@ -677,7 +680,7 @@ class Text:
     def moving(self, p: str) -> str:
         """The same, for something that is to be moved."""
         what = self.thing(p)
-        if self.moved and what == self.it:
+        if self.moved and what == self.it or self.followed and what == "This":
             return f"Now({what})"
         return what
 
@@ -1692,6 +1695,7 @@ class Text:
 
     @open_to_more
     def event(self, p: str) -> str:
+        self.followed |= bool(re.match(r"enchanted \w+ (?:dies|leaves|is put into)\b", p))
         steps = {
             "the beginning of your upkeep": ("Upkeep", "You"),
             "the beginning of each upkeep": ("Upkeep", "Players"),
@@ -6454,9 +6458,6 @@ class Parser:
             and "targets:" not in body
         ):
             raise Refused(f"X of a mana ability: {line}")
-        if paid == ['Mana("{0}")'] and "CardTypes(" in body:
-            # The engine gets slower with each one, and random players do it again and again.
-            raise Refused(f"free changes of type: {line}")
         return [f"Activated(cost: {with_slots(listing(paid), body)}, {where}{extra}body: {body})"]
 
     @open_to_more

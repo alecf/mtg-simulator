@@ -65,6 +65,10 @@ const CARDS: &str = r#"[
     Activated(cost: [Mana("{0}")], body: (targets: [(what: [Type(Creature)])], effects: [
       BecomeCopy(what: This, of: Target(0),
         except: [Is([Subtypes(types: ["Zombie"])])])]))]),
+  (name: "Idol", types: [Artifact], abilities: [
+    Activated(cost: [Mana("{0}")], body: (effects: [Lasting(what: This, does: [
+      CardTypes(types: [Artifact, Creature]), Subtypes(types: ["Turtle"]),
+      Base(power: N(3), toughness: N(3))])]))]),
 ]"#;
 
 fn scene(a: &str) -> Scenario {
@@ -173,6 +177,22 @@ fn every_creature_type() {
     let c = s.game.chars(s.permanent("Living Blade"));
     let has = |name: &str| c.subtypes.iter().any(|t| t.to_string() == name);
     assert!(has("Equipment") && has("Goblin") && has("Zombie"));
+}
+
+// Each of the effects brings the type that its subtype needs, so none depends on another. Working out
+// that they don't took minutes when each was compared with each. [CR 205.3d, 613.8a]
+#[test]
+fn a_turtle_again_and_again() {
+    let mut s = scene("Idol").start(A, PrecombatMain);
+    for _ in 0..80 {
+        s.activate("Idol").resolve();
+    }
+    assert!(is(&s, "Idol", CardType::Creature) && is(&s, "Idol", CardType::Artifact));
+    assert_eq!(pt(&s, "Idol"), (3, 3));
+    let c = s.game.chars(s.permanent("Idol"));
+    assert_eq!(c.subtypes.iter().map(ToString::to_string).collect::<Vec<_>>(), ["Turtle"]);
+    s.to_turn(B, Upkeep);
+    assert!(!is(&s, "Idol", CardType::Creature));
 }
 
 // A Swamp that becomes a Swamp has one ability to tap for {B}, not two. [CR 305.6]
