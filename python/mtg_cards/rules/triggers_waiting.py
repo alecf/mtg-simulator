@@ -170,7 +170,7 @@ def sacrificed_then(t: Text, m: re.Match[str]) -> list[str]:
     found = t.effects(f"{m[1]}. Sacrifice that creature {m[3]}.")
     if m[2][0] == "I":
         late, n = re.subn(
-            r"Sacrifice\(who: You, what: \[Among\((Slot\(\"[^\"]+\"\))\)\]\)",
+            r"Sacrifice\(who: You, what: \[Among\((Slot\(\"[^\"]+\"\))\)\](?:, count: N\(1000\))?\)",
             r"Sacrifice(who: Controller(\1), what: [Among(\1)])",
             found[-1],
         )
@@ -218,11 +218,7 @@ def may_make_for_a_time(t: Text, m: re.Match[str]) -> list[str]:
     when = time(t, m[3])
     done(t)
     one = f'Slot("{slot}")'
-    gone = (
-        f"Move(what: {one}, to: Exile)"
-        if m[2] == "Exile"
-        else f"Sacrifice(who: You, what: [Among({one})])"
-    )
+    gone = f"Move(what: {one}, to: Exile)" if m[2] == "Exile" else all_sacrificed(slot)
     return [f"May(then: {listing([found[0], waits(when, [gone])])})"]
 
 
@@ -235,8 +231,7 @@ def copy_that_gains(t: Text, m: re.Match[str]) -> list[str]:
     if len(found) != 2 or not (made := re.search(r'slot: "([^"]+)"\)$', found[0])):
         raise Refused(m[0])
     if m[4]:
-        body = f'Sacrifice(who: You, what: [Among(Slot("{made[1]}"))])'
-        found.append(waits(time(t, m[4]), [body]))
+        found.append(waits(time(t, m[4]), [all_sacrificed(made[1])]))
     done(t)
     return found
 
