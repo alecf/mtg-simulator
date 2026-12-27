@@ -76,3 +76,14 @@ def as_though(p: Parser, m: re.Match[str]) -> list[str]:
         what = listing(Text(p).filters(found[1]))
         parts.insert(0, f"of: Some(Abilities(activated_by: Some(You), of: {what}, mana: true))")
     return [f"AnyMana({', '.join(parts)})"]
+
+
+@rule(rf"add ({MANA}), then add ({MANA}) for each (.+)")
+def and_then_add(t: Text, m: re.Match[str]) -> list[str]:
+    return [*t.clause(f"add {m[1]}"), *t.clause(f"add {m[2]} for each {m[3]}")]
+
+
+@more("each", r"card named ~ in each graveyard")
+def of_that_name(t: Text, m: re.Match[str]) -> str:
+    """In all of them together. This is still a spell as it is counted."""
+    return f'Count(All([In(Graveyard), Named("{t.cards.name}")]))'

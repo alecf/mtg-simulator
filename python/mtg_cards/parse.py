@@ -535,6 +535,15 @@ class Text(State):
             return [*only_the_last(kinds, [f for found in creatures[::-1] for f in found]), *out]
         return [*kinds, *out]
 
+    def other_than(self, noun: str) -> str:
+        """In a static ability about other objects than its source: "Enchanted creature gets +2/+2 for
+        each other enchantment" is about what isn't this Aura, "for each other creature" isn't."""
+        if re.search(r"\b(?:creatures?|[A-Z](?!ura|quip)[a-z]+)\b", noun):
+            return f"Not(Among({self.about}))"
+        if re.match(r"(?:enchantment|Aura|Equipment)s?\b", noun) and self.about == "Host(This)":
+            return "Other"
+        raise Refused("other than which")
+
     def by_host(self) -> bool:
         """Whether this happens when the enchanted or equipped creature does something."""
         return self.it == "Triggering" and bool(
@@ -551,6 +560,8 @@ class Text(State):
         if m := re.fullmatch(rf"({'|'.join(COLORS)}) or ({'|'.join(COLORS)}) (.+)", p):
             front.append(f"OneOf([Color({COLORS[m[1]]}), Color({COLORS[m[2]]})])")
             p = m[3]
+        elif each := self.each_its_own(p, card):
+            return [each]
         while True:
             word, _, rest = p.partition(" ")
             low = word.lower().rstrip(",")
@@ -559,6 +570,8 @@ class Text(State):
                 break
             if f == "Other" and not self.targets and self.by_host():
                 f = "Not(Among(Triggering))"  # Than the enchanted creature, not than the Aura.
+            if f == "Other" and self.about in ("Triggering", "Host(This)"):
+                f = self.other_than(rest)
             if f == "Other" and (self.spell or self.targets or self.it not in (None, "This")):
                 raise Refused("other than which")
             front.append(f)
@@ -578,6 +591,24 @@ class Text(State):
         if not main and not front:
             return []
         return [*main, *front]
+
+    def each_its_own(self, p: str, card: bool) -> str | None:
+        """ "Artifact or nonbasic land", "legendary artifact or legendary creature": all that says
+        something of its own, if it is clear what goes with what. And "red or green" cards."""
+        parts = words(p)
+        if len(parts) < 2 or re.match(r"(?:other|another) ", p):
+            return None
+        # "Noncreature, nonland permanent" is one kind that is both.
+        if not re.search(r", (?:and/or|or|and) " if ", " in p else r" (?:and/or|or|and) ", p):
+            return None
+        first = [x.partition(" ") for x in parts]
+        own = [bool(rest) and self.adjective(w.lower()) is not None for w, _, rest in first]
+        if any(own):
+            if not all(own[own.index(True) :]):
+                return None  # "Tapped artifact or creature": is the creature tapped?
+        elif not (card and " " not in "".join(parts) and any(map(self.adjective, parts))):
+            return None
+        return one_of([all_of(self.noun(x, card)) for x in parts])
 
     def kind(self, p: str, types: dict[str, str], card: bool) -> str:
         """One noun, perhaps with a subtype before it. Several filters are joined by "; "."""
@@ -1406,14 +1437,28 @@ class Text(State):
             return both(each)
         return None
 
+    def that_spell(self) -> str:
+        """The spell that was cast, or is the target, whatever "it" is by now."""
+        targets = [i for i, x in enumerate(self.targets) if "In(Stack)" in x]
+        cast = self.when.startswith("Casts(")
+        if (
+            len(targets) == 1
+            and not cast
+            and re.search(r"\[In\(Stack\), Spell\b", self.targets[targets[0]])
+        ):
+            if "max" in self.targets[targets[0]]:
+                raise Refused("which one is that spell")
+            return f"Target({targets[0]})"
+        if targets or not (cast or self.it == "Triggering"):
+            raise Refused("that spell")
+        return "Triggering"
+
     def the(self, p: str) -> str:
         """One object that a condition is about."""
         if p in ("~", "this spell", "this card"):
             return "This"
         if p == "that spell":
-            if self.it != "Triggering":
-                raise Refused(p)
-            return self.it
+            return self.that_spell()
         if re.fullmatch(r"(?:enchanted|equipped) \w+", p):
             return "Host(This)"
         return self.thing(p)
@@ -4655,7 +4700,7 @@ def one_thing(t: Text, p: str, out: Said, own: bool, value: str | None) -> None:
     elif m := re.fullmatch(rf"gets? {PT}(?: for each (.+))?", p):
         if "X" in (m[2], m[4]) and m[5]:
             raise Refused("X for each")
-        if m[5] and "other " in m[5] and not own:
+        if m[5] and "other " in m[5] and not own and not t.about:
             raise Refused("other than which")
         if m[5] or "X" not in (m[2], m[4]):
             out.does.append(boost(m, 1, t.each(m[5]) if m[5] else None))
@@ -5398,11 +5443,14 @@ def given_static(cards: Parser, line: str) -> list[str]:
         return [cards.instead_of_drawing(m, f"only_if: {cond}, " if cond else "")]
     if m := re.fullmatch(r"(.+), where X is (.+)", shown):
         shown = m[1]
-        if "other " in m[2] and not shown.startswith("~"):
-            raise Refused("other than which")
-        t.it = "This" if shown.startswith("~ ") else None
+        if shown.startswith("~ "):
+            t.it = "This"
+        elif re.match(r"(?:[Ee]nchanted|[Ee]quipped) ", shown):
+            t.it = t.about = "Host(This)"
+        else:
+            t.it = t.about = "Triggering"  # Each one of them has its own X.
         value = t.value(m[2])
-        t.it = None
+        t.it = t.about = None
     if m := re.fullmatch(r"(.*?)[Ss]pells you cast have (.+)", shown):
         have = abilities_in(t, show(m[2], quotes))
         # Anything else would have to go again if this left while the spell is on the stack.
@@ -5421,12 +5469,16 @@ def given_static(cards: Parser, line: str) -> list[str]:
     unless = re.fullmatch(r"(.+ can't (?:attack|block|attack or block)) unless (.+)", shown)
     if unless and not cond:
         cond, shown = f"Not({Text(cards).condition(unless[2])})", unless[1]
-    failed = Refused(f"static {line!r}")
+    failed, it = Refused(f"static {line!r}"), t.it
     for who, said in split_verb(show(shown, quotes)):
         try:
             what = those(cards, who, cond, subject_of_cond)
-            t.about = {"[This]": "This", "[Among(Host(This))]": "Host(This)"}.get(what)
+            one = {"[This]": "This", "[Among(Host(This))]": "Host(This)"}
+            t.about = one.get(what, "Triggering")  # Or each one of them. [CR 611.2d]
+            t.it = it or ("Triggering" if what not in one else None)
             found = say(t, said, own=what == "[This]", value=value)
+            if what not in one:
+                found.does = [of_each(x) for x in found.does]
         except Refused as e:
             failed = e
             continue
@@ -5454,6 +5506,15 @@ def given_static(cards: Parser, line: str) -> list[str]:
             out = [out[0].replace(f"{only}does: ", f"{only}zone: {zone}, does: ", 1)]
         return out
     raise failed
+
+
+def of_each(change: str) -> str:
+    """The number that each of those has that a static ability is about. [CR 611.2d]"""
+    if "Triggering" not in change or change.startswith("Gain(") and "body: " in change:
+        return change  # An ability of theirs, which has a "Triggering" of its own.
+    if not change.startswith(("Boost(", "Base(")):
+        raise Refused(f"whose: {change}")
+    return change.replace("Triggering", 'Slot("it")')
 
 
 def those(cards: Parser, who: str, cond: str, about: re.Match[str] | None) -> str:
@@ -5594,6 +5655,19 @@ def clear_it(effect: str) -> bool:
     return bool(named) or (
         first[0] == "it" and bool(re.match(r"(?:Until end of turn, )?~ ", before))
     )
+
+
+def not_paid(effect: str, paid: dict[str, str]) -> str:
+    """The effect, with what the cost was paid with called that way: "Sacrifice another creature:
+    Draw X cards, where X is that creature's power". Any other "it" is what the effect named."""
+    m = re.fullmatch(r"([^\n]*?)\bthat (creature|card|artifact|land|permanent)\b(.+)", effect, re.S)
+    if not m or re.search(r"\bits?\b|\btarget\b|~ or\b|\ban? \w+ (?:card|creature)\b", m[1]):
+        return effect
+    if re.search(r"(?i)\b(?:the top|cards? from|choose|create|search|reveal|exile)\b", m[1]):
+        return effect  # That is one of these.
+    if len(paid) != 1 or "that" in m[3]:
+        raise Refused("what is it")
+    return f"{m[1]}the {next(iter(paid))} {m[2]}{m[3]}"
 
 
 ROMAN = {
@@ -6600,13 +6674,10 @@ class Parser(Card):
             others = re.search(
                 r"(?:Sacrifice|Discard|Exile|Tap|Return|Reveal) (?!~|this card|enchanted)", cost
             )
-            if others and not clear_it(effect):
-                raise Refused("what is it")
+            effect = not_paid(effect, t.paid_for) if others and not clear_it(effect) else effect
             itself = "~" in cost or "this card" in cost
-            named = re.match(
-                r"(?:Until end of turn, )?~ |(?:Transform|Untap|Tap) ~, |Put an? \S+ counter on ~\.",
-                effect,
-            )
+            first_named = re.search(r"\b(?:its?|that)\b|~|\n", effect)
+            named = first_named and first_named[0] == "~"
             t.it = "This" if "~" in cost or effect.startswith("It ") or (others and named) else None
             if effect.startswith("It ") and not itself:
                 raise Refused("what is it")
@@ -6748,12 +6819,12 @@ class Parser(Card):
         if (found_forecast := forecast(self, line)) is not None:
             return found_forecast
         # The others are known by what was done rather than by "its additional cost".
-        if m := re.fullmatch(r"as an additional cost to cast this spell, you may (.+)", s):
+        if m := re.fullmatch(r"as an additional cost to cast this spell, you may ([^.]+)", s):
             found, zone = Text(self).cost(m[1][:1].upper() + m[1][1:])
             if zone != "Battlefield" or re.search(r"\bX\b", str(found)):
                 raise Refused(line)
             return [f'OptionalCost(name: "extra", cost: {listing(found)})']
-        if m := re.fullmatch(r"as an additional cost to cast this spell, (.+)", s):
+        if m := re.fullmatch(r"as an additional cost to cast this spell, ([^.]+)", s):
             found, zone = Text(self).cost(m[1][:1].upper() + m[1][1:])
             if zone != "Battlefield":
                 raise Refused(line)
@@ -7070,7 +7141,7 @@ class Parser(Card):
                 else:
                     body, more_x = self.spell(said, has_x)
                 if "word: Overload" in str(out) and (
-                    body.count("(what: ") != 1
+                    body.count("(what: [") != 1
                     or not re.match(r"\(targets: \[\(what: .+?\]\)\], ", body)
                     or re.search(r"\b(?:If|Slot|Controller|Owner|Power|Not\(Among)\(", body)
                 ):
