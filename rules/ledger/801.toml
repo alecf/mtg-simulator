@@ -206,7 +206,7 @@ hash = "2d699782d3a2"
 status = "implemented"
 code = [
   "crates/engine/src/eval.rs::about_players",
-  "crates/engine/src/eval.rs::refs",
+  "crates/engine/src/eval.rs::is_past",
   "crates/engine/src/reach.rs::is_out_of_reach",
   "crates/engine/src/resolve.rs::carry_out",
 ]
@@ -223,7 +223,7 @@ hash = "684606b797d2"
 status = "implemented"
 code = [
   "crates/engine/src/eval.rs::about_players",
-  "crates/engine/src/eval.rs::refs",
+  "crates/engine/src/eval.rs::is_past",
 ]
 tests = [
   "crates/cards/tests/rules/ranges.rs::coat_of_arms",

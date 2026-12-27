@@ -5,6 +5,7 @@
 //!
 //! - every option offered is accepted, and answers that break the rules of the
 //!   decision are refused without changing anything;
+//! - what is offered to be cast or activated can be paid for in some way;
 //! - an observation is the same for every state the player can't tell apart;
 //! - a clone, and a game saved and loaded, continue exactly like the original;
 //! - replaying the answers gives the same final state.
@@ -15,13 +16,14 @@ use crate::{
 };
 use mtg_engine::{
     Game,
-    decision::{Answer, Decision, Kind},
+    decision::{Answer, Choice, Decision, Kind, Reason},
     pairing::{Pair, Pairing},
     rng::Rng,
     types::{Entity, ObjId, PlayerId},
 };
 use rayon::prelude::*;
 use std::{
+    collections::BTreeSet,
     env, fs,
     hash::{DefaultHasher, Hash, Hasher},
     path::PathBuf,
@@ -130,6 +132,63 @@ fn difference(a: &str, b: &str) -> String {
     format!("{}\n--- and not ---\n{}", near(&a), near(&b))
 }
 
+/// How many answers are tried to find a way to pay for something.
+const TRIES: usize = 300;
+/// Of how many things that were offered a way to pay was looked for, and how often that was given up.
+static OFFERS: [AtomicU64; 2] = [AtomicU64::new(0), AtomicU64::new(0)];
+
+/// What could be answered while something is cast, the most promising first, and whether that is all.
+/// What takes everything back isn't among it.
+fn possible_answers(game: &Game, d: &Decision, rng: &mut Rng) -> (Vec<Answer>, bool) {
+    match &d.kind {
+        Kind::Choose { options, reverses } => {
+            let advice = game.payment_advice();
+            let first = advice.and_then(|a| options.iter().position(|o| *o == a));
+            let all = (0..options.len()).filter(|i| Some(*i) != first);
+            let all = first.into_iter().chain(all).filter(|i| Some(*i) != *reverses);
+            (all.map(Answer::Choose).collect(), true)
+        }
+        Kind::YesNo => (vec![Answer::YesNo(false), Answer::YesNo(true)], true),
+        Kind::Number { min, max } => {
+            let some = (*min..=*max).take(20).map(Answer::Number).collect();
+            (some, max - min < 20)
+        }
+        Kind::Select { from, min, max: 1, .. } if from.len() <= 20 => {
+            let none = (*min == 0).then_some(vec![]);
+            let one = from.iter().map(|e| vec![*e]);
+            (none.into_iter().chain(one).map(Answer::Select).collect(), true)
+        }
+        _ => ((0..6).map(|_| random_answer(d, rng)).collect(), false),
+    }
+}
+/// Whether there is a way to cast or activate this to the end, or `None` if that takes too long to
+/// find out. It tries what a player could do, so it is independent of how the engine decides what to
+/// offer. [CR 601.2, 601.2h, 734.1]
+fn can_be_finished(game: &Game, offered: Answer, rng: &mut Rng) -> Result<Option<bool>, String> {
+    let before = game.state_hash();
+    let mut seen = BTreeSet::new();
+    let mut open = vec![(game.clone(), offered)];
+    let mut complete = true;
+    for _ in 0..TRIES {
+        let Some((mut g, a)) = open.pop() else {
+            return Ok(complete.then_some(false));
+        };
+        g.submit(a.clone()).map_err(|e| format!("{a:?} was refused: {e}"))?;
+        let Some(d) = g.run().cloned() else { return Ok(Some(true)) };
+        let hash = g.state_hash();
+        if hash == before || !seen.insert(hash) {
+            continue;
+        }
+        if d.reason == Reason::Priority {
+            return Ok(Some(true));
+        }
+        let (all, every) = possible_answers(&g, &d, rng);
+        complete &= every;
+        open.extend(all.into_iter().rev().map(|a| (g.clone(), a)));
+    }
+    Ok(None)
+}
+
 /// The checks at one decision.
 fn check_decision(game: &mut Game, rng: &mut Rng) -> Result<(), String> {
     let d = game.decision().expect("a decision is pending").clone();
@@ -148,6 +207,20 @@ fn check_decision(game: &mut Game, rng: &mut Rng) -> Result<(), String> {
         let mut g = game.clone();
         g.submit(a.clone()).map_err(|e| format!("{a:?} was refused for {d:?}: {e}"))?;
         g.run();
+    }
+    if let (Reason::Priority, Kind::Choose { options, .. }) = (d.reason, &d.kind) {
+        for (i, c) in options.iter().enumerate() {
+            if !matches!(c, Choice::Cast(_) | Choice::CastAs { .. } | Choice::Activate { .. }) {
+                continue;
+            }
+            let found = can_be_finished(game, Answer::Choose(i), rng)?;
+            OFFERS[0].fetch_add(1, Relaxed);
+            OFFERS[1].fetch_add(found.is_none() as u64, Relaxed);
+            ensure(found != Some(false), || {
+                let seen = game.observe(d.player);
+                format!("{c:?} is offered, but there is no way to finish it: {seen:#?}")
+            })?;
+        }
     }
     // Somebody can concede at any time, and the others play on. [CR 104.3a, 800.4a]
     if game.players().len() > 2 {
@@ -292,6 +365,8 @@ pub fn check_many(
     });
     if env::var("MTG_ENDS").is_ok() {
         println!("ENDS {:016x}", ENDS.load(Relaxed));
+        let [offers, open] = OFFERS.each_ref().map(|n| n.load(Relaxed));
+        println!("a way to pay was looked for {offers} times, {open} of them for too long");
     }
     all
 }

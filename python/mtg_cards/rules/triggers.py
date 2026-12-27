@@ -1025,6 +1025,19 @@ def activates(t: Text, who: str, m: re.Match[str]) -> str:
     return f"Activates(who: {who}{with_what(what)})"
 
 
+@does(r"activate an ability of (an? (?!.*\bmana ability).+)")
+def activates_any(t: Text, who: str, m: re.Match[str]) -> str:
+    """A mana ability is one, too. [CR 605.1a]"""
+    if re.search(r"\b(?:card|source|that targets|activation)\b", m[1]):
+        raise Refused(m[0])
+    s = subject(t, m[1].removesuffix(" they control"))
+    # That it is theirs is what allows them to activate it, but for what anybody may.
+    if m[1].endswith(" they control"):
+        s.what.append("ControlledBy(TriggeringPlayer)")
+    t.it = None
+    return f"Activates(who: {who}, what: {listing(['In(Battlefield)', *s.what])}, mana: true)"
+
+
 @does(r"activate a loyalty ability of (.+)")
 def activates_loyalty(t: Text, who: str, m: re.Match[str]) -> str:
     s = subject(t, m[1])

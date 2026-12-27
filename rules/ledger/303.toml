@@ -112,11 +112,13 @@ code = [
   "crates/engine/src/decision.rs",
   "crates/engine/src/event.rs::hosts_of",
   "crates/engine/src/event.rs::settle_host",
+  "crates/engine/src/layers.rs::makes_aura",
   "crates/engine/src/replace.rs::enters_specially",
 ]
 tests = [
   "crates/cards/tests/rules/auras.rs::an_aura_enters_without_being_cast",
   "crates/cards/tests/rules/keeping.rs::tokens_that_are_attached",
+  "crates/cards/tests/rules/more_ways.rs::a_creature_that_comes_back_as_an_aura",
 ]
 
 ["303.4g"]
@@ -129,6 +131,7 @@ tests = [
   "crates/cards/tests/rules/auras.rs::an_aura_enters_without_being_cast",
   "crates/cards/tests/rules/conditional_combat.rs::an_aura_stays_in_hand",
   "crates/cards/tests/rules/keeping.rs::tokens_that_are_attached",
+  "crates/cards/tests/rules/more_ways.rs::a_creature_that_comes_back_as_an_aura",
 ]
 
 ["303.4h"]
