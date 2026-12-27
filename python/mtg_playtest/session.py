@@ -83,13 +83,20 @@ def card(o: Json, texts: Texts | None = None, images: Images | None = None) -> J
     line = " ".join(c["supertypes"] + c["types"])
     if c["subtypes"]:
         line += " — " + " ".join(c["subtypes"])
+    image, stand_in = None, False
+    if images and o["token"] and not o["face_down"]:
+        image, stand_in = images.token(o)
+    elif images and c["name"]:
+        image = images.path(c["name"])
     size = None if c["power"] is None else f"{c['power']}/{c['toughness']}"
     return {
         "id": o["id"],
         "owner": o["owner"],
         "name": c["name"] or ("Face-down card" if o["face_down"] else "Ability"),
         "text": says or "",
-        "image": images.path(c["name"]) if images and c["name"] else None,
+        "image": image,
+        # The picture is of another token, because this one was never printed.
+        "stand_in": stand_in,
         # It does more than the keywords and activated abilities below, and there is no text.
         "unknown": says is None
         and any(keyword_of(a) is None and variant(a)[0] != "Activated" for _, a in own),
@@ -331,6 +338,34 @@ class Session:
             zones += [p["hand"], p["graveyard"], p["sideboard"], [c for _, c in p["library"]]]
         return {o["id"]: o for zone in zones for o in zone}
 
+    def _makers(self, emblem: Json) -> list[str]:
+        """The cards of the deck that an emblem can come from."""
+        if emblem.get("maker"):
+            return [emblem["maker"]]
+        # The other parts of a card have their own names.
+        faces = [
+            f
+            for name in {*self.deck.main, *self.deck.commanders}
+            for f in (self.images.faces(name) if self.images else [name])
+        ]
+        return [n for n in faces if emblem["chars"]["abilities"] in emblems(printed(n) or [])]
+
+    def _markers(self, o: Json) -> list[Json]:
+        """What players have that is neither a card nor a counter, with whose it is and a picture."""
+        found = [("The Monarch", o["monarch"]), ("The Initiative", o["initiative"])]
+        found = [(name, p) for name, p in found if p is not None]
+        for i, p in enumerate(o["players"]):
+            found += [("City's Blessing", i)] * ("CitysBlessing" in p["designations"])
+            found += [("The Ring", i)] * bool(p["tempted"])
+            if p["speed"]:
+                found.append(("Max Speed" if p["speed"] == 4 else "Start Your Engines!", i))
+        if o["time"]:
+            found.append((o["time"], None))
+        return [
+            {"name": n, "player": p, "image": self.images.helper(n) if self.images else None}
+            for n, p in found
+        ]
+
     def view(self, player: int) -> Json:
         """Everything the page of this player gets. It is made only from their observation."""
         o = json.loads(self._game.observe(player))
@@ -343,9 +378,13 @@ class Session:
 
         zones = ("battlefield", "stack", "exile", "command", "phased_out")
         drawn = {z: draw(o[z]) for z in zones}
-        for c in drawn["command"]:
+        for c, seen in zip(drawn["command"], o["command"], strict=True):
             if c["name"] == "Ability":
                 c["name"] = "Emblem"
+                if self.images:
+                    c["image"] = self.images.emblem(self._makers(seen))
+            elif self.images and "Dungeon" in c["types"]:
+                c["image"] = self.images.helper(c["name"])
         for c in drawn["stack"]:
             # What an ability says, next to the name of its source.
             if c["id"] in on_stack:
@@ -393,6 +432,7 @@ class Session:
                 for p in o["players"]
             ],
             **drawn,
+            "markers": self._markers(o),
             "texts": self.texts.state if self.texts else "missing",
             "images": self.images.state if self.images else "off",
             "without_image": self.images.missing if self.images else [],
@@ -405,6 +445,16 @@ class Session:
             "auto_pay": self.auto_pay,
             "random_triggers": self.random_triggers,
         }
+
+
+def emblems(j: Json) -> list[Json]:
+    """The abilities of each emblem that these abilities can create."""
+    if isinstance(j, list):
+        return [e for x in j for e in emblems(x)]
+    if not isinstance(j, dict):
+        return []
+    own = [j["Emblem"]["abilities"]] if isinstance(j.get("Emblem"), dict) else []
+    return own + [e for x in j.values() for e in emblems(x)]
 
 
 def ability_of(source: Json | None, ability: Json, texts: Texts | None) -> str:
