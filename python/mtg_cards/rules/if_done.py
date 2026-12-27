@@ -256,6 +256,8 @@ def then_do(t: Text, when: str, text: str) -> list[str]:
     if when == "When":
         return reflexive(t, text)
     one_condition(text)
+    # Who did it isn't who does the rest: "If you do, ~ ..." names its own.
+    t.subject = t.same = None
     return t.effects(text + ".")
 
 
