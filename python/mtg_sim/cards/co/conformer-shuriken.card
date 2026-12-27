@@ -1,0 +1,17 @@
+// Conformer Shuriken | 19c1a3ee
+(name: "Conformer Shuriken", mana_cost: "{2}", supertypes: [Legendary], types: [Artifact], subtypes: ["Equipment"], abilities: [Static(what: [Among(Host(This))], does: [Gain([Triggered(when: Attacks(what: [This]), body: (targets: [(what: [Type(Creature), ControlledBy(Defender)])], effects: [Tap(Target(0)), If(cond: Compare(Power(Target(0)), Gt, Power(This)), then: [PutCounters(kind: "+1/+1", count: Sum([Power(Target(0)), Times(-1, Power(This))]), on: This)])]))])]), Named(word: Equip, cost: [Mana("{2}")])])
+
+- greater
+me: Hill Giant; Conformer Shuriken (on Hill Giant)
+opp: Craw Wurm; Memnite
+attack Hill Giant -> Craw Wurm
+= Craw Wurm tapped
+= Hill Giant 6/6
+= opp life 14
+
+- smaller
+me: Hill Giant; Conformer Shuriken (on Hill Giant)
+opp: Craw Wurm; Memnite
+attack Hill Giant -> Memnite
+= Memnite tapped
+= Hill Giant 3/3

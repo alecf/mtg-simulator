@@ -1,0 +1,25 @@
+// Court of Vantress | 8dfca322
+(name: "Court of Vantress", mana_cost: "{2}{U}{U}", types: [Enchantment], abilities: [Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [Take(who: You, title: Monarch)])), Triggered(when: Step(step: Upkeep, whose: You), body: (targets: [(what: [OneOf([Type(Enchantment), Type(Artifact)]), Other], min: N(0))], effects: [If(cond: Is(You, [Holds(Monarch)]), then: [If(cond: Exists([Among(Target(0))]), then: [May(then: [Create(token: CopyOf(of: Target(0)))])])], or_else: [If(cond: Exists([Among(Target(0))]), then: [May(then: [BecomeCopy(of: Target(0), except: [ThisAbility])])])])]))])
+
+- the monarch
+me: Mind Stone
+me hand: Court of Vantress
+cast Court of Vantress
+to my upkeep -> Mind Stone; yes
+= me board Court of Vantress; 2 Mind Stone
+
+- not
+me: Court of Vantress
+opp: Bonesplitter
+start: opp main
+to my upkeep -> Bonesplitter; yes
+= me board Bonesplitter
+to my upkeep -> opp's Bonesplitter; no
+= me board Bonesplitter
+
+- not chosen
+me: Court of Vantress
+opp: Bonesplitter
+start: opp main
+to my upkeep -> none
+= me board Court of Vantress

@@ -1,0 +1,18 @@
+// Teferi's Puzzle Box | abb5fc81
+(name: "Teferi's Puzzle Box", mana_cost: "{4}", types: [Artifact], abilities: [Triggered(when: Step(step: Draw, whose: Players), body: (effects: [Remember(slot: "many", value: HandSize(TriggeringPlayer)), Move(what: All([In(Hand), OwnedBy(TriggeringPlayer)]), to: Library, bottom: true), Draw(who: TriggeringPlayer, count: Stored("many"))]))])
+
+- mine
+me: Teferi's Puzzle Box
+me hand: Shock; Hill Giant
+me library: Memnite; Memnite; Ornithopter; Ornithopter; Craw Wurm
+to my main
+= me hand Memnite; Ornithopter; Ornithopter
+= me library 34
+
+- theirs
+me: Teferi's Puzzle Box
+me hand: Shock
+opp hand: Hill Giant
+to opp main
+= opp hand Wastes; Wastes
+= me hand Shock

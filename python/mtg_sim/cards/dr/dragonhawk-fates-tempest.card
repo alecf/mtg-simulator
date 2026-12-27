@@ -1,0 +1,20 @@
+// Dragonhawk, Fate's Tempest | e53a702c
+(name: "Dragonhawk, Fate's Tempest", mana_cost: "{3}{R}{R}", supertypes: [Legendary], types: [Creature], subtypes: ["Bird", "Dragon"], power: 5, toughness: 5, abilities: [Keyword(Flying), Triggered(when: AnyOf([Moves(what: [This], to: Battlefield), Attacks(what: [This])]), body: (effects: [Move(what: Top(count: Count(All([Type(Creature), ControlledBy(You), Power(Ge, N(4))]))), to: Exile, slot: "it"), Rules(rules: [MayPlay(what: Slot("it"))], until: NextStepOf(End, You)), Delayed(ability: (when: Step(step: End, whose: You), body: (effects: [Damage(to: Opponents, amount: Times(2, Count(All([In(Exile), Among(Slot("it"))]))))])))]))])
+
+- two of three
+me: Air Elemental; Craw Wurm; Hill Giant
+me hand: Dragonhawk, Fate's Tempest
+me library: Memnite; Shock; Divination; Mind Stone
+cast Dragonhawk, Fate's Tempest
+= me exile Divination; Memnite; Shock
+cast Memnite
+to my end
+= opp life 16
+= me cant cast Shock
+
+- attacking
+me: Dragonhawk, Fate's Tempest
+me library: Memnite; Shock
+attack Dragonhawk, Fate's Tempest
+= me exile Memnite
+= opp life 15

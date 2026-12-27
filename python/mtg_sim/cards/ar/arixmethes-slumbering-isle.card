@@ -1,0 +1,28 @@
+// Arixmethes, Slumbering Isle | eeea7a89
+(name: "Arixmethes, Slumbering Isle", mana_cost: "{2}{G}{U}", supertypes: [Legendary], types: [Creature], subtypes: ["Kraken"], power: 12, toughness: 12, abilities: [Replace(would: Enter(), does: [Tapped, Counters(kind: "slumber", count: N(5))]), Static(what: [This], only_if: Compare(Counters("slumber", This), Ge, N(1)), does: [CardTypes(types: [Land])]), Triggered(when: Casts(who: You), body: (effects: [May(then: [RemoveCounters(kind: "slumber", count: N(1), from: This)])])), Activated(cost: [Tap], body: (effects: [AddMana([Green, Blue])]))])
+
+- asleep
+me hand: Arixmethes, Slumbering Isle; Shock
+cast Arixmethes, Slumbering Isle
+= Arixmethes, Slumbering Isle tapped
+= Arixmethes, Slumbering Isle slumber 5
+= Arixmethes, Slumbering Isle is Land
+= Arixmethes, Slumbering Isle isnt Creature
+cast Shock -> opp
+= Arixmethes, Slumbering Isle slumber 4
+
+- the last one
+me: Arixmethes, Slumbering Isle (slumber 1)
+me hand: Shock; Shock
+cast Shock -> opp; no
+= Arixmethes, Slumbering Isle isnt Creature
+cast Shock -> opp
+= Arixmethes, Slumbering Isle 12/12
+= Arixmethes, Slumbering Isle isnt Land
+
+- for mana
+me: Arixmethes, Slumbering Isle (slumber 1)
+me lands: 1 Swamp
+me hand: Trygon Predator
+cast Trygon Predator -> no
+= me board Arixmethes, Slumbering Isle; Trygon Predator

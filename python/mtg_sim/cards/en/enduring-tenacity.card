@@ -1,0 +1,13 @@
+// Enduring Tenacity | 64b42420
+(name: "Enduring Tenacity", mana_cost: "{2}{B}{B}", types: [Enchantment, Creature], subtypes: ["Snake", "Glimmer"], power: 4, toughness: 3, abilities: [Triggered(when: GainsLife(who: You), body: (targets: [(what: [Opponent])], effects: [LoseLife(who: Target(0), amount: TriggeringAmount)])), Triggered(when: Moves(what: [This], from: Battlefield, to: Graveyard), only_if: Is(This, [Type(Creature)]), body: (effects: [Move(what: Now(This), to: Battlefield, under: Owner, being: [CardTypes(types: [Enchantment])])]))])
+
+- it comes back without being a creature
+me: Enduring Tenacity
+me hand: Murder; Disenchant
+cast Murder -> Enduring Tenacity
+= me board Enduring Tenacity
+= Enduring Tenacity is Enchantment
+= Enduring Tenacity isnt Creature
+cast Disenchant
+= me board none
+= me graveyard Disenchant; Enduring Tenacity; Murder

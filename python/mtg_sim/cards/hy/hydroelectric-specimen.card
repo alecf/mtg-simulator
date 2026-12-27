@@ -1,0 +1,20 @@
+// Hydroelectric Specimen | 34e8ffeb
+(name: "Hydroelectric Specimen", mana_cost: "{2}{U}", types: [Creature], subtypes: ["Weird"], power: 1, toughness: 4, abilities: [Keyword(Flash), Triggered(when: Moves(what: [This], to: Battlefield), body: (targets: [(what: [In(Stack), Spell, OneOf([Type(Instant), Type(Sorcery)]), TargetCount(Eq, 1)])], effects: [May(then: [ChangeTargets(what: Target(0), how: All, to: This)])]))], other: Modal(name: "Hydroelectric Laboratory", types: [Land], abilities: [Replace(would: Enter(), does: [First([MayPay(cost: [Life(N(3))], or_else: [Change([Tapped])])])]), Activated(cost: [Tap], body: (effects: [AddMana([Blue])]))]))
+
+- to it
+me: Hill Giant
+me hand: Hydroelectric Specimen
+opp hand: Lightning Bolt
+opp cast Lightning Bolt -> Hill Giant ...
+cast Hydroelectric Specimen -> yes
+= me board Hill Giant; Hydroelectric Specimen
+= me life 20
+= opp graveyard Lightning Bolt
+
+- declined
+me: Memnite
+me hand: Hydroelectric Specimen
+opp hand: Shock
+opp cast Shock -> Memnite ...
+cast Hydroelectric Specimen -> no
+= me board Hydroelectric Specimen
