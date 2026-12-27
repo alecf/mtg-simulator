@@ -193,6 +193,40 @@ def rule(pattern: str) -> Callable[[Rule], Rule]:
     return add
 
 
+#: Only one player at a time can decide something. `rules/persons.py` knows how all of them do.
+ONE_DECIDES = re.compile(
+    r"\b(?:Choose|ChooseWord|ChooseNumber|May|MayPay|AddManaOf)\("
+    r"(?:must: true, )?who: (?:Players|Opponents|OpponentsOf|All|Each)\b"
+)
+
+#: Rules that take a clause apart into others, tried where no rule knows it as a whole.
+LAST: list[tuple[re.Pattern[str], Rule]] = []
+
+
+def last_rule(pattern: str) -> Callable[[Rule], Rule]:
+    """Like `rule`, but tried after all others."""
+    compiled = re.compile(pattern)
+
+    def add(f: Rule) -> Rule:
+        LAST.append((compiled, f))
+        return f
+
+    return add
+
+
+#: What players do.
+VERBS = re.findall(
+    r"\w+",
+    """add discard sacrifice create lose gain mill exile put return tap untap reveal pay choose
+    get become take skip surveil investigate proliferate cast play look destroy flip roll vote
+    separate manifest cloak control win populate attach move remove distribute double exchange
+    repeat incubate amass learn discover venture goad detain face transform regenerate note own
+    copy scry search draw shuffle counter end bolster support clash explore connive blight
+    fateseal airbend earthbend prevent start skip pass turn""",
+)
+#: "Draw a card", without who does it.
+DO_IT = re.compile(rf"(?:{'|'.join(VERBS)})\b")
+
 #: What can go on after a comma: one more thing that the same player does.
 LISTED = re.compile(r"(?:reveal|put|exile|attach|shuffle|discard|draw|lose|gain|return)(?:e?s)? ")
 
@@ -384,6 +418,8 @@ class Text:
     when: str = ""
     #: The cards that were looked at, found, or moved: see `rules/library.py`.
     seen: Any = None
+    #: Whether somebody else can be the subject of only one sentence, see `rules/persons.py`.
+    alone: bool = False
     #: What the cost was paid with: "sacrificed", for "the sacrificed creature", and that cost.
     paid_for: dict[str, str] = field(default_factory=dict)
 
@@ -798,6 +834,14 @@ class Text:
                 if sep in (" and ", ", and ") and re.match(r"[^.]*\bunless\b", rest):
                     raise Refused(text)  # Perhaps only if both aren't to happen.
                 found = state.clause(clause)
+                if (
+                    not sep.startswith(".")
+                    and found
+                    and found[-1].startswith(("May(", "MayPay("))
+                    and DO_IT.match(rest)
+                    and not re.match(r"put (?:it|them|that card|those cards) back\b", rest)
+                ):
+                    raise Refused(text)  # Both, or nothing.
                 state.gone |= any(f.startswith(LEAVES) for f in found)
                 state.unclear |= any(f.startswith(OTHERS) for f in found)
                 state.mentioned(clause, sep)
@@ -842,13 +886,16 @@ class Text:
             self.unclear = True
 
     def clause(self, text: str) -> list[str]:
-        for t in {text: 0, text[:1].lower() + text[1:]: 0}:
-            for pattern, f in EFFECTS:
+        both = {text: 0, text[:1].lower() + text[1:]: 0}
+        for t, rules in [(t, EFFECTS) for t in both] + [(t, LAST) for t in both]:
+            for pattern, f in rules:
                 if m := pattern.fullmatch(t):
                     state = deepcopy(self)
                     try:
                         found = f(state, m)
                     except Refused:
+                        continue
+                    if ONE_DECIDES.search(str(found)):
                         continue
                     self.__dict__.update(state.__dict__)
                     return found
@@ -2949,16 +2996,32 @@ def attach(t: Text, m: re.Match[str]) -> list[str]:
     return [f"Attach(to: {t.target(m[2])})"]
 
 
-@rule(r"you may (.+?)\. If you do, (.+)")
-def may_if(t: Text, m: re.Match[str]) -> list[str]:
-    cost = m[1].removeprefix("pay ") if re.fullmatch(rf"pay {MANA}", m[1]) else m[1]
-    if not re.match(r"(?:sacrifice|discard|pay|\{)", cost) or "{X}" in cost:
-        raise Refused("it may not be possible")
-    paid, zone = t.cost(cost[:1].upper() + cost[1:])
-    if zone != "Battlefield":
-        raise Refused(m[1])
-    then = t.effects(m[2] + ".")
-    return [f"MayPay(cost: {listing(paid)}, then: {listing(then)})"]
+#: Words for what the sentences before were about.
+ABOUT_IT = re.compile(
+    r"\b(?:it|its|that|those|them|they|their|this way|(?:the|a) cop(?:y|ies)|the tokens?|the rest|the others?|"
+    r"the (?:sacrificed|discarded|exiled|returned|revealed|tapped|milled))\b",
+    re.I,
+)
+
+
+def sentences(text: str) -> list[str]:
+    """Those of an ability in quotes belong to it."""
+    out: list[str] = []
+    for s in re.split(r'(?<=\.) |(?<=\.") ', text):
+        if out and out[-1].count('"') % 2:
+            out[-1] += " " + s
+        else:
+            out.append(s)
+    return out
+
+
+def one_condition(text: str) -> None:
+    """Whether all of these sentences are about "if you do": the later ones have to say so."""
+    for s in sentences(text)[1:]:
+        if not ABOUT_IT.search(s) or re.match(
+            r"(?:If (?:you|they|that player) (?:do|don't)|Otherwise)\b", s
+        ):
+            raise Refused(f"when to do this: {s!r}")
 
 
 @rule(r"you may have (~|it) deal (.+)")
@@ -5828,27 +5891,11 @@ def reflexive(t: Text, text: str) -> str:
     return f"Reflexive(body: {Text(t.cards).body(text + '.')})"
 
 
-@rule(r"you may ((?:sacrifice|discard|exile|pay) [^.]+)\. When you do, (.+)")
-def may_when(t: Text, m: re.Match[str]) -> list[str]:
-    paid = own_cost(t, m[1])
-    return [f"MayPay(cost: {listing(paid)}, then: [{reflexive(t, m[2])}])"]
-
-
 def own_cost(t: Text, text: str) -> list[str]:
     paid, zone = t.cost(text[:1].upper() + text[1:])
     if zone != "Battlefield" or re.search(r"\bX\b", str(paid)):
         raise Refused(text)
     return paid
-
-
-@rule(r"you may (exile [^.]+ from your graveyard)\. If you do, (.+)")
-@rule(r"((?:sacrifice|discard) [^.]+)\. If you do, (.+)")
-def if_done(t: Text, m: re.Match[str]) -> list[str]:
-    if re.search(REFERS, m[2]) or t.targets:
-        raise Refused(f"what it is about: {m[2]!r}")
-    must = "" if m[0].startswith("you may") else "must: true, "
-    paid = own_cost(t, m[1])
-    return [f"MayPay({must}cost: {listing(paid)}, then: {listing(t.effects(m[2] + '.'))})"]
 
 
 @rule(r"if ([^.]+?), ([^.]+)\. Otherwise, (.+)")
