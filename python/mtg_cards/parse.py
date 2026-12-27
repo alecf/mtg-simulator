@@ -372,6 +372,8 @@ class Text:
     chosen_color: bool = False
     #: What it triggers on, if it does.
     when: str = ""
+    #: What the cost was paid with: "sacrificed", for "the sacrificed creature", and that cost.
+    paid_for: dict[str, str] = field(default_factory=dict)
 
     # ---- What things are ----
 
@@ -3534,6 +3536,42 @@ def no_article(p: str) -> str:
     return re.sub(r"^an? ", "", p)
 
 
+#: What a cost does to what it is paid with.
+DONE_TO = {
+    "Sacrifice": "sacrificed", "Discard": "discarded", "Exile": "exiled", "Reveal": "revealed",
+    "TapUntapped": "tapped", "Return": "returned",
+}  # fmt: skip
+
+
+def paid_things(costs: list[str]) -> dict[str, str]:
+    """What can be called "the sacrificed creature": those of the only cost that does that."""
+    words = [DONE_TO.get(c.partition("(")[0]) for c in costs]
+    return {
+        word: c
+        for word, c in zip(words, costs, strict=True)
+        if word and words.count(word) == 1 and "This]" not in c
+    }
+
+
+def with_slots(costs: str, body: str) -> str:
+    """The costs, with the slots that the rest asks about."""
+    for verb, word in DONE_TO.items():
+        if f'Slot("{word}")' in body and (m := re.search(rf"\b{verb}\(what: ", costs)):
+            end = closing(costs, m.start() + len(verb))
+            costs = f'{costs[:end]}, slot: "{word}"{costs[end:]}'
+    return costs
+
+
+def closing(text: str, at: int) -> int:
+    """Where the bracket that opens here is closed."""
+    depth = 0
+    for i, c in enumerate(text[at:], at):
+        depth += (c in "([") - (c in ")]")
+        if depth == 0:
+            return i
+    raise ValueError(text)
+
+
 def after_you(cost: str) -> str:
     """ "[You] pay {2}, "[you] discard a card": the way it is written as a cost."""
     # Only of mana is it not said there that it is paid.
@@ -6238,6 +6276,7 @@ class Parser:
         else:
             effect, extra = limits(t, effect)
         paid, zone = t.cost(cost)
+        t.paid_for = paid_things(paid)
         returning = {
             "Return this card from your graveyard to your hand.": "Move(what: This, to: Hand)",
             "Return this card from your graveyard to the battlefield.": "Move(what: This, to: Battlefield)",
@@ -6279,7 +6318,7 @@ class Parser:
         if paid == ['Mana("{0}")'] and "CardTypes(" in body:
             # The engine gets slower with each one, and random players do it again and again.
             raise Refused(f"free changes of type: {line}")
-        return [f"Activated(cost: {listing(paid)}, {where}{extra}body: {body})"]
+        return [f"Activated(cost: {with_slots(listing(paid), body)}, {where}{extra}body: {body})"]
 
     @open_to_more
     def static(self, line: str) -> list[str]:
@@ -6409,6 +6448,7 @@ class Parser:
             found, zone = Text(self).cost(m[1][:1].upper() + m[1][1:])
             if zone != "Battlefield":
                 raise Refused(line)
+            self.additional += found
             return [f"AdditionalCost({listing(found)})"]
         if m := re.fullmatch(r"this spell costs (\{\d+\}) less to cast for each (.+)", s):
             return [
@@ -6647,6 +6687,7 @@ class Parser:
         self.card_x = has_x = has_x or bool(WITH_X.search(text))
         self.morph_x = bool(re.search(r"^(?:Morph|Megamorph|Disguise) \S*\{X\}", text, re.M))
         turned_x = False
+        self.additional: list[str] = []
         for line in lines:
             before = len(out)
             self.why = None
@@ -6717,6 +6758,7 @@ class Parser:
                 ):
                     raise Refused("what overload changes")
                 used_x |= more_x
+                out = [with_slots(x, body) if x.startswith("AdditionalCost(") else x for x in out]
                 out.insert(at, "Spell" + body)
             except Refused as e:
                 out.insert(at, self.hole("\n".join(said), e))
@@ -6731,7 +6773,7 @@ class Parser:
 
     def spell(self, said: list[str], has_x: bool) -> tuple[str, bool]:
         """What it does, and whether that has to do with X."""
-        t = Text(self, has_x=has_x, spell=True)
+        t = Text(self, has_x=has_x, spell=True, paid_for=paid_things(self.additional))
         if any("\n" in s for s in said):
             if len(said) > 1:
                 raise Refused("modes and more")
