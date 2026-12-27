@@ -1102,6 +1102,8 @@ pub struct Turn {
     pub(crate) defending: Option<PlayerId>,
     /// 1 for the first turn of the game; 0 while the game is being set up.
     pub number: u32,
+    #[serde(default)]
+    pub(crate) rounds: crate::rounds::Rounds,
     /// [CR 102.1]
     pub active: PlayerId,
     /// Who took the first turn of the game.
@@ -1211,6 +1213,7 @@ impl Turn {
             postponed: vec![],
             ignored: vec![],
             number: 0,
+            rounds: Default::default(),
             active: player,
             starting: player,
             step: Step::Untap,
