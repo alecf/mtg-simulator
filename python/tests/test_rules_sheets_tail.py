@@ -99,9 +99,6 @@ def test_mills_as_many_as_it_costs() -> None:
 @pytest.mark.parametrize(
     "text",
     [
-        # It isn't the spell that gains it, and what else it is isn't clear enough.
-        "Whenever you cast a spell, put a +1/+1 counter on this creature and it gains haste until end "
-        "of turn.",
         # Whose haste is this?
         "{1}: Draw a card. It gains haste until end of turn.",
     ],

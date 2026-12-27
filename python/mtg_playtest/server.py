@@ -16,7 +16,7 @@ from mtg_sim import library
 from .decks import read
 from .images import Fetch, Images, fetch
 from .oracle import Texts
-from .session import Session
+from .session import Automations, Session
 from .translate import add
 
 #: The seat that the browser plays. For two players, a secret link for each seat would say which.
@@ -29,6 +29,8 @@ class App:
         #: Those of the deck being played. They go when another one comes.
         self.images: Images | None = None
         self.session: Session | None = None
+        #: They stay for other decks.
+        self.automations = Automations()
         self.lock = threading.Lock()
 
     def handle(self, action: str, data: dict[str, Any]) -> dict[str, Any]:
@@ -49,7 +51,11 @@ class App:
                     # The opponent's cards are Wastes.
                     pictured = dict.fromkeys([*deck.commanders, *deck.main, "Wastes"])
                     images = Images({n: deck.printings.get(n) for n in pictured}, self.get)
-                self.session = Session(deck, texts=self.texts, images=images)
+                # The page remembers them when this program has ended.
+                self.automations = self.automations.but(data.get("automations") or {})
+                self.session = Session(
+                    deck, texts=self.texts, images=images, automations=self.automations
+                )
                 if self.images:
                     self.images.close()
                 self.images = images
@@ -74,11 +80,8 @@ class App:
                 case "restart":
                     s.restart(same_shuffle=bool(data.get("same_shuffle")))
                 case "settings":
-                    s.configure(
-                        stop_always=bool(data["stop_always"]),
-                        auto_pay=bool(data["auto_pay"]),
-                        random_triggers=bool(data["random_triggers"]),
-                    )
+                    s.configure(**{k: bool(v) for k, v in data.items()})
+                    self.automations = s.automations
                 case _:
                     raise ValueError(f"no action {action}")
             made = library.cards.keys() & {*s.deck.main, *s.deck.commanders}

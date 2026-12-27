@@ -41,6 +41,7 @@ tests = [
   "crates/cards/tests/rules/face_down.rs::turning_down",
   "crates/cards/tests/rules/fine_points.rs::a_token_turned_face_down",
   "crates/cards/tests/rules/fine_points.rs::the_order_of_face_down_cards",
+  "python/tests/test_rules_statics_last.py::test_all_others_face_down",
 ]
 
 ["708.2b"]
@@ -143,6 +144,7 @@ tests = [
   "crates/cards/tests/rules/face_down.rs::turning_down",
   "crates/cards/tests/rules/face_down.rs::what_stays",
   "crates/cards/tests/rules/face_down.rs::zoetic_cavern",
+  "python/tests/test_rules_statics_last.py::test_an_aura_that_was_a_creature",
 ]
 
 ["708.9"]
