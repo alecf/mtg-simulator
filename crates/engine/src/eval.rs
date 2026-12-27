@@ -227,11 +227,15 @@ impl Game {
     /// when it is needed. [CR 115.10, 115.10a]
     pub(crate) fn refs(&self, r: &Ref, s: &Scope) -> Vec<Entity> {
         let mut out = self.all_refs(r, s);
+        // Cards of a library that was shuffled or arranged since are other objects now. [CR 701.20d]
+        out.retain(|e| e.object().is_none_or(|o| self.object(o).is_some()));
         for e in &mut out {
             if let Entity::Object(o) = e {
                 *o = self.follow(*o);
             }
         }
+        // Not cards that were shuffled since, or put back in an order that others don't know.
+        out.retain(|e| e.object().is_none_or(|o| self.object(o).is_some()));
         // [CR 604.7] What it is an ability of may still be entering. [CR 614.12]
         if s.of_static {
             let there = |o| o == s.source || self.present(o).is_some();
@@ -245,7 +249,7 @@ impl Game {
     }
     /// Where effects that refer to this find it. [CR 400.7k]
     fn follow(&self, mut o: ObjId) -> ObjId {
-        while let Some(d) = self.obj(o).departed.as_ref().filter(|d| d.followed)
+        while let Some(d) = self.object(o).and_then(|o| o.departed.as_ref()).filter(|d| d.followed)
             && let Some(now) = d.became
         {
             o = now;
