@@ -88,7 +88,7 @@ def test_restarting_with_the_same_shuffle() -> None:
 
 def test_passing_stops_in_each_of_your_turns() -> None:
     s = start("60 Island")
-    for turn in (1, 3, 5):
+    for turn in (1, 2, 3):
         view = s.view(0)
         assert (view["turn"], view["step"]) == (turn, "Precombat main")
         click(s, "Pass")

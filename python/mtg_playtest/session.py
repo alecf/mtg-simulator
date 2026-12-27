@@ -87,6 +87,8 @@ PLACES = {
     "End": "end step",
     "Cleanup": "end of turn",
 }
+#: The questions about paying mana that the engine's `autotap` can answer.
+PAYING = ("ManaAbilities", "SpendMana", "ManaColor", "HowToPay")
 #: What can turn out in several ways that nobody knows before.
 CHANCE = {"Shuffle", "Reveal", "Mill", "FlipCoin", "Coin", "RollDice", "Die", "PlanarDie"}
 #: So many answers are given without asking before somebody is asked again, whatever the settings say.
@@ -300,7 +302,7 @@ class Session:
             return self._everything(d, [])
         if kind != "Choose":
             return None
-        if does.autotap and reason in ("ManaAbilities", "SpendMana", "ManaColor"):
+        if does.autotap and reason in PAYING:
             return self._game.autotap()
         options: list[Json] = value["options"]
         if does.random_triggers and reason == "TriggerOrder":
@@ -313,7 +315,8 @@ class Session:
 
     def _stops(self, d: Json, options: list[Json]) -> bool:
         """Whether to ask what to do with priority: if there is something to do besides making mana,
-        in a main phase, once creatures attack, or about what others do. The engine offers only what can be paid."""
+        in a main phase, once creatures attack, or about what others do. The engine offers only what
+        can be paid."""
         me = d["decider"]
         view = json.loads(self._game.observe(me))
         cards = self._cards(view)
@@ -386,6 +389,8 @@ class Session:
         if d["reason"] == "HandSize":
             return f"{first} to discard"
         place = "combat" if variant(d["kind"])[0] == "Attack" else PLACES[there["step"]]
+        if attacks and there["step"] == "DeclareAttackers" and there["turn"] == view["turn"]:
+            return "Attack with everything"
         if there["turn"] == view["turn"]:
             return first if there["step"] == view["step"] else f"{first} to {place}"
         whose = "your" if there["active"] == me else "opponent's"
