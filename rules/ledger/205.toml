@@ -128,12 +128,14 @@ hash = "59baebfbe36b"
 status = "implemented"
 code = [
   "crates/engine/src/layers.rs::first_to_apply",
+  "crates/engine/src/layers.rs::fits_whatever_it_was",
   "crates/engine/src/layers.rs::footprint",
   "crates/engine/src/layers.rs::parts",
   "crates/engine/src/layers.rs::set_subtypes",
   "crates/engine/src/types.rs::fits",
 ]
 tests = [
+  "crates/cards/tests/rules/layer_corners.rs::a_turtle_again_and_again",
   "crates/cards/tests/rules/layer_corners.rs::every_creature_type",
   "crates/cards/tests/rules/upheaval.rs::a_creature_is_no_forest",
   "crates/cards/tests/rules/upheaval.rs::a_land_is_no_vampire",

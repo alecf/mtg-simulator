@@ -419,17 +419,20 @@ impl Game {
     /// Being double-faced isn't one of these. [CR 712.6d, 707.8, 716.2b, 719.2a, 721.2b]
     /// A copy of something that is another side of a card is that side. [CR 716.3c, 719.3c, 719.3d, 721.3c]
     pub(crate) fn copiable(&self, id: ObjId) -> Chars {
+        let base = (**self.copiable_base(id)).clone();
+        let other = base.other.filter(|s| !s.layout.is_double_faced());
+        Chars { since: 0, designations: Designations::EMPTY, other, ..base }
+    }
+    /// The same but for a few things that copies don't have. Its abilities are all there.
+    pub(crate) fn copiable_base(&self, id: ObjId) -> &Arc<Chars> {
         let o = self.obj(id);
         let whole = self.ordinary_chars(o);
-        let base = match (&o.face_down, &o.copiable) {
+        match (&o.face_down, &o.copiable) {
             (Some(f), _) => &f.chars,
             // Also of a spell that is one half. [CR 709.5b]
             (None, None) if whole.other.as_ref().is_some_and(|s| s.layout == Layout::Room) => whole,
             _ => self.before_status(o),
-        };
-        let base = (**base).clone();
-        let other = base.other.filter(|s| !s.layout.is_double_faced());
-        Chars { since: 0, designations: Designations::EMPTY, other, ..base }
+        }
     }
     /// What a token or another copy is made with, if it is made as a copy of this: both faces if
     /// it is double-faced, with the same one up. `change` is what comes after "except".

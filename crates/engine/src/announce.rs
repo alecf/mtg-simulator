@@ -2862,6 +2862,10 @@ impl Game {
                 let mine = self.controlled_by(p).filter(|o| !self.obj(*o).tapped && ok(o));
                 mine.collect()
             }
+            // "Exile this card from your graveyard": wherever its ability works. [CR 113.6m]
+            _ if pick.what == [Filter::This] => {
+                Some(s.source).filter(|o| self.present(*o).is_some() && ok(o)).into_iter().collect()
+            }
             _ => {
                 let v = self.find(&pick.what, s).into_iter().filter_map(Entity::object);
                 v.filter(ok).collect()

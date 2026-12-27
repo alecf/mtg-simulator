@@ -548,7 +548,7 @@ def blame(e: BaseException, steps: int, last: Sequence[str]) -> str:
 
 #: What a text says that is made of the engine's data because there were no words for it.
 ODD = re.compile(
-    r'[{\[]"|\bNone\b|null|\b[a-z]+[A-Z][a-z]|^\s*$|^(?:Mode|Option|Pile|Ability) \d+$|^Ability$'
+    r'[{\[]"|\bNone\b|\bnull\b|\b[a-z]+[A-Z][a-z]|^\s*$|^(?:Mode|Option|Pile|Ability) \d+$|^Ability$'
 )
 
 

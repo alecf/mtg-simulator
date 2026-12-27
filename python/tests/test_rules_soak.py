@@ -35,6 +35,23 @@ def test_an_equipment_stays_the_same_object() -> None:
     assert "Now(This)" not in meaning(text, "Artifact — Equipment")
 
 
+def test_who_gets_a_counter_when_a_victim_dies() -> None:
+    # Vampiric Embrace put it on the creature that had died.
+    name = new(
+        "Test Embrace",
+        "Enchant creature\nWhenever a creature dealt damage by enchanted creature this turn dies, "
+        "put a +1/+1 counter on that creature.",
+        "Enchantment — Aura",
+    )
+    play(f"""
+      me: Hill Giant; {name} (on Hill Giant)
+      opp: Runeclaw Bear
+      attack Hill Giant | Runeclaw Bear blocks Hill Giant
+      to main2
+      = Hill Giant +1/+1 1
+    """)
+
+
 # ---- The program itself ----
 
 
@@ -63,3 +80,27 @@ def test_it_is_the_card_in_the_graveyard() -> None:
     )
     assert "Move(what: This, to: Hand)" in ron
     assert "Triggering" not in ron
+
+
+def test_an_ability_that_exiles_its_card_from_the_graveyard() -> None:
+    # 69 cards could never pay for it.
+    play("""
+      me graveyard: Trustworthy Scout
+      me library: Trustworthy Scout
+      activate Trustworthy Scout -> Trustworthy Scout
+      = me hand Trustworthy Scout
+      = me exile Trustworthy Scout
+    """)
+
+
+def test_each_other_player() -> None:
+    # "Not you" alone fits no player at all.
+    text = (
+        "At the beginning of each other player's draw step, that player draws an additional card."
+    )
+    name = new("Test Well", text, "Enchantment")
+    play(f"""
+      me: {name}
+      to opp main
+      = opp library 28
+    """)

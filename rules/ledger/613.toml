@@ -486,6 +486,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/layer_corners.rs::a_chain_of_three",
+  "crates/cards/tests/rules/layer_corners.rs::a_turtle_again_and_again",
   "crates/cards/tests/rules/layer_corners.rs::depending_on_colors",
   "crates/cards/tests/rules/layer_corners.rs::depending_on_existence",
   "crates/cards/tests/rules/layer_corners.rs::depending_on_power",

@@ -418,3 +418,27 @@ fn attacking_tokens_and_curses() {
     }
     assert_eq!((resolved, s.game.turn().attackers.len()), (2, 2));
 }
+
+// "Whenever an attacking creature you control or a blocking creature an opponent controls dies":
+// it has left combat by then, so the ability looks back. [CR 603.10a, 506.4]
+#[test]
+fn what_died_was_attacking() {
+    let cards = r#"[(name: "Mourner", types: [Enchantment], abilities: [
+        Triggered(when: Moves(what: [Type(Creature), OneOf([
+            AllOf([Attacking, ControlledBy(You)]), AllOf([Blocking, ControlledBy(Opponents)]),
+        ])], from: Battlefield, to: Graveyard), body: (effects: [
+            GainLife(who: You, amount: N(1)),
+        ])),
+    ])]"#;
+    for (mine, theirs) in [("Runeclaw Bear", "Craw Wurm"), ("Craw Wurm", "Runeclaw Bear")] {
+        let mine_too = format!("Mourner; Memnite; {mine}");
+        let mut s = scene_with(cards, &mine_too, theirs)
+            .hand(A, "Farewell")
+            .start(A, PrecombatMain);
+        // It doesn't attack.
+        s.cast_at(A, "Farewell", "Memnite").resolve();
+        assert_eq!((s.stack().len(), s.life(A)), (0, 20));
+        s.attack(&[mine]).block(&[(theirs, mine)]).to(PostcombatMain);
+        assert_eq!(s.life(A), 21, "{mine}");
+    }
+}

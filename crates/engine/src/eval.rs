@@ -1120,6 +1120,12 @@ impl Game {
         filters.iter().all(|f| self.quality(e, f, s))
     }
 
+    /// How it attacks, or did when it left the battlefield. [CR 603.10a, 608.2h]
+    fn attacks_of(&self, id: ObjId) -> impl Iterator<Item = &Attacker> {
+        let all = self.turn.attackers.iter().chain(&self.turn.fell_attacking);
+        all.filter(move |a| a.obj == id)
+    }
+
     fn quality(&self, e: Entity, f: &Filter, s: &Scope) -> bool {
         match f {
             Filter::OneOf(v) => return v.iter().any(|f| self.quality(e, f, s)),
@@ -1298,19 +1304,21 @@ impl Game {
                 .into_iter()
                 .filter_map(Entity::object)
                 .any(|o| o != id && self.band(o).contains(&id)),
-            Filter::Attacking => self.turn.attackers.iter().any(|a| a.obj == id),
-            Filter::Blocking => self.turn.blockers.contains(&id),
+            Filter::Attacking => self.attacks_of(id).next().is_some(),
+            Filter::Blocking => {
+                self.turn.blockers.contains(&id) || self.turn.fell_blocking.contains(&id)
+            }
             Filter::ChosenToAttack => self.is_chosen_to_attack(id),
             Filter::SummoningSick => self.is_summoning_sick(id),
             Filter::Paired => o.paired.is_some(),
             Filter::AttackingWhom(r) => {
                 let whom = self.refs(r, s);
                 let at = |t: Entity| whom.contains(&t);
-                self.turn.attackers.iter().any(|a| a.obj == id && a.target.is_some_and(at))
+                self.attacks_of(id).any(|a| a.target.is_some_and(at))
             }
             Filter::Blocked | Filter::Unblocked => {
                 let blocked = Some(*f == Filter::Blocked);
-                self.turn.attackers.iter().any(|a| a.obj == id && a.blocked == blocked)
+                self.attacks_of(id).any(|a| a.blocked == blocked)
             }
             Filter::BlockedByWhat(r) => {
                 let what = self.refs(r, s);
