@@ -3,6 +3,7 @@
 What is expected here was written from the text and the rules, not from the definitions.
 """
 
+import re
 from collections.abc import Sequence
 from typing import Any
 
@@ -862,9 +863,6 @@ def test_what_is_done_to_a_card_that_was_moved() -> None:
 @pytest.mark.parametrize(
     "text",
     [
-        # When is that decided?
-        "Whenever another creature dies, you may return it to its owner's hand at the beginning "
-        "of the next end step.",
         # "When you do" is about then.
         "When this creature enters, put a creature card from your hand onto the battlefield. At "
         "the beginning of the next end step, put it on the bottom of your library. When you do, "
@@ -874,6 +872,15 @@ def test_what_is_done_to_a_card_that_was_moved() -> None:
 def test_refused_later(text: str) -> None:
     with pytest.raises(Refused):
         meaning(text, "Creature")
+
+
+def test_what_you_may_do_later_is_decided_then() -> None:
+    ron = meaning(
+        "Whenever another creature dies, you may return it to its owner's hand at the beginning "
+        "of the next end step.",
+        "Creature",
+    )
+    assert re.search(r"Delayed\(ability: .*effects: \[May\(then: \[Move\(what: Slot", ron)
 
 
 def test_when_you_discard_a_card_like_that() -> None:

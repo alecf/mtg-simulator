@@ -145,6 +145,10 @@ IN_TURN = (
 )
 
 
+#: What a player does, not an object.
+THEY_DO = "Scry|Surveil|Investigate|Proliferate"
+
+
 @first_rule(
     rf"(each player|each opponent|each other player) may ({IN_TURN})(?:\. If (?:they|that player|a player|the player) (do|does|don't|doesn't), ([^.]+))?"
 )
@@ -173,6 +177,13 @@ def each_may(t: Text, m: re.Match[str]) -> list[str]:
             or_else = f", or_else: {listing(rest)}"
         else:
             found += rest
+    # "Scry 2" says nothing of who does it, which would be you.
+    found = [
+        re.sub(rf"Act\(act: ({THEY_DO})(?=[,)])(?!, who: )", rf"Act(act: \1, who: {one}", f)
+        for f in found
+    ]
+    if re.search(r"Act\(act: \w+(?!, (?:who|what): )[,)]", str(found)):
+        raise Refused(f"who does {m[0]!r}")
     if "who: You" in str(found) and " you " not in f" {m[0]} ":
         raise Refused(f"who does {m[0]!r}")
     t.slots, t.used_x = u.slots, u.used_x
