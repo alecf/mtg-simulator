@@ -7,6 +7,7 @@ objects, players or several of both, and `aim` for targets of every kind.
 from __future__ import annotations
 
 import re
+from copy import deepcopy
 
 from mtg_cards.parse import (
     COUNTERS,
@@ -158,7 +159,17 @@ def both_kinds(t: Text, p: str, source: str) -> str:
 
 @more("player", r"each other player")
 def others(t: Text, m: re.Match[str]) -> str:
-    return "All([Player, Not(Among(You))])"
+    """Other than you, or than the player who did what this is about."""
+    try:
+        who = deepcopy(t).player("that player")
+    except Refused:
+        if t.that_player or any(t.players):
+            raise
+        who = "You"
+    if who not in ("You", "TriggeringPlayer"):
+        raise Refused(f"other than who: {m[0]!r}")
+    t.subject = f"All([Player, Not(Among({who}))])"
+    return t.subject
 
 
 @more("player", r"each other opponent")

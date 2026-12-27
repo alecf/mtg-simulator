@@ -594,23 +594,10 @@ def whose_is_that(t: Text, m: re.Match[str]) -> str:
     return t.subject
 
 
-@more("player", r"(enchanted (?:player|opponent)|defending player|each other player)")
-def fixed_player(t: Text, m: re.Match[str]) -> str:
-    t.subject = {
-        "enchanted player": "Host(This)", "enchanted opponent": "Host(This)",
-        "defending player": "Defender", "each other player": others(t),
-    }[m[1]]  # fmt: skip
-    if t.subject == "Nobody":
-        raise Refused(f"other than who: {m[0]!r}")
+@more("player", r"enchanted opponent")
+def enchanted_opponent(t: Text, m: re.Match[str]) -> str:
+    t.subject = "Host(This)"
     return t.subject
-
-
-def others(t: Text) -> str:
-    """Other than you, or than who has been mentioned."""
-    who = that(t) or "You"
-    if who not in ("You", "TriggeringPlayer"):
-        return "Nobody"
-    return f"All([Player, Not(Among({who}))])"
 
 
 @more("player", r"the player|(?:the|that) opponent")
