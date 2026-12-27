@@ -60,12 +60,12 @@ def found_like(t: Text, p: str) -> list[tuple[str, list[str], bool, list[str]]]:
     n = t.amount(word)
     if whole and n == "N(1)":
         raise Refused(p)
-    if m[1] and n == "X" and not f and not whole:
-        # Any card is like this, and so they may find fewer. [CR 701.23d]
-        f = ["Not(Token)"]
     if (m[1] or m[6]) and not f and not whole and n != "N(1)":
         # Without a quality as many as possible have to be found.
-        raise Refused(p)
+        if m[1] == "exactly ":
+            raise Refused(p)
+        # Any card is like this, and so they may find fewer. [CR 701.23d]
+        f = ["Not(Token)"]
     return [(n, f, n != "N(1)", whole)]
 
 

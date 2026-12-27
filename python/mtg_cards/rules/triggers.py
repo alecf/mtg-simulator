@@ -234,7 +234,7 @@ def place(t: Text, p: str) -> tuple[str, list[str]]:
 @predicate(r"is (?:put into|returned to) (.+?)(?: from (anywhere other than )?(.+))?")
 def put_somewhere(t: Text, s: Subject, m: re.Match[str]) -> str:
     to, whose = place(t, m[1])
-    if to not in ("Graveyard", "Hand", "Exile"):
+    if to not in ("Graveyard", "Hand", "Exile") and not (to == "Library" and s.card and not s.this):
         raise Refused(m[0])
     froms: list[str | None] = [None]
     if m[3] and m[3] != "anywhere":
@@ -244,6 +244,9 @@ def put_somewhere(t: Text, s: Subject, m: re.Match[str]) -> str:
         froms = [z for z, _ in sources]
         if m[2]:
             froms = [z for z in FROM_ANYWHERE if z not in froms and z != to]
+    elif to == "Library":
+        # What only changes its place in a library was there before.
+        froms = [z for z in FROM_ANYWHERE if z != to]
     elif not s.card and not (m[3] and s.this):
         froms = ["Battlefield"]  # A permanent is there. [CR 109.2]
     if s.this and froms != ["Battlefield"]:

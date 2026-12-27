@@ -10,6 +10,7 @@ from .library import (
     Cards,
     by_whom,
     first_rule,
+    free_plays,
     kind_of,
     known,
     name_chosen,
@@ -284,10 +285,13 @@ def owner_may_play(t: Text, m: re.Match[str]) -> list[str]:
     cards = known(t, "that card")
     if not cards or cards.many or cards.zone != "Exile":
         raise Refused(m[0])
-    free = ", paying: Some([])" if m[2] else ""
-    what = cards.ref if m[1] == "play" else f"Those({cards.ref}, [Not(Type(Land))])"
+    if m[1] == "play":
+        rules = free_plays(cards.ref) if m[2] else [f"MayPlay(what: {cards.ref})"]
+    else:
+        free = ", paying: Some([])" if m[2] else ""
+        rules = [f"MayPlay(what: Those({cards.ref}, [Not(Type(Land))]){free})"]
     remember(t)
-    return [f"Rules(who: Owner({cards.ref}), rules: [MayPlay(what: {what}{free})], until: Forever)"]
+    return [f"Rules(who: Owner({cards.ref}), rules: {listing(rules)}, until: Forever)"]
 
 
 @rule(r"a spell cast (by an opponent )?this way costs (\{\d+\}) more to cast")

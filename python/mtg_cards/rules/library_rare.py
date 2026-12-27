@@ -64,10 +64,10 @@ def that_many_did(t: Text, m: re.Match[str]) -> str:
 
 @more(
     "condition",
-    r"(that player) (?:has more (cards in hand|life)|controls more ([^.,]+?)) than each other player",
+    r"(that player|you) (?:ha(?:s|ve) more (cards in hand|life)|controls? more ([^.,]+?)) than each other player",
 )
 def most_of_all(t: Text, m: re.Match[str]) -> str:
-    who = t.player(m[1])
+    who = "You" if m[1] == "you" else t.player(m[1])
     if m[2] == "life":
         as_much = f"Life(Ge, Life({who}))"
     elif m[2]:
