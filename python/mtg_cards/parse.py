@@ -2655,6 +2655,8 @@ class Text(State):
             yours = [*what, "OwnedBy(You)"] if "your graveyard" in p else what
             if card:
                 yours = [*yours, "Not(Token)"]
+                if p.endswith("anywhere"):  # Nor is a copy of a spell a card. [CR 108.2]
+                    yours = [*yours, "Not(SpellCopy)"]
             origin = {"battlefield": f"{field}, ", "library": "from: Library, "}.get(
                 p.split(" ")[-1], ""
             )

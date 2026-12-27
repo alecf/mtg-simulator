@@ -550,7 +550,7 @@ def counters_in_all(t: Text, m: re.Match[str]) -> str:
 )
 def many_died(t: Text, m: re.Match[str]) -> str:
     """A token isn't a card. [CR 111.6]"""
-    moved = "Moves(what: [Type(Creature), Not(Token)], to: Graveyard)"
+    moved = "Moves(what: [Type(Creature), Not(Token), Not(SpellCopy)], to: Graveyard)"
     return f"Compare(HowOften(when: {moved}), Ge, N({NUMBERS[m[1].lower()]}))"
 
 
