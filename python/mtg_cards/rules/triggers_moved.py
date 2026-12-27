@@ -11,6 +11,7 @@ MOVED = re.compile(r'\bMove\(what: Slot\("([^"]+)"\), to: (Battlefield|Exile|Gra
 #: These are still about the one it was: whether there was one, what the rest is, and what is asked
 #: about it as it last existed where it left. [CR 608.2h]
 ONCE = r'(?:Not\(Among\(|Is\((?=Slot\("[^"]+"\), \[\]\))|\b(?:{})\()'
+BACK = "Move(what: This, to: Battlefield"
 ANYWHERE = "ManaValue|Owner"
 LAST_KNOWN = "ManaValue|Owner|Controller|Power|Toughness|AllCounters|Counters"
 
@@ -50,7 +51,24 @@ def afterwards(text: str, at: int) -> list[tuple[int, int]]:
 
 def where_it_is(parser: object, abilities: list[str]) -> list[str]:
     """Gives what was moved a name of its own, if something else is done with it later."""
-    return [renamed(a) for a in abilities]
+    return [of_this(renamed(a)) for a in abilities]
+
+
+def of_this(text: str) -> str:
+    """In what is done later: only a card can be put onto the battlefield, so that isn't the permanent
+    that this was, but what it has become."""
+    at = 0
+    while (at := text.find("Delayed(", at)) >= 0:
+        end = end_of(text, at + len("Delayed("))
+        # "Exile it at end of combat, then return it": both are for later.
+        if re.match(r"\), Move\(what: [^\]]*?, to: Battlefield", text[end:]):
+            raise Refused("what is done now, and what later")
+        body = text[at:end]
+        text = (
+            text[:at] + body.replace(BACK, "Move(what: Now(This), to: Battlefield", 1) + text[end:]
+        )
+        at += 1
+    return text
 
 
 def renamed(text: str) -> str:
