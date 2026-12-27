@@ -176,6 +176,14 @@ def name_later(found: list[str], more_: list[str]) -> list[str]:
         if inner.startswith(("Move(", "Mill(", "Discard(", "Draw(")) and "slot: " not in inner:
             whole = found[-1][: len(found[-1]) - len(end)]
             found = [*found[:-1], f'{whole[:-1]}, slot: "{name}"){end}']
+    if more_ and "Arrange(" in str(found):
+        # Cards that are put back in an order can't be followed any more, so the others go first.
+        arranged, end = innermost(found[-1])
+        if not end and arranged.startswith("Arrange(") and re.match(r"Move\(what: Those\(", more_[0]):
+            found, more_[0] = [*found[:-1], more_[0]], arranged
+        rest = str(more_[1:] if more_[0] == arranged else more_)
+        if refers(rest) & refers(str(found)):
+            raise Refused("cards that were put back in an order")
     m = re.fullmatch(r'Search\(.*slot: "([^"]+)"\)', found[-1]) if found else None
     if m and more_ and more_[0] == f'Reveal(what: Slot("{m[1]}"))' and "reveal: " not in found[-1]:
         end = f'slot: "{m[1]}")'
