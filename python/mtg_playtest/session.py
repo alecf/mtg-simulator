@@ -367,7 +367,7 @@ class Session:
         if kind != "Choose":
             return None
         if does.autotap and reason in PAYING:
-            return self._game.autotap()
+            return self._pay_as_written(d) if self.ask_all else self._game.autotap()
         options: list[Json] = value["options"]
         if does.random_triggers and reason == "TriggerOrder":
             return json.dumps({"Choose": self._random.randrange(len(options))})
@@ -376,6 +376,14 @@ class Session:
             if not (holding or does.stop_always or self._stops(d, options)):
                 return json.dumps({"Choose": options.index("Pass")})
         return None
+
+    def _pay_as_written(self, d: Json) -> str | None:
+        """For the tests of cards: which mana to make and how to pay is theirs to say."""
+        if d["reason"] == "ManaAbilities":
+            advice = self._game.payment_advice()
+            options = variant(d["kind"])[1]["options"]
+            return advice and json.dumps({"Choose": options.index(json.loads(advice))})
+        return json.dumps({"Choose": 0}) if d["reason"] == "SpendMana" else None
 
     def _stops(self, d: Json, options: list[Json]) -> bool:
         """Whether to ask what to do with priority: if there is something to do besides making mana,

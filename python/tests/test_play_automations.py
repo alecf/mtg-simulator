@@ -7,6 +7,7 @@ from collections.abc import Sequence
 import pytest
 
 import mtg_sim
+from mtg_playtest import script
 from mtg_playtest.decks import Imported
 from mtg_playtest.server import App
 from mtg_playtest.session import PAYING, Session
@@ -484,3 +485,18 @@ def test_settings_stay_for_the_next_deck() -> None:
     assert game["automations"] == {**usual, "show_mana": True}
     with pytest.raises(ValueError):
         app.handle("settings", {"seed": True})
+
+
+def test_what_cards_are_tested_with_is_asked() -> None:
+    """The scripts of cards' tests say which mana is made, though people aren't asked for it."""
+    lines = """- game
+        me: Birds of Paradise
+        me lands: none
+        me hand: Raging Goblin
+        cast Raging Goblin -> {R}
+        = Birds of Paradise tapped"""
+    (test,) = script.tests_in(lines)
+    assert script.run(test) is None
+    s = at(["Birds of Paradise"], ["Raging Goblin"])
+    cast(s, "Raging Goblin")
+    assert tapped(s) == ["Birds of Paradise"]
