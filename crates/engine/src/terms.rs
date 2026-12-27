@@ -39,7 +39,7 @@ impl Game {
             let cost = self.chars(*o).mana_cost.iter().flat_map(|c| &c.0);
             let symbols = cost.filter(|m| m.colors().iter().any(|c| to.contains(c))).count();
             let more = |a: &&Ability| matches!(a, Ability::MoreDevotion);
-            symbols + self.copiable(*o).abilities.iter().filter(more).count()
+            symbols + self.copiable_base(*o).abilities.iter().filter(more).count()
         };
         theirs.map(each).sum::<usize>() as i32
     }

@@ -5,9 +5,9 @@ use std::sync::{Arc, LazyLock};
 
 use crate::{
     announce::{Means, Permit, What},
-    card::{Ability, Cant, Cost, Effects, Filter, Keyword},
+    card::{Ability, Cant, Cost, Effects, Filter, Keyword, SpecialCost},
     decision::{Choice, Form},
-    eval::Scope,
+    eval::{Paying, Scope},
     event::{Event, Move},
     face_down::has_morph,
     limits::Timing,
@@ -260,7 +260,8 @@ impl Game {
         for &obj in own {
             for half in self.doors(obj, true) {
                 let cost = self.unlock_cost(obj, half);
-                if cost.is_some_and(|c| self.could_pay_with(p, &c, &Scope::new(obj, p), means)) {
+                let s = Scope::new(obj, p).paying(Paying::Special(SpecialCost::Unlock));
+                if cost.is_some_and(|c| self.could_pay_with(p, &c, &s, means)) {
                     out.push(Choice::Door { obj, half });
                 }
             }

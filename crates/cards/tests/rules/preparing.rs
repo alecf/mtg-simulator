@@ -15,6 +15,8 @@ const CARDS: &str = r#"[
   (name: "Prepared Hunter", mana_cost: "{0}", types: [Instant], abilities: [
     Spell(targets: [(what: [Type(Creature), HasPrepareSpell, Prepared])], effects: [
       Destroy(Target(0))])]),
+  (name: "Scour", mana_cost: "{0}", types: [Sorcery], abilities: [
+    Spell(effects: [Move(what: All([In(Exile)]), to: Graveyard)])]),
 ]"#;
 fn scene() -> Scenario {
     Scenario::new().define(CARDS)
@@ -168,4 +170,15 @@ fn codie_copies_prepare_spells() {
     s.expects(A, Reason::NewTargets).target(&["Adventurous Eater"]);
     assert!(s.game.stack().iter().all(|o| s.game.chars(*o).prepare));
     assert_eq!(s.game.stack().len(), 2);
+}
+// It is a copy of a spell and no card, so what moves the cards in exile leaves it there.
+// [CR 108.2, 723.3c]
+#[test]
+fn the_copy_is_no_card() {
+    let s = scene().hand(A, "Adventurous Eater; Scour").exile(A, "Memnite");
+    let mut s = s.battlefield(A, "3 Swamp").start(A, PrecombatMain);
+    s.cast(A, "Adventurous Eater").resolve();
+    s.cast(A, "Scour").resolve();
+    assert_eq!(s.names(A, Zone::Exile), ["Have a Bite"]);
+    assert!(prepared(&s, "Adventurous Eater"));
 }

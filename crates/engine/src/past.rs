@@ -74,7 +74,7 @@ impl Event {
             | Event::Transform { obj }
             | Event::ControlChanged { obj, .. }
             | Event::PutSticker { obj, .. }
-            | Event::Tap { obj }
+            | Event::Tap { obj, .. }
             | Event::Untap { obj }
             | Event::TappedForMana { obj, .. }
             | Event::Flip { obj }
@@ -199,6 +199,10 @@ impl Game {
         let all = match during {
             During::LastTurn => &self.turn.past_before[..],
             During::Turn => &self.turn.past[..],
+            During::YourLastTurn => {
+                let mine = self.turn.past_of.iter().find(|(p, _)| *p == s.you);
+                mine.map_or(&[][..], |(_, past)| &past[..])
+            }
             During::Earlier => self.turn.past.split_last().map_or(&[][..], |(_, before)| before),
             During::Combat => {
                 let begins =
@@ -228,6 +232,13 @@ impl Game {
     }
     pub(crate) fn times_happened(&self, when: &When, during: During, s: &Scope) -> i32 {
         self.times(when, during, s).len() as i32
+    }
+    pub(crate) fn different_ones(&self, when: &When, during: During, s: &Scope) -> i32 {
+        let all = self.times(when, during, s);
+        let mut all: Vec<_> = all.iter().flat_map(|(c, _)| c.objects.iter().copied()).collect();
+        all.sort();
+        all.dedup();
+        all.len() as i32
     }
     pub(crate) fn amount_happened(&self, when: &When, during: During, s: &Scope) -> i32 {
         self.times(when, during, s).iter().map(|(c, _)| c.amount).sum()

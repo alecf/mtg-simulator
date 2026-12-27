@@ -360,6 +360,8 @@ def except_by(t: Text, m: re.Match[str]) -> list[str]:
 
 @rule(r"([^.,\"]+?) can't be blocked by ([^.,\"]+) this turn")
 def not_by(t: Text, m: re.Match[str]) -> list[str]:
+    if "target" in m[2]:
+        raise Refused(m[0])  # Whose they are would be a target as well.
     what = "[This]" if m[1] == "~" else subject(t, m[1])
     return rules(
         [rule_about(f"Cant(what: Block(what: {listing(blockers(t, m[2]))}, whom: WHAT))", what)]

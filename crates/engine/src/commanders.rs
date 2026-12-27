@@ -224,6 +224,12 @@ impl Game {
         let of = |c: &LeaderId| casts.get(c).map_or(0, |n| *n as usize);
         self.commanders_in(o).iter().map(of).sum()
     }
+    /// How often `p` has cast this commander from the command zone in this game. [CR 903.8]
+    pub(crate) fn led_so_far(&self, p: PlayerId, o: ObjId) -> u32 {
+        let casts = &self.player(p).casts;
+        let all = self.commanders_in(self.obj(o));
+        all.iter().filter_map(|c| casts.get(c)).sum()
+    }
     /// It has been cast. [CR 903.8]
     pub(crate) fn note_leader_cast(&mut self, p: PlayerId, spell: ObjId) {
         let o = self.obj(spell);

@@ -85,6 +85,8 @@ pub enum Reason {
     Protector,
     /// A number, such as "any number of" counters. [CR 107.1c]
     Amount,
+    /// Which counter an effect removes or moves next. [CR 608.2d]
+    PickCounter,
     /// Which half of a hybrid mana symbol a cost is reduced by: the options are those for paying
     /// such a symbol. [CR 118.7e]
     ReduceBy,
@@ -761,7 +763,8 @@ impl Game {
             return;
         }
         self.share_knowledge();
-        let d = Decision { player, decider: self.decider(player), reason, kind, about };
+        let by = self.chooses_combat(reason).unwrap_or_else(|| self.decider(player));
+        let d = Decision { player, decider: by, reason, kind, about };
         if self.config.auto_forced
             && let Next::Done(answer) = d.next(&[])
         {
