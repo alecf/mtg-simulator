@@ -367,6 +367,8 @@ class Text:
     has_x: bool = False
     used_x: bool = False
     spell: bool = False
+    # The cost of this spell is being found out, so that it isn't cast yet.
+    cast_later: bool = False
     slots: int = 0
     #: Something has been said before this clause.
     begun: bool = False
