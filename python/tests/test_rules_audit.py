@@ -180,3 +180,14 @@ def test_a_card_that_was_not_cast_is_one_of_the_rest() -> None:
 def test_everybody_shuffles_what_they_own() -> None:
     ron = meaning("{T}: Shuffle ~ and target creature into their owners' libraries.")
     assert "Shuffle(who: Each([Owner(This), Owner(Target(0))]))" in ron
+
+
+# ---- "Other spells" ----
+
+
+def test_a_permanent_does_not_count_its_own_spell() -> None:
+    # While it enters, it isn't the object that was cast.
+    refused("~ enters with a +1/+1 counter on it for each other spell cast this turn.")
+    assert "HowOften(when: Casts(who: Players))" in meaning(
+        "This spell costs {3} less to cast for each other spell cast this turn."
+    )
