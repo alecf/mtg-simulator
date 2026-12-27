@@ -71,9 +71,11 @@ impl Game {
     /// The sacrifice of a Saga whose last chapter is over. [CR 704.5s, 715.4]
     pub(crate) fn finished_saga(&self, obj: ObjId) -> Option<Event> {
         let c = self.chars(obj);
+        if !c.is_a("Saga") {
+            return None;
+        }
         let last = c.final_chapter();
-        let over = c.is_a("Saga")
-            && last > 0
+        let over = last > 0
             && self.counters_on(Entity::Object(obj), &LORE) >= last
             && !self.chapter_is_pending(obj);
         let event = simple_move(obj, Zone::Graveyard, MoveCause::Sacrifice);
