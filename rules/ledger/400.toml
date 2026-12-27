@@ -120,6 +120,7 @@ tests = [
   "crates/cards/tests/rules/details.rs::to_the_bottom_of_a_library",
   "crates/cards/tests/rules/hidden_keywords.rs::ninjutsu_without_the_card",
   "crates/cards/tests/rules/later_keywords.rs::epochrasite",
+  "crates/cards/tests/rules/more_ways.rs::a_milled_card_that_is_shuffled_in",
   "crates/cards/tests/rules/reviewed_keywords.rs::earthbend_twice_returns_once",
   "crates/cards/tests/rules/reviewed_keywords.rs::evoke_flickered",
   "crates/cards/tests/rules/reviewed_keywords.rs::persist_and_undying",

@@ -374,6 +374,11 @@ pub enum Ability {
     },
     /// "Untap [what] during each other player's untap step." [CR 502.3]
     AlsoUntaps(Vec<Filter>),
+    /// "You draw a card during each [opponent]'s draw step": as that player does, without a
+    /// trigger. [CR 504.1]
+    AlsoDraws {
+        in_step_of: Ref,
+    },
     /// "[Type]walk": it can't be blocked as long as the defending player controls a land
     /// like this. [CR 702.14a, 702.14c]
     Landwalk(Vec<Filter>),
@@ -1313,6 +1318,8 @@ pub enum Until {
     AfterUntap(Ref),
     /// "Until the end of [their] next turn".
     EndOfNextTurn(Ref),
+    /// "During [their] next turn": it does nothing before that turn. Only for `Rules`.
+    DuringNextTurn(Ref),
     /// "For as long as". What the effect affects is `Slot("#those")`, be it a spell or the
     /// permanent it becomes. [CR 611.2b]
     While(Condition),
@@ -1879,6 +1886,12 @@ pub struct Special {
     #[serde(default)]
     pub effects: Effects,
 }
+fn exile() -> Zone {
+    Zone::Exile
+}
+fn is_exile(z: &Zone) -> bool {
+    *z == Zone::Exile
+}
 fn hand() -> Zone {
     Zone::Hand
 }
@@ -1902,6 +1915,10 @@ pub enum SpecialTime {
 #[serde(deny_unknown_fields)]
 pub struct MayPlay {
     pub what: Ref,
+    /// Where they are: in exile, if nothing else is said. "From among the milled cards" is
+    /// `Graveyard`, whoever's it is.
+    #[serde(default = "exile", skip_serializing_if = "is_exile")]
+    pub from: Zone,
     /// "Its owner may", whoever says so.
     #[serde(default, skip_serializing_if = "is_false")]
     pub by_owner: bool,
@@ -4339,6 +4356,15 @@ pub enum Value {
     LifeOtherwise,
     /// How many creatures they attacked with this turn. [CR 608.2i]
     AttackedWith(Ref),
+    /// How many activated abilities of [what] [who] have activated this turn, mana abilities
+    /// among them. "The first activated ability of an artifact you activate each turn" is
+    /// `Compare(Activations(..), Eq, N(0))`. [CR 602.2, 605.3]
+    Activations {
+        #[serde(default = "you")]
+        who: Ref,
+        #[serde(default)]
+        what: Vec<Filter>,
+    },
     /// How many times something has happened: "the number of [creatures that died] this turn", as
     /// they were then and wherever they are now. Whatever a triggered ability can wait for can be
     /// asked, except for what counts by itself (`first`, `exactly`) and for steps. [CR 608.2i]
