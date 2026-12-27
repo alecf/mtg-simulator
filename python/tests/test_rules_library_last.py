@@ -14,6 +14,26 @@ def play(lines: str) -> None:
     assert script.run(test) is None
 
 
+def test_revealed_until_a_mountain() -> None:
+    name = new(
+        "Test Belcher",
+        "{3}, {T}: Reveal cards from the top of your library until you reveal a land card. This artifact deals "
+        "damage equal to the number of nonland cards revealed this way to any target. If the revealed land card "
+        "was a Mountain, this artifact deals double that damage instead. Put the revealed cards on the bottom of "
+        "your library in any order.",
+        "Artifact",
+    )
+    for land, life in (("Forest", 18), ("Mountain", 16)):
+        play(f"""
+          me: {name}
+          me library: Shock; Memnite; {land}
+          activate {name} -> opp
+          = opp life {life}
+          = me library 33
+          = me top Wastes
+        """)
+
+
 def test_the_defending_players_top_card() -> None:
     name = new(
         "Test Guide",

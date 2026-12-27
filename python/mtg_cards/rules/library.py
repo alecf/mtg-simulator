@@ -873,7 +873,14 @@ def kind_of(t: Text, p: str) -> list[str]:
         elif m := re.fullmatch(r"(.*?cards?) with (?:that name|the chosen name)", p):
             out.insert(0, name_chosen(t, "chosen" in p))
         elif m := re.fullmatch(r"(.*?cards?) with the same name as (.+)", p):
-            out.insert(0, f"NameOf({named_like(t, m[2])})")
+            if its := re.fullmatch(r"an? (.*?card) in your graveyard", m[2]):
+                names = f"All({listing(['In(Graveyard)', 'OwnedBy(You)', *kind_of(t, its[1])])})"
+            elif its := re.fullmatch(r"an(?:other|) ([a-z]+ you control)", m[2]):
+                other = ["Other"] if m[2].startswith("another") else []
+                names = f"All({listing([*t.filters(its[1]), *other])})"
+            else:
+                names = named_like(t, m[2])
+            out.insert(0, f"NameOf({names})")
         elif m := re.fullmatch(r"(.*?cards?) of that (?:type|color)", p):
             raise Refused(p)
         elif m := re.fullmatch(
@@ -908,6 +915,10 @@ def kind_of(t: Text, p: str) -> list[str]:
             out.insert(0, "PowerAndToughness(Eq, Sum([Power(Triggering), Toughness(Triggering)]))")
         elif m := re.fullmatch(r"(.*?cards?) (?:with|that each have) a basic land type", p):
             out.insert(0, BASIC_TYPES)
+        elif m := re.fullmatch(r"(.*?cards?) with a mana ability", p):
+            out.insert(0, "HasManaAbility")
+        elif m := re.fullmatch(r"(.*?cards?) with (flashback|eternalize) or (disturb|embalm)", p):
+            out.insert(0, f"OneOf([Has({m[2].title()}), Has({m[3].title()})])")
         elif m := re.fullmatch(r"(.*?cards?) with \{X\} in its mana cost", p):
             out.insert(0, "HasX")
         elif m := re.fullmatch(r"(.*?cards?) (?:that has an Adventure|that have an Adventure)", p):
