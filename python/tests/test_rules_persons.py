@@ -194,7 +194,9 @@ def test_unless_they_do() -> None:
 
 def test_as_many_as_each_has() -> None:
     """Folio of Fancies: each opponent mills another number of cards."""
-    name = new("Test Folio", "Each opponent mills cards equal to the number of cards in their hand.")
+    name = new(
+        "Test Folio", "Each opponent mills cards equal to the number of cards in their hand."
+    )
     t = Table([], [name, "Forest"], their_hand=["Forest"] * 3)
     t.cast(name)
     assert (len(t.cards("graveyard", 1)), t.names("graveyard")) == (3, [name])
