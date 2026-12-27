@@ -220,6 +220,7 @@ tests = [
   "crates/cards/tests/rules/wanted_last.rs::an_attacking_creature_dies",
   "crates/cards/tests/rules/wanted_last.rs::what_that_spell_targets",
   "crates/cards/tests/rules/wanted_more.rs::what_was_destroyed_this_way",
+  "python/tests/test_audit_read5.py::test_as_much_life_as_cards",
   "python/tests/test_rules_statics_late.py::test_what_others_have_is_found_out_once",
   "python/tests/test_rules_tail.py::test_a_permanent_becomes_another",
 ]

@@ -168,10 +168,9 @@ COUNTERS = r"[+-]\d/[+-]\d|[a-z]+(?: strike)?"
 PT = r"([+-])(\d+|X)/([+-])(\d+|X)"
 MANA = r"(?:\{[^}]+\})+"
 SELF = r"(?:~|it)"
-#: Damage that is dealt to one object, or to a player, by whatever deals it.
+#: Damage that is dealt to something, by whatever deals it.
 DEALT_ONCE = (
-    r"Damage\(source: \[\], to: \[(?:This|Player|Opponent|Among\((?:You|Host\(This\))\))\]"
-    r"(?:, combat_only: true)?\)"
+    r"Damage\(source: \[\], to: \[.+\](?:, combat_only: true|, combat: (?:Some\()?\w+\)?)?\)"
 )
 PLAYER = (
     r"(?:you|target player|target opponent|each player|each opponent|that player|its controller|"
@@ -2373,7 +2372,12 @@ class Text(State):
                 t.much, t.group = t.much or "TriggeringAmount", t.group or "Triggering"
             count_at_once(t, when)
             # What several sources deal to it at once is damage it is dealt once. [CR 603.2c]
-            once = " dealt " in event and re.fullmatch(DEALT_ONCE, when) and not t.provided
+            # "By a single source" is about what each of them deals.
+            once = (
+                " dealt " in event
+                and re.fullmatch(DEALT_ONCE, when)
+                and (not t.provided or "during: Earlier" in t.provided)
+            )
             extra += "together: true, " if t.together or once else ""
             extra += "by_player: true, " if t.by_player else ""
             if t.per_turn:
@@ -4158,6 +4162,8 @@ def where_x(t: Text, m: re.Match[str]) -> list[str]:
     value = t.value(m[2])
     if "Other" in value or "{X}" in str(found):
         raise Refused(m[0])
+    if sum(bool(re.search(r"\bX\b", f)) for f in found) > 1:
+        raise Refused("worked out only once")  # `where_any_x` can. [CR 608.2h]
     new = [re.sub(r"\bX\b", value, x) for x in t.targets[before:]]
     # How many targets there are is decided before anything else can be counted.
     if new != t.targets[before:] and "TimesPaid" not in value:
@@ -4722,7 +4728,16 @@ def labelled(p: Parser, m: re.Match[str]) -> list[str]:
 
 @line_rule(r"Max speed — (.+)")
 def max_speed(p: Parser, m: re.Match[str]) -> list[str]:
-    return [f"Named(word: MaxSpeed, ability: {a})" for a in p.inner(m[1])]
+    out = []
+    for a in p.inner(m[1]):
+        if n := re.fullmatch(r"MayCastFrom\((.+)\)", a):
+            # Looked for on the card itself, before anything could give it. [CR 702.178b]
+            if "only_if: " in a:
+                raise Refused(m[0])
+            out.append(f"MayCastFrom({n[1]}, only_if: Compare(Speed(You), Ge, N(4)))")
+        else:
+            out.append(f"Named(word: MaxSpeed, ability: {a})")
+    return out
 
 
 def inner_lines(p: Parser, text: str) -> list[str]:
