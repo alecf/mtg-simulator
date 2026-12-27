@@ -94,6 +94,8 @@ def test_words_that_are_forgotten() -> None:
     for word in ("targets", "Red", "Opponents", "May", "Creature"):
         assert examine.lint("X", text, right.replace(word, "Nothing")), word
     assert examine.dangling('Spell(effects: [Draw(who: Slot("it"))])')
+    each = 'Rules(each: All([]), rules: [Replace(would: Damage(to: [Among(Slot("it"))]))])'
+    assert not examine.dangling(each)
     assert examine.dangling("Spell(targets: [(what: [Player])], effects: [Draw(who: Target(1))])")
     assert not examine.dangling(
         "Spell(targets: [(what: [Player])], effects: [Draw(who: Target(0))])"
