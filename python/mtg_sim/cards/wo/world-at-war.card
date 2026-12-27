@@ -1,0 +1,26 @@
+// World at War | f49c18ba
+(name: "World at War", mana_cost: "{3}{R}{R}", types: [Sorcery], abilities: [Spell(effects: [Extra(what: [Combat, Main], after: Before(End)), Delayed(ability: (when: Step(step: BeginCombat, whose: Players), provided: Combat(after: PostcombatMain), body: (effects: [Untap(All([Type(Creature), Attacked]))])))]), Keyword(Rebound)])
+
+- before combat
+me: Hill Giant; Memnite; Ornithopter (tapped)
+me hand: World at War
+cast World at War
+attack Hill Giant
+= Hill Giant tapped
+to my combat
+= Hill Giant untapped
+= Ornithopter tapped
+attack Hill Giant; Memnite
+= opp life 13
+
+- after combat
+me: Hill Giant
+me hand: World at War
+attack Hill Giant
+to my main2
+cast World at War
+to my combat
+attack Hill Giant
+= opp life 14
+to my main2
+to my end

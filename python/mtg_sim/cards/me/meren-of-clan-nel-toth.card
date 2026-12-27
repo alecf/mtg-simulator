@@ -1,0 +1,24 @@
+// Meren of Clan Nel Toth | 8cb98666
+(name: "Meren of Clan Nel Toth", mana_cost: "{2}{B}{G}", supertypes: [Legendary], types: [Creature], subtypes: ["Human", "Shaman"], power: 3, toughness: 4, abilities: [Triggered(when: Moves(what: [Type(Creature), ControlledBy(You), Other], from: Battlefield, to: Graveyard), body: (effects: [PutCounters(kind: "experience", on: You)])), Triggered(when: Step(step: End, whose: You), body: (targets: [(what: [In(Graveyard), Type(Creature), OwnedBy(You)])], effects: [If(cond: Compare(ManaValue(Target(0)), Le, Counters("experience", You)), then: [Move(what: Target(0), to: Battlefield)], or_else: [Move(what: Target(0), to: Hand)])]))])
+
+- enough, and not enough
+me: Meren of Clan Nel Toth; Memnite; Goblin Piker
+me hand: Pyroclasm
+opp: Ornithopter
+opp graveyard: Craw Wurm
+cast Pyroclasm
+= me experience 2
+to my end -> Goblin Piker
+= me board Goblin Piker; Meren of Clan Nel Toth
+to opp main
+to my end -> Memnite
+= me board Goblin Piker; Memnite; Meren of Clan Nel Toth
+
+- too much
+me: Meren of Clan Nel Toth; Memnite
+me hand: Shock
+me graveyard: Hill Giant
+cast Shock -> Memnite
+to my end -> Hill Giant
+= me hand Hill Giant
+= me graveyard Memnite; Shock

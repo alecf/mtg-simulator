@@ -1,0 +1,17 @@
+// Lae'zel's Acrobatics | 3a3c686b
+// untested: what the die shows can't be chosen in a test; each row was tried by itself, with 1 to 20 in its place
+(name: "Lae'zel's Acrobatics", mana_cost: "{3}{W}", types: [Instant], abilities: [Spell(effects: [Move(what: All([Type(Creature), Not(Token), ControlledBy(You)]), to: Exile, slot: "it"), RollDice(sides: 20, slot: "roll"), Table(of: Stored("roll"), rows: [(from: 1, to: 9, does: [Delayed(ability: (when: Step(step: End, whose: Players), body: (effects: [Move(what: Slot("it"), to: Battlefield, under: Owner)])))]), (from: 10, to: 20, does: [Move(what: Slot("it"), to: Battlefield, under: Owner, slot: "back"), Move(what: Slot("back"), to: Exile, slot: "again"), Delayed(ability: (when: Step(step: End, whose: Players), body: (effects: [Move(what: Slot("again"), to: Battlefield, under: Owner)])))])])])])
+
+- whatever the die shows
+me: Wall of Omens; Hill Giant
+opp: Memnite
+me hand: Lae'zel's Acrobatics; Raise the Alarm
+cast Raise the Alarm
+cast Lae'zel's Acrobatics
+= me count Soldier 2
+= me board lacks Hill Giant
+= me board lacks Wall of Omens
+= opp board Memnite
+to my end
+= me board has Hill Giant
+= me board has Wall of Omens

@@ -1,0 +1,33 @@
+// Koma, Cosmos Serpent | 91211968
+(name: "Koma, Cosmos Serpent", mana_cost: "{3}{G}{G}{U}{U}", supertypes: [Legendary], types: [Creature], subtypes: ["Serpent"], power: 6, toughness: 6, abilities: [Cant(what: BeCountered([This])), Triggered(when: Step(step: Upkeep, whose: Players), body: (effects: [Create(token: New(name: "Koma's Coil", colors: [Blue], types: [Creature], subtypes: ["Serpent"], power: N(3), toughness: N(3)))])), Activated(cost: [Sacrifice(what: [Subtype("Serpent"), Other])], body: (modes: (options: [(targets: [(what: [])], effects: [Tap(Target(0)), Rules(rules: [Cant(what: Use(Abilities(of: [Among(Target(0))], mana: true)))])]), (effects: [Lasting(what: This, does: [Gain([Keyword(Indestructible)])])])])))])
+
+- a Coil each upkeep, and Koma lives
+me: Koma, Cosmos Serpent
+opp hand: Murder
+to opp upkeep
+= me board Koma's Coil; Koma, Cosmos Serpent
+= Koma's Coil 3/3
+activate Koma, Cosmos Serpent -> mode 2
+= me board Koma, Cosmos Serpent
+opp cast Murder -> Koma, Cosmos Serpent
+= me board Koma, Cosmos Serpent
+to my upkeep
+= me board Koma's Coil; Koma, Cosmos Serpent
+
+- a permanent is tapped and no use
+me: Koma, Cosmos Serpent; Sea Serpent
+opp: Mind Stone; Shivan Dragon
+= opp can activate Shivan Dragon
+activate Koma, Cosmos Serpent -> mode 1; Shivan Dragon
+= Shivan Dragon tapped
+= me board Koma, Cosmos Serpent
+= opp cant activate Shivan Dragon
+to opp main
+= opp can activate Shivan Dragon
+
+- even its mana ability, before it taps
+me: Koma, Cosmos Serpent; Sea Serpent
+opp: Gilded Lotus; Prodigal Sorcerer
+activate Koma, Cosmos Serpent -> mode 1; Prodigal Sorcerer
+= Prodigal Sorcerer tapped
+= Gilded Lotus untapped

@@ -1,0 +1,15 @@
+// Magmakin Artillerist | f7b30a04
+(name: "Magmakin Artillerist", mana_cost: "{2}{R}", types: [Creature], subtypes: ["Elemental", "Pirate"], power: 1, toughness: 4, abilities: [Triggered(when: Discards(who: You), together: true, body: (effects: [Damage(to: Opponents, amount: Count(Triggering))])), Named(word: Cycling, cost: [Mana("{1}{R}")]), Triggered(when: Does(act: Cycle, what: [This]), body: (effects: [Damage(source: Now(This), to: Opponents, amount: N(1))]))])
+
+- two at once
+me: Magmakin Artillerist
+me hand: Shock; Memnite; Careful Study
+me library: Wastes; Wastes
+cast Careful Study -> Shock; Memnite
+= opp life 18
+= me life 20
+
+- cycled
+me hand: Magmakin Artillerist
+activate Magmakin Artillerist
+= opp life 19

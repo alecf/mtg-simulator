@@ -1,0 +1,32 @@
+// Surge of Salvation | da835f52
+(name: "Surge of Salvation", mana_cost: "{W}", types: [Instant], abilities: [Spell(effects: [Lasting(what: All([ControlledBy(You)]), does: [Gain([Keyword(Hexproof)])]), Rules(rules: [PlayersHave(have: [Keyword(Hexproof)]), Replace(would: Damage(by: [OneOf([Color(Black), Color(Red)])], to: [Type(Creature), ControlledBy(You)]), does: [Prevent(None)])])])])
+
+- protected
+me: Hill Giant; Mind Stone
+opp: Memnite
+me hand: Surge of Salvation; Pyroclasm; Pestilence
+cast Surge of Salvation
+= Hill Giant has hexproof
+= Mind Stone has hexproof
+= Memnite lacks hexproof
+cast Pyroclasm
+= Hill Giant damage 0
+= opp board none
+to my main
+= Hill Giant lacks hexproof
+
+- the player
+me hand: Surge of Salvation
+opp hand: Shock
+opp: Memnite
+cast Surge of Salvation
+= opp cast Shock targets Memnite; opp
+
+- only black and red, and only creatures
+me: Memnite
+me hand: Surge of Salvation; Pestilence
+cast Surge of Salvation
+cast Pestilence
+activate Pestilence
+= me life 19
+= me board Memnite; Pestilence

@@ -1,0 +1,23 @@
+// Nissa's Pilgrimage | 16c25995
+(name: "Nissa's Pilgrimage", mana_cost: "{2}{G}", types: [Sorcery], abilities: [Spell(effects: [If(cond: Compare(Count(All([OneOf([Type(Instant), Type(Sorcery)]), In(Graveyard), OwnedBy(You)])), Ge, N(2)), then: [Search(what: [Type(Land), Supertype(Basic), Subtype("Forest")], max: N(3), reveal: true, slot: "it")], or_else: [Search(what: [Type(Land), Supertype(Basic), Subtype("Forest")], max: N(2), reveal: true, slot: "it")]), Choose(from: [In(Library), Among(Slot("it"))], slot: "one"), Move(what: Slot("one"), to: Battlefield, tapped: true), Move(what: Those(Slot("it"), [In(Library)]), to: Hand), Shuffle()])])
+
+- two
+me hand: Nissa's Pilgrimage
+me lands: 3 Mountain; Forest
+me graveyard: Shock; Memnite
+me library: Shock; Forest; Forest; Forest; Forest; Island
+cast Nissa's Pilgrimage -> Forest; Forest; Forest
+= me hand Forest
+= me count Forest 2
+= me untapped 1
+= opp saw Forest
+= me top Wastes
+
+- three
+me hand: Nissa's Pilgrimage
+me lands: 3 Mountain; Forest
+me graveyard: Shock; Divination
+me library: Forest; Forest; Forest; Forest; Island
+cast Nissa's Pilgrimage -> Forest; Forest; Forest; Forest
+= me hand 2 Forest
+= me count Forest 2

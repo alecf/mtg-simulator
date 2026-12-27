@@ -1,0 +1,18 @@
+// Duelist's Heritage | 3f80ce6e
+(name: "Duelist's Heritage", mana_cost: "{2}{W}", types: [Enchantment], abilities: [Triggered(when: Attacks(what: [Type(Creature)]), together: true, body: (targets: [(what: [Type(Creature), Attacking])], effects: [May(then: [Lasting(what: Target(0), does: [Gain([Keyword(DoubleStrike)])])])]))])
+
+- mine
+me: Duelist's Heritage; Hill Giant; Memnite
+attack Hill Giant; Memnite -> Hill Giant; yes
+= opp life 13
+to opp main
+to my main
+attack Hill Giant -> no
+= opp life 10
+
+- theirs
+me: Duelist's Heritage
+opp: Hill Giant
+start: opp main
+opp attack Hill Giant -> yes
+= me life 14

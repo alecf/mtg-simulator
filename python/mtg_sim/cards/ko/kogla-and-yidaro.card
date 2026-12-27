@@ -1,0 +1,17 @@
+// Kogla and Yidaro | ccfa9fa4
+(name: "Kogla and Yidaro", mana_cost: "{2}{R}{R}{G}{G}", supertypes: [Legendary], types: [Creature], subtypes: ["Ape", "Dinosaur", "Turtle"], power: 7, toughness: 7, abilities: [Triggered(when: Moves(what: [This], to: Battlefield), body: (modes: (options: [(effects: [Lasting(what: This, does: [Gain([Keyword(Trample), Keyword(Haste)])])]), (targets: [(what: [Type(Creature), Not(ControlledBy(You))])], effects: [Fight(This, Target(0))])]))), Activated(cost: [Mana("{2}{R}{G}"), Discard(what: [This])], zone: Hand, body: (targets: [(what: [OneOf([Type(Artifact), Type(Enchantment)])], min: N(0))], effects: [Destroy(Target(0)), Move(what: Those(Now(This), [In(Graveyard)]), to: Library), Shuffle(), Draw(who: You)]))])
+
+- destroyed
+me hand: Kogla and Yidaro
+opp: Mind Stone
+activate Kogla and Yidaro -> Mind Stone
+= opp board none
+= me graveyard none
+= me library 30
+= me hand Wastes
+
+- nothing to destroy
+me hand: Kogla and Yidaro
+activate Kogla and Yidaro
+= me library 30
+= me hand Wastes

@@ -1,0 +1,21 @@
+// Replicating Ring | 2d511db9
+(name: "Replicating Ring", mana_cost: "{3}", supertypes: [Snow], types: [Artifact], abilities: [Activated(cost: [Tap], body: (effects: [AddManaOf(choices: AnyColor)])), Triggered(when: Step(step: Upkeep, whose: You), body: (effects: [PutCounters(kind: "night", on: This), If(cond: Compare(Counters("night", This), Ge, N(8)), then: [RemoveCounters(kind: Some("night"), from: This), Create(count: N(8), token: New(name: "Replicated Ring", supertypes: [Snow], types: [Artifact], abilities: [Activated(cost: [Tap], body: (effects: [AddManaOf(choices: AnyColor)]))]))])]))])
+
+- the seventh
+me: Replicating Ring (night 6)
+to my upkeep
+= Replicating Ring night 7
+= me board Replicating Ring
+
+- the eighth
+me: Replicating Ring (night 7)
+me hand: Shock
+me lands: 1 Wastes
+to my upkeep
+= Replicating Ring night 0
+= me count Replicated Ring 8
+= Replicated Ring is Snow
+= Replicated Ring isnt Creature
+activate Replicated Ring -> red
+cast Shock -> opp
+= opp life 18
