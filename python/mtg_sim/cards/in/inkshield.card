@@ -1,0 +1,32 @@
+// Inkshield | 1178a5d1
+(name: "Inkshield", mana_cost: "{3}{W}{B}", types: [Instant], abilities: [Spell(effects: [Rules(rules: [Replace(would: Damage(to: [Among(You)], combat: true), does: [Prevent(None), Also([Create(count: Stored("prevented"), token: New(colors: [White, Black], types: [Creature], subtypes: ["Inkling"], power: N(2), toughness: N(1), abilities: [Keyword(Flying)]))])])])])])
+
+- for each damage
+me: Memnite
+me hand: Inkshield
+opp: Hill Giant; Goblin Piker; Grizzly Bears
+opp hand: Shock
+start: opp main
+cast Inkshield
+opp cast Shock -> me
+= me life 18
+opp attack Hill Giant; Goblin Piker; Grizzly Bears | Memnite blocks Grizzly Bears
+= me life 18
+= me count Inkling 5
+= Inkling 2/1
+= Inkling has flying
+= Inkling is white
+= Inkling is black
+= me graveyard Inkshield; Memnite
+
+- only this turn
+me: Goblin Piker
+me hand: Inkshield
+opp: Hill Giant
+cast Inkshield
+attack Goblin Piker
+= opp life 18
+to opp main
+opp attack Hill Giant
+= me life 17
+= me count Inkling 0
