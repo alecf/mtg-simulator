@@ -385,3 +385,40 @@ def test_all_that_follows_if_you_do_needs_it() -> None:
         "{1}: Sacrifice a creature. If you do, exile the top card of your library, then you may "
         "play it this turn."
     )
+
+
+def test_this_card_is_cycled_from_the_hand() -> None:
+    name = new(
+        "Test Drift",
+        "Whenever you cycle this card or cycle another card while this enchantment is on the "
+        "battlefield, you may exile target creature.\nCycling {2}{W}",
+        "Enchantment",
+    )
+    play(f"""
+      me hand: {name}
+      opp: Hill Giant
+      activate {name} -> Hill Giant; yes
+      = opp exile Hill Giant
+    """)
+    play(f"""
+      me hand: {name}; Angelsong
+      opp: Hill Giant
+      activate Angelsong
+      = opp board Hill Giant
+    """)
+
+
+def test_the_rest_goes_back_whatever_they_choose() -> None:
+    name = new(
+        "Test Kindred",
+        "At the beginning of your upkeep, you may look at the top five cards of your library. If "
+        "you do, you may put a creature card that shares a creature type with ~ from among them "
+        "onto the battlefield, then you put the rest of those cards on the bottom of your library "
+        "in any order.",
+    )
+    play(f"""
+      me: {name}
+      me library: Shock; Shock; Shock; Shock; Shock; Swamp; Swamp
+      to my upkeep -> yes
+      = me top Swamp
+    """)
