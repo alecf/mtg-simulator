@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from dataclasses import replace
 
 from ..parse import NUM, Refused, Text, listing, rule
 from .library import (
@@ -63,6 +64,8 @@ def moved(t: Text, who: str, p: str, may: bool) -> list[str]:
             out += put(t, cards, to, who)
         if i == 0:
             chosen = chooses
+        if to.zone == "Hand":
+            t.seen = replace(seen(t), kept=True)
         s = seen(t)
         if s.one and (s.one.ref == cards.ref or not known_ref(s.one, s.pile, cards)):
             now = Cards(cards.ref, cards.many, to.zone, cards.of, cards.how)
@@ -103,7 +106,12 @@ def exiles(t: Text, m: re.Match[str]) -> list[str]:
     if m[2] and not chooses:
         by = "" if who == "You" else f"who: {who}, "
         return [f"May({by}then: {listing(out)})"]
-    if chooses or cards.how:
+    s = seen(t)
+    if chooses and s.pile and cards.ref in s.taken:
+        # The rest of what they were chosen from is still to be spoken of.
+        now = Cards(cards.ref, cards.many, "Exile", cards.of, "exiled")
+        remember(t, one=now, chosen=bool(m[2]))
+    elif chooses or cards.how:
         now = Cards(cards.ref, cards.many, "Exile", cards.of, "exiled")
         remember(t, pile=now, taken=(), one=now, chosen=bool(m[2]))
     return out
@@ -116,7 +124,10 @@ def exiles(t: Text, m: re.Match[str]) -> list[str]:
 def shuffles_in(t: Text, m: re.Match[str]) -> list[str]:
     who = by_whom(t, m[1], m[0])
     refs, owner = [], who
-    for x in re.split(r" and (?=(?:your|their|all|~|this|it$|target))", m[3]):
+    for x in re.split(
+        r",? and (?=(?:your|their|all|~|this|it$|target|hand$|graveyard$))|, (?=(?:hand|graveyard)\b)",
+        m[3],
+    ):
         x = re.sub(r"^(?:all )?the cards (?:in|from) ", "", x)
         if z := re.fullmatch(rf"({POSS}|a) (hand|graveyard)", x):
             owner = whose(t, z[1], who)
@@ -326,7 +337,7 @@ def top_into(t: Text, m: re.Match[str]) -> list[str]:
 def reveals(t: Text, m: re.Match[str]) -> list[str]:
     """ "Reveal it", "you may reveal a creature card from among them"."""
     who = by_whom(t, m[1], m[0])
-    if re.search(r"\b(?:until|library|hand)$|\buntil\b", m[3]):
+    if re.search(rf"\b(?:until|library)$|\buntil\b|^{POSS} hands?$", m[3]):
         raise Refused(m[0])
     found, cards, chooses = pick(t, m[3], who, bool(m[2]))
     if not cards.zone and not cards.how:
