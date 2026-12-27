@@ -821,6 +821,9 @@ impl Objects {
         self.known.insert(i, Known::default());
         self.reindex(i);
     }
+    pub fn len(&self) -> usize {
+        self.list.len()
+    }
     pub fn iter(&self) -> impl Iterator<Item = &Object> {
         self.list.iter().map(|o| &**o)
     }
@@ -1330,6 +1333,10 @@ pub enum GameResult {
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
 pub enum AbortReason {
     DecisionLimit,
+    /// See `Config::step_limit`.
+    StepLimit,
+    /// See `Config::object_limit`.
+    ObjectLimit,
 }
 
 /// Whom a player can attack in a game with more than two players. [CR 506.2a, 806.2b]
@@ -1410,6 +1417,12 @@ pub struct Config {
     pub ask_payment_order: bool,
     /// End the game as `Aborted` after this many decisions.
     pub decision_limit: u64,
+    /// End the game as `Aborted` after this many steps of work without a decision, such as a
+    /// process that never ends.
+    pub step_limit: u64,
+    /// End the game as `Aborted` before there are more objects than this, or before more things
+    /// than this happen at once.
+    pub object_limit: usize,
     pub record_log: bool,
     /// Keep how things were at the end of each turn, for `Game::turn_ends`.
     pub record_turns: bool,
@@ -1443,6 +1456,8 @@ impl Default for Config {
             ask_timestamp_order: true,
             ask_payment_order: false,
             decision_limit: 50_000,
+            step_limit: 1_000_000,
+            object_limit: 20_000,
             record_log: false,
             record_turns: false,
             record_plays: false,
@@ -1553,6 +1568,11 @@ pub struct Game {
     pub(crate) stand_in: Option<crate::leaving::StandIn>,
     pub(crate) result: Option<GameResult>,
     pub(crate) decisions: u64,
+    /// Since the last decision.
+    #[serde(default)]
+    pub(crate) steps: u64,
+    #[serde(skip)]
+    pub(crate) too_much: crate::bounds::TooMuch,
     pub(crate) log: Shared<LogEntry>,
     #[serde(default)]
     pub(crate) history: Arc<crate::history::History>,
@@ -1608,6 +1628,8 @@ impl Hash for Game {
             stand_in,
             result,
             decisions: _,
+            steps: _,
+            too_much: _,
             log: _,
             history: _,
         } = self;
