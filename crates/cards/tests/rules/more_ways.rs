@@ -5,6 +5,52 @@ use Step::*;
 use mtg_cards::scenario::*;
 
 const CARDS: &str = r#"[
+  // Tokens in a library, cards that were exiled face down, and cards that were milled.
+  (name: "Aurora", mana_cost: "{0}", types: [Sorcery], abilities: [Spell(effects: [
+    Move(what: All([Type(Creature)]), to: Library), Draw(who: You, count: N(2)), Move(what: Top(), to: Graveyard)])]),
+  (name: "Pyxis", mana_cost: "{0}", types: [Sorcery], abilities: [Spell(effects: [
+    Move(what: Top(count: N(2)), to: Exile, face_down: (), slot: "pile"),
+    Move(what: Slot("pile"), to: Battlefield)])]),
+  (name: "Open Pyxis", mana_cost: "{0}", types: [Sorcery], abilities: [Spell(effects: [
+    Move(what: Top(count: N(2)), to: Exile, face_down: (), slot: "pile"), TurnFaceUp(Slot("pile")),
+    GainLife(who: You, amount: Count(Those(Slot("pile"), [Type(Sorcery)])))])]),
+  (name: "Locke", mana_cost: "{0}", types: [Sorcery], abilities: [Spell(effects: [
+    Mill(who: Players, count: N(1), slot: "it"),
+    Rules(rules: [MayPlay(what: Slot("it"), from: Graveyard, once: true, any_mana: true)], until: EndOfTurn)])]),
+  (name: "Mine", types: [Land], subtypes: ["Mine"], abilities: [
+    Activated(cost: [Tap], body: (effects: [If(
+      cond: AllOf([Exists([Subtype("Power-Plant"), ControlledBy(You)]), Exists([Subtype("Tower"), ControlledBy(You)])]),
+      then: [AddMana([Colorless, Colorless])], or_else: [AddMana([Colorless])])]))]),
+  (name: "Tower", types: [Land], subtypes: ["Tower"], abilities: [
+    Activated(cost: [Tap], body: (effects: [AddMana([Colorless])]))]),
+  (name: "Plant", types: [Land], subtypes: ["Power-Plant"], abilities: [
+    Activated(cost: [Tap], body: (effects: [AddMana([Colorless])]))]),
+  // What the last planeswalkers need, and somebody else's hand.
+  (name: "Sunset", mana_cost: "{0}", types: [Sorcery], abilities: [Spell(effects: [
+    Emblem(name: "Sunset", abilities: [AlsoDraws(in_step_of: Opponents)])])]),
+  (name: "Impostor", mana_cost: "{0}", types: [Artifact], abilities: [
+    Replace(would: Enter(), does: [Also([Emblem(name: "Impostor", abilities: [
+      MayPlay(what: Linked("exiled"), any_mana: true)])])]),
+    Activated(cost: [Life(N(1))], body: (effects: [Move(what: Top(of: Opponents), to: Exile, slot: "exiled"), Link("exiled")])),
+    Activated(cost: [Sacrifice(what: [This])], body: (effects: []))]),
+  (name: "Betrayer", types: [Enchantment], abilities: [
+    CostChange(of: Abilities(activated_by: You, of: [Type(Artifact)]), by: Less(mana: "{2}"),
+      only_if: Compare(Activations(what: [Type(Artifact)]), Eq, N(0)))]),
+  (name: "Ring", types: [Artifact], abilities: [
+    Activated(cost: [Tap], body: (effects: [AddMana([Colorless])]))]),
+  (name: "Engine", types: [Artifact], abilities: [
+    Activated(cost: [Mana("{2}")], body: (effects: [GainLife(who: You, amount: N(1))]))]),
+  (name: "Triplets", mana_cost: "{0}", types: [Sorcery], abilities: [Spell(effects: [
+    Reveal(what: All([In(Hand), OwnedBy(Opponents)])),
+    Rules(rules: [MayPlay(what: All([In(Hand), OwnedBy(Opponents)]), from: Hand)])])]),
+  (name: "Rowan", mana_cost: "{0}", types: [Instant], abilities: [Spell(effects: [
+    Rules(rules: [Must(what: Attack(what: [Type(Creature), ControlledBy(Opponents)]))], until: DuringNextTurn(Opponents))])]),
+  // Mana that is only for one way to cast a spell.
+  (name: "Throne", types: [Land], abilities: [
+    Activated(cost: [Tap], body: (effects: [
+      AddManaOf(choices: These([Green]), count: N(2), only: [Cast([PaidFor("Kicker")])])]))]),
+  (name: "Kick Bear", mana_cost: "{G}", types: [Creature], power: 2, toughness: 2, abilities: [
+    Named(word: Kicker, cost: [Mana("{1}")])]),
   // Costs.
   (name: "Vigor", mana_cost: "{5}", types: [Instant], abilities: [
     AlternativeCost(cost: [ChooseOpponent("who"), GainLife(who: Slot("who"), amount: N(3))]),
@@ -354,4 +400,129 @@ fn a_spell_that_cant_be_copied() {
         }
         assert_eq!(s.life(A), life, "{name}");
     }
+}
+// Tokens are no cards, and stay where they are until they cease to exist. [CR 111.7, 111.8]
+#[test]
+fn tokens_on_top_of_a_library() {
+    let s = scene().battlefield(A, "2 Mountain").hand(A, "Dragon Fodder; Aurora");
+    let mut s = s.library(A, "3 Newt; 9 Eft").start(A, PrecombatMain);
+    s.cast_and_resolve(A, "Dragon Fodder").cast(A, "Aurora").resolve();
+    assert_eq!(s.names(A, Zone::Hand), ["Newt", "Newt"]);
+    assert_eq!(s.names(A, Zone::Library).len(), 9);
+    assert!(s.names(A, Zone::Graveyard).contains(&"Newt".to_string()));
+}
+// Neither the player nor the game has to turn it up first; a sorcery stays. [CR 406.3, 307.4]
+#[test]
+fn from_a_pile_that_is_face_down() {
+    let s = scene().hand(A, "Pyxis; Open Pyxis").library(A, "Newt; Look; Newt; Look; 9 Eft");
+    let mut s = s.start(A, PrecombatMain);
+    s.cast(A, "Pyxis").resolve();
+    assert_eq!(s.names(A, Zone::Battlefield), ["Newt"]);
+    s.cast(A, "Open Pyxis").resolve();
+    assert_eq!(s.life(A), 21);
+}
+// "You may cast a spell from among those cards", from anybody's graveyard. [CR 601.3]
+#[test]
+fn cast_from_among_the_milled() {
+    let s = scene().hand(A, "Locke").battlefield(A, "2 Swamp").graveyard(B, "Eft");
+    let s = s.library(A, "Newt; 9 Eft").library(B, "Green Bear; 9 Eft");
+    let mut s = s.start(A, PrecombatMain);
+    s.cast(A, "Locke").resolve();
+    assert!(s.offers("Green Bear") && s.offers("Newt") && !s.offers("Eft"));
+    s.cast(A, "Green Bear").resolve();
+    assert!(!s.offers("Newt"));
+}
+// What makes an amount that is certain now doesn't make other mana any better. [CR 601.2g, 605.3a]
+#[test]
+fn what_lands_that_count_can_pay_for() {
+    for (lands, spell, can) in [
+        ("Forest; Gaea's Cradle", "Craw Wurm", false),
+        ("Forest; Gaea's Cradle; 5 Memnite", "Craw Wurm", true),
+        ("Forest; Gaea's Cradle; 5 Memnite", "Serra Angel", false),
+        ("Mine", "Icy Manipulator", false),
+        ("Mine; Swamp", "Shock", false),
+        ("Mine; Tower; Plant", "Icy Manipulator", true),
+    ] {
+        let s = scene().battlefield(A, lands).hand(A, spell).start(A, PrecombatMain);
+        assert_eq!(s.offers(spell), can, "{lands}: {spell}");
+    }
+}
+// A turn-based action like that of the player whose step it is. [CR 504.1]
+#[test]
+fn drawing_in_the_steps_of_others() {
+    let mut s =
+        scene().hand(A, "Sunset").library(A, "9 Eft").library(B, "9 Eft").start(A, PrecombatMain);
+    s.cast(A, "Sunset").resolve();
+    s.to_turn(B, Draw);
+    assert!(s.stack().is_empty());
+    assert_eq!(s.names(A, Zone::Hand), ["Eft"]);
+    s.to_turn(A, PrecombatMain);
+    assert_eq!(s.names(A, Zone::Hand).len(), 2, "one of their own");
+}
+// The emblem is made before its maker is there, and works after that has left. [CR 607.2b, 114.4]
+#[test]
+fn an_emblem_that_knows_what_is_exiled_later() {
+    let s = scene().battlefield(A, "2 Swamp").hand(A, "Impostor").library(B, "Green Bear; 9 Eft");
+    let mut s = s.start(A, PrecombatMain);
+    s.cast(A, "Impostor").resolve();
+    assert!(!s.offers("Green Bear"));
+    s.activate_nth("Impostor", 0).resolve();
+    assert!(s.offers("Green Bear"));
+    s.activate_nth("Impostor", 1).resolve();
+    assert!(s.offers("Green Bear"));
+}
+// Mana abilities are activated abilities, too. [CR 602.2, 605.3, 601.2f]
+#[test]
+fn the_first_ability_of_a_turn() {
+    let start = || scene().battlefield(A, "Betrayer; Ring; Engine").start(A, PrecombatMain);
+    let mut s = start();
+    s.activate("Engine").resolve();
+    assert_eq!(s.life(A), 21);
+    let mut s = start();
+    s.activate("Ring");
+    assert!(!s.options().iter().any(|c| matches!(c, Choice::Activate { .. })));
+}
+// "You may play lands and cast spells from that player's hand." [CR 601.3]
+#[test]
+fn from_the_hand_of_another() {
+    let s = scene().hand(A, "Triplets").hand(B, "Newt; Forest");
+    let mut s = s.start(A, PrecombatMain);
+    assert!(!s.offers("Newt"));
+    s.cast(A, "Triplets").resolve();
+    assert!(s.offers("Newt") && s.offers("Forest"));
+    s.cast(A, "Newt").resolve();
+    assert_eq!(s.names(A, Zone::Battlefield), ["Newt"]);
+}
+// "During that player's next turn", which this one isn't. [CR 508.1d]
+#[test]
+fn only_in_their_next_turn() {
+    let ways = |cast: bool, later: bool| {
+        let s = scene().hand(A, "Rowan").battlefield(B, "Memnite");
+        let mut s = s.library(A, "9 Eft").library(B, "9 Eft").start(B, PrecombatMain);
+        if cast {
+            s.pass();
+            s.cast(A, "Rowan").resolve();
+        }
+        if later {
+            s.to_turn(B, PrecombatMain);
+        }
+        s.legal().len()
+    };
+    assert_eq!((ways(false, false), ways(false, true)), (2, 2));
+    assert_eq!((ways(true, false), ways(true, true)), (2, 1));
+}
+// Only the kicked spell can be paid for. [CR 601.2b, 601.2g, 702.33a]
+#[test]
+fn mana_for_kicked_spells_alone() {
+    let s = scene().battlefield(A, "Throne").hand(A, "Kick Bear; Newt").start(A, PrecombatMain);
+    assert!(s.offers("Kick Bear"));
+}
+// It is another object once it has been shuffled in, and none of the milled cards. [CR 400.7, 701.17d]
+#[test]
+fn a_milled_card_that_is_shuffled_in() {
+    let s = scene().hand(A, "Locke").library(A, "Progenitus; 9 Eft").library(B, "Newt; 9 Eft");
+    let mut s = s.start(A, PrecombatMain);
+    s.cast(A, "Locke").resolve();
+    assert_eq!(s.names(A, Zone::Library).len(), 10);
+    assert!(s.offers("Newt") && !s.offers("Progenitus"));
 }

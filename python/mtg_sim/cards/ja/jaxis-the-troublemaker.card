@@ -1,5 +1,5 @@
 // Jaxis, the Troublemaker | 60d8b2b2
-(name: "Jaxis, the Troublemaker", mana_cost: "{3}{R}", supertypes: [Legendary], types: [Creature], subtypes: ["Human", "Warrior"], power: 2, toughness: 3, abilities: [Activated(cost: [Mana("{R}"), Tap, Discard(what: [])], sorcery_speed: true, body: (targets: [(what: [Type(Creature), ControlledBy(You), Other])], effects: [Create(token: CopyOf(of: Target(0)), slot: "it"), Lasting(what: Slot("it"), does: [Gain([Keyword(Haste), Triggered(when: Moves(what: [This], from: Battlefield, to: Graveyard), body: (effects: [Draw(who: You)]))])], until: Forever), Delayed(ability: (when: Step(step: End, whose: Players), body: (effects: [Sacrifice(who: You, what: [Among(Slot("it"))], count: N(1000))])))])), Named(word: Blitz, cost: [Mana("{1}{R}")])])
+(name: "Jaxis, the Troublemaker", mana_cost: "{3}{R}", supertypes: [Legendary], types: [Creature], subtypes: ["Human", "Warrior"], power: 2, toughness: 3, abilities: [Activated(cost: [Mana("{R}"), Tap, Discard(what: [])], sorcery_speed: true, body: (targets: [(what: [Type(Creature), ControlledBy(You), Other])], effects: [Create(token: CopyOf(of: Target(0)), slot: "it"), Lasting(what: Slot("it"), does: [Gain([Keyword(Haste), Triggered(when: Moves(what: [This], from: Battlefield, to: Graveyard), body: (effects: [Draw(who: You)]))])], until: Forever), Delayed(ability: (when: Step(step: End, whose: Players), body: (effects: [Sacrifice(who: You, what: [Among(Slot("it"))], count: Count(Slot("it")))])))])), Named(word: Blitz, cost: [Mana("{1}{R}")])])
 
 - a copy
 me: Jaxis, the Troublemaker; Hill Giant
@@ -15,3 +15,13 @@ to my end
 = me board Hill Giant; Jaxis, the Troublemaker
 = me hand Wastes
 = me cant activate Jaxis, the Troublemaker
+
+- blitz
+me hand: Jaxis, the Troublemaker
+cast Jaxis, the Troublemaker -> Alternative cost 3
+= me untapped 18
+attack Jaxis, the Troublemaker
+= opp life 18
+to my end
+= me board none
+= me hand Wastes

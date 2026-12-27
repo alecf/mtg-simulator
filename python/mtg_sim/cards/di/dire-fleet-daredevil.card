@@ -1,5 +1,5 @@
 // Dire Fleet Daredevil | c5aba2e1
-(name: "Dire Fleet Daredevil", mana_cost: "{1}{R}", types: [Creature], subtypes: ["Human", "Pirate"], power: 2, toughness: 1, abilities: [Keyword(FirstStrike), Triggered(when: Moves(what: [This], to: Battlefield), body: (targets: [(what: [OneOf([Type(Instant), Type(Sorcery)]), In(Graveyard), OwnedBy(Opponents)])], effects: [Move(what: Target(0), to: Exile, slot: "it"), Rules(rules: [MayPlay(what: Slot("it")), AnyMana(of: Spells(cast_by: You, what: [Among(Now(Slot("it")))])), Replace(would: Move(what: [Among(Now(Slot("it")))], to: Graveyard), anywhere: true, does: [To(zone: Exile)])])]))])
+(name: "Dire Fleet Daredevil", mana_cost: "{1}{R}", types: [Creature], subtypes: ["Human", "Pirate"], power: 2, toughness: 1, abilities: [Keyword(FirstStrike), Triggered(when: Moves(what: [This], to: Battlefield), body: (targets: [(what: [OneOf([Type(Instant), Type(Sorcery)]), In(Graveyard), OwnedBy(Opponents)])], effects: [Move(what: Target(0), to: Exile, slot: "it"), Rules(rules: [MayPlay(what: Those(Slot("it"), [Not(Type(Land))])), AnyMana(of: Spells(cast_by: You, what: [Among(Now(Slot("it")))])), Replace(would: Move(what: [Among(Now(Slot("it")))], to: Graveyard), anywhere: true, does: [To(zone: Exile)])])]))])
 
 - cast with any mana
 me hand: Dire Fleet Daredevil
