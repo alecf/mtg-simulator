@@ -17,6 +17,8 @@ from functools import cache, wraps
 from inspect import signature
 from typing import Any, cast
 
+from .matching import KEPT, Card, Finder, State, replace_name
+
 Json = dict[str, Any]
 
 
@@ -191,6 +193,7 @@ SETTLED = "SETTLED"
 
 Rule = Callable[["Text", "re.Match[str]"], list[str]]
 EFFECTS: list[tuple[re.Pattern[str], Rule]] = []
+FITTING = Finder(EFFECTS)
 
 
 def rule(pattern: str) -> Callable[[Rule], Rule]:
@@ -215,7 +218,8 @@ TOGETHER: list[Callable[[Parser, list[str]], list[str]]] = []
 
 #: What the modules in `mtg_cards/rules` add to the methods of `Text`: by the name of a method, patterns
 #: and what they mean. They are tried where the method itself refuses.
-MORE: dict[str, list[tuple[re.Pattern[str], Callable[..., Any]]]] = {}
+MORE: dict[str, list[tuple[re.Pattern[str], Callable[..., Any]]]] = {"says": [], "subject": []}
+SAYS_FITTING, SUBJECTS_FITTING = Finder(MORE["says"]), Finder(MORE["subject"])
 
 
 def more(method: str, pattern: str) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
@@ -242,28 +246,87 @@ def takes_more(f: Callable[..., Any]) -> bool:
 
 def open_to_more[Method: Callable[..., Any]](method: Method) -> Method:
     name = method.__name__
-    rules = MORE.setdefault(name, [])
+    rules = Finder(MORE.setdefault(name, []))
 
     @wraps(method)
     def tried(self: Any, p: str, *args: Any, **kwargs: Any) -> Any:
-        before = dict(self.__dict__)
+        before = self.__dict__.copy()
         try:
             return method(self, p, *args, **kwargs)
         except Refused as e:
-            for pattern, f in rules:
-                if m := pattern.fullmatch(p):
-                    state = deepcopy(self) if isinstance(self, Text) else self
-                    if state is not self:
-                        state.__dict__.update(deepcopy(before))
-                    try:
-                        more_args = (args or (None,)) if takes_more(f) else ()
-                        found = f(state, m, *more_args)
-                    except Refused:
-                        continue
-                    if state is not self:
-                        self.__dict__.update(state.__dict__)
-                    return found
+            more_args = args or (None,)
+            for m, f in rules.fits(p):
+                state = self
+                if isinstance(self, Text):
+                    state = object.__new__(Text)
+                    state.__dict__.update(before)
+                    state = state.copy()
+                try:
+                    found = f(state, m, *more_args) if takes_more(f) else f(state, m)
+                except Refused:
+                    continue
+                if state is not self:
+                    self.__dict__.update(state.__dict__)
+                return found
             raise e
+
+    return cast(Method, tried)
+
+
+#: Stands for something that isn't the same for each card, and is kept for each of them.
+OF_THE_CARD: Any = object()
+
+
+def remembered[Method: Callable[..., Any]](method: Method) -> Method:
+    """A method of `Text` that is worked out only once for the same text, if all that was read before is the
+    same, too. Taking a text apart in every possible way comes by the same pieces again and again."""
+    name = method.__name__
+    #: These change nothing if they refuse.
+    tries = name in ("effects", "clause")
+
+    @wraps(method)
+    def tried(self: Text, p: str, *args: Any, **kwargs: Any) -> Any:
+        card = self.cards.__dict__
+        memory, now = card["memory"], card["now"]
+        if kwargs or now["holes"] is not None:  # The holes of a draft are noted elsewhere.
+            return method(self, p, *args, **kwargs)
+        key: Any = (name, p, args, self.key())
+        try:
+            kept = memory.get(key)
+        except TypeError:  # A rule gave a `Text` something that can't be looked up.
+            return method(self, p, *args)
+        if kept is OF_THE_CARD:
+            Card.asked += 1  # For whatever this is a part of.
+            key = (key, self.cards.key())
+            kept = memory.get(key)
+        if kept is None:
+            asked, changes = Card.asked, card["changes"]
+            failed = None
+            try:
+                found = method(self, p, *args)
+            except Refused as e:
+                found, failed = None, e.args
+            if card["changes"] == changes:
+                state = None
+                if failed is None or not tries:
+                    state = self.state()
+                    del state["cards"]
+                kept = found.copy() if found.__class__ is list else found, failed, state
+                if len(memory) >= KEPT:
+                    memory.clear()
+                if Card.asked != asked and len(key) == 4:
+                    memory[key] = OF_THE_CARD
+                    key = (key, self.cards.key())
+                memory[key] = kept
+        else:
+            found, failed, state = kept
+            if state is not None:
+                self.__dict__.update(state)
+                self.__dict__.update(self.state())
+            found = found.copy() if found.__class__ is list else found
+        if failed is not None:
+            raise Refused(*failed)
+        return found
 
     return cast(Method, tried)
 
@@ -337,7 +400,7 @@ def words(text: str) -> list[str]:
 
 
 @dataclass
-class Text:
+class Text(State):
     """What has been read of one spell or ability."""
 
     cards: Parser
@@ -410,6 +473,17 @@ class Text:
     #: What the cost was paid with: "sacrificed", for "the sacrificed creature", and that cost.
     paid_for: dict[str, str] = field(default_factory=dict)
 
+    def copy(self) -> Text:
+        """To try something: `t.__dict__.update(tried.__dict__)` if it went well."""
+        new = object.__new__(type(self))
+        new.__dict__ = self.state()
+        return new
+
+    __copy__ = copy
+
+    def __deepcopy__(self, memo: object) -> Text:
+        return self.copy()
+
     # ---- What things are ----
 
     def chosen(self, word: str, that: bool = False) -> str:
@@ -437,13 +511,11 @@ class Text:
         p = phrase.strip()
         # Where it is, or whose.
         while True:
-            for pattern, means in SUFFIXES:  # noqa: B007
-                if m := re.fullmatch(rf"(.+?) {pattern}", p):
-                    break
-            else:
+            if not (fitting := SUFFIXES_FITTING.fits(p)):
                 break
-            p = m[1]
-            found = means(m) if callable(means) else means
+            fit, means = fitting[0]
+            p = fit[1]
+            found = means(fit) if callable(means) else means
             out = [*found, *out]
             if "In(" in found[0]:
                 zone = "card"
@@ -839,6 +911,7 @@ class Text:
 
     # ---- Effects ----
 
+    @remembered
     def effects(self, text: str, new: bool = True) -> list[str]:
         """All of this, or nothing."""
         text = text.strip()
@@ -846,13 +919,15 @@ class Text:
         ends = [
             m for m in re.finditer(r"\.(?: |$)|, then |, and | and |(?<=[.\"]) |, |(?<=\")$", text)
         ]
+        fresh: Text | None = None
         for m in reversed(ends):
             clause, sep, rest = text[: m.start()], m[0], text[m.end() :]
             if clause.count('"') % 2:
                 continue  # Within an ability that something gets.
             if sep in (", ",) and not rest:
                 continue
-            state = deepcopy(self)
+            state = fresh or self.copy()
+            fresh = state
             try:
                 if sep.startswith((",", " and")) and re.search(r"\binstead\b", clause):
                     raise Refused(clause)  # The rest would happen in either case.
@@ -863,6 +938,7 @@ class Text:
                     # "Until end of turn, this gets +1/+0 and creatures you control gain trample".
                     rest = time[0] + rest
                 found = state.clause(clause)
+                fresh = None  # It stays as it was if that wasn't understood.
                 state.gone |= any(f.startswith(LEAVES) for f in found)
                 state.unclear |= any(f.startswith(OTHERS) for f in found)
                 state.mentioned(clause, sep)
@@ -913,20 +989,20 @@ class Text:
         elif self.it:
             self.unclear = True
 
+    @remembered
     def clause(self, text: str) -> list[str]:
         for t in {text: 0, text[:1].lower() + text[1:]: 0}:
-            for pattern, f in EFFECTS:
-                if m := pattern.fullmatch(t):
-                    state = deepcopy(self)
-                    try:
-                        found = f(state, m)
-                    except Refused:
-                        continue
-                    if len(found) == 1 and found[0].startswith(("May(", "MayPay(", "If(")):
-                        # Perhaps nothing was decided.
-                        state.notes = {k: v for k, v in state.notes.items() if k in self.notes}
-                    self.__dict__.update(state.__dict__)
-                    return found
+            for m, f in FITTING.fits(t):
+                state = self.copy()
+                try:
+                    found = f(state, m)
+                except Refused:
+                    continue
+                if len(found) == 1 and found[0].startswith(("May(", "MayPay(", "If(")):
+                    # Perhaps nothing was decided.
+                    state.notes = {k: v for k, v in state.notes.items() if k in self.notes}
+                self.__dict__.update(state.__dict__)
+                return found
         raise Refused(f"clause {text!r}")
 
     def body(self, text: str) -> str:
@@ -965,7 +1041,7 @@ class Text:
             self.that_player = 'Slot("chooser")'
         bodies = []
         for o in options:
-            t = deepcopy(self)
+            t = self.copy()
             o = re.sub(r"^[A-Z][\w' ,!-]+ — ", "", o)
             if m := re.fullmatch(rf"\+ ({MANA}) — (.+)", o):
                 bodies.append(f'(cost: [Mana("{m[1]}")], {t.body(m[2])[1:]}')
@@ -1072,6 +1148,7 @@ class Text:
         self.has_x |= bool(re.search(r"\bX\b", str(out)))
         return out, zone
 
+    @remembered
     @open_to_more
     def condition(self, p: str) -> str:
         """What has to be so: who or what, and what is said of them. What isn't one of the common
@@ -1080,7 +1157,7 @@ class Text:
             Text.known, Text.of_player, Text.of_amount, Text.of_object, Text.in_the_past,
             Text.of_two,
         ):  # fmt: skip
-            state = deepcopy(self)
+            state = self.copy()
             try:
                 found = read(state, p)
             except Refused:
@@ -1690,7 +1767,7 @@ class Text:
         # Where the event ends isn't marked, since it can have commas of its own.
         for comma in re.finditer(", ", rest.partition("\n")[0]):
             event, effect = rest[: comma.start()], rest[comma.end() :]
-            t = deepcopy(self)
+            t = self.copy()
             try:
                 when = t.when = t.event(event)
             except Refused as e:
@@ -1707,7 +1784,7 @@ class Text:
             only_if = ""
             if effect.startswith("if "):
                 for c in re.finditer(", ", effect.partition("\n")[0]):
-                    u = deepcopy(t)
+                    u = t.copy()
                     u.can_say_where = u.can_settle = True
                     try:
                         asked = u.condition(effect[3 : c.start()])
@@ -1733,6 +1810,7 @@ class Text:
             return f"Triggered(when: {when}, {only_if}{extra}body: {body})"
         raise failed
 
+    @remembered
     @open_to_more
     def event(self, p: str) -> str:
         steps = {
@@ -1810,7 +1888,7 @@ class Text:
             self.it, self.moved = "Triggering", True
             return "Moves(what: [Among(Host(This))], from: Battlefield, to: Graveyard)"
         for read in (Text.either_event, Text.while_so, Text.steps, Text.done_by, Text.happens_to):
-            state = deepcopy(self)
+            state = self.copy()
             try:
                 found = read(state, p)
             except Refused:
@@ -1829,7 +1907,7 @@ class Text:
                 if p == "enchanted player is attacked"
                 else None
             )
-        states = [deepcopy(self) for _ in parts]
+        states = [self.copy() for _ in parts]
         whens = [t.event(part) for t, part in zip(states, parts, strict=True)]
         first = states[0]
         for t in states[1:]:
@@ -2195,7 +2273,7 @@ class Text:
         if by := re.fullmatch(r"blocks or becomes blocked by (.+)", rest):
             parts = [f"blocks {by[1]}", f"becomes blocked by {by[1]}"]
         for part in parts:
-            state = deepcopy(self)
+            state = self.copy()
             state.it, state.that_other = it, None
             state.much = None
             whens.append(state.verb(what, part, len(parts) > 1, card, "permanent" in who))
@@ -2413,6 +2491,7 @@ SUFFIXES: list[tuple[str, Any]] = [
     (r"with an? ([a-z]+|[+-]1/[+-]1) counter on (?:it|them)", lambda m: [f'HasCounter("{m[2]}")']),
     (r"with (?:a counter|counters) on (?:it|them)", ["HasCounter(None)"]),
 ]
+SUFFIXES_FITTING = Finder(SUFFIXES, lambda pattern: re.compile(rf"(.+?) {pattern}"))
 
 
 def gained(t: Text, text: str) -> str:
@@ -3113,7 +3192,7 @@ def may(t: Text, m: re.Match[str]) -> list[str]:
 def instead(t: Text, m: re.Match[str]) -> list[str]:
     begun, before = t.begun, len(t.targets)
     usual = t.clause(m[1])
-    then, middle = deepcopy(t), len(t.targets)
+    then, middle = t.copy(), len(t.targets)
     then.condition(m[2])  # Which "it" may be about.
     cond, text = t.condition(m[2]), spell_does(t, m[2], m[3] or m[4])
     if n := re.fullmatch(rf"~ deals ({NUM}) damage", text):
@@ -3180,6 +3259,7 @@ def conditional(t: Text, m: re.Match[str]) -> list[str]:
 KeywordRule = Callable[["Parser", "re.Match[str]"], list[str]]
 #: Keywords that need more than the tables above. The first whose pattern fits decides.
 KEYWORDS: list[tuple[re.Pattern[str], KeywordRule]] = []
+KEYWORDS_FITTING = Finder(KEYWORDS)
 
 
 def keyword_rule(pattern: str) -> Callable[[KeywordRule], KeywordRule]:
@@ -3906,6 +3986,7 @@ WITH_NUMBER |= {"tribute": "Tribute", "hideaway": "Hideaway", "backup": "Backup"
 
 #: What a whole line means, if it is none of the usual kinds.
 LINES: list[tuple[re.Pattern[str], KeywordRule]] = []
+LINES_FITTING = Finder(LINES)
 
 
 def line_rule(pattern: str) -> Callable[[KeywordRule], KeywordRule]:
@@ -4591,15 +4672,14 @@ def one_thing(t: Text, p: str, out: Said, own: bool, value: str | None) -> None:
 
 def says_more(t: Text, p: str, out: Said, own: bool, number_of: Callable[[str], str]) -> bool:
     """Whether a module knows what this says. If so, it is in `out`."""
-    for pattern, f in MORE.get("says", ()):
-        if m := pattern.fullmatch(p):
-            tried = deepcopy(out)
-            try:
-                f(t, m, tried, own, number_of)
-            except Refused:
-                continue
-            out.__dict__.update(tried.__dict__)
-            return True
+    for m, f in SAYS_FITTING.fits(p):
+        tried = deepcopy(out)
+        try:
+            f(t, m, tried, own, number_of)
+        except Refused:
+            continue
+        out.__dict__.update(tried.__dict__)
+        return True
     return False
 
 
@@ -4766,7 +4846,8 @@ def split_verb(text: str) -> Iterable[tuple[str, str]]:
         yield show(shown[: m.start()], left), show(shown[m.end() :], left)
 
 
-@rule(r"((?s:.+))")
+# It is tried only where there is such a verb, since any text at all could fit.
+@rule(rf"(?=(?:(?s:.*)[^\w])?(?:{VERB})\b)((?s:.+))")
 def given_for_a_time(t: Text, m: re.Match[str]) -> list[str]:
     """ "[These] gain flying and get +1/+1 until end of turn"."""
     shown, quotes = hide(m[1])
@@ -4779,7 +4860,7 @@ def given_for_a_time(t: Text, m: re.Match[str]) -> list[str]:
     if c[4]:
         if re.search(r"\bother\b", c[4]) and not re.match(r"~ ", text):
             raise Refused("other than which")
-        state = deepcopy(t)
+        state = t.copy()
         # "Its power" is that of what gets this.
         for who, _ in split_verb(text):
             try:
@@ -4806,7 +4887,7 @@ def given_for_a_time(t: Text, m: re.Match[str]) -> list[str]:
                 raise failed
         if still:
             said = still_land(said)
-        state = deepcopy(t)
+        state = t.copy()
         state.same = t.same if not who else None
         try:
             if not who:
@@ -5354,12 +5435,11 @@ def those(cards: Parser, who: str, cond: str, about: re.Match[str] | None) -> st
         return these(cards, who, cond, about)
     except Refused:
         low = who[:1].lower() + who[1:]
-        for pattern, f in MORE.get("subject", ()):
-            if m := pattern.fullmatch(low):
-                try:
-                    return cast(str, f(Text(cards), m))
-                except Refused:
-                    continue
+        for m, f in SUBJECTS_FITTING.fits(low):
+            try:
+                return cast(str, f(Text(cards), m))
+            except Refused:
+                continue
         raise
 
 
@@ -5469,7 +5549,7 @@ def limits(t: Text, effect: str) -> tuple[str, str]:
             elif part in TIMES:
                 conditions.append(TIMES[part])
             elif part.startswith("if "):
-                u = deepcopy(t)
+                u = t.copy()
                 u.can_say_where = True
                 conditions.append(u.condition(part.removeprefix("if ")))
                 t.works_in = t.works_in or u.works_in
@@ -6048,7 +6128,7 @@ def otherwise(t: Text, m: re.Match[str]) -> list[str]:
     if ". Then if " in m[3]:
         raise Refused("where the other case ends")
     cond = t.condition(m[1])
-    other = deepcopy(t)
+    other = t.copy()
     then, or_else = t.effects(m[2] + "."), other.effects(m[3] + ".")
     if t.targets != other.targets:
         raise Refused("targets that depend on something")
@@ -6277,22 +6357,6 @@ def both_draw(t: Text, m: re.Match[str]) -> list[str]:
 
 
 @rule(
-    r"for each (opponent|player), ([^.]*?target [^.]+?) that player controls( until ~ leaves the battlefield)?"
-)
-def for_each_player(t: Text, m: re.Match[str]) -> list[str]:
-    """As many targets for each of them. [CR 608.2f]"""
-    if t.targets:
-        raise Refused(m[0])
-    whose = " an opponent controls" if m[1] == "opponent" else ""
-    found = t.clause(m[2] + whose + (m[3] or ""))
-    if len(t.targets) != 1 or t.players[0]:
-        raise Refused(m[0])
-    who = "Opponents" if m[1] == "opponent" else "Players"
-    t.targets[0] = f"{t.targets[0][:-1]}, each: {who})"
-    return found
-
-
-@rule(
     r"(tap (?:up to one )?target [^.]+)\. (?:It|That creature) doesn't untap during its controller's (?:(next) untap step|untap step for as long as (you control ~|~ remains on the battlefield))"
 )
 def stays_tapped(t: Text, m: re.Match[str]) -> list[str]:
@@ -6381,11 +6445,14 @@ OTHER_USE = (
 )
 
 
-class Parser:
+class Parser(Card):
     """Needs to know all subtypes, to tell Elves from Merfolk."""
 
+    subtypes: set[str]
+
     def __init__(self, subtypes: Iterable[str]) -> None:
-        self.subtypes = {*subtypes, *TOKEN_ONLY}
+        super().__init__()
+        self.__dict__["subtypes"] = {*subtypes, *TOKEN_ONLY}
         self.holes: list[tuple[str, str]] | None = None
         #: The text that is being read, for what one ability says about another.
         self.about = ""
@@ -6401,10 +6468,6 @@ class Parser:
         self.card_x = self.morph_x = False
         #: Whether a rule for a line has used the X that the card is cast for.
         self.x_said = False
-
-    def __deepcopy__(self, memo: object) -> Parser:
-        # Each `Text` that is tried has one, and copying all the subtypes took most of the time.
-        return self
 
     # ---- Keywords ----
 
@@ -6462,9 +6525,8 @@ class Parser:
                 return [f'Landwalk([Subtype("{kind}")])']
         if low == "affinity for artifacts":
             return ["Named(word: Affinity, what: [Type(Artifact)])"]
-        for pattern, f in KEYWORDS:
-            if m := pattern.fullmatch(text.strip()):
-                return f(self, m)
+        for m, f in KEYWORDS_FITTING.fits(text.strip()):
+            return f(self, m)
         raise Refused(f"keyword {text!r}")
 
     def words_cost(self, text: str, each_turn: bool = False) -> list[str]:
@@ -6822,9 +6884,10 @@ class Parser:
             parts.append(f"abilities: {listing(abilities)}")
         return ", ".join(parts)
 
-    def short_names(self, name: str, walker: bool) -> list[str]:
+    def short_names(self, name: str, walker: bool) -> list[tuple[str, str]]:
         """What else a legendary card may call itself, the longest first: "Mirri" of "Mirri the
-        Cursed", "Captain Archer" of "Captain Jonathan Archer". [CR 201.5c]"""
+        Cursed", "Captain Archer" of "Captain Jonathan Archer", each with the pattern for where that is what
+        it means. [CR 201.5c]"""
         first, comma, _ = name.partition(",")
         said = first.split(" ")
         # As far as it is a name: "Rosie Cotton" of "Rosie Cotton of South Lane".
@@ -6838,26 +6901,29 @@ class Parser:
         # Not the beginning of another name.
         more = r"(?! (?:(?:of|the|and) )?(?:the )?[A-Z])"
         before, after = OTHER_USE
-        short = [rf"{before}{re.escape(x)}{more}{after}" for x in out if x not in words]
-        return [f"{before}{re.escape(first)}{after}", *short] if comma else short
+        short = [(x, f"{before}{re.escape(x)}{more}{after}") for x in out if x not in words]
+        return [(first, f"{before}{re.escape(first)}{after}"), *short] if comma else short
 
     def clean(self, c: Json) -> str:
         """Its text without what means nothing, and with "~" for itself."""
         text = re.sub(r" ?\([^)]*\)", "", c["oracle_text"])
         self.name = c["name"].replace('"', '\\"')
-        names = [re.escape(c["name"])]
+        text = replace_name(text, c["name"], "~")
+        names = [(c["name"], "")]
         if "Legendary" in c["type_line"]:
             names += self.short_names(c["name"], "Planeswalker" in c["type_line"])
-        for n in names:
+        for name, called in names:
             # In quotation marks it isn't what has the ability, so that is left as it is.
-            text = re.sub(rf'"[^"]*"|(?<![\w-]){n}(?![\w-])',
-                          lambda m: m[0] if m[0].startswith('"') else "~", text)  # fmt: skip
-            if r"\ and\ " in n:  # "Whenever Aang and La attack".
+            if called and name in text:
+                text = re.sub(rf'"[^"]*"|(?<![\w-]){called}(?![\w-])',
+                              lambda m: m[0] if m[0].startswith('"') else "~", text)  # fmt: skip
+            if " and " in name:  # "Whenever Aang and La attack".
                 text = re.sub(r"~ (attack|enter|leave|block)\b", r"~ \1s", text)
         if "," not in c["name"] and re.match(r"Legendary .*Creature", c["type_line"]):
             # "Crovax the Cursed" is called "Crovax". [CR 201.5c]
             first = c["name"].partition(" ")[0]
-            if first not in self.subtypes and first != "The" and "'" not in first:
+            other = first in self.subtypes or first == "The" or "'" in first
+            if first in text and not other:
                 called = rf"(?<!named )(?<![\w-]){re.escape(first)}(?![\w-]| the | [A-Z])"
                 text = re.sub(rf'"[^"]*"|{called}',
                               lambda m: m[0] if m[0].startswith('"') else "~", text)  # fmt: skip
@@ -6896,13 +6962,12 @@ class Parser:
         return found
 
     def special(self, line: str) -> list[str] | None:
-        for pattern, f in LINES:
-            if m := pattern.fullmatch(line):
-                try:
-                    return f(self, m)
-                except Refused as e:
-                    # What says less may be read as something that is said more often.
-                    self.why = self.why or e
+        for m, f in LINES_FITTING.fits(line):
+            try:
+                return f(self, m)
+            except Refused as e:
+                # What says less may be read as something that is said more often.
+                self.why = self.why or e
         return None
 
     def inner(self, text: str) -> list[str]:
