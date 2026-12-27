@@ -6,6 +6,7 @@ from __future__ import annotations
 import re
 
 from ..parse import NUM, Parser, Refused, Text, line_rule, listing, more, number, rule
+from .choices_players import CHOSEN
 
 # ---- What players can't do ----
 
@@ -149,15 +150,20 @@ def rule_for_a_time(t: Text, m: re.Match[str]) -> list[str]:
         raise Refused(m[0])
     if re.match(r"(?:If (?![^,]*\bwould\b)|As long as\b|Unless\b|During\b)", said, re.I):
         raise Refused(m[0])  # That is asked once, as it resolves. [CR 608.2c]
-    # "Other creatures" than the target.
-    others = said.startswith("Other ") and len(t.targets) == 1
-    if said.startswith("Other ") and not others:
-        raise Refused(m[0])
+    others = ""
+    if said.startswith("Other "):
+        # Than what was just chosen, or than the target. A player isn't one of the creatures.
+        if "picked" in t.notes and not t.notes["picked many"]:
+            others = f"Not(Among({CHOSEN}))"
+        elif "picked" not in t.notes and t.players == [False]:
+            others = "Not(Among(Target(0)))"
+        else:
+            raise Refused(m[0])
     parts = re.split(r", and (?=each )", said)
     rules = []
     for part in parts:
         found = t.cards.static(part[:1].upper() + part[1:] + ".")
         if not found or not all(f.startswith(FOR_A_TIME) for f in found):
             raise Refused(m[0])
-        rules += [f.replace("Other", "Not(Among(Target(0)))", 1) if others else f for f in found]
+        rules += [f.replace("Other", others, 1) if others else f for f in found]
     return [f"Rules(rules: {listing(rules)}{SPANS[when]})"]
