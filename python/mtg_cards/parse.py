@@ -889,7 +889,7 @@ class Text:
                 continue
             state = deepcopy(self)
             try:
-                if sep.startswith((",", " and")) and re.search(r"\binstead\b", clause):
+                if sep.startswith((",", " and")) and re.search(r"\binstead\b|^[Uu]nless ", clause):
                     raise Refused(clause)  # The rest would happen in either case.
                 if sep in (" and ", ", and ") and re.match(r"[^.]*\bunless\b", rest):
                     raise Refused(text)  # Perhaps only if both aren't to happen.
@@ -948,6 +948,9 @@ class Text:
             self.it = "This"
         elif self.it:
             self.unclear = True
+        elif re.fullmatch(r"\w+ ~", clause):
+            # "Tap this creature and put a +1/+1 counter on it": there is nothing else.
+            self.it = "This"
 
     def clause(self, text: str) -> list[str]:
         both = {text: 0, text[:1].lower() + text[1:]: 0}
@@ -1944,6 +1947,7 @@ class Text:
             p,
         ):
             self.that_player = "TriggeringPlayer"
+            self.it = self.that_other = "Host(This)"
             return f"Step(step: {steps[m[1]]}, whose: Controller(Host(This)))"
         return None
 
@@ -2880,7 +2884,7 @@ def fight(t: Text, m: re.Match[str]) -> list[str]:
     return [f"Fight({a}, {t.thing(m[2])})"]
 
 
-@rule(r"sacrifice (~|it)")
+@rule(r"sacrifice (~|it|that (?:creature|permanent|artifact|land|enchantment|token))")
 def sacrifice_this(t: Text, m: re.Match[str]) -> list[str]:
     what = t.thing(m[1])
     if t.moved:
@@ -3157,6 +3161,8 @@ def may(t: Text, m: re.Match[str]) -> list[str]:
         raise Refused(m[1])  # Another choice, whatever this one was.
     if re.search(r" at the beginning of (?:the|your) next ", m[1]):
         raise Refused("whether it is decided now or then")
+    if re.search(r" unless (?!you\b)", m[1]):
+        raise Refused("who decides first")
     return [f"May(then: {listing(t.effects(m[1] + '.'))})"]
 
 
@@ -6324,7 +6330,9 @@ def for_each_player(t: Text, m: re.Match[str]) -> list[str]:
     if len(t.targets) != 1 or t.players[0]:
         raise Refused(m[0])
     who = "Opponents" if m[1] == "opponent" else "Players"
-    t.targets[0] = f"{t.targets[0][:-1]}, each: {who})"
+    # The number says that they are several: "those creatures".
+    one = "" if "max:" in t.targets[0] else ", max: N(1)"
+    t.targets[0] = f"{t.targets[0][:-1]}{one}, each: {who})"
     return found
 
 
