@@ -15,6 +15,7 @@ from ..parse import (
     Text,
     after_you,
     listing,
+    more,
     one_condition,
     paid_things,
     rule,
@@ -131,13 +132,33 @@ def witness(t: Text, found: list[str], text: str) -> str | None:
     return f'Compare(Count(Slot("{slot}")), Ge, N(1))'
 
 
+LIFE = re.compile(r"(Gain|Lose)sLife\(who: You\)")
+
+
+@more("each", r"1 (life you (gained|lost))")
+@more("value", r"the amount of (life you (gained|lost))")
+def life_just_now(t: Text, m: re.Match[str]) -> str:
+    """What this is about, not what happened this turn."""
+    same = LIFE.match(t.when)
+    if m[1].replace("gained", "gain").replace("lost", "lose") in t.known_as or (
+        same and same[1] == {"gained": "Gain", "lost": "Lose"}[m[2]]
+    ):
+        return "TriggeringAmount"
+    raise Refused(m[0])
+
+
 def reflexive(t: Text, text: str) -> list[str]:
     """ "When you do": another ability, for which the slots are kept, but no targets."""
     u = Text(t.cards)
     kept = keep(t, u)
     u.slots, u.has_x = t.slots, t.has_x
-    u.it = "This" if t.it == "This" else None
+    if t.it == "This":
+        u.it = "This"
     u.paid_for = t.paid_for
+    if t.much == "TriggeringAmount":
+        u.much = t.much
+    if m := LIFE.match(t.when):
+        u.known_as[f"life you {m[1].lower()}"] = "TriggeringAmount"
     if (t.that_other or "").startswith("Slot("):
         u.that_other = t.that_other
     now = ""
@@ -147,10 +168,16 @@ def reflexive(t: Text, text: str) -> list[str]:
         if re.search(r"Target|Triggering", now):
             raise Refused(m[0])
     body = u.body(text + ".")
+    amount = ""
+    if t.much == "TriggeringAmount" and "TriggeringAmount" in body:
+        # What it was as the first one triggered.
+        if t.has_x or re.search(r"\bX\b", body):
+            raise Refused("which X")
+        amount, body = "x: TriggeringAmount, ", body.replace("TriggeringAmount", "X")
     if "Triggering" in body or "Defender" in body and "Attacks(what: [This])" not in t.when:
         raise Refused("what it was about")
     t.slots = u.slots
-    again = f"Reflexive(body: {body})"
+    again = f"Reflexive({amount}body: {body})"
     notes = [
         f'Note(what: {of}, slot: "{slot}")'
         for slot, of in kept.items()
@@ -191,6 +218,14 @@ def keep(t: Text, u: Text) -> dict[str, str]:
             u.known_as[f"that {word}"] = slot(f"Target({things[0]})")
     elif not things and (t.that_other or "").startswith("Triggering"):
         u.that_other = slot(t.that_other or "")
+    elif (
+        not t.targets
+        and (t.it or "").startswith("Triggering")
+        and not (t.made or t.unclear or t.that_other)
+        and not re.search(r"from: Battlefield|to: (?!Battlefield)|Casts|Discards", t.when)
+    ):
+        # Where it is now is where it was as this triggered.
+        u.it = slot(t.it or "")
     for word, of in t.known_as.items():
         u.known_as[word] = slot(of)
     return kept

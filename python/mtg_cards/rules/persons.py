@@ -229,6 +229,9 @@ def as_you(said: str, several: bool, same: bool) -> str:
     said = re.sub(r"\btheir " + YOUR, "your ", said)
     said = re.sub(rf"\b(unless|if|as|that|than|the [a-z]+) they (?=(?:{PLAIN_VERB}|{MODAL}|do|did)\b)",
                   r"\1 you ", said)  # fmt: skip
+    if not re.search(r"\b(?:opponent|player|controller|owner)s?\b(?!'s hand)", said):
+        # Nobody else is there who could be meant.
+        said = re.sub(r"\bthey (control|own)\b", r"you \1", said)
     return re.sub(r"\bthey've\b", "you've", said)
 
 
