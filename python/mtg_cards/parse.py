@@ -260,6 +260,8 @@ def found_again(effects: str) -> str:
                 and (x["move"] or ref == "This")
             ):
                 continue  # It may not have been moved, or that is about what it was.
+            if x["move"] and effects.startswith(", [In(Library)", x.end()):
+                continue  # Only if it wasn't.
             if x["move"] and not then:
                 if f"Note(what: Each([]), slot: {old})" in effects[end : x.start()]:
                     continue
