@@ -50,6 +50,7 @@ impl When {
             When::Activates { .. } => matches!(e, Event::Activated { .. }),
             When::PlaysLand { .. } => matches!(e, Event::Move(_)),
             When::CountersPut { .. } => matches!(e, Event::PutCounters { .. }),
+            When::CountersRemoved { .. } => matches!(e, Event::RemoveCounters { .. }),
             _ => true,
         })
     }
@@ -196,6 +197,9 @@ impl Game {
             }
         }
         // Delayed ones trigger once, unless they have a duration. [CR 603.7b]
+        let lasting = &self.lasting;
+        let goes_on = |with: u64| lasting.iter().any(|e| e.timestamp == with);
+        self.delayed.retain(|d| d.with.is_none_or(goes_on));
         let mut i = 0;
         while i < self.delayed.len() {
             let d = &self.delayed[i];
@@ -220,7 +224,7 @@ impl Game {
                     ..Pending::new(d.controller, ability, cause)
                 }
             };
-            if (d.this_turn || d.always) && !d.next {
+            if (d.this_turn || d.always || d.with.is_some()) && !d.next {
                 let each = causes.into_iter().map(|(from, c)| (from, pending(c, vec![]), false));
                 found.extend(each);
                 i += 1;
@@ -616,6 +620,21 @@ impl Game {
             ) if is(*o, what) => out.push(object(*o)),
             // [CR 122.6, 122.7]
             (
+                When::CountersRemoved { kind, what, each },
+                Event::RemoveCounters { from, kind: taken, count, .. },
+            ) => {
+                if kind.as_ref().is_none_or(|k| k == taken)
+                    && *count > 0
+                    && self.has_qualities(*from, what, s)
+                {
+                    let objects = from.object().into_iter().collect();
+                    let (times, amount) = if *each { (*count, 1) } else { (1, *count) };
+                    let (player, amount) = (from.player(), amount as i32);
+                    let one = Cause { objects, player, amount, ..Cause::default() };
+                    out.extend(std::iter::repeat_n(one, times as usize));
+                }
+            }
+            (
                 When::LastCounterRemoved { kind, what, by },
                 Event::RemoveCounters { from, kind: taken, count, by: who },
             ) => {
@@ -631,7 +650,7 @@ impl Game {
                 }
             }
             (
-                When::CountersPut { kind, what, by, nth },
+                When::CountersPut { kind, what, by, nth, each },
                 Event::PutCounters { on, kind: put, count, by: putter, had, .. },
             ) => {
                 if kind.as_ref().is_none_or(|k| k == put)
@@ -639,12 +658,14 @@ impl Game {
                     && nth.is_none_or(|n| *had < n && had + count >= n)
                     && self.has_qualities(*on, what, s)
                 {
-                    out.push(Cause {
+                    let (times, amount) = if *each { (*count, 1) } else { (1, *count) };
+                    let one = Cause {
                         objects: on.object().into_iter().collect(),
                         player: on.player(),
-                        amount: *count as i32,
+                        amount: amount as i32,
                         ..Cause::default()
-                    });
+                    };
+                    out.extend(std::iter::repeat_n(one, times as usize));
                 }
             }
             (When::BecomesLevel { what, n }, Event::Level { obj, to }) if n == to => {
@@ -986,8 +1007,12 @@ impl Game {
                     out.push(Cause { player: Some(*player), amount, ..Cause::default() });
                 }
             }
-            (When::Draws { who }, Event::Draw { player }) => {
-                if self.ref_players(who, s).contains(player) {
+            (When::Draws { who, but_first }, Event::Draw { player }) => {
+                // It has been counted already.
+                let first = self.turn.step == Step::Draw
+                    && self.is_active(*player)
+                    && self.player(*player).drawn_in_step == 1;
+                if !(*but_first && first) && self.ref_players(who, s).contains(player) {
                     out.push(Cause { player: Some(*player), ..Cause::default() });
                 }
             }

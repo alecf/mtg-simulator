@@ -819,6 +819,7 @@ impl Game {
         // [CR 500.7]
         let extra = self.turn.extra.pop();
         // Even if it is then skipped, that was this player's turn. [CR 614.10]
+        let is_extra = extra.is_some();
         let ExtraTurn { player, skips } = extra.unwrap_or_else(|| {
             if first {
                 self.turn.regular = self.turn.active;
@@ -836,7 +837,29 @@ impl Game {
             }
             return self.turn_passes(player);
         }
-        self.propose(vec![Event::TurnBegins { player, skips }]);
+        self.propose(vec![Event::TurnBegins { player, skips, extra: is_extra }]);
+    }
+
+    /// What other players untap during this untap step, because abilities of theirs say so. What
+    /// "doesn't untap during its controller's untap step" does, since this isn't theirs.
+    /// [CR 502.3]
+    fn also_untap(&self, team: &[PlayerId]) -> Vec<ObjId> {
+        let mut out = vec![];
+        for w in self.working(&[Has::AlsoUntaps]) {
+            let Ability::AlsoUntaps(what) = w.ability else { continue };
+            if team.contains(&w.you) {
+                continue;
+            }
+            let s = w.scope();
+            let more = self
+                .battlefield
+                .iter()
+                .copied()
+                .filter(|o| self.obj(*o).tapped && self.has_qualities((*o).into(), what, &s));
+            let more: Vec<_> = more.filter(|o| !out.contains(o)).collect();
+            out.extend(more);
+        }
+        out
     }
 
     /// The active player determines what untaps, as far as there is a choice: first what
@@ -858,6 +881,7 @@ impl Game {
         }
         let team = self.active_players();
         let Some(&active) = team.get(f.done) else {
+            f.ready.extend(self.also_untap(&team));
             let events = f.ready.into_iter().map(|obj| Event::Untap { obj }).collect();
             return self.propose(events);
         };
