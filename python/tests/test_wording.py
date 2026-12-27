@@ -87,6 +87,7 @@ def test_no_option_shows_data_of_the_engine() -> None:
     """Random games with cards of all kinds, without texts, where everything is from data."""
     rng = random.Random(7)
     names = [n for n in _native.card_names() if n in CARDS and "Named" in json.dumps(CARDS[n])]
+    every = set(_native.card_names())
     checked = 0
     for seed in range(25):
         deck = Counter(dict.fromkeys(rng.sample(names, 36), 1))
@@ -98,8 +99,8 @@ def test_no_option_shows_data_of_the_engine() -> None:
             if q is None:
                 break
             for o in q["options"]:
-                # Names of cards can have capitals within a word.
-                text = o["text"]
+                # Names of cards can have capitals within a word, or quotes. Any card can be named.
+                text = "" if o["text"] in every else o["text"]
                 for n in deck:
                     text = text.replace(n, "")
                 assert not JARGON.search(text), (o["text"], q["text"])
