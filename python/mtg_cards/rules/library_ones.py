@@ -111,15 +111,6 @@ def only_you(t: Text, m: re.Match[str]) -> list[str]:
     return [f"If(cond: {t.condition(m[1])}, then: [Draw(who: You)], or_else: [Draw(who: Players)])"]
 
 
-@first_rule(
-    r"that player may draw an additional card\. If they do, spells they cast this turn cost (\{\d\}) more to cast"
-)
-def dearer_after_that(t: Text, m: re.Match[str]) -> list[str]:
-    who = t.player("that player")
-    more_ = f'CostChange(of: Spells(cast_by: Some({who})), by: More([Mana("{m[1]}")]))'
-    return [f"May(who: {who}, then: [Draw(who: {who}), Rules(rules: [{more_}], until: EndOfTurn)])"]
-
-
 @rule(r"up to one target player mills cards equal to ~'s power")
 def perhaps_somebody(t: Text, m: re.Match[str]) -> list[str]:
     t.targets.append("(what: [Player], min: N(0))")
