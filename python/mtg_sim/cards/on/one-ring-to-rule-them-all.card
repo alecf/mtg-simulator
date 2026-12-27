@@ -1,5 +1,5 @@
 // One Ring to Rule Them All | 10755e14
-(name: "One Ring to Rule Them All", mana_cost: "{2}{B}{B}", types: [Enchantment], subtypes: ["Saga"], abilities: [Named(word: Chapter, n: N(1), ability: Spell(effects: [Act(act: Tempt), Mill(who: Players, count: Power(All([Designated(RingBearer), ControlledBy(You)])))])), Named(word: Chapter, n: N(2), ability: Spell(effects: [Destroy(All([Type(Creature), Not(Supertype(Legendary))]))])), Named(word: Chapter, n: N(3), ability: Spell(effects: [ForEach(what: Opponents, slot: "they", do: [LoseLife(who: Slot("they"), amount: Count(All([Type(Creature), In(Graveyard), OwnedBy(Slot("they"))])))])]))])
+(name: "One Ring to Rule Them All", mana_cost: "{2}{B}{B}", types: [Enchantment], subtypes: ["Saga"], abilities: [Named(word: Chapter, n: N(1), ability: Spell(effects: [Act(act: Tempt), Mill(who: Players, count: Power(All([Designated(RingBearer), ControlledBy(You)])))])), Named(word: Chapter, n: N(2), ability: Spell(effects: [Destroy(All([Type(Creature), Not(Supertype(Legendary))]))])), Named(word: Chapter, n: N(3), ability: Spell(effects: [LoseLife(who: Opponents, amount: Count(All([Type(Creature), In(Graveyard), OwnedBy(Slot("them"))])))]))])
 
 - all three
 me: Hill Giant; Isamaru, Hound of Konda

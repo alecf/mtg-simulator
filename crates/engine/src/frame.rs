@@ -81,6 +81,18 @@ pub enum Frame {
     },
 }
 
+impl Frame {
+    /// The game it would go back to, for those that others like them can be begun during.
+    pub(crate) fn before(&mut self) -> Option<&mut Option<Arc<Game>>> {
+        match self {
+            Frame::Announce(f) => Some(&mut f.before),
+            Frame::ManaAbility(f) => Some(&mut f.before),
+            Frame::Run(f) => f.before(),
+            _ => None,
+        }
+    }
+}
+
 #[derive(Clone, Copy, Hash, Debug, Serialize, Deserialize)]
 pub enum Setup {
     /// Settle who goes first.
@@ -1381,11 +1393,16 @@ impl Game {
         }
     }
 
+    /// The game as it is, for going back to. What the frames would go back to themselves is left
+    /// out: they stay as long as whatever is begun now, so `go_back_to` finds it there. Otherwise
+    /// each copy would contain all copies before it, and saving mana abilities that pay for each
+    /// other would take twice as much for each of them.
     pub(crate) fn snapshot(&mut self) -> Arc<Game> {
         let log = std::mem::take(&mut self.log); // Not part of the state.
-        let before = Arc::new(self.clone());
+        let mut before = self.clone();
         self.log = log;
-        before
+        before.frames.iter_mut().filter_map(Frame::before).for_each(|b| *b = None);
+        Arc::new(before)
     }
 
     /// Put abilities that have triggered on the stack, one at a time. [CR 603.3b]

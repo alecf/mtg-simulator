@@ -19,7 +19,7 @@ status = "implemented"
 code = [
   "crates/engine/src/casual.rs::conspiracies",
   "crates/engine/src/casual.rs::conspire",
-  "crates/engine/src/frame.rs",
+  "crates/engine/src/frame.rs::before",
   "crates/engine/src/frame.rs::step_setup",
 ]
 tests = [
