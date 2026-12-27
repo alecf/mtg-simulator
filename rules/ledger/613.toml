@@ -289,11 +289,13 @@ status = "implemented"
 code = [
   "crates/engine/src/card.rs::holds",
   "crates/engine/src/event.rs::apply",
+  "crates/engine/src/layers.rs::are_all_settled",
   "crates/engine/src/layers.rs::first_to_apply",
 ]
 tests = [
   "crates/cards/tests/rules/layers.rs::gaining_and_losing_flying",
   "crates/cards/tests/rules/names.rs::spy_kit_and_another_name",
+  "crates/cards/tests/rules/wanted.rs::many_type_changes",
 ]
 
 ["613.7a"]
@@ -474,6 +476,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/characteristics.rs::an_effect_that_comes_to_depend_on_another",
   "crates/cards/tests/rules/layers.rs::blood_moon_and_urborg",
+  "crates/cards/tests/rules/wanted.rs::many_type_changes",
 ]
 
 ["613.8a"]

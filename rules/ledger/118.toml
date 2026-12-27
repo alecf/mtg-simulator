@@ -8,6 +8,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/counters.rs::a_counter_as_a_cost",
+  "crates/cards/tests/rules/wanted_costs.rs::life_for_black_mana_in_other_costs",
 ]
 
 ["118.2"]
@@ -199,6 +200,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/mode_keywords.rs::offering_with_other_costs",
   "crates/cards/tests/rules/newest_keywords.rs::colored_mana_reduces_generic",
+  "crates/cards/tests/rules/wanted_costs.rs::an_ability_that_costs_less_for_each",
   "crates/engine/src/announce.rs::reducing_a_cost",
 ]
 
@@ -328,8 +330,10 @@ code = [
   "crates/engine/src/card.rs::any",
   "crates/engine/src/card.rs::def",
   "crates/engine/src/card.rs::hand",
+  "crates/engine/src/limits.rs::paid_permits",
   "crates/engine/src/limits.rs::permit",
   "crates/engine/src/resolve.rs::carry_out",
+  "crates/engine/src/total.rs::with_life_for_mana",
 ]
 tests = [
   "crates/cards/tests/rules/corners.rs::a_cost_of_gaining_life",
@@ -339,6 +343,10 @@ tests = [
   "crates/cards/tests/rules/newer.rs::whirlwind_technique",
   "crates/cards/tests/rules/permissions.rs::casting_several_spells_during_resolution",
   "crates/cards/tests/rules/totals.rs::a_free_spell_costing_more",
+  "crates/cards/tests/rules/wanted_costs.rs::life_for_black_mana",
+  "crates/cards/tests/rules/wanted_costs.rs::life_for_black_mana_in_other_costs",
+  "crates/cards/tests/rules/wanted_too.rs::spells_for_life_from_the_library",
+  "crates/cards/tests/rules/wanted_too.rs::the_first_spell_of_the_game",
   "python/tests/test_rules_statics_rare.py::test_spells_that_cost_nothing",
 ]
 

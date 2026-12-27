@@ -183,10 +183,12 @@ hash = "d79fe045fa14"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::def",
+  "crates/engine/src/event.rs",
   "crates/engine/src/replace.rs::would",
 ]
 tests = [
   "crates/cards/tests/rules/doing.rs::divine_visitation",
+  "crates/cards/tests/rules/wanted_too.rs::one_token_of_each",
 ]
 
 ["701.7c"]
@@ -992,6 +994,7 @@ tests = [
   "crates/cards/tests/rules/libraries.rs::searching_for_a_basic_land",
   "crates/cards/tests/rules/libraries.rs::splinter",
   "crates/cards/tests/rules/tokens.rs::lander",
+  "crates/cards/tests/rules/wanted.rs::cards_with_different_names",
 ]
 examples = [
   { hash = "3de26aff0f46", tests = ["crates/cards/tests/rules/libraries.rs::splinter"] },
