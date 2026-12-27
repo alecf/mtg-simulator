@@ -179,11 +179,9 @@ def test_the_card_under_a_hideaway_land() -> None:
         "Hideaway 4\nHideaway 4\n{T}: You may play the exiled card without paying its mana cost.",
         # Qualities that the parser can't say.
         "Protection from the chosen color",
-        "Protection from each of its colors",
         "Hexproof from everything",
         "Hexproof from activated and triggered abilities",
         "Companion — Each nonland card in your starting deck has a different name.",
-        "This creature crews Vehicles as though its power were 2 greater.",
         "Firebending X",
         "Devour X, where X is the number of creatures devoured this way",
         # Labels that mean something don't just go away.

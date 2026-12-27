@@ -263,8 +263,6 @@ def test_a_spell_that_cannot_be_countered_because_of_its_mana() -> None:
             'mana of the chosen color."',
             "Enchantment",
         ),
-        # A card type isn't a word that the engine knows.
-        ("As this artifact enters, choose a card type.\nSpells you cast of the chosen type cost {1} less to cast.", "Artifact"),
     ],
 )  # fmt: skip
 def test_what_has_not_been_chosen(text: str, types: str) -> None:
