@@ -396,6 +396,8 @@ class Text:
     done: tuple[str, bool] | None = None
     #: "Those creatures" that were noted.
     these: str | None = None
+    #: The target that was "exiled" or "returned", for "the creature exiled this way".
+    acted: dict[str, str] = field(default_factory=dict)
     #: The one object that a static ability is about.
     about: str | None = None
     #: The cards that were looked at, found, or moved: see `rules/library.py`.
@@ -461,6 +463,15 @@ class Text:
             return [*only_the_last(kinds, [f for found in creatures[::-1] for f in found]), *out]
         return [*kinds, *out]
 
+    def other_is_this(self) -> bool:
+        """Whether "another creature" is one other than this. If the event is about a creature that
+        is still there, it could be other than that one."""
+        gone = r"(?:Casts|Sacrifices|Discards)\(|Moves\(.*from: Battlefield"
+        no_creature = r"Moves\(what: \[Type\((?:Land|Artifact|Enchantment)\), ControlledBy\(You\)\]"
+        return self.it in (None, "This") or (
+            self.it == "Triggering" and bool(re.match(f"{gone}|{no_creature}", self.when))
+        )
+
     def by_host(self) -> bool:
         """Whether this happens when the enchanted or equipped creature does something."""
         return self.it == "Triggering" and bool(
@@ -485,7 +496,8 @@ class Text:
                 break
             if f == "Other" and not self.targets and self.by_host():
                 f = "Not(Among(Triggering))"  # Than the enchanted creature, not than the Aura.
-            if f == "Other" and (self.spell or self.targets or self.it not in (None, "This")):
+            this = self.other_is_this() and not (card and self.it == "Triggering")
+            if f == "Other" and (self.spell or self.targets or not this):
                 raise Refused("other than which")
             front.append(f)
             p = rest
@@ -586,9 +598,14 @@ class Text:
         elif m[3] and not self.targets and self.by_host():
             what.append("Not(Among(Triggering))")
         elif m[3]:
-            if self.targets or self.spell or self.it not in (None, "This"):
+            if self.targets or self.spell or not self.other_is_this():
                 raise Refused("other than which")
-            what.append("Other")
+            if self.it == "Triggering" and re.search(r"In\((?!Stack)", str(what)):
+                if not re.search(r"Moves\(.*to: Graveyard\)$", self.when):
+                    raise Refused("other than which")
+                what.append("Not(Among(Now(Triggering)))")  # The card of what has just died.
+            else:
+                what.append("Other")
         limits = ""
         if m[2]:
             n = number(m[2])
@@ -1682,6 +1699,11 @@ class Text:
             except Refused as e:
                 failed = failed if str(failed).startswith("clause") else e
                 continue
+            if t.it is None and re.match(
+                r"(?:(?:Damage|Attacks|Blocks)\(|Moves\(.*to: Battlefield)" if t.together
+                else r"AttacksWith\(.*(?:what|least): ", when
+            ):  # fmt: skip
+                t.group = "Triggering"  # "Those creatures" are all that did it.
             if t.provided:
                 extra += f"provided: {both(t.provided)}, "
             # What several sources deal to it at once is damage it is dealt once. [CR 603.2c]
