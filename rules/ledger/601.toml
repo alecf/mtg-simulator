@@ -260,6 +260,7 @@ tests = [
   "crates/cards/tests/rules/wanted_more.rs::another_cost_for_spells",
   "crates/cards/tests/rules/x.rs::x_defined_by_the_target",
   "crates/engine/src/total.rs::the_order_of_reductions",
+  "python/tests/test_audit_read8.py::test_an_attack_counts_after_the_combat",
   "python/tests/test_rules_statics.py::test_the_first_creature_spell_each_turn",
   "python/tests/test_rules_statics_tail.py::test_less_for_each_target",
 ]

@@ -11,6 +11,7 @@ from copy import deepcopy
 
 from ..parse import Refused, Text, last_rule, listing, more
 from ..ron import Node, Tree, nodes, read, write
+from ..several import THEY, as_well, at_once, everybody, for_all, in_turn, offered, still_can
 from .combat_counter import price
 from .persons import PLAIN_VERB, THIRD, as_you, done_by
 
@@ -47,7 +48,7 @@ def unless(t: Text, m: re.Match[str]) -> list[str]:
         if m["then"]:
             raise Refused(m[0])
         people = "Players" if who.endswith("player") else "Opponents"
-        return [anyone(t, people, m["price"]), f"If(cond: {NOBODY}, then: {listing(effects)})"]
+        return [*anyone(t, people, m["price"]), f"If(cond: {NOBODY}, then: {listing(effects)})"]
     payer = payer or person(t, who, str(effects))
     if m["then"]:
         t.subject = payer
@@ -60,15 +61,68 @@ def unless(t: Text, m: re.Match[str]) -> list[str]:
 NOBODY = 'Compare(Count(Slot("paid")), Eq, N(0))'
 
 
-def anyone(t: Text, people: str, said: str, then: list[str] | None = None) -> str:
+def one_thing(does: list[Tree]) -> bool:
+    """What was named before is moved, whoever it is that wants it, and noted if it was."""
+    move, *rest = does
+    return (
+        isinstance(move, Node)
+        and move.name == "Move"
+        and isinstance(what := move.get("what"), Node)
+        and what.name == "Slot"
+        and what != THEY
+        and THEY not in nodes(move)
+        and all(isinstance(e, Node) and e.name == "If" for e in rest)
+    )
+
+
+def anyone(t: Text, people: str, said: str, then: list[str] | None = None) -> list[str]:
     """Each of them has the choice in turn, whatever those before did, and it is noted if one does it.
 
     That every player gets the option is what the rulings on Argothian Wurm and Desecration Demon say.
+    What they do happens after all of them have chosen, at the same time, as for Perforating Artist.
     """
-    does = asks(
-        t, 'Slot("they")', said, ['Note(what: Slot("they"), slot: "paid")', *(then or [])], []
-    )
-    return f'ForEach(what: {people}, slot: "they", do: {listing(does)})'
+    noted = 'Note(what: Slot("they"), slot: "paid")'
+    does = [read(e) for e in asks(t, 'Slot("they")', said, [noted], [])]
+    first = does[0]
+    assert isinstance(first, Node)
+    after = [read(e) for e in then or []]
+    if len(does) == 1 and first.name in ("May", "MayPay"):
+        inside = first.get("then")
+        assert isinstance(inside, list)
+        first.set("then", [e for e in inside if e != read(noted)] + after)
+        if found := offered(t, people, first, "paid"):
+            return [write(e) for e in found]
+        theirs = first.get("then")
+        assert isinstance(theirs, list)
+        if first.name == "May" and theirs and at_once(theirs):
+            first.set("then", [as_well("paid", THEY), *still_can(theirs, "paid")])
+            return [
+                write(in_turn(people, [first])),
+                *(write(for_all(e, read('Slot("paid")'))) for e in theirs),
+            ]
+        if first.name == "May" and theirs and one_thing(theirs):
+            # "Have you put that card into your hand": once, if anybody wants it.
+            first.set("then", [as_well("paid", THEY)])
+            some = read('Compare(Count(Slot("paid")), Ge, N(1))')
+            once = Node("If", [("cond", some), ("then", theirs[:1])])
+            return [write(in_turn(people, [first])), write(once)]
+        if (
+            first.name == "May"
+            and len(theirs) == 1
+            and isinstance(draw := theirs[0], Node)
+            and draw.name == "Draw"
+            and draw.get("who") == Node("You")
+        ):
+            # "Have you draw a card": you do for each who wants it. Nobody can want it if you can't
+            # draw. [CR 121.3a]
+            first.set("then", [as_well("paid", THEY), *still_can(theirs, "paid", "You")])
+            drawn = Node("ForEach", [("what", read('Slot("paid")')), ("slot", Node('"p"')), ("do", theirs)])  # fmt: skip
+            return [write(in_turn(people, [first])), write(drawn)]
+        if first.name == "May":
+            first.set("then", [*inside, *after])
+        if first.name == "MayPay":
+            first.set("then", [*([] if then else [read(noted)]), *theirs])
+    return [write(e) for e in everybody(t, people, does)]
 
 
 @last_rule(
@@ -88,9 +142,7 @@ def if_anyone_does(t: Text, m: re.Match[str]) -> list[str]:
             raise Refused(m[0])
         t.that_player = 'Slot("they")'
         then = t.effects(m["then"] + ".")
-        found = [
-            anyone(t, people, said, then).replace('Note(what: Slot("they"), slot: "paid"), ', "")
-        ]
+        found = anyone(t, people, said, then)
         t.that_player = None
         return found
     # Neither is about anything that the players did.
@@ -102,7 +154,7 @@ def if_anyone_does(t: Text, m: re.Match[str]) -> list[str]:
     other = t.effects(m["other"] + ".") if m["other"] else []
     done = 'Compare(Count(Slot("paid")), Ge, N(1))' if m["one"] else NOBODY
     rest = f", or_else: {listing(other)}" if other else ""
-    return [asked, f"If(cond: {done}, then: {listing(then)}{rest})"]
+    return [*asked, f"If(cond: {done}, then: {listing(then)}{rest})"]
 
 
 def person(t: Text, who: str, effects: str) -> str:

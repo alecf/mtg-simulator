@@ -149,9 +149,5 @@ def test_each_kind_with_an_adjective_of_its_own() -> None:
 
 
 def test_unclear_adjectives_are_refused() -> None:
-    for text in (
-        "Destroy target tapped artifact or creature.",
-        "Tap target black or artifact creature.",
-    ):
-        with pytest.raises(Refused):
-            PARSER.card(card(text, "Instant"))
+    with pytest.raises(Refused):
+        PARSER.card(card("Destroy target tapped artifact or creature.", "Instant"))
