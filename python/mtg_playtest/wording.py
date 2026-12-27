@@ -27,6 +27,10 @@ WRITTEN = {
     "Offering": r"[\w ]+ offering",
     "Infinity": "∞",
     "HexproofFrom": "hexproof from",
+    "CharacterSelect": "partner—character select",
+    "FatherAndSon": "partner—father & son",
+    "FriendsForever": "partner—friends forever",
+    "Survivors": "partner—survivors",
 }
 SYMBOL = re.compile(r"\{[^}]+\}")
 MINUS = "\N{MINUS SIGN}"
@@ -40,7 +44,12 @@ SAID = {
     "Special": r"\bany time you\b",
     "MayCastFrom": r"you may (?:cast|play) this card from",
     "MayPlayFrom": r"may (?:play|cast) .+ from (?:the top of your library|your graveyard)",
-    "AsThoughFlash": r"as though (?:it|they) had flash",
+    "AsThoughFlash": r"as though (?:it|they) had flash|\bhas flash as long as",
+    "Companion": r"^Companion — ",
+    "CastOnlyIf": r"^Cast this spell only",
+    "Cant": r"\b(?:can't|don't|doesn't|cannot|only|no more than)\b",
+    "Must": r"\bif able\b|\bable to block\b|\bmust be\b",
+    "Replace": r"\b(?:enters?|instead|prevent|would|rather|doubled?|twice|additional|protection|choose|face up|cascade|escapes|skip|first time|exile each)\b",
     "OpeningHand": r"\bopening hand\b",
     "CouldMulligan": r"could mulligan",
     "AfterRoll": r"After you roll|reroll",
@@ -196,7 +205,7 @@ def from_data(ability: Json) -> str:
         return named(word, what) + number + dash + cost
     if kind == "Activated":
         does = effects_text(v["body"])
-        return f"{cost_text(v['cost']) or 'Free'}: {does or 'ability'}"
+        return f"{cost_text(v['cost']) or 'Free'}: {(does or 'ability').capitalize() if does[:4] != 'add ' else 'Add ' + does[4:]}"
     if kind in ("AlternativeCost", "OptionalCost", "MayCastFrom") and isinstance(v, dict):
         cost = cost_text(v.get("cost") or v.get("paying") or [])
         return words(kind) + (f": {cost}" if cost else "")
@@ -209,6 +218,10 @@ def from_data(ability: Json) -> str:
 # ---- From what the card says ----
 
 
+#: What a Siege does is only said in its reminder text.
+DEFEATED = "When it's defeated, exile it, then cast it transformed."
+
+
 def plain(text: str) -> str:
     """Without reminder text, and without another half or face of the card."""
     text = re.sub(r" ?\([^()]*\)", "", text.split("\n\n")[0])
@@ -218,18 +231,42 @@ def plain(text: str) -> str:
 def paragraphs(text: str) -> list[str]:
     """What stands for one ability each: modes belong to what is before them."""
     out: list[str] = []
+    striped = False
     for line in text.split("\n"):
-        if out and re.match(r"(?:[•+]|(?:\{P\})+ —) ", line):
+        # A level of a leveler or a Spacecraft goes on until the next one.
+        begins = re.match(STRIPE, line) is not None
+        if out and (re.match(r"(?:[•+]|(?:\{P\})+ —) ", line) or (striped and not begins)):
             out[-1] += "\n" + line
         else:
             out.append(line)
+        striped |= begins
     return out
+
+
+#: Where the text begins that something has only at a level, or with so many charge counters.
+STRIPE = r"LEVEL \d+(?:-\d+|\+)$|\d+\+ \| "
+
+
+def in_stripe(paragraph: str) -> str:
+    """The abilities that such a part of the text gives."""
+    text = re.sub(r"^\d+\+ \| ", "", paragraph)
+    return re.sub(r"^LEVEL [^\n]+\n(?:\d+/\d+(?:\n|$))?", "", text)
 
 
 def mana_in(cost: list[Json]) -> list[str]:
     paid = [str(v) for k, v in map(variant, cost) if k in ("Mana", "Waterbend")]
     paid += ["{E}" * v["N"] for k, v in map(variant, cost) if k == "Energy" and "N" in v]
     return sorted(SYMBOL.findall("".join(paid)))
+
+
+NUMBERS = ("six", "seven", "eight", "nine", "ten", "eleven", "twelve")
+
+
+def symbols(text: str) -> list[str]:
+    """What is paid according to a text: also "eight {E}", but not "X {E}"."""
+    for n, word in enumerate(NUMBERS, 6):
+        text = text.replace(f"{word} {{E}}", "{E}" * n)
+    return SYMBOL.findall(re.sub(r"\bX \{E\}", "", text))
 
 
 def keyword_line(ability: Json, nth: int, of: int, text: str, others: str) -> str | None:
@@ -246,6 +283,11 @@ def keyword_line(ability: Json, nth: int, of: int, text: str, others: str) -> st
         more = re.compile(r"((?:protection|hexproof) from )([^\n,;]+?),? (?:and )?from ", re.I)
         while more.search(text):
             text = more.sub(r"\1\2, \1", text)
+    # "Kicker {W} and/or {U}" is two abilities.
+    text = re.sub(r"^(Kicker )(\S+) and/or ", r"\1\2, \1", text, flags=re.M)
+    if word == "ClassLevel":
+        line = f"{cost_text(cost)}: Level {v['n']['N']}"
+        return line if line in text.split("\n") else None
     whole = cost or word in ("Enchant", "PartnerWith") or (isinstance(v, dict) and "ability" in v)
     # A line can go on with other keywords: "Ward {2}, haste".
     until = rf"(?:[^\n,;]|[,;](?! ?(?:{others})))*" if whole else r"[^\n,;]*"
@@ -253,7 +295,11 @@ def keyword_line(ability: Json, nth: int, of: int, text: str, others: str) -> st
         rf"(?:^|[\n,;] ?|\n[^\n—]+ — )({pattern_of(word)}{until})", text, re.IGNORECASE
     )
     if len(found) != of:
-        return None
+        # Several of them can have different costs.
+        found = [f for f in found if cost and sorted(symbols(f.split(":")[0])) == mana_in(cost)]
+        if len(found) != 1:
+            return None
+        nth = 0
     line = str(found[nth]).strip(" .")
     said = SYMBOL.findall(line.split(":")[0])
     if any(s not in said for s in mana_in(cost)):
@@ -276,20 +322,34 @@ def loyalty_in(cost: list[Json]) -> str | None:
 def suits(ability: Json, line: str) -> bool:
     """Whether this can be what the card says about the ability."""
     kind, v = variant(ability)
+    if re.match(STRIPE, line):
+        return kind in ("Static", "Activated") if line[0].isdigit() else kind == "Static"
     cost = cost_said(line)
     starts = re.match(r"(?:[^\n—]+ — )?(?:When|Whenever|At)\b|To solve — ", line) is not None
     if kind == "Activated":
         if cost is None or starts:
             return False
-        said = [s for s in SYMBOL.findall(cost) if s not in ("{T}", "{Q}")]
+        said = [s for s in symbols(cost) if s not in ("{T}", "{Q}")]
         loyalty = LOYALTY.fullmatch(cost)
         written = loyalty and loyalty[1].replace("-", MINUS)
         return written == loyalty_in(v["cost"]) and sorted(said) == mana_in(v["cost"])
     if kind == "Triggered":
         return starts
+    if kind == "Static" and any(suits(a, line) for a in given_by(ability)):
+        return True  # At a level of a Class.
+    if word := keyword_of(ability):
+        return re.search(pattern_of(word), line, re.I) is not None
     if kind in SAID:
         return cost is None and not starts and re.search(SAID[kind], line, re.I) is not None
     return cost is None and not starts
+
+
+def given_by(ability: Json) -> list[Json]:
+    """What a static ability gives to nothing but the object itself."""
+    kind, v = variant(ability)
+    if kind != "Static" or v["what"] != ["This"]:
+        return []
+    return [a for m in v["does"] if isinstance(m, dict) for a in m.get("Gain", [])]
 
 
 def identity(ability: Json) -> str:
@@ -300,6 +360,54 @@ def identity(ability: Json) -> str:
         v = {k: x for k, x in v.items() if k not in ("name", "below")}
         # The number and the cost still tell most of them apart.
     return json.dumps([kind, v], sort_keys=True)
+
+
+def same_event(a: Json, b: Json) -> bool:
+    """Whether a card can say both with one sentence, "if it's here or there"."""
+    both = [variant(x) for x in (a, b)]
+    return all(k == "Triggered" for k, _ in both) and both[0][1]["when"] == both[1][1]["when"]
+
+
+def in_order(abilities: list[Json], lines: list[str]) -> dict[int, str]:
+    """The line of each ability for which there is no doubt, if they are in the order in which they
+    are printed. One line can be about several abilities, "gets +1/+1 and can't be blocked", and
+    what a spell does can take several lines."""
+    kinds = [variant(a)[0] for a in abilities]
+    count, size = len(abilities), len(lines)
+    if not count or not size:
+        return {}
+    fits = [
+        [k == "Spell" or suits(a, p) for p in lines] for k, a in zip(kinds, abilities, strict=True)
+    ]
+    alone = ("Activated", "Triggered", "Spell")
+
+    def after(i: int, p: int) -> list[tuple[int, int]]:
+        steps = [(i + 1, p + 1)]
+        if kinds[i] == "Spell":
+            steps.append((i, p + 1))
+        if i + 1 < count and (
+            {kinds[i], kinds[i + 1]}.isdisjoint(alone) or same_event(abilities[i], abilities[i + 1])
+        ):
+            steps.append((i + 1, p))
+        return [(j, q) for j, q in steps if j < count and q < size and fits[j][q]]
+
+    reached = {(0, 0)} if fits[0][0] else set()
+    for p in range(size):
+        for i in range(count):
+            if (i, p) in reached:
+                reached.update(after(i, p))
+    # Only those from which the last ability can get the last line.
+    good = {(count - 1, size - 1)} & reached
+    for p in reversed(range(size)):
+        for i in reversed(range(count)):
+            if (i, p) in reached and good.intersection(after(i, p)):
+                good.add((i, p))
+    places = [[p for p in range(size) if (i, p) in good] for i in range(count)]
+    return {
+        i: lines[found[0]]
+        for i, found in enumerate(places)
+        if len(found) == 1 or (found and kinds[i] == "Spell")
+    }
 
 
 @dataclass
@@ -326,8 +434,14 @@ class Told:
             return
         known = Told(printed, self.text)
         lines = dict(zip(map(identity, printed), known.lines, strict=True))
+        for ability, line in zip(printed, known.lines, strict=True):
+            if line and (given := given_by(ability)):
+                own = Told(given, in_stripe(line)).lines
+                lines |= {k: x for k, x in zip(map(identity, given), own, strict=True) if x}
         for i in self.own():
             self.lines[i] = lines.get(identity(self.abilities[i]))
+            if not self.lines[i] and DEFEATED in self.text and "CastFree" in str(self.abilities[i]):
+                self.lines[i] = DEFEATED
 
     def own(self) -> list[int]:
         """Those that are written on it, without what keywords mean."""
@@ -342,11 +456,26 @@ class Told:
             else:
                 rest.append(i)
         others = "|".join(map(pattern_of, same))
-        for these in same.values():
+        begins = re.compile(rf"(?:[^\n—]+ — )?(?:{others})", re.IGNORECASE)
+
+        def of_keywords(p: str) -> bool:
+            """Not "Flying creatures can't block"."""
+            m = begins.match(p) if same else None
+            return m is not None and (p[-1] not in '."' or p[m.end() :].lstrip()[:1] in ("—", "{"))
+
+        parts = paragraphs(text)
+        for word, these in same.items():
             for nth, i in enumerate(these):
-                self.lines[i] = keyword_line(self.abilities[i], nth, len(these), text, others)
-        starts = [re.compile(r"(?:[^\n—]+ — )?" + pattern_of(w), re.IGNORECASE) for w in same]
-        left = [p for p in paragraphs(text) if not any(s.match(p) for s in starts)]
+                # What it gives to others can have the same words, so these come last.
+                for where in ("\n".join(filter(of_keywords, parts)), text):
+                    self.lines[i] = self.lines[i] or keyword_line(
+                        self.abilities[i], nth, len(these), where, others
+                    )
+            if word == "ClassLevel":
+                parts = [p for p in parts if p not in [self.lines[i] for i in these]]
+        left = [p for p in parts if not of_keywords(p)]
+        # "This creature has protection from the chosen color."
+        rest = sorted(rest + [i for w in same.values() for i in w if self.lines[i] is None])
         # A room of a dungeon is a paragraph that begins with its name.
         for i in list(rest):
             kind, v = variant(self.abilities[i])
@@ -354,13 +483,10 @@ class Told:
                 room = f"{v['when']['Room']['name']} — "
                 self.lines[i] = next((p for p in left if p.startswith(room)), None)
                 rest.remove(i)
-        # In the order in which they are printed, if that leaves no doubt.
-        if len(left) == len(rest) and all(
-            suits(self.abilities[i], p) for i, p in zip(rest, left, strict=True)
-        ):
-            for i, p in zip(rest, left, strict=True):
-                self.lines[i] = p
-            return
+        for i, p in in_order([self.abilities[i] for i in rest], left).items():
+            self.lines[rest[i]] = p
+        rest = [i for i in rest if self.lines[i] is None]
+        left = [p for p in left if p not in self.lines]
         for i in rest:
             ability = self.abilities[i]
             kind = variant(ability)[0]

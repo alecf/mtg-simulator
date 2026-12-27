@@ -133,6 +133,8 @@
   .card.pictured .notes { position: absolute; left: 4px; right: 4px; top: 22px; } .card.pictured .notes span, .card.pictured .size { background: #14181be0; color: #fff; padding: 1px 5px; border-radius: 4px; }
   .card.pictured .size { position: absolute; right: 4px; bottom: 4px; }
   #preview .card.pictured { height: auto; min-height: 0; padding: 0; overflow: auto; }
+  /* The other half of a flip card is upside down on its picture. */
+  .card.pictured img.flipped { transform: rotate(180deg) !important; object-position: 50% 100% !important; }
   #preview .card.pictured img { height: auto; aspect-ratio: 488 / 680; flex: none; }
   #preview .card.pictured .below { padding: 8px 12px 10px; background: #20262b; color: #e9e6de; }
   #preview .card.pictured .below > * { position: static; } #preview .card.pictured .below .text { border-color: #e9e6de33; }
@@ -256,7 +258,8 @@ function askClaude(why = {}) {
 
 /** What is true of it now and not printed on it. */
 function notesOf(c, short = false) {
-  const notes = Object.entries(c.counters).map(([k, n]) => `${n} ${k}`);
+  const notes = [...Object.entries(c.counters).map(([k, n]) => `${n} ${k}`), ...c.state];
+  if (c.protector !== null) notes.push(`protected by ${c.protector === game.me ? "you" : "opponent"}`);
   if (c.damage) notes.push(short ? `−${c.damage}` : `${c.damage} damage`);
   notes.push(...describe(c).more);
   // It matters only to creatures.
@@ -270,6 +273,7 @@ function pictured(c, large) {
   // The page has it already when it is drawn again: decoding it at once keeps it from flickering.
   img.decoding = "sync"; img.draggable = false;
   img.src = c.image; img.alt = c.name;
+  img.classList.toggle("flipped", c.flipped);
   const says = describe(c), notes = el("div", "small notes"), more = notesOf(c);
   if (more.length) notes.append(el("span", "", more.join(", ")));
   const size = c.size ? [el("div", "size", c.size)] : [];
@@ -680,6 +684,7 @@ function drawPermanent(c, cards, at, behind) {
   if (c.image) {
     const img = el("img");
     img.decoding = "sync"; img.draggable = false; img.alt = ""; img.src = c.image;
+    img.classList.toggle("flipped", c.flipped);
     e.append(img);
     if (c.stand_in) {
       e.classList.add("stand-in");
