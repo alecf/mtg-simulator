@@ -342,15 +342,6 @@ def stronger_from_the_grave(p: Parser, abilities: list[str]) -> list[str]:
 TOGETHER.append(stronger_from_the_grave)
 
 
-@first_rule(r"return target exiled card with (flashback) you own to your hand")
-def back_from_exile(t: Text, m: re.Match[str]) -> list[str]:
-    ref = f"Target({len(t.targets)})"
-    t.targets.append(f"(what: [In(Exile), Has({m[1].title()}), OwnedBy(You)])")
-    t.players.append(False)
-    forget(t)
-    return [f"Move(what: {ref}, to: Hand)"]
-
-
 @first_rule(
     r"put up to (\w+) target cards from an opponent's graveyard on top of their library in any order"
 )

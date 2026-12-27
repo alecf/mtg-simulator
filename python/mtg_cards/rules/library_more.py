@@ -172,6 +172,8 @@ def each_may(t: Text, m: re.Match[str]) -> list[str]:
             t.__dict__.update(u.__dict__)
             del t.notes["at once"]
             return found
+    if m[4] and m[0].lower() not in t.cards.about.lower():
+        raise Refused(m[0])  # That was "each player who doesn't": all of them at the same time.
     who, before = t.player(m[1]), (t.that_player, t.players)
     if m[2].startswith("pay ") or re.search(r"\btarget\b", m[0]):
         raise Refused(m[0])
@@ -212,9 +214,14 @@ def each_may(t: Text, m: re.Match[str]) -> list[str]:
     t.that_player, t.players = before
     t.subject = None
     remember(t, pile=None, one=None, taken=())
-    return [
-        f'ForEach(what: {who}, slot: "{slot}", do: [May(who: {one}, then: {listing(found)}{or_else})])'
-    ]
+    asked = f"May(who: {one}, then: {listing(found)}{or_else})"
+    if or_else and re.match(rf"(?:Sacrifice|Discard)\(who: {re.escape(one)}, ", found[0]):
+        # Who has nothing to give up doesn't do it.
+        given = re.fullmatch(rf"(Sacrifice)\(who: {re.escape(one)}, (what: \[[^\"]+\])\)", found[0])
+        if len(found) > 1 or not given:
+            raise Refused(m[0])
+        asked = f"MayPay(who: {one}, cost: [{given[1]}({given[2]})]{or_else})"
+    return [f'ForEach(what: {who}, slot: "{slot}", do: [{asked}])']
 
 
 @first_rule(r"you may ((?:reveal (?:it|that card) and|look at the top [^.]+, then put) [^.]+)")

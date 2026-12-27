@@ -961,7 +961,7 @@ def fiery(t: Text, m: re.Match[str]) -> list[str]:
 
 @more(
     "condition",
-    r"one or more of them entered from a graveyard or was cast from a graveyard|they entered or were cast from a graveyard",
+    r"one or more of them entered from a graveyard or was cast from a graveyard",
 )
 def any_from_a_grave(t: Text, m: re.Match[str]) -> str:
     if not re.match(r"Moves\(.*to: Battlefield", t.when) or not t.together:
@@ -1049,15 +1049,6 @@ def not_from_hand(t: Text, m: re.Match[str]) -> str:
     if "[This]" in t.when or not re.match(r"Moves\(.*to: Battlefield", t.when) or t.together:
         raise Refused(m[0])
     return "Not(Is(Triggering, [WasCast(You), WasCastFrom(Hand)]))"
-
-
-@more(
-    "static",
-    r"You may cast (creature spells with [^.]+?) from the top of your library\. If you cast a creature spell this way, it gains haste until end of turn\.",
-)
-def fast_from_the_top(p: Parser, m: re.Match[str]) -> list[str]:
-    f = [x for x in kind_of(Text(p), m[1].replace("spells", "cards", 1)) if x != "Type(Land)"]
-    return [f"MayPlayFrom(from: Library, what: {listing(f)}, gains: [Gain([Keyword(Haste)])])"]
 
 
 @rule(r"if any player pays ((?:\{\w+\})+), ([^.]+)")
