@@ -4933,6 +4933,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/declaring.rs::menace",
+  "crates/engine/src/pairing.rs::menace_agrees_with_trying_everything",
 ]
 
 ["702.111c"]

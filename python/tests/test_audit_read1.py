@@ -179,7 +179,7 @@ def test_all_friends_discard_before_any_draws() -> None:
         "Sorcery",
     )
     friends = text.index('Discard(who: Slot("friends")')
-    assert friends < text.index('Draw(who: Slot("friends")')
+    assert friends < text.index("Draw(who: ")
     assert 'Damage(to: Slot("foes")' in text
 
 
