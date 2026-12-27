@@ -97,9 +97,14 @@ def link_one(text: str) -> str:
 
 
 def given_away(text: str) -> list[str]:
-    """The abilities of other objects in this one."""
-    out = []
+    """The abilities of other objects in this one, but not of emblems: they know what their maker has exiled."""
+    out, after = [], 0
     for m in re.finditer(r"\b(?:Gain|Emblem|AddText)\(|\babilities: \[", text):
+        if m.start() < after:
+            continue
+        if m[0] == "Emblem(":
+            after = closing(text, m.end() - 1)
+            continue
         out.append(text[m.start() : closing(text, m.end() - 1)])
     return out
 
