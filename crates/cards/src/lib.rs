@@ -2,13 +2,81 @@
 
 pub mod scenario;
 
-use mtg_engine::{card::CardDef, names::Reference, stickers::StickerSheet, types::Color};
+use mtg_engine::{
+    card::CardDef,
+    names::{Reference, Unread},
+    stickers::StickerSheet,
+    types::{CardType, Color},
+};
 use ron::extensions::Extensions;
-use std::{collections::BTreeMap, sync::Arc, sync::LazyLock};
+use std::{
+    collections::{BTreeMap, btree_map::Entry},
+    ops::Range,
+    sync::{Arc, LazyLock, OnceLock},
+};
 
 /// Cards by name.
 #[derive(Clone, Default, Debug)]
-pub struct CardDb(BTreeMap<Arc<str>, Arc<CardDef>>);
+pub struct CardDb(BTreeMap<Arc<str>, Arc<Kept>>);
+
+/// A card that is read as soon as it is needed. Of tens of thousands, a program needs a few.
+#[derive(Debug)]
+struct Kept {
+    /// Where it is in a file that was found to be right.
+    text: Option<(Arc<str>, Range<usize>)>,
+    card: OnceLock<Arc<CardDef>>,
+}
+impl Kept {
+    fn card(&self) -> &Arc<CardDef> {
+        self.card.get_or_init(|| {
+            let (file, at) =
+                self.text.as_ref().expect("without a text, it is there from the start");
+            let line = &file[at.clone()];
+            Arc::new(options().from_str(line).unwrap_or_else(|e| panic!("{line}: {e}")))
+        })
+    }
+}
+impl From<Arc<CardDef>> for Kept {
+    fn from(card: Arc<CardDef>) -> Kept {
+        Kept { text: None, card: OnceLock::from(card) }
+    }
+}
+#[derive(Debug)]
+struct Shelf(Vec<Arc<Kept>>);
+impl Unread for Shelf {
+    fn cards(&self) -> Vec<Arc<CardDef>> {
+        read_all(&self.0.iter().collect::<Vec<_>>());
+        self.0.iter().map(|k| k.card().clone()).collect()
+    }
+}
+/// Reads those that haven't been read, on several processors.
+fn read_all(all: &[&Arc<Kept>]) {
+    let open: Vec<_> = all.iter().filter(|k| k.card.get().is_none()).collect();
+    let read = |some: &[&&Arc<Kept>]| {
+        some.iter().for_each(|k| {
+            k.card();
+        })
+    };
+    in_parts(&open, read);
+}
+/// What `f` makes of each part of these, in order.
+fn in_parts<T: Sync, R: Send>(all: &[T], f: impl Fn(&[T]) -> R + Sync) -> Vec<R> {
+    let threads = std::thread::available_parallelism().map_or(1, |n| n.get().min(8));
+    let size = all.len().div_ceil(threads).max(200);
+    std::thread::scope(|s| {
+        let parts: Vec<_> = all.chunks(size).map(|part| s.spawn(|| f(part))).collect();
+        parts.into_iter().map(|p| p.join().expect("reading doesn't panic")).collect()
+    })
+}
+
+/// A file with one card in each line, like `library.ron`, and what became of it.
+#[derive(Default)]
+pub struct Library {
+    /// The names of those that were added, with their lines.
+    pub added: Vec<(Arc<str>, Range<usize>)>,
+    /// Those that can't be read, and why.
+    pub wrong: Vec<(Arc<str>, String)>,
+}
 
 const FILES: &[(&str, &str)] = &[
     ("vanilla.ron", include_str!("../data/vanilla.ron")),
@@ -96,6 +164,24 @@ pub fn sticker_sheets() -> &'static BTreeMap<Arc<str>, Arc<StickerSheet>> {
     &SHEETS
 }
 
+/// Whether the reference needs to know this card before anybody asks for it.
+fn is_known(c: &CardDef) -> bool {
+    c.same_as.is_some() || c.types.contains(CardType::Dungeon)
+}
+/// The name in `(name: "Goblin Guide", ...)`.
+fn name_in(line: &str) -> Option<Arc<str>> {
+    let rest = line.strip_prefix("(name: \"")?;
+    let mut name = String::new();
+    let mut chars = rest.chars();
+    loop {
+        match chars.next()? {
+            '"' => return Some(name.into()),
+            '\\' => name.push(chars.next()?),
+            c => name.push(c),
+        }
+    }
+}
+
 fn options() -> ron::Options {
     ron::Options::default()
         .with_default_extension(Extensions::IMPLICIT_SOME | Extensions::UNWRAP_VARIANT_NEWTYPES)
@@ -116,17 +202,108 @@ impl CardDb {
     /// Add a RON list of card definitions. `Some(...)` may be left out.
     pub fn add_ron(&mut self, text: &str) -> Result<(), String> {
         let cards: Vec<CardDef> = options().from_str(text).map_err(|e| e.to_string())?;
-        for c in cards {
-            let name = c.name.clone();
-            if self.0.insert(name.clone(), Arc::new(c)).is_some() {
-                return Err(format!("{name} is defined twice"));
+        cards.into_iter().try_for_each(|c| self.add(Arc::new(c)))
+    }
+    /// Add one that isn't there yet.
+    pub fn add(&mut self, card: Arc<CardDef>) -> Result<(), String> {
+        match self.0.entry(card.name.clone()) {
+            Entry::Occupied(e) => Err(format!("{} is defined twice", e.key())),
+            Entry::Vacant(e) => {
+                e.insert(Arc::new(card.into()));
+                Ok(())
             }
         }
-        Ok(())
+    }
+
+    /// Add the cards of a file that has one in each line, but for those whose names are there already.
+    /// If the whole file was `checked`, cards are read only when somebody asks for them.
+    /// `reference` gets them, too.
+    pub fn add_lines(
+        &mut self,
+        file: &Arc<str>,
+        checked: bool,
+        reference: &mut Reference,
+    ) -> Library {
+        let mut out = Library::default();
+        let mut found = vec![];
+        let mut at = 0;
+        for whole in file.split_inclusive('\n') {
+            let line = whole.trim().trim_end_matches(',');
+            let begin = at + (whole.len() - whole.trim_start().len());
+            at += whole.len();
+            if let Some(name) = name_in(line)
+                && !self.0.contains_key(&name)
+            {
+                found.push((name, begin..begin + line.len()));
+            }
+        }
+        let read = |(name, at): &(Arc<str>, Range<usize>)| {
+            let line = &file[at.clone()];
+            // What the reference has to know from the start.
+            if checked && !["Dungeon", "same_as"].iter().any(|word| line.contains(word)) {
+                return Ok(None);
+            }
+            match options().from_str::<CardDef>(line) {
+                Ok(c) if c.name == *name => Ok(Some(Arc::new(c))),
+                Ok(c) => Err(format!("its name is {}", c.name)),
+                Err(e) => Err(e.to_string()),
+            }
+        };
+        let cards = in_parts(&found, |part| part.iter().map(read).collect::<Vec<_>>());
+        let mut shelf = vec![];
+        let mut known = vec![];
+        for ((name, at), card) in found.into_iter().zip(cards.into_iter().flatten()) {
+            let kept = match card {
+                Err(e) => {
+                    out.wrong.push((name, e));
+                    continue;
+                }
+                Ok(Some(c)) if is_known(&c) => {
+                    known.push(c.clone());
+                    Arc::new(c.into())
+                }
+                Ok(c) => {
+                    let kept = Arc::new(Kept {
+                        text: Some((file.clone(), at.clone())),
+                        card: c.map_or_else(OnceLock::new, OnceLock::from),
+                    });
+                    shelf.push(kept.clone());
+                    kept
+                }
+            };
+            self.0.insert(name.clone(), kept);
+            out.added.push((name, at));
+        }
+        *reference = std::mem::take(reference).and(known).and_unread(Arc::new(Shelf(shelf)));
+        out
     }
 
     pub fn get(&self, name: &str) -> Option<&Arc<CardDef>> {
-        self.0.get(name)
+        self.0.get(name).map(|k| k.card())
+    }
+    pub fn len(&self) -> usize {
+        self.0.len()
+    }
+    pub fn is_empty(&self) -> bool {
+        self.0.is_empty()
+    }
+    /// Those with one of these words somewhere in their definitions, and perhaps others: only of what isn't read
+    /// yet is that looked at. The names of the rest are in the second list.
+    pub fn with_words(&self, words: &[&str]) -> (Vec<&Arc<CardDef>>, Vec<&Arc<str>>) {
+        let (mut with, mut without) = (vec![], vec![]);
+        for (name, k) in &self.0 {
+            match &k.text {
+                Some((file, at)) if !words.iter().any(|w| file[at.clone()].contains(w)) => {
+                    without.push(name);
+                }
+                _ => with.push(k),
+            }
+        }
+        read_all(&with);
+        (with.into_iter().map(|k| k.card()).collect(), without)
+    }
+    pub fn names(&self) -> impl Iterator<Item = &Arc<str>> {
+        self.0.keys()
     }
 
     /// The same, also for an Attraction with these numbers lit up: "Fortune Teller (2 4 6)".
@@ -156,7 +333,8 @@ impl CardDb {
     }
 
     pub fn iter(&self) -> impl Iterator<Item = &Arc<CardDef>> {
-        self.0.values()
+        read_all(&self.0.values().collect::<Vec<_>>());
+        self.0.values().map(|k| k.card())
     }
 
     /// Cards for a decklist of counts and names.
