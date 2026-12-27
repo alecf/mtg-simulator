@@ -466,6 +466,10 @@ pub enum Ability {
     MayPlayFrom {
         from: Zone,
         what: Vec<Filter>,
+        /// "From any graveyard": whose cards. Theirs can be cast for their usual costs only, not
+        /// for what they say themselves of being cast from there. [CR 601.3]
+        #[serde(default = "you", skip_serializing_if = "is_you")]
+        whose: Ref,
         /// "Using their [sneak] abilities": only for the alternative costs of this keyword.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         word: Option<Keyword>,
@@ -1834,6 +1838,11 @@ pub struct Target {
     /// other then.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub together: Vec<Together>,
+    /// "Who controlled more creatures than you did as you activated this ability": what they have
+    /// to be like only as they are chosen, neither as it resolves nor when a target is changed.
+    /// [CR 601.2c, 608.2b]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub as_chosen: Vec<Filter>,
 }
 
 /// What several things have to be like together to be chosen. Whatever is so for all of them is so
@@ -1892,6 +1901,7 @@ impl Target {
             by: None,
             each: None,
             together: vec![],
+            as_chosen: vec![],
         }
     }
 }
@@ -2311,6 +2321,9 @@ pub enum When {
         /// "Except the first one they draw in each of their draw steps". Not of the past.
         #[serde(default, skip_serializing_if = "is_false")]
         but_first: bool,
+        /// "The first card they draw during each of their draw steps". Not of the past.
+        #[serde(default, skip_serializing_if = "is_false")]
+        only_first: bool,
     },
     /// "Whenever [who] searches their library".
     Searches {
@@ -3215,6 +3228,9 @@ pub enum Effect {
         /// "With different names", for example.
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         together: Vec<Together>,
+        /// "Up to [max]": they may find fewer in a zone that everybody can see as well.
+        #[serde(default, skip_serializing_if = "is_false")]
+        up_to: bool,
         slot: Slot,
     },
     /// "[who] exiles cards from the top of their library until they exile a [until]": one after
@@ -3744,6 +3760,9 @@ pub enum Effect {
     /// They find it with `Ref::Linked`, `Value::Stored`,
     /// `Filter::Chosen`, and so on. [CR 607.1, 607.2e]
     Link(Slot),
+    /// The same, and what was remembered under this name before is forgotten: "the last chosen
+    /// player".
+    LinkAnew(Slot),
     /// Change the event that an `Instead::First` is about.
     Change(Vec<Instead>),
     /// "Exile [what] until [host] leaves the battlefield." If it already has, nothing
@@ -4329,6 +4348,8 @@ pub enum Value {
     },
     /// "Domain", "the number of basic land types among lands you control". [CR 305.6]
     BasicLandTypes(Ref),
+    /// "The number of creature types among [them]". [CR 205.3m]
+    CreatureTypesAmong(Ref),
     /// How much of this mana was spent to cast this. [CR 601.2h]
     ManaSpent(ManaType),
     /// "The amount of mana spent to cast [that]", or activate it.
@@ -4753,6 +4774,11 @@ pub enum Filter {
     NewlyControlled,
     /// "With a mana ability". [CR 605.1]
     HasManaAbility,
+    /// "With an activated ability", or one "that isn't a mana ability". [CR 602.1, 605.1a]
+    HasActivatedAbility {
+        #[serde(default, skip_serializing_if = "is_false")]
+        but_mana: bool,
+    },
     /// [CR 702.95b]
     Paired,
     /// Attacking one of these: "attacking you".
@@ -4956,6 +4982,7 @@ impl Value {
             | Value::ManaSymbols(_, r)
             | Value::TimesMutated(r)
             | Value::BasicLandTypes(r)
+            | Value::CreatureTypesAmong(r)
             | Value::ColorsAmong(r) => r.about_targets(),
             Value::SpentFrom { of, .. } | Value::EarlierCasts { of, .. } => of.about_targets(),
             Value::Most { of, each } => of.about_targets() || each.about_targets(),
@@ -5011,7 +5038,7 @@ impl Condition {
 impl Target {
     /// Whether what is legal depends on the targets chosen before.
     pub(crate) fn depends(&self) -> bool {
-        self.what.iter().any(Filter::about_targets)
+        self.what.iter().chain(&self.as_chosen).any(Filter::about_targets)
             || self.min.about_targets()
             || self.max.about_targets()
             || self.together.iter().any(|t| match t {

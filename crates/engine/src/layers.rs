@@ -1543,7 +1543,9 @@ fn is_fixed(v: &Value, layer: Layer) -> bool {
         | Value::Different(Stat::ManaValue, r) => layer > Layer::Text && same(r),
         Value::Party(r) => layer > Layer::Type && same(r),
         Value::ColorsAmong(r) => layer > Layer::Color && same(r),
-        Value::TypesAmong(r) | Value::BasicLandTypes(r) => layer > Layer::Type && same(r),
+        Value::TypesAmong(r) | Value::BasicLandTypes(r) | Value::CreatureTypesAmong(r) => {
+            layer > Layer::Type && same(r)
+        }
         Value::Sum(v) | Value::Max(v) | Value::Min(v) => v.iter().all(|v| is_fixed(v, layer)),
         Value::Times(_, v) | Value::Half { of: v, .. } | Value::Share { of: v, .. } => {
             is_fixed(v, layer)

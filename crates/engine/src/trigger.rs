@@ -1176,12 +1176,13 @@ impl Game {
                     out.push(Cause { player: Some(*player), amount, ..Cause::default() });
                 }
             }
-            (When::Draws { who, but_first }, Event::Draw { player }) => {
+            (When::Draws { who, but_first, only_first }, Event::Draw { player }) => {
                 // It has been counted already.
                 let first = self.turn.step == Step::Draw
                     && self.is_active(*player)
                     && self.player(*player).drawn_in_step == 1;
-                if !(*but_first && first) && self.ref_players(who, s).contains(player) {
+                let asked = !(*but_first && first || *only_first && !first);
+                if asked && self.ref_players(who, s).contains(player) {
                     out.push(Cause { player: Some(*player), ..Cause::default() });
                 }
             }

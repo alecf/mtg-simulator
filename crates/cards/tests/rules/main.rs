@@ -94,6 +94,7 @@ mod reviewed_keywords;
 mod ring;
 mod setup;
 mod skipping;
+mod small_words;
 mod spell_keywords;
 mod spells;
 mod stickers;

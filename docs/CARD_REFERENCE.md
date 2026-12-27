@@ -124,7 +124,7 @@ The general categories of abilities. [CR 113.3]
 | `MoreVotes(may?: true or false)` | "While voting, you get an additional vote", or "you may vote an additional time". [CR 701.38d] |
 | `AnyMana(of?: Affected or None, colors_only?: true or false)` | "You may spend mana as though it were mana of any color to [of]", or of any type unless `colors_only`. For anything if `of` is absent. [CR 609.4b] |
 | `LifeFor([Color])` | "For each {B} in a cost, you may pay 2 life rather than pay that mana." [CR 118.9] |
-| `MayPlayFrom(from: Zone, what: [Filter], word?: Keyword or None, any_mana?: true or false, once?: true or false, any_turn?: true or false, paying?: [Cost] or None, plus?: [Cost], gains?: [Modify])` | "You may play lands from your graveyard", "You may cast creature spells from the top of your library": cards like this from this zone of yours. From a library, that is only the top card. [CR 601.3]<br>`word`: "Using their [sneak] abilities": only for the alternative costs of this keyword.<br>`any_mana`: "And mana of any type can be spent to cast those spells." [CR 609.4b]<br>`once`: "Once during each of your turns".<br>`any_turn`: "Once each turn", with `once`.<br>`paying`: "If you cast a spell this way, pay [cost] rather than pay its mana cost". `This` in it is the spell. Lands are played as always. [CR 118.9]<br>`plus`: "You may cast spells ... by [cost] in addition to paying their other costs". Lands can't be played like this. [CR 118.8]<br>`gains`: "If you do, it gains [...]": the land, or the spell and the permanent it becomes. It lasts whatever happens to this. [CR 400.7b, 400.7i, 611.3d] |
+| `MayPlayFrom(from: Zone, what: [Filter], whose?: Ref, word?: Keyword or None, any_mana?: true or false, once?: true or false, any_turn?: true or false, paying?: [Cost] or None, plus?: [Cost], gains?: [Modify])` | "You may play lands from your graveyard", "You may cast creature spells from the top of your library": cards like this from this zone of yours. From a library, that is only the top card. [CR 601.3]<br>`whose`: "From any graveyard": whose cards. Theirs can be cast for their usual costs only, not for what they say themselves of being cast from there. [CR 601.3]<br>`word`: "Using their [sneak] abilities": only for the alternative costs of this keyword.<br>`any_mana`: "And mana of any type can be spent to cast those spells." [CR 609.4b]<br>`once`: "Once during each of your turns".<br>`any_turn`: "Once each turn", with `once`.<br>`paying`: "If you cast a spell this way, pay [cost] rather than pay its mana cost". `This` in it is the spell. Lands are played as always. [CR 118.9]<br>`plus`: "You may cast spells ... by [cost] in addition to paying their other costs". Lands can't be played like this. [CR 118.8]<br>`gains`: "If you do, it gains [...]": the land, or the spell and the permanent it becomes. It lasts whatever happens to this. [CR 400.7b, 400.7i, 611.3d] |
 | `AsThoughOwn(Zone)` | "You may play lands and cast spells from other players' [graveyards] as though those cards were in your [graveyard]": they still need something that says so there. [CR 609.4a] |
 | `NotesAsCast(name: Slot, only_if: Condition)` | "If you controlled a [Dragon] as you cast this spell": whether that was so when it had been cast. It is asked with `Condition::SoAsCast(name)`, of the spell or of the permanent that it became. A copy wasn't cast. [CR 601.2i, 707.10] |
 | `AsCast(of: Affected, gain: [Modify])` | "Elemental spells you cast from your hand gain [evoke {4}] as you cast them." They keep it whatever happens to this. [CR 610.5, 601.2a] |
@@ -373,6 +373,7 @@ A quality an object or player may have. A list means all of them.  Objects are l
 | `SummoningSick` | It can't attack because its controller hasn't controlled it since their turn began. [CR 302.6] |
 | `NewlyControlled` | Its controller hasn't controlled it continuously since their most recent turn began, whether or not it has haste. |
 | `HasManaAbility` | "With a mana ability". [CR 605.1] |
+| `HasActivatedAbility(but_mana?: true or false)` | "With an activated ability", or one "that isn't a mana ability". [CR 602.1, 605.1a] |
 | `Paired` | [CR 702.95b] |
 | `AttackingWhom(Ref)` | Attacking one of these: "attacking you". |
 | `Blocked` | An attacking creature that is, or isn't, blocked. [CR 509.1h] |
@@ -712,6 +713,7 @@ A number computed from the game. [CR 608.2h]
 | `PermanentTypesAmong(Ref)` | The same for permanent types. [CR 110.4] |
 | `SpentFrom(of: Ref, from: [Filter])` | How much of the mana spent on [of] came from sources like this: "for each mana from a Treasure spent to cast it". [CR 106.3] |
 | `BasicLandTypes(Ref)` | "Domain", "the number of basic land types among lands you control". [CR 305.6] |
+| `CreatureTypesAmong(Ref)` | "The number of creature types among [them]". [CR 205.3m] |
 | `ManaSpent(ManaType)` | How much of this mana was spent to cast this. [CR 601.2h] |
 | `SpentOn(Ref)` | "The amount of mana spent to cast [that]", or activate it. |
 | `PaidWithLife` | How many Phyrexian mana symbols in the cost of the source were paid for with life. [CR 702.150a] |
@@ -1035,7 +1037,7 @@ A trigger event. Filters are matched with the ability's controller as "you". Wha
 | `Prevented(to: [Filter])` | "Whenever damage that would be dealt to [to] is prevented". [CR 615.13] |
 | `GainsLife(who: Ref)` |  |
 | `LosesLife(who: Ref, paid?: true or false)` | `paid`: "Whenever [who] pays life". [CR 119.4] |
-| `Draws(who: Ref, but_first?: true or false)` | `but_first`: "Except the first one they draw in each of their draw steps". Not of the past. |
+| `Draws(who: Ref, but_first?: true or false, only_first?: true or false)` | `but_first`: "Except the first one they draw in each of their draw steps". Not of the past.<br>`only_first`: "The first card they draw during each of their draw steps". Not of the past. |
 | `Searches(who: Ref)` | "Whenever [who] searches their library". |
 | `Flips(who: Ref, won?: true or false or None)` | "Whenever [who] flips a coin", or wins or loses a flip. [CR 705.2] |
 | `Rolls(who: Ref, result?: number or None)` | "Whenever [who] rolls a die", or with `together`, one or more dice; or whenever the result is this. The result is `TriggeringAmount`, all together if there are several. [CR 706.2] |
@@ -1223,6 +1225,7 @@ One instance of the word "target". [CR 115.1, 601.2c]
 | `by?: Ref or None` | "Of an opponent's choice": who chooses, if that isn't the controller. [CR 601.7, 602.3] |
 | `each?: Ref or None` | "For each opponent, ... target ... that player controls": this many for each of these players, at most one. All of them are `Target(n)`. [CR 608.2f] |
 | `together?: [Together]` | "With different names", "with total mana value 3 or less". They are chosen one after the other then. |
+| `as_chosen?: [Filter]` | "Who controlled more creatures than you did as you activated this ability": what they have to be like only as they are chosen, neither as it resolves nor when a target is changed. [CR 601.2c, 608.2b] |
 
 See [Filter](#filter), [Ref](#ref), [Together](#together), [Value](#value).
 
@@ -1279,7 +1282,7 @@ One instruction of a spell or ability. `who` is a set of players, `what` a set o
 | `Table(of: Value, rows: [Row])` | A results table: do what is said for this result. "Roll again" is `Process`, around all of it. [CR 706.3, 706.3a, 706.3b, 706.3c] |
 | `Mill(who: Ref, count?: Value, slot?: Slot or None)` | Put that many cards from the top of their library into their graveyard. [CR 701.17]<br>`slot`: "The milled cards", if everybody can see where they went. [CR 701.17c] |
 | `Reveal(what: Ref, to?: Ref)` | Show cards to everybody, or to `to`: "look at". [CR 701.20] |
-| `Search(who?: Ref, of?: Ref or None, optional?: Slot or None, zones?: [Zone], what?: [Filter], max?: Value, reveal?: true or false, again?: true or false, together?: [Together], slot: Slot)` | "[who] searches [of]'s [zones] for [up to max] [what]". The cards found are stored in `slot`. Without a quality in `what`, as many as possible have to be found; otherwise those in hidden zones need not be. "Outside the game" can be among the zones. [CR 701.23, 701.23j]<br>`of`: Their own, unless it says otherwise.<br>`optional`: "May search". Those who do are stored in this slot.<br>`reveal`: "Reveal it". [CR 701.23e]<br>`again`: Another part of the same search: "for a Forest card and a Plains card". The card found first can't be found again. [CR 701.23h]<br>`together`: "With different names", for example. |
+| `Search(who?: Ref, of?: Ref or None, optional?: Slot or None, zones?: [Zone], what?: [Filter], max?: Value, reveal?: true or false, again?: true or false, together?: [Together], up_to?: true or false, slot: Slot)` | "[who] searches [of]'s [zones] for [up to max] [what]". The cards found are stored in `slot`. Without a quality in `what`, as many as possible have to be found; otherwise those in hidden zones need not be. "Outside the game" can be among the zones. [CR 701.23, 701.23j]<br>`of`: Their own, unless it says otherwise.<br>`optional`: "May search". Those who do are stored in this slot.<br>`reveal`: "Reveal it". [CR 701.23e]<br>`again`: Another part of the same search: "for a Forest card and a Plains card". The card found first can't be found again. [CR 701.23h]<br>`together`: "With different names", for example.<br>`up_to`: "Up to [max]": they may find fewer in a zone that everybody can see as well. |
 | `ExileUntil(who?: Ref, until: [Filter], count?: Value, slot: Slot, all: Slot)` | "[who] exiles cards from the top of their library until they exile a [until]": one after another. The last one is in `slot` if it is like that, and all of them are in `all`.<br>`count`: "Until they exile two of them", which are then all in `slot`. |
 | `Unattach(Ref)` | "Unattach [this]." [CR 701.3d] |
 | `Heal(Ref)` | "All damage already dealt to it is healed." [CR 701.69a] |
@@ -1336,6 +1339,7 @@ One instruction of a spell or ability. `who` is a set of players, `what` a set o
 | `Choose(who?: Ref, from: [Filter], min?: Value, max?: Value, ordered?: true or false, random?: true or false, together?: [Together], slot: Slot)` | Choose objects without targeting; store them in `slot`. [CR 608.2d, 700.8d]<br>`ordered`: The order of the choices matters, first to last.<br>`random`: "At random": nobody chooses.<br>`together`: "With different names", for example. |
 | `ChooseWord(who?: Ref, from: Words, other_than?: [Slot], except?: [Word], secret?: true or false, slot: Slot)` | Choose a color, a creature type, or one of some words, and remember it for `Filter::Chosen` and the like. [CR 607.2d, 607.2f]<br>`other_than`: "Another color": not what was chosen as one of these.<br>`except`: "A creature type other than Wall".<br>`secret`: "Each player secretly chooses [A] or [B]": all of `who` do: `Filter::ChoseWord`. Only for `Named` words. |
 | `Link(Slot)` | Remember what is in a slot, be it objects, players, a number, or a word, for the source's linked abilities: "assimilated with [this]" too. [CR 701.72c] They find it with `Ref::Linked`, `Value::Stored`, `Filter::Chosen`, and so on. [CR 607.1, 607.2e] |
+| `LinkAnew(Slot)` | The same, and what was remembered under this name before is forgotten: "the last chosen player". |
 | `Change([Instead])` | Change the event that an `Instead::First` is about. |
 | `ExileUntilLeaves(what: Ref, host?: Ref)` | "Exile [what] until [host] leaves the battlefield." If it already has, nothing happens. No ability triggers to return them. [CR 610.3] |
 | `Delayed(ability: Triggered, this_turn?: true or false, next?: true or false, always?: true or false, until?: Until or None)` | Create a delayed triggered ability. [CR 603.7]<br>`this_turn`: "This turn": it can trigger more than once until then. [CR 603.7b]<br>`next`: "When you next": only once even so.<br>`always`: "For the rest of the game", every time.<br>`until`: "Until your next turn, whenever ...": every time until then. [CR 603.7b, 611.2a] |
@@ -1506,6 +1510,7 @@ A keyword action. Its own rule says what it means. [CR 701.1]
 | `Train` | "Trains". [CR 702.149c] |
 | `Crew` | "Crews": `what` is tapped to crew `to`. [CR 702.122b] |
 | `BecomeCrewed` | "Becomes crewed", when the ability resolves. The number is how many creatures crewed it. [CR 702.122e] |
+| `BecomeSaddled` | "Becomes saddled", when the ability resolves. The number is how many creatures saddled it. [CR 702.171b] |
 | `Foretell` | "Foretells a card": the special action. [CR 702.143c] |
 | `BecomeForetold` | "[That] becomes foretold", of a card in exile. [CR 702.143d] |
 | `Plot` | "Plots a card": the special action. [CR 702.170e] |

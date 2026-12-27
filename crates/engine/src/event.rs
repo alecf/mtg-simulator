@@ -80,6 +80,9 @@ pub enum Event {
         /// Triggers of each of them.
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         with: Vec<Delayed>,
+        /// Directly before the phase that begins with the next one of these instead.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        before: Option<Step>,
     },
     AddSteps {
         steps: Vec<Step>,
@@ -515,6 +518,9 @@ pub enum Event {
         what: Vec<Entity>,
         number: Option<i32>,
         word: Option<Chosen>,
+        /// Instead of what was there.
+        #[serde(default, skip_serializing_if = "crate::card::is_false")]
+        anew: bool,
     },
     /// [CR 104.2b]
     WinGame {
@@ -1741,12 +1747,18 @@ impl Game {
                 self.turn.begun.push(Planned { step: *step, phase: *phase });
             }
             // The most recently added ones come first. [CR 500.8]
-            Event::AddPhases { phases, with } => {
+            Event::AddPhases { phases, with, before } => {
                 let t = &mut self.turn;
                 let later = t.queue.iter().position(|s| s.phase != t.phase);
-                let mut at = later.unwrap_or(t.queue.len());
+                let (mut at, there) = match before {
+                    None => (later.unwrap_or(t.queue.len()), true),
+                    Some(step) => {
+                        let at = t.queue.iter().position(|s| s.step == *step);
+                        (at.unwrap_or(0), at.is_some())
+                    }
+                };
                 let last = t.queue.iter().map(|s| s.phase).fold(t.phase, u32::max);
-                for (phase, steps) in (last + 1..).zip(phases) {
+                for (phase, steps) in (last + 1..).zip(phases).filter(|_| there) {
                     let theirs =
                         with.iter().map(|d| Delayed { in_phase: Some(phase), ..d.clone() });
                     self.delayed.extend(theirs);
@@ -2088,10 +2100,14 @@ impl Game {
                     spent.push(*ability);
                 }
             }
-            Event::Link { obj, given, slot, what, number, word } => {
+            Event::Link { obj, given, slot, what, number, word, anew } => {
                 let o = self.objects.get_mut(*obj);
                 let l = o.linked.entry(*given).or_default();
-                l.things.entry(slot.clone()).or_default().extend(what.iter().copied());
+                let things = l.things.entry(slot.clone()).or_default();
+                if *anew {
+                    things.clear();
+                }
+                things.extend(what.iter().copied());
                 l.numbers.extend(number.map(|n| (slot.clone(), n)));
                 l.words.extend(word.clone().map(|w| (slot.clone(), w)));
             }

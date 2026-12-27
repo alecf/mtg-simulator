@@ -17,6 +17,7 @@ hash = "bba810b7a9ef"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::adds_mana",
+  "crates/engine/src/card.rs::holds",
   "crates/engine/src/card.rs::is_mana_ability",
   "crates/engine/src/card.rs::moves_library_cards",
 ]
@@ -33,6 +34,7 @@ tests = [
   "crates/cards/tests/rules/more_ways.rs::life_only_for_mana_abilities",
   "crates/cards/tests/rules/more_ways.rs::small_questions",
   "crates/cards/tests/rules/second_look.rs::whenever_an_ability_is_activated",
+  "crates/cards/tests/rules/small_words.rs::with_an_activated_ability",
   "crates/cards/tests/rules/tokens.rs::treasure_food_and_gold",
   "crates/cards/tests/rules/unnoticed.rs::a_mana_ability_once_each_turn",
   "crates/cards/tests/rules/unnoticed.rs::two_mana_of_a_color_are_enough",
