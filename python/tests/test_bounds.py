@@ -70,3 +70,17 @@ def test_random_games_say_which_limit() -> None:
     out = simulate(at, games=8, seed=1, agents="Random", threads=1, step_limit=5000)
     stopped = {json.dumps(o.aborted) for o in out.outcomes if not o.winners}
     assert stopped <= {'"StepLimit"'} and stopped
+
+
+def test_any_number_is_not_a_million() -> None:
+    """So many answers took the page seconds."""
+    side = Side(["Plains"] * 3, hand=["Sanctum Prelate"], library={"Plains": 9})
+    s = Session(Imported(), seed=1, position=Position([side, Side([])]))
+    s.configure(stop_always=True, autotap=True)
+    for _ in range(9):
+        options = [o["text"] for o in s.view(0)["question"]["options"]]
+        if len(options) > 100:
+            break
+        there = [i for i, o in enumerate(options) if o.startswith("Cast Sanctum Prelate")]
+        s.pick(0, there[0] if there else options.index("Pass"))
+    assert len(options) == 10_000
