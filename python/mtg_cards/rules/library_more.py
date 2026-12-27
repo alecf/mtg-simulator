@@ -331,12 +331,6 @@ def like_that(t: Text, m: re.Match[str]) -> str:
     return f"Not({found})" if "n't" in m[0] else found
 
 
-@more("player", r"defending player")
-def defending(t: Text, m: re.Match[str]) -> str:
-    t.subject = "Defender"
-    return t.subject
-
-
 @line_rule(
     r"((?:When|Whenever|At) (?:you cycle this card\b|[^\"]*\breturn this card from your graveyard to )[^\"]*)"
 )

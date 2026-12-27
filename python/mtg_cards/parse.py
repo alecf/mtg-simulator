@@ -756,7 +756,7 @@ class Text(State):
             n = number(m[2])
             if n == "X":
                 self.x()
-            limits += ", min: N(0)" if m[1] else "" if some else count(m[2], "min")
+            limits += ", min: N(0)" if m[1] else ", min: N(1)" if some else count(m[2], "min")
             limits += count(m[2], "max")
         self.targets.append(f"(what: {listing(what)}{limits})")
         self.players.append(player)
