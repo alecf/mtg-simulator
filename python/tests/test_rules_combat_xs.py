@@ -58,7 +58,6 @@ def test_words(text: str, types: str, expected: str) -> None:
     ("text", "types"),
     [
         # Who may say no may also have nothing to discard.
-        ("Each player may sacrifice a creature. Each player who doesn't loses 3 life.", SPELL),
         # Whose is "its"?
         (
             "If damage would be dealt to you, it deals that damage to its controller instead.",

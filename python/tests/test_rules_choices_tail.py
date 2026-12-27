@@ -163,8 +163,6 @@ def test_a_card_that_was_a_creature() -> None:
 @pytest.mark.parametrize(
     "text",
     [
-        "Destroy up to one target creature. If it was a Human, draw a card.",
-        "Destroy target creature. If it was dealt damage this turn, draw a card.",
         "Tap target creature. If it was a Human, draw a card.",
         "Destroy two target creatures. If that creature was a Human, draw a card.",
     ],

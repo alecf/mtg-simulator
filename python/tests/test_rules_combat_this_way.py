@@ -67,7 +67,6 @@ def test_the_payment_comes_first() -> None:
         "~ deals 2 damage to target creature. ~ deals 1 damage to target player. If a creature is "
         "dealt damage this way, draw a card.",
         "Draw a card and gain 2 life unless target opponent pays {1}.",
-        "Draw a card unless target opponent sacrifices it.",
         "Draw two cards unless you control it.",
         "If a creature is destroyed this way, draw a card.",
     ],

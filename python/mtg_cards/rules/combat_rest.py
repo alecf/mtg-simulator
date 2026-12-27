@@ -40,7 +40,9 @@ def met_one(t: Text, m: re.Match[str]) -> list[str]:
 
 @more("player", r"each (player|opponent) who (controls|doesn't control) an? ([^.,\"]+)")
 def who_has(t: Text, m: re.Match[str]) -> str:
-    has = f"Controls({listing(t.filters(m[3]))}, {'Ge' if m[2] == 'controls' else 'Lt'}, N(1))"
+    has = (
+        f"Controls({listing(t.filters(m[3]))}, {'Ge, N(1)' if m[2] == 'controls' else 'Eq, N(0)'})"
+    )
     return f"All([{m[1].title()}, {has}])"
 
 

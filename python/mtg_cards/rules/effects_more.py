@@ -147,7 +147,10 @@ def one_target(t: Text, clause: str, found: list[str]) -> None:
 def settled(t: Text, clause: str, found: list[str]) -> None:
     """A rule for a time would ask again and again which others there are, and count for all of
     them together: "prevent the next 1 damage to target creature and each other ..."."""
-    if any(f.startswith("Rules(") and re.search(r"Each\(\[Target\(\d+\), All\(", f) for f in found):
+    # With `each`, it is settled at once.
+    if any(
+        f.startswith("Rules(rules") and re.search(r"Each\(\[Target\(\d+\), All\(", f) for f in found
+    ):
         raise Refused(clause)
 
 
