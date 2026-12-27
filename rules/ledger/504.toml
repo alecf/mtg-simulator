@@ -10,6 +10,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/making.rs::drawing_more_in_the_draw_step",
   "crates/cards/tests/rules/more_ways.rs::drawing_in_the_steps_of_others",
+  "crates/cards/tests/rules/small_words.rs::the_first_card_of_the_draw_step",
   "crates/cards/tests/rules/triggers.rs::howling_mine",
   "crates/cards/tests/rules/turns.rs::draw_step_draws_before_priority",
   "crates/cards/tests/rules/wanted_too.rs::every_draw_but_the_first",

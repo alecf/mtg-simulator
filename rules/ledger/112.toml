@@ -5,9 +5,11 @@ hash = "34b76bfcb225"
 status = "implemented"
 code = [
   "crates/engine/src/announce.rs::propose_object",
+  "crates/engine/src/limits.rs::as_an_ability",
 ]
 tests = [
   "crates/cards/tests/rules/casting.rs::casting_a_creature",
+  "crates/cards/tests/rules/found_reading.rs::an_ability_of_a_spell_is_no_spell",
 ]
 
 ["112.1a"]
