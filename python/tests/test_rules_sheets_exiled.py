@@ -49,7 +49,7 @@ def test_chapters_are_linked() -> None:
     )
     said = Parser({"Saga"}).card(card("Caged Tale", text, "Enchantment — Saga"))
     assert said.count('Link("exiled")') == 1
-    assert 'Those(Linked("exiled"), [In(Exile)])' in said
+    assert 'All([In(Exile), Among(Linked("exiled"))])' in said
 
 
 def test_a_token_as_large_as_the_exiled_card() -> None:
