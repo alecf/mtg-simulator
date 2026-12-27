@@ -1217,7 +1217,7 @@ LINES: dict[str, list[str]] = {
     "life. If you are one of those players, put two +1/+1 counters on ~.": [
         triggered(
             ENTERS,
-            'ChooseNumber(secret: true, who: Players, max: N(1000000), slot: "n")',
+            'ChooseNumber(secret: true, who: Players, max: N(9999), slot: "n")',
             f'Remember(slot: "most", value: Most(of: Players, each: NumberOf("n", {IT})))',
             'Note(what: All([Player, ChoseNumber("n", Eq, Stored("most"))]), slot: "they")',
             'LoseLife(who: Slot("they"), amount: Stored("most"))',
@@ -1302,7 +1302,7 @@ LINES: dict[str, list[str]] = {
     "of cards of the chosen color, you draw a card.": [
         activated(
             'Mana("{3}"), Tap',
-            'ChooseNumber(min: 1, max: N(1000000), slot: "n")',
+            'ChooseNumber(min: 1, max: N(9999), slot: "n")',
             'ChooseWord(from: Any(Color), slot: "color")',
             "Reveal(what: All([In(Hand), OwnedBy(Target(0))]))",
             when(
