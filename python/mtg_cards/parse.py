@@ -13,7 +13,8 @@ import re
 from collections.abc import Callable, Iterable
 from copy import copy, deepcopy
 from dataclasses import dataclass, field
-from functools import wraps
+from functools import cache, wraps
+from inspect import signature
 from typing import Any, cast
 
 Json = dict[str, Any]
@@ -157,6 +158,8 @@ def is_name(word: str) -> bool:
     return not re.match(r"(?:When|Whenever|At|If|As|Then|Choose|Until) .+ .+", word)
 
 
+#: A power or toughness that an ability defines, and what is printed with it: "1+*".
+STAR = re.compile(r"(?:(\d+)[+-])?\*(?:\+(\d+))?")
 PREDEFINED = {"Treasure", "Food", "Clue", "Blood", "Map", "Gold", "Junk", "Lander", "Shard"}
 COUNTERS = r"[+-]\d/[+-]\d|[a-z]+(?: strike)?"
 PT = r"([+-])(\d+|X)/([+-])(\d+|X)"
@@ -198,7 +201,11 @@ MORE: dict[str, list[tuple[re.Pattern[str], Callable[..., Any]]]] = {}
 def more(method: str, pattern: str) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
     """More that a method of `Text` or `Parser` understands: `@more("event", r"you win a clash")`. The
     function gets what the method was called on and the match, and gives what the method gives.
-    It can raise `Refused`. What it changes in a `Text` is kept only if it doesn't."""
+    It can raise `Refused`. What it changes in a `Text` is kept only if it doesn't.
+
+    A function for "filters" can ask for the zone as well, with a third parameter. Two that aren't
+    methods are open, too: "subject", for what a static ability is about (as `those`), and "says",
+    for what is said about it: `f(t, m, out, own, number_of)` adds to a `Said`."""
     compiled = re.compile(pattern)
 
     def add(f: Callable[..., Any]) -> Callable[..., Any]:
@@ -206,6 +213,11 @@ def more(method: str, pattern: str) -> Callable[[Callable[..., Any]], Callable[.
         return f
 
     return add
+
+
+@cache
+def takes_more(f: Callable[..., Any]) -> bool:
+    return len(signature(f).parameters) > 2
 
 
 def open_to_more[Method: Callable[..., Any]](method: Method) -> Method:
@@ -224,7 +236,8 @@ def open_to_more[Method: Callable[..., Any]](method: Method) -> Method:
                     if state is not self:
                         state.__dict__.update(deepcopy(before))
                     try:
-                        found = f(state, m)
+                        more_args = (args or (None,)) if takes_more(f) else ()
+                        found = f(state, m, *more_args)
                     except Refused:
                         continue
                     if state is not self:
@@ -4349,9 +4362,27 @@ def one_thing(t: Text, p: str, out: Said, own: bool, value: str | None) -> None:
     elif re.fullmatch(r"(?:is|are) goaded", p):
         out.does.append("Goaded")
     elif m := re.fullmatch(r"(?:is|are|becomes?) (.+)", p):
-        out.does += being(t, m[1], own, number_of)
-    else:
+        try:
+            out.does += being(t, m[1], own, number_of)
+        except Refused:
+            if not says_more(t, p, out, own, number_of):
+                raise
+    elif not says_more(t, p, out, own, number_of):
         raise Refused(f"says {p!r}")
+
+
+def says_more(t: Text, p: str, out: Said, own: bool, number_of: Callable[[str], str]) -> bool:
+    """Whether a module knows what this says. If so, it is in `out`."""
+    for pattern, f in MORE.get("says", ()):
+        if m := pattern.fullmatch(p):
+            tried = deepcopy(out)
+            try:
+                f(t, m, tried, own, number_of)
+            except Refused:
+                continue
+            out.__dict__.update(tried.__dict__)
+            return True
+    return False
 
 
 def negative(v: str) -> str:
@@ -5061,6 +5092,20 @@ def given_static(cards: Parser, line: str) -> list[str]:
 
 def those(cards: Parser, who: str, cond: str, about: re.Match[str] | None) -> str:
     """What a static ability is about, as filters."""
+    try:
+        return these(cards, who, cond, about)
+    except Refused:
+        low = who[:1].lower() + who[1:]
+        for pattern, f in MORE.get("subject", ()):
+            if m := pattern.fullmatch(low):
+                try:
+                    return cast(str, f(Text(cards), m))
+                except Refused:
+                    continue
+        raise
+
+
+def these(cards: Parser, who: str, cond: str, about: re.Match[str] | None) -> str:
     low = who[:1].lower() + who[1:]
     if about and low in ("it", "that creature", "that permanent"):
         low = about[1][:1].lower() + about[1][1:]
@@ -6464,13 +6509,20 @@ class Parser:
             parts.append("subtypes: " + listing(f'"{n}"' for n in names))
         if "Battle" in types and "defense" not in c:
             raise Refused("its defense isn't known")
+        defined: list[tuple[int, str, str]] = []
         stats = (
             ("loyalty",) if "Spacecraft" in names else ("power", "toughness", "loyalty", "defense")
         )
         for stat in stats:
             if (v := c.get(stat)) is not None:
-                if not v.isdigit():
-                    v = self.hole(f"{stat} {v}", Refused(f"{stat} {v}"))
+                if not re.fullmatch(r"-?\d+", v):
+                    # An ability says what it is. Without that, the asterisk is 0. [CR 208.2]
+                    star = stat in ("power", "toughness") and STAR.fullmatch(v)
+                    if star:
+                        defined.append((len(parts), stat, v))
+                        v = star[1] or star[2] or "0"
+                    else:
+                        v = self.hole(f"{stat} {v}", Refused(f"{stat} {v}"))
                 parts.append(f"{stat}: {v}")
         spell = bool({"Instant", "Sorcery"} & set(types))
         text, has_x = self.clean(c), "{X}" in c.get("mana_cost", "")
@@ -6481,23 +6533,50 @@ class Parser:
             abilities = framed(self, c, names, text, has_x)
         else:
             abilities = self.abilities(text, spell, has_x)
+        for at, stat, v in defined:
+            says = rf"(?:Defines\(|Replace\(would: Enter\().*\bBase\([^\n]*\b{stat}: "
+            if not any(re.match(says, a) for a in abilities):
+                parts[at] = f"{stat}: {self.hole(f'{stat} {v}', Refused(f'{stat} {v}'))}"
         if abilities:
             parts.append(f"abilities: {listing(abilities)}")
         return ", ".join(parts)
+
+    def short_names(self, name: str) -> list[str]:
+        """What else a legendary card may call itself, the longest first: "Mirri" of "Mirri the
+        Cursed", "Captain Archer" of "Captain Jonathan Archer". [CR 201.5c]"""
+        first, comma, _ = name.partition(",")
+        said = first.split(" ")
+        # As far as it is a name: "Rosie Cotton" of "Rosie Cotton of South Lane".
+        n = next((i for i, w in enumerate(said) if w[:1].islower()), len(said))
+        out = [" ".join(said[:i]) for i in range(n, 0, -1)]
+        if n > 2:
+            out.append(f"{said[0]} {said[n - 1]}")
+        words = {name, first, "The", "Space", *self.subtypes, *(k.capitalize() for k in PLAIN)}
+        # Not the beginning of another name.
+        more = r"(?! (?:(?:of|the|and) )?(?:the )?[A-Z])"
+        short = [rf"(?<!named ){re.escape(x)}{more}" for x in out if x not in words]
+        return [re.escape(first), *short] if comma else short
 
     def clean(self, c: Json) -> str:
         """Its text without what means nothing, and with "~" for itself."""
         text = re.sub(r" ?\([^)]*\)", "", c["oracle_text"])
         self.name = c["name"].replace('"', '\\"')
-        names = [c["name"]]
-        if "Legendary" in c["type_line"] and "," in c["name"]:
-            names.append(c["name"].partition(",")[0])
+        names = [re.escape(c["name"])]
+        if "Legendary" in c["type_line"]:
+            names += self.short_names(c["name"])
         for n in names:
             # In quotation marks it isn't what has the ability, so that is left as it is.
-            text = re.sub(rf'"[^"]*"|(?<![\w-]){re.escape(n)}(?![\w-])',
+            text = re.sub(rf'"[^"]*"|(?<![\w-]){n}(?![\w-])',
                           lambda m: m[0] if m[0].startswith('"') else "~", text)  # fmt: skip
-            if " and " in n:  # "Whenever Aang and La attack".
+            if r"\ and\ " in n:  # "Whenever Aang and La attack".
                 text = re.sub(r"~ (attack|enter|leave|block)\b", r"~ \1s", text)
+        if "," not in c["name"] and re.match(r"Legendary .*Creature", c["type_line"]):
+            # "Crovax the Cursed" is called "Crovax". [CR 201.5c]
+            first = c["name"].partition(" ")[0]
+            if first not in self.subtypes and first != "The" and "'" not in first:
+                called = rf"(?<!named )(?<![\w-]){re.escape(first)}(?![\w-]| the | [A-Z])"
+                text = re.sub(rf'"[^"]*"|{called}',
+                              lambda m: m[0] if m[0].startswith('"') else "~", text)  # fmt: skip
         text = QUOTE.sub(lambda m: m[0].replace("~", GIVER), text)
         # "The flashback cost is equal to its mana cost."
         text = re.sub(
