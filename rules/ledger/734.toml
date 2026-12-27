@@ -35,6 +35,7 @@ tests = [
   "crates/cards/tests/rules/leaving_corners.rs::conceding_while_a_spell_is_cast",
   "crates/cards/tests/rules/leftovers.rs::word_of_command_and_too_much_mana",
   "crates/cards/tests/rules/limits.rs::forbidden_for_some_x",
+  "crates/cards/tests/rules/new_games.rs::reversal_in_a_sampled_subgame",
   "crates/cards/tests/rules/rare_keywords.rs::help_that_does_not_come",
   "crates/cards/tests/rules/totals.rs::cheaper_for_some_targets",
 ]
