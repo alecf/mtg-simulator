@@ -210,6 +210,8 @@ AFTER: list[Callable[[Text, str, list[str]], None]] = []
 NAMED_LATER: list[Callable[[list[str], list[str]], list[str]]] = []
 #: Given the abilities of a card, they add what one of them has to remember for another.
 TOGETHER: list[Callable[[Parser, list[str]], list[str]]] = []
+#: The same for all abilities of a face, also those of chapters and levels.
+OF_FACE: list[Callable[[Parser, list[str]], list[str]]] = []
 
 #: What the modules in `mtg_cards/rules` add to the methods of `Text`: by the name of a method, patterns
 #: and what they mean. They are tried where the method itself refuses.
@@ -224,7 +226,8 @@ def more(method: str, pattern: str) -> Callable[[Callable[..., Any]], Callable[.
 
     A function for "filters" can ask for the zone as well, with a third parameter. Two that aren't
     methods are open, too: "subject", for what a static ability is about (as `those`), and "says",
-    for what is said about it: `f(t, m, out, own, number_of)` adds to a `Said`."""
+    for what is said about it: `f(t, m, out, own, number_of)` adds to a `Said`. "Quality" is what
+    protection and hexproof can be from: `f(p, m)` as `other_quality`."""
     compiled = re.compile(pattern)
 
     def add(f: Callable[..., Any]) -> Callable[..., Any]:
@@ -442,6 +445,8 @@ class Text(State):
     group: str | None = None
     #: The kind of counters of which any number was removed as a cost: that many are X.
     removed: str | None = None
+    #: Whether those were all there were.
+    all_removed: bool = False
     #: What this sentence is about, for "and can attack this turn".
     same: str | None = None
     #: "One" or "many", if `MADE` is what was just made, or put onto the battlefield.
@@ -605,7 +610,7 @@ class Text(State):
     def subtype(self, p: str) -> str:
         if not p[:1].isupper():
             raise Refused(f"noun {p!r}")
-        forms = [p]
+        forms = [{"Mice": "Mouse", "Oxen": "Ox", "Pegasi": "Pegasus"}.get(p, p)]
         if p.endswith("s"):
             forms = [p[:-1]]
         if p.endswith("ies"):
@@ -899,6 +904,8 @@ class Text(State):
             return f"HowOften(when: {self.moved_then('land', 'to: Battlefield', True)})"
         if p == "1 life your opponents have lost this turn":
             return "HowMuch(when: LosesLife(who: Opponents))"
+        if m := re.fullmatch(r"(.+?) that entered the battlefield under your control this turn", p):
+            return f"HowOften(when: {self.moved_then(m[1], 'to: Battlefield', True)})"
         if re.fullmatch(r"creatures? that attacked this turn", p):
             return "AttackedWith(Players)"  # Whatever has become of them.
         return None
@@ -929,10 +936,20 @@ class Text(State):
             try:
                 if sep.startswith((",", " and")) and re.search(r"\binstead\b", clause):
                     raise Refused(clause)  # The rest would happen in either case.
+                if sep.startswith((",", " and")) and re.match(
+                    r"(?:If|When|Otherwise|if|when)\b", clause.rpartition(". ")[2]
+                ):
+                    raise Refused(clause)  # So would it here.
+                if sep.startswith((",", " and")) and re.match(
+                    r"(?i)at (?:this turn's next )?end of combat, ", clause.rpartition(". ")[2]
+                ):
+                    raise Refused(clause)  # And this would happen now.
                 if sep.strip(" .") and re.search(r"\. If you do, [^.]*$", clause):
                     raise Refused(text)  # The rest would happen even if they don't.
                 if sep in (" and ", ", and ") and re.match(r"[^.]*\bunless\b", rest):
                     raise Refused(text)  # Perhaps only if both aren't to happen.
+                if sep.startswith((",", " and")) and ELSE.search(clause):
+                    raise Refused(text)  # Both are what happens then.
                 time = OPENS.match(clause) if sep in (" and ", ", and ") else None
                 if time and not re.match(rf"[^.]* (?:{LASTS})\b", rest):
                     # "Until end of turn, this gets +1/+0 and creatures you control gain trample".
@@ -2993,7 +3010,9 @@ def subtypes(t: Text, text: str) -> list[str]:
     while left:
         n = next((n for n in (3, 2, 1) if " ".join(left[:n]) in t.cards.subtypes), 0)
         if not n:
-            raise Refused(f"subtype {left[0]!r}")
+            # "Are Foods", of several.
+            out.append(t.subtype(left.pop(0))[len('Subtype("') : -len('")')])
+            continue
         out.append(" ".join(left[:n]))
         left = left[n:]
     return out
@@ -3618,7 +3637,7 @@ OF_SPELLS = (
 #: The same as whole lines that announce an X.
 WITH_X = re.compile(
     rf"^(?:As an additional cost to cast this spell, (?!you may)[^.\n]*(?<!\w)\{{?X\b|"
-    rf"(?:{OF_SPELLS})(?: |—)[^.\n]*(?<!\w)\{{?X\b[^.\n]*\.?$)",
+    rf"(?:{OF_SPELLS})(?: |—)[^.\n]*(?<!\w)\{{?X\b[^.\n]*(?:\. X can't be 0)?\.?$)",
     re.I | re.M,
 )
 
@@ -3765,6 +3784,11 @@ def more_cost(t: Text, c: str) -> tuple[list[str], str]:
         if m[4] != "~":
             parts.append(f"from: {listing(t.filters(no_article(m[4])))}")
         return [f"RemoveCounters({', '.join(parts)})"], here
+    if m := re.fullmatch(rf"Remove all ({COUNTERS}) counters from ~", c):
+        if t.removed or t.has_x:
+            raise Refused(c)
+        t.removed, t.all_removed = m[1], True
+        return [f'RemoveCounters(kinds: ["{m[1]}"], count: Counters("{m[1]}", This))'], here
     # How many it will be is chosen like any X.
     if m := re.fullmatch(rf"Remove any number of ({COUNTERS}) counters from ~", c):
         if t.removed or t.has_x:
@@ -4056,6 +4080,9 @@ def other_quality(written: str, whole: str, p: Parser) -> list[str]:
         return [f"ManaValue({'Le' if m[2] == 'less' else 'Ge'}, N({m[1]}))"]
     if re.fullmatch(r"(?:non-)?[A-Za-z]+ creatures|[A-Z][a-z]+", written):
         return [", ".join(Text(p).filters(written))]
+    for pattern, f in MORE.get("quality", ()):
+        if m := pattern.fullmatch(written):
+            return f(p, m)  # type: ignore[no-any-return]
     raise Refused(whole)
 
 
@@ -4590,6 +4617,13 @@ def abilities_in(t: Text, text: str, own: bool = False) -> list[str]:
 CHOSEN_COLOR = 'Named(word: Protection, what: [Chosen("color")])'
 
 
+def defining(ability: str) -> str:
+    """What always says its colors or subtypes does so in every zone. [CR 604.3, 604.3a]"""
+    does = r"((?:Colors|Subtypes|EverySubtype)\([^()]*\))"
+    m = re.fullmatch(rf"Static\(what: \[This\], does: \[{does}\]\)", ability)
+    return f"Defines([{m[1]}])" if m else ability
+
+
 def pieces(text: str) -> list[str]:
     """Each thing that is said: "gets +1/+1 and has flying" are two."""
     return re.split(rf"(?:,? and|,) (?:it |they )?(?:also )?(?=(?:{VERB})\b)", text)
@@ -4605,7 +4639,11 @@ def say(t: Text, text: str, *, own: bool = False, value: str | None = None) -> S
     out.does.sort(key=lambda d: not d.startswith("Lose"))
     # Only what a card or a token has by itself defines a characteristic. [CR 604.3a]
     out.does = [
-        d.replace("Defines([Base(", "Static(what: [This], does: [Base(")
+        re.sub(
+            r"Defines\(\[(?=(?:Base|Colors|Subtypes|EverySubtype)\()",
+            "Static(what: [This], does: [",
+            d,
+        )
         if "Create(" not in d
         else d
         for d in out.does
@@ -5182,6 +5220,10 @@ def refers(refs: str) -> set[str]:
     )
 
 
+#: What is done otherwise, as far as it goes: "If you can't, sacrifice it".
+ELSE = re.compile(r"(?:^|\. )If (?:you|they|that player) can't, [^.]*$", re.I)
+
+
 def about_these(found: list[str]) -> set[str]:
     """What effects are about, except for what they find or choose themselves."""
     return {x for x in refers(str(found)) if not x.startswith("Slot(")}
@@ -5500,7 +5542,7 @@ def these(cards: Parser, who: str, cond: str, about: re.Match[str] | None) -> st
 
 def kept(cards: Parser, phrase: str, first: bool) -> str:
     """The phrase with a capital again if it begins with a subtype."""
-    word = phrase.partition(" ")[0]
+    word = phrase.partition(" ")[0].rstrip(",")
     capital = word[:1].upper() + word[1:]
     try:
         Text(cards).subtype(capital)
@@ -5581,7 +5623,9 @@ def limits(t: Text, effect: str) -> tuple[str, str]:
 
 def clear_it(effect: str) -> bool:
     """Whether "it" is something that the effect names, rather than what the cost was paid with."""
-    first = re.search(r"\b(?:it|its|that)\b", effect)
+    # Not in "damage that would be dealt", or "creatures that attacked".
+    verb = r"would|are|were|was|is|has|have|isn't|aren't|can't|attacked|blocked|entered|died"
+    first = re.search(rf"\b(?:its?|that(?! (?:{verb})\b))\b", effect)
     if not first:
         return True
     before = effect[: first.start()]
@@ -5875,7 +5919,12 @@ def where_any_x(t: Text, m: re.Match[str]) -> list[str]:
         if "{X}" in str(found) or "{X}" in str(t.targets[before:]):
             raise Refused(m[0])
     t.targets[before:] = [re.sub(x, value, s) for s in t.targets[before:]]
-    if sum(bool(re.search(x, s)) for s in found) > 1 and not value.startswith("Stored("):
+    often = sum(bool(re.search(x, s)) for s in found) > 1
+    if (often or "Stored(" in value) and any(
+        re.search(r"Reflexive\(|Delayed\(", s) and re.search(x, s) for s in found
+    ):
+        raise Refused(m[0])  # A number that is kept isn't known to what triggers later.
+    if often and not value.startswith("Stored("):
         # The first of these effects could change what is counted.
         slot = t.new_slot()
         return [
@@ -6113,7 +6162,15 @@ REFERS = r"\b(?:it|its|that|those|them|they|this way)\b"
 def reflexive(t: Text, text: str) -> str:
     if t.targets or re.search(REFERS, text):
         raise Refused(f"what it is about: {text!r}")
-    return f"Reflexive(body: {Text(t.cards).body(text + '.')})"
+    body = Text(t.cards).body(text + ".")
+    if not (told := set(re.findall(r'Stored\("([^"]+)"\)', body))):
+        return f"Reflexive(body: {body})"
+    # Numbers aren't kept for what triggers, but X is.
+    slot = told.pop()
+    now = f'Stored("{slot}")'
+    if told or re.search(r"\bX\b", body) or f'"{slot}"' in body.replace(now, ""):
+        raise Refused(f"which number: {text!r}")
+    return f"Reflexive(body: {body.replace(now, 'X')}, x: {now})"
 
 
 @rule(r"you may ((?:sacrifice|discard|exile|pay) [^.]+)\. When you do, (.+)")
@@ -6463,6 +6520,10 @@ OTHER_USE = (
 )
 
 
+#: "X can't be 0" is about what is paid, wherever it is said. [CR 107.3a]
+NOT_ZERO = re.compile(r"(?<=\.) X can't be 0\.")
+
+
 class Parser(Card):
     """Needs to know all subtypes, to tell Elves from Merfolk."""
 
@@ -6572,6 +6633,8 @@ class Parser(Card):
         cost, _, effect = line.partition(": ")
         if '"' in cost or not effect:
             raise Refused(line)
+        # Wherever it says so, it is about the cost. [CR 107.3a]
+        effect, some_x = NOT_ZERO.subn("", effect)
         t = Text(self)
         if modes := re.fullmatch(r"(Choose [^.]+\.) (Activate [^\n]+)\n(.+)", effect, re.S):
             _, extra = limits(t, f"{modes[1]} {modes[2]}")
@@ -6580,6 +6643,10 @@ class Parser(Card):
             effect, extra = limits(t, effect)
         paid, zone = t.cost(cost)
         t.paid_for = paid_things(paid)
+        if some_x and not re.search(r"\bX\b", str(paid)):
+            raise Refused("X means nothing")
+        if some_x:
+            paid.append("XIs(Ge, N(1))")
         returning = {
             "Return this card from your graveyard to your hand.": "Move(what: This, to: Hand)",
             "Return this card from your graveyard to the battlefield.": "Move(what: This, to: Battlefield)",
@@ -6608,19 +6675,10 @@ class Parser(Card):
             body = t.modal(*split_modes(effect)) if "\n" in effect else t.body(effect)
         where = "" if zone == "Battlefield" else f"zone: {zone}, "
         if t.removed and not re.search(r"\bX\b", body):
-            raise Refused("how many were removed")
-        # The engine doesn't ask for X as a mana ability is activated: it is 0. That is wrong for
-        # {X}, too, but there it is the engine's to mend.
-        if (
-            re.search(r"(?<!\{)\bX\b", str(paid))
-            and "Loyalty" not in str(paid)
-            and "AddMana" in body
-            and "targets:" not in body
-        ):
-            raise Refused(f"X of a mana ability: {line}")
-        if paid == ['Mana("{0}")'] and "CardTypes(" in body:
-            # The engine gets slower with each one, and random players do it again and again.
-            raise Refused(f"free changes of type: {line}")
+            if not t.all_removed:
+                raise Refused("how many were removed")
+        elif t.all_removed:
+            extra += f'x: Counters("{t.removed}", This), x_as_paid: true, '
         return [f"Activated(cost: {with_slots(listing(paid), body)}, {where}{extra}body: {body})"]
 
     @open_to_more
@@ -6890,6 +6948,9 @@ class Parser(Card):
             abilities = framed(self, c, names, text, has_x)
         else:
             abilities = self.abilities(text, spell, has_x)
+        if self.holes is None:
+            for f in OF_FACE:
+                abilities = f(self, abilities)
         for at, stat, v in defined:
             says = rf"(?:Defines\(|Replace\(would: Enter\().*\bBase\([^\n]*\b{stat}: "
             if not any(re.match(says, a) for a in abilities):
@@ -7022,7 +7083,7 @@ class Parser(Card):
                         continue
                     except Refused:
                         if (
-                            not line.endswith(".")
+                            not line.endswith((".", '."'))
                             and "\n" not in line
                             and not low.startswith("enchant ")
                         ):
@@ -7031,6 +7092,11 @@ class Parser(Card):
                     if said and re.match(r"If [^.]+ instead\b", line):
                         said[-1] += " " + line
                         continue
+                    line, some_x = NOT_ZERO.subn("", line)
+                    if some_x:
+                        if not has_x:
+                            raise Refused("X means nothing")
+                        out.append("AdditionalCost([XIs(Ge, N(1))])")
                     if not said:
                         at = len(out)
                     said.append(line)
@@ -7050,7 +7116,7 @@ class Parser(Card):
                         if not has_x:
                             raise Refused("X")
                         used_x = True
-                    out += self.static(line)
+                    out += [defining(a) for a in self.static(line)]
             except Refused as e:
                 del out[before:]
                 out.append(self.hole(line, self.why or e))

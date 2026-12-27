@@ -1,0 +1,106 @@
+"""More wordings of what is left: cards that come back from the graveyard by themselves, damage that
+is counted for each player, and hands from which nothing may be chosen."""
+
+from __future__ import annotations
+
+import re
+
+from mtg_cards.parse import COUNTERS, NUM, Parser, Refused, Text, line_rule, number, rule
+
+# ---- "Return this card from your graveyard to the battlefield ..." ----
+
+LIMITS = r"(?: (?:Activate only|This ability costs) [^\"]+)?"
+
+
+@line_rule(
+    r"([^\".]+): (?:Return|Put) this card from your graveyard (?:to|onto) the battlefield"
+    r"( tapped and attacking| tapped| transformed)?"
+    rf"(?: with (an?|{NUM}) ({COUNTERS}) counters? on (?:it|~))?( attached to target [^.\"]+)?"
+    rf"((?:\. You [^.\"]+|, then [a-z][^.\"]+)?)\.({LIMITS})"
+)
+def comes_back(p: Parser, m: re.Match[str]) -> list[str]:
+    """What it is besides being put there, which `activated` doesn't know."""
+    plain = f"{m[1]}: Return this card from your graveyard to the battlefield.{m[7]}"
+    [found] = p.activated(plain)
+    move = "effects: [Move(what: This, to: Battlefield)]"
+    if found.count(move) != 1:
+        raise Refused(m[0])
+    how, first = "", ""
+    if m[2]:
+        how += ", transformed: true" if "transformed" in m[2] else ", tapped: true"
+        how += ", combat: Attacking()" if "attacking" in m[2] else ""
+    if m[4]:
+        n = "N(1)" if m[3] in ("a", "an") else number(m[3])
+        how += f', counters: [("{m[4]}", {n})]'
+    t = Text(p)
+    if m[5]:
+        how += f", attached: {t.thing(m[5].removeprefix(' attached to '))}"
+        first = f"targets: [{', '.join(t.targets)}], "
+    rest: list[str] = []
+    if m[6]:
+        said = re.sub(r"^(?:\. |, then )", "", m[6])
+        if re.search(r"~|\b(?:it|its|that|them|target|X|when|if)\b", said, re.I):
+            raise Refused(said)
+        rest = t.effects(said + ".")
+    after = "".join(f", {e}" for e in rest)
+    return [found.replace(move, f"{first}effects: [Move(what: This, to: Battlefield{how}){after}]")]
+
+
+# ---- Counted for each of them ----
+
+
+@rule(r"(~|it) deals damage to each (player|opponent) equal to ((?:twice )?.+?)")
+def by_each_count(t: Text, m: re.Match[str]) -> list[str]:
+    value = m[3]
+    if m[1] == "it" and t.it != "This" or t.targets:
+        raise Refused(m[0])
+    value = re.sub(
+        r"\bthat (?:player|opponent) controls\b|\bthey control\b", "that player controls", value
+    )
+    value = value.replace("that opponent's", "that player's").replace("their ", "that player's ")
+    if "that player" not in value:
+        raise Refused(m[0])  # The same for all of them.
+    slot = t.new_slot()
+    u = Text(t.cards, that_player=f'Slot("{slot}")', it=t.it, slots=t.slots, spell=t.spell)
+    amount = u.value(value)
+    if u.targets or f'Slot("{slot}")' not in amount:
+        raise Refused(m[0])
+    t.slots = u.slots
+    who = "Players" if m[2] == "player" else "Opponents"
+    return [
+        f'ForEach(what: {who}, slot: "{slot}", do: [Damage(to: Slot("{slot}"), amount: {amount})])'
+    ]
+
+
+# ---- A hand from which something may be chosen ----
+
+
+@rule(
+    r"(target (?:opponent|player) reveals their hand)\. You may choose (an? [^.]*?card) from it\. "
+    r"If you do, (?:that player discards|they discard) (?:that card|it)\. "
+    r"(?:If you don't|Otherwise), ([^.\"]+)"
+)
+def or_choose_none(t: Text, m: re.Match[str]) -> list[str]:
+    found = t.effects(f"{m[1]}. You choose {m[2]} from it. That player discards that card.")
+    if len(found) != 3 or not found[1].startswith("Choose(from: ") or "min:" in found[1]:
+        raise Refused(m[0])
+    slot = re.search(r'slot: "([^"]+)"', found[1])
+    if not slot:
+        raise Refused(m[0])
+    other = t.clause(m[3])
+    return [
+        found[0],
+        found[1].replace(', slot: "', ', min: N(0), slot: "'),
+        found[2],
+        f'If(cond: Compare(Count(Slot("{slot[1]}")), Eq, N(0)), then: [{", ".join(other)}])',
+    ]
+
+
+# ---- "... this turn, ... instead" ----
+
+
+@rule(r"if ((?:an?|one or more) [^.,\"]+? would [^.,\"]+?) this turn, ([^.,\"]+ instead)")
+def instead_this_turn(t: Text, m: re.Match[str]) -> list[str]:
+    """What a permanent could say as well, but only for this turn."""
+    does = re.sub(r"\bthat card\b", "it", m[2])
+    return t.clause(f"until end of turn, if {m[1]}, {does}")

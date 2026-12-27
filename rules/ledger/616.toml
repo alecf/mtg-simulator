@@ -26,6 +26,7 @@ tests = [
   "crates/cards/tests/rules/rare_keywords.rs::compleated_and_doubled",
   "crates/cards/tests/rules/replacing.rs::exile_or_library",
   "crates/cards/tests/rules/replacing.rs::twice_as_much_life",
+  "crates/cards/tests/rules/wanted_too.rs::one_token_of_each",
 ]
 
 ["616.1a"]
