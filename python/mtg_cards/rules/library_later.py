@@ -40,13 +40,14 @@ def later(t: Text, text: str, at: str) -> list[str]:
 
 
 def who_decides(t: Text, clause: str, found: list[str]) -> None:
-    """ "You may return it at the beginning of the next end step": is that decided now or then?"""
+    """ "You may return it at the beginning of the next end step": that is decided then, so the
+    choice has to be inside of what happens later."""
     if (
         found
         and found[-1].startswith("May(")
         and re.search(rf"\bmay [^.]* at the beginning of {NEXT}", clause)
     ):
-        raise Refused(f"when that is decided: {clause!r}")
+        raise Refused(f"that is decided later: {clause!r}")
 
 
 AFTER.append(who_decides)

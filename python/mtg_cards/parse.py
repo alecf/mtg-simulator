@@ -3108,7 +3108,7 @@ def may(t: Text, m: re.Match[str]) -> list[str]:
     if re.search(r"(?:, then|,? and) you may ", m[1]):
         raise Refused(m[1])  # Another choice, whatever this one was.
     if re.search(r" at the beginning of (?:the|your) next ", m[1]):
-        raise Refused("whether it is decided now or then")
+        raise Refused("that is decided then: `do_later`")
     return [f"May(then: {listing(t.effects(m[1] + '.'))})"]
 
 
