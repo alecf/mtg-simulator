@@ -1720,8 +1720,10 @@ impl Game {
                 }
             }
             Event::Move(m) => {
+                let allowed = self.cast_this_way(m);
                 m.became = self.move_object(m);
                 if let Some(new) = m.became {
+                    self.find_on_stack(&allowed, m.obj, new);
                     self.join_combat(new, &mut m.joins);
                 }
             }
