@@ -511,7 +511,7 @@ class Text:
     def subtype(self, p: str) -> str:
         if not p[:1].isupper():
             raise Refused(f"noun {p!r}")
-        forms = [p]
+        forms = [{"Mice": "Mouse", "Oxen": "Ox"}.get(p, p)]
         if p.endswith("s"):
             forms = [p[:-1]]
         if p.endswith("ies"):
@@ -2836,7 +2836,9 @@ def subtypes(t: Text, text: str) -> list[str]:
     while left:
         n = next((n for n in (3, 2, 1) if " ".join(left[:n]) in t.cards.subtypes), 0)
         if not n:
-            raise Refused(f"subtype {left[0]!r}")
+            # "Are Foods", of several.
+            out.append(t.subtype(left.pop(0))[len('Subtype("') : -len('")')])
+            continue
         out.append(" ".join(left[:n]))
         left = left[n:]
     return out

@@ -11,7 +11,9 @@ import re
 from collections.abc import Callable
 
 from mtg_cards.parse import (
+    LINES,
     MARK,
+    MORE,
     Parser,
     Refused,
     Text,
@@ -66,7 +68,15 @@ def when_so(found: list[str], cond: str) -> list[str]:
     for ability in found:
         if ability.startswith(CONDITIONAL) and not top_level(ability, "only_if"):
             out.append(f"{ability[:-1]}, only_if: {cond})")
-        elif ability.startswith(("Defines(", "MayCastFrom(", "CastOnlyIf(", "AlternativeCost(")):
+        elif ability.startswith(
+            (
+                "Defines(",
+                "MayCastFrom(",
+                "CastOnlyIf(",
+                "AlternativeCost(",
+                "Replace(would: Enter()",
+            )
+        ):
             # These work where the card is cast from, too.
             raise Refused(f"as long as: {ability}")
         else:
@@ -162,8 +172,19 @@ def one(p: Parser, s: str) -> list[str]:
 
 
 def usual(p: Parser, s: str) -> list[str]:
-    """What the parser itself makes of it."""
-    return Parser.static.__wrapped__(p, s + ".")  # type: ignore[attr-defined,no-any-return]
+    """What the parser itself makes of it, or a rule for whole lines."""
+    try:
+        return Parser.static.__wrapped__(p, s + ".")  # type: ignore[attr-defined,no-any-return]
+    except Refused as e:
+        line = s[:1].upper() + s[1:] + "."
+        lines = [x for x in LINES if x[1].__module__.startswith(__name__)]
+        for pattern, f in [*MORE["static"], *lines]:
+            if f is not statics and (m := pattern.fullmatch(line)):
+                try:
+                    return f(p, m)  # type: ignore[no-any-return]
+                except Refused:
+                    continue
+        raise e
 
 
 #: What a second clause can be about without saying so again.
@@ -224,8 +245,8 @@ def sentence(p: Parser, s: str) -> list[str]:
 
 #: Sentences that belong to the one before them.
 GOES_ON = re.compile(
-    r"(?:This effect|The same is true|If you do|If you don't|Those|That|It|They|This ability|"
-    r"Otherwise|Then|Any player|You may spend|When you do|Its) "
+    r"(?:This effect|The same is true|If you do|If you don't|If it|If it's|As long as it's|Those|That|"
+    r"It|It's|They|This ability|Otherwise,|Then|Any player|You may spend|When you do|Its) "
 )
 
 
