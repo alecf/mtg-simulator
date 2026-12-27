@@ -19,7 +19,9 @@ from ..parse import (
     EFFECTS,
     NAMED_LATER,
     NUM,
+    OF_FACE,
     TOGETHER,
+    Parser,
     Refused,
     Rule,
     Text,
@@ -1314,3 +1316,53 @@ def several_targets(t: Text, p: str) -> Cards:
         if t.players[-1]:
             raise Refused(p)
     return Cards(f"Each({listing(refs)})", True, of="")
+
+
+# ---- Cards that are played out of a graveyard ----
+
+#: What puts something into a slot, up to that slot.
+INTO = re.compile(
+    r"\b(Move|Mill|Discard|Note|Choose|Search|ExileUntil|ExileUntilLeaves)\((?:(?!\b(?:Move|Mill|Discard|Note|Choose|Search|ExileUntil|ExileUntilLeaves)\().)*?"
+    r'\b(?:slot|all): "([^"]+)"',
+    re.S,
+)
+
+
+def is_buried(what: str, before: str) -> bool:
+    """Whether these cards are in a graveyard, as far as what was done with them before tells."""
+    if "In(Exile)" in what or "Linked(" in what:
+        return False
+    if "In(Graveyard)" in what:
+        return True
+    if what == "This":
+        ability = before[max(before.rfind("Triggered("), before.rfind("Activated(")) :]
+        return "zone: Graveyard" in ability and "to: Exile" not in ability
+    slot = re.search(r'Slot\("([^"]+)"\)', what)
+    done = [m for m in INTO.finditer(before) if slot and m[2] == slot[1]]
+    if not done:
+        return False
+    if done[-1][1] == "Mill":
+        return True
+    if done[-1][1] == "Note" and (target := re.search(r"\bwhat: Target\((\d+)\)", done[-1][0])):
+        targets = before[before.rfind("targets: [") :]
+        return (
+            "In(Graveyard)"
+            in targets.partition("effects: [")[0].split("(what: ")[int(target[1]) + 1]
+        )
+    return done[-1][1] in ("Note", "Choose") and "In(Graveyard)" in done[-1][0]
+
+
+def out_of_graveyards(parser: Parser, abilities: list[str]) -> list[str]:
+    for text in abilities:
+        for m in [*re.finditer(r"\bMayPlay\(what: ", text)][::-1]:
+            end = depth = 0
+            for end in range(m.end(), len(text)):
+                depth += (text[end] in "([") - (text[end] in ")]")
+                if depth < 0 or depth == 0 and text[end] == ",":
+                    break
+            if is_buried(text[m.end() : end], text[: m.start()]):
+                raise Refused("the engine lets cards be played only out of exile, yet")
+    return abilities
+
+
+OF_FACE.append(out_of_graveyards)
