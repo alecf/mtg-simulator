@@ -260,11 +260,17 @@ def test_who_has_nothing_to_discard_did_not(yes: bool, hand: list[str], life: in
     assert t.life() == (life, 17)
 
 
-def test_two_of_them_cannot_be_offered() -> None:
-    refused(
+@pytest.mark.parametrize(("hand", "life"), [([BEAR, BEAR], 20), ([BEAR], 17)])
+def test_one_of_two_is_not_enough(hand: list[str], life: int) -> None:
+    """It is a cost, which is paid whole or not at all. [CR 118.12]"""
+    name = new(
+        "Test Great Funeral",
         "Each player may discard two cards. Each player who doesn't loses 3 life.",
         "Sorcery",
     )
+    t = Chooser([], [name, *hand])
+    t.cast(name)
+    assert t.life() == (life, 17) and t.names("hand") == hand[: 20 - life]
 
 
 def test_exploring_twice_instead_of_once_ends() -> None:
