@@ -24,12 +24,6 @@ note = "Flavor text has no function; card data leaves it out."
 hash = "f188e7b4a064"
 status = "not_applicable"
 note = "Ability words have no rules meaning; card data writes out the ability itself."
-code = [
-  "crates/engine/src/card.rs::battlefield",
-]
-tests = [
-  "crates/cards/tests/rules/wanted_costs.rs::less_from_the_command_zone",
-]
 
 ["207.2d"]
 hash = "8bea6e936f2a"
@@ -49,14 +43,3 @@ note = "The chaos symbol has no meaning of its own; the ability next to it is 90
 ["207.5"]
 hash = "fd7162c74e27"
 status = "implemented"
-code = [
-  "crates/cards/src/lib.rs::find",
-  "crates/engine/src/card.rs",
-  "crates/engine/src/card.rs::any",
-  "crates/engine/src/view.rs::tap_for",
-  "crates/python/src/lib.rs::card_names",
-]
-tests = [
-  "crates/cards/tests/rules/commander.rs::color_identities",
-  "crates/cards/tests/rules/leftovers.rs::cryptic_spires",
-]

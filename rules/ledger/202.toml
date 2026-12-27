@@ -4,13 +4,7 @@
 hash = "d95846406c57"
 status = "definitional"
 note = "Where the mana cost is printed."
-code = [
-  "crates/engine/src/announce.rs::casting_costs",
-  "crates/engine/src/card.rs::holds",
-  "crates/engine/src/card.rs::you",
-]
 tests = [
-  "crates/cards/tests/rules/wanted_too.rs::an_exact_mana_cost",
   "python/tests/test_rules_statics_newer.py::test_its_own_mana_cost",
   "python/tests/test_rules_statics_newer.py::test_symbols_in_a_mana_cost",
 ]
@@ -18,224 +12,89 @@ tests = [
 ["202.1a"]
 hash = "a0d4f20b463b"
 status = "implemented"
-code = [
-  "crates/engine/src/announce.rs::casting_costs",
-]
-tests = [
-  "crates/cards/tests/rules/casting.rs::cards_that_cannot_be_paid_for_are_not_offered",
-]
 
 ["202.1b"]
 hash = "f12535d12eb2"
 status = "implemented"
-code = [
-  "crates/engine/src/card.rs",
-  "crates/engine/src/types.rs::from",
-]
-tests = [
-  "crates/cards/tests/rules/permissions.rs::a_card_without_a_mana_cost",
-]
 
 ["202.2"]
 hash = "a50a5352fed7"
 status = "implemented"
-code = [
-  "crates/engine/src/view.rs::printed",
-]
-tests = [
-  "crates/cards/tests/rules/card_parts.rs::colors_of_hybrid_mana_and_of_effects",
-  "crates/cards/tests/rules/casting.rs::colors_come_from_the_mana_cost",
-  "crates/engine/src/types.rs::colors_come_from_mana_symbols",
-]
 
 ["202.2a"]
 hash = "1ee6812249d6"
 status = "implemented"
-code = [
-  "crates/engine/src/view.rs::printed",
-]
-tests = [
-  "crates/cards/tests/rules/casting.rs::colors_come_from_the_mana_cost",
-  "crates/cards/tests/rules/layout_examples.rs::white_colorless_and_both",
-]
 examples = [
-  { hash = "46e9f89297f8", tests = ["crates/cards/tests/rules/layout_examples.rs::white_colorless_and_both"] },
+  { hash = "46e9f89297f8", tests = [] },
 ]
 
 ["202.2b"]
 hash = "1143c488832b"
 status = "implemented"
-code = [
-  "crates/engine/src/view.rs::printed",
-]
-tests = [
-  "crates/cards/tests/rules/casting.rs::colors_come_from_the_mana_cost",
-]
 
 ["202.2c"]
 hash = "1f945e7f4566"
 status = "implemented"
-code = [
-  "crates/engine/src/view.rs::printed",
-]
-tests = [
-  "crates/cards/tests/rules/casting.rs::colors_come_from_the_mana_cost",
-]
 
 ["202.2d"]
 hash = "2db6f560cd62"
 status = "implemented"
-code = [
-  "crates/engine/src/view.rs::printed",
-]
-tests = [
-  "crates/cards/tests/rules/card_parts.rs::colors_of_hybrid_mana_and_of_effects",
-]
 
 ["202.2e"]
 hash = "9729e153101f"
 status = "implemented"
-code = [
-  "crates/engine/src/view.rs::printed",
-]
-tests = [
-  "crates/cards/tests/rules/card_parts.rs::colors_of_hybrid_mana_and_of_effects",
-  "crates/cards/tests/rules/casting.rs::colors_come_from_the_mana_cost",
-  "crates/cards/tests/rules/casting.rs::dryad_arbor",
-]
 
 ["202.2f"]
 hash = "e40da6ef1e94"
 status = "implemented"
-code = [
-  "crates/engine/src/layers.rs::modify",
-]
-tests = [
-  "crates/cards/tests/rules/card_parts.rs::colors_of_hybrid_mana_and_of_effects",
-]
 
 ["202.3"]
 hash = "8bc4a4757680"
 status = "implemented"
-code = [
-  "crates/engine/src/card.rs::you",
-  "crates/engine/src/trigger.rs::causes",
-  "crates/engine/src/types.rs::mana_value",
-  "crates/engine/src/view.rs::mana_value",
-]
-tests = [
-  "crates/cards/tests/rules/layer_corners.rs::many_that_look_into_graveyards",
-  "crates/cards/tests/rules/more_ways.rs::how_much_was_cast",
-  "crates/engine/src/types.rs::mana_value",
-]
 examples = [
-  { hash = "5f4270751f9e", tests = ["crates/engine/src/types.rs::mana_value"] },
+  { hash = "5f4270751f9e", tests = [] },
 ]
 
 ["202.3a"]
 hash = "501d72d5c581"
 status = "implemented"
-code = [
-  "crates/engine/src/types.rs::from",
-]
-tests = [
-  "crates/cards/tests/rules/declaring.rs::void_winnower",
-  "crates/cards/tests/rules/faces.rs::mana_value_of_the_back_face",
-  "crates/cards/tests/rules/hidden_keywords.rs::transmuting_a_land",
-  "crates/cards/tests/rules/permissions.rs::a_card_without_a_mana_cost_for_free",
-]
 
 ["202.3b"]
 hash = "e74110efd09a"
 status = "implemented"
-code = [
-  "crates/engine/src/eval.rs::mana_value",
-  "crates/engine/src/faces.rs::front_of_back",
-  "crates/engine/src/merged.rs::merged_mana_value",
-]
-tests = [
-  "crates/cards/tests/rules/faces.rs::mana_value_of_a_back_face_that_is_a_copy",
-  "crates/cards/tests/rules/faces.rs::mana_value_of_the_back_face",
-]
 examples = [
-  { hash = "03114538854e", tests = ["crates/cards/tests/rules/faces.rs::mana_value_of_the_back_face"] },
-  { hash = "f9f8f17131bf", tests = ["crates/cards/tests/rules/faces.rs::mana_value_of_the_back_face"] },
-  { hash = "0b076231e21a", tests = ["crates/cards/tests/rules/faces.rs::mana_value_of_a_back_face_that_is_a_copy"] },
+  { hash = "03114538854e", tests = [] },
+  { hash = "f9f8f17131bf", tests = [] },
+  { hash = "0b076231e21a", tests = [] },
 ]
 
 ["202.3c"]
 hash = "8e5da5b4bc6b"
 status = "implemented"
-code = [
-  "crates/engine/src/eval.rs::mana_value",
-  "crates/engine/src/merged.rs::merged_mana_value",
-]
-tests = [
-  "crates/cards/tests/rules/melding.rs::a_turn_later",
-  "crates/cards/tests/rules/melding.rs::chittering_host",
-  "crates/cards/tests/rules/melding.rs::copying_it",
-  "crates/cards/tests/rules/mutating.rs::melded_and_merged",
-]
 
 ["202.3d"]
 hash = "56a26bd8b83e"
 status = "implemented"
-code = [
-  "crates/engine/src/view.rs::combined",
-]
-tests = [
-  "crates/cards/tests/rules/insets.rs::fuse",
-  "crates/cards/tests/rules/insets.rs::halves_of_a_split_card",
-]
 
 ["202.3e"]
 hash = "f75bbb9f1210"
 status = "implemented"
-code = [
-  "crates/engine/src/announce.rs::step_announce",
-  "crates/engine/src/eval.rs::mana_value",
-  "crates/engine/src/types.rs::mana_value",
-]
-tests = [
-  "crates/cards/tests/rules/bonding_keywords.rs::miracle_with_x",
-  "crates/cards/tests/rules/spells.rs::choosing_x",
-  "crates/engine/src/types.rs::mana_value",
-]
 
 ["202.3f"]
 hash = "423a02a69450"
 status = "implemented"
-code = [
-  "crates/engine/src/types.rs::mana_value",
-]
-tests = [
-  "crates/cards/tests/rules/costs.rs::monocolored_hybrid_mana",
-  "crates/engine/src/types.rs::mana_value",
-]
 examples = [
-  { hash = "65e8b64251c0", tests = ["crates/engine/src/types.rs::mana_value"] },
-  { hash = "c0eacecc4f55", tests = ["crates/engine/src/types.rs::mana_value"] },
+  { hash = "65e8b64251c0", tests = [] },
+  { hash = "c0eacecc4f55", tests = [] },
 ]
 
 ["202.3g"]
 hash = "f0eaa8ebfffd"
 status = "implemented"
-code = [
-  "crates/engine/src/types.rs::mana_value",
-]
-tests = [
-  "crates/engine/src/types.rs::mana_value",
-]
 examples = [
-  { hash = "907d056249dc", tests = ["crates/engine/src/types.rs::mana_value"] },
+  { hash = "907d056249dc", tests = [] },
 ]
 
 ["202.4"]
 hash = "fbf49f92d76c"
 status = "implemented"
-code = [
-  "crates/engine/src/card.rs::def",
-]
-tests = [
-  "crates/cards/tests/rules/card_parts.rs::additional_costs_and_mana_value",
-]

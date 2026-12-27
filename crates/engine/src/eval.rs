@@ -1712,6 +1712,9 @@ impl Game {
             Filter::HasActivatedAbility { but_mana } => {
                 c.activated().any(|(_, a)| !but_mana || !a.is_mana_ability())
             }
+            Filter::CouldTarget(r) => {
+                self.ref_objects(r, s).into_iter().any(|spell| self.could_be_aimed(spell, id))
+            }
             Filter::Paired => o.paired.is_some(),
             Filter::AttackingWhom(r) => {
                 let whom = self.refs(r, s);

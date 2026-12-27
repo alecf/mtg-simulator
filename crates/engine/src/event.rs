@@ -1662,8 +1662,12 @@ impl Game {
                 self.turn.past_before = std::mem::take(&mut self.turn.past);
                 if earlier {
                     let (whose, past) = (self.turn.active, self.turn.past_before.clone());
-                    self.turn.past_of.retain(|(p, _)| *p != whose);
                     self.turn.past_of.push((whose, past));
+                    // As far back as the last turn of any player who is still there.
+                    let all: Vec<_> = self.apnap().collect();
+                    let last = |p: &PlayerId| self.turn.past_of.iter().rposition(|x| x.0 == *p);
+                    let from = all.iter().map(|p| last(p).unwrap_or(0)).min().unwrap_or(0);
+                    self.turn.past_of.drain(..from);
                 }
                 self.turn.discarded.clear();
                 self.turn.worked.clear();
