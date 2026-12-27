@@ -2219,7 +2219,7 @@ class Text(State):
                 body = t.modal(head[:1].upper() + head[1:], [o.removeprefix("• ") for o in options])
             else:
                 body = t.body(effect)
-            if DIED.match(when):
+            if DIED.search(when):
                 # Its card is another object now, which `Other` says nothing about. [CR 400.7]
                 body = re.sub(
                     r"(\(what: \[[^\]]*?\bIn\(Graveyard\)[^\]]*?), Other(?=[,\]])",
