@@ -34,7 +34,7 @@ def cache_path() -> Path:
 
 #: What a card needs to be translated for the engine.
 FRAME = ("name", "layout", "mana_cost", "type_line", "oracle_text", "power", "toughness", "loyalty",
-         "color_indicator", "card_faces", "edhrec_rank")  # fmt: skip
+         "defense", "color_indicator", "card_faces", "edhrec_rank")  # fmt: skip
 
 
 def frame_from(card: dict[str, Any]) -> dict[str, Any] | None:
@@ -47,7 +47,7 @@ def frame_from(card: dict[str, Any]) -> dict[str, Any] | None:
     return out
 
 
-def read_bulk(lines: Iterable[bytes]) -> dict[str, dict[str, Any]]:
+def read_bulk(lines: Iterable[bytes]) -> dict[str, Any]:
     """What is kept of Scryfall's file."""
     cards: dict[str, Any] = {}
 
@@ -57,7 +57,7 @@ def read_bulk(lines: Iterable[bytes]) -> dict[str, dict[str, Any]]:
                 cards[f["name"]] = f
             yield line
 
-    return {"texts": texts_from(seen()), "printed": cards}
+    return {"texts": texts_from(seen()), "printed": cards, "frame": FRAME}
 
 
 def texts_from(lines: Iterable[bytes]) -> dict[str, str]:
@@ -95,6 +95,8 @@ class Texts:
         self._texts: dict[str, str] = {}
         #: By name, as Scryfall has them.
         self.cards: dict[str, dict[str, Any]] = {}
+        #: Whether what is kept lacks something that is wanted now.
+        self.outdated = False
         # What an older version kept has only texts, and is fetched again.
         with contextlib.suppress(OSError, ValueError, KeyError, TypeError):
             self._keep(json.loads(self.path.read_text(encoding="utf-8")))
@@ -108,6 +110,7 @@ class Texts:
         real = {n: c for n, c in cards.items() if "card_faces" not in c and "oracle_text" in c}
         self._texts = texts | {n: c["oracle_text"] for n, c in real.items()}
         self.cards = cards
+        self.outdated = not set(FRAME) <= set(bulk.get("frame", ()))
 
     def of(self, name: str) -> str | None:
         """What a card with this name says, or None if that isn't known."""
@@ -117,7 +120,8 @@ class Texts:
 
     def update(self, max_age: float = MAX_AGE) -> None:
         """Fetch the texts if there are none, or only old ones, which stay if that fails."""
-        if self._texts and time.time() - self.path.stat().st_mtime < max_age:
+        fresh = self._texts and time.time() - self.path.stat().st_mtime < max_age
+        if fresh and not self.outdated:
             return
         if not self._texts:
             self.state = "loading"
