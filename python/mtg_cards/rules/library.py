@@ -915,6 +915,8 @@ def just_gone(t: Text) -> str:
             return s.one.ref
         if len(t.targets) == 1 and not t.players[0] and not s.one and "max" not in t.targets[0]:
             return "Target(0)"
+        if t.when.startswith("Casts(") and not (t.targets or t.unclear):
+            return "Triggering"
         raise
 
 
