@@ -216,6 +216,8 @@ class Table:
         self.step()
         self.game.submit(json.dumps(answer))
         self.session._advance()
+        if self.decision() is None and (why := self.session.stopped()):
+            raise Wrong(why)
 
     def cards(self, player: int) -> dict[int, Json]:
         return self.session._cards(self.view(player))
