@@ -676,6 +676,10 @@ class Worker:
         self.pipe.recv()
 
     def give(self, job: Any) -> None:
+        # What the games before it have left behind isn't this one's.
+        if megabytes(self.process.pid) > FAT * 2 // 3:
+            self.stop()
+            self.start()
         self.job, self.since = job, time.monotonic()
         self.playing.write_text(json.dumps(job))
         self.pipe.send(job)
