@@ -8,12 +8,12 @@ from ..parse import NUM, Refused, Text, listing, more, rule
 from .library import (
     FROM_HAND,
     Cards,
+    compared,
     kind_of,
     known,
     perhaps_taken,
     remember,
     seen,
-    source_of,
 )
 
 HOW_LONG = {
@@ -38,9 +38,13 @@ FREE = r"( without paying (?:its|their) mana costs?)?"
 
 
 def exiled(t: Text, p: str) -> Cards:
-    p = re.sub(r"^(?:the )?cards exiled this way", "those cards", p)
-    cards = known(t, p)
-    if not cards or cards.zone != "Exile":
+    s = seen(t)
+    if re.match(r"(?:the )?cards exiled this way", p) and s.pile and s.pile.how != "exiled":
+        # Something else was done since: "exile your hand, then draw that many cards".
+        cards = next((c for c in reversed(s.earlier) if c.how == "exiled" and c.many), None)
+    else:
+        cards = known(t, re.sub(r"^(?:the )?cards exiled this way", "those cards", p))
+    if not cards or cards.zone != "Exile" and cards.how != "milled":
         raise Refused(f"what may be played: {p!r}")
     return cards
 
@@ -102,35 +106,36 @@ def look_while_exiled(t: Text, m: re.Match[str]) -> list[str]:
 
 
 @rule(
-    r"you may (cast|play) (it|that card|the exiled card|the revealed card)( without paying its mana cost)?"
+    r"you may (cast|play) (it|that card|the exiled card|the revealed card|the discarded card)(?:( without paying its mana cost)"
+    r"(?: if (?:that spell's|the spell's|it's a spell with|the resulting spell's) mana value (?:is )?([^.]+))?)?"
 )
 def cast_now(t: Text, m: re.Match[str]) -> list[str]:
     cards = known(t, m[2])
-    if not cards or not cards.zone or cards.zone == "Battlefield":
+    if not cards or cards.many or not cards.zone or cards.zone == "Battlefield":
+        raise Refused(m[0])
+    if m[4] and m[1] == "play":
         raise Refused(m[0])
     play = ", play: true" if m[1] == "play" else ""
+    # Not the card's mana value: it may be cast as something else.
+    only = f", only: [{compared(t, 'mana value', m[4])}]" if m[4] else ""
     perhaps_taken(t, cards)
     remember(t, chosen=False)
-    return [f"{'CastFree' if m[3] else 'CastPaying'}(what: {cards.ref}{play})"]
+    t.notes["cast"] = f"{cards.ref}|{cards.zone}"
+    return [f"{'CastFree' if m[3] else 'CastPaying'}(what: {cards.ref}{play}{only})"]
 
 
-@rule(
-    rf"you may cast (an?|one|any number of|up to {NUM}) (.*?)(?:spells?)( with [^.]+?)? from among (.+?)( with [^.]+?)? without paying (?:its|their) mana costs?"
+@more(
+    "condition",
+    r"you (?:don't|didn't)(?: cast (?:it|that card|the card|that spell)(?: this way)?)?",
 )
-def cast_among(t: Text, m: re.Match[str]) -> list[str]:
-    if m[1].startswith("up to") or (m[3] and m[5]) or "total" in m[0]:
-        raise Refused(m[0])
+def not_cast(t: Text, m: re.Match[str]) -> str:
+    """Right after a card that you may have cast: it is where it was, if there was one."""
+    ref, _, zone = t.notes.get("cast", "").partition("|")
     s = seen(t)
-    _, base, pile = source_of(t, f"card from among {m[4]}", "You")
-    if not pile or pile is not s.pile:
+    if not ref or not s.one or s.one.ref != ref or s.one.zone != zone:
         raise Refused(m[0])
-    kind = kind_of(t, f"{m[2]}card{m[3] or m[5] or ''}")
-    # What a card is like, and what the spell is that it is cast as.
-    only = f", only: {listing(kind)}" if kind else ""
-    many = ", any_number: true" if m[1].startswith("any") else ""
-    # The rest are those that are still there.
-    remember(t, chosen=False, taken=(*s.taken, f"In({pile.zone})"))
-    return [f"CastFree(what: {pile.ref}{many}{only})"]
+    # `Is` would ask what it was like before it was cast.
+    return f"AnyOf([Not(Is({ref}, [])), Exists([In({zone}), Among({ref})])])"
 
 
 # ---- What is known of them ----
@@ -139,9 +144,12 @@ def cast_among(t: Text, m: re.Match[str]) -> list[str]:
 @more("value", r"(?:the )?(it|that card|that spell|the \w+ card)'s (mana value|power|toughness)")
 def stat_of(t: Text, m: re.Match[str]) -> str:
     cards = known(t, m[1])
+    stat = {"mana value": "ManaValue", "power": "Power", "toughness": "Toughness"}[m[2]]
+    if m[1] == "that spell" and t.when.startswith("Casts(") and not t.targets:
+        return f"{stat}(Triggering)"
     if not cards:
         raise Refused(m[0])
-    return f"{ {'mana value': 'ManaValue', 'power': 'Power', 'toughness': 'Toughness'}[m[2]] }({cards.ref})"
+    return f"{stat}({cards.ref})"
 
 
 @more("value", r"its (mana value|power|toughness)")
@@ -169,7 +177,7 @@ def done_to(t: Text, p: str, how: str, yours: bool = False) -> str:
 
 
 @more("value", rf"the number of (.*?cards) {DID} this way")
-@more("each", rf"(.*?card) {DID} this way")
+@more("each", rf"(.*?card(?: of the chosen \w+)?) {DID} this way")
 def how_many_so(t: Text, m: re.Match[str]) -> str:
     return f"Count({done_to(t, m[1], m[2])})"
 

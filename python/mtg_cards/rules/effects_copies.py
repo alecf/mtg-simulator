@@ -277,6 +277,8 @@ def on_stack(t: Text, p: str) -> list[str]:
         kinds = {"triggered": "TriggeredAbility", "activated": "ActivatedAbility"}
         what = kinds.get(m[1]) or "OneOf([ActivatedAbility, TriggeredAbility])"
         return ["In(Stack)", what, *(["ControlledBy(You)"] if m[2] else [])]
+    if p == "spell you control that wasn't cast":
+        return ["In(Stack)", "Spell", "ControlledBy(You)", "Not(WasCast(Players))"]
     if p == "instant spell, sorcery spell, activated ability, or triggered ability":
         return ["In(Stack)", "OneOf([AllOf([Spell, OneOf([Type(Instant), Type(Sorcery)])]), ActivatedAbility, TriggeredAbility])"]  # fmt: skip
     m = re.fullmatch(

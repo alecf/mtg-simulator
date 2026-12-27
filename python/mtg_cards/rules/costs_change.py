@@ -112,6 +112,11 @@ def said_of_spells(t: Text, out: Spells, p: str) -> str:
             raise Refused(p)
         out.what.append(f'Chosen("{m[1]}")')
         return p[m.end() :]
+    if m := re.match(r"that shares? a card type with the exiled card(?= |$)", p):
+        if "exile" not in t.cards.about:
+            raise Refused(p)
+        out.what.append('SharesCardType(Linked("exiled"))')
+        return p[m.end() :]
     if m := re.match(r"with the chosen name(?= |$)", p):
         out.what.append(chosen_name(t))
         return p[m.end() :]

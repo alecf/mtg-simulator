@@ -1133,3 +1133,160 @@ def test_if_it_stays_where_it_is() -> None:
     t = Known(["Forest"], [name])
     t.cast(name)
     assert t.cards("hand") == [] and len(t.cards()) == n + 1
+
+
+# ---- What is said of a card right after ----
+
+
+def test_if_it_is_not_cast() -> None:
+    name = new(
+        "Test Torch",
+        "Exile the top card of your library. You may cast that card. If you don't, Test Torch "
+        "deals 2 damage to each opponent.",
+    )
+    t = Known(["Memnite"], [name])
+    t.cast(name, "Memnite")
+    assert t.names() == ["Memnite"] and t.life() == (20, 20)
+    t = Known(["Memnite"], [name])
+    t.cast(name, yes=False)
+    assert t.names() == [] and t.names("exile") == ["Memnite"] and t.life() == (20, 18)
+    # A land can't be cast.
+    t = Known(["Forest"], [name])
+    t.cast(name)
+    assert len(t.cards("exile")) == 1 and t.life() == (20, 18)
+
+
+def test_cast_if_it_costs_little() -> None:
+    name = new(
+        "Test Breach",
+        "Exile cards from the top of your library until you exile a nonland card. You may cast it "
+        "without paying its mana cost if that spell's mana value is 2 or less. If you don't, put "
+        "that card into your hand.",
+    )
+    t = Known(["Forest", "Runeclaw Bear"], [name])
+    t.cast(name, "Runeclaw Bear")
+    assert t.names() == ["Runeclaw Bear"] and t.names("hand") == []
+    t = Known(["Forest", "Hill Giant"], [name])
+    t.cast(name)
+    assert t.names() == [] and t.names("hand") == ["Hill Giant"]
+    assert [c.name for c in t.cards("exile")] == ["Forest"]
+
+
+def test_its_controller_may_search() -> None:
+    name = new(
+        "Test Trophy",
+        "Destroy target creature. Its controller may search their library for a basic land card, "
+        "put it onto the battlefield, then shuffle.",
+    )
+    for yes in (True, False):
+        t = Known([], [name], theirs=["Memnite"])
+        n = len(t.cards(player=1))
+        t.all_of_them = True
+        t.cast(name, "Memnite", yes=yes)
+        # One less creature, and perhaps one more land, which is theirs.
+        assert len(t.cards(player=1)) == n - 1 + yes
+        assert t.names(player=1) == [] and t.size_of() == len(REST)
+
+
+def test_each_player_exiles_until() -> None:
+    name = new(
+        "Test Etali",
+        "Each player exiles cards from the top of their library until they exile a nonland card. "
+        "You may cast any number of spells from among the nonland cards exiled this way without "
+        "paying their mana costs.",
+    )
+    t = Known(["Forest", "Memnite"], [name], their_top=["Runeclaw Bear", "Shock"])
+    t.cast(name, "Memnite", "Runeclaw Bear")
+    assert t.names() == ["Memnite", "Runeclaw Bear"]
+    assert t.size_of(1) == len(REST) + 1 and t.size_of() == len(REST)
+
+
+def test_away_for_good() -> None:
+    """[CR 614.6]"""
+    name = new(
+        "Test Encore",
+        "Return target creature card from your graveyard to the battlefield. If that creature "
+        "would leave the battlefield, exile it instead of putting it anywhere else.",
+    )
+    shot = new("Test Shot", "Destroy target creature.", "Instant")
+    t = Known([], [name, shot], graveyard=["Memnite"])
+    t.cast(name, "Memnite")
+    t.cast(shot, "Memnite")
+    assert t.names("exile") == ["Memnite"] and t.names("graveyard") == [name, shot]
+
+
+def test_only_an_enchantment() -> None:
+    """[CR 205.1a]"""
+    name = new(
+        "Test Enduring",
+        "When this creature dies, if it was a creature, return it to the battlefield under its "
+        "owner's control. It's an enchantment.",
+        "Enchantment Creature — Bear",
+    )
+    shot = new("Test Shot", "Destroy target creature.", "Instant")
+    t = Known([], [shot, shot], [name])
+    t.cast(shot, name)
+    assert t.the(name).types == {"Enchantment"}
+    assert not t.options(T.Cast, shot)
+
+
+def test_when_it_is_sacrificed() -> None:
+    """[CR 603.12]"""
+    name = new(
+        "Test Overlook",
+        "When this land enters, sacrifice it. When you do, search your library for a basic Swamp, "
+        "Mountain, or Forest card, put it onto the battlefield tapped, then shuffle and you gain 1 "
+        "life.",
+        "Land",
+        mana_cost="",
+    )
+    t = Known(["Swamp"], [name])
+    n = len(t.cards())
+    t.all_of_them = True
+    t.land(name)
+    assert t.names("graveyard") == [name] and len(t.cards()) == n + 1 and t.life() == (21, 20)
+
+
+def test_put_where_it_belongs() -> None:
+    name = new(
+        "Test Charm",
+        "Search your library for a creature or land card and reveal it. Put it onto the "
+        "battlefield tapped if it's a land card. Otherwise, put it into your hand. Then shuffle.",
+    )
+    for card_, there in (("Swamp", True), ("Memnite", False)):
+        t = Known([card_], [name])
+        n = len(t.cards())
+        t.cast(name, card_)
+        assert len(t.cards()) == n + there and len(t.cards("hand")) == (not there)
+    # It is still the same card once the library has been shuffled.
+    name = new(
+        "Test Inventor",
+        "Search your library for an artifact card, reveal it, then shuffle. Put that card into "
+        "your hand if you control a creature. Otherwise, put that card on top of your library.",
+    )
+    t = Known(["Shock", "Memnite", "Shock"], [name], ["Runeclaw Bear"])
+    t.cast(name, "Memnite")
+    assert t.names("hand") == ["Memnite"]
+    t = Known(["Shock", "Memnite", "Shock"], [name, look(1)])
+    t.cast(name, "Memnite")
+    t.cast(look(1), T.Player(0))
+    assert t.names("hand") == ["Memnite"]
+
+
+def test_each_mills_as_many_as_they_have() -> None:
+    name = new("Test Folio", "Each player mills cards equal to the number of cards in their hand.")
+    t = Known([], [name, "Shock"], their_hand=["Shock"] * 3)
+    t.cast(name)
+    assert (t.size_of(), t.size_of(1)) == (len(REST) - 1, len(REST) - 3)
+
+
+def test_a_card_that_the_effect_finds() -> None:
+    """ "That card" isn't what the cost was paid with."""
+    ron = meaning(
+        "Sacrifice a creature: Exile the top card of your library. You may play that card this "
+        "turn.",
+        "Artifact",
+    )
+    assert 'MayPlay(what: Slot("it"))' in ron
+    with pytest.raises(Refused):
+        meaning("Sacrifice a creature: Exile that card.", "Artifact")
