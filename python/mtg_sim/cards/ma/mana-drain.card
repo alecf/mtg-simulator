@@ -1,0 +1,52 @@
+// Mana Drain | aac53d5d
+(name: "Mana Drain", mana_cost: "{U}{U}", types: [Instant], abilities: [Spell(targets: [(what: [In(Stack), Spell])], effects: [Note(what: Target(0), slot: "spell"), Counter(Target(0)), Delayed(ability: (when: AnyOf([Step(step: PrecombatMain, whose: You), Step(step: PostcombatMain, whose: You)]), body: (effects: [AddManaOf(choices: These([Colorless]), count: ManaValue(Slot("spell")))])))])])
+
+- at my next main phase, and only then
+me lands: 2 Island
+me hand: Mana Drain; Consecrated Sphinx
+opp hand: Hill Giant
+start: opp main
+opp cast Hill Giant ...
+cast Mana Drain -> Hill Giant
+= opp graveyard Hill Giant
+to my upkeep
+= me cant cast Consecrated Sphinx
+to my main
+= me can cast Consecrated Sphinx
+to my main2
+= me cant cast Consecrated Sphinx
+to opp main
+to my main
+= me cant cast Consecrated Sphinx
+
+- in my own turn, the second main phase
+me lands: 3 Island
+me: Hill Giant
+me hand: Mana Drain; Mind Stone
+opp hand: Lightning Bolt
+opp cast Lightning Bolt -> Hill Giant ...
+cast Mana Drain -> Lightning Bolt
+= me board Hill Giant
+= me cant cast Mind Stone
+to my main2
+= me can cast Mind Stone
+
+- the value of a spell with X
+me lands: 2 Island
+me hand: Mana Drain; Consecrated Sphinx
+opp hand: Blaze
+start: opp main
+opp cast Blaze -> 3; me ...
+cast Mana Drain -> Blaze
+to my main
+= me can cast Consecrated Sphinx
+
+- the value of a spell with X, too small
+me lands: 2 Island
+me hand: Mana Drain; Consecrated Sphinx
+opp hand: Blaze
+start: opp main
+opp cast Blaze -> 2; me ...
+cast Mana Drain -> Blaze
+to my main
+= me cant cast Consecrated Sphinx
