@@ -261,3 +261,170 @@ def test_the_chosen_player() -> None:
     assert t.size(spy) == (3, 3)
     t.cast("Shock", OPPONENT)
     assert t.size(spy) == (3, 3)
+
+
+# ---- Spells: what they cost, who can't cast them, and from where ----
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        (
+            "Blue spells and red spells you cast cost {1} less to cast.",
+            "CostChange(of: Spells(cast_by: You, what: [OneOf([Color(Blue), Color(Red)])]), "
+            'by: Less(mana: "{1}"))',
+        ),
+        (
+            "Spells your opponents cast that target this creature cost {2} more to cast.",
+            "CostChange(of: Spells(cast_by: Opponents, what: [Targets([This])]), "
+            'by: More([Mana("{2}")]))',
+        ),
+        (
+            "The second spell you cast each turn costs {1} less to cast.",
+            "only_if: Compare(HowOften(when: Casts(who: You)), Eq, N(1))",
+        ),
+        (
+            "Your opponents can't cast spells from anywhere other than their hands.",
+            "Cant(what: Use(Spells(cast_by: Opponents, "
+            "from: [Library, Graveyard, Exile, Command, Outside])))",
+        ),
+        (
+            "Activated abilities of artifacts your opponents control can't be activated unless "
+            "they're mana abilities.",
+            "Cant(what: Use(Abilities(of: [Type(Artifact), ControlledBy(Opponents)], "
+            "mana: false)))",
+        ),
+        (
+            "During your turn, your opponents can't cast spells or activate abilities of artifacts.",
+            "Cant(what: Use(Spells(cast_by: Opponents)), only_if: TurnOf(You)), "
+            "Cant(what: Use(Abilities(activated_by: Opponents, of: [Type(Artifact)])), "
+            "only_if: TurnOf(You))",
+        ),
+        # Both of them only as long as that is so.
+        (
+            "As long as you control an Island, you have hexproof and Bears you control get +1/+1.",
+            'PlayersHave(have: [Keyword(Hexproof)], only_if: Exists([Subtype("Island"), '
+            'ControlledBy(You)])), Static(what: [Subtype("Bear"), ControlledBy(You)], does: '
+            '[Boost(power: N(1), toughness: N(1))], only_if: Exists([Subtype("Island"), '
+            "ControlledBy(You)]))",
+        ),
+        (
+            "You may look at the top card of your library any time.",
+            "Shows(what: Top(), to: You)",
+        ),
+        (
+            "As long as you control an Island, you may play lands from the top of your library.",
+            "does: [Gain([MayPlayFrom(from: Library, what: [Type(Land)])])]",
+        ),
+    ],
+)
+def test_statics_about_spells(text: str, expected: str) -> None:
+    assert expected in meaning(text)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        # Is the first half about Islands, too?
+        "You have hexproof and Bears you control get +1/+1 as long as you control an Island.",
+        "Spells with the chosen name can't be cast.",
+        "Spells you cast that amuse a creature cost {1} less to cast.",
+        "Spells you cast cost {X} less to cast.",
+        "Spells you cast cost {1} less to cast. This effect can't be fun.",
+        "Your opponents can't cast spells they like.",
+        "Creature spells you control have cascade.",
+        "The fourth spell you cast each turn costs {1} less to cast.",
+    ],
+)
+def test_statics_about_spells_that_are_not_clear(text: str) -> None:
+    with pytest.raises(Refused):
+        meaning(text)
+
+
+def paid(t: Table) -> int:
+    """How many lands have been tapped, each for one mana."""
+    return sum(
+        c.tapped for c in t.cards() if c.name in ("Plains", "Island", "Swamp", "Mountain", "Forest")
+    )
+
+
+# [CR 601.2f]
+def test_the_first_creature_spell_each_turn() -> None:
+    den = new(
+        "Test Den",
+        "The first creature spell you cast each turn costs {1} less to cast.",
+        "Artifact",
+    )
+    t = Table([den], hand=["Grizzly Bears", "Grizzly Bears", "Divination"])
+    t.cast("Divination")
+    assert paid(t) == 3
+    t.cast("Grizzly Bears")
+    assert paid(t) == 4
+    t.cast("Grizzly Bears")
+    assert paid(t) == 6
+
+
+# [CR 601.3]
+def test_one_noncreature_spell_each_turn() -> None:
+    hush = new(
+        "Test Hush", "Each player can't cast more than one noncreature spell each turn.", "Artifact"
+    )
+    t = Table([hush], hand=["Shock", "Shock", "Grizzly Bears", "Grizzly Bears"])
+    assert t.options(T.Cast, "Shock")
+    t.cast("Shock", OPPONENT)
+    assert not t.options(T.Cast, "Shock")
+    t.cast("Grizzly Bears")
+    assert t.options(T.Cast, "Grizzly Bears")
+
+
+# [CR 701.6a]
+def test_creature_spells_that_stay() -> None:
+    herald = new("Test Herald", "Creature spells you control can't be countered.")
+    for theirs, stays in ((["Grizzly Bears"], False), ([herald], True)):
+        t = Table(theirs, hand=["Grizzly Bears", "Counterspell"])
+        t.game.submit(T.Choose(t.options(T.Cast, "Grizzly Bears")[0]))
+        while t.game.decision and t.game.decision.reason != "Priority":
+            t.answer([], True, False)
+        [bears] = t.game.observe(0).stack
+        t.cast("Counterspell", bears.id)
+        assert ("Grizzly Bears" in t.names("graveyard")) == (not stays)
+
+
+# [CR 702.15b]
+def test_spells_with_lifelink() -> None:
+    fire = new("Test Fire", "Instant and sorcery spells you control have lifelink.")
+    t = Table([fire], hand=["Shock"])
+    t.cast("Shock", OPPONENT)
+    assert t.life() == (22, 18)
+    t = Table(theirs=[fire], hand=["Shock"])
+    t.cast("Shock", OPPONENT)
+    assert t.life() == (20, 18)
+
+
+# [CR 604.6]
+def test_a_creature_cast_from_the_graveyard() -> None:
+    sprinter = new(
+        "Test Sprinter",
+        "You may cast this card from your graveyard if a creature died this turn. If you do, it "
+        "enters with a +1/+1 counter on it.",
+    )
+    t = Table(hand=["Shock", sprinter], theirs=["Llanowar Elves"], graveyard=[sprinter])
+    t.cast(sprinter)
+    assert t.size(sprinter) == (2, 2)
+    assert not t.options(T.Cast, sprinter)
+    t.cast("Shock", t.the("Llanowar Elves").id)
+    t.cast(sprinter)
+    assert sorted((c.power, c.toughness) for c in t.cards() if c.name == sprinter) == [
+        (2, 2),
+        (3, 3),
+    ]
+
+
+# [CR 601.3]
+def test_lands_from_the_graveyard() -> None:
+    crucible = new("Test Crucible", "You may play lands from your graveyard.", "Artifact")
+    t = Table([crucible], graveyard=["Forest", "Shock"])
+    assert t.options(T.PlayLand, "Forest")
+    assert not t.options(T.Cast, "Shock")
+    t = Table(graveyard=["Forest"])
+    assert not t.options(T.PlayLand, "Forest")
