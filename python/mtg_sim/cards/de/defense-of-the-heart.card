@@ -1,0 +1,21 @@
+// Defense of the Heart | ed7076a9
+// untested: one more would only be offered
+(name: "Defense of the Heart", mana_cost: "{3}{G}", types: [Enchantment], abilities: [Triggered(when: Step(step: Upkeep, whose: You), only_if: Exists([Opponent, Controls([Type(Creature)], Ge, N(3))]), body: (effects: [Sacrifice(who: You, what: [This]), Search(what: [Type(Creature)], max: N(2), slot: "it"), Move(what: Slot("it"), to: Battlefield), Shuffle()]))])
+
+- three
+me: Defense of the Heart
+me library: Island; Hill Giant; Shock; Craw Wurm; Shivan Dragon
+opp: Memnite; Ornithopter; Goblin Piker; Mind Stone
+start: opp main
+to my upkeep -> Craw Wurm; Shivan Dragon
+= me board Craw Wurm; Shivan Dragon
+= me graveyard Defense of the Heart
+= me top Wastes
+
+- two, and a stone
+me: Defense of the Heart; Memnite; Hill Giant; Goblin Piker
+me library: Craw Wurm; Island
+opp: Memnite; Ornithopter; Mind Stone
+start: opp main
+to my main
+= me board has Defense of the Heart

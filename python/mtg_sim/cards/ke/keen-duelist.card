@@ -1,0 +1,25 @@
+// Keen Duelist | 752204c1
+// despite: "the other player" is the one of the two whose card it isn't
+(name: "Keen Duelist", mana_cost: "{1}{B}", types: [Creature], subtypes: ["Human", "Wizard"], power: 2, toughness: 2, abilities: [Triggered(when: Step(step: Upkeep, whose: You), body: (targets: [(what: [Opponent])], effects: [Note(what: Top(), slot: "mine"), Note(what: Top(of: Target(0)), slot: "theirs"), Reveal(what: Each([Slot("mine"), Slot("theirs")])), LoseLife(who: You, amount: ManaValue(Slot("theirs"))), LoseLife(who: Target(0), amount: ManaValue(Slot("mine"))), Move(what: Each([Slot("mine"), Slot("theirs")]), to: Hand)]))])
+
+- each the other's
+me: Keen Duelist
+start: opp end
+me library: Hill Giant; Shock
+opp library: Memnite; Craw Wurm; Memnite
+to my upkeep
+= me life 20
+= opp life 16
+= me hand Hill Giant
+= opp hand Memnite
+= me saw Memnite
+= opp saw Hill Giant
+
+- the other way
+me: Keen Duelist
+start: opp end
+me library: Memnite
+opp library: Craw Wurm
+to my upkeep
+= me life 14
+= opp life 20

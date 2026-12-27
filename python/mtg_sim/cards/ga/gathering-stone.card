@@ -1,0 +1,27 @@
+// Gathering Stone | 332b5144
+(name: "Gathering Stone", mana_cost: "{4}", types: [Artifact], abilities: [Replace(would: Enter(), does: [First([ChooseWord(from: Any(CreatureType), slot: "type"), Link("type")])]), CostChange(of: Spells(cast_by: You, what: [Chosen("type")]), by: Less(mana: "{1}")), Triggered(when: AnyOf([Moves(what: [This], to: Battlefield), Step(step: Upkeep, whose: You)]), body: (effects: [Note(what: Top(), slot: "top"), Reveal(what: Slot("top"), to: You), If(cond: Is(Slot("top"), [Chosen("type")]), then: [May(then: [Reveal(what: Slot("top")), Move(what: Slot("top"), to: Hand)])]), If(cond: Exists([In(Library), Among(Slot("top"))]), then: [May(then: [Move(what: Slot("top"), to: Graveyard)])])]))])
+
+- a Giant
+me hand: Gathering Stone
+me library: Hill Giant; Shock
+cast Gathering Stone -> Giant; yes
+= me hand Hill Giant
+= opp saw Hill Giant
+to opp main
+= me graveyard none
+to my upkeep -> yes
+= me graveyard Shock
+
+- declined
+me hand: Gathering Stone
+me library: Hill Giant; Shock
+cast Gathering Stone -> Giant; no; no
+= me top Hill Giant
+= me saw Hill Giant
+= opp unseen Hill Giant
+
+- declined, then the graveyard
+me hand: Gathering Stone
+me library: Hill Giant; Shock
+cast Gathering Stone -> Giant; no; yes
+= me graveyard Hill Giant

@@ -1,0 +1,10 @@
+// Redirect Lightning | e7e54a1f
+(name: "Redirect Lightning", mana_cost: "{R}", types: [Instant], subtypes: ["Lesson"], abilities: [AdditionalCost([OneOf([[Life(N(5))], [Mana("{2}")]])]), Spell(targets: [(what: [In(Stack), OneOf([Spell, TriggeredAbility, ActivatedAbility]), TargetCount(Eq, 1)])], effects: [ChangeTargets(what: Target(0), how: All)])])
+
+- a spell
+me hand: Redirect Lightning
+opp hand: Lightning Bolt
+opp cast Lightning Bolt -> me ...
+cast Redirect Lightning -> Pay with 1
+= me life 15
+= opp life 17

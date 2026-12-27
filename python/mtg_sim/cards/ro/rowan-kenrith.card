@@ -1,0 +1,38 @@
+// Rowan Kenrith | bd25bb01
+// despite: the copy has new targets if its controller wants
+(name: "Rowan Kenrith", mana_cost: "{4}{R}{R}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Rowan"], loyalty: 4, abilities: [Activated(cost: [Loyalty(N(2))], body: (targets: [(what: [Player])], effects: [Remember(slot: "then", value: TurnsTaken(Target(0))), Rules(rules: [Must(what: Attack(what: [Type(Creature), ControlledBy(Target(0))]), only_if: Compare(TurnsTaken(Target(0)), Gt, Stored("then")))], until: EndOfNextTurn(Target(0)))])), Activated(cost: [Loyalty(N(-2))], body: (targets: [(what: [Player])], effects: [Damage(to: All([Type(Creature), Tapped, ControlledBy(Target(0))]), amount: N(3))])), Activated(cost: [Loyalty(N(-8))], body: (targets: [(what: [Player])], effects: [Emblem(who: Target(0), abilities: [Triggered(when: Activates(who: You), body: (effects: [Copy(what: TriggeringOther, new_targets: true)]))])])), Named(word: PartnerWith, what: [Named("Will Kenrith")]), DeckRule(CanBeCommander)])
+
+- everybody has to come, once
+me: Rowan Kenrith (loyalty 4)
+opp: Hill Giant
+activate Rowan Kenrith #1 -> opp
+= Rowan Kenrith loyalty 6
+to opp main2
+= me life 17
+to my main
+to opp main2
+= me life 17
+
+- one's own next turn, not this one
+me: Rowan Kenrith (loyalty 4); Hill Giant
+activate Rowan Kenrith #1 -> me
+to main2
+= opp life 20
+to opp main
+to my main
+to main2
+= opp life 17
+
+- a copy
+me: Rowan Kenrith (loyalty 9); Prodigal Pyromancer
+activate Rowan Kenrith #3 -> me
+= Rowan Kenrith loyalty 1
+activate Prodigal Pyromancer -> opp; me
+= opp life 19
+= me life 19
+
+- not of mana, nor of others
+me: Rowan Kenrith (loyalty 9); Prodigal Pyromancer; Sol Ring
+activate Rowan Kenrith #3 -> opp
+activate Prodigal Pyromancer -> opp
+= opp life 19

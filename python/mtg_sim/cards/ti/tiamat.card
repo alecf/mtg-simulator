@@ -1,0 +1,28 @@
+// Tiamat | b7f7d613
+// untested: a sixth card would only be offered; every other part was left out, and a test failed each time
+(name: "Tiamat", mana_cost: "{2}{W}{U}{B}{R}{G}", supertypes: [Legendary], types: [Creature], subtypes: ["Dragon", "God"], power: 7, toughness: 7, abilities: [Keyword(Flying), Triggered(when: Moves(what: [This], to: Battlefield), only_if: WasCast(You), body: (effects: [Search(what: [Subtype("Dragon"), Not(Named("Tiamat"))], reveal: true, slot: "one"), Note(what: Slot("one"), slot: "all"), Process(does: [Search(what: [Subtype("Dragon"), Not(Named("Tiamat")), OtherNameThan(Slot("all"))], reveal: true, again: true, slot: "next"), Note(what: Each([Slot("all"), Slot("next")]), slot: "all")], again: AllOf([Compare(Count(Slot("next")), Ge, N(1)), Compare(Count(Slot("all")), Lt, N(5))])), Move(what: Slot("all"), to: Hand), Shuffle()]))])
+
+- five
+me hand: Tiamat
+me library: Shivan Dragon; Shivan Dragon; Nicol Bolas; Colossal Dreadmaw; Bogardan Hellkite; Hellkite Charger; Furnace Hellkite; Dragon Hatchling; Tiamat
+cast Tiamat -> Shivan Dragon; Nicol Bolas; Bogardan Hellkite; Hellkite Charger; Furnace Hellkite
+= me hand Bogardan Hellkite; Furnace Hellkite; Hellkite Charger; Nicol Bolas; Shivan Dragon
+= me library 34
+= opp saw Nicol Bolas
+= opp saw Shivan Dragon
+= me top Wastes
+
+- one
+me hand: Tiamat
+me library: Shivan Dragon; Shivan Dragon
+cast Tiamat -> Shivan Dragon
+= me hand Shivan Dragon
+
+- not cast
+me hand: Reanimate
+me graveyard: Tiamat
+me library: Shivan Dragon
+cast Reanimate -> Tiamat
+= me board Tiamat
+= me hand none
+= me top Shivan Dragon

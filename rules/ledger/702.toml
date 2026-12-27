@@ -1972,6 +1972,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/casting_keywords.rs::kicker",
+  "crates/cards/tests/rules/more_ways.rs::mana_for_kicked_spells_alone",
 ]
 
 ["702.33b"]

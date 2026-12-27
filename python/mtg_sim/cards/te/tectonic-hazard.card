@@ -1,0 +1,14 @@
+// Tectonic Hazard | 01480aed
+(name: "Tectonic Hazard", mana_cost: "{R}", types: [Sorcery], abilities: [Spell(effects: [Damage(to: Each([Opponents, All([Type(Creature), ControlledBy(Opponents)])]), amount: N(1))])])
+
+- one each
+me: Memnite
+opp: Memnite; Hill Giant; Jace Beleren
+me hand: Tectonic Hazard
+cast Tectonic Hazard
+= opp life 19
+= me life 20
+= me board Memnite
+= opp board Hill Giant; Jace Beleren
+= Jace Beleren loyalty 3
+= Hill Giant damage 1

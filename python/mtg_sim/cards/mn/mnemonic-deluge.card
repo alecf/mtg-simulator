@@ -1,0 +1,17 @@
+// Mnemonic Deluge | 78d39f77
+// despite: CastFree is an offer, and the three copies are a, b and c
+(name: "Mnemonic Deluge", mana_cost: "{6}{U}{U}{U}", types: [Sorcery], abilities: [Spell(targets: [(what: [OneOf([Type(Instant), Type(Sorcery)]), In(Graveyard)])], effects: [Move(what: Target(0), to: Exile, slot: "it"), CopyCard(what: Slot("it"), slot: "a"), CopyCard(what: Slot("it"), slot: "b"), CopyCard(what: Slot("it"), slot: "c"), CastFree(what: Each([Slot("a"), Slot("b"), Slot("c")]), any_number: true), Move(what: This, to: Exile)])])
+
+- three times
+opp graveyard: Lava Spike; Memnite
+me hand: Mnemonic Deluge
+cast Mnemonic Deluge -> Lava Spike; Lava Spike; opp; Lava Spike; opp; Lava Spike; opp
+= opp life 11
+= opp exile Lava Spike
+= me exile Mnemonic Deluge
+
+- twice
+opp graveyard: Lava Spike
+me hand: Mnemonic Deluge
+cast Mnemonic Deluge -> Lava Spike; Lava Spike; opp; Lava Spike; opp; none
+= opp life 14

@@ -1,0 +1,21 @@
+// Finale of Glory | 6cff43fa
+(name: "Finale of Glory", mana_cost: "{X}{W}{W}", types: [Sorcery], abilities: [Spell(effects: [Create(count: X, token: New(colors: [White], types: [Creature], subtypes: ["Soldier"], power: N(2), toughness: N(2), abilities: [Keyword(Vigilance)])), If(cond: Compare(X, Ge, N(10)), then: [Create(count: X, token: New(colors: [White], types: [Creature], subtypes: ["Angel"], power: N(4), toughness: N(4), abilities: [Keyword(Flying), Keyword(Vigilance)]))])])])
+
+- nine
+me hand: Finale of Glory
+cast Finale of Glory -> 9
+= me count Soldier 9
+= me count Angel 0
+= Soldier 2/2
+= Soldier has vigilance
+= Soldier is white
+
+- ten
+me hand: Finale of Glory
+cast Finale of Glory -> 10
+= me count Soldier 10
+= me count Angel 10
+= Angel 4/4
+= Angel has flying
+= Angel has vigilance
+= Angel is white

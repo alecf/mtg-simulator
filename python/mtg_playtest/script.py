@@ -17,7 +17,7 @@ import mtg_sim
 from mtg_sim import _native
 
 from .decks import Imported
-from .session import Session, label, variant
+from .session import Session, halves_of, label, variant
 
 Json = Any
 
@@ -28,7 +28,7 @@ Set up, before anything else (zones: board hand graveyard exile library):
   opp hand: Shock; 2 Island      me library: Shock; Island   top card first, then 30 Wastes
   me life: 5      me lands: 2 Island   instead of 4 of each basic, untapped      start: opp upkeep   instead of my main phase
 Do. All of it resolves, unless the line ends with ` ...`; then `resolve` does:
-  cast X    cast X -> A; opp; 3; yes    activate X    activate X #2 -> A (its second one)    cast Ice   (of Fire // Ice)    play X    opp cast Shock -> Hill Giant
+  cast X    cast X -> A; opp; 3; yes    activate X    activate X #2 -> A (its second one)    cast Ice   (of Fire // Ice; so with a back or an Adventure)    play X    opp cast Shock -> Hill Giant
   attack X; Y    attack X | Wall blocks X   (or Wall cant block X)    attack X at Jace    to end   (also: my/opp upkeep draw main combat main2 end)
 After `->` come the answers to all questions, in order: a name, me, opp, yes, no, a number (X), mode 2, kicked, alt
 (another cost), red, or words of the option. Not given: yes to "may", the least of anything else, no kicker.
@@ -37,7 +37,7 @@ Check:
   = me board has A   = me board lacks A   = me count Zombie 2    = me top Shock    = me library 28    = me poison 1
   = me untapped 18   (lands left after paying, of 20)    = opp saw Shock    = opp unseen Shock   (in a hand or library, once revealed)
   = X 3/3    = X has flying    = X lacks haste    = X tapped    = X +1/+1 2    = X loyalty 4    = X damage 2    = X is Goblin   (type, color, token, goaded; or isnt)
-  = me can cast X    = me cant activate X    = me cant attack X   (or X at Jace)    = cast X targets A; opp   (all legal first targets; `(0 to 3)` after them: how many are chosen)
+  = me can cast X    = me cant activate X #2    = me cant attack X   (or X at Jace)    = cast X targets A; opp   (all legal first targets; `(0 to 3)` after them: how many are chosen)
 """
 
 BASICS = ("Plains", "Island", "Swamp", "Mountain", "Forest")
@@ -377,9 +377,20 @@ class Table:
         for i, o in enumerate(d["kind"]["Choose"]["options"]):
             kind, v = variant(o)
             obj: Any = v if isinstance(v, int) else (v or {}).get("obj", (v or {}).get("card"))
-            if kind in kinds and obj in cards and same(self.half(cards[obj], v), name):
-                out.append(i)
+            if kind in kinds and obj in cards:
+                other = self.side(cards[obj], v)
+                if same(self.half(cards[obj], v), name) or other and same(other, name):
+                    out.append(i)
         return out
+
+    @staticmethod
+    def side(o: Json, option: Any) -> str | None:
+        """The name of the back or the Adventure, if that is what is cast."""
+        form = option.get("form") if isinstance(option, dict) else None
+        sides = halves_of(o)
+        n = form.get("Side", 0) if isinstance(form, dict) else 0
+        name: str | None = sides[n - 1]["name"] if 0 < n <= len(sides) else None
+        return name
 
     @staticmethod
     def half(o: Json, option: Any) -> str:
@@ -448,7 +459,8 @@ class Table:
                 return
             else:
                 self.passes()
-        raise Wrong("the game is over")
+        if not any(re.fullmatch(r"= (?:me|opp) lost", line) for line in self.lines):
+            raise Wrong("the game is over")
 
     def attack(self, player: int, line: str, picks: list[str], hold: bool) -> None:
         """Up to the second main phase, or with ` ...` until attackers are declared."""

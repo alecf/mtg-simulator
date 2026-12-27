@@ -1,0 +1,18 @@
+// Mnemonic Betrayal | 3ef19860
+(name: "Mnemonic Betrayal", mana_cost: "{1}{U}{B}", types: [Sorcery], abilities: [Spell(effects: [Move(what: All([In(Graveyard), OwnedBy(Opponents)]), to: Exile, slot: "it"), Rules(rules: [MayPlay(what: Those(Slot("it"), [Not(Type(Land))])), AnyMana(of: Spells(cast_by: You, what: [Among(Now(Slot("it")))]))]), Delayed(ability: (when: Step(step: End, whose: Players), body: (effects: [Move(what: All([In(Exile), Among(Slot("it"))]), to: Graveyard)]))), Move(what: This, to: Exile)])])
+
+- cast with any mana
+me hand: Mnemonic Betrayal
+me graveyard: Shock
+me lands: 9 Island; 1 Swamp
+opp graveyard: Hill Giant; Craw Wurm; Darksteel Citadel
+cast Mnemonic Betrayal
+= opp exile Craw Wurm; Darksteel Citadel; Hill Giant
+= me exile Mnemonic Betrayal
+= me graveyard Shock
+= me cant play Darksteel Citadel
+cast Craw Wurm
+= me board Craw Wurm
+to my end
+= opp graveyard Darksteel Citadel; Hill Giant
+= opp exile none
