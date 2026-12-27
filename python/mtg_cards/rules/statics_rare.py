@@ -635,9 +635,8 @@ def loyal(p: Parser, m: re.Match[str]) -> list[str]:
     r"~ attacks each combat if able(?:, (can't be sacrificed),)? and (can't attack its owner(?: or .+)?)"
 )
 def sent_away(p: Parser, m: re.Match[str]) -> list[str]:
-    if m[1]:
-        raise Refused(m[0])
-    return [*one(p, "~ attacks each combat if able"), *one(p, f"~ {m[2]}")]
+    kept = one(p, f"~ {m[1]}") if m[1] else []
+    return [*one(p, "~ attacks each combat if able"), *kept, *one(p, f"~ {m[2]}")]
 
 
 @clause(r"each opponent who cast a spell this turn can't attack with creatures")
@@ -682,16 +681,6 @@ def flash_anywhere(p: Parser, m: re.Match[str]) -> list[str]:
         f"Static(what: {listing([f'In({z})', *what, 'OwnedBy(You)'])}, does: [Gain([Keyword(Flash)])])"
         for z in ("Stack", *ELSEWHERE)
     ]
-
-
-@clause(
-    r"each (.+? card) in your graveyard has (encore|scavenge|embalm|eternalize|unearth) \{X\}, where X is its (mana value|power)"
-)
-def graves_for_x(p: Parser, m: re.Match[str]) -> list[str]:
-    what = [*Text(p).filters(m[1], "card"), "In(Graveyard)", "OwnedBy(You)"]
-    value = "ManaValue(This)" if m[3] == "mana value" else "Power(This)"
-    have = f"Named(word: {m[2].title()}, cost: [Generic({value})])"
-    return [f"Static(what: {listing(what)}, does: [Gain([{have}])])"]
 
 
 @clause(r"you may plot nonland cards from the top of your library")
