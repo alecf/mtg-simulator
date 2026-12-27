@@ -12,6 +12,10 @@ const CARDS: &str = r#"[
     Static(what: [Type(Creature)], does: [Base(power: N(3), toughness: N(3))])]),
   (name: "Counter of Lands", types: [Creature], power: 0, toughness: 0, abilities: [
     Defines([Base(power: Count(All([Type(Land)])), toughness: Count(All([Type(Land)])))])]),
+  (name: "Counter of Names", types: [Creature], abilities: [
+    Defines([Base(power: DifferentNames(All([Type(Land), ControlledBy(You)])),
+      toughness: Sum([N(1), ColorsAmong(All([Type(Land)])), Counters("oil", This)]))])]),
+  (name: "Blue Island", types: [Land]),
   (name: "Holy Legends", types: [Land], abilities: [
     Static(what: [Supertype(Legendary)], does: [CardTypes(types: [Enchantment], keep: true)])]),
   (name: "Famous Creatures", types: [Land], abilities: [
@@ -193,6 +197,21 @@ fn a_turtle_again_and_again() {
     assert_eq!(c.subtypes.iter().map(ToString::to_string).collect::<Vec<_>>(), ["Turtle"]);
     s.to_turn(B, Upkeep);
     assert!(!is(&s, "Idol", CardType::Creature));
+}
+
+// How many names, colors or counters there are is settled before power is worked out, so none of
+// these depends on another, wherever they are. That took minutes too. [CR 604.3, 613.4a, 613.8a]
+#[test]
+fn many_that_count_names() {
+    let mut s = scene("Counter of Names; Forest; 2 Swamp; Memnite")
+        .library(A, "99 Counter of Names")
+        .hand(A, "7 Counter of Names; Blue Island")
+        .start(A, PrecombatMain);
+    assert_eq!(pt(&s, "Counter of Names"), (2, 1));
+    s.play_land(A, "Blue Island");
+    assert_eq!(pt(&s, "Counter of Names"), (3, 1));
+    let c = s.game.chars(s.find(Zone::Hand, A, "Counter of Names"));
+    assert_eq!((c.power, c.toughness), (Some(3), Some(1)));
 }
 
 // A Swamp that becomes a Swamp has one ability to tap for {B}, not two. [CR 305.6]

@@ -44,6 +44,7 @@ hash = "2f25512a326f"
 status = "implemented"
 code = [
   "crates/engine/src/layers.rs",
+  "crates/engine/src/layers.rs::is_fixed",
   "crates/engine/src/layers.rs::texts_of",
 ]
 tests = [
@@ -184,6 +185,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/layer_corners.rs::defined_before_set",
+  "crates/cards/tests/rules/layer_corners.rs::many_that_count_names",
   "crates/cards/tests/rules/layers.rs::a_star_without_its_ability",
   "crates/cards/tests/rules/layers.rs::abilities_that_define_characteristics",
   "crates/cards/tests/rules/layers.rs::defined_characteristics_come_first",
@@ -490,6 +492,7 @@ tests = [
   "crates/cards/tests/rules/layer_corners.rs::depending_on_colors",
   "crates/cards/tests/rules/layer_corners.rs::depending_on_existence",
   "crates/cards/tests/rules/layer_corners.rs::depending_on_power",
+  "crates/cards/tests/rules/layer_corners.rs::many_that_count_names",
   "crates/cards/tests/rules/layers.rs::blood_moon_and_conversion",
   "crates/cards/tests/rules/layers.rs::blood_moon_and_urborg",
   "crates/cards/tests/rules/second_look.rs::having_what_another_was_given",
