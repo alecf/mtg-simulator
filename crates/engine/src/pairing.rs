@@ -79,6 +79,22 @@ impl Pairing {
         self.several.iter().find(|(c, _)| *c == creature).map_or(1, |(_, n)| *n)
     }
 
+    /// If all that restricts anything is menace and the like, so that no pair counts for two of
+    /// `least`: for each pair, which of them it is in.
+    fn separate_groups(&self) -> Option<Vec<Option<usize>>> {
+        let mut groups = vec![None; self.pairs.len()];
+        for (k, l) in self.least.iter().enumerate() {
+            for i in &l.of {
+                if groups[*i].replace(k).is_some() {
+                    return None;
+                }
+            }
+        }
+        let same =
+            |l: &Least| l.if_any.iter().all(|i| l.of.contains(i)) && l.of.len() == l.if_any.len();
+        (self.most.is_empty() && self.least.iter().all(same)).then_some(groups)
+    }
+
     /// Leave out restrictions and requirements that can't matter, and find out how many
     /// requirements have to be obeyed.
     pub(crate) fn settle(&mut self) {
@@ -137,6 +153,7 @@ impl Pairing {
     /// answer, or nothing if it is complete.
     pub fn steps(&self, taken: &[Option<Pair>]) -> Vec<(ObjId, Option<Pair>)> {
         let s = Solver::new(self);
+        let groups = self.separate_groups();
         // The first pair not decided yet, and what there is so far.
         let (mut next, mut state, mut met) = (0, s.start(), 0);
         for t in taken {
@@ -152,8 +169,10 @@ impl Pairing {
         }
         let Some(&(creature, _)) = self.pairs.get(next) else { return vec![] };
         let mine = self.pairs[next..].iter().take_while(|p| p.0 == creature).count();
-        let enough = |i, state, met| {
-            self.is_free() || s.best(i, state).is_some_and(|b| met + b >= self.needed)
+        let enough = |i, state, met| match &groups {
+            _ if self.is_free() => true,
+            Some(groups) if met >= self.needed => s.can_complete(i, &state, groups),
+            _ => s.best(i, state).is_some_and(|b| met + b >= self.needed),
         };
         // Go through its pairs, skipping one after the other.
         let mut out = vec![];
@@ -249,6 +268,34 @@ impl<'a> Solver<'a> {
         Some(gained)
     }
 
+    /// Whether what is missing for each of these `groups` can be found among the pairs from the
+    /// `i`th on. Following every possibility takes far too long if there are many of both.
+    fn can_complete(&self, i: usize, s: &State, groups: &[Option<usize>]) -> bool {
+        // For each creature, how many more pairs it can be in, and the groups of those.
+        let mut left: Vec<(u32, Vec<usize>)> = vec![];
+        for (j, pair) in self.of.pairs.iter().enumerate().skip(i) {
+            if j == i || self.of.pairs[j - 1].0 != pair.0 {
+                left.push((self.info[j].0, vec![]));
+            }
+            // The one that was being decided about may be in some already.
+            let now = left.len() == 1;
+            if let Some(k) = groups[j].filter(|k| !(now && s.least[*k].1)) {
+                let in_it = &mut left.last_mut().expect("there is one").1;
+                if !in_it.contains(&k) {
+                    in_it.push(k);
+                }
+            }
+        }
+        if let Some(first) = left.first_mut() {
+            first.0 = first.0.saturating_sub(s.mine);
+        }
+        let mut used = vec![vec![]; left.len()];
+        s.least.iter().zip(&self.of.least).enumerate().all(|(k, ((n, _, applies), l))| {
+            let missing = if *applies { l.n.saturating_sub(*n) } else { 0 };
+            (0..missing).all(|_| find_one(k, &left, &mut used, &mut vec![false; left.len()]))
+        })
+    }
+
     /// The highest number of requirements that can still be met beginning with the `i`th
     /// pair, or `None` if there is no legal way to go on.
     fn best(&self, i: usize, s: State) -> Option<u32> {
@@ -268,6 +315,32 @@ impl<'a> Solver<'a> {
         }
         all.into_values().max()
     }
+}
+
+/// One more creature for a group. Others may have to change to another group for that.
+fn find_one(
+    group: usize,
+    left: &[(u32, Vec<usize>)],
+    used: &mut [Vec<usize>],
+    seen: &mut [bool],
+) -> bool {
+    for (c, (capacity, can)) in left.iter().enumerate() {
+        if seen[c] || !can.contains(&group) || used[c].contains(&group) || *capacity == 0 {
+            continue;
+        }
+        seen[c] = true;
+        if used[c].len() < *capacity as usize {
+            used[c].push(group);
+            return true;
+        }
+        for at in 0..used[c].len() {
+            if find_one(used[c][at], left, used, seen) {
+                used[c][at] = group;
+                return true;
+            }
+        }
+    }
+    false
 }
 
 #[cfg(test)]
@@ -363,6 +436,34 @@ mod tests {
         assert!(kinds.len() > 10, "{kinds:?}");
     }
 
+    // The same if there is nothing but menace, for which there is a shorter way. [CR 509.1b, 702.111b]
+    #[test]
+    fn menace_agrees_with_trying_everything() {
+        let mut rng = Rng::new(2, 1);
+        for _ in 0..400 {
+            let (n, m) = (1 + rng.below(4), 1 + rng.below(3));
+            let mut p = grid(n, m);
+            p.pairs.retain(|_| rng.below(5) > 0);
+            for j in 0..m {
+                let of: Vec<_> = (0..p.pairs.len()).filter(|i| p.pairs[*i].1 == at(j)).collect();
+                let need = rng.below(4) as u32;
+                p.least.push(Least { if_any: of.clone(), of: of.clone(), n: need });
+                if rng.below(4) == 0 {
+                    p.wants.push(of);
+                }
+            }
+            p.several = vec![(c(0), 2), (c(1), 1 + rng.below(3) as u32)];
+            p.settle();
+            assert!(p.separate_groups().is_some());
+            let all = all(&p);
+            let best = all.iter().map(|x| x.1).max().unwrap();
+            let legal: BTreeSet<_> = all.into_iter().filter(|x| x.1 == best).map(|x| x.0).collect();
+            let found = reached(&p);
+            assert_eq!(found.len(), legal.len(), "each once: {p:?}");
+            assert_eq!(found.into_iter().collect::<BTreeSet<_>>(), legal, "{p:?}");
+        }
+    }
+
     // One "attacks if able", one without abilities, and only one can attack.
     // [CR 508.1d#1]
     #[test]
@@ -399,6 +500,14 @@ mod tests {
         p.wants = (0..6).map(of).collect();
         p.settle();
         assert_eq!(p.needed, 6);
+        // 30 attackers with menace and 30 blockers. This went through 3 to the power of 30 cases.
+        let mut p = grid(30, 30);
+        let of = |j: usize| (0..30).map(|i| 30 * i + j).collect::<Vec<_>>();
+        p.least = (0..30).map(|j| Least { if_any: of(j), of: of(j), n: 2 }).collect();
+        p.settle();
+        let blocks = |n: usize| (0..n).map(|i| Some((c(i), at(i / 2)))).collect::<Vec<_>>();
+        assert_eq!(p.steps(&blocks(15)).len(), 31);
+        assert_eq!(p.steps(&blocks(29)), [(c(29), Some((c(29), at(14))))], "the second one");
         // One creature that can and must block any of 60.
         let mut p = grid(1, 60);
         p.several = vec![(c(0), 60)];
