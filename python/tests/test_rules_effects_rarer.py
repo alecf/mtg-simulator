@@ -258,7 +258,7 @@ def test_asked_at_the_end_step() -> None:
     said = meaning("Untap target creature. Sacrifice it at the beginning of the next end step if it has mana "
                    "value 3 or less.", "Sorcery")  # fmt: skip
     assert 'Note(what: Target(0), slot: "later"), Delayed(' in said
-    assert '(effects: [If(cond: Is(Slot("later"), [ManaValue(Le, N(3))])' in said
+    assert '(effects: [If(cond: Compare(ManaValue(Slot("later")), Le, N(3))' in said
 
 
 # ---- What has to be refused ----
