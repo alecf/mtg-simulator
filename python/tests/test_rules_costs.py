@@ -224,3 +224,130 @@ def test_flash_for_more() -> None:
     t = Poor(["Forest"] * 2, [name])
     t.cast(name)
     assert t.life() == (23, 20)
+
+
+# ---- What costs less or more ----
+
+
+def test_the_first_creature_spell_each_turn() -> None:
+    text = "The first creature spell you cast each turn costs {2} less to cast."
+    name = new("Test Shadow", text, "Enchantment")
+    t = Poor([name, *["Forest"] * 3], ["Centaur Courser", "Grizzly Bears", "Runeclaw Bear"])
+    t.cast("Centaur Courser")  # {2}{G} for {G}.
+    assert sum(c.tapped for c in t.cards()) == 1
+    t.cast("Grizzly Bears")  # {1}{G}, as it isn't the first.
+    assert sum(c.tapped for c in t.cards()) == 3
+    assert not t.can_cast("Runeclaw Bear")
+
+
+def test_the_second_spell_each_turn() -> None:
+    text = "The second spell you cast each turn costs {1} less to cast."
+    name = new("Test Ringer", text, "Enchantment")
+    t = Poor([name, *["Forest"] * 5], ["Grizzly Bears"] * 3)
+    for tapped in (2, 3, 5):
+        t.cast("Grizzly Bears")
+        assert sum(c.tapped for c in t.cards()) == tapped
+
+
+def test_an_opponents_spells_during_other_turns() -> None:
+    text = "Each spell costs {3} more to cast except during its controller's turn."
+    name = new("Test Grid", text, "Artifact")
+    assert Poor([name, "Mountain"], ["Lightning Bolt"]).can_cast("Lightning Bolt")
+    assert not Poor([name, "Mountain"], ["Lightning Bolt"], active=1).can_cast("Lightning Bolt")
+    assert Poor([name, *["Mountain"] * 4], ["Lightning Bolt"], active=1).can_cast("Lightning Bolt")
+
+
+def test_less_for_what_is_there() -> None:
+    text = "This spell costs {X} less to cast, where X is the greatest power among creatures you control."
+    name = new("Test Henge", text, "Artifact", mana_cost="{5}{G}")
+    t = Poor(["Forest", "Forest", "Air Elemental"], [name])
+    t.cast(name)
+    assert name in t.names()
+    assert not Poor(["Forest", "Forest", "Centaur Courser"], [name]).can_cast(name)
+
+
+def test_more_to_target_this() -> None:
+    text = "Spells your opponents cast that target Test Regent cost {2} more to cast."
+    name = new("Test Regent", text)
+    t = Poor(["Mountain"], ["Lightning Bolt"], [name, "Grizzly Bears"])
+    t.cast("Lightning Bolt", "Grizzly Bears")
+    assert t.names(player=1) == [name]
+    t = Poor(["Mountain"] * 3, ["Lightning Bolt"], [name, "Grizzly Bears"])
+    t.cast("Lightning Bolt", name)
+    assert all(c.tapped for c in t.cards())
+
+
+def test_life_for_colored_mana() -> None:
+    text = (
+        "As an additional cost to cast green permanent spells, you may pay 2 life. Those spells cost "
+        "{G} less to cast if you paid life this way. This effect reduces only the amount of green "
+        "mana you pay."
+    )
+    name = new("Test Defiler", text)
+    t = Poor([name, "Mountain"], ["Grizzly Bears"])
+    t.cast("Grizzly Bears", kicked=True)
+    assert t.life() == (18, 20) and "Grizzly Bears" in t.names()
+    # Not for other spells, and not for generic mana.
+    assert not Poor([name], ["Grizzly Bears"]).can_cast("Grizzly Bears")
+    assert not Poor([name], ["Lightning Bolt"]).can_cast("Lightning Bolt")
+    t = Poor([name, "Forest", "Forest"], ["Grizzly Bears"])
+    t.cast("Grizzly Bears")
+    assert t.life() == (20, 20)
+
+
+def test_less_for_the_abilities_of_others() -> None:
+    text = (
+        "Activated abilities of creatures you control cost {2} less to activate. This effect can't "
+        "reduce the mana in that cost to less than one mana."
+    )
+    name = new("Test Grounds", text, "Enchantment")
+    pump = new("Test Pump", "{2}: You gain 1 life.")
+    t = Poor([name, pump, "Forest"])
+    t.activate(pump)
+    assert t.life() == (21, 20) and sum(c.tapped for c in t.cards()) == 1
+    assert not Poor([pump, "Forest"]).options(T.Activate, pump)
+
+
+def test_less_for_each_damaged_opponent() -> None:
+    text = "This spell costs {1} less to cast for each opponent who was dealt damage this turn."
+    name = new("Test Band", text)
+    assert not Poor(["Forest"], [name]).can_cast(name)
+    t = Poor(["Forest", "Mountain"], [name, "Lightning Bolt"])
+    t.cast("Lightning Bolt", OPPONENT)
+    t.cast(name)
+    assert name in t.names()
+
+
+def test_the_next_spell_and_those_until_a_turn() -> None:
+    text = "{0}: The next creature spell you cast this turn costs {1} less to cast."
+    name = new("Test Samurai", text, "Artifact")
+    t = Poor([name, "Forest"], ["Grizzly Bears", "Runeclaw Bear"])
+    t.activate(name)
+    t.cast("Grizzly Bears")
+    assert "Grizzly Bears" in t.names()
+    text = "Until your next turn, spells your opponents cast cost {1} more to cast."
+    name = new("Test Tax", text, "Sorcery")
+    t = Poor(["Forest"] * 2, [name], ["Mountain"] * 2)
+    t.cast(name)
+    assert "Test Tax" in t.names("graveyard")
+
+
+def test_changes_that_are_refused() -> None:
+    for text in (
+        "Spells you cast cost {1} less to cast for each target.",
+        "Spells you cast cost {X} less to cast.",
+        "Creature spells you cast of the chosen type cost {1} less to cast.",
+        "Spells you cast that smell bad cost {1} less to cast.",
+        "{T}: Spells you cast cost {1} less to cast.",
+    ):
+        with pytest.raises(Refused):
+            PARSER.card(card(text))
+
+
+def test_a_number_found_out_once() -> None:
+    text = "{0}: Spells you cast this turn that are green cost {X} less to cast, where X is the "
+    name = new("Test Scion", text + "number of artifacts you control.", "Artifact")
+    t = Poor([name, "Forest", "Forest"], ["Centaur Courser", "Lightning Bolt"])
+    t.activate(name)
+    t.cast("Centaur Courser")  # {2}{G} for {1}{G}.
+    assert "Centaur Courser" in t.names()

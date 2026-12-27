@@ -6436,14 +6436,6 @@ class Parser:
                 raise Refused(line)
             self.additional += found
             return [f"AdditionalCost({listing(found)})"]
-        if m := re.fullmatch(r"this spell costs (\{\d+\}) less to cast for each (.+)", s):
-            return [
-                f'CostChange(of: This, by: Less(mana: "{m[1]}"), times: {Text(self).each(m[2])})'
-            ]
-        if m := re.fullmatch(r"this spell costs (\{\d+\}) less to cast if (.+)", s):
-            return [
-                f'CostChange(of: This, by: Less(mana: "{m[1]}"), only_if: {Text(self, it="This").condition(m[2])})'
-            ]
         if m := re.fullmatch(
             rf"this spell costs ({MANA}) more to cast for each target beyond the first", s
         ):
