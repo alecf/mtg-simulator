@@ -411,7 +411,7 @@ def sentence(p: Parser, s: str, limit: str = "") -> list[str]:
         return out
     change = how_much(t, m[2], limit)
     change.conditions = before + change.conditions
-    if re.search(r"\babilities\b", subject):
+    if re.search(r"\b[Aa]bilities\b", subject):
         of = which_abilities(t, subject)
         if change.hard or change.flash:
             raise Refused(s)
