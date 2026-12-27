@@ -145,7 +145,7 @@ def framed(p: Parser, s: str) -> list[str]:
             try:
                 found = condition(p, cond, rest)
                 # Said first, it is about all that follows. "A and B as long as" may be about B only.
-                read = whole if m.start("rest") > m.start("if") else one
+                read = under if m.start("rest") > m.start("if") else one
                 said = show(rest, quotes)
                 try:
                     so = read(p, said)
@@ -167,7 +167,8 @@ def named_again(rest: str, cond: str) -> str:
     who = about[0]
     again = re.sub(r"^it's\b|(?<=and )it's\b", f"{who} is", rest)
     again = re.sub(r"^it\b|(?<=and )it\b", who, again)
-    if again == rest or re.search(r"\bit(?:'s)?\b", again):
+    # "As though it had haste" is about whoever that is said of.
+    if again == rest or re.search(r"(?<!as though )\bit(?:'s)?\b", again):
         raise Refused(f"what is it: {rest!r}")
     return again
 
@@ -227,6 +228,14 @@ def whole(p: Parser, s: str) -> list[str]:
         return one(p, s)
     except Refused:
         return several(p, s)
+
+
+def under(p: Parser, s: str) -> list[str]:
+    """What another condition may still be part of: "as long as A, you can't do that during your turn"."""
+    try:
+        return whole(p, s)
+    except Refused:
+        return framed(p, s)
 
 
 def several(p: Parser, s: str) -> list[str]:

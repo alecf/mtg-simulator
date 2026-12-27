@@ -277,6 +277,10 @@ def amount(e: Event, said: str) -> str | None:
     return None
 
 
+#: What else can happen instead, as other modules read it.
+WAYS: list[Callable[[Parser, Event, str], str | None]] = []
+
+
 def outcome(p: Parser, e: Event, said: str) -> tuple[bool, list[str]]:
     """Whether they may, and what happens then."""
     first, stop, rest = said.partition(". ")
@@ -295,11 +299,12 @@ def outcome(p: Parser, e: Event, said: str) -> tuple[bool, list[str]]:
         raise Refused(f"instead of what: {said!r}")
     fixed = {
         "skip that draw": "Do([])", "you skip that draw": "Do([])", "that player skips that draw": "Do([])",
-        "skip that step": "Do([])", "skip that turn": "Do([])",
+        "skip that step": "Do([])", "that player skips that turn": "Do([])", "skip that turn": "Do([])",
         "roll that many dice plus one and ignore the lowest roll": "ExtraDie",
         "flip two coins and ignore one": "TwoCoins", "regenerate it": "Regenerate",
     }  # fmt: skip
     does = fixed.get(first) or goes(e, first) or amount(e, first)
+    does = does or next((found for way in WAYS if (found := way(p, e, first))), None)
     if does and not stop:
         return may, [does]
     t = Text(p, it=e.it, that_player="TriggeringPlayer" if e.who and e.who != "You" else None)
@@ -318,10 +323,10 @@ def outcome(p: Parser, e: Event, said: str) -> tuple[bool, list[str]]:
         t.moved = False
     if re.search(rf"\b{IT}\b", first) and e.would.startswith("Move("):
         raise Refused(f"what becomes of it: {first!r}")
-    found = t.effects(first[:1].upper() + first[1:] + "." + (f" {rest}" if stop else ""))
+    done = t.effects(first[:1].upper() + first[1:] + "." + (f" {rest}" if stop else ""))
     if t.targets:
         raise Refused(f"a target of something that isn't announced: {said!r}")
-    return may, [f"Do({listing(found)})"]
+    return may, [f"Do({listing(done)})"]
 
 
 def replaced(p: Parser, said: str, while_: str | None, instead: str) -> list[str]:

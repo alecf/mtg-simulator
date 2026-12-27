@@ -4611,6 +4611,13 @@ def abilities_in(t: Text, text: str, own: bool = False) -> list[str]:
 CHOSEN_COLOR = 'Named(word: Protection, what: [Chosen("color")])'
 
 
+def defining(ability: str) -> str:
+    """What always says its colors or subtypes does so in every zone. [CR 604.3, 604.3a]"""
+    does = r"((?:Colors|Subtypes|EverySubtype)\([^()]*\))"
+    m = re.fullmatch(rf"Static\(what: \[This\], does: \[{does}\]\)", ability)
+    return f"Defines([{m[1]}])" if m else ability
+
+
 def pieces(text: str) -> list[str]:
     """Each thing that is said: "gets +1/+1 and has flying" are two."""
     return re.split(rf"(?:,? and|,) (?:it |they )?(?:also )?(?=(?:{VERB})\b)", text)
@@ -4626,7 +4633,11 @@ def say(t: Text, text: str, *, own: bool = False, value: str | None = None) -> S
     out.does.sort(key=lambda d: not d.startswith("Lose"))
     # Only what a card or a token has by itself defines a characteristic. [CR 604.3a]
     out.does = [
-        d.replace("Defines([Base(", "Static(what: [This], does: [Base(")
+        re.sub(
+            r"Defines\(\[(?=(?:Base|Colors|Subtypes|EverySubtype)\()",
+            "Static(what: [This], does: [",
+            d,
+        )
         if "Create(" not in d
         else d
         for d in out.does
@@ -7092,7 +7103,7 @@ class Parser(Card):
                         if not has_x:
                             raise Refused("X")
                         used_x = True
-                    out += self.static(line)
+                    out += [defining(a) for a in self.static(line)]
             except Refused as e:
                 del out[before:]
                 out.append(self.hole(line, self.why or e))
