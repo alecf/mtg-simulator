@@ -2531,7 +2531,7 @@ tests = [
 hash = "00cf80e58abe"
 status = "implemented"
 code = [
-  "crates/engine/src/token.rs",
+  "crates/engine/src/token.rs::can_differ",
 ]
 tests = [
   "crates/cards/tests/rules/halves.rs::incubate",

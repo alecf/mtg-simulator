@@ -446,6 +446,7 @@ code = [
   "crates/engine/src/combat.rs::defender_of",
 ]
 tests = [
+  "crates/cards/tests/rules/each_of_them.rs::lands_of_whom_each_attacks",
   "crates/cards/tests/rules/multiplayer.rs::mountainwalk_among_several",
   "crates/cards/tests/rules/second_look.rs::one_of_several_defending_players",
 ]

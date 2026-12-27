@@ -269,7 +269,7 @@ LINES: dict[str, list[str]] = {
     "Discard a card: You may cast a creature spell from your graveyard this turn. Activate only once each turn.": [
         activated(
             "Discard(what: [])",
-            "Rules(rules: [MayPlayFrom(from: Graveyard, what: [Type(Creature)], once: true)])",
+            "Rules(rules: [MayPlayFrom(from: Graveyard, what: [Type(Creature), Not(Type(Land))], once: true)])",
             more="per_turn: 1, ",
         )
     ],

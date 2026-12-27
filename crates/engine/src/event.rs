@@ -1668,7 +1668,11 @@ impl Game {
                     self.turn.past_of.push((whose, past));
                     // As far back as the last turn of any player who is still there.
                     let all: Vec<_> = self.apnap().collect();
-                    let last = |p: &PlayerId| self.turn.past_of.iter().rposition(|x| x.0 == *p);
+                    // A team that shares its turns has those of its primary player. [CR 805.2, 805.4]
+                    let last = |p: &PlayerId| {
+                        let whose = self.primary(*p);
+                        self.turn.past_of.iter().rposition(|x| x.0 == whose)
+                    };
                     let from = all.iter().map(|p| last(p).unwrap_or(0)).min().unwrap_or(0);
                     self.turn.past_of.drain(..from);
                 }
