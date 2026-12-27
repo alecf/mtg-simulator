@@ -343,6 +343,7 @@ hash = "64bced51d8e5"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::holds",
+  "crates/engine/src/event.rs::note_activation",
   "crates/engine/src/state.rs::plan",
 ]
 tests = [
