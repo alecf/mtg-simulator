@@ -87,8 +87,8 @@ commonest reasons. The full `./verify` hasn't been run on the branch `playtester
   players uncertain which card moved; `known_by` handles only hand to hidden.
 - Nearly all the time of `./verify` goes to the random games of `properties.rs`. To speed them up, run a
   test with `MTG_ENDS=1 … -- --nocapture`: it prints what stands for all final states, which has to stay
-  the same. What is left is spread thinly: applying the layers (a third of it for the invariant
-  check), working out which actions are possible, and copying the game for `with_form`/`as_played`.
+  the same. What is left is spread thinly: a third is the invariant check, and the rest is mostly
+  applying the layers, working out which actions are possible and how to pay, and finding triggers.
 - Mutation runs: M6 had 2 real gaps among 844 mutants. For M7 to M10, a random sample of 480 of 5,357:
   49 didn't compile, 328 were caught, 103 weren't. New tests (`unnoticed.rs`, `judgement.rs`) catch 34
   of the 51 in the engine, and 22 of the 52 in `crates/sim`. The other 17 in the engine only skip a
