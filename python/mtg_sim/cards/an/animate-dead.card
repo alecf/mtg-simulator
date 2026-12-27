@@ -1,0 +1,39 @@
+// Animate Dead | 09e651b3
+// parts: 2
+(name: "Animate Dead", mana_cost: "{1}{B}", types: [Enchantment], subtypes: ["Aura"], abilities: [Enchant([Type(Creature), In(Graveyard)]), Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [If(cond: Exists([This]), then: [Move(what: Host(This), to: Battlefield, under: You, slot: "it"), Link("it"), Lasting(what: This, does: [Lose([Enchant]), Gain([Enchant([Type(Creature), Among(Linked("it"))])])], until: Forever), Attach(what: This, to: Slot("it"))])])), Triggered(when: Moves(what: [This], from: Battlefield), body: (effects: [Sacrifice(who: Controller(Linked("it")), what: [Among(Linked("it"))])])), Static(what: [Among(Host(This))], does: [Boost(power: N(-1))])])
+
+- until it is destroyed
+me: Hill Giant
+me hand: Animate Dead; Disenchant
+me graveyard: Shock
+opp graveyard: Craw Wurm
+opp: Memnite
+= cast Animate Dead targets Craw Wurm
+cast Animate Dead
+= me board Hill Giant; Craw Wurm; Animate Dead
+= Craw Wurm 5/4
+to opp main
+to my main
+= me board Hill Giant; Craw Wurm; Animate Dead
+cast Disenchant -> Animate Dead
+= me board Hill Giant
+= opp graveyard Craw Wurm
+= opp board Memnite
+
+- protection from black
+me hand: Animate Dead
+me graveyard: Kor Firewalker; White Knight
+cast Animate Dead -> White Knight
+= me board none
+= me graveyard Kor Firewalker; White Knight; Animate Dead
+
+- it enchants only a creature
+me hand: Animate Dead
+opp graveyard: Craw Wurm
+opp hand: Imprisoned in the Moon
+cast Animate Dead
+= me board Craw Wurm; Animate Dead
+to opp main
+opp cast Imprisoned in the Moon -> Craw Wurm
+= me board none
+= me graveyard has Animate Dead
