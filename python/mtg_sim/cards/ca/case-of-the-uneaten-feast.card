@@ -1,0 +1,39 @@
+// Case of the Uneaten Feast | fbd980f4
+(name: "Case of the Uneaten Feast", mana_cost: "{W}", types: [Enchantment], subtypes: ["Case"], abilities: [Triggered(when: Moves(what: [Type(Creature), ControlledBy(You)], to: Battlefield), body: (effects: [GainLife(who: You, amount: N(1))])), Triggered(when: Step(step: End, whose: You), only_if: AllOf([Compare(HowMuch(when: GainsLife(who: You)), Ge, N(5)), Not(Is(This, [Designated(Solved)]))]), body: (effects: [Lasting(what: This, does: [Become(Solved)], until: Forever)])), Named(word: Solved, ability: Activated(cost: [Sacrifice(what: [This])], body: (effects: [Lasting(what: All([Type(Creature), In(Graveyard), OwnedBy(You)]), does: [Gain([MayCastFrom(zones: [Graveyard])])])])))])
+
+- life for each creature, and it is solved
+me: Case of the Uneaten Feast; Ajani's Pridemate
+me hand: Memnite; Memnite; Memnite; Memnite; Memnite; Shock
+me graveyard: Hill Giant; Raging Goblin; Shock
+cast Memnite
+= me life 21
+cast Memnite
+cast Memnite
+cast Memnite
+to opp main
+to my main
+= me cant activate Case of the Uneaten Feast
+cast Memnite
+= me life 25
+
+- solved
+me: Case of the Uneaten Feast
+me hand: Memnite; Memnite; Memnite; Memnite; Memnite; Murder
+me graveyard: Hill Giant; Raging Goblin; Shock
+cast Memnite
+cast Memnite
+cast Memnite
+cast Memnite
+cast Memnite
+to opp main
+to my main
+= me cant cast Raging Goblin
+activate Case of the Uneaten Feast
+= me cant cast Shock
+cast Raging Goblin
+cast Murder -> Memnite
+= me cant cast Memnite
+= me can cast Hill Giant
+to opp main
+to my main
+= me cant cast Hill Giant

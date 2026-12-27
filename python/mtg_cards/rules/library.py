@@ -218,10 +218,14 @@ def all_named(parser: object, abilities: list[str]) -> list[str]:
     for text in abilities:
         # A group that each player's choice is added to begins as nothing.
         text = re.sub(r'Each\(\[Slot\("[^"]+"\), Slot\("theirs"\)\]\)', "", text)
-        for m in re.finditer(r'Slot\("((?:it|then|top)(?: \d+)?)"\)', text):
+        for m in re.finditer(r'Slot\("((?:it|then|top|gone)(?: \d+)?)"\)', text):
             before = text[: m.start()]
             # In what a static ability does to several things, it is each of them.
             within = before[before.rfind("Static(what: ") :] if "Static(what: " in before else ""
+            if text.startswith("AttackCost("):
+                continue  # Each creature that attacks.
+            if m[1] == "it" and "NextSpell(" in before:
+                continue  # The spell, once it is cast.
             if m[1] == "it" and within and not re.search(r"\b(?:body|effects): ", within):
                 continue
             # `slot: "it"`, `dealt: "it"`; and `each: ..` goes through them as "it".
@@ -238,7 +242,8 @@ def all_named(parser: object, abilities: list[str]) -> list[str]:
             of_next = m[1] == "it" and (at := before.rfind("NextSpell(")) >= 0
             if of_next and closing(text, at + len("NextSpell")) > m.start():
                 continue
-            if f': "{m[1]}"' not in before and not each:
+            noted = any(f'{x}"{m[1]}"' in before for x in (": ", "dealt: Some(", "ThisWay("))
+            if not noted and not each:
                 raise Refused(f"what {m[1]!r} is")
     return abilities
 
@@ -683,6 +688,10 @@ def kind_of(t: Text, p: str) -> list[str]:
             out.insert(0, "HasX")
         elif m := re.fullmatch(r"(.*?cards?) (?:that has an Adventure|that have an Adventure)", p):
             out.insert(0, "HasAdventure")
+        elif m := re.fullmatch(r"(.*?cards?) with mana cost (\{\S+\}) or (\{\S+\})", p):
+            out.insert(0, f'CostIs(["{m[2]}", "{m[3]}"])')
+        elif m := re.fullmatch(r"(.*?cards?) that's exactly two colors", p):
+            out[:0] = t.filters("card that's exactly two colors")
         elif m := re.fullmatch(r"(.*?cards?) you own", p):
             out.insert(0, "OwnedBy(You)")
         else:

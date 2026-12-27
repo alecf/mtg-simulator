@@ -1,0 +1,32 @@
+// Jetfire, Ingenious Scientist | 11698327
+(name: "Jetfire, Ingenious Scientist", mana_cost: "{4}{U}", supertypes: [Legendary], types: [Artifact, Creature], subtypes: ["Robot"], power: 3, toughness: 4, abilities: [Named(word: MoreThanMeetsTheEye, cost: [Mana("{3}{U}")]), Keyword(Flying), Activated(cost: [RemoveCounters(kinds: ["+1/+1"], count: X, from: [Type(Artifact), ControlledBy(You)], among: true), XIs(Ge, N(1))], body: (targets: [(what: [Player])], effects: [AddManaOf(who: Target(0), choices: These([Colorless]), count: X, only: [Except(Cast([Not(Type(Artifact))]))]), Transform(This)]))], other: Back(name: "Jetfire, Air Guardian", color_indicator: [Blue], supertypes: [Legendary], types: [Artifact], subtypes: ["Vehicle"], power: 3, toughness: 4, abilities: [Keyword(LivingMetal), Keyword(Flying), Activated(cost: [Mana("{U}{U}{U}")], body: (effects: [Transform(This), Act(act: Adapt, count: N(3))]))]))
+
+- three mana, for artifacts
+me: Jetfire, Ingenious Scientist (+1/+1 2); Memnite (+1/+1 1); Hill Giant (+1/+1 1)
+me lands: 1 Island
+me hand: Mind Stone; Divination; Phyrexian Walker
+activate Jetfire, Ingenious Scientist -> 3; me ...
+resolve
+= me board Jetfire, Air Guardian; Memnite; Hill Giant
+= Hill Giant 4/4
+= Memnite 1/1
+= me cant cast Divination
+cast Mind Stone
+= me untapped 1
+
+- mine to give
+me: Jetfire, Ingenious Scientist (+1/+1 1)
+opp hand: Shock
+opp lands: 1 Island
+activate Jetfire, Ingenious Scientist -> opp
+= Jetfire, Air Guardian 3/4
+
+- without counters
+me: Jetfire, Ingenious Scientist; Hill Giant (+1/+1 1)
+= me cant activate Jetfire, Ingenious Scientist
+
+- the other side
+me: Jetfire, Ingenious Scientist (transformed)
+activate Jetfire, Air Guardian
+= Jetfire, Ingenious Scientist 6/7
+= Jetfire, Ingenious Scientist has flying
