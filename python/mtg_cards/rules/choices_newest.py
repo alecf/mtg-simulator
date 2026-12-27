@@ -586,17 +586,10 @@ PARTS: Table = {
         "",
         [],
         [
-            'ForEach(what: Opponents, slot: "p", do: [Remember(slot: "n", value: Sum([Count(All([Type(Land), '
-            f'ControlledBy(Slot("p"))])), Times(-1, Count(All([{LAND}, {MINE}])))])), '
-            + when(
-                'Compare(Stored("n"), Ge, N(1))',
-                [
-                    'Damage(to: Slot("p"), amount: Stored("n"), total: "dealt")',
-                    'Remember(slot: "all", value: Sum([Stored("all"), Stored("dealt")]))',
-                ],
-            )
-            + "])",
-            'Create(token: Named(Treasure), count: Stored("all"))',
+            f"Damage(to: All([Opponent, Controls([{LAND}], Gt, Count(All([{LAND}, {MINE}])))]), "
+            f'amount: Sum([Count(All([{LAND}, ControlledBy(Slot("them"))])), Times(-1, Count(All([{LAND}, {MINE}])))]), '
+            'total: "dealt")',
+            'Create(token: Named(Treasure), count: Stored("dealt"))',
         ],
     ),
     # Vault 101: Birthday Party

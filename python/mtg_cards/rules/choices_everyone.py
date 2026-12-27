@@ -6,7 +6,7 @@ from __future__ import annotations
 import re
 
 from ..parse import NUM, Refused, Text, listing, number, rule
-from .choices_players import CHOSEN, EACH, singular
+from .choices_players import CHOSEN, EACH, from_you, singular
 
 ALL = "N(1000)"
 SO_FAR = f'Note(what: Each([{CHOSEN}, Slot("theirs")]), slot: "chosen")'
@@ -143,8 +143,9 @@ def until_nobody_puts(t: Text, m: re.Match[str]) -> list[str]:
         'Note(what: Each([Slot("put"), Those(Slot("theirs"), [In(Battlefield)])]), slot: "put")',
     ]
     t.unclear = True
+    around = ", ".join(from_you(", ".join(does)))
     return [
-        f'Process(does: [Note(what: Each([]), slot: "put"), ForEach(what: Players, slot: "p", do: {listing(does)})], '
+        f'Process(does: [Note(what: Each([]), slot: "put"), {around}], '
         'again: Compare(Count(Slot("put")), Gt, N(0)))'
     ]
 
