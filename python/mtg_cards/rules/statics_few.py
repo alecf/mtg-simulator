@@ -19,6 +19,7 @@ from mtg_cards.parse import (
     line_rule,
     listing,
     more,
+    predicates,
     rule,
 )
 
@@ -163,6 +164,9 @@ PAID = "Buyback|Blitz|Dash|Escape|Evoke|Bestow|Spectacle|Mutate|Overload|Kicker"
 )
 def named_costs(p: Parser, m: re.Match[str]) -> list[str]:
     """Of the spells that are cast for that. [CR 118.7]"""
+    if m[4] == "less" and m[1].title() in ("Buyback", "Kicker"):
+        # The engine would take it off all that the spell costs, not only off what is paid for that.
+        raise Refused(m[0])
     who = {"you pay ": "cast_by: You, ", "your opponents pay ": "cast_by: Opponents, "}.get(
         m[2], ""
     )
@@ -240,6 +244,18 @@ def through_them(p: Parser, m: re.Match[str]) -> list[str]:
 def only_from_there(p: Parser, m: re.Match[str]) -> list[str]:
     there = "AnyOf([Is(This, [In(Graveyard)]), WasCastFrom(Graveyard)])"
     return ["MayCastFrom(zones: [Graveyard])", f"CastOnlyIf({there})"]
+
+
+# ---- Other creatures than the enchanted one ----
+
+
+@line_rule(r"Other creatures you control get (\+\d+/\+\d+|-\d+/-\d+)\.")
+def others_than_the_host(p: Parser, m: re.Match[str]) -> list[str]:
+    """An Aura speaks of the creature that it enchants, and is none itself."""
+    if not re.search(r"^Enchant creature\b", p.about, re.M):
+        raise Refused(m[0])
+    what = "[Type(Creature), Not(Among(Host(This))), ControlledBy(You)]"
+    return [f"Static(what: {what}, does: {listing(predicates(p, f'gets {m[1]}'))})"]
 
 
 # ---- As something enters ----
