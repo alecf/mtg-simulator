@@ -81,7 +81,7 @@ def test_the_first_creature_spell_at_any_time() -> None:
 
 # [CR 702.85a]
 def test_the_first_spell_has_cascade() -> None:
-    nexus = new("Test Nexus", "The first spell you cast each turn has cascade.", "Enchantment")
+    nexus = new("Test Nexus 3", "The first spell you cast each turn has cascade.", "Enchantment")
     t = Table([nexus], hand=[GIANT, GIANT], library={"Shock": 3, "Forest": 20})
     t.cast(GIANT, "Shock", OPPONENT)
     assert t.names("graveyard") == ["Shock"]
@@ -136,7 +136,7 @@ def test_a_hand_that_is_discarded() -> None:
 # [CR 205.1a, 613.1f]
 def test_a_creature_that_becomes_a_land() -> None:
     moon = new(
-        "Test Prison",
+        "Test Prison 2",
         'Enchant creature or land\nEnchanted permanent is a colorless land with "{T}: Add {C}" and loses '
         "all other card types and abilities.",
         AURA,
@@ -173,7 +173,7 @@ def test_an_aura_on_an_equipment() -> None:
         'as enchanted permanent is an Equipment, it has "Equipped creature has flying."',
         AURA,
     )
-    sword = new("Test Sword", "Equipped creature gets +1/+1.\nEquip {1}", EQUIPMENT)
+    sword = new("Test Sword 2", "Equipped creature gets +1/+1.\nEquip {1}", EQUIPMENT)
     t = Table([BEARS, ELVES, sword], hand=[rune])
     t.cast(rune, sword)
     assert "Flying" not in t.keywords(BEARS)
@@ -247,7 +247,7 @@ def test_two_things_to_count() -> None:
 # [CR 702.80a]
 def test_damage_that_withers() -> None:
     torment = new(
-        "Test Torment", "All damage is dealt as though its source had wither.", "Enchantment"
+        "Test Torment 2", "All damage is dealt as though its source had wither.", "Enchantment"
     )
     t = Table([torment], hand=["Shock"], theirs=[GIANT])
     t.cast("Shock", t.the(GIANT).id)
@@ -292,7 +292,7 @@ def test_a_flagbearer_has_to_be_a_target() -> None:
 
 # [CR 508.1h]
 def test_a_land_for_an_attack() -> None:
-    dragon = new("Test Dragon", "This creature can't attack unless you sacrifice a land.")
+    dragon = new("Test Dragon 2", "This creature can't attack unless you sacrifice a land.")
     t = Table([dragon])
     before = lands(t)
     t.attack(dragon)

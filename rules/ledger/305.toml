@@ -128,6 +128,7 @@ tests = [
   "crates/cards/tests/rules/upheaval.rs::a_creature_is_no_forest",
   "crates/cards/tests/rules/upheaval.rs::no_longer_a_forest",
   "crates/cards/tests/rules/wanted_costs.rs::basic_land_types",
+  "python/tests/test_rules_statics_tail.py::test_every_nonbasic_land_type",
 ]
 
 ["305.7"]
@@ -148,6 +149,7 @@ tests = [
   "crates/cards/tests/rules/layers.rs::a_land_gets_its_abilities_back",
   "crates/cards/tests/rules/layers.rs::blood_moon_and_urborg",
   "python/tests/test_rules_statics.py::test_lands_that_are_something_else",
+  "python/tests/test_rules_statics_tail.py::test_lands_with_all_basic_types",
 ]
 
 ["305.8"]

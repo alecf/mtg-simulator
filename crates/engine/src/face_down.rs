@@ -136,11 +136,24 @@ impl Game {
             && !self.has_two_faced_part(o) // [CR 731.2j]
             && !self.is_meld_card(&o.kind)
     }
-    /// What happens if an effect turns this face up. An instant or sorcery card is only
-    /// shown. [CR 701.40g, 701.58g]
+    /// What it is as it leaves for the battlefield: a card exiled face down is itself again.
+    /// [CR 406.3a, 110.4a]
+    pub(crate) fn comes_up(&self, obj: ObjId) -> &Chars {
+        let o = self.obj(obj);
+        if o.zone == Zone::Exile && o.face_down.is_some() {
+            self.printed(obj)
+        } else {
+            self.chars(obj)
+        }
+    }
+    /// What happens if an effect turns this face up. Any card in exile can be [CR 406.3], but an
+    /// instant or sorcery card on the battlefield is only shown. [CR 701.40g, 701.58g]
     pub(crate) fn turning_up(&self, obj: ObjId) -> Option<Event> {
-        let o = self.present(obj).filter(|o| o.zone == Zone::Battlefield)?;
+        let o = self.present(obj).filter(|o| matches!(o.zone, Zone::Battlefield | Zone::Exile))?;
         o.face_down.as_ref()?;
+        if o.zone == Zone::Exile {
+            return Some(Event::TurnFaceUp { obj, x: None });
+        }
         Some(if self.printed(obj).types.is_permanent() && !self.stays_down(o) {
             Event::TurnFaceUp { obj, x: None }
         } else {

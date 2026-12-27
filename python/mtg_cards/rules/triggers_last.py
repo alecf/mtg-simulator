@@ -425,13 +425,6 @@ def slung(t: Text, m: re.Match[str]) -> str:
     return t.condition("its web-slinging cost was paid")
 
 
-@more("condition", r"you've cast another (white|blue|black|red|green) spell this turn")
-def cast_another(t: Text, m: re.Match[str]) -> str:
-    """The spell that this was is one of them. [CR 400.7d]"""
-    often = f"HowOften(when: Casts(who: You, what: [Color({m[1].title()})]))"
-    return f"Compare({often}, Ge, If(WasCast(You), N(2), N(1)))"
-
-
 @more("condition", r"the chosen player controls (a|no) nontoken permanents? of the chosen color")
 def chosen_controls(t: Text, m: re.Match[str]) -> str:
     who = t.the_player("the chosen player") if hasattr(t, "the_player") else 'Linked("player")'

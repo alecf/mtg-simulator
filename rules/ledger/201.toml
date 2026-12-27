@@ -35,6 +35,7 @@ tests = [
   "crates/cards/tests/rules/names.rs::spy_kit_and_the_legend_rule",
   "crates/cards/tests/rules/reviewed_cards.rs::legends_without_names",
   "crates/cards/tests/rules/wanted_too.rs::the_most_with_one_name",
+  "python/tests/test_rules_statics_late.py::test_no_more_of_that_name",
 ]
 
 ["201.2b"]
