@@ -18,11 +18,21 @@
   #problem { color: #ffb4a0; white-space: pre-line; }
   #game { height: 100vh; display: grid; grid-template-columns: 1fr 290px; }
   #table { display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 10px; gap: 8px; }
-  #bar { display: flex; gap: 14px; align-items: baseline; flex-wrap: wrap; }
+  #bar { display: flex; gap: 4px 14px; align-items: baseline; align-content: start; flex-wrap: wrap; }
   #bar b { font-size: 16px; }
   .player.active b { color: #ecba5b; }
-  .field { display: flex; flex-direction: column; gap: 6px; overflow: auto; background: #293137; border-radius: 8px; padding: 8px; }
-  #mine { flex: 1; justify-content: flex-end; }
+  #top { display: grid; grid-template-columns: 1fr auto 1fr; gap: 14px; }
+  #opponents { display: flex; gap: 14px; }
+  .opponent { display: flex; align-items: center; gap: 10px; padding: 3px 12px 3px 3px; border-radius: 40px; background: none; border: 2px solid transparent; }
+  .opponent:disabled { opacity: 1; } .opponent.can { border-color: #ffd36e; box-shadow: 0 0 0 3px #ffd36e66; }
+  .opponent .icon { position: relative; width: 60px; height: 60px; border-radius: 50%; background: #6b3f4c; border: 2px solid #a4aeb5; }
+  .opponent.active .icon { border-color: #ecba5b; }
+  .opponent svg { width: 100%; height: 100%; border-radius: 50%; display: block; }
+  .opponent .life { position: absolute; left: 50%; bottom: -5px; transform: translateX(-50%); min-width: 30px; padding: 0 6px; border-radius: 10px; background: #14181b; color: #fff; font-size: 17px; font-weight: 700; text-align: center; }
+  .opponent .about { font-size: 12px; color: #a4aeb5; } .opponent .about b { display: block; font-size: 14px; color: #e9e6de; }
+  .field { display: flex; flex-direction: column; gap: 6px; overflow: auto; background: #293137; border-radius: 8px; padding: 12px 16px; }
+  #mine { flex: 1; } #mine .row:first-child { margin-top: auto; }  /* At the bottom, but what is too much can be scrolled to. */
+  .field .row { flex: none; }
   #theirs { max-height: 24vh; }
   .row { display: flex; flex-wrap: wrap; gap: 6px; min-height: 0; }
   #bottom { display: flex; gap: 14px; align-items: flex-end; }
@@ -54,16 +64,16 @@
           border: 2px solid transparent; font-size: 12px; overflow: hidden; display: flex; flex-direction: column; }
   .card.White { background: #f3eccb } .card.Blue { background: #a9cde4 } .card.Black { background: #a9a2a7 }
   .card.Red { background: #e9a78d } .card.Green { background: #a6cba0 } .card.many { background: #dfc377 }
-  .card.land { background: #c4b49a; } .card.basic { height: 62px; }
+  .card.land { background: #c4b49a; }
   .card .name { font-weight: 600; line-height: 1.2; } .card .cost { float: right; margin-left: 4px; font-size: 10px; font-weight: 400; }
   .card .type { flex: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #preview .card .type { white-space: normal; }
   .pile .card .name { font-size: 11px; }
   .card .small { font-size: 10px; } .card .text { flex: 0 1 auto; min-height: 0; margin-top: 3px; padding-top: 3px; border-top: 1px solid #1f1d1a33; font-size: 10px; line-height: 1.25; overflow: hidden; white-space: pre-line; overflow-wrap: anywhere; }
   .card .text.long { -webkit-mask: linear-gradient(#000 75%, transparent); mask: linear-gradient(#000 75%, transparent); }
   .card .notes { font-weight: 600; } .card .missing { font-style: italic; } .card .size { margin-top: auto; text-align: right; font-weight: 700; font-size: 14px; }
-  .card.tapped { opacity: .55; } .card.tapped::after { content: "tapped"; position: absolute; left: 6px; bottom: 4px; font-size: 10px; font-weight: 600; }
+  .card.tapped { opacity: .6; transform: rotate(10deg); } .card.tapped::after { content: "tapped"; position: absolute; left: 6px; bottom: 4px; font-size: 10px; font-weight: 600; }
   .card.can { border-color: #ffd36e; box-shadow: 0 0 0 2px #ffd36e66; cursor: pointer; }
-  .card.pictured { height: 176px; padding: 0; border: 0; background: #14181b; } .card.pictured.basic { height: 62px; } #hand .card.pictured, #viewer .card.pictured { height: 176px; }
+  .card.pictured { height: 176px; padding: 0; border: 0; background: #14181b; }
   .card.pictured img { width: 100%; height: 100%; object-fit: cover; object-position: top; pointer-events: none; border-radius: 4.5% / 3.3%; }
   .card.pictured.can { outline: 3px solid #ffd36e; } .card.pictured.attacking { outline: 3px solid #ff7657; }
   /* What the picture can't show: over it, or below it when large. */
@@ -105,7 +115,7 @@
 
 <div id="game" hidden>
   <div id="table">
-    <div id="bar"></div>
+    <div id="top"><div id="bar"></div><div id="opponents"></div></div>
     <div id="theirs" class="field"></div>
     <div id="mine" class="field"></div>
     <div id="bottom">
@@ -129,7 +139,7 @@
     <div>
       <label><input type="checkbox" id="autopay"> Pay mana automatically</label>
       <label><input type="checkbox" id="stops"> Stop at every step</label>
-      <p class="hint">Hold the mouse down on a card to enlarge it. Space takes the yellow button. Steps where you usually do
+      <p class="hint">Hold the mouse down on a card, or rest it there for 3 seconds, to enlarge it. Space takes the yellow button. Steps where you usually do
         nothing, and all of the opponent's turn, are passed unless you stop at every step.</p>
     </div>
   </aside>
@@ -182,7 +192,7 @@ const options = () => (game.question?.options ?? []).map((o, index) => ({ ...o, 
 function describe(c) {
   // "Suspend 1—{R}" on the card is "Suspend" here. What the card doesn't say was given to it.
   const more = c.keywords.filter(k => !c.text.toLowerCase().includes(k.toLowerCase()));
-  const lines = c.text ? [c.text] : [...c.keywords, ...c.abilities];
+  const lines = c.text ? [c.text] : c.abilities;
   return { text: lines.join("\n"), more: c.text ? more : [], missing: c.unknown };
 }
 
@@ -224,7 +234,6 @@ function face(c, large = false) {
   const land = c.types.includes("Land") && !c.types.includes("Creature");
   const color = c.colors.length > 1 ? "many" : c.colors[0] ?? "";
   const e = c.image ? pictured(c, large) : el("div", `card ${land ? "land" : color}`);
-  if (land && c.type.startsWith("Basic")) e.classList.add("basic");
   if (c.tapped) e.classList.add("tapped");
   if (game.attacking.includes(c.id)) e.classList.add("attacking");
   if (c.image) return e;
@@ -232,52 +241,70 @@ function face(c, large = false) {
   if (c.cost) name.append(el("span", "cost", c.cost));
   name.append(c.name);
   e.append(name);
-  if (!e.classList.contains("basic")) e.append(el("div", "small type", c.type));
+  e.append(el("div", "small type", c.type));
   const says = describe(c), notes = notesOf(c);
   if (notes.length) e.append(el("div", "small notes", notes.join(", ")));
-  if (says.text && !e.classList.contains("basic")) e.append(el("div", "text", says.text));
+  if (says.text) e.append(el("div", "text", says.text));
   if (says.missing) e.append(el("div", "small missing", "Has abilities whose text isn't available"));
   if (c.size) e.append(el("div", "size", c.size));
   return e;
 }
 
-let enlarged = null;   // The id of the card that is shown large.
-let swallow = false;   // The click at the end of a hold does nothing.
-addEventListener("pointerdown", () => { swallow = false; }, true);
+let enlarged = null;   // How the large card was opened: "hold" or "hover".
+let rested = null;     // Where the mouse was when it opened.
+let swallow = false;   // This click does nothing: it ends a hold, or closes the large card.
+const far = (a, b, d) => Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) > d;
+addEventListener("pointerdown", e => {
+  swallow = enlarged === "hold";
+  if (swallow) e.stopImmediatePropagation();
+  shrink();
+}, true);
 addEventListener("keydown", () => { swallow = false; }, true);
 addEventListener("click", e => {
   if (swallow) { swallow = false; e.stopImmediatePropagation(); e.preventDefault(); }
 }, true);
+addEventListener("pointermove", e => { if (enlarged === "hover" && far(e, rested, 4)) shrink(); }, true);
+addEventListener("wheel", () => { if (enlarged === "hover") shrink(); }, { capture: true, passive: true });
 
-/** Holding it down shows it large, until that is clicked or it is held again. */
+/** Holding it down shows it large until the next click anywhere; resting the mouse on it, until that moves. */
 function enlarges(e, c) {
-  let timer = null, from = null;
-  const stop = () => { clearTimeout(timer); timer = null; };
+  let hold = null, hover = null, from = null;
+  const stop = () => { clearTimeout(hold); clearTimeout(hover); hold = hover = null; };
+  const rest = ev => {
+    if (ev.pointerType !== "mouse" || ev.buttons) return;
+    stop();
+    from = ev;
+    hover = setTimeout(() => {
+      if (e.isConnected && !enlarged) { enlarge(e, c, "hover"); rested = from; }
+    }, 3000);
+  };
   e.classList.add("holds");
+  e.addEventListener("pointerenter", rest);
   e.addEventListener("pointerdown", ev => {
+    stop();
     if (ev.button !== 0) return;
     from = ev;
-    stop();
-    timer = setTimeout(() => {
-      timer = null;
+    hold = setTimeout(() => {
+      hold = null;
       if (!e.isConnected) return;
       swallow = true;
-      if (enlarged === c.id) shrink(); else enlarge(e, c);
+      enlarge(e, c, "hold");
     }, 400);
   });
   e.addEventListener("pointermove", ev => {
-    if (timer && Math.hypot(ev.clientX - from.clientX, ev.clientY - from.clientY) > 10) stop();
+    if (hold) { if (far(ev, from, 10)) stop(); }
+    else if (!from || far(ev, from, 4)) rest(ev);
   });
   for (const end of ["pointerup", "pointercancel", "pointerleave"]) e.addEventListener(end, stop);
   // A long touch would open the menu of the browser.
-  e.addEventListener("contextmenu", ev => { if (timer || swallow) ev.preventDefault(); });
+  e.addEventListener("contextmenu", ev => { if (hold || swallow) ev.preventDefault(); });
 }
 
 /** Beside the card, and inside the window. */
-function enlarge(e, c) {
+function enlarge(e, c, how) {
   shrink();
   const p = $("preview"), at = e.getBoundingClientRect(), large = face(c, true);
-  large.classList.remove("tapped", "basic", "attacking");
+  large.classList.remove("tapped", "attacking");
   p.replaceChildren(large);
   // While a dialog is open, only what is inside it can be clicked.
   ($("viewer").open ? $("viewer") : document.body).append(p);
@@ -286,7 +313,7 @@ function enlarge(e, c) {
   const left = at.right + 10 + width <= innerWidth ? at.right + 10 : Math.max(4, at.left - width - 10);
   p.style.left = left + "px";
   p.style.top = Math.max(4, Math.min(at.top, innerHeight - height - 4)) + "px";
-  enlarged = c.id;
+  enlarged = how;
 }
 function shrink() {
   enlarged = null;
@@ -381,20 +408,36 @@ function awaitMore() {
   }, 1000);
 }
 
+const aboutPlayer = p => [`hand ${p.hand_size}`, `library ${p.library_size}`,
+  ...Object.entries(p.counters).map(([k, n]) => `${n} ${k}`), ...(p.mana.length ? [`mana ${p.mana.join("")}`] : [])].join(" · ");
+
+/** An icon with the life total. It can be clicked when an option is about this player, such as a target. */
+function drawOpponent(p, i) {
+  const mine = options().filter(o => o.players.includes(i));
+  const e = el("button", "opponent" + (i === game.active ? " active" : "") + (mine.length ? " can" : ""));
+  const icon = el("span", "icon"), about = el("span", "about");
+  icon.innerHTML = '<svg viewBox="0 0 60 60" fill="#e0b9ad" aria-hidden="true"><circle cx="30" cy="22" r="11"/><path d="M8 60a22 22 0 0 1 44 0z"/></svg>';
+  icon.append(el("span", "life", p.life));
+  about.append(el("b", "", "Opponent"), aboutPlayer(p));
+  e.append(icon, about);
+  e.setAttribute("aria-label", `Opponent, ${p.life} life, ${aboutPlayer(p)}` + (mine.length ? `. ${mine[0].text}` : ""));
+  e.disabled = !mine.length;
+  e.onclick = () => {
+    if (mine.length === 1) return call("pick", { index: mine[0].index });
+    menu = { player: i }; draw();
+  };
+  return e;
+}
+
 function draw() {
   shrink();
   $("setup").hidden = !!game; $("game").hidden = !game;
   if (!game) { viewing = null; $("viewer").close(); return; }
   const bar = [el("b", "", `Turn ${game.turn} · ${game.step}`)];
-  game.players.forEach((p, i) => {
-    const e = el("span", "player" + (i === game.active ? " active" : ""));
-    const counters = Object.entries(p.counters).map(([k, n]) => ` · ${n} ${k}`).join("");
-    const mana = p.mana.length ? ` · mana ${p.mana.join("")}` : "";
-    e.append(el("b", "", `${i === game.me ? "You" : "Opponent"} ${p.life}`),
-      ` · hand ${p.hand_size} · library ${p.library_size}${counters}${mana}`);
-    bar.push(e);
-  });
-  $("bar").replaceChildren(...bar);
+  const me = game.players[game.me], line = el("span", "player" + (game.me === game.active ? " active" : ""));
+  line.append(el("b", "", `You ${me.life}`), " · " + aboutPlayer(me));
+  $("bar").replaceChildren(...bar, line);
+  $("opponents").replaceChildren(...game.players.flatMap((p, i) => i === game.me ? [] : [drawOpponent(p, i)]));
   field("theirs", false); field("mine", true);
   $("hand").replaceChildren(...game.players[game.me].hand.map(c => {
     const slot = el("div", "slot"); slot.append(drawCard(c)); return slot; }));
@@ -403,7 +446,7 @@ function draw() {
   fade();
 
   const all = options();
-  const shown = menu === null ? all : all.filter(o => o.card === menu);
+  const shown = menu === null ? all : all.filter(o => menu.player === undefined ? o.card === menu : o.players.includes(menu.player));
   $("question").textContent = game.over
     ? (game.winners.includes(game.me) ? `You won on turn ${game.turn}` : game.winners.length ? "You lost" : "The game is a draw")
     : game.question?.text ?? "Waiting for the other player";
@@ -428,7 +471,7 @@ function draw() {
     row.append(...cards.map(c => {
       const from = known.get(c.source);
       const at = c.targets.map(t => "Player" in t ? (t.Player === game.me ? "you" : "opponent") : known.get(t.Object) ?? "?");
-      const line = el("div", "", (from ? `${from}'s ability` : c.name) + (at.length ? ` → ${at.join(", ")}` : ""));
+      const line = el("div", "", (c.ability ? `${from ?? "Ability"} — ${c.ability}` : from ? `${from}'s ability` : c.name) + (at.length ? ` → ${at.join(", ")}` : ""));
       enlarges(line, objects.get(c.source) ?? c);
       return line;
     }));
@@ -456,7 +499,6 @@ $("again").onclick = () => call("restart");
 $("same").onclick = () => call("restart", { same_shuffle: true });
 function closeViewer() { viewing = null; shrink(); $("viewer").close(); }
 $("close").onclick = closeViewer;
-$("preview").onclick = shrink;
 $("viewer").onclick = e => { if (e.target === $("viewer")) closeViewer(); };
 // With Escape.
 $("viewer").oncancel = e => { e.preventDefault(); closeViewer(); };

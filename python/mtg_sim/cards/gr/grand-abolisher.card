@@ -1,0 +1,20 @@
+// Grand Abolisher | 0e464dec
+// parts: 2
+(name: "Grand Abolisher", mana_cost: "{W}{W}", types: [Creature], subtypes: ["Human", "Cleric"], power: 2, toughness: 2, abilities: [Cant(what: Use(Spells(cast_by: Opponents)), only_if: TurnOf(You)), Cant(what: Use(Abilities(activated_by: Opponents, of: [OneOf([Type(Artifact), Type(Creature), Type(Enchantment)])], mana: true)), only_if: TurnOf(You))])
+
+- opponents can do nothing in my turn
+me: Grand Abolisher
+opp: Prodigal Sorcerer; Mind Stone
+opp hand: Shock
+= opp cant cast Shock
+= opp cant activate Prodigal Sorcerer
+= opp cant activate Mind Stone
+to opp main
+= opp can cast Shock
+= opp can activate Prodigal Sorcerer
+
+- not about me
+me: Grand Abolisher; Prodigal Sorcerer
+me hand: Shock
+= me can cast Shock
+= me can activate Prodigal Sorcerer

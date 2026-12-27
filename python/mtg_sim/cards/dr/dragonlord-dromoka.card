@@ -1,0 +1,3 @@
+// Dragonlord Dromoka | 94af4db1
+// from: Voice of Victory
+(name: "Dragonlord Dromoka", mana_cost: "{4}{G}{W}", supertypes: [Legendary], types: [Creature], subtypes: ["Elder", "Dragon"], power: 5, toughness: 7, abilities: [Cant(what: BeCountered([This])), Keyword(Flying), Keyword(Lifelink), Cant(what: Use(Spells(cast_by: Opponents)), only_if: TurnOf(You))])

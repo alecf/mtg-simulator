@@ -1,0 +1,20 @@
+// Searing Blaze | 7e2793cf
+(name: "Searing Blaze", mana_cost: "{R}{R}", types: [Instant], abilities: [Spell(targets: [(what: [OneOf([Player, Type(Planeswalker)])]), (what: [Type(Creature), ControlledBy(Each([Target(0), Controller(Target(0))]))])], effects: [If(cond: Happened(when: Moves(what: [Type(Land), ControlledBy(You)], to: Battlefield)), then: [Damage(to: Each([Target(0), Target(1)]), amount: N(3))], or_else: [Damage(to: Each([Target(0), Target(1)]), amount: N(1))])])])
+
+- without a land, 1 to each
+me: Hill Giant
+opp: Craw Wurm; Chandra Nalaar
+me hand: Searing Blaze
+cast Searing Blaze -> opp; Craw Wurm
+= opp life 19
+= Craw Wurm damage 1
+
+- with a land that is gone already, 3 to each
+me hand: Searing Blaze; Evolving Wilds
+opp: Craw Wurm; Chandra Nalaar
+play Evolving Wilds
+activate Evolving Wilds
+cast Searing Blaze -> Chandra Nalaar; Craw Wurm
+= opp life 20
+= Craw Wurm damage 3
+= Chandra Nalaar loyalty 3

@@ -6,9 +6,11 @@ that a setting says not to ask about.
 
 from __future__ import annotations
 
+import functools
 import json
 import random
 import re
+from dataclasses import dataclass, field
 from typing import Any, Literal
 
 import mtg_sim
@@ -18,6 +20,17 @@ from mtg_sim.types import outcome_from_json
 from .decks import Imported
 from .images import Images
 from .oracle import Texts
+from .wording import (
+    LETTERS,
+    Told,
+    keyword_of,
+    modes,
+    named_options,
+    only_makes_mana,
+    ways_to_pay,
+    words,
+)
+from .wording import variant as variant
 
 Json = Any
 #: Who answers for a player. For two people, both seats are "human": what is missing is a way to
@@ -48,44 +61,16 @@ QUESTIONS = {
     "Search": "Choose what to find",
     "LegendRule": "Which one do you keep?",
     "UndoMana": "Take back this mana ability as well?",
+    "WhichCost": "Which cost do you pay?",
+    "CastNow": "Cast this now?",
+    "RevealDrawn": "Reveal the card you drew?",
+    "ChooseWord": "Choose a word",
+    "Replacement": "Which effect applies first?",
+    "Permission": "How do you play this?",
+    "MergeOver": "Put this on top? No puts it underneath.",
 }
-LETTERS = {"White": "W", "Blue": "U", "Black": "B", "Red": "R", "Green": "G", "Colorless": "C"}
-
-
-def words(name: str) -> str:
-    """ "FirstStrike" as "First strike"."""
-    return re.sub(r"(?<=[a-z])(?=[A-Z])", " ", name).capitalize()
-
-
-def variant(j: Json) -> tuple[str, Json]:
-    """An enum as serde writes it: its name, and what is in it."""
-    if isinstance(j, str):
-        return j, None
-    [(name, value)] = j.items()
-    return name, value
-
-
-def only_makes_mana(ability: Json) -> bool:
-    kind, a = variant(ability)
-    if kind != "Activated" or a["cost"] != ["Tap"] or a["body"].get("targets"):
-        return False
-    effects = a["body"].get("effects", [])
-    return bool(effects) and all(variant(e)[0].startswith("AddMana") for e in effects)
-
-
-def ability_text(ability: Json) -> str:
-    """The cost of an activated ability, and the mana it makes if that is all it does."""
-    kind, a = variant(ability)
-    if kind != "Activated":
-        return words(kind)
-    costs = [(k, v if isinstance(v, str) else "") for k, v in map(variant, a["cost"])]
-    cost = ", ".join(v if k == "Mana" else words(k) for k, v in costs)
-    does = []
-    for effect in a["body"].get("effects", []):
-        name, value = variant(effect)
-        made = isinstance(value, list) and name == "AddMana"
-        does.append("add " + "".join(f"{{{LETTERS[m]}}}" for m in value) if made else words(name))
-    return f"{cost or 'Free'}: {', '.join(does).lower() if not only_makes_mana(ability) else ', '.join(does)}"
+#: What is asked about the spell or ability that is being put on the stack: the top one.
+ANNOUNCING = ("Mode", "WhichCost", "OptionalCosts", "X")
 
 
 def card(o: Json, texts: Texts | None = None, images: Images | None = None) -> Json:
@@ -93,17 +78,12 @@ def card(o: Json, texts: Texts | None = None, images: Images | None = None) -> J
     c = o["face"] or o["chars"]
     # What has lost all abilities doesn't do what it says.
     says = texts.of(c["name"]) if texts and c["name"] and c["abilities"] else None
-    keywords = []
-    for kind, value in map(variant, c["abilities"]):
-        if kind == "Keyword":
-            keywords.append(words(value))
-        elif kind == "Named":
-            keywords.append(words(value["word"]))
+    told = told_of(o, texts)
+    own = [(i, c["abilities"][i]) for i in told.own()]
     line = " ".join(c["supertypes"] + c["types"])
     if c["subtypes"]:
         line += " — " + " ".join(c["subtypes"])
     size = None if c["power"] is None else f"{c['power']}/{c['toughness']}"
-    told = ("Keyword", "Named", "Activated")
     return {
         "id": o["id"],
         "owner": o["owner"],
@@ -111,14 +91,16 @@ def card(o: Json, texts: Texts | None = None, images: Images | None = None) -> J
         "text": says or "",
         "image": images.path(c["name"]) if images and c["name"] else None,
         # It does more than the keywords and activated abilities below, and there is no text.
-        "unknown": says is None and any(variant(a)[0] not in told for a in c["abilities"]),
+        "unknown": says is None
+        and any(keyword_of(a) is None and variant(a)[0] != "Activated" for _, a in own),
         "cost": c["mana_cost"] or "",
         "type": line,
         "types": c["types"],
         "colors": c["colors"],
         "size": size,
-        "keywords": keywords,
-        "abilities": [ability_text(a) for a in c["abilities"] if variant(a)[0] == "Activated"],
+        "keywords": [words(k) for _, a in own if (k := keyword_of(a))],
+        # With their costs, for when there is no text.
+        "abilities": [told.say(i) for i, a in own if keyword_of(a) or variant(a)[0] == "Activated"],
         "controller": o["controller"],
         "tapped": o["tapped"],
         "damage": o["damage"],
@@ -139,9 +121,13 @@ class Session:
         seed: int | None = None,
         texts: Texts | None = None,
         images: Images | None = None,
+        position: mtg_sim.Position | None = None,
+        stop_always: bool = False,
+        ask_all: bool = False,
     ) -> None:
+        self.position, self.ask_all = position, ask_all
         self.deck, self.seats, self.texts, self.images = deck, seats, texts, images
-        self.stop_always = False
+        self.stop_always = stop_always
         self.auto_pay = True
         self.restart(seed)
 
@@ -149,6 +135,22 @@ class Session:
         if not same_shuffle:
             self.seed = random.getrandbits(63) if seed is None else seed
         cards = mtg_sim.DeckWithSideboard(self.deck.main, commanders=self.deck.commanders)
+        self._undo: list[_native.Game] = []
+        self._picks: list[int] = []
+        if self.position is not None:
+            # Only games with commanders know what one is. Life stays that of other games.
+            there = [p for s in self.position.sides for p in s.battlefield]
+            leads = any(isinstance(p, mtg_sim.Permanent) and p.commander for p in there)
+            fixed: Json = {"commander": "Commander", "starting_life": 20} if leads else {}
+            self._game = mtg_sim.Game(
+                self.position,
+                seed=self.seed,
+                ask_graveyard_order=False,
+                auto_forced=not self.ask_all,
+                **fixed,
+            )._game
+            self._advance()
+            return
         # An idle player only needs something to draw from.
         idle = mtg_sim.DeckWithSideboard({"Wastes": 100})
         decks = [cards if s == "human" else idle for s in self.seats]
@@ -156,8 +158,6 @@ class Session:
         self._game = mtg_sim.Game(
             decks, seed=self.seed, first=0, ask_graveyard_order=False, **options
         )._game
-        self._undo: list[_native.Game] = []
-        self._picks: list[int] = []
         self._advance()
 
     # ---- Decisions ----
@@ -275,6 +275,8 @@ class Session:
         """Everything the page of this player gets. It is made only from their observation."""
         o = json.loads(self._game.observe(player))
         cards = self._cards(o)
+        behind = json.loads(self._game.abilities_behind(player))
+        on_stack = {int(k): a for k, a in behind["stack"].items()}
 
         def draw(zone: list[Json]) -> list[Json]:
             return [card(c, self.texts, self.images) for c in zone]
@@ -284,15 +286,28 @@ class Session:
         for c in drawn["command"]:
             if c["name"] == "Ability":
                 c["name"] = "Emblem"
+        for c in drawn["stack"]:
+            # What an ability says, next to the name of its source.
+            if c["id"] in on_stack:
+                source = cards.get(c["source"])
+                c["ability"] = ability_of(source, on_stack[c["id"]], self.texts)
         d = o["decision"]
         question = None
         if d is not None:
             about = cards.get(d["about"])
+            top = (
+                o["stack"][-1] if o["stack"] and d["reason"] in (*ANNOUNCING, "HowToPay") else None
+            )
+            ask = Asked(
+                d, top, self.texts, on_stack, {int(k): a for k, a in behind["waiting"].items()}
+            )
+            if about is None and top is not None and d["reason"] in ANNOUNCING:
+                about = cards.get((top["announced"] or {}).get("source") or top["id"])
             text = QUESTIONS.get(d["reason"], words(d["reason"]))
             question = {
                 "text": f"{card(about)['name']}: {text}" if about else text,
                 "priority": d["reason"] == "Priority",
-                "options": [label(p, cards, player) for p in self._next(d)],
+                "options": [label(p, cards, player, ask) for p in self._next(d)],
                 "started": bool(self._picks),
                 "attack": variant(d["kind"])[0] == "Attack",
             }
@@ -326,7 +341,115 @@ class Session:
         }
 
 
-def label(pick: Json, cards: dict[int, Json], me: int) -> Json:
+def ability_of(source: Json | None, ability: Json, texts: Texts | None) -> str:
+    """What the source of an ability says about it, or what the engine knows if it has changed."""
+    told = told_of(source, texts) if source is not None else None
+    i = None if told is None else told.find(ability)
+    return Told([ability]).say(0) if told is None or i is None else told.say(i)
+
+
+#: By name of a card or a face, and how many cards there were when this was read.
+_printed: dict[str, list[Json]] = {}
+_read = [0]
+
+
+def printed(name: str) -> list[Json] | None:
+    """The abilities that the card or face with this name has. Cards can be added at any time."""
+
+    def add(j: Json) -> None:
+        if isinstance(j, list):
+            for x in j:
+                add(x)
+        elif isinstance(j, dict) and "name" in j:
+            _printed.setdefault(j["name"], j.get("abilities", []))
+            add(list((j.get("other") or {}).values()))
+
+    if name not in _printed and _read[0] != (n := len(_native.names_of_all())):
+        add(json.loads(_native.definitions()))
+        _read[0] = n
+    return _printed.get(name)
+
+
+@functools.lru_cache(maxsize=4096)
+def _told(abilities: str, name: str, text: str | None) -> Told:
+    on_card = printed(name) if text else None
+    return Told(json.loads(abilities), text if on_card is not None else None, on_card)
+
+
+def told_of(o: Json, texts: Texts | None) -> Told:
+    c = o["face"] or o["chars"]
+    text = texts.of(c["name"]) if texts and c["name"] else None
+    return _told(json.dumps(c["abilities"]), c["name"] or "", text)
+
+
+def is_kind(o: Json, i: int, *kinds: str) -> bool:
+    abilities = (o["face"] or o["chars"])["abilities"]
+    return i < len(abilities) and bool(
+        {variant(abilities[i])[0], keyword_of(abilities[i])} & set(kinds)
+    )
+
+
+@dataclass
+class Asked:
+    """What a question is about, beyond its options."""
+
+    decision: Json
+    #: The spell or ability that is being put on the stack.
+    top: Json | None = None
+    texts: Texts | None = None
+    #: The abilities on the stack, by object, and those that wait to be put there.
+    on_stack: dict[int, Json] = field(default_factory=dict)
+    waiting: dict[int, Json] = field(default_factory=dict)
+
+    def cost(self, i: int) -> str | None:
+        """An ability of the spell that is being cast, such as its kicker."""
+        return None if self.top is None else told_of(self.top, self.texts).say(i)
+
+    def ways(self) -> list[str]:
+        return [] if self.top is None else ways_to_pay(self.top["chars"]["abilities"])
+
+    def mode(self, i: int, cards: dict[int, Json]) -> str | None:
+        kind, v = variant(self.decision["kind"])
+        if kind == "Name":
+            return str(v["names"][i])
+        top = self.top or cards.get(self.decision["about"])
+        if top is None:
+            return None
+        ability = self.on_stack.get(top["id"])
+        o: Json = top if ability is None else (cards.get(top["announced"]["source"]) or top)
+        c = o["face"] or o["chars"]
+        text = self.texts.of(c["name"]) if self.texts and c["name"] else None
+        these = c["abilities"] if ability is None else [ability]
+        if self.decision["reason"] == "Mode":
+            found = modes(these, text)
+        elif self.decision["reason"] == "VillainousChoice":
+            says = r"faces? a villainous choice — ([^\n]*?), or ([^\n]*?)\.?(?:\n|$)"
+            m = re.search(says, text or "")
+            found = list(m.groups()) if m else []
+        else:
+            found = named_options(these)
+        return found[i] if i < len(found) else None
+
+
+def cast_as(form: Json, o: Json | None, texts: Texts | None) -> str:
+    kind, side = variant(form)
+    if o is None:
+        return "a card"
+    c = o["face"] or o["chars"]
+    if kind == "Side" and side is not None:
+        sides = (c.get("other") or {}).get("each", [])
+        # Of a split card, what it could be are its halves.
+        side = sides[side - 1] if side <= len(sides) else c
+        return f"{side['name']} {side['mana_cost'] or ''}".strip()
+    told = told_of(o, texts)
+    if kind == "FaceDown":
+        how = next(iter(told.own_words("Morph", "Megamorph", "Disguise")), None)
+        return f"{c['name']} face down for {{3}}" + (f" ({how})" if how else "")
+    how = next(iter(told.own_words("Bestow")), None)
+    return f"{c['name']} — {how or words(kind)}"
+
+
+def label(pick: Json, cards: dict[int, Json], me: int, ask: Asked | None = None) -> Json:
     """An option in words, and the objects it is about, so that they can be clicked."""
 
     def name(e: Json) -> str:
@@ -336,6 +459,11 @@ def label(pick: Json, cards: dict[int, Json], me: int) -> Json:
                 return "you" if value == me else "the opponent"
             e = value
         return card(cards[e])["name"] if e in cards else "a card"
+
+    texts = ask.texts if ask else None
+
+    def ability(e: int, i: int) -> str:
+        return told_of(cards[e], texts).say(i) if e in cards else "ability"
 
     def result(text: str, *about: Json) -> Json:
         ids = [variant(a)[1] if isinstance(a, dict) else a for a in about if a is not None]
@@ -365,13 +493,61 @@ def label(pick: Json, cards: dict[int, Json], me: int) -> Json:
         case "PlayLand" | "PlayBack" | "Cast":
             return result(f"{'Cast' if kind == 'Cast' else 'Play'} {name(v)}", v)
         case "CastAs":
-            return result(f"Cast {name(v['card'])} ({json.dumps(v['form'])})", v["card"])
-        case "Activate":
-            c = cards.get(v["obj"])
-            text = "ability"
-            if c is not None:
-                text = ability_text(c["chars"]["abilities"][v["ability"]])
-            return result(f"{name(v['obj'])} — {text}", v["obj"])
+            return result(f"Cast {cast_as(v['form'], cards.get(v['card']), texts)}", v["card"])
+        # What the rules let its owner do isn't what the card says about these.
+        case "Special" if v["obj"] in cards and is_kind(
+            cards[v["obj"]], v["ability"], "SetsAside", "Companion"
+        ):
+            return result(f"{name(v['obj'])} — {{3}}: Put this into your hand", v["obj"])
+        case "Activate" | "Special" | "OpeningHand":
+            return result(f"{name(v['obj'])} — {ability(v['obj'], v['ability'])}", v["obj"])
+        case "Because" | "Reduce":
+            # After its abilities, or instead of them, come the effects that it has made.
+            by = v["obj"] if kind == "Because" else v["source"]
+            what = "MayPlayFrom" if kind == "Because" else "CostChange"
+            known = by in cards and is_kind(cards[by], v["ability"], what)
+            text = f": {ability(by, v['ability'])}" if known else ""
+            return result(f"Because of {name(by)}{text}", by)
+        case "PayWith" if ask and v < len(ways := ask.ways()):
+            return result(ways[v])
+        case "Sector":
+            return result(f"{v} sector")
+        case "Ignore":
+            return result(
+                f"Pay to ignore {name(v['obj'])}: {ability(v['obj'], v['ability'])}", v["obj"]
+            )
+        case "TurnFaceUp":
+            o = cards.get(v["obj"])
+            costs = (
+                [a for a in told_of(o, texts).own_words("Morph", "Megamorph", "Disguise")]
+                if o
+                else []
+            )
+            how = costs[v["way"]] if v["way"] < len(costs) else "for its mana cost"
+            return result(f"Turn {name(v['obj'])} face up — {how}", v["obj"])
+        case "Trigger":
+            text = (
+                ability_of(cards.get(v["source"]), ask.waiting[v["waiting"]], texts)
+                if ask and v["waiting"] in ask.waiting
+                else "triggered ability"
+            )
+            return result(f"{name(v['source'])} — {text}", v["source"])
+        case "Replace":
+            nth = f" ({v['nth'] + 1})"
+            return result(f"Effect of {name(v['source'])}{nth}", v["source"])
+        case "Word":
+            return result(str(variant(v)[1] or v))
+        case "NormalCost":
+            cost = ask.top["chars"]["mana_cost"] if ask and ask.top else None
+            return result(f"Normal cost {cost}" if cost else "Normal cost")
+        case "AlternativeCost" | "OptionalCost" if ask and (said := ask.cost(v)):
+            return result(said)
+        case "CastWith" if ask and ask.top:
+            return result(f"{ask.cost(v['by'])}, {ask.cost(v['cost'])}")
+        case "Mode" if ask and (said := ask.mode(v, cards)):
+            return result(said)
+        case "AllModes":
+            return result("All of them")
         case "Player":
             return result(name({"Player": v}), {"Player": v})
         case "Object" | "Instead" | "Splice" | "Undo" | "Keep":

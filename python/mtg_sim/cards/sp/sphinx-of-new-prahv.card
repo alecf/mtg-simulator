@@ -1,0 +1,3 @@
+// Sphinx of New Prahv | 39484590
+// from: Charix, the Raging Isle
+(name: "Sphinx of New Prahv", mana_cost: "{W}{W}{U}{U}", types: [Creature], subtypes: ["Sphinx"], power: 4, toughness: 3, abilities: [Keyword(Flying), Keyword(Vigilance), CostChange(of: Spells(cast_by: Opponents, what: [Targets([This])]), by: More([Mana("{2}")]))])

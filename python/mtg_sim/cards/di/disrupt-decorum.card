@@ -1,0 +1,15 @@
+// Disrupt Decorum | cbe13f34
+(name: "Disrupt Decorum", mana_cost: "{2}{R}{R}", types: [Sorcery], abilities: [Spell(effects: [Lasting(what: All([Type(Creature), Not(ControlledBy(You))]), does: [Goaded], until: NextTurn(You))])])
+
+- theirs, until my next turn
+me: Hill Giant
+me hand: Disrupt Decorum
+opp: Craw Wurm; Mind Stone
+cast Disrupt Decorum
+= Craw Wurm is goaded
+= Hill Giant isnt goaded
+= Mind Stone isnt goaded
+to opp upkeep
+= Craw Wurm is goaded
+to my upkeep
+= Craw Wurm isnt goaded

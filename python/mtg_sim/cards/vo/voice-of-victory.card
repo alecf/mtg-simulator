@@ -1,0 +1,11 @@
+// Voice of Victory | f710a01a
+(name: "Voice of Victory", mana_cost: "{1}{W}", types: [Creature], subtypes: ["Human", "Bard"], power: 1, toughness: 3, abilities: [Named(word: Mobilize, n: N(2)), Cant(what: Use(Spells(cast_by: Opponents)), only_if: TurnOf(You))])
+
+- only in my turn
+me: Voice of Victory
+opp: Prodigal Sorcerer
+opp hand: Shock
+= opp cant cast Shock
+= opp can activate Prodigal Sorcerer
+to opp main
+= opp can cast Shock

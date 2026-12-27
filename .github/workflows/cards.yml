@@ -1,0 +1,64 @@
+# A pull request with cards is only data, so this decides whether it can be merged: nothing but new cards,
+# and each of them passes every check there is.
+name: Cards
+on:
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: cards-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  cards:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      BASE: origin/${{ github.base_ref }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Which files are changed
+        id: changed
+        run: |
+          git diff --name-only "$BASE...HEAD" > "$RUNNER_TEMP/files"
+          cards=$(grep -c '^python/mtg_sim/cards/.*\.card$' "$RUNNER_TEMP/files" || true)
+          others=$(grep -vc '^python/mtg_sim/cards/.*\.card$' "$RUNNER_TEMP/files" || true)
+          echo "cards=$cards" >> "$GITHUB_OUTPUT"
+          echo "$cards cards, $others other files"
+          if [ "$cards" -gt 0 ] && [ "$others" -gt 0 ]; then
+            echo "::error::Cards come alone. Put changes to the engine, the parser, or the checks into a pull request of their own."
+            exit 1
+          fi
+          gone=$(git diff --name-only --no-renames --diff-filter=D "$BASE...HEAD" -- 'python/mtg_sim/cards/*.card')
+          if [ "$cards" -gt 0 ] && [ -n "$gone" ]; then
+            echo "::error::This removes cards:" $gone
+            exit 1
+          fi
+          changed=$(git diff --name-only --diff-filter=M "$BASE...HEAD" -- 'python/mtg_sim/cards/*.card')
+          if [ -n "$changed" ]; then
+            echo "::warning::This changes cards that are there already, so have a look:" $changed
+          fi
+      - uses: astral-sh/setup-uv@v10
+        if: steps.changed.outputs.cards > 0
+      - uses: Swatinem/rust-cache@v2
+        if: steps.changed.outputs.cards > 0
+      - uses: actions/cache@v6
+        if: steps.changed.outputs.cards > 0
+        with:
+          path: ~/.cache/mtg-playtest
+          key: oracle-${{ github.run_id }}
+          restore-keys: oracle-
+      - name: Build the engine
+        if: steps.changed.outputs.cards > 0
+        run: |
+          uv sync --no-install-project
+          uvx maturin@1.17 develop --uv
+      - name: Check the changed cards
+        if: steps.changed.outputs.cards > 0
+        run: uv run --no-sync mtg-cards check --changed "$BASE"
+      - name: Test every card there is
+        if: steps.changed.outputs.cards > 0
+        run: uv run --no-sync mtg-cards check --all

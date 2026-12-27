@@ -1,48 +1,31 @@
 ---
 name: add-cards
 description: Use when a deck or card can't be played because the parser refuses it ("not understood"), or when asked to add, write, or implement cards for the playtester or the engine.
+argument-hint: '"Goblin Guide" "Fire // Ice", or deck.txt'
+allowed-tools: Bash(uv run mtg-cards *), Edit(/target/cards/**)
 ---
 
 # Adding cards
 
-The parser makes most cards for nothing. Write only what it refuses, from a brief, in one batch.
-A card does everything it says or it isn't added: no approximations, no blank cards.
+`mtg-cards` does everything that needs no thought. You write only the lines that its parser doesn't
+understand, and tests. Nothing else has to be read: not the documents in `docs`, nor other cards, and no
+`./verify`. A card does everything it says or it isn't added: no approximations.
 
-## 1. Get the brief
+1. `uv run mtg-cards brief "Goblin Guide" ...`, or `brief deck.txt`. It explains what to write, with
+   the nearest wordings (`~`) and parts of the format (`+`). The first time it builds the engine: give it 10 minutes.
+2. If a part is missing: `uv run mtg-cards find "during combat" "exile until"`, once, with all you want to know.
+3. Write `target/cards/batch.txt` for **all** cards at once, then `uv run mtg-cards try`. It keeps what is right,
+   and says what is wrong with the rest. Correct only those parts of the file, and try again.
+4. Give one fresh subagent only this: "Run `uv run mtg-cards review` in REPO. For each card, compare every word of
+   the text with its meaning below it: who, what, how many, when, how long, may or must, target or not. The
+   format is explained by `uv run mtg-cards find WORDS`. Change nothing. List only real differences."
+   Correct what is right about its list, with a test for each, and try again.
 
-```bash
-uv run mtg-cards brief deck.txt        # or: brief "Goblin Guide" "Fire // Ice"
-```
+What to know when writing:
 
-It has all that is usually needed: a draft with everything the parser understood, each `TODO` with its
-text, and the wordings (`~`) and finished cards most like it. Do not read `docs/CARD_FORMAT.md` or
-`docs/CARD_REFERENCE.md` as a whole (60,000 tokens). `grep` them for the one word that is missing.
-
-## 2. Decide for each TODO
-
-| The brief says | Do |
-|---|---|
-| "is on N cards: teach the parser" | Add one `@rule` to `python/mtg_cards/parse.py`, next to one like it, and a case in `python/tests/test_cards.py`. It serves every card with that wording. If the wording around it differs from card to card, write the card. |
-| nothing of the kind | Write the card into `crates/cards/data/written.ron`: the draft, with the TODOs filled in |
-| the format has no way to say it | Add `Name: what is missing` to `python/mtg_cards/blocked.txt`, and tell the user. Extend the engine only if they ask. |
-
-A parser rule has to refuse whatever it isn't sure about: which object "it" is, or "may" against "must".
-
-## 3. Test
-
-One test for each written card in `crates/cards/tests/rules/written.rs`, like those there. Test every
-sentence of the text, and the case in which it does nothing. For rulings or rules that matter:
-`python3 rules/ledger.py show 601.2`.
-
-```bash
-CARGO_TARGET_DIR=target/fast cargo test --profile fast -p mtg-cards --test rules -- written 2>&1 | grep -E "^error|panicked|test result" -A4
-uv run mtg-cards check                   # names, costs, types, and sizes against the printed cards
-uv run mtg-cards brief deck.txt          # what is left: nothing, or only blocked cards
-```
-
-After a parser rule also run `uv run mtg-cards coverage`: no card may be unreadable, and no new name may
-appear among those that differ from what was written by hand.
-
-Random games with every written card run in `./verify`, without anything to add for them.
-
-Write all cards of a batch before the first test run. `./verify --quick` once, at the end.
+- Expected results come from the Oracle text, never from what the game did. If a test fails, first decide which
+  of the two is wrong. For the rules: `python3 rules/ledger.py show 601.2` (once after a clone: `... fetch`).
+- Each test also needs the case in which nothing happens: not mine, not this turn, too big, "no".
+- `needs:` is the last resort. After three failed tries at a card use it too, with what you found out.
+- `untested:` is only for what can't be observed, never for a test that is hard to write.
+- Never change the engine, the parser, the checks, or other cards on the way. That is work of its own: tell the user.

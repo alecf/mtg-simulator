@@ -120,12 +120,13 @@
   the owner put off an AI opponent and two players (there is only a list of seats).
 
 - Cards that the engine lacks are made from their Oracle text if all of it is understood (`python/mtg_cards`,
-  `translate.py`): 11,664 of the 32,605 that tournaments know. All of them
+  `translate.py`): some 12,650 of the 32,605 that tournaments know. All of them
   that weren't written by hand are in `mtg_sim/library.ron`; `uv run mtg-cards import` adds new ones.
   `uv run mtg-cards coverage` lists the most common reasons for refusing. Not covered at all: Sagas,
   Classes, power `*`, and abilities in quotation marks.
-- The rest are written by Claude with the skill `add-cards` (`crates/cards/data/written.ron`).
-  `mtg_cards/blocked.txt` has those that need more from the engine.
+- The rest are written by Claude, one file each in `mtg_sim/cards`: `/add-cards` for chosen ones, `/contribute`
+  for a pull request with the next ones (`CONTRIBUTING.md`; `cards.py`, `batch.py`, `examine.py`, `script.py`).
+  `uv run mtg-cards status` counts them and says what they need from the engine.
 
 ## Next step
 Nothing is left to do: no rule is `todo` or `deferred`. What could follow is more mutants (see below).

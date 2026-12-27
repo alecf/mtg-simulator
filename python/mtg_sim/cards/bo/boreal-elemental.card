@@ -1,0 +1,3 @@
+// Boreal Elemental | 6056f0c0
+// from: Charix, the Raging Isle
+(name: "Boreal Elemental", mana_cost: "{4}{U}", types: [Creature], subtypes: ["Elemental"], power: 3, toughness: 4, abilities: [Keyword(Flying), CostChange(of: Spells(cast_by: Opponents, what: [Targets([This])]), by: More([Mana("{2}")]))])

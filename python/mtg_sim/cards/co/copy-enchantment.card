@@ -1,0 +1,14 @@
+// Copy Enchantment | b2793c3e
+(name: "Copy Enchantment", mana_cost: "{2}{U}", types: [Enchantment], abilities: [Replace(would: Enter(), does: [First([Choose(from: [Type(Enchantment)], min: N(0), slot: "it"), Change([CopyOf(of: Slot("it"))])])])])
+
+- an enchantment
+me hand: Copy Enchantment
+opp: Mind Stone; Glorious Anthem
+cast Copy Enchantment -> Glorious Anthem
+= me board Glorious Anthem
+
+- nothing
+me hand: Copy Enchantment
+opp: Glorious Anthem
+cast Copy Enchantment -> none
+= me board Copy Enchantment

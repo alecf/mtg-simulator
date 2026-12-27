@@ -34,7 +34,7 @@ def cache_path() -> Path:
 
 #: What a card needs to be translated for the engine.
 FRAME = ("name", "layout", "mana_cost", "type_line", "oracle_text", "power", "toughness", "loyalty",
-         "color_indicator", "card_faces")  # fmt: skip
+         "color_indicator", "card_faces", "edhrec_rank")  # fmt: skip
 
 
 def frame_from(card: dict[str, Any]) -> dict[str, Any] | None:
@@ -83,7 +83,7 @@ def texts_from(lines: Iterable[bytes]) -> dict[str, str]:
         first, *others = parts
         faces[first["name"]] = "\n\n".join(
             [first.get("oracle_text", ""), *map(titled, others)]
-        ).strip()
+        ).rstrip()
         for f in others:
             faces.setdefault(f["name"], f.get("oracle_text", ""))
     return faces | cards
@@ -104,7 +104,10 @@ class Texts:
 
     def _keep(self, bulk: dict[str, Any]) -> None:
         texts, cards = dict(bulk["texts"]), dict(bulk["printed"])
-        self._texts, self.cards = texts, cards
+        # Theme cards and the like can have the name of a real one.
+        real = {n: c for n, c in cards.items() if "card_faces" not in c and "oracle_text" in c}
+        self._texts = texts | {n: c["oracle_text"] for n, c in real.items()}
+        self.cards = cards
 
     def of(self, name: str) -> str | None:
         """What a card with this name says, or None if that isn't known."""

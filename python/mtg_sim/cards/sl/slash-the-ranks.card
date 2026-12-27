@@ -1,0 +1,10 @@
+// Slash the Ranks | 98d08dc3
+(name: "Slash the Ranks", mana_cost: "{3}{W}{W}", types: [Sorcery], abilities: [Spell(effects: [Destroy(All([OneOf([Type(Creature), Type(Planeswalker)]), Not(Commander)]))])])
+
+- not commanders
+me: Hill Giant; Jace Beleren
+me hand: Slash the Ranks
+opp: Craw Wurm (commander); Runeclaw Bear; Mind Stone
+cast Slash the Ranks
+= me board none
+= opp board Craw Wurm; Mind Stone

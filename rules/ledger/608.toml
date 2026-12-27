@@ -221,8 +221,6 @@ tests = [
   "crates/cards/tests/rules/past.rs::it_is_saved",
   "crates/cards/tests/rules/past.rs::life_gained",
   "crates/cards/tests/rules/past.rs::what_entered",
-  "crates/cards/tests/rules/written.rs::ocelot_pride",
-  "crates/cards/tests/rules/written.rs::searing_blaze",
 ]
 examples = [
   { hash = "f42e50e14e8f", tests = ["crates/cards/tests/rules/characteristics.rs::it_was_a_creature_when_it_attacked", "crates/cards/tests/rules/entering_combat.rs::creatures_you_attacked_with"] },

@@ -5,6 +5,7 @@ hash = "92f097759e61"
 status = "implemented"
 code = [
   "crates/engine/src/announce.rs::propose_object",
+  "crates/engine/src/observe.rs::is_none_there",
 ]
 tests = [
   "crates/cards/tests/rules/abilities.rs::activating_an_ability",

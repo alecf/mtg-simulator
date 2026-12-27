@@ -100,6 +100,7 @@ fn position() -> Position {
         counters: vec![Counters::new(); 2],
         random_hand: vec![0, 2],
         lands_played: vec![1, 0],
+        ordered: false,
     }
 }
 

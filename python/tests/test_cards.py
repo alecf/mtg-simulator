@@ -10,7 +10,8 @@ import pytest
 import mtg_sim
 from mtg_cards import Parser, Refused
 from mtg_playtest import translate
-from mtg_playtest.cards import Similar, check
+from mtg_playtest.batch import Book
+from mtg_playtest.cards import Similar
 from mtg_playtest.decks import read
 from mtg_playtest.oracle import Texts
 from mtg_playtest.server import App
@@ -236,13 +237,11 @@ def test_blocked_cards_are_not_tried(texts: Texts, monkeypatch: pytest.MonkeyPat
     assert why == {"Test Blocked": "the engine can't do this yet: wings"}
 
 
-def test_checking_what_was_written(texts: Texts, tmp_path: Path) -> None:
-    ron = PARSER.card(texts.cards["Test Flier"])
-    written = tmp_path / "written.ron"
-    written.write_text(f"[{ron}]")
-    assert check(texts, written) == []
-    written.write_text(f"[{ron.replace('power: 2', 'power: 3')}]")
-    assert check(texts, written) == ["Test Flier: power is 2, not 3"]
+def test_comparing_with_the_printed_card(texts: Texts) -> None:
+    book, printed = Book(texts), texts.cards["Test Flier"]
+    [ours] = json.loads(_native.read_cards(f"[{PARSER.card(printed)}]"))
+    assert book.wrong_frame(ours, printed) == []
+    assert book.wrong_frame(ours | {"power": 3}, printed) == ["power is 2 on the card, not 3"]
 
 
 def test_the_most_similar_examples() -> None:

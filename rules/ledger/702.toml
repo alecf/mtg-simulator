@@ -18,6 +18,7 @@ code = [
   "crates/engine/src/announce.rs::activation_cost",
   "crates/engine/src/card.rs::def",
   "crates/engine/src/keywords.rs",
+  "crates/engine/src/keywords.rs::keywords_behind",
 ]
 tests = [
   "crates/cards/tests/rules/hidden_keywords.rs::varolz",
@@ -5648,7 +5649,6 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/newest_keywords.rs::ascend",
-  "crates/cards/tests/rules/written.rs::ocelot_pride",
 ]
 
 ["702.131c"]

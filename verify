@@ -204,6 +204,14 @@ def python_tests(uv, code):
     return together(*(lambda t=t: one(t) for t in files("python/tests/test_*.py")))
 
 
+def cards(uv, code):
+    """The tests of the cards in `mtg_sim/cards`, which are data."""
+    found = [p for d in ("mtg_sim", "mtg_playtest", "mtg_cards") for p in (ROOT / "python" / d).glob("**/*")
+             if p.is_file() and p.suffix in (".py", ".ron", ".card")]
+    key = code and digest(code, *sorted(found))
+    return run("tests of cards", [*uv, "mtg-cards", "check", "--all"], key)
+
+
 def main():
     global replay
     ap = argparse.ArgumentParser()
@@ -238,6 +246,7 @@ def main():
         return [True] + together(
             lambda: [run("python types", [*uv, "mypy"])],
             lambda: python_tests(uv, code),
+            lambda: [cards(uv, code)],
         )
 
     results = together(

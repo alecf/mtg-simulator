@@ -1,0 +1,21 @@
+// Myrel, Shield of Argive | 2b4a36ba
+// parts: 2 1
+(name: "Myrel, Shield of Argive", mana_cost: "{3}{W}", supertypes: [Legendary], types: [Creature], subtypes: ["Human", "Soldier"], power: 3, toughness: 4, abilities: [Cant(what: Use(Spells(cast_by: Opponents)), only_if: TurnOf(You)), Cant(what: Use(Abilities(activated_by: Opponents, of: [OneOf([Type(Artifact), Type(Creature), Type(Enchantment)])], mana: true)), only_if: TurnOf(You)), Triggered(when: Attacks(what: [This]), body: (effects: [Create(count: Count(All([Subtype("Soldier"), ControlledBy(You)])), token: New(types: [Artifact, Creature], subtypes: ["Soldier"], power: N(1), toughness: N(1)))]))])
+
+- opponents can do nothing in my turn
+me: Myrel, Shield of Argive
+opp: Prodigal Sorcerer
+opp hand: Shock
+= opp cant cast Shock
+= opp cant activate Prodigal Sorcerer
+to opp main
+= opp can cast Shock
+= opp can activate Prodigal Sorcerer
+
+- one token for each Soldier
+me: Myrel, Shield of Argive; Glorious Anthem
+opp: Elite Vanguard
+attack Myrel, Shield of Argive
+= me board Myrel, Shield of Argive; Glorious Anthem; Soldier
+= Soldier 2/2
+= Soldier is artifact

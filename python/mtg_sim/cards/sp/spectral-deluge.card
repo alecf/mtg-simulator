@@ -1,0 +1,12 @@
+// Spectral Deluge | 92e965b4
+(name: "Spectral Deluge", mana_cost: "{4}{U}{U}", types: [Sorcery], abilities: [Spell(effects: [Move(what: All([Type(Creature), ControlledBy(Opponents), Toughness(Le, Count(All([Subtype("Island"), ControlledBy(You)])))]), to: Hand)]), Named(word: Foretell, cost: [Mana("{1}{U}{U}")])])
+
+- toughness up to the number of Islands
+me lands: 3 Island; 4 Swamp
+me: Hill Giant
+me hand: Spectral Deluge
+opp: Hill Giant; Craw Wurm; Runeclaw Bear
+cast Spectral Deluge
+= opp hand Hill Giant; Runeclaw Bear
+= opp board Craw Wurm
+= me board Hill Giant

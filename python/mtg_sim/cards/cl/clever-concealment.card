@@ -1,0 +1,19 @@
+// Clever Concealment | 23edbfee
+(name: "Clever Concealment", mana_cost: "{2}{W}{W}", types: [Instant], abilities: [Keyword(Convoke), Spell(targets: [(what: [Not(Type(Land)), ControlledBy(You)], min: N(0), max: N(99))], effects: [Phase(out: Target(0))])])
+
+- several of mine
+me: Hill Giant; Mind Stone; Runeclaw Bear
+me hand: Clever Concealment
+opp: Craw Wurm
+= cast Clever Concealment targets Hill Giant; Mind Stone; Runeclaw Bear
+cast Clever Concealment -> Hill Giant; Mind Stone
+= me board Runeclaw Bear
+= opp board Craw Wurm
+to my upkeep
+= me board Hill Giant; Mind Stone; Runeclaw Bear
+
+- none
+me: Hill Giant
+me hand: Clever Concealment
+cast Clever Concealment -> none
+= me board Hill Giant

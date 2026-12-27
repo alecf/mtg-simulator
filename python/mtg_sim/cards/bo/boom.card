@@ -1,0 +1,19 @@
+// Boom | 9ae65fc0
+(name: "Boom", mana_cost: "{1}{R}", types: [Sorcery], abilities: [Spell(targets: [(what: [Type(Land), ControlledBy(You)]), (what: [Type(Land), Not(ControlledBy(You))])], effects: [Destroy(Each([Target(0), Target(1)]))])], other: Split(name: "Bust", mana_cost: "{5}{R}", types: [Sorcery], abilities: [Spell(effects: [Destroy(All([Type(Land)]))])]))
+
+- one of each
+me hand: Boom
+me: Reliquary Tower
+opp: Rogue's Passage
+cast Boom -> Reliquary Tower; Rogue's Passage
+= me graveyard Reliquary Tower; Boom
+= opp graveyard Rogue's Passage
+
+- mine first, then theirs
+me hand: Boom
+me lands: 2 Mountain
+opp lands: Swamp
+opp: Hill Giant
+cast Boom
+= me count land 1
+= opp count land 0

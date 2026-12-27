@@ -499,7 +499,8 @@ decklist) until a card has been brought in without being shown.
   doesn't mention are listed apart: something gave them to it.
 - **Zones are piles beside the hand**, with the newest card on top: graveyard and exile always, the command
   zone, phased-out permanents, and the opponent's graveyard when there is something in them.
-- **Holding a card down enlarges it**, and nothing else: the click at the end of a hold is ignored.
+- **Holding a card down enlarges it**, and nothing else: the click at the end of a hold is ignored, and so is
+  the next one, anywhere, which closes it. Resting the mouse on a card for 3 seconds enlarges it until it moves.
 - **Card images are fetched per deck and kept only in the server's memory** (`images.py`), so nothing has to be
   deleted: a new deck or the end of the program drops them. With "Use card images" on, Scryfall can tell
   which cards are in the deck, unlike with the texts; without it, nothing about the deck is sent.
@@ -508,7 +509,15 @@ decklist) until a card has been brought in without being shown.
   tell copies of a card apart, so the first printing in the list stands for all of them.
 - **Over a picture** come size, counters, and what was given to the card; enlarged, it has today's text
   below, because old printings have old wordings. Tokens have no picture.
+- **The opponent is an icon with their life total**, and can be clicked whenever an option is about them, as
+  `label` says in `players`: as a target, for example. The same option stays in the list.
 - **"Attack all"** takes, creature by creature, what `next_picks` offers, so it is never an illegal attack.
+- **The playtester calls abilities what the card calls them.** `wording.py` matches the Oracle text to
+  the abilities that are printed on the card, and what an object has in play to those by equality.
+  So an ability that it gained never gets a line of the card. Where the match leaves doubt, the words
+  come from the engine's data ("Suspend 1—{R}"), which is vaguer but not wrong. Two things that only
+  the engine knows are asked of it: which keyword an ability is part of the meaning of
+  (`keywords_behind`), and which ability is on the stack or waits for it (`Game::abilities_behind`).
 
 ## Cards from their text
 - **`mtg_cards` refuses a card unless it understands every word of it.** A rule is a pattern for a whole
@@ -529,12 +538,32 @@ decklist) until a card has been brought in without being shown.
 - **They need no rebuild**: `_native.add_cards` adds to the cards for new games. A running or saved game has
   its own definitions. The page says which cards of a deck were made this way.
 - **What is refused gets written by Claude**, not replaced with a blank card, which the owner didn't want: it
-  would change how a deck plays. The skill `.claude/skills/add-cards` says how. To save tokens:
-  `mtg-cards brief` gives a draft with only the unclear lines open, and the few rows of the format and
-  finished cards nearest to them (some 500 tokens a card, instead of 60,000 for the format's documents);
-  a wording that several cards have becomes a rule of the parser; a card is written once, in
-  `crates/cards/data/written.ron`; and what the engine can't do is in `mtg_cards/blocked.txt`, so that
-  nobody tries it twice.
+  would change how a deck plays. See the next section.
+
+## Cards from many people
+- **One file for each card** (`mtg_sim/cards`), so pull requests don't get in each other's way, and no rebuild.
+  Before, they were in one file that was compiled in, with tests in Rust: each card cost a build, and any two
+  pull requests had a conflict.
+- **A pull request with cards is only data**, tests included, and CI refuses any mixture. So a green one can be
+  merged without reading code from strangers, and can't break another card.
+- **Claude writes only what needs thought.** 78% of the open cards have a single line that the parser doesn't
+  understand. The brief has the rest of the definition, the nearest wordings, and nothing else; the answers for all cards
+  go into one file; the tool says only what is wrong. No document has to be read, which `CLAUDE.md` says too.
+- **Tests are played through `Session`**, not the bare engine: what the owner wants is a card that works in
+  the playtester. Their language can say what players do and see, and nothing about the inside.
+- **A test has to be able to fail.** Each effect, condition, and number that was written is left out or changed
+  in turn, and some test must notice. That is what makes tests by the author of a card worth something.
+- **The words of a line are compared with its definition** (`examine.lint`), since a test only covers what its
+  author thought of. It was measured on the lines that the parser understands: 38 false alarms in 16,275, and
+  83% of definitions that belong to another line are noticed. `despite:` with a reason overrules it.
+- **A line that was written once is reused** for all cards that have only such lines, also with other numbers if
+  it is clear which number is which. They say which card they come from (`from:`), and the check makes them again and compares.
+  A wording that keeps coming back should still become a rule of the parser.
+- **The hash of the Oracle text** is in each file, so a card with errata is noticed rather than wrong.
+- **`needs:` files** name what the engine lacks, so that nobody tries in vain, and `mtg-cards status` adds them up:
+  that is the list of what to build next.
+- **A fresh Claude reads each batch** against its text. It is the only step besides writing that costs tokens, and
+  the only one that finds a misread rule that the tests share.
 
 ## What has happened this turn
 - **Everything that happens is remembered** (`past.rs`): each batch of events of this turn and the one before,

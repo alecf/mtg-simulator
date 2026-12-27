@@ -1,0 +1,12 @@
+// Engulf the Shore | 06486739
+(name: "Engulf the Shore", mana_cost: "{3}{U}", types: [Instant], abilities: [Spell(effects: [Move(what: All([Type(Creature), Toughness(Le, Count(All([Subtype("Island"), ControlledBy(You)])))]), to: Hand)])])
+
+- all creatures, mine as well
+me lands: 3 Island; 4 Swamp
+me: Hill Giant
+me hand: Engulf the Shore
+opp: Craw Wurm; Runeclaw Bear
+cast Engulf the Shore
+= opp hand Runeclaw Bear
+= opp board Craw Wurm
+= me hand Hill Giant

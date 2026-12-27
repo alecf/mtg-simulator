@@ -1,0 +1,11 @@
+// End Hostilities | 69d06dc8
+(name: "End Hostilities", mana_cost: "{3}{W}{W}", types: [Sorcery], abilities: [Spell(effects: [Destroy(All([OneOf([Type(Creature), AttachedTo([Type(Creature)])])]))])])
+
+- what is attached to creatures as well, and nothing else
+me: Hill Giant; Bonesplitter (on Hill Giant); Mind Stone
+me hand: End Hostilities
+opp: Craw Wurm; Bonesplitter
+cast End Hostilities
+= me board Mind Stone
+= me graveyard Hill Giant; Bonesplitter; End Hostilities
+= opp board Bonesplitter

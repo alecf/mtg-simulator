@@ -1,0 +1,31 @@
+// Ocelot Pride | ceaad547
+(name: "Ocelot Pride", mana_cost: "{W}", types: [Creature], subtypes: ["Cat"], power: 1, toughness: 1, abilities: [Keyword(FirstStrike), Keyword(Lifelink), Keyword(Ascend), Triggered(when: Step(step: End, whose: You), only_if: Happened(when: GainsLife(who: You)), body: (effects: [Create(token: New(colors: [White], types: [Creature], subtypes: ["Cat"], power: N(1), toughness: N(1))), If(cond: Is(You, [Designated(CitysBlessing)]), then: [Create(token: CopyOf(of: All([Token, ControlledBy(You), EnteredNow])))])]))])
+
+- a Cat only after gaining life
+me: Ocelot Pride
+me lands: 9 Plains
+me hand: Raise the Alarm
+cast Raise the Alarm
+to end
+= me count Cat 1
+= me count Soldier 2
+
+- without the city's blessing
+me: Ocelot Pride
+me lands: 4 Plains
+me hand: Angel's Mercy
+cast Angel's Mercy
+to end
+= me count Cat 2
+= Cat 1/1
+= me life 27
+
+- each token that entered this turn is copied, with the blessing
+me: Ocelot Pride
+me lands: 9 Plains
+me hand: Raise the Alarm; Angel's Mercy
+cast Raise the Alarm
+cast Angel's Mercy
+to end
+= me count Cat 3
+= me count Soldier 4

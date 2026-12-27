@@ -63,7 +63,7 @@ class Side:
     #: opponent `random_hand` if you know only how many cards they have.
     hand: Iterable[str] = ()
     random_hand: int = 0
-    #: The rest of the deck. It is shuffled. A `DeckWithSideboard` can have more than a library.
+    #: The rest of the deck. It is shuffled, unless the position is `ordered`. A `DeckWithSideboard` can have more than a library.
     library: Deck = ""
     graveyard: Iterable[str] = ()
     exile: Iterable[str] = ()
@@ -103,6 +103,8 @@ class Position:
     step: Start = "PrecombatMain"
     #: Turns are counted for all players together, so 5 is the third turn of who went first.
     turn: int = 5
+    #: Libraries are in the order given, from the top, instead of shuffled.
+    ordered: bool = False
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "sides", tuple(self.sides))
@@ -118,6 +120,7 @@ class Position:
             "counters": [dict(s.counters) for s in self.sides],
             "random_hand": [s.random_hand for s in self.sides],
             "lands_played": [s.lands_played for s in self.sides],
+            "ordered": self.ordered,
         }
 
     def _placed(self) -> list[dict[str, Any]]:

@@ -50,6 +50,8 @@ pub struct Position {
     pub random_hand: Vec<usize>,
     /// In this turn.
     pub lands_played: Vec<u32>,
+    /// The libraries are as given, from the top, instead of shuffled.
+    pub ordered: bool,
 }
 
 /// Everything needed to play a series of games.
@@ -178,6 +180,9 @@ impl Matchup {
                 return Err("a position needs to be about all players".into());
             }
             builder = builder.start_at(at.active, at.step, at.turn);
+            if at.ordered {
+                builder = builder.keep_library_order();
+            }
             for card in &at.placed {
                 builder = builder.place(card.clone());
             }

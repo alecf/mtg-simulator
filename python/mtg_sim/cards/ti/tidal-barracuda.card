@@ -1,0 +1,14 @@
+// Tidal Barracuda | 979310c1
+(name: "Tidal Barracuda", mana_cost: "{3}{U}", types: [Creature], subtypes: ["Fish"], power: 3, toughness: 4, abilities: [AsThoughFlash(of: Spells()), Cant(what: Use(Spells(cast_by: Opponents)), only_if: TurnOf(You))])
+
+- flash for all, but not for them in my turn
+me: Tidal Barracuda
+me hand: Hill Giant
+opp hand: Hill Giant; Shock
+= opp cant cast Shock
+to opp upkeep
+= me can cast Hill Giant
+to my upkeep
+= opp cant cast Hill Giant
+to opp end
+= opp can cast Hill Giant

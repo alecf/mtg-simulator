@@ -35,10 +35,23 @@ If the engine doesn't have a card, the playtester tries to make it from its Orac
 it understands all of it, and otherwise says what it didn't understand. The cards it makes are kept in
 `python/mtg_sim/library.ron` for every later session and simulation, so commit that file.
 
-Cards that it refuses are for Claude: `/add-cards "Goblin Guide"` in Claude Code writes and tests them. For a
-whole deck, `uv run mtg-cards brief deck.txt` shows what is left to do.
+Cards that it refuses are for Claude: `/add-cards "Goblin Guide"` or `/add-cards deck.txt` in Claude Code
+writes and tests them.
+
 With "Use card images" checked, it gets the pictures of your deck's cards from Scryfall for that game: the
 printing in the list, such as `(M10) 146`, or else the oldest one. They are never saved to disk.
+
+## Contribute cards
+
+Some 20,000 of the 32,600 cards are still missing. With [Claude Code](https://claude.com/claude-code) and the
+[GitHub CLI](https://cli.github.com) signed in (`gh auth login`), open a clone of this project and type
+
+```
+/contribute
+```
+
+It picks 20 cards that nobody is working on (`/contribute 5` picks 5), writes and tests them, and opens a pull
+request from your account. `CONTRIBUTING.md` says what happens on the way, and how to review and merge one.
 
 ## Continue the work
 
@@ -55,5 +68,6 @@ printing in the list, such as `(M10) 146`, or else the oldest one. They are neve
 - `docs/BRIEF.md`: what is being built, and how
 - `docs/PROGRESS.md`: what is done, the next step, known problems
 - `docs/ARCHITECTURE.md`, `docs/DECISIONS.md`: the design, and choices where the rules are unclear
+- `CONTRIBUTING.md`: how cards are added, checked, and merged
 - `docs/CARD_FORMAT.md`: how to define cards, and `docs/CARD_REFERENCE.md`, every part of the format
 - `rules/ledger/`: the status, code, and tests of every rule

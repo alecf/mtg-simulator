@@ -1,0 +1,12 @@
+// Scourge of Fleets | b572ccc8
+(name: "Scourge of Fleets", mana_cost: "{5}{U}{U}", types: [Creature], subtypes: ["Kraken"], power: 6, toughness: 6, abilities: [Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [Move(what: All([Type(Creature), ControlledBy(Opponents), Toughness(Le, Count(All([Subtype("Island"), ControlledBy(You)])))]), to: Hand)]))])
+
+- toughness up to the number of Islands
+me lands: 3 Island; Mind Stone
+me: Hill Giant; 4 Swamp
+me hand: Scourge of Fleets
+opp: Hill Giant; Craw Wurm; Runeclaw Bear
+cast Scourge of Fleets
+= opp hand Hill Giant; Runeclaw Bear
+= opp board Craw Wurm
+= me board has Hill Giant

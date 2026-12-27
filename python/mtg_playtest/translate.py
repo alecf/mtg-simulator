@@ -9,20 +9,21 @@ from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
 
-import mtg_cards
 from mtg_cards import Parser, Refused
 from mtg_cards.parse import all_subtypes
 from mtg_sim import _native, library
 
 from .oracle import Texts
 
-#: What the engine can't do yet, found out once: "Name: what is missing" on each line.
-BLOCKED = Path(mtg_cards.__file__).with_name("blocked.txt")
-
 
 def blocked() -> dict[str, str]:
-    lines = BLOCKED.read_text(encoding="utf-8").splitlines()
-    return {n: why for n, _, why in (x.partition(": ") for x in lines if x[:1] not in ("", "#"))}
+    """What the engine can't do yet, found out once: files in `mtg_sim/cards` that say `needs:`."""
+    found = (library.parse_card(p.read_text(encoding="utf-8")) for p in unwritten())
+    return {w.name: w.needs for w in found}
+
+
+def unwritten() -> Iterable[Path]:
+    return (p for p in library.files() if library.definition_in(p) is None)
 
 
 def engine_name(card: dict[str, Any]) -> str:

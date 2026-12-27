@@ -1,0 +1,14 @@
+// Hand to Hand | 27833d0f
+// parts: 2
+(name: "Hand to Hand", mana_cost: "{2}{R}", types: [Enchantment], abilities: [Cant(what: Use(Spells(what: [Type(Instant)])), only_if: Combat(during: true)), Cant(what: Use(Abilities(mana: false)), only_if: Combat(during: true))])
+
+- neither instants nor abilities in combat
+me: Hand to Hand; Prodigal Sorcerer; Mind Stone; Hill Giant
+me hand: Shock; Restoration Angel
+= me can cast Shock
+= me can activate Prodigal Sorcerer
+attack Hill Giant ...
+= me cant cast Shock
+= me cant activate Prodigal Sorcerer
+= me can activate Mind Stone
+= me can cast Restoration Angel

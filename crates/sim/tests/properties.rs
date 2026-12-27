@@ -2827,32 +2827,10 @@ fn games_with_five_players_keep_every_promise() {
     }
 }
 
-/// Those written for playing, which need no deck of their own above.
-fn written() -> CardDb {
-    let mut db = CardDb::default();
-    db.add_ron(include_str!("../../cards/data/written.ron")).unwrap();
-    db
-}
-
-#[test]
-fn games_with_the_cards_for_playing_keep_every_promise() {
-    let db = written();
-    let names: Vec<_> = db.iter().map(|c| c.name.to_string()).collect();
-    for (i, some) in names.chunks(18).enumerate() {
-        // As many of each as fill the deck. City of Brass hurts, so they start with more life.
-        let each = 36usize.div_ceil(some.len());
-        let mut deck: Vec<_> = some.iter().map(|n| (each, n.as_str())).collect();
-        deck.extend([(20, "City of Brass"), (4, "Shock")]);
-        let mut m = matchup(&deck, &deck);
-        m.config.starting_life = Some(60);
-        check_many(&m, 400 + i as u64, games(60), 15, None).unwrap();
-    }
-}
-
 /// So that the tests above really cover every card.
 #[test]
 fn every_card_with_an_ability_is_played() {
-    let (db, written) = (CardDb::fixtures(), written());
+    let db = CardDb::fixtures();
     let decks = DECKS;
     // Without the numbers lit up on an Attraction.
     let is = |n: &str, name: &str| {
@@ -2866,7 +2844,6 @@ fn every_card_with_an_ability_is_played() {
         // Dungeons are in no deck; `games_in_dungeons_keep_all_invariants` visits them.
         .filter(|c| !c.types.contains(CardType::Dungeon))
         .filter(|c| !c.abilities.is_empty() && !played(&c.name))
-        .filter(|c| written.get(&c.name).is_none())
         .map(|c| c.name.to_string())
         .collect();
     assert!(missing.is_empty(), "{missing:?}");

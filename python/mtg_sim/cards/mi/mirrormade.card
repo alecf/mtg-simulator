@@ -1,0 +1,15 @@
+// Mirrormade | a66842fa
+(name: "Mirrormade", mana_cost: "{1}{U}{U}", types: [Enchantment], abilities: [Replace(would: Enter(), does: [First([Choose(from: [OneOf([Type(Artifact), Type(Enchantment)])], min: N(0), slot: "it"), Change([CopyOf(of: Slot("it"))])])])])
+
+- an artifact or an enchantment
+me hand: Mirrormade; Mirrormade
+opp: Mind Stone; Glorious Anthem; Hill Giant
+cast Mirrormade -> Mind Stone
+cast Mirrormade -> Glorious Anthem
+= me board Mind Stone; Glorious Anthem
+
+- nothing
+me hand: Mirrormade
+opp: Mind Stone
+cast Mirrormade -> none
+= me board Mirrormade

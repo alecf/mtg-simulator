@@ -158,6 +158,7 @@ mod _native {
         counters: Vec<Counters>,
         random_hand: Vec<usize>,
         lands_played: Vec<u32>,
+        ordered: bool,
     }
     #[derive(Deserialize)]
     struct Placed {
@@ -213,6 +214,7 @@ mod _native {
             counters: at.counters.clone(),
             random_hand: at.random_hand.clone(),
             lands_played: at.lands_played.clone(),
+            ordered: at.ordered,
         })
     }
     fn matchup(
@@ -283,6 +285,9 @@ mod _native {
         fn observe(&self, player: u8) -> PyResult<String> {
             json(&self.0.observe(self.player(player)?))
         }
+        fn abilities_behind(&self, player: u8) -> PyResult<String> {
+            json(&self.0.abilities_behind(self.player(player)?))
+        }
         fn sample(&self, player: u8, seed: u64) -> PyResult<Self> {
             let mut g = self.0.sample(self.player(player)?, seed);
             g.run();
@@ -325,6 +330,13 @@ mod _native {
             }
         }
         json(&d.next(&picks))
+    }
+    /// For each of these abilities, the position of the keyword that it is part of the meaning of.
+    #[pyfunction]
+    fn keywords_behind(abilities: &str) -> PyResult<Vec<Option<usize>>> {
+        Ok(mtg_engine::keywords::keywords_behind(&parse::<Vec<mtg_engine::card::Ability>>(
+            abilities,
+        )?))
     }
     #[pyfunction]
     fn allows(decision: &str, answer: &str) -> PyResult<bool> {

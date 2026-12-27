@@ -1,0 +1,9 @@
+// Ashes of the Abhorrent | 315c77e4
+// parts: 2
+(name: "Ashes of the Abhorrent", mana_cost: "{1}{W}", types: [Enchantment], abilities: [Cant(what: Use(Spells(from: [Graveyard]))), Cant(what: Use(Abilities(of: [In(Graveyard)], mana: true))), Triggered(when: Moves(what: [Type(Creature)], from: Battlefield, to: Graveyard), body: (effects: [GainLife(who: You, amount: N(1))]))])
+
+- nothing from graveyards
+me: Ashes of the Abhorrent
+me graveyard: Think Twice; Reassembling Skeleton
+= me cant cast Think Twice
+= me cant activate Reassembling Skeleton

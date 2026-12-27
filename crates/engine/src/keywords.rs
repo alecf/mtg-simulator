@@ -287,6 +287,12 @@ pub(crate) fn places(all: &[Ability]) -> impl Iterator<Item = Range<usize>> {
         })
     })
 }
+/// For each of the abilities of something, the keyword ability that it is a part of the meaning
+/// of, by position. For showing them to people: those have the text of the keyword.
+/// [CR 702.1a]
+pub fn keywords_behind(all: &[Ability]) -> Vec<Option<usize>> {
+    places(all).flat_map(|p| p.clone().map(move |i| (i > p.start).then_some(p.start))).collect()
+}
 /// Only what is written: the opposite.
 pub(crate) fn written(all: &[Ability]) -> Vec<Ability> {
     places(all).map(|p| all[p.start].clone()).collect()

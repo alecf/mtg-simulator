@@ -1,0 +1,10 @@
+// In Garruk's Wake | 2da59751
+(name: "In Garruk's Wake", mana_cost: "{7}{B}{B}", types: [Sorcery], abilities: [Spell(effects: [Destroy(All([OneOf([Type(Creature), Type(Planeswalker)]), Not(ControlledBy(You))]))])])
+
+- theirs, not mine
+me: Hill Giant; Jace Beleren
+me hand: In Garruk's Wake
+opp: Craw Wurm; Chandra Nalaar; Mind Stone
+cast In Garruk's Wake
+= me board Hill Giant; Jace Beleren
+= opp board Mind Stone

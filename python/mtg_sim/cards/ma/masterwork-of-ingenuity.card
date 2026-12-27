@@ -1,0 +1,14 @@
+// Masterwork of Ingenuity | c8ab331d
+(name: "Masterwork of Ingenuity", mana_cost: "{1}", types: [Artifact], subtypes: ["Equipment"], abilities: [Replace(would: Enter(), does: [First([Choose(from: [Subtype("Equipment")], min: N(0), slot: "it"), Change([CopyOf(of: Slot("it"))])])])])
+
+- an Equipment
+me hand: Masterwork of Ingenuity
+opp: Mind Stone; Bonesplitter
+cast Masterwork of Ingenuity -> Bonesplitter
+= me board Bonesplitter
+
+- nothing
+me hand: Masterwork of Ingenuity
+opp: Bonesplitter
+cast Masterwork of Ingenuity -> none
+= me board Masterwork of Ingenuity

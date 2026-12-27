@@ -1,0 +1,12 @@
+// Githzerai Monk | d7c9e02a
+(name: "Githzerai Monk", mana_cost: "{4}{W}", types: [Creature], subtypes: ["Gith", "Monk"], power: 3, toughness: 2, abilities: [Keyword(Flash), Keyword(Flying), Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [Tap(All([Type(Creature), Not(ControlledBy(You))]))]))])
+
+- theirs, not mine
+me: Hill Giant
+me hand: Githzerai Monk
+opp: Craw Wurm; Mind Stone
+cast Githzerai Monk
+= Hill Giant untapped
+= Githzerai Monk untapped
+= Craw Wurm tapped
+= Mind Stone untapped

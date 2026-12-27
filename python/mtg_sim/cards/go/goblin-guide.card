@@ -1,0 +1,17 @@
+// Goblin Guide | 4a245208
+(name: "Goblin Guide", mana_cost: "{R}", types: [Creature], subtypes: ["Goblin", "Scout"], power: 2, toughness: 2, abilities: [Keyword(Haste), Triggered(when: Attacks(what: [This]), body: (effects: [Note(what: Top(of: Defender), slot: "top"), Reveal(what: Slot("top")), If(cond: Is(Slot("top"), [Type(Land)]), then: [Move(what: Slot("top"), to: Hand)])]))])
+
+- a land goes to the hand of the defending player
+me: Goblin Guide
+opp library: Island; Shock
+attack Goblin Guide
+= opp hand Island
+= opp top Shock
+
+- anything else stays
+me: Goblin Guide
+opp library: Shock
+attack Goblin Guide
+= opp hand none
+= opp top Shock
+= me saw Shock

@@ -24,7 +24,10 @@ def source(path: Path) -> Path:
 
 def hook(event: str, args: tuple[object, ...]) -> None:
     if event in ("subprocess.Popen", "os.posix_spawn", "os.exec", "os.system"):
-        surprises.add(f"started a program: {args[0]!r}")
+        # git in a folder outside the project reads nothing of it.
+        at = args[2] if event == "subprocess.Popen" and args[0] == "git" else None
+        if at is None or Path(str(at)).resolve().is_relative_to(ROOT):
+            surprises.add(f"started a program: {args[0]!r}")
     if event != "open" or not isinstance(args[0], str | bytes):
         return
     path = source(Path(os.path.abspath(os.fsdecode(args[0]))))

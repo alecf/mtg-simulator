@@ -220,6 +220,7 @@ code = [
   "crates/engine/src/decision.rs",
   "crates/engine/src/frame.rs",
   "crates/engine/src/frame.rs::step_triggers",
+  "crates/engine/src/observe.rs::is_none_there",
   "crates/engine/src/state.rs::is_paid_as",
   "crates/engine/src/trigger.rs::notice_triggers",
 ]

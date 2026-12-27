@@ -1,0 +1,11 @@
+// Reckless Rage | 449302db
+(name: "Reckless Rage", mana_cost: "{R}", types: [Instant], abilities: [Spell(targets: [(what: [Type(Creature), Not(ControlledBy(You))]), (what: [Type(Creature), ControlledBy(You)])], effects: [Damage(to: Target(0), amount: N(4)), Damage(to: Target(1), amount: N(2))])])
+
+- 4 and 2
+me: Hill Giant
+me hand: Reckless Rage
+opp: Craw Wurm (+1/+1 1)
+= cast Reckless Rage targets Craw Wurm
+cast Reckless Rage -> Craw Wurm; Hill Giant
+= Craw Wurm damage 4
+= Hill Giant damage 2

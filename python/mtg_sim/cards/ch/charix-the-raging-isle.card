@@ -1,0 +1,27 @@
+// Charix, the Raging Isle | ef2cd602
+(name: "Charix, the Raging Isle", mana_cost: "{2}{U}{U}", supertypes: [Legendary], types: [Creature], subtypes: ["Leviathan", "Crab"], power: 0, toughness: 17, abilities: [CostChange(of: Spells(cast_by: Opponents, what: [Targets([This])]), by: More([Mana("{2}")])), Activated(cost: [Mana("{3}")], body: (effects: [Lasting(what: This, does: [Boost(power: Count(All([Subtype("Island"), ControlledBy(You)])), toughness: Times(-1, Count(All([Subtype("Island"), ControlledBy(You)]))))])]))])
+
+- two more
+me: Charix, the Raging Isle; Hill Giant
+opp lands: 2 Mountain
+opp hand: Shock; Shock
+start: opp main
+opp cast Shock -> Hill Giant
+= Hill Giant damage 2
+
+- four mana for Doom Blade on Charix, two on another
+me: Charix, the Raging Isle; Hill Giant
+opp lands: 4 Swamp
+opp hand: Doom Blade
+start: opp main
+= opp cast Doom Blade targets Hill Giant; Charix, the Raging Isle
+opp cast Doom Blade -> Charix, the Raging Isle
+= opp untapped 0
+
+- not for others
+me: Charix, the Raging Isle; Hill Giant
+opp lands: 4 Swamp
+opp hand: Doom Blade
+start: opp main
+opp cast Doom Blade -> Hill Giant
+= opp untapped 2

@@ -1,0 +1,8 @@
+// Go-Shintai of Hidden Cruelty | 6fa4160d
+(name: "Go-Shintai of Hidden Cruelty", mana_cost: "{3}{B}", supertypes: [Legendary], types: [Enchantment, Creature], subtypes: ["Shrine"], power: 2, toughness: 2, abilities: [Keyword(Deathtouch), Triggered(when: Step(step: End, whose: You), body: (effects: [MayPay(cost: [Mana("{1}")], then: [Reflexive(x: Count(All([Subtype("Shrine"), ControlledBy(You)])), body: (targets: [(what: [Type(Creature), Toughness(Le, X)])], effects: [Destroy(Target(0))]))])]))])
+
+- as many Shrines
+me: Go-Shintai of Hidden Cruelty; Honden of Cleansing Fire
+opp: Hill Giant; Runeclaw Bear
+to my end -> yes; Runeclaw Bear
+= opp board Hill Giant

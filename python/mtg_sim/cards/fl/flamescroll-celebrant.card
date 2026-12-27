@@ -1,0 +1,18 @@
+// Flamescroll Celebrant | 25dc3c8e
+(name: "Flamescroll Celebrant", mana_cost: "{1}{R}", types: [Creature], subtypes: ["Human", "Shaman"], power: 2, toughness: 1, abilities: [Triggered(when: Activates(who: Opponents) , body: (effects: [Damage(to: TriggeringPlayer, amount: N(1))])), Activated(cost: [Mana("{1}{R}")], body: (effects: [Lasting(what: This, does: [Boost(power: N(2))])]))], other: Modal(name: "Revel in Silence", mana_cost: "{W}{W}", types: [Instant], abilities: [Spell(effects: [Rules(rules: [Cant(what: Use(Spells(cast_by: Opponents))), Cant(what: Use(Abilities(activated_by: Opponents, of: [Type(Planeswalker)], loyalty: true)))]), Move(what: This, to: Exile)])]))
+
+- they pay for abilities, not for mana
+me: Flamescroll Celebrant
+opp: Prodigal Sorcerer
+start: opp main
+opp activate Prodigal Sorcerer -> me
+= opp life 19
+
+- silence
+me hand: Flamescroll Celebrant
+opp hand: Shock
+opp: Jace Beleren; Prodigal Sorcerer
+cast Flamescroll Celebrant #2
+= me exile Flamescroll Celebrant
+= opp cant cast Shock
+= opp can activate Prodigal Sorcerer

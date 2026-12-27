@@ -2,7 +2,7 @@
 
 use crate::stickers::Sticker;
 use crate::{
-    card::{Chosen, Slot},
+    card::{Ability, Chosen, Slot},
     decision::Decision,
     state::*,
     types::{CardType, Counters, Entity, ManaType, ObjId, PlayerId, Sector, TimeOfDay, Title},
@@ -221,7 +221,32 @@ fn is_none_there(n: &usize) -> bool {
     *n == 0
 }
 
+/// The abilities that others on the stack come from, as their sources had them.
+#[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
+pub struct AbilitiesBehind {
+    /// By object on the stack, which everybody can see. [CR 405.1]
+    pub stack: BTreeMap<ObjId, Ability>,
+    /// Those that have triggered and that the viewer controls, by their positions in
+    /// `Choice::Trigger`. [CR 603.3b]
+    pub waiting: BTreeMap<usize, Ability>,
+}
+
 impl Game {
+    /// Which abilities those on the stack are, and those that `viewer` puts there next.
+    pub fn abilities_behind(&self, viewer: PlayerId) -> AbilitiesBehind {
+        AbilitiesBehind {
+            stack: (self.stack.iter())
+                .filter_map(|id| match &self.obj(*id).kind {
+                    ObjKind::Ability(a) => Some((*id, a.whole.clone()?)),
+                    _ => None,
+                })
+                .collect(),
+            waiting: (self.triggered.iter().enumerate())
+                .filter(|(_, t)| t.controller == viewer)
+                .filter_map(|(i, t)| Some((i, t.ability.whole.clone()?)))
+                .collect(),
+        }
+    }
     /// Everything `viewer` is allowed to know. [CR 400.2, 401.2, 402.3]
     pub fn observe(&self, viewer: PlayerId) -> Observation {
         let view = |id: &ObjId| {
