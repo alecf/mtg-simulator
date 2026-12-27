@@ -2,7 +2,7 @@
 
 use std::{
     collections::{BTreeMap, BTreeSet},
-    sync::{Arc, OnceLock},
+    sync::{Arc, OnceLock, RwLock},
 };
 
 use crate::{
@@ -14,12 +14,26 @@ use crate::{
     view::{Chars, Layout},
 };
 
+/// Cards that are read only once somebody wants to know what is on them.
+pub trait Unread: std::fmt::Debug + Send + Sync {
+    fn cards(&self) -> Vec<Arc<CardDef>>;
+}
+impl Unread for Vec<Arc<CardDef>> {
+    fn cards(&self) -> Vec<Arc<CardDef>> {
+        self.clone()
+    }
+}
 /// All cards there are, as far as games are concerned. [CR 108.1]
 #[derive(Clone, Default, Debug)]
 pub struct Reference {
     cards: Arc<Vec<Arc<CardDef>>>,
-    /// What each of them needs from here.
-    needs: Arc<BTreeMap<Arc<str>, Needs>>,
+    /// More of them, of which nothing is known yet. They aren't dungeons, and their names stand for nothing else.
+    unread: Vec<Arc<dyn Unread>>,
+    /// All of them, once a game has needed them.
+    all: Arc<OnceLock<Arc<Vec<Arc<CardDef>>>>>,
+    /// What each of them needs from here, by its address, as far as games have had it. It is kept with it, so that
+    /// nothing else can be there.
+    needs: Arc<RwLock<BTreeMap<usize, (Arc<CardDef>, Needs)>>>,
     /// The dungeon cards among them. Each player owns one of each outside the game. [CR 309.2]
     pub(crate) dungeons: Arc<Vec<Arc<Chars>>>,
     /// The names that stand for others. [CR 201.3a]
@@ -64,17 +78,39 @@ impl Reference {
     }
     /// With these as well.
     pub fn and(mut self, more: impl IntoIterator<Item = Arc<CardDef>>) -> Self {
-        self.creatures = Arc::default();
-        let (cards, known) = (Arc::make_mut(&mut self.cards), Arc::make_mut(&mut self.needs));
-        for c in more {
-            known.insert(c.name.clone(), Needs::of(&c));
-            add_synonym(&mut self.synonyms, &c);
-            if is_dungeon(&c) {
-                Arc::make_mut(&mut self.dungeons).push(Arc::new(Chars::of_card(&c)));
+        self.changed();
+        let more: Vec<_> = more.into_iter().collect();
+        for c in &more {
+            add_synonym(&mut self.synonyms, c);
+            if is_dungeon(c) {
+                Arc::make_mut(&mut self.dungeons).push(Arc::new(Chars::of_card(c)));
             }
-            cards.push(c);
+        }
+        if self.unread.is_empty() {
+            Arc::make_mut(&mut self.cards).extend(more);
+        } else {
+            self.unread.push(Arc::new(more)); // The order is that in which they came.
         }
         self
+    }
+    /// With these as well, none of which is a dungeon or has a name that stands for another.
+    pub fn and_unread(mut self, more: Arc<dyn Unread>) -> Self {
+        self.changed();
+        self.unread.push(more);
+        self
+    }
+    fn changed(&mut self) {
+        (self.all, self.creatures) = Default::default();
+    }
+    fn all(&self) -> &Arc<Vec<Arc<CardDef>>> {
+        if self.unread.is_empty() {
+            return &self.cards;
+        }
+        let more = || self.unread.iter().flat_map(|u| u.cards());
+        self.all.get_or_init(|| Arc::new(self.cards.iter().cloned().chain(more()).collect()))
+    }
+    fn is_empty(&self) -> bool {
+        self.cards.is_empty() && self.unread.is_empty()
     }
     /// Those of these cards as well.
     pub(crate) fn synonyms<'a>(&self, more: impl Iterator<Item = &'a Arc<CardDef>>) -> Synonyms {
@@ -91,20 +127,32 @@ impl Reference {
         if !these.clone().any(|c| self.needs(c).creatures) {
             return Arc::default();
         }
-        if self.cards.is_empty() {
+        if self.is_empty() {
             return Arc::new(creature_names(these));
         }
-        self.creatures.get_or_init(|| Arc::new(creature_names(self.cards.iter()))).clone()
+        self.creatures.get_or_init(|| Arc::new(creature_names(self.all().iter()))).clone()
     }
     /// The cards, if one of these needs them.
     pub(crate) fn needed_by<'a>(
         &self,
         mut these: impl Iterator<Item = &'a Arc<CardDef>>,
     ) -> Option<Arc<Vec<Arc<CardDef>>>> {
-        (!self.cards.is_empty() && these.any(|c| self.needs(c).cards)).then(|| self.cards.clone())
+        (!self.is_empty() && these.any(|c| self.needs(c).cards)).then(|| self.all().clone())
     }
-    fn needs(&self, c: &CardDef) -> Needs {
-        self.needs.get(&c.name).copied().unwrap_or_else(|| Needs::of(c))
+    fn needs(&self, c: &Arc<CardDef>) -> Needs {
+        let at = Arc::as_ptr(c).addr();
+        let known = |lock: &RwLock<BTreeMap<_, (_, Needs)>>| Some(lock.read().ok()?.get(&at)?.1);
+        known(&self.needs).unwrap_or_else(|| {
+            let found = Needs::of(c);
+            if let Ok(mut all) = self.needs.write() {
+                // Decks can be made of new cards forever.
+                if all.len() >= 10_000 {
+                    all.clear();
+                }
+                all.insert(at, (c.clone(), found));
+            }
+            found
+        })
     }
 }
 
