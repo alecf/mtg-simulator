@@ -8,21 +8,53 @@ note = "Defines \"effect\". Effects are carried out as 608.2, 610 and 611 say."
 ["609.2"]
 hash = "a9388b902f6a"
 status = "implemented"
+code = [
+  "crates/engine/src/layers.rs::applies_to",
+]
+tests = [
+  "crates/cards/tests/rules/keeping.rs::living_plane",
+]
 examples = [
-  { hash = "3ca7b2b53c15", tests = [] },
+  { hash = "3ca7b2b53c15", tests = ["crates/cards/tests/rules/keeping.rs::living_plane"] },
 ]
 
 ["609.3"]
 hash = "d1f8775ba291"
 status = "implemented"
+code = [
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/spells.rs::discarding",
+]
 examples = [
-  { hash = "13dbdf384b06", tests = [] },
+  { hash = "13dbdf384b06", tests = ["crates/cards/tests/rules/spells.rs::discarding"] },
 ]
 
 ["609.4"]
 hash = "7ec931ce8d60"
 status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::is_spent",
+  "crates/engine/src/card.rs::def",
+  "crates/engine/src/combat.rs::attacks_as_though",
+  "crates/engine/src/combat.rs::cant_block",
+  "crates/engine/src/combat.rs::is_held_back",
+  "crates/engine/src/combat.rs::strength",
+  "crates/engine/src/eval.rs",
+  "crates/engine/src/limits.rs::damages_as_though",
+  "crates/engine/src/limits.rs::hidden_from",
+]
 tests = [
+  "crates/cards/tests/rules/conditional_combat.rs::one_defender_can_attack",
+  "crates/cards/tests/rules/declaring.rs::as_though_the_attacker_had_no_shadow",
+  "crates/cards/tests/rules/declaring.rs::as_though_without_defender",
+  "crates/cards/tests/rules/declaring.rs::shadow",
+  "crates/cards/tests/rules/permissions.rs::mana_of_any_color",
+  "crates/cards/tests/rules/protecting.rs::everlasting_torment",
+  "crates/cards/tests/rules/protecting.rs::glaring_spotlight",
+  "crates/cards/tests/rules/wanted.rs::as_though_haste",
+  "crates/cards/tests/rules/wanted.rs::stronger_for_crewing",
   "python/tests/test_rules_statics_late.py::test_a_knight_that_needs_something_to_wear",
   "python/tests/test_rules_statics_single.py::test_hexproof_that_does_not_help",
 ]
@@ -30,14 +62,36 @@ tests = [
 ["609.4a"]
 hash = "660c27836920"
 status = "implemented"
+code = [
+  "crates/engine/src/card.rs::def",
+  "crates/engine/src/limits.rs::is_one_of",
+]
+tests = [
+  "crates/cards/tests/rules/gaps.rs::other_graveyards",
+  "crates/cards/tests/rules/odds.rs::shamans_trance",
+  "crates/sim/tests/properties.rs::games_with_odds_and_ends",
+]
 examples = [
-  { hash = "ed90c1eeff3e", tests = [] },
+  { hash = "ed90c1eeff3e", tests = ["crates/cards/tests/rules/odds.rs::shamans_trance"] },
 ]
 
 ["609.4b"]
 hash = "38a7e8738a98"
 status = "implemented"
+code = [
+  "crates/engine/src/card.rs::def",
+  "crates/engine/src/card.rs::hand",
+  "crates/engine/src/limits.rs::allows_any_mana",
+  "crates/engine/src/state.rs::cast_with",
+  "crates/engine/src/total.rs::loosen",
+  "crates/engine/src/total.rs::spends_any_mana",
+]
 tests = [
+  "crates/cards/tests/rules/permissions.rs::mana_of_any_color",
+  "crates/cards/tests/rules/permissions.rs::mana_of_any_color_is_not_colorless",
+  "crates/cards/tests/rules/permissions.rs::mana_of_any_type_for_creature_spells",
+  "crates/cards/tests/rules/wanted_costs.rs::mana_of_any_type_for_the_card_that_was_exiled",
+  "crates/cards/tests/rules/wanted_ways.rs::any_mana_for_those",
   "python/tests/test_audit_read5.py::test_mana_of_any_type_as_something_resolves",
 ]
 
@@ -49,19 +103,61 @@ note = "Says that there is no rule for ties; the text of the effect decides."
 ["609.6"]
 hash = "808da222aae4"
 status = "implemented"
+code = [
+  "crates/engine/src/replace.rs::settle_items",
+]
+tests = [
+  "crates/cards/tests/rules/replaced_events.rs::sources_with_a_property",
+]
 
 ["609.7"]
 hash = "7a91b5827cb1"
 status = "implemented"
+code = [
+  "crates/engine/src/card.rs::def",
+  "crates/engine/src/replace.rs::would",
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/preventing.rs::a_source_of_your_choice",
+  "crates/cards/tests/rules/preventing.rs::damage_from_some_sources",
+]
 
 ["609.7a"]
 hash = "b3349d717eb1"
 status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/decision.rs",
+  "crates/engine/src/event.rs::move_object",
+  "crates/engine/src/replace.rs::damage_sources",
+]
+tests = [
+  "crates/cards/tests/rules/interactions.rs::a_source_that_was_sacrificed",
+  "crates/cards/tests/rules/leftovers.rs::a_permanent_spell_as_a_source",
+  "crates/cards/tests/rules/preventing.rs::a_chosen_spell_becomes_a_permanent",
+  "crates/cards/tests/rules/preventing.rs::a_source_of_your_choice",
+  "crates/cards/tests/rules/preventing.rs::jade_monolith",
+  "crates/cards/tests/rules/preventing.rs::which_sources_can_be_chosen",
+]
 
 ["609.7b"]
 hash = "07d7b97db58d"
 status = "implemented"
+code = [
+  "crates/engine/src/replace.rs::would",
+]
+tests = [
+  "crates/cards/tests/rules/interactions.rs::a_shield_that_waits",
+  "crates/cards/tests/rules/preventing.rs::checked_again",
+]
 
 ["609.7c"]
 hash = "32818bc22b53"
 status = "implemented"
+code = [
+  "crates/engine/src/replace.rs::settle_items",
+]
+tests = [
+  "crates/cards/tests/rules/replaced_events.rs::sources_with_a_property",
+]

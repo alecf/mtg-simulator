@@ -14,18 +14,43 @@ note = "Colors of the expansion symbol show rarity, which no rule of the game us
 hash = "65528b82fb08"
 status = "definitional"
 note = "Explains the errata from expansion symbols to names; the three cards are 206.3a to 206.3c."
+code = [
+  "crates/engine/src/card.rs::holds",
+  "crates/engine/src/expansions.rs",
+]
+tests = [
+  "crates/cards/tests/rules/card_parts.rs::city_in_a_bottle",
+]
 
 ["206.3a"]
 hash = "efb937509b69"
 status = "implemented"
+code = [
+  "crates/engine/src/expansions.rs::has",
+]
+tests = [
+  "crates/cards/tests/rules/card_parts.rs::city_in_a_bottle",
+]
 
 ["206.3b"]
 hash = "f1afb6095056"
 status = "implemented"
+code = [
+  "crates/engine/src/expansions.rs::has",
+]
+tests = [
+  "crates/cards/tests/rules/card_parts.rs::antiquities_and_homelands",
+]
 
 ["206.3c"]
 hash = "02b52f42fba5"
 status = "implemented"
+code = [
+  "crates/engine/src/expansions.rs::has",
+]
+tests = [
+  "crates/cards/tests/rules/card_parts.rs::antiquities_and_homelands",
+]
 
 ["206.4"]
 hash = "06a70a161d96"

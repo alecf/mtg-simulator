@@ -16,38 +16,87 @@ status = "definitional"
 note = "What a chapter symbol stands for is said by 715.2a to 715.2c."
 code = [
   "crates/engine/src/keywords.ron",
+  "crates/engine/src/keywords.rs::written",
+]
+tests = [
+  "crates/cards/tests/rules/frames.rs::a_saga",
 ]
 
 ["715.2a"]
 hash = "202a7318d0c7"
 status = "implemented"
+code = [
+  "crates/engine/src/keywords.rs::chapter",
+  "crates/engine/src/sagas.rs::chapter",
+]
+tests = [
+  "crates/cards/tests/rules/frames.rs::a_saga",
+]
 
 ["715.2b"]
 hash = "99e8bf8b1e39"
 status = "implemented"
 code = [
   "crates/engine/src/keywords.ron",
+  "crates/engine/src/keywords.rs::chapter",
+]
+tests = [
+  "crates/cards/tests/rules/frames.rs::a_saga",
+  "crates/cards/tests/rules/frames.rs::several_lore_counters",
 ]
 
 ["715.2c"]
 hash = "26a59b325486"
 status = "implemented"
+code = [
+  "crates/engine/src/keywords.rs::written",
+]
+tests = [
+  "crates/cards/tests/rules/frames.rs::a_saga",
+]
 
 ["715.2d"]
 hash = "d8a0b4617f97"
 status = "implemented"
+code = [
+  "crates/engine/src/card.rs::you",
+  "crates/engine/src/sagas.rs::final_chapter",
+]
+tests = [
+  "crates/cards/tests/rules/frames.rs::a_saga",
+  "crates/cards/tests/rules/frames.rs::a_saga_without_chapters",
+]
 
 ["715.2e"]
 hash = "5bc732f1b4dd"
 status = "implemented"
+code = [
+  "crates/engine/src/sagas.rs::final_chapter",
+]
+tests = [
+  "crates/cards/tests/rules/frames.rs::a_saga",
+]
 
 ["715.3"]
 hash = "008d88d5a57d"
 status = "implemented"
+code = [
+  "crates/engine/src/sagas.rs::lore_counters",
+  "crates/engine/src/types.rs::power_toughness",
+]
+tests = [
+  "crates/cards/tests/rules/frames.rs::a_saga",
+]
 
 ["715.3a"]
 hash = "e735cee8e82b"
 status = "implemented"
+code = [
+  "crates/engine/src/event.rs::entering_counters",
+]
+tests = [
+  "crates/cards/tests/rules/frames.rs::a_saga",
+]
 
 ["715.3b"]
 hash = "aa3698127125"
@@ -55,11 +104,29 @@ status = "implemented"
 code = [
   "crates/engine/src/keywords.ron",
 ]
+tests = [
+  "crates/cards/tests/rules/frames.rs::read_ahead",
+]
 
 ["715.3c"]
 hash = "32514603da0d"
 status = "implemented"
+code = [
+  "crates/engine/src/sagas.rs::lore_counters",
+]
+tests = [
+  "crates/cards/tests/rules/frames.rs::a_saga",
+  "crates/cards/tests/rules/frames.rs::a_saga_without_chapters",
+]
 
 ["715.4"]
 hash = "43472e108ec4"
 status = "implemented"
+code = [
+  "crates/engine/src/sagas.rs::finished_saga",
+]
+tests = [
+  "crates/cards/tests/rules/frames.rs::a_saga",
+  "crates/cards/tests/rules/frames.rs::a_saga_without_chapters",
+  "crates/cards/tests/rules/reviewed_cards.rs::a_saga_that_goes_on",
+]

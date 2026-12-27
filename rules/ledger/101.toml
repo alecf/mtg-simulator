@@ -3,11 +3,58 @@
 ["101.1"]
 hash = "575d08c98bef"
 status = "implemented"
+code = [
+  "crates/engine/src/announce.rs::casting_costs",
+  "crates/engine/src/game.rs::concede",
+  "crates/engine/src/limits.rs::cant_happen",
+]
+tests = [
+  "crates/cards/tests/rules/ending.rs::conceding",
+  "crates/cards/tests/rules/limits.rs::a_player_who_cant_lose",
+  "crates/cards/tests/rules/more_ways.rs::warp_from_a_graveyard",
+]
 
 ["101.2"]
 hash = "41cab2cf2f7e"
 status = "implemented"
+code = [
+  "crates/engine/src/card.rs::def",
+  "crates/engine/src/card.rs::zero",
+  "crates/engine/src/limits.rs::cant_be_caused",
+  "crates/engine/src/limits.rs::cant_be_copied",
+  "crates/engine/src/limits.rs::cant_be_sacrificed",
+  "crates/engine/src/limits.rs::cant_happen",
+  "crates/engine/src/limits.rs::cant_pay_with",
+  "crates/engine/src/limits.rs::cant_play_land",
+  "crates/engine/src/limits.rs::cants",
+  "crates/engine/src/limits.rs::searchable",
+  "crates/engine/src/resolve.rs::carry_out",
+  "crates/engine/src/resolve.rs::zones_to_search",
+]
 tests = [
+  "crates/cards/tests/rules/corners.rs::a_player_who_cant_lose_to_an_effect",
+  "crates/cards/tests/rules/examples.rs::an_additional_land_and_none",
+  "crates/cards/tests/rules/for_a_time.rs::silence",
+  "crates/cards/tests/rules/gaps.rs::no_lands_from_graveyards",
+  "crates/cards/tests/rules/interactions.rs::not_countered_this_way",
+  "crates/cards/tests/rules/limits.rs::a_life_total_that_cant_change",
+  "crates/cards/tests/rules/limits.rs::a_player_who_cant_lose",
+  "crates/cards/tests/rules/limits.rs::a_spell_that_cant_be_countered",
+  "crates/cards/tests/rules/limits.rs::abilities_that_cant_be_activated",
+  "crates/cards/tests/rules/limits.rs::one_card_each_turn",
+  "crates/cards/tests/rules/limits.rs::one_spell_each_turn",
+  "crates/cards/tests/rules/more_ways.rs::a_spell_that_cant_be_copied",
+  "crates/cards/tests/rules/more_ways.rs::abilities_cant_target_it_but_spells_can",
+  "crates/cards/tests/rules/more_ways.rs::life_only_for_mana_abilities",
+  "crates/cards/tests/rules/permissions.rs::paying_to_ignore_an_effect",
+  "crates/cards/tests/rules/schemes.rs::schemes_that_cannot_be_set_in_motion",
+  "crates/cards/tests/rules/spell_keywords.rs::split_second_and_casting_for_free",
+  "crates/cards/tests/rules/wanted_extra.rs::what_cant_be_paid_with",
+  "crates/cards/tests/rules/wanted_more.rs::what_cannot_be_sacrificed",
+  "crates/cards/tests/rules/wanted_too.rs::it_cannot_phase_in",
+  "crates/cards/tests/rules/wanted_too.rs::not_caused_by_opponents",
+  "crates/cards/tests/rules/wanted_too.rs::not_during_the_first_turns",
+  "crates/cards/tests/rules/wanted_too.rs::not_searching_ones_own_library",
   "python/tests/test_rules_statics_more.py::test_no_spells_this_turn",
   "python/tests/test_rules_statics_newer.py::test_fighting_or_casting",
   "python/tests/test_rules_statics_newer.py::test_what_others_cannot_make_you_do",
@@ -15,43 +62,114 @@ tests = [
   "python/tests/test_rules_tail.py::test_not_countered_if_x_is_large",
 ]
 examples = [
-  { hash = "22df2d0ec4ae", tests = [] },
+  { hash = "22df2d0ec4ae", tests = ["crates/cards/tests/rules/examples.rs::an_additional_land_and_none"] },
 ]
 
 ["101.2a"]
 hash = "2c66ac78308b"
 status = "implemented"
+code = [
+  "crates/engine/src/card.rs::def",
+]
+tests = [
+  "crates/cards/tests/rules/second_look.rs::gaining_what_was_lost",
+]
 
 ["101.3"]
 hash = "fcd83f5076d8"
 status = "implemented"
+code = [
+  "crates/engine/src/resolve.rs::carry_out",
+]
+tests = [
+  "crates/cards/tests/rules/limits.rs::a_life_total_that_cant_change",
+  "crates/cards/tests/rules/permissions.rs::choosing_to_search",
+  "crates/cards/tests/rules/permissions.rs::paying_to_ignore_an_effect",
+  "crates/cards/tests/rules/spells.rs::discarding",
+  "crates/cards/tests/rules/spells.rs::each_player_sacrifices",
+  "crates/cards/tests/rules/wanted_too.rs::not_searching_ones_own_library",
+]
 
 ["101.4"]
 hash = "3bbf782e80a9"
 status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/markers.rs::first_with_say",
+  "crates/engine/src/replace.rs::replace_all",
+  "crates/engine/src/resolve.rs",
+  "crates/engine/src/resolve.rs::carry_out",
+  "crates/engine/src/state.rs::apnap",
+  "crates/engine/src/teams.rs::opponents_of",
+]
 tests = [
+  "crates/cards/tests/rules/corners.rs::two_actions_of_each_player",
+  "crates/cards/tests/rules/fine_points.rs::who_chooses_first_among_replacement_effects",
+  "crates/cards/tests/rules/fine_points.rs::who_chooses_first_whatever_is_older",
+  "crates/cards/tests/rules/interactions.rs::each_player_chooses",
+  "crates/cards/tests/rules/libraries.rs::everybody_searches",
+  "crates/cards/tests/rules/multiplayer.rs::blocks_of_several_players",
+  "crates/cards/tests/rules/multiplayer.rs::combat_damage_in_turn_order",
+  "crates/cards/tests/rules/spells.rs::each_player_sacrifices",
+  "crates/cards/tests/rules/triggers.rs::the_order_of_triggers",
+  "crates/cards/tests/rules/two_headed.rs::teams_choose_who_goes_first",
+  "crates/cards/tests/rules/unnoticed.rs::blocks_in_turn_order_from_anywhere",
+  "crates/cards/tests/rules/wanted_last.rs::starting_with_the_next_opponent",
   "python/tests/test_audit_read3.py::test_all_have_discarded_before_anybody_draws",
 ]
 examples = [
-  { hash = "e23b6a46f36a", tests = [] },
+  { hash = "e23b6a46f36a", tests = ["crates/cards/tests/rules/spells.rs::each_player_sacrifices"] },
 ]
 
 ["101.4a"]
 hash = "749afa52ff2b"
 status = "implemented"
+code = [
+  "crates/engine/src/observe.rs",
+]
+tests = [
+  "crates/cards/tests/rules/spells.rs::everyone_discards",
+]
 
 ["101.4b"]
 hash = "1a0477b67116"
 status = "implemented"
+code = [
+  "crates/engine/src/observe.rs",
+  "crates/engine/src/resolve.rs::chosen_so_far",
+]
+tests = [
+  "crates/cards/tests/rules/spells.rs::each_player_sacrifices",
+]
 
 ["101.4c"]
 hash = "a8dff14cd7cd"
 status = "implemented"
+code = [
+  "crates/engine/src/replace.rs::replace_all",
+]
+tests = [
+  "crates/cards/tests/rules/entering.rs::clones_entering_together",
+  "crates/cards/tests/rules/entering.rs::two_shock_lands_with_three_life",
+]
 
 ["101.4d"]
 hash = "e45ce5eed5d7"
 status = "implemented"
+code = [
+  "crates/engine/src/replace.rs::replace_all",
+]
+tests = [
+  "crates/cards/tests/rules/entering.rs::the_order_starts_again",
+]
 
 ["101.4e"]
 hash = "a8a00e304aaf"
 status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::step_opening",
+  "crates/engine/src/frame.rs::step_setup",
+]
+tests = [
+  "crates/cards/tests/rules/setup.rs::actions_with_cards_from_the_opening_hand",
+]

@@ -3,157 +3,420 @@
 ["111.1"]
 hash = "8d69b5e5a435"
 status = "implemented"
+code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/event.rs",
+  "crates/engine/src/merged.rs::is_token",
+  "crates/engine/src/observe.rs",
+  "crates/engine/src/resolve.rs::carry_out",
+  "crates/engine/src/state.rs::new",
+  "crates/engine/src/trigger.rs::causes",
+]
+tests = [
+  "crates/cards/tests/rules/tokens.rs::a_token_each_turn",
+  "crates/cards/tests/rules/tokens.rs::creating_tokens",
+  "crates/cards/tests/rules/wanted.rs::what_made_a_token",
+]
 
 ["111.2"]
 hash = "1e8d6b6914a5"
 status = "implemented"
+code = [
+  "crates/engine/src/event.rs::apply",
+  "crates/engine/src/event.rs::maker",
+  "crates/engine/src/observe.rs",
+  "crates/engine/src/resolve.rs::carry_out",
+  "crates/engine/src/state.rs::cast_with",
+]
 tests = [
+  "crates/cards/tests/rules/entering.rs::gathered_tokens",
+  "crates/cards/tests/rules/fine_points.rs::who_chooses_among_replacement_effects",
+  "crates/cards/tests/rules/more_ways.rs::as_many_for_each_player_as_they_have",
+  "crates/cards/tests/rules/multiplayer.rs::genesis_chamber",
+  "crates/cards/tests/rules/tokens.rs::an_opponent_creates_tokens",
+  "crates/cards/tests/rules/tokens.rs::creating_tokens",
+  "crates/cards/tests/rules/wanted.rs::what_made_a_token",
   "python/tests/test_rules_statics_players.py::test_other_tokens_the_first_time",
 ]
 
 ["111.3"]
 hash = "8f50a57e4f10"
 status = "implemented"
+code = [
+  "crates/engine/src/observe.rs",
+  "crates/engine/src/resolve.rs::carry_out",
+  "crates/engine/src/resolve.rs::tokens_of",
+  "crates/engine/src/token.rs",
+]
+tests = [
+  "crates/cards/tests/rules/examples.rs::a_saproling",
+  "crates/cards/tests/rules/tokens.rs::creating_tokens",
+  "crates/cards/tests/rules/tokens.rs::tokens_of_variable_size",
+]
 examples = [
-  { hash = "91cf658da4ff", tests = [] },
+  { hash = "91cf658da4ff", tests = ["crates/cards/tests/rules/examples.rs::a_saproling"] },
 ]
 
 ["111.4"]
 hash = "f1c7495fb2a4"
 status = "implemented"
+code = [
+  "crates/engine/src/token.rs",
+]
+tests = [
+  "crates/cards/tests/rules/examples.rs::the_names_of_tokens",
+  "crates/cards/tests/rules/tokens.rs::a_token_each_turn",
+  "crates/cards/tests/rules/tokens.rs::creating_tokens",
+  "crates/cards/tests/rules/x.rs::a_legendary_token",
+]
 examples = [
-  { hash = "0cc09b5515bc", tests = [] },
-  { hash = "71d94a1d6cbf", tests = [] },
-  { hash = "e2bfdfb0f205", tests = [] },
+  { hash = "0cc09b5515bc", tests = ["crates/cards/tests/rules/examples.rs::the_names_of_tokens"] },
+  { hash = "71d94a1d6cbf", tests = ["crates/cards/tests/rules/examples.rs::the_names_of_tokens"] },
+  { hash = "e2bfdfb0f205", tests = ["crates/cards/tests/rules/examples.rs::the_names_of_tokens"] },
 ]
 
 ["111.5"]
 hash = "2f1d30110938"
 status = "implemented"
+code = [
+  "crates/engine/src/event.rs::apply",
+  "crates/engine/src/limits.rs::cant_happen",
+  "crates/engine/src/replace.rs::prepare",
+]
+tests = [
+  "crates/cards/tests/rules/entering.rs::an_instant_that_would_enter",
+  "crates/cards/tests/rules/entering.rs::tokens_that_cant_enter",
+]
 
 ["111.6"]
 hash = "fd895934efcc"
 status = "implemented"
+code = [
+  "crates/engine/src/state.rs::new",
+]
+tests = [
+  "crates/cards/tests/rules/tokens.rs::tokens_entering",
+]
 
 ["111.7"]
 hash = "8e33434f8ef8"
 status = "implemented"
+code = [
+  "crates/engine/src/frame.rs::state_based_actions",
+  "crates/engine/src/replace.rs::apply_to",
+  "crates/engine/src/resolve.rs::cards_from_top",
+]
+tests = [
+  "crates/cards/tests/rules/more_ways.rs::tokens_on_top_of_a_library",
+  "crates/cards/tests/rules/small_words.rs::tokens_are_exiled_instead",
+  "crates/cards/tests/rules/tokens.rs::a_token_dies",
+  "crates/cards/tests/rules/unnoticed.rs::a_token_is_no_card",
+  "crates/cards/tests/rules/variant_corners.rs::anteing_a_token",
+]
 
 ["111.8"]
 hash = "e01a1c8d7a82"
 status = "implemented"
+code = [
+  "crates/engine/src/event.rs::enters",
+  "crates/engine/src/event.rs::move_object",
+  "crates/engine/src/resolve.rs::cards_from_top",
+]
+tests = [
+  "crates/cards/tests/rules/more_ways.rs::tokens_on_top_of_a_library",
+  "crates/cards/tests/rules/mutating.rs::merging_with_a_token",
+  "crates/cards/tests/rules/tokens.rs::a_token_does_not_come_back",
+  "crates/cards/tests/rules/tokens.rs::a_token_that_would_enter_specially_does_not_come_back",
+]
 
 ["111.9"]
 hash = "a5696b9dabcd"
 status = "implemented"
+code = [
+  "crates/engine/src/token.rs",
+]
+tests = [
+  "crates/cards/tests/rules/x.rs::a_legendary_token",
+]
 
 ["111.10"]
 hash = "ae7feec8f8a6"
 status = "definitional"
 note = "Introduces the predefined tokens listed in 111.10a-111.10x."
+code = [
+  "crates/engine/src/resolve.rs::tokens_of",
+  "crates/engine/src/token.rs",
+]
 
 ["111.10a"]
 hash = "1788f9cbc7c3"
 status = "implemented"
+code = [
+  "crates/engine/src/token.rs",
+]
+tests = [
+  "crates/cards/tests/rules/tokens.rs::treasure_food_and_gold",
+]
 
 ["111.10b"]
 hash = "d6dc532cdfcf"
 status = "implemented"
+code = [
+  "crates/engine/src/token.rs",
+]
+tests = [
+  "crates/cards/tests/rules/tokens.rs::treasure_food_and_gold",
+]
 
 ["111.10c"]
 hash = "4452fb78083d"
 status = "implemented"
+code = [
+  "crates/engine/src/token.rs",
+]
+tests = [
+  "crates/cards/tests/rules/tokens.rs::treasure_food_and_gold",
+]
 
 ["111.10d"]
 hash = "5568cc719c7b"
 status = "implemented"
+code = [
+  "crates/engine/src/token.rs",
+]
+tests = [
+  "crates/cards/tests/rules/tokens.rs::an_opponent_creates_tokens",
+]
 
 ["111.10e"]
 hash = "2f95efd35cba"
 status = "implemented"
+code = [
+  "crates/engine/src/token.rs",
+]
+tests = [
+  "crates/cards/tests/rules/actions.rs::niko_light_of_hope",
+]
 
 ["111.10f"]
 hash = "4e3b8f05782c"
 status = "implemented"
+code = [
+  "crates/engine/src/token.rs",
+]
+tests = [
+  "crates/cards/tests/rules/tokens.rs::clue_and_blood",
+]
 
 ["111.10g"]
 hash = "9f32e88c21bf"
 status = "implemented"
+code = [
+  "crates/engine/src/token.rs",
+]
+tests = [
+  "crates/cards/tests/rules/tokens.rs::clue_and_blood",
+]
 
 ["111.10h"]
 hash = "0365c016709e"
 status = "implemented"
+code = [
+  "crates/engine/src/token.rs",
+  "crates/engine/src/token.rs::def",
+]
+tests = [
+  "crates/cards/tests/rules/tokens.rs::powerstone",
+]
 
 ["111.10i"]
 hash = "95684cb3ab47"
 status = "implemented"
+code = [
+  "crates/engine/src/token.rs",
+]
+tests = [
+  "crates/cards/tests/rules/halves.rs::incubate",
+]
 
 ["111.10j"]
 hash = "a50fbcd043b6"
 status = "implemented"
+code = [
+  "crates/engine/src/token.rs",
+  "crates/engine/src/token.rs::def",
+]
+tests = [
+  "crates/cards/tests/rules/keeping.rs::asinine_antics",
+  "crates/cards/tests/rules/keeping.rs::roles_of_the_same_player",
+]
 
 ["111.10k"]
 hash = "ca8e704df3cb"
 status = "implemented"
+code = [
+  "crates/engine/src/token.rs",
+  "crates/engine/src/token.rs::def",
+]
+tests = [
+  "crates/cards/tests/rules/keeping.rs::roles_of_the_same_player",
+]
 
 ["111.10m"]
 hash = "be9c4bfcf34f"
 status = "implemented"
+code = [
+  "crates/engine/src/token.rs",
+]
+tests = [
+  "crates/cards/tests/rules/odds.rs::a_royal_role",
+]
 
 ["111.10n"]
 hash = "766122344822"
 status = "implemented"
+code = [
+  "crates/engine/src/token.rs",
+]
+tests = [
+  "crates/cards/tests/rules/actions.rs::unassuming_sage",
+]
 
 ["111.10p"]
 hash = "2c481d0901ec"
 status = "implemented"
+code = [
+  "crates/engine/src/token.rs",
+  "crates/engine/src/token.rs::def",
+]
+tests = [
+  "crates/cards/tests/rules/keeping.rs::ellivere",
+]
 
 ["111.10q"]
 hash = "2225a77c8b6d"
 status = "implemented"
+code = [
+  "crates/engine/src/token.rs",
+  "crates/engine/src/token.rs::def",
+]
+tests = [
+  "crates/cards/tests/rules/keeping.rs::a_wicked_role",
+]
 
 ["111.10r"]
 hash = "95cec8c91b89"
 status = "implemented"
+code = [
+  "crates/engine/src/token.rs",
+  "crates/engine/src/token.rs::def",
+]
+tests = [
+  "crates/cards/tests/rules/keeping.rs::a_young_hero",
+]
 
 ["111.10s"]
 hash = "e2001fc4068b"
 status = "implemented"
+code = [
+  "crates/engine/src/token.rs",
+]
+tests = [
+  "crates/cards/tests/rules/actions.rs::a_map",
+]
 
 ["111.10t"]
 hash = "715fbb3d8d60"
 status = "implemented"
+code = [
+  "crates/engine/src/token.rs",
+  "crates/engine/src/token.rs::def",
+]
+tests = [
+  "crates/cards/tests/rules/keeping.rs::junk",
+  "crates/cards/tests/rules/keeping.rs::junk_from_yesterday",
+]
 
 ["111.10u"]
 hash = "2ca8f2b15d51"
 status = "implemented"
+code = [
+  "crates/engine/src/token.rs",
+]
+tests = [
+  "crates/cards/tests/rules/tokens.rs::lander",
+]
 
 ["111.10v"]
 hash = "0e3d00671ded"
 status = "implemented"
+code = [
+  "crates/engine/src/token.rs",
+]
+tests = [
+  "crates/cards/tests/rules/tokens.rs::mutagen",
+]
 
 ["111.10w"]
 hash = "ffa49c4882b9"
 status = "implemented"
+code = [
+  "crates/engine/src/token.rs",
+  "crates/engine/src/token.rs::def",
+]
+tests = [
+  "crates/cards/tests/rules/odds.rs::vibranium",
+]
 
 ["111.10x"]
 hash = "fb472003d480"
 status = "implemented"
+code = [
+  "crates/engine/src/token.rs",
+]
+tests = [
+  "crates/cards/tests/rules/tokens.rs::heartwood_tokens_enter_tapped",
+]
 
 ["111.11"]
 hash = "1ef1391efbf1"
 status = "implemented"
+code = [
+  "crates/engine/src/names.rs::oracle",
+  "crates/engine/src/resolve.rs::tokens_of",
+  "crates/engine/src/token.rs",
+]
+tests = [
+  "crates/cards/tests/rules/card_parts.rs::a_token_with_the_name_of_a_card",
+]
 examples = [
-  { hash = "068f75794fac", tests = [] },
+  { hash = "068f75794fac", tests = ["crates/cards/tests/rules/card_parts.rs::a_token_with_the_name_of_a_card"] },
 ]
 
 ["111.12"]
 hash = "5d4a11013202"
 status = "implemented"
+code = [
+  "crates/engine/src/token.rs",
+]
+tests = [
+  "crates/cards/tests/rules/copies.rs::a_copy_of_nothing",
+  "crates/cards/tests/rules/copies.rs::heat_shimmer_and_second_harvest",
+  "crates/cards/tests/rules/copies.rs::kiki_jiki",
+  "crates/cards/tests/rules/examples.rs::mimic_vat",
+]
 examples = [
-  { hash = "f07475167f12", tests = [] },
+  { hash = "f07475167f12", tests = ["crates/cards/tests/rules/examples.rs::mimic_vat"] },
 ]
 
 ["111.13"]
 hash = "e9b594bd4885"
 status = "implemented"
+code = [
+  "crates/engine/src/event.rs::move_object",
+  "crates/engine/src/merged.rs::merge",
+]
+tests = [
+  "crates/cards/tests/rules/halves.rs::copies_of_rooms",
+  "crates/cards/tests/rules/tokens.rs::a_copy_of_a_permanent_spell",
+]
