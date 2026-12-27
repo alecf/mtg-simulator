@@ -178,7 +178,7 @@ def dangling(ron: str) -> list[str]:
     for used, made in (
         (
             "Slot",
-            r'\b(?:slot|other|into|winners|as|called|dealt|excess|all|optional): "{}"'
+            r'\b(?:slot|other|into|winners|as|called|dealt|excess|all|optional): (?:Some\()?"{}"'
             r'|(?:ChooseOpponent|ThisWay)\("{}"\)|Vote\(Words\([^)]*"{}"',
         ),
         ("Linked", r'Link\("{}"\)|link: "{}"'),
@@ -188,6 +188,8 @@ def dangling(ron: str) -> list[str]:
                 continue
             if name == "it" and ("Rules(each: " in ron or "NextSpell(" in ron):
                 continue  # Each of them, or that spell, in the rules for it.
+            if name == "it" and re.search(r"\b(?:Attack|Block)Cost\(", ron):
+                continue  # The creature whose controller pays.
             if name in GIVEN:
                 continue
             if name == "it" and re.search(r"\b(?:Boost|Base|Most)\(", ron):
