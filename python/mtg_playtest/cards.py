@@ -11,7 +11,7 @@ mtg-cards check [NAME... | --changed REF]   every check of new or of these cards
 mtg-cards check --all           only the tests of every card, after a change to the engine
 mtg-cards status                how many there are, and what needs more from the engine
 mtg-cards coverage              try the parser on every card there is
-mtg-cards pool [--save | --diff | --why WORDS | --write]   what a change to the parser does to all cards
+mtg-cards pool [--save | --diff | --why WORDS | --write]   what a change to the parser does to every card
 mtg-cards import                add every card that the parser understands to `library.ron`
 """
 
