@@ -6575,7 +6575,7 @@ class Parser:
             out.append(f"{said[0]} {said[n - 1]}")
         words = {name, first, "The", "Space", *self.subtypes, *(k.capitalize() for k in PLAIN)}
         # The type of a planeswalker is its name as well.
-        words -= {said[0]} & set(self.subtypes) if walker and n > 1 else set()
+        words -= {said[0]} & set(self.subtypes) if walker and len(said) > 1 else set()
         # Not the beginning of another name.
         more = r"(?! (?:(?:of|the|and) )?(?:the )?[A-Z])"
         before, after = OTHER_USE
