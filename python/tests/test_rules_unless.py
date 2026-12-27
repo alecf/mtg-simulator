@@ -47,7 +47,7 @@ def meaning(text: str, types: str = "Sorcery") -> str:
             "Not(Among(Host(This)))",
         ),
         (  # Not whoever controls the token, which there is only if they don't pay.
-            "Whenever a creature an opponent controls attacks, create a 3/3 red Ogre creature token "
+            "Whenever a creature an opponent controls attacks, create a 3/3 red Goblin creature token "
             "unless that creature's controller pays {3}.",
             "Enchantment",
             'MayPay(who: Controller(Triggering), cost: [Mana("{3}")], or_else: [Create(',
