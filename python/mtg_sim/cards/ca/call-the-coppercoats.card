@@ -1,0 +1,19 @@
+// Call the Coppercoats | ab20d2b0
+// untested: several opponents can't be tried
+(name: "Call the Coppercoats", mana_cost: "{2}{W}", types: [Instant], abilities: [CostChange(of: This, by: More([Mana("{1}{W}")]), times: Sum([Targets, N(-1)])), Spell(targets: [(what: [Opponent], min: N(0), max: N(99))], effects: [Create(count: Count(All([Type(Creature), ControlledBy(Target(0))])), token: New(colors: [White], types: [Creature], subtypes: ["Human", "Soldier"], power: N(1), toughness: N(1)))])])
+
+- three creatures
+me: Memnite
+opp: Hill Giant; Hill Giant; Memnite; Mind Stone
+me hand: Call the Coppercoats
+cast Call the Coppercoats -> opp
+= me board Human Soldier; Human Soldier; Human Soldier; Memnite
+= Human Soldier 1/1
+= Human Soldier is white
+= me untapped 17
+
+- nobody
+opp: Hill Giant
+me hand: Call the Coppercoats
+cast Call the Coppercoats -> none
+= me board none

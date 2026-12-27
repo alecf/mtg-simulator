@@ -1,0 +1,19 @@
+// Folio of Fancies | a21a8688
+(name: "Folio of Fancies", mana_cost: "{1}{U}", types: [Artifact], subtypes: ["Book"], abilities: [HandSize(who: Players, to: Unlimited), Activated(cost: [Mana("{X}{X}"), Tap], body: (effects: [Draw(who: Players, count: X)])), Activated(cost: [Mana("{2}{U}"), Tap], body: (effects: [ForEach(what: Opponents, slot: "they", do: [Mill(who: Slot("they"), count: HandSize(Slot("they")))])]))])
+
+- their hand
+me: Folio of Fancies
+me hand: Shock; Shock; Shock
+opp hand: Shock; Shock
+activate Folio of Fancies #2
+= opp library 28
+= me library 30
+= me untapped 17
+
+- everybody keeps all
+me: Folio of Fancies
+me hand: 9 Shock
+opp hand: 9 Shock
+to my main
+= me hand 9 Shock; Wastes
+= opp hand 9 Shock; Wastes

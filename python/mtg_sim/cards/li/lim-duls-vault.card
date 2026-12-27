@@ -1,0 +1,19 @@
+// Lim-Dûl's Vault | 93c471f1
+// untested: without the first `Remember` it never ends; everything else was left out by hand, and a test failed each time
+(name: "Lim-Dûl's Vault", mana_cost: "{U}{B}", types: [Instant], abilities: [Spell(effects: [Note(what: Top(count: N(5)), slot: "top"), Reveal(what: Slot("top"), to: You), Process(does: [Remember(slot: "again", value: N(0)), MayPay(cost: [Life(N(1))], then: [Remember(slot: "again", value: N(1)), Move(what: Slot("top"), to: Library, bottom: true), Note(what: Top(count: N(5)), slot: "top"), Reveal(what: Slot("top"), to: You)])], again: Compare(Stored("again"), Eq, N(1))), Shuffle(except: Slot("top")), Choose(from: [In(Library), Among(Slot("top"))], min: Count(Slot("top")), max: Count(Slot("top")), ordered: true, slot: "order"), Arrange(Slot("order"))])])
+
+- twice
+me hand: Lim-Dûl's Vault
+me library: Shock; Shock; Shock; Shock; Shock; Hill Giant; Hill Giant; Hill Giant; Hill Giant; Hill Giant; Memnite; Ornithopter; Divination; Craw Wurm; Mind Stone; Air Elemental
+cast Lim-Dûl's Vault -> yes; yes; no; Craw Wurm; Memnite; Ornithopter; Divination; Mind Stone
+= me life 18
+= me top Craw Wurm; Memnite; Ornithopter; Divination; Mind Stone
+= me unseen Shock
+= me library 46
+
+- at once
+me hand: Lim-Dûl's Vault
+me library: Memnite; Ornithopter; Divination; Craw Wurm; Mind Stone
+cast Lim-Dûl's Vault -> no; Craw Wurm; Memnite; Ornithopter; Divination; Mind Stone
+= me life 20
+= me top Craw Wurm; Memnite; Ornithopter; Divination; Mind Stone

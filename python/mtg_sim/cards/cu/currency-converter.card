@@ -1,0 +1,26 @@
+// Currency Converter | 2beb8e0e
+(name: "Currency Converter", mana_cost: "{1}", types: [Artifact], abilities: [Triggered(when: Discards(who: You), body: (effects: [May(then: [Move(what: Those(Now(Triggering), [In(Graveyard)]), to: Exile, slot: "it"), Link("it")])])), Activated(cost: [Mana("{2}"), Tap], body: (effects: [Draw(who: You), Discard(who: You)])), Activated(cost: [Tap], body: (effects: [Choose(from: [In(Exile), Among(Linked("it"))], slot: "one"), Move(what: Slot("one"), to: Graveyard, slot: "it 2"), If(cond: Is(Slot("it 2"), [Type(Land)]), then: [Create(token: Named(Treasure))]), If(cond: Is(Slot("it 2"), [Not(Type(Land))]), then: [Create(token: New(colors: [Black], types: [Creature], subtypes: ["Rogue"], power: N(2), toughness: N(2)))])]))])
+
+- a land and another
+me: Currency Converter; Merfolk Looter; Merfolk Looter
+me hand: Forest; Shock
+activate Merfolk Looter -> Forest; yes
+activate Merfolk Looter -> Shock; yes
+= me exile Forest; Shock
+activate Currency Converter #2 -> Shock
+= me graveyard Shock
+= me board Currency Converter; Merfolk Looter; Merfolk Looter; Rogue
+= Rogue 2/2
+= Rogue is black
+to my main
+activate Currency Converter #2
+= me board Currency Converter; Merfolk Looter; Merfolk Looter; Rogue; Treasure
+= me graveyard Forest; Shock
+
+- declined
+me: Currency Converter; Merfolk Looter
+me hand: Shock
+activate Merfolk Looter -> Shock; no
+= me graveyard Shock
+activate Currency Converter #2
+= me board Currency Converter; Merfolk Looter
