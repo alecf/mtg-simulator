@@ -210,8 +210,10 @@ KEPT = 'Note(what: Each([Slot("kept"), Slot("foe\'s")]), slot: "kept")'
 SIDES = {
     "Each friend discards all cards from their hand, then draws that many cards plus one": [
         # All discard before anybody draws. [CR 101.4]
-        'Discard(who: Slot("friends"), count: HandSize(Slot("them")), slot: "gone")',
-        'Draw(who: Slot("friends"), count: Sum([Count(Those(Slot("gone"), [OwnedBy(Slot("them"))])), N(1)]))',
+        'Note(what: All([In(Hand), OwnedBy(Slot("friends"))]), slot: "held")',
+        'Discard(who: Slot("friends"), these: Slot("held"))',
+        'ForEach(what: Slot("friends"), slot: "each", do: ['
+        'Draw(who: Slot("each"), count: Sum([Count(Those(Slot("held"), [OwnedBy(Slot("each"))])), N(1)]))])',
     ],
     "~ deals damage to each foe equal to the number of cards in their hand": [
         'Damage(to: Slot("foes"), amount: HandSize(Slot("them")))'
@@ -219,10 +221,6 @@ SIDES = {
     "Each foe chooses one untapped creature they control, then taps the rest": [
         f'ForEach(what: Slot("foes"), slot: "each", do: [{theirs("foe", "Untapped")}, {KEPT}])',
         'Tap(All([Type(Creature), ControlledBy(Slot("foes")), Not(Among(Slot("kept")))]))',
-    ],
-    "Each friend creates a token that's a copy of a creature they control": [
-        f'ForEach(what: Slot("friends"), slot: "each", do: [{theirs("friend")}, '
-        'Create(who: Slot("each"), token: CopyOf(of: Slot("friend\'s")))])'
     ],
     "Each foe returns a creature they control to its owner's hand": [
         f'ForEach(what: Slot("foes"), slot: "each", do: [{theirs("foe")}, {KEPT}])',

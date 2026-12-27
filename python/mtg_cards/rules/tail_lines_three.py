@@ -754,9 +754,10 @@ CLAUSES |= {
         [],
         [
             'Note(what: All([Not(Type(Land))]), slot: "those")',
+            'Note(what: All([Not(Type(Land)), Not(Token), ControlledBy(You)]), slot: "mine")',
             'Move(what: Slot("those"), to: Hand)',
-            'ThisWay("those")',
-            'If(cond: Compare(Count(Those(Slot("those"), [Not(Token), ControlledBy(You)])), Ge, N(4)), then: ['
+            # A commander may have gone to the command zone instead. [CR 614.6, 903.9b]
+            'If(cond: Compare(Count(Those(Now(Slot("mine")), [In(Hand)])), Ge, N(4)), then: ['
             f'Choose(from: [{YOUR_HAND}, OneOf([{PERMANENT}])], min: N(0), slot: "it"), '
             f"Move(what: {IT}, to: Battlefield)])",
         ],
