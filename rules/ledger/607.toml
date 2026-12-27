@@ -138,6 +138,9 @@ tests = [
   "crates/cards/tests/rules/leftovers.rs::garth_chooses_each_name_once",
   "crates/cards/tests/rules/making.rs::cavern_of_souls",
   "crates/cards/tests/rules/phasing.rs::shimmer",
+  "python/tests/test_rules_statics.py::test_an_anchor_word",
+  "python/tests/test_rules_statics.py::test_creatures_of_the_chosen_type",
+  "python/tests/test_rules_statics.py::test_the_chosen_player",
 ]
 
 ["607.2e"]
