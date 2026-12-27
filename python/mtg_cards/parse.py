@@ -61,7 +61,7 @@ SPELL_TYPES = TYPES | {"instant": "Type(Instant)", "sorcery": "Type(Sorcery)"}
 SUPERTYPES = {"legendary": "Legendary", "basic": "Basic", "snow": "Snow"}
 CARD_TYPES = {
     *("Creature", "Artifact", "Enchantment", "Land", "Planeswalker", "Instant", "Sorcery"),
-    "Kindred", "Battle",
+    "Kindred", "Battle", "Conspiracy",
 }  # fmt: skip
 
 #: Keywords that are one word in the format.
@@ -377,9 +377,12 @@ class Text:
     last: set[str] | None = None
     #: The objects that the last effect was about, if they are all of a kind.
     they: str | None = None
-    #: How often a keyword was chosen, and whether "the chosen color" is one that was just chosen.
+    #: How often a keyword was chosen.
     choices: int = 0
-    chosen_color: bool = False
+    #: The slots of the words that this has chosen: "color", "type".
+    chose: list[str] = field(default_factory=list)
+    #: What else has been decided, and where that is: {"roll": "one"} once a die has been rolled.
+    notes: dict[str, str] = field(default_factory=dict)
     #: What it triggers on, if it does.
     when: str = ""
     #: The cards that were looked at, found, or moved: see `rules/library.py`.
@@ -389,9 +392,26 @@ class Text:
 
     # ---- What things are ----
 
+    def chosen(self, word: str, that: bool = False) -> str:
+        """The slot of "the chosen type", which this text chose, or the card as it entered. With
+        `that`, it is "that type", which has to be from this text. [CR 607.2d]"""
+        slot = word.rpartition(" ")[2]
+        here = [c for c in self.chose if c.rpartition(" ")[2] == slot]
+        if not here and not that:
+            here = [c for c in self.cards.chosen_entering() if c.rpartition(" ")[2] == slot]
+        # "The chosen creature type" could be one of several.
+        if " " in word:
+            here = [c for c in here if c == word or (slot == "type" and c.endswith(word))]
+        if len(here) != 1:
+            raise Refused(f"the chosen {word}")
+        return slot
+
     @open_to_more
     def filters(self, phrase: str, zone: str | None = None) -> list[str]:
         """What a description means: "nonblack creature you control"."""
+        if m := re.fullmatch(CHOSEN, phrase.strip()):
+            one = f'Chosen("{self.chosen(m[4], m[3] != "the chosen")}")'
+            return [*self.filters(m[1] + m[5], zone), f"Not({one})" if m[2] else one]
         out: list[str] = []
         creatures: list[list[str]] = []
         p = phrase.strip()
@@ -850,6 +870,9 @@ class Text:
                         found = f(state, m)
                     except Refused:
                         continue
+                    if len(found) == 1 and found[0].startswith(("May(", "MayPay(", "If(")):
+                        # Perhaps nothing was decided.
+                        state.notes = {k: v for k, v in state.notes.items() if k in self.notes}
                     self.__dict__.update(state.__dict__)
                     return found
         raise Refused(f"clause {text!r}")
@@ -863,7 +886,28 @@ class Text:
         targets = f"targets: {listing(self.targets)}, " if self.targets else ""
         return f"({targets}effects: {listing(effects)})"
 
+    def results(self, head: str, rows: list[str]) -> list[str]:
+        """What a result table does, after what is before it. [CR 706.3]"""
+        found, out = self.effects(head), []
+        if self.notes.get("roll") != "one":
+            raise Refused(f"what is rolled: {head!r}")
+        after = deepcopy(self)
+        for row in rows:
+            m = ROW.fullmatch(row)
+            if not m:
+                raise Refused(f"result {row!r}")
+            t = deepcopy(after)
+            # A row can have targets, which are chosen whatever the result will be.
+            t.targets, t.players = deepcopy(self.targets), deepcopy(self.players)
+            to = "" if m[3] else f"to: {m[2] or m[1]}, "
+            out.append(f"(from: {m[1]}, {to}does: {listing(t.effects(m[4]))})")
+            self.targets, self.players = t.targets, t.players
+            self.used_x |= t.used_x
+        return [*found, f'Table(of: Stored("roll"), rows: {listing(out)})']
+
     def modal(self, head: str, options: list[str]) -> str:
+        if all(ROW.fullmatch(o) for o in options):
+            return self.finish(self.results(head, options))
         limits = self.how_many_modes(head, len(options))
         if "by: " in limits:
             self.that_player = 'Slot("chooser")'
@@ -1998,6 +2042,9 @@ class Text:
     def spell_cast(self, p: str) -> list[str]:
         """Which spell: "a red spell from your graveyard that targets ~"."""
         what: list[str] = []
+        if m := re.fullmatch(CHOSEN, p):
+            one = f'Chosen("{self.chosen(m[4], m[3] != "the chosen")}")'
+            return [*self.spell_cast(m[1] + m[5]), f"Not({one})" if m[2] else one]
         if m := re.fullmatch(r"(.+?) that targets (~|you|an? .+)", p):
             p = m[1]
             if m[2] == "~":
@@ -2263,6 +2310,12 @@ def compare(name: str) -> Callable[[re.Match[str]], list[str]]:
     return meaning
 
 
+#: "Creatures [of the chosen type] you control", with what is before and after it.
+CHOSEN = (
+    r"(.+?)(?: (?:of|(that (?:aren't|isn't) of)|that (?:are|is) of) (the chosen|that) "
+    r"((?:creature |land )?type|color))(| .+)"
+)
+
 SUFFIXES: list[tuple[str, Any]] = [
     (r"you control", ["ControlledBy(You)"]),
     (r"you don't control", ["Not(ControlledBy(You))"]),
@@ -2313,11 +2366,17 @@ def damage(t: Text, m: re.Match[str]) -> list[str]:
 def damage_equal(t: Text, m: re.Match[str]) -> list[str]:
     if m[1] == "it" and t.it != "This":
         raise Refused("what deals damage")
-    to = recipient(t, m[3])
     value = m[2] or m[4]
     if value.startswith("its "):
         raise Refused("whose power")
-    return [f"Damage(to: {to}, amount: {t.value(value)})"]
+    amount = None
+    if re.search(r"\bit\b", value) and m[1] == "~" and not t.targets:
+        # "~ deals damage equal to the number of counters on it to target creature".
+        state = deepcopy(t)
+        state.it = "This"
+        amount = state.value(value)
+    to = recipient(t, m[3])
+    return [f"Damage(to: {to}, amount: {amount or t.value(value)})"]
 
 
 def recipient(t: Text, p: str) -> str:
@@ -3028,7 +3087,12 @@ def conditional(t: Text, m: re.Match[str]) -> list[str]:
     if ". " in m[2] or re.search(r"\binstead\b", m[2]):
         raise Refused(m[2])
     cond, before = t.condition(m[1]), len(t.targets)
+    unclear = t.unclear
+    if re.match(r"~ (?:is|has|isn't|doesn't)\b", m[1]) and not (t.targets or t.spell):
+        # "It" is not something that was made before.
+        t.made, t.it, t.unclear = None, "This", False
     then = t.effects(spell_does(t, m[1], m[2]) + ".")
+    t.unclear |= unclear
     if said := paid(m[1]):
         # Those are chosen only if it was paid. [CR 702.33g, 702.174m, 702.194c]
         if t.spell:
@@ -3124,6 +3188,10 @@ def in_order(line: str) -> str:
     return " ".join(out)
 
 
+#: "10—19 | [effect]", or "15+ | [effect]".
+ROW = re.compile(r"(\d+)(?:[—–-](\d+)|(\+))? (?:\||—) (.+)")
+
+
 def lines_of(text: str) -> list[str]:
     """The abilities, each with its modes, which are written the same for all keywords."""
     text = re.sub(
@@ -3141,7 +3209,7 @@ def lines_of(text: str) -> list[str]:
     lines: list[str] = []
     for line in filter(None, (x.strip() for x in text.split("\n"))):
         # Modes belong to what is before them.
-        if line.startswith("•") and lines:
+        if (line.startswith("•") or ROW.fullmatch(line)) and lines:
             lines[-1] += "\n" + line
         else:
             lines.append(line)
@@ -4279,6 +4347,8 @@ def quoted(t: Text, text: str, own: bool = False) -> list[str]:
     text = re.sub(r"\b[Tt]his token\b", "~", text)
     if not own and re.search(r"\b(?:enchanted|equipped|fortified)\b", text, re.I):
         raise Refused(f"attached to what: {text!r}")
+    if "the chosen " in text and "choose " not in text:
+        raise Refused("what something else chose")  # What has the ability has chosen nothing.
     # A draft can't have holes in the middle of a line.
     cards = copy(t.cards)
     cards.holes = None
@@ -4316,7 +4386,8 @@ def abilities_in(t: Text, text: str, own: bool = False) -> list[str]:
             out.append(f"Named(word: {word}, cost: {listing(['ManaCostOf(of: This)', *more])})")
         elif item == "protection from everything":
             out.append("Named(word: Protection)")
-        elif item == "protection from the chosen color" and t.chosen_color:
+        elif item == "protection from the chosen color" and t.chose:
+            t.chosen("color")
             out.append(CHOSEN_COLOR)
         elif item == "protection from the color of your choice":
             raise Refused(item)  # See `choices`.
@@ -4341,6 +4412,13 @@ def say(t: Text, text: str, *, own: bool = False, value: str | None = None) -> S
         one_thing(t, show(piece, quotes), out, own, value)
     # What it loses goes first: "loses all other abilities" isn't about what it gets here.
     out.does.sort(key=lambda d: not d.startswith("Lose"))
+    # Only what a card or a token has by itself defines a characteristic. [CR 604.3a]
+    out.does = [
+        d.replace("Defines([Base(", "Static(what: [This], does: [Base(")
+        if "Create(" not in d
+        else d
+        for d in out.does
+    ]
     return out
 
 
@@ -4473,6 +4551,11 @@ def being(t: Text, p: str, own: bool, number_of: Callable[[str], str]) -> list[s
         also = ""
     if re.fullmatch(EVERY_TYPE, shown):
         return ["EverySubtype(Creature)"]
+    if m := re.fullmatch(r"(the chosen|that) ((?:creature |land )?type|color)", shown):
+        slot = t.chosen(m[2], m[1] == "that")
+        if keep and (also == "colors") != (slot == "color"):
+            raise Refused(p)
+        return [f'Chosen{slot.title()}(slot: "{slot}"{", keep: true" if keep else ""})']
     if shown == "all colors" and not keep:
         return [f"Colors(colors: {listing(COLORS.values())})"]
     still = re.fullmatch(
@@ -4747,16 +4830,6 @@ def choices(t: Text, m: re.Match[str]) -> list[str]:
     ]
 
 
-@rule(
-    r"choose a color\. (.+ gains? protection from the chosen color(?: and [a-z ]+)? until end of turn)"
-)
-def chosen_color(t: Text, m: re.Match[str]) -> list[str]:
-    t.chosen_color = True
-    found = t.effects(m[1] + ".")
-    t.chosen_color = False
-    return ['ChooseWord(from: Any(Color), slot: "color")', *found]
-
-
 @rule(r"return it to the battlefield( tapped)? under (its owner's|your) control")
 def back_again(t: Text, m: re.Match[str]) -> list[str]:
     """What died comes back."""
@@ -5017,7 +5090,7 @@ def asked(t: Text, p: str) -> str | None:
     if ref == "Host(This)" and t.it:
         # "If enchanted creature is red, tap it."
         t.it = ref
-    elif m[1] == "~" and t.it == "Triggering":
+    elif m[1] == "~" and (t.it == "Triggering" or not (t.it or t.targets or t.spell)):
         # "If ~ isn't a creature, it becomes one", which isn't about what the event was about.
         t.it = "This"
     negate = m[2] in ("isn't", "doesn't have") or bool(m[4])
@@ -5286,6 +5359,8 @@ def clear_it(effect: str) -> bool:
     if not first:
         return True
     before = effect[: first.start()]
+    if re.fullmatch(r"(?:Transform|Untap|Tap) ~, then \w+ |Put an? \S+ counter on ~\. .*", before):
+        return first[0] == "it"
     named = re.search(
         r"\btarget (?!player|opponent)|^(?:[Cc]reate|[Ss]earch your library for) ", before
     )
@@ -5567,7 +5642,20 @@ def where_any_x(t: Text, m: re.Match[str]) -> list[str]:
     found = t.effects(f"{m[1]}{m[3] or ''}.")
     t.has_x = t.used_x = False
     x = r'(?<![\w"{])X(?![\w"}])'
+    if value != "X":
+        # What is paid as something resolves: "unless its controller pays {X}".
+        found = [s.replace('cost: [Mana("{X}")]', f"cost: [Generic({value})]")
+                 if s.startswith("MayPay(") else s for s in found]  # fmt: skip
+        if "{X}" in str(found) or "{X}" in str(t.targets[before:]):
+            raise Refused(m[0])
     t.targets[before:] = [re.sub(x, value, s) for s in t.targets[before:]]
+    if sum(bool(re.search(x, s)) for s in found) > 1 and not value.startswith("Stored("):
+        # The first of these effects could change what is counted.
+        slot = t.new_slot()
+        return [
+            f'Remember(slot: "{slot}", value: {value})',
+            *(re.sub(x, f'Stored("{slot}")', s) for s in found),
+        ]
     return [re.sub(x, value, s) for s in found]
 
 
@@ -5827,6 +5915,8 @@ def if_done(t: Text, m: re.Match[str]) -> list[str]:
 
 @rule(r"if ([^.]+?), ([^.]+)\. Otherwise, (.+)")
 def otherwise(t: Text, m: re.Match[str]) -> list[str]:
+    if ". Then if " in m[3]:
+        raise Refused("where the other case ends")
     cond = t.condition(m[1])
     other = deepcopy(t)
     then, or_else = t.effects(m[2] + "."), other.effects(m[3] + ".")
@@ -6185,7 +6275,11 @@ class Parser:
         self.name = ""
         #: Why the rule for a line that looks like this one didn't take it.
         self.why: Refused | None = None
+        #: Of a card that melds: the name of the other one.
+        self.melds_with: str | None = None
         self.card_x = self.morph_x = False
+        #: Whether a rule for a line has used the X that the card is cast for.
+        self.x_said = False
 
     def __deepcopy__(self, memo: object) -> Parser:
         # Each `Text` that is tried has one, and copying all the subtypes took most of the time.
@@ -6301,7 +6395,10 @@ class Parser:
             if others and not clear_it(effect):
                 raise Refused("what is it")
             itself = "~" in cost or "this card" in cost
-            named = re.match(r"(?:Until end of turn, )?~ ", effect)
+            named = re.match(
+                r"(?:Until end of turn, )?~ |(?:Transform|Untap|Tap) ~, |Put an? \S+ counter on ~\.",
+                effect,
+            )
             t.it = "This" if "~" in cost or effect.startswith("It ") or (others and named) else None
             if effect.startswith("It ") and not itself:
                 raise Refused("what is it")
@@ -6408,6 +6505,14 @@ class Parser:
             return [f"Enchant({listing(special.get(m[1]) or t.filters(m[1]))})"]
         if m := re.fullmatch(r"~ can't be blocked by (.+)", s):
             return [f"Cant(what: Block(what: {listing(t.filters(m[1]))}, whom: [This]))"]
+        if m := re.fullmatch(
+            r"(.*?)[Ss]pells(?: you cast)? (of the chosen (?:type|color))(?: you cast)? "
+            r"cost (\{\d+\}) (less|more) to cast", s
+        ):  # fmt: skip
+            these = t.spell_cast(f"a {m[1][:1].lower()}{m[1][1:]}spell {m[2]}")
+            yours = "cast_by: You, " if "you cast" in s else ""
+            by = f'Less(mana: "{m[3]}")' if m[4] == "less" else f'More([Mana("{m[3]}")])'
+            return [f"CostChange(of: Spells({yours}what: {listing(these)}), by: {by})"]
         if m := re.fullmatch(r"(.*?)[Ss]pells you cast cost (\{\d+\}) less to cast", s):
             kind = m[1].strip()
             if kind and kind.partition(" ")[0] not in self.subtypes:
@@ -6485,6 +6590,8 @@ class Parser:
                 raise Refused(line)
             small = f'mana_cost: "{m[1]}", power: {m[2]}, toughness: {m[3]}'
             return f"({self.face(c | {'oracle_text': rest})}, other: Prototype({small}))"
+        if c["layout"] == "meld":
+            return self.meld(c)
         kind = LAYOUTS.get(c["layout"])
         if kind is None or len(c.get("card_faces", [])) != 2:
             raise Refused(f"layout {c['layout']}")
@@ -6494,6 +6601,22 @@ class Parser:
         if first["type_line"].endswith("Room"):
             kind = "Room"
         return f"({self.face(first)}, other: {kind}({self.face(second)}))"
+
+    def meld(self, c: Json) -> str:
+        """One of two that meld. The one that says how also says what becomes of them."""
+        if "meld" not in c:
+            raise Refused("what it melds with isn't known")
+        other, result = c["meld"]["with"], c["meld"]["into"]
+        self.melds_with = other
+        try:
+            # The name of what they become can begin like that of this card.
+            into = f" into {result['name']}." if result else "."
+            text = c["oracle_text"].replace(f"meld them{into}", "meld them.")
+            face = self.face(c | {"oracle_text": text})
+        finally:
+            self.melds_with = None
+        into = f", into: ({self.face(result)})" if result else ""
+        return f'({face}, other: Meld(with: "{other}"{into}))'
 
     def draft(self, c: Json) -> Draft:
         """As much of it as is understood, for somebody else to finish. Raises Refused if that
@@ -6647,6 +6770,14 @@ class Parser:
         )
         return text.strip()
 
+    def chosen_entering(self) -> list[str]:
+        """What the card has somebody choose as it enters, or is turned face up: "color"."""
+        found = re.findall(
+            r"^(?:~ enters tapped\. )?As (?:~|it) enters(?: or is turned face up)?, "
+            r"choose an? ((?:creature |basic land |land )?type|color)\b", self.about, re.M
+        )  # fmt: skip
+        return found
+
     def special(self, line: str) -> list[str] | None:
         for pattern, f in LINES:
             if m := pattern.fullmatch(line):
@@ -6673,7 +6804,7 @@ class Parser:
         used_x, at = False, 0
         self.card_x = has_x = has_x or bool(WITH_X.search(text))
         self.morph_x = bool(re.search(r"^(?:Morph|Megamorph|Disguise) \S*\{X\}", text, re.M))
-        turned_x = False
+        turned_x = self.x_said = False
         self.additional: list[str] = []
         for line in lines:
             before = len(out)
@@ -6753,6 +6884,7 @@ class Parser:
             raise Refused("a spell that says nothing")
         if self.holes is not None:
             return [x.replace("OncePaid(", "TimesPaid(") for x in out]
+        used_x |= self.x_said
         if has_x and not used_x and "Keyword(Ravenous)" not in out or self.morph_x and not turned_x:
             raise Refused("X means nothing")
         paid_is_there(out)
@@ -6764,7 +6896,12 @@ class Parser:
     def spell(self, said: list[str], has_x: bool) -> tuple[str, bool]:
         """What it does, and whether that has to do with X."""
         t = Text(self, has_x=has_x, spell=True, paid_for=paid_things(self.additional))
-        if any("\n" in s for s in said):
+        if any("\n" in s and ROW.fullmatch(s.split("\n")[1]) for s in said):
+            parts = [s.split("\n") for s in said]
+            body = t.finish(
+                [e for h, *rows in parts for e in (t.results(h, rows) if rows else t.effects(h))]
+            )
+        elif any("\n" in s for s in said):
             if len(said) > 1:
                 raise Refused("modes and more")
             body = t.modal(*split_modes(said[0]))
