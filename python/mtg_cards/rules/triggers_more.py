@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from contextlib import suppress
 
 from ..parse import (
     COUNTERS,
@@ -84,6 +85,8 @@ def machines(t: Text, m: re.Match[str]) -> list[str]:
 @line_rule(r"((?:When|Whenever) [^.\"]+?) and ((?:when|whenever) [^.\"]+?), (.+)")
 def two_events(p: Parser, m: re.Match[str]) -> list[str]:
     """ "When you cast this spell and whenever ~ attacks": they work in different zones."""
+    with suppress(Refused):
+        return [Text(p).trigger(m[0])]  # A single ability, if one can say it.
     second = re.sub(
         r"^whenever you sacrifice it$|^when you sacrifice it$", "when you sacrifice ~", m[2]
     )
