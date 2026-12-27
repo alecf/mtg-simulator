@@ -1,5 +1,5 @@
 // Powerbalance | 0c29b7bc
-(name: "Powerbalance", mana_cost: "{R}{R}", types: [Enchantment], abilities: [Triggered(when: Casts(who: Opponents), body: (effects: [May(then: [Note(what: Top(), slot: "it"), Reveal(what: Slot("it")), If(cond: Compare(ManaValue(Slot("it")), Eq, ManaValue(Triggering)), then: [CastFree(what: Slot("it"))])])]))])
+(name: "Powerbalance", mana_cost: "{R}{R}", types: [Enchantment], abilities: [Triggered(when: Casts(who: Opponents), body: (effects: [May(then: [Note(what: Top(), slot: "it"), Reveal(what: Slot("it")), CastFree(what: Slot("it"), only: [ManaValue(Eq, ManaValue(Triggering))])])]))])
 
 - the same
 me: Powerbalance
