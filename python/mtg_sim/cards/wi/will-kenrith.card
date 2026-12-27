@@ -1,0 +1,29 @@
+// Will Kenrith | dd21cc18
+(name: "Will Kenrith", mana_cost: "{4}{U}{U}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Will"], loyalty: 4, abilities: [Activated(cost: [Loyalty(N(2))], body: (targets: [(what: [Type(Creature)], min: N(0), max: N(2))], effects: [Lasting(what: Target(0), does: [LoseAbilities, Base(power: N(0), toughness: N(3))], until: NextTurn(You))])), Activated(cost: [Loyalty(N(-2))], body: (targets: [(what: [Player])], effects: [Draw(who: Target(0), count: N(2)), Rules(rules: [CostChange(of: Spells(cast_by: Target(0), what: [OneOf([Type(Instant), Type(Sorcery), Type(Planeswalker)])]), by: Less(mana: "{2}"))], until: NextTurn(You))])), Activated(cost: [Loyalty(N(-8))], body: (targets: [(what: [Player])], effects: [Emblem(who: Target(0), abilities: [Triggered(when: Casts(who: You, what: [OneOf([Type(Instant), Type(Sorcery)])]), body: (effects: [Copy(what: Triggering, new_targets: true)]))])])), Named(word: PartnerWith, what: [Named("Rowan Kenrith")]), DeckRule(CanBeCommander)])
+
+- for them
+me: Will Kenrith (loyalty 4)
+opp hand: Divination; Hill Giant; Divination
+opp lands: 5 Island
+activate Will Kenrith #2 -> opp
+= opp hand 2 Divination; Hill Giant; 2 Wastes
+= Will Kenrith loyalty 2
+to opp main
+opp cast Divination
+= opp untapped 4
+= opp cant cast Hill Giant
+
+- for you, until your next turn
+me: Will Kenrith (loyalty 4)
+me hand: Divination; Lightning Strike; Jace Beleren; Divination; Hill Giant
+me lands: 5 Island; 1 Mountain
+activate Will Kenrith #2 -> me
+cast Divination
+= me untapped 5
+cast Lightning Strike -> opp
+= me untapped 4
+cast Jace Beleren
+= me untapped 2
+to my main
+cast Divination
+= me untapped 3

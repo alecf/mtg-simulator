@@ -1,0 +1,12 @@
+// Kiora, Master of the Depths | 2288f416
+(name: "Kiora, Master of the Depths", mana_cost: "{2}{G}{U}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Kiora"], loyalty: 4, abilities: [Activated(cost: [Loyalty(N(1))], body: (targets: [(what: [Type(Creature)], min: N(0)), (what: [Type(Land)], min: N(0), max: N(1))], effects: [Untap(Each([Target(0), Target(1)]))])), Activated(cost: [Loyalty(N(-2))], body: (effects: [Note(what: Top(count: N(4)), slot: "it"), Reveal(what: Slot("it")), Choose(from: [In(Library), Among(Slot("it")), Type(Creature)], min: N(0), slot: "it 2"), Choose(from: [In(Library), Among(Slot("it")), Type(Land), Not(Among(Slot("it 2")))], min: N(0), slot: "it 3"), Move(what: Each([Slot("it 2"), Slot("it 3")]), to: Hand), Move(what: Those(Slot("it"), [Not(Among(Slot("it 2"))), Not(Among(Slot("it 3")))]), to: Graveyard)])), Activated(cost: [Loyalty(N(-8))], body: (effects: [Emblem(abilities: [Triggered(when: Moves(what: [Type(Creature), ControlledBy(You)], to: Battlefield), body: (targets: [(what: [Type(Creature)])], effects: [May(then: [Fight(Triggering, Target(0))])]))]), Create(count: N(3), token: New(colors: [Blue], types: [Creature], subtypes: ["Octopus"], power: N(8), toughness: N(8)))]))])
+
+- three at once
+me: Kiora, Master of the Depths (loyalty 9)
+opp: Shivan Dragon; Craw Wurm; Serra Angel
+activate Kiora, Master of the Depths #3 -> Shivan Dragon; Craw Wurm; Serra Angel; yes; yes; no
+= opp board Shivan Dragon
+= me count Octopus 3
+= Octopus 8/8
+= Octopus is blue
+= Kiora, Master of the Depths loyalty 1
