@@ -470,6 +470,7 @@ class Text(State):
     provided: list[str] = field(default_factory=list)
     #: "One or more": what happens at once makes it trigger once.
     together: bool = False
+    by_player: bool = False  # What is `together` is so for each player.
     #: Where the ability has to work, if not on the battlefield.
     works_in: str | None = None
     #: Whether what is being read can say that: "if this card is in your graveyard".
@@ -1995,6 +1996,7 @@ class Text(State):
             # What several sources deal to it at once is damage it is dealt once. [CR 603.2c]
             once = " dealt " in event and re.fullmatch(DEALT_ONCE, when) and not t.provided
             extra += "together: true, " if t.together or once else ""
+            extra += "by_player: true, " if t.by_player else ""
             if t.per_turn:
                 if "per_turn" in extra:
                     raise Refused(text)
@@ -2157,7 +2159,7 @@ class Text(State):
         whens = [t.event(part) for t, part in zip(states, parts, strict=True)]
         first = states[0]
         for t in states[1:]:
-            if (t.provided, t.together, t.works_in, t.per_turn, t.moved) != (
+            if t.by_player or (t.provided, t.together, t.works_in, t.per_turn, t.moved) != (
                 first.provided, first.together, first.works_in, first.per_turn, first.moved
             ):  # fmt: skip
                 raise Refused(p)
@@ -2322,6 +2324,8 @@ class Text(State):
                 return f"Sacrifices(who: {who}, what: [This])"
             what = self.some(m[1])
             self.it = None if self.together else "Triggering"
+            if self.together and who != "You":
+                raise Refused(p)  # Once for each player who does it.
             return f"Sacrifices(who: {who}, what: {listing(what)})"
         if m := re.fullmatch(
             r"(discards?|cycles?|cycles? or discards?) (?:(a|another|one or more) (?:(.+) )?cards?|this card)",
@@ -2341,6 +2345,7 @@ class Text(State):
             if m[2] == "another":
                 what.append("Other")
             self.together = m[2] == "one or more"
+            self.by_player = self.together and who != "You"  # Once for each who does it.
             self.it, self.moved = (None if self.together else "Triggering"), True
             f = f", what: {listing(what)}" if what else ""
             # Cycling a card is discarding it. [CR 702.29d]
@@ -3185,7 +3190,7 @@ def fight(t: Text, m: re.Match[str]) -> list[str]:
 @rule(r"sacrifice (~|it|that (?:creature|permanent|artifact|land|enchantment|token))")
 def sacrifice_this(t: Text, m: re.Match[str]) -> list[str]:
     what = t.thing(m[1])
-    if t.moved:
+    if t.moved and (m[1] == "it" or t.it in (None, "This")):
         raise Refused("it has left")
     return [f"Sacrifice(who: You, what: [{'This' if what == 'This' else f'Among({what})'}])"]
 
@@ -7445,6 +7450,9 @@ class Parser(Card):
             r"^(?:~ enters tapped\. )?As (?:~|it) enters(?: or is turned face up)?, "
             r"choose an? ((?:creature |basic land |land )?type|color)\b", self.about, re.M
         )  # fmt: skip
+        # "Choose black or red", "choose Island or Swamp": one of those named.
+        one = r"^As ~ enters, choose (?:([A-Z]\w+)|(?:white|blue|black|red|green))(?:, [\w, ]+?,)? or \w+\."
+        found += ["type" if m[1] else "color" for m in re.finditer(one, self.about, re.M)]
         return found
 
     def special(self, line: str) -> list[str] | None:
