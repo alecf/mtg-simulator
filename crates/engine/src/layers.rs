@@ -14,7 +14,7 @@ use crate::{
     eval::{Paying, Scope},
     event::Event,
     keywords::{self, spelled_out, written},
-    kinds::{Has, Kinds},
+    kinds::Has,
     state::{Game, ObjKind, Object, Step, Zone},
     types::{
         CardType, CardTypes, Color, DEFENSE, Designations, Entity, HONE, LOYALTY, ObjId, PlayerId,
@@ -138,9 +138,11 @@ pub enum Lasts {
     /// Until the end of this player's turn, the first one after this turn number.
     EndOfTurnOf(PlayerId, u32),
     /// [CR 611.2b]
-    While(Condition),
+    While(Box<Condition>),
     /// Until another player than this one controls it. [CR 701.54a]
     TakenFrom(PlayerId),
+    /// Until this card in exile is cast.
+    UntilCast(ObjId),
     /// Until a player planeswalks, or does so away from a plane. [CR 901.11]
     UntilPlaneswalk,
     OnPlane,
@@ -460,17 +462,20 @@ impl Game {
     /// Being double-faced isn't one of these. [CR 712.6d, 707.8, 716.2b, 719.2a, 721.2b]
     /// A copy of something that is another side of a card is that side. [CR 716.3c, 719.3c, 719.3d, 721.3c]
     pub(crate) fn copiable(&self, id: ObjId) -> Chars {
+        let base = (**self.copiable_base(id)).clone();
+        let other = base.other.filter(|s| !s.layout.is_double_faced());
+        Chars { since: 0, designations: Designations::EMPTY, other, ..base }
+    }
+    /// The same but for a few things that copies don't have. Its abilities are all there.
+    pub(crate) fn copiable_base(&self, id: ObjId) -> &Arc<Chars> {
         let o = self.obj(id);
         let whole = self.ordinary_chars(o);
-        let base = match (&o.face_down, &o.copiable) {
+        match (&o.face_down, &o.copiable) {
             (Some(f), _) => &f.chars,
             // Also of a spell that is one half. [CR 709.5b]
             (None, None) if whole.other.as_ref().is_some_and(|s| s.layout == Layout::Room) => whole,
             _ => self.before_status(o),
-        };
-        let base = (**base).clone();
-        let other = base.other.filter(|s| !s.layout.is_double_faced());
-        Chars { since: 0, designations: Designations::EMPTY, other, ..base }
+        }
     }
     /// What a token or another copy is made with, if it is made as a copy of this: both faces if
     /// it is double-faced, with the same one up. `change` is what comes after "except".
@@ -796,9 +801,18 @@ impl Game {
             return 0;
         }
         // Most effects can't depend on another in this layer, whatever that one does.
-        let taken = left.iter().any(|e| e.parts(layer).any(takes_abilities));
+        let takes = |e: &Active| {
+            e.parts(layer).any(|m| match m {
+                // Only that of a basic land takes any. [CR 305.7]
+                Modify::ChosenType { .. } => {
+                    takes_abilities(&self.settle(m, &e.scope(self), e.scope.source))
+                }
+                m => takes_abilities(m),
+            })
+        };
+        let taken = left.iter().any(|e| takes(e));
         let could = |e: &Arc<Active>| {
-            !settled(e) && (taken && e.on.is_none() || fits(e) || could_depend(e, layer))
+            !settled(e) && (taken && e.on.is_none() || fits(e) || could_depend(e, layer, types))
         };
         let free: Vec<_> = left.iter().map(|e| !could(e)).collect();
         if free.iter().all(|f| *f) {
@@ -926,8 +940,12 @@ impl Game {
             Until::NextTurn(r) => who(r).map(Lasts::NextTurnOf),
             Until::AfterUntap(r) => who(r).map(Lasts::AfterUntapOf),
             Until::EndOfNextTurn(r) => who(r).map(|p| Lasts::EndOfTurnOf(p, self.turn.number)),
-            Until::While(c) => self.holds(c, s).then(|| Lasts::While(c.clone())),
+            Until::While(c) => self.holds(c, s).then(|| Lasts::While(Box::new(c.clone()))),
             Until::TakenFrom(r) => who(r).map(Lasts::TakenFrom),
+            Until::CastFromExile(r) => {
+                let is = |o: &ObjId| self.obj(*o).zone == Zone::Exile;
+                self.ref_objects(r, s).into_iter().find(is).map(Lasts::UntilCast)
+            }
             Until::Planeswalk => Some(Lasts::UntilPlaneswalk),
             Until::LeavesPlane => Some(Lasts::OnPlane),
             Until::Forever => Some(Lasts::Forever),
@@ -944,7 +962,7 @@ impl Game {
         let mut out = self.begin_lasting(vec![on], &[does], &Until::Forever, &s);
         for e in &mut out {
             if let Event::Lasting(e) = e {
-                e.lasts = Lasts::While(c.clone());
+                e.lasts = Lasts::While(Box::new(c.clone()));
             }
         }
         out
@@ -1023,9 +1041,6 @@ impl Game {
     }
     /// What abilities give to this spell as it is cast, unless they have. [CR 610.5]
     fn gained_as_cast(&self, spell: ObjId, by: PlayerId) -> Vec<Lasting> {
-        if !self.kinds_at_work().meets(Kinds::these(&[Has::AsCast])) {
-            return vec![];
-        }
         let casting = Scope::new(spell, by).paying(Paying::Cast);
         let gains = self.working(&[Has::AsCast]).filter_map(|w| {
             let Ability::AsCast { of, gain } = w.ability else { return None };
@@ -1389,7 +1404,6 @@ fn takes_abilities(m: &Modify) -> bool {
         Modify::Subtypes { types, keep } => {
             !keep && types.iter().any(|t| t.basic_land_color().is_some())
         }
-        Modify::ChosenType { keep, .. } => !keep,
         _ => false,
     }
 }
@@ -1428,8 +1442,9 @@ fn types_after(now: CardTypes, m: &Modify) -> CardTypes {
     }
 }
 /// Whether what this effect applies to or does, or the condition for it, could be changed by
-/// something applied in this layer. It may say yes for no reason. [CR 613.8a]
-fn could_depend(e: &Active, layer: Layer) -> bool {
+/// something applied in this layer, where `types` says whether anything sets card types. It may
+/// say yes for no reason. [CR 613.8a]
+fn could_depend(e: &Active, layer: Layer, types: bool) -> bool {
     let plain = |m: &Modify| match m {
         Modify::Base { power, toughness } => {
             power.iter().chain(toughness).all(|v| is_fixed(v, layer))
@@ -1444,9 +1459,10 @@ fn could_depend(e: &Active, layer: Layer) -> bool {
         return true;
     }
     let Source::Static(s) = &e.source else { return !e.parts(layer).all(plain) };
+    let same = |f: &Filter| layer == Layer::Type && !types && matches!(f, Filter::Type(_));
     s.only_if.is_some()
         || !e.parts(layer).all(plain)
-        || e.on.is_none() && !s.what.iter().all(|f| is_settled(f, layer))
+        || e.on.is_none() && !s.what.iter().all(|f| same(f) || is_settled(f, layer))
 }
 /// Whether its numbers can't depend on which object it changes. If in doubt, they do.
 fn is_same_for_all(m: &Modify) -> bool {
@@ -1464,8 +1480,13 @@ fn is_one_number(v: &Value) -> bool {
     match v {
         Value::N(_) => true,
         Value::Count(r) | Value::Life(r) | Value::HandSize(r) | Value::CardsIn(_, r) => same(r),
-        Value::Sum(all) | Value::Product(all) => all.iter().all(is_one_number),
-        Value::Times(_, v) | Value::Half { of: v, .. } => is_one_number(v),
+        Value::Sum(all) | Value::Max(all) | Value::Min(all) | Value::Product(all) => {
+            all.iter().all(is_one_number)
+        }
+        Value::If(_, a, b) => is_one_number(a) && is_one_number(b),
+        Value::Times(_, v) | Value::Half { of: v, .. } | Value::Share { of: v, .. } => {
+            is_one_number(v)
+        }
         _ => false,
     }
 }
@@ -1487,14 +1508,22 @@ fn is_one_question(f: &Filter) -> bool {
 fn is_fixed(v: &Value, layer: Layer) -> bool {
     let same = |r: &Ref| match r {
         Ref::All(what) => what.iter().all(|f| is_settled(f, layer)),
+        Ref::Host(h) => **h == Ref::This,
         r => matches!(r, Ref::This | Ref::You | Ref::Team | Ref::Opponents | Ref::Players),
     };
     match v {
         Value::N(_) => true,
         Value::Count(r) | Value::Life(r) | Value::HandSize(r) | Value::CardsIn(_, r) => same(r),
+        Value::Counters(_, r) | Value::AllCounters(r) => same(r),
+        // Names and mana costs. [CR 613.1c]
+        Value::DifferentNames(r) | Value::Devotion { who: r, .. } => layer > Layer::Text && same(r),
+        Value::Party(r) => layer > Layer::Type && same(r),
+        Value::ColorsAmong(r) => layer > Layer::Color && same(r),
         Value::TypesAmong(r) | Value::BasicLandTypes(r) => layer > Layer::Type && same(r),
-        Value::Sum(v) => v.iter().all(|v| is_fixed(v, layer)),
-        Value::Times(_, v) | Value::Half { of: v, .. } => is_fixed(v, layer),
+        Value::Sum(v) | Value::Max(v) | Value::Min(v) => v.iter().all(|v| is_fixed(v, layer)),
+        Value::Times(_, v) | Value::Half { of: v, .. } | Value::Share { of: v, .. } => {
+            is_fixed(v, layer)
+        }
         Value::Product(all) => all.iter().all(|v| is_fixed(v, layer)),
         _ => false,
     }
@@ -1507,12 +1536,18 @@ fn is_settled(f: &Filter, layer: Layer) -> bool {
         }
         Filter::Not(f) => is_settled(f, layer),
         Filter::This | Filter::Other | Filter::In(_) | Filter::Token | Filter::Tapped => true,
-        Filter::Commander => true,
+        Filter::Commander | Filter::Untapped | Filter::HasCounter(_) | Filter::FaceDown => true,
         Filter::Stickered(_) => true,
+        Filter::AttachedTo(v) => v.iter().all(|f| is_settled(f, layer)),
+        Filter::Named(_) => layer > Layer::Text,
+        Filter::Has(_) => layer > Layer::Ability,
         Filter::Topmost(v) => v.iter().all(|f| is_settled(f, layer)),
-        Filter::Among(r) => matches!(r, Ref::Host(h) if **h == Ref::This),
+        Filter::Among(r) => match r {
+            Ref::Host(h) => **h == Ref::This,
+            r => *r == Ref::This,
+        },
         Filter::Type(_) | Filter::Subtype(_) | Filter::Supertype(_) => layer > Layer::Type,
-        Filter::Color(_) => layer > Layer::Color,
+        Filter::Color(_) | Filter::Colorless => layer > Layer::Color,
         Filter::OwnedBy(r) => matches!(r, Ref::You | Ref::Team | Ref::Opponents),
         Filter::ControlledBy(r) => {
             layer > Layer::Control && matches!(r, Ref::You | Ref::Team | Ref::Opponents)

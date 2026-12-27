@@ -26,6 +26,7 @@ tests = [
   "crates/cards/tests/rules/rare_keywords.rs::compleated_and_doubled",
   "crates/cards/tests/rules/replacing.rs::exile_or_library",
   "crates/cards/tests/rules/replacing.rs::twice_as_much_life",
+  "crates/cards/tests/rules/wanted_more.rs::lands_enter_untapped",
   "crates/cards/tests/rules/wanted_too.rs::one_token_of_each",
 ]
 
@@ -96,6 +97,7 @@ tests = [
 hash = "bfceeb79484d"
 status = "implemented"
 code = [
+  "crates/engine/src/replace.rs::applicable",
   "crates/engine/src/replace.rs::replace_all",
 ]
 tests = [

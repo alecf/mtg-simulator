@@ -166,7 +166,7 @@ status = "implemented"
 code = [
   "crates/engine/src/event.rs",
   "crates/engine/src/faces.rs::copied_side",
-  "crates/engine/src/layers.rs::copiable",
+  "crates/engine/src/layers.rs::copiable_base",
   "crates/engine/src/state.rs::before_status",
   "crates/engine/src/view.rs::goes_by_status",
   "crates/engine/src/view.rs::of_card",
