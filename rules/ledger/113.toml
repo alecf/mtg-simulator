@@ -169,10 +169,13 @@ code = [
   "crates/engine/src/announce.rs::usable_by",
   "crates/engine/src/card.rs::def",
   "crates/engine/src/card.rs::hand",
+  "crates/engine/src/card.rs::within",
+  "crates/engine/src/limits.rs::working_among",
 ]
 tests = [
   "crates/cards/tests/rules/commander.rs::abilities_in_the_command_zone",
   "crates/cards/tests/rules/outside.rs::retriever_phoenix",
+  "crates/cards/tests/rules/wanted_costs.rs::less_from_the_command_zone",
   "crates/cards/tests/rules/x.rs::a_trigger_in_the_graveyard",
 ]
 
@@ -190,7 +193,7 @@ tests = [
 hash = "3f92493516d6"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs::within",
+  "crates/engine/src/card.rs::this_one",
   "crates/engine/src/limits.rs::affects",
 ]
 tests = [
@@ -323,6 +326,7 @@ tests = [
 hash = "08dedbe51a4e"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::holds",
   "crates/engine/src/card.rs::you",
   "crates/engine/src/eval.rs",
   "crates/engine/src/observe.rs",
@@ -331,6 +335,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/abilities.rs::activating_an_ability",
   "crates/cards/tests/rules/details.rs::the_source_of_an_ability_on_the_stack",
+  "crates/cards/tests/rules/wanted_costs.rs::abilities_by_their_source",
 ]
 
 ["113.7a"]
@@ -402,6 +407,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/layers.rs::flying_counters",
   "crates/cards/tests/rules/second_look.rs::nothing_devours_food_any_more",
+  "crates/cards/tests/rules/wanted.rs::one_landwalk_is_lost",
 ]
 
 ["113.10c"]

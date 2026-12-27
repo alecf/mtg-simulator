@@ -4,7 +4,7 @@
 //! be written out with serde, so that is how all of them are gone through at once: as a
 //! `Node`, in which each word is recognizable, and back.
 
-use crate::types::{Color, Flag, ObjId, Subtype, SubtypeKind};
+use crate::types::{CardType, Color, Flag, ObjId, Subtype, SubtypeKind};
 use crate::{
     card::{Ability, Body, Filter, Modify, Ref},
     keywords::Written,
@@ -21,6 +21,8 @@ use std::sync::Arc;
 pub enum Word {
     Color(Color),
     Subtype(Subtype),
+    /// Only for "choose a card type": the text of a card isn't changed like that. [CR 205.2a]
+    CardType(CardType),
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
@@ -30,6 +32,8 @@ pub enum WordKind {
     /// Any land type, basic or not.
     LandType,
     CreatureType,
+    /// "Choose a card type". [CR 205.2a]
+    CardType,
 }
 
 impl Word {
@@ -43,6 +47,7 @@ impl Word {
                 .collect(),
             WordKind::LandType => types(SubtypeKind::Land).map(Word::Subtype).collect(),
             WordKind::CreatureType => types(SubtypeKind::Creature).map(Word::Subtype).collect(),
+            WordKind::CardType => CardType::ALL.iter().copied().map(Word::CardType).collect(),
         }
     }
 }
@@ -52,6 +57,7 @@ pub(crate) fn replace<T: Serialize + DeserializeOwned>(t: &T, from: Word, to: Wo
     let node = |w| match w {
         Word::Color(c) => c.serialize(Writer),
         Word::Subtype(s) => s.serialize(Writer),
+        Word::CardType(t) => t.serialize(Writer),
     };
     let written = "everything in an ability can be written";
     let (from, to) = (node(from).expect(written), node(to).expect(written));
