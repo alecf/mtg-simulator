@@ -529,9 +529,8 @@ def together(loop: Node) -> list[Tree]:
         return [loop]
     keys = {k for k, _ in act.fields or []}
     if act.name in FOR_THEM and keys in ({"who", "amount"}, {"who", "to"}):
-        return [
-            Node(act.name, [(k, who if k == "who" else swapped(v, one)) for k, v in act.fields])
-        ]
+        same = [(k, who if k == "who" else swapped(v, one)) for k, v in act.fields or []]
+        return [Node(act.name, same)]
     if act.name != "Discard" or keys - {"who", "count", "slot"}:
         return [loop]
     n = act.get("count") or read("N(1)")
