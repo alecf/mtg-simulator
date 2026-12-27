@@ -469,7 +469,8 @@ SIMPLE = {
     "mentors a creature": "Does(act: Mentor, what: {})",
     "enlists a creature": "Does(act: Enlist, to: {})", "blocks": "Blocks(what: {})",
     "crews a Vehicle": "Does(act: Crew, what: {})", "saddles a Mount": "Does(act: Saddle, what: {})",
-    "becomes crewed": "Does(act: BecomeCrewed, what: {})", "becomes blocked": "BecomesBlocked(what: {})",
+    "becomes crewed": "Does(act: BecomeCrewed, what: {})",
+    "becomes saddled": "Does(act: BecomeSaddled, what: {})", "becomes blocked": "BecomesBlocked(what: {})",
     "is countered": "Countered(what: {})",
 }  # fmt: skip
 
