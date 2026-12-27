@@ -179,7 +179,10 @@ def test_asked_as_the_turn_ends() -> None:
         "mana value 3 or less."
     )
     said = meaning(text, "Creature")
-    assert "when: Step(step: End, whose: Players), body: (effects: [If(cond: Compare(ManaValue(" in said
+    assert (
+        "when: Step(step: End, whose: Players), body: (effects: [If(cond: Compare(ManaValue("
+        in said
+    )
 
 
 def test_the_token_that_was_made_is_attached() -> None:
