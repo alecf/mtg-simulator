@@ -39,7 +39,8 @@ Cards that it refuses are for Claude: `/add-cards "Goblin Guide"` or `/add-cards
 writes and tests them.
 
 With "Use card images" checked, it gets the pictures of your deck's cards from Scryfall for that game: the
-printing in the list, such as `(M10) 146`, or else the oldest one. They are never saved to disk.
+printing in the list, such as `(M10) 146`, or else the oldest one, and the tokens of the same set. They are never
+saved to disk.
 
 ## Contribute cards
 

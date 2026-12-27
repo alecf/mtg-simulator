@@ -71,6 +71,8 @@ class App:
                     s.pick(PLAYER, int(data["index"]))
                 case "attack_all":
                     s.attack_all(PLAYER)
+                case "declare":
+                    s.declare(PLAYER, list(data["pairs"]))
                 case "order_randomly":
                     s.order_randomly(PLAYER)
                 case "undo":
