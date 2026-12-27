@@ -179,13 +179,16 @@ tests = [
 hash = "73bccc82697f"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::you",
   "crates/engine/src/event.rs",
   "crates/engine/src/faces.rs::doors",
   "crates/engine/src/observe.rs",
   "crates/engine/src/state.rs::cast_with",
+  "crates/engine/src/state.rs::unlocked_names",
 ]
 tests = [
   "crates/cards/tests/rules/halves.rs::a_room",
+  "crates/cards/tests/rules/more_ways.rs::doors_and_their_names",
 ]
 
 ["709.5d"]
@@ -213,6 +216,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/halves.rs::a_room",
   "crates/cards/tests/rules/halves.rs::when_to_unlock",
+  "crates/cards/tests/rules/more_ways.rs::unlocking_costs_less",
 ]
 
 ["709.5f"]

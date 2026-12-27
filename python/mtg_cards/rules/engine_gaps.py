@@ -69,10 +69,8 @@ def mutated(t: Text, m: re.Match[str]) -> str:
 
 @line_rule(r"Flashback costs (you|your opponents) pay cost (\{\d+\}) (less|more)\.(?: (.+))?")
 def flashback_costs(p: Parser, m: re.Match[str]) -> list[str]:
-    if m[3] == "less":
-        raise Refused(m[0])  # See `named_costs`.
     who = "You" if m[1] == "you" else "Opponents"
-    by = f'More([Mana("{m[2]}")])'
+    by = f'Less(mana: "{m[2]}")' if m[3] == "less" else f'More([Mana("{m[2]}")])'
     found = [f'CostChange(of: Spells(cast_by: {who}, paid: "Flashback"), by: {by})']
     if not m[4]:
         return found
@@ -111,3 +109,60 @@ def when_time_passes(p: Parser, m: re.Match[str]) -> list[str]:
     body = Text(p).body(m[1][:1].upper() + m[1][1:])
     when = 'CountersRemoved(kind: "time", what: [This], each: true)'
     return [f"Triggered(when: {when}, zone: Exile, body: {body})"]
+
+
+# ---- What special actions cost, and what can't be paid with ----
+
+
+@line_rule(r"Unlock costs you pay cost (\{\d+\}) less\.")
+def unlock_costs(p: Parser, m: re.Match[str]) -> list[str]:
+    return [f'CostChange(of: Special(of: Unlock, by: You), by: Less(mana: "{m[1]}"))']
+
+
+@line_rule(r"Plotting cards from your hand costs (\{\d+\}) less\.")
+def plotting_costs(p: Parser, m: re.Match[str]) -> list[str]:
+    of = "Special(of: Plot, by: You, what: [In(Hand)])"
+    return [f'CostChange(of: {of}, by: Less(mana: "{m[1]}"))']
+
+
+@line_rule(
+    r"Players can't pay life to cast spells or to activate abilities that aren't mana abilities\."
+)
+def no_life_but_for_mana(p: Parser, m: re.Match[str]) -> list[str]:
+    return ["Cant(what: PayWith(life: true, but_mana: true))"]
+
+
+@line_rule(r"You may cast this card from your graveyard using its warp ability\.")
+def warp_again(p: Parser, m: re.Match[str]) -> list[str]:
+    return ["MayCastFrom(zones: [Graveyard], word: Warp)"]
+
+
+# ---- What lands could produce ----
+
+
+@more("filters", r"(lands? your opponents control) that could produce \{([WUBRGC])\}")
+def could_produce(t: Text, m: re.Match[str]) -> list[str]:
+    names = {"W": "White", "U": "Blue", "B": "Black", "R": "Red", "G": "Green", "C": "Colorless"}
+    return [*t.filters(m[1]), f"CouldProduce({names[m[2]]})"]
+
+
+# ---- Counters of any kinds from one ----
+
+
+@more("cost", r"Remove X counters from (an artifact or creature you control)")
+def any_x_counters(t: Text, m: re.Match[str]) -> tuple[list[str], str]:
+    """They can be of several kinds, but are all from the same permanent."""
+    t.has_x = True
+    what = "[OneOf([Type(Artifact), Type(Creature)]), ControlledBy(You)]"
+    cost = f"RemoveCounters(count: X, from: {what}, among: true, single: true)"
+    return [cost], "Battlefield"
+
+
+@more("value", r"the total mana value of other spells you've cast this turn")
+def cast_in_all(t: Text, m: re.Match[str]) -> str:
+    return "HowMuch(when: Casts(who: You, what: [Other]))"
+
+
+@more("filters", r"(lands?) that is snow or could produce \{C\}")
+def snow_or_colorless(t: Text, m: re.Match[str]) -> list[str]:
+    return [*t.filters(m[1]), "OneOf([Supertype(Snow), CouldProduce(Colorless)])"]

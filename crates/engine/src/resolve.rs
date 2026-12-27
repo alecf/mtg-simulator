@@ -6,7 +6,8 @@ use crate::{
     announce::{Permit, targets_of_each, uses_x, ways},
     card::{
         Ability, After, Ballot, Body, Caused, Change, Chosen, Cost, Effect, Effects, Extra,
-        InCombat, Keyword, Modify, Number, Ref, Slot, Triggered, Under, Until, Value, Words,
+        InCombat, Keyword, Modify, Number, PutFaceDown, Ref, Slot, Triggered, Under, Until, Value,
+        Words,
     },
     chance::{Chance, Next},
     decision::{Choice, Kind, Reason},
@@ -196,6 +197,15 @@ impl Run {
     pub(crate) fn source(&self) -> ObjId {
         self.scope.source
     }
+    /// While an instruction is carried out: the one before it in the same list, and the one after it.
+    fn instruction_before(&self) -> Option<&Effect> {
+        let block = self.blocks.last()?;
+        block.effects.get(block.next.checked_sub(2)?)
+    }
+    fn instruction_next(&self) -> Option<&Effect> {
+        let block = self.blocks.last()?;
+        block.effects.get(block.next)
+    }
     /// Remember this for the instructions that are left.
     pub(crate) fn store(&mut self, slot: Slot, what: Vec<Entity>) {
         self.scope.slots.insert(slot, what);
@@ -282,7 +292,15 @@ impl Game {
                 let legal_still = |t: &Entity| {
                     self.is_legal_target(*t, &spec.what, &scope) && self.is_still_theirs(*t, each)
                 };
-                let keep: Vec<bool> = part.targets[i].iter().map(legal_still).collect();
+                let mut keep: Vec<bool> = part.targets[i].iter().map(legal_still).collect();
+                // "Controlled by the same player": if they aren't any more, none of them is legal.
+                if !spec.together.is_empty() && spec.each.is_none() {
+                    let left = part.targets[i].iter().zip(&keep).filter(|x| *x.1);
+                    let left: Vec<_> = left.map(|x| *x.0).collect();
+                    if !self.go_together(&left, &spec.together, &scope) {
+                        keep.fill(false);
+                    }
+                }
                 targeted |= !keep.is_empty();
                 legal |= keep.contains(&true);
                 if keep.contains(&false) {
@@ -990,7 +1008,7 @@ impl Game {
                 self.go_on(f, events);
             }
             // [CR 120.2b, 609.7]
-            Effect::Damage { source, to, amount, excess_to, excess, dealt: whom, total } => {
+            Effect::Damage { source, to, amount, and, excess_to, excess, dealt: whom, total } => {
                 let mut events = vec![];
                 let mut deal = |source, target, amount| {
                     events.push(Event::Damage { source, target, amount, combat: false });
@@ -1005,7 +1023,13 @@ impl Game {
                         own.to_mut().slots.insert("source".into(), vec![source.into()]);
                     }
                     let deathtouch = self.chars(source).has(Keyword::Deathtouch);
-                    for target in self.refs(to, &own) {
+                    let more = and.iter().map(|(to, amount)| (to, amount));
+                    let each = std::iter::once((to, amount)).chain(more);
+                    let each = each.flat_map(|(to, amount)| {
+                        let own = &own;
+                        self.refs(to, own).into_iter().map(move |t| (t, amount))
+                    });
+                    for (target, amount) in each {
                         let mut amount = self.for_them(amount, &own, target).max(0) as u32;
                         // [CR 120.4a]
                         if let (Some(others), Some(o)) = (&elsewhere, target.object())
@@ -1302,7 +1326,7 @@ impl Game {
                         f.scope.slots.insert(slot.clone(), vec![]);
                         let s = &f.scope;
                         let all = self.in_turn_order(self.ref_players(who, s)).into_iter();
-                        let n = |p| self.value(count, s, Some(Entity::Player(p))).max(0) as u32;
+                        let n = |p: PlayerId| self.count_for(count, s, p.into());
                         all.map(|p| (p, n(p), false)).collect::<Vec<_>>()
                     }
                 };
@@ -1471,8 +1495,23 @@ impl Game {
             // As it last was where it was. [CR 608.2h]
             Effect::ThisWay(slot) => {
                 let mut out: Vec<Entity> = vec![];
+                // Only what was done as it was said: what regenerated wasn't destroyed, nor was
+                // something exiled that went elsewhere instead. [CR 614.6, 701.8b, 701.19]
+                let aims = f.scope.slots.remove("#aims");
+                let to = match f.instruction_before() {
+                    Some(Effect::Move { to, .. }) => Some(*to),
+                    _ => None,
+                };
                 for e in &self.committed {
                     let it = match e {
+                        Event::Move(m)
+                            if to.is_some_and(|to| m.to != to)
+                                || aims.as_ref().is_some_and(|v| !v.contains(&m.obj.into())) =>
+                        {
+                            continue;
+                        }
+                        // It was tapped as it regenerated.
+                        Event::Tap { .. } if aims.is_some() => continue,
                         Event::Move(m) => m.obj.into(),
                         Event::Tap { obj, .. }
                         | Event::Untap { obj }
@@ -1495,7 +1534,14 @@ impl Game {
                 };
                 let on_battlefield = |o: &ObjId| self.obj(*o).zone == Zone::Battlefield;
                 let v = self.ref_objects(what, s).into_iter().filter(on_battlefield);
-                let events = v.map(|obj| Event::Destroy { obj, by }).collect();
+                let events: Vec<_> = v.map(|obj| Event::Destroy { obj, by }).collect();
+                if matches!(f.instruction_next(), Some(Effect::ThisWay(_))) {
+                    let aims = events.iter().filter_map(|e| match e {
+                        Event::Destroy { obj, .. } => Some((*obj).into()),
+                        _ => None,
+                    });
+                    f.scope.slots.insert("#aims".into(), aims.collect());
+                }
                 self.go_on(f, events);
             }
             Effect::Move {
@@ -1608,7 +1654,16 @@ impl Game {
             Effect::TurnFaceDown(what) => {
                 let v = self.ref_objects(what, s).into_iter();
                 let events = v.filter(|o| self.can_turn_down(*o));
-                let events = events.map(|obj| Event::TurnFaceDown { obj }).collect();
+                let events = events.map(|obj| Event::TurnFaceDown { obj, being: None }).collect();
+                self.go_on(f, events);
+            }
+            Effect::TurnFaceDownAs { what, being } => {
+                let how = PutFaceDown { being: being.clone(), ..PutFaceDown::default() };
+                let like = self.put_face_down(&how, Zone::Battlefield, s).chars;
+                let v = self.ref_objects(what, s).into_iter();
+                let events = v.filter(|o| self.can_turn_down(*o));
+                let down = |obj| Event::TurnFaceDown { obj, being: Some(like.clone()) };
+                let events = events.map(down).collect();
                 self.go_on(f, events);
             }
             Effect::TurnFaceUp(what) => {
@@ -2216,9 +2271,12 @@ impl Game {
             }
             // [CR 701.17a, 701.17b]
             Effect::Mill { who, count, slot } => {
-                let count = self.count(count, s) as u32;
                 let who = self.ref_players(who, s).into_iter();
-                let events = who.map(|player| Event::Mill { player, count }).collect();
+                let mill = |player: PlayerId| Event::Mill {
+                    player,
+                    count: self.count_for(count, s, player.into()),
+                };
+                let events = who.map(mill).collect();
                 if let Some(slot) = slot {
                     f.scope.slots.remove(slot);
                     f.doing = Doing::Milled(slot.clone());
@@ -2424,7 +2482,7 @@ impl Game {
                 let slot = slot.clone();
                 let mut events = vec![];
                 for on in self.refs(on, s).into_iter().filter(|e| self.can_have_counters(*e)) {
-                    let count = self.value(count, s, Some(on)).max(0) as u32;
+                    let count = self.count_for(count, s, on);
                     events.extend(put_counters(on, kind, count, you));
                 }
                 if let Some(slot) = slot {
@@ -2513,7 +2571,7 @@ impl Game {
                 let to = attached.as_ref().map(|r| self.refs(r, s));
                 let mut events = vec![];
                 for by in self.in_turn_order(self.ref_players(who, s)) {
-                    let count = self.value(count, s, Some(by.into())).max(0) as u32;
+                    let count = self.count_for(count, s, by.into());
                     let with = counters.iter().map(|(k, n)| (k.clone(), self.count(n, s) as u32));
                     let with: Counters = with.filter(|(_, n)| *n > 0).collect();
                     if count == 0 {
@@ -2562,8 +2620,15 @@ impl Game {
                     Extra::Step(step) => vec![*step],
                 };
                 let all = std::iter::repeat_n(what.iter().map(steps), n).flatten();
+                // Before a step that begins a phase, as "after the postcombat main phase" is said.
+                let whole = !what.iter().any(|e| matches!(e, Extra::Step(_)));
                 let event = match after {
-                    After::ThisPhase => Event::AddPhases { phases: all.collect(), with },
+                    After::ThisPhase => {
+                        Event::AddPhases { phases: all.collect(), with, before: None }
+                    }
+                    After::Before(step) if whole => {
+                        Event::AddPhases { phases: all.collect(), with, before: Some(*step) }
+                    }
                     After::ThisStep => {
                         Event::AddSteps { steps: all.flatten().collect(), before: None }
                     }
@@ -2788,8 +2853,15 @@ impl Game {
                 if let (true, Chosen::Named(name)) = (fresh, word) {
                     // Under its own name, so that it isn't chosen again.
                     let number = Some(1);
-                    let e =
-                        Event::Link { obj, given, slot: name, what: vec![], number, word: None };
+                    let e = Event::Link {
+                        obj,
+                        given,
+                        slot: name,
+                        what: vec![],
+                        number,
+                        word: None,
+                        anew: false,
+                    };
                     return self.go_on(f, vec![e]);
                 }
                 self.frames.push(Frame::Run(f));
@@ -3182,11 +3254,12 @@ impl Game {
                 self.go_on(f, vec![Event::CreateDelayed(Box::new(d))]);
             }
             // [CR 607.1, 607.1c, 607.2b, 614.14]
-            Effect::Link(slot) => {
+            Effect::Link(slot) | Effect::LinkAnew(slot) => {
+                let anew = matches!(effect, Effect::LinkAnew(_));
                 let what = s.slots.get(slot).cloned().unwrap_or_default();
                 let (number, word) = (s.numbers.get(slot).copied(), s.words.get(slot).cloned());
                 let (obj, given, slot) = (s.source, s.given, slot.clone());
-                let e = Event::Link { obj, given, slot, what, number, word };
+                let e = Event::Link { obj, given, slot, what, number, word, anew };
                 self.go_on(f, vec![e]);
             }
             // [CR 104.2b, 104.3e]
@@ -3520,7 +3593,7 @@ impl Game {
         s: &Scope,
         so_far: &mut Vec<Entity>,
     ) -> Result<Vec<ObjId>, Box<Kind>> {
-        let Effect::Search { zones, what, max, together, again, .. } = effect else {
+        let Effect::Search { zones, what, max, together, again, up_to, .. } = effect else {
             return Ok(vec![]);
         };
         // What an earlier part of this search has found can't be found again. [CR 701.23h]
@@ -3549,18 +3622,22 @@ impl Game {
                 return Ok(found(so_far));
             }
             let sees = |e: &Entity| e.object().is_some_and(|o| open.contains(&o));
-            let min = usize::from(next.iter().any(sees));
+            let min = usize::from(!up_to && next.iter().any(sees));
             return Err(Box::new(Kind::Select { from: next, min, max: 1, ordered: false }));
         }
         // What everybody can see has to be found, and any card if any will do.
-        let (sure, from) = if open.len() + hidden.len() > max {
+        let (sure, from) = if *up_to || open.len() + hidden.len() > max {
             (vec![], [open, hidden].concat())
         } else {
             (open, hidden)
         };
         let max = (max - sure.len()).min(from.len());
         let in_the_open = from.iter().filter(|o| !self.obj(**o).zone.is_hidden()).count();
-        let min = if what.is_empty() { max } else { in_the_open.min(max) };
+        let min = match up_to {
+            true => 0,
+            false if what.is_empty() => max,
+            false => in_the_open.min(max),
+        };
         if max == 0 {
             return Ok(sure);
         }
@@ -3854,6 +3931,16 @@ impl Game {
         self.value(amount, &s, Some(them))
     }
 
+    /// The same for one of several that get something at once, unless the card has something of
+    /// its own in that slot. [CR 608.2e]
+    fn count_for(&self, amount: &Value, s: &Scope, them: Entity) -> u32 {
+        let n = match s.slots.contains_key("them") {
+            true => self.value(amount, s, Some(them)),
+            false => self.for_them(amount, s, them),
+        };
+        n.max(0) as u32
+    }
+
     /// Add some mana, unless it is none, and go on.
     fn add_mana(&mut self, mut f: Box<Run>, mut events: Vec<Event>) {
         events.retain(|e| !matches!(e, Event::AddMana { mana, .. } if mana.is_empty()));
@@ -4081,6 +4168,13 @@ impl Game {
         }
     }
 
+    /// Whether this could be the only target of a copy of that spell or ability.
+    pub(crate) fn could_be_aimed(&self, spell: ObjId, at: ObjId) -> bool {
+        let Some(announced) = self.obj(spell).announced.as_deref() else { return false };
+        let announced = self.with_current_text(spell, announced);
+        let scope = self.stack_scope(spell, &announced);
+        self.aimed(&Retarget::new(spell, None, scope, Change::New, announced), at.into())
+    }
     /// Whether this could be the only target of a copy, for each time it says "target".
     /// [CR 707.10d, 707.10e]
     fn aimed(&self, r: &Retarget, at: Entity) -> bool {

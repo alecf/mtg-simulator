@@ -367,6 +367,18 @@ def deal(t: Text, source: str, rest: str) -> list[str]:
     if m := re.fullmatch(rf"({QUANTITY}) damage divided as you choose among (.+)", rest):
         n = quantity(t, m[1])
         return [out(aim(t, m[2], divide=n), "Divided")]
+    if m := re.fullmatch(
+        rf"({QUANTITY}) damage divided evenly, rounded down, among (any number of targets)", rest
+    ):
+        # Among those that are still legal as it resolves: nobody divides it. [CR 107.1a, 608.2b]
+        n, to = quantity(t, m[1]), aim(t, m[2])
+        return [out(to, f"Quotient({n}, Count({to}))")]
+    if m := re.fullmatch(
+        r"X damage divided evenly, rounded down, among (all creatures target opponent controls)",
+        rest,
+    ):
+        n, to = quantity(t, "X"), whom(t, m[1].replace("all creatures", "each creature"), source)
+        return [out(to, f"Quotient({n}, Count({to}))")]
     if m := re.fullmatch(rf"({QUANTITY}) damage to (.+?) for each (.+)", rest):
         if m[1] in ("X", "that much"):
             raise Refused(rest)

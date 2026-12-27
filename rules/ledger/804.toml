@@ -16,7 +16,7 @@ tests = [
 hash = "5da93083c36c"
 status = "implemented"
 code = [
-  "crates/engine/src/layers.rs::layer",
+  "crates/engine/src/layers.rs::makes_aura",
   "crates/engine/src/teams.rs::deployable",
   "crates/engine/src/teams.rs::deploying",
 ]
