@@ -82,12 +82,18 @@ def renamed(text: str) -> str:
         old = re.escape(f'Slot("{m[1]}")')
         once = ONCE.format(ANYWHERE if m[2] == "Battlefield" else LAST_KNOWN)
         use = re.compile(rf"(?<!\w)(?:(?P<once>{once}){old}|{old})")
-        new, last, out, found = f"{m[1]} there", end + 1, [], False
+        new, last, out, found, anew = f"{m[1]} there", end + 1, [], False, False
         for lo, hi in afterwards(text, end + 1):
             out.append(text[last:lo])
             part, done = text[lo:hi], 0
-            if f'slot: "{m[1]}"' in part and use.search(part):
-                raise Refused(f"which {m[1]!r}")
+            if (named := part.find(f'slot: "{m[1]}"')) >= 0 or anew:
+                first = use.search(part)
+                if first and (anew or first.start() < named):
+                    raise Refused(f"which {m[1]!r}")
+                anew = True  # From here on it is something else.
+                out.append(part)
+                last = hi
+                continue
             for u in use.finditer(part):
                 if not u["once"]:
                     out += [part[done : u.start()], f'Slot("{new}")']

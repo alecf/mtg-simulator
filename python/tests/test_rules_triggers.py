@@ -301,8 +301,6 @@ def test_for_later(text: str, expected: str) -> None:
 @pytest.mark.parametrize(
     "text",
     [
-        # Until the next turn, which a delayed ability can't be told.
-        "Until your next turn, whenever a creature attacks you, draw a card.",
         # Which of the two dies?
         "Target creature you control fights target creature you don't control. "
         "When that creature dies this turn, draw a card.",
