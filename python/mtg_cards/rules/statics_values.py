@@ -105,7 +105,7 @@ def in_exile(t: Text, m: re.Match[str], zone: str | None) -> list[str]:
 def defending_controls(t: Text, m: re.Match[str], zone: str | None) -> list[str]:
     if t.spell:
         raise Refused("which one is defending")
-    return [*t.filters(m[1], zone), "ControlledBy(Defender)"]
+    return [*t.filters(m[1], zone), f"ControlledBy({t.player('defending player')})"]
 
 
 @more("filters", r"(.+?) on the battlefield(?: (with .+))?")
@@ -168,22 +168,6 @@ def plus(t: Text, m: re.Match[str]) -> str:
 def plus_after(t: Text, m: re.Match[str]) -> str:
     rest = number(m[2]) if not m[2].startswith("the ") else t.value(m[2])
     return f"Sum([{t.value(m[1])}, {rest}])"
-
-
-@more("value", r"(\d+|.*life total) minus (.+)")
-def minus(t: Text, m: re.Match[str]) -> str:
-    first = f"N({m[1]})" if m[1].isdigit() else t.value(m[1])
-    return f"Sum([{first}, Times(-1, {t.value(m[2])})])"
-
-
-@more("value", r"twice (.+)")
-def twice(t: Text, m: re.Match[str]) -> str:
-    return f"Times(2, {t.value(m[1])})"
-
-
-@more("value", r"half (.+), rounded (up|down)")
-def half(t: Text, m: re.Match[str]) -> str:
-    return f"Half(of: {t.value(m[1])}{', up: true' if m[2] == 'up' else ''})"
 
 
 @more("value", r"your life total")
