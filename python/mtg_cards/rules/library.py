@@ -322,6 +322,10 @@ def exiled_before(t: Text, p: str) -> Cards | None:
 
 def brought_up(t: Text, p: str) -> Cards | None:
     s = seen(t)
+    all_of_them = re.fullmatch(r"all (?:the )?(.+ cards) revealed this way", p)
+    if all_of_them and t.notes.get("revealed until") == all_of_them[1]:
+        # "Until you reveal two creature cards": those are all there are among them.
+        return s.one
     if REST.fullmatch(p):
         return rest_of(t)
     if m := ONE.fullmatch(p):
@@ -622,7 +626,7 @@ def named(t: Text, p: str) -> str:
 def kind_of(t: Text, p: str) -> list[str]:
     """What "green creature cards with mana value X or less" are like. Without an article."""
     # In "a land card or a card with {X} in its mana cost", only the second one is with that.
-    parts = re.split(r"(?<= card)(?:,? or an? )|(?<= cards)(?:,? and/or )", p)
+    parts = re.split(r"(?<= card)(?:,? or an? | or (?=[A-Z]\S+ card))|(?<= cards)(?:,? and/or )", p)
     if len(parts) > 1:
         return [one_of([all_of(kind_of(t, x)) for x in parts])]
     out: list[str] = []

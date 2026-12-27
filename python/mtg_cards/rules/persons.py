@@ -241,7 +241,9 @@ def sentence(s: str, first: bool, several: bool, same: bool) -> str:
         return predicate(s, several)
     if m := re.fullmatch(rf"(Then |then )?{who} ((?:{THIRD}|{PLAIN_VERB}|{MODAL})\b.+)", s):
         return f"{m[1] or ''}{'you' if m[1] else 'You'} {predicate(m[2], True)}"
-    if m := re.fullmatch(rf"If {who} (do|don't|does|doesn't|can't), (.+)", s):
+    # Whoever may do something is who is asked about right after that.
+    asked = r"(?:[Tt]hey|[Tt]hat player|[Tt]he player)"
+    if m := re.fullmatch(rf"If {asked} (do|don't|does|doesn't|can't), (.+)", s):
         did = {"does": "do", "doesn't": "don't"}.get(m[1], m[1])
         return f"If you {did}, {rest(m[2], who)}"
     if m := re.fullmatch(r"(Otherwise|Then), (.+)", s):
