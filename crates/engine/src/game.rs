@@ -837,7 +837,7 @@ impl Game {
         }
     }
     /// Exchange the cards, here and in the main games.
-    fn relabel(&mut self, table: &Arc<Vec<Card>>) {
+    pub(crate) fn relabel(&mut self, table: &Arc<Vec<Card>>) {
         self.cards = table.clone();
         self.objects.unsettle(); // Other cards may be what they are now.
         for o in [&self.battlefield[..], &self.phased_out].concat() {

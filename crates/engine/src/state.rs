@@ -1941,7 +1941,8 @@ impl Game {
                 return Err(format!("{:?} has status outside the battlefield", o.id));
             }
         }
-        if let Some(id) = self.misremembered() {
+        // That of a main game is used again as soon as the subgame ends.
+        if let Some(id) = self.with_main_games().find_map(Game::misremembered) {
             return Err(format!("the kinds of abilities of {id:?} are out of date"));
         }
         let mut fresh = self.clone();
