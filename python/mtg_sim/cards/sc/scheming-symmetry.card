@@ -1,0 +1,12 @@
+// Scheming Symmetry | 85aca444
+// untested: there is no third player to choose
+(name: "Scheming Symmetry", mana_cost: "{B}", types: [Sorcery], abilities: [Spell(targets: [(what: [Player], min: N(2), max: N(2))], effects: [ForEach(what: Target(0), slot: "they", do: [Search(who: Slot("they"), slot: "it"), Shuffle(who: Slot("they"), except: Slot("it"))])])])
+
+- both
+me hand: Scheming Symmetry
+me library: Memnite; Hill Giant; Shock
+opp library: Craw Wurm; Goblin Piker; Shock
+cast Scheming Symmetry -> me; opp; Shock; Goblin Piker
+= me top Shock
+= opp top Goblin Piker
+= me hand none

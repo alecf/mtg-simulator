@@ -1,0 +1,27 @@
+// Rise and Shine | c38a5792
+(name: "Rise and Shine", mana_cost: "{1}{U}", types: [Sorcery], abilities: [Spell(targets: [(what: [Type(Artifact), Not(Type(Creature)), ControlledBy(You)])], effects: [Note(what: Target(0), slot: "they"), Lasting(what: Slot("they"), does: [CardTypes(types: [Creature], keep: true), Base(power: N(0), toughness: N(0))], until: Forever), PutCounters(kind: "+1/+1", count: N(4), on: Slot("they"))]), Named(word: Overload, cost: [Mana("{4}{U}{U}")])])
+
+- one
+me: Mind Stone; Bonesplitter; Memnite
+me hand: Rise and Shine
+cast Rise and Shine -> Mind Stone
+= Mind Stone 4/4
+= Mind Stone +1/+1 4
+= Mind Stone is Artifact
+= Bonesplitter isnt Creature
+to my main
+= Mind Stone 4/4
+
+- each
+me: Mind Stone; Bonesplitter; Memnite
+me hand: Rise and Shine
+cast Rise and Shine -> Alternative cost 3
+= Mind Stone 4/4
+= Bonesplitter 4/4
+= Memnite 1/1
+
+- a Vehicle
+me: Smuggler's Copter
+me hand: Rise and Shine
+cast Rise and Shine
+= Smuggler's Copter 4/4

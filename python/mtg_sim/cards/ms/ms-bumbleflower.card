@@ -1,0 +1,19 @@
+// Ms. Bumbleflower | f677ce02
+(name: "Ms. Bumbleflower", mana_cost: "{1}{G}{W}{U}", supertypes: [Legendary], types: [Creature], subtypes: ["Rabbit", "Citizen"], power: 1, toughness: 5, abilities: [Keyword(Vigilance), Triggered(when: Casts(who: You), body: (targets: [(what: [Opponent]), (what: [Type(Creature)])], effects: [Draw(who: Target(0)), PutCounters(kind: "+1/+1", on: Target(1)), Lasting(what: Target(1), does: [Gain([Keyword(Flying)])]), If(cond: Compare(TimesResolved, Eq, N(2)), then: [Draw(who: You, count: N(2))])]))])
+
+- two spells
+me: Ms. Bumbleflower; Hill Giant
+me hand: Shock; Shock; Shock
+cast Shock -> opp; opp; Hill Giant
+= opp hand Wastes
+= Hill Giant 4/4
+= Hill Giant has flying
+= me hand 2 Shock
+cast Shock -> opp; opp; Hill Giant
+= me hand Shock; 2 Wastes
+= Hill Giant 5/5
+cast Shock -> opp; opp; Ms. Bumbleflower
+= me hand 2 Wastes
+= opp hand 3 Wastes
+to opp main
+= Hill Giant lacks flying

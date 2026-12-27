@@ -1,0 +1,11 @@
+// Abundance | 183a791c
+(name: "Abundance", mana_cost: "{2}{G}{G}", types: [Enchantment], abilities: [Replace(would: Draw(who: You), may: true, does: [Do([ChooseWord(from: Named(["land", "nonland"]), slot: "kind"), If(cond: Chose("kind", "land"), then: [Note(what: TopUntil(what: [Type(Land)]), slot: "they"), Reveal(what: Slot("they")), Move(what: Those(Slot("they"), [Type(Land)]), to: Hand)], or_else: [Note(what: TopUntil(what: [Not(Type(Land))]), slot: "they"), Reveal(what: Slot("they")), Move(what: Those(Slot("they"), [Not(Type(Land))]), to: Hand)]), Move(what: Those(Slot("they"), [In(Library)]), to: Library, bottom: true)])])])
+
+- a land
+me: Abundance
+me hand: Divination
+me library: Shock; Memnite; Forest; Mountain; Island
+cast Divination -> yes; Mode 1; yes; Mode 2
+= me hand Forest; Shock
+= opp saw Forest
+= opp saw Mountain
