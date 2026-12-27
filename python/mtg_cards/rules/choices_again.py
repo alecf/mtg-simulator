@@ -75,7 +75,10 @@ def has_left(t: Text, clause: str, found: list[str]) -> None:
         t.notes["left"] = "" if "left" in t.notes else f"Target({m[1]})"
     elif t.notes.get("left") and re.search(r"\banother (?!target)", clause):
         # Another than that one, which may still be there.
-        found[:] = [re.sub(r"\bOther\b", f"Not(Among({t.notes['left']}))", f) for f in found]
+        found[:] = [
+            re.sub(r"\bOther\b", f"Not(Among({t.notes['left']}))", f) if "Casts(" not in f else f
+            for f in found
+        ]  # Another spell is other than this one.
 
 
 AFTER.append(has_left)
