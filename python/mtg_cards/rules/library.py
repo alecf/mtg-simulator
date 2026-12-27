@@ -405,7 +405,7 @@ def entering(t: Text, p: str, who: str, own: bool) -> str:
             theirs = m[1] not in ("your",) or who != "You"
             if m[1] == "your":
                 under = "You"
-            elif "owner" in m[1] or (theirs and own):
+            elif "owner" in m[1] or (theirs and own and m[1] != "an opponent's"):
                 under = "Owner"
             else:
                 raise Refused(f"under whose control: {p!r}")
