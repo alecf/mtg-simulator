@@ -1625,6 +1625,7 @@ impl Game {
         let shields = self
             .lasting
             .iter()
+            .filter(|e| self.has_begun(e))
             .filter(|e| e.rules.iter().any(|a| matches!(a, Ability::Replace(_))));
         shields.for_each(|e| add(&mut named(&e.scope).into_iter()));
         for d in &self.delayed {
