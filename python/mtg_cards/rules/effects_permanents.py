@@ -234,7 +234,7 @@ def and_as_many(t: Text, m: re.Match[str]) -> list[str]:
     else:
         raise Refused(m[0])
     if gone:
-        count = f'Sum([{count}, Times(-1, Count(All([Among(Slot("done"))])))])'
+        count = f"Count({gone_of([])})"
     state_ = deepcopy(t)
     state_.done = (word, gone)
     state_.much = count
@@ -256,11 +256,16 @@ def so_many_done(t: Text, m: re.Match[str]) -> str:
     if any("Controlled" in f or "Other" in f or f.startswith("In(") for f in kind):
         raise Refused(m[0])
     kind += ["ControlledBy(You)"] * yours
-    those = f'Those(Slot("done"), {listing(kind)})' if kind else 'Slot("done")'
-    if not t.done[1]:
-        return f"Count({those})"
-    still = listing([*kind, 'Among(Slot("done"))'])
-    return f"Sum([Count({those}), Times(-1, Count(All({still})))])"
+    if t.done[1]:
+        return f"Count({gone_of(kind)})"
+    return f'Count(Those(Slot("done"), {listing(kind)}))' if kind else 'Count(Slot("done"))'
+
+
+def gone_of(kind: list[str]) -> str:
+    """Those of them that aren't there any more. After "destroy", `ThisWay` would find what is tapped
+    as it regenerates, too. [CR 701.19a]"""
+    still = 'Not(Among(All([Among(Slot("done"))])))'
+    return f'Those(Slot("done"), {listing([*kind, still])})'
 
 
 # ---- Later ----
