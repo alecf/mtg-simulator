@@ -1,0 +1,20 @@
+// Ezuri's Predation | e31fd7a8
+(name: "Ezuri's Predation", mana_cost: "{5}{G}{G}{G}", types: [Sorcery], abilities: [Spell(effects: [Note(what: All([Type(Creature), ControlledBy(Opponents)]), slot: "theirs"), Create(count: Count(Slot("theirs")), token: New(colors: [Green], types: [Creature], subtypes: ["Phyrexian", "Beast"], power: N(4), toughness: N(4)), slot: "beasts"), ForEach(what: Slot("theirs"), slot: "it", do: [Choose(from: [In(Battlefield), Among(Slot("beasts")), Not(Among(Slot("used")))], slot: "beast"), Note(what: Each([Slot("used"), Slot("beast")]), slot: "used"), Fight(Slot("beast"), Slot("it"))])])])
+
+- each its own
+me: Memnite
+me hand: Ezuri's Predation
+opp: Hill Giant; Wall of Stone; Goblin Piker; Mind Stone
+cast Ezuri's Predation
+= opp board Mind Stone; Wall of Stone
+= me board Memnite; Phyrexian Beast; Phyrexian Beast; Phyrexian Beast
+= Wall of Stone damage 4
+= Phyrexian Beast 4/4
+= Phyrexian Beast is green
+= Phyrexian Beast is Phyrexian
+
+- nobody
+me: Memnite
+me hand: Ezuri's Predation
+cast Ezuri's Predation
+= me board Memnite

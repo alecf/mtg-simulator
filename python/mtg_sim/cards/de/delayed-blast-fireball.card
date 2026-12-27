@@ -1,0 +1,25 @@
+// Delayed Blast Fireball | c7ffe29c
+(name: "Delayed Blast Fireball", mana_cost: "{1}{R}{R}", types: [Instant], abilities: [Spell(effects: [If(cond: WasCastFrom(Exile), then: [Damage(to: Each([Opponents, All([Type(Creature), ControlledBy(Opponents)])]), amount: N(5))], or_else: [Damage(to: Each([Opponents, All([Type(Creature), ControlledBy(Opponents)])]), amount: N(2))])]), Named(word: Foretell, cost: [Mana("{4}{R}{R}")])])
+
+- from the hand
+me: Memnite
+opp: Hill Giant; Memnite
+me hand: Delayed Blast Fireball
+cast Delayed Blast Fireball
+= opp life 18
+= opp board Hill Giant
+= me board Memnite
+= Hill Giant damage 2
+
+- foretold
+me: Air Elemental
+opp: Air Elemental; Colossal Dreadmaw
+me hand: Delayed Blast Fireball
+activate Delayed Blast Fireball
+= me untapped 18
+to my main
+cast Delayed Blast Fireball
+= opp life 15
+= opp board Colossal Dreadmaw
+= Colossal Dreadmaw damage 5
+= me board Air Elemental

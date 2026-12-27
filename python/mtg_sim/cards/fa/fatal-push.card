@@ -1,0 +1,18 @@
+// Fatal Push | 3a968c63
+(name: "Fatal Push", mana_cost: "{B}", types: [Instant], abilities: [Spell(targets: [(what: [Type(Creature)])], effects: [If(cond: Is(Target(0), [ManaValue(Le, N(2))]), then: [Destroy(Target(0))], or_else: [If(cond: AllOf([Is(Target(0), [ManaValue(Le, N(4))]), Happened(when: Moves(what: [ControlledBy(You)], from: Battlefield))]), then: [Destroy(Target(0))])])])])
+
+- small
+opp: Grizzly Bears; Trained Armodon
+me hand: Fatal Push; Fatal Push
+cast Fatal Push -> Grizzly Bears
+cast Fatal Push -> Trained Armodon
+= opp board Trained Armodon
+
+- revolt
+me: Memnite
+opp: Hill Giant; Air Elemental
+me hand: Fatal Push; Fatal Push; Shock
+cast Shock -> Memnite
+cast Fatal Push -> Hill Giant
+cast Fatal Push -> Air Elemental
+= opp board Air Elemental
