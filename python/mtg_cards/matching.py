@@ -147,8 +147,6 @@ class Finder[Meaning]:
 # ---- Not working the same thing out again ----
 
 
-#: What can't be changed, so that it needn't be copied.
-FIXED = frozenset({str, bool, int, type(None), tuple, frozenset})
 #: The number and name of each attribute that can be changed itself, by the types of all of them.
 CHANGEABLE: dict[tuple[Any, ...], list[tuple[int, str]]] = {}
 
@@ -163,8 +161,8 @@ def _fixed(value: Any) -> Any:
 
 
 class State:
-    """An object whose attributes are copied, and looked up, again and again. What is in its lists, sets
-    and dictionaries can't be changed."""
+    """An object whose attributes are copied, and looked up, again and again. Those that can be changed are
+    lists, sets, and dictionaries of things that can't."""
 
     def __init_subclass__(cls) -> None:
         cls.own = cls.__annotations__.keys()
@@ -179,11 +177,17 @@ class State:
             shape += (*now,)
         found = CHANGEABLE.get(shape)
         if found is None:
-            found = CHANGEABLE[shape] = [
-                (i, k)
-                for i, (k, v) in enumerate(now.items())
-                if type(v) not in FIXED and not isinstance(v, Card)
+            found = [
+                (i, k) for i, (k, v) in enumerate(now.items()) if isinstance(v, list | set | dict)
             ]
+            lists = {k for _, k in found}
+            for k, v in now.items():
+                # Of an object that can be changed, those who tried something else would see the changes.
+                if k not in lists and not isinstance(v, Card) and type(v).__hash__ is None:
+                    raise TypeError(
+                        f"{k}: a {type(v).__name__} can be changed, and isn't a list, set, or dict"
+                    )
+            CHANGEABLE[shape] = found
         return found
 
     def state(self) -> dict[str, Any]:
