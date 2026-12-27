@@ -208,6 +208,8 @@ class Session:
         cards = mtg_sim.DeckWithSideboard(self.deck.main, commanders=self.deck.commanders)
         self._undo: list[tuple[_native.Game, dict[int, bool]]] = []
         self._picks: list[int] = []
+        #: The last decision as the engine gave it, and what it says.
+        self._last: tuple[str | None, Json] = (None, None)
         self._random = random.Random(self.seed)
         #: Who has said before the engine asks whether they take another mulligan.
         self._declared: dict[int, bool] = {}
@@ -237,8 +239,11 @@ class Session:
     # ---- Decisions ----
 
     def _decision(self) -> Json:
+        """Not to be changed: it is the same object as long as the question stays."""
         raw = self._game.decision()
-        return None if raw is None else json.loads(raw)
+        if raw != self._last[0]:
+            self._last = raw, None if raw is None else json.loads(raw)
+        return self._last[1]
 
     def _early(self, d: Json) -> bool:
         """Whether to ask about another mulligan before cards are put back for the last one. By
@@ -328,8 +333,14 @@ class Session:
         steps = ("PrecombatMain", "DeclareAttackers", "DeclareBlockers", "PostcombatMain")
         return view["step"] in steps and any(map(useful, options))
 
+    def _step(self, d: Json) -> Json:
+        """What comes after the picks so far."""
+        if d is self._last[1]:
+            return json.loads(self._game.next_picks(self._picks))
+        return json.loads(_native.next_picks(json.dumps(d), self._picks))
+
     def _next(self, d: Json) -> list[Json]:
-        step = json.loads(_native.next_picks(json.dumps(d), self._picks))
+        step = self._step(d)
         options: list[Json] = step.get("Pick", [])
         return options
 
@@ -341,7 +352,7 @@ class Session:
         if not 0 <= index < len(self._next(d)):
             raise ValueError("there is no such option")
         self._picks.append(index)
-        step = json.loads(_native.next_picks(json.dumps(d), self._picks))
+        step = self._step(d)
         if "Done" in step:
             self._remember()
             real = self._decision()
@@ -599,6 +610,8 @@ def ability_of(source: Json | None, ability: Json, texts: Texts | None) -> str:
 #: By name of a card or a face, and how many cards there were when this was read.
 _printed: dict[str, list[Json]] = {}
 _read = [0]
+#: Names that no card had then, such as those of most tokens.
+_lacking: set[str] = set()
 
 
 def printed(name: str) -> list[Json] | None:
@@ -612,9 +625,15 @@ def printed(name: str) -> list[Json] | None:
             _printed.setdefault(j["name"], j.get("abilities", []))
             add(list((j.get("other") or {}).values()))
 
-    if name not in _printed and _read[0] != (n := len(_native.names_of_all())):
-        add(json.loads(_native.definitions()))
-        _read[0] = n
+    if name not in _printed:
+        if _read[0] != (n := _native.how_many()):
+            _lacking.clear()
+            _read[0] = n
+        if name not in _lacking:
+            found = _native.definition_with(name)
+            add(json.loads(found or "null"))
+            if name not in _printed:
+                _lacking.add(name)
     return _printed.get(name)
 
 

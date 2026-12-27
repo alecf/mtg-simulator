@@ -36,6 +36,7 @@ tests = [
   "crates/cards/tests/rules/insets.rs::a_modal_land_is_a_land_play",
   "crates/cards/tests/rules/permissions.rs::more_than_one_land",
   "crates/cards/tests/rules/turns.rs::one_land_per_turn",
+  "crates/cards/tests/rules/wanted_too.rs::rules_for_somebody_else",
 ]
 
 ["305.2a"]
@@ -104,6 +105,7 @@ examples = [
 hash = "4a16dd36704b"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::you",
   "crates/engine/src/layers.rs::change_types",
   "crates/engine/src/layers.rs::intrinsic",
   "crates/engine/src/layers.rs::reword",
@@ -121,6 +123,7 @@ tests = [
   "crates/cards/tests/rules/text.rs::magical_hack_on_a_land",
   "crates/cards/tests/rules/upheaval.rs::a_creature_is_no_forest",
   "crates/cards/tests/rules/upheaval.rs::no_longer_a_forest",
+  "crates/cards/tests/rules/wanted_costs.rs::basic_land_types",
 ]
 
 ["305.7"]
