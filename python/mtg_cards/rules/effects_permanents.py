@@ -191,7 +191,7 @@ DOES = {
 
 
 @rule(
-    rf"(.+?)(?:\. |, then )((?:Then )?[^\"]*\b(?:{DONE}) this way\b.*|[^.\"]*\bthat (?:much|many)\b.*)"
+    rf"(.+?)(?:\. |, then )(?!(?:It|They) can't be regenerated)((?:Then )?[^\"]*\b(?:{DONE}) this way\b.*|[^.\"]*\bthat (?:much|many)\b.*)"
 )
 def and_as_many(t: Text, m: re.Match[str]) -> list[str]:
     """ "Destroy all enchantments. You gain 2 life for each enchantment destroyed this way"."""
