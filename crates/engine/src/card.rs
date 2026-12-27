@@ -1983,7 +1983,8 @@ pub struct MayPlay {
     /// "And mana of any type can be spent to cast it." [CR 609.4b]
     #[serde(default, skip_serializing_if = "is_false")]
     pub any_mana: bool,
-    /// Whether it was cast like this is asked with `Condition::Paid(name)`.
+    /// Whether it was cast like this is asked with `Condition::Paid(name)`, also in the
+    /// `paid` of `Affected::Spells`: "a spell cast this way costs {2} more".
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub name: Option<Slot>,
 }
