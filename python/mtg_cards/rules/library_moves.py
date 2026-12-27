@@ -328,6 +328,7 @@ def reveal_until(t: Text, m: re.Match[str]) -> list[str]:
     pile = Cards(f'Slot("{all_}")', True, "Library", of, "revealed")
     one = Cards(f'Slot("{slot}")', bool(many), "Library", of, "revealed")
     remember(t, pile=pile, taken=(one.ref,), one=one, chosen=False)
+    t.notes["revealed until"] = m[5] or m[7]
     if of.startswith(("Controller(", "Owner(")) and True not in t.players:
         t.that_player = of
     out = [

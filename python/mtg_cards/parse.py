@@ -333,12 +333,6 @@ VERBS = re.findall(
     fateseal airbend earthbend prevent start skip pass turn""",
 )
 #: "Draw a card", without who does it.
-#: What rules can say already and the engine can't yet: another rule may know a longer way.
-NOT_YET = re.compile(
-    r"\b(?:OnTop|OnBottom|Max|Min)\(|\b(?:count|amount|value|power|max): If\(|"
-    r"\bTopUntil\([^\n]{0,200}?\], count: |ControlledBy\(You\), Not\(WasCast\(|"
-    r"\bDoubleFaced\b|\bThisWay\(|Triggering, \[WasCast\(|MayPlay\([^\n]{0,200}?, once: |CastFree\([^\n]{0,60}?, only: \[[^\n]{0,80}?\], slot: "
-)
 DO_IT = re.compile(rf"(?:{'|'.join(VERBS)})\b")
 
 #: What can go on after a comma: one more thing that the same player does.
@@ -1354,7 +1348,7 @@ class Text(State):
                     found = f(state, m)
                 except Refused:
                     continue
-                if ONE_DECIDES.search(str(found)) or NOT_YET.search(str(found)):
+                if ONE_DECIDES.search(str(found)):
                     continue
                 if len(found) == 1 and found[0].startswith(("May(", "MayPay(", "If(")):
                     # Perhaps nothing was decided.
@@ -2026,13 +2020,15 @@ class Text(State):
         return f"{m[1]} {verb}{rest}"
 
     def known(self, p: str) -> str:
+        entered = re.match(r"Moves\(what: (?!\[This\]).*to: Battlefield", self.when)
         fixed = {
             "it's your turn": "TurnOf(You)", "it's not your turn": "Not(TurnOf(You))",
             "you attacked this turn": "Compare(AttackedWith(You), Ge, N(1))",
             "you have no cards in hand": "Compare(HandSize(You), Eq, N(0))",
             "~ is tapped": "Is(This, [Tapped])", "~ is untapped": "Is(This, [Untapped])",
             "~ is attacking": "Is(This, [Attacking])",
-            "you cast it": "WasCast(You)",
+            # What entered, unless that is this itself. [CR 400.7d]
+            "you cast it": "Is(Triggering, [WasCast(You)])" if entered else "WasCast(You)",
             "it's day": "Time(Day)", "it's night": "Time(Night)",
             "it's neither day nor night": "Not(AnyOf([Time(Day), Time(Night)]))",
             "no spells were cast last turn": "Not(Exists([Player, SpellsCastLastTurn(Ge, 1)]))",
@@ -2167,6 +2163,7 @@ class Text(State):
         rest, extra = m[2], ""
         for sentence, meaning in (
             (" This ability triggers only once each turn.", "per_turn: 1, "),
+            (" This ability triggers only twice each turn.", "per_turn: 2, "),
             (" Do this only once each turn.", "do_once: true, "),
         ):
             if rest.endswith(sentence):
@@ -2190,6 +2187,7 @@ class Text(State):
             # What several sources deal to it at once is damage it is dealt once. [CR 603.2c]
             once = " dealt " in event and re.fullmatch(DEALT_ONCE, when) and not t.provided
             extra += "together: true, " if t.together or once else ""
+            extra += "by_player: true, " if t.together and "by player" in t.notes else ""
             if t.per_turn:
                 if "per_turn" in extra:
                     raise Refused(text)
@@ -7029,7 +7027,13 @@ class Parser(Card):
         both_ = re.match(
             r"Return this card and [^.]*target [^.]* card from your graveyard ", effect
         )
-        if "this card" in re.sub(r"\"[^\"]*\"", "", effect[both_.end() :] if both_ else effect):
+        # One that is exiled to pay for this is there as this resolves.
+        gone = "Exile(what: [This])" in paid and effect.endswith(
+            "return this card to the battlefield."
+        )
+        if not gone and "this card" in re.sub(
+            r"\"[^\"]*\"", "", effect[both_.end() :] if both_ else effect
+        ):
             raise Refused(effect)
         if both_ and zone == "Battlefield":
             zone = "Graveyard"

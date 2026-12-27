@@ -314,6 +314,27 @@ def test_all_creatures_and_graveyards() -> None:
     """)
 
 
+@pytest.mark.parametrize("which", ["itself", "the other"])
+def test_only_one_of_them_is_played(which: str) -> None:
+    name = new(
+        "Test Skull",
+        "When this creature dies, exile it. If you do, exile the top card of your library. Until the end of your next turn, "
+        "you may play one of those cards.",
+        mana_cost="{R}",
+    )
+    first, second = (name, "Memnite") if which == "itself" else ("Memnite", name)
+    play(f"""
+      me: {name}
+      me hand: Shock
+      me library: Memnite
+      cast Shock -> {name}
+      = me exile {name}; Memnite
+      cast {first}
+      = me board has {first}
+      = me cant cast {second}
+    """)
+
+
 # ---- Permanents ----
 
 

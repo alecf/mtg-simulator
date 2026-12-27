@@ -79,7 +79,6 @@ def test_events(event: str, expected: str) -> None:
     "text",
     [
         # Once for each player who does it, and the engine would take them together.
-        "Whenever a player mills one or more creature cards, draw a card.",
         # Two sources would make it two times.
         "Whenever an opponent loses life for the first time each turn, draw a card.",
         # Several creatures or one of them?

@@ -165,6 +165,88 @@ def test_a_basic_land_or_another() -> None:
     """)
 
 
+def test_until_there_are_two() -> None:
+    """[CR 701.20a]"""
+    name = new(
+        "Test Seeker",
+        "{T}: Reveal cards from the top of your library until you reveal two land cards. Put those land "
+        "cards onto the battlefield tapped and the rest on the bottom of your library in a random order.",
+    )
+    play(f"""
+      me: {name}
+      me library: Memnite; Island; Shock; Swamp; Forest
+      activate {name}
+      = me count Swamp 5
+      = me count Island 5
+      = me top Forest
+      = me library 33
+    """)
+
+
+def test_as_many_as_were_exiled() -> None:
+    """Tokens count as well, and with none nothing is revealed."""
+    name = new(
+        "Test Polymorph",
+        "Exile all creatures you control, then reveal cards from the top of your library until you reveal "
+        "that many creature cards. Put all creature cards revealed this way onto the battlefield, then "
+        "shuffle the rest of the revealed cards into your library.",
+        "Sorcery",
+    )
+    maker = new("Test Maker", "{T}: Create a 1/1 white Soldier creature token.", "Artifact")
+    play(f"""
+      me hand: {name}
+      me: {maker}; Hill Giant
+      me library: Shock; Memnite; Island; Grizzly Bears; Colossal Dreadmaw
+      activate {maker}
+      cast {name}
+      = me exile Hill Giant
+      = me board has Memnite; Grizzly Bears
+      = me library 33
+    """)
+    play(f"""
+      me hand: {name}
+      me library: Memnite
+      cast {name}
+      = me library 31
+    """)
+
+
+def test_each_reveals_so_many() -> None:
+    name = new(
+        "Test Grind",
+        "Each opponent reveals cards from the top of their library until they reveal X land cards, then "
+        "puts all cards revealed this way into their graveyard. X can't be 0.",
+        "Sorcery",
+        mana_cost="{X}",
+    )
+    play(f"""
+      me hand: {name}
+      opp library: Shock; Island; Memnite; Swamp; Forest
+      cast {name} -> 2
+      = opp graveyard Shock; Island; Memnite; Swamp
+      = opp top Forest
+    """)
+
+
+def test_any_number_of_those() -> None:
+    """What wasn't chosen goes with the others."""
+    name = new(
+        "Test Awakener",
+        "{T}: Reveal cards from the top of your library until you reveal two creature cards. Put any number "
+        "of those creature cards onto the battlefield, then put the rest of the revealed cards on the "
+        "bottom of your library in a random order.",
+        "Artifact",
+    )
+    play(f"""
+      me: {name}
+      me library: Shock; Memnite; Hill Giant; Forest
+      activate {name} -> Memnite
+      = me board has Memnite
+      = me top Forest
+      = me library 33
+    """)
+
+
 def test_out_of_the_graveyard() -> None:
     """[CR 113.6m] It works only there."""
     name = new(
