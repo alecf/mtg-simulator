@@ -24,7 +24,7 @@ from .library import (
 ZONES = (
     r"(?:library|library and graveyard|graveyard and library|graveyard, hand, and library|"
     r"library, hand, and graveyard|hand and library|graveyard and hand|"
-    r"library, hand, and/or graveyard|library and/or graveyard|hand and/or library)"
+    r"library, hand,? and/or graveyard|graveyard, hand,? and/or library|library and/or graveyard|hand and/or library)"
 )
 
 

@@ -158,10 +158,13 @@ DID = r"(milled|discarded|exiled|revealed|drawn)"
 def done_to(t: Text, p: str, how: str) -> str:
     """Those of the cards "milled this way" that are like that."""
     s = seen(t)
-    if not s.pile or s.pile.how != how:
+    pile = s.pile
+    if not pile or pile.how != how:
+        pile = next((c for c in reversed(s.earlier) if c.how == how), None)
+    if not pile:
         raise Refused(f"cards {how} this way")
     f = kind_of(t, p)
-    those = s.did if s.did and s.pile is s.one else s.pile.ref
+    those = s.did if s.did and s.pile is s.one else pile.ref
     return f"Those({those}, {listing(f)})" if f else those
 
 

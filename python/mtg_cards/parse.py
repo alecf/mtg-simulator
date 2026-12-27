@@ -732,6 +732,11 @@ class Text(State):
     def target(self, phrase: str) -> str:
         """Announce a target: "target creature", "up to two target lands"."""
         phrase = re.sub(r"^any number of ", "up to 99 ", phrase)
+        some = re.match(
+            r"(?:one or (two|more)|one, two, or (three)) (?=(?:other )?target )", phrase
+        )
+        if some:
+            phrase = f"{ {'more': '99'}.get(some[1], some[1] or some[2]) } {phrase[some.end() :]}"
         m = re.fullmatch(rf"(?:(up to )?({NUM}) )?(other |another )?target (.+)", phrase)
         if not m:
             raise Refused(f"target {phrase!r}")
@@ -751,7 +756,7 @@ class Text(State):
             n = number(m[2])
             if n == "X":
                 self.x()
-            limits += ", min: N(0)" if m[1] else count(m[2], "min")
+            limits += ", min: N(0)" if m[1] else "" if some else count(m[2], "min")
             limits += count(m[2], "max")
         self.targets.append(f"(what: {listing(what)}{limits})")
         self.players.append(player)
@@ -1888,6 +1893,7 @@ class Text(State):
                         failed = e
                         continue
                     t, effect = u, effect[c.end() :]
+                    t.notes["only if"] = only_if
                     break
                 else:
                     raise failed
@@ -6397,13 +6403,17 @@ class Parser(Card):
             effect, extra = limits(t, effect)
         paid, zone = t.cost(cost)
         t.paid_for = paid_things(paid)
-        returning = {
-            "Return this card from your graveyard to your hand.": "Move(what: This, to: Hand)",
-            "Return this card from your graveyard to the battlefield.": "Move(what: This, to: Battlefield)",
-            "Return this card from your graveyard to the battlefield tapped.": "Move(what: This, to: Battlefield, tapped: true)",
-        }
-        if effect in returning:
-            body, zone = f"(effects: [{returning[effect]}])", "Graveyard"
+        if back := re.fullmatch(
+            r"Return this card from your graveyard to (your hand|the battlefield)( tapped)?"
+            rf"(?: with an? ({COUNTERS}) counter on it)?\.",
+            effect,
+        ):
+            to = "Hand" if back[1] == "your hand" else "Battlefield"
+            how = ", tapped: true" if back[2] else ""
+            how += f', counters: [("{back[3]}", N(1))]' if back[3] else ""
+            if how and to == "Hand":
+                raise Refused(effect)
+            body, zone = f"(effects: [Move(what: This, to: {to}{how})])", "Graveyard"
         else:
             if "this card" in effect:
                 raise Refused(effect)
