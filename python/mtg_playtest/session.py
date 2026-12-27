@@ -7,6 +7,7 @@ that a setting says not to ask about.
 from __future__ import annotations
 
 import functools
+import hashlib
 import json
 import random
 import re
@@ -69,6 +70,7 @@ QUESTIONS = {
     "Permission": "How do you play this?",
     "MergeOver": "Put this on top? No puts it underneath.",
 }
+TARGETS = ("Object", "Player")
 #: What is asked about the spell or ability that is being put on the stack: the top one.
 ANNOUNCING = ("Mode", "WhichCost", "OptionalCosts", "X")
 
@@ -86,6 +88,7 @@ def card(o: Json, texts: Texts | None = None, images: Images | None = None) -> J
     size = None if c["power"] is None else f"{c['power']}/{c['toughness']}"
     return {
         "id": o["id"],
+        "like": likeness(o),
         "owner": o["owner"],
         "name": c["name"] or ("Face-down card" if o["face_down"] else "Ability"),
         "text": says or "",
@@ -111,6 +114,12 @@ def card(o: Json, texts: Texts | None = None, images: Images | None = None) -> J
         "targets": [t for group in (o["announced"] or {}).get("targets", []) for t in group],
         "source": (o["announced"] or {}).get("source"),
     }
+
+
+def likeness(o: Json) -> str:
+    """The same for two objects if nothing that this player can see tells them apart."""
+    rest = json.dumps({k: v for k, v in o.items() if k != "id"}, sort_keys=True)
+    return hashlib.blake2b(rest.encode(), digest_size=8).hexdigest()
 
 
 class Session:
@@ -311,6 +320,50 @@ class Session:
             wishes = [wish(p) for p in self._next(d)]
             self.pick(player, wishes.index(max(wishes)))
 
+    @staticmethod
+    def _attacks(d: Json, wish: list[Json]) -> list[Json]:
+        """What comes nearest to these attacks and no others: some may be impossible, or needed."""
+        picks: list[int] = []
+        while "Done" not in (step := json.loads(_native.next_picks(json.dumps(d), picks))):
+            options = [variant(p) for p in step["Pick"]]
+            wanted = (i for i, (kind, v) in enumerate(options) if kind == "Attack" and v in wish)
+            left_out = (i for i, (kind, _) in enumerate(options) if kind == "Skip")
+            picks.append(next(wanted, next(left_out, 0)))
+        attacks: list[Json] = step["Done"]["Attack"]
+        return attacks
+
+    def declare(self, player: int, pairs: list[Json]) -> None:
+        """Attack with exactly these: pairs of a creature and what it attacks."""
+        d = self._decision()
+        if d is None or d["decider"] != player or variant(d["kind"])[0] != "Attack":
+            raise ValueError("this player isn't choosing attackers")
+        attacks = self._attacks(d, pairs)
+        cards = self._cards(json.loads(self._game.observe(player)))
+        for verb, these, others in (("can't", pairs, attacks), ("has to", attacks, pairs)):
+            wrong = [p for p in these if p not in others]
+            if wrong:
+                name = card(cards[wrong[0][0]])["name"] if wrong[0][0] in cards else "That"
+                raise ValueError(f"{name} {verb} attack like this")
+        self._picks = []
+        self._remember()
+        self._game.submit(json.dumps({"Attack": attacks}))
+        self._advance()
+
+    def _picked(self, d: Json) -> list[Json]:
+        """What has been picked so far for the answer to this question, except what is left out."""
+        out = []
+        for n, i in enumerate(self._picks):
+            step = json.loads(_native.next_picks(json.dumps(d), self._picks[:n]))
+            kind, v = variant(step["Pick"][i])
+            if kind in ("Take", "Attack"):
+                e = v if kind == "Take" else {"Object": v[0]}
+                out.append({"kind": "attack" if kind == "Attack" else "take", "what": e})
+            elif kind == "Block":
+                out.append({"kind": "block", "what": {"Object": v["blocker"]}})
+            elif kind == "Choose" and d["reason"] == "Targets" and variant(v)[0] in TARGETS:
+                out.append({"kind": "take", "what": v})
+        return out
+
     def undo(self) -> None:
         """Back to the start of this answer, or else to the question before."""
         if self._picks:
@@ -375,7 +428,16 @@ class Session:
                 "started": bool(self._picks),
                 "attack": variant(d["kind"])[0] == "Attack",
                 "order": d["reason"] == "TriggerOrder",
+                "targets": d["reason"] == "Targets",
+                "picked": self._picked(d),
             }
+            if question["attack"]:
+                # All attacks there could be, to be chosen in any order, and those that must be.
+                pairs = variant(d["kind"])[1]["pairs"]
+                question["pairs"] = [
+                    {"pair": p, "text": label({"Attack": p}, cards, player)["text"]} for p in pairs
+                ]
+                question["must"] = self._attacks(d, [])
         result = self._game.outcome()
         winners = None if result is None else list(outcome_from_json(json.loads(result)).winners)
         return {
@@ -397,6 +459,10 @@ class Session:
             "images": self.images.state if self.images else "off",
             "without_image": self.images.missing if self.images else [],
             "attacking": [a["obj"] for a in o["combat"]],
+            "combat": [
+                {"card": a["obj"], "target": a["target"], "blockers": a["blockers"]}
+                for a in o["combat"]
+            ],
             "question": question,
             "over": winners is not None,
             "winners": winners,
